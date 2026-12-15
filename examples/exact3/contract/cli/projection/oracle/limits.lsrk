@@ -1,0 +1,111 @@
+// A prop with 321 forwarding derives. Program i loads derive i and
+// returns. Row i+1 points to program i. Row zero is the mounted prop.
+fn cli_projection_chain(edit p: Slice[u32], edit b: Slice[u8]) -> bool:
+	p[0]=12
+	p[1]=16
+	p[2]=17
+	p[3]=22
+	p[4]=25
+	p[5]=29
+	p[6]=29
+	p[7]=29
+	p[8]=1639
+	p[9]=1641
+	p[10]=1643
+	p[11]=1643
+	p[12]=CLI_USE_NONE
+	p[17]=CLI_USE_NONE
+	p[18]=CLI_USE_NONE
+	p[24]=1
+	p[26]=CLI_USE_NONE
+	p[27]=CLI_USE_NONE
+	p[1639]=4
+	p[1640]=3
+	p[1642]=4
+	b[0]=120
+	b[1]=58
+	b[2]=58
+	b[3]=121
+	b[4]=1
+	b[5]=1
+	b[6]=40
+	for i in 0..<322:
+		let r=29+5*i
+		p[r+1]=0
+		if i!=0:
+			p[r+2]=7+6*(i-1)
+			p[r+3]=6
+		let k=7+6*i
+		b[k]=7
+		b[k+1]=as_u8(i&255)
+		b[k+2]=as_u8(i>>8)
+		b[k+5]=40
+	return true
+
+pub fn test_cli_projection_alias_limit() -> bool:
+	var words: FixedArray[u32,1643]=fixed_new()
+	var bytes: FixedArray[u8,1939]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	if not cli_projection_chain(edit p: words.as_mut_slice(), edit b: bytes.as_mut_slice()): return false
+	let p=words.as_slice()
+	let b=bytes.as_slice()
+	let ok=cli_resolved_node_argument_alias_in(p:, bytes: b, call: 0, offset: 1927, length: 6, arm: 0, edit dst: dst.as_mut_slice())
+	if ok!=4 or dst[0]!=3 or dst[1]!=1 or dst[2]!=4 or dst[3]!=3: return false
+	if cli_resolved_node_argument_alias_in(p:, bytes: b, call: 0, offset: 1933, length: 6, arm: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_resolved_node_argument_alias_in(p:, bytes: b, call: 0, offset: 7, length: 6, arm: 0, edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
+	return cli_resolved_node_argument_alias_in(p:, bytes: b, call: 0, offset: 1933, length: 7, arm: 0, edit dst: dst.as_mut_slice())==0
+
+pub fn test_cli_projection_depth_limit() -> bool:
+	var words: FixedArray[u32,1643]=fixed_new()
+	var bytes: FixedArray[u8,1939]=fixed_new()
+	if not cli_projection_chain(edit p: words.as_mut_slice(), edit b: bytes.as_mut_slice()): return false
+	var steps: FixedArray[u64,512]=fixed_new()
+	var mem: FixedArray[u32,128]=fixed_new()
+	var h: FixedArray[u8,64]=fixed_new()
+	var view: FixedArray[u32,3]=fixed_new()
+	for mode in 0..<2:
+		for i in 0..<65: words[33+5*i]=mode
+		let a=cli_resolved_node_literal_value(p: words.as_slice(), bytes: bytes.as_slice(), view: view.as_slice(), offset: 385, length: 6, edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice())
+		if (a>>32)!=2 or h[as_u32(a)]!=1 or h[as_u32(a)+1]!=1: return false
+		let b=cli_resolved_node_literal_value(p: words.as_slice(), bytes: bytes.as_slice(), view: view.as_slice(), offset: 391, length: 6, edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice())
+		if b!=0: return false
+	return true
+
+// Sixteen binary levels make 65,535 derives. Append one or two leaves.
+pub fn test_cli_projection_budget_limit() -> bool:
+	var words: FixedArray[u32,1643]=fixed_new()
+	var bytes: FixedArray[u8,1939]=fixed_new()
+	if not cli_projection_chain(edit p: words.as_mut_slice(), edit b: bytes.as_mut_slice()): return false
+	var steps: FixedArray[u64,512]=fixed_new()
+	var mem: FixedArray[u32,128]=fixed_new()
+	var h: FixedArray[u8,64]=fixed_new()
+	var view: FixedArray[u32,3]=fixed_new()
+	words[36]=4
+	words[37]=3
+	for i in 2..<17:
+		let k=12*i
+		words[31+5*i]=k
+		words[32+5*i]=12
+		for j in 0..<12: bytes[k+j]=0
+		bytes[k]=7
+		bytes[k+1]=as_u8(i-1)
+		bytes[k+5]=36
+		bytes[k+6]=7
+		bytes[k+7]=as_u8(i-1)
+		bytes[k+11]=40
+	for mode in 0..<2:
+		for i in 1..<17: words[33+5*i]=mode
+		for extra in 0..<3:
+			for i in 0..<18: bytes[240+i]=0
+			bytes[240]=7
+			bytes[241]=16
+			for i in 0..<extra:
+				bytes[245+6*i]=36
+				bytes[246+6*i]=7
+				bytes[247+6*i]=1
+			bytes[245+6*extra]=40
+			let a=cli_resolved_node_literal_value(p: words.as_slice(), bytes: bytes.as_slice(), view: view.as_slice(), offset: 240, length: 6+6*extra, edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice())
+			if extra==2:
+				if a!=0: return false
+			else if (a>>32)!=2 or h[as_u32(a)]!=1 or h[as_u32(a)+1]!=1: return false
+	return true
