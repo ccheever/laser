@@ -157,6 +157,7 @@ not free the rest of a source file.
 | KernelMetricsEntry | kernel_metrics_entry.lsrk | tui_kernel_metrics_entry | kernel_override.rs |
 | VmRasterKernelOverride | vm_raster_kernel_override.lsrk | tui_vm_raster_kernel_override | kernel_override.rs |
 | KernelActorCmd | kernel_actor_cmd.lsrk | tui_kernel_actor_cmd | kernel_override.rs |
+| KernelVmState | kernel_vm_state.lsrk | tui_kernel_vm_state | kernel_override.rs |
 
 ### build
 

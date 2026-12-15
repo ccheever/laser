@@ -51,3 +51,4 @@ UndoTarget	undo_target	TuiUndoTargetRow
 CompiledTs	compiled_ts	TuiCompiledTsRow
 DigestCache	digest_cache	TuiDigestCacheRow
 KernelActorCmd	kernel_actor_cmd	TuiKernelActorCmdRow
+KernelVmState	kernel_vm_state	TuiKernelVmStateRow
