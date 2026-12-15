@@ -1,0 +1,11 @@
+// A maximum concurrency limit still saturates at u32::MAX.
+@export_abi
+pub fn test_ibx_concurrency_cap() -> bool:
+	facets no_gc, fuel
+	var u: FixedArray[u64,5]=fixed_new()
+	var d: FixedArray[u64,5]=fixed_new()
+	d[4]=1
+	u[4]=4294967294
+	if not ibx_apply(edit usage: u.as_mut_slice(),debit: d.as_slice()) or u[4]!=4294967295: return false
+	if not ibx_apply(edit usage: u.as_mut_slice(),debit: d.as_slice()): return false
+	return u[4]==4294967295
