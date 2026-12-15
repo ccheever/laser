@@ -105,4 +105,10 @@ module=ctypes.CDLL(str(Path(os.environ['CARGO_TARGET_DIR'])/'debug/examples'/('l
 module.kinematic_digest.restype=ctypes.c_uint64
 assert module.kinematic_digest()==expected
 results['examples']['kinematic_digest_wasm']=dict(command=' '.join(cmd),native_export=expected)
+cmd=['cargo','run','--offline','--locked','-p','exact-game-'+pkg,'--example','kinematic_bench']
+bench=run(*cmd,cwd=game)
+assert re.findall(r'^(raycast|sweep|walk) +[0-9.]+ µs',bench,re.M)==['raycast','sweep','walk']
+for fn in ['kin_run','kin_bench_setup','kin_bench_query','kin_median']:
+    assert f'K_BODY[{fn}]' in bench
+results['examples']['kinematic_bench']=dict(command=' '.join(cmd),operations=9000)
 print(json.dumps(results))

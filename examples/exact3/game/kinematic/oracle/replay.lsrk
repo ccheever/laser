@@ -89,3 +89,12 @@ fn kin_print_vector(script, world: u64, expected: Slice[u8]) -> bool:
 	for i in 0..<expected.len:
 		if bytes.at(i)!=expected.at(i): return false
 	return true
+
+fn kin_bench_vector(i, x, y, z, median_hi: u32) -> bool:
+	let tile=kin_bench_setup(i)
+	if f32_to_bits(tile.origin.x)!=x or f32_to_bits(tile.vector.y)!=y or f32_to_bits(tile.origin.z)!=z: return false
+	var samples: FixedArray[u64, 30]=fixed_new()
+	var r=KinRun(action: 0, batch: 0, index: 0, op: 0)
+	for j in 0..<3061:
+		r=kin_run(prev: r, seconds: u32_to_f64(30-r.batch), edit samples: samples.as_mut_slice())
+	return r.action==4 and as_u32(f64_to_bits(kin_median(samples.as_slice()))>>32)==median_hi

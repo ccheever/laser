@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/kinematic/examples/kinematic_bench.rs,99,example,partial,2,walk.lsrk,Motion generator. Rust owns timers simulation and queries
+game/kinematic/examples/kinematic_bench.rs,99,example,complete,3,example.lsrk walk.lsrk vendor/base/order.lsrk,"K constructs 64000 tiles and drives 9000 query requests plus median selection. Host supplies Sim, clock and printing. Executed in debug."
 game/kinematic/examples/kinematic_digest.rs,9,example,complete,3,digest.lsrk walk.lsrk,"K requests the external test script through Core, folds both observations and writes the exact 19 output bytes. Native example executed."
 game/kinematic/examples/kinematic_digest_wasm.rs,12,example,complete,3,digest_wasm.lsrk digest.lsrk walk.lsrk,Native module export runs the Core script. Node calls the Wasm K ABI with both recorded observations and compares the entire u64.
 game/kinematic/src/character.rs,1108,src,partial,2,character.lsrk walk.lsrk,"K orders walks and drives slides, steps, anchors and pushes. Rust serves queries, support and publication"

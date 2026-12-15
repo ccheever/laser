@@ -182,3 +182,5 @@ pub extern "C" fn kinematic_digest()->u64 {
     k::kinematic_digest(script,world).unwrap()
 }
 ''')
+bench=(base/'examples/kinematic_bench.rs').read_text().split('        let (n, side)')[0]
+(target/'examples/kinematic_bench.rs').write_text(bench+Path('oracle/adapter/bench.rs').read_text())

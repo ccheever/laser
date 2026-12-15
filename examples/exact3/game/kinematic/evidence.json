@@ -1,7 +1,7 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "26feabfe48664929dcfe5179ae9b55615b62fefbaa6dedf46486aae19b409170",
+  "compiler_sha256": "4bd3d621cac88c05863048f557ace12b06827a60294c50681a8778b4bc0e0075",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
@@ -121,37 +121,45 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "audit": {
-    "declarations": 304,
+    "declarations": 310,
     "unresolved": [],
     "duplicates": [],
-    "largest_fixed_locals_bytes": 20,
+    "largest_fixed_locals_bytes": 120,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "9614c4daafe3cfabf538e1746f52f8bd741ec8a2462531a2ba97754b03b13489",
+  "source_sha256": "6d2364de22e8d84a09899538d312329296b1d416b8e8b09ed208627c2ce46e47",
   "native64": {
-    "lean_approved_sites": 620,
-    "lean_total_sites": 810,
+    "lean_approved_sites": 628,
+    "lean_total_sites": 823,
     "lean_certify_ok": true,
-    "residual": 190
+    "residual": 195
   },
   "wasm32": {
-    "lean_approved_sites": 620,
-    "lean_total_sites": 810,
+    "lean_approved_sites": 628,
+    "lean_total_sites": 823,
     "lean_certify_ok": true,
-    "residual": 190
+    "residual": 195
   },
   "reference_passed": 116,
-  "vectors": 55,
+  "vectors": 61,
   "replay_audit": {
-    "declarations": 368,
+    "declarations": 381,
     "unresolved": [],
     "duplicates": [],
-    "largest_fixed_locals_bytes": 96,
+    "largest_fixed_locals_bytes": 240,
     "wasm_stack_bytes": 1048576
   },
   "arms": [
@@ -159,8 +167,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 55,
-  "wasm_passed": 55,
+  "three_arm_passed": 61,
+  "wasm_passed": 61,
   "mutations": [
     [
       "a<b",
@@ -246,6 +254,16 @@
       "return done.argument",
       "return done.argument^1",
       1
+    ],
+    [
+      "order.at(15)",
+      "order.at(14)",
+      6
+    ],
+    [
+      "i%253",
+      "i%252",
+      2
     ]
   ],
   "integration": {
@@ -508,6 +526,10 @@
       "kinematic_digest_wasm": {
         "command": "cargo build --offline --locked -p exact-game-physics-kinematic --example kinematic_digest_wasm",
         "native_export": 11507865375826531226
+      },
+      "kinematic_bench": {
+        "command": "cargo run --offline --locked -p exact-game-physics-kinematic --example kinematic_bench",
+        "operations": 9000
       }
     }
   }
