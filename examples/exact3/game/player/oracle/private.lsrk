@@ -115,3 +115,16 @@ fn audit_command_edges() -> bool:
 	if a.action!=2 or a.sound!=1: return false
 	let b=ply_ledger(state: a, sounds: 1, drops: 1, samples: 4, heard: true, one_shot: false, first: 0, start: 0, onset: 0)
 	return b.action==0 and b.drop_index==1 and b.samples==4
+
+fn audit_gain_and_stride() -> bool:
+	let initial=ply_music_new(bus: 0.0, master: 1.0)
+	let m=ply_music_gains(m: initial, bus: 0.25, master: 0.5)
+	if f32_to_bits(m.bus)!=0x3e800000 or f32_to_bits(m.master)!=0x3f000000 or m.tick!=initial.tick: return false
+	var samples: FixedArray[f32, 6]=fixed_new()
+	samples[0]=1.0
+	samples[1]=2.0
+	samples[4]=3.0
+	samples[5]=4.0
+	if ply_fast(edit data: samples.as_mut_slice(), stride: 0)!=0: return false
+	if ply_fast(edit data: samples.as_mut_slice(), stride: 2)!=4: return false
+	return f32_to_bits(samples.at(0))==0x3f800000 and f32_to_bits(samples.at(1))==0x40000000 and f32_to_bits(samples.at(2))==0x40400000 and f32_to_bits(samples.at(3))==0x40800000
