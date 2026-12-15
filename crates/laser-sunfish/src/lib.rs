@@ -458,7 +458,7 @@ impl SunfishCache {
     /// 2. Replays `laser-lean-check` to compute `fresh_mask` and applies it fail-closed,
     /// Build or fetch cached `.o` for `module` using **Lean 4 Edge-2 verification** (`--lean`, `LLP 0019.000 §1.2`).
     /// 1. Runs `build_module_lsrw` + `laser-lean-check` freshly (NEVER trusting cached `certify_ok`),
-    /// 2. Applies Lean's fail-closed `CheckMask` via `apply_lean_mask_fail_closed` (strict `SiteId` bijection!),
+    /// 2. Applies Lean's fail-closed `CheckMask` via `apply_lean_mask_counted` (strict `SiteId` bijection!),
     /// 3. Computes honest `certify_ok` post-mask via `evaluate_post_mask_certify` (NEVER hardcoding `true`!),
     /// 4. Keys `v5` `.o` traces by `(compiler_ver, post_verify_ir_hash, effective_flags, header_inline=false)`.
     pub fn build_module_object_lean(
@@ -613,7 +613,7 @@ impl SunfishCache {
         policy: BuildPolicy,
         clauses: Option<WitnessDiagTable>,
     ) -> Result<bool, String> {
-        laser_verify::apply_lean_mask_fail_closed(module, mask)?;
+        laser_verify::lean_mask::apply_lean_mask_counted(module, mask)?;
         Self::check_replay(module, mask, policy, clauses, None)
     }
 
@@ -698,7 +698,7 @@ impl SunfishCache {
             laser_verify::lean_mask::replay_sized(module, lean_bin, &input.path, &hash, &lsri_hash)?
         } else {
             let mask = laser_verify::run_lean_check(lean_bin, &input.path, input.total_sites, None)?;
-            laser_verify::apply_lean_mask_fail_closed(module, &mask)?;
+            laser_verify::lean_mask::apply_lean_mask_counted(module, &mask)?;
             mask
         };
         drop(input);
@@ -1254,6 +1254,36 @@ int main(void) {
         assert!(out.status.success());
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "0 26");
         let _ = fs::remove_dir_all(&cache_dir);
+    }
+
+    // @ref LLP 0043.029.001#ambiguous-replies — a development
+    // artifact with a rejected caller remains uncertified on a warm hit.
+    #[test]
+    fn failed_forward_dependency_is_never_cached_as_certified() {
+        let dir = std::env::temp_dir().join(format!("sunfish_cuts_{}", now_nanos()));
+        let cache = SunfishCache::open_at(dir.clone(), 64 * 1024 * 1024).unwrap();
+        let bin = laser_verify::find_lean_check_bin().unwrap();
+        let code = laser_syntax::compact::lower(
+            "pub fn entry(x:u32)->u32:\n  if x==0: return 0\n  return leaf(x-1)\n\
+             fn leaf(x:u32)->u32:\n  if x==0: return 0\n  return leaf(x-1)\n",
+        ).unwrap();
+        let build = |allow_residuals| {
+            let mut m = laser_ir::elaborate_k("cuts", &code, &[], None).0;
+            assert!(!m.has_errors(), "{:?}", m.diagnostics);
+            let policy = BuildPolicy { allow_residuals, ..Default::default() };
+            cache.build_module_object_lean_with_policy(&mut m, &[], "-O0", false, &bin, policy, false)
+        };
+        assert!(build(false).is_err());
+        for warm in [false, true] {
+            let (art, mask) = build(true).unwrap();
+            assert_eq!(art.cache_hit, warm);
+            assert!(!art.certify_ok);
+            assert_eq!(mask.approved_sites, 0);
+            assert_eq!(mask.fn_masks.len(), 2);
+            assert!(mask.fn_masks.iter().all(|row| !row.cutpoints_ok));
+        }
+        assert!(build(false).is_err());
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

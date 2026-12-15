@@ -44,7 +44,9 @@ impl VarMap {
         let mut returns = Vec::new();
         let mut spare = SpareSlots::default();
         collect_bounds_indexed_locals(&f.body, &mut hot_ints, &mut spare, &mut |dst, callee| {
-            if callee.0 < f.id.0 && has_result(callee) {
+            // @ref LLP 0043.029.000#dependency-order — the serializer
+            // decides availability for both trace packing and proof replay.
+            if has_result(callee) {
                 returns.push(dst);
             }
         });

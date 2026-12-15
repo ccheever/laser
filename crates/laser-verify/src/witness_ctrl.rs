@@ -137,6 +137,20 @@ impl<'a> FnWitnessBuilder<'a> {
             PureExpr::ContainerLen { container, .. } => Some((*container, ".len")),
             _ => None,
         };
+        // @ref LLP 0043.029.001#ambiguous-replies — these untracked
+        // endpoints serialize as opaque. Even without a checker verdict
+        // we know they cannot meet forCounted's exact endpoint rule.
+        let opaque_end = matches!(end, PureExpr::FieldGet { .. })
+            || (endpoint.is_some() && expr_as_var(end, &self.vmap).is_none());
+        if opaque_end && self.callee_meta.get(&self.f.id).is_some_and(|m| m.k)
+        {
+            self.record_fn_note(
+                span,
+                LeanRejectReason::CutpointFail,
+                "the counted loop endpoint has no tracked proof variable".into(),
+                "Bind the endpoint to a tracked scalar or isolate the loop in a helper.".into(),
+            );
+        }
         if let Some((id, suffix)) = endpoint
             && let Some(v) = expr_as_var(end, &self.vmap)
             && !self.expr_value_fits_ty(hyps, iv_ty, end)
@@ -571,20 +585,21 @@ impl<'a> FnWitnessBuilder<'a> {
         // @ref LLP 0034.007#source-contract-verdicts — an empty list of
         // goals can mean an unsupported precondition, not unconditional
         // permission to call. Keep such a site opaque and runtime checked.
-        let mut callee_is_known = self.callee_meta.get(&callee).is_some_and(|m| m.requires_complete);
+        // @ref LLP 0043.029.000#cycles — only a previously serialized
+        // K function may be referenced, even with an empty contract.
+        let target = self.callee_meta.get(&callee);
+        let k = target.is_some_and(|m| m.k);
+        let earlier = target.is_some_and(|m| m.earlier(callee, self.f.id));
+        let callee_is_known = earlier && target.is_some_and(|m| m.requires_complete);
         let mut entry_proved = false;
         let mut missing_call_goal: Option<String> = None;
-        if let Some(meta) = self.callee_meta.get(&callee) {
+        if let Some(meta) = target {
             // Mirror `Checker.lean:358,394-404,540-554` (`substIneq` + `calleeLenParamGoals`):
             // callees with contracts OR constrained container params (`Arena`/`Pool`/`FixedArray`)
             // check argument range hyps in Lean!
             self.needs_full_ranges |= !meta.requires.is_empty()
                 || meta.has_ensures
                 || meta.len_max_by_idx.iter().any(|&(_, ml)| ml < u32::MAX as i128);
-            // Also check that `callee` appears BEFORE `self.f` in topological order!
-            if callee.0 >= self.f.id.0 {
-                callee_is_known = false;
-            }
             let mut req_certs = Vec::new();
             let mut all_ok = true;
             // 1. Prove `calleeLenParamGoals` (for any `maxLen < u32::MAX`) FIRST!
@@ -654,24 +669,32 @@ impl<'a> FnWitnessBuilder<'a> {
         }
         if !callee_is_known {
             if callee == self.f.id {
+                let reason = if k { LeanRejectReason::DirectRecursion }
+                    else { LeanRejectReason::RecursiveOrForwardCall };
                 self.record_fn_note(
                     span,
-                    LeanRejectReason::RecursiveOrForwardCall,
+                    reason,
                     format!("function `{}` makes a direct recursive call (rejected fail-closed by Lean acyclic call checker)", self.f.name),
                     "Rewrite recursion as a bounded `for`/`while` loop so Lean can certify sites.".into(),
                 );
                 self.record_site_diag(
-                    sid, "call_requires", span, false, Some(LeanRejectReason::RecursiveOrForwardCall),
+                    sid, "call_requires", span, false, Some(reason),
                     format!("recursive call in `{}` rejected fail-closed by Lean acyclic checker", self.f.name),
                     "Eliminate recursion (use a bounded loop) so Lean can certify this function.".into(),
                 );
-            } else if callee.0 < self.f.id.0 && self.callee_meta.contains_key(&callee) {
+            } else if earlier {
                 self.record_site_diag(
                     sid, "call_requires", span, false, Some(LeanRejectReason::ConservativeOp),
                     "callee precondition is outside the exact linear fragment".into(),
                     "Keep the runtime check or express the precondition as linear comparisons.".into(),
                 );
-            } else if self.callee_meta.contains_key(&callee) {
+            } else if k {
+                self.record_site_diag(
+                    sid, "call_requires", span, false, Some(LeanRejectReason::CallCycle),
+                    format!("call from `{}` to function {} stays checked inside a mutual cycle", self.f.name, callee.0),
+                    "Keep the runtime check or break the mutual call cycle.".into(),
+                );
+            } else if target.is_some() {
                 self.record_site_diag(
                     sid, "call_requires", span, false, Some(LeanRejectReason::RecursiveOrForwardCall),
                     "forward intra-module call (callee declared after caller) is conservative in Lean topological order".into(),
@@ -757,6 +780,9 @@ impl<'a> FnWitnessBuilder<'a> {
         self.cut_certs.push(((pcut, 0), post_certs));
         *hyps = after_hyps;
         if callee_is_known {
+            if k && let Some(site) = self.diag_sites.get_mut(&sid) {
+                site.callee = Some(callee.0);
+            }
             out.push(format!(
                 "(call {sid} {} ({}) {dst_s} ({}) {pcut})",
                 callee.0,
@@ -773,7 +799,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 havocs.join(" ")
             ));
         } else {
-            // Cross-module / forward callee: emit unprovable conservative check at `sid`
+            // Opaque boundary: emit unprovable conservative check at `sid`
             // + evaluate args + havoc dst/mut vars!
             out.push(format!("(chk {sid} (opaque u32) 1 0 false)"));
             for (_, a) in args {

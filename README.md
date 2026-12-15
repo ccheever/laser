@@ -388,6 +388,12 @@ Each row counts static check sites in one concrete function in the root
 module. Use `template` and `target` to compare specializations across builds.
 Site approvals alone do not establish a function's postconditions.
 
+[observed] A local K helper can come after its caller. Lean checks
+acyclic dependencies first, so a proved result can justify the next
+operation in the caller. The rows above stay in module order. A call
+inside a mutual cycle may still need a runtime check. Direct recursion
+fails Lean verification. See [proof order](llp/0043.029-proof-order.research.md).
+
 [observed] In the [fixed queue](examples/fixed_queue.lsrk), the caller
 provides an initialized writable u32 slice. A fixed arena starts empty.
 A full push returns false and leaves every element and the count intact.

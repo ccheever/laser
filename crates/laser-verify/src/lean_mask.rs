@@ -150,6 +150,7 @@ pub struct LeanFnMask {
 /// Complete module verdict returned by `laser-lean-check`.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LeanCheckMask {
+    /// Wire order, which may differ from IR order. Identify rows by `fn_id`.
     pub fn_masks: Vec<LeanFnMask>,
     pub total_sites: u32,
     pub approved_sites: u32,
@@ -392,14 +393,15 @@ pub fn apply_lean_mask_counted(
     apply_sites(module, mask)
 }
 
-// @ref LLP 0043.028.002#commit-after-validation — Lean echoes functions
-// in module order. Stage references to the exact flags we checked so even
-// a bad final verdict leaves every function unchanged.
+// @ref LLP 0043.029.001#replay-identity — even a zero-site row must
+// match the sent order. Apply by original ID only after checking every row.
 fn apply_sites(module: &mut IrModule, mask: &LeanCheckMask) -> Result<Vec<LeanFunctionCounts>, String> {
     if module.functions.len() != mask.fn_masks.len() {
         return Err("Lean function count mismatch".into());
     }
-    for (i, (f, fm)) in module.functions.iter().zip(&mask.fn_masks).enumerate() {
+    let order = crate::proof_order::positions(module)?;
+    for (i, fm) in order.into_iter().zip(&mask.fn_masks) {
+        let f = &module.functions[i];
         if f.id.0 as usize != i || fm.fn_id != f.id.0 {
             return Err(format!("Lean function identity mismatch at {}", f.name));
         }
@@ -708,6 +710,73 @@ mod tests {
         ] {
             assert!(parse_batch(&bad, &inputs).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn all_negative_reply_alone_cannot_diagnose_an_independent_loop() {
+        let beam = laser_syntax::compact::lower(
+            "fn a(x:u32)->u32:\n  return x\nfn b(x:u32)->u32:\n  return x\n",
+        ).unwrap();
+        let mut m = elaborate_k("independent", &beam, &[], None).0;
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        let (_, total_sites, table) = crate::build_module_lsrw_with_diags(&m, "x", "y");
+        let mask = LeanCheckMask {
+            fn_masks: (0..2).map(|fn_id| LeanFnMask {
+                fn_id, cutpoints_ok: false, approved_sites: vec![], certified_ens: vec![],
+            }).collect(),
+            total_sites,
+            approved_sites: 0,
+        };
+        apply_lean_mask_counted(&mut m, &mask).unwrap();
+        let diags = crate::lean_diag::reconcile_lean_residuals(&m, &table, &mask);
+        assert_eq!(diags.len(), 2);
+        assert!(diags.iter().all(|d| d.reason == crate::LeanRejectReason::Indeterminate));
+    }
+
+    #[test]
+    fn fresh_k_reply_checks_even_zero_site_rows_before_applying() {
+        let beam = laser_syntax::compact::lower(
+            "pub fn first(n:u32)->u32:\n  return last(n)\nfn middle()->u32:\n  return 1\nfn last(n:u32)->u32:\n  return n\n",
+        ).unwrap();
+        let mut m = elaborate_k("calls", &beam, &[], None).0;
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        let order = crate::proof_order::positions(&m).unwrap();
+        assert!(order.iter().position(|i| *i == 2) < order.iter().position(|i| *i == 0));
+        let mut reply = LeanCheckMask {
+            fn_masks: order.iter().map(|&i| LeanFnMask {
+                fn_id: i as u32, cutpoints_ok: true, certified_ens: vec![],
+                approved_sites: if i == 0 { vec![0] } else { vec![] },
+            }).collect(),
+            total_sites: 1,
+            approved_sites: 1,
+        };
+        let counts = apply_lean_mask_counted(&mut m, &reply).unwrap();
+        assert_eq!(counts[0].fn_id, 0);
+        assert_eq!(counts[0].approved_sites, 1);
+        let before = format!("{:?}", m.functions);
+        let zeros: Vec<_> = order.iter().enumerate().filter(|&(_, &i)| i != 0).map(|(p, _)| p).collect();
+        let mut bad = reply.clone();
+        bad.fn_masks.swap(zeros[0], zeros[1]);
+        assert!(apply_lean_mask_counted(&mut m, &bad).is_err());
+        assert_eq!(before, format!("{:?}", m.functions));
+        apply_lean_mask_fail_closed(&mut m.clone(), &bad).unwrap();
+        bad = reply.clone();
+        bad.fn_masks[zeros[1]].approved_sites.push(0);
+        bad.approved_sites += 1;
+        assert!(apply_lean_mask_counted(&mut m, &bad).is_err());
+        assert_eq!(before, format!("{:?}", m.functions));
+        for row in &mut reply.fn_masks {
+            row.approved_sites.clear();
+            row.cutpoints_ok = false;
+        }
+        reply.approved_sites = 0;
+        apply_lean_mask_counted(&mut m, &reply).unwrap();
+        assert_ne!(before, format!("{:?}", m.functions));
+        let mut invalid = m.clone();
+        invalid.functions[2].id = FnId(1);
+        assert!(crate::proof_order::positions(&invalid).is_err());
+        m.functions.pop();
+        assert!(crate::proof_order::positions(&m).is_err());
     }
 
     #[test]

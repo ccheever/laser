@@ -13,6 +13,7 @@ pub mod farkas;
 pub mod lean_diag;
 pub mod lean_mask;
 pub mod octagon;
+mod proof_order;
 pub mod spec_audit;
 mod stride;
 mod verify_expr;

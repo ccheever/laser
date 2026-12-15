@@ -23,6 +23,8 @@ mod native;
 mod numbers;
 #[path = "outcomes/operations.rs"]
 mod operations;
+#[path = "outcomes/proof_order.rs"]
+mod proof_order;
 #[path = "outcomes/operators.rs"]
 mod operators;
 #[path = "outcomes/payload.rs"]

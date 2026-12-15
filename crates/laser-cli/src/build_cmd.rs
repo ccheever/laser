@@ -12,7 +12,7 @@ use crate::target::{self, Target};
 use crate::project;
 use laser_sunfish::{BuildPolicy, SunfishCache};
 use laser_verify::{
-    apply_lean_mask_fail_closed, build_module_lsrw, find_lean_check_bin, run_lean_check,
+    build_module_lsrw, find_lean_check_bin, run_lean_check,
     verify_module,
 };
 
@@ -375,7 +375,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
                 laser_verify::lean_mask::replay_sized(&mut m, lb, &lsrw_tmp, &ir, &spec)
             } else {
                 run_lean_check(lb, &lsrw_tmp, total_sites, None).and_then(|mask| {
-                    apply_lean_mask_fail_closed(&mut m, &mask)?;
+                    laser_verify::lean_mask::apply_lean_mask_counted(&mut m, &mask)?;
                     Ok(mask)
                 })
             };

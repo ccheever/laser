@@ -208,11 +208,16 @@ fn field_loop_hint(
     f: &IrFunction,
     map: &laser_syntax::compact::SourceMap,
     body: &[IrStmt],
+    target: Option<laser_syntax::Span>,
 ) -> Option<String> {
-    let nested = |stmts: &[IrStmt]| field_loop_hint(m, f, map, stmts);
+    let nested = |stmts: &[IrStmt]| field_loop_hint(m, f, map, stmts, target);
     body.iter().find_map(|stmt| match stmt {
-        IrStmt::ForCounted { body, .. } => {
-            bound_candidate(m, f, map, stmt).or_else(|| nested(body))
+        IrStmt::ForCounted { body, span, .. } => {
+            if target.is_some_and(|wanted| wanted != *span) {
+                nested(body)
+            } else {
+                bound_candidate(m, f, map, stmt).or_else(|| nested(body))
+            }
         }
         IrStmt::If {
             then_body,
@@ -235,14 +240,15 @@ pub(super) fn loop_hints(
     verdict: &mut LeanVerdict,
 ) {
     for d in &mut verdict.residuals {
-        if d.site_kind != "fn_cutpoint" || d.reason != LeanRejectReason::CutpointFail {
+        if !matches!(d.site_kind, "fn_cutpoint" | "loop_cutpoint") || d.reason != LeanRejectReason::CutpointFail {
             continue;
         }
         let Some(f) = m.functions.iter().find(|f| f.id.0 == d.fn_id) else {
             continue;
         };
+        let target = (d.site_kind == "loop_cutpoint").then_some(d.span);
         if !f.facets.raw {
-            if let Some(hint) = field_loop_hint(m, f, map, &f.body) {
+            if let Some(hint) = field_loop_hint(m, f, map, &f.body, target) {
                 d.hint.push_str(&hint);
             }
         }
@@ -256,6 +262,9 @@ pub(super) fn loop_hints(
             let IrStmt::ForCounted { end, body, span, .. } = stmt else {
                 continue;
             };
+            if target.is_some_and(|wanted| wanted != *span) {
+                continue;
+            }
             // @ref LLP 0041#counted-loop-expressions — the captured
             // length may have run out of proof slots. Report the K
             // expression only for a compiler-created binding.

@@ -2,7 +2,7 @@
 //! ranges and verdict together. Only the configured Lean checker (trusted)
 //! can supply the mask. The caller provides a fresh private scratch file.
 use crate::{
-    ClauseVerdict, LeanCheckMask, WitnessDiagTable, apply_lean_mask_fail_closed,
+    ClauseVerdict, LeanCheckMask, WitnessDiagTable, lean_mask::apply_lean_mask_counted,
     build_module_lsrw_with_diags,
     contracts::{CertificationFailure, strict_failures},
     run_lean_check,
@@ -28,7 +28,7 @@ impl<'a> CheckedModule<'a> {
         let (witness, total, table) = build_module_lsrw_with_diags(module, ir_hash, spec_hash);
         std::fs::write(file, witness).map_err(|e| e.to_string())?;
         let mask = run_lean_check(bin, file, total, None)?;
-        apply_lean_mask_fail_closed(module, &mask)?;
+        apply_lean_mask_counted(module, &mask)?;
         let failures = strict_failures(module, &mask);
         Ok(Self {
             module,

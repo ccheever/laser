@@ -57,6 +57,8 @@ impl LinExprLocal {
 }
 
 pub(crate) struct CalleeMeta {
+    pub(crate) k: bool,
+    pub(crate) serialized: bool,
     pub(crate) params: Vec<LocalId>,
     pub(crate) len_max_by_idx: Vec<(usize, i128)>,
     pub(crate) requires: Vec<PureExpr>,
@@ -64,6 +66,12 @@ pub(crate) struct CalleeMeta {
     pub(crate) result_hint: Option<crate::witness_ctrl::ResultHint>,
     // Set only once we have encoded all the callee's entry obligations.
     pub(crate) requires_complete: bool,
+}
+
+impl CalleeMeta {
+    pub(crate) fn earlier(&self, callee: FnId, caller: FnId) -> bool {
+        if self.k { self.serialized } else { callee.0 < caller.0 }
+    }
 }
 
 #[derive(Clone)]
@@ -161,6 +169,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 fn_id: self.f.id.0,
                 fn_name: self.f.name.clone(),
                 site_id: sid,
+                callee: None,
                 site_kind,
                 span,
                 cert_emitted,
@@ -532,7 +541,8 @@ impl<'a> FnWitnessBuilder<'a> {
                 !site.cert_emitted
                     && !matches!(
                         site.reason,
-                        Some(LeanRejectReason::ConservativeOp | LeanRejectReason::RecursiveOrForwardCall)
+                        Some(LeanRejectReason::ConservativeOp | LeanRejectReason::RecursiveOrForwardCall
+                            | LeanRejectReason::CallCycle | LeanRejectReason::DirectRecursion)
                     )
             });
             if !missing && !projected.needs_full_ranges && projected.diag_notes.is_empty() {
@@ -622,6 +632,11 @@ fn serialize_module(
         // No valid witness can be serialized for an ill-formed match or projection.
         return (String::new(), 0, WitnessDiagTable::default());
     }
+    // @ref LLP 0043.029.000#dependency-order — the same walk packs
+    // trace variables and emits both parallel lists with original IDs.
+    let Ok(order) = crate::proof_order::positions(module) else {
+        return (String::new(), 0, WitnessDiagTable::default());
+    };
     let mut callee_meta: BTreeMap<FnId, CalleeMeta> = module
         .functions
         .iter()
@@ -644,6 +659,8 @@ fn serialize_module(
             (
                 f.id,
                 CalleeMeta {
+                    k: module.closed_calls,
+                    serialized: false,
                     params: f.params.clone(),
                     len_max_by_idx,
                     requires: f.requires.clone(),
@@ -664,9 +681,10 @@ fn serialize_module(
     let mut fn_wits = Vec::new();
     let mut diag_table = WitnessDiagTable::default();
 
-    for f in &module.functions {
+    for i in order {
+        let f = &module.functions[i];
         let vmap = VarMap::pack(f, |id| {
-            callee_meta.get(&id).is_some_and(|m| m.result_hint.is_some())
+            callee_meta.get(&id).is_some_and(|m| m.earlier(id, f.id) && m.result_hint.is_some())
         });
         if let Some(schedule) = &mut schedules {
             schedule.insert(f.id, FnTraceSchedule {
@@ -750,6 +768,7 @@ fn serialize_module(
         }
         diag_table.fn_notes.extend(b.diag_notes);
         let meta = callee_meta.get_mut(&f.id).unwrap();
+        meta.serialized = true;
         meta.requires_complete = complete;
         meta.result_hint = result_hint;
     }
