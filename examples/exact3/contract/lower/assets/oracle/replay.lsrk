@@ -1,7 +1,7 @@
 fn cl_assets_axes(s: Slice[u8], m,a,b,c,d: u32) -> bool:
   facets no_gc, fuel
   var v: FixedArray[u32,4]=fixed_new()
-  let mask=cl_font_axes_read(s:, edit pairs: v.as_mut_slice())
+  let mask=cl_font_axes_read(s:, length: as_u64(s.len), table: false, edit pairs: v.as_mut_slice())
   return mask==m and v[0]==a and v[1]==b and v[2]==c and v[3]==d
 
 @export_abi
@@ -9,7 +9,7 @@ pub fn test_cl_assets_short_axes() -> bool:
   facets no_gc, fuel
   var v: FixedArray[u32,3]=fixed_new()
   v[0]=27
-  return cl_font_axes_read(s: b"", edit pairs: v.as_mut_slice())==4 and v[0]==27
+  return cl_font_axes_read(s: b"", length: 0, table: false, edit pairs: v.as_mut_slice())==4 and v[0]==27
 
 fn cl_assets_wav(s: Slice[u8], frames,rate,channels: u32, why,digest: Slice[u8]) -> bool:
   facets no_gc, fuel
@@ -339,14 +339,14 @@ pub fn test_cl_assets_face_requests() -> bool:
   for i in 0..<5:
     var phase=i+10
     if i==0: phase=0
-    let next=cl_assets_font_step(phase:,ok: i<3,root: b"/r",real: b"/r/assets/a.ttf",source: b"assets/a.ttf",authored: authored.as_slice(),index: 0,data: b"",edit row: row.as_mut_slice())
+    let next=cl_assets_font_step(phase:,ok: i<3,root: b"/r",real: b"/r/assets/a.ttf",source: b"assets/a.ttf",authored: authored.as_slice(),index: 0,data: b"",length: 0,edit row: row.as_mut_slice())
     if i<4 and next!=i+11: return false
     if i==4 and next!=0: return false
   if row[3]!=400 or row[4]!=400 or row[5]!=1000 or row[6]!=1000: return false
   for i in 0..<3:
     var phase: u32=11
     if i==2: phase=12
-    let rc=cl_assets_font_step(phase:,ok: i==1,root: b"/r",real: b"/root/a.ttf",source: b"",authored: authored.as_slice(),index: 0,data: b"",edit row: row.as_mut_slice())
+    let rc=cl_assets_font_step(phase:,ok: i==1,root: b"/r",real: b"/root/a.ttf",source: b"",authored: authored.as_slice(),index: 0,data: b"",length: 0,edit row: row.as_mut_slice())
     if i==0 and rc!=9: return false
     if i>0 and rc!=10: return false
   return true

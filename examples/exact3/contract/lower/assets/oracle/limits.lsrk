@@ -190,6 +190,10 @@ pub fn test_cl_assets_profile_ranges() -> bool:
   var short: FixedArray[u32,3]=fixed_new()
   var a: FixedArray[u32,3]=fixed_new()
   var dst: FixedArray[u8,256]=fixed_new()
+  a[0]=0
+  a[1]=0
+  a[2]=2
+  if cl_declare_color_profiles(text: b"",attrs: a.as_slice(),edit result: r.as_mut_slice())!=CL_NONE: return false
   a[0]=1
   a[1]=11
   a[2]=1
@@ -350,6 +354,7 @@ pub fn test_cl_assets_role_and_watch() -> bool:
   facets no_gc, fuel
   var buf: FixedArray[u8,1536]=fixed_new()
   var ends: FixedArray[u32,1]=fixed_new()
+  if cl_assets_origin(name: b"x",bit: 16,edit dst: buf.as_mut_slice())!=CL_NONE: return false
   if cl_assets_symbol_role(name: buf.as_slice().take(65))!=CL_NONE: return false
   if cl_assets_symbol_role(name: buf.as_slice().take(64))!=CL_NONE: return false
   let v=cl_assets_missing(name: b"icon.dot",target: b"watchos",has_sf: false,sf: b"",role: b"",svg: 1,package: false,owner: b"",file: b"dot.svg",why: b"",fix: b"",others: b"",ends: ends.as_slice().take(0),edit dst: buf.as_mut_slice())
@@ -361,10 +366,24 @@ pub fn test_cl_assets_role_and_watch() -> bool:
 @export_abi
 pub fn test_cl_assets_probe_ranges() -> bool:
   facets no_gc, fuel
-  var slots: FixedArray[u32,1]=fixed_new()
+  var slots: FixedArray[u32,2]=fixed_new()
   var ends: FixedArray[u32,1]=fixed_new()
-  slots[0]=2
+  slots[1]=2
   if cl_assets_probe(text: b"x",ends: ends.as_slice(),key: b"x",insert: CL_NONE,edit slots: slots.as_mut_slice())!=CL_NONE-1: return false
-  slots[0]=1
+  slots[1]=1
   ends[0]=2
   return cl_assets_probe(text: b"x",ends: ends.as_slice(),key: b"x",insert: CL_NONE,edit slots: slots.as_mut_slice())==CL_NONE-1
+
+@export_abi
+pub fn test_cl_assets_wide_table() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u32,9]=fixed_new()
+  var authored: FixedArray[u32,1]=fixed_new()
+  let dir=b"\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00fvar0000\xff\xff\xff\xf0\x00\x00\x00\x20"
+  let table=b"\x00\x01\x00\x00\x00\x10\x00\x00\x00\x01\x00\x10\x00\x00\x00\x00wght\x00\x64\x00\x00\x00\x00\x00\x00\x03\x84\x00\x00"
+  if cl_font_axes_read(s: dir,length: 4294967311,table: false,edit pairs: row.as_mut_slice())!=0: return false
+  row[3]=CL_NONE
+  if cl_assets_font_step(phase: 13,ok: true,root: b"",real: b"",source: b"",authored: authored.as_slice(),index: 0,data: dir,length: 4294967312,edit row: row.as_mut_slice())!=15: return false
+  if row[5]!=4294967280 or row[6]!=32: return false
+  if cl_assets_font_step(phase: 15,ok: true,root: b"",real: b"",source: b"",authored: authored.as_slice(),index: 0,data: table,length: 4294967312,edit row: row.as_mut_slice())!=14: return false
+  return row[3]==100 and row[4]==900 and row[7]==1
