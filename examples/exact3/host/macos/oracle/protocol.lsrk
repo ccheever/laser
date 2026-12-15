@@ -652,3 +652,61 @@ pub fn test_mac_documents_leaf_boundary() -> bool:
 	if mac_document(src:b".html")!= -2 or mac_document(src:b"x.html")!=0: return false
 	if mac_document(src:b"a/.htm")!= -2 or mac_document(src:b"a/x.htm")!=0: return false
 	return mac_document(src:b"/./.html")== -2 and mac_document(src:b"/./..html")==3
+
+pub fn test_mac_prebuilt_decode_map() -> bool:
+	facets fuel
+	var slots: FixedArray[u32,7]=fixed_new()
+	var data: FixedArray[u8,128]=fixed_new()
+	let s=b"{\"archive\":\"a\",\"\\u0066ormat\":1,\"recipe\":\"r\",\"builder\":\"\\u0062\"}"
+	if mac_pack_decode(s:,edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=1: return false
+	if not mac_pack_matches(slots:slots.as_slice(),data:data.as_slice(),builder:b"b",recipe:b"r",archive:b"a"): return false
+	if mac_pack_matches(slots:slots.as_slice(),data:data.as_slice(),builder:b"B",recipe:b"r",archive:b"a"): return false
+	if mac_pack_matches(slots:slots.as_slice(),data:data.as_slice(),builder:b"b",recipe:b"",archive:b"a"): return false
+	if mac_pack_matches(slots:slots.as_slice(),data:data.as_slice(),builder:b"b",recipe:b"r",archive:b"A"): return false
+	let duplicate=b"{\"format\":2,\"\\u0066ormat\":1,\"recipe\":\"r\",\"archive\":\"a\"}"
+	if mac_pack_decode(s:duplicate,edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	let unknown=b"{\"format\":1,\"build\":\"b\",\"recipe\":\"r\",\"archive\":\"a\"}"
+	return mac_pack_decode(s:unknown,edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())==0
+
+pub fn test_mac_prebuilt_decode_seq() -> bool:
+	facets fuel
+	var slots: FixedArray[u32,7]=fixed_new()
+	var data: FixedArray[u8,48]=fixed_new()
+	let valid=b"[255,\"\",\"r\",\"a\"]"
+	if mac_pack_decode(s:valid,edit slots:slots.as_mut_slice().take_mut(6),edit data:data.as_mut_slice())!=2: return false
+	if mac_pack_decode(s:valid,edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice().take_mut(valid.len-1))!=2: return false
+	if mac_pack_decode(s:valid,edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice().take_mut(valid.len))!=1: return false
+	if slots[0]!=255 or mac_pack_matches(slots:slots.as_slice(),data:data.as_slice(),builder:b"",recipe:b"r",archive:b"a"): return false
+	if mac_pack_decode(s:b"[256,\"\",\"r\",\"a\"]",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	if mac_pack_decode(s:b"[4294967296,\"\",\"r\",\"a\"]",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	if mac_pack_decode(s:b"[-0,\"\",\"r\",\"a\"]",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	if mac_pack_decode(s:b"[1,0,\"r\",\"a\"]",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	if mac_pack_decode(s:b"[1,\"b\",\"r\"]",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	if mac_pack_decode(s:b"[1,\"b\",\"r\",\"a\",0]",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	if mac_pack_decode(s:b"[1,\"b\",\"r\",\"a\"]x",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=0: return false
+	if mac_pack_decode(s:b"[1,\"b\",\"r\",\"a\"]",edit slots:slots.as_mut_slice(),edit data:data.as_mut_slice())!=1: return false
+	return mac_pack_matches(slots:slots.as_slice(),data:data.as_slice(),builder:b"b",recipe:b"r",archive:b"a")
+
+pub fn test_mac_prebuilt_two_args() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let data=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x00\x00\x00\x00"
+	let want=b"[[\"a\",\"b\"],null,\"\",null,[]]"
+	let n=mac_recipe(data:,argc:2,sources:0,deployment:false,store:false,edit dst:dst.as_mut_slice())
+	return n==as_u64(want.len) and dst.as_slice().eq_at(0,want)
+
+pub fn test_mac_prebuilt_operations() -> bool:
+	facets fuel
+	let write=b"\x00\x01\x04\x05\x06\x08\x09"
+	let read=b"\x00\x02\x03\x0d\x05\x07\x09"
+	let rejected=b"\x00\x0c\x0a\x0c\x0c\x0b"
+	for i in 0..<6:
+		if mac_pack_step(importing:false,previous:as_u32(write[i]),ok:true)!=as_u32(write[i+1]): return false
+		if mac_pack_step(importing:true,previous:as_u32(read[i]),ok:true)!=as_u32(read[i+1]): return false
+		if mac_pack_step(importing:true,previous:as_u32(read[i]),ok:false)!=as_u32(rejected[i]): return false
+		if i!=0 and mac_pack_step(importing:false,previous:as_u32(write[i]),ok:false)!=12: return false
+	for i in 1..<14:
+		if i==5: continue
+		if i!=2 and i!=3 and i!=7 and i!=13 and mac_pack_step(importing:true,previous:i,ok:true)!=0: return false
+		if i!=1 and i!=4 and i!=6 and i!=8 and mac_pack_step(importing:false,previous:i,ok:true)!=0: return false
+	return mac_pack_step(importing:false,previous:0,ok:false)==0

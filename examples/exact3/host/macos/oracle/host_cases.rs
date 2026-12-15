@@ -40,6 +40,7 @@ fn launch() {
     check(&["sample"]);
     fs::remove_dir(dir.join("dir.swift")).unwrap();
     let bad=dir.join(std::ffi::OsStr::from_bytes(b"bad\xff.swift"));
+    let mut protocol = 0;
     match fs::write(&bad,"") {
         Ok(())=>{
             check(&["sample"]);
@@ -52,6 +53,7 @@ fn launch() {
             let bytes=bad.as_os_str().as_bytes();
             assert_eq!(adapter::k::mac_launch_step(1,bytes,&mut state).unwrap(),7);
             assert_eq!(adapter::k::mac_launch_step(1,bytes,&mut state).unwrap(),10);
+            protocol += 1;
         }
     }
     symlink("a.swift",dir.join("link.swift")).unwrap();
@@ -65,7 +67,7 @@ fn launch() {
     fs::write(other.join("b.swift"),"").unwrap();
     check(&["sample","other"]);
     check(&["other","sample"]);
-    println!("{n}");
+    println!("{n} {protocol}");
 }
 
 fn scale() {

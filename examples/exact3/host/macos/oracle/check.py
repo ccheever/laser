@@ -58,10 +58,13 @@ def oracle(probe_only=False):
     for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs','adapter/documents.rs','web_cases.rs','publish_cases.rs','adapter/recipe.rs','adapter/reserve.rs'):
         shutil.copyfile(Path('oracle', file), work / Path(file).name)
     shutil.copyfile('vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs',work/'tables.rs')
-    from metadata import publication
+    from metadata import publication, prebuilt
     from integrate import replace
     for tag in ['stock','k']:
         shutil.copyfile(rust/'host/macos/src/publish.rs',work/(tag+'_publish.rs'))
+        shutil.copyfile(rust/'host/macos/src/prebuilt.rs',work/(tag+'_pack.rs'))
+    prebuilt(work/'k_pack.rs',replace)
+    shutil.copyfile('oracle/pack_effects.rs',work/'pack_effects.rs')
     publication(work/'k_publish.rs',replace)
     literal=Path('oracle/adapter/entry.rs').read_text()
     (work/'literal.rs').write_text(literal[literal.index('pub(crate) fn literal_string'):literal.index('fn workspace_json')].replace('note("at_selection_literal_string");',''))
@@ -81,6 +84,9 @@ def oracle(probe_only=False):
     body=reader[reader.index('        if let Some((header, _)) = src.split_once'):reader.index('        let file = root')]
     (work/'document_ref.rs').write_text('fn document(src:&str)->Result<i64,i64>{let refuse=|_:&str|-2i64;\n'+
         body.replace('continue;', 'return Ok(-1);')+'Ok((src.len()-path.len()) as i64)}')
+    pack_source=(rust/'host/macos/src/prebuilt.rs').read_text()
+    (work/'stock_record.rs').write_text(pack_source[pack_source.index('#[derive('):pack_source.index('fn digest(')])
+    shutil.copyfile('oracle/pack_cases.rs',work/'pack_cases.rs')
     private = ['plist','calls','reader','native_views','launch','updates']
     (work/'private.rs').write_text(''.join(
         f'#[path={json.dumps(str(rust / "host/macos/src" / (m+".rs")))}] mod {m};\n'
@@ -252,7 +258,7 @@ def main():
              for key in ['config','extra','permissions','emit','links','names']}
     evidence=dict(rust=env['EXACT3_PIN'], compiler=env['LASER_PIN'], rustc=run('rustc','--version').strip(),
                   host=platform.platform(), commands=commands, rung1=lean, source_scan=scan, wasm=portable,
-                  rung2=dict(publication_cases=int((work/'publish_count').read_text()),web_cases=int((work/'web_count').read_text()),worker_plans=int((work/'worker_count').read_text()),native_links=int((work/'link_count').read_text()), generated=generated,
+                  rung2=dict(pack_cases=int((work/'pack_count').read_text()),publication_cases=int((work/'publish_count').read_text()),web_cases=int((work/'web_count').read_text()),worker_plans=int((work/'worker_count').read_text()),native_links=int((work/'link_count').read_text()), generated=generated,
                              parsers=json.loads((work/"generated.json").read_text()), vectors=vectors, replay=result, refused=mutations,
                              sweep_commands=['./check.sh sweeps'], recorded_sweeps=sweep_summary()),
                   rung3='unverified')

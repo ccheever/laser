@@ -12,7 +12,7 @@ for path in "$@"; do
     case "$name" in
         links|links_optional|links_desktop|captured|weights) runner='python3 -B oracle/link_sweep.py'; max=40 ;;
         config|bytes|calls|launch|native_views|reader|updates) runner="python3 -B oracle/sweep.py $name"; max=40 ;;
-        documents|publish|plist|validate) runner="python3 -B oracle/focused.py $name"; max=40 ;;
+        documents|publish|plist|prebuilt|validate) runner="python3 -B oracle/focused.py $name"; max=40 ;;
         *) runner="python3 -B oracle/focused.py $name"; max=8 ;;
     esac
     if ! kmutate "$path" --timeout 65 --max "$max" --root . --run "$runner" --out "$TMPDIR/$name.tsv"; then

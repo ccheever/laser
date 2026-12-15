@@ -5,6 +5,7 @@ name=sys.argv[1]
 paths=['vendor/base/text','bytes','config','validate']
 cases=[]
 if name=='features':paths.extend(['vendor/base/ascii','vendor/engine/core-plan/native/words','build','vendor/base/digest','vendor/base/radix','vendor/base/fields','vendor/base/number','vendor/base/pull','vendor/base/json','plist','prebuilt'])
+if name=='features':paths.append('manifest')
 if name in ["manifest","options"]: paths.extend(["vendor/base/fields","vendor/base/number","vendor/base/radix","vendor/base/pull","vendor/base/json"])
 if name=='providers': paths.extend(['vendor/base/fields','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/json','plist','manifest'])
 if name in ['plist','validate']:
@@ -25,6 +26,7 @@ if name in ['prebuilt','build','admit','resources','documents']:
     if name in ['build','prebuilt']:
         paths.extend(['vendor/base/digest','vendor/base/radix','vendor/base/fields','vendor/base/number','vendor/base/pull','vendor/base/json','plist'])
         if name=='build':paths.append('prebuilt')
+    if name in ['prebuilt','build']: paths.append('manifest')
     if name=='documents':paths.extend(['resources','vendor/base/fields','vendor/base/number'])
     from more import extra_cases
     cases.extend(c for c in extra_cases() if 'test_mac_'+name+'_' in c)
