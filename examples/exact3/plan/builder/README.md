@@ -1,0 +1,23 @@
+# Building a plan
+
+The [public map](../README.md#srcbuilderrs) names the K operation for
+each method. The caller owns a private candidate for its entire lifetime.
+The shared PlanBuilder tracks indexed types, pending design values and
+the finish boundary. Mutable stores are sibling arenas in the same scope
+as the candidate, passed only to operations that use them.
+
+| State | Owner and operations |
+|---|---|
+| Header, tables and cells | plan_builder_new initializes the identities and eight generic stacks. plan_builder_from_plan takes an owned plan. A borrowed plan must first be detached. Table appends preserve order and row IDs when relocating a run. |
+| Pool, spans and text | plan_builder_str appends a copy on the first occurrence. The index refers to IDs. On resume the last ID of equal text wins. |
+| Code and assembled bodies | plan_builder_code takes a completed body from plan_asm_finish, including Return. It compares all bytes before sharing an offset. Only bodies added during this construction participate. |
+| Data | plan_builder_data appends an encoded value even on repetition. plan_builder_no_data returns the current empty tail. |
+| Type index | Structural equality includes the range start, range length and maximum. Resume includes duplicate rows. Choose the lowest matching ID after a kind change. |
+| Design values | Queue copied strings with the target row and table. plan_builder_finish interns them in insertion order, writes the IDs, validates and consumes the builder. |
+| Publication | plan_builder_plan provides a read-only view during construction. Discard the private candidate on capacity refusal. Only a successful finish transfers its stores. Release indices and temporary stores on either outcome. |
+
+String and body indices use powers of two. At bucket i the word at
+2i is the chain head. At row j the word at 2j+1 is the next older
+entry. Zero terminates a chain and positive words encode ID plus one.
+Rebuilding visits IDs in insertion order. Strings and bodies can
+therefore share collision handling without retaining duplicate keys.
