@@ -436,3 +436,41 @@ fn seam_guard_encoding_end() -> bool:
 	if not seam_numeric(s: b"1",edit bits: bits.as_mut_slice()) or bits[0]!=f64_to_bits(1.0): return false
 	let k=seam_encoding_str(s: b"{\x22a\x22:\x22\\f\x22}",key: b"a",edit dst: dst.as_mut_slice())
 	return k==1 and dst[0]==12
+
+fn seam_guard_template() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u8,2]=fixed_new()
+	var buf: FixedArray[u8,3]=fixed_new()
+	var state: FixedArray[u32,4]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	if seam_fetch_template_encode(text: b" ",edit dst: short.as_mut_slice())!=SEAM_NONE: return false
+	if seam_fetch_template_encode(text: b" ",edit dst: buf.as_mut_slice())!=3: return false
+	if not gr_eq(a: buf.as_slice(),b: b"%20"): return false
+	if seam_fetch_template_encode(text: b"abc",edit dst: short.as_mut_slice())!=SEAM_NONE: return false
+	if seam_fetch_template_encode(text: b"\xff",edit dst: short.as_mut_slice())!=SEAM_NONE: return false
+	if seam_fetch_template_expand(s: b"ab{x}c",answer: b"",edit cursor: state.as_mut_slice(),edit dst: short.as_mut_slice())!=1: return false
+	if state[0]!=5 or state[1]!=2 or state[2]!=3 or state[3]!=4: return false
+	if seam_fetch_template_expand(s: b"ab{x}c",answer: b"",edit cursor: state.as_mut_slice(),edit dst: short.as_mut_slice())!=3: return false
+	if state[0]!=5 or state[1]!=2: return false
+	if seam_fetch_template_expand(s: b"a",answer: b"",edit cursor: state.as_mut_slice(),edit dst: short.as_mut_slice())!=SEAM_NONE: return false
+	ends[0]=1
+	if seam_fetch_template_argument(names: b"x",ends: ends.as_slice(),name: b"")!=SEAM_NONE: return false
+	ends[0]=2
+	if seam_fetch_template_argument(names: b"x",ends: ends.as_slice(),name: b"x")!=SEAM_NONE: return false
+	let bad: u64=18446744073709551615
+	if seam_fetch_template_write(tape: b"\x09",mode: 3,edit stack: short.as_mut_slice(),edit dst: buf.as_mut_slice())!=bad: return false
+	if seam_fetch_template_write(tape: b"\x07",mode: 1,edit stack: short.as_mut_slice(),edit dst: buf.as_mut_slice())!=bad: return false
+	if seam_fetch_template_write(tape: b"\x03",mode: 1,edit stack: short.as_mut_slice(),edit dst: buf.as_mut_slice())!=bad: return false
+	if seam_fetch_template_write(tape: b"\x04\x02\x00\x00\x00x",mode: 1,edit stack: short.as_mut_slice(),edit dst: buf.as_mut_slice())!=bad: return false
+	return seam_fetch_template_write(tape: b"\x06\x08\x00\x00\x00\x00\x07",mode: 1,edit stack: short.as_mut_slice(),edit dst: buf.as_mut_slice())==bad
+
+fn seam_guard_template_limits() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	var stack: FixedArray[u8,1]=fixed_new()
+	var buf: FixedArray[u8,16]=fixed_new()
+	if seam_fetch_template_encode(text: b"\xff",edit dst: buf.as_mut_slice())!=SEAM_NONE: return false
+	if seam_fetch_template_expand(s: b"\xff",answer: b"",edit cursor: state.as_mut_slice(),edit dst: buf.as_mut_slice())!=SEAM_NONE: return false
+	let bad: u64=18446744073709551615
+	if seam_fetch_template_write(tape: b"\x00\x00",mode: 0,edit stack: stack.as_mut_slice(),edit dst: buf.as_mut_slice())!=bad: return false
+	return seam_fetch_template_write(tape: b"\x05\x05\x07\x07",mode: 0,edit stack: stack.as_mut_slice(),edit dst: buf.as_mut_slice())==bad
