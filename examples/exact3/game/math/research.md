@@ -49,3 +49,12 @@ first let Lean check the loop. The compiler rejected nested pose rows
 with `[LSR1003] edit Slice[GMPose]: field `t` needs a fixed-width numeric type`.
 The K array operations take flat f32 or u8 storage. Pose and quaternion
 array operations check strides before editing. No heap storage is needed.
+
+[observed] data.lsrk locally implements the needed exact-game-data subset
+(codec.rs Writer::f32, Reader::f32 and take, fnv1a, shape and authoring
+metadata for these four records). Storage stays with the caller. On
+truncation K reports the offset of the first incomplete word and the
+end offset without publishing a partial value. Native comparisons cover
+4 schemas and 20,480 full or short windows including retries. The ABI
+assertion and Rust driver both check the 40-byte pose. This does not
+test the general data crate or schema evolution.
