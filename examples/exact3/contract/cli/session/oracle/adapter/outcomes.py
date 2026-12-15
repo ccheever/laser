@@ -15,7 +15,12 @@ def write_failures(work):
     candidate=dict(excerpts((work/'integrated.log').read_text(),work))
     control=dict(excerpts((work/'control.log').read_text(),work))
     failures=Path(__file__).resolve().parent.parent/'failures'
+    for source,target in [('integrated',candidate),('control',control)]:
+        text=(work/(source+'.log')).read_text()
+        for case,detail in re.findall(r'^Isolated test (.*?)\n(.*?^Aborted test .*?$)',text,re.S|re.M):
+            target[case]=detail.strip()
     for filename,results in [('integrated',candidate),('control',control)]:
-        with (failures/(filename+'.txt')).open('w') as out:
-            for name,detail in sorted(results.items()):
-                out.write('---- '+name+' stdout ----\n'+detail+'\n\n')
+        blocks=[]
+        for name,detail in sorted(results.items()):
+            blocks.append('---- '+name+' stdout ----\n'+'\n'.join(l.rstrip() for l in detail.splitlines()))
+        (failures/(filename+'.txt')).write_text('\n\n'.join(blocks).rstrip()+'\n')

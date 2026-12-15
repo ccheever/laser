@@ -126,7 +126,7 @@ Use a fresh CARGO_TARGET_DIR for a new Rust pin. Run from this directory.
 
 The oracle, checks, committed vectors and benchmark total 2,037 lines
 (check.sh and the top-level files in oracle). The adapter, staging and
-control scripts in oracle/adapter total 684 lines. Both figures exclude
+control scripts in oracle/adapter total 689 lines. Both figures exclude
 failure logs and generated bindings. Neither counts toward the 1,045
 assigned source lines. The group implementation has 672 lines including
 its imports, excluding the shared schema and vendored base helpers.

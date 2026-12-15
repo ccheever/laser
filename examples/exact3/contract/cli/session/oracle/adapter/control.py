@@ -10,7 +10,7 @@ candidate=(work/'integrated.log').read_text()
 assert 'tests/incremental_session.rs' in candidate and 'tests/dev_preflight.rs' in candidate
 reference=work/'ref'
 copy_sdk(reference)
-failures=set(re.findall(r'^test (.*?) \.\.\. FAILED$',candidate,re.M))
+failures=set(re.findall(r'^test (.*?)(?: - should panic)? \.\.\. FAILED$',candidate,re.M))
 aborted=set(re.findall(r'^Aborted test (.*?) signal ',candidate,re.M))
 failures.update(aborted)
 suite=candidate.split('Running tests/incremental_session.rs')[1].split('test result:')[0]
@@ -26,10 +26,10 @@ with (work/'control.log').open('w') as out:
     code=subprocess.call(args,cwd=reference,env=env,stdout=out,stderr=subprocess.STDOUT)
 log=(work/'control.log').read_text()
 write_failures(work)
-result=dict(re.findall(r'^test (.*?) \.\.\. (FAILED|ok)$',log,re.M))
+result=dict(re.findall(r'^test (.*?)(?: - should panic)? \.\.\. (FAILED|ok)$',log,re.M))
 for name in re.findall(r'^Aborted test (.*?) signal ',log,re.M):
     result[name]='FAILED'
-summary=dict(command=' '.join(args[:10])+' [all failed names and incremental_session]',exit=code,
+summary=dict(command=' '.join(args[:11])+' [all failed names and incremental_session]',exit=code,
              matched_failures=sorted(n for n in failures if result.get(n)=='FAILED'),
              adapter_only=sorted(n for n in failures if result.get(n)=='ok'),
              missing=sorted(set(tests)-result.keys()),
