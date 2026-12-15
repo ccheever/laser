@@ -59,9 +59,46 @@ fn gc_pose_math_edges() -> bool:
 	if gc_data_encode_transform(words: words.as_slice().take(9), edit dst: src.as_mut_slice())!=0: return false
 	return true
 
+// Isolate each branch of the three-pair shear predicate. With the
+// remaining axis perpendicular, only the indicated pair can reject.
+fn gc_pose_shear_pairs() -> bool:
+	let x=gc_pose_math_v3_x()
+	let y=gc_pose_math_v3_y()
+	let z=gc_pose_math_v3_z()
+	let t=gc_pose_math_v3_zero()
+	let xy=gc_pose_math_v3_add(a: x, b: y)
+	let yz=gc_pose_math_v3_add(a: y, b: z)
+	let zx=gc_pose_math_v3_add(a: z, b: x)
+	if gc_pose_affine_shears(m: GcPoseAffine(x:, y:, z:, t:), faults: 0): return false
+	if not gc_pose_affine_shears(m: GcPoseAffine(x:, y: xy, z:, t:), faults: 0): return false
+	if not gc_pose_affine_shears(m: GcPoseAffine(x:, y:, z: yz, t:), faults: 0): return false
+	return gc_pose_affine_shears(m: GcPoseAffine(x: zx, y:, z:, t:), faults: 0)
+
+// A caller can lend any initialized bits in an absent slot. The tree
+// must ignore these and must not ask the store to read an absent entity.
+fn gc_pose_absent_edges() -> bool:
+	facets fuel
+	if gc_pose_stored_request(entity: false, parented: false)!=0: return false
+	if gc_pose_stored_request(entity: false, parented: true)!=0: return false
+	if gc_pose_stored_request(entity: true, parented: false)!=1: return false
+	if gc_pose_stored_request(entity: true, parented: true)!=2: return false
+	let root=gc_pose_frame_identity()
+	var other=gc_pose_math_pose_identity()
+	other.t=gc_pose_math_v3_one()
+	let local=gc_pose_value(other)
+	let inherited=gc_pose_frame_child(parent: root, local:, present: false, root: true, faults: 0)
+	if inherited.has_matrix or not gc_pose_words_equal(a: inherited.pose, b: root.pose): return false
+	let stored=gc_pose_plain(local)
+	for i in 0..<2:
+		let absent=gc_pose_frame_stored(request: i, local:, present: false, stored:, faults: 0)
+		if absent.has_matrix or not gc_pose_words_equal(a: absent.pose, b: root.pose): return false
+	return true
+
 @export_abi
 pub fn test_gc_pose_edges() -> u32:
 	facets fuel
 	if not gc_pose_reader_edges(): return 1
 	if not gc_pose_math_edges(): return 2
+	if not gc_pose_shear_pairs(): return 3
+	if not gc_pose_absent_edges(): return 4
 	return 0
