@@ -225,3 +225,36 @@ pub fn test_web_pages_record_priority() -> bool:
 	if web_pages_record(proof: false, draws: false, window: true, activation: true, shape: true, inline_script: false, request: false, viewport: false, host: b"<script")!=30: return false
 	if web_pages_record(proof: false, draws: true, window: true, activation: false, shape: false, inline_script: false, request: false, viewport: true, host: b"")!=17: return false
 	return web_pages_record(proof: true, draws: true, window: true, activation: false, shape: false, inline_script: false, request: true, viewport: false, host: b"")==16
+
+pub fn test_web_pages_boundaries() -> bool:
+	if web_pages_patch_end(enabled: true, fragment: true): return false
+	if not web_pages_patch_end(enabled: true, fragment: false): return false
+	if web_pages_enabled(nodes: b"\x03\x01", head: 2): return false
+	if not web_pages_enabled(nodes: b"\x03\x02", head: 2): return false
+	if web_pages_path_head(resources: false, mutations: false, query: false, url: b"/?"): return false
+	if not web_pages_path_head(resources: false, mutations: false, query: false, url: b"/"): return false
+	if not web_pages_is_static(0) or web_pages_is_static(1): return false
+	if web_pages_literal(notfound: true, pattern: b"/"): return false
+	if web_pages_literal(notfound: false, pattern: b"/:id"): return false
+	if not web_pages_literal(notfound: false, pattern: b"/"): return false
+	if web_pages_static(build: false, pages: b"@static"): return false
+	if not web_pages_static(build: true, pages: b"@static"): return false
+	var buf: FixedArray[u8,112]=fixed_new()
+	let msg=b"Cold document URL closure exceeds 1 URLs; reduce its build-time closure"
+	if web_pages_overflow(limit: 1, edit dst: buf.as_mut_slice())!=as_i64(msg.len) or not buf.as_slice().eq_at(0,msg): return false
+	if web_pages_external(pattern: b"/x", message: b"failed", edit dst: buf.as_mut_slice())!=15: return false
+	return buf.as_slice().eq_at(0,b"Route /x failed")
+
+pub fn test_web_pages_eligibility() -> bool:
+	if web_pages_any(b"\x00\x00") or not web_pages_any(b"\x00\x01"): return false
+	if not web_pages_scalar(router: true, pages: true, handlers: true, resources: false, mutations: false, timers: false, clock: false, slots: true, owned: b"\x00"): return false
+	if web_pages_scalar(router: true, pages: true, handlers: true, resources: false, mutations: false, timers: false, clock: false, slots: true, owned: b"\x01"): return false
+	if not web_pages_arms(live: true, dev: false, writes: false, navigate: false, pages: true): return false
+	if web_pages_arms(live: true, dev: false, writes: false, navigate: true, pages: true): return false
+	if web_pages_markup(projecting: true, reply: true, live: false, dev: false, deferred: true, failed: true)!=0: return false
+	if web_pages_markup(projecting: true, reply: false, live: false, dev: false, deferred: true, failed: false)!=1: return false
+	if web_pages_markup(projecting: true, reply: false, live: true, dev: false, deferred: true, failed: false)!=3: return false
+	if web_pages_markup(projecting: false, reply: false, live: true, dev: false, deferred: true, failed: true)!=4: return false
+	if web_pages_markup(projecting: false, reply: false, live: true, dev: true, deferred: true, failed: true)!=0: return false
+	if web_pages_markup(projecting: false, reply: false, live: true, dev: false, deferred: false, failed: true)!=5: return false
+	return web_pages_markup(projecting: false, reply: false, live: true, dev: false, deferred: true, failed: false)==2

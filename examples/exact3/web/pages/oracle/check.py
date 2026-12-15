@@ -107,13 +107,15 @@ def main():
             print('benchmark process peak RSS bytes',rss)
             Path('oracle/baseline.txt').write_text('\n'.join(rows)+'\npeak_rss_bytes '+rss+'\n')
             return
-    import fragments, observed
+    import fragments, observed, known
     if mode not in ['k','replay']:
         fragments.harvest(work,run,mode)
+        known.harvest(work,run,mode)
         run('rustc','--edition=2021','-O','oracle/generated.rs','-L',work,'-lstatic=pages','-o',work/'generated')
         stage['grammar']=json.loads(run(work/'generated'))
         assert sum(stage['grammar'].values())>=1000000
-    tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),Path('oracle/private.lsrk').read_text()])
+    tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),known.vectors(literal),Path('oracle/private.lsrk').read_text()])
+    stage['admissions']=len(Path('oracle/known.tsv').read_text().splitlines())
     stage['fragments']=len(Path('oracle/fragment.tsv').read_text().splitlines())
     stage['observed']=len(Path('oracle/observed.tsv').read_text().splitlines())
     replay = work/'replay.lsrk'
@@ -135,9 +137,11 @@ def main():
         bad = json.loads(run(laser,'test',replay,'--json',fail=True))
         assert bad['failed'] and not bad['ok']
         stage['refused'].append(before+' -> '+after)
-    print(stage)
+    import faults
+    stage['export_faults']=faults.check(text,tests,work,laser,run)
+    print(info['passed'],'tests per arm,',stage['export_faults']['refused'],'export faults refused',flush=True)
     if mode in ('k','harvest'): return
-    if mode not in ('check','compare'): raise ValueError(mode)
+    if mode not in ('check','compare','differential'): raise ValueError(mode)
     from dependencies import route, records
     from results import reference, compare
     from concurrent.futures import ThreadPoolExecutor
@@ -145,6 +149,8 @@ def main():
     with ThreadPoolExecutor(max_workers=1) as pool:
         sweep=pool.submit(subprocess.run,['bash','oracle/mutate.sh'],capture_output=True,text=True)
         try:
+            if mode=='differential':
+                return
             stage = result['rung3'] = dict(commands=[],complete=False)
             route(work,run)
             records(work,run)
@@ -171,5 +177,7 @@ if __name__=='__main__':
         result['error']=clean(repr(e))
         raise
     finally:
+        if mode=='differential':
+            (work/'differential.json').write_text(json.dumps(result,indent=2)+'\n')
         if mode in ['check','compare']:
             Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')

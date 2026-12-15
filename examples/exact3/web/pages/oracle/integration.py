@@ -124,15 +124,28 @@ def full(label,package):
     print('running',label,flush=True)
     with log.open('w') as out:
         rc=subprocess.run(cmd,cwd=tree,env=options,stdout=out,stderr=subprocess.STDOUT).returncode
-    out=log.read_text()
+    summary=summarize(label,rc,shlex.join(cmd))
+    print(label,summary,flush=True)
+    (work/(label+'.json')).write_text(json.dumps(summary))
+    return summary
+
+
+def summarize(label,rc,command):
+    out=(work/(label+'.log')).read_text()
+    trace=work/(label+'.trace')
     sections=re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',out)[1:]
     totals=collections.Counter()
+    failed=[]
     for group in sections:
         stats=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',group)
         if stats:
             totals.update(dict(zip(['passed','failed','ignored'],map(int,stats[-1]))))
-    summary=dict(totals,exit=rc,command=shlex.join(cmd),traced_entries=len(trace.read_text().splitlines()),
-        failures=sorted(set(re.findall(r'(?m)^test (\S+) \.\.\. FAILED$',out))))
-    print(label,summary,flush=True)
-    (work/(label+'.json')).write_text(json.dumps(summary))
-    return summary
+            # Nested test processes can also print a FAILED banner. Only
+            # the final parent failure list belongs to this target.
+            if int(stats[-1][1]):
+                block=group.rsplit('test result:',1)[0].rsplit('\nfailures:\n',1)[-1]
+                names=re.findall(r'(?m)^    (\S+)$',block)
+                assert len(names)==int(stats[-1][1]),(group[:90],names)
+                failed.extend(names)
+    return dict(totals,exit=rc,command=command,traced_entries=len(trace.read_text().splitlines()),
+                failures=sorted(failed))

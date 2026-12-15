@@ -70,6 +70,9 @@ def compare(stage,run):
         stock=stage['stock-'+label]
         linked['new_failures']=sorted(set(linked['failures'])-set(stock['failures']))
         linked['missing_failures']=sorted(set(stock['failures'])-set(linked['failures']))
+    from receipts import receipts, module_tests
+    stage['by_test']=receipts(work)
+    stage['module_tests']=module_tests(work)
     stage['complete']=all(stage[name]['exit']==0 and stage[name].get('passed') and
                           stage[name]['traced_entries'] for name in ['linked-web','linked-dependent'])
     return stage['complete']
