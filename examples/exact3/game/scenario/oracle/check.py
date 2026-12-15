@@ -84,6 +84,7 @@ def main():
     replay='\n'.join(x.read_text() for x in sorted(Path('oracle').glob('*.lsrk')))
     tests['protocol']=''
     tests['frozen']=''
+    tests['payload']=''
     suite=s/'suite.lsrk'
     suite.write_text(body+replay+''.join(tests.values()))
     ev['suite_audit']=audit(suite.read_text())
