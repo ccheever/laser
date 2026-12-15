@@ -3,7 +3,7 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
-    ("wrap","\n      if ink>widest:", "\n      if true:","test_lx_widest"),
+    ("wrap","lx_visible(joined)>limit:\n      if ink>widest:", "lx_visible(joined)>limit:\n      if true:","test_lx_widest"),
     ("bdf_scan","advance>255","advance>=255","test_lx_build_edges"),
     ("bdf_scan","not bitmap or rows!=18","not bitmap and rows!=18","test_lx_build_edges"),
     ("bdf_scan","rows!=18 or advance>255","rows!=18 and advance>255","test_lx_build_edges"),
