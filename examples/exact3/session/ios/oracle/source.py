@@ -7,7 +7,14 @@ def joined(validate=False,plan=False,registry=False):
     declarations={}
     vendor=Path("vendor")
     plan_files=list(map(Path,Path("design/order").read_text().splitlines()))
-    paths=plan_files if plan else sorted(p for p in vendor.rglob("*.lsrk") if p.relative_to(vendor).parts[0]!="plan")
+    # These providers have their own link order, not the local ABI.
+    providers=set(map(Path,Path("oracle/providers").read_text().splitlines()))
+    if validate and not plan and not registry:
+        for p in sorted(providers):
+            actual=Path("../..")/p.relative_to(vendor)
+            assert p.read_bytes()==actual.read_bytes(),p
+    paths=plan_files if plan else sorted(p for p in vendor.rglob("*.lsrk")
+        if p.relative_to(vendor).parts[0]!="plan" and p not in providers)
     for p in paths:
         if validate:
             rel=p.relative_to(vendor)

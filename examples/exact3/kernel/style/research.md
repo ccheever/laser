@@ -1098,3 +1098,49 @@ grammar_and_recursion.rs. The font-stretch case did not reach K
 until the effects dispatch landed. An isolated run of every case
 after 33d225c5b passed and rejected a binding skip in each case.
 The root check now records the trace and the skip per case.
+
+[observed] The combined root check on 9d7587d8 compared
+23,796 fixed records and 85,000,000 generated inputs across entries.
+All 996 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 627 seeded changes
+and distinguished all 184 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 4,687 approved and 2,027 residual
+sites. Wasm had 4,687 approved and 2,027 residual sites.
+
+### Properties and text
+
+See [the property and text results](properties_text/research.md)
+for the signed zero counterexample, the ordered map test, public
+panic checks and the treatment of text runs. The generated
+oracle uses two streams, advancing the map once per grammar
+iteration. The integration copy keeps the original inputs to
+the schema digest unchanged.
+
+## Compiler 91ed8193
+
+[observed] The combined run through properties and text began
+on 9d7587d8. It exited successfully with 707 changes refused,
+210 binding skips detected, 153 style tests and 30 SVG tests.
+The validation of the pin after the run failed. The installed
+compiler had changed while the suite ran. Its binary digest
+no longer matched the one in the report. The run is excluded
+from published evidence. The new check includes lengths.
+The first fetch at 0b618a2e6 had the new compiler commit on
+the compiler branch only. The test reads the commit by pin
+and uses the installed tools. No local compiler was built.
+
+### Lengths, scales and themes
+
+The [group findings](lengths/research.md) cover scale fallback
+after a missed theme lookup, CSS and Unicode whitespace, and
+comparison requests in relative rows. The integration build
+selects sibling modules for relative units and the wire reader
+to preserve the input to the schema digest.
+
+[observed] The benchmark on 91ed8193 matched all position-try
+outputs. Across nine pairs of 140,000 calls after 7,000 warmups,
+the median paired time change was -16.39%. Median peak resident
+bytes were 2,326,528 for stock and 2,211,840 for integrated.
+Other jobs were active on the shared machine and individual
+samples varied widely. See [the raw values](baseline.json).

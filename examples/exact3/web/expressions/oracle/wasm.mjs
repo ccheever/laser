@@ -7,7 +7,7 @@ const heap = Number(k.__heap_base.value)
 let calls = 0
 
 // clang passes the two u32 fields of a by-value slice indirectly on wasm32.
-function call(name, args, capacity, expected) {
+function call(name, args, capacity, expected, helperBits, flags) {
     const required = heap + 160 + args.reduce((n, arg) => n + (arg.length ?? 0), 0) + capacity
     if (k.memory.buffer.byteLength < required) {
         k.memory.grow(Math.ceil((required - k.memory.buffer.byteLength) / 65536))
@@ -25,15 +25,15 @@ function call(name, args, capacity, expected) {
     }
     const inputs = args.map((a,idx) => {
         if (typeof a === "number" || typeof a === "bigint") return a
-        if(a.length===12 || a.length===8) ptr=(ptr+3)&~3
+        ptr=(ptr+3)&~3
         a.copy(ram, ptr)
         const addr=slice(a.length)
-        if ((name==="expr_read" && idx===6) || (name==="dataset_emit" && idx===2)) ram.writeUInt32LE(a.length/4,addr+4)
+        if ((name==="dataset_program" && (idx===9 || idx===10)) || (name==="dataset_collect" && (idx===3 || idx===4)) || (name==="expr_finish" && idx===6) || (name==="expr_merge" && idx===8) || (name==="expr_read" && idx===6) || (name==="dataset_emit" && idx===2) || ((name==="dataset_constant" || name==="expr_arguments") && idx===4)) ram.writeUInt32LE(a.length/4,addr+4)
         return addr
     })
     const start = ptr
     const dst = slice(capacity)
-    const result = heap + 48
+    const result = heap + 80
     ram.fill(0xa5, start, ptr + 1)
     ram.writeBigInt64LE(-99n, result)
     assert.equal(k["laser_web_" + name](...inputs, dst, result), 0, name)
@@ -42,7 +42,10 @@ function call(name, args, capacity, expected) {
     assert.equal(n, typeof expected === "number" ? expected : expected.length)
     if (n >= 0) assert.deepEqual(ram.subarray(start, start + n), expected)
     assert.equal(ram[ptr], 0xa5)
+    if (flags!==undefined) assert.equal(ram.readUInt32LE(ram.readUInt32LE(inputs[6])+4),flags)
+    if (helperBits!==undefined) assert.equal(ram.readUInt32LE(ram.readUInt32LE(inputs[6])),helperBits)
     calls++
+    if(name==="dataset_collect" || name==="dataset_program")return inputs.map(addr=>ram.readUInt32LE(addr))
 }
 
 for (const row of (readFileSync("oracle/vectors.tsv","utf8")+readFileSync("oracle/turn.tsv","utf8")).split("\n").filter(Boolean)) {
@@ -64,6 +67,42 @@ for (const row of (readFileSync("oracle/vectors.tsv","utf8")+readFileSync("oracl
         call(name,args,result.length ?? 0,result)
         if(result.length) call(name,args,result.length-1,-1)
     }
+    if(op==="stepped") compare("expr_page_call",[t,raw])
+    if(op==="status" && k.laser_web_dataset_status) {
+        const code=Buffer.from(a[0].toString(),"hex")
+        const ram=Buffer.from(k.memory.buffer)
+        code.copy(ram,heap+32)
+        ram.writeUInt32LE(heap+32,heap)
+        ram.writeUInt32LE(code.length,heap+4)
+        assert.equal(k.laser_web_dataset_status(heap,heap+16),0)
+        assert.equal(ram[heap+16],Number(expected))
+        if(Number(expected)===1 && code[0]===50){
+            assert.equal(code[5],31)
+            ram[heap+32+6]^=1
+            assert.equal(k.laser_web_dataset_status(heap,heap+16),0)
+            assert.equal(ram[heap+16],0)
+            ram[heap+32+6]^=1
+            calls++
+        }
+        assert.equal(k.laser_web_dataset_reads(heap,heap+16),0)
+        assert.equal(ram.readBigInt64LE(heap+16),3n)
+        calls+=2
+    }
+    if(op==="arguments") compare("expr_arguments",[0,(a.length-1)/3,a[0],raw.subarray(a[0].length+4),Buffer.alloc(4)])
+    if(op==="constant") {
+        const args=[t,0,a[0],Buffer.alloc(a[0].length),Buffer.alloc(8)]
+        const code=expected.toString()==="live"?-9:expected.includes("reserved")?-8:-5
+        compare("dataset_constant",args,status==="1"?code:expected)
+    }
+    if(op==="scope") compare("expr_scope",[t%16,(t>>4)%16,(t>>8)%256,t>>16,raw],status==="1"?-4:expected)
+    if(op==="policy") {
+        if(k.laser_web_dataset_runtime) {
+            assert.equal(k.laser_web_dataset_runtime(t%256,(t>>8)%256,heap),0)
+            assert.equal(Buffer.from(k.memory.buffer)[heap],expected[0]&1,"runtime "+t)
+            calls++
+        }
+        compare("expr_policy",[t%256,(t>>8)%256,t>>16])
+    }
     if(op==="turn") compare("dataset_turn",[t%256,(t>>8)&1,t>>9])
     if(op==="runtime" && (k.laser_web_dataset_guard_runtime || process.argv[3]!=="partial")){
         const args=[a[0],t%4,(t>>2)&1,t>>3,Buffer.alloc(8192),Buffer.alloc(8192)]
@@ -75,6 +114,7 @@ for (const row of (readFileSync("oracle/vectors.tsv","utf8")+readFileSync("oracl
             compare("dataset_turn_error",[BigInt(reason)])
         }
     }
+    if(op==="group") compare("expr_read",[Buffer.from(String(a[0]),"hex"),raw.subarray(a[0].length+4),Buffer.alloc(0),t,0,Buffer.alloc(1024),Buffer.alloc(12)])
     if(op==="read"){
         const frames=t ? Buffer.from([1,0,0,0,118,1,0,0,0,120]) : Buffer.alloc(0)
         compare("expr_read",[Buffer.from(String(a[0]),"hex"),raw.subarray(a[0].length+4),frames,0,0,Buffer.alloc(16384),Buffer.alloc(12)],status==="1"? -16:expected)
@@ -89,6 +129,8 @@ for (const row of (readFileSync("oracle/vectors.tsv","utf8")+readFileSync("oracl
             compare("dataset_error",[t,BigInt(code),a[0]])
         }
     }
+    if(op==="merge") compare("expr_merge",[...a,0,t&7,(t>>3)&7,t>>6,Buffer.alloc(12)],expected.subarray(3))
+    if(op==="literal") compare("expr_literal",[Number(a[0])%8,Number(a[0])>>3,BigInt(tag),a[1]],status==="1"?-4:expected)
     if(op==="scalar") compare("dataset_text",[Number(a[0])%8,Number(a[0])>>3,BigInt(tag),a[1]],status==="1"?(String(expected)==="omit"?-4:-5):expected)
     if(op==="script") compare("expr_script",a)
     if(op==="finite") compare("expr_finite_helper",[t])
@@ -141,9 +183,209 @@ if(k.laser_web_expr_print) {
     }
 }
 if(k.laser_web_expr_disposition) call("expr_disposition",[124],8,-3)
+if(k.laser_web_expr_arguments) {
+    call("expr_arguments",[1,2,Buffer.from("go();"),empty,Buffer.alloc(4)],64,Buffer.from("const p0=e.args[0];const p1=e.args[1];go();"))
+    call("expr_arguments",[1,1,empty,empty,Buffer.alloc(4)],0,-1)
+    call("expr_arguments",[0,1,empty,empty,Buffer.alloc(4)],2,-3)
+    call("expr_arguments",[0,0,invalid,empty,Buffer.alloc(4)],2,-2)
+    call("expr_arguments",[0,0,empty,empty,empty],0,-1)
+}
+if(k.laser_web_expr_scope) {
+    call("expr_scope",[3,12,0,17,empty],64,Buffer.from("(routeLocal(17,k).value)"))
+    call("expr_scope",[3,8,0,17,empty],64,Buffer.from("s17"))
+    call("expr_scope",[1,0,1,0,empty],64,-3)
+    call("expr_scope",[4,1,0,0,empty],64,Buffer.from("indices[0]"))
+    const ram=Buffer.from(k.memory.buffer)
+    const w=(i,v)=>ram.writeUInt32LE(v,heap+4*i)
+    w(0,heap+32); w(1,4); w(2,heap+48); w(3,4)
+    for (const [i,x] of [7,8,0,11].entries()) w(8+i,x)
+    assert.equal(k.laser_web_expr_outer_reads(heap,1,2,1,heap+8,heap+16),0)
+    assert.equal(ram.readBigInt64LE(heap+16),2n)
+    assert.deepEqual([12,13,14,15].map(i=>ram.readUInt32LE(heap+4*i)),[7,11,7,8])
+    w(3,3)
+    assert.equal(k.laser_web_expr_outer_reads(heap,1,2,1,heap+8,heap+16),0)
+    assert.equal(ram.readBigInt64LE(heap+16),-1n)
+    calls+=2
+}
+if(k.laser_web_dataset_constant) {
+    call("dataset_constant",[0,1,Buffer.from("{}"),empty,Buffer.alloc(8)],0,-9)
+    call("dataset_constant",[0,0,invalid,empty,Buffer.alloc(8)],0,-2)
+    call("dataset_constant",[0,0,Buffer.from('{"a":"b"}'),empty,Buffer.alloc(8)],0,-1)
+}
+if(k.laser_web_expr_read) {
+    function read(code,flags,want,bits,resultFlags) {
+        const expected=typeof want==="number"?want:Buffer.from(want)
+        call("expr_read",[Buffer.from(code),empty,empty,flags,0,Buffer.alloc(256),Buffer.alloc(12)],expected.length??0,expected,bits,resultFlags)
+    }
+    for(const [op,js,bits] of [[44,"mutations[5].pending",1],[51,"(mutations[5].failure!==null)",1],
+        [52,"mutations[5].failure",4],[43,"resources[5].pending",1],[45,"resources[5].failed",1],
+        [50,"resources[5].failure",14]])read([op,5,0,0,0,40],0,js,0,bits)
+    for(const [op,key] of [[53,"current"],[56,"hasMore"],[57,"capped"],[58,"pendingMore"],[59,"failedMore"],[60,"failureMore"]]){
+        read([op,5,0,0,0,40],4,"resources[5]."+key,0,op===60?14:1)
+    }
+    read([53,5,0,0,0,40],0,-25)
+    read([9,0,0,33,31,40],0,"elementGeometry(p0,typeof k==='undefined'?null:k,false)",0)
+    read([9,0,0,33,32,40],0,"elementGeometry(p0,typeof k==='undefined'?null:k,true)",0)
+    read([33,0,40],8,"$clockAt",0,1)
+    read([9,0,0,33,57,40],0,"$range(p0)",32,0)
+    read([0],0,-3)
+    read([255],0,-3)
+    read([36],0,-10)
+    read([39],0,-12)
+    read([29,0,0,0,0],0,-13)
+    read([3,5,5],0,-14)
+    read([],0,-27)
+}
+if(k.laser_web_dataset_guard_runtime) call("dataset_guard_runtime",[invalid,0,0,0,empty,empty],0,-2)
 if(k.laser_web_dataset_emit) {
     call("dataset_emit",[0,invalid,Buffer.alloc(8)],0,-3)
     call("dataset_emit",[0,Buffer.alloc(4),Buffer.alloc(8)],0,-3)
     call("dataset_emit",[0,empty,Buffer.alloc(4)],0,-1)
+}
+// Test the numeric descriptors and the output marks as well as the returned count.
+if(k.laser_web_expr_frames){
+    if(k.memory.buffer.byteLength<heap+4096) k.memory.grow(1)
+    function invoke(name,args,want,u32=false) {
+        let mem=Buffer.from(k.memory.buffer)
+        let pos=heap+128
+        const params=args.map((a,i)=>{
+            if(typeof a==="number") return a
+            const ptr=heap+i*8
+            mem.writeUInt32LE(pos,ptr)
+            mem.writeUInt32LE(a.length,ptr+4)
+            if(Buffer.isBuffer(a)){
+                a.copy(mem,pos)
+                pos=(pos+a.length+3)&~3
+            } else for(const x of a){mem.writeUInt32LE(x,pos);pos+=4}
+            return ptr
+        })
+        assert.equal(k['laser_web_'+name](...params,heap+96),0,name)
+        mem=Buffer.from(k.memory.buffer)
+        assert.equal(u32?mem.readUInt32LE(heap+96):Number(mem.readBigInt64LE(heap+96)),want,name+': '+JSON.stringify(args))
+        calls++
+        return n=>mem.readUInt32LE(params[n])
+    }
+    const r=[0,0,0,0,1,0,0,2,0,0,0,3,0,0,0,2]
+    for(const [shift,mode,target,want] of [[0,0,2,0],[1,0,2,2],[2,0,3,-4],[3,0,0,3],[0,1,2,1],
+        [1,1,2,0],[0,2,3,1],[2,2,3,0],[1,3,0,3],[1,3,2,0],[4,1,2,-3],[1,1,0,-3],[0,4,0,-3]]){
+        invoke("expr_frames",[r,1,3,shift,mode,target],want)
+    }
+    invoke("expr_frames",[[1,0,0,2,2,0,0,2],0,2,0,1,2],0)
+    invoke("expr_frames",[[0,0,0,0],1,1,0,0,0],-3)
+    invoke("expr_frames",[[0,0,0],0,1,0,0,0],-3)
+    const facts=[0,0,0,0,0,0,0,9,1,0,0,0,0,0,0,3]
+    const code=Buffer.of(4,40)
+    const ptr=invoke("expr_errors",[code,facts,[0,0,0,0]],2)(2)
+    assert.deepEqual(Array.from(new Uint32Array(k.memory.buffer,ptr,4)),[9,0,3,0])
+    invoke("expr_errors",[code,facts,[0,0,0]],-1)
+    invoke("expr_errors",[code,facts.slice(0,8),[]],-1)
+    invoke("expr_errors",[code,facts.slice(1),[]],-3)
+    invoke("expr_errors",[empty,facts,[]],-3)
+    invoke("expr_errors",[code,[],[]],-3)
+    invoke("expr_errors",[Buffer.of(255),facts,[]],-3)
+    invoke("expr_errors",[code,Array(16).fill(0),[]],-3)
+    invoke("expr_schedule",[64,[]],-3)
+    invoke("expr_schedule",[63,[0,0]],-3)
+    invoke("expr_schedule",[63,[61,0,0]],-3)
+    invoke("expr_schedule",[63,[60,0,4]],-3)
+    invoke("expr_schedule",[0,[]],0)
+    invoke("expr_schedule",[16,[4,0,0,36,0,0,40,0,0]],32)
+    invoke("expr_schedule",[1,[48,0,0,33,28,0]],27)
+    invoke("expr_schedule",[50,[34,0,2,28,0,0]],5)
+    invoke("expr_schedule",[54,[34,0,2,28,0,0]],0)
+    invoke("expr_schedule",[10,[18,0,0]],1)
+    invoke("expr_schedule",[10,[7,0,0]],0)
+    invoke("expr_schedule",[10,[7,0,1]],1)
+    for(const [s,n,c,j,body,top,text] of [
+        [0,0,1,0,"refresh();","","unclosed resource branch"],
+        [0,1,0,1,"","x","unclosed resource branch"],
+        [0,0,0,0,"","","resource expression result"],
+        [0,2,0,0,"","x","resource expression result"],
+        [0,1,0,0,"","x","x"],[32,0,0,0,"","",""],
+        [0,0,0,0,"a();","","a();"],
+        [0,1,0,0,"a();","v","resource expression result"],
+        [1,1,0,0,"a();","v","(()=>{a();return v;})()"],
+        [5,0,0,0,"a();","","const $stores=[];a();for(const $store of $stores)$store();"]]){
+        const args=[s,n,c,j,Buffer.from(body),Buffer.from(top),Buffer.alloc(4)]
+        call("expr_finish",args,text.length,Buffer.from(text))
+        if(text.length)call("expr_finish",args,text.length-1,-1)
+    }
+    call("expr_finish",[64,0,0,0,empty,empty,Buffer.alloc(4)],0,-3)
+    call("expr_finish",[0,0,0,0,empty,invalid,Buffer.alloc(4)],0,-2)
+    call("expr_finish",[0,0,0,0,invalid,empty,Buffer.alloc(4)],0,-2)
+    call("expr_finish",[0,0,0,0,empty,empty,empty],0,-1)
+    const body=Buffer.from("070000000007000000002a0000000006000000002b00000000","hex")
+    const ranges=[0,5,5,10,15,5,20,5]
+    for(const flag of [0,1]){
+        const off=invoke("dataset_walk",[body,ranges,1,1,[2,3],flag,Buffer.alloc(4)],1+2*flag)(6)
+        assert.deepEqual(Array.from(new Uint8Array(k.memory.buffer,off,4)),[1,1,1,flag])
+    }
+    invoke("dataset_walk",[body,ranges,1,1,[2,3],1,Buffer.alloc(3)],-1)
+    for(const [rows,n,d,rr] of [[[],1,0,[1]],[ranges,0,5,[5]],[ranges,1,1,[]],[ranges,1,1,[1]],
+        [ranges,1,1,[2,5]],[ranges,1,1,[2,3,2]],[ranges,1,1,[2]],[ranges,1,0,[1]],[ranges,1,1,[2,4]],
+        [[0,26],1,0,[1]],[[26,0],1,0,[1]],[[0,1],1,0,[1]],[[0],0,0,[0]]]){
+        invoke("dataset_walk",[body,rows,n,d,rr,1,Buffer.alloc(4)],-3)
+    }
+    for(const [i,key] of ["name","exact-selection-color","exact-selection-background","exact-scrollbar-color"].entries()){
+        invoke("dataset_color",[Buffer.from(key)],i,true)
+        const name=Buffer.from("data-"+key)
+        invoke("dataset_color_value",[name,Buffer.of(2,7,0,0,0)],i?7:-4)
+        invoke("dataset_color_value",[name,Buffer.of(2,7,0,0,0,40)],i?-5:-4)
+    }
+}
+if (k.laser_web_dataset_collect) {
+    const corpus=readFileSync("oracle/paint.tsv","utf8").trimEnd().split("\n")
+    const original=corpus.filter(x=>x.startsWith("paint\t")).values()
+    const rows=corpus.concat(readFileSync("oracle/program.tsv","utf8").trimEnd().split("\n")).values()
+    for (const line of rows) {
+        const [kind,count,data,status,text]=line.split("\t")
+        assert(["paint","program"].includes(kind))
+        const plan=kind==="program"
+        const fields=Buffer.from(plan?original.next().value.split("\t")[2]:data,"hex")
+        const expected=Buffer.from(text,"hex")
+        const parts=[]
+        for(let p=0;p<fields.length;) {
+            const end=p+4+fields.readUInt32LE(p)
+            parts.push(fields.subarray(p+4,end))
+            p=end
+        }
+        const args=[fields,Buffer.alloc(parts.length/3),Buffer.alloc(8192),Buffer.alloc(128),Buffer.alloc(16)]
+        const failure=expected.toString().startsWith("invalid ")?-10:expected.includes("reserved")?-8:-5
+        function exercise(params,cap,want) {
+            if(!plan) return call("dataset_collect",params,cap,want)
+            const input=Buffer.from(data,"hex")
+            const stop=4+input.readUInt32LE(0)
+            const code=Buffer.from(input.toString("ascii",4,stop),"hex")
+            const program=[code,input.subarray(stop),empty,0,0,params[1],Buffer.alloc(1024),Buffer.alloc(1024),...params.slice(2)]
+            return call("dataset_program",program,cap,want).slice(6)
+        }
+        const ptr=exercise(args,512,status==="1"?failure:expected)
+        const ram=Buffer.from(k.memory.buffer)
+        const meta=Array.from(new Uint32Array(k.memory.buffer,ptr[4],4))
+        assert.equal(meta[2],Number(count))
+        for(let i=0;i<meta[2];i++) {
+            const [rule,,,err,bytes]=rows.next().value.split("\t")
+            assert.equal(rule,"rule")
+            assert.equal(err,"0")
+            const start=ptr[2]+ram.readUInt32LE(ptr[3]+8*i)
+            const end=start+ram.readUInt32LE(ptr[3]+8*i+4)
+            assert.deepEqual(ram.subarray(start,end),Buffer.from(bytes,"hex"))
+        }
+        if(status==="1"){
+            if (failure===-10) call("edits_invalid",[meta[3]],expected.length,expected)
+            else call("dataset_error",[0,BigInt(failure),parts[3*meta[1]]],expected.length,expected)
+        } else {
+            exercise(args,expected.length-1,-1)
+            if(meta[2]){
+                exercise([...args.slice(0,2),empty,...args.slice(3)],512,-1)
+                exercise([...args.slice(0,3),Buffer.alloc(8*meta[2]-4),args[4]],512,-1)
+            }
+        }
+    }
+    const one=Buffer.from("0100000061010000003000000000","hex")
+    for(const [fields,parsed,code] of [[invalid,empty,-3],[one,empty,-3],[one,Buffer.of(2),-3],[empty,Buffer.of(0),-3]]) {
+        call("dataset_collect",[fields,parsed,empty,empty,Buffer.alloc(16)],512,code)
+    }
+    call("dataset_collect",[empty,empty,empty,empty,Buffer.alloc(12)],512,-1)
 }
 console.log(JSON.stringify({calls,bytes:binary.length}))

@@ -17,7 +17,10 @@ processes on this shared host. These samples establish no shipping advantage.
 
 ## Dependency boundary
 
-The production join uses the unchanged engine API types and viewport.
+The production join uses the unchanged engine API types and imports the
+default function from its viewport file. The current snapshot at 49a000de2
+also defines API message functions that need a codec. They are outside the
+join. The complete upstream files remain in vendor.
 The [order](order) is identical for Pilot, native and Wasm. The engine API's
 floating viewport and private constructor need a join. Integer-only record
 imports do not help this call. Other vendored files preserve the shared
@@ -31,9 +34,12 @@ numbering. The snapshot at aa1a78cb3 replaces both local helpers. The
 adapter now lends all seven facts in the origin ABI order. The shared
 [eo_for_admitted_plan](vendor/engine/origin/links.lsrk) computes the full
 link mask, including Notebook priority and the choice of paged decoder.
-The typed constructors and selection still belong to origin. The Rust
-capture records the actual admitted facts and selection outcome. The
-replay checks that result with eo_select. The fourth Rust test still
+The runtime calls eo_select before advancing the request. Origin validates
+the typed links and constructs the opaque selection. The adapter installs the
+paged decoder before or after mapped fields as specified by mask bit 64.
+Both the capture and replay check compatibility on actual admitted facts,
+including a mapped and paged contract with facts 81. A separate test checks
+every pair of seven-bit masks against individual callback requirements. The fourth Rust test still
 calls origin directly. Both session identities also run through the
 shared [eo_matches](vendor/engine/origin/opening.lsrk) in the replay.
 No local origin implementation remains.
@@ -98,10 +104,10 @@ a whole engine. Shipping Rust stays in place.
 
 [Windowed comparison samples](oracle/window-bench.txt) include every
 native call in the adapter's comparison loop on the same 34 pairs.
-Across 13 rounds the median paired time rose 33.2% over Rust, with
-quartiles of +17.1% and +57.9%. Peak RSS was 2,324 KiB for K and
-2,388 KiB for Rust. A Rust control measured 40.9 ms and 30.0 ms.
-The extra calls are a cost even on the small single-window inputs.
+On the current compiler the median paired time rose 38.3% over Rust
+across 13 rounds. Quartiles were −30.6% and +42.4%. Peak RSS was
+2,316 KiB for K and 2,380 KiB for Rust. One Rust control measured 31.3 ms
+and 46.5 ms. This variation limits the precision of the estimate.
 These timings omit compiler and engine work.
 
 ## Compiler and binding audit
@@ -140,6 +146,12 @@ It now requires exactly one match in production and replaces only that first
 occurrence in the join. The assertion retains the original filename.
 
 ## Session checks at the Exact3 pin
+
+Session results depend on the host. The independent audit saw 214 passes,
+229 failures and 76 ignored on both stock and linked builds, with path
+length and browser launch errors. The check now preserves a separate
+short socket directory and looks for installed browsers when CHROME is
+unset. It compares sorted per-test results and records the actual counts.
 
 The first full adapter run reported `error: 24 targets failed:` with
 213 passed, 230 failed and 73 ignored. One common error was
@@ -201,16 +213,43 @@ build-script-executed messages for both test builds, checks the directory,
 records the archive hash and requires no such link on the stock run. A
 negative test using a substituted directory was refused.
 
-### Results through K
+### Linked controls
 
-[Evidence](evidence.json) records the two Lean builds with 144 approved
-and 54 residual sites each, 59 passing cases per Laser arm and 59 on
-Wasm. The replay refused all 25 targeted faults and all 154 generated
-faults. The unmodified crate suite passed five cases. Its direct origin
-case bypasses the development API by design. The linked Rust capture
-matched all 59 rows and reached 13 K exports, including the shared origin link
-selector. Nine were observed in the
-dependent, including open, inner mapping, comparison and trace transitions.
-Each of the five correct-answer bypasses still matched every row, yet
-lost the corresponding native call and was detected. After restoring
-the adapter, the same 13 calls and 59 answers were observed again.
+[The audit response](AUDIT-RESPONSE.md) describes the two checks for a
+discarded K result. The first records each native return in order in the
+linked Rust example. Its calls are deterministic, unlike those of the
+concurrent session suite. The second builds another archive with named
+copies of K functions, each carrying a single edited condition or value.
+The generated bindings select one fault at a time. No variant is linked
+during the ordinary Rust tests. The adapter is unchanged during the
+wrong-answer trials. A separate build of the adapter injects the audit's
+Rust substitutions. In particular, a2 still reaches the comparison binding
+but returns Rust equality. With that substitution the linked equal-length
+fault no longer changes the example. That is precisely the condition that
+fails the check for a discarded K result.
+
+### Results after the independent audit
+
+The [evidence](evidence.json) comes from a clean Git archive of de022f9e8
+with compiler 9d7587d8 and Rust 1.100.1 on Linux. Both production targets
+had 22 approved sites and no residual sites. The narrower viewport import
+removed the unrelated API calculations from the join. The generated native
+comparison checks the lengths and uses memcmp for nonempty equal lengths.
+
+Each of the optimized, ASan/UBSan, Pilot and release Wasm runs passed
+65 tests. All 31 targeted mutations were rejected. The development file
+rejected 154 of 154 generated mutations, origin links rejected 265 of
+267 and origin opening rejected 26 of 28. All four survivors are equivalent.
+The imported viewport function had zero generated faults. Hand mutations
+changed each literal and the linked trials changed each output slot.
+
+The native oracle matched all 62 stock rows with 164 successful returns
+across 14 bindings. Of 13 linked K faults, three changed output and ten
+triggered runtime panics. All 13 adapter substitutions were detected.
+The restored library matched the stock rows again. The five crate tests
+passed and reached eleven bindings in aggregate. The dependent reached
+nine bindings. Stock and linked session results matched on all test names
+and outcomes, with 432 passed, 11 failed and 73 ignored each. The 12
+normalized panic reports still match [the capture](oracle/session-failures.txt).
+The full check exited 1. The passing differential and failed integration
+attempt are recorded separately.

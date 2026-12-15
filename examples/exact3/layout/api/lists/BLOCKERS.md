@@ -103,3 +103,46 @@ The first combined child boundary fixture reported
 Separating the inline and prefix cases kept every assertion and made
 the failing loop independently testable. An indication of the exact
 loop and the unproved property would help.
+
+## Compiler update 4 and release behavior
+
+No compiler defect is blocking these changes. Rust uses debug assertions
+for the writer contract and a physical four-entry buffer for inline
+replacement. Release callers can therefore push on a borrowed list or
+write a spare slot, including its retain and release side effects. These
+are upstream behaviors reproduced for comparison. Callers should keep
+using the writer contract and logical indices.
+
+The stable Rust formatter exposes the two Debug hex modes through its
+deprecated flags method. The adapter transports the bits from rustc
+1.100.1. Recheck the flagged transcript on any toolchain change.
+The new gate builds a separate panic=unwind comparison with the matching
+Cargo profile. Linking it against ordinary release artifacts failed with
+“the crate exact_layout requires panic strategy abort”.
+
+## Earlier integration status at 74a884c05
+
+The API root command stopped in oracle/run.py before any build with
+`AssertionError: update the recorded compiler pin`. Its compiler-pin
+then named 2f0700f0. The lead owns that file. The lists group checked
+9d7587d8. I verified the current toolchain pin independently and ran
+the combined builder and peer replay from the lead's Python modules.
+Both targets and all three peer arms passed. The combined vendor
+check also warns about text and tree snapshots in other groups.
+The table used by lists matches snapshot 006.
+
+## F9 and compiler update 5
+
+The earlier pin mismatch is resolved at 513a16a27. The lead, the lists
+gate and the live toolchain all name 91ed8193. The panic text difference
+was in the adapter's assertion. No compiler change was necessary.
+The borrowed word buffers still use the port's u32 offsets and keep
+their high-water capacity. The audit did not exercise multi-gigabyte
+loans. The capacity and count tests use synthetic boundary values.
+
+The first check under the new parent failed in the standalone oracle
+link with `failed to get bitcode from object file for LTO (Can't find
+section __bitcode)`. The API helper now disables LTO only for rlibs
+built for standalone rustc. I removed the explicit thin LTO request
+from the three lists harnesses. Cargo still runs all original release
+tests with the workspace profile.

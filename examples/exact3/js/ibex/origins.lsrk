@@ -3,7 +3,7 @@
 @export_abi
 pub fn ibx_origin(raw: Slice[u8], edit host: Slice[u8], edit key: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	let meta=gr_origin_of(s: raw,edit dst: host)
+	let meta=gr_origin_of(s: raw,edit dst: host,edit scratch: key)
 	let scheme=as_u32(meta>>48)
 	if scheme==0 or scheme>4: return 0
 	let n=as_u32(meta)

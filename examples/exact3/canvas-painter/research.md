@@ -9,12 +9,16 @@ for any caller implementing Unit. The K test doubles cover the adapters
 used by the parent crate. This is an experimental native integration.
 The shipping tree is unchanged.
 
-The K-only build works with no Rust tree or lane variables. Floating
-fields in canvas_Matrix, gp_P and gp_T and record arguments to the
-geometry routines still require a fixed join. The current native imports
-allow integer-only public records and scalar or slice calls. The file
-list in oracle/vectors.py defines the join. Builds set -ffp-contract=off.
-The final engine has 1,560 Lean-certified sites and 990 residual checks.
+The K-only build works with no Rust tree or lane variables. The
+implementation retains the source join in oracle/vectors.py for the
+shared geometry graph. Update 4 supports flat public floating-point
+records across modules. Builds set -ffp-contract=off and disable Cargo
+release LTO for the direct Rust links. The engine has 1,579 Lean-certified
+sites and 1,007 residual checks, compared with 1,560 and 990 on the
+2f0700f0 pin. The totals were identical on 9d7587d8 and 91ed8193.
+The area helper retains checked products and additions
+on the 32-bit halves. The generated C checks those operations before using
+the results. Tests include a zero side, an exact maximum and area overflow.
 The smaller solid entry has six of each. Those counts include the joined
 dependencies. Residual checks remain enabled.
 
@@ -41,8 +45,8 @@ canvas opcode, quotes source strings with the pinned Unicode data and
 assembles Display text. Rust interns static reasons at runtime.
 
 Vendor copies use the shared canvas list, matrix and opcode definitions
-including canvas/codes, base snapshot 002 text validation, base snapshot
-006 libm and the GPU painter. During
+including canvas/codes, base snapshot 006 text validation and libm,
+and the GPU painter. During
 the port, local stroke expansion and blur estimation filled two missing
 dependencies. After merging 4c2a6677 the adapters in strokes.lsrk and
 paint.lsrk call the shared gp_expand, gp_kernel, gp_grow and gp_extent.
@@ -52,9 +56,8 @@ used for translation.
 
 Local helpers include a persistent word allocator, graph collection,
 decimal diagnostics, signed floor division for clear spans and stable
-merge of interleaved stop triples. Base 002 order needs contiguous keys
-and a mutable u32 permutation. K cannot view an Arena as a slice, and
-the graph is a single u64 loan. The local merge sorts triples in that
+merge of interleaved stop triples. Base order needs contiguous keys and a
+mutable u32 permutation. The graph is a single u64 loan. The local merge sorts triples in that
 loan, preserves duplicate order and normalizes signed zero. Unsorted
 snapshots use three extra words per stop temporarily. The shared libm
 routines supply sincosf, fused multiply-add, square roots, hypot and
@@ -103,9 +106,8 @@ rounding. The compiler update now suffixes f32 literals in
 C. Four invalid texture maps exposed differences in quiet NaN signs.
 The two trace producers normalize NaNs for comparison only.
 
-The 440 engine and solid three-arm tests cover 310 compact sessions
-(387 callbacks),
-34 solid vectors, 33 boundary groups and 63 private and edge checks.
+The 452 engine and solid tests cover 317 compact sessions (394 callbacks),
+34 solid vectors, 33 boundary groups and 68 private and edge checks.
 A separate compiler regression checks binary32 interpolation.
 Session selection excludes the large hostile
 streams, unit exchanges and multi-list callbacks, and samples repeated
@@ -178,7 +180,10 @@ so cp_row and test_cp_scan_limits now exercise the clamped bounds
 directly, including a canvas of height u32::MAX. The native mutation
 driver counts compiler refusals and checked traps as rejections. The
 fixed negative suite requires an actual failing test. See the audit
-response for the second full campaign.
+response for both subsequent campaigns. The most recent one rejected
+553 of 560 after replaying the 13 initial survivors and one timeout.
+[The ledger](oracle/second-audit-faults.tsv) maps these 14 edits to the
+six new checks, one existing test and seven equivalence explanations.
 
 ## Timing and memory
 
@@ -188,14 +193,14 @@ Rust uses the original private solid body extracted verbatim at build
 time. K includes the native binding call. The shared host ran one warmup
 and nine paired optimized batches with alternating order and a second
 Rust sweep as noise control. The medians in oracle/bench.csv are
-2,188,520 ns for Rust, 1,841,959 ns for K and 2,143,416 ns for control.
-Paired K/Rust ratios range from 0.637 to 2.272 with median 0.832.
-Control/Rust ranges from 0.933 to 2.465. Every checksum agreed. The
-control spread and concurrent builds make speed comparisons unreliable.
+2,021,433 ns for Rust, 1,745,083 ns for K and 2,020,971 ns for control.
+Paired K/Rust ratios range from 0.853 to 0.866 with median 0.863.
+Control/Rust ranges from 0.994 to 1.005. Every checksum agreed. The
+workload isolates one conversion kernel on a shared host.
 Each loop uses a 16-byte output array and a scalar mode with zero heap
 allocation by construction. This loop count excludes stack spills and
 surrounding runtime costs. Running GNU time with format %M on the built
-bench executable three more times measured 2,308, 2,372 and 2,180 KiB of
+bench executable three more times measured 2,232, 2,220 and 2,184 KiB of
 peak RSS for the combined process. Those readings include both engines
 and the harness. They do not isolate either engine's footprint or measure
 end-to-end callbacks.
@@ -211,7 +216,19 @@ copies a 300-word header into a second loan. See the lane BLOCKERS.md
 for the compiler outputs and reproducers.
 
 Node passed all 34 solid cases using the installed Rust lld exposed as
-wasm-ld-21 in scratch. The full build fails in clang with “unknown type
-name 'LaserArena'”. oracle/arena.lsrk isolates it. Scratch slices alone
-cannot replace the shared painter's Arena signatures without forking
-the dependency. The full engine remains native-only.
+wasm-ld-21 in scratch. Compiler update 4 supports the internal arenas.
+An initial build then failed with undefined symbol __multi3. Clang
+rewrote the division guards on blur width times height in cp_blur and
+gp_blur_samples. The painter now computes the high half and carry
+explicitly. Its Wasm export list comes from all laser_cp_ declarations
+in the generated header. This keeps the unused GPU module entry private
+and leaves its vendored K unchanged. The resulting module imports
+nothing. Node invokes the actual translation ABI with five image
+rectangles at exact and one-short credit.
+
+
+Compiler 91ed8193 supplies the missing high product helper. On Linux
+the reduced extent example linked to a 1,232-byte module and the engine
+with all dependency exports linked to a 285,544-byte module. The check
+continues to expose the painter ABI alone. Its 34 solid cases and ten
+engine cases passed on this pin as well.

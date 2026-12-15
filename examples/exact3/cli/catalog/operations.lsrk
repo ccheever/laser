@@ -1,0 +1,185 @@
+// Each operation row is a JSON object, written directly into its final
+// destination. Schema scratch belongs to the call and is reused per row.
+fn xcli_ct_bool(x: u32, edit d: Slice[u8], edit p: u32) -> unit:
+	if x==0: xcli_p_b(edit d:, edit p:, s: b"false")
+	else: xcli_p_b(edit d:, edit p:, s: b"true")
+
+fn xcli_ct_word(family, tag: u32, edit d: Slice[u8], edit p: u32) -> unit:
+	xcli_p_b(edit d:, edit p:, s: b"\x22")
+	p=as_u32(xcli_spell(family:, tag:, edit dst: d, at: as_u64(p)))
+	xcli_p_b(edit d:, edit p:, s: b"\x22")
+
+fn xcli_ct_string_list(g: Slice[u8], list: u32, effects: bool, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	xcli_p_b(edit d:, edit p:, s: b"[")
+	let count=g.read_u32_le(list)
+	for i in 0..<count:
+		if i!=0: xcli_p_b(edit d:, edit p:, s: b",")
+		let item=xcli_elem(data: g, list:, i:)
+		if effects: xcli_ct_word(family: 1, tag: item, edit d:, edit p:)
+		else if not xcli_ci_q(g:, ref: item, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b"]")
+	return p<=d.len
+
+// Target and argument declarations share name, help and required fields.
+fn xcli_ct_fields(g: Slice[u8], name, help, required, kind: u32, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	xcli_p_b(edit d:, edit p:, s: b"{\x22help\x22:")
+	if not xcli_ci_q(g:, ref: help, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b",\x22name\x22:")
+	if not xcli_ci_q(g:, ref: name, edit d:, edit p:): return false
+	if kind!=5:
+		xcli_p_b(edit d:, edit p:, s: b",\x22required\x22:")
+		xcli_ct_bool(x: required, edit d:, edit p:)
+	if kind<=2:
+		xcli_p_b(edit d:, edit p:, s: b",\x22type\x22:")
+		xcli_ct_word(family: 0, tag: kind, edit d:, edit p:)
+	xcli_p_b(edit d:, edit p:, s: b"}")
+	return p<=d.len
+
+fn xcli_ct_parameters(g: Slice[u8], list: u32, flags: bool, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	xcli_p_b(edit d:, edit p:, s: b"[")
+	let count=g.read_u32_le(list)
+	for i in 0..<count:
+		if i!=0: xcli_p_b(edit d:, edit p:, s: b",")
+		let ref=xcli_elem(data: g, list:, i:)
+		if flags:
+			if not xcli_ct_fields(g:, name: g.read_u32_le(ref), help: g.read_u32_le(ref+4), required: 0, kind: 5, edit d:, edit p:): return false
+		else:
+			let a=xcli_arg(data: g, row: ref)
+			if not xcli_ct_fields(g:, name: a.name, help: a.help, required: a.required, kind: a.kind, edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b"]")
+	return p<=d.len
+
+@export_abi
+pub fn xcli_row(g: Slice[u8], row: u32, edit tape: Slice[u32], edit result: Slice[u8], edit doc: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let op=xcli_op(data: g, row:)
+	var p: u32=0
+	xcli_p_b(edit d: dst, edit p:, s: b"{\x22args\x22:")
+	if not xcli_ct_parameters(g:, list: op.args, flags: false, edit d: dst, edit p:): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22cancellation\x22:")
+	xcli_ct_word(family: 3, tag: op.cancellation, edit d: dst, edit p:)
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22description\x22:")
+	if not xcli_ci_q(g:, ref: op.description, edit d: dst, edit p:): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22engine\x22:")
+	xcli_ct_bool(x: op.engine, edit d: dst, edit p:)
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22flags\x22:")
+	if not xcli_ct_parameters(g:, list: op.flags, flags: true, edit d: dst, edit p:): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22hosts\x22:")
+	if not xcli_ct_string_list(g:, list: op.hosts, effects: false, edit d: dst, edit p:): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22input_schema\x22:")
+	if not xcli_ci_input(g:, op:, root: true, edit d: dst, edit p:): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22output_schema\x22:")
+	if p>dst.len: return -1
+	let written=xcli_output(g:, row:, edit tape:, edit result:, edit doc:, edit dst: dst.tail_mut(p))
+	if written<0: return written
+	p+=as_u32(written)
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22progress\x22:")
+	xcli_ct_word(family: 2, tag: op.progress, edit d: dst, edit p:)
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22refusals\x22:")
+	if not xcli_ct_string_list(g:, list: op.refusals, effects: false, edit d: dst, edit p:): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22side_effects\x22:")
+	if not xcli_ct_string_list(g:, list: op.effects, effects: true, edit d: dst, edit p:): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22summary\x22:")
+	if not xcli_ci_q(g:, ref: op.summary, edit d: dst, edit p:): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22target\x22:")
+	if op.target==0: xcli_p_b(edit d: dst, edit p:, s: b"null")
+	else:
+		let target=xcli_target(data: g, row: op.target)
+		if not xcli_ct_fields(g:, name: target.name, help: target.help, required: target.required, kind: 4, edit d: dst, edit p:): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22verb\x22:")
+	if not xcli_ci_q(g:, ref: op.verb, edit d: dst, edit p:): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b"}")
+	if p>dst.len: return -1
+	return as_i64(p)
+
+fn xcli_ct_width(g: Slice[u8], ref: u32) -> u32:
+	let n=g.read_u32_le(ref)
+	var count: u32=0
+	for j in 0..<n:
+		if (g[ref+4+j]&192)!=128: count+=1
+	return count
+
+fn xcli_ct_pad(chars, width: u32, edit d: Slice[u8], edit p: u32) -> unit:
+	if chars<width:
+		for i in chars..<width:
+			xcli_p_b(edit d:, edit p:, s: b" ")
+	xcli_p_b(edit d:, edit p:, s: b"  ")
+
+fn xcli_ct_text(g: Slice[u8], op: XcliOp, width: u32, edit d: Slice[u8], edit p: u32) -> unit:
+	xcli_p_r(edit d:, edit p:, g:, ref: op.verb)
+	xcli_ct_pad(chars: xcli_ct_width(g:, ref: op.verb), width:, edit d:, edit p:)
+	let n=g.read_u32_le(op.hosts)
+	var chars: u32=0
+	if n==0:
+		if op.engine!=0:
+			xcli_p_b(edit d:, edit p:, s: b"engine")
+			chars=6
+		else:
+			xcli_p_b(edit d:, edit p:, s: b"-")
+			chars=1
+	for i in 0..<n:
+		if i!=0:
+			xcli_p_b(edit d:, edit p:, s: b",")
+			chars+=1
+		let ref=xcli_elem(data: g, list: op.hosts, i:)
+		xcli_p_r(edit d:, edit p:, g:, ref:)
+		chars+=xcli_ct_width(g:, ref:)
+	xcli_ct_pad(chars:, width: 8, edit d:, edit p:)
+	xcli_p_r(edit d:, edit p:, g:, ref: op.summary)
+	xcli_p_b(edit d:, edit p:, s: b"\n")
+
+@export_abi
+pub fn xcli_operations(g, line, target: Slice[u8], present: bool, edit tape: Slice[u32], edit result: Slice[u8], edit doc: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let list=g.read_u32_le(4)
+	var selected: u32=0
+	var n=g.read_u32_le(list)
+	if present:
+		selected=xcli_p_find(g:, list:, text: target)
+		if selected==0: return xcli_c_unknown(g:, line:, target:, edit row: tape, edit dst:)
+		n=1
+	let count=n
+	var p: u32=0
+	xcli_p_u(edit d: dst, edit p:, x: 0)
+	let start=p
+	p+=4
+	let budget=g.read_u32_le(20)
+	xcli_p_b(edit d: dst, edit p:, s: b"{\x22budget\x22:{\x22help_bytes\x22:")
+	var tmp: FixedArray[u8, 20]=fixed_new()
+	let size=base_digits(bits: xcli_p_wide(g:, i: budget+4), is_signed: false, edit dst: tmp.as_mut_slice())
+	xcli_p_b(edit d: dst, edit p:, s: tmp.as_slice().take(as_u32(size)))
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22verbs\x22:")
+	xcli_c_num(edit d: dst, edit p:, x: g.read_u32_le(budget))
+	xcli_p_b(edit d: dst, edit p:, s: b"},\x22flags\x22:")
+	if not xcli_ct_parameters(g:, list: g.read_u32_le(12), flags: true, edit d: dst, edit p:): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22hosts\x22:")
+	if not xcli_ct_string_list(g:, list: g.read_u32_le(8), effects: false, edit d: dst, edit p:): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b",\x22operations\x22:[")
+	var width: u32=4
+	for i in 0..<count:
+		var row=selected
+		if row==0: row=xcli_elem(data: g, list:, i:)
+		let bytes=g.read_u32_le(g.read_u32_le(row))
+		if bytes>width: width=bytes
+		if i!=0: xcli_p_b(edit d: dst, edit p:, s: b",")
+		if p>dst.len: return -1
+		let used=xcli_row(g:, row:, edit tape:, edit result:, edit doc:, edit dst: dst.tail_mut(p))
+		if used<0: return used
+		p+=as_u32(used)
+	xcli_p_b(edit d: dst, edit p:, s: b"],\x22refusals\x22:")
+	if not xcli_ct_string_list(g:, list: g.read_u32_le(16), effects: false, edit d: dst, edit p:): return -1
+	xcli_p_b(edit d: dst, edit p:, s: b"}")
+	xcli_p_close(edit d: dst, p:, start:)
+	let text=p
+	p+=4
+	for i in 0..<count:
+		var row=selected
+		if row==0: row=xcli_elem(data: g, list:, i:)
+		xcli_ct_text(g:, op: xcli_op(data: g, row:), width:, edit d: dst, edit p:)
+	xcli_p_b(edit d: dst, edit p:, s: b"\n`exact help <verb>` or `exact ops --json` gives each row whole.\n")
+	xcli_p_close(edit d: dst, p:, start: text)
+	if p>dst.len: return -1
+	return as_i64(p)

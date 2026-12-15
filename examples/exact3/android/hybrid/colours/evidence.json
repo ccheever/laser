@@ -1,0 +1,195 @@
+{
+  "adapter": {
+    "passed": 65,
+    "failed": 0,
+    "ignored": 0,
+    "math": {
+      "checked": 1000000,
+      "platform_mismatches": 81866,
+      "max_ulp": 3
+    },
+    "bypass_refused": [
+      "ah_material_background_rgba",
+      "ah_material_fallback",
+      "ah_effective_scope",
+      "ah_scope_delta",
+      "ah_scope_visit",
+      "ah_dynamic_colours_from_words",
+      "ah_dynamic_colours_set_dynamic_palette",
+      "ah_dynamic_colours_role",
+      "ah_role_follows_accent",
+      "ah_colour_resolve",
+      "ah_colour_surface",
+      "ah_colour_text_role",
+      "ah_colour_paint",
+      "ah_colour_change",
+      "ah_colour_luminance"
+    ]
+  },
+  "mechanical": {
+    "results": {
+      "colours/dynamic_colours.lsrk": {
+        "tried": 36,
+        "refused": 35,
+        "equivalent": 1
+      },
+      "colours/material.lsrk": {
+        "tried": 30,
+        "refused": 30,
+        "equivalent": 0
+      }
+    },
+    "reproduce": "./check.sh audit",
+    "fresh": false
+  },
+  "faults": [
+    [
+      "if n==7: rgba=",
+      "if n==8: rgba="
+    ],
+    [
+      "button<9 or button>12",
+      "button<10 or button>12"
+    ],
+    [
+      "paint[i]=0x3f000000",
+      "paint[i]=0x3f800000"
+    ],
+    [
+      "if chain[p+1]==1: return 0",
+      "if chain[p+1]==0: return 0"
+    ],
+    [
+      "if old[0]!=next[0]: flags+=1",
+      "if old[0]==next[0]: flags+=1"
+    ],
+    [
+      "if accent and not follows: return 5",
+      "if accent and not follows: return 7"
+    ],
+    [
+      "words.len!=24 or dst.len<24",
+      "words.len<24 or dst.len<24"
+    ],
+    [
+      "if roots: return 2",
+      "if roots: return 1"
+    ],
+    [
+      "return words[12+role]",
+      "return words[role]"
+    ],
+    [
+      "return 38*256+4",
+      "return 39*256+4"
+    ],
+    [
+      "let threshold: f32=0.17912878",
+      "let threshold: f32=0.20"
+    ],
+    [
+      "b*(255-alpha)+127",
+      "b*(255-alpha)+0"
+    ],
+    [
+      "if saw: overlay=true",
+      "if saw: overlay=false"
+    ],
+    [
+      "if tint!=0: return 0",
+      "if tint==0: return 0"
+    ],
+    [
+      "if uses: return 14",
+      "if uses: return 13"
+    ]
+  ],
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "reference": {
+    "passed": 67,
+    "failed": 0,
+    "ignored": 0,
+    "detail": {
+      "observed": 1295,
+      "unique": 506
+    }
+  },
+  "native": {
+    "palette": [
+      1000000,
+      676767
+    ],
+    "material": [
+      1000000,
+      802682
+    ]
+  },
+  "inputs": [
+    "vendor/scene/bytes.lsrk",
+    "colours/vendor/base/libm/single.lsrk",
+    "colours/vendor/schema/types.lsrk",
+    "colours/vendor/schema/common.lsrk",
+    "colours/vendor/schema/rom.lsrk",
+    "colours/vendor/schema/build/rows.lsrk",
+    "colours/vendor/engine/paint/linear.lsrk",
+    "colours/vendor/engine/paint/inset.lsrk",
+    "colours/material.lsrk",
+    "colours/dynamic_colours.lsrk"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 408,
+      "residual": 123
+    },
+    "wasm32": {
+      "approved": 408,
+      "residual": 123
+    }
+  },
+  "replay": {
+    "vectors": 506,
+    "cases": {
+      "1": 5,
+      "2": 93,
+      "3": 133,
+      "4": 189,
+      "5": 41,
+      "6": 45
+    },
+    "tests": 14,
+    "arms": 3
+  },
+  "wasm": 506,
+  "commands": [
+    "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test material --test dynamic_colours",
+    "$LASER test cases.lsrk --pilot-fuel 200000000",
+    "$LASER build cases.lsrk --target=wasm32 --release --lean -o cases.wasm",
+    "node $ROOT/oracle/group.js colours",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test material --test dynamic_colours --no-run --message-format=json",
+    "rustc --edition=2021 -O $ROOT/colours/oracle/round.rs --extern libm=$CARGO_TARGET_DIR/debug/build/libm/784a70587a0c876d/out/liblibm-784a70587a0c876d.rlib -L $WORK -l static=fields -o round",
+    "$WORK/round",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test material --test dynamic_colours",
+    "AH_SKIP=ah_material_background_rgba exact_android ah_material_entries",
+    "AH_SKIP=ah_material_fallback material liquid_glass_materials",
+    "AH_SKIP=ah_effective_scope material color_scheme_scope",
+    "AH_SKIP=ah_scope_delta material color_scheme_scope",
+    "AH_SKIP=ah_scope_visit material color_scheme_scope",
+    "AH_SKIP=ah_dynamic_colours_from_words exact_android unpainted_inner_accent_scope",
+    "AH_SKIP=ah_dynamic_colours_set_dynamic_palette dynamic_colours dynamic_palette_resolves",
+    "AH_SKIP=ah_dynamic_colours_role dynamic_colours unstyled_text_inside",
+    "AH_SKIP=ah_role_follows_accent dynamic_colours colour_scope_dark",
+    "AH_SKIP=ah_colour_resolve dynamic_colours dynamic_palette_resolves",
+    "AH_SKIP=ah_colour_surface dynamic_colours translucent_accent_resolves",
+    "AH_SKIP=ah_colour_text_role dynamic_colours native_button_symbol",
+    "AH_SKIP=ah_colour_paint dynamic_colours dynamic_palette_resolves",
+    "AH_SKIP=ah_colour_change exact_android ah_subscription_replaced",
+    "AH_SKIP=ah_colour_luminance exact_android ah_material_entries",
+    "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
+    "rustc --version"
+  ]
+}

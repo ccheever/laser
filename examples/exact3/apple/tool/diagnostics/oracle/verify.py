@@ -1,5 +1,5 @@
 """Replay committed outputs on Wasm, then challenge the native differential."""
-import csv
+import json
 import hashlib
 import os
 from pathlib import Path
@@ -14,7 +14,7 @@ def published():
     root = Path(os.environ.get("AT_BASE_SNAPSHOTS", "../../../base/snapshot"))
     if not root.is_dir() and "LANE_ROOT" in os.environ and "AT_BASE_SNAPSHOTS" not in os.environ:
         root=Path(os.environ["LANE_ROOT"])/"laser/examples/exact3/base/snapshot"
-    for path in sorted(Path("vendor/base").glob("*.lsrk")):
+    for path in sorted(Path("vendor/base").rglob("*.lsrk")):
         ref = root/"006"/path.name
         if not ref.is_file() or path.read_bytes()!=ref.read_bytes():
             raise ValueError(f"{path} differs from base 006")
@@ -59,12 +59,21 @@ def negative(source,tests,native):
         "list_column":("x: rows[i+2]","x: rows[i+1]"),
         "clock_op":("task==4 or task==12: op=25","task==4 or task==12: op=24"),
         "artifact_size":("size[0]=as_u64(data.len)","size[0]=0"),
-        "variable_root":("path.eq_at(0,root)","true"),
+        "variable_root":("base_compare(a: x, b: y)!=0: return AtDiagnosticsPart","false: return AtDiagnosticsPart"),
         "argv":("ends:, skip: 1, start: p","ends:, skip: 0, start: p"),
         "terminal":("if c!=34: continue","if c==34: continue"),
         "order":("if job[6]!=0: job[12]=2","if job[6]!=0: job[12]=1"),
         "output":("if b[t[i]]==34:","if b[t[i]]!=34:"),
     }
+    # Reuse only identical source, tests, compiler, and substitutions.
+    identity=hashlib.sha256((source+tests+os.environ["K_PIN"]+json.dumps(seeds)
+                             +Path("oracle/verify.py").read_text()).encode()).hexdigest()
+    cache=work/("negative-"+identity+".json")
+    if cache.exists():
+        cached=json.loads(cache.read_text())
+        if set(cached)==set(seeds) and all(cached.values()):
+            print("Identical negative controls", identity, flush=True)
+            return cached
     counts={}
     for name,(old,new) in seeds.items():
         # Limit each mutation to a group-owned declaration.
@@ -79,31 +88,7 @@ def negative(source,tests,native):
         if not r.returncode or not counts[name]:
             raise RuntimeError(f"no assertion refused {name}: {log[-650:]}")
         print(name,counts[name],"failed assertions",flush=True)
+    cache.write_text(json.dumps(counts))
     return counts
 
-def survey():
-    from join import joined
-    import json
-    identity=hashlib.sha256()
-    for part in [joined(),(work/"assertions.txt").read_text(),os.environ["K_PIN"],
-                 Path("oracle/mutate.py").read_text(),Path("order").read_text()]:
-        identity.update(part.encode())
-    filename=work/("survey-"+identity.hexdigest()+".json")
-    if filename.is_file():
-        result=json.loads(filename.read_text())
-        files={f for f in Path("order").read_text().splitlines() if not f.startswith("vendor/") and f!="unicode.lsrk"}
-        if all(n==12 for n in result.values()) and set(result)==files:
-            print("Identical survey input",identity.hexdigest(),flush=True)
-            return result
-    subprocess.run([sys.executable,"-B","oracle/mutate.py"],check=True)
-    result={}
-    for file in Path("order").read_text().splitlines():
-        if file.startswith("vendor/") or file=="unicode.lsrk": continue
-        with (work/(file+".tsv")).open() as f:
-            rows=list(csv.DictReader(f,delimiter="\t",quoting=csv.QUOTE_NONE))
-        bad=[row for row in rows if row["result"]!="refused"]
-        if bad or not rows:
-            raise RuntimeError(f"{file} unresolved mutations: {bad}")
-        result[file]=len(rows)
-    filename.write_text(json.dumps(result))
-    return result
+from mutate import survey

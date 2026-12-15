@@ -1,6 +1,7 @@
-// The caller admits only representable one-based field numbers.
+// Zero signals overflow. In a wrapping Rust build it is also the wrapped value.
 @export_abi
 pub fn eo_field_number(place: u32) -> u32:
+	if place==0xffffffff: return 0
 	return place+1
 
 // Generate a one-based first-site index for each Set. Zero skips other
@@ -36,3 +37,41 @@ pub fn eo_set_places(offsets: Slice[u32], sets: Slice[u8], edit table: Slice[u32
 pub fn eo_turn(delivery, accepted, refused, writes: bool) -> u32:
 	if delivery and (accepted or refused): return 3
 	return as_u32(accepted)|(as_u32(writes)<<1)
+
+// Drive run (1), sync (2), resize (3) and delivery (4) over one core.
+// 1 drain a posted turn, 2 admit, 3 snapshot and execute, 4 observe,
+// 5 commit the viewport, 6 publish, 7 return, 8 refused core delivery.
+// A refused engine capability is still handed to Core. A refused source
+// capability returns the admission verdict without entering the core.
+@export_abi
+pub fn eo_drive(op, previous: u32, queued, source, ok: bool) -> u32:
+	if previous==0 or previous==1:
+		if op==4: return 2
+		if op!=1 and queued: return 1
+		return 3
+	if previous==2:
+		if ok: return 3
+		if source: return 7
+		return 8
+	if previous==3:
+		if op==4 and source: return 6
+		return 4
+	if previous==4:
+		if op==3 and ok: return 5
+		return 6
+	if previous==5: return 6
+	return 7
+
+// Action tags are Add, Put, Set and Remove. Bits 8 and 9 request
+// a version-one row and a text key respectively. Only Set numbers
+// the field offsets. An undersized loan leaves the output untouched.
+@export_abi
+pub fn eo_write(tag: u32, places: Slice[u32], edit fields: Slice[u32]) -> u32:
+	if tag==1 or tag==2: return tag|256
+	if tag==4: return 516
+	if tag!=3 or fields.len<places.len: return 0
+	var status: u32=515
+	for i in 0..<places.len:
+		fields[i]=eo_field_number(places[i])
+		if fields[i]==0: status=0x80000203
+	return status

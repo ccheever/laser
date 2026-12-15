@@ -11,6 +11,7 @@ fn harvest_web_census() {
     accounting(&mut vectors, &feed);
     admission_vectors(&mut vectors, &feed);
     refusal_vectors(&mut vectors);
+    entries(&mut vectors);
     generated_names();
     let mut counts: Vec<u32> = feed.nodes.iter().map(|n| n.handlers.len).collect();
     counts.extend([0, 1, 2, u32::MAX]);
@@ -401,6 +402,7 @@ fn generated_names() {
     ];
     let mut dst = [0u8; 256];
     let chars = b"abcdefghijklmnopqrstuvwxyz-0123456789A_\n\0";
+    let mut generated = 0;
     for i in 0..1_000_000u32 {
         let mut word = String::from(prefixes[i as usize % 10]);
         if i % 3 != 0 {
@@ -429,6 +431,8 @@ fn generated_names() {
             mask,
             "{i}: {word:?}"
         );
+        generated_input(i,state,&word);
+        generated += 1;
         if i % 256 == 0 {
             let mut bytes = word.into_bytes();
             bytes.push(255);
@@ -436,4 +440,141 @@ fn generated_names() {
             assert_eq!(native::web_census_data(&bytes, &mut dst).unwrap(), -2);
         }
     }
+    for entry in ["data","record","site","line","source_index","compile_refusal","warning"] {
+        println!("census_generated {entry} {generated}");
+    }
+}
+
+// A child test module can observe even the private expected set.
+// The maps decide retention and order. Indices point into the original log.
+fn entries(file: &mut std::fs::File) {
+    let trace = [
+        (0, "z", ""),
+        (0, "a", ""),
+        (0, "z", ""),
+        (0, "α", ""),
+        (1, "handler 2", "script"),
+        (1, "handler 2", "script"),
+        (1, "handler 2", "markup"),
+        (1, "handler 10", "script"),
+        (1, "handler 2", "build"),
+        (1, "handler 2", "third"),
+        (1, "handler 2", ""),
+        (1, "aa", "paint"),
+        (1, "a", "paint"),
+        (1, "", "fallback"),
+        (4, "", ""),
+        (1, "handler 10", "script"),
+        (5, "handler 1", "build"),
+        (6, "handler 3", "script"),
+        (6, "handler 3", "markup"),
+        (6, "handler 3", "markup"),
+        (1, "handler 2", "build"),
+        (1, "handler 3", "script"),
+        (1, "handler 2", "script"),
+    ];
+    let mut bytes = Vec::new();
+    let mut c = Census::default();
+    let mut doc = 0;
+    for (i, &(tag, key, class)) in trace.iter().enumerate() {
+        event(&mut bytes, tag, key, class);
+        match tag {
+            0 => c.want(key.into()),
+            1 => c.record(key.into(), class),
+            4 => {
+                c.document_handlers.clear();
+                doc = i + 1;
+            }
+            5 => {
+                c.emitted.entry(key.into()).or_default().insert(class);
+            }
+            6 => {
+                c.document_handlers
+                    .entry(key.into())
+                    .or_default()
+                    .insert(class);
+            }
+            _ => unreachable!(),
+        }
+        for dest in 0..3 {
+            let from = if dest == 2 { doc } else { 0 };
+            let find = |a: &str, b: &str| {
+                let offset = trace[from..=i]
+                    .iter()
+                    .position(|&(event, k, s)| {
+                        let visible = match dest {
+                            0 => event == 0,
+                            1 => event == 1 || event == 5,
+                            _ => event == 1 || event == 6,
+                        };
+                        visible && a == k && b == s
+                    })
+                    .unwrap();
+                (from + offset).to_string()
+            };
+            let mut ids = Vec::new();
+            if dest == 0 {
+                ids.extend(c.expected.iter().map(|k| find(k, "")));
+            } else {
+                let map = if dest == 1 {
+                    &c.emitted
+                } else {
+                    &c.document_handlers
+                };
+                for (key, classes) in map {
+                    ids.extend(classes.iter().map(|class| find(key, class)));
+                }
+            }
+            writeln!(file, "entries\t{}\t{dest}\t{}", hex(&bytes), ids.join(",")).unwrap();
+        }
+    }
+}
+
+fn generated_input(i:u32, state:u32, word:&str) {
+    use crate::census_native as k;
+    let kind = ["node","binding","handler","mutation","slot","other"][i as usize%6];
+    let text = match (state >> 12)%9 {
+        0 => format!("{kind}:+{state}:suffix"),
+        1 => format!("{kind}:18446744073709551616"),
+        2 => format!("{kind}:18446744073709551615"),
+        3 => format!("{kind}:000{state}"),
+        4 => format!("{kind}:{word}"),
+        5 => format!("{kind}:-{state}"),
+        6 => format!("{kind}:"),
+        7 => format!("{kind}:{state}:{word}"),
+        _ => word.into(),
+    };
+    let mut index = [0u64];
+    let code = k::web_census_site(text.as_bytes(),&mut index).unwrap();
+    let mut parts = text.split(':');
+    let tag = match parts.next().unwrap() {
+        "node"=>1,"binding"=>2,"handler"=>3,"mutation"=>4,"slot"=>5,_=>0
+    };
+    let want = parts.next().and_then(|s| s.parse::<usize>().ok()).filter(|_|tag!=0);
+    assert_eq!(code,want.map_or(0, |_|tag),"{i} {text:?}");
+    if let Some(id) = want { assert_eq!(index[0],id as u64,"{i} {text:?}"); }
+    let line = state%8;
+    let start:usize = word.split_inclusive('\n').take(line.saturating_sub(1) as usize).map(str::len).sum();
+    assert_eq!(k::web_census_line(word.as_bytes(),line).unwrap(),start as i64,"{i} {word:?}");
+    let warning = if i%5==0 { crate::app_data::types::SKIPPED.name } else { word };
+    assert_eq!(k::web_census_warning(warning.as_bytes()).unwrap(),warning==crate::app_data::types::SKIPPED.name,"{i} {warning:?}");
+    let key = format!("app/./{word}");
+    let name = if i%2==0 { format!("app//{word}/") } else { format!("a/{word}") };
+    let same = std::path::Path::new(&name)==std::path::Path::new(&key);
+    assert_eq!(k::web_census_source_index(name.as_bytes(),key.as_bytes(),&[key.len() as u32]).unwrap(),
+        if same {0} else {-1},"{i} {name:?} {key:?}");
+    let message = match state%4 {
+        0 => format!("{word}. {}",contract::WEB_FIX),
+        1 => format!("{word}. {}",contract::WEB_PATHS),
+        2 => format!("{word}. {}!",contract::WEB_PATHS),
+        _ => word.to_owned(),
+    };
+    let err = contract::CompileError { pass:"target", id:"target-account-unsupported".into(),message:message.clone(),
+        span:Default::default(),file:None,related:Default::default() };
+    let root = std::path::Path::new(".");
+    let d = crate::admission::compile_refusal(err,root,root);
+    let actual = k::web_census_compile_refusal(b"target-account-unsupported",message.as_bytes(),
+        contract::WEB_FIX.as_bytes(),contract::WEB_PATHS.as_bytes()).unwrap();
+    assert_eq!(actual>>32,if d.fixes[0].title==contract::WEB_PATHS {2} else {1},"{i} {message:?}");
+    assert_eq!(message.get(..actual as u32 as usize),Some(d.message.as_str()),"{i} {message:?}");
 }

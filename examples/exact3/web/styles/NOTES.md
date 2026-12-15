@@ -16,16 +16,21 @@ the group are selected whole from vendor by oracle/dependencies.py into
 support/printer.lsrk. The joined text module is base/006. The unrelated
 number implementation has the basename num_text.lsrk to avoid shadowing it.
 
-At 49a000de2, the embed and styles lead join passes laser check. The
-larger join encounters a shared.lsrk basename conflict between facts and
-sanitize, and records/vendor/op/json.lsrk conflicts with base/json.lsrk.
-Please resolve those with their owners.
+At 74a884c05 both embed plus styles and the combined embed, chunks,
+sanitize, facts, images and styles assembly pass laser check. Private
+number helpers in support/printer.lsrk have group-prefixed names to
+avoid collisions with modes and edits. The larger assembly still fails
+with `edits/vendor/num/records.lsrk: duplicate NumWidth also defined in
+modes/vendor/modes_join.lsrk`. Please coordinate deduplication between
+those two groups.
 
-The latest embed and styles assembly passes laser check after joining
-base text for the plan reader's allocation proof. The broader assembly
-of embed, chunks, sanitize, facts, images and styles stops with
-`sanitize/vendor/contract/url.lsrk: missing CtUrlRefusal from shared.lsrk`.
-The group does not supply or import shared.lsrk. The runtime style name
-lookup is in K. The const edge table in css_sheet still requires const
-css_name from styles.rs. Please coordinate the constant edge table with
-the CSS group before removing that Rust interface.
+The css_sheet GROUPS initializer can use the generated constant table
+from oracle/constants.rs. The scratch adapter scopes an alias to the
+const fn edges alone. All other css_name calls use the native K export.
+A joined CSS adapter can consume the same export when normalizing rows.
+No additional shared record is needed.
+
+Both inherited_dials tests compile Contract plans directly. The new
+test-only plan observer passes the six compiled plans and the edited
+theme through oracle/dials.lsrk separately. The original test binary
+continues to call Contract directly.

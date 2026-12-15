@@ -1,7 +1,7 @@
 const fs = require("node:fs")
 const assert = require("node:assert/strict")
 const w = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("bake.wasm"))).exports
-const start = w.memory.grow(16) * 65536
+const start = w.memory.grow(32) * 65536
 const data = new DataView(w.memory.buffer)
 const vectors = fs.readFileSync(process.argv[2], "utf8").split("\n").filter(Boolean)
 let pos
@@ -21,7 +21,7 @@ for (const line of vectors) {
     pos = start+8
     const a = slice(input), d = slice(Buffer.alloc(n,0xaa))
     data.setBigInt64(start,-999n,true)
-    assert.equal(w["laser_cli_"+({preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+    assert.equal(w["laser_cli_"+({leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
     assert.equal(Number(data.getBigInt64(start,true)),n===expected.length?n:-1)
     if (n===expected.length) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,n),expected)
   }
@@ -46,6 +46,10 @@ for(const fn of ["midi_shape","activities_shape"]){
     b.writeUInt32LE(v,off)
     malformed(fn,b)
   }
+  const wrap=Buffer.from(plan)
+  wrap.writeUInt32LE(1,types+12)
+  wrap.writeUInt32LE(0xffffffff,types+16)
+  malformed(fn,wrap)
   // An admitted final string may end at the last byte.
   const b=Buffer.concat([plan,plan.subarray(strings,types)])
   b.writeUInt32LE(plan.length,4)
@@ -179,15 +183,29 @@ function treeOverflow() {
   for(let i=0;i<5;i++) mem.setUint32(first+4*i,i===0?count:0,true)
   assert.equal(w.laser_cli_tree_builder_new(start+8,start+16,start),0)
   assert.equal(mem.getBigInt64(start,true),-3n)
+  // Reuse the sparse loan for nested counts whose sum wraps u32.
+  // Both counts individually fit the bytes left after their headers.
+  mem.setUint32(start+12,15+0x80000001,true)
+  for(const [offset,n] of [[0,1],[5,0x80000000],[10,0x80000001]]){
+    mem.setUint8(first+offset,6)
+    mem.setUint32(first+offset+1,n,true)
+  }
+  assert.equal(w.laser_cli_bake_check_finite_args(start+8,start+16,start),0)
+  assert.equal(mem.getBigInt64(start,true),-2n)
 }
 resultCode("bake_preorder_ids",Buffer.alloc(12),0)
 resultCode("lint_request",Buffer.alloc(20),0)
-const absent=Buffer.alloc(24)
+malformed("lint_request",words(0,0,1,0,0))
+const absent=Buffer.alloc(28)
 absent.writeUInt32LE(1,0)
 absent.writeUInt32LE(1,8)
 absent.writeUInt32LE(0xffffffff,12)
 absent.writeUInt32LE(1,20)
+absent.writeUInt32LE(1,24)
 resultCode("bake_preorder_ids",absent,0)
+malformed("bake_preorder_ids",words(1,0,1,1,0,0,1))
+malformed("bake_preorder_ids",words(2,0,1,1,0,3,1,0,3,3))
+malformed("bake_preorder_ids",words(1,0,1,0,1,3,3))
 const missingFlags=Buffer.from(vectors.find(x=>x.startsWith("closure\t")).split("\t")[1],"hex")
 missingFlags.writeUInt32LE(0,missingFlags.readUInt32LE(28))
 malformed("bake_store_closure",missingFlags)
@@ -204,7 +222,7 @@ resultCode("bake_check_finite_args",Buffer.from([6,1,0,0,0,6,1,0,0,0,3]),0)
 const badArg=Buffer.from(vectors.find(x=>x.startsWith("finite\t")&&!x.endsWith("-")).split("\t")[1],"hex")
 for(let n=0;n<10;n++) resultCode("bake_check_finite_args",badArg,-1,n)
 function diagnostic(id) {
-  const x = vectors.find(line=>line.startsWith("lint\t")&&line.split("\t")[2].includes(Buffer.from(id).toString("hex")))
+  const x = vectors.find(line=>line.startsWith("lint\t")&&Buffer.from(line.split("\t")[1],"hex").readFloatLE(0)===390.5&&line.split("\t")[2].includes(Buffer.from(id).toString("hex")))
   return x.split("\t").slice(1).map(hex=>Buffer.from(hex,"hex"))
 }
 const [press,zero]=diagnostic("bake-zero-size")
@@ -243,4 +261,88 @@ const nanIn=slice(nanViewport),nanOut=slice(Buffer.alloc(nanMessage.length))
 assert.equal(w.laser_cli_lint_at(nanIn,nanOut,start),0)
 assert.equal(Number(data.getBigInt64(start,true)),nanMessage.length)
 assert.deepEqual(Buffer.from(w.memory.buffer,nanOut+8,nanMessage.length),nanMessage)
+function words(...values) {
+  const b=Buffer.alloc(values.length*4)
+  values.forEach((v,i)=>b.writeUInt32LE(v,4*i))
+  return b
+}
+// The kernel clamps Env lengths before lending them. Supply the raw
+// boundary bit patterns directly to exercise the consumer's fallback.
+for(const bits of [0x7f7fffff,0x7f800000,0x7f800001,0x7fc00000,0xff800000]){
+  pos=start+8
+  const a=slice(words(8,bits,0)),d=slice(Buffer.alloc(20,0xaa))
+  assert.equal(w.laser_cli_layout_dimension(a,d,start),0)
+  assert.equal(data.getBigInt64(start,true),20n)
+  const expected=bits===0x7f7fffff?words(4,bits,0,0,0):Buffer.alloc(20)
+  assert.deepEqual(Buffer.from(w.memory.buffer,d+8,20),expected)
+}
+for(let n=0;n<4;n++) malformed("tree_slot",Buffer.alloc(n))
+malformed("tree_slot",Buffer.alloc(5))
+malformed("tree_slot",words(0,2,0,0))
+for(let n=0;n<5;n++) malformed("layout_leaf",Buffer.alloc(n))
+malformed("layout_leaf",Buffer.alloc(6))
+for(let i=1;i<=4;i++){
+  const b=Buffer.alloc(5)
+  b[i]=2
+  malformed("layout_leaf",b)
+}
+// A preceding Jump equal to the conditional target has no effect.
+// The store at pc 16 is covered only by a strictly later branch end.
+const selfJump="07000000001d280000001e0a000000242200000000"
+const branch=Buffer.from(vectors.find(x=>x.startsWith("clock\t")&&x.split("\t")[1].endsWith(selfJump)).split("\t")[1],"hex")
+for(const end of [9,10,11,16,17]){
+  branch.writeUInt32LE(end,branch.length-21+6)
+  pos=start+8
+  const a=slice(branch),d=slice(Buffer.alloc(2,0xaa))
+  assert.equal(w.laser_cli_resources_reading_clock(a,d,start),0)
+  assert.equal(data.getBigInt64(start,true),2n)
+  assert.deepEqual(Buffer.from(w.memory.buffer,d+8,2),Buffer.of(0,Number(end>16)))
+}
+resultCode("tree_frames",words(0,0xffffffff,0,1,0,0),0)
+resultCode("tree_frames",words(0,0xffffffff,1,1,0,0),-3)
+const loanFrames=words(2,0,1,5,32,1)
+const loanScope=words(6,1,1,3,0,0,1,1,0,1)
+// A slot and a component argument need not have the same ID.
+resultCode("bake_scope",loanScope,4)
+resultCode("bake_scope",words(6,0,1,3,0,0,1,1,0,1),0)
+resultCode("bake_scope",words(5,1,1,3,0,0,1,1,0,1),0)
+resultCode("bake_scope",words(6,1,1,3,0,0,0,1,1),4)
+const loanRead=Buffer.from([9,1,1,1,1,1,0,0,0,65,0,0,0,0,1,0,0,0,66])
+// Exactly four bytes remain for the final empty reason's length.
+const emptyReason=Buffer.concat([Buffer.of(9,0,0,0,1),words(0,0,0)])
+resultCode("bake_read",emptyReason,22,22)
+resultCode("bake_read",emptyReason,-1,21)
+malformed("bake_read",emptyReason.subarray(0,16))
+for(const [fn,loan,fields] of [
+  ["tree_frames",loanFrames,[[0,3],[12,6],[20,2]]],
+  ["layout_dimension",words(8,0,0),[[0,9]]],
+  ["bake_scope",loanScope,[[0,7],[8,2],[12,4],[24,3],[28,2]]],
+  ["bake_read",loanRead,[[5,15],[9,255],[18,255]]]
+]){
+  for(let n=0;n<loan.length;n++) malformed(fn,loan.subarray(0,n))
+  malformed(fn,Buffer.concat([loan,Buffer.of(0)]))
+  for(const [offset,value] of fields) {
+    const b=Buffer.from(loan)
+    b[offset]=value
+    malformed(fn,b)
+  }
+}
+for(let i=0;i<5;i++){
+  const b=Buffer.from(loanRead)
+  b[i]=i===0?12:2
+  malformed("bake_read",b)
+}
+resultCode("tree_frames",words(1,0xfffffffe,2,4,0,0),-3)
+resultCode("tree_frames",words(1,0xfffffffe,1,4,0,0),12)
+malformed("bake_scope",words(0,0,2,0,0,0,1,0,0,0,0,0,0))
+for(const n of [65535,65536,65537]){
+  const deep=Buffer.alloc(12+20*n)
+  deep.writeUInt32LE(1)
+  deep.writeUInt32LE(n,8)
+  resultCode("bake_scope",deep,n<=65535?4:0)
+  deep.writeUInt32LE(0)
+  deep.writeUInt32LE(1,4)
+  deep.writeUInt32LE(1,16+20*(n-1))
+  resultCode("bake_scope",deep,n<=65536?4:0)
+}
 treeOverflow()

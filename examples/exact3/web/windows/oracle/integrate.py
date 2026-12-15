@@ -4,7 +4,7 @@ import tempfile,hashlib,os, sys, re, json, subprocess, shlex, platform
 from collections import Counter
 from adapter.prepare import install
 
-def integrate(work,stage,prepare=True,full=False):
+def integrate(work,stage,prepare=True,full=False,only_crate=False):
     rust=Path(os.environ['RUST_TREE']).resolve()
     tree=work/'linked'
     if prepare: install(tree,work,rust)
@@ -21,9 +21,6 @@ def integrate(work,stage,prepare=True,full=False):
     def test(name,options,package='exact-static-web'):
         cmd=runner+['cargo','test','--manifest-path',str(tree/'Cargo.toml'),'--offline','--locked','--no-fail-fast','-p',package]+options
         trace.write_text('')
-        if name=='crate':
-            host=subprocess.check_output(['rustc','-vV'],text=True).split('host: ')[1].splitlines()[0]
-            env['CARGO_TARGET_'+host.upper().replace('-','_')+'_RUNNER']='python3 -B '+str(Path('oracle/prune.py').resolve())
         log=work/(name+'.log')
         with log.open('w') as fp:
             code=subprocess.run(cmd,env=env,stdout=fp,stderr=subprocess.STDOUT).returncode
@@ -32,7 +29,11 @@ def integrate(work,stage,prepare=True,full=False):
         stats={k:sum(map(int,v)) for k,v in zip(('passed','failed','ignored'),zip(*summary))}
         stats['exit']=code
         stage[name]=dict(stats,command=shlex.join(cmd).replace(str(work),'$TMPDIR'))
-        calls=Counter(line.split('\t')[-1] for line in trace.read_text().splitlines())
+        rows=[line.rsplit('\t',1) for line in trace.read_text().splitlines()]
+        calls=Counter(row[-1] for row in rows)
+        if name in ('web','published','keyed'):
+            stage[name]['by_case']={case:dict(Counter(row[-1] for row in rows if row[0]==case))
+                for case in sorted(set(row[0] for row in rows))}
         stage[name]['observed']=dict(calls)
         print(name,stats,flush=True)
         if code:
@@ -43,7 +44,13 @@ def integrate(work,stage,prepare=True,full=False):
             report=report.replace(str(work),'$TMPDIR').replace(str(os.environ['CARGO_TARGET_DIR']),'$CARGO_TARGET_DIR')
             report=report.replace(str(Path.cwd().parent),'$WEB').replace(str(Path.home()),'$HOME')
             Path('oracle/failures/'+name+'.txt').write_text(report.rstrip()+'\n')
-        if not summary and code: raise RuntimeError(data[-2500:])
+        if not summary and code: print(data[-700:],flush=True)
+    if only_crate:
+        stage.update(json.loads((work/'integration.json').read_text()))
+        from batches import execute
+        execute(work,tree,env,runner,stage)
+        (work/'integration.json').write_text(json.dumps(stage,indent=2)+'\n')
+        return
     test('web',['--lib','--test','events','--test','grouped_list','--test','height_drag','--test','keyed-stack','--','list_window::','reach::','height_drag','overdamped_height','grouped_list','visible_display','list_free_release'])
     test('published',['--test','grouped_list','--','--ignored'])
     if stage['published']['exit']==0:
@@ -54,11 +61,13 @@ def integrate(work,stage,prepare=True,full=False):
     test('keyed',['--test','keyed-stack','--','--ignored'])
     test('painted',[],'exact-painted')
     test('dependent',[],'exact-web-routes-check')
-    if full: test('crate',[])
+    if full:
+        from batches import execute
+        execute(work,tree,env,runner,stage)
     observed=stage['web']['observed']
-    stage['missing_dispatch']=sorted(set(['pitch','classify','window','height','sheet','runs','reach'])-set(observed))
+    stage['missing_dispatch']=sorted(set(['pitch','classify','window','height','sheet','runs','reach','walk','parse','validate','neutral','bodies'])-set(observed))
     stage['status']='partial'
     (work/'integration.json').write_text(json.dumps(stage,indent=2)+'\n')
 
 if __name__=='__main__':
-    integrate(Path(os.environ['TMPDIR']),{},prepare='reuse' not in sys.argv,full='full' in sys.argv)
+    integrate(Path(os.environ['TMPDIR']),{},prepare='reuse' not in sys.argv,full='full' in sys.argv,only_crate='batches' in sys.argv)

@@ -117,10 +117,12 @@ fn bt_date_code(s: Slice[u8]) -> u32:
 	if bt_pair(s:, at: oh+1)>59: return 66
 	return 38
 
-fn bt_extension(tag: u32) -> u32:
+fn bt_extension(tag, pending: u32) -> u32:
 	if tag==4: return 4
-	if tag==5 or tag==6: return 2
-	if tag==7 or tag==15: return 5
+	if tag==5: return 2
+	// A path conflict can precede the delayed numeric conversion error.
+	if tag==bt_conversion and pending==17: return 123
+	if tag==7 or tag==bt_conversion: return 5
 	if tag==8: return 123
 	if tag==9: return 3
 	if tag>=10 and tag<=13: return 124
@@ -696,10 +698,10 @@ fn bt_path(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_Cu
 				if header==2:
 					if p.table_error==0:
 						p.table_error=bt_error(a)
-						p.table_code=bt_extension(old)
+						p.table_code=bt_extension(tag: old, pending: e[node+7])
 				else if conflict==0:
 					conflict=a+2
-					reason=bt_extension(old)
+					reason=bt_extension(tag: old, pending: e[node+7])
 					if old==4 and e[scope]==4: reason=9
 		else if header==1 and e[node]==2:
 			e[node]=1
@@ -737,9 +739,7 @@ fn bt_path(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_Cu
 								let ignored=bt_quote(s:, edit text:, edit p:, key: false)
 								recover=p.pos
 							else if bt_atom(s[recover]):
-								while recover<s.len:
-									if not bt_inside(s[recover]): break
-									recover+=1
+								recover+=bt_key_width(s:, at: recover)
 							else: recover+=1
 						p.pos=recover
 						return as_i64(node)

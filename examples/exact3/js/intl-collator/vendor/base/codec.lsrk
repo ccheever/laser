@@ -23,7 +23,8 @@ pub fn base_unhex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	let n=s.len/2
 	if n>dst.len: return -1
 	for i in 0..<n:
-		let a=base_codec_nibble(s[i*2])
+		var a=base_codec_nibble(s[i*2])
+		if s[i*2]==43: a=0
 		let b=base_codec_nibble(s[i*2+1])
 		if a>=16 or b>=16: return -2
 		dst[i]=as_u8((a<<4)|b)

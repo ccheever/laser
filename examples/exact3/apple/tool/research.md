@@ -336,3 +336,83 @@ with this change. The joined mode runs these group checks in scratch
 on each merge, alongside the controls and selection native and Wasm
 replays and the joined Rust adapter tests. Full mutation and generated
 comparisons continue in the default check.
+
+The origin slice imports the link constants and selectors unchanged
+from engine/origin/links.lsrk. The collection projection borrows seven
+facts from an admitted plan. K chooses an archive, checks compatibility,
+selects the constructor and feature set, formats refusals and appends
+the clock opener to the two registry strings. The adapter still relies
+on Rust to decode envelopes, supply plan facts and compute clock entries.
+
+The foreground filter uses the unchanged svg/filter, length, paint,
+style_viewport, words, numeric and SVG parsing sources from kernel/style
+and the core-link cl_blur query. The projection pulls in whole required
+declarations alongside the numeric reader already in the motion sources.
+K now owns the complete foreground query. The Rust call is confined to
+the independent oracle.
+
+The schema metric reader and ROM are unchanged copies of kernel/schema
+metrics.lsrk, build/rows.lsrk and rom.lsrk. The K lookup distinguishes
+neutral-only metrics from nonmembers. The projected admission functions
+do not yet expose core-plan's fixed_literal lookup. selection/theme.lsrk
+implements that part locally against name, role, value, kind and slice
+count columns. Replace it once a complete upstream query lands.
+
+The UIKit support lookup in selection/catalogue.lsrk is a local
+implementation of the scene build rule until scene publishes the
+generated uikit_style accessors in K. The kernel ROM and its row
+helpers are unchanged. The input spellings are checked against
+scene/tables/scene.json and kernel/tables/schema.json. The probe compares
+the basic and image-enabled Rust builds independently. See
+selection/research.md for the 256-bit catalogue comparison.
+
+On 0b618a2e6 both group checkers detect the macOS 26 SDK for native
+Laser tests. Setting SDKROOT on the entire child process also changed
+the SDK used by Swift in a dependent test. The root passes the SDK
+location in AT_SDKROOT and leaves the toolchain default alone.
+
+The wire source query uses the ordinary GUI entry point from the
+upstream K codec. All vendor/plan files match the plan checkout at
+0b618a2e6, including the refreshed schema/rows.lsrk. The call-local
+source projection reuses decoder scratch and the existing core-plan
+query. K resolves the table vocabulary from pinned Format 7 spellings
+until the plan group exports field name lookup. Its own K display
+templates handle plan and code errors. See selection/research.md
+for the provider order, borrowed storage and Wasm growth checks.
+
+### Gesture predicate on 91ed8193
+
+The [21 alternating pairs](oracle/pairs-update5.csv) measured 920,000
+calls per arm. Rust took a median of 1,220,208 ns, K 1,485,500 ns and
+the Rust control 1,217,167 ns. The median paired K difference was
++21.85%, with the middle half from +21.09% to +22.83%. The Rust control
+difference was −0.0034%. Host allocator counts and bytes stayed zero in
+both arms. This measurement excludes allocations internal to C.
+
+The first Update 5 rollout replaced the configured Lean checker after
+the compiler was installed. The root runner now records both digests
+and rejects changes to either executable between startup and exit.
+
+### Ordinary plan links on 91ed8193
+
+The local helpers in selection/wire_links.lsrk provide the missing
+account classification from plan/src/collection/account.rs and the
+schema-order each_code walk from plan/build.rs. They reuse the original
+plan reader, typed rows, account names, code iterator and selection
+scanner. See selection/research.md for their replacement boundary and
+the header fixture that the contract compiler refused.
+
+### Group target paths
+
+Reusing an isolated Cargo target through a scratch symlink exposed
+two spellings of the same Swift module cache. The overlay derives its
+home from TMPDIR, while other drivers resolve the path first. Resolve
+the target in the launcher so both paths agree. A launch probe using
+the aliased parent confirmed that the subprocess receives the physical
+group directory. No compiler or module cache was cleared.
+
+The collection reader now imports the plan provider's declaration,
+admission and notebook checks. The local account frame and validation
+helpers in selection/wire_origin.lsrk cover the missing decode_with_account
+path in plan/src/collection/account.rs. See selection/research.md for
+the replacement boundary and the 35 whole-envelope comparisons.

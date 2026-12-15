@@ -18,14 +18,18 @@ over seven pairs. The first median elapsed times were 14.63 ms Rust and
 Process peak includes launch overhead and is too coarse for heap claims.
 K validates UTF-8 and also counts visits. Rust borrows a str. This is a
 boundary baseline under shared load and establishes no replacement parity.
-See baseline.json. Keep shipping Rust.
+On 91ed8193 the medians were 8.95 ms for Rust and 45.12 ms for K.
+Both peak RSS readings were 26,440 KiB. See baseline.json. Keep shipping Rust.
 
 ## Entry and fold
 
 The scratch join uses unchanged exact-plan types, reader, opcode layout,
 decoder and source classification. The view in oracle/adapter/rows.rs
 flattens immutable plan rows and active::resource_inputs spans. The lead join includes facts/baked_arms.lsrk for guard edits.
-The adapter still obtains Plan and list limits from Rust. K walks derives, slots and resource
+The second facts join includes plan.lsrk and list_maximum.lsrk. The
+adapter projects plan fields and maxima into the facts ABI. Mode 4
+selects the first bounded nested field and emits its diagnostic.
+Settlement, a complete Plan and answer transport remain in Rust. K walks derives, slots and resource
 inputs, distinguishing initializer dependencies from direct reads.
 It selects known resources, checks refreshes and writes, tracks the first
 failure row and remaps retained positions and bytecode reads. It builds
@@ -99,3 +103,114 @@ the visited set must distinguish initializer reads from direct reads.
 The explicit upper bound follows from two modes per input, slot or derive
 span. Mutating the duplicate check now terminates with a refusal on the
 cycle test instead of growing the work queue without limit.
+
+The final 197 tests comprise 176 Rust rows and 21 private tests. All
+passed under optimized native, ASan and UBSan, Pilot and Node wasm32.
+The latest Lean run approved 2,273 sites on each target and retained 1,240
+runtime checks, including shared dependencies. Of 96 sampled mutations,
+94 were rejected. The remaining comparisons have equivalence arguments
+in mutation-survivors.tsv. The four dedicated Count mutations also failed
+their tests. Passing this sample does not establish file-wide parity.
+
+The original Rust crate reproduces two authored-data failures. The
+reference and adapted build observed the same provenance digest beginning
+e9c94f4f, where the fixture expects 2cdb808e. The other failure requires
+rolldown/parseAst. The local TypeScript alias test fails in both builds
+for missing bin/esbuild. No snapshots or tool versions were changed.
+
+A monolithic cargo test began compiling 86 integration binaries, each of the
+first three measuring 161 to 175 MiB. The older adapter run was stopped
+during that compile. The clean runner now stages four targets at a time.
+Running the original and linked trees against one Cargo target also
+exposed stale build-script link settings (E0463). The scratch manifest
+now selects a separately named adapter build script. The original Rust
+copy is checked after the linked run. Earlier failed build and command
+outputs remain in oracle/failures/retry and retry2. One retry erroneously
+placed a fixture label in the package argument. The corrected command
+appears in suite.py. The manifest and build script changes are confined
+to the scratch copy.
+
+The lead's revised join imports its owners helper. The first rebuild
+failed to locate that sibling. oracle/assemble.py now puts the lead
+oracle directory on the Python import path during assembly and restores
+the caller's path afterwards. The earlier suite continued with its
+already linked archive while the group reran the focused checks in an
+independent Cargo target. The dependency updates in contract/cli/bake
+cover scheduling and finite arguments. The Rust evaluator still owns
+session callbacks and answers. The active group does not yet expose
+the matching resource input spans.
+
+The original join certified 1,445 sites and retained 757 runtime checks
+per target. With the larger facts group the totals rose to 1,695 and
+923. The lead's revised assembly also normalizes leading tabs to pairs
+of spaces. Mixing the new assembly with the original test indentation
+was rejected at the first test body. The replay harness now follows the
+lead's indentation before appending the tests. Native, Pilot and wasm
+all passed the same 197 cases afterwards.
+
+The diagnostic probe links Cargo's exact-plan library and compares the
+original private without_carrier body with the adapter's K call. A
+matrix of six limits, six types, four paths and three reasons gives
+432 native comparisons. The original record field order matters for
+the first refusal. This probe is supplemental to the 197 portable tests.
+
+The lead added the script escaper to the facts dependencies. The next
+assembly included sanitize first, with a single copy of each imported
+base definition. With compiler 9d7587d8 that assembly had 1,956 approved
+sites. Compiler 91ed8193 approved one more on each target. The lane
+records the pin separately for each integration stage and mutation file.
+
+The initial adapter still chose the no-source return and the Rust
+evaluator path in Rust. The updated adapter delegates both decisions to
+web_data_specialize, passing the actual byte count once it reads a module.
+The publication trace is restricted to tests, and records only each test
+name and the K result category. It never substitutes for the publication
+assertions. A separate live-replies rejection in app_data_tests calls
+Replies::read directly before any data entry, so that file remains
+uncredited. The formatter and invalid-manifest cases in authored_data
+also fall outside the K entry points.
+
+## Wider crate run
+
+The original guard-only adapter ran the library, doc test, dependent
+and assigned integration cases. Eight additional batches completed
+on 9d7587d8. These 32 targets passed 205 tests, failed 22 and ignored
+41. Counts exclude authored_data. They include Caltrain home and must
+not be added to the filtered counts. The interrupted ninth batch
+passed the nine llp1184_web_p2 cases before starting the mechanism
+matrix. It was stopped during every_mechanism_and_pair_publishes after
+the compiler and the adapter changed. No total includes the unfinished
+batch. Of the 85 additional integration targets, 53 sit outside the
+eight complete batches. See oracle/failures/old-matrix-interrupted.txt.
+
+Batches 1, 3, 4, 5 and 7 report failures. The browser and delivery
+tests include denied sockets in the offline harness. Other failures
+include the cold-scroll source anchor, browser and JS runtime behavior
+(including missing structuredClone), drawing diagnostics, changed
+publication hashes, size caps, list declarations and a style script
+parse error. No reference parity is claimed for the wider set.
+The scope rerun checks the assigned cases, exports, dependent, web
+library and doc test. It keeps the crate result incomplete.
+
+The subsequent lead merge added facts/list_hint.lsrk to the join without
+changing the data group or its providers for guards and list diagnostics.
+The additional functions emit long-list publication metadata. The updated
+K replay and native comparisons use that assembly with 2,273 approved
+and 1,240 residual sites per target. The integrated tests and baseline
+use the preceding assembly with 1,957 approved and 1,030 residual sites
+per target. Both use 91ed8193, the same Rust pin and the same 197 cases.
+The two K replay logs are distinct in evidence.json. The integrated
+archive hash is checked against the archive saved before the lead update.
+
+Running the benchmark originally removed the staged replay file because
+both modes used one assembly directory. The benchmark now stages its
+assembly under a separate subdirectory. The compiled archive matched
+the corresponding replay archive byte for byte.
+
+The adapter traced six ordinary publication tests, two browser exports
+and four Rust evaluator fixtures. Each of the 12 tests in the original
+publication file passed. Both controls with no source recorded the K
+no-source branch. The direct literal comparison recorded a Count parse.
+The 12 names and result counts are under the app-data, browser-fixtures
+and rust-fixtures entries of rung3. These establish replay only. The
+checks still use Rust for settlement and document publication.

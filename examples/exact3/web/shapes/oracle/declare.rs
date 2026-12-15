@@ -19,6 +19,13 @@ fn main() {
         };
         let name = v.declare(arg, expr);
         let out = format!("{name}\n{}", v.bodies.last().unwrap());
-        println!("1\t{n}\t0,{},{}\t{}{}\t{}", arg.len(), arg.len()+expr.len(), hex(arg), hex(expr), hex(&out));
+        println!(
+            "1\t{n}\t0,{},{}\t{}{}\t{}",
+            arg.len(),
+            arg.len() + expr.len(),
+            hex(arg),
+            hex(expr),
+            hex(&out)
+        );
     }
 }

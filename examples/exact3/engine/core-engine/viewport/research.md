@@ -2,9 +2,9 @@
 
 ## Scope and evidence
 
-[Observed] The [coverage ledger](coverage.csv) contains one partial
-1,452-line source and four replayed Rust test files (534 lines). The six
-viewport files contain 610 lines of K. The tests, adapters, support
+[Observed] The [coverage ledger](coverage.csv) contains one complete
+1,452-line source and four replayed Rust test files (534 lines). The seven
+viewport files contain 780 lines of K. The tests, adapters, support
 selections and unchanged dependencies are outside that count. The
 machine, compiler, Rust toolchain, hashes, commands and measured counts
 are in [evidence.json](evidence.json).
@@ -37,6 +37,13 @@ bridge exercises the real session in the assigned cases. Separate
 probes cover capacity, stale revisions, failure paths, callback order,
 credit and state before publication.
 
+[Observed] The [58 additional rows](oracle/observations.tsv) record
+32 callback traces from two successive polls of all presence and result
+pairs, ten policy and dismissal inputs, ten whitespace inputs and six
+hyphen values. Harvest invokes the original retirement wrapper and the
+K-backed closure on separate queues and asserts the exact call order
+and ready bit. The replay uses the same rows on all four execution paths.
+
 ## Ownership and dependencies
 
 [Observed] K prepares the complete replacement in caller storage.
@@ -53,21 +60,41 @@ The original providers are in vendor/api (engine/api), vendor/core
 (base/snapshot/006/text.lsrk). A viewport subset of the API records
 and byte copy is in support/api.lsrk and support/copy.lsrk. The schema
 selection under support is checked against its vendored input by
-oracle/link.py. The engine state group supplies the point conversion
-and clock bound. The core geometry conversion handles nonnegative
-binary32 points by scaling in binary64, checking range and testing
-the fractional remainder against one half. This supplies the behavior
-of the original inset round, including the no_std libm path, without
-calling platform math. Local ce_viewport_gap handles wide signed values.
+oracle/link.py. The engine state group supplies the point conversion,
+clock bound and base_m_integral. The standalone join checks the latter
+against [snapshot 006](vendor/base/006/libm/integral.lsrk) before taking
+just that primitive. The twelve math files and license are unchanged.
+All 26 vendored files match their providers.
 
-[Observed] The adapter still owns typed storage, allocations for
-windows, callbacks, run vectors and scene rows, native traversal and
-the mapping of typed failures. It reconstructs the private core font
-object. Layout, route and publication work and the host platform stay
-in their original owners. Tier 2 callbacks use a single opaque slot.
-This leaves the source partial. The production join has no Rust
-dependency. The 126-input combined graph at 49a000de2 passed laser
-check with zero diagnostics after including the new conversion.
+[Observed] The unboxed inset path scales binary32 points in binary64
+and uses the shared nearest-away mode after excluding negatives and
+nonfinite inputs. A million point inputs matched libm 0.2.16. There
+were zero differences in accepted units or refusals using Rust's Linux
+platform round. Signed zero, subnormals, half-unit neighbors, overflow
+and both classes of NaN are explicit cases. All NaNs produce a refusal,
+so there is no NaN output payload to compare. For a full environment
+the core owner supplies its own checked units conversion.
+
+[Observed] The earlier callback barrier is resolved at the viewport
+boundary defined by PLAN.md. The shared request and completion records
+are selected from the frozen source, with private helpers in one join.
+A tagged driver record and match select the platform call. A K cursor
+issues the dependent operations, including span indices, first and
+second retirement grants, live clock, advance, change key, resize and
+cleanup. A refused layout survives cleanup. Status, count, slot, epoch,
+serial and operation are checked before consuming an answer. One
+exchange is exclusive to a synchronous call or retained polling pair.
+Tests include missing clocks, duplicate and stale completions, oversized
+counts, failed polls, short storage and exhausted serials.
+
+The adapter holds typed boxes, span storage and closures, walks borrowed
+scene and plan iterators and invokes existing session, routing, platform
+and publication APIs. It constructs the private BodyFont from K's
+accepted points and translates typed errors. K selects the source,
+admission and output for each row. This is completion of the viewport
+module under those loans. The adapter depends on other owners to run
+the engine. It does not establish a standalone K engine. The 127-input
+combined graph at 74a884c05 passed laser check with zero diagnostics.
 
 ## Authoring and negative checks
 
@@ -90,7 +117,16 @@ The reference uses the original Rust match arms and the public Rust
 schema and refusal methods. Invalid byte strings are rejected at the
 str boundary. Rust normally supplies already valid text.
 
-The 118 tests passed on native optimized code, ASan/UBSan with forced
+[Observed] The compiler audit found a variable needle in the viewport
+literal matcher and a binary32 division with a literal. The matcher
+now checks length and compares each byte. The scroll calculation uses
+explicit binary32 locals. Wrong-case equal-length strings and a small
+nonzero remainder distinguish these paths. The current join rejects
+duplicate declarations before laser check. It uses no signed i64 slice
+and its largest local array is 55 words. The paint finding elsewhere in
+the engine had already been corrected by the lead.
+
+The 132 tests passed on native optimized code, ASan/UBSan with forced
 checks, Pilot and freestanding Wasm. The initial Wasm test build gave
 `wasm32 Lean certify gate failed (1252/1520 sites Lean-certified)`
 in the owner and length loops. Extracting the dynamic slice calls
@@ -101,10 +137,20 @@ a deliberately changed announcement. Negative probes now use a separate
 path. One kmutate copy encountered a disappearing sed temporary. The
 campaign was repeated from isolated inputs.
 
+[Observed] The resize campaign exposed missing coverage of the boxed
+inset path, the finish length guard and the sign of a zero keyboard
+gap. For +0 and -0 in either order, a Rust 1.100.1 probe of
+`gap.min(keyboard_height)` took the second operand in both default and
+optimized builds on this host. K now preserves those bits. The
+different expression `(direct as f32 / 64.).min(safe)` with direct
+zero and safe -0 produced +0 in an optimized probe and -0 in debug.
+K follows the optimized probe. Opposite-sign ties can therefore differ
+by build profile. The observed refusal and nonzero cases are unchanged.
+
 The [seeded campaigns](oracle/mutations.tsv) sampled 40 mutations in
-each of six files. Checks refused 34 sample, 39 resize, 40 owner, 40
-scroll, 39 host and 40 measurement mutations. No timeouts occurred.
-[Eight survivors](mutation-survivors.tsv) have unchanged behavior.
+each of seven files. Checks refused 34 sample, 39 resize, 40 owner,
+38 scroll, 40 host, 40 measurement and 40 effects mutations. No timeouts
+occurred. [Nine survivors](mutation-survivors.tsv) have unchanged behavior.
 Earlier runs exposed missing checks for an explicit left alignment in
 a right-to-left paragraph, signed zero, owner bounds and short drafts.
 The final campaign covers a sample of possible faults. A clean sample
@@ -115,11 +161,11 @@ cannot establish that every defect will be found.
 [Observed] The named workload is 189,000 sample conversions per batch.
 The [nine paired batches](oracle/baseline.txt) alternate call order,
 include generated K binding overhead, and validate equal checksums.
-Median Rust elapsed time was 3.59 ms and K was 4.46 ms. The median
-paired slowdown was 24.2%. Combined peak RSS on Linux was 9,216 KiB.
+Median Rust elapsed time was 3.47 ms and K was 3.84 ms. The median
+paired slowdown was 10.1%. Combined peak RSS on Linux was 9,984 KiB.
 The timed loop reuses its inputs and stack outputs. RSS includes
 both implementations and the harness. Other machine work was active,
-and K ranged from 3.81 to 11.17 ms. This baseline does not isolate
+and K ranged from 3.67 to 10.66 ms. This baseline does not isolate
 memory costs, measure integrated rendering or justify replacing Rust.
 
 ## Runtime integration
@@ -140,11 +186,14 @@ error[E0063]: missing field `clipboard` in initializer of `Links`
 The check preserves both exits and runs the library and every other
 integration binary separately. The explicit layout run overlaps with
 the crate inventory. Counts from different runs are reported separately.
-A deliberate early return of Ok(None) from the Rust sample bridge caused
-the root_lengths fixture to fail at engine construction with
-`use a representable viewport and body font`. The bridge is restored
-after this negative probe. This proves that skipping the sample route is
-observable. It gives no such guarantee for unexecuted platform hooks.
+A temporary binary
+independently bypassed sample, resize_with_sample, resize_viewport,
+resize_with_insets, viewport_sample, update_owner,
+update_owner_with_keyboard and report_owner. Each early return caused
+a selected original fixture to fail. The check restores the bridge
+before the dependent and full crate runs. These controls cover the
+assigned routes. They cannot establish runtime coverage of host-specific
+methods such as Tier 2 factory installation.
 
 [Observed] The two extra `cargo check` invocations in
 [configs.sh](oracle/configs.sh) passed for the patched engine library
@@ -162,8 +211,11 @@ program ledger. The missing clipboard field blocks the full command
 before that comparison can run under the default crate selector. No
 fixture, expectation, timeout or ignore marker was changed.
 
-[Observed] Lean approved 597 of 760 production sites on each target.
-The remaining 163 keep their runtime checks. All 11 targeted K faults
-in the main check were rejected. Of the million generated inputs per
-text entry, 258,441 were malformed UTF-8. Both stock and adapted fixture
-builds returned 101. The restored adapter matched the installer output.
+[Observed] Lean approved 657 of 833 production sites on each target.
+Native residual checks include 109 bounds, 47 overflow, 19 precondition
+and one division check. Of these, the new exchange retains eight bounds
+checks on loan accesses and overflow checks for serial and run index.
+The new inset helper retains a call precondition. All remain active at
+runtime. All 14 targeted K faults in the main check were rejected. Of
+the million generated inputs per text entry, 258,441 were malformed
+UTF-8. Both stock and adapted fixture builds returned 101.

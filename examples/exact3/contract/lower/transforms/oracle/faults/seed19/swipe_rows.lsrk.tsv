@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+swipe_rows.lsrk	72	1	<	<=	refused	0	for j in 0..<4:
+swipe_rows.lsrk	119	1	dst.len<count+4	true	refused	3	if dst.len<count+4: return CL_NONE
+swipe_rows.lsrk	171	1	or	and	refused	12	if kind==0 or kind==13:
+swipe_rows.lsrk	231	1	or	and	refused	15	if warning or kind==4 or kind==3 or kind==5: return context

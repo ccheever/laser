@@ -62,3 +62,64 @@ def kept_declaration():
 # The product constructor borrows the same raw sample as viewport.
 viewport = ('viewport/vendor/core/types', 'viewport/vendor/core/fonts/range',
             'viewport/vendor/core/geometry/env', 'viewport/sample')
+
+
+def column_index():
+    # Weight-table selection does not read the metric row store.
+    metrics = join('vendor/kernel/schema/metrics')
+    start = metrics.index('fn sc_column_index(')
+    return metrics[start:metrics.index('\n\n', start)] + '\n'
+
+
+def saved_image(shared=''):
+    # cd_decode_for_account borrows the plan's binary value reader
+    # and conformance check. Keep one copy of each state helper.
+    units = []
+    def add(text, anchor):
+        if anchor in shared:
+            assert text.strip() in shared, anchor
+        else:
+            units.append(text)
+    strings = join('vendor/engine/core-eval/strings')
+    for start in ('const CE_BAD:', 'fn ce_width(', 'fn ce_scalar(', 'fn ce_valid('):
+        at = strings.index(start)
+        add(strings[at:strings.index('\n\n', at)], start)
+    for name in ('CE_LONG', 'CE_SPACE', 'CE_UNCHANGED'):
+        line = next(r for r in strings.splitlines() if r.startswith('const ' + name + ':'))
+        add(line, 'const ' + name + ':')
+    for start in ('fn ce_writer(', 'fn ce_byte(', 'fn ce_copy(', 'fn ce_put('):
+        at = strings.index(start)
+        add(strings[at:strings.index('\n\n', at)], start)
+    writer = join('vendor/engine/core-eval/types').split('\n\n', 1)[0]
+    add(writer, 'record CeWriter:')
+    value = join('vendor/engine/core-eval/value')
+    at = value.index('fn ce_word(')
+    add(value[at:value.index('\n\n', at)], 'fn ce_word(')
+    for name in ('types', 'entry', 'reader'):
+        text = join('vendor/plan/' + name)
+        first = re.search(r'^(?:pub )?(?:fn|const|record) (\w+)', text, re.M)
+        add(text, first[0])
+    units.append(join(*('vendor/plan/values/' + s for s in
+                        ('slots', 'scalar', 'page', 'fields', 'shared', 'text', 'value', 'shape'))))
+    # Use the plan's postorder transport for the boot store. Leave out
+    # its unrelated JSON, debug and schema query operations.
+    writer = join('vendor/plan/writer')
+    add(writer[:writer.index('fn plan_reader_string(')], 'fn plan_writer_len(')
+    encode = join('vendor/plan/values/encode')
+    units.append(encode[:encode.index('record PlanValuesPair:')])
+    bridge = join('vendor/plan/values/bridge')
+    units.append(bridge[:bridge.index('fn plan_values_schema(')])
+    units.append(bridge[bridge.index('// One postorder event'):])
+    data = 'vendor/engine/core-data/'
+    lib = join(data + 'lib')
+    units.append(next(line for line in lib.splitlines() if line.startswith('const CD_NONE:')))
+    fields = join(data + 'fields')
+    units.append(fields[fields.index('fn cd_eq('):fields.index('fn cd_record(')])
+    kept = join(data + 'kept')
+    units.append(kept[:kept.index('fn cd_ascii_word(')])
+    units.append(kept[kept.index('@export_abi\npub fn cd_fetch_uses_secret('):
+                      kept.index('// declaration contains')])
+    units.append(kept[kept.index('fn cd_write16('):])
+    image = join(data + 'image')
+    units.append(image[:image.index('fn cd_emit_name(')])
+    return '\n'.join(units) + '\n'

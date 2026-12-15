@@ -4,9 +4,30 @@ import hashlib, json, os, platform, random, re, shutil, subprocess, sys
 work = Path(os.environ["TMPDIR"]).resolve()
 tree = Path(os.environ["RUST_TREE"]).resolve()
 laser = os.environ["LASER"]
-def run(args, cwd=work, data=None):
+def native_environment():
+    # The bundled linker cannot read the arm64e.x1 stubs in macOS 27.
+    env = os.environ.copy()
+    if sys.platform != "darwin":
+        return env
+    sdk = env.get("AT_SDKROOT")
+    if not sdk and shutil.which("pkgutil"):
+        package = "com.apple.pkg.CLTools_SDK_macOS_LMOS"
+        def receipt(option):
+            return subprocess.run(["pkgutil", option, package], text=True,
+                                  capture_output=True).stdout.splitlines()
+        root = next((line.partition(": ")[2] for line in receipt("--pkg-info")
+                     if line.startswith("location: ")), "")
+        if root:
+            sdk = next((str(Path(root) / f) for f in receipt("--files")
+                        if re.search(r"SDKs/MacOSX26[.0-9]*\.sdk$", f)
+                        and (Path(root) / f).is_dir()), None)
+    if sdk:
+        env["SDKROOT"] = sdk
+    return env
+
+def run(args, cwd=work, data=None, env=None):
     r = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE,
-                       stderr=subprocess.STDOUT, input=data)
+                       stderr=subprocess.STDOUT, input=data, env=env)
     if r.returncode:
         raise RuntimeError(r.stdout[-3500:])
     return r.stdout
@@ -32,8 +53,15 @@ def build():
     a,b = map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
     return source,dict(command="laser "+" ".join(args),approved=a,residual=b-a)
 
+# Match the optimized reference's u64 arithmetic for the ledger oracle.
+# Do not change the workspace profiles or the integration test environment.
+cargo_command = ["cargo","build","--offline","--locked","--lib","-p","exact-apple-tool",
+                 "--config","profile.dev.package.exact-apple-tool.opt-level=3",
+                 "--config","profile.dev.package.exact-apple-tool.overflow-checks=false",
+                 "--message-format=json"]
+
 def rust():
-    cmd = ["cargo","build","--offline","--locked","--lib","-p","exact-apple-tool","--message-format=json"]
+    cmd = cargo_command
     with (work/"cargo.jsonl").open("w") as out:
         subprocess.run(cmd,cwd=tree,stdout=out,check=True,env=dict(os.environ,CARGO_TARGET_DIR=str(work/"reference-target")))
     libs = [f for x in (work/"cargo.jsonl").read_text().splitlines() for f in json.loads(x).get("filenames",[]) if f.endswith((".rlib",".dylib",".so"))]
@@ -116,7 +144,10 @@ def main():
         run([laser,"build","replay.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm"])
         subprocess.run(["node","--wasm-max-mem-pages=256",str(Path("oracle/wasm.js").resolve()),str(len(tests))],cwd=work,timeout=4,check=True)
         return
-    log = run([laser,"test","replay.lsrk"])
+    native = native_environment()
+    sdk_name = Path(native.get("SDKROOT") or "default").name
+    print("Native test SDK", sdk_name, flush=True)
+    log = run([laser,"test","replay.lsrk"], env=native)
     print(log[-300:])
     assert f"{len(tests)}/{len(tests)} passed" in log and "3-arm parity" in log
     if sys.argv[1:]==["replay"]: return
@@ -133,8 +164,9 @@ def main():
     directed=seeds(work,laser,len(tests),run)
     record = dict(**identity,host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
                   compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
-                  invocation="./check.sh",base="006",rung1=lean,
-                  rung2=dict(commands=["cargo build --offline --locked --lib -p exact-apple-tool",
+                  invocation="./check.sh all" if mode==["all"] else "./check.sh",
+                  base="006",rung1=lean,
+                  rung2=dict(commands=[" ".join(cargo_command),
                       "rustc --test --edition=2021 vectors.rs + pinned Cargo artifacts",
                       "./vectors --test-threads=1","compare oracle/names.tsv and oracle/vectors.tsv",
                       "rustc -O oracle/debug.rs and compare escape.lsrk","laser test replay.lsrk",
@@ -143,7 +175,7 @@ def main():
                       "rustc --test probe.rs + K archive","./probe --test-threads=1",
                       "laser build fault.lsrk --release --lean --target=wasm32 -o fault.wasm and node oracle/wasm.js"],
                       oracle_tests=oracle_count,original_tests=original,vectors=len(rows.splitlines())+len(actual.splitlines()),
-                      native_per_arm=len(tests),wasm=len(tests),wasm_approved=a,wasm_residual=b-a,
+                      native_sdk=sdk_name,native_per_arm=len(tests),wasm=len(tests),wasm_approved=a,wasm_residual=b-a,
                       generated_per_entry=min(counts.values()),generated_entries=sorted(counts),
                       adapter_probe=probe,directed_rejected=directed))
     if mode==["all"]:
@@ -157,12 +189,14 @@ def main():
         details=json.loads(Path(path).read_text())
         if details["identity"]!=identity: raise RuntimeError("stale evidence "+path)
         if key=="automatic":
-            record["rung2"][key]=dict(command=details["command"],seeded=details["seeded"],refused=details["refused"],details=path)
+            record["rung2"][key]=dict(command=details["command"],ran_in_invocation=mode==["all"],
+                seeded=details["seeded"],refused=details["refused"],details=path)
         else:
             record[key]=dict(command="./check.sh integrate",claimed=False,details=path,
+                ran_in_invocation=mode==["all"],
                 **{name:{k:v for k,v in row.items() if k!="output"} for name,row in details["overlay"].items()})
     if Path("joined.json").exists():
-        record["joined_build"]="joined.json"
+        record["joined_build"]=dict(details="joined.json",ran_in_invocation=mode==["all"])
     Path("evidence.json").write_text(json.dumps(record,indent=2)+"\n")
     if mode==["all"] and any(row["exit"] for row in details["overlay"].values()): raise SystemExit(1)
 

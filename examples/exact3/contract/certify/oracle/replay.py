@@ -16,7 +16,10 @@ def suite(prefix,src,vectors):
     p=prefix
     out=[]
     for i,(data,answer) in enumerate(vectors):
-        cap=max(2048,len(data)*2)
+        # K writes report rows into d as it goes and a later Rust panic
+        # replaces them, so an exact-size d or a small h is a refusal to
+        # retry. The native probes test those refusals; give tests room.
+        cap=max(16384,len(data)*2)
         args=''
         temps=''
         if p=='cc':
@@ -24,14 +27,14 @@ def suite(prefix,src,vectors):
             temps=f'''  var check: FixedArray[u32, 8192]=fixed_new()
   var tmp: FixedArray[u8, 4096]=fixed_new()
   var errors: FixedArray[u8, 1024]=fixed_new()
-  var cache: FixedArray[u8, {max(4096,len(answer)+512)}]=fixed_new()
+  var cache: FixedArray[u8, {max(4096,2*len(answer)+1024)}]=fixed_new()
 '''
             args='edit check: check.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), edit cache: cache.as_mut_slice(), '
         out.append(f'''
 pub fn test_{p}_vector_{i}() -> bool:
   facets no_gc, fuel
   var h: FixedArray[u32, {cap}]=fixed_new()
-{temps}  var d: FixedArray[u8, {max(1,len(answer))}]=fixed_new()
+{temps}  var d: FixedArray[u8, {len(answer)+4096}]=fixed_new()
   let n={p}_run(t: {literal(data)}, edit h: h.as_mut_slice(), {args}edit d: d.as_mut_slice())
   if n!={len(answer)}: return false
   let expected={literal(answer)}

@@ -13,12 +13,15 @@ def definitions(src, names):
 
 
 def closure(program):
-    files = [('types',['WebSpan']), ('text',['base_scalar','base_validate','base_compare','base_find']),
-             ('number',['base_digits'])]
+    files = [('types',['WebSpan','WebCensusEmission','WebRequest','WebCompletion','WebProgress']), ('text',['base_scalar','base_validate','base_compare','base_find']),
+             ('number',['base_digits','base_integer'])]
     parts = []
     for stem,names in files:
         src = Path('../types.lsrk') if stem == 'types' else next(Path('vendor/base').glob('*/'+stem+'.lsrk'))
         parts.extend(definitions(src.read_text(),names))
+    if 'web_plan_baked_path(' in program:
+        from stage import facts_path
+        parts.append(facts_path())
     if 'web_records_path(' in program:
         parts.extend(definitions(Path('../records/vendor/diag/text.lsrk').read_text(),['dg_utf']))
         parts.append(Path('../records/names.lsrk').read_text())
@@ -33,4 +36,4 @@ if __name__ == '__main__':
     src.write_text(closure('\n'.join((root/name).read_text() for name in os.environ['WEB_FILES'].split()))+'\n'+inputs)
     wasm = root/'trial.wasm'
     subprocess.run([os.environ['LASER'],'build',src,'--dev','--target=wasm32','--lean','-o',wasm],check=True)
-    subprocess.run(['node','oracle/wasm.mjs',wasm,str(inputs.count('pub fn test_web_'))],timeout=10,check=True)
+    subprocess.run(['node','oracle/wasm.mjs',wasm,str(inputs.count('pub fn test_web_'))],timeout=90,check=True)

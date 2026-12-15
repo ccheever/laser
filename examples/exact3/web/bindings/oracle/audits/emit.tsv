@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+emit.lsrk	12	1	false	true	refused	1	if not buf.push(0): return false
+emit.lsrk	12	1	not buf.push(0)	false	refused	2	if not buf.push(0): return false
+emit.lsrk	31	1	<	<=	refused	0	for i in text.len..<count: buf.pop()
+emit.lsrk	37	1	not web_bindings_grow(edit buf:, start:, count:, text:)	true	refused	1	if not web_bindings_grow(edit buf:, start:, count:, text:): return false
+emit.lsrk	38	1	text.len<count	false	refused	2	if text.len<count:
+emit.lsrk	39	1	not web_bindings_shrink(edit buf:, start:, count:, text:)	false	refused	2	if not web_bindings_shrink(edit buf:, start:, count:, text:): return false
+emit.lsrk	41	1	true	false	refused	2	return true
+emit.lsrk	66	1	first<buf.len	false	refused	4	if first<buf.len:
+emit.lsrk	75	1	not	(removed)	refused	2	if not web_bindings_put(edit buf:, s: b" copies: "): return 1
+emit.lsrk	76	1	not web_bindings_put(edit buf:, s: anchor)	false	refused	2	if not web_bindings_put(edit buf:, s: anchor): return 1
+emit.lsrk	78	1	not web_bindings_put(edit buf:, s: b"event attachment needs exactly one \"")	false	refused	1	if not web_bindings_put(edit buf:, s: b"event attachment needs exactly one \""): return 1
+emit.lsrk	80	1	not	(removed)	refused	1	if not web_bindings_put(edit buf:, s: b"\" hook; restore the DOM attachment seam"): return 1
+emit.lsrk	84	1	not web_bindings_splice(edit buf:, start: first, count: anchor.len, text:)	false	refused	2	if not web_bindings_splice(edit buf:, start: first, count: anchor.len, text:): return 1
+emit.lsrk	89	1	false	true	refused	2	return web_bindings_hook(edit buf:, anchor:, text:, copies: 1, scoped: false)
+emit.lsrk	103	1	journal	false	refused	1	if journal:
+emit.lsrk	105	1	opened!=0	false	refused	2	if opened!=0: return opened
+emit.lsrk	108	1	skipped!=0	false	refused	2	if skipped!=0: return skipped
+emit.lsrk	108	1	!=	==	refused	2	if skipped!=0: return skipped
+emit.lsrk	117	1	!=	==	refused	1	if rc!=0: return rc
+emit.lsrk	120	1	rc!=0	true	refused	1	if rc!=0: return rc
+emit.lsrk	120	1	!=	==	refused	2	if rc!=0: return rc
+emit.lsrk	124	1	op==6	false	refused	2	if op==6: return 15
+emit.lsrk	136	1	op==2	true	refused	2	if op==2: return web_bindings_reader(edit buf:, flags:)
+emit.lsrk	137	1	==	!=	refused	1	if op==3: return web_bindings_instance(edit buf:)
+emit.lsrk	138	1	op==4	false	refused	2	if op==4: return web_bindings_commit(edit buf:)
+emit.lsrk	138	1	==	!=	refused	4	if op==4: return web_bindings_commit(edit buf:)
+emit.lsrk	139	1	op==5	true	refused	2	if op==5: return web_bindings_scoped_runtime(edit buf:)
+emit.lsrk	140	1	==	!=	refused	2	if op==6: return web_bindings_turn(edit buf:, flags:)
+emit.lsrk	141	1	op==7	true	refused	1	if op==7:
+emit.lsrk	144	1	!=	==	refused	1	if rc!=0: return rc
+emit.lsrk	145	1	not	(removed)	refused	1	if not web_bindings_splice(edit buf:, start: 0, count: 0, text: WEB_BINDINGS_JOURNAL): return 1
+emit.lsrk	147	1	op==8	true	refused	2	if op==8:
+emit.lsrk	148	1	flags==0	true	refused	2	if flags==0: return 0
+emit.lsrk	150	1	op==9	false	refused	2	if op==9:
+emit.lsrk	154	1	not web_bindings_put(edit buf:, s: WEB_BINDINGS_RUNTIME)	true	refused	2	if not web_bindings_put(edit buf:, s: WEB_BINDINGS_RUNTIME): return 1
+emit.lsrk	154	1	not	(removed)	refused	2	if not web_bindings_put(edit buf:, s: WEB_BINDINGS_RUNTIME): return 1
+emit.lsrk	160	1	flags==1	false	refused	2	if flags==1:
+emit.lsrk	169	1	!=	==	refused	2	if base_validate(source)!=as_u64(source.len): return -2
+emit.lsrk	173	1	==	!=	refused	2	if rc==1 or buf.len>dst.len: return -1
+emit.lsrk	173	1	or	and	refused	4	if rc==1 or buf.len>dst.len: return -1

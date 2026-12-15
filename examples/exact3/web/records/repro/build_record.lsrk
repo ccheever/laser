@@ -1,0 +1,9 @@
+// The pinned Receipt visitor also accepts seven fields in declaration order.
+@export_abi
+pub fn test_web_records_receipt_sequence() -> bool:
+	facets no_gc, fuel
+	var status: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let s=b"[\"tool\",\"app\",[0,1,-1,2],{\"target\":\"dest\",\"key\":\"k\",\"previous_key\":null,\"steps\":[{\"name\":\"publication\",\"status\":\"rebuilt\",\"inputs\":[]}]},{},null,[]]"
+	let n=web_build_record_why(s:,toolchain: b"tool",app: b"",target: b"dest",app_mode: 0,dev: 0,ino: 1,seconds: -1,nanos: 2,edit status: status.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n>0 and status[0]==0

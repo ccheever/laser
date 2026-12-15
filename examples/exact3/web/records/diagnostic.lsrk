@@ -145,8 +145,11 @@ pub fn web_records_compiler_refusal(pass, id, msg, app, file, bytes: Slice[u8], 
 	if not dg_utf(pass) or not dg_utf(id) or not dg_utf(msg): return -2
 	let offset=web_records_path(app:, path: file, display: false)
 	var begin: u32=0
-	if offset>=0: begin=as_u32(offset)
-	let length=web_records_key(path: file.tail(begin), windows: false, edit dst: name)
+	var limit=file.len
+	if offset>=0:
+		begin=as_u32(offset)
+		limit=web_records_path_end(path: file, begin:, display: false)
+	let length=web_records_key(path: file.tail(begin).take(limit-begin), windows: false, edit dst: name)
 	if length<0: return length
 	let found=read_ok and dg_utf(bytes)
 	var size: u32=0

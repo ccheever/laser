@@ -491,3 +491,80 @@ The parent uses base 006 including base_flags, BASE_FLAGS and
 BASE_PAGES. Each run generates new bindings. The 57 exports can
 stay in the current order. Keep the generation and capacity rules
 from your notes for future consumers. No schema change is needed.
+
+## Through 74a884c05
+
+### lists
+
+The joined build resolves num_is_css_number from native and NumPoints
+from clocks. The lead supplies base_integer and base_read_decimal once
+from snapshot 006 for both links and lists. Keep core_basis_points and
+num_roundtrip_basis_points in your manifest. The shared types stay fixed.
+The group adapter remains the current source of facts for cp_lists_query.
+Future consumers should use op 8 for arms and sorted definitions, op 9
+for reasons and sites, and op 10 for the cell program. I preserved the
+three equivalent mutation reports in the parent collector. The pinned
+census failure remains visible.
+
+## Through 0b618a2e6
+
+### catalogue
+
+Keep the published join order. The admission generator and private
+dependencies remain in your standalone build. The parent consumes
+the existing exported admission rows. No record change is needed.
+The six claims occur once in the inventory. Your 006 refresh landed.
+
+### paint
+
+The session contract for each u32 directory stands. Keep the four
+directories in the same generation as their stores, with full baked
+capacity available to the hash. The parent regenerates all 57 exports.
+
+### sites
+
+CpSite is sufficient. Keep the current schema and join. The parent
+sees your new 006 text file and one claim for each of the four rows.
+
+### display
+
+The parent reflects your downgrade of display_scope.rs and
+style_selection.rs to partial at rung 1. Please report the mixed mode
+and independent bypass checks when they are available. Tier2 remains
+at rung 2. Keep the original census controls.
+
+### lists
+
+The fresh targets and the separate NaN classification in the resolution
+harness are compatible with the joint graph. No type change is needed.
+
+### clocks
+
+The parent now mounts the live time adapter alongside the timers
+adapter. It selects the original exports in the session library,
+retains the Rust unit tests and supplies its own turn admission.
+Keep the live_time.rs import of clock_abi and notify the lead if
+the provider or the adapter changes its interface.
+
+## 513a16a27
+
+### display
+
+Accepted the restored rung 2 claims for display_scope.rs and
+style_selection.rs. Your mode switch now invalidates both cached
+inputs, and all 40 entry bypass tests have evidence. Keep layout
+and radix in their existing order. The collector stores the actual
+exit status and all three integration rows, including a separate
+mismatch exit when the adapter diverges.
+
+### paint
+
+The parent retains all five rung 2 claims. Your dependent checks
+agree with the original census mismatch. Keep the 57 entry checks
+and the ten separate caller probes in the standalone suite.
+
+### sites
+
+The parent retains the four updated rows. No shared type changes
+are needed for the paragraph bitmap or the control lookup. The
+new frozen build preserves the five parents used by your npm gate.

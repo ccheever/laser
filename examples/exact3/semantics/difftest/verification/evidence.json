@@ -1,0 +1,135 @@
+{
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "$LASER build $BUILD/unit.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/libunit.a --json",
+    "rustc --version",
+    "cargo build --manifest-path $RUST_TREE/Cargo.toml --offline --locked --profile host-dev --message-format=json --target-dir $CARGO_TARGET_DIR/dt/reference -p exact-num",
+    "rustc --edition=2021 -Cpanic=abort -O $BUILD/main.rs -L $BUILD -l static=unit @$BUILD/args -o $BUILD/ref",
+    "$BUILD/ref test_files",
+    "$BUILD/ref readable",
+    "$BUILD/ref names",
+    "$BUILD/ref command",
+    "$BUILD/ref choose",
+    "$BUILD/ref draw",
+    "$BUILD/ref",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER test $BUILD/test.lsrk --pilot-fuel 200000000 --json",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm"
+  ],
+  "approved": 636,
+  "residual": 360,
+  "source_sha256": "c00ba00bd458a3a382abbfa940e58c67c2332d373955396d54394c7f094da097",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "comparisons": {
+    "test_files": 1000000,
+    "readable": 1000000,
+    "names": 1000000,
+    "command": 1000000,
+    "walk": 1000000
+  },
+  "bypasses": [
+    "test_files",
+    "readable",
+    "names",
+    "command",
+    "choose",
+    "draw"
+  ],
+  "vectors": 496,
+  "vectors_sha256": "4f117b37d89bba111e64e0d16d8b16029d9b8803041889fc7fa2a8ce03620c1e",
+  "wasm": 83,
+  "tests": 83,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "refused": [
+    [
+      "remaining>=2 and presses",
+      "remaining>2 and presses"
+    ],
+    [
+      "n=fresh",
+      "n=presses"
+    ],
+    [
+      "r>=a+b",
+      "r>a+b"
+    ],
+    [
+      "index<literals",
+      "index<=literals"
+    ],
+    [
+      "visit<authored",
+      "visit<=authored"
+    ],
+    [
+      "name.len==12",
+      "name.len==11"
+    ],
+    [
+      "path.len<14",
+      "path.len<=14"
+    ],
+    [
+      "base_validate(path)!=",
+      "base_validate(path)=="
+    ],
+    [
+      "line.len-p>=17",
+      "line.len-p>17"
+    ],
+    [
+      "p==first or not dt_verify_alnum",
+      "p==first or dt_verify_alnum"
+    ],
+    [
+      "if s[i]==39",
+      "if s[i]==38"
+    ],
+    [
+      "b\" --runner-only\"",
+      "b\" --runner-off\""
+    ],
+    [
+      "b\" --prove \"",
+      "b\" --Prove \""
+    ],
+    [
+      "if ends.len==0: return num_bytes",
+      "if ends.len==1: return num_bytes"
+    ]
+  ]
+}

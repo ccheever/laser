@@ -1,0 +1,149 @@
+// One outstanding field edit on an existing node. Store the payload
+// sequence next to its 16-word transaction entry. The token can cross a
+// yield, but the live directory alone owns the holds.
+const LA_SESSION_TREE_BAD: u64=0x900000000
+
+record LaSessionTreeToken:
+	session: u64
+	generation: u64
+	job: u64
+	tree: u32
+	arena: u32
+	identity: u64
+	slot: u32
+	node: LaNodeKey
+	payload: u64
+	entry: u32
+	depth: u32
+
+fn la_session_tree_bind(job: LaLayoutJob, identity: u64, slot: u32, node: LaNodeKey) -> LaSessionTreeToken:
+	return LaSessionTreeToken(session: job.session, generation: job.generation, job: job.serial, tree: job.tree, arena: job.arena, identity:, slot:, node:, payload: 0, entry: 0, depth: 0)
+
+fn la_session_tree_resolve(a: LaSessionTreeToken, job: LaLayoutJob, slot: u32, m,h: Slice[u64]) -> bool:
+	if not job.active or job.session!=a.session or job.generation!=a.generation: return false
+	if job.serial!=a.job or job.tree!=a.tree or job.arena!=a.arena or slot!=a.slot: return false
+	if m.len<LA_TREE_HEADER or m[4]!=a.identity or m[1]>as_u64((m.len-LA_TREE_HEADER)/LA_TREE_ROW): return false
+	if h.len<2 or h[0]<2 or h[0]>as_u64(h.len): return false
+	return la_tree_writable(m:, key: a.node)
+
+fn la_session_tree_top(a: LaSessionTreeToken, t: LaTxnState, log,owners: Slice[u64]) -> bool:
+	if not t.active or t.undo==0 or a.payload==0 or a.entry!=t.undo-1: return false
+	if t.undo>log.len/16 or t.undo>owners.len or owners[a.entry]!=a.payload: return false
+	return log[a.entry*16+1]==la_tree_pack(a.node)
+
+fn la_session_tree_holdable(h: Slice[u64], id: u64) -> bool:
+	if id==0: return true
+	if id<4 or id>=h[0]: return false
+	let refs=h[as_u32(id)-1]
+	return refs!=0 and refs!=0xffffffffffffffff
+
+// On success the saved leaf, if any, names the clone at token.depth.
+// The caller keeps its opaque source object there until restore/retire.
+fn la_session_tree_capture(edit a: LaSessionTreeToken, job: LaLayoutJob, slot: u32, edit sequence: u64, edit t: LaTxnState, m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit owners: Slice[u64], edit meta: Slice[u64], edit pool: Slice[u64], edit links: Slice[u64], edit undo: Slice[u64], edit result: Slice[u64]) -> u64:
+	facets fuel
+	if a.payload!=0 or sequence==0xffffffffffffffff: return LA_SESSION_TREE_BAD
+	if not la_session_tree_resolve(a:, job:, slot:, m:, h:): return LA_SESSION_TREE_BAD
+	if not t.active or t.ending or t.validating or t.removing or la_ancestor_undo_pending(t.walk): return LA_SESSION_TREE_BAD
+	if t.undo>=log.len/16 or t.undo>=owners.len or owners[t.undo]!=0: return LA_SESSION_TREE_BAD
+	let k=a.node
+	if la_txn_new_node(t:, log:, key: k): return LA_SESSION_TREE_BAD
+	let r=la_tree_row(k.index)
+	for i in 0..<3:
+		if not la_session_tree_holdable(h:, id: m[r+5+i]): return LA_SESSION_TREE_BAD
+	if links.len<3 or links[0]>as_u64(links.len-3): return LA_SESSION_TREE_BAD
+	let leaf=la_layout_tree_leaf_source(m:, node: k)
+	let old=la_simple_tree_measured_leaf(meta:, pool:, links:, index: k.index, generation: k.generation)
+	if (old!=0)!=leaf.member or ((old>>32)==1)!=leaf.ready: return LA_SESSION_TREE_BAD
+	if leaf.member and as_u32(old)!=leaf.source: return LA_SESSION_TREE_BAD
+	let depth=as_u32(links[2])
+	let status=la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit undo:, edit result:, op: LA_LEAF_SAVE, index: k.index, generation: k.generation, keep: 0)
+	if status!=0: return status
+	let entry=t.undo
+	let _=la_txn_before_fields(edit t:, m:, edit h:, edit log:, key: k, touches: true)
+	sequence=sequence+1
+	owners[entry]=sequence
+	a.payload=sequence
+	a.entry=entry
+	a.depth=depth
+	return 0
+
+// Write through the entry just captured. The txn set_text helper would
+// take a second snapshot, so use the same local writer and dirty set.
+fn la_session_tree_text(a: LaSessionTreeToken, job: LaLayoutJob, slot: u32, edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], log,owners: Slice[u64], edit dirty: Slice[u64], edit crossed: Slice[u64], text: Slice[u8]) -> bool:
+	facets fuel
+	if not la_session_tree_resolve(a:, job:, slot:, m:, h:) or not la_session_tree_top(a:, t:, log:, owners:): return false
+	if log[a.entry*16]!=LA_TXN_FIELDS or not la_txn_reserve(t:, m:, log:, dirty:, rows: 0): return false
+	let key=a.node
+	if la_txn_same_text(h:, span: la_layout_tree_text(m:, node: key), text:): return true
+	var next=t
+	let turn=m[0]
+	if not la_txn_turn(edit t: next, edit m:): return false
+	if not la_simple_tree_set_text(edit m:, edit h:, key:, text:, edit crossed:, local: true):
+		m[0]=turn
+		return false
+	let _=la_layout_job_mark_dirty(edit t: next, edit dirty:, key:)
+	let _=la_txn_crossed(edit t: next, edit m:, edit dirty:, crossed:)
+	t=next
+	return true
+
+// The tree row still contains its current contribution while the leaf
+// store returns the hold. Restore reads that contribution before replacing
+// the fields. An interrupted ancestor walk owns the entry, never its holds.
+fn la_session_tree_finish(a: LaSessionTreeToken, job: LaLayoutJob, slot: u32, edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit owners: Slice[u64], edit meta: Slice[u64], edit pool: Slice[u64], edit links: Slice[u64], edit undo: Slice[u64], edit result: Slice[u64], commit: bool, edit budget: LaBudget) -> u64:
+	facets fuel
+	if not la_session_tree_resolve(a:, job:, slot:, m:, h:) or not la_session_tree_top(a:, t:, log:, owners:): return LA_SESSION_TREE_BAD
+	if t.removing or (commit and t.validating) or (t.ending and t.end.commit!=commit): return LA_SESSION_TREE_BAD
+	let at=a.entry*16
+	var walk=t.walk
+	let pending=la_ancestor_undo_pending(walk)
+	if pending:
+		if log[at]!=0 or not t.ending or commit or result.len<3: return LA_SESSION_TREE_BAD
+	else:
+		if log[at]!=LA_TXN_FIELDS: return LA_SESSION_TREE_BAD
+	var cursor=t.end
+	if not t.ending:
+		cursor=la_layout_job_rollback_txn(t.undo)
+		if commit: cursor=la_layout_job_commit_txn()
+	var offered=budget
+	let action=la_txn_next(edit cursor:, edit budget: offered, pending:, wide: false, retiring: false, removed: false, undo: true, dirty: false, saved: false, calc: false)
+	if action==LA_TXN_YIELD: return 0
+	if pending:
+		// The previous return already transferred the leaf. An
+		// ancestor-only continuation cannot transfer it a second time.
+		for i in 0..<3: result[i]=0
+	else:
+		let saved=log[at+13]!=0
+		if links.len<3 or links[2]!=as_u64(a.depth)+la_tree_bit(saved): return LA_SESSION_TREE_BAD
+		let k=a.node
+		var op: u32=0
+		if saved:
+			op=LA_LEAF_RESTORE
+			if commit: op=LA_LEAF_RETIRE
+		else:
+			if not commit: op=LA_LEAF_REMOVE
+		if op!=0:
+			let status=la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit undo:, edit result:, op:, index: k.index, generation: k.generation, keep: 0)
+			if status!=0: return status
+			if op==LA_LEAF_RESTORE: log[at+14]=result[0]&0xffffffff
+		else:
+			if result.len<3: return LA_SESSION_TREE_BAD
+			for i in 0..<3: result[i]=0
+		if commit:
+			let _=la_txn_discard(edit h:, log:, at:)
+		else:
+			let _=la_txn_undo_record(edit m:, edit h:, edit log:, at:, edit walk:)
+		log[at]=0
+	t.ending=true
+	budget=offered
+	if la_ancestor_undo_pending(walk):
+		var scratch: FixedArray[u64, 1]=fixed_new()
+		var left=cursor.ancestors
+		let more=not la_ancestor_undo_advance(edit m:, edit h:, edit w: walk, edit left:, edit crossed: scratch.as_mut_slice(), local: false)
+		cursor.ancestors=left
+		if more: cursor.records=0
+	t.walk=walk
+	t.end=cursor
+	if la_ancestor_undo_pending(walk): return 2
+	owners[a.entry]=0
+	t.undo=t.undo-1
+	return 1

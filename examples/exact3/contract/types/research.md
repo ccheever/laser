@@ -906,3 +906,88 @@ file the combined adapter allocates 3,182 times per call against
 1,568 for [checks in isolation](checks/research.md). Measure the
 share attributable to each provider when profiling the integrated
 system. Keep Rust in use.
+
+## Eight groups through calls
+
+The [joined run](oracle/bench-joined-calls.txt) compared the same
+parsed inputs with shipping Rust and all eight groups on compiler
+9d7587d8. Both target builds approved 6,303 sites and retained
+5,164 checks. The seven group-specific Wasm tables contributed
+26,751 comparisons. The per-check costs and paired intervals use
+the [calls methodology](calls/research.md#comparison-design).
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| checker | 47,979.2 | 110,855.5 | +134.79% | +104.90 to +159.36% | 166,300 / 1,732 | 512,885 / 4,651 |
+| checker-collections | 18,901.7 | 38,614.6 | +108.56% | +103.86 to +112.93% | 47,613 / 635 | 128,912 / 1,328 |
+| checker-json | 17,043.6 | 47,696.0 | +189.32% | +174.34 to +299.72% | 35,986 / 557 | 150,376 / 1,891 |
+| checker-inline | 15,315.8 | 44,977.9 | +192.20% | +187.40 to +201.00% | 33,820 / 522 | 152,832 / 1,899 |
+| checker-commands | 39,526.0 | 151,332.0 | +229.68% | +226.01 to +291.92% | 101,540 / 1,200 | 420,455 / 3,739 |
+| checker-calls | 63,776.0 | 198,653.6 | +214.48% | +183.30 to +251.17% | 118,420 / 1,488 | 566,679 / 5,038 |
+
+The largest median shift of the Rust control was −1.23%. The
+calls workload had a wide control interval from −33.22% to
++11.30%. The K interval was entirely slower, with 5,038 allocations
+per check against 1,488. Retain Rust. Attribute costs to expression
+projection, repeated workspace setup, declaration lookup and
+diagnostic construction when profiling the whole checker.
+
+## Eight groups on compiler update 5
+
+[Repeated joined measurements](oracle/bench-joined-calls-update5.txt)
+use 91ed8193 and the matching Lean checker. Both native and Wasm
+approved 6,305 sites and retained 5,162 runtime checks. The earlier
+build of the same graph approved two fewer sites. All 26,751 direct
+Wasm comparisons passed. The batch design and workload order are
+unchanged. Each row reports per-check memory and elapsed time.
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| checker | 48,359.4 | 130,606.8 | +142.13% | +135.55 to +166.23% | 166,300 / 1,732 | 512,885 / 4,651 |
+| checker-collections | 19,002.6 | 39,333.3 | +112.80% | +103.03 to +124.83% | 47,613 / 635 | 128,912 / 1,328 |
+| checker-json | 16,836.6 | 46,386.1 | +177.03% | +173.30 to +196.66% | 35,986 / 557 | 150,376 / 1,891 |
+| checker-inline | 15,387.4 | 44,399.1 | +197.54% | +188.66 to +209.37% | 33,820 / 522 | 152,832 / 1,899 |
+| checker-commands | 34,666.0 | 114,403.0 | +236.50% | +226.92 to +337.71% | 101,540 / 1,200 | 420,455 / 3,739 |
+| checker-calls | 41,187.5 | 130,954.4 | +217.91% | +213.37 to +226.15% | 118,420 / 1,488 | 566,679 / 5,038 |
+
+The largest absolute median shift between the two Rust controls
+was 1.66%. The call fixture took 217.91% longer in the joined
+build. Its [isolated repeat](calls/research.md#compiler-update-5)
+took 77.48% longer. Allocation counts were unchanged in both
+repeats. All six joined intervals exclude parity. Keep shipping
+Rust and profile the full checker once the remaining groups land.
+
+### Isolated controls on compiler update 5
+
+The [31 paired repeats](measurements-update5.md) cover the seven
+groups preceding calls. K took longer on 30 workloads with intervals
+entirely above zero. The remaining interval for checker-actions-32
+crosses zero, from −0.84% to +3.11%. This leaves parity unresolved.
+Keep Rust for all seven groups.
+
+## Nine groups through patterns
+
+The [joined samples and allocation traces](oracle/bench-joined-patterns.txt)
+use the same compiler, controls, paired analysis and allocation meter
+as [the isolated measurements](patterns/research.md). Each workload
+runs 64 public checks per timed batch. The provider example has 16
+uses of the same child and a single injected boolean. The joined library
+passed 31,759 direct Wasm observations before timing.
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| checker | 46,512.4 | 117,718.1 | +149.54% | +140.96 to +232.60% | 166,300 / 1,732 | 518,561 / 4,686 |
+| checker-collections | 20,330.1 | 44,249.3 | +120.81% | +112.61 to +171.80% | 47,613 / 635 | 132,476 / 1,366 |
+| checker-json | 13,666.0 | 39,915.4 | +192.93% | +178.92 to +203.63% | 35,986 / 557 | 152,052 / 1,905 |
+| checker-inline | 12,967.5 | 40,957.7 | +210.17% | +194.52 to +223.19% | 33,820 / 522 | 154,508 / 1,913 |
+| checker-commands | 33,707.7 | 106,260.4 | +256.07% | +220.58 to +264.60% | 101,540 / 1,200 | 428,315 / 3,770 |
+| checker-calls | 42,058.6 | 143,940.1 | +228.55% | +218.98 to +292.34% | 118,420 / 1,488 | 574,539 / 5,069 |
+| checker-patterns | 26,796.9 | 44,300.8 | +63.87% | +54.89 to +74.24% | 101,231 / 878 | 205,552 / 1,721 |
+
+The largest absolute median shift between the two Rust controls
+was 1.82%. The public provider workload took 63.87% longer with
+the joined adapters, compared with 11.69% longer in isolation.
+It requested 205,552 bytes per check in the joined build and
+121,807 in isolation. The prior groups also affect this path.
+All seven intervals exclude parity. Keep shipping Rust and retain
+these baselines for a separate integrated profile.
