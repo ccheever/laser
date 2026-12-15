@@ -7,5 +7,5 @@ dev	cli/src/ops/dev.rs,cli/src/ops/dev/server.rs,cli/src/ops/dev/terminal.rs,cli
 feedback	cli/src/ops/feedback/identity.rs,cli/src/ops/feedback/mod.rs,cli/src/ops/feedback/redact.rs,cli/src/ops/feedback/session.rs,cli/src/ops/feedback/surface.rs,cli/tests/feedback_v2.rs	-	yes	open
 release	cli/src/build_why.rs,cli/src/ops/release.rs,cli/src/ops/release/tests.rs,cli/src/ops/update.rs,cli/src/ops/verify.rs,cli/tests/build_ios.rs,cli/tests/update_releases.rs	-	yes	open
 launch	cli/src/main.rs,cli/src/dev_preflight.rs,cli/src/session.rs,cli/src/static_web.rs,cli/src/tui.rs,cli/tests/dev_preflight.rs,cli/tests/static_web.rs,cli/tests/web_author_commands.rs	-	yes	open
-catalog	cli/build.rs,cli/src/schema.rs,cli/src/ops/help.rs,cli/src/ops/operations.rs,cli/src/ops/explain.rs,cli/src/ops/version.rs,cli/tests/fixtures.rs	manual,parse	yes	open
+catalog	cli/build.rs,cli/src/schema.rs,cli/src/ops/help.rs,cli/src/ops/operations.rs,cli/src/ops/explain.rs,cli/src/ops/version.rs,cli/tests/fixtures.rs	manual,parse	yes	lead
 process	cli/src/lib.rs,cli/src/render.rs,cli/tests/output.rs,cli/tests/panic.rs,cli/tests/process.rs,cli/tests/render.rs,cli/tests/support/mod.rs	parse,catalog,admission,fix,dev,feedback,release,launch	yes	open
