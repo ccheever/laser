@@ -1,15 +1,15 @@
-rust_path,rust_lines,status,k_paths,evidence,notes
-game/input/src/bindings.rs,504,partial,bindings.lsrk parser.lsrk,Lean build,Pending oracle
-game/input/src/control.rs,280,partial,control.lsrk,tests/control.lsrk,Device and raw payloads pending
-game/input/src/errors.rs,98,partial,errors.lsrk,Lean build,Pending oracle
-game/input/src/hub.rs,807,partial,quantize.lsrk,oracle/quantize.rs,Remaining hub state and events in Rust
-game/input/src/index.rs,119,untouched,,,
-game/input/src/lib.rs,26,untouched,,,
-game/input/src/refusal.rs,45,partial,refusal.lsrk,Lean build,Pending lifecycle
-game/input/src/validation_tests.rs,140,partial,tests/finite.lsrk tests/control.lsrk,laser test,Bindings and suggestions pending
-game/input/tests/fixes.rs,371,untouched,,,
-game/input/tests/input.rs,1058,untouched,,,
-game/input/tests/latched.rs,145,untouched,,,
-game/input/tests/refusals.rs,124,untouched,,,
-game/input/tests/round2.rs,209,untouched,,,
-game/input/tests/travel.rs,66,untouched,,,
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/input/src/bindings.rs,504,src,partial,0,bindings.lsrk parser.lsrk,Initial bindings replay passed. Full evidence pending
+game/input/src/control.rs,280,src,partial,0,control.lsrk,Device and raw payloads replayed
+game/input/src/errors.rs,98,src,partial,0,errors.lsrk,Initial bindings replay passed. Full evidence pending
+game/input/src/hub.rs,807,src,partial,0,quantize.lsrk devices.lsrk hub.lsrk axis.lsrk events.lsrk,Replayed awaiting adapter
+game/input/src/index.rs,119,src,partial,0,index.lsrk,Replayed awaiting mutations
+game/input/src/lib.rs,26,src,partial,0,modules,Pending adapter
+game/input/src/refusal.rs,45,src,partial,0,refusal.lsrk,Lifecycle replayed
+game/input/src/validation_tests.rs,140,test,replayed,0,oracle/replay.lsrk tests/finite.lsrk tests/control.lsrk,Private probes and original tests via adapter
+game/input/tests/fixes.rs,371,test,replayed,0,oracle/replay.lsrk,Awaiting check.sh evidence
+game/input/tests/input.rs,1058,test,replayed,0,oracle/replay.lsrk,Awaiting check.sh evidence
+game/input/tests/latched.rs,145,test,replayed,0,oracle/replay.lsrk,Awaiting check.sh evidence
+game/input/tests/refusals.rs,124,test,replayed,0,oracle/replay.lsrk,Awaiting check.sh evidence
+game/input/tests/round2.rs,209,test,replayed,0,oracle/replay.lsrk,Awaiting check.sh evidence
+game/input/tests/travel.rs,66,test,replayed,0,oracle/replay.lsrk,Awaiting check.sh evidence

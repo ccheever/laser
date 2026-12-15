@@ -107,7 +107,8 @@ pub fn gi_display(h: Slice[u32],edit d: Slice[u8],delivery: bool,fault: u32) -> 
 	return GI_NONE
 
 // Return a counted view of the typed argument block alongside display.
-fn gi_fragment(h: Slice[u32],fault: u32) -> u32:
+@export_abi
+pub fn gi_fragment(h: Slice[u32],fault: u32) -> u32:
 	if fault==2: return 0
 	return gi_len(h:,section: 10)
 

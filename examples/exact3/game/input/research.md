@@ -13,3 +13,47 @@ name, supplied locally by oracle/env.sh. Timing is reserved for the hub.
 numbers and a separately sorted byte index for exact matching. The K
 test rejected an inserted plus in each of the 150 names. Suggestions use
 one edit-distance row and three scores, including lexical rank.
+
+[observed] The merged rules put vectors first. oracle/record.rs wraps
+the unmodified Rust crate at test time. All 78 integration cases ran through
+the recorder. Their initial standalone build needed CARGO_PKG_NAME for
+the core components macro. The unit module uses private helpers. Additional
+public probes harvest those inputs and fragment faults separately. The
+million-byte case is run by the original test and its vector records the
+byte count and exact bounded sentence. Identical owner histories share
+a replay function. The manifest maps every recorded owner to it.
+
+[observed] Vendored the base text and number snapshot by Git revision
+(the merged copy has no numeric label). Removed the local decimal reader,
+shortest writer and UTF-8 walker. The first 110 checks on the bindings
+subset passed all three arms including the vendor tests. All string and
+numeric work stays in K. The shared Unicode tables increase source size.
+
+[observed] First full replay failed with
+`FAIL test_gi_trace_127: pilot=Ok(0) arm1=... 0 0 arm2=... 0 0`,
+179/180 passed. The LostDoubleRelease seed duplicated each release
+immediately. Rust appends the duplicates to the entire original batch.
+Moved the seeded duplication after sync and kept the vector unchanged.
+
+[observed] All 180 checks passed the second run with the unchanged
+vectors. The first Wasm execution returned `RuntimeError: memory access
+out of bounds` in function 173. The two fixed owner arrays alone exceed
+the default stack. The linker option requires a separate argument.
+
+[observed] The first mutation pass reported 4/4 passed for three mutants
+that should have failed (changing the key prefix, maximum name length in
+a sentence, and row order). The isolated `eq_at(0, t)` probe in the lane
+BLOCKERS.md accepted unequal dynamic byte slices on all three arms. The
+explicit byte loop passed 180/180 unmutated checks. The case-sensitive
+KeySpace input can still rank Space first by edit distance alone. Use
+the lowercase keyspace vector for the prefix mutant. Both inputs remain
+in the normal replay.
+
+[observed] Update 1 (dc92ac9b) supports plain fixed-width integer
+records in declaration-only files. It does not remove this join.
+gi_Config passes through constructors and gi_Vector uses binary32.
+All shared local records live in types.lsrk. A single owner uses ten
+variable sections plus a refusal tail and a directory of word offsets.
+The copy of base is unchanged. No game-core Sim or game-data save code
+runs in the K input crate. The integration fixture drives those actual
+Rust dependencies with K's logical events.
