@@ -16,7 +16,7 @@ if [[ ${1:-} == bench ]]; then
     "$D/bench"
     exit
 fi
-cat types.lsrk vendor/num/utf8.lsrk text.lsrk build.lsrk >"$D/schema.lsrk"
+./join.sh schema >"$D/schema.lsrk"
 cat "$D/schema.lsrk" "$D/schema_vector.lsrk" >"$D/schema_test.lsrk"
 cat "$D/svg.lsrk" tests.lsrk oracle/replay.lsrk "$D/vectors.lsrk" >"$D/replay.lsrk"
 "$LASER" test "$D/schema_test.lsrk" --target=native64

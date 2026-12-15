@@ -49,3 +49,9 @@ first_nan| or b.left!=b.left: b.left=x|: b.left=x
 bounds_zero|x<=b.left|x<b.left
 meet_zero|not slice and x>=y|not slice and x>y
 slice_zero|slice and x<=y|slice and x<y
+list_limit|n>=SVG_MAX|n>SVG_MAX
+relative_v|else if v==86: a[0]=a[0]+y|else if v==86: a[0]=a[0]+x
+after_close|if cmd==90 or cmd==122: break|if cmd==90 or cmd==122: cmd=76
+initial_move|if result.segments==0 and v!=77: break|if false: break
+rad_factor|scale=57.2957763671875|scale=57.29578
+fifth_number|if rest.lo!=s.len: return svg_no_box()|if false: return svg_no_box()
