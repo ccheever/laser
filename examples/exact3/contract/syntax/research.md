@@ -1140,3 +1140,16 @@ focused mutations. Wasm matched 485 positions and 40 comparison
 probes in addition to the prior checks. Both targets approved
 1,686/2,800 sites, leaving 1,114 residual. The native run passed
 168 integration tests and 91 match and 87 branch projections.
+
+## Pinned CLI baseline
+
+In the fourteenth run the tree adapter passed 168 syntax and
+validation tests and 285 tests across analyze, types and lower.
+The additional CLI pages suite passed 11 tests and failed
+plain_plans_keep_their_wire_image at pages.rs:317. Running the
+original CLI with the untouched pin reproduced the same failure.
+A program linking each CLI library separately called compile_path
+on the same apps/hello/app.contract and compared plan.encode()
+directly. The complete 257-byte results matched. After zeroing the
+eight schema bytes, both SHA-256 values begin 5e1cbc29. The test
+expects 394a5da3. See LEAD-NOTES.md for the full values.
