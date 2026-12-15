@@ -1,0 +1,4 @@
+// Link probe for contract/lower's compile_route_pages_plan entry.
+pub fn cli_probe_route_pages(checked: u32) -> u32:
+	facets no_gc, fuel
+	return cl_compile_route_pages_plan(checked:)

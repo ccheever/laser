@@ -1,0 +1,4 @@
+// Link probe for lowering the checked and analyzed wrapper.
+pub fn cli_probe_scenario(checked, analysis: u32) -> u32:
+	facets no_gc, fuel
+	return cl_lower_all(checked:,analysis:)
