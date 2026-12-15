@@ -293,8 +293,8 @@ def change_table(src):
             }
         }""",
         "bytes":"""let (cap,width,keys)=match &self.node{
-            Node::Leaf(parts)=>(parts.capacity(),size_of::<Part>(),parts.iter().map(|p|p.first.capacity()+p.last.capacity()).sum::<usize>()),
-            Node::Inner(list)=>(list.capacity(),size_of::<Child>(),list.iter().map(|p|p.key.capacity()).sum::<usize>())
+            Node::Leaf(parts)=>(parts.capacity(),size_of::<Part>(),parts.iter().fold(0u64,|sum,p|k::sw_table_keys(sum,p.first.capacity() as u64,p.last.capacity() as u64,false).unwrap())),
+            Node::Inner(list)=>(list.capacity(),size_of::<Child>(),list.iter().fold(0u64,|sum,p|k::sw_table_keys(sum,p.key.capacity() as u64,0,true).unwrap()))
         };
         k::sw_tree_resident(size_of::<Self>() as u64,size_of::<usize>() as u64,cap as u64,width as u64,keys as u64).unwrap() as usize""",
         "rewrite":"""let (mut level,mut pages)=match root{
@@ -412,6 +412,8 @@ def install(lane,work):
     change_native_jobs(src,forward)
     from adapter.extent import change_extent
     change_extent(src,forward)
+    from adapter.worker import change_worker
+    change_worker(src,forward)
     from adapter.pins import change_pins
     change_pins(src,forward,replace)
     from adapter.blocks import change_blocks

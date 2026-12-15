@@ -1104,3 +1104,24 @@ runtails	tailContinue	pass[1]=number	pass[1]=number+1
 runtails	tailPass	pass[0]+=1	pass[0]+=2
 runtails	tailUnlisted	if references==0: return 3	if references!=0: return 3
 runtails	tailKnown	if measured: return 1	if not measured: return 1
+table	tableTotal	return total+sw_table_size	return 0+sw_table_size
+table	tableInner	sw_table_size(inner:, first:, last:)	sw_table_size(inner: not inner, first:, last:)
+table	tableChildName	return h[1]==1	return h[1]==2
+table	tablePending	if closing: return h[1]!=0	if closing: return h[1]==0
+resident	tableCapacity	return prior+first+last	return prior+first
+runflush	workerRecords	if frozen>limit: return frozen	if frozen>=limit: return frozen
+runflush	workerChoice	if frozen>limit: return frozen	if frozen>limit: return live
+runflush	workerLive	if live>limit: return live	if live>=limit: return live
+runowed	workerPressure	pressed and end>4096	pressed and end>=4096
+runowed	workerDue	held or due or	held or false or
+runowed	workerReturned	or finished or merge	or false or merge
+runowed	workerTails	merge or tails or stage	merge or false or stage
+runworker	workerCount	if yes: return 2	if not yes: return 2
+runworker	workerRetire	if present[i]==file: return true	if present[i]!=file: return true
+runworker	workerFrozen	if not frozen and (force	if frozen and (force
+runworker	workerForce	(force or due or pressed)	(false or due or pressed)
+runworker	workerPress	(force or due or pressed)	(force or due)
+runworker	workerThreshold	and end>4096: return 3	and end>=4096: return 3
+runworker	workerStage	if stage: return 5	if not stage: return 5
+runworker	workerIdle	if yes: return 12	if not yes: return 12
+runbatch	workerCopy	if hit and present:	if not hit and present:

@@ -839,3 +839,19 @@ tests compare the exact order of host queries and the number of
 headers read. All 209 cases passed on the three builds and Wasm,
 rejecting 22 mutations. The scratch overlay approved 3,860 sites of
 6,238 on both targets and passed 456 ordinary and 457 profiling tests.
+
+## Native work selection
+
+[observed] The first worker recorder set a frozen log only in
+memory and failed the live writer check in wkprobe1.log. Creating
+an empty candidate file and calling the reference freeze first
+made the on-disk manifest and writer agree. The corrected recorder
+passed 125 worker, record-count, debt and point cases on three arms
+and Wasm and rejected 16 mutations. The focused worker traces
+exercise tail priority, file return, freeze, staging and idle.
+Integrated maintenance cases also drive held jobs and cleaning.
+
+[observed] The six table packing and resident-charge cases passed
+on all arms and Wasm, refusing five more mutations. New comparisons
+reuse the original page vectors. They do not add six to the joined
+case count.

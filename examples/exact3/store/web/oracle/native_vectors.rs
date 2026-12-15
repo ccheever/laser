@@ -1,3 +1,4 @@
+include!("worker_vectors.rs");
 include!("extent_vectors.rs");
 use crate::space::{case, Fixture};
 use exact_store_files::Refusal as DiskError;
@@ -68,6 +69,7 @@ fn describe(job: Option<crate::maintenance::Job>) -> [u32; 3] {
     })
 }
 pub(crate) fn capture() {
+    worker_vectors();
     extent_vectors();
     spare::cases();
     write::cases();

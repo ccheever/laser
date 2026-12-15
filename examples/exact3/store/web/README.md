@@ -173,9 +173,9 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-The Rust harness has 10,327 lines and the benchmark has 32. The adapter
-has 6,412 lines including its overlay scripts. Python and JS runners
-add 582 lines. K replay helpers use 1,725 lines. These counts exclude
+The Rust harness has 10,468 lines and the benchmark has 32. The adapter
+has 6,534 lines including its overlay scripts. Python and JS runners
+add 582 lines. K replay helpers use 1,746 lines. These counts exclude
 generated bindings, generated vectors and the mutation manifest.
 
 For the manifest pair K drives slot order, bounded length requests,
@@ -258,7 +258,9 @@ width, two request intervals and a local cursor. The K owner
 emits the exact absolute slices for the next child and requests
 the release of the current page before revisiting its parent.
 Rust lends the immutable page, accumulates requested child loans
-and totals the key capacities for a resident byte count.
+and reports key capacities. K totals those charges, packs each
+page to its computed target and selects its child name. Rust
+allocates the vectors of decoded children and their owned keys.
 The broad header and reserved-count suites also pass their original
 inputs through the group A codecs and group C recovery decisions.
 Their directory and store operations still involve Rust.
@@ -660,3 +662,16 @@ references, including their headers. Files with references need
 only a length query when still unmeasured. Rust lends ordered
 descriptors and stores the returned lengths and verified handles.
 It applies the resume key after every operation in the pass succeeds.
+
+## Native worker
+
+On a maintenance call K first requires a complete tail count. It
+then filters returned file numbers, decides on a freeze, gives
+priority to an existing holder, and checks staging. With no such
+work the worker requests a flush or merge job, then checks value
+relocation and cleaning. It clears a refused staging on a full job
+result so the next call can try again. Rust supplies session facts,
+runs the chosen job and records observer spans. K computes the
+pending record count and whether the store owes work. Native point
+reads use the same validation, memtable probes, request queue and
+heap ordering as format 1. Rust lends the session and result buffers.
