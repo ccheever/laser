@@ -1,3 +1,4 @@
+mod audit;
 mod child_trace;
 mod lane_trace;
 mod state;
@@ -51,6 +52,7 @@ fn main() {
         inputs.push(a.to_vec());
     }
     let mut bytes = vec![];
+    std::fs::write("audit", audit::edges()).unwrap();
     state::intern();
     child_trace::children();
     child_trace::drain();

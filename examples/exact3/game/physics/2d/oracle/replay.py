@@ -42,6 +42,9 @@ def suite(code,vectors):
                 for label,ft in types[t]:compare(ft,path+'.'+label)
             else:
                 n=next(want)
+                if is_nan(t,n):
+                    lines.append(f'if {path}=={path}: return false')
+                    return
                 if t=='bool':n=str(bool(n)).lower()
                 if t in ('f32','f64'):path=f'{t}_to_bits({path})'
                 lines.append(f'if {path}!={n}: return false')
@@ -103,3 +106,29 @@ def mutations(code,rows,seeds):
             pieces.append(f'\tif not {prefix}witness_p2_{j}(): return true')
         pieces.append('\treturn false\n')
     return '\n'.join(pieces)
+
+def is_nan(t,n):
+    if t=='f32':return (n&0x7fffffff)>0x7f800000
+    if t=='f64':return (n&0x7fffffffffffffff)>0x7ff0000000000000
+    return False
+
+def result_types(code):
+    types={k:signature(','.join(v.strip().splitlines()).replace('\t',''))
+           for k,v in re.findall(r'(?m)^record (\w+):\n((?:\t.+\n)+)',code)}
+    def leaves(t):
+        if t in types:
+            for _,field in types[t]:yield from leaves(field)
+        else:yield t
+    return {k:list(leaves(t)) for k,t in re.findall(r'(?m)^pub fn p2_(\w+)\(.*\) -> (\w+):',code)}
+
+def equal_result(types,name,left,right):
+    if name=='schedule':
+        if left[1:]!=right[1:]:return False
+        left,right=left[0],right[0]
+    return all(x==y or is_nan(t,x) and is_nan(t,y)
+               for t,x,y in zip(types[name],left,right,strict=True))
+
+def compare_harvest(code,fresh,frozen):
+    types=result_types(code)
+    for i,(a,b) in enumerate(zip(fresh,frozen,strict=True)):
+        assert a[:2]==b[:2] and equal_result(types,a[0],a[2],b[2]),(i,a,b)

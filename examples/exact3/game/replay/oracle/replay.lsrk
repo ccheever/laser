@@ -27,6 +27,7 @@ fn gr_check_event(row: Slice[u8]) -> bool:
 	if gr_pending_gate(pending: b"\x00\x00\x00\x00", delivery: true, edit reason: reason.as_mut_slice())!=0: return false
 	if gr_pending_gate(pending: b"", delivery: false, edit reason: reason.as_mut_slice())!=GD_NONE: return false
 	if gr_pending_gate(pending:, delivery: true, edit reason: reason.as_mut_slice().take_mut(4))!=GD_NONE: return false
+	if gr_input_gate(message: true, topic: b"exact.dev/", delivery: true, edit reason: reason.as_mut_slice().take_mut(4))!=GD_NONE: return false
 	if gr_input_gate(message: true, topic: b"exact.dev/", delivery: true, edit reason: reason.as_mut_slice())!=760: return false
 	if not gd_match(src: reason.as_slice(), pat: b"E0760", at: 0): return false
 	if gr_input_gate(message: true, topic: b"exact.dev/X", delivery: false, edit reason: reason.as_mut_slice())!=761: return false
@@ -1025,6 +1026,10 @@ fn gr_growth_edges() -> bool:
 	return gr_grow(start: 0, tick: 0, now: 1, every: 1, spacing: 0, length: 0, frame_bytes: 0, save_bytes: 0, limit: 59, dense: false, history: true).code==0
 
 fn gr_capsule_edges() -> bool:
+	if gr_interval_facts(start: 1, tick: 2, every: 2, frames: true, hash: false, emitted: true, chain: 0)!=920: return false
+	if gr_interval_facts(start: 1, tick: 2, every: 2, frames: true, hash: true, emitted: false, chain: 0)!=920: return false
+	if gr_interval_facts(start: 1, tick: 1, every: 2, frames: true, hash: false, emitted: false, chain: 0)!=0: return false
+	if gr_interval_facts(start: 1, tick: 1, every: 2, frames: true, hash: true, emitted: true, chain: 0)!=920: return false
 	let bare=gr_chain(previous: 0, tick: 1, frames: b"", hashed: false, hash: 0, has_emitted: false, emitted: 0)
 	if bare!=gr_chain(previous: 0, tick: 1, frames: b"", hashed: false, hash: 7, has_emitted: false, emitted: 9): return false
 	if gr_tick_range(start: 3, end: 2, every: 65)!=915 or gr_tick_range(start: 0, end: 0, every: 0)!=915: return false
@@ -1059,6 +1064,8 @@ fn gr_capsule_edges() -> bool:
 	if gr_validate_end(state: ok, end: 1, every: 1, pending: ids.as_slice())!=915: return false
 	if gr_validate_end(state: ok, end: 2, every: 0, pending: ids.as_slice().take(0))!=915: return false
 	if gr_validate_end(state: ok, end: 2, every: 1, pending: ids.as_slice())!=918: return false
+	if gr_validate_end(state: ok, end: 3, every: 1, pending: ids.as_slice().take(0))!=921: return false
+	if gr_validate_end(state: ok, end: 2, every: 1, pending: ids.as_slice().take(0))!=0: return false
 	let stopped=gr_folded(state: ok, value: 2, expected: 1, boundary: true, rewrite: false, stopped: true)
 	if stopped.code!=922 or stopped.tick!=2: return false
 	let sparse=gr_folded(state: ok, value: 2, expected: 1, boundary: false, rewrite: false, stopped: false)

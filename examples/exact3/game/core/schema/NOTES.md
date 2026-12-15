@@ -46,3 +46,11 @@ The ignored declarations warning needs the original authored file
 and line to travel with an outside observation. Preserve that site
 alongside the first observation through presentation and warning
 selection. The existing dependency key may still be deduplicated.
+
+### Coverage ownership after the independent audit
+
+R6 requires the top-level coverage.csv to list only lead-owned paths.
+Please move the generated aggregate to a differently named report and
+remove the six schema duplicates from core/coverage.csv. The authoritative
+six rows stay in schema/coverage.csv as PLAN.md and oracle/ledger.py
+require. This group cannot edit the lead's aggregate or generator.

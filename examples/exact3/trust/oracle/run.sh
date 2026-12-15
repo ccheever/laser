@@ -11,7 +11,7 @@ if [ "${1:-}" != bench ]; then
   sh oracle/record.sh
   python3 oracle/replay.py "$s/trust.vectors" "$s/verifytests.lsrk"
 fi
-cat lib.lsrk origin.lsrk ../data/crypto/sha512.lsrk field.lsrk ed25519.lsrk parse.lsrk serialize.lsrk threshold.lsrk epoch.lsrk release.lsrk verify.lsrk tests.lsrk >"$s/trust.lsrk"
+cat lib.lsrk origin.lsrk ../data/crypto/sha512.lsrk ../data/crypto/sha256.lsrk field.lsrk ed25519.lsrk parse.lsrk serialize.lsrk threshold.lsrk epoch.lsrk release.lsrk verify.lsrk tests.lsrk >"$s/trust.lsrk"
 sh "$shared/join.sh" "$s/trust"
 if [ "${1:-}" != bench ]; then
   cat "$s/trust.lsrk" oracle/replay.lsrk "$s/verifytests.lsrk" >"$s/replaytrust.lsrk"

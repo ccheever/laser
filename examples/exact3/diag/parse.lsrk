@@ -123,7 +123,7 @@ fn dg_value(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8]
 		if fresh:
 			par=node
 			depth+=1
-			if json and depth>=128: break
+			if json and not p.typed and depth>=128: break
 		while par!=parent:
 			let obj=t[par]==4
 			var close: u8=93

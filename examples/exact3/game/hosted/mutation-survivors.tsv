@@ -1,2 +1,5 @@
 file	line	was	became	reason
-publications.lsrk	232	<	<=	base_ignore returns a negative value on failure. A successful end after the opening brace, member name, colon and value is strictly positive.
+publications.lsrk	234	<	<=	base_ignore returns a negative value on failure. A successful end after the opening brace, member name, colon and value is strictly positive.
+observer.lsrk	56	<	<=	The binary-search arm starts only on a strictly stale tick and changes at only to another strictly stale tick. Equality cannot occur at this last comparison.
+envelope.lsrk	65	>	>=	When at equals total the remaining byte count is zero. The following total-at<4 guard already rejects the section.
+plain.lsrk	144	<	<=	The numeric writer returns a negative error or emits at least one digit, including zero. It cannot return zero bytes.

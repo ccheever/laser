@@ -123,6 +123,11 @@ fn la_mark_query(buf: Slice[u64], op, index, generation: u32) -> u32:
 	if buf.len<2: return 0
 	return la_bit(la_node_marks_contains(marks:, nodes: buf.tail(2), key: LaNodeKey(index:, generation:)))
 
+fn la_mark_reserve(words: u32) -> u64:
+	facets no_gc
+	if words>0xfffffcff: return as_u64(LA_MARK_LIMIT)
+	return as_u64(words+768)<<32
+
 @export_abi
 fn la_mark_change(edit buf: Slice[u64], op, index, generation: u32) -> u64:
 	facets no_gc, fuel
@@ -134,9 +139,7 @@ fn la_mark_change(edit buf: Slice[u64], op, index, generation: u32) -> u64:
 	if op==10:
 		let key=LaNodeKey(index:, generation:)
 		let code=la_node_marks_insert(edit marks:, edit nodes: buf.tail_mut(2), key:)
-		if code==LA_MARK_GROW:
-			if buf.len>0xfffffcff: return as_u64(LA_MARK_LIMIT)
-			return as_u64(buf.len+768)<<32
+		if code==LA_MARK_GROW: return la_mark_reserve(buf.len)
 		answer=as_u64(code)
 	else:
 		if op==15:

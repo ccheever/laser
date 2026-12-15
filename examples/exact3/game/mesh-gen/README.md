@@ -20,8 +20,11 @@ mg_plan requests exact detached tails. mg_emit writes them, advancing
 both counts together. Short backing can retry. mg_finish validates the
 published prefix and returns an error with the first offending ordinal.
 The adapter supplies resizable storage, renders status messages and calls
-the 3D heightfield dependency and user closures. Imported shape loans
-must fit in a u32 count of words, with seven words per vertex.
+the 3D heightfield dependency and user closures. Each loan can hold a
+u32 count of words. mg_windows selects a series of loans for larger
+meshes. mg_part, mg_total and mg_rebase validate and place imported
+data. mg_header, mg_vertices and mg_face check the result across loans.
+The builder retains the u32 vertex limit and the full index count.
 
 ## Rendering tests
 

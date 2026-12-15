@@ -3,11 +3,18 @@ from pathlib import Path
 import json, os, re, subprocess, sys
 from join import joined
 from replay import replay
+def compare(src):
+    if os.environ.get("WEB_AUDIT_NATIVE")=="1":
+        import checked
+        checked.compare(src)
+        sys.exit(0)
+    Path('fault.lsrk').write_text(src)
+    sys.exit(subprocess.run([os.environ['LASER'],'test','fault.lsrk']).returncode)
+
 path = Path(sys.argv[1])
 if path.name=='format.lsrk':
     import float_cases
-    Path('fault.lsrk').write_text(float_cases.source()+float_cases.cases(sample=True))
-    sys.exit(subprocess.run([os.environ['LASER'],'test','fault.lsrk']).returncode)
+    compare(float_cases.source()+float_cases.cases(sample=True))
 tests = Path("oracle/stamp.lsrk").read_text()+replay(
     Path("oracle/vectors.txt").read_text(),
     json.loads(Path("oracle/publication-wire.json").read_text()),Path("oracle/canvas.txt").read_text()
@@ -30,5 +37,4 @@ for name in blocks:
         tree=closure(name)
         if tree&roots:take.update(tree)
 assert take
-Path('fault.lsrk').write_text(constants+'\n'.join(text for name,text in blocks.items() if name in take))
-sys.exit(subprocess.run([os.environ['LASER'],'test','fault.lsrk']).returncode)
+compare(constants+'\n'.join(text for name,text in blocks.items() if name in take))

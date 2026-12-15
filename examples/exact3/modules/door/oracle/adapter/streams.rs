@@ -67,7 +67,7 @@ impl<T: Clone> Payloads<T> {
             }
             2 => {
                 self.error = Some(DoorError::OverflowError {
-                    capacity: self.k.get(1, 1) as usize,
+                    capacity: usize::try_from(self.k.get(1, 1)).unwrap(),
                 })
             }
             _ => (),
@@ -116,7 +116,7 @@ impl<T: Clone> Payloads<T> {
             self.error = Some(error.clone());
             return Err(error);
         }
-        Ok(used as usize)
+        Ok(usize::try_from(used).unwrap())
     }
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -152,10 +152,10 @@ impl<T: Clone> LosslessStream<T> {
         self.0.k.call(35, &[]);
     }
     pub fn pending_len(&self) -> usize {
-        self.0.k.get(2, 1) as usize
+        usize::try_from(self.0.k.get(2, 1)).unwrap()
     }
     pub fn terminal_error(&self) -> Option<&DoorError> {
-        self.0.error.as_ref()
+        (self.0.k.get(1, 6) >= 2).then(|| self.0.error.as_ref().unwrap())
     }
 }
 #[derive(Clone, Debug, PartialEq, Eq)]

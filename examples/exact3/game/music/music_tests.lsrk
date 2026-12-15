@@ -6,8 +6,8 @@ fn game_music_signal(edit raw: Slice[f32], left, right: f32) -> unit:
 	let n=raw.len/2
 	for i in 0..<n:
 		let t=f64_to_f32(u32_to_f64(i))/rate
-		let a=game_music_game_turn(x: t*left*tau)
-		let b=game_music_game_turn(x: t*right*tau)
+		let a=gm_sin_cos(x: t*left*tau)
+		let b=gm_sin_cos(x: t*right*tau)
 		raw[i*2]=a.sine*half
 		raw[i*2+1]=b.sine*half
 

@@ -37,6 +37,7 @@ def focus(code,stem):
     while todo:
         n=todo.pop()
         if n in used:continue
+        if n.startswith('test_cl_sources_audit_') and n!='test_cl_sources_audit_'+stem:continue
         used.add(n)
         todo.extend(set(re.findall(r'\b\w+\b',defs[n]))&defs.keys()-used)
     return ''.join(b for n,b in defs.items() if n in used)

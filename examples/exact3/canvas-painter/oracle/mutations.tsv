@@ -21,3 +21,6 @@ stop_credit	sweep1	if not cp_charge(edit h:,n: 6): return 54	if not cp_charge(ed
 source_credit	sweep2	if not cp_charge(edit h:,n: bytes): return 53	if not cp_charge(edit h:,n: bytes+1): return 53
 dash_reply	sweep11	if reply[0]!=0: return 19	if reply[0]==0: return 19
 pixel	invalid16	if not cp_id(cp_x(s:,i:)): return 30	if not cp_id(cp_x(s:,i:)): return 29
+angle_nan	extra42	if phi!=phi: return gp_zero	if false: return gp_zero
+repeat_inf	extra39	if v!=v: return n-1	if false: return n-1
+large_linear	extra38	1.0/f64_from_bits(base_hypot(x: f64_to_bits(du),y: f64_to_bits(dv)))	1.0/f64_sqrt(du*du+dv*dv)

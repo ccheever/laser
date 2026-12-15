@@ -1,6 +1,8 @@
 fn core_order_base(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if data.len!=528: return false
+	if core_order_admit(placed: false, logical: 9, rendered: 11, index: 10, width: 0)!=CORE_OUT_OF_BOUNDS: return false
+	if core_order_admit(placed: false, logical: 0xffffffff, rendered: 0, index: 0, width: 0)!=CORE_INTEGER_OVERFLOW: return false
 	for i in 0..<12:
 		let at=i*44
 		let ok=core_splice_accepts(ack: 3, frozen: true, fence: 4, head: 5, parent: (as_u64(41)<<32)|17, other_ack: data.read_u64_le(at), other_frozen: data.read_u32_le(at+8)!=0, other_fence: data.read_u64_le(at+12), other_head: as_u64(data.read_u32_le(at+20)), other_parent: data.read_u64_le(at+24), next_head: data.read_u64_le(at+32))

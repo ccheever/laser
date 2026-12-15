@@ -38,11 +38,38 @@ fn efs_root_check(s: Slice[u8],ns,context: u32) -> u32:
 	if not efs_parts(s: s.tail(gr_root(s)),strict: false): return 6
 	return 0
 
+// Unix Path::components retains a leading relative dot and a root.
+// Subsequent dots and repeated separators disappear. Parent components
+// remain literal, and arbitrary non-UTF-8 bytes participate in equality.
+fn efs_anchor(s: Slice[u8]) -> u32:
+	facets no_gc
+	if s.len>0 and s[0]==47: return 1
+	if s.len>0 and s[0]==46 and (s.len==1 or s[1]==47): return 2
+	return 0
+
+pub fn efs_native_prefix(prefix,path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if prefix.len==0: return true
+	if efs_anchor(prefix)!=efs_anchor(path): return false
+	var a: u32=0
+	var b: u32=0
+	while a<prefix.len:
+		let left=efs_reach_next(prefix.tail(a))
+		if left==0: return true
+		let right=efs_reach_next(path.tail(b))
+		if right==0: return false
+		let x=prefix.tail(a).take(as_u32(left>>32)).tail(as_u32(left))
+		let y=path.tail(b).take(as_u32(right>>32)).tail(as_u32(right))
+		if not gr_eq(a: x,b: y): return false
+		a+=as_u32(left>>32)
+		b+=as_u32(right>>32)
+	return true
+
 // Once refused a role stays refused for this guard, including on refresh.
 pub fn efs_protect(refused,role: u32,links: u64,spelt,real,prefix,actual: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if role<1 or role>7: return refused
-	if links>1 or gr_covers(a: prefix,b: spelt) or gr_covers(a: actual,b: real):
+	if links>1 or efs_native_prefix(prefix:,path: spelt) or efs_native_prefix(prefix: actual,path: real):
 		return refused|(1<<role)
 	return refused
 
@@ -133,6 +160,13 @@ pub fn efs_guard_insert(edit rows: Slice[u32],edit text: Slice[u8],role,path: Sl
 	rows[1]=end
 	return at
 
+pub fn efs_guard_refresh(edit rows: Slice[u32],at: u32,links: u64) -> bool:
+	facets no_gc
+	if rows.len<2 or at<2 or at>rows.len or rows.len-at<4 or (at-2)%4!=0: return false
+	if (at-2)/4>=rows[0]: return false
+	if links>1: rows[at+3]=1
+	return true
+
 pub fn efs_guard_check(edit rows: Slice[u32],at: u32,links: u64,spelt,real,prefix,actual: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if rows.len<2 or at<2 or at>rows.len or rows.len-at<4 or (at-2)%4!=0: return false
@@ -155,7 +189,7 @@ pub fn efs_guard_lookup(rows: Slice[u32],text,role: Slice[u8]) -> u32:
 pub fn efs_replaceable(link,prefix: Slice[u8],has: bool,dev,ino,entry_dev,entry_ino: u64) -> bool:
 	facets no_gc, fuel
 	if has and dev==entry_dev and ino==entry_ino: return true
-	return gr_covers(a: prefix,b: link)
+	return efs_native_prefix(prefix:,path: link)
 
 pub fn efs_guard_alias(parent,leaf: bool) -> bool:
 	facets no_gc

@@ -68,3 +68,16 @@ pub fn data(p: &Plan, u: &Counts, terminal: bool) -> Vec<u8> {
         has("resource.exactPage"),
     ]
 }
+
+pub fn collection(p: &exact_plan::collection::CollectionPlan) -> [u8; 6] {
+    let d = p.declaration();
+    [
+        exact_plan::collection::notebook_write_stamps(p),
+        d.has_mapped_fields(),
+        d.is_in_served_order(),
+        d.has_composite_key(),
+        d.projected_order().is_some(),
+        p.paging().is_some(),
+    ]
+    .map(u8::from)
+}

@@ -20,10 +20,10 @@ laser = os.environ["LASER"]
 os.environ["TMPDIR"] = str(target.parent)
 engine = Path.cwd()
 api = engine.parents[1] / "api"
-pin = Path(os.environ.get("KPORT","."))/"compiler-pin"
+pin = "K_PIN" if os.environ.get("K_PIN") else "LASER_PIN"
 report = {"commands": [], "passed": {}, "sources": {},
           "rust_pin": os.environ.get("EXACT3_PIN") or os.environ["RUST_PIN"],
-          "compiler_pin": pin.read_text().strip() if pin.exists() else os.environ["LASER_PIN"],
+          "compiler_pin": subprocess.check_output(["printenv",pin],text=True).strip(),
           "rustc": subprocess.check_output(["rustc","--version"],text=True).strip(),
           "compiler_sha256": hashlib.sha256(Path(laser).read_bytes()).hexdigest()}
 assert report["rustc"].startswith("rustc 1.100.1 ")
@@ -63,7 +63,7 @@ def install(root, rel, name):
     lib = crate / "src/lib.rs"
     lib.write_text(lib.read_text().replace('env!("K_ABI")',f'env!("{env}")').replace('"/port.rs"',f'"/{name}.rs"'))
     shutil.copyfile(root / "oracle/adapter/build.rs", crate / "build.rs")
-    for prefix in ("bench_", "vectors_"):
+    for prefix in ("bench_", "vectors_", "generated_", "probe_"):
         (crate / "examples" / (prefix + crate.name + ".rs")).unlink(missing_ok=True)
 
 
@@ -80,4 +80,4 @@ for package in ["exact-session-api", "exact-session-host-engine", "exact-session
     assert count > 0
     report["passed"][package] = count
     print(package, count, flush=True)
-Path("oracle/paired.json").write_text(json.dumps(report,indent=2)+"\n")
+(work/"paired.json").write_text(json.dumps(report,indent=2)+"\n")

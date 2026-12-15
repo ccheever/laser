@@ -198,6 +198,11 @@ fn sc_check_trace(row: Slice[u8]) -> bool:
 	let data=samples.as_slice()
 	var summary: FixedArray[u32,3]=fixed_new()
 	if not sc_trace(samples: data.take(n),edit summary: summary.as_mut_slice()): return false
+	var fold: FixedArray[u64,3]=fixed_new()
+	for i in 0..<n:
+		if not sc_fold(edit summary: fold.as_mut_slice(),step: as_u64(i)+1,sample: data[i]): return false
+	for i in 0..<3:
+		if fold[i]!=as_u64(summary[i]): return false
 	let step=as_u64(summary[1])
 	if not sc_float_result(actual: summary[0],expected: row.read_u32_le(24)) or step!=row.read_u64_le(28) or not sc_float_result(actual: summary[2],expected: row.read_u32_le(36)): return false
 	let goal=row.read_u32_le(0)
@@ -207,7 +212,7 @@ fn sc_check_trace(row: Slice[u8]) -> bool:
 
 fn sc_check_rank(row: Slice[u8]) -> bool:
 	let n=as_u32(row[0])
-	let workers=sc_workers(n:,threads: as_u64(row[1]))
+	let workers=as_u32(sc_workers(n: as_u64(n),threads: as_u64(row[1])))
 	if workers!=as_u32(row[1]): return false
 	var errors: FixedArray[u32,8]=fixed_new()
 	var indices: FixedArray[u32,8]=fixed_new()
@@ -225,6 +230,26 @@ fn sc_check_rank(row: Slice[u8]) -> bool:
 	let b=indices.as_slice()
 	let c=keys.as_mut_slice()
 	if not sc_rank(errors: a.take(n),indices: b.take(n),edit keys: c.take_mut(n),edit order: order.as_mut_slice()): return false
+	var st: FixedArray[u64,8]=fixed_new()
+	var pair: FixedArray[u64,4]=fixed_new()
+	var bank: FixedArray[u32,16]=fixed_new()
+	var off: u32=0
 	for i in 0..<n:
-		if b[order[i]]!=as_u32(row[2+i*5]): return false
-	return true
+		bank[i]=i
+	for j in 0..<80:
+		let cmd=sc_merge_rank(edit st: st.as_mut_slice(),n: as_u64(n),pair: pair.as_slice())
+		if cmd==0:
+			for i in 0..<n:
+				if order[i]!=bank[off+i] or b[order[i]]!=as_u32(row[2+i*5]): return false
+			return true
+		if cmd==1:
+			for k in 0..<2:
+				let index=bank[off+as_u32(st[k+3])]
+				pair[2*k]=as_u64(a[index])
+				pair[2*k+1]=as_u64(b[index])
+		else if cmd==2:
+			let pick=bank[off+as_u32(st[7])]
+			bank[8-off+as_u32(st[6])]=pick
+		else if cmd==3: off=8-off
+		else: return false
+	return false

@@ -43,15 +43,39 @@ def prepare(work):
     shutil.copyfile(here/"validators.rs",work/"validators.rs")
     shutil.copyfile(here/"adapter/attrs.rs",work/"attrs.rs")
     shutil.copyfile(here/'capture.rs',work/'capture.rs')
-    paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
-    deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]
-    for name in ['contract_lower','contract_syntax','exact_kernel_style']:
-        deps.extend(['--extern',f'{name}={target}/release/lib{name}.rlib'])
+    deps=dependencies()
     subprocess.run(['rustc','--edition=2024','-O','-C','panic=abort',work/'capture.rs',
                     *deps,'-o',work/'capture'],cwd=tree,check=True)
     data=subprocess.check_output([work/'capture'],cwd=work,text=True)
     (work/'answers.tsv').write_text(data)
     return data
+
+
+def dependencies():
+    paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
+    deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]
+    for name in ['contract_lower','contract_syntax','exact_kernel_style']:
+        deps.extend(['--extern',f'{name}={target}/release/lib{name}.rlib'])
+    return deps
+
+
+def generate(work):
+    shutil.copyfile(here/'generate.rs',work/'generate.rs')
+    projection=(here/'adapter/valued.rs').read_text()
+    (work/'projection.rs').write_text(section(projection,'pub(crate) fn project(', 'pub(crate) fn requires_authored_value'))
+    src=(rust/'tags/valued.rs').read_text()
+    (work/'admission.rs').write_text(section(src,'enum ValueAdmission','/// Look up an attribute'))
+    cmd=['rustc','--edition=2024','-O','-C','panic=abort','--cfg','tag_generate',
+         work/'capture.rs',*dependencies(),'-L',work,'-l','static=catalog','-o',work/'generate']
+    subprocess.run(cmd,cwd=tree,check=True)
+    data=subprocess.check_output([work/'generate'],cwd=work,text=True)
+    (work/'generated.log').write_text(data)
+    print(data,flush=True)
+    result=dict((name,int(n)) for name,n in re.findall(r'^(\w+) (\d+)$',data,re.M))
+    assert result.keys()=={'descriptors','valued','spelling','roles','validation','invalid'}
+    assert min(result.values())>=1_000_000
+    return result
+
 
 if __name__=='__main__':
     prepare(Path.cwd())

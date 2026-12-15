@@ -69,10 +69,8 @@ On Full retry the same bit. Tree supplies the mask and owns traversal.
 
 ## For the lead
 
-The audit instruction R6 asks for exactly one coverage row per Rust
-file. At 9a723f226 core/coverage.csv repeats all six reads rows,
-including a stale partial row for read.rs. Please keep these six
-claims only in reads/coverage.csv when adjusting the parent ledger
-and its joiner. The group now uses wc -l, totaling 1,563 lines.
-The assignment manifest counts the terminal empty lines separately.
-No change to the shared K types is needed.
+The authoritative group ledger uses wc -l, totaling 1,563 lines.
+The parent aggregate at aa1a78cb3 still shows the previous partial
+read.rs entry. Please regenerate the derived table with oracle/ledger.py
+after merging. The parent inventory uses PLAN.md and preserves its
+assignment counts. No change to the shared K types is needed.

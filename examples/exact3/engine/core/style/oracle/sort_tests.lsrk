@@ -1,0 +1,91 @@
+fn core_style_equal_bytes(want, got: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if got.len<want.len: return false
+	for i in 0..<want.len:
+		if got[i]!=want[i]: return false
+	return true
+
+fn core_style_ordered(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var input: Arena[CoreStyleRule]=arena_new(0)
+	var rows: Arena[CoreStyleRule]=arena_new(0)
+	var subs: Arena[CoreStyleSubscription]=arena_new(0)
+	let count=data.read_u32_le(0)
+	if count!=211: return false
+	var pos: u32=4
+	var r=core_sir_blank()
+	for i in 0..<count:
+		let n=core_sir_read(s: data.tail(pos), edit result: r)
+		if n==0 or not input.push(r): return false
+		pos+=n
+	let expected=data.tail(pos)
+	var ir=core_style_program(rules: rows, subs:)
+	if core_style_compile(input:, edit rules: rows, edit subs:, edit ir:)!=0: return false
+	var buf: FixedArray[u8, 16384]=fixed_new()
+	let n=core_sir_encode(ir:, rules: rows, subs:, edit dst: buf.as_mut_slice())
+	if n!=expected.len or not core_style_equal_bytes(want: expected, got: buf.as_slice()): return false
+	let first=ir
+	if core_sir_decode(s: expected, max_bytes: 16384, max_rules: 211, edit rules: rows, edit subs:, edit ir:)!=0: return false
+	if ir.rules.offset!=count or ir.subscriptions.offset!=first.subscriptions.count: return false
+	if core_sir_encode(ir:, rules: rows, subs:, edit dst: buf.as_mut_slice())!=n: return false
+	if not core_style_equal_bytes(want: expected, got: buf.as_slice()): return false
+	let total=ir.subscriptions.count
+	for i in 0..<total:
+		let e=subs.at(i)
+		let range=core_style_subscribers(ir:, subs:, code: e.code)
+		let at=ir.subscriptions.offset+i
+		if range.offset>at or range.offset+range.count<=at: return false
+		if range.offset>ir.subscriptions.offset and subs.at(range.offset-1).code>=e.code: return false
+		if range.offset+range.count<subs.len and subs.at(range.offset+range.count).code<=e.code: return false
+		if subs.at(at).rule!=e.rule: return false
+	return core_style_subscribers(ir:, subs:, code: 3).count==0
+
+pub fn test_core_style_sort_budget() -> bool:
+	facets no_gc, fuel
+	var input: Arena[CoreStyleRule]=arena_new(0)
+	var rows: Arena[CoreStyleRule]=arena_new(0)
+	var subs: Arena[CoreStyleSubscription]=arena_new(12)
+	var ir=core_style_program(rules: rows, subs:)
+	var r=core_sir_blank()
+	r.flags=3
+	r.property=1
+	r.value=core_style_word(tag: 3, a: 0)
+	if not input.push(r): return false
+	if core_style_compile(input:, edit rules: rows, edit subs:, edit ir:)!=CORE_ALLOCATION_REFUSED: return false
+	if rows.len!=0 or subs.len!=0 or ir.rules.count!=0: return false
+	r.form=10
+	r.token=32768
+	if not input.push(r): return false
+	if core_style_compile(input:, edit rules: rows, edit subs:, edit ir:)!=CORE_MALFORMED_STYLE: return false
+	var index: Arena[CoreStyleIndex]=arena_new(48)
+	for i in 0..<2:
+		if not index.push(CoreStyleIndex(key: 9-as_u64(i), ordinal: i)): return false
+	if core_style_sort(edit entries: index): return false
+	return index.len==2 and index.at(0).ordinal==0 and index.at(1).ordinal==1
+
+pub fn test_core_style_abi() -> bool:
+	facets no_gc, fuel
+	var input: FixedArray[u32, 11]=fixed_new()
+	input[0]=7
+	input[1]=4
+	input[2]=1
+	input[3]=3
+	input[7]=31
+	input[8]=7
+	input[10]=0xc0316000
+	var dst: FixedArray[u32, 15]=fixed_new()
+	let blank=b""
+	let n=core_style_translate(compile: true, input: input.as_slice(), bytes: blank, max_bytes: 0, max_rules: 0, edit dst: dst.as_mut_slice())
+	if n!=15 or dst[11]!=0 or dst[12]!=0 or dst[13]!=1 or dst[14]!=0: return false
+	var bytes: FixedArray[u8, 50]=fixed_new()
+	let wrote=core_style_binary(src: dst.as_slice().take(11), inverse: dst.as_slice().tail(11), edit dst: bytes.as_mut_slice())
+	if wrote!=50: return false
+	if core_style_translate(compile: false, input: input.as_slice(), bytes: bytes.as_slice(), max_bytes: 49, max_rules: 1, edit dst: dst.as_mut_slice())!=(as_u64(CORE_BUDGET_EXCEEDED)<<32): return false
+	if core_style_translate(compile: false, input: input.as_slice(), bytes: bytes.as_slice(), max_bytes: 50, max_rules: 1, edit dst: dst.as_mut_slice())!=15: return false
+	for i in 0..<11:
+		if input[i]!=dst[i]: return false
+	var raw: FixedArray[u8, 11]=fixed_new()
+	if core_sir_put_value(tag: 31, a: 7, b: 0, c: 0xc0316000, edit dst: raw.as_mut_slice())!=11: return false
+	if core_sir_parse_value(tag: 31, body: raw.as_slice().tail(1).take(9), edit dst: dst.as_mut_slice())!=0: return false
+	if core_sir_parse_value(tag: 31, body: raw.as_slice().tail(1), edit dst: dst.as_mut_slice())!=11: return false
+	return dst[0]==31 and dst[1]==7 and dst[2]==0 and dst[3]==0xc0316000

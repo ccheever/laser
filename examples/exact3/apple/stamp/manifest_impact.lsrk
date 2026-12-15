@@ -55,3 +55,50 @@ pub fn ast_constant(scope, i: u32, edit dst: Slice[u8]) -> u64:
 	if scope!=4 or i!=0 or dst.len<64: return 0
 	for j in 0..<64: dst[j]=AST_CORE_ADMISSION_DIGEST[j]
 	return 64
+
+@export_abi
+pub fn ast_annotation(raw: Slice[u8]) -> u32:
+	if ast_eq(a: raw,b: b"stamp-plist"): return 1
+	if ast_eq(a: raw,b: b"stamp-entitlements"): return 2
+	if ast_eq(a: raw,b: b"stamp-payload"): return 3
+	if ast_eq(a: raw,b: b"native-binary"): return 4
+	if ast_eq(a: raw,b: b"metadata-only"): return 5
+	if ast_eq(a: raw,b: b"scoped"): return 6
+	return 0
+
+// serde's externally tagged unit variants accept either a string or a
+// single property with a null payload. A tag of zero means no variant.
+@export_abi
+pub fn ast_impact_decode(s: Slice[u8]) -> u32:
+	facets fuel
+	var cursor: FixedArray[u32,135]=fixed_new()
+	var raw: FixedArray[u8,18]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	let t=base_pull(s:,edit state: cursor.as_mut_slice())
+	if t==3:
+		if base_pull(s:,edit state: cursor.as_mut_slice())!=5: return 0
+	else:
+		if t!=6: return 0
+	let n=base_unquote(s:,start: cursor[3],edit next: next.as_mut_slice(),edit dst: raw.as_mut_slice())
+	if n<0: return 0
+	if t==3:
+		if base_pull(s:,edit state: cursor.as_mut_slice())!=7: return 0
+		if base_pull(s:,edit state: cursor.as_mut_slice())!=4: return 0
+	if base_pull(s:,edit state: cursor.as_mut_slice())!=0: return 0
+	return ast_annotation(raw.as_slice().take(as_u32(n)))
+
+@export_abi
+pub fn ast_impact_index(index: u64) -> u32:
+	if index>=6: return 0
+	return as_u32(index)+1
+
+@export_abi
+pub fn ast_impact_encode(tag: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if tag==1: return base_quote(s: b"stamp-plist",edit dst:)
+	if tag==2: return base_quote(s: b"stamp-entitlements",edit dst:)
+	if tag==3: return base_quote(s: b"stamp-payload",edit dst:)
+	if tag==4: return base_quote(s: b"native-binary",edit dst:)
+	if tag==5: return base_quote(s: b"metadata-only",edit dst:)
+	if tag==6: return base_quote(s: b"scoped",edit dst:)
+	return -2

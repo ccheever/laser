@@ -1,10 +1,10 @@
-# Game 3D values study
+# Game 3D values and directional shadows
 
 ## Scope
 
 The shared contract is a design for the whole crate. The implementation
-and test claims cover only values. The next independent owners can start
-from the checked layout and GROUPS.tsv. None of the 136 other paths earns
+and test claims cover values and sun. The other owners can start
+from the checked layout and GROUPS.tsv. None of the 129 other paths earns
 credit from running the mixed overlay. The Rust implementation remains
 the shipping reference.
 
@@ -35,8 +35,8 @@ and the Override Data derive. K supplies ordered names, IDs, field numbers,
 widths and values. The adapter projects the returned schema onto the
 shared Rust traits. Game data still supplies generic cursor planning for
 a save with different fields and step for its skipped values. The wire
-comparison tests that dependency explicitly. Rust still provides all
-other groups, core look registration machinery, typed carriers and the
+comparison tests that dependency explicitly. Rust still provides the
+remaining 11 groups, core look registration machinery, typed carriers and the
 renderer. The replay and the integration cover different boundaries.
 
 The manifest in vendor/sources.sha256 pins unchanged copies. Providers
@@ -46,7 +46,7 @@ device, with the required files of game math, game data and base snapshot
 reader and writer primitives and the game math dot product. Their bodies
 are not reimplemented. No local substitute or platform transcendental
 function is used. The origin merge refreshed the available core modules.
-Only the functions used by values are linked into this experiment.
+The joined library also links the math functions reached by the sun group.
 
 ## Differential
 
@@ -125,3 +125,63 @@ control changed by −8.1%. Rust peaked at 2,129,920 bytes and K at
 also showed a slowdown, with equal 2 MiB peaks. Machine contention is
 large. The measurement covers shader preparation alone. It establishes
 neither parity nor a whole-frame cost.
+
+
+## Native readers and adapter failures
+
+The generator in oracle/generated.rs pairs one million deterministic
+byte streams for the Override wire format with one million shader inputs.
+The Rust reference and the K archive live in the same process. Decode and
+skip agree on position and error class. Valid records agree on all fields
+and on the canonical re-encoding. Of the generated records, 350,174 were
+valid. Of the shader inputs, 31,232 were invalid UTF-8. The generator
+also exercised 738 missing-anchor assertions. The harness catches the
+original Rust panic for comparison. The missing-anchor status never
+escapes as a successful edit.
+
+The scratch copy of the generated Rust binding can return a default
+before invoking a named K export. For all-zero defaults the injected
+result instead has one changed field. A separate process runs each fault
+so the unchanged executable, the observed early return and the failing
+Rust comparison are independently required. The first inventory read
+only explicit export annotations. Inspecting the actual generated ABI
+found one additional public helper, g3_values_name. The final sweep
+covers all 72 lead bindings.
+
+## Directional shadows
+
+See [the sun study](sun/research.md) for the fit, shader, registration
+and renderer experiments. The combined build pulls the unchanged
+game-math turn, power, scalar, vector and type definitions it reaches.
+The emitter stores its own WGSL constants. The unmodified Rust source
+is needed for the differential, never for a production K build.
+
+## Local lights
+
+The grid owner uses a bitmap for the deduplicated dirty cells and
+traverses it in numeric order. This avoids a temporary sort. Each
+overfull cell retains the best 15 entries by stable insertion. A
+separate stable merge sort culls and orders lights before truncation.
+The underlying camera transforms, trigonometry and depth powers come
+from the same unchanged game-math files as the sun group.
+
+The differential compiles the private Light, Projection, Grid and
+nearest bodies from the pin. FrameAt is non-exhaustive, so the harness
+lends the two fields those bodies use. A recording FrameData collects
+the complete write stream. Every zero is checked, including contiguous
+runs emitted when a device is rebuilt. The original grid uses four
+u64s per cell. Two u32 lanes per word let K enumerate all 256 indices
+in the same order on both targets. Initial ranking samples missed a
+wrong replacement in the final slot. A pair of weak late arrivals now
+distinguishes it. Isolated changes of the camera origin and exactly
+15 candidates exercise separate branches from resizing and overflow.
+
+The overlay replaces clusters.rs and lamps/illuminance.rs. The test
+observer logs frame inputs, completed work counters and writes, plus
+the visible permutation for oversized light sets. A separate stock
+process replayed 3,524 frames and 403 selections. It agreed on all
+75,130 writes and 66,728,720 bytes. Of 41 development tests, 38
+actually invoked the grid. One rejection exercised only K values
+and two shader-error-bound cases used their own arithmetic. Those
+three do not establish any additional grid coverage. The camera and
+ordered-write experiment makes no claim on the remaining lamp owner.

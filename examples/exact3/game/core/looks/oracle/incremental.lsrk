@@ -30,11 +30,8 @@ fn gc_looks_scene_values(edit s: GcLooks, rows: Slice[u64], order: Slice[u32], r
 // Counter tags follow COUNTERS in the Rust fixture. Saturation is the
 // normal result. Checked addition at exhaustion is the diagnostic seed.
 fn gc_looks_scene_add(edit counters: Slice[u64], at: u32, delta: u64, checked: bool) -> bool:
-	if delta>18446744073709551615-counters[at]:
-		if checked: return false
-		counters[at]=18446744073709551615
-	else:
-		counters[at]=counters[at]+delta
+	if checked and delta>18446744073709551615-counters[at]: return false
+	counters[at]=gc_frames_charge(current: counters[at], delta:)
 	return true
 
 fn gc_looks_scene_incremental(fault: u32, checked: bool, scopes, lookups, pages, probes: u64) -> bool:
@@ -99,7 +96,7 @@ fn gc_looks_scene_abandon(seed: bool) -> bool:
 	if not gc_looks_scene_change(s:, rows: rows.as_slice(), order: order.as_slice(), log: log.as_slice(), count: 2, i: 0, index: 1, kind: 1, look: 1): return false
 	if not gc_looks_scene_change(s:, rows: rows.as_slice(), order: order.as_slice(), log: log.as_slice(), count: 2, i: 1, index: 2, kind: 2, look: 2): return false
 	let hint=gc_looks_resolve(edit s:, rows: rows.as_slice(), order: order.as_slice(), keys: b"", key: gc_looks_test_key(0), slot:, born: abandoned)
-	if hint.found: return seed and hint.scope!=0 and hint.value==22
+	if hint.found: return seed and gc_frames_conflict(different_scope: hint.scope!=0, same_owner: true, instance: false, same_look: true) and hint.value==22
 	if seed or not gc_looks_prepare(edit s:): return false
 	if gc_looks_scene_stage(edit s:, rows: rows.as_slice(), order: order.as_slice(), holes: holes.as_slice(), edit edits: edits.as_mut_slice(), entity: 0, phase: 3)!=0: return false
 	if not gc_looks_scene_commit(edit s:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit holes: holes.as_mut_slice(), edits: edits.as_slice(), edit log: log.as_mut_slice(), pending: 0): return false

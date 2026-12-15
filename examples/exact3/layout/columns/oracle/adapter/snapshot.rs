@@ -400,6 +400,10 @@ impl Bridge {
             }
         }
         if let Some(record) = c.arena.column_record(c.node) {
+            // Validate the graph loan before dereferencing any retained id.
+            if record.node != c.node || !c.arena.contains(record.content) {
+                return Ok(());
+            }
             let old = self.boxes;
             self.row(
                 c,

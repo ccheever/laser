@@ -2,6 +2,7 @@ set -euo pipefail
 d="$TMPDIR"
 export TMPDIR="$d" SHAPE_ABI="$d/native"
 python3 oracle/adapter/workspace.py
+adapter="$PWD/oracle/adapter"
 cd "$d/integrated"
 digest=$(shasum -a 256 "$SHAPE_ABI/library.o" | cut -d' ' -f1)
 cp "$SHAPE_ABI/library.o" "$SHAPE_ABI/$digest.o"
@@ -16,3 +17,4 @@ for package in exact-layout-shapes exact-layout-block; do
     grep 'test result:' "$log"
     grep -c 'shapes-k band' "$log"
 done
+python3 "$adapter/bypass.py"

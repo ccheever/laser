@@ -1,0 +1,90 @@
+// Table backing is [live count, ids...]. The host supplies a parallel
+// array of opaque payloads. K chooses the insertion/removal slot.
+@export_abi
+pub fn ls_lookup(ids: Slice[u64], id: u64) -> u32:
+	facets fuel
+	for i in 1..<ids.len:
+		if ids[i]==id: return i
+	return 0
+
+@export_abi
+pub fn ls_table(edit ids: Slice[u64], op: u32, id: u64) -> u32:
+	facets fuel
+	let count=as_u32(ids[0])
+	let at=ls_lookup(ids: ids.take(count+1), id:)
+	if op==0: return at
+	if op==1:
+		if at!=0: return at
+		if count+1>=ids.len: return 0
+		ids[count+1]=id
+		ids[0]+=1
+		return count+1
+	if at==0: return 0
+	for i in at..<count: ids[i]=ids[i+1]
+	ids[0]=as_u64(count-1)
+	return at
+
+// Session words are destroyed and last issued id. Reserve no id until
+// all fallible OS work has succeeded.
+@export_abi
+pub fn ls_session(edit session: Slice[u64], op: u32, tcp, unix_count: u64) -> u64:
+	if op==0: return session[0]
+	if op==1:
+		if session[0]!=0: return 0
+		session[1]+=1
+		return session[1]
+	if op==2: session[0]=1
+	if op==3: return tcp+unix_count
+	if op==4: return session[1]+1
+	if tcp!=0: return 1
+	if unix_count!=0: return 2
+	return 0
+
+// 1 inspect, 2 unlink, 3 clear stage, 4 mkdir, 5 bind,
+// 6 chmod, 7 inspect again, 8 rename, 9 remove stage, 10 publish.
+// Job retains the first failure through best-effort removal.
+@export_abi
+pub fn ls_unix(edit job: Slice[u32], path: Slice[u8], parent, file, exists, link, failed: bool) -> u32:
+	facets fuel
+	let p=job[0]
+	var next=p+1
+	if p==0:
+		if path.len==0 or path[0]!=47 or base_find(s: path, needle: b"..", start: 0)>=0: return 11
+		if not parent: return 12
+		if not file: return 13
+	if p==1:
+		if link: return 14
+		if not exists: next=3
+	if p==4 and failed: return 15
+	if (p==5 or p==6 or p==8) and failed:
+		job[1]=15
+		next=9
+	if p==7 and link:
+		job[1]=14
+		next=9
+	if p==9 and job[1]!=0: return job[1]
+	job[0]=next
+	return next
+
+@export_abi
+pub fn ls_mode(directory: bool) -> u32:
+	if directory: return 448
+	return 384
+
+@export_abi
+pub fn ls_line(phase: u32, failed: bool) -> u32:
+	if failed: return 0
+	return phase+1
+
+@export_abi
+pub fn ls_reduce(operation, host: Slice[u8], id, port: u64, edit result: Slice[u64]) -> u32:
+	if operation.len==13 and operation.eq_at(0,b"closeListener"): return 2
+	if operation.len!=12 or not operation.eq_at(0,b"bindLoopback"): return 0
+	let family=ls_family(ls_host(host))
+	if family==0: return 3
+	var chosen=port
+	if chosen==0: chosen=40000+%id
+	result[0]=as_u64(family)
+	result[1]=chosen&65535
+	result[2]=id+%1
+	return 1

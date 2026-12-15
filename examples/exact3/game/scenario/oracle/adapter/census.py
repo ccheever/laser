@@ -9,6 +9,12 @@ use k::LaserError;
 thread_local! {
     static ENTERED: std::cell::RefCell<std::collections::BTreeSet<&'static str>> = Default::default();
 }
+fn skipped(name:&str)->bool{
+    static SKIP:std::sync::OnceLock<Option<String>>=std::sync::OnceLock::new();
+    let selected=SKIP.get_or_init(||std::env::var("SC_SKIP_K").ok()).as_deref()==Some(name);
+    if selected {eprintln!("SC_BYPASS {name}");}
+    selected
+}
 fn observe(name:&'static str){
     if std::thread::current().name()==Some("main"){
         if let Some(path)=std::env::var_os("SC_CLI_TRACE"){
@@ -27,7 +33,7 @@ fn observe(name:&'static str){
 '''
     for head,name,params in re.findall(r'^(pub fn (sc_\w+)\((.*?)\) -> Result<.*?>) \{',src,re.M):
         args=','.join(p.split(':')[0].strip() for p in params.split(','))
-        code+=head+' {\n    let result=k::'+name+'('+args+');\n'
+        code+=head+' {\n    if skipped("'+name+'"){return Err(LaserError::Fail(9709));}\n    let result=k::'+name+'('+args+');\n'
         code+='    observe("'+name+'");\n    result\n}\n'
     out.write_text(code)
     return out

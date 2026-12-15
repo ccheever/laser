@@ -117,3 +117,15 @@ fn cl_tx_replay_template(data, rows, props: Slice[u8], mode: u32) -> bool:
       if d[d[at+3]+5]==2: return mode==1
       return mode==2
   return false
+
+fn cl_tx_replay_vertical(data, expr: Slice[u8], expected: u32) -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,96]=fixed_new()
+  let n=cl_tx_words(bytes: expr, edit dst: rows.as_mut_slice())
+  return cl_chrome_vertical(data:, expr: rows.as_slice().take(n))==expected
+
+fn cl_tx_replay_loop(data, expr: Slice[u8], expected: u32) -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,96]=fixed_new()
+  let n=cl_tx_words(bytes: expr, edit dst: rows.as_mut_slice())
+  return cl_chrome_loop(data:, expr: rows.as_slice().take(n), slot: b"nav")==expected

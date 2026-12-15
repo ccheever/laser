@@ -1,0 +1,31 @@
+(x&63)|128 => (x&63)|64
+(x&15)|64 => (x&15)|32
+n: 7) => n: 6)
+state[12]+%1 => state[12]+%2
+nonce[i]=label[i] => nonce[i]=0
+sha256_digest(msg: data) => sha256_digest(msg: b"")
+0xcbbb9d5dc1059ed8 => 0xcbbb9d5dc1059ed9
+0x6a09e667f3bcc908 => 0x6a09e667f3bcc909
+state[12]=state[12]+%1 => state[12]=state[12]+1
+if dst.len<32: return 0 => if dst.len<=32: return 0
+if dst.len<32: return 0 => if dst.len<31: return 0
+if dst.len<size: return 0 => if dst.len<=size: return 0
+if state.len!=33 or state[32]>64: return false => if state.len!=33: return false
+if state.len!=33 or state[32]>64: return false => if state.len!=33 or state[32]>65: return false
+w[15]=total<<3 => w[15]=len<<3
+block[56+i]=as_u8((total<<3) => block[56+i]=as_u8((len<<3)
+if last: pad=72 => if last: pad=71
+if last: pad=144 => if last: pad=143
+if (data.len&127)!=0: return false => if (data.len&63)!=0: return false
+if state.len!=8 or (before&127)!=0: return false => if state.len!=8 or (before&63)!=0: return false
+if state.len!=8 or (before&127)!=0: return false => if state.len<8 or (before&127)!=0: return false
+if bytes.len!=16 or dst.len<36: return 0 => if bytes.len!=16 and dst.len<36: return 0
+if bytes.len!=16 or dst.len<36: return 0 => if false: return 0
+if key.len!=32 or nonce.len!=12 or state.len!=33: return false => if key.len!=32 and nonce.len!=12 or state.len!=33: return false
+if key.len!=32 or nonce.len!=12 or state.len!=33: return false => if key.len!=32 or nonce.len!=12 and state.len!=33: return false
+if key.len!=32 or nonce.len!=12 or state.len!=33: return false => if key.len!=32 or nonce.len!=12 or state.len!=33: return true
+if key.len!=32 or nonce.len!=12 or state.len!=33: return false => if false: return false
+state[0]!=0x61707865 or state[1]!=0x3320646e => state[0]!=0x61707865 and state[1]!=0x3320646e
+state[1]!=0x3320646e or state[2]!=0x79622d32 => state[1]!=0x3320646e and state[2]!=0x79622d32
+state[2]!=0x79622d32 or state[3]!=0x6b206574 => state[2]!=0x79622d32 and state[3]!=0x6b206574
+        if pos<lead: =>         if false:

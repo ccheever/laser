@@ -7,7 +7,7 @@
         let mut status=0;
         let mut error=None;
         loop{
-            op=delivery_k::handoff::del_inspect(&mut job,op,status,index.len() as u32).unwrap();
+            op=delivery_k::handoff::del_inspect(&mut job,op,status,crate::packet::count32(index.len())?).unwrap();
             match op{
                 5=>return Ok(missing),6=>return Err(error.unwrap()),_=>{}
             }

@@ -1,0 +1,104 @@
+// The targets carry only an index. Equal indices collapse, so we need
+// neither the general stable permutation nor its second allocation.
+fn gc_frames_sift(edit ids: Slice[u32], start, stop: u32) -> u64:
+	facets fuel
+	var root=start
+	var compared: u64=0
+	while root<stop/2:
+		var child=root*2+1
+		if child+1<stop:
+			compared+=1
+			if ids[child]<ids[child+1]: child+=1
+		compared+=1
+		let parent=ids[root]
+		if parent>=ids[child]: break
+		ids[root]=ids[child]
+		ids[child]=parent
+		root=child
+	return compared
+
+record GcFramesOrder:
+	count: u32
+	comparisons: u64
+
+@export_abi
+pub fn gc_frames_order(edit ids: Slice[u32], force: bool) -> GcFramesOrder:
+	facets fuel
+	let n=ids.len
+	var sort=force
+	for i in 1..<n:
+		if ids[i-1]>ids[i]:
+			sort=true
+			break
+	var comparisons: u64=0
+	if sort:
+		var p=n/2
+		while p>0:
+			p=p-1
+			comparisons+=gc_frames_sift(edit ids:, start: p, stop: n)
+		var end=n
+		while end>1:
+			end=end-1
+			let last=ids[end]
+			ids[end]=ids[0]
+			ids[0]=last
+			comparisons+=gc_frames_sift(edit ids:, start: 0, stop: end)
+	var count: u32=0
+	for i in 0..<n:
+		if count==0 or ids[count-1]!=ids[i]:
+			ids[count]=ids[i]
+			count+=1
+	return GcFramesOrder(count:, comparisons:)
+
+@export_abi
+pub fn gc_frames_sparse(cross, whole, member, force: bool, pages, world: u64) -> bool:
+	if cross or whole or member or force: return false
+	if world==0: return false
+	return pages<=(world-1)/2048
+
+// Append one new index at most once even when many reads select it.
+fn gc_frames_target(edit ids: Slice[u32], count, index: u32) -> u32:
+	facets fuel
+	for i in 0..<count:
+		if ids[i]==index: return count
+	if count==ids.len: return GC_FRAMES_WORLD
+	ids[count]=index
+	return count+1
+
+// Membership uses its own column marks. A full pass includes old
+// members too, so departures still receive an empty run.
+fn gc_frames_targets(edit p: GcPresent, s: GcFramesScopes, old, marks: Slice[u64], members: Slice[u32], column: u32, always: bool, edit ids: Slice[u32]) -> u32:
+	facets fuel
+	if p.status!=0: return 0
+	if p.turn==0 or s.entries>old.len/4 or marks.len%3!=0:
+		let _=gc_frames_refuse(edit p:, code: 3)
+		return 0
+	let group=p.turn-1
+	let full=gc_frames_full(always:, all: p.all, initialized: p.fixed)
+	var count: u32=0
+	if full:
+		for i in 0..<members.len:
+			count=gc_frames_target(edit ids:, count:, index: members[i])
+			if count==GC_FRAMES_WORLD: break
+	else:
+		let changes=marks.len/3
+		for i in 0..<changes:
+			let at=i*3
+			if marks[at]==as_u64(GC_READ_ROW) and marks[at+1]==as_u64(column):
+				count=gc_frames_target(edit ids:, count:, index: as_u32(marks[at+2]))
+				if count==GC_FRAMES_WORLD: break
+	let n=s.entries
+	for i in 0..<n:
+		if count==GC_FRAMES_WORLD: break
+		let at=i*4
+		if (old[at]>>32)!=as_u64(group): continue
+		let tag=as_u32(old[at+1])
+		if full and tag!=GC_FRAMES_MEMBER: continue
+		if not full and not gc_frames_woken(s:, now: p.clock, revision: p.revision, reset: p.reset, tag:, a: old[at+2], b: old[at+3], marks:): continue
+		count=gc_frames_target(edit ids:, count:, index: as_u32(old[at]))
+	if count==GC_FRAMES_WORLD:
+		let _=gc_frames_refuse(edit p:, code: 2)
+		return 0
+	let result=gc_frames_order(edit ids: ids.take_mut(count), force: false)
+	p.comparisons=gc_frames_charge(current: p.comparisons, delta: result.comparisons)
+	return result.count

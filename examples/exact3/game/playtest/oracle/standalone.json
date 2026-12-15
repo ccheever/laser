@@ -1,0 +1,15 @@
+{
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "library_sha256": "af240dce91ae6b191f0cdf6843afafbb1749bfa9b746039b1264556f1423ceaf",
+  "rust_tree": false,
+  "commands": [
+    {
+      "cmd": "$LASER build $WORK/pt.lsrk --release --lean --static-lib $WORK/libpt.a --emit-abi $WORK/abi",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER build $WORK/pt.lsrk --release --lean --target=wasm32 -o $WORK/pt.wasm",
+      "status": 0
+    }
+  ]
+}

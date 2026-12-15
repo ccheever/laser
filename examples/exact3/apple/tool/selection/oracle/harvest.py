@@ -4,6 +4,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from fixtures import scene_inputs
 
 def harvest(work, root):
     tree = work / "exact3"
@@ -15,6 +16,30 @@ def harvest(work, root):
     examples = app / "examples"
     (examples / "at_inputs.in").write_text("{\n" + source[start:end] +
         "    (bound, submitted, pad_without_handler, pad_with_handler, no_fields)\n}\n")
+    password = source.index("let password = contract::compile(", source.index("fn ordinary_bound_editors"))
+    begin = source.index("contract::compile(", password)
+    end = source.index(".unwrap();", begin) + len(".unwrap()")
+    (examples / "at_password.in").write_text(source[begin:end])
+    selection = (app / "src/selection.rs").read_text()
+    excerpts = []
+    for name in ["fn required_rows(", "pub(crate) fn opener(", "fn scan_required_links(", "pub(crate) fn native_property(", "fn ancestor_nodes(",
+                 "pub(crate) fn image_control_hit(", "fn control_kind(",
+                 "pub(crate) fn select_control(", "pub(crate) fn slider(",
+                 "pub(crate) fn switch_control(", "pub(crate) fn date_picker("]:
+        start = selection.index(name)
+        end = selection.index("\n}", start) + 2
+        excerpts.append(selection[start:end])
+    canvas = (app / "src/selection/canvas.rs").read_text()
+    for name in ["pub(crate) fn app_drawers_requested(", "fn check_canvas_colour("]:
+        start = canvas.index(name)
+        end = canvas.index("\n}", start) + 2
+        excerpts.append(canvas[start:end])
+    (examples / "at_property.in").write_text("\n".join(excerpts) + "\n")
+    scene_inputs(app, examples)
+    shutil.copyfile("oracle/adapter/views.rs", examples / "at_views.in")
+    shutil.copyfile("oracle/links.rs", examples / "at_links.in")
+    (examples / "at_link_words.in").write_text(Path("oracle/links.rs").read_text().split("fn link_record(")[0])
+    shutil.copyfile("oracle/generated_links.rs", examples / "at_generated_links.in")
     shutil.copyfile("oracle/reference.rs", examples / "at_selection.rs")
     cmd = ["cargo", "run", "--offline", "--locked", "-p", "exact-apple-tool", "--example", "at_selection"]
     log = work / "selection/harvest.log"

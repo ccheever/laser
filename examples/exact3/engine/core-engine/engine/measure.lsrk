@@ -1,0 +1,35 @@
+// A host may measure a native widget only on its accepted mount.
+// Borrow the receiver's sorted revision list without copying it.
+@export_abi
+fn ce_measure_lookup(flight: bool, refused: Slice[u64], revision: u64) -> bool:
+	facets no_gc, fuel
+	if flight: return false
+	var lo: u32=0
+	var hi=refused.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if refused[mid]<revision: lo=mid+1
+		else: hi=mid
+	return lo==refused.len or refused[lo]!=revision
+
+// The displayed-target owner may check two snapshots during recovery.
+// Revalidate each supplied target against the corresponding snapshot.
+@export_abi
+fn ce_measure_revision(revision, shown: u64) -> bool:
+	return revision!=0 and revision==shown
+
+@export_abi
+fn ce_measure_item(found: bool, kind, native: u32, actual, wanted: u64) -> bool:
+	return found and kind==native and actual==wanted
+
+// Positive finite binary32 encodings include subnormals. Target failure
+// precedes measurement refusal and measurement refusal precedes teardown.
+// 0 dropped, 1 refused, 2 ended, 3 set intrinsic, 4 publish change.
+@export_abi
+fn ce_measure_next(displayed, session: bool, width, height: u32, applied, success: bool) -> u32:
+	if not displayed: return 0
+	if width==0 or width>=0x7f800000 or height==0 or height>=0x7f800000: return 1
+	if not session: return 2
+	if not applied: return 3
+	if not success: return 1
+	return 4

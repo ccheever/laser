@@ -1,0 +1,101 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": true,
+  "rungs": {
+    "1": {
+      "lifecycle": {
+        "commands": [
+          "laser verify lifecycle.lsrk --lean --target=native64 --json",
+          "laser build lifecycle.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/liblifecycle.a",
+          "laser verify lifecycle.lsrk --lean --target=wasm32 --json",
+          "laser build lifecycle.lsrk --lean --target=wasm32 --release -o lifecycle.wasm"
+        ],
+        "native64": {
+          "approved": 215,
+          "residual": 178
+        },
+        "wasm32": {
+          "approved": 215,
+          "residual": 178
+        }
+      }
+    },
+    "2": {
+      "lifecycle": {
+        "commands": [
+          "laser test lifecycle_test.lsrk",
+          "repeat for each source mutation",
+          "laser build lifecycle_test.lsrk --lean --target=wasm32 --release -o lifecycle_test.wasm",
+          "node oracle/wasm_test.js lifecycle_test.wasm"
+        ],
+        "tests": 23,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "session tag",
+          "reserve sentinel",
+          "double or copy",
+          "maximum growth",
+          "empty log end",
+          "truncated session",
+          "session cursor",
+          "session turn",
+          "session verdict",
+          "session payload",
+          "session short loan",
+          "session growth",
+          "refused revision",
+          "flight before lookup",
+          "zero revision",
+          "native generation",
+          "native kind",
+          "subnormal height",
+          "infinite width",
+          "layout refused"
+        ],
+        "wasm_tests": 23,
+        "observations": 403,
+        "measurements": 634
+      }
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "commands": [
+    "rustc --version",
+    "read compiler-pin and exact3-pin",
+    "sha256sum $LASER"
+  ],
+  "coverage": {
+    "0": {
+      "files": 90,
+      "lines": 48571
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 26,
+      "lines": 12829
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
+  "files": 116,
+  "lead_revision": "33edb4707",
+  "scope": "Pinned measurement fixture against adapter and both K targets with committed engine trace",
+  "k_sha256": "cac6801c088c25986910bf82eb67ab57413b7de5a25523d8b0783bb3ac264999"
+}

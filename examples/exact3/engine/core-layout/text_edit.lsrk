@@ -41,8 +41,10 @@ fn cl_line(edit hist: Slice[u32], count, length: u32) -> u32:
 		else: high=middle
 	let at=low*2
 	if low<count and hist[at]==length:
+		if hist[at+1]==4294967295: return 4294967295
 		hist[at+1]=hist[at+1]+1
 		return count
+	if count>=hist.len/2: return 4294967295
 	var j=count*2
 	while j>at:
 		hist[j]=hist[j-2]
@@ -65,13 +67,19 @@ pub fn cl_copy_edit(value: Slice[u8], grid: bool, edit state: Slice[u32], edit h
 	if start>value.len: return 3
 	if grid and hist.len<cl_hist_words(value.len): return 2
 	if grid and value.len==4294967295: return 2
-	if start==value.len and state[4]!=0:
+	if state[5]>state[4] or state[4]>hist.len/2: return 3
+	if state[1]>start or state[2]>start or state[3]>1: return 3
+	if start==value.len:
+		if not grid: return 3
 		let remaining=state[4]-state[5]
 		if remaining>128:
 			state[5]=state[5]+128
 			return 0
 		state[5]=state[4]
 		return 1
+	if state[5]!=0 or state[4]>start: return 3
+	if not grid and state[4]!=0: return 3
+	if grid and state[4]>=hist.len/2: return 3
 	var n=value.len-start
 	if n>4096:
 		n=4096
@@ -97,6 +105,7 @@ pub fn cl_copy_edit(value: Slice[u8], grid: bool, edit state: Slice[u32], edit h
 		if (as_u32(byte)&192)==128: continue
 		if byte==10:
 			count=cl_line(edit hist:, count:, length:)
+			if count==4294967295: return 3
 			length=0
 		else: length+=1
 		if byte==9 or byte==10 or byte==13 or byte==32:
@@ -106,11 +115,13 @@ pub fn cl_copy_edit(value: Slice[u8], grid: bool, edit state: Slice[u32], edit h
 			collapsed+=1
 			inside=1
 	let end=start+n
-	state[0]=end
 	if not grid:
+		state[0]=end
 		if end==value.len: return 1
 		return 0
 	if end==value.len: count=cl_line(edit hist:, count:, length:)
+	if count==4294967295: return 3
+	state[0]=end
 	state[1]=length
 	state[2]=collapsed
 	state[3]=inside

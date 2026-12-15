@@ -261,9 +261,12 @@ pub fn cp_clocks_effect(op: u64, step: u32, role: bool) -> u32:
 @export_abi
 pub fn cp_clocks_layout(rows: Slice[u64], writes: u64, edit sizes: Slice[u32]) -> u32:
 	if sizes.len!=3 or rows.len==0 or rows[0]>as_u64(cp_clocks_capacity(rows)): return 2
-	let limit=as_u64(0xffffffff/CP_CLOCKS_BYTES)
-	if writes>limit or rows[0]>limit-writes: return 1
-	let n=as_u32(rows[0]+writes)
+	// Repeated writes cannot create additional live slots. Allow a full
+	// generation of incoming ids alongside the unpruned old snapshot.
+	var incoming: u64=65536
+	if writes<incoming: incoming=writes
+	if rows[0]>65536: return 2
+	let n=as_u32(rows[0]+incoming)
 	sizes[0]=1+CP_CLOCKS_WORDS*n
 	sizes[1]=CP_CLOCKS_BYTES*n
 	sizes[2]=1+6*n
@@ -332,3 +335,11 @@ pub fn cp_clocks_advance(rows, effects: Slice[u64], edit cursor: Slice[u64], rol
 		if cmd!=0: return cmd
 	if effects[0]!=0: return 11
 	return 0
+
+// A turn can mention many retired generations. Only live ids may
+// consume new storage. Pruning also covers implicit ancestor removals.
+@export_abi
+pub fn cp_live_times_observe(edit rows: Slice[u64], edit bytes: Slice[u8], id: u64, live: bool, op: u32, present: bool, bits: u64, text: Slice[u8]) -> u32:
+	if not live:
+		return cp_live_times_write(edit rows:, edit bytes:, id:, op: 3, present: false, bits: 0, text: b"")
+	return cp_live_times_write(edit rows:, edit bytes:, id:, op:, present:, bits:, text:)

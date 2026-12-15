@@ -61,3 +61,30 @@ pub fn eo_page(edit state: Slice[u64], event: u32, value: u64, number: u32, fina
 		if state[5]>state[4]: state[4]=state[5]
 		return 2
 	return 0
+
+// Body cursors start with an empty history. Link cursors enter the
+// resolved request URL, falling back to the original spelling on error.
+@export_abi
+pub fn eo_first(body, attempted, resolved: bool) -> u32:
+	if body: return 0
+	if not attempted: return 1
+	if resolved: return 2
+	return 3
+
+// Completion of the dependency decoder. Only an anonymous row
+// failure requires re-reading the body with the ordinary decoder.
+@export_abi
+pub fn eo_page_result(failure: u32, field, ranked: bool) -> u32:
+	if failure==0: return 1+as_u32(ranked)
+	if failure==1:
+		if field: return 3
+		return 4
+	if failure==2: return 5
+	if failure==3: return 6
+	if failure==4: return 7
+	return 8
+
+// Select recovery for the three store refusals that require it.
+@export_abi
+pub fn eo_recover(port: bool, kind: u32) -> bool:
+	return port and (kind==1 or kind==2 or kind==3)

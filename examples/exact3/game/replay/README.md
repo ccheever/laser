@@ -26,7 +26,7 @@ A handle belongs to its publisher until commit or explicit retirement.
 | Frame::Arguments, Messages, Player, tick, ordinal, events | GrFrameView, frame_view, frame_bytes, frame_validate, category | K computes tags, spans and validation. Rust retains typed InputEvent slices. |
 | Header fields identity, schema, input_shapes, tick_rate, seed, chance, initial_arguments, start_tick, end_tick, hash_every, checkpoint_every, chain_version | GrCapsule, schema, header_at, emit_next, replay_contract, shape_match | K selects fields and compares the contract. The adapter holds the original typed header and core description. |
 | Record fields tick, frames, hash, emitted, chain | GrRecordView, chain, record_order, interval_facts | K computes the chain and checks boundary facts. Rust retains the record graph. |
-| Capsule, header, records, end_tick, pending, crashed | GrCapsule, lookup, lookup_answer, input_gate, inspect_slot, validation, validate_record, validate_end, folded | K checks reserved topics, orders save inspections and checks sparse lookup and folds. Rust owns original bytes, payloads and core save inspection. |
+| Capsule, header, records, end_tick, pending, crashed | GrCapsule, lookup, lookup_answer, pending_gate, input_gate, inspect_slot, validation, validate_record, validate_end, folded | K checks reserved topics, orders save inspections and checks sparse lookup and folds. Rust owns original bytes, payloads and core save inspection. |
 | Capsule::encode, decode, decode_trusting_counts in debug | GrParts, GrEmit, next, count, part, frame_open, checkpoints, write_part, emit_start, emit_next, encode | K selects parsing and emission actions, validates spans, sorts saves and seals the output. Rust projects typed parts and test options. |
 | Capsule::to_text, from_text | GrLine, GrTextPart, write_line, line, text_header, text_span, text_frame, identity, escape, unescape | K owns line syntax and budgets. The event walker uses fingerprint for the two input configurations and consumes the enum index and numeric atoms. The bridge supplies typed field conversions and event labels. |
 | HASH_INTERVAL_CEILING, MAX_CAPSULE_BYTES, MAX_CAPSULE_TEXT | GR_HASH_INTERVAL_CEILING, GR_MAX_CAPSULE_BYTES, GR_MAX_CAPSULE_TEXT | Immutable protocol limits. |
@@ -113,7 +113,7 @@ The probe joins the copy under test and runs the reachable committed
 vector batches using the native entry point. The [results](oracle/independent.tsv)
 cover 40 mutations per implementation file, including partial files.
 [Equivalent changes](mutation-survivors.tsv) also include earlier samples.
-The separate 119 targeted controls in check.sh
+The separate 120 targeted controls in check.sh
 require a failed assertion in the named three-arm batch.
 
 ## Portability and scope
@@ -125,8 +125,8 @@ platform math. Parsed NaNs compare by class. All other parsed float
 bits must agree, including signed zeros. Emitted wire bytes and rendered
 text must match exactly. Cargo supplies its own artifact paths as JSON.
 
-The differential harness has 4,160 lines (2,175 Rust, 1,326 K tests,
-529 Python, 11 JavaScript and 119 mutation specifications). The adapter
-has 2,598 lines (1,862 Rust and 736 Python). check.sh adds 31 lines.
+The differential harness has 4,185 lines (2,175 Rust, 1,350 K tests,
+529 Python, 11 JavaScript and 120 mutation specifications). The adapter
+has 2,609 lines (1,873 Rust and 736 Python). check.sh adds 31 lines.
 The 1,643 vector rows, mutation outcomes, generated bindings, overlay
 and all harness code are excluded from the port count.

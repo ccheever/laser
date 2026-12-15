@@ -164,7 +164,7 @@ pub fn loader_fault_action(action: u32, actions: Slice[u64], edit selection: Sli
 		selection[2]=actions[p+3]
 	return tag
 
-// The caller passes the URL or the platform's Debug spelling of headers.
+// The caller passes the URL or headers rendered by loader_debug_headers.
 @export_abi
 pub fn loader_fault_message(tag: u32, status: u64, text: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel

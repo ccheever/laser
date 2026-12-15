@@ -6,6 +6,9 @@ def literal(data):
 
 
 def headers():
+    print("""pub fn test_gc_saves_count() -> bool:
+	return gc_saves_fits(0) and gc_saves_fits(4294967295) and not gc_saves_fits(4294967296) and not gc_saves_fits(18446744073709551615)
+""")
     for i, line in enumerate(Path('heads.tsv').read_text().splitlines()):
         raw, expected = line.split('\t')
         print(f'pub fn test_gc_saves_head_{i}() -> bool:')
@@ -51,3 +54,7 @@ if __name__ == '__main__':
             if int(n)<=256:
                 print(f'pub fn test_gc_saves_work_{n}_{scan}() -> bool:')
                 print(f'\treturn gc_saves_test_work(n: {n}, scan: {scan}, work: {work})')
+    from limits import input_limits, parse_limits, write_limits, digest_limits
+    for name,run in [('parse',parse_limits),('inspect',input_limits),('write',write_limits),('digest',digest_limits)]:
+        if group in ('all',name):
+            run(literal)
