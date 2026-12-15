@@ -232,3 +232,23 @@ byte loan and floating record trials. Record arrays remain a
 frequent reason to author flattened data. The performance
 [follow-up](0044-performance-control.research.md) separates source
 claims, object observations and adoption evidence.
+
+## Record storage in the next request list
+
+[observed] On port/exact3 at dafe3507f request 18 groups five
+distinct limitations and reports 14 affected lanes. The current
+[record slice trial](0040.002.000-nested-row-slices.rfc.md)
+addresses the loaned slice. In layout/shapes at 57ddbe47c,
+exclusions.lsrk builds four points as eight i32 elements. The
+sh_edge function in polygon.lsrk multiplies an index by two,
+wraps the last pair to zero, and loads four coordinates. This is
+a real caller for initialized local rows and read-only lending.
+The input boundary of the full subsystem still uses packed words.
+
+[inferred] Test a local FixedArray of ordinary numeric rows before
+changing record fields, owner layouts or stack policy. Require
+useful work beyond a declaration and a read of zero. Compare
+the polygon edge operation and its four-point caller against the
+current port and Rust with equal visibility. A representation that
+requires packing at every API call can lose in the integrated case.
+See the [local storage trial](0040.002.001-local-record-arrays.rfc.md).
