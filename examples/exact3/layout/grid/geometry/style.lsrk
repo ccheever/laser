@@ -1,0 +1,50 @@
+const GD_CONTENT_START: u32=0
+const GD_CONTENT_END: u32=1
+const GD_CONTENT_CENTER: u32=2
+const GD_CONTENT_BETWEEN: u32=3
+const GD_CONTENT_AROUND: u32=4
+const GD_CONTENT_EVENLY: u32=5
+const GD_CONTENT_STRETCH: u32=6
+
+fn gd_as_self(value: u32) -> u32:
+	if value==LA_ALIGN_ITEMS_FLEX_START: return LA_ALIGN_SELF_START
+	if value==LA_ALIGN_ITEMS_FLEX_END: return LA_ALIGN_SELF_END
+	return value+1
+
+fn gd_flag(value: bool) -> u8:
+	if value: return 1
+	return 0
+
+fn gd_resolve_alignment(value: LaGridAlignment, fallback, axis: u32, parent, child: LaWriting) -> GdAlignment:
+	var align=value.align_self
+	var safe=value.safe
+	if value.tag==LA_GRID_ALIGNMENT_STANDARD:
+		if align==LA_ALIGN_SELF_AUTO: align=fallback
+		safe=false
+	else if value.tag==LA_GRID_ALIGNMENT_SAFE:
+		safe=true
+	else:
+		let physical=axis^as_u32(gd_flag(la_writing_mode_is_vertical(parent.mode)))
+		let backwards=la_ends_low(axis: physical, writing: parent)
+		var at_end=false
+		if value.tag==LA_GRID_ALIGNMENT_SELF_START or value.tag==LA_GRID_ALIGNMENT_SELF_END:
+			let reversed=backwards!=la_ends_low(axis: physical, writing: child)
+			at_end=reversed!=(value.tag==LA_GRID_ALIGNMENT_SELF_END)
+		else:
+			// Left/right are physical only along the container's inline axis.
+			at_end=axis==0 and (backwards!=(value.tag==LA_GRID_ALIGNMENT_RIGHT))
+		align=LA_ALIGN_SELF_START
+		if at_end: align=LA_ALIGN_SELF_END
+	return GdAlignment(align_self: align, safe: gd_flag(safe))
+
+fn gd_content_align_from_justify_content(v: u32) -> u32:
+	if v==LA_JUSTIFY_CONTENT_NORMAL or v==LA_JUSTIFY_CONTENT_STRETCH: return GD_CONTENT_STRETCH
+	if v==LA_JUSTIFY_CONTENT_FLEX_START or v==LA_JUSTIFY_CONTENT_START: return GD_CONTENT_START
+	if v==LA_JUSTIFY_CONTENT_FLEX_END or v==LA_JUSTIFY_CONTENT_END: return GD_CONTENT_END
+	return v-3
+
+fn gd_content_align_from_align_content(v: u32) -> u32:
+	if v==LA_ALIGN_CONTENT_NORMAL or v==LA_ALIGN_CONTENT_STRETCH: return GD_CONTENT_STRETCH
+	if v==LA_ALIGN_CONTENT_BASELINE or v==LA_ALIGN_CONTENT_FLEX_START or v==LA_ALIGN_CONTENT_START: return GD_CONTENT_START
+	if v==LA_ALIGN_CONTENT_LAST_BASELINE or v==LA_ALIGN_CONTENT_FLEX_END or v==LA_ALIGN_CONTENT_END: return GD_CONTENT_END
+	return v-4

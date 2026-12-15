@@ -32,3 +32,6 @@ The initial map is a contract. See coverage.csv for what is implemented.
 Run ./check.sh with the environment in PORTING.md, or ./check.sh bench
 for the physical alignment workload. Compare equal checksum batches on
 alternating sides, retaining raw elapsed times and process peak RSS.
+
+The alignment checkpoint has 71 lines of Rust adapter and 38 lines of
+Rust capture/fixtures. These and the replay runner are scaffolding.

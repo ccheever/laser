@@ -1,0 +1,76 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "$LASER build $WORK/geometry.lsrk --target=native64 --release --lean --emit-abi $WORK --static-lib $WORK/libgd.a --json",
+    "$LASER build $WORK/geometry.lsrk --target=wasm32 --release --lean -o $WORK/geometry.wasm --json",
+    "cargo test --offline --locked -p exact-layout-grid -- --test-threads=1 --include-ignored",
+    "$LASER test $WORK/replay.lsrk --json",
+    "node oracle/wasm.mjs $WORK/geometry.wasm oracle/vectors.bin",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "$LASER test $WORK/mutant.lsrk --json",
+    "cargo test --offline --locked -p exact-layout-grid -- --test-threads=1 --include-ignored",
+    "cargo test --offline --locked -p exact-layout-block -- --test-threads=1"
+  ],
+  "passed": true,
+  "rung1": {
+    "sha256": "edc07d9bc8e881f54f3a5599db7919eb1bab6f622009a8ee94150a49d19c7675",
+    "native64": {
+      "approved": 192,
+      "residual": 54
+    },
+    "wasm32": {
+      "approved": 192,
+      "residual": 54
+    }
+  },
+  "capture": {
+    "passed": 66,
+    "failed": 0,
+    "ignored": 0
+  },
+  "rung2": {
+    "tests": 24,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": 449,
+    "wasm": 449,
+    "by_operation": {
+      "1": 9,
+      "2": 418,
+      "3": 10,
+      "4": 12
+    },
+    "sha256": "2d98afedb129bd4d7bd13dd8445fb5f5430bc0d001374c909a3640782ed42228",
+    "refused": [
+      "1\tITEMS_FLEX_START: return LA_ALIGN_SELF_START\tITEMS_FLEX_START: return LA_ALIGN_SELF_END",
+      "2\tat_end=axis==0\tat_end=axis==1",
+      "2\tat_end=reversed!=\tat_end=reversed==",
+      "2\tsafe=true\tsafe=false",
+      "2\talign=fallback\talign=LA_ALIGN_SELF_AUTO",
+      "3\treturn v-3\treturn v-2",
+      "4\treturn v-4\treturn v-3"
+    ]
+  },
+  "rung3": {
+    "grid": {
+      "passed": 65,
+      "failed": 0,
+      "ignored": 0
+    },
+    "block": {
+      "passed": 181,
+      "failed": 0,
+      "ignored": 4
+    }
+  }
+}
