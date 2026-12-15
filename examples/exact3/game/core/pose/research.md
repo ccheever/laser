@@ -156,3 +156,29 @@ An earlier wait4 measurement inherited the Python launcher's 10,752 KiB
 high-water mark. The runner now invokes time via PATH and converts macOS
 byte counts to KiB. Load on the shared machine varied considerably.
 This figure includes the ABI call, and only measures the pose operation.
+
+## Independent fault seeding
+
+Using the default seed and limit, kmutate tried 40 edits in each of
+the six files in join. The command built the edited copy with the
+shared prelude and replayed all three compressed streams under Node.
+It also inspected the private state in oracle/edges.lsrk. The comparison
+runs against the edited math projection directly, bypassing only the
+regeneration consistency check so a source diff cannot count as a kill.
+
+The initial math trial exposed 12 survivors. Widths, empty reads,
+reader refusal state, raw double encoding, a short word buffer and
+the private root guard reduced that set to three. The six-file pass
+then rejected 230 of 240 edits outright, with no timeouts. I isolated
+each shear pair, tested ignored local values with nonidentity data,
+checked the no-entity read request and supplied nonzero bits under an
+absent matrix. Rerunning the five affected edits individually gave
+output mismatches. The remaining five are equivalent for the reasons
+in [mutation-survivors.tsv](mutation-survivors.tsv).
+
+In the separate handwritten mutation run, the first ordering hit a
+checked overflow before observing an incorrect value for the admission,
+composition and debug mutations. It failed with an ABI status of 2.
+Checking ordinary release admission and the last successful increment
+first makes these same three edits return mismatches. The maximum-value
+cases still exercise the refusal and the unpublished output buffer.
