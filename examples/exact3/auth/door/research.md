@@ -63,3 +63,21 @@ the unchanged private reservation module for its sequence and links the
 public Fence. A double callback first failed test_ad_25 on all three arms.
 The action runs once but a second invocation under the same generation
 clears the result. The corrected three-way K decision preserves this detail.
+
+## Dispatch, sign-in and refresh
+
+Both suites reached the K dispatch, reservation, sign-in ticket, error,
+cancel, parking and refresh controls. On the dependent, cancellation and
+pending storage recovery were not observed. Rust still stores typed payloads,
+time points, nonce slots, weak flight references and queue vectors, drives
+the endpoint exchange and performs the atomic operations. Its backend
+performs the OAuth controller operations. No OAuth implementation was
+available at this checkout. The locally defined code handles only the
+door's decisions on controller completions. It cannot replace the controller.
+
+The direct Rust example also reads private helper bodies from the reference
+for spend, header classification, diagnostic text and retry policy. Only
+the oracle does this. The standalone library has no Rust source dependency.
+The full Rust suites check the surrounding workflows. The smaller private
+K tests cover transition edges and do not constitute independent Rust
+answers for every private transition.

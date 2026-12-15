@@ -8,8 +8,10 @@ fn hex(bytes: &[u8]) -> String {
 #[path = "../src/shared.rs"]
 mod original_store;
 mod store;
+mod decisions;
 fn main() {
     store::cases();
+    decisions::cases();
     headers();
     let mut seed = 0x975ab31u32;
     let names = [

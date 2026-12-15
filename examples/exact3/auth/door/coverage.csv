@@ -5,10 +5,10 @@ auth/door/src/fence.rs,253,src,partial,3,fence.lsrk,K generation and publication
 auth/door/src/headers.rs,155,src,partial,3,headers.lsrk,K expands each value. Rust loops over headers and owns Vec growth.
 auth/door/src/lib.rs,29,src,untouched,0,,Rust implementation
 auth/door/src/product.rs,74,src,untouched,0,,Rust implementation
-auth/door/src/refresh.rs,504,src,untouched,0,,Rust implementation
+auth/door/src/refresh.rs,504,src,partial,3,refresh.lsrk,K refresh and resend transitions. Rust keeps vectors and flight handles.
 auth/door/src/shared.rs,257,src,partial,3,shared.lsrk,K reservation hold and rotation policy. Rust leases and pending Vec.
-auth/door/src/sign_in.rs,448,src,untouched,0,,Rust implementation
-auth/door/src/work.rs,249,src,untouched,0,,Rust implementation
+auth/door/src/sign_in.rs,448,src,partial,3,sign_in.lsrk,K ticket and retry checks. Rust retains controller calls and attempt slots.
+auth/door/src/work.rs,249,src,partial,3,work.lsrk,K classifies and dispatches. Rust owns payloads queue and lease driver.
 auth/door/tests/account.rs,274,test,untouched,0,,Interface plan only
 auth/door/tests/links.rs,210,test,untouched,0,,Interface plan only
 auth/door/tests/refresh.rs,1161,test,untouched,0,,Interface plan only

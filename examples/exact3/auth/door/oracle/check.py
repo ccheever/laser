@@ -48,6 +48,8 @@ def overlay():
     if door.exists(): shutil.rmtree(door)
     shutil.copytree(src/'auth/door',door)
     (door/'examples').mkdir(exist_ok=True)
+    from decisions import original
+    original(door)
     (door/'examples/store').mkdir()
     shutil.copy('oracle/store.rs',door/'examples/store/mod.rs')
     shutil.copy('oracle/vectors.rs',door/'examples/door_vectors.rs')
@@ -60,6 +62,10 @@ def replay(vectors):
     slots=''
     for i,line in enumerate(vectors.splitlines()):
         kind,*args=line.split('\t')
+        if kind in ('error','classified','scrub','spent'):
+            from decisions import decision
+            tests.append(decision(i,kind,args,lit))
+            continue
         if kind=='slot':
             from store import reservation
             slots+=reservation(args)

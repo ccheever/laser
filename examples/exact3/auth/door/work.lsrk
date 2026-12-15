@@ -1,0 +1,45 @@
+@export_abi
+pub fn ad_credentialed(name, value: Slice[u8]) -> bool:
+	facets fuel
+	return base_ascii_eq(a: name, b: b"authorization") or base_ascii_eq(a: name, b: b"cookie") or base_find(s: value, needle: b"\x01", start: 0)>=0
+
+@export_abi
+pub fn ad_bearer(value, handle: Slice[u8]) -> bool:
+	facets fuel
+	return base_find(s: value, needle: handle, start: 0)>=0
+
+@export_abi
+pub fn ad_scrubbed(kind: u32, edit dst: Slice[u8]) -> u32:
+	if kind==0: return ad_copy(text: b"the request did not reach its server", edit dst:)
+	if kind==1: return ad_copy(text: b"the request timed out", edit dst:)
+	if kind==2: return ad_copy(text: b"the request was refused before it was sent", edit dst:)
+	if kind==3: return ad_copy(text: b"the server answered the request with an error", edit dst:)
+	if kind==4: return ad_copy(text: b"the server's answer could not be read", edit dst:)
+	return 0
+
+// Dispatch admission precedes every read. Action 2 asks the engine to
+// admit, action 3 permits filling, 1 delays and 0 discards stale work.
+@export_abi
+pub fn ad_dispatch(busy, live, resend, cancelled: bool) -> u32:
+	if busy: return 1
+	if not live or (resend and cancelled): return 0
+	if resend: return 2
+	return 3
+
+@export_abi
+pub fn ad_read_error(busy, moved, expired, refreshable: bool) -> u32:
+	if busy or (moved and refreshable): return 1
+	if expired: return 2
+	return 0
+
+@export_abi
+pub fn ad_fill_failure(error: u32, resend, retry: bool) -> u32:
+	if error==1: return 1
+	if error==2 and resend and not retry: return 2
+	return 3
+
+@export_abi
+pub fn ad_handoff(held, sent, busy: bool) -> u32:
+	if held and sent: return 1
+	if busy: return 2
+	return 0

@@ -1,0 +1,36 @@
+// Compare the complete ticket before touching a nonce. A callback can only
+// answer the phase in which it was issued.
+@export_abi
+pub fn ad_awaiting(hi, lo, gen, attempt, ticket_hi, ticket_lo, ticket_gen, ticket_attempt, current: u64, callback, exchanging: bool) -> bool:
+	return hi==ticket_hi and lo==ticket_lo and gen==ticket_gen and attempt==ticket_attempt and ticket_gen==current and callback==exchanging
+
+// The worker crosses the lease boundary before the endpoint call.
+// No matching reservation is stale. Only a busy lease may be retried.
+@export_abi
+pub fn ad_exchange(reserved, held, busy: bool) -> u32:
+	if not reserved: return 0
+	if held: return 1
+	if busy: return 2
+	return 0
+
+@export_abi
+pub fn ad_begin(active, acquired, kept: bool) -> u32:
+	if active or not acquired: return 0
+	if kept: return 1
+	return 2
+
+@export_abi
+pub fn ad_try_exchange(recorded, transport, missing, stale: bool) -> u32:
+	if recorded and transport: return 1
+	if missing or stale: return 2
+	return 0
+
+@export_abi
+pub fn ad_settle_attempt(ok, retryable: bool) -> bool:
+	return not ok and retryable
+
+@export_abi
+pub fn ad_answer(present, contended: bool) -> u32:
+	if not present: return 1
+	if contended: return 2
+	return 3
