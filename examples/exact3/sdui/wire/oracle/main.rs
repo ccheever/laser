@@ -16,6 +16,7 @@ fn main() {
     }
     formats();
     eval_cases();
+    standalone();
     styles();
     events();
     let mut x = 0x1210;
@@ -239,4 +240,71 @@ fn eval_cases() {
         }
     }
     println!("{count} graph math evaluations");
+}
+
+// Standalone layout deliberately exceeds both wire bounds. These inputs
+// cannot be transported as an encoded MathBox.
+fn standalone() {
+    use exact_sdui_wire::math_layout::*;
+    struct Custom;
+    impl MathTextMeasurer for Custom {
+        fn measure(&self, s: &str, f: f32, _: bool) -> GlyphMetrics {
+            GlyphMetrics {
+                width: f + s.len() as f32,
+                ascent: 9.25,
+                descent: 3.75,
+            }
+        }
+    }
+    let mut ast = MathBox::Row(vec![MathBox::Ident("λ".into()); 300]);
+    let mut t = [0, 1].repeat(20);
+    for _ in 0..20 {
+        ast = MathBox::Row(vec![ast]);
+    }
+    t.extend([0, 300]);
+    let mut metrics = vec![];
+    for _ in 0..300 {
+        t.extend([1, 2u64 << 32]);
+        let m = Custom.measure("λ", 21., true);
+        metrics.extend([m.width, m.ascent, m.descent].map(f32::to_bits))
+    }
+    let expected = layout_math(&ast, 21., true, &Custom);
+    let mut text = vec![0; 600];
+    let n = 12 * (t.len() + 1);
+    let mut words = vec![0; n];
+    let a = k::sw_layout_in(
+        "λ".as_bytes(),
+        &mut t,
+        21f32.to_bits(),
+        true,
+        false,
+        &metrics,
+        &mut words,
+        &mut text,
+        &mut vec![0; n],
+        &mut vec![0.; n],
+        false,
+    )
+    .unwrap();
+    assert_eq!(a.err, 0);
+    assert_eq!(a.p as usize, 5 + 8 * expected.runs.len());
+    for (i, v) in [expected.width, expected.height, expected.baseline]
+        .into_iter()
+        .enumerate()
+    {
+        assert_eq!(words[i], v.to_bits() as u64);
+    }
+    for (r, fields) in expected.runs.iter().zip(words[5..].chunks_exact(8)) {
+        assert_eq!(
+            fields[..6],
+            [r.x, r.y, r.width, r.height, r.baseline_y, r.font_size_pt].map(|x| x.to_bits() as u64)
+        );
+        assert_eq!(fields[6], r.bold as u64);
+        let s = fields[7];
+        assert_eq!(
+            &text[s as u32 as usize..][..(s >> 32) as usize],
+            r.text.as_bytes()
+        );
+    }
+    println!("300 standalone runs with custom metrics");
 }
