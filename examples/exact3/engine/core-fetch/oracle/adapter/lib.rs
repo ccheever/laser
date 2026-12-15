@@ -53,17 +53,15 @@ fn apply<'a>(
     let Ok(shape) = a.plan(p, ty, paths) else {
         return Wire::default();
     };
+    let Ok(graphql) = k::fetch_graphql(p.str(row.body).as_bytes()) else {
+        return Wire::default();
+    };
     a.w[2] = shape;
     wire::project(
         a,
         p.str(row.pointer),
         held,
-        flags
-            | if k::fetch_graphql(p.str(row.body).as_bytes()).unwrap() {
-                4
-            } else {
-                0
-            },
+        flags | if graphql { 4 } else { 0 },
         paths,
         cursor,
         s,

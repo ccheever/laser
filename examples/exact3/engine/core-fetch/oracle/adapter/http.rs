@@ -129,6 +129,9 @@ fn report(p: &Plan, row: &FetchesRow, ty: TypesId, s: &[u8], page: bool, maximum
     } else {
         return Failure::unspecified();
     };
+    let Ok(graphql) = k::fetch_graphql(p.str(row.body).as_bytes()) else {
+        return Failure::unspecified();
+    };
     let id = 0;
     let mut dst = vec![0; 256];
     let name = p.str(p.type_(ty).name);
@@ -141,7 +144,7 @@ fn report(p: &Plan, row: &FetchesRow, ty: TypesId, s: &[u8], page: bool, maximum
             p.str(row.pointer).as_bytes(),
             s,
             id,
-            k::fetch_graphql(p.str(row.body).as_bytes()).unwrap(),
+            graphql,
             page,
             maximum,
             &mut dst,
