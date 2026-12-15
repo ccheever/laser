@@ -1,6 +1,6 @@
 import hashlib, json, os, platform, re, struct, subprocess, sys, tempfile
 from pathlib import Path
-from overlay import attempt, geometry, private, work, game, log, capture, root
+from overlay import routes, attempt, geometry, private, work, game, log, capture, root
 from join import joined
 env=os.environ
 laser=env['LASER']
@@ -55,12 +55,15 @@ def harvest():
     run('cargo','run','--profile','test','--offline','--locked','-p','exact-game-physics-3d','--example','attempt',cwd=game)
     private()
     geometry()
+    routes()
     cargo('-p','exact-game-physics-sources','--lib')
     for name in ['geometry','private','saved','attempt']:
         path=name+'.lsrk'
         generated=(work/path).read_bytes()
         assert generated and generated==(root/path).read_bytes(), path
         evidence[name+'_tests']=generated.count(b'pub fn test_')
+    assert (work/'routes.lsrk').read_bytes()==(root/'extra/routes.lsrk').read_bytes()
+    evidence['route_tests']=(work/'routes.lsrk').read_bytes().count(b'pub fn test_')
     return b''.join(sorted(set(row for path in log.iterdir() for row in rows(path.read_bytes()))))
 def suite(data):
     cases=list(rows(data))
@@ -68,7 +71,7 @@ def suite(data):
     for i in range(0,len(cases),64):
         literal=''.join('\\x%02x'%b for b in b''.join(cases[i:i+64]))
         txt+=f'\npub fn test_ps_batch_{i}() -> bool:\n\treturn ps_replay(b"{literal}")\n'
-    return txt+'\n'+(root/'state.lsrk').read_text()+(root/'private.lsrk').read_text()+(root/'transaction.lsrk').read_text()+(root/'selection.lsrk').read_text()+(root/'geometry.lsrk').read_text()+(root/'terrain.lsrk').read_text()+(root/'saved.lsrk').read_text()+(root/'attempt.lsrk').read_text()
+    return txt+'\n'+(root/'state.lsrk').read_text()+(root/'private.lsrk').read_text()+(root/'transaction.lsrk').read_text()+(root/'selection.lsrk').read_text()+(root/'geometry.lsrk').read_text()+(root/'terrain.lsrk').read_text()+(root/'saved.lsrk').read_text()+(root/'attempt.lsrk').read_text()+''.join(p.read_text() for p in sorted((root/'extra').glob('*.lsrk')))
 def build(src):
     (work/'ps.lsrk').write_text(src)
     v=json.loads(run(laser,'verify','ps.lsrk','--lean','--json'))

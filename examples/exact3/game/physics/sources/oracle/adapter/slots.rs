@@ -218,7 +218,7 @@ impl Numbers {
             self.added.extend(key.key());
             self.added.extend([id, 0]);
         }
-        id.try_into().map_err(|_| Refusal::PatchSlots { owner })
+        id.try_into().map_err(|_| Refusal::local(4,owner,None,""))
     }
 }
 pub struct Names {

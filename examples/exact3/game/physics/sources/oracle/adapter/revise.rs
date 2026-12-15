@@ -20,24 +20,25 @@
     let mut order=vec![0;keys.len()];
     k::ps_order(&keys,&mut order).unwrap();
     let keys:Vec<_>=order.iter().map(|&i|keys[i as usize]).collect();
-    let tags:Vec<_>=order.iter().map(|&i|inputs[i as usize].tag()).collect();
+    let handles:Vec<_>=order.iter().map(|&i|inputs[i as usize].handle(i)).collect();
+    let tags:Vec<_>=handles.iter().map(|&h|k::ps_tag(h).unwrap()).collect();
     let mut revisions=Vec::with_capacity(order.len());
     loop {
         let action=k::ps_revise(&keys,&tags,planar,&mut state).unwrap();
         if action==0 {break;}
         let cursor=state[1] as usize-usize::from(action==3||action==4);
-        let idx=order[cursor] as usize;
+        let idx=(handles[cursor]>>32) as usize;
         let (binding,motion,previous)=rows[idx];
         let owner=binding.collider;
         match action {
-            5=>return Err(Refusal::Binding{owner,reason:"duplicate source collider"}),
+            5=>return Err(Refusal::local(2,owner,None,"duplicate source collider")),
             6=>return Err(SourceError::PlanarSection{owner}.into()),
             3=>{
                 motion.check(owner)?;
                 validate(w,binding,motion)?;
                 if previous.filter(|p|p.binding.root==binding.root).is_some_and(|p|
                     !k::ps_continuous(&windows::motion(p.motion,false),&windows::motion(motion,false)).unwrap()){
-                    return Err(Refusal::Binding{owner,reason:"source start differs from its accepted end"});
+                    return Err(Refusal::local(2,owner,None,"source start differs from its accepted end"));
                 }
                 continue;
             }
@@ -52,7 +53,7 @@
         check(k::ps_stage(changes.len().try_into().unwrap(),&mut state).unwrap(),state[6])?;
         if planar {receipt.planar()?;}
         if receipt.extent().is_some_and(|b|!k::ps_domain(&windows::bounds(b)).unwrap()){
-            return Err(Refusal::Domain{owner});
+            return Err(Refusal::local(3,owner,None,""));
         }
         let saved=binding.into();
         let flags=k::ps_revision(known,previous.is_some(),previous.is_some_and(|p|p.binding.root==binding.root),

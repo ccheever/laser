@@ -69,6 +69,8 @@ def adapter():
     if changed: shutil.copyfile(library/'libps.a',archive)
     src=crate/'src'
     shutil.copyfile(library/'abi/ps.rs',src/'k.rs')
+    from skip import instrument
+    instrument(src/"k.rs")
     (crate/'build.rs').write_text('fn main(){ println!("cargo:rustc-link-search=native={}",std::env::var("PS_LIB").unwrap()); println!("cargo:rustc-link-lib=static=ps"); }\n')
     os.environ['PS_LIB']=str(work)
     replace('lib.rs','#![forbid(unsafe_code)]','#![deny(unsafe_code)]\n#[allow(unsafe_code, dead_code)] pub mod k;')
@@ -124,3 +126,9 @@ def attempt():
     dest.mkdir(exist_ok=True)
     shutil.copyfile(root/'attempt.rs',dest/'attempt.rs')
     os.environ['PS_ATTEMPT']=str(work/'attempt.lsrk')
+
+def routes():
+    src=crate/'src'
+    shutil.copyfile(root/'routes.rs',src/'routes.rs')
+    with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod routes;\n')
+    os.environ['PS_ROUTES']=str(work/'routes.lsrk')

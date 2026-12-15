@@ -68,6 +68,8 @@ def integrated(run,evidence):
         entry['command']=entry['command'].replace(str(overlay.base),'$CARGO_TARGET_DIR')
     test(game,*packages,'--test','source_ground','--','--ignored','--test-threads=2',label='wide')
     evidence['same_outcomes_and_assertions']=bool(stock[0]) and stock==bridged
+    from skip import challenges
+    challenges(game,overlay.base/"target/ps_audit/adapter.log",evidence)
     print('Matching cases and assertions:',evidence['same_outcomes_and_assertions'])
     return evidence['same_outcomes_and_assertions'] and all(
         row['exit']==0 and row['passed'] for row in evidence['commands'] if 'suite' in row)

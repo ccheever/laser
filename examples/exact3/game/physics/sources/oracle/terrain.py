@@ -63,7 +63,7 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
                     ''')
     span(f,'let slot = if i == 0 {','self.scratch.add(1, 256)?;', '''let n=if i==0{0}else{*next.get_or_insert_with(||r.names.after_patches(&r.kept.slots))};
                         let slot=ps::ps_region(i==0,patch_slot,n).unwrap();
-                        if slot==u32::MAX{return Err(Refusal::PatchSlots{owner});}
+                        if slot==u32::MAX{return Err(Refusal::local(4,owner,None,""));}
                         if i!=0{next=Some(slot+1);}
                         ''')
     f='prescribed.rs'
@@ -78,3 +78,12 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
     replace(f,'if (jump || volume && matches!(m, SourceMotion::Jump { .. }))','''let action=ps::ps_closed(jump,matches!(m,SourceMotion::Jump{..}),volume,primary<second).unwrap();
                                 if action&1!=0''')
     replace(f,'if volume && primary < second {','if action&2!=0 {')
+    # Preserve both entities when transporting an embedding refusal.
+    import re
+    from overlay import crate
+    for name in ['prescribed.rs','candidates.rs']:
+        p=crate/'src'/name
+        s,n=re.subn(r'Refusal::Embedded \{\s*owner(?:: ([^,]+))?,\s*body: (.*?),\s*\}',
+            lambda m:'Refusal::local(5,'+(m[1] or 'owner')+',Some('+m[2]+'),"")',p.read_text(),flags=re.S)
+        assert n==(2 if name=='prescribed.rs' else 1)
+        p.write_text(s)

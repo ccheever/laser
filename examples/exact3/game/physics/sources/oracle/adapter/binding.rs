@@ -5,8 +5,8 @@
     let owner=b.collider;
     let check=|code:u32|match code{
         0=>Ok(()),
-        4=>Err(Refusal::Domain{owner}),
-        _=>Err(Refusal::Binding{owner,reason:match code{
+        4=>Err(Refusal::local(3,owner,None,"")),
+        _=>Err(Refusal::local(2,owner,None,match code{
             1=>"source collider is not live",
             2=>"source material",
             3=>"offset or sensor source collider",
@@ -15,7 +15,7 @@
             7=>"offset source in its root",
             8=>"source is outside its root",
             _=>"source motion disagrees with its rigid root",
-        }}),
+        })),
     };
     let wire=motion(m,planar);
     let alive=w.alive(owner);

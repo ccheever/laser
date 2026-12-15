@@ -10,13 +10,9 @@ def span(file,start,end,code):
 def install():
     for f in ['vector','motion','bounds','pose']:
         replace('windows.rs','\nfn '+f+'(', '\npub(crate) fn '+f+'(')
-    replace('lib.rs','mod saved;', '''fn entity(e:Entity)->u64{(u64::from(e.index)<<32)|u64::from(e.generation)}
-impl Input<'_>{
-    fn tag(&self)->u32{
-        match self {Self::TileSource(_)=>0,Self::HeightSource(_)=>1,Self::Tiles{..}=>2,Self::Heights{..}=>3}
-    }
-}
-mod saved;''')
+    replace('lib.rs','mod saved;', (root/'adapter/interface.rs').read_text()+'\nmod saved;')
+    replace('lib.rs','Self::Source(e)','Self::foreign(Some(e),None)')
+    replace('lib.rs','Self::Physics(e)','Self::foreign(None,Some(e))')
     f='revise.rs'
     body(f,'pub fn binding(\n    w:',(root/'adapter/binding.rs').read_text())
     span(f,'fn within(', '/// Check the declared','')

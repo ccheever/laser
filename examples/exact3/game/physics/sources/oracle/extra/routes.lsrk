@@ -1,0 +1,52 @@
+pub fn test_ps_foreign_0() -> bool:
+	var f: FixedArray[u64, 3]=fixed_new()
+	if ps_failure(kind: 0, payload: 9, owner: 30064771077, body: 18446744069414584328, edit fields: f.as_mut_slice())!=1: return false
+	return f[0]==0 and f[1]==0 and f[2]==9
+pub fn test_ps_foreign_1() -> bool:
+	var f: FixedArray[u64, 3]=fixed_new()
+	if ps_failure(kind: 1, payload: 9, owner: 30064771077, body: 18446744069414584328, edit fields: f.as_mut_slice())!=2: return false
+	return f[0]==0 and f[1]==0 and f[2]==9
+pub fn test_ps_foreign_2() -> bool:
+	var f: FixedArray[u64, 3]=fixed_new()
+	if ps_failure(kind: 2, payload: 9, owner: 30064771077, body: 18446744069414584328, edit fields: f.as_mut_slice())!=3: return false
+	return f[0]==30064771077 and f[1]==0 and f[2]==9
+pub fn test_ps_foreign_3() -> bool:
+	var f: FixedArray[u64, 3]=fixed_new()
+	if ps_failure(kind: 3, payload: 9, owner: 30064771077, body: 18446744069414584328, edit fields: f.as_mut_slice())!=4: return false
+	return f[0]==30064771077 and f[1]==0 and f[2]==0
+pub fn test_ps_foreign_4() -> bool:
+	var f: FixedArray[u64, 3]=fixed_new()
+	if ps_failure(kind: 4, payload: 9, owner: 30064771077, body: 18446744069414584328, edit fields: f.as_mut_slice())!=5: return false
+	return f[0]==30064771077 and f[1]==0 and f[2]==0
+pub fn test_ps_foreign_5() -> bool:
+	var f: FixedArray[u64, 3]=fixed_new()
+	if ps_failure(kind: 5, payload: 9, owner: 30064771077, body: 18446744069414584328, edit fields: f.as_mut_slice())!=6: return false
+	return f[0]==30064771077 and f[1]==18446744069414584328 and f[2]==0
+pub fn test_ps_rust_route_0() -> bool:
+	let h=ps_handle(tag: 0, row: 29)
+	if (h>>32)!=29 or (h&3)!=1 or ((h&4)!=0)!=false: return false
+	let t=ps_tag(h)
+	if (ps_kind(store: 1, input: t, prior: 0)!=0)!=true or (ps_kind(store: 2, input: t, prior: 0)!=0)!=false: return false
+	if ((ps_kind(store: 3, input: t, prior: 0)&4)!=0)!=false: return false
+	return ((ps_kind(store: 3, input: t, prior: 1)&4)!=0)==true
+pub fn test_ps_rust_route_1() -> bool:
+	let h=ps_handle(tag: 1, row: 29)
+	if (h>>32)!=29 or (h&3)!=2 or ((h&4)!=0)!=false: return false
+	let t=ps_tag(h)
+	if (ps_kind(store: 1, input: t, prior: 0)!=0)!=false or (ps_kind(store: 2, input: t, prior: 0)!=0)!=true: return false
+	if ((ps_kind(store: 3, input: t, prior: 0)&4)!=0)!=false: return false
+	return ((ps_kind(store: 3, input: t, prior: 2)&4)!=0)==true
+pub fn test_ps_rust_route_2() -> bool:
+	let h=ps_handle(tag: 2, row: 29)
+	if (h>>32)!=29 or (h&3)!=1 or ((h&4)!=0)!=true: return false
+	let t=ps_tag(h)
+	if (ps_kind(store: 1, input: t, prior: 0)!=0)!=true or (ps_kind(store: 2, input: t, prior: 0)!=0)!=false: return false
+	if ((ps_kind(store: 3, input: t, prior: 0)&4)!=0)!=false: return false
+	return ((ps_kind(store: 3, input: t, prior: 1)&4)!=0)==true
+pub fn test_ps_rust_route_3() -> bool:
+	let h=ps_handle(tag: 3, row: 29)
+	if (h>>32)!=29 or (h&3)!=2 or ((h&4)!=0)!=true: return false
+	let t=ps_tag(h)
+	if (ps_kind(store: 1, input: t, prior: 0)!=0)!=false or (ps_kind(store: 2, input: t, prior: 0)!=0)!=true: return false
+	if ((ps_kind(store: 3, input: t, prior: 0)&4)!=0)!=false: return false
+	return ((ps_kind(store: 3, input: t, prior: 2)&4)!=0)==true
