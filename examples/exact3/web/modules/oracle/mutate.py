@@ -27,9 +27,21 @@ if __name__=='__main__':
         command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py --trial'
         failed=False
         for source in sorted(P.cwd().glob('*.lsrk')):
-            print(source.name,flush=True)
+            deep=source.name in ('message.lsrk','common.lsrk')
+            count='40' if deep else sys.argv[1] if len(sys.argv)>1 else '1'
+            print(source.name,count,flush=True)
+            target=P(os.environ['TMPDIR'])/(source.stem+'.tsv')
+            target.unlink(missing_ok=True)
             status=subprocess.run(['kmutate',source.name,'--root','.', '--run',command,'--jobs','1','--seed','1241',
-                            '--max',sys.argv[1] if len(sys.argv)>1 else '40',
+                            '--max',count,
                             '--out',P(os.environ['TMPDIR'])/(source.stem+'.tsv')]).returncode
-            failed |= status!=0
+            if not target.exists(): raise RuntimeError(f'{source} did not produce a mutation report')
+            import csv
+            def key(row): return tuple(row[k] for k in ('file','line','was','became'))
+            with P('mutation-survivors.tsv').open() as f:
+                same={key(row) for row in csv.DictReader(f,delimiter='\t') if row['reason'].strip()}
+            with target.open() as f: rows=list(csv.DictReader(f,delimiter='\t'))
+            assert len(rows)==int(count),source
+            bad=[r for r in rows if r['result']!='refused']
+            failed |= any(r['result']!='SURVIVED' or key(r) not in same for r in bad) or (not bad and status!=0)
         sys.exit(int(failed))

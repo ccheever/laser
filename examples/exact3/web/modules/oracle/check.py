@@ -112,6 +112,15 @@ def main():
     run(laser,'build',path,'--release','--lean','--target=wasm32','-o',wasm)
     stats['rung2']['wasm32']=json.loads(run('node','oracle/wasm.mjs',wasm,str(result['passed'])))
     if mode=='k': return
+    from concurrent.futures import ThreadPoolExecutor
+    from integration import integrate
+    pool=ThreadPoolExecutor(max_workers=2)
+    if mode in ('isolated','check'):
+        cmd=['python3','-B','oracle/mutate.py','1']
+        stats['commands'].append(shlex.join(cmd))
+        mutations=pool.submit(subprocess.run,cmd)
+    if mode=='check':
+        linked=pool.submit(integrate,tmp,True)
     path=tmp/'fault.lsrk'
     path.write_text(body.replace('worldDestroyAll();','worldDestroy();')+'\n'+tests)
     fault=json.loads(run(laser,'test',path,'--json',reject=True))
@@ -126,18 +135,18 @@ def main():
         P('evidence.json').write_text(json.dumps(stats,indent=2)+'\n')
     record()
     if mode in ('check','isolated'):
-        run('python3','-B','oracle/mutate.py','1')
-        stats['rung2']['kmutate']=summarize(tmp)
+        if mode=='check':
+            from generate import compare
+            stats['generated']=compare(run,tmp)
+            stats['origins']=origin_comparison()
+            record()
+        status=mutations.result().returncode
+        stats['rung2']['kmutate']=dict(summarize(tmp),exit=status)
         record()
-        if mode=='isolated': return
-        from generate import compare
-        stats['generated']=compare(run,tmp)
-        stats['origins']=origin_comparison()
+        if mode=='isolated': sys.exit(status)
+        stats['rung3']=linked.result()
         record()
-        from integration import integrate
-        stats['rung3']=integrate(tmp,True)
-        record()
-        if any(row['different'] for row in stats['generated']) or stats['origins']['exit'] or any(t['exit'] for t in stats['rung3']['targets'].values()): sys.exit(1)
+        if status or any(row['different'] for row in stats['generated']) or stats['origins']['exit'] or any(t['exit'] for t in stats['rung3']['targets'].values()): sys.exit(1)
     elif mode in ('harvest','evidence'):
         stats['rung2']['kmutate']=summarize(tmp)
         record()
