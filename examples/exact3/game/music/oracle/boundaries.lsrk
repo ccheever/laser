@@ -22,10 +22,12 @@ pub fn test_music_trigger_at_tick_end() -> bool:
 	var pcm: FixedArray[f32, 4]=fixed_new()
 	var dst: FixedArray[f32, 2]=fixed_new()
 	var s=game_music_scheduler(rate: 1, hz: 1)
+	if game_music_need(s:): return false
 	s.waiting=true
 	s.trigger=1
+	if game_music_need(s:): return false
 	let r=game_music_render_tick(s:, tick: 0, bank: b"", edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), edit dst: dst.as_mut_slice())
-	return r.error==0 and r.waiting and r.now==1 and r.fired==0
+	return r.error==0 and r.waiting and r.now==1 and r.fired==0 and game_music_need(s: r)
 
 pub fn test_music_gain_limits() -> bool:
 	facets no_gc

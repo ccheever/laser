@@ -10,7 +10,7 @@ pub fn within(w:&mut World,p:Vec3,r:f32,f:Filter)->Vec<Entity>{
 pub struct Refusal<'a>(pub spatial::View<'a>);
 fn invalid(kind:u32,a:Vec3,b:Vec3,d:Option<f32>,k:usize){
     emit(&[kind]);point(a);point(b);
-    emit(&[d.map_or(u32::MAX,f32::to_bits),k as u32,1,u32::MAX,u32::MAX,u32::MAX]);
+    emit(&[d.map_or(u32::MAX,f32::to_bits),u32::try_from(k).unwrap(),1,u32::MAX,u32::MAX,u32::MAX]);
 }
 impl Refusal<'_> {
     pub fn within(&self,a:Vec3,r:f32,f:Filter)->Vec<Entity>{invalid(0,a,Vec3::ZERO,Some(r),0);self.0.within(a,r,f)}
@@ -43,13 +43,13 @@ impl Narrow<'_> {
     pub fn nearest(&self,a:Vec3,d:Option<f32>,k:usize,f:Filter)->Vec<Near>{
         let _call=self.begin(2,a,Vec3::ZERO,d,k);
         let out=self.0.nearest(a,d,k,f);
-        emit(&u32::try_from([out.len()).unwrap()]);for hit in &out{hit.save();}
+        emit(&[u32::try_from(out.len()).unwrap()]);for hit in &out{hit.save();}
         out
     }
     pub fn ray(&self,a:Vec3,b:Vec3,d:Option<f32>,f:Filter)->Vec<Hit>{
         let _call=self.begin(3,a,b,d,0);
         let out=self.0.ray(a,b,d,f);
-        emit(&u32::try_from([out.len()).unwrap()]);for hit in &out{hit.save();}
+        emit(&[u32::try_from(out.len()).unwrap()]);for hit in &out{hit.save();}
         out
     }
     pub fn ray_first(&self,a:Vec3,b:Vec3,d:Option<f32>,f:Filter)->Option<Hit>{

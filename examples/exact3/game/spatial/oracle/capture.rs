@@ -28,9 +28,9 @@ impl Answer for Near {fn save(&self){entity(self.entity);emit(&[self.distance.to
 impl Answer for Hit {fn save(&self){entity(self.entity);emit(&[self.distance.to_bits()]);point(self.point);point(self.normal);}}
 pub fn request<T:Answer>(kind:u32,a:Vec3,b:Vec3,max:Option<f32>,k:usize,f:&Made,answer:&[T]) {
     emit(&[kind]);point(a);point(b);
-    emit(&[max.map_or(u32::MAX,f32::to_bits),k as u32,f.every as u32,f.layers]);
+    emit(&[max.map_or(u32::MAX,f32::to_bits),u32::try_from(k).unwrap(),f.every as u32,f.layers]);
     if let Some(e)=f.except {entity(e)} else {emit(&[u32::MAX;2])}
-    emit(&u32::try_from([answer.len()).unwrap()]);
+    emit(&[u32::try_from(answer.len()).unwrap()]);
     for v in answer {v.save();}
 }
 pub trait Inspect {fn inspect_candidates(self,p:Vec3,k:usize)->Self;}
@@ -107,7 +107,7 @@ fn graph() {
             answers.push(u32::try_from(found.len()).unwrap());
             for id in found {answers.extend([id.index,id.generation]);}
         }
-        emit(&u32::try_from([instructions.len()).unwrap()/13,u32::try_from(answers.len()).unwrap()]);
+        emit(&[u32::try_from(instructions.len()).unwrap()/13,u32::try_from(answers.len()).unwrap()]);
         emit(&instructions);emit(&answers);
     })
 }

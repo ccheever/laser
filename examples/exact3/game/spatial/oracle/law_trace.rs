@@ -39,7 +39,7 @@ fn trace()->std::fs::File{
 }
 pub fn compare<T:Encode>(a:&[T],b:&[T],first:Option<usize>,cost:Option<(u64,u64)>){
     let (alone,batch)=cost.unwrap_or_default();
-    let result=if let Some(index)=first{index as u32+1}else if a.len()!=b.len(){u32::MAX-2}
+    let result=if let Some(index)=first{u32::try_from(index).unwrap()+1}else if a.len()!=b.len(){u32::MAX-2}
         else if cost.is_some()&&batch>=alone{u32::MAX-1}else{0};
     let (a,b)=(encode(a),encode(b));
     #[cfg(law_abi)]
