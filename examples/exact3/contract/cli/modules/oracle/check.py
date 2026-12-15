@@ -105,7 +105,7 @@ def stage():
     cases=list(csv.reader((oracle/'vectors.tsv').open(),delimiter='\t'))
     evidence['vectors']=len(cases)
     for i,(name,a,c,data,text,expected) in enumerate(cases):
-        op=['same','written','schema','reason','expand','bind','outer','missing_scope'].index(name)
+        op=['same','written','schema','reason','expand','bind','outer','missing_scope','invalid_sub'].index(name)
         replay+=f'\npub fn test_cli_modules_{name}_{i}() -> bool:\n\treturn cli_m_replay(op: {op}, a: {a}, c: {c}, data: {lit(data)}, text: {lit(text)}, expected: {lit(expected)})\n'
     joined=code+'\n'+replay
     names=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',joined,re.M)

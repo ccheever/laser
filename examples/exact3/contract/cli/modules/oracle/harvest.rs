@@ -101,6 +101,7 @@ fn main() {
         }
     }
     cases::nested_events();
+    cases::duplicate_modules();
     #[cfg(check_adapter)]
     for op in 0..=6 {
         assert!(cli_k::calls(op) > 0, "no K call for op {op}");

@@ -884,3 +884,86 @@ pub fn nested_events() {
     ];
     case(&f, &scopes, true);
 }
+
+// Exercise both lookup directions before canonical serialization and the
+// per-declaration write back when several entries share one name.
+pub fn duplicate_modules() {
+    let mut m = module("publish");
+    m.options = vec![field("items", named("Items"))];
+    m.substitute = r#"{"declares":{"items":"id"}}"#.into();
+    let item = |name| {
+        vec![kw(
+            "items",
+            list(vec![call(
+                "Item",
+                vec![
+                    kw("id", string("k")),
+                    kw("name", string(name)),
+                    kw("v", Expr::Number(1.0, S)),
+                ],
+            )]),
+        )]
+    };
+    for first in [
+        "not json",
+        "null",
+        "{}",
+        r#"{"z":0,"declared":null,"a":{"z":1,"a":2,"z":3}}"#,
+    ] {
+        let mut f = app();
+        let mut old = m.clone();
+        old.substitute = first.into();
+        f.modules = vec![old, m.clone()];
+        f.components[0].actions[0].body = vec![send(&m, item("a"))];
+        case(&f, &[], false);
+    }
+    for sub in [
+        r#"{"declares":{"items":"name"},"declares":{"items":"id"}}"#,
+        r#"{"declares":{"items":"id"},"decl\u0061res":{"items":"name"}}"#,
+        r#"{"declares":{"items":"name","items":"id"}}"#,
+        r#"{"declares":{"items":"id","it\u0065ms":"name"}}"#,
+    ] {
+        m.substitute = sub.into();
+        trial(&m, vec![item("a"), item("b")]);
+    }
+    let mut limits = module("limits");
+    limits.options = vec![field("x", named("number"))];
+    limits.request = "schema:limits".into();
+    for sub in [
+        r#"{"schemaWire":{"x":{"wire":{"kind":"int","max":3}},"x":{"wire":{"kind":"int","max":1}}}}"#,
+        r#"{"schemaWire":{"x":{"wire":{"kind":"int","max":1}},"\u0078":{"wire":{"kind":"int","max":3}}}}"#,
+        r#"{"bounds":{"x":{"max":1},"x":{"max":3}}}"#,
+        r#"{"bounds":{"x":{"max":3},"\u0078":{"max":1}}}"#,
+        r#"{"bounds":{"x":{"max":3,"max":1}}}"#,
+        r#"{"bounds":{"x":{"max":1,"max":3}}}"#,
+    ] {
+        limits.substitute = sub.into();
+        trial(&limits, vec![vec![kw("x", Expr::Number(2.0, S))]]);
+    }
+    // A non-null scalar or array cannot be indexed by "declared".
+    // Retain Rust's refusal class alongside the successful null promotion.
+    m.substitute = r#"{"declares":{"items":"id"}}"#.into();
+    for first in ["[1]", r#""word""#, "2", "true"] {
+        let mut f = app();
+        let mut old = m.clone();
+        old.substitute = first.into();
+        f.modules = vec![old, m.clone()];
+        f.components[0].actions[0].body = vec![send(&m, item("a"))];
+        let mut invalid = f.clone();
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _ = modules::desugar(&mut invalid, &[]);
+        }));
+        std::panic::set_hook(hook);
+        let panic = refused.expect_err("Rust should reject a non-object declaration target");
+        let text = panic.downcast_ref::<String>().unwrap();
+        assert!(
+            text.contains("cannot access key") && text.contains("declared"),
+            "{text}"
+        );
+        let mut d = Doc::default();
+        let root = d.input(&f, &[]);
+        emit("invalid_sub", &d, root, 0, &[3]);
+    }
+}

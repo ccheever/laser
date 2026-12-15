@@ -33,7 +33,7 @@ def adapter_vectors(w,oracle,run):
     run(2,'compile_verified',['rustc','@verified.args'])
     output=run(2,'verified',['./verified'])
     assert output==(oracle/'vectors.tsv').read_text()
-    return sum(not line.startswith(('same\t','missing_scope\t')) for line in output.splitlines())
+    return sum(not line.startswith(('same\t','missing_scope\t','invalid_sub\t')) for line in output.splitlines())
 
 def wasm(w,oracle,laser,run):
     code=(w/'tests.lsrk').read_text()
