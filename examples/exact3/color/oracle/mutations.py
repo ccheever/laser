@@ -5,9 +5,18 @@ from pathlib import Path
 import re
 import json
 
-scratch = Path(os.environ['LANE_ROOT']) / 'scratch'
+scratch = Path(os.environ["COLOR_BUILD"])
 code = (scratch / 'replay.lsrk').read_text()
 seeds = [
+    ('profile fourth', 'for slot in 0..<4:', 'for slot in 0..<3:'),
+    ('transparent mix', 'if alpha>0.0: return v/alpha', 'if alpha>=0.0: return v/alpha'),
+    ('powerless hue', 'e.y)<0.000001', 'e.y)<0.00001'),
+    ('overflowing alpha', ' or color_magnitude(a)>=inf: return color_empty(0)', ': return color_empty(0)'),
+    ('atan low word', '3.061616997868383e-17','3.061616997868383e-18'),
+    ('five digit hex', 'n!=5 and n!=7', 'n!=5 and n!=6 and n!=7'),
+    ('ProPhoto knee', 'if a<1.0/512.0:', 'if a<=1.0/512.0:'),
+    ('matrix inverse', 'm.e*m.i-m.f*m.h', 'm.e*m.i+m.f*m.h'),
+    ('zero tie', 'if a==b and COLOR_RIGHT_TIE:', 'if a==b and not COLOR_RIGHT_TIE:'),
     ('equal hue', 'd<=0.0', 'd<0.0'),
     ('converted arc', 'if not written:', 'if written:'),
     ('keyword', '0x01ff0000', '0x01ff0001'),
@@ -35,7 +44,7 @@ seeds = [
     ('P3 to sRGB', 'return color_linear_p3_to_srgb(t:)', 'return t'),
     ('sRGB to P3', '0.8224619687143622', '0.6224619687143622'),
     ('PQ', '10000.0*v.x/203.0', '10000.0*v.x/200.0'),
-    ('HLG', 'scene=a*0.264962559786400154', 'scene=a*0.25'),
+    ('HLG', 'scene=a*color_hlg_white()', 'scene=a*0.25'),
     ('Oklab', '0.4122214708', '0.4122214707'),
     ('power', 'let t1=color_high(((zh+zl)+dh)+integer)', 'let t1=color_high(((zh+zl)+dh)+integer+0.1)'),
     ('cube root', 'if color_fits_cube(q: (root<<1)|1', 'if color_fits_cube(q: (root<<1)|0'),
@@ -66,5 +75,25 @@ for name, before, after in seeds:
         print('Rejected',name,failure.group(1),flush=True)
     else:
         print('Unconfirmed',name,log[:400],flush=True)
-assert len(results) == len(seeds)
+# K's normal f64_to_bits deliberately erases the distinction. Check
+# these changes through the raw WebAssembly memory observation instead.
+raw = [
+    ("signal quieting","if x!=x: return x+x\n\tvar a=color_magnitude(x)",
+     "if x!=x: return x\n\tvar a=color_magnitude(x)"),
+    ("NaN payload","if v!=v: return v\n\treturn f64_from_bits(f64_to_bits(v)&",
+     "if v!=v: return f64_from_bits(0x7ff8000000000000)\n\treturn f64_from_bits(f64_to_bits(v)&"),
+]
+for name, before, after in raw:
+    assert before in code
+    path.write_text(code.replace(before, after, 1))
+    wasm = scratch/"seed.wasm"
+    subprocess.run([os.environ["LASER"], "build", path, "--release", "--lean",
+                    "--target=wasm32", "-o", wasm], check=True)
+    p = subprocess.run(["node", "oracle/wasm.js", wasm, str(code.count("fn test_color_")),
+                        scratch/"vectors.bin"], capture_output=True, text=True)
+    failure = re.search(r"Error: raw ABI mismatch (\d+) field (\d+)",p.stderr)
+    assert p.returncode and failure, p.stderr
+    results[name] = failure[0]
+    print("Rejected", name, failure[0],flush=True)
+assert len(results) == len(seeds)+len(raw)
 (scratch/'mutations.json').write_text(json.dumps(results,indent=2))

@@ -1,0 +1,48 @@
+// Five words per derive or resource, four per type. Follow the shared
+// plan projection so all bytecode and table checks stay in the reader.
+@export_abi
+pub fn cd_derive(rows: Slice[u32], code: Slice[u8], index: u32, pages, resources, types, fields: Slice[u32], edit dst: Slice[u32]) -> bool:
+	return plan_code_project(data: code, derive: true, index:, rows:, pages:, resources:, types:, fields:, edit dst:)
+
+// The output extent is a draft. Sentinel field counts are non-list
+// values. Each view triple is (field, maximum, pc). Error high words
+// match the three Rust failure kinds, with a low word for the site.
+@export_abi
+pub fn cd_cache_project(previous: u32, prefix, counts, views: Slice[u32], edit lengths: Slice[u32]) -> u64:
+	if counts.len>=lengths.len or views.len%3!=0 or previous==CD_NONE: return 4294967296
+	lengths[0]=previous+1
+	for i in 0..<counts.len:
+		var n=counts[i]
+		if n==CD_NONE:
+			n=0
+		else if previous!=0 and i+1<prefix.len:
+			let old=prefix[i+1]
+			if n>CD_NONE-old: return 12884901888
+			n+=old
+		lengths[i+1]=n
+	let count=views.len/3
+	for i in 0..<count:
+		let field=views[i*3]
+		let maximum=views[i*3+1]
+		let pc=as_u64(views[i*3+2])
+		if field>=counts.len: return 4294967296+pc
+		let n=lengths[field+1]
+		if not cd_within_steps(pages: lengths[0], items: n): return 8589934592+pc
+		if maximum!=0 and n>maximum: return 12884901888+pc
+	return 0
+
+@export_abi
+pub fn cd_landing(code: Slice[u8], rows: Slice[u32], pool: Slice[u8], pages, resources, types, fields: Slice[u32]) -> u64:
+	let none: u64=18446744073709551615
+	var r=plan_reader_new()
+	let first=plan_bytecode_instructions(edit r:, data: code)
+	let last=plan_bytecode_instructions(edit r:, data: code)
+	let direct=last.op==40 and r.pos==code.len and not plan_sticky_failed(r)
+	if direct and first.op==8: return (first.arg0<<32)|as_u64(CD_NONE)
+	var view=plan_code_no_page()
+	if direct and first.op==7:
+		view=plan_bytecode_page_derive(rows:, pool:, index: as_u32(first.arg0), pages:, resources:, types:, fields:)
+	else:
+		view=plan_bytecode_page_projection(body: code, pages:, resources:, types:, fields:)
+	if view.item==CD_NONE: return none
+	return (as_u64(view.resource)<<32)|as_u64(view.field)

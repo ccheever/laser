@@ -4,7 +4,32 @@ mod k {
 fn word(b: &[u8]) -> usize {
     u32::from_le_bytes(b[..4].try_into().unwrap()) as usize
 }
+mod wasm {
+    include!(env!("PLAN_WASM"));
+}
+fn scalar() {
+    let bytes = std::fs::read("scalar.bin").unwrap();
+    assert_eq!(bytes.len() % 48, 0);
+    for row in bytes.chunks_exact(48) {
+        let mut words = row
+            .chunks_exact(8)
+            .map(|b| u64::from_le_bytes(b.try_into().unwrap()));
+        let [id, a, b, c, d, expected] = std::array::from_fn(|_| words.next().unwrap());
+        let (native, interpreted) = match id {
+            0 => (
+                k::plan_texts_request(a, b, c, d),
+                wasm::REQUEST.run([a, b, c, d]),
+            ),
+            1 => (k::plan_texts_advance(a, b, c), wasm::ADVANCE.run([a, b, c])),
+            2 => (k::plan_texts_category_span(a), wasm::CATEGORY_SPAN.run([a])),
+            _ => unreachable!(),
+        };
+        assert_eq!(native.unwrap(), expected);
+        assert_eq!(interpreted, expected);
+    }
+}
 fn main() {
+    scalar();
     let binary = std::fs::read(std::env::current_exe().unwrap()).unwrap();
     let mut empty = [0; 1];
     assert_eq!(k::plan_texts_call(20, &binary, &mut empty), Ok(1));

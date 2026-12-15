@@ -8,12 +8,35 @@
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify $WORK/texts.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 742,
-        "sites": 1141,
-        "residual": 399
+        "approved": 760,
+        "sites": 1165,
+        "residual": 405
       },
       {
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build $WORK/texts.lsrk --release --lean --emit-abi textsabi --static-lib libtexts.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify $LANE_ROOT/laser/examples/exact3/plan/texts/requests.lsrk --lean --target=wasm32 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 5,
+        "sites": 15,
+        "residual": 10
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build $LANE_ROOT/laser/examples/exact3/plan/texts/requests.lsrk --lean --release --target=wasm32 -o requests.wasm",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "/Applications/Xcode.app/Contents/Developer/usr/bin/python3 $LANE_ROOT/laser/examples/exact3/plan/texts/../oracle/records.py $WORK/texts.lsrk",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build imported.lsrk --release --lean --static-lib libimported.a",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -38,6 +61,11 @@
         "exit": 0
       },
       {
+        "command": "node $LANE_ROOT/laser/examples/exact3/plan/texts/oracle/scalar.js",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
         "command": "/Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --edition=2021 -Copt-level=3 -Cpanic=abort -Clto=fat $LANE_ROOT/laser/examples/exact3/plan/texts/oracle/harvest.rs --extern exact_plan=$LANE_ROOT/scratch/target/release/libexact_plan.rlib -Ldependency=$LANE_ROOT/scratch/target/release -Ldependency=$LANE_ROOT/scratch/target/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$LANE_ROOT/scratch/target/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$LANE_ROOT/scratch/target/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$LANE_ROOT/scratch/target/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$LANE_ROOT/scratch/target/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$LANE_ROOT/scratch/target/release/build/digest/4877efe74a4b343d/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-plan/1691adce896d29af/out -Ldependency=$LANE_ROOT/scratch/target/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$LANE_ROOT/scratch/target/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$LANE_ROOT/scratch/target/release/build/itoa/109d90c86aaeb853/out -Ldependency=$LANE_ROOT/scratch/target/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$LANE_ROOT/scratch/target/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$LANE_ROOT/scratch/target/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$LANE_ROOT/scratch/target/release/build/quote/6629ff850b6c2a59/out -Ldependency=$LANE_ROOT/scratch/target/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$LANE_ROOT/scratch/target/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$LANE_ROOT/scratch/target/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$LANE_ROOT/scratch/target/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$LANE_ROOT/scratch/target/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$LANE_ROOT/scratch/target/release/build/typenum/07bf689b89602535/out -Ldependency=$LANE_ROOT/scratch/target/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$LANE_ROOT/scratch/target/release/build/version_check/4902ca3d525390fc/out -Ldependency=$LANE_ROOT/scratch/target/release/build/zmij/71004e2288cc996a/out -o harvest",
         "cwd": "$WORK",
         "exit": 0
@@ -51,7 +79,7 @@
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test test.lsrk --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 50,
+        "passed": 55,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -67,7 +95,18 @@
         "command": "./native",
         "cwd": "$WORK",
         "exit": 0,
-        "matched": 840
+        "matched": 851
+      },
+      {
+        "command": "/Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --edition=2021 $LANE_ROOT/laser/examples/exact3/plan/texts/oracle/native.rs -L. -lstatic=imported -o shared",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./shared",
+        "cwd": "$WORK",
+        "exit": 0,
+        "matched": 851
       },
       {
         "command": "node $LANE_ROOT/laser/examples/exact3/plan/texts/oracle/wasm.js",
@@ -302,6 +341,48 @@
         "cwd": "$WORK",
         "exit": 1,
         "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/diagnostic_budget.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/wrong_size.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/advance.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/borrow.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/wrong_tag.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/field_end.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test $WORK/count_guard.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": true
       }
     ],
     "3": [
@@ -333,11 +414,54 @@
         "exit": 0,
         "passed": 25,
         "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-plan --test plan_texts_const",
+        "cwd": "$WORK/rust",
+        "exit": 0,
+        "passed": 5,
+        "ignored": 0
       }
     ]
   },
   "ok": true,
-  "vectors_sha256": "a753594411b9555bcde8d2ad25a958e628b1d23dfa59ccbc899c86e9ee6576f6",
+  "texts_audit": {
+    "declarations": 401,
+    "literal_needles": 0,
+    "largest_array_bytes": 480
+  },
+  "scalar_cases": 14926,
+  "records": {
+    "qualified": 48,
+    "used": [
+      "PlanStrId",
+      "PlanIconPathId",
+      "PlanCode",
+      "PlanBytes",
+      "PlanRange",
+      "PlanSession",
+      "PlanStrings",
+      "PlanRowsIter",
+      "PlanCodeError",
+      "PlanValue",
+      "PlanStr",
+      "PlanReads",
+      "PlanActivatePolicy",
+      "PlanBindingKind",
+      "PlanEventKind",
+      "PlanMutationMode",
+      "PlanPaintPolicy",
+      "PlanRegionKind",
+      "PlanRenderPolicy",
+      "PlanRouteParamKind",
+      "PlanRoutePresentation",
+      "PlanStackMemberKind",
+      "PlanSurfaceArgsMode",
+      "PlanTypeKind"
+    ],
+    "refused": 83
+  },
+  "vectors_sha256": "25dcb81fe21a008da4f8fefc8bf14de4bc78c1d403d25ed9d061066d46429b97",
   "vectors": {
     "2": 59,
     "3": 59,
@@ -350,20 +474,28 @@
     "10": 270,
     "11": 9,
     "12": 6,
+    "24": 1,
     "13": 8,
     "14": 39,
     "15": 22,
     "16": 51,
     "17": 4,
-    "18": 5,
-    "19": 5,
-    "20": 116,
+    "22": 3,
+    "23": 1,
+    "18": 7,
+    "19": 7,
+    "20": 118,
     "21": 8,
     "1": 8
+  },
+  "test_audit": {
+    "declarations": 458,
+    "literal_needles": 1,
+    "largest_array_bytes": 480
   },
   "files": {
     "plan/src/strings.rs": 3,
     "plan/src/i18n.rs": 3,
-    "plan/src/surface_arguments.rs": 2
+    "plan/src/surface_arguments.rs": 3
   }
 }

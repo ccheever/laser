@@ -1,0 +1,45 @@
+fn llp_left(s: Slice[u8],start,end: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<end:
+		let next=base_scalar(s:,at: i)
+		if not base_whitespace(x: as_u32(next)): break
+		i=as_u32(next>>32)
+	return i
+
+fn llp_right(s: Slice[u8],start,end: u32) -> u32:
+	facets no_gc, fuel
+	var i=end
+	while i>start:
+		var j=i-1
+		while j>start:
+			if (s[j]&192)!=128: break
+			j-=1
+		if not base_whitespace(x: as_u32(base_scalar(s:,at: j))): break
+		i=j
+	return i
+
+fn llp_until(s: Slice[u8],start: u32,c: u8) -> u32:
+	for i in start..<s.len:
+		if s[i]==c: return i
+	return s.len
+
+fn llp_eq(s,t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_compare(a: s,b: t)==0
+
+fn llp_starts(s: Slice[u8],a,z: u32,t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return a<=z and t.len<=z-a and llp_eq(s: s.tail(a).take(t.len), t:)
+
+fn llp_trimmed(edit b: Slice[u8], edit w: LlpWriter, s: Slice[u8],start,end: u32) -> bool:
+	facets no_gc, fuel
+	let a=llp_left(s:, start:, end:)
+	let z=llp_right(s:, start: a, end:)
+	return llp_str(edit b:, edit w:, s: s.tail(a).take(z-a))
+
+fn llp_chars(s: Slice[u8],a,z: u32) -> u32:
+	var n: u32=0
+	for i in a..<z:
+		if (s[i]&192)!=128: n+=1
+	return n

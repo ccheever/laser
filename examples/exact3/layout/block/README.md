@@ -11,7 +11,10 @@ index. K allocates and drops the small list and sparse tree. The generated
 native session bridges Rust lifetimes. The handwritten adapter forwards
 operations and converts units, options and the one-segment Vec. Block frame
 scheduling, text, styles, the graph and other file groups still run in Rust.
-Only bands.rs earns rung 3. No separate test file has been fully replayed.
+Only bands.rs earns rung 3. The [geometry group](geometry/README.md)
+now also owns 21 pure operations across geometry.rs and logical.rs,
+including the child constraint transform, margin and style predicates.
+Both rows remain partial. No standalone test file earns replay credit.
 
 ## Public interface
 
@@ -92,13 +95,13 @@ Rust, Clang, LLVM ar and Node. The native measurements use macOS time.
 
 | Command | Scope |
 |---|---|
-| `./check.sh build` | Build K, the three-file import example and bounded Wasm replay without reading Rust |
-| `./check.sh` | Reharvest the stock fixture and suite, replay, mutate, verify, run Wasm and exercise the block, columns, flex and parity suites |
+| `./check.sh build` | Check assignments and all 34 record imports, build the combined native library and bounded Wasm replay without Rust source |
+| `./check.sh` | Run the stock suite, collect and replay traces, mutate, verify, run Wasm and exercise the block, columns, flex and parity suites through the adapter |
 | `./check.sh bench` | Run the paired band-index sweep and write raw samples |
 | `./check.sh paragraph` | Reproduce two known paragraph corpus failures on both implementations. Returns nonzero. |
 | `./check.sh corpus` | Run the additional full corpus comparison, including the same failures. Returns nonzero. |
 
-The differential and measurement harness under oracle has 940 source lines
+The differential, build and measurement harness under oracle has 1,133 source lines
 excluding data and generated bindings. The forwarding adapter has 89.
 None count as K ownership. See [research](research.md) for the results,
 limits and the separate corpus failure.

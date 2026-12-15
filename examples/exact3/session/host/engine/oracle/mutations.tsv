@@ -17,3 +17,15 @@ code==8	code==7
 result==1: return 41	result==1: return 40
 return 46	return 47
 if step>=5	if step>5
+rows[offset+1]=as_u64(verdict)	rows[offset+1]=99
+rows[0]+=1	rows[0]+=0
+return current*2	return current
+rows[i]=0	rows[i]=1
+base_compare(a: held.take(16), b: wanted)==0	base_compare(a: held.take(16), b: wanted)!=0
+the replayed reply answered	the replayed reply ignored
+if step==2 and exists	if step==2 and not exists
+if held: return 20	if held: return 35
+p: p+path.len	p: p
+if request!=0: return (item<<32)	if request==0: return (item<<32)
+previous!=0 and matched	previous!=0 and not matched
+if previous==count: return SE_INVALID	if previous==count: return 0

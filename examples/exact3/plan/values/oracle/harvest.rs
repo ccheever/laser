@@ -1,5 +1,5 @@
 use exact_plan::{
-    page::{Page, FIELDS},
+    page::{Page, FIELDS, GPU_TIERS, NAVIGATION_TYPES, SOURCE},
     Value,
 };
 use std::fs::write;
@@ -61,4 +61,14 @@ fn main() {
         }
     }
     write("page.bin", data).unwrap();
+    let mut names = Vec::new();
+    for table in [&[SOURCE][..], FIELDS, &GPU_TIERS, &NAVIGATION_TYPES] {
+        let mut bytes = table.join("\0");
+        if table.len() != 1 {
+            bytes.push('\0');
+        }
+        names.extend((bytes.len() as u32).to_le_bytes());
+        names.extend(bytes.as_bytes());
+    }
+    write("names.bin", names).unwrap();
 }

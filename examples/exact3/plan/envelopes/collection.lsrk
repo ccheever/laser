@@ -54,15 +54,15 @@ fn plan_env_frame(s: Slice[u8]) -> bool:
 	let a=plan_env_first(s:, pos: frame, kind: 91)
 	let b=plan_env_next(s:, pos: a)
 	let c=plan_env_next(s:, pos: b)
-	if not plan_env_is(s:, pos: a, text: b"digest:u64"): return false
-	if not plan_env_is(s:, pos: b, text: b"declarations:bytes32"): return false
-	if not plan_env_is(s:, pos: c, text: b"body:bytes32"): return false
+	if not plan_schema_is(s:, p: a, text: b"digest:u64"): return false
+	if not plan_schema_is(s:, p: b, text: b"declarations:bytes32"): return false
+	if not plan_schema_is(s:, p: c, text: b"body:bytes32"): return false
 	if plan_env_next(s:, pos: c)!=s.len: return false
 	let prefix=plan_env_field(s:, key: b"declaration_prefix")
 	let d=plan_env_first(s:, pos: prefix, kind: 91)
 	let e=plan_env_next(s:, pos: d)
-	if not plan_env_is(s:, pos: d, text: b"count:u8"): return false
-	if not plan_env_is(s:, pos: e, text: b"name:string"): return false
+	if not plan_schema_is(s:, p: d, text: b"count:u8"): return false
+	if not plan_schema_is(s:, p: e, text: b"name:string"): return false
 	return plan_env_next(s:, pos: e)==s.len
 
 fn plan_env_widths(s: Slice[u8], fields: u32, sites: bool) -> u32:
@@ -72,7 +72,7 @@ fn plan_env_widths(s: Slice[u8], fields: u32, sites: bool) -> u32:
 	while i<s.len:
 		let c=plan_env_find(s:, pos: i, key: b"codec")
 		var width=plan_env_width(s:, c:)
-		if sites and plan_env_is(s:, pos: c, text: b"operation"): width=1
+		if sites and plan_schema_is(s:, p: c, text: b"operation"): width=1
 		if width==0 or width>PLAN_NONE-size: return PLAN_NONE
 		size+=width
 		i=plan_env_next(s:, pos: i)
@@ -83,7 +83,7 @@ fn plan_env_core(s: Slice[u8], regions: u32, edit dst: Arena[u8]) -> bool:
 	if not plan_env_frame(s): return false
 	let magic=plan_env_field(s:, key: b"magic")
 	if magic>=s.len or s[magic]!=34: return false
-	if plan_env_string_end(s:, pos: magic)-magic!=6 or plan_env_is(s:, pos: magic, text: b"EXPL"): return false
+	if plan_env_string_end(s:, pos: magic)-magic!=6 or plan_schema_is(s:, p: magic, text: b"EXPL"): return false
 	for i in 1..<5:
 		if s[magic+i]>=128: return false
 	let origin=plan_env_number(s:, key: b"origin")

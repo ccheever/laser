@@ -26,7 +26,9 @@ fn gci_case(d: Slice[u8], base: u32, row: Slice[u8]) -> u32:
 	let blob=keys.take(4032)
 	let n=as_u32(row[i])
 	let count=as_u32(row[i+1])
-	let palette=row[i+2]!=0
+	let palette=(row[i+2]&1)!=0
+	var width: u32=48
+	if row[i+2]>=2: width=24
 	let first=row.read_u32_le(i+3)
 	for e in 0..<3:
 		work[e]=0
@@ -41,7 +43,7 @@ fn gci_case(d: Slice[u8], base: u32, row: Slice[u8]) -> u32:
 		poses[k]=0
 		if k%10>=6: poses[k]=0x3f800000
 	let dst=poses.as_mut_slice()
-	let result=gci_sample(nodes: nodes.take(112), joints: joints.take(112), d0: a.take(48), k0: blob, d1: b.take(48), k1: blob, d2: c.take(48), k2: blob, entries: meta.as_slice(), n:, first:, palette:, edit poses: dst.take_mut(size), edit work: work.as_mut_slice())
+	let result=gci_sample(nodes: nodes.take(112), joints: joints.take(112), d0: a.take(48), k0: blob, d1: b.take(48), k1: blob, d2: c.take(width), k2: blob, entries: meta.as_slice(), n:, first:, palette:, edit poses: dst.take_mut(size), edit work: work.as_mut_slice())
 	if result!=as_u32(row[at]): return 0
 	for k in 0..<3:
 		if work[k]!=row.read_u64_le(at+1+8*k): return 0

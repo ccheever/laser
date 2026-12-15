@@ -1,0 +1,214 @@
+fn la_overflow_is_scrollable(axis: u32) -> bool:
+	return axis==LA_OVERFLOW_AUTO or axis==LA_OVERFLOW_SCROLL or axis==LA_OVERFLOW_HIDDEN
+
+fn la_overflow_computed_pair(pair: LaIndexPair) -> LaIndexPair:
+	var result=pair
+	if pair.first==LA_OVERFLOW_VISIBLE and la_overflow_is_scrollable(pair.second): result.first=LA_OVERFLOW_AUTO
+	if pair.second==LA_OVERFLOW_VISIBLE and la_overflow_is_scrollable(pair.first): result.second=LA_OVERFLOW_AUTO
+	return result
+
+record LaScrollStyle:
+	overflow: LaIndexPair
+	mode: u32
+	sizing: u32
+	content_ratio: bool
+	border: LaLayoutSides
+	gutter: LaLayoutSides
+
+fn la_scroll_style(style: LaBoxStyle) -> LaScrollStyle:
+	return LaScrollStyle(overflow: style.overflow, mode: style.writing.mode, sizing: style.host.box_sizing, content_ratio: style.aspect_ratio_content_box, border: style.host.border, gutter: style.scrollbar_gutter)
+
+fn la_views_min(a,b: i32) -> i32:
+	if a<b: return a
+	return b
+
+fn la_views_max(a,b: i32) -> i32:
+	if a>b: return a
+	return b
+
+fn la_box_sizing_border_size(sizing: u32, length, edges: i32) -> i32:
+	if sizing==LA_BOX_SIZING_CONTENT_BOX: return lu_add(a: la_views_max(a: length, b: 0), b: edges)
+	return la_views_max(a: length, b: edges)
+
+fn la_box_style_is_scroll_container(style: LaScrollStyle) -> bool:
+	return la_overflow_is_scrollable(style.overflow.first) or la_overflow_is_scrollable(style.overflow.second)
+
+fn la_views_inset(edge,gutter: i32) -> i32:
+	return lu_add(a: edge, b: la_views_max(a: gutter, b: 0))
+
+fn la_box_style_padding_edge_inset(style: LaScrollStyle) -> LaLayoutSides:
+	let b=style.border
+	if not la_box_style_is_scroll_container(style): return b
+	let g=style.gutter
+	return LaLayoutSides(top: la_views_inset(edge: b.top, gutter: g.top), right: la_views_inset(edge: b.right, gutter: g.right), bottom: la_views_inset(edge: b.bottom, gutter: g.bottom), left: la_views_inset(edge: b.left, gutter: g.left))
+
+fn la_box_style_gutter_extent(style: LaScrollStyle, axis: u32) -> i32:
+	if not la_box_style_is_scroll_container(style): return 0
+	let g=style.gutter
+	var physical=axis
+	if style.mode!=LA_WRITING_MODE_HORIZONTAL_TB: physical=axis^1
+	if physical==0: return la_views_inset(edge: la_views_max(a: g.left, b: 0), gutter: g.right)
+	return la_views_inset(edge: la_views_max(a: g.top, b: 0), gutter: g.bottom)
+
+fn la_box_style_specified_border_size(style: LaScrollStyle, length: i32, axis: u32, edges: i32) -> i32:
+	let base=lu_sub(a: edges, b: la_box_style_gutter_extent(style:, axis:))
+	let border=la_box_sizing_border_size(sizing: style.sizing, length:, edges: base)
+	return la_views_max(a: border, b: edges)
+
+fn la_box_style_transfer_sized(style: LaScrollStyle, ratio: LaAspectRatio, length: i32, source: u32, edges: LaUnitPair) -> i32:
+	facets fuel
+	var start=edges.first
+	var end=edges.second
+	if source==1:
+		start=edges.second
+		end=edges.first
+	let content=style.content_ratio or style.sizing==LA_BOX_SIZING_CONTENT_BOX
+	var related=la_box_style_specified_border_size(style:, length:, axis: source, edges: start)
+	if content: related=la_views_max(a: lu_sub(a: related, b: start), b: 0)
+	let horizontal=style.mode==LA_WRITING_MODE_HORIZONTAL_TB
+	var border=la_aspect_ratio_transfer(ratio:, raw: related, to_width: (source==1)==horizontal)
+	if content: border=lu_add(a: border, b: end)
+	if style.sizing==LA_BOX_SIZING_BORDER_BOX: return border
+	let base=lu_sub(a: end, b: la_box_style_gutter_extent(style:, axis: 1-source))
+	return la_views_max(a: lu_sub(a: border, b: base), b: 0)
+
+fn la_views_span(length,start,end: i32) -> i32:
+	return la_views_max(a: lu_sub(a: lu_sub(a: length, b: start), b: end), b: 0)
+
+fn la_box_style_scrollport(style: LaScrollStyle, size: LaLayoutSize) -> LaLayoutRect:
+	let b=style.border
+	let p=la_box_style_padding_edge_inset(style)
+	let x=la_views_min(a: p.left, b: la_views_max(a: lu_sub(a: size.width, b: b.right), b: b.left))
+	let y=la_views_min(a: p.top, b: la_views_max(a: lu_sub(a: size.height, b: b.bottom), b: b.top))
+	let width=la_views_span(length: size.width, start: p.left, end: p.right)
+	let height=la_views_span(length: size.height, start: p.top, end: p.bottom)
+	return LaLayoutRect(x:, y:, width:, height:)
+
+record LaScrollContent:
+	left: i64
+	top: i64
+	right: i64
+	bottom: i64
+	visits: u32
+
+record LaScrollResult:
+	present: bool
+	value: LaScrollGeometry
+
+fn la_scroll_content_default() -> LaScrollContent:
+	return LaScrollContent(left: LU_SUM_MAX, top: LU_SUM_MAX, right: LU_SUM_MIN, bottom: LU_SUM_MIN, visits: 0)
+
+fn la_scroll_content_visits(c: LaScrollContent) -> u32:
+	return c.visits
+
+fn la_has_scrollable_area(rect: LaLayoutRect) -> bool:
+	return rect.width>0 and rect.height>0
+
+fn la_views_union(edit c: LaScrollContent, left,top,right,bottom: i64) -> bool:
+	if left<c.left: c.left=left
+	if top<c.top: c.top=top
+	if right>c.right: c.right=right
+	if bottom>c.bottom: c.bottom=bottom
+	return true
+
+fn la_scroll_content_border_overflow(c: LaScrollContent, size: LaLayoutSize) -> LaLayoutRect:
+	var b=c
+	let _=la_views_union(edit c: b, left: 0, top: 0, right: as_i64(size.width), bottom: as_i64(size.height))
+	return LaLayoutRect(x: lu_narrow(b.left), y: lu_narrow(b.top), width: lu_narrow(b.right-%b.left), height: lu_narrow(b.bottom-%b.top))
+
+fn la_scroll_geometry_border_overflow(scroll: LaScrollGeometry, size: LaLayoutSize) -> LaLayoutRect:
+	let r=scroll.overflow
+	let x=as_i64(scroll.port.x)+as_i64(r.x)
+	let y=as_i64(scroll.port.y)+as_i64(r.y)
+	let c=LaScrollContent(left: x, top: y, right: x+as_i64(r.width), bottom: y+as_i64(r.height), visits: 0)
+	return la_scroll_content_border_overflow(c:, size:)
+
+fn la_views_visual(edit c: LaScrollContent, r: LaLayoutRect, p: LaLayoutPoint) -> bool:
+	if not la_has_scrollable_area(r): return false
+	let x=as_i64(r.x)+as_i64(p.x)
+	let y=as_i64(r.y)+as_i64(p.y)
+	return la_views_union(edit c:, left: x, top: y, right: x+as_i64(r.width), bottom: y+as_i64(r.height))
+
+fn la_scroll_content_include(edit c: LaScrollContent, r: LaLayoutRect, p: LaLayoutPoint) -> bool:
+	c.visits=c.visits+%1
+	return la_views_visual(edit c:, r:, p:)
+
+// Reachability tests use a saturated start. The actual visual union above
+// retains the full sum, including content beyond the unit range.
+fn la_views_reachable(origin,extent,start,length: i32, reverse: bool) -> bool:
+	if reverse: return as_i64(start)<as_i64(origin)+as_i64(extent)
+	return as_i64(start)+as_i64(length)>as_i64(origin)
+
+fn la_views_reach(edit c: LaScrollContent, r: LaLayoutRect, p: LaLayoutPoint, size: LaLayoutSize, port: LaLayoutRect, reverse: LaAxes) -> bool:
+	c.visits=c.visits+%1
+	var x=p.x
+	var y=p.y
+	var w=size.width
+	var h=size.height
+	if w<=0 or h<=0:
+		x=lu_add(a: x, b: r.x)
+		y=lu_add(a: y, b: r.y)
+		w=r.width
+		h=r.height
+	if not la_views_reachable(origin: port.x, extent: port.width, start: x, length: w, reverse: reverse.x): return false
+	if not la_views_reachable(origin: port.y, extent: port.height, start: y, length: h, reverse: reverse.y): return false
+	return la_views_visual(edit c:, r:, p:)
+
+fn la_scroll_content_include_in_flow(edit c: LaScrollContent, r: LaLayoutRect, p: LaLayoutPoint, port: LaLayoutRect, reverse: LaAxes) -> bool:
+	return la_views_reach(edit c:, r:, p:, size: LaLayoutSize(width: 0, height: 0), port:, reverse:)
+
+fn la_scroll_content_include_positioned(edit c: LaScrollContent, r: LaLayoutRect, p: LaLayoutPoint, size: LaLayoutSize, port: LaLayoutRect, reverse: LaAxes) -> bool:
+	return la_views_reach(edit c:, r:, p:, size:, port:, reverse:)
+
+fn la_scroll_content_include_flow(edit c: LaScrollContent, p: LaLayoutPoint, size: LaLayoutSize, margin,padding: LaLayoutSides, reverse: LaAxes) -> bool:
+	c.visits=c.visits+%1
+	var left=as_i64(p.x)-as_i64(margin.left)
+	var top=as_i64(p.y)-as_i64(margin.top)
+	var right=as_i64(p.x)+as_i64(size.width)+as_i64(margin.right)
+	var bottom=as_i64(p.y)+as_i64(size.height)+as_i64(margin.bottom)
+	if reverse.x: left=left-as_i64(padding.left)
+	else: right=right+as_i64(padding.right)
+	if reverse.y: top=top-as_i64(padding.top)
+	else: bottom=bottom+as_i64(padding.bottom)
+	return la_views_union(edit c:, left:, top:, right:, bottom:)
+
+fn la_scroll_content_include_block_flow_end(edit c: LaScrollContent, bottom: i64) -> bool:
+	c.visits=c.visits+%1
+	if bottom>c.bottom: c.bottom=bottom
+	return true
+
+fn la_scroll_content_shift_block(edit c: LaScrollContent, shift: i32) -> bool:
+	c.top=lu_sum(a: c.top, b: shift, subtract: false)
+	c.bottom=lu_sum(a: c.bottom, b: shift, subtract: false)
+	return true
+
+fn la_views_finish_axis(origin,span: i32, start,end: i64, reverse: bool) -> LaUnitPair:
+	var low=as_i64(origin)
+	var high=low+as_i64(span)
+	if reverse:
+		if start<low: low=start
+	else:
+		if end>high: high=end
+	return LaUnitPair(first: lu_narrow(low-%as_i64(origin)), second: lu_narrow(high-%low))
+
+fn la_scroll_content_finish(c: LaScrollContent, style: LaScrollStyle, size: LaLayoutSize, reverse: LaAxes) -> LaScrollResult:
+	let port=la_box_style_scrollport(style:, size:)
+	var area=LaLayoutRect(x: 0, y: 0, width: port.width, height: port.height)
+	let present=la_box_style_is_scroll_container(style)
+	if present:
+		let x=la_views_finish_axis(origin: port.x, span: port.width, start: c.left, end: c.right, reverse: reverse.x)
+		let y=la_views_finish_axis(origin: port.y, span: port.height, start: c.top, end: c.bottom, reverse: reverse.y)
+		let r=LaLayoutRect(x: x.first, y: y.first, width: x.second, height: y.second)
+		if la_has_scrollable_area(r): area=r
+	return LaScrollResult(present:, value: LaScrollGeometry(port:, overflow: area))
+
+// Debug builds of the reference check subtraction before the unit clamp.
+// Only a block end can be supplied as an arbitrary i64.
+fn la_scroll_debug_overflow(c: LaScrollContent, low,high: i64, reverse: bool) -> bool:
+	var a=low
+	var b=high
+	if reverse:
+		if c.top<a: a=c.top
+	else:
+		if c.bottom>b: b=c.bottom
+	return b>=a and b-%a<0

@@ -196,3 +196,129 @@ fn gr_check_limit(row: Slice[u8]) -> bool:
 
 fn gr_check_start(row: Slice[u8]) -> bool:
 	return gr_wasm_number(row.tail(4))==row.read_u32_le(0)
+
+fn gr_check_pause(row: Slice[u8]) -> bool:
+	let n=row.read_u32_le(5)
+	let shape=row.tail(9)
+	let m=shape.read_u32_le(n)
+	let was=shape.tail(n+4)
+	var nodes: FixedArray[u64, 128]=fixed_new()
+	return gr_pause_only(shape: shape.take(n), was: was.take(m), now: was.tail(m), pause: row.read_u32_le(0), edit nodes: nodes.as_mut_slice())==(row[4]!=0)
+
+fn gr_check_attempt(row: Slice[u8]) -> bool:
+	let advance=row.read_u64_le(40)!=0
+	var a=gr_attempt(now: row.read_u64_le(0), frontier: row.read_u64_le(8), tick: row.read_u64_le(16), slots: row.read_u64_le(24), window: row.read_u64_le(32), advance:, flags: 0)
+	let stop=row.read_u64_le(48)
+	let failure=as_u32(row.read_u64_le(56))
+	for i in 0..<16:
+		if a.request==1:
+			a=gr_attempt_result(state: a, now: a.begin, refused: 0)
+		else if a.request==2:
+			if a.clock<stop:
+				a=gr_attempt_result(state: a, now: a.clock+1, refused: 0)
+			else:
+				a=gr_attempt_result(state: a, now: a.clock, refused: failure)
+		else:
+			break
+	if as_u64(a.code)!=row.read_u64_le(64): return false
+	if a.clock!=row.read_u64_le(72) or a.frontier!=row.read_u64_le(80): return false
+	if a.code!=0: return a.request==3 and as_u64(a.undo_frame)+row.read_u64_le(88)==1
+	return a.request==4 and a.steps==row.read_u64_le(96)
+
+fn gr_check_receipt(row: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var empty: FixedArray[u8, 5]=fixed_new()
+	empty[0]=42
+	let a=row.read_u64_le(0)
+	let b=row.read_u64_le(8)
+	let c=row.read_u64_le(16)
+	let names=row.tail(28)
+	let nn=row.read_u32_le(24)
+	let name=names.take(nn)
+	let xs=names.tail(nn+4)
+	let nx=names.read_u32_le(nn)
+	let x=xs.take(nx)
+	let ys=xs.tail(nx+4)
+	let ny=xs.read_u32_le(nx)
+	let y=ys.take(ny)
+	let zs=ys.tail(ny+4)
+	let nz=ys.read_u32_le(ny)
+	let z=zs.take(nz)
+	let expected=zs.tail(nz)
+	let ask=gr_receipt(edit dst: empty.as_mut_slice(), name:, a:, b:, c:, x:, y:, z:)
+	if ask.size!=expected.len or empty[0]!=42: return false
+	let result=gr_receipt(edit dst: dst.as_mut_slice(), name:, a:, b:, c:, x:, y:, z:)
+	return result.size==expected.len and gd_match(src: dst.as_slice(), pat: expected, at: 0)
+
+fn gr_check_descriptor(row: Slice[u8]) -> bool:
+	let family=row.read_u32_le(0)
+	let kind=row.read_u32_le(8)
+	var d=gr_cause(family:, kind:, saved: row[16]!=0)
+	var child: u32=0
+	if family==2:
+		child=d.code
+		d=gr_cause(family: 3, kind: 16, saved: false)
+	else if d.child==1:
+		child=926
+	else if d.child==2:
+		child=gr_cause(family: 1, kind: 5, saved: false).code
+	else if d.child==3:
+		child=gr_cause(family: 0, kind: 0, saved: false).code
+	else if d.child==4:
+		child=gr_cause(family: 2, kind: 4, saved: false).code
+	if d.code==0:
+		d.code=child
+		d.slots=0
+		if d.child!=1: d.slots=1
+		child=0
+	if d.slots==0x51 and d.version!=5: return false
+	return d.code==row.read_u32_le(24) and d.slots==row.read_u32_le(32) and child==row.read_u32_le(40)
+
+fn gr_check_probe(row: Slice[u8]) -> bool:
+	let t=row.read_u64_le(0)
+	let chain=row.read_u64_le(16)
+	let value=row.read_u64_le(24)
+	let a=gr_probe(fold: false, present: (t%2)==1, chain:, folds: t)
+	let b=gr_probe(fold: true, present: false, chain: value, folds: t)
+	return a.code==row.read_u32_le(8) and a.value==chain and b.value==value and b.folds==row.read_u64_le(32)
+
+fn gr_check_frames(row: Slice[u8]) -> bool:
+	var left: FixedArray[u64, 5]=fixed_new()
+	var right: FixedArray[u64, 5]=fixed_new()
+	var order: FixedArray[u64, 10]=fixed_new()
+	var work: FixedArray[u64, 10]=fixed_new()
+	let n=row.read_u32_le(0)
+	let m=row.read_u32_le(8)
+	let delta=row.read_u64_le(16)
+	let na=row.read_u32_le(32)
+	let nb=row.read_u32_le(40)
+	for i in 0..<n:
+		left[i]=row.read_u64_le(48+8*i)
+	for i in 0..<5:
+		if i<m:
+			right[i]=row.read_u64_le(48+8*(i+n))
+		else:
+			right[i]=999
+	var q=gr_frames_begin(right: right.as_slice(), edit order: order.as_mut_slice(), edit scratch: work.as_mut_slice())
+	if q.request!=0: return false
+	var same=false
+	var calls: u32=0
+	var a: u32=0
+	var b: u32=0
+	let begin=48+8*(n+m)
+	for i in 0..<20:
+		let x=q.left
+		q=gr_frames_next(s: q, left: left.as_slice().take(n), order: order.as_slice().take(m*2), same:)
+		if q.request==0: return calls==row.read_u32_le(24) and a==na and b==nb
+		if q.request==16:
+			calls+=1
+			if left[x]!=right[q.index]: return false
+			same=gr_frames_equal(x: 20, y: 20, a: b"a", b: b"a")
+			if left[x]==delta: same=gr_frames_equal(x: 20, y: 20, a: b"a", b: b"b")
+		if (q.request&4)!=0:
+			if a>=na or row.read_u64_le(begin+a*8)!=left[x]: return false
+			a+=1
+		if (q.request&8)!=0:
+			if b>=nb or row.read_u64_le(begin+(na+b)*8)!=right[q.index]: return false
+			b+=1
+	return false

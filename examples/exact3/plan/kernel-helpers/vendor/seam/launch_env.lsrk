@@ -1,0 +1,49 @@
+@export_abi
+pub fn seam_launch_env_setting(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len==0 or gr_starts(s: name,p: b"EXACT_"): return false
+	for i in 0..<name.len:
+		let c=name[i]
+		if c>=65 and c<=90: continue
+		if i==0 or (c!=95 and not gr_digit(c)): return false
+	return true
+
+// Rows are key start/length and value start/length. Empty values memoize
+// absence. The owner reserves the complete row before either prefix moves.
+// 0 missing, 1 read environment, 2 hit, 3 grow and retry, 4 invalid input.
+@export_abi
+pub fn seam_launch_env_value(name: Slice[u8],disabled,completed: bool,value: Slice[u8],edit rows: Slice[u32],edit data: Slice[u8],edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if state.len<4 or not gr_utf8(name): return 4
+	if disabled or not seam_launch_env_setting(name): return 0
+	let count=state[0]
+	let used=state[1]
+	if count>rows.len/4 or used>data.len: return 4
+	for i in 0..<count:
+		let p=i*4
+		let a=rows[p]
+		if a>used or rows[p+1]>used-a: return 4
+		if gr_eq(a: data.tail(a).take(rows[p+1]),b: name):
+			if rows[p+3]==0: return 0
+			state[2]=rows[p+2]
+			state[3]=rows[p+3]
+			return 2
+	if not completed: return 1
+	if count==rows.len/4 or name.len>data.len-used: return 3
+	let start=used+name.len
+	var n=value.len
+	if not gr_utf8(value): n=0
+	if n>data.len-start: return 3
+	let a=gr_put(edit dst: data,p: used,s: name)
+	let b=gr_put(edit dst: data,p: start,s: value.take(n))
+	let p=count*4
+	rows[p]=used
+	rows[p+1]=name.len
+	rows[p+2]=start
+	rows[p+3]=n
+	state[0]=count+1
+	state[1]=b
+	if n==0: return 0
+	state[2]=start
+	state[3]=n
+	return 2

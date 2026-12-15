@@ -2,6 +2,9 @@
 #[cfg(meter)]
 mod memory;
 #[allow(dead_code)]
+#[path = "adapter/scan.rs"]
+mod scan;
+#[allow(dead_code)]
 mod reference {
     include!(concat!(env!("TMPDIR"), "/stream.rs"));
 }
@@ -49,12 +52,7 @@ fn k_scan(bytes: &[u8], dst: &mut [u32]) -> i64 {
 }
 
 fn k_allocated(text: &str) -> Vec<usize> {
-    let mut dst = vec![0; text.len() + 1];
-    let n = k_scan(text.as_bytes(), &mut dst);
-    dst[..usize::try_from(n).unwrap()]
-        .iter()
-        .map(|&x| x as usize)
-        .collect()
+    scan::Scan::synchronous(text, 1, &[]).offsets()
 }
 
 fn k_line(bytes: &[u8], dst: &mut [u32]) -> i64 {
@@ -62,12 +60,7 @@ fn k_line(bytes: &[u8], dst: &mut [u32]) -> i64 {
 }
 
 fn k_line_allocated(text: &str) -> Vec<usize> {
-    let mut dst = vec![0; text.len() + 1];
-    let n = k_line(text.as_bytes(), &mut dst);
-    dst[..usize::try_from(n).unwrap()]
-        .iter()
-        .map(|&x| x as usize)
-        .collect()
+    scan::Scan::synchronous(text, 2, &[]).offsets()
 }
 
 fn measure(mut f: impl FnMut(), repeats: usize) -> usize {
@@ -100,11 +93,11 @@ fn samples(name: &str, mut f: impl FnMut(bool) -> usize) {
 }
 
 fn main() {
-    let corpus = std::fs::read_to_string(concat!(
-        env!("LANE_ROOT"),
-        "/rust/text/engine/tests/breaks.txt"
-    ))
-    .unwrap();
+    work_cases();
+    retirement_cases();
+    let corpus =
+        std::fs::read_to_string(concat!(env!("RUST_TREE"), "/text/engine/tests/breaks.txt"))
+            .unwrap();
     let texts: Vec<_> = corpus
         .lines()
         .filter(|s| !s.is_empty() && !s.starts_with(['#', '@', '=']))
@@ -177,4 +170,113 @@ fn main() {
             )
         });
     }
+}
+
+#[allow(dead_code, unused_imports)]
+mod binding {
+    include!(concat!(env!("TMPDIR"), "/parts/parts.rs"));
+}
+#[allow(dead_code, unused_macros)]
+mod work {
+    include!(concat!(env!("TMPDIR"), "/stock_work.rs"));
+}
+
+fn k_gather(src: &[u32], dst: &mut [u32]) {
+    let mut s = binding::host::Session::new(1).unwrap();
+    s.create(0).unwrap();
+    assert!(s.append(0, src, src.len().try_into().unwrap()).unwrap());
+    assert_eq!(s.step(0, false, 4, dst).unwrap(), src.len() as i64);
+    s.retire().for_each(drop);
+}
+
+fn k_gather_allocated(src: &[u32]) -> Vec<u32> {
+    let mut dst = vec![0; src.len()];
+    k_gather(src, &mut dst);
+    dst
+}
+
+fn k_schedule(amounts: &[u32]) -> (u32, u8) {
+    let mut steps = 0;
+    let mut n = 0;
+    for &amount in amounts {
+        let packed = engine_k::te_work_charge(steps, 1, amount).unwrap();
+        n += packed >> 8;
+        steps = packed as u8;
+    }
+    (n, steps)
+}
+
+fn work_cases() {
+    let ids: Vec<u32> = (0..513).collect();
+    let mut buf = vec![0; ids.len()];
+    work::gather_into(&ids, &mut buf);
+    assert_eq!(buf, ids);
+    buf.fill(0);
+    k_gather(&ids, &mut buf);
+    assert_eq!(buf, ids);
+    assert_eq!(k_gather_allocated(&ids), work::gather_allocated(&ids));
+    let counts: Vec<_> = [0, 1, 2, 16, 254, 255, 256, 257, 513].repeat(57);
+    assert_eq!(k_schedule(&counts), work::schedule(&counts));
+    samples("parts_schedule", |k| {
+        let f = if k { k_schedule } else { work::schedule };
+        measure(
+            || {
+                black_box(f(black_box(&counts)));
+            },
+            3000,
+        )
+    });
+    samples("parts_into", |k| {
+        let f = if k { k_gather } else { work::gather_into };
+        measure(
+            || {
+                f(black_box(&ids), black_box(&mut buf));
+                black_box(&buf);
+            },
+            1000,
+        )
+    });
+    samples("parts_allocated", |k| {
+        let f = if k {
+            k_gather_allocated
+        } else {
+            work::gather_allocated
+        };
+        measure(
+            || {
+                black_box(f(black_box(&ids)));
+            },
+            1000,
+        )
+    });
+}
+
+// The Rust iterator has one entry per full page plus the tail. Its upper
+// bound is exact for both chain([last]) and the adapter's pages iterator.
+fn retirement_cases() {
+    let counts = [0, 1, 6, 7, 8, 9, 31, 255, 256, 16_777_215, 16_777_216].repeat(32);
+    let rust = |full: u32| {
+        if full > 16_777_215 {
+            -1
+        } else if full + 1 <= 8 {
+            1
+        } else {
+            2
+        }
+    };
+    let k = |full| release_k::te_retire_decision(full).unwrap();
+    for &full in &counts {
+        assert_eq!(rust(full), k(full));
+    }
+    samples("retire_decision", |use_k| {
+        let plan: fn(u32) -> i32 = if use_k { k } else { rust };
+        measure(
+            || {
+                for &full in black_box(&counts) {
+                    black_box(plan(full));
+                }
+            },
+            3000,
+        )
+    });
 }

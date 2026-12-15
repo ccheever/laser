@@ -1,0 +1,23 @@
+record IdpSize:
+	status: u32
+	expected: u64
+	packed: u64
+
+record IdpRegion:
+	x: u32
+	y: u32
+	w: u32
+	h: u32
+
+record IdpScreen:
+	x: f32
+	y: f32
+	z: f32
+	inv: f32
+	u: f32
+	v: f32
+
+record IdpMask:
+	w: u32
+	h: u32
+	cutoff: u32
