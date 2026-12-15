@@ -26,3 +26,9 @@ record FsQuota:
 record FsCarry:
 	request: u32
 	slot: u32
+
+record FsBlock:
+	read: u32
+	written: u32
+	adler: u32
+	crc: u32

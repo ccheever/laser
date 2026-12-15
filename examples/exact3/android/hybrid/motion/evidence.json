@@ -1,0 +1,277 @@
+{
+  "adapter": {
+    "passed": 44,
+    "failed": 0,
+    "ignored": 1,
+    "bypass_refused": [
+      "ah_layout_motion_observe",
+      "ah_android_transition",
+      "ah_gesture_tail",
+      "ah_gestures_scroll_arbitration",
+      "ah_gestures_step_pointer",
+      "ah_gestures_observe_style",
+      "ah_gestures_sample_transform",
+      "ah_gestures_new",
+      "ah_gestures_advance",
+      "ah_gestures_record",
+      "ah_gestures_sync_reorder_bytes"
+    ]
+  },
+  "mechanical": {
+    "results": {
+      "motion/gestures.lsrk": {
+        "tried": 32,
+        "refused": 32,
+        "equivalent": 0
+      },
+      "motion/layout_motion.lsrk": {
+        "tried": 18,
+        "refused": 18,
+        "equivalent": 0
+      },
+      "motion/reorder.lsrk": {
+        "tried": 32,
+        "refused": 28,
+        "equivalent": 4
+      },
+      "motion/tail.lsrk": {
+        "tried": 24,
+        "refused": 24,
+        "equivalent": 0
+      }
+    },
+    "reproduce": "./check.sh audit",
+    "fresh": false
+  },
+  "faults": [
+    [
+      "if timed: return 1",
+      "if timed: return 2"
+    ],
+    [
+      "if op!=2 and (op!=1 or not ok)",
+      "if op!=2 and op!=1"
+    ],
+    [
+      "if curve==5: return 518",
+      "if curve==5: return 774"
+    ],
+    [
+      "if phase>4: return 3",
+      "if phase>4: return 4"
+    ],
+    [
+      "op==13 and tag==3",
+      "op==13 and tag==2"
+    ],
+    [
+      "(prop==4 and not height)",
+      "(prop==4 and height)"
+    ],
+    [
+      "if i==2 or i==4:",
+      "if i==2 and i==4:"
+    ],
+    [
+      "rows[first+b*6+1]<rows[first+a*6+1]",
+      "rows[first+b*6+1]<=rows[first+a*6+1]"
+    ],
+    [
+      "if wire[p+12]!=0",
+      "if wire[p+12]==1"
+    ],
+    [
+      "let mask=row[1]&31",
+      "let mask=row[1]&63"
+    ],
+    [
+      "if not changed: return 0",
+      "if changed: return 0"
+    ],
+    [
+      "scene_put32(edit dst:,i: 22,v: text.len)",
+      "scene_put32(edit dst:,i: 22,v: row[6])"
+    ]
+  ],
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "reference": {
+    "passed": 46,
+    "failed": 0,
+    "ignored": 1,
+    "detail": [
+      "test layout_motion::canvas::gated_leaf_layout_reaches_the_canvas_and_an_overlay_is_refused_at_its_binding ... ok",
+      "test ah_host_quiet_band ... ok"
+    ]
+  },
+  "native": {
+    "reorder": [
+      1000000,
+      658517,
+      341483
+    ]
+  },
+  "inputs": [
+    "vendor/scene/bytes.lsrk",
+    "motion/gestures.lsrk",
+    "motion/layout_motion.lsrk",
+    "motion/reorder.lsrk",
+    "motion/tail.lsrk"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 170,
+      "residual": 151
+    },
+    "wasm32": {
+      "approved": 170,
+      "residual": 151
+    }
+  },
+  "replay": {
+    "vectors": 125,
+    "cases": {
+      "1": 25,
+      "2": 14,
+      "4": 22,
+      "6": 6,
+      "8": 1,
+      "5": 18,
+      "7": 13,
+      "9": 21,
+      "3": 5
+    },
+    "tests": 10,
+    "arms": 3
+  },
+  "wasm": 125,
+  "commands": [
+    "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test defect_quiet_scroll_wake",
+    "$LASER test cases.lsrk --pilot-fuel 200000000",
+    "$LASER build cases.lsrk --target=wasm32 --release --lean -o cases.wasm",
+    "node $ROOT/oracle/group.js motion",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test defect_quiet_scroll_wake --no-run --message-format=json",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test defect_quiet_scroll_wake",
+    "AH_SKIP=ah_layout_motion_observe exact_android layout_interrupts",
+    "AH_SKIP=ah_android_transition exact_android ordinary_scale_interrupts",
+    "AH_SKIP=ah_gesture_tail exact_android gesture_table_projects",
+    "AH_SKIP=ah_gestures_scroll_arbitration exact_android hybrid_gesture_session_drives",
+    "AH_SKIP=ah_gestures_step_pointer exact_android hybrid_gesture_session_drives",
+    "AH_SKIP=ah_gestures_observe_style exact_android named_height_uses",
+    "AH_SKIP=ah_gestures_sample_transform exact_android ordinary_scale_interrupts",
+    "AH_SKIP=ah_gestures_new exact_android ah_slop",
+    "AH_SKIP=ah_gestures_advance exact_android ordinary_scale_interrupts",
+    "AH_SKIP=ah_gestures_record exact_android named_height_uses",
+    "AH_SKIP=ah_gestures_sync_reorder_bytes exact_android hybrid_reorder_delta",
+    "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
+    "rustc --version"
+  ],
+  "provider": {
+    "files": [
+      "vendor/base/text",
+      "vendor/base/libm/binary",
+      "vendor/base/libm/cube",
+      "vendor/base/libm/elementary",
+      "vendor/base/libm/fused",
+      "vendor/base/libm/integral",
+      "vendor/base/libm/logarithm",
+      "vendor/base/libm/power",
+      "vendor/base/libm/remainder",
+      "vendor/base/libm/roots",
+      "vendor/base/libm/selection",
+      "vendor/base/libm/single",
+      "vendor/base/libm/trig",
+      "vendor/num/records",
+      "vendor/num/decimal",
+      "vendor/num/writer",
+      "vendor/num/lib",
+      "vendor/num/digits",
+      "vendor/num/text",
+      "vendor/num/utf8",
+      "vendor/color/hue",
+      "vendor/color/named",
+      "vendor/color/decimal",
+      "vendor/color/common",
+      "vendor/color/syntax",
+      "vendor/color/write",
+      "vendor/color/transfer",
+      "vendor/color/mix",
+      "vendor/color/parse",
+      "vendor/color/metadata",
+      "vendor/color/repair",
+      "vendor/color/format",
+      "vendor/color/math",
+      "vendor/color/trig",
+      "vendor/color/conversions",
+      "types",
+      "wasm_runtime",
+      "engine_index",
+      "velocity",
+      "word",
+      "easing",
+      "math",
+      "spring",
+      "uikit",
+      "property",
+      "color_css",
+      "color",
+      "path",
+      "transition",
+      "parse",
+      "animation",
+      "animation_schedule",
+      "animation_parse",
+      "engine_slots",
+      "engine_links",
+      "engine",
+      "engine_first_frame",
+      "engine_schedule",
+      "engine_clock",
+      "engine_animate",
+      "engine_timeline",
+      "engine_path",
+      "engine_played",
+      "engine_hold",
+      "gesture_mod",
+      "gesture_types",
+      "gesture_commit",
+      "gesture_program",
+      "gesture_dsl",
+      "gesture_script",
+      "gesture_arena_mod",
+      "gesture_arena_step",
+      "gesture_reorder_helpers",
+      "gesture_reorder_a11y",
+      "gesture_reorder_mod",
+      "gesture_runtime"
+    ],
+    "records": [
+      "MotionSpan",
+      "MotionProgress",
+      "MotionSerialRequest",
+      "MotionHoldToken",
+      "MotionPathTrack",
+      "MotionContactKey",
+      "MotionGestureId",
+      "MotionGestureCommit",
+      "MotionHapticCue",
+      "MotionProgramId"
+    ],
+    "commands": [
+      "$LASER build $PROVIDER/motion.lsrk --release --lean --symbol-prefix ah_motion_ --emit-abi $PROVIDER/abi --static-lib $PROVIDER/abi/libmotion.a",
+      "$LASER build $PROVIDER/motion.lsrk --release --lean --target=wasm32 -o $PROVIDER/motion.wasm"
+    ],
+    "native": {
+      "approved": 5732,
+      "residual": 4023
+    },
+    "wasm32": {
+      "approved": 5732,
+      "residual": 4023
+    }
+  }
+}

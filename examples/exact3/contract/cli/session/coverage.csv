@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/cache.rs,249,src,untouched,0,,session
-contract/cli/src/cx.rs,144,src,untouched,0,,session
-contract/cli/src/retained.rs,265,src,untouched,0,,session
-contract/cli/src/session.rs,391,src,untouched,0,,session
-contract/cli/tests/incremental_session.rs,474,test,untouched,0,,session
+contract/cli/src/cache.rs,248,src,untouched,0,,session
+contract/cli/src/cx.rs,143,src,untouched,0,,session
+contract/cli/src/retained.rs,264,src,untouched,0,,session
+contract/cli/src/session.rs,390,src,untouched,0,,session
+contract/cli/tests/incremental_session.rs,473,test,untouched,0,,session

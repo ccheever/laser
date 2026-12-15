@@ -1,0 +1,47 @@
+// Scope resource reads return either a handle to the lent Value or a
+// new canonical Value. Mutation and cursor state start empty at bake.
+@export_abi
+pub fn cli_bake_read(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<5 or s[0]>11: return -2
+	for i in 1..<5:
+		if s[i]>1: return -2
+	let op=s[0]
+	let failed=s[4]!=0
+	var end: u32=5
+	if failed:
+		for i in 0..<3:
+			if s.len-end<4: return -2
+			let n=s.read_u32_le(end)
+			end+=4
+			if n>s.len-end: return -2
+			if base_validate(s.tail(end).take(n))!=as_u64(n): return -2
+			end+=n
+	if end!=s.len: return -2
+	if d.len==0: return -1
+	if op==0 and s[1]!=0:
+		d[0]=1
+		return 1
+	d[0]=0
+	if d.len<2: return -1
+	if op==0:
+		d[1]=3
+		return 2
+	if op==8 or op==9 or op==11:
+		if op!=9 or not failed:
+			d[1]=4
+			return 2
+		if as_u64(s.len)+5>4294967295: return -3
+		if d.len<s.len+5: return -1
+		d[1]=5
+		d[2]=7
+		var p=pa_word(edit d:, p: 3, v: 3)
+		var offset: u32=5
+		for i in 0..<3:
+			let n=s.read_u32_le(offset)
+			p=pa_string(edit d:, p:, s: s.tail(offset+4).take(n))
+			offset+=4+n
+		return as_i64(p)
+	if d.len<3: return -1
+	let value=(op==1 and s[2]!=0) or (op==2 and failed) or (op==3 and s[3]!=0)
+	return as_i64(pa_bool(edit d:, p: 1, v: value))

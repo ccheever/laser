@@ -1,5 +1,6 @@
 from "types.lsrk" import WebSpan
-from "text.lsrk" import base_validate
+from "text.lsrk" import base_validate, base_scalar, base_whitespace
+from "number.lsrk" import base_display
 
 // The first failure sticks. Only the caller can publish the completed draft.
 fn web_shapes_put(edit p: i64, edit d: Slice[u8], s: Slice[u8]) -> unit:
@@ -45,13 +46,21 @@ pub fn web_shapes_emit(op: u32, a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8
 		if base_validate(s)!=as_u64(s.len): return -2
 	if op==1: return web_shapes_declare(a:, e:, t:, edit d:)
 	if op==10: return web_shapes_arms(a:, e:, t:, edit d:)
+	if op==11: return web_shapes_requests(a:, e:, edit d:)
 	if op==20: return web_shapes_style(a:, e:, t:, edit d:)
 	if op==21: return web_shapes_curry(a:, e:, t:, edit d:)
 	if op==22: return web_shapes_factory(a:, e:, t:, edit d:)
 	if op==23: return web_component_factories_emit(a:, e:, t:, edit d:)
+	if op==24: return web_shapes_definition(a:, e:, edit d:)
+	if op==25: return web_shapes_numeric(a:, e:, edit d:)
+	if op==26: return web_shapes_argument(a:, e:, t:, edit d:)
+	if op==27: return web_shapes_site(a:, e:, edit d:)
+	if op==28: return web_shapes_factory_requests(a:, e:, edit d:)
 	if op==30: return web_shapes_content(a:, e:, t:, edit d:)
 	if op==31: return web_shapes_binding(a:, e:, t:, edit d:)
 	if op==32: return web_shapes_fixed(a:, e:, t:, edit d:)
+	if op==33: return web_shapes_metrics(a:, e:, edit d:)
+	if op==34: return web_shapes_link(a:, e:, t:, edit d:)
 	if op==40: return web_shapes_path(a:, edit d:)
 	if op==41: return web_shapes_frame(a:, edit d:)
 	if op==42: return web_markup_row(a:, e:, t:, edit d:)

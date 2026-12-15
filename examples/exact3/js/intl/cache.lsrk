@@ -182,7 +182,9 @@ fn intl_build(src: Slice[u8], index: Slice[u32], locale, nu, code: Slice[u8], ca
 	if style==2:
 		let display=(opts>>4)&3
 		if display>2: return false
-		plan[8]=intl_range(src:, index:, hash: 2582761715, locale:, attr: b"")
+		plan[8]=intl_range(src:, index:, hash: 2582761715, locale:, attr: nu)
+		if plan[8]==0 and nu.len!=0:
+			plan[8]=intl_range(src:, index:, hash: 2582761715, locale:, attr: b"")
 		plan[9]=intl_range(src:, index:, hash: 4013492578, locale: b"und", attr: b"")
 		if not intl_checked(src:, span: plan[8], slot: 8):
 			plan[0]=2582761715
@@ -247,6 +249,22 @@ fn intl_publish(edit state: Slice[u64], edit keys: Slice[u8], key: Slice[u8], ca
 	state[0]=state[0]+1
 	return as_i64(row)
 
+// A subdivision is a single Unicode type with an alphabetic or
+// numeric region prefix followed by one to four suffix characters.
+fn intl_subregion(key: Slice[u8], base: u32, name: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let value=intl_keyword(key:, base:, name:)
+	let part=key.tail(as_u32(value)).take(as_u32(value>>32))
+	if part.len<3 or part.len>7: return 0
+	if base_find(s: part, needle: b"-", start: 0)>=0: return 0
+	if intl_alpha(part[0]) and intl_alpha(part[1]):
+		if part.len>6: return 0
+		return as_u64(intl_upper(part[0]))|(as_u64(intl_upper(part[1]))<<8)
+	if part.len<4: return 0
+	for i in 0..<3:
+		if part[i]<48 or part[i]>57: return 0
+	return intl_part(src: part, at: 0, n: 3)
+
 @export_abi
 pub fn intl_ensure(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, options: u32, code: Slice[u8], edit scratch: Slice[u8], edit state: Slice[u64], edit keys: Slice[u8]) -> i64:
 	facets no_gc, fuel
@@ -271,6 +289,11 @@ pub fn intl_ensure(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, 
 		symbol[3]=110
 	var plan: FixedArray[u64, 16]=fixed_new()
 	plan[1]=flags
+	var locale: FixedArray[u8, 64]=fixed_new()
+	var data_tag=intl_tag(key.take(base))
+	if category==1 and data_tag.region==0:
+		data_tag.region=intl_subregion(key:, base:, name: b"sd")
+	let size=intl_render_tag(tag: data_tag, edit dst: locale.as_mut_slice())
 	if category==1:
 		let hour=intl_keyword(key:, base:, name: b"hc")
 		let cycle=key.tail(as_u32(hour)).take(as_u32(hour>>32))
@@ -282,12 +305,17 @@ pub fn intl_ensure(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, 
 			if cycle.eq_at(0,b"h12"): plan[5]=12
 			if cycle.eq_at(0,b"h23"): plan[5]=23
 		let cal=intl_keyword(key:, base:, name: b"ca")
-		let id=intl_calendar_id(src:, index:, locale: key.take(base), calendar: key.tail(as_u32(cal)).take(as_u32(cal>>32)))
+		// Region overrides affect region-priority data only.
+		let region=intl_subregion(key:, base:, name: b"rg")
+		if region!=0: data_tag.region=region
+		var preference: FixedArray[u8, 64]=fixed_new()
+		let length=intl_render_tag(tag: data_tag, edit dst: preference.as_mut_slice())
+		let id=intl_calendar_id(src:, index:, locale: preference.as_slice().take(length), calendar: key.tail(as_u32(cal)).take(as_u32(cal>>32)))
 		flags=flags|(as_u64(id)<<40)
 		plan[1]=flags
 	let hit=intl_hit(state:, keys:, key:, category:, flags:)
 	if hit!=0: return as_i64(hit)
-	if not intl_build(src:, index:, locale: key.take(base), nu: numbers, code: symbol.as_slice(), category:, opts: options, edit plan: plan.as_mut_slice()):
+	if not intl_build(src:, index:, locale: locale.as_slice().take(size), nu: numbers, code: symbol.as_slice(), category:, opts: options, edit plan: plan.as_mut_slice()):
 		if plan[0]!=0:
 			let id=as_u32(plan[0])
 			if intl_find(src:, index:, hash: id)==INTL_NONE: return -8589934592-as_i64(id)

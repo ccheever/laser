@@ -80,7 +80,23 @@ Ok(input.string(ffi::web_route_scroll_emit,"route_scroll_emit"))
 // @route_fragments fragment_link
 Input::fragments(plan,code).bytes(ffi::web_fragment_link,"fragment_link")[0]!=0
 // @tab_keys select
-let flags=Input::tab(plan).bytes(ffi::web_tab_select,"tab_select");
+let mut input=Input::guards(plan);
+let requests=input.bytes(ffi::web_tab_guards,"tab_requests");
+if requests[0]==0{return Selection::default()}
+let mut guarded=Plan::new(plan);
+let mut arms=plan.facts.route_arms.clone().unwrap_or_default();
+for (id,region) in plan.regions.iter().enumerate() {
+    if requests[id+1]!=1{continue}
+    let scope=props::site_scope(&guarded,region.parent,region.arm);
+    input.m[4+2*plan.bindings.len()+id*3]=match expr::constant(&guarded,region.subject,&scope) {
+        Some(Value::Bool(true))=>2,Some(Value::Bool(false))=>3,_=>1
+    };
+}
+for (id,&tag) in input.bytes(ffi::web_tab_guards,"tab_guards")[1..].iter().enumerate(){
+    if tag>=2 {arms.insert(id as u32,(tag-2) as usize);}
+}
+guarded.facts.route_arms=(!arms.is_empty()).then_some(arms);
+let flags=Input::tab(plan,&guarded).bytes(ffi::web_tab_select,"tab_select");
 Selection{enabled:flags[0]!=0,authored:flags.iter().skip(1).enumerate().filter_map(|(i,&b)|(b!=0).then_some(i as u32)).collect()}
 // @route_split style_for
 Input::style(plan,embed).string(ffi::web_split_style,"split_style")
@@ -91,8 +107,34 @@ let text=String::from_utf8(bytes).unwrap();
 if status==0 {Ok(text)}else{Err(text)}
 // @web_settings read
 let Some(raw)=manifest.get("web_settings") else{return Ok(None)};
-let mut settings:Self=serde_json::from_value(raw.clone()).map_err(|why|format!("web_settings: {why}"))?;
-if raw.get("namespace").is_none(){settings.namespace=manifest["app"]["id"].as_str().unwrap_or_default().to_owned();}
+let app=manifest["app"]["id"].as_str().unwrap_or_default();
+let bytes=history_shape(raw,app).bytes(ffi::web_settings_shape,"settings_shape");
+if bytes[0]!=0{return Err(String::from_utf8(bytes[1..].to_vec()).unwrap())}
+fn word(data:&mut &[u8])->u32{
+    let (n,tail)=data.split_at(4);*data=tail;
+    u32::from_le_bytes(n.try_into().unwrap())
+}
+fn string(data:&mut &[u8])->String{
+    let size=word(data) as usize;
+    let (s,tail)=data.split_at(size);*data=tail;
+    std::str::from_utf8(s).unwrap().to_owned()
+}
+let mut data=&bytes[1..];
+let version=NonZeroU32::new(word(&mut data)).unwrap();
+let namespace=string(&mut data);
+let mut slots=BTreeMap::new();
+for _ in 0..word(&mut data){
+    let name=string(&mut data);
+    let mut from=vec![];
+    for _ in 0..word(&mut data){
+        let key=string(&mut data);
+        let path=(0..word(&mut data)).map(|_|string(&mut data)).collect();
+        from.push(Legacy{key,path});
+    }
+    slots.insert(name,Slot{from});
+}
+assert!(data.is_empty());
+let settings=Self{namespace,version,slots};
 let mut input=Input::default();
 input.text(&settings.namespace);
 input.m.push(plan.slots.len() as u32);
@@ -126,3 +168,61 @@ match property {
 let row=Input::split_site(plan,site).bytes(ffi::web_split_site,"split_width");
 let bits=u64::from_le_bytes(row[6..].try_into().unwrap());
 (bits!=0).then(||f64::from_bits(bits))
+// @route_scroll entry_frame
+let a=history_frame_input(plan,0);
+let p=3+14*id.0 as usize;
+match a.bytes(ffi::web_scroll_frames,"entry_frame")[id.0 as usize] {
+    1=>Some(None),
+    2=>Some(Some((RegionsId(a.m[p+1]),u64::from(a.m[p+9])))),
+    _=>None,
+}
+// @route_scroll path_rules
+let mut bytes=history_frame_input(plan,1).bytes(ffi::web_scroll_frames,"path_rules");
+(bytes.remove(0)!=0).then(||String::from_utf8(bytes).unwrap())
+// @route_scroll private_pattern
+let mut bytes=history_frame_input(plan,2).bytes(ffi::web_scroll_frames,"private_pattern");
+(bytes.remove(0)!=0).then(||String::from_utf8(bytes).unwrap())
+// @route_scroll back_or_select
+history_client_input(plan,false).bytes(ffi::web_scroll_client,"back_or_select")[0]!=0
+// @route_scroll client
+history_client_input(plan,false).bytes(ffi::web_scroll_client,"client")[1]!=0
+// @route_scroll scalar_session
+history_client_input(plan,true).bytes(ffi::web_scroll_client,"scalar_session")[2]!=0
+// @route_scroll scroll_kinds
+history_kinds(plan).bytes(ffi::web_scroll_kinds,"scroll_kinds").into_iter()
+    .enumerate().filter_map(|(i,yes)|(yes!=0).then_some(i)).collect()
+// @route_scroll shared_paths
+let a=history_frame_input(plan,0);
+let tags=a.bytes(ffi::web_scroll_frames,"scroll_frames");
+history_shared(plan,kinds,&a.m,&tags).bytes(ffi::web_scroll_tree,"scroll_tree")[0]!=0
+// @route_scroll dom_parent
+let mut a=history_tree(plan);
+a.m.extend([u32::MAX,history_parent(plan,parent,arm)]);
+let v=a.bytes(ffi::web_scroll_tree,"dom_parent");
+u32::from_le_bytes(v.try_into().unwrap()).checked_sub(1).map(NodesId)
+// @route_scroll enabled
+*plan.facts.scroll_retention.get_or_init(||{
+    let tags=history_frame_input(plan,0).bytes(ffi::web_scroll_frames,"scroll_frames");
+    history_enabled(plan,tags.contains(&2),scroll_kinds(plan).len()).bytes(ffi::web_scroll_enabled,"scroll_enabled")[0]!=0
+})
+// @route_scroll entry_depth
+let bytes=history_depth(plan,code).bytes(ffi::web_scroll_mount,"entry_depth");
+(bytes[0]!=0).then(||u64::from_le_bytes(bytes[1..].try_into().unwrap()))
+// @route_scroll wire_mount
+static MOUNT:std::sync::OnceLock<String>=std::sync::OnceLock::new();
+let text=Input::new(&[0]).string(ffi::web_scroll_mount,"wire_mount");
+let (mount,record)=text.split_once('\0').unwrap();
+hooks.mount=MOUNT.get_or_init(||mount.into()).as_str();
+hooks.record.push_str(record);
+// @route_scroll entries
+let tags=history_frame_input(plan,0).bytes(ffi::web_scroll_frames,"scroll_frames");
+let args=Input::new(&[tags[id.0 as usize] as u32,0,0,0]);
+(args.bytes(ffi::web_scroll_scope,"entries")[tabs_only as usize]!=0).then_some(())
+// @route_scroll frame
+if !enabled(plan){return None}
+let depth=entry_depth(plan,code)?;
+let id=scope.frame_region(depth)?;
+let tags=history_frame_input(plan,0).bytes(ffi::web_scroll_frames,"scroll_frames");
+let a=Input::new(&[tags[id.0 as usize] as u32,depth as u32,(depth>>32) as u32,scope.shift()]);
+let row=a.bytes(ffi::web_scroll_scope,"frame");
+(row[1]!=0).then(||u64::from_le_bytes(row[3..].try_into().unwrap()))

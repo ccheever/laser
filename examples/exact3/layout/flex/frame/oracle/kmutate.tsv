@@ -1,0 +1,81 @@
+file	line	was	became	result
+frame/state.lsrk	8	or	and	refused
+frame/state.lsrk	22	d[5]==2	false	refused
+frame/state.lsrk	28	==	!=	refused
+frame/state.lsrk	36	or	and	refused
+frame/state.lsrk	36	d[0]!=LA_DISPLAY_FLEX or d[1]==0 or d[2]!=LA_ALIGN_ITEMS_BASELINE	true	refused
+frame/state.lsrk	36	==	!=	refused
+frame/state.lsrk	36	!=	==	refused
+frame/state.lsrk	38	n>(d.len-12)/2	true	refused
+frame/state.lsrk	43	d[12+2*j]!=LA_DISPLAY_NONE and d[13+2*j]!=0	false	refused
+frame/state.lsrk	43	!=	==	refused
+frame/state.lsrk	44	true	false	refused
+frame/state.lsrk	46	false	true	refused
+frame/state.lsrk	48	d[start+j]!=0	true	refused
+frame/state.lsrk	48	true	false	refused
+frame/state.lsrk	48	!=	==	refused
+frame/state.lsrk	49	false	true	refused
+frame/state.lsrk	56	!=	==	refused
+frame/state.lsrk	60	or	and	refused
+frame/state.lsrk	63	d[2]!=0	true	refused
+frame/state.lsrk	63	d[2]!=0	false	refused
+frame/state.lsrk	63	!=	==	refused
+frame/state.lsrk	69	>=	>	refused
+frame/state.lsrk	71	op==0	false	refused
+frame/state.lsrk	72	op==1 or op==2	false	refused
+frame/state.lsrk	72	or	and	refused
+frame/state.lsrk	73	op==3	true	refused
+frame/state.lsrk	73	==	!=	refused
+frame/state.lsrk	73	==	!=	refused
+frame/state.lsrk	75	d[0]==1 and d[1]==0	true	refused
+frame/state.lsrk	75	and	or	refused
+frame/state.lsrk	78	op==5	false	refused
+frame/state.lsrk	79	op==6	true	refused
+frame/state.lsrk	80	op==7	true	refused
+frame/state.lsrk	85	op==9	true	refused
+frame/state.lsrk	85	==	!=	refused
+frame/state.lsrk	106	!=	==	refused
+frame/state.lsrk	106	q[0]!=0	false	refused
+frame/state.lsrk	110	op==1 or op==2	false	refused
+frame/state.lsrk	115	op==1	false	refused
+frame/state.lsrk	117	and	or	refused
+frame/edges.lsrk	13	neg or data[0]==43	false	refused
+frame/edges.lsrk	14	at==data.len	false	refused
+frame/edges.lsrk	17	unsigned	false	refused
+frame/edges.lsrk	22	>=	>	refused
+frame/edges.lsrk	22	and	or	refused
+frame/edges.lsrk	23	>=	>	refused
+frame/edges.lsrk	24	and	or	refused
+frame/edges.lsrk	26	>=	>	refused
+frame/edges.lsrk	28	value>max	false	refused
+frame/edges.lsrk	30	neg	false	refused
+frame/edges.lsrk	43	>=	>	refused
+frame/edges.lsrk	44	at==data.len and item==0	true	refused
+frame/edges.lsrk	47	<	<=	refused
+frame/edges.lsrk	52	data[end]==9	false	refused
+frame/edges.lsrk	53	and	or	refused
+frame/edges.lsrk	56	item!=0	false	refused
+frame/edges.lsrk	61	!=	==	refused
+frame/edges.lsrk	61	stop<end and data[stop]!=32	false	refused
+frame/edges.lsrk	62	==	!=	refused
+frame/edges.lsrk	62	item==0 and j==1 and stop!=end	true	refused
+frame/edges.lsrk	63	==	!=	refused
+frame/edges.lsrk	63	and	or	refused
+frame/edges.lsrk	66	or	and	refused
+frame/edges.lsrk	67	==	!=	refused
+frame/edges.lsrk	72	q[2]>3	true	refused
+frame/edges.lsrk	72	q[2]>3	false	refused
+frame/edges.lsrk	94	not differs	true	refused
+frame/edges.lsrk	96	expected[i]!=actual[i]	false	refused
+frame/edges.lsrk	99	differs	false	refused
+frame/edges.lsrk	99	differs	true	refused
+frame/edges.lsrk	100	phase==0	false	refused
+frame/edges.lsrk	108	>=	>	refused
+frame/edges.lsrk	109	<	<=	refused
+frame/edges.lsrk	121	==	!=	refused
+frame/edges.lsrk	124	==	!=	refused
+frame/edges.lsrk	126	change==start	false	SURVIVED
+frame/edges.lsrk	126	change==start	true	refused
+frame/edges.lsrk	127	>=	>	refused
+frame/edges.lsrk	129	i<change or i<start	false	refused
+frame/edges.lsrk	131	change==start	false	SURVIVED

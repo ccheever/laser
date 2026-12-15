@@ -1,0 +1,53 @@
+// One draw per decision, including alternatives suppressed by context.
+// The caller supplies facts in bit order, never weights or probabilities.
+fn dt_gen_draw(edit state: u64, table: Slice[u8], enabled: u32) -> u32:
+	facets no_gc, fuel
+	var total: u64=0
+	for i in 0..<table.len:
+		if ((enabled>>i)&1)!=0: total+=as_u64(table[i])
+	var n=dt_rng_below(edit state:, n: total)
+	for j in 0..<table.len:
+		if ((enabled>>j)&1)==0: continue
+		let weight=as_u64(table[j])
+		if n<weight: return j
+		n-=weight
+	return table.len
+
+@export_abi
+pub fn dt_gen_choice(edit state: u64, kind, facts: u32) -> u32:
+	facets no_gc, fuel
+	requires kind<20
+	let a=facts&1
+	let b=(facts>>1)&1
+	let c=(facts>>2)&1
+	// Actions. Has slots, positive depth, may send, unsent, calls,
+	// eligible callee, navigation.
+	if kind==0:
+		var mask: u32=130|a|(b*12)|(facts&64)
+		if (facts&12)==12: mask=mask|16
+		if (facts&48)==48: mask=mask|32
+		return dt_gen_draw(edit state:, table: b"\x0a\x03\x02\x02\x02\x02\x03\x01", enabled: mask)
+	// Expressions. Callable signatures and accessible fields, then
+	// optional, list and string forms gated by context and type.
+	if kind==1: return dt_gen_draw(edit state:, table: b"\x0c\x02\x02\x03\x02", enabled: 7|(a<<3)|(b<<4))
+	if kind==2: return dt_gen_draw(edit state:, table: b"\x05\x02\x02\x02\x03", enabled: 13|(a<<1)|(b<<4))
+	if kind==3: return dt_gen_draw(edit state:, table: b"\x05\x03\x01\x03\x02\x02\x02\x03\x02\x02", enabled: 699|(a<<2)|(b<<6)|(c<<8))
+	if kind==4: return dt_gen_draw(edit state:, table: b"\x06\x03\x02\x02\x02\x03\x02", enabled: 95|(a<<5))
+	// View forms and script events.
+	if kind==5: return dt_gen_draw(edit state:, table: b"\x04\x03\x02\x02\x03\x02", enabled: 1|(a<<1)|(b*28)|(c<<5))
+	if kind==6: return dt_gen_draw(edit state:, table: b"\x0e\x02\x04\x03", enabled: 2|a|(b<<2)|(c<<3))
+	// Navigation verb, resource, action parameters, scalar, type, number,
+	// child count, field, arrow, reduction, arithmetic, format and bool.
+	if kind==7: return dt_gen_draw(edit state:, table: b"\x04\x03\x02\x02\x02\x02\x02", enabled: 127)
+	if kind==8: return dt_gen_draw(edit state:, table: b"\x03\x02\x02\x01\x01", enabled: 31)
+	if kind==9: return dt_gen_draw(edit state:, table: b"\x09\x07\x04", enabled: 7)
+	if kind==10: return dt_gen_draw(edit state:, table: b"\x05\x04\x02", enabled: 7)
+	if kind==11: return dt_gen_draw(edit state:, table: b"\x0a\x02\x02", enabled: 7)
+	if kind==12: return dt_gen_draw(edit state:, table: b"\x06\x03\x02", enabled: 7)
+	if kind==13: return dt_gen_draw(edit state:, table: b"\x03\x03\x01", enabled: 7)
+	if kind==14: return dt_gen_draw(edit state:, table: b"\x06\x02\x02", enabled: 7)
+	if kind==15: return dt_gen_draw(edit state:, table: b"\x04\x04\x01", enabled: 7)
+	if kind==16: return dt_gen_draw(edit state:, table: b"\x03\x01\x01", enabled: 7)
+	if kind==17: return dt_gen_draw(edit state:, table: b"\x08\x01\x03\x02\x02\x01\x01", enabled: 127)
+	if kind==18: return dt_gen_draw(edit state:, table: b"\x02\x02\x03\x02\x02\x03", enabled: 63)
+	return dt_gen_draw(edit state:, table: b"\x04\x05\x03\x01\x01\x02", enabled: 63)

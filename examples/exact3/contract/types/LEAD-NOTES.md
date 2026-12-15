@@ -190,3 +190,18 @@ The joined graph replayed 19,121 Wasm observations and approved
 5,841 sites with 4,495 residual checks. The archived six-group
 root run is still testing data. The seven-group root run will use
 a fresh archive so later work cannot change its inputs.
+
+## 08:13 Pacific
+
+After 378e7caff, origin/port/exact3 remained at 49a000de2.
+The update 4 compiler and snapshot 006 are unchanged. No group
+arrived. Started the seven-group root check on a clean archive and
+claimed calls after checks and collections both reached rung 3.
+
+## 08:39 Pacific
+
+The clean 04f10db56 archive passed through static data. I checked
+the emitted script, coverage and nested evidence hashes against
+the root report before copying the results. The seven-group run
+on 378e7caff has passed algebra. The active calls worktree is
+separate from both root runs.

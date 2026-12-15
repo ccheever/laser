@@ -73,6 +73,7 @@ for (const line of fs.readFileSync("vectors.tsv","utf8").trimEnd().split("\n")) 
             case "finite": return !!call("value_is_finite",hex(a));
             case "lift": return call("assert_lifted",hex(a),hex("616374"),0);
             case "effect": return call("assert_effect",hex(a),hex("6e6176"),bool(b),bool(c));
+            case "turnerr": return write("turn_error",+a,+b,+c,hex(d),hex(e),hex(f),hex(g),stack);
             case "turn": return call("eval_scenarios",+a,1);
             case "snapshot": {
                 const slots=[a,b], state=words(6);

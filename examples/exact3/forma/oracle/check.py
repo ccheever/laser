@@ -225,6 +225,10 @@ def replay(body, tests):
 
 
 def wasm(opt_size=False):
+    # Later group writers may call the shared runner directly. All
+    # joins containing the folding libm closure require the same
+    # Binaryen size pipeline as folding itself.
+    opt_size = opt_size or "pub fn forma_ratio(" in (work / "forma.lsrk").read_text()
     options = ['--wasm-opt-size'] if opt_size else []
     verify(work / "forma.lsrk", "wasm32")
     for name in ["forma", "replay"]:

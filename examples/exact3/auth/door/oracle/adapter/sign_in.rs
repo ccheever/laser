@@ -238,12 +238,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
     }
 
     pub(crate) fn begin_sign_in(&mut self, call: Capability) {
-        let previous = self.login_state[0];
-        let active = !ad_bindings::ad_attempt(&mut self.login_state, 0, 0, 0).unwrap();
-        // A concurrent begin advances the sequence. Only exhaustion leaves it unchanged.
-        if active && previous == self.login_state[0] {
-            panic!("attempt to add with overflow")
-        }
+        let (active, wrapped) = crate::shared::start_attempt(&mut self.login_state);
         let (logins, revision) = (self.backend.logins(), self.stamp[1]);
         let sequence = self.login_state[0];
         let acquired = !active && logins.reserve(self.id, sequence, revision);
@@ -262,7 +257,8 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
                 &mut self.login_state,
                 1,
                 ticket.generation,
-                kept.nonce
+                kept.nonce,
+                wrapped
             )
             .unwrap());
             self.attempt = Some(Attempt {
@@ -276,7 +272,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
                 return;
             }
 
-            assert!(ad_bindings::ad_attempt(&mut self.login_state, 3, 0, 0).unwrap());
+            assert!(ad_bindings::ad_attempt(&mut self.login_state, 3, 0, 0, false).unwrap());
             self.attempt = None;
         }
         match self.controller.begin_sign_in() {
@@ -285,7 +281,8 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
                     &mut self.login_state,
                     1,
                     ticket.generation,
-                    request.nonce_generation
+                    request.nonce_generation,
+                    wrapped
                 )
                 .unwrap());
                 let url = request.authorize_url;
@@ -322,7 +319,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
 
     fn take_attempt(&mut self) -> Option<Attempt> {
         self.backend.logins().release(self.id);
-        assert!(ad_bindings::ad_attempt(&mut self.login_state, 3, 0, 0).unwrap());
+        assert!(ad_bindings::ad_attempt(&mut self.login_state, 3, 0, 0, false).unwrap());
         self.attempt.take()
     }
 
@@ -362,9 +359,6 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
         self.follow();
 
         let a = &self.login_state;
-        if a[1] == 0 {
-            return None;
-        }
         ad_bindings::ad_awaiting(
             (self.id >> 64) as u64,
             self.id as u64,
@@ -375,7 +369,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
             ticket.generation,
             ticket.attempt,
             self.generation(),
-            a[1] == 2,
+            a[1],
             exchanging,
         )
         .unwrap()
@@ -415,7 +409,7 @@ impl<B: LeasedBackend + 'static, D: StoreDirectory + 'static> AccountDoor<'_, B,
         let unread = match after {
             Slot::Record(Some((endpoint, form))) if next == 1 => {
                 let attempt = self.attempt.as_mut().expect("an exchanging attempt");
-                assert!(ad_bindings::ad_attempt(&mut self.login_state, 2, 0, 0).unwrap());
+                assert!(ad_bindings::ad_attempt(&mut self.login_state, 2, 0, 0, false).unwrap());
                 attempt.callback = Some(callback);
                 attempt.request = Some((endpoint.clone(), form.clone()));
                 let ticket = attempt.ticket.clone();

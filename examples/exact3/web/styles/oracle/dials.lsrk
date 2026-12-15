@@ -1,0 +1,43 @@
+// Plan-view replay for the two upstream tests. All node and global
+// bindings are present, including unrelated properties and non-style rows.
+fn web_styles_dials(bindings, nodes, theme, selected: Slice[u8], count: u32, inherited, authored, mapped: bool) -> bool:
+	facets fuel
+	var k: u32=0
+	var sites: u32=0
+	var previous: u32=0
+	for i in 0..<nodes.len/7:
+		let at=i*7
+		let site=nodes.read_u16_le(at)
+		let id=nodes.read_u16_le(at+3)
+		let line=nodes.read_u16_le(at+5)
+		if nodes[at+2]!=1 or (id!=49 and id!=75): continue
+		if mapped and line!=12 and line!=14 and line!=16: return false
+		if k+4>selected.len or selected.read_u16_le(k)!=site or selected.read_u16_le(k+2)!=id: return false
+		if k==0 or site!=previous: sites+=1
+		previous=site
+		k+=4
+	if k!=selected.len: return false
+	var total: u32=0
+	for i in 0..<bindings.len/3:
+		let id=bindings.read_u16_le(i*3+1)
+		if bindings[i*3]==1 and (id==75 or (id>=49 and id<=52)):
+			if (web_styles_disposition(id)&255)!=0: return false
+			total+=1
+	if count!=total: return false
+	var at: u32=0
+	var accent=false
+	var radius=false
+	var entries: u32=0
+	while at<theme.len:
+		let n=theme.read_u16_le(at)
+		let m=theme.read_u16_le(at+2)
+		let name=theme.tail(at+4).take(n)
+		let value=theme.tail(at+4+n).take(m)
+		if web_styles_equal(a: name, b: b"control.accent") and web_styles_equal(a: value, b: b"#123456ff"): accent=true
+		if web_styles_equal(a: name, b: b"control.radius") and web_styles_equal(a: value, b: b"8px"): radius=true
+		at+=4+n+m
+		entries+=1
+	if inherited!=(k==0 and entries==0): return false
+	if authored!=(k==24 and entries==2 and accent and radius): return false
+	if authored and (sites!=3 or total!=15): return false
+	return not inherited or total==0

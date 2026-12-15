@@ -1102,3 +1102,83 @@ text-limit cases. Session replay passed 212/212 on each target.
 The mounted replay matched 3,074 operations. See session/research.md
 for the exact error counts. Evaluation of mixed action bodies and
 host hooks and publication into the graph still depend on Rust.
+
+## Canvas filters and static expression reading
+
+The joined build passed all ten stages with the bytecode group's
+scan.lsrk included once. The session compiled the same source
+unchanged. One million drawer decisions and one million literal
+calls matched Rust. See session/research.md for the stateless case.
+
+The catalogue stage frozen on base 006 passed 89/89 on both targets
+over 5,367 vectors and caught 60 source mutations and 44 disabled
+entries. The unmodified and adapted tests both returned 101 with
+457 passes and the same census mismatch. Both cost suites passed
+25 and ignored six. Both candidate hashes remained
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+
+## Host page and terminal demand selection
+
+The standalone session now includes the host subscription reader
+from core-data and runner source declarations from plan. The
+whole build uses bytecode's identical source declarations. Every
+selected declaration matches verbatim. The ten stages passed on
+eleven groups. Session replay passed 223/223 on both targets and the
+adapter observed all 3,206 operations. Two new sets of a million
+generated page and source comparisons matched the reference.
+
+## Lists through 74a884c05
+
+The original 006 declarations and the existing shared providers
+sufficed. The integrated helper graph verified 5,754 of 11,341
+sites and all ten joined checks passed. The aggregate collector
+checked all eleven evidence formats and preserves each lists
+mutation batch's file and equivalent count. There are 173 detected
+changes and three equivalents among 176 samples. The lists results
+raise two more files to rung 2. Three refreshed plan kernel helpers
+match the new upstream sources. All 434 K dependencies and both
+regions adapter files compare byte for byte.
+
+## Settlement conformance
+
+The type checker now serves authored writes and both derive passes
+before commit, as well as the door's live replies. One million
+values passed through each of the three modes. K also accounts
+for visited list elements, including the first failed element.
+All 3,270 mounted operations matched, including repeated use of
+a capability after four invalid values. The session-only change
+joined on the pre-lists snapshot in all ten stages with 5,248
+certified sites of 10,371. joined-evidence.json instead records
+the later lists graph through op 74. Recheck both together at
+the next stage.
+
+## Last-write selection with the expanded lists graph
+
+The joint graph through op 76 passed ten stages including the
+forced link and certified 5,784 of 11,403 sites. The parent uses
+the published 006 index sort alongside the evaluator and clock
+providers. The ABI returns indices, leaving Rust ownership of Value
+objects unchanged. The session comparison checked 248 mounted
+batches and another 1,000,004 generated inputs. All five targeted
+mutants differed from Rust. The repository gate passed 22/22 test
+cases and checked 1,978 references in 299 LLP documents.
+
+## Ticket spend and route-dependent settlement
+
+The session replays all 233 cases in both native and wasm32 builds.
+The before-guard reader distinguishes the absent slot sentinel from
+slot 0 and the maximum u32 slot. A write mask stages an admitted
+router first, followed by any hold change and guard resource reset.
+Five disposition mutations and eight scheduling mutations were
+detected. The joined graph passed ten steps with 5,786 of 11,405
+sites certified. The original session overlay through op 76 remains
+the last mounted result while the new adapter runs.
+
+## Callback admission, demand merging and mixed stores
+
+The mounted run through op 82 matched all 3,738 operations. The
+session results include a million generated demand batches, six
+three-write scalar actions and the previous ticket and guard changes.
+The joined build passed all ten stages with 5,800 of 11,434 sites
+certified. The projected scope and result containers still cross
+the adapter. The Rust evaluator handles unsupported bodies.
