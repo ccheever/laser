@@ -1,0 +1,72 @@
+from "types.lsrk" import CpMargin
+
+fn cp_lists_space(c:u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+fn cp_lists_length(s:Slice[u8], edit bits:u64, edit percent:u8) -> bool:
+	if s.len<2: return false
+	var n=s.len-1
+	percent=1
+	if s[n]!=37:
+		if (s[n]|32)!=120 or (s[n-1]|32)!=112: return false
+		n-=1
+		percent=0
+	let value=base_read_decimal(s:s.take(n),single:false)
+	if value.status!=0 or (value.bits&0x7fffffffffffffff)>=0x7ff0000000000000: return false
+	if f64_from_bits(value.bits)<0.0: return false
+	bits=value.bits
+	return true
+
+fn cp_margin_default() -> CpMargin:
+	return CpMargin(before_bits:f64_to_bits(100.0),after_bits:f64_to_bits(100.0),before_percent:1,after_percent:1)
+
+fn cp_lists_parse(text:Slice[u8], edit margin:CpMargin) -> bool:
+	facets fuel
+	var i:u32=0
+	var parts:u32=0
+	var a:u64=0
+	var b:u64=0
+	var x:u8=0
+	var y:u8=0
+	while i<text.len:
+		if cp_lists_space(text[i]):
+			i+=1
+			continue
+		if parts==2: return false
+		let start=i
+		while i<text.len and not cp_lists_space(text[i]):
+			i+=1
+		if not cp_lists_length(s:text.tail(start).take(i-start),edit bits:b,edit percent:y): return false
+		if parts==0:
+			a=b
+			x=y
+		parts+=1
+	if parts==0: return false
+	margin=CpMargin(before_bits:a,after_bits:b,before_percent:x,after_percent:y)
+	return true
+
+fn cp_lists_store(m:CpMargin, edit dst:Slice[u64]) -> unit:
+	dst[0]=m.before_bits
+	dst[1]=m.after_bits
+	dst[2]=as_u64(m.before_percent)
+	dst[3]=as_u64(m.after_percent)
+
+@export_abi
+pub fn cp_margin_parse(text:Slice[u8], edit dst:Slice[u64]) -> u32:
+	if dst.len<4: return 2
+	var m=cp_margin_default()
+	if not cp_lists_parse(text:,edit margin:m): return 1
+	cp_lists_store(m:,edit dst:)
+	return 0
+
+@export_abi
+pub fn cp_margin_resolve(m:Slice[u64],port:u64,edit dst:Slice[u64]) -> u32:
+	if m.len!=4 or m[2]>1 or m[3]>1: return 1
+	if dst.len<2: return 2
+	for i in 0..<2:
+		if m[i]>=0x7ff0000000000000 and m[i]!=0x8000000000000000: return 1
+	for i in 0..<2:
+		dst[i]=m[i]
+		if m[i+2]==1:
+			dst[i]=f64_to_bits(f64_from_bits(port)*f64_from_bits(m[i])/100.0)
+	return 0

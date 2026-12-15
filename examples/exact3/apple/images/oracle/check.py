@@ -1,0 +1,186 @@
+import audit, build, integration, runtime
+from adapter.install import install
+import json, os, platform, re, subprocess, sys, tempfile
+from pathlib import Path
+
+env = os.environ
+laser = env['LASER']
+scratch = tempfile.TemporaryDirectory(dir=env['TMPDIR'])
+work = Path(scratch.name).resolve()
+mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+stage = '1'
+commands = {}
+def run(*args, cwd=None):
+    args = [str(a) for a in args]
+    label = ' '.join(args).replace(laser,'$LASER').replace(str(work),'$BUILD')
+    label = label.replace(env.get('RUST_TREE','<absent>'),'$RUST_TREE')
+    if cwd: label='(in '+str(cwd).replace(env.get('RUST_TREE','<absent>'),'$RUST_TREE')+') '+label
+    if env.get('RUSTFLAGS'): label='RUSTFLAGS="'+env['RUSTFLAGS']+'" '+label
+    label=re.sub(r"(-Ldependency=\S+ )+", "<cargo-dependency-dirs> ",label)
+    label=re.sub(r"(--extern \w+)=\S+",r"\1=<artifact>",label)
+    commands.setdefault(stage,[]).append(label)
+    print(label, flush=True)
+    p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
+    if p.returncode:
+        print(p.stdout[-2000:],p.stderr[-12000:])
+        raise RuntimeError(f'{label} exited {p.returncode}')
+    return p.stdout.strip()
+
+def literal(x):
+    return 'b"'+''.join(chr(c) if 32<=c<127 and c not in [34,92] else '\\x%02x'%c for c in bytes.fromhex(x))+'"'
+
+def seed(before,after):
+    assert source.count(before)==1,before
+    program=work/'fault.lsrk'
+    program.write_text((work/'cases.lsrk').read_text().replace(before,after,1))
+    cmd=[laser,'test',str(program),'--pilot-fuel','200000000']
+    commands[stage].append('$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 ('+before+' => '+after+')')
+    result=subprocess.run(cmd,capture_output=True,text=True)
+    assert result.returncode!=0 and 'passed' in result.stdout+result.stderr,(result.stdout[-500:],result.stderr[-500:])
+    return before
+
+def replay():
+    lines=Path('oracle/exports.tsv').read_text().splitlines()
+    tests=build.cases()+runtime.cases()+[Path('oracle/private.lsrk').read_text()]
+    for i,line in enumerate(lines):
+        src,err,dst=line.split('\t')
+        n=len(dst)//2
+        tests.append(f'''pub fn test_aim_exports_{i}() -> bool:
+	var buf: FixedArray[u8,{n}]=fixed_new()
+	let value=aim_exports(src: {literal(src)},edit dst: buf.as_mut_slice())
+	return value=={(int(err)<<32)+n} and buf.as_slice().eq_at(0,{literal(dst)})
+''')
+    tests.append('''pub fn test_aim_capacity() -> bool:
+	var buf: FixedArray[u8,4]=fixed_new()
+	let bad=aim_exports(src: b"\\xff",edit dst: buf.as_mut_slice())
+	let short=aim_exports(src: b"",edit dst: buf.as_mut_slice())
+	return bad==AIM_LIMIT and short==4294967357 and buf.as_slice().eq_at(0,b"the ")
+''')
+    program=work/'cases.lsrk'
+    program.write_text(source+'\n'.join(tests))
+    log=run(laser,'test',program,'--pilot-fuel','200000000')
+    print(log[-500:])
+    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
+    assert passed==total==len(re.findall(r"^(?:pub )?fn test_",program.read_text(),re.M))
+    if mode=='replay': return
+    wasm=work/'cases.wasm'
+    run(laser,'build',program,'--release','--lean','--target=wasm32','-o',wasm)
+    count=int(run('node','oracle/wasm.js',wasm))
+    assert count==passed
+    return dict(three_arm=passed,wasm=count)
+
+source='\n'.join(Path(n).read_text() for n in Path('order').read_text().splitlines())+'\n'
+if mode=='replay':
+    replay()
+    sys.exit()
+store=work/'store.lsrk'
+store.write_text('\n'.join(Path(n+'.lsrk').read_text() for n in ['types','storage','owner']))
+run(laser,'build',store,'--owner','AimStore','--release','--lean','--emit-abi',work/'storeabi','--static-lib',work/'libstore.a')
+env['AIM_STORE']=str(work/'storeabi/store.rs')
+run('rustc','--edition=2021','-O','oracle/owner.rs','-L',work,'-lstatic=store','-o',work/'owner_test')
+assert run(work/'owner_test')=='owner checks passed'
+if mode=='owner': sys.exit()
+base=Path('../../base/snapshot')
+latest=sorted(base.iterdir())[-1]
+for f in Path('vendor/base').glob('*.lsrk'):
+    assert f.read_bytes()==(latest/f.name).read_bytes()
+    print(f,latest.name)
+for f in Path('vendor').rglob('*.lsrk'):
+    if 'base' not in f.parts:
+        assert f.read_bytes()==(Path('../..')/f.relative_to('vendor')).read_bytes(),f
+program=work/'images.lsrk'
+program.write_text(source)
+proof=json.loads(run(laser,'verify',program,'--lean','--json'))
+assert proof['ok'] and proof['lean_certify_ok']
+lean={k:proof[k] for k in ['verified_fns','total_fns','lean_approved_sites','lean_total_sites']}
+lean['owner_smoke']=1
+lean['residual']=lean['lean_total_sites']-lean['lean_approved_sites']
+run(laser,'build',program,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'libimages.a')
+env['AIM_ABI']=str(work/'abi/images.rs')
+tree=Path(env['RUST_TREE']).resolve()
+def integrate():
+    site=integration.stage(tree,work)
+    install(site)
+    counts={'coverage':audit.inventory(tree,site)}
+    for native in [False,True]:
+        counts['native_reports' if native else 'default']=integration.integrated(run,work,tree,site,native)
+    counts['bypass_refused']=integration.bypass(run,work,site,tree,commands[stage])
+    counts['ignored_diagnostic']=integration.ignored(tree,work,commands[stage])
+    counts['native_without_reports']=integration.native_reference(tree,commands[stage])
+    import native_probe
+    log=native_probe.probe(run,tree,work,site,commands[stage])
+    assert log==Path('oracle/compatibility.txt').read_text().strip()
+    counts['supplemental_native']={'output':'oracle/compatibility.txt','status':'failed'}
+    for name,prefix in [('split','supplemental_'),('fixtures','(?!supplemental_)')]:
+        statuses=re.findall(r'^test input_order_tests::'+prefix+r'.* \.\.\. (ok|FAILED)$',log,re.M)
+        counts['supplemental_native'][name]=dict(passed=statuses.count('ok'),failed=statuses.count('FAILED'))
+    env.pop('RUSTFLAGS',None)
+    return counts
+if mode=='probe':
+    import native_probe
+    build.compare(run,work,tree)
+    site=integration.stage(tree,work)
+    install(site)
+    report=native_probe.probe(run,tree,work,site,commands[stage])
+    Path('oracle/compatibility.txt').write_text(report+'\n')
+    sys.exit()
+if mode=='integrate':
+    build.compare(run,work,tree)
+    print(integrate())
+    sys.exit()
+stage='2'
+exe=work/'compare'
+run('rustc','--edition=2021','-O','oracle/export.rs','-L',work,'-lstatic=images','-o',exe)
+if mode=='bench':
+    log=run(exe,'bench')
+    print(log)
+    samples={a:[] for a in ('rust','k','control')}
+    for row in log.splitlines():
+        i,a,t=row.split()
+        samples[a].append(int(t))
+    rss={}
+    for a in ['rust','k']:
+        with tempfile.TemporaryFile() as out:
+            p=subprocess.Popen([exe,a],stdout=out)
+            _,status,r=os.wait4(p.pid,0)
+            p.returncode=os.waitstatus_to_exitcode(status)
+            assert not p.returncode
+            rss[a]=r.ru_maxrss*(1 if sys.platform=='darwin' else 1024)
+    print(json.dumps(dict(workload='snapshot exports x100',ns=samples,peak_rss_bytes=rss)))
+    import bench
+    bench.paired(run,work,tree)
+    sys.exit()
+vectors=run(exe,'vectors')+'\n'
+saved=Path('oracle/exports.tsv')
+if mode=='harvest':
+    saved.write_text(vectors)
+    sys.exit()
+assert vectors==saved.read_text()
+results={}
+results['build_files']=build.compare(run,work,Path(env['RUST_TREE']).resolve())
+data=runtime.harvest(run,work,tree)
+samples=Path('oracle/runtime.tsv')
+if mode=='runtime':
+    samples.write_text(data)
+    sys.exit()
+assert samples.read_text()==data
+results['native_scene']=runtime.native_scene(run,work,tree,data)
+if mode=='compare':
+    print(results,run(exe,'fuzz'))
+    sys.exit()
+results.update(replay())
+results['runtime']=len(data.splitlines())
+results['refused']=[seed('if code==as_u64(data.len): return 0','if code!=as_u64(data.len): return 0'),seed('exact_images_', 'wrong_images_'),seed('phase+1','phase+2'),seed('if code>=6','if code>6'),seed('if count==cap','if count!=cap'),seed('not aim_finite(offset)','aim_finite(offset)'),seed('if role!=1: return as_u64(first)','if role==1: return as_u64(first)')]
+results['exports']=len(vectors.splitlines())
+results['generated'],results['source_spans'],results['entry_text']=map(int,run(exe,'fuzz').split())
+assert min(results['generated'],results['source_spans'],results['entry_text'])>=1000000
+results['archived_mutations']=audit.verify()
+if mode=='audit':
+    commands[stage].append('./oracle/mutate.sh')
+    results['new_mutations']=audit.verify(Path(env['TMPDIR']))
+stage='3'
+mixed=integrate()
+evidence=dict(compiler=env['K_PIN'],rust=env['EXACT3_PIN'],rustc=run('rustc','--version'),
+              host=platform.platform(),commands=commands,counts={'1':lean,'2':results,'3':mixed})
+print(evidence['counts'])
+Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

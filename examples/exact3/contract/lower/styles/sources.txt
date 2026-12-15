@@ -38,3 +38,11 @@ class_check.lsrk
 class_index.lsrk
 class_cover.lsrk
 paint.lsrk
+decor_table.lsrk
+decor_bind.lsrk
+decor_json.lsrk
+atom_form.lsrk
+atom_faces.lsrk
+atom_names.lsrk
+atom_finish.lsrk
+atom_style.lsrk

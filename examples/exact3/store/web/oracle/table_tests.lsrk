@@ -14,7 +14,7 @@ fn sw_test_pack(page, entries: Slice[u8], records: Slice[u64], edit built: Slice
 		if sw_table_push(edit h: built, edit dst: dst, first:, last:, f:, target:, within: false)!=0: return false
 	return true
 
-fn sw_test_table(page, entries: Slice[u8], total: u64) -> bool:
+fn sw_test_table(page, entries: Slice[u8], total: u64, rows, key_width: u32) -> bool:
 	facets no_gc, fuel
 	var records: FixedArray[u64, 810]=fixed_new()
 	var h: FixedArray[u64, 10]=fixed_new()
@@ -23,7 +23,11 @@ fn sw_test_table(page, entries: Slice[u8], total: u64) -> bool:
 	let sum=sw_checksum(prior: 0, bytes: page.take(4092))
 	if not sw_table_check(page:, sum:, expected: page.read_u32_le(4092)): return false
 	if not sw_table_decode(page:, edit h: h.as_mut_slice(), edit records: records.as_mut_slice()): return false
-	let target=sw_table_target(total)
+	var computed: u64=0
+	for j in 0..<rows:
+		computed=sw_table_total(total: computed, inner: h[0]!=0, first: key_width, last: key_width)
+	if computed!=total or sw_table_head(h: built.as_slice(), closing: true): return false
+	let target=sw_table_target(computed)
 	built[0]=h[0]
 	let count=as_u32(h[1])
 	if h[0]==0 and count*11*8!=entries.len: return false
@@ -33,6 +37,8 @@ fn sw_test_table(page, entries: Slice[u8], total: u64) -> bool:
 		let first=page.tail(as_u32(f[0])).take(as_u32(f[1]))
 		let last=page.tail(as_u32(f[2])).take(as_u32(f[3]))
 		if sw_table_push(edit h: built.as_mut_slice(), edit dst: dst.as_mut_slice(), first:, last:, f:, target:, within: false)!=1: return false
+	if not sw_table_head(h: built.as_slice(), closing: true): return false
+	if sw_table_head(h: built.as_slice(), closing: false)!=(count==1): return false
 	if sw_table_seal(h: built.as_slice(), edit dst: dst.as_mut_slice())!=sum: return false
 	return sa_compare(a: dst.as_slice(), b: page)==0
 

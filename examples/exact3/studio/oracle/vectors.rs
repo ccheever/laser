@@ -41,6 +41,7 @@ fn main() {
             })))
         }),
     ));
+    refusals(&app, &root, hosts.clone());
     for limit in [0, 1, 2, usize::MAX] {
         let mut board = Board::new(
             &app,
@@ -71,4 +72,49 @@ fn main() {
             }
         }
     }
+}
+
+// Exercise the actual host diagnostics on this OS. Never freeze a temporary
+// path or an OS error string into the portable K vectors.
+fn refusals(app: &std::path::Path, root: &std::path::Path, hosts: Arc<Hosts>) {
+    let missing = std::env::temp_dir().join("missing");
+    std::fs::create_dir(&missing).unwrap();
+    let zero = || Bounds {
+        live: 0,
+        refreshes: 0,
+    };
+    for manifest in ["{}", r#"{"forma":"no-design"}"#] {
+        std::fs::write(missing.join("app.json"), manifest).unwrap();
+        let expected = exact_session_host::revision(&missing).unwrap_err();
+        let err = Board::new(&missing, root, hosts.clone(), zero())
+            .err()
+            .unwrap();
+        assert_eq!(err.code, Code::NotReproduced);
+        assert_eq!(err.message, expected);
+        assert_eq!(
+            err.fix,
+            "Restore the source and design before declaring the board"
+        );
+    }
+    std::fs::remove_dir_all(missing).unwrap();
+    let mut b = Board::new(app, root, hosts, zero()).unwrap();
+    let mut bad = mock_scenario("x");
+    bad.host = "unavailable".into();
+    let valid = mock_scenario("x");
+    let mut rejected = |op, code| assert_eq!(b.call(op).unwrap_err().code, code);
+    rejected(
+        Op::Declare(vec![valid.clone(), bad.clone()]),
+        Code::Declared,
+    );
+    rejected(Op::Declare(vec![bad.clone(), valid.clone()]), Code::NoHost);
+    rejected(Op::Select("x".into()), Code::Unknown);
+    b.call(Op::Declare(vec![valid])).unwrap();
+    assert_eq!(
+        b.call(Op::Declare(vec![bad])).unwrap_err().code,
+        Code::Declared
+    );
+    assert_eq!(
+        b.call(Op::Select("x".into())).unwrap_err().code,
+        Code::LiveBound
+    );
 }

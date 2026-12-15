@@ -83,13 +83,18 @@ adapter maps them to the original Rust failure surface.
 Run at this directory with the compiler, checker and cache variables
 described above. RUST_TREE names the Exact3 root containing game.
 Use the pinned rustc toolchain, Node, Python 3.9 or later, and the
-Bun version required by the reference workspace. Set BUN to its executable
-when it is not the default on PATH.
+Bun version required by the reference workspace for full coverage.
+Discovery checks BUN, PATH and the versioned home installation.
+Without a suitable Bun, the registration case is listed as unrun and
+Node runs the assertions with Cargo metadata. If a direct WgpuDevice
+probe reports no adapter, [the device list](oracle/adapter/device.tsv)
+identifies required skips and tests that can still run their CPU portion.
+The result lists every omission. Other device failures stop the check.
 The runner creates a fresh workspace beneath CARGO_TARGET_DIR and
 prints the directory containing numbered command logs. It verifies
 the Rust inventory and keeps all overlay changes in that directory.
 The command leaves the checkout untouched. Its fresh evidence.json,
-vectors.txt, visits.tsv, captured.txt and mutations.tsv are in that
+vectors.txt, visits.tsv, sites.tsv, captured.txt and mutations.tsv are in that
 directory. The corresponding files here are snapshots of a verified run.
 
 - `./check.sh build` builds and checks K on native and Wasm without
@@ -103,7 +108,8 @@ directory. The corresponding files here are snapshots of a verified run.
   without the waiting configuration. Each run also tests five other
   page paths, all HUD slots, and atlas pixel and panic cases. The
   checker replays sampled calls with the original encoder, rejects
-  each individually bypassed binding, and checks the post-call trace
+  each individually bypassed binding and probes real sort and HUD
+  wrappers with full and partial Rust fallbacks. It checks the trace
   against coverage.csv and [mixed-suite witnesses](oracle/adapter/required.tsv).
   Only the full command writes [evidence](evidence.json). The negative runs intentionally return a
   failing test status. Every seed must make its own Pilot test return
@@ -134,14 +140,25 @@ only in a separate scratch tree. It checks test bytes against the
 reference. Each row of oracle/visits.tsv contains package, file, case
 and a comma-separated list of observed bindings. A dash means no binding
 was observed. The visit table identifies test-thread entry into a K
-binding after the actual native call. Merely registering a pipeline does not demonstrate that all
-of a test's meaningful inputs entered K.
+binding after the actual native call. The [call counts](oracle/sites.tsv) distinguish the Rust
+wrapper and K entry for every observed test thread. The checker also
+compares the test inventory, original per-case entry requirements and
+the counts in every fully executed case. The scratch page harness
+imports the three overlaid page sources directly and checks their
+individual traces. The console runs as its own Cargo example.
+See [the response](AUDIT-RESPONSE.md) for limits of that coverage.
+
+The first argument to g2_projection, g2_layout and g2_anchor is a
+boolean selecting the Rust target's zero tie rule. False selects
+negative zero for a minimum and positive zero for a maximum. True
+selects the incoming zero on a tie. The driver checks both orders
+with independent runtime operands before supplying this flag.
 
 ## Scaffolding
 
-There are 2,596 lines of local implementation K across 21 modules.
-The oracle, replay checks and drivers take 4,790 lines, check.sh 22
-and the adapter 3,125, including Rust, Python and the binding trace.
+There are 2,608 lines of local implementation K across 21 modules.
+The oracle, replay checks and drivers take 4,964 lines, check.sh 17
+and the adapter 3,445, including Rust, Python and the binding trace.
 Vectors, mutation data, generated bindings and unchanged vendor code
 are excluded from those counts. No harness or adapter line is counted
 as ported behavior.
@@ -161,8 +178,8 @@ private renderer fields and const-call limitations in [BLOCKERS.md](BLOCKERS.md)
 Pass the work directory printed by the full run to
 `python3 repro/held.py WORK` to count retained source lines.
 
-The latest sample per module is [audit-sweep.tsv](oracle/audit-sweep.tsv).
-Run `python3 oracle/retry.py oracle/audit-sweep.tsv` to repeat the
-non-equivalent survivor checks. [audit-recheck.tsv](oracle/audit-recheck.tsv)
+The latest sample per module is [post-sweep.tsv](oracle/post-sweep.tsv).
+Run `python3 oracle/retry.py oracle/post-sweep.tsv` to repeat the
+non-equivalent survivor checks. [post-recheck.tsv](oracle/post-recheck.tsv)
 records the actual first failing Wasm test by source location. Historical
 sweeps use older line numbers and belong with their original revisions.

@@ -142,7 +142,7 @@ if __name__=='__main__':
                     'laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_tags_* (each test)'],
                     approved=approved,residual=total-approved),
                   rung2=dict(commands=[' '.join(cmd),'rustc -O capture.rs (see capture.py)','./capture','rustc --cfg tag_generate -O capture.rs (see capture.py)','./generate',
-                    'laser test test.lsrk','node oracle/wasm.js '+str(count),'laser test mutant.lsrk'],
+                    'laser test test.lsrk','node oracle/wasm.js '+str(count),'laser test mutant.lsrk','./generate <entry> for each instrumented binding'],
                     tests=passed,wasm_tests=count,generated=generated,mutations_refused=len(seeds),
                     vectors={tag:len(v) for tag,v in cases.items()}))
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -10,7 +10,7 @@ const CLI_NO_PARENT: u32=4294967295
 
 // The first probe uses the exact original spelling. Rust parent() removes
 // internal dots and extra separators only at the new end of the slice.
-fn cli_end(path: Slice[u8], stop: u32) -> u32:
+pub fn cli_end(path: Slice[u8], stop: u32) -> u32:
 	facets no_gc, fuel
 	var i=stop
 	while i>0:

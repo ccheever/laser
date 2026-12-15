@@ -7,6 +7,7 @@ mod absent;
 mod stacking;
 
 fn main() {
+    stacking::read_requests();
     // Exercise both opacity fixtures and the two retained-map sizes in work_tests.
     let label = include_str!("../tests/fixtures/opacity-label.contract");
     let extra = "      view opacity=(dim ? 0.75 : 1) width=32 height=1\n";

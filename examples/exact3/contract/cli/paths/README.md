@@ -51,9 +51,11 @@ the resulting charge, even on a failed text conversion. The walk owns
 the depth stack, visited and emitted counts, truncation, prefix restoration
 and heap sort over stored byte ranges. The host retains directory handles
 and name batches until K asks to close them. All other scratch loans are
-private to a call and discarded on return. The adapter still calls the
-Rust exact-filesystem dependency and converts results into the original
-Rust representations. This remains a partial port of workspace_policy.rs.
+private to a call and discarded on return. The Linux adapter now
+drives the filesystem port with its original effect and completion
+log. Its only source change is a relative include for generated
+bindings. The reference keeps Rust Directory. The script checks
+for a nonempty trace when the K adapter runs on the real fixtures.
 
 The virtual host tests replay a scripted Directory in each arm. The
 separate live check compares the actual dependency on disk. It covers
@@ -110,8 +112,8 @@ ranges expire together when the host copies the final response.
 The ABI is synchronous. K returns -10 minus the public error length
 and a refusal index. The host converts that index to a static Rust
 identifier, performs OS and external crate requests, and marshals
-existing values. The dependency calls to exact_module_schema,
-exact_filesystem and cx::missing_file_key still execute in Rust.
+existing values. The missing-file helper uses K and the local module
+service uses the published K port with its own Rust result adapter.
 The fixture test measures paths, watcher order, credit and messages
 on disk. resolution.tsv carries the Rust decisions and scripted OS
 completions used by all three K test modes. The separate generated
@@ -122,3 +124,23 @@ The combined crate check builds each group separately and runs one
 stock and one adapted suite against all linked groups. A standalone
 paths/check.sh installs only paths. Both modes use the same test runner
 and place the test executable inside the scratch checkout.
+
+## Dependency boundaries
+
+missing.lsrk supplies cx::missing_file_key until the session group
+owns it. The original Unix path, canonical parent and state belong
+to one lookup. K requests a symlink-aware stat, canonicalizes only
+the parent of an absent leaf with a name, verifies the directory and
+publishes the key. An unpublished key is discarded. The mock changes
+only OS replies to the pinned private Rust function. Real resolution
+uses the same K and live requests.
+
+oracle/local_schema.py joins the published module schema with the
+current vendored base and syntax inputs. The upstream adapter uses
+serde to materialize K results including ModuleSchema, parsed nodes,
+defaults and floating bounds. This is a partial dependency boundary.
+A separate Cargo graph keeps its unbounded_depth and float_roundtrip
+features out of the stock and adapted CLI. Only the two resolver
+calls use the alias cli_local_schema. The original crate remains the
+reference. Rust source and all generated bindings stay in scratch
+for the overlay. The published adapter itself is vendored unchanged.

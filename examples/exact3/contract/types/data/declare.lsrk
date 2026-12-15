@@ -1,0 +1,36 @@
+// Walk all five namespaces before asking the type resolver for a
+// value. Its holder text is also part of the public error.
+@export_abi
+pub fn ct_data_start(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	var pos: u32=0
+	for i in 0..<p.len:
+		if ct_ag_eq(a:,b: b.tail(pos).take(p[i])):
+			return ct_ag_msg(code: 1,fmt: b"`data $a` collides with an existing shape, enum, fn, or data binding",a:,b: b"",c: b"",d: b"",edit dst:)
+		pos+=p[i]
+	return ct_ag_msg(code: 0,fmt: b"data `$a`",a:,b: b"",c: b"",d: b"",edit dst:)
+
+// Additional words after the refinements hold the presence of an
+// initializer, the loaded file kind and the text byte count.
+@export_abi
+pub fn ct_data_source(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let name=b.tail(p[7]).take(p[8])
+	let t=p[1]
+	let ty=b.tail(p[t+1]).take(p[t+2])
+	var j=t
+	while p[j]>=7 and p[j]<=9:
+		let next=p[j+5]
+		if p[j]==7 and p[next]==7:
+			return ct_ag_msg(code: 3,fmt: b"`data $a` declares nested option `$b`, which is not permitted in static data",a: name,b: ty,c: b"",d: b"",edit dst:)
+		j=next
+	let at=p[6]+10*p[5]
+	if p[at]!=0:
+		return ct_ag_msg(code: 1,fmt: b"data $a",a: name,b: b"",c: b"",d: b"",edit dst:)
+	if p[at+1]==0:
+		return ct_ag_msg(code: 4,fmt: b"`data $a from \"$b\"` has no loaded file contents: compile by file path (`compile_path`)",a: name,b: a,c: b"",d: b"",edit dst:)
+	if p[at+1]==2:
+		if p[t]!=2:
+			return ct_ag_msg(code: 5,fmt: b"`data $a` from `$b` is a text/Markdown file and must have type `string`, not `$c`",a: name,b: c,c: ty,d: b"",edit dst:)
+		if p[at+2]>16777216:
+			return ct_ag_msg(code: 6,fmt: b"`data $a` from `$b` exceeds the maximum string length (16777216 bytes)",a: name,b: c,c: b"",d: b"",edit dst:)
+		return ct_ag_result(code: 2,n: ct_ag_put(edit dst:,pos: 0,s: c))
+	return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: c))

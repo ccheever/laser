@@ -33,6 +33,9 @@ print('compiler', pins['laser'], compiler_sha, flush=True)
 def run(*args, cwd=work, log='command', success=True):
     p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     (work / (log + '.log')).write_text(p.stdout)
+    if log.startswith('group_'):
+        if hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest() != compiler_sha:
+            sys.exit(f'compiler changed during {log}, rerun with the current pin')
     if success and p.returncode:
         print(p.stdout[-4000:])
         sys.exit(f'{log} failed ({p.returncode})')

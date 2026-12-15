@@ -109,3 +109,46 @@ fn wait_for_slot<T>(
         std::thread::sleep(Duration::from_nanos(nanos.into()));
     }
 }
+
+fn resource(&self) -> String {
+    let mut dst=vec![0;self.name.len().max(self.id.len())+32];
+    let n=crate::k::ios_resource(self.id.as_bytes(),self.name.as_bytes(),&mut dst).unwrap();
+    dst.truncate(n.try_into().unwrap());
+    String::from_utf8(dst).unwrap()
+}
+
+fn write_row(&self, row: &Row) -> Result<(), String> {
+    let next=self.path(row).with_extension("next");
+    let mut dst=vec![0;256];
+    let path=match &row.container {
+        Some(p)=>p.to_str().ok_or("path contains invalid UTF-8 characters")?,
+        None=>""
+    };
+    loop {
+        let n=crate::k::ios_row(row.name.as_bytes(),row.id.as_bytes(),
+            row.app.as_deref().unwrap_or("").as_bytes(),row.alternate.as_deref().unwrap_or("").as_bytes(),
+            path.as_bytes(),row.app.is_some(),row.alternate.is_some(),row.container.is_some(),row.idle,
+            row.disposable,&mut dst).unwrap();
+        if n<0 { dst.resize(dst.len()*2,0);continue }
+        fs::write(&next,&dst[..n as usize]).map_err(|e|e.to_string())?;
+        return fs::rename(next,self.path(row)).map_err(|e|e.to_string())
+    }
+}
+
+fn delete(&self, row: &Row, device: Option<(&str,&Value)>) -> Result<(), String> {
+    let id=device.map(|(_,d)|d["udid"].as_str().ok_or("simulator id is missing")).transpose()?;
+    let booted=device.is_some_and(|(_,d)|d["state"]!="Shutdown");
+    let (mut shutdown,mut delete)=(None,None);
+    let mut step=0;
+    loop {
+        step=crate::k::ios_delete(step,id.is_some(),booted,shutdown.is_some(),delete.is_some()).unwrap();
+        match step {
+            1=>shutdown=self.sim.run(&["shutdown",id.unwrap()]).err(),
+            2=>delete=self.sim.run(&["delete",id.unwrap()]).err(),
+            3=>return self.forget(row),
+            4=>return Err(delete.unwrap()),
+            5=>return Err(format!("{}; {}",shutdown.unwrap(),delete.unwrap())),
+            _=>unreachable!()
+        }
+    }
+}

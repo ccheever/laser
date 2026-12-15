@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+publication.lsrk	57	1	<	<=	refused	111	if wrote<0: return 0
+publication.lsrk	74	1	and	or	refused	113	return r>l and b>t and r>0.0 and b>0.0 and l<f64_to_f32(u32_to_f64(width)) and t<f64_to_f32(u32_to_f64(height))
+publication.lsrk	92	1	previous!=6	false	refused	121	if previous!=6: return 6
+publication.lsrk	93	1	==	!=	refused	103	if (flags&64)==0: return 7

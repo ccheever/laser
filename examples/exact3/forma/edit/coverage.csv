@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/edit.rs,1289,src,untouched,0,,edit
-forma/src/edit/batch.rs,624,src,untouched,0,,edit
-forma/src/edit/declarations.rs,135,src,untouched,0,,edit
-forma/src/edit/params.rs,156,src,untouched,0,,edit
-forma/tests/it/edit.rs,1260,test,untouched,0,,edit
-forma/tests/it/edit_params.rs,334,test,untouched,0,,edit
-forma/tests/it/limits_sweep.rs,519,test,untouched,0,,edit
+forma/src/edit.rs,1288,src,partial,2,roles.lsrk,role spelling only
+forma/src/edit/batch.rs,623,src,untouched,0,,edit
+forma/src/edit/declarations.rs,134,src,untouched,0,,edit
+forma/src/edit/params.rs,155,src,untouched,0,,edit
+forma/tests/it/edit.rs,1259,test,untouched,0,,edit
+forma/tests/it/edit_params.rs,333,test,untouched,0,,edit
+forma/tests/it/limits_sweep.rs,518,test,untouched,0,,edit
