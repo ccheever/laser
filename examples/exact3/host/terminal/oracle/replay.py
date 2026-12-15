@@ -10,7 +10,7 @@ def replay(vectors):
     keys=[]
     for line in vectors.splitlines():
         op, *v = line.split()
-        if op in ("sextant","color","digit","snap","pointer","header","pixel","evict","wrap","sgr","cluster","protocol","emit","fit"):
+        if op in ("sextant","color","digit","snap","pointer","header","pixel","evict","wrap","sgr","cluster","protocol","emit","fit","screen","field"):
             packed.setdefault(op,[]).append(v)
             continue
         if op=="env":
@@ -61,6 +61,10 @@ def replay(vectors):
     # Bound Pilot fuel and compiler cutpoint pressure per replay.
     cases=[f.read_text() for f in sorted(Path("oracle").glob("*_test.lsrk"))]
     for op,rows in packed.items():
+        if op=="wrap":
+            # Begin with a soft break to expose an inverted termination guard
+            # before it can stall on an empty input. Keep all other cases.
+            rows.sort(key=lambda v: not (v[0]=="_6162206364" and v[3]=="4" and v[4]=="true"))
         cases.extend(batch(op,rows))
     if keys:
         cases.extend(["pub fn test_term_key_trace() -> bool:","\tvar st: FixedArray[u32,20]=fixed_new()","\tvar paste: FixedArray[u8,128]=fixed_new()",*keys,"\treturn true"])
@@ -80,6 +84,8 @@ def batch(op,rows):
         "emit":("uuh","term_check_protocol(protocol: a,len: b,expected: c)"),
         "cluster":("hxu","term_measure_cluster_cols(g: a,natural: b)==c"),
         "fit":("iiuuuuuh","term_check_fit(w: a,h: b,sw: c,sh: d,fit: e,cw: f,ch: g,answer: h)"),
+        "screen":("uuuhhbuh","term_check_screen(mode: a,w: b,h: c,data: d,prev: e,prior: f,at: g,expected: h)"),
+        "field":("hhhubbh","term_check_field(text: a,offsets: b,widths: c,limit: d,multi: e,secure: f,answer: g)"),
         "sgr":("xxuh","term_check_sgr(before: a,after: b,depth: c,expected: d)"),
         "wrap":("hhhubbh","term_check_wrap(text: a,offsets: b,widths: c,limit: d,wrap: e,pre: f,answer: g)"),
         'sextant':('uu','term_raster_sextant_char(a)==b'),

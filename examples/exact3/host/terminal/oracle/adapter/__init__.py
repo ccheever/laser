@@ -357,3 +357,32 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     # scratch library so a regression cannot silently fall back to Rust.
     section("color","    fn index(self,", "    pub(crate) fn write(", "")
     section("color","const ANSI:", "#[cfg(test)]", "")
+    for i,(signature,args) in enumerate([("text","None,None"),("row_sgr","Some(y),None"),
+                                        ("ansi","None,None"),("diff","None,before")]):
+        body("grid","pub fn "+signature+"(",f"        self.render_projection({i},{args}).1")
+    body("grid","pub fn diff_relative(", """
+        let (row,bytes)=self.render_projection(4,None,Some(before));
+        out.push_str(&bytes);
+        row""")
+    with (src/"grid.rs").open("a") as f:
+        for module in ("pack","grid"):
+            f.write("\n"+Path("oracle/adapter/"+module+".rs").read_text())
+    body("paint","pub(crate) fn caret_at(", """
+        let stops:Vec<_>=self.stops.iter().flat_map(|&((r,c),_)|[r,c]).collect();
+        let n=crate::k::term_paint_caret(&stops,row,col).unwrap();
+        n.checked_sub(1).map_or(0,|i|self.stops[i as usize].1)""")
+    body("paint","pub(crate) fn new(value:", """
+        let clusters:Vec<_>=value.grapheme_indices(true).collect();
+        let ends:Vec<_>=clusters.iter().map(|(at,s)|(at+s.len()).try_into().unwrap()).collect();
+        let widths:Vec<_>=clusters.iter().map(|(_,s)|cluster_cols(s) as u8).collect();
+        let mut cells=vec![0;4*(ends.len()+1)];
+        assert!(crate::k::term_paint_field(value.as_bytes(),&ends,&widths,width.min(u32::MAX as usize) as u32,
+            multiline,secure,&mut cells).unwrap());
+        Self(cells.chunks_exact(4).enumerate().map(|(i,c)| FieldCell{
+            at:(c[0] as usize,c[1] as usize),
+            width:c[2] as usize,
+            glyph:match c[3] {0=>clusters[i].1,1=>"•",2=>"",3=>" ",_=>unreachable!()}
+        }).collect())""")
+    body("paint","pub(crate) fn vertical(", """
+        let stops:Vec<_>=self.0.iter().flat_map(|s|[s.at.0 as i32,s.at.1 as i32]).collect();
+        crate::k::term_paint_vertical(&stops,pos.try_into().unwrap(),up).unwrap() as usize""")

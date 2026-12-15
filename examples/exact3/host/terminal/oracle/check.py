@@ -85,6 +85,9 @@ env["TERM_VECTORS"] = str(work/"vectors.txt")
 shutil.copyfile("oracle/harvest.rs",crate/"examples/harvest.rs")
 raster = (crate/"src/raster.rs").read_text()
 (crate/"examples/fit.inc").write_text(raster[raster.index("fn fit_rect("):raster.index("/// Map a 6-bit")])
+shutil.copyfile("oracle/adapter/pack.rs",crate/"examples/pack.inc")
+paint = (crate/"src/paint.rs").read_text()
+(crate/"examples/field.inc").write_text(paint[paint.index("struct FieldCell"):paint.index("#[allow(clippy::too_many_arguments)]",paint.index("struct FieldCell"))])
 grid = (crate/"src/grid.rs").read_text()
 (crate/"examples/sgr.inc").write_text(grid[grid.index("fn sgr_colors("):grid.index("#[cfg(test)]",grid.index("fn sgr_colors("))])
 image = (crate/"src/image.rs").read_text()
@@ -131,13 +134,14 @@ from mutations import seeds
 from subset import subset
 
 evidence["rung2"]["mutations_refused"]=[]
-for name,(old,new) in seeds.items():
+for label,(old,new) in seeds.items():
+    name=label.split("_")[0]
     target = Path(name+".lsrk").read_text()
     assert code.count(target)==1 and target.count(old)==1, name
     mutated = code.replace(target,target.replace(old,new))
-    file = work/("fault_"+name+".lsrk")
+    file = work/("fault_"+label+".lsrk")
     file.write_text(subset(mutated,vectors,name))
     run(laser,"test",file,refuse=True)
-    evidence["rung2"]["mutations_refused"].append(name)
+    evidence["rung2"]["mutations_refused"].append(label)
 Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 print(evidence["rung1"],evidence["rung2"])

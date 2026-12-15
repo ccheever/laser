@@ -18,3 +18,15 @@ seeds = {
     "unix": ("luma<threshold","luma>threshold"),
     "vt": ("delta-rows", "delta+rows"),
 }
+seeds.update({
+    "grid_intensity": ("at: p,value: 22", "at: p,value: 23"),
+    "grid_reset": ("if not prior: n=", "if prior: n="),
+    "grid_cursor": ("if cursor:", "if not cursor:"),
+    "paint_mask": ("if secure:", "if not secure:"),
+    "paint_vertical": ("if up:", "if not up:"),
+    "image_continuation": ("if p+size<png.len:", "if p+size<=png.len:"),
+    "image_protocol": ('b"ghostty"', 'b"Ghostty"'),
+    "measure_control": ("and g[0]==9", "and g[0]==8"),
+    "raster_cover": ("if width/height>aspect:", "if width/height<aspect:"),
+    "surface_length": ("if count>available:", "if count>=available:"),
+})

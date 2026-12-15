@@ -12,6 +12,8 @@ fn main() {
     colors(&mut f);
     transition::vectors(&mut f);
     fitting::vectors(&mut f);
+    screens::vectors(&mut f);
+    fields::vectors(&mut f);
     keyboard(&mut f);
     effects(&mut f);
     wraps(&mut f);
@@ -908,6 +910,165 @@ mod fitting {
                         super::hex(&data)
                     )
                     .unwrap();
+                }
+            }
+        }
+    }
+}
+
+mod screens {
+    use exact_terminal::grid::{Cell, Grid, Rgb, Style};
+    use std::io::Write;
+    include!("pack.inc");
+    pub fn vectors(f: &mut std::fs::File) {
+        for width in [0, 1, 6] {
+            let mut old = Grid::new(width, 2);
+            let mut new = Grid::new(width, 2);
+            let mut prev = Vec::new();
+            for (g, url, pattern) in [(&mut old, "old", "X"), (&mut new, "new", "Y")] {
+                let clip = g.bounds();
+                let link = g.link(url);
+                g.put(
+                    0,
+                    0,
+                    "a",
+                    1,
+                    Style {
+                        link,
+                        bold: true,
+                        ..Style::default()
+                    },
+                    clip,
+                );
+                g.put(
+                    1,
+                    1,
+                    "界",
+                    2,
+                    Style {
+                        fg: Some(Rgb(30, 3, 200)),
+                        ..Style::default()
+                    },
+                    clip,
+                );
+                g.put(
+                    3,
+                    1,
+                    pattern,
+                    1,
+                    Style {
+                        reverse: true,
+                        ..Style::default()
+                    },
+                    clip,
+                );
+                g.put(4, 1, "\u{3000}", 2, Style::default(), clip);
+                g.cursor = Some((2, 1));
+                prev.push(pack_cells(
+                    (0..width * 2).map(|i| g.cell(i % width, i / width)),
+                    |i| (i == link).then_some(url),
+                ));
+            }
+            for mode in 0..=6 {
+                let mut at = 0;
+                let out = match mode {
+                    0 => new.text(),
+                    1 => new.row_sgr(0),
+                    2 => new.ansi(),
+                    3 => new.diff(Some(&old)),
+                    4 => {
+                        let mut out = String::new();
+                        at = new.diff_relative(&old, &mut out);
+                        out
+                    }
+                    5 => new.diff(None),
+                    _ => new.diff(Some(&new)),
+                };
+                let saved = match mode {
+                    3 | 4 => prev[0].clone(),
+                    6 => prev[1].clone(),
+                    _ => vec![],
+                };
+                let data = if mode == 1 {
+                    pack_cells((0..width).map(|x| new.cell(x, 0)), |i| {
+                        (i == 1).then_some("new")
+                    })
+                } else {
+                    prev[1].clone()
+                };
+                let tag = if mode > 4 { 3 } else { mode };
+                let rows = if mode == 1 { 1 } else { 2 };
+                writeln!(
+                    f,
+                    "screen {tag} {width} {rows} _{} _{} {} {at} _{}",
+                    super::hex(&data),
+                    super::hex(&saved),
+                    matches!(mode, 3 | 4 | 6),
+                    super::hex(out.as_bytes())
+                )
+                .unwrap();
+            }
+        }
+    }
+}
+
+mod fields {
+    use exact_terminal::measure::cluster_cols;
+    use std::io::Write;
+    use unicode_segmentation::UnicodeSegmentation;
+    include!("field.inc");
+    pub fn vectors(f: &mut std::fs::File) {
+        for text in [
+            "",
+            "a\r\nb\n",
+            "界a\t\x1b",
+            "a\u{301}b",
+            "👩‍💻 abc",
+            "a b\nc",
+            "\n\n",
+        ] {
+            let ends = text
+                .grapheme_indices(true)
+                .map(|(i, g)| (i + g.len()) as u8)
+                .collect::<Vec<_>>();
+            let widths = text
+                .graphemes(true)
+                .map(|g| cluster_cols(g) as u8)
+                .collect::<Vec<_>>();
+            for width in [0, 1, 2, 4] {
+                for multi in [false, true] {
+                    for secure in [false, true] {
+                        let layout = FieldLayout::new(text, width, multi, secure);
+                        let mut result = Vec::new();
+                        for (i, c) in layout.0.iter().enumerate() {
+                            let tag = if c.glyph.is_empty() {
+                                2
+                            } else if secure {
+                                1
+                            } else if c.glyph == " " && text.graphemes(true).nth(i) != Some(" ") {
+                                3
+                            } else {
+                                0
+                            };
+                            result.extend([
+                                c.at.0 as u8,
+                                c.at.1 as u8,
+                                c.width as u8,
+                                tag,
+                                layout.vertical(i, true) as u8,
+                                layout.vertical(i, false) as u8,
+                            ]);
+                        }
+                        writeln!(
+                            f,
+                            "field _{} _{} _{} {width} {multi} {secure} _{}",
+                            super::hex(text.as_bytes()),
+                            super::hex(&ends),
+                            super::hex(&widths),
+                            super::hex(&result)
+                        )
+                        .unwrap();
+                    }
                 }
             }
         }
