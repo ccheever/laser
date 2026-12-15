@@ -145,6 +145,17 @@ fn jp_marker_key(index: Slice[u8], m: u32) -> u64:
 		key=(key<<8)|as_u64(index[h+i])
 	return key+1
 
+fn jp_next_marker(index: Slice[u8], markers: u32, coll: bool, calendar: u32, previous: u64) -> u32:
+	var best: u64=4294967297
+	var m=markers
+	for candidate in 0..<markers:
+		if not jp_enabled(coll:, calendar:, marker: candidate): continue
+		let key=jp_marker_key(index:, m: candidate)
+		if key>previous and key<best:
+			best=key
+			m=candidate
+	return m
+
 fn jp_pack(index, bank: Slice[u8], coll, all: bool, calendar: u32, keep: Slice[u8], edit ids: Slice[u32], edit order: Slice[u32], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if keep.len<JP_LOCALES.len/12: return 0
@@ -189,15 +200,9 @@ fn jp_pack(index, bank: Slice[u8], coll, all: bool, calendar: u32, keep: Slice[u
 	var previous: u64=0
 	let total=used
 	for rank in 0..<total:
-		var best: u64=4294967297
-		var m: u32=0
-		for candidate in 0..<markers:
-			if not jp_enabled(coll:, calendar:, marker: candidate): continue
-			let key=jp_marker_key(index:, m: candidate)
-			if key>previous and key<best:
-				best=key
-				m=candidate
-		previous=best
+		let m=jp_next_marker(index:, markers:, coll:, calendar:, previous:)
+		if m==markers: return 0
+		previous=jp_marker_key(index:, m:)
 		let h=8+m*32
 		let first=index.read_u32_le(h+12)
 		let n=index.read_u32_le(h+16)

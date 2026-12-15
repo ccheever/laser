@@ -53,6 +53,7 @@ def fallback(markers):
     return literal('FALLBACK',frame)
 def bake(markers):
     # Keep every provider entry, including duplicates. No output ranks or IDs.
+    assert len({h for h,_,_,_ in markers})==len(markers)
     header=bytearray()
     rows=bytearray()
     offsets=bytearray()
