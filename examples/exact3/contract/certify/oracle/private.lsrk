@@ -463,3 +463,49 @@ pub fn test_cc_unsafe_operand() -> bool:
 	h[99]=1
 	let v=cc_arith(edit h: h.as_mut_slice(), st: 80, op: 1, x: 90, y: 96)
 	return v==0 and h[3]!=0 and h[85]==0 and h[2]==0
+
+// Eliminate x between two intermediate rows. The canonical divisor
+// includes the absolute value of the remaining negative coefficient,
+// the right-hand side and both unsigned witness weights.
+pub fn test_cc_row_divisor() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	h[1]=100
+	let x=cc_str(edit h: h.as_mut_slice(), t: b"x")
+	let y=cc_str(edit h: h.as_mut_slice(), t: b"y")
+	let a=cc_term(edit h: h.as_mut_slice(), key: x, x: cv_small(1))
+	let b=cc_term(edit h: h.as_mut_slice(), key: x, x: cv_neg(cv_small(1)))
+	let tail=cc_term(edit h: h.as_mut_slice(), key: y, x: cv_neg(cv_small(6)))
+	h[a+2]=tail
+	let aw=cc_term(edit h: h.as_mut_slice(), key: 12, x: cv_small(3))
+	let bw=cc_term(edit h: h.as_mut_slice(), key: 13, x: cv_small(6))
+	let rhs=cc_save(edit h: h.as_mut_slice(), x: cv_small(9))
+	let l=cc_triple(edit h: h.as_mut_slice(), a: rhs, b: a, c: aw)
+	let r=cc_triple(edit h: h.as_mut_slice(), a: 0, b:, c: bw)
+	let row=cc_eliminate(edit h: h.as_mut_slice(), a: l, b: r)
+	if row==0 or h[2]!=0 or h[h[row]]!=3: return false
+	let term=h[row+1]
+	let v=cv_neg(cc_w(h: h.as_slice(), a: h[term+1]))
+	let first=h[row+2]
+	let second=h[first+2]
+	if h[term]!=y or v.hi!=0 or v.lo!=2: return false
+	return h[first]==12 and h[second]==13 and h[h[first+1]]==1 and h[h[second+1]]==2 and h[second+2]==0
+
+pub fn test_cc_row_overflow() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 384]=fixed_new()
+	h[1]=100
+	let x=cc_str(edit h: h.as_mut_slice(), t: b"x")
+	let y=cc_str(edit h: h.as_mut_slice(), t: b"y")
+	let a=cc_term(edit h: h.as_mut_slice(), key: x, x: cv_small(1))
+	let b=cc_term(edit h: h.as_mut_slice(), key: x, x: cv_neg(cv_small(2)))
+	let tail=cc_term(edit h: h.as_mut_slice(), key: y, x: cv_Wide(hi: cv_SIGN, lo: 0, bad: false))
+	h[a+2]=tail
+	h[81]=a
+	h[85]=b
+	let bad=cc_eliminate(edit h: h.as_mut_slice(), a: 80, b: 84)
+	if bad!=0 or h[2]!=0: return false
+	h[a+2]=0
+	h[80]=h[tail+1]
+	let large=cc_eliminate(edit h: h.as_mut_slice(), a: 80, b: 84)
+	return large==0 and h[2]==0
