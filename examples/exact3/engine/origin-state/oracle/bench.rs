@@ -38,9 +38,4 @@ fn main() {
         }
         println!("{i},{},{},{expected}", times[0], times[1]);
     }
-    let status = std::fs::read_to_string("/proc/self/status").unwrap();
-    println!(
-        "# {}",
-        status.lines().find(|l| l.starts_with("VmHWM")).unwrap()
-    );
 }

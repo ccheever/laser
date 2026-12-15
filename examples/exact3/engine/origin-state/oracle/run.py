@@ -10,28 +10,49 @@ import struct
 import subprocess
 import sys
 
-import folds
-import integrate
-import join
-import locales
-import mutate
-import traces
+import hashlib
 from join import S
+import join
 
 O = Path('oracle')
 ref = S/'ref'
-R = Path(os.environ['R']).resolve(strict=True)
 laser = os.environ['LASER']
 evidence = dict(host=platform.platform(), machine=platform.machine(),
-                exact3=os.getenv('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
-                compiler=os.getenv('K_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
                 work='$CARGO_TARGET_DIR/origin-state-work', commands=[], lean={},
                 native={}, wasm={}, integrated={})
+
+def provenance():
+    # The deployed compiler has no --version. The install's pin file is
+    # authoritative over stale shell exports. Source builds use their git HEAD.
+    rustc = subprocess.check_output(['rustc','--version'],text=True).strip()
+    if not rustc.startswith('rustc 1.100.1 '):
+        raise RuntimeError(f'Expected the reference toolchain, got {rustc}')
+    compiler = Path(laser).resolve()
+    pin = os.environ.get('COMPILER_PIN_FILE')
+    if not pin and os.getenv('KPORT'):
+        candidate=Path(os.environ['KPORT'])/'compiler-pin'
+        if candidate.is_file(): pin=str(candidate)
+    if pin:
+        revision=subprocess.check_output(['cat',pin],text=True).strip()
+        source='compiler-pin file'
+    elif any((p/'.git').exists() for p in compiler.parents):
+        revision=subprocess.check_output(['git','-C',str(compiler.parent),'rev-parse','HEAD'],text=True).strip()
+        source='git rev-parse HEAD in compiler checkout'
+    else:
+        source='COMPILER_PIN' if os.getenv('COMPILER_PIN') else 'K_PIN'
+        revision=subprocess.check_output(['printenv',source],text=True).strip()
+    if not re.fullmatch('[0-9a-f]{40}',revision):
+        raise RuntimeError('Supply the compiler commit in COMPILER_PIN_FILE')
+    exact = (subprocess.check_output(['git','-C',str(R),'rev-parse','HEAD'],text=True).strip()
+             if (R/'.git').exists() else os.environ['EXACT3_PIN'])
+    evidence.update(rustc=rustc,compiler=revision,compiler_source=source,exact3=exact,
+                    compiler_sha256=hashlib.sha256(compiler.read_bytes()).hexdigest())
 
 def run(rung, cmd, cwd='.', mutant=False):
     display = cmd.replace(laser,'$LASER').replace(str(S),'$S')
     print(display,flush=True)
-    job = subprocess.run(cmd.split(), cwd=cwd, text=True, stdout=subprocess.PIPE,
+    args = [part.replace('$LASER',laser).replace('$S',str(S)) for part in display.split()]
+    job = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT)
     log = job.stdout
     if '--ignored' in cmd:
@@ -148,12 +169,30 @@ def integrated():
     evidence['integrated']=totals
 
 def main():
-    prepare()
+    global R, folds, integrate, locales, mutate, traces
     verify('time',join.time_src())
     build('time','--symbol-prefix ostime')
+    if sys.argv[1:]==['k']:
+        verify('state',join.state())
+        build('state','--owner OsState')
+        verify('portable',join.wasm_state())
+        wasm('time')
+        wasm('portable')
+        print(json.dumps(evidence['lean']))
+        return
+    import folds, integrate, locales, mutate, traces
+    R = Path(os.environ['R']).resolve(strict=True)
+    provenance()
+    prepare()
     if sys.argv[1:]==['bench']:
         run(0,f'cargo rustc --release --offline --locked --bin bench -- -L {S}/time -lstatic=time',ref)
-        subprocess.run([os.environ['CARGO_TARGET_DIR']+'/release/bench'],check=True)
+        job = subprocess.Popen([os.environ['CARGO_TARGET_DIR']+'/release/bench'])
+        _, status, usage = os.wait4(job.pid,0)
+        job.returncode = os.waitstatus_to_exitcode(status)
+        if job.returncode: raise SystemExit(job.returncode)
+        rss=usage.ru_maxrss
+        if sys.platform=='darwin': rss//=1024
+        print(f'# peak RSS {rss} KiB')
         return
     assert sys.argv[1:]==[]
     data = generate()
@@ -180,9 +219,10 @@ def main():
         job.result()
     integrated()
     evidence['commands'].sort(key=lambda row:(row['rung'],row['cmd']))
-    temp = Path('evidence.json.tmp')
+    temp = S/'evidence.json.tmp'
     temp.write_text(json.dumps(evidence,indent=2)+'\n')
-    temp.replace('evidence.json')
+    temp.replace(S/'evidence.json')
+    print('Evidence saved to',S/'evidence.json')
     print('All checks passed.')
 
 if __name__=='__main__':
