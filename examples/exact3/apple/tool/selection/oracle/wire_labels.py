@@ -26,3 +26,9 @@ def declarations(tree):
 
 def validate(tree):
     assert Path("wire.lsrk").read_text().startswith(declarations(tree))
+    table=(tree/"apple/link_table.rs").read_text().split("($emit:ident)",1)[1]
+    names=re.findall(r"\b(\w+)\s*=>\s*\w+\s*\[",table)
+    assert len(names)==13
+    keys=" ".join(names)+" "
+    assert len(keys)<=128
+    assert f'const AT_LINK_KEYS: Slice[u8]=b"{keys}"' in Path("wire_registry.lsrk").read_text()

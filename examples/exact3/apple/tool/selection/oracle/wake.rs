@@ -11,10 +11,15 @@ fn wake_record(p:&Plan,encoded:bool) {
         let result=required_links(&data);
         let message=result.as_ref().err().map(|e|e.to_string()).unwrap_or_default();
         let links=result.map(link_words).ok();
+        let registry=swift_registry(&data);
+        let rejected=registry.as_ref().err().map(|e|e.to_string()).unwrap_or_default();
+        let ((header,source),router)=registry.unwrap_or_default();
         println!("{}",json!({"wire":hex(&data),"sources":names,"scratch":t.p.len(),
             "links":links,"span_bytes":v.spans.len(),
+            "wire_header":header,"wire_swift":source,"wire_router":router,
             "capacity":1+p.sources.len()}));
         assert_eq!(message,"");
+        assert_eq!(rejected,"");
         names
     });
     println!("{}",json!({"wake_rows":t.p,"names":hex(&t.text),"nodes":hex(&v.nodes),
@@ -77,6 +82,24 @@ fn wake_cases(bound:&Plan) {
         p.strings.push(name);
         wake_record(&p,true);
     }
+    // Vary only the provider name of a real zero-argument Send.
+    // Keep an unused account spelling in the negative control.
+    for (from,to) in [("localSignIn","exactSignIn"),("localSignOut","exactSignOut")] {
+        for resource in [false,true] {
+            let declaration=if resource {"  resource x = localRead() as shape number\n"} else {""};
+            let source=format!("component App:\n{declaration}  mutation attempt as shape number\n  action try\n    send attempt = {from}()\n  view:\n    text \"Hello\"\n");
+            let mut plain=contract::compile(&source).unwrap();
+            plain.strings.push("exactAccount");
+            assert!(!plain.needs_account_classification());
+            wake_record(&plain,true);
+            let mut bytes=plain.encode();
+            let start=bytes.windows(from.len()).position(|s|s==from.as_bytes()).unwrap();
+            bytes[start..start+from.len()].copy_from_slice(to.as_bytes());
+            let sent=Plan::decode(&bytes).unwrap();
+            assert_eq!(sent.needs_account_classification(),resource);
+            wake_record(&sent,true);
+        }
+    }
     let example=contract::compile(sources).unwrap().encode();
     let mut damaged=std::collections::BTreeSet::<Vec<u8>>::new();
     for n in (0..25).chain((25..example.len()).step_by(37)).chain(example.len()-12..example.len()){
@@ -98,6 +121,11 @@ fn wake_cases(bound:&Plan) {
             assert_eq!(actual,error.to_string());
             let diagnostic=match required_links(&data) {
                 Ok(links)=>format!("unexpected links {:?}",link_words(links)),
+                Err(e)=>e.to_string(),
+            };
+            assert_eq!(diagnostic,error.to_string());
+            let diagnostic=match swift_registry(&data) {
+                Ok(_)=>"unexpected registry".to_owned(),
                 Err(e)=>e.to_string(),
             };
             assert_eq!(diagnostic,error.to_string());

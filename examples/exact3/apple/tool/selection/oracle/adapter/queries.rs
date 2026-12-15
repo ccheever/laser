@@ -415,6 +415,51 @@ pub fn clock(plan: &exact_plan::Plan) -> bool {
     crate::at_bridge::at_selection_clock(&t.p, &t.text, &plan.code).expect("K wake selection")
 }
 
+pub(crate) fn swift_registry(bytes: &[u8]) -> crate::Result<((String,String),bool)> {
+    let mut work=Vec::new();
+    let mut packed=Vec::new();
+    let mut out=[0;11];
+    let mut frame=Vec::new();
+    loop {
+        let status=crate::at_bridge::at_selection_wire_registry(bytes,&mut work,&mut packed,&mut frame,&mut out)
+            .expect("K plan and registry");
+        match status {
+            u32::MAX=>{
+                let need=u32::try_from(out[0]).map_err(|_|"registry scratch exceeds u32")? as usize;
+                let rows=u32::try_from(out[1]).map_err(|_|"span data exceeds u32")? as usize;
+                assert!(need>work.len() || rows>packed.len());
+                work.resize(need.max(work.len()),0);
+                packed.resize(rows.max(packed.len()),0);
+            }
+            0xffff_fffe=>{
+                let size=u32::try_from(out[0]).map_err(|_|"registry frame exceeds u32")? as usize;
+                assert!(size>frame.len());
+                frame.resize(size,0);
+            }
+            0=>{
+                let header=u32::from_le_bytes(frame[..4].try_into().unwrap()) as usize;
+                let body=std::str::from_utf8(&frame[4..out[0] as usize]).unwrap();
+                if header==0 {return Err(body.to_owned().into());}
+                let (c,swift)=body.split_at(header);
+                return Ok(((c.to_owned(),swift.to_owned()),out[1]!=0));
+            }
+            tag=>{
+                let mut text = Vec::new();
+                loop {
+                    let n=crate::at_bridge::at_selection_wire_diagnostic(bytes,tag,&out,&mut text)
+                        .expect("K plan diagnostic");
+                    assert_ne!(n,u32::MAX);
+                    if n as usize<=text.len(){
+                        text.truncate(n as usize);
+                        return Err(String::from_utf8(text).unwrap().into())
+                    }
+                    text.resize(n as usize,0);
+                }
+            }
+        }
+    }
+}
+
 pub(crate) fn required_links(bytes: &[u8]) -> crate::Result<RequiredLinks> {
     let mut work=Vec::new();
     let mut packed=Vec::new();

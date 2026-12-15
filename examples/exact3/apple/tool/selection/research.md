@@ -989,3 +989,19 @@ values in every original field, including the complete expected output.
 It refused all 24 variants with an extra byte in the answer, provider,
 metric or text column. The six full rows passed on all three native arms.
 Changing the carried decision failed cases 0, 2 and 4 on each arm.
+
+### Ordinary registry composition
+
+The reader uses the same borrowed plan as the link scanner, then
+derives the accessibility flag, border grid and router bit and emits
+the two strings. The harvest checks the names and order of all thirteen
+rows against apple/link_table.rs. The Rust shim sizes its three buffers,
+unpacks the frame and copies UTF-8 into the original return type.
+
+Thirty-six valid images cover ten account classifications, four routers,
+both zero-argument account sends with and without resources, an unused
+account name, list seek, access receipts and a border grid. The 91 prior
+errors still match exactly. Short frames do not change byte zero.
+All 4,004 cases passed on native, sanitizer, Pilot and Wasm. The joined
+probe made 249 registry calls, 213 link calls, 213 source calls and
+546 diagnostic calls including retries. It rejected all 99 bypasses.

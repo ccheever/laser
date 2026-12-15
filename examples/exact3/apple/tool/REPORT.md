@@ -241,13 +241,13 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 181-file joined archive had 6,258
-  approved and 3,756 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 186-file joined archive had 6,633
+  approved and 3,998 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
-* Selection passed 3,959 differential vectors and five private checks
-  on each native arm and Wasm. Lean approved 4523 with 2982 residual in the
-  library and 72,956 with 16,735 residual in the Wasm tests. All 98 adapter
+* Selection passed 3,999 differential vectors and five private checks
+  on each native arm and Wasm. Lean approved 4543 with 3000 residual in the
+  library and 74,177 with 17,265 residual in the Wasm tests. All 99 adapter
   bypasses were rejected. Four role queries agreed on a million generated
   expressions. The 378 style cases each exercise eleven queries. The standalone
   style sweep rejected all 271 changes. The grid sweep rejected 45 of 48
@@ -395,3 +395,11 @@ six. Swift reported “module '_DarwinFoundation1' is defined in both”
 for the same cached module reached through groups/diagnostics and
 parents/run/groups/diagnostics. The second path was my temporary link
 to the same target. The root now passes a canonical group target.
+
+The ordinary registry byte entry passed the four Rust filters (125,
+13, 13 and 1), all 99 bypass checks and 4,004 checks per native arm
+and Wasm. The development archive used all five groups, 186 sources
+and 6,633 of 10,631 Lean approvals. Compiler and checker hashes matched
+before and after. The Rust capture includes 36 accepted images, ten
+account decisions and four routers, plus 91 errors. The repository gate
+passed 22 of 22 tests and its issue and reference checks.

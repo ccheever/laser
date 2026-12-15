@@ -528,3 +528,17 @@ The ordinary reader supplies its own account decision. Collection
 callers still pass declaration sites and use the collection provider.
 The node and binding loans expire when the query returns. Only the
 eleven integers survive a successful call.
+
+## Ordinary registry from plan bytes
+
+Call at_selection_wire_registry with the same data, work, packed and
+eleven-word result loans as at_selection_wire_links. Add an independent
+byte buffer for the result. PLAN_NONE has the same two scratch sizes.
+PLAN_NONE minus one asks for a frame of at least result[0] bytes.
+Preserve all earlier buffer capacities across retries. On status zero,
+result[0] is the number of frame bytes, result[1] is the router bit and
+the first four bytes of the frame are the little-endian header length.
+The header precedes the Swift source. Zero header length indicates
+a diagnostic payload. Other plan statuses use the nine error words
+and at_selection_wire_diagnostic. The reader releases every private
+arena before returning. The ordinary swift wrapper just drops the bit.

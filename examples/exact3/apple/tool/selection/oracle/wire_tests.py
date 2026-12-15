@@ -1,5 +1,10 @@
 """Exercise the byte entry point independently of the typed column adapter."""
 
+def registry_frame(r):
+    header=r["wire_header"].encode()
+    return len(header).to_bytes(4,"little")+header+r["wire_swift"].encode()
+
+
 def test_lines(i,r,literal):
     cap=max(11,r["capacity"])
     size=r["scratch"]
@@ -18,13 +23,22 @@ def test_lines(i,r,literal):
                       "\tif status!=0: return false"])
         for j,value in enumerate(r["links"]):
             lines.append(f"\tif dst[{j}]!={value}: return false")
-        lines.append("\treturn true\n")
+        frame=registry_frame(r)
+        lines.extend([f"\tvar frame: FixedArray[u8, {len(frame)}]=fixed_new()",
+                      "\tlet written=at_selection_wire_registry(data:, edit work: scratch.as_mut_slice(), edit packed: packed.as_mut_slice(), edit output: frame.as_mut_slice(), edit dst: dst.as_mut_slice())",
+                      f"\tif written!=0 or dst[0]!={len(frame)} or dst[1]!={int(r['wire_router'])}: return false",
+                      f"\treturn frame.as_slice().eq_at(0,{literal(frame.hex())})\n"])
     else:
         b=r["diagnostic"].encode()
         lines.extend(["\tvar packed: FixedArray[u8, 1]=fixed_new()",
                       "\tvar links: FixedArray[u64, 11]=fixed_new()",
                       "\tlet status=at_selection_wire_links(data:, edit work: scratch.as_mut_slice(), edit packed: packed.as_mut_slice(), edit dst: links.as_mut_slice())",
                       "\tif status!=tag: return false",
+                      "\tfor j in 0..<9:",
+                      "\t\tif dst[j]!=links[j]: return false",
+                      "\tvar frame: FixedArray[u8, 1]=fixed_new()",
+                      "\tlet written=at_selection_wire_registry(data:, edit work: scratch.as_mut_slice(), edit packed: packed.as_mut_slice(), edit output: frame.as_mut_slice(), edit dst: links.as_mut_slice())",
+                      "\tif written!=tag: return false",
                       "\tfor j in 0..<9:",
                       "\t\tif dst[j]!=links[j]: return false",
                       "\tif tag==0 or tag==PLAN_NONE: return false",
@@ -79,6 +93,22 @@ def comparison(r):
     if "links" in r:
         for i,v in enumerate(r["links"]):
             lines.append(f"if(answer[{i}]!={v})return 1;")
+    else:
+        lines.append("if(memcmp(answer,dst,9*sizeof(uint64_t)))return 1;")
+    frame=registry_frame(r) if "links" in r else b""
+    length=len(frame)
+    lines.append(f"uint8_t frame[{length+1}]={{91}};frame[{length}]=97;")
+    def registry(n,b,z,out):
+        return f"laser_at_selection_wire_registry(data,(LaserMutSliceU32){{temp,{n}}},(LaserMutSliceU8){{packed,{b}}},(LaserMutSliceU8){{frame,{z}}},(LaserMutSliceU64){{answer,{out}}},&status)"
+    lines.append(f"if({registry(size,span,length,10)}||status!=37)return 1;")
+    if length:
+        lines.append(f"if({registry(0,0,0,11)}||status!=UINT32_MAX||!answer[0]||answer[0]>{size})return 1;")
+        if span:
+            lines.append(f"if({registry(size,span-1,0,11)}||status!=UINT32_MAX||answer[1]!={span})return 1;")
+        lines.append(f"if({registry(size,span,length-1,11)}||status!=UINT32_MAX-1||answer[0]!={length}||frame[0]!=91)return 1;")
+    lines.append(f"if({registry(size,span,length,11)}||status!=tag||frame[{length}]!=97||answer[11]!=55||packed[{span}]!=93||temp[{size}]!=31)return 1;")
+    if length:
+        lines.append(f"if(answer[0]!={length}||answer[1]!={int(r['wire_router'])}||memcmp(frame,{lit(frame)},{length}))return 1;")
     else:
         lines.append("if(memcmp(answer,dst,9*sizeof(uint64_t)))return 1;")
     return lines+["}"]
