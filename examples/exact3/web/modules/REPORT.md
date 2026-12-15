@@ -1,7 +1,8 @@
 # Static web modules port
 
-Experimental branch lane/web-g-modules. Keep shipping Rust. No integrated
-pass or speed parity. See coverage.csv for the ten assigned paths and
+Experimental branch lane/web-g-modules. Keep shipping Rust. The combined
+gate exited 1. The Unicode comparison, web suite and dependent are red.
+No integrated pass or speed parity. See coverage.csv for the ten assigned paths and
 README.md for the ownership boundary.
 
 | Highest rung | Files | Rust lines | Meaning |
@@ -100,14 +101,48 @@ Raw logs are under scratch.
 
 ## Rust integration
 
-The first 335a4d45 run at b6eeb81dd1 passed 1,040 web tests, failed 44
-and ignored 250. Of those failures, 43 also failed on stock Rust.
-See oracle/stock-cases.json and oracle/stock-cases-failures.txt.
-The extra failure involved the owned-delayed-state and design-token
-combination in the mechanism matrix. Both stock Rust and the identical
-linked executable passed on isolated reruns. See oracle/matrix-reruns.json.
-This remains unexplained. The dependent matched the stock routes suite
-with 86 passes, five failures and 21 ignored tests.
+The final combined run is recorded in commit 5d628fb2b8. No row
+reaches rung 3. Every suite ran with its original test sources.
+
+| Suite | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| Selected stock web controls | 478 | 2 | 117 |
+| Full web with the K adapter | 1,040 | 44 | 250 |
+| Stock routes | 86 | 5 | 21 |
+| Routes with the K adapter | 86 | 5 | 21 |
+
+The linked web tests made 13,266,145 successful calls to 54 distinct
+native bindings. For every one, forcing just that binding to return
+early failed a previously passing test. No observed binding survived
+or went unpaired. Eight other exports were not directly observed in
+that suite. Both message bindings were observed four times each.
+Routes made 206,906 calls across 23 bindings. See integration.json.
+
+The linked web library passed 455 and ignored 117. Both local tests,
+both pinned module tests and all 13 static-data page tests passed.
+Products passed eight and failed two. Brotli output was 300 bytes
+against 294 on both paths. Passing a Rust test that refuses upstream
+does not establish K coverage of the refusal.
+
+All 43 failures from the earlier compiler's linked suite failed again
+on stock Rust in a separate targeted run. Those names account for 43
+of the current 44 failures. Matching names alone cannot establish that
+the failures have the same cause. See
+oracle/stock-cases.json and the matching diagnostics. Some browser
+checks need the missing playwright-core package. Both routes runs
+failed the same five cases, including two missing publication records,
+a split release byte delta, a keyboard fixture and a source-line limit.
+
+The extra web failure in both full runs on 335a4d45 was the mechanism
+matrix. The first run, b6eeb81dd1, refused owned-delayed-state with
+design-token. The updated run refused native-readonly with design-mode.
+Both reported BadColor for TextColor. Stock Rust and the corresponding
+linked binaries passed in isolation. All four latest single-test
+controls with and without the trace setting passed. See
+oracle/matrix-reruns.json and oracle/matrix-controls.json. The full
+ten-test matrix binaries also passed separately with two test threads
+and no tracing. See oracle/matrix-binaries.json. The full-suite failures
+remain unresolved.
 
 ## Remaining scope
 

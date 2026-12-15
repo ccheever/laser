@@ -324,3 +324,9 @@ with MODULES_TRACE unset and with it set. Stock Rust ignores this
 variable. The linked run wrote a trace when enabled. Each isolated run
 accepted 2,694 of 2,701 and checked 6,486 documents. Neither tracing
 alone nor the isolated workload explains both full-run failures.
+
+The complete ten-test matrix binaries also passed when run separately
+with two test threads and no MODULES_TRACE. Their original outputs are
+in oracle/matrix-binaries.json. The linked suite's two BadColor failures
+remain unexplained. Neither the repeated standalone successes nor the
+matching failures elsewhere establish integrated parity.
