@@ -126,6 +126,9 @@ pub fn test_cs_decl_lookup_guards() -> bool:
       if r.status!=CS_OK: return false
     else if r.status!=CS_DECL_INPUT: return false
   args[0]=1
+  let end=cs_decl_parse(op: 302, tokens: t.as_slice(), text: b"", replies: args.as_slice().take(6), edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if end.status!=CS_OK or end.value!=0: return false
+  args[0]=2
   let bad=cs_decl_parse(op: 302, tokens: t.as_slice(), text: b"", replies: args.as_slice().take(6), edit a: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
   if bad.status!=CS_DECL_INPUT: return false
   args[0]=0

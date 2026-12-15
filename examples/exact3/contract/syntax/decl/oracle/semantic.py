@@ -6,6 +6,9 @@ the same, unchanged ABI frames. Require an observable value difference.
 from pathlib import Path
 import os,re,subprocess
 seeds=[
+    ('redirect_wrap','cs_decl_fields','if value>4294967295:', 'if false:'),
+    ('redirect_zero','cs_decl_fields','if value>4294967295: a[root+6]=CS_NONE','if value>4294967295: a[root+6]=0'),
+    ('property_frame','cs_decl_property_line','if not after: return cs_decl_bad','if false: return cs_decl_bad'),
     ('state_type','cs_decl_binding','a[root+6]=ty','a[root+6]=CS_NONE'),
     ('persist','cs_decl_binding','a[root+7]=persist','a[root+7]=CS_NONE'),
     ('provision','cs_decl_provisions','a[binding+4]=value','a[binding+4]=CS_NONE'),

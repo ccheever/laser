@@ -69,6 +69,10 @@ fn sample(entry: &str, i: u32, seed: u32) -> String {
             "source {name}(x: {ty}) {}:\n  url \"/é\"\n  max-pages 008",
             pick(&["-> T", "as remote X3RS", "as shape T", "as remote bad", ""])
         ),
+        "routes_decl" if seed & 8 != 0 => format!(
+            "routes App:\n  redirect \"/{name}\" -> home status={}",
+            pick(&["0","0.5","-3","1","4294967294","4294967295","4294967296","5000000000","1e300"])
+        ),
         "routes_decl" => format!(
             "routes {name}:\n  home \"/:{name}: int\" {}\n    child \"/é\"",
             pick(&[

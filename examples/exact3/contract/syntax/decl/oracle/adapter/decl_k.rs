@@ -1127,7 +1127,9 @@ impl Rows {
             return Ok(r.value);
         }
         let raw = std::str::from_utf8(&dst[..self.a[3] as usize]).unwrap();
-        let (id, message) = raw.split_once('|').expect("lookup diagnostic");
+        let Some((id, message)) = raw.split_once('|') else {
+            return Err(SyntaxError { id:"syntax-declaration-input", message:format!("invalid lookup frame ({})",r.status),span });
+        };
         Err(SyntaxError {
             id: static_id(id),
             message: message.into(),

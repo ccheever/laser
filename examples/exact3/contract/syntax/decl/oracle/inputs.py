@@ -150,6 +150,13 @@ inputs.add(component("props:\n  /- gone: list<string>\n  value: option<T>"))
 # The required key keyword follows both flat and indented authority headers.
 for suffix in [' id origin', ':\n  id', ' key', ':', ' key (a,b', ' key (a,)', ' key x', ' key id origin', ':\n  key id']:
     inputs.add('collection items: Thing'+suffix+'\n')
+# Both audits exercised the first saturating value and a larger wrap.
+for status in ["-3","0","0.5","1","4294967294","4294967295","4294967296","5000000000","1e300"]:
+    for path in ["/x","/old"]:
+        inputs.add(f'routes App:\n  redirect "{path}" -> home status={status}\n')
+for head in ['always','after clock','after "run"']:
+    for line in ['writes none','only writes x','command run','expect state x == 1']:
+        inputs.add(f'{head} "p":\n  {line}\n')
 rng=random.Random(5821)
 for _ in range(25):
     n=rng.randrange(0,4294967300)

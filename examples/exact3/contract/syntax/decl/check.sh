@@ -6,11 +6,14 @@ case "${1:-}" in
 esac
 group=$(cd "$(dirname "$0")" && pwd)
 src=$(cd "$group/.." && pwd)
+# External rustc consumers need native object code even on older Apple linkers.
+export CARGO_PROFILE_RELEASE_LTO=off
 export TMPDIR="$CARGO_TARGET_DIR/decl"
 mkdir -p "$TMPDIR"
 here=$(mktemp -d "$TMPDIR/check.XXXXXXXX")
 echo "$here"
 cd "$here"
+python3 -B "$src/../../base/refresh.py" "$src/vendor/base" | tee base.log
 python3 "$src/oracle/join.py" "$here" lex cursor members decl
 if [[ -z ${1:-} ]]; then
     python3 "$group/oracle/seed_vectors.py"
