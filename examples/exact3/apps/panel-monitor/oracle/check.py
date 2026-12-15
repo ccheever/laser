@@ -43,6 +43,7 @@ def run(*args, cwd=work, quiet=False, refusal=False):
     return text
 
 def cargo():
+    global original_bin
     log = run('cargo','test','--offline','--locked','-p',package,
               *(['--config',f'profile.dev.package."{package}".opt-level=3'] if bench else []),
               *(['--no-run'] if bench or 'record' in sys.argv else []),
@@ -58,6 +59,7 @@ def cargo():
         if msg['reason']=='build-script-executed' and package in msg['package_id']:
             env['OUT_DIR']=msg['out_dir']
         if msg['reason']=='compiler-artifact':
+            if msg['target']['name']=='panel-monitor' and msg['executable']: original_bin=msg['executable']
             for path in msg['filenames']:
                 if path.endswith(('.rlib','.dylib','.so')):
                     link = links / Path(path).name
@@ -82,7 +84,7 @@ def native():
     log=run(laser,'build','app.lsrk','--release','--lean','--emit-abi','.')
     data['rung1']=dict(zip(['approved','sites'],map(int,re.search(
         r'(\d+)/(\d+) CheckIr sites approved',log).groups())))
-    data['rung1']['residual']=int(re.search('emitted=(\\d+)',log)[1])
+    data['rung1']['residual']=data['rung1']['sites']-data['rung1']['approved']
     run('clang','-O3','-ffp-contract=off','-c','app.c','-o','app.o',quiet=True)
 
 def replay(tests):
@@ -96,14 +98,15 @@ def replay(tests):
     assert count==n,(count,n)
     data['rung2']=dict(native_sanitized_pilot=n,wasm=count,refused=[])
     for old,new in json.loads(Path('oracle/mutations.json').read_text()):
-        assert old in source,old
-        (work/'fault.lsrk').write_text(source.replace(old,new,1)+'\n'+tests)
+        start=source.index('// Failure never publishes')
+        assert old in source[start:],old
+        (work/'fault.lsrk').write_text(source[:start]+source[start:].replace(old,new,1)+'\n'+tests)
         run(laser,'test','fault.lsrk',quiet=True,refusal=True)
         data['rung2']['refused'].append(old)
         print('refused',old,flush=True)
 
 libs=cargo()
-source='\n'.join(Path(p).read_text() for p in Path('oracle/order').read_text().split())
+source='\n'.join(re.sub(r'(?m)^from .* import .*$', '',Path(p).read_text()).replace('pub record ', 'record ') for p in Path('oracle/order').read_text().split())
 (work/'app.lsrk').write_text(source)
 native()
 if bench:

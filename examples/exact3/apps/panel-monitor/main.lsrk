@@ -1,0 +1,15 @@
+// Decode, boot, pictures, inspect arguments, then frame/write or panel/run.
+// Missing path and unsupported display are distinct terminal refusals.
+@export_abi
+pub fn panel_main(step: u32, ok: bool, arg: Slice[u8], file, linux_host: bool) -> u32:
+	if not ok: return 11
+	if step<4: return step+1
+	if step==4:
+		if arg.len==7 and arg.eq_at(0,b"--frame"):
+			if not file: return 9
+			return 5
+		if linux_host: return 7
+		return 10
+	if step==5: return 6
+	if step==7: return 8
+	return 0
