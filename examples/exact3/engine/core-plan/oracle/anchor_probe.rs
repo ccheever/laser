@@ -58,6 +58,7 @@ fn main() {
         "spread_work",
         "spread_overflow",
         "accessors",
+        "anchor_work",
     ]
     .map(replay_membership);
     assert!(methods.iter().all(|n| *n != 0));
@@ -212,6 +213,43 @@ fn replay_membership(trace: &str) -> usize {
                 index.range_measured(args[0] as usize..args[1] as usize) as u64,
                 expected[0]
             )),
+            "16" => index
+                .row_at(f64::from_bits(args[0]))
+                .map(|i| assert_eq!(i, position(expected[0]))),
+            "17" => Ok(assert_eq!(
+                index.max_offset(f64::from_bits(args[0])).to_bits(),
+                expected[0]
+            )),
+            "30" => index
+                .capture_anchor(
+                    f64::from_bits(args[0]),
+                    f64::from_bits(args[1]),
+                    args[2] != 0,
+                )
+                .map(|anchor| assert_eq!(anchor.0[..6], expected[..6])),
+            "31" | "32" => {
+                let mut anchor = Anchor([0; 10]);
+                anchor.0[..6].copy_from_slice(&args[..6]);
+                let mut calls = 0;
+                let resolve = |old: usize| {
+                    assert_eq!(old as u64, args[0]);
+                    calls += 1;
+                    position(*args.last().unwrap())
+                };
+                let result = if row[2] == "31" {
+                    index.retarget_anchor(&mut anchor, resolve);
+                    assert_eq!(anchor.0[..6], expected[..6]);
+                    Ok(())
+                } else {
+                    index
+                        .restore_anchor(&anchor, f64::from_bits(args[6]), resolve)
+                        .map(|(offset, shift)| {
+                            assert_eq!([offset.to_bits(), shift.to_bits()], expected[..2])
+                        })
+                };
+                assert_eq!(calls, expected[expected.len() - 2], "{line}");
+                result
+            }
             "18" => {
                 let i = args[0] as usize;
                 let size = f64::from_bits(args[1]);
@@ -297,6 +335,7 @@ fn replay_membership(trace: &str) -> usize {
         match (row[6], result) {
             ("0", Ok(()))
             | ("1", Err(IndexError::InvalidHeight))
+            | ("2", Err(IndexError::InvalidGeometry))
             | ("5", Err(IndexError::ExtentOverflow)) => (),
             ("4", Err(IndexError::UnknownKey(key))) => assert_eq!(key, "lost"),
             ("3", Err(IndexError::DuplicateKey(key))) => assert_eq!(key, "tail"),
@@ -313,6 +352,11 @@ fn replay_membership(trace: &str) -> usize {
                 | "11"
                 | "13"
                 | "15"
+                | "16"
+                | "17"
+                | "30"
+                | "31"
+                | "32"
                 | "20"
                 | "22"
                 | "25"

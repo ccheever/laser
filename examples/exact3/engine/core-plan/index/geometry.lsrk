@@ -52,8 +52,12 @@ fn cp_index_find(edit s: CpIndexState, nodes: Arena[CpIndexNode], offset: f64, i
 	facets no_gc, fuel
 	if s.length==0: return CP_MISS
 	var after=cp_index_total(edit s:, nodes:)
-	if after==0.0 or after<offset: return CP_MISS
+	if after==0.0: return CP_MISS
+	// Rust observes the root separately for nonzero, containment and descent.
+	s.entries+=1
+	if after<offset: return CP_MISS
 	if not inclusive and after==offset: return CP_MISS
+	s.entries+=1
 	var before: f64=0.0
 	var p: u32=1
 	while p<s.base:
@@ -203,6 +207,11 @@ fn cp_size_index_window_led(edit s: CpIndexState, nodes: Arena[CpIndexNode], edi
 	msg[3]=as_u64(ranges.len)
 	return 0
 
+// Only borrow a resolver when the operation will consume its result.
+pub fn cp_index_resolve_row(old: u64, follows: bool, viewport: f64) -> bool:
+	facets no_gc
+	return old!=as_u64(CP_MISS) and not follows and cp_index_port_status(viewport)==0
+
 // Anchor messages use the shared field order, followed by viewport and
 // the optional index supplied by the survivor resolver.
 fn cp_size_index_capture_anchor(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit msg: Slice[u64]) -> u32:
@@ -215,6 +224,8 @@ fn cp_size_index_capture_anchor(edit s: CpIndexState, nodes: Arena[CpIndexNode],
 	let maximum=cp_index_max(total:, trailing: f64_from_bits(s.trailing), leading:, viewport:)
 	let offset=cp_index_clamp(raw:, maximum:)
 	let at=cp_index_hi(a: cp_index_lo(a: raw, b: maximum), b: 0.0-leading)
+	// clamp_offset and the end-follow check each read the maximum.
+	s.entries+=1
 	let follows=msg[2]!=0 and viewport>0.0 and maximum-at<1.0
 	var row: u32=0xffffffff
 	if offset>0.0 or follows: row=cp_index_find(edit s:, nodes:, offset:, inclusive: false)
@@ -257,9 +268,12 @@ fn cp_size_index_restore_anchor(edit s: CpIndexState, nodes: Arena[CpIndexNode],
 	else:
 		if msg[0]==as_u64(CP_MISS):
 			if beyond>0.0: offset=raw
+			else: s.entries+=1
 		else:
 			let row=as_u32(msg[7])
-			if row!=CP_MISS:
+			// A missing survivor reclamps the original offset.
+			if row==CP_MISS: s.entries+=1
+			else:
 				if row>=s.length: return 2
 				let prefix=cp_size_index_prefix(edit s:, nodes:, end: row)
 				let pos=cp_index_hi(a: prefix+f64_from_bits(msg[2]), b: 0.0-leading)

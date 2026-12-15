@@ -463,15 +463,17 @@ impl SizeIndex {
     pub fn follows_end(anchor: &Anchor) -> bool {
         anchor.0[3] != 0
     }
-    fn resolve(anchor: &Anchor, f: impl FnOnce(usize) -> Option<usize>) -> u64 {
-        if Self::follows_end(anchor) {
+    fn resolve(anchor: &Anchor, viewport: f64, f: impl FnOnce(usize) -> Option<usize>) -> u64 {
+        if !native::ffi::cp_index_resolve_row(anchor.0[0], Self::follows_end(anchor), viewport)
+            .unwrap()
+        {
             return NONE;
         }
         position(anchor.0[0]).and_then(f).map_or(NONE, number)
     }
     pub fn retarget_anchor(&self, anchor: &mut Anchor, f: impl FnOnce(usize) -> Option<usize>) {
         let mut m = anchor.0;
-        m[6] = Self::resolve(anchor, f);
+        m[6] = Self::resolve(anchor, 0., f);
         anchor.0 = self.send(31, &[], &[], m).unwrap();
     }
     pub fn restore_anchor(
@@ -482,7 +484,7 @@ impl SizeIndex {
     ) -> Result<(f64, f64), IndexError> {
         let mut m = anchor.0;
         m[6] = viewport.to_bits();
-        m[7] = Self::resolve(anchor, f);
+        m[7] = Self::resolve(anchor, viewport, f);
         let answer = self.send(32, &[], &[], m)?;
         Ok((f64::from_bits(answer[0]), f64::from_bits(answer[1])))
     }

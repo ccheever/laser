@@ -834,3 +834,16 @@ totals were 153,860 and 81,682,036 at one and ten thousand rows.
 The joined-only command then passed 9/9 with 4,747 approvals in
 9,418 sites. The repeated repository gate passed 22/22 budget
 tests, issue checks and 1,707 references across 271 LLP documents.
+
+## Anchor resolver calls and root reads
+
+The adapter previously resolved an existing reading row before op 32
+validated the viewport. An invalid viewport could therefore run a
+callback with side effects. K now answers the preflight and supplies
+the observed request bit in word 8. The stock probe counts actual
+closure invocations, including a callback returning no survivor. It
+also records work on refused inputs, a zero viewport, missing anchors,
+followed ends and a moved row. The new trace contributes 112 operations
+including launch. All 32 cases passed over 2,059 operations. The
+native probe checked 394 measurement and geometry calls including
+111 in the new trace, with status, resolver counts and logical reads.

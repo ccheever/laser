@@ -211,3 +211,17 @@ uses a 96-byte local buffer and retries at the exact required size
 for a long key. Errors implement core::error::Error. The caller
 supplies only the status and optional rejected key. K validates
 the key and emits all bytes, including embedded zeroes.
+
+## Anchor callbacks
+
+For ops 31 and 32 word 8 reports whether Rust would call the supplied
+resolver. Use cp_index_resolve_row before borrowing the host callback.
+Pass the original row, follow-end bit and the new viewport. For retarget
+use a zero viewport. A missing row, a followed end and a refused viewport
+all suppress the callback. A resolver that actually ran can still return
+a missing position. Send that result or the missing sentinel to the owner.
+
+Word 9 also counts the root reads made by row search, maximum offset,
+capture, retarget and restoration. Rust reads the root to test for a
+nonzero total, then for containment, then as the initial upper bound.
+K can reuse the total and account for each read that would have occurred.

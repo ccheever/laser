@@ -166,3 +166,14 @@ EDITS.update({
     'error_suffix': ('dst[text.len+i]=key[i]', 'dst[text.len+i]=key[0]'),
     'error_variant': ('if code==3: return cp_index_write_error', 'if code==4: return cp_index_write_error'),
 })
+
+EDITS.update({
+    'anchor_call_invalid': ('not follows and cp_index_port_status(viewport)==0', 'not follows'),
+    'anchor_call_end': ('and not follows and cp_index_port_status(viewport)', 'and cp_index_port_status(viewport)'),
+    'anchor_call_missing': ('old!=as_u64(CP_MISS) and not follows', 'not follows'),
+    'anchor_maximum_read': ('s.entries+=1\n\tlet follows=', 's.entries+=0\n\tlet follows='),
+    'anchor_no_survivor': ('if row==CP_MISS: s.entries+=1', 'if row==CP_MISS: s.entries+=0'),
+    'anchor_no_row': ('else: s.entries+=1\n\t\telse:\n\t\t\tlet row=as_u32(msg[7])', 'else: s.entries+=0\n\t\telse:\n\t\t\tlet row=as_u32(msg[7])'),
+    'anchor_contains': ('s.entries+=1\n\tif after<offset:', 's.entries+=0\n\tif after<offset:'),
+    'anchor_descent': ('if not inclusive and after==offset: return CP_MISS\n\ts.entries+=1', 'if not inclusive and after==offset: return CP_MISS\n\ts.entries+=0'),
+})

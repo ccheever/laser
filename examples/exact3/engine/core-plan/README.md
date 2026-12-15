@@ -141,7 +141,8 @@ The window shorthand supplies the viewport as both leads to operation
 replace. Call 11 for each present pin before a window. An anchor uses
 the six CpAnchor fields in declaration order. Pass the caller's survivor
 index in word 6 for retarget, or the viewport and resolved position in
-words 6 and 7 for restore. Missing positions use the sentinel. For full
+words 6 and 7 for restore. Use cp_index_resolve_row before invoking
+the resolver. Missing positions use the sentinel. For full
 wire examples see [traces.rs](oracle/traces.rs). The [index call table](index/README.md)
 lists the exact arguments and answers.
 
@@ -152,7 +153,7 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,232 lines and the index Rust adapter has 583. The
+root oracle has 3,336 lines and the index Rust adapter has 585. The
 session oracle has 2,879 lines and its adapter has 676 lines of Rust
 and 313 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
