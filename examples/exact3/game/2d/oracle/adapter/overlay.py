@@ -49,7 +49,10 @@ def patch(src,constants):
     atlas.write_text(a[:a.index('impl Atlas {')].replace('use crate::encode::uv;', '')+(here/'atlas.rs').read_text())
     shapes=src/'shapes.rs'
     s=shapes.read_text()
-    shapes.write_text(s[:s.index('pub(super) fn geometry')]+(here/'geometry.rs').read_text()+s[s.index('impl SyncState'):])
+    shapes.write_text(s[:s.index('impl Shape {')]+(here/'shape.rs').read_text()+
+        'impl Shape {\n'+s[s.index('    pub fn circle('):s.index('    pub fn outline(')]+'}\n'+
+        s[s.index('pub(crate) struct ShapesState'):s.index('pub(super) fn geometry')]+
+        (here/'geometry.rs').read_text()+(here/'shape_plan.rs').read_text())
 
     pictures=src/'pictures.rs'
     p=pictures.read_text()
