@@ -102,3 +102,35 @@ fn audit_error_variants() -> bool:
 	if idp_geometry_message(code: 8, edit dst: dst.as_mut_slice())!=30: return false
 	if idp_geometry_message(code: 9, edit dst: dst.as_mut_slice())!=31: return false
 	return idp_geometry_message(code: 10, edit dst: dst.as_mut_slice())==0
+
+fn audit_validate() -> bool:
+	var v: FixedArray[f32, 5]=fixed_new()
+	var m: FixedArray[f32, 16]=fixed_new()
+	var idx: FixedArray[u32, 3]=fixed_new()
+	var short: FixedArray[u32, 1]=fixed_new()
+	var mask=IdpMask(w: 0, h: 1, cutoff: 0)
+	if idp_validate(id: 0, vertices: v.as_slice(), mvp: m.as_slice(), indices: idx.as_slice(), mask:, bytes: 0, limit: 1, present: false)!=1: return false
+	if idp_validate(id: 1, vertices: v.as_slice(), mvp: m.as_slice(), indices: short.as_slice(), mask:, bytes: 0, limit: 1, present: false)!=3: return false
+	if idp_validate(id: 1, vertices: v.as_slice(), mvp: m.as_slice(), indices: idx.as_slice(), mask:, bytes: 0, limit: 1, present: false)!=0: return false
+	if idp_validate(id: 1, vertices: v.as_slice(), mvp: m.as_slice(), indices: idx.as_slice(), mask:, bytes: 0, limit: 1, present: true)!=7: return false
+	mask.w=1
+	if idp_validate(id: 1, vertices: v.as_slice(), mvp: m.as_slice(), indices: idx.as_slice(), mask:, bytes: 1, limit: 1, present: true)!=0: return false
+	let p=idp_project(matrix: m.as_slice(), vertices: v.as_slice(), i: 0, width: 3, height: 3)
+	if f32_to_bits(p.x)!=0: return false
+	m[15]=1.0
+	m[12]=f32_from_bits(0x7f7fffff)
+	if f32_to_bits(idp_project(matrix: m.as_slice(), vertices: v.as_slice(), i: 0, width: 3, height: 3).inv)!=0: return false
+	m[12]=f32_from_bits(0x7f800000)
+	return idp_validate(id: 1, vertices: v.as_slice(), mvp: m.as_slice(), indices: idx.as_slice(), mask:, bytes: 1, limit: 1, present: true)==6
+
+fn audit_alpha() -> bool:
+	var a=IdpScreen(x: 0.0, y: 0.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
+	let b=IdpScreen(x: 1.0, y: 0.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
+	let c=IdpScreen(x: 0.0, y: 1.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
+	let mask=IdpMask(w: 1, h: 1, cutoff: 7)
+	var z: FixedArray[f32, 1]=fixed_new()
+	var rgba: FixedArray[u8, 4]=fixed_new()
+	if not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"\x07", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice()): return false
+	if rgba.at(0)!=9: return false
+	a.inv=0.0
+	return not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"\x07", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice())
