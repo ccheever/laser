@@ -324,7 +324,7 @@ impl<R: L1Reducer> L1SessionHost<R> {
                 },
             ) => {
                 let total = self.pending_gaps.entry(stream_name.clone()).or_default();
-                *total = k::db_gap(*total, *dropped_count).unwrap();
+                *total = checked_sum(*total, k::db_gap(*total, *dropped_count).unwrap());
             }
             (
                 3,
@@ -427,7 +427,10 @@ impl<R: L1Reducer> L1SessionHost<R> {
                                 authority: auth.unwrap(),
                                 callback_name: callback_name.clone(),
                                 args: args.clone(),
-                                deadline_ms: k::db_deadline(self.now_ms).unwrap(),
+                                deadline_ms: checked_sum(
+                                    self.now_ms,
+                                    k::db_deadline(self.now_ms).unwrap(),
+                                ),
                             },
                         );
                     }
@@ -674,12 +677,16 @@ pub fn bounded_reorder_schedules<T: Clone>(events: &[T], max_reorder: usize) -> 
     let count = loop {
         let n = k::db_bounded_reorder_schedules(
             events.len().try_into().unwrap(),
-            max_reorder.try_into().unwrap_or(u32::MAX),
+            u64::try_from(max_reorder).unwrap(),
+            cfg!(debug_assertions),
             &mut words,
         )
         .unwrap();
+        if n == -2 {
+            panic!("attempt to add with overflow");
+        }
         if n >= 0 {
-            break n as usize;
+            break usize::try_from(n).unwrap();
         }
         words.resize(words.len() * 2, 0)
     };
@@ -701,7 +708,8 @@ pub fn verify_reducer_purity<R: L1Reducer>(
     let mut state = reducer.initial_state();
     let mut checkpoint = state.clone();
     let (mut phase, mut i, mut equal) = (0, 0, true);
-    let fork = fork_index.try_into().unwrap_or(u32::MAX);
+    // Every fork past the end skips the suffix entirely.
+    let fork = u32::try_from(fork_index.min(schedule.len())).unwrap();
     loop {
         let action =
             k::db_purity(phase, i, schedule.len().try_into().unwrap(), fork, equal).unwrap();
@@ -787,4 +795,11 @@ impl ProtocolCoverage {
             .chain(self.unmodeled_packages.iter().map(|p| line(p, "", 0)))
             .collect()
     }
+}
+
+fn checked_sum(previous: u64, total: u64) -> u64 {
+    if k::db_add_refused(previous, total, cfg!(debug_assertions)).unwrap() {
+        panic!("attempt to add with overflow")
+    }
+    total
 }

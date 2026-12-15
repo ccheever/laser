@@ -1,0 +1,3 @@
+file	line	change	reason
+defaults.lsrk	18	< to <=	base_quote emits both enclosing quotes even for empty input. Zero is impossible.
+defaults.lsrk	192	< to <=	db_slot starts at one and returns a positive or negative one-based index. Zero is impossible.

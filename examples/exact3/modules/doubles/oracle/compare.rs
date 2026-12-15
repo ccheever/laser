@@ -1,8 +1,23 @@
 use exact_module_door::Binding;
 use exact_module_doubles as port;
 use exact_module_schema::*;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 fn main() {
+    for bound in [
+        0,
+        1,
+        u32::MAX as usize,
+        usize::MAX - 2,
+        usize::MAX - 1,
+        usize::MAX,
+    ] {
+        let input = [1, 2, 3, 4];
+        assert_eq!(
+            port::bounded_reorder_schedules(&input, bound),
+            rust_ref::bounded_reorder_schedules(&input, bound),
+            "bound={bound}"
+        );
+    }
     let schema = sample_schema();
     let mut seed = 0xa5cf8b11d021u64;
     let mut count = 0;
@@ -72,11 +87,20 @@ fn main() {
                 max: None,
             },
         };
-        assert_eq!(
-            port::default_value_for_type(&s, &ty),
-            rust_ref::default_value_for_type(&s, &ty),
-            "seed={seed}, ty={ty:?}"
-        );
+        let value = port::default_value_for_type(&s, &ty);
+        let expected = rust_ref::default_value_for_type(&s, &ty);
+        assert_eq!(value, expected, "seed={seed}, ty={ty:?}");
+        if let TypeRef::Float { min: Some(x), .. } = ty {
+            if x.is_finite() {
+                assert_eq!(
+                    value.as_f64().unwrap().to_bits(),
+                    x.to_bits(),
+                    "seed={seed}"
+                );
+            } else {
+                assert!(value.is_null(), "seed={seed}");
+            }
+        }
         let binding = [Binding::Real, Binding::Double, Binding::Fixture][i % 3];
         let version = seed.to_string();
         assert_eq!(

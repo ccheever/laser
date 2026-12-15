@@ -13,7 +13,7 @@ pub fn test_db_commands() -> bool:
   return db_gap(previous: 5, dropped: 3)==8
 pub fn test_db_refusal() -> bool:
   var dst: FixedArray[u32, 2]=fixed_new()
-  return db_bounded_reorder_schedules(n: 2, bound: 2, edit dst: dst.as_mut_slice())==-1
+  return db_bounded_reorder_schedules(n: 2, bound: 2, checked: true, edit dst: dst.as_mut_slice())==-1
 
 pub fn test_db_protocol_edges() -> bool:
   var times: FixedArray[u64, 1]=fixed_new()
@@ -79,3 +79,36 @@ pub fn test_db_table_insert() -> bool:
   let old=b"\x01\x00\x00\x00b\x00\x00\x00\x00"
   if db_table(op: 0, old:, key: b"a", value: b"", edit dst: dst.as_mut_slice())!=18: return false
   return dst[4]==97 and dst[13]==98
+
+pub fn test_db_schedule_limit() -> bool:
+  var dst: FixedArray[u32, 64]=fixed_new()
+  if db_bounded_reorder_schedules(n: 4, bound: 18446744073709551612, checked: true, edit dst: dst.as_mut_slice())!=59: return false
+  if db_bounded_reorder_schedules(n: 4, bound: 18446744073709551613, checked: true, edit dst: dst.as_mut_slice())!=-2: return false
+  if db_bounded_reorder_schedules(n: 0, bound: 18446744073709551615, checked: true, edit dst: dst.as_mut_slice())!=1: return false
+  return db_bounded_reorder_schedules(n: 4, bound: 18446744073709551615, checked: false, edit dst: dst.as_mut_slice())==54
+
+pub fn test_db_named_defaults() -> bool:
+  var dst: FixedArray[u8, 32]=fixed_new()
+  var stack: FixedArray[u32, 1]=fixed_new()
+  let n=db_values(s: b"\x05\x00\x00\x00Named\x01\x00\x00\x00x\x01\x00\x00\x00E\x01\x00\x00\x00x\x01\x00\x00\x00a\x00\x00\x00\x00\x00\x00\x00\x00", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if n!=6 or dst[4]!=83 or dst[5]!=97: return false
+  if db_values(s: b"\x05\x00\x00\x00Named\x01\x00\x00\x00x", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=5 or dst[4]!=78: return false
+  if db_values(s: b"\x05\x00\x00\x00Float\x04\x00\x00\x00null", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=5 or dst[4]!=78: return false
+  return db_values(s: b"\x05\x00\x00\x00Named\x01\x00\x00\x00x\x01\x00\x00\x00S\x01\x00\x00\x00x\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00F\x01\x00\x00\x00x", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+
+pub fn test_db_web_escapes() -> bool:
+  var dst: FixedArray[u8, 512]=fixed_new()
+  let json=b"{\x22a\x22:[],\x22b\x22:\x22\x5c\x22:,\x22}"
+  let expected=b"{\x0a  \x22a\x22: [],\x0a  \x22b\x22: \x22\x5c\x22:,\x22\x0a};"
+  let n=db_web(package: b"", payload: json, edit dst: dst.as_mut_slice())
+  if n<=0 or base_find(s: dst.as_slice().take(as_u32(n)), needle: expected, start: 0)<0: return false
+  return db_web(package: b"", payload: b"[", edit dst: dst.as_mut_slice())>0
+
+pub fn test_db_counter_limit() -> bool:
+  let max: u64=18446744073709551615
+  let gap=db_gap(previous: max, dropped: 1)
+  if gap!=0 or db_deadline(max)!=49: return false
+  if db_add_refused(previous: max, total: gap, checked: false): return false
+  if db_add_refused(previous: max, total: max, checked: true): return false
+  if not db_add_refused(previous: max, total: gap, checked: true): return false
+  return db_add_refused(previous: max-49, total: db_deadline(max-49), checked: true)

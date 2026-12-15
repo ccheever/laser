@@ -85,6 +85,25 @@ fn gap_and_callback_deadline() {
         )
         .unwrap();
     assert_eq!(h.pending_callbacks[&ctx.request_id].deadline_ms, 50);
+    h.pending_gaps.insert("ticks".into(), u64::MAX);
+    let overflow = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        h.apply_input(
+            &mut door,
+            &mut coords,
+            ReducerInput::Gap {
+                stream_name: "ticks".into(),
+                dropped_count: 1,
+                first_lost_seq: 5,
+                last_lost_seq: 5,
+            },
+        )
+        .unwrap();
+    }));
+    assert_eq!(overflow.is_err(), cfg!(debug_assertions));
+    assert_eq!(
+        h.pending_gaps["ticks"],
+        if cfg!(debug_assertions) { u64::MAX } else { 0 }
+    );
 }
 
 #[test]
@@ -103,4 +122,11 @@ fn preserve_float_min() {
         .to_bits(),
         v.to_bits()
     );
+}
+
+#[test]
+fn schedule_bound_panics_at_usize_overflow() {
+    let item = [0, 1, 2, 3];
+    let panic = std::panic::catch_unwind(|| bounded_reorder_schedules(&item, usize::MAX));
+    assert_eq!(panic.is_err(), cfg!(debug_assertions));
 }
