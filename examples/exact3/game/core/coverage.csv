@@ -49,7 +49,7 @@ game/core/src/save/autosave.rs,863,untouched,,,archives
 game/core/src/save/autosave/assemble.rs,241,untouched,,,archives
 game/core/src/save/autosave/format.rs,498,untouched,,,archives
 game/core/src/save/frozen.rs,411,untouched,,,archives
-game/core/src/save/lz.rs,217,untouched,,,base
+game/core/src/save/lz.rs,217,partial,base/lz.lsrk,Lean compression join 36/75 only,base. Initial compressor. Oracle replay and decompression pending.
 game/core/src/save/migration.rs,915,untouched,,,saves
 game/core/src/scratch.rs,173,untouched,,,world
 game/core/src/sim.rs,869,untouched,,,history
