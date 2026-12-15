@@ -14,25 +14,25 @@
       "targets_verified": 2,
       "verified_port": {
         "native64": {
-          "approved": 1215,
-          "total": 2454,
-          "residual": 1239
+          "approved": 1220,
+          "total": 2460,
+          "residual": 1240
         },
         "wasm32": {
-          "approved": 1215,
-          "total": 2454,
-          "residual": 1239
+          "approved": 1220,
+          "total": 2460,
+          "residual": 1240
         }
       },
       "native_port": {
-        "approved": 1215,
-        "total": 2454,
-        "residual": 1239
+        "approved": 1220,
+        "total": 2460,
+        "residual": 1240
       },
       "wasm_replay": {
-        "approved": 1731,
-        "total": 2998,
-        "residual": 1267
+        "approved": 1795,
+        "total": 3065,
+        "residual": 1270
       }
     },
     "2": {
@@ -64,19 +64,43 @@
         "failed": 0,
         "failures": []
       },
-      "vectors": 240,
-      "passed": 274,
+      "vectors": 267,
+      "passed": 303,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_passed": 274,
+      "wasm_passed": 303,
       "additional_native": [
+        "1000000 generated diagnostic table acceptance comparisons matched",
         "427 diagnostic JSON outcomes matched",
+        "1000000 generated Range::in_text comparisons matched",
+        "1000000 generated revision comparisons matched",
+        "1000000 generated dg_codec comparisons matched",
+        "1000000 generated Entry::diagnostic comparisons matched",
+        "1000000 generated render comparisons matched",
+        "1000000 generated render_argv comparisons matched",
+        "1000000 generated show_files comparisons matched",
+        "1000000 generated edit requests comparisons matched",
+        "1000000 generated plan_file comparisons matched",
+        "1000000 generated plan_edits comparisons matched",
+        "1000000 generated Diagnostic::new comparisons matched",
+        "1000000 generated Fix::command comparisons matched",
+        "1000000 generated Fix::edit comparisons matched",
+        "1000000 generated range comparisons matched",
+        "1000000 generated lost comparisons matched",
+        "1000000 generated expected comparisons matched",
+        "1000000 generated actual comparisons matched",
+        "1000000 generated host_fact comparisons matched",
+        "1000000 generated related comparisons matched",
+        "1000000 generated fix comparisons matched",
+        "1000000 generated consequence comparisons matched",
+        "1000000 generated Entry::explain comparisons matched",
+        "1000000 generated catalog::find comparisons matched",
         "1000 revisions matched"
       ],
-      "refused": 27,
+      "refused": 34,
       "mutations": [
         "sha256",
         "argv",
@@ -104,13 +128,20 @@
         "read_order",
         "schema",
         "lookup",
-        "entry"
+        "entry",
+        "quote_tab",
+        "surrogate_end",
+        "lossy_ed",
+        "crlf",
+        "consequence_depth",
+        "render_depth",
+        "multiline"
       ]
     },
     "3": {
       "suites": [
         {
-          "passed": 10,
+          "passed": 11,
           "failed": 0
         },
         {
@@ -126,7 +157,7 @@
           "failed": 0
         }
       ],
-      "passed": 20,
+      "passed": 21,
       "failed": 0,
       "failures": [],
       "command": "bash oracle/adapter/run.sh",
