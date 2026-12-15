@@ -38,6 +38,13 @@ No shipping Rust replacement is authorized by these experiments.
 | Target::{new, hypothetical} | FxTarget, fx_target, fx_hypothetical, fx_clamp | K owns target state. The caller supplies CSS words and lends row storage for each call. |
 | Pass, Resolution::{new, round, step} | FxResolution, fx_start, fx_boundary, fx_advance, fx_run | K owns the cursor, pass order, freeze decisions, arithmetic refusal and progress. A credit visits one row or crosses one boundary. |
 
+The lead also owns [geometry](core/geometry.lsrk), [box and container
+sizing](core/metrics.lsrk), a [temporary length resolver](core/lengths.lsrk)
+and [API style projections](core/style.lsrk). See [the group guide](LEAD-NOTES.md#core-geometry)
+for storage and calls. The frame lends source-order storage and allocates
+capacity on a K request. The geometry observer uses three read-only
+accessors added to a scratch API copy. No test body is changed.
+
 Initialize with fx_target and fx_start. Only the owning caller may edit
 CSS before starting a line. Keep the line's length, order and inputs fixed
 through completion. Reborrow on each call. See [the status and charge
@@ -48,7 +55,7 @@ K uses its round and saturating conversion primitives for the libm operation.
 The adapter borrows one row at the K cursor or calls the boundary entry.
 It preserves the existing frame charge and propagates the K refusal at
 one call site in a scratch copy. Rust still owns the frame, storage,
-ordering, geometry, fast and cold paths, child jobs, publication and
+the style table, fast and cold paths, child jobs, publication and
 cleanup. The Rust test files stay with their designated writers. Calling
 core during a test does not establish that its entire solver ran in K.
 
@@ -65,10 +72,12 @@ Clang, llvm-ar, Node and Bun.
   native pair with an imported schema and the joined native64 and wasm32
   versions with Lean. Both build and check also compile the current
   [dependency snapshot](vendor/SOURCES) with core and record the
-  [link results](vendor/link.json). The schema probe reads all 287 fields. The Wasm link omits three unused
+  [link results](vendor/link.json). The schema probe reads all 287
+  fields. The Wasm link omits three unused
   arena-backed source files listed in [the study](research.md#dependencies).
 * `./check.sh` writes [evidence](evidence.json). It checks the inventory
-  and schema, runs each landed group check, regenerates the three compressed vector sets, checks all
+  and schema, tests the nested K projections, runs each landed group
+  check, regenerates the four compressed vector sets, checks all
   three Laser test arms and Wasm, refuses seeded mutations and runs the
   flex and block suites. Cargo uses --offline --locked. ABI C builds use
   -ffp-contract=off. Only the observation copy contains input taps.
@@ -76,6 +85,6 @@ Clang, llvm-ar, Node and Bun.
   [the study](research.md) for workloads, uncertainty and limitations.
 
 Scratch outputs live under CARGO_TARGET_DIR/layout-flex. The oracle,
-including replay, mutation and timing drivers, has 1,971 source lines
-directly under oracle/ and 216 lines in oracle/adapter/. Counts exclude
+including replay, mutation and timing drivers, has 2,946 source lines
+directly under oracle/ and 696 lines in oracle/adapter/. Counts exclude
 generated bindings, inputs, samples and the shell entry point.

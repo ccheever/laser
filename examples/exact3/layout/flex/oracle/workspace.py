@@ -30,7 +30,8 @@ def run(*args, cwd=OUT, env=None, log=None, success=True):
 def mirror(name):
     work = OUT / name
     # Symlink read-only project inputs. Only flex sources and the lock are copies.
-    for part, skip in [("", {"layout", "target", "Cargo.lock"}), ("layout", {"flex"})]:
+    excluded = {"flex", "api"} if name.startswith("geo") else {"flex"}
+    for part, skip in [("", {"layout", "target", "Cargo.lock"}), ("layout", excluded)]:
         dst = work / part
         dst.mkdir(exist_ok=True)
         for src in (RUST / part).iterdir():

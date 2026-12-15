@@ -4,22 +4,29 @@ import shutil
 from workspace import FLEX, HERE, OUT, RUST, mirror, run, suite
 
 
-def binding(folder, target=None):
+def binding(folder, target=None, source=OUT):
     folder.mkdir(exist_ok=True)
     obj = folder / "flex.o"
     args = ["--target=" + target, "-ffreestanding", "-DLASER_FREESTANDING"] if target else []
-    run("clang", *args, "-O3", "-std=c11", "-ffp-contract=off", "-c", OUT / "flex.c", "-o", obj)
+    run("clang", *args, "-O3", "-std=c11", "-ffp-contract=off", "-c", source / "flex.c", "-o", obj)
     run("llvm-ar", "rcs", folder / "libflex.a", obj)
     lib = folder / "libflex_k.rlib"
     flags = ["--target", target] if target else []
     run("rustc", "--edition=2021", "--crate-name=flex_k", "--crate-type=rlib", "-Copt-level=3",
-        *flags, OUT / "flex.rs", f"-Lnative={folder}", "-lstatic=flex", "-o", lib, cwd=RUST)
+        *flags, source / "flex.rs", f"-Lnative={folder}", "-lstatic=flex", "-o", lib, cwd=RUST)
     return f"-Ldependency={folder} --extern=flex_k={lib}"
 
 
 def prepare(name="integrated"):
     work = mirror(name)
     src = work / "layout/flex/src"
+    source = OUT
+    if name.startswith("geo"):
+        from geo import project, WIRE
+        project(work)
+        source = OUT / "geoabi"
+        body = (HERE / "oracle/adapter/geometry.rs").read_text()
+        (src / "geometry.rs").write_text(body + "\n" + WIRE.read_text())
     shutil.copyfile(HERE / "oracle/adapter/alignment.rs", src / "alignment.rs")
     dist = src / "distribution.rs"
     test = "#[cfg(test)]\nmod tests"
@@ -43,14 +50,14 @@ def prepare(name="integrated"):
                 assert (work / ref.relative_to(RUST)).read_bytes() == ref.read_bytes()
     host = run("rustc","-vV",cwd=RUST).stdout.split("host: ")[1].splitlines()[0]
     prefix = "" if name == "integrated" else name + "-"
-    native = binding(OUT / (prefix + "native"))
-    wasm = binding(OUT / (prefix + "wasm"), "wasm32-unknown-unknown")
+    native = binding(OUT / (prefix + "native"), source=source)
+    wasm = binding(OUT / (prefix + "wasm"), "wasm32-unknown-unknown", source=source)
     key = "CARGO_TARGET_" + host.upper().replace("-", "_") + "_RUSTFLAGS"
     return work, {key: native, "RUSTDOCFLAGS": native,
                   "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS": wasm}
 
 
 def integrated():
-    work, env = prepare()
+    work, env = prepare("geoint")
     return [suite(work, env=env), suite(work, release=False, env=env),
             suite(work, "exact-layout-block", env=env)]

@@ -43,13 +43,17 @@
         "vendor/layout/block/bands/index.lsrk",
         "shared.lsrk",
         "core/alignment.lsrk",
-        "core/distribution.lsrk"
+        "core/distribution.lsrk",
+        "core/geometry.lsrk",
+        "core/lengths.lsrk",
+        "core/metrics.lsrk",
+        "core/style.lsrk"
       ],
-      "sha256": "1450af13eb9a087dd886ed19c331c91c0f5bd96366d873b6c6378ce03742e388",
-      "symbols": 857,
-      "approved": 959,
-      "total": 1532,
-      "residual": 573
+      "sha256": "3586a6df471ac355f18dcc83a8f7f03dffef2bccc69dadd5d8934407f67d2579",
+      "symbols": 908,
+      "approved": 1301,
+      "total": 2016,
+      "residual": 715
     },
     "wasm32": {
       "command": "laser build link_wasm32.lsrk --target=wasm32 --release --lean --json",
@@ -80,13 +84,17 @@
         "vendor/layout/block/bands/project.lsrk",
         "shared.lsrk",
         "core/alignment.lsrk",
-        "core/distribution.lsrk"
+        "core/distribution.lsrk",
+        "core/geometry.lsrk",
+        "core/lengths.lsrk",
+        "core/metrics.lsrk",
+        "core/style.lsrk"
       ],
-      "sha256": "846f89e908485f4344e41e74ffdd358b574ae118566875c17ecae4c9c8ed9eaf",
-      "symbols": 827,
-      "approved": 828,
-      "total": 1366,
-      "residual": 538
+      "sha256": "48af18125c3e6462e2616597cfd0c71b6204b185fd01629f19442b37d6f2f552",
+      "symbols": 878,
+      "approved": 1170,
+      "total": 1850,
+      "residual": 680
     }
   },
   "imports": {
@@ -134,6 +142,5 @@
     "sum": 3122,
     "sha256": "04a7aead15ac206861c8bc352bba5c153bf6e5a1ef058442467da14e65c40885"
   },
-  "checks": {},
   "failed": []
 }
