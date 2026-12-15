@@ -38,10 +38,17 @@ impl AtomStyle {
         value: &str,
         role: &str,
     ) -> Result<Vec<u8>, LowerError> {
-        let size = 4 * self.arena.len() + 10 * self.state[1] as usize;
-        let mut temp = vec![0; size];
-        let mut dst =
-            vec![0; size + self.arena.len() + name.len() + 2 * value.len() + role.len() + 640];
+        let size = cl_ffi::cl_styles_atom_capacity(
+            u32::try_from(name.len()).unwrap(),
+            u32::try_from(value.len()).unwrap(),
+            u32::try_from(role.len()).unwrap(),
+            u32::try_from(self.arena.len()).unwrap(),
+            &self.state,
+        )
+        .unwrap();
+        crate::tags::record("atom_capacity");
+        assert_ne!(size, u32::MAX);
+        let mut dst = vec![0; size as usize];
         let result = cl_ffi::cl_styles_atom_pack(
             name.as_bytes(),
             value.as_bytes(),
@@ -49,7 +56,6 @@ impl AtomStyle {
             kind,
             &self.state,
             &self.arena,
-            &mut temp,
             &mut dst,
         )
         .unwrap();

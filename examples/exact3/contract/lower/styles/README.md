@@ -19,7 +19,7 @@ selection arms, omitted spans, calls and budgets.
 | decorations::check_field, declare_decorations | cl_styles_decorations_check_field, cl_styles_paint, cl_styles_decor_table, cl_styles_decor_insert, cl_styles_decor_select, cl_styles_decor_json and cl_styles_decor_bind drive the table, serialization and publication. Rust supplies expression and style validation. |
 | type_tokens::tokens_named, theme_stacks, type_font, family_token | cl_styles_tokens_named, cl_styles_theme_stacks and cl_styles_type_bindings select and bind rows. The caller supplies measured theme values and stores stack IDs. |
 | keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_class_find selects the first exact declaration for constant. cl_styles_fold modes 0 through 3 evaluate projected expressions. cl_styles_tokens substitutes theme values and cl_styles_fold_diagnostic renders the first budget error. The caller supplies function references and buffers. |
-| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_form, cl_styles_atom_style and cl_styles_atom_store. K checks forms and constructs ordered paint and measured fields. K maintains the atom index. Rust projects declarations and checks color values. |
+| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_form, cl_styles_atom_style, cl_styles_atom_store, cl_styles_atom_capacity and cl_styles_atom_pack. K checks forms and constructs ordered paint and measured fields. K maintains the atom index. Rust projects declarations and checks color values. |
 
 See [coverage](coverage.csv) for the tested scope of each file and
 [sources](sources.txt) for the order of the K declarations.
@@ -775,10 +775,21 @@ field rules to this store and preserves the width span for a refusal.
 Read slots in order with cl_styles_atom_rows. Zero ends the sequence.
 The high word is the state key plus one and the low word counts bytes.
 The stream uses the decoration writer's binary literal representation.
-One text value can serve four color rows. Allow four times the arena
-length plus ten bytes per paint row. Store and input arena remain
-borrowed until the final state is copied. The adapter maintains only
-the span handles, lends buffers and forwards color validation.
+One text value can serve four color rows. For a separate row stream,
+four times the arena length plus ten bytes per paint row suffices.
+
+For a declaration, call cl_styles_atom_capacity with the lengths of
+the name, value, role and arena, and the final store. Keep the store
+and arena unchanged while cl_styles_atom_pack writes into the result.
+The capacity counts each reference separately and includes an empty
+base state when absent. It is exact for a valid declaration. For a
+width refusal it reserves the name length plus 640 bytes, including
+the decimal spelling and message. The maximum u32 refuses malformed
+storage or an unrepresentable capacity. The packer lends the suffix
+after each five-byte header to the row writer and fills the tag and
+byte count on success. Its upper word is 1 for a declaration or 2
+for an error message. The low word counts bytes. Discard all bytes on
+the maximum u64. The adapter tracks spans and forwards color checks.
 
 ### Atom table rendering and binding
 

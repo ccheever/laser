@@ -1060,3 +1060,14 @@ seeds += [
     ('decor_json','n+=as_u32(size)\n    n=cl_put(edit dst:, pos: n, part: b":")','n+=as_u32(size)-1\n    n=cl_put(edit dst:, pos: n, part: b":")'),
     ('decor_json','n+=as_u32(size)\n    n=cl_put(edit dst:, pos: n, part: b"]")','n+=as_u32(size)-1\n    n=cl_put(edit dst:, pos: n, part: b"]")'),
 ]
+
+seeds += [
+    ('atom_registry','var n=51+as_u64(name)','var n=52+as_u64(name)'),
+    ('atom_registry','n+=state[i]>>32','n+=state[i]>>31'),
+    ('atom_registry','if not base: n+=5','if base: n+=5'),
+    ('atom_registry','n+=6+(state[at+3]>>32)','n+=5+(state[at+3]>>32)'),
+    ('atom_registry','n+=10\n  if n>=as_u64(CL_NONE)','n+=11\n  if n>=as_u64(CL_NONE)'),
+    ('atom_registry','slot: i, edit dst: dst.tail_mut(n+5)','slot: i, edit dst: dst.tail_mut(n+4)'),
+    ('atom_registry','x: entry&0xffffffff, size: 4','x: 0, size: 4'),
+    ('atom_registry','n+=as_u32(entry)\n  return cl_tags_failure','n+=0\n  return cl_tags_failure'),
+]

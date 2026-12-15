@@ -302,7 +302,6 @@ fn cl_styles_test_atom_insert(input: Slice[u8], expected: u32, edit index: Slice
   facets no_gc, fuel
   var state: FixedArray[u64,96]=fixed_new()
   var arena: FixedArray[u8,256]=fixed_new()
-  var temp: FixedArray[u8,768]=fixed_new()
   var dst: FixedArray[u8,768]=fixed_new()
   let key=as_u32(input[0])
   let kind=as_u32(input[1])
@@ -316,8 +315,13 @@ fn cl_styles_test_atom_insert(input: Slice[u8], expected: u32, edit index: Slice
   let used=cl_styles_test_atom_attrs(name:, input: input.tail(begin), attrs:, edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice())
   if used==CL_NONE: return CL_NONE
   let p=begin+used
-  let result=cl_styles_atom_pack(name:, value:, role:, kind:, state: state.as_slice(), arena: arena.as_slice(), edit temp: temp.as_mut_slice(), edit dst: dst.as_mut_slice())
-  if (result>>32)!=1: return CL_NONE
+  let needed=cl_styles_atom_capacity(name: key, value: size, role: length, bytes: arena.len, state: state.as_slice())
+  if needed==0 or needed>dst.len: return CL_NONE
+  dst[needed-1]=173
+  if cl_styles_atom_pack(name:, value:, role:, kind:, state: state.as_slice(), arena: arena.as_slice(), edit dst: dst.as_mut_slice().take_mut(needed-1))!=CL_TAGS_BAD: return CL_NONE
+  if dst[needed-1]!=173: return CL_NONE
+  let result=cl_styles_atom_pack(name:, value:, role:, kind:, state: state.as_slice(), arena: arena.as_slice(), edit dst: dst.as_mut_slice().take_mut(needed))
+  if (result>>32)!=1 or as_u32(result)!=needed: return CL_NONE
   if cl_styles_atom_insert(packed: dst.as_slice().take(as_u32(result)), edit index:, edit data:)!=expected: return CL_NONE
   return p
 
@@ -436,7 +440,9 @@ pub fn test_cl_styles_atom_registry_limits() -> bool:
   var kinds: FixedArray[u8,256]=fixed_new()
   var dst: FixedArray[u8,256]=fixed_new()
   var plan: FixedArray[u32,4]=fixed_new()
-  let result=cl_styles_atom_pack(name: b"x", value: b"@", role: b"", kind: 2, state: state.as_slice(), arena: b"", edit temp: temp.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if cl_styles_atom_capacity(name: 1, value: 1, role: 0, bytes: 0, state: state.as_slice())!=59: return false
+  if cl_styles_atom_capacity(name: CL_NONE, value: 1, role: 0, bytes: 0, state: state.as_slice())!=CL_NONE: return false
+  let result=cl_styles_atom_pack(name: b"x", value: b"@", role: b"", kind: 2, state: state.as_slice(), arena: b"", edit dst: dst.as_mut_slice())
   if (result>>32)!=1: return false
   let size=as_u32(result)
   let packed=dst.as_slice().take(size)

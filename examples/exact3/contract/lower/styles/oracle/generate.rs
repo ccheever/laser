@@ -489,7 +489,83 @@ mod json_output {
     }
 }
 
+mod packed_atoms {
+    use super::{Rng, k};
+
+    fn piece(dst: &mut Vec<u8>, bytes: &[u8]) {
+        dst.extend((bytes.len() as u32).to_le_bytes());
+        dst.extend(bytes);
+    }
+
+    pub fn compare(rng: &mut Rng, text: &str) {
+        let name = rng.pick(&["tag", "Ω", "x", "🎵", "a\0b"]).as_bytes();
+        let kind = rng.pick(&[1u8, 2]);
+        let key = rng.next() as u64 % 3;
+        let width = rng.pick(&[0.0f64, 2.75, -0.0, 3.0]);
+        let role = rng.pick(&["", "action", "button"]).as_bytes();
+        let value = text.as_bytes();
+        let word = (value.len() as u64) << 32;
+        let bits = rng.next() as u64;
+        let id = rng.next() as u8;
+        let mut state = [
+            value.len() as u64, 3, word, 0, word, width.to_bits(), 1, 2, 0, 1, key, 0, 0,
+            key, u64::from(id), 1, word,
+            key, 23, 2, bits,
+            key, 17, 1, word,
+        ];
+
+        let mut body = Vec::new();
+        piece(&mut body, name);
+        body.push(kind);
+        piece(&mut body, value);
+        let mut expected = Vec::new();
+        piece(&mut expected, &body);
+        body.clear();
+        body.extend([kind, 1]);
+        body.extend(width.to_le_bytes());
+        piece(&mut body, value);
+        piece(&mut body, b"");
+        piece(&mut body, value);
+        piece(&mut expected, &body);
+        body.clear();
+        piece(&mut body, value);
+        piece(&mut body, role);
+        piece(&mut expected, &body);
+        if key != 0 {
+            expected.extend([0; 5]);
+        }
+        expected.push(key as u8);
+        body.clear();
+        body.extend([id, 1]);
+        piece(&mut body, value);
+        body.extend([23, 2]);
+        body.extend(bits.to_le_bytes());
+        body.extend([17, 1]);
+        piece(&mut body, value);
+        piece(&mut expected, &body);
+
+        let n = k::cl_styles_atom_capacity(
+            name.len() as u32, value.len() as u32, role.len() as u32, value.len() as u32, &state,
+        ).unwrap();
+        assert_eq!(n as usize, expected.len());
+        let mut dst = vec![0; n as usize];
+        let result = k::cl_styles_atom_pack(
+            name, value, role, kind.into(), &state, value, &mut dst,
+        ).unwrap();
+        assert_eq!(result, (1 << 32) | u64::from(n));
+        assert_eq!(dst, expected);
+        state[1] += 1;
+        assert_eq!(
+            k::cl_styles_atom_capacity(
+                name.len() as u32, value.len() as u32, role.len() as u32, value.len() as u32, &state,
+            ).unwrap(),
+            u32::MAX
+        );
+    }
+}
+
 fn main() {
+    let mut pack_rng = Rng(0x1121_2032);
     let mut json_rng = Rng(0x1121_2031);
     let mut place_rng = Rng(0x1121_2030);
     let mut choice_rng = Rng(0x1121_2029);
@@ -636,6 +712,7 @@ fn main() {
         state_reference::compare(&mut choice_rng);
         placement::compare(&mut place_rng);
         json_output::compare(&mut json_rng, &value);
+        packed_atoms::compare(&mut pack_rng, &value);
         let mut bad = value.into_bytes();
         bad.push(i as u8);
         if std::str::from_utf8(&bad).is_err() {
