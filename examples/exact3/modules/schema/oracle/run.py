@@ -18,6 +18,8 @@ evidence = scratch / ('k-build.json' if k_only else 'evidence.json')
 report = dict(compiler_pin=os.environ['K_PIN'], host=platform.platform(), machine=platform.machine())
 stage = report['rung1' if k_only else 'rung2'] = dict(commands=[])
 print('Output directory', scratch, flush=True)
+from snapshot import check as check_snapshot
+report['base_snapshot']=check_snapshot()
 
 
 def run(*args, cwd=d, mutation=False):
