@@ -16,9 +16,10 @@ if mode=='mutate':
     temp=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temp.name)
 laser=os.environ['LASER']
-if sys.platform=='darwin' and not os.getenv('XTC_SDK'):
-    s=sdk()
+if sys.platform=='darwin':
+    s=os.getenv('XTC_SDK') or sdk()
     if s:os.environ['SDKROOT']=str(s)
+    print('storage SDK',Path(s).name if s else 'default',flush=True)
 source=assemble(root,work,{'storage'})
 sha=lambda b:hashlib.sha256(b).hexdigest()
 report={'host':platform.platform(),'compiler':os.environ['K_PIN'],'rust':os.environ['EXACT3_PIN'],
