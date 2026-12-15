@@ -39,7 +39,6 @@ def install():
 """+opt[b:]
     files['tx_opt']+='\n'+(adapter/'ops.rs').read_text()
     files['tx_lazy']+='\n'+(adapter/'keep.rs').read_text()
-    files['tx_lazy']+='\n'+(adapter/'lazy.rs').read_text()
     files['tx_opt']+="""
 fn tx_modes(plan:&Plan)->Vec<u8>{
     plan.mutations.iter().map(|m| u8::from(m.mode!=exact_plan::MutationMode::Newest)).collect()

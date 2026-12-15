@@ -30,6 +30,9 @@ def oracle():
     patch.harvest(src,work,parts)
     if mode!='bench': parts.extend([writers.harvest(src,work),graph.source(src)])
     if mode!='bench':
+        import lazy_compare
+        parts.append(lazy_compare.source(src))
+        parts.append(lazy_compare.timers(src))
         body=re.search(r'(?ms)^fn js_value\(.*?^}',(src/'region_tx.rs').read_text())[0]
         parts+=['mod literals {',Path('oracle/literal_fuzz.rs').read_text(),body,'}']
         route_name=re.search(r'(?ms)^fn only_reads_route_name\(.*?^}',(src/'tx_opt.rs').read_text())[0]
@@ -191,7 +194,10 @@ oracle()
 replay()
 stage['generated_comparisons']=int(run(work/'oracle','fuzz'))
 if mode=='harvest':sys.exit()
+stage['writer_comparisons']=json.loads(run(work/'oracle','writer-fuzz'))
 stage['literal_comparisons']=json.loads(run(work/'oracle','literal-fuzz'))
+stage['lazy_comparisons']=json.loads(run(work/'oracle','lazy-fuzz'))
+stage["timer_comparisons"]=json.loads(run(work/"oracle","timer-fuzz"))
 stage['route_comparisons']=json.loads(run(work/'oracle','route-fuzz'))
 stage['graph_comparisons']=json.loads(run(work/'oracle','graph-fuzz'))
 replay('probe')

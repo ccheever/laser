@@ -62,10 +62,18 @@ fn sample(f: fn(&str) -> u64, s: &str) -> u128 {
 }
 #[cfg(linked)]
 include!("writers.rs");
+#[cfg(linked)]
+include!("writer_fuzz.rs");
 fn main() {
     let mode = std::env::args().nth(1).unwrap();
     #[cfg(linked)]
+    if mode=="writer-fuzz" {compare_writers();return;}
+    #[cfg(linked)]
     if mode=="literal-fuzz" {literals::compare();return;}
+    #[cfg(linked)]
+    if mode=="lazy-fuzz" {lazy::compare();return;}
+    #[cfg(linked)]
+    if mode=="timer-fuzz" {timer_cases::compare();return;}
     #[cfg(linked)]
     if mode=="route-fuzz" {route_compare::compare();return;}
     #[cfg(linked)]

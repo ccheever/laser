@@ -12,6 +12,7 @@ vendor/plan_code/layout.lsrk
 vendor/plan_code/decode.lsrk
 activation_cache.lsrk
 batch.lsrk
+documents.lsrk
 navigation.lsrk
 plan_ops.lsrk
 region_graph.lsrk
@@ -19,7 +20,9 @@ region_tx.lsrk
 scripts.lsrk
 send.lsrk
 session.lsrk
+single.lsrk
 spans.lsrk
+timers.lsrk
 tx_lazy.lsrk
 tx_opt.lsrk
 tx_patch.lsrk

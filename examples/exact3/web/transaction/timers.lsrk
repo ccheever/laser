@@ -1,0 +1,29 @@
+fn web_transaction_pair(pool: Slice[u8], start, size, tag: u32) -> i64:
+	facets fuel
+	if start>pool.len or size>pool.len-start: return -1
+	var words: FixedArray[u64,4]=fixed_new()
+	if web_transaction_body_ops(bytes: pool.tail(start).take(size), edit dst: words.as_mut_slice())!=4: return -1
+	if words[0]!=as_u64(tag) or words[2]!=40: return -1
+	return as_i64(words[1])
+
+// Each timer has independent body reachability. Check all active children,
+// but the gate and slot initializer must match their exact local bodies.
+@export_abi
+pub fn web_transaction_timers_off(pool: Slice[u8], timers, slots, derives, inputs, ends: Slice[u32]) -> bool:
+	facets fuel
+	if timers.len%4!=0 or slots.len%2!=0: return false
+	var stack: Arena[WebTransactionBody]=arena_new(0)
+	var ops: Arena[WebTransactionInstruction]=arena_new(0)
+	for i in 0..<timers.len/4:
+		let p=i*4
+		if not stack.push(WebTransactionBody(start: timers[p],size: timers[p+1])): return false
+		ops.clear()
+		if web_transaction_walk(pool:, derives:, inputs:, ends:, edit stack:, edit ops:)<0: return false
+		for j in 0..<ops.len:
+			let op=ops.at(j)
+			if op.tag==33 and op.first==0: return false
+		let id=web_transaction_pair(pool:, start: timers[p+2], size: timers[p+3], tag: 6)
+		if id<0 or id>=as_i64(slots.len/2): return false
+		let s=as_u32(id)*2
+		if web_transaction_pair(pool:, start: slots[s], size: slots[s+1], tag: 1)!=0: return false
+	return true

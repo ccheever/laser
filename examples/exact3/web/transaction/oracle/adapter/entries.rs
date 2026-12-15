@@ -94,15 +94,25 @@
         crate::tx_opt::has_virtualized_list(plan),crate::resource::sources::platforms(plan)).unwrap()
 // tx_lazy maybe_wrap_documents
     if !eligible_plan(plan,options,census){return}
+    let mut keys=Vec::new();
+    let mut bounds=Vec::new();
+    for name in document_files.iter().chain(files.keys()){
+        keys.extend_from_slice(name.as_bytes());
+        bounds.push(u32::try_from(keys.len()).unwrap());
+    }
+    let mut ids=vec![0;document_files.len()];
+    let length=transaction_k::web_transaction_documents(&keys,&bounds,
+        document_files.len().try_into().unwrap(),&mut ids).unwrap();
+    ids.truncate(length.try_into().unwrap());
+    let entries=files.iter().collect::<Vec<_>>();
     let mut names=Vec::new();
     let mut input=Vec::new();
     let mut ends=Vec::new();
-    for file in document_files {
-        if let Some(bytes)=files.get(file){
-            names.push(file);
-            input.extend_from_slice(bytes);
-            ends.push(u32::try_from(input.len()).unwrap());
-        }
+    for id in ids{
+        let (file,bytes)=entries[id as usize];
+        names.push(file.clone());
+        input.extend_from_slice(bytes);
+        ends.push(u32::try_from(input.len()).unwrap());
     }
     let keep=TxKeepInput::keep(plan,census);
     let encoded=match transaction_k::web_transaction_keep_requested(&keep.m,&keep.data).unwrap(){
@@ -129,23 +139,34 @@
         return
     }
 // tx_lazy wrap_document
-    let (_,row)=analyze_k(plan,html.as_bytes())?;
-    let (data,path,sri)=payload_k(plan,html.as_bytes(),&row,"",row[2]!=0,false)?;
-    let output=wrap_k(html.as_bytes(),&row,&data,&path,&sri,false);
-    Some((output,(!path.is_empty()).then_some((path,data))))
+    let mut size=html.len()+4096;
+    loop {
+        let (mut dst,mut tmp,mut path,mut sizes)=(vec![0;size],vec![0;size],vec![0;54],[0;2]);
+        match transaction_k::web_transaction_single(html.as_bytes(),!plan.resources.is_empty(),
+            plan.router.is_some(),&mut dst,&mut tmp,&mut path,&mut sizes).unwrap(){
+            -1=>{size=size.checked_mul(2).unwrap();continue},
+            0=>return None,
+            1=>{
+                dst.truncate(sizes[0] as usize);
+                tmp.truncate(sizes[1] as usize);
+                return Some((String::from_utf8(dst).unwrap(),
+                    (sizes[1]!=0).then(||(String::from_utf8(path).unwrap(),tmp))))
+            },
+            code=>panic!("single {code}")
+        }
+    }
 // activation_cache eligible
         transaction_k::web_activation_cache_eligible(census.development,census.paint.is_some(),
             census.edit_scripts.is_some(),!census.sites.is_empty(),census.embed.is_some(),
             census.fragment.is_some(),plan.facts.cold_region.is_some()).unwrap()
 // tx_lazy all_timers_cold_off
-    plan.timers.iter().all(|timer| {
-        let action=crate::tx_opt::tx_ops(plan,plan.action(timer.action).body);
-        let Some(gate)=crate::tx_opt::tx_body(plan,timer.gate) else {return false};
-        let index=transaction_k::web_transaction_timer_slot(&action,&gate,plan.slots.len() as u32).unwrap();
-        if index<0{return false}
-        let Some(init)=crate::tx_opt::tx_body(plan,plan.slots[index as usize].init) else {return false};
-        transaction_k::web_transaction_timer_cold_off(&init).unwrap()
-    })
+    let view=crate::tx_opt::TxBodies::new(plan);
+    let timers=plan.timers.iter().flat_map(|timer|{
+        let action=plan.action(timer.action).body;
+        [action.offset,action.len,timer.gate.offset,timer.gate.len]
+    }).collect::<Vec<_>>();
+    let slots=plan.slots.iter().flat_map(|s|[s.init.offset,s.init.len]).collect::<Vec<_>>();
+    transaction_k::web_transaction_timers_off(&plan.code,&timers,&slots,&view.derives,&view.inputs,&view.ends).unwrap()
 // tx_opt expr_pure_static
     let router=plan.router.map(|r|r.0);
     match transaction_k::web_transaction_expr_pure_static(&tx_ops(plan,code),false,allow_local_item,

@@ -1,0 +1,28 @@
+// The single-document entry always embeds concrete navigation values.
+// Commit lengths only after both HTML and the optional module are ready.
+@export_abi
+pub fn web_transaction_single(html: Slice[u8], resources, routed: bool, edit dst: Slice[u8], edit tmp: Slice[u8], edit path: Slice[u8], edit sizes: Slice[u32]) -> i64:
+	facets fuel
+	if sizes.len<2 or path.len<54: return -1
+	var hash: FixedArray[u8,32]=fixed_new()
+	var info: FixedArray[u32,3]=fixed_new()
+	var sri: FixedArray[u8,51]=fixed_new()
+	let candidate=web_transaction_analyze(html:,resources:,edit hash: hash.as_mut_slice(),edit info: info.as_mut_slice(),edit tmp:)
+	if candidate==-2: return 0
+	if candidate!=1: return candidate
+	let a=info[0]
+	let b=info[1]
+	let ext=info[2]!=0
+	let payload=web_transaction_build_wrap_payload(raw: html.tail(a).take(b-a), kept: b"", startup: ext, external: ext, routed:, parameterize: false, edit dst: tmp, edit path:, edit sri: sri.as_mut_slice())
+	if payload<=0: return payload
+	var path_len: u32=0
+	var sri_len: u32=0
+	if ext:
+		path_len=54
+		sri_len=51
+	let length=web_transaction_wrap_document(html:,payload: tmp.take(as_u32(payload)),path: path.take(path_len),sri: sri.as_slice().take(sri_len),first: a,end: b,parameterize: false,edit dst:)
+	if length<0: return length
+	sizes[0]=as_u32(length)
+	sizes[1]=0
+	if ext: sizes[1]=as_u32(payload)
+	return 1

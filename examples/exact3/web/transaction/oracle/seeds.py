@@ -7,6 +7,11 @@ def key(name):
     paths=[Path(name+'.lsrk')]+[Path('oracle')/f for f in shared]
     if name in ('walk','session','region_graph'):
         paths+=sorted(Path('oracle').glob('graph*'))
+    if name in ('tx_patch','tx_wake'):paths.append(Path('oracle/writer_fuzz.rs'))
+    if name in ('tx_lazy','single','batch','documents'):
+        paths+=sorted(Path('oracle').glob('lazy_compare.*'))
+    if name=='timers':paths.append(Path('oracle/timer_compare.rs'))
+    if name=='literal':paths.append(Path('oracle/literal_fuzz.rs'))
     tests=Path('oracle/'+name+'_tests.lsrk')
     if tests.exists():paths.append(tests)
     return hashlib.sha256(b''.join(p.read_bytes()+b'\0' for p in paths)).hexdigest()
