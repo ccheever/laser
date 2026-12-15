@@ -21,3 +21,14 @@ shared.lsrk	17	==	!=
 shared.lsrk	14	or	and
 targets.lsrk	11	<	>
 targets.lsrk	48	!=	==
+driver.lsrk	98	what!=as_u64(tag)	false
+driver.lsrk	118	(tag==GC_READ_BEFORE)!=(pass==1)	false
+driver.lsrk	122	outside!=GC_FRAMES_WORLD	false
+driver.lsrk	130	p.status==0	true
+scopes.lsrk	70	or	and
+scopes.lsrk	72	not p.fixed	false
+present.lsrk	17	>=	>
+present.lsrk	105	==	!=
+targets.lsrk	11	<	<=
+targets.lsrk	14	>=	>
+targets.lsrk	89	count==GC_FRAMES_WORLD	false

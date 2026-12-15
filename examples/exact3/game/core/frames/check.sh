@@ -19,6 +19,12 @@ TMPDIR=$(mktemp -d "$work/frames.XXXXXXXX")
 export TMPDIR
 cd "$TMPDIR"
 echo "$PWD"
+# Laser uses ar rcsD. Prefer LLVM when the host archiver lacks D.
+if command -v llvm-ar >/dev/null 2>&1; then
+    mkdir bin
+    ln -s "$(command -v llvm-ar)" bin/ar
+    export PATH="$PWD/bin:$PATH"
+fi
 mkdir -p "${LASER_CACHE_DIR:-$TMPDIR/cache}"
 if [[ -z ${CARGO_TARGET_DIR:-} ]]; then work=$TMPDIR/target; fi
 export CARGO_TARGET_DIR="$work" LASER_CACHE_DIR="${LASER_CACHE_DIR:-$TMPDIR/cache}"

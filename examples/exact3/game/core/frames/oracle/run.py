@@ -4,6 +4,7 @@ import extra
 import delta
 from receipt import finish
 from adapter.receipt import bridge
+from adapter.artifacts import artifacts
 import json
 import os
 from pathlib import Path
@@ -75,8 +76,7 @@ def build():
 def harvest():
     game = Path(env['RUST_TREE'])/'game'
     built=run(2,'cargo','build','--offline','--locked','--release','-p','exact-game-core','--message-format=json',cwd=game)
-    paths=sorted({f'-Ldependency={Path(f).parent}' for row in built.splitlines() for f in json.loads(row).get('filenames',[])})
-    release = target/'release'
+    core_lib,paths=artifacts(built,'exact-game-core')
     Path('order.rs').write_text((game/'core/tests/gather.rs').read_text()+'\n'+(oracle/'order.rs').read_text())
     with Path('order.rs').open('a') as source:
         source.write('\nmod world {\n'+(game/'core/tests/scopes_at_one_place.rs').read_text()+
@@ -101,7 +101,7 @@ def harvest():
                          (oracle/(name+'.rs')).read_text()+'\n}\n')
     env.update(FRAME_ABI=str(output/'abi/frames.rs'),CARGO_PKG_NAME='exact-game-core')
     run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','-Adead_code','--extern',
-        f'exact_game_core={release}/libexact_game_core.rlib',*paths,
+        core_lib,*paths,
         '-Lnative=.','-lstatic=frames','order.rs')
     del env['CARGO_PKG_NAME']
     if mode=='bench':
@@ -119,12 +119,12 @@ def harvest():
         sys.exit()
     delta.harvest(game,run)
     run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','--extern',
-        f'exact_game_core={release}/libexact_game_core.rlib',*paths,
+        core_lib,*paths,
         '-Lnative=.','-lstatic=frames',oracle/'generated.rs')
     generated=run(2,'./generated')
     Path('generated.log').write_text(generated)
     print('key inputs, valid, refused:',generated.strip(),flush=True)
-    run(2,'rustc','--edition=2021','-O','--extern',f'exact_game_core={release}/libexact_game_core.rlib',
+    run(2,'rustc','--edition=2021','-O','--extern',core_lib,
         *paths,oracle/'keys.rs')
     encoded=run(2,'./keys')
     assert encoded and encoded==(oracle/'keys.txt').read_text()

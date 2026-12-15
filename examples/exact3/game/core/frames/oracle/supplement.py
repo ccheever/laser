@@ -8,6 +8,7 @@ import struct
 import subprocess as sp
 import sys
 from extra import literals
+from adapter.artifacts import artifacts
 
 here=Path(__file__).resolve().parent
 home=here.parent
@@ -33,11 +34,8 @@ def run(*cmd,cwd=work,env=None):
 def compile_fixture(tree,env,package,src,exe,release):
     flags=['--release'] if release else []
     cargo=run('cargo','build','--offline','--locked',*flags,'-p',package,'--message-format=json',cwd=tree,env=env)
-    files=[f for row in cargo.splitlines() for f in json.loads(row).get('filenames',[])]
-    paths=sorted({f'-Ldependency={Path(f).parent}' for f in files})
-    name=package.replace('-','_')
-    lib,=[f for f in files if Path(f).name.startswith('lib'+name) and f.endswith('.rlib')]
-    run('rustc','--edition=2021','-O','-Coverflow-checks=yes','--extern',f'{name}={lib}',
+    lib,paths=artifacts(cargo,package)
+    run('rustc','--edition=2021','-O','-Coverflow-checks=yes','--extern',lib,
         *paths,f'-Lnative={bridge}',src,'-o',exe,env=env)
     return run('./'+exe)
 
