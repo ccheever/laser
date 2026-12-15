@@ -1823,3 +1823,52 @@ make small effects hard to resolve.
 [inferred] Changes between these two runs cannot isolate the cost of
 the compiler update. The matching call counts offer no evidence that
 the overlay performs less work at its boundary. Keep shipping Rust.
+
+## Placement audit merged in 513a16a27
+
+[observed] The new [placement handoff](place/AUDIT-RESPONSE.md)
+removes an unreachable extent check. After the checked addition the
+difference between high and low cannot be smaller than the signed
+minimum. The new equality test distinguishes a reachable refusal at
+that minimum. I stopped the first full Update 5 suite when this
+source landed and restarted from 5643e3ad4. The new join has 5,972
+sites, with 3,860 approved and 2,112 checked at runtime. The frozen
+records are unchanged.
+
+[observed] The [macOS run](oracle/placement-macos/evidence.json) and
+[Linux run](place/evidence.json) passed 578 placement cases on each
+of the three builds and on Wasm. Each host used the WebAssembly
+linker bundled with Rust. The K-only presence control can reject
+an edit that the Rust boundary cannot observe. The other controls
+exercise a private negative minimum, an insertion at the limit and
+the reachable signed equality. The adapter rejected the original 24
+skipped calls plus omitted retirement and release.
+
+[observed] The [separate cancellation comparison](oracle/placement-macos/retirement.json)
+matched all 2,924 prefixes across 18 schedules. Both hosts agreed on
+the queue lengths and refusals. I checked each missing release batch,
+the four boundary controls and the totals against the combined
+snapshots. The aggregate audit refused a missing schedule list,
+the earlier 440-stop total, one omitted release control, four extent
+cases in place of five, and an empty set of boundary controls.
+
+[observed] Only the 40 lines.lsrk entries of the placement sample
+changed in the lead table. Five now need explanations. The separate
+neighbor tests agreed byte for byte with the [Linux result](place/oracle/stock/linux/neighbors.json)
+for all ten placement edits in the group's own sample. Those checks
+are supporting evidence. The aggregate sample still contains 1,116
+edits, with 1,081 refused and 35 explained survivors.
+
+[observed] I reran the [442 timing pairs](oracle/baselines/merge-513a16a27/README.md),
+the binding profiles and the full differential matrices. The order,
+iterations and checksums on all 420 alternating pairs and the binding
+call counts matched the preceding comparison. Placement took 65.07%
+longer than Rust at the median. The integrated 16-child solve took
+250.54% longer, with ranks 4 and 12 at +227.92% and +263.28%. Median
+peak resident memory was 3,817,472 bytes for Rust and 4,259,840 for K.
+All ten integrated medians favored Rust, from +156.31% to +965.42%.
+
+[inferred] The two shared-host comparisons cannot assign a speedup
+to removal of the dead guard. The isolated template lookup remains
+faster and the dependent block edit remains unresolved. The integrated
+regressions rule out adoption.
