@@ -1,0 +1,19 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    "rustc --edition=2021 --cfg standalone reference.rs -o reference",
+    "./reference",
+    "laser test cases.lsrk --json",
+    "laser build ordering.lsrk --release --lean --static-lib libordering.a --emit-abi abi",
+    "rustc --version"
+  ],
+  "lean": {
+    "approved": 83,
+    "residual": 56
+  },
+  "tests": 48,
+  "oracle": "unchanged order_file module"
+}
