@@ -16,10 +16,12 @@ of the latest result.
 | Folding | `forma_color` takes a preorder item tape. K owns the frame stack, child results, numeric reductions, weight normalization, host fallback and error paths. Request 10 asks Names for one binding, 11 requests a reference guard and 13 releases it. The callback prefix survives a short buffer retry. The Rust adapter holds guard objects while bound.rs remains with the check group. |
 
 A half stores the legacy RGB word and alpha separately from its original
-channels. The pinned color provider uses a host-specific equal-operand
-choice. The provider reader selects the owner's x86-64 setting there and
-the arm64 setting here, including for a Wasm build. Its files are copies
-of the exact-color K tree at 177a80bac. The older selection remains in
+channels. The parser and conversions use the same vendor
+declarations on every build. In particular, the default platform.lsrk
+uses numeric min and max for equal operands. The alternative x86-64
+data bit was tested separately on the 1,994-row snapshot. That probe
+passed all 44 tests but does not establish parity on x86-64 hardware.
+The files are copies of the exact-color K tree at 177a80bac. The older selection remains in
 use for the standalone values build, whose hash is checked separately.
 Rust exact-color calls the pinned libm crate.
 

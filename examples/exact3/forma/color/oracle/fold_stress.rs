@@ -38,6 +38,8 @@ pub(super) fn stress(){
             8=>format!("color-mix(in {sp}, {left}{}, {right}{})",pct[next()%pct.len()],pct[next()%pct.len()]),
             _=>format!("{f}(from {left} 0.2 0.4 1)"),
         };
+        if i%97==0 {s=format!("color-mix(in {sp}, {left},)")}
+        if i%101==0 {s=format!("color-mix(in {sp},)")}
         if i%7==0{s=format!("contrast-color({s})")}
         CURRENT.with_borrow_mut(|v|v.clone_from(&s));
         fold_case(&s);

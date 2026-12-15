@@ -138,12 +138,16 @@ pub fn test_forma_color_frame_capacity() -> bool:
 @export_abi
 pub fn test_forma_mix_allocations() -> bool:
 	let s=b"\x00\x00\x00\x00\x1b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00red\x0a\x00\x00\x00"
+	let two=b"\x00\x00\x00\x00\x1b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x72\x65\x64\x09\x00\x00\x00\x33\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x4f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x62\x6c\x75\x65\x0a\x00\x00\x00\x67\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
 	var small: FixedArray[u64,417]=fixed_new()
 	var exact: FixedArray[u64,418]=fixed_new()
 	var dst: FixedArray[u8,128]=fixed_new()
 	if forma_color_mix(s:,text: b"color-mix(red)",x: b"",start: 0,stop: 27,edit w: small.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
 	if forma_color_mix(s:,text: b"color-mix(red)",x: b"",start: 0,stop: 27,edit w: exact.as_mut_slice(),edit dst: dst.as_mut_slice())==FORMA_SHORT: return false
 	if dst.as_slice().read_u32_le(0)!=12: return false
+	// One child's opaque reply is present. A second slot must be reserved before the next request.
+	let first=b"\x01\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00"
+	if forma_color_mix(s: two,text: b"color-mix(red,blue)",x: first,start: 0,stop: 79,edit w: exact.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
 	exact[417]=0
 	if forma_mix_weights(edit w: exact.as_mut_slice(),n: 1,missing: 0,specified: 0.0)!=0.0: return false
 	return exact[417]==0

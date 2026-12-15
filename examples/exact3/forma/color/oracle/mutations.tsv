@@ -92,3 +92,5 @@ mix	reject_two_weights	if pct!=FORMA_SHORT:	if pct==FORMA_SHORT:
 mix	weight_type	slot: -1.0	slot: 1.0
 mix	step_ratio	t=weight/total	t=total/weight
 mix	both_gray	and (prior&bit)==0	and (prior&bit)==0 or missing!=0 and prior!=0 and v!=0.0
+mix	empty_last	while at<=stop:	while at<stop:
+mix	empty_after_method	if at>stop or (at==start and start==stop):	if at>=stop:

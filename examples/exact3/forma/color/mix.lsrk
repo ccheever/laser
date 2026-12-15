@@ -85,18 +85,18 @@ fn forma_color_mix(s,text,x: Slice[u8],start,stop: u32,edit w: Slice[u64],edit d
 		how=forma_method(s:,start: at,stop: end)
 		if how==0: return forma_cerr(edit dst:,tag: 2,msg: FORMA_MIX_SHAPE)
 		at=end+24
-	if at>=stop:
+	if at>stop or (at==start and start==stop):
 		return forma_qerror(edit dst:,id: 2,a: b"`",b: text,c: b"`: ",d: FORMA_MIX_SHAPE,e: b" takes at least one colour")
-	if w.len<418: return FORMA_SHORT
-	w[0]=0
 	var n: u32=0
 	var missing: u32=0
 	var specified=0.0
 	var sides: u32=1
 	var host=FORMA_SHORT
-	while at<stop:
+	// A trailing comma leaves one empty argument, rejected by the child check.
+	while at<=stop:
 		let slot=416+n*2
 		if slot+1>=w.len: return FORMA_SHORT
+		if n==0: w[0]=0
 		var child=FORMA_SHORT
 		var pct=FORMA_SHORT
 		let end=forma_carg_end(s:,start: at)

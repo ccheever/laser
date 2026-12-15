@@ -451,3 +451,40 @@ the wide-sum case under its original time limit and the four parity
 tests. These exercise value inputs with the downstream checker and
 colour algebra still supplied by Rust. The million-input CSS campaign
 ran separately on this same library and now runs inside the group check.
+
+## Color
+
+The [color group](color/NOTES.md) adds K interpreters for icon
+sources, aliases, component placement, parameter lookup and color
+folding. The color frame stack holds item and reply offsets. A fold
+can stop for a name, a guard acquisition or a release. The harness
+records each prefix of the original callbacks and the final answer.
+This checks order even on error paths. It keeps the original depth
+accounting in the reference. The integrated adapter still dispatches
+to the existing scope and depth API pending the check group.
+
+The 2,032 replay rows comprise 344 icon, 94 parameter, 419 color
+projection and 1,175 folding rows. The reference uses the locked
+exact-color libm path. No additional platform math call was required.
+The K closure uses the original vendor declarations at 177a80bac,
+including the default signed-zero tie data on all targets. A scratch
+probe with the opposite data bit passed the 1,994-row replay on arm64.
+This is not a run on x86-64.
+
+Two differences came from boundary cases. The generated fold at seed
+5729 for `color-mix(in oklch, white 25.2%, #000 0%)` retained the
+converted white hue in Rust. K incorrectly replaced both missing
+hues with zero. The interpreter now borrows only a meaningful hue
+and preserves each converted hue when neither endpoint has one.
+A surviving argument-loop mutation also revealed that a trailing
+comma requires another argument. With a color space but no colors,
+a missing list and a list containing an empty argument give different
+diagnostics. Both distinctions now have explicit faults and inputs.
+
+The [audit](color/oracle/mutation-audit.json) covered 40 sampled
+mutations per implementation file. The replay refused 352 of 360.
+The [eight survivors](color/mutation-survivors.tsv) concern UTF-8
+continuations, unreachable or repeated bounds checks, a discarded
+intermediate and an extra read of the stop marker. The samples were
+run by file as cases were added. They are separate from the targeted
+mutations in the group runner.
