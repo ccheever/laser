@@ -7,6 +7,7 @@ mutations=[
 ('model','model','if vertices==0','if vertices==3'),
 ('motion','motion_10','joints>256 or clips>65535','joints>257 or clips>65535'),
 ('ranges','motion_1','pairs[i*2+1]=spans[i+1]','pairs[i*2+1]=0'),
+('owner','owner','state[0]=GA_NONE','state[0]=0'),
 ('wire','wire','if b[4]!=kind: return 822','if b[4]!=kind: return 821'),
 ('lookup','lookup','cost[0]+=1','cost[0]+=2'),
 ('pcm','pcm','dd=dd+%','dd=dd-%'),

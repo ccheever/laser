@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/asset/examples/asset_refusals_wasm.rs,29,example,complete,2,asset_refusals_wasm.lsrk,Three K exports compared with Rust wasm in Node
 game/asset/src/animated_arrival.rs,97,src,partial,3,arrival.lsrk animation.lsrk,K resolves version and dependencies. Host keeps Vec identity
 game/asset/src/animation.rs,433,src,complete,3,animation.lsrk model.lsrk,K checks motion and curve spans. Host lends typed views
-game/asset/src/animation_owner.rs,196,src,partial,3,animation.lsrk,K admits fourteen spans. Rust retains the original allocation and loans
+game/asset/src/animation_owner.rs,196,src,complete,3,animation_owner.lsrk animation.lsrk,K retains the slot and validates loans and releases once
 game/asset/src/animation_write.rs,161,src,complete,3,animation_write.lsrk animation.lsrk,K sizes and emits sections and reopens the result
 game/asset/src/arrival.rs,582,src,partial,3,arrival.lsrk,K controls slots and row credit. Host owns retained buffers and callbacks
 game/asset/src/bundle.rs,251,src,partial,3,bundle.lsrk catalogue.lsrk,K controls admission and digest order. Host retains nested buffers

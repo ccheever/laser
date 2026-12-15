@@ -20,6 +20,11 @@ fn main() {
     encodings();
     row_edges();
     model_cases();
+    for bytes in [models::triangle(),models::animated_triangle()] {
+        let owner=exact_game_asset::animation::OwnedAnimatedModel::read(bytes).unwrap();
+        let start=owner.view().geometry.vertices().as_ptr() as usize-owner.bytes().as_ptr() as usize;
+        send("owner",&[&(start as u32).to_le_bytes()[..],owner.bytes()].concat());
+    }
     // compressed_model_picture.rs, all classes and all mips.
     let mut seed = 92421u32;
     for enc in Encoding::PRIORITY {

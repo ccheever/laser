@@ -13,6 +13,7 @@ record.lsrk
 catalogue.lsrk
 model.lsrk
 animation.lsrk
+animation_owner.lsrk
 animation_write.lsrk
 vendor/game/math/types.lsrk
 vendor/game/math/vector.lsrk
