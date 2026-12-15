@@ -5,6 +5,10 @@ here=Path(os.environ['here'])
 src=''.join((here/f).read_text() for f in ('index.lsrk','deadlines.lsrk'))
 edges=(here/'oracle/edges.lsrk').read_text()+(here/'oracle/keeper-audit.lsrk').read_text()
 edits=[
+    ('alignment','n<16 or n%16!=0 or n>dst.len','n<16 or n>dst.len'),
+    ('saturating','s[5]==1 and end>0','s[5]==1 and end>1'),
+    ('fits','words<=4294967295','words<4294967295'),
+    ('cursor','as_u64(row)+16>s[0]','as_u64(row)+16>=s[0]'),
     ('reread','serial!=s[3] or s[5]==3','serial!=s[3] or s[5]==9'),
     ('replay','let _=gc_motion_apply(edit s:,batch: prior)','let _=true'),
     ('empty','s[5]==4 and batch[1]>0','s[5]==4'),

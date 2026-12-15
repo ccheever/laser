@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 
 edits = [
+    ('whole','gc_sampling_f32(x: whole)+phase','gc_sampling_f32(x: moved)+phase'),
     ('high','tick_hi>start_hi or','false or'),
     ('equal','tick_hi==start_hi and tick_lo>=','tick_hi==start_hi and tick_lo>'),
     ('past','high==as_u32(1) and tick_lo>=','high==as_u32(1) and tick_lo>'),

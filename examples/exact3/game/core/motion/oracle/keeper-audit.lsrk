@@ -84,3 +84,24 @@ pub fn test_gc_motion_empty_end() -> bool:
 	var s: FixedArray[u64,16]=fixed_new()
 	if gc_motion_end(s: s.as_slice().take(0),row: 16)!=0: return false
 	return gc_motion_end(s: s.as_slice(),row: 4294967295)==0
+
+pub fn test_gc_motion_word_limit() -> bool:
+	if not gc_motion_fits(4294967280) or not gc_motion_fits(4294967295): return false
+	if gc_motion_fits(4294967296) or gc_motion_fits(18446744073709551615): return false
+	var s: FixedArray[u64,48]=fixed_new()
+	s[0]=32
+	s[19]=3
+	if gc_motion_end(s: s.as_slice(),row: 16)!=3: return false
+	if not gc_motion_running(s: s.as_slice(),row: 16,tick: 4,paused: false): return false
+	if gc_motion_running(s: s.as_slice(),row: 16,tick: 5,paused: false): return false
+	if gc_motion_running(s: s.as_slice(),row: 17,tick: 0,paused: false): return false
+	if gc_motion_running(s: s.as_slice(),row: 32,tick: 0,paused: false): return false
+	s[0]=31
+	if gc_motion_end(s: s.as_slice(),row: 16)!=0: return false
+	s[0]=48
+	s[16]=2
+	if gc_motion_running(s: s.as_slice(),row: 16,tick: 0,paused: false): return false
+	s[16]=1
+	if not gc_motion_running(s: s.as_slice(),row: 16,tick: 0,paused: false): return false
+	s[0]=49
+	return not gc_motion_running(s: s.as_slice(),row: 16,tick: 0,paused: false)
