@@ -29,3 +29,15 @@ fn test_scene_boundary_layout_source() -> bool:
 		if j==1: n=packet.len
 		if scene_emit_layout(b: packet.take(n), prior: prior.as_slice(), first: true, last: true, edit locations: locations.as_mut_slice(), edit layout: layout.as_mut_slice(), edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice())!=-2: return false
 	return true
+
+@export_abi
+fn test_scene_boundary_wire_source() -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u32, 3]=fixed_new()
+	fields[0]=2
+	fields[1]=772
+	fields[2]=1028
+	var i: u32=0
+	if not scene_field_widths(spec: fields.as_slice(), edit i:, family: 0, v1: 0, v2: 0, v3: 4): return false
+	var empty: FixedArray[u32, 19]=fixed_new()
+	return not scene_exgl_spec(empty.as_slice())
