@@ -148,6 +148,30 @@ def link_cases():
 '''
 
 
+    # The native harvest first checks every byte against stock Rust. Replay
+    # length and the complete byte stream's FNV-1a on all targets, including
+    # plans that differ by just one selected branch.
+    rows=[line.split('\t') for line in Path('oracle/links.tsv').read_text().splitlines()]
+    capacity=max(int(row[6]) for row in rows)
+    yield f"""fn mac_check_link(header: bool, flags: Slice[u8], weights: Slice[u32], names, sources: Slice[u8], ibex: bool, size, digest: u64) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,{capacity}]=fixed_new()
+	let n=mac_links(header:,flags:,weights:,names:,sources:,delivery:false,ibex:,edit dst:buf.as_mut_slice())
+	if n!=size or n>as_u64(buf.as_slice().len): return false
+	var hash: u64=0xcbf29ce484222325
+	for i in 0..<as_u32(n):
+		hash=(hash^as_u64(buf[i]))*%0x100000001b3
+	return hash==digest
+"""
+    for i,(header,bits,weights,names,sources,ibex,size,digest) in enumerate(rows):
+        data=bytes.fromhex(weights)
+        assign=''.join(f'\tw[{j//4}]={int.from_bytes(data[j:j+4],"little")}\n' for j in range(0,len(data),4))
+        yield f"""pub fn test_mac_links_plan_{i//2}_{header}() -> bool:
+	facets fuel
+	var w: FixedArray[u32,{max(1,len(data)//4)}]=fixed_new()
+{assign}	return mac_check_link(header:{header}, flags:{literal(bytes.fromhex(bits))}, weights:w.as_slice().take({len(data)//4}), names:{literal(bytes.fromhex(names))}, sources:{literal(bytes.fromhex(sources))}, ibex:{ibex}, size:{size}, digest:{digest})
+"""
+
 def metadata_cases():
     for i, row in enumerate(Path('oracle/config.tsv').read_text().splitlines()):
         kind, expected, *parts=row.split('\t')

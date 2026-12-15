@@ -46,7 +46,7 @@ def binding(command,folder,rust,entries=None):
 
 def bench(command,core,folder,rust):
     (folder/'cases').write_bytes(lzma.decompress(Path('oracle/vectors.xz').read_bytes()))
-    command('rustc',*core.rust(),'-Cembed-bitcode=yes','-Clto=thin',binding(command,folder,rust),Path('oracle/bench.rs').resolve(),'-o',folder/'bench',cwd=rust)
+    command('rustc',*core.rust(),binding(command,folder,rust),Path('oracle/bench.rs').resolve(),'-o',folder/'bench',cwd=rust)
     os.chdir(folder)
     print('normalize_512_sweeps,pair,rust_ns,rust_kib,k_ns,k_kib,control_ns,control_kib')
     for i in range(7):

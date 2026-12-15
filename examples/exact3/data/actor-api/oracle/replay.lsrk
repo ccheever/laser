@@ -103,3 +103,41 @@ pub fn test_actor_short_errors() -> bool:
 	if actor_budget_error(edit dst: dst.as_mut_slice(), field: b"x", value: 2, limit: 1)!=99: return false
 	var s: FixedArray[u64, 3]=fixed_new()
 	return actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 42)==99 and s[1]==0
+
+pub fn test_actor_precedence() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 96]=fixed_new()
+	var q: FixedArray[u64, 22]=fixed_new()
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"", key: b"", payload: b"")!=0: return false
+	q[0]=6
+	q[4]=1
+	q[10]=1
+	q[12]=1
+	q[13]=2
+	q[7]=0
+	let expected: Slice[u8]=b"\x0b\x0c\x17\x18\x11\x0d\x12\x13\x14\x19\x28"
+	for i in 0..<11:
+		if i==1: q[11]=2
+		if i==2: q[4]=0
+		if i==3: q[5]=1
+		if i==4: q[6]=1
+		if i==5: q[10]=0
+		if i==6:
+			q[0]=1
+			q[11]=0
+			q[12]=0
+			q[13]=0
+			if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"", key: b"", payload: b"")!=0: return false
+			q[0]=6
+			q[11]=2
+			q[12]=1
+			q[13]=2
+		if i==7: q[12]=0
+		if i==8: q[13]=1
+		if i==9:
+			m[33]=1
+			m[34]=2
+		if i==10: q[7]=1
+		let code=actor_admit(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), key: b"k", payload: b"v")
+		if code!=as_u32(expected[i]): return false
+	return true

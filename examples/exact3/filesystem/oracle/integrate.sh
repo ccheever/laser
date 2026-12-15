@@ -17,7 +17,7 @@ RS
 cmp "$src/tests.rs" "$dst/src/tests.rs"
 cat > "$dst/build.rs" <<'RS'
 fn main() {
-    let dir = std::env::var("TMPDIR").unwrap();
+    let dir = std::env::var("FS_BUILD_DIR").unwrap();
     println!("cargo:rustc-link-search=native={dir}");
     println!("cargo:rerun-if-changed={dir}/libkfilesystem.a");
     println!("cargo:rerun-if-changed={dir}/build/fs.rs");

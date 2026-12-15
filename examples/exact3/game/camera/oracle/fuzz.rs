@@ -340,7 +340,9 @@ fn tick(g: &mut Rng, t: u64) -> RigTick {
 
 fn scenario(seed: u64, out: &mut String) {
     let mut g = Rng(seed);
-    let mut sim = Sim::new::<Stage>(StageArgs { scripted: true }, 7, Identity::default()).unwrap();
+    // The unscripted stage has one focus point, which the scenario moves.
+    let scripted = g.chance(75);
+    let mut sim = Sim::new::<Stage>(StageArgs { scripted }, 7, Identity::default()).unwrap();
     let hero = hero_of(&sim.world());
     let made = catch_unwind(AssertUnwindSafe(|| match g.below(6) {
         0 => Top::Blend(blend(&mut g, hero, 2)),
@@ -368,6 +370,11 @@ fn scenario(seed: u64, out: &mut String) {
         if action < 9 {
             sim.step(1);
             t += 1;
+        }
+        if !scripted && g.chance(60) {
+            let r = g.pick(&[1., 10., 100.]);
+            let at = g.v3(r);
+            sim.edit(|w| w.require_mut::<Transform>(hero).0.translation = at);
         }
         let mode = g.below(4) as u8;
         if g.chance(30) {
@@ -401,9 +408,16 @@ fn scenario(seed: u64, out: &mut String) {
                     None => line.push_str(" none"),
                 },
                 13 => {
-                    if let Some(p) = previous {
-                        shot(&mut line, &target.rig().reframe_shot(&w, &at, p));
+                    // Callers may pass any shot as the previous one.
+                    let mut p = previous;
+                    if p.is_none() || g.chance(50) {
+                        let pose = Pose {
+                            translation: g.v3(20.),
+                            ..Pose::IDENTITY
+                        };
+                        p = Some(Shot::new(Camera::new(pose, lens(&mut g)), g.chance(50), g.chance(50)));
                     }
+                    shot(&mut line, &target.rig().reframe_shot(&w, &at, p.unwrap()));
                 }
                 14 => target.rig().cut(),
                 _ => match target {

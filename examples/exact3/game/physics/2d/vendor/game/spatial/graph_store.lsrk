@@ -117,7 +117,7 @@ fn game_space_graph_rehash(edit grid: Slice[u32], rows: Slice[u32]) -> unit:
 		if rows[i*11]==0: continue
 		let b=game_space_graph_box(rows:, p: i*11)
 		let span=game_space_graph_cells(grid:, b:)
-		let linked=game_space_graph_link(edit grid:, span:, id: i, add: true)
+		game_space_graph_link(edit grid:, span:, id: i, add: true)
 
 fn game_space_graph_hit(rows: Slice[u32], edit hits: Slice[u64], n, id: u32, b: SpaceBox3) -> u32:
 	facets no_gc
@@ -174,7 +174,7 @@ pub fn game_space_graph_erase(edit grid: Slice[u32], edit rows: Slice[u32], edit
 	let p=id*11
 	if rows[p]==0: return false
 	let span=game_space_graph_cells(grid:, b: game_space_graph_box(rows:, p:))
-	let unlinked=game_space_graph_link(edit grid:, span:, id:, add: false)
+	game_space_graph_link(edit grid:, span:, id:, add: false)
 	let at=rows[p+8]
 	let n=rows[p+9]
 	for i in 0..<n:
@@ -313,7 +313,7 @@ pub fn game_space_graph_update(edit grid: Slice[u32], edit hits: Slice[u64], edi
 		required-=as_u64(game_space_graph_width(span: previous))
 	if required>(0xffffffff-72)/6: return SpaceGraphStep(status: 5, required: 0, used:)
 	if required>as_u64((grid.len-72)/6): return SpaceGraphStep(status: 6, required: 72+6*as_u32(required), used:)
-	let rebuilt=game_space_graph_rehash(edit grid:, rows:)
+	game_space_graph_rehash(edit grid:, rows:)
 	let result=game_space_graph_query(rows:, grid:, edit hits:, b: expanded)
 	if result.status!=0: return SpaceGraphStep(status: result.status, required: result.required, used:)
 	let matched: Slice[u64]=hits.take(result.required)
@@ -322,7 +322,7 @@ pub fn game_space_graph_update(edit grid: Slice[u32], edit hits: Slice[u64], edi
 	if need>as_u64(edges.len): return SpaceGraphStep(status: 2, required: as_u32(need), used:)
 	let removed=game_space_graph_erase(edit grid:, edit rows:, edit edges:, id:)
 	let end=game_space_graph_attach(edit grid:, edit rows:, edit edges:, hits: matched, id:, used:)
-	let linked=game_space_graph_link(edit grid:, span:, id:, add: true)
+	game_space_graph_link(edit grid:, span:, id:, add: true)
 	rows[p]=1
 	rows[p+1]=generation
 	rows[p+2]=f32_to_bits(lo.x)

@@ -1,5 +1,36 @@
 include!(env!("AIM_STORE"));
+fn scale(arm: &str, n: u32) -> u128 {
+    let start = std::time::Instant::now();
+    if arm == "k" {
+        let mut s = host::Session::new(1).unwrap();
+        s.create(0).unwrap();
+        for key in (0..n).rev() {
+            assert!(s.put(0, key, u64::from(key), false).unwrap());
+        }
+        std::hint::black_box(&s);
+    } else {
+        let mut m = std::collections::BTreeMap::new();
+        for key in (0..n).rev() {
+            m.insert(key, u64::from(key));
+        }
+        std::hint::black_box(&m);
+    }
+    start.elapsed().as_nanos()
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("scale") {
+        for size in [5_000, 10_000, 20_000, 40_000] {
+            for i in 0..11 {
+                let mut arms = ["rust", "k", "control"];
+                arms.rotate_left(i % 3);
+                for arm in arms {
+                    println!("map {size} {i} {arm} {}", scale(arm, size));
+                }
+            }
+        }
+        return;
+    }
     let mut s = host::Session::new(2).unwrap();
     assert!(s.pending(0).is_err());
     s.create(0).unwrap();
@@ -37,5 +68,25 @@ fn main() {
     s.create(0).unwrap();
     assert_eq!(s.pending(0), Ok(0));
     assert_eq!(s.append(0), Ok(0));
+    // Descending inserts, replacements, holes and reuse exercise rehash
+    // and deletion across the end of the bucket array.
+    let mut reference = std::collections::BTreeMap::new();
+    for round in 0..3 {
+        for key in (0..40_000u32).rev() {
+            let dims = u64::from(key).rotate_left(37) ^ round;
+            let clear = round == 1 && key % 3 != 0;
+            if clear {
+                reference.remove(&key);
+            } else {
+                reference.insert(key, dims);
+            }
+            assert_eq!(s.put(0, key, dims, clear), Ok(true));
+        }
+        for key in 0..=40_000 {
+            let entry = reference.get(&key).copied();
+            assert_eq!(s.has(0, key), Ok(entry.is_some()));
+            assert_eq!(s.get(0, key), Ok(entry.unwrap_or(0)));
+        }
+    }
     println!("owner checks passed");
 }

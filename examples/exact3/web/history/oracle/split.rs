@@ -1,3 +1,6 @@
+fn history_site_flags(plan:&Plan,i:usize)->[u32;3]{
+    [width(plan,i).is_some() as u32,owns_modal_presentation(plan,i) as u32,modal(plan,i) as u32]
+}
 
 #[cfg(test)]
 pub(super) fn history_split_probes(plan:&Plan)->Vec<u8>{

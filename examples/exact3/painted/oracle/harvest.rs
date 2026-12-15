@@ -12,7 +12,7 @@ fn frame(b: &mut Vec<u8>, r: Frame) {
     );
 }
 fn string(b: &mut Vec<u8>, s: &str) {
-    words(b, &[s.len() as u32]);
+    words(b, &[u32::try_from(s.len()).expect("K length exceeds u32")]);
     b.extend(s.as_bytes());
 }
 fn tree(b: &mut Vec<u8>, nodes: &[Accessible], parent: u32) {
@@ -37,9 +37,9 @@ fn tree(b: &mut Vec<u8>, nodes: &[Accessible], parent: u32) {
 fn encode(r: &Read) -> Vec<u8> {
     let mut b = vec![];
     tree(&mut b, &r.accessibility, u32::MAX);
-    words(&mut b, &[r.covered.len() as u32]);
+    words(&mut b, &[u32::try_from(r.covered.len()).expect("K length exceeds u32")]);
     words(&mut b, &r.covered);
-    words(&mut b, &[r.owned.len() as u32]);
+    words(&mut b, &[u32::try_from(r.owned.len()).expect("K length exceeds u32")]);
     for &(n, c) in &r.owned {
         words(&mut b, &[n, c]);
     }
@@ -83,7 +83,7 @@ fn emit(s: &Snapshot, full: bool, answer: Result<Vec<u8>, &String>) {
     data.extend(s.header.revision.to_le_bytes());
     data.extend([full as u8, ok as u8]);
     for part in [&rows[..], &pool, &colour, &expect] {
-        words(&mut data, &[part.len() as u32]);
+        words(&mut data, &[u32::try_from(part.len()).expect("K length exceeds u32")]);
         data.extend(part);
     }
     let mut f = std::fs::OpenOptions::new()

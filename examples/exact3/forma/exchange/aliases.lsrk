@@ -1,0 +1,129 @@
+// A target reads its own declaration, its theme's light declaration,
+// default dark then default light. Missing levels are left out.
+fn forma_xinherited(s: Slice[u8],tab: Slice[u32],id,side: u32) -> u32:
+	let slot=forma_xwinner(s:,tab:,id:,side:)
+	if slot!=0 or side==0: return slot
+	if side>=3 and side%2==1:
+		let light=forma_xwinner(s:,tab:,id:,side: side-1)
+		if light!=0: return light
+		let dark=forma_xwinner(s:,tab:,id:,side: 1)
+		if dark!=0: return dark
+	return forma_xwinner(s:,tab:,id:,side: 0)
+
+// Path entries at 8..521 hold (variable, optional reference).
+// After them, each variable has (side plus one, resolved declaration,
+// named variable, links, on path). The sorted walk finishes a target
+// before advancing to the next. Its memo slots can then be reused.
+fn forma_xmemo(edit w: Slice[u32],id: u32) -> u32:
+	let p=522+5*(id-1)
+	w[p]=w[3]+1
+	w[p+1]=w[0]
+	w[p+2]=w[1]
+	w[p+3]=w[2]
+	w[p+4]=0
+	return p
+
+fn forma_xunwind(s: Slice[u8],edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	while w[4]!=0:
+		w[4]-=1
+		let at=8+2*w[4]
+		let id=w[at]
+		let next=w[at+1]
+		w[1]=0
+		if next!=0:
+			if w[2]!=FORMA_SHORT: w[2]+=1
+			let target=forma_entry(s:,field: 0,i: next-1)
+			if w[0]!=0 and s.read_u32_le(target+20)==0: w[1]=next
+		let saved=forma_xmemo(edit w:,id:)
+	return 0
+
+fn forma_xdeep(edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let root=w[8]
+	while w[4]!=0:
+		w[4]-=1
+		let id=w[8+2*w[4]]
+		w[522+5*(id-1)+4]=0
+	w[0]=0
+	w[1]=0
+	w[2]=FORMA_SHORT
+	let saved=forma_xmemo(edit w:,id: root)
+	return 0
+
+fn forma_xlink(s: Slice[u8],tab,w: Slice[u32],k: u32) -> u32:
+	let row=forma_entry(s:,field: 0,i: k-1)
+	let value=s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4))
+	let span=forma_import_reference(s: value)
+	if span==0: return 0
+	let a=as_u32(span)
+	let id=forma_xvar(s:,key: value.tail(a).take(as_u32(span>>32)-a),tab:)
+	if id==0 or w[522+5*(id-1)+4]!=0: return 0
+	let t=forma_entry(s:,field: 0,i: id-1)
+	if s.read_u32_le(t+8)==0 and s.read_u32_le(t+20)==0: return 0
+	return id
+
+fn forma_xask(s: Slice[u8],tab: Slice[u32],edit w: Slice[u32]) -> u32:
+	let id=w[5]
+	let p=522+5*(id-1)
+	if w[p]==w[3]+1:
+		w[0]=w[p+1]
+		w[1]=w[p+2]
+		w[2]=w[p+3]
+		return forma_xunwind(s:,edit w:)
+	w[p+4]=1
+	let slot=forma_xinherited(s:,tab:,id:,side: w[3])
+	if slot==0:
+		w[0]=0
+		w[1]=0
+		w[2]=0
+		let saved=forma_xmemo(edit w:,id:)
+		return forma_xunwind(s:,edit w:)
+	w[6]=tab[slot+2]
+	return w[6]
+
+// A positive return value requests literal(decls[result-1].value).
+// On completion the first three words of w hold the memoized result.
+@export_abi
+pub fn forma_import_seen(s: Slice[u8],slot: u32,first,literal: bool,edit tab: Slice[u32],edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if w.len<522 or (w.len-522)/5<forma_count(s:,field: 0): return FORMA_SHORT
+	var result: u32=0
+	if first:
+		w[3]=tab[slot+1]
+		w[4]=0
+		w[5]=tab[slot]
+		result=forma_xask(s:,tab:,edit w:)
+	else:
+		let k=w[6]
+		var next: u32=0
+		if not literal: next=forma_xlink(s:,tab:,w:,k:)
+		let at=8+2*w[4]
+		w[at]=w[5]
+		w[at+1]=next
+		w[4]+=1
+		if next==0:
+			w[0]=0
+			if literal: w[0]=k
+			w[2]=0
+			result=forma_xunwind(s:,edit w:)
+		else if w[4]>256: result=forma_xdeep(edit w:)
+		else:
+			w[5]=next
+			result=forma_xask(s:,tab:,edit w:)
+	if result==0:
+		tab[slot+3]=w[0]
+		tab[slot+4]=w[1]
+		tab[slot+5]=w[2]
+	return result
+
+@export_abi
+pub fn forma_import_winner(s,name,theme: Slice[u8],has,dark: bool,tab: Slice[u32]) -> u32:
+	let id=forma_xvar(s:,key: name,tab:)
+	if id==0: return 0
+	var side: u32=0
+	if has:
+		side=forma_xid(s:,key: theme,tab:)
+		if side==0: return 0
+	if dark: side+=1
+	return forma_xwinner(s:,tab:,id:,side:)
