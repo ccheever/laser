@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/paint.rs,269,src,complete,1,paint.lsrk project.lsrk resume.lsrk wire.lsrk,Clip and order two traversals of an accepted root.
-layout/api/src/scroll.rs,379,src,complete,1,scroll.lsrk wire.lsrk,Wide bounds and per-operator saturation.
-layout/api/src/sticky.rs,339,src,complete,1,sticky.lsrk project.lsrk resume.lsrk wire.lsrk,Project constraints and scroll detached snapshots.
+layout/api/src/paint.rs,269,src,complete,3,paint.lsrk project.lsrk resume.lsrk wire.lsrk,Clip and order two traversals of an accepted root.
+layout/api/src/scroll.rs,379,src,complete,3,scroll.lsrk wire.lsrk,Wide bounds and per-operator saturation.
+layout/api/src/sticky.rs,339,src,complete,3,sticky.lsrk project.lsrk resume.lsrk wire.lsrk,Project constraints and scroll detached snapshots.
