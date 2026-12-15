@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/cost/src/counter.rs,54,src,partial,1,counter.lsrk,Counter checks and deltas
+engine/cost/src/lib.rs,404,src,partial,1,stats.lsrk laws.lsrk drive.lsrk text.lsrk,Expanded drives pending differential
+engine/cost/src/resident.rs,186,src,partial,1,resident.lsrk,Pool protocol checked in isolation
+engine/cost/src/rows.rs,156,src,partial,1,rows.lsrk fixture.lsrk,Specialized rows fixture and drive
+engine/cost/src/tests.rs,659,test,untouched,0,,Interface only
+engine/cost/src/turn_tests.rs,301,test,untouched,0,,Interface only
+engine/cost/src/wide_tests.rs,957,test,untouched,0,,Interface only
+engine/cost/src/window_state_tests.rs,79,test,untouched,0,,Interface only
+engine/cost/src/window_tests.rs,690,test,untouched,0,,Interface only
