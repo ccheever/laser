@@ -15,3 +15,9 @@ with open("trees.lsrk","w") as out:
         batch+=1
 assert offset==len(data)
 print(count,"trees",batch,"batches")
+with open("repairs.lsrk","w") as out:
+    for label in ("methods","digits","hints"):
+        data=Path(f"{label}.bin").read_bytes()
+        text=''.join('\\x%02x'%i for i in data)
+        out.write(f'const CS_CURSOR_{label.upper()}: Slice[u8]=b"{text}"\n')
+        out.write(f'pub fn test_cs_{label}() -> bool:\n  return cs_verify_{label}(CS_CURSOR_{label.upper()})\n')

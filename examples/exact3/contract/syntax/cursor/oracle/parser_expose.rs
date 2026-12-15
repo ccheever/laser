@@ -14,7 +14,7 @@ pub fn method_capture(src: &str, name: &str, count: usize) -> Vec<(Span, Span, S
 
 /// Lazy indexing work and raw source bytes in the original spelling.
 pub fn number_capture(src: &str) -> Vec<(Span, String, usize)> {
-    let mut p = Parser::for_file(Lexer::tokenize(src, 1).unwrap(), src);
+    let mut p = Parser::for_file(Lexer::tokenize_recovering(src, Span::point(1, 1)).0, src);
     let mut result = vec![];
     for i in 0..p.tokens.len() {
         let span = p.tokens[i].span;

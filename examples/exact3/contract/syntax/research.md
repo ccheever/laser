@@ -247,3 +247,13 @@ adapter. Rust still parses the grammar, supplies the slipped-source
 result and dispatches expressions. Private cursor tests cover rollback
 and exhausted storage. Those tests alone earn no differential claim
 for the parser files.
+
+[observed] The first spelling probe hit
+'called Result::unwrap() on an Err value: LexError { id: "syntax-bad-number"'
+on a[001]. Kept this source, used the parser's recovering tokenization
+and added the valid a[1] case. The K replay initially hit
+'LSR0002 expected binding name; found fail'. Changed the local name.
+The first line-budget mutation failed test_cs_cursor_line_cache only
+(7/8 passed). The intended digit replay had been loaning spare lines.
+It now also checks the exact required capacity, after trying one
+word less, preserving the private test and mutation.
