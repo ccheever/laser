@@ -95,6 +95,13 @@ input. The emitter still needs checked terms and its record cache.
 
 ## forma_edit
 
+Import `shared/source_graph.lsrk` for `src/forma_contract.rs::owned`.
+Read the source and package ranges from the published graph, use
+`cli_graph_find` to locate a changed path and keep the consulted and
+owner ranges alive through approval. This supplies graph storage for
+the five integration files. Installed package discovery and the
+app-owned path and suffix tests remain with the consumer.
+
 Use `shared/session_state.lsrk` for `src/forma_contract.rs::plan`.
 Replace `CompileSession::new` with `cli_session_new`, overlay changes
 with `cli_session_contract` and scope `compile_path_all` with
@@ -174,6 +181,15 @@ overlay log is live.
 
 ## graph
 
+Use `shared/source_graph.lsrk` in `src/sources/tail.rs`. Replace the
+root and list snapshots in `tail_with_design` with `cli_graph_begin`.
+Append packages even for aliases. Run `cli_graph_owner` for package
+icons before checking existence. For each icon pass its path, origin
+or absent ID and the metadata response to `cli_graph_icon`. Append
+other consultations in Rust order and call `cli_graph_manifests`
+last. Publish with `cli_graph_seal`. A partial load keeps its inputs
+and errors. Abort on arena exhaustion.
+
 Use `shared/source_table.lsrk` for the five correlated source columns
 in `src/sources.rs`. Call `cli_source_table` once per load and append
 each `CliSourceUnit` in source-ID order with `cli_source_append`.
@@ -220,3 +236,8 @@ Only stock failed the growth timing check. Both Cargo exits were 101.
 
 On 335a4d45 the session build passed all 14 joined tests on the three
 native arms and on wasm32. All 40 session-state mutations were refused.
+
+The source graph joined on 335a4d45 with 17 tests on each target.
+The 40 graph mutations were all refused. Tests cover an empty graph,
+a partial load retaining an error, asset and manifest order, aliases
+and all five allocation failures when publishing the range directory.

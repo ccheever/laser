@@ -90,3 +90,20 @@ the session exclusively from enter to leave.
 | `cli_session_design(edit designs, edit session, key, text)` | Set a revision or clear with two absent IDs. |
 | `cli_session_enter(session, policies, edit active, edit cx)` | Install a fresh compile context and active policy with zero bytes charged. Fail without changing the prior context. |
 | `cli_session_leave(edit session, cx)` | Verify borrowed IDs and carry back the design revision after a normal return, including a refusal. |
+
+## Source graph
+
+[source_graph.lsrk](shared/source_graph.lsrk) uses the frozen
+`CliSourceGraph`, `CliSource`, `CliPackage`, `CliCompileError`
+and `CliRange`. Pass separate arenas. On allocation failure abandon
+the unpublished graph. Previously published ranges remain unchanged.
+
+| Record or operation | Contract |
+| --- | --- |
+| `CliGraphStart` | Five u32 offsets into sources, packages, consulted paths, errors and owners, in that order. |
+| `cli_graph_begin` | Snapshot the five lengths before loading the root. |
+| `cli_graph_find` | First position of a path relative to a sealed source range, or absent. |
+| `cli_graph_owner` | Append only the first package for each root, before checking if the asset exists. |
+| `cli_graph_icon` | Add an existing permitted asset to sources and every other candidate to consulted paths. |
+| `cli_graph_manifests` | Append missing owner manifests after the other consultations. Preserve existing duplicates. |
+| `cli_graph_seal` | Append five half-open ranges, then publish their IDs in a single graph root. Partial loads retain errors and prior inputs. |
