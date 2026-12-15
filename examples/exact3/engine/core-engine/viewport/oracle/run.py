@@ -142,7 +142,8 @@ def test():
     assert n==stage['wasm']
     stage['refused']=[]
     mutant=work/'mutant.lsrk'
-    for a,b in [('dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points','dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points'),('return CE_VIEWPORT_FONT_RANGE','return CE_VIEWPORT_INVALID'),('merged[i]=old[i]','merged[i]=0'),('draft[9]=size[2]','draft[9]=old[9]'),('if changed and before!=after','if changed and before==after'),('if error!=0:', 'if error==0:'),
+    literal='fn ce_viewport_literal(a,b:Slice[u8]) -> bool:\n\tif a.len!=b.len: return false\n\tfor i in 0..<a.len:'
+    for a,b in [(literal,literal.replace('0..<','1..<')),('dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points','dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points'),('return CE_VIEWPORT_FONT_RANGE','return CE_VIEWPORT_INVALID'),('merged[i]=old[i]','merged[i]=0'),('draft[9]=size[2]','draft[9]=old[9]'),('if changed and before!=after','if changed and before==after'),('if error!=0:', 'if error==0:'),
                 ('ce_viewport_gap(clearance)/units','f64_to_f32(i64_to_f64(clearance))/units'),
                 ('if op==3 and ce_viewport_poll(value==1)==2:', 'if op==3 and ce_viewport_poll(value==0)==2:'),
                 ('if reply.count>req.capacity','if reply.count>=req.capacity'),
