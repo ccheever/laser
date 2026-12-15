@@ -30,7 +30,12 @@
     "oracle/snapshot.lsrk": "72f2ffb52fab55cd08303fdfa2b694f140490440c1c600f83d0c6e6d73982498",
     "oracle/tree.lsrk": "fc6a3ceb6c3f0095ae3ff41b5b73343f760ebb5fc433b75e1528202db9535743",
     "oracle/undo.lsrk": "aa51241d353d1c5b4885e50fbef18e970a4e1cf8cd73ddc038b00254a9636465",
-    "repro/live_session.lsrk": "4fb43ffc4bbab06756e7989e641edf6581f75aa1a155d38d4fe913eb38ffec8a"
+    "repro/live_session.lsrk": "4fb43ffc4bbab06756e7989e641edf6581f75aa1a155d38d4fe913eb38ffec8a",
+    "oracle/roots.txt": "cf155933dde3052654b8d8dcfe4f400a3bd18d61ebda411c8c3886712695de47",
+    "oracle/turns.txt": "ae4a194498ac1d45dbbe5d16d8156b97a319afbb06f1107004dcfaef29a1a023",
+    "oracle/products.txt": "473fb6c286710492ea6fc38c6ebb1f7ee4af2465c9d1414b66dcecb3cf45f63a",
+    "oracle/products.py": "ea4d9145c10a016f9ee9f27792b47c270291dab01beab86047fcdff31dad8c47",
+    "oracle/root_cases.py": "8abb8402ba998a260a783320d120891ce16708cf2867d113a44a023652f8d56c"
   },
   "cases": {
     "products.lsrk": [

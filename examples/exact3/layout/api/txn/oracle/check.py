@@ -1,6 +1,7 @@
 import re, atexit, csv
 import shutil, hashlib, json, os, platform, subprocess, sys
 from pathlib import Path
+from test_reports import complete
 
 here = Path.cwd()
 sys.path.insert(0, str(here.parent / "oracle"))
@@ -48,6 +49,7 @@ def test(code,stem):
         print(p.stdout[-1200:],p.stderr[-1800:])
         p.check_returncode()
     result=json.loads(p.stdout)
+    complete(result,src)
     assert result["ok"] and len(result["arms"])==3 and result["passed"]==code.count("pub fn test_")
     print(result)
     return result
@@ -173,16 +175,17 @@ for i,(fn,typ) in enumerate(cases):
     driver+=f"\tif which=={i}: return {fn}(){suffix}\n"
 wasm=work/"wasm.lsrk"
 wasm.write_text(wasm_replay+driver+"\treturn false\n")
-build(wasm,"wasm32",["-o",work/"test.wasm","--wasm-ld-arg","-zstack-size=1048576"])
+build(wasm,"wasm32",["-o",work/"test.wasm"])
 run("node",here/"oracle/wasm.mjs",work/"test.wasm",str(len(cases)))
 e["rung2"]["wasm_cases"]=len(cases)
-e["rung2"]["commands"]+=["laser build wasm.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -zstack-size=1048576","node oracle/wasm.mjs test.wasm <case-count>"]
+e["rung2"]["commands"]+=["laser build wasm.lsrk --target=wasm32 --release --lean -o test.wasm","node oracle/wasm.mjs test.wasm <case-count>"]
 def reject(source,stem,old,new):
     assert source.count(old)==1,old
     path=work/(stem+".lsrk")
     path.write_text(source.replace(old,new))
     p=subprocess.run([LASER,"test",path,"--json"],text=True,capture_output=True)
     report=json.loads(p.stdout)
+    complete(report,path)
     assert p.returncode and report["failed"]>0 and not report.get("fuel_exhausted"),stem
     return dict(command="laser test "+path.name+" --json",original=old,mutated=new,
                 failed=json.loads(p.stdout)["failed"])

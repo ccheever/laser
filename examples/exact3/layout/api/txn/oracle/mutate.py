@@ -79,6 +79,17 @@ if os.environ.get("KMUTATE_ROOT"):
                 p.wait()
                 (out/"timeout.txt").write_text(str(path))
                 sys.exit(124)
+            # A broken native invocation is never a killed mutant.
+            try:
+                result=json.loads(stdout)
+                entry,=result["entries"]
+                assert Path(entry["path"]).resolve()==test.resolve()
+                assert entry["status"] in ("complete","rejected")
+                if not p.returncode:
+                    assert result["ok"] and entry["status"]=="complete" and result["passed"]>0
+            except Exception:
+                (out/"invalidated.txt").write_bytes(stdout)
+                raise
             if i+1==len(stages):
                 sys.stdout.buffer.write(stdout)
                 sys.exit(p.returncode)
@@ -95,6 +106,7 @@ def accepted(row):
     if row["result"]=="refused": return True
     return row["result"]=="SURVIVED" and any(all(row[k]==entry[k] for k in ["file","line","was","became"]) for entry in exceptions)
 (out/"timeout.txt").unlink(missing_ok=True)
+(out/"invalidated.txt").unlink(missing_ok=True)
 (out/"selection-error.txt").unlink(missing_ok=True)
 report={}
 ok=True
@@ -120,6 +132,7 @@ for file in sys.argv[1:] or [f for f in files+list(map(str,loans.paths())) if f 
     report[file]=[dict(line=int(r["line"]),was=r["was"],became=r["became"],result=r["result"]) for r in rows]
     ok=ok and len(rows)==limit and all(accepted(row) for row in rows)
 (out/"mutation.json").write_text(json.dumps(report,indent=2))
+assert not (out/"invalidated.txt").exists(), "invalidated mutant trial"
 assert not (out/"timeout.txt").exists(), "nonterminating mutation"
 assert not (out/"selection-error.txt").exists(), "test selection failed"
 sys.exit(0 if ok else 1)
