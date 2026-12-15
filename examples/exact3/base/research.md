@@ -247,3 +247,23 @@ layouts but callers still need scalar and slice adapters. Keep shipping
 Rust, especially for long prefixes. The coordinator owns integrated
 comparisons and memory measurements. No independent review ran under
 the lane restriction.
+
+## Snapshot 004 audit
+
+[observed] oracle/audit.py scans the 2, 8 and 12 K files in 001, 002 and
+003 respectively. No eq_at calls. The calls resolve to declared names,
+K casts, array and arena operations, slice methods or scalar builtins.
+No f32-typed arithmetic literal, signed i64 slice, exported Arena,
+nonzero arena_new budget or reserved record field was found. The largest
+sum of explicit local arrays in one function is 1,920 bytes. This static
+check is not a stack high-water measurement. Wasm replays exercise nested
+paths. A private codec helper and the new public radix helper both used
+base_nibble in 003. Normal imports worked, but joining both sources
+duplicates that declaration. The private helper is base_codec_nibble
+in 004. Older snapshots remain unchanged. The audit records the known
+003 collision and rejects a duplicate in the current set.
+
+[observed] The check entry uses environment tools and the Cargo target
+directory, with temporary outputs outside the checkout. It consumes no
+Exact3 Rust source. Rust supplies only independent answers and data
+verification. Keep LLVM ar and the target toolchain on PATH.

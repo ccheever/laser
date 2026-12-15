@@ -299,3 +299,13 @@ No equivalent 003 call for these specialized hashes. Leave the listed implementa
 | [Multiply then xor](DUPLICATES.md#family-28) | `markdown` `md_note` |
 | [SipHash](DUPLICATES.md#family-31) | `game/data` `gd_keyed`, `gd_finish`, `gd_hash_bytes`, `gd_hash_str`, `gd_hash_raw`, `gd_sip_round`, `gd_digest` |
 | [Spatial key hash](DUPLICATES.md#family-32) | `game/spatial` `game_space_home` |
+
+## Snapshot 004 audit update
+
+Use 004 codec.lsrk when combining codec and radix in one standalone
+source. The private nibble helper in 002 and 003 codec collides with
+003 radix’s public base_nibble. The 004 rename leaves all public calls
+unchanged. At 4c2a6677 no other crate vendors both definitions. The
+codec-only copies in auth/test-idp, data/seam, game/playtest, gpu/web/fixture,
+kernel/style, modules/schema, scene and sdui/server should refresh before
+adding radix. No eq_at fixes are required in 001 through 003.
