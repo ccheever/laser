@@ -4,3 +4,4 @@ tracks.lsrk	59	>	>=	At raw 2147483647 and top zero the result of the cast is alr
 tracks.lsrk	68	<	<=	A fit of one returns one either way. An authored nonzero unsigned count cannot be smaller than one.
 tracks.lsrk	92	<=	<	At -2^63 the signed conversion and conversion back to binary64 are exact. The correction is zero.
 record.lsrk	60	k==0	true	k is the word offset modulo three. On offsets one and two the next two tests overwrite v with the generation or piece index before the write.
+owner.lsrk	60	f.columns	true	The immutable source box is the same at projection and placement. The only read of e.nested in lc_position requires that box to have columns. An extra read-only style lookup for other boxes cannot affect the request, result or charged work.
