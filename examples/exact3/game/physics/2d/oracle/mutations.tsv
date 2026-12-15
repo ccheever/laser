@@ -92,5 +92,8 @@ r.active!=1 or r.kind!=1	r.active!=1 and r.kind!=1	read	25 28
 two*gm_atan2	two+gm_atan2	read	29 30 31
 if not s.custom: active.coeff=	if s.custom: active.coeff=	update	3 10 17 24
 if ascending and not parented	if ascending and parented	path	0 4
-rot: p2_basis(local.q)	rot: gm_v2_zero()	centroid	1 2
+rot: p2_basis(local.q)	rot: centre	centroid	1 2
 width: 5, key: 1	width: 5, key: 0	compound	7 16
+table!=2	table==2	query_allowed	0 1
+next: at+1	next: at	query_vertex	1 2
+(p.y)&mask)!=mask	(p.y)&mask)==mask	query_finite	0 2

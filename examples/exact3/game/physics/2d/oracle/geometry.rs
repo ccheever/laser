@@ -1,4 +1,5 @@
 pub(super) fn probe_geometry(){
+    query_guards();
     let p=V::new;
     let origin=p(4.,-0.5);
     let rot=p(0.6,0.8);
@@ -18,6 +19,15 @@ pub(super) fn probe_geometry(){
             let start=if chain {j+1} else {0};
             case!("part",[points.len() as u32,chain,j as u32,false,false],[start as u32,h.v.len() as u32,h.exposed[0],h.exposed[1]]);
             let q=h.query_core(space(origin),rot);
+            let hull:Vec<_>=h.v.iter().flat_map(|v|[v.x.to_bits(),v.y.to_bits()]).collect();
+            for at in 0..=q.vertices.len(){
+                let world=q.vertices.get(at);
+                let [x,y,_]=world.map_or([0.;3],|v|v.0);
+                let next=at+usize::from(world.is_some());
+                println!(r#"["query_vertex",[{hull:?},{at},{},{},{},{}],{:?}]"#,
+                    origin.x.to_bits(),origin.y.to_bits(),rot.x.to_bits(),rot.y.to_bits(),
+                    words!(next as u32,world.is_some(),x,y));
+            }
             for (&v,world) in h.v.iter().zip(q.vertices) {
                 case!("query_point",[origin,rot,v],[world.0[0],world.0[1]]);
             }
@@ -123,5 +133,30 @@ pub(super) fn probe_hulls(){
         let params=params.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
         let answer=obstacle(&a,&b,V::Y,0,false);
         println!(r#"["obstacle",[{:?},{:?},{params},false,false],{:?}]"#,bits(&edge),bits(&disc),patch_words(answer));
+    }
+}
+
+fn query_guards(){
+    use exact_game_core::{Game,Identity,Input,Sim};
+    struct Scene;
+    impl Game for Scene {
+        type Args=();
+        fn registration()->Registration{register(Registration::new())}
+        fn setup(w:&mut World,_:&()){initialize(w,None);allowed(w);}
+        fn tick(_:&mut World,_:&Input,_:&()){}
+    }
+    let _sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+    fn allowed(w:&World){
+    for source in [ShapeSource::terrain(0),ShapeSource::convex(0),
+                   ShapeSource::Primitive(exact_game_collide::Shape::Box{half:Vec3::ONE})]{
+        let (sealed,table)=match source {ShapeSource::Sealed(r)=>(true,r.table_kind),_=>(false,0)};
+        let result=query_shapes::cast_shape(w,source,Pose::IDENTITY);
+        let allowed=!matches!(result,Err(StepError::Invalid("convex query shape")));
+        case!("query_allowed",[sealed,table],[allowed]);
+    }
+    }
+    for (x,y) in [(1.,-0.),(f64::NAN,0.),(0.,f64::INFINITY),(f64::NEG_INFINITY,1.),(1.,f64::NAN),(f64::MAX,f64::MIN)]{
+        let point=exact_game_physics_core::query::geometry::Point([x,y,0.]);
+        case!("query_finite",[x,y],[point.0.iter().all(|v|v.is_finite())]);
     }
 }

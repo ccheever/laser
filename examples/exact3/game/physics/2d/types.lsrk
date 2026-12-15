@@ -123,6 +123,11 @@ record P2Point:
 	x: f64
 	y: f64
 
+record P2Vertex:
+	next: u32
+	present: bool
+	point: P2Point
+
 record P2Part:
 	start: u32
 	size: u32
