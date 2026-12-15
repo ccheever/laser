@@ -38,7 +38,7 @@ releases those rows with the plan. On a trap discard unpublished results.
 | `NativeTables::UIKIT_TEST` | `CP_NATIVE_TABLES_UIKIT_TEST` | native |
 | `NativeTables::select` | `cp_native_tables_select` | native |
 | `NativeTables::mask` | `cp_native_tables_mask` | native |
-| `CommandTargets` | `CpCommandTargets` | native |
+| `CommandTargets` | `targets.lsrk` branch and leaf rows, plus key handles | native |
 | `CommandTargets::record` | `cp_command_targets_record` | native |
 | `CommandTargets::resolve` | `cp_command_targets_resolve` | native |
 | `CommandTargets::is_empty` | `cp_command_targets_is_empty` | native |
@@ -150,7 +150,10 @@ committed join fragments omit providers listed in NOTES.md.
   cp_native_error returns the required byte count on a short buffer.
   The FieldHints bridge reproduces even writes made before an error.
   Publish scene rows only on success. An absent reader leaves the row alone.
-* Command storage starts with a zeroed four-u64 root and a key store.
+* The shared CpCommandTargets descriptor has two u32 fields. The
+  adapter passes the trie rows directly. No aggregate size goes into
+  that descriptor. Command storage starts with a zeroed four-u64 root
+  and a key store.
   Each leaf holds a key handle and a node with a presence bit at 32.
   Each branch names the first differing byte, a bit mask and two child
   indices. Start at the root with a zeroed three-word split and call

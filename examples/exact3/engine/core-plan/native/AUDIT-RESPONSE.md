@@ -68,6 +68,13 @@ also tests prefix collisions across chunk boundaries, repeat updates,
 missing keys and reverse lookups. Timings are observations on a shared
 machine. Correctness is checked independently of elapsed time.
 
+This change covers command storage. A separate limit from the memory
+review remains in the mounted property bridge. Its projected text
+spans and the plan views use the group’s u32 lengths. An aggregate
+over 4 GiB can exceed that interface, including the checked conversion
+in mounted.rs. Neither review established such a reachable input and
+this run did not exercise one. Host allocation failure is also untested.
+
 ## F4 and earlier finding 1 — shared math
 
 The motion math and spring sources are the shared motion versions

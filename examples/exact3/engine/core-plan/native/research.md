@@ -45,7 +45,7 @@ Linux. Linux was exercised here. There is no integrated performance claim.
 ## Differential boundaries
 
 The harness links the pinned workspace for 113 scan and truth-table
-rows, 328 policy rows and 61 fixture rows. A single policy row can
+rows, 332 policy rows and 61 fixture rows. A single policy row can
 cover 321 ids, each with five answers. Other rows include 256 owner
 tags, 128 policy flag combinations, 128 combinations of ancestry and
 events, and timing or angle payloads compared bit by bit. The fixtures
@@ -62,6 +62,11 @@ The release ABI comparison uses 65,536 snap and owner code pairs,
 and 720 checks against generated scene functions. Seed 0xadee309a
 selects lengths, points, percentages and calculations with overflow.
 The ABI test checks numeric rows and error categories.
+
+The shared base math matched libm 0.2.16 on 100,016 inputs per function
+for exp, expm1, sin and cos. On this Linux host the platform versions
+differed from the pinned library on 3,820, 18, 2,318 and 2,272 inputs
+respectively. The largest distance for each function was one ULP.
 
 ## Generated comparisons and call controls
 
@@ -152,8 +157,8 @@ BLOCKERS.md and NOTES.md.
 ## Verification and integration
 
 The release library on 91ed8193 certified 956 of 1,669 sites. The suite
-certified 2,142 of 2,940. Runtime checks remain at 713 and 798 sites
-respectively. All 93 tests holding 536 vector rows and private checks
+certified 2,162 of 2,960. Runtime checks remain at 713 and 798 sites
+respectively. All 95 tests holding 540 vector rows and private checks
 passed the optimized, forced-check sanitizer and Pilot comparison, then
 the wasm32 exports passed under Node. A clean archive with Rust files
 excluded gave the same release source hash as the full run
