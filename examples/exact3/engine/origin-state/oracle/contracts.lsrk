@@ -11,6 +11,8 @@ fn os_contract_heap(edit h:Arena[u32]) -> u32:
 	if os_cmp(h:,a:ab,b:ac)!=-1 or os_cmp(h:,a:ac,b:ab)!=1: return 4
 	let one=os_number(edit h:,bits:f64_to_bits(1.0))
 	let two=os_number(edit h:,bits:f64_to_bits(2.0))
+	let below=os_number(edit h:,bits:f64_to_bits(-1.0))
+	if os_cmp(h:,a:below,b:a)!=1: return 13
 	let nan=os_number(edit h:,bits:0x7ff8000000000000)
 	if os_cmp(h:,a:,b:one)!=-1 or os_cmp(h:,a:two,b:a)!=1: return 5
 	if os_cmp(h:,a:one,b:two)!=-1 or os_cmp(h:,a:two,b:one)!=1: return 6

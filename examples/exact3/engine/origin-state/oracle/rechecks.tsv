@@ -1,0 +1,107 @@
+file	line	was	became	caught_by
+answers.lsrk	5	or	and	contract_answers
+answers.lsrk	47	error==0 and h[OS_EXT]==2 and h[OS_ORDER]==OS_NONE	false	contract_answers
+answers.lsrk	47	==	!=	contract_answers, state_0
+answers.lsrk	57	os_held(h:,e:,head:)	false	contract_answers
+answers.lsrk	89	shows and (h[OS_UNFENCED]!=0 or os_load(h:,p:OS_READS)>os_load(h:,p:OS_FENCE))	true	contract_answers
+answers.lsrk	98	h[OS_FIRST]!=0	true	contract_answers
+answers.lsrk	163	or	and	contract_failures
+answers.lsrk	170	false	true	contract_failures
+answers.lsrk	186	ask!=1 and ask!=2	true	contract_failures
+answers.lsrk	197	==	!=	contract_failures
+answers.lsrk	213	paged	true	contract_failures
+bridge.lsrk	6	or	and	contract_bridge (trap)
+bridge.lsrk	12	false	true	contract_bridge
+bridge.lsrk	14	or	and	contract_bridge
+bridge.lsrk	14	false	true	contract_bridge
+bridge.lsrk	17	false	true	contract_bridge
+bridge.lsrk	17	h[h[ops+1]+i]>2	false	contract_bridge
+bridge.lsrk	73	!=	==	contract_bridge
+bridge.lsrk	109	and	or	contract_bridge
+bridge.lsrk	118	>=	>	contract_bridge
+capture.lsrk	115	and	or	contract_capture
+capture.lsrk	142	error!=0	true	contract_capture
+capture.lsrk	147	==	!=	contract_capture
+capture.lsrk	147	kind==1 and h[OS_KEY]>h[value]	false	contract_capture
+capture.lsrk	174	result!=OS_NONE and pending!=OS_NONE	true	contract_capture
+capture.lsrk	178	!=	==	contract_capture
+fold.lsrk	60	!=	==	contract_fold
+fold.lsrk	60	!=	==	contract_fold
+fold.lsrk	71	or	and	contract_fold
+fold.lsrk	71	!=	==	contract_fold
+fold.lsrk	92	<	<=	contract_fold
+fold.lsrk	168	promote!=OS_NONE	true	contract_fold (trap)
+fold.lsrk	179	from<slot	true	contract_project (trap)
+fold.lsrk	212	true	false	contract_fold
+fold.lsrk	225	h[key]!=h[k]	false	contract_project
+heap.lsrk	121	x<y	false	contract_heap
+heap.lsrk	126	l>r	false	contract_heap
+heap.lsrk	127	l!=r	false	contract_heap
+heap.lsrk	168	x!=y	true	contract_identity (trap)
+heap.lsrk	170	false	true	contract_identity
+heap.lsrk	175	or	and	contract_heap, state_3
+heap.lsrk	185	==	!=	contract_heap (trap)
+heap.lsrk	185	i==0	true	contract_identity
+lib.lsrk	46	i!=OS_NONE	false	contract_publication
+lib.lsrk	104	h[OS_RETAKE_KEPT]==0	true	contract_publication
+lib.lsrk	167	h[OS_RELEASE]==0	true	contract_publication
+lib.lsrk	192	not	(removed)	contract_publication
+paged.lsrk	5	and	or	contract_pages
+paged.lsrk	16	os_keyed(h:,row:)	true	contract_index
+paged.lsrk	46	n<limit	false	contract_index
+paged.lsrk	54	false	true	contract_pages
+paged.lsrk	66	>=	>	contract_pages
+paged.lsrk	67	n>=limit	false	contract_pages
+paged.lsrk	73	or	and	contract_pages
+paged.lsrk	77	==	!=	contract_pages
+paged.lsrk	89	h[OS_POS]==0	false	contract_pages
+paged.lsrk	128	not current	true	contract_index
+time.lsrk	15	<=	<	time_limits
+time.lsrk	15	and	or	time_limits
+time.lsrk	46	empty	false	time_limits
+time.lsrk	48	base_compare(a:name,b:b"resolvedLocale")==0	false	time_limits
+time.lsrk	78	b==s.len	false	time_limits (trap)
+time.lsrk	80	<	<=	time_limits (trap)
+time.lsrk	105	base_validate(s)!=as_u64(s.len) or dst.len<5 or s.len>dst.len-5	false	time_limits
+turn.lsrk	2	p==0	false	contract_journal
+turn.lsrk	42	==	!=	contract_diagnostics
+turn.lsrk	43	==	!=	contract_diagnostics
+turn.lsrk	45	==	!=	contract_diagnostics
+turn.lsrk	46	==	!=	contract_diagnostics
+turn.lsrk	50	==	!=	contract_diagnostics
+turn.lsrk	53	why<=5	true	contract_diagnostics
+turn.lsrk	73	h[prior]!=0	false	contract_restoration
+turn.lsrk	76	h[last]!=1 and h[last]!=2	false	contract_restoration
+turn.lsrk	92	stage==0	false	contract_restoration
+turn.lsrk	98	os_lookup(h:,v:restored,key:result,off:1)!=OS_NONE	false	contract_restoration
+turn.lsrk	98	os_lookup(h:,v:restored,key:result,off:1)!=OS_NONE	true	contract_restoration
+turn.lsrk	103	==	!=	contract_restoration
+turn.lsrk	103	os_lookup(h:,v:h[p+1],key:result,off:1)==OS_NONE	true	contract_restoration
+turn.lsrk	139	why!=0 and h[p+5]==0 and n==0	true	contract_journal
+turn.lsrk	209	wrote	true	contract_bridge
+turn.lsrk	221	true	false	contract_journal
+turn.lsrk	251	==	!=	contract_journal
+types.lsrk	7	1	0	contract_slots
+types.lsrk	25	20	19	contract_slots
+types.lsrk	42	40	39	contract_slots
+types.lsrk	53	51	50	contract_slots
+types.lsrk	62	61	62	contract_slots
+types.lsrk	78	94	93	contract_slots
+types.lsrk	79	96	97	contract_slots
+types.lsrk	79	96	95	contract_slots
+wasm.lsrk	5	or	and	wasm.js
+wasm.lsrk	5	p>h.len or n>h.len-p	false	wasm.js
+wasm.lsrk	5	>	>=	wasm.js
+wasm.lsrk	5	-	+	wasm.js
+window.lsrk	32	h[OS_EXT]!=0 and f64_from_bits(os_load(h:,p:key))==0.0	false	contract_validation
+window.lsrk	66	==	!=	contract_keys
+window.lsrk	95	or	and	contract_validation, state_6
+window.lsrk	100	!=	==	contract_validation
+window.lsrk	101	not os_map(edit h:,t:seen,row:,x:row)	false	contract_validation
+window.lsrk	128	covered and kind<=2	false	contract_repair
+window.lsrk	133	covered	true	contract_repair (trap)
+window.lsrk	137	and	or	contract_repair (trap)
+window.lsrk	160	not	(removed)	contract_validation
+window.lsrk	174	charge	true	contract_validation
+window.lsrk	185	>=	>	contract_repair
+window.lsrk	187	h[old]!=0	true	contract_repair

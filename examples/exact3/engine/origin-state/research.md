@@ -77,6 +77,31 @@ The finite suite cannot guarantee coverage of every interaction,
 including all possible callback schedules, message combinations or
 memory failures.
 
+## Independent fault campaign
+
+The [per-file totals](mutation-results.tsv) use the default kmutate
+seed and sample of up to 40 faults per production file. The unchanged
+command passed for each file. The message literals offered no candidates.
+Of 460 seeded edits, 349 produced a nonzero command exit initially and
+110 survived. The remaining edit changed the search loop in fold.lsrk
+from size greater than one to size at least one. With size one, half
+is zero and the loop never shrinks. It reached the 180 second timeout.
+A kmutate exit can include a compiler rejection or trap. The separate
+38 hand-written mutations require a wrong returned answer.
+
+[Four equivalent changes](mutation-survivors.tsv) affect an unused
+constant, an empty range and two numerical endpoints. The other 106
+survivors now have [recorded tests](oracle/rechecks.tsv). For repeated
+operators on the same line the report gives no column. I reapplied each
+possible occurrence in a fresh copy. All 128 placements were rejected
+after adding the new inputs. The first mixed-key probe used a positive
+number which happened to give the same order even without the type
+comparison. A negative number exposed the difference. The replay table
+drops the test_os_ prefix and identifies traps separately. A trap here
+is an observable change in the faulty program. The unchanged K returns
+normally. Wasm allocation probes distinguish refusing before a write
+from a later bounds trap and check a zero-length allocation at capacity.
+
 ## Representation and ownership
 
 The K header and OsPlace live in types.lsrk. The owner has a single
