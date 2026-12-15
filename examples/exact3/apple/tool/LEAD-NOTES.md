@@ -109,6 +109,15 @@ style reads, literal values and scroll policy. Route ordering, owner
 flags, source attachment and hook emission can run independently of
 capture. Keep the sharing and admission assertions in the cross-checks.
 
+## swift
+
+Ready on the Swift hook handoff in PLAN.md. Catalogue selection,
+argument order, SDUI and row raster decisions can run independently.
+Use the controls and seed exports now. The sources writer owns the
+two image callback flags and their hook output. Windows owns the
+route specs, session, owner, effect and app fragments. Keep the
+composite call order and release predicates in Swift.
+
 ## origin
 
 Ready on the origin handoff in PLAN.md. The envelope and registry calls

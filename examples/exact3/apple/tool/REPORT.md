@@ -18,13 +18,14 @@ Four source files are complete at rung 2. They cover control_hooks.rs,
 gesture_hooks.rs, selection/fields.rs and selection/canvas.rs. Selection.rs
 is partial at rung 2. Counting the full file length does not imply all its code has
 moved. The lead has 17 paths and 5,775 lines across two tables. The
-other 257 paths and 111,891 lines are assigned to 32 open groups, 19
+other 257 paths and 111,891 lines are assigned to 32 open groups, 20
 marked ready. The windows and origin handoffs are in PLAN.md. Diagnostics, symbols and seeds have implementations.
 Admission can use the haptics completion in PLAN.md. Catalogue can begin
 with its store and the frozen host artifact handoff. Discovery and
 verification still require the catalogue input provider. Prebuilt can
 start on its independent registry, recipe and builder lease. Core can
-start on archive arguments and artifact selection.
+start on archive arguments and artifact selection. Swift can start
+on catalogue and argument selection, SDUI and row raster hooks.
 
 At b6a8643bd, 252 files and 111,899 lines remain at rung 0. The
 seed_patches.rs slice accounts for one file and 189 lines at rung 1.

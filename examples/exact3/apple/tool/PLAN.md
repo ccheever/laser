@@ -166,6 +166,36 @@ from each matching compiler artifact and returns the last such match.
 The command owner releases the handle on every terminal path. A recorded
 command reply exercises artifact selection only.
 
+## Swift hook handoff
+
+Swift can start with scene_catalogue, optional feature arguments,
+session construction, SDUI path selection and the row raster hooks.
+at_scene_catalogue takes vectors, scene_admission, native_hints,
+typography and images in that order. The output is a byte loan under
+the hook writer convention. For archive arguments the caller lends
+target, catalogue and piece spans plus the option bits. Publish argument
+spans in invocation order, preserving repeated flags. The build owns
+the argument bytes and the process completion.
+
+For the composite emitter the job owns AtSwiftHooks and all child
+stores. Resolve owner to one AtOwnerPolicy, image_events to one
+AtImageEvents, route_splits to ordered four-word rows and route_detents
+to (route ID, list of string spans) rows. Hold these loans through the
+last append. Pass load and error separately to the sources emitter.
+Windows takes the session flags and route lists described below.
+Its owner and effect emitters borrow the hooks and owner policy.
+Its app hook receives shared_delivery and ibex_carrier. Preserve
+the order of calls within SwiftHooks::emit. In a standalone check the
+caller may replay an absent provider's byte response at that position.
+It cannot use that response to claim the provider's selection logic.
+
+Use the existing controls writers with their start offset. Pass a
+fresh destination window to each seed stub, whose first byte is at
+zero. Swift decides the release and acceptance predicates before
+calling these writers. Advance the output cursor by the written length
+only on success. Record every unavailable cross-group call separately
+and use the real provider when it lands. No shared layout changes.
+
 ## State and publication
 
 | K owner | State, publication and release |
