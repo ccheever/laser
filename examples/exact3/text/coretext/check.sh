@@ -1,0 +1,26 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+source oracle/env.sh
+cmp vendor/base/text.lsrk ../../base/snapshot/006/text.lsrk
+echo "base text snapshot 006"
+cat vendor/base/text.lsrk *.lsrk >"$d/ct.lsrk"
+cd "$d"
+"$LASER" build ct.lsrk --release --lean --emit-abi . --static-lib libct.a >build.log
+grep 'CheckIr sites approved' build.log
+if [[ ${1:-} != bench ]]; then
+    bash "$src/oracle/replay.sh" | tee tests.json
+fi
+if [[ ${1:-} == k-only ]]; then exit; fi
+if [[ $(uname) == Darwin ]]; then
+    : "${RUST_TREE:?}"
+    (cd "$RUST_TREE" && cargo build --offline --locked --release -p exact-text-coretext --message-format=json) >links
+    rustc -O --edition=2021 --crate-type rlib --crate-name laser_ct ct.rs -Lnative=. -lstatic=ct
+    python3 "$src/oracle/link.py" "$src/oracle/record.rs" record
+    ./record "$@" | tee record.log
+    gzip -dc "$src/oracle/utf.bin.gz" | cmp - utf.bin
+    if [[ ${1:-} == bench ]]; then exit; fi
+else
+    echo 'Skipping Apple Core Text Rust oracle and integration'
+fi
+python3 "$src/oracle/evidence.py"

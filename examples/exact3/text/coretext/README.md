@@ -45,3 +45,10 @@ published arrays and both index mappings. Warm both paths and alternate
 optimized Rust and K in the same process. Report raw elapsed nanoseconds
 and live buffer capacities. The workload includes the K call boundary.
 It does not establish shipping performance for line layout.
+
+## Running
+
+Set RUST_TREE to the pinned Exact3 checkout and source the compiler
+environment. Run `./check.sh` on macOS, `./check.sh k-only` without Rust,
+or `./check.sh bench` for the UTF-16 comparison. The fixture design and
+limits are in [research.md](research.md). The crate itself is Apple-only.
