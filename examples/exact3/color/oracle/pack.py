@@ -4,7 +4,7 @@ import collections
 import json
 import os
 
-d = Path(os.environ["LANE_ROOT"]) / "scratch"
+d = Path(os.environ["COLOR_BUILD"])
 data = (d/"vectors.bin").read_bytes()
 pos = 0
 groups, ops, blocks = {}, collections.Counter(), []
