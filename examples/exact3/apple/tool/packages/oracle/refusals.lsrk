@@ -1,0 +1,9 @@
+pub fn test_at_frames() -> bool:
+	facets fuel
+	var b: FixedArray[u8,64]=fixed_new()
+	b[0]=8
+	if at_packages_registry(mode: 0, s: b"", edit dst: b.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_route_source(mode: 0, s: b"\x00", edit dst: b.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_url_schemes(s: b"\x01\x00\x00\x00", edit dst: b.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_url_schemes(s: b"\x00\x00\x00\x00\x01\x00\x00\x00\xff", edit dst: b.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	return b[0]==8

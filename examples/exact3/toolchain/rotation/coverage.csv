@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+toolchain/tests/trust_r38_edges.rs,1344,test,replayed,2,origin/labels.lsrk origin/scan.lsrk origin/floor.lsrk origin/stage.lsrk,"Four unchanged cases each reached K marker and scan operations. Rust drives the surrounding trust protocol."
+toolchain/tests/trust_rotation_crash.rs,1407,test,replayed,2,origin/labels.lsrk origin/scan.lsrk origin/floor.lsrk origin/stage.lsrk,"Three unchanged cases each reached K marker and scan operations. Rust injects crashes and checks disk state."

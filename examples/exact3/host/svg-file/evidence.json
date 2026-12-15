@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
@@ -25,7 +25,11 @@
       0
     ],
     [
-      "cargo test --offline --locked -p exact-svg-file --test calls",
+      "cargo test --offline --locked -p exact-svg-file --lib -- --exact css::wide_bounds",
+      0
+    ],
+    [
+      "cargo test --offline --locked -p exact-svg-file --test calls -- --show-output",
       0
     ],
     [
@@ -73,7 +77,15 @@
       0
     ],
     [
+      "cargo test --offline --locked -p exact-svg-file --lib -- --exact css::wide_bounds",
+      0
+    ],
+    [
       "cargo test --offline --locked -p exact-svg-file --test calls",
+      0
+    ],
+    [
+      "cargo test --offline --locked -p exact-svg-file --test calls -- --show-output",
       0
     ],
     [
@@ -89,17 +101,40 @@
       0
     ]
   ],
+  "base": {
+    "fields.lsrk": "006",
+    "number.lsrk": "006",
+    "order.lsrk": "006",
+    "radix.lsrk": "006",
+    "table.lsrk": "006",
+    "text.lsrk": "006"
+  },
   "rung1": {
-    "approved": 1430,
-    "residual": 927
+    "approved": 1431,
+    "residual": 933
   },
   "unicode_scalars": 1112064,
+  "wide_bounds": [
+    "css::wide_bounds"
+  ],
+  "stock_missing_calls": [
+    "decode",
+    "fmt",
+    "islands",
+    "natural",
+    "parse",
+    "read",
+    "root_tag",
+    "size",
+    "sniff",
+    "tokenize"
+  ],
   "document_tests": 14,
   "vectors": {
     "VECTOR": 54,
     "XML": 56,
-    "SIZE": 32,
-    "CSS": 24,
+    "SIZE": 35,
+    "CSS": 31,
     "FONT": 36,
     "VALUE": 37,
     "TREE": 64,
@@ -109,17 +144,20 @@
   },
   "rung2": {
     "ok": true,
-    "passed": 390,
+    "passed": 404,
     "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 57413.268
+    "failures": [],
+    "elapsed_ms": 40627.819
   },
-  "wasm": 390,
-  "mutations": 76,
+  "wasm": 404,
+  "mutations": 88,
   "followup_mutations": 92,
   "documents": {
     "compared": 88,
@@ -128,6 +166,53 @@
   "rung3": {
     "exact-svg-file": 30,
     "contract-lower": 205
+  },
+  "ffi_returns": {
+    "decode": [
+      "xml-2"
+    ],
+    "fmt": [
+      "display"
+    ],
+    "islands": [
+      "islands"
+    ],
+    "natural": [
+      "natural"
+    ],
+    "parse": [
+      "attribute",
+      "cascade",
+      "families",
+      "fixed",
+      "font_id",
+      "ids",
+      "index",
+      "inherit",
+      "limits",
+      "parse",
+      "patch_reply",
+      "presentation",
+      "publish",
+      "read",
+      "relative",
+      "sheet"
+    ],
+    "read": [
+      "read_attr"
+    ],
+    "root_tag": [
+      "xml-1"
+    ],
+    "size": [
+      "size"
+    ],
+    "sniff": [
+      "sniff"
+    ],
+    "tokenize": [
+      "xml-0"
+    ]
   },
   "generated": 1000000,
   "bypass": [

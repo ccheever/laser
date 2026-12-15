@@ -1,0 +1,22 @@
+// A validated image may occupy more than one ABI slice. Each window is
+// a contiguous span on one row. A zero count ends the traversal.
+record IdpWindow:
+	offset: u64
+	x: u32
+	y: u32
+	count: u32
+
+@export_abi
+pub fn idp_window(width, height: u32, region: IdpRegion, done: u64, limit: u32) -> IdpWindow:
+	let empty=IdpWindow(offset: 0, x: 0, y: 0, count: 0)
+	if region.x>=width or region.y>=height: return empty
+	let w=idp_bound(first: region.x, size: region.w, limit: width)-region.x
+	let h=idp_bound(first: region.y, size: region.h, limit: height)-region.y
+	if done>=as_u64(w)*as_u64(h): return empty
+	let col=as_u32(done%as_u64(w))
+	let x=region.x+col
+	let y=region.y+as_u32(done/as_u64(w))
+	var count=w-col
+	if count>limit: count=limit
+	if count>1073741823: count=1073741823
+	return IdpWindow(offset: as_u64(y)*as_u64(width)+as_u64(x), x:, y:, count:)

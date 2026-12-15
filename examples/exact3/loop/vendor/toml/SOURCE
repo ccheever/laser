@@ -1,0 +1,4 @@
+examples/exact3/base/toml at c0653f73d85c1c3270783c4682713e2210a4e1d4
+reader position diagnostic render projection map, unchanged.
+Siblings fields, number and text are ../base (snapshot 006), byte-identical to
+base/toml/vendor/base. Events use 16 words. Never mix with ../base/toml (13 words).

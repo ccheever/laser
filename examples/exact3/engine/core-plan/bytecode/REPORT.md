@@ -1,7 +1,8 @@
 # Core plan bytecode group
 
-Both assigned files have complete K implementations at differential
-rung 2. The integration check remains red on the pinned census.
+Both assigned files pass the differential check at rung 2. The
+unmodified census fails on the pinned Rust tree and the K overlay,
+so the full check exits 1.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
@@ -10,68 +11,72 @@ rung 2. The integration check remains red on the pinned census.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-code.rs contributes 1,000 lines and queries.rs contributes 209.
-K owns scanning, admission decisions, value domains, dependency
-ordering and static queries. Rust lends plan columns, buffers and
-callback implementations and converts the returned values. orders.lsrk
-implements DependencyOrder locally. No test files belong to this group.
+K owns the code.rs scanner, guard flow, clipboard predicates, value
+domains and ordering (1,000 lines), and the queries.rs command,
+scheduling, source and resource queries (209 lines). orders.lsrk
+implements DependencyOrder locally. The Rust adapter supplies plan
+columns, buffers and callbacks and constructs Rust return values.
+No Rust test files belong to this group. The coordinator handles
+the follow-up review.
 
-## Compiler refresh
+## Evidence
 
-- The release library and standalone Lean verification passed with
-  compiler 2f0700f0. Native compilation approved 592 sites and retained
-  963 residual checks.
-- Rust 1.100.1 reproduced all 3,358 committed results, including 3,091
-  operations on 410 plan projections, 149 scans, 94 guard calls and
-  24 guard flows. All 463 tests passed on optimized native, forced
-  checks with sanitizers, Pilot and wasm32. With four additional
-  private tests, 467/467 passed on each target. This is a sample of
-  fixtures and boundaries. It does not isolate every Rust test input.
-- The refresh fixed a resource query where equal UTF-8 names had
-  different pool indices. A test case with one row filtered
-  out now returns the first matching index. Alias tests also check
-  short and long spans and mismatches at both ends.
-- All 26 main and seven supplemental named faults failed replay.
-  kmutate sampled 40 changes in each of ten files. The first sweep
-  caught 293/400. Of the 107 survivors, 105 gained tests and two
-  have equivalence arguments in mutation-survivors.tsv. A second
-  query sweep caught 39/40, and a test now catches the remaining edit.
-  The final check rejected 108/108 exact edits, including alternate
-  sites for two ambiguous lines. These samples overlap.
-- All seven release scan pairs matched checksums. The median paired
-  K time was 1.473 times Rust. K used a 12,304-byte result loan.
-  The combined process peaked at 1,998,848 bytes RSS.
+A clean archive of 5b1959fac ran with compiler 91ed8193, Rust 1.100.1
+and Exact3 fa6a2bcc. The latest compiler in the lane environment
+supersedes Update 4. The standalone Lean verification passed. Lean
+approved 596 of 1,600 sites in the native archive. K retains 1,004
+runtime checks. The vendored text file matches base 006.
+
+- Fresh pinned Rust output matched 3,387 committed results. These
+  include 3,105 operations on 420 plan projections, 149 scan and
+  literal cases, 99 guard calls and 34 flow cases. They sample the
+  fixtures and boundaries. Individual Rust tests run separately
+  through the adapter.
+- The main suite passed 476/476 and the expanded suite passed 480/480
+  on optimized native, forced checks with ASan and UBSan, Pilot and
+  wasm32. The full run recorded rung2_exit 0. Use `./check.sh rung2`
+  for a process exit independent of the integration suites.
+- All 14 generated comparisons passed on one million inputs each.
+  Several read the same input streams. The runner also checked 427
+  malformed or out-of-range cases, three deep local stacks and
+  reversed resource sets up to 6,000 names. No tested input trapped
+  in K where Rust returned an answer.
+- All six adapter bypasses failed their specific comparisons. The
+  short-loan retry, persistent capacity refusal and trap probes passed.
+  The adapter bounds allocation retries and discards failed results.
+  A broken ABI contract still raises an error at the infallible Rust
+  interface.
+- The new kmutate sample across ten files detected 72/80 faults
+  initially. Six survivors gained regression tests and two have
+  equivalence arguments. The final check caught 29/29 named faults,
+  7/7 supplemental faults and 116/116 exact wasm32 edits. These
+  samples overlap. The first full run missed a disabled region
+  guard. Varying only the region flag now catches it.
+- All seven release scan pairs had identical checksums. The median
+  paired K/Rust time ratio was 1.394. The K output buffer used
+  12,304 bytes. Combined peak RSS was 2,048,000 bytes.
 - The repository gate passed all four steps, including 22/22 budget
-  tests and 1,637 reference checks with zero errors or unchecked
-  references.
+  tests and 2,089 references with zero errors or unchecked references.
+  A separate release build with an empty cache and both Rust tree
+  variables unset compiled both K modules successfully.
 
-## Blockers
+## Rung 3 blocker
 
-1. Both unmodified stock and K-backed Cargo runs recorded 457 passes
-   and one failure in exact-core-plan, plus 35 passes and 17 ignored
-   in exact-core-cost. Every named outcome and the census bytes
-   matched. Both runs exited 101 at tests/census.rs:344 in
-   app_and_declared_fixture_plans. The group check exited 1. The
-   pinned ledger expects 81 apps and 101 plans. Both runs found
-   83 and 103, including frame and web-fixture/routes/appearance.
-   This failure prevents rung 3.
+The stock and K-backed Cargo suites each exited 101. exact-core-plan
+had 457 passes and one failure. The dependent exact-core-cost had 35
+passes and 17 ignored tests. Every test name and outcome matched.
+Both census files were byte-identical. The ledger expects 81 apps and
+101 plans. Both candidates contain 83 apps and 103 plans, including
+frame and web-fixture/routes/appearance. The sole failing test is
+app_and_declared_fixture_plans at tests/census.rs:344.
 
-   ```
-   census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
-   ```
+```
+census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
+```
 
-2. The shared parent coverage.csv has duplicate entries for
-   both paths. The group coverage.csv and parent now agree on status.
-   NOTES.md asks the lead to remove the parent copies under R6.
+The next integration run needs a consistent upstream fixture ledger.
+The pinned Rust sources and expectations remain unchanged.
 
-3. At 9a723f226 the parent join rejects SC_NONE from sites and native
-   even when bytecode is omitted. The same two groups also define
-   sc_flag. Choosing one copy exposes missing decimal, layout and
-   radix definitions. The corrected scratch graph passed all seven
-   steps, including verification, both owners and full linking.
-   NOTES.md records the exact manifest selections for the lead.
-   No shared file was edited by this lane.
-
-The bytecode directory holds coverage.csv, evidence.json for the full
-check, research.md for reproduction and limits, baseline-refresh.txt
-for raw scan timings and join-probe-synced.json for the scratch build.
+The bytecode directory contains AUDIT-RESPONSE.md for the findings,
+evidence.json for the full run, baseline-audit.txt for scan timings,
+coverage.csv for the claims and research.md for methods and limits.

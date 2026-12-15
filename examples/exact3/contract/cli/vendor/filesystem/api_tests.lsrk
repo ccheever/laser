@@ -101,3 +101,149 @@ pub fn test_fs_boundary_receipts() -> bool:
 	if too_big.err!=10012 or not fs_eq(b:, p: too_big.detail, s: b"file `f` exceeds 1-byte read limit"): return false
 	let empty=fs_probe(op: 6, arg: 0, name: b"", log: all.take(24), edit b:)
 	return empty.err==0 and empty.b==0 and empty.c==1
+
+pub fn test_fs_lock_lifetime() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 66]=fixed_new()
+	rows[0]=23
+	rows[6]=24
+	rows[18]=25
+	rows[26]=32768
+	rows[60]=1
+	let log=rows.as_slice()
+	var session=FsSession(held: fs_unheld(), base: 0, again: false)
+	let acquired=fs_api(edit session:, op: 16, fd: 11, arg: 0, limit: 0, name: b"d/.lock", aux: b"", data: b"", token: b"x", log:, edit b:, pid: 7, mac: false)
+	if acquired.err!=0 or session.base==0 or not fs_eq(b:, p: acquired.a, s: b"d/exact.json"): return false
+	let check=fs_api(edit session:, op: 17, fd: 11, arg: 0, limit: 0, name: b"", aux: b"", data: b"", token: b"", log: log.take(0), edit b:, pid: 7, mac: false)
+	if check.op!=7 or check.fd!=11: return false
+	let release=fs_api(edit session:, op: 18, fd: 11, arg: 0, limit: 0, name: b"", aux: b"", data: b"", token: b"", log: log.take(0), edit b:, pid: 7, mac: false)
+	return release.op==3 and release.fd==25
+
+pub fn test_fs_api_failures() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 18]=fixed_new()
+	rows[0]=7
+	rows[7]=2
+	let log=rows.as_slice()
+	let root=fs_probe(op: 1, arg: 0, name: b"/child", log: log.take(0), edit b:)
+	if root.b!=(FS_DIR|FS_PATH|FS_SAFE) or root.detail!=0: return false
+	let escape=fs_probe(op: 1, arg: 0, name: b"/..", log: log.take(6), edit b:)
+	if escape.op!=3 or escape.fd!=7: return false
+	let bad=fs_probe(op: 9, arg: 0, name: b"a\x00b", log: log.take(0), edit b:)
+	if bad.err!=10004: return false
+	let miss=fs_probe(op: 19, arg: 0, name: b"{\"op\":\"get\",\"path\":\"a\"}", log:, edit b:)
+	if miss.op!=18 or miss.fd!=2: return false
+	let page=fs_probe(op: 19, arg: 0, name: b"{\"op\":\"tree\",\"paths\":[\"x/y\"]}", log:, edit b:)
+	if page.op!=18 or page.fd!=2: return false
+	var io=fs_init(1)
+	io.err=FS_MORE
+	let changed=fs_api_error(edit io:, edit b:)
+	return not changed and io.top==8 and io.detail==0
+
+pub fn test_fs_posix_refusals() -> bool:
+	facets no_gc, fuel
+	if not fs_mac_alias(b"/var") or not fs_mac_alias(b"/tmp") or not fs_mac_alias(b"/etc"): return false
+	if fs_mac_alias(b"/va") or fs_mac_alias(b"/varx"): return false
+	var x=fs_empty()
+	var y=fs_empty()
+	y.ino=1
+	if fs_same(x:, y:): return false
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 12]=fixed_new()
+	rows[0]=45
+	rows[8]=16384
+	let log=rows.as_slice()
+	let failed=fs_probe(op: 4, arg: 0, name: b"a", log:, edit b:)
+	if failed.op!=3 or failed.fd!=45: return false
+	var io=fs_init(1)
+	let p=fs_text(edit io:, edit b:, s: b"\xff")
+	var names: Arena[u32]=arena_new(0)
+	if fs_entry(edit io:, b:, edit names:, start: 0, leaf: p, limit: 1) or io.err!=10013: return false
+	let q=fs_entry(edit io:, b:, edit names:, start: 0, leaf: 0, limit: 1)
+	if q or names.len!=0: return false
+	io.err=0
+	let read=fs_read_fd(edit io:, log: log.take(0), cap: b.len, fd: 10, limit: 2)
+	if io.op!=8 or io.b!=2: return false
+	var error: FixedArray[u64, 6]=fixed_new()
+	error[1]=5
+	io=fs_init(1)
+	let result=fs_call(edit io:, log: error.as_slice(), op: 2, fd: 0, a: 0, b: 0, c: 0, d: 0)
+	return result==FS_NONE and io.err==5
+
+pub fn test_fs_directory_records() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 36]=fixed_new()
+	rows[0]=24
+	rows[12]=1
+	rows[32]=4096
+	let all=rows.as_slice()
+	let input=fs_probe(op: 6, arg: 1, name: b"", log: all.take(12), edit b:)
+	b[input.a]=97
+	let list=fs_probe(op: 6, arg: 1, name: b"", log: all.take(30), edit b:)
+	if list.err!=0 or list.b!=1 or list.c!=0: return false
+	if not fs_eq(b:, p: b.read_u32_le(list.a), s: b"a"): return false
+	let special=fs_probe(op: 15, arg: 0, name: b"", log: all, edit b:)
+	if special.err!=10029: return false
+	var tiny: FixedArray[u8, 30]=fixed_new()
+	tiny[input.a]=97
+	let need=fs_probe(op: 15, arg: 0, name: b"", log: all, edit b: tiny.as_mut_slice())
+	return need.op==1 and need.err==FS_MORE and need.a==36
+
+pub fn test_fs_descent_failure() -> bool:
+	facets no_gc, fuel
+	var io=fs_init(1)
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 6]=fixed_new()
+	let log=rows.as_slice()
+	var names: Arena[u32]=arena_new(0)
+	var stack: Arena[FsFrame]=arena_new(16)
+	let frame=FsFrame(dir: 11, prefix: 0, at: 0, end: 0)
+	if not stack.push(frame): return false
+	io.err=13
+	if fs_enter(edit io:, log:, edit b:, edit names:, edit stack:, child: FS_NONE, prefix: 0): return false
+	if io.err!=13 or io.pos!=0 or stack.len!=1: return false
+	io.err=0
+	if fs_enter(edit io:, log:, edit b:, edit names:, edit stack:, child: 42, prefix: 0): return false
+	let plan=fs_copy_plan(root: 42, path: 72)
+	return io.err==FS_FULL and io.pos==6 and stack.len==1 and not plan.immutable and plan.sync
+
+pub fn test_fs_quota_overflow() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 60]=fixed_new()
+	rows[0]=24
+	for i in 0..<3:
+		rows[12+i*6]=1
+		rows[44+i*6]=32768
+		let at=fs_probe(op: 15, arg: 0, name: b"", log: rows.as_slice().take(12+i*6), edit b:)
+		if at.op!=12: return false
+		b[at.a]=as_u8(97+i)
+	rows[45]=9223372036854775807
+	rows[51]=9223372036854775807
+	rows[57]=1
+	let exact=fs_probe(op: 15, arg: 0, name: b"", log: rows.as_slice(), edit b:)
+	if exact.err!=0 or exact.limit!=FS_MAX: return false
+	rows[57]=2
+	let over=fs_probe(op: 15, arg: 0, name: b"", log: rows.as_slice(), edit b:)
+	return over.err==10030
+
+pub fn test_fs_leaf_keeps_primary() -> bool:
+	facets no_gc, fuel
+	var io=fs_init(1)
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var rows: FixedArray[u64, 6]=fixed_new()
+	var js: Arena[FsNode]=arena_new(0)
+	let b=buf.as_mut_slice()
+	let leaf=fs_text(edit io:, edit b:, s: b"bad\x00name")
+	io.err=13
+	let remaining=fs_leaf(edit io:, log: rows.as_slice(), edit b:, edit js:, obj: 0, mode: 1, dir: 10, leaf:, path: leaf, left: 3)
+	return io.err==13 and remaining==3 and io.pos==0

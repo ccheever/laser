@@ -31,3 +31,22 @@ pub fn test_ibx_stop() -> bool:
 	if ibx_pump(edit steps: steps.as_mut_slice(),answer: 2)!=6: return false
 	steps[0]=4
 	return ibx_pump(edit steps: steps.as_mut_slice(),answer: 2)==7 and steps[1]==0
+
+@export_abi
+pub fn test_ibx_turn_args() -> bool:
+	if ibx_arguments(count: 1,op: true,text: true)!=7 or ibx_arguments(count: 2,op: true,text: true)!=2: return false
+	if ibx_arguments(count: 2,op: false,text: true)!=7 or ibx_arguments(count: 2,op: true,text: false)!=7: return false
+	return ibx_arguments(count: 3,op: true,text: true)==2
+
+@export_abi
+pub fn test_ibx_invalid_pump_storage() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u64,1]=fixed_new()
+	var extra: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	if ibx_pump(edit steps: short.as_mut_slice(),answer: 0)!=9: return false
+	if ibx_pump(edit steps: extra.as_mut_slice(),answer: 0)!=9: return false
+	if ibx_turn_text(key: 11,edit dst: dst.as_mut_slice())!=0: return false
+	if ibx_turn_text(key: 12,edit dst: dst.as_mut_slice())==0: return false
+	if ibx_turn_text(key: 8,edit dst: dst.as_mut_slice())==0: return false
+	return ibx_install(stage: 5,fault: false)==6

@@ -1,0 +1,144 @@
+// A press frame: `buffered` rows named <first>000.. for `player`, then a
+// queue of `queued` events of kind `tag` named <second>000.., each at tick 5.
+fn gc_events_test_press_frame(edit dst: Slice[u8], buffered, queued: u32, player: u8, tag, first, second: u32) -> u32:
+	var pos=gc_events_word(edit dst:, at: 0, value: buffered)
+	for i in 0..<buffered:
+		dst[pos]=player
+		pos=gc_events_word(edit dst:, at: pos+1, value: 4)
+		dst[pos]=as_u8(first)
+		dst[pos+1]=as_u8(48+i/100)
+		dst[pos+2]=as_u8(48+(i/10)%10)
+		dst[pos+3]=as_u8(48+i%10)
+		pos=gc_events_tick(edit dst:, at: pos+4, tick: 0)
+	pos=gc_events_word(edit dst:, at: pos, value: queued)
+	for i in 0..<queued:
+		pos=gc_events_tick(edit dst:, at: pos, tick: 5)
+		dst[pos]=player
+		pos=gc_events_word(edit dst:, at: pos+1, value: tag)
+		pos=gc_events_word(edit dst:, at: pos, value: 4)
+		dst[pos]=as_u8(second)
+		dst[pos+1]=as_u8(48+i/100)
+		dst[pos+2]=as_u8(48+(i/10)%10)
+		dst[pos+3]=as_u8(48+i%10)
+		pos+=4
+	return pos
+
+// Rust refuses a press only when the player already has 256 distinct
+// buffered or queued names and this name is not one of them.
+pub fn test_gc_events_queue_press_limit() -> bool:
+	var f: FixedArray[u8, 8192]=fixed_new()
+	var n=gc_events_test_press_frame(edit dst: f.as_mut_slice(), buffered: 256, queued: 0, player: 7, tag: 0, first: 98, second: 113)
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"x", fault: 0)!=1: return false
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"b100", fault: 0)!=0: return false
+	if gc_input_check_press(src: f.as_slice().take(n), player: 8, name: b"x", fault: 0)!=0: return false
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"x", fault: 9)!=0: return false
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"\xff", fault: 9)!=3: return false
+	n=gc_events_test_press_frame(edit dst: f.as_mut_slice(), buffered: 257, queued: 0, player: 7, tag: 0, first: 98, second: 113)
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"x", fault: 0)!=1: return false
+	n=gc_events_test_press_frame(edit dst: f.as_mut_slice(), buffered: 255, queued: 0, player: 7, tag: 0, first: 98, second: 113)
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"x", fault: 0)!=0: return false
+	n=gc_events_test_press_frame(edit dst: f.as_mut_slice(), buffered: 128, queued: 128, player: 7, tag: 0, first: 98, second: 113)
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"x", fault: 0)!=1: return false
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"q127", fault: 0)!=0: return false
+	n=gc_events_test_press_frame(edit dst: f.as_mut_slice(), buffered: 128, queued: 127, player: 7, tag: 0, first: 98, second: 113)
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"x", fault: 0)!=0: return false
+	// Queued names that repeat buffered ones count once.
+	n=gc_events_test_press_frame(edit dst: f.as_mut_slice(), buffered: 200, queued: 56, player: 7, tag: 0, first: 98, second: 98)
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"x", fault: 0)!=0: return false
+	// A smaller name after larger ones is a new name, not a repeat.
+	n=gc_events_test_press_frame(edit dst: f.as_mut_slice(), buffered: 200, queued: 56, player: 7, tag: 0, first: 98, second: 97)
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"x", fault: 0)!=1: return false
+	// Only queued presses count, not releases.
+	n=gc_events_test_press_frame(edit dst: f.as_mut_slice(), buffered: 0, queued: 256, player: 7, tag: 1, first: 98, second: 113)
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"x", fault: 0)!=0: return false
+	n=gc_events_test_press_frame(edit dst: f.as_mut_slice(), buffered: 0, queued: 256, player: 7, tag: 0, first: 98, second: 113)
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"x", fault: 0)!=1: return false
+	// Malformed storage at each read and after the last row.
+	n=gc_events_test_press_frame(edit dst: f.as_mut_slice(), buffered: 2, queued: 1, player: 7, tag: 0, first: 98, second: 113)
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"x", fault: 0)!=0: return false
+	f[0]=3
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"x", fault: 0)!=3: return false
+	f[0]=2
+	f[9]=255
+	if gc_input_check_press(src: f.as_slice().take(n), player: 7, name: b"x", fault: 0)!=3: return false
+	f[9]=98
+	if gc_input_check_press(src: f.as_slice().take(n-1), player: 7, name: b"x", fault: 0)!=3: return false
+	if gc_input_check_press(src: f.as_slice().take(37), player: 7, name: b"x", fault: 0)!=3: return false
+	if gc_input_check_press(src: f.as_slice().take(42), player: 7, name: b"x", fault: 0)!=3: return false
+	// Two rows announced, one present: the player byte of the second is missing.
+	if gc_input_check_press(src: f.as_slice().take(21), player: 7, name: b"x", fault: 0)!=3: return false
+	f[n]=0
+	return gc_input_check_press(src: f.as_slice().take(n+1), player: 7, name: b"x", fault: 0)==3
+
+pub fn test_gc_events_queue_rank() -> bool:
+	let ticks: FixedArray[u64, 4]=fixed_new()
+	var t=ticks
+	t[0]=1
+	t[1]=2
+	t[2]=2
+	t[3]=3
+	var tags: FixedArray[u8, 4]=fixed_new()
+	tags[0]=4
+	tags[1]=0
+	tags[2]=4
+	tags[3]=4
+	if gc_events_insertion(ticks: t.as_slice(), tags: tags.as_slice(), tick: 2)!=8589934595: return false
+	if gc_events_insertion(ticks: t.as_slice(), tags: tags.as_slice(), tick: 0)!=0: return false
+	if gc_events_insertion(ticks: t.as_slice(), tags: tags.as_slice(), tick: 3)!=12884901892: return false
+	if gc_events_insertion(ticks: t.as_slice(), tags: tags.as_slice().take(3), tick: 3)!=18446744073709551615: return false
+	// Superseding needs every key equal and no seeded fault 14.
+	if not gc_events_supersedes(at: 1, other: 1, player: 2, owner: 2, view: 3, old_view: 3, slot: 0, old_slot: 0, fault: 13): return false
+	if not gc_events_supersedes(at: 1, other: 1, player: 2, owner: 2, view: 3, old_view: 3, slot: 0, old_slot: 0, fault: 15): return false
+	if gc_events_supersedes(at: 1, other: 1, player: 2, owner: 2, view: 3, old_view: 3, slot: 0, old_slot: 0, fault: 14): return false
+	if gc_events_supersedes(at: 1, other: 1, player: 2, owner: 3, view: 3, old_view: 3, slot: 0, old_slot: 0, fault: 0): return false
+	if gc_events_supersedes(at: 1, other: 1, player: 2, owner: 2, view: 3, old_view: 4, slot: 0, old_slot: 0, fault: 0): return false
+	return not gc_events_supersedes(at: 2, other: 1, player: 2, owner: 2, view: 3, old_view: 3, slot: 0, old_slot: 0, fault: 0)
+
+// A queue of one pointer or contact event at tick 0 for player 80.
+fn gc_events_test_pointer_queue(edit dst: Slice[u8], tag, slot, view, phase: u32) -> u32:
+	var pos=gc_events_word(edit dst:, at: 0, value: 1)
+	pos=gc_events_tick(edit dst:, at: pos, tick: 0)
+	dst[pos]=80
+	pos=gc_events_word(edit dst:, at: pos+1, value: tag)
+	if tag==7: pos=gc_events_word(edit dst:, at: pos, value: slot)
+	for i in 0..<16: dst[pos+i]=as_u8(65+i)
+	pos=gc_events_word(edit dst:, at: pos+16, value: view)
+	pos=gc_events_word(edit dst:, at: pos, value: phase)
+	dst[pos]=0
+	return pos+1
+
+pub fn test_gc_events_queue_anchor_bounds() -> bool:
+	var q: FixedArray[u8, 64]=fixed_new()
+	var a: FixedArray[u8, 8]=fixed_new()
+	let prev=b"12345678"
+	// Down copies the position, Move keeps the previous, Up and Cancel clear it.
+	var n=gc_events_test_pointer_queue(edit dst: q.as_mut_slice(), tag: 3, slot: 0, view: 9, phase: 0)
+	if gc_sim_contact_anchor(queue: q.as_slice().take(n), previous: prev, tick: 0, player: 80, view: 9, edit dst: a.as_mut_slice())!=8 or a[0]!=65: return false
+	if gc_sim_contact_anchor(queue: q.as_slice().take(n), previous: prev, tick: 0, player: 80, view: 9, edit dst: a.as_mut_slice().take_mut(7))!=GC_EVENTS_BAD: return false
+	if gc_sim_contact_anchor(queue: q.as_slice().take(n), previous: prev, tick: 0, player: 80, view: 8, edit dst: a.as_mut_slice())!=8 or a[0]!=49: return false
+	if gc_sim_slot_anchor(queue: q.as_slice().take(n), previous: prev, tick: 0, player: 80, view: 9, slot: 0, edit dst: a.as_mut_slice())!=8 or a[0]!=49: return false
+	n=gc_events_test_pointer_queue(edit dst: q.as_mut_slice(), tag: 3, slot: 0, view: 9, phase: 1)
+	if gc_sim_contact_anchor(queue: q.as_slice().take(n), previous: prev, tick: 0, player: 80, view: 9, edit dst: a.as_mut_slice())!=8 or a[0]!=49: return false
+	n=gc_events_test_pointer_queue(edit dst: q.as_mut_slice(), tag: 3, slot: 0, view: 9, phase: 2)
+	if gc_sim_contact_anchor(queue: q.as_slice().take(n), previous: prev, tick: 0, player: 80, view: 9, edit dst: a.as_mut_slice())!=0: return false
+	n=gc_events_test_pointer_queue(edit dst: q.as_mut_slice(), tag: 3, slot: 0, view: 9, phase: 3)
+	if gc_sim_contact_anchor(queue: q.as_slice().take(n), previous: prev, tick: 0, player: 80, view: 9, edit dst: a.as_mut_slice())!=0: return false
+	// A contact answers only for its own slot and view.
+	n=gc_events_test_pointer_queue(edit dst: q.as_mut_slice(), tag: 7, slot: 1, view: 9, phase: 0)
+	if gc_sim_slot_anchor(queue: q.as_slice().take(n), previous: prev, tick: 0, player: 80, view: 9, slot: 1, edit dst: a.as_mut_slice())!=8 or a[0]!=65: return false
+	if gc_sim_slot_anchor(queue: q.as_slice().take(n), previous: prev, tick: 0, player: 80, view: 9, slot: 0, edit dst: a.as_mut_slice())!=8 or a[0]!=49: return false
+	if gc_sim_slot_anchor(queue: q.as_slice().take(n), previous: prev, tick: 0, player: 80, view: 8, slot: 1, edit dst: a.as_mut_slice())!=8 or a[0]!=49: return false
+	if gc_sim_contact_anchor(queue: q.as_slice().take(n), previous: prev, tick: 0, player: 80, view: 9, edit dst: a.as_mut_slice())!=8 or a[0]!=49: return false
+	if gc_sim_slot_anchor(queue: q.as_slice().take(n), previous: prev, tick: 0, player: 80, view: 9, slot: 2, edit dst: a.as_mut_slice())!=GC_EVENTS_BAD: return false
+	if gc_sim_slot_anchor(queue: q.as_slice().take(n), previous: b"", tick: 0, player: 80, view: 9, slot: 1, edit dst: a.as_mut_slice())!=8: return false
+	// Contacts are events of the queue like any other.
+	var f: FixedArray[u8, 72]=fixed_new()
+	let m=gc_events_test_pointer_queue(edit dst: f.as_mut_slice().tail_mut(4), tag: 7, slot: 1, view: 9, phase: 0)
+	if gc_input_check_press(src: f.as_slice().take(m+4), player: 80, name: b"x", fault: 0)!=0: return false
+	if gc_events_pending_reserved(f.as_slice().tail(4).take(m))!=0: return false
+	// Without a destination of eight bytes nothing is answered.
+	n=gc_events_test_pointer_queue(edit dst: q.as_mut_slice(), tag: 3, slot: 0, view: 9, phase: 0)
+	if gc_sim_contact_anchor(queue: q.as_slice().take(n), previous: b"", tick: 0, player: 80, view: 8, edit dst: a.as_mut_slice().take_mut(7))!=GC_EVENTS_BAD: return false
+	// A refusal in the queue comes after the whole scan.
+	if gc_events_pending_reserved(b"\x01\x00\x00\x00\x00\x00\x00")!=2: return false
+	return gc_sim_contact_anchor(queue: q.as_slice().take(n-1), previous: prev, tick: 0, player: 80, view: 9, edit dst: a.as_mut_slice())==GC_EVENTS_BAD

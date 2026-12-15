@@ -1,0 +1,4 @@
+// tests/it/vocab.rs, an_empty_symbol_name_is_no_symbol.
+// Reduced call site. The driver must supply cli_compile before bake and runner.
+pub fn cli_v_repro_symbol() -> u32:
+	return cli_compile(b"component App\n  view\n    image \"symbol:\"\n")

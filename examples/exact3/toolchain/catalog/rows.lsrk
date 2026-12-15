@@ -1,0 +1,54 @@
+from "catalog_history.lsrk" import xtc_history_link
+from "number.lsrk" import base_integer
+
+// Offsets include the initial zero. Repeating a commit withdraws the
+// open interval since its nearest predecessor. Process the intervals
+// backwards so a covered suffix is never written twice.
+@export_abi
+pub fn xtc_catalog_step(commits: Slice[u8],offsets: Slice[u32],edit withdrawn: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if offsets.len==0 or offsets.len-1!=withdrawn.len: return false
+	if offsets[0]!=0 or offsets[withdrawn.len]!=commits.len: return false
+	for i in 0..<withdrawn.len:
+		if offsets[i]>offsets[i+1]: return false
+		withdrawn[i]=0
+	return xtc_history_link(commits:,offsets:,edit withdrawn:)
+
+@export_abi
+pub fn xtc_catalog_number(raw: Slice[u8],edit value: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if raw.len==0 or raw[0]==43 or (raw.len>1 and raw[0]==48): return false
+	return base_integer(s: raw,is_signed: false,edit dst: value)==0
+
+@export_abi
+pub fn xtc_catalog_digest(raw: Slice[u8],edit digest: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if digest.len!=32: return false
+	return xtc_release_decode(s: raw,edit dst: digest)
+
+// 0 means accepted, otherwise return the exact refusal length. Compare
+// positive differences to avoid overflowing the clock-skew allowance.
+@export_abi
+pub fn xtc_catalog_validity(issued,expires,window: u64,check: bool,now: u64,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<128: return 255
+	if expires<=issued:
+		return as_u32(xtc_wire_add(edit dst:,p: 0,s: b"catalog expires_at must be after issued_at"))
+	let span=expires-issued
+	if span>window:
+		var n=xtc_wire_add(edit dst:,p: 0,s: b"catalog validity window ")
+		n=xtc_wire_nat(edit dst:,p: n,value: span)
+		n=xtc_wire_add(edit dst:,p: n,s: b" exceeds root.max_targets_validity ")
+		return as_u32(xtc_wire_nat(edit dst:,p: n,value: window))
+	if check and now>expires and now-expires>300:
+		var n=xtc_wire_add(edit dst:,p: 0,s: b"catalog expired at ")
+		n=xtc_wire_nat(edit dst:,p: n,value: expires)
+		n=xtc_wire_add(edit dst:,p: n,s: b" (now ")
+		n=xtc_wire_nat(edit dst:,p: n,value: now)
+		return as_u32(xtc_wire_add(edit dst:,p: n,s: b")"))
+	if check and issued>now and issued-now>300:
+		var n=xtc_wire_add(edit dst:,p: 0,s: b"catalog issued_at ")
+		n=xtc_wire_nat(edit dst:,p: n,value: issued)
+		n=xtc_wire_add(edit dst:,p: n,s: b" is ahead of clock ")
+		return as_u32(xtc_wire_nat(edit dst:,p: n,value: now))
+	return 0

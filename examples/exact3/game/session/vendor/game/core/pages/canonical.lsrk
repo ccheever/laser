@@ -79,7 +79,7 @@ fn gc_pages_reject(edit p: Slice[u64], m: GcPagedMap, status, at: u32) -> GcPage
 @export_abi
 pub fn gc_paged_map_decode(edit p: Slice[u64], src: Slice[u8], layout: u32, set_only: bool) -> GcPagesLoad:
 	facets fuel
-	if src.len<4: return GcPagesLoad(index: 0, rows: 0, status: 1, at: 0)
+	if src.len<4: return GcPagesLoad(index: 0, rows: 0, status: 1, at: src.len)
 	let n=src.read_u32_le(0)
 	if n>src.len-4: return GcPagesLoad(index: 0, rows: 0, status: 2, at: 0)
 	let m=gc_pages_create(edit p:, set_only:)
@@ -88,23 +88,39 @@ pub fn gc_paged_map_decode(edit p: Slice[u64], src: Slice[u8], layout: u32, set_
 	var last: u64=0
 	for i in 0..<n:
 		let start=at
-		if src.len-at<4: return gc_pages_reject(edit p:, m:, status: 1, at:)
+		if src.len-at<4: return gc_pages_reject(edit p:, m:, status: 1, at: src.len)
 		var word=src.read_u32_le(at)
 		if layout==1: word=word^2147483648
 		var key=as_u64(word)
 		at=at+4
 		if layout==2:
-			if src.len-at<4: return gc_pages_reject(edit p:, m:, status: 1, at:)
+			if src.len-at<4: return gc_pages_reject(edit p:, m:, status: 1, at: src.len)
 			key=(key<<32)|as_u64(src.read_u32_le(at))
 			at=at+4
 		if not gc_pages_strict(previous: i!=0, order: gc_pages_order(x: last, y: key)):
 			return gc_pages_reject(edit p:, m:, status: 3, at: start)
 		var value: u32=0
 		if not set_only:
-			if src.len-at<4: return gc_pages_reject(edit p:, m:, status: 1, at:)
+			if src.len-at<4: return gc_pages_reject(edit p:, m:, status: 1, at: src.len)
 			value=src.read_u32_le(at)
 			at=at+4
 		let r=gc_paged_map_insert(edit p:, m:, key:, value:)
 		if r.status!=0: return gc_pages_reject(edit p:, m:, status: 4, at: start)
 		last=key
 	return GcPagesLoad(index: m.index, rows: m.rows, status: 0, at:)
+
+// The byte decoder has no Rust Reader to render its public errors.
+fn gc_pages_error_text(head, tail: Slice[u8], at: u32, edit dst: Slice[u8]) -> u32:
+	var digits: FixedArray[u8, 10]=fixed_new()
+	let n=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(at))
+	if dst.len<head.len+n+tail.len: return 0
+	let i=gd_copy(edit dst:, at: 0, src: head)
+	let j=gd_copy(edit dst:, at: i, src: digits.as_slice().take(n))
+	return gd_copy(edit dst:, at: j, src: tail)
+
+@export_abi
+pub fn gc_pages_decode_error(status, at: u32, edit dst: Slice[u8]) -> u32:
+	if status==1: return gc_pages_error_text(head: b"the bytes end at offset ", tail: b", inside a value", at:, edit dst:)
+	if status==2: return gc_pages_error_text(head: b"offset ", tail: b" does not hold a count within the bytes", at:, edit dst:)
+	if status==3: return gc_pages_error_text(head: b"offset ", tail: b" does not hold paged keys must be unique and ascending; save the map in key order", at:, edit dst:)
+	return 0

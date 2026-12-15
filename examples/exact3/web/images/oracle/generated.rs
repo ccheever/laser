@@ -196,7 +196,7 @@ fn main() {
     }
     println!(
         "{}",
-        serde_json::json!({"seed":0x5c11,"literal":{"accepted":literals,"refused":1_000_000-literals},
+        serde_json::json!({"hashed_bytes":stream_cases(),"seed":0x5c11,"literal":{"accepted":literals,"refused":1_000_000-literals},
         "resource":{"accepted":values,"refused":1_000_000-values},"paths":{"accepted":paths,"refused":0},"quotes":quoted,"collections":collections,"cache_hits":lookups})
     );
 }
@@ -258,4 +258,41 @@ fn index_case(input: &str, suffix: &str) -> usize {
         "miss {mentioned:?}"
     );
     keys.len()
+}
+
+// Compare both SHA padding branches and the u32 byte-count crossing.
+// Reuse the same 1 MiB slab. The digest covers every byte in order.
+fn stream_cases() -> u64 {
+    use sha2::{Digest, Sha256};
+    let mut dst = std::fs::File::create(std::env::args_os().nth(2).unwrap()).unwrap();
+    let data: Vec<u8> = (0..1 << 20).map(|i| (i % 251) as u8).collect();
+    for size in [
+        0, 1, 55, 56, 63, 64, 65, 119, 120, 127, 128, 129, 191, 192, 193,
+    ] {
+        let bytes = &data[..size];
+        for cut in (0..=size).step_by(64) {
+            writeln!(dst, "{size}\t{cut}\t{:x}", Sha256::digest(bytes)).unwrap();
+        }
+    }
+    let mut words = [0; 8];
+    let mut digest = [0; 64];
+    let mut hash = Sha256::new();
+    let mut offset = 0u64;
+    let end = (1u64 << 32) + 57;
+    while offset < end {
+        let bytes = &data[..(end - offset).min(data.len() as u64) as usize];
+        let next = offset + bytes.len() as u64;
+        hash.update(bytes);
+        assert_eq!(
+            plan::web_assets_chunk(bytes, offset, next == end, &mut words, &mut digest).unwrap(),
+            0,
+            "chunk at {offset}"
+        );
+        offset = next;
+    }
+    assert_eq!(
+        std::str::from_utf8(&digest).unwrap(),
+        format!("{:x}", hash.finalize())
+    );
+    offset
 }

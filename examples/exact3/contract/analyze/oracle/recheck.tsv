@@ -1,0 +1,23 @@
+file	line	before	after	replay
+actions.lsrk	83	if next==0 and suggest: return link	if false: return link	FAIL test_missing_then_target
+actions.lsrk	94	if next!=0:	if true:	FAIL test_terminal_frame
+actions.lsrk	135	if target==0 and suggest: return key	if false: return key	FAIL test_missing_scheduled_target
+actions.lsrk	178	if cycle or ca_tag(x:, i: key)==CA_THEN:	if true:	FAIL test_empty_action_name
+candidate.lsrk	9	if t==CA_ARGS:	if false:	equivalent (mutation-survivors.tsv)
+chords.lsrk	56	if not sibling or (seen&m)==0:	if sibling or (seen&m)==0:	MISMATCH 1582 15
+chords.lsrk	90	if x[j]<48 or x[j]>57: return 0	if false: return 0	MISMATCH 1575 13
+chords.lsrk	171	while j<key:	while j<=key:	equivalent (mutation-survivors.tsv)
+clock.lsrk	53	return true	return false	equivalent (mutation-survivors.tsv)
+events.lsrk	10	if b-a==ca_len(x:, i:):	if true:	equivalent (mutation-survivors.tsv)
+events.lsrk	51	else if control==3:	else if control!=3:	equivalent (mutation-survivors.tsv)
+events.lsrk	55	if n<64:	if n<=64:	equivalent (mutation-survivors.tsv)
+facts.lsrk	46	return true	return false	equivalent (mutation-survivors.tsv)
+footprint.lsrk	39	if ca_focus(x:, i: j): w[12]=w[12]|1	if false: w[12]=w[12]|1	equivalent (mutation-survivors.tsv)
+limits.lsrk	26	for j in 0..<6:	for j in 0..<7:	equivalent (mutation-survivors.tsv)
+rereads.lsrk	175	if depth+4>x.len: return CA_FULL	if false: return CA_FULL	equivalent (mutation-survivors.tsv)
+sets.lsrk	89	if a!=0: pending=w[a+19]	if true: pending=w[a+19]	equivalent (mutation-survivors.tsv)
+tree.lsrk	21	if i==0: return 1	if false: return 1	FAIL test_absent_fields
+tree.lsrk	25	if i==0: return 0	if false: return 0	FAIL test_absent_fields
+tree.lsrk	79	if p>d.len or d.len-p<4: return CA_FULL	if p>=d.len or d.len-p<4: return CA_FULL	equivalent (mutation-survivors.tsv)
+values.lsrk	52	if a<7 or b<7: return false	if a<7 or b<=7: return false	equivalent (mutation-survivors.tsv)
+values.lsrk	60	if ca_len(x:, i: j)>ca_len(x:, i:):	if ca_len(x:, i: j)>=ca_len(x:, i:):	equivalent (mutation-survivors.tsv)

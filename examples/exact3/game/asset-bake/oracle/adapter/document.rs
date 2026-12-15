@@ -1,30 +1,6 @@
 use crate::gltf_json::{Json, Result};
 use std::borrow::Cow;
 
-fn unpack(t: &[u32], text: &[u8], at: usize) -> Json {
-    let string = |i: usize| {
-        String::from_utf8(text[t[i] as usize..t[i + 1] as usize].to_vec()).unwrap()
-    };
-    let children = || {
-        let mut pos = at + 6;
-        std::iter::from_fn(move || {
-            if pos == t[at + 1] as usize { return None; }
-            let i = pos;
-            pos = t[pos + 1] as usize;
-            Some((i, unpack(t, text, i)))
-        })
-    };
-    match t[at] {
-        0 => Json::Null,
-        1 | 2 => Json::Bool(t[at] == 2),
-        3 => Json::Number(f64::from_bits(t[at+4] as u64 | ((t[at+5] as u64) << 32))),
-        4 => Json::Text(string(at+4)),
-        5 => Json::List(children().map(|(_, v)| v).collect()),
-        6 => Json::Object(children().map(|(i, v)| (string(i+2), v)).collect()),
-        _ => unreachable!(),
-    }
-}
-
 pub(crate) fn parse(bytes: &[u8]) -> Result<Json> {
     decode(bytes, true).map(|v| v.0)
 }
@@ -54,8 +30,7 @@ fn decode(bytes: &[u8], json: bool) -> Result<(Json, Cow<'_, [u8]>)> {
                 } else {
                     Cow::Borrowed(&bytes[start..start+len])
                 };
-                let value=unpack(&tape,&text,6);
-                return Ok((Json::Document(Box::new(value),tape,text), data))
+                return Ok((Json(tape,text), data))
             }
             255 => tape.resize(tape.len()*2, 0),
             254 => bin.resize(info[1] as usize, 0),

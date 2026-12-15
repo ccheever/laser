@@ -12,10 +12,11 @@ def digest():
 evidence = dict(exact3=os.environ.get("EXACT3_PIN"),
                 laser=os.environ.get("K_PIN") or os.environ.get("LASER_PIN"), host=platform.platform(), commands=[])
 
-def run(*args, cwd=out, fail=False):
+def run(*args, cwd=out, fail=False, env=None):
     cmd = list(map(str,args))
-    p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, text=True)
-    evidence["commands"].append(" ".join(cmd).replace(str(pin),"$COMPILER_PIN").replace(str(here),"$TREE").replace(str(out),"$OUT")
+    p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, text=True)
+    prefix="CARGO_PROFILE_RELEASE_LTO=false " if env and env.get("CARGO_PROFILE_RELEASE_LTO")=="false" else ""
+    evidence["commands"].append(prefix+" ".join(cmd).replace(str(pin),"$COMPILER_PIN").replace(str(here),"$TREE").replace(str(out),"$OUT")
                                 .replace(str(Path(os.environ["CARGO_TARGET_DIR"])),"$TARGET").replace(laser,"laser").replace(str(out.parent),"$TARGET"))
     if (p.returncode != 0) != fail:
         print(p.stdout[-3000:])
@@ -24,7 +25,7 @@ def run(*args, cwd=out, fail=False):
 
 def flags():
     data=run("cargo","build","--offline","--locked","-p","exact-layout","--release",
-             "--message-format=json", cwd=rust)
+             "--message-format=json", cwd=rust,env={**os.environ,"CARGO_PROFILE_RELEASE_LTO":"false"})
     libs={r["target"]["name"]:Path(f) for r in map(json.loads,data.splitlines()) if "filenames" in r
           for f in r["filenames"] if f.endswith(".rlib")}
     flags.dependencies=libs
@@ -39,6 +40,34 @@ def sources():
     files.append(here/"vendor/base/002/text.lsrk")
     files.extend(api/"lengths"/n for n in (api/"lengths/SOURCES").read_text().split())
     return "\n".join(f.read_text() for f in files+[here/p for p in Path("SOURCES").read_text().split()])
+
+def vendor_check():
+    root=Path(os.environ.get("BASE_SNAPSHOTS",api.parents[1]/"base/snapshot"))
+    snapshots=sorted(p for p in root.iterdir() if p.is_dir() and p.name.isdigit())
+    newest=snapshots[-1]
+    copies=[(here/"vendor/base/002/text.lsrk","text.lsrk"),
+            (api/"vendor/base/table.lsrk","table.lsrk")]
+    for rel in (api/"lengths/SOURCES").read_text().split():
+        if rel.startswith("vendor/base/"):
+            copies.append((api/"lengths"/rel,"/".join(Path(rel).parts[3:])))
+    evidence["base"]={}
+    for path,rel in copies:
+        matches=[p.name for p in snapshots if (p/rel).is_file() and (p/rel).read_bytes()==path.read_bytes()]
+        print("base",rel,"matches",matches,flush=True)
+        assert newest.name in matches,(path,newest.name,matches)
+        evidence["base"][rel]=newest.name
+
+def compare_private():
+    stock=(rust/"layout/api/src/style/admission.rs").read_text()
+    (out/"planner.rs").write_text(stock[stock.index("#[derive(Default)]\npub(super) struct RefusingChildren"):stock.index("/// Classifies one")])
+    for name in ("bitmap","unicode"):
+        (out/(name+".rs")).write_text(Path("oracle",name+".rs").read_text())
+        run("rustc","--edition=2024","-O","-Lnative=.","-lstatic=tree",name+".rs")
+    counts=list(map(int,run("./bitmap").split()))
+    assert sum(counts)>=200000 and min(counts)>0
+    evidence["rung2"]["bitmap_ops"]=counts
+    evidence["rung2"]["case_mappings"]=int(run("./unicode"))
+    print("Bitmap operations",counts,"Unicode mappings",evidence["rung2"]["case_mappings"],flush=True)
 
 def harvest():
     args=flags()
@@ -112,7 +141,7 @@ def implementation():
 
 def replay_source(src):
     src+="\n"+(api/"leaf/table.lsrk").read_text()
-    return src+"\n"+"\n".join(Path(f"oracle/{p}.lsrk").read_text() for p in ["lengths","trace","rollback","children","boundaries"])+"\n"+vectors()
+    return src+"\n"+"\n".join(Path(f"oracle/{p}.lsrk").read_text() for p in ["lengths","trace","rollback","children","boundaries","regressions"])+"\n"+vectors()
 
 def generated():
     (out/"generated.rs").write_text(Path("oracle/generated.rs").read_text())
@@ -125,7 +154,7 @@ def generated():
 def check():
     src=implementation()
     if "audit" in sys.argv:
-        replay=replay_source(src)
+        replay=replay_source(src)+"\n"+Path("oracle/limits.lsrk").read_text()
         stamp=Path(os.environ["TREE_AUDIT"])/hashlib.sha256(replay.encode()).hexdigest()
         if not stamp.exists():
             Path(out/"fault.lsrk").write_text(replay)
@@ -133,6 +162,7 @@ def check():
             assert result["ok"] and result["passed"]==replay.count("pub fn test_la_")
             stamp.touch()
         return
+    vendor_check()
     Path(out/"tree.lsrk").write_text(src)
     evidence["compiler_sha256"]=digest()
     evidence["compiler_commit"]=evidence["laser"]
@@ -171,12 +201,13 @@ def check():
     run("./large")
     run("node",here/"oracle/large.mjs")
     generated()
+    compare_private()
     sizes=[int(x.split()[1]) for x in (out/"answers.txt").read_text().splitlines() if x.startswith("order ")]
     assert {16,64,65,128,129,257,8192,65536}<=set(sizes)
     evidence["rung2"]["order_traces_per_target"]=len(sizes)
     if "trial" in sys.argv: return
     seeds=[("b==12","b==11"),("checkpoint[6]==version","true"),("checkpoint[1]==identity","true"),("display==LA_DISPLAY_NONE or","false or")]
-    seeds.extend([("m[a+22]=as_u64(start)", "m[a+22]=1"),
+    seeds.extend([("at: start, length: end-start, offset: 0", "at: 1, length: end-start, offset: 0"),
                   ("shifted=(part<<1)|b.carry", "shifted=part<<2"),
                   ("h[at]=h[at]|mask", "h[at]=h[at]")])
     seeds.extend([("m[0]=m[0]+1","m[0]=m[0]+2"),
@@ -197,6 +228,9 @@ def check():
         'text: b"Some(0x"':('text: b"Some(0X"',"state_values"),
         "done==1 and was!=now":("done==1 and was==now","write_requests"),
         "if done==1 and table:":("if done==2 and table:","undo_services"),
+        "let join=g.count<=64 and end<n":("let join=g.count<64 and end<n","group_limit"),
+        "if nibble>9: ch=nibble+87":("if nibble>=9: ch=nibble+87","state_values"),
+        "as_u64(i)==m[r+18] or as_u64(i)>=size":("as_u64(i)==m[r+18] or as_u64(i)>size","sparse_insert"),
         "if stage==14:":("if stage==13:","debug_text"),
         "if x>=size.width or y>=size.height":("if x>size.width or y>=size.height","local_style"),
     }

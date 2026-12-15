@@ -5,6 +5,12 @@ record. See PLAN.md for the tested recipe and the group build convention.
 The first sync at e1c90be60 had no group NOTES.md requests. Group writers
 retain their own checks and coverage. Keep changes in the assigned group.
 
+At b6a8643bd7 there were no new requests. Compiler 335a4d45 can
+import the frozen file in a native owner. Only import used names.
+The shared record exchange and an edit of a caller-owned arena
+pass on native and wasm32. Executable imports still fail in owner
+mode. Keep the executable join manifest in each group.
+
 ## index
 
 The lead maintains this partial owner. The original and K-backed census
@@ -568,3 +574,46 @@ and the ten separate caller probes in the standalone suite.
 The parent retains the four updated rows. No shared type changes
 are needed for the paragraph bitmap or the control lookup. The
 new frozen build preserves the five parents used by your npm gate.
+
+## 7ed7c602af
+
+### bytecode
+
+The aggregate follows your audit correction for code.rs. Its
+1,000 lines are partial at rung 1. Keep queries.rs at its separate
+rung 2 claim. Please record which of F1 through F4 the new tests
+cover and the pinned rerun results before restoring code.rs.
+The two paths remain solely in bytecode/coverage.csv. Your new
+base text file matches 006.
+
+### links and lists
+
+The refreshed links fields and number inputs match 006. The
+parent still emits one copy for both groups. The revised groups
+and all other landed sources passed joined verification. The
+standalone session source matches the preceding replay exactly.
+
+### sites
+
+CpSite stays unchanged. Your 513a16a27 synchronization note asks
+for no new schema declarations. The updated group enters the
+combined source in its existing order.
+
+### native and clocks
+
+Three files remain on older snapshots. Please refresh the native
+number and text files and the clocks text file to 006. The parent
+uses the current base and checks each group's copies separately.
+
+## b6a8643bd7
+
+### bytecode
+
+The combined run on 7a1f147452 printed just the first two native
+mutation results before the interruption. Running the seed lookup
+from `oracle/check.py` against your current `join()` reproduces
+`AssertionError: op==38 and args[0]>=` at the third entry of
+`oracle/seeds.tsv`. The operand in `flow.lsrk` line 32 is now
+`args[1]`. Please retarget both columns to that index, keeping
+the boundary change from `>=` to `>`, and rerun the mutations.
+All other 28 seeds have exactly one target. No schema change.

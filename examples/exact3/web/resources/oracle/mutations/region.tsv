@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+region.lsrk	62	1	kind==2 and count==2	true	refused	438	if kind==2 and count==2:

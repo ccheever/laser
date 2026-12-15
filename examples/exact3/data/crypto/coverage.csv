@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-data/crypto/src/lib.rs,205,src,complete,3,uuid.lsrk stream.lsrk sha256.lsrk sha512.lsrk digest.lsrk,111 vectors; 3011009 differential comparisons; 31 mutations refused; 130118 public rows incl 2^32+77; 165 exact-js-ibex tests
+data/crypto/src/lib.rs,205,src,complete,3,uuid.lsrk stream.lsrk sha256.lsrk sha512.lsrk digest.lsrk,117 vectors incl SHA-384/512 high length word past 2^29 bytes; 3011009 differential comparisons; 36 mutations refused; kmutate 818 faults on all 5 K files (811 refused or now tested; 7 equivalent in mutation-survivors.tsv); 130118 public rows incl 2^32+77; skip-K stage 8 of 8 exports reached; 165 exact-js-ibex tests

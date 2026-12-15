@@ -18,15 +18,22 @@ fn main() {
     let mut second = host.replay_copy(&dir.join("second")).unwrap().unwrap();
     assert_eq!(host.about().design, second.about().design);
     println!("copy {}", second.about().design);
-    second.send(Record::Close).result.unwrap();
+    let token = second.send(Record::SetToken {
+        name: "missing".into(),
+        value: "9".into(),
+        range: None,
+    });
+    println!("token accepted {}", token.result.is_ok());
+    let receipt = second.send_journaled(Record::Close);
+    receipt.answer.result.unwrap();
+    println!("close {:?}", receipt.disposition);
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     let misuse = catch_unwind(AssertUnwindSafe(|| {
         let _ = host.staged_style(Record::Back, "stale", Box::new(|| panic!("committed")));
-    }))
-    .err()
-    .expect("bad record did not panic");
+    }));
     std::panic::set_hook(hook);
+    let misuse = misuse.err().expect("bad record did not panic");
     let msg = misuse
         .downcast_ref::<String>()
         .map(String::as_str)
@@ -52,7 +59,12 @@ fn main() {
         "revision {}",
         missing.replace(dir.to_str().unwrap(), "<app>")
     );
+    // With no saved token edit, replay must copy before reading the bad manifest.
+    let bad = dir.join("bad");
+    assert!(host.replay_copy(&bad).is_err());
+    println!("copied {}", bad.join("app/app.contract").is_file());
     let failure = host.send(Record::Relaunch).result.err().unwrap();
+    println!("error id {}", failure.id);
     assert!(
         failure.message.contains("no-such.forma"),
         "{}",

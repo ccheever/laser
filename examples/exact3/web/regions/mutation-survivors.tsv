@@ -2,3 +2,5 @@ file	line	was	became	equivalence
 bytes.lsrk	49	<	<=	The escape input is a successful JSON string, always at least the two quotes. Escaping never erases those bytes. Zero cannot occur.
 loader_values.lsrk	123	<	<=	Early return on an empty pass yields zero. Every remaining selection on empty input emits zero, including for empty output storage.
 bytes.lsrk	35	false	true	The u32 argument is zero extended to u64. base_digits consults is_signed only if bit 63 is set. That bit is always clear.
+cold.lsrk	55	<	<=	The declaration writer emits a fixed nonempty prefix and a semicolon on success. It cannot return zero.
+loader.lsrk	90	<	<=	The literal terminator search starts at byte 12. base_find returns -1 or a position at least 12, so zero cannot occur.

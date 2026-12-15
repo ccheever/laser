@@ -22,16 +22,26 @@ def reachable(src,tests):
             todo.append(defs[name])
     return '\n'.join([body for name,body in defs.items() if name in used]+[tests])
 
+def private(n):
+    # A private test by number, for a refusal Rust's types cannot express.
+    tests=declarations(Path('oracle/private.lsrk').read_text())
+    return tests['test_kh_private_'+n]
+
 def cases(src,rows,replay,path='oracle/mutations.tsv'):
+    # A written \n or \t in a pattern stands for a newline or a tab.
     for line in Path(path).read_text().splitlines():
-        tags,old,new=line.split('\t')
+        tags,old,new=(x.replace('\\n','\n').replace('\\t','\t') for x in line.split('\t'))
         assert src.count(old)==1,(old,src.count(old))
         chosen=[]
+        extra=[]
         for tag in tags.split(','):
             group,_,index=tag.partition(':')
+            if group=='private':
+                extra.append(private(index))
+                continue
             xs=[row for row in rows if row[0]==group]
             chosen.extend(xs if not index else [xs[int(index)]])
-        yield old,new,replay(chosen)
+        yield old,new,'\n'.join([replay(chosen)]+extra)
 
 def mutants(src,rows,replay,path='oracle/mutations.tsv'):
     for old,new,tests in cases(src,rows,replay,path):

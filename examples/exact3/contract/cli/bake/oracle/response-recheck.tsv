@@ -1,0 +1,32 @@
+file	line	was	became	column	result
+plan.lsrk	8	>	>=	9	refused
+plan.lsrk	13	<	<=	17	refused
+plan.lsrk	58	>	>=	6	refused
+clock.lsrk	28	next==0	false	6	refused
+clock.lsrk	72	and	or	30	refused
+surface.lsrk	12	depth>32	false	6	refused
+surface.lsrk	51	t>6 and t!=17	false	6	refused
+facts.lsrk	60	kind==4	true	5	refused
+facts.lsrk	68	kind==6	true	5	refused
+facts.lsrk	95	<	<=	10	refused
+facts.lsrk	127	not cli_bake_valid(s)	false	5	refused
+facts.lsrk	143	or	and	47	refused
+lint.lsrk	20	>	>=	6	SURVIVED
+lint.lsrk	26	b.read_u32_le(at+4)==1 and not cli_lint_string(b:, i: b.read_u32_le(at+8))	false	6	refused
+lint.lsrk	52	row.read_u32_le(0)!=id	false	6	refused
+lint.lsrk	54	query==1 and cli_lint_equal(b:, i: row.read_u32_le(80), key: b"placeholder")	false	6	refused
+lint.lsrk	72	node!=2 and node!=10	false	6	refused
+lint.lsrk	78	rows.read_u32_le(k*88)==parent	false	7	refused
+lint.lsrk	118	carry!=0	true	6	refused
+lint.lsrk	191	<	<=	11	SURVIVED
+tree.lsrk	14	<	<=	13	SURVIVED
+tree.lsrk	20	>	>=	11	SURVIVED
+tree.lsrk	61	<	<=	39	SURVIVED
+settle.lsrk	58	==	!=	7	refused
+settle.lsrk	58	p==before	false	6	SURVIVED
+settle.lsrk	82	true	false	13	refused
+settle.lsrk	118	pending>s.len-p-count	false	9	refused
+frames.lsrk	14	arms==0	false	5	refused
+frames.lsrk	22	>	>=	28	SURVIVED
+resource.lsrk	34	as_u64(s.len)+5>4294967295	false	6	SURVIVED
+slot.lsrk	8	-	+	14	SURVIVED

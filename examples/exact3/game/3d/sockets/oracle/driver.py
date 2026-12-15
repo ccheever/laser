@@ -173,11 +173,13 @@ mutations += [
  ('replace: b"socket_missing_vertex"','replace: b"socket_missing_verteX"'),
  ('replace: b"socket_stand_vertex"','replace: b"socket_stand_verteX"'),
  ('src: library)','src: library.take(0))'),
- ('as_u64(third.len)+16','as_u64(third.len)+17'),
- ('if size>as_u64(dst.len): return G3Progress(status: 10','if size>=as_u64(dst.len): return G3Progress(status: 10'),
+ ('as_u64(c)+16','as_u64(c)+17'),
+ ('if size>as_u64(space): return G3Progress(status: 10','if size>=as_u64(space): return G3Progress(status: 10'),
  ('if pair.status!=0: return pair','if pair.status!=0: return g3_model_refuse(2)'),
  ('let code=g3_model_recode(src: third','let code=g3_model_recode(src: second'),
  ('if arena[2]!=third.len','if arena[2]==third.len'),
  ('p: 0, v: end-4','p: 0, v: end-3'),
  ('detail: end, completed: 3','detail: end, completed: 2'),
 ]
+
+mutations.append(('if size>4294967295: return g3_model_refuse(5)', 'if size>=4294967295: return g3_model_refuse(5)'))
