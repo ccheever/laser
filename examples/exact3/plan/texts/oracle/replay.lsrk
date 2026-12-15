@@ -136,6 +136,9 @@ pub fn test_plan_texts_transport() -> bool:
 	if not plan_texts_refuses(op: 21, data: huge): return false
 	if not plan_texts_refuses(op: 21, data: b"\x00\x00\x00\x00\xff\xff\xff\xff"): return false
 	if not plan_texts_refuses(op: 1, data: b"\xff"): return false
+	// Complete bodies isolate the discriminant from truncation errors.
+	if not plan_texts_refuses(op: 15, data: b"\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+	if not plan_texts_refuses(op: 15, data: b"\x02\x00\x00\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00\x00"): return false
 	if not plan_texts_refuses(op: 15, data: b"\x03\x00\x00\x00\x00"): return false
 	if not plan_texts_refuses(op: 15, data: b"\x02\x00\x00\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00\x00"): return false
 	if not plan_texts_refuses(op: 25, data: b"\x00\x00\x00\x00"): return false

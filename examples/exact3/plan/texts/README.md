@@ -7,7 +7,7 @@ the interface first. See coverage.csv for what has actually landed.
 |---|---|---|
 | strings::MAX_STRING | PLAN_MAX_STRING | Lead's immutable constant |
 | validate_message, placeholders | plan_validate_message, plan_placeholders | Scanner advances over caller UTF-8. The caller keeps name spans alive. First syntax error ends iteration. |
-| fill | plan_fill | Job resolves each occurrence in order and holds spans until its byte limit passes. Caller supplies values. |
+| fill | plan_texts_next, plan_fill | Job resolves each occurrence in order and holds spans until its byte limit passes. Caller supplies values. |
 | hour_cycle, format_tag | plan_hour_cycle, plan_format_tag | Read-only tags, canonical cycle code or zero. Result writer owns tag bytes. |
 | Plan::resolve_locale, localized, format_data | plan_resolve_locale, plan_localized, plan_format_data | Plan lends table and string views. Lookup returns source positions, never pointers. |
 | Plan::validate_texts | plan_validate_texts | Read-only projection, first bad reference returned to validator |
@@ -36,9 +36,8 @@ the system archiver and the compiler's Wasm tools. It prints a fresh
 work directory under TMPDIR on the first line. Each run leaves its
 evidence.json and logs there. No command updates a tracked snapshot.
 
-For a distributed compiler set LASER_PIN_FILE to the companion file
-holding its full commit hash. The coordinated environment provides
-KPORT/compiler-pin. A compiler built in a Git checkout can use the
+The runner takes the compiler commit from K_PIN or LASER_PIN. Without
+those variables it uses LASER_PIN_FILE or KPORT/compiler-pin. A compiler built in a Git checkout can use the
 checkout's HEAD instead. The report also records a SHA-256 digest of
 the executable and runs rustc --version. For an exported Rust tree
 without Git metadata supply EXACT3_PIN.
@@ -50,10 +49,15 @@ without Git metadata supply EXACT3_PIN.
   unset. This mode needs neither Cargo nor the Rust workspace.
 * `./check.sh bench` writes bench.csv and cost.csv in scratch. It
   alternates optimized Rust and K with a repeated Rust noise control.
-* `python3 -B oracle/faults.py` runs kmutate with its default seed and
+* `./check.sh faults` reruns kmutate with its default seed and
   40 faults per implementation file. The driver copies just the join,
   the test runner and the committed vectors to a temporary plan root.
-  It reports each fault in a scratch TSV. Use `--jobs 1` to run serially.
+  It compares the fresh rows to mutation-results.tsv, ignoring only time,
+  and requires an explanation for every survivor. Use `--jobs 1` to run
+  serially. The ordinary gate checks the committed rows against source
+  lines and records their digests. Only the faults mode runs kmutate.
+  For a new sample use `python3 -B oracle/faults.py` and inspect the
+  printed scratch directory before replacing the tracked tables.
 
 [The capture](oracle/vectors.bin) is the reference stream identified by
 the digest in evidence.json. Each case is an operation byte followed by
@@ -71,9 +75,9 @@ beside fields.lsrk. The harness replays the entire stream through both
 native libraries. Append oracle/replay.lsrk and generated tests only to
 the standalone join. Run the scalar Wasm build on requests.lsrk alone.
 
-The implementation has 1,253 K lines outside the lead and vendored code.
-The harness outside oracle/adapter has 1,902 source lines, including 140
-lines of wire encoding shared with the adapter. The adapter has 632
+The implementation has 1,295 K lines outside the lead and vendored code.
+The harness outside oracle/adapter has 2,198 source lines, including 140
+lines of wire encoding shared with the adapter. The adapter has 653
 lines including the Wasm decoder and interpreter. These counts exclude
 the generated bindings, reproducers, check.sh and captured data.
 
@@ -88,6 +92,11 @@ probe leaves the compiler, generated runtime and release binaries alone.
 The mutation runner compiles the K tests and this probe on the mutated
 join with Lean enabled. A surviving change needs a test or an equivalence
 argument in mutation-survivors.tsv.
+
+The Plan join shares base 002, which predates base_whitespace. Both
+native builds compare plan_texts_space with char::is_whitespace for
+all 1,112,064 Unicode scalars from the selected Rust toolchain. No
+operation returns a floating-point result or calls platform math.
 
 ## Runtime contract
 
@@ -104,13 +113,32 @@ through the job. Header and slot checks assume prior structural validation.
 |---|---|
 | 1 | Hour cycle 0, 12 or 23 |
 | 2, 3 | First diagnostic or empty success, ordered name offset/length pairs |
-| 4, 16 | Fill or evaluate. Tag 0 refuses, 1 carries output, 2 requests a name. Append one presence byte and optional value per callback, then resume with all replies. |
+| 4, 16 | Fill or evaluate. Tag 0 refuses, 1 carries output, 2 requests a name. Replay accepts a captured prefix of replies. The adapter sends operation 4 once with all replies after the scan. |
 | 5–9 | Formatted tag, validation field/row, resolved row, localized entry, format row and optional cycle |
 | 10–13 | Category ordinal, parsed ordinal or 255, category word, pseudo-localized bytes |
 | 14, 15, 17 | Diagnostic or compiled message, sorted names, ordered issue fields |
 | 18–21 | u64 record size, raw record, declarations or diagnostic, ordered unique violations |
 | 22 | Borrowed string slot for Arity (0) or Name (1) |
 | 23, 24 | Marker bytes and constant category vocabulary |
+| 26 | Ask for a selector (2), refuse a missing arm (0), or return the selected pattern (1). |
+
+The callback path borrows one immutable UTF-8 pattern for the entire
+fill. Start plan_texts_next with five u64 words [0, limit, 0, 0, 0]
+and reply u64::MAX. Keep the same bytes and state across calls. K
+validates once, charges the previous reply and scans to the next
+name. On tag 2 the words hold resume offset, remaining budget, raw
+fallback length, name offset and name length. Call the user once and
+pass the byte length or u64::MAX for absence. Tag 0 stops the job.
+Tag 1 leaves the final budget in word 1 for one exact-size render.
+Operation 26 handles the selector separately for compiled messages.
+
+Each request examines only the intervening pieces. A full render makes
+one more pass. Time and storage grow linearly in the pattern, replies
+and output, excluding user callback work. The packed job and result
+must each fit the existing u32 transport. The capacity probe counts
+exactly 20,000 pieces and zero pushes across 20,000 adjacent requests.
+The Rust overlay runs 44 fills of 20,000 names plus one compiled match
+and checks callback order and limits.
 
 The Rust adapter materializes API types and lends names back from the
 original plan. It owns callback invocation and retains earlier replies.
