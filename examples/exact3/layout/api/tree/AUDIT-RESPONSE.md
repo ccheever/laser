@@ -121,3 +121,16 @@ The sole equivalent change in mutation-survivors.tsv relaxes a strict
 comparison while inserting a released block. A live block cannot already
 be in the free list on its final release. The equality case is unreachable.
 The sample is bounded and does not establish exhaustive branch coverage.
+
+## Reproduction results
+
+The final Linux archive at a35e4eccc passed the K-only build and
+full command without changing any of its 49,100 files. The 161 main
+and 27 boundary checks share one trace. Direct replay entered all
+349 production and 24 K adapter functions. The integrated suites passed
+112 layout and 67 flex cases. The negative checks refused 32 method
+omissions and 58 binding bypasses. All 29 directed changes were rejected.
+The additional 36-fault sample refused 35 with zero timeouts and the
+equivalence above. The later parent build at 8962c013c1 confirmed
+both text copies now match snapshot 006. See REPORT.md for coverage,
+limitations and combined build results.

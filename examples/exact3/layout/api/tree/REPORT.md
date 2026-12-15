@@ -43,10 +43,10 @@ and standalone Rust tests in scope.
 
 ## Verification
 
-A fresh archive of 57a646087 passed on Linux x86-64 with compiler
+A fresh archive of a35e4eccc passed on Linux x86-64 with compiler
 91ed8193, Rust 1.100.1 and Exact3 fa6a2bcc. The build used no Rust
 checkout, LANE_ROOT or EXACT3_BASE. The full command then ran with
-RUST_TREE restored. Both commands left all 49,098 archive files
+RUST_TREE restored. Both commands left all 49,100 archive files
 unchanged. The Python scripts parse under Python 3.9 grammar.
 The Darwin SDK linker failure remains unverified on this machine.
 
@@ -58,10 +58,12 @@ The combined build confirmed both text modules match snapshot 006.
 The tree check verifies its text, the parent table and five math files.
 
 The main suite passed 161 checks on native-o3, native-asan-ubsan and
-Pilot, including 136 harvested from Rust. The second suite passed 14
-checks including nine from txn and one repeated tree trace. A native
-diagnostic replay entered all 349 production functions. Eight order
-traces through 65,536 children matched Rust on native and Wasm.
+Pilot, including 136 generated from Rust. The second suite passed 27
+checks including nine from txn and one repeated tree trace. That gives
+187 distinct checks. A native diagnostic replay entered all 349 production
+and 24 K adapter functions. The two other Rust answer records cover
+8,192 and 65,536 children. All eight order traces matched on native
+and Wasm.
 
 The seeded text comparison matched 1,000,000 valid inputs, 1,000,117
 scan steps and 62,500 invalid UTF-8 refusals. The allocator needed no
@@ -73,8 +75,9 @@ intended. The diagnostic adapter rejected 32 per-method omissions and
 
 The stock release suites passed all 112 exact-layout and 67
 exact-layout-flex cases, including normally ignored tests. Rust warned
-about unused imports, variables and helpers. The later check adds
-more private boundary tests and instruments the K adapter files.
+about unused imports, variables and helpers. The repository check
+passed all 22 budget tests, issue validation and 2,120 references in
+310 LLP documents.
 
 The archived kmutate sweep refused 35 of 36 sampled changes across
 15 production files and three K adapter files. No fault timed out.

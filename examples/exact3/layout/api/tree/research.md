@@ -624,3 +624,17 @@ byte. The transaction and graph sources selected by limits.py and the
 Rust overlay helper were unchanged. The parent build at 8962c013c1
 reported both copies of text matching 005 and 006. Both targets approved
 7,513 of 13,120 sites and the linked Wasm had zero imports.
+
+The full gate in the clean a35e4eccc archive passed 161 main and 27
+boundary tests with one shared case, and the integrated release suites
+passed 112 layout and 67 flex cases. All 49,100 source hashes matched
+before and after. The last direct replay entered all 373 instrumented
+functions. The new evidence and entry ledger are copied from this run.
+
+My separate bookkeeping assertion that every line of answers.txt is a
+three-arm fixture initially failed with AssertionError. There are 138
+Rust records. The generator includes 136 in the main replay. The order
+records at 8,192 and 65,536 children run in large.rs and large.mjs along
+with the six smaller cases. I checked the two sizes, the eight trace
+count and the 136 generated test count against the archived evidence.
+The reference answers file is unchanged.
