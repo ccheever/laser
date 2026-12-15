@@ -35,8 +35,8 @@ def install(body,patch):
                 if action==1 { return Ok((Some("[]".to_owned()),scope.clone())); }
 ''')
     body=patch(body,'        if region.kind == RegionKind::Each\n            && lazy_window.is_none()', '            plan.facts.view_each.set(true);', '''
-        if web_resource_each_used((region.kind==RegionKind::Each) as u8,lazy_window.is_some() as u8,
-            crate::viewport_list::retained(plan,id) as u8).unwrap() {
+        let used=|retained|web_resource_each_used((region.kind==RegionKind::Each) as u8,lazy_window.is_some() as u8,retained).unwrap();
+        if used(0) && used(crate::viewport_list::retained(plan,id) as u8) {
 ''')
     body=body.replace('format!("routeLocal({i},k,()=>{value})")','''draft(value.len()+40,|dst|web_resource_route_local(i.try_into().unwrap(),1,value.as_bytes(),dst).unwrap())?''')
     body=body.replace('format!("routeLocal({i},k)")','''draft(40,|dst|web_resource_route_local(i.try_into().unwrap(),0,b"",dst).unwrap())?''')

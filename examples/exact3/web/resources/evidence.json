@@ -11,6 +11,8 @@
       "$TMPDIR/script",
       "rustc --edition=2021 $TMPDIR/regions.rs -o $TMPDIR/regions",
       "$TMPDIR/regions",
+      "rustc --edition=2021 $TMPDIR/fragments.rs -o $TMPDIR/fragments",
+      "$TMPDIR/fragments",
       "$LASER verify $TMPDIR/webresources.lsrk --target=native64 --lean --json",
       "$LASER verify $TMPDIR/webresources.lsrk --target=wasm32 --lean --json",
       "$LASER build $TMPDIR/webresources.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libresources.a",
@@ -18,15 +20,15 @@
       "node oracle/wasm.mjs $TMPDIR/resources.wasm"
     ],
     "native64": {
-      "approved": 354,
-      "residual": 130
+      "approved": 373,
+      "residual": 142
     },
     "wasm32": {
-      "approved": 354,
-      "residual": 130
+      "approved": 373,
+      "residual": 142
     },
     "wasm_runtime": {
-      "calls": 459
+      "calls": 529
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -35,14 +37,30 @@
       "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
       "$LASER test $TMPDIR/fault.lsrk --json --pilot-fuel 200000000"
     ],
-    "passed": 286,
+    "vectors": {
+      "fragments": 35,
+      "hooks": 84,
+      "regions": 96,
+      "script": 96
+    },
+    "passed": 323,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "mutations_refused": 7,
+    "mutations_refused": 9,
     "faults": [
+      [
+        "tag.len==6 and tag.eq_at",
+        "tag.len==6 or tag.eq_at",
+        "property()"
+      ],
+      [
+        "code==31: return web_expr_print",
+        "code==99: return web_expr_print",
+        "fragment_31"
+      ],
       [
         "code==6:",
         "code==16:",

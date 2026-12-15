@@ -52,19 +52,21 @@ pub(crate) fn each_runtime(plan: &Plan, source: &str, flat: bool) -> Checked<Str
 }
 
 pub(crate) fn repeat_keys_qualified(plan: &Plan, instances: bool, session_selection: bool) -> bool {
-    let owned = plan.slots.iter().filter(|s| s.owner.is_some());
-    web_resource_repeat_keys_qualified(
-        instances as u8,
-        session_selection as u8,
-        (!plan.component_uses.is_empty()) as u8,
-        crate::routes::joined(plan) as u8,
-        crate::expr::indexed(plan) as u8,
-        crate::bindings::scoped(plan) as u8,
-        plan.component_def_frames.iter().any(|f| f.slots.len > 0) as u8,
-        owned.clone().next().is_some() as u8,
-        owned.clone().any(|s| sources::delayed(plan, s)) as u8,
-    )
-    .unwrap()
+    probe(3, |i| match i {
+        0 => instances,
+        1 => session_selection,
+        2 => !plan.component_uses.is_empty(),
+        3 => crate::routes::joined(plan),
+        4 => crate::expr::indexed(plan),
+        5 => crate::bindings::scoped(plan),
+        6 => plan.component_def_frames.iter().any(|f| f.slots.len > 0),
+        7 => plan.slots.iter().any(|s| s.owner.is_some()),
+        8 => plan
+            .slots
+            .iter()
+            .any(|s| s.owner.is_some() && sources::delayed(plan, s)),
+        _ => unreachable!(),
+    })
 }
 
 fn runtime_patch(phase: u8, src: &str, action: &str) -> Checked<String> {

@@ -1,8 +1,11 @@
 """Replace the script assembly sites with calls to the generated bindings."""
 def install(body,patch):
     body=patch(body,'    if crate::routes::enabled(plan) || census.development','    let extended = sources::extended(plan);','''
-    match web_resource_script_path(crate::routes::enabled(plan) as u8,census.development as u8,
-        plan.router.is_some() as u8,transactional(plan) as u8,(!plan.mutations.is_empty()) as u8).unwrap() {
+    let routes=crate::routes::enabled(plan);
+    let path=|tx| web_resource_script_path(routes as u8,census.development as u8,
+        plan.router.is_some() as u8,tx,(!plan.mutations.is_empty()) as u8).unwrap();
+    let first=path(0);
+    match if first==1 || first==2 { first } else { path(transactional(plan) as u8) } {
         1=>return crate::routes::script(plan,page,census),
         2=>return crate::mutation::script(plan,page,census,census.development,None),
         3=>return Err("resource routes or mutations".into()),
