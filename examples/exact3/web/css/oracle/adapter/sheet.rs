@@ -89,7 +89,7 @@ pub(crate) fn can_share_class(plan: &Plan, site: NodesId, census: &Census) -> bo
     k::web_css_share(
         census.css_sheet.enabled,
         census.split_regions,
-        crate::active::in_region(plan, plan.node(site)),
+        census.split_regions && crate::active::in_region(plan, plan.node(site)),
     )
     .unwrap()
 }
@@ -106,6 +106,9 @@ fn facts(
         .map(|id| {
             let b = plan.binding(id);
             let style = b.kind == BindingKind::Style;
+            if !style {
+                return 0;
+            }
             let keep = crate::projection::nodes::keep_style(tag, b.id, b.written);
             let link = style && crate::resource::link_color(plan, &b, tag);
             let literal = exact_plan::bytecode::is_literal(plan, plan.code(b.expr));
