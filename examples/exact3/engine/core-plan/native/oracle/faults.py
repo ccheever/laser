@@ -3,6 +3,7 @@ from check import run, work, source, laser, suite, literal, word_suite
 from join import dependencies
 from vectors import policies, readers, fixtures
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 
 def mutations():
     groups=[
@@ -12,6 +13,7 @@ def mutations():
             'action':('b"hide"','b"show"'), 'root':('popover and not alert','popover and alert'),
             'close':('not commandfor and hide','commandfor and hide')}),
         (['words','tables','targets','scroll'],source(['oracle/private']),{
+            'axes':('if code==0 or code>6:', 'if false:'),
             'round_neg':('n-0.5','n+0.5'),
             'product':('as_i64(basis)*as_i64(b)','as_i64(basis*%b)'),
             'points_max':('units<2147483648.0','units<=2147483648.0'),
@@ -20,12 +22,15 @@ def mutations():
             'dispatch':('mask:active,bit:51','mask:active,bit:1'), 'bad_kind':('if kind!=1: return false','if kind!=1: return true')}),
         (['words','tables','targets','readers','admit'],readers(literal,suite)[0],{
             'minimum':('value<row[3]','value>row[3]'),
+            'split_order':('row[1]==split[0]', 'row[1]!=split[0]'),
             'split':('if a!=b:', 'if a==b:'),
             'prefix':('if i>=bytes.len: return 0','if i>=bytes.len: return 1'),
             'content':('if n==5:', 'if n==4:'),'dialog':('b"auto visible hidden"','b"auto hidden visible"'),
             'absent_reader':('if not present: return 0\n\tvar value','if false: return 0\n\tvar value'),
             'publish':('if not present: return 0\n\t\t\tstatus','if false: return 0\n\t\t\tstatus'),
             'syntax':('if status==513:', 'if false:'),
+            'disabled':('row.len<11 or disabled>7','row.len<11 and disabled>7'),
+            'message_utf8':('if base_validate(word)!=as_u64(word.len): return 0','if false: return 0'),
             'field':('row[10]=disabled','row[10]=0'),'admit':('not appkit and cp_native','appkit and cp_native'),
             'command':('if target.len==0:','if target.len!=0:'),'effect':('if interactive==0:', 'if interactive==1:')}),
         (['words','tables','presentation','nodes','readers','admit'],
@@ -45,12 +50,21 @@ def mutations():
             'terminal':('if op==40 or op==41 or op==35 or op==34 or op==42 or op==54 or op==55:', 'if false:'),
             'request':('if not direct: return 3','if direct: return 3'),
             'next':('if mode==1: wanted=219','if mode==0: wanted=219'),
+            'declaration_width':('declarations.len%7!=0 or not','declarations.len%7!=0 and not'),
             'reset':('for i in 0..<words: rows[i]=0','for i in 0..<words: rows[i]=1'),
             'pan':('event:91','event:90')})]
+    pending=[]
     for files,tests,changes in groups:
         src=source(files)
         deps=Path('../types.lsrk').read_text()+'\n'+dependencies(src)
         for seed,(before,after) in changes.items():
             assert src.count(before)==1,seed
-            (work/'fault.lsrk').write_text(deps+src.replace(before,after)+tests)
-            run(2,laser,'test','fault.lsrk',refusal=True,mutation=seed)
+            directory=work/('fault_'+seed)
+            directory.mkdir()
+            (directory/'fault.lsrk').write_text(deps+src.replace(before,after)+tests)
+            pending.append((seed,directory))
+    def check_one(item):
+        seed,directory=item
+        run(2,laser,'test','fault.lsrk',cwd=directory,refusal=True,mutation=seed)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(check_one,pending))

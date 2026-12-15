@@ -195,8 +195,17 @@ def bench():
     for i in range(10):
         row={}
         for arm in (['rust','k','control'] if i%2 else ['control','k','rust']):
-            log=run(2,'python3','-B',oracle/'measure.py','./bench',arm)
-            ns,check,rss=map(int,log.split())
+            # Execute the external tool via PATH. BSD time prints bytes,
+            # GNU time prints KiB. Neither inherits a Python wrapper's RSS.
+            if sys.platform=='darwin':
+                log=run(2,'time','-l','./bench',arm)
+                ns,check=map(int,log.splitlines()[0].split())
+                size=re.search(r'(\d+)\s+maximum resident set size',log)
+                if not size: raise ValueError(log)
+                rss=(int(size[1])+1023)//1024
+            else:
+                log=run(2,'time','-f','%M','./bench',arm)
+                ns,check,rss=map(int,log.split())
             row[arm]=dict(ns=ns,peak_KiB=rss,checksum=check)
         if i: result['samples'].append(row)
     result['median_ratio']=statistics.median(r['k']['ns']/r['rust']['ns'] for r in result['samples'])

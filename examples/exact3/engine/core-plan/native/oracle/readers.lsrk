@@ -38,6 +38,11 @@ pub fn test_cp_native_field() -> bool:
 		spans[i*2]=as_u32(ends[i])
 		spans[i*2+1]=as_u32(ends[i+1])
 	let text=b"markdownWordsNUMERICdoneemailofffalse"
+	if cp_native_field(ty:b"text",text:,spans:spans.as_slice(),multiple:true,disabled:8,edit row:dst.as_mut_slice())!=1: return false
+	if cp_native_field(ty:b"text",text:,spans:spans.as_slice(),multiple:true,disabled:7,edit row:dst.as_mut_slice().take_mut(10))!=1: return false
+	if cp_native_field(ty:b"\xff",text:,spans:spans.as_slice(),multiple:true,disabled:7,edit row:dst.as_mut_slice())!=1: return false
+	if cp_native_field(ty:b"text",text:,spans:spans.as_slice().take(13),multiple:true,disabled:7,edit row:dst.as_mut_slice())!=1: return false
+	if dst[10]!=0 or dst[8]!=0: return false
 	if cp_native_field(ty:b"text",text:,spans:spans.as_slice(),multiple:true,disabled:5,edit row:dst.as_mut_slice())!=0: return false
 	if dst[1]!=2 or dst[2]!=2 or dst[3]!=1 or dst[4]!=37 or dst[5]!=1 or dst[6]!=1 or dst[7]!=0 or dst[8]!=1 or dst[10]!=5: return false
 	spans[3]=12
@@ -96,6 +101,8 @@ pub fn test_cp_native_mounted() -> bool:
 @export_abi
 pub fn test_cp_native_error() -> bool:
 	var dst: FixedArray[u8,180]=fixed_new()
+	if cp_native_error(status:513,word:b"\xff",edit dst:dst.as_mut_slice())!=0 or dst[0]!=0: return false
+	if cp_native_error(status:513,word:b"\xc3\xa9",edit dst:dst.as_mut_slice())==0: return false
 	let want=b"content \x60unknown\x60 has no UIKit meaning; use a token in scene/tables/scene.json"
 	let word=b" UnKnown webauthn \t"
 	let syntax=b"autocomplete \x60x y\x60 has invalid HTML autofill tokens; use one field token after its section and address/contact qualifiers"

@@ -172,6 +172,9 @@ pub fn test_cp_native_build() -> bool:
 	d[12]=9
 	d[13]=0
 	rows[10]=1
+	if cp_presentation_build(nodes:nodes.as_slice(),events:b"",selection:false,declarations:d.as_slice().take(6),text:b"",ends:nodes.as_slice().take(0),edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice())!=1: return false
+	if cp_presentation_build(nodes:nodes.as_slice().take(6),events:b"",selection:false,declarations:d.as_slice().take(0),text:b"",ends:nodes.as_slice().take(0),edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice())!=1: return false
+	if rows[10]!=1: return false
 	if cp_presentation_build(nodes:nodes.as_slice(),events:b"",selection:false,declarations:d.as_slice(),text:b"nonepan-y",ends:nodes.as_slice().take(0),edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice().take_mut(0))!=2: return false
 	if rows[10]!=1: return false
 	if cp_presentation_build(nodes:nodes.as_slice(),events:b"",selection:false,declarations:d.as_slice(),text:b"nonepan-y",ends:nodes.as_slice().take(0),edit rows:rows.as_mut_slice(),edit ids:ids.as_mut_slice())!=0x100000000: return false

@@ -63,7 +63,7 @@ def dispatch():
     shutil.copyfile(oracle/'config.rs',work/'config.rs')
     run(2,'rustc','--edition=2021','-Lnative=native','-lstatic=native','config.rs')
     (work/'dispatch.rs').write_text(run(2,'./config'))
-    report['rungs']['2'][-1].update(descriptors=(work/'dispatch.rs').read_text().count('],'))
+    report['rungs']['2'][-1].update(descriptors=sum(line.startswith('[') for line in (work/'dispatch.rs').read_text().splitlines()))
 
 def mounted():
     from check import target
