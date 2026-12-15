@@ -41,6 +41,14 @@ pub fn impacts(events:Vec<Impact>)->Result<Impacts,StepError>{
 fn id(e:EntityKey)->u64{(u64::from(e.index)<<32)|u64::from(e.generation)}
 pub fn cases(){
     sorts::run();
+    for n in 0..=14{
+        let input=(0..n).map(|i|(17+3*i)%5).collect::<Vec<u32>>();
+        let mut a=input.clone();
+        let mut calls=Vec::new();
+        b::sort_by(&mut a,|&x,&y|{calls.extend([x,y]);x<y});
+        b::sort_unique(&mut a);
+        println!("pc_heap_test(input: b\"{}\", trace: b\"{}\", expected: b\"{}\")",bytes(&input),bytes(&calls),bytes(&a));
+    }
     events::run();
     for (a,b) in [(1,2),(2,1),(1,1),(u32::MAX,0)]{
         let x=EntityKey{index:a,generation:1};

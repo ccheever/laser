@@ -527,3 +527,35 @@ fn pc_input_collider(kind, change: u32, same: bool) -> bool:
 	if change==6: now.offset=GMV3(x: -0.0, y: 0.0, z: 0.0)
 	if change==7: now.offset=GMV3(x: f32_from_bits(0x7fc00000), y: 0.0, z: 0.0)
 	return pc_same_collider(present: change!=8, stored: true, a: now, b: old)==same
+
+fn pc_heap_test(input, trace, expected: Slice[u8]) -> bool:
+	facets fuel, no_gc
+	var data: FixedArray[u32, 14]=fixed_new()
+	let n=input.len/4
+	for i in 0..<n: data[i]=input.read_u32_le(i*4)
+	var h=pc_heap_begin(as_u64(n))
+	var less=false
+	var at: u32=0
+	while true:
+		let op=pc_heap_advance(edit h:, less:)
+		if op==0: break
+		let a=as_u32(h.a)
+		let b=as_u32(h.b)
+		let x=data[a]
+		let y=data[b]
+		if op<=2:
+			if at>=trace.len or x!=trace.read_u32_le(at) or y!=trace.read_u32_le(at+4): return false
+			at+=8
+			less=x<y
+		else:
+			data[a]=y
+			data[b]=x
+	if at!=trace.len: return false
+	var kept: u32=0
+	for i in 0..<n:
+		let next=as_u32(pc_unique_next(kept: as_u64(kept), equal: kept>0 and data[kept-1]==data[i]))
+		if next!=kept:
+			if data[i]!=expected.read_u32_le(kept*4): return false
+			data[kept]=data[i]
+		kept=next
+	return kept*4==expected.len
