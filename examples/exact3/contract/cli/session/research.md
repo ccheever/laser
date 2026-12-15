@@ -265,3 +265,31 @@ conversion through the current Rust resolver is not a useful basis
 for adopting K. No language change or sub-RFC is proposed. The
 foreign object lifetimes need an integration design. The lane rule
 prohibiting reviewers leaves Astra 6.3, Fable and Neon open.
+
+### Timings after moving storage
+
+[observed] The [first run](bench-steer.csv) and [repeat](bench-steer-repeat.csv)
+use the same release binary, with eleven alternating pairs per run. Each
+sample measures 10,000 turns. The repeat follows severe scheduling
+noise in the Rust control. No samples were discarded. Ratios below are
+medians with the full range in parentheses.
+
+| Comparison | First | Repeat |
+|---|---|---|
+| K / equivalent optimized Rust, interned IDs | 1.654 (1.400–17.330) | 1.615 (0.035–1.799) |
+| Second Rust / first Rust, interned IDs | 1.000 (0.780–34.834) | 1.001 (0.020–22.633) |
+| K adapter / shipping Rust, nested paths | 1.064 (0.325–1.705) | 2.022 (0.575–3.559) |
+
+[observed] The [meter](memory-steer.csv) gave the same result on both
+runs. The ID arms requested zero heap bytes. Including path conversion,
+shipping Rust requested 1,222 bytes in 25 allocations or reallocations.
+K plus the adapter requested 1,252 bytes in 24. These figures cover
+host allocation requests in one fresh observation turn. They exclude
+stack, peak live bytes and the driver's temporary maps and payloads.
+
+[inferred] No parity claim. The second run moved the path median by
+almost a factor of two, and even the Rust control has large outliers.
+The ID loop crosses the ABI on every record. A future optimization pass
+should measure whole batches and reuse packed backing before profiling
+the integrated driver. The full driver's time and peak space remain
+unresolved. Keep the Rust implementation.
