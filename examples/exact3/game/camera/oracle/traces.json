@@ -1,0 +1,461 @@
+{
+  "bounds": {
+    "a_finite_direction_of_any_length_is_looked_along": [
+      840,
+      "87c187a96a14c44337c11b456411a09b3d100a6020575c51a5ebace1f124a4b4"
+    ],
+    "a_follow_held_in_far_bounds_is_centred_in_them": [
+      172,
+      "7722eb5bab77345938878754295b5b5ac9409b9dc534668b69d199428b7c01c8"
+    ],
+    "a_follow_looking_from_far_away_is_aimed": [
+      360,
+      "d5a8fb405df644819ed11461d88bb887baf6e8d1eb511474f752bbc613a263f5"
+    ],
+    "a_follow_with_a_long_half_life_moves_slowly": [
+      1120,
+      "1f9314f68b7cc99a3ccf6c2aca4dfa83e4d8ca54b1afc4e1f162c42d2254f98e"
+    ],
+    "a_frame_with_a_long_half_life_moves_slowly": [
+      280,
+      "a6a8fd7accc48ad5bbde65908ead41c2fd0f3e8c8e2f5c30d3cbd70f8e539a0c"
+    ],
+    "a_perspective_frame_too_far_out_for_a_float_is_refused": [
+      72,
+      "3bd9682afd81a6b5a79ce2d12ed0c058cd97d781fe73b388576096b388f1f5e1"
+    ],
+    "a_rotation_of_any_length_is_its_direction": [
+      688,
+      "9060597ad8514a3bbacb1007ea6280d51880610e32afd6469b2aef416511c143"
+    ],
+    "a_short_half_life_moves_by_its_pinned_weight": [
+      1400,
+      "85dce0fb12fcbe6e0e991215b93d4cf225407ac21197ae56166e29f52f2a1d66"
+    ],
+    "an_orbit_with_long_half_lives_turns_and_recovers_slowly": [
+      316,
+      "58bef3041c3216db4c53cf47caef50f870ebeef705c75ce469013b761aac1813"
+    ],
+    "camera_targets_use_the_admitted_world_position": [
+      2952,
+      "fec6acfa28a6d836c541aa3d61929ef3b399b272076c5350b95d31e86709c1ec"
+    ],
+    "framing_one_far_target_centres_on_it": [
+      740,
+      "ed9b1c2107e35017da118f4eac7c50cf158bfeb68d0f4f4f4878eddd5338e0e0"
+    ],
+    "framing_one_subnormal_target_centres_on_it": [
+      148,
+      "d395de4ee9b4648a958af7ab5149688f2f9e8f072bb44068359d8ac0f2d083bd"
+    ],
+    "long_blends::a_director_with_a_long_step_blend_holds_its_first_rig_until_its_last_tick": [
+      628,
+      "6fb1531c41242d5f426361add17ca067fb79fe7cb956af13c5befd895042746a"
+    ],
+    "long_blends::a_long_step_blend_holds_its_first_rig_until_its_last_tick": [
+      496,
+      "3d72697138ec1b564a02d14371396e5d6b86028aa97ef38a6243e22e36d1445b"
+    ],
+    "seeded_raw_camera_targets_keep_the_negative_zero": [
+      984,
+      "66eaa61f7e25e4179af460a45ced6e2d61d07700e4cd9a022c48e1a011cf9b92"
+    ],
+    "seeded_raw_follow_keeps_a_finite_axis_of_a_nonfinite_target": [
+      296,
+      "625b6f4ea6c5cef462ca8ec53bce4857dadb69ba99092d7a6bb7dd7f33c37354"
+    ]
+  },
+  "camera": {
+    "check_1_follow_dead_zone_catchup_and_rest": [
+      22724,
+      "43386ab4b41308ccf5c2afd09b185e6836dd2ac66ff987ef119b4dd2471679a6"
+    ],
+    "check_2_bounds_hold_corners_inside_and_centre_wide_views": [
+      21852,
+      "283618acd42183a99e24b3991ac3c815ffa88c6e740737b89a1f8226fa8fb048"
+    ],
+    "check_3_orbit_follows_aim_clamps_pitch_and_respects_clearance": [
+      26572,
+      "999bfd65c48a1dd19a0fa6e1abee0281974d2938e9d0f824f2689dbfd73c8c04"
+    ],
+    "check_4_frame_projects_targets_inside_safe_rect_with_margin": [
+      10416,
+      "f9e61affb41c298ae158ad899fc001b7efd2e9cb59a0ba97638a79512678126b"
+    ],
+    "check_5_shake_bounded_reduced_motion_and_stateless": [
+      472652,
+      "1f0f93ee3c5f7c84b792c2cb0ff11a0c308d48f815256be9c6b405a1b81e82d6"
+    ],
+    "check_6_blend_and_cut": [
+      2312,
+      "a335f07207715f267f17998281464a099d18e2ff079182df1b688f7d5e853144"
+    ],
+    "check_7_host_draw_rate_and_view_size_invariance": [
+      126312,
+      "1ac24b1649cbc6dbdb27311d55569f0ad87ad9f927d857026768f305e1487054"
+    ],
+    "check_8_pinned_600_tick_digest_matches": [
+      830188,
+      "270c60ad9f841b59a7cdea3a90db112d62f7b478c0a6b6d855b6d9da1d971a94"
+    ],
+    "frame_clamps_zoom_limits_and_smooths_to_rest": [
+      14696,
+      "86ec92023be82f2789a3193a8b7185d93944e3e49fbfd71db94c927db4976d95"
+    ],
+    "orbit_yaw_wraps_shortest_way_across_pi": [
+      3052,
+      "f5f16059affbf70dd6e477e2c0c9a8390c1a6dc2edac9293745381651004bade"
+    ],
+    "refuses_bounds_on_perspective_follow": [
+      52,
+      "250d17c9f0d8c692a9316495d1d9bcd5d214541444885dcddee3fd8797c6daf9"
+    ],
+    "refuses_follow_dead_zone_above_one": [
+      44,
+      "42d46bf1bd4b63f2df6bf5a520c902b02075bf0f6fef814593a8e082ac56a6c6"
+    ],
+    "refuses_frame_margin_half_or_more": [
+      40,
+      "2f109ffad2a2b4850da60ec784b7c761da9ea86d41d6a201b4d974fa5c8e660c"
+    ],
+    "refuses_orbit_recover_faster_than_shorten": [
+      44,
+      "332a31db4bd319478a7c747618cd9750968f04c42113cdbe1016caa75e9ece25"
+    ],
+    "safe_rect_centering_places_follow_and_orbit_targets_at_safe_center": [
+      620,
+      "3e67389012bc12e996bcfb820a54f573284118c82be98978bf2f4d543f8a3d46"
+    ],
+    "seeded_1_follow_ignoring_dead_zone_is_refused": [
+      328,
+      "923000a943f97628b9a9e6a2587f8a6321ee508b633f6b7058768442a5f6e952"
+    ],
+    "seeded_2_bounds_on_camera_center_is_refused": [
+      216,
+      "f218e2d94e74e5bf3658b4934edb61e5692742e43c36805520220a0384a0de3e"
+    ],
+    "seeded_3_orbit_ignoring_clearance_is_refused": [
+      12004,
+      "3a3535ed6e430a5edebbab7800e0b4525098e62d213c5add3488dea9fac1733c"
+    ],
+    "seeded_4_frame_using_whole_view_is_refused": [
+      608,
+      "2690afc51fdba0dbe0fca2687d4e9b1e2ed18bbc3633a6f997b4f568a6c6af9a"
+    ],
+    "seeded_5_stateful_shake_is_refused": [
+      401420,
+      "be4796411153fd2abee747a2fa811ccbadf57599f9fe3e8abd0b391a103b8f68"
+    ],
+    "seeded_6_blend_long_arc_is_refused": [
+      628,
+      "13df26d0cc4a10686fbe4451261849a9d4d11e9e28f862960042e0af1b16d07f"
+    ],
+    "seeded_6_blend_skipping_from_is_refused": [
+      148,
+      "c6b9543707c49100ee4ef5a5b89aea21ae564ab5f8bf91f884a856a1c97f0b76"
+    ],
+    "seeded_6_cut_skipping_reset_is_refused": [
+      2076,
+      "5cd2d421e12ba3449a5cd9291eb3b242271b4a436b15457a9ae8b4382ecd5e15"
+    ],
+    "seeded_7_skipping_intermediate_ticks_is_refused": [
+      62848,
+      "4195374abf8372c21c565834cba240270345b5e56fa3f2c2b29252f6f70b2fae"
+    ],
+    "seeded_8_perturbed_digest_is_refused": [
+      830272,
+      "08e1c3450754c505cb730a225682be1d3733a34d6da02c00187657aa4e063eab"
+    ]
+  },
+  "clamp_bounds": {
+    "follow_with_nan_bounds_refuses_in_both_profiles": [
+      192,
+      "6a2be1031bec29e1428672488169d3c9608a8e3dd1cce471df01bdc366f6b38a"
+    ]
+  },
+  "director_copies": {
+    "check_10_copies_and_rollback": [
+      566516,
+      "1f65224e88dbb5d40fd5e04f8bbae3570ec02d1cfa7a82bd365d255da47638e9"
+    ],
+    "check_11_director_switches_blends_and_cuts": [
+      4932,
+      "fe3b9a6eb6e29a032b2d29c4c4fde0df51b95869a8ea31d476c38b111750cf6b"
+    ],
+    "check_12_cut_and_moving_propagate_through_wrappers": [
+      4932,
+      "c7a003290d3c22d215915c089f40b2b64afdb002ac643eb0be37c2dc49b27167"
+    ],
+    "refuses_empty_director": [
+      12,
+      "b7425f5a9ecf8d83480c092a45e1c7ab0571a0358927eb3617a4ee2ab21e1503"
+    ],
+    "refuses_out_of_range_director_choice": [
+      84,
+      "b69bb0dc98cd6fce74e1ada8c9ef1ebce2735ee98c8d17ec276bf549d0fc205e"
+    ],
+    "seeded_10_shared_motion_copy_refused": [
+      177340,
+      "adc72736446f0ccc05882a0a5d2fe7ed71103e9e33c0338d5b5f11133384fe20"
+    ],
+    "seeded_11_director_delayed_batch_switch_refused": [
+      1136,
+      "922bfbef9d9256c64df82a38bcba05a408c52ef7c703192fad1c14b29bf4eeed"
+    ],
+    "seeded_11_director_no_cut_refused": [
+      4992,
+      "c82c4d26cb1235750afd6b1f09b0438afccce004a474e16e17228d0fe5dd035e"
+    ],
+    "seeded_11_director_skips_inactive_refused": [
+      280,
+      "16233ea6496fd660f259a0f7aca9825d9428c04f11e189d332bc720322b65e92"
+    ],
+    "seeded_11_director_sticky_cut_refused": [
+      4992,
+      "192219cadb9ea863aabff12f79c0e3d799fee914b49abc7501c9959db5fc301c"
+    ],
+    "seeded_12_dropped_cut_refused": [
+      1252,
+      "38d7803dee21db86009ca490ea1124639878a5a75466af294e63cdb6faa862cd"
+    ],
+    "seeded_12_dropped_moving_refused": [
+      284,
+      "8dd0d250cbcbe79f8b4ac551727b4e67add03efe42b35265d82103ed655350e9"
+    ]
+  },
+  "fixes": {
+    "check_r1_1_rolled_bounds_missing_and_resize": [
+      6288,
+      "07d18d3f0ee082479930e0b7fa920121860072235dd2be6e8bb2951936bb6fc9"
+    ],
+    "check_r1_2_orbit_clearance_uses_camera_segment": [
+      424,
+      "13193c183d81ca02d424614d55ce2143042b478027e176f34c79b9a93269e08a"
+    ],
+    "check_r1_3_cut_matches_fresh_with_missing_components": [
+      1920,
+      "1831d478fc3dfd3eed65f8e2739afd93dcb789481c697dccadc094fa3f354d34"
+    ],
+    "check_r1_4_frame_limits_and_outside_count": [
+      688,
+      "ccd4e7e5f31115045ff8603d84732ee27682e48007d487de825dd37edbc21a99"
+    ],
+    "check_r1_5_empty_view_holds_and_cuts_on_room": [
+      5908,
+      "be2d08d25ef67bfcaab7eaa8bddac72783da2606533da828c8dd6938c95de4a5"
+    ],
+    "check_r1_6_dead_zone_whole_safe_rect": [
+      436,
+      "b5d13ecb97fdd607199424ca9a297b602d09edf13352f24e757103ecc0840857"
+    ],
+    "check_r1_7_rest_formulas_exact_for_every_rig": [
+      58192,
+      "52b5bfc4eee49ea216af236cbb4d01a536099fae6f10ee213c688a2a5429d12c"
+    ],
+    "check_r1_8_frame_counted_work_law": [
+      632,
+      "c6e07c72a7e2c902141c2bb1c965804e02f68c6b0e8a009d9e763fe7e5e92d97"
+    ],
+    "check_r1_8_interrupted_blend": [
+      1232,
+      "0e908533f7faf721c6e801e58f505a7e5403adaf1e470654f88c39425009b675"
+    ],
+    "refuses_negative_safe_rect": [
+      72,
+      "11c28792d3e60491517535bea79c0bb31b884d24052b2161d0c0d661c6c54418"
+    ],
+    "refuses_negative_view_size": [
+      72,
+      "89709577272d1bdd31558ecdff984a86c03b896102167ebf5b864a5d4ca155cc"
+    ],
+    "refuses_non_finite_safe_rect": [
+      72,
+      "c3b7d49b7069c83a28a73a70e2bc7f85fea2ca098bd18e71758bea7c33c66e9c"
+    ],
+    "refuses_non_finite_view_size": [
+      72,
+      "3ecf4967ba183ff21f8e302191185c7ad2b6d7e0c6a072cc04f81e9a48b81645"
+    ],
+    "refuses_tilted_follow_bounds_then_rotation": [
+      76,
+      "163ea05cbfb763770c0699956ff342fa61723ae3306b7e3a110b07f49b81d640"
+    ],
+    "refuses_tilted_follow_rotation_then_bounds": [
+      76,
+      "12969762837f14e62cf83f8b93395dd948bae128ad6dae8773dd7129b4943531"
+    ],
+    "seeded_r1_1_unrotated_bounds_refused": [
+      228,
+      "7451b6f6e0572bc332827aa9e647f9f8921ec1f8d13a1637e03e38de81f37cf3"
+    ],
+    "seeded_r1_2_unarm_clearance_refused": [
+      252,
+      "e3433288f87ba97790209035e740bbecb941575b6eda03dc73708aa490285f38"
+    ],
+    "seeded_r1_3_cut_keeping_history_refused": [
+      500,
+      "cfcb7747f291c2ca58c59fdcec627cd64856a85c16a18908c50e972476d99900"
+    ],
+    "seeded_r1_4_frame_breaking_limit_refused": [
+      336,
+      "36b994b85c69891ce977f2c7c10f94f403441fe2ae69469e15729cb86d4492bb"
+    ],
+    "seeded_r1_7_wrong_moving_refused": [
+      312,
+      "a9fd02cdebcd95da119375a45b5ac517c90fab2242da5f1c5a32a36c436e8b99"
+    ],
+    "seeded_r1_8_frame_walking_twice_refused": [
+      192,
+      "76e90c0649362b999a43ed68a83073b82d611c91115affdf1aa7eee91c40a67d"
+    ],
+    "seeded_r1_8_interrupted_blend_dropping_running_refused": [
+      644,
+      "e3e919d7b7f92f25c0542b2138b4c73192baf9bd8c340f85214b622f2572efe4"
+    ],
+    "seeded_r2_5_frame_skipping_unchanged_refused": [
+      328,
+      "ffd7ce19063508fc1bf5d724ba13c484287256334693c34be5af8842a8d6ed4b"
+    ]
+  },
+  "framing_report": {
+    "seeded_whole_view_framing_is_refused_by_the_report": [
+      492,
+      "34c9117cd634db5d1f1c0f784fb61886ac6ad3014c163c3a7ea4546e64c99b06"
+    ],
+    "shifted_framing_preserves_planar_picture": [
+      320,
+      "180c4928508c92cd5ffbf5d21a374d429a39bea43dc07514312cb449c46d9ca2"
+    ]
+  },
+  "lens_shift": {
+    "every_lens_entry_refuses_nonfinite_shift_by_name": [
+      1008,
+      "495fc2d309e06057f77f540165f95b59d8cb71350fbb010491561a051b89a654"
+    ]
+  },
+  "resolution": {
+    "a_follow_whose_step_is_below_the_resolution_eases_to_its_target": [
+      22600,
+      "7fa03efe7aef5edc18afd51c8e0f1810e0855b4732d1d954fc55d5a3ee9c6566"
+    ],
+    "a_frame_whose_step_is_below_the_resolution_eases_to_its_target": [
+      22600,
+      "05a9e07d5874ee1585a588b1d947f1279b5f5565f1a5ecba120b48e248c24f6f"
+    ],
+    "an_orbit_whose_aim_is_a_turn_away_comes_to_rest_at_it": [
+      1896,
+      "e0d52c417126999b62843f65cdc7c0415003892244fab07b57b2d0038d8e166d"
+    ],
+    "an_orbit_whose_arm_step_is_below_the_resolution_eases_to_its_clearance": [
+      34112,
+      "be0e159d76e9cfbd8af9c78eda361bbd97bfaf988c664943feae8b3cd9c48e04"
+    ],
+    "an_orbit_whose_yaw_step_is_below_the_resolution_eases_to_its_aim": [
+      16232,
+      "f943e00a6cd6e91865d29195dd75eda39924c72a0a3e53a4081d8c85a3040659"
+    ],
+    "at_ordinary_coordinates_every_shot_is_the_bits_it_was": [
+      7201092,
+      "e527ee661f3b6e5de48c237d74ef8f39e41ba5c6b0e0d459502ed3012e303cb4"
+    ],
+    "seeded_a_follow_that_snaps_below_the_resolution_is_refused": [
+      292,
+      "668e64395aa58ee37d801befa9c392246770b4589607730f6a057341097587f5"
+    ],
+    "seeded_an_orbit_that_steps_past_its_aim_is_refused": [
+      8204,
+      "3fb53f590528451f4778c56c62b876337058c831b57235a6524284b98d1f8366"
+    ]
+  },
+  "restore_state": {
+    "a_repeated_restore_after_a_rewind_keeps_the_shown_state": [
+      13392,
+      "a95f7f0bdc41dcb39edd2ad0a5e46b5be12f5573f3a599e1c97424a7d07ff28a"
+    ],
+    "immediate_restore_preserves_follow_orbit_blend_and_hand_camera": [
+      131912,
+      "cfae6b4d53f08b4dd0998133b3bc62415c67e10b9fc7f75ed3abb5bf519370fe"
+    ],
+    "simulation_only_advance_and_other_histories_cut": [
+      364640,
+      "2862fed26fbabca7ede899fc037ce277fa015e2ce6f73eeb4e6e36bd88b5c039"
+    ]
+  },
+  "round2": {
+    "check_r2_1_copy_shares_no_clearance_state": [
+      25208,
+      "9159382bba025280051a7da96aec016fc53bf716ca5c9a2f5c7379a8f4d723f7"
+    ],
+    "check_r2_2_zero_duration_is_cut": [
+      9256,
+      "e562f4a5a7611266c810c49318dfc9269974195fd713437d98fd426b4ba7896c"
+    ],
+    "check_r2_3_empty_view_holds_first_and_cuts_inner": [
+      2540,
+      "5b52b5bd344ef418f94e8b12e50c1a8033495953fc4bb4217e829a3326a6820c"
+    ],
+    "check_r2_4_director_holds_one_blend_across_100k_flips": [
+      12018536,
+      "7965337996f1d134e54a3ac26b2f63e0220e9549ea13d1a16dae83fdde87fff4"
+    ],
+    "check_r2_6_every_rig_copy_downcasts_to_own_type": [
+      10592,
+      "4688a17eb50eb3f00e796b6baa86600ce16705b4bedeef23846bc26955fb0e93"
+    ],
+    "seeded_r2_1_shared_clearance_copy_refused": [
+      12676,
+      "5b7ce8be54a944403929360726aeef98b4ccf8fa99f9c0405f3cf996e6953025"
+    ],
+    "seeded_r2_2_zero_between_no_cut_refused": [
+      876,
+      "fee828e14c973bcdb3a77e45820e5f358d3525424ca537b966206a7f4b821ee3"
+    ],
+    "seeded_r2_2_zero_blend_to_skips_reset_refused": [
+      6224,
+      "8dbc4b9e54c21cde0ad4b18cb2befe5efc184eeb2a836f8dbd5763b1555d29a4"
+    ],
+    "seeded_r2_3_empty_recovery_skips_cut_refused": [
+      700,
+      "28a1f3644f98e60831a36a20b16b83fa371e2ed7d46c4b891bbad1db174968d5"
+    ],
+    "seeded_r2_3_empty_steps_inner_refused": [
+      324,
+      "3cfcde6060dba891108db607625658d49099ea43111cf61b7e7949f055977969"
+    ],
+    "seeded_r2_4_director_nesting_refused": [
+      6280,
+      "9e375b5be95671ee51a66c02de806400a9410af481ab425f8400a9b6191d940f"
+    ],
+    "seeded_r2_4_director_switch_jump_refused": [
+      6280,
+      "30b38c3661970a6e918fd6d120a8ac29cf21fce9df22c1a82484379894120cb7"
+    ],
+    "seeded_r2_6_erased_clone_loses_type_refused": [
+      196,
+      "2fc3b144df6d4702412736fcbd87d7398df7d01630ef2d47d6461c9fecc82a8c"
+    ]
+  },
+  "send": {},
+  "view_hook": {
+    "a_fork_and_an_opened_checkpoint_cut_a_retained_view": [
+      1376,
+      "ebb83248e2707947472bd2027d590b751eceabd9cc2a50f99a91009828e9da3b"
+    ],
+    "a_missing_follow_target_keeps_the_reframed_camera": [
+      408,
+      "97c1c75b9db4175d4113121525c51e4e5ca6dc72859f7bf34e733e8b4603fae7"
+    ],
+    "a_paused_orbit_recovers_its_arm_only_on_a_step": [
+      696,
+      "c46e52377ba0e8db46bbf2ef2a7cdbf399d0653de33009d7006cb0b66bb1d162"
+    ],
+    "follow_and_director_are_independent_of_batching": [
+      3960,
+      "58e7412387005aedbc912f0678d740ecd9d4982eb8f1cc5febc6381babc6eb67"
+    ],
+    "follow_rests_on_the_formula_tick": [
+      6760,
+      "f061df944c653f1c8118b3415eb5808a2e49b5dd2f7f8c0b9b605da1d2e7df7d"
+    ]
+  }
+}

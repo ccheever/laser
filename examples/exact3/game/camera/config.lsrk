@@ -13,15 +13,9 @@ fn cam_plane(q: GMQuat) -> u32:
 	return 367
 
 fn cam_validate(l: CamLens) -> u32:
-	let pi=f32_from_bits(0x40490fdb)
-	if l.mode==0:
-		if not cam_pos(l.size): return 150
-	else:
-		if not (cam_pos(l.size) and l.size<pi): return 151
-		if not cam_pos(l.near): return 152
-	if not gm_finite(l.shift.x): return 153
-	if not gm_finite(l.shift.y): return 154
-	return 0
+	let reason=gc_views_lens(perspective: l.mode!=0, value: l.size, near: l.near, x: l.shift.x, y: l.shift.y)
+	if reason==0: return 0
+	return 149+reason
 
 fn cam_new(edit s: CamState, a: Slice[u32]) -> u32:
 	s.kind=a[0]

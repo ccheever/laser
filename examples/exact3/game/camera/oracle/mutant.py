@@ -1,0 +1,40 @@
+"""Check the candidate library against committed calls and the stock traces."""
+import ctypes as c
+import os,sys,subprocess,tempfile,json,hashlib
+from pathlib import Path
+w=Path(os.environ['CAM_REFERENCE'])
+lib='libcamera.dylib' if sys.platform=='darwin' else 'libcamera.so'
+var='DYLD_LIBRARY_PATH' if sys.platform=='darwin' else 'LD_LIBRARY_PATH'
+os.environ[var]=os.getcwd()
+subprocess.run(['clang','-O0','-ffp-contract=off','-fPIC','-shared','abi/camera.c','-o',lib],check=True)
+k=c.CDLL(str(Path.cwd()/lib))
+Word=c.c_uint32
+class Slice(c.Structure):
+    _fields_=[('ptr',c.POINTER(Word)),('length',Word)]
+    def __init__(self,a):
+        super().__init__(a,len(a))
+def rows(name):
+    for line in Path('oracle/'+name+'.tsv').read_text().splitlines():
+        if line.strip(): yield list(map(int,line.split()))
+status=Word()
+for row in rows('rect'):
+    a=(Word*6)(*row[:6])
+    assert not k.laser_cam_rect(Slice(a),c.byref(status))
+    assert status.value==row[-1] and list(a)==row[6:12]
+state=(Word*200)()
+for op,n,code,at,size,*data in rows('rigs'):
+    if op==5: state=(Word*200)()
+    dst=(Word*200)()
+    args=(Word*50)(*data[:min(n,50)])
+    p=(Word*max(n-50,0))(*data[50:n])
+    assert not k.laser_cam_call(Slice(state),Slice(dst),Word(op),Slice(args),Slice(p),c.byref(status))
+    assert status.value==code,(op,code,status.value)
+    if code<100: state=dst
+    assert state[at:at+size]==data[n:]
+for group,expected in json.loads((w/'traces.json').read_text()).items():
+    with tempfile.TemporaryDirectory() as folder:
+        os.environ['TRACE']=folder
+        subprocess.run([w/'port'/group/'run','--test-threads=1','--quiet'],check=True,timeout=12)
+        for name,(length,digest) in expected.items():
+            file=Path(folder)/name
+            assert file.stat().st_size==length and hashlib.sha256(file.read_bytes()).hexdigest()==digest,name

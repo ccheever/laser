@@ -1,4 +1,5 @@
 fn cam_run(edit s: CamState, op: u32, a, points: Slice[u32]) -> u32:
+	if op==34: return cam_pull(edit s:, shared: cam_load(points))
 	if op>=5: return cam_config(edit s:, op:, a:)
 	if s.phase==0: s.slot=0
 	if s.kind==7: return cam_child(edit s:, op:, a:)

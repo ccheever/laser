@@ -19,7 +19,7 @@ if [[ ${1:-} == bench ]]; then
     python3 oracle/bench.py "$w"
     exit
 fi
-(cd "${RUST_TREE:?}/game"; cargo build --offline --locked -p exact-game-camera --message-format=json) > "$w/cargo.jsonl"
+(cd "${RUST_TREE:?}/game"; cargo build --offline --locked -p exact-game-camera -p exact-game-render-core --message-format=json) > "$w/cargo.jsonl"
 python3 oracle/record.py "$w"
 cmp "$w/rect.tsv" oracle/rect.tsv
 cmp "$w/rigs.tsv" oracle/rigs.tsv
@@ -29,4 +29,6 @@ python3 oracle/replay.py >> "$w/tests.lsrk"
 node oracle/wasm.mjs "$w/camera.wasm" | tee "$w/wasm.rows"
 python3 oracle/faults.py
 bash oracle/integrate.sh "$w"
+python3 oracle/observe.py "$w"
+cmp "$w/traces.json" oracle/traces.json
 python3 oracle/evidence.py

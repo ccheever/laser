@@ -171,3 +171,49 @@ fn cam_child(edit s: CamState, op: u32, a: Slice[u32]) -> u32:
 	s.has=true
 	s.reply=shot
 	return cam_validate(shot.lens)
+
+// CloneSharesMotion is deliberately broken. Only the Rust Motion fields
+// cross the test mutex. Children, configuration and work counters stay local.
+fn cam_pull(edit s: CamState, shared: CamState) -> u32:
+	s.has=shared.has
+	s.last=shared.last
+	s.pending=shared.pending
+	s.empty=shared.empty
+	s.ready=shared.ready
+	if s.kind==1 or s.kind==3:
+		s.focus=shared.focus
+		s.prev=shared.prev
+	if s.kind==1:
+		s.vel=shared.vel
+		s.tracking=shared.tracking
+	if s.kind==2:
+		s.yaw=shared.yaw
+		s.pitch=shared.pitch
+		s.dist=shared.dist
+		s.sampled=shared.sampled
+		s.sample_tick=shared.sample_tick
+		s.rev=shared.rev
+		s.start=shared.start
+		s.end=shared.end
+		s.reach=shared.reach
+		s.arm=shared.arm
+		s.goal=shared.goal
+	if s.kind==3:
+		s.height=shared.height
+		s.goal=shared.goal
+		s.outside=shared.outside
+	if s.kind==5 or s.kind==6:
+		s.elapsed=shared.elapsed
+		s.span=shared.span
+		s.easing=shared.easing
+	if s.kind==6:
+		s.live=shared.live
+		s.mixing=shared.mixing
+		s.source=shared.source
+		s.fixed=shared.fixed
+		s.frozen=shared.frozen
+		s.old_shift=shared.old_shift
+		s.shift=shared.shift
+		s.sticky=shared.sticky
+		s.nodes=shared.nodes
+	return 0

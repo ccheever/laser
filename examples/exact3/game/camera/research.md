@@ -36,3 +36,13 @@ and wasm32, rejected seven faults and passed 147 camera and 261 session
 tests. The first release digest timing was slower through the adapter.
 Both paths used the same Rust script and validated 0x3855fe3868e4e617.
 The process peak includes the launcher. See benchmark.json for raw pairs.
+
+The separate observer links the unmodified crate, then the adapter. It
+compares per-test ordered calls and shots. SEND has no runtime input. Two
+clamp tests use only game-data. The first run disagreed on the sign of
+three NaNs in seeded_raw_follow. Only NaN outputs are normalized, as
+specified by the shared floating rule. The next run caught an extra
+1,200 bytes in Rust's seeded shared-motion case. K now pulls only Motion
+fields and pushes builder changes to the fault's test mutex. All 109
+nonempty integration traces then agreed. The merged core views port
+now supplies lens validation directly.

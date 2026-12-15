@@ -20,4 +20,5 @@ def counts(name):
     return passed
 data["rung2"]["wasm_rows"]=int((w/"wasm.rows").read_text().split()[1])
 data["rung3"]=dict(command="cargo test --offline --locked --no-fail-fast -p exact-game-PACKAGE",camera=counts("camera"),session=counts("session"))
+data["rung2"]["observed_integration_cases"]=sum(map(len,json.loads((w/"traces.json").read_text()).values()))
 Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

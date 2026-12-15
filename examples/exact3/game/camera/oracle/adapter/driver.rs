@@ -63,7 +63,14 @@ impl Machine {
         let mut a = [0; 50];
         a[..params.len()].copy_from_slice(params);
         a[49] = op;
-        let (req, next) = command(&self.words.get(), op, &a, &[]);
+        let mut prior=self.words.get();
+        if let Some(shared)=&self.shared {
+            if matches!(op,27..=29){prior=command(&prior,34,&a,&*shared.lock().unwrap()).1}
+        }
+        let (req,next)=command(&prior,op,&a,&[]);
+        if let Some(shared)=&self.shared {
+            if matches!(op,27..=29){*shared.lock().unwrap()=next}
+        }
         self.words.set(next);
         if req == 23 {
             self.shared = Some(Arc::new(Mutex::new(next)))
@@ -92,7 +99,7 @@ impl Machine {
         let mut values = self.values.borrow_mut();
         if let Some(shared) = &self.shared {
             if op == 1 || op == 4 {
-                state = *shared.lock().unwrap()
+                state = command(&state,34,&a,&*shared.lock().unwrap()).1
             }
         }
         loop {
