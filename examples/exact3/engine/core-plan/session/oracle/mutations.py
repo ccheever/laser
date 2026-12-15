@@ -14,7 +14,7 @@ EDITS.update({
     "pack_tail": ("<<(j*8)", "<<(j*7)"),
     "modal_order": ("if i<n:\n\t\tlet erased", "if i>n:\n\t\tlet erased"),
     "prepend": ("if at<size:", "if at>size:"),
-    "overload": ("mode==2 and", "mode==1 and"),
+    "overload": ("mode==2 and as_u32(rows.at(start))", "mode==1 and as_u32(rows.at(start))"),
     "keep": ("if not cp_session_selected", "if cp_session_selected"),
     "journal": ("args:, at: s.journal_end", "args:, at: 0"),
     "geometry": ("if msg[0]!=0 or msg[1]!=0", "if msg[0]!=0 and msg[1]!=0"),
@@ -188,4 +188,55 @@ EDITS.update({
     "batch_take": ("msg[1+i]=as_u64(taken.at(i))", "msg[1+i]=as_u64(i)"),
     "batch_keep": ("msg[1+count+i]=as_u64(kept.at(i))", "msg[1+count+i]=as_u64(i)"),
     "batch_capacity": ("if order and positions.len>=msg.len:", "if order and positions.len>msg.len:"),
+})
+
+EDITS.update({
+    "lines_reserve": ("needed+=1+as_u64(cp_session_words(as_u32(lengths[i])))", "needed+=as_u64(cp_session_words(as_u32(lengths[i])))"),
+    "lines_restore_width": ("while rows.len>mark: rows.pop()", "if rows.len<mark: rows.pop()"),
+    "lines_offset": ("rows.at(s.frame_end+offset+i)", "rows.at(s.frame_end+i)"),
+    "lines_limit": ("if msg[0]>as_u64(total): return 8", "if msg[0]>=as_u64(total): return 8"),
+    "lines_page": ("if n>=msg.len: n=msg.len-1", "if n>=msg.len: n=0"),
+})
+
+EDITS.update({
+    "resource_pending": ("if not pending:\n\t\tmsg[0]=1", "if pending:\n\t\tmsg[0]=1"),
+    "resource_failed": ("if not mounted or msg[1]!=0: return 0", "if not mounted: return 0"),
+    "resource_number": ("f64_from_bits(msg[3])!=f64_from_bits(msg[4])", "msg[3]!=msg[4]"),
+    "resource_text": ("or not text.eq_at(split,value)", "or false"),
+    "resource_scalar": ("if base_validate(value)!=as_u64(split)", "if false"),
+    "resource_other": ("if msg[3]==0: msg[0]=1", "if msg[3]!=0: msg[0]=1"),
+    "resource_bool": ("if msg[3]!=msg[4]: msg[0]=1", "if msg[3]==msg[4]: msg[0]=1"),
+})
+
+EDITS.update({
+    "page_priority": ("if head:\n\t\tmsg[0]=1", "if head and msg[3]==0:\n\t\tmsg[0]=1"),
+    "page_link": ("if msg[1]!=0 and msg[2]!=0 and msg[3]!=0 and msg[4]==0", "if msg[2]!=0 and msg[3]!=0 and msg[4]==0"),
+    "page_declaration": ("msg[2]!=0 and msg[3]!=0 and msg[4]==0: msg[0]=2", "msg[3]!=0 and msg[4]==0: msg[0]=2"),
+    "page_snapshot": (" and msg[4]==0: msg[0]=2", ": msg[0]=2"),
+    "page_tail": ("and msg[3]!=0 and msg[4]==0: msg[0]=2", "and msg[4]==0: msg[0]=2"),
+    "page_malformed": ("for i in 0..<5:\n\t\tif msg[i]>1: return 8", "for i in 0..<4:\n\t\tif msg[i]>1: return 8"),
+})
+
+EDITS.update({
+    "live_book": ("if msg[2]==1: msg[0]=2", "if msg[2]==0: msg[0]=2"),
+    "live_target": ("if kind!=1: return 8", "if kind!=1: return 0"),
+    "live_armed": ("if msg[4]==0: return 0\n\tvar slot", "if msg[4]==1: return 0\n\tvar slot"),
+    "live_flags": ("if flags>31 or msg[4]>1 or msg[5]>1", "if flags>32 or msg[4]>1 or msg[5]>1"),
+    "live_guard": ("if not mounted or kind==0: return 0", "if kind==0: return 0"),
+    "live_rearm": ("slot[6]=msg[5]", "slot[6]=0"),
+    "live_phase": ("nominal: f64_from_bits(msg[7]), done:", "nominal: f64_from_bits(msg[8]), done:"),
+    "live_cutoff": ("cutoff: f64_from_bits(msg[9]), edit slot:", "cutoff: f64_from_bits(msg[8]), edit slot:"),
+    "live_timer": ("slot[3]=msg[6]", "slot[3]=0"),
+})
+
+EDITS.update({
+    "site_occurrence": ("var chosen=occurrence", "var chosen=fixed"),
+    "site_declaration": ("chosen==0 and mode==0: chosen=declaration", "chosen==0 and mode==1: chosen=declaration"),
+    "site_handler": ("chosen==0 and mode==3: chosen=declaration", "chosen==0 and mode==2: chosen=declaration"),
+    "site_live": ("mode==2 and chosen!=0", "mode==2 and chosen==0"),
+    "site_role": ("else if repeated!=0:", "else if repeated==0:"),
+    "site_time": ("else if live!=0: source=3", "else if live!=0: source=0"),
+    "site_shown": ("var shown=live", "var shown: u64=0"),
+    "site_span": ("first+as_u64(events.len)>0x100000000", "first+as_u64(events.len)>=0x100000000"),
+    "site_event": ("if result>=2: msg[0]=result-1", "if result>=2: msg[0]=result"),
 })

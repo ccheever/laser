@@ -1,0 +1,189 @@
+fn forma_color_space(name: Slice[u8]) -> u32:
+	if forma_vword(s: name,word: b"rec2100-pq"): return 13
+	if forma_vword(s: name,word: b"rec2100-hlg"): return 14
+	if forma_vword(s: name,word: b"rec2100-linear"): return 15
+	let method=color_interpolation(first: b"in",space: name,method: b"",last: b"")
+	if method==0 or (method&31)>8: return FORMA_SHORT
+	return method&31
+
+fn forma_slot(space,i: u32,bytes: bool) -> f64:
+	if i==3: return 1.0
+	if bytes: return 255.0
+	if space==16 or space==17:
+		if i==0: return 0.0
+		return 100.0
+	if (space==10 or space==12) and i==2: return 0.0
+	if space==9 or space==10:
+		if i==0: return 100.0
+		if space==9: return 125.0
+		return 150.0
+	if (space==11 or space==12) and i!=0: return 0.4
+	return 1.0
+
+fn forma_components(w: ColorWide,space: u32) -> ColorTriple:
+	if w.space==space: return color_components(w)
+	return color_from_linear_srgb(space:,v: color_linear_srgb(w))
+
+fn forma_wide_from(space: u32,c: ColorTriple,alpha: f64) -> ColorWide:
+	let a=color_clamp(v: alpha,lo: 0.0,hi: 1.0)
+	if space==16 or space==17:
+		let v=color_to_linear_srgb(space:,v: c)
+		return color_new(space: 0,c: color_from_linear_srgb(space: 0,v:),alpha: a)
+	if space==10 or space==12:
+		let t=ColorTriple(x: c.x,y: c.y,z: color_wrap(v: c.z,period: 360.0))
+		return color_new(space:,c: t,alpha: a)
+	return color_new(space:,c:,alpha: a)
+
+fn forma_channels(w: ColorWide,space: u32,bytes,mixing: bool) -> ColorWide:
+	let v=forma_components(w:,space:)
+	var mask: u32=0
+	if w.space!=space:
+		if space==16 or space==17:
+			let rgb=forma_components(w:,space: 0)
+			if color_maximum(rgb)-color_minimum(rgb)<0.000001: mask=1
+		else if space==10 or space==12:
+			var threshold=0.000004
+			if space==10: threshold=0.0015
+			if mixing: threshold=0.000001
+			if color_magnitude(v.y)<threshold: mask=4
+	if bytes: return ColorWide(x: v.x*255.0,y: v.y*255.0,z: v.z*255.0,alpha: w.alpha,space:,missing: mask)
+	return ColorWide(x: v.x,y: v.y,z: v.z,alpha: w.alpha,space:,missing: mask)
+
+fn forma_no_channels() -> ColorWide:
+	return ColorWide(x: 0.0,y: 0.0,z: 0.0,alpha: 1.0,space: 18,missing: 0)
+
+fn forma_bad_color(text: Slice[u8],edit dst: Slice[u8]) -> u32:
+	return forma_cword(edit dst:,tag: 1,word: text,reason: b"` is not a colour")
+
+// Absolute operands are written once in the spelling used by the
+// reference. The exact-color parser handles clamping and quantisation.
+fn forma_absolute(name,space_id,text: Slice[u8],space: u32,channels: Slice[u64],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=forma_add(edit dst: tmp,pos: 0,s: name)
+	p=forma_add(edit dst: tmp,pos: p,s: b"(")
+	if space_id.len>0:
+		p=forma_add(edit dst: tmp,pos: p,s: space_id)
+		p=forma_add(edit dst: tmp,pos: p,s: b" ")
+	var buf: FixedArray[u8,32]=fixed_new()
+	for i in 0..<4:
+		if i==3: p=forma_add(edit dst: tmp,pos: p,s: b" / ")
+		else if i>0: p=forma_add(edit dst: tmp,pos: p,s: b" ")
+		let n=color_js(v: f64_from_bits(channels[i]),edit dst: buf)
+		p=forma_add(edit dst: tmp,pos: p,s: buf.as_slice().take(n))
+		if (space==16 or space==17) and (i==1 or i==2): p=forma_add(edit dst: tmp,pos: p,s: b"%")
+	p=forma_add(edit dst: tmp,pos: p,s: b")")
+	if p==FORMA_SHORT: return p
+	let parsed=color_parse(tmp.take(p))
+	if parsed.tag!=1 and parsed.tag!=2: return forma_bad_color(text:,edit dst:)
+	let header=forma_qreturn(edit dst:,tag: 1,data: b"")
+	if parsed.tag==1: return forma_half(w: color_written(parsed),kind: 1,rgb: parsed.rgb,alpha: parsed.alpha,edit dst:,pos: header)
+	return forma_half_wide(w: color_written(parsed),edit dst:,pos: header)
+
+fn forma_channel_offsets(s,text: Slice[u8],start,stop: u32,edit positions: FixedArray[u32,4],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at=start
+	var count: u32=0
+	positions[3]=FORMA_SHORT
+	while at<stop:
+		let next=s.read_u32_le(at+4)
+		if s.read_u32_le(at)==7:
+			if next==stop or s.read_u32_le(next+4)!=stop: return forma_cword(edit dst:,tag: 2,word: text,reason: b"`: one alpha after `/`")
+			positions[3]=next
+			break
+		if count<3: positions[count]=at
+		count+=1
+		at=next
+	if count!=3: return forma_cword(edit dst:,tag: 2,word: text,reason: b"`: three channels and an optional `/ alpha`")
+	return 0
+
+fn forma_commas(s,text,x: Slice[u8],start,stop: u32,bytes: bool,edit positions: FixedArray[u32,4],edit w: Slice[u64],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at=start
+	var count: u32=0
+	positions[3]=FORMA_SHORT
+	while at<stop:
+		if count==4 or s.read_u32_le(at)>=9: return forma_bad_color(text:,edit dst:)
+		positions[count]=at
+		count+=1
+		let next=s.read_u32_le(at+4)
+		if next==stop: break
+		if s.read_u32_le(next)!=9 or next+24==stop: return forma_bad_color(text:,edit dst:)
+		at=next+24
+	if count<3: return forma_bad_color(text:,edit dst:)
+	var mask: u32=0
+	for i in 0..<3:
+		let err=forma_operand(s:,x:,start: positions[i],ch: forma_no_channels(),edit w:,edit dst:)
+		if err!=0: return err
+		if w[1]==3: mask=mask|(1<<i)
+	if bytes:
+		if mask!=0 and mask!=7: return forma_bad_color(text:,edit dst:)
+	else if (mask&6)!=6: return forma_bad_color(text:,edit dst:)
+	return 0
+
+fn forma_color_function(s,text,x,name: Slice[u8],start,stop,code: u32,edit w: Slice[u64],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if w.len<4: return FORMA_SHORT
+	w[0]=0
+	let bytes=code<2
+	var space: u32=0
+	if code==2 or code==3: space=16
+	else if code==4: space=17
+	else if code>=5: space=code+4
+	let relative=start<stop and s.read_u32_le(start)==0 and forma_vword(s: s.tail(start+24).take(s.read_u32_le(start+16)),word: b"from")
+	var at=start
+	var source: u32=0
+	let comma=forma_carg_end(s:,start:)!=stop
+	if relative:
+		if comma: return forma_cword(edit dst:,tag: 2,word: text,reason: b"`: a relative colour has no commas")
+		source=s.read_u32_le(at+4)
+		if source==stop: return forma_cword(edit dst:,tag: 2,word: text,reason: b"`: `from` takes a colour")
+		at=s.read_u32_le(source+4)
+	var id: u32=0
+	var size: u32=0
+	if code==9:
+		if comma or at==stop or s.read_u32_le(at)!=0:
+			if relative: return forma_cword(edit dst:,tag: 2,word: text,reason: b"`: `color(from X <space> \xe2\x80\xa6)`")
+			return forma_bad_color(text:,edit dst:)
+		id=at+24
+		size=s.read_u32_le(at+16)
+		let key=s.tail(id).take(size)
+		space=forma_color_space(key)
+		if space==FORMA_SHORT: return forma_cword(edit dst:,tag: 2,word: key,reason: b"` is not a `color()` space")
+		at=s.read_u32_le(at+4)
+	var positions: FixedArray[u32,4]=fixed_new()
+	if comma:
+		if code>3: return forma_bad_color(text:,edit dst:)
+		let error=forma_commas(s:,text:,x:,start: at,stop:,bytes:,edit positions:,edit w:,edit dst:)
+		if error!=0: return error
+	else:
+		let error=forma_channel_offsets(s:,text:,start: at,stop:,edit positions:,edit dst:)
+		if error!=0: return error
+	var sides: u32=1
+	if relative:
+		if x.len==0: return forma_child(at: source,edit dst:)
+		w[0]=8+as_u64(x.read_u32_le(4))
+		sides=x.read_u32_le(8)
+		if sides>2: return forma_color_host(value: x.tail(8),text:,pair: false,edit dst:)
+	var pos=forma_qreturn(edit dst:,tag: sides,data: b"")
+	var side: u32=0
+	while side<sides:
+		var ch=forma_no_channels()
+		if relative:
+			let src=forma_read_wide(x.tail(28+56*side))
+			ch=forma_channels(w: src,space:,bytes:,mixing: false)
+		var values: FixedArray[u64,4]=fixed_new()
+		values[3]=f64_to_bits(ch.alpha)
+		for i in 0..<4:
+			if positions[i]==FORMA_SHORT: break
+			let slot=forma_slot(space:,i:,bytes:)
+			let err=forma_channel(s:,x:,at: positions[i],ch:,slot:,edit w:,edit dst:)
+			if err!=0: return err
+			values[i]=w[2]
+		if not relative:
+			return forma_absolute(name:,space_id: s.tail(id).take(size),text:,space:,channels: values.as_slice(),edit tmp:,edit dst:)
+		var rgb=ColorTriple(x: f64_from_bits(values[0]),y: f64_from_bits(values[1]),z: f64_from_bits(values[2]))
+		if bytes: rgb=ColorTriple(x: rgb.x/255.0,y: rgb.y/255.0,z: rgb.z/255.0)
+		let result=forma_wide_from(space:,c: rgb,alpha: f64_from_bits(values[3]))
+		pos=forma_half_wide(w: result,edit dst:,pos:)
+		side+=1
+	return pos

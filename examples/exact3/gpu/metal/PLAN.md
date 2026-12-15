@@ -23,7 +23,10 @@ ABI on scalars and call-local slices.
 List production paths in each group's join.txt in dependency order.
 Stage unique module names, shared.lsrk once, and the necessary unchanged
 vendor providers beside them. Use sibling imports for public records and
-functions. The group can expose a link.lsrk with a small public
+functions. Both caller and provider must import each shared type in
+a function signature, including a type that occurs only as the result
+of a call with inferred locals. A provider's import is private to it.
+The group can expose a link.lsrk with a small public
 `gm_GROUP_link() -> bool` that exercises its entry modules. The aggregate
 entry imports these checks in GROUPS.tsv order. Build that graph with
 `--release --lean --emit-abi` and one `--static-lib`. Link this archive in

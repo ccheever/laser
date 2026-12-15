@@ -15,7 +15,7 @@ It retains static input through all lent reads and drops stores on release.
 
 | Rust surface (families expand over format.json) | K interface | State and publication |
 |---|---|---|
-| build.rs main, Schema, Table, Field, Opcode, StdlibEntry, Codec | plan_schema_read, plan_schema_validate, plan_schema_generate | Build indexes canonical JSON. Emit only after shape, codec, reference and vocabulary checks. Other groups own collection, codec and code generators. |
+| build.rs main, Schema, Table, Field, Opcode, StdlibEntry, Codec | plan_schema_declarations, plan_schema_validate, plan_schema_generate | Build indexes canonical JSON. Emit only after shape, codec, reference and vocabulary checks. Other groups own collection, codec and code generators. |
 | digest, core_abi_digest, table_digest | plan_digest, plan_core_abi_digest, plan_table_digest | Build strips prose, selects declarations and hashes in private storage. Publish one little-endian u64 on success. |
 | FORMAT_DIGEST, FORMAT_VERSION, MAGIC | PLAN_FORMAT_DIGEST, PLAN_FORMAT_VERSION, PLAN_MAGIC | Generated immutable constants |
 | Every enum including Stdlib, ALL, from_wire, name, from_name | `Plan<Name>.wire`, plan_schema_count, plan_schema_name, plan_schema_lookup | Sorted enum descriptors and declared variant bytes. Invalid lookup returns PLAN_NONE. |
@@ -86,8 +86,29 @@ directory. Cargo library paths come from its JSON artifact messages.
   The adapter also replays the Rust harvester with panic checks. A
   separate native check compares 10,800 digests with the Rust functions.
   The freestanding arena build is a separately reported compiler probe.
+  The host runs the stock Cargo suites first and compares their observed
+  counts with the overlay on the same machine.
 * `./check.sh bench` prints raw per-call nanoseconds in Rust, K, Rust
   control order and runs a separately instrumented heap probe.
+
+### Pinned reference and generated inputs
+
+[The native generator](oracle/grammar.rs) uses seed 0x5c4820261215. Its
+million iterations compare raw JSON parsing, each digest mode, the
+constructed Value bridge, codec parsing, schema generation acceptance,
+vocabulary lookup, row decoding and bulk unpacking. It prints the first
+difference. The reference uses the unmodified digest module, the original
+build parser and validator, and the literal Rows body emitted by Rust.
+It compares every digest bit and byte. JSON excludes NaN. Wire rows
+preserve opaque bits, including signed zeros. No arithmetic NaN is
+produced by these entry points.
+
+[The edge checks](oracle/edges.rs) compare casing against the active Rust
+toolchain on every scalar. [The bypass probe](oracle/bypass.rs) uses a
+separate instrumented copy of the generated binding that records successful
+returns from K. It reruns each adapter operation while skipping the target
+call. Substituting the original Rust digest module must also fail, even
+with a correct digest. The normal Cargo overlay links the plain binding.
 
 ### Mutation replay
 
@@ -106,23 +127,26 @@ The mutation runner joins each disposable copy against the lead's shared
 types and committed generated rows. It compares compressed Rust vectors,
 output hashes, boundary conditions and short writes. The declaration-only
 cursor has no candidates. See [results](oracle/mutations.tsv) and
-[equivalence notes](mutation-survivors.tsv). The suite also runs 19
-explicit mutations under all three backends, including the four from
-the audit. The immutable base snapshot and other groups are out of scope.
+[equivalence notes](mutation-survivors.tsv). The suite also runs 20
+explicit mutations under all three backends, including both trailing
+comma sites. Two more native mutants change the 128-table limit. The immutable base snapshot and other groups are out of scope.
 
 ## Digest and descriptor calls
 
 The portable build in scratch is schema.lsrk. Its source order is explicit
 in oracle/check.py. Only import the emitter into a build job. For direct
-digest calls use base snapshot 002 text, number, json and digest followed
-by cursor, hash, json and digest here. Flatten vendor imports for explicit
-targets. Add codec, validate and descriptors after the lead types for
+digest calls join base snapshot 006 in the order fields, text, number,
+radix, pull, ignore, json and digest, followed by cursor, hash, json and
+digest here. The join removes imports and normalizes indentation in
+scratch, preserving the snapshot bytes. Add codec, validate and descriptors after the lead types for
 runtime schema queries. The base sources are unchanged under vendor/base.
 
-`plan_schema_read(input,edit ends,edit dst)` returns the compact byte
-count, -1 for space or -2 for malformed input. Supply one u32 per input
+`plan_schema_read(input,edit ends,edit dst)` returns the prose-free digest
+input length, -1 for space or -2 for malformed input. Supply one u32 per input
 byte for ends and enough room for canonical output, including any number
-expansion. Pass the returned prefix as s to plan_schema_validate. Zero
+expansion. For validation use plan_schema_declarations, which retains
+all keys including underscore-prefixed enum names. Pass its returned
+prefix as s to plan_schema_validate. Zero
 accepts the schema. Codes 3 through 9 reject version, enums shape, tables,
 header, variants, opcodes and stdlib respectively. Use only the validated
 prefix and its matching token ends for descriptor queries. A missing token
@@ -157,7 +181,14 @@ the requested Rust types and supplies Rust trait plumbing and formatting.
 The build adapter retains the pin's type declarations for the other groups'
 generators and calls their unchanged Rust bodies for collection, table IDs,
 codec and bytecode checks. The digest adapter serializes an incoming Rust
-Value for the K byte interface. K parses and canonicalizes that input again.
+Value for the K byte interface. The adapter also forms the table envelope.
+Only pass compact sorted serde_json output to plan_schema_value_digest.
+K validates its structure and indexes it using the caller's slices. An
+open container temporarily stores its parent at its own position. This
+path handles constructed Values without charging extra depth for the
+envelope. Raw JSON keeps serde_json's source limit of 127 containers.
+Rust also owns file I/O and the Deserialize implementations for Schema,
+Table, Field, Opcode and StdlibEntry in the companion generator bridge.
 This scope excludes the rest of exact-plan. Only the hosted native adapter
 went through Cargo. The Wasm reader uses slices and has no arena owner.
 

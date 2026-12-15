@@ -180,3 +180,39 @@ pub fn test_la_txn_no_run_serial() -> bool:
 	var q=la_layout_job_txn_revalidate_roots(key: LaNodeKey(index: 0, generation: 1), root: false, questions: 1, inside: false)
 	if not la_txn_answer(edit q:, edit answers: answers.as_mut_slice(), edit counts: c, kind: 0, old: 7, fresh: 8, hold: 0, serial: 0, equal: false, has_children: true, refusal: 0): return false
 	return not q.isolated and q.action==6 and q.after==4 and q.answered==1
+
+pub fn test_la_txn_calc_bits() -> bool:
+	facets fuel
+	if la_txn_calc_px(px: 0x8000000000000000, fraction: 0x7fefffffffffffff)!=0x8000000000000000: return false
+	if la_txn_calc_px(px: 1, fraction: 0x7ff0000000000001)!=1: return false
+	let high=la_txn_calc_px(px: 0, fraction: 0xfff0000000000000)&0x7fffffffffffffff
+	return high>0x7ff0000000000000
+
+pub fn test_la_txn_end_reply() -> bool:
+	if la_txn_end_reply(action: 9, records: 31, completed: true)!=31: return false
+	if la_txn_end_reply(action: 9, records: 31, completed: false)!=0: return false
+	if la_txn_end_reply(action: 6, records: 30, completed: false)!=30: return false
+	if la_txn_end_reply(action: 6, records: 30, completed: true)!=0: return false
+	if la_txn_end_reply(action: 4, records: 31, completed: true)!=0: return false
+	if la_txn_end_reply(action: 4, records: 31, completed: false)!=0: return false
+	return la_txn_end_reply(action: 8, records: 31, completed: true)==0
+
+pub fn test_la_txn_authored_nan() -> bool:
+	facets fuel
+	if la_txn_calc_px(px: 0x7ff0000000000001, fraction: 0)!=0x7ff0000000000001: return false
+	var rows: FixedArray[u32, 14]=fixed_new()
+	var expr: FixedArray[u32, 7]=fixed_new()
+	var table=LaCalcTable(count: 0, compare: false)
+	expr[0]=1
+	expr[1]=0x7ff00000
+	expr[2]=2
+	expr[3]=0xfff80000
+	for i in 0..<2:
+		let r=la_layout_job_intern_calc(edit table:, edit rows: rows.as_mut_slice(), expr: expr.as_slice())
+		if r.id!=0 or r.error!=0 or table.count!=1: return false
+	expr[0]=2
+	let r=la_layout_job_intern_calc(edit table:, edit rows: rows.as_mut_slice(), expr: expr.as_slice())
+	if r.id!=1 or r.error!=0 or table.count!=2: return false
+	expr[0]=1
+	let hit=la_layout_job_intern_calc(edit table:, edit rows: rows.as_mut_slice(), expr: expr.as_slice())
+	return hit.id==0 and hit.error==0 and table.count==2 and rows[7]==2

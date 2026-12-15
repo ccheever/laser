@@ -180,3 +180,72 @@ fn audit_edges() {
         send("motion", &[&[code(r)][..], &anim].concat());
     }
 }
+
+fn second_audit() {
+    use exact_game_asset::{animation::*, model::ModelRecord};
+    let e = Entry {
+        handle: 1,
+        digest: 0,
+        group: 0,
+        bytes: 8_000_000,
+        kind: Kind::Model,
+        place: Place::Unplaced,
+        sampling: Sampling::Nearest,
+        border: 0,
+        layer: 0,
+        origin: [0; 2],
+        size: [3, 3],
+        cells: Cells::Grid([1, 1]),
+        keepers: 0,
+    };
+    let mut cat = catalogue::write(0, [0; 2], &[e], &[]);
+    for (parts, materials) in [(256, 65535), (257, 1), (1, 65536), (0, 1), (1, 0), (1, 1)] {
+        models::word(&mut cat, 84, parts);
+        models::word(&mut cat, 88, materials);
+        assert_eq!(
+            Catalogue::read(&cat).is_ok(),
+            (1..=256).contains(&parts) && (1..=65535).contains(&materials)
+        );
+        check_bytes(3, &cat);
+    }
+    let mut b = models::triangle();
+    models::word(&mut b, 252, 1);
+    for occ in [-0.5f32, -f32::MIN_POSITIVE, -0., 0., 1., 1.0000001] {
+        models::word(&mut b, 300, occ.to_bits());
+        let r = ModelRecord::read(&b);
+        assert_eq!(r.is_ok(), (0.0..=1.0).contains(&occ));
+        send("model", &[&[code(r)][..], &b].concat());
+    }
+    let anim = models::animated_triangle();
+    let m = AnimatedModel::read(&anim).unwrap();
+    let key = CurveKey {
+        tick: 0,
+        interpolation: 1,
+        value: [0.; 4],
+        out: [0.; 4],
+        into: [0.; 4],
+    };
+    let mut b = write(
+        &models::triangle(),
+        Motion {
+            nodes: &[m.node(0).unwrap()],
+            joints: &[m.joint(0).unwrap()],
+            clips: &[Animation {
+                name: "a",
+                length: 1,
+                curves: &[vec![key], vec![], vec![]],
+            }],
+            bindings: &[m.binding(0).unwrap()],
+            weights: &[],
+        },
+    )
+    .unwrap();
+    let base = b.len() - 5 - 56;
+    for (interp, tangent) in [(1, 1f32), (1, 0.), (0, 1.), (0, 0.), (2, 1.), (3, 0.)] {
+        models::word(&mut b, base + 4, interp);
+        models::word(&mut b, base + 24, tangent.to_bits());
+        let r = AnimatedModel::read(&b);
+        assert_eq!(r.is_ok(), interp == 2 || (interp < 2 && tangent == 0.));
+        send("motion", &[&[code(r)][..], &b].concat());
+    }
+}

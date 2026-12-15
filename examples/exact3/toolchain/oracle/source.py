@@ -1,26 +1,62 @@
 from pathlib import Path
 import shutil
 
-def assemble(root, work):
-    files = (root/'payload/order').read_text().split()
-    imports, bodies = [], []
-    shutil.copyfile(root/'vendor/base/fields.lsrk',work/'fields.lsrk')
+import csv
+from collections import defaultdict
+
+def groups(root):
+    with (root/'GROUPS.tsv').open() as f:
+        return list(csv.DictReader(f,delimiter='\t'))
+
+def plan(root,selected=None):
+    sources={}
+    for row in groups(root):
+        if selected is not None and row['group'] not in selected: continue
+        directory=root/row['group']
+        if not directory.is_dir(): continue
+        order=directory/'join.order'
+        if not order.is_file(): order=directory/'order'
+        if not order.is_file():
+            raise ValueError(f"{directory.name} has no order or join.order")
+        stems=[t for line in order.read_text().splitlines() for t in line.partition('#')[0].split()]
+        files=[]
+        for stem in stems:
+            file=directory/(stem if stem.endswith('.lsrk') else stem+'.lsrk')
+            if not file.is_file() or directory.resolve() not in file.resolve().parents:
+                raise ValueError('missing group source '+str(file))
+            if file.name=='types.lsrk':
+                if file.read_bytes()!=(root/'types.lsrk').read_bytes():
+                    raise ValueError(f"{directory.name} has a different types.lsrk")
+                continue
+            if file in files:
+                raise ValueError('duplicate group source '+str(file))
+            files.append(file)
+        sources[directory.name]=files
+    return sources
+
+def assemble(root, work, selected=None):
+    imports, bodies = defaultdict(list), []
+    shutil.copyfile(root/'types.lsrk',work/'types.lsrk')
+    for f in (root/'vendor/base').glob('*.lsrk'):
+        shutil.copyfile(f,work/f.name)
     api = 'types json writer names schema unicode update android_sdk core release cohort toolchain'.split()
     policy = [(root/'vendor/api'/(f+'.lsrk')).read_text() for f in api]
     policy.append((root/'payload/policy.lsrk').read_text())
     (work/'policy.lsrk').write_text('\n'.join(policy))
-    for f in files:
-        for line in (root/'payload'/(f+'.lsrk')).read_text().splitlines():
-            if line.startswith('from "'):
-                imports.append(line)
-                name = line.split('"')[1]
-                if name=='policy.lsrk': continue
-                origin = root/name if name=='types.lsrk' else root/'vendor/base'/name
-                shutil.copyfile(origin, work/name)
-            else:
-                bodies.append(line)
-        bodies.append('')
-    src = '\n'.join(imports + bodies)
+    for group,files in plan(root,selected).items():
+        for f in files:
+            for line in f.read_text().splitlines():
+                if line.startswith('from "'):
+                    name=line.split('"')[1]
+                    if name!='policy.lsrk' and name!='types.lsrk' and not (root/'vendor/base'/name).is_file():
+                        raise ValueError(f"{group} must stage the dependency {name} in its join.order")
+                    for symbol in line.split(' import ')[1].split(','):
+                        if symbol.strip() not in imports[name]:imports[name].append(symbol.strip())
+                else:
+                    bodies.append(line)
+            bodies.append('')
+    prefix=[f'from "{name}" import '+', '.join(syms) for name,syms in imports.items()]
+    src = '\n'.join(prefix + bodies)
     (work/'xtc.lsrk').write_text(src)
     return src
 

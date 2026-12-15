@@ -1,0 +1,126 @@
+/* @ref LLP 0041.006#rules-for-the-storage-trial
+ * One unshared memory. Each span consists only of pages that this
+ * instance appended. A host may grow its own pages between calls. */
+typedef struct LaserrtSpan LaserrtSpan;
+typedef struct LaserrtBlock LaserrtBlock;
+struct LaserrtSpan {
+    LaserrtSpan *older;
+    LaserrtBlock *top;
+    uintptr_t cursor, end;
+};
+struct LaserrtBlock {
+    LaserrtSpan *span;
+    LaserrtBlock *previous;
+    uint32_t bytes, live;
+};
+_Static_assert(sizeof(LaserrtSpan) == 16 && sizeof(LaserrtBlock) == 16, "wasm32 storage headers");
+__attribute__((weak,visibility("hidden"))) LaserrtSpan *laserrt_spans;
+
+static bool laserrt_append(uint64_t extra, uintptr_t *start, uintptr_t *end) {
+    uint64_t pages = (extra + 65535u) >> 16;
+    uint32_t before = __builtin_wasm_memory_size(0);
+    if (!before || before + pages > 65535u) return false;
+    size_t previous = __builtin_wasm_memory_grow(0, (size_t)pages);
+    if (previous == SIZE_MAX) return false;
+    *start = previous << 16;
+    *end = (previous + (uint32_t)pages) << 16;
+    return true;
+}
+
+static void laserrt_release(void *p) {
+    LaserrtBlock *block = (LaserrtBlock *)((uintptr_t)p - sizeof(LaserrtBlock));
+    LaserrtSpan *span = block->span;
+    block->live = 0;
+    while (span->top && !span->top->live) {
+        span->cursor = (uintptr_t)span->top;
+        span->top = span->top->previous;
+    }
+}
+
+/* Extra room may be used on an exact-length retry after speculative
+ * growth failed. The caller still clamps capacity to its element budget. */
+static size_t laserrt_fit(uintptr_t at, uintptr_t end, size_t want, size_t limit) {
+    size_t room = end - at;
+    if (room < want) return 0;
+    return room < limit ? room : limit;
+}
+
+static LASER_NOINLINE void *laserrt_reserve(size_t bytes, size_t limit, size_t *available) {
+    if (!bytes || bytes > SIZE_MAX - 15u || limit < bytes) return NULL;
+    size_t need = (bytes + 15u) & ~(size_t)15u;
+    size_t max = limit > SIZE_MAX - 15u ? need : (limit + 15u) & ~(size_t)15u;
+    LaserrtSpan *span = laserrt_spans;
+    for (; span; span = span->older) {
+        if (span->end - span->cursor >= (uint64_t)need + sizeof(LaserrtBlock)) break;
+    }
+    if (!span) {
+        /* A non-top release must not ratchet up memory consumption in
+         * a loop replacing one of two live owners. Reuse pinned holes. */
+        for (LaserrtSpan *s = laserrt_spans; s; s = s->older) {
+            for (LaserrtBlock *b = s->top; b; b = b->previous) {
+                if (!b->live && b->bytes >= need) {
+                    b->live = 1;
+                    *available = b->bytes;
+                    return (void *)((uintptr_t)b + sizeof(*b));
+                }
+            }
+        }
+        uintptr_t start, end;
+        span = laserrt_spans;
+        uint64_t total = (uint64_t)need + sizeof(LaserrtBlock);
+        if (span && ((uint64_t)__builtin_wasm_memory_size(0) << 16) == span->end) {
+            if (!laserrt_append(total - (span->end - span->cursor), &start, &end)) return NULL;
+            span->end = end;
+        } else {
+            if (!laserrt_append(total + sizeof(*span), &start, &end)) return NULL;
+            span = (LaserrtSpan *)start;
+            *span = (LaserrtSpan){laserrt_spans, NULL, start + sizeof(*span), end};
+            laserrt_spans = span;
+        }
+    }
+    LaserrtBlock *b = (LaserrtBlock *)span->cursor;
+    uintptr_t at = span->cursor + sizeof(*b);
+    size_t size = laserrt_fit(at, span->end, need, max);
+    *b = (LaserrtBlock){span, span->top, size, 1};
+    span->top = b;
+    span->cursor = at + size;
+    *available = size;
+    return (void *)at;
+}
+
+static void *laserrt_alloc(size_t bytes) {
+    size_t available;
+    return laserrt_reserve(bytes, bytes, &available);
+}
+
+static LASER_NOINLINE void *laserrt_resize(void *p, size_t used, size_t bytes,
+                                          size_t limit, size_t *available) {
+    if (!p) return laserrt_reserve(bytes, limit, available);
+    LaserrtBlock *b = (LaserrtBlock *)((uintptr_t)p - sizeof(*b));
+    if (bytes <= b->bytes) {
+        *available = b->bytes;
+        return p;
+    }
+    LaserrtSpan *span = b->span;
+    if (span->top == b && bytes <= SIZE_MAX - 15u) {
+        size_t need = (bytes + 15u) & ~(size_t)15u;
+        size_t room = span->end - (uintptr_t)p;
+        if (need > room && ((uint64_t)__builtin_wasm_memory_size(0) << 16) == span->end) {
+            uintptr_t start, end;
+            if (laserrt_append(need - room, &start, &end)) span->end = end;
+        }
+        size_t max = limit > SIZE_MAX - 15u ? need : (limit + 15u) & ~(size_t)15u;
+        size_t size = laserrt_fit((uintptr_t)p, span->end, need, max);
+        if (size) {
+            span->cursor = (uintptr_t)p + size;
+            *available = b->bytes = size;
+            return p;
+        }
+    }
+    void *next = laserrt_reserve(bytes, limit, available);
+    if (next) {
+        memcpy(next, p, used);
+        laserrt_release(p);
+    }
+    return next;
+}

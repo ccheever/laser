@@ -359,6 +359,7 @@ for(const seq of binderIds) {
 }
 console.log(probesLine.length+1,"Wasm line operations,",binderIds.length,"binder sequences matched")
 
+let comparisons=0, positions=0
 const expectations=fs.readFileSync("expected.bin")
 let atExpect=0, compared=0, shortExpect=0
 function nextExpectation() {
@@ -384,6 +385,19 @@ while(atExpect<expectations.length) {
   assert.equal(words[24],0)
   assert.equal(words[28],0)
   const rows=pair(0,leaves,11*words[27]), bytes=pair(1,order,words[29])
+  const count=words[27]
+  for(let i=0;i<count+2;i++) {
+    assert.equal(api.laser_cs_p_position(i,count,out),0)
+    assert.deepEqual([words[24],words[25]],[Math.min(i,count-1),i<count-1?i+1:i])
+    assert.equal(api.laser_cs_p_lookahead(i,count,out),0)
+    assert.equal(words[24],Math.min(i+1,count-1))
+    positions++
+  }
+  if(mode===1 || mode===2) {
+    assert.equal(api.laser_cs_p_word(mode===1?2:0,0,rows,bytes,pair(2,events,keyword.length),out),0)
+    assert.deepEqual([words[24],words[25]],[+!id,mode===1?end:0])
+    comparisons++
+  }
   const request=[0,0,1,2,2,3][mode]
   if(expected.length) {
     assert.equal(api.laser_cs_p_consume(request,0,rows,bytes,pair(2,events,keyword.length),pair(3,addr,expected.length-1),out),0)
@@ -400,6 +414,7 @@ while(atExpect<expectations.length) {
   compared++
 }
 assert.equal(atExpect,expectations.length)
+console.log(comparisons,"Wasm word probes,",positions,"positions matched")
 console.log(compared,"Wasm token expectations,",shortExpect,"short loans matched")
 
 const nameCases=fs.readFileSync("names.bin")
@@ -485,3 +500,284 @@ assert.equal(api.laser_cs_p_named_row(18,9,3,7,pair(0,stack,4),out),0)
 assert.deepEqual([words[24],words[25]],[0,11])
 assert.deepEqual([...new BigUint64Array(mem.buffer,stack,4)],[9n,3n,7n,19n])
 console.log(matchedNames,"Wasm name cases,",shortNames,"short loans matched")
+
+function repairCases(file,check) {
+  const cases=fs.readFileSync(file+".bin")
+  let at=0, matched=0
+  function u32() {
+    const n=cases.readUInt32LE(at)
+    at+=4
+    return n
+  }
+  function bytes() {
+    const size=u32()
+    at+=size
+    return cases.subarray(at-size,at)
+  }
+  const span=()=>[u32(),u32(),u32(),u32()]
+  while(at<cases.length) {
+    check(u32,bytes,span)
+    matched++
+  }
+  assert.equal(at,cases.length)
+  return matched
+}
+const offsets=new Uint32Array(mem.buffer,events,5)
+let numbers=0
+const spelling=repairCases("digits",(u32,bytes,span)=>{
+  const src=bytes(), count=u32()
+  mem.set(src,source)
+  offsets.fill(0)
+  for(let i=0;i<count;i++) {
+    const start=span(), expected=bytes(), lines=u32()
+    function lookup(n) {
+      assert.equal(api.laser_cs_p_source_text(0,pair(0,source,src.length),...start,0,0,
+        pair(1,stack,n),pair(2,events,5),pair(3,addr,0),out),0)
+    }
+    if(i===0) {
+      lookup(2*lines-1)
+      assert.equal(words[24],3)
+      assert.equal(offsets[0],0)
+    }
+    lookup(2*lines)
+    assert.deepEqual([words[24],words[25],offsets[0]],[0,expected.length,lines])
+    assert(src.subarray(offsets[1],offsets[2]).equals(expected))
+    numbers++
+  }
+})
+const marginCases=repairCases("margins",(u32,bytes,span)=>{
+  const src=bytes(), start=span(), end=span(), expected=span(), contents=bytes()
+  mem.set(src,source)
+  offsets.fill(0)
+  function request(n) {
+    assert.equal(api.laser_cs_p_source_text(1,pair(0,source,src.length),...start,end[0],end[2],
+      pair(1,stack,8192),pair(2,events,5),pair(3,addr,n),out),0)
+  }
+  request(contents.length-1)
+  assert.equal(words[24],6)
+  assert(offsets[0]>0)
+  assert.deepEqual([...offsets.slice(1)],[0,0,0,0])
+  request(contents.length)
+  assert.deepEqual([words[24],words[25]],[0,contents.length])
+  assert.deepEqual([...offsets.slice(1)],expected)
+  assert(mem.subarray(addr,addr+contents.length).equals(contents))
+})
+const retirements=repairCases("retired",(u32,bytes,span)=>{
+  const replacement=bytes(), expected=bytes()
+  mem.set(replacement,source)
+  offsets.fill(0)
+  function request(n) {
+    assert.equal(api.laser_cs_p_view_plan(14,17,pair(0,source,replacement.length),
+      pair(1,events,1),pair(2,events+4,3),pair(3,addr,n),out),0)
+  }
+  request(expected.length-1)
+  assert.equal(words[24],6)
+  assert.deepEqual([...offsets],[0,0,0,0,0])
+  request(expected.length)
+  assert.deepEqual([...offsets],[14,14,14,17,0])
+  for(let i=0;i<3;i++) assert.deepEqual(span(),[1,1,5,0])
+  assert(bytes().equals(replacement))
+  assert.deepEqual([words[24],words[25]],[0,expected.length])
+  assert(mem.subarray(addr,addr+expected.length).equals(expected))
+})
+const methodCases=repairCases("methods",(u32,bytes,span)=>{
+  const src=bytes(), name=bytes(), count=u32(), want=u32()
+  mem.set(src,source)
+  mem.set(name,events)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,0,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  let stop=words[27]
+  const rows=new Uint32Array(mem.buffer,leaves,11*stop)
+  while(stop && rows[(stop-1)*11]>=6) stop--
+  const tokens=pair(0,leaves,rows.length), text=pair(1,order,words[29])
+  const plan=n=>api.laser_cs_p_method_plan(0,stop,count,tokens,text,
+    pair(2,events,name.length),pair(3,stack,n),pair(4,addr,name.length+4),out)
+  if(want) {
+    assert.equal(plan(want*3-1),0)
+    assert.equal(words[24],4)
+  }
+  assert.equal(plan(want*3),0)
+  assert.deepEqual([words[24],words[25]],[0,want])
+  const edits=new Uint32Array(mem.buffer,stack,3*want)
+  for(let j=0;j<want;j++) {
+    const id=edits[3*j], lo=edits[3*j+1], hi=edits[3*j+2]
+    const token=[...rows.slice(id*11+1,id*11+5)]
+    assert.deepEqual(token,span())
+    assert.deepEqual(token,span())
+    assert(mem.subarray(addr+lo,addr+hi).equals(bytes()))
+  }
+})
+console.log(spelling,"Wasm spelling cases,",numbers,"numbers,",marginCases,
+  "margins,",retirements,"retired views,",methodCases,"method edits matched")
+const edited=repairCases("edited",(u32,bytes,span)=>{
+  const length=u32(), stream=new Uint32Array(mem.buffer,leaves,length)
+  for(let i=0;i<length;i++) stream[i]=u32()
+  const text=bytes(), offset=BigInt(u32())+(BigInt(u32())<<32n)
+  const expected=span(), payload=bytes()
+  mem.set(text,source)
+  offsets.fill(42)
+  function request(limit,n) {
+    assert.equal(api.laser_cs_cst_query(pair(0,leaves,length),pair(1,source,text.length),offset,
+      pair(2,stack,limit),pair(3,events,4),pair(4,addr,n),out),0)
+  }
+  request(0,payload.length)
+  assert.equal(words[24],3)
+  assert.deepEqual([...offsets.slice(0,4)],[42,42,42,42])
+  if(payload.length) {
+    request(64,payload.length-1)
+    assert.equal(words[24],6)
+    assert.deepEqual([...offsets.slice(0,4)],[42,42,42,42])
+  }
+  request(64,payload.length)
+  assert.deepEqual([words[24],words[25]],[0,payload.length])
+  assert.deepEqual([...offsets.slice(0,4)],expected)
+  assert(mem.subarray(addr,addr+payload.length).equals(payload))
+})
+console.log(edited,"Wasm public CST queries matched")
+
+let shortBodies=0, disabledItems=0
+const bodies=repairCases("blocks",(u32,bytes)=>{
+  const src=bytes(), required=u32(), want=u32(), cursor=u32(), binders=u32()
+  const count=u32(), recorded=u32()
+  const handles=Array.from({length:count},u32)
+  const expectedEvents=Array.from({length:recorded*4},u32)
+  const expectedMessage=bytes()
+  mem.set(src,source)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,0,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  const rows=pair(0,leaves,11*words[27]), text=pair(1,order,words[29])
+  const state=new Uint32Array(mem.buffer,events,7)
+  const kept=new Uint32Array(mem.buffer,stack,32)
+  const intervals=new Uint32Array(mem.buffer,nodes,8)
+  state.fill(0)
+  const seen=[]
+  let position=1, child=0xffffffff, status, seq=0, attempts=0
+  const body=n=>api.laser_cs_p_body_step(position,child,seen.length/4,required,rows,text,
+    argName(2,"body"),pair(3,events,7),pair(4,stack,32),pair(5,nodes,8),pair(6,addr,n),out)
+  while(true) {
+    assert(attempts++<64)
+    const old=[...state]
+    assert.equal(body(0),0)
+    if(words[24]===0xffffffff) {
+      assert.deepEqual([...state],old)
+      assert(expectedMessage.length>0)
+      assert.equal(body(expectedMessage.length-1),0)
+      assert.equal(words[24],0xffffffff)
+      assert.deepEqual([...state],old)
+      assert.equal(body(expectedMessage.length),0)
+      shortBodies++
+    }
+    status=words[24]
+    position=state[5]
+    seen.push(...intervals.slice(0,4*state[6]))
+    if(status===0) {
+      assert.equal(words[25],position)
+      assert.deepEqual([...kept.slice(0,state[1])],handles)
+      break
+    }
+    if(status!==1 && status!==2) {
+      assert(mem.subarray(addr,addr+words[25]).equals(expectedMessage))
+      break
+    }
+    if(status===1) seq++
+    else disabledItems++
+    child=position
+    assert.equal(api.laser_cs_p_consume(3,position,rows,text,pair(2,events+96,0),pair(3,addr,512),out),0)
+    status=words[24]
+    if(status) break
+    position=words[25]
+    assert.equal(api.laser_cs_p_line(3,position,rows,text,pair(2,addr,512),out),0)
+    status=words[24]
+    if(status) break
+    position=words[25]
+  }
+  assert.deepEqual([status,position,seq],[want,cursor,binders],src.toString())
+  assert.deepEqual(seen,expectedEvents,src.toString())
+})
+console.log(bodies,"Wasm block requests,",shortBodies,"short loans,",disabledItems,"discarded items matched")
+
+let chains=0
+const branches=repairCases("branches",(u32,bytes)=>{
+  bytes()
+  u32(); u32(); u32()
+  if(bytes().length) {
+    bytes()
+    for(let i=0;i<4;i++) u32()
+    return
+  }
+  const n=u32(), arms=pair(0,leaves,n*3)
+  const expected=[]
+  let tail
+  for(let i=0;i<n;i++) {
+    const keyword=u32(), body=u32(), last=u32()
+    assert.equal(api.laser_cs_p_if_then(keyword,keyword+1,body,i,arms,out),0)
+    assert.deepEqual([words[24],words[25]],[0,i+1])
+    if(i===n-1) tail=last
+    else assert.equal(last,0)
+    expected.unshift([keyword+1,body,keyword])
+  }
+  const fields=new BigUint64Array(mem.buffer,events,4*n)
+  fields.fill(999n)
+  assert.equal(api.laser_cs_p_if_chain(arms,tail,pair(1,events,n*4-1),out),0)
+  assert.equal(words[24],0xffffffff)
+  assert(fields.every(x=>x===999n))
+  assert.equal(api.laser_cs_p_if_chain(arms,tail,pair(1,events,n*4),out),0)
+  assert.deepEqual([words[24],words[25]],[7,n])
+  assert.deepEqual([...fields].map(Number),expected.flatMap(([cond,body,head],i)=>[cond,body,tail+i,head]))
+  chains++
+})
+console.log(branches,"Wasm branch vectors,",chains,"completed chains matched")
+
+let isolated=0
+for(let level=1;level<=64;level++) {
+  const active=new Uint32Array(mem.buffer,leaves,10)
+  const saved=new Uint32Array(mem.buffer,stack,10)
+  const next=new Uint32Array(mem.buffer,events,10)
+  for(let i=0;i<10;i++) saved[i]=active[i]=i+level
+  if(level%2===0) saved[5]=active[5]=0xffffffff
+  const side=(a,b,c)=>api.laser_cs_p_side_frame(pair(0,leaves,a),pair(1,stack,b),pair(2,events,c),out)
+  for(const [a,b,c] of [[9,0,10],[10,9,10],[10,0,9],[10,10,9]]) {
+    next.fill(23)
+    assert.equal(side(a,b,c),0)
+    assert.equal(mem[out],0)
+    assert(next.every(n=>n===23))
+  }
+  assert.equal(side(10,0,10),0)
+  assert.equal(mem[out],1)
+  assert.deepEqual([...next],[0,0,0,0,0,0xffffffff,0,0,0,level+9])
+  for(let i=0;i<10;i++) active[i]=level+i+1000
+  assert.equal(side(10,10,10),0)
+  assert.equal(mem[out],1)
+  assert.deepEqual([...next],[...saved])
+  assert.equal(api.laser_cs_p_if_return(64,level,out),0)
+  assert.equal(words[24],level)
+  isolated++
+}
+console.log(isolated,"Wasm discard frames and depth restorations matched")
+let modes=0
+for(const word of ["","optio","option","optional","Option","αoption","option<text>","opt ion","x Option?","xoption"]) {
+  const b=Buffer.from(word)
+  mem.set(b,source)
+  assert.equal(api.laser_cs_p_optional_pass(pair(0,source,b.length),out),0)
+  assert.equal(mem[out],+word.includes("option"))
+}
+for(const lexed of [0,1,7]) for(const file of [0,4,0xffffffff]) for(const margins of [0,1,13]) {
+  assert.equal(api.laser_cs_p_recovery_result(lexed,file,margins,out),0)
+  assert.deepEqual([words[24],words[25]],[+(lexed!==0),file===0xffffffff?0:margins])
+  modes++
+}
+let boundaries=0
+for(let n=0;n<10;n++) for(let start=0;start<=n;start++) for(let after=-1;after<=n;after++) {
+  const expected=start+2>=n ? 0xffffffff : after===-1 ? start+2 :
+    after<=start+2 || after>=n ? 0xffffffff : after-1
+  assert.equal(api.laser_cs_p_attribute_boundary(start,n,after,out),0)
+  assert.equal(words[24],expected)
+  boundaries++
+}
+console.log(modes,"Wasm recovery outcomes,",boundaries,"attribute boundaries matched")

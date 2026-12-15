@@ -54,3 +54,71 @@ pub fn ash_thermal_revision(initial: bool, revision, current: u64, duplicate: bo
 	if revision!=current: return 0
 	if duplicate: return 1
 	return 2
+
+// Refuse closed before checking capacity, since the capacity query can
+// reclaim a completed pin. 1 probes, 2 closes and wakes, 3 admits.
+@export_abi
+pub fn ash_admit(closed, probed, full: bool) -> u32:
+	if closed: return 0
+	if not probed: return 1
+	if full: return 2
+	return 3
+
+@export_abi
+pub fn ash_repeat(revoked, held: bool, repeats: i32) -> u32:
+	if not revoked and held: return 1
+	if repeats>0: return 2
+	return 0
+
+@export_abi
+pub fn ash_can_drain(posted, applied, overflow, inputs, windows: bool) -> bool:
+	return posted or applied or overflow or inputs or windows
+
+@export_abi
+pub fn ash_signal(offered, drain, ending: bool) -> bool:
+	return offered or drain or ending
+
+// Defer gains and losses behind an existing backlog. A loss beyond
+// input credit holds save and overflow reports until the next claim.
+@export_abi
+pub fn ash_defer(backlog, admitted, focused: bool, inputs: u32) -> u32:
+	var action: u32=0
+	if backlog or not admitted: action=1
+	if not focused:
+		action=action|2
+		if inputs>64 or action==3: action=action|4
+	return action
+
+// One claim. Apply pending edges, drain windows, claim inputs, restore
+// deferred focus, transfer the lifecycle prefix, transfer overflow unless
+// a loss is outstanding, and acknowledge the actual prefix length.
+@export_abi
+pub fn ash_frame(step: u32, pending, loss: bool) -> u32:
+	if step==0: return 1
+	if step==1: return 2
+	if step==2:
+		if pending: return 3
+		return 4
+	if step==3: return 5
+	if step==4:
+		if loss: return 6
+		return 7
+	if step==5: return 8
+	return 0
+
+@export_abi
+pub fn ash_startup(closed, claimed, release: bool) -> u32:
+	if closed and not claimed: return 1
+	if release: return 2
+	return 0
+
+@export_abi
+pub fn ash_drop(step: u32) -> u32:
+	if step==0: return 1
+	if step==1: return 2
+	if step==2: return 3
+	return 0
+
+@export_abi
+pub fn ash_close_edge(accepted: bool, tag: u32) -> bool:
+	return accepted and tag==4

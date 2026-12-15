@@ -150,7 +150,9 @@ fn test_la_map_refuse_and_resume() -> bool:
 	facets no_gc, fuel
 	var meta: FixedArray[u64, 15]=fixed_new()
 	var buckets: FixedArray[u64, 16]=fixed_new()
-	if la_map_more(0x20000000)!=LA_MAP_BAD: return false
+	if la_map_more(0x3fffffff)!=LA_MAP_BAD: return false
+	if la_map_more(0x3ffffffe)!=0x33fffffff: return false
+	if la_map_more(0x20000000)!=0x33fffffff: return false
 	if la_map_more(0x1fffffff)!=0x33ffffffe: return false
 	if la_map_publish(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice().take_mut(0), hash: 0)!=0x300000004: return false
 	if la_map_publish(edit buckets: buckets.as_mut_slice().take_mut(12), edit meta: meta.as_mut_slice(), hash: 0)!=LA_MAP_BAD: return false
@@ -223,7 +225,8 @@ fn test_la_map_reserve_bound() -> bool:
 	if la_map_reserve(meta: meta.as_slice(), additional: 0x20000000)!=0x320000000: return false
 	if la_map_reserve(meta: meta.as_slice(), additional: 0xffffffffffffffff)!=LA_MAP_BAD: return false
 	meta[0]=1
-	if la_map_reserve(meta: meta.as_slice(), additional: 0x20000000)!=LA_MAP_BAD: return false
+	if la_map_reserve(meta: meta.as_slice(), additional: 0x20000000)!=0x33fffffff: return false
+	if la_map_reserve(meta: meta.as_slice(), additional: 0x3fffffff)!=LA_MAP_BAD: return false
 	return la_map_reserve(meta: meta.as_slice(), additional: 4)==0x300000008
 
 fn test_la_map_loan_errors() -> bool:
@@ -424,3 +427,147 @@ fn test_la_marks_deepest_path() -> bool:
 	if la_node_marks_insert(edit marks:, edit nodes: nodes.as_mut_slice(), key: first)!=LA_MARK_DUPLICATE: return false
 	if la_node_marks_contains(marks:, nodes: nodes.as_slice(), key: LaNodeKey(index: 63, generation: 0)): return false
 	return la_node_marks_insert(edit marks:, edit nodes: nodes.as_mut_slice(), key: LaNodeKey(index: 63, generation: 0))==LA_MARK_INSERTED
+
+fn test_la_mark_header_and_growth_limits() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u64, 6914]=fixed_new()
+	// Reading just the two header words is enough for a count.
+	buf[0]=1
+	buf[1]=7
+	if la_mark_query(buf: buf.as_slice().take(2), op: 12, index: 0, generation: 0)!=7: return false
+	if la_mark_query(buf: buf.as_slice().take(1), op: 11, index: 0, generation: 0)!=0: return false
+	if la_mark_reserve(0xfffffcff)!=0xffffffff00000000: return false
+	if la_mark_reserve(0xfffffd00)!=as_u64(LA_MARK_LIMIT): return false
+	let small=la_mark_change(edit buf: buf.as_mut_slice().take_mut(770), op: 14, index: 0, generation: 0)
+	if small!=0x30200000000 or buf[0]!=0 or buf[1]!=0: return false
+	// A clear forgets the entries but never enqueues chunks.
+	buf[0]=2049
+	buf[1]=1025
+	let clear=la_mark_change(edit buf: buf.as_mut_slice(), op: 14, index: 0, generation: 0)
+	return clear==0 and buf[0]==0 and buf[1]==0
+
+fn test_la_sparse_directory_full_path() -> bool:
+	facets no_gc, fuel
+	// A zero leaf and one key for each split from bit 8 to bit 127.
+	var meta: FixedArray[u64, 1049]=fixed_new()
+	let zero=LaPageKey(lo: 0, hi: 0)
+	let one: u64=1
+	let _=la_pg_sparse_insert(edit meta: meta.as_mut_slice(), key: zero, page: la_pg_record(0))
+	if la_pg_edge(meta: meta.as_slice(), key: zero, stop: 0)!=LA_PG_ROOT: return false
+	for i in 0..<120:
+		var lo: u64=0
+		var hi: u64=0
+		if i<56: lo=one<<as_u64(i+8)
+		else: hi=one<<as_u64(i-56)
+		let page=la_pg_record(i+1)
+		meta[page]=lo
+		meta[page+1]=hi
+		let key=LaPageKey(lo:, hi:)
+		if la_pg_difference(a: zero, b: key)!=as_u64(i+8): return false
+		if not la_pg_set(key:, bit: as_u64(i+8)): return false
+		if la_pg_set(key: zero, bit: as_u64(i+8)): return false
+		let _=la_pg_sparse_insert(edit meta: meta.as_mut_slice(), key:, page:)
+	if meta[LA_PG_ROOT]!=as_u64(la_pg_branch(119)): return false
+	if la_pg_sparse_get(meta: meta.as_slice(), key: zero)!=la_pg_record(0): return false
+	// Removing the deepest leaf moves the root into the first hole.
+	let _=la_pg_sparse_remove(edit meta: meta.as_mut_slice(), key: zero)
+	if meta[LA_PG_ROOT]!=as_u64(la_pg_branch(0)) or meta[LA_PG_SPARSE]!=120: return false
+	if la_pg_sparse_get(meta: meta.as_slice(), key: zero)!=0: return false
+	for i in 0..<120:
+		let page=la_pg_record(i+1)
+		let key=la_pg_key(meta: meta.as_slice(), page:)
+		if la_pg_sparse_get(meta: meta.as_slice(), key:)!=page: return false
+		let _=la_pg_sparse_remove(edit meta: meta.as_mut_slice(), key:)
+		if i==118 and meta[LA_PG_ROOT]!=(LA_PG_LEAF|as_u64(la_pg_record(120))): return false
+	return meta[LA_PG_ROOT]==0 and meta[LA_PG_SPARSE]==0
+
+fn test_la_page_header_boundary() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 89]=fixed_new()
+	var pool: FixedArray[u64, 257]=fixed_new()
+	let key=la_page_key_slot(lo: 255, hi: 1)
+	meta[0]=1
+	meta[1]=7
+	if la_pages_len(meta.as_slice().take(80))!=0: return false
+	if la_pg_preflight(meta: meta.as_slice().take(80), pool: pool.as_slice(), key:, page: 0, order: 0)!=0x200000059: return false
+	if not la_pages_default(edit meta: meta.as_mut_slice().take_mut(81)): return false
+	if meta[0]!=0 or meta[1]!=0: return false
+	if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key:, value: 3)!=0: return false
+	return la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key:, value: 4)==0x100000003
+
+fn test_la_page_shared_bin() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 97]=fixed_new()
+	var pool: FixedArray[u64, 513]=fixed_new()
+	let a=la_page_key_slot(lo: 255, hi: 1)
+	let b=la_page_key_slot(lo: 255, hi: 2)
+	let dense=la_page_key_slot(lo: 255, hi: 0)
+	if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: a, value: 7)!=0: return false
+	if la_pages_remove(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: a)!=0x100000007: return false
+	let short=la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice().take_mut(512), key: dense, value: 9)
+	if short!=0x300000201 or meta[LA_PG_FREE+8]!=1 or meta[LA_PG_PAGES]!=0: return false
+	if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: a, value: 3)!=0: return false
+	if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: b, value: 4)!=0: return false
+	if la_pages_remove(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: a)!=0x100000003: return false
+	if la_pages_remove(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: b)!=0x100000004: return false
+	if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: dense, value: 9)!=0: return false
+	if meta[LA_PG_FREE+8]!=0 or la_pg_top(meta.as_slice())!=513: return false
+	return la_pages_get(meta: meta.as_slice(), pool: pool.as_slice(), key: dense)==0x100000009
+
+fn test_la_page_recycled_chunk() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 97]=fixed_new()
+	var pool: FixedArray[u64, 259]=fixed_new()
+	let high=la_page_key_slot(lo: 255, hi: 1)
+	let dense=la_page_key_slot(lo: 0, hi: 0)
+	if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: high, value: 7)!=0: return false
+	if la_pages_remove(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: high)!=0x100000007: return false
+	if la_pg_preflight(meta: meta.as_slice(), pool: pool.as_slice().take(1), key: dense, page: 0, order: 8)!=0x300000101: return false
+	let small=la_page_key_slot(lo: 0, hi: 2)
+	if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: small, value: 3)!=0: return false
+	if la_pages_remove(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: small)!=0x100000003: return false
+	if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice().take_mut(258), key: dense, value: 1)!=0: return false
+	if meta[LA_PG_RING]!=0x100000001 or meta[LA_PG_FREE+8]!=0: return false
+	// At the next ring wrap the oldest chunk returns its own block.
+	meta[LA_PG_END]=16384
+	let wrap=la_page_key_slot(lo: 4194304, hi: 0)
+	if la_pg_preflight(meta: meta.as_slice(), pool: pool.as_slice().take(258), key: wrap, page: 0, order: 0)!=0x300000103: return false
+	if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: wrap, value: 5)!=0: return false
+	if la_pages_get(meta: meta.as_slice(), pool: pool.as_slice(), key: dense)!=0x100000001: return false
+	return la_pages_get(meta: meta.as_slice(), pool: pool.as_slice(), key: wrap)==0x100000005
+
+fn test_la_page_dense_hole() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 97]=fixed_new()
+	var pool: FixedArray[u64, 515]=fixed_new()
+	let first=la_page_key_slot(lo: 0, hi: 0)
+	let middle=la_page_key_slot(lo: 65536, hi: 0)
+	let far=la_page_key_slot(lo: 262144, hi: 0)
+	if la_pg_needs_chunk(meta: meta.as_slice(), key: far): return false
+	if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: first, value: 7)!=0: return false
+	if la_pg_find(meta: meta.as_slice().take(80), pool: pool.as_slice(), key: first)!=0: return false
+	// Keep the first page while the second chunk fills and empties.
+	for i in 1..<512:
+		let key=la_page_key_slot(lo: as_u64(i)<<8, hi: 0)
+		if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key:, value: i)!=0: return false
+		if la_pages_remove(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key:)!=(LA_PAGE_SOME|as_u64(i)): return false
+	if not la_pg_needs_chunk(meta: meta.as_slice(), key: middle): return false
+	if meta[LA_PG_BASE]!=0 or meta[LA_PG_END]!=512 or meta[LA_PG_RING+1]!=0: return false
+	if la_pages_remove(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: first)!=0x100000007: return false
+	if meta[LA_PG_BASE]!=2 or la_pg_dense_count(meta.as_slice())!=0: return false
+	return not la_pg_needs_chunk(meta: meta.as_slice(), key: first)
+
+fn test_la_map_boundary_loans() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 18]=fixed_new()
+	var buckets: FixedArray[u64, 20]=fixed_new()
+	if la_map_next(meta: meta.as_slice().take(0), after: 0)!=0: return false
+	if la_map_next(meta: meta.as_slice().take(1), after: 0)!=0: return false
+	if la_map_next(meta: meta.as_slice().take(3), after: 0)!=0: return false
+	if la_map_publish(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), hash: 27)!=0x100000001: return false
+	if la_map_remove(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), id: 0)!=0: return false
+	if la_map_len(meta.as_slice())!=1 or la_map_next(meta: meta.as_slice(), after: 0)!=1: return false
+	if la_map_reserve(meta: meta.as_slice(), additional: 0xffffffffffffffff)!=LA_MAP_BAD: return false
+	if la_map_reserve(meta: meta.as_slice(), additional: 0x3fffffff)!=LA_MAP_BAD: return false
+	if la_map_reserve(meta: meta.as_slice(), additional: 0x3ffffffe)!=0x33fffffff: return false
+	return la_map_reserve(meta: meta.as_slice(), additional: 0x20000000)==0x328000000

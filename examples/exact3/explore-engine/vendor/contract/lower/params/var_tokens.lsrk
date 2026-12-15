@@ -162,3 +162,105 @@ pub fn cl_var_tokens_reads_owner(text: Slice[u8]) -> bool:
     if call.kind<2 and cl_var_tokens_host_property(text.tail(call.start).take(call.end-call.start)): return true
     i=call.next
   return false
+
+
+// The first call owns the span. All other occurrences contribute only
+// to the count, including multiple fallbacks in the same literal.
+@export_abi
+pub fn cl_var_tokens_fallback_warning(call: Slice[u8], count: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if count==0: return 0
+  if not cl_text(call): return CL_NONE
+  var start=call.len
+  if call.len>=4:
+    if call.len==4 or (call[4]&192)!=128: start=cl_params_skip(s: call, pos: 4)
+  if call.len-start>=2 and call.eq_at(start, b"--"): start=start+2
+  var end=start
+  while end<call.len and call[end]!=44 and call[end]!=41: end=end+1
+  let inner=call.tail(start).take(end-start)
+  let r=cl_params_trim(inner)
+  let name=inner.tail(r.start).take(r.length)
+  var n=cl_put(edit dst:, pos: 0, part: b"`")
+  n=cl_put(edit dst:, pos: n, part: call)
+  n=cl_put(edit dst:, pos: n, part: b"`: `")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` is a token of the design, so the fallback is never used and is ignored (Exact never leaves a token undefined): write `var(--")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b")`")
+  if n==CL_NONE or count==1: return n
+  if count==2: return cl_put(edit dst:, pos: n, part: b"; one other `var()` in this app has a fallback, ignored likewise")
+  n=cl_put(edit dst:, pos: n, part: b"; ")
+  n=cl_decimal(edit dst:, pos: n, value: count-1)
+  return cl_put(edit dst:, pos: n, part: b" other `var()`s in this app have fallbacks, ignored likewise")
+
+
+// Template projection pairs are ("t", text) or ("e", ""). Keep byte
+// ranges into the original first and last parts. A success can drop
+// empty text parts, but never the expression between them.
+fn cl_params_fragment(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  for j in 0..<s.len:
+    if not cl_params_word(s[j]): return false
+  return true
+
+@export_abi
+pub fn cl_var_tokens_completed(parts, names: Slice[u8], edit retained: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_params_table(parts) or not cl_params_table(names): return CL_NONE
+  if parts.len==0: return 0
+  let first=cl_params_pair(data: parts, pos: 0)
+  if first.value-first.key!=1 or parts[first.key]!=116: return 0
+  let open=parts.tail(first.value).take(first.end-first.value)
+  let at=cl_params_skip(s: open, pos: 0)
+  if open.len-at<6 or not cl_params_open(s: open.tail(at), i: 0) or not open.eq_at(at+4, b"--"): return 0
+  let start=open.tail(at+6)
+  if not cl_params_fragment(start): return 0
+  var pos=first.end
+  var count: u32=0
+  var index: u32=1
+  if start.len>0:
+    if retained.len<3: return CL_NONE
+    retained[0]=0
+    retained[1]=at+6
+    retained[2]=open.len
+    count=3
+  while pos<parts.len:
+    let p=cl_params_pair(data: parts, pos:)
+    if p.value-p.key!=1: return CL_NONE
+    let text=parts.tail(p.value).take(p.end-p.value)
+    let tag=parts[p.key]
+    var end=text.len
+    if p.end==parts.len:
+      if index<2 or tag!=116: return 0
+      let r=cl_params_trim(text)
+      if r.length==0 or text[r.start+r.length-1]!=41: return 0
+      end=r.start+r.length-1
+      let tail=text.take(end)
+      if not cl_params_fragment(tail): return 0
+      var cursor: u32=0
+      var ok=false
+      while cursor<names.len:
+        let item=cl_params_pair(data: names, pos: cursor)
+        let key=names.tail(item.key).take(item.value-item.key)
+        if key.len>start.len and key.len-start.len>end:
+          if key.eq_at(0, start) and key.eq_at(key.len-end, tail):
+            ok=true
+            break
+        cursor=item.end
+      if not ok: return 0
+    else:
+      if tag==116:
+        if not cl_params_fragment(text): return 0
+      else:
+        if tag!=101 or text.len!=0: return CL_NONE
+    if tag==101 or end>0:
+      if retained.len-count<3: return CL_NONE
+      retained[count]=index
+      retained[count+1]=0
+      retained[count+2]=end
+      count=count+3
+    index=index+1
+    pos=p.end
+  // A prefix alone cannot be completed.
+  if index<3: return 0
+  return 1+count/3

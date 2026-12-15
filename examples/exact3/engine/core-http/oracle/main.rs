@@ -17,6 +17,11 @@ fn main() {
     skip_cases();
     matching::harvest();
     let mut cases = vec![
+        b"\" \xc2\x80\"".to_vec(),
+        b"\"\xc1\x80\"".to_vec(),
+        br#""\u009f""#.to_vec(),
+        br#""\uD800xudfff""#.to_vec(),
+        br#""la\u0062el""#.to_vec(),
         br#""\uD83D\uDE80\n\"\\""#.to_vec(),
         b" \"hello\"".to_vec(),
         br#""abc\uZ123""#.to_vec(),
@@ -35,7 +40,11 @@ fn main() {
         cases.push(vec![34, (seed >> 24) as u8, 34]);
     }
     for input in cases {
-        for limit in [8, 100] {
+        for &limit in if input == br#""la\u0062el""# {
+            &[0, 1, 12][..]
+        } else {
+            &[8, 100][..]
+        } {
             let mut bytes = input.iter().copied();
             let mut json = Tokens::new(&mut bytes, limit);
             let mut chunks = Vec::new();
@@ -54,7 +63,11 @@ fn main() {
                 "string {limit} {} {code} {} {}",
                 hex(&input),
                 input.len() - bytes.len(),
-                hex(&chunks)
+                if chunks.is_empty() {
+                    ".".into()
+                } else {
+                    hex(&chunks)
+                }
             );
         }
     }

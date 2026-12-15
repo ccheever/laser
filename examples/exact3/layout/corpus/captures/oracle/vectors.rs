@@ -1,0 +1,130 @@
+use crate::{
+    captures::*,
+    ranges::{CORPORA, Set},
+};
+use serde_json::json;
+fn row(s: &str, browser_value: bool) {
+    let result = if browser_value {
+        let v = serde_json::from_str(s).unwrap();
+        browser::frame(&v).map(|r| vec![r])
+    } else {
+        parse_frames(7, s.split('\t'))
+    };
+    let (full, compared, error) = match result {
+        Ok(v) => (render_frames(&v), captures::compared(&v), String::new()),
+        Err(e) => (String::new(), String::new(), e),
+    };
+    println!(
+        "{}",
+        json!(["frame", browser_value, s, full, compared, error])
+    );
+}
+fn main() {
+    captures::lc_headers();
+    for s in [
+        "-",
+        "",
+        "0,0,0,0,1",
+        "0,0,0,0,-1,0",
+        "0x0,0,0,0,0",
+        "-\t1,2,3,4,5,6\t-",
+        "+1,-2,0,4,0,6;-",
+        "1,2,3,4,5,6;",
+        "0,0,0,0,1,2,3",
+        "-2147483648,+2147483647,0,0,1,1",
+        "1,2,3,4,5,6,7,8,-1,10",
+        "00,-00,0,0,1,2",
+        "0,0,0,0,0,0;é=2",
+        "0,0,0,0,0,0,1,1,1,1,1,?",
+        "0,0,0,0,0,0;t=0,0,0,0/0,0,-1,1",
+        "0,0,0,0,0,0;t=0,0,0,0/",
+        "0,0,0,0,0,0;i=;t=",
+        "0,0,0,0,0,0;i=;c=",
+        "0,0,0,0,0,0;c=0,0,1,1",
+        "0,0,0,0,0,0;c=1,2,3,4/5,6,7,8;t=",
+        "0,0,0,0,0,0;t=;i=",
+        "0,0,0,0,0,0;t=;t=",
+        "0,0,0,0,0,0;i=;i=",
+        "0,0,0,0,0,0;t=1,2,3",
+        "0,0,0,0,0,0;t=1,2,3,4,5",
+        "2147483648,0,0,0,0,0",
+        "-2147483649,0,0,0,0,0",
+    ] {
+        row(s, false);
+    }
+    for s in [
+        "null",
+        "-1",
+        "true",
+        "{}",
+        "[1,2,3,4,5,6]",
+        "[1,2,-0,4,5,6]",
+        "[1,2,3,4,5,6,7]",
+        "[1,2,3,4,5,2147483648]",
+        "[1,2,3,4,5,-2147483648]",
+        "[[1],2,3,4,5,6]",
+        "[[2],1]",
+        "[1,2,3,4,5,6.0]",
+        r#"{"x":1,"b":0}"#,
+        r#"{"\u0066":[1,2,3,4,5,6],"t":[],"i":[[7,8,9,10]],"c":[]}"#,
+        r#"{"𝄞":1,"\u0000":2}"#,
+        r#"{"f":null,"f":[1,2,3,4,5,6],"p":[3,-4,1,0]}"#,
+        r#"{"f":[1,2,3,4,5,6],"p":[0]}"#,
+        r#"{"f":[1,2,3,4,5,6],"c":true}"#,
+        r#"{"f":[1,2,3,4,5,6],"t":[[1,2,3,4],[]]}"#,
+        r#"{"f":[1,2,3,4,5,6],"t":[true]}"#,
+    ] {
+        row(s, true);
+    }
+    for (i, &corpus) in CORPORA.iter().enumerate() {
+        let [dev, held] = load_both(corpus).unwrap();
+        for (seed, v) in dev.iter().take(3) {
+            let Expected::Frames(f) = v else {
+                unreachable!()
+            };
+            row(&render_frames(f), false);
+            let doc = generate::generate(*seed);
+            println!(
+                "{}",
+                json!(["hex", doc.browser_html(), hex(doc.browser_html())])
+            );
+        }
+        for (seed, v) in held.iter().take(1) {
+            let Expected::Digest(d) = v else {
+                unreachable!()
+            };
+            println!("{}", json!(["valid", d, is_digest(d)]));
+        }
+        for set in Set::BOTH {
+            for r in [0, 1, 31, 32, 101] {
+                println!(
+                    "{}",
+                    json!(["sample", i, set as u32, r, sample(corpus, set, r)])
+                );
+            }
+        }
+    }
+    for s in [
+        "",
+        "ABCDEF0123456789abcdef0123456789",
+        "abcdef0123456789abcdef012345678",
+        "ffffffffffffffffffffffffffffffff",
+        "fffffffffffffffffffffffffffffffg",
+    ] {
+        println!("{}", json!(["valid", s, is_digest(s)]));
+    }
+    for (a, b, c) in [
+        ("", "", ""),
+        ("first", "middle", "last"),
+        ("X\0", "é", "\\\n"),
+    ] {
+        for host in [false, true] {
+            let value = if host {
+                format!("{a}\0{b}\0{c}")
+            } else {
+                format!("{a}\0{c}")
+            };
+            println!("{}", json!(["digest", a, b, c, host, hex(value)]));
+        }
+    }
+}

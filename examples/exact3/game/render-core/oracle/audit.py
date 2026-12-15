@@ -1,0 +1,86 @@
+"""Validate every claim against the combined run and summarize independent checks."""
+from collections import Counter
+import csv
+import json
+from pathlib import Path
+
+from join import manifest
+
+
+def summary():
+    groups, counts = manifest()
+    root = json.loads(Path('evidence.json').read_text())
+    joined = root['joined']
+    assert set(joined['group_checks']) == set(groups) - {'schedule'}
+    assert joined['coverage_by_rung'] == {str(k): v for k,v in counts.items()}
+    combined = root['rungs']['3']
+    assert not combined['skipped_readbacks'], combined['skipped_readbacks']
+    required = {line.split()[0] for line in Path('oracle/adapter/required.tsv').read_text().splitlines()}
+    assert required <= combined['refused_bypasses'].keys()
+    rows, totals, statuses = [], Counter(), Counter()
+    for group in groups:
+        folder = Path('.' if group == 'schedule' else group)
+        with (folder/'coverage.csv').open() as f:
+            claims = list(csv.DictReader(f))
+        rows.extend(claims)
+        if group == 'schedule':
+            data = root
+        else:
+            data = json.loads((folder/'evidence.json').read_text())
+            assert root[group] == data['rungs'], group
+            assert data['rungs']['3']['archive_sha256'] == combined['archive_sha256']
+        for field in ['exact3','compiler','rustc']:
+            assert root[field] == data[field], group
+        for claim in claims:
+            status, rung = claim['status'], int(claim['rung'])
+            statuses[status] += 1
+            if status == 'untouched':
+                assert not rung and claim['notes']
+                continue
+            assert status in ('complete','partial','adapter','replayed')
+            assert (status == 'replayed') == (claim['kind']=='test'), claim
+            assert claim['notes'] and claim['k_paths'] and str(rung) in data['rungs']
+            for name in claim['k_paths'].split():
+                if name=='vendor/game/mesh/model.lsrk':
+                    assert 'gmsh_limit' in combined['refused_bypasses']
+                    assert 'producer/pipeline.lsrk' in joined['sources']
+                    continue
+                assert name in joined['sources'], (claim['rust_path'], name)
+        run = data['rungs']['2']
+        native = data.get('native_tests', run.get('tests',run.get('native')))
+        wasm = data.get('wasm_tests', run.get('wasm'))
+        assert native == wasm and native and run.get('arms',run.get('native_arms')) == 3
+        inputs = sum((run.get('cases') or run['inputs']).values())
+        refused = run.get('mutations',len(run.get('refused',[])))
+        assert inputs and refused
+        totals.update(rows=inputs, tests=native, directed=refused)
+        print(group, inputs, native, refused)
+    assert len(rows) == sum(v['src']+v['test'] for v in counts.values())
+    samples, survivors = Counter(), Counter()
+    sites = {}
+    for path in Path('.').rglob('kmutate.tsv'):
+        with path.open() as f:
+            for edit in csv.DictReader(f,delimiter='\t'):
+                assert edit['result'] in ('refused','SURVIVED')
+                unit = edit['file']
+                if unit not in sites:
+                    sites[unit] = Path(unit).read_text().splitlines()
+                assert edit['was'] in sites[unit][int(edit['line'])-1], edit
+                samples[edit['result']] += 1
+                if edit['result'] == 'SURVIVED':
+                    assert edit['reason'] and edit['reason'] != '-'
+                    survivors[tuple(edit.values())] += 1
+    # Records and the committed prelude have no executable fault sites.
+    assert set(sites) == set(joined['sources'])-{'types.lsrk','keys/prelude.lsrk'}
+    with Path('mutation-survivors.tsv').open() as f:
+        assert survivors == Counter(tuple(x.values()) for x in csv.DictReader(f,delimiter='\t'))
+    print('Status', dict(statuses))
+    print('Rungs', counts)
+    print('Differential', dict(totals))
+    print('Recorded kmutate sample', dict(samples))
+    print('Default suite', combined['packages'])
+    print('Early returns rejected', len(combined['refused_bypasses']))
+
+
+if __name__=='__main__':
+    summary()

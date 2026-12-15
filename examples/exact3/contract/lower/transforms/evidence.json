@@ -3,39 +3,50 @@
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
   },
+  "base": {
+    "checksum.lsrk": "006",
+    "cursor.lsrk": "006",
+    "fields.lsrk": "006",
+    "json.lsrk": "006",
+    "number.lsrk": "006",
+    "pull.lsrk": "006",
+    "radix.lsrk": "006",
+    "text.lsrk": "006"
+  },
   "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "types_sha256": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
-  "joined_sha256": "450072ee8d46a01144ba526ec58dbff5256b27e3499f28b7a9896ecb19b47090",
-  "vectors_sha256": "a4a675cc05c57e9104b7b180b62f72606cfc735a70e19b26a740a132751f1c2e",
+  "joined_sha256": "0c4db13f8b64ad02444dffe839263a9c737771ef8f2a502da93fb95715231daf",
+  "vectors_sha256": "85c0ba0504f9d68204ac433fd3dd0b877e2668c8beb5d92c813b7ca24374b6dc",
   "rung1": {
     "commands": [
       "laser build transforms.lsrk --release --lean --static-lib libtransforms.a --emit-abi abi",
       "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_transforms_*"
     ],
-    "approved": 2021,
-    "residual": 1496,
-    "wasm_approved": 2984,
-    "wasm_residual": 1591
+    "approved": 2030,
+    "residual": 1507,
+    "wasm_approved": 3030,
+    "wasm_residual": 1603
   },
   "rung2": {
     "commands": [
       "cargo test --offline --locked -p contract-lower --lib vectors::harvest_transforms",
       "laser test suite.lsrk",
       "laser test fault.lsrk",
-      "node oracle/wasm.js 77"
+      "node oracle/wasm.js 80"
     ],
     "cases": {
       "tag": 111,
       "type": 42,
       "case": 11,
-      "attr": 148,
+      "attr": 150,
       "schema": 14,
       "prop": 12,
       "used": 1,
-      "event": 8,
-      "bindings": 11,
+      "event": 12,
+      "bindings": 15,
+      "admission": 10,
       "split": 21,
       "tags": 4,
       "loop": 18,
@@ -45,12 +56,12 @@
       "chrome": 13,
       "swipe": 32,
       "grouped": 10,
-      "command": 28
+      "command": 33
     },
-    "passed": 77,
-    "wasm": 77,
-    "mutations_refused": 59,
-    "changed_results": 57,
+    "passed": 80,
+    "wasm": 80,
+    "mutations_refused": 66,
+    "changed_results": 64,
     "overflow_mutations": {
       "cl_tx_list_has": 4294967299,
       "cl_tx_axes": -1
@@ -114,7 +125,14 @@
       "cl_swipe_rows_identity",
       "cl_tx_list_has",
       "cl_tx_axes",
-      "cl_a11y_merge_mark_merged_view"
+      "cl_a11y_merge_mark_merged_view",
+      "cl_native_check_command",
+      "cl_native_check_command",
+      "cl_native_check_command",
+      "cl_tx_what",
+      "cl_tx_scalar",
+      "cl_native_prop_step",
+      "cl_native_binding_error"
     ]
   },
   "rung3": {
@@ -234,7 +252,7 @@
         "cl_swipe_rows_warnings",
         "cl_tx_render"
       ],
-      "integrated.tsv": 601,
+      "integrated.tsv": 626,
       "integrated-trees.txt": 88,
       "bypass": {
         "command": "cargo test --offline --locked -p contract-lower --lib --no-run --message-format=json",

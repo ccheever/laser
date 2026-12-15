@@ -1,14 +1,15 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser verify $LANE_ROOT/scratch/gv.lsrk --lean --json",
+      "cmd": "$LASER verify $WORK_DIR/gv.lsrk --lean --json",
       "exit": 0
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser build $LANE_ROOT/scratch/gv.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/abi --static-lib $LANE_ROOT/scratch/libgv.a",
+      "cmd": "$LASER build $WORK_DIR/gv.lsrk --release --lean --emit-abi $WORK_DIR/abi --static-lib $WORK_DIR/libgv.a",
       "exit": 0
     },
     {
@@ -16,83 +17,92 @@
       "exit": 0
     },
     {
-      "cmd": "rustc $LANE_ROOT/laser/examples/exact3/cli/governs/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -L $LANE_ROOT/scratch/target/release/deps -L $LANE_ROOT/scratch/target/release -L $LANE_ROOT/scratch/target/release/build/block-buffer/25d73bb42e837f9d/out -L $LANE_ROOT/scratch/target/release/build/cfg-if/1cfe308eed12d320/out -L $LANE_ROOT/scratch/target/release/build/cpufeatures/64d6e4ff7f28be8f/out -L $LANE_ROOT/scratch/target/release/build/crypto-common/9d247f2ef5a99917/out -L $LANE_ROOT/scratch/target/release/build/digest/914a08b92a867f94/out -L $LANE_ROOT/scratch/target/release/build/exact-diag/0161b7a666275827/out -L $LANE_ROOT/scratch/target/release/build/exact-op/c91507d5178762ed/out -L $LANE_ROOT/scratch/target/release/build/generic-array/9ee4510c8334ca30/out -L $LANE_ROOT/scratch/target/release/build/itoa/b73f12c9e8909226/out -L $LANE_ROOT/scratch/target/release/build/memchr/b919310e51b5c7a0/out -L $LANE_ROOT/scratch/target/release/build/proc-macro2/89c8a7d77dd7b8a5/out -L $LANE_ROOT/scratch/target/release/build/quote/8bc6930209ffff38/out -L $LANE_ROOT/scratch/target/release/build/serde/8ae9c801741700fa/out -L $LANE_ROOT/scratch/target/release/build/serde_core/4ca7b70c8811ec95/out -L $LANE_ROOT/scratch/target/release/build/serde_derive/9bee87d722188601/out -L $LANE_ROOT/scratch/target/release/build/serde_json/aaa670081a2b3a26/out -L $LANE_ROOT/scratch/target/release/build/serde_spanned/d1b8e2457d986b36/out -L $LANE_ROOT/scratch/target/release/build/sha2/27119caf46c92f38/out -L $LANE_ROOT/scratch/target/release/build/syn/833434dcbf158a6c/out -L $LANE_ROOT/scratch/target/release/build/toml/dc36af7a227f3c9a/out -L $LANE_ROOT/scratch/target/release/build/toml_datetime/6eb50ace49a10e30/out -L $LANE_ROOT/scratch/target/release/build/toml_parser/9c54855aad64d775/out -L $LANE_ROOT/scratch/target/release/build/toml_writer/debd21a6d2bef70c/out -L $LANE_ROOT/scratch/target/release/build/typenum/7e6270e1792c0cdb/out -L $LANE_ROOT/scratch/target/release/build/unicode-ident/38e86bbf69ccf8ba/out -L $LANE_ROOT/scratch/target/release/build/version_check/bbae97a250608710/out -L $LANE_ROOT/scratch/target/release/build/winnow/6df968144c250a5d/out -L $LANE_ROOT/scratch/target/release/build/zmij/6940b10f8c68717f/out --extern serde_json=$LANE_ROOT/scratch/target/release/build/serde_json/aaa670081a2b3a26/out/libserde_json-aaa670081a2b3a26.rlib --extern exact_governs=$LANE_ROOT/scratch/target/release/libexact_governs.rlib -o $LANE_ROOT/scratch/oracle",
+      "cmd": "rustc ./oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -L $CARGO_TARGET_DIR/release -L $CARGO_TARGET_DIR/release/build/block-buffer/25d73bb42e837f9d/out -L $CARGO_TARGET_DIR/release/build/cfg-if/1cfe308eed12d320/out -L $CARGO_TARGET_DIR/release/build/cpufeatures/64d6e4ff7f28be8f/out -L $CARGO_TARGET_DIR/release/build/crypto-common/9d247f2ef5a99917/out -L $CARGO_TARGET_DIR/release/build/digest/914a08b92a867f94/out -L $CARGO_TARGET_DIR/release/build/exact-diag/0161b7a666275827/out -L $CARGO_TARGET_DIR/release/build/exact-op/c91507d5178762ed/out -L $CARGO_TARGET_DIR/release/build/generic-array/9ee4510c8334ca30/out -L $CARGO_TARGET_DIR/release/build/itoa/b73f12c9e8909226/out -L $CARGO_TARGET_DIR/release/build/memchr/b919310e51b5c7a0/out -L $CARGO_TARGET_DIR/release/build/proc-macro2/89c8a7d77dd7b8a5/out -L $CARGO_TARGET_DIR/release/build/quote/8bc6930209ffff38/out -L $CARGO_TARGET_DIR/release/build/serde/8ae9c801741700fa/out -L $CARGO_TARGET_DIR/release/build/serde_core/4ca7b70c8811ec95/out -L $CARGO_TARGET_DIR/release/build/serde_derive/9bee87d722188601/out -L $CARGO_TARGET_DIR/release/build/serde_json/aaa670081a2b3a26/out -L $CARGO_TARGET_DIR/release/build/serde_spanned/d1b8e2457d986b36/out -L $CARGO_TARGET_DIR/release/build/sha2/27119caf46c92f38/out -L $CARGO_TARGET_DIR/release/build/syn/833434dcbf158a6c/out -L $CARGO_TARGET_DIR/release/build/toml/dc36af7a227f3c9a/out -L $CARGO_TARGET_DIR/release/build/toml_datetime/6eb50ace49a10e30/out -L $CARGO_TARGET_DIR/release/build/toml_parser/9c54855aad64d775/out -L $CARGO_TARGET_DIR/release/build/toml_writer/debd21a6d2bef70c/out -L $CARGO_TARGET_DIR/release/build/typenum/7e6270e1792c0cdb/out -L $CARGO_TARGET_DIR/release/build/unicode-ident/38e86bbf69ccf8ba/out -L $CARGO_TARGET_DIR/release/build/version_check/bbae97a250608710/out -L $CARGO_TARGET_DIR/release/build/winnow/6df968144c250a5d/out -L $CARGO_TARGET_DIR/release/build/zmij/6940b10f8c68717f/out --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/aaa670081a2b3a26/out/libserde_json-aaa670081a2b3a26.rlib --extern exact_governs=$CARGO_TARGET_DIR/release/libexact_governs.rlib --extern exact_op=$CARGO_TARGET_DIR/release/build/exact-op/c91507d5178762ed/out/libexact_op-c91507d5178762ed.rlib -o $WORK_DIR/oracle",
       "exit": 0
     },
     {
-      "cmd": "$LANE_ROOT/scratch/oracle",
+      "cmd": "$WORK_DIR/oracle",
       "exit": 0
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "cmd": "$LASER test $WORK_DIR/replay.lsrk --json",
       "exit": 0
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "cmd": "$LASER test $WORK_DIR/replay.lsrk --json",
       "exit": 1
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "cmd": "$LASER test $WORK_DIR/replay.lsrk --json",
       "exit": 1
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "cmd": "$LASER test $WORK_DIR/replay.lsrk --json",
       "exit": 1
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "cmd": "$LASER test $WORK_DIR/replay.lsrk --json",
       "exit": 1
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "cmd": "$LASER test $WORK_DIR/replay.lsrk --json",
       "exit": 1
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "cmd": "$LASER test $WORK_DIR/replay.lsrk --json",
       "exit": 1
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser build $LANE_ROOT/scratch/all.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/abi --static-lib $LANE_ROOT/scratch/liball.a",
+      "cmd": "$LASER build $WORK_DIR/all.lsrk --release --lean --emit-abi $WORK_DIR/abi --static-lib $WORK_DIR/liball.a",
       "exit": 0
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser verify $LANE_ROOT/scratch/all.lsrk --lean --json",
+      "cmd": "rustc --edition=2021 -O $WORK_DIR/unicode_check.rs -L $WORK_DIR -o $WORK_DIR/unicode_check",
       "exit": 0
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
+      "cmd": "$WORK_DIR/unicode_check",
       "exit": 0
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
-      "exit": 1
+      "cmd": "$LASER build $WORK_DIR/all.lsrk --release --lean --target=wasm32 -o $WORK_DIR/all.wasm --json",
+      "exit": 0
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
-      "exit": 1
+      "cmd": "node oracle/wasm.mjs",
+      "exit": 0
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
-      "exit": 1
+      "cmd": "$LASER verify $WORK_DIR/all.lsrk --lean --json",
+      "exit": 0
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
-      "exit": 1
+      "cmd": "$LASER test $WORK_DIR/replay.lsrk --json",
+      "exit": 0
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
-      "exit": 1
+      "cmd": "cargo test --offline --locked --no-fail-fast -p exact-governs",
+      "build": "stock",
+      "exit": 101
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
-      "exit": 1
+      "cmd": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+      "build": "stock",
+      "exit": 101
     },
     {
-      "cmd": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/replay.lsrk --json",
-      "exit": 1
+      "cmd": "cargo build --offline --locked -p exact-governs --lib --message-format=json",
+      "build": "stock",
+      "exit": 0
     },
     {
-      "cmd": "laser build all.lsrk --release --lean --emit-abi abi --static-lib liball.a",
+      "cmd": "rustc --edition=2021 oracle/repository.rs -L <cargo artifact dirs> --extern exact_governs=<rlib> -o $WORK_DIR/repository",
+      "build": "stock",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK_DIR/repository",
+      "build": "stock",
       "exit": 0
     },
     {
@@ -100,32 +110,50 @@
       "exit": 0
     },
     {
-      "cmd": "cargo test --offline --locked -p exact-governs --lib",
-      "exit": 0
-    },
-    {
       "cmd": "cargo test --offline --locked --no-fail-fast -p exact-governs",
+      "build": "adapter",
       "exit": 101
     },
     {
-      "cmd": "cargo test --offline --locked --no-fail-fast -p exact-cli --test render --test fixtures",
+      "cmd": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+      "build": "adapter",
       "exit": 101
     },
     {
-      "cmd": "laser build all.lsrk --release --lean --target=wasm32 -o all.wasm --json",
+      "cmd": "cargo build --offline --locked -p exact-governs --lib --message-format=json",
+      "build": "adapter",
       "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 oracle/repository.rs -L <cargo artifact dirs> --extern exact_governs=<rlib> -o $WORK_DIR/repository",
+      "build": "adapter",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK_DIR/repository",
+      "build": "adapter",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build mutant{i}.lsrk --release --lean --target=wasm32 -o mutant{i}.wasm --json && node oracle/wasm.mjs mutant{i}.wasm",
+      "count": 38,
+      "expected": [
+        0,
+        1
+      ],
+      "refused": 38
     }
   ],
   "rung1": {
     "approved": 48,
     "residual": 25,
     "joined": {
-      "approved": 2656,
-      "residual": 1228
+      "approved": 2713,
+      "residual": 1245
     }
   },
   "rung2": {
-    "vectors": 74,
+    "vectors": 154,
     "result": {
       "ok": true,
       "passed": 1,
@@ -135,7 +163,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 380.499
+      "elapsed_ms": 1170.352
     },
     "mutations": [
       [
@@ -165,58 +193,320 @@
       [
         "record",
         "seen=seen|bit",
-        "seen=0"
+        "seen=0",
+        0
       ],
       [
         "record",
         "if not gv_path_ok",
-        "if gv_path_ok"
+        "if gv_path_ok",
+        0
       ],
       [
         "record",
         "if code!=3",
-        "if code!=1"
+        "if code!=1",
+        0
       ],
       [
         "record",
         "if old!=0: parent=0",
-        "if old==0: parent=0"
+        "if old==0: parent=0",
+        0
       ],
       [
         "record",
         "if other==0: let",
-        "if other!=0: let"
+        "if other!=0: let",
+        3
       ],
       [
         "record",
         "if dir: n-=1",
-        "if dir: n-=0"
+        "if dir: n-=0",
+        13
       ],
       [
         "record",
         "if t[stub+2]!=0",
-        "if t[stub+2]==0"
+        "if t[stub+2]==0",
+        0
+      ],
+      [
+        "tree",
+        "if size>1:",
+        "if size>2:",
+        104
+      ],
+      [
+        "tree",
+        "if not gv_skips",
+        "if gv_skips",
+        42
+      ],
+      [
+        "tree",
+        "t[f+9]=1",
+        "t[f+9]=0",
+        47
+      ],
+      [
+        "copied",
+        "x: b\".toml\"",
+        "x: b\".txt\"",
+        52
+      ],
+      [
+        "copied",
+        "is not UTF-8: byte",
+        "is not text: byte",
+        52
+      ],
+      [
+        "copied",
+        "if t[paths]==3:",
+        "if t[paths]==1:",
+        97
+      ],
+      [
+        "copied",
+        "missing field",
+        "missing column",
+        96
+      ],
+      [
+        "answer",
+        "b\"vendor/\"",
+        "b\"vendored/\"",
+        55
+      ],
+      [
+        "answer",
+        "t[sites+2]+1",
+        "t[sites+2]+2",
+        92
+      ],
+      [
+        "answer",
+        "if not gv_contains(t:, b:, n: list, a: section)",
+        "if gv_contains(t:, b:, n: list, a: section)",
+        92
+      ],
+      [
+        "answer",
+        "t[flag+2]=t[gate+2]",
+        "t[flag+2]=0",
+        100
+      ],
+      [
+        "answer",
+        "if scope==1:",
+        "if scope==2:",
+        92
+      ],
+      [
+        "discover",
+        "t[event+7]=ignored",
+        "t[event+7]=0",
+        56
+      ],
+      [
+        "discover",
+        "t[job+9]<32",
+        "t[job+9]<1",
+        56
+      ],
+      [
+        "discover",
+        "x: b\"::test\"",
+        "x: b\"::spec\"",
+        56
+      ],
+      [
+        "discover",
+        "enabled=1",
+        "enabled=0",
+        56
+      ],
+      [
+        "checks",
+        "if exact: return",
+        "if not exact: return",
+        67
+      ],
+      [
+        "checks",
+        "if mode==0 and ignore",
+        "if mode==2 and ignore",
+        73
+      ],
+      [
+        "checks",
+        "if piece: return",
+        "if not piece: return",
+        79
+      ],
+      [
+        "checks",
+        "the harness names it",
+        "the harness selects",
+        69
+      ],
+      [
+        "checks",
+        "v: b\"Cargo.toml\"",
+        "v: b\"Other.toml\"",
+        60
+      ],
+      [
+        "cli",
+        "b\"governs.unknown-llp\"",
+        "b\"governs.unknown\"",
+        95
+      ],
+      [
+        "cli",
+        "b\"Governed by\"",
+        "b\"Owned by\"",
+        92
+      ],
+      [
+        "cli",
+        "b\"also cited here\"",
+        "b\"another site\"",
+        100
+      ],
+      [
+        "cli",
+        "b\"no ownership map (owners.toml) yet\"",
+        "b\"no owner\"",
+        92
+      ],
+      [
+        "lib",
+        "if op==20:",
+        "if op==26:",
+        92
+      ],
+      [
+        "cli",
+        "if entries>=3:",
+        "if entries>=4:",
+        100
+      ],
+      [
+        "lib",
+        "if tag==2: word",
+        "if tag==8: word",
+        29
+      ],
+      [
+        "discover",
+        "alpha=gv_cp_alpha(cp: cp)",
+        "alpha=true",
+        58
+      ],
+      [
+        "discover",
+        "not gv_cp_alnum(cp: cp)",
+        "false",
+        58
+      ],
+      [
+        "discover",
+        "not gv_cp_alnum(cp: cp)",
+        "not gv_cp_alpha(cp: cp)",
+        58
       ]
     ],
+    "unicode_scalars": 1112064,
     "joined": {
       "ok": true,
-      "passed": 26,
+      "passed": 107,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "elapsed_ms": 3128.393
+      "elapsed_ms": 196650.874
     }
   },
-  "initial_compiler": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
-  "adapter_unit": 20,
-  "integration": {
-    "pieces_passed": 18,
-    "record_passed": 1,
-    "record_failed": 3,
-    "render_passed": 5,
-    "fixtures_failed": 1
+  "wasm": {
+    "vectors": 154,
+    "steps": 581,
+    "bytes": 286232
+  },
+  "indexed_files": 16067,
+  "rung3": {
+    "stock": {
+      "exact-governs": {
+        "passed": 39,
+        "failed": 3,
+        "ignored": 0,
+        "exit": 101,
+        "failures": [
+          "a_check_that_names_nothing_is_refused",
+          "every_header_parses",
+          "every_tracked_path_is_governed"
+        ]
+      },
+      "exact-cli": {
+        "passed": 163,
+        "failed": 1,
+        "ignored": 0,
+        "exit": 101,
+        "failures": [
+          "every_cli_id_is_produced_by_its_fixture"
+        ]
+      },
+      "repository": {
+        "rows": {
+          "document": 749,
+          "property": 832,
+          "problem": 32,
+          "copies": 1,
+          "command": 18,
+          "path": 16067
+        },
+        "sha256": "ba13e417d75a367f91bf0231bc37e24d7d31aa450e25b1f9b6dfb4ea68d27440"
+      }
+    },
+    "adapter": {
+      "exact-governs": {
+        "passed": 39,
+        "failed": 3,
+        "ignored": 0,
+        "exit": 101,
+        "failures": [
+          "a_check_that_names_nothing_is_refused",
+          "every_header_parses",
+          "every_tracked_path_is_governed"
+        ]
+      },
+      "exact-cli": {
+        "passed": 163,
+        "failed": 1,
+        "ignored": 0,
+        "exit": 101,
+        "failures": [
+          "every_cli_id_is_produced_by_its_fixture"
+        ]
+      },
+      "repository": {
+        "rows": {
+          "document": 749,
+          "property": 832,
+          "problem": 32,
+          "copies": 1,
+          "command": 18,
+          "path": 16067
+        },
+        "sha256": "ba13e417d75a367f91bf0231bc37e24d7d31aa450e25b1f9b6dfb4ea68d27440"
+      }
+    },
+    "same_repository_output": true,
+    "same_failure_output": true,
+    "passed": false
   }
 }

@@ -1,0 +1,64 @@
+// Phases: count forward, build in logical order, one-shot fallback.
+// In the backward pass the ceiling of a UTF-8 boundary can advance the
+// start by three bytes. Every emitted cluster is paragraph-relative.
+@export_abi
+pub fn lb_batch_glyphs(row,text: Slice[u8],origin: u32,edit words: Slice[u32],edit flags: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.len<44 or dst.len<5: return false
+	let phase=row.read_u32_le(4)
+	let level=row.read_u32_le(8)
+	let start=row.read_u32_le(12)
+	let end=row.read_u32_le(16)
+	let at=row.read_u32_le(20)
+	let count=row.read_u32_le(24)
+	let done=row.read_u32_le(28)
+	if phase>2 or start>at or at>end or done>count: return false
+	let rtl=(level&1)!=0
+	var lo=at
+	var hi=lb_batch_end(at:,n: end,limit: LA_FALLBACK_BYTES_PER_POLL)
+	if phase==2:
+		lo=start
+		hi=end
+	else if phase==1 and rtl:
+		hi=at
+		lo=start
+		if at-start>LA_FALLBACK_BYTES_PER_POLL: lo=at-LA_FALLBACK_BYTES_PER_POLL
+		if lo<origin or hi-origin>text.len: return false
+		while lo<hi and (text[lo-origin]&192)==128: lo+=1
+	else if hi!=end:
+		if lo<origin or hi-origin>=text.len: return false
+		while hi>lo and (text[hi-origin]&192)==128: hi-=1
+	if lo<origin or hi-origin>text.len: return false
+	let suffix=text.tail(lo-origin)
+	let part=suffix.take(hi-lo)
+	if base_validate(part)!=as_u64(part.len): return false
+	dst[0]=hi
+	dst[1]=count
+	dst[2]=0
+	dst[3]=0
+	dst[4]=0
+	if phase==0:
+		var n=count
+		for j in 0..<part.len:
+			if (part[j]&192)!=128: n+=1
+		dst[1]=n
+		if hi==end:
+			dst[2]=1
+			if not rtl: dst[0]=start
+		return true
+	let span=LaSpan(start: 0,count: part.len)
+	let target=LaRange(start: 0,end: part.len)
+	let font=LaFontInstance(index: row.read_u32_le(36),size_bits: row.read_u32_le(40))
+	let req=LaShapeRequest(paragraph: span,shared: LaOptionalId(present: false,id: 0),target:,context: target,font:,features: 0,level: as_u8(level),script: 0,lang: 0)
+	let shaper=LaDeterministicShaper(em: f32_from_bits(row.read_u32_le(32)))
+	let shaped=la_deterministic_shaper_shaper_shape(shaper:,req:,store: part,edit words:,edit flags:)
+	if not shaped.ok: return false
+	let n=shaped.value.glyphs.count
+	for j in 0..<n:
+		let p=j*5+4
+		words[p]=words[p]+lo
+	if rtl: dst[0]=lo
+	dst[4]=n
+	if phase==2 or n==count-done: dst[3]=1
+	else: dst[2]=1
+	return true

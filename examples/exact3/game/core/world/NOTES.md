@@ -620,3 +620,105 @@ at tick zero in both schedules and the shared-page seed at tick
 targeted changes compiled and failed comparisons. The wire digests
 check the Rust fixture only. K matches the ordinary game across
 the save boundary without dropping and reconstructing its world.
+
+[observed] The second automatic sweep on 2f0700f0 refused all 124
+edits to transform_guard.lsrk. No timeouts and no survivors. The
+new standalone World archive and the 175-source production join
+each rejected 37 adapter skips. The unmodified controls in this
+separate test executable passed 23 with one upstream ignore.
+
+[observed] The generated native staging comparison on seed
+0xa92e84325a8744fc matched 1,048,576 calls per entry. There were
+336,227 accepted values, 210,121 column errors, 209,092 short
+reads, 125,092 trailing values and 168,044 duplicates. K and the
+Rust game committed the same 524,288 handles and 336,227 Transform
+rows. The staging build approved 76 of 214 sites. Seed and counts
+come from the executable in generated/counts.json.
+
+[observed] Both K targets wrote the same 16 files as the Rust
+dense fixture, including both encodings and both save points
+for four layouts. The comparison covered 332,591 bytes per
+target. Four three-arm checks passed and all 12 changed Wasm
+writers produced different bytes. This focused run does not
+replace the last complete World receipt.
+
+[observed] Reload matched 1,824 hashes per target across all 16
+plain and compact saves including the state immediately after
+load. All 12 Wasm changes were detected. The four short three-arm
+tests passed. The native generator matched 262,400 accepted hashes
+and 786,176 refusals of the single-row fixture. The comparison
+observes admission and hash. Generic game reconstruction, public
+load errors and component migration remain outside this fixture.
+
+[observed] The lead bridge no longer interns scratch keys in a
+host hash map. K selects the type comparison, admission or default
+construction. The 10 original ownership traces include 405 loan
+requests. The nine three-arm checks and Wasm replay matched them.
+The standalone overlay refused 38 omissions, including the new
+search and the bounded decode loan. Six targeted edits failed.
+
+[observed] The automatic scratch_search sweep refused 23 of 23
+edits with no timeout. The display replay matched 1,767 bytes
+of trace on Wasm, passed two three-arm tests and detected all
+14 seeded changes after adding a two-byte scalar with an even
+leading byte. The full scalar comparison matched 1,112,064
+names. The updated World bridge refused 39 skipped bindings.
+
+[observed] Message, cue and pose break admission matched all
+16 attempts across setup, tick and two boundary calls. The
+frozen refusal takes precedence over an unknown cue. Both
+three-arm tests passed and the Wasm replay matched 1,000 trace
+bytes. All 14 targeted changes failed. The adapter matched the
+original refusal messages and counters, passing 24 controls
+with one upstream ignore and detecting 40 omitted bindings.
+
+## Message, cue and break admission
+
+The first automatic mutation sweep of emission.lsrk refused 72 of 79
+edits. The missing assertions covered the split and size on invalid,
+lookup and successful replies. The remaining cases wrote a redundant
+prefix or initial offset. After adding checks and using the offset
+on the message path, one write was still overwritten (77 of 78).
+All three labels now append at the running offset. The clean three-arm
+tests passed and the final kmutate sweep refused 76 of 76 edits with
+no timeout. The runtime adapter audit observed all 40 binding omissions
+on the original focused build. These checks await a full World receipt.
+
+## Executing the proof games
+
+The later closed-game replay uses the same 509 events as an independent
+comparison. It executes 14 calls and checks all 111 hash words, seven
+disagreements, their ticks and the active scratch keys. The caller
+retains its live slots across consecutive proof invocations. Each
+temporary history starts with its own cleared values. The delayed
+case distinguishes losing the derived row on load from retaining it
+on open. The complete trace passed the three native arms and Wasm,
+and all 12 callback, history and hash edits failed comparison.
+The general Sim adapter still supplies history operations. Keep
+the upstream exact-attribution case ignored as in the pinned source.
+
+## Access refusal messages
+
+Eleven observed attempts compare unset reads and writes, conflicting
+guards, including try_resource, immutable content with a Unicode name,
+and the frozen-world restriction ahead of content policy. The focused
+check matched 1,576 bytes on Wasm and passed both three-arm tests.
+Twelve targeted edits failed. The standalone joined build approved
+803 of 1,475 sites on both targets and emitted 107,530 bytes of Wasm.
+The bypass control ran 25 tests and retained one upstream ignore.
+All 41 omission probes failed their tests. The original boundary
+hook that attempts a write reached the new diagnostic call first.
+
+The automatic resource_text sweep refused all 44 edits with no timeout.
+The revised emission check repeated its two three-arm tests, 1,000
+Wasm bytes and 14 targeted mutations.
+
+## Separate games, load and checkpoint
+
+The first scratch restore Wasm build failed the Lean cutpoint check
+at gc_example_restore, with 861 of 1,427 approved. Binding the field
+as a local left the same failure. Separating the forward and rewind
+loops and sharing the hash comparison passed with 884 of 1,436.
+The original Rust control passed and the K replay matched its 492
+save bytes and 27 hashes on the three native arms and Wasm. Ten
+Wasm edits reached their expected byte or history comparisons.

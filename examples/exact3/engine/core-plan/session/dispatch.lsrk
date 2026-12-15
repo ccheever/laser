@@ -1,5 +1,8 @@
 fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], edit rows: Arena[u64], edit drained: Arena[u64], edit roots: Arena[CpSessionNumber], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if op==50:
+		if msg.len==0 or not s.ready: return 8
+		return cp_session_journal_words(s:, rows:, edit msg:)
 	if op==48:
 		if msg.len==0 or not s.ready: return 8
 		let mode=msg[0]
@@ -48,6 +51,12 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 		return 0
 	if op==34 or op==38: return cp_session_initial_timers(s:, facts: args, numeric: op==38, edit msg: msg)
 	if op==35: return cp_session_armed(mounted: s.mounted, rows: args, edit msg: msg)
+	if op==51: return cp_session_resource_visible(mounted: s.mounted, text: key, edit msg:)
+	if op==52: return cp_session_failure_target(mounted: s.mounted, edit msg:)
+	if op==53: return cp_session_reschedule(mounted: s.mounted, edit msg:)
+	if op==54: return cp_session_site(edit msg:)
+	if op==55: return cp_session_role(edit msg:)
+	if op==56: return cp_session_handler(events: key, edit msg:)
 	if op==33: return cp_session_named(mounted: s.mounted, text: key, ends: args, edit msg: msg)
 	if op==41 and roots.len>0 and not roots.at(0).sparse:
 		for i in 0..<roots.len:
@@ -75,6 +84,7 @@ fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], 
 	if op==28:
 		if not s.mounted: return 8
 		return cp_session_geometry(s:, rows:, key:, edit msg:)
+	if op==49: return cp_session_reserve_lines(edit rows:, lengths: args, edit msg:)
 	if op==26:
 		if not s.mounted: return 8
 		return cp_session_commit_lines(edit s:, edit rows:, text: key, ends: args, edit msg:)

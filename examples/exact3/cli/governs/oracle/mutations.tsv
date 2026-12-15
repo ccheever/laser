@@ -33,3 +33,6 @@ cli	b"no ownership map (owners.toml) yet"	b"no owner"
 lib	if op==20:	if op==26:
 cli	if entries>=3:	if entries>=4:
 lib	if tag==2: word	if tag==8: word
+discover	alpha=gv_cp_alpha(cp: cp)	alpha=true
+discover	not gv_cp_alnum(cp: cp)	false
+discover	not gv_cp_alnum(cp: cp)	not gv_cp_alpha(cp: cp)

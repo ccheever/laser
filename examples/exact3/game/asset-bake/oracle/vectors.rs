@@ -1,3 +1,14 @@
+#![allow(dead_code)]
+mod gltf_json;
+mod gltf_accessor;
+mod gltf_document;
+mod document;
+mod ktx;
+mod disk;
+mod resample;
+mod budget;
+include!("model.rs");
+mod settings;
 mod other;
 mod png;
 mod zlib;
@@ -22,6 +33,14 @@ fn adler(s: &[u8]) {
 }
 
 fn main() {
+    ktx::harvest();
+    ktx::blocks();
+    disk::harvest();
+    resample::harvest();
+    document::harvest();
+    document::accessors();
+    document::budgets();
+    settings::harvest();
     zlib::harvest();
     png::harvest();
     other::harvest();

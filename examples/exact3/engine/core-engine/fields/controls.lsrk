@@ -28,7 +28,7 @@ pub fn ce_range_bounds_from_props(low, high, step: Slice[u8], kinds: u32, a, b, 
 	if bounds.len<3: return 1
 	let lo=ce_fields_bound(word:low,kind:kinds&3,bits:a,fallback:0.0)
 	var hi=ce_fields_bound(word:high,kind:(kinds>>2)&3,bits:b,fallback:100.0)
-	if hi<lo: hi=lo
+	if hi<=lo: hi=lo
 	let k=(kinds>>4)&3
 	var stride=ce_fields_bound(word:step,kind:k,bits:c,fallback:1.0)
 	if stride<=0.0: stride=1.0

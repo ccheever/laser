@@ -11,8 +11,8 @@ from check import library
 
 
 def layout():
-    library()
-    work,env=prepare("geolayoutperf","layoutabi")
+    library("layoutperfabi")
+    work,env=prepare("geolayoutperf","layoutperfabi")
     src=work/"layout/flex/src"
     adapt(src)
     env["CARGO_TARGET_DIR"]=str(OUT/"target-geolayoutperf")

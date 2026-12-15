@@ -117,6 +117,7 @@ pub fn test_gr_text_helpers() -> u32:
 	if base_split(s: b"a::",sep: 58,edit ends: ends.as_mut_slice())!=3: return 5
 	if ends[0]!=1 or ends[1]!=2 or ends[2]!=3: return 6
 	if base_split(s: b":::",sep: 58,edit ends: ends.as_mut_slice())!=-1: return 7
+	if base_split(s: b"::::",sep: 58,edit ends: ends.as_mut_slice())!=-1: return 14
 	if base_case(s: b"a\xc3\x9f\xf0\x9f\x98\x80",upper: true,edit dst: dst.as_mut_slice())!=7: return 8
 	if not gr_eq(a: dst.as_slice().take(7),b: b"ASS\xf0\x9f\x98\x80"): return 9
 	if base_case(s: b"A\xce\xa3B\xce\xa3",upper: false,edit dst: dst.as_mut_slice())!=6: return 10
@@ -783,4 +784,27 @@ pub fn test_gr_placeholder_capacity() -> u32:
 	if doc.next!=24: return 2
 	if not gr_placeholder(edit j: j.as_mut_slice(),d: b"x",hashes: 12,start: 0,len: 1,edit doc:): return 3
 	if doc.next!=36 or j[34]!=16: return 4
+	return 0
+
+pub fn test_gr_snapshot_text() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4]=fixed_new()
+	var cp: FixedArray[u32,3]=fixed_new()
+	if base_compare(a: b"z",b: b"a")!=1 or base_compare(a: b"z",b: b"")!=1: return 1
+	if base_scalar(s: b"\x80",at: 0)!=0x1ffffffff or base_scalar(s: b"\xf5",at: 0)!=0x1ffffffff: return 2
+	if gr_utf8(b"\xf0\x8f\x80\x80") or gr_utf8(b"\xf4\x90\x80\x80") or not gr_utf8(b"\xe0\xa0\x80"): return 3
+	if base_row(data: b"\x01\x00\x00",stride: 3,x: 0)!=0: return 4
+	if base_encode_scalar(x: 0xdfff,at: 0,edit dst: dst.as_mut_slice())!=-2: return 5
+	if base_encode_scalar(x: 0x10ffff,at: 0,edit dst: dst.as_mut_slice())!=4: return 6
+	if base_encode_scalar(x: 0x110000,at: 0,edit dst: dst.as_mut_slice())!=-2: return 7
+	if base_encode_scalar(x: 128,at: 3,edit dst: dst.as_mut_slice())!=-1: return 8
+	if base_encode_scalar(x: 128,at: 2,edit dst: dst.as_mut_slice())!=4: return 9
+	if not base_alphabetic(65) or base_numeric(65) or not base_alphanumeric(48): return 10
+	if not base_control(9) or not base_whitespace(32) or not base_uppercase(90) or not base_lowercase(97): return 11
+	if base_char_case(x: 0xdfff,upper: true,edit dst: cp.as_mut_slice())!=-2: return 12
+	if base_char_case(x: 0x10ffff,upper: true,edit dst: cp.as_mut_slice())!=1 or cp[0]!=0x10ffff: return 13
+	if base_char_case(x: 0x110000,upper: false,edit dst: cp.as_mut_slice())!=-2: return 14
+	if base_char_case(x: 223,upper: true,edit dst: cp.as_mut_slice())!=2 or cp[0]!=83 or cp[1]!=83: return 15
+	if base_char_case(x: 223,upper: true,edit dst: cp.as_mut_slice().tail_mut(2))!=-1: return 16
+	if base_char_case(x: 65,upper: false,edit dst: cp.as_mut_slice())!=1 or cp[0]!=97: return 17
 	return 0

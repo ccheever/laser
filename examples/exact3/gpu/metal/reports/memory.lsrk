@@ -20,13 +20,21 @@ pub fn gm_memory(edit totals: Slice[u64], source: u32, present: bool, kind: u32,
 		return 4
 	if source==5:
 		if not present: return 6
-		if kind==0 or kind==1: totals[5]=totals[5]+bytes
+		// object(o).0 + object(o).1 evaluates object twice. Use the
+		// first texture value or the second buffer value, respectively.
+		if kind==0: return 10
+		if kind==1:
+			totals[5]=totals[5]+bytes
+			return 11
 		return 5
 	if source==6:
 		if not present: return 7
 		if kind==1: totals[6]=totals[6]+bytes
 		return 6
 	if not present: return 9
+	if source==10 or source==11:
+		if source==10: totals[5]=totals[5]+bytes
+		return 5
 	if source==0:
 		totals[0]=bytes
 		return 2

@@ -1,0 +1,245 @@
+use exact_kernel_style::{gradient::*, style, Color, ColorValue};
+include!("gradients_reference.inc");
+fn u32s(v: &[u32]) -> Vec<u8> {
+    v.iter().flat_map(|w| w.to_le_bytes()).collect()
+}
+fn u64s(v: &[u64]) -> Vec<u8> {
+    v.iter().flat_map(|w| w.to_le_bytes()).collect()
+}
+fn emit(mode: u32, meta: u32, s: &[u8], t: &[u8], trace: &[u8]) {
+    print!("gradients ");
+    let head = u32s(&[
+        mode,
+        meta,
+        s.len() as u32,
+        t.len() as u32,
+        trace.len() as u32,
+    ]);
+    for b in head.iter().chain(s).chain(t).chain(trace) {
+        print!("{b:02x}")
+    }
+    println!()
+}
+fn geometry(g: Geometry) -> [u32; 5] {
+    let (k, (a, b), (c, d)) = match g {
+        Geometry::Linear { start, end } => (0, start, end),
+        Geometry::Conic { center, from } => (1, center, (from, 0.)),
+        Geometry::Radial { center, radii } => (2, center, radii),
+    };
+    [k, a.to_bits(), b.to_bits(), c.to_bits(), d.to_bits()]
+}
+fn image(s: &str, mask: bool) {
+    style::ks_collect(true);
+    let answer = if mask {
+        BackgroundImage::check_mask(s)
+    } else {
+        BackgroundImage::check(s)
+    };
+    let trace = style::ks_collect(false);
+    let mut t = vec![];
+    let error = answer.is_err();
+    match answer {
+        Err(e) => t.extend_from_slice(e.as_bytes()),
+        Ok(m) => {
+            t.extend_from_slice(&(m.layers().len() as u32).to_le_bytes());
+            for g in m.layers() {
+                t.extend(u32s(&packed_kind(g.kind)));
+                let how = g
+                    .interpolation
+                    .map_or(0, |h| 1 + (h.space as u32) | ((h.hue as u32) << 8));
+                t.extend(u32s(&[how, g.repeating as u32, g.stops.len() as u32]));
+                t.extend(u64s(&positions(&g.stops)));
+                if !mask {
+                    for (w, h) in [(137.5, 84.), (0., 0.), (-3., 24.5)] {
+                        drawing(g, w, h)
+                    }
+                }
+            }
+        }
+    }
+    emit(2 + mask as u32, error as u32, s.as_bytes(), &t, &trace)
+}
+fn drawing(g: &Gradient, w: f32, h: f32) {
+    if let GradientKind::Linear(d) = g.kind {
+        let (tag, value) = encoded_direction(d);
+        let ([x, y], corner) = d.axis();
+        emit(
+            4,
+            tag,
+            &value.to_le_bytes(),
+            &u32s(&[x.to_bits(), y.to_bits(), corner as u32]),
+            &[],
+        )
+    }
+    let mut a = u32s(&packed_kind(g.kind));
+    a.extend(u32s(&[w.to_bits(), h.to_bits()]));
+    emit(5, 0, &a, &u32s(&geometry(g.geometry(w, h))), &[]);
+}
+fn ramp(v: &[(f32, Color)]) {
+    emit(
+        6,
+        0,
+        &u64s(&pixels(v)),
+        &u64s(&pixels(&premultiplied_ramp(v))),
+        &[],
+    );
+}
+fn place(s: &str, w: f32, h: f32) {
+    let image = BackgroundImage::check(s).unwrap();
+    let mut g = image.gradient().unwrap().clone();
+    for (i, stop) in g.stops.iter_mut().enumerate() {
+        stop.color = ColorValue::Fixed(Color(
+            [0x1080ff40, 0xf00711ff, 0x00ff0080, 0x9988cc00][i % 4],
+        ));
+    }
+    let mut input = u32s(&geometry(g.geometry(w, h)));
+    input.extend(u64s(&positions(&g.stops)));
+    let colors = g
+        .stops
+        .iter()
+        .map(|s| match s.color {
+            ColorValue::Fixed(c) => c.0,
+            _ => unreachable!(),
+        })
+        .collect::<Vec<_>>();
+    if g.repeating && w == 0. && std::env::args().len() == 1 {
+        let child = std::process::Command::new(std::env::current_exe().unwrap())
+            .arg(s)
+            .output()
+            .unwrap();
+        if !child.status.success() {
+            let stderr = String::from_utf8(child.stderr).unwrap();
+            let why = stderr
+                .lines()
+                .find(|line| line.starts_with("index out of bounds:"))
+                .unwrap_or_else(|| panic!("{stderr}"));
+            emit(
+                7,
+                4 | (g.repeating as u32) | ((g.needs_box() as u32) << 1),
+                &input,
+                why.as_bytes(),
+                &u32s(&colors),
+            );
+            return;
+        }
+    }
+    let (ramp, geom) = g.placed(w, h, false);
+    let mut t = u32s(&geometry(geom));
+    let stops = ramp
+        .stops
+        .iter()
+        .map(|s| {
+            assert_eq!(s.unit, StopUnit::Percent);
+            (s.at, s.color.resolve(false))
+        })
+        .collect::<Vec<_>>();
+    t.extend(u64s(&pixels(&stops)));
+    emit(
+        7,
+        (g.repeating as u32) | ((g.needs_box() as u32) << 1),
+        &input,
+        &t,
+        &u32s(&colors),
+    )
+}
+fn main() {
+    if let Some(s) = std::env::args().nth(1) {
+        place(&s, 0., 0.);
+        return;
+    }
+
+    for hex in include_str!("gradients_cases.inc").lines() {
+        let b = (0..hex.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+            .collect::<Vec<_>>();
+        let s = std::str::from_utf8(&b).unwrap();
+        image(s, false);
+        image(s, true);
+        emit(1, 0, &b, refused_function(s).unwrap_or("").as_bytes(), &[])
+    }
+    for s in [
+        "",
+        " ",
+        ",",
+        ",,a,b,",
+        "a (b c, d) e",
+        "a,b(c,d), e",
+        " , 🫛,a) , x(,y",
+        " a\r\nb\t \x0c\x0b c\u{2003} ",
+        "a🍏b🍏c🍏",
+        "(x,y)(a b)z",
+        ")x,y(",
+    ] {
+        for c in [',', ' ', '(', ')', '🍏', '\t'] {
+            let mut t = vec![];
+            for p in split_top(s, c) {
+                t.extend_from_slice(&(p.len() as u32).to_le_bytes());
+                t.extend_from_slice(p.as_bytes())
+            }
+            emit(0, c as u32, s.as_bytes(), &t, &[])
+        }
+    }
+    for angle in [
+        -0.0,
+        0.,
+        -45.,
+        90.,
+        180.,
+        0.125,
+        1e10,
+        f32::MAX,
+        -1e30,
+        359.5,
+    ] {
+        let g = Gradient {
+            kind: GradientKind::Linear(Direction::Angle(angle)),
+            interpolation: None,
+            repeating: false,
+            stops: vec![],
+        };
+        drawing(&g, 64., 123.);
+    }
+    ramp(&[]);
+    for v in [
+        vec![0],
+        vec![0xff770000],
+        vec![0xff9900ff, 0, 0x010101ff],
+        vec![0, 0xffffffff, 0],
+        vec![0, 0, 0x02020300, 0x11223388],
+        vec![0x01020304, 0x020305ff, 0x01020304],
+        vec![0xff0000ff, 0xff000080, 0xdf800080],
+        vec![1, 0xff8800ff, 0x10203080, 0xff00ff00, 0x77777700],
+    ] {
+        ramp(
+            &v.iter()
+                .enumerate()
+                .map(|(i, &c)| (i as f32 * 0.291, Color(c)))
+                .collect::<Vec<_>>(),
+        )
+    }
+    for s in [
+        "linear-gradient(red,blue)",
+        "linear-gradient(red 20px,green,blue 80%)",
+        "linear-gradient(to right,red -20px,blue 190px)",
+        "radial-gradient(ellipse 20px 15px,red 5px,blue 20px,green 30px)",
+        "repeating-linear-gradient(red 0%,blue 0%)",
+        "repeating-linear-gradient(red 35%,green 50%,blue 70%)",
+        "repeating-linear-gradient(to right,red 0 20px,green 20px 40px)",
+        "repeating-linear-gradient(-45deg,transparent 0 4.243px,#e6e6e6 4.243px 5.657px)",
+        "repeating-linear-gradient(red 0%,green 0.0001%,blue 0.001%)",
+        "repeating-linear-gradient(red 0%,blue 100%)",
+        "repeating-linear-gradient(red 80%,blue 20%)",
+        "repeating-linear-gradient(to right,red -10px,green 10px,blue 21px)",
+    ] {
+        for (w, h) in [
+            (100., 70.),
+            (200., 50.),
+            (0., 0.),
+            (0.01, 0.01),
+            (0.00999, 0.00999),
+        ] {
+            place(s, w, h)
+        }
+    }
+}

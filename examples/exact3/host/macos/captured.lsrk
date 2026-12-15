@@ -1,0 +1,204 @@
+
+// bindings
+fn mac_bindings(header: bool, flags: Slice[u8], weights: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	let native_hints=flags[3]!=0
+	let scroll=flags[10]!=0
+	let test_identifiers=flags[34]!=0
+	let router=flags[35]!=0
+	let multi_window=flags[51]!=0
+	let styled_measure=flags[82]!=0
+	let worker_engine=flags[83]!=0
+	let development=flags[88]!=0
+	let shown=flags[95]!=0
+	let captured_clock=flags[96]!=0
+	if header:
+		if worker_engine:
+			n=mac_append(edit dst:, n:, value: b"bool exact_worker_open(void *, const uint8_t *, size_t);\nbool exact_worker_resize(void *, float, float, float);\nbool exact_worker_back(void *);\nbool exact_worker_dismiss_modal(void *, uint64_t, uint32_t);\n")
+		else:
+			n=mac_append(edit dst:, n:, value: b"bool exact_clock_shown_open(void *, const uint8_t *, size_t);\nbool exact_clock_shown_resize(void *, float, float, float);\nbool exact_clock_shown_back(void *);\nbool exact_clock_shown_dismiss_modal(void *, uint64_t, uint32_t);\n")
+	else:
+		if worker_engine:
+			n=mac_append(edit dst:, n:, value: b"let exact_session_open = exact_worker_open\nlet exact_session_resize = exact_worker_resize\nlet exact_session_back = exact_worker_back\nlet exact_session_dismiss_modal = exact_worker_dismiss_modal\n")
+		else:
+			n=mac_append(edit dst:, n:, value: b"let exact_session_open = exact_clock_shown_open\nlet exact_session_resize = exact_clock_shown_resize\nlet exact_session_back = exact_clock_shown_back\nlet exact_session_dismiss_modal = exact_clock_shown_dismiss_modal\n")
+	if (not worker_engine and (router or multi_window)):
+		if header:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"void exact_worker_set_webpage_origin(void *, const uint8_t *, size_t);\nvoid exact_worker_set_dual_screen(void *, bool);\nvoid exact_worker_set_fold_geometry(void *, bool, uint32_t, uint32_t);\nint32_t exact_worker_attach_inspector(void *, uint64_t, ExactContentOwnerId, bool);\nint32_t exact_worker_update_owner(void *, ExactContentOwnerId, const ExactOwnerSample *);\nint32_t exact_worker_update_owner_with_keyboard(void *, ExactContentOwnerId, const ExactOwnerSample *, float);\nint32_t exact_worker_update_controller(void *, ExactContentOwnerId, const ExactOwnerSample *, float, float, const float *);\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"void exact_clock_shown_set_webpage_origin(void *, const uint8_t *, size_t);\nvoid exact_clock_shown_set_dual_screen(void *, bool);\nvoid exact_clock_shown_set_fold_geometry(void *, bool, uint32_t, uint32_t);\nint32_t exact_clock_shown_attach_inspector(void *, uint64_t, ExactContentOwnerId, bool);\nint32_t exact_clock_shown_update_owner(void *, ExactContentOwnerId, const ExactOwnerSample *);\nint32_t exact_clock_shown_update_owner_with_keyboard(void *, ExactContentOwnerId, const ExactOwnerSample *, float);\nint32_t exact_clock_shown_update_controller(void *, ExactContentOwnerId, const ExactOwnerSample *, float, float, const float *);\n")
+		else:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_set_webpage_origin = exact_worker_set_webpage_origin\nlet exact_session_set_dual_screen = exact_worker_set_dual_screen\nlet exact_session_set_fold_geometry = exact_worker_set_fold_geometry\nlet exact_session_attach_inspector = exact_worker_attach_inspector\nlet exact_session_update_owner = exact_worker_update_owner\nlet exact_session_update_owner_with_keyboard = exact_worker_update_owner_with_keyboard\nlet exact_session_update_controller = exact_worker_update_controller\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_set_webpage_origin = exact_clock_shown_set_webpage_origin\nlet exact_session_set_dual_screen = exact_clock_shown_set_dual_screen\nlet exact_session_set_fold_geometry = exact_clock_shown_set_fold_geometry\nlet exact_session_attach_inspector = exact_clock_shown_attach_inspector\nlet exact_session_update_owner = exact_clock_shown_update_owner\nlet exact_session_update_owner_with_keyboard = exact_clock_shown_update_owner_with_keyboard\nlet exact_session_update_controller = exact_clock_shown_update_controller\n")
+	if (not worker_engine and (router or multi_window)) and native_hints:
+		if header:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"int32_t exact_worker_update_controller_regions(void *, ExactContentOwnerId, const ExactOwnerSample *, float, float, const float *, const ExactLayoutRegions *);\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"int32_t exact_clock_shown_update_controller_regions(void *, ExactContentOwnerId, const ExactOwnerSample *, float, float, const float *, const ExactLayoutRegions *);\n")
+		else:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_update_controller_regions = exact_worker_update_controller_regions\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_update_controller_regions = exact_clock_shown_update_controller_regions\n")
+	if (not worker_engine and (router or multi_window)):
+		if header:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"int32_t exact_worker_set_modal_bounds(void *, uint32_t, float, float);\nconst uint8_t * exact_worker_target_id(void *, size_t *);\nbool exact_worker_sync_auth_fence(void *);\nuint32_t exact_worker_take_window_intent(void *, const uint8_t **, size_t *, const uint8_t **, size_t *, bool *, uint64_t *);\nconst uint8_t * exact_worker_export_nav(void *, size_t *);\nbool exact_worker_restore_nav(void *, const uint8_t *, size_t);\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"int32_t exact_clock_shown_set_modal_bounds(void *, uint32_t, float, float);\nconst uint8_t * exact_clock_shown_target_id(void *, size_t *);\nbool exact_clock_shown_sync_auth_fence(void *);\nuint32_t exact_clock_shown_take_window_intent(void *, const uint8_t **, size_t *, const uint8_t **, size_t *, bool *, uint64_t *);\nconst uint8_t * exact_clock_shown_export_nav(void *, size_t *);\nbool exact_clock_shown_restore_nav(void *, const uint8_t *, size_t);\n")
+		else:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_set_modal_bounds = exact_worker_set_modal_bounds\nlet exact_session_target_id = exact_worker_target_id\nlet exact_session_sync_auth_fence = exact_worker_sync_auth_fence\nlet exact_session_take_window_intent = exact_worker_take_window_intent\nlet exact_session_export_nav = exact_worker_export_nav\nlet exact_session_restore_nav = exact_worker_restore_nav\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_set_modal_bounds = exact_clock_shown_set_modal_bounds\nlet exact_session_target_id = exact_clock_shown_target_id\nlet exact_session_sync_auth_fence = exact_clock_shown_sync_auth_fence\nlet exact_session_take_window_intent = exact_clock_shown_take_window_intent\nlet exact_session_export_nav = exact_clock_shown_export_nav\nlet exact_session_restore_nav = exact_clock_shown_restore_nav\n")
+	if (not worker_engine and multi_window) and not styled_measure:
+		if header:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"void * exact_worker_create_in_app(void *, uint64_t, bool, bool, float, float, float, ExactMeasure, void *, const uint8_t *, size_t, void *, void (*)(void *), void (*)(void *));\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"void * exact_clock_shown_create_in_app(void *, uint64_t, bool, bool, float, float, float, ExactMeasure, void *, const uint8_t *, size_t, void *, void (*)(void *), void (*)(void *));\n")
+		else:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_create_in_app = exact_worker_create_in_app\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_create_in_app = exact_clock_shown_create_in_app\n")
+	if (not worker_engine and multi_window) and styled_measure:
+		if header:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"void * exact_worker_create_styled_in_app(void *, uint64_t, bool, bool, float, float, float, ExactStyledMeasure, void *, const uint8_t *, size_t, void *, void (*)(void *), void (*)(void *));\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"void * exact_clock_shown_create_styled_in_app(void *, uint64_t, bool, bool, float, float, float, ExactStyledMeasure, void *, const uint8_t *, size_t, void *, void (*)(void *), void (*)(void *));\n")
+		else:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_create_styled_in_app = exact_worker_create_styled_in_app\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_create_styled_in_app = exact_clock_shown_create_styled_in_app\n")
+	if header:
+		if worker_engine:
+			n=mac_append(edit dst:, n:, value: b"bool exact_worker_run(void *);\nvoid * exact_worker_take(void *);\nvoid exact_worker_free(void *);\nconst uint8_t * exact_worker_error(void *, size_t *);\nconst uint8_t * exact_worker_url(void *, size_t *);\nbool exact_worker_acknowledge(void *, const ExactSceneAcknowledgement *);\nbool exact_worker_refuse(void *, const ExactSceneAcknowledgement *);\n")
+		else:
+			n=mac_append(edit dst:, n:, value: b"bool exact_clock_shown_run(void *);\nvoid * exact_clock_shown_take(void *);\nvoid exact_clock_shown_free(void *);\nconst uint8_t * exact_clock_shown_error(void *, size_t *);\nconst uint8_t * exact_clock_shown_url(void *, size_t *);\nbool exact_clock_shown_acknowledge(void *, const ExactSceneAcknowledgement *);\nbool exact_clock_shown_refuse(void *, const ExactSceneAcknowledgement *);\n")
+	else:
+		if worker_engine:
+			n=mac_append(edit dst:, n:, value: b"let exact_session_run = exact_worker_run\nlet exact_session_take = exact_worker_take\nlet exact_session_free = exact_worker_free\nlet exact_session_error = exact_worker_error\nlet exact_session_url = exact_worker_url\nlet exact_session_acknowledge = exact_worker_acknowledge\nlet exact_session_refuse = exact_worker_refuse\n")
+		else:
+			n=mac_append(edit dst:, n:, value: b"let exact_session_run = exact_clock_shown_run\nlet exact_session_take = exact_clock_shown_take\nlet exact_session_free = exact_clock_shown_free\nlet exact_session_error = exact_clock_shown_error\nlet exact_session_url = exact_clock_shown_url\nlet exact_session_acknowledge = exact_clock_shown_acknowledge\nlet exact_session_refuse = exact_clock_shown_refuse\n")
+	if development:
+		if header:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"const uint8_t * exact_worker_drive(void *, const uint8_t *, size_t, size_t *);\nvoid exact_worker_keep_turns(void *);\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"const uint8_t * exact_clock_shown_drive(void *, const uint8_t *, size_t, size_t *);\nvoid exact_clock_shown_keep_turns(void *);\n")
+		else:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_drive = exact_worker_drive\nlet exact_session_keep_turns = exact_worker_keep_turns\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_drive = exact_clock_shown_drive\nlet exact_session_keep_turns = exact_clock_shown_keep_turns\n")
+	if header:
+		if worker_engine:
+			n=mac_append(edit dst:, n:, value: b"bool exact_worker_fixtures(void *, const uint8_t *, size_t);\n")
+		else:
+			n=mac_append(edit dst:, n:, value: b"bool exact_clock_shown_fixtures(void *, const uint8_t *, size_t);\n")
+	else:
+		if worker_engine:
+			n=mac_append(edit dst:, n:, value: b"let exact_session_fixtures = exact_worker_fixtures\n")
+		else:
+			n=mac_append(edit dst:, n:, value: b"let exact_session_fixtures = exact_clock_shown_fixtures\n")
+	if development:
+		if header:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"bool exact_worker_development_sites(void *, const uint8_t *, size_t);\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"bool exact_clock_shown_development_sites(void *, const uint8_t *, size_t);\n")
+		else:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_development_sites = exact_worker_development_sites\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_development_sites = exact_clock_shown_development_sites\n")
+	if scroll:
+		if header:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"bool exact_worker_scrolled(void *, uint64_t, uint32_t, const ExactSceneTarget *, double, double, bool);\nbool exact_worker_scroll_quiet(void *, uint32_t, double *, double *);\nvoid exact_worker_scroll_interactive(void *, bool);\nvoid exact_worker_take_renewed(void *, void *, void (*)(void *, uint32_t));\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"bool exact_clock_shown_scrolled(void *, uint64_t, uint32_t, const ExactSceneTarget *, double, double, bool);\nbool exact_clock_shown_scroll_quiet(void *, uint32_t, double *, double *);\nvoid exact_clock_shown_scroll_interactive(void *, bool);\nvoid exact_clock_shown_take_renewed(void *, void *, void (*)(void *, uint32_t));\n")
+		else:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_scrolled = exact_worker_scrolled\nlet exact_session_scroll_quiet = exact_worker_scroll_quiet\nlet exact_session_scroll_interactive = exact_worker_scroll_interactive\nlet exact_session_take_renewed = exact_worker_take_renewed\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_scrolled = exact_clock_shown_scrolled\nlet exact_session_scroll_quiet = exact_clock_shown_scroll_quiet\nlet exact_session_scroll_interactive = exact_clock_shown_scroll_interactive\nlet exact_session_take_renewed = exact_clock_shown_take_renewed\n")
+	if native_hints and shown:
+		if header:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"bool exact_worker_native(void *, const ExactSceneTarget *, const ExactShownIdentity *, uint32_t, uint64_t, const uint8_t *, size_t, bool *);\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"bool exact_clock_shown_native(void *, const ExactSceneTarget *, const ExactShownIdentity *, uint32_t, uint64_t, const uint8_t *, size_t, bool *);\n")
+		else:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_native = exact_worker_native\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_native = exact_clock_shown_native\n")
+	if (native_hints and not worker_engine):
+		if header:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"bool exact_worker_native_decision(void *, ExactSceneNativeDecision *);\nint32_t exact_worker_resize_with_insets(void *, float, float, float, ExactSafeAreaInsets);\nint32_t exact_worker_resize_with_sample(void *, const ExactViewportSample *);\nint32_t exact_worker_keyboard_settled(void *, float);\nint32_t exact_worker_resize_placed(void *, const ExactViewportSample *, float);\nsize_t exact_worker_column_rects(void *, ExactColumnRect *, size_t);\nbool exact_worker_scroll_terms(void *, uint64_t, uint32_t, ExactScrollTerms *);\nbool exact_worker_scroll_padding(void *, uint64_t, uint32_t, ExactSafeAreaInsets *);\nbool exact_worker_scroll_clearance(void *, uint64_t, uint32_t, ExactScrollClearance *);\nbool exact_worker_viewport_cover(void *);\nuint64_t exact_worker_viewport_layout_pass(void *);\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"bool exact_clock_shown_native_decision(void *, ExactSceneNativeDecision *);\nint32_t exact_clock_shown_resize_with_insets(void *, float, float, float, ExactSafeAreaInsets);\nint32_t exact_clock_shown_resize_with_sample(void *, const ExactViewportSample *);\nint32_t exact_clock_shown_keyboard_settled(void *, float);\nint32_t exact_clock_shown_resize_placed(void *, const ExactViewportSample *, float);\nsize_t exact_clock_shown_column_rects(void *, ExactColumnRect *, size_t);\nbool exact_clock_shown_scroll_terms(void *, uint64_t, uint32_t, ExactScrollTerms *);\nbool exact_clock_shown_scroll_padding(void *, uint64_t, uint32_t, ExactSafeAreaInsets *);\nbool exact_clock_shown_scroll_clearance(void *, uint64_t, uint32_t, ExactScrollClearance *);\nbool exact_clock_shown_viewport_cover(void *);\nuint64_t exact_clock_shown_viewport_layout_pass(void *);\n")
+		else:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_native_decision = exact_worker_native_decision\nlet exact_session_resize_with_insets = exact_worker_resize_with_insets\nlet exact_session_resize_with_sample = exact_worker_resize_with_sample\nlet exact_session_keyboard_settled = exact_worker_keyboard_settled\nlet exact_session_resize_placed = exact_worker_resize_placed\nlet exact_session_column_rects = exact_worker_column_rects\nlet exact_session_scroll_terms = exact_worker_scroll_terms\nlet exact_session_scroll_padding = exact_worker_scroll_padding\nlet exact_session_scroll_clearance = exact_worker_scroll_clearance\nlet exact_session_viewport_cover = exact_worker_viewport_cover\nlet exact_session_viewport_layout_pass = exact_worker_viewport_layout_pass\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_native_decision = exact_clock_shown_native_decision\nlet exact_session_resize_with_insets = exact_clock_shown_resize_with_insets\nlet exact_session_resize_with_sample = exact_clock_shown_resize_with_sample\nlet exact_session_keyboard_settled = exact_clock_shown_keyboard_settled\nlet exact_session_resize_placed = exact_clock_shown_resize_placed\nlet exact_session_column_rects = exact_clock_shown_column_rects\nlet exact_session_scroll_terms = exact_clock_shown_scroll_terms\nlet exact_session_scroll_padding = exact_clock_shown_scroll_padding\nlet exact_session_scroll_clearance = exact_clock_shown_scroll_clearance\nlet exact_session_viewport_cover = exact_clock_shown_viewport_cover\nlet exact_session_viewport_layout_pass = exact_clock_shown_viewport_layout_pass\n")
+	if captured_clock:
+		if header:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"bool exact_worker_live_clock(void *, ExactNow);\nbool exact_worker_deadline(void *, double, double *, double *, ExactArmedDeadline **);\nbool exact_worker_wake(void *, const ExactArmedDeadline *, double, bool *);\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"bool exact_clock_shown_live_clock(void *, ExactNow);\nbool exact_clock_shown_deadline(void *, double, double *, double *, ExactArmedDeadline **);\nbool exact_clock_shown_wake(void *, const ExactArmedDeadline *, double, bool *);\n")
+		else:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_live_clock = exact_worker_live_clock\nlet exact_session_deadline = exact_worker_deadline\nlet exact_session_wake = exact_worker_wake\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_live_clock = exact_clock_shown_live_clock\nlet exact_session_deadline = exact_clock_shown_deadline\nlet exact_session_wake = exact_clock_shown_wake\n")
+	if shown and (native_hints and not worker_engine):
+		if header:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"bool exact_worker_alert_target(void *, const ExactSceneTarget *);\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"bool exact_clock_shown_alert_target(void *, const ExactSceneTarget *);\n")
+		else:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_alert_target = exact_worker_alert_target\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_alert_target = exact_clock_shown_alert_target\n")
+	if shown:
+		if header:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"bool exact_worker_run_shown(void *, bool *);\nExactShownIdentity * exact_worker_shown_identity(void *);\nbool exact_worker_press(void *, const ExactSceneTarget *, const ExactShownIdentity *, bool *);\nbool exact_worker_text(void *, const ExactSceneTarget *, const ExactShownIdentity *, const uint8_t *, size_t, bool *);\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"bool exact_clock_shown_run_shown(void *, bool *);\nExactShownIdentity * exact_clock_shown_shown_identity(void *);\nbool exact_clock_shown_press(void *, const ExactSceneTarget *, const ExactShownIdentity *, bool *);\nbool exact_clock_shown_text(void *, const ExactSceneTarget *, const ExactShownIdentity *, const uint8_t *, size_t, bool *);\n")
+		else:
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_run_shown = exact_worker_run_shown\nlet exact_session_shown_identity = exact_worker_shown_identity\nlet exact_session_press = exact_worker_press\nlet exact_session_text = exact_worker_text\n")
+			else:
+				n=mac_append(edit dst:, n:, value: b"let exact_session_run_shown = exact_clock_shown_run_shown\nlet exact_session_shown_identity = exact_clock_shown_shown_identity\nlet exact_session_press = exact_clock_shown_press\nlet exact_session_text = exact_clock_shown_text\n")
+	if test_identifiers:
+		if header:
+			n=mac_append(edit dst:, n:, value: b"ExactIdentifierCursor *")
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"exact_worker_")
+			else:
+				n=mac_append(edit dst:, n:, value: b"exact_clock_shown_")
+			n=mac_append(edit dst:, n:, value: b"identifiers(void *, ExactIdentifierCursor *, void *, ExactIdentifierReceive);\n")
+		else:
+			n=mac_append(edit dst:, n:, value: b"let exact_session_identifiers = ")
+			if worker_engine:
+				n=mac_append(edit dst:, n:, value: b"exact_worker_")
+			else:
+				n=mac_append(edit dst:, n:, value: b"exact_clock_shown_")
+			n=mac_append(edit dst:, n:, value: b"identifiers\n")
+	return n

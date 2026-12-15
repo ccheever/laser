@@ -5,7 +5,10 @@
 pub fn ls_native(edit state: Slice[u64], op: u32, regular, oauth: u64) -> u64:
 	if op==0: return state[0]
 	if op==1: return regular+oauth
-	if op==2: return 1000001+state[1]
+	if op==2:
+		if state[1]>18446744073708551614: return 0
+		return 1000001+state[1]
+	if state[1]==18446744073709551615: return 0
 	state[1]+=1
 	return state[1]
 
@@ -63,3 +66,46 @@ pub fn ls_preflight(host, path: Slice[u8], empty, native: bool) -> u32:
 	if issue!=0: return issue
 	if empty: return 6
 	return 0
+
+// One queue entry is six words plus lent bytes. The tag is 1 for
+// a regular bind, 2 for close and 3 for OAuth. Only the selected
+// payload is retained. Offsets survive moves of the backing store.
+@export_abi
+pub fn ls_packet(tag: u32, number: u64, host, path, nonce: Slice[u8], edit words: Slice[u64], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if tag<1 or tag>3 or words.len<6: return false
+	var size: u64=0
+	if tag!=2: size=as_u64(host.len)
+	if tag==3: size+=as_u64(path.len)+as_u64(nonce.len)
+	if size>as_u64(dst.len): return false
+	words[0]=as_u64(tag)
+	words[1]=0
+	words[2]=0
+	if tag==1: words[1]=number
+	if tag==2: words[2]=number
+	var pos: u32=0
+	if tag!=2: pos=ls_put(edit dst:, at: 0, data: host)
+	words[3]=as_u64(pos)
+	if tag==3: pos=ls_put(edit dst:, at: pos, data: path)
+	words[4]=as_u64(pos)
+	if tag==3: pos=ls_put(edit dst:, at: pos, data: nonce)
+	words[5]=as_u64(pos)
+	return true
+
+// Field descriptors select the typed argument or result carried by
+// the caller. High byte selects host, port, listener id or address.
+// The low byte gives the length of the field name.
+@export_abi
+pub fn ls_field(tag: u32, reply: bool, index: u32, edit key: Slice[u8]) -> u32:
+	facets fuel
+	if index>=2: return 0
+	if reply or tag==2:
+		if index==0: return 768+ls_put(edit dst: key, at: 0, data: b"listenerId")
+		if reply: return 1024+ls_put(edit dst: key, at: 0, data: b"address")
+		return 0
+	if index==0: return 256+ls_put(edit dst: key, at: 0, data: b"host")
+	return 512+ls_put(edit dst: key, at: 0, data: b"port")
+
+@export_abi
+pub fn ls_closed(tcp, oauth: bool) -> bool:
+	return tcp or oauth

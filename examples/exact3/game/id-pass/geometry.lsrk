@@ -25,13 +25,14 @@ fn idp_project(matrix, vertices: Slice[f32], i, width, height: u32) -> IdpScreen
 	let v_idp_one: f32=idp_one
 	let at=i*5
 	let w=idp_dot(matrix:, vertices:, at:, row: 3)
-	var p=IdpScreen(x: v_idp_zero, y: v_idp_zero, z: v_idp_zero, inv: v_idp_zero, u: vertices.at(at+3), v: vertices.at(at+4))
+	var p=IdpScreen(valid: false, x: v_idp_zero, y: v_idp_zero, z: v_idp_zero, inv: v_idp_zero, u: vertices.at(at+3), v: vertices.at(at+4))
 	if w<=v_idp_zero: return p
 	p.inv=v_idp_one/w
 	p.x=(idp_dot(matrix:, vertices:, at:, row: 0)*p.inv*v_idp_half+v_idp_half)*idp_float(width)
 	p.y=(v_idp_half-idp_dot(matrix:, vertices:, at:, row: 1)*p.inv*v_idp_half)*idp_float(height)
 	p.z=idp_dot(matrix:, vertices:, at:, row: 2)*p.inv
-	if not idp_finite(p.x) or not idp_finite(p.y) or not idp_finite(p.z) or not idp_finite(p.inv): p.inv=v_idp_zero
+	// A positive infinite w has a finite reciprocal of zero.
+	p.valid=idp_finite(p.x) and idp_finite(p.y) and idp_finite(p.z) and idp_finite(p.inv)
 	return p
 
 fn idp_cross(a, b: IdpScreen, x, y: f32) -> f32:
@@ -54,7 +55,7 @@ fn idp_triangle(a, b, c: IdpScreen, width, height, pixel: u32, mask: IdpMask, al
 	let v_idp_half: f32=idp_half
 	let v_idp_one: f32=idp_one
 	let v_idp_epsilon: f32=idp_epsilon
-	if a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero: return false
+	if not a.valid or not b.valid or not c.valid: return false
 	var area=idp_cross(a:, b:, x: c.x, y: c.y)
 	if not idp_finite(area): return false
 	var sign=v_idp_one

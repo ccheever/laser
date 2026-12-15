@@ -10,8 +10,8 @@ impl<M:Mode> GraphicsQueue<M> {
     fn check_extent(size:Size)->Result<(),String>{
         let a=Self::rust_extent(size);
         let q=[size.width as u64,size.height as u64];
-        let (code,_)=compare!(gv_present_extent,q,q,a.is_err() as u32);
-        if code==0{Ok(())}else{Err("invalid Vulkan surface extent; fix: supply a positive width and height".into())}
+        let (code,_)=compare!(gv_present_extent,q,q,a.is_ok() as u32);
+        if code==1{Ok(())}else{Err("invalid Vulkan surface extent; fix: supply a positive width and height".into())}
     }
 }
 #[test]

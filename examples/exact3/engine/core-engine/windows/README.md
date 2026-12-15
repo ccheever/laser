@@ -41,18 +41,29 @@ the previous state on ordinary capacity refusal.
 
 ## Calling the group
 
-The production join in [build.py](oracle/build.py) places the two base
-004 prerequisites before the shared declarations and the seven local
-modules. The private registry stores a live count followed by sorted
-triples of session ID, target span and one-based callback slot. The
-target span puts length above the one-based offset. An empty target
-uses span 1 even if the pool is full. Span 0 means no target. Host code can lend
-zeroed initial storage or call ce_windows_reserve after a capacity
-refusal. Keep rows and the byte pool private to one app and exclusively
-borrow both when editing. A replacement returns the slot whose prior
-lease must be closed before unlock. The closure flags are atomic host
-samples indexed by slot minus one. Retain the returned slots before
-unlocking. Scheme stores and epoch stores use release ordering.
+[build.py](oracle/build.py) checks [join.list](join.list) and joins the
+shared types, base 006 text and checksum, and eight local modules. The
+route driver is a separate archive. Its sources must equal those in the
+route port.
+
+Each app has an ordered directory of registry pages. K gives the host
+six radix digits derived from the upper 34 session bits. Walk children
+in ascending order. Each page has at most 2^30 sessions. In rows[0] the
+high half holds used pool bytes and the low half holds the count. Each
+triple contains a session, a target span and an independent sorted index
+word. The count's set bits select sorted runs, largest first. K merges
+equal runs after append and combines runs into wake order on collection.
+A span stores length above its one-based byte offset. One denotes the
+empty string and zero an absent pooled target. Large targets use separate
+loans selected by ce_windows_external.
+
+Lend empty arrays initially. On capacity refusal, request new sizes from
+ce_windows_reserve. A replacement closes the prior callback at the same
+slot before unlock. Unregister moves the final dense slot to the returned
+hole. Apply the same swap removal to leases and external targets. The
+closure flags are atomic samples indexed by slot minus one. Retain the
+selected slots before unlocking. K requests shrinkage at quarter usage.
+The host drops empty pages and prunes their unused directory paths.
 
 Snapshot words are ordered like the wire fields. A string word carries
 length above a zero-based offset into a separate UTF-8 slice. For decode
@@ -62,7 +73,10 @@ A successful high word of zero publishes the low word count of bytes
 an invalid descriptor and 3 through 6 denote a magic, truncation, text
 or suffix failure. The plan digest borrows trusted typed plan rows with
 the four table lengths first. K owns the order, separators and hashing.
-Use u32-addressable buffers and validated plan handles. Never pass raw
+Each individual ABI slice has a u32 length. For larger native values
+use wide.lsrk. It requests individual wire fields, controls merge order
+and duplicate elimination, and chooses the next plan digest section.
+Use validated plan handles. Never pass raw
 wire bytes as private descriptor storage. Discard unpublished scratch
 on error or trap. The adapter materializes typed Rust values at the
 boundary. Its JSON conversions serve the exact-route request ABI.
@@ -80,7 +94,9 @@ operation-specific data words. A mismatched reply leaves the request
 outstanding. The answer and first failure are in words 8 and 12.
 A synchronous nested call gets a new epoch and separate frame.
 
-A registration request may issue one growth request and retry before
+Job argument 1 enables 64-bit aggregate counts for paged registries.
+Individual page collection retains its u32 error sentinel. Completion
+handles and transfer payloads are u64. A registration request may issue one growth request and retry before
 exchanging a lease. K closes the replaced lease before requesting unlock.
 Publishing the fence precedes unlocking and collecting sibling slots.
 The host retains those slots while locked. K orders unlock, closed-flag
@@ -112,10 +128,10 @@ reproduces the stock failure when Lake is unavailable. Every failed
 gate exits nonzero. The shared engine build uses [join.list](join.list)
 and reuses the lead's copy of the text primitives.
 
-The Rust oracle has 358 lines across wake.rs, reference.rs and fixtures.rs.
+The Rust oracle and probes have 736 lines across nine files.
 It also reads the original host helper and app literals from the assigned
-test file. The Rust adapter has 935 lines across five files including
-76 lines of field conversion shared with the oracle. Generated bindings
+test file. The Rust adapter has 1,289 lines across seven files including
+85 lines of field conversion shared with the oracle. Generated bindings
 are build output. No scaffolding counts as ported lines.
 
 Rust executes the requested synchronization and callback operations,
@@ -130,15 +146,33 @@ have portable decision tests only.
 Floating point results compare by NaN class and otherwise by exact bits,
 including signed zero. The default command samples up to 40 mutations
 per implementation file. Run
-`./oracle/mutate.sh wake registry digest snapshot bounds window effects`
+`./oracle/mutate.sh wake registry digest snapshot bounds window effects wide`
 to repeat just that sample. The per-file TSVs in scratch distinguish
 build rejections from successful commands only by their exit codes.
-The independent 30 directed changes in [faults.py](oracle/faults.py)
+The independent 38 directed changes in [faults.py](oracle/faults.py)
 must each fail a value test. See [mutation-survivors.tsv](mutation-survivors.tsv)
-for the two equivalent changes and [oracle/mutations.tsv](oracle/mutations.tsv)
+for the four equivalent changes and [oracle/mutations.tsv](oracle/mutations.tsv)
 for every sampled site. The trace omits elapsed time.
 
 Run `./check.sh bench` to alternate optimized Rust and K on 500,000
 acquire loads of live and closed wakers per sample. Each arm must observe
 250,000 closed samples. It prints paired nanoseconds and peak resident
 memory for the shared process.
+
+## Audit regressions
+
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the seven findings and
+[research.md](research.md) for growth measurements. The reference and
+unmodified tests must emit the observed K return markers in
+[reference_calls.txt](oracle/reference_calls.txt) and [calls.txt](oracle/calls.txt).
+Substituting stock app.rs in scratch must match all records and fail
+that gate. A 16-byte threshold forces segmented fields on the same
+fixtures. The generated corpus compares two million decodes with the
+stock Rust implementation and encodes every successful result through
+both transfer formats.
+
+After the integration phase, run `python3 -B oracle/probes/run.py`
+with the same CE_WINDOWS_TMP or CARGO_TARGET_DIR to compare stock
+and adapter registry churn. Linux x86-64 also checks sparse input
+lengths on the 4 GiB boundary. These supplementary probes use the
+two Cargo artifact lists saved by the check.

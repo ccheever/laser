@@ -1,0 +1,32 @@
+file	line	was	became	reason
+answer.lsrk	110	true	false	Equivalent: gv_citation returns a dummy bool discarded by its caller (let wrote122=...).
+answer.lsrk	171	true	false	Equivalent: gv_add_check returns a dummy bool discarded by its caller (let wrote162=...).
+checks.lsrk	25	old!=0	false	Defensive overwrite for duplicate Cargo workspace package names; valid workspaces have unique names.
+cli.lsrk	153	true	false	Equivalent: gv_push_governing returns a dummy bool discarded by its caller.
+cli.lsrk	235	true	false	Equivalent: gv_push_checks returns a dummy bool discarded by its caller.
+cli.lsrk	441	t[z]==1	false	Host-I/O error branch for unreadable llp/ directory; covered in Rust adapter/host error handling rather than in-memory Wasm fixtures.
+copied.lsrk	49	and	or	Defensive JSON nesting cap (depth>=128); all valid TOML/JSON fixtures have shallow nesting.
+copied.lsrk	54	not dg_space(edit p:, s:, json:, lines: true)	false	Defensive EOF guard inside TOML/JSON container parser; subsequent closing-delimiter check also rejects truncated input.
+copied.lsrk	168	kind==3	false	Unreachable in gv_invalid_type when called from the items!=0 and t[items]!=3 (expected a sequence) branch.
+copied.lsrk	201	code==3	true	Distinguishes duplicate-key TOML error from generic syntax error; only hit on malformed TOML with repeated keys.
+discover.lsrk	159	<	<=	Defensive EOF bounds check for bare identifier `b` at exact end-of-file without trailing newline or token.
+lib.lsrk	20	kind!=0	false	Adapter-only debug dispatch entry (op==13, gv_lex); production discovery calls gv_lex directly via op==12.
+lib.lsrk	26	!=	==	Adapter-only debug dispatch entry (op==14, gv_path_attribute); production discovery calls gv_path_attribute directly via op==12.
+lib.lsrk	58	tag==0	true	Equivalent on all valid tags 0..=7: lines 59-65 overwrite word for tags 1..=7, and tag==0 assigns "holds" either way.
+lib.lsrk	120	obj==0	false	Defensive unreachable null-node guard: every valid command returns a non-zero node or sets p.err!=0 before line 120.
+pool.lsrk	76	>	>=	Defensive UTF-8 continuation-byte backstep guard at offset 0 of a valid UTF-8 span (first byte cannot be 10xxxxxx).
+pool.lsrk	187	tail!=0 and dg_cmp(b:, a: t[tail+2], z: t[i+2])!=2	false	Equivalent: O(1) tail-append fast path in gv_sort; disabling it walks from list head and inserts at the identical sorted position.
+pool.lsrk	251	and	or	Defensive UTF-8 overlong/surrogate validation inside gv_json_escape on valid UTF-8 inputs.
+record.lsrk	28	>	>=	Defensive empty-span lower bound when stripping trailing slashes; non-empty patterns stop at a non-slash byte.
+tree.lsrk	87	>	>=	Defensive non-empty check on non-wildcard .gitignore lines; blank lines are already skipped before line 85.
+tree.lsrk	91	or	and	Rejects unsupported glob metacharacters (* / ? [ ! #) in .gitignore; multi-metacharacter rejection is exercised by unit tests.
+tree.lsrk	139	dg_len(a: name)>0	true	Defensive non-empty filename guard; host directory listings never emit empty entry names.
+tree.lsrk	181	==	!=	Adapter-only dispatch entry (op==6, Ignore::read); walk-mode tree::files calls gv_ignore directly via op==5.
+unicode.lsrk	17	<	<=	Equivalent: U+0080 is a C1 control character (not alphabetic), so both the ASCII fast path and table lookup return false.
+unicode.lsrk	22	or	and	Refused exhaustively by unicode_check over all 1,112,064 Unicode scalars; discover.lsrk handles ASCII before calling gv_cp_alnum.
+unicode.lsrk	22	and	or	Refused exhaustively by unicode_check over all 1,112,064 Unicode scalars; discover.lsrk handles ASCII before calling gv_cp_alnum.
+unicode.lsrk	32	lead<128	false	Defensive ASCII path in gv_utf8_scalar; discover.lsrk only calls gv_utf8_scalar on non-ASCII bytes (>=128).
+unicode.lsrk	41	or	and	Defensive invalid UTF-8 continuation-byte rejection in gv_utf8_scalar; Rust source inputs are UTF-8 validated.
+unicode.lsrk	43	>=	>	Defensive UTF-8 overlong/surrogate rejection in gv_utf8_scalar; Rust source inputs are UTF-8 validated.
+unicode.lsrk	44	>=	>	Defensive UTF-8 4-byte range rejection in gv_utf8_scalar; Rust source inputs are UTF-8 validated.
+unicode.lsrk	53	gv_cp_alnum(cp:)	true	Refused exhaustively by unicode_check over all 1,112,064 Unicode scalars (gv_unicode_class ABI export).

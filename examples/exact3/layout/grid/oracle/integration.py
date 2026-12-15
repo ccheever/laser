@@ -56,7 +56,13 @@ def overlay(rust, abi, work):
     if (abi/'updates.rs').exists():
         assert (abi/'lanes.rs').exists() and (abi/'support.rs').exists()
         shutil.copyfile('lane_updates/oracle/adapter/incremental.rs',grid/'src/lanes/incremental.rs')
-    for module in ('updates','geo','place','cells','tracks','session','sizing','support','holds','lanes','waterfall'):
+    if (abi/'patch.rs').exists():
+        from runpy import run_path
+        run_path('patch/oracle/install.py')['install'](grid)
+    if (abi/'position.rs').exists():
+        from runpy import run_path
+        run_path('position/oracle/install.py')['install'](grid)
+    for module in ('position','patch','updates','geo','place','cells','tracks','session','sizing','support','holds','lanes','waterfall'):
         if not (abi/(module+'.rs')).exists():
             continue
         for name in (module+'.rs','lib'+module+'.a'):

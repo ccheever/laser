@@ -88,3 +88,17 @@ The fields sample forced the invalid-scalar branch to false at line
 24. The decoder then treats an error length as an absolute byte index
 and stops making progress on malformed UTF-8. The replay exceeded
 70 seconds. This is recorded separately from ordinary rejections.
+
+## New mutation sample
+
+The [second sample](oracle/kmutate.tsv) used seed 17 on all nine
+implementation files. It rejected 330 changes initially. Of 29
+survivors, 21 failed individual replay with added tests and eight
+preserve behavior as described in [the table](mutation-survivors.tsv).
+The separate timeout is described above. Additional tests exercise
+the ordering of different grant types at one deadline, mixed-case
+configured schemes, the maximum callback size and punctuation,
+short saved records and pruning before log reads. When the same
+operator appeared twice on a line, each occurrence was replayed
+separately. On the port check only the first comparison is redundant.
+On the status check only the second comparison is redundant.

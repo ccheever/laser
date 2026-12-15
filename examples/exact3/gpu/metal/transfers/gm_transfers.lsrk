@@ -1,0 +1,58 @@
+// Plan words: bucket key, offset, next cursor, borrowed count, free slot.
+// Zero reuses the active chunk. One requests the bucket. Two borrows
+// a free chunk. Three requests allocation. A failed allocation publishes nothing.
+@export_abi
+pub fn gm_transfers_reserve(length, alignment, cursor, capacity: u64, active, bucket: bool, free, used: u64, edit plan: Slice[u64]) -> u32:
+	let start=((cursor+alignment-1)/alignment)*alignment
+	if active and start+length<=capacity:
+		plan[1]=start
+		plan[2]=start+length
+		return 0
+	var key: u64=1048576
+	if length>key: key=length
+	plan[0]=key
+	plan[1]=0
+	plan[2]=length
+	if not bucket: return 1
+	plan[3]=used
+	if used>=free: return 3
+	plan[3]=used+1
+	plan[4]=free-used-1
+	return 2
+
+// Words: retained count, quota. Event 0 starts a nonempty submission,
+// 1 accounts for one chunk, 2 trims, 3 accepts or drops a completion.
+@export_abi
+pub fn gm_transfers_budget(edit b: Slice[u64], event: u32, borrowed: u64) -> bool:
+	if event==0:
+		b[0]=b[0]-borrowed
+		b[1]=0
+		return true
+	if event==1:
+		b[1]=b[1]+3
+		return true
+	if event==2:
+		if b[0]>b[1]: b[0]=b[1]
+		return b[1]!=0
+	if b[0]>=b[1]: return false
+	b[0]=b[0]+1
+	return true
+
+// One run at a time, with whole compressed blocks in staging. The last
+// block may cover fewer pixels than a complete block in the destination.
+@export_abi
+pub fn gm_transfers_run(row, block, height, total, first: u64, edit run: Slice[u64]) -> bool:
+	if first>=total: return false
+	let pitch=((row+255)/256)*256
+	var count=2097152/pitch
+	if count==0: count=1
+	if count>total-first: count=total-first
+	let y=first*block
+	var h=count*block
+	if h>height-y: h=height-y
+	run[0]=pitch
+	run[1]=count
+	run[2]=pitch*count
+	run[3]=y
+	run[4]=h
+	return true

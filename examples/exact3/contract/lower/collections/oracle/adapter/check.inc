@@ -7,16 +7,18 @@
             if a.name=="flex" && super::values::flex_bounds(&a.value){data[4*i+3]|=8}
             if row && matches!(a.name.as_str(),"height"|"gap"|"row-gap"|"column-gap"){
                 let mut stack=vec![&a.value];
-                let mut flags=6;
+                let mut kinds=Vec::new();
+                let mut bits=Vec::new();
                 while let Some(e)=stack.pop(){
                     if let Expr::Ternary(_,yes,no,_)=e{stack.extend([yes.as_ref(),no.as_ref()]);continue}
                     let n=numeric_literal(e);
                     let kind=if n.is_some(){3}else if matches!(e,Expr::Str(..)|Expr::Bool(..)){6}else{
                         match contract_types::infer(e,scope,shapes){Ok(Ty::Number)=>5,Err(_)=>0,_=>6}
                     };
-                    flags&=k::cl_col_points(kind,n.unwrap_or_default().to_bits()).unwrap();
+                    kinds.push(kind);
+                    bits.push(n.unwrap_or_default().to_bits());
                 }
-                data[i*4+3]|=flags;
+                data[i*4+3]|=k::cl_col_point_flags(&kinds,&bits).unwrap();
             }
         }
         let reach=literal(attrs,"reach-margin").map_or(0,|a|{

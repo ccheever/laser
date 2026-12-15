@@ -17,7 +17,11 @@ def replace(file,signature,body):
 
 def integrate(s,r,run,e):
     work=s/'adapted'
-    shutil.copytree(r.parents[1],work,symlinks=True,dirs_exist_ok=True,
+    # A previous disposable tree contains symlinks which copytree cannot
+    # recreate in place. Start every integration from the pinned sources.
+    if work.exists():
+        shutil.rmtree(work)
+    shutil.copytree(r.parents[1],work,symlinks=True,
                     ignore=shutil.ignore_patterns(".git","target"))
     src=work/'gpu/painter/src'
     shutil.copytree(r/'src',src,dirs_exist_ok=True)

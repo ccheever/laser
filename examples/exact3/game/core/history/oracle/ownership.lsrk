@@ -187,6 +187,7 @@ pub fn test_gc_history_delivery_retry() -> bool:
 		var bytes: u32=64
 		if i==2: bytes=25
 		let result=gc_sim_deliver(s:, edit delivery: cursor, mode:, edit box:, edit messages: mb.as_mut_slice(), edit cues: cb.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice(), edit order: order.as_mut_slice(), edit mout: mout.as_mut_slice().take_mut(bytes), edit cout: cout.as_mut_slice())
+		if i<2 and result.value!=0: return false
 		if i<3 and (cursor.through!=0 or box.messages!=1): return false
 		if i==2:
 			if result.status!=6: return false
@@ -395,3 +396,90 @@ pub fn test_gc_history_clock_limits() -> bool:
 	if drain.steps!=max.deferred or drain.deferred!=0 or drain.full: return false
 	let paused=gc_history_steps(n: 1, paused: true, accumulate: false, backlog: 0)
 	return paused.steps==0 and paused.deferred==0 and not paused.full
+
+// A refused restore must not pin the capture, spend a stamp or start a job.
+// Equal view state needs no stamp even after issuing the very last one.
+fn gc_history_restore_limit(advance: bool, start, revision: u64, full: bool) -> bool:
+	facets fuel
+	var words: FixedArray[u64, 1]=fixed_new()
+	let pins=words.as_mut_slice()
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var c=s.state
+	c.store=gc_history_allocate(edit pins:)
+	s.state=c
+	let cp=gc_sim_checkpoint(edit pins:, s:)
+	if not cp.live or pins[0]!=4294967298: return false
+	if advance and gc_sim_step(edit s:, n: 1).completed!=1: return false
+	let before=s.state.clock.tick
+	let stamp=s.presentation.stamp
+	serial=start
+	s.revision=revision
+	var job=gc_history_idle()
+	let status=gc_sim_restore(edit pins:, edit serial:, edit s:, cp:, rows: b"", edit job:)
+	if full:
+		if status!=GC_HISTORY_FULL or job.active or job.old.next!=0: return false
+		if s.poison!=0 or s.revision!=revision or s.state.clock.tick!=before: return false
+		return s.presentation.stamp==stamp and stamp!=0 and serial==start and pins[0]==4294967298
+	if status!=0 or not job.active or s.poison!=3 or pins[0]!=4294967299: return false
+	if s.revision!=revision+1 or s.state.clock.tick!=2: return false
+	var old=job.old
+	if gc_history_next_release(edit pins:, edit job: old).generation!=0: return false
+	job.old=old
+	if not gc_history_restore_done(edit s:, edit job:, ok: true, fault: 0) or pins[0]!=4294967298: return false
+	if advance: return serial==start+1 and s.presentation.stamp==serial and serial!=0
+	return serial==start and s.presentation.stamp==stamp
+
+pub fn test_gc_history_restore_serial_limit() -> bool:
+	facets fuel
+	if not gc_history_restore_limit(advance: true, start: GC_HISTORY_NONE, revision: 0, full: true): return false
+	if not gc_history_restore_limit(advance: false, start: GC_HISTORY_NONE, revision: 0, full: false): return false
+	return gc_history_restore_limit(advance: true, start: GC_HISTORY_NONE-1, revision: 0, full: false)
+
+pub fn test_gc_history_restore_revision_limit() -> bool:
+	facets fuel
+	if not gc_history_restore_limit(advance: false, start: 2, revision: GC_HISTORY_NONE, full: true): return false
+	return gc_history_restore_limit(advance: false, start: 2, revision: GC_HISTORY_NONE-1, full: false)
+
+pub fn test_gc_history_delivery_refusals() -> bool:
+	facets fuel
+	var serial: u64=0
+	var s=gc_history_fixture(edit serial:)
+	var cursor=gc_delivery_new(gc_sim_lifetime(s))
+	var mb: FixedArray[u8, 24]=fixed_new()
+	var cb: FixedArray[u8, 25]=fixed_new()
+	var mr: FixedArray[u32, 1]=fixed_new()
+	var cr: FixedArray[u32, 1]=fixed_new()
+	var order: FixedArray[u64, 2]=fixed_new()
+	var mout: FixedArray[u8, 26]=fixed_new()
+	var cout: FixedArray[u8, 29]=fixed_new()
+	var box=gc_outbox_message(state: gc_outbox_new(), edit stream: mb.as_mut_slice(), edit rows: mr.as_mut_slice(), tick: 0, topic: b"tapped", payload: b"")
+	// One canonical cue at tick 1 with no source and no payload.
+	cb[0]=1
+	box.cues=1
+	box.cue_end=25
+	s.confirmed=2
+	s.poison=1
+	if gc_sim_discard_confirmed(s:, edit box:, edit messages: mb.as_mut_slice(), edit cues: cb.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice()): return false
+	if gc_sim_pending_cues(s:, box:, cues: cb.as_slice(), edit dst: cout.as_mut_slice()): return false
+	let bad=gc_sim_emitted_digest(s:, box:)
+	if bad.status!=7 or bad.value!=0: return false
+	for i in 0..<6:
+		if i==1:
+			s.poison=0
+			cursor=gc_delivery_new(GcLifetime(stamp: 10))
+		if i==2: cursor=gc_delivery_new(gc_sim_lifetime(s))
+		var space: u32=2
+		var m: u32=26
+		var c: u32=29
+		if i==2: space=1
+		if i==3: m=25
+		if i==4: c=28
+		let r=gc_sim_deliver(s:, edit delivery: cursor, mode: 0, edit box:, edit messages: mb.as_mut_slice(), edit cues: cb.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice(), edit order: order.as_mut_slice().take_mut(space), edit mout: mout.as_mut_slice().take_mut(m), edit cout: cout.as_mut_slice().take_mut(c))
+		if i==0 and (r.status!=7 or r.value!=0): return false
+		if i==1 and (r.status!=9 or r.value!=0): return false
+		if i==2 and (r.status!=6 or r.value!=2): return false
+		if (i==3 or i==4) and (r.status!=6 or r.value!=111669149725): return false
+		if i<5 and (box.messages!=1 or box.cues!=1 or cursor.through!=0 or mout[0]!=0 or cout[0]!=0): return false
+		if i==5 and (r.status!=0 or r.value!=2): return false
+	return cursor.through==2 and box.cues==0 and box.messages==0 and order[0]==0 and order[1]==4294967296 and cout[4]==1

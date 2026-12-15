@@ -1,0 +1,203 @@
+// Session loans: log is a stack of 16-word rows, dirty is a set in
+// insertion order. Keys carry their generation, including on free-list reuse.
+const LA_TXN_INSERT: u64=1
+const LA_TXN_FIELDS: u64=2
+const LA_TXN_EPOCH: u64=3
+const LA_TXN_MOVE: u64=4
+const LA_TXN_REMOVE: u64=5
+const LA_TXN_OBS: u64=6
+const LA_TXN_HEADER: u64=7
+const LA_TXN_ROOT: u64=8
+const LA_TXN_PATCH: u64=9
+const LA_TXN_CHAIN: u64=10
+const LA_TXN_LEGACY: u64=11
+const LA_TXN_NONE: u64=0xffffffffffffffff
+
+record LaTxnState:
+	active: bool
+	begun: bool
+	flushed: bool
+	validating: bool
+	removing: bool
+	ending: bool
+	initial_slots: u32
+	calculations: u32
+	undo: u32
+	dirty: u32
+	evict: u32
+	end: LaTxnEnd
+	walk: LaAncestorUndo
+
+fn la_layout_job_begin_txn(m: Slice[u64], calculations: u32) -> LaTxnState:
+	return LaTxnState(active: true, begun: false, flushed: false, validating: false, removing: false, ending: false, initial_slots: la_tree_slot_count(m), calculations:, undo: 0, dirty: 0, evict: 0, end: la_layout_job_commit_txn(), walk: la_tree_idle())
+
+fn la_txn_turn(edit t: LaTxnState, edit m: Slice[u64]) -> bool:
+	if not t.active or t.ending or t.removing: return false
+	if not t.begun or t.flushed:
+		if not la_simple_tree_begin_turn(edit m:): return false
+		t.begun=true
+		t.flushed=false
+	return true
+
+@export_abi
+pub fn la_txn_inserted(index,initial: u32, recycled: bool) -> bool:
+	return index>=initial or recycled
+
+fn la_txn_saved(t: LaTxnState, log: Slice[u64], tag,key: u64) -> bool:
+	facets fuel
+	for i in 0..<t.undo:
+		let at=i*16
+		if log[at]==tag and log[at+1]==key: return true
+	return false
+
+fn la_txn_new_node(t: LaTxnState, log: Slice[u64], key: LaNodeKey) -> bool:
+	facets fuel
+	if key.index>=t.initial_slots: return true
+	return la_txn_saved(t:, log:, tag: LA_TXN_INSERT, key: la_tree_pack(key))
+
+fn la_layout_job_mark_dirty(edit t: LaTxnState, edit dirty: Slice[u64], key: LaNodeKey) -> bool:
+	facets fuel
+	let k=la_tree_pack(key)
+	let n=t.dirty
+	for i in 0..<n:
+		if dirty[i]==k: return true
+	if n>=dirty.len: return false
+	dirty[n]=k
+	t.dirty=n+1
+	return true
+
+fn la_txn_crossed(edit t: LaTxnState, edit m: Slice[u64], edit dirty: Slice[u64], crossed: Slice[u64]) -> void:
+	facets fuel
+	let n=as_u32(m[11])
+	for i in 0..<n:
+		let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key: la_tree_unpack(crossed[i]))
+	m[11]=0
+
+fn la_txn_reserve(t: LaTxnState, m,log,dirty: Slice[u64], rows: u32) -> bool:
+	return t.active and not t.ending and not t.removing and not t.validating and m[11]==0 and as_u64(t.undo)+as_u64(rows)<=as_u64(log.len/16) and as_u64(t.dirty)+m[1]+1<=as_u64(dirty.len)
+
+fn la_txn_push(edit t: LaTxnState, edit log: Slice[u64], tag: u64, key: LaNodeKey, parent: LaOptionalNode, epoch: u64) -> u32:
+	let at=t.undo*16
+	log[at]=tag
+	log[at+1]=la_tree_pack(key)
+	log[at+2]=LA_TXN_NONE
+	if parent.present: log[at+2]=la_tree_pack(parent.node)
+	log[at+3]=epoch
+	t.undo=t.undo+1
+	return at
+
+fn la_txn_parent_epoch(m: Slice[u64], parent: LaOptionalNode) -> u64:
+	if not parent.present: return 0
+	return la_layout_tree_epoch(m:, node: parent.node)
+
+fn la_txn_touch(edit t: LaTxnState, edit m: Slice[u64], edit log: Slice[u64], key: LaNodeKey) -> bool:
+	if not la_tree_writable(m:, key:): return false
+	let old=la_layout_tree_epoch(m:, node: key)
+	if old==m[0]: return true
+	if t.undo>=log.len/16: return false
+	let _=la_txn_push(edit t:, edit log:, tag: LA_TXN_EPOCH, key:, parent: la_tree_none(), epoch: old)
+	return la_simple_tree_touch_local(edit m:, key:)
+
+fn la_layout_job_txn_insert_shared(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], edit crossed: Slice[u64], parent: LaOptionalNode, id: u32) -> LaOptionalNode:
+	facets fuel
+	if not la_txn_reserve(t:, m:, log:, dirty:, rows: 1) or not la_txn_turn(edit t:, edit m:): return la_tree_none()
+	if parent.present and not la_tree_writable(m:, key: parent.node): return la_tree_none()
+	let grew=la_tree_will_grow_slots(m)
+	let epoch=la_txn_parent_epoch(m:, parent:)
+	let result=la_simple_tree_insert_shared(edit m:, edit h:, parent:, id:, edit crossed:, local: true)
+	if not result.present: return result
+	let at=la_txn_push(edit t:, edit log:, tag: LA_TXN_INSERT, key: result.node, parent:, epoch:)
+	log[at+4]=la_tree_bit(grew)
+	let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key: result.node)
+	if parent.present:
+		let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key: parent.node)
+	let _=la_txn_crossed(edit t:, edit m:, edit dirty:, crossed:)
+	return result
+
+fn la_layout_job_txn_insert(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], edit crossed: Slice[u64], parent: LaOptionalNode, style: LaBoxStyle) -> LaOptionalNode:
+	facets fuel
+	let id=la_tree_share_style(edit m:, edit h:, style:)
+	if id==0: return la_tree_none()
+	let result=la_layout_job_txn_insert_shared(edit t:, edit m:, edit h:, edit log:, edit dirty:, edit crossed:, parent:, id:)
+	let _=la_tree_drop(edit h:, id:)
+	return result
+
+fn la_layout_job_txn_reparent(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], edit crossed: Slice[u64], key,parent: LaNodeKey, index: u32) -> bool:
+	facets fuel
+	if not la_txn_reserve(t:, m:, log:, dirty:, rows: 1) or not la_txn_turn(edit t:, edit m:): return false
+	if not la_tree_writable(m:, key:) or not la_tree_writable(m:, key: parent): return false
+	let former=la_layout_tree_parent(m:, node: key)
+	let old=la_simple_tree_child_index(m:, child: key)
+	let epoch=la_txn_parent_epoch(m:, parent: former)
+	let fresh=la_layout_tree_epoch(m:, node: parent)
+	if not la_simple_tree_reparent(edit m:, edit h:, key:, parent:, index:, edit crossed:, local: true): return false
+	let at=la_txn_push(edit t:, edit log:, tag: LA_TXN_MOVE, key:, parent: former, epoch:)
+	log[at+4]=as_u64(old)
+	log[at+5]=la_tree_pack(parent)
+	log[at+6]=fresh
+	let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key: parent)
+	if former.present:
+		let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key: former.node)
+	let _=la_txn_crossed(edit t:, edit m:, edit dirty:, crossed:)
+	return true
+
+fn la_txn_removed(log: Slice[u64], at: u32) -> LaRemovedNode:
+	return LaRemovedNode(key: la_tree_unpack(log[at+1]), row: as_u32(log[at+4]), ordinal: as_u32(log[at+5]), parent_epoch: log[at+3], progress: as_u32(log[at+6]), count: as_u32(log[at+7]))
+
+fn la_layout_job_txn_remove_begin(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], edit crossed: Slice[u64], edit removed: Slice[u64], key: LaNodeKey) -> bool:
+	facets fuel
+	if not la_txn_reserve(t:, m:, log:, dirty:, rows: 1) or not la_tree_writable(m:, key:): return false
+	if not la_txn_turn(edit t:, edit m:): return false
+	let parent=la_layout_tree_parent(m:, node: key)
+	let saved=la_simple_tree_remove_one_capturing(edit m:, edit h:, key:, edit crossed:, edit removed:, save_leaf: true)
+	if saved.row==0: return false
+	let at=la_txn_push(edit t:, edit log:, tag: LA_TXN_REMOVE, key:, parent:, epoch: saved.parent_epoch)
+	log[at+4]=as_u64(saved.row)
+	log[at+5]=as_u64(saved.ordinal)
+	log[at+6]=0
+	log[at+7]=as_u64(saved.count)
+	if parent.present:
+		let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key: parent.node)
+	t.removing=true
+	return true
+
+fn la_layout_job_txn_remove_step(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], crossed: Slice[u64]) -> bool:
+	facets fuel
+	if not t.removing: return true
+	let at=(t.undo-1)*16
+	var saved=la_txn_removed(log:, at:)
+	let span=la_simple_tree_orphan_children(edit m:, edit h:, edit saved:)
+	let n=span.count
+	for i in 0..<n:
+		let _=la_layout_job_mark_dirty(edit t:, edit dirty:, key: la_tree_unpack(h[span.start+i]))
+	log[at+6]=as_u64(saved.progress)
+	if saved.progress!=saved.count: return false
+	t.removing=false
+	t.evict=t.evict+1
+	let _=la_txn_crossed(edit t:, edit m:, edit dirty:, crossed:)
+	return true
+
+@export_abi
+pub fn la_txn_find_calc(rows,expr: Slice[u32], count: u32) -> u32:
+	facets fuel
+	if expr.len!=7 or count>rows.len/7: return 0xffffffff
+	for i in 0..<count:
+		var same=true
+		for j in 0..<7:
+			if rows[i*7+j]!=expr[j]: same=false
+		if same: return i
+	return count
+
+fn la_layout_job_intern_calc(edit table: LaCalcTable, edit rows: Slice[u32], expr: Slice[u32]) -> LaCalcResult:
+	facets fuel
+	let id=la_txn_find_calc(rows:, expr:, count: table.count)
+	if id>=rows.len/7: return LaCalcResult(error: LA_CALC_FULL, id: 0)
+	if id==table.count:
+		for j in 0..<7:
+			rows[id*7+j]=expr[j]
+		table.count=id+1
+	return LaCalcResult(error: 0, id:)
+
+fn la_layout_job_intern_calc_value(edit table: LaCalcTable, edit rows: Slice[u32], program: Slice[u32]) -> LaCalcResult:
+	facets fuel
+	return la_calc_table_insert_value(edit table:, edit rows:, program:)

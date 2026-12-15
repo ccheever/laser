@@ -1,0 +1,109 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate_rung3": true,
+  "failures": [],
+  "group": "foundation",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "combined": "../evidence.json",
+  "command": "../check.sh",
+  "paths": [
+    "motion/src/easing.rs",
+    "motion/src/math.rs",
+    "motion/src/velocity.rs",
+    "motion/src/word.rs",
+    "motion/tests/it/easing.rs",
+    "motion/tests/it/engine.rs"
+  ],
+  "needs": [],
+  "rust_lines": 1638,
+  "rung1": {
+    "sources": {
+      "foundation/easing.lsrk": "368c04f462f094989d21df363568680d6e79d1ace1fa8e1c13fe7bf67e4494e2",
+      "foundation/math.lsrk": "3fc0ee3e9327b8d9174e5c0a052852a7231fe46ed9bfb6816b1277bbc6a0437a",
+      "foundation/velocity.lsrk": "683b151c847f1891e6851ec16c02c77e47e61734b11dcbdd88e7c867bf5870e4",
+      "foundation/word.lsrk": "8e8114e0f644a7de778a23dafe568cd2cfea72a790f855903e60c7ea8563425b"
+    },
+    "joined": "2c39fc720538fcc84e1898ec6d3f1791f9775ae6e81548ea87d88bb8a9e3c7a8",
+    "native64": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    },
+    "wasm32": {
+      "approved": 5716,
+      "residual": 4039,
+      "functions": 1148,
+      "fully_verified": 736
+    }
+  },
+  "rung2": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": {
+      "easing": 317,
+      "math": 509,
+      "path": 352,
+      "velocity": 171,
+      "word": 132
+    },
+    "refused": [
+      "velocity/window",
+      "velocity/order",
+      "velocity/ties",
+      "velocity/eviction",
+      "velocity/nonfinite",
+      "velocity/fit",
+      "velocity/reset",
+      "word/fold",
+      "word/number",
+      "word/milliseconds",
+      "word/time_like",
+      "word/keyword",
+      "word/call",
+      "word/easing",
+      "word/unit",
+      "math/exp",
+      "math/expm1",
+      "math/sin",
+      "math/cos",
+      "math/log",
+      "math/sqrt",
+      "easing/keywords",
+      "easing/solver",
+      "easing/step",
+      "easing/linear",
+      "easing/limit",
+      "easing/order",
+      "easing/css",
+      "easing/diagnostic",
+      "types/invalid_tag",
+      "types/stale_tag"
+    ],
+    "joined_passed": 51,
+    "wasm_passed": 51
+  },
+  "rung3": {
+    "bypassed": [
+      "motion/src/easing.rs",
+      "motion/src/math.rs",
+      "motion/src/velocity.rs",
+      "motion/src/word.rs"
+    ],
+    "combined_passed": {
+      "exact-motion": 273,
+      "exact-web-motion": 13
+    },
+    "omitted_modules": [
+      "easing",
+      "math",
+      "velocity",
+      "word"
+    ]
+  }
+}

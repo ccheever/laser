@@ -37,11 +37,16 @@ pub fn http_string(c: u32, limit: u64, edit state: Slice[u64], edit raw: Slice[u
 		let step=http_token(op: 4, c:, wanted: 34)
 		if step==HTTP_BAD: return HTTP_BAD
 		state[3]=1
-		if step==9: state[0]=1
+		if step==9:
+			state[0]=1
+			// 2 commits the quote and signals checked usize underflow.
+			if limit==0: state[3]=2
 		return HTTP_MORE
-	if state[0]>=limit or c==HTTP_EOF:
+	// Rust subtracts the opening quote from a usize. With a zero limit
+	// the release reader wraps that credit to usize::MAX.
+	if not http_string_poll(consumed: state[0], limit:) or c==HTTP_EOF:
 		state[4]=as_u64(held)
-		if state[0]>=limit: return HTTP_LIMIT
+		if limit!=0 and state[0]>=limit: return HTTP_LIMIT
 		return HTTP_BAD
 	state[3]=1
 	state[0]+=1
@@ -68,7 +73,7 @@ pub fn http_string(c: u32, limit: u64, edit state: Slice[u64], edit raw: Slice[u
 				if (c<48 or c>57) and (lower<97 or lower>102): return HTTP_BAD
 			if n<5: return HTTP_MORE
 			if n==5:
-				let x=base_quad(s: raw, at: 2)
+				let x=base_hex4_strict(s: raw, at: 2)
 				if x>=55296 and x<56320: return HTTP_MORE
 			if n==6 and c!=92: return HTTP_BAD
 			if n==7 and c!=117: return HTTP_BAD
@@ -248,7 +253,7 @@ pub fn http_skip_gate(base: u32, stack: Slice[u32]) -> u32:
 
 @export_abi
 pub fn http_string_poll(consumed, limit: u64) -> bool:
-	return consumed==0 or consumed<limit
+	return limit==0 or consumed<limit
 
 @export_abi
 pub fn http_bound(n, added, maximum: u64, name: bool) -> u32:
