@@ -25,6 +25,8 @@ def bindings(work):
         # create its own witness by reaching the top of a Rust function.
         assert 'laser_'+name+'(' in m[3]
         visit=f'\n    super::g2_visit({idx},"{name}",{words});'
+        probe={'g2_rekey_y':'key as u32,(key>>32) as u32,bits','g2_hud_rect':'x,y,w,h'}.get(name)
+        if probe: visit+=f'\n    #[cfg(probe)] crate::record("{name}",&[{probe}]);'
         seed='\n    #[cfg(bypass)] if super::SKIP.load(std::sync::atomic::Ordering::Relaxed)=='+str(idx)+' {return Ok(Default::default())}'
         return m[0].replace(m[3],seed+m[3]+visit)
     code=re.sub(r'^pub fn (g2_\w+)\((.*?)\) -> Result<\w+, LaserError> \{(\n(?:    .*\n)*?    let st = unsafe .*?;)$',inject,source,flags=re.M)
@@ -108,6 +110,18 @@ def audit(work,root,coverage,result,delivery):
     # registration path must never stand in for a glyph, shape or sort call.
     with Path(__file__).with_name('required.tsv').open() as f:
         required={(p,t):set(names.split(',')) for p,t,names in csv.reader(f,delimiter='\t')}
+    # A device opening can be mandatory or an optional tail of a CPU test.
+    # A partial run must not receive credit for an unexecuted GPU operation.
+    host=result['host']
+    absent=set(map(tuple,host['skipped']))
+    optional=set(map(tuple,host['optional_gpu']))
+    actual={tuple(x[:3]) for x in rows}
+    with (root/'oracle/visits.tsv').open() as f:
+        baseline=list(csv.reader(f,delimiter='\t'))
+    assert not absent&actual and optional<=actual
+    assert actual|absent=={tuple(x[:3]) for x in baseline},'case selection differs from pinned suites'
+    waived=absent|optional
+    for _,path,test in waived: required.pop((path,test),None)
     cases={}
     for row in coverage:
         if row['kind']=='test': assert row['status']!='complete'
@@ -118,8 +132,10 @@ def audit(work,root,coverage,result,delivery):
             continue
         matches=[x for x in rows if x[0]=='2d' and
                  (x[1]==path or (path in units and x[2].startswith(units[path])))]
+        matches=[x for x in matches if tuple(x[:3]) not in optional]
+        incomplete=sum(1 for g,p,t in waived if g=='2d' and p==path)
         cases[path]=len(matches)
-        assert len(matches)==int(re.search(r'All (\d+)',row['notes'])[1])>0,path
+        assert len(matches)+incomplete==int(re.search(r'All (\d+)',row['notes'])[1])>0,path
         named=re.search(r'through (g2_\w+)',row['notes'])
         relevant=exports('\n'.join((root/p).read_text() for p in row['k_paths'].split()))
         for _,_,name,hits in matches:
@@ -146,7 +162,11 @@ def audit(work,root,coverage,result,delivery):
         if children<=reachable: break
         reachable.update(children)
     allowed=constants | dedicated | (internal & reachable)
-    missing=exports(src)-direct-allowed
+    # Only paths whose entire baseline is unavailable can be absent.
+    unavailable={n for x in baseline if tuple(x[:3]) in waived for n in x[3].split(',')}
+    unavailable-={n for x in baseline if tuple(x[:3]) not in waived for n in x[3].split(',')}
+    unavailable-=direct|{'-'}
+    missing=exports(src)-direct-allowed-unavailable
     assert not missing,sorted(missing)
-    return dict(direct=sorted(direct),internal=sorted(internal-direct),constants=sorted(constants),
+    return dict(unavailable=sorted(unavailable),direct=sorted(direct),internal=sorted(internal-direct),constants=sorted(constants),
                 delivery=sorted(dedicated),cases=cases)

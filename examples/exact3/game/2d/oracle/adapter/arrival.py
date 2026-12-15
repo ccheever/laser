@@ -53,13 +53,16 @@ fn hash_export() {
     assert_eq!(exported::text_layout_hash(),DIGEST);
 }
 ''')
-    pages=Path(__file__).with_name('pages.rs').read_text()
-    with probe.open('a') as f: f.write('#[path="."] mod pages {\n'+pages+'\n}\n')
+    from .examples import pages,console
+    output_line=console(run,work,game,digest)
+    with probe.open('a') as f:
+        for stem in pages: f.write(f'#[path="../examples/{stem}.rs"] mod {stem};\n')
     with probe.open('a') as f: f.write('mod picture {\n'+Path(__file__).with_name('picture.rs').read_text()+'\n}\n')
     import re
     results={}
     totals={}
-    probe_tests=probe.read_text().count('#[test]')
+    probe_tests=probe.read_text().count('#[test]')+sum(
+        (game/'2d/examples'/(stem+'.rs')).read_text().count('#[test]') for stem in pages)
     try:
         for waiting in [False,True]:
             name='waiting' if waiting else 'ready'
@@ -67,7 +70,7 @@ fn hash_export() {
             trace.mkdir()
             os.environ['G2_VISITS']=str(trace)
             args=['--','--cfg','exact_particles_small']
-            if waiting: args+=['--cfg','exact_picture_wait','--cfg','exact_particles_report']
+            if waiting: args+=['--cfg','exact_picture_wait','--cfg','exact_particles_report','--cfg','exact_particles_arrival']
             report=run('cargo','rustc','--offline','--locked','--message-format=json','-p',
                        'exact-game-2d','--test','g2_arrival',*args,cwd=game)
             artifacts=[json.loads(row) for row in report.splitlines() if row.startswith('{')]
@@ -84,4 +87,4 @@ fn hash_export() {
     finally:
         probe.unlink()
         os.environ['G2_VISITS']=str(work/'visits')
-    return results,totals
+    return results,totals,output_line

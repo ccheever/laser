@@ -30,6 +30,7 @@ def run(*args,cwd=work,negative=False):
     if 'RUST_TREE' in os.environ: paths.append((tree,'$RUST_TREE'))
     for original,new in paths:
         short=short.replace(str(original),new)
+    if cmd[-1]=='--version' and Path(cmd[0]).name=='bun': short='bun --version'
     log='log'+str(len(commands))
     (work/log).write_text(p.stdout)
     commands.append(dict(command=short,exit=p.returncode,log=log))

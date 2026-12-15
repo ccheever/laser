@@ -54,7 +54,7 @@ layout	if ch==10:	if ch==13:
 layout	replaced=replaced+1	replaced=replaced+0
 layout	width=width+k	width=width-k
 layout	pen=pen+f32_from_bits(kerns	pen=pen-f32_from_bits(kerns
-layout	if x1>right	if x1<right
+layout	right=g2_maximum(a: right, b: x1, last_zero:)	right=g2_minimum(a: right, b: x1, last_zero:)
 digest	0xcbf29ce484222325	0xcbf29ce484222324
 shape	g2_positive(a): return 205	g2_positive(a): return 206
 shape	hx=x+y*half	hx=x+y
@@ -244,7 +244,7 @@ view	if seed: depth=z	if seed: depth=x
 view	if snap: snapping=1	if snap: snapping=0
 shader	plan: u32=0x0b0a	plan: u32=0x0a0b
 shader	plan=plan|0x40000	plan=plan|0x50000
-layout	if py<top: top=py	if true: top=py
+layout	top=g2_minimum(a: top, b: py, last_zero:)	top=py
 layout	if left<prev or	if left<=prev or
 placeholder_debug	if debug!=0: words[11]=13	if debug!=0: words[11]=12
 lib	if not enabled: return false	if false: return false

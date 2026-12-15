@@ -121,6 +121,10 @@ def integrate(run,work,target,tree):
         f.write(f'\nextern crate {native} as g2;\n')
         f.write((work/'ties.rs').read_text())
     patch(src,run('./constants'))
+    from .examples import patch as patch_examples
+    patch_examples(src.parent/'examples',native)
+    from .negative import check as check_sites
+    sites=check_sites(run,work,tree,src)
     # The ordinary tests do not force the forgotten-view path. Call its
     # real helper from the extra driver with every slot in the Rust oracle.
     with (src/'hud.rs').open('a') as f:
@@ -134,9 +138,12 @@ def integrate(run,work,target,tree):
         key='CARGO_ENCODED_'+flag
         flags=os.environ[key].split('\x1f') if os.environ.get(key) else os.environ.get(flag,'').split()
         os.environ[key]='\x1f'.join(flags+['-L'+str(deps)])
+    from .host import capabilities,arguments,registration
+    host=capabilities(run,overlay/'game',tree,work)
+    skip=arguments(host)
     print("Running 2d and tiles in",overlay,flush=True)
     log=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-2d','-p','exact-game-tiles',
-            '--','--test-threads=2',cwd=overlay/'game')
+            '--','--test-threads=2',*skip,cwd=overlay/'game')
     counts={p:dict(passed=0,ignored=0) for p in ('exact_game_2d','exact_game_tiles')}
     for line in log.splitlines():
         if 'Running unittests' in line or 'Doc-tests ' in line:
@@ -148,10 +155,15 @@ def integrate(run,work,target,tree):
     assert all(c['passed'] for c in counts.values())
     print(counts)
     timing=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-2d',
-               '--test','lantern_sparks','--test','particle_timing','--','--ignored','--test-threads=1',cwd=overlay/'game')
-    assert timing.count('1 passed; 0 failed')==2
+               '--test','lantern_sparks','--test','particle_timing','--','--ignored','--test-threads=1',*skip,cwd=overlay/'game')
+    if not host['bun']:
+        registration(run,overlay/'game',log,work)
+        host['registration']='Node with Cargo metadata'
+    expected=sum(c['ignored'] for c in counts.values())
+    measured=sum(int(n) for n in re.findall(r'test result: ok. (\d+) passed; 0 failed',timing))
+    assert measured==expected>0,(measured,expected)
     from .arrival import arrival
     visits=collect(work,log,timing)
-    observed,probes=arrival(run,work,overlay,native)
-    return dict(bypass_entries=bypassed,packages=counts,timing_passed=timing.count('1 passed; 0 failed'),
+    observed,probes,stdout=arrival(run,work,overlay,native)
+    return dict(console=stdout,adapter_probes=sites,bypass_entries=bypassed,packages=counts,host=host,timing_passed=measured,
                 archive_sha256=digest,visits=visits,arrival=observed,probes=probes)

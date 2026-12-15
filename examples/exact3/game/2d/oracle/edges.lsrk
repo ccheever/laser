@@ -46,3 +46,45 @@ pub fn test_g2_zero_ties() -> bool:
 	if f32_to_bits(g2_maximum(a: p, b: n, last_zero: false))!=0: return false
 	if f32_to_bits(g2_maximum(a: p, b: n, last_zero: true))!=0x80000000: return false
 	return f32_to_bits(g2_axis(last_zero: true, side: 2, extent: p, before: n, after: p, length: p, offset: n))==0x80000000
+
+@export_abi
+pub fn test_g2_kern_boundaries() -> bool:
+	facets fuel
+	if g2_validate_text(size: 0x3f800000, gap: 0x80000000)!=0: return false
+	if g2_validate_text(size: 0x3f800000, gap: 0x80000001)!=282: return false
+	if g2_inside(at: 1, n: 1, side: 1) or not g2_inside(at: 0, n: 1, side: 1): return false
+	var pairs: FixedArray[u32, 9]=fixed_new()
+	for i in 0..<3:
+		pairs[3*i]=65
+		pairs[3*i+1]=65+i
+		pairs[3*i+2]=0x3f800000+i
+	if g2_validate_set(w: 1, h: 1, bytes: 4, line: 1, base: 0, glyphs: pairs.as_slice().take(0), pairs: pairs.as_slice())!=0: return false
+	if f32_to_bits(g2_kern(pairs: pairs.as_slice(), prev: 65, ch: 67))!=0x3f800002: return false
+	pairs[7]=66
+	return g2_validate_set(w: 1, h: 1, bytes: 4, line: 1, base: 0, glyphs: pairs.as_slice().take(0), pairs: pairs.as_slice())==290
+
+@export_abi
+pub fn test_g2_inline_validation() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8, 129]=fixed_new()
+	if g2_inline(text: b"", edit bytes: bytes.as_mut_slice())!=1: return false
+	if g2_inline(text: b"", edit bytes: bytes.as_mut_slice().take_mut(127))!=1: return false
+	if g2_inline(text: b"\xff", edit bytes: bytes.as_mut_slice().take_mut(128))!=1: return false
+	return g2_inline(text: b"\xc2\x80", edit bytes: bytes.as_mut_slice().take_mut(128))==0
+
+@export_abi
+pub fn test_g2_blit_invalid_extents() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8, 32772]=fixed_new()
+	if g2_blit_set(x: 0, y: 0, width: 0, w: 0, h: 0, image: b"", edit atlas: bytes.as_mut_slice()): return false
+	if g2_blit_set(x: 0, y: 0, width: 8193, w: 0, h: 0, image: b"", edit atlas: bytes.as_mut_slice()): return false
+	if g2_blit_set(x: 2, y: 0, width: 1, w: 0, h: 0, image: b"", edit atlas: bytes.as_mut_slice()): return false
+	if g2_blit_set(x: 0, y: 0, width: 1, w: 2, h: 0, image: b"", edit atlas: bytes.as_mut_slice()): return false
+	if g2_blit_set(x: 0, y: 0, width: 1, w: 0, h: 8193, image: b"", edit atlas: bytes.as_mut_slice()): return false
+	return not g2_blit_set(x: 0, y: 8193, width: 1, w: 0, h: 0, image: b"", edit atlas: bytes.as_mut_slice())
+
+@export_abi
+pub fn test_g2_describe_window() -> bool:
+	var words: FixedArray[u32, 6]=fixed_new()
+	if g2_describe(producer: b"sprites", debug: false, key: 0, meta: 0, edit data: words.as_mut_slice().take_mut(5)): return false
+	return g2_describe(producer: b"sprites", debug: false, key: 0, meta: 0, edit data: words.as_mut_slice())
