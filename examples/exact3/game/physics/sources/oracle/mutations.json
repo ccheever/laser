@@ -236,8 +236,8 @@
     "return low_subshape<=0xfffffffe and holds"
   ],
   [
-    "if ids[i]==id: return i",
-    "if ids[i]!=id: return i"
+    "if lo<ids.len and ids[lo]==id: return lo",
+    "if lo<ids.len and ids[lo]!=id: return lo"
   ],
   [
     "\tvar far: f32=0.0\n\tfor i in 0..<8:",

@@ -51,8 +51,14 @@ def install():
             }
             if phase==0 {
                 ''')
-    span(f,'self.entries()\n                        .binary_search_by_key','\n                }','''let keys:Vec<_>=self.entries().iter().map(|s|entity(s.binding.collider)).collect();
-                    self.entries().get(k::ps_lookup(&keys,entity(owner)).unwrap() as usize).map(|s|&s.receipt)''')
+    span(f,'self.entries()\n                        .binary_search_by_key','\n                }','''let rows=self.entries();
+                    let n=u32::try_from(rows.len()).unwrap();
+                    let mut pos=[0,n,n/2,n];
+                    while pos[0]<pos[1]{
+                        let a=entity(rows[pos[2] as usize].binding.collider);
+                        if !k::ps_seek(entity(owner),0,a,0,&mut pos).unwrap(){break;}
+                    }
+                    rows.get(pos[3] as usize).map(|s|&s.receipt)''')
     f='tier.rs'
     body(f,'pub fn register(','''match k::ps_register(super::SOURCE_PLANAR).unwrap(){
         1=>register_kind::<rigid::TileReceipt>(r), 3=>install::<Receipt>(r), _=>unreachable!()
