@@ -3,8 +3,10 @@ use exact_apple_tool::strings;
 use sha2::{Sha256,Digest};
 fn note(_: &str) {}
 include!("options.rs");
+include!("recipe.rs");
 include!("stock_helpers.rs");
 include!("document_ref.rs");
+mod candidate { use super::{folded,Path};include!("reserve.rs"); pub(super) fn add(to:&str,rows:&mut Vec<u8>)->Result<(), &'static str>{reserve(to,rows)} }
 
 fn manifest(i:usize, val:&str, q:&str, seed:usize)->String{
     let key=["name","id","version","buildNumber"][(seed>>10)%4];
@@ -62,9 +64,22 @@ pub(super) fn compare(){
         let worlds=serde_json::from_str::<serde_json::Value>(&s).map(|v|v.get("worlds")
             .and_then(|w|w.as_object()).is_some_and(|obj|obj.values().any(|v|v.is_string()))).map_err(|e|e.to_string());
         assert_eq!(worlds,index(&s).map(|p|p[20]!=0),"{i} {s:?}");
+        let module=format!(r#"{{"rust":{{"module":{{"package":{q},"package":{}}}}}}}"#,vals[(r>>11)%vals.len()]);
+        let expected=serde_json::from_str::<serde_json::Value>(&module)
+            .map(|v|v.pointer("/rust/module/package").and_then(|v|v.as_str()).map(str::to_owned)).map_err(|_|());
+        let mut dst=vec![0;module.len()];
+        let actual=match k::mac_rust_package(module.as_bytes(),&mut vec![0;module.len()],&mut dst).unwrap(){
+            -2=>Err(()),-1=>Ok(None),n=>Ok(Some(std::str::from_utf8(&dst[..n as usize]).unwrap().to_owned()))
+        };
+        assert_eq!(expected,actual,"{i} {module:?}");
         let mut names=vec![name.clone()];
         if r&1!=0 {names.push(if r&2!=0{name.clone()}else{"a".into()})}
         let bytes=pack(&names);
+        let deployment=(r&16!=0).then_some("14.0");
+        let store=(r&32!=0).then_some("digest");
+        let sources=&names[..(r>>7)% (names.len()+1)];
+        assert_eq!(serde_json::to_vec(&(&names,deployment,&q,store,sources)).unwrap(),
+            recipe_bytes(&names,deployment,&q,store,sources),"{i} {names:?}");
         assert_eq!(launch::validate(&names).is_ok(),k::mac_launch_valid(&bytes).unwrap(),"{i} {names:?}");
         let mut c=MacosAppConfig::defaults_for(&name);
         let mut dst=vec![0;name.len()+14];
@@ -83,6 +98,33 @@ pub(super) fn compare(){
         assert_eq!(component(&name).is_ok(),k::mac_component(name.as_bytes()).unwrap(),"{i} {name:?}");
         let key=folded(&name);
         assert_eq!(source_name(&name).is_ok(),k::mac_component(name.as_bytes()).unwrap()&&!k::mac_private(key.as_bytes()).unwrap(),"{i} {name:?}");
+        let title=match r%4{
+            0=>format!("menu({name}) first"),1=>format!("{name} menu(first)"),
+            2=>format!("first\tmenu({name}"),_=>format!("{name} menu(inner)\u{2003}last")
+        };
+        let token=if r&4==0{"first"}else{"last"};
+        assert_eq!(menu(&title,token),k::mac_menu_placement(title.as_bytes(),token.as_bytes(),true).unwrap(),"{i} {title:?}");
+        let target=match r%5{
+            0=>format!("window-{r}"),1=>format!("_exact_{name}"),2=>format!("cmd+, {name}"),
+            3=>format!("_{name}"),_=>name.clone()
+        };
+        let allowed=target.eq_ignore_ascii_case("_blank")||target.starts_with("_exact_")||
+            exact_core_plan::native_tables::appkit_window_name(&target);
+        assert_eq!(allowed,k::mac_window_link(1,2,true,target.as_bytes()).unwrap()==7,"{i} {target:?}");
+        assert_eq!(exact_core_plan::native_tables::appkit_settings_shortcut(&target),
+            k::mac_window_link(1,3,true,target.as_bytes()).unwrap()==9,"{i} {target:?}");
+        let status=if r&8==0{"Accepted"}else{&name};
+        assert_eq!(!name.trim().is_empty() && status=="Accepted",
+            k::mac_accepted(name.as_bytes(),status.as_bytes()).unwrap(),"{i} {name:?} {status:?}");
+        let mut reference=BTreeMap::new();
+        let mut rows=Vec::new();
+        let head=if r&128!=0{"Resources/"}else{"Resources/X/"};
+        for path in [format!("{head}{name}"),format!("{head}{key}/child")]{
+            let a=reserve(&path,&mut reference);
+            let b=candidate::add(&path,&mut rows);
+            assert_eq!(a,b,"{i} {path:?}");
+            if a.is_err(){break}
+        }
         let raw=[b'"',(i%256) as u8,b'"'];
         let mut tape=[0;3];
         let mut slots=[0;22];
