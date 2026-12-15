@@ -1,0 +1,127 @@
+@export_abi
+pub fn test_vfy_note() -> bool:
+  var tmp: FixedArray[u8,128]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  let n=vfy_noted(text: b"fork\tx\n",printed: b"panicked at a:\n hi",edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+  return n==13 and dst.as_slice().eq_at(0,b"panicked\tx\thi")
+
+fn vfy_note_case(data, printed, expected: Slice[u8]) -> bool:
+  var tmp: FixedArray[u8,512]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let size=vfy_noted(text: data,printed:,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+  if size!=as_u64(expected.len): return false
+  return dst.as_slice().eq_at(0,expected)
+
+fn vfy_journal_case(data: Slice[u8], kind: u32, path: Slice[u8], key: u64, value, inputs: Slice[u8]) -> bool:
+  var row: FixedArray[u64,10]=fixed_new()
+  if vfy_journal(text: data,cursor: 0,edit row: row.as_mut_slice())!=kind: return false
+  if row[0]!=as_u64(data.len): return false
+  if kind==1 or kind==0: return true
+  if kind==4:
+    var err: FixedArray[u8,256]=fixed_new()
+    let n=vfy_record(kind: 5,path: data.take(as_u32(row[2])),checkpoint: b"",key: 0,edit dst: err.as_mut_slice())
+    return n==as_u64(value.len) and err.as_slice().eq_at(0,value)
+  if not vfy_same(a: data.take(as_u32(row[4])).tail(as_u32(row[3])),b: path): return false
+  if kind==2: return vfy_same(a: data.take(as_u32(row[2])).tail(as_u32(row[5])),b: value)
+  if row[6]!=key: return false
+  if not vfy_same(a: data.take(as_u32(row[8])).tail(as_u32(row[7])),b: value): return false
+  return vfy_same(a: data.take(as_u32(row[2])).tail(as_u32(row[9])),b: inputs)
+
+fn vfy_record_case(op: u32, path: Slice[u8], key: u64, checkpoint, expected: Slice[u8]) -> bool:
+  var dst: FixedArray[u8,512]=fixed_new()
+  let size=vfy_record(kind: op,path:,checkpoint:,key:,edit dst: dst.as_mut_slice())
+  if size!=as_u64(expected.len): return false
+  let required=vfy_record(kind: op,path:,checkpoint:,key:,edit dst: dst.as_mut_slice().take_mut(0))
+  return required==size and dst.as_slice().eq_at(0,expected)
+
+@export_abi
+pub fn test_vfy_journal_loans() -> bool:
+  var row: FixedArray[u64,10]=fixed_new()
+  if vfy_journal(text: b"",cursor: 0,edit row: row.as_mut_slice().take_mut(9))!=5: return false
+  if vfy_journal(text: b"a",cursor: 2,edit row: row.as_mut_slice())!=5: return false
+  if vfy_journal(text: b"a",cursor: 1,edit row: row.as_mut_slice())!=0: return false
+  let data=b"\na\r\n\n"
+  if vfy_journal(text: data,cursor: 1,edit row: row.as_mut_slice())!=1: return false
+  if row[0]!=4 or row[1]!=1 or row[2]!=2: return false
+  if vfy_input(s: b"a\x1fb\x1f",start: 0)!=1: return false
+  if vfy_input(s: b"a\x1fb\x1f",start: 2)!=3: return false
+  if vfy_input(s: b"a\x1fb\x1f",start: 4)!=4: return false
+  if vfy_previous(before: 3,supplied: false,want: b"",actual: b"")!=4: return false
+  if vfy_previous(before: 2,supplied: true,want: b"x",actual: b"y")!=3: return false
+  if vfy_previous(before: 0,supplied: true,want: b"x",actual: b"y")!=0: return false
+  if vfy_previous(before: 0,supplied: true,want: b"x",actual: b"x")!=1: return false
+  var tmp: FixedArray[u8,2]=fixed_new()
+  var dst: FixedArray[u8,2]=fixed_new()
+  if vfy_noted(text: b"",printed: b"123",edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  if vfy_noted(text: b"fork\t",printed: b"12",edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=35: return false
+  return vfy_record_case(op: 0,path: b"x",key: 0,checkpoint: b"",expected: b"")
+
+fn vfy_child_label(kind: u32, a, expected: Slice[u8]) -> bool:
+  var dst: FixedArray[u8,256]=fixed_new()
+  let n=vfy_child_text(kind:,run: 123,a:,b: b"why",c: b"log",edit dst: dst.as_mut_slice())
+  return n==as_u64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+@export_abi
+pub fn test_vfy_child_flow() -> bool:
+  var run: FixedArray[u64,1]=fixed_new()
+  if vfy_child(step: 0,ok: true,value: b"",edit run: run.as_mut_slice().take_mut(0))!=0: return false
+  run[0]=99
+  for i in 0..<12:
+    if vfy_child(step: i,ok: true,value: b" \tready\r\n",edit run: run.as_mut_slice())!=i+1: return false
+    if i<2 and run[0]!=0: return false
+    if i>=2 and run[0]!=1: return false
+  if vfy_child(step: 12,ok: false,value: b"",edit run: run.as_mut_slice())!=16: return false
+  for j in 1..<17:
+    var want: u32=0
+    if j==1: want=30
+    if j==2 or j==3 or j==4 or j==13 or j==15: want=31
+    if j==5: want=32
+    if j==6: want=33
+    if j>=7 and j<=10: want=j+13
+    if j==11: want=12
+    if j==12: want=16
+    if j==14: want=34
+    if vfy_child(step: j,ok: false,value: b"no",edit run: run.as_mut_slice())!=want: return false
+  if vfy_child(step: 7,ok: true,value: b"",edit run: run.as_mut_slice())!=20: return false
+  if vfy_child(step: 7,ok: true,value: b" \t\r\n",edit run: run.as_mut_slice())!=20: return false
+  for k in 19..<25:
+    var expected: u32=13
+    if k==19 or k==24: expected=0
+    if vfy_child(step: k,ok: true,value: b"",edit run: run.as_mut_slice())!=expected: return false
+  for m in 13..<16:
+    var expected=m+1
+    if m==15: expected=3
+    if vfy_child(step: m,ok: true,value: b"",edit run: run.as_mut_slice())!=expected: return false
+  return run[0]==2
+
+@export_abi
+pub fn test_vfy_child_errors() -> bool:
+  if not vfy_child_label(kind: 3,a: b"oops",expected: b"session-123"): return false
+  if not vfy_child_label(kind: 4,a: b"oops",expected: b"stderr-123"): return false
+  if not vfy_child_label(kind: 20,a: b"oops",expected: b"the child session said `oops`"): return false
+  if not vfy_child_label(kind: 21,a: b"oops",expected: b"oops"): return false
+  if not vfy_child_label(kind: 22,a: b"oops",expected: b"the child answered the walk with oops"): return false
+  if not vfy_child_label(kind: 23,a: b"oops",expected: b"the child's walk ended with oops"): return false
+  if not vfy_child_label(kind: 30,a: b"oops",expected: b"this process's binary: oops"): return false
+  if not vfy_child_label(kind: 31,a: b"oops",expected: b"oops"): return false
+  if not vfy_child_label(kind: 32,a: b"oops",expected: b"start a child session: oops"): return false
+  if not vfy_child_label(kind: 33,a: b"oops",expected: b"the child's output"): return false
+  if not vfy_child_label(kind: 34,a: b"oops",expected: b"the walk's process ended (oops) outside a fork: why; it printed \"log\""): return false
+  if not vfy_child_label(kind: 35,a: b"oops",expected: b"the walk's journal: oops"): return false
+  if not vfy_child_label(kind: 36,a: b"oops",expected: b""): return false
+  return vfy_child_label(kind: 20,a: b"  ",expected: b"the child session said ``")
+
+@export_abi
+pub fn test_vfy_child_unicode_debug() -> bool:
+  var dst: FixedArray[u8,256]=fixed_new()
+  let log=b"\x00\n\t\r\x01\x22\x5c\xcc\x81\xc2\xa3"
+  let size=vfy_child_text(kind: 34,run: 0,a: b"1",b: b"failure",c: log,edit dst: dst.as_mut_slice())
+  let want=b"the walk's process ended (1) outside a fork: failure; it printed \"\\0\\n\\t\\r\\u{1}\\\"\\\\\\u{301}\xc2\xa3\""
+  return size==as_u64(want.len) and dst.as_slice().eq_at(0,want)
+
+@export_abi
+pub fn test_vfy_panic_line_extent() -> bool:
+  var tmp: FixedArray[u8,64]=fixed_new()
+  let n=vfy_panic(printed: b"panicked at x:\nmessage\n",edit tmp: tmp.as_mut_slice())
+  if n!=7: return false
+  return tmp.as_slice().eq_at(0,b"message")

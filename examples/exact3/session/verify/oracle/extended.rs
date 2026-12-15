@@ -1,7 +1,52 @@
+mod sym_cases;
+mod world_cases;
+mod projection;
 include!(concat!(env!("VFY_BUILD"), "/original.rs"));
+mod requests {
+    pub use crate::failure_view::{failure_read, Target};
+}
+mod journal;
+mod panics;
+#[allow(dead_code)]
+mod replay {
+    pub struct Reached {
+        pub key: u64,
+        pub checkpoint: String,
+        pub inputs: Vec<String>,
+    }
+    pub struct Dir(pub std::path::PathBuf);
+    pub fn fresh() -> Result<std::path::PathBuf, String> {
+        let path = std::env::temp_dir().join(format!("vfy-child-{}", std::process::id()));
+        std::fs::create_dir(&path).map_err(|e| e.to_string())?;
+        Ok(path)
+    }
+}
+#[allow(dead_code)]
 mod walk {
     pub trait Inspect {
         fn pending_more(&self, name: &str) -> bool;
+        fn scrollable(&self) -> Vec<u32> {
+            unreachable!()
+        }
+        fn deadline(&self) -> Option<exact_engine_api::Deadline> {
+            unreachable!()
+        }
+        fn scene(&mut self, _: crate::key::Schema) -> Result<crate::key::Snapshot, String> {
+            unreachable!()
+        }
+        fn failure_read(
+            &mut self,
+            _: crate::requests::Target,
+            _: crate::key::Schema,
+        ) -> Result<bool, String> {
+            unreachable!()
+        }
+        fn canonical(
+            &self,
+            _: exact_core_engine::CanonicalCoreOptions,
+        ) -> exact_core_engine::CanonicalCore {
+            unreachable!()
+        }
     }
 }
 mod index;
@@ -61,11 +106,24 @@ mod inventory {
 fn main() {
     match std::env::args().nth(1).unwrap().as_str() {
         "bench" => {
+            sym_cases::bench();
             scene::bench();
             witness::bench();
+            panics::bench();
+            journal::bench();
+            world_cases::bench();
+            projection::bench();
         }
         "failure_view" => witness::run(),
+        "orbit" => sym_cases::orbit(),
+        "symmetry" => sym_cases::analysis(),
         "scene" => scene::run(),
+        "child" => journal::run(),
+        "world" => world_cases::run(),
+        "carrier" => world_cases::carrier(),
+        "key" => projection::run(),
+        "--session" => journal::child(),
+        "seed" => panics::run(),
         "scan" => scan::run(),
         "index" => index::run(),
         "inventory" => inventory::run(),
