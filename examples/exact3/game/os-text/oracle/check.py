@@ -24,7 +24,7 @@ if (here/"oracle/audio.py").exists() and sys.platform=="linux":
     audio(target.parent/"alsa")
 
 def clean(s):
-    for a,b in [(laser,"laser"),(str(work),"$OUT"),(str(tree),"$RUST_TREE"),(str(here),"$HERE"),(str(target),"$CARGO_TARGET_DIR")]:
+    for a,b in [(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR"),(laser,"laser"),(str(work),"$OUT"),(str(tree),"$RUST_TREE"),(str(here),"$HERE"),(str(target),"$CARGO_TARGET_DIR")]:
         s=s.replace(a,b)
     return s
 
@@ -62,7 +62,7 @@ def oracle():
     flags=["--release"] if bench else []
     result=run("cargo","build","--message-format=json","--offline","--locked",*flags,*sum((["-p",p] for p in names),[]),cwd=game)
     lib=target/("release" if bench else "debug")
-    dirs={Path(f).parent for line in result.stdout.splitlines() if line.startswith("{")
+    dirs={Path(f).resolve().parent for line in result.stdout.splitlines() if line.startswith("{")
           for f in json.loads(line).get("filenames",[])}
     args=["rustc","--edition=2021"]+["-Ldependency="+str(d) for d in sorted(dirs)]
     for p in names:

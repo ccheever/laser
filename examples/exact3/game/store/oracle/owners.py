@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import struct
+from bounded import bounded
 
 
 def byte_string(words):
@@ -73,4 +74,16 @@ def check_owner(group, work, run, verify, digest):
         if 'LaserArena' not in str(error) or 'wasm32 clang failed' not in str(error):
             raise
         info['wasm32']['blocked'] = '\n'.join(str(error).splitlines()[:5])
+    code, cases = bounded(group, src, tests)
+    borrowed = work/('bounded_'+group+'.lsrk')
+    borrowed.write_text(code+'\n'+cases)
+    arms = json.loads(run(laser, 'test', borrowed, '--json'))
+    assert arms['ok'] and arms['passed'] == cases.count('pub fn test_gs_')
+    module = borrowed.with_suffix('.wasm')
+    info['bounded'] = dict(source_sha256=digest(code), arms=arms['arms'],
+                           tests=arms['passed'], wasm32=verify(borrowed, 'wasm32'))
+    run(laser, 'build', borrowed, '--target=wasm32', '--release', '--lean', '-o', module)
+    count = int(run('node', 'oracle/wasm.js', module))
+    assert count == arms['passed']
+    info['bounded']['wasm_tests'] = count
     return info

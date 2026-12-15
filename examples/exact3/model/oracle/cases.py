@@ -29,7 +29,7 @@ helpers={}
 for suite in sys.argv[1:]:
     for i,line in enumerate((scratch/(suite+'.cases')).read_text().splitlines()):
         mode,press,status,rest=line.split(' ',3)
-        rest=re.sub(r'\\u\{([0-9a-f]+)\}',lambda m: chr(int(m[1],16)),rest)
+        rest=re.sub(r'\\u\{([0-9a-f]+)\}',lambda m: json.dumps(chr(int(m[1],16)))[1:-1],rest)
         data,n=json.JSONDecoder().raw_decode(rest)
         expected=json.loads(rest[n:].strip())
         status,_,session=status.partition(':')

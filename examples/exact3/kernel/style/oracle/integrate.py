@@ -4,18 +4,45 @@ import os, re, shutil, subprocess
 from statistics import median
 
 
-def overlay(dest):
+def overlay(dest, trace):
     source = dest/"kernel/style/src"
-    for name in ["position_try"]:
+    lib = source/"lib.rs"
+    prefix = lib.read_text().split("// A terminal host")[0]
+    lib.write_text(prefix+Path("oracle/adapter/diagnostic.rs").read_text())
+    viewport = source/"style/viewport.rs"
+    prefix = viewport.read_text().split("impl ViewportUnit {")[0]
+    viewport.write_text(prefix+Path("oracle/adapter/viewport.rs").read_text())
+    path = source/"style.rs"
+    new, count = re.subn(r"(?ms)^pub\(crate\) fn parse_pixel_length.*?^}",
+                         Path("oracle/adapter/pixel.rs").read_text().strip(), path.read_text())
+    assert count==1
+    path.write_text(new)
+    for name in ["position_try","ratio"]:
         path = source/(name+".rs")
         tests = path.read_text().split("#[cfg(test)]",1)[1]
         path.write_text((Path("oracle/adapter")/path.name).read_text()+"\n#[cfg(test)]"+tests)
 
 
-def suites(cargo, folder, env):
+    # Audit which forwards are actually reached by the unchanged suites.
+    # Omit the probes from timed builds.
+    if trace:
+        for name, entry in [("position_try","pub fn parse(css: &str) -> Option<Self> {"),
+                            ("ratio","pub fn parse(css: &str) -> Option<Self> {"),
+                            ("style/viewport","pub(super) fn parse(text: &str) -> Option<Dimension> {"),
+                            ("style","pub(crate) fn parse_pixel_length(token: &str) -> Option<f32> {")]:
+            f = source/(name+".rs")
+            code = f.read_text()
+            assert code.count(entry)==1, name
+            f.write_text(code.replace(entry,entry+'\n    eprintln!("ks-entry-'+name+'!");'))
+
+
+def suites(cargo, folder, env, counts):
     results = {}
     for package in ["exact-kernel-style","exact-svg-file"]:
-        log = cargo(folder,"test","-p",package,env=env)
+        log = cargo(folder,"test","-p",package,"--","--nocapture",env=env)
+        if env:
+            counts[package] = {key:log.count("ks-entry-"+key+"!") for key in
+                               ("position_try","ratio","style/viewport","style")}
         rows = re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; .*? (\d+) filtered out",log)
         assert rows and all(a==b==c=="0" for _,a,b,c in rows),log
         results[package] = sum(int(n) for n,*_ in rows)
@@ -42,7 +69,7 @@ def benchmark(work, cargo, env, report):
             order.reverse()
         sample = {}
         for key in order:
-            p = subprocess.run(["/usr/bin/time","-l",bins.get(key,bins["stock"])],
+            p = subprocess.run([shutil.which("time"),"-l",bins.get(key,bins["stock"])],
                                text=True, capture_output=True, check=True)
             *answers, totals = p.stdout.splitlines()
             ns, checksum = map(int,totals.split())

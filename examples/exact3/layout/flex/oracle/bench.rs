@@ -2,6 +2,7 @@
 mod alignment {
     include!(concat!(env!("LANE_ROOT"), "/rust/layout/flex/src/alignment.rs"));
 }
+mod packing;
 mod k {
     include!(concat!(env!("TMPDIR"), "/flex.rs"));
 }
@@ -41,6 +42,49 @@ fn prefix(arm: usize, rows: &[[u64; 6]]) -> u64 {
     sum
 }
 
+fn matched_before(pack: u32, i: u32, n: u32, f: i64) -> i64 {
+    assert!(i < n);
+    let rev = pack & 8 != 0;
+    let rule = pack & 7;
+    match rule {
+        0 => 0,
+        1 => f,
+        2 => if rev { f - f/2 } else { f/2 },
+        3 if n == 1 => 0,
+        _ if f <= 0 => if rev && rule != 3 { f } else { 0 },
+        _ => {
+            let at = if rev { n - 1 - i } else { i };
+            let count = n as u64;
+            let (buckets, start) = match rule {
+                3 => (count-1, 0),
+                4 => (count, f as u64 / (2*count)),
+                _ => (count+1, f as u64 / (count+1)),
+            };
+            let x = f as u64;
+            let p = x % buckets * at as u64;
+            let q = x / buckets * at as u64 + p / buckets;
+            let offset = (start + q + u64::from(p % buckets >= buckets - buckets/2)) as i64;
+            if rev { f - offset } else { offset }
+        }
+    }
+}
+
+fn offsets(arm: usize, rows: &[[u64; 6]]) -> u64 {
+    let mut sum = 0u64;
+    for _ in 0..64 {
+        for &[_, f, i, n, p, _] in black_box(rows) {
+            let (f, i, n) = (f as i64, i as u32, n as u32);
+            let v = match arm {
+                0 | 1 => packing::packing(p).before(i as usize, n as usize, f),
+                2 => matched_before(p as u32, i, n, f),
+                _ => k::fx_before(p as u32, i, n, f).unwrap(),
+            };
+            sum = sum.wrapping_add(black_box(v as u64));
+        }
+    }
+    sum
+}
+
 fn paired(name: &str, work: impl Fn(usize) -> u64) {
     let arms = ["rust", "control", "matched", "k"];
     let expected = work(0);
@@ -60,13 +104,19 @@ fn paired(name: &str, work: impl Fn(usize) -> u64) {
 }
 
 fn main() {
-    let rows: Vec<[u64; 6]> = std::fs::read("axes.bin").unwrap().chunks_exact(48)
+    let all: Vec<[u64; 6]> = std::fs::read("axes.bin").unwrap().chunks_exact(48)
         .map(|bytes| std::array::from_fn(|i| u64::from_le_bytes(bytes[i*8..i*8+8].try_into().unwrap())))
-        .filter(|r: &[u64; 6]| r[0] == 0).collect();
+        .collect();
+    let rows: Vec<_> = all.iter().copied().filter(|r| r[0] == 0).collect();
     assert!(!rows.is_empty());
     for &[_, f, i, n, r, answer] in &rows {
         assert_eq!(matched(f as i64, i as u32, n as u32, r != 0) as u64, answer);
     }
     println!("workload,pair,rust_ns,control_ns,matched_ns,k_ns,checksum");
     paired("prefix", |a| prefix(a, &rows));
+    let before: Vec<_> = all.into_iter().filter(|r| r[0] == 4).collect();
+    for &[_, f, i, n, p, answer] in &before {
+        assert_eq!(matched_before(p as u32, i as u32, n as u32, f as i64) as u64, answer);
+    }
+    paired("before", |a| offsets(a, &before));
 }

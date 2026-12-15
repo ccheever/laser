@@ -46,6 +46,14 @@ def stock():
             if f.endswith(".dylib"): paths.add(str(Path(f).parent))
             if f.endswith('.rlib'): names[item['target']['name']]=f; paths.add(str(Path(f).parent))
     return ['-Cpanic=abort','-Clto=thin']+['-Ldependency='+p for p in sorted(paths)]+[x for n,f in names.items() if n.startswith('exact_') for x in ['--extern',n+'='+f]]
+import integrate
+def integration():
+    return integrate.integrate(d,rust,rel,pkg,'exact-core-eval',run)
+if 'overlay' in sys.argv:
+    run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d)
+    integrate.link(d,run)
+if 'overlay' in sys.argv or 'retry' in sys.argv:
+    sys.exit(int(not all(r.get('passed') and not r['failed'] and not r['errors'] for r in integration().values())))
 deps=stock()
 def compile_rs(name,extra=[]):
     run('rustc','--edition=2021','-O',here/f'oracle/{name}.rs',*deps,*extra,'-o',d/name,cwd=rust)
@@ -87,5 +95,7 @@ evidence=dict(reference='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler=re.s
 integrate.link(d,run)
 run(laser,'build',test,'--release','--lean','--target=wasm32','-o',d/'suite.wasm')
 evidence['wasm']=int(run('node','oracle/wasm.js',d/'suite.wasm'))
+evidence['rung3']=integration()
 if 'bench' in sys.argv: bench()
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+assert all(r.get('passed') and not r['failed'] and not r['errors'] for r in evidence['rung3'].values())

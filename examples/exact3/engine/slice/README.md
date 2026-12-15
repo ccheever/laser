@@ -13,17 +13,26 @@ capabilities, turns and publications. Only an ordinary return publishes a report
 
 Run `./check.sh` and `./check.sh bench` from here. Cargo needs the pinned
 dependencies in scratch/cargo. The oracle contains 168 Rust
-lines and the benchmark 44. The adapter uses 320 Rust lines and 106
+lines and the benchmark 44. The adapter uses 383 Rust lines and 126
 Python lines. It assembles the unmodified Rust types, Engine calls and
 remaining comparisons around the K policies. It bypasses the original
 Outcome and Report implementations and TOML decoder completely.
 
 K owns field IDs, token encoding, refusal on malformed containers, step
 admission, conditional requests, verdict counts, observed versus pending
-revision decisions, site extent, relative turns, the label table and report text. K checks
+revision decisions, site extent, relative turns, the label table and report
+text. K checks
 UTF-8 names, rebinds tickets and resolves the first label by byte order. The
 adapter maps tokens to Step fields and Rust enums. The Rust driver still
-retains the opaque capability bank and file map, the snapshot, event posting, observation
-collection and several comparisons. Caller-owned buffers grow on -1.
+retains the opaque capability bank and file map, snapshot application,
+event posting, observation collection and event error formatting. K
+orders cancellations, compares ordered observations and released work,
+checks UTF-8 source ranges and tests read membership. Caller-owned buffers grow on -1.
 A parse refusal returns -2 and discards uncommitted records. No Rust test
 is changed. See research.md for unsupported input forms.
+
+The driver in oracle/run.py is 141 lines. The Wasm runner is 11 lines.
+The replay and private checks add 81 K lines. All counts exclude
+generated bindings and generated vectors. The two counts in a label
+table are its published entry count and UTF-8 byte count. Rebinding
+changes a ticket in place. A failed insertion publishes neither count.

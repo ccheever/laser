@@ -7,9 +7,12 @@ import os
 import platform
 import re
 
-port = Path(os.environ['KPORT'])
-lane = Path(os.environ['LANE_ROOT'])
-scratch = lane / 'scratch'
+def pin(name, fallback):
+    if 'KPORT' in os.environ:
+        return (Path(os.environ['KPORT'])/name).read_text().strip()
+    return os.environ.get(name.replace('-', '_').upper(),fallback)
+reference = Path(os.environ['RUST_TREE'])
+scratch = Path(os.environ['EA_BUILD'])
 
 def read(name):
     return (scratch/name).read_text()
@@ -82,9 +85,9 @@ rungs = {
                  viewport=count(r'(\d+) viewport cases matched')),
              calls_by_test=traced),
     '3':dict(command='bash oracle/adapter/run.sh',api={cfg:tests(cfg+'.adapter') for cfg in cfgs},
-             dependent={'exact-engine-worker':tests('worker.adapter')})
+             collection_cases=len(read('door.adapter').splitlines()), dependent={'exact-engine-worker':tests('worker.adapter')})
 }
-results = dict(rust=(port/'exact3-pin').read_text().strip(),compiler=(port/'compiler-pin').read_text().strip(),
+results = dict(rust=pin('exact3-pin','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),compiler=pin('compiler-pin','unreported'),
                host=platform.platform(), command='bash check.sh',rungs=rungs,
                upstream_ignored=dict(commands=['bash oracle/ignored.sh '+phase for phase in failures],failed=failures,
                    observed=re.findall(r'^\[\(.*$',read('ignored.stock'),re.M)),
