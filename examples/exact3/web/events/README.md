@@ -129,7 +129,7 @@ evidence.json even on failure. A red integration run exits nonzero.
 ## Scope of the recorded run
 
 The 18 production K files contain 2,235 lines. The oracle contains
-1,367 Rust lines, 918 K test lines, 915 Python lines, 28 shell lines
+1,367 Rust lines, 918 K test lines, 919 Python lines, 28 shell lines
 and 14 JavaScript lines, plus the check launcher and the vectors.
 The adapter has 1,481 additional Rust lines. The provider examples
 under repro contain 54 K lines. Generated bindings, dependencies and

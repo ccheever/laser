@@ -19,6 +19,10 @@ def examples(work,body,run):
     assert set(trace)=={'draft','events','dialog_commands','dynamic_controls'}
     parts=[P('../regions')/(f+'.lsrk') for f in ('eligibility','name_guards','graph')]
     provider='\n'.join(p.read_text() for p in parts)
+    # name_guards also uses this private helper. Keep its exact body
+    # without pulling in unrelated routing and chunk publication imports.
+    readers=P('../regions/bytes.lsrk').read_text()
+    provider+='\n'+re.search(r'(?m)^fn web_regions_at\(.*(?:\n\t[^\n]*)+',readers)[0]
     windows='\n'.join((P('../windows')/f).read_text() for f in ('bytes.lsrk','reach.lsrk','reach_runtime.lsrk'))
     joined=(windows+'\n'+body+'\n'+provider).splitlines()
     code='\n'.join(sorted(joined,key=lambda line:not line.startswith('from "')))+'\n'+'\n'.join(p.read_text() for p in sorted(P('repro').glob('*.lsrk')))+extra

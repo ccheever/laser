@@ -11,7 +11,7 @@ test copy before launching exact-web-routes-check. Without it the URL and
 history product fail at check.rs lines 696 and 945.
 
 The lead assembler accepts events alone and embed + sanitize + facts +
-events on both targets. On 0b618a2e6 the full group reaches two NumWidth
+events on both targets. On 513a16a27 the full group reaches two NumWidth
 definitions in edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk.
 The control excluding events reports the same error. See join.json for
 both invocations. The earlier dg_boundary collision is no longer the
@@ -53,7 +53,7 @@ tooltip values or three field offsets for shortcuts. Each policy keeps
 its own table. A caller cannot mix a field index with another table.
 
 
-### Consumer check on 0b618a2e6
+### Consumer check on 513a16a27
 
 The new WebExprFrame, WebExprScope and WebExprFact descriptors
 are compatible with the required scope data. The expressions owner still
