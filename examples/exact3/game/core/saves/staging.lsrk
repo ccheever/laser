@@ -53,8 +53,8 @@ pub fn gc_saves_value(kind: u64, present, sequence: bool, value: Slice[u8], edit
 	facets no_gc, fuel
 	var start: u32=1
 	if sequence and present: start=5
-	if dst.len<start or dst.len-start!=value.len or (not present and value.len!=0): return false
-	var pool=gc_payload_pool(value.len)
+	if dst.len<start or dst.len-start>value.len or (not present and value.len!=0): return false
+	var pool=gc_payload_pool(dst.len-start)
 	var cells: Arena[GcPayloadCell]=arena_new(0)
 	var bytes: Arena[u8]=arena_new(0)
 	var root=gc_payload_empty(kind)

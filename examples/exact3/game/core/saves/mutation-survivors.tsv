@@ -10,4 +10,3 @@ write.lsrk	9	packed.status==GC_BLOCK_FULL	false	Compression reports Full only be
 arrange.lsrk	30	false	true	The changed return is unreachable. The preconditions guarantee an even column prefix no longer than scratch. Those are the only failure checks in gd_sort. The separate reverse_equal edit fails the equal-column test.
 description.lsrk	52	>	>=	At equality gd_shape_encode receives an empty tail. A nonvariant root needs at least one byte, so this also returns GD_NONE without writing.
 staging.lsrk	42	false	true	gc_args_at fails only for index >= state.count. The loop bound is that same unchanged count, and each insert initialized one slot.
-staging.lsrk	62	false	true	The new root has generation zero, and the empty pool has exactly value.len capacity. Only arena allocation failure can reach this branch. The sweep cannot force allocator failure, so this survival remains untested for OOM.

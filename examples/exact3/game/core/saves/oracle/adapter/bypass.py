@@ -121,8 +121,16 @@ def check(out):
             original=(out/'closed_stock.tsv').read_bytes().splitlines()
             assert len(original)==3 and subprocess.check_output(args).splitlines()==original
             changed=subprocess.check_output(args,env=dict(os.environ,GC_SAVES_FAULT='result_'+name)).splitlines()
-            first={'gc_saves_value':0,'gc_saves_words':0,'gc_saves_queue':2,'gc_saves_unpack':1}[name]
-            assert len(changed)==3 and changed[:first]==original[:first] and changed[first]!=original[first],name
+            # Compare before load, after load and after the queued tick.
+            # Two flips of the resource byte on successive writes cancel.
+            expected={'gc_saves_value':[1,0,0], 'gc_saves_words':[1,1,1],
+                      'gc_saves_queue':[0,0,1], 'gc_saves_unpack':[0,1,1]}[name]
+            assert len(changed)==3
+            for before,after,count in zip(original,changed,expected):
+                def unpack(line):
+                    return bytes.fromhex(line[1:-1].decode().replace(',', ''))
+                x,y=unpack(before),unpack(after)
+                assert len(x)==len(y) and [a^b for a,b in zip(x,y) if a!=b]==[1]*count,name
             rejected.append(name)
             continue
         if case is None:

@@ -34,6 +34,9 @@ pub fn test_gc_saves_value() -> bool:
 	if not gc_saves_value(kind: 8, present: false, sequence: true, value: b"", edit dst: dst.as_mut_slice().take_mut(1)) or dst[0]!=0: return false
 	if not gc_saves_value(kind: 0, present: true, sequence: false, value: b"", edit dst: dst.as_mut_slice().take_mut(1)) or dst[0]!=1: return false
 	if gc_saves_value(kind: 1, present: false, sequence: false, value: b"z", edit dst: dst.as_mut_slice().take_mut(2)): return false
+	if gc_saves_value(kind: 2, present: true, sequence: true, value: b"xyz", edit dst: dst.as_mut_slice().take_mut(7)): return false
+	if not gc_saves_value(kind: 2, present: true, sequence: false, value: b"x", edit dst: dst.as_mut_slice().take_mut(2)): return false
+	if gc_saves_value(kind: 2, present: true, sequence: false, value: b"x", edit dst: dst.as_mut_slice().take_mut(3)): return false
 	return not gc_saves_value(kind: 2, present: true, sequence: true, value: b"", edit dst: dst.as_mut_slice().take_mut(4))
 
 pub fn test_gc_saves_unpack() -> bool:
