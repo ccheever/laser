@@ -47,4 +47,8 @@ def adapter(entry,original,impl):
         reasons="const DSL_REASONS:&[&str]=&["+','.join(msgs)+"];"
         reasons+="pub(crate) const SPEC_REASONS:&[&str]=&["+','.join(spec_msgs)+"];"
         return impl.replace("// DECLARATIONS",head).replace("// REASONS",reasons)
+    if entry=="gesture_script":
+        head=original[:original.index("impl GestureScript {")]
+        assert "fn " not in head
+        return impl.replace("// DECLARATIONS",head.replace("actions: Vec<ScriptAction>","words: Vec<u64>"))
     raise ValueError(entry)
