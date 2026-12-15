@@ -25,6 +25,10 @@
     "flight": {
       "source": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
       "test": "6384e8d7b39983723943eab207a62ff9febb301b4adba6250ef783f772fdec1d"
+    },
+    "pass_bindings": {
+      "source": "f3956377ad8eb827324d07e6f3aea008f4b8f4e136f95a6d498332a658396b80",
+      "test": "5b7a423726de7a9d4b35e043271fb58cb8fecae8b1ce03f673daf3373a8feb1b"
     }
   },
   "commands": [
@@ -41,17 +45,17 @@
       "exit": 0
     }
   ],
-  "tests": 7,
+  "tests": 8,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 7,
-  "contracts": 10,
+  "wasm": 8,
+  "contracts": 11,
   "wasm_lean": [
-    35,
-    44
+    39,
+    49
   ],
-  "sweeps_sha256": "87c79b852531b3762bf1ebe21b6e7d44893d919db24ac3b6e7a2b1366c0be159"
+  "sweeps_sha256": "d5429330f8e685f0b7da802d10c878d411ddcd88ab29bf1c893e8fc0e6710e99"
 }

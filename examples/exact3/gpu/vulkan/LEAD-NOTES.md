@@ -110,6 +110,8 @@ Import [shared/objects.lsrk](shared/objects.lsrk) for `src/legacy.rs`, `src/reso
 
 Import [shared/encoder.lsrk](shared/encoder.lsrk) for `src/legacy.rs`. Replace OwnedEncoder and its pool loan. A shared or dedicated buffer returns only after its submitted serial completes. Use `GvEncoderLease`, `gv_encoder_find`, `gv_encoder_store`, `gv_encoder_release`.
 
+Import [shared/pass_bindings.lsrk](shared/pass_bindings.lsrk) for `src/resources.rs`. Replace the checked pass binding cache. A changed generation or slice invalidates previous validation. Use `GvPassBinding`, `gv_pass_bindings_find`, `gv_pass_bindings_store`, `gv_pass_bindings_rebind`.
+
 ### commands
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`, `src/render.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -121,6 +123,8 @@ Import [shared/surface.lsrk](shared/surface.lsrk) for `src/encode.rs`. Replace t
 Import [shared/encoder.lsrk](shared/encoder.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`, `src/render.rs`. Replace OwnedEncoder and its pool loan. A shared or dedicated buffer returns only after its submitted serial completes. Use `GvEncoderLease`, `gv_encoder_find`, `gv_encoder_store`, `gv_encoder_release`.
 
 Import [shared/flight.lsrk](shared/flight.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`. Replace Flight payloads and advance the ordered completed prefix without dropping unaccepted resources. Use `GvFlightEntry`, `gv_flight_find`, `gv_flight_store`, `gv_flight_prefix`.
+
+Import [shared/pass_bindings.lsrk](shared/pass_bindings.lsrk) for `src/encode.rs`, `src/render.rs`. Replace the checked pass binding cache. A changed generation or slice invalidates previous validation. Use `GvPassBinding`, `gv_pass_bindings_find`, `gv_pass_bindings_store`, `gv_pass_bindings_rebind`.
 
 ### windows
 
@@ -163,3 +167,5 @@ Import [shared/context.lsrk](shared/context.lsrk) for `src/preflight.rs`, `src/p
 Import [shared/objects.lsrk](shared/objects.lsrk) for `src/preflight.rs`, `src/preflight/pipelines.rs`. Replace the live and staged Objects map keyed by resource namespace and ID. Publish only the matching generation. Use `GvObjectEntry`, `gv_objects_find`, `gv_objects_store`, `gv_objects_publish`.
 
 Import [shared/surface.lsrk](shared/surface.lsrk) for `src/preflight.rs`. Replace the per-view Surface table and keep a retired chain until its release is acknowledged. Use `GvSurfaceEntry`, `gv_surface_find`, `gv_surface_store`, `gv_surface_install`.
+
+Import [shared/pass_bindings.lsrk](shared/pass_bindings.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`, `src/preflight/pipelines.rs`. Replace the checked pass binding cache. A changed generation or slice invalidates previous validation. Use `GvPassBinding`, `gv_pass_bindings_find`, `gv_pass_bindings_store`, `gv_pass_bindings_rebind`.

@@ -48,3 +48,9 @@ Replace OwnedEncoder and its pool loan. A shared or dedicated buffer returns onl
 Replace Flight payloads and advance the ordered completed prefix without dropping unaccepted resources.
 
 `GvFlightEntry`, `gv_flight_find`, `gv_flight_store`, `gv_flight_prefix`
+
+## [pass_bindings](shared/pass_bindings.lsrk)
+
+Replace the checked pass binding cache. A changed generation or slice invalidates previous validation.
+
+`GvPassBinding`, `gv_pass_bindings_find`, `gv_pass_bindings_store`, `gv_pass_bindings_rebind`

@@ -132,6 +132,31 @@
     "refused": 22,
     "seeded": 22
   },
+  "pass_bindings": {
+    "command": [
+      "kmutate",
+      "pass_bindings.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build pass_bindings_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs pass_bindings_tests.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [],
+    "inputs_sha256": "34dc98622c19058de0f8bacf1c116a7eeb3a778ae75c760141f7af7f870599a3",
+    "refused": 29,
+    "seeded": 29
+  },
   "reason": {
     "command": [
       "kmutate",
