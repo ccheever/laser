@@ -1,0 +1,29 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "060b7fa0fc37ee43643e2b716c3d5e586b745e368cda8fe0cea099b77b62c4ee",
+  "vectors_sha256": "51aae58a00af389a79cbcb6d5d97dd9a164fc969736cb65a4c2d5d9086d27dbe",
+  "rung1": {
+    "approved": 5,
+    "residual": 11
+  },
+  "rung2": {
+    "vectors": 172,
+    "passed": 11,
+    "wasm": 11,
+    "mutations_refused": 1
+  },
+  "commands": [
+    "cargo build --offline --locked -p contract-lower --release --message-format=json",
+    "rustc --edition=2021 -O -Cpanic=abort paths.rs <cargo artifact paths>",
+    "./paths",
+    "laser test suite.lsrk",
+    "laser build content.lsrk --release --lean --static-lib libcontent.a --emit-abi abi",
+    "laser build suite.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_wc_paths_0 --wasm-export laser_test_cl_wc_paths_16 --wasm-export laser_test_cl_wc_paths_32 --wasm-export laser_test_cl_wc_paths_48 --wasm-export laser_test_cl_wc_paths_64 --wasm-export laser_test_cl_wc_paths_80 --wasm-export laser_test_cl_wc_paths_96 --wasm-export laser_test_cl_wc_paths_112 --wasm-export laser_test_cl_wc_paths_128 --wasm-export laser_test_cl_wc_paths_144 --wasm-export laser_test_cl_wc_paths_160",
+    "node ./oracle/wasm.js 11",
+    "laser test mutant.lsrk",
+    "rustc --version"
+  ]
+}

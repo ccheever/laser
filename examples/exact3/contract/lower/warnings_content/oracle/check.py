@@ -14,7 +14,7 @@ commands = []
 
 def run(args, cwd=work, failure=False):
     cmd = [str(x) for x in args]
-    commands.append(" ".join(cmd).replace(str(root),".").replace(str(work),"$work").replace(laser,"laser"))
+    commands.append(" ".join(cmd if "-L" not in cmd else cmd[:cmd.index("-L")]+["<cargo artifact paths>"]).replace(str(root),".").replace(str(work),"$work").replace(laser,"laser"))
     proc = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     output = proc.stdout+proc.stderr
     if bool(proc.returncode) != failure:
@@ -45,14 +45,14 @@ def harvest():
     else:
         raw=run(["cargo","build","--offline","--locked","-p","contract-lower","--release","--message-format=json"],tree)
         libs={r["target"]["name"]:Path(f) for r in map(json.loads,raw.splitlines())
-              if r['reason']=='compiler-artifact' for f in r["filenames"] if f.endswith(".rlib")}
+              if r['reason']=='compiler-artifact' for f in r["filenames"] if f.endswith((".rlib",".so",".dylib"))}
         for d in sorted({f.parent for f in libs.values()}):
             flags+=["-L","dependency="+str(d)]
         flags+=["--extern","contract_lower="+str(libs["contract_lower"])]
     if mode=="bench":
         flags+=["--cfg","bench","-L",".","-lstatic=content"]
     (work/"paths.rs").write_text(rust)
-    run(["rustc","--edition=2021","-O","paths.rs",*flags])
+    run(["rustc","--edition=2021","-O","-Cpanic=abort","paths.rs",*flags])
     return run(["./paths"])
 
 def literal(h):
