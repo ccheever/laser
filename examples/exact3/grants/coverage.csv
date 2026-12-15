@@ -1,0 +1,12 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+grants/src/lib.rs,1376,untouched,,,Rust reference
+grants/src/local.rs,190,untouched,,,Rust reference
+grants/src/policy.rs,1094,untouched,,,Rust reference
+grants/src/policy_parse.rs,574,untouched,,,Rust reference
+grants/src/policy_tests.rs,517,untouched,,,Rust reference
+grants/src/presence.rs,241,untouched,,,Rust reference
+grants/src/process.rs,232,untouched,,,Rust reference
+grants/src/quoted_tests.rs,205,untouched,,,Rust reference
+grants/src/sha256.rs,206,untouched,,,Rust reference
+grants/src/subsumes.rs,472,untouched,,,Rust reference
+grants/src/windows_path.rs,93,untouched,,,Rust reference
