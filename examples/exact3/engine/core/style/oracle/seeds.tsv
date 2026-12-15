@@ -12,3 +12,19 @@ units	share/10000	share/9999
 units	n=0-n	n=1-n
 units	n>2147483647	n>4294967295
 units	tag!=9 and tag!=2	tag!=9
+malformed	s.read_u32_le(0)!=CORE_SIR_MAGIC	false
+rules	if flags>15: return 0	if flags>14: return 0
+malformed	if body[0]!=1: return core_style_none()	if false: return core_style_none()
+malformed	if n-pos!=core_sir_width(tag): return 0	if n-pos==core_sir_width(tag): return 0
+malformed	not core_sir_indexed(s: index, code:, ordinal: i)	false
+malformed	as_u64(s.len)>max_bytes	as_u64(s.len)>=max_bytes
+malformed	as_u64(count)>max_rules	as_u64(count)>=max_rules
+programs	core_sir_rank(rule)<previous	core_sir_rank(rule)<=previous
+programs	previous>=sub	previous<=sub
+rules	if n==10: at=core_sir_pack	if false: at=core_sir_pack
+rules	word: r.specificity	word: r.property
+rules	if form==10:	if form==11:
+rules	word: r.attribute	word: r.order
+record_budget	while rules.len>mark.rules.offset:	while rules.len>mark.rules.offset+1:
+record_budget	if size>as_u64(dst.len):	if size>=as_u64(dst.len):
+record_budget	rules.len-mark.rules.offset	rules.len-mark.rules.offset+1

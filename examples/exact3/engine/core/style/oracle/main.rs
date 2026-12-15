@@ -175,7 +175,9 @@ fn lengths() {
     }
     save("units", data);
 }
+mod wire;
 fn main() {
     matrix();
+    wire::collect();
     lengths();
 }

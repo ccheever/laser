@@ -3,6 +3,6 @@ engine/core/src/style_ir.rs,1495,src,partial,1,../types.lsrk admission.lsrk orac
 engine/core/src/style_ir/admitted.rs,91,src,untouched,0,,E style
 engine/core/src/style_ir/compute.rs,516,src,untouched,0,,E style
 engine/core/src/style_ir/tokens.rs,100,src,untouched,0,,E style
-engine/core/src/style_ir/wire.rs,442,src,partial,1,admission.lsrk oracle/admission_tests.lsrk,Edge scalar. Codec pending.
+engine/core/src/style_ir/wire.rs,442,src,partial,1,admission.lsrk wire.lsrk encode.lsrk program.lsrk oracle/wire_tests.lsrk,K SIR1 validation and bounded decode plus allocation rollback and writer. Integration pending.
 engine/core/src/style_ir/border_tests.rs,96,test,untouched,0,,E style
-engine/core/tests/shipped_ir.rs,765,test,untouched,0,,E style
+engine/core/tests/shipped_ir.rs,765,test,partial,1,oracle/wire_tests.lsrk oracle/admission_tests.lsrk,Malformed SIR1 and swapped subscription cases. Rust retains cascade and descriptor scenarios.

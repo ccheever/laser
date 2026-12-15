@@ -1,0 +1,160 @@
+// SIR1 is little endian, unaligned and length delimited. A zero
+// consumed length denotes a malformed rule. Absent fallbacks are
+// represented by tag zero and require no payload.
+const CORE_SIR_MAGIC: u32=0x31524953
+
+fn core_sir_half(s: Slice[u8], pos: u32) -> u32:
+	return core_codec_read16(bytes: s, p: pos)
+
+fn core_sir_width(tag: u32) -> u32:
+	if tag==0 or tag==3 or tag==15 or tag==32: return 0
+	if (tag>=5 and tag<=8) or tag==18 or tag==29: return 1
+	if tag==12 or tag==14: return 2
+	if tag==22: return 5
+	if tag==28: return 6
+	if tag==19 or tag==23 or tag==24 or tag==27: return 8
+	if tag==9: return 9
+	if tag==31: return 10
+	return 4
+
+fn core_sir_value(tag: u32, body: Slice[u8]) -> CoreStyleValue:
+	let n=core_sir_width(tag)
+	if body.len!=n: return core_style_none()
+	if n==0: return core_style_word(tag:, a: 0)
+	if n==1: return core_style_word(tag:, a: as_u32(body[0]))
+	if n==2: return core_style_word(tag:, a: core_sir_half(s: body, pos: 0))
+	if n==4: return core_style_word(tag:, a: body.read_u32_le(0))
+	if n==5: return core_style_pair(tag:, a: as_u32(body[0]), b: body.read_u32_le(1))
+	if n==6: return core_style_pair(tag:, a: core_sir_half(s: body, pos: 0), b: body.read_u32_le(2))
+	if n==8: return core_style_pair(tag:, a: body.read_u32_le(0), b: body.read_u32_le(4))
+	if n==9:
+		if body[0]!=1: return core_style_none()
+		return core_style_pair(tag:, a: body.read_u32_le(1), b: body.read_u32_le(5))
+	return CoreStyleValue(tag:, a: core_sir_half(s: body, pos: 0), b: body.read_u32_le(2), c: body.read_u32_le(6))
+
+fn core_sir_blank() -> CoreStyleRule:
+	return CoreStyleRule(specificity: 0, order: 0, property: 0, flags: 0, attribute: 0, form: 0, token: 0, value: core_style_none())
+
+fn core_sir_rule_valid(r: CoreStyleRule) -> bool:
+	let v=r.value
+	return r.flags<=15 and r.specificity<=65535 and core_style_validate_operand(p: r.property, form: r.form, token: r.token, tag: v.tag, a: v.a, b: v.b, c: v.c)
+
+fn core_sir_read(s: Slice[u8], edit result: CoreStyleRule) -> u32:
+	if s.len<12: return 0
+	let n=core_sir_half(s:, pos: 0)+2
+	if n<12 or n>s.len: return 0
+	let flags=as_u32(s[10])
+	if flags>15: return 0
+	var attr: u32=0
+	var pos: u32=11
+	if (flags&8)!=0:
+		if n<16: return 0
+		attr=s.read_u32_le(11)
+		pos+=4
+	var tag=as_u32(s[pos])
+	pos+=1
+	var form: u32=0
+	var token: u32=0
+	if tag==10 or tag==11:
+		form=tag
+		if form==10:
+			if n-pos<3: return 0
+			token=core_sir_half(s:, pos:)
+			pos+=2
+		if pos==n: return 0
+		tag=as_u32(s[pos])
+		pos+=1
+	if n-pos!=core_sir_width(tag): return 0
+	let v=core_sir_value(tag:, body: s.tail(pos).take(n-pos))
+	if v.tag!=tag: return 0
+	let rule=CoreStyleRule(specificity: core_sir_half(s:, pos: 2), order: s.read_u32_le(4), property: core_sir_half(s:, pos: 8), flags:, attribute: attr, form:, token:, value: v)
+	if not core_sir_rule_valid(rule): return 0
+	result=rule
+	return n
+
+fn core_sir_code(attribute, bit: u32) -> u32:
+	if bit==3: return 65536+(attribute&65535)
+	return bit
+
+fn core_sir_subscription(s: Slice[u8], at: u32) -> u64:
+	return (as_u64(s.read_u32_le(at))<<32)|as_u64(s.read_u32_le(at+4))
+
+fn core_sir_indexed(s: Slice[u8], code, ordinal: u32) -> bool:
+	facets no_gc, fuel
+	let key=(as_u64(code)<<32)|as_u64(ordinal)
+	var low: u32=0
+	var high=s.len/8
+	while low<high:
+		let mid=low+(high-low)/2
+		let v=core_sir_subscription(s:, at: mid*8)
+		if v==key: return true
+		if v<key:
+			low=mid+1
+		else:
+			high=mid
+	return false
+
+fn core_sir_rank(r: CoreStyleRule) -> u64:
+	return (as_u64(r.specificity)<<32)|as_u64(r.order)
+
+// Inspect both ceilings before scanning any declaration. A sorted,
+// unique inverse still has to name exactly the inputs of each rule.
+@export_abi
+pub fn core_sir_validate(s: Slice[u8], max_bytes, max_rules: u64) -> u32:
+	facets no_gc, fuel
+	if as_u64(s.len)>max_bytes: return CORE_BUDGET_EXCEEDED
+	if s.len<12 or s.read_u32_le(0)!=CORE_SIR_MAGIC: return CORE_MALFORMED_STYLE
+	let count=s.read_u32_le(4)
+	if as_u64(count)>max_rules: return CORE_BUDGET_EXCEEDED
+	if s.read_u32_le(8)!=s.len-12: return CORE_MALFORMED_STYLE
+	if count>(s.len-12)/12: return CORE_MALFORMED_STYLE
+	var pos: u32=12
+	var previous: u64=0
+	var expected: u64=0
+	var rule=core_sir_blank()
+	for i in 0..<count:
+		let n=core_sir_read(s: s.tail(pos), edit result: rule)
+		if n==0 or core_sir_rank(rule)<previous: return CORE_MALFORMED_STYLE
+		previous=core_sir_rank(rule)
+		pos+=n
+		for bit in 0..<4:
+			if (rule.flags&(1<<bit))!=0: expected+=8
+	if as_u64(s.len-pos)!=expected: return CORE_MALFORMED_STYLE
+	if expected==0: return CORE_OK
+	let index=s.tail(pos)
+	let entries=index.len/8
+	previous=0
+	for i in 0..<entries:
+		let sub=core_sir_subscription(s: index, at: i*8)
+		let code=as_u32(sub>>32)
+		if code>2 and (code<65536 or code>131071): return CORE_MALFORMED_STYLE
+		if (i!=0 and previous>=sub) or as_u32(sub)>=count: return CORE_MALFORMED_STYLE
+		previous=sub
+	pos=12
+	for i in 0..<count:
+		let n=core_sir_read(s: s.tail(pos), edit result: rule)
+		for bit in 0..<4:
+			if (rule.flags&(1<<bit))==0: continue
+			let code=core_sir_code(attribute: rule.attribute, bit:)
+			if not core_sir_indexed(s: index, code:, ordinal: i): return CORE_MALFORMED_STYLE
+		pos+=n
+	return CORE_OK
+
+@export_abi
+pub fn core_sir_read_rule(s: Slice[u8], edit dst: Slice[u32]) -> u32:
+	if dst.len<11: return 0
+	var r=core_sir_blank()
+	let n=core_sir_read(s:, edit result: r)
+	if n==0: return 0
+	dst[0]=r.specificity
+	dst[1]=r.order
+	dst[2]=r.property
+	dst[3]=r.flags
+	dst[4]=r.attribute
+	dst[5]=r.form
+	dst[6]=r.token
+	dst[7]=r.value.tag
+	dst[8]=r.value.a
+	dst[9]=r.value.b
+	dst[10]=r.value.c
+	return n
