@@ -1,0 +1,14 @@
+@export_abi
+pub fn sw_slice_stop(seal, size: u64, entire: bool) -> u64:
+	if entire: return SW_LIMIT
+	if size!=0: return size
+	return (seal/16)*3
+
+@export_abi
+pub fn sw_slice_resume(frozen, prior: bool, start, end, a, b: u32) -> bool:
+	return frozen==prior and start==a and end==b
+
+@export_abi
+pub fn sw_slice_crosses(last, boundary: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return sa_compare(a: last, b: boundary)>0

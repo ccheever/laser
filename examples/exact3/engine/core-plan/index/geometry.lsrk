@@ -52,8 +52,12 @@ fn cp_index_find(edit s: CpIndexState, nodes: Arena[CpIndexNode], offset: f64, i
 	facets no_gc, fuel
 	if s.length==0: return CP_MISS
 	var after=cp_index_total(edit s:, nodes:)
-	if after==0.0 or after<offset: return CP_MISS
+	if after==0.0: return CP_MISS
+	// Rust observes the root separately for nonzero, containment and descent.
+	s.entries+=1
+	if after<offset: return CP_MISS
 	if not inclusive and after==offset: return CP_MISS
+	s.entries+=1
 	var before: f64=0.0
 	var p: u32=1
 	while p<s.base:
@@ -185,6 +189,8 @@ fn cp_size_index_window_led(edit s: CpIndexState, nodes: Arena[CpIndexNode], edi
 	let viewport=f64_from_bits(msg[1])
 	if not cp_index_finite(raw) or cp_index_port_status(viewport)!=0: return 2
 	let total=cp_size_index_total_height(edit s:, nodes:)
+	// The clamp, visible end and overscan end each read total_height.
+	s.entries+=2
 	let maximum=cp_index_max(total:, trailing: f64_from_bits(s.trailing), leading: f64_from_bits(s.leading), viewport:)
 	let offset=cp_index_clamp(raw:, maximum:)
 	let end=cp_index_lo(a: offset+viewport, b: total)
@@ -203,6 +209,11 @@ fn cp_size_index_window_led(edit s: CpIndexState, nodes: Arena[CpIndexNode], edi
 	msg[3]=as_u64(ranges.len)
 	return 0
 
+// Only borrow a resolver when the operation will consume its result.
+pub fn cp_index_resolve_row(old: u64, follows: bool, viewport: f64) -> bool:
+	facets no_gc
+	return old!=as_u64(CP_MISS) and not follows and cp_index_port_status(viewport)==0
+
 // Anchor messages use the shared field order, followed by viewport and
 // the optional index supplied by the survivor resolver.
 fn cp_size_index_capture_anchor(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit msg: Slice[u64]) -> u32:
@@ -215,6 +226,8 @@ fn cp_size_index_capture_anchor(edit s: CpIndexState, nodes: Arena[CpIndexNode],
 	let maximum=cp_index_max(total:, trailing: f64_from_bits(s.trailing), leading:, viewport:)
 	let offset=cp_index_clamp(raw:, maximum:)
 	let at=cp_index_hi(a: cp_index_lo(a: raw, b: maximum), b: 0.0-leading)
+	// clamp_offset and the end-follow check each read the maximum.
+	s.entries+=1
 	let follows=msg[2]!=0 and viewport>0.0 and maximum-at<1.0
 	var row: u32=0xffffffff
 	if offset>0.0 or follows: row=cp_index_find(edit s:, nodes:, offset:, inclusive: false)
@@ -257,9 +270,12 @@ fn cp_size_index_restore_anchor(edit s: CpIndexState, nodes: Arena[CpIndexNode],
 	else:
 		if msg[0]==as_u64(CP_MISS):
 			if beyond>0.0: offset=raw
+			else: s.entries+=1
 		else:
 			let row=as_u32(msg[7])
-			if row!=CP_MISS:
+			// A missing survivor reclamps the original offset.
+			if row==CP_MISS: s.entries+=1
+			else:
 				if row>=s.length: return 2
 				let prefix=cp_size_index_prefix(edit s:, nodes:, end: row)
 				let pos=cp_index_hi(a: prefix+f64_from_bits(msg[2]), b: 0.0-leading)
@@ -268,3 +284,28 @@ fn cp_size_index_restore_anchor(edit s: CpIndexState, nodes: Arena[CpIndexNode],
 	msg[0]=f64_to_bits(offset)
 	msg[1]=f64_to_bits(shift)
 	return 0
+
+// Both pins are borrowed only during this call. Presence is separate
+// from byte length because the empty string can name a row.
+fn cp_index_window_pin(edit s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], name: Slice[u8], present: u64) -> u64:
+	facets no_gc, fuel
+	if present==0: return as_u64(CP_MISS)
+	s.entries+=1
+	return as_u64(cp_index_lookup(s:, nodes:, bytes:, key: name, hash: cp_index_hash(key: name)))
+
+fn cp_index_window_pins(edit s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[u8], edit ranges: Arena[u64], first, second: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len!=10 or s.base==0: return 8
+	msg[8]=0
+	msg[9]=0
+	s.entries=0
+	s.visits=0
+	if not cp_index_finite(f64_from_bits(msg[0])) or cp_index_port_status(f64_from_bits(msg[1]))!=0: return 2
+	if msg[4]>1 or msg[5]>1: return 8
+	if base_validate(first)!=as_u64(first.len) or base_validate(second)!=as_u64(second.len): return 8
+	msg[4]=cp_index_window_pin(edit s:, nodes:, bytes:, name: first, present: msg[4])
+	msg[5]=cp_index_window_pin(edit s:, nodes:, bytes:, name: second, present: msg[5])
+	let status=cp_size_index_window_led(edit s:, nodes:, edit ranges:, edit msg:)
+	msg[8]=s.visits
+	msg[9]=s.entries
+	return status

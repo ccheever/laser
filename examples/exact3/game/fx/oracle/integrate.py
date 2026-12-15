@@ -74,7 +74,7 @@ def integrated(run,root,game,work,section):
     shutil.copy(root/'oracle/wide.rs',local/'fx/examples/fx_limits.rs')
     args=['cargo','run','--offline','--locked','-p','exact-game-fx','--target-dir',work/'cargo','--example','fx_limits','--']
     vectors=root/'oracle/vectors'
-    wide,regions=map(int,run(*args,vectors/'wide.bin',vectors/'regions.bin',cwd=local).split())
+    wide,regions=map(int,run(*args,vectors/'wide.bin',vectors/'regions.bin',vectors/'rounding.bin',vectors/'ties.bin',cwd=local).split())
     assert wide and regions
     section['direct_boundaries']=dict(trail=wide,regions=regions)
     for name in ['lantern-field']:
@@ -110,10 +110,10 @@ def generated_text(run,root,game,work,section):
     shutil.copy(root/'oracle/generated_text.rs',work)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','generated_text.rs',
         '-C','link-arg=abi.o','-o','generated_text')
-    count,short,bad=map(int,run('./generated_text').split())
-    assert count>=1_000_000 and 0<short<count and 0<bad<count
+    count,short,bad,invalid=map(int,run('./generated_text').split())
+    assert count>=1_000_000 and 0<short<count and 0<bad<count and 0<invalid<count
     section['generated_text']=dict(seed='5eed2026d15ca11e',per_entry=count,
-                                   short_buffers=short,invalid_prefixes=bad)
+                                   short_buffers=short,invalid_prefixes=bad,invalid_compact=invalid)
     print('generated text',section['generated_text'],flush=True)
 
 def bypass(run,local,work,section):
@@ -135,16 +135,21 @@ def bypass(run,local,work,section):
             assert n>0
             counts[module]=n
             path.write_text('#![allow(unreachable_code,unused_variables)]\n'+changed)
-        targets=['minified','packing','particles','frames']
         args=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-fx','--target-dir',work/'cargo']
-        for target in targets: args+=['--test',target]
         log=run(*args,'--','--include-ignored',cwd=local,reject=True)
         (work/'bypass.log').write_text(log)
         failed=re.findall(r'^test (.+) \.\.\. FAILED$',log,re.M)
-        verdicts=re.findall(r'^test result: FAILED. (\d+) passed; (\d+) failed;',log,re.M)
-        assert len(verdicts)==len(targets) and all(int(n)>0 for _,n in verdicts),log[-1500:]
-        assert len(failed)==sum(int(n) for _,n in verdicts),log[-1500:]
-        section['bypass']=dict(bindings=counts,failed=failed)
-        print('neutral runtime bindings rejected by',len(failed),'tests',flush=True)
+        verdicts=re.findall(r'^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',log,re.M)
+        assert failed and len(failed)==sum(int(n) for _,n,_ in verdicts),log[-1500:]
+        assert all(int(i)==0 for _,_,i in verdicts)
+        # Every reference case must yield an actual test verdict. An early
+        # crash or a compile failure cannot satisfy the negative control.
+        cases=sorted(re.sub(r'\(line \d+\)','',s).removesuffix('FAILED')+'ok' if s.endswith('FAILED')
+                     else re.sub(r'\(line \d+\)','',s)
+                     for s in log.splitlines() if s.startswith('test ') and s.endswith((' ... ok',' ... FAILED')))
+        assert cases==section['cases'],set(cases)^set(section['cases'])
+        assert 'law6_only_the_current_and_one_earlier_generation_survive' in failed
+        section['bypass']=dict(bindings=counts,failed=sorted(failed),total=len(cases),binaries=len(verdicts))
+        print('neutral runtime bindings rejected by',len(failed),'of',len(cases),'tests',flush=True)
     finally:
         for path,src in originals.items(): path.write_text(src)

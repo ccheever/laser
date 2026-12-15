@@ -24,7 +24,7 @@ try:
         assert observe_sites(src,update)==Path("oracle/sites.txt").read_text().splitlines()
         update(src/"lib.rs",(src/"lib.rs").read_text()+'\n#[allow(unsafe_code)] mod probe {\n'+Path('oracle/probe.rs').read_text()+'\n}\n')
         build=w/"loader/build.rs"
-        update(build,build.read_text().replace("static=","static=observed_").replace("/libloader.a","/libobserved_loader.a").replace("/liblaunch.a","/libobserved_launch.a"))
+        update(build,build.read_text().replace("static=","static=observed_").replace("/libprovider.a","/libobserved_provider.a").replace("/libloader.a","/libobserved_loader.a").replace("/liblaunch.a","/libobserved_launch.a"))
     update(src/"lib.rs",(src/"lib.rs").read_text()+"\npub mod observe {\n"+Path("oracle/observe.rs").read_text()+"\n}\n")
     for p in [*src.glob("*tests.rs"),*(w/"loader/tests").glob("*.rs"),src/"launch.rs",src/"exls.rs"]:
         s=p.read_text()

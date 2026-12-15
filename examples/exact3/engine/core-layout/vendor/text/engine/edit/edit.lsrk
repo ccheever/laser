@@ -1,0 +1,36 @@
+// The caller lends a valid Rust str. Receipt boundaries can still
+// point into a multibyte scalar or outside the current paragraph.
+fn te_edit_edge(text: Slice[u8], pos: u64) -> bool:
+	if pos>=as_u64(text.len): return pos==as_u64(text.len)
+	return (text[as_u32(pos)]&192)!=128
+
+@export_abi
+pub fn te_edit_admit(text: Slice[u8], start, end, current, incoming: u64) -> u32:
+	if incoming<=current: return 1
+	if start>end or not te_edit_edge(text:, pos: start) or not te_edit_edge(text:, pos: end): return 2
+	return 0
+
+// The signed delta is supplied in two's complement so MIN works too.
+@export_abi
+pub fn te_edit_shift(n, delta: u64, edit value: Slice[u64]) -> bool:
+	if value.len==0: return false
+	let shifted=n+%delta
+	if delta>=0x8000000000000000:
+		if shifted>n: return false
+	else:
+		if shifted<n: return false
+	value[0]=shifted
+	return true
+
+@export_abi
+pub fn te_edit_span(begin, at, n: u64, rebuild, grow: bool) -> u64:
+	if at>=n or rebuild: return n
+	if grow:
+		if at<begin or at-begin>=n-at: return n
+		return at+(at-begin)
+	if n-at<=3: return n
+	return at+3
+
+@export_abi
+pub fn te_edit_inside(begin, window, j: u64) -> bool:
+	return j>begin and j<window

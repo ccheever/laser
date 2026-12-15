@@ -1,0 +1,112 @@
+// Rust parse::<u16> accepts a leading plus and arbitrarily many zeroes.
+// The first non-digit or overflowing prefix makes it a width candidate.
+fn cl_styles_count16(word: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if word.len==0: return CL_NONE
+  var i: u32=0
+  if word[0]==43: i=1
+  if i==word.len: return CL_NONE
+  var value: u32=0
+  while i<word.len:
+    let b=word[i]
+    if b<48 or b>57: return CL_NONE
+    value=value*10+(as_u32(b)-48)
+    if value>65535: return CL_NONE
+    i+=1
+  return value
+
+fn cl_styles_column_number(bits: u64, begin: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if begin>=dst.len: return CL_NONE
+  dst[begin]=2
+  var cursor: FixedArray[u32,2]=fixed_new()
+  cursor[0]=begin+1
+  if not base_write_le(edit dst:, edit state: cursor.as_mut_slice(), x: bits, n: 8): return CL_NONE
+  return cursor[0]
+
+fn cl_styles_column_width(word: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let parsed=cl_styles_piece_number(word)
+  if parsed.status==0 and f64_from_bits(parsed.bits)>=0.0:
+    return cl_styles_column_number(bits: parsed.bits, begin: 0, edit dst:)
+  let n=cl_styles_chunk(edit dst:, at: 0, tag: 1, data: word.len)
+  return cl_put(edit dst:, pos: n, part: word)
+
+fn cl_styles_column_long_bits(word: Slice[u8], count: bool) -> u64:
+  facets no_gc, fuel
+  if count:
+    if cl_same(a: word, b: b"auto"): return 0
+    let n=cl_styles_count16(word)
+    if n==0 or n==CL_NONE: return CL_TAGS_BAD
+    return f64_to_bits(i64_to_f64(as_i64(n)))
+  let named=cl_styles_named_width(word)
+  if named!=CL_TAGS_BAD: return named
+  let parsed=cl_styles_piece_number(word)
+  if parsed.status==0 and f64_from_bits(parsed.bits)>=0.0: return parsed.bits
+  return CL_TAGS_BAD
+
+@export_abi
+pub fn cl_styles_columns_longhand(name, text: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(text): return CL_TAGS_BAD
+  let range=cl_tags_trim(text)
+  let word=text.take(as_u32(range)).tail(as_u32(range>>32))
+  let count=cl_same(a: name, b: b"column-count")
+  let bits=cl_styles_column_long_bits(word:, count:)
+  if bits!=CL_TAGS_BAD:
+    let size=cl_styles_column_number(bits:, begin: 0, edit dst:)
+    return cl_tags_failure(p: 0, size:)
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-attr-value\x00`")
+  if count:
+    n=cl_put(edit dst:, pos: n, part: b"column-count=\"")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"column-rule-width=\"")
+  n=cl_put(edit dst:, pos: n, part: text)
+  if count:
+    n=cl_put(edit dst:, pos: n, part: b"\"`: a positive integer or `auto`")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"\"`: a length in px, or `thin`, `medium` or `thick`")
+  return cl_tags_failure(p: 1, size: n)
+
+fn cl_styles_columns_bad(word: Slice[u8], why: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00`")
+  if why==1:
+    n=cl_put(edit dst:, pos: n, part: b"columns` takes one positive column count")
+  else if why==2:
+    n=cl_put(edit dst:, pos: n, part: word)
+    n=cl_put(edit dst:, pos: n, part: b"` is not a column width (a length) or count (a positive integer) for `columns`")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"columns` is `<column-width> || <column-count>`, each `auto` when left out")
+  return cl_tags_failure(p: 1, size: n)
+
+@export_abi
+pub fn cl_styles_columns(text: Slice[u8], edit offsets: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let parts=cl_styles_words(text:, atom: false, edit dst: offsets)
+  if parts==CL_NONE: return CL_TAGS_BAD
+  var width=CL_NONE
+  var count: u32=0
+  for i in 0..<parts:
+    let word=text.take(offsets[2*i+1]).tail(offsets[2*i])
+    if cl_same(a: word, b: b"auto"): continue
+    let value=cl_styles_count16(word)
+    if value!=CL_NONE:
+      if value==0 or count!=0:
+        return cl_styles_columns_bad(word:, why: 1, edit dst:)
+      count=value
+    else:
+      if width!=CL_NONE or word[word.len-1]==37:
+        return cl_styles_columns_bad(word:, why: 2, edit dst:)
+      width=i
+  if parts==0 or parts>2:
+    return cl_styles_columns_bad(word: b"", why: 3, edit dst:)
+  var end: u32=0
+  if width==CL_NONE:
+    end=cl_styles_column_width(word: b"auto", edit dst:)
+  else:
+    let word=text.take(offsets[2*width+1]).tail(offsets[2*width])
+    end=cl_styles_column_width(word:, edit dst:)
+  let bits=f64_to_bits(i64_to_f64(as_i64(count)))
+  let size=cl_styles_column_number(bits:, begin: end, edit dst:)
+  return cl_tags_failure(p: 0, size:)

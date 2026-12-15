@@ -54,10 +54,10 @@ pub enum Turn {
 
 fn counts(s: &[u64]) -> Outcomes {
     Outcomes {
-        presented: s[132],
-        skipped: s[133],
-        not_reported: s[134],
-        unmeasured: s[135],
+        presented: gm_observe(s, 0).unwrap(),
+        skipped: gm_observe(s, 1).unwrap(),
+        not_reported: gm_observe(s, 2).unwrap(),
+        unmeasured: gm_observe(s, 3).unwrap(),
     }
 }
 fn outcome(s: &[u64]) -> Presentation {
@@ -97,7 +97,7 @@ fn emit(s: &[u64], mut output: impl FnMut(Reading)) {
             outcome: outcome(s),
         })
     }
-    for &stamp in &s[1024..1024 + s[137] as usize] {
+    for &stamp in &s[1024..1024 + usize::try_from(s[137]).unwrap()] {
         output(Reading::Input {
             stamp: HostTime(stamp),
             shown: HostTime(s[138]),
@@ -136,6 +136,7 @@ fn failure(code: u64) -> Failed {
             6 => "return the live input count and the remaining queue occupancy",
             7 => "device generation exhausted; remount",
             8 => "open the replacement device at the requested generation",
+            9 => "mount transport capacity exceeded",
             _ => unreachable!(),
         }
         .into(),
@@ -235,14 +236,15 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
         counts(&*self.state)
     }
     pub fn unsettled_picture(&self) -> Option<SubmissionId> {
-        (self.state[128] != 0).then_some(SubmissionId(self.state[160]))
+        (gm_observe(&*self.state, 6).unwrap() != 0)
+            .then(|| SubmissionId(gm_observe(&*self.state, 7).unwrap()))
     }
     pub fn retained_stamps(&self) -> usize {
-        self.state[129] as usize
+        gm_observe(&*self.state, 4).unwrap().try_into().unwrap()
     }
     #[cfg(debug_assertions)]
     pub fn receipt_indexes(&self) -> usize {
-        self.state[INDEXED_F] as usize
+        gm_observe(&*self.state, 5).unwrap().try_into().unwrap()
     }
     pub fn turn(&mut self, bound: Duration) -> Result<Turn, Failed> {
         self.drive(2, bound, |_, _| unreachable!())
@@ -282,6 +284,8 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
                 .unwrap_or_else(|e| panic!("{e:?} at pc {}", self.state[PC_F]));
             action = 0;
             match op {
+                SERIAL_PANIC_OP => panic!("submission ids exhausted"),
+                PANIC_OP => panic!("mount ledger invariant violated"),
                 CANCEL_OP => return Ok(None),
                 READY_OP | END_OP => return Ok(Some(Turn::Ended)),
                 ERROR_OP => return Err(first.unwrap()),
@@ -305,7 +309,10 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
             }
             let s = &mut *self.state;
             let shared = &self.notices.shared;
-            let pixels = [s[WIDTH_F] as u32, s[HEIGHT_F] as u32];
+            let pixels = [
+                u32::try_from(s[WIDTH_F]).unwrap(),
+                u32::try_from(s[HEIGHT_F]).unwrap(),
+            ];
             let result = (|| -> Result<(), Failed> {
                 match op {
                     KEEP_ERROR_OP => {
@@ -328,7 +335,7 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
                         let d = replacement.as_mut().or(self.device.as_mut()).unwrap();
                         self.world.as_mut().unwrap().shaders(
                             self.format.unwrap(),
-                            s[V_F] as u32,
+                            u32::try_from(s[V_F]).unwrap(),
                             &mut |b| self.host.executor().register(d, b),
                         )?;
                     }
@@ -419,7 +426,7 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
                     }
                     PRESENT_OP => frame.commands.push(Command::Present {
                         target: PresentTarget::Surface {
-                            surface: SurfaceId(s[SURFACE_F] as u32),
+                            surface: SurfaceId(u32::try_from(s[SURFACE_F]).unwrap()),
                             texture: answer.as_ref().unwrap().picture.unwrap(),
                         },
                     }),
@@ -428,7 +435,7 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
                         .as_mut()
                         .unwrap()
                         .submit(SubmissionId(s[SERIAL_F]), &frame),
-                    GROW_OP => self.runs.resize(s[V_F] as usize, 0),
+                    GROW_OP => self.runs.resize(usize::try_from(s[V_F]).unwrap(), 0),
                     CONSUME_OP => {
                         shared.op(2, s[V_F], s[X_F]);
                     }
@@ -437,8 +444,8 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
                         .executor()
                         .rate(
                             self.device.as_mut().unwrap(),
-                            SurfaceId(s[SURFACE_F] as u32),
-                            (s[RATE_F] as u32).try_into().unwrap(),
+                            SurfaceId(u32::try_from(s[SURFACE_F]).unwrap()),
+                            (u32::try_from(s[RATE_F]).unwrap()).try_into().unwrap(),
                         )
                         .map_err(Refusal)?,
                     RECORD_OP => {
@@ -456,9 +463,9 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
                         s[X_F] = 0;
                         s[Y_F] = record.sequence.is_some() as u64;
                     }
-                    RECORD_ERROR_OP => self
-                        .host
-                        .output(Output::Refused(record.refused[s[X_F] as usize].clone())),
+                    RECORD_ERROR_OP => self.host.output(Output::Refused(
+                        record.refused[usize::try_from(s[X_F]).unwrap()].clone(),
+                    )),
                     REPORT_OP => {
                         s[Z_F] = shared.records.publish(
                             &mut self.back,
@@ -659,7 +666,12 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
                         } else {
                             self.host.executor().close_retained_generation()
                         };
-                        encode(&batch, &mut words);
+                        if gm_batch_fits(batch.len().try_into().unwrap()).unwrap() {
+                            encode(&batch, &mut words);
+                        } else {
+                            words.clear();
+                            s[FAILED_F] = 9;
+                        }
                     }
                     CLOSE_DEVICE_OP => {
                         if let Some(d) = self.device.as_mut() {
@@ -671,14 +683,14 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
                         let d = self
                             .host
                             .executor()
-                            .recover(self.device.take(), s[V_F] as u32)
+                            .recover(self.device.take(), u32::try_from(s[V_F]).unwrap())
                             .map_err(Refusal)?;
                         s[V_F] = d.generation().into();
                         replacement = Some(d)
                     }
                     ADOPT_OP => self.device = replacement.take(),
                     EXPIRES_OP => {
-                        let j = s[ROW_F] as usize;
+                        let j = usize::try_from(s[ROW_F]).unwrap();
                         s[V_F] = self.host.executor().expires(
                             self.device.as_ref().unwrap(),
                             SubmissionId(s[j]),
@@ -686,7 +698,7 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
                         )
                     }
                     REPLY_OP | REPLY_ERROR_OP => {
-                        let reply = &batch[s[POS_F] as usize / 5 - 1];
+                        let reply = &batch[usize::try_from(s[POS_F]).unwrap() / 5 - 1];
                         if op == REPLY_OP {
                             self.world
                                 .as_mut()
@@ -706,13 +718,13 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
                         let body = match outcome(s) {
                             #[cfg(not(target_arch = "wasm32"))]
                             Presentation::PresentSkipped => ReplyBody::PresentSkipped {
-                                surface: SurfaceId(s[149] as u32),
+                                surface: SurfaceId(u32::try_from(s[149]).unwrap()),
                             },
                             p => ReplyBody::Presentation(p),
                         };
                         self.world.as_mut().unwrap().replies(&[Reply {
                             submission: SubmissionId(s[143]),
-                            generation: s[GEN_F] as u32,
+                            generation: u32::try_from(s[GEN_F]).unwrap(),
                             body,
                         }])
                     }

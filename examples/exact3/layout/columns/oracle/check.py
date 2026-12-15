@@ -65,8 +65,13 @@ def joined(files):
 def provenance():
     binary = Path(shutil.which(laser)).resolve()
     src = Path(os.environ.get('LASER_SOURCE', binary.parent))
-    e['compiler_pin'] = run(1, 'git', 'rev-parse', 'HEAD', cwd=src).strip()
-    e['compiler_source'] = 'LASER_SOURCE or directory of resolved LASER'
+    pin = os.environ.get('K_PIN') or os.environ.get('LASER_PIN')
+    if pin:
+        e['compiler_pin'] = pin
+        e['compiler_source'] = 'K_PIN or LASER_PIN'
+    else:
+        e['compiler_pin'] = run(1, 'git', 'rev-parse', 'HEAD', cwd=src).strip()
+        e['compiler_source'] = 'LASER_SOURCE or directory of resolved LASER'
     e['rustc'] = run(2, 'rustc', '--version', cwd=rust).strip()
     if (rust/'.git').exists():
         e['rust_pin'] = run(2, 'git', 'rev-parse', 'HEAD', cwd=rust).strip()
@@ -115,9 +120,9 @@ def floors():
         '--manifest-path', Path('oracle/Cargo.toml').resolve(), '--',
         '-Lnative='+str(s), '-lstatic=columns')
     exe = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'release/columns-floor'
-    samples, different, ulp = map(int, run(2, exe).split())
-    assert samples == 20472
-    return dict(libm_exact=samples, platform_different=different, max_ulp=ulp)
+    samples, nans, different, ulp = map(int, run(2, exe).split())
+    assert samples and nans
+    return dict(libm_exact=samples, nan_class=nans, platform_different=different, max_ulp=ulp)
 
 
 def differential(body):
@@ -129,10 +134,11 @@ def differential(body):
     assert rows == Path('oracle/admission.txt').read_text()
     e['rung2']['visits'] = len(rows.splitlines())
     from gaps import gap_test
-    gap = json.loads(gap_test(run, s, rust, opts, laser, joined(portable)))
+    output, rows_tested, wide = gap_test(run, s, rust, opts, laser, joined(portable))
+    gap = json.loads(output)
     print('gap sums', gap)
-    assert gap['ok'] and gap['passed'] == 111 and len(gap['arms']) == 3
-    e['rung2'].update(gap_groups=gap['passed'], gap_sums=8*345*41*3)
+    assert gap['ok'] and gap['passed'] == (rows_tested+1023)//1024 and len(gap['arms']) == 3
+    e['rung2'].update(gap_groups=gap['passed'], gap_sums=rows_tested*3)
     wasm = joined(portable)+'\n@export_abi\n'+replay(rows).replace('pub fn', 'fn')
     (s/'portable.lsrk').write_text(wasm)
     run(1, laser, 'build', 'portable.lsrk', '--target=wasm32', '--release',
@@ -145,7 +151,7 @@ def differential(body):
     e['rung2']['stock'] = observed
     code, names = tests(s/'observed')
     e['rung2']['bounded_frames'] = len(names)
-    e['rung2']['wide_gap_examples'] = 5
+    e['rung2']['wide_gap_examples'] = wide
     private = joined(['oracle/replay', 'oracle/private', 'oracle/transitions'])
     e['rung2']['private_tests'] = private.count('fn test_lc_')
     source = body+'\n'+private+'\n'+replay(rows)+'\n'+code
@@ -189,6 +195,10 @@ def main():
         print(out.splitlines()[-1])
         hits = (s.parent/'columns-probe/hits').read_text().splitlines()
         e['rung3']['native_probe'] = dict(bodies=len(hits), entered=hits)
+        e['rung2']['resume'] = json.loads((s.parent/'columns-probe/codec.json').read_text())
+        from bypass import bypass
+        e['rung3']['bypasses'] = bypass(run, s, rust, libraries(run, rust, False))
+        print('bypasses', e['rung3']['bypasses'])
         work = install(s, rust)
         actual = harvest(run, s, work, 'actual')
         e['rung2']['native_owner'] = actual

@@ -165,3 +165,97 @@ pub fn cl_bundled_refusal(what,s: Slice[u8], edit dst: Slice[u8]) -> u32:
   else:
     n=cl_put(edit dst:,pos: n,part: b"deck")
   return cl_put(edit dst:,pos: n,part: b"/\xe2\x80\xa6\x22 in lowercase")
+
+// Node rows have four words (kind, first edge, edge count, text end).
+// A root list, positional slot, named attribute, literal, folded template,
+// ternary, let body, ignored expression or element uses tags 0..8.
+// The mutable stack stores node and inherited source kind. The result
+// publishes literal row and kind pairs in source order.
+@export_abi
+pub fn cl_assets_sources(text: Slice[u8], nodes,edges: Slice[u32], edit stack: Slice[u32], edit result: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if nodes.len%4!=0 or nodes.len==0 or stack.len<2: return CL_NONE
+  let count=nodes.len/4
+  var previous: u32=0
+  for i in 0..<count:
+    let end=nodes[4*i+3]
+    if end<previous or end>text.len or not cl_text(text.take(end).tail(previous)): return CL_NONE
+    previous=end
+  var top: u32=2
+  stack[0]=0
+  stack[1]=0
+  var n: u32=0
+  var seen: u32=0
+  while top!=0:
+    if seen>=count: return CL_NONE
+    seen+=1
+    top-=2
+    let node=stack[top]
+    let what=stack[top+1]
+    let at=node*4
+    let kind=nodes[at]
+    if kind==7: continue
+    if kind==3 or kind==4:
+      if what!=0:
+        if result.len-n<2: return CL_NONE
+        result[n]=node
+        result[n+1]=what
+        n+=2
+      continue
+    let start=nodes[at+1]
+    let length=nodes[at+2]
+    if start>edges.len or length>edges.len-start: return CL_NONE
+    var j=length
+    while j>0:
+      j-=1
+      let child=edges[start+j]
+      if child>=count or child==0: return CL_NONE
+      var source=what
+      if kind==8:
+        let slot=nodes[4*child]
+        source=0
+        if slot==1 or slot==2:
+          if node==0: return CL_NONE
+          let tag=text.take(nodes[at+3]).tail(nodes[at-1])
+          let attr=text.take(nodes[4*child+3]).tail(nodes[4*child-1])
+          if slot==1 and j!=0: continue
+          source=cl_bundled_source(tag:,attr:,positional: slot==1)
+          if source==0: continue
+      if stack.len-top<2: return CL_NONE
+      stack[top]=child
+      stack[top+1]=source
+      top+=2
+  return n
+
+// Each observation has a source kind, byte start/end, and four span
+// coordinates. A repeated use of the same inlined source emits nothing.
+@export_abi
+pub fn cl_assets_visit(text: Slice[u8], visits: Slice[u32], index: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if visits.len%7!=0 or index>=visits.len/7: return CL_ASSETS_ABSENT
+  let row=index*7
+  let kind=visits[row]
+  let a=visits[row+1]
+  let b=visits[row+2]
+  if kind<1 or kind>4 or b<a or b>text.len: return CL_ASSETS_ABSENT
+  let source=text.take(b).tail(a)
+  for i in 0..<index:
+    let prev=i*7
+    if visits[prev]!=kind: continue
+    let start=visits[prev+1]
+    let end=visits[prev+2]
+    if start>end or end>text.len: return CL_ASSETS_ABSENT
+    if end-start!=source.len or not text.eq_at(start,source): continue
+    var same=true
+    for k in 3..<7:
+      if visits[prev+k]!=visits[row+k]: same=false
+    if same: return cl_assets_span(a: CL_NONE,b: 0)
+  var n: u32=0
+  var skip=CL_NONE
+  if kind==1:
+    skip=cl_bundled_svg_path(source)
+    n=cl_bundled_refusal(what: b"image source",s: source,edit dst:)
+  if kind==2: n=cl_bundled_refusal(what: b"video source",s: source,edit dst:)
+  if kind==3: n=cl_bundled_refusal(what: b"audio source",s: source,edit dst:)
+  if kind==4: n=cl_bundled_refusal(what: b"video poster",s: source,edit dst:)
+  return cl_assets_span(a: skip,b: n)

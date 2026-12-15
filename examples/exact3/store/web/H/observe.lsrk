@@ -2,14 +2,6 @@
 // Part zero includes work outside nested spans. Switching back
 // after a borrow closes never increments the parent's span count.
 @export_abi
-pub fn sw_observe_switch(current, next: u32, elapsed: u64, count: bool, edit nanos: Slice[u64], edit spans: Slice[u64]) -> u32:
-	facets no_gc, fuel
-	if current>=9 or next>=9 or nanos.len!=9 or spans.len!=9: return SW_NONE
-	nanos[current]+=elapsed
-	if count: spans[next]+=1
-	return current
-
-@export_abi
 pub fn sw_observe_run(edit totals: Slice[u64], merged: bool) -> bool:
 	facets no_gc, fuel
 	if totals.len!=2: return false

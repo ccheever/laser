@@ -68,7 +68,7 @@ pub fn http_string(c: u32, limit: u64, edit state: Slice[u64], edit raw: Slice[u
 				if (c<48 or c>57) and (lower<97 or lower>102): return HTTP_BAD
 			if n<5: return HTTP_MORE
 			if n==5:
-				let x=base_quad(s: raw, at: 2)
+				let x=base_hex4_strict(s: raw, at: 2)
 				if x>=55296 and x<56320: return HTTP_MORE
 			if n==6 and c!=92: return HTTP_BAD
 			if n==7 and c!=117: return HTTP_BAD

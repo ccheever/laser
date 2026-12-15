@@ -1,7 +1,11 @@
 """Bind generic Rust callbacks to the K request and completion protocol."""
+from pathlib import Path
 from harvest import splice
 
 def adapt(auth):
+    assert auth.count(', serde::Serialize, serde::Deserialize')==1
+    auth=auth.replace(', serde::Serialize, serde::Deserialize','')
+    auth+=Path('oracle/adapter/stamp.rs').read_text()
     auth=auth.replace('use core::sync::atomic::{AtomicU64, Ordering};','')
     auth=auth.replace('BuildHasher, Hasher, RandomState','BuildHasher, RandomState')
     auth=auth.replace('CapabilityInfo, Class, Kind','CapabilityInfo, Kind')

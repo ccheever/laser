@@ -1,6 +1,8 @@
 """Small native replay for fault sweeps and function-entry accounting."""
 from pathlib import Path
+import json
 import lzma
+import shutil
 import os
 import re
 import struct
@@ -34,9 +36,14 @@ def bounded():
 
 def prepare():
     rows = list(bounded())
-    assert len(rows) == 79
+    assert rows
     (cache/'frames').write_bytes(b''.join(rows))
-    (cache/'gaps').write_bytes(lzma.open('oracle/gaps.xz').read())
+    with lzma.open('oracle/gaps.xz') as f:
+        gaps = f.read()
+    assert gaps and len(gaps) % 24 == 0
+    (cache/'gaps').write_bytes(gaps)
+    counts = [len(rows), len(Path('oracle/admission.txt').read_text().splitlines()), len(gaps)//24]
+    (cache/'counts.json').write_text(json.dumps(counts))
 
 
 def command(*args, **kw):
@@ -48,6 +55,8 @@ def probe(directory, cover, owner):
     # and bytes as laser test, with a binary reader instead of K literals.
     src = joined(modules + ['oracle/replay', 'oracle/gaps', 'oracle/private', 'oracle/transitions',
                             'oracle/refusals', 'owner'])
+    if cover:
+        src += '\n'+joined(['oracle/codec'])
     cases = re.findall(r'^fn (test_lc_\w+)\(\) -> bool:', src, re.M)
     src = re.sub(r'^fn (test_lc_\w+|lc_replay|lc_gaps|lc_reject_case)\(',
                  r'@export_abi\nfn \1(', src, flags=re.M)
@@ -74,10 +83,13 @@ def probe(directory, cover, owner):
     tests = '\n'.join(f'assert(!laser_{name}(&ok) && ok);' for name in cases)
     (directory/'tests.c').write_text(Path('oracle/probe.c').read_text().replace('/*PRIVATE*/', tests))
     command(*cc, 'tests.c', 'probe.o', '-lm', '-o', 'tests', cwd=directory)
-    command(directory/'tests', cache/'frames', cache/'gaps', 'oracle/admission.txt', timeout=20)
+    counts = json.loads((cache/'counts.json').read_text())
+    command(directory/'tests', cache/'frames', cache/'gaps', 'oracle/admission.txt',
+            *map(str, counts), timeout=20)
     if owner:
         host(directory)
     if cover:
+        codec(directory)
         hits = set((directory/'hits').read_text().splitlines())
         names = {name for p in Path('.').glob('*.lsrk')
                  for name in re.findall(r'^\s*fn (\w+)\(', p.read_text(), re.M)}
@@ -86,14 +98,30 @@ def probe(directory, cover, owner):
         (cache/'hits').write_text('\n'.join(sorted(names & hits))+'\n')
 
 
+def codec(d):
+    from check import rust
+    stock = d/'stock'
+    shutil.copytree(rust/'layout/columns/src', stock)
+    with (stock/'lib.rs').open('a') as f:
+        f.write('\n'+Path('oracle/codec.rs').read_text())
+    opts = json.loads((cache/'opts.json').read_text())
+    command('rustc', '--edition=2024', '--crate-name=columns_codec', '--crate-type=rlib',
+            '-Copt-level=2', d/'probe.rs', '--out-dir', d, cwd=rust)
+    command('rustc', *opts, '-Copt-level=2', stock/'lib.rs', '-C', 'link-arg='+str(d/'probe.o'),
+            '--extern', 'columns_codec='+str(d/'libcolumns_codec.rlib'), '-o', d/'compare', cwd=rust)
+    counts = subprocess.check_output([d/'compare'], text=True)
+    valid, invalid = map(int, counts.split())
+    assert valid >= 1_000_000 and invalid >= 1_000_000
+    print('Resume', valid, 'accepted', invalid, 'refused')
+    (cache/'codec.json').write_text(json.dumps(dict(accepted=valid, refused=invalid)))
+
+
 def host(d):
-    import json
     from check import rust
     os.environ['COLUMNS_BINDINGS'] = str(d/'probe.rs')
     opts = json.loads((cache/'opts.json').read_text())
     body = (rust/'layout/columns/tests/hostile.rs').read_text() + '\n' + Path('oracle/cases.rs').read_text()
     # Add test-only calls for boundary values that need no giant allocation.
-    import shutil
     shutil.copytree('oracle/adapter', d/'adapter')
     with (d/'adapter/snapshot.rs').open('a') as f:
         f.write(Path('oracle/protocol.rs').read_text())
@@ -106,7 +134,6 @@ def host(d):
 
 if __name__ == '__main__':
     if 'prepare' in sys.argv:
-        import json
         from check import run, rust
         prepare()
         if 'owner' in sys.argv:

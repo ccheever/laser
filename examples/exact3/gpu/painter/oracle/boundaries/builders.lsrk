@@ -28,3 +28,10 @@ pub fn test_gp_builder_limits() -> bool:
 	left[0]=100
 	let n=gp_arc_points(src: src.as_slice(),edit credit: left.as_mut_slice(),edit dst: dst.as_mut_slice())
 	return n>0 and n<=70 and left[0]<100
+
+pub fn test_gp_bad_matrix() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	if gp_matrix(mode: 3,src: src.as_slice(),edit dst: dst.as_mut_slice()): return false
+	return not gp_matrix(mode: 4,src: src.as_slice(),edit dst: dst.as_mut_slice())

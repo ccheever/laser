@@ -87,7 +87,7 @@ impl Logins {
         output.write('''
 pub(crate) fn enqueue<T>(slots: &mut Vec<T>, payload: T) {
     let grow=ad_bindings::ad_queue(slots.len().try_into().unwrap(),
-        slots.capacity().try_into().unwrap_or(u32::MAX)).unwrap();
+        slots.capacity().try_into().unwrap()).unwrap();
     slots.reserve_exact(usize::try_from(grow).expect("invalid queue loan"));
     slots.push(payload);
 }

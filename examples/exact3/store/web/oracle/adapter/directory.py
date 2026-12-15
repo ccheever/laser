@@ -32,6 +32,9 @@ def open_store(text,forward):
         let epoch=target[0];
         let live=target[1] as u32;
 """+text[end:]
+    start=text.index("        let finished: Vec<_> = present")
+    end=text.index("        let quota = space::Quota::open",start)
+    text=text[:start]+"        let finished=space::opening_files(&files,&present,state,live);\n"+text[end:]
     start=text.index("            if keep != head.extent")
     end=text.index("            frozen_records =",start)
     text=text[:start]+"""            let mut saved=[0;2];

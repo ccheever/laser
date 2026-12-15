@@ -36,3 +36,21 @@ def change_list(src,forward,replace):
     if each==0{return Ok(())}
 """+s[end:]
     path.write_text(s)
+    from pathlib import Path
+    here=Path(__file__).parent
+    s=forward(s,{
+        "holds":(here/"list_hold.rs").read_text(),
+        "read":(here/"list_read.rs").read_text(),
+        "regroup":(here/"list_regroup.rs").read_text(),
+        "live":"""crate::k::sw_list_live(f.referenced,self.list_bytes.get(&f.number).copied().unwrap_or(0)).unwrap()""",
+        "count_list":"""#[cfg(any(test,feature="observe"))]{
+            let mut counts=self.counts.get();
+            assert!(crate::k::sw_list_work(&mut counts.list,_bytes,_files as u64).unwrap());
+            self.counts.set(counts);
+        }"""
+    })
+    start=s.index("        let kept: Vec<RunFile>")
+    end=s.index("        // Seeded: a publication",start)
+    s=s[:start]+(here/"list_choose.rs").read_text()+s[end:]
+    s=s.replace("if pages.len() == 1 {","if crate::k::sw_list_parent(level,pages.len() as u32).unwrap()==0 {")
+    path.write_text(s)

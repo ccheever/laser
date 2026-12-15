@@ -34,18 +34,18 @@ failures:
 notebook: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine
 notebook-auth: not read, an origin collection: the ordinary compile has no collection port and the core no origin engine
 
-thread '<unnamed>' (1011677) panicked at engine/core-plan/tests/census.rs:344:9:
+thread '<unnamed>' (3844778) panicked at engine/core-plan/tests/census.rs:344:9:
 census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
-thread 'app_and_declared_fixture_plans' (1011675) panicked at engine/core-plan/tests/census.rs:355:10:
+thread 'app_and_declared_fixture_plans' (3844777) panicked at engine/core-plan/tests/census.rs:355:10:
 called `Result::unwrap()` on an `Err` value: Any { .. }
 
 
 failures:
     app_and_declared_fixture_plans
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.04s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.49s
 
 error: test failed, to rerun pass `-p exact-core-plan --test census`
 ```

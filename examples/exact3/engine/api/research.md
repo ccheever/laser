@@ -28,8 +28,8 @@ big-endian length prefixes. The cases include a block-crossing name and
 partitions whose unframed bytes coincide. The location adapter validates
 UTF-8 and lends a word arena. Store mutations stay with the store.
 
-[observed] The vendor directory records base snapshot 002 (text,
-number and JSON), the collection remedies, location store and URL,
+[observed] The vendor directory records base snapshot 006 (fields, number,
+text, radix, pull, ignore and JSON), the collection remedies, location store and URL,
 manifest string quoting and store/operation SHA-256. The joined build
 normalizes indentation. wire.lsrk, codec.lsrk, drawing.lsrk and
 images.lsrk specialize field lookup, duplicate detection and validation.
@@ -69,20 +69,47 @@ bit for bit across processes. This sample cannot prove global uniqueness.
 The drawing serial has its own lock and explicit exhaustion refusal.
 
 [observed] Native -O3, ASan/UBSan with forced checks, Pilot and Wasm
-each passed 398 tests. There were 284 frame chunks, 45 direct K checks,
+each passed 427 tests. There were 284 frame chunks, 74 direct K checks,
 68 matrix vectors and one matrix boundary test. The standalone K
-build passed 121 checks with RUST_TREE, LANE_ROOT and KPORT unset.
+build passed 150 checks with RUST_TREE, LANE_ROOT and KPORT unset.
 It replays seven compact sample chunks in place of the full log.
-Lean approved 2,179 of 2,942 sites for each API target, leaving 763
-runtime checks. The replay Wasm build approved 2,654 of 3,610 and
-the separate matrix builds approved 157 of 187.
+Lean approved 2,711 of 3,670 sites for each API target, leaving 959
+runtime checks. The replay Wasm build approved 3,186 of 4,338 and
+the separate matrix builds approved 177 of 219.
 Native comparisons matched 10,009 readings, 3,072 verdict and access
 count cases and 20,000 viewport cases. The sweep varies six identity
 and authority faults, three classes, two doors, four outcomes and two
-window sizes. All 66 API mutations and three matrix edits produced a
+window sizes. All 69 API mutations and three matrix edits produced a
 failing K test. The reduced mutation corpus keeps two requests per method,
 six examples of frequent operations and six per issue class and ticket
 equality combination, subject to availability.
+
+[observed] The native generator compared one million cases per input
+family. The seed and grammar are in oracle/generated.rs. JSON comparisons
+use serde_json with the exact workspace features. An accepted input must
+produce equal values and an equal serialized byte sequence. An invalid
+input must be refused. The byte codecs do not return the full text of
+serde diagnostics. The generic visitor and serializer remain separate
+integration paths.
+
+| Family | Accepted by stock and K |
+|---|---:|
+| Arrival | 400,398 |
+| ReplyStamp | 177,137 |
+| DrawBox | 409,995 |
+| ImageSize | 238,353 |
+| DrawList | 351,204 |
+| DrawFailure | 182,322 |
+| Observation text | 429,314 |
+| Location | 1,000,000 |
+| Collection ID | 1,000,000 |
+
+[observed] The exhaustive Unicode run covered 1,112,064 scalars.
+Location and collection cases use valid Rust strings. The validation
+suite separately supplies malformed UTF-8. A 100,000-report K stress
+test covers equal duplicates and a conflicting final report with no
+partial publication. It does not measure adversarial hash performance
+or represent an equivalence check on arbitrarily large source arenas.
 
 [observed] The explicit ignored probes on stock Rust failed as follows.
 The selected suite leaves them ignored. The separate comparison requires
@@ -98,7 +125,7 @@ test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 99 filtered out
 
 ## Independent rerun
 
-[observed] The pinned compiler is 378c10b8. The reference and the
+[observed] The pinned compiler is 2f0700f0. The reference and the
 scratch overlay both use rustc 1.100.1. The two reported silent
 findings were negative language probes containing Rust declarations.
 They now have .invalid extensions. The build copies them to scratch
@@ -116,32 +143,56 @@ source bytes before a full output buffer. Reply identity exhaustion
 releases the lock and returns a refusal that the adapter maps to
 the Rust panic.
 
-[observed] The first kmutate pass left 287 survivors in 920 edits
-to the API join. Cases added since then exercise signed zero,
-decimal ties, an exponent next to overflow with a leading zero,
-UTF-8 limits, escaped characters, table bounds, image dimensions,
-scratch exhaustion and zero-length inputs. The matrix has its own
-40 edits. Three development sweep shells reported a trailing syntax error
-after the running shell script was edited. I discarded those runs
-for the final comparison and repeated all files in the clean archive.
-The final counts are 940 refusals, 20 equivalent survivors
-and zero timeouts. The declaration-only types file had no candidate.
-The per-file totals and the reasons for each surviving edit are in
-mutation-results.tsv and mutation-survivors.tsv. Repeated edits on
-the same line have an occurrence number in kmutate output order.
+[observed] The independent audit found three surviving mutations and
+twelve failing regression cases. The original code failed all twelve
+new checks on each arm. In the replacement implementation the shared
+snapshot supplies number events and a nonrecursive ignored-value
+scanner. The Rust table generator and the exhaustive Display comparison
+check the escape table independently. The generated JSON comparison
+also found a single-precision rendering threshold mismatch. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for each repair and limitation.
+
+[observed] The expanded sweep covered 29 files with 1,080 seeded faults.
+There were 1,055 refusals, 25 equivalent survivors and zero timeouts.
+types.lsrk and vendor/base/fields.lsrk had no candidates. I ran the
+sweep by file groups in scratch copies, added direct tests and reran
+affected samples. oracle/results.py checks source lines, totals and
+every survivor against mutation-results.tsv and mutation-survivors.tsv.
 
 [observed] The extra sweep uses laser lower-k and the compiler's checked
 Pilot library with five million fuel per test. It includes 776 committed
 sample records or the 68 stock matrix observations and a boundary test.
 The ordinary gate still runs the fresh replay on all arms. The separate
-negative checks for 66 API variants share unchanged code to limit
+negative checks for 69 API variants share unchanged code to limit
 compiler work. Each changed function and its transitive callers get a
 distinct name. The runner requires an attributed failure and falls
 back to an isolated variant when a batch cannot supply it.
 
+## Integration evidence
+
+[observed] The clean Git export ran the default gate and standalone
+K check on Linux x86-64. Crate manifests of file hashes and modification
+times were unchanged. The selected Rust test suite passed 108 cases
+and the default suite passed 70. The unmodified exact-engine-worker
+suite passed 41. The overlay matched 103 collection cases, 28 wire
+cases and 62 scoped image batches.
+
+[observed] Across five probe modes all 55 individually injected early
+returns were refused. For 51, output or exit status changed. The
+remaining four were detected by the missing successful return.
+Substituting the stock Rust executable for ea_probe in scratch also
+failed the check despite byte-identical stdout and successful exit.
+
+[observed] The two partial rows credited at rung 3 are collections and
+viewport. The remaining four source rows include independently tested
+K byte codecs. The generic serde overlay exercises only part of that
+work, so those rows stay at rung 2. The nine test replays and the partial
+scene fixture also stay at rung 2. Coverage excludes six Rust-only test
+or support files. No macOS arm64 run was available.
+
 ## Authoring friction
 
-[observed] Pin 378c10b8 accepts public records made of fixed-width
+[observed] Pin 2f0700f0 accepts public records made of fixed-width
 integers. Geometry uses floats. Authority uses private checked records.
 Functions pass nested records. The update removed no joins or duplicate
 declarations here. types.lsrk remains the single declaration site.
@@ -185,16 +236,12 @@ A hyphen in the temporary matrix mutant name produced the undeclared C
 identifier matrix_BASE_CONTEXT. Using changed_matrix.lsrk produced actual
 test failures on the mutations.
 
-[observed] The original port passed the full gate with the new compiler
-and toolchain before the audit changes (366 checks, 58,759 inputs).
-The updated default gate ran from a clean Git archive on Linux x86-64.
-The standalone build and a complete kmutate rerun used a second
-archive. Both manifests check contents and modification times in the
-crate directory. I could not run this on a macOS arm64 host. All 70
-default and 108 selected API tests passed. exact-engine-worker passed 41.
-The adapter also matched 103 collection cases, 62 scoped batches and
-28 image and drawing wire cases. The two ignored failures matched stock
-and harvest. No timing run was repeated after the original baseline.
+[observed] The new integration example initially failed to compile
+without native and canvas support (E0599 and E0433). The text and
+drawing calls now have the same cfgs as their public API definitions.
+In a direct probe, the first ReplyStamp visitor produced “invalid type”
+for -1. The original visitor returned “invalid value”. Handling signed
+numbers explicitly restored the original message.
 
 [observed] The first archive run of the expanded overlay stopped at
 the selected link. The new archive exported all three symbols, while
@@ -235,13 +282,13 @@ counts, with no measurement of process RSS or compiler stack spills.
 
 ~~~
 arrival_ingress samples_ns elements=1048576 input_bytes=32768 result_bytes=8 heap_bytes_in_loop=0
-pair=0 rust=3997865 k=3141145 rust_repeat=3795925 sum=2899414331082552320
-pair=1 rust=4161933 k=3139151 rust_repeat=3705977 sum=2899414331082552320
-pair=2 rust=3833667 k=3177172 rust_repeat=3662865 sum=2899414331082552320
+pair=0 rust=4774059 k=3915113 rust_repeat=4540901 sum=2899414331082552320
+pair=1 rust=4685111 k=3890087 rust_repeat=4750194 sum=2899414331082552320
+pair=2 rust=5047693 k=3273176 rust_repeat=4682085 sum=2899414331082552320
 ~~~
 
-The paired change in elapsed time, K relative to Rust, had median
-−21.4% and range −24.6% to −17.1%. The second Rust run relative to
-the first had median −5.1% and range −11.0% to −4.5%. This single
-small workload with appreciable timing variation gives no estimate
-of whole-engine performance.
+The paired change in elapsed time for K relative to Rust had
+median -18.0% and range -35.2% to -17.0%. The second Rust traversal relative to
+the first had median -4.9% and range -7.2% to +1.4%. These measurements describe
+one small workload on a shared machine. They do not estimate whole-engine
+performance.

@@ -4,6 +4,7 @@ pub struct ProducerIdTable {
     ranges: Vec<u32>,
     names: Vec<u8>,
     pub(crate) records: Vec<IdRecord>,
+    pub(crate) index: Vec<u32>,
     pub(crate) rows: Vec<u32>,
     pub(crate) keys: Vec<u8>,
 }
@@ -37,11 +38,16 @@ impl ProducerIdTable {
         self.rows.truncate(self.state.rows as usize);
         self.keys.truncate(self.state.keys as usize);
         let id=crate::encoding::value(result,producer,&[])?;
+        let previous=self.index.len() as u32;
+        let words=laser_k::idp_index_credit(&self.index,id).unwrap();
+        self.index.resize(words as usize,0);
+        let used=laser_k::idp_index(&mut self.index,previous,id,self.records.len() as u32).unwrap();
+        assert_eq!(used,words);
         self.records.push(IdRecord{id,producer:producer.to_owned(),owner,opaque});
         Ok(id)
     }
     pub fn get(&self,id:u32)->Option<&IdRecord>{
-        self.records.get(laser_k::idp_get(&self.rows,id).unwrap() as usize)
+        self.records.get(laser_k::idp_get(&self.index,id).unwrap() as usize)
     }
     pub fn has_translucent(&self,predicate:impl Fn(&Owner)->bool)->bool{
         let mut op=laser_k::IdpPredicate::default();

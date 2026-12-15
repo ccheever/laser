@@ -1,5 +1,6 @@
 """Accept only the reviewed programs with identical published results."""
 import csv
+from collections import Counter
 from pathlib import Path
 import subprocess
 from build import modules
@@ -16,11 +17,12 @@ def sample(tmp, rerun=True):
         subprocess.run(cmd,check=False)
     key=['file','line','was','became']
     equivalent={tuple(r[k] for k in key) for r in read(Path('mutation-survivors.tsv'))}
+    expected=Counter(r["file"] for r in read(Path("oracle/mutations.tsv")))
     found=set()
     records=[]
     for module in modules:
         rows=read(tmp/(module+'.tsv'))
-        assert len(rows)==(6 if module=='wake' else 40)
+        assert len(rows)==expected[module+".lsrk"] and rows
         for row in rows:
             assert row['result'] in ['refused','SURVIVED']
             if row['result']=='SURVIVED':

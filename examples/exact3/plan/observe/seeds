@@ -5,3 +5,7 @@ if observed: meta[0]=at+1@if observed: meta[0]=at
 if slots[slot+3]!=0: continue@if slots[slot+3]==0: continue
 pos: n, c: 44@pos: n, c: 45
 if depth>64: return 2@if depth>65: return 2
+and b!=12 and b!=13@and b!=13
+if depth>32 or@if depth>33 or
+n/3>=OBS_MAX_VALUES@n/3>OBS_MAX_VALUES
+count>types[p+4]@count>=types[p+4]

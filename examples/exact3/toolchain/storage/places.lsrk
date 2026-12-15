@@ -1,0 +1,76 @@
+// A location skips resolution. A local warm launch first asks for the
+// origin's canonical spelling. All three separation calls are evaluated
+// in order even on failure. Retain the first failing ticket.
+fn xtc_apart_call(edit j: Slice[u64]) -> u32:
+	let pass=j[4]
+	var n: u32=0
+	if pass!=1 and j[3]!=0:
+		j[5]=0
+		n+=1
+	j[5+n]=2
+	if pass==0: j[5+n]=1
+	n+=1
+	j[9]=0
+	if (pass==1 and j[13]!=0) or (pass==2 and j[13]==0):
+		j[5+n]=3
+		j[9]=as_u64(n)
+		n+=1
+	j[8]=as_u64(n)
+	return xtc_resolve_request(edit j:, op: 2)
+
+@export_abi
+pub fn xtc_apart_step(action: u32, origin: Slice[u8], warm: bool, edit j: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if j.len<14: return 255
+	if action==0:
+		if j[1]!=0: return 255
+		if warm: j[13]=1
+		if not xtc_local_located(origin):
+			j[3]=1
+			j[11]=1
+			if warm: return xtc_resolve_request(edit j:, op: 1)
+		return xtc_apart_call(edit j:)
+	if action==2: return xtc_resolve_finish(edit j:, status: 99)
+	if action!=1 or reply.len!=2 or reply[0]!=j[1]: return 255
+	if j[0]==1:
+		if reply[1]!=0: return xtc_resolve_finish(edit j:, status: 8)
+		return xtc_apart_call(edit j:)
+	if j[0]!=2: return 255
+	if reply[1]!=0 and j[10]==0: j[10]=j[1]
+	if j[4]==2:
+		if j[10]!=0: return xtc_resolve_finish(edit j:, status: 1)
+		return xtc_resolve_finish(edit j:, status: 0)
+	j[4]+=1
+	return xtc_apart_call(edit j:)
+
+// Op 1 load spelling, 2 resolve, 3 absolute spelling, 4 walk spelling,
+// 5 read the deepest directory's identity, 6 walk canonical ancestors,
+// 7 publish the row to the unpublished table, 8 compare the complete set.
+// The host retains PathBuf values for the public Rust type. An OS error
+// during an operation discards the table before anything escapes.
+@export_abi
+pub fn xtc_place_step(action: u32, total: u64, spelling, resolved, existing: Slice[u8], edit j: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if j.len<7: return 255
+	if action==0:
+		if j[1]!=0: return 255
+		j[4]=total
+		if total==0: return xtc_resolve_request(edit j:, op: 8)
+		return xtc_resolve_request(edit j:, op: 1)
+	if action==2: return xtc_resolve_finish(edit j:, status: 99)
+	if action!=1 or reply.len!=2 or reply[0]!=j[1]: return 255
+	let op=j[0]
+	if op==0 or op>8: return 255
+	if op==8:
+		if reply[1]!=0: return xtc_resolve_finish(edit j:, status: 7)
+		return xtc_resolve_finish(edit j:, status: 0)
+	if op==1 and base_validate(spelling)==as_u64(spelling.len) and xtc_local_located(spelling):
+		return xtc_resolve_finish(edit j:, status: 6)
+	if op==5:
+		j[5]=0
+		if reply[1]!=0 and base_compare(a: resolved, b: existing)==0: j[5]=1
+	if op==7:
+		j[3]+=1
+		if j[3]==j[4]: return xtc_resolve_request(edit j:, op: 8)
+		return xtc_resolve_request(edit j:, op: 1)
+	return xtc_resolve_request(edit j:, op: as_u32(op)+1)

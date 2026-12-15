@@ -159,6 +159,19 @@ fn gv_missing(edit p: DgState, edit b: Slice[u8], key: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	return gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"missing field `"), z: gv_str(edit p:, edit b:, v: key)), z: gv_str(edit p:, edit b:, v: b"`"))
 
+fn gv_invalid_type(edit p: DgState, t: Slice[u64], edit b: Slice[u8], node: u32, want: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var got=gv_str(edit p:, edit b:, v: b"value")
+	let kind=t[node]
+	if kind==1:
+		got=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"string \x22"), z: t[node+2]), z: gv_str(edit p:, edit b:, v: b"\x22"))
+	else if kind==3: got=gv_str(edit p:, edit b:, v: b"sequence")
+	else if kind==4: got=gv_str(edit p:, edit b:, v: b"map")
+	else if kind==6:
+		if t[node+2]!=0: got=gv_str(edit p:, edit b:, v: b"boolean `true`")
+		else: got=gv_str(edit p:, edit b:, v: b"boolean `false`")
+	return gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"invalid type: "), z: got), z: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b", expected "), z: gv_str(edit p:, edit b:, v: want)))
+
 fn gv_copy_error(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], item: u32) -> u64:
 	facets no_gc, fuel
 	if gv_get(t:, b:, n: item, key: b"path")==0: return gv_missing(edit p:, edit b:, key: b"path")
@@ -219,7 +232,7 @@ fn gv_copies(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, sta
 			let items=gv_get(t:, b:, n: parsed, key: b"copy")
 			var why: u64=0
 			if parsed==0: why=gv_parse_error(edit p:, edit b:)
-			else if items!=0 and t[items]!=3: why=gv_str(edit p:, edit b:, v: b"invalid type: expected a sequence")
+			else if items!=0 and t[items]!=3: why=gv_invalid_type(edit p:, t:, edit b:, node: items, want: b"a sequence")
 			var row=gv_first(t:, n: items)
 			while row!=0 and why==0:
 				why=gv_copy_error(edit p:, edit t:, edit b:, item: row)

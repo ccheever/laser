@@ -1,0 +1,18 @@
+fn gn_restore_case(store, blob, empty: bool, fault: u32, trace: u64, outcome: u32) -> bool:
+	var calls: u64=0
+	var step: u32=0
+	var reply: u32=0
+	for i in 0..<10:
+		step=gn_restore(request: step,completion: reply,store:,empty:)
+		if step>=9: return calls==trace and step==outcome
+		calls=calls*10+as_u64(step)
+		reply=0
+		if step==2 and not blob: reply=2
+		if step==fault or (step==4 and fault>=7): reply=1
+	return false
+
+pub fn test_gn_shader_registration_precedes_world() -> bool:
+	if gn_start_session(step: 0,shaders: true,pictures: false)!=1: return false
+	if gn_start_session(step: 1,shaders: true,pictures: false)!=3: return false
+	if gn_start_session(step: 0,shaders: false,pictures: true)!=2: return false
+	return gn_start_session(step: 2,shaders: false,pictures: true)==4
