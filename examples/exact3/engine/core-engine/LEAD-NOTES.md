@@ -227,3 +227,13 @@ was `mailbox read waits for a queued destructor: Timeout`.
 Repeating the unmodified command against the same adapter passed 41/41.
 Please retain the original timeout and report any recurrence. No
 timeout increase or declaration change is requested.
+
+## All groups at aa1a78cb3
+
+The only group change was to fields reporting and mutation results.
+The five requests still apply with the existing decisions. Each group
+retains its own ledger. The lead supplies base 004 and the windows text
+snapshot as described above. The new core-route declaration provider
+checks for identical location helpers before reusing them. Both the
+native and fields assemblers produced identical sources in all three
+configurations (native subset, fields subset and full graph).
