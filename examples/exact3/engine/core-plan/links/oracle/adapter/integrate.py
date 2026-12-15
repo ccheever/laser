@@ -4,13 +4,13 @@ import hashlib
 import os
 from pathlib import Path
 import re
-import shutil
+from adapter import trace
 import subprocess
 
 here=Path(__file__).parent
 
 def adapter(name):
-    return "\n"+(here/(name+".rs")).read_text()+"\n"
+    return "\n"+trace.instrument((here/(name+".rs")).read_text())+"\n"
 
 def overlay(tree,rust,abi,bindings):
     columns,regions,sources=bindings
@@ -38,7 +38,7 @@ def overlay(tree,rust,abi,bindings):
     i=text.index("        let forest: &exact_core_regions::template::Forest")
     text=text[:i]+"        let forest=forest(program)?;\n"+text[text.index("        forest.render(",i):]
     (src/"links.rs").write_text(text+adapter("links"))
-    shutil.copy(abi/"production.rs",src/"cp_port.rs")
+    (src/"cp_port.rs").write_text(trace.bindings(abi))
     (src/"lib.rs").write_text((original/"lib.rs").read_text()+"\nmod cp_port;\n")
     build=(rust/rel/"build.rs").read_text()
     assert build.count("fn main() {")==1
@@ -63,6 +63,10 @@ def integrate(c,tree):
             env["CARGO_TARGET_DIR"]=str(c.work/"adapted-target")
         for package in ["exact-core-plan","exact-core-cost"]:
             cmd=["cargo","test",*c.cargo,"--no-fail-fast","-p",package,"--","--test-threads=2"]
+            if mode=="adapted":
+                audit=c.work/("audit-"+package)
+                audit.mkdir()
+                env["CP_AUDIT_DIR"]=str(audit)
             log=c.work/(mode+"-"+package+".log")
             print(mode,package,flush=True)
             with log.open("w") as out:
@@ -83,6 +87,9 @@ def integrate(c,tree):
             if mode=="stock":
                 outcomes[package]=tests
             else:
+                row["early_returns_refused"]=sorted(p.name for p in audit.iterdir())
+                if package=="exact-core-plan" and not row["early_returns_refused"]:
+                    failed=True
                 row["same_outcomes"]=tests==outcomes[package]
                 if package=="exact-core-plan":
                     stock=c.work/"stock.tsv"
