@@ -5,3 +5,4 @@ sizing/spread.lsrk	103	>	>=	When inc equals entry.room the extra assignment copi
 lanes/intrinsic.lsrk	84	>	>=	The extra assignment runs only when start equals last. It copies last into start without changing the eligibility range or any other state.
 lane_updates/finish.lsrk	13	<	<=	The extra assignment runs only at equality, writing the identical i32 minimum back to the local stack size. No other state changes.
 patch/rows.lsrk	145	>	>=	At equality the extra branch copies the same signed height back to the maximum. The next scan index and child loans are unchanged.
+frame/contribution.lsrk	44	>	>=	When max equals high the added assignment writes the same signed unit with no side effects.

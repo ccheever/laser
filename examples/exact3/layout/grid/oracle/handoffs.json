@@ -63,6 +63,15 @@
         "cyclic_baseline",
         "resolve_fit_inline_width",
         "clamp_stretch"
+      ],
+      "layout/grid/src/lib.rs": [
+        "phase",
+        "budget",
+        "resume",
+        "contribution",
+        "reuse",
+        "retry",
+        "drop"
       ]
     },
     "lanes_cases": [

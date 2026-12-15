@@ -263,3 +263,19 @@ frame/oof.lsrk	64	1	==	!=	refused	10	if a[16]==0 or not gd_frame_earlier(row: a[
 frame/oof.lsrk	76	1	<	<=	refused	9	if dst.len<2: return 0
 frame/oof.lsrk	84	1	<	<=	refused	10	if a.len!=16 or dst.len<8: return 0
 frame/oof.lsrk	95	1	and	or	refused	9	if a[8]!=0 and a[9]!=0:
+frame/step.lsrk	17	1	phase==5	false	refused	10	if phase==5:
+frame/step.lsrk	33	1	index+1<count	false	refused	10	if index+1<count: return 7
+frame/step.lsrk	77	1	review	true	refused	11	if review: return 6
+frame/step.lsrk	88	1	a[6]==0	true	refused	10	if a[6]==0: dst[3]=1
+frame/step.lsrk	134	1	!=	==	refused	11	if a[9]!=0 or (a[10]!=0 and (a[11]!=0 or a[12]==0)): return 1
+frame/step.lsrk	151	1	a[0]!=2147483648	true	refused	10	if a[0]!=2147483648:
+frame/step.lsrk	155	1	size>0	true	refused	11	if size>0: dst[0]=as_i64(size)
+frame/step.lsrk	203	1	scroll!=0	false	refused	11	if scroll!=0:
+frame/contribution.lsrk	37	1	high<low	true	refused	12	if high<low: high=low
+frame/contribution.lsrk	44	1	>	>=	SURVIVED	9	if max>high: max=high
+frame/contribution.lsrk	66	1	==	!=	refused	10	if a[19]==0 or a[20]!=0 or (a[17]!=0 and a[21]!=0): return 1
+frame/contribution.lsrk	85	1	!=	==	refused	9	if saved!=0 and proved!=0 and empty!=0 and (scroll==0 or non_scrolling!=0): mask=mask|2
+frame/contribution.lsrk	85	1	saved!=0 and proved!=0 and empty!=0 and (scroll==0 or non_scrolling!=0)	false	refused	9	if saved!=0 and proved!=0 and empty!=0 and (scroll==0 or non_scrolling!=0): mask=mask|2
+frame/contribution.lsrk	91	1	or	and	refused	10	if a.len!=6 or dst.len<3: return 0
+frame/contribution.lsrk	125	1	==	!=	refused	8	if cyclic==0 or flex==0: return 0
+frame/contribution.lsrk	126	1	==	!=	refused	12	if (align==LA_ALIGN_SELF_LAST_BASELINE)!=(reverse!=0): return 2
