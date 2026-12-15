@@ -276,3 +276,53 @@ boundary edits are explained in mutation-survivors.tsv.
 The direct marker overlay passed all 96 toolchain tests and exercised
 all 30 K entries. Its CLI run passed 166 and failed only the previously
 reproduced diagnostic fixture. The stock disagreement remains blocking.
+
+## Windows and the limits of the host measurements
+
+The Windows directory visitor ran as the original Rust body over
+simulated regular entries. Fifty-six cases check executable suffixes
+and signed tick values including both i64 extremes. Five more cases
+use actual std::io errors to compare the original classification rule.
+The K job separately checks borrowed and owned handles, absence,
+cancellation, stale replies and release ordering. Its private tests
+do not establish behavior on Windows. The NT identity, lock stream,
+private ACL and reparse operations are missing from the filesystem
+dependency and cannot be executed on this host.
+
+With the directory walker on Unix, 25 additional live comparisons
+matched. The combined overlay reached all 31 required K entries across
+49,957 calls. The main suite passed 96 tests and the CLI passed 166
+with the same one failure. Adding the Windows decisions brought the
+independent storage run to 277 fixed comparisons, one private suite,
+1,436 approved sites, 750 residual checks and 50 refused targeted edits.
+Across 72 sampled storage changes, 70 were refused. Both equivalents
+are recorded. The stale-ticket control uses a nonzero returned handle
+so the input cannot also fail an unrelated validity check.
+
+## Cache admission
+
+The Unix adapter now asks K to compare complete stamp arrays, select
+the first listed-file discrepancy and write its text. A nine-word job
+orders the marker and directory reads, digest observations, manifest
+validation and per-file checks without a retained archive. The transport
+reader, archive Manifest decoder and validator remain the corresponding
+Rust interfaces. Map storage is supplied by the adapter.
+
+The differential harness extracts fast, listed and without_archive from
+the pin. It exercises each directory twice for a total of 40 pairs and
+checks all fields of the result or refusal. Sixteen ordered manifest
+tables and three error strings bring the fixed storage replay to 296.
+The private suite steps a two-file success, all twelve failure cuts,
+empty and unmatched markers, wrong digests, a stale completion and
+cancellation. All six sampled admission edits were refused.
+
+The first combined Cargo attempt at this boundary passed all 96
+toolchain tests with 49,936 completed K calls across 33 symbols.
+xtc_admit_step did not occur in that suite. The audit therefore also
+fails the toolchain integration even though the independent oracle
+reaches that symbol. CLI returned 101 with the same one failed fixture
+and 166 passes. Neither result advances the rung.
+
+The isolated graph received 1,494 Lean approvals and 764 residual
+checks. All 60 targeted Wasm edits failed a comparison. The cumulative
+sample now has 76 refused edits and two equivalents out of 78.

@@ -250,4 +250,30 @@ fn main() {
         }
         emit("flag", &v);
     }
+    let mut cache = NodeCache::new(&a, NodeKey::default());
+    let basis = |x, y| IntrinsicInput {
+        percent_basis: [Some(U::from_raw(x)), Some(U::from_raw(y))],
+        ..Default::default()
+    };
+    cache.store_intrinsic(
+        Solver::Block,
+        basis(100, 200),
+        MinMaxSizes {
+            min_content: U::from_raw(11),
+            max_content: U::from_raw(22),
+        },
+    );
+    for (x, y) in [(100, 200), (100, 300), (99, 200), (100, 200)] {
+        let v = cache.intrinsic(Solver::Block, basis(x, y));
+        emit(
+            "basis",
+            &[
+                x as u64,
+                y as u64,
+                v.map_or(0, |r| {
+                    pair(r.min_content.raw() as u32, r.max_content.raw() as u32)
+                }),
+            ],
+        );
+    }
 }

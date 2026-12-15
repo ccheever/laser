@@ -1,0 +1,169 @@
+"""Build the landed Loop modules against a single declaration graph."""
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+
+def inventory():
+    with Path('GROUPS.tsv').open() as stream:
+        return list(csv.DictReader(stream, delimiter='\t'))
+
+
+def sources(group):
+    folder = Path(group)
+    order = folder / 'order'
+    if order.is_file():
+        paths = [folder / p.strip() for p in order.read_text().splitlines()
+                 if p.strip() and not p.lstrip().startswith('#')]
+    else:
+        paths = sorted(folder.glob('*.lsrk'))
+    assert len(set(paths)) == len(paths)
+    return paths
+
+
+def group_source(folder, group, paths):
+    # Only fragments that share private names are assembled as one module.
+    # An additional record round trip makes each module part of the test graph.
+    imports = {'types.lsrk': ['LoSpan']}
+    body = []
+    for path in paths:
+        for line in path.read_text().splitlines():
+            match = re.fullmatch(r'from "([^"]+)" import (.+)', line)
+            if not match:
+                body.append(line)
+                continue
+            module, names = match.groups()
+            if module.endswith('/types.lsrk') and set(module.split('/')[:-1]) <= {'.', '..'}:
+                module = 'types.lsrk'
+            if module in {p.name for p in paths}:
+                continue
+            target = imports.setdefault(module, [])
+            for symbol in names.split(','):
+                symbol = symbol.strip()
+                if symbol not in target:
+                    target.append(symbol)
+    lines = [f'from "{file}" import ' + ', '.join(names) for file, names in imports.items()]
+    hook = 'lo_join_span_' + group
+    lines += body + ['', f'pub fn {hook}(loan: LoSpan) -> LoSpan:',
+                     '\treturn LoSpan(start: loan.start, count: loan.count)']
+    (folder / (group+'.lsrk')).write_text('\n'.join(lines)+'\n')
+    return hook
+
+
+def probe(folder, groups):
+    src = (folder/'types.lsrk').read_text()
+    rows = {name: re.findall(r'\t(\w+): (\w+)', body) for name, body in
+            re.findall(r'pub record (\w+):\n((?:\t.*\n)+)', src)}
+    assert rows and len(rows) == src.count('pub record ')
+    fields = sum(len(f) for f in rows.values())
+    assert fields == len(re.findall(r'^\t\w+: ', src, re.M))
+    declare = 'from "types.lsrk" import ' + ', '.join(rows)
+    provider, calls, names = [declare], [], []
+    for number, (name, members) in enumerate(rows.items(), 1):
+        fn = 'lo_identity_' + name.lower()
+        names.append(fn)
+        provider += [f'pub fn {fn}(value: {name}) -> {name}:', '\treturn value']
+        args = ', '.join(f'{key}: {i}' for i, (key, _) in enumerate(members, 1))
+        calls.append(f'\tlet r{number}={fn}(value: {name}({args}))')
+        for i, (key, _) in enumerate(members, 1):
+            calls.append(f'\tif r{number}.{key}!={i}: return {number}')
+    imports = [declare, 'from "provider.lsrk" import ' + ', '.join(names)]
+    for i, (group, hook) in enumerate(groups.items(), 1):
+        imports.append(f'from "{group}.lsrk" import {hook}')
+        calls.append(f'\tlet g{i}={hook}(loan: LoSpan(start: {i}, count: {i+1}))')
+        calls.append(f'\tif g{i}.start!={i} or g{i}.count!={i+1}: return {len(rows)+i}')
+    (folder/'provider.lsrk').write_text('\n'.join(provider)+'\n')
+    consumer = imports + ['@export_abi', 'pub fn lo_test_records() -> u32:', *calls,
+                          '\treturn 0', 'pub fn test_lo_records() -> u32:', '\treturn lo_test_records()']
+    (folder/'combined.lsrk').write_text('\n'.join(consumer)+'\n')
+    return dict(records=len(rows), fields=fields, group_round_trips=len(groups))
+
+
+def combined(run, evidence, work, launch=True):
+    laser = os.environ['LASER']
+    groups = {}
+    report = evidence['combined'] = dict(groups=groups, absent=[], checks={})
+    failed = []
+    with tempfile.TemporaryDirectory(dir=work) as temp:
+        folder = Path(temp)
+        shutil.copy('types.lsrk', folder)
+        hooks = {}
+        for row in inventory():
+            group = row['group']
+            paths = sources(group)
+            check = Path(group) / 'check.sh'
+            if not paths and not check.exists():
+                report['absent'].append(group)
+                continue
+            print('Joining', group, *paths, flush=True)
+            if group != 'schedule' and launch:
+                if not check.is_file():
+                    failed.append(group)
+                    report['checks'][group] = {'error': 'missing check.sh'}
+                else:
+                    # Keep group-produced evidence and builds in scratch. Preserve
+                    # the shared crate root and siblings by relative path.
+                    workspace = folder/'staging'/'examples'/'exact3'/'loop'
+                    workspace.mkdir(parents=True, exist_ok=True)
+                    for sibling in Path('..').resolve().iterdir():
+                        other = workspace.parent/sibling.name
+                        if sibling.name != 'loop' and not other.exists():
+                            other.symlink_to(sibling)
+                    for sibling in Path.cwd().iterdir():
+                        dest = workspace/sibling.name
+                        if dest.is_symlink():
+                            dest.unlink()
+                        if sibling.name == group:
+                            shutil.copytree(sibling, dest)
+                        elif not dest.exists():
+                            dest.symlink_to(sibling)
+                    env = dict(os.environ)
+                    if group != 'units':
+                        env['CARGO_TARGET_DIR'] = str(work/'group-targets'/group)
+                    Path(env['CARGO_TARGET_DIR']).mkdir(parents=True, exist_ok=True)
+                    status = subprocess.run(['bash','check.sh'], cwd=workspace/group, env=env)
+                    result = report['checks'][group] = dict(command=f'cd {group} && bash check.sh',
+                                                            exit=status.returncode)
+                    output = workspace/group/'evidence.json'
+                    if output.exists():
+                        result['evidence'] = json.loads(output.read_text())
+                    if status.returncode:
+                        failed.append(group)
+            if not paths:
+                failed.append(group)
+                continue
+            groups[group] = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+            hooks[group] = group_source(folder, group, paths)
+        assert 'schedule' in hooks
+        report.update(probe(folder, hooks))
+        for kind, args in [('native', ['--static-lib', 'libloop.a']),
+                           ('wasm32', ['--target=wasm32','-o','loop.wasm'])]:
+            cmd = [laser, 'build','combined.lsrk','--release','--lean',*args,'--json']
+            result = json.loads(run(cmd, cwd=folder))
+            assert result['ok'] and result['verification_mode']=='lean4'
+            report[kind] = dict(command='laser '+' '.join(cmd[1:]), approved=result['lean_approved'],
+                                residual=result['lean_total']-result['lean_approved'])
+        result = json.loads(run([laser,'test','combined.lsrk','--json'],cwd=folder))
+        assert result['ok'] and len(result['arms'])==3 and result['passed']>0
+        report['test'] = dict(command='laser test combined.lsrk --json', passed=result['passed'],
+                              arms=result['arms'])
+        run(['node','oracle/records.js',folder/'loop.wasm'])
+        report['records_command'] = 'node oracle/records.js loop.wasm'
+        report['observations'] = int(run(['node','oracle/wasm.js',folder/'loop.wasm',
+                                          'oracle/vectors.jsonl']))
+        if 'units' in hooks:
+            report['unit_observations'] = int(run(['node','units/oracle/wasm.js',folder/'loop.wasm',
+                                                   'units/oracle/vectors.jsonl']))
+        report['wasm_validation'] = ['node oracle/wasm.js loop.wasm oracle/vectors.jsonl']
+        if 'units' in hooks:
+            report['wasm_validation'].append('node units/oracle/wasm.js loop.wasm units/oracle/vectors.jsonl')
+        print('Joined', list(hooks), report['records'], 'records,', report['fields'], 'fields,',
+              report['observations'], 'scheduler observations', flush=True)
+    if failed:
+        raise RuntimeError(f'Group checks incomplete: {failed}')

@@ -1,0 +1,72 @@
+// Optional bool is absent, false, true in that order. Platform 0 is Linux.
+@export_abi
+pub fn lo_units_gate(setting: u32) -> bool:
+	facets no_gc
+	return setting==2
+
+@export_abi
+pub fn lo_units_hourly_host(platform: u32) -> u32:
+	facets no_gc
+	if platform==0: return 0
+	return 1
+
+// Prices are only requested after validation established at least one source.
+@export_abi
+pub fn lo_units_price_value(measured: bool, value, budget: u64) -> u64:
+	facets no_gc
+	if measured: return value
+	return budget
+
+@export_abi
+pub fn lo_units_hard_over(measured: bool, value, budget, cpu, wall: u64) -> bool:
+	facets no_gc
+	if wall>120000: return true
+	let price=lo_units_price_value(measured:, value:, budget:)
+	if price>1844674407370955161: return false
+	return cpu>5000 and cpu>price*%10
+
+fn lo_units_equal(text, word: Slice[u8]) -> bool:
+	facets no_gc
+	return text.len==word.len and text.eq_at(0, word)
+
+fn lo_units_prefix(text, word: Slice[u8]) -> bool:
+	facets no_gc
+	return text.len>=word.len and text.eq_at(0, word)
+
+// Return the byte length after the prefix and before the suffix, or no file.
+@export_abi
+pub fn lo_units_file(path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	let prefix=b"loop/tables/units/"
+	let suffix=b".toml"
+	if path.len<prefix.len+suffix.len: return 0xffffffff
+	if not path.eq_at(0, prefix): return 0xffffffff
+	let end=path.len-suffix.len
+	if not path.eq_at(end, suffix): return 0xffffffff
+	for i in prefix.len..<end:
+		if path[i]==47: return 0xffffffff
+	return end-prefix.len
+
+fn lo_units_workspace(path: Slice[u8]) -> bool:
+	facets no_gc
+	if lo_units_equal(text: path, word: b"Cargo.lock"): return true
+	if lo_units_equal(text: path, word: b"rust-toolchain"): return true
+	if lo_units_equal(text: path, word: b"rust-toolchain.toml"): return true
+	if lo_units_equal(text: path, word: b"package.json"): return true
+	return lo_units_equal(text: path, word: b"bun.lock")
+
+@export_abi
+pub fn lo_units_control(path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if lo_units_workspace(path:): return true
+	if lo_units_prefix(text: path, word: b".cargo/"): return true
+	if lo_units_equal(text: path, word: b"scripts/gate"): return true
+	if lo_units_equal(text: path, word: b"scripts/hourly"): return true
+	if lo_units_equal(text: path, word: b"scripts/queue"): return true
+	if not lo_units_prefix(text: path, word: b"loop/tables/"): return false
+	if lo_units_equal(text: path, word: b"loop/tables/units.toml"): return false
+	if lo_units_file(path:)!=0xffffffff: return false
+	if lo_units_equal(text: path, word: b"loop/tables/recorded.jsonl"): return false
+	return not lo_units_equal(text: path, word: b"loop/tables/replay-ceilings.toml")

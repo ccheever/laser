@@ -1,0 +1,67 @@
+// Merge the previous overflow and current file numbers, both in
+// ascending order. Drop retired numbers. A stream's open file
+// must stay inline. After the slot overflows reserve one entry
+// for the root and demote a half leaf where space permits.
+fn sw_list_dead(dead: Slice[u32], number: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<dead.len:
+		if dead[i]==number: return true
+	return false
+
+@export_abi
+pub fn sw_list_moving(dead: Slice[u32], emptying: u64, file: u32, whole: bool) -> bool:
+	facets no_gc, fuel
+	return whole or emptying==as_u64(file) or sw_list_dead(dead:, number: file)
+
+@export_abi
+pub fn sw_list_select(files, before, dead: Slice[u32], open: Slice[u64], capacity: u32, only: bool, edit chosen: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if chosen.len<files.len: return SW_NONE
+	var limit=capacity
+	if limit==0: limit=SW_SLOT_FILES
+	var over: u32=0
+	var inline: u32=0
+	var prior: u32=0
+	for i in 0..<files.len:
+		let file=files[i]
+		chosen[i]=0
+		if not sw_list_dead(dead:, number: file):
+			while prior<before.len and before[prior]<file:
+				prior+=1
+			if prior<before.len and before[prior]==file:
+				chosen[i]=1
+				over+=1
+			else:
+				if not sw_in_use(open:, number: file): chosen[i]=2
+				inline+=1
+	if only or over+inline<=limit: return 0
+	limit-=SW_SLOT_FILES-SW_LISTED_FILES
+	var demote: u32=0
+	if inline>limit:
+		var spare=limit/2
+		if spare>64: spare=64
+		demote=inline-limit+spare
+	var n: u32=0
+	for i in 0..<files.len:
+		var keep=chosen[i]==1
+		if chosen[i]==2 and demote!=0:
+			keep=true
+			demote-=1
+		if keep:
+			chosen[n]=i
+			n+=1
+	return n
+
+@export_abi
+pub fn sw_list_work(edit counts: Slice[u64], bytes, files: u64) -> bool:
+	facets no_gc, fuel
+	if counts.len!=4: return false
+	counts[0]+=bytes
+	if counts[1]<bytes: counts[1]=bytes
+	if bytes>0: counts[2]+=1
+	counts[3]+=files
+	return true
+
+@export_abi
+pub fn sw_list_live(referenced, listed: u64) -> u64:
+	return referenced+listed
