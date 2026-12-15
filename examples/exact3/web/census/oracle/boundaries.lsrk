@@ -333,3 +333,16 @@ pub fn test_web_census_native_props() -> bool:
 	if web_census_replacements(kinds:,ends: ends.as_slice(),present: true,edit source: dst.as_mut_slice())!= -3: return false
 	ends[0]=1
 	return web_census_replacements(kinds: b"\x05",ends: ends.as_slice().take(1),present: true,edit source: dst.as_mut_slice())== -3
+
+pub fn test_web_census_claim_buffers() -> bool:
+	var rows: FixedArray[u32,2]=fixed_new()
+	rows[0]=0xffffffff
+	rows[1]=0xffffffff
+	var buffer: FixedArray[u8,1]=fixed_new()
+	let empty=rows.as_slice().take(0)
+	if web_census_claims(nodes: empty,regions: empty,arms: empty,dead: b"",edit flags: buffer.as_mut_slice())!=0: return false
+	if web_census_claims(nodes: rows.as_slice(),regions: empty,arms: empty,dead: b"\x01",edit flags: buffer.as_mut_slice().take_mut(0))!= -1: return false
+	if web_census_claims(nodes: rows.as_slice(),regions: empty,arms: empty,dead: b"\x02",edit flags: buffer.as_mut_slice())!= -3: return false
+	if web_census_claims(nodes: rows.as_slice(),regions: empty,arms: empty,dead: b"",edit flags: buffer.as_mut_slice())!= -3: return false
+	if web_census_claims(nodes: rows.as_slice().take(1),regions: empty,arms: empty,dead: b"",edit flags: buffer.as_mut_slice())!= -3: return false
+	return web_census_claims(nodes: empty,regions: rows.as_slice(),arms: empty,dead: b"",edit flags: buffer.as_mut_slice())== -3

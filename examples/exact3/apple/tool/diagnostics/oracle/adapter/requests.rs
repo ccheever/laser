@@ -19,10 +19,15 @@ fn build_request_from(
     source: &Path,
     prebuild: fn(bool) -> Result<PathBuf>,
 ) -> Outcome {
-    let v: serde_json::Value = diag_call(
-        50,
-        serde_json::to_vec(&(request.host, &request.target, &request.flags)).unwrap(),
-    );
+    let mut w = Loan::tuple(3);
+    w.option(request.host.as_ref(), |w, s| w.string(s));
+    w.option(request.target.as_ref(), |w, s| w.string(s));
+    w.row(7, 2 * request.flags.len() as u64);
+    for (name, flag) in &request.flags {
+        w.string(name);
+        w.row(1, *flag as u64);
+    }
+    let v = w.call(50);
     if v[0] != "build_preparing" {
         return diag_usage(&v).outcome();
     }
@@ -39,10 +44,10 @@ fn build_request_from(
     product.unwrap_or_else(Failure::outcome)
 }
 pub fn test_request(request: &Request) -> Outcome {
-    let v: serde_json::Value = diag_call(
-        51,
-        serde_json::to_vec(&(request.host, &request.target)).unwrap(),
-    );
+    let mut w = Loan::tuple(2);
+    w.option(request.host.as_ref(), |w, s| w.string(s));
+    w.option(request.target.as_ref(), |w, s| w.string(s));
+    let v = w.call(51);
     if v[0] != "qualify" {
         return diag_usage(&v).outcome();
     }
@@ -54,7 +59,7 @@ pub fn test_request(request: &Request) -> Outcome {
 }
 pub fn qualify() -> Result<Outcome> {
     let path = root().join(diag_text(60, "", ""));
-    let suite: Vec<String> = diag_call(20, b"[0]".to_vec());
+    let suite = list(&project(&diag_bytes(20, b"[0]")), word);
     let mut output = None;
     let mut bytes = Vec::new();
     let mut job = [0; 17];
@@ -99,11 +104,8 @@ pub fn qualify() -> Result<Outcome> {
         });
     }
     let output = output.unwrap();
-    let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
     let status = (!output.status.success()).then(|| output.status.to_string());
-    let mut v: serde_json::Value = diag_call(52, serde_json::to_vec(&(&value, status)).unwrap());
-    let findings: Vec<exact_diag::Diagnostic> =
-        serde_json::from_value(value["findings"].clone()).map_err(|e| e.to_string())?;
+    let mut v = diag_qualification(&bytes, status.as_deref())?;
     let mut artifacts = Vec::new();
     for path in v[1].as_array().unwrap() {
         artifacts.push(artifact(
@@ -113,6 +115,7 @@ pub fn qualify() -> Result<Outcome> {
     if let Some(message) = v[2].as_str() {
         return Err(message.into());
     }
+    let findings = list(&v[5], finding);
     Ok(Outcome {
         result: v[3].take(),
         text: v[4].as_str().unwrap().into(),
@@ -120,4 +123,38 @@ pub fn qualify() -> Result<Outcome> {
         artifacts,
         next: Vec::new(),
     })
+}
+
+#[doc(hidden)]
+pub fn diag_qualification(raw: &[u8], status: Option<&str>) -> Result<serde_json::Value> {
+    let mut cap = raw.len().max(128);
+    loop {
+        let mut doc = vec![0; cap];
+        let mut error = vec![0; cap];
+        let n = diag_k::at_qualification_decode(
+            raw,
+            &mut doc,
+            &mut vec![0; cap],
+            &mut vec![0; 4 * cap + 4],
+            &mut error,
+        )
+        .unwrap();
+        if n < 0 {
+            error.truncate((-n) as usize);
+            return Err(String::from_utf8(error).unwrap().into());
+        }
+        if n == 0 {
+            cap = cap.checked_mul(2).unwrap();
+            continue;
+        }
+        doc.truncate(n as usize);
+        let mut args = vec![b'['];
+        args.extend(doc);
+        args.push(b',');
+        let mut w = Loan::default();
+        w.option(status.as_ref(), |w, s| w.string(s));
+        args.extend(w.encode());
+        args.push(b']');
+        return Ok(project(&diag_bytes(52, &args)));
+    }
 }

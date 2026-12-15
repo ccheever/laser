@@ -24,3 +24,119 @@ pub fn test_crypto_refusal_and_progress() -> bool:
   if state[12]!=2 or state[32]!=1: return false
   if crypto_digest(sha: 1,data: b"",edit dst: dst.as_mut_slice())!=0: return false
   return CRYPTO_MAX_RANDOM_BYTES==65536
+
+// A destination one byte short of a digest is refused and the exact size is
+// filled.
+fn crypto_digest_into(sha,n: u32) -> u32:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  let d=dst.as_mut_slice()
+  return crypto_digest(sha:,data: b"abc",edit dst: d.take_mut(n))
+
+pub fn test_crypto_destination_sizes() -> bool:
+  facets no_gc, fuel
+  if crypto_digest_into(sha: 256,n: 31)!=0 or crypto_digest_into(sha: 256,n: 32)!=32: return false
+  if crypto_digest_into(sha: 384,n: 47)!=0 or crypto_digest_into(sha: 384,n: 48)!=48: return false
+  return crypto_digest_into(sha: 512,n: 63)==0 and crypto_digest_into(sha: 512,n: 64)==64
+
+// No Rust call leaves the cursor past 64; a state that holds 65 is refused.
+pub fn test_crypto_cursor_bound() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,33]=fixed_new()
+  var dst: FixedArray[u8,4]=fixed_new()
+  if not crypto_new(seed: 1,label: b"",edit state: state.as_mut_slice()): return false
+  state[32]=65
+  if crypto_fill(edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+  state[32]=64
+  return crypto_fill(edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())
+
+// The digest of `data` given as one whole-block part of `cut` bytes and the
+// rest.
+fn crypto_split_is(sha,cut: u32,data,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u64,8]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  if cut>0 and not crypto_digest_part(sha:,edit state: state.as_mut_slice(),data: data.take(cut),before: 0): return false
+  if crypto_digest_last(sha:,edit state: state.as_mut_slice(),data: data.tail(cut),before: as_u64(cut),edit dst: dst.as_mut_slice())!=want.len: return false
+  return crypto_bytes(a: dst.as_slice(),b: want)
+
+fn crypto_part_ok(sha,words,n: u32,before: u64) -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u64,9]=fixed_new()
+  var data: FixedArray[u8,256]=fixed_new()
+  let s=state.as_mut_slice()
+  let d=data.as_slice()
+  return crypto_digest_part(sha:,edit state: s.take_mut(words),data: d.take(n),before:)
+
+fn crypto_last_size(sha,n: u32) -> u32:
+  facets no_gc, fuel
+  var state: FixedArray[u64,8]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  let d=dst.as_mut_slice()
+  return crypto_digest_last(sha:,edit state: state.as_mut_slice(),data: b"abc",before: 0,edit dst: d.take_mut(n))
+
+// Each refusal of the parted digest beside the nearest call it accepts.
+pub fn test_crypto_parts_refuse() -> bool:
+  facets no_gc, fuel
+  if crypto_part_ok(sha: 256,words: 8,n: 127,before: 0) or not crypto_part_ok(sha: 256,words: 8,n: 128,before: 0): return false
+  if crypto_part_ok(sha: 512,words: 8,n: 64,before: 0) or not crypto_part_ok(sha: 512,words: 8,n: 256,before: 0): return false
+  if crypto_part_ok(sha: 384,words: 8,n: 128,before: 64) or not crypto_part_ok(sha: 384,words: 8,n: 128,before: 128): return false
+  if crypto_part_ok(sha: 256,words: 9,n: 128,before: 0) or crypto_part_ok(sha: 256,words: 7,n: 128,before: 0): return false
+  if crypto_part_ok(sha: 1,words: 8,n: 128,before: 0): return false
+  if crypto_last_size(sha: 256,n: 31)!=0 or crypto_last_size(sha: 256,n: 32)!=32: return false
+  if crypto_last_size(sha: 384,n: 47)!=0 or crypto_last_size(sha: 384,n: 48)!=48: return false
+  if crypto_last_size(sha: 1,n: 64)!=0: return false
+  return crypto_last_size(sha: 512,n: 63)==0 and crypto_last_size(sha: 512,n: 64)==64
+
+// A UUID takes sixteen bytes and a destination of thirty-six.
+fn crypto_uuid_size(n,m: u32) -> u32:
+  facets no_gc, fuel
+  var src: FixedArray[u8,17]=fixed_new()
+  var dst: FixedArray[u8,36]=fixed_new()
+  let a=src.as_slice()
+  let d=dst.as_mut_slice()
+  return crypto_format_uuid(bytes: a.take(n),edit dst: d.take_mut(m))
+
+pub fn test_crypto_uuid_sizes() -> bool:
+  facets no_gc, fuel
+  if crypto_uuid_size(n: 15,m: 36)!=0 or crypto_uuid_size(n: 17,m: 36)!=0: return false
+  if crypto_uuid_size(n: 16,m: 35)!=0: return false
+  return crypto_uuid_size(n: 16,m: 36)==36
+
+// A keyed stream takes a 32-byte key, a 12-byte nonce and 33 state words.
+fn crypto_keyed_sizes(k,n,w: u32) -> bool:
+  facets no_gc, fuel
+  var key: FixedArray[u8,33]=fixed_new()
+  var nonce: FixedArray[u8,13]=fixed_new()
+  var state: FixedArray[u32,34]=fixed_new()
+  let a=key.as_slice()
+  let b=nonce.as_slice()
+  let s=state.as_mut_slice()
+  return crypto_keyed(key: a.take(k),nonce: b.take(n),counter: 0,edit state: s.take_mut(w))
+
+pub fn test_crypto_keyed_sizes() -> bool:
+  facets no_gc, fuel
+  if crypto_keyed_sizes(k: 31,n: 12,w: 33) or crypto_keyed_sizes(k: 33,n: 12,w: 33): return false
+  if crypto_keyed_sizes(k: 32,n: 11,w: 33) or crypto_keyed_sizes(k: 32,n: 13,w: 33): return false
+  if crypto_keyed_sizes(k: 32,n: 12,w: 32) or crypto_keyed_sizes(k: 32,n: 12,w: 34): return false
+  return crypto_keyed_sizes(k: 32,n: 12,w: 33)
+
+// A state with any one constant word damaged is refused.
+pub fn test_crypto_state_constants() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,4]=fixed_new()
+  for word in 0..<4:
+    var state: FixedArray[u32,33]=fixed_new()
+    if not crypto_new(seed: 1,label: b"",edit state: state.as_mut_slice()): return false
+    state[word]=state[word]^1
+    if crypto_fill(edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+  return true
+
+// A prefix and the data hash as their concatenation, as Ed25519 uses it.
+pub fn test_crypto_prefix() -> bool:
+  facets no_gc, fuel
+  var whole: FixedArray[u8,64]=fixed_new()
+  var parts: FixedArray[u8,64]=fixed_new()
+  if crypto_sha512(prefix: b"",data: b"abc",short: false,edit dst: whole.as_mut_slice())!=64: return false
+  if crypto_sha512(prefix: b"ab",data: b"c",short: false,edit dst: parts.as_mut_slice())!=64: return false
+  return crypto_bytes(a: whole.as_slice(),b: parts.as_slice())

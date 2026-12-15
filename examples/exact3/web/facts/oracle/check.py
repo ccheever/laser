@@ -133,7 +133,14 @@ def tests(src):
         ('visit exclusion','excluded[j]==i','excluded[j]!=i'),
         ('script escape','b: escaped.as_slice().take(as_u32(n))','b: quoted.as_slice().take(stop)'),
         ('optional write','(v=>v==null?v:', '(v=>v!=null?v:'),
-        ('finite helper','dst[i]=finite[i]','dst[i]=0')]
+        ('finite helper','dst[i]=finite[i]','dst[i]=0'),
+        ('hint threshold','const WEB_HINT_LONG: u32=200','const WEB_HINT_LONG: u32=201'),
+        ('hint list kind','kind==WEB_HINT_SCROLL_VIEW or kind==WEB_HINT_LIST','kind==WEB_HINT_SCROLL_VIEW'),
+        ('hint clip','b: b"clip")','b: b"clap")'),
+        ('hint projection','if (got>>32)!=0:','if (got>>32)==0:'),
+        ('hint key order','let c=web_hint_order(keys:, a: table.at(mid), b: e)','let c=web_hint_order(keys:, a: e, b: table.at(mid))'),
+        ('hint route arm','if index!=chosen: return false','if index==chosen: return false'),
+        ('hint written','if bindings[at+2]==0: continue','if bindings[at+2]==1: continue')]
     path = work/'seeded.lsrk'
     stage['refused'] = []
     for label, good, bad in faults:

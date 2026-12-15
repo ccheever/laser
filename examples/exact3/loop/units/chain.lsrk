@@ -1,0 +1,37 @@
+// 0 starts. A nested failure resumes with 1. Reply 2 asks for shell
+// parsing, resumed with 2 for steps or 3 for a parse failure. Higher
+// replies name the one-based step in the high word and word index in
+// the low word. Resume with that same reply after successful validation.
+@export_abi
+pub fn lo_units_chain(bun: bool, action: u64, command: Slice[u8], rows, words: Slice[u64], text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if action==0:
+		if not bun:
+			for i in 0..<command.len:
+				if command[i]==10 or command[i]==13: return 0
+		return 2
+	if action==1: return 0
+	if action==3:
+		if bun: return 1
+		return 0
+	let last=as_u32(action>>32)
+	var start=last
+	if bun and last!=0: start-=1
+	for index in start..<rows.len/2:
+		let step=index+1
+		let token=as_u64(step)<<32
+		if not bun:
+			let join=rows[index*2]
+			if join!=0xffffffffffffffff:
+				if as_u32(join)!=2 or not text.eq_at(as_u32(join>>32),b"&&"): return 0
+			return token
+		let row=rows[index*2+1]
+		let args=words.tail(as_u32(row>>32)).take(as_u32(row))
+		if step==last:
+			let next=as_u32(action)+1
+			if next<args.len: return token|as_u64(next)
+		else if args.len>2:
+			if lo_units_arg_is(words: args, text:, i: 0, name: b"bun") and lo_units_arg_is(words: args, text:, i: 1, name: b"test"):
+				return token|2
+	return 1

@@ -76,3 +76,55 @@ def refinement(src):
     put("refined.sort_unstable();","let before=refined.clone();\n")
     put("for ci in refined {",rename+"refresh(c.actions.len(),&before,&refined);\n")
     path.write_text(s)
+
+def actions(src):
+    path=src/"actions.rs"
+    s=path.read_text()
+    def put(key,extra):
+        nonlocal s
+        assert s.count(key)==1,key
+        s=s.replace(key,extra+key)
+    put("cx.block(&action.body",'''crate::harvest::actions_cases::plan(action,shapes,cx.lifted);\n''')
+    # Isolate the result without changing any early returns. Save the
+    # original inputs before the Rust arm can refine a slot.
+    put("let (c, shapes) = (self.c, self.shapes);",'''let mut mode=0u32;
+        let mut phase=0u32;
+        let mut sequence=Vec::<u32>::new();
+        let old=self.ct.slots.clone();
+        let mark=(||->Result<(),TypeError>{
+''')
+    for key,k in [
+        ("let mt = Ty::Option",2),("let rt = Ty::Record",3),
+        ('return err(\n                            "type-assign-const"',4),
+        ('return err(\n                        "type-assign-not-state"',5),
+        ("let slot = &self.ct.slots[si];",1),
+        ("return super::collections::check_write",6),
+        ("let mut params = Vec::with_capacity(args.len());\n                    for arg",7),
+        ("return calls::prop_args",8),("crate::account::other(name,",9),
+        ('return err(\n                        "type-send-not-mutation"',10),
+        ("crate::activities::send(",11),("crate::account::fields(",12),
+        ('return err(\n                        "type-more-not-paginated"',14),
+        ('return err(\n                        "type-retry-not-resource"',15),
+        ('return err(\n                        "lower-collection-refresh"',16),
+        ('return err(\n                        "type-refresh-not-resource"',17),
+        ('return err(\n                        "type-match-subject"',19),
+        ("let mut inner_lets = lets.clone();",20)]:
+        put(key,f"mode={k};")
+    put("let mt = Ty::Option","phase=2;")
+    put("if !super::enums::accepts_write(slot,", "phase=2;")
+    put("match self.ct.slots[si].unify", "phase=3;")
+    put("crate::account::other(source,", "if mode==0{mode=13;}")
+    put("let mut inner_scope = scope.clone();\n                inner_scope.push", "mode=21;")
+    for key,k in [('then',1),('otherwise',2),('&some.1, &inner_scope, &inner_lets',4),('&some.1, &inner_scope, lets',3),('none',5)]:
+        put("self.block("+key,f"sequence.push({k});")
+    put("let bindings = match crate::match_arms", "sequence.push(7+sequence.len()as u32);")
+    put("self.sink.push(e);\n                            continue;",'crate::harvest::record("branch",&[12,u32::MAX],"","","","",0,&[]);')
+    put("if !bindings.is_empty()",'''crate::harvest::record("branch",&[12,bindings.len()as u32],"","","","",if bindings.is_empty(){1}else{2},&[]);''')
+    put("crate::match_arms::check_exhaustive","sequence.push(6);")
+    put("match infer(cond, scope, shapes)", "let before=self.sink.errors.len();")
+    put("sequence.push(1);",'''if self.sink.errors.len()>before{mode=18;}''')
+    put('    }\n}\n\n/// A read of a', '''        })();
+        self.trace(stmt,scope,lets,mode,phase,mark.as_ref().err(),&old,&sequence);
+        mark
+''')
+    path.write_text(s)

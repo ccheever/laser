@@ -28,7 +28,7 @@ for name in files:
         excused.remove(key(r))
     totals.append([name,len(rows),len(rows)-len(survived),len(survived)])
 assert not excused,excused
-with P('oracle/mutations.tsv').open('w') as stream:
+with (base/'mutations.tsv').open('w') as stream:
     writer=csv.writer(stream,delimiter='\t',lineterminator='\n')
     writer.writerow(['file','sampled','refused','equivalent'])
     writer.writerows(totals)

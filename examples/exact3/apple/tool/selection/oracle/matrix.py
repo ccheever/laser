@@ -277,7 +277,10 @@ def sweep():
         return tuple(r[k] for k in ("file", "line", "was", "became"))
     documented = csv.DictReader(Path("mutation-survivors.tsv").read_text().splitlines(),
                                 delimiter="\t", quoting=csv.QUOTE_NONE)
-    expected = {key(r) for r in documented if r["reason"]}
+    # Identical tokens on the same line may be independent sites.
+    # Require a documented reason for every surviving occurrence.
+    from collections import Counter
+    expected = Counter(key(r) for r in documented if r["reason"])
     result = {}
     for name in Path("order").read_text().splitlines():
         if name.startswith("../"):
@@ -301,7 +304,9 @@ def sweep():
             if row["result"] == "refused":
                 refused += 1
             elif row["result"] == "SURVIVED" and key(row) in expected:
-                expected.remove(key(row))
+                expected[key(row)] -= 1
+                if not expected[key(row)]:
+                    del expected[key(row)]
             else:
                 raise RuntimeError(row)
         result[name] = dict(attempted=len(entries), refused=refused, equivalent=len(entries)-refused)

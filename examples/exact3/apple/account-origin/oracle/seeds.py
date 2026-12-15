@@ -7,6 +7,8 @@ def negative(replay,source,vectors):
         'ffi': ('if status== -2: return 2','if status== -2: return 3'),
         'carrier': ('if (count&1)!=0: return -1','if (count&1)==0: return -1'),
         'launch': ('if n==0: return -11','if n==0: return -12'),
+        'M9': ('sec_name(name: s.tail(pos).take(n),app: true)', 'sec_name(name: s.tail(pos).take(n),app: false)'),
+        'query_names': ('if k==a and dst.eq_at(j+8,dst.tail(p+8).take(a)): return 0', 'if k==a: return 0'),
         'startup': ('if mode==1 and cached: return 1','if mode==1 and cached: return 3'),
         'view': ('if route==1: return verdict==1','if route==1: return verdict==0'),
     }

@@ -4,7 +4,7 @@ from pathlib import Path
 
 work=Path(os.environ["TMPDIR"])/"motion"
 work.mkdir(exist_ok=True)
-rust=Path(os.environ.get("RUST_TREE") or Path(os.environ['LANE_ROOT'])/'rust')
+rust=Path(os.environ.get("RUST_TREE") or Path(os.environ.get("LANE_ROOT","."))/'rust')
 abi=work/"abi"
 abi.mkdir(exist_ok=True)
 os.chdir("vendor/motion")
@@ -30,12 +30,11 @@ if __name__=='__main__': build()
 def stage():
     # Reuse only the dependency's facade construction from its check.
     # Its workspace builder, test runner and evidence writer never run here.
-    import ast, re, hashlib
+    import re
     from groups import inputs
     from fixtures import declarations
     from exports import exports
     from gesture import adapter
-    from types import SimpleNamespace
     code=Path('oracle/check.py').read_text()
     block=code[code.index('def link_adapter'):code.index('def cross_checks')]
     base=work/'facade'
@@ -58,4 +57,4 @@ def stage():
         '--extern','laser_motion='+str(abi/'liblaser_motion.rlib'),lib,'--out-dir',abi)
     return base
 
-if __name__=='__main__': stage()
+if __name__=='__main__' and sys.argv[1:]!=['build']: stage()

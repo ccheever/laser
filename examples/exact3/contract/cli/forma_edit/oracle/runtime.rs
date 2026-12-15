@@ -1,0 +1,44 @@
+// MODULE ops
+let v=serde_json::json!({"key":"k","files":{"a":"123"}});
+out!(required(&v,"key"),optional(&v,"missing"),seen_files(&v,"files"),files_json(&[("b".into(),"".into(),"digest".into())]));
+out!(parse_ops(&serde_json::json!([{"op":"remove-token","name":"x"}]),"d").map(|v|v.len()));
+let mut f=contract_syntax::parse("component C\n  params\n    one: length = \"0\"\n  view\n    column\n").unwrap();
+f.components[0].params.identity=Some("p.contract#C".to_owned());
+let mut app=contract::forma_params::AppParams::default();
+app.tokens=contract_lower::params::tokens(&f);
+app.identities.push("p.contract#C".into());
+app.library.push(("p.contract#C".into(),"C".into(),contract_lower::anatomy::Described{library:true,..Default::default()}));
+let mut batch=parse_ops(&serde_json::json!([{"op":"set-param","name":"C.one","value":"8px"},{"op":"unset-param","name":"C.one"},{"op":"set-param","name":"unknown","value":"12px"}]),"d").unwrap();
+let status=param_names(&mut batch,&[],&app);
+out!(status,batch.iter().map(|(_,op)|match op{Op::SetParam{name,respell,..}|Op::UnsetParam{name,respell,..}=>(name,respell),_=>unreachable!()}).collect::<Vec<_>>());
+// MODULE param_lines
+let p=line_of(&serde_json::json!({"component":"C","name":"one","kind":"length","default":"0"})).unwrap();
+let t="component C\n  view\n    column\n";
+out!(p,add(t,&p),remove(t,"C","one"));
+// MODULE contract
+let a="style S\n  color=\"red\"\n";
+let b="style S\n  color=\"blue\"\n";
+let op=ContractOp::SetState{style:"S".into(),state:"hover".into(),row:"opacity".into(),value:"0.5".into()};
+out!(string_literal("a\"b"),depth("a ( b ("),restore(b,&inverse(a,b)),file_diff("a",a,b));
+out!(split(&json!([{"op":"remove-param","component":"C","name":"x"}])),state_edit(a,&op));
+out!(file_of(None,&op,&[("f.contract".into(),a.into())]),files(vec![(None,op)],&[("f.contract".into(),a.into(),"hash".into())]));
+let last=std::cell::RefCell::new(vec!["dropped".into()]);
+let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+out!(owned_kept(root,(vec!["src".into(),"Cargo.toml".into(),"absent".into()],true),&last));
+out!(owned_kept(root,(vec!["z".into(),"z".into(),"Cargo.toml".into()],false),&last),last.borrow());
+// MODULE history
+let a="style S\n  :hover\n    opacity=0.3\n";
+let b="style S\n  :hover\n    opacity=0.7\n";
+let req=json!({"pairs":[{"file":"f.contract","before":a,"after":b}]});
+let k=("S".into(),"hover".into(),"opacity".into());
+out!(compare(&req),revert_plan(&req,&[("f.contract".into(),b.into(),"digest".into())]));
+out!(overlap("border","border-left"),scan("x=( //"),commented("style S\n  :hover\n    opacity=0.3 // keep\n",&k,&[k.clone()]));
+// MODULE rows
+let text="style S\n  color=\"red\"\n  opacity=0.5\n";
+let parsed=contract_syntax::parse(text).unwrap();
+let digest=contract::plan_digest(text.as_bytes());
+let attrs=&parsed.styles[0].attrs;
+let rows:Vec<_>=attrs.iter().enumerate().map(|(i,a)|AtRow{line:a.span.line,col:a.span.col,sha256:digest.clone(),
+    row:a.name.clone(),state:None,value:if i==0{"\"blue\"".into()}else{"0.7".into()}}).collect();
+out!(splice(text,&rows.iter().collect::<Vec<_>>()),splice(text,&[&rows[0],&rows[0]]),style_row(text,"S","color","\"blue\""));
+out!(check(&attrs[0],"absent",None,&text.lines().map(str::to_owned).collect::<Vec<_>>()));

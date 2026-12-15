@@ -10,7 +10,7 @@ for name in files:
     out=dest/(name+'.tsv')
     out.unlink(missing_ok=True)
     cmd='python3 oracle/faults.py '+shlex.quote(name)
-    args=['kmutate',name,'--root','.','--max',os.environ.get('COL_FAULTS','40'),'--jobs','1','--run',cmd,'--out',str(out)]
+    args=['kmutate',name,'--root','.','--max',os.environ.get('COL_FAULTS','40'),'--seed',os.environ.get('COL_SEED','1'),'--jobs','1','--run',cmd,'--out',str(out)]
     print(shlex.join(args),flush=True)
     result=subprocess.run(args,env=dict(os.environ,COL_FINGERPRINTS=json.dumps(fingerprints(name))))
     if result.returncode not in (0,1) or not out.is_file():sys.exit(result.returncode or 1)
