@@ -153,6 +153,12 @@ def reject(source,stem,old,new):
                 failed=json.loads(p.stdout)["failed"])
 
 link=binding()
+run("rustc",*flags,*link.split(),here/"oracle/calc.rs","-o",work/"calc",cwd=RUST)
+insertions,infinite=map(int,run(work/"calc",capture=True).split())
+assert insertions==1048576 and 0<infinite<insertions
+e["rung2"]["calculation"]=dict(command="rustc oracle/calc.rs against exact-layout and txn_k, then calc",
+    seed="0xe7ce6e2138190001",insertions=insertions,infinite_fractions=infinite)
+print("calculation inserts",insertions,"infinite fractions",infinite)
 e["style_forms"]=style.check(code,test,link)
 run("rustc",*flags,*link.split(),here/"oracle/percent.rs","-o",work/"percent",cwd=RUST)
 ok,exp,number,precision,invalid=map(int,run(work/"percent",capture=True).split())

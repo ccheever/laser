@@ -13,9 +13,9 @@ in an empty table. The other case asked 257 questions. The original
 failure was 122 passed and 2 failed on the three-arm replay.
 
 The bitwise lookup still compares the original seven words. On a miss
-la_layout_job_intern_calc now calls the tree group's la_calc_table_insert.
-That operation converts the pixel component to NaN when the fraction is
-infinite. The adapter searches in chunks, calls la_txn_calc_px for the
+la_layout_job_intern_calc now applies CalcTable::insert directly to
+the packed words. It converts the pixel component to NaN only when the
+fraction is infinite. The adapter searches in chunks, calls la_txn_calc_px for the
 new entry and pushes the returned bits into typed storage. It no longer
 lets the Rust insert routine correct an erroneous answer from K.
 
@@ -26,6 +26,13 @@ distinguishes infinity from the largest finite fraction and a NaN
 fraction. The stock and adapted job fixture in oracle/adapter/extra.rs
 starts with one ordinary value, then compares four more IDs, NaN class
 and fraction bits. The signed-zero and chunk-boundary cases remain.
+
+A wider comparison caught another issue. Converting authored bits to
+K f64 canonicalized 0x7ff0000000000001 with a zero fraction. That
+changed the next lookup. test_la_txn_authored_nan failed before the
+packed-word change. It now checks payload-sensitive reuse. The default
+check runs oracle/calc.rs against the Rust table for 1,048,576 inserts.
+Only generated NaNs compare by class.
 
 ## 2. Live K call followed by a Rust decision
 
@@ -93,8 +100,9 @@ oracle/check.py and the targeted results in evidence.json.
   root lookup use two words per key, retaining insertion order and the
   first ordinal of a duplicate root. Each search consumes key bits,
   then tag bits for journal rows. Copying a prefix preserves links.
-  An observation joins the index only after its owner has published
-  the undo cursor, so a refused acquisition leaves no dangling link.
+  Observation, root, legacy and patch holds join the index after the
+  owner publishes the undo cursor. A refused acquisition leaves no
+  dangling link.
 * la_txn_count uses the shared base_map64 for multiplicities. The
   owner sizes the loan for live and displaced ancestors at half load.
   The map has expected constant-time lookup with that load. As with
@@ -131,3 +139,17 @@ from the original source. It first tries small direct fixtures where
 available. Every survivor must pass all reachable transaction tests
 including the committed vectors. The timed-out Linux review is prior
 evidence only. The new run was on macOS arm64.
+
+A separate scratch reproduction at 30344ab68 also bound the real
+skip result to a named unused variable, then used the Rust condition.
+The unchanged and inverted runs each returned all 25 stock observations.
+That equality violates the new substitution requirement independently
+of the source check for a literal discard.
+
+The peer integration and mutation run exposed two more gaps.
+test_la_txn_cursor_holds checks publication of each hold through the
+cursor alone, including a refused draft. The lead's commit, rollback
+and multiple-root fixtures also check duplicate suppression.
+test_la_txn_review_layout_then_measure requires an earlier layout
+answer to survive one measure reply. That catches inversion of the
+stored layout flag, which the previous six-reply test missed.

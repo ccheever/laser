@@ -190,3 +190,25 @@ pub fn test_la_txn_hold_absent() -> bool:
 	let absent=LaOptionalId(present: false, id: 99)
 	let result=la_txn_save_hold(edit t:, edit log: log.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), tag: LA_TXN_ROOT, key:, old: absent, space: 0, solver: 0, chain: empty.as_slice(), edit saved: saved.as_mut_slice(), edit used:)
 	return result==1 and t.undo==1 and not la_graph_id(log[4]).present and used==0
+
+pub fn test_la_txn_cursor_holds() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 2]=fixed_new()
+	var log: FixedArray[u64, 80]=fixed_new()
+	m[1]=2
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	let key=LaNodeKey(index: 0, generation: 0)
+	var tags: FixedArray[u64, 4]=fixed_new()
+	tags[0]=LA_TXN_ROOT
+	tags[1]=LA_TXN_LEGACY
+	tags[2]=LA_TXN_PATCH
+	tags[3]=LA_TXN_OBS
+	for i in 0..<4:
+		var draft=t
+		let _=la_txn_push(edit t: draft, edit log: log.as_mut_slice(), tag: tags[i], key:, parent: la_tree_none(), epoch: 0)
+		// Only the new cursor is published after the session retains edges.
+		if not la_txn_should_save(t:, log: log.as_slice(), tag: tags[i], key:): return false
+		t.undo=draft.undo
+		for j in 0..<i+1:
+			if la_txn_should_save(t:, log: log.as_slice(), tag: tags[j], key:): return false
+	return true

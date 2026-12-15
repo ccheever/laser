@@ -20,10 +20,11 @@ provider retains the real objects and commits to the same cache.
 See repro/live_session.lsrk. The standalone validation cursor still
 has no typed equivalent of the tree and journal loans in the adapter.
 
-The journal still takes 16 words per row. Observations use the saved
-epoch word for the previous index root. The newest observation is
-linked on the next append, after graph acquisition has succeeded.
-This preserves cursor-only publication in la_session_save. Dirty and
+The journal still takes 16 words per row. Observation, root, legacy
+and patch holds use the unused epoch word for the previous index root.
+The newest hold is linked on the next append, after graph acquisition
+has succeeded. Both la_session_save and la_session_root_save can
+publish the cursor alone. Dirty and
 root directories now use two words per entry. Preserve even words for
 keys and odd words for child links. Immutable observation and patch
 projections must be sorted by packed key. The ancestor counts use

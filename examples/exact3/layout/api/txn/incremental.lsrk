@@ -86,13 +86,17 @@ fn la_txn_link(edit data: Slice[u64], edge: LaTxnEdge, at: u32) -> void:
 		data[slot]=data[slot]|(as_u64(at+1)<<32)
 	else: data[slot]=data[slot]|as_u64(at+1)
 
+// A session may publish these holds by copying the cursor alone.
+fn la_txn_deferred(tag: u64) -> bool:
+	return tag==LA_TXN_OBS or tag==LA_TXN_ROOT or tag==LA_TXN_LEGACY or tag==LA_TXN_PATCH
+
 fn la_txn_saved(t: LaTxnState, log: Slice[u64], tag,key: u64) -> bool:
 	facets fuel
 	if t.undo==0: return false
 	let last=(t.undo-1)*16
 	var start=t.saved_root
-	if log[last]==LA_TXN_OBS:
-		if tag==LA_TXN_OBS and log[last+1]==key: return true
+	if la_txn_deferred(tag: log[last]):
+		if tag==log[last] and log[last+1]==key: return true
 		start=as_u32(log[last+3])
 	let edge=la_txn_seek(data: log, start:, key:, tag:)
 	return edge.found!=0 and (edge.found-1)/16<t.undo
@@ -150,21 +154,22 @@ fn la_txn_push(edit t: LaTxnState, edit log: Slice[u64], tag: u64, key: LaNodeKe
 	let at=t.undo*16
 	if t.undo==0: t.saved_root=0
 	// The session publishes only the undo count after graph acquisition.
-	// An observation carries its previous root in its unused epoch word.
+	// Each hold carries its previous root in its unused epoch word.
 	// Index it only on the next push, after publication is certain. A
 	// refused draft can be replaced without leaving any link to it.
-	if at!=0 and log[at-16]==LA_TXN_OBS:
+	if at!=0 and la_txn_deferred(tag: log[at-16]):
 		t.saved_root=as_u32(log[at-13])
+		let previous_tag=log[at-16]
 		let prior=log[at-15]
-		let _=la_txn_link_saved(edit t:, edit log:, at: at-16, tag: LA_TXN_OBS, key: prior)
-	if tag==LA_TXN_INSERT or tag==LA_TXN_ROOT or tag==LA_TXN_PATCH or tag==LA_TXN_LEGACY:
+		let _=la_txn_link_saved(edit t:, edit log:, at: at-16, tag: previous_tag, key: prior)
+	if tag==LA_TXN_INSERT:
 		let _=la_txn_link_saved(edit t:, edit log:, at:, tag:, key: la_tree_pack(key))
 	log[at]=tag
 	log[at+1]=la_tree_pack(key)
 	log[at+2]=LA_TXN_NONE
 	if parent.present: log[at+2]=la_tree_pack(parent.node)
 	log[at+3]=epoch
-	if tag==LA_TXN_OBS: log[at+3]=as_u64(t.saved_root)
+	if la_txn_deferred(tag:): log[at+3]=as_u64(t.saved_root)
 	t.undo=t.undo+1
 	return at
 
@@ -275,24 +280,21 @@ fn la_layout_job_intern_calc(edit table: LaCalcTable, edit rows: Slice[u32], exp
 	let id=la_txn_find_calc(rows:, expr:, count: table.count)
 	if id>=rows.len/7: return LaCalcResult(error: LA_CALC_FULL, id: 0)
 	if id==table.count:
-		let expression=la_lengths_read_expr(data: expr, at: 0)
-		let _=la_calc_table_insert(edit table:, edit rows:, expression:)
+		let at=id*7
+		let px=la_txn_calc_px(px: la_graph_pair(hi: expr[1], lo: expr[0]), fraction: la_graph_pair(hi: expr[3], lo: expr[2]))
+		rows[at]=as_u32(px)
+		rows[at+1]=as_u32(px>>32)
+		for j in 2..<7: rows[at+j]=expr[j]
+		table.count=id+1
 	return LaCalcResult(error: 0, id:)
 
-// The adapter has already searched all chunks. Append a single typed
-// row using exactly the same insertion path as the standalone journal.
+// CalcTable::insert reserves infinite fractions for comparison trees.
+// All other encodings are keys, including authored NaN payloads. A
+// round trip through K f64 would canonicalize those payloads.
 @export_abi
 pub fn la_txn_calc_px(px,fraction: u64) -> u64:
-	facets fuel
-	var rows: FixedArray[u32, 7]=fixed_new()
-	var expr: FixedArray[u32, 7]=fixed_new()
-	expr[0]=as_u32(px)
-	expr[1]=as_u32(px>>32)
-	expr[2]=as_u32(fraction)
-	expr[3]=as_u32(fraction>>32)
-	var table=LaCalcTable(count: 0, compare: false)
-	let _=la_layout_job_intern_calc(edit table:, edit rows: rows.as_mut_slice(), expr: expr.as_slice())
-	return la_graph_pair(hi: rows[1], lo: rows[0])
+	if (fraction&0x7fffffffffffffff)==0x7ff0000000000000: return 0x7ff8000000000000
+	return px
 
 fn la_layout_job_intern_calc_value(edit table: LaCalcTable, edit rows: Slice[u32], program: Slice[u32]) -> LaCalcResult:
 	facets fuel

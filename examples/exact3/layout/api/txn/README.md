@@ -131,11 +131,13 @@ still link the ordinary K archive. The release probes inspect the
 symbols of each executable separately. Wasm uses the lead's bulk-memory
 wrapper and a 1 MiB stack for replay. The group introduces no arithmetic
 on f32 literals. Calculation keys are input bits, including signed zeros.
-These vectors contain no computed NaN result.
+The calculation harness compares 1,048,576 insertions against the
+pinned CalcTable, retaining the input bits of authored NaNs. The
+infinite-fraction case is the only one that generates a NaN.
 
-The fifteen entries in SOURCES contain 1,868 K lines. Local scaffolding
-has 1,046 K test lines, 14 K reproducer lines, 163 Rust harness and
-benchmark lines, 672 Rust adapter lines, 632 Python adapter lines, 549
+The fifteen entries in SOURCES contain 2,009 K lines. Local scaffolding
+has 1,277 K test lines, 14 K reproducer lines, 208 Rust harness and
+benchmark lines, 734 Rust adapter lines, 678 Python adapter lines, 580
 other Python lines, 17 C lines, 14 JavaScript lines and 19 shell lines.
 Counts include blanks and comments. Generated bindings, committed data
 and the other groups' producer bridges are excluded.
