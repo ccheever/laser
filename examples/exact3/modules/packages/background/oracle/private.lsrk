@@ -145,3 +145,8 @@ pub fn test_bg_missing_head() -> bool:
 	var r: FixedArray[u8, 32]=fixed_new()
 	let m=bg_concat(edit r: r.as_mut_slice(), p: 0, left: b"", at: 0, pop: false, right: b"[[5,7]]", other: 0)
 	return gr_eq(a: r.as_slice().take(m), b: b"[[5,7]]")
+
+pub fn test_bg_invalid_tail() -> bool:
+	let g=b"\x09\x00\x00\x00net.fetch\x05\x00\x00\x00https\x0b\x00\x00\x00api.example\xbb\x01\x00\x00"
+	if bg_redirect(g:, urls: b"\x15\x00\x00\x00https://api.example/x")!=0: return false
+	return bg_redirect(g:, urls: b"\x15\x00\x00\x00https://api.example/\xff")==1
