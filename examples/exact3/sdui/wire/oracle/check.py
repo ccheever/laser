@@ -39,7 +39,7 @@ run(2,"bash","oracle/record.sh",cwd=root)
 rec,_=run(2,"python3","oracle/vectors.py",cwd=root)
 rec.update(json.loads((s/"counts.json").read_text()))
 files=(root/"order").read_text().split()
-extra=["oracle/replay.lsrk",s/"replay.lsrk"]
+extra=["oracle/replay.lsrk","oracle/private.lsrk","oracle/committed.lsrk"]
 code="\n".join(Path(x).read_text() for x in files)
 tests="\n".join(Path(x).read_text() for x in extra)
 (s/"wire.lsrk").write_text(code+"\n"+tests)
