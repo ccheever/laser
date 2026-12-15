@@ -24,8 +24,9 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine"]
+entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline"]
 module_paths = {k:k.replace("_","/")+".rs" for k in entries}
+module_paths["engine_first_frame"]="engine/first_frame.rs"
 color_math = ["vendor/color/"+f for f in ("common","math","trig")]
 color = ["vendor/color/"+Path(f).stem for f in Path("vendor/color/join").read_text().split()]
 num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","digits","text","utf8")]
@@ -148,6 +149,12 @@ def engine_cases():
 def vectors(entry, lib):
     if entry=="engine_slots":
         raw=internal_cases()
+    elif entry=="engine_animate":
+        from players import probe
+        raw=probe(workspace("players")/"motion",cargo)
+    elif entry=="engine_clock":
+        from playback import probe
+        raw=probe(workspace("playback")/"motion",cargo)
     elif entry=="engine":
         raw=engine_cases()
     else:
@@ -187,7 +194,7 @@ def harvest():
     tests = 'const MOTION_VELOCITY_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/"velocity.lsrk").read_text()
 
 
-    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:] if entry not in ("color_css","animation_schedule")}}
+    return {"velocity":tests, **{entry:vectors(entry,lib) for entry in entries[1:] if entry not in ("color_css","animation_schedule","engine_first_frame","engine_schedule","engine_timeline")}}
 
 
 def verify(src, arch):
@@ -239,7 +246,12 @@ def replay(body):
         mutations = list(csv.reader(f,delimiter="\t"))
     def refuse(row):
         entry, label, before, after = row
+        playback=["engine_first_frame","engine_schedule","engine_clock"]
+        playback_deps=["vendor/base/text"]+num+color+["velocity","word","easing","math","spring","property","transition","animation"]
         deps = {
+            "engine_animate": playback_deps+["engine_slots","engine_first_frame","engine_clock","engine_timeline"],
+            "engine_timeline": playback_deps+["engine_slots","engine_first_frame","engine_clock","engine_animate"],
+            **{e:playback_deps+[f for f in playback if f!=e] for e in playback},
             "velocity": [], "word": num, "math": color_math,
             "easing": num+["velocity","word"],
             "spring": num+color_math+entries[:4],
@@ -261,7 +273,7 @@ def replay(body):
         original=source([entry])
         assert original.count(before)==1 and before!=after, (entry,label)
         mutant = d/("mutant_"+entry+"_"+label+".lsrk")
-        replay_case=cases[{"color_css":"color","animation_schedule":"animation","engine_index":"engine"}.get(entry,entry)]
+        replay_case=cases[{"color_css":"color","animation_schedule":"animation","engine_index":"engine","engine_first_frame":"engine_clock","engine_schedule":"engine_clock","engine_timeline":"engine_animate"}.get(entry,entry)]
         mutant.write_text(source(deps+["types"])+original.replace(before,after)+replay_case)
         v = json.loads(call(laser,"test",mutant,"--json",reject=True))
         assert v["failed"]>0 and v["arms"]==arms and not v["ok"], (label, v)
@@ -369,6 +381,7 @@ def engine_adapter(original,impl):
     head+=original[original.index("/// One process-unique"):original.index("// Engine keys")]
     head+=original[original.index("/// The motion state of every node"):original.index("impl Engine {")]
     head=head.replace("HashSet<(u64, Property), BuildHasherDefault<SlotHasher>>","Set<(u64, Property)>").replace("BTreeSet<","Set<").replace("BTreeMap<","Table<")
+    if "engine_animate" in entries: head=head.replace("lowered: [bool; Property::SLOTS]","lowered: u32")
     assert "fn " not in head
     return impl.replace("// DECLARATIONS",head).replace("// INDEX",(adapt/"engine_index.rs").read_text()).replace("// ROWS",(oracle/"engine_rows.rs").read_text())
 
@@ -383,6 +396,10 @@ def integrate():
         impl=(adapt/(entry+".rs")).read_text()
         if entry=="engine_links": impl=link_adapter(original,impl)
         if entry=="engine": impl=engine_adapter(original,impl)
+        if entry=="engine_timeline":
+            impl=impl.replace("// DECLARATIONS",original[original.index("/// What a consumer"):original.index("/// The timelines, in declaration order")])
+        if entry=="engine_animate":
+            impl=impl.replace("// DECLARATIONS",original[original.index("/// One animation playing"):original.index("impl AnimationPlay {")])
         if entry=="animation":
             decl=original[original.index("mod parse;"):original.index("impl Direction")]
             for name,following in [("pub struct Keyframe {","impl Keyframe {"),
