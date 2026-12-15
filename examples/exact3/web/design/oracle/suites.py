@@ -61,6 +61,19 @@ def control():
         if extra:
             execute('control-web',False,extra=extra+['--','--exact',*names])
 
+def diagnostics(run):
+    if not run.get('output'): return {}
+    text=(root/run['output']).read_text()
+    # Compare after excluding per-run details. Never edit captured blocks.
+    text=re.sub(r'\$TMPDIR/\.tmp[a-zA-Z0-9]{6}/','$TMPDIR/.tmp/',text)
+    text=re.sub(r'(?m)^\(fail\) \(unnamed\) \[[0-9.]+ms\]$','(fail) (unnamed) [elapsed]',text)
+    rows={}
+    for name,raw in re.findall(r'^---- (\S+) stdout ----\n(.*?)(?=^---- |\Z)',text,re.M|re.S):
+        rows[name]='\n'.join(line for line in raw.splitlines()
+                              if not line.startswith('note: run with `RUST_BACKTRACE=1`')
+                              and line.strip()!='Blocking waiting for file lock on package cache').strip()
+    return rows
+
 def compare():
     result={name:read(name) for name in ['reference','linked','dependent','linked-web',
             'linked-forma','extended-unit','capture-linked','capture-stock','stock-dependent','bypass']}
@@ -71,6 +84,10 @@ def compare():
         first,second=result[a],result[b]
         first['only_linked']=sorted(set(first['failures'])-set(second['failures']))
         first['only_stock']=sorted(set(second['failures'])-set(first['failures']))
+        x,y=diagnostics(first),diagnostics(second)
+        common=x.keys()&y.keys()
+        first['matching_diagnostics']=sum(x[k]==y[k] for k in common)
+        first['changed_diagnostics']=sorted(k for k in common if x[k]!=y[k])
     pinned=(root/'oracle/calls.tsv').read_bytes()
     assert pinned==(work/'capture-stock.tsv').read_bytes()
     assert pinned==(work/'capture-linked.tsv').read_bytes()

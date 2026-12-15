@@ -199,3 +199,31 @@ keyboard fixture, the reference server test and the routes line ceiling.
 The no-network sandbox also prevents some web fixtures from opening
 their local listeners. Local files under the test workspace have no
 Git index. Two omitted-publication tests try to list tracked inputs.
+
+## Gate decision
+
+[observed] Across 88 web targets the broad link passed 1,038 tests,
+failed 46 and ignored 250. The totals use the final harness summary
+per target so nested test processes are counted once. All 46 failures
+were reproduced by stock Rust under the same no-network sandbox using
+the original 24 affected test targets and exact test names. All 46
+diagnostics match after accounting for scratch names, thread numbers,
+backtrace hints, Cargo cache locks and the elapsed time in one browser
+hook timeout (60,002.25 ms and 60,002.09 ms). See the two captures
+[linked](oracle/failures/linked-web.txt) and
+[stock](oracle/failures/control-web.txt). Only failed web cases were run
+as controls. The comparison does not establish full equivalence.
+
+[observed] The standalone verification approved 208 of 341 design
+sites. The two native archives used for Rust integration include sibling
+code. The broad link had 2,368 approved and 1,426 residual sites. The
+extended link had 3,456 approved and 2,713 residual sites. All residual
+checks stay active. The combined evidence gate exits 1 with the message
+“Integrated Rust suites failed. See evidence.json and oracle/failures.”
+
+[inferred] Keep tokens.rs partial at rung 1. Generating private answers
+from the corresponding Rust functions gives useful differential tests,
+but full publication calls are native only and the bridge retains Rust
+behavior. Both test files have been replayed on the live K link. Neither
+receives integrated credit. The planned handoff is blocked on ownership
+of the whole graph and unchanged test failures. Keep shipping Rust.
