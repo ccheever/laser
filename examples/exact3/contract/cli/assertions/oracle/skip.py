@@ -4,6 +4,9 @@ import re
 
 REPLACEMENTS={
     'cli_machine':'answer[2] ^= 1;',
+    'cli_constant':'reply[0] ^= 1;',
+    'cli_query_sources':'files[0] ^= 1;',
+    'cli_query_overlay':'held[3] ^= 1;',
     'cli_report':'dst[1] ^= 1;',
 }
 

@@ -20,10 +20,8 @@ def install(work,rust):
     write('route_pages',(here/'pages.rs').read_text())
     vn=splice(read('vnext'),'pub(crate) fn format_value','fn eval_code','format.rs')
     vn+='\n'+(here/'value.rs').read_text()+'\n'+(here/'payload.rs').read_text()
-    vn=vn.replace('name == "#locale" || name == "#format"','cli_k::cli_assert_slot(name.as_bytes()).unwrap()')
-    vn=vn.replace('pub(crate) derive_cache: BTreeMap<u32, Value>,','index: Vec<u32>, derive_cache: Payloads,')
-    vn=vn.replace('derive_cache: BTreeMap::new(),','index: vec![0;plan.derives.len()+1], derive_cache: Payloads::new(plan.derives.len()),')
-    vn=splice(vn,'    fn derive(&mut self','    fn executable','derive.rs')
+    vn=splice(vn,"pub(crate) struct PureAssertScope","    fn executable","derive.rs")
+    vn=vn.replace("self.sources.paths().get(span.source_id as usize)?","&self.sources.paths()[source_id(self.sources,2,span.source_id)?]")
     vn=vn[:vn.index('fn eval_code')]+vn[vn.index('pub(crate) fn assert_err'):]
     vn=splice(vn,'/// Evaluate all top-level','/// Export all source-resident','asserts.rs')
     vn=splice(vn,'pub fn previews_json','/// Answer','preview.rs')

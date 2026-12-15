@@ -64,3 +64,66 @@ pub fn test_cli_report_capacity() -> bool:
 		if i==3 or i==5 or i==7 or i==8: id=2
 		if dst[0]!=1 or dst[1]!=id or dst[2]!=20 or dst[3]!=10 or dst[4]!=4294967295 or dst[5]!=0: return false
 	return true
+
+pub fn test_cli_constant_memo() -> bool:
+	facets no_gc, fuel
+	var memo: FixedArray[u32,7]=fixed_new()
+	var reply: FixedArray[u32,2]=fixed_new()
+	let none: u32=4294967295
+	if not cli_constant(op: 0,index: 1,code: 2,pc: 7,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	if not cli_constant(op: 1,index: 1,code: 2,pc: 7,name: b"#locale",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	if reply[0]!=4 or reply[1]!=2: return false
+	if not cli_constant(op: 1,index: 1,code: 2,pc: 7,name: b"#local",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	if reply[0]!=1 or reply[1]!=7: return false
+	for i in 0..<2:
+		if not cli_constant(op: 2,index: i,code: none,pc: 7,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+		if reply[0]!=2 or reply[1]!=none: return false
+		if not cli_constant(op: 3,index: i,code: 5,pc: 7,name: b"@data_x",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+		if reply[0]!=4 or reply[1]!=5: return false
+		if not cli_constant(op: 4,index: i,code: 5,pc: 7,name: b"",success: false,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+		if reply[0]!=1 or reply[1]!=7 or memo[2]!=i: return false
+		if not cli_constant(op: 4,index: i,code: 5,pc: 7,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+		if reply[0]!=0 or reply[1]!=i or memo[2]!=i+1: return false
+		if not cli_constant(op: 2,index: i,code: none,pc: 7,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+		if reply[0]!=0 or reply[1]!=i: return false
+	if cli_constant(op: 4,index: 2,code: 0,pc: 0,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	if not cli_constant(op: 4,index: 1,code: 0,pc: 0,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	return memo[2]==2 and reply[1]==1
+
+pub fn test_cli_overlay_lease() -> bool:
+	facets no_gc, fuel
+	var held: FixedArray[u32,5]=fixed_new()
+	if not cli_query_overlay(op: 9,key: 1,raw: 0,text: 0,edit held: held.as_mut_slice()): return false
+	if cli_query_overlay(op: 5,key: 1,raw: 0,text: 0,edit held: held.as_mut_slice()): return false
+	if not cli_query_overlay(op: 4,key: 2,raw: 1,text: 3,edit held: held.as_mut_slice()): return false
+	if held[0]!=1 or held[1]!=2 or held[2]!=3 or held[3]!=3 or held[4]!=2: return false
+	if not cli_query_overlay(op: 5,key: 2,raw: 6,text: 4,edit held: held.as_mut_slice()): return false
+	if held[3]!=3: return false
+	if not cli_query_overlay(op: 9,key: 6,raw: 1,text: 4,edit held: held.as_mut_slice()): return false
+	if held[3]!=3: return false
+	if cli_query_overlay(op: 9,key: 6,raw: 7,text: 4,edit held: held.as_mut_slice()): return false
+	if not cli_query_overlay(op: 5,key: 1,raw: 1,text: 4,edit held: held.as_mut_slice()): return false
+	return held[3]==4 and held[4]==1
+
+pub fn test_cli_query_resolve() -> bool:
+	facets no_gc, fuel
+	var paths: FixedArray[u32,2]=fixed_new()
+	var locations: FixedArray[u32,6]=fixed_new()
+	var files: FixedArray[u32,3]=fixed_new()
+	paths[0]=23
+	paths[1]=19
+	locations[0]=1
+	locations[1]=9
+	locations[3]=4294967295
+	locations[4]=8
+	locations[5]=12
+	if not cli_query_sources(op: 0,source: 1,paths: paths.as_slice(),locations: locations.as_slice(),edit files: files.as_mut_slice()): return false
+	if files[0]!=1: return false
+	if not cli_query_sources(op: 2,source: 1,paths: paths.as_slice(),locations: locations.as_slice(),edit files: files.as_mut_slice()): return false
+	if files[0]!=19: return false
+	if cli_query_sources(op: 2,source: 2,paths: paths.as_slice(),locations: locations.as_slice(),edit files: files.as_mut_slice()): return false
+	if not cli_query_sources(op: 1,source: 0,paths: paths.as_slice(),locations: locations.as_slice(),edit files: files.as_mut_slice()): return false
+	if files[0]!=19 or files[1]!=23 or files[2]!=12: return false
+	locations[5]=4294967295
+	if cli_query_sources(op: 1,source: 0,paths: paths.as_slice(),locations: locations.as_slice(),edit files: files.as_mut_slice()): return false
+	return files[2]==12

@@ -1,6 +1,10 @@
+from "pure_scope.lsrk" import cli_pure_new, cli_pure_slot
+from "pure_cache.lsrk" import CliPureMemo, cli_pure_cached, cli_pure_probe, cli_pure_complete
+from "context.lsrk" import CliOverlay, cli_context_empty, cli_overlay_set, cli_held_contract_text
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table, cli_source_append, cli_source_resolve, cli_source_unit
 from "scenario.lsrk" import CliScenarioCell, CliPureScenario, cli_scenario_new, cli_scenario_add, cli_scenario_find, cli_scenario_action, cli_scenario_recompute, cli_scenario_next, cli_scenario_derived, cli_scenario_publish
 from "scenario_scope.lsrk" import CliPureQuery, CliPureAnswer, cli_scenario_dispatch
-from "shared.lsrk" import CliCompileError
+from "shared.lsrk" import CliCompileError, CliCompileCx, CliPureAssertScope, CliResult, CliRange, CliSpan, CliRelatedLocation
 from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
 
 // The provider lends name/owner/code triples, slots first. An arena
@@ -90,13 +94,134 @@ pub fn cli_report(kind, code, span, message, limit: u32, edit dst: Slice[u32]) -
 	facets no_gc, fuel
 	if span==CLI_ABSENT or message==CLI_ABSENT: return false
 	var id=code
-	if kind!=0: return false
+	if kind>1: return false
+	if kind==1 and (code==0 or code>3): return false
 	if kind==0:
 		id=4
 		if code==1: id=3
 		if code==3 or code==5 or code==7 or code==8: id=2
 	var rows: Arena[CliCompileError]=arena_new(0)
 	let batch=cli_diagnostics(rows,limit)
+	var first: u32=0
+	if kind!=0:
+		first=message
+		if first>=dst.len/6: return false
+		for i in 0..<first:
+			let at=i*6
+			let old=CliCompileError(pass: dst[at],id: dst[at+1],message: dst[at+2],span: dst[at+3],file: dst[at+4],related: dst[at+5])
+			if not cli_diagnostic_push(edit rows:,batch:,row: old): return false
 	let row=cli_diagnostic(phase: 1,id:,message:,span:,file: CLI_ABSENT,related: 0)
 	if not cli_diagnostic_push(edit rows:,batch:,row:): return false
-	return cli_diagnostic_write(rows:,batch:,index: 0,edit dst:)
+	return cli_diagnostic_write(rows:,batch:,index: first,edit dst: dst.tail_mut(6*first))
+
+// Memo IDs index a separate K payload bank. A scope starts with its
+// own empty loan. Only a successful completion publishes a new ID.
+// Reply status 0 value, 1 malformed, 2 cache miss, 4 evaluate code.
+@export_abi
+pub fn cli_constant(op, index, code, pc: u32, name: Slice[u8], success: bool, edit memo: Slice[u32], edit reply: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if memo.len<3 or reply.len<2 or op>4: return false
+	if op==0:
+		let initial=cli_pure_new(plan: 0,cache: 0)
+		memo[0]=initial.plan
+		memo[1]=initial.derive_cache
+		memo[2]=0
+		reply[0]=0
+		reply[1]=0
+		return true
+	let n=memo[2]
+	if n>(memo.len-3)/2: return false
+	let scope=CliPureAssertScope(plan: memo[0],derive_cache: memo[1])
+	var entries: Arena[CliPureMemo]=arena_new(0)
+	for i in 0..<n:
+		let old=CliPureMemo(plan: scope.plan,cache: scope.derive_cache,index: memo[3+2*i],value: memo[4+2*i])
+		if not entries.push(old): return false
+	if op==1 or op==3:
+		var result=CliResult(status: 0,value: 0,progress: 0,remaining: 0)
+		if op==1: result=cli_pure_slot(name:,code:,pc:)
+		else: result=cli_pure_probe(entries:,scope:,index:,name:,code:,pc:)
+		reply[0]=result.status
+		reply[1]=result.value
+		return true
+	let value=cli_pure_cached(entries,scope,index)
+	if op==2:
+		reply[0]=0
+		if value==CLI_ABSENT: reply[0]=2
+		reply[1]=value
+		return true
+	var id=value
+	if value==CLI_ABSENT: id=n
+	if not cli_pure_complete(edit entries:,scope:,index:,value: id,success:):
+		reply[0]=1
+		reply[1]=pc
+		return not success
+	if entries.len>(memo.len-3)/2: return false
+	if id>=entries.len: return false
+	let row=entries.at(id)
+	memo[3+2*id]=row.index
+	memo[4+2*id]=row.value
+	memo[2]=entries.len
+	reply[0]=0
+	reply[1]=row.value
+	return true
+
+// One stdin source has two path loans. The same row represents both
+// keys. The loader gets the aliases only after the canonical lookup.
+@export_abi
+pub fn cli_query_overlay(op, key, raw, text: u32, edit held: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if held.len<5 or key==CLI_ABSENT or raw==CLI_ABSENT or text==CLI_ABSENT: return false
+	let cx=cli_context_empty(0)
+	var overlays: Arena[CliOverlay]=arena_new(0)
+	if op==4 or (op==5 and key==raw):
+		if not cli_overlay_set(edit overlays:,store: cx.contract_overlays,raw:,key:,text:): return false
+		let row=overlays.at(0)
+		held[0]=row.raw
+		held[1]=row.key
+		held[2]=row.text
+		held[3]=cli_held_contract_text(overlays:,store: cx.contract_overlays,key: key)
+		held[4]=1
+		if row.raw!=row.key: held[4]=2
+		return true
+	if op!=5 and op!=9: return false
+	if held[4]==0: return op==9
+	if not overlays.push(CliOverlay(store: cx.contract_overlays,raw: held[0],key: held[1],text: held[2])): return false
+	if op==9: held[3]=cli_held_contract_text(overlays:,store: cx.contract_overlays,key: key)
+	if held[3]==CLI_ABSENT: held[3]=cli_held_contract_text(overlays:,store: cx.contract_overlays,key: raw)
+	return held[3]!=CLI_ABSENT
+
+// Path IDs are relative to the borrowed Sources. Each location is a
+// pair of source ID and optional file ID. Explicit related paths live
+// after the provider's path range. Operation 0 selects recovery text.
+@export_abi
+pub fn cli_query_sources(op, source: u32, paths, locations: Slice[u32], edit files: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if files.len==0: return false
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	for i in 0..<paths.len:
+		let unit=CliSourceUnit(path: paths[i],origin: i,home: CLI_ABSENT,digest: i,text: i)
+		if not cli_source_append(edit units:,edit table:,unit:): return false
+	if op==0 or op==2:
+		if source>=table.count: return false
+		let unit=cli_source_unit(units,table,source)
+		files[0]=unit.text
+		if op==2: files[0]=unit.path
+		return true
+	let n=locations.len/2
+	if op!=1 or n==0 or locations.len%2!=0 or n>files.len: return false
+	var spans: Arena[CliSpan]=arena_new(0)
+	var lists: Arena[CliRange]=arena_new(0)
+	var related: Arena[CliRelatedLocation]=arena_new(0)
+	for i in 0..<n:
+		let span=CliSpan(line: 0,col: 0,end_col: 0,source_id: locations[2*i],expression: CLI_ABSENT)
+		if not spans.push(span): return false
+		if i!=0:
+			let note=CliRelatedLocation(span: i,file: locations[2*i+1],note: i)
+			if not related.push(note): return false
+	if not lists.push(CliRange(start: 0,end: related.len)): return false
+	var error=cli_diagnostic(phase: 0,id: 0,message: 0,span: 0,file: locations[1],related: 0)
+	if not cli_source_resolve(units:,table:,spans:,lists:,edit related:,edit error:): return false
+	files[0]=error.file
+	for i in 0..<related.len: files[i+1]=related.at(i).file
+	return true

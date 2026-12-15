@@ -9,7 +9,7 @@ CASES = {
               ['cl_compile_route_pages_plan','cli_pages_step','cli_pages_diagnostic','cli_page_list','cli_page_lease']),
     'cache': ('tests/it/main.rs',
               'static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why',
-              ['cli_assert_cache','cli_pages_step','cli_why_step']),
+              ['cli_constant','cli_pages_step','cli_why_step']),
     'snapshot': ('unittests src/lib.rs',
                  'assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes',
                  ['cli_machine',
@@ -21,7 +21,7 @@ CASES = {
     'preview': ('tests/vnext/main.rs','compile_assert_holes_previews_capabilities',
                 ['cli_previews_json','cli_why_blast','cli_why_select','cli_why_refs']),
     'query': ('tests/vnext/main.rs','llp1223_003::llp1223_multifile_why_and_verified_previews',
-              ['cli_why_step','cli_link_index','cli_link_query']),
+              ['cli_why_step','cli_query_overlay','cli_query_sources','cli_link_index','cli_link_query']),
 }
 
 def link_source(work,bindings):
@@ -79,7 +79,7 @@ def controls(work,env,report,run,results):
         if case in seen: continue
         name=case.split('::')[-1]
         required={
-            'seeded_static_data_root_state_init_never_uses_late_or_load_derive':['cli_assert_cache','cli_payload_put'],
+            'seeded_static_data_root_state_init_never_uses_late_or_load_derive':['cli_constant','cli_payload_put'],
             'seeded_static_data_multifile_use_source_graph_and_1000_record_sharing':['cli_pages_step'],
             'seeded_pure_pages_non_empty_closed_domain_parity_in_runner_and_core_route':['cli_pages_step'],
             'check_refuses_overlapping_siblings':['cli_pages_step'],

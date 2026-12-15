@@ -75,7 +75,7 @@ def prepare():
     from join import stage_shared
     stage_shared(root,work)
     shutil.copyfile(root/'payload_rows.lsrk',work/'payload_rows.lsrk')
-    for p in ('seams_test.lsrk','leases_test.lsrk','links_test.lsrk','adapter/payload.rs','payload.js','payload_test.lsrk','selection_test.lsrk','matches_test.lsrk','adapter/refs_input.rs','turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
+    for p in ('shared_cases.rs','seams_test.lsrk','leases_test.lsrk','links_test.lsrk','adapter/payload.rs','payload.js','payload_test.lsrk','selection_test.lsrk','matches_test.lsrk','adapter/refs_input.rs','turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
         shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)
@@ -109,6 +109,24 @@ use std::rc::Rc;
 use contract_syntax::{Expr,Component,Span};
 use contract::CompileError;
 """
+    # Keep the private reference methods intact. Only the unrelated
+    # source-loader and session fields are excluded from these owners.
+    source=(cli/'src/sources.rs').read_text()
+    cx=(cli/'src/cx.rs').read_text()
+    original+="""mod pinned {
+use super::*;
+use std::path::{Path,PathBuf};
+use exact_core_eval::Scope as EvalScope;
+pub struct Paths {pub paths: Vec<PathBuf>}
+impl Paths {
+"""
+    original+=source[source.index('    pub(crate) fn path(&self, span:'):source.index('/// Check authored component')]
+    original+="""
+pub struct Overlays {pub contract_overlays:BTreeMap<PathBuf,std::sync::Arc<str>>}
+impl Overlays {
+"""
+    original+=cx[cx.index('    pub(crate) fn held_contract_text'):cx.index('    /// Look up an overlaid Contract source text by path')]
+    original+='}\n'+vn[vn.index('pub(crate) struct PureAssertScope'):vn.index('/// Format an')]+ '}\n'
     original+=vn[vn.index('pub(crate) fn assert_err'):vn.index('/// Evaluate all top-level')]
     original+=vn[vn.index('fn collect_action_footprint('):]
     original+=scenario[scenario.index('const MAX_ASSERT'):scenario.index('/// Evaluate every')]

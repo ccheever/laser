@@ -13,6 +13,15 @@ For now K stores the phase, cursor and value selections in a word loan
 between calls. The VM still needs the actual typed plan, executable
 steps, trap conversion and Value::conforms. The checked one-use
 wrapper provider is still missing.
+The shared context suffices for the two path aliases. To remove the
+remaining Rust context conversion, the source loader needs to accept
+CliCompileCx and its CliOverlay store directly for load_partial_in
+and read_all_in and return the parsed file, types and source leases.
+The shared source table resolves diagnostics. It does not publish
+ASTs or a typed partial graph. For PureAssertScope the shared query
+and memo operations suffice. Execution still requires a K plan and
+evaluator supporting nested requests and typed results.
+
 The exported functions here are
 scalar queries, synchronous writers and request cursors over borrowed
 evaluator and syntax data. They can run independently. The whole-plan passes in PLAN.md still
