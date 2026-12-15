@@ -383,6 +383,7 @@ fn gmsh_transfer_edges() -> bool:
 fn replay_gmsh_producer(d: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if not gmsh_sorted_claims(): return false
+	if not gmsh_merge_edges(): return false
 	if not gmsh_transfer_edges(): return false
 	if not gmsh_projection(): return false
 	if not gmsh_preflight_edges(): return false
@@ -507,3 +508,17 @@ fn gmsh_sorted_claims() -> bool:
 	let second=gmsh_link(edit work: scratch, head: 4, slot: 2)
 	let third=gmsh_link(edit work: scratch, head: 4, slot: 0)
 	return scratch[4]==1 and scratch[0]==2 and scratch[1]==3 and scratch[2]==0
+
+// Interleaved runs [a,c] and [b,d] exhaust the left run after b.
+// The unpaired z starts beyond the last complete pair of width two.
+fn gmsh_merge_edges() -> bool:
+	facets no_gc, fuel
+	let data=b"\x01\x00\x00\x00a\x01\x00\x00\x00c\x01\x00\x00\x00b\x01\x00\x00\x00d\x01\x00\x00\x00z"
+	var buf: FixedArray[u32,10]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	let scratch=buf.as_mut_slice()
+	let rows=empty.as_mut_slice()
+	if gmsh_tokens(pool: data, edit rows: rows.take_mut(0), edit work: scratch.take_mut(0))!=0: return false
+	for i in 0..<5: scratch[i]=i*5
+	let sorted=gmsh_sort(pool: data, n: 5, stride: 5, edit work: scratch)
+	return scratch[0]==0 and scratch[1]==10 and scratch[2]==5 and scratch[3]==15 and scratch[4]==20

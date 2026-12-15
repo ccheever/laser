@@ -47,3 +47,6 @@ vertex-window	count>geometry.len/16	count>=geometry.len/16
 skip-first-extreme	for vertex in start..<end:	for vertex in start+1..<end:
 first-colour	vertices[indices[start]].colour	vertices[indices[end-1]].colour
 tint-divisor	/130050	/130051
+merge-tail	if mid>n: mid=n	if false: mid=n
+merge-exhausted	a<mid and gmsh_compare	a<=mid and gmsh_compare
+empty-keys	if n==0: return 0\n\tlet stride=pool.len/4	if false: return 0\n\tlet stride=pool.len/4

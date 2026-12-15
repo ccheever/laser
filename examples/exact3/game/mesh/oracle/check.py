@@ -172,6 +172,7 @@ def replay(code):
     killed=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
         tag,a,b=line.split("\t")
+        a,b=(s.replace(r"\n", "\n").replace(r"\t", "\t") for s in (a,b))
         assert code.count(a)==1,a
         (work/"mutant.lsrk").write_text(tests.replace(a,b,1))
         m=run(laser,"test","mutant.lsrk",allow=True)
