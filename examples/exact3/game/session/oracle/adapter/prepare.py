@@ -200,8 +200,12 @@ section(elapsed,'        // The frame belongs','\n    }','''
         let mut state=session_k::ffi::GsLevel{
             elapsed:level.elapsed_ns,position:level.position,phase:level.phase as u32
         };
+        let mut malformed=None;
         let rows:Vec<_>=input.messages().iter().flat_map(|msg|match msg.topic.as_str(){
-            "elapsed"=>msg.value::<u64>().map(|n|[1,n]).unwrap_or([7,0]),
+            "elapsed"=>match msg.value::<u64>(){
+                Ok(n)=>[1,n],
+                err@Err(_)=>{malformed.get_or_insert(err); [7,0]}
+            },
             "last-pickup"=>[2,0],"gate-open"=>[3,0],"enter-exit"=>[4,0],
             "next"=>[5,0],"restart"=>[6,0],_=>[0,0]
         }).collect();
@@ -213,7 +217,10 @@ section(elapsed,'        // The frame belongs','\n    }','''
         match n {
             u32::MAX=>panic!("invalid level message buffer"),
             4294967294=>panic!("attempt to add with overflow"),
-            4294967293=>panic!("invalid elapsed payload"),
+            4294967293=>{
+                malformed.expect("missing elapsed decode result").unwrap();
+                unreachable!()
+            },
             _=>level.splits.extend_from_slice(&splits[..n as usize]),
         }''')
 section(elapsed,'        if let Some(previous) = self.previous.replace(now_ns)', '        let (ticks, _) = self.clock.due','''

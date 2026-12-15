@@ -1,0 +1,102 @@
+fn fx_simple_case(op: u32, d,e: Slice[u32]) -> bool:
+	facets fuel
+	if op<7:
+		var q: FixedArray[u32,4]=fixed_new()
+		if op==0 and d[2]!=2:
+			var start: FixedArray[u32,8]=fixed_new()
+			start[2]=2
+			let _=fx_i_gate(op:, d: start.as_slice(), edit q: q.as_mut_slice())
+			if q[0]!=2: return false
+		let _=fx_i_gate(op:, d:, edit q: q.as_mut_slice())
+		for i in 0..<4:
+			if q[i]!=e[i]: return false
+		return true
+	if op==7:
+		var q: FixedArray[u32,28]=fixed_new()
+		let _=fx_i_metrics(d:, edit q: q.as_mut_slice())
+		for i in 0..<e.len:
+			if q[i]!=e[i]: return false
+		return true
+	if op==8:
+		var q: FixedArray[u32,64]=fixed_new()
+		let _=fx_i_child(d:, edit q: q.as_mut_slice())
+		for i in 0..<e.len:
+			if q[i]!=e[i]: return false
+		return true
+	if op>=10 and op<=14:
+		var q: FixedArray[u32,20]=fixed_new()
+		let _=fx_i_line(d:, edit q: q.as_mut_slice())
+		for i in 0..<e.len:
+			if q[i]!=e[i]: return false
+		return true
+	if op==9:
+		var q: FixedArray[u32,61]=fixed_new()
+		let _=fx_i_natural(d:, edit q: q.as_mut_slice())
+		for i in 0..<e.len:
+			if q[i]!=e[i]: return false
+		return true
+	if op==15:
+		var q: FixedArray[u32,61]=fixed_new()
+		let _=fx_i_cross(d:, edit q: q.as_mut_slice())
+		for i in 0..<e.len:
+			if q[i]!=e[i]: return false
+		return true
+	if op==16:
+		var q: FixedArray[u32,8]=fixed_new()
+		let _=fx_i_accumulate(d:, edit q: q.as_mut_slice())
+		for i in 0..<e.len:
+			if q[i]!=e[i]: return false
+		return true
+	if op==17:
+		var q: FixedArray[u32,16]=fixed_new()
+		let _=fx_i_place(d:, edit q: q.as_mut_slice())
+		for i in 0..<e.len:
+			if q[i]!=e[i]: return false
+		return true
+	if op==18:
+		var q: FixedArray[u32,3]=fixed_new()
+		let _=fx_i_reuse(d:, edit q: q.as_mut_slice())
+		for i in 0..<e.len:
+			if q[i]!=e[i]: return false
+		return true
+	if op==19:
+		var q: FixedArray[u32,16]=fixed_new()
+		let _=fx_i_include(d:, edit q: q.as_mut_slice())
+		for i in 0..<e.len:
+			if q[i]!=e[i]: return false
+		return true
+	if op==20:
+		var q: FixedArray[u32,24]=fixed_new()
+		let _=fx_i_publish(d:, edit q: q.as_mut_slice())
+		for i in 0..<e.len:
+			if q[i]!=e[i]: return false
+		return true
+	return false
+
+@export_abi
+fn fx_replay_simple(data: Slice[u8], count: u32) -> u32:
+	facets fuel
+	var at: u32=0
+	var words: FixedArray[u32, 8192]=fixed_new()
+	for i in 0..<count:
+		var op=data.read_u32_le(at)
+		let n=data.read_u32_le(at+4)
+		let k=data.read_u32_le(at+8)
+		at=at+12
+		let total=n+k
+		if total>8192: return i+1
+		if op>=256:
+			op=op-256
+			let edits=data.read_u32_le(at)
+			at=at+4
+			for j in 0..<edits:
+				let index=data.read_u32_le(at)
+				if index>=total: return i+1
+				words[index]=data.read_u32_le(at+4)
+				at=at+8
+		else:
+			for j in 0..<total: words[j]=data.read_u32_le(at+j*4)
+			at=at+total*4
+		if not fx_simple_case(op:, d: words.as_slice().take(n), e: words.as_slice().tail(n).take(k)): return i+1
+	if at!=data.len: return count+1
+	return 0

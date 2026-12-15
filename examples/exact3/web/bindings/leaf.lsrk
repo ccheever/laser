@@ -1,0 +1,95 @@
+// The number of pushes is bounded by the 32 instruction limit. Use a
+// bit stack with a sentinel at the top so a saved branch is two words.
+fn web_bindings_arity(id: u32) -> u32:
+	if (id>=2 and id<=5) or id==46 or id==47 or id==52 or id==53: return 1
+	if id==6 or id==7 or id==49 or id==50: return 2
+	return 0
+
+fn web_bindings_scalar(bits: u64) -> u64:
+	return bits&as_u64(1)
+
+fn web_bindings_depth(bits: u64) -> u32:
+	facets fuel
+	var x=bits
+	var n: u32=0
+	while x>1:
+		x=x>>1
+		n+=1
+	return n
+
+@export_abi
+pub fn web_bindings_scalar_leaf(data, slots: Slice[u8]) -> bool:
+	facets fuel
+	if data.len==0: return false
+	var r=plan_reader_new()
+	var stack: u64=1
+	var locals: u64=1
+	var saved: FixedArray[u64,32]=fixed_new()
+	var names: FixedArray[u64,32]=fixed_new()
+	var targets: FixedArray[u64,32]=fixed_new()
+	var branches: u32=0
+	var joins: u32=0
+	var count: u32=0
+	while r.pos<data.len:
+		if count==32: return false
+		count+=1
+		let ins=plan_bytecode_instructions(edit r:, data:)
+		if plan_sticky_failed(r): return false
+		let op=ins.op
+		let arg=as_u32(ins.arg0)
+		while joins!=0:
+			let target=targets[joins-1]
+			if as_u64(ins.pc)<(target>>1): break
+			joins-=1
+			if stack==1: return false
+			if web_bindings_scalar(target)==0: stack=(stack>>1)<<1
+		if op<=4 or op==47:
+			stack=(stack<<1)|as_u64(1)
+		else if op==6:
+			if arg>=slots.len: return false
+			stack=stack<<1
+			if slots[arg]<=2: stack+=1
+		else if op>=9 and op<=11:
+			stack=stack<<1
+		else if op==12 or op==5 or op==32 or op==20 or op==27:
+			if stack==1: return false
+			stack=(stack>>1)<<1
+			if op==20 or op==27: stack+=1
+		else if op>=15 and op<=28:
+			if stack<4: return false
+			if (op==21 or op==22) and (stack&as_u64(3))==0: return false
+			stack=(stack>>1)|as_u64(1)
+		else if op==30 or op==31:
+			if arg<=ins.pc or stack==1: return false
+			if op==30: stack=stack>>1
+			saved[branches]=stack
+			names[branches]=locals
+			branches+=1
+		else if op==29:
+			if arg<=ins.pc or branches==0 or stack==1: return false
+			branches-=1
+			if web_bindings_depth(stack>>1)!=web_bindings_depth(saved[branches]): return false
+			targets[joins]=(as_u64(arg)<<1)|web_bindings_scalar(stack)
+			joins+=1
+			stack=saved[branches]
+			locals=names[branches]
+		else if op==36 or op==37:
+			if stack==1: return false
+			if op==37: locals=(locals<<1)|web_bindings_scalar(stack)
+			stack=stack>>1
+		else if op==38:
+			let depth=web_bindings_depth(locals)
+			if arg>=depth: return false
+			stack=(stack<<1)|web_bindings_scalar(locals>>(depth-1-arg))
+		else if op==39:
+			if locals==1: return false
+			locals=locals>>1
+		else if op==33:
+			let arity=web_bindings_arity(arg)
+			if arity==0 or (stack>>arity)==0: return false
+			stack=((stack>>arity)<<1)|as_u64(1)
+		else if op==40:
+			if branches!=0 or joins!=0: return false
+		else:
+			return false
+	return branches==0 and joins==0

@@ -1,0 +1,152 @@
+fn web_data_decimal(edit dst: Slice[u8], at: i64, value: u32) -> i64:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	var i: u32=10
+	var n=value
+	while i>0:
+		i-=1
+		digits[i]=as_u8(48+n%10)
+		n=n/10
+		if n==0: break
+	return web_data_emit(edit dst:, at:, part: digits.as_slice().tail(i))
+
+fn web_data_value(edit dst: Slice[u8], at: i64, value: Slice[u8], index: u32, root: bool) -> i64:
+	facets no_gc, fuel
+	if root: return web_data_emit(edit dst:, at:, part: value)
+	if index==PLAN_NONE: return web_data_emit(edit dst:, at:, part: b"v")
+	let begin=web_data_emit(edit dst:, at:, part: b"v[")
+	let stop=web_data_decimal(edit dst:, at: begin, value: index)
+	return web_data_emit(edit dst:, at: stop, part: b"]")
+
+// Input triples use tags 0 primitive, 1 option, 2 list, 3 record.
+// Non-record wrappers are identity until a record or a page copy is needed.
+fn web_data_identity(types: Slice[u32], ty, depth: u32, pages: bool) -> u32:
+	facets no_gc, fuel
+	var d=depth
+	var index=ty
+	var copy=false
+	while d<=32:
+		if index>=types.len/3: return 3
+		let tag=types[index*3]
+		if tag==0:
+			if copy: return 0
+			return 1
+		if tag==3: return 0
+		if tag!=1 and tag!=2: return 3
+		if tag==2 and pages: copy=true
+		index=types[index*3+1]
+		if index==PLAN_NONE:
+			if tag==1: return 4
+			return 5
+		d+=1
+	return 2
+
+record WebDataArg:
+	ty: u32
+	index: u32
+	cursor: u32
+
+// Depth 32 is the last permitted type. One stack slot per ancestor
+// keeps the width of an admitted record independent of that depth.
+@export_abi
+pub fn web_data_encode_arg(types, fields: Slice[u32], names: Slice[u8], ty: u32, value: Slice[u8], depth: u32, pages: bool, edit dst: Slice[u8], edit detail: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if detail.len==0: return -1
+	if base_validate(value)!=as_u64(value.len): return -2
+	detail[0]=3
+	if types.len%3!=0 or fields.len%3!=0: return -3
+	var stack: FixedArray[WebDataArg,33]=fixed_new()
+	stack[0]=WebDataArg(ty:, index: PLAN_NONE, cursor: 0)
+	var top: u32=1
+	var p: i64=0
+	while top!=0:
+		if p<0: return p
+		if depth>32 or top>33-depth:
+			detail[0]=2
+			return -3
+		let root=top==1
+		let slot=top-1
+		var frame=stack[slot]
+		if frame.ty>=types.len/3: return -3
+		let tag=types[3*frame.ty]
+		let child=types[3*frame.ty+1]
+		if tag==3:
+			let n=types[3*frame.ty+2]
+			if child>fields.len/3 or n>fields.len/3-child: return -3
+			if frame.cursor==0: p=web_data_emit(edit dst:, at: p, part: b"(v=>({")
+			if frame.cursor==n:
+				p=web_data_emit(edit dst:, at: p, part: b"}))(")
+				p=web_data_value(edit dst:, at: p, value:, index: frame.index, root:)
+				p=web_data_emit(edit dst:, at: p, part: b")")
+				top-=1
+				continue
+			let i=frame.cursor
+			let f=(child+i)*3
+			let off=fields[f+1]
+			let len=fields[f+2]
+			if off>names.len or len>names.len-off: return -3
+			if i!=0: p=web_data_emit(edit dst:, at: p, part: b",")
+			p=web_data_quote(edit dst:, at: p, text: names.tail(off).take(len), slash: false)
+			p=web_data_emit(edit dst:, at: p, part: b":")
+			frame.cursor+=1
+			stack[slot]=frame
+			if top==33:
+				detail[0]=2
+				return -3
+			stack[top]=WebDataArg(ty: fields[f], index: i, cursor: 0)
+			top+=1
+			continue
+		if frame.cursor!=0:
+			if tag==1:
+				p=web_data_emit(edit dst:, at: p, part: b")(")
+				p=web_data_value(edit dst:, at: p, value:, index: frame.index, root:)
+			p=web_data_emit(edit dst:, at: p, part: b")")
+			top-=1
+			continue
+		var identity: u32=1
+		if tag!=0:
+			if tag>2: return -3
+			if child==PLAN_NONE:
+				detail[0]=tag+3
+				return -3
+			identity=web_data_identity(types:, ty: child, depth: depth+top, pages:)
+			if identity>1:
+				detail[0]=identity
+				return -3
+		if identity==1:
+			if tag==2 and pages: p=web_data_emit(edit dst:, at: p, part: b"(")
+			p=web_data_value(edit dst:, at: p, value:, index: frame.index, root:)
+			if tag==2 and pages: p=web_data_emit(edit dst:, at: p, part: b").slice()")
+			top-=1
+			continue
+		if tag==1: p=web_data_emit(edit dst:, at: p, part: b"(v=>v==null?null:")
+		else:
+			p=web_data_emit(edit dst:, at: p, part: b"(")
+			p=web_data_value(edit dst:, at: p, value:, index: frame.index, root:)
+			p=web_data_emit(edit dst:, at: p, part: b").map(v=>")
+		frame.cursor=1
+		stack[slot]=frame
+		stack[top]=WebDataArg(ty: child, index: PLAN_NONE, cursor: 0)
+		top+=1
+	return p
+
+@export_abi
+pub fn web_data_resource_row(name, initial, args, gate, decode: Slice[u8], module, page_calls, pages, reads_page: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(initial)!=as_u64(initial.len) or base_validate(args)!=as_u64(args.len): return -2
+	if base_validate(gate)!=as_u64(gate.len) or base_validate(decode)!=as_u64(decode.len): return -2
+	var p=web_data_emit(edit dst:, at: 0, part: b"{appEsm:")
+	p=web_data_quote(edit dst:, at: p, text: name, slash: false)
+	p=web_data_emit(edit dst:, at: p, part: b",")
+	if module or page_calls or (pages and reads_page): p=web_data_emit(edit dst:, at: p, part: b"afterPages:true,")
+	p=web_data_emit(edit dst:, at: p, part: b"value:")
+	p=web_data_emit(edit dst:, at: p, part: initial)
+	p=web_data_emit(edit dst:, at: p, part: b",pending:false,failed:false,failure:null,active:null,args:()=>[")
+	p=web_data_emit(edit dst:, at: p, part: args)
+	p=web_data_emit(edit dst:, at: p, part: b"],lastKey:null,seq:0,gate:")
+	p=web_data_emit(edit dst:, at: p, part: gate)
+	p=web_data_emit(edit dst:, at: p, part: b",decode:v=>")
+	p=web_data_emit(edit dst:, at: p, part: decode)
+	p=web_data_emit(edit dst:, at: p, part: b",source:")
+	p=web_data_quote(edit dst:, at: p, text: name, slash: false)
+	return web_data_emit(edit dst:, at: p, part: b"}")

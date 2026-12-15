@@ -1,0 +1,110 @@
+// Sealed hulls and meshes both start their xyz table at word eleven.
+fn p3_geo_vertex(s: Slice[u32], i: u32) -> GMV3:
+	return p3_convex_vec(s:, at: 11+3*i)
+
+fn p3_geo_slop(g: P3Geometry, s: Slice[u32], slop: f32) -> f32:
+	var limit=slop
+	let tag=p3_geo_tag(g)
+	if tag==1: limit=g.radius
+	if tag==2: limit=gm_min(a: gm_min(a: g.half.x, b: g.half.y), b: g.half.z)
+	if tag==3: limit=p3_hull_view(s).inner_radius
+	if limit<=slop or slop!=slop: return limit
+	return slop
+
+fn p3_geo_abs(v: GMV3) -> GMV3:
+	return p3_mesh_max(a: v, b: gm_v3_neg(v))
+
+fn p3_bounds(g: P3Geometry, s: Slice[u32], margin: f32) -> P3Box:
+	let tag=p3_geo_tag(g)
+	let padding=gm_v3_splat(margin)
+	let zero=gm_v3_zero()
+	if tag==1:
+		let h=p3_geo_abs(gm_v3_scale(a: g.y, k: g.half.y))
+		let d=gm_v3_add(a: h, b: gm_v3_splat(g.radius))
+		let a=gm_v3_sub(a: g.centre, b: d)
+		let b=gm_v3_add(a: g.centre, b: d)
+		return P3Box(lo: gm_v3_sub(a: p3_mesh_min(a:, b:), b: padding), hi: gm_v3_add(a: p3_mesh_max(a:, b:), b: padding))
+	var bounds=P3Box(lo: zero, hi: zero)
+	if tag==2: bounds=P3Box(lo: gm_v3_neg(g.half), hi: g.half)
+	if tag==3: bounds=p3_hull_view(s).bounds
+	if tag==4: bounds=p3_mesh_view(s).bounds
+	let mid=p3_convex_vertex(g:, v: gm_v3_scale(a: gm_v3_add(a: bounds.lo, b: bounds.hi), k: 0.5))
+	let half=gm_v3_scale(a: gm_v3_sub(a: bounds.hi, b: bounds.lo), k: 0.5)
+	let d=p3_mesh_basis_product(x: p3_geo_abs(g.x), y: p3_geo_abs(g.y), z: p3_geo_abs(g.z), v: half)
+	let radius=gm_v3_add(a: d, b: padding)
+	return P3Box(lo: gm_v3_sub(a: mid, b: radius), hi: gm_v3_add(a: mid, b: radius))
+
+fn p3_lowest(g: P3Geometry, s: Slice[u32], n: GMV3) -> f32:
+	facets fuel
+	let tag=p3_geo_tag(g)
+	if tag==0: return f32_from_bits(0x7f800000)
+	if tag==1: return gm_v3_dot(a: g.centre, b: n)-g.half.y*gm_abs(gm_v3_dot(a: g.y, b: n))-g.radius
+	let id=p3_convex_support(g:, s:, n: gm_v3_neg(n))
+	return gm_v3_dot(a: p3_convex_point(g:, s:, id:), b: n)
+
+fn p3_geo_interior(g: P3Geometry, s: Slice[u32]) -> GMV3:
+	facets fuel
+	if p3_geo_tag(g)!=3: return g.centre
+	var sum=gm_v3_zero()
+	let count=s[0]
+	for i in 0..<count:
+		sum=gm_v3_add(a: sum, b: p3_geo_vertex(s:, i:))
+	return p3_convex_vertex(g:, v: gm_v3_div(a: sum, k: f64_to_f32(u32_to_f64(count))))
+
+fn p3_geo_distance(g: P3Geometry, d, v: GMV3) -> f32:
+	return gm_v3_length(gm_v3_add(a: d, b: p3_convex_vector(g:, v:)))
+
+fn p3_geo_turn(g: P3Geometry, s: Slice[u32], centre: GMV3) -> f32:
+	facets fuel
+	let d=gm_v3_sub(a: g.centre, b: centre)
+	let tag=p3_geo_tag(g)
+	if tag==0: return 0.0
+	if tag==1:
+		let axis=gm_v3_scale(a: gm_v3_y(), k: g.half.y)
+		return gm_max(a: p3_geo_distance(g:, d:, v: axis), b: p3_geo_distance(g:, d:, v: gm_v3_neg(axis)))
+	var reach: f32=0.0
+	if tag==2:
+		if gm_v3_eq(a: g.x, b: gm_v3_x()) and gm_v3_eq(a: g.y, b: gm_v3_y()) and gm_v3_eq(a: g.z, b: gm_v3_z()):
+			return gm_v3_length(gm_v3_add(a: p3_geo_abs(d), b: g.half))
+		for i in 0..<8:
+			let v=p3_convex_local_point(g:, s:, id: i)
+			reach=gm_max(a: reach, b: p3_geo_distance(g:, d:, v:))
+		return reach
+	let count=s[0]
+	for i in 0..<count:
+		reach=gm_max(a: reach, b: p3_geo_distance(g:, d:, v: p3_geo_vertex(s:, i:)))
+	return reach
+
+record P3GeoReach:
+	core: f32
+	total: f32
+
+fn p3_geo_reach(g: P3Geometry, s: Slice[u32], centre: GMV3) -> P3GeoReach:
+	facets fuel
+	let core=p3_geo_turn(g:, s:, centre:)
+	var r: f32=0.0
+	if p3_geo_tag(g)==1: r=g.radius
+	return P3GeoReach(core:, total: core+r)
+
+fn p3_child_reach(g: P3Geometry, s: Slice[u32], local: GMPose, centre: GMV3) -> P3GeoReach:
+	facets fuel
+	let tag=p3_geo_tag(g)
+	if tag==0: return P3GeoReach(core: 0.0, total: 0.0)
+	let delta=pc_point_sub(a: pc_point_from(centre), b: pc_point_from(local.t))
+	let pivot=pc_point_sub(a: pc_rotate_unit(q: gm_q_inverse(local.q), v: delta), b: pc_point_from(g.centre))
+	var core: f64=0.0
+	var r: f64=0.0
+	if tag==2:
+		core=pc_point_length(pc_point_add(a: p3_mesh_unsigned(pivot), b: pc_point_from(g.half)))
+	else if tag==1:
+		let axis=pc_point_from(gm_v3_scale(a: gm_v3_y(), k: g.half.y))
+		let a=pc_point_length(pc_point_sub(a: axis, b: pivot))
+		let b=pc_point_length(pc_point_sub(a: pc_point_neg(axis), b: pivot))
+		core=pc_max64(a:, b:)
+		r=f32_to_f64(g.radius)
+	else:
+		let count=s[0]
+		for i in 0..<count:
+			let v=pc_point_from(p3_geo_vertex(s:, i:))
+			core=pc_max64(a: core, b: pc_point_length(pc_point_sub(a: v, b: pivot)))
+	return P3GeoReach(core: -pc_lower(-core), total: -pc_lower(-(core+r)))

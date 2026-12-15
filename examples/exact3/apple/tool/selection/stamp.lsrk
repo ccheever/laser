@@ -1,0 +1,131 @@
+// Project the validated plan once for all style requests. Core-plan
+// owns the site offsets and the 15-word binding stride. Word 7 of each
+// node is a local mark used by both the group and leaf classifiers.
+fn at_stamp_table(sites: Slice[u32], table, stride: u32, edit facts: Slice[u32]) -> bool:
+	facets fuel
+	for j in 0..<sites[table]:
+		let parent=sites[sites[table+1]+j*stride]
+		if parent==PLAN_NONE: continue
+		let n=cp_sites_node(p: sites, id: parent)
+		facts[n+7]=1
+	return true
+
+fn at_stamp_facts(nodes, bindings, pool, spans, text: Slice[u8], sites: Slice[u32], edit facts: Slice[u32]) -> bool:
+	facets fuel
+	for j in 0..<sites.len: facts[j]=sites[j]
+	facts[2]=bindings.len/12
+	facts[3]=sites.len
+	for i in 0..<sites[0]:
+		let n=cp_sites_node(p: sites, id: i)
+		facts[n+3]=nodes.read_u32_le(i*33+13)
+		facts[n+4]=nodes.read_u32_le(i*33+17)
+		facts[n+6]=nodes.read_u32_le(i*33+25)
+		facts[n+7]=0
+	let _=at_stamp_table(sites:, table: 0, stride: 10, edit facts:)
+	let _=at_stamp_table(sites:, table: 6, stride: 3, edit facts:)
+	let _=at_stamp_table(sites:, table: 10, stride: 3, edit facts:)
+	let _=at_stamp_table(sites:, table: 14, stride: 3, edit facts:)
+	for j in 0..<bindings.len/12:
+		let b=j*12
+		let row=cp_sites_binding(p: facts, id: j)
+		facts[row]=(as_u32(bindings[b])<<16)|bindings.read_u16_le(b+1)
+		let body=pool.tail(bindings.read_u32_le(b+3)).take(bindings.read_u32_le(b+7))
+		let id=at_selection_direct_literal(body:)
+		facts[row+1]=id
+		facts[row+3]=0
+		facts[row+4]=0
+		facts[row+5]=0
+		if id==PLAN_NONE: continue
+		let lo=spans.read_u32_le(id*8)
+		let size=spans.read_u32_le(id*8+4)
+		facts[row+4]=lo
+		facts[row+5]=lo+size
+		if cp_visibility_declaration(key: facts[row]):
+			facts[row+3]=cp_sites_word(s: text.tail(lo).take(size))
+	return true
+
+fn at_stamp_display(facts: Slice[u32], row, k: u32, edit view: Slice[u32]) -> bool:
+	view[k]=facts[row]>>16
+	view[k+1]=facts[row]&65535
+	view[k+2]=facts[row+4]
+	view[k+3]=facts[row+5]
+	return true
+
+fn at_stamp_parent(facts: Slice[u32], text: Slice[u8], site: u32) -> bool:
+	facets fuel
+	let n=cp_sites_node(p: facts, id: site)
+	let kind=facts[n+2]
+	if kind==8 or kind==1 or kind==5: return true
+	var a: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<facts[n+4]:
+		let row=cp_sites_binding(p: facts, id: facts[n+3]+i)
+		let _=at_stamp_display(facts:, row:, k: 0, edit view: a.as_mut_slice())
+		if cp_selection_binding(a: a.as_slice(), text:, i: 0): return true
+	return false
+
+fn at_stamp_trim(facts: Slice[u32], text: Slice[u8], n: u32, selectable: bool, edit walk: Slice[u32]) -> u32:
+	facets fuel
+	let rc=cp_ancestor_nodes(p: facts, start: facts[n], first: facts[n+1], edit dst: walk)
+	if rc!=0: return PLAN_NONE
+	var flags: FixedArray[u8, 1]=fixed_new()
+	for i in 0..<walk[0]:
+		if at_stamp_parent(facts:, text:, site: walk[1+i]):
+			flags[0]=1
+			break
+	if ast_trim(text: facts[n+2]==1, selectable:, container: facts[n+7]!=0, ancestors: flags.as_slice()): return 1
+	return 0
+
+fn at_stamp_decide(a, packed, facts: Slice[u32], text, metrics: Slice[u8], n, row, flags: u32, provider: u8, written, heading: bool, edit walk: Slice[u32]) -> u32:
+	facets fuel
+	let id=a[5]
+	let conflict=(flags&2)!=0
+	let gesture=(flags&1)!=0
+	let direct=facts[row+1]!=PLAN_NONE
+	var value: u8=0
+	if direct: value=metrics[facts[row+1]]
+	let scope=ast_presentation(id:, gesture:)
+	let presentation=(scope==1 and (provider&16)!=0) or (scope==2 and (provider&8)!=0)
+	let scale=cp_presentation_scale_origin(kind: a[4], id:, direct:, gesture:, bindings: packed)
+	let standard=direct and ast_row_default(style: a[4]==1, written:, conflict:, id:, node: a[0], value: text.tail(a[6]).take(a[7]-a[6]), fixed: (value&1)!=0, unset: (value&2)!=0)
+	let selectable=cp_selectable_text(a:, text:)
+	var trim: u32=0
+	if id==201 and not conflict:
+		trim=at_stamp_trim(facts:, text:, n:, selectable:, edit walk:)
+		if trim==PLAN_NONE: return PLAN_NONE
+	let carried=ast_carried(id:, conflict:, trim: trim==1, basic: (provider&1)!=0, presentation:, scale:, scene: (provider&4)!=0, row: standard, plain: cp_plain_text_style(a:, text:)==1, group: cp_selectable_group(a:, text:), selection: cp_selection_binding(a:, text:, i: 4), selectable:, visible: cp_visibility_carried(p: facts, n:, key: facts[row]), heading_only: (provider&2)!=0, heading:)
+	if carried: return 1
+	return 0
+
+// Providers supply independent catalogue and presentation facts. The
+// request order, binding selection and final UIKit decision stay here.
+@export_abi
+pub fn at_selection_stamp_answers(nodes, bindings, pool, spans, text: Slice[u8], sites, jobs: Slice[u32], providers, metrics: Slice[u8], edit facts: Slice[u32], edit view: Slice[u32], edit packed: Slice[u32], edit walk: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let count=jobs.len/3
+	if jobs.len%3!=0 or providers.len!=count or metrics.len!=spans.len/8 or dst.len<count: return PLAN_NONE
+	if facts.len<sites.len or (facts.len-sites.len)/15<bindings.len/12: return PLAN_NONE
+	let _=at_stamp_facts(nodes:, bindings:, pool:, spans:, text:, sites:, edit facts:)
+	for j in 0..<count:
+		let site=jobs[j*3]
+		let at=jobs[j*3+1]
+		if site>=sites[0] or at>=bindings.len/12: return PLAN_NONE
+		let n=cp_sites_node(p: facts, id: site)
+		let size=facts[n+4]
+		if view.len<8 or (view.len-8)/4<size or packed.len<size: return PLAN_NONE
+		let row=cp_sites_binding(p: facts, id: at)
+		view[0]=facts[n+2]
+		view[1]=facts[n+6]
+		view[2]=PLAN_NONE
+		view[3]=facts[n+7]
+		let _=at_stamp_display(facts:, row:, k: 4, edit view:)
+		var heading=false
+		for k in 0..<size:
+			let p=cp_sites_binding(p: facts, id: facts[n+3]+k)
+			packed[k]=facts[p]
+			let off=8+k*4
+			let _=at_stamp_display(facts:, row: p, k: off, edit view:)
+			if ast_heading(kind: view[off], id: view[off+1]): heading=true
+		let result=at_stamp_decide(a: view.take(8+4*size), packed: packed.take(size), facts:, text:, metrics:, n:, row:, flags: jobs[j*3+2], provider: providers[j], written: bindings[at*12+11]!=0, heading:, edit walk:)
+		if result==PLAN_NONE: return PLAN_NONE
+		dst[j]=as_u8(result)
+	return count

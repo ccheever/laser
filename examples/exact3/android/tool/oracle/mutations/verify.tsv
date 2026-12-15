@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+verify.lsrk	15	1	or	and	refused	4	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
+verify.lsrk	15	1	n<low or n>high or n!=at_half(data: rec,i: 8)	true	refused	3	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
+verify.lsrk	25	1	or	and	refused		if directory<32 or directory>data.len: return 0
+verify.lsrk	27	1	or	and	refused		if n<24 or n>as_u64(directory-8): return 0
+verify.lsrk	39	1	or	and	refused		if next>central.len or pos>limit or limit-pos<30: return false
+verify.lsrk	39	1	>	>=	refused	2	if next>central.len or pos>limit or limit-pos<30: return false
+verify.lsrk	39	1	false	true	refused		if next>central.len or pos>limit or limit-pos<30: return false
+verify.lsrk	39	1	next>central.len or pos>limit or limit-pos<30	false	refused		if next>central.len or pos>limit or limit-pos<30: return false
+verify.lsrk	41	1	"not local.eq_at(0,b""PK\x03\x04"")"	false	refused	2	"if not local.eq_at(0,b""PK\x03\x04""): return false"
+verify.lsrk	46	1	and	or	refused	2	if (flags&1)!=0 or (method!=0 and method!=8) or (method==0 and size!=plain): return false
+verify.lsrk	48	1	not local.eq_at(14,central.tail(16).take(12))	true	refused	2	if not local.eq_at(14,central.tail(16).take(12)): return false
+verify.lsrk	48	1	not	(removed)	refused	2	if not local.eq_at(14,central.tail(16).take(12)): return false
+verify.lsrk	53	1	or	and	refused	2	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
+verify.lsrk	53	1	not local.eq_at(30,name) or base_validate(name)!=as_u64(names)	false	refused	2	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
+verify.lsrk	66	1	<	<=	refused		"if data.len<64 or not data.eq_at(0,b""\x7fELF\x02\x01\x01""): return 1"
+verify.lsrk	66	1	"data.len<64 or not data.eq_at(0,b""\x7fELF\x02\x01\x01"")"	false	refused		"if data.len<64 or not data.eq_at(0,b""\x7fELF\x02\x01\x01""): return 1"
+verify.lsrk	67	1	!=	==	refused	2	if at_half(data:,i: 16)!=3 or at_half(data:,i: 18)!=183 or at_half(data:,i: 54)!=56: return 1
+verify.lsrk	70	1	>	>=	refused		if start>as_u64(data.len) or count*56>data.len-as_u32(start): return 1
+verify.lsrk	81	1	align<16384 or (align&(align-1))!=0 or offset%align!=address%align	false	refused	3	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	81	1	or	and	refused	3	if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+verify.lsrk	82	1	or	and	refused		if file>mem or offset>as_u64(data.len) or file>as_u64(data.len)-offset: return j+3
+verify.lsrk	83	1	not	(removed)	refused	4	if not loaded: return 2
+verify.lsrk	94	1	"at_eq(a: name,b: b""resources.arsc"")"	true	refused	2	"if at_eq(a: name,b: b""resources.arsc""): return 5"
+verify.lsrk	103	1	sizes.len<7 or problem.len<2	true	refused	4	if sizes.len<7 or problem.len<2: return 8
+verify.lsrk	105	1	not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice())	true	refused	3	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+verify.lsrk	112	1	false	true	refused		var plan=false
+verify.lsrk	117	1	"central.len<46 or not central.eq_at(0,b""PK\x01\x02"")"	false	refused	2	"if central.len<46 or not central.eq_at(0,b""PK\x01\x02""): return 1"
+verify.lsrk	119	1	not at_entry(data:,limit:,central:,edit row: row.as_mut_slice())	true	refused	4	if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
+verify.lsrk	127	1	or	and	refused	2	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	127	1	not	(removed)	refused	3	if kind==0 or ((kind==1 or kind==4 or kind==6) and not hello): return 6
+verify.lsrk	128	1	!=	==	refused	3	if (kind==6 and not delivery) or (kind==5 and row[1]!=0): return 6
+verify.lsrk	129	1	kind==1	true	refused	2	if kind==1:
+verify.lsrk	132	1	!=	==	refused	3	if code!=0: return 8+code
+verify.lsrk	132	1	code!=0	true	refused	3	if code!=0: return 8+code
+verify.lsrk	135	1	!=	==	refused	2	if kind==4: plan=row[4]!=0
+verify.lsrk	136	1	kind==6	false	refused	2	if kind==6: slot=4
+verify.lsrk	138	1	!=	==	refused	4	if index!=end: return 1
+verify.lsrk	139	1	or	and	refused		if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	139	1	==	!=	refused	3	if (seen&40)!=40 or parts[2]==0: return 7
+verify.lsrk	141	1	==	!=	refused	2	if delivery and (seen&64)==0: return 7

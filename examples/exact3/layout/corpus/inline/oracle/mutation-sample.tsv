@@ -35,18 +35,18 @@ cases.lsrk	17	1	<	<=	refused	2	if group==10 and index<144: n=lc_controls_wrappin
 cases.lsrk	21	1	group==14 and index<208	false	refused	2	if group==14 and index<208: n=lc_controls_paragraph_edges_placed(edit w: scratch.as_mut_slice(), i: as_i32(index))
 cases.lsrk	21	1	==	!=	refused	2	if group==14 and index<208: n=lc_controls_paragraph_edges_placed(edit w: scratch.as_mut_slice(), i: as_i32(index))
 cases.lsrk	25	1	<	<=	refused	0	for j in 0..<end: dst[j]=scratch[j]
-compare.lsrk	21	1	or	and	refused	4	return lci_same(a: family, b: LC_CONTROLS_PARAGRAPH_EDGES_FAMILY) or lci_same(a: family, b: LC_CONTROLS_PARAGRAPH_EDGES_PLACES)
-compare.lsrk	25	1	dst.len<32	false	refused	4	if dst.len<32: return false
-compare.lsrk	67	1	>	>=	refused	4	if stop<s.len and stop>begin and s[stop-1]==13: return stop-1
+compare.lsrk	21	1	or	and	refused	3	return lci_same(a: family, b: LC_CONTROLS_PARAGRAPH_EDGES_FAMILY) or lci_same(a: family, b: LC_CONTROLS_PARAGRAPH_EDGES_PLACES)
+compare.lsrk	36	1	as_u64(page.len)+as_u64(key.len)+as_u64(html.len)+2>as_u64(work.len)	false	refused	3	if as_u64(page.len)+as_u64(key.len)+as_u64(html.len)+2>as_u64(work.len): return false
+compare.lsrk	67	1	>	>=	refused	3	if stop<s.len and stop>begin and s[stop-1]==13: return stop-1
 compare.lsrk	82	1	<	<=	refused	0	for i in 0..<field.len:
-compare.lsrk	96	1	not	(removed)	refused	4	if split==end or not lci_field(data:, field: name, begin:, end: split): return 2
-compare.lsrk	102	1	third<end	false	refused	4	if third<end: row[1]+=1
-compare.lsrk	108	1	not frames	true	refused	4	if not frames: return 2
-compare.lsrk	119	1	a[start+j]>b[lo+j]	false	refused	4	if a[start+j]>b[lo+j]: return 1
-compare.lsrk	129	1	<	<=	refused	4	while cursor<as_u64(b.len):
-compare.lsrk	133	1	lci_row_order(a:, start: begin, end:, b:, lo: at, hi:)==0	false	refused	4	if lci_row_order(a:, start: begin, end:, b:, lo: at, hi:)==0: return true
-compare.lsrk	169	1	refresh	false	refused	4	if refresh: return 2
-compare.lsrk	179	1	as_u64(name.len)+as_u64(digest.len)+as_u64(reading.len)+3>as_u64(dst.len)	false	refused	4	if as_u64(name.len)+as_u64(digest.len)+as_u64(reading.len)+3>as_u64(dst.len): return -1
+compare.lsrk	99	1	not	(removed)	refused	3	if not lci_field(data:, field: digest, begin: split+1, end: third): return 3
+compare.lsrk	103	1	third<end	false	refused	3	if third<end: row[1]+=1
+compare.lsrk	109	1	not frames	true	refused	3	if not frames: return 2
+compare.lsrk	120	1	a[start+j]>b[lo+j]	false	refused	3	if a[start+j]>b[lo+j]: return 1
+compare.lsrk	130	1	<	<=	refused	3	while cursor<as_u64(b.len):
+compare.lsrk	134	1	lci_row_order(a:, start: begin, end:, b:, lo: at, hi:)==0	false	refused	3	if lci_row_order(a:, start: begin, end:, b:, lo: at, hi:)==0: return true
+compare.lsrk	134	1	lci_row_order(a:, start: begin, end:, b:, lo: at, hi:)==0	true	refused	2	if lci_row_order(a:, start: begin, end:, b:, lo: at, hi:)==0: return true
+compare.lsrk	170	1	refresh	true	refused	3	if refresh: return 2
 inline.lsrk	3	1	<	<=	refused	1	if i<24:
 inline.lsrk	3	1	i<24	false	refused	1	if i<24:
 inline.lsrk	11	1	==	!=	refused	1	if r==1:

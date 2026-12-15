@@ -10,20 +10,20 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,650 and 1,710 production K lines respectively. All twenty
+and session, 1,650 and 1,839 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
-Eight collaborator directories have landed through 3b5476346. The
+Nine collaborator directories have landed through 49a000de2. The
 lead answered their notes without changing the shared layout. All
-433 vendored K files match upstream. The lead uses base 006. Ten
+434 vendored K files match upstream. The lead uses base 006. Ten
 group dependency files still match older snapshots. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 77 | 39,994 | All untouched including 42 tests |
+| 0 | 76 | 39,943 | All untouched including 42 tests |
 | 1 | 0 | 0 | Display restored after audit |
-| 2 | 38 | 17,404 | 26 complete, 11 partial, one replayed test file |
+| 2 | 39 | 17,455 | 27 complete, 11 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | 26 complete files |
+| Total | 115 | 57,398 | 27 complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
@@ -44,27 +44,28 @@ layout turns still use Rust. See the two group READMEs.
 
 | Check | Result | Scope |
 |---|---|---|
+| Lists margins | 2/2 on native and wasm32 | 96 vectors, 1,000,000 generated comparisons and one mutation caught |
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 34/34 native and wasm32 | 2,171 operations in 29 traces plus five private tests |
 | Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 199/199 native and wasm32 | 2,800 operations in 168 traces plus 31 private tests |
-| Session portable subset | Node passed | 206 launch and modal cases |
-| Native session adapter | 2,800/2,800 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
-| Joined graph | 10/10 | Through op 65 on base 006 with the upstream static site archive |
+| Session owner | 212/212 native and wasm32 | 3,074 operations in 176 traces plus 36 private tests |
+| Session portable subset | Node passed | 213 launch and modal cases |
+| Native session adapter | 3,074/3,074 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
+| Joined graph | 10/10 | Eleven groups through op 69 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,841 references in 299 LLP documents |
 
-Lean certified 615/1,229 sites on the index trace, 1,681/2,504 on the
-session trace and 4,980/9,837 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 615/1,229 sites on the index trace, 1,938/2,887 on the
+session trace and 5,119/10,139 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
-caught all 87 seeded mutations. All nine site and role mutations and eight write-site mutations were caught. All eight payload mutations were caught on 9d7587d8. All 53 canonical encoding mutations were detected. All nine component mutations and nine observer mutations were caught. The 2,800-call mounted harness observed 18
+caught all 87 seeded mutations. All nine site and role mutations and eight write-site mutations were caught. All eight payload mutations were caught on 9d7587d8. All 53 canonical encoding mutations were detected. All nine component mutations, nine observer mutations, eight argument mutations, six guard mutations and 12 walk mutations were caught. All five preorder mutations were caught. The 3,074-call mounted harness observed 221 parameter checks, 18
 numeric actions and 31 stores, six nonempty journal batches, 21 journal
 views, 50 geometry
 calls, 589 name lookups including 273 resource, page and mutation queries,
-56 resource visibility decisions, 97 failure target selections, 21 failure observer events, 14 component chains, 98 write-position reads, 14 timer snapshots, 45 completions,
+56 resource visibility decisions, 100 failure target selections, 23 failure observer events, 101 walk steps, 20 component chains, four component arguments, 14 guard entries, 98 write-position reads, 14 timer snapshots, 45 completions,
 111 canonical prefixes, 101 each of the router, graph cell and modal/timer sections,
-25 scene visits, 100 site lookups, 10 role queries, 20 handler queries, 105 payload decisions,
+25 scene visits, 32 canvas and design steps, 154 site lookups, 10 role queries, 20 handler queries, 105 payload decisions,
 six dialog queries, six router checks, ten predicate drains and seven
 named or full drains. See research.md for interim results.
 
@@ -218,3 +219,56 @@ for the regions parameter gen. The minimal example in BLOCKERS.md
 fails on 2f0700f0. A separate native regions build and its Rust 2021
 binding compile with the same vendored declarations. The minimal
 owner now compiles at 9d7587d8 with positional argument names.
+
+The first eleven-group build failed with “K line 3485: imports
+require a native K project or a script entry”. The lead had left
+the import in the shared decimal reader. Routing that reader
+through the import check restored all ten build stages for the
+eleven groups. The new lists check passed two tests on both
+targets, matched one million generated inputs and caught its
+third-length mutation.
+
+The stock and adapted full index tests on base 006 each passed 457
+plan cases and failed only the census. The two candidate files match
+byte for byte. Both cost suites passed 25 and ignored six. Against a
+155,000 byte limit, the adapted one-row run held 154,936 bytes and
+stock held 149,396. This run used the 2,764-operation session snapshot.
+The later visible-path adapter matched 101 walk steps and all 2,989
+operations. The first helper name collided with the router and the
+first overlay replacement matched two loops. Both were corrected
+before the passing replay.
+
+The completed index stage at the 006 transition caught 146/146
+mutations and matched 2,764/2,764 operations. The two census
+failures keep the stage red. This is the current evidence.json.
+
+The op 69 overlay passed the original design update and page
+failure tests one each, as well as routes 5/5, state 2/2 and
+regions 34/34. The cost phases passed four and ignored one.
+One row held 154,936 bytes again. The helper build passed ten
+stages. During the next catalogue run I overlapped separate
+checks with two mutation workers and two Cargo jobs, exceeding
+the four-process allowance. I paused the mutation workers to
+restore the limit and separated those checks.
+
+The shared traversal arena matched 3,031 mounted operations, routes
+5/5, state 2/2, regions 34/34 and two focused original cases. Four
+cost phases passed and one was ignored. One row held 153,318 bytes
+and 10,000 held 81,681,964. The first test failed on stale site
+bits. A later mutation survived on stale peek bits. Clearing those
+words isolated the boundary and all twelve mutations were caught.
+During the concurrent checks a scheduler resumed catalogue before
+the separate canvas build had completely ended. I serialized
+subsequent transitions between these checks.
+
+K now checks typed action arguments in the mounted path. It matched
+all 42 focused answers and all eight seeded mutations were caught.
+One million generated values yielded 607,544 successes, 364,351
+type errors and 28,105 nonfinite errors in each implementation.
+Another 62,500 malformed loans were rejected. Four string boundary
+cases passed. The mounted adapter checked 221 arguments, matched
+3,074 operations, passed routes 5/5, state 2/2, regions 34/34 and
+the two focused cases. The cost phases passed four and ignored one.
+The readings were 153,880 bytes for one row and 81,681,964 for
+10,000 rows. The initial Rust E0277 and K LSR0105 harness errors
+and their fixes are in session/research.md.
