@@ -1,12 +1,12 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 js/value/src/declared.rs,96,partial,index.lsrk,oracle/index.rs,Pointer and source projection pending
 js/value/src/decode.rs,507,untouched,,,
-js/value/src/json.rs,619,partial,store.lsrk number.lsrk,oracle/value.rs,Number output and bulk member ordering only
+js/value/src/json.rs,619,partial,store.lsrk number.lsrk,oracle/value.rs,Tree parser and writer done. Accessors and shape conversion pending
 js/value/src/lib.rs,449,untouched,,,
-js/value/src/parse.rs,648,untouched,,,
+js/value/src/parse.rs,648,complete,parse.lsrk decimal.lsrk store.lsrk,oracle/cases.py,Iterative parser with full error locations
 js/value/src/slab.rs,714,untouched,,,
 js/value/tests/it/decode.rs,424,untouched,,,
-js/value/tests/it/json.rs,562,partial,number.lsrk,oracle/cases.py,Number suite only
+js/value/tests/it/json.rs,562,partial,number.lsrk,oracle/cases.py,Numbers and documents done. Accessors and encoding pending
 js/value/tests/it/main.rs,7,untouched,,,
 js/value/tests/it/rows.rs,354,untouched,,,
 js/value/tests/it/slab.rs,381,untouched,,,

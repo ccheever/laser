@@ -19,3 +19,7 @@ numbers = numbers.replace('assert_eq!(Json::Number', '''
         assert_eq!(std::str::from_utf8(&buf[..count as usize]).unwrap(), reference(n), "{n:?}");
         assert_eq!(Json::Number''')
 (out/'numbers.rs').write_text(rng + numbers)
+docs = j[j.index('/// A number token'):j.index('fn accessors_and_comparisons')].rsplit('#[test]',1)[0]
+docs += j[j.index('fn a_wide_object'):j.index('fn wide_records_encode')].rsplit('#[test]',1)[0]
+docs = docs.replace('#[test]', '').replace('json::parse(', 'compared(')
+(out/'docs.rs').write_text(docs)
