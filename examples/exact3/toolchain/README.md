@@ -136,7 +136,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 2,058 | 522 |
+| oracle | 2,065 | 522 |
 | storage/oracle | 2,949 | 1,274 |
 | transport/oracle | 3,624 | 1,317 |
 | signing/oracle | 1,003 | 155 |
