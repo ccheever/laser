@@ -90,6 +90,13 @@ fn run(op: u32, input: Vec<u8>) -> Vec<u8> {
     loop {
         match k::rc_run(op, &input, &mut dst).unwrap() {
             -1 => dst.resize(dst.len().checked_mul(2).unwrap(), 0),
+            -3 => {
+                // K identified the exact digest and precedence. Reproduce
+                // the public Rust str slicing panic and its diagnostic.
+                let digest = fields(&dst).next().unwrap();
+                let _ = &digest[..12];
+                unreachable!("invalid digest boundary refusal");
+            }
             n => {
                 dst.truncate(usize::try_from(n).unwrap());
                 return dst;
