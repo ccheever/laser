@@ -1,11 +1,10 @@
-"""Run inside kmutate's copy with the fixed Rust answers."""
-import json,os,sys,tempfile
+"""Compare the copy made by kmutate against the committed Rust answers."""
 from pathlib import Path
-sys.argv.append('mutant')
-import check
+import os,subprocess,tempfile
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
-    check.work=Path(d)
-    for src in Path('vendor').rglob('*.lsrk'):
-        (check.work/src.name).write_bytes(src.read_bytes())
-    body='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
-    check.replay(body,json.loads(Path('oracle/vectors.json').read_bytes()))
+    body='\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines())
+    src=Path(d,'mutation.lsrk')
+    src.write_text(body)
+    wasm=Path(d,'mutation.wasm')
+    subprocess.run([os.environ['LASER'],'build',src,'--release','--lean','--target=wasm32','-o',wasm],check=True)
+    subprocess.run(['node','oracle/wasm.mjs',wasm],check=True)

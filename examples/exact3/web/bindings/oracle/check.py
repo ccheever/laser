@@ -27,6 +27,8 @@ def literal(text):
 
 def tests(rows):
     cases=[Path('oracle/replay.lsrk').read_text()]
+    from replay import query_cases
+    cases.append(query_cases())
     for i,(op,flags,src,result) in enumerate(rows):
         expected=literal(next(iter(result.values())))
         code=5 if 'Err' in result else 0
@@ -35,7 +37,7 @@ def tests(rows):
 
 def build():
     src=work/'webbindings.lsrk'
-    body='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+    body='\n'.join(p.read_text() for p in map(Path,Path('order').read_text().splitlines()))
     src.write_text(body)
     for p in Path('vendor').rglob('*.lsrk'):
         shutil.copyfile(p,work/p.name)
@@ -77,7 +79,12 @@ def main():
     out=work/'answers.json'
     out.unlink(missing_ok=True)
     print(run('cargo','test','--manifest-path',tree/'Cargo.toml','--offline','--locked','-p','exact-static-web','--lib','harvest_web_bindings',
-              env=dict(env,WEB_VECTORS=str(out),CARGO_TARGET_DIR=str(work/'test'))))
+              env=dict(env,WEB_VECTORS=str(out),WEB_QUERIES=str(work/'queries.json'),CARGO_TARGET_DIR=str(work/'test'))))
+    query=Path('oracle/queries.json')
+    raw=(work/'queries.json').read_bytes()
+    if mode=='harvest': query.write_bytes(raw)
+    assert raw==query.read_bytes()
+    stage['queries']=len(json.loads(raw))
     rows=json.loads(out.read_bytes())
     vector=Path('oracle/vectors.json')
     if mode=='harvest': vector.write_bytes(out.read_bytes())
@@ -92,7 +99,12 @@ def main():
         ('scopeKeep(identity,old.scope)','scopeKeep(key,old.scope)'),('cacheUndo=[]','cacheUndo=null'),
         ('let cacheUndo;','let cacheUndo=[];'),('node.removeAttribute(name)','node.removeAttribute(value)'),
         ('members(site,key):[]','members(key,site):[]'),('function kept(id','function kept(key'),
-        ('const bindingCache=cacheTrack','let bindingCache=cacheTrack')]:
+        ('const bindingCache=cacheTrack','let bindingCache=cacheTrack'),
+        ('count==32: return false','count==31: return false'),('id==62: return true','id==63: return true'),
+        ('op!=27 and op!=40','op!=27 and op!=39'),('last.op!=40','last.op!=41'),
+        ('id==133 and depends','id==132 and depends'),('id<14 or id==22','id<13 or id==22'),
+        ('id==37 or id==38','id==37 or id==39'),('ids[i]==id','ids[i]!=id'),
+        ('nodes[i*4+3]==1','nodes[i*4+3]==2'),('n==16: return 17','n==15: return 17')]:
         assert old in body
         mutated=body.replace(old,new,1)
         source=work/'mutated.lsrk'

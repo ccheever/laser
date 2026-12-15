@@ -123,9 +123,14 @@ fn harvest_web_bindings() {
             );
         }
     }
+    std::fs::write(std::env::var_os("WEB_QUERIES").unwrap(),serde_json::to_vec(&queries()).unwrap()).unwrap();
     std::fs::write(
         std::env::var_os("WEB_VECTORS").unwrap(),
         serde_json::to_vec(&rows).unwrap(),
     )
     .unwrap();
 }
+
+#[path="../tests/dimensions/writers.rs"]
+mod writers;
+include!("bindings_queries.rs");

@@ -30,4 +30,57 @@ for (const [op,flags,source,result] of rows) {
         calls++
     }
 }
+
+
+function query(name,args,expected,type="bool") {
+    const ram=Buffer.from(k.memory.buffer)
+    let desc=scratch, start=scratch+128
+    const params=args.map(a=>{
+        if (typeof a==="number") return a
+        const d=desc
+        desc+=8
+        ram.writeUInt32LE(start,d)
+        ram.writeUInt32LE(a.length,d+4)
+        const buf=Buffer.from(a.buffer)
+        buf.copy(ram,start)
+        start+=(buf.length+7)&~7
+        return d
+    })
+    const out=scratch+80
+    ram.fill(255,out,out+8)
+    assert.equal(k['laser_web_'+name](...params,out),0,name)
+    const value=type==="bool"?ram[out]:type==="u64"?Number(ram.readBigUInt64LE(out)):ram.readUInt32LE(out)
+    assert.equal(value,expected,name)
+    calls++
+}
+const bytes=a=>new Uint8Array(a)
+const words=a=>new Uint32Array(a.flat())
+for (const [op,arg,a,b,value,direct] of JSON.parse(readFileSync("oracle/queries.json"))) {
+    if (op===0) query('bindings_style',[arg,1,1],value,'u32')
+    if (op===1) query('bindings_pure',[arg],value)
+    if (op===2) {
+        query('bindings_scalar_leaf',[bytes(a),bytes(b)],value)
+        query('bindings_direct_read',[bytes(a)],direct,'u64')
+    }
+    if (op===3) query('binding_members_read',[bytes(a),bytes(b)],value)
+    if (op===4) query('bindings_fixed_slot',[a,arg,...b.map(words)],value)
+    if (op===6) {
+        const ram=Buffer.from(k.memory.buffer)
+        const values=a.map(BigInt)
+        const input=scratch+128
+        const output=scratch+4096
+        values.forEach((x,i)=>ram.writeBigUInt64LE(x,input+i*8))
+        for (const capacity of b.length?[b.length,b.length-1]:[16]) {
+            ;[input,values.length,output,capacity].forEach((x,i)=>ram.writeUInt32LE(x,scratch+i*4))
+            ram.fill(0xa5,output,output+136)
+            assert.equal(k.laser_web_binding_stops_read(arg,scratch,scratch+8,scratch+16),0)
+            const n=ram.readInt32LE(scratch+16)
+            assert.equal(n,capacity<b.length?-9:value?-value:b.length)
+            if (n>0) b.forEach((x,i)=>assert.equal(ram.readBigUInt64LE(output+i*8),BigInt(x)))
+            assert.equal(ram[output+Math.max(n,0)*8],0xa5)
+            calls++
+        }
+    }
+    if (op===5) query('bindings_reachable_length',[words(a),words(b)],value)
+}
 console.log(calls)

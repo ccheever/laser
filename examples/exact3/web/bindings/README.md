@@ -48,3 +48,32 @@ the forwarding adapter 22. The anonymous build products stay under
 CARGO_TARGET_DIR. Regenerate the fixture with `./check.sh harvest`
 only when adding oracle inputs. A normal run compares fresh results with
 the checked-in bytes and fails on drift.
+
+### Implemented calls
+
+The assembly sequence is in `order`. Call web_bindings_emit with a u32
+operation and flags. A negative length means capacity (-1), malformed
+UTF-8 (-2) or invalid selector (-3). With a nonnegative length the first
+status word distinguishes output (0) from diagnostic (5). Flags are
+packed from low to high in the order shown.
+
+| Operation | Binding | Flags |
+|---|---|---|
+| 0 | rollback | cold |
+| 1 | viewport_members | none |
+| 2 | membership_reader | flat, narrow |
+| 3, 4 | instance and commit hooks | none |
+| 5 | scoped_runtime | none |
+| 6 | cache_turn | journal, instances, cold, graph |
+| 7, 8 | cache_runtime and data_resource_patch | enabled |
+| 9 | region_store | flat |
+| 10 | runtime | scoped |
+| 11 | cache_declarations | covered |
+
+web_bindings_style returns length, numeric and live-choice bits.
+web_binding_members_read accepts one guard program and the local-slot
+flags. web_bindings_scalar_leaf takes slot type tags in plan order.
+web_binding_stops_read consumes one initializer and triples of writer
+status and arm payloads. The scratch output remains unpublished until
+the complete proof succeeds. See [coverage](coverage.csv) for the
+remaining responsibilities in each file.

@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/binding-constants.rs,129,src,untouched,0,,Interface only
-web/src/binding-members.rs,329,src,untouched,0,,Interface only
-web/src/binding-stops.rs,361,src,untouched,0,,Interface only
-web/src/binding-styles.rs,306,src,untouched,0,,Interface only
-web/src/binding_elide.rs,537,src,untouched,0,,Interface only
-web/src/binding_length_tests.rs,27,test,untouched,0,,Interface only
+web/src/binding-constants.rs,129,src,partial,2,queries.lsrk,All stdlib purity tags. Recursive plan evaluation and caches remain Rust
+web/src/binding-members.rs,329,src,partial,2,queries.lsrk,Simple guard evaluation. Routed membership traversal and JS tree assembly remain Rust
+web/src/binding-stops.rs,361,src,partial,2,queries.lsrk stops.lsrk,Direct reads and ordered proof over raw writer facts. Source lookup and rendering remain Rust
+web/src/binding-styles.rs,306,src,partial,2,queries.lsrk,Live choice and numeric classification. Site and Parts assembly remain Rust
+web/src/binding_elide.rs,537,src,partial,2,leaf.lsrk,Bounded scalar abstract machine. Row plans and passive list eligibility remain Rust
+web/src/binding_length_tests.rs,27,test,replayed,2,queries.lsrk,Both virtualization settings replayed with complete parent and arm paths
 web/src/binding_members_tests.rs,93,test,replayed,2,emit.lsrk hooks.lsrk,Five tests including scoped anchor cardinality and cold turns
-web/src/bindings.rs,1494,src,partial,2,emit.lsrk hooks.lsrk,Cache and membership hooks plus data resource patch. Plan traversal and DOM assembly still Rust
-web/src/length_writer_tests.rs,68,test,untouched,0,,Interface only
+web/src/bindings.rs,1494,src,partial,2,emit.lsrk hooks.lsrk queries.lsrk,Hook writers and length queries over plan facts. Rust owns version sets and retained row generation
+web/src/length_writer_tests.rs,68,test,untouched,0,queries.lsrk leaf.lsrk,Timer continuation and delivery inputs in both modes. Projection and document assertions still need integration
 web/tests/root_height.rs,289,test,untouched,0,,Interface only

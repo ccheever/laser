@@ -1,0 +1,48 @@
+import json
+from pathlib import Path
+
+def data(xs):
+    return 'b"'+''.join('\\x%02x'%x for x in xs)+'"'
+
+def query_cases():
+    cases=[]
+    rows=json.loads(Path('oracle/queries.json').read_bytes())
+    unique={json.dumps(r):r for r in rows}
+    tests=[]
+    for i,(op,arg,a,b,value,*rest) in enumerate(unique.values()):
+        lines=[]
+        def array(name,items):
+            lines.append(f'var {name}: FixedArray[u32,{max(len(items),1)}]=fixed_new()')
+            for j,x in enumerate(items):
+                lines.append(f'{name}[{j}]={x}')
+            return f'{name}.as_slice().take({len(items)})'
+        flag='true' if value else 'false'
+        if op==0:
+            lines.append(f'if web_bindings_style(id: {arg}, depends: true, reads: true)!={value}: return false')
+        if op==1:
+            lines.append(f'if web_bindings_pure({arg})!={flag}: return false')
+        if op==2:
+            lines.append(f'if web_bindings_scalar_leaf(data: {data(a)}, slots: {data(b)})!={flag}: return false')
+            lines.append(f'if web_bindings_direct_read({data(a)})!={rest[0]}: return false')
+        if op==3:
+            lines.append(f'if web_binding_members_read(data: {data(a)}, owned: {data(b)})!={flag}: return false')
+        if op==4:
+            args=', '.join(k+': '+array(k,xs) for k,xs in zip(['handlers','scheduled','delivered','special'],b))
+            lines.append(f'if web_bindings_fixed_slot(id: {a}, flags: {arg}, {args})!={flag}: return false')
+        if op==5:
+            nodes=array('nodes',sum(a,[]))
+            arms=array('arms',sum(b,[]))
+            lines.append(f'if web_bindings_reachable_length(nodes: {nodes}, arms: {arms})!={flag}: return false')
+        if op==6:
+            lines.append(f'var facts: FixedArray[u64,{len(a)}]=fixed_new()')
+            lines.append('var dst: FixedArray[u64,16]=fixed_new()')
+            for j,x in enumerate(a): lines.append(f'facts[{j}]={x}')
+            expected=len(b) if value==0 else -value
+            lines.append(f'if web_binding_stops_read(flags: {arg}, facts: facts.as_slice(), edit dst: dst.as_mut_slice())!= {expected}: return false')
+            for j,x in enumerate(b): lines.append(f'if dst[{j}]!={x}: return false')
+        assert lines
+        tests.extend(lines)
+        if op>=4 or len(tests)>=20 or i==len(unique)-1:
+            cases.append(f'pub fn test_web_bindings_query_{i}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(tests)+'\n\treturn true\n')
+            tests=[]
+    return '\n'.join(cases)

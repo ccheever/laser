@@ -39,3 +39,34 @@ K call isolated them. The runtime scripts are committed byte literals.
 An arena draft avoids a fixed template size and is dropped on every exit.
 The existing rollback benchmark samples the same splicer, with no evidence
 of parity for the larger templates. No language change proposed.
+
+## Plan decisions
+
+[observed] Plan reader, entry, types, opcode layout and decode are
+unchanged local copies from exact3/plan. Base text 006 is joined in the
+same module so that plan_utf8 can prove no_alloc. The shared plan
+decoder owns operand widths, truncation and instruction order. There is
+no duplicated decoder. For the scalar leaf walk a sentinel bit preserves
+the depth of an all-composite stack. Each of 32 instructions can add
+at most one value. Three 32-entry u64 arrays hold the saved stack,
+locals and pending join result and target, 768 bytes before lowering.
+No per-instruction heap allocation is needed. The stop proof keeps
+16 eight-byte payloads until success. Equality is on raw bits to
+preserve signed zeros. Slot decisions consume handlers, scheduled
+writes, delivered values and special slots as separate sets.
+
+[observed] The probe adds child functions to read private Rust results
+without changing production bodies. The length fixtures supply actual
+compiled rows. The writer fixtures exercise dependency decisions, while
+the full document and the deliberately incomplete inventory need the
+linked suite. Stop vectors preserve the source map's writer order,
+including repeated expanded calls. They do not validate a K parser or
+source resolver. The stand-alone compiler and parser groups lack the
+CompileSession symbol and source map path used here.
+
+[observed] 1,304 query rows and 164 byte rows ran in the differential
+check. Identical query rows share tests. The 279 three-arm tests include
+short buffers and invalid inputs. Wasm ran 2,213 calls. A test held a
+shared facts view across a mutation and failed Law 1 with LSR1003.
+Lending each slice at its use kept ownership visible. No syntax change
+is proposed. Performance of the decision paths is unresolved.

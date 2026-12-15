@@ -9,6 +9,12 @@ def prepare():
     src='web/src/bindings.rs'
     update(tree/src,(rust/src).read_text()+'\n#[cfg(test)]\n#[path="bindings_probe.rs"]\nmod bindings_probe;\n')
     update(tree/'web/src/bindings_probe.rs',Path('oracle/harvest.rs').read_text())
+    src=tree/'web/src'
+    update(src/'bindings_queries.rs',Path('oracle/queries.rs').read_text())
+    update(src/'bindings_window.txt',(rust/'web/src/binding_length_tests.rs').read_text().split('r#"')[1].split('"#')[0])
+    update(src/'binding-stops.rs',(rust/'web/src/binding-stops.rs').read_text()+'\n'+Path('oracle/proof.rs').read_text())
+    for file,extra in [('binding-constants.rs','pub(super) fn probe_pure(f: Stdlib)->bool { pure(f) }'),('binding-members.rs','pub(super) fn probe_guard(p: &Plan,c: Code)->bool { simple_guard(p,c) }')]:
+        update(src/file,(rust/'web/src'/file).read_text()+'\n'+extra+'\n')
 def update(path,text):
     if not path.exists() or path.read_text()!=text: path.write_text(text)
 if __name__=='__main__':

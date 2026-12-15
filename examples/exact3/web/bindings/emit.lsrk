@@ -1,4 +1,3 @@
-from "text.lsrk" import base_validate
 
 fn web_bindings_put(edit buf: Arena[u8], s: Slice[u8]) -> bool:
 	facets fuel
