@@ -779,3 +779,37 @@ All passed on the three native arms and under Node. The gate detected
 [the exchange ledger](exchange/mutation-survivors.tsv). The independent
 sample finished while the gate was running and is recorded separately
 in the exchange oracle.
+
+## Theme importers
+
+Tailwind has two independent orders. An override keeps the first
+insertion slot, while a declaration after a reset receives a fresh
+slot. The order of removal also affects the reports. The K input
+index reserves a queue only for each distinct namespace actually
+reset. Each new slot joins the queues for its matching prefixes.
+Removing a single key clears the slot. A later wildcard then skips
+that slot and can still remove a newer declaration of the same key.
+
+Comparing final reports missed a mutation that reserved the same
+queue twice. That had no visible effect on a roomy table. The
+private checks now inspect the namespace count, the slot chosen by
+a repeated reset, and the exact size of the last two-word link. They
+also lend a buffer one word short to the public slot builder. The
+same distinction matters for type parts. The same suffix can request
+a separate fold for a type and cause a refusal for another kind.
+
+On a chain of references a cached expansion at one depth can exceed
+the limit at another depth. K indexes each result by both the key
+and the caller depth. It charges every substitution, including reuse.
+The length cap on one output is checked after substitution errors.
+Truncating storage after the first excess byte still lets a later
+missing variable determine the reason. A direct test sets the spent
+counter just below 16 MiB to check the last byte, the first excess
+byte and a subsequent empty substitution.
+
+The extra call comparison captures input, design, vocabulary when
+present, and the complete public return in the same order in both
+processes. Both sets of unmodified tests also run. Only the extra
+transcript fixes the number of repetitions of each scale input.
+That makes the comparison independent of the time taken by either
+implementation.
