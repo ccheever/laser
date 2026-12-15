@@ -133,7 +133,7 @@ per profile and 130 audio tests.
 ### F11 — the shader edit hit a declaration
 
 The previous check stopped with exit 1. I reproduced the diagnostic
-`[LSR0102] unknown K function \`gm_shader_fns\`` on the current compiler.
+[LSR0102] for the unknown K function `gm_shader_fns` on the current compiler.
 The edit had renamed a declaration. oracle/mutate.py now searches inside
 the selected body and changes the emitted prefix from `pub fn gm_` to
 `pub fn gn_`. The edited module builds and fails

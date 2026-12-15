@@ -167,3 +167,79 @@ pub fn test_gm_guard_calls() -> bool:
 	if call!=6: return false
 	let result=buf.as_slice()
 	return result.eq_at(0,b"gm_x()")
+
+pub fn test_gm_guard_pow_reduction() -> bool:
+	// At total=128, the low part can still put the answer below overflow.
+	let near=GMSplit(hi: 127.9375, lo: f32_from_bits(0x3d7ffff4))
+	if f32_to_bits(gm_pow_exp(logarithm: near, y: 1.0))!=0x7f7fffff: return false
+	let half=GMSplit(hi: 0.5, lo: f32_from_bits(0x32400000))
+	if f32_to_bits(gm_pow_exp(logarithm: half, y: 1.0))!=0x3fb504f3: return false
+	if f32_to_bits(gm_exp(f32_from_bits(0x42b17218)))!=0x7f800000: return false
+	if f32_to_bits(gm_exp(f32_from_bits(0x3f851592)))!=0x403504f3: return false
+	if f32_to_bits(gm_exp(f32_from_bits(0xbf851592)))!=0x3eb504f3: return false
+	if f32_to_bits(gm_ln(1.0))!=0 or f32_to_bits(gm_log2(1.0))!=0: return false
+	return gm_powf(x: -1.0, y: f32_from_bits(0xff800000))==1.0
+
+pub fn test_gm_guard_powers() -> bool:
+	// Pinned Rust powf. Reciprocal and square each have a single rounding.
+	if f32_to_bits(gm_powf(x: f32_from_bits(0x3f8019ef), y: -1.0))!=0x3f7fcc2d: return false
+	if f32_to_bits(gm_powf(x: f32_from_bits(0x3f801c4c), y: -1.0))!=0x3f7fc775: return false
+	if f32_to_bits(gm_powf(x: f32_from_bits(0x3f800ddb), y: 2.0))!=0x3f801bb7: return false
+	if f32_to_bits(gm_powf(x: f32_from_bits(0x3f8022df), y: 2.0))!=0x3f8045c7: return false
+	let value=gm_powf(x: f32_from_bits(0x3f7ffff7), y: f32_from_bits(0x4d000000))
+	return f32_to_bits(value)==0x0b8bacc8
+
+pub fn test_gm_guard_scalar_limits() -> bool:
+	for i in 0..<2:
+		let sign=i<<31
+		let z=f32_from_bits(sign)
+		if f32_to_bits(gm_floor(z))!=sign or f32_to_bits(gm_ceil(z))!=sign: return false
+		let edge=sign|0x4b000000
+		if f32_to_bits(gm_round(f32_from_bits(edge)))!=edge: return false
+		if f32_to_bits(gm_round(f32_from_bits(edge-%1)))!=edge: return false
+		if f32_to_bits(gm_round(f32_from_bits(edge+%1)))!=edge+%1: return false
+		let bad=gm_asin(f32_from_bits(sign|0x3f800001))
+		if bad==bad: return false
+		let tiny=f32_from_bits(sign|0x327fffff)
+		if f32_to_bits(gm_atan2(y: tiny, x: -1.0))!=(sign|0x40490fdb): return false
+	return true
+
+// Multiply a 24-bit mantissa by a prefix of the 2/pi digits as one
+// integer. Round the quotient once and split the absolute remainder.
+pub fn test_gm_guard_fraction() -> bool:
+	let r0=gm_fraction(m: 0xc90fdb, start: 0, shift: 2, extra: 0)
+	if r0.index!=3 or r0.negative!=false: return false
+	if r0.a!=0x3c259 or r0.b!=0x678f72 or r0.c!=0x8b94f6: return false
+	if r0.d!=0xe65ecb or r0.e!=0x0 or r0.f!=0x0: return false
+	let r1=gm_fraction(m: 0xabcdef, start: 2, shift: 22, extra: 1)
+	if r1.index!=3 or r1.negative!=true: return false
+	if r1.a!=0x0 or r1.b!=0x331750 or r1.c!=0x9e3efe: return false
+	if r1.d!=0x6b4fcf or r1.e!=0x8ce4fc or r1.f!=0x0: return false
+	let r2=gm_fraction(m: 0xfedcba, start: 3, shift: 23, extra: 2)
+	if r2.index!=2 or r2.negative!=false: return false
+	if r2.a!=0x0 or r2.b!=0x1c5486 or r2.c!=0x788c3a: return false
+	if r2.d!=0x2c28fa or r2.e!=0x89db40 or r2.f!=0xf235ee: return false
+	let r3=gm_fraction(m: 0x800000, start: 0, shift: 0, extra: 0)
+	if r3.index!=2 or r3.negative!=true: return false
+	if r3.a!=0x8d8dd or r3.b!=0xf56b01 or r3.c!=0xec5417: return false
+	if r3.d!=0x800000 or r3.e!=0x0 or r3.f!=0x0: return false
+	let r4=gm_fraction(m: 0xffffff, start: 4, shift: 16, extra: 2)
+	if r4.index!=0 or r4.negative!=false: return false
+	if r4.a!=0x4 or r4.b!=0xd4bdd9 or r4.c!=0xadf705: return false
+	if r4.d!=0xbac121 or r4.e!=0xad8d57 or r4.f!=0x542145: return false
+	return true
+
+pub fn test_gm_guard_angle_rounding() -> bool:
+	// One unit below the half threshold of the high fraction.
+	let below=gm_fraction(m: 0xb44240, start: 0, shift: 23, extra: 0)
+	if below.negative or below.index!=2 or below.b!=0x1fffff: return false
+	// One versus two extra limbs. Check the f64 residual before rounding
+	// either trigonometric function to f32.
+	let first=gm_large_angle(bits: 0x58001d47)
+	if first.index!=2 or first.x!=f64_from_bits(0x3efb5f467b6d7269): return false
+	let second=gm_large_angle(bits: 0x58382989)
+	if second.index!=2 or second.x!=f64_from_bits(0x3e7cb7dcb9c8a533): return false
+	let boundary=gm_reduce_angle(bits: 0x40e231d5)
+	if boundary.index!=0 or boundary.x!=f64_from_bits(0x3fe921fa5dde9740): return false
+	let tiny=gm_sin_cos(f32_from_bits(0xb97fffff))
+	return f32_to_bits(tiny.sine)==0xb97fffff and tiny.cosine==1.0
