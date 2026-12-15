@@ -89,3 +89,13 @@ check includes the extra shadow test.
 [observed] Two attempts at npm run check reached the 60-second
 limit at the last command. Both reported 22/22 cap tests,
 Issue format passed, then spawnSync python3 ETIMEDOUT.
+
+[observed] The 3,478 fixed records and 21 generated streams
+were included in the successful native, forced sanitizer and
+Pilot replay. All 102 targeted faults failed the comparison.
+The production build with the Rust tree variables unset at
+7190d935c matched the full build byte for byte on source,
+native archive and Wasm. The archive contained 1,077,208 bytes
+and the module 1,082,932 bytes. The separate reference check
+reported 2,028 references, zero errors and zero unchecked.
+A third timed gate had the same timeout on the last command.
