@@ -5,7 +5,7 @@ Schema	object	plan/build.rs	937	open
 WriteSites	storage	plan/src/collection/write_sites.rs	110	open
 Plan for contract/cli	storage	contract/cli	5965	published
 Asm and Code for contract/lower	operation	contract/lower	5790	published
-Value for contract/cli	storage	contract/cli	4870	open
+Value for contract/cli	storage	contract/cli	4870	published
 BindingsRow for contract/lower	operation	contract/lower	2850	published
 Plan admit and encode for contract/lower	operation	contract/lower	781	published
 CollectionPlan for contract/lower	operation	contract/lower	781	open

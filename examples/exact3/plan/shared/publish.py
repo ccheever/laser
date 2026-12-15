@@ -79,8 +79,9 @@ def published(types):
             order.append(name)
     for name in sorted(set(re.findall(r'\b(Plan\w+)\b', typed)) & names):
         add(name)
-    for name in sorted(plan_closure()[1] | builder_closure()[1]):
-        add(name)
+    for module in APIS:
+        for name in sorted(api_closure(module)[1] & names):
+            add(name)
     return order
 
 
@@ -131,68 +132,112 @@ def builder_public():
             + BUILDER_SUPPORT)
 
 
-_API = {}
+VALUE_PUBLIC = """plan_value_unit plan_value_none plan_value_number plan_value_bool plan_value_str
+plan_value_str_shared_for_tests plan_value_some plan_value_list plan_value_record plan_items_from
+plan_str_new plan_value_from_shared plan_value_to_shared_str plan_value_tag plan_value_text
+plan_value_text_len plan_value_is_str plan_value_as_number plan_value_as_bool plan_value_as_str
+plan_value_retain plan_value_release plan_value_str_strong_count plan_value_same_str
+plan_value_str_identity plan_str_strong_count plan_str_ptr_eq plan_str_addr plan_items_strong_count
+plan_items_ptr_eq plan_items_addr plan_items_as_slice plan_items_iter plan_value_eq plan_items_eq
+plan_str_eq plan_str_cmp plan_str_hash plan_value_debug plan_items_debug plan_str_debug plan_str_as_str
+plan_str_push_to plan_untyped_json plan_quote_json plan_push_json_number plan_value_encode
+plan_value_to_bytes plan_value_decode plan_value_from_bytes plan_value_from_bytes_bounded
+plan_reader_new plan_values_budget""".split()
+
+# (API file, production functions made public), one per generated module.
+APIS = {'plan.lsrk': ('plan_api.lsrk.in', ()), 'builder.lsrk': ('builder_api.lsrk.in', 'builder'),
+        'values.lsrk': ('values_api.lsrk.in', 'values')}
+
+_RAW = {}
 
 
-def api_closure(api_file, public=()):
-    """(module text without its import line, types.lsrk records it names)
-    for api_file and every production declaration it reaches. Public: the
-    api's own pub functions and the production functions in public."""
-    if api_file not in _API:
+def api_public(module):
+    kind = APIS[module][1]
+    return builder_public() if kind == 'builder' else VALUE_PUBLIC if kind == 'values' else []
+
+
+def api_raw(module):
+    """(declaration blocks, public names, public signature lines) of module."""
+    if module not in _RAW:
         sys.path.insert(0, str(plan/'codec/oracle'))
         from source import source
         sys.path.pop(0)
-        api = (here/api_file).read_text()
+        api = (here/APIS[module][0]).read_text()
+        public = api_public(module)
         names = set(re.findall(r'(?m)^pub fn (\w+)\(', api)) | set(public)
-        types = (plan/'types.lsrk').read_text()
-        shared_types = set(re.findall(r'(?m)^record (\w+):', types))
         text = source(api, exports=sorted(public)).replace('@export_abi\n', '')
         blocks = re.split(r'(?m)(?=^(?:pub )?(?:fn|owner|const|record|sum) \w+)', text)
         found = {re.match(r'(?:pub )?fn (\w+)', b)[1] for b in blocks if re.match(r'(?:pub )?fn \w+', b)}
         assert names <= found, sorted(names - found)
         signatures = ' '.join(b.split('\n', 1)[0] for b in blocks
                               if (m := re.match(r'(?:pub )?fn (\w+)', b)) and m[1] in names)
-        out = []
-        for block in blocks:
-            m = re.match(r'(?:pub )?(fn|owner|const|record|sum) (\w+)', block)
-            if not m:
-                out.append(block)
+        _RAW[module] = (blocks, names, signatures)
+    return _RAW[module]
+
+
+def group_records():
+    """Group records (not in types.lsrk) that a public signature names,
+    with the records they nest: published once in records.lsrk."""
+    types = (plan/'types.lsrk').read_text()
+    shared_types = set(re.findall(r'(?m)^record (\w+):', types))
+    found = {}
+    for module in APIS:
+        blocks, _, signatures = api_raw(module)
+        local = {m[1]: re.sub(r'^pub ', '', b).split('\n\n')[0].rstrip('\n') + '\n'
+                 for b in blocks if (m := re.match(r'(?:pub )?record (\w+)', b)) and m[1] not in shared_types}
+        queue = [n for n in local if re.search(r'\b' + n + r'\b', signatures)]
+        while queue:
+            name = queue.pop()
+            if name in found:
                 continue
-            kind, name = m[1], m[2]
-            assert kind in ('fn', 'const', 'record'), (kind, name)
-            if kind == 'record' and name in shared_types:
-                continue
-            body = re.sub(r'^pub ', '', block)
-            if (kind == 'fn' and name in names) or (kind == 'record' and re.search(r'\b' + name + r'\b', signatures)):
-                body = 'pub ' + body
-            out.append(body)
-        module = ''.join(out)
-        named = set(re.findall(r'\b(Plan\w+)\b', module)) & shared_types
-        _API[api_file] = (module, closure_of(types, named))
-    return _API[api_file]
+            found[name] = local[name]
+            queue += [t for t in re.findall(r'\b(Plan\w+)\b', local[name].split('\n', 1)[1]) if t in local]
+    return dict(sorted(found.items()))
+
+
+def api_closure(module):
+    """(module text without its import line, records.lsrk records it names)."""
+    blocks, names, _ = api_raw(module)
+    types = (plan/'types.lsrk').read_text()
+    shared_types = set(re.findall(r'(?m)^record (\w+):', types))
+    shared = shared_types | set(group_records())
+    out = []
+    for block in blocks:
+        m = re.match(r'(?:pub )?(fn|owner|const|record|sum) (\w+)', block)
+        if not m:
+            out.append(block)
+            continue
+        kind, name = m[1], m[2]
+        assert kind in ('fn', 'const', 'record'), (kind, name)
+        if kind == 'record' and name in shared:
+            continue
+        body = re.sub(r'^pub ', '', block)
+        if kind == 'fn' and name in names:
+            body = 'pub ' + body
+        out.append(body)
+    module_text = ''.join(out)
+    used = set(re.findall(r'\b(Plan\w+)\b', module_text))
+    named = closure_of(types, used & shared_types)
+    for name, text in group_records().items():
+        if name in used:
+            named |= {name} | closure_of(types, set(re.findall(r'\b(Plan\w+)\b', text)) & shared_types)
+    return module_text, named
 
 
 def plan_closure():
-    return api_closure('plan_api.lsrk.in')
+    return api_closure('plan.lsrk')
 
 
 def builder_closure():
-    return api_closure('builder_api.lsrk.in', builder_public())
+    return api_closure('builder.lsrk')
 
 
-def api_module(closure, api_file):
-    module, named = closure
+def api_module(module):
+    text, named = api_closure(module)
+    api_file = APIS[module][0]
     return ('// Generated by shared/publish.py from ' + api_file + ' and the production\n'
             '// functions it reaches. Do not edit. Public: see ' + api_file + '.\n'
-            'from "records.lsrk" import ' + ', '.join(sorted(named)) + '\n' + module)
-
-
-def plan_module():
-    return api_module(plan_closure(), 'plan_api.lsrk.in')
-
-
-def builder_module():
-    return api_module(builder_closure(), 'builder_api.lsrk.in')
+            'from "records.lsrk" import ' + ', '.join(sorted(named)) + '\n' + text)
 
 
 def importing(text, modules):
@@ -233,6 +278,10 @@ def records():
         m = re.search(r'(?m)^record ' + name + r':\n((?:\t.*\n)+)', types)
         assert m, name
         parts.append('pub record ' + name + ':\n' + m[1])
+    parts.append('// Group records named by the public functions of plan.lsrk, builder.lsrk\n'
+                 '// and values.lsrk, from their groups\' sources.')
+    for text in group_records().values():
+        parts.append('pub ' + text)
     return '\n'.join(parts)
 
 
@@ -410,22 +459,20 @@ def record_table(text, prefix):
     return '\n'.join(lines) + '\n'
 
 
-def exports(records_text, plan_text, builder_text):
-    """EXPORTS.md with its generated record tables replaced."""
+def exports(records_text):
+    """EXPORTS.md with its generated record table replaced."""
     text = (plan/'EXPORTS.md').read_text()
-    for key, table in (('records', record_table(records_text, 'pub ')), ('plan', record_table(plan_text, 'pub ')),
-                       ('builder', record_table(builder_text, 'pub '))):
-        start, end = f'<!-- {key}: generated by shared/publish.py -->\n', f'<!-- end {key} -->'
-        a = text.index(start) + len(start)
-        text = text[:a] + table + text[text.index(end, a):]
-    return text
+    start, end = '<!-- records: generated by shared/publish.py -->\n', '<!-- end records -->'
+    a = text.index(start) + len(start)
+    return text[:a] + record_table(records_text, 'pub ') + text[text.index(end, a):]
 
 
 def main():
     outputs = {'records.lsrk': records(), 'rows.lsrk': rows(), 'tables.lsrk': tables(),
-               'tables_test.lsrk': test_module(table_tests()), 'plan.lsrk': plan_module(),
-               'builder.lsrk': builder_module()}
-    outputs['../EXPORTS.md'] = exports(outputs['records.lsrk'], outputs['plan.lsrk'], outputs['builder.lsrk'])
+               'tables_test.lsrk': test_module(table_tests())}
+    for module in APIS:
+        outputs[module] = api_module(module)
+    outputs['../EXPORTS.md'] = exports(outputs['records.lsrk'])
     stale = [name for name, text in outputs.items()
              if not (here/name).exists() or (here/name).read_text() != text]
     if '--check' in sys.argv:

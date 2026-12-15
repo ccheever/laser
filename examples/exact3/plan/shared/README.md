@@ -13,12 +13,14 @@ consumer imports from these files instead of joining the lead's sources.
 | tables_test.lsrk | a round trip of every table in a separate, importing module | publish.py |
 | plan.lsrk | one plan opened, edited, validated and encoded (the functions of plan_api.lsrk.in) | plan_api.lsrk.in plus every production function, constant and group record it reaches (codec, semantics, schema, values, code, texts) |
 | builder.lsrk | PlanBuilder and Asm: 92 builder and 41 Asm functions, value constructors and plan_builder_save (147 public) | builder_api.lsrk.in plus the builder, code, values, codec, semantics and schema functions it reaches |
+| values.lsrk | Value, Str and Items in a caller-owned value store (53 public) | values_api.lsrk.in plus the values functions it reaches |
 | oracle/plan_fixture.rs | Rust oracle printing plan_test.lsrk's tests | written here |
 | oracle/builder_fixture.rs | Rust oracle printing builder_test.lsrk's tests | written here |
+| oracle/value_fixture.rs | Rust oracle printing values_test.lsrk's tests | written here |
 
 `publish.py` writes records.lsrk, rows.lsrk, tables.lsrk,
-tables_test.lsrk, plan.lsrk, builder.lsrk and the record tables of
-../EXPORTS.md from
+tables_test.lsrk, plan.lsrk, builder.lsrk, values.lsrk and the record
+table of ../EXPORTS.md from
 their sources, so the published modules run the same text as the joined
 build. Do not edit them by hand. `publish.py --check` fails on a stale
 file.
@@ -145,6 +147,33 @@ give Rust's first refusal with dst unchanged. builder_test.lsrk also
 runs the builder group's scenario test (82 of the 92 methods, against
 the bytes of builder/oracle/scenario.rs) and its finish test.
 
+## Values
+
+contract/cli owns values across evaluation, its cache and frame
+writes. values.lsrk publishes the value store the joined build uses.
+A record or list is a held block in the caller's slots and cells;
+`plan_value_retain` and `plan_value_release` are Rust's clone and drop.
+
+| Rust | K |
+|---|---|
+| `Value::str(s)`, `Value::list(v)`, `Value::record(v)`, `Value::some(v)`, `Value::NONE` | `plan_value_str`, `plan_value_list(edit slots, edit cells, src)`, `plan_value_record`, `plan_value_some`, `plan_value_none()` |
+| `v.clone()`, `drop(v)` | `plan_value_retain(edit slots, v)`, `plan_value_release(edit slots, cells, v)` |
+| `a == b` | `plan_value_eq(slots, cells, a, b)` |
+| `v.to_bytes()`, `Value::from_bytes(b)`, `from_bytes_bounded(b, (nodes, text))` | `plan_value_to_bytes`, `plan_value_from_bytes(…, edit r, data)`, `plan_value_from_bytes_bounded(…, edit budget)`; `budget.exhausted` is Rust's `None` |
+| `format!("{v:?}")`, `{v:#?}`, `untyped_json(v)` | `plan_value_debug(…, pretty, edit dst)`, `plan_untyped_json` |
+| `str_strong_count`, `same_str`, `str_identity`, `Items::strong_count`, `Items::ptr_eq` | `plan_value_str_strong_count`, `plan_value_same_str`, `plan_value_str_identity`, `plan_items_strong_count`, `plan_items_ptr_eq` |
+
+oracle/value_fixture.rs prints 15 tests. Twelve each build a sample
+value (numbers, bools, unit, none, some, inline and heap text, a list,
+a nested record) and must give Rust's bytes, Debug, pretty Debug, JSON,
+tag, readers and equality with the next sample, and must read back
+equal. One checks Items::from, Items Debug and the JSON helpers. One
+follows aliases through retain and release against Rust's clone and
+drop counts, and checks Str and Items views, ordering and hashing.
+The last checks refusals: truncated bytes give Rust's error, and
+budgets one below Rust's least node and text budgets are exhausted
+where Rust returns None.
+
 ## Check
 
 `./shared/check.sh` (also run by the combined check) checks freshness,
@@ -162,9 +191,10 @@ combined check skips every tenth table (SHARED_SKIPS=sample). Run
 
 The check then verifies plan.lsrk and builder.lsrk with Lean on both
 targets, builds the Rust oracles against the release exact-plan, and
-runs plan_test.lsrk (3 tests) and builder_test.lsrk (5) on the three
-native arms and on wasm32. It skips each public function of plan.lsrk
-(9 functions, 14 skips) and builder.lsrk (147) by every constant answer;
+runs plan_test.lsrk (3 tests), builder_test.lsrk (5) and
+values_test.lsrk (15) on the three native arms and on wasm32. It skips
+each public function of plan.lsrk (9 functions, 14 skips), builder.lsrk
+(147, 273) and values.lsrk (53, 76) by every constant answer;
 each skip must fail the wasm32 run of its module's tests. A constructor
 whose whole body returns the skipped answer (plan_asm_new and
 plan_builder_empty, returning all-zero records) cannot be told apart and

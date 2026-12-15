@@ -12,9 +12,10 @@
    the three native arms. A trap counts as a refusal (R12).
    SHARED_SKIPS=sample (the combined check) skips every tenth table's
    functions; the default skips all 60 tables.
-6. plan.lsrk and builder.lsrk: Lean verification on both targets, then
-   their test modules on the three native arms and on wasm32. The Rust
-   oracles oracle/plan_fixture.rs and oracle/builder_fixture.rs (linked
+6. plan.lsrk, builder.lsrk and values.lsrk: Lean verification on both
+   targets, then their test modules on the three native arms and on
+   wasm32. The Rust oracles oracle/plan_fixture.rs, builder_fixture.rs
+   and value_fixture.rs (linked
    against the release exact-plan built from RUST_TREE) print the tests;
    publish.importing adds their import lines. plan_test opens Rust's
    encoded plan, makes contract/cli's edits and must reproduce Rust's
@@ -22,6 +23,9 @@
    through every Asm method and builds a plan through the builder, with
    Rust's IDs, code ranges and saved bytes; it also runs the builder
    group's scenario (against Rust's scenario.rs bytes) and finish tests.
+   values_test builds twelve sample values and must give Rust's bytes,
+   Debug, JSON, readers and equality; retain and release must move strong
+   counts as Rust's clone and drop do; refusals match Rust's.
    R9: every public function of either module, skipped by each constant
    answer, must fail the wasm32 run (the same tests, much faster than
    three arms). A skip whose answer is the function's whole body (a
@@ -68,7 +72,8 @@ def skips(text, types=None):
     out = []
     for m in re.finditer(r'(?m)^pub fn (\w+)\(.*\) -> (\w+):\n\tfacets [^\n]*\n', text):
         name, kind = m[1], m[2]
-        answers = {'bool': ['true', 'false'], 'u32': ['0', 'PLAN_NONE'], 'u64': ['0'],
+        answers = {'bool': ['true', 'false'], 'u32': ['0', 'PLAN_NONE'], 'u64': ['0'], 'u8': ['0'], 'i32': ['0'],
+                   'f64': ['0.0'],
                    'PlanTable': [EMPTY_TABLE], 'PlanRowsIter': ['PlanRowsIter(front: 0, back: 0)']}.get(kind)
         if answers is None:
             answers = [zero(kind, types)]
@@ -85,6 +90,10 @@ def suite(work):
         code, wlog = run('node', str(storage), 'rows_test.wasm', 'shared_rows', cwd=work)
     wasm = int(re.search(r'matched (\d+)', wlog)[1]) if code == 0 else 0
     return passed, wasm, log + wlog
+
+
+# Each generated module and the number of tests its oracle prints.
+API_TESTS = (('plan', 3), ('builder', 5), ('values', 15))
 
 
 def oracle(work, name, release, deps, source):
@@ -114,6 +123,7 @@ def fixtures(work):
     text = (body('builder_fixture') + '\nconst PLAN_SCENARIO: Slice[u8]=' + data + '\n\n'
             + (scenario/'scenario.lsrk').read_text() + '\n' + (scenario/'finish.lsrk').read_text())
     write('builder_test.lsrk', text, ('records.lsrk', 'tables.lsrk', 'builder.lsrk'))
+    write('values_test.lsrk', body('value_fixture'), ('records.lsrk', 'values.lsrk'))
 
 
 def wasm_run(work, module):
@@ -172,9 +182,9 @@ def main():
         work = Path(tmp)
         for name in ('records.lsrk', 'rows.lsrk', 'rows_test.lsrk'):
             shutil.copy(here/name, work)
-        for name in ('tables.lsrk', 'tables_test.lsrk', 'plan.lsrk', 'builder.lsrk'):
+        for name in ('tables.lsrk', 'tables_test.lsrk', 'plan.lsrk', 'builder.lsrk', 'values.lsrk'):
             shutil.copy(here/name, work)
-        for module in ('rows', 'rows_test', 'tables', 'tables_test', 'plan', 'builder'):
+        for module in ('rows', 'rows_test', 'tables', 'tables_test', 'plan', 'builder', 'values'):
             for target in ('native64', 'wasm32'):
                 code, log = run(laser, 'verify', module+'.lsrk', '--target='+target, '--lean', '--json', cwd=work)
                 assert code == 0, log[-2000:]
@@ -205,7 +215,8 @@ def main():
         parts = publish.table_tests()
         assert native == wasm == len(parts) == 60, (native, wasm, log[-2000:], wlog[-2000:])
         result['tables'] = {'native_three_arm': native, 'wasm32': wasm}
-        types = (here.parent/'types.lsrk').read_text()
+        # types.lsrk, then the group records records.lsrk publishes, for zero().
+        types = (here.parent/'types.lsrk').read_text() + '\n' + (here/'records.lsrk').read_text().replace('pub record ', 'record ')
         tables = (here/'tables.lsrk').read_text()
         sample = os.environ.get('SHARED_SKIPS') == 'sample'
         chosen = [part for i, part in enumerate(parts) if not sample or i % 10 == 0]
@@ -224,15 +235,16 @@ def main():
         (work/'tables.lsrk').write_text(tables)
         result['table_skips'] = {'tables': len(chosen), 'refused': table_refused, 'survivors': table_survivors}
         fixtures(work)
-        for module, expected in (('plan', 3), ('builder', 5)):
+        for module, expected in API_TESTS:
             passed, wasm, log = suite(work, module+'_test')
             assert passed == expected and wasm == expected, (module, passed, wasm, log[-3000:])
             result[module] = {'native_three_arm': passed, 'wasm32': wasm}
-        result['plan_skips'] = module_skips(work, 'plan.lsrk', 'plan_test', 3, types, False)
-        result['builder_skips'] = module_skips(work, 'builder.lsrk', 'builder_test', 5, types, sample)
+        for module, expected in API_TESTS:
+            result[module+'_skips'] = module_skips(work, module+'.lsrk', module+'_test', expected, types,
+                                                   sample and module == 'builder')
     print(json.dumps(result), flush=True)
     assert not table_survivors, table_survivors
-    for key in ('plan_skips', 'builder_skips'):
+    for key in [m+'_skips' for m, _ in API_TESTS]:
         assert not result[key]['survivors'] and not result[key]['unbuilt'], result[key]
     assert not survivors, survivors
 

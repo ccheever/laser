@@ -14,7 +14,7 @@ From STEER (other leads' NEEDS.md), largest first.
 |---|---|---:|---|---|---|
 | contract/cli | Plan: leased tool, module, expression, resource and view rows; the updated plan after hatch, face and substitute writes | 5965 | shared/records.lsrk, shared/tables.lsrk, shared/plan.lsrk | `plan_open` lends every table from the encoded bytes; `plan_<t>_of(tables)` and `plan_<t>_read` read tools, modules, resources, views and the code ranges (`PlanCode`) of expression rows; `plan_edit_add_hatch`, `plan_edit_tool_face`, `plan_edit_module_substitute` and `plan_edit_add_view` update the caller's tables, cells and strings in place; `plan_str` reads a string; `plan_save` encodes the updated plan | published |
 | contract/lower | Asm and Code: assemble and intern code in the active builder; code ID, string and type reservations, first refusal | 5790 | shared/records.lsrk, shared/rows.lsrk, shared/tables.lsrk, shared/builder.lsrk | `plan_asm_*` (each Asm method) append to a body; `plan_asm_finish` closes it; `plan_builder_code` interns it and returns its PlanCode; `plan_builder_str` and the type functions (`plan_builder_primitive`, `_record`, `_list`, `_option`, `_list_with_maximum`, `_string_enum`) return IDs; a refusal is PLAN_NONE, offset PLAN_NONE or false, and `plan_builder_save` returns finish's first refusal | published |
-| contract/cli | Value: compound values across evaluation, cache and frame writes | 4870 | shared/builder.lsrk (constructors only) | `plan_value_unit`, `_bool`, `_number`, `_str`, `_some`, `_list`, `_record` build values in caller-owned slot and cell arenas. Evaluation, the cache and frame writes are not published | open |
+| contract/cli | Value: compound values across evaluation, cache and frame writes; aliases and equality | 4870 | shared/records.lsrk, shared/values.lsrk | A value store (slots and cells) the caller owns holds every compound value. `plan_value_retain` and `plan_value_release` are Rust's clone and drop of a holder, with strong counts, identity and pointer equality for aliases; `plan_value_eq` is Rust's equality; `plan_value_to_bytes` and `plan_value_from_bytes` give a cache form; Debug and JSON text match Rust. The evaluator that writes frames stays the caller's | published |
 | contract/lower | BindingsRow: append ordered bindings and return the admitted range | 2850 | shared/records.lsrk, shared/rows.lsrk, shared/tables.lsrk, shared/builder.lsrk | `plan_builder_bindings(edit tables, edit cells, edit capacity, items, part) -> PlanRange` appends `items[part]` in order (kind, id, code, written) and returns the rows it admitted, or start PLAN_NONE; `plan_builder_node` and `plan_builder_set_looks` do the same for a node or look | published |
 | contract/lower | Plan: admit and encode a finalized plan; the refusal and the encoded byte range | 781 | shared/builder.lsrk, or shared/plan.lsrk for an opened plan | `plan_builder_save` finishes the builder (Plan::validate) and appends the canonical bytes to dst: PLAN_OK or the first refusal, dst unchanged on refusal, so the range is dst.len before and after. `plan_admit` and `plan_save` do the same for an opened or edited plan | published |
 | contract/lower | CollectionPlan: check a declaration and return the first refusal or encoded table | 781 | | | open |
@@ -105,19 +105,23 @@ From STEER (other leads' NEEDS.md), largest first.
 | PlanWritesRow | slot: u32 |
 | PlanArg | kind: u8, bits: u64 |
 | PlanAsm | labels: u32, patches: u32, finished: bool |
-| PlanBuilder | types_indexed: u32, delayed: u32, finished: bool |
 | PlanCodeError | tag: u32, pc: u32, name: u32, value: u32 |
 | PlanError | tag: u32, table: u32, row: u32, field: u32, x: u64, y: u64, code: PlanCodeError |
 | PlanText | offset: u32, len: u32, lent: bool |
-| PlanFace | source: PlanText, weight: u32, weight_max: u32, stretch_min: u32, stretch_max: u32, italic: bool |
 | PlanHeader | kernel_schema_digest: u64, compiler_identity: u64, app_id: PlanText, router: u32, locale: u32, format: u32, snapshot_entry: PlanText, surface: PlanText, snapshot_refresh: u32 |
 | PlanInstruction | pc: u32, op: u8, arg0: u64, arg1: u64, arg2: u64, number: u64 |
-| PlanLabel | index: u32 |
 | PlanMask | low: u64, high: u64 |
 | PlanReader | pos: u32, sticky: bool, error: PlanError |
 | PlanSession | last: u32 |
 | PlanStrings | id: u32, epoch: u32, pooled: u32, count: u32 |
 | PlanValue | payload: u64, meta: u64 |
+| PlanBuilder | types_indexed: u32, delayed: u32, finished: bool |
+| PlanFace | source: PlanText, weight: u32, weight_max: u32, stretch_min: u32, stretch_max: u32, italic: bool |
+| PlanLabel | index: u32 |
+| PlanCodePatch | at: u32, label: u32 |
+| PlanCodecView | header: PlanHeader, code: PlanBytes, bytes: PlanBytes |
+| PlanValuesBudget | nodes: u64, text: u64, exhausted: bool, strings: u32, objects: u32 |
+| PlanValuesSlot | first: u32, capacity: u32, len: u32, kind: u32, generation: u32, next: u32, refs: u64 |
 <!-- end records -->
 
 ## shared/rows.lsrk
@@ -179,13 +183,6 @@ An edit interns its strings before it appends or replaces a row, so a
 refused edit may still have added a string (as Rust's would). bytes and
 code are the pools named by view (`data.tail(view.code.offset).take(view.code.len)`).
 
-Records declared by plan.lsrk:
-
-<!-- plan: generated by shared/publish.py -->
-| Record | Fields |
-|---|---|
-| PlanCodecView | header: PlanHeader, code: PlanBytes, bytes: PlanBytes |
-<!-- end plan -->
 
 ## shared/builder.lsrk
 
@@ -222,13 +219,26 @@ appends a node's bindings in order and `plan_builder_set_looks` a look's;
 the node row's `bindings` is the admitted PlanRange
 (`plan_nodes_read(plan_nodes_of(tables), cells, data, id).bindings`).
 
-Records declared by builder.lsrk:
 
-<!-- builder: generated by shared/publish.py -->
-| Record | Fields |
+## shared/values.lsrk
+
+Rust's Value, Str and Items held in a K value store. It imports
+records.lsrk. 53 public functions, under their production names
+(values/README.md maps each to Rust):
+
+| Group | Functions |
 |---|---|
-| PlanCodePatch | at: u32, label: u32 |
-| PlanValuesSlot | first: u32, capacity: u32, len: u32, kind: u32, generation: u32, next: u32, refs: u64 |
-<!-- end builder -->
+| construct | plan_value_unit, _none, _number(bits), _bool, _str, _str_shared_for_tests, _some, _list, _record, plan_items_from, plan_str_new, plan_value_from_shared, plan_value_to_shared_str |
+| read | plan_value_tag (0 number, 1 bool, 2 heap text, 3 inline text, 4 unit, 5 option, 6 list, 7 record; 8 and above refused), _text, _text_len, _is_str, _as_number, _as_bool, _as_str |
+| hold | plan_value_retain, plan_value_release, plan_value_str_strong_count, _same_str, _str_identity, plan_str_strong_count, plan_str_ptr_eq, plan_str_addr, plan_items_strong_count, plan_items_ptr_eq, plan_items_addr, plan_items_as_slice, plan_items_iter |
+| compare | plan_value_eq, plan_items_eq, plan_str_eq, plan_str_cmp, plan_str_hash |
+| text | plan_value_debug, plan_items_debug, plan_str_debug, plan_str_as_str, plan_str_push_to, plan_untyped_json, plan_quote_json, plan_push_json_number |
+| bytes | plan_value_encode, plan_value_to_bytes, plan_value_decode, plan_value_from_bytes, plan_value_from_bytes_bounded, plan_reader_new, plan_values_budget |
+
+Every value function takes the store as `slots: Arena[PlanValuesSlot]`
+and `cells: Arena[PlanValue]` (edit where it allocates or changes holds).
+A copied PlanValue is a loan; retain it before keeping a second holder.
+Release the last holder to free its storage; a released value is dead
+and later calls on it refuse.
 
 See shared/README.md for the Rust each replaces and the import rules.

@@ -752,10 +752,15 @@ run the joined build's text:
 - builder.lsrk (contract/lower's Asm and Code, BindingsRow, and admit
   and encode) makes each PlanBuilder and Asm method public under its
   production name. It adds plan_builder_save (finish, then encode).
+- values.lsrk (contract/cli's Value) publishes the value store.
+
+Group records that a public signature names (PlanCodecView,
+PlanCodePatch, PlanValuesSlot, PlanValuesBudget) are declared once, in
+records.lsrk, so consumers of two modules see one declaration.
 
 Rust oracles in shared/oracle print each module's tests: 3 for
-plan_test and 3 for builder_test, which also runs the builder
-scenario and finish tests. All pass on the three native arms and on
+plan_test, 3 for builder_test (which also runs the builder scenario
+and finish tests) and 15 for values_test. All pass on the three native arms and on
 wasm32. Every public function is skipped by each constant answer
 (R9). EXPORTS.md maps each need to the files to vendor. No row of
 this crate changes state; the needs are other crates' rows.
@@ -772,11 +777,16 @@ builder.lsrk does not publish.
 
 ### values
 
-contract/cli's `Value` (4870 lines) stays open. builder.lsrk publishes
-only the constructors: plan_value_unit, _bool, _number, _str, _some,
-_list and _record. Evaluation, the cache and frame writes, with
-aliases and equality, are the next seam. They need values' K behind an
-API file like plan_api.lsrk.in.
+shared/values.lsrk publishes contract/cli's `Value` (4870 lines): 53
+functions under their production names. They construct values, read
+them, hold and release them (aliases), compare, format, encode and
+decode. values_api.lsrk.in documents the store contract.
+oracle/value_fixture.rs prints 15 tests against Rust's Value; they pass
+on the three native arms and on wasm32. Lean approves 488 of 678 sites
+on both targets. Changing a published values function's signature now
+needs a new name. The plan-typed functions (conforms, typed, mismatch,
+field_index) and Page are not published: they take type-table
+projections no consumer has asked for.
 
 ### collection
 

@@ -455,11 +455,6 @@ pub record PlanAsm:
 	patches: u32
 	finished: bool
 
-pub record PlanBuilder:
-	types_indexed: u32
-	delayed: u32
-	finished: bool
-
 pub record PlanCodeError:
 	tag: u32
 	pc: u32
@@ -480,14 +475,6 @@ pub record PlanText:
 	len: u32
 	lent: bool
 
-pub record PlanFace:
-	source: PlanText
-	weight: u32
-	weight_max: u32
-	stretch_min: u32
-	stretch_max: u32
-	italic: bool
-
 pub record PlanHeader:
 	kernel_schema_digest: u64
 	compiler_identity: u64
@@ -506,9 +493,6 @@ pub record PlanInstruction:
 	arg1: u64
 	arg2: u64
 	number: u64
-
-pub record PlanLabel:
-	index: u32
 
 pub record PlanMask:
 	low: u64
@@ -531,3 +515,46 @@ pub record PlanStrings:
 pub record PlanValue:
 	payload: u64
 	meta: u64
+
+pub record PlanBuilder:
+	types_indexed: u32
+	delayed: u32
+	finished: bool
+
+pub record PlanFace:
+	source: PlanText
+	weight: u32
+	weight_max: u32
+	stretch_min: u32
+	stretch_max: u32
+	italic: bool
+
+pub record PlanLabel:
+	index: u32
+
+// Group records named by the public functions of plan.lsrk, builder.lsrk
+// and values.lsrk, from their groups' sources.
+pub record PlanCodePatch:
+	at: u32
+	label: u32
+
+pub record PlanCodecView:
+	header: PlanHeader
+	code: PlanBytes
+	bytes: PlanBytes
+
+pub record PlanValuesBudget:
+	nodes: u64
+	text: u64
+	exhausted: bool
+	strings: u32
+	objects: u32
+
+pub record PlanValuesSlot:
+	first: u32
+	capacity: u32
+	len: u32
+	kind: u32
+	generation: u32
+	next: u32
+	refs: u64
