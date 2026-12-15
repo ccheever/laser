@@ -38,6 +38,16 @@ The recorder includes the five stored cases through both restore forms
 and ten trees through eight operations. Further cases exercise depth,
 invalid frames, owner lifetimes and context chains. The named Wasm suite
 reinstates all four mutations and requires observable result mismatches.
+All five new seeds produced a trap-free difference. The following
+indices start at zero within each operation's corpus.
+
+| Seed | Operation | First index | Observed difference |
+|---|---:|---:|---|
+| r2-fallback | 25 | 0 | Outcome |
+| n1-stored-limit | 16 | 4 | Refusal detail |
+| n2-modal | 19 | 4 | Projection bytes |
+| n3-restore-insert | 17 | 1 | Outcome |
+| n4-inheritance | 19 | 0 | Outcome |
 
 ### R2-3. Missing refusal sites
 
@@ -54,7 +64,9 @@ strings on every full run.
 
 ### R2-4. Reproduction and runtime
 
-The full check takes the compiler pin from K_PIN and records the actual
+The full check passed in 8 minutes 34 seconds on macOS arm64. It ran
+from outside the checkout with a warm target and compiler cache. The
+check takes the compiler pin from K_PIN and records the actual
 rustc version. It verifies the committed mutation corpus and runs two
 focused Pilot batches concurrently. It retains all prior checks. Every
 guard test lends a local array to its helper when it needs private indexed
