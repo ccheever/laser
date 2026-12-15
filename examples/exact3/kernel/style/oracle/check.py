@@ -6,7 +6,8 @@ import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 rust = Path(os.environ["RUST_TREE"]) if "RUST_TREE" in os.environ else None
 target = Path(os.environ["CARGO_TARGET_DIR"])
 work = target / "ks-build"
-laser = os.environ["LASER"]
+laser = shutil.which(os.environ["LASER"])
+assert laser, "LASER must be an executable"
 abi = work / "abi"
 oracle = Path("oracle")
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
@@ -61,6 +62,7 @@ def harvest():
     (examples/"pixel.inc").write_text(re.search(
         r"(?ms)^pub\(crate\) fn parse_pixel_length.*?^}",style)[0]+"\n")
     data = cargo("stock","run","-p","exact-kernel-style","--example","harvest")
+    stage["vector_sha256"] = hashlib.sha256(data.encode()).hexdigest()
     assert data and data == (oracle/"vectors.txt").read_text(), "Rust vector drift"
     groups = {}
     for row in data.splitlines():
@@ -97,7 +99,7 @@ def replay(body, cases):
     assert result["ok"] and result["arms"]==arms and result["passed"]>=len(cases)
     stage.update(arms=arms,passed=result["passed"],refused=[])
     for group,name,before,after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
-        unit = {"tactic":"position_try","attempts":"position_try","ratio":"ratio",
+        unit = {"tactic":"position_try","attempts":"position_try","pretty":"position_try","ratio":"ratio",
                 "basis":"style_viewport","length":"style_viewport","diagnostic":"lib"}[group]
         original = source([unit])
         assert original.count(before)==1 and before!=after, (name,before)
@@ -117,7 +119,7 @@ def replay(body, cases):
     print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
 
 
-def diagnostic_replay(env):
+def adapter_replay(env):
     # Reuse the oracle to compare the adapter directly, outside the test suites.
     # The pixel include is the unchanged oracle helper in both executables.
     examples = work/"integrated/kernel/style/examples"
@@ -126,12 +128,14 @@ def diagnostic_replay(env):
         shutil.copy(work/"stock/kernel/style/examples"/name,examples)
     text = cargo("integrated","run","-p","exact-kernel-style","--example","harvest",env=env)
     assert text==(oracle/"vectors.txt").read_text(), "Rust overlay vector drift"
-    return dict(stderr_outputs=report["setup"]["vectors"]["diagnostic"],broken_stream=1)
+    return dict(stderr_outputs=report["setup"]["vectors"]["diagnostic"],
+                broken_stream=int(os.name=="posix"), lines=len(text.splitlines()),
+                private_pixel_oracle="reference include, not a direct adapter call")
 
 
 def check():
     global stage
-    for d in (abi,work/"stock",work/"integrated"):
+    for d in (abi,work/"stock",work/"integrated",work/"native"):
         if d.exists(): shutil.rmtree(d)
     abi.mkdir(parents=True)
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
@@ -187,7 +191,7 @@ def check():
         assert stage["stock"]==stage["overlay"]
         assert all(stage["parse_calls"]["exact-kernel-style"].values())
         assert sum(stage["parse_calls"]["exact-svg-file"].values())>0
-        stage["diagnostic_replay"] = diagnostic_replay(env)
+        stage["adapter_replay"] = adapter_replay(env)
         print("overlay",stage["overlay"])
 
 
@@ -198,4 +202,6 @@ if __name__=="__main__":
         report["failures"].append(repr(e))
         raise
     finally:
-        if not standalone: Path("baseline.json" if bench else "evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        if not standalone:
+            path = Path("baseline.json" if bench else "evidence.json")
+            path.write_text(json.dumps(report,indent=2)+"\n")

@@ -119,7 +119,7 @@ checksum. Nine rotating-order triples of 140,000 calls had medians
 of 20.749 ms stock, 13.374 ms K overlay and 20.898 ms repeat stock.
 The median paired time change was −35.55%, with the third and seventh
 ordered changes −38.94% and −33.52%. Median maximum RSS was 2,342,912,
-2,260,992 and 2,342,912 bytes respectively. [Raw pairs](baseline.json)
+2,260,992 and 2,342,912 bytes respectively. [First raw pairs](oracle/first-baseline.json)
 include whole-process peak memory, not allocation counts.
 
 [inferred] The K overlay changes the representation from a nested list
@@ -164,3 +164,26 @@ approved 354 sites and retained 183. The release library Wasm
 was 42,306 bytes. The K-only build also ran without either RUST_TREE
 or LANE_ROOT. Keep lib.rs at partial rung 2 because this diagnostic
 has a dedicated probe and the root module is still being assembled.
+
+## Public formatting and handoff
+
+[observed] Opaque attempt bytes changed the derived Rust Debug output.
+K now writes the same compact and alternate nested lists, including
+the empty form. The adapter forwards its formatting flag and retries
+with the K-reported length. There are ten paired Debug vectors. Short
+buffers, malformed attempts, invalid ratio flags and invalid viewport
+ordinals also have direct K probes. The Rust test file inputs for
+group 01 are in oracle/harvest.rs and oracle/vectors.txt. The private
+pixel helper in the second harness run still comes from the original
+include. Its integrated runtime evidence comes from the unmodified
+tests calling the patched style module.
+
+[observed] PLAN.md assigns all 80 files exactly once. The 91 files
+in vendor/ match the providers byte for byte at the second merge.
+The integration branch supplies the plan and part of group 01.
+Implementations and adapters for groups 02–18 have not yet arrived
+in this checkout. The root reexports and five other cases in the
+grammar and recursion suite depend on them. The integrated library
+therefore retains Rust outside the measured calls. No separate test
+file is marked replayed. The other groups' coverage must come from
+their own checks and from another combined run after assembly.

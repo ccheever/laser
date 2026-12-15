@@ -4,7 +4,7 @@ tactic	adjacency	(top&1)==(right&1)	(top&1)!=(right&1)
 tactic	identity	0x03020100	0x02030100
 attempts	duplicates	code==0 or (seen&mask)!=0: return -1	code==0 or (seen&mask)==9: return -1
 attempts	emptyTail	if attempt==0: return -1	if attempt==255: return -1
-attempts	separator	word: b", "	word: b","
+attempts	separator	if i!=0: p=ks_append(edit dst:, pos: p, word: b", ")	if i!=0: p=ks_append(edit dst:, pos: p, word: b",")
 attempts	none	at: start+4)==text.len	at: start+4)!=text.len
 attempts	flipOrder	(code<<shift)	(code<<0)
 attempts	capacity	-2-as_i64(count)	-1-as_i64(count)
@@ -38,3 +38,10 @@ diagnostic	interrupt	if completion==1: return newline	if completion==1: return r
 diagnostic	failedFormat	if completion!=0: return release	if completion==0: return release
 diagnostic	unlock	op: 4, key: 0	op: 5, key: 0
 diagnostic	zeroWrite	written==0 or	written==10 or
+pretty	outer	PositionTryFallbacks(	Fallbacks(
+pretty	indent	pretty and items.len>0	pretty and items.len==0
+basis	invalid	if index>=10	if index>10
+basis	invalidBasis	if unit>=10	if unit>10
+pretty	debugDuplicates	(mask&seen)!=0	(mask&seen)==9
+ratio	invalid	value.flags>3	value.flags>4
+attempts	duplicatePayload	(seen&mask)!=0 or code==0	(seen&mask)==9 or code==0
