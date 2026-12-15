@@ -171,6 +171,10 @@ def fixtures():
         counts=rows[name]['counts']
         assert counts['accepted']==accepted and counts['refused']==refused, (name,counts)
     assert rows['launch_set']['counts']==dict(tests_with_calls=20,launch=116,readonly=8)
+    extra=rows['format']['counts']
+    assert extra['tests_with_calls']==32 and extra['extra_errors']==3127
+    assert sum(extra[k] for k in ('finish','structure','validate','value','read_value',
+                                  'conforms','jump','count','digest'))==3430
     evidence['fixture_harvest']=rows
     report=run(2,'python3',oracle/'collection_blocks.py',output='blocks.json')
     blocks=json.loads(report)

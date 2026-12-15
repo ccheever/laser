@@ -782,7 +782,7 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding totals 2,049 lines of oracle and gate code outside
+timings. Scaffolding totals 2,144 lines of oracle and gate code outside
 the adapter, plus 10 in check.sh. oracle/adapter/ has 464 Rust, 220 K
 and 40 Python lines. Counts exclude raw samples and generated bindings.
 These files earn no port coverage.
@@ -920,3 +920,21 @@ served suffix as a unit. The driver takes digest classification from
 the pinned Rust output. Equal blocks share one test literal with a
 repeat count. Admission, magic, body validation and the ignored link
 and damaged-tail cases remain separate work.
+
+Additional format modes record 3,430 calls. All 32 ordinary format
+tests now contribute observations.
+
+| Mode | Input and expected result |
+|---|---|
+| 12 | Encoded plan and validation error, empty on success |
+| 13 | Encoded plan and structure bytes |
+| 14 | Builder plan before finish and normalized output or error |
+| 15 | Length-prefixed plan followed by value bytes, type ID in the mask and one result byte |
+| 16 | Value bytes and their canonical encoding or error |
+| 17 | Remaining bytes of a value reader, final position in the mask and value bytes or error |
+| 18 | Four-byte count, full zero-padded input length in the mask and u64 count or error |
+| 19 | The assembler fixture's final instruction stream |
+| 20 | The pinned format digest in little-endian order |
+
+The assembler and digest modes give expected outputs only. Preserve
+their source fixture steps when implementing the K replay.
