@@ -1257,3 +1257,15 @@ table.
 At ec7fb632ae npm run check exited zero with 22 of 22 tests,
 issue format checks and 2,169 references in 328 LLP documents
 across 49,093 files. There were no unchecked references or errors.
+
+The repeat at 9bf2fec0da rejected both missing behaviors. It
+exited zero with 39 of 40 sampled changes rejected, one documented
+tie assignment and no timeouts. See oracle/audit-stacking-335a4d45.json.
+
+The 335a4d45 full run at 55533a27d6 repeated state and windows.
+State passed 321 tests per arm and Wasm and rejected 28 targeted
+changes. Windows passed 144 per arm and Wasm, rejected 38 targeted
+changes and 282 of 286 sampled changes with four equivalents.
+Each passed 41 worker tests and 248 selected engine tests with
+six ignored. The stock and adapted contract failed with E0063
+in both groups. The separate state diagnostic passed 78 cases.
