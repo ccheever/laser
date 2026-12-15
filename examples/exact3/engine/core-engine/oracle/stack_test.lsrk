@@ -183,3 +183,13 @@ fn test_ce_live_binding_walk() -> bool:
 	if ce_stack_query(declaration:0,prior:13,first:9,count:4,field:45,start:4,size:4,code:)!=3: return false
 	if ce_stack_query(declaration:0,prior:2,first:4294967294,count:1,field:0,start:0,size:0,code:)!=4294967298: return false
 	return ce_stack_query(declaration:0,prior:2,first:4294967294,count:2,field:0,start:0,size:0,code:)==3
+
+@export_abi
+fn test_ce_stack_extra() -> bool:
+	facets fuel
+	if ce_stack_extra(kind:0,read:false,semantic:b"")!=1: return false
+	if ce_stack_extra(kind:0,read:true,semantic:b"dialog")!=0: return false
+	if ce_stack_extra(kind:0,read:true,semantic:b"dialog\x00")!=2: return false
+	if ce_stack_extra(kind:0,read:true,semantic:b"\xff")!=SC_NONE: return false
+	if ce_stack_extra(kind:255,read:true,semantic:b"")!=2: return false
+	return ce_stack_extra(kind:15,read:false,semantic:b"")==0

@@ -1,0 +1,70 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build lists.lsrk --release --lean --emit-abi abi --static-lib abi/libcplists.a",
+        "exit": 0,
+        "approved": 105,
+        "residual": 90
+      },
+      {
+        "command": "$LASER verify suite.lsrk --lean",
+        "exit": 0,
+        "approved": 234,
+        "residual": 90
+      },
+      {
+        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+        "exit": 0,
+        "approved": 234,
+        "residual": 90
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --edition=2021 -O margin.rs -L abi -lstatic=cplists",
+        "exit": 0
+      },
+      {
+        "command": "./margin vectors",
+        "exit": 0,
+        "fixtures": [
+          "0px",
+          "30px 10%"
+        ]
+      },
+      {
+        "command": "./margin generated",
+        "exit": 0,
+        "compared": 1000000,
+        "rejected": 851256
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 0,
+        "margin_vectors": 96,
+        "passed": 2,
+        "total": 2
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js suite.wasm",
+        "exit": 0,
+        "passed": 2
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "mutation": "accept third length",
+        "passed": 1,
+        "total": 2,
+        "refused": true
+      }
+    ],
+    "3": []
+  }
+}

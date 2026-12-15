@@ -24,6 +24,10 @@ impl TriMesh3D {
         }
         drop(tmp);
         drop(src);
+        Ok(Self::project(store))
+    }
+    fn project(store: Vec<u32>) -> Self {
+        let [n,t] = [store[0],store[1]];
         // The unported query and contact bodies need the original Rust
         // layout. Each field below is a projection of a sealed K table.
         let mut words = store.as_slice();
@@ -40,7 +44,9 @@ impl TriMesh3D {
         let nodes = header[3] as usize;
         let t = t as usize;
         let n = n as usize;
-        take(3 * n + 3 * t);
+        let vertices = take(3 * n).chunks_exact(3).map(vec3).collect();
+        let triangles = take(3 * t).chunks_exact(3)
+            .map(|r| r.try_into().unwrap()).collect();
         let normals = take(3 * t).chunks_exact(3).map(vec3).collect();
         let neighbors = take(3 * t)
             .chunks_exact(3)
@@ -68,7 +74,7 @@ impl TriMesh3D {
                 triangle: r[7],
             })
             .collect();
-        Ok(Self {
+        Self {
             vertices,
             triangles,
             normals,
@@ -82,6 +88,61 @@ impl TriMesh3D {
             nodes,
             lo: vec3(&header[5..]),
             hi: vec3(&header[8..]),
-        })
+            store,
+        }
+    }
+}
+
+// The Rust trait lends its remaining bytes. The K decoder returns both the
+// cursor and the error position relative to the loan, including on failure.
+impl Data for TriMesh3D {
+    fn shape() -> exact_game_data::Shape {
+        use exact_game_data::{Reader, Shape};
+        let mut buf = [0; 128];
+        let size = k::p3_mesh_shape_bytes(&mut buf).unwrap() as usize;
+        let mut shape = Shape::decode(&mut Reader::new(&buf[..size])).unwrap();
+        // Names exist on the in-memory descriptors only.
+        let Shape::Record(root) = &mut shape else { unreachable!() };
+        root.name = "exact.physics.tri_mesh_3d";
+        root.fields[0].name = "vertices";
+        root.fields[1].name = "triangles";
+        let Shape::Seq(v, _) = &mut root.fields[0].shape else { unreachable!() };
+        let Shape::Record(vector) = v.as_mut() else { unreachable!() };
+        vector.name = "Vec3";
+        for (field, name) in vector.fields.iter_mut().zip(["x", "y", "z"]) {
+            field.name = name;
+        }
+        shape
+    }
+    fn encode(&self, w: &mut exact_game_data::Writer) {
+        let mut buf = vec![0; 8 + 12 * (self.vertices.len() + self.triangles.len())];
+        let end = k::p3_mesh_encode(&self.store, &mut buf, 0).unwrap() as usize;
+        w.raw(&buf[..end]);
+    }
+    fn decode(r: &mut exact_game_data::Reader) -> Result<Self, exact_game_data::DecodeError> {
+        use exact_game_data::DecodeError;
+        let base = r.position();
+        let mut size = 64usize;
+        let (mut store, result) = loop {
+            let mut store = vec![0; 4 * size];
+            let result = k::p3_mesh_decode(
+                r.rest(), 0, &mut vec![0; size], &mut store, &mut vec![0; 4 * size],
+            ).unwrap();
+            if result.code != 8 {
+                break (store, result);
+            }
+            size *= 2;
+        };
+        r.take(result.pos as usize)?;
+        let at = base + result.at as usize;
+        match (result.code, result.why) {
+            (0, _) => {}
+            (1, _) => return Err(DecodeError::End { at }),
+            (2, 3) => return Err(DecodeError::Invalid { at, what: "a count within the bytes" }),
+            (2, 0x5033) => return Err(DecodeError::Invalid { at, what: "invalid sealed topology" }),
+            status => panic!("mesh reader {status:?}"),
+        }
+        store.truncate(k::p3_mesh_words(store[0], store[1]).unwrap() as usize);
+        Ok(Self::project(store))
     }
 }

@@ -8,6 +8,9 @@ pub fn lo_compare(bench: bool) {
         state ^ (state >> 29)
     };
     let mut u = Unit::default();
+    if std::env::args().nth(1).as_deref() == Some("pricebench") {
+        return budget::lo_price_bench();
+    }
     if bench {
         let jobs: Vec<_> = (0..128)
             .map(|i| {
@@ -131,5 +134,9 @@ pub fn lo_compare(bench: bool) {
         same!(blocking_policy::lo_prepare(s), lo_port::prepare(s));
         tested += 1;
     }
-    println!("{tested}");
+    let events = budget::lo_generated_sweeps();
+    let ranks=budget::lo_generated_ranks();
+    let closures = lo_graph_compare();
+    let triggers = lo_trigger_compare();
+    println!("{tested} {events} {ranks} {closures} {triggers}");
 }

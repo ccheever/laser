@@ -1,0 +1,215 @@
+// The control stack includes function returns. Local slots are the
+// incoming arguments followed by the zero-initialized declarations.
+fn wb_enter(s: Slice[u8], index: Slice[u32], edit stack: Arena[u64], edit frames: Arena[WbFrame], edit m: WbMachine, id: u32) -> bool:
+	facets fuel
+	if id>=index[12] or m.depth>=1000: return false
+	m.depth+=1
+	let ty=index[WB_HDR+s.len+id]
+	let sig=index[WB_HDR+ty]
+	let count=sig&65535
+	if count>m.sp: return false
+	let base=m.sp-count
+	var p=index[WB_HDR+s.len*2+id]
+	let groups=wb_nat(s:, edit p:)
+	var results: u32=0
+	if (sig&0xff0000)!=0: results=1
+	if not frames.push(WbFrame(kind: 16, start: 0, end: m.pc, base:, locals: m.fp, results:)): return false
+	for j in 0..<groups:
+		let n=wb_nat(s:, edit p:)
+		let t=wb_byte(s:, edit p:)
+		if n>65535 or p==WB_BAD: return false
+		for i in 0..<n:
+			if not wb_push(edit stack:, edit m:, v: 0): return false
+	m.pc=p
+	m.fp=base
+	return true
+
+fn wb_jump(edit stack: Arena[u64], edit frames: Arena[WbFrame], edit m: WbMachine, depth: u32, branch: bool) -> bool:
+	facets fuel
+	if depth>=frames.len: return false
+	for i in 0..<depth:
+		if frames.at(frames.len-1).kind==16: return false
+		frames.pop()
+	let f=frames.at(frames.len-1)
+	if m.sp<f.base: return false
+	if f.kind==3 and branch:
+		m.pc=f.start
+		m.sp=f.base
+		return true
+	if f.results==1:
+		if m.sp==f.base: return false
+		stack[f.base]=stack.at(m.sp-1)
+	m.sp=f.base+f.results
+	m.pc=f.end
+	if f.kind==16:
+		m.fp=f.locals
+		m.depth-=1
+	frames.pop()
+	return true
+
+fn wb_control(s: Slice[u8], index: Slice[u32], edit stack: Arena[u64], edit frames: Arena[WbFrame], edit m: WbMachine, op: u32) -> bool:
+	facets fuel
+	var p=m.pc
+	if op>=2 and op<=4:
+		let ty=wb_byte(s:, edit p:)
+		if p>=s.len: return false
+		var result: u32=1
+		if ty==64: result=0
+		let col=WB_HDR+3*s.len
+		let first=index[col+p]
+		if first==0 or first>s.len: return false
+		var end=first
+		var start=p
+		if op==4:
+			if m.sp==0: return false
+			m.sp-=1
+			if s[first-1]==5:
+				if first>=s.len: return false
+				end=index[col+first]
+			if stack.at(m.sp)==0:
+				if end==first:
+					m.pc=end
+					return true
+				start=first
+		m.pc=start
+		return frames.push(WbFrame(kind: op, start:, end:, base: m.sp, locals: 0, results: result))
+	var depth: u32=0
+	if op==15:
+		while depth<frames.len:
+			if frames.at(frames.len-1-depth).kind==16: break
+			depth+=1
+	if op==12 or op==13 or op==14:
+		depth=wb_nat(s:, edit p:)
+		if op!=12:
+			if m.sp==0: return false
+			m.sp-=1
+			let cond=as_u32(stack.at(m.sp))
+			if op==13 and cond==0:
+				m.pc=p
+				return true
+			if op==14:
+				let total=depth
+				if total>=s.len: return false
+				for i in 0..<total+1:
+					depth=wb_nat(s:, edit p:)
+					if i==cond: break
+	if p==WB_BAD: return false
+	return wb_jump(edit stack:, edit frames:, edit m:, depth:, branch: op>=12)
+
+fn wb_instruction(s: Slice[u8], index: Slice[u32], edit state: Slice[u64], edit mem: Slice[u8], edit stack: Arena[u64], edit frames: Arena[WbFrame], edit m: WbMachine) -> bool:
+	facets fuel
+	var p=m.pc
+	let op=wb_byte(s:, edit p:)
+	m.pc=p
+	if op==0: return false
+	if op==1: return true
+	if op<=15: return wb_control(s:, index:, edit stack:, edit frames:, edit m:, op:)
+	if op==16 or op==17:
+		var id=wb_nat(s:, edit p:)
+		if op==17:
+			let table=wb_nat(s:, edit p:)
+			if table!=0 or m.sp==0: return false
+			m.sp-=1
+			let i=as_u32(stack.at(m.sp))
+			if i>=index[10]: return false
+			let target=as_u32(state[3+index[13]+i])
+			if target==0 or target>index[12]: return false
+			if index[WB_HDR+s.len+target-1]!=id: return false
+			id=target-1
+		m.pc=p
+		return wb_enter(s:, index:, edit stack:, edit frames:, edit m:, id:)
+	if op==26:
+		if m.sp==0: return false
+		m.sp-=1
+		return true
+	if op==27:
+		if m.sp<3: return false
+		m.sp-=2
+		if stack.at(m.sp+1)==0: stack[m.sp-1]=stack.at(m.sp)
+		return true
+	if op>=32 and op<=36:
+		let id=wb_nat(s:, edit p:)
+		m.pc=p
+		if op>=35:
+			if id>=index[13]: return false
+			if op==35: return wb_push(edit stack:, edit m:, v: state[3+id])
+			if m.sp==0: return false
+			m.sp-=1
+			state[3+id]=stack.at(m.sp)
+			return true
+		if id>=m.sp-m.fp: return false
+		let addr=m.fp+id
+		if op==32:
+			let x=stack.at(addr)
+			return wb_push(edit stack:, edit m:, v: x)
+		stack[addr]=stack.at(m.sp-1)
+		if op==33: m.sp-=1
+		return true
+	if op>=40 and op<=62:
+		let align=wb_nat(s:, edit p:)
+		let offset=wb_nat(s:, edit p:)
+		m.pc=p
+		return wb_access(edit mem:, edit stack:, edit m:, op:, offset:)
+	if op==63 or op==64:
+		let which=wb_nat(s:, edit p:)
+		if which!=0: return false
+		m.pc=p
+		let prev=as_u64(m.pages)
+		if op==63: return wb_push(edit stack:, edit m:, v: prev)
+		if m.sp==0: return false
+		let extra=as_u32(stack.at(m.sp-1))
+		if extra>index[1]-m.pages or m.pages+extra>mem.len/65536:
+			stack[m.sp-1]=0xffffffff
+		else:
+			stack[m.sp-1]=prev
+			m.pages+=extra
+		return true
+	if op==65 or op==66:
+		let val=wb_leb(s:, edit p:, wide: op==66, signed: true)
+		m.pc=p
+		return wb_push(edit stack:, edit m:, v: wb_unsigned(x: val, narrow: op==65))
+	if op==67 or op==68:
+		var width: u32=4
+		if op==68: width=8
+		let at=wb_skip(s:, edit p:, size: width)
+		if at==WB_BAD: return false
+		m.pc=p
+		return wb_push(edit stack:, edit m:, v: wb_load(data: s, at:, width:))
+	if op==252:
+		let kind=wb_nat(s:, edit p:)
+		let dest=wb_nat(s:, edit p:)
+		if kind==10:
+			let src=wb_nat(s:, edit p:)
+		m.pc=p
+		return wb_bulk(edit mem:, stack:, edit m:, kind:)
+	return wb_numeric(edit stack:, edit m:, op:)
+
+// One instance carries fuel across open, alloc, answer and both frees.
+// Only a replay resets the bank. Failure leaves the instance unpublished.
+fn wb_call(s: Slice[u8], index: Slice[u32], edit state: Slice[u64], edit mem: Slice[u8], slot, ptr, len: u32, edit value: u64) -> u32:
+	facets fuel
+	var stack: Arena[u64]=arena_new(0)
+	var frames: Arena[WbFrame]=arena_new(0)
+	var m=WbMachine(pc: 0, sp: 0, fp: 0, fuel: state[2], pages: as_u32(state[0]), depth: 0)
+	if slot==6 and not wb_push(edit stack:, edit m:, v: state[1]): return 99
+	if slot>=5 and not wb_push(edit stack:, edit m:, v: as_u64(ptr)): return 99
+	if slot>=4 and not wb_push(edit stack:, edit m:, v: as_u64(len)): return 99
+	if index[slot]==0: return 9
+	if not wb_enter(s:, index:, edit stack:, edit frames:, edit m:, id: index[slot]-1): return 8
+	while frames.len>0:
+		if m.fuel==0: return 7
+		// An unconditional back edge to itself cannot change any state.
+		if m.pc<s.len and s[m.pc]==12 and m.pc+1<s.len and s[m.pc+1]==0:
+			let top=frames.at(frames.len-1)
+			if top.kind==3 and top.start==m.pc: return 7
+		m.fuel-=1
+		let pc=m.pc
+		if not wb_instruction(s:, index:, edit state:, edit mem:, edit stack:, edit frames:, edit m:):
+			value=as_u64(pc)
+			return 8
+	state[0]=as_u64(m.pages)
+	state[2]=m.fuel
+	if slot!=5:
+		if m.sp!=1: return 8
+		value=stack.at(0)
+	return 0

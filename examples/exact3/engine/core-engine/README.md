@@ -258,8 +258,8 @@ module has one implementation. Associated types describe handle domains.
 ## Lead groups
 
 The [engine directory](engine/README.md) owns the input ring and lifecycle
-loans, launch and retirement decisions, turn scheduling and synchronous
-query selection. The bridge still supplies typed payloads, clock and
+loans, launch and retirement decisions, turn scheduling, row-pair lookups
+and synchronous query selection. The bridge still supplies typed payloads, clock and
 publication calls, plan and route lookups, saved image codecs, the
 session and event handlers. Engine rows are partial. See the group
 README for request codes and storage lifetimes.
@@ -301,6 +301,9 @@ accounting and conversion into the Rust scene container. See
   on 5 and the string at cursor[2] on 1. Keep the range until the
   next node request. Publish the current string for background on 2
   and text on 3. Stop on 0. SC_NONE invalidates the candidate list.
+* ce_stack_extra requests a semantic tag on 1, a popover presence
+  read on 2 and neither on 0. Keep each string loan live only through
+  the resulting ce_stack_read call.
 * Start ce_stack_query with a declaration and cursor zero. Request 2
   borrows its binding range. For each later request of 4 or above,
   lend the binding at that value minus 4 and its original code pool.
@@ -321,9 +324,10 @@ accounting and conversion into the Rust scene container. See
 
 ## Checks
 
-Set RUST_TREE to the Exact3 checkout. Provide EXACT3_PIN, K_PIN or
-LASER_PIN for the compiler, LASER, LASER_LEAN_CHECK,
-CARGO_TARGET_DIR and LASER_CACHE_DIR. Run `./check.sh` here for all checks,
+Set RUST_TREE to the Exact3 checkout, or supply EXACT3_BASE outside
+a lane. Provide EXACT3_PIN, K_PIN or LASER_PIN for the compiler, LASER
+and LASER_LEAN_CHECK. The check uses CARGO_TARGET_DIR and LASER_CACHE_DIR
+when provided and creates temporary defaults otherwise. Run `./check.sh` here for all checks,
 `./check.sh differential` for the vector suite or `./check.sh bench` for
 paired raw samples. The full command exits unsuccessfully on the pinned
 contract fixture's missing Links.clipboard. It verifies the stock failure
@@ -340,6 +344,9 @@ The root serializes group checks across runs because groups share
 Cargo's default artifact directory. The lead probes and integrated
 fixture comparison use a separate stock target.
 
+Use `./check.sh joined` to run the production join and integrated Rust
+checks without repeating each individual group check.
+
 The full check copies each landed group to scratch, runs its check, probes
 the shared declarations and builds the production join in manifest
 order. The lead runs paint directly. Group evidence is embedded under
@@ -348,8 +355,8 @@ mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
-Scaffolding includes 3,873 lines of lead oracle code, 2,384 lines under
-engine/oracle and 2,270 adapter lines. The lead and engine check.sh scripts add 15 and 10 lines.
+Scaffolding includes 4,019 lines of lead oracle code, 3,802 lines under
+engine/oracle and 2,526 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
 Data files and generated bindings are excluded.
 
 The combined graph uses each group's join.list and shares identical

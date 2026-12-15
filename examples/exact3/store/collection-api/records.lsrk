@@ -134,7 +134,9 @@ fn ca_read_row(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
 	r.end=r.pos+length
 	let field2=ca_read_key(edit h:, s:, edit r:)
 	h[p+2]=field2
-	if r.pos!=r.end: return as_u64(ca_fail(edit h:, code: CA_TRAILING))
+	if r.pos!=r.end:
+		let trailing=ca_fail(edit h:, code: CA_TRAILING)
+	r.pos=r.end
 	r.end=end
 	if h[1]!=0: return 0
 	return as_u64(p)
@@ -251,7 +253,9 @@ fn ca_read_delta(edit h: Slice[u64], s: Slice[u8], edit r: CaReader) -> u64:
 	r.end=r.pos+length
 	let field1=ca_read_delta_edit(edit h:, s:, edit r:, opcode:)
 	h[p+1]=field1
-	if r.pos!=r.end: return as_u64(ca_fail(edit h:, code: CA_TRAILING))
+	if r.pos!=r.end:
+		let trailing=ca_fail(edit h:, code: CA_TRAILING)
+	r.pos=r.end
 	r.end=end
 	if h[1]!=0: return 0
 	return as_u64(p)

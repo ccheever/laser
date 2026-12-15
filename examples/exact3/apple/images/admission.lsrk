@@ -1,0 +1,38 @@
+// The host lends the input, or reports a missing nonempty buffer.
+// On failure publish the complete Rust diagnostic length for retry.
+fn aim_decimal(edit dst: Slice[u8], pos: u64, n: u32) -> u64:
+	facets fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	var rest=n
+	var start: u32=10
+	while true:
+		start-=1
+		digits[start]=as_u8(48+rest%10)
+		rest=rest/10
+		if rest==0: break
+	return aim_emit(edit dst:,pos:,bytes: digits.as_slice().tail(start))
+
+@export_abi
+pub fn aim_read(missing: bool, data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if missing: return as_u32(aim_emit(edit dst:,pos: 0,bytes: b"missing UTF-8 bytes; supply a string"))
+	let code=base_validate(data)
+	if code==as_u64(data.len): return 0
+	let n=as_u32(code>>32)
+	var pos: u64=0
+	if n==0:
+		pos=aim_emit(edit dst:,pos:,bytes: b"incomplete utf-8 byte sequence from index ")
+	else:
+		pos=aim_emit(edit dst:,pos:,bytes: b"invalid utf-8 sequence of ")
+		pos=aim_decimal(edit dst:,pos:,n:)
+		pos=aim_emit(edit dst:,pos:,bytes: b" bytes from index ")
+	return as_u32(aim_decimal(edit dst:,pos:,n: as_u32(code)))
+
+// Only the engine can compare private reply stamps.
+@export_abi
+pub fn aim_identity(have, stamp: bool, current, session, prepared, generation: u64) -> bool:
+	return have and stamp and current==session and prepared==generation
+
+@export_abi
+pub fn aim_live(found: bool, expected, actual: u32) -> bool:
+	return found and actual==expected

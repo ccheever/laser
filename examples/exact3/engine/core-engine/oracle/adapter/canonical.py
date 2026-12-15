@@ -9,7 +9,7 @@ import ce_providers
 def install(src):
     base = Path('vendor/engine/core-route/oracle/adapter')
     target = src / 'ce_route'
-    target.mkdir()
+    target.mkdir(exist_ok=True)
     shutil.copy(base / 'wire.rs', target / 'wire.rs')
     # The upstream resolver maps the fix bytes back to a borrowed literal.
     # Generate the same literal set from our declaration closure.

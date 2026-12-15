@@ -58,5 +58,18 @@
  ["j[4]=536870912","j[4]=536870911"],
  ["if op==3 or op==7:","if op==3 or op==6:"],
  ["if base_compare(a: expected, b: dst.as_slice())!=0","if base_compare(a: expected, b: dst.as_slice())==0"],
- ["if j[3]<j[7]: return xtc_resolve_request","if j[3]<=j[7]: return xtc_resolve_request"]
+ ["if j[3]<j[7]: return xtc_resolve_request","if j[3]<=j[7]: return xtc_resolve_request"],
+ ["count!=j[4]: return 255","count==j[4]: return 255"],
+ ["if j[3]<count: return xtc_resolve_request","if j[3]<=count: return xtc_resolve_request"],
+ ["if op==4: return xtc_resolve_request(edit j:, op: 5)\n\tj[5]=1","if op==4: return xtc_resolve_request(edit j:, op: 5)\n\tj[5]=0"],
+ ["if (j[0]==2)!=held: return 255","if (j[0]==2)==held: return 255"],
+ ["if seen[as_u32(j[3])*3]!=0:","if seen[as_u32(j[3])*3]==0:"],
+ ["ino: seen[p+2], present:","ino: seen[p+1], present:"],
+ ["if op==4 and error==1: return xtc_win_request", "if op==4 and error!=1: return xtc_win_request"],
+ ["if op==7 and error==2: return xtc_win_request", "if op==7 and error!=2: return xtc_win_request"],
+ ["if j[11]==j[15]: return xtc_winwrite_end", "if j[11]!=j[15]: return xtc_winwrite_end"],
+ ["while end<name.len and name[end]!=47: end+=1", "while end<name.len and name[end]==47: end+=1"],
+ ["if j[12]==1:\n\t\t\tj[12]=2", "if j[12]==2:\n\t\t\tj[12]=2"],
+ ["if result>j[5]: return 255", "if result>=j[5]: return 255"],
+ ["j[2]=2\n\t\t\treturn xtc_winwrite_end", "j[2]=1\n\t\t\treturn xtc_winwrite_end"]
 ]

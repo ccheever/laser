@@ -25,3 +25,15 @@ pub fn xtc_component_name(component: u32, edit dst: Slice[u8]) -> u32:
 pub fn xtc_escaped(cp: u32) -> bool:
 	facets no_gc, fuel
 	return tc_escaped(cp)
+
+// Toolchain API component spellings, including the core and invalid sentinels.
+pub fn xtc_component_id(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len>13: return 12
+	var row: FixedArray[u32, 18]=fixed_new()
+	row[0]=5
+	row[1]=s.len+5
+	row[2]=s.len
+	for i in 0..<s.len:
+		row[i+5]=as_u32(s[i])
+	return tc_Component_id(s: row.as_slice(),a: 0)

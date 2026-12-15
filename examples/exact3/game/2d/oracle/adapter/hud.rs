@@ -1,6 +1,6 @@
 impl HudAnchor {
     pub fn place(self, view_size: Size, safe_area: Insets, box_size: Vec2, offset: Vec2) -> Vec2 {
-        let v = crate::g2::g2_anchor(
+        let v = crate::g2::g2_anchor(crate::last_zero(),
             self as u32,
             view_size.width.to_bits(),
             view_size.height.to_bits(),

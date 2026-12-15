@@ -47,11 +47,39 @@ impl RepeatPlan {
         let r = style.grid_container.auto_repeat[axis].as_ref();
         let [min, max] = geometry.limits[axis];
         let basis = geometry.basis[axis];
+        let (fixed_len, at, tracks) = if let Some(repeat) = r {
+            match (
+                u32::try_from(fixed.len()),
+                u32::try_from(repeat.at),
+                u32::try_from(repeat.tracks.len()),
+            ) {
+                (Ok(n), Ok(at), Ok(tracks)) => (n, at, tracks),
+                _ => {
+                    return Err(
+                        match k::gd_repeat_oversize(
+                            fixed.len() as u64,
+                            repeat.at as u64,
+                            repeat.tracks.len() as u64,
+                        )
+                        .unwrap()
+                        {
+                            2 => LayoutRefusal::UnsupportedSpace,
+                            3 => placement::track_limit(),
+                            _ => unreachable!(),
+                        },
+                    )
+                }
+            }
+        } else {
+            // No repeat consumes any fixed tracks in step. The frame gets
+            // the original length separately when it calls count.
+            (0, 0, 0)
+        };
         let input = k::GdRepeatAxis {
             present: r.is_some() as u32,
-            fixed: fixed.len().try_into().unwrap_or(u32::MAX),
-            at: r.map_or(0, |v| v.at.try_into().unwrap_or(u32::MAX)),
-            tracks: r.map_or(0, |v| v.tracks.len().try_into().unwrap_or(u32::MAX)),
+            fixed: fixed_len,
+            at,
+            tracks,
             has_basis: basis.is_some() as u32,
             basis: basis.unwrap_or_default().raw(),
             minimum: min.raw(),
@@ -86,7 +114,15 @@ impl RepeatPlan {
     }
 
     pub fn count(&self, fixed: usize) -> usize {
-        k::gd_repeat_plan_count(&self.0, fixed.try_into().unwrap()).unwrap() as usize
+        match u32::try_from(fixed) {
+            Ok(n) if n <= u32::MAX - self.0.expanded => {
+                k::gd_repeat_plan_count(&self.0, n).unwrap() as usize
+            }
+            _ => k::gd_repeat_host_count(&self.0, fixed as u64)
+                .unwrap()
+                .try_into()
+                .unwrap(),
+        }
     }
 
     pub fn fit_range(&self, r: Option<&GridAutoRepeat>) -> Option<Range<i64>> {

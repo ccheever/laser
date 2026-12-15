@@ -1,19 +1,17 @@
 # Game 3D lead results
 
-The mixed game workspace replaces values and directional shadows.
-The lead also owns the active clusters group (22 files, 3,386 lines).
-The frozen layout and 13-way assignment cover 142 files. The two
-implemented groups have 13 files and 2,963 of 37,373 physical Rust
-lines. The root ledger holds values. The sun ledger holds the other
-seven paths. The cluster ledger records two complete sources, six replayed tests and a partial source and example.
-Each Rust file appears in one assignment.
+The lead owns values, sun, clusters and effects. The 13 groups cover
+142 files and 37,373 physical Rust lines, with one writer per path.
+The first three groups now have evidence on every row. Nine other
+groups have no landed work in this checkout. The effects group has
+integrated glow and surface effects. Particle integration is in progress.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 119 | 32,266 | 31 sources, 80 tests and eight examples |
-| 1 only | 1 | 422 | Lamp owner and callbacks pending full gate |
-| 2 only | 1 | 254 | Glow track arithmetic and packing |
-| 3, integrated | 21 | 4,431 | Eight complete sources (1,820) and 13 replayed test files (2,611) |
+| Awaiting evidence | 103 | 29,340 | 29 sources, 67 tests and seven examples |
+| 1 only | 0 | 0 | No rows |
+| 2 only | 2 | 767 | Particles and standalone cluster slack calculations |
+| 3, integrated | 37 | 7,266 | Eleven sources (2,992), 25 test files (4,235) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Verification
@@ -23,17 +21,17 @@ evidence.json. All build output is in scratch. No reference source,
 shipping code or compiler was edited.
 
 * The 142 paths, file counts, 13 groups, dependency order, single-writer
-  rule, three initial coverage ledgers, 310 vendor checksums and frozen schema passed
+  rule, three initial coverage ledgers, 309 vendor checksums and frozen schema passed
   validation. The 91 record tests read all 502 fields on native optimized,
   sanitizer and Pilot builds. The independent multi-file test also passed
   on all three builds and Wasm. A separate build with RUST_TREE set
   to an absent directory produced both libraries and ran the graph.
-* Lean verified the library for native64 and wasm32. Each has 592 approved
-  sites and 265 residual checks. The three-arm differential passed 30
+* Lean verified the library for native64 and wasm32. Each has 754 approved
+  sites and 447 residual checks. The three-arm differential passed 30
   values batches over 1,189 rows and 43 sun batches over 272 rows.
-  The clusters gate added 32 batches over 319 rows. Node ran all 105
+  The clusters gate added 43 batches over 566 rows. Node ran all 116
   batches on Wasm.
-* The gate refused 21 directed values edits plus 21 sun and 32 cluster edits. The
+* The gate refused 21 directed values edits plus 21 sun and 55 cluster edits. The
   independent sweeps refused 199 of 200 values edits and 155 of 155
   sun edits. The one equivalent
   case is in mutation-survivors.tsv. No final trial timed out.
@@ -52,7 +50,7 @@ shipping code or compiler was edited.
 * The differential used a million generated inputs per reader, including
   invalid UTF-8, malformed flags, missing shader anchors and partial
   fields. A separate million-camera probe matched all inputs, including
-  15,626 near-plane refusals. All 82 lead binding bypasses failed their
+  15,626 near-plane refusals. All 93 lead binding bypasses failed their
   Rust comparisons.
 * For 8,192 three-cascade fits the median was 1.670 ms for Rust and
   2.642 ms for K. Peak RSS was 2,113,536 bytes each. The repeat Rust
@@ -60,8 +58,8 @@ shipping code or compiler was edited.
 * Stock release passed 232 3D and three mesh-gen tests with 31 ignored
   in 3D. The sky suite is the dependent used for the adapter.
 * The named benchmark recorded 11 pairs, two warmups and three separate
-  process memory readings. Median time for 256 shader calls was 9.765 ms
-  Rust and 69.608 ms K. Peak RSS was 2,129,920 and 2,113,536 bytes
+  process memory readings. Update 4 median time for 256 shader calls was 4.668 ms
+  Rust and 29.447 ms K. Peak RSS was 2,113,536 and 2,097,152 bytes
   respectively. Machine noise was high. Retain the shipping implementation.
 
 ## Failures and recovery
@@ -149,8 +147,15 @@ then-current lead bindings.
 
 ## Latest integration probes
 
-The combined receipt above predates the current lamp adapter. Its
-replacement is running. The separate callback build verified on native64
+The receipt from 712763f7c covers lamp validation, sorted updates,
+socket poses and tile work. All seven revision cases and eight lamp
+unit tests entered K, including the negative-range refusal. The two
+additional cases and the six scene helpers used in these suites now
+have integrated coverage. The optional recording path still awaits
+the gate with the frame encoder. Since this run, the provider set grew
+to 313 files including the upstream game-core changes in 2cd2451f3.
+The callback, example and glow integrations are running separately.
+The separate callback build verified on native64
 and wasm32 with 863 approved sites and 470 residual checks on each.
 It passed 232 active 3D tests and five sky tests in release, four terrain
 and four foliage cases, 39 sun and 41 cluster development cases, all
@@ -212,3 +217,134 @@ provider order before claiming any whole-crate rung. The separate
 development failure also requires the project's pinned Bun runtime.
 See BLOCKERS.md for the toolchain constraints and research.md for the
 limits of the release experiment.
+
+## Glow owner replay
+
+The expanded effects receipt supersedes the four-batch track receipt.
+All eight batches passed on native optimized, sanitizer, Pilot and Wasm,
+with all 30 directed mutations refused. Lean approved 298 sites and
+retained 192 checks per target. The gate also compared 200 owner changes,
+36 deadline cases and 4,429 shader bytes. The first shader join reported
+`[LSR0102] unknown K function base_find`. Adding the unchanged base text
+provider resolved it. The live adapter is awaiting integrated verification.
+
+## Compiler update 4 in progress
+
+The branch merged 3b5476346 and the pinned compiler is now 9d7587d8.
+The earlier receipts and benchmarks identify their original compiler.
+Two pre-update scratch runs were superseded, one during isolated
+mutations and one after its release command. Neither supplies a receipt.
+The manager sweep reported `40 seeded, 37 refused, 0 timed out, 3 SURVIVED`.
+It missed the separate view and position preconditions and the inclusive
+stage 2 and 0x3fffffff source limits. The new checks use independent short
+loans and the exact maximum. A fresh sweep and joined run are pending.
+
+
+A standalone probe of the complete glow adapter ran all nine original
+development tests and observed 14 distinct native entries. Its 123
+lead binding refusals and the associated pre-update run are historical.
+The four-group build on update 4 passed with 1,115 approved and 746
+residual sites per target, unchanged from the corresponding glow build.
+
+The update 4 effects gate verified 441 sites with 275 residual checks
+per target. All 29 tests passed on three arms and Wasm and all 56 directed
+edits were refused. It checked 16 atmospheres, 20 growth endpoints, 192
+owner and view changes and 16 shader combinations. The first Rust harness
+failed with E0277, `cannot add i32 to u32`. Typing the fixture lane as
+u32 fixed the generator. The adapter uses runtime calls for GrowTrack
+construction and end_tick, so it cannot serve Rust const evaluation.
+The two affected source files remain partial until integrated results
+are available. The combined receipt at the top predates update 4.
+
+A run that started before compiler update 4 finished its Rust tests and
+its comparisons. The root and clusters named 2f0700f0, while the sun
+and effects checks named 9d7587d8. This run earns no coverage. The
+integration gate now compares both pins before accepting each lead
+receipt and defers publication until the joined checks pass. The guard
+accepted both group receipts from the earlier consistent run and
+rejected the two mismatches with `compiler pin 9d7587d8… differs from
+joined pin 2f0700f0…`.
+
+The surface adapter first failed with three E0308 diagnostics including
+`expected &G3Atmosphere, found G3Atmosphere`. The generated ABI borrows
+the larger records. After borrowing the atmosphere and growth track the
+joined native probe rejected all 141 early returns. The public one-field
+float import passed on all three arms. The writable-record call still
+reports LSR0203. The latest repository gate reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` Rerunning the four components
+passed seven budget categories, 22/22 cap cases, issue format and 1,842
+references in 36,157 files across 299 LLPs with zero unchecked.
+
+## First complete rerun on compiler 9d7587d8
+
+The joined run and all three child receipts agree on both pins. Values,
+sun, clusters and glow passed 30, 43, 51 and eight batches on optimized
+native, sanitized native, Pilot and Wasm. The respective directed refusal
+counts were 21, 21, 75 and 30. The manager boundary rerun independently
+rejected 40 of 40 edits with no timeout. The joined verification reported
+1,115 approvals and 746 residuals per target. The release overlay passed
+232 3D cases with 31 ignored and five sky cases. Terrain and foliage
+each passed four. All nine development glow cases entered K. The run
+rejected 123 early returns and compared 161 live cascade fits.
+The cluster observer compared 3,524 frames, 403 selections, 75,130 writes
+and 66,728,720 bytes. The example compared 116,055 bytes over two frames,
+five CPU runs and 147 recorded frames. Only one slack case enters the
+renderer, so its file remains at rung 2. The other two calculations use
+the original inputs with the standalone K replay.
+
+The root receipt identifies the glow-only child preserved at
+`effects/oracle/receipts/glow.json`. The newer effects receipt also
+covers atmosphere and surface changes. A separate development run
+passed all 12 cases in the two effect suites and their private unit
+tests, still using the stock particle implementation. The next joined
+run includes that surface adapter. Batching independent edited call
+graphs is now the default. The isolated mode remains available.
+
+## Particle differential
+
+A first directed run stopped on `AssertionError: ('dst[3]=0x3f800000', 2)`.
+The glow and particle encoders shared an assignment. Five edits now carry
+the surrounding statements to identify just one fault each. The corrected
+34-batch suite rejected 97 edits. The next run added enum transport and
+seven off-grid glow phases, passed the same 34 batches and rejected all
+101 edits. Each target reported 723 approvals and 368 residuals. The
+new cases compare 64 constructor and edit sequences, 96 emitter payloads
+and validation results, 64 placement queries and 240 scoped changes.
+
+The separate page sweep reported `40 seeded, 30 refused, 0 timed out,
+10 SURVIVED`. The expanded tests exercise the largest allowed frame,
+both short loans independently, incorrect and repeated completions,
+the empty stream, exhausted CPU state and a native-only device command.
+The first independent glow sweeps missed one phase edit, seven table
+edits and five shader edits. These totals are independent of the
+directed suite. Boundary probes and a second sweep are in progress.
+
+The standalone renderer probe passed 12 development cases with the
+particle implementation removed. Eleven test threads recorded native K
+returns. These included four independent particle validation callers
+in the wave suite, one exercising removal, placement, draws and time.
+The cone, ring and torus case still invokes the unported geometry group.
+The new native probe rejected all 162 injected early returns. The
+independent surface sweep rejected 39 of 40 changes. Its equality edit
+writes the positive-one bits already present in the payload. The effects
+survivor ledger also records three checks implied by the exact glow
+reservation and the equality branch in the sorted owner lookup.
+
+## Joined surface result
+
+The December 15 run completed at 07:05 Pacific on 9d7587d8. The parent
+and all child pins and hashes matched. The surface receipt is preserved
+in `effects/oracle/receipts/surface.json` while its group moves on to
+particles. Compared with the previous joined run, the effects suite
+grew to 29 batches and 56 directed refusals. The parent recorded 1,258
+approvals and 829 residual sites per target, 141 early-return refusals,
+161 live fits, 232 3D and five sky passes with 31 ignored, and four
+passes each for terrain and foliage. The public growth methods execute
+through K at runtime. The adapter cannot evaluate them in a Rust const
+expression. This is a limitation of the mixed build.
+
+The repository gate passed in 42.01 seconds including 22 cap tests,
+issue format and 1,842 references in 36,170 files with no unchecked
+references. The refreshed sun and cluster timing medians are in
+research.md with the measured noise and peak process memory.
