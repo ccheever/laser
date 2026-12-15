@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/failure.rs,169,src,untouched,0,,Pending
+apple/tool/src/failure.rs,169,src,partial,2,class.lsrk,All six failure classes only
 apple/tool/src/failure_tests.rs,87,test,untouched,0,,Pending
 apple/tool/src/lib.rs,299,src,untouched,0,,Pending
 apple/tool/src/lib_tests.rs,256,test,untouched,0,,Pending
