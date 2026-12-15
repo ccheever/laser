@@ -50,3 +50,27 @@ collect observations from temporary instrumented copies in scratch. The
 separate integration run must restore all originals. The K experiment uses
 opaque numeric value handles for members. It has no authority to dereference
 a Rust pointer. No language extension is needed for tree propagation.
+
+## Pages and integration
+
+[observed] 84 native tests including one dependency test, 49 portable Wasm
+cases and 11 rejected edits. The ten app calls compare cursor bytes, staged
+next indices, appended status and both budgets. The oversized shared tree
+is charged by repeated doubling before the continuation. Projection vectors
+retain actual derive bytecode and use list lengths for the repeated numbers.
+The singleton cache replays one materialized item. They do not exercise
+the plan VM or whole object graph. Page budgets use the vendored evaluator
+CeSize and ce_add. lib.lsrk supplies the missing plan finite wire walk and
+projection.lsrk the narrow checked-shape derive recognizer. Neither modifies
+the frozen plan or core records.
+
+[observed] The scratch overlay ran the original 10 core-data and 32
+core-fetch tests. It replaces the deadline tree, poll clock, failure
+constructor and selected page, projection and mutation decisions.
+Rust still binds and stores the book. This is partial integration only.
+The dependency rlib must be compiled in the Rust workspace with its pinned
+rustc. The Laser checkout selects a different compiler.
+
+[inferred] Prefer the existing joined module for record calls. The owner
+interface takes scalar messages. References into a lazy aggregate require a
+separate publishing protocol. No change to record syntax proposed.

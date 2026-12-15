@@ -1,5 +1,6 @@
 """Add trace taps in a disposable copy. Restore byte-identical tests before integration."""
 import re, shutil
+import page_trace
 from pathlib import Path
 
 def harvest(run,work,crate,reference):
@@ -10,6 +11,7 @@ def harvest(run,work,crate,reference):
         assert s.count(needle)==1,needle
         p.write_text(s.replace(needle,needle+'\n'+trace))
     try:
+        page_trace.taps(tap)
         tap("members.rs","let touched = live.visited.borrow().len();",
             'println!("CDV member {size} {fail} {eager} {touched} {}",live.writes.get());')
         tap("mutations/tests.rs","let reads = data.refresh_reads.get();",
@@ -42,4 +44,5 @@ def harvest(run,work,crate,reference):
                         f'let b{i}=cd_first(tree)',f'if b{i}.at!={a} or b{i}.tag!={t} or b{i}.id!={d}: return false'])
     assert len(out)==13 and len(due)==29
     case("deadlines","\n\t".join(due+["return true"]))
-    return Path("oracle/state.lsrk").read_text()+"\n"+"".join(out)
+    page_trace.generate(traces,case)
+    return Path("oracle/pages.lsrk").read_text()+"\n"+Path("oracle/state.lsrk").read_text()+"\n"+"".join(out)

@@ -1,2 +1,9 @@
+vendor/engine/core-eval/types.lsrk
+vendor/engine/core-eval/strings.lsrk
+vendor/engine/core-eval/value.lsrk
+vendor/engine/core-eval/bounds.lsrk
 types.lsrk
 polls.lsrk
+lib.lsrk
+projection.lsrk
+pages.lsrk

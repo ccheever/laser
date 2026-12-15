@@ -22,3 +22,27 @@ record CdLand:
 	changed: bool
 	touched: u32
 	writes: u32
+
+record CdPage:
+	generation: u64
+	committed: u64
+	cursor: u64
+	more: bool
+	request: u64
+	index: u32
+	token: u64
+	pending: bool
+	head_error: u32
+	tail_error: u32
+	count: u32
+	maximum: u32
+	delta: u32
+	nodes: u64
+	bytes: u64
+	depth: u32
+
+record CdView:
+	live: u32
+	previous: u32
+	reads: u32
+	items: u32
