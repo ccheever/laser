@@ -3,7 +3,7 @@ import sys,os,json,shutil
 sys.path.insert(0,str(Path('oracle').resolve()))
 from join import stitch,groups
 import run
-from parser_cases import line_tests,parse_tests,ops_tests
+from parser_cases import line_tests,parse_tests,ops_tests,edited_tests
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 if mode not in ('capture','sample','mutations','replay','bench','k','all'):
     sys.exit('unknown mode')
@@ -30,6 +30,8 @@ if mode not in ('k','replay','sample','mutations'):
     run.run(work/'line')
     if mode=='capture':
         shutil.copy(work/'line.json',oracle)
+        shutil.copy(work/'edited.json',oracle)
+    assert (work/'edited.json').read_bytes()==(oracle/'edited.json').read_bytes()
     assert (work/'line.json').read_bytes()==(oracle/'line.json').read_bytes()
     run.link('../parse/oracle/harvest.rs','harvest')
     run.run(work/'harvest')
@@ -41,7 +43,7 @@ if mode not in ('k','replay','sample','mutations'):
 if mode=='capture':
     shutil.rmtree(work)
     sys.exit(0)
-tests=line_tests(oracle)+parse_tests(oracle)+ops_tests(oracle)
+tests=line_tests(oracle)+parse_tests(oracle)+ops_tests(oracle)+edited_tests(oracle)
 print(work,flush=True)
 if mode=='mutations':
     from controls import mutations
@@ -65,7 +67,7 @@ pub fn xcli_start_probe(line: Slice[u8], i: u32) -> u32:
 	return xcli_p_start(line:, i:)
 '''
     (work/'manual.lsrk').write_text(body+hook)
-    exports=['start_probe','line','target_at','edit_line','span','nearest','parse','unknown_verb','session_unavailable','refusal','help_fix']
+    exports=['live_span','live_line','start_probe','line','target_at','edit_line','span','nearest','parse','unknown_verb','session_unavailable','refusal','help_fix']
     flags=[x for name in exports for x in ['--wasm-export','laser_xcli_'+name]]
     wasm=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean','--target=wasm32',*flags,'--json'))
     assert wasm['ok'] and wasm['verification_mode']=='lean4'

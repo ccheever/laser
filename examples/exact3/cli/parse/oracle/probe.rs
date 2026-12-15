@@ -62,6 +62,34 @@ fn exercise(n: usize) {
         hosts: g.hosts,
         global_flags: g.global_flags,
     };
+    type Edit = (
+        Vec<String>,
+        Vec<String>,
+        String,
+        serde_json::Value,
+        serde_json::Value,
+        serde_json::Value,
+        Vec<String>,
+        Vec<String>,
+    );
+    let edits: Vec<Edit> = serde_json::from_str(include_str!("edited.json")).unwrap();
+    for (args, argv, text, _, _, _, _, _) in edits {
+        let mut a = exact_cli::parse::CommandLine::new(&args);
+        let mut b = parser::CommandLine::new(&args);
+        a.argv = argv.clone();
+        b.argv = argv;
+        a.text = text.clone();
+        b.text = text;
+        assert_eq!(a.token(1), b.token(1));
+        assert_eq!(a.span(0, 2), b.span(0, 2));
+        assert_eq!(a.end(), b.end());
+        assert_eq!(a.without(&[1]), b.without(&[1]));
+        assert_eq!(a.with(2, "界"), b.with(2, "界"));
+        assert_eq!(
+            exact_cli::parse::unknown_verb(&g, &a, 1),
+            parser::unknown_verb(&h, &b, 1)
+        );
+    }
     let seed = 0x2310_9e37_14db_8159u64;
     let mut state = seed;
     let mut random = |bound: usize| {

@@ -106,3 +106,19 @@ rejected. The [other three](mutation-survivors.tsv) assign an unchanged
 cost on equality or compare a verb index to the position of a flag.
 The total is 197 rejected out of 200 sampled changes. This sample
 does not cover all available sites.
+
+## Edits after construction
+
+[observed] Rust exposes argv and text as independently mutable fields.
+Its private byte starts stay fixed at construction. The initial bridge
+used the original packed bytes for all three, overlooking later edits.
+The revised K range query takes the saved starts, current text and
+current word length. Its edit path takes the current public argv,
+including a replaced command name. Unknown-verb diagnostics take their
+word from the current argv and their range from those fixed starts.
+
+[observed] Four additional original Rust inputs cover independent edits
+to text, empty strings, Unicode boundaries, a renamed program and an
+added argument. The three arms matched 262 cases. The Wasm harness
+matched 1,137 calls. The added native controls rejected both a stale
+start and a changed separator. There is still no non-Unix system run.

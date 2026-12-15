@@ -111,3 +111,32 @@ def ops_tests(oracle):
         output(f'fix_{i}',f'xcli_help_fix(g: {lit(g)}, verb: {0 if verb is None else 4}, ',bytes(want))
     output('refusal','xcli_refusal(',lost.encode())
     return '\n'.join(tests)+'\n'
+
+
+def edited_tests(oracle):
+    tests=[]
+    for i,(args,argv,text,token,span,end,without,changed) in enumerate(json.loads((oracle/'edited.json').read_text())):
+        tests.extend([f'pub fn test_xcli_edited_{i}() -> bool:',
+            '\tvar original: FixedArray[u8, 256]=fixed_new()',
+            f'\tlet n=xcli_line(args: {lit(loan(args))}, edit dst: original.as_mut_slice())',
+            '\tlet input=original.as_slice().take(as_u32(n))',
+            '\tvar dst: FixedArray[u32, 4]=fixed_new()',
+            f'\tlet text={lit(text)}',
+            '\tif xcli_live_span(line: input, text:, first: 0, last: 0, width: 0, edit dst: dst.as_mut_slice().take_mut(3)): return false',
+            '\tif xcli_live_span(line: input, text:, first: 3, last: 0, width: 0, edit dst: dst.as_mut_slice()): return false',
+            '\tif xcli_live_span(line: input, text:, first: 0, last: 3, width: 0, edit dst: dst.as_mut_slice()): return false'])
+        for a,b,width,r in [(1,1,len(argv[1].encode()),token),(0,2,len(argv[2].encode()),span),(4294967295,4294967295,0,end)]:
+            tests.append(f'\tif not xcli_live_span(line: input, text:, first: {a}, last: {b}, width: {width}, edit dst: dst.as_mut_slice()): return false')
+            tests.append('\tif '+' or '.join(f'dst[{j}]!={r[k]}' for j,k in enumerate(('start','end','line','column')))+': return false')
+        tests.extend(['\tvar buf: FixedArray[u8, 256]=fixed_new()',
+            f'\tlet size=xcli_live_line(argv: {lit(loan(argv))}, edit dst: buf.as_mut_slice())',
+            f'\tif size!={4+4*len(argv)+len(" ".join(argv).encode())}: return false',
+            '\tlet line=buf.as_slice().take(as_u32(size))',
+            '\tvar omit: FixedArray[u32, 1]=fixed_new()', '\tomit[0]=1',
+            '\tvar result: FixedArray[u8, 256]=fixed_new()'])
+        for out,d,r in [(without,1,4294967295),(changed,0,2)]:
+            raw=strings(out)
+            tests.append(f'\tif xcli_edit_line(line:, omit: omit.as_slice().take({d}), replace: {r}, text: {lit("界")}, edit dst: result.as_mut_slice())!={len(raw)}: return false')
+            tests.append(f'\tif not result.as_slice().eq_at(0,{lit(raw)}): return false')
+        tests.append('\treturn true')
+    return '\n'.join(tests)+'\n'

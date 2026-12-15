@@ -122,11 +122,20 @@ impl CommandLine {
         self.span(i, i)
     }
     pub fn span(&self, first: usize, last: usize) -> Range {
-        let mut dst = [0; 4];
-        assert!(k::xcli_span(
-            &self.packet,
+        self.live_span(
             first.try_into().unwrap(),
             last.try_into().unwrap(),
+            self.argv[last].len().try_into().unwrap(),
+        )
+    }
+    fn live_span(&self, first: u32, last: u32, width: u32) -> Range {
+        let mut dst = [0; 4];
+        assert!(k::xcli_live_span(
+            &self.packet,
+            self.text.as_bytes(),
+            first,
+            last,
+            width,
             &mut dst
         )
         .unwrap());
@@ -139,12 +148,16 @@ impl CommandLine {
         }
     }
     pub fn end(&self) -> Range {
-        self.span(self.argv.len(), self.argv.len())
+        self.live_span(u32::MAX, u32::MAX, 0)
+    }
+    fn current(&self) -> Vec<u8> {
+        let a = words(&self.argv.iter().map(String::as_str).collect::<Vec<_>>());
+        output(|d| k::xcli_live_line(&a, d).unwrap() as usize)
     }
     fn edit(&self, drop: &[u32], replace: u32, s: &str) -> Vec<String> {
-        let raw = output(|d| {
-            k::xcli_edit_line(&self.packet, drop, replace, s.as_bytes(), d).unwrap() as usize
-        });
+        let line = self.current();
+        let raw =
+            output(|d| k::xcli_edit_line(&line, drop, replace, s.as_bytes(), d).unwrap() as usize);
         let mut r = Reader(&raw);
         let mut argv = vec![];
         while !r.0.is_empty() {
@@ -216,14 +229,15 @@ fn grammar(g: &Grammar) -> std::borrow::Cow<'static, [u8]> {
 }
 pub fn unknown_verb(g: &Grammar, line: &CommandLine, i: usize) -> Diagnostic {
     let b = grammar(g);
+    let current = line.current();
     let mut row = vec![0; 1 + g.ops.iter().map(|op| op.verb.len()).max().unwrap_or(0)];
     let raw = output(|d| {
         usize::try_from(
-            k::xcli_unknown_verb(&b, &line.packet, i.try_into().unwrap(), &mut row, d).unwrap(),
+            k::xcli_unknown_verb(&b, &current, i.try_into().unwrap(), &mut row, d).unwrap(),
         )
         .unwrap()
     });
-    Reader(&raw).diag()
+    Reader(&raw).diag().range(line.token(i))
 }
 
 pub type Parsed = Result<(&'static OpSpec, Request), Vec<Diagnostic>>;

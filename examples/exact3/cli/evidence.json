@@ -40,10 +40,6 @@
       "exit": 0
     },
     {
-      "cmd": "cargo build --offline --locked --release -p exact-cli --lib --message-format=json",
-      "exit": 0
-    },
-    {
       "cmd": "rustc $WORK/probe.rs @flags -L . -lstatic=manual -o probe",
       "exit": 0
     },
@@ -183,7 +179,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 6377.252
+    "elapsed_ms": 14621.997
   },
   "wasm32": {
     "approved": 619,
@@ -202,8 +198,8 @@
     "seed": "4938004218644201785"
   },
   "integrated_lean": {
-    "approved": 1296,
-    "residual": 864,
+    "approved": 1300,
+    "residual": 865,
     "sources": [
       "manual/grammar.lsrk",
       "manual/words.lsrk",

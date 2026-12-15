@@ -130,3 +130,39 @@ pub fn xcli_nearest(word, candidates: Slice[u8], edit row: Slice[u32]) -> i64:
 			if d==0: return found
 			limit=d-1
 	return found
+
+// CommandLine's starts are private and fixed at construction. Rust callers
+// may independently edit its public text and argv before asking for a range.
+// The all-ones index selects the current end, independent of the word count.
+@export_abi
+pub fn xcli_live_span(line, text: Slice[u8], first, last, width: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len<4: return false
+	var begin=as_u64(text.len)
+	var end=begin
+	if first!=0xffffffff:
+		let n=line.read_u32_le(0)
+		if first>=n or last>=n: return false
+		let base=line.read_u32_le(4)
+		begin=as_u64(xcli_p_start(line:, i: first)-base)
+		end=as_u64(xcli_p_start(line:, i: last)-base)+as_u64(width)
+	let r=dg_range(s: text, start: begin, end:)
+	dst[0]=r.start
+	dst[1]=r.end
+	dst[2]=as_u32(r.line)
+	let column=r.column
+	dst[3]=as_u32(column)
+	return true
+
+// Project a caller's current argv, including its program name. A word can
+// now contain different bytes than the text retained for diagnostics.
+@export_abi
+pub fn xcli_live_line(argv: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let n=argv.read_u32_le(0)
+	var p=4+4*as_u64(n)
+	xcli_p_set(edit dst:, i: 0, x: n)
+	for i in 0..<n:
+		if i!=0: p=xcli_copy(edit dst:, at: p, text: b" ")
+		let ref=xcli_elem(data: argv, list: 0, i:)
+		xcli_p_set(edit dst:, i: 4+4*i, x: as_u32(p))
+		p=xcli_text(data: argv, ref:, edit dst:, at: p)
+	return p

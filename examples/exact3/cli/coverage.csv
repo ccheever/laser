@@ -35,7 +35,7 @@ cli/src/ops/release/tests.rs,30,test,untouched,0,,release
 cli/src/ops/update.rs,130,src,untouched,0,,release
 cli/src/ops/verify.rs,91,src,untouched,0,,release
 cli/src/ops/version.rs,19,src,complete,2,catalog/version.lsrk,Typed version result and text in K. Caller lends version and foreign metadata.
-cli/src/parse.rs,749,src,partial,2,parse/line.lsrk parse/tokens.lsrk parse/parse.lsrk parse/refusals.lsrk parse/output.lsrk,K owns parsing and ordered diagnoses. Adapter retains construction-time fields for some public queries after direct Rust edits. Stat is a host effect.
+cli/src/parse.rs,749,src,partial,2,parse/line.lsrk parse/tokens.lsrk parse/parse.lsrk parse/refusals.lsrk parse/output.lsrk,K owns parsing and ordered diagnoses. Direct Rust edits now use the current fields. Full rerun pending. Stat is a host effect.
 cli/src/reference.rs,38,src,complete,2,manual/reference.lsrk,Full page. Base 006 owns JSON pretty printing.
 cli/src/render.rs,51,src,untouched,0,,process
 cli/src/schema.rs,123,src,untouched,0,,catalog
