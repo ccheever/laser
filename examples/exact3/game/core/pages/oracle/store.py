@@ -1,6 +1,6 @@
 from pathlib import Path
 import os,subprocess,sys
-g=Path(sys.argv[1])
+g=Path(sys.argv[1]).resolve()
 data=Path(os.environ.get('PAGES_DATA',g.parent/'vendor/game/data'))
 s=(data/'text.lsrk').read_text()+(g/'oracle/store.lsrk').read_text()
 base=s
