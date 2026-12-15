@@ -35,7 +35,11 @@ Call it on success and refusal. Finish with the advanced slot and old key.
 
 Begin with rows=[0] and an empty byte store. Pass the write count to
 cp_clocks_layout for the three required loan lengths. cp_live_times_begin
-copies the retained prefix. Supply writes in turn order. Start a zeroed
+copies the retained prefix. Supply writes in turn order via
+cp_live_times_observe with the result of is_live. Retired generations
+cannot consume new storage, even if a turn has millions of writes.
+The largest request is the retained prefix plus 65,536 new slots.
+Start a zeroed
 three-word cp_clocks_prune cursor and answer each status 1 with is_live
 for the slot in word 2. Compare the retained and proposed contexts with
 cp_clocks_context_changed and call cp_live_times_stage.
