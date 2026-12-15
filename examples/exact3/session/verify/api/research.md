@@ -49,11 +49,19 @@ verify.rs:110:5
 
 The CLI searches for an action line ending immediately after save. The Notes fixture has a colon there. The lane left the fixture, inventory, syntax and all test expectations unchanged. The stock control covers the failures only. It does not certify the other dependent cases.
 
-## Audit rerun
+## First audit rerun
 
 Before the fix, 24 direct requests disagreed with Rust. Nested replay errors were lost or masked by a later check on the inventory of facts. The receipt now checks claims and then properties in input order before counting facts. Rust's driver refuses out-of-range depths before constructing a walk. All 126 primary vectors and 810 additional comparisons matched on both targets. The native driver also checked 600 scalar walks. The 146 three-arm tests include ten earlier receipt tests and ten private tests. All 15 named mutations were refused. Lean approved 598 of 848 sites at each width, leaving 250 checked at run time.
 
 The two Rust test files count as replayed. See the [audit response](AUDIT-RESPONSE.md) for mutation evidence and the [adapter inventory](README.md#integration-scope) for the remaining Rust methods in the integration experiment. During the portability rerun an overly long temporary path caused additional dependent failures with `path must be shorter than SUN_LEN`. Giving both runs the same short temporary directory removed those failures.
+
+## Round 2
+
+Six new inputs reproduced the width mismatch before the fix. A preorder scan now rejects an unrepresentable depth anywhere in a walk before a replay or inventory error can take precedence. It reuses the document store without extra allocation. The first run matched 140 Rust vectors on both targets and passed 160 three-arm tests. I stopped it during mutation testing to include a successful claim replay and an exact temporary buffer boundary after three seeds survived a fresh sweep. The [repeat sweep](oracle/mutation-followup.tsv) refused all 40 seeds.
+
+The final run matched 141 primary vectors and 810 extended cases on both targets, plus 600 native walk classifications. The three-arm suite passed 162 tests, including 11 private tests and ten earlier receipt tests. All 18 named mutations were refused. Reversing replay order failed at vector 127, truncating state keys at 126 and omitting the early width check at 131. Lean approved 605 of 861 sites per target with 256 residual checks.
+
+The run stopped after recording the mutation results. I checked the saved source and vector hashes, repeated the native and wasm comparisons, and resumed the integration stage of `oracle/check.py` with the same library. The six dependent failures are listed [above](#integration-remains-blocked).
 
 ## One workload
 
@@ -68,3 +76,15 @@ K/Rust median, min, max 0.558 0.385 0.658
 ```
 
 This favors repeated successful receipt construction. It omits CLI startup and verification of an app. An earlier development run on the first implementation predates the final three-pair script and is excluded here. The three pairs on a shared host describe this fixture only.
+
+The width scan adds work to every request. I repeated the same workload with `python3 bench.py` in the final check's build directory while other checks ran. The Rust and K checksums agreed.
+
+```text
+first rust_ns rust_peak_KiB k_ns k_peak_KiB
+rust 112152424 2688 160249900 2616
+k 107395929 2688 60236221 2620
+rust 137971762 2668 194077619 2644
+K/Rust median, min, max 1.407 0.561 1.429
+```
+
+The median was slower than Rust in this sample. The ratios span both sides of parity and the shared host was busy. These measurements cannot isolate the cost of the width scan.
