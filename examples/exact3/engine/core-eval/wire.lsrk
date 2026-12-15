@@ -172,3 +172,7 @@ pub fn ce_mark_steps(edit steps: Slice[u64], wire: Slice[u8], markers: Slice[u32
 			if pc<wire.len and pc+1<wire.len and wire[pc+1]==37: mark=mark|0x80000000
 			steps[i*2]=head|mark
 	return 0
+
+pub fn ce_handler_word(head: u32, operand: u64) -> u32:
+	if head==21 and operand!=0: return 22
+	return head

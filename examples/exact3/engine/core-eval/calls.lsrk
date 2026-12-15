@@ -232,8 +232,9 @@ fn ce_call_text(edit f: CeFrame, id: u32, s: Slice[u8], b, c: u32, edit dst: Sli
 	if id==40: return ce_num_out(edit dst:, bits: f64_to_bits(i64_to_f64(index)))
 	return CE_BAD
 
-fn ce_apply(edit f: CeFrame, id: u32, s: Slice[u8], edit dst: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8]) -> u32:
+fn ce_apply(edit f: CeFrame, id: u32, plan, s: Slice[u8], edit dst: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8]) -> u32:
 	f.detail=0
+	if f.op==33 and ((id>=8 and id<=19) or id==61): return ce_routes(edit f:, id:, plan:, args: s, edit dst:, edit h: aux)
 	if f.op==46:
 		f.detail=1
 		return ce_serialize(s:, edit dst:, edit text:, edit tmp: schema)
@@ -290,12 +291,12 @@ fn ce_write_call(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit 
 			if not ce_byte(edit dst: h, edit w:, b: 2): return w.err
 			if not ce_word(edit dst: h, edit w:, u: n): return w.err
 		if not ce_copy(edit dst: h, edit w:, s: tmp, a: 0, z: n): return w.err
-	if h[pos]==14:
+	if h[pos]==14 or h[pos]==13:
 		let size=ce_size(s: h, at: pos)
 		if size.err!=0: return size.err
 	return ce_push(edit f:, edit mem:, p: pos)
 
-fn ce_call(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8], id, arity: u32) -> u32:
+fn ce_call(plan: Slice[u8], edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8], id, arity: u32) -> u32:
 	var count=arity
 	if f.op==46:
 		if arity>(f.sp-f.base)/2: return 2
@@ -315,6 +316,12 @@ fn ce_call(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeW
 	var result: u32=0
 	if true:
 		let rest=h.tail(start)
-		result=ce_apply(edit f:, id:, s: rest.take(w.pos-start), edit dst: tmp, edit aux:, edit text:, edit schema:)
+		result=ce_apply(edit f:, id:, plan:, s: rest.take(w.pos-start), edit dst: tmp, edit aux:, edit text:, edit schema:)
 	w.pos=start
-	return ce_write_call(edit f:, edit mem:, edit h:, edit w:, tmp:, aux:, n: result)
+	if result<CE_PATH and f.detail==3:
+		f.detail=result
+		f.sp+=1
+		return 165
+	let status=ce_write_call(edit f:, edit mem:, edit h:, edit w:, tmp:, aux:, n: result)
+	if status==0 and id==14 and f.op==33: return 166
+	return status

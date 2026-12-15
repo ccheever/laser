@@ -320,6 +320,7 @@ fn execute(
     for ty in &p.types {
         word(&mut plan, ty.fields.len as usize)
     }
+    if let Some(r)=scope.routes(){plan.extend(table_bytes(r))}
     let mut code = vec![];
     for s in steps {
         let head = if std::ptr::fn_addr_eq(s.run, linked as Handler) {
@@ -478,6 +479,15 @@ fn execute(
             110 => scope.item(arg as u16, pc)?,
             111 => scope.bound(arg as u16, pc)?,
             147 => scope.index(arg as u16, pc)?,
+            165|166=>{
+                if tag==165{
+                    let msg=dec(&mut &tmp[..arg as usize]);
+                    let id=(code[(state[7]as usize-1)*2]>>8)&255;
+                    let intent=["open","push","replace","back","select","go","reset"][(id-8) as usize];
+                    scope.refuse(intent,msg.as_str().unwrap())
+                }else{scope.note_route_reset()}
+                reply.clear();continue
+            }
             161 => {
                 let s = &steps[state[7] as usize - 1];
                 (s.run)(&mut Frame { plan: p, scope }, s)?;

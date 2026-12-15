@@ -7,7 +7,7 @@ fn ce_trace(wire, plan, slots: Slice[u8], initial, reads: u64, edit dst: Slice[u
 	var tmp: FixedArray[u8, 2048]=fixed_new()
 	var text: FixedArray[u8, 2048]=fixed_new()
 	var schema: FixedArray[u8, 2048]=fixed_new()
-	var aux: FixedArray[u32, 1024]=fixed_new()
+	var aux: FixedArray[u32, 4096]=fixed_new()
 	var w=ce_writer(4294967295)
 	let result=ce_lower(s: wire, edit steps: steps.as_mut_slice())
 	if (result>>32)!=0:
@@ -18,6 +18,11 @@ fn ce_trace(wire, plan, slots: Slice[u8], initial, reads: u64, edit dst: Slice[u
 	var observed=initial
 	var code=ce_drive(steps: steps.as_slice(), plan:, reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
 	while code>=100 and code<200:
+		if code==165 or code==166:
+			if not ce_byte(edit dst:, edit w:, b: code): return CE_SPACE
+			if code==165 and not ce_copy(edit dst:, edit w:, s: tmp.as_slice(), a: 0, z: as_u32(state[12])): return CE_SPACE
+			code=ce_drive(steps: steps.as_slice(), plan:, reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+			continue
 		if code==109:
 			code=6
 			break
