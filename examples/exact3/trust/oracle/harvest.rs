@@ -435,3 +435,155 @@ fn security_edges() {
         }
     ));
 }
+
+// Each bound of the origin and parser rules with an input on each side of it,
+// recorded with Rust's answer for the K replay (vectors after `case bounds`).
+fn bounds() {
+    let label = |c: char, n: usize| c.to_string().repeat(n);
+    let host253 = [label('a', 63), label('b', 63), label('c', 63), label('d', 61)].join(".");
+    let host254 = [label('a', 63), label('b', 63), label('c', 63), label('d', 62)].join(".");
+    let mut urls = vec![
+        format!("https://{host253}"),
+        format!("https://{host254}"),
+        format!("https://{host253}."),
+        format!("https://{host254}."),
+        format!("https://{host253}:443/x"),
+        format!("https://{host254}:443/x"),
+        format!("https://{}", label('a', 63)),
+        format!("https://{}", label('a', 64)),
+        format!("https://x.{}.y", label('7', 63)),
+        format!("https://x.{}.y", label('7', 64)),
+        format!("https://{}-", label('a', 62)),
+    ];
+    for s in [
+        "https://[1:2:3:4:5:6:7:abcd]",
+        "https://[1:2:3:4:5:6:7:abcde]",
+        "https://[1:2:3:4:5:6:7:0abc]",
+        "https://[1:2:3:4:5:6:7:00abc]",
+        "https://[abcd::]",
+        "https://[abcde::]",
+        "https://[::1.2.3.255]",
+        "https://[::1.2.3.256]",
+        "https://[::255.2.3.4]",
+        "https://[::256.2.3.4]",
+        "https://[::1.2.3.2550]",
+        "https://[::1.2.3.0]",
+        "https://[::1.2.3.00]",
+        "https://[::1.2.3.04]",
+        "https://[::1.2.3.40]",
+        "https://[::01.2.3.4]",
+        "https://[::10.2.3.4]",
+        "https://[::0.0.0.0]",
+        "https://[::1.2.3]",
+        "https://[::1.2.3.4.5]",
+        "https://[::1.2..4]",
+        "https://[::1.2.3.]",
+        "https://[1:2:3:4:5:6:7:8]",
+        "https://[1:2:3:4:5:6:7]",
+        "https://[1:2:3:4:5:6:7:8:9]",
+        "https://[1:2:3:4:5:6:7::]",
+        "https://[1:2:3:4:5:6:7:8::]",
+        "https://[::2:3:4:5:6:7:8]",
+        "https://[::1:2:3:4:5:6:7:8]",
+        "https://[1:2:3::5:6:7:8]",
+        "https://[1:2:3:4:5:6:1.2.3.4]",
+        "https://[1:2:3:4:5:1.2.3.4]",
+        "https://[1:2:3:4:5:6:7:1.2.3.4]",
+        "https://[1:2:3:4:5::1.2.3.4]",
+        "https://[1:2:3:4:5:6::1.2.3.4]",
+        "https://[::]",
+        "https://[:]",
+        "https://[:::]",
+        "https://[1::2::3]",
+        "https://[1:]",
+        "https://[:1]",
+        "https://[1::]",
+        "https://[]",
+        "https://[1:2:3:4:5:6:7:8]:443",
+        "https://a:65535",
+        "https://a:65536",
+        "https://a:99999",
+        "https://a:0",
+        "https://a:00",
+        "https://a:1",
+        "https://a:01",
+        "https://a:",
+        "https://a:+1",
+        "https://:443",
+        "https://1.2.3.256",
+        "https://1.2.3.4",
+        "https://a.-b",
+        "https://a-.b",
+        "https://a.b-",
+        "https://-a",
+        "https://a--b",
+        "https://.",
+        "https://a..b",
+        "https://.a",
+        "https://a.",
+        "https://a./",
+        "https://A-Z.09",
+        "https://a_b",
+        "https://a/%41%4a%4F",
+        "https://a/%4",
+        "https://a/%g1",
+        "https://a/%",
+        "https://a/~!$&'()*+,;=:@-._",
+        "https://a/\"",
+        "https://a/[",
+        "http://127.0.0.1:8080/x",
+        "http://127.0.0.2",
+        "http://[::1]",
+        "http://[::2]",
+        "http://localhost",
+        "httpx://a",
+        "https:/a",
+        "https//a",
+        "ftp://a",
+        "HTTPS://a",
+    ] {
+        urls.push(s.to_string());
+    }
+    for url in &urls {
+        for allow in [false, true] {
+            println!("origin {} {} {}", allow as u8, valid_origin_url(url, allow) as u8, hex(url.as_bytes()));
+        }
+    }
+    let parse = |s: &[u8]| {
+        let r = exact_trust::parse_root(s);
+        println!("parse 1 {} {}", r.as_ref().err().map_or(0, detail), hex(s));
+    };
+    let keys: Vec<Ed25519KeyPair> = (1..=18).map(kp).collect();
+    let all: Vec<&Ed25519KeyPair> = keys.iter().collect();
+    let (a, b) = (all[0], all[1]);
+    let root = |signers: &[&Ed25519KeyPair]| {
+        make_root(1, 100, 2000, FreshnessPolicy::SignedHead { max_age_secs: 300 }, &[a, b], &[a], &[], signers)
+    };
+    // The cap on signature entries: 16 parse and 17 do not.
+    for n in [1, 15, 16, 17, 18] {
+        parse(&root(&all[..n]));
+    }
+    // The last digit of a u64 and the values beside the largest.
+    let doc = String::from_utf8(root(&[a, b])).unwrap();
+    assert_eq!(doc.matches("expires_at 2000\n").count(), 1);
+    for value in [
+        "18446744073709551615",
+        "18446744073709551616",
+        "18446744073709551619",
+        "18446744073709551620",
+        "18446744073709551609",
+        "18446744073709551610",
+        "1844674407370955161",
+        "184467440737095516150",
+        "99999999999999999999",
+        "018446744073709551615",
+        "0000000000000000000002000",
+        "+2000",
+        "-0",
+        "2000 ",
+        "",
+        "0x7d0",
+    ] {
+        parse(doc.replace("expires_at 2000\n", &format!("expires_at {value}\n")).as_bytes());
+    }
+}

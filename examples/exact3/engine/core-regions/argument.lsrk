@@ -126,3 +126,38 @@ pub fn cr_argument(s: Slice[u8], types, fields: Slice[u32], names: Slice[u8], ed
 		stack[top+7]=0
 		depth+=1
 	return 0
+
+// Build the shared js/value plan rows once per invocation. Unreachable
+// bad references do not poison other handlers. The builder visits every
+// child of each requested type even if the argument is an absent option.
+@export_abi
+pub fn cr_shapes(types, fields, roots: Slice[u32]) -> bool:
+	facets fuel
+	if types.len%4!=0 or fields.len%3!=0: return false
+	var ts: Arena[JvType]=arena_new(0)
+	var fs: Arena[JvField]=arena_new(0)
+	let n=types.len/4
+	for i in 0..<n:
+		let kind=types[4*i]
+		var tag: u32=16
+		var first: u32=0
+		var count: u32=0
+		if kind==1: tag=JV_FLOAT
+		if kind==2: tag=JV_BOOL
+		if kind==3: tag=JV_STR
+		if kind==4: tag=JV_NULL
+		if kind==5: tag=JV_OPTION
+		if kind==6: tag=JV_ARRAY
+		if kind==7:
+			tag=JV_OBJECT
+			first=types[4*i+2]
+			count=types[4*i+3]
+		if not ts.push(JvType(maximum: 0, tag:, elem: types[4*i+1], first:, count:, height: JV_END)): return false
+	let m=fields.len/3
+	for i in 0..<m:
+		if not fs.push(JvField(name: fields[3*i+1], size: fields[3*i+2], ty: fields[3*i])): return false
+	var built: u32=0
+	var missing: u32=0
+	for i in 0..<roots.len:
+		if jv_build(edit types: ts, fields: fs, root: roots[i], edit count: built, edit missing:)!=0: return false
+	return true

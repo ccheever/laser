@@ -155,3 +155,34 @@ pub fn st_school_plan(movers,results,limit,retained: u64,all: bool,fault: u32,va
 @export_abi
 pub fn st_slot(present: bool,stored,required: u32) -> bool:
 	return present and stored==required
+
+// ScanAllMovers uses the full mover list instead of the spatial index.
+// Stable sort by index, then by squared distance, truncate and restore
+// index order. Nonnegative finite distances sort by binary64 bits.
+@export_abi
+pub fn st_scan(indices: Slice[u32],distances: Slice[u64],radius: u32,limit: u64,edit keys: MutSlice[u64],edit rank: MutSlice[u32],edit order: MutSlice[u32]) -> u32:
+	let n=indices.len
+	if distances.len!=n or keys.len!=n or rank.len!=n or order.len!=n: return 0xffffffff
+	let r=f32_to_f64(f32_from_bits(radius))
+	if not base_sort32(keys: indices,edit p: rank): return 0xffffffff
+	for i in 0..<n: keys[i]=distances[rank[i]]
+	if not base_sort64(keys:,edit p: order): return 0xffffffff
+	var count: u32=0
+	for i in 0..<n:
+		let j=rank[order[i]]
+		order[i]=j
+		keys[i]=0xffffffffffffffff
+		if as_u64(i)<limit and f64_from_bits(distances[j])<=r*r:
+			keys[i]=as_u64(indices[j])
+			count+=1
+	if not base_sort64(keys:,edit p: rank): return 0xffffffff
+	for i in 0..<count: rank[i]=order[rank[i]]
+	return count
+
+@export_abi
+pub fn st_work(edit totals: MutSlice[u64],returned,visits: u64) -> bool:
+	if totals.len!=2: return false
+	if returned>0xffffffffffffffff-totals[0] or visits>0xffffffffffffffff-totals[1]: return false
+	totals[0]+=returned
+	totals[1]+=visits
+	return true

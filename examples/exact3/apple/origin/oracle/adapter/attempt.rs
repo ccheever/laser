@@ -105,3 +105,8 @@ impl Attempt {
         }
     }
 }
+
+fn remaining(d: Option<std::time::Duration>) -> u64 {
+    let value = d.unwrap_or_default();
+    ao_remaining(d.is_some(), value.as_secs(), value.subsec_nanos()).unwrap()
+}
