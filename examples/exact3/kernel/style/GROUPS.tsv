@@ -1,6 +1,6 @@
 group	paths	needs	ready	state
 storage	kernel/style/src/ratio.rs,kernel/style/src/position_try.rs,kernel/style/src/style/viewport.rs,kernel/style/build.rs,kernel/style/build/codec.rs,kernel/style/build/cold.rs,kernel/style/build/rare.rs,kernel/style/build/validate.rs,kernel/style/src/generated.rs,kernel/style/src/error.rs,kernel/style/src/lib.rs,kernel/style/tests/grammar_and_recursion.rs	-	yes	lead
-environment	kernel/style/src/style/env.rs,kernel/style/src/style/cells.rs	storage	yes	open
+environment	kernel/style/src/style/env.rs,kernel/style/src/style/cells.rs	storage	yes	lead
 calc	kernel/style/src/style/intern.rs,kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/owner.rs,kernel/style/src/style/calc/parse.rs,kernel/style/src/style/calc/simplify.rs,kernel/style/src/style/calc/substitute.rs,kernel/style/src/style/calc/text.rs,kernel/style/src/style/calc/wire.rs	storage,environment	yes	open
 shapes	kernel/style/src/corner.rs,kernel/style/src/corner/tests.rs,kernel/style/src/shape.rs,kernel/style/src/clip.rs	storage	yes	open
 timelines	kernel/style/src/timeline.rs,kernel/style/src/timeline/range.rs,kernel/style/src/timeline/scroll.rs	storage	yes	open
