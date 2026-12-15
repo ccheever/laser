@@ -22,3 +22,4 @@ conditions into loop bodies restored certification. UTF-8 handling and
 percent coding are local K helpers. The word store trades memory for
 simple offsets. One word holds each byte. A capacity failure invalidates
 the whole request and a retry starts at the header.
+Table validation brings the three-arm suite to five tests. Overlap currently scans earlier patterns. This cannot meet the observed index work tests.

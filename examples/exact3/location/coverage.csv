@@ -3,11 +3,11 @@ location/src/codec.rs,456,untouched,,,Rust owns all behavior
 location/src/declared.rs,379,untouched,,,Rust owns all behavior
 location/src/entity.rs,390,partial,entity.lsrk,check.sh,Policy conversion only. Rust owns entity keys.
 location/src/lib.rs,37,partial,api.lsrk,check.sh,URL dispatch only. Rust retains other exports.
-location/src/model.rs,1395,untouched,,,Rust owns all behavior
+location/src/model.rs,1395,partial,maps.lsrk model.lsrk tests.lsrk,check.sh,Table validation and typed overlap. Rust retains index and location values.
 location/src/projection.rs,167,untouched,,,Rust owns all behavior
 location/src/redirect.rs,222,untouched,,,Rust owns all behavior
 location/src/restore.rs,219,untouched,,,Rust owns all behavior
-location/src/root_tests.rs,180,untouched,,,Rust owns all behavior
+location/src/root_tests.rs,180,partial,tests.lsrk,check.sh,Duplicate and seeded root admission. Round trips remain in Rust.
 location/src/s1_tests.rs,476,untouched,,,Rust owns all behavior
 location/src/trial/cases.rs,445,untouched,,,Rust owns all behavior
 location/src/trial/grouped.rs,80,untouched,,,Rust owns all behavior

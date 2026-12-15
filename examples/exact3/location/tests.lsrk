@@ -20,3 +20,19 @@ pub fn test_loc_schemes() -> bool:
   if not loc_expect(op: 3, raw: b"myapp://posts/42", key: b"", want: b"/posts/42"): return false
   if not loc_expect(op: 3, raw: b"file:///tmp/x", key: b"", want: b"/tmp/x"): return false
   return loc_expect(op: 3, raw: b"myapp:/posts/42?a=1#h", key: b"", want: b"/posts/42?a=1#h")
+
+fn loc_table_case(config: Slice[u8], code: u32, detail: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var mem: FixedArray[u32, 4096]=fixed_new()
+  let p=loc_run(edit a: mem.as_mut_slice(), op: 11, raw: b"", key: b"", config: config)
+  return mem[1]==0 and mem[2]==code and loc_is(a: mem.as_slice(), s: mem[3], b: detail)
+
+pub fn test_loc_duplicate_root() -> bool:
+  facets no_gc, fuel
+  if not loc_table_case(config: b"root|/||M\nother|/||M", code: 1, detail: b"other"): return false
+  return loc_table_case(config: b"root|/||M", code: 0, detail: b"")
+
+pub fn test_loc_overlap() -> bool:
+  facets no_gc, fuel
+  if not loc_table_case(config: b"one|/fixed/:id|id:0:1|M\ntwo|/:id/fixed|id:0:1|M", code: 1, detail: b"two"): return false
+  return loc_table_case(config: b"two|/:id/fixed|id:0:1|M\none|/fixed/:id|id:0:1|M", code: 1, detail: b"one")
