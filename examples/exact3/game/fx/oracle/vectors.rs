@@ -11,6 +11,7 @@ fn main() {
     content::cases();
     state::histories();
     state::particles();
+    state::boundary();
     let mut dst = io::BufWriter::new(io::stdout().lock());
     let mut case = |ticks: u64, phase, period| {
         let hi = (ticks >> 32) as u32;

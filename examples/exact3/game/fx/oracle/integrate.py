@@ -49,20 +49,25 @@ def install(run,root,game,work):
     return local
 
 def integrated(run,root,game,work,section):
-    reference=rust_cases(run,game,work,True)
     local=install(run,root,game,work)
-    replayed=rust_cases(run,game,work,False)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        baseline=pool.submit(rust_cases,run,game,work,True)
+        replayed=rust_cases(run,game,work,False)
+        reference=baseline.result()
     assert reference==replayed,set(reference)^set(replayed)
     section['reference']=len(reference)
     section['fx']=dict(passed=len(replayed),ignored=0)
     section['cases']=reference
+    print('fx',section['fx'],flush=True)
     for name in ['lantern-field']:
         args=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-'+name,'--target-dir',work/'cargo']
-        log=run(*args,cwd=local)
+        log=run(*args,'--','--include-ignored',cwd=local)
         (work/(name+'.log')).write_text(log)
         counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
         assert counts
         section[name]=dict(passed=sum(int(x) for x,_ in counts),ignored=sum(int(y) for _,y in counts))
+        assert section[name]==dict(passed=27,ignored=0)
         print(name,section[name],flush=True)
 
 def rust_cases(run, game, work, reference):
@@ -75,6 +80,7 @@ def rust_cases(run, game, work, reference):
     name='reference' if reference else 'fx'
     (work/(name+'.log')).write_text(log)
     rows=sorted(re.sub(r'\(line \d+\)','',s) for s in log.splitlines() if s.startswith('test ') and s.endswith(' ... ok'))
+    print(name,len(rows),'passed',flush=True)
     count=sum(map(int,re.findall(r'test result: ok. (\d+) passed; 0 failed; 0 ignored',log)))
     assert count==len(rows)==102,(count,len(rows))
     return rows

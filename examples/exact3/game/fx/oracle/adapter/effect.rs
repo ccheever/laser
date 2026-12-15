@@ -1,5 +1,6 @@
+use crate::store::host::Session;
 use crate::{abi, ct, fields, refusal::error, Curve, Picture, Tick};
-use std::borrow::Cow;
+use std::{borrow::Cow, sync::Mutex};
 /// Index in the game's effects table; a table refuses the wrong kind or an absent id.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Id(pub u32);
@@ -345,23 +346,15 @@ const fn checked_row(row: Named, hz: u32) -> Result<Compiled, Refusal> {
         code => Err(error(code, row.name)),
     }
 }
-fn compile(row: Named, hz: u32, cells: u32) -> Result<Compiled, Refusal> {
-    let mut meta = [0; 7];
-    match abi::fx_compile(
-        &fields::raw(row.definition),
-        hz,
-        cells,
-        valid(row, cells),
-        &mut meta,
-    )
-    .unwrap()
-    {
-        0 => Ok(compiled(row, meta)),
-        code => Err(error(code, row.name)),
+struct Store(Mutex<Session>);
+impl std::fmt::Debug for Store {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("FxStore")
     }
 }
 #[derive(Debug)]
 pub struct Table {
+    store: Option<Store>,
     rows: Cow<'static, [(Named, Compiled)]>,
     pub build: Build,
 }
@@ -383,12 +376,30 @@ impl Table {
         Self::build_with(rows, hz, cells, Build::default())
     }
     pub fn build_with(rows: &[Named], hz: u32, cells: u32, build: Build) -> Result<Self, Refusal> {
-        let rows = rows
-            .iter()
-            .map(|row| compile(*row, hz, cells).map(|c| (*row, c)))
-            .collect::<Result<Vec<_>, _>>()?;
+        let mut store = Session::new(1).unwrap();
+        store.create(0).unwrap();
+        let mut view = Vec::with_capacity(rows.len());
+        for &row in rows {
+            let mut meta = [0; 7];
+            match store
+                .append_row(
+                    0,
+                    &fields::raw(row.definition),
+                    hz,
+                    cells,
+                    valid(row, cells),
+                    &mut meta,
+                )
+                .unwrap()
+            {
+                0 => view.push((row, compiled(row, meta))),
+                99 => panic!("cannot allocate FX row"),
+                code => return Err(error(code, row.name)),
+            }
+        }
         Ok(Self {
-            rows: Cow::Owned(rows),
+            store: Some(Store(Mutex::new(store))),
+            rows: Cow::Owned(view),
             build,
         })
     }
@@ -411,12 +422,18 @@ impl Table {
         ))
     }
     fn get(&self, id: Id, trail: bool) -> Result<&(Named, Compiled), Refusal> {
-        let kind = self
-            .rows
-            .get(id.0 as usize)
-            .map(|r| fields::raw(r.0.definition)[28])
-            .unwrap_or_default();
-        if abi::fx_lookup(id.0, self.rows.len() as u32, kind, trail).unwrap() {
+        let found = match &self.store {
+            Some(store) => store.0.lock().unwrap().lookup(0, id.0, trail).unwrap(),
+            None => {
+                let kind = self
+                    .rows
+                    .get(id.0 as usize)
+                    .map(|r| fields::raw(r.0.definition)[28])
+                    .unwrap_or_default();
+                abi::fx_lookup(id.0, self.rows.len() as u32, kind, trail).unwrap()
+            }
+        };
+        if found {
             Ok(&self.rows[id.0 as usize])
         } else {
             Err(error(if trail { 16 } else { 15 }, "table"))
@@ -537,8 +554,11 @@ pub trait Content {
 }
 impl Content for &[Named] {
     fn regions(&self) -> bool {
-        self.iter()
-            .any(|row| matches!(row.definition, Definition::Framed(..)))
+        let kinds = self
+            .iter()
+            .map(|r| fields::raw(r.definition)[28])
+            .collect::<Vec<_>>();
+        abi::fx_regions(&kinds).unwrap()
     }
     fn compile(self, hz: u32, cells: u32) -> Result<Prepared, Refusal> {
         let table = Table::build(self, hz, cells)?;
@@ -578,6 +598,7 @@ impl<const N: usize> Content for &'static Constants<N> {
         }
         Ok(Prepared {
             table: Table {
+                store: None,
                 rows: Cow::Borrowed(&self.rows),
                 build: Build::default(),
             },

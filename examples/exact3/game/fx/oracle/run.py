@@ -9,13 +9,16 @@ pin=Path(os.environ.get('KPORT','.' ))/'compiler-pin'
 report=dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     compiler_pin=pin.read_text().strip() if pin.exists() else 'dc92ac9bdf9c69cb80b57c2959c232341494323a',
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),host=platform.platform())
-def run(*args,cwd=work,reject=False,binary=False):
+def run(*args,cwd=work,reject=False,binary=False,record=None):
     cmd=shlex.join(list(map(str,args)))
     for x,y in [(laser,'$LASER'),(root,'$FX'),(work,'$TMPDIR'),(target,'$CARGO_TARGET_DIR'),(game,'$RUST_TREE/game')]:
         cmd=cmd.replace(str(x),y)
     print(cmd[:140],flush=True,file=sys.stderr)
-    section.setdefault('commands',[]).append(cmd)
+    (section if record is None else record).setdefault('commands',[]).append(cmd)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    if '--owner' in args and p.returncode==0:
+        note=(p.stdout+p.stderr).decode()
+        section['owner_build']=note.replace(str(work),'$TMPDIR').strip()
     if bool(p.returncode)!=reject:
         (work/"failure.log").write_bytes(p.stderr+p.stdout)
         print(p.stderr.decode()[-4000:],p.stdout[:2000].decode(errors='replace'))
@@ -45,6 +48,7 @@ section.update(approved=proof['lean_approved_sites'],residual=proof['lean_total_
 run(laser,'build','fx.lsrk','--lean','--release','--emit-abi','native')
 run(laser,'build','fx.lsrk','--lean','--release','--target=wasm32','-o','fx.wasm')
 run('node',root/'shaders/emit.mjs')
+section['source_sha256']=hashlib.sha256(src.encode()).hexdigest()
 if sys.argv[1:]==['build']: sys.exit()
 if sys.argv[1:]==['integration']:
     from integrate import integrated
@@ -52,7 +56,20 @@ if sys.argv[1:]==['integration']:
     integrated(run,root,game,work,section)
     sys.exit()
 section=report['rung2']={}
+h=hashlib.sha256()
+for path in sorted((game/'fx').rglob('*.rs')):
+    h.update(str(path.relative_to(game)).encode()+b'\0'+path.read_bytes())
+report['reference_fx_sha256']=h.hexdigest()
+if not sys.argv[1:]:
+    from integrate import integrated
+    from concurrent.futures import ThreadPoolExecutor
+    from functools import partial
+    pool=ThreadPoolExecutor(max_workers=1)
+    r3=report['rung3']={}
+    future=pool.submit(integrated,partial(run,record=r3),root,game,work,r3)
 run('cargo','build','--offline','--locked','--release','-p','exact-game-fx','-p','exact-game-core','-p','exact-game-math',cwd=game)
+common=(game/'fx/tests/common/mod.rs').read_text().split('pub fn validate_shader')[0]
+(work/'common.rs').write_text(common.split('\n',1)[1].replace('../',str(game/'fx/tests')+'/'))
 if sys.argv[1:]==['bench']:
     run('clang','-std=c11','-ffp-contract=off','-O3','-c','native/fx.c','-o','fx.o')
     compile_rs('bench','-C',f'link-arg={work}/fx.o')
@@ -63,11 +80,13 @@ compile_rs('vectors')
 data=run('./vectors',binary=True)
 section.update(division=len(data)//24,sha256=hashlib.sha256(data).hexdigest())
 tests='\nconst FX_DIV: Slice[u8]='+literal(data)+'\n' 
-for name,width in [('density',12),('motion',32),('draw',92),('compact',0),('content',56),('history',96),('particle',380)]:
+for name,width in [('density',12),('motion',32),('draw',92),('compact',0),('content',56),('history',96),('particle',380),('boundary',704),('admission',436)]:
     v=(work/(name+'.bin')).read_bytes()
     tests+=f'const FX_{name.upper()}: Slice[u8]='+literal(v)+'\n'
+    if width: assert len(v)%width==0
     section[name]=len(v)//width if width else 8
-tests+=Path('oracle/replay.lsrk').read_text()+Path('oracle/content.lsrk').read_text()+Path('oracle/state.lsrk').read_text()
+    section.setdefault('vector_sha256',{})[name]=hashlib.sha256(v).hexdigest()
+tests+=Path('oracle/replay.lsrk').read_text()+Path('oracle/content.lsrk').read_text()+Path('oracle/state.lsrk').read_text()+Path('oracle/boundary.lsrk').read_text()
 for name in ['definition','full','local','vertex','picture']:
     file=(work/(name+'.wgsl')) if name not in ('vertex','picture') else Path('shaders',name)
     assert file.read_bytes()==(work/(name+'.rust')).read_bytes(),name
@@ -79,14 +98,14 @@ def replay(source,bad=False):
     else:
         assert verdict['ok'] and verdict['passed'] and len(verdict['arms'])==3
         section.update(tests=verdict['passed'],arms=verdict['arms'])
-replay(src)
-common=(game/'fx/tests/common/mod.rs').read_text().split('pub fn validate_shader')[0]
-(work/'common.rs').write_text(common.split('\n',1)[1].replace('../',str(game/'fx/tests')+'/'))
 run('clang','-std=c11','-ffp-contract=off','-O3','-c','native/fx.c','-o','fx.o')
 compile_rs('reading','-C',f'link-arg={work}/fx.o')
 values=run('./reading')
 assert run('node',root/'oracle/reading.mjs')==values
 section['reading_native_wasm']=values.splitlines()
+from source import source_tests
+tests+=source_tests(work,literal,values)
+replay(src)
 names=re.findall(r'pub fn (test_fx_\w+)\(',tests)
 (work/'mut.lsrk').write_text(src+tests.replace('pub fn test_fx_','@export_abi\npub fn test_fx_'))
 run(laser,'build','mut.lsrk','--lean','--release','--target=wasm32','-o','mut.wasm')
@@ -97,7 +116,6 @@ print('validated',names,values,flush=True)
 if sys.argv[1:]==['dev']: sys.exit()
 from mutate import run_all
 run_all(run,laser,root,work,src+tests,section)
-from integrate import integrated
-section=report['rung3']={}
-integrated(run,root,game,work,section)
+future.result()
+pool.shutdown()
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

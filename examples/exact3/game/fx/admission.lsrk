@@ -7,12 +7,10 @@ fn fx_before(rows: Slice[u32], keys: Slice[u8], x, y: u32) -> bool:
 		if rows[a+i]!=rows[b+i]: return rows[a+i]<rows[b+i]
 	let n=rows[a+4]
 	let m=rows[b+4]
-	for i in 0..<n:
-		if i>=m: return false
-		let left=keys[rows[a+3]+i]
-		let right=keys[rows[b+3]+i]
-		if left!=right: return left<right
-	if n!=m: return n<m
+	let left=keys.tail(rows[a+3])
+	let right=keys.tail(rows[b+3])
+	let rank=base_compare(a: left.take(n), b: right.take(m))
+	if rank!=0: return rank<0
 	return rows[a+5]<rows[b+5]
 
 @export_abi

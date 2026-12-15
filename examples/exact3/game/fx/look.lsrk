@@ -25,7 +25,7 @@ pub fn fx_look(g: Slice[u32], a, b: u32, key: Slice[u8], edit dst: Slice[u8]) ->
 	let scale=f32_from_bits(g[11])
 	if not gm_finite(extent) or not gm_finite(scale) or fx_negative(extent) or fx_negative(scale): return 18
 	let density=fx_density(f32_from_bits(g[9]))
-	if density>65536: return 17
+	if density > 65536: return 17
 	let seed=fx_seed(g:, a:, b:, key:)
 	for i in 0..<24:
 		var w: u32=0

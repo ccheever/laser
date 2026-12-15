@@ -280,3 +280,103 @@ pub fn particles() {
     );
     write("particle.bin", data).unwrap();
 }
+
+pub fn boundary() {
+    let mut data = Vec::new();
+    for row in [
+        Effect::burst(7).sphere(2.).picture(3, 8).definition(),
+        Effect::rate(1.).cone(2., 3.).definition(),
+        TrailEffect::points(8).definition(),
+    ] {
+        words(&mut data, &fields::raw(row));
+    }
+    let emit = Emit::stream(Id(2)).earlier(Emit::burst(Id(8)));
+    for g in [emit.now, emit.earlier.unwrap()] {
+        words(&mut data, &fields::generation(&g, None));
+    }
+    let mut trail = Trail::of(Id(5));
+    trail.layer = -1;
+    trail.key = 7;
+    data.extend(trail.payload());
+    let mut ring = Ring::new(1);
+    ring.sample(Tick(u64::MAX), Tick(0), Pose::IDENTITY, 123, true);
+    data.extend(ring.entry(Tick(u64::MAX)).unwrap().payload());
+    const FRAMES: &[Frame] = &[Frame::Cell(0); 8];
+    let row = Named::new("framed", Effect::burst(1).frames(FRAMES).definition());
+    let table = Table::build(&[row, row], 60, 1).unwrap();
+    let mut buf = vec![[0u8; 48]; 8];
+    table.pack_regions(&mut buf, |_| [1; 48]);
+    data.extend(buf[6]);
+    words(
+        &mut data,
+        &[
+            (buf.len() as u32 - 8) / 2,
+            Build::default().restore_depth.into(),
+        ],
+    );
+    write("boundary.bin", data).unwrap();
+    let mut rows = Vec::new();
+    let mut keys = Vec::new();
+    let mut raw = Vec::new();
+    let entity = Owner::Entity(Entity {
+        index: 9,
+        generation: 0,
+    });
+    let key = |s: &[u8]| Owner::Instance {
+        scope: (0, 1),
+        key: s.into(),
+    };
+    for (i, (owner, part)) in [
+        (key(b"x"), 2),
+        (entity.clone(), 5),
+        (key(b"ax"), 4),
+        (key(b"a"), 6),
+        (entity, 1),
+        (
+            Owner::Entity(Entity {
+                index: 3,
+                generation: 2,
+            }),
+            8,
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (a, b, k) = fields::owner(&owner);
+        let slots = i as u32 + 1;
+        words(
+            &mut raw,
+            &[
+                (!k.is_empty()) as u32,
+                a,
+                b,
+                keys.len() as u32,
+                k.len() as u32,
+                part,
+                slots,
+                1,
+            ],
+        );
+        keys.extend_from_slice(k);
+        rows.push(Candidate {
+            owner,
+            part: part as u16,
+            slots,
+            rings: 1,
+        });
+    }
+    raw.extend(keys);
+    for (slots, rings) in [(21, 6), (10, 6), (21, 3), (0, 0)] {
+        let mut v = rows.clone();
+        let mask = admit(&mut v, slots, rings);
+        words(
+            &mut raw,
+            &[slots, rings, mask.iter().filter(|x| **x).count() as u32],
+        );
+        for (r, allowed) in v.iter().zip(mask) {
+            words(&mut raw, &[r.slots - 1, allowed as u32]);
+        }
+    }
+    write("admission.bin", raw).unwrap();
+}
