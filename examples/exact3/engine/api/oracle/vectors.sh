@@ -14,3 +14,5 @@ python3 oracle/link.py vectors.artifacts guard stock-guard exact_engine_api exac
 "$s/stock-guard" > "$s/guard.stock"
 python3 oracle/link.py vectors.artifacts extra stock-extra exact_engine_api exact_image_api serde serde_json
 "$s/stock-extra" > "$s/extra.stock"
+python3 oracle/names.py
+cmp "$s/names.lsrk" tests/names.lsrk

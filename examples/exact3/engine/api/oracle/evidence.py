@@ -111,6 +111,8 @@ rungs = {
     '2':dict(commands=['bash oracle/matrix.sh','bash oracle/check-matrix.sh','bash oracle/harvest.sh','bash oracle/vectors.sh','python3 oracle/pack.py',
                        'python3 oracle/pack.py --small','bash oracle/check.sh','bash oracle/generated.sh','python3 oracle/mutate.py'],
              nested_comparisons=int(re.search(r'nested (\d+)',generated)[1]),
+             declarations=read('names.lsrk').count('pub fn test_ea_names_'),
+             configurations=read('names.lsrk').count('pub fn test_ea_configuration_'),
              generated_native=grammars,unicode_scalars=int(re.search(r'unicode (\d+)',generated)[1]),
              duplicate_batch_reports=int(re.search(r'batch (\d+)',generated)[1]),
              harvest={cfg:tests(cfg+'.harvest') for cfg in cfgs},

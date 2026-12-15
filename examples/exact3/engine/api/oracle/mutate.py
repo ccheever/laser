@@ -7,6 +7,8 @@ scratch = Path(os.environ['EA_BUILD'])
 source = (scratch / 'api.lsrk').read_text()
 source += Path('oracle/replay.lsrk').read_text() + (scratch/'small.lsrk').read_text()
 mutants = [
+    ("enum names", "if cmp==0: duplicate=true", "if cmp==0: duplicate=false"),
+    ("receiver configuration", "flags==7 and base_compare", "flags==8 and base_compare"),
     ("A1 posture", "f.posture>1: return 5", "f.posture>2: return 5"),
     ("A2 grid", "if grid>4: return 7", "if grid>5: return 7"),
     ("A4 recovery", "if recovery>1 or", "if recovery>2 or"),

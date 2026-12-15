@@ -9,7 +9,7 @@ engine/api/tests/completions.rs,295,test,replayed,2,oracle/matrix.lsrk oracle/re
 engine/api/tests/completions/borrowing.rs,247,test,untouched,0,,Rust source or compile probe. No runtime K input
 engine/api/tests/completions/clock.rs,545,test,replayed,2,engine.lsrk oracle/replay.lsrk,12 cases with receiver and clock callback inputs. Rust implements scheduling
 engine/api/tests/completions/dialogs.rs,388,test,replayed,2,engine.lsrk oracle/replay.lsrk,11 cases with command and presentation acknowledgements. CoreEngine publishes
-engine/api/tests/completions/enum_names.rs,37,test,untouched,0,,Rust source or compile probe. No runtime K input
+engine/api/tests/completions/enum_names.rs,37,test,partial,2,oracle/census.lsrk tests/names.lsrk,K sorts and deduplicates qualified names from four real enum declarations. Rust serde still discovers variants and drives the generic callback
 engine/api/tests/completions/events.rs,371,test,replayed,2,engine.lsrk oracle/replay.lsrk,8 cases with posted events and capture inputs. CoreEngine executes handlers
 engine/api/tests/completions/harness.rs,187,test,untouched,0,,Contract compilation and CoreEngine fixture setup. No independent test case
 engine/api/tests/completions/image_scene.rs,462,test,partial,2,images.lsrk oracle/replay.lsrk,Scope and batch replay. Scene publisher and target resolution remain Rust
@@ -18,6 +18,6 @@ engine/api/tests/completions/inventory.rs,483,test,untouched,0,,Rust source or c
 engine/api/tests/completions/lifecycle.rs,1177,test,replayed,2,engine.lsrk oracle/replay.lsrk,17 cases with activity and queue requests. CoreEngine implements suspension
 engine/api/tests/completions/native.rs,1465,test,replayed,2,engine.lsrk oracle/replay.lsrk,22 enabled cases plus two separately replayed ignored failures matching stock. CoreEngine consumes native input
 engine/api/tests/completions/private_fields.rs,147,test,untouched,0,,Helper for downstream private capability tests. No case registered by this crate
-engine/api/tests/completions/receivers.rs,306,test,untouched,0,,Rust source or compile probe. No runtime K input
+engine/api/tests/completions/receivers.rs,306,test,partial,2,oracle/census.lsrk tests/names.lsrk,K validates all eight build names. Rust parses traits and source probes and reconciles receiver declarations with the inventory
 engine/api/tests/completions/replies.rs,715,test,replayed,2,engine.lsrk oracle/replay.lsrk,10 cases with issue and admission or delivery inputs. Application reply bodies remain external
 engine/api/tests/posted.rs,317,test,replayed,2,engine.lsrk oracle/replay.lsrk,6 cases with clock callbacks and posted receiver inputs plus both compact wire forms. Rust implements the carrier

@@ -1,0 +1,54 @@
+// Receiver declarations use a set of qualified names. Rust supplies the
+// compiler's enabled variant names, NUL-terminated in declaration order.
+// Keep only the offsets of distinct names. No payload is deserialized.
+fn ea_census(prefix, names: Slice[u8], edit offsets: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if names.len==0: return -2
+	var count: u32=0
+	var start: u32=0
+	while start<names.len:
+		let stop=base_find(s: names, needle: b"\x00", start:)
+		if stop<0: return -2
+		let end=as_u32(stop)
+		let value=names.tail(start).take(end-start)
+		var i: u32=0
+		var duplicate=false
+		while i<count:
+			let prev=offsets[i]
+			let last=as_u32(base_find(s: names, needle: b"\x00", start: prev))
+			let cmp=base_compare(a: value, b: names.tail(prev).take(last-prev))
+			if cmp==0: duplicate=true
+			if cmp<=0: break
+			i+=1
+		if not duplicate:
+			if count==offsets.len: return -1
+			var j=count
+			while j>i:
+				offsets[j]=offsets[j-1]
+				j-=1
+			offsets[i]=start
+			count+=1
+		start=end+1
+	var n: u32=0
+	for j in 0..<count:
+		let p=offsets[j]
+		let q=as_u32(base_find(s: names, needle: b"\x00", start: p))
+		if ea_copy(src: prefix, edit dst: dst.tail_mut(n))<0: return -1
+		n+=prefix.len
+		if ea_copy(src: b"::", edit dst: dst.tail_mut(n))<0: return -1
+		n+=2
+		let length=q-p+1
+		if ea_copy(src: names.tail(p).take(length), edit dst: dst.tail_mut(n))<0: return -1
+		n+=length
+	return as_i64(n)
+
+fn ea_configuration(flags: u32, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if flags==0: return base_compare(a: name, b: b"default")==0
+	if flags==1: return base_compare(a: name, b: b"exact_typography")==0
+	if flags==2: return base_compare(a: name, b: b"exact_native")==0
+	if flags==3: return base_compare(a: name, b: b"exact_typography+exact_native")==0
+	if flags==4: return base_compare(a: name, b: b"exact_canvas_draw")==0
+	if flags==5: return base_compare(a: name, b: b"exact_typography+exact_canvas_draw")==0
+	if flags==6: return base_compare(a: name, b: b"exact_native+exact_canvas_draw")==0
+	return flags==7 and base_compare(a: name, b: b"exact_typography+exact_native+exact_canvas_draw")==0
