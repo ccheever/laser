@@ -1,211 +1,182 @@
 # Web motion experiment
 
-The first slice compares node validation with the stock rlib on the eight
-test inputs plus boundaries and a seeded generator. The inclusive maximum
-mutation failed. Exact binary shifts preserve 53 bits without a signed
-conversion. Lean leaves the checked subtraction at run time.
+## Scope and ownership
 
-Cargo selected Rust 1.93.1 outside the reference tree and failed with
-`error[E0658]: use of unstable library feature atomic_try_update`.
-The checker now selects the reference toolchain (1.100.1), consumes all
-reported dependency paths and honors release panic=abort. Initial link
-attempts reported E0463 and incompatible panic strategies.
+The reference is Exact3 fa6a2bcc. The experimental K interface covers
+the web Motion methods, the event codec and the numeric Wasm exports.
+Shipping Rust is unchanged. No Rust source or generated Rust data is
+read to build K. oracle/join.py selects reachable declarations from the
+committed snapshot and includes the frozen motion types once. All 79
+files in vendor match their paths under examples/exact3 at the merge
+of 9a723f22, including base/libm and motion's transitive dependencies.
 
-All 92 additional codec cases agreed on the three builds. Raw payload
-words preserve NaN payloads, signed zero, flag distinctions and exact
-event order. The 21 seeded edits failed replay. A bounded private prefix
-allows the writer to refuse short destinations without partial output.
+K stores sorted nodes, declarations, targets, running curves, player
+descriptors, trackers, contact histories and program IDs. The sorted
+row layout replaces ordered maps and sets. A caller lends disjoint
+buffers. K calculates sizes, verifies the request, moves rows, reclaims
+retired slots and publishes lengths. The native test adapter provides a
+process mutex and serial cell, projects typed arguments and reconstructs
+Rust results. It interns each finite diagnostic string once to meet the
+Rust static lifetime. No Rust engine runs the K-backed Motion calls.
+The C shim passes the browser argument layout, performs requested memory
+growth and returns the borrowed addresses. Growth retains previous pages
+until Wasm teardown. Benefits and costs of another allocator are untested.
 
-The dependency snapshot is copied unchanged from motion (types v1,
-math, words, velocity, easing and transitive vendors). It lacks Engine,
-transitions, holds, springs and gestures. Local K stand-ins implement
-the web subset until those groups land. The type file contains sums
-and floats, so use a fixed join under this compiler.
-
-The first native integration ran 11 of 13 successfully. Both gesture
-tests failed with InvalidSpec("program") before registration was ported.
-The initial pre-gesture laser test returned 0 passed and 1 failed. A raw
-word comparison isolated row 275, is_still, got 1 expected 0. Replay had
-aliased two live sessions in a single buffer. Harvest now groups traces
-by creation order, keeping the process serial cursor between sessions.
-The concurrent instance check also runs live through the adapter.
-
-The aggregate trace now passes on all three builds. A separate native
-reader compares each response word for diagnostics. A 39-export Wasm
-comparison includes the stock cdylib, raw frames, scratch wrap, bad
-indices and clearing/preserving events on error. The real consumer
-web/tests/motion-gesture-e2e.test.mjs passes with 22 expectations.
-
-Refresh at 4c2a6677 added motion spring sampling, validation and rest
-search. The private oscillator is deleted. spring.lsrk now bridges the
-four web channels to the unchanged shared implementation. UIKit and
-path are vendored but unused. The first pan baseline measured 4.37
-times Rust at the paired median, including the repeated slice boundary.
-The header, request and reply occupy 3,208 bytes versus 1,784 inline
-bytes for Rust Motion. No shipping speed inference follows.
-
-The first local program layout reserved three slots per node. A packed,
-growable table now admits the reference program ceiling across nodes.
-A migration probe failed at row 278 (BoundsTrap) because a longer DSL
-keyword was compared before checking length. Length-first guards fixed it.
-An expanded comparison against the earlier module reported m_gp_register_dsl
-0 versus 6 for the compound photo declaration. Rebuilding with compound
-registration now matches 317 calls including photo pan, timed long press,
-sequenced pan, double tap, height drag and detent handoff.
-
-## Current scope
-
-The published exact-motion files at 4c2a6677 were compared byte by
-byte. All 38 files match, including the transitive vendor tree. The new
-native plain-integer record imports do not cover the shared motion sums,
-f64 fields, record arguments or Wasm. oracle/join.py joins the unchanged
-types exactly once. session.lsrk implements the ordered table, serial
-lookup, set membership and compaction that used BTreeMap and BTreeSet.
-No new base helper is needed. The local stand-ins for missing motion
-groups are as follows.
-
-| Local file | Responsibility awaiting published K |
+| K files | Responsibility |
 |---|---|
-| transitions.lsrk | Lowered CSS declaration parser and property coverage, group 08 |
-| engine.lsrk | Observed slots, seek, interruption, sampled values, descriptors and frame enumeration, groups 10 and 12 |
-| holds.lsrk | Checked single and paired hold lifecycle and tracker history, group 13 |
-| gesture.lsrk | Typed sheet, swipe and photo registration, selected DSL clauses, contact routing, thresholds, active holds and detach, groups 14, 15 and 17 |
-| recognizers.lsrk | Selected single-contact programs, deadlines, sequence activation, transform pan and release, groups 14, 15 and 17 |
+| lib, session | Dispatch, retry sizes, ordered storage, visibility, stillness and pan consumption |
+| transitions, engine, spring | Adapt shared CSS parsing, observation masks, advancement, frame sampling and hold release to web slots. Keep web-specific player suppression and cancellation in K. |
+| holds | Store live serials, check paired ownership and capture measured values through the shared tracker |
+| programs, relations, diagnostics | Transfer the typed program and DSL into the shared validator and recognition arena, attach IDs and return diagnostic payloads |
+| gesture, contacts, recognizers | Local K stand-in for the web-facing portion of motion group 17. Route arena events, apply transfers, companions, haptics, single and paired holds, interruption and release. |
+| codec, abi | Numeric validation, raw payload bits, disjoint outputs, status and failure publication |
 
-The web-facing operation families all have K entry points. The state and
-result paths contain no Rust engine calls. The browser shim lends memory,
-converts argument layouts, returns addresses and executes growth requests.
-The Rust test facade reconstitutes enums and typed replies. Its global
-mutex lends the serial cursor to one session at a time. This does not test
-a multithreaded production issuer. The K-backed executable links the
-exact-motion crate for input types and their constructors. The test trace
-producer builds a scratch copy of the Rust lib with one read-only engine
-accessor for private assertions. The original source bodies and tests
-are unchanged. Independent stock Cargo, codec and Wasm runs use the
-unmodified package itself.
+The shared engine, transitions, spring, gesture spec, program, DSL,
+commit and recognition arena functions replace earlier local versions.
+The snapshot still lists the arena rows as partial upstream and the
+runtime as untouched. The local runtime adapts the cases accessible
+through web/motion. A general motion runtime and reorder-session API
+are outside this package. The codec encodes ReorderDrop. Revisit the
+local runtime when motion publishes its group 17 implementation.
 
 ## Evidence and limits
 
-Both builds pass Lean. Each reports 224 functions, 1,385 approved sites
-and 1,539 residual sites. A residual check still executes at run time.
-The 940 vectors split into 142 node casts, 92 codec calls, 301 session
-calls with 34,358 reply words and 405 browser calls with 6,922 returned
-buffer words. The 39 browser exports are discovered from the reference.
-Pointer results are compared through the published ranges. The dedicated
-event and frame views remain distinct. All six three-arm tests passed.
-Two are private tests for preflight, retry, serial exhaustion and malformed
-output requests. The others consume the four groups of Rust results.
+The reference harness compiles the Cargo package offline and locked,
+runs its own tests and compares the node and event vectors with the
+rlib. A second build in scratch adds read access to the private engine
+while retaining the original Motion bodies. It records calls from the
+unchanged test file and five extra cases covering typed programs,
+interruptions, channel pairs, errors and manual takeovers. The same
+tests include the original tests.rs against generated native bindings.
+The Wasm harness compares the Rust cdylib and K one call at a time,
+then replays the native trace through a fresh K Wasm instance. The
+dependent uses the actual web/src/motion-runtime.js and its unchanged
+end-to-end test. There is no dependent Cargo package.
 
-The expanded browser sequence covers invalid coordinates, NaN and
-negative edge distances, clock preservation on refusal, single and
-multiple taps, pan axes, scroll overrides, relation rollback and bad
-registration bounds. An initial m_transitions(23, 999) probe produced
-`RuntimeError: unreachable` in the reference. Rust slices the input
-directly there. The DSL registration path explicitly checks its length.
-The K ABI now slices the latest published text for transitions. A
-separate test shrinks a five-byte loan to one byte and requires both
-instances to trap on a two-byte read, then discards them. An early
-JavaScript probe reported `TypeError: Cannot perform Construct on a
-detached ArrayBuffer`. Read memory.buffer after a call that can grow.
-The K parsers refuse invalid UTF-8. Rust converts invalid bytes to the
-replacement character before parsing. Equivalence for arbitrary malformed
-text has not been established.
+Wire comparisons preserve signed zero, NaN payloads, variant lengths,
+event order, spring frames and clock state. Both modules must trap on a
+transition length beyond the most recent text loan. The private checks
+also cover unpublished suffixes, retries, stale serials and exhaustion.
+All 39 m_ functions are called. No platform transcendental is invoked
+directly by the web crate. The joined motion code uses its shared K
+math and vendored libm routines. The comparison uses bit equality with
+the actual Rust target on these inputs. It does not characterize last
+bits over the full domain of those underlying math functions.
 
-### Remaining failures
+The public scope is narrower than all of motion. In particular these
+tests do not establish exhaustive equivalence for every possible graph
+of simultaneous programs, all oversized DSLs, or allocator exhaustion.
+Wasm uses bounded parser scratch, a 1 MiB stack and 9,216 event words.
+The native harness serializes access across sessions. It gives no
+concurrent throughput or production lock-free guarantee. nm reports only
+memcpy and memset as undefined in the archive. WebAssembly.Module.imports
+returns an empty list for the 375,918-byte K module.
 
-A separate probe of the unfinished dependency demonstrates behavior
-outside the passing set. It uses a fresh module for each declaration,
-loads UTF-8 through m_in and calls m_gp_register_dsl on node 23.
+## Mistakes and regressions found
 
-| Declaration | Rust ID | K ID |
-|---|---:|---:|
-| `pinch` | 1 | 0 |
-| `rotate` | 1 | 0 |
-| `tap; pan; exclusive(0, 1)` | 1 | 0 |
-| `tap; pan; require-failure(0, 1)` | 1 | 0 |
-| `pan; tap; sequence(0, 1, gap=0.1)` | 1 | 0 |
+- The first build outside the Rust tree selected 1.93.1 and returned
+  `error[E0658]: use of unstable library feature atomic_try_update`.
+  Earlier link attempts reported E0463 and incompatible panic strategies.
+  The gate selects the pinned 1.100.1, takes dependency paths from Cargo
+  and matches release panic settings.
+- The first native adapter passed 11 of 13 tests. Gesture registration
+  returned InvalidSpec("program"). After implementing registration the
+  remaining replay mismatch at row 275 was is_still, got 1 expected 0.
+  Two live sessions had shared a replay buffer. Traces now group sessions
+  by creation order and preserve the process serial cursor. The native
+  tests still exercise the actual simultaneous instances.
+- Row 278 trapped with BoundsTrap on a short DSL keyword. Checking
+  length before eq_at fixed that local parser. The shared parser has
+  since replaced it. Another attempt returned 0 versus 6 for a compound
+  declaration until the new registration code was rebuilt.
+- A two-contact comparison originally returned status 1 and zero event
+  words on the first move versus Rust status 3 and 22 words. Pinch,
+  rotate, exclusive, require-failure and sequence registrations returned
+  0 versus Rust ID 1. The shared arena and local paired runtime now
+  agree on these inputs, including the remaining contact after a lift.
+  oracle/wasm.mjs retains this sequence and variations.
+- During migration the joined module needed motion_clock_remainder.
+  Including engine_clock and checking duplicate declarations resolved
+  the missing name. The combined registration reader failed Lean at
+  wm_register. Separating the typed reader and companion unpacking let
+  the checker handle smaller loops without changing the validator.
+- The manual takeover comparison failed at row 381, op 33, word 32.
+  K read 10 from the newer manual hold where the gesture had presented
+  0. A program now saves its own presentation. A stale event can still
+  publish that presentation while the live owner's values stay intact.
+  The single and transform takeovers both check the live serial, query
+  the value and then end the manual hold.
 
-For a two-contact photo, the following code takes a fresh instance's
-exports as w. It shows the missing second-contact arbitration.
+## Compiler and audit
 
-```js
-w.m_observe(7, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0)
-w.m_gp_register_photo_transform(7, 0, 0, 1, 4)
-const p = w.m_in_f64(1)
-new Float64Array(w.memory.buffer, p, 1)[0] = 7
-for (const [id, phase, x, t] of [[1,0,40,0], [2,0,80,.01], [2,1,120,.02]]) {
-  const status = w.m_gp_pointer(id, phase, x, 20, t, Infinity, Infinity, phase ? 0 : 1)
-  console.log(id, phase, x, status, w.m_gp_events())
-}
-```
+On 2f0700f0 the minimal cross-module point import still fails on both
+targets with "public record fields require a fixed-width integer".
+A fixed join avoids that limitation and preserves the f64 fields.
+The earlier optional lower-k probe reported LSR0001 on a scientific
+literal. The regular compiler accepts the joined module. The join
+rejects duplicate declarations, the compiler diagnoses missing names
+and a scan found no dynamic eq_at needles or Slice[i64]. The vendored
+number converter binds both f32 operands before arithmetic. Parser
+scratch is budgeted explicitly. The compiler now handles wide Wasm
+multiplication without the old helper.
 
-```text
-Rust 1 0 40 1 0
-Rust 2 0 80 1 0
-Rust 2 1 120 3 22
-K 1 0 40 1 0
-K 2 0 80 1 0
-K 2 1 120 1 0
-```
+The first line-count audit reported 533 instead of 534 for abi.rs.
+Splitting on newline, including the trailing empty field, matches the
+brief for all four rows. Code and scaffolding counts use wc -l. A
+whole-branch whitespace check flagged a blank line at EOF in unchanged
+vendored color sources. Leaving those files unchanged retains the
+dependency byte comparison.
 
-The stand-in models individual contacts, with limited coexistence and
-sequencing. It lacks general combinator arbitration, multi-contact
-transform and reorder state, custom companions and the full set of
-program transfer and release policies. The codec does cover the
-ReorderDrop wire tag. The native adapter projects the supported program
-shapes and reports coarse gesture errors. The shared engine and parser
-are needed for complete declaration grammar, interruption semantics and
-validation outside the exercised lowered cases. For these reasons lib.rs
-and abi.rs remain partial. Passing the integrated caller exercises the
-listed paths only. It cannot certify every error branch.
+## Mutation method
 
-## Cost and supplementary observations
+The main gate makes 21 individual codec edits and requires a failed
+three-arm replay for each. The larger suite compiles one instrumented
+Wasm module with 33 source edits, each guarded by a different selector.
+A fresh control must pass the complete Rust comparison. For each edit
+a fresh module then runs the same comparison with only that edit active.
+Only an assertion mismatch counts. Compilation errors, missing exports,
+timeouts or crashes fail the gate. The first run with the extra takeover
+fault reached edit 31 and the next Node process stalled with
+`subprocess.TimeoutExpired: Command ... timed out after 60 seconds`.
+In separate processes the control passed. Edit 32 failed with
+"Missing expected exception (RuntimeError)" and 33 with "row 383 word 1". The harness now uses one V8 worker, a small libuv pool and one fresh retry after
+a timeout. The source change and comparison stay the same on retry.
 
-The final check.sh bench run used one warmup and 11 paired samples of
-20,000 iterations each. K took 4.48 times Rust's elapsed time at the
-paired median. The ratio's first and third quartiles were 4.30 and 4.65.
-baseline.json records fractional overhead (ratio minus one) and the raw
-triples. The Rust control median overhead was −0.15%. This is a shared
-machine with concurrent compilation. The static byte counts above
-include K call buffers and Rust's inline object only. They exclude code,
-stack temporaries, allocator overhead and Wasm growth. The K tracker
-rebuilds the value record from the word ring at every call. This and
-the slice boundary are candidates for measurement before optimizing.
+The separate kmutate audit mutates files in copies. Its "refused" count
+includes compiler rejections. Some changes to a half-open range even
+produce invalid syntax. Treat it as a supplementary sample. It has no
+role in the 54 semantic refusals required by the main gate. Early runs
+left eight codec sites and five ABI sites. Added checks poison unused
+payloads, check exact capacities and distinguish a failed or stale
+reply from the previous success. Two missed dispatcher conditions now
+have probes for preserving the height delay and reading an unobserved
+slot. The earlier batch-size comparison is equivalent. Its line moved
+when the arena was added and the final sample chose other sites.
 
-An exploratory browser stress run seeded with 0x70b53 matched 13,888
-calls, including 512 pan contacts with one to 24 samples and 256 hold
-starts interleaved with updates, tracking, removal and liveness reads.
-These calls are separate from the committed vector totals.
+The first dispatcher sample for the shared arena used 387 calls. The
+final dispatch audit also includes the 24 manual-takeover calls. The
+supporting modules use a separate sample with both the session and
+browser traces in a native development build. Private checks watch the
+tracker count after takeover of either half of a transform and preserve
+the nonzero target of a cancelled pan. See mutation-survivors.tsv for
+equivalences and oracle/kmutate for results per source site.
 
-The repository check passed. A whole-branch git diff --check flags
-`new blank line at EOF` in the unchanged vendored color files common,
-mix, named, syntax, transfer and write. The local diff excluding vendor
-passes. The upstream files remain byte identical.
+## Timing and memory
 
-## Artifact inspection
+The six-sample pan benchmark runs initialization, the same six pointer
+samples, a velocity estimate, release and drop. After warmup it alternates
+the optimized implementations for eleven pairs of 20,000 iterations,
+checking answer bits and repeating Rust as a control. baseline.json
+contains raw nanoseconds and fractional overheads. The paired median K
+time was 6.55 times Rust, with the middle half between 4.67 and 7.67.
+The repeated Rust median was 16.09% slower than the first Rust run on
+this shared machine. An earlier build measured 4.48 times Rust. The
+variation and concurrent compiler load limit comparisons between runs.
+The K tracker rebuilds a record from the chronological ring on each
+call. That copying and the slice boundary are useful measurement targets.
 
-The optimized static library has two undefined symbols according to
-`nm --undefined-only`, memcpy and memset. WebAssembly.Module.imports
-returns an empty array for the K binary. There are 39 m_ functions.
-The K module is 182,754 bytes and the reference is 702,734 bytes.
-This size comparison includes the functionality gaps described above.
-
-The two-file record import probe exited 2 with
-`public record fields require a fixed-width integer`. Both explicit
-targets reported `--target requires a standalone K or Beam source file`
-for that probe. The lane blockers file contains the reproducer.
-
-## Integrated checkpoint
-
-The full check refused all 53 seeded edits. The 21 codec changes failed
-three-arm replay. The 32 state and boundary changes compiled independently
-with Lean and failed Rust comparisons in Wasm. There were no survivors.
-The stock suite, trace producer and linked K adapter each ran the same
-13 tests. The dependent ran one unmodified test with 22 expectations
-against the K module. This supports rung 3 for the exercised paths.
-The dependency failures above remain open.
-
-The initial line-count audit using splitlines failed on abi.rs at 533
-versus the assigned 534. The brief counts the trailing empty field in
-each file. Splitting on newline verifies all four assigned counts and
-the 1,831-line total. Implementation and scaffolding sizes use wc -l.
+The state, request and reply for the pan run occupy 3,208 bytes in K
+versus 1,784 inline bytes for Rust Motion. These figures exclude code,
+temporary stack space, heap overhead, additional node rows and browser
+memory growth. Each web node currently reserves 2,016 words for all
+five property slots even when only one is used.
