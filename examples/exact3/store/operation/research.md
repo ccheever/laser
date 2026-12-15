@@ -222,3 +222,43 @@ at the checkout root extracted the intended tree. The relocated
 K-only build passed with RUST_TREE and the lane variables unset.
 The compiler update on this merge still limits record arguments
 and returns across files. Joining remains necessary.
+
+### Revised smoke sample
+
+[observed] After changing the shared UTF-8 path, one invocation
+of the same rename benchmark on a fresh archive gave these raw
+nanoseconds per 10,000 calls. The concurrent build and shared host
+make this a functional check of the comparison only.
+
+```csv
+sample,rust_ns,k_ns
+0,13306125,10070875
+1,12504041,10574916
+2,9972292,7950417
+3,12937459,7759791
+4,12333625,8045917
+```
+
+[observed] Median paired ratio 0.757, range 0.600–0.846. Individual
+medians were 805 ns per K call and 1,250 ns per Rust call. Both
+evaluation outputs were 3,616 bytes. The packed snapshot omits
+callback replay, copies and the 98,304-byte inline transport storage.
+Larger pools can allocate and the adapter explicitly rejects overflow
+at the u32 ABI limit. No adoption or service-level inference follows.
+
+[observed] On the revised build, Lean approved 233 generator sites
+with 106 residual, 692 core sites with 705 residual and 723 bridge
+build sites with 750 residual. The integrated module passed 24
+no_alloc certifications. The wasm32 test module included all 42
+focused tests. The original 30 public cases plus four extra Rust cases
+produced 611,988 decodes and 368,516 execution frames across 115
+batches. The large native cases and negative integration checks are
+counted separately in evidence.json.
+
+[observed] All 20 audit edits and 41 other runtime edits failed the
+focused suite. Two schema edits and one allocation edit bring the K
+total to 64. Four additional integration controls failed the expected
+Rust assertions. The unmodified 33 crate and 19 dependent tests
+passed on the adapter. The flagged build file is partial at rung 3,
+as the integrated adapter consumes the generated declarations but
+the pinned reader and writer bodies remain handwritten K.
