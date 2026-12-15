@@ -5,6 +5,33 @@ fn case(op: u32, args: &[&str], x: bool, y: bool, result: String) {
     bytes(format!("seam_test_auth(op: {op},s: {},b: {},c: {},d: {},e: {},x: {x},y: {y},edit dst: buf.as_mut_slice())",v(0),v(1),v(2),v(3),v(4)),result.as_bytes());
 }
 pub fn harvest() {
+    for query in ["","&&","&&a%2Bb=%FF&b&c=+&=k&z=x=y&&","a=%F0%90%80%8a"] {
+        let pairs=query_pairs(query).collect::<Vec<_>>();
+        for i in 0..=pairs.len() {
+            let (name,value)=pairs.get(i).cloned().unwrap_or_default();
+            println!("seam_test_auth_next(query: {},i: {i},name: {},text: {},found: {})",lit(query),lit(name),lit(value),i<pairs.len());
+        }
+    }
+    for spec in ["","auth.callback x:/cb","other\n auth.callback  a:/cb \n auth.callback b:/path\r\nfoo"]{
+        let mut i=0;
+        for item in callbacks(spec) {
+            let start=i+spec[i..].find(&item).unwrap();
+            println!("seam_test_auth_callback(spec: {},i: {i},expected: {start},word: {})",lit(spec),lit(&item));
+            i=start+item.len();
+        }
+        println!("seam_test_auth_callback(spec: {},i: {i},expected: 0,word: {})",lit(spec),lit(""));
+    }
+    for raw in ["app:/cb","HTTPS://Me@HERE.Example/a","http://a:b@user@localhost:3000/"]{
+        let url=Url::parse(raw).unwrap();
+        let host=url.authority.unwrap_or_default();
+        let scheme=raw.split_once(':').unwrap().0;
+        bytes(format!("seam_auth_scheme(s: {},edit dst: buf.as_mut_slice())",lit(scheme)),url.scheme.as_bytes());
+        let call=format!("seam_auth_authority(scheme: {},authority: {},present: {},edit dst: buf.as_mut_slice())",lit(&url.scheme),lit(host),url.authority.is_some());
+        if let Some(origin)=url.origin(){bytes(call,origin.as_bytes())}else{println!("{call}==SEAM_NONE")}
+        for grant in ["https://here.example","https:","http://localhost:3000","bad"]{
+            println!("seam_test_auth_admit(grant: {},origin: {})=={}",lit(grant),lit(url.origin().unwrap_or_default()),origin_admits(grant,&url));
+        }
+    }
     let mut s = Session {
         url: "https://GOOD.example/auth?client_id=a+b&id_token_hint=secret&&request_uri=a%2F%00#xx"
             .into(),

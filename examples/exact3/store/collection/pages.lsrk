@@ -7,3 +7,39 @@ pub fn col_offer(at, lo, hi: Slice[u8], prefix, unique: bool) -> bool:
 @export_abi
 pub fn col_omit(order, current: Slice[u8], stamp, capture: u64) -> bool:
 	return stamp<=capture and col_eq(a: order,b: current)
+
+// One immutable key per supplied primary. Slots store byte handles, so
+// growing the backing loan cannot invalidate probes in an active page.
+@export_abi
+pub fn col_seen_begin(n: u32,edit h: Slice[u64]) -> bool:
+	if not ca_init(edit h:) or n>2147483643: return false
+	let slots=2*n+1
+	let table=ca_alloc(edit h:,n: slots)
+	if table==0: return false
+	for i in 0..<slots: h[table+i]=0
+	h[5]=as_u64(slots)
+	h[6]=0
+	return true
+
+// 0 missing, 1 present, 2 inserted, 3 grow and retry.
+@export_abi
+pub fn col_seen(edit h: Slice[u64],key: Slice[u8],insert: bool) -> u32:
+	if h.len<9 or h[5]==0: return 3
+	let slots=as_u32(h[5])
+	var hash: u32=2166136261
+	for i in 0..<key.len: hash=(hash^as_u32(key[i]))*%16777619
+	var at=hash%slots
+	for i in 0..<slots:
+		let p=as_u32(h[8+at])
+		if p==0:
+			if not insert: return 0
+			if h[0]+2+as_u64(key.len)/8>as_u64(h.len): return 3
+			let saved=ca_bytes(edit h:,s: key)
+			if saved==0: return 3
+			h[8+at]=as_u64(saved)
+			h[6]+=1
+			return 2
+		if col_blob_same(h:,p:,s: key): return 1
+		at+=1
+		if at==slots: at=0
+	return 0

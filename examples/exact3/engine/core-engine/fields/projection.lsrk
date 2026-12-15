@@ -160,3 +160,18 @@ pub fn ce_windowed_children(node, present, declaration, list: u32, key: Slice[u8
 	result[2]=gap
 	result[3]=payload
 	return 0
+
+// Borrow a single row of each number directory. The first request
+// selects the reader fallback only when a host number was absent.
+// A present key may have all-zero bits.
+@export_abi
+pub fn ce_fields_slot(session, numbered: bool, host_key: u64, resolved, found: bool, reader_key: u64, edit dst: Slice[u64]) -> u32:
+	if not session: return 5
+	if dst.len==0: return 1
+	if numbered:
+		dst[0]=host_key
+		return 0
+	if not resolved: return 3
+	if not found: return 5
+	dst[0]=reader_key
+	return 0

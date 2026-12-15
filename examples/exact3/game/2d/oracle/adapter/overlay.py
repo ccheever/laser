@@ -37,6 +37,7 @@ def patch(src,constants):
 
     atlas=src/'atlas.rs'
     a=atlas.read_text()
+    a=a[:a.index('impl Sprite {')]+(here/'sprite.rs').read_text()+a[a.index('/// A texture a game provides'):]
     atlas.write_text(a[:a.index('impl Atlas {')].replace('use crate::encode::uv;', '')+(here/'atlas.rs').read_text())
     shapes=src/'shapes.rs'
     s=shapes.read_text()
@@ -105,4 +106,6 @@ def integrate(run,work,target,tree):
     timing=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-2d',
                '--test','lantern_sparks','--test','particle_timing','--','--ignored','--test-threads=1',cwd=overlay/'game')
     assert timing.count('1 passed; 0 failed')==2
-    return dict(packages=counts,timing_passed=2,archive_sha256=digest,visits=collect(work,log,timing))
+    from .arrival import arrival
+    return dict(packages=counts,timing_passed=2,archive_sha256=digest,visits=collect(work,log,timing),
+                arrival=arrival(run,work,overlay,native))

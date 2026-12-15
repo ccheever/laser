@@ -17,6 +17,8 @@ def deps(text):
         for block in declarations(raw)[1:]:
             key=re.match(r'(?:pub )?\w+ (\w+)',block)[1]
             block=block.split('\n@export_abi')[0]
+            if key in ('ce_debug_leaf','ce_request_message'):
+                block=block.replace('ce_debug_string(', 'ce_state_debug(')
             assert key not in entries,key
             entries[key]=re.sub(r"(?m)^(  )+",lambda m:"\t"*(len(m[0])//2),block)
     need=set()
@@ -30,8 +32,10 @@ def deps(text):
 def join(files, tests=''):
     types=Path(__import__("os").environ.get("CE_TYPES","../types.lsrk")).read_text()
     body='\n'.join(Path(name+'.lsrk').read_text() for name in files)
+    if 'refusal' in files:
+        body=Path('support/escapes.lsrk').read_text()+'\n'+body
     if not tests and len(files)==4:
-        assert Path('join.list').read_text().splitlines()==['support/prerequisites.lsrk',*[name+'.lsrk' for name in files]]
+        assert Path('join.list').read_text().splitlines()==['support/prerequisites.lsrk','support/escapes.lsrk',*[name+'.lsrk' for name in files]]
         assert Path('support/prerequisites.lsrk').read_text()==support(body)
     return deps(body+tests)+'\n'+types+'\n'+body+'\n'
 

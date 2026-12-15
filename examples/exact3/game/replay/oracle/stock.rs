@@ -44,6 +44,8 @@ fn main() {
     #[cfg(bench)]
     return bench(&old);
     faults();
+    fingerprints();
+    public_limits();
     envelope(&data);
     envelope(&old);
     envelope(&cases::cases()[0].bytes);
@@ -93,6 +95,7 @@ fn main() {
     for (tag, required) in [(30,true),(42,true),(42,false),(41,false),(40,false),(20,false),(22,false)] {
         structure(&cases::extra_tag(&data,tag,required));
     }
+    for bytes in cases::boundary_parts(&data) {structure(&bytes);}
     view_vectors();
     codec_rows();
     archive::sample();
@@ -192,4 +195,32 @@ fn structure(data: &[u8]) {
         .err()
         .map_or(0, |e| e.code()[1..].parse::<u32>().unwrap());
     vector("structure", &[&code.to_le_bytes()[..], data].concat());
+}
+
+fn fingerprints() {
+    use exact_game_core::{InputKind, PointerPhase};
+    use exact_game_data::{fnv1a, Named, Printed};
+    for (name, rows) in [(InputKind::NAME, InputKind::PRINTS), (PointerPhase::NAME, PointerPhase::PRINTS)] {
+        for tag in 0..=rows.len() as u32 {
+            let mut w = exact_game_data::Writer::new();
+            w.u64(fnv1a(name.as_bytes()));
+            w.u32(tag);
+            w.u64(rows.iter().find(|r| r.0 == tag).map_or(0, |r| r.1));
+            vector("fingerprint", w.as_bytes());
+        }
+    }
+}
+
+fn public_limits() {
+    use exact_game_replay::*;
+    for (i, n) in [
+        HASH_INTERVAL_CEILING, MAX_CAPSULE_BYTES as u64, HISTORY_CAP as u64,
+        SPILL_BYTES as u64, CHECKPOINT_BYTES, POLICY_HASH_EVERY,
+        CHECKPOINT_CAP as u64, CHECKPOINT_INTERVAL, MAX_CAPSULE_TEXT as u64,
+    ].into_iter().enumerate() {
+        let mut w = exact_game_data::Writer::new();
+        w.u32(i as u32);
+        w.u64(n);
+        vector("publiclimit", w.as_bytes());
+    }
 }

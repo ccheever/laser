@@ -1,0 +1,251 @@
+file	line	column	was	became	result
+book.lsrk	16	12	or	and	failed-test
+book.lsrk	21	12	or	and	failed-test
+book.lsrk	26	13	==	!=	failed-test
+book.lsrk	26	23	==	!=	failed-test
+book.lsrk	40	5	not http.fill(nh, 0)	false	failed-test
+book.lsrk	48	18	or	and	failed-test
+book.lsrk	48	5	n>4294967295 or first>18446744073709551615-n	false	failed-test
+book.lsrk	70	7	<	<=	failed-test
+book.lsrk	70	47	<	<=	failed-test
+book.lsrk	80	17	or	and	failed-test
+book.lsrk	80	33	or	and	failed-test
+charges.lsrk	5	17	-	+	failed-test
+charges.lsrk	5	22	2	3	survived
+charges.lsrk	8	11	1	2	failed-test
+charges.lsrk	16	5	at<keys.len	false	failed-test
+charges.lsrk	18	6	old.region==region	true	failed-test
+charges.lsrk	18	6	old.region==region	false	failed-test
+charges.lsrk	18	16	==	!=	failed-test
+charges.lsrk	22	34	false	true	failed-test
+charges.lsrk	23	8	end>at	false	failed-test
+charges.lsrk	24	25	1	0	failed-test
+charges.lsrk	31	5	at<keys.len	true	failed-test
+charges.lsrk	31	7	<	<=	failed-test
+due.lsrk	8	9	<	<=	survived
+due.lsrk	36	6	old.at==best.at and old.tag==best.tag and old.id==best.id	false	survived
+evaluation.lsrk	4	5	argc==0	false	failed-test
+evaluation.lsrk	18	10	true	false	failed-test
+evaluation.lsrk	23	11	true	false	failed-test
+evaluation.lsrk	58	5	tag==1	false	failed-test
+evaluation.lsrk	64	27	and	or	failed-test
+evaluation.lsrk	66	5	run.question==8 and http	true	failed-test
+evaluation.lsrk	74	18	>	>=	failed-test
+evaluation.lsrk	74	12	or	and	failed-test
+evaluation.lsrk	83	19	or	and	failed-test
+evaluation.lsrk	83	54	or	and	failed-test
+evaluation.lsrk	87	5	action==4	false	failed-test
+family.lsrk	37	5	id==CD_NONE	false	failed-test
+family.lsrk	55	7	row.ticket!=0 and not cancel.push(row.ticket)	false	failed-test
+family.lsrk	55	61	false	true	failed-test
+family.lsrk	55	17	!=	==	failed-test
+family.lsrk	55	25	not	(removed)	failed-test
+family.lsrk	55	21	and	or	failed-test
+family.lsrk	73	18	and	or	failed-test
+family.lsrk	91	51	<	<=	failed-test
+fields.lsrk	16	6	<=	<	survived
+fields.lsrk	42	7	>	>=	survived
+host_facts.lsrk	159	9	<	<=	survived
+image.lsrk	22	70	false	true	failed-test
+image.lsrk	44	9	false	true	failed-test
+image.lsrk	83	9	>	>=	failed-test
+image.lsrk	96	80	false	true	failed-test
+image.lsrk	105	74	false	true	failed-test
+image.lsrk	110	70	false	true	survived
+image.lsrk	143	59	false	true	failed-test
+image.lsrk	150	5	declaration.len!=7 or headers.len%2!=0 or roots.len==0	false	failed-test
+image.lsrk	159	18	false	true	failed-test
+image.lsrk	166	84	false	true	failed-test
+image.lsrk	171	69	false	true	failed-test
+kept.lsrk	82	14	and	or	failed-test
+kept.lsrk	82	32	and	or	failed-test
+kept.lsrk	82	44	and	or	failed-test
+kept.lsrk	98	59	false	true	failed-abi-test
+kept.lsrk	132	17	or	and	failed-test
+kept.lsrk	132	32	or	and	failed-test
+kept.lsrk	132	48	or	and	failed-test
+kept.lsrk	137	5	size>dst.len-pos	false	failed-test
+kept.lsrk	147	6	<	<=	failed-test
+kept.lsrk	156	5	p>s.len or s.len-p<2	false	failed-test
+kept.lsrk	161	5	not ce_valid(text)	false	failed-test
+kept.lsrk	167	13	or	and	failed-test
+kept.lsrk	167	50	or	and	failed-test
+kept.lsrk	170	5	scoped!=((version&1)==0)	false	failed-test
+kept.lsrk	178	6	not cd_eq(a: name, b: account)	false	failed-test
+kept.lsrk	194	7	cd_eq(a: old, b: name)	false	failed-test
+kept.lsrk	202	7	p==CD_NONE	false	survived
+kept.lsrk	205	7	p==CD_NONE	false	failed-test
+lib.lsrk	23	32	false	true	failed-test
+lib.lsrk	23	5	not ce_valid(text)	false	failed-test
+lib.lsrk	25	58	false	true	failed-test
+lib.lsrk	48	6	p>=s.len	false	failed-test
+lib.lsrk	53	25	false	true	failed-test
+lib.lsrk	53	7	s.len-p<8	false	failed-test
+lib.lsrk	58	8	>=	>	failed-test
+lib.lsrk	69	24	false	true	failed-test
+lib.lsrk	73	34	false	true	failed-test
+lib.lsrk	84	6	unmount	false	failed-test
+lib.lsrk	87	6	closed	true	failed-test
+lib.lsrk	90	6	not	(removed)	failed-test
+lib.lsrk	90	16	and	or	failed-test
+lib.lsrk	92	5	not force	true	failed-test
+lib.lsrk	92	5	not	(removed)	failed-test
+lib.lsrk	93	6	asked and same	true	failed-test
+lib.lsrk	94	6	not asked and baked	false	failed-test
+lib.lsrk	94	16	and	or	failed-test
+members.lsrk	6	5	active	false	failed-test
+members.lsrk	8	5	failed	false	failed-test
+members.lsrk	10	6	closed or not asked	true	failed-test
+members.lsrk	11	6	differs	true	failed-test
+members.lsrk	18	26	false	true	failed-test
+members.lsrk	18	5	id>=rows.len	false	failed-test
+members.lsrk	20	5	m.visited	false	failed-test
+members.lsrk	20	23	false	true	failed-test
+members.lsrk	22	5	(flags&1)!=0	false	failed-test
+members.lsrk	24	5	(flags&4)!=0	false	failed-test
+members.lsrk	31	19	!=	==	failed-test
+members.lsrk	32	11	false	true	failed-test
+members.lsrk	45	10	values.len>start	false	failed-test
+members.lsrk	45	20	>	>=	failed-test
+members.lsrk	59	20	or	and	failed-test
+members.lsrk	59	5	request.len!=3 or kind>10	false	failed-test
+members.lsrk	59	39	false	true	failed-test
+modules.lsrk	42	6	q>=s.len	false	failed-test
+modules.lsrk	46	17	>	>=	failed-test
+modules.lsrk	67	9	>=	>	failed-test
+modules.lsrk	175	5	words.len!=5	false	failed-test
+modules.lsrk	182	6	n==0	false	failed-test
+mutations.lsrk	10	5	ended and (landed or n==0)	true	failed-test
+mutations.lsrk	10	11	and	or	failed-test
+mutations.lsrk	26	25	or	and	failed-test
+mutations.lsrk	26	38	or	and	failed-test
+mutations.lsrk	26	51	or	and	failed-test
+mutations.lsrk	40	8	>=	>	failed-test
+mutations.lsrk	40	25	>=	>	failed-test
+mutations.lsrk	40	6	id>=draft.len or id>=live.len	false	failed-test
+mutations.lsrk	42	6	not row.touched	true	failed-test
+mutations.lsrk	44	16	true	false	failed-test
+mutations.lsrk	48	6	next>=4294967296	true	failed-test
+mutations.lsrk	65	32	or	and	failed-test
+mutations.lsrk	65	52	or	and	failed-test
+mutations.lsrk	65	63	or	and	failed-test
+page_store.lsrk	4	62	false	true	failed-test
+page_store.lsrk	4	110	false	true	failed-test
+page_store.lsrk	18	6	action==3	false	failed-test
+page_store.lsrk	35	5	state.index!=0	true	failed-test
+page_store.lsrk	43	5	failure==0 and (not valid or size.err!=0)	false	failed-test
+page_store.lsrk	43	12	==	!=	failed-test
+page_store.lsrk	77	50	!=	==	failed-test
+page_store.lsrk	77	78	!=	==	failed-test
+page_store.lsrk	85	5	view.live!=0	false	failed-test
+page_store.lsrk	85	26	true	false	failed-test
+page_store.lsrk	91	11	false	true	failed-test
+pages.lsrk	7	6	open	true	failed-test
+pages.lsrk	8	6	reset	true	failed-test
+pages.lsrk	8	6	reset	false	failed-test
+pages.lsrk	10	14	or	and	failed-test
+pages.lsrk	10	25	or	and	failed-test
+pages.lsrk	10	39	or	and	failed-test
+pages.lsrk	12	5	not retry and (not more or tail_error)	false	failed-test
+pages.lsrk	12	29	or	and	failed-test
+pages.lsrk	13	5	not continuation	false	failed-test
+pages.lsrk	18	5	index==0	true	failed-test
+pages.lsrk	19	22	and	or	failed-test
+pages.lsrk	19	45	and	or	failed-test
+pages.lsrk	31	5	key!=6	true	failed-test
+plan.lsrk	14	58	false	true	failed-test
+plan.lsrk	14	13	or	and	failed-test
+plan.lsrk	14	31	or	and	failed-test
+plan.lsrk	14	5	root>=n or types.len%6!=0 or fields.len%2!=0	false	failed-test
+plan.lsrk	24	22	false	true	survived
+plan.lsrk	26	6	known.depth!=0	false	survived
+plan.lsrk	39	13	>=	>	failed-test
+plan.lsrk	39	8	child>=n	false	failed-test
+plan.lsrk	42	50	false	true	failed-test
+plan.lsrk	42	66	false	true	failed-test
+plan.lsrk	49	28	false	true	survived
+plan.lsrk	51	7	types[p]==6 and size<=CD_STAND_IN_VALUES	true	failed-test
+plan.lsrk	61	5	not	(removed)	failed-test
+plan.lsrk	61	5	not pairs.push(CdPair(left: a, right: b))	true	failed-test
+plan.lsrk	61	55	false	true	failed-test
+plan.lsrk	67	6	pair.left>=types.len/6 or pair.right>=types.len/6	true	failed-test
+plan.lsrk	70	14	!=	==	failed-test
+plan.lsrk	70	38	!=	==	failed-test
+plan.lsrk	70	64	!=	==	failed-test
+plan.lsrk	73	21	!=	==	failed-test
+plan.lsrk	76	6	elem!=CD_NONE	true	survived
+plan.lsrk	79	32	!=	==	failed-test
+plan.lsrk	79	8	fields[(types[x+3]+j)*2]!=fields[(types[y+3]+j)*2]	false	failed-test
+plan.lsrk	82	7	l==r	true	failed-test
+plan.lsrk	82	7	l==r	false	failed-test
+plan.lsrk	82	8	==	!=	failed-test
+plan.lsrk	86	16	==	!=	failed-test
+plan.lsrk	86	33	==	!=	failed-test
+plan.lsrk	86	8	old.left==l and old.right==r	false	failed-test
+plan.lsrk	87	11	true	false	failed-test
+plan.lsrk	89	7	not seen and not pairs.push(CdPair(left: l, right: r))	true	failed-test
+polls.lsrk	19	5	not cd_is_finite(next)	false	survived
+polls.lsrk	22	6	not cd_is_finite(ratio)	false	survived
+polls.lsrk	24	7	<	<=	survived
+polls.lsrk	26	33	>	>=	survived
+polls.lsrk	28	30	>	>=	survived
+polls.lsrk	28	45	>	>=	survived
+polls.lsrk	33	7	bumped<=k	false	survived
+polls.lsrk	33	13	<=	<	survived
+projection.lsrk	31	5	previous	true	failed-test
+queue.lsrk	9	14	!=	==	failed-test
+queue.lsrk	9	5	row.armed!=next	true	failed-test
+queue.lsrk	13	18	or	and	failed-test
+queue.lsrk	21	39	true	false	failed-test
+queue.lsrk	22	5	not cd_conclude(parallel: row.mode==2, seq:, concluded: row.concluded)	false	failed-test
+queue.lsrk	39	5	entry.failure!=0	false	failed-test
+queue.lsrk	42	10	true	false	failed-test
+queue.lsrk	44	23	false	true	failed-test
+queue.lsrk	44	5	ticket==0	false	failed-test
+queue.lsrk	55	17	or	and	failed-test
+queue.lsrk	55	31	or	and	failed-test
+queue.lsrk	67	5	entry.state==4	false	failed-test
+queue.lsrk	86	25	or	and	failed-test
+queue.lsrk	91	6	cd_finish(edit row:, seq: entry.seq, failure:, follow:)	true	failed-test
+store.lsrk	32	18	<	<=	failed-test
+store.lsrk	32	7	value.len-p<4	false	failed-test
+store.lsrk	35	8	bytes.at(old.at+p+j)!=value[p+j]	false	failed-test
+store.lsrk	53	9	false	true	failed-test
+store.lsrk	77	5	not cd_span_eq(bytes:, span: row.key, text: key)	false	failed-test
+store.lsrk	81	5	not cd_declared(resources:, r: index) or key.len!=32	false	failed-test
+store.lsrk	82	5	(resources[index*4+2]&8)!=0 and not account	false	failed-test
+store.lsrk	83	51	false	true	failed-test
+store.lsrk	103	20	or	and	failed-test
+store.lsrk	103	38	or	and	failed-test
+store.lsrk	103	56	or	and	failed-test
+store.lsrk	125	5	b!=0	false	failed-test
+store.lsrk	136	5	i>=entries.len	false	failed-test
+store.lsrk	136	6	>=	>	failed-test
+surface.lsrk	82	6	p==first	false	survived
+sweeps.lsrk	9	5	offset<boundary+failures.len+mutations*2	false	survived
+tickets.lsrk	12	15	or	and	failed-test
+tickets.lsrk	12	53	false	true	failed-test
+tickets.lsrk	12	5	ticket==0 or ticket>as_u64(tickets.len)	false	failed-test
+tickets.lsrk	15	20	or	and	failed-test
+tickets.lsrk	15	35	or	and	failed-test
+tickets.lsrk	55	5	published!=tickets.len	false	failed-test
+tickets.lsrk	57	23	false	true	failed-test
+tickets.lsrk	60	25	false	true	failed-test
+tickets.lsrk	79	5	ticket==0 or ticket>as_u64(published) or published>tickets.len	false	failed-test
+tickets.lsrk	79	15	or	and	failed-test
+tickets.lsrk	79	43	or	and	failed-test
+views.lsrk	12	29	or	and	failed-test
+views.lsrk	12	47	or	and	failed-test
+views.lsrk	18	30	<	<=	failed-test
+views.lsrk	28	6	field>=counts.len	false	failed-test
+views.lsrk	43	5	direct and first.op==7	true	failed-test
+views.lsrk	48	5	view.item==CD_NONE	true	failed-test
+views.lsrk	48	5	view.item==CD_NONE	false	survived
+views.lsrk	48	14	==	!=	failed-test
+views.lsrk	55	5	plan_value_tag(pages)!=6	false	failed-test
+views.lsrk	62	11	>=	>	failed-test
+views.lsrk	64	6	plan_value_tag(list)!=6	false	failed-test
+views.lsrk	77	22	or	and	survived
+views.lsrk	77	5	r.pos!=pages.len or plan_value_tag(source)!=6	false	survived
+views.lsrk	82	5	not plan_value_release(edit slots:, cells:, v: flat)	false	failed-test
+views.lsrk	83	5	bytes.len>dst.len	false	failed-test

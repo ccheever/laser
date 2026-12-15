@@ -33,14 +33,18 @@ fn plan_writer_bytes(edit dst: Arena[u8], b: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	return plan_writer_bytes_within(edit dst:, b:, limit: PLAN_NONE)
 
-fn plan_writer_word(edit dst: Arena[u8], v: u64, width: u32) -> bool:
+fn plan_writer_word_within(edit dst: Arena[u8], v: u64, width, limit: u32) -> bool:
 	facets no_gc, fuel
 	let mark=dst.len
-	if not plan_writer_fits(mark:, width:, limit: PLAN_NONE): return false
+	if not plan_writer_fits(mark:, width:, limit:): return false
 	for i in 0..<width:
 		if not dst.push(as_u8(v>>(i*8))):
 			return plan_writer_rollback(edit dst:, mark:)
 	return true
+
+fn plan_writer_word(edit dst: Arena[u8], v: u64, width: u32) -> bool:
+	facets no_gc, fuel
+	return plan_writer_word_within(edit dst:, v:, width:, limit: PLAN_NONE)
 
 fn plan_writer_u8(edit dst: Arena[u8], v: u8) -> bool:
 	facets no_gc

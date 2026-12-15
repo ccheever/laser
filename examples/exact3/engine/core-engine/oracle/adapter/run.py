@@ -64,6 +64,8 @@ fn main() {{
     for name, dst in [("stacking", "stacking"), ("facts","ce_facts"), ("absent","stacking_absent")]:
         shutil.copy(f"oracle/adapter/{name}.rs", package / f"src/{dst}.rs")
     engine.install(package)
+    from . import groups
+    c.report["adapter_groups"] = ["paint", "engine"] + groups.install(package)
     return root
 
 

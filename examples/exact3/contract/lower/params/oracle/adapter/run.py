@@ -19,7 +19,7 @@ def replace(module,bindings):
         name=part[1]
         pattern=r'(?ms)^(?:pub(?:\(crate\))? )?fn '+name+r'\b.*?^}'
         mark=f'{module}::{name}'
-        traced=part[0].replace('{','{\n    cl_ffi::trace("'+mark+'");',1)
+        traced=part[0].replace('{','{\n    cl_ffi::trace_once!("'+mark+'");',1)
         content,n=re.subn(pattern,lambda _:traced,content)
         assert n==1,name
         replaced.append(module+'::'+name)
@@ -27,9 +27,77 @@ def replace(module,bindings):
         assert content.endswith(original[original.index('#[cfg(test)]'):])
     path.write_text(content)
 replace('params','names')
+path=lower/'params.rs'
+method=(adapter/'resolve.rs').read_text().replace('{','{\n        cl_ffi::trace_once!("params::Resolver::resolve");',1)
+text,n=re.subn(r'(?ms)^    pub fn resolve\(&self,.*?^    }',lambda _:method,path.read_text())
+assert n==1
+path.write_text(text)
+replaced.append("params::Resolver::resolve")
 replace('params/rewrite','word')
+# Keep the Rust AST visitor and replace only the reachability computation.
+path=lower/'params/rewrite.rs'
+s=path.read_text()
+begin=s.index('        let words = |text:',s.index('pub fn unused('))
+end=s.index('                errors.push(',begin)
+s=s[:begin]+"""
+        let keys: Vec<_> = c.params.list.iter().map(|p|token_name(&identity,&p.name)).collect();
+        let pairs = cl_ffi::pairs(keys.iter().zip(&c.params.list).map(|(k,p)|(k.as_str(),p.default.as_str())));
+        let mut marks=vec![0;keys.len()];
+        let mut missing=vec![0;keys.len()];
+        let n=cl_ffi::cl_params_unused(&pairs,reached.join(" ").as_bytes(),&mut marks,&mut missing).unwrap();
+        cl_ffi::trace_once!("params/rewrite::unused marks");
+        for &index in &missing[..n as usize] {
+            let p=&c.params.list[index as usize];
+            {
+""" + s[end:]
+path.write_text(s)
+replaced.append("params/rewrite::unused marks")
 replace('motion','motion')
 replace('var_tokens','vars')
+replace('scale','scale')
+# Fold and parse stay with Forma. Only the fold choice and the ordered
+# selections cross this adapter.
+path=lower/'motion.rs'
+s=path.read_text()
+begin=s.index('    let mut folded_for_motion:')
+end=s.index('    let var_tokens =',begin)
+s=s[:begin]+"""
+    let policy=cl_ffi::cl_motion_tokens_and_var_tokens(design.is_some(),design_parsed,
+        !packages.is_empty(),merged.is_some(),!params.is_empty(),theme.is_some()).unwrap();
+    cl_ffi::trace_once!("motion::tokens_and_var_tokens policy");
+    let folding=if policy&1!=0 {
+        let mut d=merged.unwrap_or_default();
+        crate::params::add_to(&mut d,params,components);
+        crate::theme::stand_in_profiles(&mut d);
+        forma::check_design(d,crate::theme::vocab_ref()).ok()
+    } else {None};
+    let motion_tokens=folding.as_ref().map(motion_projection).unwrap_or_default();
+    let reusable=folding.as_ref().filter(|_|policy&2!=0);
+""" + s[end:]
+path.write_text(s.replace('#[cfg(test)]',(adapter/'fold.rs').read_text()+'\n#[cfg(test)]',1))
+replaced.extend(["motion::tokens selection","motion::tokens_and_var_tokens policy"])
+path=lower/'var_tokens.rs'
+s=path.read_text()
+begin=s.index('            let names = folding')
+end=s.index('            return Tokens',begin)
+s=s[:begin]+"""
+            let decls=folding.design.tokens.iter().map(|d|d.name.value.clone()).collect::<Vec<_>>();
+            let kinds=folding.tokens.iter().map(|t|t.kind).collect::<Vec<_>>();
+            let names=variable_projection(&decls,Some(&kinds),true);
+""" + s[end:]
+begin=s.index('            .filter(|kinds| kinds.len()')
+end=s.index('        Tokens {',begin)
+s=s[:begin]+""";
+        let names=variable_projection(&names,kinds.as_deref(),false);
+""" + s[end:]
+path.write_text(s.replace('#[cfg(test)]',(adapter/'declarations.rs').read_text()+'\n#[cfg(test)]',1))
+replaced.append("var_tokens::Tokens::from_parsed selection")
+for name in ['motion','params','params/rewrite','scale','var_tokens']:
+    src=Path('contract/lower/src')/(name+'.rs')
+    original=(tree/src).read_text()
+    if '#[cfg(test)]' in original:
+        assert (overlay/src).read_text().endswith(original[original.index('#[cfg(test)]'):])
+
 (work/'forward.rs').write_text((work/'abi/params.rs').read_text()+'\n'+(adapter/'abi.rs').read_text())
 ffi=work/'libcl_ffi.rlib'
 subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_ffi',
@@ -38,21 +106,24 @@ subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_
 flags=f'-L dependency={work} --extern cl_ffi={ffi}'
 env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
 suites={}
-for name in ['contract-lower','exact-core-eval']:
+for name in ['contract-lower','exact-core-eval','contract']:
     cmd=['cargo','test','--offline','--locked','-p',name]
     log=work/(name+'.log')
     trace=work/(name+'.trace')
     trace.unlink(missing_ok=True)
     env['CL_PARAMS_TRACE']=str(trace)
+    if name=='contract': cmd.append('--no-fail-fast')
     with log.open('w') as stream:
         result=subprocess.run(cmd,cwd=overlay,env=env,stdout=stream,stderr=subprocess.STDOUT)
     text=log.read_text()
     if result.returncode:
-        raise SystemExit(text[-4000:])
+        print(text[-4000:],flush=True)
+        raise SystemExit(result.returncode)
     totals=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
     passed,failed,ignored=[sum(map(int,col)) for col in zip(*totals)]
     assert passed>0 and failed==0
     suites[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,
-                      trace=collections.Counter(trace.read_text().splitlines()))
+                      traced_processes=collections.Counter(trace.read_text().splitlines()))
     print(name,suites[name],flush=True)
+    (work/'integration.json').write_text(json.dumps(dict(suites=suites,replaced=replaced)))
 (work/'integration.json').write_text(json.dumps(dict(suites=suites,replaced=replaced)))

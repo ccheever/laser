@@ -1,44 +1,95 @@
 # Layout API lists
 
-Complete at rung 3 on branch `lane/layout-api-g-lists`. Rung 3 covers
-3 source files and 1,697 Rust lines. Rungs 0, 1, 2 and 4 each have zero
-files counted at that highest rung. No standalone Rust test rows are
-assigned. No blocker or remaining implementation work in this group.
+All three assigned sources reached rung 3 on branch
+`lane/layout-api-g-lists`. The highest-rung totals are three files and
+1,697 lines at rung 3, zero at each of 0, 1, 2 and 4. There are no
+assigned test rows. The counts follow the lead's oracle/scope.tsv.
+All 66 K names in the interface tables resolve. No changes to shared
+declarations or external dependency ports are needed.
 
-The full group check passed. The adapter ran 112 exact-layout and 65
-exact-layout-grid release tests with ignored tests included, plus six
-debug publication tests. No failures or skips. The adapted generator
-reproduced all six original Rust vector streams byte for byte. All four
-repository checks passed, including 22 caps tests. The final benchmark
-measured 20.52 ms K and 6.80 ms Rust, 2,656 KiB median process high water
-for each. See oracle/final_samples.csv for the seven raw pairs.
+## Results
 
-Only the three assigned source files are counted. The port uses the lead's
-shared types, core services and vendored layout unit. No shared changes
-are pending. The 66 interface entries resolve in the joined K source.
+Compiler 378c10b8, rustc 1.100.1 and Exact3 fa6a2bcc ran on macOS arm64.
+See [evidence.json](evidence.json) for the full pins and trace digests.
 
-The group build passed native64 and wasm32 Lean with 951 of 1,763 sites
-approved and 812 residual per target. The separate lead join passed with
-1,236 of 2,222 sites approved and 986 residual per target. The group passed
-90 tests on native O3, ASan/UBSan with forced checks, Pilot and wasm32,
-307 direct Wasm normalization cases and rejected all 49 mutations.
-The traces include 307 normalization answers with hashes, 42 interner
-operations, 285 lane steps, 14 child lifetime cases and 27,222 distinct
-child values. The latter are regrouped for digest comparison. Integrated
-tests keep the original sequence.
+| Check | Result |
+|---|---|
+| native64 and wasm32 release builds with Lean | 1,191 of 2,158 sites approved per target, 967 checks retained |
+| Optimized native, forced ASan/UBSan, Pilot and Wasm | 106 tests each, plus 307 direct Wasm normalization calls |
+| Focused executable mutations | 57 of 57 rejected |
+| Sampled kmutate edits | 154 of 160 rejected, six equivalent, no reported timeouts |
+| Unmodified exact-layout release tests with adapter | 112 passed |
+| Unmodified exact-layout-grid release tests with adapter | 65 passed |
+| Debug publication including writer misuse | 6 passed |
+| Adapted oracle | Seven streams matched byte for byte |
+| Repository checks | All four passed including 22 caps tests |
 
-K owns the allocator inside each loan, access, normalization, interning,
-copy-on-write, publication, cancellation and release decisions. Rust
-supplies buffers, typed reference views, weak arena identities, the graph
-event sink, Rust trait protocols and all code outside the group. The
-adapter build warns about unused INLINE_LIST_CAP, Chunk.retain and
-FragmentArena.own after the ownership path moved into K.
+The reference run captured inputs across 112 tests. The streams contain
+307 normalization answers and their hashes, 42 interner operations,
+285 lane steps, 14 child lifetime cases, 15 drain traces and 27,222
+distinct placed children. The digest comparison regroups the child
+values. Integration preserves the original test sequence.
 
-Costs include linear directory copies for child clones, full snapshot
-copies, eight bytes per break token byte and fixed-size hash indexes.
-The first 512-sweep normalization baseline measured median K 15.00 ms
-versus Rust 4.78 ms with process high water at 2,628 KiB for each.
-This includes the K call boundary. No adoption or grid speed claim.
+K owns allocation within each loan, edits, interning, copy-on-write,
+publication, cancellation and release decisions. The adapter supplies
+backing buffers, typed references, weak arena identities and Rust trait
+calls. The other groups, including the graph event sink, stay Rust in
+the adapted suites. Rust warns about unused INLINE_LIST_CAP, Chunk.retain
+and FragmentArena.own after ownership moves to K.
+
+The seven [normalization pairs](oracle/macos_samples.csv) measured median
+K 19.76 ms and 2,416 KiB peak process RSS against Rust 6.06 ms and
+2,400 KiB. The repeated Rust control took 6.62 ms. K was slower in six
+pairs. Timings include the call boundary. No shipping replacement or
+grid speed claim follows.
+
+## Integration issue
+
+No lists blocker remains. The lead's `../check.sh build` at integration
+revision d45a2a5d3 failed before compilation with
+
+```
+AssertionError: (PosixPath('lengths/coverage.csv'), 'layout/api/src/calculation.rs')
+```
+
+Lengths lists 558 lines and the lead inventory specifies 559. The three
+lists rows match the inventory. See [NOTES.md](NOTES.md). A separate
+build used the same 94 production sources in manifest order, resolved
+2,233 symbols and built both targets with Lean. Each approved 6,116 of
+10,787 sites, with 4,671 residual. The combined ledger check remains
+open for the lead and lengths writer.
+
+## Rerun diagnostics
+
+The original vector command failed under Python 3.9 with
+`TypeError: zip() takes no keyword arguments`. It now checks stream
+sizes and pairs rows by index. The first Rust oracle link failed with
+`ld: multiple errors: could not parse bitcode object file` and
+`Unknown attribute kind (105)`. Using the workspace's thin LTO setting
+let Rust read its own LLVM 23 bitcode before linking with Apple LLVM 21.
+
+On a warm run all 65 grid tests passed, then rustdoc failed with
+
+```
+error[E0463]: can't find crate for `exact_layout`
+error[E0432]: unresolved import `GridLine`
+error: doctest failed, to rerun pass `-p exact-layout-grid --doc`
+```
+
+Cargo reused an adapter built against a previous generated Rust binding.
+The scratch crate now includes the digests of both the K archive and
+the binding so Cargo can detect changes to either one. Both the full
+`./check.sh` and the immediate `./check.sh adapter` rerun passed all
+three suites, including rustdoc, and reproduced all seven streams.
+
+I interrupted a stale adapter run after changing the event order
+(`died with <Signals.SIGTERM: 15>`) and a stale mutation run after
+changing size checks (`Broken pipe (os error 32)`). The unbounded
+first allocator mutation loop also required interruption. Completed
+reruns supersede those runs. The original four mutation samples reported
+12, 6, 11 and 7 survivors for store, space, lanes and child_list. See
+[research.md](research.md), [the final samples](oracle/kmutate.tsv)
+and [equivalence reasons](mutation-survivors.tsv).
 
 ## Earlier checkpoints
 

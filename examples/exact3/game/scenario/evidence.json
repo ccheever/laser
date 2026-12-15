@@ -2,7 +2,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
     {
-      "command": "cat $KPORT/compiler-pin",
+      "command": "printenv K_PIN",
       "status": 0
     },
     {
@@ -30,19 +30,23 @@
       "status": 0
     },
     {
-      "command": "cat $KPORT/exact3-pin",
+      "command": "printenv EXACT3_PIN",
       "status": 0
     },
     {
-      "command": "cargo build --offline --locked --release -p exact-game-scenario -p exact-game-core -p exact-game-data -p exact-game-render-core -p exact-game-replay -p exact-game-input",
+      "command": "cargo build --offline --locked --release --message-format=json-render-diagnostics -p exact-game-scenario -p exact-game-core -p exact-game-data -p exact-game-render-core -p exact-game-replay -p exact-game-input",
       "status": 0
     },
     {
-      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-input/9923b50afe26e730/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/4456963ea5ba492f/out -L dependency=$TARGET/release/build/exact-game-replay/75b427ff260feff7/out -L dependency=$TARGET/release/build/exact-game-scenario/9aecf9dc0376d292/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-gpu-device/352c53ace2a277e0/out -L dependency=$TARGET/release/build/exact-gpu-manifest/e27219cdde79167a/out -L dependency=$TARGET/release/build/libm/1cd494e18e871a5c/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$TARGET/release/build/proc-macro2/c887f48275524516/out -L dependency=$TARGET/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/quote/2b60b84eead63e0e/out -L dependency=$TARGET/release/build/quote/77982e4f52efaa00/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scenario=$TARGET/release/libexact_game_scenario.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_render_core=$TARGET/release/libexact_game_render_core.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --extern exact_game_input=$TARGET/release/libexact_game_input.rlib $CRATE/oracle/vectors.rs -o $S/stock",
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-input/9923b50afe26e730/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/4456963ea5ba492f/out -L dependency=$TARGET/release/build/exact-game-replay/75b427ff260feff7/out -L dependency=$TARGET/release/build/exact-game-scenario/9aecf9dc0376d292/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-gpu-device/352c53ace2a277e0/out -L dependency=$TARGET/release/build/exact-gpu-manifest/e27219cdde79167a/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scenario=$TARGET/release/libexact_game_scenario.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_render_core=$TARGET/release/libexact_game_render_core.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --extern exact_game_input=$TARGET/release/libexact_game_input.rlib $CRATE/oracle/vectors.rs -o $S/stock",
       "status": 0
     },
     {
-      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-input/9923b50afe26e730/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/4456963ea5ba492f/out -L dependency=$TARGET/release/build/exact-game-replay/75b427ff260feff7/out -L dependency=$TARGET/release/build/exact-game-scenario/9aecf9dc0376d292/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-gpu-device/352c53ace2a277e0/out -L dependency=$TARGET/release/build/exact-gpu-manifest/e27219cdde79167a/out -L dependency=$TARGET/release/build/libm/1cd494e18e871a5c/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$TARGET/release/build/proc-macro2/c887f48275524516/out -L dependency=$TARGET/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/quote/2b60b84eead63e0e/out -L dependency=$TARGET/release/build/quote/77982e4f52efaa00/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scenario=$TARGET/release/libexact_game_scenario.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_render_core=$TARGET/release/libexact_game_render_core.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --extern exact_game_input=$TARGET/release/libexact_game_input.rlib $CRATE/oracle/cli.rs -o $S/stock-cli",
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-input/9923b50afe26e730/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/4456963ea5ba492f/out -L dependency=$TARGET/release/build/exact-game-replay/75b427ff260feff7/out -L dependency=$TARGET/release/build/exact-game-scenario/9aecf9dc0376d292/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-gpu-device/352c53ace2a277e0/out -L dependency=$TARGET/release/build/exact-gpu-manifest/e27219cdde79167a/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scenario=$TARGET/release/libexact_game_scenario.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_render_core=$TARGET/release/libexact_game_render_core.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --extern exact_game_input=$TARGET/release/libexact_game_input.rlib $CRATE/oracle/cli.rs -o $S/stock-cli",
+      "status": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-scenario",
       "status": 0
     },
     {
@@ -63,6 +67,18 @@
     },
     {
       "command": "node oracle/wasm.mjs $S/suite.wasm",
+      "status": 0
+    },
+    {
+      "command": "$LASER build $S/suite.lsrk --lean --release --emit-abi $S/probe_abi",
+      "status": 0
+    },
+    {
+      "command": "clang -std=c11 -ffp-contract=off -O0 $S/probe_abi/witness.c -lm -o $S/witness",
+      "status": 0
+    },
+    {
+      "command": "$S/witness",
       "status": 0
     },
     {
@@ -898,18 +914,34 @@
       "status": 1
     },
     {
-      "command": "cat $KPORT/compiler-pin",
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "printenv K_PIN",
       "status": 0
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 1245,
+        "approved": 1251,
         "residual": 528
       },
       "wasm32": {
-        "approved": 1245,
+        "approved": 1251,
         "residual": 528
       }
     },
@@ -1048,6 +1080,7 @@
           "sc_budget",
           "sc_budget_name",
           "sc_caption",
+          "sc_capture",
           "sc_cause",
           "sc_channels",
           "sc_condition",
@@ -1108,7 +1141,6 @@
           "sc_resim",
           "sc_rollback_message",
           "sc_run_text",
-          "sc_sample",
           "sc_satisfied",
           "sc_session",
           "sc_settings",
@@ -1140,7 +1172,7 @@
       "scope": "Selected bodies only. Not whole-crate rung 3."
     },
     "2": {
-      "vectors": 687,
+      "vectors": 713,
       "mutations": [
         "history\tword,b: b\"loaded\"\tword,b: b\"load\"",
         "report\tfirst==SC_NONE\tfirst!=SC_NONE",
@@ -1300,32 +1332,37 @@
         "payload\tif holds: state[0]=4\tif holds: state[0]=3",
         "session\tif record: next=2\tif record: next=3",
         "session\tif tag>=12: st[0]=7\tif tag>=12: st[0]=6",
-        "session\tif phase==1 and reference: return 2\tif phase==1 and reference: return 0"
+        "session\tif phase==1 and reference: return 2\tif phase==1 and reference: return 0",
+        "bounds\tif ticks>limit: return 2\tif ticks>limit: return 3",
+        "bounds\tif ticks>4294967295: return 3\tif ticks>4294967295: return 2",
+        "bounds\tif st[10]>=18446744073709551615-base: return 10\tif st[10]>18446744073709551615-base: return 10"
       ],
-      "controls": 37,
-      "tests_per_arm": 92,
-      "wasm": "92 wasm tests passed"
+      "controls": 38,
+      "tests_per_arm": 97,
+      "wasm": "97 wasm tests passed"
     }
   },
   "passed": true,
   "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "compiler_sha256": "2c6b0d6a8e11d7635e9d881d4c8535c324725a8dd305ec9841af6dc0c93f2e9a",
   "source_audit": {
-    "declarations": 211,
+    "declarations": 212,
     "largest_local_arrays_bytes": 1920
   },
-  "source_sha256": "53a9b135b9db21622fee778f90a025c3a7d23c564fcfcb61af79247897f3ca69",
+  "source_sha256": "4b366ed33582d450793a16ccbacd9e394b7a2baa23e1aef8883a240966c768e9",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "stock_tests": 68,
   "harvest": {
     "tests": 74,
     "reports": 93
   },
-  "vectors_sha256": "b650f262b4cad543608d90278fd9b946b350cfb75ca4579b9d04ffc44d730bfd",
+  "vectors_sha256": "09421d825bd4510cea4e7a630afc2bd3cd10624cbf85d70e03b212a1326c4dfc",
   "vectors": {
+    "trace": 34,
     "decode": 58,
     "cli": 4,
-    "drive": 30,
+    "drive": 51,
     "command": 8,
     "pair": 5,
     "wire": 45,
@@ -1353,14 +1390,204 @@
     "example": 1,
     "advance": 7,
     "shrink": 9,
-    "trace": 29,
     "rank": 4,
     "why": 80
   },
   "suite_audit": {
-    "declarations": 342,
+    "declarations": 349,
     "largest_local_arrays_bytes": 2080
   },
+  "function_coverage": {
+    "tests": 97,
+    "entered": {
+      "drive.lsrk": [
+        "sc_decode",
+        "sc_decode_error",
+        "sc_drive",
+        "sc_drive_message",
+        "sc_encode",
+        "sc_histories",
+        "sc_history",
+        "sc_history_name",
+        "sc_open_drive",
+        "sc_read_pin",
+        "sc_start_drive",
+        "sc_view_index"
+      ],
+      "report.lsrk": [
+        "sc_begin_report",
+        "sc_count",
+        "sc_end",
+        "sc_entry_tick",
+        "sc_field",
+        "sc_format",
+        "sc_header",
+        "sc_joined",
+        "sc_line",
+        "sc_number",
+        "sc_part",
+        "sc_passed",
+        "sc_profile",
+        "sc_publish",
+        "sc_slots",
+        "sc_triple",
+        "sc_write"
+      ],
+      "program.lsrk": [
+        "sc_cli",
+        "sc_cli_message",
+        "sc_command",
+        "sc_exit",
+        "sc_print_pin"
+      ],
+      "types.lsrk": [],
+      "why.lsrk": [
+        "sc_area",
+        "sc_float",
+        "sc_intersect",
+        "sc_key_end",
+        "sc_max",
+        "sc_min",
+        "sc_rect",
+        "sc_same",
+        "sc_total",
+        "sc_why"
+      ],
+      "feedback.lsrk": [
+        "sc_cause",
+        "sc_channels",
+        "sc_feedback",
+        "sc_missing",
+        "sc_policy",
+        "sc_record"
+      ],
+      "shrink.lsrk": [
+        "sc_minimize",
+        "sc_shrink",
+        "sc_shrink_error"
+      ],
+      "sweep.lsrk": [
+        "sc_capture",
+        "sc_delta",
+        "sc_distance",
+        "sc_error",
+        "sc_rank",
+        "sc_sample",
+        "sc_satisfied",
+        "sc_sweep_message",
+        "sc_ticks_f32",
+        "sc_trace",
+        "sc_worker",
+        "sc_workers"
+      ],
+      "run/types.lsrk": [
+        "sc_action",
+        "sc_add_line",
+        "sc_budget_name",
+        "sc_caption",
+        "sc_condition",
+        "sc_expand",
+        "sc_line_at",
+        "sc_look_edit",
+        "sc_pair",
+        "sc_payload",
+        "sc_range",
+        "sc_shape",
+        "sc_step",
+        "sc_target",
+        "sc_target_matches"
+      ],
+      "start.lsrk": [
+        "sc_actions",
+        "sc_binding",
+        "sc_blob",
+        "sc_freeze",
+        "sc_has_action",
+        "sc_origin",
+        "sc_settings",
+        "sc_unit",
+        "sc_view_data",
+        "sc_view_request"
+      ],
+      "run.lsrk": [
+        "sc_advance",
+        "sc_after",
+        "sc_cue_name",
+        "sc_dimensions",
+        "sc_enqueue",
+        "sc_execute",
+        "sc_finite",
+        "sc_initialize",
+        "sc_point",
+        "sc_run_text",
+        "sc_stop",
+        "sc_transfer",
+        "sc_validate",
+        "sc_wait",
+        "sc_wants_record"
+      ],
+      "run/observe.lsrk": [
+        "sc_budget",
+        "sc_digest",
+        "sc_entries",
+        "sc_inset",
+        "sc_look",
+        "sc_look_request",
+        "sc_matches",
+        "sc_observe_text",
+        "sc_observed",
+        "sc_omitted",
+        "sc_pin",
+        "sc_pin_text"
+      ],
+      "run/rollback.lsrk": [
+        "sc_prepare",
+        "sc_reserve",
+        "sc_resim",
+        "sc_rollback",
+        "sc_rollback_message"
+      ],
+      "run/replay.lsrk": [
+        "sc_recording",
+        "sc_replay",
+        "sc_replay_message"
+      ],
+      "wasm.lsrk": [
+        "sc_buffer",
+        "sc_pack",
+        "sc_session"
+      ],
+      "example.lsrk": [
+        "sc_count_init",
+        "sc_counter",
+        "sc_example",
+        "sc_example_byte"
+      ],
+      "plan.lsrk": [
+        "sc_plan"
+      ]
+    },
+    "missed": []
+  },
+  "cli_returned_bindings": [
+    "sc_add_line",
+    "sc_blob",
+    "sc_cli",
+    "sc_cli_message",
+    "sc_decode",
+    "sc_decode_error",
+    "sc_drive",
+    "sc_encode",
+    "sc_exit",
+    "sc_freeze",
+    "sc_line_at",
+    "sc_open_drive",
+    "sc_payload",
+    "sc_plan",
+    "sc_print_pin",
+    "sc_read_pin",
+    "sc_start_drive"
+  ],
   "cli_cases": [
     [],
     [

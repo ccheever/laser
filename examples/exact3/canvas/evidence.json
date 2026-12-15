@@ -13,17 +13,18 @@
       ],
       "sites": {
         "native64": {
-          "approved": 5873,
-          "residual": 1607
+          "approved": 5892,
+          "residual": 1658
         },
         "wasm32": {
-          "approved": 5873,
-          "residual": 1607
+          "approved": 5892,
+          "residual": 1658
         }
       }
     },
     "2": {
       "commands": [
+        "python3 oracle/workspace.py reference canvas",
         "cargo build --offline --locked --release -p exact-canvas",
         "rustc oracle/vectors.rs and run harvest",
         "laser test --target=native64",
@@ -40,7 +41,7 @@
         "serialize": 256,
         "convert": 24,
         "angle": 16,
-        "curve": 66,
+        "curve": 67,
         "trig": 33,
         "svg": 28,
         "font": 114,
@@ -70,7 +71,7 @@
         "base64": 12,
         "scan": 99
       },
-      "vectors_sha256": "112851d1499b79f35f7ce43035dd47be8bc97456a71f0f6a0db80918a9204cca",
+      "vectors_sha256": "a3d0b9d2b72ab236eb7540dbbffb3d06b8252c04c7720b8f9a16aa42fad9fe5a",
       "three_arm_tests": 274,
       "wasm_tests": 274,
       "native_differential": [
@@ -159,7 +160,7 @@
         "iterator",
         "path-append",
         "path-radius",
-        "limb",
+        "rotation-sine",
         "radius-sign",
         "image-resume",
         "seal",
@@ -194,6 +195,66 @@
       ]
     }
   },
+  "platform_comparison": {
+    "reference": "libm 0.2.16",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "operations": {
+      "sincos.sin": {
+        "inputs": 79,
+        "differing": 3,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "sincos.cos": {
+        "inputs": 79,
+        "differing": 1,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "sin": {
+        "inputs": 84,
+        "differing": 0,
+        "max_ulp": 0,
+        "class_mismatch": 0
+      },
+      "cos": {
+        "inputs": 78,
+        "differing": 0,
+        "max_ulp": 0,
+        "class_mismatch": 0
+      },
+      "tan": {
+        "inputs": 25,
+        "differing": 1,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "hypot": {
+        "inputs": 40,
+        "differing": 4,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "acos": {
+        "inputs": 6,
+        "differing": 0,
+        "max_ulp": 0,
+        "class_mismatch": 0
+      },
+      "atan2": {
+        "inputs": 20,
+        "differing": 5,
+        "max_ulp": 1,
+        "class_mismatch": 0
+      },
+      "sqrt": {
+        "inputs": 9,
+        "differing": 0,
+        "max_ulp": 0,
+        "class_mismatch": 0
+      }
+    }
+  },
   "private_regressions": {
     "tests": [
       "test_canvas_private_attribute",
@@ -202,20 +263,31 @@
       "test_canvas_private_font_quotes",
       "test_canvas_private_curve_zero",
       "test_canvas_private_angle_equal",
-      "test_canvas_private_write_iterator"
+      "test_canvas_private_write_iterator",
+      "test_canvas_private_image_limits",
+      "test_canvas_private_error_length",
+      "test_canvas_private_color_storage",
+      "test_canvas_private_pattern_invalid",
+      "test_canvas_private_images_invalid",
+      "test_canvas_private_images_header",
+      "test_canvas_private_trig_clamp",
+      "test_canvas_private_context_reset",
+      "test_canvas_private_detached_cursor",
+      "test_canvas_private_svg_limits",
+      "test_canvas_private_curve_quarters"
     ],
-    "three_arm_tests": 7,
+    "three_arm_tests": 18,
     "sites": {
       "native64": {
-        "approved": 698,
-        "residual": 453
+        "approved": 1931,
+        "residual": 1082
       },
       "wasm32": {
-        "approved": 698,
-        "residual": 453
+        "approved": 1931,
+        "residual": 1082
       }
     },
-    "wasm_tests": 7,
+    "wasm_tests": 18,
     "commands": [
       "laser test private.lsrk --target=native64",
       "laser verify private.lsrk --lean --target={native64,wasm32}",

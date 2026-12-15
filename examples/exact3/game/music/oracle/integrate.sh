@@ -16,3 +16,7 @@ diff -r "$RUST_TREE/game/player" "$tree/game/player"
 cd "$tree/game"
 export CARGO_TARGET_DIR="$dir/adapter-target" RUSTFLAGS="-L native=$dir -l static=music"
 cargo test --release --locked --offline -p exact-game-music -p exact-game-audio-player --features music
+# Keep the supplementary cases separate from the original suite.
+cp "$here/oracle/refusals.rs" music/tests/port_refusals.rs
+trap 'mv music/tests/port_refusals.rs "$dir/port_refusals.rs"' EXIT
+cargo test --release --locked --offline -p exact-game-music --test port_refusals 2>&1 | tee "$dir/refusals-integrated.log"

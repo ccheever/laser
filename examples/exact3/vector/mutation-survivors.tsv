@@ -1,0 +1,8 @@
+file	line	was	became	reason
+svg_math.lsrk	13	>	>=	At +1 the shared acos returns positive zero, identical to the extra early return.
+svg_math.lsrk	14	<	<=	At -1 the shared acos returns the binary64 value SVG_PI.
+shapes.lsrk	58	>	>=	An equal positive radius and half-width have the same bits. If half-width underflows to zero the following nonpositive-radius check writes positive zero to both radii in either version.
+plan.lsrk	70	width>=end-start	false	After sorting, each remaining pass has a single left run and an empty right run. It copies the same order. Indices are bounded by floor(u32.MAX/3) and the largest added width is 2^31, so the sum fits.
+plan.lsrk	70	>=	>	An extra pass at equality copies one whole left run and consumes no right run. Empty groups are unchanged.
+plan.lsrk	82	>	>=	At right equal to end the extra assignment stores the same value.
+shapes.lsrk	19	count==SVG_FULL or count==SVG_BAD	false	Successful point parsing guarantees n <= points.len / 2, so polyline cannot return SVG_BAD. On SVG_FULL, vector_path_words rejects the sentinel count above rows.len / 7 and returns zero. Both report SVG_FULL with no published destination. An extra scratch word is invalid on refusal.

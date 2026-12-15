@@ -16,7 +16,7 @@ export PATH="$HOME/.bun-1.4.5/bin:$PATH"
 mode=${1:-check}
 case "$mode" in
     profile|bench)
-        python3 oracle/imports.py "$work"
+        python3 oracle/imports.py "$work" "$mode"
         python3 oracle/join.py "$work" build
         python3 oracle/schedule/check.py "$work" "$mode"
         if [[ "$mode" == bench ]]; then (cd storage && ./check.sh bench); fi
@@ -24,7 +24,7 @@ case "$mode" in
     check|build) ;;
     *) echo "usage: ./check.sh [check|build|bench|profile]" >&2; exit 2 ;;
 esac
-python3 oracle/imports.py "$work"
+python3 oracle/imports.py "$work" "$mode"
 failed=0
 python3 oracle/join.py "$work" "$mode" || failed=1
 if [[ "$mode" == check && -d "$work/examples/exact3/game/render-core" ]]; then

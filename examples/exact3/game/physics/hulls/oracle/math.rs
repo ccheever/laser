@@ -9,6 +9,10 @@ thread_local! {
 }
 
 fn compare(slot: usize, x: f64, expected: f64, platform: f64, got: f64) -> f64 {
+    if expected.is_nan() {
+        assert!(got.is_nan() && platform.is_nan());
+        return expected;
+    }
     assert_eq!(expected.to_bits(), got.to_bits(), "function {slot}, input {x:?}");
     // Both functions return nonnegative finite magnitudes on the hull domain.
     let gap = expected.to_bits().abs_diff(platform.to_bits());

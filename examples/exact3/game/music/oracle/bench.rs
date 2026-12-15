@@ -11,7 +11,7 @@ fn main() {
             let mut sum=0u64;
             for tick in 0..1_000_000 {
                 let args=(black_box(tick),black_box(44100),black_box(120));
-                let n=if use_k{k::game_music_tick(args.0,args.1,args.2).unwrap()}else{tick_frame_count(Tick(args.0),args.1,args.2) as u32};
+                let n=if use_k{k::game_music_tick(args.0,args.1,args.2).unwrap()}else{u32::try_from(tick_frame_count(Tick(args.0),args.1,args.2)).unwrap()};
                 sum+=black_box(n) as u64;
             }
             let ns=start.elapsed().as_nanos();

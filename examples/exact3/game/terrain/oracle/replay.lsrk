@@ -116,3 +116,37 @@ pub fn test_single_loan() -> bool:
 	if tr_mesh(g:,r:,edit heights: a.as_mut_slice(),edit bytes: v.as_mut_slice(),edit idx: t.as_mut_slice().take_mut(5))!=13: return false
 	g.sx=0xffffffff
 	return tr_mesh(g:,r:,edit heights: a.as_mut_slice(),edit bytes: v.as_mut_slice(),edit idx: t.as_mut_slice())==10
+
+@export_abi
+pub fn test_refusal_order() -> bool:
+	var sizes: FixedArray[u64,2]=fixed_new()
+	var r=tr_default()
+	r.half=0.0
+	r.curve=f32_from_bits(0x7fc00000)
+	var g=TrGrid(cascades: 4,x: 1.0,z: 0.0,right: 1.0,back: 1.0,sx: 0,sz: 0)
+	if tr_new(g:,r:,narrow: false,edit sizes: sizes.as_mut_slice())!=3: return false
+	g.cascades=3
+	if tr_new(g:,r:,narrow: false,edit sizes: sizes.as_mut_slice())!=4: return false
+	g.x=0.0
+	if tr_new(g:,r:,narrow: false,edit sizes: sizes.as_mut_slice())!=6: return false
+	g.sx=1
+	g.sz=2000000
+	if tr_new(g:,r:,narrow: false,edit sizes: sizes.as_mut_slice())!=10: return false
+	g.sz=1999999
+	if tr_new(g:,r:,narrow: false,edit sizes: sizes.as_mut_slice())!=1: return false
+	r.curve=0.0
+	if tr_new(g:,r:,narrow: false,edit sizes: sizes.as_mut_slice())!=2: return false
+	r.half=f32_from_bits(1)
+	return tr_new(g:,r:,narrow: false,edit sizes: sizes.as_mut_slice())==0 and sizes[0]==4000000
+
+@export_abi
+pub fn test_cloud_threshold() -> bool:
+	var state: FixedArray[u32,3]=fixed_new()
+	state[0]=1
+	let threshold: f32=0.0001
+	state[2]=f32_to_bits(threshold)
+	if tr_until(state.as_slice())!=0: return false
+	state[2]+=1
+	if tr_until(state.as_slice())!=0xffffffffffffffff: return false
+	state[0]=0
+	return tr_until(state.as_slice())==0

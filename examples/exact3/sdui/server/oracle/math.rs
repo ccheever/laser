@@ -37,12 +37,51 @@ fn math() {
     }
     inputs.push("x".repeat(256));
     inputs.push("x".repeat(1025));
+    for s in [
+        r"\begin{cases}",
+        r"\begin{\text{M}\alpha}",
+        r"\end{x}",
+        r"x^}",
+        r"y_&",
+        r"z^\\",
+        "_",
+        "x}",
+        "x&",
+        r"x\\",
+        r"\frac{a}{b}",
+        r"\sqrt[2]{x}",
+    ] {
+        inputs.push(s.into());
+    }
+    for n in [31, 32, 33, 64] {
+        for sep in ["&", r"\\"] {
+            inputs.push(format!(
+                r"\begin{{matrix}}{}\end{{matrix}}",
+                vec!["x"; n].join(sep)
+            ));
+        }
+    }
+    inputs.extend([
+        " ".repeat(4096),
+        "x".repeat(1024),
+        "x".repeat(255),
+        "x^2".repeat(100),
+    ]);
     let mut ri = 0;
     for (i, s) in inputs.iter().enumerate() {
         let (code, w) = match compile_tex_to_wire(s) {
             Ok(w) => {
                 let ast = parse_tex_to_math_ast(s).unwrap();
-                assert_eq!(decode_math_ast(&w).unwrap(), ast);
+                match decode_math_ast(&w) {
+                    Ok(decoded) => assert_eq!(decoded, ast),
+                    Err(exact_sdui_wire::WireError::BudgetExceeded)
+                        if s.starts_with(r"\begin{matrix}")
+                            && (s.matches('&').count() >= 32 || s.matches(r"\\").count() >= 32) =>
+                    {
+                        ()
+                    }
+                    Err(e) => panic!("decode {s}: {e:?}"),
+                }
                 if i < equations.len() {
                     for pt in [17.0, 28.0, 53.0, 106.0] {
                         for bold in [false, true] {
@@ -93,9 +132,28 @@ fn math() {
                     "unexpected trailing TeX token: Amp" => 226,
                     "unexpected trailing TeX token: DoubleSlash" => 227,
                     "unexpected token in TeX math: Caret" => 124,
+                    "unexpected token in TeX math: RBrace" => 121,
+                    "unexpected token in TeX math: Underscore" => 125,
+                    "unexpected token in TeX math: Amp" => 126,
+                    "unexpected token in TeX math: DoubleSlash" => 127,
+                    "math AST ceiling exceeded: BudgetExceeded" => 305,
+                    "math AST ceiling exceeded: DepthExceeded" => 307,
+                    r#"unexpected trailing TeX token: Cmd("end")"# => 213,
                     _ => panic!("{e}"),
                 };
-                (code, vec![])
+                if code == 11 {
+                    (
+                        code,
+                        e.strip_prefix("unsupported TeX environment `")
+                            .unwrap()
+                            .strip_suffix('`')
+                            .unwrap()
+                            .as_bytes()
+                            .to_vec(),
+                    )
+                } else {
+                    (code, vec![])
+                }
             }
         };
         test(
@@ -105,6 +163,54 @@ fn math() {
                 "ss_check_math(s: {},code: {code},wire: {},rule: false)",
                 lit(s),
                 bytes(&w)
+            ),
+        );
+    }
+
+    use exact_sdui_wire::math_layout::{MathLayout, MathRule};
+    for (i, (n, count, width, x)) in [
+        (1, 1, 1.0, 0.),
+        (2, 1, 1., 0.),
+        (2, 256, 1., 0.),
+        (2, 257, 1., 0.),
+        (2048, 1, 1., 0.),
+        (2049, 1, 1., 0.),
+        (7277, 1, 1., 0.),
+        (7278, 1, 1., 0.),
+        (2, 1, 0.4, 100000.),
+        (2, 1, 64.5, 100001.),
+        (2, 1, f32::NAN, 0.),
+        (2, 1, 1., f32::INFINITY),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut points = vec![(0., 0.); n];
+        points[0].0 = x;
+        let layout = MathLayout {
+            width: 0.,
+            height: 0.,
+            baseline: 0.,
+            runs: vec![],
+            rules: vec![
+                MathRule {
+                    points,
+                    thickness: width
+                };
+                count
+            ],
+        };
+        let expected = lower_math_rules_to_vector(&layout)
+            .err()
+            .unwrap_or_default();
+        test(
+            "rulelimit",
+            i,
+            format!(
+                "ss_check_rule_limit(n: {n},count: {count},width: {},x: {},expected: {})",
+                width.to_bits(),
+                x.to_bits(),
+                lit(&expected)
             ),
         );
     }

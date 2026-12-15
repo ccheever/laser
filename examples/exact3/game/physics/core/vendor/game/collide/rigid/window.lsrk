@@ -15,7 +15,10 @@ fn rg_partition(grid: Slice[u64],axis: u32,limit: f64,first,strict: bool) -> i64
 		let mid=lo+(hi-lo)/2
 		let at=mid+as_i64(rg_bit(first))
 		var line=i64_to_f64(at)
-		if grid.len!=0: line=rg_f(rg_grid_line(grid:,axis:,i: at,flags: 0))
+		if grid.len!=0:
+			let word=rg_grid_line(grid:,axis:,i: at,flags: 0)
+			if not rg_finite(word): return 2147483648
+			line=rg_f(word)
 		if line<limit or (line==limit and first==strict): lo=mid+1
 		else: hi=mid
 	return lo
@@ -25,7 +28,7 @@ pub fn rg_window(grid,w: Slice[u64],flags: u64,edit dst: Slice[u64]) -> u64:
 	facets fuel
 	if not rg_window_valid(w): return 1
 	let tile=grid.len==0
-	if tile and (rg_f(w[2])>1024.0 or rg_f(w[5])< -1024.0): return rg_empty(edit dst:)
+	if tile and (rg_f(w[2])>f32_to_f64(GT_HALF_DEPTH) or rg_f(w[5])< -f32_to_f64(GT_HALF_DEPTH)): return rg_empty(edit dst:)
 	let strict=tile and rg_fault(bits: flags,n: 4)
 	var j: u32=2
 	if tile: j=1
@@ -33,27 +36,29 @@ pub fn rg_window(grid,w: Slice[u64],flags: u64,edit dst: Slice[u64]) -> u64:
 	let u=rg_partition(grid:,axis: 0,limit: rg_f(w[3]),first: false,strict:)
 	let y=rg_partition(grid:,axis: 1,limit: rg_f(w[j]),first: true,strict:)
 	let v=rg_partition(grid:,axis: 1,limit: rg_f(w[j+3]),first: false,strict:)
+	if x==2147483648 or u==2147483648 or y==2147483648 or v==2147483648: return 7
 	if x>=u or y>=v: return rg_empty(edit dst:)
 	dst[0]=rg_pair(x: as_i32(x),y: as_i32(y))
 	dst[1]=rg_pair(x: as_i32(u-1),y: as_i32(v-1))
 	return 0
 
 @export_abi
-pub fn rg_extent(grid: Slice[u64],a,b: u64,edit dst: Slice[u64]) -> bool:
+pub fn rg_extent(grid: Slice[u64],a,b: u64,edit dst: Slice[u64]) -> u32:
 	if grid.len==0:
-		if rg_x(a)>rg_x(b): return false
+		if rg_x(a)>rg_x(b): return 0
 		dst[0]=rg_line(i: rg_x(a),offset: 0,flags: 0)
 		dst[1]=rg_line(i: rg_y(a),offset: 0,flags: 0)
-		dst[2]=rg_bits(-1024.0)
+		dst[2]=rg_bits(-f32_to_f64(GT_HALF_DEPTH))
 		dst[3]=rg_line(i: rg_x(b),offset: 1,flags: 0)
 		dst[4]=rg_line(i: rg_y(b),offset: 1,flags: 0)
-		dst[5]=rg_bits(1024.0)
-		return true
-	if not rg_inside(grid:,p: grid[4]): return false
+		dst[5]=rg_bits(f32_to_f64(GT_HALF_DEPTH))
+		return 1
+	if not rg_inside(grid:,p: grid[4]): return 0
 	dst[0]=rg_grid_line(grid:,axis: 0,i: as_i64(rg_x(grid[4])),flags: 0)
 	dst[1]=a
 	dst[2]=rg_grid_line(grid:,axis: 1,i: as_i64(rg_y(grid[4])),flags: 0)
 	dst[3]=rg_grid_line(grid:,axis: 0,i: as_i64(rg_x(grid[5])),flags: 0)
 	dst[4]=b
 	dst[5]=rg_grid_line(grid:,axis: 1,i: as_i64(rg_y(grid[5])),flags: 0)
-	return true
+	if not rg_finite(dst[0]) or not rg_finite(dst[2]) or not rg_finite(dst[3]) or not rg_finite(dst[5]): return 7
+	return 1

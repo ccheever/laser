@@ -5,7 +5,6 @@ OVERLAY=$(mktemp -d "$W/overlay.XXXXXX")
 export OVERLAY
 python3 oracle/adapter/prepare.py
 cd "$OVERLAY/game"
-stock_target=$CARGO_TARGET_DIR
 export CARGO_TARGET_DIR="$W/adapter-target" CARGO_ENCODED_RUSTFLAGS="-Lnative=$W"
 cargo test --offline --locked -p exact-game-input > "$W/adapter.log"
 grep 'test result:' "$W/adapter.log"
@@ -17,12 +16,8 @@ grep 'test result:' "$W/adapter-release.log"
 # This private test is conditionally compiled and incompatible with the
 # ordinary suggestion tests. Build just the test crate with the extra cfg.
 cd "$R"
-args=()
-while read -r dir; do args+=(-L "dependency=$dir"); done < <(find "$stock_target/debug" -type d \( -name out -o -name deps \))
-for name in core data; do
-    lib=$(find "$stock_target/debug" -name "libexact_game_$name-*.rlib" -print -quit)
-    args+=(--extern "exact_game_$name=$lib")
-done
+python3 "$D/oracle/artifacts.py" "$W/debug.jsonl" exact_game_core exact_game_data > "$W/integrate-args"
+args=(@"$W/integrate-args")
 for mode in stock overlay; do
     file="$R/input/src/lib.rs"
     if [[ $mode == overlay ]]; then file="$OVERLAY/game/input/src/lib.rs"; fi

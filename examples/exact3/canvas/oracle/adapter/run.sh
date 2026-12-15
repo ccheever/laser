@@ -3,8 +3,7 @@
 dir="$src/oracle/adapter"
 export CARGO_TARGET_DIR="$work/target" CARGO_PROFILE_TEST_DEBUG=0
 cd "$RUST_TREE"
-mkdir -p "$work/overlay"
-cp -a --reflink=auto . "$work/overlay/"
+python3 "$src/oracle/workspace.py" overlay
 cd "$work/overlay"
 rustc --edition 2021 --crate-name "port_$crate" --crate-type=rlib "$abi/$crate.rs" -L "$abi" -l static=port -o "$work/libport_$crate.rlib"
 python3 "$dir/overlay.py"

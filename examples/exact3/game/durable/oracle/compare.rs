@@ -9,6 +9,13 @@ fn cases(bench: bool) -> Vec<u8> {
             let name = row.split_once('\t').unwrap().1.replace("\\n", "\n");
             frame(&mut v, 0, 0, 0, name.as_bytes(), b"");
         }
+        for n in [63, 64, 65] {
+            frame(&mut v, 0, 0, 0, b"", b"");
+            let name = vec![b'z'; n];
+            for op in [1, 2, 7, 3] {
+                frame(&mut v, op, 0, 0, &name, b"value");
+            }
+        }
         for op in [1, 2] {
             frame(&mut v, 0, 0, 0, b"", b"");
             frame(&mut v, 1, 0, 0, b"save", b"the previous whole blob");

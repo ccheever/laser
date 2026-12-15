@@ -88,7 +88,7 @@ fn main() {
 fn structural(b: &[u8], initial: &[u32]) {
     let mut ids = initial.to_vec();
     let result = check(b, &mut ids);
-    let mut answer = vec![initial.len() as u8];
+    let mut answer = vec![u8::try_from(initial.len()).expect("length exceeds u8")];
     for id in initial {
         answer.extend(id.to_le_bytes());
     }
@@ -139,7 +139,7 @@ fn structural(b: &[u8], initial: &[u32]) {
             answer.push(0);
             for r in records {
                 answer.extend((r.op as u32).to_le_bytes());
-                answer.extend((r.len() as u32).to_le_bytes());
+                answer.extend((u32::try_from(r.len()).expect("length exceeds u32")).to_le_bytes());
             }
         }
         Err(e) => {
@@ -212,7 +212,8 @@ fn lists() {
     for code in 0..90 {
         if let Some(op) = Op::from_code(code) {
             let mut w = Writer::new();
-            w.op(op, &vec![1.; op.arity().unwrap_or(0)]);
+            let values: Vec<_> = (0..op.arity().unwrap_or(0)).map(|i| (i+1) as f64).collect();
+            w.op(op, &values);
             let data = w.finish();
             structural(&data, &[1]);
             emit("write", &data[8..], &data);
@@ -220,7 +221,7 @@ fn lists() {
     }
 }
 fn blob(a: &mut Vec<u8>, b: &[u8]) {
-    a.extend((b.len() as u32).to_le_bytes());
+    a.extend((u32::try_from(b.len()).expect("length exceeds u32")).to_le_bytes());
     a.extend(b);
 }
 fn seam() {
@@ -288,11 +289,11 @@ fn seam() {
                 } else {
                     a.extend(u32::MAX.to_le_bytes());
                 }
-                a.extend((r.lists.len() as u32).to_le_bytes());
+                a.extend((u32::try_from(r.lists.len()).expect("length exceeds u32")).to_le_bytes());
                 for list in r.lists {
                     blob(&mut a, &list);
                 }
-                a.extend((r.notes.len() as u32).to_le_bytes());
+                a.extend((u32::try_from(r.notes.len()).expect("length exceeds u32")).to_le_bytes());
                 for note in r.notes {
                     blob(&mut a, note.as_bytes());
                 }

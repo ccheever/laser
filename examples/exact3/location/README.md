@@ -50,9 +50,9 @@ Use Bash with Laser, its Lean checker, clang, ar, Node.js, Python 3 and
 Rust 1.100.1. Cargo needs the pinned workspace's dependencies cached
 offline. Export `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and
 `CARGO_TARGET_DIR`. The full check also takes `RUST_TREE` pointing at the
-Exact3 workspace and reads the compiler revision from `$KPORT/compiler-pin`
-or `K_PIN`. On macOS, supply `SDKROOT` if the default SDK is incompatible
-with the installed linker. This run used the Command Line Tools 26.5 SDK.
+Exact3 workspace and reads the compiler revision from `K_PIN`
+with `$KPORT/compiler-pin` as a fallback. On macOS, supply `SDKROOT` if the
+default SDK is incompatible with the installed linker. This run used the Command Line Tools 26.5 SDK.
 
 From this directory run `bash check.sh`. The script also accepts invocation
 by path from another directory. The `build` mode needs only the K sources,
@@ -66,8 +66,8 @@ K tests, generated three-arm batches, mutations and the scratch adapter.
 Outputs go under `$CARGO_TARGET_DIR/location-check`. The summary goes to
 `evidence.json` in this directory, including results on a failed gate.
 
-The full check took 8 minutes 12 seconds on macOS arm64. Allow tens
-of minutes on a busy shared host. The URL batches use two
+Allow tens of minutes on a busy shared host. See research.md for the
+measured runtime and compiler pin. The URL batches use two
 workers and overlap mutation and integration checks. Each test checks up
 to eight complete records, with a one-based vector number on failure.
 The evidence counts passed functions separately from unique vector IDs.
@@ -75,10 +75,38 @@ The evidence counts passed functions separately from unique vector IDs.
 large-input limits in research.md. The default leaves those cases at the
 rung supported by the checks it actually ran.
 
+### Mutation replay
+
+The check regenerates the full corpus from the pinned Rust source. It also
+compares the decompressed bytes of `oracle/mutation-vectors.gz` with a
+deterministic selection from that harvest. The selection includes the
+declared-table matrix, the new restore and projection records, direct value
+calls, and examples of every required audit refusal. The check fails if
+any required fix text is absent. After intentionally updating the harvest,
+run `S="$CARGO_TARGET_DIR/location-check" python3 oracle/corpus.py write`
+to regenerate the committed subset.
+
+To reproduce a file sweep, set `TMPDIR` to a scratch directory, then run
+the following from this directory with the pinned compiler environment.
+Replace the filename for each implementation in `modules`. The runner
+builds the mutated copy with Lean, checks short loans and private fault
+injections from oracle/sweep-probes.lsrk, calls every K test through its
+native ABI and compares the committed records. It needs no Rust tree.
+
+```sh
+kmutate declared.lsrk --root . --run 'python3 oracle/sweep.py' --out "$TMPDIR/declared.tsv"
+```
+
+The file sweep uses the tool's default sample of up to 40 changes per
+file. Its refusals can include traps, failed builds and a 15-second replay
+timeout. The separate Wasm mutations in `check.sh` require a successful
+build and an answer mismatch.
+
 ## Calling the library
 
-The manifest `modules` sets the fixed declaration order. Only the comparator
-in oracle/replay.lsrk is test instrumentation added at the end of the join.
+The manifest `modules` sets the fixed declaration order and includes the
+test modules tests.lsrk and oracle/guards.lsrk. The build
+appends the comparator in oracle/replay.lsrk.
 The exported calls use u32 operation and handle values and a mutable u32
 slice. Supply at least 32 words. A loan smaller than that returns zero
 without a header. A fresh call reinitializes the header and invalidates all
@@ -158,5 +186,5 @@ call K at runtime. No integrated claim is made for the const Rust methods,
 trial implementations, report renderers or Rust-owned layouts.
 
 Scaffolding counts exclude generated bindings, vectors, the temporary
-overlay and the vendored base library. The oracle has 2,372 lines, the
-adapter has 611 and check.sh has 63.
+overlay and the vendored base library. The oracle has 3,839 lines, the
+adapter has 611 and check.sh has 66.

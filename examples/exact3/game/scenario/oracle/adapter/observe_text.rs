@@ -4,7 +4,7 @@ macro_rules! text {
         let mut fields=Vec::<u8>::new();
         $(
             let value=($field).to_string();
-            fields.extend((value.len() as u32).to_le_bytes());
+            fields.extend((u32::try_from(value.len()).expect("length exceeds field width")).to_le_bytes());
             fields.extend(value.as_bytes());
         )*
         let mut buf=vec![0;fields.len()+512];

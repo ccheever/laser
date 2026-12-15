@@ -26,7 +26,7 @@ def observations(code):
         let index=view.unwrap();
 ''')
     splice('            let mut message = format!', '        assert!(outcome', '''            let n=report.seen.len();
-            let code=scenario_k::sc_look_request(true,true,n as u32).unwrap();
+            let code=scenario_k::sc_look_request(true,true,u32::try_from(n).expect("too many seen rows")).unwrap();
             return (Status::Failed,text!(code,n));
         }
 ''')

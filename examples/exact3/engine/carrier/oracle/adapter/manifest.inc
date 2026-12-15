@@ -1,8 +1,8 @@
 fn manifest_part(text: &str, base: &Path, mode: u32) -> Result<String, String> {
     let root = base.as_os_str().as_encoded_bytes();
-    let mut dst = vec![0; (text.len() + root.len() + 128) * 8];
+    let mut dst = vec![0; crate::extent(text.len()+root.len(),8,1024)?];
     let mut buf = vec![0; dst.len()];
-    let mut events = vec![0; 13 * (text.len() + 2)];
+    let mut events = vec![0; crate::extent(text.len(),13,26)?];
     let mut decoded = vec![0; text.len() + root.len() + 2];
     let n = ffi::ec_cargo(
         text.as_bytes(),
@@ -48,7 +48,7 @@ fn carrier_manifest(
     let data = data.as_os_str().as_encoded_bytes();
     let carrier = tree.join("engine/carrier");
     let carrier = carrier.as_os_str().as_encoded_bytes();
-    let mut dst = vec![0; 6 * (data.len() + carrier.len() + package.len()) + patches.len() + 512];
+    let mut dst = vec![0; crate::extent(data.len()+carrier.len()+package.len(),6,u32::try_from(crate::extent(patches.len(), 1, 512)?).unwrap())?];
     let n = ffi::ec_runner(
         data,
         package.as_bytes(),

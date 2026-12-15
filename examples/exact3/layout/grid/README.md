@@ -1,13 +1,14 @@
 # exact-layout-grid in Laser K
 
 The combined native test uses K for named lines, style, repeat plans,
-track calculations, sizing and fourteen geometry helpers. The repeat
+track calculations, sizing, placement and seventeen geometry helpers. The repeat
 tests send all four width offers through the K copy count before K
 expands the template. Placement uses K for line resolution, checked
-extents, the occupancy store, and 64-cell probe and mark batches.
+extents, stable ordering, occupancy, coverage, dense and sparse cursors,
+and 64-cell probe and mark batches.
 The frame owns each placement session through terminal clear and
-retirement. Rust still controls ordering, group and cursor selection,
-coverage, frame state, lane updates, patches and publication. The geometry
+retirement. Rust supplies child-walk replies and still controls frame
+state, lane updates, patches and fragment publication. The geometry
 constructors and bounded tree walk have standalone checks.
 
 See [coverage](coverage.csv), the [ownership plan](PLAN.md), the
@@ -30,15 +31,20 @@ offline Cargo cache.
 |---|---|
 | `./check.sh build` | Build the native library with Lean, check all shared imports and build the joined archive with vendored layout API and units. No Rust checkout required. |
 | `./check.sh` | Run the production join and each landed group, harvest, replay, test allocation and ownership failures, reject mutations, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
+| `./check.sh audit` | Compare recorded evidence, source hashes, fixed assignments, toolchain revisions, coverage paths and sampled mutations with the checkout. |
 | `./check.sh providers` | Replay tracks and sizing with private boundary checks and native owner transactions. Included in the combined check. |
 | `./check.sh stress` | Rerun native ownership, import and boundary checks plus 23,800 differential comparisons. Write oracle/stress.json. |
 | `./check.sh bench` | Print pairs and write raw CSV and summary JSON for the section and the dependent block edit. |
-| `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with all five module replacements and the partial adapters. |
+| `./place/check.sh stress` | Compare 4,096 trees through the K adapter and Rust reference at every placement charge, then retire both. |
+| `./place/check.sh bench` | Compare line resolution and a complete placement of 48 children, including publication and retirement. |
+| `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with all six module replacements and the geometry adapter. |
 
 Run `./geometry/check.sh` for the geometry differential, or add `bench`
 to measure the alignment call and the integrated grid solve. The geometry
 oracle copies the pinned crate sources to scratch and adds a main function
-and one visibility wrapper to call the private routines. It compares
+and one visibility wrapper to call the private routines. It reruns the same
+harvest through the native geometry adapter and requires identical output.
+It compares
 container and item geometry and the bounded natural-height walk on
 borrowed API facts. See [geometry evidence](geometry/evidence.json). The solver benchmark builds an additional
 optimized copy with only the geometry group changed.
@@ -52,20 +58,19 @@ Calls beyond the adapter's representable sizes and cross-thread sharing
 are outside the evidence. Rust handles ABI messages, allocation of the
 generated session shell and temporary transfer buffers, string conversion,
 Debug formatting and the host handle's lifetime. Only the scratch overlay
-installs the five module replacements and the partial geometry and
-placement adapters. Generated bindings compile as a
+installs the six module replacements and the partial geometry adapter. Generated bindings compile as a
 separate crate to preserve the unsafe-code ban.
 
 Scaffolding line counts exclude vectors, generated bindings and evidence.
-The shell launchers add 54 lines. No scaffolding counts as ported code.
+The shell launchers add 46 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 862 | 800 | 166 | 21 | 217 |
-| geometry/oracle | 628 | 183 | 236 | 35 | 197 |
-| tracks/oracle | 805 | 411 | 257 | 15 | 419 |
-| place/oracle | 532 | 245 | 84 | 27 | 229 |
-| sizing/oracle | 505 | 362 | 181 | 18 | 289 |
+| oracle | 864 | 936 | 201 | 21 | 217 |
+| geometry/oracle | 641 | 199 | 246 | 35 | 268 |
+| tracks/oracle | 999 | 471 | 322 | 15 | 432 |
+| place/oracle | 1175 | 269 | 174 | 27 | 413 |
+| sizing/oracle | 505 | 377 | 181 | 18 | 289 |
 
 ## Public interface
 

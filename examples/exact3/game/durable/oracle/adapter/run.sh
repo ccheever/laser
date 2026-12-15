@@ -1,5 +1,5 @@
 cd "$S"
-root="$S/integrate-gd"
+root="$S/integrate-gdur"
 mkdir -p "$root/apple" "$root/android"
 cp "$RUST_TREE/package.json" "$root/"
 for tree in game gpu apple/world android/shell; do
@@ -10,8 +10,8 @@ dst="$root/game/durable/src"
 # Reuse only declarations, never the Rust implementation.
 sed -n '11,30p;57,66p;78,87p;99,110p' "$RUST_TREE/game/durable/src/lib.rs" >"$dst/lib.rs"
 cat "$common/adapter/slices.rs" "$S/backing.rs" "$dir/oracle/adapter/lib.rs" >>"$dst/lib.rs"
-clang -std=c11 -O3 -ffp-contract=off -Igd "$dir/oracle/adapter/table.c" libgd.a -o gd-table
-./gd-table > "$dst/refusal.rs"
+clang -std=c11 -O3 -ffp-contract=off -Igdur "$dir/oracle/adapter/table.c" libgdur.a -o gdur-table
+./gdur-table > "$dst/refusal.rs"
 cd "$root/game"
 python3 "$dir/oracle/adapter/isolate.py"
 source "$common/adapter/trace.sh" "$root/game/durable"

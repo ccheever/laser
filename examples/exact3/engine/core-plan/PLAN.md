@@ -162,12 +162,15 @@ land. This does not change path assignments or any shared declaration.
   owns traversal order and generation reuse. The rows and lists writers
   will supply the linked producers.
 
-The remaining four test groups require window, region or display
-execution through session. Their input paths stay reserved.
+The region_cases writer can start with numeric actions and the
+refused quotient in tests/expressions.rs. The session owner evaluates
+one root derive on candidate writes using op 25. Retain the original
+failure and retry inputs. This covers the slot and derive path only.
+Window, display and hello cases still require linked execution.
 
-The session helper join also selects `ce_instruction`, `CE_WIDTH`,
-`CE_SPACE` and `CE_BAD` from the vendored core-eval modules. The
-definition is in session/oracle/source.py. Reuse these symbols when
+The session helper join selects the core-eval wire decoder, lowering,
+frame, expression, local binding and value operations. The complete
+list is in session/oracle/source.py under evaluator(). Reuse these symbols when
 accessing Format 7 instructions. Keep the dependency source unchanged.
 
 

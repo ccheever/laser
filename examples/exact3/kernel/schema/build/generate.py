@@ -54,6 +54,9 @@ def generate(probe=None):
         raise ValueError('scale with absent bindings was not refused')
     print('schema validation passed, missing scale document refused')
     image=(c.c_ubyte*(len(raw)+len(files)+1024))()
+    for malformed in [b'path', b'path\0unterminated']:
+        if run(audit.laser_sc_canonical,buf(malformed),image)!=0:
+            raise ValueError('unterminated codec field accepted')
     length=run(audit.laser_sc_canonical,files,image)
     if not length: raise ValueError('digest input')
     preimage=bytes(image[:length])

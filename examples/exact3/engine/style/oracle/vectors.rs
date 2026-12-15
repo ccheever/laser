@@ -27,6 +27,7 @@ fn main() {
     else {
         panic!()
     };
+    assert!(engine.style_trace_from(child, "opacity", &[]).is_err());
     for property in ["opacity", "text_color"] {
         let trace = engine.style_trace(child, property).unwrap();
         for (i, row) in trace.iter().enumerate() {
@@ -94,6 +95,35 @@ fn more() {
     let start = 40 + u32::from_le_bytes(bytes[36..40].try_into().unwrap()) as usize;
     let payload: Value = serde_json::from_slice(&bytes[start..bytes.len() - 32]).unwrap();
     let row = payload["omitted"][key.to_string()].clone();
+    let original = SelectionTable::read(&bytes, &plan).unwrap();
+    for gap in 0..=3 {
+        let mut visits = usize::MAX - gap;
+        let call = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            original.omitted_counted(key, &mut visits).unwrap().unwrap();
+        }));
+        assert_eq!(call.is_err(), cfg!(debug_assertions) && gap < 3);
+        assert_eq!(
+            visits,
+            match (gap, call.is_err()) {
+                (0, true) => usize::MAX,
+                (_, true) => usize::MAX - gap + 1,
+                _ => (usize::MAX - gap).wrapping_add(3),
+            }
+        );
+    }
+    bytes.truncate(start);
+    bytes.extend_from_slice(br#"{"rows":{"7":{"id":1}},"tokens":{"3":{"candidates":[],"tuples":[[{"winner":0,"links":[]},{"winner":1,"links":[]}]]}}}"#);
+    bytes.extend_from_slice(&Sha256::digest(&bytes));
+    let table = SelectionTable::read(&bytes, &plan).unwrap();
+    assert_eq!(table.selection(7), Some(&json!({"id":1})));
+    assert!(table.selection(0).is_none() && table.selection_program().unwrap().is_none());
+    for dark in [false, true] {
+        assert_eq!(
+            table.token_selection(3, 0, dark),
+            Some(json!({"candidates":[],"winner":u8::from(dark),"links":[]}))
+        );
+    }
+    assert!(table.token_selection(3, usize::MAX, false).is_none());
     for (i, change) in [
         "ok",
         "alias",

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	23	1	false	true	SURVIVED	5	if not ce_valid(text): return false
+lib.lsrk	23	1	not ce_valid(text)	false	SURVIVED	4	if not ce_valid(text): return false
+lib.lsrk	25	1	false	true	SURVIVED	4	if not ce_word(edit dst:, edit w:, u: text.len): return false
+lib.lsrk	34	1	not cd_str(edit dst:, edit w:, text: code)	false	refused	4	if not cd_str(edit dst:, edit w:, text: code): return 0
+lib.lsrk	36	1	not cd_str(edit dst:, edit w:, text: reason)	true	refused	5	if not cd_str(edit dst:, edit w:, text: reason): return 0
+lib.lsrk	36	1	not	(removed)	refused	4	if not cd_str(edit dst:, edit w:, text: reason): return 0
+lib.lsrk	38	1	not cd_str(edit dst:, edit w:, text: reason)	false	refused	4	if not cd_str(edit dst:, edit w:, text: reason): return 0
+lib.lsrk	38	1	not cd_str(edit dst:, edit w:, text: reason)	true	refused	5	if not cd_str(edit dst:, edit w:, text: reason): return 0
+lib.lsrk	47	1	!=	==	refused	6	while left!=0:
+lib.lsrk	48	1	p>=s.len	false	SURVIVED	5	if p>=s.len: return false
+lib.lsrk	52	1	tag==0	false	refused	4	if tag==0:
+lib.lsrk	53	1	false	true	SURVIVED	4	if s.len-p<8: return false
+lib.lsrk	53	1	<	<=	refused	5	if s.len-p<8: return false
+lib.lsrk	53	1	s.len-p<8	false	SURVIVED	5	if s.len-p<8: return false
+lib.lsrk	53	1	s.len-p<8	true	refused	4	if s.len-p<8: return false
+lib.lsrk	54	1	false	true	refused	4	if (s.read_u64_le(p)&CD_INF)==CD_INF: return false
+lib.lsrk	58	1	>=	>	SURVIVED	4	if p>=s.len or s[p]>1: return false
+lib.lsrk	61	1	==	!=	refused	5	if tag==3 or tag==4: continue
+lib.lsrk	61	1	tag==3 or tag==4	true	refused	5	if tag==3 or tag==4: continue
+lib.lsrk	61	1	==	!=	refused	4	if tag==3 or tag==4: continue
+lib.lsrk	62	1	tag==5	false	refused	4	if tag==5:
+lib.lsrk	62	1	==	!=	refused	4	if tag==5:
+lib.lsrk	65	1	and	or	refused	5	if tag!=2 and tag!=6 and tag!=7: return false
+lib.lsrk	65	1	and	or	refused	4	if tag!=2 and tag!=6 and tag!=7: return false
+lib.lsrk	65	1	!=	==	refused	4	if tag!=2 and tag!=6 and tag!=7: return false
+lib.lsrk	69	1	false	true	SURVIVED	4	if n>s.len-p: return false
+lib.lsrk	69	1	n>s.len-p	true	refused	5	if n>s.len-p: return false
+lib.lsrk	70	1	==	!=	refused	5	if tag==2:
+lib.lsrk	73	1	not	(removed)	refused	4	if not ce_valid(text): return false
+lib.lsrk	73	1	not ce_valid(text)	true	refused	4	if not ce_valid(text): return false
+lib.lsrk	73	1	false	true	SURVIVED	4	if not ce_valid(text): return false
+lib.lsrk	84	1	unmount	false	SURVIVED	4	if unmount:
+lib.lsrk	87	1	closed	true	SURVIVED	4	if closed: return CD_NONE
+lib.lsrk	90	1	not	(removed)	SURVIVED	5	if not force and asked: return CD_NONE
+lib.lsrk	90	1	and	or	SURVIVED	4	if not force and asked: return CD_NONE
+lib.lsrk	92	1	not force	true	SURVIVED	5	if not force:
+lib.lsrk	92	1	not	(removed)	SURVIVED	4	if not force:
+lib.lsrk	93	1	asked and same	true	SURVIVED	4	if asked and same: return CD_NONE
+lib.lsrk	94	1	not asked and baked	false	SURVIVED	5	if not asked and baked: return 1
+lib.lsrk	94	1	and	or	SURVIVED	4	if not asked and baked: return 1

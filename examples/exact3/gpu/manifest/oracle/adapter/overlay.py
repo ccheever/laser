@@ -122,6 +122,7 @@ if record:
     transport+='\npub fn metal_digest(v:&BakedMetalVariant)->[u8;32]{'+digest.replace('&self.', '&v.').replace('self.', 'v.').replace('v.put_metadata(&mut w);',''.join('v.'+k+'.put(&mut w);' for k in fields))+'}\n'
     (S/'transport.rs').write_text(transport.replace('//!','//').replace('trait Field:', 'pub(crate) trait Field:'))
     dx=read('dxil.rs')
+    (S/'listing.rs').write_text(read('library_tests.rs').split('#[test]')[0])
     (S/'private.rs').write_text(read('library.rs').split('#[cfg(test)]')[0].replace('//!','//')+'\n'+dx[dx.index('const MD5_INIT'):dx.index('fn word(')].replace('#[cfg(test)]',''))
 for f in ['tests.rs','file_tests.rs','library_tests.rs','vulkan/tests.rs']:
     assert (src/f).read_text()==read(f)

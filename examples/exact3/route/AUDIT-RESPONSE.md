@@ -1,9 +1,22 @@
 # Response to the independent route audit
 
-The audit covered a4758abd on the previous compiler. The rerun uses
+The first audit covered a4758abd on the previous compiler. The rerun uses
 Laser 378c10b8 and the Exact3 toolchain rustc 1.100.1. See
 [evidence.json](evidence.json) for the full pins and counts. The original
 Rust source is unchanged. Only the coordinator can assign rung 4.
+
+## Round 2
+
+The reviewer reproduced the preceding run on Linux, confirmed all eight
+coverage rows and verified the ten corrected answers. The coverage and K
+implementation are unchanged in this round.
+
+| Finding | Change and verification |
+|---|---|
+| R2-1 | Vector 5609 checks row 1 with parent walk 1 → 2 → 3 → 2. Rust and K report `route-parent-param` on row 1. The three-arm sample includes this input. In a separate native run, N3 (`h[marks+p]=p+1`) matched all 5,609 earlier vectors and timed out after five seconds on 5609 alone. The 62 named mutations count only mismatches and exclude this timeout. |
+| R2-2 | The evidence writer now keeps the Lean site total separate from each test batch size and checks the recorded total against approved plus residual sites. The certificate reports 1,694 approved and 277 residual, giving the integer 1,971. |
+| R2-3 | The README identifies the separate 560-edit sweep, its command and its ledger. The sweep figures below are from the first round. |
+| F7 | The README gives the first refusal for the six-digit parent chain and distinguishes the measured K boundary from inferred Rust acceptance. |
 
 ## Incorrect results
 
@@ -78,17 +91,17 @@ encoder test verifies 128 levels and refuses 129.
 
 ## F6. Scope of parity evidence
 
-Only 61 distinct vectors ran under laser test on the word implementation.
+Only 62 distinct vectors ran under laser test on the word implementation.
 All 33 operations are represented. The two batches passed 48/48 and
-45/45, including the same 16 K tests in each batch. The number of distinct
-three-arm vectors is 61. Every full input ran on optimized native, forced
+46/46, including the same 16 K tests in each batch. The number of distinct
+three-arm vectors is 62. Every full input ran on optimized native, forced
 ASan/UBSan and Wasm32. The generators transcribe Rust test inputs and add
 seeded cases. The unmodified crate computes the answers.
 
 The separate packed replay uses the interpreter library. Its plan covers
-5,605 full inputs, 1,024 pieces from vectors 2108 and 2109, and two shorter
+5,606 full inputs, 1,024 pieces from vectors 2108 and 2109, and two shorter
 payloads for 167 and 5252. It keeps the three 200-screen inputs intact.
-Both packed native builds ran 6,635 cases including the four originals.
+Both packed native builds ran 6,636 cases including the four originals.
 The evidence writer checks each Pilot vector and piece identifier once.
 
 ## F7. Memory and refusal
