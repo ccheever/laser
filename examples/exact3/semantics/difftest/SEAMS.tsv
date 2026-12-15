@@ -45,7 +45,7 @@ observe::ObserveError	payload	semantics/difftest/src/observe.rs	1268	published
 observe::Stepped	payload	semantics/difftest/src/observe.rs	1268	published
 receipt::Delivery	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	published
 receipt::Identity	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	published
-receipt::Receipt	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	open
+receipt::Receipt	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	published
 receipt::Semantics	payload	semantics/difftest/src/receipt.rs,semantics/difftest/src/verify.rs	1231	open
 Inputs.authored	map	semantics/difftest/src/verify.rs,semantics/difftest/src/walk.rs	1193	open
 walk::Walk	payload	semantics/difftest/src/verify.rs,semantics/difftest/src/walk.rs	1193	open

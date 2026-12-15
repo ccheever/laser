@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtOptions
-from "receipts.lsrk" import dt_verify_options_add, dt_verify_options_find, dt_verify_options_set, DtReceiptDelivery, dt_receipt_delivery_add, dt_receipt_delivery_find, dt_receipt_delivery_set, DtIdentity, dt_receipt_identity_add, dt_receipt_identity_find, dt_receipt_identity_set
+from "receipts.lsrk" import dt_verify_options_add, dt_verify_options_find, dt_verify_options_set, DtReceiptDelivery, dt_receipt_delivery_add, dt_receipt_delivery_find, dt_receipt_delivery_set, DtIdentity, dt_receipt_identity_add, dt_receipt_identity_find, dt_receipt_identity_set, DtReceipt, dt_receipt_row_add, dt_receipt_row_find, dt_receipt_row_set
 
 pub fn test_dt_verify_options_rows() -> u32:
 	facets no_gc, fuel
@@ -72,5 +72,25 @@ pub fn test_dt_receipt_identity_rows() -> u32:
 	if dt_receipt_identity_find(rows:, app: item.app, start: 1)!=1: return 9
 	if dt_receipt_identity_find(rows:, app: item.app, start: 0)!=0: return 10
 	if rows.at(1).commit!=item.commit: return 11
+
+	return 0
+
+pub fn test_dt_receipt_row_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtReceipt]=arena_new(0)
+	let item=DtReceipt(file: 5, options: 6, seed: 7, identity: 8, delivery: 9, census: 10, plan: 11, never: 12, properties: 13, property_files: 14, report: 15, semantics: 16, runner_time_bits: 17, candidates: 18, precision: 19)
+	if dt_receipt_row_find(rows:, file: item.file, start: 0)!=0xffffffff: return 1
+	if dt_receipt_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_receipt_row_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.file=103
+	if dt_receipt_row_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_receipt_row_find(rows:, file: item.file, start: 1)!=0xffffffff: return 5
+	if dt_receipt_row_find(rows:, file: other.file, start: 0)!=1: return 6
+	if dt_receipt_row_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_receipt_row_set(edit rows:, id: 1, value: item): return 8
+	if dt_receipt_row_find(rows:, file: item.file, start: 1)!=1: return 9
+	if dt_receipt_row_find(rows:, file: item.file, start: 0)!=0: return 10
+	if rows.at(1).precision!=item.precision: return 11
 
 	return 0

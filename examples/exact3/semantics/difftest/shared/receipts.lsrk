@@ -82,3 +82,41 @@ pub fn dt_receipt_identity_set(edit rows: Arena[DtIdentity], id: u32, value: DtI
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// receipt::Receipt. Group the full replay inputs and summary handles with original elapsed time bits.
+pub record DtReceipt:
+	file: u32
+	options: u32
+	seed: u64
+	identity: u32
+	delivery: u32
+	census: u32
+	plan: u32
+	never: u32
+	properties: u32
+	property_files: u32
+	report: u32
+	semantics: u32
+	runner_time_bits: u64
+	candidates: u64
+	precision: u32
+
+pub fn dt_receipt_row_find(rows: Arena[DtReceipt], file: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.file==file: return i
+	return 0xffffffff
+
+pub fn dt_receipt_row_add(edit rows: Arena[DtReceipt], value: DtReceipt, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_receipt_row_set(edit rows: Arena[DtReceipt], id: u32, value: DtReceipt) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
