@@ -776,3 +776,16 @@ units, scales, theme lookups and typeface parsing. Its
 [interface](lengths/NOTES.md) explains callback order and wire
 progress on refusal. See [the ledger](lengths/coverage.csv) for
 the Rust owners of typed payloads, thread state and callbacks.
+
+The [wire group](wire/README.md) owns flags, tagged scalar
+encodings, structural validation of motion streams and row
+JSON formatting. Its [ABI](wire/NOTES.md) describes the
+committed cursor, shortfall, suffix requests and retry on
+short output. The [file table](wire/coverage.csv) identifies
+the borrowed and allocated Rust payloads still in use.
+
+The [rows group](rows/README.md) supplies box shorthand
+scanning and expansion, scalar conversion and projection,
+CSS output and ordered mask checks. The [calling convention](rows/NOTES.md)
+explains the u64 cursor and host requests. The [file table](rows/coverage.csv)
+lists the typed value, font and comparison handling still in Rust.

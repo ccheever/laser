@@ -1,0 +1,101 @@
+// Finish a pending app exchange, including the restore path. The host
+// holds errors by ticket. A sync failure is provisional until checkpoint
+// and file rechecks complete. Once durable, cleanup errors have a
+// different remedy from replacement or restore errors.
+// job = request, ticket, phase, refusal, error ticket, displaced kind,
+//       deferred refusal, deferred ticket, sync error ticket.
+fn xtc_exchange_ask(edit job: Slice[u32],op,phase: u32) -> u32:
+	facets no_gc, fuel
+	job[0]=op
+	job[1]+=1
+	job[2]=phase
+	return op
+
+fn xtc_exchange_done(edit job: Slice[u32],result,err: u32) -> u32:
+	facets no_gc, fuel
+	job[0]=0
+	job[3]=result
+	job[4]=err
+	return 0
+
+fn xtc_exchange_restore(edit job: Slice[u32],tag,ticket: u32) -> u32:
+	facets no_gc, fuel
+	if job[5]==3: return xtc_exchange_done(edit job:,result: 1,err: 0)
+	job[6]=tag
+	job[7]=ticket
+	return xtc_exchange_ask(edit job:,op: 3,phase: 20)
+
+// Reply 0 means success. The initial lookup instead returns other,
+// stamp, missing or unreadable (0..3). The step accepts each ticket once.
+@export_abi
+pub fn xtc_client_exchange(action,ticket,status: u32,edit job: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if job.len!=9: return 255
+	if action==0:
+		for i in 0..<9:
+			job[i]=0
+		return xtc_exchange_ask(edit job:,op: 1,phase: 1)
+	if action!=1 or job[0]==0 or job[1]!=ticket or ticket>32: return 255
+	let phase=job[2]
+	if status>3 or (phase!=1 and status>1): return 255
+	let failed=status!=0
+	if phase==1:
+		job[5]=status
+		if status==1: return xtc_exchange_ask(edit job:,op: 13,phase: 2)
+		if status==2: return xtc_exchange_ask(edit job:,op: 12,phase: 31)
+		return xtc_exchange_ask(edit job:,op: 3,phase: 4)
+	if phase==2: return xtc_exchange_ask(edit job:,op: 2,phase: 3)
+	if phase==3:
+		if failed: return xtc_exchange_done(edit job:,result: 1,err: 0)
+		return xtc_exchange_ask(edit job:,op: 11,phase: 30)
+	if phase==4:
+		if failed: return xtc_exchange_done(edit job:,result: 1,err: 0)
+		return xtc_exchange_ask(edit job:,op: 4,phase: 5)
+	if phase==5:
+		if failed: return xtc_exchange_restore(edit job:,tag: 2,ticket: 0)
+		return xtc_exchange_ask(edit job:,op: 5,phase: 6)
+	if phase==6:
+		if failed: return xtc_exchange_restore(edit job:,tag: 3,ticket:)
+		return xtc_exchange_ask(edit job:,op: 6,phase: 7)
+	if phase==7:
+		if failed: job[8]=ticket
+		return xtc_exchange_ask(edit job:,op: 5,phase: 8)
+	if phase==8:
+		if failed: return xtc_exchange_restore(edit job:,tag: 3,ticket:)
+		return xtc_exchange_ask(edit job:,op: 3,phase: 9)
+	if phase==9:
+		if failed: return xtc_exchange_done(edit job:,result: 1,err: 0)
+		return xtc_exchange_ask(edit job:,op: 4,phase: 10)
+	if phase==10:
+		if failed: return xtc_exchange_done(edit job:,result: 1,err: 0)
+		let sync_ticket=job[8]
+		if sync_ticket!=0: return xtc_exchange_done(edit job:,result: 3,err: sync_ticket)
+		return xtc_exchange_ask(edit job:,op: 11,phase: 40)
+	if phase==20:
+		if failed: return xtc_exchange_done(edit job:,result: 1,err: 0)
+		return xtc_exchange_ask(edit job:,op: 7,phase: 21)
+	if phase==21:
+		if failed: return xtc_exchange_done(edit job:,result: 4,err: ticket)
+		return xtc_exchange_ask(edit job:,op: 8,phase: 22)
+	if phase==22:
+		if failed: return xtc_exchange_done(edit job:,result: 1,err: 0)
+		return xtc_exchange_ask(edit job:,op: 9,phase: 23)
+	if phase==23:
+		if failed: return xtc_exchange_done(edit job:,result: 1,err: 0)
+		return xtc_exchange_ask(edit job:,op: 10,phase: 24)
+	if phase==24:
+		if failed: return xtc_exchange_done(edit job:,result: 4,err: ticket)
+		return xtc_exchange_ask(edit job:,op: 13,phase: 2)
+	if phase==30 or phase==31 or phase==32:
+		if failed: return xtc_exchange_done(edit job:,result: 3,err: ticket)
+		if phase==30: return xtc_exchange_ask(edit job:,op: 12,phase: 31)
+		if phase==31: return xtc_exchange_ask(edit job:,op: 10,phase: 32)
+		let result=job[6]
+		let saved=job[7]
+		return xtc_exchange_done(edit job:,result:,err: saved)
+	if phase==40 or phase==41 or phase==42:
+		if failed: return xtc_exchange_done(edit job:,result: 5,err: ticket)
+		if phase==40: return xtc_exchange_ask(edit job:,op: 12,phase: 41)
+		if phase==41: return xtc_exchange_ask(edit job:,op: 10,phase: 42)
+		return xtc_exchange_done(edit job:,result: 0,err: 0)
+	return 255

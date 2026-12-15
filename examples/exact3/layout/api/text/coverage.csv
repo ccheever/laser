@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/lines.rs,578,src,partial,2,lines.lsrk index.lsrk intern.lsrk,Audit pending wide indices and release borrow. Rust cache and generic glyph hashing. No bypass detection.
-layout/api/src/shaper.rs,460,src,partial,2,paragraph.lsrk debug.lsrk shaper.lsrk vendor/base/text.lsrk,Audit pending wide inputs and bypass detection. Rust Rc transport and external callbacks.
-layout/api/tests/line_records.rs,232,test,replayed,2,oracle/records.lsrk oracle/replay.py,Four cases replayed. Bypass detection pending.
+layout/api/src/lines.rs,578,src,partial,3,lines.lsrk index.lsrk intern.lsrk oracle/line_abi.lsrk,Rust owns Rc and Vec views plus derived traits and TypeId tokens and downcasts and callbacks and graph Steps. Physical store and shared ranges use u32.
+layout/api/src/shaper.rs,460,src,partial,3,paragraph.lsrk debug.lsrk shaper.lsrk vendor/base/text.lsrk oracle/shape_abi.lsrk,Rust owns Rc and String storage plus derived traits and formatter and external callbacks. Physical text and expanded outputs use u32 loans.
+layout/api/tests/line_records.rs,232,test,replayed,3,oracle/records.lsrk oracle/replay.py,All cases replayed and passed through the runtime overlay.

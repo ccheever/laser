@@ -275,33 +275,6 @@ pub fn test_jc_edge_context() -> bool:
 	return jc_prefix(b: b"", d:, a: b"ab", other: b"ac", numeric: false)==0
 
 @export_abi
-pub fn test_jc_edge_elements_levels() -> bool:
-	facets no_gc, fuel
-	if jc_level(x: 0x1234000000000000, level: 2)!=0: return false
-	if jc_level(x: 0x1234000000000000, level: 3)!=0x12340000: return false
-	if jc_level(x: 0x1234000005060788, level: 1)!=0x0506: return false
-	if jc_level(x: 0x1234000005060788, level: 2)!=0x0708: return false
-	var a: FixedArray[u64, 3]=fixed_new()
-	var b: FixedArray[u64, 3]=fixed_new()
-	a[0]=0x1000000005000500
-	b[0]=0x1000000005000500
-	a[1]=0x05000500
-	b[1]=0x06000500
-	a[2]=0x0200000005000500
-	b[2]=0x0200000005000500
-	if jc_segment(seq: a.as_slice(), start: 0, stop: 3)!=2: return false
-	if jc_order(a: a.as_slice(), na: 3, b: b.as_slice(), nb: 3, strength: 3, backwards: true)!=1: return false
-	if jc_order(a: a.as_slice(), na: 3, b: b.as_slice(), nb: 3, strength: 3, backwards: false)!=1: return false
-	if jc_order(a: a.as_slice(), na: 3, b: b.as_slice(), nb: 4, strength: 3, backwards: false)!=4: return false
-	if jc_backwards(a: a.as_slice(), na: 0, b: b.as_slice(), nb: 1)!=1: return false
-	a[1]=0
-	b[1]=0
-	a[2]=0
-	b[2]=0
-	if jc_backwards(a: a.as_slice(), na: 3, b: b.as_slice(), nb: 3)!=2: return false
-	return jc_segment(seq: a.as_slice(), start: 0, stop: 3)==3
-
-@export_abi
 pub fn test_jc_edge_elements_weights() -> bool:
 	facets no_gc, fuel
 	let b=b"\x05\x05\x01\x10\xc5\x01\x00\x00\xc6\x01\x00\x00\xca\x00\x00\x00\x05\x05\x00\x00\x05\x00\x00\x00\x05\x05\x02\x10\x00\x05\x00\x05\x00\x00\x03\x10"

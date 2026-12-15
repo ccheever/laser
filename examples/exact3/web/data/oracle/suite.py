@@ -2,6 +2,8 @@
 import hashlib,json,os,re,shlex,shutil,subprocess,sys,tempfile
 from pathlib import Path
 import integrate
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 
 def suite(work,rust,run,clean,stage,full=True,resume=False):
@@ -23,7 +25,8 @@ def suite(work,rust,run,clean,stage,full=True,resume=False):
     stage['internet_sockets_disabled']=bool(offline)
     stage['complete']=False
 
-    def execute(label,package,*args,**extra):
+    lock=threading.Lock()
+    def execute(label,package,*args,targets=None,**extra):
         if resume and label in stage and label!='rust-fixtures':
             return
         if resume and label=='rust-fixtures' and stage.get(label,{}).get('exit')==0:
@@ -50,7 +53,6 @@ def suite(work,rust,run,clean,stage,full=True,resume=False):
                 name,op=line.split()
                 calls=records.setdefault(name,{})
                 calls[op]=calls.get(op,0)+1
-        stage[label]=info
         if p.returncode:
             text=re.sub(r'(?m)^ +(?:Compiling |Blocking waiting )[^\n]*\n','',text)
             err=re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',text)
@@ -58,7 +60,12 @@ def suite(work,rust,run,clean,stage,full=True,resume=False):
             out.parent.mkdir(exist_ok=True)
             out.write_text('\n'.join(line.rstrip() for line in clean(err).splitlines())+'\n')
             info['output']=str(out)
-        (work/'suite.json').write_text(json.dumps(stage,indent=2)+'\n')
+        if targets: info['targets']=targets
+        with lock:
+            stage[label]=info
+            tmp=work/'suite-staging.json'
+            tmp.write_text(json.dumps(stage,indent=2)+'\n')
+            tmp.replace(work/'suite.json')
         print(label,info,flush=True)
 
     execute('app-data','exact-static-web','--lib','--','app_data::')
@@ -99,18 +106,23 @@ def suite(work,rust,run,clean,stage,full=True,resume=False):
         package=next(p for p in metadata['packages'] if p['name']=='exact-static-web')
         tests=sorted(t['name'] for t in package['targets'] if 'test' in t['kind'] and t['name']!='authored_data')
         target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
-        for i in range(0,len(tests),4):
-            label='web-batch-'+str(i//4)
-            batches.append(label)
-            batch=tests[i:i+4]
-            execute(label,'exact-static-web',*[a for t in batch for a in ('--test',t)])
-            stage[label]['targets']=batch
-            (work/'suite.json').write_text(json.dumps(stage,indent=2)+'\n')
+        def run_batch(label,batch):
+            execute(label,'exact-static-web',*[a for t in batch for a in ('--test',t)],targets=batch)
             text=(work/(label+'.log')).read_text(errors='replace')
             for binary in re.findall(r'(?m)^ +Running tests/[^\n]+ \(([^\n]+)\)$',text):
                 exe=Path(binary).resolve()
                 if target in exe.parents and any(exe.name.startswith(t.replace('-','_')+'-') for t in batch):
                     exe.unlink(missing_ok=True)
+        # Start the long mechanism test alongside the other targets.
+        # Cargo serializes compilation in this target directory. Each
+        # invocation still runs a single test thread and has its own log.
+        jobs={'web-batch-'+str(i//4):tests[i:i+4] for i in range(0,len(tests),4)}
+        batches=list(jobs)
+        matrix=next(k for k,v in jobs.items() if 'mechanism_matrix' in v)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            task=pool.submit(run_batch,matrix,jobs.pop(matrix))
+            for label,batch in jobs.items(): run_batch(label,batch)
+            task.result()
     stage['complete']=full and bool(expected) and seen==expected and all(stage[k]['exit']==0 for k in batches+['web-doc']) and all(stage.get(k,{}).get('exit')==0 and stage[k]['passed'] for k in
         ('app-data','home-data','authored-data','exact-web-bake','browser-fixtures','rust-fixtures','authored-fixtures','web-library'))
     return stage['complete']

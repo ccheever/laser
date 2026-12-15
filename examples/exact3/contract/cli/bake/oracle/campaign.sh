@@ -9,4 +9,5 @@ while read -r name; do
     kmutate "$name.lsrk" --root . --seed 2 --out "$TMPDIR/$name.tsv" \
       --run './oracle/audit.sh' || result=1
 done <order
+python3 oracle/limits.py > "$TMPDIR/limits.json" || result=1
 exit "$result"

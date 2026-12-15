@@ -1,0 +1,5 @@
+from "point.lsrk" import gp_P
+from "frame.lsrk" import Frame, choose
+pub fn test_nested() -> bool:
+	let p=gp_P(x: 3.0, y: 4.0)
+	return choose(Frame(p:, caps: true))==3.0

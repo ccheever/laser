@@ -1,19 +1,31 @@
 {
   "pins": {
-    "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
   },
+  "base": {
+    "sources/vendor/base/json.lsrk": "006",
+    "sources/vendor/base/number.lsrk": "006",
+    "sources/vendor/base/pull.lsrk": "006",
+    "sources/vendor/base/table.lsrk": "006",
+    "vendor/base/fields.lsrk": "006",
+    "vendor/base/text.lsrk": "006",
+    "vendor/base/checksum.lsrk": "006",
+    "vendor/base/radix.lsrk": "006",
+    "vendor/base/cursor.lsrk": "006"
+  },
+  "release_lto": "false",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
-  "source_sha256": "830327c0d663ea54f36cc8e370bb4dca4f2ae40cdf6a49eb70f5d1485fd2f717",
+  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "source_sha256": "d492861f8023d9f2e06268126d967b563e7b28a33e89c5136794e570eb2a9300",
   "rung1": {
     "commands": [
       "laser verify sources.lsrk --lean",
       "laser build sources.lsrk --release --lean --static-lib libsources.a --emit-abi abi"
     ],
-    "approved": 1776,
-    "residual": 1159
+    "approved": 1788,
+    "residual": 1170
   },
   "rung2": {
     "commands": [
@@ -22,10 +34,10 @@
       "laser test suite.lsrk",
       "laser test faultN.lsrk"
     ],
-    "vectors": 771,
-    "sha256": "3532fd2b8804cf7a4bc05c5d15285cc7a4b1b285db3d410935fd3d4dd5b58a6d",
-    "passed": 97,
-    "mutations": 12,
+    "vectors": 802,
+    "sha256": "843e173d832f334e1878e1ae44cb309fb68b5095a22af354f20a655279e91f1f",
+    "passed": 101,
+    "mutations": 16,
     "refused": [
       "root_names",
       "fetches",
@@ -38,9 +50,13 @@
       "module_sources",
       "resource_args",
       "launch",
-      "link"
+      "link",
+      "module_sources",
+      "launch",
+      "launch",
+      "request"
     ],
-    "seeds_sha256": "15c350f9c52d5208c35298bf43609c138ddc49df944f06d2c1f64ecf76646795",
+    "seeds_sha256": "80d55ad98c47d0a271f50b7f0473c1e94ce3840acf840eea0171030b403a0ed1",
     "generated": {
       "command": "./generated",
       "per_entry": 1000000,
@@ -55,6 +71,89 @@
         "compiled_effects"
       ]
     },
+    "json_min_us": [
+      {
+        "keys": 1000,
+        "order": "asc",
+        "bytes": 12905,
+        "rust_rewrite": 249,
+        "k_substitute": 346,
+        "k_rewrite": 574
+      },
+      {
+        "keys": 1000,
+        "order": "desc",
+        "bytes": 12905,
+        "rust_rewrite": 185,
+        "k_substitute": 1775,
+        "k_rewrite": 3340
+      },
+      {
+        "keys": 2000,
+        "order": "asc",
+        "bytes": 26905,
+        "rust_rewrite": 526,
+        "k_substitute": 702,
+        "k_rewrite": 1173
+      },
+      {
+        "keys": 2000,
+        "order": "desc",
+        "bytes": 26905,
+        "rust_rewrite": 379,
+        "k_substitute": 3800,
+        "k_rewrite": 7208
+      },
+      {
+        "keys": 4000,
+        "order": "asc",
+        "bytes": 54905,
+        "rust_rewrite": 1138,
+        "k_substitute": 1410,
+        "k_rewrite": 2340
+      },
+      {
+        "keys": 4000,
+        "order": "desc",
+        "bytes": 54905,
+        "rust_rewrite": 791,
+        "k_substitute": 8144,
+        "k_rewrite": 15416
+      },
+      {
+        "keys": 8000,
+        "order": "asc",
+        "bytes": 110905,
+        "rust_rewrite": 2365,
+        "k_substitute": 2625,
+        "k_rewrite": 4512
+      },
+      {
+        "keys": 8000,
+        "order": "desc",
+        "bytes": 110905,
+        "rust_rewrite": 1132,
+        "k_substitute": 15110,
+        "k_rewrite": 26668
+      },
+      {
+        "keys": 16000,
+        "order": "asc",
+        "bytes": 228905,
+        "rust_rewrite": 4516,
+        "k_substitute": 5324,
+        "k_rewrite": 8879
+      },
+      {
+        "keys": 16000,
+        "order": "desc",
+        "bytes": 228905,
+        "rust_rewrite": 3212,
+        "k_substitute": 36666,
+        "k_rewrite": 70907
+      }
+    ],
+    "paging_byte_pairs": 65536,
     "request_reasons": [
       1,
       2,
@@ -178,13 +277,14 @@
       ]
     ],
     "sampled_campaign": {
-      "command": "python3 -B oracle/mutate.py",
+      "executed": true,
       "file": "oracle/kmutate.tsv",
-      "sha256": "ad7038b602373c33e54888ae4b337f0868a1d3693a59643e654f40ef50284ee4",
+      "sha256": "a57fa7b7728d452e37d680ac67a71332c071525f1edd2875a456701311cdf69d",
       "files": 12,
       "seeded": 480,
-      "refused": 474,
-      "equivalent": 6
+      "refused": 475,
+      "equivalent": 5,
+      "command": "CL_FAULTS=40 CL_JOBS=2 python3 -B oracle/mutate.py"
     },
     "rust_baseline": [
       "rustc --edition=2024 -Cpanic=abort baseline.rs with Cargo artifacts",
@@ -194,9 +294,9 @@
   "wasm": {
     "commands": [
       "laser build wasm.lsrk --target=wasm32 --release --lean with all test exports",
-      "node oracle/wasm.js 97"
+      "node oracle/wasm.js 101"
     ],
-    "passed": 97
+    "passed": 101
   },
   "rung3": {
     "contract-lower": {
@@ -261,11 +361,11 @@
     },
     "sources_adapter": {
       "command": "cargo test --offline --locked -p contract-lower --test sources_adapter -- --test-threads=1 --nocapture",
-      "passed": 13,
+      "passed": 19,
       "failed": 0,
       "ignored": 0,
-      "rust_baseline": 13,
-      "errors_compared": 6,
+      "rust_baseline": 19,
+      "errors_compared": 8,
       "entries": [
         "cl_declare_module_sources",
         "cl_declare_timers",
@@ -282,7 +382,10 @@
         "cl_sources_index",
         "cl_sources_launch",
         "cl_sources_literal",
+        "cl_sources_options",
         "cl_sources_page_message",
+        "cl_sources_request_id",
+        "cl_sources_request_message",
         "cl_sources_resource_message",
         "cl_sources_scheme_message",
         "cl_sources_signature",
@@ -308,15 +411,15 @@
     },
     "early_returns": {
       "cl_declare_module_sources": {
-        "test": "bad_keep",
-        "refused_by": "missing runtime trace"
+        "test": "compiled_effect",
+        "refused_by": "test"
       },
       "cl_declare_timers": {
         "test": "invalid_timer",
         "refused_by": "test"
       },
       "cl_declared_sources": {
-        "test": "literal_query",
+        "test": "bad_method",
         "refused_by": "test"
       },
       "cl_header_secrets": {
@@ -328,20 +431,20 @@
         "refused_by": "test"
       },
       "cl_mark_compiled_effects": {
-        "test": "module_effect",
-        "refused_by": "missing runtime trace"
+        "test": "compiled_effect",
+        "refused_by": "test"
       },
       "cl_resource_args": {
         "test": "bad_keep",
         "refused_by": "test"
       },
       "cl_root_names_first": {
-        "test": "bad_keep",
-        "refused_by": "missing runtime trace"
+        "test": "first_and_slots",
+        "refused_by": "test"
       },
       "cl_root_names_slots": {
-        "test": "bad_keep",
-        "refused_by": "missing runtime trace"
+        "test": "first_and_slots",
+        "refused_by": "test"
       },
       "cl_send_using": {
         "test": "headers_and_commands",
@@ -349,10 +452,10 @@
       },
       "cl_sequences": {
         "test": "sequence",
-        "refused_by": "missing runtime trace"
+        "refused_by": "test"
       },
       "cl_sources_check": {
-        "test": "literal_query",
+        "test": "bad_method",
         "refused_by": "test"
       },
       "cl_sources_expressions": {
@@ -368,8 +471,8 @@
         "refused_by": "test"
       },
       "cl_sources_launch": {
-        "test": "literal_query",
-        "refused_by": "missing runtime trace"
+        "test": "state_dependent_keep",
+        "refused_by": "test"
       },
       "cl_sources_link_message": {
         "test": "a_paged_source_is_refused_at_each_single_reply_use",
@@ -377,7 +480,11 @@
       },
       "cl_sources_literal": {
         "test": "literal_query",
-        "refused_by": "missing runtime trace"
+        "refused_by": "test"
+      },
+      "cl_sources_options": {
+        "test": "module_options",
+        "refused_by": "test"
       },
       "cl_sources_page_message": {
         "test": "missing_page_type",
@@ -388,11 +495,11 @@
         "refused_by": "test"
       },
       "cl_sources_request_id": {
-        "test": "a_json_source_cannot_request_only_event_streams",
+        "test": "bad_method",
         "refused_by": "test"
       },
       "cl_sources_request_message": {
-        "test": "a_json_source_cannot_request_only_event_streams",
+        "test": "bad_method",
         "refused_by": "test"
       },
       "cl_sources_resource_message": {
@@ -408,12 +515,12 @@
         "refused_by": "test"
       },
       "cl_sources_slot": {
-        "test": "invalid_timer",
-        "refused_by": "missing runtime trace"
+        "test": "first_and_slots",
+        "refused_by": "test"
       },
       "cl_sources_substitute": {
-        "test": "duplicate_scheme",
-        "refused_by": "missing runtime trace"
+        "test": "empty_and_absent_schemes",
+        "refused_by": "test"
       },
       "cl_sources_surface_message": {
         "test": "missing_signature",
@@ -436,8 +543,8 @@
         "refused_by": "test"
       },
       "cl_tools": {
-        "test": "invalid_timer",
-        "refused_by": "missing runtime trace"
+        "test": "missing_tool_action",
+        "refused_by": "test"
       }
     }
   }

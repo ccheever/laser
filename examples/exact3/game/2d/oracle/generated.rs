@@ -161,7 +161,7 @@ fn generated() {
         let atlas = Atlas::new([w,h],[cols,rows],rgba.clone());
         for j in 0..256 {
             let cell = j % (cols * rows);
-            let value = k::g2_colour(w,h,cols,rows,cell,&rgba).unwrap();
+            let value = k::g2_colour(w,h,cols,rows,cell,true,&rgba).unwrap();
             assert_eq!(value, u64::from(u32::from_le_bytes(atlas.colour(cell))),
                        "atlas {i} cell {cell} grid {cols}x{rows} {rgba:?}");
             reads += 1;

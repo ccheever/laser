@@ -1,0 +1,33 @@
+// The shorthand at 66 resolves to f's parameter. Both the correct empty
+// top-level use list and a false top-level reference pass shape checks.
+pub fn test_web_split_needs_scope() -> bool:
+	facets no_gc, fuel
+	let source=b"export default function(regionScript){let x;function f(x){return {x}}}"
+	var names: FixedArray[u32,4]=fixed_new()
+	names[0]=53
+	names[1]=1
+	names[2]=42
+	names[3]=1
+	var body: FixedArray[u32,4]=fixed_new()
+	body[0]=38
+	body[1]=69
+	body[3]=2
+	var decl: FixedArray[u32,2]=fixed_new()
+	decl[0]=1
+	var stmts: FixedArray[u32,14]=fixed_new()
+	stmts[0]=38
+	stmts[1]=44
+	stmts[2]=2
+	stmts[4]=1
+	stmts[7]=44
+	stmts[8]=69
+	stmts[9]=1
+	stmts[10]=1
+	stmts[11]=2
+	var refs: FixedArray[u32,3]=fixed_new()
+	if web_split_facts(store: source, names: names.as_slice(), mods: body.as_slice(), stmts: stmts.as_slice(), decl: decl.as_slice(), refs: refs.as_slice().take(0), symbols: decl.as_slice())!=0: return false
+	stmts[13]=1
+	refs[0]=66
+	refs[1]=1
+	refs[2]=2
+	return web_split_facts(store: source, names: names.as_slice(), mods: body.as_slice(), stmts: stmts.as_slice(), decl: decl.as_slice(), refs: refs.as_slice(), symbols: decl.as_slice())==0

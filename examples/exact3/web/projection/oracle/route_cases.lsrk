@@ -1,0 +1,72 @@
+fn web_projection_route_cases(rows: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u32,4]=fixed_new()
+	nodes[0]=4294967295
+	nodes[1]=1
+	nodes[3]=4294967295
+	var regions: FixedArray[u32,10]=fixed_new()
+	regions[0]=4294967295
+	regions[1]=4294967295
+	regions[5]=4294967295
+	var arms: FixedArray[u32,2]=fixed_new()
+	arms[1]=1
+	var subjects: FixedArray[u32,14]=fixed_new()
+	subjects[0]=1
+	subjects[1]=3
+	subjects[2]=6
+	subjects[3]=5
+	subjects[4]=12
+	subjects[5]=1
+	subjects[6]=40
+	subjects[7]=1
+	subjects[8]=3
+	subjects[13]=40
+	var code: FixedArray[u32,6]=fixed_new()
+	for i in 0..<rows.len/8:
+		let row=rows.tail(i*8)
+		for j in 0..<4: subjects[9+j]=as_u32(row[j])
+		code[0]=as_u32(row[4])
+		code[1]=as_u32(row[5])
+		code[2]=12
+		code[3]=as_u32(row[6])
+		var size: u32=4
+		if row[6]==4: size=2
+		if row[6]==5:
+			code[2]=33
+			code[3]=16
+			code[4]=12
+			size=6
+		let result_key=web_projection_pattern_stable(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), subjects: subjects.as_slice(), code: code.as_slice().take(size), router: 5, site: 1)
+		if result_key!=(row[7]==1): return false
+	return true
+
+pub fn test_web_projection_scopes() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u32,2]=fixed_new()
+	nodes[1]=4294967295
+	if web_projection_enclosing_arm(nodes: nodes.as_slice(), site: 0)!=-3: return false
+	nodes[0]=4294967295
+	if web_projection_enclosing_arm(nodes: nodes.as_slice(), site: 0)!=-1: return false
+	nodes[1]=0
+	var regions: FixedArray[u32,5]=fixed_new()
+	regions[1]=4294967295
+	if web_projection_enclosing_region_arm(nodes: nodes.as_slice(), regions: regions.as_slice(), region: 0)!=0: return false
+	if web_projection_outlet(covers: false, split: true, back: true, shared: true, mapped: false, stable: true, key: 8)!=2: return false
+	if web_projection_covers(outlet: 2, key: 0, value: 0, root_expr: 9, site_expr: 9, root_arm: 1, site_arm: 1, shared: true, stable: false): return false
+	return web_projection_covers(outlet: 1, key: 9, value: 9, root_expr: 0, site_expr: 0, root_arm: 1, site_arm: 1, shared: true, stable: false)
+
+pub fn test_web_projection_shift() -> bool:
+	facets no_gc, fuel
+	var v: FixedArray[u32,2]=fixed_new()
+	var e: FixedArray[u32,4]=fixed_new()
+	v[0]=1
+	v[1]=4
+	e[0]=3
+	e[1]=5
+	e[2]=4
+	e[3]=9
+	if not web_projection_shift_activation_view(edit view: v.as_mut_slice(), edit edits: e.as_mut_slice(), prefix: 2, suffix: 5): return false
+	if v[0]!=3 or v[1]!=6 or e[0]!=5 or e[1]!=7 or e[2]!=11 or e[3]!=16: return false
+	if web_projection_shift_activation_view(edit view: v.as_mut_slice(), edit edits: e.as_mut_slice(), prefix: 1, suffix: 4294967279): return false
+	if e[0]!=5 or v[1]!=6: return false
+	return web_projection_shift_activation_view(edit view: v.as_mut_slice().take_mut(0), edit edits: e.as_mut_slice(), prefix: 0, suffix: 4294967295)

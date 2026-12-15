@@ -1,90 +1,94 @@
-# Game scenario port
+# Scenario port after the second audit
 
-The branch is lane/game-scenario. The crate remains partial. K runs in
-all 59 Rust integration cases. Five implementation files still require
-Rust ownership or an upstream engine API. Whole-crate rung 3 remains open.
+The Wasm counter example and nine source files are complete. K now
+indexes responses by cause and preserves the public Debug output.
+The regression test catches checked addition at rollback tick wrap.
+The crate remains partial. Rust still implements the generic Data
+traits on four drive records. The coordinator's next independent
+audit is pending.
 
-| Highest rung | Files | Rust lines | Status |
+| Highest rung | Files | Rust lines | Coverage |
 |---|---:|---:|---|
-| 3 | 20 | 4,446 | 11 complete including the example (2,285 lines), 9 replayed (2,161 lines) |
-| 2 | 4 | 1,901 | report, run, run/types, start |
+| 4 | 0 | 0 | None |
+| 3 | 19 | 4,145 | 10 complete including the example (1,984 lines) and 9 replayed tests (2,161 lines) |
+| 2 | 5 | 2,202 | drive, report, run, run/types, start |
 | 1 | 0 | 0 | None |
-| 0 | 1 | 43 | lib.rs reexports |
+| 0 | 1 | 43 | lib.rs |
 | Total | 25 | 6,390 | Newline counts from wc -l |
 
-The complete files are drive, feedback, program, run/observe, run/replay,
-run/rollback, shrink, sweep, wasm, why and the Wasm counter example.
-K controls the work named in coverage.csv. Rust lends storage, calls the
-external codecs and game engine, hosts callbacks, threads and filesystem
-operations, and supplies Wasm addresses. A K return in a test confirms
-that the test exercised K. It does not transfer ownership of every method.
+[The audit response](AUDIT-RESPONSE.md) records each finding, failing
+reproduction and corrective check. [Coverage](coverage.csv) lists the
+remaining Rust responsibilities for each file.
 
-## Independent audit response
+## Clean verification
 
-The previous audit refuted the submission. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
-pairs F1 through F5 with the changes and regressions. The new checks ran
-on macOS arm64. The coordinator's independent rerun remains pending.
+I merged 513a16a27. A fresh git archive of the scenario and published
+snapshots at 0176e4a54 ran the build, default check and benchmark on
+macOS arm64 in paths containing spaces. The source-only build ran with
+R and RUST_TREE unset. Before and after SHA-256 manifests matched across
+555 files. All 315 vendored files match their upstream sources,
+including the five K files from base 006. The snapshot check rejected
+an old text table and a privately edited one.
 
-* Laser 2f0700f0c59dbe568fb89bcc0548a577065dcede and rustc 1.100.1 (20ddd0171 2026-11-25) ran
-  against Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. Both Lean targets approved
-  1,361 sites and retained 545 runtime checks. The local snapshot at
-  aa1a78cb3 matched all 255 vendored files.
-* A fresh archive of 0a9b32d97 passed the source-only build with RUST_TREE
-  and R unset, the default check and the benchmark in paths with spaces.
-  The before and after SHA-256 manifests matched across 30,305 files.
-  All outputs used separate build roots.
-* The default check matched 713 vectors in 46 batches and ran 60 private
-  cases. All 106 passed on optimized native, ASan/UBSan, Pilot and Wasm.
-  It compared 4,105 float displays, one million drives through both
-  decoder paths, one million history names and one million command lines.
-* The native control reached all 141 bodies and rejected all 141 single
-  early returns. The adapter rejected stock-only fallback, 92 native
-  test bypasses, 17 CLI bypasses and a Wasm counter bypass. Playtest
-  reached four bindings. All 40 manual controls passed. Each of the
-  173 mutations failed a named test, including M1, M3 and M6.
-* Across 17 files kmutate refused 612 of 627 faults with zero timeouts.
-  [Survivor notes](mutation-survivors.tsv) explain the 15 equivalent changes.
-  The complete rows account for 459 refusals in 467 changes. The
-  118-test sweep control passed on all four paths. The kmutate counts
-  include faults refused at build time. See research.md for the initial
-  failures and the joins retested after adding controls.
-
-## Integration checks
-
-The unmodified Rust reference and the overlay each passed 68 checks.
-All 59 integration cases and eight unit cases called K. The compile-fail
-doctest has no runtime execution. The harvesting workspace passed 74
-checks and supplied 93 report frames. Playtest passed 19 checks, including
-two with direct calls to K. Twelve CLI cases agreed on output, diagnostics,
-exit status and file content.
-
-The original and K counter versions each ran 1,000 good and 1,000 refused
-drives in one Wasm instance. Each held at 1,245,184 bytes and recovered
-after refusing a 0xffffffff-byte reservation. Node ran the upstream
-assertions and caught both seeded defects with an offline Cargo build
-hook. The installed Bun was below the project pin.
+* Laser 91ed8193ec878057442a32463ff2c33e4a7b57be used the refreshed Lean checker.
+  Native64 and wasm32 each approved 1,396 sites and retained 649 checks.
+  The reference was Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f with
+  rustc 1.100.1 (20ddd0171 2026-11-25).
+* The check regenerated 713 reference vectors in 46 batches and ran 63
+  private cases. All 109 passed on optimized native, ASan/UBSan, Pilot
+  and Wasm. It compared 4,105 float displays and one million inputs for
+  each of drive decoding, history names and CLI parsing with Rust.
+* Stock and overlaid scenario each passed 68 checks. K returned in all
+  59 integration cases and eight unit tests. The compile-fail doctest
+  has no runtime call. The harvesting copy passed 74 checks and supplied
+  93 report frames. Playtest passed 19 checks and two called K directly.
+  The 12 CLI comparisons matched output, errors, status and drive files.
+* The native control entered 145 bodies and failed on each individual
+  early return. The binding gate rejected Rust-only fallback and
+  93 test, 17 CLI and 13 feedback probe bypasses. The public probe
+  compared compact and pretty Debug, reports and the rollback enqueue tick.
+* The original and K counters agreed on pins and refusal text and held
+  at 1,245,184 bytes across 1,000 successful and 1,000 refused drives
+  per example. Node ran the upstream assertions with an offline build
+  hook. The counter bypass, leaked release and unchecked allocation
+  were all detected.
+* All 41 manual controls passed and 178 manual mutations failed named
+  tests. Across 17 files kmutate refused 611 of 627 faults, with
+  0 timeouts and [individual explanations](mutation-survivors.tsv)
+  for the 16 equivalent changes. For the complete rows,
+  379 of 387 changes were refused. The 122-test combined control
+  passed on all four paths. The kmutate totals include compile failures.
+  See [the study](research.md) for the failing first pass and reruns.
 
 ## Remaining ownership
 
-See the lane's BLOCKERS.md and repro/ for exact ranges, probes and
-diagnostics. These estimates charge each mixed range in full.
+The lane's BLOCKERS.md and repro/ contain the source ranges, probes
+and diagnostics. These estimates charge each mixed range in full.
 
-| Source | Affected lines | Missing capability |
+| Source | Affected lines | Capability held by Rust |
 |---|---:|---|
-| lib.rs | 43/43 (100%) | Reexport the public Rust module graph and conditional generic API. |
-| report.rs | 118/447 (26.4%) | Own publicly mutable typed collections of line, pin and journal values. |
-| run.rs | 184/760 (24.2%) | Own a registered game, Sim and renderer session. The upstream snapshots lack the live engine. |
-| run/types.rs | 255/463 (55.1%) | Supply standalone cloneable constructors with arbitrary read-only predicates. |
-| start.rs | 98/231 (42.4%) | Supply a publicly mutable Start graph with caller-defined Data schemas. |
+| drive.rs | 27/301 | Public Data, including nested and evolving records, for Drive, DriveInput, DrivePin and DriveHash |
+| lib.rs | 43/43 | Public reexports and target gates |
+| report.rs | 118/447 | Independently mutable typed line, pin and journal collections |
+| run.rs | 184/760 | Registered Game, Sim and Renderer resources and live effects |
+| run/types.rs | 255/463 | Standalone cloneable constructors and arbitrary predicates |
+| start.rs | 98/231 | Mutable start graph with caller-defined schemas |
 
-## Performance and verification
+## Measurements
 
-Ten alternating history-600k pairs had equal checksums. K took
-8.752–11.127 ms and Rust 0.611–1.126 ms. Combined peak RSS was 2,146,304
-bytes. The K parser was slower. Its measurement includes ABI and UTF-8
-checks. The benchmark covers history parsing alone.
+With 64,000 distinct keys and one response per event, K performed
+1,916,946 cause comparisons and answered all 64,000 events. The optimized
+sample took 29.37 ms recording and 8.85 ms reporting. Rust took 12.70 ms
+and 7.86 ms. K now limits each scan to one cause's responses. A large
+shared bucket can still cost a scan per event, as it does in Rust.
 
-The repository check passed all 22 budget tests, issue format and LLP
-verification. The private Rust overlay emitted nine warnings. See [research.md](research.md)
-for earlier failures and the audit reruns. The compiler was unchanged.
-No push was made.
+Ten paired history-600k checksums agreed. K took 9.134–23.959 ms and Rust
+0.607–6.795 ms. Combined peak RSS was 2,146,304 bytes. The K parser includes
+ABI and UTF-8 checks. It was slower. Shared-host timings are descriptive.
+
+The tree accepts at most 1,073,741,822 distinct response keys under
+the current u32 slice ABI. That limit was calculated from the storage
+layout. The largest measured run used 64,000 keys.
+
+The private Rust overlay emitted nine warnings. The repository checks
+passed. I made no compiler changes and did not push the branch.

@@ -2,7 +2,7 @@
 
 ## For the lead
 
-The local integration branch at 513a16a27 contains derives, windows,
+The local integration branch at b6a8643bd contains derives, windows,
 expressions and shapes. Preserve WebPlan, WebScope and WebTimers as
 published. The bindings probes lend raw tables for the lifetime of one
 call. A missing table is distinct from an empty table.
@@ -11,10 +11,12 @@ The following operations use the names in the provider READMEs. The
 signatures in [repro](repro) are proposed consumer views. Please assign
 generation-scoped handles and preserve first-refusal ordering.
 
-* Derives supplies web_derive_emit for the runtime. The missing
-  web_derives_call(plan, id, scope, edit dst) needs to emit a validated
-  invocation with its lexical arguments for version_inputs. The consumer
-  also needs validation, resource accesses and string-check facts.
+* The integrated probe feeds web_derives_call output to
+  web_bindings_versions. The former accepts resolved flags and lexical
+  values. On first use derive::call also lowers a body and publishes a
+  definition with helper effects. Please expose that operation as
+  web_derives_publish(plan, id, scope, edit dst), preserving the first
+  refusal. K now orders the discovered inputs and marks navigation.
 * Viewport and windows supply helpers on preclassified topology. For
   membership, expose the list-to-site mapping and lazy flag keyed by
   plan, node and frame. A zero pitch does not describe that mapping.
@@ -41,12 +43,10 @@ generation-scoped handles and preserve first-refusal ordering.
 
 [The seven-group run](combined.json) joins embed, sanitize, facts,
 derives, windows, bindings and shapes in GROUPS order. The row probe
-consumes shape output directly. The full join stops at NumWidth in
-edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk.
-Adding expressions to the seven groups stops at NumDecimal in the
-windows and expressions copies of vendor/num/records.lsrk. Dropping
-windows exposes a [cutpoint failure](oracle/expressions-cutpoint.txt)
-in web_expressions_copy, then web_expressions_render and web_expr_read.
-The group script exits nonzero for the full failure. The lead needs
-one definition per shared numeric record. All sibling files remain
-unchanged.
+consumes shape output directly. The group checked four runtime variants,
+22 calls through the new version set, 68 cold windows and nine keys.
+The full join reports 34 declaration conflicts. The first is
+motion_word_is_number in edits/vendor/motion/linked.lsrk and
+styles/support/printer.lsrk. None name bindings. Adding expressions to
+the focused build, with or without windows, fails Lean verification in
+web_expressions_copy and its callers. All sibling sources are unchanged.

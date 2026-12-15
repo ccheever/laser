@@ -123,7 +123,7 @@ def admission(line):
 def state_values(line):
     values=line.split(" ",1)[1].split("|")
     pairs=[(2,[(4294967295,2147483647)]),(3,[None]),(4,[(4294967295,2147483647)]*2+[None]),
-           (5,[2**64-1]),(6,[0]),(10,[0,64,None]),(11,[None]),(11,[0]),(11,[0x1af002]),
+           (5,[2**64-1]),(6,[0]),(10,[0,64,None]),(11,[None]),(11,[0]),(11,[0x1af002]),(11,[0x9]),(11,[0x89abcdef]),
            (13,[2**32-1]),(16,[None]),(16,[2**32-1,0,None]),(3,[0])]
     s="""fn la_tree_fixture_compare_bytes(expected, actual: Slice[u8], edit pos: u32) -> bool:
 	for x in 0..<actual.len:
@@ -138,7 +138,8 @@ pub fn test_la_tree_state_values() -> u32:
 	if la_tree_state_value(edit dst: buf.as_mut_slice().take_mut(79), tag: 11, first: true, present: true, value: 1, generation: 0)!=0: return 1
 	if la_tree_state_value(edit dst: buf.as_mut_slice(), tag: 17, first: true, present: true, value: 1, generation: 0)!=0: return 2
 """
-    for i,((tag,args),want) in enumerate(zip(pairs,values,strict=True)):
+    assert len(pairs)==len(values)
+    for i,((tag,args),want) in enumerate(zip(pairs,values)):
         s+=f'\tlet ref{i}=b"{want}"\n\tpos=0\n'
         for j,arg in enumerate(args):
             a,b=arg if isinstance(arg,tuple) else (arg or 0,0)

@@ -1,0 +1,8 @@
+bind 0 0 left ArrowLeft
+bind 1 0 left KeyA
+bind 2 0 right ArrowRight
+bind 3 0 right KeyD
+bind 4 0 drop Space
+bind 5 0 drop ArrowDown
+bind 6 0 drop KeyS
+picture 960 540

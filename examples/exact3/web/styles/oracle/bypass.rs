@@ -184,6 +184,27 @@ fn harvest_styles_vectors_bypass() {
         original::control_paint(&plan, &mut Default::default()),
         adapted::control_paint(&plan, &mut Default::default())
     );
+    for handle in [0, 1, 123, u16::MAX] {
+        let mut missing = StyleProps::default();
+        missing.mask.set(StyleId::FontFamily);
+        missing.font_family = handle;
+        let want = original::value(
+            &missing,
+            StyleId::FontFamily,
+            original::Printer::FontStack,
+            &plan,
+        );
+        assert!(want.is_err());
+        assert_eq!(
+            want,
+            adapted::value(
+                &missing,
+                StyleId::FontFamily,
+                adapted::Printer::FontStack,
+                &plan
+            )
+        );
+    }
     let mut tree = StyleTree::new();
     tree.apply(&[
         StyleOp::CreateView {

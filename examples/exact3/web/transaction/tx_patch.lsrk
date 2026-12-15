@@ -1,3 +1,9 @@
+const WEB_TRANSACTION_HOOK_3: Slice[u8]=b"let cursor=parent.firstElementChild,focus;"
+const WEB_TRANSACTION_HOOK_11: Slice[u8]=b"if(row.text!==undefined){const value=String(row.text);node._text??=node.firstChild;if(node._text){if(node._text.data!==value)node._text.data=value;}else if(node.textContent!==value){node.textContent=value;node._text=node.firstChild;}}"
+const WEB_TRANSACTION_HOOK_10: Slice[u8]=b"if(node.getAttribute(name)!==String(value))node.setAttribute(name,value);"
+const WEB_TRANSACTION_HOOK_9: Slice[u8]=b"for(const [name,value]of Object.entries(row.attrs)){"
+const WEB_TRANSACTION_HOOK_5: Slice[u8]=b"function patch(parent,rows){const old=new Map(Array.from(parent.children,n=>[n.dataset.k,n]));let cursor=parent.firstElementChild;"
+const WEB_TRANSACTION_HOOK_4: Slice[u8]=b"function patch(parent,rows){if(parent._rows===rows)return;parent._rows=rows;const old=new Map();for(const n of parent.children)old.set(old.has(n.dataset.k)?Symbol():n.dataset.k,n);let cursor=parent.firstElementChild;"
 // Caller loans separate scratch for dynamic anchors and their replacements.
 // -1 asks for more space. Other negative results name the first failed hook.
 fn web_transaction_append(edit dst: Slice[u8], edit used: u32, part: Slice[u8]) -> bool:
@@ -42,11 +48,11 @@ pub fn web_transaction_wire_cold_patch(dom: Slice[u8], has_head, routed_rows: bo
 	if base_validate(dom)!=as_u64(dom.len) or base_validate(mount)!=as_u64(mount.len) or base_validate(placement)!=as_u64(placement.len) or base_validate(remove)!=as_u64(remove.len) or base_validate(after_patch)!=as_u64(after_patch.len): return -2
 	var n: u32=0
 	if not web_transaction_append(edit dst:, edit used: n, part: dom): return -1
-	let stable=b"let cursor=parent.firstElementChild,focus;"
+	let stable=WEB_TRANSACTION_HOOK_3
 	if base_find(s: dom, needle: stable, start: 0)>=0:
 		let status1=web_transaction_replace(edit dst:, edit n:, key: stable, value: b"let cursor=parent.firstElementChild;let focus;", fault: -3)
 		if status1!=0: return status1
-	let graph=base_find(s: dst.take(n), needle: b"function patch(parent,rows){if(parent._rows===rows)return;parent._rows=rows;const old=new Map();for(const n of parent.children)old.set(old.has(n.dataset.k)?Symbol():n.dataset.k,n);let cursor=parent.firstElementChild;", start: 0)>=0
+	let graph=base_find(s: dst.take(n), needle: WEB_TRANSACTION_HOOK_4, start: 0)>=0
 	let prefix=b"for(const node of old.values())"
 	let standard=remove.len>=prefix.len and remove.eq_at(0,prefix)
 	var lo=prefix.len
@@ -72,7 +78,7 @@ pub fn web_transaction_wire_cold_patch(dom: Slice[u8], has_head, routed_rows: bo
 		else:
 			if not web_transaction_append(edit dst: tmp, edit used: tmp_n, part: b"node.remove();"): return -1
 		if not web_transaction_append(edit dst: tmp, edit used: tmp_n, part: b"}}}cursor=parent.firstElementChild;}}"): return -1
-		let status2=web_transaction_replace(edit dst:, edit n:, key: b"function patch(parent,rows){if(parent._rows===rows)return;parent._rows=rows;const old=new Map();for(const n of parent.children)old.set(old.has(n.dataset.k)?Symbol():n.dataset.k,n);let cursor=parent.firstElementChild;", value: tmp.take(tmp_n), fault: -4)
+		let status2=web_transaction_replace(edit dst:, edit n:, key: WEB_TRANSACTION_HOOK_4, value: tmp.take(tmp_n), fault: -4)
 		if status2!=0: return status2
 		if not web_transaction_append(edit dst: key, edit used: key_n, part: b"for(const row of rows){let node=old.get(row.key);const fresh=!node;old.delete(row.key);if(node&&node._row===row){"): return -1
 		if not web_transaction_append(edit dst: key, edit used: key_n, part: placement): return -1
@@ -94,7 +100,7 @@ pub fn web_transaction_wire_cold_patch(dom: Slice[u8], has_head, routed_rows: bo
 		else:
 			if not web_transaction_append(edit dst: tmp, edit used: tmp_n, part: b"node.remove();"): return -1
 		if not web_transaction_append(edit dst: tmp, edit used: tmp_n, part: b"}}}cursor=parent.firstElementChild;}}"): return -1
-		let status3=web_transaction_replace(edit dst:, edit n:, key: b"function patch(parent,rows){const old=new Map(Array.from(parent.children,n=>[n.dataset.k,n]));let cursor=parent.firstElementChild;", value: tmp.take(tmp_n), fault: -5)
+		let status3=web_transaction_replace(edit dst:, edit n:, key: WEB_TRANSACTION_HOOK_5, value: tmp.take(tmp_n), fault: -5)
 		if status3!=0: return status3
 		if not web_transaction_append(edit dst: key, edit used: key_n, part: b"for(const row of rows){let node=old.get(row.key);const fresh=!node;old.delete(row.key);if(!node){node=document.createElement(row.tag);node.dataset.k=row.key;}if(!node._door){"): return -1
 	if not web_transaction_append(edit dst: key, edit used: key_n, part: mount): return -1
@@ -118,7 +124,7 @@ pub fn web_transaction_wire_cold_patch(dom: Slice[u8], has_head, routed_rows: bo
 	if not web_transaction_append(edit dst: tmp, edit used: tmp_n, part: b"}}if((row.press||row.events||row.event||row.control)&&!node._door){"): return -1
 	let status4=web_transaction_replace(edit dst:, edit n:, key: key.take(key_n), value: tmp.take(tmp_n), fault: -6)
 	if status4!=0: return status4
-	let attrs=base_find(s: dst.take(n), needle: b"for(const [name,value]of Object.entries(row.attrs)){", start: 0)
+	let attrs=base_find(s: dst.take(n), needle: WEB_TRANSACTION_HOOK_9, start: 0)
 	if attrs<0: return -7
 	let children=b"else patch(node,row.children);"
 	let child=base_find(s: dst.take(n), needle: children, start: as_u32(attrs))
@@ -126,12 +132,12 @@ pub fn web_transaction_wire_cold_patch(dom: Slice[u8], has_head, routed_rows: bo
 	let at=as_u32(child)+children.len
 	if not web_transaction_splice(edit dst:, edit n:, first: at, end: at, value: b"}"): return -1
 	if not web_transaction_splice(edit dst:, edit n:, first: as_u32(attrs), end: as_u32(attrs), value: b"if(!coldKids){"): return -1
-	let status5=web_transaction_replace(edit dst:, edit n:, key: b"for(const [name,value]of Object.entries(row.attrs)){", value: b"for(const name in row.attrs){const value=row.attrs[name];", fault: -9)
+	let status5=web_transaction_replace(edit dst:, edit n:, key: WEB_TRANSACTION_HOOK_9, value: b"for(const name in row.attrs){const value=row.attrs[name];", fault: -9)
 	if status5!=0: return status5
-	let status6=web_transaction_replace(edit dst:, edit n:, key: b"if(node.getAttribute(name)!==String(value))node.setAttribute(name,value);", value: b"if(fresh||node.getAttribute(name)!==String(value))node.setAttribute(name,value);", fault: -10)
+	let status6=web_transaction_replace(edit dst:, edit n:, key: WEB_TRANSACTION_HOOK_10, value: b"if(fresh||node.getAttribute(name)!==String(value))node.setAttribute(name,value);", fault: -10)
 	if status6!=0: return status6
-	if base_find(s: dst.take(n), needle: b"if(row.text!==undefined){const value=String(row.text);node._text??=node.firstChild;if(node._text){if(node._text.data!==value)node._text.data=value;}else if(node.textContent!==value){node.textContent=value;node._text=node.firstChild;}}", start: 0)>=0:
-		let status7=web_transaction_replace(edit dst:, edit n:, key: b"if(row.text!==undefined){const value=String(row.text);node._text??=node.firstChild;if(node._text){if(node._text.data!==value)node._text.data=value;}else if(node.textContent!==value){node.textContent=value;node._text=node.firstChild;}}", value: b"if(row.text!==undefined){const value=String(row.text);if(fresh){node.textContent=value;node._text=node.firstChild;}else{node._text??=node.firstChild;if(node._text){if(node._text.data!==value)node._text.data=value;}else if(node.textContent!==value){node.textContent=value;node._text=node.firstChild;}}}", fault: -11)
+	if base_find(s: dst.take(n), needle: WEB_TRANSACTION_HOOK_11, start: 0)>=0:
+		let status7=web_transaction_replace(edit dst:, edit n:, key: WEB_TRANSACTION_HOOK_11, value: b"if(row.text!==undefined){const value=String(row.text);if(fresh){node.textContent=value;node._text=node.firstChild;}else{node._text??=node.firstChild;if(node._text){if(node._text.data!==value)node._text.data=value;}else if(node.textContent!==value){node.textContent=value;node._text=node.firstChild;}}}", fault: -11)
 		if status7!=0: return status7
 	let status8=web_transaction_replace(edit dst:, edit n:, key: b"if(row.control)controlRow(node,row,fresh);", value: b"if(row.control)controlRow(node,row,fresh,coldPatch);", fault: 0)
 	if status8!=0: return status8
@@ -161,4 +167,55 @@ pub fn web_transaction_wire_cold_patch(dom: Slice[u8], has_head, routed_rows: bo
 	if not web_transaction_append(edit dst: tmp, edit used: tmp_n, part: after_patch): return -1
 	if not web_transaction_append(edit dst: tmp, edit used: tmp_n, part: b"}}"): return -1
 	if not web_transaction_splice(edit dst:, edit n:, first: as_u32(place), end: as_u32(finish)+key_n, value: tmp.take(tmp_n)): return -1
+	return as_i64(n)
+
+// The dynamic loop anchor is already in the key scratch on refusal.
+// Recover its exact length, including any embedded NUL in the mount.
+@export_abi
+pub fn web_transaction_patch_anchor(code: i64, key, mount, placement: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if code==-3:
+		if not web_transaction_append(edit dst:, edit used: n, part: WEB_TRANSACTION_HOOK_3): return -1
+		return as_i64(n)
+	if code==-4:
+		if not web_transaction_append(edit dst:, edit used: n, part: WEB_TRANSACTION_HOOK_4): return -1
+		return as_i64(n)
+	if code==-5:
+		if not web_transaction_append(edit dst:, edit used: n, part: WEB_TRANSACTION_HOOK_5): return -1
+		return as_i64(n)
+	if code==-9:
+		if not web_transaction_append(edit dst:, edit used: n, part: WEB_TRANSACTION_HOOK_9): return -1
+		return as_i64(n)
+	if code==-10:
+		if not web_transaction_append(edit dst:, edit used: n, part: WEB_TRANSACTION_HOOK_10): return -1
+		return as_i64(n)
+	if code==-11:
+		if not web_transaction_append(edit dst:, edit used: n, part: WEB_TRANSACTION_HOOK_11): return -1
+		return as_i64(n)
+	if code!=-6: return -3
+	var length: u64=174+as_u64(mount.len)
+	let graph=b"for(const row of rows){let node=old.get(row.key);const fresh=!node;old.delete(row.key);if(node&&node._row===row){"
+	if key.len>=graph.len and key.eq_at(0,graph):
+		length=as_u64(graph.len)+as_u64(placement.len)+97+as_u64(mount.len)
+	if length>as_u64(key.len): return -3
+	if not web_transaction_append(edit dst:, edit used: n, part: key.take(as_u32(length))): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn web_transaction_patch_error(code: i64, key, mount, placement: Slice[u8], edit anchor: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if code==-7:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"coldPatch: missing attrs loop"): return -1
+	else if code==-8:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"coldPatch: missing children patch"): return -1
+	else if code==-12:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"coldPatch: missing patch tail end"): return -1
+	else if code==-13:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"coldPatch: missing patch placement"): return -1
+	else:
+		let size=web_transaction_patch_anchor(code:, key:, mount:, placement:, edit dst: anchor)
+		if size<0: return size
+		return web_events_hook_error(anchor: anchor.take(as_u32(size)), edit dst:)
 	return as_i64(n)

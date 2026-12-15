@@ -109,6 +109,21 @@ def replay(rows):
 	let r=kh_set_plan_style(p:w.tail(8+w.read_u32_le(4)),value:w,id:211,tuple:0,profiles:0,written:false,edit digits:digits.as_mut_slice())
 	"""
             call="((r>>4)&1)"
+        elif tag=="plan_style":
+            pre=f'let w={literal(data)}\n\t'+"""let id=w.read_u32_le(0)
+	let v=w.tail(12).take(w.read_u32_le(8))
+	let p=w.tail(12+v.len)
+	var digits: FixedArray[u32,2]=fixed_new()
+	var payload: FixedArray[u64,1]=fixed_new()
+	let r=kh_set_plan_style(p:,value:v,id:,tuple:0,profiles:0,written:w.read_u32_le(4)!=0,edit digits:digits.as_mut_slice())
+	var code: u64=r
+	if r!=8 and r!=9:
+		code=0
+		let t=kh_set_style(id:,p:v,column:0,stacks:2,initial:0,named:false,edit payload:payload.as_mut_slice())
+		if t==0: code=8
+		if t==1: code=9
+	"""
+            call="code"
         elif tag=="mode":
             pre=f'let w={literal(data)}\n\t'+"""let p=w.tail(12+w.read_u32_le(8))
 	var digits: FixedArray[u32,2]=fixed_new()
@@ -133,6 +148,19 @@ def replay(rows):
 			else:
 				if not kh_is(p:exp,a:j,text:dst.as_slice().take(as_u32(r))): return false
 				j+=4+as_u32(r)
+	"""
+            call="j"
+            value="exp.len"
+        elif tag=="typeface":
+            pre=dst+f'let p={literal(data)}\n\tlet exp={literal(expected)}\n\t'+"""var j: u32=0
+	for i in 0..<"""+value+""":
+		let r=kh_theme_entry(p:,key:p.take(24),saved:b"",i:,tuple:0,edit dst:dst.as_mut_slice())
+		if (as_u32(r>>32)&1)==0:
+			if exp.read_u32_le(j)!=KH_NO: return false
+			j+=4
+		else:
+			if not kh_is(p:exp,a:j,text:dst.as_slice().take(as_u32(r))): return false
+			j+=4+as_u32(r)
 	"""
             call="j"
             value="exp.len"
@@ -222,6 +250,11 @@ def replay(rows):
             if int(value)>>32==7 and (int.from_bytes(bytes.fromhex(expected),'little')&0x7fffffffffffffff)>0x7ff0000000000000:
                 pre+='if (dst.as_slice().read_u64_le(0)&0x7fffffffffffffff)<=0x7ff0000000000000: return false\n\t'
             elif expected: pre+=f'if not gr_eq(a:dst.as_slice().take({len(expected)//2}),b:{literal(expected)}): return false\n\t'
+            if int(value)>>32==4:
+                # Text output fits exactly in its own length and not in one less.
+                n=int(value)&0xffffffff
+                pre+=f'if kh_prop_value(id:p.read_u32_le(0),p:p.tail(4),edit dst:dst.as_mut_slice().take_mut({n}))!=r: return false\n\t'
+                if n>0: pre+=f'if kh_prop_value(id:p.read_u32_le(0),p:p.tail(4),edit dst:dst.as_mut_slice().take_mut({n-1}))==r: return false\n\t'
             call="r"
         elif tag=="members":
             pre=f'let s={literal(data)}\n\tlet exp={literal(expected)}\n\tvar dst: FixedArray[u32,192]=fixed_new()\n\t'+"""let n=kh_runtime_family_members(s:,edit dst:dst.as_mut_slice())
@@ -292,6 +325,8 @@ def replay(rows):
         elif tag in ("head","inactive","tabs","covered"):
             mode=("head","inactive","tabs","covered").index(tag)
             pre=f'let p={literal(data)}\n\tvar q: FixedArray[u32,320]=fixed_new()\n\tvar slots: FixedArray[u32,32]=fixed_new()\n\tlet result=kh_walk(mode:{mode},p:,edit q:q.as_mut_slice(),edit dst:slots.as_mut_slice())\n\t'
+            # The same transcript one reply at a time resumes from saved steps.
+            pre+=f'var q2: FixedArray[u32,320]=fixed_new()\n\tvar again: FixedArray[u32,32]=fixed_new()\n\tif kh_resubmit(mode:{mode},p:,edit q:q2.as_mut_slice(),edit dst:again.as_mut_slice())!=result: return false\n\tfor i in 0..<16:\n\t\tif again[i]!=slots[i]: return false\n\t'
             exp=bytes.fromhex(expected)
             def word():
                 nonlocal exp
@@ -347,6 +382,13 @@ def replay(rows):
                 fn="kh_tokens" if tag=="tokens" else "kh_edit_json"
                 writer=f'{fn}(p:,edit dst:dst.as_mut_slice())'
             pre+=f'let n={writer}\n\tif n!={len(expected)//2}: return false\n\t'
+            if tag=="structure":
+                # Every shorter body either refuses or gives the same digest.
+                pre+=f'''var small: FixedArray[u8,64]=fixed_new()
+	for k in 0..<{len(data)//2+8}:
+		let r=kh_structure(p:,edit q:q.as_mut_slice(),edit tmp:body.as_mut_slice().take_mut(k),edit dst:small.as_mut_slice())
+		if r!=KH_NO and (r!=n or not gr_eq(a:small.as_slice().take(r),b:dst.as_slice().take(n))): return false
+	'''
             call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
             value="true"
         elif tag=="profile":
@@ -402,7 +444,9 @@ def replay(rows):
         elif tag=="units":
             call=f"kh_uses_units(p:{literal(data)},bits:0)"
         elif tag=="scan":
-            pre=f'let p={literal(data)}\n\tvar j: FixedArray[u32,1024]=fixed_new()\n\tvar d: FixedArray[u8,128]=fixed_new()\n\t'
+            # Deeply nested tool faces need more than the usual scratch.
+            cells,size=(4096,512) if b'[[[[[[[[' in bytes.fromhex(data) else (1024,128)
+            pre=f'let p={literal(data)}\n\tvar j: FixedArray[u32,{cells}]=fixed_new()\n\tvar d: FixedArray[u8,{size}]=fixed_new()\n\t'
             pre+='var bits=kh_uses(p:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())\n\t'
             pre+='if kh_runtime_kept(p): bits=bits|KH_KEPT\n\tif kh_offers_tools(p:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())==1: bits=bits|KH_TOOLS\n\t'
             # A single tool with an empty object needs two bytes and four JSON cells.
@@ -423,12 +467,22 @@ def replay(rows):
                 mask=value if tag=="display" else f'kh_beyond(bits:{value},linked:{int.from_bytes(bytes.fromhex(data),"little")})'
                 writer=f'kh_display(bits:{mask},edit dst:dst.as_mut_slice())'
             pre+=f'let n={writer}\n\tif n!={len(expected)//2}: return false\n\t'
+            if tag=="structure":
+                # Every shorter body either refuses or gives the same digest.
+                pre+=f'''var small: FixedArray[u8,64]=fixed_new()
+	for k in 0..<{len(data)//2+8}:
+		let r=kh_structure(p:,edit q:q.as_mut_slice(),edit tmp:body.as_mut_slice().take_mut(k),edit dst:small.as_mut_slice())
+		if r!=KH_NO and (r!=n or not gr_eq(a:small.as_slice().take(r),b:dst.as_slice().take(n))): return false
+	'''
             call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
             value="true"
         elif tag=="panel":
             n=len(expected)//8
             ids=[int.from_bytes(bytes.fromhex(expected[j:j+8]),"little") for j in range(0,len(expected),8)]
             pre=f'let p={literal(data)}\n\tvar dst: FixedArray[u32,64]=fixed_new()\n\tif kh_panel_sites(p:,edit dst:dst.as_mut_slice())!={n}: return false\n\t'
+            # Exactly n slots hold the sites; one fewer is refused.
+            pre+=f'if kh_panel_sites(p:,edit dst:dst.as_mut_slice().take_mut({n}))!={n}: return false\n\t'
+            if n>0: pre+=f'if kh_panel_sites(p:,edit dst:dst.as_mut_slice().take_mut({n-1}))!=KH_NO: return false\n\t'
             for j,x in enumerate(ids):
                 pre+=f'if dst[{j}]!={x}: return false\n\t'
             pre+=f'if kh_bound_prop(p:,prop:21)!={str(int(value)>1).lower()}: return false\n\t'

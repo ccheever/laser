@@ -69,15 +69,17 @@ controls = [
     ("end: p, tag:)!=GD_NONE", "end: p, tag:)==GD_NONE"),
     ("depth>=GD_NESTING","depth>GD_NESTING"),
     ("if least==0: n=0","if least==0: n=1"),
-    ("if r.fault!=3: r.pos=offset","if r.fault==3: r.pos=offset"),
-    ("if r.fault!=2 and end!=GD_NONE","if r.fault==2 and end!=GD_NONE"),
+    ("if r.fault!=3: r.absolute=offset","if r.fault==3: r.absolute=offset"),
+    ("if fault!=2 and end!=18446744073709551615","if fault==2 and end!=18446744073709551615"),
     ("if required and r.fault!=4","if required and r.fault==4"),
     ("if fault==1:\n", "if fault==99:\n"),
     ("if not step.keep: return pos","if not step.keep: return GD_NONE"),
     ("if arrivals[2*i+2]==key: continue","if arrivals[2*i+2]!=key: continue"),
     ("storage!=18","storage==18"),("if n>cap:\n\t\tlet bad=gd_error(edit r:, code: 6, at: cap, why: n)\n\t\treturn 0", "if n==cap:\n\t\tlet bad=gd_error(edit r:, code: 6, at: cap, why: n)\n\t\treturn 0"),
     ("if i==index:", "if i>index:"),
-    ("owner=gd_record_id(nodes: old, p: parent)", "owner=0"),
+    ("let id=gd_record_id(nodes: old, p: parent)", "let id: u64=1"),
+    ("					owner=gd_record_id(nodes: old, p: up)", "					owner=0"),
+    ("if gd_retired(retired:, node: target, tag:):", "if gd_retired(retired:, node: q, tag:):"),
 ]
 d=Path(os.environ["S"])
 # The earlier private tests use only the prefix through migration.

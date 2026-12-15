@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/build/catalogue.rs,1439,src,untouched,0,,Interface reserved.
+apple/tool/src/build/catalogue_remote.rs,22,src,complete,2,remote.lsrk,K publishes the environment failure and message for all five entries. Eight original calls compiled by path on macOS and replayed through the adapter. No non-Unix runtime claim.
+apple/tool/src/build/catalogue_store.rs,311,src,untouched,0,,Interface reserved.
+apple/tool/src/build/catalogue_audit.rs,228,src,untouched,0,,Interface reserved.
+apple/tool/src/build/catalogue_publication_tests.rs,344,test,untouched,0,,Interface reserved.
+apple/tool/src/build/catalogue_tests.rs,1479,test,untouched,0,,Interface reserved.
+apple/tool/tests/hourly/mod.rs,4,test,untouched,0,,Interface reserved.
+apple/tool/tests/hourly_prebuild.rs,74,test,untouched,0,,Interface reserved.
