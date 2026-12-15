@@ -1,7 +1,8 @@
 # Grid axis sizing
 
 The frame owns an independent axis per pass. It supplies resolved tracks,
-coverage deltas, child contributions and configuration. It charges before
+a loan of the placement owner for coverage deltas, child contributions and
+configuration. It charges before
 each step and discards the whole draft on cancellation or trap. An ordinary
 length refusal returns its diagnostic without publishing a track. The
 frame can retry with a fresh axis. No loan survives a call.
@@ -25,7 +26,9 @@ frame can retry with a fresh axis. No loan survives a call.
 
 Run `./check.sh` with the environment in PORTING.md. The differential
 reference is the pinned grid crate. Integration replaces sizing.rs in
-a disposable copy and keeps the original grid and block tests.
+a disposable copy, installs the place group's K placement with the lead's
+coverage loan (`shared/coverage.lsrk`, `shared/lookup.lsrk`) and keeps the
+original grid and block tests. The frame lends that placement to sizing.
 
 ## Running the checks
 
@@ -82,10 +85,14 @@ lists the source order, call contract and shared track helpers.
 discards a suspended or refused draft. On a trap the work charge is
 unknown. Rust owns the enclosing job, diagnostic slot and session handle.
 It forwards only the requested line to the original repeat and track
-providers and borrows coverage from placement. K decides which line,
+providers. It reads each requested line's coverage delta from the K
+placement owner with `covered_line`; an absent line contributes zero. The
+harness drivers built on the stock sources lend their own map through
+[oracle/lend.rs](oracle/lend.rs). K decides which line,
 whether to collapse it, and every transition. Rust forwards collection
 answers, debug work counts and simple output rows. No original sizing
-body is linked in the overlay. Other grid modules remain Rust.
+body is linked in the overlay. Placement and repeat run the place
+group's adapters. Other grid modules remain Rust.
 
 The arena length limit is INT32_MAX. A resumable axis reserves one
 prefix row and accepts up to 2,147,483,646 tracks. The synchronous path
@@ -99,7 +106,7 @@ larger inputs. The bridge exposes the track and gap state through K
 operations. Other grid modules do not access those fields directly.
 
 Production totals 1,026 K lines including the standalone owner. The
-adapter has 326 Rust lines. Oracle scaffolding excluding that adapter
-and recorded data totals 3,601 lines across Rust, Python, K, C and
+adapter has 322 Rust lines. Oracle scaffolding excluding that adapter
+and recorded data totals 3,753 lines across Rust, Python, K, C and
 JavaScript. The shell entry adds eight lines. All harness and adapter
 lines are excluded from port totals.

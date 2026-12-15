@@ -23,6 +23,35 @@ Sizing keeps its indexed plan for axes beyond the track draft limit of 4096.
 The placement provider supplies resolved indices and geometry supplies
 the ContentAlign tag. SILENT-FINDINGS lists geometry outside this group.
 
+### Placement.coverage seam
+
+The sizing adapter now carries the edits of `sizing()` in
+`oracle/seams.py`. It has no BTreeMap import, `step` takes
+`coverage: &crate::placement::Placement`, and it reads
+`coverage.covered_line(axis, line).unwrap_or_default()`.
+
+* Drop `('sizing',sizing)` from `seams.install`. Its first `once` asserts
+  `use alloc::collections::BTreeMap;` in the adapter, which is no longer
+  there, so the combined assembly fails at that step until it is removed.
+  Your integration asserts (`coverage.covered_line(axis, line)`, no
+  BTreeMap, `check_products(0, cfg!(debug_assertions))`) still hold.
+* My check now reuses three published pieces without editing them:
+  `place/check.sh build` with `GRID_STAGE`, `seams.covered_cells()` with
+  `seams.placement()`, and `place/oracle/integration.py` `overlay`. A
+  change to any of them changes my integrated run.
+* The published form lacks one thing for sizing to own the whole read.
+  GdSizing and GdPlacementCells are separate owners, so K sizing cannot
+  borrow the placement arenas. The adapter forwards the placement
+  owner's answer, and the absent-line default (`unwrap_or_default`, an
+  absent line contributes zero) is the only coverage decision left in
+  Rust. To move it into K, publish either a loan of the placement
+  cursor table that another owner can take, or the reply in its raw
+  form: `pub fn coverage(axis: u32, line: i64, edit dst: Slice[i64]) -> u32`
+  on the cells session, made reachable from sizing (today `occupied` is
+  private to placement). Sizing would then pass the code and value to
+  `step` and decode 1 as zero, 2 as the value and anything else as a
+  protocol failure.
+
 ## Audit follow-up
 
 The owner request_line method now writes one line into Slice[i64] and

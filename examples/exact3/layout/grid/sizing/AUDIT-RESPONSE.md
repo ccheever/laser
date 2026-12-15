@@ -1,5 +1,44 @@
 # Grid sizing audit response
 
+## Placement.coverage seam (compiler 3214567e)
+
+The lead published the coverage map in K (`shared/coverage.lsrk`,
+`shared/lookup.lsrk`) and the placement owner serves it. Until now the
+adapter took the frame's Rust `BTreeMap` and looked each line up itself.
+Now `step` borrows `crate::placement::Placement` and reads the requested
+line with `covered_line(axis, line)`, which asks the K placement session.
+These are the edits the lead specified. No Rust map remains in `lib.rs`,
+`placement.rs` or `sizing.rs` of the integrated tree, and the check asserts
+that. No K file of mine changed, so the kmutate results below still apply.
+
+The integrated tree is built by the check. It installs the place group's
+adapters (`place/check.sh build` with `GRID_STAGE`) and the lead's cells
+owner with the coverage method (220 Lean approvals, 117 residual). It
+applies the lead's placement patch, and the frame sets the auto-fit flags
+and lends the placement to sizing. Grid passed 65 tests, including the
+ignored ones, and block passed 181 with 4 ignored.
+
+R9 for the seam: the check edits the integrated adapter three ways and
+requires the grid suite to fail each time:
+
+| Edit | Failing grid tests |
+|---|---|
+| Skip the lookup (`None`) | `an_interior_auto_fit_hole_retains_one_gutter`, `grid_auto_repeat_reserves_fill_tracks_and_collapses_fit_gutters` |
+| Call it, return `Some(1)` | the same two, and `grid_style_edit_matches_a_fresh_solve_and_refusal_preserves_the_old_fragment` |
+| Read `line + 1` | `grid_auto_repeat_reserves_fill_tracks_and_collapses_fit_gutters` |
+
+The edge, sweep and trace drivers compile the adapter inside the stock
+sources and feed coverage deltas that no placement produces. They lend
+their own map through the same accessor ([lend.rs](oracle/lend.rs)). Their
+answers are unchanged: the 91 edge rows per profile have the same hashes,
+and the 64 traces and the 1,000,000 + 1,000,000 sweep agree in both
+profiles.
+
+One coverage decision stays in Rust: an absent line contributes zero
+(`unwrap_or_default`). Sizing cannot borrow the placement arenas from its
+own owner. [NOTES.md](NOTES.md) asks the lead for the form that would move
+that into K.
+
 ## Third audit (laser 7ed7c602, compiler 91ed8193): G1', G7, G8
 
 The verdict was REFUTED: G1' (an adapter that calls K and returns the

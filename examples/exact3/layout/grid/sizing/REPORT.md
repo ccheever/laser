@@ -8,15 +8,19 @@
 Both assigned files are at native rung 3, 1,072 lines in total. No file
 stops at a lower rung. A new independent review is pending.
 
-[The audit response](AUDIT-RESPONSE.md) answers the third audit (G1', G7
-and G8) and the earlier G1 to G6. [The evidence](evidence.json) records
+Sizing now reads coverage through the lead's published Placement.coverage
+seam. The adapter borrows the K placement owner and no Rust coverage map
+remains ([the seam section](AUDIT-RESPONSE.md#placementcoverage-seam-compiler-3214567e)).
+[The audit response](AUDIT-RESPONSE.md) also answers the third audit (G1',
+G7 and G8) and the earlier G1 to G6. [The evidence](evidence.json) records
 the commands, pins, source hashes and results. They come from an
 unmodified `./check.sh` run from a clean clone of the branch at
-`1fcef788af` on Linux x86-64. The clone ran with compiler 335a4d45
-(Update 6), Rust fa6a2bcc and rustc 1.100.1, and exited 0. The branch
-includes a merge of `origin/port/exact3`.
+`520cbcbe0c` on Linux x86-64, which exited 0 and left the clone unchanged.
+The run used compiler 3214567e, Rust fa6a2bcc and rustc 1.100.1. The branch
+includes a merge of `origin/port/exact3` taken after the lead published
+the seam.
 
-## Checks (clean run, compiler 335a4d45)
+## Checks (clean run, compiler 3214567e)
 
 * Lean: the optimized owner had 393 approvals and 154 residual checks.
   The extended layout join had 636 approvals and 192 residual checks.
@@ -43,20 +47,31 @@ includes a merge of `origin/port/exact3`.
   76 are now refused by K tests, the owner word test or the exported
   cases. The other 66 are equivalent, each with a reason in
   [mutation-survivors.tsv](mutation-survivors.tsv).
-* Integration: grid passed 65 tests, including the ignored ones. The
-  default block suite passed 181 with 4 ignored. The test sources were
-  unchanged.
+* Integration: the overlay runs sizing with the place group's K
+  placement and the lead's coverage-enabled cells owner (220 Lean
+  approvals, 117 residual). Grid passed 65 tests, including the ignored
+  ones. The default block suite passed 181 with 4 ignored. The test
+  sources were unchanged.
+* Coverage seam (R9): the grid suite failed when the adapter skipped
+  the coverage lookup (2 tests), returned `Some(1)` after calling it (3
+  tests) and read the next line (1 test).
 
 ## Measurements and limits
 
-Eleven paired rounds of 2,000 jobs under Update 6 measured K at a median
-+25.92% (p25 +23.12%, p75 +31.05%) against stock Rust. The repeated Rust
-control measured −3.48% (−8.44%, +0.41%). Every sample reported 2,359,296
-bytes peak RSS. K is slower on this workload. The earlier, noisier
-measurement (+17.84% against a +17.37% control) could not show that.
+Eleven paired rounds of 2,000 jobs, with sizing and placement both in K,
+measured K at a median +43.03% (p25 +22.74%, p75 +106.01%) against stock
+Rust. The repeated Rust control measured +18.28% (−38.45%, +46.57%), so
+the host was noisy. The previous run, with only sizing in K and a quiet
+control (−3.48%), gave +25.92% (+23.12%, +31.05%). K is slower on this
+workload. The two runs cannot separate the cost of placement from noise.
 
-K owns every sizing.rs operation. Rust supplies style, repeat, coverage
-and track resolution from sibling modules. These are the known limits:
+K owns every sizing.rs operation and the placement owner answers
+coverage. Rust supplies style and track resolution from sibling modules;
+the place group's adapters supply repeat. These are the known limits:
+
+* An absent coverage line becomes zero in the adapter
+  (`unwrap_or_default`). Sizing cannot borrow the placement arenas from
+  its own owner; NOTES.md asks the lead for a form that would allow it.
 
 * K refuses an empty or reversed contribution span, which Rust accepts.
   The grid never sends one.
@@ -85,6 +100,8 @@ assertion `left == right` failed: uncached seed 1
 
 ## Blockers
 
-No hard blocker. The lane's BLOCKERS.md records friction. Under Update 6,
+No hard blocker. The lead must drop `seams.sizing()` from its combined
+install, which now fails on the updated adapter (see NOTES.md). The
+lane's BLOCKERS.md records friction. Under Update 6,
 LSR1005 rejects an `Arena` declared inside a loop body, and `laser build`
 reports no source line for it. The workaround is a helper function.
