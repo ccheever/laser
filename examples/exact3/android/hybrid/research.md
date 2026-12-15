@@ -154,8 +154,8 @@ Cargo's inverse tree at depth one contains only exact-android.
 An Android emulator and SDK are outside this run, and the reference
 keeps twelve platform tests ignored. Two field integration cases
 never exercise a field operation. The hostless suite tests the adapter
-in a largely Rust session. It supplies no evidence about the other
-thirteen groups or a real downstream package.
+in a largely Rust session. That first field-only run supplies no evidence about the other groups
+or a real downstream package. The joint trial below adds navigation.
 
 ## Mechanical mutation results
 
@@ -244,3 +244,20 @@ the private scene entry index and the scene record declarations. The
 release composer takes the placeholder bit directly from the unchanged
 route/project.lsrk file. It includes a single scene byte writer. The
 scene and route providers still compare byte-for-byte after the merge.
+
+## Indexed visit lookup on compiler update 4
+
+The scene provider now supplies the visit index in addition to the
+coverage walk. The navigation group reuses it before each coverage
+pass and selects the last entry for a duplicate key. This corrected a
+difference for repeated visits. The two-target joined graph has 507
+approvals and 345 residual sites out of 852 on each target. Relative
+to the earlier join, the index and its callers added 41 approved
+and 26 runtime-checked sites. The [navigation notes](navigation/research.md)
+give the failed cutpoints and the differential and mutation trials.
+
+The joint check also calls every entry export directly from the
+joined Wasm module. Its memory and imports are checked by the same
+driver as the navigation-only graph. This catches conflicts between
+groups in the release build. Host integration, the missing dependent
+and the two field stand-ins remain the boundaries of this result.
