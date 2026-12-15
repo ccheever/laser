@@ -39,10 +39,7 @@ pub fn web_sources_order_gates(text: Slice[u8], order: Slice[u32], keyed, part: 
 	facets fuel
 	if keyed>1 or part>1: return -3
 	if not web_sources_valid(text): return -2
-	var identity=true
-	for i in 0..<order.len:
-		if order[i]!=i: identity=false
-	if identity or (part==1 and keyed==1): return web_sources_put(edit dst:, n: 0, s: text)
+	if not web_sources_order_needed(order) or (part==1 and keyed==1): return web_sources_put(edit dst:, n: 0, s: text)
 	if part==1:
 		let marker=b"function routeGates(){"
 		var found=false
@@ -120,7 +117,7 @@ pub fn web_sources_projection_checks(resource: u32, views: Slice[u32], edit dst:
 
 // The caller supplies lowered expressions and the validated reply decoder.
 // Sentinel source is absent. Module requests have no HTTP origin.
-pub fn web_sources_paginated_row(limit, source: u32, app: u8, name, origin, checks, gate, query, args, next_expr, decode: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn web_sources_paginated_row(limit, source: u32, app: u8, has_gate: bool, name, origin, checks, gate, query, args, next_expr, decode: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if app>1: return -3
 	if app==0 and source==4294967295: return -22
 	if not web_sources_valid(checks) or not web_sources_valid(gate) or not web_sources_valid(query): return -2
@@ -137,7 +134,7 @@ pub fn web_sources_paginated_row(limit, source: u32, app: u8, name, origin, chec
 	else:
 		n=web_sources_quote(edit dst:, n:, s: origin)
 	n=web_sources_put(edit dst:, n:, s: b",gate:()=>")
-	if gate.len==0:
+	if not has_gate:
 		n=web_sources_put(edit dst:, n:, s: b"true")
 	else:
 		n=web_sources_put(edit dst:, n:, s: gate)

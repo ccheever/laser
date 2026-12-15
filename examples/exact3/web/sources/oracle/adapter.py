@@ -35,8 +35,7 @@ def shadow(root, work):
     assert 'fn wire(' not in code and 'fn request(' not in code
     (folder/'sources.rs').write_text(code+'\n'+adapter+Path('oracle/adapter/input.rs').read_text())
 
-def integrate(root,work,run,stage):
-    shadow(root,work)
+def bindings(work,run,stage):
     from plan import projection
     project=work/'planproject.lsrk'
     project.write_text(projection())
@@ -49,14 +48,35 @@ def integrate(root,work,run,stage):
         a,t=v['lean_approved_sites'],v['lean_total_sites']
         stage['plan_'+target]=dict(approved=a,residual=t-a)
     bridge=work/'bridge.rs'
-    bridge.write_text('include!("websources.rs"); pub mod project { include!("planproject.rs"); }')
+    # Observe successful calls at the ABI return site. Skipping a Rust
+    # adapter entry cannot manufacture the corresponding K witness.
+    def instrument(file):
+        source=(work/file).read_text()
+        def mark(m):
+            return m[1]+'''
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        if let Some(path)=std::env::var_os("WEB_SOURCES_HIT"){
+            use std::io::Write;
+            let mut f=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+            f.write_all(format!("{} NAME\\n",std::process::id()).as_bytes()).unwrap();
+        }
+    });'''.replace("NAME",m[2])
+        data,count=re.subn(r'(^pub fn (\w+)\([^\n]+\{\n(?:    .*\n)*?    LaserError::from_status\(st\)\?;)',mark,source,flags=re.M)
+        assert count and count==source.count("LaserError::from_status(st)?;")
+        return data
+    bridge.write_text(instrument("websources.rs")+'\npub mod project {\n'+instrument("planproject.rs")+'\n}')
     run('rustc','--edition=2021','--crate-name','web_sources_abi','--crate-type=rlib',
         bridge,'-L',work,'-lstatic=websources','-lstatic=planproject','-o',work/'libweb_sources_abi.rlib')
+
+def integrate(root,work,run,stage):
+    shadow(root,work)
+    bindings(work,run,stage)
     cfg=dict(os.environ,WEB_SOURCES_BUILD=str(work),RUST_TEST_THREADS='2',RUSTDOCFLAGS='-L '+str(work),
              RUSTC_WRAPPER=str(Path('oracle/adapter/wrapper.py').resolve()))
     if not cfg.get("CHROME") and not (root/'node_modules/playwright-core').exists():
         cache=Path.home()/'Library/Caches/ms-playwright'
-        shells=sorted(cache.glob('chromium_headless_shell-*/*/chrome-headless-shell'))
+        shells=sorted(p for c in (cache,Path.home()/'.cache/ms-playwright') for p in c.glob('chromium_headless_shell-*/*/chrome-headless-shell'))
         if shells:
             cfg['CHROME']=str(shells[-1])
             stage['browser']=shells[-1].parent.parent.name
@@ -81,11 +101,30 @@ def integrate(root,work,run,stage):
     hits=work/'k-hits.txt'
     cfg['WEB_SOURCES_HIT']=str(hits)
     stage['processes_in_k']=[]
+    stage['entries']=[]
+    def witnessed():
+        rows=[x.split() for x in hits.read_text().splitlines()] if hits.exists() else []
+        entries=sorted({name for pid,name in rows if name.startswith("web_sources_")})
+        if not entries: raise ValueError("No runtime source K calls")
+        return len(set(pid for pid,name in rows)),entries
+    hits.unlink(missing_ok=True)
+    # Negative control. Stock bodies can pass the same library assertions,
+    # but must fail the exact gate used by all the K-backed suites below.
+    stock=dict(cfg)
+    del stock['RUSTC_WRAPPER']
+    out=run('cargo','test','--offline','--locked','--config',
+            'profile.test.package.exact-static-web.codegen-units=28',*commands[0],cwd=root,env=stock)
+    stage['stock_passed']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',out)))
+    assert stage['stock_passed']>0
+    try: witnessed()
+    except ValueError as error: stage['bypass_refused']=str(error)
+    else: raise AssertionError("stock passed the K gate")
     for args in commands:
         hits.unlink(missing_ok=True)
         out=run('cargo','test','--offline','--locked','--no-fail-fast','--config',
                 'profile.test.package.exact-static-web.codegen-units=29',*args,cwd=root,env=cfg)
-        witnesses=len(hits.read_text().splitlines()) if hits.exists() else 0
+        witnesses,entries=witnessed()
+        stage['entries'].append(entries)
         stage['processes_in_k'].append(witnesses)
         assert witnesses>0, 'No runtime K calls in '+str(args)
         counts=re.findall(r'test result: ok. (\d+) passed',out)
@@ -93,7 +132,7 @@ def integrate(root,work,run,stage):
         stage['suites'].extend(re.findall(r'test result: ok\. .*?filtered out',out))
         stage['passes'].append(sum(map(int,counts)))
         print('passed',stage['passes'][-1],flush=True)
-    assert stage['passes'][:2]==[41,44]
+    assert stage['passes'][0]==stage['stock_passed']
     stage['passed']=sum(stage['passes'])
 
 def harvest(root,work,run):
@@ -112,5 +151,5 @@ def harvest(root,work,run):
     out=run('cargo','test','--offline','--locked','--config',
         'profile.test.package.exact-static-web.codegen-units=30','-p','exact-static-web',
         '--lib','capture_source_vectors',cwd=root,env=cfg)
-    assert '1 passed' in out
+    assert target.stat().st_size>0
     return target.read_text()

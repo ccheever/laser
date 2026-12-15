@@ -1,25 +1,5 @@
 use web_sources_abi as k;
 
-// A per-process witness prevents a cached stock executable from counting.
-fn witnessed() {
-    static FIRST: std::sync::Once = std::sync::Once::new();
-    FIRST.call_once(|| {
-        if let Some(path) = std::env::var_os("WEB_SOURCES_HIT") {
-            use std::io::Write;
-            writeln!(
-                std::fs::OpenOptions::new()
-                    .create(true)
-                    .append(true)
-                    .open(path)
-                    .unwrap(),
-                "{}",
-                std::process::id()
-            )
-            .unwrap();
-        }
-    });
-}
-
 // Adapt the vendored K plan reader to the expression owner's opcode API.
 struct Instruction {
     pc: usize,
@@ -55,7 +35,6 @@ fn write_k(
     let mut buf = vec![0; size.max(128)];
     loop {
         let n = call(&mut buf).expect("K emission trapped");
-        witnessed();
         if n == -1 {
             buf.resize(buf.len().checked_mul(2).unwrap(), 0);
             continue;
@@ -801,7 +780,6 @@ pub(crate) fn omit_unread_viewport(plan: &mut exact_plan::Plan) {
     let mut map = vec![0; platforms.len()];
     let count = k::web_sources_omit_unread_viewport(&platforms, &refs, &pages, &mut map).unwrap();
     assert!(count >= 0);
-    witnessed();
     positions.sort_unstable();
     positions.dedup();
     if !positions.is_empty() {

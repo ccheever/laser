@@ -5,6 +5,9 @@ pub(crate) fn order_gates(plan: &Plan, head: &mut String, runtime: String) -> Ch
         .into_iter()
         .map(|i| u32::try_from(i).unwrap())
         .collect::<Vec<_>>();
+    if !k::web_sources_order_needed(&order).unwrap() {
+        return Ok(runtime);
+    }
     let flag = keyed(plan) as u8;
     let apply = |s: &str, part| {
         write_k(s.len(), |out| {
@@ -63,8 +66,9 @@ fn projection_checks(plan: &Plan, resource: exact_plan::ResourcesId) -> String {
             &plan.code, true, i as u32, &rows, &pages, &resources, &types, &fields, &mut v,
         )
         .unwrap();
-        assert!(found <= 1);
-        if found == 1 {
+        let action = k::web_sources_view(found as i64, v[0], resource.0).unwrap();
+        assert!(action >= 0);
+        if action == 1 {
             let max = plan.list_maximum(derive.ty);
             views.extend([v[0], v[1], max.is_some() as u32, max.map_or(0, |m| m.get())]);
         }
@@ -83,39 +87,52 @@ pub(crate) fn row(plan: &Plan, page: &exact_plan::ResourcePagesRow) -> Checked<S
         return Err(write_k(128, |out| k::web_sources_error(id, out))?);
     }
     let elem = TypesId(id as u32);
-    let gate = gates(plan, row)?.into_iter().next().unwrap_or_default();
-    let checks = projection_checks(plan, page.resource);
-    let query = request_expr(plan, page.query_key_expr)?;
-    let next = request_expr(plan, page.next_expr)?;
-    let app = crate::app_data::esm::resource(plan, row);
-    let (source, args, origin, input) = if app {
-        (
-            0,
-            crate::app_data::esm::arguments(plan, row)?,
-            "",
-            "v".to_owned(),
-        )
-    } else {
-        let i = source_index(plan, name, true)?;
-        let f = &plan.fetches[i];
-        (
-            i as u32,
-            arguments(plan, row)?,
-            plan.str(f.origin),
-            selected(plan, f.pointer, "v"),
-        )
-    };
-    let decode = decode_reply(plan, elem, &input, Some(plan.str(row.name)), true)?;
-    let decode = crate::admission::auth::seen(plan, row, decode);
+    let mut gate = None;
+    let (mut checks, mut query, mut next, mut args, mut input, mut decode) = (
+        String::new(),
+        String::new(),
+        String::new(),
+        String::new(),
+        String::new(),
+        String::new(),
+    );
+    let (mut app, mut source, mut origin, mut done) = (false, 0, "", 0);
+    loop {
+        let action = k::web_sources_page_step(done, app).unwrap();
+        match action {
+            1 => gate = gates(plan, row)?.into_iter().next(),
+            2 => checks = projection_checks(plan, page.resource),
+            3 => query = request_expr(plan, page.query_key_expr)?,
+            4 => next = request_expr(plan, page.next_expr)?,
+            5 => app = crate::app_data::esm::resource(plan, row),
+            6 => source = source_index(plan, name, true)?,
+            7 => args = arguments(plan, row)?,
+            8 => {
+                let f = &plan.fetches[source];
+                origin = plan.str(f.origin);
+                input = selected(plan, f.pointer, &write_k(1, k::web_sources_reply_input)?);
+            }
+            9 => {
+                args = crate::app_data::esm::arguments(plan, row)?;
+                input = write_k(1, k::web_sources_reply_input)?;
+            }
+            10 => decode = decode_reply(plan, elem, &input, Some(plan.str(row.name)), true)?,
+            11 => decode = crate::admission::auth::seen(plan, row, decode),
+            12 => break,
+            _ => unreachable!(),
+        }
+        done = action as u8;
+    }
     write_k(1024, |out| {
         k::web_sources_paginated_row(
             page.max_pages as u32,
-            source,
+            source as u32,
             app as u8,
+            gate.is_some(),
             name.as_bytes(),
             origin.as_bytes(),
             checks.as_bytes(),
-            gate.as_bytes(),
+            gate.as_deref().unwrap_or_default().as_bytes(),
             query.as_bytes(),
             args.as_bytes(),
             next.as_bytes(),
