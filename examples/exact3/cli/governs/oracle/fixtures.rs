@@ -438,6 +438,64 @@ pub fn harvest() {
         f.targets_or_error();
     }
     {
+        // kmutate on tree.lsrk: the ignore lists (op 6), walking a path that
+        // is a file or absent, ls-files names with spaces, and a root inside
+        // a work tree below its top, ignored or not.
+        for text in [
+            Some("/\n*\n*/\nname/\n!x\n#c\na*b\na?b\na[b\nok\n*.tmp\n*a/b\n*a?\n*a[\n*!x\n*#y\n  spaced  \nx/y\n"),
+            None,
+        ] {
+            let mut f = Fixture::new(&[]);
+            if let Some(text) = text {
+                f.add(".gitignore", text);
+            }
+            let (names, suffixes, _) = crate::stock_tree::oracle_ignore(&f.dir, "");
+            f.emit(6, json!(null), json!({"names": names, "suffixes": suffixes}));
+        }
+        {
+            let mut f = Fixture::new(&[]);
+            f.add_bytes(".gitignore", b"\xff\nfoo\n");
+            let (names, suffixes, _) = crate::stock_tree::oracle_ignore(&f.dir, "");
+            f.emit(6, json!(null), json!({"names": names, "suffixes": suffixes}));
+        }
+        let mut f = Fixture::new(&[
+            (".gitignore", "ign/\n"),
+            ("a.rs", ""),
+            (" lead.txt", ""),
+            ("trail .txt", ""),
+            ("sub/b.rs", ""),
+            ("sub/ c .rs", ""),
+            ("ign/d.rs", ""),
+        ]);
+        f.listing("a.rs");
+        f.listing("missing");
+        let git = |dir: &Path, args: &[&str]| Command::new("git").current_dir(dir).args(args).output().unwrap();
+        assert!(git(&f.dir, &["init", "-q"]).status.success());
+        let ls = |dir: &Path| {
+            let out = git(dir, &["--literal-pathspecs", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "."]);
+            String::from_utf8(out.stdout).unwrap()
+        };
+        f.files[".git"] = json!(ls(&f.dir));
+        f.listing("");
+        for sub in ["sub", "ign"] {
+            let dir = f.dir.join(sub);
+            let prefix = git(&dir, &["rev-parse", "--show-prefix"]);
+            let ignored = git(&dir, &["check-ignore", "-q", "."]);
+            let files: serde_json::Map<String, Value> = f.files.as_object().unwrap().iter()
+                .filter_map(|(k, v)| k.strip_prefix(&format!("{sub}/")).map(|k| (k.to_string(), v.clone())))
+                .collect();
+            let listing = tree::files(&dir, "");
+            println!("{}", json!(["trace", {
+                "files": files,
+                "git": {
+                    "prefix": [prefix.status.code().unwrap(), String::from_utf8(prefix.stdout).unwrap()],
+                    "ignored": ignored.status.code().unwrap(),
+                    "ls": ls(&dir),
+                },
+                "ops": [[5, ""]]}, {"files": listing.files, "source": listing.source}]));
+        }
+    }
+    {
         // kmutate on checks.lsrk: target selection flags, a missing or
         // harness-less bin, manifests that do not parse, and the targets
         // cache, which keeps what it read when a file later changes.
