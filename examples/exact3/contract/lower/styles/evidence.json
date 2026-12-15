@@ -3026,7 +3026,10 @@
     "commands": [
       "laser verify styles.lsrk --lean",
       "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (each test)",
+      "node oracle/wasm.js 1421"
     ],
     "source_sha256": "745531567c03e85d9dd57380930d8382bae1d2284968ff0c6966f05e8bbf6dde",
     "vectors_sha256": "2117a84f1174119f1821cff0007b6542d2145a4f464c0922f3e4599755fb21ac",
@@ -3035,7 +3038,12 @@
     "tests": 87,
     "vectors": {
       "class_check": 854
-    }
+    },
+    "full_tests": 1421,
+    "full_vectors": 21872,
+    "wasm_tests": 1421,
+    "wasm_approved": 25650,
+    "wasm_residual": 2194
   },
   "index": {
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
