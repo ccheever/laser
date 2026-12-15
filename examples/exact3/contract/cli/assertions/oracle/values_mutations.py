@@ -66,3 +66,7 @@ mutations += [
     ('list_offset','let start=p+5','let start=p+4'),
     ('lease_id','return id-1','return id'),
 ]
+mutations += [
+    ('scenario_dispatch','tag: op-1,index:,value: handle','tag: op,index:,value: handle'),
+    ('scenario_id','if code==1: id=3','if code==1: id=2'),
+]

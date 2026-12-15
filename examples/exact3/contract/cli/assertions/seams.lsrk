@@ -1,0 +1,102 @@
+from "scenario.lsrk" import CliScenarioCell, CliPureScenario, cli_scenario_new, cli_scenario_add, cli_scenario_find, cli_scenario_action, cli_scenario_recompute, cli_scenario_next, cli_scenario_derived, cli_scenario_publish
+from "scenario_scope.lsrk" import CliPureQuery, CliPureAnswer, cli_scenario_dispatch
+from "shared.lsrk" import CliCompileError
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
+
+// The provider lends name/owner/code triples, slots first. An arena
+// cannot outlive one VM callback. Only K reads the saved phase, cursor,
+// write mask, staged handles and committed handles between callbacks.
+// Words 2.. are also the compacting selection for cli_payload_snapshot.
+const CLI_ABSENT: u32=4294967295
+
+@export_abi
+pub fn cli_machine(op, count, index, argument: u32, pc: u64, ok: bool, plan, args: Slice[u32], edit saved: Slice[u32], edit answer: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let n=plan.len/3
+	if plan.len%3!=0 or count>n or saved.len<4 or n>(saved.len-4)/3 or answer.len<4: return false
+	var slots: Arena[CliScenarioCell]=arena_new(0)
+	var derives: Arena[CliScenarioCell]=arena_new(0)
+	var state=cli_scenario_new(0)
+	if op!=0:
+		state.phase=saved[0]
+		state.next=saved[1]
+	for i in 0..<n:
+		let name=plan[3*i]
+		let owner=plan[3*i+1]
+		let code=plan[3*i+2]
+		if name==CLI_ABSENT: return false
+		var value=i
+		if i>=count: value=CLI_ABSENT
+		if op!=0: value=saved[4+2*n+i]
+		if i<count:
+			if not cli_scenario_add(edit cells: slots,name:,owner:,code:,initial: value): return false
+			if op!=0:
+				var slot=slots.at(i)
+				slot.allowed=saved[4+i]!=0
+				slot.staged=saved[4+n+i]
+				slots[i]=slot
+		else:
+			if not cli_scenario_add(edit cells: derives,name:,owner:,code:,initial: value): return false
+			if op!=0:
+				var derive=derives.at(i-count)
+				derive.staged=saved[4+n+i]
+				derives[i-count]=derive
+	var reply=CliPureAnswer(status: 0,index: index,value: CLI_ABSENT,pc: pc)
+	if op>=1 and op<=6:
+		var handle: u32=0
+		if op==6 and index<count: handle=n+index
+		let query=CliPureQuery(tag: op-1,index:,value: handle,pc:)
+		reply=cli_scenario_dispatch(state:,query:,edit slots:,derives:,params: args)
+	if op==7 and not cli_scenario_action(edit state:,edit slots:,writes: args,expected: index,actual: argument,conforms: ok): return false
+	if op==8:
+		if not cli_scenario_recompute(edit state:,edit derives:,success: ok,conforms: argument!=0): reply.status=1
+	if op==9: reply.value=cli_scenario_next(edit state:,derives:)
+	if op==10:
+		if index>=derives.len or not cli_scenario_derived(edit state:,edit derives:,index:,value: n+count+index,conforms: ok): reply.status=1
+		else: reply.value=n+count+index
+	if op==11 and not cli_scenario_publish(edit state:,edit slots:,edit derives:): return false
+	if op==12: reply.value=cli_scenario_find(slots,index)
+	if op==13: reply.value=cli_scenario_find(derives,index)
+	if op==14:
+		if state.phase!=1 or index>=slots.len: return false
+		reply.value=slots.at(index).staged
+	if op>14: return false
+	saved[0]=state.phase
+	saved[1]=state.next
+	saved[2]=n
+	saved[3]=1
+	for i in 0..<n:
+		var row=CliScenarioCell(name: 0,owner: 0,code: 0,value: 0,staged: 0,allowed: false)
+		if i<count: row=slots.at(i)
+		else: row=derives.at(i-count)
+		saved[4+i]=0
+		if row.allowed: saved[4+i]=1
+		saved[4+n+i]=row.staged
+		saved[4+2*n+i]=row.value
+		if op==11:
+			// A non-executable derive retains an unused Unit payload.
+			if row.value==CLI_ABSENT: saved[4+n+i]=i
+			else: saved[4+2*n+i]=i
+	answer[0]=as_u64(reply.status)
+	answer[1]=as_u64(reply.index)
+	answer[2]=as_u64(reply.value)
+	answer[3]=reply.pc
+	return true
+
+// The diagnostics borrow IDs for the caller's span and message tables.
+// Phase 1 denotes assert. IDs 1..4 are failed, eval, budget, state.
+@export_abi
+pub fn cli_report(kind, code, span, message, limit: u32, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if span==CLI_ABSENT or message==CLI_ABSENT: return false
+	var id=code
+	if kind!=0: return false
+	if kind==0:
+		id=4
+		if code==1: id=3
+		if code==3 or code==5 or code==7 or code==8: id=2
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows,limit)
+	let row=cli_diagnostic(phase: 1,id:,message:,span:,file: CLI_ABSENT,related: 0)
+	if not cli_diagnostic_push(edit rows:,batch:,row:): return false
+	return cli_diagnostic_write(rows:,batch:,index: 0,edit dst:)

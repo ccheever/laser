@@ -1,0 +1,66 @@
+fn cli_test_request(op, index, arg, status, value: u32, accept: bool, plan, args: Slice[u32], edit state: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var answer: FixedArray[u64,4]=fixed_new()
+	if not cli_machine(op:,count: 1,index:,argument: arg,pc: 4294967299,ok: accept,plan:,args:,edit saved: state,edit answer: answer.as_mut_slice()): return false
+	return answer[0]==as_u64(status) and answer[1]==as_u64(index) and answer[2]==as_u64(value) and answer[3]==4294967299
+
+pub fn test_cli_transaction_cells() -> bool:
+	facets no_gc, fuel
+	var spec: FixedArray[u32,9]=fixed_new()
+	var args: FixedArray[u32,1]=fixed_new()
+	var state: FixedArray[u32,13]=fixed_new()
+	let none: u32=4294967295
+	spec[0]=10
+	spec[1]=none
+	spec[3]=11
+	spec[4]=none
+	spec[5]=77
+	spec[6]=11
+	spec[7]=1
+	let plan=spec.as_slice()
+	for turn in 0..<4:
+		if turn==0:
+			if not cli_test_request(op: 0,index: 0,arg: 0,status: 0,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if state[0]!=3: return false
+		else:
+			if not cli_test_request(op: 7,index: 1,arg: 1,status: 0,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 6,index: 0,arg: 0,status: 0,value: 3,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 6,index: 1,arg: 0,status: 4,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 1,index: 0,arg: 0,status: 0,value: 0,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 14,index: 0,arg: 0,status: 0,value: 3,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 2,index: 0,arg: 0,status: 0,value: 1,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 5,index: 0,arg: 0,status: 0,value: 0,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 5,index: 1,arg: 0,status: 3,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if turn==1:
+			if not cli_test_request(op: 8,index: 0,arg: 0,status: 1,value: none,accept: false,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			continue
+		if not cli_test_request(op: 8,index: 0,arg: 1,status: 0,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if not cli_test_request(op: 9,index: 0,arg: 0,status: 0,value: 0,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if not cli_test_request(op: 2,index: 0,arg: 0,status: 1,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if turn==2:
+			if not cli_test_request(op: 10,index: 0,arg: 0,status: 1,value: none,accept: false,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			continue
+		if not cli_test_request(op: 10,index: 0,arg: 0,status: 0,value: 4,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if not cli_test_request(op: 2,index: 0,arg: 0,status: 0,value: 4,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if not cli_test_request(op: 9,index: 0,arg: 0,status: 0,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if not cli_test_request(op: 11,index: 0,arg: 0,status: 0,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if state[0]!=0 or state[1]!=0 or state[2]!=3 or state[3]!=1 or state[8]!=4 or state[9]!=2: return false
+	if state[7]!=3: return false
+	if not cli_test_request(op: 12,index: 10,arg: 0,status: 0,value: 0,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+	if not cli_test_request(op: 13,index: 11,arg: 0,status: 0,value: 1,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+	if not cli_test_request(op: 3,index: 0,arg: 0,status: 0,value: 77,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+	if not cli_test_request(op: 4,index: none,arg: 0,status: 0,value: 0,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+	return cli_test_request(op: 4,index: 0,arg: 0,status: 2,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice())
+
+pub fn test_cli_report_capacity() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,6]=fixed_new()
+	if cli_report(kind: 0,code: 1,span: 0,message: 0,limit: 0,edit dst: dst.as_mut_slice()): return false
+	if cli_report(kind: 0,code: 1,span: 0,message: 0,limit: 1,edit dst: dst.as_mut_slice().tail_mut(1)): return false
+	for i in 1..<12:
+		if not cli_report(kind: 0,code: i,span: 10,message: 20,limit: 1,edit dst: dst.as_mut_slice()): return false
+		var id: u32=4
+		if i==1: id=3
+		if i==3 or i==5 or i==7 or i==8: id=2
+		if dst[0]!=1 or dst[1]!=id or dst[2]!=20 or dst[3]!=10 or dst[4]!=4294967295 or dst[5]!=0: return false
+	return true

@@ -2,7 +2,18 @@
 
 ## For the lead
 
-No change requested to shared.lsrk. The exported functions here are
+The assertions group now imports shared/scenario.lsrk and
+shared/scenario_scope.lsrk. The six query tags are sufficient.
+CliScenarioCell.allowed is bool, so the compiler rejects a direct
+exported slice with LSR1003. See repro/rows/allowed.lsrk. To persist
+the arenas between borrowed evaluator calls without rebuilding them,
+please provide an ABI-safe read/write bridge for the cells, including
+the allowed bit and staged value, or a numeric allowed field.
+For now K stores the phase, cursor and value selections in a word loan
+between calls. The VM still needs the actual typed plan, executable
+steps, trap conversion and Value::conforms. The checked one-use
+wrapper provider is still missing.
+The exported functions here are
 scalar queries, synchronous writers and request cursors over borrowed
 evaluator and syntax data. They can run independently. The whole-plan passes in PLAN.md still
 need their checked-file and plan producers. Treat cli_eval_scenarios as

@@ -47,6 +47,9 @@ def run(level,name,args,cwd=work,mutant=False,env=None):
         skipped=name[len('skip_'):]
         ok=p.returncode!=0 and 'early return '+skipped+'\n' in s and 'panicked at' in s
         entry['refused']=ok
+    if name.startswith('replace_cli_'):
+        ok=p.returncode!=0 and 'changed answer '+name[8:]+'\n' in s and 'panicked at' in s
+        entry['refused']=ok
     if name.startswith(('omit_cli_','omit_cl_')):
         skipped=name[len('omit_'):]
         ok=(p.returncode!=0 and 'omitted '+skipped+'\n' in s
@@ -69,8 +72,10 @@ def prepare():
     for p in (root/'vendor/base').glob('*.lsrk'):
         assert p.read_bytes()==(latest/p.name).read_bytes(),p.name
         shutil.copyfile(p,work/p.name)
+    from join import stage_shared
+    stage_shared(root,work)
     shutil.copyfile(root/'payload_rows.lsrk',work/'payload_rows.lsrk')
-    for p in ('leases_test.lsrk','links_test.lsrk','adapter/payload.rs','payload.js','payload_test.lsrk','selection_test.lsrk','matches_test.lsrk','adapter/refs_input.rs','turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
+    for p in ('seams_test.lsrk','leases_test.lsrk','links_test.lsrk','adapter/payload.rs','payload.js','payload_test.lsrk','selection_test.lsrk','matches_test.lsrk','adapter/refs_input.rs','turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
         shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)
@@ -232,6 +237,9 @@ def differential(source):
         report['rungs']['2'][-1].update(seed=match[1],iterations=int(match[2]),short=int(match[3]))
     for number,name in enumerate(report['bindings'],1):
         run(2,'skip_'+name,['./harvest','generated','128',str(number)])
+    from skip import REPLACEMENTS
+    for number,name in enumerate(REPLACEMENTS,1001):
+        run(2,'replace_'+name,['./harvest','generated','128',str(number)])
     wasm(source)
     from values_mutations import mutations
     for name,before,after in mutations:
