@@ -1,0 +1,1384 @@
+file	line	class	was	became	result	source
+themes/account.lsrk	6	3	0	1	refused	var reported: u32=0
+themes/account.lsrk	7	3	0	1	refused	var i: u32=0
+themes/account.lsrk	8	1	<	<=	refused	while i<labels.len:
+themes/account.lsrk	8	1	i<labels.len	false	refused	while i<labels.len:
+themes/account.lsrk	10	1	not	(removed)	refused	"if not shad or not forma_equal(a: labels.tail(i+4).take(n),b: b""(derived)""): reported+=1"
+themes/account.lsrk	10	1	"not shad or not forma_equal(a: labels.tail(i+4).take(n),b: b""(derived)"")"	false	refused	"if not shad or not forma_equal(a: labels.tail(i+4).take(n),b: b""(derived)""): reported+=1"
+themes/account.lsrk	10	1	"not shad or not forma_equal(a: labels.tail(i+4).take(n),b: b""(derived)"")"	true	refused	"if not shad or not forma_equal(a: labels.tail(i+4).take(n),b: b""(derived)""): reported+=1"
+themes/account.lsrk	10	1	not	(removed)	refused	"if not shad or not forma_equal(a: labels.tail(i+4).take(n),b: b""(derived)""): reported+=1"
+themes/account.lsrk	10	1	or	and	refused	"if not shad or not forma_equal(a: labels.tail(i+4).take(n),b: b""(derived)""): reported+=1"
+themes/account.lsrk	10	2	+	-	refused	"if not shad or not forma_equal(a: labels.tail(i+4).take(n),b: b""(derived)""): reported+=1"
+themes/account.lsrk	10	3	4	5	refused	"if not shad or not forma_equal(a: labels.tail(i+4).take(n),b: b""(derived)""): reported+=1"
+themes/account.lsrk	10	3	1	0	refused	"if not shad or not forma_equal(a: labels.tail(i+4).take(n),b: b""(derived)""): reported+=1"
+themes/account.lsrk	10	3	1	2	refused	"if not shad or not forma_equal(a: labels.tail(i+4).take(n),b: b""(derived)""): reported+=1"
+themes/account.lsrk	10	3	4	3	refused	"if not shad or not forma_equal(a: labels.tail(i+4).take(n),b: b""(derived)""): reported+=1"
+themes/account.lsrk	11	2	+	-	refused	i+=4+n
+themes/account.lsrk	11	3	4	5	refused	i+=4+n
+themes/account.lsrk	11	3	4	3	refused	i+=4+n
+themes/account.lsrk	12	2	+	-	refused	return as_u64(colours+other-moved)|(as_u64(reported)<<32)
+themes/account.lsrk	12	2	<<	>>	refused	return as_u64(colours+other-moved)|(as_u64(reported)<<32)
+themes/account.lsrk	12	2	|	&	refused	return as_u64(colours+other-moved)|(as_u64(reported)<<32)
+themes/account.lsrk	12	2	-	+	refused	return as_u64(colours+other-moved)|(as_u64(reported)<<32)
+themes/account.lsrk	12	3	32	31	refused	return as_u64(colours+other-moved)|(as_u64(reported)<<32)
+themes/account.lsrk	12	3	32	33	refused	return as_u64(colours+other-moved)|(as_u64(reported)<<32)
+themes/astryx.lsrk	2	1	"forma_xprefix(s: s,w: b""background-"")"	false	refused	"if forma_xprefix(s: s,w: b""background-""): return forma_tname(prefix:,kind: b""colour"",group: b""surface"",rest: s.tail(11),split: false,edit dst:)"
+themes/astryx.lsrk	3	1	"forma_xprefix(s: s,w: b""text-"")"	true	refused	"if forma_xprefix(s: s,w: b""text-""): return forma_tname(prefix:,kind: b""colour"",group: b""text"",rest: s.tail(5),split: false,edit dst:)"
+themes/astryx.lsrk	3	1	false	true	refused	"if forma_xprefix(s: s,w: b""text-""): return forma_tname(prefix:,kind: b""colour"",group: b""text"",rest: s.tail(5),split: false,edit dst:)"
+themes/astryx.lsrk	5	1	false	true	refused	"if forma_xprefix(s: s,w: b""syntax-""): return forma_tname(prefix:,kind: b""colour"",group: b""syntax"",rest: s.tail(7),split: false,edit dst:)"
+themes/astryx.lsrk	6	1	"forma_xprefix(s: s,w: b""border-"")"	true	refused	"if forma_xprefix(s: s,w: b""border-""): return forma_tname(prefix:,kind: b""colour"",group: b""border"",rest: s.tail(7),split: false,edit dst:)"
+themes/astryx.lsrk	6	1	false	true	refused	"if forma_xprefix(s: s,w: b""border-""): return forma_tname(prefix:,kind: b""colour"",group: b""border"",rest: s.tail(7),split: false,edit dst:)"
+themes/astryx.lsrk	7	1	false	true	refused	"if forma_xprefix(s: s,w: b""overlay-""): return forma_tname(prefix:,kind: b""colour"",group: b""overlay"",rest: s.tail(8),split: false,edit dst:)"
+themes/astryx.lsrk	7	1	"forma_xprefix(s: s,w: b""overlay-"")"	true	refused	"if forma_xprefix(s: s,w: b""overlay-""): return forma_tname(prefix:,kind: b""colour"",group: b""overlay"",rest: s.tail(8),split: false,edit dst:)"
+themes/astryx.lsrk	7	1	"forma_xprefix(s: s,w: b""overlay-"")"	false	refused	"if forma_xprefix(s: s,w: b""overlay-""): return forma_tname(prefix:,kind: b""colour"",group: b""overlay"",rest: s.tail(8),split: false,edit dst:)"
+themes/astryx.lsrk	8	1	"forma_xprefix(s: s,w: b""data-"")"	true	refused	"if forma_xprefix(s: s,w: b""data-""): return forma_tname(prefix:,kind: b""colour"",group: b""data"",rest: s.tail(5),split: true,edit dst:)"
+themes/astryx.lsrk	8	1	true	false	refused	"if forma_xprefix(s: s,w: b""data-""): return forma_tname(prefix:,kind: b""colour"",group: b""data"",rest: s.tail(5),split: true,edit dst:)"
+themes/astryx.lsrk	12	1	"forma_xprefix(s:,w: b""--color-"")"	true	refused	"if forma_xprefix(s:,w: b""--color-""): return forma_tac(s: s.tail(8),prefix:,edit dst:)"
+themes/astryx.lsrk	13	1	"forma_equal(a: s,b: b""--focus-outline-color"")"	true	refused	"if forma_equal(a: s,b: b""--focus-outline-color""): return forma_tname(prefix:,kind: b""colour"",group: b""focus"",rest: b""outline"",split: false,edit dst:)"
+themes/astryx.lsrk	13	1	"forma_equal(a: s,b: b""--focus-outline-color"")"	false	refused	"if forma_equal(a: s,b: b""--focus-outline-color""): return forma_tname(prefix:,kind: b""colour"",group: b""focus"",rest: b""outline"",split: false,edit dst:)"
+themes/astryx.lsrk	14	1	"forma_xprefix(s:,w: b""--duration-"")"	false	refused	"if forma_xprefix(s:,w: b""--duration-""):"
+themes/astryx.lsrk	16	1	or	and	refused	"if rest.len>=4 and (rest.eq_at(rest.len-4,b""-min"") or rest.eq_at(rest.len-4,b""-max"")):"
+themes/astryx.lsrk	19	1	"forma_xprefix(s: s,w: b""--spacing-"")"	true	refused	"if forma_xprefix(s: s,w: b""--spacing-""): return forma_tname(prefix:,kind: b""length"",group: b""space"",rest: s.tail(10),split: false,edit dst:)"
+themes/astryx.lsrk	20	1	"forma_xprefix(s: s,w: b""--radius-"")"	true	refused	"if forma_xprefix(s: s,w: b""--radius-""): return forma_tname(prefix:,kind: b""length"",group: b""radius"",rest: s.tail(9),split: false,edit dst:)"
+themes/astryx.lsrk	20	1	false	true	refused	"if forma_xprefix(s: s,w: b""--radius-""): return forma_tname(prefix:,kind: b""length"",group: b""radius"",rest: s.tail(9),split: false,edit dst:)"
+themes/astryx.lsrk	22	1	"forma_xprefix(s: s,w: b""--shadow-inset-"")"	true	refused	"if forma_xprefix(s: s,w: b""--shadow-inset-""): return forma_tname(prefix:,kind: b""box-shadow (inset)"",group: b""ring"",rest: s.tail(15),split: false,edit dst:)"
+themes/astryx.lsrk	22	1	false	true	refused	"if forma_xprefix(s: s,w: b""--shadow-inset-""): return forma_tname(prefix:,kind: b""box-shadow (inset)"",group: b""ring"",rest: s.tail(15),split: false,edit dst:)"
+themes/astryx.lsrk	23	1	false	true	refused	"if forma_xprefix(s: s,w: b""--shadow-""): return forma_tname(prefix:,kind: b""box-shadow"",group: b""shadow"",rest: s.tail(9),split: false,edit dst:)"
+themes/astryx.lsrk	23	1	"forma_xprefix(s: s,w: b""--shadow-"")"	true	refused	"if forma_xprefix(s: s,w: b""--shadow-""): return forma_tname(prefix:,kind: b""box-shadow"",group: b""shadow"",rest: s.tail(9),split: false,edit dst:)"
+themes/astryx.lsrk	24	1	"forma_xprefix(s: s,w: b""--ease-"")"	false	refused	"if forma_xprefix(s: s,w: b""--ease-""): return forma_tname(prefix:,kind: b""easing"",group: b""ease"",rest: s.tail(7),split: false,edit dst:)"
+themes/astryx.lsrk	25	1	false	true	refused	"if forma_xprefix(s: s,w: b""--font-family-""): return forma_tname(prefix:,kind: b""family"",group: b""family"",rest: s.tail(14),split: false,edit dst:)"
+themes/astryx.lsrk	26	1	false	true	refused	"if forma_xprefix(s: s,w: b""--font-size-""): return forma_tname(prefix:,kind: b""length"",group: b""font-size"",rest: s.tail(12),split: false,edit dst:)"
+themes/astryx.lsrk	27	1	"forma_xprefix(s: s,w: b""--font-weight-"")"	true	refused	"if forma_xprefix(s: s,w: b""--font-weight-""): return forma_tname(prefix:,kind: b""number"",group: b""weight"",rest: s.tail(14),split: false,edit dst:)"
+themes/astryx.lsrk	27	1	"forma_xprefix(s: s,w: b""--font-weight-"")"	false	refused	"if forma_xprefix(s: s,w: b""--font-weight-""): return forma_tname(prefix:,kind: b""number"",group: b""weight"",rest: s.tail(14),split: false,edit dst:)"
+themes/astryx.lsrk	27	1	false	true	refused	"if forma_xprefix(s: s,w: b""--font-weight-""): return forma_tname(prefix:,kind: b""number"",group: b""weight"",rest: s.tail(14),split: false,edit dst:)"
+themes/astryx.lsrk	28	1	"forma_xprefix(s:,w: b""--text-"")"	false	refused	"if forma_xprefix(s:,w: b""--text-""):"
+themes/astryx.lsrk	28	1	"forma_xprefix(s:,w: b""--text-"")"	true	refused	"if forma_xprefix(s:,w: b""--text-""):"
+themes/astryx.lsrk	33	1	or	and	refused	"if forma_equal(a: part,b: b""-size"") or forma_equal(a: part,b: b""-weight"") or forma_equal(a: part,b: b""-leading""): n=dash"
+themes/astryx.lsrk	33	1	"forma_equal(a: part,b: b""-size"") or forma_equal(a: part,b: b""-weight"") or forma_equal(a: part,b: b""-leading"")"	true	refused	"if forma_equal(a: part,b: b""-size"") or forma_equal(a: part,b: b""-weight"") or forma_equal(a: part,b: b""-leading""): n=dash"
+themes/astryx.lsrk	33	1	"forma_equal(a: part,b: b""-size"") or forma_equal(a: part,b: b""-weight"") or forma_equal(a: part,b: b""-leading"")"	false	refused	"if forma_equal(a: part,b: b""-size"") or forma_equal(a: part,b: b""-weight"") or forma_equal(a: part,b: b""-leading""): n=dash"
+themes/astryx.lsrk	35	1	false	true	SURVIVED	"if forma_equal(a: s,b: b""--border-width""): return forma_tname(prefix:,kind: b""length"",group: b""border"",rest: b""width"",split: false,edit dst:)"
+themes/astryx.lsrk	36	1	"forma_equal(a: s,b: b""--focus-outline-width"")"	false	refused	"if forma_equal(a: s,b: b""--focus-outline-width""): return forma_tname(prefix:,kind: b""length"",group: b""focus"",rest: b""outline-width"",split: false,edit dst:)"
+themes/astryx.lsrk	36	1	"forma_equal(a: s,b: b""--focus-outline-width"")"	true	refused	"if forma_equal(a: s,b: b""--focus-outline-width""): return forma_tname(prefix:,kind: b""length"",group: b""focus"",rest: b""outline-width"",split: false,edit dst:)"
+themes/astryx.lsrk	37	1	"forma_equal(a: s,b: b""--focus-outline-offset"")"	false	refused	"if forma_equal(a: s,b: b""--focus-outline-offset""): return forma_tname(prefix:,kind: b""length"",group: b""focus"",rest: b""outline-offset"",split: false,edit dst:)"
+themes/astryx.lsrk	37	1	"forma_equal(a: s,b: b""--focus-outline-offset"")"	true	refused	"if forma_equal(a: s,b: b""--focus-outline-offset""): return forma_tname(prefix:,kind: b""length"",group: b""focus"",rest: b""outline-offset"",split: false,edit dst:)"
+themes/astryx.lsrk	38	1	"forma_equal(a: s,b: b""--focus-outline-style"")"	true	refused	"if forma_equal(a: s,b: b""--focus-outline-style""): return forma_twhy(s: b""no Forma kind: a line style"",edit dst:)"
+themes/axis.lsrk	7	1	<	<=	refused	for i in 0..<count: tab[3*i+2]=0
+themes/axis.lsrk	15	1	s.read_u32_le(t)==0	true	refused	if s.read_u32_le(t)==0: continue
+themes/axis.lsrk	18	1	==	!=	refused	if slot==FORMA_SHORT: return slot
+themes/axis.lsrk	18	1	slot==FORMA_SHORT	false	SURVIVED	if slot==FORMA_SHORT: return slot
+themes/axis.lsrk	19	1	tab[slot+2]!=0	true	refused	if tab[slot+2]!=0: continue
+themes/axis.lsrk	19	1	tab[slot+2]!=0	false	refused	if tab[slot+2]!=0: continue
+themes/axis.lsrk	20	1	size>=count/2	false	refused	if size>=count/2: return FORMA_SHORT
+themes/axis.lsrk	20	1	size>=count/2	true	refused	if size>=count/2: return FORMA_SHORT
+themes/axis.lsrk	36	1	<	<=	refused	for i in 0..<have:
+themes/axis.lsrk	37	1	i!=0	false	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"" | "")"
+themes/axis.lsrk	37	1	!=	==	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"" | "")"
+themes/axis.lsrk	37	1	i!=0	true	refused	"if i!=0: p=forma_add(edit dst:,pos: p,s: b"" | "")"
+themes/axis.lsrk	40	1	add	false	refused	if add:
+themes/axis.lsrk	41	1	!=	==	refused	"if have!=0: p=forma_add(edit dst:,pos: p,s: b"" | "")"
+themes/axis.lsrk	41	1	have!=0	true	refused	"if have!=0: p=forma_add(edit dst:,pos: p,s: b"" | "")"
+themes/axis.lsrk	43	1	<	<=	refused	for j in 0..<size:
+themes/axis.lsrk	45	1	tab[i+1]!=0	true	refused	if tab[i+1]!=0: continue
+themes/axis.lsrk	45	1	!=	==	refused	if tab[i+1]!=0: continue
+themes/axis.lsrk	45	1	tab[i+1]!=0	false	refused	if tab[i+1]!=0: continue
+themes/axis.lsrk	61	1	==	!=	refused	if size==FORMA_SHORT: return size
+themes/axis.lsrk	61	1	size==FORMA_SHORT	true	refused	if size==FORMA_SHORT: return size
+themes/axis.lsrk	62	1	==	!=	refused	if size==0: return forma_write(edit dst:,pos: 0,v: 0)
+themes/axis.lsrk	62	1	size==0	true	refused	if size==0: return forma_write(edit dst:,pos: 0,v: 0)
+themes/axis.lsrk	66	1	<	<=	refused	for i in 0..<n:
+themes/axis.lsrk	68	1	"forma_equal(a: d.tail(d.read_u32_le(row)+4).take(forma_count(s: d,field: row)),b: b""theme"")"	true	refused	"if forma_equal(a: d.tail(d.read_u32_le(row)+4).take(forma_count(s: d,field: row)),b: b""theme""):"
+themes/axis.lsrk	69	1	==	!=	refused	if field==0: field=row+16
+themes/axis.lsrk	69	1	field==0	true	refused	if field==0: field=row+16
+themes/axis.lsrk	69	1	field==0	false	refused	if field==0: field=row+16
+themes/axis.lsrk	73	1	true	false	refused	var add=true
+themes/axis.lsrk	74	1	!=	==	refused	if field!=0:
+themes/axis.lsrk	74	1	field!=0	false	refused	if field!=0:
+themes/axis.lsrk	77	1	<	<=	refused	for j in 0..<m:
+themes/axis.lsrk	80	1	"forma_equal(a: value,b: b""default"")"	true	refused	"if forma_equal(a: value,b: b""default""): add=false"
+themes/axis.lsrk	80	1	false	true	refused	"if forma_equal(a: value,b: b""default""): add=false"
+themes/axis.lsrk	82	1	id!=0 and tab[id+1]==0	true	refused	if id!=0 and tab[id+1]==0:
+themes/axis.lsrk	85	1	add	true	refused	if add: total+=1
+themes/axis.lsrk	85	1	add	false	refused	if add: total+=1
+themes/axis.lsrk	87	1	tuples>as_u64(FORMA_TUPLES)	true	refused	if tuples>as_u64(FORMA_TUPLES): return forma_taxis_error(s:,d:,tab:,field:,size:,total:,add:,tuples:,edit dst:)
+themes/axis.lsrk	87	1	>	>=	refused	if tuples>as_u64(FORMA_TUPLES): return forma_taxis_error(s:,d:,tab:,field:,size:,total:,add:,tuples:,edit dst:)
+themes/axis.lsrk	89	1	<	<=	refused	for i in 0..<size:
+themes/carry.lsrk	7	1	n>dst.len	true	refused	if n>dst.len: return FORMA_SHORT
+themes/carry.lsrk	7	1	>	>=	refused	if n>dst.len: return FORMA_SHORT
+themes/carry.lsrk	8	1	<	<=	refused	for i in 0..<n:
+themes/carry.lsrk	12	1	"forma_equal(a: kind,b: b""colour"")"	false	refused	"if forma_equal(a: kind,b: b""colour""): dst[i]=1"
+themes/carry.lsrk	13	1	"forma_equal(a: kind,b: b""local"")"	false	refused	"else if forma_equal(a: kind,b: b""local""): dst[i]=2"
+themes/carry.lsrk	13	1	"forma_equal(a: kind,b: b""local"")"	true	refused	"else if forma_equal(a: kind,b: b""local""): dst[i]=2"
+themes/carry.lsrk	14	1	!=	==	refused	"else if not forma_equal(a: kind,b: b""reported"") and s.read_u32_le(row+20)!=0 and s.read_u32_le(row+24)!=0:"
+themes/carry.lsrk	14	1	and	or	refused	"else if not forma_equal(a: kind,b: b""reported"") and s.read_u32_le(row+20)!=0 and s.read_u32_le(row+24)!=0:"
+themes/carry.lsrk	14	1	not	(removed)	refused	"else if not forma_equal(a: kind,b: b""reported"") and s.read_u32_le(row+20)!=0 and s.read_u32_le(row+24)!=0:"
+themes/carry.lsrk	14	1	and	or	refused	"else if not forma_equal(a: kind,b: b""reported"") and s.read_u32_le(row+20)!=0 and s.read_u32_le(row+24)!=0:"
+themes/carry.lsrk	14	1	"not forma_equal(a: kind,b: b""reported"") and s.read_u32_le(row+20)!=0 and s.read_u32_le(row+24)!=0"	true	refused	"else if not forma_equal(a: kind,b: b""reported"") and s.read_u32_le(row+20)!=0 and s.read_u32_le(row+24)!=0:"
+themes/carry.lsrk	15	1	forma_tequal(a: s.tail(s.read_u32_le(row+20)+4).take(forma_count(s:,field: row+20)),b: s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24)))	true	refused	if forma_tequal(a: s.tail(s.read_u32_le(row+20)+4).take(forma_count(s:,field: row+20)),b: s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24))): dst[i]=3
+themes/carry.lsrk	20	1	s.read_u32_le(row+28)!=0	false	refused	if s.read_u32_le(row+28)!=0:
+themes/carry.lsrk	20	1	s.read_u32_le(row+28)!=0	true	refused	if s.read_u32_le(row+28)!=0:
+themes/carry.lsrk	43	1	tab.len<5 or (tab.len-5)/12<n	false	refused	if tab.len<5 or (tab.len-5)/12<n: return FORMA_SHORT
+themes/carry.lsrk	43	1	<	<=	refused	if tab.len<5 or (tab.len-5)/12<n: return FORMA_SHORT
+themes/carry.lsrk	46	1	size!=forma_count(s:,field: 4) or dst.len<12	false	refused	if size!=forma_count(s:,field: 4) or dst.len<12: return FORMA_SHORT
+themes/carry.lsrk	46	1	or	and	refused	if size!=forma_count(s:,field: 4) or dst.len<12: return FORMA_SHORT
+themes/carry.lsrk	46	1	<	<=	refused	if size!=forma_count(s:,field: 4) or dst.len<12: return FORMA_SHORT
+themes/carry.lsrk	46	1	size!=forma_count(s:,field: 4) or dst.len<12	true	refused	if size!=forma_count(s:,field: 4) or dst.len<12: return FORMA_SHORT
+themes/carry.lsrk	51	1	forma_entry(s:,field: 4,i:)!=0	false	refused	if forma_entry(s:,field: 4,i:)!=0: continue
+themes/carry.lsrk	51	1	forma_entry(s:,field: 4,i:)!=0	true	refused	if forma_entry(s:,field: 4,i:)!=0: continue
+themes/carry.lsrk	56	1	<	<=	refused	for j in 0..<size:
+themes/carry.lsrk	58	1	>=	>	refused	if i>=size: i-=size
+themes/carry.lsrk	59	1	!=	==	refused	if forma_entry(s:,field: 4,i:)!=0: continue
+themes/carry.lsrk	59	1	forma_entry(s:,field: 4,i:)!=0	true	refused	if forma_entry(s:,field: 4,i:)!=0: continue
+themes/carry.lsrk	59	1	forma_entry(s:,field: 4,i:)!=0	false	refused	if forma_entry(s:,field: 4,i:)!=0: continue
+themes/carry.lsrk	66	1	<	<=	refused	for k in 0..<3:
+themes/carry.lsrk	67	1	==	!=	refused	if id==0: break
+themes/carry.lsrk	73	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+themes/carry.lsrk	75	1	i>=mid	true	refused	if i>=mid: mapped+=count
+themes/carry.lsrk	75	1	>=	>	refused	if i>=mid: mapped+=count
+themes/carry.lsrk	76	1	<	<=	refused	for i in mid..<size:
+themes/carry.lsrk	78	1	s.read_u32_le(reason)==0	true	refused	if s.read_u32_le(reason)==0: continue
+themes/carry.lsrk	78	1	==	!=	refused	if s.read_u32_le(reason)==0: continue
+themes/carry.lsrk	78	1	s.read_u32_le(reason)==0	false	refused	if s.read_u32_le(reason)==0: continue
+themes/carry.lsrk	81	1	<	<=	refused	for k in 0..<3:
+themes/carry.lsrk	82	1	id==0	false	refused	if id==0: break
+themes/carry.lsrk	82	1	==	!=	refused	if id==0: break
+themes/carry.lsrk	82	1	id==0	true	refused	if id==0: break
+themes/cascade.lsrk	7	1	and	or	refused	if work[a+3]==2 and (not theme or forma_import_reference(s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))!=0): return 5
+themes/cascade.lsrk	7	1	!=	==	refused	if work[a+3]==2 and (not theme or forma_import_reference(s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))!=0): return 5
+themes/cascade.lsrk	7	1	or	and	refused	if work[a+3]==2 and (not theme or forma_import_reference(s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))!=0): return 5
+themes/cascade.lsrk	7	1	not	(removed)	refused	if work[a+3]==2 and (not theme or forma_import_reference(s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))!=0): return 5
+themes/cascade.lsrk	7	1	work[a+3]==2 and (not theme or forma_import_reference(s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))!=0)	false	refused	if work[a+3]==2 and (not theme or forma_import_reference(s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))!=0): return 5
+themes/cascade.lsrk	9	1	or	and	refused	"let backing=forma_equal(a: kind,b: b""colour"") or forma_equal(a: kind,b: b""unnamed"")"
+themes/cascade.lsrk	10	1	theme	false	refused	if theme:
+themes/cascade.lsrk	11	1	"forma_equal(a: kind,b: b""reported"")"	true	refused	"if forma_equal(a: kind,b: b""reported""): return 9"
+themes/cascade.lsrk	11	1	"forma_equal(a: kind,b: b""reported"")"	false	refused	"if forma_equal(a: kind,b: b""reported""): return 9"
+themes/cascade.lsrk	12	1	not backing	true	refused	if not backing: return 4
+themes/cascade.lsrk	12	1	not	(removed)	refused	if not backing: return 4
+themes/cascade.lsrk	15	1	work[a+3]==1	true	refused	if work[a+3]==1: return 7
+themes/cascade.lsrk	15	1	work[a+3]==1	false	refused	if work[a+3]==1: return 7
+themes/cascade.lsrk	16	1	not backing and forma_twlive(s:,tab:,id:)!=0	true	refused	if not backing and forma_twlive(s:,tab:,id:)!=0: return 8
+themes/cascade.lsrk	17	1	(flags&4)!=0	false	refused	if (flags&4)!=0: return 2
+themes/cascade.lsrk	18	1	!=	==	refused	if work[a+4]!=0: return 1
+themes/cascade.lsrk	22	1	tag==9	true	refused	if tag==9: return forma_string(edit dst:,pos:,s: s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24)))
+themes/cascade.lsrk	23	1	tag==8	true	refused	"if tag==8: return forma_string(edit dst:,pos:,s: b""a redefinition of a theme key that is no colour: its utilities follow it, which one token value cannot (and only a colour has a dark side)"")"
+themes/cascade.lsrk	24	1	==	!=	refused	"if tag==7: return forma_string(edit dst:,pos:,s: b""an `inline` theme key: its utilities read its value, not this redefinition"")"
+themes/cascade.lsrk	24	1	tag==7	false	refused	"if tag==7: return forma_string(edit dst:,pos:,s: b""an `inline` theme key: its utilities read its value, not this redefinition"")"
+themes/cascade.lsrk	25	1	==	!=	refused	"if tag==6: return forma_string(edit dst:,pos:,s: b""a namespace reset outside `@theme`, which CSS drops"")"
+themes/cascade.lsrk	25	1	tag==6	true	refused	"if tag==6: return forma_string(edit dst:,pos:,s: b""a namespace reset outside `@theme`, which CSS drops"")"
+themes/cascade.lsrk	25	1	tag==6	false	refused	"if tag==6: return forma_string(edit dst:,pos:,s: b""a namespace reset outside `@theme`, which CSS drops"")"
+themes/cascade.lsrk	32	1	!=	==	refused	"if (s.read_u32_le(row+12)&8)!=0: p=forma_add(edit dst:,pos: p,s: b""`, an `inline` key the stylesheet redefines, which its token cannot follow"")"
+themes/cascade.lsrk	41	1	<	<=	refused	for pass in 0..<2:
+themes/cascade.lsrk	44	1	pass==0	false	refused	if pass==0:
+themes/cascade.lsrk	49	1	pass==1 and (s.read_u32_le(row+12)&8)!=0	true	refused	if pass==1 and (s.read_u32_le(row+12)&8)!=0: continue
+themes/cascade.lsrk	52	1	tag<4	true	refused	if tag<4: continue
+themes/cascade.lsrk	54	1	==	!=	refused	if tag==4:
+themes/cascade.lsrk	54	1	tag==4	false	refused	if tag==4:
+themes/cascade.lsrk	58	1	==	!=	refused	if tag==8: op=2
+themes/cascade.lsrk	58	1	tag==8	false	refused	if tag==8: op=2
+themes/cascade.lsrk	78	1	<	<=	refused	for i in 0..<n:
+themes/cascade.lsrk	80	1	pass==1	false	refused	if pass==1:
+themes/cascade.lsrk	86	1	!=	==	refused	if (s.read_u32_le(row+12)&8)!=0: continue
+themes/cascade.lsrk	86	1	(s.read_u32_le(row+12)&8)!=0	false	refused	if (s.read_u32_le(row+12)&8)!=0: continue
+themes/cascade.lsrk	87	1	(s.read_u32_le(row+16)<at)!=(pass==0)	false	refused	if (s.read_u32_le(row+16)<at)!=(pass==0): continue
+themes/cascade.lsrk	87	1	!=	==	refused	if (s.read_u32_le(row+16)<at)!=(pass==0): continue
+themes/cascade.lsrk	87	1	(s.read_u32_le(row+16)<at)!=(pass==0)	true	refused	if (s.read_u32_le(row+16)<at)!=(pass==0): continue
+themes/cascade.lsrk	89	1	tag>3	false	refused	if tag>3: continue
+themes/compose.lsrk	4	1	<	<=	refused	for i in 1..<n:
+themes/compose.lsrk	6	1	s.read_u32_le(at)==tag	true	refused	if s.read_u32_le(at)==tag: return at
+themes/compose.lsrk	6	1	s.read_u32_le(at)==tag	false	refused	if s.read_u32_le(at)==tag: return at
+themes/compose.lsrk	6	1	==	!=	refused	if s.read_u32_le(at)==tag: return at
+themes/compose.lsrk	10	1	component==0	false	refused	if component==0: return 0
+themes/compose.lsrk	10	1	component==0	true	refused	if component==0: return 0
+themes/compose.lsrk	10	1	==	!=	refused	if component==0: return 0
+themes/compose.lsrk	16	1	false	true	refused	return forma_tdraft_group_error(s:,why:,g:,pos: b,fold: false,edit dst:)
+themes/compose.lsrk	20	1	s.read_u32_le(g+12)!=0	false	refused	if s.read_u32_le(g+12)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(g+12)+4).take(forma_count(s:,field: g+12)),g:,pos:,edit dst:)
+themes/compose.lsrk	20	1	!=	==	refused	if s.read_u32_le(g+12)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(g+12)+4).take(forma_count(s:,field: g+12)),g:,pos:,edit dst:)
+themes/compose.lsrk	20	1	s.read_u32_le(g+12)!=0	true	refused	if s.read_u32_le(g+12)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(g+12)+4).take(forma_count(s:,field: g+12)),g:,pos:,edit dst:)
+themes/compose.lsrk	22	1	s.read_u32_le(head+4)!=0	false	refused	if s.read_u32_le(head+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(head+8)+4).take(forma_count(s:,field: head+8)),g:,pos:,edit dst:)
+themes/compose.lsrk	22	1	s.read_u32_le(head+4)!=0	true	refused	if s.read_u32_le(head+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(head+8)+4).take(forma_count(s:,field: head+8)),g:,pos:,edit dst:)
+themes/compose.lsrk	22	1	!=	==	refused	if s.read_u32_le(head+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(head+8)+4).take(forma_count(s:,field: head+8)),g:,pos:,edit dst:)
+themes/compose.lsrk	25	1	weight!=0 and s.read_u32_le(weight+4)!=0	false	refused	if weight!=0 and s.read_u32_le(weight+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(weight+8)+4).take(forma_count(s:,field: weight+8)),g:,pos:,edit dst:)
+themes/compose.lsrk	25	1	!=	==	refused	if weight!=0 and s.read_u32_le(weight+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(weight+8)+4).take(forma_count(s:,field: weight+8)),g:,pos:,edit dst:)
+themes/compose.lsrk	25	1	weight!=0 and s.read_u32_le(weight+4)!=0	true	refused	if weight!=0 and s.read_u32_le(weight+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(weight+8)+4).take(forma_count(s:,field: weight+8)),g:,pos:,edit dst:)
+themes/compose.lsrk	26	1	!=	==	refused	if line!=0 and s.read_u32_le(line+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(line+8)+4).take(forma_count(s:,field: line+8)),g:,pos:,edit dst:)
+themes/compose.lsrk	26	1	and	or	refused	if line!=0 and s.read_u32_le(line+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(line+8)+4).take(forma_count(s:,field: line+8)),g:,pos:,edit dst:)
+themes/compose.lsrk	26	1	!=	==	refused	if line!=0 and s.read_u32_le(line+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(line+8)+4).take(forma_count(s:,field: line+8)),g:,pos:,edit dst:)
+themes/compose.lsrk	26	1	line!=0 and s.read_u32_le(line+4)!=0	true	refused	if line!=0 and s.read_u32_le(line+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(line+8)+4).take(forma_count(s:,field: line+8)),g:,pos:,edit dst:)
+themes/compose.lsrk	26	1	line!=0 and s.read_u32_le(line+4)!=0	false	refused	if line!=0 and s.read_u32_le(line+4)!=0: return forma_twfailed(s:,why: s.tail(s.read_u32_le(line+8)+4).take(forma_count(s:,field: line+8)),g:,pos:,edit dst:)
+themes/compose.lsrk	28	1	==	!=	refused	"if s.read_u32_le(head)==2 and forma_twpast(size): return forma_twfailed(s:,why: b""its value is past 64 KiB"",g:,pos:,edit dst:)"
+themes/compose.lsrk	28	1	s.read_u32_le(head)==2 and forma_twpast(size)	true	refused	"if s.read_u32_le(head)==2 and forma_twpast(size): return forma_twfailed(s:,why: b""its value is past 64 KiB"",g:,pos:,edit dst:)"
+themes/compose.lsrk	28	1	s.read_u32_le(head)==2 and forma_twpast(size)	false	refused	"if s.read_u32_le(head)==2 and forma_twpast(size): return forma_twfailed(s:,why: b""its value is past 64 KiB"",g:,pos:,edit dst:)"
+themes/compose.lsrk	28	1	and	or	refused	"if s.read_u32_le(head)==2 and forma_twpast(size): return forma_twfailed(s:,why: b""its value is past 64 KiB"",g:,pos:,edit dst:)"
+themes/compose.lsrk	33	1	==	!=	refused	if h==FORMA_SHORT: return h
+themes/compose.lsrk	33	1	h==FORMA_SHORT	false	refused	if h==FORMA_SHORT: return h
+themes/compose.lsrk	33	1	h==FORMA_SHORT	true	refused	if h==FORMA_SHORT: return h
+themes/compose.lsrk	35	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return n
+themes/compose.lsrk	38	1	weight!=0	false	refused	if weight!=0:
+themes/compose.lsrk	38	1	!=	==	refused	if weight!=0:
+themes/compose.lsrk	38	1	weight!=0	true	refused	if weight!=0:
+themes/compose.lsrk	42	1	line!=0	false	refused	if line!=0:
+themes/compose.lsrk	42	1	line!=0	true	refused	if line!=0:
+themes/compose.lsrk	42	1	!=	==	refused	if line!=0:
+themes/compose.lsrk	52	1	<	<=	refused	for i in 0..<n:
+themes/compose.lsrk	54	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+themes/compose.lsrk	54	1	==	!=	refused	if p==FORMA_SHORT: return p
+themes/compose.lsrk	54	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+themes/context.lsrk	5	1	<	<=	refused	while i<s.len:
+themes/context.lsrk	5	1	i<s.len	false	refused	while i<s.len:
+themes/context.lsrk	16	1	<	<=	refused	for step in 0..<s.len+1:
+themes/context.lsrk	17	1	i>=s.len	true	refused	if i>=s.len: break
+themes/context.lsrk	21	1	"forma_equal(a: word,b: b""default"")"	false	refused	"if forma_equal(a: word,b: b""default""): mask=mask|1"
+themes/context.lsrk	22	1	"forma_equal(a: word,b: b""inline"")"	false	refused	"if forma_equal(a: word,b: b""inline""): mask=mask|2"
+themes/context.lsrk	22	1	"forma_equal(a: word,b: b""inline"")"	true	refused	"if forma_equal(a: word,b: b""inline""): mask=mask|2"
+themes/context.lsrk	33	1	not tail	true	refused	if not tail: return forma_write(edit dst:,pos: 0,v: 0)
+themes/context.lsrk	33	1	not	(removed)	refused	if not tail: return forma_write(edit dst:,pos: 0,v: 0)
+themes/context.lsrk	34	1	after==s.len	true	refused	if after==s.len:
+themes/context.lsrk	34	1	==	!=	refused	if after==s.len:
+themes/context.lsrk	49	1	false	true	refused	var variant=false
+themes/context.lsrk	51	1	<	<=	refused	while i<s.len:
+themes/context.lsrk	51	1	i<s.len	false	refused	while i<s.len:
+themes/context.lsrk	54	1	"forma_xprefix(s: v,w: b""@theme"")"	true	refused	"if forma_xprefix(s: v,w: b""@theme""): return forma_trule(s:,rule: v,after: i+4+n,tail:,edit dst:)"
+themes/context.lsrk	55	1	"forma_xprefix(s: v,w: b""@"")"	true	refused	"if forma_xprefix(s: v,w: b""@""):"
+themes/context.lsrk	55	1	"forma_xprefix(s: v,w: b""@"")"	false	refused	"if forma_xprefix(s: v,w: b""@""):"
+themes/context.lsrk	56	1	false	true	refused	let size=forma_tcompact(s: v,quote: false,lower: true,edit dst: tmp)
+themes/context.lsrk	56	1	true	false	refused	let size=forma_tcompact(s: v,quote: false,lower: true,edit dst: tmp)
+themes/context.lsrk	57	1	size==FORMA_SHORT	true	refused	if size==FORMA_SHORT: return size
+themes/context.lsrk	57	1	size==FORMA_SHORT	false	refused	if size==FORMA_SHORT: return size
+themes/context.lsrk	59	1	"forma_equal(a: cond,b: b""@media(prefers-color-scheme:dark)"")"	true	refused	"if forma_equal(a: cond,b: b""@media(prefers-color-scheme:dark)""): dark=true"
+themes/context.lsrk	59	1	true	false	refused	"if forma_equal(a: cond,b: b""@media(prefers-color-scheme:dark)""): dark=true"
+themes/context.lsrk	60	1	"tail and forma_equal(a: cond,b: b""@variantdark"")"	false	refused	"else if tail and forma_equal(a: cond,b: b""@variantdark""):"
+themes/context.lsrk	61	1	true	false	refused	variant=true
+themes/context.lsrk	62	1	true	false	refused	dark=true
+themes/context.lsrk	63	1	==	!=	refused	"else if first==s.len and not forma_xprefix(s: v,w: b""@layer""): first=i"
+themes/context.lsrk	63	1	not	(removed)	refused	"else if first==s.len and not forma_xprefix(s: v,w: b""@layer""): first=i"
+themes/context.lsrk	63	1	and	or	refused	"else if first==s.len and not forma_xprefix(s: v,w: b""@layer""): first=i"
+themes/context.lsrk	63	1	"first==s.len and not forma_xprefix(s: v,w: b""@layer"")"	true	refused	"else if first==s.len and not forma_xprefix(s: v,w: b""@layer""): first=i"
+themes/context.lsrk	65	1	!=	==	refused	if variant and custom.len!=0:
+themes/context.lsrk	65	1	and	or	refused	if variant and custom.len!=0:
+themes/context.lsrk	65	1	variant and custom.len!=0	false	refused	if variant and custom.len!=0:
+themes/context.lsrk	70	1	first!=s.len	false	refused	if first!=s.len:
+themes/context.lsrk	77	1	dark	false	refused	if dark: side=1
+themes/context.lsrk	81	1	i<s.len	false	refused	while i<s.len:
+themes/context.lsrk	81	1	<	<=	refused	while i<s.len:
+themes/context.lsrk	83	1	n==0 or s[i+4]!=64	false	refused	if n==0 or s[i+4]!=64: p=forma_write(edit dst:,pos: p,v: j)
+themes/context.lsrk	83	1	==	!=	refused	if n==0 or s[i+4]!=64: p=forma_write(edit dst:,pos: p,v: j)
+themes/context.lsrk	83	1	n==0 or s[i+4]!=64	true	refused	if n==0 or s[i+4]!=64: p=forma_write(edit dst:,pos: p,v: j)
+themes/css.lsrk	5	1	tail and has and s.len==0	false	refused	"if tail and has and s.len==0: return forma_face_ask(edit dst:,tag: 1,key: b""a selector list too long to read"")"
+themes/css.lsrk	5	1	==	!=	refused	"if tail and has and s.len==0: return forma_face_ask(edit dst:,tag: 1,key: b""a selector list too long to read"")"
+themes/css.lsrk	5	1	and	or	refused	"if tail and has and s.len==0: return forma_face_ask(edit dst:,tag: 1,key: b""a selector list too long to read"")"
+themes/css.lsrk	5	1	and	or	refused	"if tail and has and s.len==0: return forma_face_ask(edit dst:,tag: 1,key: b""a selector list too long to read"")"
+themes/css.lsrk	5	1	tail and has and s.len==0	true	refused	"if tail and has and s.len==0: return forma_face_ask(edit dst:,tag: 1,key: b""a selector list too long to read"")"
+themes/css.lsrk	5	3	1	0	refused	"if tail and has and s.len==0: return forma_face_ask(edit dst:,tag: 1,key: b""a selector list too long to read"")"
+themes/css.lsrk	5	3	1	2	refused	"if tail and has and s.len==0: return forma_face_ask(edit dst:,tag: 1,key: b""a selector list too long to read"")"
+themes/css.lsrk	6	1	not	(removed)	refused	let n=forma_theme_targets(s:,tail:,dark: dark and not tail,edit tmp:,edit buf:,edit err:,edit dst:)
+themes/css.lsrk	6	1	and	or	refused	let n=forma_theme_targets(s:,tail:,dark: dark and not tail,edit tmp:,edit buf:,edit err:,edit dst:)
+themes/css.lsrk	7	1	==	!=	refused	if n==FORMA_SHORT: return n
+themes/css.lsrk	7	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+themes/css.lsrk	7	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return n
+themes/css.lsrk	8	1	not tail or dst.read_u32_le(0)==1	true	refused	if not tail or dst.read_u32_le(0)==1: return n
+themes/css.lsrk	8	1	not	(removed)	refused	if not tail or dst.read_u32_le(0)==1: return n
+themes/css.lsrk	8	1	or	and	refused	if not tail or dst.read_u32_le(0)==1: return n
+themes/css.lsrk	8	1	not tail or dst.read_u32_le(0)==1	false	refused	if not tail or dst.read_u32_le(0)==1: return n
+themes/css.lsrk	8	1	==	!=	refused	if not tail or dst.read_u32_le(0)==1: return n
+themes/css.lsrk	8	3	1	0	refused	if not tail or dst.read_u32_le(0)==1: return n
+themes/css.lsrk	8	3	1	2	refused	if not tail or dst.read_u32_le(0)==1: return n
+themes/css.lsrk	9	3	0	1	refused	let side=dst.read_u32_le(0)
+themes/css.lsrk	10	3	0	1	refused	let p=forma_write(edit dst:,pos: 0,v: 0)
+themes/css.lsrk	10	3	0	1	refused	let p=forma_write(edit dst:,pos: 0,v: 0)
+themes/css.lsrk	11	3	0	1	refused	var bits: u32=0
+themes/css.lsrk	12	1	or	and	refused	if dark or side==2: bits=4
+themes/css.lsrk	12	1	dark or side==2	false	refused	if dark or side==2: bits=4
+themes/css.lsrk	12	1	dark or side==2	true	refused	if dark or side==2: bits=4
+themes/css.lsrk	12	1	==	!=	refused	if dark or side==2: bits=4
+themes/css.lsrk	12	3	4	3	refused	if dark or side==2: bits=4
+themes/css.lsrk	12	3	2	1	refused	if dark or side==2: bits=4
+themes/css.lsrk	19	1	true	false	refused	let n=forma_import_squash(s:,literal: true,edit dst: tmp)
+themes/css.lsrk	20	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+themes/css.lsrk	20	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return n
+themes/css.lsrk	20	1	==	!=	refused	if n==FORMA_SHORT: return n
+themes/css.lsrk	21	1	n==0 or forma_xcontains(s: tmp.take(n),c: 40)	true	refused	if n==0 or forma_xcontains(s: tmp.take(n),c: 40): return 0
+themes/css.lsrk	21	1	or	and	refused	if n==0 or forma_xcontains(s: tmp.take(n),c: 40): return 0
+themes/css.lsrk	21	1	==	!=	refused	if n==0 or forma_xcontains(s: tmp.take(n),c: 40): return 0
+themes/css.lsrk	21	1	n==0 or forma_xcontains(s: tmp.take(n),c: 40)	false	refused	if n==0 or forma_xcontains(s: tmp.take(n),c: 40): return 0
+themes/css.lsrk	21	3	40	41	refused	if n==0 or forma_xcontains(s: tmp.take(n),c: 40): return 0
+themes/css.lsrk	21	3	0	1	refused	if n==0 or forma_xcontains(s: tmp.take(n),c: 40): return 0
+themes/css.lsrk	21	3	40	39	refused	if n==0 or forma_xcontains(s: tmp.take(n),c: 40): return 0
+themes/drafts.lsrk	5	2	+	-	refused	let base=forma_entry(s:,field: g+8,i: 0)
+themes/drafts.lsrk	6	2	+	-	refused	var p=forma_string(edit dst:,pos:,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))
+themes/drafts.lsrk	6	2	+	-	refused	var p=forma_string(edit dst:,pos:,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))
+themes/drafts.lsrk	6	2	+	-	refused	var p=forma_string(edit dst:,pos:,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))
+themes/drafts.lsrk	7	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(g+4)+4).take(forma_count(s:,field: g+4)))
+themes/drafts.lsrk	7	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(g+4)+4).take(forma_count(s:,field: g+4)))
+themes/drafts.lsrk	7	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(g+4)+4).take(forma_count(s:,field: g+4)))
+themes/drafts.lsrk	8	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(base+4)+4).take(forma_count(s:,field: base+4)))
+themes/drafts.lsrk	8	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(base+4)+4).take(forma_count(s:,field: base+4)))
+themes/drafts.lsrk	8	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(base+4)+4).take(forma_count(s:,field: base+4)))
+themes/drafts.lsrk	10	3	0	1	SURVIVED	p=forma_write(edit dst:,pos: p,v: 0)
+themes/drafts.lsrk	11	2	+	-	refused	let n=forma_count(s:,field: g+8)
+themes/drafts.lsrk	13	1	<	<=	refused	for j in 1..<n:
+themes/drafts.lsrk	14	2	+	-	refused	let item=forma_entry(s:,field: g+8,i: j)
+themes/drafts.lsrk	15	1	forma_xeq(s:,a: item+4,b: base+4)	false	refused	if forma_xeq(s:,a: item+4,b: base+4): continue
+themes/drafts.lsrk	15	1	forma_xeq(s:,a: item+4,b: base+4)	true	refused	if forma_xeq(s:,a: item+4,b: base+4): continue
+themes/drafts.lsrk	15	2	+	-	refused	if forma_xeq(s:,a: item+4,b: base+4): continue
+themes/drafts.lsrk	15	2	+	-	refused	if forma_xeq(s:,a: item+4,b: base+4): continue
+themes/drafts.lsrk	16	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(item)+4).take(forma_count(s:,field: item)))
+themes/drafts.lsrk	17	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(item+4)+4).take(forma_count(s:,field: item+4)))
+themes/drafts.lsrk	17	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(item+4)+4).take(forma_count(s:,field: item+4)))
+themes/drafts.lsrk	17	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(item+4)+4).take(forma_count(s:,field: item+4)))
+themes/drafts.lsrk	17	3	4	5	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(item+4)+4).take(forma_count(s:,field: item+4)))
+themes/drafts.lsrk	26	1	<	<=	refused	for j in 0..<n:
+themes/drafts.lsrk	30	1	true	false	refused	p=forma_tfhead(s:,row:,meta:,pos: p,token: true,edit dst:)
+themes/drafts.lsrk	31	1	fold	true	refused	if fold: p=forma_tnotfolded(kind: s.tail(s.read_u32_le(g+4)+4).take(forma_count(s:,field: g+4)),why:,pos: p,edit dst:)
+themes/drafts.lsrk	31	1	fold	false	refused	if fold: p=forma_tnotfolded(kind: s.tail(s.read_u32_le(g+4)+4).take(forma_count(s:,field: g+4)),why:,pos: p,edit dst:)
+themes/drafts.lsrk	31	2	+	-	refused	if fold: p=forma_tnotfolded(kind: s.tail(s.read_u32_le(g+4)+4).take(forma_count(s:,field: g+4)),why:,pos: p,edit dst:)
+themes/drafts.lsrk	31	2	+	-	refused	if fold: p=forma_tnotfolded(kind: s.tail(s.read_u32_le(g+4)+4).take(forma_count(s:,field: g+4)),why:,pos: p,edit dst:)
+themes/drafts.lsrk	31	2	+	-	refused	if fold: p=forma_tnotfolded(kind: s.tail(s.read_u32_le(g+4)+4).take(forma_count(s:,field: g+4)),why:,pos: p,edit dst:)
+themes/drafts.lsrk	42	1	<	<=	refused	for i in 0..<n:
+themes/drafts.lsrk	44	1	s.read_u32_le(g+12)==0	false	refused	if s.read_u32_le(g+12)==0:
+themes/drafts.lsrk	44	1	==	!=	refused	if s.read_u32_le(g+12)==0:
+themes/drafts.lsrk	44	1	s.read_u32_le(g+12)==0	true	refused	if s.read_u32_le(g+12)==0:
+themes/drafts.lsrk	44	2	+	-	refused	if s.read_u32_le(g+12)==0:
+themes/drafts.lsrk	45	2	+	-	refused	p=forma_write(edit dst:,pos: p,v: i+1)
+themes/drafts.lsrk	50	1	false	true	refused	p=forma_tdraft_group_error(s:,why: s.tail(s.read_u32_le(g+12)+4).take(forma_count(s:,field: g+12)),g:,pos: p,fold: false,edit dst:)
+themes/drafts.lsrk	50	2	+	-	refused	p=forma_tdraft_group_error(s:,why: s.tail(s.read_u32_le(g+12)+4).take(forma_count(s:,field: g+12)),g:,pos: p,fold: false,edit dst:)
+themes/drafts.lsrk	50	2	+	-	refused	p=forma_tdraft_group_error(s:,why: s.tail(s.read_u32_le(g+12)+4).take(forma_count(s:,field: g+12)),g:,pos: p,fold: false,edit dst:)
+themes/drafts.lsrk	50	2	+	-	refused	p=forma_tdraft_group_error(s:,why: s.tail(s.read_u32_le(g+12)+4).take(forma_count(s:,field: g+12)),g:,pos: p,fold: false,edit dst:)
+themes/exclusions.lsrk	6	1	prev==FORMA_SHORT	true	refused	"if prev==FORMA_SHORT: p=forma_add(edit dst:,pos: p,s: b""its name is a colour's ("")"
+themes/exclusions.lsrk	6	1	==	!=	refused	"if prev==FORMA_SHORT: p=forma_add(edit dst:,pos: p,s: b""its name is a colour's ("")"
+themes/exclusions.lsrk	6	1	prev==FORMA_SHORT	false	refused	"if prev==FORMA_SHORT: p=forma_add(edit dst:,pos: p,s: b""its name is a colour's ("")"
+themes/exclusions.lsrk	13	2	+	-	refused	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))
+themes/exclusions.lsrk	13	2	+	-	refused	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))
+themes/exclusions.lsrk	13	2	+	-	refused	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))
+themes/exclusions.lsrk	20	1	==	!=	refused	if tab[base+4*(first-1)+2]==0: return as_u64(first)
+themes/exclusions.lsrk	20	1	tab[base+4*(first-1)+2]==0	false	refused	if tab[base+4*(first-1)+2]==0: return as_u64(first)
+themes/exclusions.lsrk	20	1	tab[base+4*(first-1)+2]==0	true	refused	if tab[base+4*(first-1)+2]==0: return as_u64(first)
+themes/exclusions.lsrk	20	2	+	-	refused	if tab[base+4*(first-1)+2]==0: return as_u64(first)
+themes/exclusions.lsrk	21	1	<	<=	refused	for pass in 0..<2:
+themes/exclusions.lsrk	23	1	<	<=	refused	for step in 0..<n:
+themes/exclusions.lsrk	24	1	id==0	true	refused	if id==0: break
+themes/exclusions.lsrk	24	1	==	!=	refused	if id==0: break
+themes/exclusions.lsrk	24	1	id==0	false	refused	if id==0: break
+themes/exclusions.lsrk	25	2	-	+	refused	let row=forma_entry(s:,field: 0,i: id-1)
+themes/exclusions.lsrk	26	1	pass==0	true	refused	if pass==0:
+themes/exclusions.lsrk	26	1	pass==0	false	refused	if pass==0:
+themes/exclusions.lsrk	26	1	==	!=	refused	if pass==0:
+themes/exclusions.lsrk	28	1	at!=0	true	refused	if at!=0: return as_u64(id)|(as_u64(at)<<32)
+themes/exclusions.lsrk	28	1	!=	==	refused	if at!=0: return as_u64(id)|(as_u64(at)<<32)
+themes/exclusions.lsrk	28	1	at!=0	false	refused	if at!=0: return as_u64(id)|(as_u64(at)<<32)
+themes/exclusions.lsrk	31	1	<	<=	refused	for i in 0..<count:
+themes/exclusions.lsrk	33	1	!=	==	refused	if forma_twfind(s:,key: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),tab:,field: 8)!=0: return as_u64(id)|(as_u64(field)<<32)|(as_u64(1)<<31)
+themes/exclusions.lsrk	33	1	forma_twfind(s:,key: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),tab:,field: 8)!=0	true	refused	if forma_twfind(s:,key: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),tab:,field: 8)!=0: return as_u64(id)|(as_u64(field)<<32)|(as_u64(1)<<31)
+themes/exclusions.lsrk	33	1	forma_twfind(s:,key: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),tab:,field: 8)!=0	false	refused	if forma_twfind(s:,key: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),tab:,field: 8)!=0: return as_u64(id)|(as_u64(field)<<32)|(as_u64(1)<<31)
+themes/exclusions.lsrk	33	2	<<	>>	refused	if forma_twfind(s:,key: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),tab:,field: 8)!=0: return as_u64(id)|(as_u64(field)<<32)|(as_u64(1)<<31)
+themes/exclusions.lsrk	34	2	+	-	refused	id=tab[base+4*(id-1)+1]
+themes/exclusions.lsrk	38	2	&	|	refused	let row=forma_entry(s:,field: 0,i: (as_u32(issue)&2147483647)-1)
+themes/exclusions.lsrk	41	1	other==0	false	refused	if other==0:
+themes/exclusions.lsrk	41	1	other==0	true	refused	if other==0:
+themes/exclusions.lsrk	41	1	==	!=	refused	if other==0:
+themes/exclusions.lsrk	47	1	(as_u32(issue)&2147483648)!=0	false	refused	if (as_u32(issue)&2147483648)!=0:
+themes/exclusions.lsrk	47	1	!=	==	refused	if (as_u32(issue)&2147483648)!=0:
+themes/exclusions.lsrk	47	1	(as_u32(issue)&2147483648)!=0	true	refused	if (as_u32(issue)&2147483648)!=0:
+themes/exclusions.lsrk	60	1	<	<=	refused	for step in 0..<n:
+themes/exclusions.lsrk	61	1	==	!=	refused	if id==0: break
+themes/exclusions.lsrk	61	1	id==0	false	refused	if id==0: break
+themes/exclusions.lsrk	61	1	id==0	true	refused	if id==0: break
+themes/exclusions.lsrk	66	2	+	-	refused	id=tab[base+4*(id-1)+1]
+themes/expand.lsrk	10	1	size>=FORMA_SHORT-1	true	refused	if size>=FORMA_SHORT-1: return FORMA_SHORT
+themes/expand.lsrk	12	1	tag==1	false	refused	if tag==1: return forma_twsave(s: tmp.tail(4).take(size-4),tag: 1,edit memo:,edit pool:)
+themes/expand.lsrk	14	1	not forma_twappend(s: tmp.tail(8).take(n),edit memo:,edit text:)	false	refused	if not forma_twappend(s: tmp.tail(8).take(n),edit memo:,edit text:): return FORMA_SHORT
+themes/expand.lsrk	14	1	not forma_twappend(s: tmp.tail(8).take(n),edit memo:,edit text:)	true	refused	if not forma_twappend(s: tmp.tail(8).take(n),edit memo:,edit text:): return FORMA_SHORT
+themes/expand.lsrk	15	1	tag==0	true	refused	if tag==0:
+themes/expand.lsrk	18	1	forma_twpast(length)	false	refused	"if forma_twpast(length): return forma_twsave(s: b""its `var()`s write out past 64 KiB"",tag: 1,edit memo:,edit pool:)"
+themes/expand.lsrk	20	1	==	!=	refused	if depth==0: memo[2]=17
+themes/expand.lsrk	20	1	depth==0	true	refused	if depth==0: memo[2]=17
+themes/expand.lsrk	21	1	at!=FORMA_SHORT	true	refused	else if at!=FORMA_SHORT:
+themes/expand.lsrk	21	1	at!=FORMA_SHORT	false	refused	else if at!=FORMA_SHORT:
+themes/expand.lsrk	21	1	!=	==	refused	else if at!=FORMA_SHORT:
+themes/expand.lsrk	28	1	==	!=	refused	if next==0 or next==FORMA_SHORT: return forma_twmissing(s:,key:,tab:,edit memo:,edit pool:)
+themes/expand.lsrk	28	1	==	!=	refused	if next==0 or next==FORMA_SHORT: return forma_twmissing(s:,key:,tab:,edit memo:,edit pool:)
+themes/expand.lsrk	28	1	or	and	refused	if next==0 or next==FORMA_SHORT: return forma_twmissing(s:,key:,tab:,edit memo:,edit pool:)
+themes/expand.lsrk	28	1	next==0 or next==FORMA_SHORT	false	refused	if next==0 or next==FORMA_SHORT: return forma_twmissing(s:,key:,tab:,edit memo:,edit pool:)
+themes/expand.lsrk	29	1	==	!=	refused	"if depth==16: return forma_twsave(s: b""a chain of `var()` past 16"",tag: 1,edit memo:,edit pool:)"
+themes/expand.lsrk	29	1	depth==16	true	refused	"if depth==16: return forma_twsave(s: b""a chain of `var()` past 16"",tag: 1,edit memo:,edit pool:)"
+themes/expand.lsrk	29	1	depth==16	false	refused	"if depth==16: return forma_twsave(s: b""a chain of `var()` past 16"",tag: 1,edit memo:,edit pool:)"
+themes/expand.lsrk	31	1	!=	==	refused	if known!=0: return known
+themes/expand.lsrk	41	1	at==FORMA_SHORT	true	refused	if at==FORMA_SHORT: return at
+themes/expand.lsrk	41	1	at==FORMA_SHORT	false	refused	if at==FORMA_SHORT: return at
+themes/expand.lsrk	42	1	==	!=	refused	if at==0: continue
+themes/expand.lsrk	42	1	at==0	false	refused	if at==0: continue
+themes/expand.lsrk	43	1	pool.read_u32_le(at)!=0	true	refused	if pool.read_u32_le(at)!=0: return forma_twabort(at:,edit memo:)
+themes/expand.lsrk	46	1	not	(removed)	refused	if not forma_twcharge(n:,edit memo:):
+themes/expand.lsrk	46	1	not forma_twcharge(n:,edit memo:)	true	refused	if not forma_twcharge(n:,edit memo:):
+themes/expand.lsrk	49	1	not	(removed)	refused	if not forma_twappend(s: pool.tail(at+8).take(n),edit memo:,edit text:): return FORMA_SHORT
+themes/expand.lsrk	56	1	or	and	refused	if memo.len<71 or (memo.len-71)/16<n: return FORMA_SHORT
+themes/expand.lsrk	56	1	<	<=	refused	if memo.len<71 or (memo.len-71)/16<n: return FORMA_SHORT
+themes/expand.lsrk	56	1	memo.len<71 or (memo.len-71)/16<n	false	refused	if memo.len<71 or (memo.len-71)/16<n: return FORMA_SHORT
+themes/expand.lsrk	57	1	<	<=	refused	for i in 0..<71+16*n: memo[i]=0
+themes/expand.lsrk	60	1	<	<=	refused	for i in 0..<jobs.len:
+themes/expand.lsrk	62	1	==	!=	refused	if at==FORMA_SHORT: return at
+themes/expand.lsrk	62	1	at==FORMA_SHORT	false	refused	if at==FORMA_SHORT: return at
+themes/expand.lsrk	62	1	at==FORMA_SHORT	true	refused	if at==FORMA_SHORT: return at
+themes/expand.lsrk	71	1	i<s.len	false	refused	while i<s.len:
+themes/expand.lsrk	74	1	or	and	refused	if c==40 or forma_white(c): return true
+themes/expand.lsrk	74	1	==	!=	refused	if c==40 or forma_white(c): return true
+themes/expand.lsrk	74	1	c==40 or forma_white(c)	true	refused	if c==40 or forma_white(c): return true
+themes/expand.lsrk	76	1	false	true	refused	return false
+themes/fates.lsrk	11	1	or	and	refused	if fate==6 or old==7: return 7
+themes/fates.lsrk	12	1	fate==2	false	refused	if fate==2: return old
+themes/fates.lsrk	15	1	==	!=	refused	if k==0: k=4
+themes/fates.lsrk	16	1	==	!=	refused	if old==0 or old==k: return k
+themes/fates.lsrk	16	1	old==0 or old==k	false	refused	if old==0 or old==k: return k
+themes/fates.lsrk	22	1	<	<=	refused	if tab.len<3 or (tab.len-3)/11<n or tags.len<n: return FORMA_SHORT
+themes/fates.lsrk	26	1	<	<=	refused	for i in 0..<n:
+themes/fates.lsrk	32	1	!=	==	refused	if fate!=0: continue
+themes/fates.lsrk	32	1	fate!=0	true	refused	if fate!=0: continue
+themes/fates.lsrk	35	1	prev==0	false	refused	if prev==0: tab[a+1]=i+1
+themes/fates.lsrk	45	1	not token or s.read_u32_le(row+8)==0	false	refused	if not token or s.read_u32_le(row+8)==0: return forma_write(edit dst:,pos: c,v: 0)
+themes/fates.lsrk	45	1	not token or s.read_u32_le(row+8)==0	true	refused	if not token or s.read_u32_le(row+8)==0: return forma_write(edit dst:,pos: c,v: 0)
+themes/fates.lsrk	52	1	true	false	refused	let p=forma_tfhead(s:,row:,meta:,pos:,token: true,edit dst:)
+themes/fates.lsrk	61	1	<	<=	refused	for i in 0..<n:
+themes/fates.lsrk	64	1	tab[a+1]!=i+1	false	refused	if tab[a+1]!=i+1: continue
+themes/fates.lsrk	64	1	tab[a+1]!=i+1	true	refused	if tab[a+1]!=i+1: continue
+themes/fates.lsrk	69	1	<	<=	refused	for k in 0..<tab[a+3]:
+themes/fates.lsrk	72	1	==	!=	refused	if next==0: break
+themes/fates.lsrk	72	1	next==0	true	refused	if next==0: break
+themes/fates.lsrk	74	1	==	!=	refused	if p==FORMA_SHORT: return p
+themes/fates.lsrk	74	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+themes/fates.lsrk	82	1	!=	==	refused	let token=s.read_u32_le(meta+4)==3 and v.len!=0 and (not tail or not forma_tinitial(s: v)) and (tail or state!=7)
+themes/fates.lsrk	82	1	not	(removed)	refused	let token=s.read_u32_le(meta+4)==3 and v.len!=0 and (not tail or not forma_tinitial(s: v)) and (tail or state!=7)
+themes/fates.lsrk	82	1	and	or	refused	let token=s.read_u32_le(meta+4)==3 and v.len!=0 and (not tail or not forma_tinitial(s: v)) and (tail or state!=7)
+themes/fates.lsrk	82	1	!=	==	refused	let token=s.read_u32_le(meta+4)==3 and v.len!=0 and (not tail or not forma_tinitial(s: v)) and (tail or state!=7)
+themes/fates.lsrk	82	1	and	or	refused	let token=s.read_u32_le(meta+4)==3 and v.len!=0 and (not tail or not forma_tinitial(s: v)) and (tail or state!=7)
+themes/fates.lsrk	97	1	<	<=	refused	for i in 0..<n:
+themes/fates.lsrk	101	1	not	(removed)	refused	if not tail and state>=1 and state<=3 and s.read_u32_le(meta+4)==3:
+themes/fates.lsrk	101	1	not tail and state>=1 and state<=3 and s.read_u32_le(meta+4)==3	true	refused	if not tail and state>=1 and state<=3 and s.read_u32_le(meta+4)==3:
+themes/fates.lsrk	101	1	<=	<	refused	if not tail and state>=1 and state<=3 and s.read_u32_le(meta+4)==3:
+themes/fates.lsrk	107	1	==	!=	refused	if p==FORMA_SHORT: return p
+themes/fates.lsrk	111	1	==	!=	refused	if fate==0 or (not tail and fate==4): continue
+themes/fates.lsrk	111	1	fate==0 or (not tail and fate==4)	false	refused	if fate==0 or (not tail and fate==4): continue
+themes/fates.lsrk	114	1	not tail and fate==3 and state>=1 and state<=3	false	refused	if not tail and fate==3 and state>=1 and state<=3: continue
+themes/fates.lsrk	114	1	>=	>	refused	if not tail and fate==3 and state>=1 and state<=3: continue
+themes/fates.lsrk	114	1	and	or	refused	if not tail and fate==3 and state>=1 and state<=3: continue
+themes/fates.lsrk	124	1	tab[at+1]!=0 or (tab[at]>=1 and tab[at]<=3)	true	refused	if tab[at+1]!=0 or (tab[at]>=1 and tab[at]<=3): return id
+themes/fates.lsrk	124	1	!=	==	refused	if tab[at+1]!=0 or (tab[at]>=1 and tab[at]<=3): return id
+themes/fates.lsrk	124	1	tab[at+1]!=0 or (tab[at]>=1 and tab[at]<=3)	false	refused	if tab[at+1]!=0 or (tab[at]>=1 and tab[at]<=3): return id
+themes/fates.lsrk	124	1	>=	>	refused	if tab[at+1]!=0 or (tab[at]>=1 and tab[at]<=3): return id
+themes/length.lsrk	4	1	false	true	refused	let q=base_read_decimal(s: s.tail(a).take(b-a),single: false)
+themes/length.lsrk	5	1	and	or	refused	return q.status==0 and (not zero or (q.bits&0x7fffffffffffffff)==0)
+themes/length.lsrk	5	1	==	!=	refused	return q.status==0 and (not zero or (q.bits&0x7fffffffffffffff)==0)
+themes/length.lsrk	5	1	not	(removed)	refused	return q.status==0 and (not zero or (q.bits&0x7fffffffffffffff)==0)
+themes/length.lsrk	5	1	==	!=	refused	return q.status==0 and (not zero or (q.bits&0x7fffffffffffffff)==0)
+themes/length.lsrk	5	1	or	and	refused	return q.status==0 and (not zero or (q.bits&0x7fffffffffffffff)==0)
+themes/length.lsrk	5	2	&	|	refused	return q.status==0 and (not zero or (q.bits&0x7fffffffffffffff)==0)
+themes/length.lsrk	10	2	-	+	refused	let s=value.tail(a).take(b-a)
+themes/length.lsrk	11	1	forma_tnumeric(s:,zero: true)	true	refused	if forma_tnumeric(s:,zero: true): return true
+themes/length.lsrk	11	1	true	false	refused	if forma_tnumeric(s:,zero: true): return true
+themes/length.lsrk	11	1	forma_tnumeric(s:,zero: true)	false	refused	if forma_tnumeric(s:,zero: true): return true
+themes/length.lsrk	11	1	true	false	refused	if forma_tnumeric(s:,zero: true): return true
+themes/length.lsrk	12	1	true	false	refused	"if forma_xprefix(s:,w: b""calc(""): return true"
+themes/length.lsrk	13	1	false	true	refused	"if s.len>=2 and s.eq_at(s.len-2,b""px""): return forma_tnumeric(s: s.take(s.len-2),zero: false)"
+themes/length.lsrk	13	1	"s.len>=2 and s.eq_at(s.len-2,b""px"")"	false	refused	"if s.len>=2 and s.eq_at(s.len-2,b""px""): return forma_tnumeric(s: s.take(s.len-2),zero: false)"
+themes/length.lsrk	13	1	"s.len>=2 and s.eq_at(s.len-2,b""px"")"	true	refused	"if s.len>=2 and s.eq_at(s.len-2,b""px""): return forma_tnumeric(s: s.take(s.len-2),zero: false)"
+themes/length.lsrk	13	1	>=	>	SURVIVED	"if s.len>=2 and s.eq_at(s.len-2,b""px""): return forma_tnumeric(s: s.take(s.len-2),zero: false)"
+themes/length.lsrk	13	1	and	or	refused	"if s.len>=2 and s.eq_at(s.len-2,b""px""): return forma_tnumeric(s: s.take(s.len-2),zero: false)"
+themes/length.lsrk	13	2	-	+	refused	"if s.len>=2 and s.eq_at(s.len-2,b""px""): return forma_tnumeric(s: s.take(s.len-2),zero: false)"
+themes/length.lsrk	14	1	"s.len>=3 and s.eq_at(s.len-3,b""rem"")"	true	refused	"if s.len>=3 and s.eq_at(s.len-3,b""rem""): return forma_tnumeric(s: s.take(s.len-3),zero: false)"
+themes/length.lsrk	14	1	and	or	refused	"if s.len>=3 and s.eq_at(s.len-3,b""rem""): return forma_tnumeric(s: s.take(s.len-3),zero: false)"
+themes/length.lsrk	14	1	false	true	refused	"if s.len>=3 and s.eq_at(s.len-3,b""rem""): return forma_tnumeric(s: s.take(s.len-3),zero: false)"
+themes/length.lsrk	14	1	"s.len>=3 and s.eq_at(s.len-3,b""rem"")"	false	refused	"if s.len>=3 and s.eq_at(s.len-3,b""rem""): return forma_tnumeric(s: s.take(s.len-3),zero: false)"
+themes/length.lsrk	14	1	>=	>	SURVIVED	"if s.len>=3 and s.eq_at(s.len-3,b""rem""): return forma_tnumeric(s: s.take(s.len-3),zero: false)"
+themes/length.lsrk	14	2	-	+	refused	"if s.len>=3 and s.eq_at(s.len-3,b""rem""): return forma_tnumeric(s: s.take(s.len-3),zero: false)"
+themes/length.lsrk	14	2	-	+	refused	"if s.len>=3 and s.eq_at(s.len-3,b""rem""): return forma_tnumeric(s: s.take(s.len-3),zero: false)"
+themes/length.lsrk	15	1	and	or	refused	"if s.len>=2 and s.eq_at(s.len-2,b""em""): return forma_tnumeric(s: s.take(s.len-2),zero: false)"
+themes/length.lsrk	15	1	"s.len>=2 and s.eq_at(s.len-2,b""em"")"	false	refused	"if s.len>=2 and s.eq_at(s.len-2,b""em""): return forma_tnumeric(s: s.take(s.len-2),zero: false)"
+themes/length.lsrk	15	1	>=	>	SURVIVED	"if s.len>=2 and s.eq_at(s.len-2,b""em""): return forma_tnumeric(s: s.take(s.len-2),zero: false)"
+themes/length.lsrk	15	1	"s.len>=2 and s.eq_at(s.len-2,b""em"")"	true	refused	"if s.len>=2 and s.eq_at(s.len-2,b""em""): return forma_tnumeric(s: s.take(s.len-2),zero: false)"
+themes/length.lsrk	15	1	false	true	refused	"if s.len>=2 and s.eq_at(s.len-2,b""em""): return forma_tnumeric(s: s.take(s.len-2),zero: false)"
+themes/length.lsrk	15	2	-	+	refused	"if s.len>=2 and s.eq_at(s.len-2,b""em""): return forma_tnumeric(s: s.take(s.len-2),zero: false)"
+themes/length.lsrk	16	1	==	!=	refused	if s.len>=1 and s[s.len-1]==37: return forma_tnumeric(s: s.take(s.len-1),zero: false)
+themes/length.lsrk	16	1	false	true	refused	if s.len>=1 and s[s.len-1]==37: return forma_tnumeric(s: s.take(s.len-1),zero: false)
+themes/length.lsrk	16	1	and	or	refused	if s.len>=1 and s[s.len-1]==37: return forma_tnumeric(s: s.take(s.len-1),zero: false)
+themes/length.lsrk	16	1	s.len>=1 and s[s.len-1]==37	true	refused	if s.len>=1 and s[s.len-1]==37: return forma_tnumeric(s: s.take(s.len-1),zero: false)
+themes/length.lsrk	16	1	>=	>	SURVIVED	if s.len>=1 and s[s.len-1]==37: return forma_tnumeric(s: s.take(s.len-1),zero: false)
+themes/length.lsrk	16	1	s.len>=1 and s[s.len-1]==37	false	refused	if s.len>=1 and s[s.len-1]==37: return forma_tnumeric(s: s.take(s.len-1),zero: false)
+themes/length.lsrk	16	2	-	+	refused	if s.len>=1 and s[s.len-1]==37: return forma_tnumeric(s: s.take(s.len-1),zero: false)
+themes/length.lsrk	17	1	false	true	refused	return false
+themes/memo.lsrk	11	2	+	-	refused	memo[a+1]=0
+themes/memo.lsrk	12	2	+	-	refused	memo[a+2]=start
+themes/memo.lsrk	17	2	+	-	refused	let total=as_u64(memo[0])+as_u64(n)
+themes/memo.lsrk	18	1	total>as_u64(FORMA_THEME_WRITTEN)	true	refused	if total>as_u64(FORMA_THEME_WRITTEN):
+themes/memo.lsrk	18	1	>	>=	refused	if total>as_u64(FORMA_THEME_WRITTEN):
+themes/memo.lsrk	18	1	total>as_u64(FORMA_THEME_WRITTEN)	false	refused	if total>as_u64(FORMA_THEME_WRITTEN):
+themes/memo.lsrk	19	2	+	-	refused	memo[0]=FORMA_THEME_WRITTEN+1
+themes/memo.lsrk	20	1	false	true	refused	return false
+themes/memo.lsrk	22	1	true	false	refused	return true
+themes/memo.lsrk	25	2	+	-	refused	let a=3+4*memo[2]
+themes/memo.lsrk	26	2	+	-	refused	let end=memo[a+3]
+themes/memo.lsrk	27	2	+	-	refused	let room=FORMA_THEME_LONG+1-(end-memo[a+2])
+themes/memo.lsrk	27	2	+	-	refused	let room=FORMA_THEME_LONG+1-(end-memo[a+2])
+themes/memo.lsrk	29	1	n>room	false	refused	if n>room: n=room
+themes/memo.lsrk	29	1	>	>=	SURVIVED	if n>room: n=room
+themes/memo.lsrk	29	1	n>room	true	refused	if n>room: n=room
+themes/memo.lsrk	31	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return false
+themes/memo.lsrk	31	1	==	!=	refused	if p==FORMA_SHORT: return false
+themes/memo.lsrk	31	1	false	true	refused	if p==FORMA_SHORT: return false
+themes/memo.lsrk	31	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return false
+themes/memo.lsrk	33	1	true	false	refused	return true
+themes/memo.lsrk	39	1	==	!=	refused	if p==FORMA_SHORT: return p
+themes/memo.lsrk	39	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+themes/memo.lsrk	39	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+themes/memo.lsrk	50	1	block!=0	false	refused	if block!=0:
+themes/memo.lsrk	50	1	block!=0	true	refused	if block!=0:
+themes/memo.lsrk	50	1	!=	==	refused	if block!=0:
+themes/memo.lsrk	52	2	+	-	refused	p=forma_add(edit dst: pool,pos: p,s: s.tail(s.read_u32_le(block+4)+4).take(forma_count(s:,field: block+4)))
+themes/memo.lsrk	52	2	+	-	refused	p=forma_add(edit dst: pool,pos: p,s: s.tail(s.read_u32_le(block+4)+4).take(forma_count(s:,field: block+4)))
+themes/memo.lsrk	55	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+themes/memo.lsrk	55	1	==	!=	refused	if p==FORMA_SHORT: return p
+themes/memo.lsrk	55	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+themes/memo.lsrk	60	2	+	-	refused	return 71+16*(id-1)+depth
+themes/memo.lsrk	60	2	+	-	refused	return 71+16*(id-1)+depth
+themes/memo.lsrk	66	1	at==FORMA_SHORT	true	refused	if at==FORMA_SHORT: return at
+themes/memo.lsrk	66	1	at==FORMA_SHORT	false	refused	if at==FORMA_SHORT: return at
+themes/memo.lsrk	66	1	==	!=	refused	if at==FORMA_SHORT: return at
+themes/memo.lsrk	68	1	<	<=	refused	for d in 0..<depth:
+themes/memo.lsrk	69	2	+	-	refused	let id=memo[7+4*d]
+themes/memo.lsrk	74	1	>	>=	refused	return n>FORMA_THEME_LONG
+themes/names.lsrk	4	1	s.len==0	true	refused	if s.len==0: return pos
+themes/names.lsrk	4	1	s.len==0	false	refused	if s.len==0: return pos
+themes/names.lsrk	4	1	==	!=	refused	if s.len==0: return pos
+themes/names.lsrk	6	1	p!=start	true	refused	"if p!=start: p=forma_add(edit dst:,pos: p,s: b""."")"
+themes/names.lsrk	6	1	p!=start	false	refused	"if p!=start: p=forma_add(edit dst:,pos: p,s: b""."")"
+themes/names.lsrk	6	1	!=	==	refused	"if p!=start: p=forma_add(edit dst:,pos: p,s: b""."")"
+themes/names.lsrk	7	1	forma_vdigit(s[0])	true	refused	"if forma_vdigit(s[0]): p=forma_add(edit dst:,pos: p,s: b""s"")"
+themes/names.lsrk	7	1	forma_vdigit(s[0])	false	refused	"if forma_vdigit(s[0]): p=forma_add(edit dst:,pos: p,s: b""s"")"
+themes/names.lsrk	15	1	not	(removed)	refused	if not split: return forma_tsegment(edit dst:,start:,pos: p,s: rest)
+themes/names.lsrk	15	1	not split	false	refused	if not split: return forma_tsegment(edit dst:,start:,pos: p,s: rest)
+themes/names.lsrk	15	1	not split	true	refused	if not split: return forma_tsegment(edit dst:,start:,pos: p,s: rest)
+themes/names.lsrk	17	1	i<rest.len	false	refused	while i<rest.len:
+themes/names.lsrk	30	1	>	>=	refused	while i>0:
+themes/names.lsrk	32	1	s[i]==45	true	refused	if s[i]==45: return i
+themes/names.lsrk	32	1	==	!=	refused	if s[i]==45: return i
+themes/names.lsrk	38	1	<	<=	refused	while i<s.len and s[i]==45: i+=1
+themes/names.lsrk	38	1	==	!=	refused	while i<s.len and s[i]==45: i+=1
+themes/names.lsrk	38	1	and	or	refused	while i<s.len and s[i]==45: i+=1
+themes/names.lsrk	43	1	"forma_xprefix(s:,w: b""--astryx-theme-"")"	false	refused	"if forma_xprefix(s:,w: b""--astryx-theme-""):"
+themes/names.lsrk	43	1	"forma_xprefix(s:,w: b""--astryx-theme-"")"	true	refused	"if forma_xprefix(s:,w: b""--astryx-theme-""):"
+themes/names.lsrk	45	1	j<s.len	false	refused	if j<s.len: i=j+1
+themes/names.lsrk	45	1	j<s.len	true	refused	if j<s.len: i=j+1
+themes/names.lsrk	45	1	<	<=	refused	if j<s.len: i=j+1
+themes/names.lsrk	46	1	"s.len-i>=6 and s.eq_at(i,b""color-"")"	false	refused	"if s.len-i>=6 and s.eq_at(i,b""color-""): i+=6"
+themes/names.lsrk	46	1	and	or	refused	"if s.len-i>=6 and s.eq_at(i,b""color-""): i+=6"
+themes/names.lsrk	47	1	false	true	refused	"return forma_tname(prefix:,kind: b""local"",group: b""local"",rest: s.tail(i),split: false,edit dst:)"
+themes/names.lsrk	51	1	"forma_xprefix(s: v,w: b""chart-"")"	true	refused	"if forma_xprefix(s: v,w: b""chart-""): return forma_tname(prefix:,kind: b""colour"",group: b""chart"",rest: v.tail(6),split: false,edit dst:)"
+themes/names.lsrk	51	1	"forma_xprefix(s: v,w: b""chart-"")"	false	refused	"if forma_xprefix(s: v,w: b""chart-""): return forma_tname(prefix:,kind: b""colour"",group: b""chart"",rest: v.tail(6),split: false,edit dst:)"
+themes/names.lsrk	52	1	"forma_xprefix(s: v,w: b""sidebar-"")"	true	refused	"if forma_xprefix(s: v,w: b""sidebar-""): return forma_tname(prefix:,kind: b""colour"",group: b""sidebar"",rest: v.tail(8),split: false,edit dst:)"
+themes/names.lsrk	52	1	false	true	refused	"if forma_xprefix(s: v,w: b""sidebar-""): return forma_tname(prefix:,kind: b""colour"",group: b""sidebar"",rest: v.tail(8),split: false,edit dst:)"
+themes/names.lsrk	52	1	"forma_xprefix(s: v,w: b""sidebar-"")"	false	refused	"if forma_xprefix(s: v,w: b""sidebar-""): return forma_tname(prefix:,kind: b""colour"",group: b""sidebar"",rest: v.tail(8),split: false,edit dst:)"
+themes/names.lsrk	53	1	false	true	refused	"return forma_tname(prefix:,kind: b""colour"",group: b"""",rest: v,split: false,edit dst:)"
+themes/names.lsrk	57	1	==	!=	refused	if mode==0: return forma_tastryx(s:,prefix:,edit dst:)
+themes/names.lsrk	57	1	mode==0	false	refused	if mode==0: return forma_tastryx(s:,prefix:,edit dst:)
+themes/names.lsrk	57	1	mode==0	true	refused	if mode==0: return forma_tastryx(s:,prefix:,edit dst:)
+themes/names.lsrk	58	1	mode==1	true	refused	if mode==1: return forma_tlocal(s:,prefix:,edit dst:)
+themes/names.lsrk	58	1	mode==1	false	refused	if mode==1: return forma_tlocal(s:,prefix:,edit dst:)
+themes/names.lsrk	59	1	==	!=	refused	if mode==2: return forma_tshade(s:,prefix:,edit dst:)
+themes/names.lsrk	59	1	mode==2	true	refused	if mode==2: return forma_tshade(s:,prefix:,edit dst:)
+themes/names.lsrk	59	1	mode==2	false	refused	if mode==2: return forma_tshade(s:,prefix:,edit dst:)
+themes/offers.lsrk	27	1	id==0	false	refused	if id==0: return pos
+themes/offers.lsrk	28	1	shad	true	refused	if shad:
+themes/offers.lsrk	30	1	s.read_u32_le(mapped+24)!=0	false	refused	if s.read_u32_le(mapped+24)!=0: return pos
+themes/offers.lsrk	30	1	!=	==	refused	if s.read_u32_le(mapped+24)!=0: return pos
+themes/offers.lsrk	31	1	forma_import_reaches(s:,roles:,key: token,tab:)	false	refused	if forma_import_reaches(s:,roles:,key: token,tab:): return forma_tnotice(role:,token:,shad:,pos:,edit dst:)
+themes/offers.lsrk	33	1	<	<=	refused	for j in 0..<tab[0]:
+themes/offers.lsrk	35	1	and	or	refused	if forma_equal(a: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),b: token) and forma_count(s:,field: t+28)!=0: return forma_tnotice(role:,token:,shad:,pos:,edit dst:)
+themes/offers.lsrk	35	1	forma_equal(a: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),b: token) and forma_count(s:,field: t+28)!=0	true	refused	if forma_equal(a: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),b: token) and forma_count(s:,field: t+28)!=0: return forma_tnotice(role:,token:,shad:,pos:,edit dst:)
+themes/offers.lsrk	38	1	old!=0	false	refused	if old!=0:
+themes/offers.lsrk	41	1	dial==FORMA_SHORT	true	refused	if dial==FORMA_SHORT: return dial
+themes/offers.lsrk	41	1	dial==FORMA_SHORT	false	refused	if dial==FORMA_SHORT: return dial
+themes/offers.lsrk	42	1	!=	==	refused	if dial!=0:
+themes/offers.lsrk	46	1	==	!=	refused	if count==0 and forma_tequal(a: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)),b: token): return pos
+themes/offers.lsrk	46	1	count==0 and forma_tequal(a: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)),b: token)	false	refused	if count==0 and forma_tequal(a: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)),b: token): return pos
+themes/offers.lsrk	48	1	k!=FORMA_SHORT	false	refused	if k!=FORMA_SHORT: tab[tab[3]+2*k+1]=2
+themes/offers.lsrk	53	1	==	!=	refused	if old==0: return forma_write(edit dst:,pos: p,v: 0)
+themes/offers.lsrk	56	1	<	<=	refused	for i in 0..<count:
+themes/offers.lsrk	65	1	b==FORMA_SHORT	false	refused	if b==FORMA_SHORT: return b
+themes/offers.lsrk	65	1	==	!=	refused	if b==FORMA_SHORT: return b
+themes/offers.lsrk	65	1	b==FORMA_SHORT	true	refused	if b==FORMA_SHORT: return b
+themes/offers.lsrk	72	1	or	and	refused	if n==FORMA_SHORT or n>tmp.len: return FORMA_SHORT
+themes/offers.lsrk	72	1	>	>=	refused	if n==FORMA_SHORT or n>tmp.len: return FORMA_SHORT
+themes/offers.lsrk	72	1	==	!=	refused	if n==FORMA_SHORT or n>tmp.len: return FORMA_SHORT
+themes/offers.lsrk	72	1	n==FORMA_SHORT or n>tmp.len	true	refused	if n==FORMA_SHORT or n>tmp.len: return FORMA_SHORT
+themes/offers.lsrk	75	1	forma_tvaries(s:,pair: forma_import_pair(tab:,i:))	true	refused	if forma_tvaries(s:,pair: forma_import_pair(tab:,i:)): tmp[i]=1
+themes/offers.lsrk	75	1	forma_tvaries(s:,pair: forma_import_pair(tab:,i:))	false	refused	if forma_tvaries(s:,pair: forma_import_pair(tab:,i:)): tmp[i]=1
+themes/offers.lsrk	78	1	shad	true	refused	if shad:
+themes/offers.lsrk	80	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+themes/offers.lsrk	80	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+themes/offers.lsrk	82	1	==	!=	refused	if p==FORMA_SHORT: return p
+themes/offers.lsrk	82	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+themes/offers.lsrk	86	1	==	!=	refused	if p==FORMA_SHORT: return p
+themes/offers.lsrk	88	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+themes/offers.lsrk	88	1	==	!=	refused	if p==FORMA_SHORT: return p
+themes/offers.lsrk	89	1	<	<=	refused	for i in 0..<tab[0]:
+themes/offers.lsrk	92	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+themes/offers.lsrk	92	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+themes/offers.lsrk	92	1	==	!=	refused	if p==FORMA_SHORT: return p
+themes/offers.lsrk	95	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+themes/offers.lsrk	95	1	==	!=	refused	if p==FORMA_SHORT: return p
+themes/owners.lsrk	7	1	<	<=	refused	for i in 1..<field/4: p+=3*(2*forma_count(s:,field: 4*i)+1)
+themes/owners.lsrk	12	1	id==0	false	refused	if id==0: return 0
+themes/owners.lsrk	12	1	==	!=	refused	if id==0: return 0
+themes/owners.lsrk	12	1	id==0	true	refused	if id==0: return 0
+themes/owners.lsrk	16	1	name.len<2	true	refused	if name.len<2: return name.len
+themes/owners.lsrk	16	1	<	<=	SURVIVED	if name.len<2: return name.len
+themes/owners.lsrk	16	1	name.len<2	false	SURVIVED	if name.len<2: return name.len
+themes/owners.lsrk	27	1	base+4*n>tab.len	false	refused	if base+4*n>tab.len: return FORMA_SHORT
+themes/owners.lsrk	28	1	false	true	SURVIVED	let count=forma_xindex(s:,field: 0,start: 0,last: false,edit tab:)
+themes/owners.lsrk	29	1	<	<=	refused	for i in 3*count..<9*count: tab[i]=0
+themes/owners.lsrk	30	1	<	<=	refused	for i in 1..<5:
+themes/owners.lsrk	32	1	false	true	refused	let used=forma_xindex(s:,field: f,start: forma_twoff(s:,field: f),last: false,edit tab:)
+themes/owners.lsrk	33	1	<	<=	refused	for i in base..<base+4*n: tab[i]=0
+themes/owners.lsrk	34	1	<	<=	refused	for i in 0..<n:
+themes/owners.lsrk	41	1	and	or	refused	if c!=0 and forma_twfind(s:,key: s.tail(s.read_u32_le(c+4)+4).take(forma_count(s:,field: c+4)),tab:,field: 16)!=0: return forma_string(edit dst:,pos: 0,s: s.tail(s.read_u32_le(c+4)+4).take(forma_count(s:,field: c+4)))
+themes/owners.lsrk	41	1	!=	==	refused	if c!=0 and forma_twfind(s:,key: s.tail(s.read_u32_le(c+4)+4).take(forma_count(s:,field: c+4)),tab:,field: 16)!=0: return forma_string(edit dst:,pos: 0,s: s.tail(s.read_u32_le(c+4)+4).take(forma_count(s:,field: c+4)))
+themes/owners.lsrk	43	1	id==0	false	refused	if id==0: return 0
+themes/owners.lsrk	43	1	id==0	true	refused	if id==0: return 0
+themes/owners.lsrk	43	1	==	!=	refused	if id==0: return 0
+themes/owners.lsrk	49	1	redefined!=0	false	refused	if redefined!=0: return FORMA_SHORT
+themes/owners.lsrk	49	1	redefined!=0	true	refused	if redefined!=0: return FORMA_SHORT
+themes/owners.lsrk	50	1	==	!=	refused	if forma_twbase_id(s:,key: key.take(forma_twstem(name: key)),tab:)==0: return 0
+themes/owners.lsrk	50	1	forma_twbase_id(s:,key: key.take(forma_twstem(name: key)),tab:)==0	false	refused	if forma_twbase_id(s:,key: key.take(forma_twstem(name: key)),tab:)==0: return 0
+themes/owners.lsrk	59	1	!=	==	refused	if forma_twfind(s:,key: token,tab:,field: 16)!=0:
+themes/owners.lsrk	59	1	forma_twfind(s:,key: token,tab:,field: 16)!=0	true	refused	if forma_twfind(s:,key: token,tab:,field: 16)!=0:
+themes/owners.lsrk	59	1	forma_twfind(s:,key: token,tab:,field: 16)!=0	false	refused	if forma_twfind(s:,key: token,tab:,field: 16)!=0:
+themes/owners.lsrk	61	1	false	true	SURVIVED	return false
+themes/owners.lsrk	64	1	old==0	true	refused	if old==0:
+themes/owners.lsrk	64	1	==	!=	refused	if old==0:
+themes/owners.lsrk	64	1	old==0	false	refused	if old==0:
+themes/owners.lsrk	67	1	forma_twfind(s:,key: stem,tab:,field: 4)==0	false	refused	if forma_twfind(s:,key: stem,tab:,field: 4)==0:
+themes/owners.lsrk	67	1	forma_twfind(s:,key: stem,tab:,field: 4)==0	true	refused	if forma_twfind(s:,key: stem,tab:,field: 4)==0:
+themes/owners.lsrk	73	1	not forma_equal(a: stem,b: v.take(forma_twstem(name: v)))	true	refused	if not forma_equal(a: stem,b: v.take(forma_twstem(name: v))):
+themes/owners.lsrk	73	1	not forma_equal(a: stem,b: v.take(forma_twstem(name: v)))	false	refused	if not forma_equal(a: stem,b: v.take(forma_twstem(name: v))):
+themes/owners.lsrk	73	1	not	(removed)	refused	if not forma_equal(a: stem,b: v.take(forma_twstem(name: v))):
+themes/owners.lsrk	75	1	false	true	SURVIVED	return false
+themes/owners.lsrk	80	1	==	!=	refused	if name.len==stem.len: tab[base+4*(tab[slot+2]-1)+2]=i+1
+themes/owners.lsrk	80	1	name.len==stem.len	true	refused	if name.len==stem.len: tab[base+4*(tab[slot+2]-1)+2]=i+1
+themes/owners.lsrk	80	1	name.len==stem.len	false	refused	if name.len==stem.len: tab[base+4*(tab[slot+2]-1)+2]=i+1
+themes/owners.lsrk	81	1	true	false	SURVIVED	return true
+themes/package.lsrk	7	1	<	<=	refused	for entry in 0..<s.len/16+1:
+themes/package.lsrk	8	1	i>=s.len	true	refused	if i>=s.len: break
+themes/package.lsrk	10	1	and	or	refused	if s.read_u32_le(at)==3 and forma_equal(a: s.tail(i+8).take(at-i-8),b: key): return at
+themes/package.lsrk	10	1	s.read_u32_le(at)==3 and forma_equal(a: s.tail(i+8).take(at-i-8),b: key)	false	refused	if s.read_u32_le(at)==3 and forma_equal(a: s.tail(i+8).take(at-i-8),b: key): return at
+themes/package.lsrk	21	1	at==0	false	SURVIVED	if at==0: return 0
+themes/package.lsrk	21	1	at==0	true	refused	if at==0: return 0
+themes/package.lsrk	25	1	<	<=	refused	while i<end:
+themes/package.lsrk	30	1	!=	==	refused	if bad!=0: return as_u64(bad)
+themes/package.lsrk	44	1	row==0	true	refused	if row==0:
+themes/package.lsrk	50	1	==	!=	refused	if s.read_u32_le(v)==6: tab[row+side]=v
+themes/package.lsrk	50	1	s.read_u32_le(v)==6	true	refused	if s.read_u32_le(v)==6: tab[row+side]=v
+themes/package.lsrk	55	1	==	!=	refused	if at==0: return forma_write(edit dst:,pos:,v: 0)
+themes/package.lsrk	62	1	at==0	false	refused	if at==0: at=r
+themes/package.lsrk	64	1	==	!=	refused	if r==0 or at==r: return forma_string(edit dst:,pos:,s: v)
+themes/package.lsrk	64	1	==	!=	refused	if r==0 or at==r: return forma_string(edit dst:,pos:,s: v)
+themes/package.lsrk	64	1	r==0 or at==r	false	refused	if r==0 or at==r: return forma_string(edit dst:,pos:,s: v)
+themes/package.lsrk	64	1	or	and	refused	if r==0 or at==r: return forma_string(edit dst:,pos:,s: v)
+themes/package.lsrk	66	1	forma_equal(a: v,b: w)	true	refused	if forma_equal(a: v,b: w): return forma_string(edit dst:,pos:,s: v)
+themes/package.lsrk	79	1	!=	==	refused	if other!=0 and (tab[other+1]!=0 or tab[other+2]!=0):
+themes/package.lsrk	79	1	!=	==	refused	if other!=0 and (tab[other+1]!=0 or tab[other+2]!=0):
+themes/package.lsrk	79	1	!=	==	refused	if other!=0 and (tab[other+1]!=0 or tab[other+2]!=0):
+themes/package.lsrk	94	1	light==0	false	refused	"if light==0: return forma_tsource(msg: b""the resolved theme has no `light` object"",edit dst:)"
+themes/package.lsrk	96	1	dark==0	true	refused	"if dark==0: return forma_tsource(msg: b""the resolved theme has no `dark` object"",edit dst:)"
+themes/package.lsrk	99	1	<	<=	refused	for i in 0..<3:
+themes/package.lsrk	101	1	i==1	false	refused	if i==1: at=dark
+themes/package.lsrk	102	1	i==2	true	refused	if i==2: at=local
+themes/package.lsrk	102	1	i==2	false	refused	if i==2: at=local
+themes/package.lsrk	105	1	bad==FORMA_SHORT	true	refused	if bad==FORMA_SHORT: return bad
+themes/package.lsrk	105	1	==	!=	refused	if bad==FORMA_SHORT: return bad
+themes/package.lsrk	105	1	bad==FORMA_SHORT	false	refused	if bad==FORMA_SHORT: return bad
+themes/package.lsrk	106	1	bad!=0	false	refused	if bad!=0:
+themes/package.lsrk	110	1	tab.len<3 or (tab.len-3)/9<n	false	refused	if tab.len<3 or (tab.len-3)/9<n: return FORMA_SHORT
+themes/package.lsrk	112	1	<	<=	refused	for i in 0..<count: tab[i*3+2]=0
+themes/package.lsrk	117	1	<	<=	refused	while j<end:
+themes/package.lsrk	117	1	j<end	false	refused	while j<end:
+themes/package.lsrk	121	1	local==0	true	refused	if local==0: return p
+themes/package.lsrk	123	1	j<s.read_u32_le(local+4)	false	refused	while j<s.read_u32_le(local+4):
+themes/package.lsrk	123	1	<	<=	refused	while j<s.read_u32_le(local+4):
+themes/package.lsrk	129	1	==	!=	refused	if p==FORMA_SHORT: return p
+themes/package.lsrk	129	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+themes/palette.lsrk	20	1	prev==0	false	refused	if prev==0: tab[slot]=id
+themes/palette.lsrk	20	1	prev==0	true	refused	if prev==0: tab[slot]=id
+themes/palette.lsrk	20	1	==	!=	refused	if prev==0: tab[slot]=id
+themes/palette.lsrk	29	1	s.read_u32_le(row+12)==1	false	refused	"if s.read_u32_le(row+12)==1: p=forma_string(edit dst:,pos: p,s: b""localTokens"")"
+themes/palette.lsrk	29	1	s.read_u32_le(row+12)==1	true	refused	"if s.read_u32_le(row+12)==1: p=forma_string(edit dst:,pos: p,s: b""localTokens"")"
+themes/palette.lsrk	33	1	not	(removed)	refused	if not token: return forma_write(edit dst:,pos: p,v: 0)
+themes/palette.lsrk	33	1	not token	false	refused	if not token: return forma_write(edit dst:,pos: p,v: 0)
+themes/palette.lsrk	52	1	<	<=	refused	for i in 0..<s.len:
+themes/palette.lsrk	53	1	true	false	refused	"if s.len-i>=4 and s.eq_at(i,b""var(""): return true"
+themes/palette.lsrk	54	1	false	true	refused	return false
+themes/palette.lsrk	59	1	==	!=	refused	if s.read_u32_le(row+12)==1:
+themes/palette.lsrk	59	1	s.read_u32_le(row+12)==1	false	refused	if s.read_u32_le(row+12)==1:
+themes/palette.lsrk	59	1	s.read_u32_le(row+12)==1	true	refused	if s.read_u32_le(row+12)==1:
+themes/palette.lsrk	60	1	==	!=	refused	if p==FORMA_SHORT: return p
+themes/palette.lsrk	60	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+themes/palette.lsrk	61	1	true	false	refused	let n=forma_import_squash(s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)),literal: true,edit dst: dst.tail_mut(p))
+themes/palette.lsrk	62	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return n
+themes/palette.lsrk	62	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+themes/palette.lsrk	64	1	forma_xeq(s:,a: row+32,b: row+36)	false	refused	else if forma_xeq(s:,a: row+32,b: row+36): p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+32)+4).take(forma_count(s:,field: row+32)))
+themes/palette.lsrk	64	1	forma_xeq(s:,a: row+32,b: row+36)	true	refused	else if forma_xeq(s:,a: row+32,b: row+36): p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+32)+4).take(forma_count(s:,field: row+32)))
+themes/palette.lsrk	80	1	<	<=	refused	for i in 0..<n:
+themes/palette.lsrk	81	1	==	!=	refused	if r==FORMA_SHORT or p==FORMA_SHORT: return as_u64(FORMA_SHORT)
+themes/palette.lsrk	81	1	or	and	refused	if r==FORMA_SHORT or p==FORMA_SHORT: return as_u64(FORMA_SHORT)
+themes/palette.lsrk	81	1	r==FORMA_SHORT or p==FORMA_SHORT	false	refused	if r==FORMA_SHORT or p==FORMA_SHORT: return as_u64(FORMA_SHORT)
+themes/palette.lsrk	84	1	"forma_equal(a: kind,b: b""reported"")"	false	refused	"if forma_equal(a: kind,b: b""reported""):"
+themes/palette.lsrk	89	1	not	(removed)	refused	"if not local and not forma_equal(a: kind,b: b""colour""):"
+themes/palette.lsrk	89	1	"not local and not forma_equal(a: kind,b: b""colour"")"	true	refused	"if not local and not forma_equal(a: kind,b: b""colour""):"
+themes/palette.lsrk	89	1	and	or	refused	"if not local and not forma_equal(a: kind,b: b""colour""):"
+themes/palette.lsrk	92	1	!=	==	refused	if tab[slot+3]!=0:
+themes/palette.lsrk	92	1	tab[slot+3]!=0	true	refused	if tab[slot+3]!=0:
+themes/palette.lsrk	92	1	tab[slot+3]!=0	false	refused	if tab[slot+3]!=0:
+themes/palette.lsrk	97	1	forma_count(s:,field: row+8)==0 or s.read_u32_le(row+32)!=0 or forma_tvar(s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))	false	refused	if forma_count(s:,field: row+8)==0 or s.read_u32_le(row+32)!=0 or forma_tvar(s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8))):
+themes/palette.lsrk	97	1	or	and	refused	if forma_count(s:,field: row+8)==0 or s.read_u32_le(row+32)!=0 or forma_tvar(s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8))):
+themes/palette.lsrk	97	1	!=	==	refused	if forma_count(s:,field: row+8)==0 or s.read_u32_le(row+32)!=0 or forma_tvar(s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8))):
+themes/palette.lsrk	97	1	or	and	refused	if forma_count(s:,field: row+8)==0 or s.read_u32_le(row+32)!=0 or forma_tvar(s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8))):
+themes/palette.lsrk	100	1	s.read_u32_le(row+32)==0 or s.read_u32_le(row+36)==0	false	refused	else if s.read_u32_le(row+32)==0 or s.read_u32_le(row+36)==0:
+themes/palette.lsrk	100	1	==	!=	refused	else if s.read_u32_le(row+32)==0 or s.read_u32_le(row+36)==0:
+themes/palette.lsrk	100	1	==	!=	refused	else if s.read_u32_le(row+32)==0 or s.read_u32_le(row+36)==0:
+themes/palette.lsrk	100	1	or	and	refused	else if s.read_u32_le(row+32)==0 or s.read_u32_le(row+36)==0:
+themes/palette.lsrk	100	1	s.read_u32_le(row+32)==0 or s.read_u32_le(row+36)==0	true	refused	else if s.read_u32_le(row+32)==0 or s.read_u32_le(row+36)==0:
+themes/queues.lsrk	11	1	tab.len<base+4*n	true	refused	if tab.len<base+4*n: return FORMA_SHORT
+themes/queues.lsrk	11	1	tab.len<base+4*n	false	refused	if tab.len<base+4*n: return FORMA_SHORT
+themes/queues.lsrk	11	1	<	<=	refused	if tab.len<base+4*n: return FORMA_SHORT
+themes/queues.lsrk	15	1	<	<=	refused	for i in 0..<n:
+themes/queues.lsrk	17	1	(s.read_u32_le(row+12)&8)==0	false	refused	if (s.read_u32_le(row+12)&8)==0: continue
+themes/queues.lsrk	17	1	==	!=	refused	if (s.read_u32_le(row+12)&8)==0: continue
+themes/queues.lsrk	17	1	(s.read_u32_le(row+12)&8)==0	true	refused	if (s.read_u32_le(row+12)&8)==0: continue
+themes/queues.lsrk	19	1	not forma_twild(s: name)	true	refused	if not forma_twild(s: name): continue
+themes/queues.lsrk	19	1	not forma_twild(s: name)	false	refused	if not forma_twild(s: name): continue
+themes/queues.lsrk	19	1	not	(removed)	refused	if not forma_twild(s: name): continue
+themes/queues.lsrk	22	1	not forma_tinitial(s: value.tail(as_u32(span)).take(as_u32(span>>32)))	true	refused	if not forma_tinitial(s: value.tail(as_u32(span)).take(as_u32(span>>32))): continue
+themes/queues.lsrk	22	1	not	(removed)	refused	if not forma_tinitial(s: value.tail(as_u32(span)).take(as_u32(span>>32))): continue
+themes/queues.lsrk	22	1	not forma_tinitial(s: value.tail(as_u32(span)).take(as_u32(span>>32)))	false	refused	if not forma_tinitial(s: value.tail(as_u32(span)).take(as_u32(span>>32))): continue
+themes/queues.lsrk	24	1	"forma_equal(a: name,b: b""--*"")"	true	refused	"if forma_equal(a: name,b: b""--*""): m=0"
+themes/queues.lsrk	24	1	"forma_equal(a: name,b: b""--*"")"	false	refused	"if forma_equal(a: name,b: b""--*""): m=0"
+themes/queues.lsrk	26	1	!=	==	refused	if tab[p+2]!=0: continue
+themes/queues.lsrk	26	1	tab[p+2]!=0	true	refused	if tab[p+2]!=0: continue
+themes/queues.lsrk	26	1	tab[p+2]!=0	false	refused	if tab[p+2]!=0: continue
+themes/queues.lsrk	35	1	<	<=	refused	for i in 0..<name.len+1:
+themes/queues.lsrk	38	1	q==0 or forma_tkept(ns:,s: name)	true	refused	if q==0 or forma_tkept(ns:,s: name): continue
+themes/queues.lsrk	38	1	or	and	refused	if q==0 or forma_tkept(ns:,s: name): continue
+themes/queues.lsrk	38	1	==	!=	refused	if q==0 or forma_tkept(ns:,s: name): continue
+themes/queues.lsrk	38	1	q==0 or forma_tkept(ns:,s: name)	false	refused	if q==0 or forma_tkept(ns:,s: name): continue
+themes/queues.lsrk	39	1	>	>=	refused	if p+2>tab.len: return FORMA_SHORT
+themes/queues.lsrk	39	1	p+2>tab.len	false	refused	if p+2>tab.len: return FORMA_SHORT
+themes/queues.lsrk	39	1	p+2>tab.len	true	refused	if p+2>tab.len: return FORMA_SHORT
+themes/queues.lsrk	43	1	==	!=	refused	if last==0: tab[q]=p
+themes/queues.lsrk	43	1	last==0	true	refused	if last==0: tab[q]=p
+themes/queues.lsrk	43	1	last==0	false	refused	if last==0: tab[q]=p
+themes/queues.lsrk	51	1	==	!=	refused	if at==0: return pos
+themes/queues.lsrk	51	1	at==0	true	refused	if at==0: return pos
+themes/queues.lsrk	66	1	not	(removed)	refused	if not forma_twild(s: name):
+themes/queues.lsrk	66	1	not forma_twild(s: name)	true	refused	if not forma_twild(s: name):
+themes/queues.lsrk	66	1	not forma_twild(s: name)	false	refused	if not forma_twild(s: name):
+themes/queues.lsrk	67	1	slot==0	false	refused	if slot==0: return pos
+themes/queues.lsrk	67	1	slot==0	true	refused	if slot==0: return pos
+themes/queues.lsrk	71	1	"forma_equal(a: name,b: b""--*"")"	true	refused	"if forma_equal(a: name,b: b""--*""): m=0"
+themes/queues.lsrk	71	1	"forma_equal(a: name,b: b""--*"")"	false	refused	"if forma_equal(a: name,b: b""--*""): m=0"
+themes/queues.lsrk	77	1	node!=0	false	refused	while node!=0:
+themes/queues.lsrk	77	1	!=	==	refused	while node!=0:
+themes/radius.lsrk	2	1	==	!=	refused	if expr.len==0: return forma_string(edit dst:,pos:,s: radius)
+themes/radius.lsrk	2	1	expr.len==0	true	refused	if expr.len==0: return forma_string(edit dst:,pos:,s: radius)
+themes/radius.lsrk	2	1	expr.len==0	false	refused	if expr.len==0: return forma_string(edit dst:,pos:,s: radius)
+themes/radius.lsrk	2	3	0	1	refused	if expr.len==0: return forma_string(edit dst:,pos:,s: radius)
+themes/radius.lsrk	3	3	0	1	SURVIVED	var p=forma_write(edit dst:,pos:,v: 0)
+themes/radius.lsrk	13	3	0	1	refused	let a=forma_add(edit dst: tmp,pos: 0,s: prefix)
+themes/radius.lsrk	14	3	0	1	refused	"let b=forma_tsegment(edit dst: tmp,start: 0,pos: a,s: b""radius"")"
+themes/radius.lsrk	15	3	0	1	SURVIVED	let size=forma_tsegment(edit dst: tmp,start: 0,pos: b,s: word)
+themes/radius.lsrk	16	1	size==FORMA_SHORT	false	refused	if size==FORMA_SHORT: return size
+themes/radius.lsrk	16	1	size==FORMA_SHORT	true	refused	if size==FORMA_SHORT: return size
+themes/radius.lsrk	16	1	==	!=	refused	if size==FORMA_SHORT: return size
+themes/radius.lsrk	18	3	0	1	refused	let n=forma_count(s:,field: 0)
+themes/radius.lsrk	19	1	<	<=	refused	for i in 0..<n:
+themes/radius.lsrk	20	3	0	1	refused	let row=forma_entry(s:,field: 0,i:)
+themes/radius.lsrk	21	1	forma_equal(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: name)	false	refused	if forma_equal(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: name): return pos
+themes/radius.lsrk	21	1	forma_equal(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: name)	true	refused	if forma_equal(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: name): return pos
+themes/radius.lsrk	21	2	+	-	refused	if forma_equal(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: name): return pos
+themes/radius.lsrk	21	3	4	5	refused	if forma_equal(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: name): return pos
+themes/radius.lsrk	21	3	4	3	refused	if forma_equal(a: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),b: name): return pos
+themes/radius.lsrk	24	3	0	1	SURVIVED	let h=forma_write(edit dst:,pos: q,v: 0)
+themes/radius.lsrk	33	3	0	1	refused	let n=forma_count(s:,field: 0)
+themes/radius.lsrk	34	1	<	<=	refused	for i in 0..<n:
+themes/radius.lsrk	35	3	0	1	refused	let row=forma_entry(s:,field: 0,i:)
+themes/radius.lsrk	36	1	"not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b""--radius"")"	false	refused	"if not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b""--radius""): continue"
+themes/radius.lsrk	36	1	"not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b""--radius"")"	true	refused	"if not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b""--radius""): continue"
+themes/radius.lsrk	36	1	not	(removed)	refused	"if not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b""--radius""): continue"
+themes/radius.lsrk	36	2	+	-	refused	"if not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b""--radius""): continue"
+themes/radius.lsrk	36	2	+	-	refused	"if not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b""--radius""): continue"
+themes/radius.lsrk	36	2	+	-	refused	"if not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b""--radius""): continue"
+themes/radius.lsrk	36	3	4	3	refused	"if not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b""--radius""): continue"
+themes/radius.lsrk	36	3	4	5	refused	"if not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b""--radius""): continue"
+themes/radius.lsrk	36	3	4	5	refused	"if not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b""--radius""): continue"
+themes/radius.lsrk	36	3	4	3	refused	"if not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b""--radius""): continue"
+themes/radius.lsrk	36	3	4	3	refused	"if not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b""--radius""): continue"
+themes/radius.lsrk	36	3	4	5	refused	"if not forma_equal(a: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),b: b""--radius""): continue"
+themes/radius.lsrk	37	2	+	-	refused	let radius=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+themes/radius.lsrk	37	3	4	5	refused	let radius=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+themes/radius.lsrk	37	3	4	3	refused	let radius=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+themes/radius.lsrk	38	3	0	1	refused	"var p=forma_tderive(s:,radius:,prefix:,word: b""sm"",expr: b""- 4px"",pos: 0,edit tmp:,edit dst:)"
+themes/radius.lsrk	42	3	0	1	refused	return 0
+themes/reasons.lsrk	8	1	false	true	refused	if s.len!=word.len: return false
+themes/reasons.lsrk	8	1	!=	==	refused	if s.len!=word.len: return false
+themes/reasons.lsrk	10	1	forma_vlower(s[i])!=word[i]	true	refused	if forma_vlower(s[i])!=word[i]: return false
+themes/reasons.lsrk	10	1	!=	==	refused	if forma_vlower(s[i])!=word[i]: return false
+themes/reasons.lsrk	11	1	true	false	refused	return true
+themes/reasons.lsrk	17	1	and	or	refused	if v.len==0 or (tail and forma_tinitial(s: v)): return false
+themes/reasons.lsrk	17	1	false	true	refused	if v.len==0 or (tail and forma_tinitial(s: v)): return false
+themes/reasons.lsrk	18	1	!=	==	refused	if forma_import_reference(s:)!=0: return false
+themes/reasons.lsrk	18	1	forma_import_reference(s:)!=0	true	refused	if forma_import_reference(s:)!=0: return false
+themes/reasons.lsrk	18	1	false	true	refused	if forma_import_reference(s:)!=0: return false
+themes/reasons.lsrk	18	1	forma_import_reference(s:)!=0	false	refused	if forma_import_reference(s:)!=0: return false
+themes/reasons.lsrk	19	1	true	false	refused	if tail: return true
+themes/reasons.lsrk	19	1	tail	false	refused	if tail: return true
+themes/reasons.lsrk	19	1	tail	true	refused	if tail: return true
+themes/reasons.lsrk	25	1	==	!=	refused	"if kind==2: return forma_add(edit dst:,pos:,s: b""box-shadow"")"
+themes/reasons.lsrk	25	1	kind==2	true	refused	"if kind==2: return forma_add(edit dst:,pos:,s: b""box-shadow"")"
+themes/reasons.lsrk	25	1	kind==2	false	refused	"if kind==2: return forma_add(edit dst:,pos:,s: b""box-shadow"")"
+themes/reasons.lsrk	29	1	kind==0	false	refused	"if kind==0: return forma_add(edit dst:,pos:,s: b""not a colour, nor a length, shadow or family by its name and value"")"
+themes/reasons.lsrk	29	1	==	!=	refused	"if kind==0: return forma_add(edit dst:,pos:,s: b""not a colour, nor a length, shadow or family by its name and value"")"
+themes/reasons.lsrk	32	1	coloured	true	refused	"if coloured: return forma_add(edit dst:,pos: p,s: b"" here and a colour in another block: a token is one kind"")"
+themes/reasons.lsrk	41	1	v.len==0	false	refused	"if v.len==0: return forma_add(edit dst:,pos:,s: b""an empty value"")"
+themes/reasons.lsrk	41	1	==	!=	refused	"if v.len==0: return forma_add(edit dst:,pos:,s: b""an empty value"")"
+themes/reasons.lsrk	41	1	v.len==0	true	refused	"if v.len==0: return forma_add(edit dst:,pos:,s: b""an empty value"")"
+themes/reasons.lsrk	42	1	and	or	refused	"if tail and forma_tinitial(s: v): return forma_add(edit dst:,pos:,s: b""`initial` makes the variable invalid on its side"")"
+themes/reasons.lsrk	42	1	tail and forma_tinitial(s: v)	true	refused	"if tail and forma_tinitial(s: v): return forma_add(edit dst:,pos:,s: b""`initial` makes the variable invalid on its side"")"
+themes/reasons.lsrk	49	1	s.read_u32_le(meta+12)!=0	true	refused	if s.read_u32_le(meta+12)!=0:
+themes/reasons.lsrk	49	1	s.read_u32_le(meta+12)!=0	false	refused	if s.read_u32_le(meta+12)!=0:
+themes/reasons.lsrk	51	1	!=	==	refused	if parsed.tag!=0:
+themes/reasons.lsrk	51	1	parsed.tag!=0	false	refused	if parsed.tag!=0:
+themes/reasons.lsrk	54	1	tail	false	refused	"if tail: return forma_add(edit dst:,pos:,s: b""not a colour"")"
+themes/reasons.lsrk	59	1	==	!=	refused	if fate==1:
+themes/reasons.lsrk	59	1	fate==1	false	refused	if fate==1:
+themes/reasons.lsrk	65	1	fate==2	true	refused	if fate==2:
+themes/reasons.lsrk	66	1	tail	true	refused	"if tail: return forma_add(edit dst:,pos:,s: b""declared again later for the same block, which wins"")"
+themes/reasons.lsrk	66	1	tail	false	refused	"if tail: return forma_add(edit dst:,pos:,s: b""declared again later for the same block, which wins"")"
+themes/reasons.lsrk	68	1	==	!=	refused	if fate==3: return forma_tnot(s:,row:,meta:,kind:,pos:,tail:,coloured:,edit dst:)
+themes/reasons.lsrk	69	1	fate==4	false	refused	"if fate==4: return forma_add(edit dst:,pos:,s: b""not a theme key: read only where a theme key names it"")"
+themes/reasons.lsrk	69	1	fate==4	true	refused	"if fate==4: return forma_add(edit dst:,pos:,s: b""not a theme key: read only where a theme key names it"")"
+themes/reasons.lsrk	70	1	fate==5	true	refused	"if fate==5: return forma_add(edit dst:,pos:,s: b""an alias chain longer than 256"")"
+themes/reasons.lsrk	70	1	==	!=	refused	"if fate==5: return forma_add(edit dst:,pos:,s: b""an alias chain longer than 256"")"
+themes/requests.lsrk	2	1	not style	true	refused	if not style: return 0
+themes/requests.lsrk	2	1	not	(removed)	refused	if not style: return 0
+themes/requests.lsrk	2	1	not style	false	refused	if not style: return 0
+themes/requests.lsrk	3	1	"forma_equal(a: s,b: b""line-height"")"	true	refused	"if forma_equal(a: s,b: b""line-height""): return 4"
+themes/requests.lsrk	3	1	"forma_equal(a: s,b: b""line-height"")"	false	refused	"if forma_equal(a: s,b: b""line-height""): return 4"
+themes/requests.lsrk	4	1	"forma_equal(a: s,b: b""font-weight"")"	false	refused	"if forma_equal(a: s,b: b""font-weight""): return 3"
+themes/requests.lsrk	4	1	"forma_equal(a: s,b: b""font-weight"")"	true	refused	"if forma_equal(a: s,b: b""font-weight""): return 3"
+themes/requests.lsrk	28	1	<	<=	refused	for pass in 0..<2:
+themes/requests.lsrk	29	1	pass==1	true	refused	if pass==1:
+themes/requests.lsrk	29	1	pass==1	false	refused	if pass==1:
+themes/requests.lsrk	29	1	==	!=	refused	if pass==1:
+themes/requests.lsrk	34	1	style	true	refused	if style: cmd=2
+themes/requests.lsrk	34	1	style	false	refused	if style: cmd=2
+themes/requests.lsrk	37	1	<	<=	refused	for step in 0..<n:
+themes/requests.lsrk	38	1	id==0	true	refused	if id==0: break
+themes/requests.lsrk	38	1	==	!=	refused	if id==0: break
+themes/requests.lsrk	38	1	id==0	false	refused	if id==0: break
+themes/requests.lsrk	40	1	id!=head	true	refused	if id!=head:
+themes/requests.lsrk	40	1	id!=head	false	refused	if id!=head:
+themes/requests.lsrk	40	1	!=	==	refused	if id!=head:
+themes/requests.lsrk	44	1	==	!=	refused	if pass==0:
+themes/requests.lsrk	44	1	pass==0	true	refused	if pass==0:
+themes/requests.lsrk	44	1	pass==0	false	refused	if pass==0:
+themes/requests.lsrk	45	1	tag==0	false	refused	if tag==0: p=forma_twextra(s: part,kind:,id:,pos: p,edit dst:)
+themes/requests.lsrk	45	1	==	!=	refused	if tag==0: p=forma_twextra(s: part,kind:,id:,pos: p,edit dst:)
+themes/requests.lsrk	45	1	tag==0	true	refused	if tag==0: p=forma_twextra(s: part,kind:,id:,pos: p,edit dst:)
+themes/requests.lsrk	47	1	tag!=0	false	refused	else if tag!=0:
+themes/requests.lsrk	47	1	tag!=0	true	refused	else if tag!=0:
+themes/requests.lsrk	57	1	base==FORMA_SHORT	true	refused	if base==FORMA_SHORT: return base
+themes/requests.lsrk	60	1	<	<=	refused	for i in 0..<n:
+themes/requests.lsrk	62	1	!=	==	refused	if prev!=0: p=forma_twcollision(s:,i:,prev:,pos: p,edit dst:)
+themes/requests.lsrk	62	1	prev!=0	false	refused	if prev!=0: p=forma_twcollision(s:,i:,prev:,pos: p,edit dst:)
+themes/requests.lsrk	62	1	prev!=0	true	refused	if prev!=0: p=forma_twcollision(s:,i:,prev:,pos: p,edit dst:)
+themes/requests.lsrk	63	1	<	<=	refused	for i in 0..<n:
+themes/requests.lsrk	64	1	tab[base+4*i]==0	false	refused	if tab[base+4*i]==0: continue
+themes/requests.lsrk	64	1	==	!=	refused	if tab[base+4*i]==0: continue
+themes/requests.lsrk	64	1	tab[base+4*i]==0	true	refused	if tab[base+4*i]==0: continue
+themes/requests.lsrk	66	1	issue==0	false	refused	if issue==0: p=forma_twask(s:,tab:,base:,first: i+1,pos: p,edit dst:)
+themes/requests.lsrk	66	1	issue==0	true	refused	if issue==0: p=forma_twask(s:,tab:,base:,first: i+1,pos: p,edit dst:)
+themes/requests.lsrk	66	1	==	!=	refused	if issue==0: p=forma_twask(s:,tab:,base:,first: i+1,pos: p,edit dst:)
+themes/reset.lsrk	2	1	"forma_equal(a: ns,b: b""--font"")"	false	refused	"if forma_equal(a: ns,b: b""--font""):"
+themes/reset.lsrk	2	1	"forma_equal(a: ns,b: b""--font"")"	true	refused	"if forma_equal(a: ns,b: b""--font""):"
+themes/reset.lsrk	3	1	true	false	refused	"if forma_xprefix(s:,w: b""--font-weight""): return true"
+themes/reset.lsrk	3	1	"forma_xprefix(s:,w: b""--font-weight"")"	true	refused	"if forma_xprefix(s:,w: b""--font-weight""): return true"
+themes/reset.lsrk	4	1	"forma_xprefix(s:,w: b""--font-size"")"	true	refused	"if forma_xprefix(s:,w: b""--font-size""): return true"
+themes/reset.lsrk	4	1	"forma_xprefix(s:,w: b""--font-size"")"	false	refused	"if forma_xprefix(s:,w: b""--font-size""): return true"
+themes/reset.lsrk	6	1	"forma_xprefix(s:,w: b""--inset-shadow"")"	true	refused	"if forma_xprefix(s:,w: b""--inset-shadow""): return true"
+themes/reset.lsrk	7	1	"forma_xprefix(s:,w: b""--inset-ring"")"	false	refused	"if forma_xprefix(s:,w: b""--inset-ring""): return true"
+themes/reset.lsrk	8	1	"forma_equal(a: ns,b: b""--text"")"	true	refused	"if forma_equal(a: ns,b: b""--text""):"
+themes/reset.lsrk	8	1	"forma_equal(a: ns,b: b""--text"")"	false	refused	"if forma_equal(a: ns,b: b""--text""):"
+themes/reset.lsrk	9	1	"forma_xprefix(s:,w: b""--text-color"")"	true	refused	"if forma_xprefix(s:,w: b""--text-color""): return true"
+themes/reset.lsrk	9	1	true	false	refused	"if forma_xprefix(s:,w: b""--text-color""): return true"
+themes/reset.lsrk	10	1	true	false	refused	"if forma_xprefix(s:,w: b""--text-decoration-color""): return true"
+themes/reset.lsrk	10	1	"forma_xprefix(s:,w: b""--text-decoration-color"")"	true	refused	"if forma_xprefix(s:,w: b""--text-decoration-color""): return true"
+themes/reset.lsrk	11	1	true	false	refused	"if forma_xprefix(s:,w: b""--text-decoration-thickness""): return true"
+themes/reset.lsrk	11	1	"forma_xprefix(s:,w: b""--text-decoration-thickness"")"	true	refused	"if forma_xprefix(s:,w: b""--text-decoration-thickness""): return true"
+themes/reset.lsrk	11	1	"forma_xprefix(s:,w: b""--text-decoration-thickness"")"	false	refused	"if forma_xprefix(s:,w: b""--text-decoration-thickness""): return true"
+themes/reset.lsrk	12	1	"forma_xprefix(s:,w: b""--text-indent"")"	false	refused	"if forma_xprefix(s:,w: b""--text-indent""): return true"
+themes/reset.lsrk	12	1	true	false	refused	"if forma_xprefix(s:,w: b""--text-indent""): return true"
+themes/reset.lsrk	13	1	"forma_xprefix(s:,w: b""--text-shadow"")"	false	refused	"if forma_xprefix(s:,w: b""--text-shadow""): return true"
+themes/reset.lsrk	13	1	"forma_xprefix(s:,w: b""--text-shadow"")"	true	refused	"if forma_xprefix(s:,w: b""--text-shadow""): return true"
+themes/reset.lsrk	14	1	"forma_xprefix(s:,w: b""--text-underline-offset"")"	false	refused	"if forma_xprefix(s:,w: b""--text-underline-offset""): return true"
+themes/reset.lsrk	14	1	"forma_xprefix(s:,w: b""--text-underline-offset"")"	true	refused	"if forma_xprefix(s:,w: b""--text-underline-offset""): return true"
+themes/reset.lsrk	14	1	true	false	refused	"if forma_xprefix(s:,w: b""--text-underline-offset""): return true"
+themes/reset.lsrk	15	1	"forma_equal(a: ns,b: b""--grid-column"")"	true	refused	"if forma_equal(a: ns,b: b""--grid-column""):"
+themes/reset.lsrk	16	1	true	false	refused	"if forma_xprefix(s:,w: b""--grid-column-start""): return true"
+themes/reset.lsrk	16	1	"forma_xprefix(s:,w: b""--grid-column-start"")"	false	refused	"if forma_xprefix(s:,w: b""--grid-column-start""): return true"
+themes/reset.lsrk	18	1	"forma_equal(a: ns,b: b""--grid-row"")"	true	refused	"if forma_equal(a: ns,b: b""--grid-row""):"
+themes/reset.lsrk	19	1	"forma_xprefix(s:,w: b""--grid-row-start"")"	true	refused	"if forma_xprefix(s:,w: b""--grid-row-start""): return true"
+themes/reset.lsrk	19	1	"forma_xprefix(s:,w: b""--grid-row-start"")"	false	refused	"if forma_xprefix(s:,w: b""--grid-row-start""): return true"
+themes/reset.lsrk	19	1	true	false	refused	"if forma_xprefix(s:,w: b""--grid-row-start""): return true"
+themes/reset.lsrk	20	1	"forma_xprefix(s:,w: b""--grid-row-end"")"	true	refused	"if forma_xprefix(s:,w: b""--grid-row-end""): return true"
+themes/reset.lsrk	20	1	true	false	refused	"if forma_xprefix(s:,w: b""--grid-row-end""): return true"
+themes/reset.lsrk	21	1	false	true	refused	return false
+themes/reset.lsrk	27	1	true	false	refused	"if forma_equal(a: reset,b: b""--*""): return true"
+themes/reset.lsrk	27	1	"forma_equal(a: reset,b: b""--*"")"	true	refused	"if forma_equal(a: reset,b: b""--*""): return true"
+themes/reset.lsrk	28	1	not forma_twild(s: reset)	false	refused	if not forma_twild(s: reset): return forma_equal(a: s,b: reset)
+themes/reset.lsrk	28	1	not	(removed)	refused	if not forma_twild(s: reset): return forma_equal(a: s,b: reset)
+themes/reset.lsrk	28	1	not forma_twild(s: reset)	true	refused	if not forma_twild(s: reset): return forma_equal(a: s,b: reset)
+themes/reset.lsrk	30	1	and	or	refused	return forma_xprefix(s:,w: ns) and not forma_tkept(ns:,s:)
+themes/review.lsrk	3	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)))
+themes/review.lsrk	3	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)))
+themes/review.lsrk	4	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+16)+4).take(forma_count(s:,field: row+16)))
+themes/review.lsrk	4	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+16)+4).take(forma_count(s:,field: row+16)))
+themes/review.lsrk	4	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+16)+4).take(forma_count(s:,field: row+16)))
+themes/review.lsrk	5	1	==	!=	refused	if s.read_u32_le(row+4)==0:
+themes/review.lsrk	5	1	s.read_u32_le(row+4)==0	true	refused	if s.read_u32_le(row+4)==0:
+themes/review.lsrk	5	1	s.read_u32_le(row+4)==0	false	refused	if s.read_u32_le(row+4)==0:
+themes/review.lsrk	9	2	+	-	refused	let h=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+themes/review.lsrk	12	2	+	-	refused	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))
+themes/review.lsrk	12	2	+	-	refused	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))
+themes/review.lsrk	25	1	<	<=	refused	for i in 0..<n:
+themes/review.lsrk	27	1	!=	==	refused	if s.read_u32_le(row+4)!=0: continue
+themes/review.lsrk	27	1	s.read_u32_le(row+4)!=0	false	refused	if s.read_u32_le(row+4)!=0: continue
+themes/review.lsrk	27	1	s.read_u32_le(row+4)!=0	true	refused	if s.read_u32_le(row+4)!=0: continue
+themes/review.lsrk	34	1	<	<=	refused	for i in 0..<n:
+themes/review.lsrk	36	1	s.read_u32_le(row+4)!=0	false	refused	if s.read_u32_le(row+4)!=0: continue
+themes/review.lsrk	36	1	!=	==	refused	if s.read_u32_le(row+4)!=0: continue
+themes/review.lsrk	36	1	s.read_u32_le(row+4)!=0	true	refused	if s.read_u32_le(row+4)!=0: continue
+themes/review.lsrk	38	1	==	!=	refused	if id==0 and s.read_u32_le(row+12)==0: continue
+themes/review.lsrk	38	1	id==0 and s.read_u32_le(row+12)==0	false	refused	if id==0 and s.read_u32_le(row+12)==0: continue
+themes/review.lsrk	38	1	and	or	refused	if id==0 and s.read_u32_le(row+12)==0: continue
+themes/review.lsrk	38	1	id==0 and s.read_u32_le(row+12)==0	true	refused	if id==0 and s.read_u32_le(row+12)==0: continue
+themes/review.lsrk	38	1	==	!=	refused	if id==0 and s.read_u32_le(row+12)==0: continue
+themes/review.lsrk	38	2	+	-	refused	if id==0 and s.read_u32_le(row+12)==0: continue
+themes/review.lsrk	40	2	+	-	refused	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+themes/review.lsrk	41	1	id==0	false	refused	if id==0:
+themes/review.lsrk	41	1	id==0	true	refused	if id==0:
+themes/review.lsrk	41	1	==	!=	refused	if id==0:
+themes/review.lsrk	49	1	<	<=	refused	for j in 0..<size:
+themes/review.lsrk	54	1	<	<=	refused	for i in 0..<n:
+themes/review.lsrk	56	1	s.read_u32_le(row+4)==0	true	refused	if s.read_u32_le(row+4)==0: continue
+themes/review.lsrk	56	1	s.read_u32_le(row+4)==0	false	refused	if s.read_u32_le(row+4)==0: continue
+themes/review.lsrk	56	1	==	!=	refused	if s.read_u32_le(row+4)==0: continue
+themes/review.lsrk	56	2	+	-	refused	if s.read_u32_le(row+4)==0: continue
+themes/review.lsrk	58	1	id!=0	true	refused	if id!=0:
+themes/review.lsrk	58	1	id!=0	false	refused	if id!=0:
+themes/review.lsrk	58	1	!=	==	refused	if id!=0:
+themes/review.lsrk	60	1	true	false	refused	p=forma_tdraft_group_error(s:,why: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),g:,pos: p,fold: true,edit dst:)
+themes/review.lsrk	60	2	+	-	refused	p=forma_tdraft_group_error(s:,why: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)),g:,pos: p,fold: true,edit dst:)
+themes/role.lsrk	7	1	!=	==	refused	if m!=0:
+themes/role.lsrk	7	1	m!=0	false	refused	if m!=0:
+themes/role.lsrk	9	1	true	false	refused	if forma_count(s:,field: mapped+28)!=0: return true
+themes/role.lsrk	9	1	!=	==	refused	if forma_count(s:,field: mapped+28)!=0: return true
+themes/role.lsrk	9	1	forma_count(s:,field: mapped+28)!=0	false	refused	if forma_count(s:,field: mapped+28)!=0: return true
+themes/role.lsrk	9	1	forma_count(s:,field: mapped+28)!=0	true	refused	if forma_count(s:,field: mapped+28)!=0: return true
+themes/role.lsrk	10	1	d==0	true	refused	if d==0: return false
+themes/role.lsrk	10	1	==	!=	refused	if d==0: return false
+themes/role.lsrk	10	1	false	true	refused	if d==0: return false
+themes/role.lsrk	13	1	<	<=	refused	for i in 0..<size:
+themes/role.lsrk	14	1	m==0	true	refused	if m==0: return true
+themes/role.lsrk	14	1	m==0	false	refused	if m==0: return true
+themes/role.lsrk	19	1	true	false	refused	"if not forma_equal(a: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)),b: b""theme""): return true"
+themes/role.lsrk	19	1	"not forma_equal(a: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)),b: b""theme"")"	true	refused	"if not forma_equal(a: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)),b: b""theme""): return true"
+themes/role.lsrk	19	1	"not forma_equal(a: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)),b: b""theme"")"	false	refused	"if not forma_equal(a: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)),b: b""theme""): return true"
+themes/role.lsrk	19	1	not	(removed)	refused	"if not forma_equal(a: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)),b: b""theme""): return true"
+themes/role.lsrk	24	1	==	!=	refused	if forma_count(s:,field: 52)==0: return false
+themes/role.lsrk	24	1	forma_count(s:,field: 52)==0	false	SURVIVED	if forma_count(s:,field: 52)==0: return false
+themes/role.lsrk	24	1	false	true	refused	if forma_count(s:,field: 52)==0: return false
+themes/role.lsrk	26	1	<	<=	refused	for i in 0..<n:
+themes/role.lsrk	29	1	<	<=	refused	for j in 0..<m:
+themes/role.lsrk	33	1	true	false	refused	if forma_xeq(s:,a:,b: forma_entry(s:,field: 52,i: k)): return true
+themes/role.lsrk	33	1	forma_xeq(s:,a:,b: forma_entry(s:,field: 52,i: k))	false	refused	if forma_xeq(s:,a:,b: forma_entry(s:,field: 52,i: k)): return true
+themes/role.lsrk	33	1	forma_xeq(s:,a:,b: forma_entry(s:,field: 52,i: k))	true	refused	if forma_xeq(s:,a:,b: forma_entry(s:,field: 52,i: k)): return true
+themes/role.lsrk	39	1	<	<=	refused	for i in 0..<n+1:
+themes/role.lsrk	43	1	<	<=	refused	for step in 0..<text.len:
+themes/role.lsrk	44	1	>=	>	SURVIVED	if j>=text.len: break
+themes/role.lsrk	44	1	j>=text.len	false	SURVIVED	if j>=text.len: break
+themes/role.lsrk	46	1	==	!=	refused	if word==0: break
+themes/role.lsrk	46	1	word==0	true	refused	if word==0: break
+themes/role.lsrk	49	1	forma_import_reaches(s:,roles:,key: text.tail(a).take(j-a),tab:)	true	refused	if forma_import_reaches(s:,roles:,key: text.tail(a).take(j-a),tab:):
+themes/role.lsrk	56	1	==	!=	refused	if k==FORMA_SHORT or tab[tab[3]+2*k+1]==2: return pos
+themes/role.lsrk	56	1	k==FORMA_SHORT or tab[tab[3]+2*k+1]==2	false	refused	if k==FORMA_SHORT or tab[tab[3]+2*k+1]==2: return pos
+themes/role.lsrk	56	1	or	and	refused	if k==FORMA_SHORT or tab[tab[3]+2*k+1]==2: return pos
+themes/role.lsrk	58	1	not	(removed)	refused	if word==0 and not forma_twidened(s:,row:): return pos
+themes/role.lsrk	58	1	word==0 and not forma_twidened(s:,row:)	true	refused	if word==0 and not forma_twidened(s:,row:): return pos
+themes/role.lsrk	58	1	and	or	refused	if word==0 and not forma_twidened(s:,row:): return pos
+themes/role.lsrk	61	1	word==0	true	refused	if word==0: size=forma_string(edit dst:,pos: size,s: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)))
+themes/role.lsrk	66	1	word==0	false	refused	"if word==0: p=forma_add(edit dst:,pos: p,s: b""` has `when` lines on an axis this import adds values to"")"
+themes/role.lsrk	66	1	word==0	true	refused	"if word==0: p=forma_add(edit dst:,pos: p,s: b""` has `when` lines on an axis this import adds values to"")"
+themes/selection.lsrk	4	1	at==0	false	refused	if at==0: return 0
+themes/selection.lsrk	4	1	==	!=	refused	if at==0: return 0
+themes/selection.lsrk	12	1	!=	==	refused	if index!=0:
+themes/selection.lsrk	12	1	index!=0	true	refused	if index!=0:
+themes/selection.lsrk	12	1	index!=0	false	refused	if index!=0:
+themes/selection.lsrk	15	1	!=	==	refused	if side!=0:
+themes/selection.lsrk	15	1	side!=0	false	refused	if side!=0:
+themes/selection.lsrk	18	1	!=	==	refused	if l!=0:
+themes/selection.lsrk	21	1	d!=0	false	refused	if d!=0: b=d
+themes/selection.lsrk	21	1	d!=0	true	refused	if d!=0: b=d
+themes/selection.lsrk	22	1	a==0	true	refused	if a==0: return b
+themes/selection.lsrk	22	1	a==0	false	refused	if a==0: return b
+themes/selection.lsrk	23	1	==	!=	refused	if b==0 or a==b: return a
+themes/selection.lsrk	23	1	or	and	refused	if b==0 or a==b: return a
+themes/selection.lsrk	23	1	==	!=	refused	if b==0 or a==b: return a
+themes/selection.lsrk	23	1	b==0 or a==b	false	refused	if b==0 or a==b: return a
+themes/selection.lsrk	28	1	forma_equal(a: x.tail(as_u32(l)).take(as_u32(l>>32)),b: y.tail(as_u32(r)).take(as_u32(r>>32)))	true	refused	if forma_equal(a: x.tail(as_u32(l)).take(as_u32(l>>32)),b: y.tail(as_u32(r)).take(as_u32(r>>32))): return a
+themes/selection.lsrk	28	1	forma_equal(a: x.tail(as_u32(l)).take(as_u32(l>>32)),b: y.tail(as_u32(r)).take(as_u32(r>>32)))	false	refused	if forma_equal(a: x.tail(as_u32(l)).take(as_u32(l>>32)),b: y.tail(as_u32(r)).take(as_u32(r>>32))): return a
+themes/selection.lsrk	37	1	field==FORMA_SHORT	true	refused	"if field==FORMA_SHORT: return forma_string(edit dst:,pos:,s: b""differs between light and dark, and only a colour has a dark side (`light-dark()`)"")"
+themes/selection.lsrk	38	1	field!=0	false	refused	if field!=0: n+=1
+themes/selection.lsrk	38	1	field!=0	true	refused	if field!=0: n+=1
+themes/selection.lsrk	38	1	!=	==	refused	if field!=0: n+=1
+themes/selection.lsrk	39	1	==	!=	refused	"if n==0: return forma_string(edit dst:,pos:,s: b""no value"")"
+themes/selection.lsrk	39	1	n==0	false	refused	"if n==0: return forma_string(edit dst:,pos:,s: b""no value"")"
+themes/selection.lsrk	39	1	n==0	true	refused	"if n==0: return forma_string(edit dst:,pos:,s: b""no value"")"
+themes/selection.lsrk	42	1	<	<=	refused	for i in 0..<m+1:
+themes/selection.lsrk	44	1	field==0	true	refused	if field==0: continue
+themes/selection.lsrk	44	1	field==0	false	refused	if field==0: continue
+themes/selection.lsrk	60	1	>	>=	refused	if n>work.len/3: return FORMA_SHORT
+themes/selection.lsrk	60	1	n>work.len/3	true	refused	if n>work.len/3: return FORMA_SHORT
+themes/selection.lsrk	61	1	<	<=	refused	for i in 0..<3*n: work[i]=0
+themes/selection.lsrk	62	1	<	<=	refused	for i in 0..<n:
+themes/selection.lsrk	67	1	prev!=0	true	refused	if prev!=0: work[3*(prev-1)+1]=i+1
+themes/selection.lsrk	67	1	!=	==	refused	if prev!=0: work[3*(prev-1)+1]=i+1
+themes/selection.lsrk	71	1	<	<=	refused	for i in 0..<n:
+themes/selection.lsrk	73	1	count==0	false	refused	if count==0: continue
+themes/selection.lsrk	76	1	<	<=	refused	for k in 0..<count:
+themes/selection.lsrk	79	1	next==0	false	refused	if next==0: break
+themes/selection.lsrk	79	1	==	!=	refused	if next==0: break
+themes/selection.lsrk	79	1	next==0	true	refused	if next==0: break
+themes/settlement.lsrk	12	1	<	<=	refused	for i in 0..<n:
+themes/settlement.lsrk	14	1	at==0	true	refused	if at==0: return false
+themes/settlement.lsrk	22	1	or	and	refused	if start>pkt.len or pkt.len-start<4 or n>(pkt.len-start-4)/12: return false
+themes/settlement.lsrk	27	1	<	<=	refused	for i in 0..<n:
+themes/settlement.lsrk	30	1	size>s.len-at-4	false	refused	if size>s.len-at-4: return false
+themes/settlement.lsrk	30	1	>	>=	SURVIVED	if size>s.len-at-4: return false
+themes/settlement.lsrk	31	1	pkt.len-p<8	false	refused	if pkt.len-p<8: return false
+themes/settlement.lsrk	34	1	false	true	SURVIVED	if field==FORMA_SHORT: return false
+themes/settlement.lsrk	34	1	field==FORMA_SHORT	false	SURVIVED	if field==FORMA_SHORT: return false
+themes/settlement.lsrk	36	1	==	!=	refused	if text==FORMA_SHORT: return false
+themes/settlement.lsrk	36	1	text==FORMA_SHORT	true	refused	if text==FORMA_SHORT: return false
+themes/settlement.lsrk	39	1	s.len-at<4	true	refused	if s.len-at<4: return false
+themes/settlement.lsrk	39	1	false	true	refused	if s.len-at<4: return false
+themes/settlement.lsrk	39	1	s.len-at<4	false	refused	if s.len-at<4: return false
+themes/settlement.lsrk	42	1	>	>=	refused	if flag>1: return false
+themes/settlement.lsrk	44	1	flag==0	false	refused	if flag==0: continue
+themes/settlement.lsrk	44	1	==	!=	refused	if flag==0: continue
+themes/settlement.lsrk	45	1	<	<=	refused	if s.len-at<4: return false
+themes/settlement.lsrk	50	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return false
+themes/settlement.lsrk	71	1	<	<=	refused	for pass in 0..<2:
+themes/settlement.lsrk	73	1	<	<=	refused	while at<actions.len:
+themes/settlement.lsrk	77	1	group==FORMA_SHORT	false	refused	if group==FORMA_SHORT:
+themes/settlement.lsrk	78	1	==	!=	refused	if pass==0:
+themes/settlement.lsrk	78	1	pass==0	true	refused	if pass==0:
+themes/settlement.lsrk	84	1	==	!=	refused	if pass==0: continue
+themes/settlement.lsrk	84	1	pass==0	true	refused	if pass==0: continue
+themes/settlement.lsrk	84	1	pass==0	false	refused	if pass==0: continue
+themes/settlement.lsrk	89	1	p==FORMA_SHORT	false	SURVIVED	if p==FORMA_SHORT: return p
+themes/settlement.lsrk	89	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+themes/settlement.lsrk	95	1	or	and	refused	if first.len<4 or pkt.len<100: return FORMA_SHORT
+themes/settlement.lsrk	95	1	<	<=	refused	if first.len<4 or pkt.len<100: return FORMA_SHORT
+themes/settlement.lsrk	95	1	first.len<4 or pkt.len<100	false	refused	if first.len<4 or pkt.len<100: return FORMA_SHORT
+themes/settlement.lsrk	95	1	<	<=	SURVIVED	if first.len<4 or pkt.len<100: return FORMA_SHORT
+themes/settlement.lsrk	97	1	>	>=	SURVIVED	if n>(pkt.len-100)/4: return FORMA_SHORT
+themes/settlement.lsrk	99	1	second.len<4 or second.read_u32_le(0)>(pkt.len-100)/4-n	true	refused	if second.len<4 or second.read_u32_le(0)>(pkt.len-100)/4-n: return FORMA_SHORT
+themes/settlement.lsrk	99	1	or	and	refused	if second.len<4 or second.read_u32_le(0)>(pkt.len-100)/4-n: return FORMA_SHORT
+themes/settlement.lsrk	104	1	not forma_torigins_store(s: first,edit book:,edit pkt:)	true	refused	if not forma_torigins_store(s: first,edit book:,edit pkt:): return FORMA_SHORT
+themes/settlement.lsrk	105	1	not forma_torigins_store(s: second,edit book:,edit pkt:)	true	refused	if not forma_torigins_store(s: second,edit book:,edit pkt:): return FORMA_SHORT
+themes/settlement.lsrk	106	1	not	(removed)	refused	if not forma_torigins_replies(s: replies,start: book.end,edit pkt:,edit mask:): return FORMA_SHORT
+themes/settlement.lsrk	108	1	used==FORMA_SHORT	false	refused	if used==FORMA_SHORT: return used
+themes/shadow.lsrk	5	1	id==0	false	refused	if id==0: return 0
+themes/shadow.lsrk	5	1	id==0	true	refused	if id==0: return 0
+themes/shadow.lsrk	5	1	==	!=	refused	if id==0: return 0
+themes/shadow.lsrk	7	1	slot==0	true	refused	if slot==0: return 0
+themes/shadow.lsrk	7	1	slot==0	false	refused	if slot==0: return 0
+themes/shadow.lsrk	7	1	==	!=	refused	if slot==0: return 0
+themes/shadow.lsrk	12	1	==	!=	refused	if live==0: return false
+themes/shadow.lsrk	12	1	false	true	refused	if live==0: return false
+themes/shadow.lsrk	12	1	live==0	false	refused	if live==0: return false
+themes/shadow.lsrk	22	1	i<n	false	refused	while i<n:
+themes/shadow.lsrk	22	1	<	<=	refused	while i<n:
+themes/shadow.lsrk	26	1	!=	==	refused	while edge!=0:
+themes/shadow.lsrk	26	1	edge!=0	false	refused	while edge!=0:
+themes/shadow.lsrk	29	1	work[reader+3]==0	false	refused	if work[reader+3]==0:
+themes/shadow.lsrk	29	1	==	!=	refused	if work[reader+3]==0:
+themes/shadow.lsrk	39	1	<	<=	refused	if work.len/6<n: return FORMA_SHORT
+themes/shadow.lsrk	40	1	<	<=	refused	for i in 0..<6*n: work[i]=0
+themes/shadow.lsrk	48	1	(flags&8)!=0	true	refused	if (flags&8)!=0:
+themes/shadow.lsrk	48	1	(flags&8)!=0	false	refused	if (flags&8)!=0:
+themes/shadow.lsrk	48	1	!=	==	refused	if (flags&8)!=0:
+themes/shadow.lsrk	49	1	!=	==	refused	if forma_twlive(s:,tab:,id:)!=i+1: continue
+themes/shadow.lsrk	49	1	forma_twlive(s:,tab:,id:)!=i+1	true	refused	if forma_twlive(s:,tab:,id:)!=i+1: continue
+themes/shadow.lsrk	49	1	forma_twlive(s:,tab:,id:)!=i+1	false	refused	if forma_twlive(s:,tab:,id:)!=i+1: continue
+themes/shadow.lsrk	50	1	forma_twinline(s:,tab:,id:)	false	refused	else if forma_twinline(s:,tab:,id:):
+themes/shadow.lsrk	51	1	work[a+3]==0	false	refused	if work[a+3]==0:
+themes/shadow.lsrk	51	1	work[a+3]==0	true	refused	if work[a+3]==0:
+themes/shadow.lsrk	55	1	!=	==	refused	else if (flags&4)!=0 and not forma_twild(s: name): work[a+4]=1
+themes/shadow.lsrk	55	1	not	(removed)	refused	else if (flags&4)!=0 and not forma_twild(s: name): work[a+4]=1
+themes/shadow.lsrk	55	1	and	or	refused	else if (flags&4)!=0 and not forma_twild(s: name): work[a+4]=1
+themes/shadow.lsrk	55	1	(flags&4)!=0 and not forma_twild(s: name)	true	refused	else if (flags&4)!=0 and not forma_twild(s: name): work[a+4]=1
+themes/shadow.lsrk	58	1	==	!=	refused	if found==0: continue
+themes/shadow.lsrk	58	1	found==0	true	refused	if found==0: continue
+themes/shadow.lsrk	58	1	found==0	false	SURVIVED	if found==0: continue
+themes/shadow.lsrk	61	1	target==0	false	refused	if target==0: continue
+themes/shadow.lsrk	61	1	target==0	true	refused	if target==0: continue
+themes/shadow.lsrk	61	1	==	!=	refused	if target==0: continue
+themes/shadow.lsrk	72	1	live==0	false	refused	if live==0: return 0
+themes/shadow.lsrk	72	1	live==0	true	refused	if live==0: return 0
+themes/shadow.lsrk	74	1	"forma_equal(a: s.tail(s.read_u32_le(row+20)+4).take(forma_count(s:,field: row+20)),b: b""colour"")"	true	refused	"if forma_equal(a: s.tail(s.read_u32_le(row+20)+4).take(forma_count(s:,field: row+20)),b: b""colour""): return live"
+themes/shadow.lsrk	74	1	"forma_equal(a: s.tail(s.read_u32_le(row+20)+4).take(forma_count(s:,field: row+20)),b: b""colour"")"	false	refused	"if forma_equal(a: s.tail(s.read_u32_le(row+20)+4).take(forma_count(s:,field: row+20)),b: b""colour""): return live"
+themes/slots.lsrk	9	1	==	!=	refused	if wild==FORMA_SHORT: return wild
+themes/slots.lsrk	9	1	wild==FORMA_SHORT	true	refused	if wild==FORMA_SHORT: return wild
+themes/slots.lsrk	9	1	wild==FORMA_SHORT	false	refused	if wild==FORMA_SHORT: return wild
+themes/slots.lsrk	12	1	<	<=	refused	for i in 0..<n:
+themes/slots.lsrk	14	2	+	-	refused	let flags=s.read_u32_le(row+12)
+themes/slots.lsrk	15	1	(flags&8)==0	false	refused	if (flags&8)==0: continue
+themes/slots.lsrk	15	1	==	!=	refused	if (flags&8)==0: continue
+themes/slots.lsrk	15	1	(flags&8)==0	true	refused	if (flags&8)==0: continue
+themes/slots.lsrk	15	2	&	|	refused	if (flags&8)==0: continue
+themes/slots.lsrk	16	2	+	-	refused	let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+themes/slots.lsrk	18	2	+	-	refused	let key=base+4*(id-1)
+themes/slots.lsrk	20	1	and	or	refused	if (flags&1)!=0 and not forma_twild(s: name) and slot!=0:
+themes/slots.lsrk	20	1	!=	==	refused	if (flags&1)!=0 and not forma_twild(s: name) and slot!=0:
+themes/slots.lsrk	20	1	!=	==	refused	if (flags&1)!=0 and not forma_twild(s: name) and slot!=0:
+themes/slots.lsrk	20	1	(flags&1)!=0 and not forma_twild(s: name) and slot!=0	false	refused	if (flags&1)!=0 and not forma_twild(s: name) and slot!=0:
+themes/slots.lsrk	20	1	not	(removed)	refused	if (flags&1)!=0 and not forma_twild(s: name) and slot!=0:
+themes/slots.lsrk	20	1	and	or	refused	if (flags&1)!=0 and not forma_twild(s: name) and slot!=0:
+themes/slots.lsrk	20	1	(flags&1)!=0 and not forma_twild(s: name) and slot!=0	true	refused	if (flags&1)!=0 and not forma_twild(s: name) and slot!=0:
+themes/slots.lsrk	22	1	(s.read_u32_le(held+12)&1)==0	false	refused	if (s.read_u32_le(held+12)&1)==0:
+themes/slots.lsrk	22	1	(s.read_u32_le(held+12)&1)==0	true	refused	if (s.read_u32_le(held+12)&1)==0:
+themes/slots.lsrk	22	1	==	!=	refused	if (s.read_u32_le(held+12)&1)==0:
+themes/slots.lsrk	26	2	+	-	refused	let value=s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4))
+themes/slots.lsrk	28	1	forma_tinitial(s: value.tail(as_u32(span)).take(as_u32(span>>32)))	true	refused	if forma_tinitial(s: value.tail(as_u32(span)).take(as_u32(span>>32))):
+themes/slots.lsrk	28	1	forma_tinitial(s: value.tail(as_u32(span)).take(as_u32(span>>32)))	false	refused	if forma_tinitial(s: value.tail(as_u32(span)).take(as_u32(span>>32))):
+themes/slots.lsrk	30	2	+	-	refused	p=forma_write(edit dst:,pos: p,v: i+1)
+themes/slots.lsrk	33	1	!=	==	refused	if slot!=0:
+themes/slots.lsrk	33	1	slot!=0	true	refused	if slot!=0:
+themes/slots.lsrk	33	1	slot!=0	false	refused	if slot!=0:
+themes/slots.lsrk	41	1	wild!=0	true	SURVIVED	if wild!=0:
+themes/slots.lsrk	41	1	!=	==	refused	if wild!=0:
+themes/slots.lsrk	41	1	wild!=0	false	refused	if wild!=0:
+themes/slots.lsrk	43	1	end==FORMA_SHORT	true	refused	if end==FORMA_SHORT: return end
+themes/slots.lsrk	43	1	end==FORMA_SHORT	false	refused	if end==FORMA_SHORT: return end
+themes/slots.lsrk	43	1	==	!=	refused	if end==FORMA_SHORT: return end
+themes/slots.lsrk	45	1	<	<=	refused	for i in 0..<n:
+themes/slots.lsrk	46	2	+	-	refused	let at=tab[base+4*i+1]
+themes/slots.lsrk	46	2	+	-	refused	let at=tab[base+4*i+1]
+themes/slots.lsrk	47	1	at!=0	true	refused	if at!=0: p=forma_write(edit dst:,pos: p,v: at-1)
+themes/slots.lsrk	47	1	at!=0	false	refused	if at!=0: p=forma_write(edit dst:,pos: p,v: at-1)
+themes/slots.lsrk	47	1	!=	==	refused	if at!=0: p=forma_write(edit dst:,pos: p,v: at-1)
+themes/styles.lsrk	15	1	"forma_equal(a: part,b: b""-leading"")"	true	refused	"if forma_equal(a: part,b: b""-leading""): return 3"
+themes/styles.lsrk	28	1	<	<=	refused	for step in 0..<n:
+themes/styles.lsrk	34	1	!=	==	refused	var fits=part!=0 and parts[part]==0
+themes/styles.lsrk	38	1	and	or	refused	if style and not forma_tstem(a: s.tail(s.read_u32_le(first+4)+4).take(forma_count(s:,field: first+4)),b: varname): fits=false
+themes/styles.lsrk	38	1	not	(removed)	refused	if style and not forma_tstem(a: s.tail(s.read_u32_le(first+4)+4).take(forma_count(s:,field: first+4)),b: varname): fits=false
+themes/styles.lsrk	40	1	first==0	false	refused	if first==0: parts[0]=id
+themes/styles.lsrk	46	1	!=	==	refused	else if first!=0: r=forma_tcollision(s:,row:,first:,pos: r,token: true,edit dst: err)
+themes/styles.lsrk	55	1	==	!=	refused	if parts[1]==0: return 1
+themes/styles.lsrk	55	1	parts[1]==0	false	refused	if parts[1]==0: return 1
+themes/styles.lsrk	55	1	parts[1]==0	true	refused	if parts[1]==0: return 1
+themes/styles.lsrk	58	1	==	!=	refused	if j==0: id=parts[2]
+themes/styles.lsrk	59	1	==	!=	refused	if j==1: id=parts[1]
+themes/styles.lsrk	60	1	id==0	true	refused	if id==0: continue
+themes/styles.lsrk	60	1	==	!=	refused	if id==0: continue
+themes/styles.lsrk	60	1	id==0	false	refused	if id==0: continue
+themes/styles.lsrk	62	1	==	!=	refused	if s.read_u32_le(row+20)==0 or s.read_u32_le(row+24)==0: return 2
+themes/styles.lsrk	62	1	s.read_u32_le(row+20)==0 or s.read_u32_le(row+24)==0	true	refused	if s.read_u32_le(row+20)==0 or s.read_u32_le(row+24)==0: return 2
+themes/styles.lsrk	71	1	id==0	false	refused	if id==0: break
+themes/styles.lsrk	71	1	id==0	true	refused	if id==0: break
+themes/styles.lsrk	71	1	==	!=	refused	if id==0: break
+themes/styles.lsrk	73	1	made!=0	true	refused	if made!=0:
+themes/styles.lsrk	75	1	true	false	refused	r=forma_tcollision(s:,row:,first:,pos: r,token: true,edit dst: err)
+themes/styles.lsrk	76	1	true	false	refused	"else if issue==1: r=forma_tbad(s:,why: b""a text style with no size"",row:,pos: r,token: true,edit dst: err)"
+themes/styles.lsrk	77	1	issue==2	true	refused	"else if issue==2: r=forma_tbad(s:,why: b""not a value Forma reads on both sides"",row:,pos: r,token: true,edit dst: err)"
+themes/styles.lsrk	78	1	issue==3	true	refused	else if issue==3: r=forma_tbad(s:,why: FORMA_TSIDE,row:,pos: r,token: true,edit dst: err)
+themes/styles.lsrk	99	1	==	!=	refused	if k==FORMA_SHORT: return k
+themes/styles.lsrk	99	1	k==FORMA_SHORT	true	refused	if k==FORMA_SHORT: return k
+themes/styles.lsrk	108	1	or	and	refused	if tab.len<5 or (tab.len-5)/12<n: return as_u64(FORMA_SHORT)
+themes/styles.lsrk	108	1	<	<=	refused	if tab.len<5 or (tab.len-5)/12<n: return as_u64(FORMA_SHORT)
+themes/styles.lsrk	108	1	tab.len<5 or (tab.len-5)/12<n	false	refused	if tab.len<5 or (tab.len-5)/12<n: return as_u64(FORMA_SHORT)
+themes/styles.lsrk	110	1	<	<=	refused	for i in count*3..<12*n+5: tab[i]=0
+themes/styles.lsrk	114	1	==	!=	refused	if p==FORMA_SHORT or r==FORMA_SHORT: return as_u64(FORMA_SHORT)
+themes/styles.lsrk	116	1	<	<=	refused	for i in 0..<n:
+themes/styles.lsrk	119	1	tab[slot]!=i+1	true	refused	if tab[slot]!=i+1: continue
+themes/styles.lsrk	124	1	or	and	refused	if tab[slot+3]!=0 or issue!=0:
+themes/styles.lsrk	124	1	tab[slot+3]!=0 or issue!=0	true	refused	if tab[slot+3]!=0 or issue!=0:
+themes/styles.lsrk	126	1	r==FORMA_SHORT	true	refused	if r==FORMA_SHORT: return as_u64(FORMA_SHORT)
+themes/styles.lsrk	126	1	==	!=	refused	if r==FORMA_SHORT: return as_u64(FORMA_SHORT)
+themes/styles.lsrk	130	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return as_u64(FORMA_SHORT)
+themes/styles.lsrk	130	1	==	!=	refused	if p==FORMA_SHORT: return as_u64(FORMA_SHORT)
+themes/tailwind.lsrk	4	1	"s.len-i>=2 and s.eq_at(i,b""--"")"	true	refused	"if s.len-i>=2 and s.eq_at(i,b""--""): return i"
+themes/tailwind.lsrk	10	1	i>0 and i+1<s.len	false	refused	if i>0 and i+1<s.len:
+themes/tailwind.lsrk	10	1	>	>=	refused	if i>0 and i+1<s.len:
+themes/tailwind.lsrk	10	1	i>0 and i+1<s.len	true	refused	if i>0 and i+1<s.len:
+themes/tailwind.lsrk	10	1	and	or	refused	if i>0 and i+1<s.len:
+themes/tailwind.lsrk	13	1	not forma_vdigit(s[j])	false	refused	if not forma_vdigit(s[j]): digits=false
+themes/tailwind.lsrk	13	1	not forma_vdigit(s[j])	true	refused	if not forma_vdigit(s[j]): digits=false
+themes/tailwind.lsrk	13	1	not	(removed)	refused	if not forma_vdigit(s[j]): digits=false
+themes/tailwind.lsrk	14	1	false	true	SURVIVED	"if digits: return forma_tname(prefix:,kind: b""colour"",group: s.take(i),rest: s.tail(i+1),split: false,edit dst:)"
+themes/tailwind.lsrk	15	1	false	true	refused	"return forma_tname(prefix:,kind: b""colour"",group: b"""",rest: s,split: false,edit dst:)"
+themes/tailwind.lsrk	18	1	false	true	refused	return forma_tname(prefix:,kind:,group:,rest: s.take(forma_tsub(s:,start: 0)),split: false,edit dst:)
+themes/tailwind.lsrk	21	1	"s.len>8 and forma_xprefix(s:,w: b""--color-"")"	false	refused	"if s.len>8 and forma_xprefix(s:,w: b""--color-""): return forma_ttstep(s: s.tail(8),prefix:,edit dst:)"
+themes/tailwind.lsrk	21	1	and	or	refused	"if s.len>8 and forma_xprefix(s:,w: b""--color-""): return forma_ttstep(s: s.tail(8),prefix:,edit dst:)"
+themes/tailwind.lsrk	21	1	"s.len>8 and forma_xprefix(s:,w: b""--color-"")"	true	refused	"if s.len>8 and forma_xprefix(s:,w: b""--color-""): return forma_ttstep(s: s.tail(8),prefix:,edit dst:)"
+themes/tailwind.lsrk	21	1	>	>=	refused	"if s.len>8 and forma_xprefix(s:,w: b""--color-""): return forma_ttstep(s: s.tail(8),prefix:,edit dst:)"
+themes/tailwind.lsrk	22	1	"s.len>14 and forma_xprefix(s:,w: b""--font-weight-"")"	false	refused	"if s.len>14 and forma_xprefix(s:,w: b""--font-weight-""): return forma_ttpart(s: s.tail(14),prefix:,kind: b""number"",group: b""weight"",edit dst:)"
+themes/tailwind.lsrk	24	1	and	or	refused	"if s.len>15 and forma_xprefix(s:,w: b""--inset-shadow-""): return forma_ttpart(s: s.tail(15),prefix:,kind: b""box-shadow (inset)"",group: b""inset-shadow"",edit dst:)"
+themes/tailwind.lsrk	25	1	"s.len>9 and forma_xprefix(s:,w: b""--shadow-"")"	true	refused	"if s.len>9 and forma_xprefix(s:,w: b""--shadow-""): return forma_ttpart(s: s.tail(9),prefix:,kind: b""box-shadow"",group: b""shadow"",edit dst:)"
+themes/tailwind.lsrk	25	1	>	>=	refused	"if s.len>9 and forma_xprefix(s:,w: b""--shadow-""): return forma_ttpart(s: s.tail(9),prefix:,kind: b""box-shadow"",group: b""shadow"",edit dst:)"
+themes/tailwind.lsrk	25	1	and	or	refused	"if s.len>9 and forma_xprefix(s:,w: b""--shadow-""): return forma_ttpart(s: s.tail(9),prefix:,kind: b""box-shadow"",group: b""shadow"",edit dst:)"
+themes/tailwind.lsrk	26	1	>	>=	refused	"if s.len>10 and forma_xprefix(s:,w: b""--spacing-""): return forma_ttpart(s: s.tail(10),prefix:,kind: b""length"",group: b""space"",edit dst:)"
+themes/tailwind.lsrk	26	1	and	or	refused	"if s.len>10 and forma_xprefix(s:,w: b""--spacing-""): return forma_ttpart(s: s.tail(10),prefix:,kind: b""length"",group: b""space"",edit dst:)"
+themes/tailwind.lsrk	26	1	"s.len>10 and forma_xprefix(s:,w: b""--spacing-"")"	false	refused	"if s.len>10 and forma_xprefix(s:,w: b""--spacing-""): return forma_ttpart(s: s.tail(10),prefix:,kind: b""length"",group: b""space"",edit dst:)"
+themes/tailwind.lsrk	28	1	"s.len>10 and forma_xprefix(s:,w: b""--leading-"")"	false	refused	"if s.len>10 and forma_xprefix(s:,w: b""--leading-""): return forma_ttpart(s: s.tail(10),prefix:,kind: b""number"",group: b""leading"",edit dst:)"
+themes/tailwind.lsrk	28	1	"s.len>10 and forma_xprefix(s:,w: b""--leading-"")"	true	refused	"if s.len>10 and forma_xprefix(s:,w: b""--leading-""): return forma_ttpart(s: s.tail(10),prefix:,kind: b""number"",group: b""leading"",edit dst:)"
+themes/tailwind.lsrk	29	1	"s.len>11 and forma_xprefix(s:,w: b""--tracking-"")"	true	refused	"if s.len>11 and forma_xprefix(s:,w: b""--tracking-""): return forma_ttpart(s: s.tail(11),prefix:,kind: b""length"",group: b""tracking"",edit dst:)"
+themes/tailwind.lsrk	31	1	and	or	refused	"if s.len>12 and forma_xprefix(s:,w: b""--font-size-""): return forma_ttpart(s: s.tail(12),prefix:,kind: b""type"",group: b""type"",edit dst:)"
+themes/tailwind.lsrk	32	1	>	>=	refused	"if s.len>7 and forma_xprefix(s:,w: b""--font-""): return forma_ttpart(s: s.tail(7),prefix:,kind: b""family"",group: b""family"",edit dst:)"
+themes/tailwind.lsrk	34	1	"forma_equal(a: s,b: b""--spacing"")"	true	refused	"if forma_equal(a: s,b: b""--spacing""): return forma_tname(prefix:,kind: b""length"",group: b""space"",rest: b""base"",split: false,edit dst:)"
+themes/tailwind.lsrk	34	1	false	true	SURVIVED	"if forma_equal(a: s,b: b""--spacing""): return forma_tname(prefix:,kind: b""length"",group: b""space"",rest: b""base"",split: false,edit dst:)"
+themes/tailwind.lsrk	35	1	"forma_equal(a: s,b: b""--radius"")"	true	refused	"if forma_equal(a: s,b: b""--radius""): return forma_tname(prefix:,kind: b""length"",group: b""radius"",rest: b"""",split: false,edit dst:)"
+themes/tailwind.lsrk	36	1	"forma_equal(a: s,b: b""--shadow"")"	true	refused	"if forma_equal(a: s,b: b""--shadow""): return forma_tname(prefix:,kind: b""box-shadow"",group: b""shadow"",rest: b"""",split: false,edit dst:)"
+themes/tailwind.lsrk	37	1	"forma_xprefix(s:,w: b""--breakpoint-"")"	true	refused	"if forma_xprefix(s:,w: b""--breakpoint-""): return forma_twhy(s: b""no Forma kind: a breakpoint is layout, CSS's own"",edit dst:)"
+themes/tailwind.lsrk	39	1	"forma_xprefix(s:,w: b""--blur"")"	true	refused	"if forma_xprefix(s:,w: b""--blur""): return forma_twhy(s: b""no Forma kind: blur"",edit dst:)"
+themes/tailwind.lsrk	40	1	"forma_xprefix(s:,w: b""--drop-shadow"")"	false	refused	"if forma_xprefix(s:,w: b""--drop-shadow""): return forma_twhy(s: b""no Forma kind: drop-shadow"",edit dst:)"
+themes/tailwind.lsrk	42	1	"forma_xprefix(s:,w: b""--aspect-"")"	false	refused	"if forma_xprefix(s:,w: b""--aspect-""): return forma_twhy(s: b""no Forma kind: aspect ratio"",edit dst:)"
+themes/tailwind.lsrk	42	1	"forma_xprefix(s:,w: b""--aspect-"")"	true	refused	"if forma_xprefix(s:,w: b""--aspect-""): return forma_twhy(s: b""no Forma kind: aspect ratio"",edit dst:)"
+themes/tailwind.lsrk	43	1	"forma_xprefix(s:,w: b""--animate-"")"	false	refused	"if forma_xprefix(s:,w: b""--animate-""): return forma_twhy(s: b""no Forma kind: an animation"",edit dst:)"
+themes/tailwind.lsrk	44	1	"forma_xprefix(s:,w: b""--default-"")"	false	refused	"if forma_xprefix(s:,w: b""--default-""): return forma_twhy(s: b""Tailwind's own default, no theme value"",edit dst:)"
+themes/tailwind.lsrk	44	1	"forma_xprefix(s:,w: b""--default-"")"	true	refused	"if forma_xprefix(s:,w: b""--default-""): return forma_twhy(s: b""Tailwind's own default, no theme value"",edit dst:)"
+themes/targets.lsrk	2	1	or	and	refused	"return forma_equal(a: s,b: b"":root"") or forma_equal(a: s,b: b"".light"") or forma_equal(a: s,b: b""html"") or forma_equal(a: s,b: b""body"")"
+themes/targets.lsrk	2	1	or	and	refused	"return forma_equal(a: s,b: b"":root"") or forma_equal(a: s,b: b"".light"") or forma_equal(a: s,b: b""html"") or forma_equal(a: s,b: b""body"")"
+themes/targets.lsrk	13	1	<	<=	refused	for step in 0..<s.len+1:
+themes/targets.lsrk	21	1	tail	true	refused	if tail:
+themes/targets.lsrk	26	1	not	(removed)	refused	else if not forma_troot(s: word):
+themes/targets.lsrk	28	1	true	false	refused	else if forma_troot(s: v): rooted=true
+themes/targets.lsrk	29	1	true	false	refused	"else if forma_equal(a: v,b: b"".dark""): side=true"
+themes/targets.lsrk	30	1	"forma_xprefix(s: v,w: b"".theme-"")"	false	refused	"else if forma_xprefix(s: v,w: b"".theme-""):"
+themes/targets.lsrk	33	1	>=	>	refused	"else if v.len>=13 and v.eq_at(0,b""[data-theme="") and s[i-1]==93:"
+themes/targets.lsrk	36	1	<	<=	SURVIVED	while a<b and forma_tquote(s[a]): a+=1
+themes/targets.lsrk	41	1	==	!=	refused	if a==0 and not rooted and not side: return 0
+themes/targets.lsrk	41	1	not	(removed)	refused	if a==0 and not rooted and not side: return 0
+themes/targets.lsrk	41	1	and	or	refused	if a==0 and not rooted and not side: return 0
+themes/targets.lsrk	42	1	"a!=0 and not forma_equal(a: name,b: b""default"")"	false	refused	"if a!=0 and not forma_equal(a: name,b: b""default""):"
+themes/targets.lsrk	42	1	"a!=0 and not forma_equal(a: name,b: b""default"")"	true	refused	"if a!=0 and not forma_equal(a: name,b: b""default""):"
+themes/targets.lsrk	43	1	not	(removed)	refused	"if not forma_is_ident(s: name): return forma_vfail(edit dst:,id: 1,a: b""the theme `"",b: name,c: b""` is no axis value (an identifier)"")"
+themes/targets.lsrk	53	1	i<dst.len	false	refused	while i<dst.len:
+themes/targets.lsrk	55	1	and	or	refused	if dst.read_u32_le(i)==side and n==name.len and dst.eq_at(i+8,name): return true
+themes/targets.lsrk	55	1	dst.read_u32_le(i)==side and n==name.len and dst.eq_at(i+8,name)	false	refused	if dst.read_u32_le(i)==side and n==name.len and dst.eq_at(i+8,name): return true
+themes/targets.lsrk	55	1	dst.read_u32_le(i)==side and n==name.len and dst.eq_at(i+8,name)	true	refused	if dst.read_u32_le(i)==side and n==name.len and dst.eq_at(i+8,name): return true
+themes/targets.lsrk	55	1	==	!=	refused	if dst.read_u32_le(i)==side and n==name.len and dst.eq_at(i+8,name): return true
+themes/targets.lsrk	55	1	==	!=	refused	if dst.read_u32_le(i)==side and n==name.len and dst.eq_at(i+8,name): return true
+themes/targets.lsrk	75	1	not	(removed)	refused	if not tail:
+themes/targets.lsrk	79	1	==	!=	refused	if size==FORMA_SHORT: return size
+themes/targets.lsrk	80	1	size==0	false	refused	if size==0: continue
+themes/targets.lsrk	80	1	size==0	true	refused	if size==0: continue
+themes/targets.lsrk	82	1	tag==1	true	refused	if tag==1:
+themes/targets.lsrk	82	1	==	!=	refused	if tag==1:
+themes/targets.lsrk	84	1	m==0	true	refused	if m==0: m=forma_add(edit dst: err,pos: 0,s: buf.take(size))
+themes/targets.lsrk	84	1	==	!=	refused	if m==0: m=forma_add(edit dst: err,pos: 0,s: buf.take(size))
+themes/targets.lsrk	85	1	m==FORMA_SHORT	true	refused	if m==FORMA_SHORT: return m
+themes/targets.lsrk	89	1	first!=tag	true	refused	else if first!=tag: mixed=true
+themes/targets.lsrk	93	1	==	!=	refused	if p==FORMA_SHORT: return p
+themes/targets.lsrk	93	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+themes/targets.lsrk	97	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+themes/targets.lsrk	100	1	first==3	true	refused	if first==3: first=0
+themes/targets.lsrk	100	1	==	!=	refused	if first==3: first=0
+themes/targets.lsrk	102	1	p!=0	true	refused	if p!=0: return p
+themes/targets.lsrk	103	1	m!=0	false	refused	if m!=0: return forma_add(edit dst:,pos: 0,s: err.take(m))
+themes/targets.lsrk	103	1	!=	==	refused	if m!=0: return forma_add(edit dst:,pos: 0,s: err.take(m))
+themes/through.lsrk	2	1	"forma_equal(a: s,b: b""--shadow"") or forma_xprefix(s:,w: b""--shadow-"")"	true	refused	"if forma_equal(a: s,b: b""--shadow"") or forma_xprefix(s:,w: b""--shadow-""): return 2"
+themes/through.lsrk	2	1	"forma_equal(a: s,b: b""--shadow"") or forma_xprefix(s:,w: b""--shadow-"")"	false	refused	"if forma_equal(a: s,b: b""--shadow"") or forma_xprefix(s:,w: b""--shadow-""): return 2"
+themes/through.lsrk	2	1	or	and	refused	"if forma_equal(a: s,b: b""--shadow"") or forma_xprefix(s:,w: b""--shadow-""): return 2"
+themes/through.lsrk	3	1	"forma_xprefix(s:,w: b""--font-"")"	true	refused	"if forma_xprefix(s:,w: b""--font-""): return 3"
+themes/through.lsrk	3	1	"forma_xprefix(s:,w: b""--font-"")"	false	refused	"if forma_xprefix(s:,w: b""--font-""): return 3"
+themes/through.lsrk	12	1	<	<=	refused	for depth in 0..<257:
+themes/through.lsrk	13	2	+	-	refused	let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+themes/through.lsrk	14	2	+	-	refused	let value=s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4))
+themes/through.lsrk	17	1	found==0	true	refused	if found==0:
+themes/through.lsrk	17	1	found==0	false	refused	if found==0:
+themes/through.lsrk	17	1	==	!=	refused	if found==0:
+themes/through.lsrk	18	1	forma_tlength(value:)	false	refused	if forma_tlength(value:): return 1
+themes/through.lsrk	18	1	forma_tlength(value:)	true	refused	if forma_tlength(value:): return 1
+themes/through.lsrk	19	1	named!=0	false	refused	if named!=0: return named
+themes/through.lsrk	19	1	named!=0	true	refused	if named!=0: return named
+themes/through.lsrk	19	1	!=	==	refused	if named!=0: return named
+themes/through.lsrk	24	2	+	-	refused	let mark=count*3+last-1
+themes/through.lsrk	25	1	==	!=	refused	if tab[mark]==i+1 or forma_equal(a: name,b: key): return fallback
+themes/through.lsrk	25	1	tab[mark]==i+1 or forma_equal(a: name,b: key)	true	refused	if tab[mark]==i+1 or forma_equal(a: name,b: key): return fallback
+themes/through.lsrk	25	1	or	and	refused	if tab[mark]==i+1 or forma_equal(a: name,b: key): return fallback
+themes/through.lsrk	25	1	tab[mark]==i+1 or forma_equal(a: name,b: key)	false	refused	if tab[mark]==i+1 or forma_equal(a: name,b: key): return fallback
+themes/through.lsrk	26	1	==	!=	refused	if depth==256: return 0
+themes/through.lsrk	26	1	depth==256	true	refused	if depth==256: return 0
+themes/through.lsrk	26	1	depth==256	false	refused	if depth==256: return 0
+themes/through.lsrk	28	1	!=	==	refused	if named!=0: fallback=named
+themes/through.lsrk	28	1	named!=0	false	refused	if named!=0: fallback=named
+themes/through.lsrk	28	1	named!=0	true	refused	if named!=0: fallback=named
+themes/through.lsrk	30	1	next==0	false	refused	if next==0: return fallback
+themes/through.lsrk	30	1	next==0	true	refused	if next==0: return fallback
+themes/through.lsrk	30	1	==	!=	refused	if next==0: return fallback
+themes/through.lsrk	38	1	tab.len<3 or (tab.len-3)/7<n or dst.len<n	true	refused	if tab.len<3 or (tab.len-3)/7<n or dst.len<n: return FORMA_SHORT
+themes/through.lsrk	38	1	<	<=	refused	if tab.len<3 or (tab.len-3)/7<n or dst.len<n: return FORMA_SHORT
+themes/through.lsrk	38	1	tab.len<3 or (tab.len-3)/7<n or dst.len<n	false	refused	if tab.len<3 or (tab.len-3)/7<n or dst.len<n: return FORMA_SHORT
+themes/through.lsrk	38	1	or	and	refused	if tab.len<3 or (tab.len-3)/7<n or dst.len<n: return FORMA_SHORT
+themes/through.lsrk	38	1	or	and	refused	if tab.len<3 or (tab.len-3)/7<n or dst.len<n: return FORMA_SHORT
+themes/through.lsrk	38	1	<	<=	refused	if tab.len<3 or (tab.len-3)/7<n or dst.len<n: return FORMA_SHORT
+themes/through.lsrk	38	1	<	<=	refused	if tab.len<3 or (tab.len-3)/7<n or dst.len<n: return FORMA_SHORT
+themes/through.lsrk	39	1	true	false	refused	let count=forma_xindex(s:,field: 0,start: 0,last: true,edit tab:)
+themes/through.lsrk	40	1	<	<=	refused	for i in 0..<n: tab[3*count+i]=0
+themes/through.lsrk	41	1	<	<=	refused	for i in 0..<n:
+themes/variant.lsrk	8	1	i<s.len	false	refused	while i<s.len:
+themes/variant.lsrk	8	1	<	<=	refused	while i<s.len:
+themes/variant.lsrk	12	1	forma_white(as_u32(next)) or (quote and forma_tquote(s[a]))	false	refused	if forma_white(as_u32(next)) or (quote and forma_tquote(s[a])): continue
+themes/variant.lsrk	12	1	and	or	refused	if forma_white(as_u32(next)) or (quote and forma_tquote(s[a])): continue
+themes/variant.lsrk	12	1	or	and	refused	if forma_white(as_u32(next)) or (quote and forma_tquote(s[a])): continue
+themes/variant.lsrk	12	1	forma_white(as_u32(next)) or (quote and forma_tquote(s[a]))	true	refused	if forma_white(as_u32(next)) or (quote and forma_tquote(s[a])): continue
+themes/variant.lsrk	14	1	n>=dst.len	true	refused	if n>=dst.len: return FORMA_SHORT
+themes/variant.lsrk	14	1	>=	>	refused	if n>=dst.len: return FORMA_SHORT
+themes/variant.lsrk	16	1	lower	true	refused	if lower: c=forma_vlower(c)
+themes/variant.lsrk	22	1	"forma_equal(a: s,b: b""(&:where(.dark,.dark*))"")"	false	refused	"if forma_equal(a: s,b: b""(&:where(.dark,.dark*))""): return true"
+themes/variant.lsrk	22	1	"forma_equal(a: s,b: b""(&:where(.dark,.dark*))"")"	true	refused	"if forma_equal(a: s,b: b""(&:where(.dark,.dark*))""): return true"
+themes/variant.lsrk	24	1	true	false	refused	"if forma_equal(a: s,b: b""(&:where(.dark*))""): return true"
+themes/variant.lsrk	25	1	"forma_equal(a: s,b: b""(&:is(.dark,.dark*))"")"	false	refused	"if forma_equal(a: s,b: b""(&:is(.dark,.dark*))""): return true"
+themes/variant.lsrk	25	1	"forma_equal(a: s,b: b""(&:is(.dark,.dark*))"")"	true	refused	"if forma_equal(a: s,b: b""(&:is(.dark,.dark*))""): return true"
+themes/variant.lsrk	26	1	"forma_equal(a: s,b: b""(&:where([data-theme=dark],[data-theme=dark]*))"")"	true	refused	"if forma_equal(a: s,b: b""(&:where([data-theme=dark],[data-theme=dark]*))""): return true"
+themes/variant.lsrk	27	1	"forma_equal(a: s,b: b""(&:is([data-theme=dark]*))"")"	true	refused	"if forma_equal(a: s,b: b""(&:is([data-theme=dark]*))""): return true"
+themes/variant.lsrk	28	1	"forma_equal(a: s,b: b""(&:where([data-theme=dark]*))"")"	true	refused	"if forma_equal(a: s,b: b""(&:where([data-theme=dark]*))""): return true"
+themes/variant.lsrk	40	1	"not forma_vword(s: s.tail(i).take(15),word: b""@custom-variant"")"	true	refused	"if not forma_vword(s: s.tail(i).take(15),word: b""@custom-variant""):"
+themes/variant.lsrk	45	1	"s.len-a<4 or not forma_vword(s: s.tail(a).take(4),word: b""dark"")"	false	refused	"if s.len-a<4 or not forma_vword(s: s.tail(a).take(4),word: b""dark""): continue"
+themes/variant.lsrk	46	1	<	<=	refused	if a+4<s.len and forma_name_rest(s[a+4]): continue
+themes/variant.lsrk	48	1	==	!=	refused	if b<s.len and (s[b]==40 or s[b]==123): from=b
+themes/variant.lsrk	48	1	b<s.len and (s[b]==40 or s[b]==123)	false	refused	if b<s.len and (s[b]==40 or s[b]==123): from=b
+themes/variant.lsrk	48	1	and	or	refused	if b<s.len and (s[b]==40 or s[b]==123): from=b
+themes/variant.lsrk	48	1	or	and	refused	if b<s.len and (s[b]==40 or s[b]==123): from=b
+themes/variant.lsrk	49	1	==	!=	refused	if from==s.len: return 0
+themes/variant.lsrk	49	1	from==s.len	false	refused	if from==s.len: return 0
+themes/variant.lsrk	49	1	from==s.len	true	refused	if from==s.len: return 0
+themes/variant.lsrk	52	1	==	!=	refused	if open==123: close=125
+themes/variant.lsrk	55	1	<	<=	refused	for j in from..<s.len:
+themes/variant.lsrk	56	1	s[j]==open	false	refused	if s[j]==open: depth+=1
+themes/variant.lsrk	56	1	==	!=	refused	if s[j]==open: depth+=1
+themes/variant.lsrk	56	1	s[j]==open	true	refused	if s[j]==open: depth+=1
+themes/variant.lsrk	57	1	==	!=	refused	if s[j]==close:
+themes/variant.lsrk	59	1	depth==0	false	refused	if depth==0:
+themes/variant.lsrk	64	1	true	false	refused	let n=forma_tcompact(s: body,quote: true,lower: true,edit dst: tmp)
+themes/variant.lsrk	65	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return n
+themes/variant.lsrk	65	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+themes/variant.lsrk	65	1	==	!=	refused	if n==FORMA_SHORT: return n
+themes/variant.lsrk	66	1	forma_tknown(s: tmp.take(n))	false	refused	if forma_tknown(s: tmp.take(n)): return 0
+themes/variant.lsrk	66	1	forma_tknown(s: tmp.take(n))	true	refused	if forma_tknown(s: tmp.take(n)): return 0

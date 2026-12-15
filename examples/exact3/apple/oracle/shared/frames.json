@@ -1,0 +1,133 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "inputs": {
+    "client.lsrk": "daf390a8990ff92fa040631189a17a175a3a7196262ac6caab73d02ca14f345e",
+    "frames.lsrk": "bbb9076a5620279d3feb44256886497ab2c8659516bd6f87f71b8212c1a3eaa8",
+    "mutant.py": "8a92726b777783623d053038f760fc86b2ba12c377cb3f8c08e1ac47d110cc26",
+    "types.lsrk": "96f666f4c62673accb81910ef88f517fb07a6f63b431f5a3259ae024b58126f2",
+    "wasm.js": "16dd439500bed4a81b1061b51a2fec6e62efc924f2a06e871f7c267366919684"
+  },
+  "seed": 1,
+  "trials": [
+    {
+      "file": "frames.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "only and not whole",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if only and not whole: flag=1"
+    },
+    {
+      "file": "frames.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "frame.first>rows.len or frame.count!=rows.len-frame.first",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if frame.first>rows.len or frame.count!=rows.len-frame.first: return false"
+    },
+    {
+      "file": "frames.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if first>commands.len: return false"
+    },
+    {
+      "file": "frames.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "first>commands.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if first>commands.len: return false"
+    },
+    {
+      "file": "frames.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if error!=0 and count!=0: return false"
+    },
+    {
+      "file": "frames.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not rows.push(AppleFrameRow(meta:, first:, count:, error:)): return false"
+    },
+    {
+      "file": "frames.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return true"
+    },
+    {
+      "file": "frames.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if frame.first>rows.len or frame.count>rows.len-frame.first: return rows.len"
+    },
+    {
+      "file": "frames.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if item.meta.node==node and item.meta.generation==generation: return frame.first+i"
+    },
+    {
+      "file": "frames.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "item.meta.node==node and item.meta.generation==generation",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if item.meta.node==node and item.meta.generation==generation: return frame.first+i"
+    },
+    {
+      "file": "frames.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if token==0 or owner.pending_ack!=token: return false"
+    },
+    {
+      "file": "frames.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if token==0 or owner.pending_ack!=token: return false"
+    }
+  ]
+}

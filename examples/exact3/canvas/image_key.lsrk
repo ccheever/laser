@@ -1,0 +1,33 @@
+from "fields.lsrk" import canvas_ImageKey
+
+// Append-only key pool and a sorted permutation. The extra slot in
+// order is available for an insertion. A hit has no list operands.
+@export_abi
+fn canvas_image_key(src: Slice[u8],rows: Slice[canvas_ImageKey],next_id: u32,edit pool: Slice[u8],edit order: Slice[u32],edit entry: canvas_ImageKey,edit args: Slice[f64]) -> u64:
+	requires order.len>0 and order.len-1<=rows.len and pool.len>=src.len and args.len>src.len
+	facets no_gc, fuel
+	var lo=0
+	let count=order.len-1
+	var hi=count
+	let start=pool.len-src.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=rows[order[mid]]
+		let cmp=base_compare(a: pool.tail(row.start).take(row.size),b: src)
+		if cmp==0: return as_u64(row.id)
+		if cmp<0: lo=mid+1
+		else: hi=mid
+	let n=canvas_text_operands(s: src,edit dst: args.tail_mut(1))
+	if n<0: return 0xffffffffffffffff
+	args[0]=u32_to_f64(next_id)
+	for j in 0..<src.len:
+		pool[start+j]=src[j]
+	var i=count
+	while i>lo:
+		order[i]=order[i-1]
+		i-=1
+	order[lo]=count
+	entry.start=start
+	entry.size=src.len
+	entry.id=next_id
+	return ((as_u64(n)+1)<<32)|as_u64(next_id)

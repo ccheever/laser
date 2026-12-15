@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/prepared/xtc_prepared.lsrk	7	1	<	<=	refused	1	requires flags<8 and held<16
+shared/prepared/xtc_prepared.lsrk	12	1	(held&4)!=0	true	refused	1	if (held&4)!=0: row.targets_stage=2
+shared/prepared/xtc_prepared.lsrk	22	1	row.timestamp_stage!=0	true	refused	1	if row.timestamp_stage!=0: bits=bits|8
+shared/prepared/xtc_prepared.lsrk	34	1	!=	==	refused	1	if row.root_exists!=0 or row.root_stage!=0: return 255
+shared/prepared/xtc_prepared.lsrk	39	1	==	!=	refused	1	if op==5:
+shared/prepared/xtc_prepared.lsrk	40	1	row.timestamp_bytes==0 or row.timestamp_stage!=0	false	refused	1	if row.timestamp_bytes==0 or row.timestamp_stage!=0: return 255

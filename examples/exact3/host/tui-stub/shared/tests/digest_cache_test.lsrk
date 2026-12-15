@@ -1,0 +1,26 @@
+from "digest_cache.lsrk" import TuiDigestCacheRow, tui_digest_cache_create, tui_digest_cache_find, tui_digest_cache_edit
+
+pub fn test_tui_digest_cache_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiDigestCacheRow]=arena_new(0)
+	var full: Arena[TuiDigestCacheRow]=arena_new(1)
+	var item=TuiDigestCacheRow(owner: 1, token: 1, path: 1, modified_secs: 1, modified_nanos: 1, known: 1, size: 1, digest: 1)
+	if tui_digest_cache_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_digest_cache_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_digest_cache_create(edit rows:,item:)!=0: return false
+	if tui_digest_cache_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_digest_cache_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_digest_cache_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.path=2
+	item.owner=2
+	if tui_digest_cache_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_digest_cache_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).path!=1: return false
+	if tui_digest_cache_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_digest_cache_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).path!=2: return false
+	if tui_digest_cache_create(edit rows:,item:)!=2: return false
+	return tui_digest_cache_find(rows:,owner: 1,token: 1)==2 and tui_digest_cache_find(rows:,owner: 1,token: 2)==1

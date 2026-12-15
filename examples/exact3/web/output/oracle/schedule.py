@@ -19,6 +19,31 @@ def prepare(work,rust):
     }).collect::<Vec<_>>().join(",")
 }
 '''
+    # Take the actual JSON construction and summary from publish_recorded.
+    code+='use exact_op::Outcome;\nuse serde_json::json;\nfn outcomes(){\n'
+    code+='''
+    for count in [0,1,2,3] {
+        let names=&["a","b","c"][..count];
+        for raw_only in [true,false] {
+            let mut measured=Vec::new();
+            let artifacts=Vec::new();
+            let compressed=vec![0;if raw_only{0}else{count}];
+            let compression_bytes=if raw_only{0}else{count*7};
+            for (i,name) in names.iter().enumerate(){
+                let raw=i+7;
+                let brotli=(!raw_only).then_some(i+2);
+'''
+    code+=publication[publication.index('        let entry = match brotli'):publication.index('    let mut receipt = receipt.map')]
+    code+=publication[publication.index('    let mut outcome = Outcome::new'):publication.index('    Ok(outcome)')]
+    code+='''
+            let hex=|s:&str|s.bytes().map(|x|format!("{x:02x}")).collect::<String>();
+            println!("result {count} {} {}",raw_only as u32,hex(&outcome.result.to_string()));
+            println!("summary {count} {}",hex(&outcome.text));
+        }
+    }
+}
+'''
+    code=code.replace('    #[cfg(test)]\n    {\n        outcome.result','    {\n        outcome.result')
     (work/'order.rs').write_text(code)
     shutil.copy('oracle/schedule.rs',work/'main.rs')
 

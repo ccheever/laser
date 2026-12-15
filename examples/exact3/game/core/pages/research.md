@@ -523,3 +523,112 @@ new raw trials. At 64,000 initial entries, the median map edit took
 1,419 ns and requested 15,394 bytes. Set medians were 243 ns and
 1,941 bytes stock, 557 ns and 1,344 bytes linked. The allocation
 growth check passed for both types on both libraries.
+
+## Update 6, map columns
+
+I ran the complete unchanged check first at 549c1a092f under 335a4d45.
+Commit be1d5232c9 has the unmodified receipt. Both targets approved
+670 sites and kept 818 checks. All 68 Pages and ten Store replays,
+the 60 focused Pages edits and both Store edits passed. The two full
+suite failures were the Bun version check and release column counts.
+
+A retained leaf now holds two columns of the public K record
+GcPagesCell. The tag selects u32, i32, f32, a vacant cell or a game
+loan. Numeric fields in the generated ABI record are the actual
+storage. No second array of typed values exists for these columns.
+K validates transitions, exchanges a field, copies columns and splits
+the loan address. Rust must still supply memory with a lifetime long
+enough for the public references. Game-defined values use extra typed
+cells and the host executes capturing closures. That keeps the map
+partial. None of the new code casts an arbitrary Rust object's bytes.
+
+The native block comparison matched 36,876 edits at widths 64 and 512.
+The Wasm record-slice run checked 146 writes and refusals. The cross-file
+client imports the production record and functions. Its out-of-bounds
+precondition leaves the destination untouched on both targets. The
+generated client compared all 30 operations with stock Rust, including
+a signed-key run with 130 generated float values and retained forks.
+The 40 sampled changes in cells.lsrk all failed the native replay or
+the Wasm slice checks.
+
+### Update 6, index tickets
+
+The old index stored a Rust Result containing a key or a link. K
+now stores the numeric key and vacancy link in GcPagesCell and
+uses 64 tickets per chunk. Rebinding a ticket consumes the saved
+link on insert or writes the prior head on removal. A bad binding
+leaves the head unchanged. K compares u32 and i32 directly and asks
+for the original Ord call on an open key. The game can distinguish
+keys with identical ordering by their Data representation.
+
+The first standalone linked comparison with both new modules matched
+the stock client on every answer. The 40 keycells.lsrk mutations were
+refused. Six additional focused controls exercise signed ordering,
+link preservation, ticket boundaries, cell transitions and chunk
+selection. The unchanged 16 sources and Store retain the original
+9d7587d8 sweep and its 14 equivalence explanations.
+
+### Publishing ticket edits and filtering keys
+
+The first column driver returned a proposed record and wrote it in
+Rust. A small K experiment with an edit record beside an edit word
+slice passed on all three arms. The generated binding accepted a
+mutable record reference, so gc_pages_rebind now writes the selected
+field itself. Refusal leaves both free head and row untouched.
+The stream also requests the exact >=, < or == operation from K for
+u32 and i32. A zero reply delegates the original operation for open
+game types. The set merge uses the same K ordering as lookup.
+
+Rejections during retain now go into a second blocks root, allocated
+on the first rejection. This keeps the predicate pass separate from
+the removals and moves the temporary Rust key list to the same K
+storage as ordinary rows. The release client requires allocation,
+exchange, read and drop returns during retain. A separate unit-valued
+difference requires the merge, head, comparison and observation.
+
+The native-only sample on the revised keycells.lsrk let a widened
+command precondition through. Changing and to or admitted zero and
+commands above three. The K caller only issues 1 through 3. I added
+a Wasm caller at the public ABI for 0, 1, 2, 3, 4 and u32::MAX and
+included it in the sample runner as well as the full check. The
+original cross-module cell client separately checks a precondition
+before copying a row. Its entry verification lists no body sites.
+Both graph build logs count six approved sites including the imported
+implementation.
+
+### Update 6 results and cost
+
+The new ticket sweep refused all 40 sampled edits including the
+widened command predicate. Both new sources now have 40 refusals each.
+The 16 prior production samples and the Store sample keep their
+9d7587d8 pin in mutation-sample.tsv. The client reached 31 distinct
+operations. Its scalar run made 26,910 successful K calls. Per-name
+counts and a trace hash keep the receipt small. The full return list
+is in the scratch linked.calls and dispatch.json. Removing all returns
+of one required name from one operation at a time was detected for
+all 117 pairs. This checks execution. Comparing the two executables'
+bytes and seeding wrong implementations separately checks answers.
+
+K now has 1,930 production lines before the shared prelude. The
+adapter grew from 1,597 to 1,801 source lines including scripts.
+The new boundary needs type conversions, Rust references into the
+generated fields and a fallback for open game values. A shared record
+is enough to hold numeric fields but cannot express the user-defined
+field loan. The two source rows stay partial.
+
+On 335a4d45 the retained map at 64,000 items went from 15,394 to
+26,794 allocated bytes per edit. The set went from 1,344 to 2,432.
+Both remained within the size growth check from 1,000 items. A tag
+and three numeric fields travel together even when a column holds
+just one type. The linked map median was 2,175 ns per edit against
+694 ns on stock. The standalone 65,536-key index benchmark had
+first-pass medians of 5.75 ms in stock Rust and 16.77 ms in K with
+peak RSS medians of 3,888 and 4,704 KiB. This is a shared machine.
+The two checks exercise different paths. The standalone index uses
+the numeric word pool. The retained client reaches the typed adapter.
+
+The unchanged run, intermediate builds and final run have the same
+two core failures in REPORT.md. The release build also warns about
+the debug-only use of Blocks::work and the stock autosave test's
+unused d_old. The reference column assertion fails with counters
+disabled. I kept the assertion and the failed suite status.

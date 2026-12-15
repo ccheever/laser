@@ -1,0 +1,52 @@
+from "shared.lsrk" import CliKept, CliRetained, CliRetentionState
+
+// The file ID names the cleared syntax tree. File and strings IDs
+// are interned by structural equality, including absent strings.
+pub fn cli_retention_begin(offered, stop, paths, capture: u32) -> CliRetentionState:
+	requires paths!=4294967295
+	requires capture!=4294967295
+	return CliRetentionState(offered: offered,keep: 1,kept: 4294967295,reused: 0,stale: 0,paths: paths,stop: stop,offered_scan: 4294967295,capture: capture)
+
+// On a mismatch the offer remains available to a later write check.
+pub fn cli_retention_try(entries: Arena[CliKept], edit state: CliRetentionState, parses: bool, file, strings: u32, mapped: bool) -> u32:
+	if not parses or state.offered>=entries.len: return 4294967295
+	let at=state.offered
+	let row=entries.at(at)
+	if row.file!=file or row.strings!=strings or (row.mapped!=0)!=mapped: return 4294967295
+	state.offered=4294967295
+	state.reused=1
+	state.offered_scan=row.scan
+	return at
+
+pub fn cli_retention_save(edit entries: Arena[CliKept], edit state: CliRetentionState, row: CliKept) -> bool:
+	facets no_gc
+	if state.keep==0: return true
+	let at=entries.len
+	if not entries.push(row): return false
+	state.kept=at
+	return true
+
+pub fn cli_retention_paths(edit state: CliRetentionState, paths: u32) -> bool:
+	requires paths!=4294967295
+	if state.keep==0: return false
+	state.paths=paths
+	return true
+
+// The type checker supplies IDs for debug text and expanded trees.
+// A fresh refusal marks the offer stale separately from disagreement.
+pub fn cli_retention_verify(edit state: CliRetentionState, fresh_types, reused_types, fresh_expanded, reused_expanded: u32) -> bool:
+	if fresh_types==reused_types and fresh_expanded==reused_expanded: return true
+	state.stale=1
+	state.offered_scan=4294967295
+	return false
+
+pub fn cli_retention_refused(edit state: CliRetentionState) -> bool:
+	state.stale=1
+	return false
+
+pub fn cli_retention_return(state: CliRetentionState) -> u32:
+	if state.reused!=0: return state.kept
+	return state.offered
+
+pub fn cli_retention_publish(state: CliRetentionState, retention, candidates, rows, left: u32) -> CliRetained:
+	return CliRetained(retention: retention,candidates: candidates,kept: state.kept,reused: state.reused,stale: state.stale,rows: rows,paths: state.paths,left: left)

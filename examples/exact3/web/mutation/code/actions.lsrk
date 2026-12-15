@@ -1,17 +1,41 @@
-// Decode the whole action before testing for mixed writes. The first
-// malformed instruction takes precedence over an earlier Send + Store.
-@export_abi
-pub fn web_mutation_actions(code: Slice[u8], ends, slots, exports: Slice[u32], edit ops: Slice[u8], edit first: Slice[u32], edit second: Slice[u32], edit error: Slice[u8]) -> i64:
-	facets fuel
-	var cols: FixedArray[u64, 6]=fixed_new()
+from "mutation_rows.lsrk" import WebMutationCode, WebMutationWrite, WebMutationBucket
+
+// Plan strings precede app exports in one borrowed string pool. Check
+// actual UTF-8 bytes, since distinct ids can name the same source.
+fn web_mutation_exported(names: Slice[u8], ends: Slice[u32], strings, source: u32) -> bool:
+	if source>=strings or strings>=ends.len: return false
 	var start: u32=0
-	var prior: u8=0
+	if source!=0: start=ends[source-1]
+	let name=names.tail(start).take(ends[source]-start)
+	var p=ends[strings-1]
+	for j in strings..<ends.len:
+		if ends[j]-p==name.len and names.eq_at(p,name): return true
+		p=ends[j]
+	return false
+
+// Keep action-local state until every instruction has decoded. A late
+// decode error takes precedence over an earlier mixed assignment.
+@export_abi
+pub fn web_mutation_actions(code: Slice[u8], actions: Slice[WebMutationCode], writes: Slice[WebMutationWrite], names: Slice[u8], ends: Slice[u32], strings: u32, edit error: Slice[u8]) -> i64:
+	facets fuel
+	if strings>ends.len: return -3
+	var prev: u32=0
 	for i in 0..<ends.len:
-		let end=ends[i]
-		if end<start or end>code.len: return -3
-		let data=code.tail(start).take(end-start)
+		if ends[i]<prev or ends[i]>names.len: return -3
+		prev=ends[i]
+	if prev!=names.len: return -3
+	var buckets: Arena[WebMutationBucket]=arena_new(0)
+	if not web_mutation_write_index(writes:, count: writes.len, edit buckets:): return -1
+	var cols: FixedArray[u64, 6]=fixed_new()
+	var result: i64=0
+	for i in 0..<actions.len:
+		let row=actions[i]
+		if row.offset>code.len or row.length>code.len-row.offset: return -3
+		let data=code.tail(row.offset).take(row.length)
+		var sends=false
+		var stores=false
+		var app=false
 		var pc: u32=0
-		var count: u32=0
 		while pc<data.len:
 			if plan_code_decode(data:, pos: pc, edit dst: cols.as_mut_slice())!=0:
 				var n=web_mutation_put(edit dst: error, pos: 0, text: b"DecodeError { pc: ")
@@ -19,15 +43,14 @@ pub fn web_mutation_actions(code: Slice[u8], ends, slots, exports: Slice[u32], e
 				n=web_mutation_put(edit dst: error, pos: n, text: b" }")
 				if n<0: return n
 				return -100-n
-			if count>=ops.len or count>=first.len or count>=second.len: return -1
-			ops[count]=as_u8(cols[1])
-			first[count]=as_u32(cols[2])
-			second[count]=as_u32(cols[3])
-			count+=1
+			if cols[1]==41:
+				sends=true
+				if web_mutation_exported(names:, ends:, strings:, source: as_u32(cols[3])): app=true
+			else if cols[1]==34:
+				if web_mutation_write_position(buckets:, key: as_u32(cols[2]))!=0: stores=true
 			pc=as_u32(cols[0])
-		let flags=web_mutation_sends(before: prior, ops: ops.take(count), first: first.take(count), second: second.take(count), slots:, app_sources: exports)
-		if flags<0: return flags
-		prior=as_u8(flags)
-		start=end
-	if start!=code.len: return -3
-	return as_i64(prior)
+		if sends:
+			if stores: return -33
+			if app: result=3
+			else if result==0: result=1
+	return result

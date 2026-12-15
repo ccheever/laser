@@ -1,0 +1,4 @@
+// A synchronous invocation cannot import a Brotli stream reader.
+extern fn brotli_11_22(bytes: Slice[u8]) -> u64
+pub fn count(bytes: Slice[u8]) -> u64:
+	return brotli_11_22(bytes)

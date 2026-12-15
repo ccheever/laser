@@ -1,3 +1,4 @@
+mod wrappers;
 mod generated;
 mod regressions;
 mod passes;
@@ -359,6 +360,8 @@ fn main() {
         )
     }
     regressions::cases();
+    wrappers::members();
+    wrappers::scenarios();
 }
 fn feeds() -> Vec<String> {
     let capture = "some(page + step)";

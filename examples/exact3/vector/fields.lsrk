@@ -1,0 +1,29 @@
+// Numeric values use IEEE bits. String payloads are indices into the
+// plan string table or the host's borrowed string array.
+pub record vector_Entry:
+	key: u32
+	source: u32
+	tag: u32
+	payload: u64
+
+pub record vector_RecordHeader:
+	nodes: u32
+	has_box: u32
+	slice_mode: u32
+	has_label: u32
+	fit: u32
+	x: u32
+	y: u32
+
+pub record vector_PaintRow:
+	site: u32
+	what: u32
+
+pub record vector_Issue:
+	site: u32
+	message: u32
+	fix: u32
+
+pub record vector_Source:
+	site: u32
+	words: u32

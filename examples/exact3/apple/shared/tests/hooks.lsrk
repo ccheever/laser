@@ -1,0 +1,37 @@
+from "types.lsrk" import AppleRequest, AppleCompletion
+from "hooks.lsrk" import apple_shared_hook_settle, apple_shared_hook_row_pairs, apple_shared_hook_settings, apple_shared_hook_clipboard, apple_shared_hook_haptic, apple_shared_hook_reorder_visit, apple_shared_hook_measure, apple_shared_hook_styled_measure, apple_shared_hook_draw_reply, apple_shared_hook_receive, apple_shared_hook_cancel, apple_shared_hook_wake, apple_shared_hook_release, apple_shared_hook_begin, apple_shared_hook_finish
+
+@export_abi
+pub fn test_apple_hooks() -> bool:
+	if apple_shared_hook_settle()!=104 or apple_shared_hook_row_pairs()!=105: return false
+	if apple_shared_hook_settings()!=101 or apple_shared_hook_clipboard()!=102 or apple_shared_hook_haptic()!=103: return false
+	if apple_shared_hook_reorder_visit()!=310 or apple_shared_hook_measure()!=400 or apple_shared_hook_styled_measure()!=401: return false
+	if apple_shared_hook_draw_reply()!=500 or apple_shared_hook_receive()!=600 or apple_shared_hook_cancel()!=601: return false
+	if apple_shared_hook_wake()!=700 or apple_shared_hook_release()!=701: return false
+	var req=AppleRequest(operation: 0, session: 9, generation: 2, ticket: 1, handle: 7, start: 3, len: 4, flags: 5)
+	var job=req
+	if apple_shared_hook_begin(edit pending: job, request: req, capacity: 7): return false
+	req.operation=apple_shared_hook_measure()
+	req.session=0
+	if apple_shared_hook_begin(edit pending: job, request: req, capacity: 7): return false
+	req.session=9
+	if apple_shared_hook_begin(edit pending: job, request: req, capacity: 2): return false
+	if apple_shared_hook_begin(edit pending: job, request: req, capacity: 6): return false
+	if not apple_shared_hook_begin(edit pending: job, request: req, capacity: 7): return false
+	if apple_shared_hook_begin(edit pending: job, request: req, capacity: 8): return false
+	var r=AppleCompletion(operation: 401, session: 9, generation: 2, ticket: 1, status: -1, handle: 88, count: 0)
+	if apple_shared_hook_finish(edit pending: job, reply: r): return false
+	r.operation=400
+	r.session=8
+	if apple_shared_hook_finish(edit pending: job, reply: r): return false
+	r.session=9
+	r.generation=3
+	if apple_shared_hook_finish(edit pending: job, reply: r): return false
+	r.generation=2
+	r.ticket=2
+	if apple_shared_hook_finish(edit pending: job, reply: r): return false
+	r.ticket=1
+	if job.handle!=7 or job.flags!=5 or not apple_shared_hook_finish(edit pending: job, reply: r): return false
+	if job.operation!=0 or job.handle!=0 or job.start!=0 or job.len!=0: return false
+	r.operation=0
+	return not apple_shared_hook_finish(edit pending: job, reply: r)

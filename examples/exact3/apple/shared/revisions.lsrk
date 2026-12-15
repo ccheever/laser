@@ -1,0 +1,43 @@
+from "types.lsrk" import AppleRevision, AppleHeld
+
+// Handles identify physical loans. Several loans can name one revision.
+pub fn apple_shared_revision_find(rows: Arena[AppleRevision], handle: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		if rows.at(i).handle==handle: return i
+	return rows.len
+
+pub fn apple_shared_revision_lend(edit rows: Arena[AppleRevision], item: AppleRevision) -> bool:
+	facets fuel
+	if item.session==0 or item.handle==0: return false
+	if apple_shared_revision_find(rows:, handle: item.handle)!=rows.len: return false
+	return rows.push(item)
+
+pub fn apple_shared_revision_live(rows: Arena[AppleRevision], item: AppleRevision) -> bool:
+	facets fuel
+	let i=apple_shared_revision_find(rows:, handle: item.handle)
+	if i==rows.len: return false
+	let old=rows.at(i)
+	return old.session==item.session and old.generation==item.generation and old.revision==item.revision
+
+pub fn apple_shared_revision_drop(edit rows: Arena[AppleRevision], item: AppleRevision) -> bool:
+	facets fuel
+	if not apple_shared_revision_live(rows:, item:): return false
+	let i=apple_shared_revision_find(rows:, handle: item.handle)
+	let last=rows.at(rows.len-1)
+	rows[i]=last
+	rows.pop()
+	return true
+
+// Invalidate the two lazy orders together when installing a new scene.
+pub fn apple_shared_held_install(edit held: AppleHeld, scene, grid: u64) -> bool:
+	if scene==0: return false
+	held.scene=scene
+	held.grid=grid
+	held.ready=0
+	held.roots=0
+	held.order=0
+	held.all_nodes=0
+	held.modals=0
+	held.entries=0
+	return true

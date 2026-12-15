@@ -1,0 +1,38 @@
+turn_edges	if writer: return CORE_TURN_BUSY	if writer: return CORE_INVALID_PHASE
+gates	if document: return CORE_INVALID_PHASE	if document: return CORE_TURN_BUSY
+turn_edges	if epoch==0xffffffffffffffff: return CORE_RESOURCE_EXHAUSTED	if epoch==0xfffffffffffffffe: return CORE_RESOURCE_EXHAUSTED
+gates	res[0]=epoch+1	res[0]=epoch
+turn_edges	if res.len<1: return CORE_OUT_OF_BOUNDS	if res.len==2: return CORE_OUT_OF_BOUNDS
+gates	if held+added>limit: return CORE_ALLOCATION_REFUSED	if held+added>=limit: return CORE_ALLOCATION_REFUSED
+turn_edges	if held>0xffffffffffffffff-added: return CORE_ALLOCATION_REFUSED	if held>=0xffffffffffffffff-added: return CORE_ALLOCATION_REFUSED
+turn_edges	if door: return CORE_STALE_SCOPE	if door: return CORE_RESOURCE_EXHAUSTED
+gates	if visible: return CORE_TURN_QUARANTINE	if not visible: return CORE_TURN_QUARANTINE
+gates	if open!=0 and parent!=open: return CORE_INVALID_PHASE	if open!=0 and parent==open: return CORE_INVALID_PHASE
+turn_edges	if open!=0 and parent!=open: return CORE_INVALID_PHASE	if parent!=open: return CORE_INVALID_PHASE
+gates	return code==CORE_DIV_BY_ZERO or code==CORE_OUT_OF_BOUNDS or code==CORE_INTEGER_OVERFLOW	return code==CORE_OUT_OF_BOUNDS or code==CORE_INTEGER_OVERFLOW
+turn_edges	return code==CORE_DIV_BY_ZERO or code==CORE_OUT_OF_BOUNDS or code==CORE_INTEGER_OVERFLOW	return code==CORE_DIV_BY_ZERO or code==CORE_INTEGER_OVERFLOW
+queues	state[CORE_WS_QUEUES+kind*2+1]=tail+1	state[CORE_WS_QUEUES+kind*2+1]=tail+2
+window_edges	if tail==0xffffffffffffffff: return CORE_RESOURCE_EXHAUSTED	if tail==0xfffffffffffffffe: return CORE_RESOURCE_EXHAUSTED
+queues	if tail-head>=cap: return CORE_ALLOCATION_REFUSED	if tail-head>cap: return CORE_ALLOCATION_REFUSED
+window_edges	if start>end or as_u64(end)>state[CORE_WS_LEN]: return CORE_OUT_OF_BOUNDS	if start>end or as_u64(end)>=state[CORE_WS_LEN]: return CORE_OUT_OF_BOUNDS
+queues	let at=as_u32(tail%cap)*2	let at=as_u32(head%cap)*2
+window_edges	let to=as_u32(seq%more)*2	let to=as_u32(seq%cap)*2
+seeks	res[0]=ring[at]	res[0]=ring[at+1]
+seeks	state[CORE_WS_QUEUES+kind*2]=state[CORE_WS_QUEUES+kind*2]+1	state[CORE_WS_QUEUES+kind*2]=state[CORE_WS_QUEUES+kind*2]+2
+window_edges	if b_start<end: end=b_start	if b_start>end: end=b_start
+seeks	if b_end>start: start=b_end	if b_end<start: start=b_end
+window_edges	if as_u64(index)<state[CORE_WS_START] or as_u64(index)>=state[CORE_WS_END]: return 0	if as_u64(index)<state[CORE_WS_START] or as_u64(index)>state[CORE_WS_END]: return 0
+window_edges	if as_u64(index)<state[CORE_WS_START] or as_u64(index)>=state[CORE_WS_END]: return 0	if as_u64(index)>=state[CORE_WS_END]: return 0
+seeks	if start==previous_start and end==previous_end: return 1	if start==previous_start: return 1
+window_edges	if state[CORE_WS_VERSION]==0xffffffffffffffff: return CORE_RESOURCE_EXHAUSTED	if state[CORE_WS_VERSION]==0xfffffffffffffffe: return CORE_RESOURCE_EXHAUSTED
+seeks	if start>first: first=start	if start<first: first=start
+seeks	if end<last: last=end	if end>last: last=end
+window_edges	if anchor==0: return CORE_STALE_SLOT	if anchor==1: return CORE_STALE_SLOT
+seeks	res[2]=state[CORE_WS_VERSION]+1	res[2]=state[CORE_WS_VERSION]+2
+window_edges	if id!=0: members[index%members.len]=0	if id==0: members[index%members.len]=0
+seeks	members[index%members.len]=id	members[(index+1)%members.len]=id
+seeks	state[CORE_WS_START]=as_u64(start)	state[CORE_WS_START]=as_u64(end)
+seeks	state[CORE_WS_VERSION]=version	state[CORE_WS_VERSION]=version+1
+window_edges	grown[index%grown.len]=members[index%members.len]	grown[index%grown.len]=members[index%grown.len]
+window_edges	if as_u64(grown.len)<as_u64(end-start): return CORE_OUT_OF_BOUNDS	if as_u64(grown.len)+1<as_u64(end-start): return CORE_OUT_OF_BOUNDS
+window_edges	if len==0: return 1	if len==0: return 0

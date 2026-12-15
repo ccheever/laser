@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/builders.lsrk	33	1	index>=60	false	refused	3	if index>=60: return false
+shared/builders.lsrk	55	1	false	true	refused	1	if family>6: return false
+shared/builders.lsrk	57	1	family==1	true	refused	2	if family==1: builder=LcFamilyBuilder.Border

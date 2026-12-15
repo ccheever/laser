@@ -32,4 +32,9 @@ grammar and shared single-precision math. No new shared declarations.
   and four component words. ks_grad_place also uses word five as
   status. Retry from the original input if the count exceeds the
   output slice. Status one asks for the normalized ramp to be
-  resolved and passed to ks_grad_average. Two signals a panic.
+  resolved. Pass all statuses to ks_grad_publish with the
+  source colors in KsColorValue order and output capacity at
+  least max(2,count). High result 1 selects original interpolation,
+  2 requests gradient.rs resolution before a second call with ready,
+  3 clears interpolation and 4 requests the reference bounds panic.
+  Low bits give the returned count. See ../EXPORTS.md for colors.

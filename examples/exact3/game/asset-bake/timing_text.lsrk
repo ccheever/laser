@@ -1,0 +1,64 @@
+// Use the same layer loans for the first mismatch and its explanation.
+// The owner may return for storage before the first byte is written.
+fn ab_layer_tag(x: Slice[u32], names: Slice[u8], index: u32, edit dst: Slice[u8]) -> u32:
+	let k=4+x[0]*8+index*5
+	var p=ab_text(edit dst:, pos:0, s:b"tag ")
+	p=ab_text(edit dst:, pos:p, s:names.tail(x[k]).take(x[k+1]-x[k]))
+	p=ab_text(edit dst:, pos:p, s:b" at frame ")
+	p=ab_decimal(edit dst:, pos:p, value:x[k+2])
+	return ab_text(edit dst:, pos:p, s:b": layers have different playback ranges or directions")
+
+@export_abi
+pub fn ab_layer_error(code,index: u32, x,y: Slice[u32], xs,ys: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if code<1 or code>5: return 0
+	let need=as_u64(xs.len)+as_u64(ys.len)+128
+	if as_u64(dst.len)<need: return need
+	if code==3:
+		if index<x[1]: return as_u64(ab_layer_tag(x:, names:xs, index:, edit dst:))
+		return as_u64(ab_layer_tag(x:y, names:ys, index:, edit dst:))
+	var p=ab_text(edit dst:, pos:0, s:b"frame ")
+	p=ab_decimal(edit dst:, pos:p, value:index)
+	if code==1: return as_u64(ab_text(edit dst:, pos:p, s:b": layers have different frame counts"))
+	if code==4: return as_u64(ab_text(edit dst:, pos:p, s:b": layers disagree on hitbox"))
+	if code==5: return as_u64(ab_text(edit dst:, pos:p, s:b": layers disagree on lift"))
+	let k=4+index*8
+	p=ab_text(edit dst:, pos:p, s:b" (")
+	p=ab_text(edit dst:, pos:p, s:xs.tail(x[k]).take(x[k+1]-x[k]))
+	p=ab_text(edit dst:, pos:p, s:b" / ")
+	p=ab_text(edit dst:, pos:p, s:ys.tail(y[k]).take(y[k+1]-y[k]))
+	return as_u64(ab_text(edit dst:, pos:p, s:b"): layers must share names, durations, source sizes, pivots and catalogue cells"))
+
+@export_abi
+pub fn ab_tag_error(tag,frame: Slice[u8], code: u32, s: Slice[u32], edit dst: Slice[u8]) -> u64:
+	if s.len<5 or (code!=1 and code!=2): return 0
+	let size=as_u64(tag.len)+as_u64(frame.len)+160
+	if as_u64(dst.len)<size: return size
+	var p=ab_text(edit dst:, pos:0, s:b"tag ")
+	p=ab_text(edit dst:, pos:p, s:tag)
+	p=ab_text(edit dst:, pos:p, s:b" frame ")
+	p=ab_decimal(edit dst:, pos:p, value:s[2])
+	if code==1:
+		p=ab_text(edit dst:, pos:p, s:b" (")
+		p=ab_text(edit dst:, pos:p, s:frame)
+		p=ab_text(edit dst:, pos:p, s:b"): boundary at tick ")
+		p=ab_long_decimal(edit dst:, p:, value:as_u64(s[3])|(as_u64(s[4])<<32))
+		p=ab_text(edit dst:, pos:p, s:b" must follow ")
+		p=ab_decimal(edit dst:, pos:p, value:s[1])
+		return as_u64(ab_text(edit dst:, pos:p, s:b" and fit in the clip"))
+	p=ab_text(edit dst:, pos:p, s:b": ")
+	var track: FixedArray[u8,24]=fixed_new()
+	let n=ab_track_name(i:s[3], edit dst:track.as_mut_slice(), p:0)
+	p=ab_text(edit dst:, pos:p, s:track.as_slice().tail(4).take(n-4))
+	p=ab_text(edit dst:, pos:p, s:b" ")
+	let value=as_i64(as_i32(s[4]))
+	let written=base_digits(bits:as_u64(value), is_signed:true, edit dst:dst.tail_mut(p))
+	return as_u64(ab_text(edit dst:, pos:p+as_u32(written), s:b" is not exactly representable"))
+
+@export_abi
+pub fn ab_compared(why,file: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let size=as_u64(why.len)+as_u64(file.len)+18
+	if as_u64(dst.len)<size: return size
+	var p=ab_text(edit dst:, pos:0, s:why)
+	p=ab_text(edit dst:, pos:p, s:b" (compared with ")
+	p=ab_text(edit dst:, pos:p, s:file)
+	return as_u64(ab_text(edit dst:, pos:p, s:b")"))

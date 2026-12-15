@@ -14,7 +14,8 @@ def file_evidence(evidence,schedule,observed):
     scheduled=set(schedule)
     replayed={}
     totals={}
-    for row in csv.DictReader(Path("coverage.csv").read_text().splitlines()):
+    from coverage_rows import coverage_rows
+    for row in coverage_rows():
         key=row["rust_path"]
         status=row["status"]
         count=totals.setdefault(row["rung"],{})

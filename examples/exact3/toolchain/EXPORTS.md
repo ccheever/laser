@@ -1,0 +1,170 @@
+# Stable K interfaces
+
+Copy the listed sibling modules unchanged. The defining file owns each
+record layout. Import a record directly from that file in every module
+that names it. A replacement layout will have a new name.
+
+## shared/lease.lsrk
+
+`XtcFileLease` is a Copy row with `slot`, `generation` and `role`, in that
+order, all u32. It identifies one initialized backing slot. Role zero
+means free. A caller assigns nonzero roles within its own job. The row
+does not contain an OS file descriptor.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_lease_new(slot)` | A nonzero slot yields an empty row at generation zero. |
+| `xtc_lease_acquire(edit lease, role)` | The slot and role must be nonzero. Returns the next generation, or zero without an edit if busy or exhausted. |
+| `xtc_lease_find(lease, slot, generation, role)` | Requires a nonzero row slot and role argument. Checks all three values and rejects generation zero. |
+| `xtc_lease_release(edit lease, slot, generation, role)` | Same requirements. Only a live match clears the role. The generation survives release. |
+
+Retain the row with the operation. Use one generation per acquisition
+and preserve the last generation when the slot is free. A completion
+must also match the operation's outstanding ticket. On exhaustion
+retire the slot. A descriptor remains in host storage while K decides
+whether to read, close, transfer or discard it.
+
+The publication example is in [stage.lsrk](publish/stage.lsrk).
+Run `./shared/check.sh` for native, sanitizer, Pilot and Wasm checks.
+The probe and its ABI entries are test code.
+
+## shared/paths/paths.lsrk
+
+`XtcPathBuffer` stores one u32 field, `used`. Keep it with its initialized
+byte loan. This is the Unix byte representation. It does not normalize,
+validate or authorize a path.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_path_new()` | Start with no used bytes. |
+| `xtc_path_equal(path, bytes, value)` | Compare the entire used prefix with value, byte for byte. |
+| `xtc_path_append(edit path, edit bytes, part)` | Append raw bytes without a separator. |
+| `xtc_path_push(edit path, edit bytes, part)` | Push a Unix path. Absolute parts replace the old value. A relative empty part can add a slash. |
+
+The last three calls require `path.used <= bytes.len`. Both edits return
+the required u64 length. A value larger than the loan leaves the row and
+bytes unchanged. Retain the original prefix on growth and retry.
+Run `./shared/paths/check.sh` to exercise the K interface on both targets.
+
+## shared/checkpoint/xtc_checkpoint.lsrk
+
+Use the existing `XtcCheckpoint` declaration from the crate's
+`types.lsrk` directly. The shared module adds these operations.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_checkpoint_new()` | Return zero counters and no timestamp hash. |
+| `xtc_checkpoint_bind(edit row, domain, channel, values, hashes)` | Require four u64 values and 64 or 96 digest bytes. Replace the identifiers, counters and offsets, clearing a previously present timestamp on a two-digest bind. |
+| `xtc_checkpoint_sequence(row, index)` | Indices 0 through 3 select root version, targets sequence, timestamp floor and time floor. |
+| `xtc_checkpoint_digest(row, index)` | Indices 0 through 2 select the root, targets and timestamp byte offsets. An absent timestamp yields 0xffffffff. |
+
+The caller retains the byte loan and the domain and channel name table.
+Keep the row with those loans. Check for the absence sentinel before a
+slice access. Run `./shared/checkpoint/check.sh` for both targets.
+
+## shared/prepared/xtc_prepared.lsrk
+
+Import the existing `XtcPrepared` from `types.lsrk`. This interface
+manages the lease fields during staging and disposal. The caller keeps
+the backing files and byte blocks for the lifetime of the job.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_prepared_open(flags, held)` | Require flags below 8 and a held mask below 16. Flags encode an already open directory, an existing root and a supplied timestamp. The held mask is authoritative for live slots. Other metadata starts at zero. |
+| `xtc_prepared_held(row)` | Return the directory, root, targets and timestamp ownership bits in that order, starting at bit zero. |
+| `xtc_prepared_take(edit row, op)` | Require op 2 through 5 for the directory, root, targets or timestamp. Return the new mask. Return 255 without changing the row on an unavailable or duplicate acquisition. |
+| `xtc_prepared_discard(edit row)` | Remove the next stage held under a directory. Return 1 for root, 2 for targets, 3 for timestamp or 0 for no work. |
+
+Keep observer state outside the four bits. Do not initialize a new row
+over retained metadata. Run `./shared/prepared/check.sh` for the native
+and Wasm checks.
+
+## shared/commit/xtc_commit.lsrk
+
+Import XtcCommit from types.lsrk. Its fields index the decoded u64
+table produced by xtc_release_parse_record. Preserve both that table
+and the corresponding unquoted byte loan. Offsets are word indices.
+An absent optional field or component has index 0xffffffff.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_commit_new()` | Create an unbound view with both optional strings absent. |
+| `xtc_commit_span(words, at, used)` | Require two words at the index. Check that the span fits within the used bytes without adding two untrusted lengths. |
+| `xtc_commit_bind(edit row, words, capacity)` | Require at least 70 words. Check the flags, used length and every span before replacing the view. A failed bind preserves the old row. |
+| `xtc_commit_part(row, words, id)` | Require the bound core and parts indices, at least 70 words and an ID below 12. Return the five-word slot index, or absence. ID zero is the mandatory core. |
+
+A string occupies start and length words. Each archive occupies a name
+span, hash span and byte count. Decode and validate the final occurrence
+of each part before lending the view. The bind operation checks storage
+bounds only. Run `./shared/commit/check.sh` for both targets.
+
+## shared/sync/xtc_sync.lsrk
+
+XtcSync holds the site, pending operation, u64 ticket, observer flag and
+failed operation. The caller retains the directory and object name.
+Use `xtc_sync_open(site, ticket, observed)` for a site below 5.
+Pass the returned pending operation to the host, then call
+`xtc_sync_complete(edit row, op, ticket, ok)`. Completion requires the
+original valid site. A duplicate, mismatched operation or stale ticket
+returns 255 without consuming the request. Failure records the operation
+and returns zero. The host cannot choose the success continuation.
+
+| Site | Directory and name | Request | On observed success | On ordinary success |
+|---|---|---:|---:|---:|
+| 0 or 1 | Trust directory and renamed targets or timestamp | 4 | 5 | 0 |
+| 2 | Origin directory and trust subdirectory | 6 | 7 | 8 |
+| 3 | Trust directory and checkpoint witness | 13 | 14 | 0 |
+| 4 | Trust directory and immutable root | 15 | 16 | 0 |
+
+Zero ends the step and 8 starts stale cleanup. Other success results
+are observer requests. Witness and root routes are available for use
+when the corresponding installation drivers move to K. Exercise all
+routes with `./shared/sync/check.sh`.
+
+## shared/deadline/xtc_deadline.lsrk
+
+XtcDeadline holds u64 seconds, normalized u32 nanoseconds and a flag
+for an instant before the clock origin. Use the same monotonic origin
+for both instants. The current sample must be at or after that origin.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_deadline_new(seconds, nanos, before)` | Construct a cutoff. Nanoseconds must be below one billion. |
+| `xtc_deadline_set(edit end, seconds, nanos, before)` | Replace the cutoff under the same normalization rule. |
+| `xtc_deadline_remaining(end, now, sub, edit left)` | Require normalized fractions and two result words. Return seconds and nanoseconds. Equality succeeds with zero time left. Expiration returns false and preserves both words. |
+
+Run `./shared/deadline/check.sh` for native and Wasm.
+
+## shared/origin/xtc_origin.lsrk
+
+Import XtcOrigin from types.lsrk. The caller lends a directory or URL
+slot and a deadline slot for the duration of the request. IDs are local
+to the job. The low two policy bits mean loopback and development CA
+permission. Neither bit grants access on its own.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_origin_new()` | Create an idle origin. |
+| `xtc_origin_bind(edit row, remote, location, deadline, policy)` | Require a nonzero location and a policy below 4. Reject rebinding or a zero deadline ID without edits. |
+| `xtc_origin_route_op(row, object)` | Object 0 selects the head, 3 and 4 optional metadata, 5 a record and 6 a blob. Return the local request 1 through 4 or remote request 5 or 6. Unknown or idle inputs return 255. |
+| `xtc_origin_release(edit row, location, deadline)` | Require a positive location. Reset only the matching binding. |
+
+Run `./shared/origin/check.sh` for native and Wasm.
+
+## shared/archive/xtc_archive.lsrk
+
+Import XtcArchive from types.lsrk. A pin holds the byte offset of a
+64-byte textual SHA-256 digest and a u64 size. Data and file IDs
+are zero until an unpacked archive is attached.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_archive_new()` | Create an empty pin. |
+| `xtc_archive_bind(edit row, bytes, offset, width, length)` | Reject an attached pin, a hash span outside the bytes, a width other than 64 or a size outside 1 through 536,870,912 bytes. A refusal leaves the row intact. |
+| `xtc_archive_matches(row, bytes, hash, length)` | Check the declared size and all digest bytes against the borrowed block. |
+| `xtc_archive_attach(edit row, data, files)` | Require positive IDs. Attach once to a bound pin. |
+| `xtc_archive_release(edit row, data, files)` | Require positive IDs. Clear only a matching pair and preserve the pin. |
+
+The decoder checks the lowercase hex alphabet. Pin comparison alone
+does not authenticate the record. Run `./shared/archive/check.sh` for
+both targets.

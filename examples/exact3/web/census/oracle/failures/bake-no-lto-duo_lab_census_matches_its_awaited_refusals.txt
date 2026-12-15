@@ -1,0 +1,23 @@
+running 1 test
+test duo_lab_census_matches_its_awaited_refusals ... FAILED
+
+failures:
+
+---- duo_lab_census_matches_its_awaited_refusals stdout ----
+
+thread 'duo_lab_census_matches_its_awaited_refusals' (72160) panicked at web/tests/duo_lab_publication.rs:225:5:
+release: unlisted refusal web.rust-bake-execution at Some(Range { file: "duo-lab/app.contract", start: 3056, end: 3064, line: 115, column: 3 }): App source document: Bounded evaluation failed: all fuel consumed by WebAssembly
+release: publication exited 1
+release: missing document for /arrangement
+release: missing document for /panes
+development: unlisted refusal web.rust-bake-execution at Some(Range { file: "duo-lab/app.contract", start: 3056, end: 3064, line: 115, column: 3 }): App source document: Bounded evaluation failed: all fuel consumed by WebAssembly
+development: publication exited 1
+development: missing document for /arrangement
+development: missing document for /panes
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    duo_lab_census_matches_its_awaited_refusals
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s

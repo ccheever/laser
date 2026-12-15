@@ -99,6 +99,7 @@ def replay(name, body, tests, mutations):
     run(laser, "build", src, "--lean", "--release", "--target=wasm32", "--wasm-ld-arg", f"-zstack-size={audit.STACK}", "-o", wasm)
     assert int(run("node", "oracle/wasm.js", wasm).split()[-1]) == v["passed"]
     if name == "wire": run("node","oracle/wire_limit.js",wasm)
+    if name == "payloads": run("node","oracle/label_rows.js",wasm)
     if name == "names": run("node","oracle/name_rows.js",wasm)
     if name == "text": run("node","oracle/text_limit.js",wasm)
     phase[name] = dict(audit=checked,arms=v["arms"], passed=v["passed"], wasm_passed=v["passed"],
@@ -178,7 +179,8 @@ def generated():
     observations = re.findall(r"IBX_GENERATED (\w+) (\d+) (\d+)",log)
     compared = {name:dict(success=int(ok),refused=int(err)) for name,ok,err in observations}
     assert set(compared)=={"message","reply_fault","latin1","utf16","list","typed","origin","section_end",
-                             "sensitive","app_source","signature","local_op","name_table","location"}
+                             "sensitive","app_source","signature","local_op","name_table","location",
+                             "read_byte","read_count","read_number","read_str","read_list","read_tag","receiver","fraction_digits","method"}
     assert all(sum(item.values())>=1_000_000 for item in compared.values())
     granted, denied = map(int, re.search(r"IBX_ORIGIN_GRANTS (\d+) (\d+)",log).groups())
     assert granted+denied==sum(compared["origin"].values())
@@ -189,6 +191,9 @@ def generated():
         grant_decisions=dict(granted=granted,denied=denied),
         header_refusals_before_k=int(re.search(r"IBX_HEADER_REFUSALS (\d+)",log)[1]),
         generator_sha256=sha(Path("oracle/generated.rs").read_bytes()),
+        method_generator_sha256=sha(Path("oracle/generated_methods.rs").read_bytes()),
+        numeric_generator_sha256=sha(Path("oracle/generated_numeric.rs").read_bytes()),
+        reader_generator_sha256=sha(Path("oracle/generated_reader.rs").read_bytes()),
         name_generator_sha256=sha(Path("oracle/generated_names.rs").read_bytes()),
         local_generator_sha256=sha(Path("oracle/generated_local.rs").read_bytes()))
     print("generated",compared,flush=True)
@@ -231,7 +236,12 @@ def integration():
     log=run(*cargo,"--all-features","--lib","harvest","--","--nocapture","--test-threads=1",cwd=overlay)
     (work/"supplemental.log").write_text(log)
     published,discarded,traps=map(int,re.search(r"IBX_PUBLICATION (\d+) (\d+) (\d+)",log).groups())
-    assert published and discarded and traps
+    reader_probes=int(re.search(r"IBX_READER_PUBLICATION (\d+)",log)[1])
+    phase["reader_probes"]=reader_probes
+    retained=set(re.findall(r"IBX_STORAGE (\w+)",log))
+    assert retained=={"diagnostic","host","intl","local","actor","meter","lookup"},retained
+    phase["storage_probes"]=sorted(retained)
+    assert published==12 and discarded==8 and traps==4 and reader_probes==3
     phase["publication"]=dict(matched=published,discarded_rejected=discarded,traps_exposed=traps)
     for name in supplemental:
         assert (work/(name+"_adapted.txt")).read_bytes()==Path("oracle",name+"_cases.txt").read_bytes(),name
@@ -247,7 +257,7 @@ def integration():
 body = Path("strings.lsrk").read_text()
 combined = Path("vendor/base/text.lsrk").read_text()+body+Path("wire.lsrk").read_text()
 core=combined
-extra=["actor","lib","host","capsec","capsec_carriers","turn_host","runtime","carrier","local","intl","web_events","typed","response","origins","names"]
+extra=["actor","lib","host","capsec","capsec_carriers","turn_host","runtime","carrier","local","intl","web_events","typed","response","origins","names","reader","telemetry","bindings","methods","payloads"]
 components = {name:Path(name+".lsrk").read_text() for name in extra}
 components["host"] = deps.crypto()+components["host"]
 components["origins"]=deps.origins()+components["origins"]
@@ -283,9 +293,11 @@ else:
         vs=Path("oracle/"+name+"_cases.txt").read_text()
         if Path("oracle",name+".lsrk").is_file(): vs=Path("oracle",name+".lsrk").read_text()+vs
         changes=[row.split("\t") for row in Path('oracle/mutations.tsv').read_text().splitlines()]
-        prefix = core if name in ("host","capsec","actor","local") else ""
+        prefix = core if name in ("host","capsec","actor","local","reader") else ""
         if name in ("carrier","runtime","intl","lib","typed","origins","names"):
             prefix=Path("vendor/base/text.lsrk").read_text()
+        if name=="payloads": prefix=components["turn_host"]
+        if name=="methods": prefix=deps.methods()
         edits=[(a,b,vs) for key,a,b in changes if key==name]
         assert edits and all(a in components[name] and a not in prefix for a,_,_ in edits),name
         replay(name,prefix+components[name],vs,edits)

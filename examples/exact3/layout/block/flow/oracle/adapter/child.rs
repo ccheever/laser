@@ -57,7 +57,7 @@ impl Child {
         let mut space=f.child_space(ctx,node);
         let parent=ctx.tree.style(ctx.node);
         let m=block_margins(s,space.percent_basis[0],ctx.tree.calc_table())?;
-        let j=f.justify.and_then(|table|(table.block)(s,parent));
+        let j=block_justify(f.justify,s,parent);
         let mut t=Turn::inputs(f,s,parent,&space,m,j);
         t.separate=separate(s);
         t.measured_leaf=ctx.tree.has_measured_leaf(node);

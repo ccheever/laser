@@ -1,0 +1,25 @@
+from "utf8_loan.lsrk" import TeLoanByte, TeScanLoan, te_loan_copy, te_loan_same, te_loan_byte
+
+@export_abi
+fn test_te_utf8_loan() -> bool:
+	var rows: Arena[TeLoanByte]=arena_new(0)
+	var loan=TeScanLoan(epoch: 0, length: 0, live: 0)
+	var data: FixedArray[u8, 3]=fixed_new()
+	data[0]=0
+	data[1]=195
+	data[2]=169
+	if te_loan_same(rows:, loan:, epoch: 0, bytes: data.as_slice()): return false
+	if not te_loan_copy(edit rows:, edit loan:, epoch: 3, bytes: data.as_slice()): return false
+	if te_loan_copy(edit rows:, edit loan:, epoch: 3, bytes: data.as_slice()): return false
+	if te_loan_same(rows:, loan:, epoch: 4294967299, bytes: data.as_slice()): return false
+	if not te_loan_same(rows:, loan:, epoch: 3, bytes: data.as_slice()): return false
+	if te_loan_byte(rows:, loan:, epoch: 4, index: 0)!=256 or te_loan_byte(rows:, loan:, epoch: 3, index: 0)!=0: return false
+	if te_loan_byte(rows:, loan:, epoch: 3, index: 3)!=256 or te_loan_byte(rows:, loan:, epoch: 3, index: 4294967297)!=256: return false
+	data[2]=170
+	if te_loan_same(rows:, loan:, epoch: 3, bytes: data.as_slice()): return false
+	if te_loan_byte(rows:, loan:, epoch: 3, index: 2)!=169: return false
+	loan.length=2
+	if te_loan_same(rows:, loan:, epoch: 3, bytes: data.as_slice()): return false
+	if te_loan_byte(rows:, loan:, epoch: 3, index: 1)!=256: return false
+	loan.live=0
+	return not te_loan_copy(edit rows:, edit loan:, epoch: 3, bytes: data.as_slice())

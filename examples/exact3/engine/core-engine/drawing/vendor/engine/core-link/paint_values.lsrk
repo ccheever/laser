@@ -1,0 +1,68 @@
+// Trim by Rust char::is_whitespace, with byte offsets into the original
+// text. A malformed UTF-8 loan cannot name a CSS value.
+fn cl_trim(s: Slice[u8]) -> u64:
+	facets fuel
+	var lo=s.len
+	var hi=s.len
+	var i: u32=0
+	while i<s.len:
+		let ch=base_scalar(s:, at: i)
+		if as_u32(ch)==CP_DISPLAY_NONE: return 0xffffffffffffffff
+		let next=as_u32(ch>>32)
+		if not base_whitespace(as_u32(ch)):
+			if i<lo: lo=i
+			hi=next
+		i=next
+	return (as_u64(hi)<<32)|as_u64(lo)
+
+fn cl_active(s: Slice[u8]) -> bool:
+	facets fuel
+	let span=cl_trim(s)
+	let lo=as_u32(span)
+	let hi=as_u32(span>>32)
+	if lo>=hi: return false
+	let t=s.tail(lo).take(hi-lo)
+	return not base_ascii_eq(a: t, b: b"none") and not base_ascii_eq(a: t, b: b"unset") and not base_ascii_eq(a: t, b: b"initial")
+
+// Bindings carry packed kind and ID, literal tag, and text span. Tags
+// distinguish an open expression, explicit None, string and other values.
+// Bits 0..3 select shadow, gradient, translation and animation.
+@export_abi
+pub fn cl_layers(rows: Slice[u32], text: Slice[u8], edit animations: Slice[u32]) -> u64:
+	facets fuel
+	var mask: u32=0
+	var count: u32=0
+	let n=rows.len/4
+	for i in 0..<n:
+		let at=i*4
+		let word=rows[at]
+		let tag=rows[at+1]
+		if tag==3: continue
+		if tag==0:
+			let start=rows[at+2]
+			let end=rows[at+3]
+			if end>text.len or start>end: return 0xffffffffffffffff
+			if end-start==2 and text.eq_at(start,b"\x03\x28"): continue
+		if tag==2:
+			let lo=rows[at+2]
+			let hi=rows[at+3]
+			if lo>hi or hi>text.len: return 0xffffffffffffffff
+			if not cl_active(text.tail(lo).take(hi-lo)): continue
+		if word==65593: mask=mask|1
+		if word==65677: mask=mask|2
+		if word==65596 or word==65694 or word==65715: mask=mask|4
+		if word==65647 or word==65678:
+			if count>=animations.len: return 0xffffffffffffffff
+			animations[count]=i
+			count+=1
+			mask=mask|8
+	return (as_u64(count)<<32)|as_u64(mask)
+
+// A filter's discriminant and its unmodified f32 payload are borrowed
+// from the parsed list. Preserve signed zero. Reject NaN and infinities.
+@export_abi
+pub fn cl_blur(count: u32, blur: bool, radius: u32) -> u64:
+	if count==0: return 0
+	if count!=1 or not blur: return 4294967296
+	if radius>0x42800000 and radius!=0x80000000: return 4294967296
+	return as_u64(radius)

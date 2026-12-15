@@ -1,0 +1,7 @@
+pub fn test_web_mutation_frame_header() -> bool:
+	facets fuel
+	var spans: FixedArray[u32, 6]=fixed_new()
+	var a: FixedArray[u8, 96]=fixed_new()
+	var b: FixedArray[u8, 96]=fixed_new()
+	if web_mutation_assemble(head: b"", view: b"", tail: b"", split: 0, regions: 2, begin: 0xffffffff, end: 0xffffffff, remove: 0xffffffff, adopt: 0, edit spans: spans.as_mut_slice(), edit alternate: a.as_mut_slice(), edit dst: b.as_mut_slice())!= -3: return false
+	return web_mutation_assemble(head: b"", view: b"", tail: b"", split: 0, regions: 0, begin: 0xffffffff, end: 0xffffffff, remove: 0xffffffff, adopt: 0, edit spans: spans.as_mut_slice().take_mut(5), edit alternate: a.as_mut_slice(), edit dst: b.as_mut_slice())== -3

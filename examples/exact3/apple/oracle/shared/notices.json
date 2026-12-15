@@ -1,0 +1,133 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "inputs": {
+    "client.lsrk": "d8062f0bb2c78a1388b0682c0a412d6665117c152129029ff4ef3106439e64ce",
+    "mutant.py": "8a92726b777783623d053038f760fc86b2ba12c377cb3f8c08e1ac47d110cc26",
+    "notices.lsrk": "4ffbc6e2c9de53bbf63be1c0ec3351a2b302eacba0065629bb174f7541ccfc34",
+    "types.lsrk": "96f666f4c62673accb81910ef88f517fb07a6f63b431f5a3259ae024b58126f2",
+    "wasm.js": "16dd439500bed4a81b1061b51a2fec6e62efc924f2a06e871f7c267366919684"
+  },
+  "seed": 1,
+  "trials": [
+    {
+      "file": "notices.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not data.push(bytes[i]): return false"
+    },
+    {
+      "file": "notices.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "not data.push(bytes[i])",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not data.push(bytes[i]): return false"
+    },
+    {
+      "file": "notices.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "gesture",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if gesture: flags=flags|2"
+    },
+    {
+      "file": "notices.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "apple_notice_append(edit data:, bytes: target)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if apple_notice_append(edit data:, bytes: target):"
+    },
+    {
+      "file": "notices.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "rows.push(AppleOwnedNotice(header:, target: AppleSpan(start: first, len: target.len), args: AppleSpan(start: second, len: args.len)))",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if rows.push(AppleOwnedNotice(header:, target: AppleSpan(start: first, len: target.len), args: AppleSpan(start: second, len: args.len))): return true"
+    },
+    {
+      "file": "notices.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "rows.push(AppleOwnedNotice(header:, target: AppleSpan(start: first, len: target.len), args: AppleSpan(start: second, len: args.len)))",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if rows.push(AppleOwnedNotice(header:, target: AppleSpan(start: first, len: target.len), args: AppleSpan(start: second, len: args.len))): return true"
+    },
+    {
+      "file": "notices.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if rows.push(AppleOwnedNotice(header:, target: AppleSpan(start: first, len: target.len), args: AppleSpan(start: second, len: args.len))): return true"
+    },
+    {
+      "file": "notices.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return false"
+    },
+    {
+      "file": "notices.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "header.kind!=1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "else if header.kind!=1: return 0"
+    },
+    {
+      "file": "notices.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "else if header.kind!=1: return 0"
+    },
+    {
+      "file": "notices.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "header.kind!=1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if header.kind!=1: return 0"
+    },
+    {
+      "file": "notices.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<rows.len: rows.pop()"
+    }
+  ]
+}

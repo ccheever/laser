@@ -1,0 +1,5 @@
+from "source_path.lsrk" import SesSourcePath
+from "staged.lsrk" import SesStaged, ses_staged_new, ses_staged_current
+pub fn test_unready() -> bool:
+	let image=ses_staged_new()
+	return ses_staged_current(image:,pool: b"", read: b"")

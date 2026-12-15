@@ -1,0 +1,41 @@
+pub record TuiHotReloadCtxRow:
+	owner: u64
+	token: u64
+	enabled: u32
+	generation: u64
+	staging: u32
+	status: u32
+	hot_obj: u32
+	bag: u32
+	listeners: u32
+	unsubscribe: u32
+	disposer_queue: u32
+	commits: u32
+	promise_table: u32
+	timers: u32
+	next_request: u64
+	event_tx: u32
+	wake: u32
+	metrics: u32
+
+pub fn tui_hot_reload_ctx_create(edit rows: Arena[TuiHotReloadCtxRow],item: TuiHotReloadCtxRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_hot_reload_ctx_find(rows: Arena[TuiHotReloadCtxRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_hot_reload_ctx_edit(edit rows: Arena[TuiHotReloadCtxRow],slot: u32,item: TuiHotReloadCtxRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

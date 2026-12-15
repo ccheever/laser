@@ -1,0 +1,11 @@
+pub fn test_ses_call_ranges() -> bool:
+	var sites: Arena[SesCallSite]=arena_new(0)
+	var key: FixedArray[u32,3]=fixed_new()
+	if ses_call_key(edit sites:,slot: 0,edit key: key.as_mut_slice()): return false
+	if ses_call_save(edit sites:,file: 1,line: 2,col: 3,span: 4,first: 7,count: 2,limit: 8): return false
+	if not ses_call_save(edit sites:,file: 1,line: 2,col: 3,span: 4,first: 7,count: 2,limit: 9): return false
+	if not ses_call_key(edit sites:,slot: 0,edit key: key.as_mut_slice()): return false
+	if key[0]!=0 or key[1]!=2 or key[2]!=3: return false
+	if ses_call_attribute(edit sites:,ticket: 1,index: 1)!=17179869192: return false
+	if ses_call_attribute(edit sites:,ticket: 1,index: 2)!=0: return false
+	return ses_call_attribute(edit sites:,ticket: 2,index: 0)==0

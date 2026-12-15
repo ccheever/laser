@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/session.lsrk	17	1	req.expected!=1	true	refused	2	if req.expected!=1: return false
+shared/session.lsrk	23	1	reply.job!=req.job or reply.sequence!=req.sequence or req.op>=8 or req.expected==1	true	refused	2	if reply.job!=req.job or reply.sequence!=req.sequence or req.op>=8 or req.expected==1: return false
+shared/session.lsrk	23	1	or	and	refused	2	if reply.job!=req.job or reply.sequence!=req.sequence or req.op>=8 or req.expected==1: return false

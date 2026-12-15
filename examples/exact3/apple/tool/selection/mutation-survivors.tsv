@@ -129,3 +129,10 @@ selection/stamp.lsrk	95	2	3	The additional bit is basic support, which independe
 selection/stamp.lsrk	95	4	5	The additional bit is basic support, which independently makes ast_carried true before any other check.
 selection/stamp.lsrk	114	<	<=	Every validated job names one of its node's bindings. At length eight the view holds zero bindings, so either guard refuses it.
 selection/stamp.lsrk	114	8	9	Every validated job names one of its node's bindings. At length eight the view holds zero bindings, so either guard refuses it.
+selection/catalogue.lsrk	67	>=	>	The only changed case is ID 256. Exact sc_by_id over the 256 pinned rows returns zero for this ID. The following guard rejects it.
+selection/catalogue.lsrk	67	id>=sc_len(styles)	false	The three sparse IDs exit first. Every remaining out-of-range ID misses every pinned row in sc_by_id. The zero-row guard returns the same refusal.
+selection/catalogue.lsrk	69	row==0	false	The length guard admits exactly 0 through 255. Every one of those bits exists and sc_by_id returns its nonzero offset.
+selection/catalogue.lsrk	69	0	1	Changing the comparison to offset one cannot match any row. Offset one is the root object of SC_ROM. All style rows are separate nonzero children.
+selection/catalogue.lsrk	69	0	1	Changing the refusal result cannot affect output. All 256 in-range IDs resolve and the preceding length guard rejects all others.
+selection/origin.lsrk	68	32	33	The four openers fit the 32-byte array. The consumer sees only the written prefix. The extra byte cannot reach the header or Swift binding.
+selection/origin.lsrk	80	0	1	After validation every constructor branch assigns n from at_registry_add before the first read of n.

@@ -89,3 +89,23 @@ pub fn vectors() {
         one(6, cut, 0, true);
     }
 }
+
+mod fault {
+    include!("fault_stage.rs");
+}
+// The ordinary control must agree with stock. The six edited call sites
+// must fail a real operation, stage name or directory name assertion.
+pub fn control() {
+    let label = std::env::var("XTC_STAGE_CONTROL").unwrap();
+    let action = match label.split('-').last().unwrap() {
+        "step" => 5,
+        "name" => 4,
+        "text" => 6,
+        _ => unreachable!(),
+    };
+    host::reset(0);
+    let want = scenario!(stock, action, b"abc");
+    host::reset(0);
+    let seen = scenario!(fault, action, b"abc");
+    assert_eq!(want, seen);
+}

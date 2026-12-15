@@ -74,10 +74,18 @@ fn lo_process_configuration(input: Slice[u8], edit s: Slice[u64], edit b: Slice[
 	let dir=input.tail(16).take(as_u32(n))
 	var first: u32=0
 	if dir.len!=0 and dir[0]==47: first=1
-	if not lo_process_candidate(edit s:, edit b:, dir: dir.take(first), home: false): return lo_process_extend_config(edit s:, need: n+28, start: true)
-	for i in first..<dir.len:
-		if dir[i]!=47 and (i+1==dir.len or dir[i+1]==47):
-			if not lo_process_candidate(edit s:, edit b:, dir: dir.take(i+1), home: false): return lo_process_extend_config(edit s:, need: n+28, start: true)
+	// Path::ancestors starts with the original bytes, including trailing
+	// separators and dot components. Its parents drop those suffixes.
+	let last=lo_process_path_end(s: dir, limit: dir.len)
+	if last>first:
+		if not lo_process_candidate(edit s:, edit b:, dir: dir.take(first), home: false): return lo_process_extend_config(edit s:, need: n+28, start: true)
+		var start=first
+		for i in first..<last:
+			if dir[i]!=47: continue
+			if i>start and (start==0 or i-start!=1 or dir[start]!=46):
+				if not lo_process_candidate(edit s:, edit b:, dir: dir.take(i), home: false): return lo_process_extend_config(edit s:, need: n+28, start: true)
+			start=i+1
+	if not lo_process_candidate(edit s:, edit b:, dir:, home: false): return lo_process_extend_config(edit s:, need: n+28, start: true)
 	return lo_process_config_next(edit s:, edit b:)
 
 fn lo_process_hash_part(edit s: Slice[u64], edit b: Slice[u8], tag: Slice[u8], start, size: u32) -> bool:

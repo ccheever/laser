@@ -779,3 +779,73 @@ All passed on the three native arms and under Node. The gate detected
 [the exchange ledger](exchange/mutation-survivors.tsv). The independent
 sample finished while the gate was running and is recorded separately
 in the exchange oracle.
+
+## Theme importers
+
+Tailwind has two independent orders. An override keeps the first
+insertion slot, while a declaration after a reset receives a fresh
+slot. The order of removal also affects the reports. The K input
+index reserves a queue only for each distinct namespace actually
+reset. Each new slot joins the queues for its matching prefixes.
+Removing a single key clears the slot. A later wildcard then skips
+that slot and can still remove a newer declaration of the same key.
+
+Comparing final reports missed a mutation that reserved the same
+queue twice. That had no visible effect on a roomy table. The
+private checks now inspect the namespace count, the slot chosen by
+a repeated reset, and the exact size of the last two-word link. They
+also lend a buffer one word short to the public slot builder. The
+same distinction matters for type parts. The same suffix can request
+a separate fold for a type and cause a refusal for another kind.
+
+On a chain of references a cached expansion at one depth can exceed
+the limit at another depth. K indexes each result by both the key
+and the caller depth. It charges every substitution, including reuse.
+The length cap on one output is checked after substitution errors.
+Truncating storage after the first excess byte still lets a later
+missing variable determine the reason. A direct test sets the spent
+counter just below 16 MiB to check the last byte, the first excess
+byte and a subsequent empty substitution.
+
+The extra call comparison captures input, design, vocabulary when
+present, and the complete public return in the same order in both
+processes. Both sets of unmodified tests also run. Only the extra
+transcript fixes the number of repetitions of each scale input.
+That makes the comparison independent of the time taken by either
+implementation.
+
+## Crossing the theme and exchange boundary
+
+The source history crossed this boundary twice. Each theme importer
+produced named groups with the original block, variable, spelling,
+token and reason. The adapter reconstructed nested Rust vectors,
+joined the groups, and sent just the names and blocks back to K.
+For a refusal it used the indices from K to copy a report and replace
+its token and reason. This left an intermediate object whose lifetime
+extended across a checker callback.
+
+The shared directory in [origins.lsrk](shared/origins.lsrk) now owns
+the publication cursor and the index. Its record fits in four words
+and the groups occupy a variable-sized loan. A failed append cannot
+change the visible count, end or earlier directory entries. That lets
+the caller retry even after an incomplete token or an exhausted buffer.
+The same K module works when imported from a sibling and in the full
+ABI assembly. The binding lends two lists and a checker reply. The
+existing exchange name lookup sees the same first field for each
+source. K computes the final report text from the complete record.
+
+A missing test for ordering came to light when changing the two output
+passes had no effect. All retained indices happened to precede all
+refusals in the first vectors. Running the same Rust calls with a
+refusal first killed both substitutions. The integration control also
+returns an incorrect order after an otherwise valid K call and checks
+for a difference in the public answer.
+
+The 40-change sample on the sibling rejected 36 changes. All four
+survivors are explained in its ledger. The one-word-short directory
+case is distinct from a successful directory followed by insufficient
+room for the reply count. At exactly 100 bytes the latter test must
+return short even with no groups. The first theme-wide sample after
+adoption rejected 1,345 changes with 38 explained equivalents. Both
+samples used compiler 335a4d45. The root base comparison found all
+vendored inputs byte-identical to snapshot 007.

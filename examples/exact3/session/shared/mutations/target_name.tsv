@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/target_name.lsrk	5	1	a<128	true	refused	1	if a<128: return 1
+shared/target_name.lsrk	8	1	b<128 or b>191	false	refused	1	if b<128 or b>191: return -1
+shared/target_name.lsrk	10	1	==	!=	refused	2	if a==240 and b<144 or a==244 and b>=144: return -1
+shared/target_name.lsrk	10	1	>=	>	refused	1	if a==240 and b<144 or a==244 and b>=144: return -1
+shared/target_name.lsrk	11	1	<	<=	refused	2	if a<224: return 2
+shared/target_name.lsrk	14	1	raw.len<4 or raw[3]<128 or raw[3]>191	false	refused	2	if raw.len<4 or raw[3]<128 or raw[3]>191: return -3
+shared/target_name.lsrk	25	1	<	<=	refused	2	while i<raw.len:
+shared/target_name.lsrk	27	1	<	<=	SURVIVED	1	if size<0:

@@ -8,6 +8,7 @@ parentheses. The local branch claims no independent approval.
 
 The first corrective commit refreshed the twelve direct and nested
 base directories to snapshot 006 and lowered the ten disputed rows.
+The subsequent shared interface update tracks snapshot 007.
 Both modes of `check.sh` call `oracle/base.py` to check every copy against
 the repository inventory before compiling. The other selected vendor
 sources were refreshed from 513a16a27. No private edits were made to

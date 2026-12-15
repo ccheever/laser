@@ -1,0 +1,18 @@
+kmutate: hybrid_verify.lsrk: 476 possible faults, trying 476; unchanged copy passed in 1 s
+kmutate: hybrid_verify.lsrk: 476 seeded, 460 refused, 0 timed out, 16 SURVIVED
+  SURVIVED hybrid_verify.lsrk:7  `>` -> `>=`   if start>end: return -1
+  SURVIVED hybrid_verify.lsrk:7  `start>end` -> `false`   if start>end: return -1
+  SURVIVED hybrid_verify.lsrk:27  `or` -> `and`   if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+  SURVIVED hybrid_verify.lsrk:27  `12` -> `11`   if s.len<12 or not s.eq_at(0,b"classes") or not s.eq_at(s.len-4,b".dex") or s[7]==48: return 0
+  SURVIVED hybrid_verify.lsrk:43  `>=` -> `>`   if c>=65 and c<=90: c+=32
+  SURVIVED hybrid_verify.lsrk:43  `90` -> `91`   if c>=65 and c<=90: c+=32
+  SURVIVED hybrid_verify.lsrk:43  `65` -> `66`   if c>=65 and c<=90: c+=32
+  SURVIVED hybrid_verify.lsrk:43  `65` -> `64`   if c>=65 and c<=90: c+=32
+  SURVIVED hybrid_verify.lsrk:50  `<=` -> `<`   if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
+  SURVIVED hybrid_verify.lsrk:50  `18` -> `17`   if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
+  SURVIVED hybrid_verify.lsrk:50  `18` -> `19`   if s.len<=18 or not s.eq_at(0,b"assets/app_assets/"): return 0
+  SURVIVED hybrid_verify.lsrk:72  `10` -> `11`   var state: FixedArray[u32,10]=fixed_new()
+  SURVIVED hybrid_verify.lsrk:115  `2654435761` -> `2654435760`   var k=(site*%2654435761)%slots.len
+  SURVIVED hybrid_verify.lsrk:115  `2654435761` -> `2654435762`   var k=(site*%2654435761)%slots.len
+  SURVIVED hybrid_verify.lsrk:120  `0` -> `1`   if k==slots.len: k=0
+  SURVIVED hybrid_verify.lsrk:132  `>` -> `>=`   if rows>maxrows: rows=maxrows
