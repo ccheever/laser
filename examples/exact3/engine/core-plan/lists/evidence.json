@@ -128,6 +128,22 @@
         "same_census": true
       },
       {
+        "command": "kmutate margin.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 40 --jobs 2",
+        "exit": 0,
+        "file": "margin.lsrk",
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      {
+        "command": "kmutate keys.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 12 --jobs 2",
+        "exit": 0,
+        "file": "keys.lsrk",
+        "tried": 12,
+        "refused": 12,
+        "equivalent": 0
+      },
+      {
         "command": "kmutate advice.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 40 --jobs 2",
         "exit": 0,
         "file": "advice.lsrk",
@@ -136,12 +152,60 @@
         "equivalent": 0
       },
       {
-        "command": "kmutate margin.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 40 --jobs 2",
+        "command": "kmutate options.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 12 --jobs 2",
         "exit": 0,
-        "file": "margin.lsrk",
-        "tried": 40,
-        "refused": 40,
+        "file": "options.lsrk",
+        "tried": 12,
+        "refused": 12,
         "equivalent": 0
+      },
+      {
+        "command": "kmutate cells.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 12 --jobs 2",
+        "exit": 0,
+        "file": "cells.lsrk",
+        "tried": 12,
+        "refused": 12,
+        "equivalent": 0
+      },
+      {
+        "command": "kmutate arms.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 12 --jobs 2",
+        "exit": 0,
+        "file": "arms.lsrk",
+        "tried": 12,
+        "refused": 12,
+        "equivalent": 0
+      },
+      {
+        "command": "kmutate values.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 12 --jobs 2",
+        "exit": 0,
+        "file": "values.lsrk",
+        "tried": 12,
+        "refused": 12,
+        "equivalent": 0
+      },
+      {
+        "command": "kmutate geometry.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 12 --jobs 2",
+        "exit": 1,
+        "file": "geometry.lsrk",
+        "tried": 12,
+        "refused": 10,
+        "equivalent": 2
+      },
+      {
+        "command": "kmutate inspect.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 12 --jobs 2",
+        "exit": 0,
+        "file": "inspect.lsrk",
+        "tried": 12,
+        "refused": 12,
+        "equivalent": 0
+      },
+      {
+        "command": "kmutate query.lsrk --root . --run 'python3 -B oracle/mutant.py' --max 12 --jobs 2",
+        "exit": 1,
+        "file": "query.lsrk",
+        "tried": 12,
+        "refused": 11,
+        "equivalent": 1
       }
     ],
     "3": [
@@ -172,6 +236,36 @@
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "first_line": "apps\t83"
+      },
+      {
+        "mode": "adapter",
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
+        "exit": 101,
+        "packages": {
+          "cost": {
+            "passed": 25,
+            "failed": 0,
+            "ignored": 6
+          },
+          "plan": {
+            "passed": 457,
+            "failed": 1,
+            "ignored": 0
+          }
+        },
+        "failures": [
+          "test app_and_declared_fixture_plans ... FAILED",
+          "thread '<unnamed>' panicked at engine/core-plan/tests/census.rs:344:9:",
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "thread 'app_and_declared_fixture_plans' panicked at engine/core-plan/tests/census.rs:355:10:",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:",
+          "    `-p exact-core-plan --test census`"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "first_line": "apps\t83",
+        "original_outcomes": true,
+        "same_census": true
       }
     ]
   }

@@ -111,3 +111,22 @@ lookup is private. The margin oracle includes the pinned source with
 a private tag reader. The native generated comparisons and the
 committed K fixtures have different sizes. The three K builds replay
 the saved examples. Only native runs the million-case generators.
+
+## Mutation method
+
+kmutate samples each of the ten handwritten production sources.
+The two string files run focused K suites for 40 faults apiece.
+The other eight files use 12 faults each, the checked native ABI,
+all saved plan replies and the private guard tests. Each campaign
+requires the unchanged build to pass. The first sample exposed
+untested sides of root insets, default buffers, flex and percentage
+height checks, initial counts, alignment, program selection and
+malformed records. The additional observations and private tests
+target these gaps. mutation-survivors.tsv names the equivalent
+faults individually. Sampling leaves other mutations untested.
+
+The check also injects an early return into all 12 generated entry
+points in a disposable copy. The normal control must pass every
+probe. The faulty copy must fail all 12 including operations where
+a successful status is zero. The probes check the outputs as well
+as the status code.
