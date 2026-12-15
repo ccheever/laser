@@ -59,3 +59,128 @@ pub fn st_canonical_path(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 		step+=1
 		at=end+1
 	return -1
+
+@export_abi
+pub fn st_trim(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var start=s.len
+	var end=s.len
+	var at: u32=0
+	while at<s.len:
+		let pair=base_scalar(s:, at:)
+		if as_u32(pair)==0xffffffff: return 0xffffffffffffffff
+		if not base_whitespace(as_u32(pair)):
+			if start==s.len: start=at
+			end=as_u32(pair>>32)
+		at=as_u32(pair>>32)
+	return (as_u64(end)<<32)|as_u64(start)
+
+fn st_step(path: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<path.len and path[i]!=47:
+		i+=1
+	return i
+
+fn st_last_step(path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=path.len
+	while i>0 and path[i-1]!=47:
+		i=i-1
+	return i
+
+// Rows and spans are the parser's closed preorder tape and token ranges.
+// 1 continues with another file. 2..6 correspond to Missing through Step.
+// 0 publishes the place, with separator 0 (replace), 1 (empty) or 2 (comma).
+@export_abi
+pub fn st_locate(path, pool: Slice[u8], ends, rows, spans: Slice[u32], anywhere, bare, short: bool, edit place: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let first=st_step(path:, start: 0)
+	if first==path.len: return 7
+	let second=st_step(path:, start: first+1)
+	if second==first+1 or place.len<3: return 7
+	let key=path.tail(first+1).take(second-first-1)
+	var selected=false
+	var i: u32=3
+	while i<rows.len:
+		let tag=rows[i]
+		if tag==0 and selected: return 2
+		if tag==3 or tag==4:
+			let from=st_begin(ends:, i: rows[i+1])
+			let to=st_begin(ends:, i: rows[i+2])
+			selected=to-from==first and pool.eq_at(from,path.take(first))
+		if selected and tag==8 and st_named(pool:, ends:, i: rows[i+1], expect: key):
+			i+=5
+			break
+		i+=5
+	if i>=rows.len:
+		if selected: return 2
+		return 1
+	var at=second
+	if anywhere and at<path.len and rows[i]==18:
+		let name=path.tail(st_last_step(path))
+		var j=i+5
+		while j<rows[i+4]:
+			if st_named(pool:, ends:, i: rows[j+3], expect: name):
+				i=j
+				at=path.len
+				break
+			if rows[j]==18:
+				j+=5
+			else:
+				j=rows[j+4]
+	while at<path.len:
+		let start=at+1
+		at=st_step(path:, start:)
+		if at==start: return 7
+		let step=path.tail(start).take(at-start)
+		let tag=rows[i]
+		if tag==19: return 5
+		let past=rows[i+4]
+		var j=i+5
+		if tag==18 and not st_digit(step[0]):
+			var insert=spans[rows[i+1]*2]+1
+			var sep: u32=1
+			while j<past:
+				if st_named(pool:, ends:, i: rows[j+3], expect: step): break
+				insert=spans[rows[j+2]*2-1]-as_u32(short)
+				if not bare: sep=2
+				j=rows[j+4]
+			if j==past:
+				if at<path.len: return 3
+				place[0]=insert
+				place[1]=insert
+				place[2]=sep
+				return 0
+		else if (tag==16 or tag==17) and st_digit(step[0]):
+			var index: u64=0
+			for k in 0..<step.len:
+				index=index*10+as_u64(step[k]-48)
+			while j<past and index>0:
+				index=index-1
+				j=rows[j+4]
+			if j==past:
+				if tag==17: return 4
+				return 6
+		else:
+			return 6
+		i=j
+	place[0]=spans[rows[i+1]*2]
+	place[1]=spans[rows[i+2]*2-1]-as_u32(short)
+	place[2]=0
+	return 0
+
+@export_abi
+pub fn st_splice(old, path, value: Slice[u8], place: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if place.len<3 or place[0]>place[1] or place[1]>old.len or place[2]>2: return -2
+	if base_validate(old)!=as_u64(old.len) or base_validate(value)!=as_u64(value.len) or base_validate(path)!=as_u64(path.len): return -2
+	var n: u32=0
+	if not st_emit(edit dst:, edit n:, s: old.take(place[0])): return -1
+	if place[2]!=0:
+		if place[2]==2 and not st_emit(edit dst:, edit n:, s: b", "): return -1
+		if not st_emit(edit dst:, edit n:, s: path.tail(st_last_step(path))): return -1
+		if not st_emit(edit dst:, edit n:, s: b": "): return -1
+	if not st_emit(edit dst:, edit n:, s: value): return -1
+	if not st_emit(edit dst:, edit n:, s: old.tail(place[1])): return -1
+	return as_i64(n)

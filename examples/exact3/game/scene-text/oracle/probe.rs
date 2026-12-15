@@ -63,6 +63,7 @@ fn paths() -> Vec<String> {
 
 fn main() {
     let mode = env::args().nth(1).unwrap();
+    if mode=="edits" {return grammar::edits()}
     if mode=="grammar" {return grammar::record()}
     if mode=="gengrammar" {return grammar::generate()}
     if mode=="transport" {return transport::record()}

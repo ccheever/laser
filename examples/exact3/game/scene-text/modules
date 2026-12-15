@@ -13,3 +13,9 @@ resident.lsrk
 lib.lsrk
 command.lsrk
 grammar.lsrk
+vendor/base/codec.lsrk
+vendor/game/core/content/display.lsrk
+vendor/game/core/content/command_value.lsrk
+describe.lsrk
+inspect.lsrk
+development.lsrk

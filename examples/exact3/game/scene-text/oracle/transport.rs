@@ -101,7 +101,7 @@ pub fn record(){
     for count in 0..=18 {
         let names=(0..count).map(|n|format!("name{n}")).collect::<Vec<_>>();
         let refs=names.iter().map(String::as_str).collect::<Vec<_>>();
-        for whole in [count,if count>=7 {99}else{count}] {
+        for whole in [count,if count>=4 {99}else{count}] {
             let mut data=vec![3,count as u8,whole as u8];
             for name in &names {field(&mut data,name.as_bytes())}
             field(&mut data,chain(&refs,whole).as_bytes());

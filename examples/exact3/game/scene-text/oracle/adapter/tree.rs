@@ -230,3 +230,9 @@ pub fn parse(tokens: Vec<Token>, faults: &mut Vec<(Pos, Fault)>, seeds: Seeds) -
     let mut t = Tree::read(tokens, false, seeds).unwrap();
     (t.parts(faults), t.rows[1] as u64 | (t.rows[2] as u64) << 32)
 }
+
+pub(crate) fn place(tokens:Vec<Token>,path:&str,seeds:Seeds,out:&mut [u32;3])->u32{
+    let t=Tree::read(tokens,false,seeds).unwrap();
+    let spans:Vec<_>=t.tokens.iter().flat_map(|x|[x.span.0 as u32,x.span.1 as u32]).collect();
+    st_k::st_locate(path.as_bytes(),t.pool.as_bytes(),&t.ends,&t.rows,&spans,seeds.has(Seed::FieldAnywhere),seeds.has(Seed::InsertBare),t.short!=0,out).unwrap()
+}

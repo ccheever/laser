@@ -7,7 +7,7 @@ pub fn st_chain(names: Slice[u8], ends: Slice[u32], whole: u64, edit dst: Slice[
 	var i: u32=0
 	var at: u32=0
 	var skipped=false
-	while i<ends.len:
+	while i<ends.len or (whole>8 and i==4 and not skipped):
 		if whole>8 and i==4 and not skipped:
 			skipped=true
 			if not st_emit(edit dst:, edit n:, s: b" > \xe2\x80\xa6"): return -1

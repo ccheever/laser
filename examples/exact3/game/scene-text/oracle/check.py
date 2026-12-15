@@ -71,6 +71,9 @@ if mode!='replay':
     private+=lib[lib.index('/// A behaviour broken'):lib.index('/// Checks `files`')]
     private+='\n#[path='+json.dumps(str(src/'lex.rs'))+'] mod lex;\n'
     private+='\n#[path='+json.dumps(str(src/'parse.rs'))+'] mod parse;\n'
+    edit=(src/'edit.rs').read_text()
+    private+='mod edits { use crate::{parse::{alone,parse,Kind,Name,Value,V},lex::lex,Seed,Seeds};use crate::reference::{Diagnostic,canonical_path};use exact_game_core::authoring::Role;use std::fmt;\n'
+    private+=edit[edit.index('type Files'):edit.index('/// Validates a path')]+edit[edit.index('pub(crate) fn splice'):edit.index('/// A tuning path')]+edit[edit.index('fn find(files:'):edit.index('/// Parsed rows')]+edit[edit.index('fn locate('):edit.index('#[cfg(test)]')]+'}\n'
     private+='mod near {\n'+(src/'near.rs').read_text()+'\nimpl Near {pub fn balance(&self)->u64 { self.left.get() }} }\n'
     command=(src/'command.rs').read_text()
     private+='\nfn options(args:&[String])->u8{const USAGE:&str="";\n'+command[command.index('    let (mut out, mut looks'):command.index('    let (description, dir)')].replace('eprintln!("{USAGE}");','')+'0}\n'
@@ -110,7 +113,7 @@ if mode!='replay':
     assert grammar>=1000000
     genlex=int(run('./probe','genlex'))
     assert genlex>=1000000
-    for name in ['grammar','transport','near','numbers']:
+    for name in ['edits','grammar','transport','near','numbers']:
         data=run('./probe',name)
         file=Path('oracle',name+'.hex')
         if mode=='record': file.write_text(data)
@@ -131,7 +134,7 @@ tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('
 lexical=Path('oracle/lex.hex').read_text().splitlines()
 tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
 counts={}
-for name,fn in [('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
+for name,fn in [('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
     answers=Path('oracle',name+'.hex').read_text()
     counts[name]=len(answers.splitlines())
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
@@ -139,6 +142,7 @@ passed=test(source)
 if mode in ('record','replay'): sys.exit(0)
 mutations={}
 for before,after in [
+    ('if not bare: sep=2','if bare: sep=2'),('if tag==17: return 4','if tag==17: return 6'),
     ('depth>ST_ENTITY_NESTING','depth>=ST_ENTITY_NESTING'),('if code==17:', 'if code==70:'),
     ('whole>8 and i==4','whole>9 and i==4'),
     ('count==ST_TYPE_SEGMENTS','count>ST_TYPE_SEGMENTS'),

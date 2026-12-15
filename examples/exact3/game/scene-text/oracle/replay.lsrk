@@ -183,3 +183,54 @@ fn st_grammar_vectors(data: Slice[u8]) -> u32:
 			i+=5
 		if parts!=seen or faults!=bad: return at
 	return 0
+
+pub fn test_st_unused_edges() -> bool:
+	facets no_gc, fuel
+	var one: FixedArray[u32,1]=fixed_new()
+	var memo: FixedArray[u8,1]=fixed_new()
+	return not st_emitting(own: b"\x00", ends: one.as_slice(), edges: one.as_slice(), edit memo: memo.as_mut_slice())
+
+fn st_edits(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var ends: FixedArray[u32,512]=fixed_new()
+	var spans: FixedArray[u32,1024]=fixed_new()
+	var rows: FixedArray[u32,5123]=fixed_new()
+	var place: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	while at<data.len:
+		let mode=data[at]
+		let count=data.read_u32_le(at+1)
+		at+=5
+		let tags=data.tail(at).take(count)
+		at+=count
+		for j in 0..<count:
+			ends[j]=data.read_u32_le(at)
+			at+=4
+		let pool=data.tail(at).take(ends[count-1])
+		at+=pool.len
+		for j in 0..<count*2:
+			spans[j]=data.read_u32_le(at)
+			at+=4
+		let old=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+old.len
+		let path=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+path.len
+		let value=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+value.len
+		if st_parse(tags:, pool:, ends: ends.as_slice().take(count), flags: 0, single: false, edit rows: rows.as_mut_slice())!=0: return at
+		var status=st_locate(path:, pool:, ends: ends.as_slice(), rows: rows.as_slice().take(rows[0]), spans: spans.as_slice(), anywhere: mode==1, bare: mode==2, short: mode==3, edit place: place.as_mut_slice())
+		if status==1: status=2
+		if status!=as_u32(data[at]): return at
+		at+=1
+		if status!=0: continue
+		if place[0]!=data.read_u32_le(at) or place[1]!=data.read_u32_le(at+4): return at
+		at+=8
+		let trim=st_trim(value)
+		let v=value.tail(as_u32(trim)).take(as_u32(trim>>32)-as_u32(trim))
+		let n=st_splice(old:, path:, value: v, place: place.as_slice(), edit dst: dst.as_mut_slice())
+		if n!=as_i64(data.read_u32_le(at)): return at
+		at+=4
+		if not data.eq_at(at,dst.as_slice().take(as_u32(n))): return at
+		at+=as_u32(n)
+	return 0

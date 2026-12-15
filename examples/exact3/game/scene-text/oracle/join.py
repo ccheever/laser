@@ -16,5 +16,5 @@ def providers():
             select('data/text','gd_utf8')+
             Path('vendor/game/data/digest.lsrk').read_text()+'\n'+
             select('core/content/content','gc_content_hash')+
-            select('core/content/authoring','gc_authoring_description_digest')+
+            select('core/content/authoring','GC_CONTENT_NONE gc_authoring_description_numeric_kind GcContentExtent gc_authoring_description_check_command_extents gc_authoring_description_digest')+
             select('core/content/look_rows','gc_look_part_digest'))

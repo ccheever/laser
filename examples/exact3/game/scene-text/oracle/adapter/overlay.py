@@ -7,6 +7,11 @@ def integrate(here, out, root, run, env):
     tree=out/'tree'
     shutil.copytree(root,tree,symlinks=True,copy_function=shutil.copyfile,ignore=shutil.ignore_patterns('.git','target'))
     src=tree/'game/scene-text/src'
+    core=tree/'game/core/src'
+    for name in ['command_value.rs','pack.rs']:
+        shutil.copyfile(here/'vendor/game/core/content/oracle/adapter'/name,core/'authoring'/name)
+    source=(root/'game/core/src/lib.rs').read_text()
+    (core/'lib.rs').write_text(source+'\nuse st_k as content_k;\n')
     def replace(module,start,end,fragment=None):
         f=src/(module+'.rs')
         text=f.read_text()
@@ -17,6 +22,15 @@ def integrate(here, out, root, run, env):
     replace('parse','pub(crate) fn is_ident(', '/// What a refusal of a key')
     replace('parse','pub(crate) fn parsed_value(',None,'tree')
     replace('edit','pub fn canonical_path(', '/// The file a path')
+    replace('edit','    let new = value.trim();','/// Each block of rows','splice')
+    replace('edit','fn find(files:', '/// Parsed rows','find')
+    replace('edit','/// Where the value `steps`','#[cfg(test)]','empty')
+    replace('describe','        Node::Str(_) => {','        Node::Option(item) =>')
+    replace('describe','            if unit == "srgb8"', '            } else {','color')
+    with (src/'describe.rs').open('a') as f: f.write((adapter/'literal.rs').read_text())
+    replace('inspect','    let mut canonical:', '    out.push(format!(')
+    replace('development','    let Some((name, command))', '    let Some(tool)', 'split')
+    replace('development','    let bytes = variant.tag', '#[cfg(all(test')
     replace('value','pub(crate) fn digits(', '/// Why an integer')
     replace('near','use crate::',None)
     replace('lib','impl fmt::Display for Diagnostic', '/// What a check gives','diag')
