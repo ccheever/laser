@@ -231,3 +231,27 @@ impl Presentation {
         self.dispatch_verdict(remedy, f, 3)
     }
 }
+
+#[cfg(exact_native)]
+fn dialog_action(action: exact_engine_api::DialogAction) -> u32 {
+    use exact_engine_api::DialogAction::*;
+    ao_dialog(match action {
+        ShowModal => 1,
+        Close => 2,
+        Show | Hide | Toggle => 0,
+    })
+    .unwrap()
+}
+
+// The timer fixture emits no dialog commands. Exercise the installed
+// conversion separately against the original two delivery predicates.
+#[cfg(all(test, exact_native))]
+#[test]
+fn dialog_delivery() {
+    use exact_engine_api::DialogAction::*;
+    for action in [Show, Hide, Toggle, ShowModal, Close] {
+        let tag = dialog_action(action);
+        assert_eq!(tag != 0, matches!(action, ShowModal | Close));
+        assert_eq!(tag == 1, action == ShowModal);
+    }
+}

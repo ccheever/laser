@@ -156,6 +156,9 @@ def native(tree,work,run,overlay,report,cases):
             assert rows==reference and rows[-1].startswith('optional ')
             observed={line.split()[-1] for line in log.read_text().splitlines()}
             assert {'ao_native','ao_image','ao_images'}<=observed
+            delivery=run([exe,'--exact','presentation::dialog_delivery'],tree,2,env=env)
+            assert '1 passed' in delivery and 'ao_dialog' in log.read_text()
+            report['dialog_adapter_test']='presentation::dialog_delivery'
             controls.exercise(tree,work,exe,report,native=True)
             report['native_probe']={'answers':rows,'bindings':sorted(observed)}
             log.write_text('')

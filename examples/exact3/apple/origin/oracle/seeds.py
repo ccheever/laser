@@ -99,7 +99,9 @@ def sweep(path):
             seen.add(identity(row))
         else:
             assert row['result']=='refused',row
-    assert seen==set(same)
+    # Changing the implementation can change which faults kmutate samples.
+    # Only counted survivors in this fresh run earn an equivalence exemption.
+    assert seen==set(same)&{identity(row) for row in table}
     return {'seeded':len(table),'refused':sum(r['result']=='refused' for r in table),
             'equivalent':len(seen),'files':sorted(expected),'command':'oracle/mutate.sh'}
 

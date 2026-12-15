@@ -77,6 +77,7 @@ PROBES={
  'queue_cancel':(TEXT,'return Ok(false)'),
 }
 NATIVE={
+ 'ao_dialog':('presentation::dialog_delivery','out_ret=0'),
  'ao_native':(OPEN,'out_ret=false'),
  'ao_image':(OPEN,'out_ret=false'),
  'ao_images':(OPEN,'out_ret=2'),
