@@ -35,6 +35,7 @@ def replay():
     yield Path("oracle/dex_table.lsrk").read_text()
     yield Path("oracle/game_table.lsrk").read_text()
     yield Path("oracle/hybrid_table.lsrk").read_text()
+    yield Path("oracle/abi_edges.lsrk").read_text()
     yield Path("oracle/verify.lsrk").read_text()
     yield Path("oracle/activity.lsrk").read_text()
     yield Path("oracle/fixture_capacity.lsrk").read_text()

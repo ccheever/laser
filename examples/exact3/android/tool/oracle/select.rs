@@ -60,6 +60,8 @@ pub fn cases() {
         " java_version=\"21\"",
         "JAVA_VERSION=\"-17",
         "JAVA_VERSION=\"17.",
+        "JAVA_VERSION=\"", "JAVA_VERSION=\"+", "JAVA_VERSION=\"1/", "JAVA_VERSION=\"1:", "JAVA_VERSION=\"17/",
+        "JAVA_VERSION=\"17:", "JAVA_VERSION=\"+17\"", "JAVA_VERSION=\"++17\"", "x\nJAVA_VERSION=\"21\"\n",
     ] {
         let ok = jdk(s);
         assert_eq!(crate::adapted::jdk_release(s), ok);
