@@ -24,7 +24,7 @@ game/2d/src/shader.rs,428,src,complete,3,shader.lsrk,"K Parts flags, WGSL, sizin
 game/2d/src/shapes.rs,280,src,complete,3,shapes.lsrk,"Tagged builders, geometry, admission order, shape and rim actions. Host supplies typed look and Records calls"
 game/2d/src/sort.rs,55,src,complete,3,sort.lsrk,Y and explicit order plus ranges and refusal
 game/2d/src/sync.rs,460,src,partial,3,sync.lsrk,"K order, reuse, digest and ordered cache actions. Host retains opaque tokens and record publication"
-game/2d/src/text.rs,768,src,partial,3,text.lsrk,"Inline bytes, set validation, sort, atlas, layout. Host owns Vec and retained parts"
+game/2d/src/text.rs,768,src,partial,3,text.lsrk,"K inline, validation, packing and layout. Indexed parts, record math and builders awaiting integration. Rust keeps set objects and const constructors"
 game/2d/tests/common/mod.rs,198,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
 game/2d/tests/fields/mod.rs,349,test,replayed,3,shapes.lsrk,All 3 cases through g2_geometry in mixed integration. See oracle/visits.tsv
 game/2d/tests/final_fixes.rs,326,test,replayed,3,encode.lsrk,All 6 cases through g2_encode_payload in mixed integration. See oracle/visits.tsv

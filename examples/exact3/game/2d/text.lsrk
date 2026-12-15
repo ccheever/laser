@@ -261,3 +261,53 @@ pub fn g2_inline(text: Slice[u8], edit bytes: Slice[u8]) -> u32:
 		else:
 			bytes[i]=as_u8(0)
 	return 0
+
+// World text look. The compact inline UTF-8 buffer has independent
+// lifetime from these nine scalar fields.
+@export_abi
+pub fn g2_text_edit(op: u32, value: Slice[u32], edit row: Slice[u32]) -> bool:
+	facets fuel
+	if op==0:
+		if value.len!=2 or row.len!=9: return false
+		row[0]=value[0]
+		row[1]=value[1]
+		for i in 2..<9: row[i]=0
+		row[3]=1
+		row[5]=1
+		return true
+	return g2_set_look(field: op-1, offsets: b"\x00\x01\x02\x03\x05\x06\x07\x08\x09", value:, edit row:)
+
+// The layout supplies the placed cell. Produce the size, normalized UV
+// and auxiliary byte for the retained record, preserving f32 rounding.
+@export_abi
+pub fn g2_text_record(size, line, aw, ah: u32, replacement: bool, cell: Slice[u32], edit words: Slice[u32]) -> bool:
+	if words.len!=7 or cell.len!=4: return false
+	if not g2_uv(x: cell[0], y: cell[1], w: cell[2], h: cell[3], aw:, ah:, flip: 0, edit dst: words): return false
+	let scale=f32_from_bits(size)/f32_from_bits(line)
+	words[4]=f32_to_bits(g2_float(cell[2])*scale)
+	words[5]=f32_to_bits(g2_float(cell[3])*scale)
+	words[6]=0
+	if replacement: words[6]=128
+	return true
+
+@export_abi
+pub fn g2_text_meta(chars, lines, replaced: u32, rect: Slice[u32], edit words: Slice[u32]) -> bool:
+	if words.len!=5 or rect.len!=4: return false
+	words[0]=chars|(lines<<8)|(replaced<<16)
+	for i in 0..<2:
+		words[1+i]=f32_to_bits(f32_from_bits(rect[2+i])-f32_from_bits(rect[i]))
+		words[3+i]=rect[i]
+	return true
+
+@export_abi
+pub fn g2_old_part(part: u32, live: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<live.len:
+		if live[i]==part: return false
+	return true
+
+@export_abi
+pub fn g2_text_source(active: bool, id: u32) -> u32:
+	if not active: return 0
+	if id==0: return 1
+	return 2

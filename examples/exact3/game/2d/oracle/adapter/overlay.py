@@ -32,6 +32,8 @@ def patch(src,constants):
     t=t[:t.index('pub(crate) trait GlyphSource')]+(here/'layout.rs').read_text()+t[t.index('pub(crate) trait CustomSets'):]
     t=t[:t.rindex('pub(crate) fn layout_each')]+t[t.index('pub(crate) struct TextState'):]
     text.write_text(t)
+    from . import text as text_adapter
+    text_adapter.patch(src)
     report=src/'report.rs'
     r=report.read_text()
     report.write_text(r[:r.index('pub fn describe(')]+
