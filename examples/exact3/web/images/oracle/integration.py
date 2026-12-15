@@ -1,15 +1,21 @@
 from pathlib import Path
-import collections,os,re,subprocess,sys,shlex,shutil
+import json,collections,os,re,subprocess,sys,shlex,shutil
 from tree import tree
 
 def prepare(work,run):
     root=tree(work)
-    build=root/'web/build.rs'
+    manifest=root/'web/Cargo.toml'
+    manifest.write_text(manifest.read_text().replace('[package]', '[package]\nbuild = "webimages_build.rs"'))
+    build=root/'web/webimages_build.rs'
+    shutil.copyfile(root/'web/build.rs',build)
     build.write_text(build.read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}", env!("IMAGE_WORK"));
+    println!("cargo:rerun-if-changed={}/libimage_plan.rlib", env!("IMAGE_WORK"));
     println!("cargo:rerun-if-changed={}/libimage_k.rlib", env!("IMAGE_WORK"));'''))
     run('rustc','--crate-name','image_k','--edition=2021','--crate-type=rlib','-O',
         work/'webimages.rs','-L','native='+str(work),'-lstatic=webimages','-o',work/'libimage_k.rlib')
+    run('rustc','--crate-name','image_plan','--edition=2021','--crate-type=rlib','-O',
+        work/'imageplan.rs','-L','native='+str(work),'-lstatic=imageplan','-o',work/'libimage_plan.rlib')
     src=root/'web/src'
     lib=src/'lib.rs'
     def read(name):return Path('oracle/adapter',name+'.rs').read_text()
@@ -27,6 +33,7 @@ def prepare(work,run):
     body+=read('collect')+'\n'+read('paths')+'\n'
     body+=read('plan')+read('walk')
     body=body.replace('use exact_kernel_style::PropId;', '').replace('instructions, MAX_VALUE_DEPTH','instructions').replace('ActionsId, ArmsId, BindingKind,','ArmsId,').replace('Opcode, RegionKind,','Opcode,')
+    body=body.replace('bytecode::{instructions},','').replace('instructions(p.code(code))','crate::image_instructions(p.code(code))')
     asset.write_text(body+'\n'+original[original.index('#[test]\nfn conditional_photos'):])
     return root
 
@@ -38,33 +45,55 @@ def run_suites(work,run,stage,clean,full):
     target='exact-static-web'
     runs=[('unit',[target,'--lib','--','--include-ignored','--skip','export_site_for_browser_test','img_dims::','media::tests::','image_hint_tests::','assets::conditional_photos']),
           ('root-assets',[target,'--test','root-assets'])]
-    if full: runs.extend([('exact-session-web',['exact-session-web']),(target,[target])])
+    if full:
+        meta=json.loads(run('cargo','metadata','--offline','--locked','--no-deps','--format-version','1','--manifest-path',root/'Cargo.toml'))
+        package=next(p for p in meta['packages'] if p['name']==target)
+        tests=[t['name'] for t in package['targets'] if t['test'] and t['kind']==['test']]
+        assert len(tests)==86 and not any(t.get('required-features') for t in package['targets'])
+        stage['targets']=tests
+        runs.extend([('exact-session-verify',[['exact-session-verify']]),
+                     (target,[[target,'--lib']]+[[target]+[arg for t in tests[i:i+6] for arg in ('--test',t)]
+                                          for i in range(0,len(tests),6)]+[[target,'--doc']])])
     failures=[]
-    for name,args in runs:
+    for name,batches in runs:
         trace=work/(name+'.calls')
         trace.write_text('')
-        label=clean(shlex.join(cmd+args))
-        print(label,flush=True)
-        stage['commands'].append(label)
         log=work/(name+'.log')
-        with log.open('w') as stream:
-            result=subprocess.run(cmd+args,stdout=stream,stderr=subprocess.STDOUT,env=dict(env,IMAGE_TRACE=str(trace)))
+        codes=[]
+        if isinstance(batches[0],str): batches=[batches]
+        log.write_text('')
+        for args in batches:
+            label=clean(shlex.join(cmd+args))
+            print(label,flush=True)
+            stage['commands'].append(label)
+            offset=log.stat().st_size
+            with log.open('a') as stream:
+                result=subprocess.run(cmd+args,stdout=stream,stderr=subprocess.STDOUT,env=dict(env,IMAGE_TRACE=str(trace)))
+            codes.append(result.returncode)
+            if name==target and '--test' in args:
+                # The 86 test binaries together use over 12 GiB. Retire only
+                # this batch's finished integration executables in scratch.
+                output=log.read_bytes()[offset:].decode(errors='replace')
+                for file in re.findall(r'(?m)^ +Running tests/.*? \((.+)\)$',output):
+                    exe=Path(file).resolve()
+                    if (Path(os.environ['CARGO_TARGET_DIR']).resolve() in exe.parents and
+                        any(re.fullmatch(re.escape(t.replace('-','_'))+r'-[0-9a-f]+',exe.name) for t in args[2::2])):
+                        exe.unlink(missing_ok=True)
         output=log.read_text(errors='replace')
         summaries=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',output)
         counts=[sum(map(int,col)) for col in zip(*summaries)]
         calls=collections.Counter(trace.read_text().splitlines())
-        stage[name]=dict(zip(['passed','failed','ignored'],counts),exit=result.returncode,calls=sum(calls.values()))
+        stage[name]=dict(zip(['passed','failed','ignored'],counts),exits=codes,calls=sum(calls.values()),summaries=len(summaries))
         print(name,stage[name],flush=True)
         if name in ('unit','root-assets'): stage[name]['observed']=dict(sorted(calls.items()))
-        if result.returncode or not counts or not counts[0] or not calls:
+        if any(codes) or not counts or not counts[0] or not calls or (name==target and len(summaries)!=88):
             failures.append(name)
-            print(output[-1600:],flush=True)
+            print(output[-1000:],flush=True)
             parts=re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',output)
             parts=[p for p in parts if 'test result: FAILED' in p or 'error:' in p]
             text=re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',''.join(parts) or output)
             dst=Path('oracle/failures',name+'.txt')
             dst.parent.mkdir(exist_ok=True)
-            dst.write_text(clean(text))
-        if not counts: break
+            dst.write_text(clean(text).rstrip()+'\n')
     stage['failed_suites']=failures
     if failures: raise RuntimeError('Integration failures '+str(failures))

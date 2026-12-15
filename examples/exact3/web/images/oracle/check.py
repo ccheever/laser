@@ -89,11 +89,19 @@ def stage_k():
         log=run(laser,'build',src,'--release','--lean',*flags)
         a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         stage[target]=dict(approved=a,residual=t-a)
+    plan=work/'imageplan.lsrk'
+    files=[Path('vendor/plan',f+'.lsrk') for f in 'types entry reader code/layout code/bytecode code/decode code/unsettled'.split()]
+    for path in files:
+        assert path.read_bytes()==(Path('../..')/path.relative_to('vendor')).read_bytes()
+    plan.write_text('\n'.join(path.read_text() for path in [Path('vendor/base',latest.name,'text.lsrk')]+files))
+    log=run(laser,'build',plan,'--release','--lean','--emit-abi',work,'--static-lib',work/'libimageplan.a')
+    a,t=map(int,re.search(r'provenance: (\d+)/(\d+)',(work/'imageplan.rs').read_text()).groups())
+    stage['plan']=dict(approved=a,residual=t-a,sha256=hashlib.sha256(plan.read_bytes()).hexdigest())
     return src.read_text()
 
 def replay(src):
-    from fixtures import fixtures, flows
-    cases=tests()+fixtures(literal)+flows(literal)+Path('oracle/state.lsrk').read_text()
+    from fixtures import fixtures, flows, cache
+    cases=tests()+fixtures(literal)+flows(literal)+cache(literal)+Path('oracle/state.lsrk').read_text()
     p=work/'replay.lsrk'
     p.write_text(src+cases)
     result=json.loads(run(laser,'test',p,'--pilot-fuel','50000000','--json'))
@@ -101,18 +109,16 @@ def replay(src):
     assert result['ok'] and result['passed']==cases.count('pub fn test_')>0
     stage['replay']=result
     print(result,flush=True)
-    faults=[('gif width','read_u16_le(6)','read_u16_le(7)')]
-    if mode=='replay': return
-    stage['refused']=[]
-    for name,a,b in faults:
-        assert src.count(a)==1,a
-        p.write_text(src.replace(a,b)+cases)
-        r=json.loads(run(laser,'test',p,'--pilot-fuel','50000000','--json',reject=True))
-        assert not r['ok'] and r['failed']>0
-        stage['refused'].append(name)
-
 def main():
     global stage
+    if mode=='evidence':
+        from audit_results import assemble
+        return assemble(work)
+    if mode=='seeds':
+        from seeds import seeds
+        evidence['sha256']=hashlib.sha256('\n'.join(Path(n).read_text() for n in Path('order').read_text().split()).encode()).hexdigest()
+        stage=evidence['seeds']=dict(commands=['./check.sh seeds'])
+        return seeds(work,stage)
     src=stage_k()
     if mode=='k': return
     if mode in ('linked','full'):
@@ -125,8 +131,18 @@ def main():
     assert evidence['rustc'].split()[1] in (Path(env['RUST_TREE'])/'rust-toolchain.toml').read_text()
     if mode!='bench':
         from tree import harvest
-        save('fixtures',harvest(work,run))
+        if mode=='vectors':
+            log=(work/'stock.log').read_text()
+            assert 'test result: ok. 3 passed; 0 failed' in log
+            for name in ['images_original::web_images_vectors','assets::web_images_flow_vectors','assets::web_images_cache_vectors']:
+                assert 'test '+name+' ... ok' in log
+            stage['commands'].append('python3 -B oracle/tree.py')
+            stage['stock_tests']=3
+            save('fixtures',(work/'fixtures.tsv').read_text())
+        else:
+            save('fixtures',harvest(work,run))
         save('flow',(work/'flow.tsv').read_text())
+        save('cache',(work/'cache.tsv').read_text())
     from native import compare
     compare(mode,run,work,stage,headers())
     if mode!='bench': replay(src)
@@ -137,6 +153,5 @@ if __name__=='__main__':
         evidence['failure']=clean(str(e))
         raise
     finally:
-        if mode in ('linked','full'): (work/(mode+'.json')).write_text(json.dumps(evidence,indent=2))
-        if mode in ('harvest','check'):
-            Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        if mode in ('linked','full','vectors','seeds','harvest'):
+            (work/(mode+'.json')).write_text(json.dumps(evidence,indent=2)+'\n')

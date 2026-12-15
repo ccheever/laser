@@ -24,3 +24,11 @@ pub fn test_web_images_flow_{i}() -> u32:
 	return 0
 '''
     return code
+
+def cache(literal):
+    data=bytearray()
+    for line in Path('oracle/cache.tsv').read_text().splitlines():
+        bits,raw,reads,size,count,digest,path,retain,w,h,name,framed=line.split('\t')
+        args=[bytes.fromhex(raw),bytes.fromhex(name),digest.encode(),path.encode(),framed.encode()]
+        data+=pack('<11I',*map(int,[bits,reads,size,count,retain,w,h]),*map(len,args[:4]))+b''.join(args)
+    return Path('oracle/cache.lsrk').read_text()+'\npub fn test_web_images_stock_cache() -> u32:\n\treturn web_images_stock('+literal(data)+')\n'

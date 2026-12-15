@@ -2,15 +2,15 @@ import os, shutil, sys, re
 from pathlib import Path
 import subprocess
 
-def tree(work):
+def tree(work,name='checkout'):
     rust=Path(os.environ['RUST_TREE'])
-    dest=work/'checkout'
+    dest=work/name
     if dest.exists(): shutil.rmtree(dest)
     shutil.copytree(rust,dest,symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
     return dest
 
 def harvest(work,run):
-    root=tree(work)
+    root=tree(work,'stock')
     src=root/'web/src'
     lib=src/'lib.rs'
     lib.write_text(lib.read_text()+'\n#[cfg(test)] mod images_original;\n')
@@ -39,7 +39,7 @@ pub(crate) fn set_image_test_flags(w:&mut Worlds,flags:u32){
     flow=work/'flow.tsv'
     flow.unlink(missing_ok=True)
     target.unlink(missing_ok=True)
-    run('cargo','test','--offline','--locked','--manifest-path',root/'Cargo.toml','-p','exact-static-web','--lib','--','--exact','images_original::web_images_vectors','assets::web_images_flow_vectors',env=dict(os.environ,VECTORS=str(target),FLOW_VECTORS=str(flow)))
+    run('cargo','test','--offline','--locked','--manifest-path',root/'Cargo.toml','-p','exact-static-web','--lib','--','--exact','images_original::web_images_vectors','assets::web_images_flow_vectors','assets::web_images_cache_vectors',env=dict(os.environ,VECTORS=str(target),FLOW_VECTORS=str(flow)))
     return target.read_text()
 
 if __name__=='__main__':

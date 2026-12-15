@@ -127,8 +127,10 @@ pub fn test_web_images_metadata() -> u32:
 pub fn test_web_images_accounting() -> u32:
 	var job: FixedArray[u64,12]=fixed_new()
 	var totals: FixedArray[u64,2]=fixed_new()
+	job[2]=5
 	if web_assets_commit(emit: false, edit totals: totals.as_mut_slice(), job: job.as_slice().take(11))!=2: return 1
 	if web_assets_commit(emit: false, edit totals: totals.as_mut_slice().take_mut(1), job: job.as_slice())!=2: return 2
+	job[2]=0
 	if web_assets_commit(emit: false, edit totals: totals.as_mut_slice(), job: job.as_slice())!=2: return 3
 	job[2]=6
 	job[5]=11
@@ -225,6 +227,7 @@ pub fn test_web_images_inspect() -> u32:
 	let name=b"assets/a"
 	let data=b"GIF89a\x11\x00\x02\x00"
 	if web_assets_inspect(name:, data:, old: b"", edit dst: dst.as_mut_slice().take_mut(85), edit facts: facts.as_mut_slice())!=85: return 1
+	if not dst.as_slice().eq_at(0,b"bd05d7d3f6d60bb1c7d69064167ffa295e8c912cb31e3f6512d785effc3c5fc2"): return 9
 	if facts[0]!=73014444034 or facts[1]!=0: return 2
 	if not dst.as_slice().eq_at(64,b"assets/a."): return 3
 	for i in 0..<12:
@@ -235,7 +238,7 @@ pub fn test_web_images_inspect() -> u32:
 	for i in 0..<85:
 		if web_assets_inspect(name:, data:, old: b"", edit dst: dst.as_mut_slice().take_mut(i), edit facts: facts.as_mut_slice())!=-1: return 6
 	if web_assets_inspect(name:, data:, old: b"", edit dst: dst.as_mut_slice(), edit facts: facts.as_mut_slice().take_mut(1))!=-1: return 7
-	if web_assets_inspect(name: b"\xff", data:, old: b"", edit dst: dst.as_mut_slice(), edit facts: facts.as_mut_slice())!=-2: return 8
+	if web_assets_inspect(name: b"\xff", data:, old: b"", edit dst: dst.as_mut_slice().take_mut(64), edit facts: facts.as_mut_slice())!=-2: return 8
 	return 0
 
 pub fn test_web_images_joins() -> u32:
@@ -314,7 +317,7 @@ pub fn test_web_images_callbacks() -> u32:
 	rows[36]=6
 	rows[68]=48
 	rows[76]=4
-	rows[100]=7
+	rows[100]=38
 	rows[132]=36
 	rows[164]=40
 	var atoms: Arena[WebImagesAtom]=arena_new(0)
@@ -328,4 +331,157 @@ pub fn test_web_images_callbacks() -> u32:
 	rows[76]=5
 	let result=web_images_analyze(rows: rows.as_slice(), text: b"", code: 0, slot: WEB_IMAGES_FAILED, edit atoms:)
 	if atoms.at(result.head).kind!=6: return 4
+	return 0
+
+pub fn test_web_images_owners() -> u32:
+	var rows: FixedArray[u8,224]=fixed_new()
+	var queue: Arena[WebImagesTask]=arena_new(0)
+	var seen: Arena[WebImagesTask]=arena_new(0)
+	if not web_images_code(edit queue:, id: 0, arm: 0, scope: 0, path: 0, transform: 0) or queue.len!=0: return 1
+	rows[32]=11
+	rows[36]=1
+	rows[40]=9
+	rows[44]=1
+	rows[52]=17
+	rows[64]=7
+	rows[68]=3
+	rows[76]=2
+	rows[80]=9
+	rows[96]=11
+	rows[100]=2
+	rows[104]=10
+	rows[108]=1
+	rows[116]=18
+	if web_images_region(rows: rows.as_slice(), arm: 1, depth: 0)!=3: return 2
+	let item=web_images_atom(kind: 10, id: 0, size: 0)
+	let bound=web_images_atom(kind: 11, id: 0, size: 0)
+	if not web_images_item(rows: rows.as_slice(), edit queue:, edit seen:, a: item, arm: 1, scope: 0) or queue.len!=0: return 3
+	if not web_images_item(rows: rows.as_slice(), edit queue:, edit seen:, a: bound, arm: 1, scope: 0) or queue.len!=1: return 4
+	if queue.at(0).id!=18: return 5
+	rows[108]=2
+	if not web_images_item(rows: rows.as_slice(), edit queue:, edit seen:, a: bound, arm: 1, scope: 3) or queue.len!=1: return 6
+	rows[128]=2
+	rows[132]=1
+	rows[136]=16
+	let a=web_images_atom(kind: 7, id: 1, size: 0)
+	for i in 0..<2:
+		if not web_images_derive(rows: rows.as_slice(), edit queue:, edit seen:, a:, scope: 3): return 7
+	if queue.len!=2: return 8
+	rows[160]=4
+	rows[168]=6
+	rows[192]=15
+	rows[196]=1
+	if web_images_writer(rows: rows.as_slice(), action: 5, slot: 1): return 9
+	return 0
+
+pub fn test_web_images_parameters() -> u32:
+	var rows: FixedArray[u8,160]=fixed_new()
+	var queue: Arena[WebImagesTask]=arena_new(0)
+	var seen: Arena[WebImagesTask]=arena_new(0)
+	var limited: Arena[WebImagesTask]=arena_new(1)
+	rows[32]=9
+	rows[36]=2
+	rows[40]=3
+	rows[44]=2
+	rows[64]=10
+	rows[68]=1
+	rows[72]=0
+	rows[76]=19
+	rows[96]=10
+	rows[100]=1
+	rows[104]=1
+	rows[108]=20
+	rows[128]=10
+	rows[132]=2
+	rows[136]=1
+	rows[140]=21
+	let a=web_images_atom(kind: 9, id: 1, size: 0)
+	if web_images_parameters(rows: rows.as_slice(), edit queue:, edit seen: limited, action: 2, a:): return 1
+	if not web_images_parameters(rows: rows.as_slice(), edit queue:, edit seen:, action: 2, a:): return 2
+	if queue.len!=1 or queue.at(0).id!=20: return 3
+	return 0
+
+pub fn test_web_images_resources() -> u32:
+	var atoms: Arena[WebImagesAtom]=arena_new(0)
+	var seen: Arena[WebImagesTask]=arena_new(0)
+	var rows: FixedArray[u8,192]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	if not atoms.push(web_images_atom(kind: 0, id: 0, size: 0)): return 1
+	let path=web_images_path(edit atoms:, parent: 0, field: 4)
+	let deep=web_images_path(edit atoms:, parent: path, field: 7)
+	rows[32]=14
+	rows[40]=4
+	rows[64]=12
+	rows[68]=3
+	rows[96]=13
+	rows[100]=3
+	rows[108]=8
+	rows[112]=1
+	rows[128]=13
+	rows[132]=4
+	rows[140]=8
+	rows[144]=1
+	if not web_images_value_path(rows: rows.as_slice(), atoms:, field: 1, path:): return 2
+	if web_images_value_path(rows: rows.as_slice(), atoms:, field: 1, path: deep): return 3
+	rows[40]=5
+	if web_images_value_path(rows: rows.as_slice(), atoms:, field: 1, path:): return 4
+	rows[40]=4
+	var a=web_images_atom(kind: 8, id: 3, size: 0)
+	a.path=path
+	let text=b"assets/a"
+	if web_images_resource(rows: rows.as_slice(), text:, atoms:, edit seen:, a:, pos: 0, edit dst: dst.as_mut_slice())!=12: return 5
+	if web_images_resource(rows: rows.as_slice(), text:, atoms:, edit seen:, a:, pos: 12, edit dst: dst.as_mut_slice())!=12: return 6
+	a.id=4
+	if web_images_resource(rows: rows.as_slice(), text:, atoms:, edit seen:, a:, pos: 12, edit dst: dst.as_mut_slice())!=12: return 7
+	if web_images_output(text:, start: 1, len: 8, transform: 0, pos: 0, edit dst: dst.as_mut_slice())!=-3: return 8
+	if web_images_output(text:, start: 0, len: 8, transform: 2, pos: 0, edit dst: dst.as_mut_slice())!=0: return 9
+	if web_images_output(text:, start: 0, len: 8, transform: 0, pos: 0, edit dst: dst.as_mut_slice().take_mut(11))!=-1: return 10
+	if web_assets_walk(rows: rows.as_slice().take(33), text:, direct: false, edit dst: dst.as_mut_slice())!=-3: return 11
+	if web_assets_walk(rows: rows.as_slice(), text: b"\xff", direct: false, edit dst: dst.as_mut_slice())!=-2: return 12
+	return 0
+
+pub fn test_web_images_order() -> u32:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let text=b"assets/zassets/a"
+	for i in 0..<2:
+		if web_images_output(text:, start: i*8, len: 8, transform: 0, pos: as_i64(i*12), edit dst: dst.as_mut_slice())!=as_i64((i+1)*12): return 1
+	if web_images_order_string(edit dst: dst.as_mut_slice(), start: 0, added: 12, end: 24)!=24: return 2
+	if not dst.as_slice().eq_at(4,b"assets/a") or not dst.as_slice().eq_at(16,b"assets/z"): return 3
+	var atoms: Arena[WebImagesAtom]=arena_new(0)
+	var keys: Arena[u32]=arena_new(0)
+	if not atoms.push(web_images_atom(kind: 0, id: 0, size: 0)): return 4
+	let a=web_images_atom(kind: 6, id: 0, size: 0)
+	var b=web_images_atom(kind: 7, id: 1, size: 0)
+	if not web_images_before(atoms:, a: b, b: a): return 5
+	if not atoms.push(a): return 6
+	b.link=1
+	if not atoms.push(b): return 7
+	if not web_images_sorted(atoms:, head: 2, edit keys:) or keys.at(0)!=2 or keys.at(1)!=1: return 8
+	return 0
+
+pub fn test_web_images_resource_tail() -> u32:
+	var atoms: Arena[WebImagesAtom]=arena_new(0)
+	var seen: Arena[WebImagesTask]=arena_new(0)
+	var queue: Arena[WebImagesTask]=arena_new(0)
+	var writers: Arena[WebImagesTask]=arena_new(0)
+	var rows: FixedArray[u8,160]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	rows[32]=12
+	rows[36]=1
+	rows[64]=12
+	rows[68]=2
+	rows[96]=13
+	rows[100]=1
+	rows[108]=8
+	rows[128]=13
+	rows[132]=2
+	rows[140]=8
+	if not atoms.push(web_images_atom(kind: 0, id: 0, size: 0)): return 1
+	if not atoms.push(web_images_atom(kind: 8, id: 1, size: 0)): return 2
+	var b=web_images_atom(kind: 8, id: 2, size: 0)
+	b.link=1
+	if not atoms.push(b): return 3
+	let task=web_images_task(kind: 4, id: 2, arm: 0, scope: 0, index: 0, path: 0, transform: 0)
+	let n=web_images_follow(rows: rows.as_slice(), text: b"assets/a", edit atoms:, edit queue:, edit seen:, edit writers:, task:, pos: 0, edit dst: dst.as_mut_slice())
+	if n!=24: return 4
 	return 0

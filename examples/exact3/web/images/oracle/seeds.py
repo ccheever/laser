@@ -3,6 +3,10 @@ from pathlib import Path
 import tempfile,subprocess,sys,shutil
 
 faults=[
+    ('commit shape','job.len!=12 or totals.len!=2','job.len!=12 and totals.len!=2'),
+    ('facts capacity','facts.len<2 or dst.len<64','facts.len<=2 or dst.len<64'),
+    ('digest capacity','facts.len<2 or dst.len<64','facts.len<2 or dst.len<=64'),
+    ('digest omitted','web_assets_digest(data:, edit dst: dst.take_mut(64))!=64','false'),
     ('png','b"IHDR"','b"IDHR"'),
     ('jpeg','m!=204','m!=205'),
     ('gif','read_u16_le(6)','read_u16_le(7)'),

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 export WEB_MUTATE="$PWD/oracle/mutant.py"
+mkdir -p "$TMPDIR/mutations"
 audit_root=$(mktemp -d "$TMPDIR/audit.XXXXXXXX")
 if [ "$#" -eq 0 ]; then
     set -- bytes img_dims paths media assets flow walk cache
@@ -8,7 +9,7 @@ fi
 cp order oracle/state.lsrk "$audit_root/"
 cp ./*.lsrk "$audit_root/"
 for file in "$@"; do
-    kmutate "$audit_root/$file.lsrk" --root "$audit_root" --seed 41 --out "$TMPDIR/$file.tsv" --jobs 1 --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$WEB_MUTATE"' >"$TMPDIR/$file.log" 2>&1 || {
+    kmutate "$audit_root/$file.lsrk" --root "$audit_root" --seed 41 --out "$TMPDIR/mutations/$file.tsv" --jobs 1 --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$WEB_MUTATE"' >"$TMPDIR/$file.log" 2>&1 || {
         cat "$TMPDIR/$file.log"
         grep -q ' seeded, .* refused, 0 timed out,' "$TMPDIR/$file.log" || exit 1
     }
