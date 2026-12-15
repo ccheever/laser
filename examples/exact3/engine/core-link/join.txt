@@ -59,3 +59,11 @@ configure.lsrk
 terminal.lsrk
 dimensions.lsrk
 vendor/engine/core-layout/math.lsrk
+vendor/engine/core/types.lsrk
+vendor/engine/core/fonts/range.lsrk
+vendor/engine/core/fonts/face.lsrk
+vendor/engine/core/fonts/schema.lsrk
+vendor/engine/core/fonts/named.lsrk
+vendor/engine/core/fonts/typography.lsrk
+vendor/engine/core/fonts/literal.lsrk
+vendor/engine/core/fonts/value.lsrk

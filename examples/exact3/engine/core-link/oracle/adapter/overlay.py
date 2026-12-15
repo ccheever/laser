@@ -100,10 +100,9 @@ def prepare(root,rust,work):
     }''')
     (src/'fonts.rs').write_text(fonts.replace('use std::fmt::Write;',''))
     (src/'bridge.rs').open('a').write((adapter/'values.rs').read_text())
-    box=body((base/'box_values.rs').read_text(),'units',"""
-    let v=crate::bridge::ffi::cl_units(n.to_bits(),scale as u32).unwrap();
-    u32::try_from(v).ok().map(|r|r as i32)""")
-    box=body(box,'supports','crate::bridge::ffi::cl_box_supports(p.0.into()).unwrap()')
+    box=(adapter/'box.rs').read_text()
+    for name in ('box_rows','dimension_rows'):
+        box+='\nmod '+name+' {\n'+(root/'oracle'/(name+'.rs')).read_text()+'}\n'
     (src/'box_values.rs').write_text(box)
     style=body((base/'style.rs').read_text(),'pack_grid_placement',"""
     let p=exact_kernel_style::style::grid::GridPlacement::parse(text)?;
