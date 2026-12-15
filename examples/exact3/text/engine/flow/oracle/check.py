@@ -28,8 +28,8 @@ def record():
     assert suite.count("#[test]") == 2
     code = (oracle / "record.rs").read_text() + suite[suite.index("#[test]"):].replace("#[test]", "")
     shutil.copyfile(oracle / "adapter/meta.rs", scratch / "meta.rs")
-    code += (oracle / "paragraph.rs").read_text() + (oracle / "items.rs").read_text()
-    code = code.replace('fn main() {', 'fn main() { paragraph_cases(); item_cases();')
+    code += (oracle / "paragraph.rs").read_text() + (oracle / "items.rs").read_text() + (oracle / "index.rs").read_text()
+    code = code.replace('fn main() {', 'fn main() { paragraph_cases(); item_cases(); index_cases(); publication();')
     (scratch / "record.rs").write_text(code)
     run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
         *deps, "--extern", f"exact_text={release}/libexact_text.rlib",
@@ -110,32 +110,57 @@ def main():
     body, counts = cases()
     item_tests, item_counts = item_cases.cases(literal)
     counts.update(item_counts)
+    index_tests, counts["indices"] = item_cases.indices(literal)
     passed = test(source + body + item_tests, "flow_tests")
+    passed += test(source + index_tests,"index_cases")
     trace, counts["paragraph"] = paragraph.cases(literal)
+    publication, counts["publication"] = paragraph.publication(literal)
     passed += test(paragraph.source()+trace, "paragraph_tests")
+    passed += test(paragraph.source()+publication, "publish_tests")
+    item_owner = item_cases.store_source()
+    item_vectors = item_cases.store_cases(literal)
+    passed += test(item_owner+item_vectors, "store_cases")
     replay = commands.copy()
     commands.clear()
     proof = build(source)
+    proof["byte_queries"] = item_cases.check_index(run)
     proof["owner"] = paragraph.owner(run)
+    proof["store"] = item_cases.store_build(run)
     run("rustc", "--edition=2021", "-O", "-L", "native=.", "-l", "static=paragraph",
         oracle / "owner.rs", "-o", "flow_owner")
     proof["cancellations"] = int(run("./flow_owner"))
     assert proof["cancellations"] == 11
-    run(laser, "build", "flow_tests.lsrk", "--target=wasm32", "--lean", "--release", "-o", "replay.wasm")
-    wasm = int(run("node", root / "oracle/wasm.mjs"))
+    wasm = 0
+    for unit in ("flow_tests.lsrk","index_cases.lsrk"):
+        run(laser, "build", unit, "--target=wasm32", "--lean", "--release", "-o", "replay.wasm")
+        wasm += int(run("node", root / "oracle/wasm.mjs"))
     build_commands = commands.copy()
     commands.clear()
     refused = {}
     for key, old, new in mutations():
         assert source.count(old)==1, key
         refused[key] = test(source.replace(old, new)+body, key, True)
+    for key, old, new in item_cases.index_mutations():
+        assert source.count(old)==1, key
+        refused[key] = test(source.replace(old, new)+index_tests, key, True)
     for key, old, new in item_cases.mutations():
         assert source.count(old)==1, key
         refused[key] = test(source.replace(old, new)+item_tests, key, True)
+    for key, old, new in (
+        ("store_byte","batch[at]", "batch[0]"),
+        ("store_span","r.end=bytes.len","r.end=origin"),
+        ("store_offset","if byte==length:", "if byte>length:"),
+        ("store_match","if opening.node==node:", "if opening.node!=node:"),
+        ("store_empty","payload: opening.decorated","payload: 0"),
+        ("store_room","text.len>limit-bytes.len","text.len>=limit-bytes.len"),
+        ("store_fail","if state.state!=1 or at>bytes.len","if state.state==1 or at>bytes.len"),
+    ):
+        assert item_owner.count(old)==1, key
+        refused[key] = test(item_owner.replace(old,new)+item_vectors, key, True)
     small, _ = paragraph.cases(literal, short=True)
     for key, old, new in paragraph.mutations():
         assert paragraph.source().count(old)==1, key
-        refused[key] = test(paragraph.source().replace(old, new)+small, key, True)
+        refused[key] = test(paragraph.source().replace(old, new)+small+publication, key, True)
     assert pin == compiler_pin()
     rungs = {"1": dict(commands=build_commands, lean=proof, wasm=wasm),
              "2": dict(commands=replay+commands, vectors=counts, passed_per_arm=passed, mutations_refused=refused,

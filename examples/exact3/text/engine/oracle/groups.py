@@ -59,7 +59,11 @@ def joined(groups):
     # Supply every shared La type once, along with the actual queue operations.
     layout = (here / "vendor/layout/shared.lsrk").read_text()
     queue = retire.source()
-    sections.insert(0, layout + "\n" + queue[queue.index("// Port of the claim"):])
+    support = (here / "vendor/layout/text/paragraph.lsrk").read_text()
+    schema = (here / "shared.lsrk").read_text()
+    common = [layout, support, queue[queue.index("// Port of the claim"):], schema]
+    assert sections[0].count(schema)==1
+    sections[0] = sections[0].replace(schema, "\n".join(common))
     sections.extend(fragment(here / "core" / name) for name in ("parts.lsrk", "scan.lsrk"))
     paths = [p for g in groups for p in members(g, native=True)]
     sections.extend(fragment(p) for p in paths)

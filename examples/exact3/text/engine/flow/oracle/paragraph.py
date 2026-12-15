@@ -12,8 +12,9 @@ oracle = flow / "oracle"
 
 
 def source():
-    paths = (here / "vendor/base/003/text.lsrk", here / "shared.lsrk", here / "core/work.lsrk",
-             flow / "whitespace.lsrk", flow / "paragraph.lsrk")
+    paths = (here / "vendor/base/003/text.lsrk", here / "vendor/layout/shared.lsrk",
+             here / "vendor/layout/text/paragraph.lsrk", here / "shared.lsrk", here / "core/work.lsrk",
+             flow / "whitespace.lsrk", flow / "paragraph.lsrk", flow / "publish.lsrk")
     unit = "\n".join(fragment(p) for p in paths)
     return re.sub("^@export_abi\n", "", unit, flags=re.M).replace("pub fn ", "fn ")
 
@@ -52,6 +53,8 @@ def cases(literal, short=False):
 
 def mutations():
     return [
+        ("layout_capacity", "capacity: j.bytes", "capacity: 0xffffffff"),
+        ("layout_scalar", "ch: row.cp", "ch: 0"),
         ("flow_yield", "if j.phase!=4:", "if j.phase==4:"),
         ("flow_look", "if j.phase==8:", "if j.phase==9:"),
         ("flow_crlf", "and rows.at(j.i).cp==10", "and rows.at(j.i).cp==13"),
@@ -65,3 +68,21 @@ def mutations():
         ("flow_capacity", "rows.len>=limit", "rows.len>limit"),
         ("flow_publish", "j.phase!=10 or start>j.written", "j.phase==10 or start>j.written"),
     ]
+
+
+def publication(literal):
+    data = (scratch/"publication.bin").read_bytes()
+    tests = (oracle/"publish.lsrk").read_text()
+    p=0
+    count=0
+    while p<len(data):
+        n,m,h=struct.unpack_from("<IIQ",data,p)
+        p+=16
+        text=literal(data[p:p+n])
+        expected=literal(data[p+n:p+n+m])
+        p+=n+m
+        tests+=(f"\npub fn test_te_publish_{count}() -> bool:\n\tfacets fuel\n"
+                f"\treturn te_flow_layout_case(text: {text}, expected: {expected}, hash: 0x{h:x})\n")
+        count+=1
+    assert p==len(data) and count==6
+    return tests,count
