@@ -21,7 +21,7 @@ def run():
     work=base/'joint'
     work.mkdir(exist_ok=True,parents=True)
     (work/'limits.lsrk').write_text(join(work)+Path('oracle/limits.lsrk').read_text())
-    replay=[os.environ['LASER'],'test','limits.lsrk','--pilot-fuel','200000000','--json']
+    replay=[os.environ['LASER'],'test','limits.lsrk','--pilot-fuel','2000000000','--json']
     limits=json.loads(subprocess.check_output(replay,cwd=work,text=True))
     assert limits['ok'] and len(limits['arms'])==3
     combine(work)
