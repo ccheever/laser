@@ -1,0 +1,194 @@
+import json, struct
+
+def literal(data):
+    if isinstance(data,str): data=data.encode()
+    return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
+
+def flag(v): return str(v).lower()
+
+def array(lines,name,values):
+    n=max(1,len(values))
+    lines.append(f'var {name}: FixedArray[u32, {n}]=fixed_new()')
+    if values:
+        data=literal(struct.pack('<'+'I'*len(values),*values))
+        lines.extend([f'let {name}_le={data}',f'for i in 0..<{n}:',f'\t{name}[i]={name}_le.read_u32_le(i*4)'])
+    return name+'.as_slice()'+('' if values else '.take(0)')
+
+def case(row):
+    op,*args=row
+    lines=['facets fuel']
+    def check(expr,want):
+        lines.append(f'if {expr}!={flag(want)}: return false')
+    if op=='images':
+        label,a,*ans=args
+        lines.append('let kinds='+literal(a))
+        for name,want in zip(('images','native_views','vectors'),ans,strict=True):
+            check('cl_plan_uses_'+name+'(kinds)',want)
+    elif op=='features':
+        kinds,parents,bindings,n,f,s,ans=args
+        par=array(lines,'parents',parents)
+        bs=array(lines,'bindings',bindings)
+        lines.append('let kinds='+literal(kinds))
+        counts=f'faces: {n}, families: {f}, stacks: {s}'
+        for name,sub,want in zip(('paragraphs','color_scheme','accent_color','custom_fonts','font_typography','android_typography'),
+            [f'kinds:, parents: {par}',bs,bs,counts,counts+f', bindings: {bs}',counts+f', bindings: {bs}, kinds:, parents: {par}'],ans,strict=True):
+            check('cl_plan_uses_'+name+'('+sub+')',want)
+    elif op in ('font','tags'):
+        rows,pool,*ans=args
+        arr=array(lines,'rows',rows)
+        lines.append('let pool='+literal(pool))
+        if op=='tags':
+            for name,want in zip(['select','video'],ans,strict=True):
+                check('cl_plan_uses_'+name+'(rows: '+arr+', pool:)',want)
+        else:
+            expected=ans[0] or []
+            n=len(expected)
+            lines.append(f'var dst: FixedArray[u8, {max(32,n)}]=fixed_new()')
+            call=f'cl_serialize_custom_font_stacks(rows: {arr}, pool:, edit dst: dst.as_mut_slice()'
+            if n: check(call+f'.take_mut({n-1}))',4294967295)
+            check(call+')',n)
+            if n:
+                lines.append(f'return dst.as_slice().eq_at(0,{literal(expected)})')
+                return lines
+    elif op=='command':
+        name,argc,flags,sid,code=args
+        ends=array(lines,'ends',[0]*(sid+1)+[len(name)])
+        check(f'cl_scan_commands(ends: {ends}, text: {literal(name)}, code: {literal(code)})',sum(1<<i for i,x in enumerate(flags) if x))
+        check(f'cl_command(name: {literal(name)}, argc: {argc})',sum(1<<i for i,x in enumerate(flags) if x))
+    elif op=='bodies':
+        rows,pool,session,dev,result=args
+        spans=array(lines,'rows',rows)
+        expected=next(iter(result.values())).encode()
+        lines.extend([f'var order: FixedArray[u32, {max(1,len(rows)//2)}]=fixed_new()',
+                      f'var steps: FixedArray[u64, {max(1,2*len(pool))}]=fixed_new()',
+                      f'var dst: FixedArray[u8, {max(1024,len(expected))}]=fixed_new()'])
+        expr=f'cl_body_links(rows: {spans},pool: {literal(pool)},session: {flag(session)},development: {flag(dev)}, edit order: order.as_mut_slice(),edit steps: steps.as_mut_slice(), edit dst: dst.as_mut_slice()'
+        check(expr+'.take_mut(10))',2<<32)
+        check(expr+')',len(expected)+((1<<32) if 'Err' in result else 0))
+        lines.append(f'return dst.as_slice().eq_at(0,{literal(expected)})')
+        return lines
+    elif op=='nodes':
+        tabs,nodes,events,rows,ends,pool,flags,sites=args
+        n=array(lines,'nodes',nodes)
+        a=array(lines,'rows',rows)
+        e=array(lines,'ends',ends)
+        lines.extend(['let pool='+literal(pool),f'var marks: FixedArray[u32, {len(nodes)//7}]=fixed_new()', 'var sites: FixedArray[u32, 64]=fixed_new()'])
+        check(f'cl_nodes(tabs: {literal(tabs)}, nodes: {n}, rows: {a}, ends: {e}, pool:, edit marks: marks.as_mut_slice())',int(flags[0])+2*flags[1])
+        lines.append(f'let count=cl_refresh(nodes: {n}, rows: {a}, pool:, events: {literal(events)}, edit sites: sites.as_mut_slice())')
+        check('count',len(sites)//3)
+        check('(count!=0)',flags[2])
+        for i,x in enumerate(sites): check(f'sites[{i}]',x)
+    elif op=='product':
+        facts,data,mask,answer=args
+        fields=array(lines,'facts',facts)
+        check(f'as_u32(cl_masks({fields}))',mask)
+        lines.append(f'var buf: FixedArray[u8, {len(answer)}]=fixed_new()')
+        check(f'cl_data(f: {literal(data)}, edit dst: buf.as_mut_slice())',len(answer))
+        lines.append(f'return buf.as_slice().eq_at(0,{literal(answer)})')
+        return lines
+    elif op=='cli':
+        from cli import cli_case
+        return cli_case(*args,lines,array,literal,check)
+    elif op=='math':
+        row,answer,env=args
+        lines+=['var row: FixedArray[u64, 5]=fixed_new()','var dst: FixedArray[u8, 128]=fixed_new()']
+        for i,x in enumerate(row): lines.append(f'row[{i}]={x}')
+        check(f'cl_reads_env({literal([0,row[0]])})',env)
+        check(f'cl_format_op(row: row.as_slice(), edit dst: dst.as_mut_slice().take_mut({len(answer)-1}))',4294967295)
+        check('cl_format_op(row: row.as_slice(), edit dst: dst.as_mut_slice())',len(answer))
+        lines.append(f'return dst.as_slice().eq_at(0,{literal(answer)})')
+        return lines
+    elif op=='combine':
+        kind,size,fixed,root,added=args
+        lines.append('var dst: FixedArray[u32, 5]=fixed_new()')
+        check(f'cl_combine(kind: {kind}, fixed: {fixed}, size: {size}, edit dst: dst.as_mut_slice())',len(added))
+        if added: check('dst[0]',added[0][0])
+        if root is not None:
+            for i,w in enumerate(added[1][:3]+[root],1): check(f'dst[{i}]',w)
+    elif op=='units':
+        bits,scale,want=args
+        check(f'cl_units(bits: {bits}, scale: {scale})',4294967296 if want is None else want)
+    elif op=='placement':
+        (s,a),(e,b),ans=args
+        check(f'cl_grid_placement(start: {s}, a: {a}, end: {e}, b: {b})',2**64-1 if ans is None else ans[0]+(ans[1]<<32))
+    elif op=='tracks':
+        css,runs=args
+        n=sum(count for _,count in runs) if runs is not None else 4096
+        lines.append(f'var dst: FixedArray[u32, {max(5,n*5)}]=fixed_new()')
+        check(f'cl_tracks(s: {literal(css)}, edit dst: dst.as_mut_slice())',4294967295 if runs is None else n)
+        at=0
+        for row,count in (runs or []):
+            lines.append(f'for k in {at}..<{at+count}:')
+            for j,v in enumerate(row):lines.append(f'\tif dst[k*5+{j}]!={v}: return false')
+            at+=count
+    elif op=='clipboard':
+        module,named,shadowed,counts,answer=args
+        arities=array(lines,'counts',counts)
+        want=['None','Some(exact_core_plan::admit_clipboard::<false>)','Some(exact_core_plan::admit_clipboard::<true>)'].index(answer)
+        check(f'cl_clipboard_link(module: {flag(module)}, named: {flag(named)}, shadowed: {flag(shadowed)}, counts: {arities})',want)
+    elif op=='grant':
+        required,counts,manifest,result=args
+        arities=array(lines,'counts',counts)
+        if 'Ok' in result: want=int(result['Ok'])
+        else: want={'copyText takes one text argument':2,'copyText(text) requires the clipboard.write grant in app.json':3}[result['Err']]
+        check(f'cl_clipboard_writer(required: {flag(required)}, arities: {arities}, manifest: {literal(manifest)})',want)
+    elif op=='layers':
+        rows,offsets,pool,flags,ids,press,needed=args
+        ends=array(lines,'ends',offsets)
+        lines.append(f'var scratch: FixedArray[u32, {max(4,4*(len(rows)//3))}]=fixed_new()')
+        arr=array(lines,'rows',rows)
+        mask=sum(1<<i for i,x in enumerate(flags) if x)
+        lines.append('var dst: FixedArray[u32, 32]=fixed_new()')
+        check(f'cl_decode_layers(rows: {arr}, ends: {ends}, pool: {literal(pool)}, edit scratch: scratch.as_mut_slice(), edit ids: dst.as_mut_slice())',mask+(len(ids)<<32))
+        for i,x in enumerate(ids): check(f'dst[{i}]',x)
+        lines.append(f'let n=cl_press(rows: {arr}, ends: {ends}, pool: {literal(pool)}, edit ids: dst.as_mut_slice())')
+        check('n',len(press))
+        check('(n!=0)',needed)
+        for i,x in enumerate(press): check(f'dst[{i}]',x)
+    elif op=='layout':
+        flags,word=args
+        args=', '.join(k+': '+flag(v) for k,v in zip(['layout','flex','grid','columns','buttons','tier2'],flags,strict=True))
+        lines.append(f'var dst: FixedArray[u8, {len(word)}]=fixed_new()')
+        check('cl_layout_link('+args+', edit dst: dst.as_mut_slice().take_mut('+str(len(word)-1)+'))',4294967295)
+        check('cl_layout_link('+args+', edit dst: dst.as_mut_slice())',len(word))
+        lines.append(f'return dst.as_slice().eq_at(0,{literal(word)})')
+        return lines
+    elif op=='dev':
+        mask,tabs,accounts,want,separate,theme=args
+        lines.append(f'let result=cl_development(base: {mask}, tabs: {literal(tabs)}, accounts: {flag(accounts)})')
+        check('as_u32(result)',want)
+        check('((result&137438953472)!=0)',separate)
+        check('((result&274877906944)!=0)',theme)
+    elif op=='tier':
+        rows,pool,kinds,parents,explicit,answer=args
+        array(lines,'rows',rows)
+        par=array(lines,'parents',parents)
+        lines+=['let kinds='+literal(kinds),'let pool='+literal(pool),'var dst: FixedArray[u32, 128]=fixed_new()']
+        fields=f'edit rows: rows.as_mut_slice(), pool:, kinds:, parents: {par}'
+        end='edit sites: dst.as_mut_slice()'
+        check(f'cl_promotions_skipping({fields}, explicit: {flag(explicit)}, {end})',len(answer))
+        for i,x in enumerate(answer): check(f'dst[{i}]',x)
+        if not explicit:
+            check(f'cl_plan_needs_tier2_text({fields}, {end})',int(bool(answer)))
+    elif op=='dictionary':
+        key,word=args
+        lines.append('var dst: FixedArray[u8, 128]=fixed_new()')
+        check(f'cl_dictionary(id: {key}, edit dst: dst.as_mut_slice())',len(word))
+        lines.append(f'return dst.as_slice().eq_at(0,{literal(word)})')
+        return lines
+    else: raise ValueError(op)
+    return lines+['return true']
+
+def replay(root,only=None):
+    tests=[]
+    for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
+        groups={'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement'],'box_values.lsrk':['units'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+                'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard'],'commands.lsrk':['command'],'paint_values.lsrk':['layers']}
+        if only in groups and json.loads(line)[0] not in groups[only]: continue
+        body='\n\t'.join(case(json.loads(line)))
+        tests.append(f'@export_abi\npub fn test_cl_{len(tests)}() -> bool:\n\t{body}\n')
+    assert tests
+    private=(root/'oracle/refusals.lsrk').read_text()
+    if only:
+        private=''.join('@export_abi'+s for s in private.split('@export_abi')[1:] if ('test_cl_'+only.split('.')[0]+'_') in s)
+    return '\n'.join(tests)+'\n'+private,len(tests)+private.count('pub fn test_cl_')

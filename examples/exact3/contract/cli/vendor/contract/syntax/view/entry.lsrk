@@ -1,0 +1,42 @@
+fn cs_view_dispatch(op: u32, edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if op==1: return cs_p_parts_section(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==2: return cs_p_theme(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==3: return cs_p_color_profile(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==4: return cs_p_decoration(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==5: return cs_p_atom(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==6: return cs_p_keyframes_decl(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==7: return cs_p_part(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==8: return cs_p_state_part(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==9: return cs_p_parse_grouped_use_names(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==10: return cs_p_parse_source_target(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==11: return cs_p_parse_app_decl(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==12: return cs_p_parse_chrome_member(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==13: return cs_p_parse_query_member(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==14: return cs_p_parse_fragment_member(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if op==15: return cs_p_parse_data_decl(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  return CsResult(status: CS_OVERFLOW, value: op)
+
+// Only published lexer rows, scratch frames and packed name ranges from
+// this document are admissible. A failed loan cancels the entire frame.
+@export_abi
+pub fn cs_view_step(op, pos: u32, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f.len<32: return CsResult(status: CS_STACK_FULL, value: 0)
+  if tokens.len%11!=0 or pos>=tokens.len/11 or tokens[tokens.len-11]!=CS_T_EOF: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if cs_invalid_utf8(text)!=CS_NONE or cs_invalid_utf8(context)!=CS_NONE or cs_invalid_utf8(names)!=CS_NONE: return CsResult(status: CS_UTF8, value: 0)
+  var p=cs_p_init(tokens.len/11)
+  p.pos=pos
+  p.cst=f[6]
+  if f[0]==0: f[1]=pos
+  f[3]=0
+  f[4]=CS_NONE
+  let result=cs_view_dispatch(op:, edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  f[2]=p.pos
+  f[6]=p.cst
+  return result
+
+@export_abi
+pub fn cs_view_probe(op: u32, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  if tokens.len<22: return false
+  let p=cs_p_init(tokens.len/11)
+  if op==7: return cs_p_at_part(p:, tokens:, text:)
+  return cs_p_at_state(p:, tokens:, text:)

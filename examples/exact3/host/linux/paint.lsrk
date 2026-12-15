@@ -1,0 +1,104 @@
+const LX_GROUND: u32=0xffffffff
+const LX_INK: u32=0x000000ff
+const LX_DISABLED_GROUND: u32=0xccccccff
+const LX_DISABLED_INK: u32=0x999999ff
+const LX_SCRIM: u32=0xffffffbf
+
+@export_abi
+pub fn lx_opacity(parent: u32,opacity: f32) -> u32:
+  let one: f32=1.0
+  if opacity>one: return parent
+  let n=f64_to_f32(u32_to_f64(parent))
+  return lx_pixels(f32_to_bits(n*opacity))
+
+@export_abi
+pub fn lx_center(side: u32,length: f32) -> f32:
+  let two: f32=2.0
+  let half=(f64_to_f32(u32_to_f64(side))-length)/two
+  let zero: f32=0.0
+  if half>zero: return f32_from_bits(base_roundf(f32_to_bits(half)))
+  return zero
+
+@export_abi
+pub fn lx_progress(w: i32,value: u32) -> i32:
+  if value>=1000000: return w
+  return as_i32(as_i64(w)*as_i64(value)/1000000)
+
+@export_abi
+pub fn lx_left(x,w: i32,width,scale,alignment: u32) -> i32:
+  let spare=lx_positive(w-%as_i32(width*%scale))
+  if alignment==1: return x+%spare/2
+  if alignment==2: return x+%spare
+  return x
+
+@export_abi
+pub fn lx_control(disabled,ink: bool,alpha: u32) -> u32:
+  if disabled:
+    if ink: return lx_faded(rgba: LX_DISABLED_INK,alpha:)
+    return lx_faded(rgba: LX_DISABLED_GROUND,alpha:)
+  if ink: return lx_faded(rgba: LX_INK,alpha:)
+  return lx_faded(rgba: LX_GROUND,alpha:)
+
+@export_abi
+pub fn lx_caret(left,width,end: i32,caret: bool) -> i32:
+  if not caret: return left
+  return left-lx_positive(end+1-width)
+
+// A callback may accept a face but never changes whether it is a leaf.
+// Bits name draw-face, draw-text, publish-control, descend and scroll.
+@export_abi
+pub fn lx_paint_actions(role,text,delegated,reachable,inert,scrolls: bool) -> u32:
+  var actions: u32=0
+  if not delegated:
+    if role: actions=1
+    else if text: actions=2
+  if reachable and not inert: actions=actions|4
+  if not role:
+    actions=actions|8
+    if scrolls: actions=actions|16
+  return actions
+
+@export_abi
+pub fn lx_visible_node(covered,in_dialog,dialog: bool) -> bool:
+  return not covered and (in_dialog or not dialog)
+
+// Skip the heap when scene and paint order agree.
+@export_abi
+pub fn lx_children(ranks: Slice[u64],edit order: Slice[u32]) -> bool:
+  facets fuel
+  if order.len<ranks.len: return false
+  for i in 0..<ranks.len:
+    if i>0 and as_i64(ranks[i])<as_i64(ranks[i-1]):
+      return base_sort_signed(keys: ranks,edit p: order)
+    order[i]=i
+  return true
+
+// Return the number of printable bytes. Secure fields use one star per
+// scalar, even for combining marks and supplementary characters.
+@export_abi
+pub fn lx_display(value,placeholder: Slice[u8],secure: bool,edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if value.len==0:
+    if placeholder.len>dst.len or base_validate(placeholder)!=as_u64(placeholder.len): return 0xffffffff
+    for i in 0..<placeholder.len:
+      dst[i]=placeholder[i]
+    return placeholder.len
+  if value.len>dst.len or base_validate(value)!=as_u64(value.len): return 0xffffffff
+  if not secure:
+    for i in 0..<value.len:
+      dst[i]=value[i]
+    return value.len
+  var n: u32=0
+  for i in 0..<value.len:
+    if (value[i]&192)!=128:
+      dst[n]=42
+      n+=1
+  return n
+
+@export_abi
+pub fn lx_round_edge(bits: u32) -> i32:
+  return lx_round(f32_from_bits(bits))
+
+@export_abi
+pub fn lx_paint_offset(offset,port,content: f32) -> f32:
+  return lx_scroll(wanted: offset,most: lx_maximum(port:,content:))

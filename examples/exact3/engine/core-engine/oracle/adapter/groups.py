@@ -28,6 +28,8 @@ def state(src):
             cwd='state', text=True, input=path.read_text())
         assert 'state_k::' in code
         if file == 'clock_arm':
+            # Clock-floor reads borrow the ring in logical grant order.
+            code = code.replace('for item in &self.queue {', 'for item in self.queue.iter() {')
             code = code.replace('use exact_core_plan::MAX_CLOCK;\n', '')
             code = replace(code, 'queue[4+i*10]=i as u64+1;',
                            'queue[4+i*10]=self.queue.at(i as u32).unwrap() as u64+1;')

@@ -253,3 +253,51 @@ pub fn vim_size(width,height: f64) -> u64:
 @export_abi
 pub fn vim_key(seq,last: i64, chord: Slice[u8]) -> bool:
 	return seq>last and chord.len>0
+
+// Request the external reducer once. A reply is either a valid record,
+// a malformed value, or a fault. Only a record publishes modal fields
+// and runs intents. A cancelled call discards the whole reply.
+@export_abi
+pub fn vim_reducer(step,fields: u32,ok,cancel: bool) -> u32:
+	if cancel: return 6
+	if step==0: return 1
+	if step==1:
+		if not ok: return 4
+		if fields<3: return 3
+		return 2
+	return 5
+
+@export_abi
+pub fn vim_intent(kind: Slice[u8],fields: u32) -> u32:
+	facets no_gc, fuel
+	if fields<10: return 0
+	return vim_step(kind:)
+
+@export_abi
+pub fn vim_position(op,r,c,mr,mc: u32) -> u64:
+	if op==3: return (as_u64(mr)<<32)|as_u64(mc)
+	if op==2 or op==6: return as_u64(r+1)<<32
+	if op==7: return as_u64(r)<<32
+	return (as_u64(r)<<32)|as_u64(c)
+
+@export_abi
+pub fn vim_dispatch(src: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return vim_equal(s: src,t: b"frame")
+
+@export_abi
+pub fn vim_fault(status: u32,prefix,reason: Slice[u8],edit b: Slice[u8]) -> u32:
+	var w=VimWriter(pos: 0,failed: false)
+	if status==3:
+		let _=vim_raw(edit b:,edit w:,s: b"[js:runtime] malformed reducer reply")
+	else if status==4:
+		let _=vim_raw(edit b:,edit w:,s: prefix)
+		let _=vim_raw(edit b:,edit w:,s: b" reducer fault: ")
+		let _=vim_raw(edit b:,edit w:,s: reason)
+		let _=vim_raw(edit b:,edit w:,s: b" (buffer preserved)")
+	else:
+		let _=vim_raw(edit b:,edit w:,s: b"unknown vim source `")
+		let _=vim_raw(edit b:,edit w:,s: reason)
+		let _=vim_tag(edit b:,edit w:,v: 96)
+	if w.failed: return 0
+	return w.pos

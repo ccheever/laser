@@ -4,12 +4,12 @@ def pieces(src,name,*spans):
     s=(src/(name+'.rs')).read_text()
     return '\n'.join(s[s.index(a):s.index(b,s.index(a)) if b else None] for a,b in spans)
 
-def harvest(lower,work,oracle,target,run,tree):
+def artifacts(tree,run,log):
     cmd=['cargo','build','--offline','--locked','--message-format=json','-p','contract-lower']
-    crates=['contract_lower','exact_kernel_style','contract_syntax','exact_plan','exact_svg_file','sha2','exact_forma','serde_json','exact_num']
+    crates=['contract_analyze','contract_types','contract_lower','exact_kernel_style','contract_syntax','exact_plan','exact_svg_file','sha2','exact_forma','serde_json','exact_num']
     libs={}
     libdirs=set()
-    for entry in run(*cmd,cwd=tree,log='oracle_build').splitlines():
+    for entry in run(*cmd,cwd=tree,log=log).splitlines():
         if not entry.startswith('{'): continue
         row=json.loads(entry)
         if row['reason']=='compiler-artifact':
@@ -24,11 +24,29 @@ def harvest(lower,work,oracle,target,run,tree):
             candidate=Path(row['out_dir'])/'schema.rs'
             if candidate.exists() and 'pub fn symbol_role(' in candidate.read_text():
                 schema=candidate
+    deps=['-Ldependency='+str(p) for p in sorted(libdirs)]
+    for c in crates: deps.extend(['--extern',f'{c}={libs[c]}'])
+    return deps,vocab,schema
+
+def runtime(tree,work,oracle,run,log):
+    deps,_,_=artifacts(tree,run,log+'_build')
+    d=work/'runtime'
+    d.mkdir(exist_ok=True)
+    (d/'assets').mkdir(exist_ok=True)
+    fixture=json.loads((tree/'contract/lower/tests/fixtures/sounds.json').read_text())[0]
+    (d/'assets/good.wav').write_bytes(bytes.fromhex(fixture['hex']))
+    run('rustc','--edition=2024',oracle/'runtime.rs',*deps,'-Lnative=.', '-o',log,log=log+'_compile')
+    out=run('./'+log,log=log)
+    assert out.count('lower ')==13 and out.count('icon ')==6 and 'Ok([' in out and 'Err([' in out
+    assert out.count('confined ')==3 and 'confined app.json true' in out
+    assert 'is 10.0 s' in out and 'is 11.0 s' in out and out.count('Ok([')==5
+    return out
+
+def harvest(lower,work,oracle,target,run,tree):
+    deps,vocab,schema=artifacts(tree,run,'oracle_build')
     aliases=re.findall(r'^"([^"]+)" => Some\("',schema.read_text().split('pub fn symbol_role(')[1].split('_ => None')[0],re.M)
     assert len(aliases)==228
     (work/'roles.txt').write_text('\n'.join(aliases))
-    deps=['-Ldependency='+str(p) for p in sorted(libdirs)]
-    for c in crates: deps.extend(['--extern',f'{c}={libs[c]}'])
     shutil.copy(oracle/'harvest.rs',work)
     for name in ['images','color_profile']:
         shutil.copy(lower/(name+'.rs'),work)
@@ -39,7 +57,7 @@ def harvest(lower,work,oracle,target,run,tree):
 pub fn sniff(b:&[u8])->bool { raster(b) }
 pub fn observe(s:&str){
     let error=refusal("image source",s,Span::default()).map(|e|e.message).unwrap_or_default();
-    let offset=svg_path(s).map_or(u32::MAX,|p|(s.len()-p.len()) as u32);
+    let offset=svg_path(s).map_or(u32::MAX,|p|u32::try_from(s.len()-p.len()).unwrap());
     println!("path\\t{}\\t{}\\t{}\\t{}\\t{}",hex(s.as_bytes()),is_outside(s),offset,hex(error.as_bytes()),exact_plan::is_portable_asset_path(s));
 }''')
     (work/'fonts.rs').write_text((oracle/'fonts.rs').read_text()+pieces(lower,'fonts',('use super::*;','    /// The declared families'))+'}\n'+pieces(lower,'fonts',('fn join_pinned_weights',None)))
@@ -85,7 +103,7 @@ pub fn observe(s:&str){
     run('rustc','--edition=2024','--test','svg.rs',*deps,log='svg_compile')
     output=run('./svg','--nocapture','--test-threads=1',log='svg_harvest')
     rows=re.findall(r'svg\t[^\n]+',output)
-    assert len(rows)==97
+    assert len(rows)==101
     body,tests=(lower/'icons/confined.rs').read_text().split('#[cfg(all(test, unix))]',1)
     (work/'reference.rs').write_text(body)
     (work/'confined.rs').write_text((oracle/'confined.rs').read_text()+tests)

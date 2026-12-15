@@ -1,79 +1,504 @@
 file	line	class	was	became	result	seconds	source
+common.lsrk	5	1	b	true	refused	2	if b: return 1
+common.lsrk	5	1	b	false	refused	3	if b: return 1
+common.lsrk	10	1	>	>=	refused	2	if pos>dst.len or s.len>dst.len-pos: return CP_DISPLAY_NONE
+common.lsrk	10	1	pos>dst.len or s.len>dst.len-pos	true	refused	3	if pos>dst.len or s.len>dst.len-pos: return CP_DISPLAY_NONE
+common.lsrk	10	1	>	>=	refused	2	if pos>dst.len or s.len>dst.len-pos: return CP_DISPLAY_NONE
+common.lsrk	10	1	or	and	refused	3	if pos>dst.len or s.len>dst.len-pos: return CP_DISPLAY_NONE
 common.lsrk	10	1	pos>dst.len or s.len>dst.len-pos	false	refused	2	if pos>dst.len or s.len>dst.len-pos: return CP_DISPLAY_NONE
-common.lsrk	17	1	false	true	refused	2	let end=base_padded(x: as_u64(x), hex: false, upper: false, width: 0, at: pos, edit dst:)
-common.lsrk	23	1	lo>hi or hi>s.len	true	refused	2	if lo>hi or hi>s.len: return false
-common.lsrk	27	1	false	true	refused	2	if lo>hi or hi>s.len or hi-lo!=word.len: return false
-common.lsrk	31	1	expr.len!=6 or expr[0]!=op or expr[5]!=40	true	refused	2	if expr.len!=6 or expr[0]!=op or expr[5]!=40: return CP_DISPLAY_NONE
-common.lsrk	31	1	!=	==	refused	2	if expr.len!=6 or expr[0]!=op or expr[5]!=40: return CP_DISPLAY_NONE
+common.lsrk	11	1	<	<=	refused	0	for i in 0..<s.len:
+common.lsrk	17	1	false	true	SURVIVED	2	let end=base_padded(x: as_u64(x), hex: false, upper: false, width: 0, at: pos, edit dst:)
+common.lsrk	17	1	false	true	refused	3	let end=base_padded(x: as_u64(x), hex: false, upper: false, width: 0, at: pos, edit dst:)
+common.lsrk	18	1	end<0	false	SURVIVED	3	if end<0: return CP_DISPLAY_NONE
+common.lsrk	18	1	end<0	true	refused	2	if end<0: return CP_DISPLAY_NONE
+common.lsrk	18	1	<	<=	SURVIVED	2	if end<0: return CP_DISPLAY_NONE
+common.lsrk	23	1	>	>=	refused	3	if lo>hi or hi>s.len: return false
+common.lsrk	23	1	lo>hi or hi>s.len	true	refused	3	if lo>hi or hi>s.len: return false
+common.lsrk	23	1	lo>hi or hi>s.len	false	refused	3	if lo>hi or hi>s.len: return false
+common.lsrk	23	1	>	>=	refused	3	if lo>hi or hi>s.len: return false
+common.lsrk	23	1	false	true	refused	3	if lo>hi or hi>s.len: return false
+common.lsrk	23	1	or	and	refused	3	if lo>hi or hi>s.len: return false
+common.lsrk	24	1	==	!=	refused	3	return base_validate(s.tail(lo).take(hi-lo))==as_u64(hi-lo)
+common.lsrk	28	1	!=	==	refused	3	if lo>hi or hi>s.len or hi-lo!=word.len: return false
+common.lsrk	28	1	or	and	refused	2	if lo>hi or hi>s.len or hi-lo!=word.len: return false
+common.lsrk	28	1	false	true	refused	2	if lo>hi or hi>s.len or hi-lo!=word.len: return false
+common.lsrk	28	1	or	and	refused	3	if lo>hi or hi>s.len or hi-lo!=word.len: return false
+common.lsrk	28	1	>	>=	refused	3	if lo>hi or hi>s.len or hi-lo!=word.len: return false
+common.lsrk	28	1	lo>hi or hi>s.len or hi-lo!=word.len	true	refused	3	if lo>hi or hi>s.len or hi-lo!=word.len: return false
+common.lsrk	28	1	>	>=	refused	3	if lo>hi or hi>s.len or hi-lo!=word.len: return false
+common.lsrk	28	1	lo>hi or hi>s.len or hi-lo!=word.len	false	refused	2	if lo>hi or hi>s.len or hi-lo!=word.len: return false
+common.lsrk	30	1	!=	==	refused	3	if s[lo+i]!=word[i]: return false
+common.lsrk	30	1	s[lo+i]!=word[i]	false	refused	2	if s[lo+i]!=word[i]: return false
+common.lsrk	30	1	s[lo+i]!=word[i]	true	refused	2	if s[lo+i]!=word[i]: return false
+common.lsrk	30	1	false	true	refused	3	if s[lo+i]!=word[i]: return false
+common.lsrk	31	1	true	false	refused	3	return true
+common.lsrk	34	1	!=	==	refused	2	if expr.len!=6 or expr[0]!=op or expr[5]!=40: return CP_DISPLAY_NONE
+common.lsrk	34	1	or	and	refused	2	if expr.len!=6 or expr[0]!=op or expr[5]!=40: return CP_DISPLAY_NONE
+common.lsrk	34	1	expr.len!=6 or expr[0]!=op or expr[5]!=40	true	refused	3	if expr.len!=6 or expr[0]!=op or expr[5]!=40: return CP_DISPLAY_NONE
+common.lsrk	34	1	expr.len!=6 or expr[0]!=op or expr[5]!=40	false	refused	2	if expr.len!=6 or expr[0]!=op or expr[5]!=40: return CP_DISPLAY_NONE
+common.lsrk	34	1	or	and	refused	3	if expr.len!=6 or expr[0]!=op or expr[5]!=40: return CP_DISPLAY_NONE
+common.lsrk	34	1	!=	==	refused	3	if expr.len!=6 or expr[0]!=op or expr[5]!=40: return CP_DISPLAY_NONE
+common.lsrk	34	1	!=	==	refused	3	if expr.len!=6 or expr[0]!=op or expr[5]!=40: return CP_DISPLAY_NONE
+tier2.lsrk	4	1	or	and	refused	2	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	1	or	and	refused	3	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
 tier2.lsrk	4	1	or	and	refused	2	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
 tier2.lsrk	4	1	or	and	refused	2	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
-tier2.lsrk	4	1	or	and	refused	2	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
-tier2.lsrk	4	1	or	and	refused	2	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
-tier2.lsrk	4	1	==	!=	refused	2	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
 tier2.lsrk	4	1	==	!=	refused	3	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
-promotions.lsrk	20	1	kind==2	true	refused	4	if kind==2: width=2
-promotions.lsrk	23	1	==	!=	refused	3	if kind==5 and cp_display_string(rows:, pool:, id: expr.read_u32_le(pos), word:): return true
-promotions.lsrk	34	1	and	or	refused	4	if inline_box and ((id>=6 and id<=13) or (id>=43 and id<=46)): return 256
+tier2.lsrk	4	1	==	!=	refused	3	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	1	==	!=	refused	2	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	1	==	!=	refused	2	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	1	==	!=	refused	4	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	1	or	and	refused	4	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	1	==	!=	refused	3	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	3	67	68	refused	3	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	3	87	86	refused	3	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	3	94	95	refused	3	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	3	93	92	refused	3	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	3	93	94	refused	3	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	3	87	88	refused	2	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	3	94	93	refused	2	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	3	92	93	refused	3	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	3	204	205	refused	3	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	3	92	91	refused	2	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	3	204	203	refused	2	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+tier2.lsrk	4	3	67	66	refused	2	return id==204 or id==67 or id==87 or id==92 or id==93 or id==94
+promotions.lsrk	5	1	>=	>	refused	2	if id>=rows[0]: return false
+promotions.lsrk	5	1	id>=rows[0]	false	refused	2	if id>=rows[0]: return false
+promotions.lsrk	11	1	pos<expr.len	false	refused	2	while pos<expr.len:
+promotions.lsrk	13	1	>=	>	refused	2	if base>=PLAN_CODE_LAYOUT.len: return false
+promotions.lsrk	20	1	kind==2	true	refused	2	if kind==2: width=2
+promotions.lsrk	20	1	kind==2	false	refused	2	if kind==2: width=2
+promotions.lsrk	21	1	kind==4	true	refused	2	if kind==4: width=8
+promotions.lsrk	22	1	>	>=	refused	2	if width>expr.len-pos: return false
+promotions.lsrk	22	1	false	true	refused	2	if width>expr.len-pos: return false
+promotions.lsrk	23	1	==	!=	refused	2	if kind==5 and cp_display_string(rows:, pool:, id: expr.read_u32_le(pos), word:): return true
+promotions.lsrk	30	1	and	or	refused	2	"if id==87 and node_type!=5 and cp_display_string(rows:, pool:, id: literal, word: b""anywhere""): return 343"
+promotions.lsrk	30	1	"id==87 and node_type!=5 and cp_display_string(rows:, pool:, id: literal, word: b""anywhere"")"	false	refused	2	"if id==87 and node_type!=5 and cp_display_string(rows:, pool:, id: literal, word: b""anywhere""): return 343"
+promotions.lsrk	30	1	"id==87 and node_type!=5 and cp_display_string(rows:, pool:, id: literal, word: b""anywhere"")"	true	refused	2	"if id==87 and node_type!=5 and cp_display_string(rows:, pool:, id: literal, word: b""anywhere""): return 343"
+promotions.lsrk	30	1	and	or	refused	2	"if id==87 and node_type!=5 and cp_display_string(rows:, pool:, id: literal, word: b""anywhere""): return 343"
+promotions.lsrk	30	1	==	!=	refused	2	"if id==87 and node_type!=5 and cp_display_string(rows:, pool:, id: literal, word: b""anywhere""): return 343"
+promotions.lsrk	31	1	"id==204 and not cp_display_string(rows:, pool:, id: literal, word: b""auto"")"	true	refused	2	"if id==204 and not cp_display_string(rows:, pool:, id: literal, word: b""auto""): return 460"
+promotions.lsrk	31	1	==	!=	refused	2	"if id==204 and not cp_display_string(rows:, pool:, id: literal, word: b""auto""): return 460"
+promotions.lsrk	32	1	>=	>	refused	2	if id>=92 and id<=94: return 256+id
+promotions.lsrk	33	1	==	!=	refused	2	"if id==68 and cp_display_pushes(rows:, pool:, expr:, word: b""justify""): return 324"
+promotions.lsrk	33	1	"id==68 and cp_display_pushes(rows:, pool:, expr:, word: b""justify"")"	true	refused	2	"if id==68 and cp_display_pushes(rows:, pool:, expr:, word: b""justify""): return 324"
+promotions.lsrk	34	1	and	or	refused	2	if inline_box and ((id>=6 and id<=13) or (id>=43 and id<=46)): return 256
+promotions.lsrk	34	1	>=	>	refused	2	if inline_box and ((id>=6 and id<=13) or (id>=43 and id<=46)): return 256
+promotions.lsrk	34	1	inline_box and ((id>=6 and id<=13) or (id>=43 and id<=46))	true	refused	2	if inline_box and ((id>=6 and id<=13) or (id>=43 and id<=46)): return 256
+promotions.lsrk	34	1	and	or	refused	2	if inline_box and ((id>=6 and id<=13) or (id>=43 and id<=46)): return 256
+promotions.lsrk	39	1	!=	==	refused	2	if rows.len<3 or rows[0]>rows.len-3 or rows[2]!=0: return CP_DISPLAY_NONE
+promotions.lsrk	47	1	rows.len-pos<3	true	refused	1	if rows.len-pos<3: return CP_DISPLAY_NONE
 promotions.lsrk	52	1	>	>=	refused	2	if typ>255 or skip>1 or n>(rows.len-pos)/4: return CP_DISPLAY_NONE
-promotions.lsrk	61	1	>	>=	refused	4	if rows[at]>1 or rows[at+1]>65535 or lo<rows[strings+2] or hi<lo or hi>pool.len: return CP_DISPLAY_NONE
-promotions.lsrk	79	1	pos!=rows.len	false	refused	3	if pos!=rows.len: return CP_DISPLAY_NONE
-diagnostic.lsrk	9	1	==	!=	refused	4	"if id==94: return cp_display_append(edit dst:, pos: 0, s: b""shape_margin"")"
-diagnostic.lsrk	12	1	id==7	false	refused	3	"if id==7: return cp_display_append(edit dst:, pos: 0, s: b""padding_right"")"
-diagnostic.lsrk	12	1	id==7	true	refused	3	"if id==7: return cp_display_append(edit dst:, pos: 0, s: b""padding_right"")"
-diagnostic.lsrk	23	1	id==343	false	refused	3	"if id==343: return cp_display_append(edit dst:, pos: 0, s: b""CSS overflow-wrap: anywhere (min-content and line breaks)"")"
-diagnostic.lsrk	24	1	==	!=	refused	3	"if id==460: return cp_display_append(edit dst:, pos: 0, s: b""CSS text-wrap: balance"")"
-diagnostic.lsrk	45	1	i!=0	true	refused	3	"if i!=0: pos=cp_display_append(edit dst:, pos:, s: b"", "")"
+promotions.lsrk	52	1	>	>=	refused	2	if typ>255 or skip>1 or n>(rows.len-pos)/4: return CP_DISPLAY_NONE
+promotions.lsrk	52	1	or	and	refused	2	if typ>255 or skip>1 or n>(rows.len-pos)/4: return CP_DISPLAY_NONE
+promotions.lsrk	55	1	not needs and skip==1	false	refused	2	if not needs and skip==1: continue
+promotions.lsrk	61	1	>	>=	refused	2	if rows[at]>1 or rows[at+1]>65535 or lo<rows[strings+2] or hi<lo or hi>pool.len: return CP_DISPLAY_NONE
+promotions.lsrk	61	1	>	>=	refused	2	if rows[at]>1 or rows[at+1]>65535 or lo<rows[strings+2] or hi<lo or hi>pool.len: return CP_DISPLAY_NONE
+promotions.lsrk	61	1	<	<=	refused	2	if rows[at]>1 or rows[at+1]>65535 or lo<rows[strings+2] or hi<lo or hi>pool.len: return CP_DISPLAY_NONE
+promotions.lsrk	62	1	rows[at]==1 and rows[at+1]==31 and not inline_box	true	refused	2	if rows[at]==1 and rows[at+1]==31 and not inline_box:
+promotions.lsrk	62	1	==	!=	refused	2	if rows[at]==1 and rows[at+1]==31 and not inline_box:
+promotions.lsrk	62	1	==	!=	refused	2	if rows[at]==1 and rows[at+1]==31 and not inline_box:
+promotions.lsrk	72	1	needs	true	refused	2	if needs: return 1
+promotions.lsrk	73	1	sites.len-used<3	true	refused	2	if sites.len-used<3: return CP_DISPLAY_NONE
+promotions.lsrk	79	1	pos!=rows.len	false	refused	2	if pos!=rows.len: return CP_DISPLAY_NONE
+promotions.lsrk	79	1	!=	==	refused	2	if pos!=rows.len: return CP_DISPLAY_NONE
+diagnostic.lsrk	5	1	id==87	true	refused	2	"if id==87: return cp_display_append(edit dst:, pos: 0, s: b""overflow_wrap"")"
+diagnostic.lsrk	8	1	id==93	false	refused	2	"if id==93: return cp_display_append(edit dst:, pos: 0, s: b""shape_outside"")"
+diagnostic.lsrk	8	1	id==93	true	refused	2	"if id==93: return cp_display_append(edit dst:, pos: 0, s: b""shape_outside"")"
+diagnostic.lsrk	9	1	==	!=	refused	3	"if id==94: return cp_display_append(edit dst:, pos: 0, s: b""shape_margin"")"
+diagnostic.lsrk	9	1	id==94	true	refused	2	"if id==94: return cp_display_append(edit dst:, pos: 0, s: b""shape_margin"")"
+diagnostic.lsrk	9	1	id==94	false	refused	2	"if id==94: return cp_display_append(edit dst:, pos: 0, s: b""shape_margin"")"
+diagnostic.lsrk	10	1	==	!=	refused	2	"if id==68: return cp_display_append(edit dst:, pos: 0, s: b""text_align"")"
+diagnostic.lsrk	10	1	id==68	false	refused	2	"if id==68: return cp_display_append(edit dst:, pos: 0, s: b""text_align"")"
+diagnostic.lsrk	11	1	id==6	true	refused	2	"if id==6: return cp_display_append(edit dst:, pos: 0, s: b""padding_top"")"
+diagnostic.lsrk	11	1	==	!=	refused	2	"if id==6: return cp_display_append(edit dst:, pos: 0, s: b""padding_top"")"
+diagnostic.lsrk	12	1	id==7	false	refused	2	"if id==7: return cp_display_append(edit dst:, pos: 0, s: b""padding_right"")"
+diagnostic.lsrk	12	1	id==7	true	refused	2	"if id==7: return cp_display_append(edit dst:, pos: 0, s: b""padding_right"")"
+diagnostic.lsrk	12	1	==	!=	refused	2	"if id==7: return cp_display_append(edit dst:, pos: 0, s: b""padding_right"")"
+diagnostic.lsrk	13	1	id==8	false	refused	2	"if id==8: return cp_display_append(edit dst:, pos: 0, s: b""padding_bottom"")"
+diagnostic.lsrk	14	1	==	!=	refused	2	"if id==9: return cp_display_append(edit dst:, pos: 0, s: b""padding_left"")"
+diagnostic.lsrk	15	1	==	!=	refused	2	"if id==10: return cp_display_append(edit dst:, pos: 0, s: b""margin_top"")"
+diagnostic.lsrk	15	1	id==10	false	refused	2	"if id==10: return cp_display_append(edit dst:, pos: 0, s: b""margin_top"")"
+diagnostic.lsrk	15	1	id==10	true	refused	2	"if id==10: return cp_display_append(edit dst:, pos: 0, s: b""margin_top"")"
+diagnostic.lsrk	16	1	==	!=	refused	2	"if id==11: return cp_display_append(edit dst:, pos: 0, s: b""margin_right"")"
+diagnostic.lsrk	17	1	id==12	true	refused	2	"if id==12: return cp_display_append(edit dst:, pos: 0, s: b""margin_bottom"")"
+diagnostic.lsrk	19	1	id==43	true	refused	2	"if id==43: return cp_display_append(edit dst:, pos: 0, s: b""border_width_top"")"
+diagnostic.lsrk	21	1	==	!=	refused	2	"if id==45: return cp_display_append(edit dst:, pos: 0, s: b""border_width_bottom"")"
+diagnostic.lsrk	22	1	id==46	true	refused	2	"if id==46: return cp_display_append(edit dst:, pos: 0, s: b""border_width_left"")"
+diagnostic.lsrk	22	1	id==46	false	refused	2	"if id==46: return cp_display_append(edit dst:, pos: 0, s: b""border_width_left"")"
+diagnostic.lsrk	23	1	id==343	false	refused	2	"if id==343: return cp_display_append(edit dst:, pos: 0, s: b""CSS overflow-wrap: anywhere (min-content and line breaks)"")"
+diagnostic.lsrk	24	1	==	!=	refused	2	"if id==460: return cp_display_append(edit dst:, pos: 0, s: b""CSS text-wrap: balance"")"
+diagnostic.lsrk	25	1	==	!=	refused	2	"if id==348: return cp_display_append(edit dst:, pos: 0, s: b""CSS exclusions wrap-flow"")"
+diagnostic.lsrk	25	1	id==348	true	refused	2	"if id==348: return cp_display_append(edit dst:, pos: 0, s: b""CSS exclusions wrap-flow"")"
+diagnostic.lsrk	25	1	id==348	false	refused	2	"if id==348: return cp_display_append(edit dst:, pos: 0, s: b""CSS exclusions wrap-flow"")"
+diagnostic.lsrk	26	1	==	!=	refused	2	"if id==349: return cp_display_append(edit dst:, pos: 0, s: b""CSS shapes shape-outside"")"
+diagnostic.lsrk	27	1	id==350	true	refused	2	"if id==350: return cp_display_append(edit dst:, pos: 0, s: b""CSS shapes shape-margin"")"
+diagnostic.lsrk	28	1	id==324	true	refused	2	"if id==324: return cp_display_append(edit dst:, pos: 0, s: b""CSS text-align: justify"")"
+diagnostic.lsrk	28	1	==	!=	refused	2	"if id==324: return cp_display_append(edit dst:, pos: 0, s: b""CSS text-align: justify"")"
+diagnostic.lsrk	28	1	id==324	false	refused	2	"if id==324: return cp_display_append(edit dst:, pos: 0, s: b""CSS text-align: justify"")"
+diagnostic.lsrk	36	1	!=	==	refused	2	if rows.len%3!=0: return CP_DISPLAY_NONE
+diagnostic.lsrk	43	1	not cp_display_text(s: text, lo: start, hi: mid)	false	refused	2	if not cp_display_text(s: text, lo: start, hi: mid): return CP_DISPLAY_NONE
+diagnostic.lsrk	44	1	not cp_display_text(s: text, lo: mid, hi: end)	false	refused	2	if not cp_display_text(s: text, lo: mid, hi: end): return CP_DISPLAY_NONE
+diagnostic.lsrk	44	1	not cp_display_text(s: text, lo: mid, hi: end)	true	refused	2	if not cp_display_text(s: text, lo: mid, hi: end): return CP_DISPLAY_NONE
+diagnostic.lsrk	45	1	i!=0	true	refused	2	"if i!=0: pos=cp_display_append(edit dst:, pos:, s: b"", "")"
+diagnostic.lsrk	45	1	i!=0	false	refused	2	"if i!=0: pos=cp_display_append(edit dst:, pos:, s: b"", "")"
 frames.lsrk	16	1	>	>=	refused	2	if a.len<11 or a[0]>1 or a[2]>(a.len-11)/5: return false
+frames.lsrk	16	1	>	>=	refused	2	if a.len<11 or a[0]>1 or a[2]>(a.len-11)/5: return false
+frames.lsrk	16	1	false	true	refused	1	if a.len<11 or a[0]>1 or a[2]>(a.len-11)/5: return false
+frames.lsrk	18	1	>	>=	refused	2	if a[3]>(a.len-base-3)/4: return false
+frames.lsrk	22	1	>	>=	refused	2	if not cp_display_owner(a:, id: a[at]) or a[at+1]>2 or a[at+2]>=arms or a[at+3]>1 or a[at+4]>1: return false
+frames.lsrk	22	1	or	and	refused	1	if not cp_display_owner(a:, id: a[at]) or a[at+1]>2 or a[at+2]>=arms or a[at+3]>1 or a[at+4]>1: return false
+frames.lsrk	26	1	a[at]>=arms or a[at+1]>1 or not cp_display_owner(a:, id: a[at+2]) or not cp_display_owner(a:, id: a[at+3])	false	refused	2	if a[at]>=arms or a[at+1]>1 or not cp_display_owner(a:, id: a[at+2]) or not cp_display_owner(a:, id: a[at+3]): return false
+frames.lsrk	26	1	or	and	refused	2	if a[at]>=arms or a[at+1]>1 or not cp_display_owner(a:, id: a[at+2]) or not cp_display_owner(a:, id: a[at+3]): return false
+frames.lsrk	26	1	or	and	refused	2	if a[at]>=arms or a[at+1]>1 or not cp_display_owner(a:, id: a[at+2]) or not cp_display_owner(a:, id: a[at+3]): return false
 frames.lsrk	45	1	steps>256 and (a[0]==1 or mode!=1)	false	refused	2	if steps>256 and (a[0]==1 or mode!=1): return 0
+frames.lsrk	50	1	fills	false	refused	2	if fills:
+frames.lsrk	53	1	!=	==	refused	2	if a[c+2]!=arm: continue
+frames.lsrk	54	1	!=	==	refused	1	if a[at+4]!=0: return 0
+frames.lsrk	56	1	not found	true	refused	1	if not found:
 frames.lsrk	60	1	mode==0	false	refused	2	if mode==0: return 0
 frames.lsrk	70	1	or	and	refused	2	if end>w.len or w.len-end<3: return CP_DISPLAY_MORE
+frames.lsrk	70	1	end>w.len or w.len-end<3	true	refused	2	if end>w.len or w.len-end<3: return CP_DISPLAY_MORE
+frames.lsrk	70	1	<	<=	refused	2	if end>w.len or w.len-end<3: return CP_DISPLAY_MORE
+frames.lsrk	70	1	end>w.len or w.len-end<3	false	refused	2	if end>w.len or w.len-end<3: return CP_DISPLAY_MORE
+frames.lsrk	75	1	found	false	refused	1	if found:
+frames.lsrk	76	1	true	false	refused	2	across=true
+frames.lsrk	79	1	or	and	refused	1	if (mode<10 and arm!=target) or (mode>=10 and level!=target):
+frames.lsrk	79	1	(mode<10 and arm!=target) or (mode>=10 and level!=target)	false	refused	1	if (mode<10 and arm!=target) or (mode>=10 and level!=target):
+frames.lsrk	79	1	<	<=	refused	2	if (mode<10 and arm!=target) or (mode>=10 and level!=target):
 frames.lsrk	82	1	level>a[2] and not fills	true	refused	1	if level>a[2] and not fills: return 0
+frames.lsrk	82	1	not	(removed)	refused	2	if level>a[2] and not fills: return 0
+frames.lsrk	82	1	>	>=	refused	2	if level>a[2] and not fills: return 0
+frames.lsrk	85	1	mode>=10	true	refused	2	if mode>=10:
 frames.lsrk	86	1	==	!=	refused	2	if a[0]==1 and a[at+3]==1: return 0
-scope.lsrk	23	1	>	>=	refused	4	if a[6]>room-vars or a[7]>a.len-cp_display_arg_base(a)-4*a[6]-3: return false
+frames.lsrk	86	1	a[0]==1 and a[at+3]==1	false	refused	1	if a[0]==1 and a[at+3]==1: return 0
+frames.lsrk	87	1	==	!=	refused	2	if mode==11:
+frames.lsrk	87	1	mode==11	true	refused	1	if mode==11:
+frames.lsrk	88	1	a[at+1]!=1 or a[at+2]!=arm	true	refused	2	if a[at+1]!=1 or a[at+2]!=arm: return 0
+frames.lsrk	88	1	or	and	refused	2	if a[at+1]!=1 or a[at+2]!=arm: return 0
+frames.lsrk	100	1	not	(removed)	refused	2	if not cp_display_frames_valid(a): return CP_DISPLAY_NONE
+frames.lsrk	100	1	not cp_display_frames_valid(a)	true	refused	2	if not cp_display_frames_valid(a): return CP_DISPLAY_NONE
+frames.lsrk	104	1	a[0]==1	false	refused	2	if a[0]==1:
+frames.lsrk	108	1	a[c]==owner and a[c+1]==0	false	refused	2	if a[c]==owner and a[c+1]==0: return 0
+frames.lsrk	113	1	not cp_display_frames_valid(a)	false	refused	2	if not cp_display_frames_valid(a): return CP_DISPLAY_NONE
+frames.lsrk	115	1	!=	==	refused	2	if op!=10 and op!=11 and op!=47: return CP_DISPLAY_NONE
+scope.lsrk	14	1	>=	>	SURVIVED	2	if pc>=a.len or a.len-pc<2: return false
+scope.lsrk	21	1	>	>=	refused	2	if a[4]>room or a[5]>room-a[4]: return false
+scope.lsrk	23	1	>	>=	refused	2	if a[6]>room-vars or a[7]>a.len-cp_display_arg_base(a)-4*a[6]-3: return false
+scope.lsrk	26	1	false	true	refused	1	if not cp_display_owner(a:, id: a[pos]) or a[pos+1]>1 or a[pos+2]>1 or not cp_display_valid_expr(a:, pc: a[pos+3]): return false
+scope.lsrk	30	1	a[pos]>=a[4] or not cp_display_owner(a:, id: a[pos+1]) or not cp_display_valid_expr(a:, pc: a[pos+2])	true	refused	1	if a[pos]>=a[4] or not cp_display_owner(a:, id: a[pos+1]) or not cp_display_valid_expr(a:, pc: a[pos+2]): return false
+scope.lsrk	46	1	false	true	refused	2	if a[0]==0: return false
 scope.lsrk	53	1	not fills	true	refused	1	if not fills: return false
-scope.lsrk	63	1	parent!=CP_DISPLAY_NONE and w[vars+parent*3+2]!=0	false	refused	3	if parent!=CP_DISPLAY_NONE and w[vars+parent*3+2]!=0: continue
-scope.lsrk	92	1	or	and	refused	3	if op==9 or ((op>=37 and op<=39 or op==48 or op==49 or (op>=29 and op<=31 and arg==CP_DISPLAY_NONE)) and a[pc]==0):
-scope.lsrk	110	1	owner!=CP_DISPLAY_NONE	true	refused	3	if owner!=CP_DISPLAY_NONE: ready=ready|(w[src]&4)
-scope.lsrk	130	1	w[j]!=0	true	refused	3	if w[j]!=0: return w[j]
-selection.lsrk	14	1	a[1]!=0	true	refused	2	if a[1]!=0: return false
+scope.lsrk	53	1	not fills	false	refused	2	if not fills: return false
+scope.lsrk	59	1	<	<=	refused	0	for i in 0..<arms:
+scope.lsrk	63	1	parent!=CP_DISPLAY_NONE and w[vars+parent*3+2]!=0	false	refused	2	if parent!=CP_DISPLAY_NONE and w[vars+parent*3+2]!=0: continue
+scope.lsrk	63	1	and	or	refused	2	if parent!=CP_DISPLAY_NONE and w[vars+parent*3+2]!=0: continue
+scope.lsrk	63	1	!=	==	refused	2	if parent!=CP_DISPLAY_NONE and w[vars+parent*3+2]!=0: continue
+scope.lsrk	71	1	not blocked	false	refused	2	if not blocked:
+scope.lsrk	74	1	not changed	true	refused	2	if not changed: break
+scope.lsrk	87	1	==	!=	refused	2	if op==10 or op==11 or op==47:
+scope.lsrk	90	1	==	!=	refused	2	if ok==0: ready=ready|4
+scope.lsrk	92	1	or	and	refused	2	if op==9 or ((op>=37 and op<=39 or op==48 or op==49 or (op>=29 and op<=31 and arg==CP_DISPLAY_NONE)) and a[pc]==0):
+scope.lsrk	92	1	>=	>	refused	2	if op==9 or ((op>=37 and op<=39 or op==48 or op==49 or (op>=29 and op<=31 and arg==CP_DISPLAY_NONE)) and a[pc]==0):
+scope.lsrk	92	1	<=	<	refused	2	if op==9 or ((op>=37 and op<=39 or op==48 or op==49 or (op>=29 and op<=31 and arg==CP_DISPLAY_NONE)) and a[pc]==0):
+scope.lsrk	92	1	==	!=	refused	2	if op==9 or ((op>=37 and op<=39 or op==48 or op==49 or (op>=29 and op<=31 and arg==CP_DISPLAY_NONE)) and a[pc]==0):
+scope.lsrk	96	1	op==6	true	refused	1	if op==6:
+scope.lsrk	110	1	owner!=CP_DISPLAY_NONE	true	refused	1	if owner!=CP_DISPLAY_NONE: ready=ready|(w[src]&4)
+scope.lsrk	111	1	==	!=	refused	1	if owner==CP_DISPLAY_NONE: continue
+scope.lsrk	114	1	visible==CP_DISPLAY_MORE	true	refused	2	if visible==CP_DISPLAY_MORE: return visible
+scope.lsrk	115	1	visible==0	true	refused	2	if visible==0: ready=ready|4
+scope.lsrk	130	1	w[j]!=0	true	refused	2	if w[j]!=0: return w[j]
+scope.lsrk	133	1	r==CP_DISPLAY_MORE	true	refused	2	if r==CP_DISPLAY_MORE: return r
+scope.lsrk	133	1	r==CP_DISPLAY_MORE	false	refused	3	if r==CP_DISPLAY_MORE: return r
+scope.lsrk	140	1	a[start]!=i	true	refused	2	if a[start]!=i: continue
+scope.lsrk	145	1	and	or	refused	2	if owner!=CP_DISPLAY_NONE and a[pos+2]==1 and (count==0 or count!=w[vars+owner*3]): return 4
+scope.lsrk	147	1	(ready&2)!=0	true	refused	1	if (ready&2)!=0: ready=ready|1
+scope.lsrk	150	1	==	!=	refused	2	if r==CP_DISPLAY_MORE or r==12: return r
+scope.lsrk	151	1	and	or	refused	1	let alias=a[pc+1]==2 and a[pc+2]==6 and a[pc+4]==40
+scope.lsrk	159	1	and	or	refused	1	if a[0]==0 and a[1]!=0: return 0
+scope.lsrk	162	1	not cached	false	refused	1	if not cached:
+scope.lsrk	165	1	<	<=	refused	0	for i in a[4]..<vars:
+scope.lsrk	166	1	true	false	refused	2	if a[cp_display_body_base(a)+4*i]!=CP_DISPLAY_NONE: ordered=true
+scope.lsrk	174	1	r==12	false	SURVIVED	2	if r==12: continue
+scope.lsrk	184	1	==	!=	refused	2	if r==CP_DISPLAY_MORE: return r
+scope.lsrk	190	1	==	!=	refused	2	return cp_display_flag((r&4)==0)
+selection.lsrk	7	1	and	or	refused	2	"return a[i]==1 and a[i+1]==174 and cp_display_label(a:, text:, i:, word: b""text"")"
+selection.lsrk	14	1	a[1]!=0	true	refused	1	if a[1]!=0: return false
+selection.lsrk	18	1	==	!=	refused	2	if a[i]==0 and (id==10 or id==13 or id==14 or id==112): return false
+selection.lsrk	18	1	and	or	refused	2	if a[i]==0 and (id==10 or id==13 or id==14 or id==112): return false
+selection.lsrk	18	1	==	!=	refused	2	if a[i]==0 and (id==10 or id==13 or id==14 or id==112): return false
+selection.lsrk	18	1	==	!=	refused	2	if a[i]==0 and (id==10 or id==13 or id==14 or id==112): return false
+selection.lsrk	20	1	true	false	refused	1	return true
+selection.lsrk	32	1	a[4]!=1 or (a[5]!=174 and a[5]!=203)	true	refused	2	if a[4]!=1 or (a[5]!=174 and a[5]!=203): return 2
 selection.lsrk	33	1	==	!=	refused	2	"return cp_display_flag(a[0]==1 and cp_display_label(a:, text:, i: 4, word: b""none"") and cp_display_passive(a))"
-selection.lsrk	59	1	true	false	refused	3	if cp_outline_none(a:, text:, i:): return true
+selection.lsrk	38	1	i<a.len	false	refused	2	while i<a.len:
+selection.lsrk	39	1	and	or	refused	1	if a[i]==1 and a[i+1]==174:
+selection.lsrk	39	1	a[i]==1 and a[i+1]==174	false	refused	1	if a[i]==1 and a[i+1]==174:
+selection.lsrk	40	1	"cp_display_label(a:, text:, i:, word: b""none"")"	true	refused	1	"if cp_display_label(a:, text:, i:, word: b""none""): return 0"
+selection.lsrk	47	1	and	or	refused	1	return (a[2]&201326592)!=0 and a[0]==1 and cp_uses_text_selection(a:, text:) and cp_display_passive(a)
+selection.lsrk	47	1	!=	==	refused	1	return (a[2]&201326592)!=0 and a[0]==1 and cp_uses_text_selection(a:, text:) and cp_display_passive(a)
+selection.lsrk	51	1	and	or	refused	1	return cp_selection_binding(a:, text:, i: 4) and a[0]==0 and a[3]!=0 and cp_display_passive(a)
+selection.lsrk	55	1	false	true	refused	1	if (a[2]&134217728)==0: return false
+selection.lsrk	56	1	a[0]==1 and cp_display_passive(a)	false	refused	1	if a[0]==1 and cp_display_passive(a): return false
+selection.lsrk	58	1	i<a.len	false	refused	2	while i<a.len:
+selection.lsrk	59	1	true	false	refused	2	if cp_outline_none(a:, text:, i:): return true
 selection.lsrk	67	1	or	and	refused	2	if a.len<8 or a.len%4!=0 or a[0]>255: return CP_DISPLAY_NONE
-selection.lsrk	72	1	op==20	false	refused	3	if op==20: return cp_display_flag(cp_selection_binding(a:, text:, i: 4))
+selection.lsrk	69	1	<	<=	refused	1	while i<a.len:
+selection.lsrk	70	1	or	and	refused	1	if a[i]>1 or a[i+1]>65535 or not cp_display_text(s: text, lo: a[i+2], hi: a[i+3]): return CP_DISPLAY_NONE
+selection.lsrk	72	1	op==20	false	refused	2	if op==20: return cp_display_flag(cp_selection_binding(a:, text:, i: 4))
+selection.lsrk	72	1	==	!=	refused	1	if op==20: return cp_display_flag(cp_selection_binding(a:, text:, i: 4))
+selection.lsrk	72	1	op==20	true	refused	1	if op==20: return cp_display_flag(cp_selection_binding(a:, text:, i: 4))
+selection.lsrk	73	1	==	!=	refused	2	if op==21: return cp_display_flag(cp_outline_none(a:, text:, i: 4))
 selection.lsrk	74	1	op==22	false	refused	1	if op==22: return cp_plain_text_style(a:, text:)
-styles.lsrk	15	1	or	and	refused	3	return cp_display_unread(id)!=0 or metadata==1
-styles.lsrk	28	1	and	or	refused	3	if op==31 and a.len==2 and a[1]<=1: return cp_display_flag(cp_unread_style(id: a[0], metadata: a[1]))
-styles.lsrk	29	1	<	<=	refused	3	if op<32 or op>34 or a.len%2!=0: return CP_DISPLAY_NONE
-styles.lsrk	49	1	"cp_display_equal(s: s, lo: 0, hi: s.len, word: b""style.z_index"")"	true	refused	3	"if cp_display_equal(s: s, lo: 0, hi: s.len, word: b""style.z_index""): return true"
-styles.lsrk	75	1	id==1	true	refused	3	"if id==1: return cp_display_append(edit dst:, pos: 0, s: b""layout.positioned-paint-order"")"
-styles.lsrk	100	1	==	!=	refused	2	aligned=a[i+2]==1 and a[i+3]==15 and a[i+4]==2
-grid.lsrk	8	1	a.len%4!=0	false	refused	3	if a.len%4!=0: return CP_DISPLAY_NONE
-grid.lsrk	13	1	<	<=	refused	1	for i in 0..<n:
-grid.lsrk	16	1	not cp_display_grid(kind: a[at], id: a[at+1])	false	refused	3	if not cp_display_grid(kind: a[at], id: a[at+1]): continue
-grid.lsrk	29	1	w.len==0	false	refused	3	if w.len==0: return CP_DISPLAY_NONE
-grid.lsrk	55	1	or	and	refused	4	if a.len%3!=0 or a.len>6 or w.len<2: return CP_DISPLAY_NONE
-grid.lsrk	73	1	cp_display_grid(kind: a[3*i], id: a[3*i+1])	false	refused	3	if cp_display_grid(kind: a[3*i], id: a[3*i+1]): last=a[3*i+2]
-blocks.lsrk	9	1	==	!=	refused	3	if a[i+1]==0: return not cp_display_layout_prop(id)
-blocks.lsrk	39	1	<	<=	refused	1	for j in 0..<count:
-blocks.lsrk	41	1	not	(removed)	refused	3	if a[i+1]>1 or a[i+2]>65535 or a[i+3]>2 or a[i+4]>1 or a[i+5]>1 or not cp_display_text(s: text, lo: a[i+6], hi: a[i+7]): return CP_DISPLAY_NONE
-blocks.lsrk	41	1	>	>=	refused	3	if a[i+1]>1 or a[i+2]>65535 or a[i+3]>2 or a[i+4]>1 or a[i+5]>1 or not cp_display_text(s: text, lo: a[i+6], hi: a[i+7]): return CP_DISPLAY_NONE
-blocks.lsrk	61	1	<	<=	refused	1	for i in pos..<a.len:
-blocks.lsrk	67	1	id!=CP_DISPLAY_NONE and w[node*4+3]==0	false	refused	3	if id!=CP_DISPLAY_NONE and w[node*4+3]==0:
-offsets.lsrk	6	1	!=	==	refused	2	if a[0]!=1 or (a[1]!=24 and a[1]!=26) or a[2]==0: return 0
-offsets.lsrk	22	1	>	>=	refused	2	if a.len!=7 or a[1]==0 or a[1]>6: return 0
-offsets.lsrk	23	1	and	or	refused	2	if a[0]==2 and a[1]!=1: return 0
-offsets.lsrk	65	1	or	and	refused	2	"if id==31 and (not fixed or not cp_display_equal(s: word, lo: 0, hi: word.len, word: b""block"")): return 0"
-offsets.lsrk	67	1	height!=CP_DISPLAY_NONE or a[i+2]==0	false	refused	2	if height!=CP_DISPLAY_NONE or a[i+2]==0: return 0
-offsets.lsrk	103	1	a.len<1	true	refused	2	if a.len<1: return CP_DISPLAY_NONE
-position.lsrk	8	1	<	<=	refused	3	if prop!=1 and prop!=2 and prop!=6 and prop!=9 and prop!=11 and prop!=14 and (prop<28 or prop>43) and (prop<49 or prop>52): return true
+selection.lsrk	75	1	op==23	true	refused	1	if op==23: return cp_selection_boundary(a:, text:)
+selection.lsrk	76	1	==	!=	refused	1	if op==24: return cp_display_flag(cp_uses_text_selection(a:, text:))
+selection.lsrk	78	1	op==26	true	refused	1	if op==26: return cp_display_flag(cp_selectable_group(a:, text:))
+selection.lsrk	79	1	op==27	false	refused	1	if op==27: return cp_display_flag(cp_suppress_focus_ring(a:, text:))
+selection.lsrk	79	1	op==27	true	refused	1	if op==27: return cp_display_flag(cp_suppress_focus_ring(a:, text:))
+selection.lsrk	84	1	a.len==0 or a[0]>1	true	refused	2	if a.len==0 or a[0]>1: return CP_DISPLAY_NONE
+selection.lsrk	84	1	or	and	refused	1	if a.len==0 or a[0]>1: return CP_DISPLAY_NONE
+selection.lsrk	84	1	>	>=	refused	1	if a.len==0 or a[0]>1: return CP_DISPLAY_NONE
+selection.lsrk	85	1	==	!=	refused	1	if a[0]==0: return 0
+selection.lsrk	93	1	or	and	refused	2	if a.len==0 or a[0]==CP_DISPLAY_NONE: return CP_DISPLAY_NONE
+selection.lsrk	93	1	a.len==0 or a[0]==CP_DISPLAY_NONE	false	refused	1	if a.len==0 or a[0]==CP_DISPLAY_NONE: return CP_DISPLAY_NONE
+selection.lsrk	95	1	a[j]==a[0]	true	refused	1	if a[j]==a[0]: return 1
+styles.lsrk	9	1	id==253	true	refused	1	if id==253: return 1024
+styles.lsrk	11	1	id==203	true	refused	1	if id==203: return 134217728
+styles.lsrk	15	1	or	and	refused	1	return cp_display_unread(id)!=0 or metadata==1
+styles.lsrk	18	1	kind!=1	false	refused	1	if kind!=1: return false
+styles.lsrk	19	1	or	and	refused	1	return id==70 or id==73 or id==77 or id==74 or id==87 or id==178 or id==204 or id==201 or id==202
+styles.lsrk	19	1	==	!=	refused	1	return id==70 or id==73 or id==77 or id==74 or id==87 or id==178 or id==204 or id==201 or id==202
+styles.lsrk	19	1	==	!=	refused	1	return id==70 or id==73 or id==77 or id==74 or id==87 or id==178 or id==204 or id==201 or id==202
+styles.lsrk	19	1	or	and	refused	1	return id==70 or id==73 or id==77 or id==74 or id==87 or id==178 or id==204 or id==201 or id==202
+styles.lsrk	19	1	==	!=	refused	1	return id==70 or id==73 or id==77 or id==74 or id==87 or id==178 or id==204 or id==201 or id==202
+styles.lsrk	23	1	and	or	refused	1	return kind==1 and (id==35 or id==48 or id==60 or id==61)
+styles.lsrk	23	1	==	!=	refused	1	return kind==1 and (id==35 or id==48 or id==60 or id==61)
+styles.lsrk	23	1	==	!=	refused	1	return kind==1 and (id==35 or id==48 or id==60 or id==61)
+styles.lsrk	28	1	and	or	refused	1	if op==31 and a.len==2 and a[1]<=1: return cp_display_flag(cp_unread_style(id: a[0], metadata: a[1]))
+styles.lsrk	29	1	<	<=	refused	1	if op<32 or op>34 or a.len%2!=0: return CP_DISPLAY_NONE
+styles.lsrk	35	1	kind>1 or id>65535	true	refused	1	if kind>1 or id>65535: return CP_DISPLAY_NONE
+styles.lsrk	36	1	==	!=	refused	1	if op==32 and kind==1: mask=mask|cp_display_unread(id)
+styles.lsrk	36	1	op==32 and kind==1	true	refused	1	if op==32 and kind==1: mask=mask|cp_display_unread(id)
+styles.lsrk	37	1	op==33 and cp_typography_style(kind:, id:)	true	refused	1	if op==33 and cp_typography_style(kind:, id:): return 1
+styles.lsrk	37	1	and	or	refused	1	if op==33 and cp_typography_style(kind:, id:): return 1
+styles.lsrk	38	1	and	or	refused	1	if op==34 and cp_stacking_style(kind:, id:): return 1
+styles.lsrk	46	1	"cp_display_equal(s: s, lo: 0, hi: s.len, word: b""layout.positioned-paint-order"")"	false	refused	1	"if cp_display_equal(s: s, lo: 0, hi: s.len, word: b""layout.positioned-paint-order""): return true"
+styles.lsrk	48	1	"cp_display_equal(s: s, lo: 0, hi: s.len, word: b""node.Canvas"")"	true	refused	1	"if cp_display_equal(s: s, lo: 0, hi: s.len, word: b""node.Canvas""): return true"
+styles.lsrk	49	1	"cp_display_equal(s: s, lo: 0, hi: s.len, word: b""style.z_index"")"	true	refused	1	"if cp_display_equal(s: s, lo: 0, hi: s.len, word: b""style.z_index""): return true"
+styles.lsrk	50	1	"cp_display_equal(s: s, lo: 0, hi: s.len, word: b""style.opacity"")"	false	refused	1	"if cp_display_equal(s: s, lo: 0, hi: s.len, word: b""style.opacity""): return true"
+styles.lsrk	61	1	not cp_display_text(s: text, lo: start, hi: end)	false	refused	1	if not cp_display_text(s: text, lo: start, hi: end): return CP_DISPLAY_NONE
+styles.lsrk	63	1	op==35 and cp_display_paint_key(key)	false	refused	1	if op==35 and cp_display_paint_key(key): return 1
+styles.lsrk	63	1	==	!=	refused	1	if op==35 and cp_display_paint_key(key): return 1
+styles.lsrk	75	1	id==1	true	refused	1	"if id==1: return cp_display_append(edit dst:, pos: 0, s: b""layout.positioned-paint-order"")"
+styles.lsrk	76	1	==	!=	refused	1	"if id==2: return cp_display_append(edit dst:, pos: 0, s: b""layout.positioned-paint-order-unlinked"")"
+styles.lsrk	77	1	==	!=	refused	1	if id==3: return cp_display_append(edit dst:, pos: 0, s: CP_DISPLAY_OFFSET_KEY)
+styles.lsrk	84	1	not cp_display_text(s: text, lo: 0, hi: mid) or not cp_display_text(s: text, lo: mid, hi: text.len)	false	refused	1	if not cp_display_text(s: text, lo: 0, hi: mid) or not cp_display_text(s: text, lo: mid, hi: text.len): return CP_DISPLAY_NONE
+styles.lsrk	87	1	==	!=	refused	1	if a[1]==1: return cp_display_append(edit dst:, pos:, s: text.tail(mid))
+styles.lsrk	87	1	a[1]==1	true	refused	1	if a[1]==1: return cp_display_append(edit dst:, pos:, s: text.tail(mid))
+styles.lsrk	95	1	a[0]!=a[1] or a[2]!=1	false	refused	1	if a[0]!=a[1] or a[2]!=1: return 0
+styles.lsrk	98	1	i<a.len	false	refused	1	while i<a.len:
+styles.lsrk	99	1	==	!=	refused	1	if a[i]==1 and a[i+1]==68:
+styles.lsrk	100	1	==	!=	refused	1	aligned=a[i+2]==1 and a[i+3]==15 and a[i+4]==2
+styles.lsrk	108	1	and	or	refused	1	return cp_display_flag(a[0]==a[1] and a[2]==1 and a[3]==1 and a[4]==68 and a[5]==1)
+styles.lsrk	111	1	!=	==	refused	1	if a.len!=2: return CP_DISPLAY_NONE
+styles.lsrk	120	1	not	(removed)	refused	1	if not cp_display_text(s: text, lo: 0, hi: mid) or not cp_display_text(s: text, lo: mid, hi: text.len): return CP_DISPLAY_NONE
+grid.lsrk	2	1	and	or	refused	1	return kind==1 and id==37
+grid.lsrk	8	1	a.len%4!=0	false	refused	1	if a.len%4!=0: return CP_DISPLAY_NONE
+grid.lsrk	13	1	<	<=	refused	0	for i in 0..<n:
+grid.lsrk	15	1	>	>=	refused	1	if a[at]>1 or a[at+1]>65535 or a[at+2]>1 or a[at+3]>1: return CP_DISPLAY_NONE
+grid.lsrk	16	1	not cp_display_grid(kind: a[at], id: a[at+1])	false	refused	1	if not cp_display_grid(kind: a[at], id: a[at+1]): continue
+grid.lsrk	17	1	a[at+2]==1	false	refused	1	if a[at+2]==1: mounted=true
+grid.lsrk	18	1	true	false	refused	1	else: choices=true
+grid.lsrk	19	1	a[at+3]==1	true	refused	1	if a[at+3]==1: forest=true
+grid.lsrk	19	1	a[at+3]==1	false	refused	1	if a[at+3]==1: forest=true
+grid.lsrk	25	1	>	>=	refused	1	if a.len!=10 or a[0]>1 or a[1]>65535 or a[3]>1 or a[4]>1 or a[5]>1 or a[7]>1 or a[9]>1: return CP_DISPLAY_NONE
+grid.lsrk	25	1	>	>=	refused	1	if a.len!=10 or a[0]>1 or a[1]>65535 or a[3]>1 or a[4]>1 or a[5]>1 or a[7]>1 or a[9]>1: return CP_DISPLAY_NONE
+grid.lsrk	25	1	or	and	refused	1	if a.len!=10 or a[0]>1 or a[1]>65535 or a[3]>1 or a[4]>1 or a[5]>1 or a[7]>1 or a[9]>1: return CP_DISPLAY_NONE
+grid.lsrk	25	1	>	>=	refused	1	if a.len!=10 or a[0]>1 or a[1]>65535 or a[3]>1 or a[4]>1 or a[5]>1 or a[7]>1 or a[9]>1: return CP_DISPLAY_NONE
+grid.lsrk	25	1	>	>=	refused	1	if a.len!=10 or a[0]>1 or a[1]>65535 or a[3]>1 or a[4]>1 or a[5]>1 or a[7]>1 or a[9]>1: return CP_DISPLAY_NONE
+grid.lsrk	27	1	==	!=	refused	1	if a[3]==1:
+grid.lsrk	27	1	a[3]==1	false	refused	1	if a[3]==1:
+grid.lsrk	28	1	==	!=	refused	1	if a[2]==CP_DISPLAY_NONE: return 0
+grid.lsrk	29	1	w.len==0	false	refused	1	if w.len==0: return CP_DISPLAY_NONE
+grid.lsrk	29	1	==	!=	refused	1	if w.len==0: return CP_DISPLAY_NONE
+grid.lsrk	29	1	w.len==0	true	refused	1	if w.len==0: return CP_DISPLAY_NONE
+grid.lsrk	32	1	!=	==	refused	1	if a[4]==0 or a[5]==0 or a[7]!=0 or a[9]!=0: return 0
+grid.lsrk	32	1	a[4]==0 or a[5]==0 or a[7]!=0 or a[9]!=0	false	refused	1	if a[4]==0 or a[5]==0 or a[7]!=0 or a[9]!=0: return 0
+grid.lsrk	33	1	w.len<2	true	refused	1	if w.len<2: return CP_DISPLAY_NONE
+grid.lsrk	40	1	>	>=	refused	1	if a.len==0 or a.len>5 or a.len%2!=1: return CP_DISPLAY_NONE
+grid.lsrk	40	1	==	!=	refused	1	if a.len==0 or a.len>5 or a.len%2!=1: return CP_DISPLAY_NONE
+grid.lsrk	40	1	!=	==	refused	1	if a.len==0 or a.len>5 or a.len%2!=1: return CP_DISPLAY_NONE
+grid.lsrk	40	1	or	and	refused	1	if a.len==0 or a.len>5 or a.len%2!=1: return CP_DISPLAY_NONE
+grid.lsrk	42	1	not cp_display_text(s: text, lo: 0, hi: start)	true	refused	1	if not cp_display_text(s: text, lo: 0, hi: start): return CP_DISPLAY_NONE
+grid.lsrk	44	1	<	<=	refused	0	for i in 0..<n:
+grid.lsrk	46	1	not cp_display_text(s: text, lo: start, hi: end)	true	refused	1	if not cp_display_text(s: text, lo: start, hi: end): return CP_DISPLAY_NONE
+grid.lsrk	55	1	or	and	refused	1	if a.len%3!=0 or a.len>6 or w.len<2: return CP_DISPLAY_NONE
+grid.lsrk	55	1	<	<=	refused	1	if a.len%3!=0 or a.len>6 or w.len<2: return CP_DISPLAY_NONE
+grid.lsrk	57	1	==	!=	refused	1	if n==0: return 0
+grid.lsrk	57	1	n==0	true	refused	1	if n==0: return 0
+grid.lsrk	59	1	<	<=	refused	0	for i in 0..<n:
+grid.lsrk	61	1	a[at]!=1	true	refused	1	if a[at]!=1: return 0
+grid.lsrk	62	1	a[at+2]<a[best+2] or (a[at+2]==a[best+2] and a[at+1]<a[best+1])	true	refused	1	if a[at+2]<a[best+2] or (a[at+2]==a[best+2] and a[at+1]<a[best+1]): best=at
+grid.lsrk	62	1	and	or	refused	1	if a[at+2]<a[best+2] or (a[at+2]==a[best+2] and a[at+1]<a[best+1]): best=at
+grid.lsrk	73	1	cp_display_grid(kind: a[3*i], id: a[3*i+1])	false	refused	1	if cp_display_grid(kind: a[3*i], id: a[3*i+1]): last=a[3*i+2]
+grid.lsrk	73	1	cp_display_grid(kind: a[3*i], id: a[3*i+1])	true	refused	1	if cp_display_grid(kind: a[3*i], id: a[3*i+1]): last=a[3*i+2]
+blocks.lsrk	9	1	==	!=	refused	1	if a[i+1]==0: return not cp_display_layout_prop(id)
+blocks.lsrk	10	1	id==23	false	refused	1	"if id==23: return a[i+5]==0 and cp_display_equal(s: text, lo: a[i+6], hi: a[i+7], word: b""static"")"
+blocks.lsrk	10	1	id==23	true	refused	1	"if id==23: return a[i+5]==0 and cp_display_equal(s: text, lo: a[i+6], hi: a[i+7], word: b""static"")"
+blocks.lsrk	10	1	==	!=	refused	1	"if id==23: return a[i+5]==0 and cp_display_equal(s: text, lo: a[i+6], hi: a[i+7], word: b""static"")"
+blocks.lsrk	10	1	==	!=	refused	1	"if id==23: return a[i+5]==0 and cp_display_equal(s: text, lo: a[i+6], hi: a[i+7], word: b""static"")"
+blocks.lsrk	11	1	id==22	true	refused	1	if id==22: return false
+blocks.lsrk	11	1	==	!=	refused	1	if id==22: return false
+blocks.lsrk	13	1	true	false	refused	1	return true
+blocks.lsrk	16	1	a[i+8]==0	true	refused	1	if a[i+8]==0: return a[i+13]==1
+blocks.lsrk	16	1	==	!=	refused	2	if a[i+8]==0: return a[i+13]==1
+blocks.lsrk	16	1	==	!=	refused	2	if a[i+8]==0: return a[i+13]==1
+blocks.lsrk	17	1	==	!=	refused	1	return a[2]==0 and a[i+9]==0 and a[i+10]==0 and a[i+11]==1 and a[i+12]==1
+blocks.lsrk	23	1	>	>=	refused	1	if a.len<4 or a[0]>1 or a[1]>1 or a[2]>1: return CP_DISPLAY_NONE
+blocks.lsrk	23	1	>	>=	refused	1	if a.len<4 or a[0]>1 or a[1]>1 or a[2]>1: return CP_DISPLAY_NONE
+blocks.lsrk	23	1	a.len<4 or a[0]>1 or a[1]>1 or a[2]>1	true	refused	1	if a.len<4 or a[0]>1 or a[1]>1 or a[2]>1: return CP_DISPLAY_NONE
+blocks.lsrk	23	1	or	and	refused	1	if a.len<4 or a[0]>1 or a[1]>1 or a[2]>1: return CP_DISPLAY_NONE
+blocks.lsrk	25	1	>	>=	refused	1	if n>w.len/4: return CP_DISPLAY_NONE
+blocks.lsrk	27	1	<	<=	refused	0	for node in 0..<n:
+blocks.lsrk	33	1	typ>255 or count>(a.len-pos)/14	true	refused	1	if typ>255 or count>(a.len-pos)/14: return CP_DISPLAY_NONE
+blocks.lsrk	39	1	<	<=	refused	0	for j in 0..<count:
+blocks.lsrk	41	1	not	(removed)	refused	1	if a[i+1]>1 or a[i+2]>65535 or a[i+3]>2 or a[i+4]>1 or a[i+5]>1 or not cp_display_text(s: text, lo: a[i+6], hi: a[i+7]): return CP_DISPLAY_NONE
+blocks.lsrk	41	1	>	>=	refused	1	if a[i+1]>1 or a[i+2]>65535 or a[i+3]>2 or a[i+4]>1 or a[i+5]>1 or not cp_display_text(s: text, lo: a[i+6], hi: a[i+7]): return CP_DISPLAY_NONE
+blocks.lsrk	41	1	or	and	refused	1	if a[i+1]>1 or a[i+2]>65535 or a[i+3]>2 or a[i+4]>1 or a[i+5]>1 or not cp_display_text(s: text, lo: a[i+6], hi: a[i+7]): return CP_DISPLAY_NONE
+blocks.lsrk	41	1	>	>=	refused	2	if a[i+1]>1 or a[i+2]>65535 or a[i+3]>2 or a[i+4]>1 or a[i+5]>1 or not cp_display_text(s: text, lo: a[i+6], hi: a[i+7]): return CP_DISPLAY_NONE
+blocks.lsrk	41	1	or	and	refused	1	if a[i+1]>1 or a[i+2]>65535 or a[i+3]>2 or a[i+4]>1 or a[i+5]>1 or not cp_display_text(s: text, lo: a[i+6], hi: a[i+7]): return CP_DISPLAY_NONE
+blocks.lsrk	42	1	<	<=	refused	0	for k in 8..<14:
+blocks.lsrk	43	1	a[i+k]>1	false	refused	1	if a[i+k]>1: return CP_DISPLAY_NONE
+blocks.lsrk	44	1	==	!=	refused	1	if a[i+1]==1 and a[i+2]==31:
+blocks.lsrk	47	1	a[i+3]!=2 and picked==CP_DISPLAY_NONE	true	refused	1	if a[i+3]!=2 and picked==CP_DISPLAY_NONE:
+blocks.lsrk	47	1	and	or	refused	1	if a[i+3]!=2 and picked==CP_DISPLAY_NONE:
+blocks.lsrk	49	1	==	!=	refused	1	safe=a[0]==0 and (a[i+3]==0 or a[1]==0) and typ==0 and cp_display_local(a:, i:)
+blocks.lsrk	49	1	==	!=	refused	1	safe=a[0]==0 and (a[i+3]==0 or a[1]==0) and typ==0 and cp_display_local(a:, i:)
+blocks.lsrk	49	1	==	!=	refused	1	safe=a[0]==0 and (a[i+3]==0 or a[1]==0) and typ==0 and cp_display_local(a:, i:)
+blocks.lsrk	55	1	==	!=	refused	1	w[node*4+3]=cp_display_flag(flow and safe and not multiple and (display==CP_DISPLAY_NONE or display==picked))
+blocks.lsrk	55	1	not	(removed)	refused	1	w[node*4+3]=cp_display_flag(flow and safe and not multiple and (display==CP_DISPLAY_NONE or display==picked))
+blocks.lsrk	59	1	>=	>	refused	1	if parent>=n: return CP_DISPLAY_NONE
+blocks.lsrk	60	1	w[node*4+2]==0	true	refused	1	if w[node*4+2]==0: w[parent*4+3]=0
+blocks.lsrk	61	1	<	<=	refused	0	for i in pos..<a.len:
+blocks.lsrk	62	1	a[i]>=n	true	refused	1	if a[i]>=n: return CP_DISPLAY_NONE
+blocks.lsrk	67	1	id!=CP_DISPLAY_NONE and w[node*4+3]==0	false	refused	1	if id!=CP_DISPLAY_NONE and w[node*4+3]==0:
+offsets.lsrk	6	1	!=	==	refused	1	if a[0]!=1 or (a[1]!=24 and a[1]!=26) or a[2]==0: return 0
+offsets.lsrk	6	1	or	and	refused	1	if a[0]!=1 or (a[1]!=24 and a[1]!=26) or a[2]==0: return 0
+offsets.lsrk	9	1	or	and	refused	1	if a[i]==1 or (a[i]==2 and a[i+1]!=0): return 1
+offsets.lsrk	22	1	>	>=	refused	1	if a.len!=7 or a[1]==0 or a[1]>6: return 0
+offsets.lsrk	22	1	a.len!=7 or a[1]==0 or a[1]>6	false	refused	1	if a.len!=7 or a[1]==0 or a[1]>6: return 0
+offsets.lsrk	23	1	and	or	refused	1	if a[0]==2 and a[1]!=1: return 0
+offsets.lsrk	33	1	==	!=	refused	2	if code==0xffffffff or code==40: return false
+offsets.lsrk	34	1	and	or	refused	1	if (i==0 or end==s.len) and base_whitespace(code): return false
+offsets.lsrk	34	1	==	!=	refused	1	if (i==0 or end==s.len) and base_whitespace(code): return false
+offsets.lsrk	34	1	==	!=	refused	1	if (i==0 or end==s.len) and base_whitespace(code): return false
+offsets.lsrk	34	1	or	and	refused	1	if (i==0 or end==s.len) and base_whitespace(code): return false
+offsets.lsrk	43	1	a[1]!=0 or a[2]!=0	false	refused	1	if a[1]!=0 or a[2]!=0: return 0
+offsets.lsrk	44	1	and	or	refused	1	if root and (a[0]!=CP_DISPLAY_NONE or a[3]!=0): return 0
+offsets.lsrk	56	1	or	and	refused	1	if a[i]>1 or id>65535 or a[i+2]>1 or a[i+3]>1 or a[i+4]>1 or a[i+7]>2 or not cp_display_text(s: text, lo:, hi:): return CP_DISPLAY_NONE
+offsets.lsrk	58	1	cp_display_layout_prop(id)	true	refused	1	if cp_display_layout_prop(id): return 0
+offsets.lsrk	61	1	==	!=	refused	1	let fixed=a[i+3]==1 and a[i+4]==0
+offsets.lsrk	63	1	root	false	refused	1	if root:
+offsets.lsrk	64	1	id==23	true	refused	1	if id==23: return 0
+offsets.lsrk	65	1	or	and	refused	1	"if id==31 and (not fixed or not cp_display_equal(s: word, lo: 0, hi: word.len, word: b""block"")): return 0"
+offsets.lsrk	65	1	"id==31 and (not fixed or not cp_display_equal(s: word, lo: 0, hi: word.len, word: b""block""))"	true	refused	1	"if id==31 and (not fixed or not cp_display_equal(s: word, lo: 0, hi: word.len, word: b""block"")): return 0"
+offsets.lsrk	66	1	id==1	false	refused	1	if id==1:
+offsets.lsrk	67	1	height!=CP_DISPLAY_NONE or a[i+2]==0	false	refused	1	if height!=CP_DISPLAY_NONE or a[i+2]==0: return 0
+offsets.lsrk	70	1	id==23	true	refused	1	if id==23:
+offsets.lsrk	71	1	"relative or a[i+2]==0 or not fixed or not cp_display_equal(s: word, lo: 0, hi: word.len, word: b""relative"")"	false	refused	1	"if relative or a[i+2]==0 or not fixed or not cp_display_equal(s: word, lo: 0, hi: word.len, word: b""relative""): return 0"
+offsets.lsrk	77	1	bottom!=CP_DISPLAY_NONE	true	refused	1	if bottom!=CP_DISPLAY_NONE: return 0
+offsets.lsrk	82	1	height==CP_DISPLAY_NONE	false	refused	1	if height==CP_DISPLAY_NONE: return 0
+offsets.lsrk	82	1	height==CP_DISPLAY_NONE	true	refused	1	if height==CP_DISPLAY_NONE: return 0
+offsets.lsrk	82	1	==	!=	refused	1	if height==CP_DISPLAY_NONE: return 0
+offsets.lsrk	84	1	status==2	true	refused	1	if status==2: return 3+height
+offsets.lsrk	87	1	<	<=	refused	0	for side in 0..<2:
+offsets.lsrk	89	1	side==1	false	refused	1	if side==1: binding=bottom
+offsets.lsrk	90	1	==	!=	refused	1	if binding==CP_DISPLAY_NONE: continue
+offsets.lsrk	92	1	and	or	refused	1	if a[i+3]==1 and a[i+4]==0:
+offsets.lsrk	96	1	==	!=	refused	1	if a[i+7]==0: return 0
+offsets.lsrk	103	1	a.len<1	true	refused	1	if a.len<1: return CP_DISPLAY_NONE
+offsets.lsrk	105	1	==	!=	refused	1	if parent==CP_DISPLAY_NONE: return 0
+offsets.lsrk	105	1	parent==CP_DISPLAY_NONE	false	refused	1	if parent==CP_DISPLAY_NONE: return 0
+offsets.lsrk	114	1	==	!=	refused	1	if w[parent]==0: return 2
+offsets.lsrk	122	1	w[i]==2	true	refused	1	if w[i]==2: roots+=1
+offsets.lsrk	122	1	==	!=	refused	1	if w[i]==2: roots+=1
+position.lsrk	6	1	a[i]==0	false	refused	1	if a[i]==0: return a[i+1]!=33 and a[i+1]!=45
+position.lsrk	6	1	!=	==	refused	1	if a[i]==0: return a[i+1]!=33 and a[i+1]!=45
+position.lsrk	8	1	<	<=	refused	1	if prop!=1 and prop!=2 and prop!=6 and prop!=9 and prop!=11 and prop!=14 and (prop<28 or prop>43) and (prop<49 or prop>52): return true
+position.lsrk	8	1	and	or	refused	1	if prop!=1 and prop!=2 and prop!=6 and prop!=9 and prop!=11 and prop!=14 and (prop<28 or prop>43) and (prop<49 or prop>52): return true
+position.lsrk	8	1	!=	==	refused	1	if prop!=1 and prop!=2 and prop!=6 and prop!=9 and prop!=11 and prop!=14 and (prop<28 or prop>43) and (prop<49 or prop>52): return true
+position.lsrk	8	1	!=	==	refused	1	if prop!=1 and prop!=2 and prop!=6 and prop!=9 and prop!=11 and prop!=14 and (prop<28 or prop>43) and (prop<49 or prop>52): return true
+position.lsrk	8	1	and	or	refused	1	if prop!=1 and prop!=2 and prop!=6 and prop!=9 and prop!=11 and prop!=14 and (prop<28 or prop>43) and (prop<49 or prop>52): return true
+position.lsrk	8	1	!=	==	refused	1	if prop!=1 and prop!=2 and prop!=6 and prop!=9 and prop!=11 and prop!=14 and (prop<28 or prop>43) and (prop<49 or prop>52): return true
+position.lsrk	9	1	or	and	refused	1	if a[i+3]==0 or a[i+4]!=0: return false
+position.lsrk	11	1	prop==6	true	refused	1	"if prop==6: return cp_display_equal(s: word, lo: 0, hi: word.len, word: b""block"")"
+position.lsrk	14	1	prop==34 or prop==35	true	refused	1	if prop==34 or prop==35: return false
+position.lsrk	24	1	w[slot+1]==0	true	refused	1	if w[slot+1]==0: break
+position.lsrk	27	1	true	false	refused	1	return true
+position.lsrk	32	1	a[4]!=0	false	refused	1	if a[4]!=0:
+position.lsrk	33	1	or	and	refused	1	if (a[0]&a[1]&256)==0 or a[pos+6]==0: return false
+position.lsrk	33	1	==	!=	refused	1	if (a[0]&a[1]&256)==0 or a[pos+6]==0: return false
+position.lsrk	41	1	==	!=	refused	1	if parent==CP_DISPLAY_NONE: return true
 position.lsrk	53	1	gaps>(a.len-7-parents)/2 or gaps>=w.len	true	refused	1	if gaps>(a.len-7-parents)/2 or gaps>=w.len: return CP_DISPLAY_NONE
-position.lsrk	63	1	>	>=	refused	2	if a[pos+1]>1 or a[pos+2]>1 or a[pos+3]>255 or a[pos+5]>1 or a[pos+6]>1 or a[pos+7]>1: return CP_DISPLAY_NONE
-position.lsrk	73	1	>	>=	refused	3	if a[i]>1 or a[i+1]>65535 or a[i+3]>1 or a[i+4]>1 or a[i+7]>1 or a[i+8]>1 or not cp_display_text(s: text, lo: a[i+5], hi: a[i+6]): return CP_DISPLAY_NONE
-position.lsrk	80	1	==	!=	refused	2	if id==10 or id==12: unproved=true
+position.lsrk	58	1	<	<=	refused	0	for node in 0..<n:
+position.lsrk	59	1	a.len-pos<9	true	refused	1	if a.len-pos<9: return CP_DISPLAY_NONE
+position.lsrk	62	1	and	or	refused	1	if parent!=CP_DISPLAY_NONE and parent>=n: return CP_DISPLAY_NONE
+position.lsrk	63	1	>	>=	refused	1	if a[pos+1]>1 or a[pos+2]>1 or a[pos+3]>255 or a[pos+5]>1 or a[pos+6]>1 or a[pos+7]>1: return CP_DISPLAY_NONE
+position.lsrk	63	1	>	>=	refused	1	if a[pos+1]>1 or a[pos+2]>1 or a[pos+3]>255 or a[pos+5]>1 or a[pos+6]>1 or a[pos+7]>1: return CP_DISPLAY_NONE
+position.lsrk	64	1	and	or	refused	1	var fixed=parent==CP_DISPLAY_NONE and a[pos+1]==0 and a[pos+2]==0 and a[pos+3]==0 and a[pos+5]==1
+position.lsrk	70	1	count>(a.len-pos)/10	false	refused	1	if count>(a.len-pos)/10: return CP_DISPLAY_NONE
+position.lsrk	70	1	>	>=	refused	1	if count>(a.len-pos)/10: return CP_DISPLAY_NONE
+position.lsrk	73	1	>	>=	refused	1	if a[i]>1 or a[i+1]>65535 or a[i+3]>1 or a[i+4]>1 or a[i+7]>1 or a[i+8]>1 or not cp_display_text(s: text, lo: a[i+5], hi: a[i+6]): return CP_DISPLAY_NONE
+position.lsrk	73	1	not	(removed)	refused	1	if a[i]>1 or a[i+1]>65535 or a[i+3]>1 or a[i+4]>1 or a[i+7]>1 or a[i+8]>1 or not cp_display_text(s: text, lo: a[i+5], hi: a[i+6]): return CP_DISPLAY_NONE
+position.lsrk	73	1	or	and	refused	1	if a[i]>1 or a[i+1]>65535 or a[i+3]>1 or a[i+4]>1 or a[i+7]>1 or a[i+8]>1 or not cp_display_text(s: text, lo: a[i+5], hi: a[i+6]): return CP_DISPLAY_NONE
+position.lsrk	73	1	a[i]>1 or a[i+1]>65535 or a[i+3]>1 or a[i+4]>1 or a[i+7]>1 or a[i+8]>1 or not cp_display_text(s: text, lo: a[i+5], hi: a[i+6])	false	refused	1	if a[i]>1 or a[i+1]>65535 or a[i+3]>1 or a[i+4]>1 or a[i+7]>1 or a[i+8]>1 or not cp_display_text(s: text, lo: a[i+5], hi: a[i+6]): return CP_DISPLAY_NONE
+position.lsrk	74	1	false	true	refused	1	if not cp_display_plain_edge(a:, text:, i:): fixed=false
+position.lsrk	78	1	and	or	refused	1	"if a[2]==1 and a[i+3]==1 and cp_display_equal(s: text, lo: a[i+5], hi: a[i+6], word: b""dialog""): dialog=true"
+position.lsrk	80	1	==	!=	refused	1	if id==10 or id==12: unproved=true
+position.lsrk	80	1	id==10 or id==12	true	refused	1	if id==10 or id==12: unproved=true
+position.lsrk	81	1	!=	==	refused	1	if id==23 and (a[i+3]==0 or a[i+4]!=0 or a[i+8]==0): unproved=true
+position.lsrk	85	1	pos!=a.len	true	refused	0	if pos!=a.len: return CP_DISPLAY_NONE
 position.lsrk	98	1	<	<=	refused	0	for j in 0..<gaps:
-entry.lsrk	7	1	op==1	false	refused	2	if op==1: return cp_tier2_text_promotions(rows: a, pool: text, edit sites: work)
-entry.lsrk	10	1	==	!=	refused	2	if op==4 and a.len==1: return cp_display_dictionary(id: a[0], edit dst:)
-entry.lsrk	12	1	op==12	false	refused	2	if op==12: return cp_grid_guard_in_scope(a:, edit w: work)
-entry.lsrk	28	1	op==50	false	refused	2	if op==50: return cp_percent_block_offset(a)
-entry.lsrk	31	1	==	!=	refused	2	if op==54: return cp_display_exact(a)
-entry.lsrk	38	1	op==61 and a.len==2	false	refused	3	if op==61 and a.len==2: return cp_display_flag(a[0]!=2 or a[1]==1)
+position.lsrk	101	1	node>=n or reason>2	false	refused	1	if node>=n or reason>2: return CP_DISPLAY_NONE
+position.lsrk	106	1	and	or	refused	1	if (a[0]&a[1]&536870912)!=0 and parent!=CP_DISPLAY_NONE and w[base+parent*3+1]==3:
+position.lsrk	110	1	cp_display_chain(a:, base:, node:, edit w:)	false	refused	1	if cp_display_chain(a:, base:, node:, edit w:): continue
+entry.lsrk	7	1	op==1	false	refused	1	if op==1: return cp_tier2_text_promotions(rows: a, pool: text, edit sites: work)
+entry.lsrk	10	1	==	!=	refused	1	if op==4 and a.len==1: return cp_display_dictionary(id: a[0], edit dst:)
+entry.lsrk	11	1	==	!=	refused	1	if op==10 or op==11: return cp_display_in_scope(a:, cached: op==11, edit w: work)
+entry.lsrk	11	1	==	!=	refused	1	if op==10 or op==11: return cp_display_in_scope(a:, cached: op==11, edit w: work)
+entry.lsrk	11	1	==	!=	refused	2	if op==10 or op==11: return cp_display_in_scope(a:, cached: op==11, edit w: work)
+entry.lsrk	12	1	op==12	false	refused	1	if op==12: return cp_grid_guard_in_scope(a:, edit w: work)
+entry.lsrk	13	1	op==13 or op==14	false	refused	1	if op==13 or op==14: return cp_display_guard_payload(a:, fills: op==14, edit w: work)
+entry.lsrk	13	1	==	!=	refused	1	if op==13 or op==14: return cp_display_guard_payload(a:, fills: op==14, edit w: work)
+entry.lsrk	13	1	==	!=	refused	1	if op==13 or op==14: return cp_display_guard_payload(a:, fills: op==14, edit w: work)
+entry.lsrk	14	1	op>=20 and op<=27	true	refused	1	if op>=20 and op<=27: return cp_display_selection(op:, a:, text:)
+entry.lsrk	16	1	>=	>	refused	1	if op>=30 and op<=34: return cp_display_properties(op:, a:)
+entry.lsrk	16	1	op>=30 and op<=34	true	refused	1	if op>=30 and op<=34: return cp_display_properties(op:, a:)
+entry.lsrk	16	1	and	or	refused	1	if op>=30 and op<=34: return cp_display_properties(op:, a:)
+entry.lsrk	17	1	==	!=	refused	1	if op==35 or op==36: return cp_display_counts(op:, ends: a, text:)
+entry.lsrk	17	1	op==35 or op==36	false	refused	1	if op==35 or op==36: return cp_display_counts(op:, ends: a, text:)
+entry.lsrk	18	1	==	!=	refused	1	if op==37 and a.len==2: return cp_paint_order_key(select: a[0], mask: a[1])
+entry.lsrk	18	1	op==37 and a.len==2	true	refused	1	if op==37 and a.len==2: return cp_paint_order_key(select: a[0], mask: a[1])
+entry.lsrk	19	1	and	or	refused	1	if op==38 and a.len==1: return cp_display_key(id: a[0], edit dst:)
+entry.lsrk	19	1	op==38 and a.len==1	false	refused	1	if op==38 and a.len==1: return cp_display_key(id: a[0], edit dst:)
+entry.lsrk	21	1	==	!=	refused	1	if op==40: return cp_display_centered_caption(a)
+entry.lsrk	22	1	==	!=	refused	1	if op==41: return cp_grid_style_links(a)
+entry.lsrk	22	1	op==41	false	refused	2	if op==41: return cp_grid_style_links(a)
+entry.lsrk	23	1	==	!=	refused	1	if op==42: return cp_grid_templates(a:, edit w: work)
+entry.lsrk	24	1	op==43	false	refused	1	if op==43: return cp_grid_template_id(a:, text:)
+entry.lsrk	25	1	op==44	true	refused	1	if op==44: return cp_grid_column_count(a:, edit w: work)
+entry.lsrk	25	1	==	!=	refused	1	if op==44: return cp_grid_column_count(a:, edit w: work)
+entry.lsrk	26	1	op==45	false	refused	1	if op==45: return cp_display_solver_gaps(a)
+entry.lsrk	28	1	op==50	false	refused	1	if op==50: return cp_percent_block_offset(a)
+entry.lsrk	29	1	op==51 or op==52	true	refused	1	if op==51 or op==52: return cp_display_offset_covers(a:, text:, root: op==52, edit w: work)
+entry.lsrk	31	1	==	!=	refused	1	if op==54: return cp_display_exact(a)
+entry.lsrk	33	1	op==56	true	refused	1	if op==56: return cp_positioned_gaps(a:, text:, edit w: work)
+entry.lsrk	33	1	==	!=	refused	1	if op==56: return cp_positioned_gaps(a:, text:, edit w: work)
+entry.lsrk	34	1	==	!=	refused	1	if op==57: return cp_display_caption_request(a)
+entry.lsrk	36	1	op==59	true	refused	1	if op==59: return cp_display_binding_name(a:, text:, edit dst:)
+entry.lsrk	36	1	==	!=	refused	1	if op==59: return cp_display_binding_name(a:, text:, edit dst:)
+entry.lsrk	37	1	==	!=	refused	1	if op==60: return cp_display_children(a)
+entry.lsrk	38	1	op==61 and a.len==2	false	refused	1	if op==61 and a.len==2: return cp_display_flag(a[0]!=2 or a[1]==1)
+entry.lsrk	38	1	==	!=	refused	1	if op==61 and a.len==2: return cp_display_flag(a[0]!=2 or a[1]==1)
+entry.lsrk	38	1	!=	==	refused	1	if op==61 and a.len==2: return cp_display_flag(a[0]!=2 or a[1]==1)
+entry.lsrk	38	1	op==61 and a.len==2	true	refused	1	if op==61 and a.len==2: return cp_display_flag(a[0]!=2 or a[1]==1)

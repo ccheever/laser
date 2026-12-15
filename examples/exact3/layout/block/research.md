@@ -528,3 +528,87 @@ index in isolation, including the bridge. It gives no whole-layout result.
 
 On the same merge npm run check passed in 35.48 s including 22/22 tests,
 issue format and 1,538 references in 271 documents.
+
+## Adapter negative controls
+
+R9 of WORKAROUNDS.md asks whether bypassing an adapter entry can leave a
+passing answer. The final stage of the root check creates fresh copies of
+the stock and integrated crates after the unmodified suites. It appends
+the same extra unit test to each. A thread-local selector affects only
+the scratch adapter. Each route runs with its call enabled and then with
+that single call suppressed. Both Rust answers and the normal integrated
+answer must agree, and the bypass answer must differ. The first targeted
+run rejected all 14 skips, including owner creation, promotion, individual
+band queries, margin edges, metric and frame calls, placement and overflow.
+These are additional fault probes and do not increase the Rust suite counts.
+The adapter uses no serde derives. The private byte loans carry typed
+in-process layout fields. There is no text parser in the geometry group.
+
+## Compiler 2f0700f0
+
+The compiler changed while two reruns were in flight. The first finished
+its suites and then refused to write evidence at
+`assert pin==(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()`
+with `AssertionError`. I interrupted the second stale run during the
+geometry check. Neither report was used. On the old pin, separate
+paragraph and corpus comparisons at 57ddbe47c gave the same eight
+differences as before. Each full comparison had 320 passes, 2 failures,
+130 ignored and the integrated run made 689,214 index calls.
+
+On the new compiler the schema-only limitation has narrowed. All 34
+frozen records went to another module and back by value. The test sets
+a distinct value in each field and compares every returned field. It
+passes on native O3, ASan/UBSan, Pilot and the exported Wasm test. Both
+consumer and producer must import the type even when the caller infers
+the return type. Edited record and arena arguments, nested public
+records and a multi-module owner export still fail. The current errors
+and earlier reproducer files are in the lane's BLOCKERS.md.
+
+The band packer now takes an LbBandEdges record directly on both targets.
+The Wasm build imports both real siblings. The original and revised
+single-file versions each approved 183/280 Lean sites on this compiler.
+The module build reports 180/277. The difference follows the module
+split. All three builds kept 97 runtime checks and matched the same
+stock and extended traces. Both release and forced builds with imports
+matched. The three seeded capacity changes still failed.
+
+The [new compiler measurement](oracle/baseline-2f0700f0.csv) produced
+the original checksum in every sample. Rust had a median 17.620 ms and
+K 28.275 ms. Median paired change was +103.5%, ranging from -48.3%
+to +242.4%. Median RSS was 2,949,120 bytes and 3,047,424 bytes,
+respectively. The wide spread again limits any timing inference.
+
+## Dependency snapshot at 9a723f226
+
+The joined library now includes session observation after the API boundary
+and the text engine's bidi, itemize and prepare manifests after flow.
+These are real dependency implementations. They add no claimed block
+paths. All 146 K sources under vendor matched their upstream bytes.
+The native link approved 8,332 out of 14,216 Lean sites. The schema
+module graph used the original 34 named records and passed on both
+targets. In a fresh kmutate sweep of the three changed bands files, all
+four edge edits and 40 index edits failed. The 20 projection edits had
+the same three equivalent survivors at lines 14 and 16 as before.
+There were no timeouts.
+
+## Combined evidence on 2f0700f0
+
+Full runs passed on the dependency snapshots from 57ddbe47c and
+9a723f226. The latter produced the committed evidence. I verified its
+input digest, joined source digest, group report digest, each fixture
+digest and the regenerated coverage table against the checkout. The
+geometry run passed 1,770 three-arm batches plus two private checks
+and refused all 186 seeded faults. The band run passed 43 tests and
+rejected 28 K mutations and three Wasm changes. The schema round trip
+passed separately. The unmodified suites passed 192 block, 161 parity,
+17 columns and 66 flex cases, with zero failures and 67 ignored.
+The additional vertical trace matched all 1,004 answers. Each of the
+14 adapter bypasses produced an answer different from stock Rust.
+
+On this pin the separate corpus comparison on the 57ddbe47c dependency
+snapshot again had 320 passes, 130 ignored and two failures in each
+implementation. Both the filtered and full commands exited 1 with
+`Two paragraph-edge failures on both stock Rust and K adapter`. The
+filtered run had no band operations. The full run made 689,214 native
+index calls. See [the diff](oracle/corpus-failure.txt). This suite is
+excluded from the passing count.

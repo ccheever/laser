@@ -7,11 +7,14 @@ fn case(name: &str, expr: String) {
 }
 use exact_documents_parity::*;
 fn main() {
-    println!("fn doc_replay_body(edit cursor: Slice[u32],kinds: Slice[u8],blocks,size: u32,edit dst: Slice[u8]) -> bool:\n  facets no_gc, fuel\n  for j in 0..<blocks:\n    if doc_read(edit state: cursor,kinds: kinds,frame: b\"\",completed: false,n: 0,edit dst: dst)!=4294967296: return false\n    if doc_read(edit state: cursor,kinds: kinds,frame: b\"\",completed: true,n: size,edit dst: dst)!=as_u64(size): return false\n  return true");
+    println!(
+        "fn doc_replay_body(edit cursor: Slice[u32],kinds: Slice[u8],blocks,size: u32,edit dst: Slice[u8]) -> bool:\n  facets no_gc, fuel\n  for j in 0..<blocks:\n    if doc_read(edit state: cursor,kinds: kinds,frame: b\"\",completed: false,n: 0,edit dst: dst)!=4294967296: return false\n    if doc_read(edit state: cursor,kinds: kinds,frame: b\"\",completed: true,n: size,edit dst: dst)!=as_u64(size): return false\n  return true"
+    );
     store();
     stream();
     malformed();
     positional();
+    audit();
     for (i, s) in [
         "content://com.android.contacts/contacts/1",
         "file:///etc/passwd",
@@ -123,7 +126,9 @@ fn store() {
         ));
     }
     start("keep");
-    println!("  var ix: FixedArray[u64,32]=fixed_new()\n  var blob: FixedArray[u8,2048]=fixed_new()\n  var dst: FixedArray[u8,2048]=fixed_new()\n  if doc_open(exists: false,s: b\"\",edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),edit text: dst.as_mut_slice())!=0: return false");
+    println!(
+        "  var ix: FixedArray[u64,32]=fixed_new()\n  var blob: FixedArray[u8,2048]=fixed_new()\n  var dst: FixedArray[u8,2048]=fixed_new()\n  if doc_open(exists: false,s: b\"\",edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),edit text: dst.as_mut_slice())!=0: return false"
+    );
     let mut relaunch = vec![];
     for (i, (name, rw, id)) in rows.into_iter().enumerate() {
         let result = store.keep(&name, rw, id.clone());
@@ -147,7 +152,11 @@ fn store() {
             Err(DocumentsError::InvalidPortalId(_)) => (3u64 << 32, String::new()),
             other => panic!("{other:?}"),
         };
-        println!("  if doc_keep(edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),name: {},rw: {rw},kind: {tag},a: {x},b: {y},id: {},edit url: dst.as_mut_slice())!={code}: return false",b(name.as_bytes()),b(s.as_bytes()));
+        println!(
+            "  if doc_keep(edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),name: {},rw: {rw},kind: {tag},a: {x},b: {y},id: {},edit url: dst.as_mut_slice())!={code}: return false",
+            b(name.as_bytes()),
+            b(s.as_bytes())
+        );
         if !url.is_empty() {
             println!(
                 "  if base_compare(a: dst.as_slice().take({}),b: {})!=0: return false",
@@ -165,7 +174,12 @@ fn store() {
             store.len()
         );
         if i < 2 || i == 8 {
-            println!("  if doc_save(index: ix.as_slice(),blob: blob.as_slice(),edit dst: dst.as_mut_slice())!={}: return false\n  if base_compare(a: dst.as_slice().take({}),b: {})!=0: return false",manifest.len(),manifest.len(),b(&manifest));
+            println!(
+                "  if doc_save(index: ix.as_slice(),blob: blob.as_slice(),edit dst: dst.as_mut_slice())!={}: return false\n  if base_compare(a: dst.as_slice().take({}),b: {})!=0: return false",
+                manifest.len(),
+                manifest.len(),
+                b(&manifest)
+            );
         }
     }
     println!("  return true");
@@ -190,26 +204,39 @@ fn store() {
             Err(_) => 1,
         };
         start(&format!("open{i}"));
-        println!("  var ix: FixedArray[u64,32]=fixed_new()\n  var blob: FixedArray[u8,2048]=fixed_new()\n  var dst: FixedArray[u8,2048]=fixed_new()\n  if doc_open(exists: true,s: {},edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),edit text: dst.as_mut_slice())!={code}: return false",b(&manifest));
+        println!(
+            "  var ix: FixedArray[u64,32]=fixed_new()\n  var blob: FixedArray[u8,2048]=fixed_new()\n  var dst: FixedArray[u8,2048]=fixed_new()\n  if doc_open(exists: true,s: {},edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),edit text: dst.as_mut_slice())!={code}: return false",
+            b(&manifest)
+        );
         if code == 0 {
-            println!("  if doc_count(ix.as_slice())!={count}: return false\n  if doc_find(index: ix.as_slice(), number: 999)!=4294967295: return false\n  if doc_find(index: ix.as_slice(), number: 2)!=1: return false\n  if doc_save(index: ix.as_slice(),blob: blob.as_slice(),edit dst: dst.as_mut_slice())!={}: return false\n  if base_compare(a: dst.as_slice().take({}),b: {})!=0: return false",manifest.len(),manifest.len(),b(&manifest));
+            println!(
+                "  if doc_count(ix.as_slice())!={count}: return false\n  if doc_find(index: ix.as_slice(), number: 999)!=4294967295: return false\n  if doc_find(index: ix.as_slice(), number: 2)!=1: return false\n  if doc_save(index: ix.as_slice(),blob: blob.as_slice(),edit dst: dst.as_mut_slice())!={}: return false\n  if base_compare(a: dst.as_slice().take({}),b: {})!=0: return false",
+                manifest.len(),
+                manifest.len(),
+                b(&manifest)
+            );
         }
         println!("  return true");
     }
     // A file obstructs mkdir. The in-memory row remains available.
     let mut failed = CrossPlatformKeptStore::open(file.join("child")).unwrap();
-    assert!(failed
-        .keep(
-            "a",
-            false,
-            Posix {
-                device: 0,
-                inode: 0
-            }
-        )
-        .is_err());
+    assert!(
+        failed
+            .keep(
+                "a",
+                false,
+                Posix {
+                    device: 0,
+                    inode: 0
+                }
+            )
+            .is_err()
+    );
     start("fail");
-    println!("  var ix: FixedArray[u64,8]=fixed_new()\n  var blob: FixedArray[u8,256]=fixed_new()\n  var dst: FixedArray[u8,64]=fixed_new()\n  if doc_open(exists: false,s: b\"\",edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),edit text: dst.as_mut_slice())!=0: return false\n  if doc_keep(edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),name: b\"a\",rw: false,kind: 0,a: 0,b: 0,id: b\"\",edit url: dst.as_mut_slice())!=8: return false\n  return doc_write(prev: 2,ok: false,unix: true)==0 and doc_count(ix.as_slice())=={} and doc_write(prev: 5,ok: false,unix: true)==10 and doc_write(prev: 7,ok: true,unix: true)==8",failed.len());
+    println!(
+        "  var ix: FixedArray[u64,8]=fixed_new()\n  var blob: FixedArray[u8,256]=fixed_new()\n  var dst: FixedArray[u8,64]=fixed_new()\n  if doc_open(exists: false,s: b\"\",edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),edit text: dst.as_mut_slice())!=0: return false\n  if doc_keep(edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),name: b\"a\",rw: false,kind: 0,a: 0,b: 0,id: b\"\",edit url: dst.as_mut_slice())!=8: return false\n  return doc_write(prev: 2,ok: false,unix: true)==0 and doc_count(ix.as_slice())=={} and doc_write(prev: 5,ok: false,unix: true)==10 and doc_write(prev: 7,ok: true,unix: true)==8",
+        failed.len()
+    );
     fs::remove_dir_all(dir).unwrap();
     use FileProtectionClass::*;
     for (i, c) in [
@@ -227,7 +254,10 @@ fn store() {
         })
         .unwrap();
         start(&format!("policy{i}"));
-        println!("  var dst: FixedArray[u8,128]=fixed_new()\n  let n=doc_policy(tag: {i},excluded: true,edit dst: dst.as_mut_slice())\n  return doc_parse_policy(dst.as_slice().take(n))=={i}+4 and base_compare(a: dst.as_slice().take(n),b: {})==0",b(&wire));
+        println!(
+            "  var dst: FixedArray[u8,128]=fixed_new()\n  let n=doc_policy(tag: {i},excluded: true,edit dst: dst.as_mut_slice())\n  return doc_parse_policy(dst.as_slice().take(n))=={i}+4 and base_compare(a: dst.as_slice().take(n),b: {})==0",
+            b(&wire)
+        );
     }
 }
 fn stream() {
@@ -284,7 +314,10 @@ fn stream() {
         let mut form = StreamingMultipartReader::new(boundary, parts).unwrap();
         let kinds = if large { b(&[0, 1]) } else { b(&[1]) };
         start(if large { "large" } else { "small" });
-        println!("  var cursor: FixedArray[u32,3]=fixed_new()\n  var frame: FixedArray[u8,256]=fixed_new()\n  var dst: FixedArray[u8,16384]=fixed_new()\n  let ct=doc_header(kind: 3,boundary: b\"{boundary}\",name: b\"\",value: b\"\",mime: b\"\",edit dst: frame.as_mut_slice())\n  if base_compare(a: frame.as_slice().take(ct),b: {})!=0: return false",b(form.content_type_header().as_bytes()));
+        println!(
+            "  var cursor: FixedArray[u32,3]=fixed_new()\n  var frame: FixedArray[u8,256]=fixed_new()\n  var dst: FixedArray[u8,16384]=fixed_new()\n  let ct=doc_header(kind: 3,boundary: b\"{boundary}\",name: b\"\",value: b\"\",mime: b\"\",edit dst: frame.as_mut_slice())\n  if base_compare(a: frame.as_slice().take(ct),b: {})!=0: return false",
+            b(form.content_type_header().as_bytes())
+        );
         let mut buf = [0; 16384];
         for (kind, n, v, m) in headers.into_iter().chain([(2, "", "", "")]) {
             if kind == 2 {
@@ -298,12 +331,20 @@ fn stream() {
                     blocks += 1;
                 }
                 let size = if large { 16384 } else { 5 };
-                println!("  if not doc_replay_body(edit cursor: cursor.as_mut_slice(),kinds: {kinds},blocks: {blocks},size: {size},edit dst: dst.as_mut_slice()): return false\n  if doc_read(edit state: cursor.as_mut_slice(),kinds: {kinds},frame: b\"\",completed: true,n: 0,edit dst: dst.as_mut_slice())!=2: return false\n  if dst[0]!=13 or dst[1]!=10: return false");
+                println!(
+                    "  if not doc_replay_body(edit cursor: cursor.as_mut_slice(),kinds: {kinds},blocks: {blocks},size: {size},edit dst: dst.as_mut_slice()): return false\n  if doc_read(edit state: cursor.as_mut_slice(),kinds: {kinds},frame: b\"\",completed: true,n: 0,edit dst: dst.as_mut_slice())!=2: return false\n  if dst[0]!=13 or dst[1]!=10: return false"
+                );
             }
             let len = form.read(&mut buf).unwrap();
-            println!("  let n{kind}=doc_header(kind: {kind},boundary: b\"{boundary}\",name: b\"{n}\",value: b\"{v}\",mime: b\"{m}\",edit dst: frame.as_mut_slice())\n  if doc_read(edit state: cursor.as_mut_slice(),kinds: {kinds},frame: frame.as_slice().take(n{kind}),completed: false,n: 0,edit dst: dst.as_mut_slice())!={len}: return false\n  if base_compare(a: dst.as_slice().take({len}),b: {})!=0: return false",b(&buf[..len]));
+            println!(
+                "  let n{kind}=doc_header(kind: {kind},boundary: b\"{boundary}\",name: b\"{n}\",value: b\"{v}\",mime: b\"{m}\",edit dst: frame.as_mut_slice())\n  if doc_read(edit state: cursor.as_mut_slice(),kinds: {kinds},frame: frame.as_slice().take(n{kind}),completed: false,n: 0,edit dst: dst.as_mut_slice())!={len}: return false\n  if base_compare(a: dst.as_slice().take({len}),b: {})!=0: return false",
+                b(&buf[..len])
+            );
         }
-        println!("  return doc_read(edit state: cursor.as_mut_slice(),kinds: {kinds},frame: b\"\",completed: false,n: 0,edit dst: dst.as_mut_slice())=={}",form.read(&mut buf).unwrap());
+        println!(
+            "  return doc_read(edit state: cursor.as_mut_slice(),kinds: {kinds},frame: b\"\",completed: false,n: 0,edit dst: dst.as_mut_slice())=={}",
+            form.read(&mut buf).unwrap()
+        );
     }
 }
 
@@ -338,6 +379,8 @@ fn malformed() {
         r#"{"version":4294967295}"#,
         r#"{"entries":[{"read_write":true,"identity":{"LinuxXdgPortal":[]}}]}"#,
         r#"{"entries":[{"read_write":false,"identity":{"Posix":[0]}}]}"#,
+        r#"{"version":01}"#,
+        r#"{"version":1e0}"#,
         "not json",
         "oops",
         "{",
@@ -359,7 +402,11 @@ fn malformed() {
             panic!("accepted {s}")
         };
         start(&format!("malformed{i}"));
-        println!("  var ix: FixedArray[u64,8]=fixed_new()\n  var blob: FixedArray[u8,256]=fixed_new()\n  var dst: FixedArray[u8,256]=fixed_new()\n  let wire: Slice[u8]={}\n  if doc_open(exists: true,s: wire,edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),edit text: dst.as_mut_slice())!=1: return false\n  let n=doc_diagnostic(s: wire,edit dst: dst.as_mut_slice())\n  return base_compare(a: dst.as_slice().take(n),b: {})==0",b(s.as_bytes()),b(msg.as_bytes()));
+        println!(
+            "  var ix: FixedArray[u64,8]=fixed_new()\n  var blob: FixedArray[u8,256]=fixed_new()\n  var dst: FixedArray[u8,256]=fixed_new()\n  let wire: Slice[u8]={}\n  if doc_open(exists: true,s: wire,edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),edit text: dst.as_mut_slice())!=1: return false\n  let n=doc_diagnostic(s: wire,edit dst: dst.as_mut_slice())\n  return base_compare(a: dst.as_slice().take(n),b: {})==0",
+            b(s.as_bytes()),
+            b(msg.as_bytes())
+        );
     }
     fs::remove_file(&file).unwrap();
 }
@@ -385,5 +432,56 @@ fn positional() {
     assert_eq!(CrossPlatformKeptStore::open(&file).unwrap().len(), 1);
     fs::remove_file(&file).unwrap();
     start("positional");
-    println!("  var ix: FixedArray[u64,8]=fixed_new()\n  var blob: FixedArray[u8,512]=fixed_new()\n  var dst: FixedArray[u8,512]=fixed_new()\n  if doc_open(exists: true,s: {},edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),edit text: dst.as_mut_slice())!=0: return false\n  let n=doc_save(index: ix.as_slice(),blob: blob.as_slice(),edit dst: dst.as_mut_slice())\n  return base_compare(a: dst.as_slice().take(n),b: {})==0",b(&seq),b(&wire));
+    println!(
+        "  var ix: FixedArray[u64,8]=fixed_new()\n  var blob: FixedArray[u8,512]=fixed_new()\n  var dst: FixedArray[u8,512]=fixed_new()\n  if doc_open(exists: true,s: {},edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),edit text: dst.as_mut_slice())!=0: return false\n  let n=doc_save(index: ix.as_slice(),blob: blob.as_slice(),edit dst: dst.as_mut_slice())\n  return base_compare(a: dst.as_slice().take(n),b: {})==0",
+        b(&seq),
+        b(&wire)
+    );
+}
+
+fn audit() {
+    let path = std::env::temp_dir().join(format!("audit-manifest-{}", std::process::id()));
+    let mut store = CrossPlatformKeptStore::open(&path).unwrap();
+    for i in 0..48 {
+        store
+            .keep(
+                "x",
+                false,
+                KeptDocumentIdentity::Posix {
+                    device: 1,
+                    inode: i,
+                },
+            )
+            .unwrap();
+    }
+    let raw = fs::read_to_string(&path).unwrap();
+    for depth in [126, 127, 128, 200] {
+        let head = format!("{{\"extra\":{}0{},", "[".repeat(depth), "]".repeat(depth));
+        let s = format!("{head}{}", &raw[1..]);
+        fs::write(&path, &s).unwrap();
+        let len = CrossPlatformKeptStore::open(&path).unwrap().len();
+        start(&format!("deep{depth}"));
+        println!(
+            "  var ix: FixedArray[u64,99]=fixed_new()\n  var blob: FixedArray[u8,8192]=fixed_new()\n  var dst: FixedArray[u8,8192]=fixed_new()\n  let wire: Slice[u8]={}\n  if doc_open(exists: true,s: wire,edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),edit text: dst.as_mut_slice())!=0: return false\n  return doc_count(ix.as_slice())=={len}",
+            b(s.as_bytes())
+        );
+    }
+    let mut late = raw.as_bytes().to_vec();
+    late.resize(25599, b' ');
+    late.push(255);
+    let mut surrogate = String::from(r#"{"entries":[{"display_name":"\ud800"}]}"#);
+    surrogate.insert_str(0, &" ".repeat(79 - surrogate.find("\\ud800").unwrap() - 6));
+    for (i, wire) in [late, surrogate.into_bytes()].into_iter().enumerate() {
+        fs::write(&path, &wire).unwrap();
+        let Err(DocumentsError::Io(msg)) = CrossPlatformKeptStore::open(&path) else {
+            panic!("accepted bad input")
+        };
+        start(&format!("wire_error{i}"));
+        println!(
+            "  var ix: FixedArray[u64,99]=fixed_new()\n  var blob: FixedArray[u8,8192]=fixed_new()\n  var dst: FixedArray[u8,8192]=fixed_new()\n  let wire: Slice[u8]={}\n  if doc_open(exists: true,s: wire,edit index: ix.as_mut_slice(),edit blob: blob.as_mut_slice(),edit text: dst.as_mut_slice())!=1: return false\n  let n=doc_diagnostic(s: wire,edit dst: dst.as_mut_slice())\n  return base_compare(a: dst.as_slice().take(n),b: {})==0",
+            b(&wire),
+            b(msg.as_bytes())
+        );
+    }
+    fs::remove_file(&path).unwrap();
 }

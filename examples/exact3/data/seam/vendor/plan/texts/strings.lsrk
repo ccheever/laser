@@ -139,3 +139,37 @@ fn plan_format_tag(data: Slice[u8], table, locale: PlanText, edit dst: Arena[u8]
 	if c==12: return plan_writer_bytes(edit dst:, b: b" h12")
 	if c==23: return plan_writer_bytes(edit dst:, b: b" h23")
 	return true
+
+// Resume on the same immutable pattern. The caller starts with [0,limit,0,0,0]
+// and passes the previous value's byte count (all ones for a missing value).
+// K saves offset, remaining budget, raw fallback size, name offset and length.
+// Return 0 on refusal, 1 at end, or 2 for one callback. No borrow escapes.
+@export_abi
+pub fn plan_texts_next(data: Slice[u8], reply: u64, edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len!=5 or state[0]>as_u64(data.len): return 0
+	var at=as_u32(state[0])
+	if at==0 and not plan_utf8(data:, offset: 0, len: data.len): return 0
+	var remaining=state[1]
+	var used=reply
+	if reply==0xffffffffffffffff: used=state[2]
+	if used>remaining: return 0
+	remaining-=used
+	let text=plan_texts_span(a: 0, b: data.len)
+	while at<data.len:
+		let piece=plan_texts_piece(data:, text:, at:)
+		if piece.error!=0: return 0
+		let raw=piece.raw
+		let name=piece.name
+		at=raw.offset+raw.len
+		if name.len!=0:
+			state[0]=as_u64(at)
+			state[1]=remaining
+			state[2]=as_u64(raw.len)
+			state[3]=as_u64(name.offset)
+			state[4]=as_u64(name.len)
+			return 2
+		if as_u64(raw.len)>remaining: return 0
+		remaining-=as_u64(raw.len)
+	state[1]=remaining
+	return 1

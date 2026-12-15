@@ -19,35 +19,32 @@ impl Capsule {
             })
     }
     pub(crate) fn validate(&self, _options: &crate::codec::CodecOptions) -> Result<(), Error> {
-        for event in self.pending.iter().chain(
-            self.records
-                .iter()
-                .flat_map(|r| r.frames.iter().flat_map(Frame::events)),
-        ) {
+        let mut reason = [0; 192];
+        let delivery = exact_game_core::development::DELIVERY;
+        let pending = exact_game_data::encode(&self.pending);
+        let status = k::gr_pending_gate(&pending, delivery, &mut reason).unwrap();
+        if status != 0 {
+            return Err(pending_error(status, &reason));
+        }
+        for event in self
+            .records
+            .iter()
+            .flat_map(|r| r.frames.iter().flat_map(Frame::events))
+        {
             let topic = match &event.kind {
                 exact_game_core::InputKind::Message(m) => Some(m.topic.as_bytes()),
                 _ => None,
             };
-            let mut reason = [0; 192];
-            let code = match k::gr_input_gate(
+            let status = k::gr_input_gate(
                 topic.is_some(),
                 topic.unwrap_or_default(),
-                exact_game_core::development::DELIVERY,
+                delivery,
                 &mut reason,
             )
-            .unwrap()
-            {
-                0 => continue,
-                760 => "E0760",
-                761 => "E0761",
-                _ => unreachable!(),
-            };
-            let n = reason.iter().position(|&ch| ch == 0).unwrap();
-            return Err(Error(Fragment::new(
-                String::from_utf8(reason[..n].to_vec()).unwrap(),
-                code,
-                vec![],
-            )));
+            .unwrap();
+            if status != 0 {
+                return Err(pending_error(status, &reason));
+            }
         }
         for i in 0.. {
             let slot = k::gr_inspect_slot(
@@ -160,4 +157,18 @@ impl Capsule {
         }
         q.chain
     }
+}
+
+fn pending_error(status: u32, reason: &[u8]) -> Error {
+    let code = match status {
+        760 => "E0760",
+        761 => "E0761",
+        _ => unreachable!("invalid canonical event list"),
+    };
+    let n = reason.iter().position(|&ch| ch == 0).unwrap();
+    Error(Fragment::new(
+        String::from_utf8(reason[..n].to_vec()).unwrap(),
+        code,
+        vec![],
+    ))
 }

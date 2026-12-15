@@ -105,8 +105,12 @@ fn gc_view_linear_scene(view: GcView) -> bool:
 fn gc_view_check_scene(view: GcView, supported: bool) -> bool:
 	return gc_views_scene(linear: view.linear, supported:)
 
+@export_abi
+pub fn gc_views_identity_slot(id: u32) -> u32:
+	return id
+
 fn gc_view_id(view: GcView) -> GcViewId:
-	return view.id
+	return GcViewId(value: gc_views_identity_slot(view.id.value))
 
 fn gc_view_resize(edit view: GcView, size: GcSize, scale: f32) -> bool:
 	view.size=size
@@ -146,38 +150,48 @@ fn gc_view_tick_safe_area(view: GcView) -> GcInsets:
 record GcViewsIssuer:
 	last: u64
 
-fn gc_view_with_anchor(edit view: GcView, edit issuer: GcViewsIssuer, edit table: Slice[u32], edit names: Slice[u8], name: Slice[u8], rect: GcRect) -> u32:
+// A table row owns the name range and the four unmodified f32 words.
+@export_abi
+pub fn gc_views_anchor_store(edit table: Slice[u32], edit names: Slice[u8], count, used: u32, name: Slice[u8], x, y, width, height: f32) -> u32:
 	facets fuel
 	if not gd_utf8(name): return 1
-	if view.anchors>=table.len/6 or view.bytes>names.len or name.len>names.len-view.bytes: return 2
-	if issuer.last==18446744073709551615: return 3
-	let at=view.anchors*6
-	table[at]=view.bytes
+	if count>=table.len/6 or used>names.len or name.len>names.len-used: return 2
+	let at=count*6
+	table[at]=used
 	table[at+1]=name.len
-	table[at+2]=f32_to_bits(rect.x)
-	table[at+3]=f32_to_bits(rect.y)
-	table[at+4]=f32_to_bits(rect.width)
-	table[at+5]=f32_to_bits(rect.height)
-	for i in 0..<name.len: names[view.bytes+i]=name[i]
+	table[at+2]=f32_to_bits(x)
+	table[at+3]=f32_to_bits(y)
+	table[at+4]=f32_to_bits(width)
+	table[at+5]=f32_to_bits(height)
+	for i in 0..<name.len: names[used+i]=name[i]
+	return 0
+
+fn gc_view_with_anchor(edit view: GcView, edit issuer: GcViewsIssuer, edit table: Slice[u32], edit names: Slice[u8], name: Slice[u8], rect: GcRect) -> u32:
+	if issuer.last==18446744073709551615: return 3
+	let status=gc_views_anchor_store(edit table:, edit names:, count: view.anchors, used: view.bytes, name:, x: rect.x, y: rect.y, width: rect.width, height: rect.height)
+	if status!=0: return status
 	view.bytes=view.bytes+name.len
 	view.anchors=view.anchors+1
 	issuer.last=issuer.last+1
 	view.anchor=issuer.last
 	return 0
 
-fn gc_view_tick_anchor(view: GcView, table: Slice[u32], names, name: Slice[u8]) -> GcViewsAnchor:
+@export_abi
+pub fn gc_views_anchor_find(table: Slice[u32], names: Slice[u8], count, used: u32, name: Slice[u8]) -> u32:
 	facets fuel
-	let absent=GcViewsAnchor(found: false, rect: gc_views_empty_rect())
-	if not gd_utf8(name) or view.anchors>table.len/6 or view.bytes>names.len: return absent
-	let count=view.anchors
+	if not gd_utf8(name) or count>table.len/6 or used>names.len: return 4294967295
 	for i in 0..<count:
 		let at=i*6
 		let first=table[at]
-		if first>view.bytes or name.len>view.bytes-first: continue
-		if table[at+1]==name.len and names.eq_at(first,name):
-			let rect=GcRect(x: f32_from_bits(table[at+2]), y: f32_from_bits(table[at+3]), width: f32_from_bits(table[at+4]), height: f32_from_bits(table[at+5]))
-			return GcViewsAnchor(found: true, rect:)
-	return absent
+		if first>used or name.len>used-first: continue
+		if table[at+1]==name.len and names.eq_at(first,name): return at
+	return 4294967295
+
+fn gc_view_tick_anchor(view: GcView, table: Slice[u32], names, name: Slice[u8]) -> GcViewsAnchor:
+	let at=gc_views_anchor_find(table:, names:, count: view.anchors, used: view.bytes, name:)
+	if at==4294967295: return GcViewsAnchor(found: false, rect: gc_views_empty_rect())
+	let rect=GcRect(x: f32_from_bits(table[at+2]), y: f32_from_bits(table[at+3]), width: f32_from_bits(table[at+4]), height: f32_from_bits(table[at+5]))
+	return GcViewsAnchor(found: true, rect:)
 
 fn gc_view_looks(view: GcView) -> GcLooks:
 	return view.looks
@@ -185,8 +199,12 @@ fn gc_view_looks(view: GcView) -> GcLooks:
 fn gc_view_rig_moving(view: GcView) -> bool:
 	return view.kept.moving
 
-fn gc_view_presentation_generation(view: GcView) -> GcKeptView:
-	return view.kept
+record GcViewsGeneration:
+	present: bool
+	value: GcLifetime
+
+fn gc_view_presentation_generation(view: GcView) -> GcViewsGeneration:
+	return GcViewsGeneration(present: view.kept.attached, value: view.kept.generation)
 
 fn gc_views_tick() -> GcViewTick:
 	return GcViewTick(ordered: 0, hand: false, camera: gc_views_empty_camera(), cut: false)

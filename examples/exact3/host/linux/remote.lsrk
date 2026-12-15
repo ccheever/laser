@@ -1,0 +1,54 @@
+fn lx_edges(d: u32, x, y, w, h: i32) -> LxEdges:
+  let l=f64_to_f32(i32_to_f64(x))
+  let t=f64_to_f32(i32_to_f64(y))
+  let r=f64_to_f32(i32_to_f64(x+%w))
+  let b=f64_to_f32(i32_to_f64(y+%h))
+  if d==0: return LxEdges(near: -b, far: -t, low: l, high: r)
+  if d==1: return LxEdges(near: t, far: b, low: l, high: r)
+  if d==2: return LxEdges(near: -r, far: -l, low: t, high: b)
+  return LxEdges(near: l, far: r, low: t, high: b)
+
+fn lx_beam(s, t: LxEdges) -> bool:
+  return t.high>s.low and t.low<s.high
+
+fn lx_gap(s, t: LxEdges) -> f32:
+  let zero: f32=0.0
+  if t.near<s.far: return zero
+  return t.near-s.far
+
+fn lx_beats(d: u32, s,a,b: LxEdges) -> bool:
+  if not lx_beam(s:, t: a) or lx_beam(s:, t: b): return false
+  if b.near<s.far or d>=2: return true
+  let one: f32=1.0
+  let m=lx_gap(s:, t: a)
+  return m<one or m<b.far-s.far
+
+fn lx_weight(s,t: LxEdges) -> f32:
+  let m=lx_gap(s:, t:)
+  let two: f32=2.0
+  let bias: f32=13.0
+  let n=(s.low+s.high)/two-(t.low+t.high)/two
+  return bias*m*m+n*n
+
+fn lx_better(d: u32, s,a,b: LxEdges) -> bool:
+  if lx_beats(d:, s:, a:, b:): return true
+  if lx_beats(d:, s:, a: b, b: a): return false
+  return lx_weight(s:, t: a)<lx_weight(s:, t: b)
+
+// Input tuples are (id,x,y,w,h). High word 1 marks a hit, 2 malformed input.
+@export_abi
+pub fn lx_nearest(d: u32, x,y,w,h: i32, stops: Slice[i32]) -> u64:
+  facets fuel
+  if d>3 or stops.len%5!=0: return 8589934592
+  let s=lx_edges(d:, x:, y:, w:, h:)
+  var best=s
+  var found: u64=0
+  let count=stops.len/5
+  for i in 0..<count:
+    let p=i*5
+    let t=lx_edges(d:, x: stops[p+1], y: stops[p+2], w: stops[p+3], h: stops[p+4])
+    if (s.near<t.near or s.far<=t.near) and s.far<t.far:
+      if found==0 or lx_better(d:, s:, a: t, b: best):
+        found=4294967296+as_u64(as_u32(stops[p]))
+        best=t
+  return found
