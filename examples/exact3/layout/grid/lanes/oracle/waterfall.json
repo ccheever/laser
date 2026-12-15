@@ -2,17 +2,17 @@
   "workload": "waterfall",
   "pairs": 15,
   "k_change_percent": [
-    193.7,
-    214.78,
-    343.89
+    205.96,
+    228.9,
+    306.12
   ],
   "rust_control_change_percent": [
-    -10.19,
-    -2.08,
-    7.02
+    -5.25,
+    0.89,
+    3.83
   ],
   "rust_rss_bytes": [
-    2490368,
+    2506752,
     2506752,
     2506752
   ],

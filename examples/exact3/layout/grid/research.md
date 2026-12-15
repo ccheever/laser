@@ -1429,3 +1429,131 @@ the ordinary solve and resumed lanes, including any added branches.
 The lane brief prohibits reviewers and remote commands. The Astra 6.3,
 Fable and Neon seats remain open. These proposals have no independent
 review. No change to the language or shipping Rust is part of this port.
+
+### Final paired measurements on the shared host
+
+[observed] Each row below has 15 pairs and one additional Rust control
+per pair. The harness alternates which implementation runs first. It
+checks the result before comparing times. Positive change means more
+time than Rust. The range gives ranks 4 and 12 of the 15 paired
+percentage changes. The JSON file beside each linked CSV records the
+control range and three additional peak process readings per arm.
+The table reports median peak resident bytes. It includes code and
+runtime costs. It does not measure allocator traffic or live heap
+size. Other verification was running on the same host.
+
+The reference uses the optimized shipping Rust source at fa6a2bcc.
+The two integrated builds share the layout API with its read-only
+accessors, rustc 1.100.1, optimization, panic abort and ThinLTO.
+The K arm includes the adapters and generated bindings. This compares
+two implementations on the same fixtures, with the same tree and
+fragment services. A separately tuned Rust implementation of each
+alternative K data structure remains unmeasured.
+
+The first two rows change only named lines. The block workload includes
+a cache hit and an edit. The next six cover geometry, placement and
+the lane picker. Columns measures the simple support decision.
+The eight section comparisons from append through flex replace one
+group at a time, followed by the two frame comparisons. The final ten
+measure the complete overlay. The joined ordinary solve includes tree
+construction, solving at 16 credits and reading the geometry of 16
+children. Each lane sample solves 128 trees. Each fixed or flexible
+sample revalidates and commits 64 transactions with 20 to 256 children.
+These last timers exclude tree construction and canonicalization.
+They check the full tree, child question count and charge separately.
+
+| Workload | Median change | Ranks 4 and 12 | Rust control median | Rust RSS in bytes | K RSS in bytes |
+|---|---|---|---|---|---|
+| [repeat-template](oracle/repeat-template.csv) | -21.81% | -26.38 to -16.89% | -0.78% | 3,096,576 | 2,736,128 |
+| [block](oracle/block.csv) | -0.05% | -4.23 to +3.86% | -0.04% | 5,029,888 | 5,046,272 |
+| [alignment](geometry/oracle/alignment.csv) | +106.08% | +101.75 to +207.87% | -0.02% | 2,621,440 | 2,621,440 |
+| [solve](geometry/oracle/solve.csv) | +14.98% | +7.94 to +17.25% | -0.48% | 3,801,088 | 3,817,472 |
+| [natural-item](geometry/oracle/natural-item.csv) | +190.00% | +185.32 to +203.39% | -1.75% | 2,818,048 | 2,818,048 |
+| [natural-walk](geometry/oracle/natural-walk.csv) | +431.57% | +416.66 to +439.32% | -0.32% | 2,834,432 | 3,014,656 |
+| [placement](place/oracle/placement.csv) | +73.35% | +71.46 to +78.21% | +0.01% | 3,014,656 | 3,014,656 |
+| [waterfall](lanes/oracle/waterfall.csv) | +228.90% | +205.96 to +306.12% | +0.89% | 2,506,752 | 2,523,136 |
+| [columns](support/oracle/columns.csv) | +163.58% | +155.53 to +184.19% | -0.33% | 2,506,752 | 2,523,136 |
+| [section-append](lane_updates/oracle/section-append.csv) | +6.72% | +1.44 to +12.04% | -1.70% | 5,488,640 | 5,537,792 |
+| [section-resize](lane_updates/oracle/section-resize.csv) | +17.73% | +13.63 to +20.40% | -1.47% | 5,783,552 | 5,914,624 |
+| [section-sparse](patch/oracle/section-sparse.csv) | +22.82% | +20.72 to +23.69% | +0.04% | 5,111,808 | 5,455,872 |
+| [section-dense](patch/oracle/section-dense.csv) | +14.12% | -2.04 to +26.31% | -1.33% | 5,275,648 | 5,537,792 |
+| [section-position](position/oracle/section-position.csv) | +14.56% | +12.93 to +15.83% | +0.64% | 3,751,936 | 3,784,704 |
+| [section-fixed](simple/oracle/section-fixed.csv) | +33.72% | +26.84 to +59.55% | -2.14% | 4,931,584 | 4,997,120 |
+| [section-flex](simple/oracle/section-flex.csv) | +32.92% | +30.44 to +40.65% | +1.43% | 5,177,344 | 5,029,888 |
+| [section-flow](frame/oracle/section-flow.csv) | +16.35% | +15.46 to +16.75% | +0.30% | 3,850,240 | 3,850,240 |
+| [section-frame](frame/oracle/section-frame.csv) | +12.45% | -20.68 to +15.60% | -1.53% | 3,850,240 | 3,784,704 |
+| [joined-solve](oracle/joined-solve.csv) | +63.89% | +61.84 to +68.00% | -0.79% | 3,833,856 | 3,981,312 |
+| [lane-resume](oracle/lane-resume.csv) | +167.69% | +116.03 to +199.50% | -0.95% | 4,161,536 | 4,358,144 |
+| [lane-cold](oracle/lane-cold.csv) | +30.19% | +29.47 to +32.44% | -0.05% | 4,063,232 | 4,259,840 |
+| [joined-append](lane_updates/oracle/joined-append.csv) | +37.22% | +31.46 to +63.08% | -2.36% | 5,488,640 | 5,849,088 |
+| [joined-resize](lane_updates/oracle/joined-resize.csv) | +43.66% | +38.74 to +79.09% | +3.68% | 5,865,472 | 6,209,536 |
+| [joined-sparse](patch/oracle/joined-sparse.csv) | +45.81% | +37.46 to +47.99% | -0.80% | 5,128,192 | 5,455,872 |
+| [joined-dense](patch/oracle/joined-dense.csv) | +32.64% | +9.44 to +46.60% | -1.42% | 5,439,488 | 5,668,864 |
+| [joined-position](position/oracle/joined-position.csv) | +75.64% | +54.88 to +84.06% | +2.12% | 3,784,704 | 3,981,312 |
+| [joined-fixed](simple/oracle/joined-fixed.csv) | +118.34% | +85.23 to +128.95% | +0.53% | 4,997,120 | 5,488,640 |
+| [joined-flex](simple/oracle/joined-flex.csv) | +129.27% | +115.80 to +136.58% | -0.79% | 5,193,728 | 5,373,952 |
+
+The two provider sections have different harnesses. Each uses
+11 pairs, ranks 3 and 9, and a Rust control. The initial standalone
+tracks invocation stopped at `Set RUST_TREE to the Exact3 reference
+checkout`. Supplying the same pinned reference directory that the
+root runner sets completed both benchmarks in a disposable copy.
+
+* [Track carry](oracle/baselines/providers-9d7587d8/tracks.json)
+  timed 524,288 calls after 8,256 preflight cases. The median change
+  was +122.89% with ranks +113.13% and +127.93%. Rust control changes
+  ranged from −3.22% to +5.66% at those ranks. The median peak for
+  each arm was 2,539,520 bytes.
+* [Axis sizing](oracle/baselines/providers-9d7587d8/sizing.csv)
+  ran the two fractional-track assertions for 2,000 one-credit jobs
+  per sample. The [summary](oracle/baselines/providers-9d7587d8/sizing.json)
+  gives +16.98% with ranks +13.16% and +25.94%. The Rust control
+  ranged from −7.19% to +5.58%. Median peak RSS was 3,784,704 bytes
+  for Rust and 3,719,168 for K. This harness reverses the two Rust
+  samples around K, which always runs second. An order effect could
+  move its result.
+
+The final comparison verified the checksums, alternating order and
+reported order statistics for all 420 pairs in the main table. The
+two provider sections add 22 pairs. For the ten complete workloads,
+the median regression ranges from +30.19% to +167.69%. The lower
+rank for dense repair is +9.44%. The largest allowance for noise
+comes from sharing the machine during the run. For example, the
+position control ranged from −16.91% to +29.80% at ranks 4 and 12.
+Differences between successive builds cannot establish a causal
+improvement from removing repeated exports.
+
+### Binding profile and an experimental change
+
+[observed] The [separate instrumented build](oracle/calls.py) counts
+entries in generated Rust wrappers with relaxed atomic increments.
+It omits error translation and requires the uninstrumented Rust
+checksum for every batch. The [counts](oracle/binding-calls.csv)
+include sessions and calls outside the timed region. They show how
+often a wrapper runs. They cannot assign elapsed time to a wrapper.
+
+One-credit lanes made 327,168 entries, including 83,968 frame charges
+and 45,568 lane dispatch checks. Full-credit lanes made 44,800 entries.
+The ordinary solve made 153,472 and the fixed and flexible transaction
+batches made 273,936 and 301,696. These totals include work that the
+compiler might inline on the Rust side. The two lane schedules can
+take different solver paths.
+
+[observed] The [last-credit trial](oracle/baselines/last-credit/README.md)
+let the K charge result signal that no credit remained. On a normal
+loop exit the adapter could yield immediately. Existing child questions
+and published answers kept priority. This removed 40,960 charge calls
+from one batch of resumed lanes, or 320 per solve. Tree and credit
+checks passed, including an additional mutation of the flag. In the
+original packaging, the one-credit median moved from +169.03% to
++166.99% against Rust. The intervals overlap widely. Unaffected
+workloads also moved by several percentage points. The extra protocol
+bit has no established benefit and stays out of the default build.
+
+[inferred] The ordinary solve spends many calls projecting live API
+values. Try keeping a typed contribution and its axis state together
+through successive steps, ending the loan before each child callback.
+Use identical per-poll traces, including refusals and last-credit
+completion. Measure both the narrow section and the full solve again.
+A faster name parser and a noisy tie in the name-only block comparison
+do not establish solver parity. Keep Rust in production.

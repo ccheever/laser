@@ -30,8 +30,8 @@ The [position interface](position/README.md) covers out-of-flow items.
 
 See [coverage](coverage.csv), the [ownership plan](PLAN.md), the
 [launcher assignments](GROUPS.tsv) and [results](research.md).
-The table below gives the intended public names for all groups. Check coverage.csv
-for implementation status. The no-std prelude is internal Rust glue.
+The table below gives the public interface. The no-std prelude is
+internal Rust glue. The [report](REPORT.md) summarizes the latest run.
 
 ## Reproduce
 
@@ -68,6 +68,15 @@ offline Cargo cache.
 | `./place/check.sh stress` | Compare 4,096 trees through the K adapter and Rust reference at every placement charge, then retire both. |
 | `./place/check.sh bench` | Compare line resolution and a complete placement of 48 children, including publication and retirement. |
 | `./check.sh joined-bench` | Measure the integrated 16-item solve against the shipping Rust source with all sixteen replacement modules. Compare 1,024 lane trees, then time resumed and full-budget lanes, append, resize, sparse repair, dense repair, positioning and fixed and flexible grids. |
+
+The root check runs tracks and sizing in scratch. Their standalone
+Wasm harnesses expect an older compiler failure, and the tracks row
+retains the provider's original bounded Wasm note. The staged runs
+exercise both direct and bounded storage. See [the lead notes](LEAD-NOTES.md)
+and the group results under `group_evidence` in [evidence.json](evidence.json).
+For the two section timings, run `./tracks/check.sh bench` and
+`./sizing/check.sh bench` in a disposable copy with `RUST_TREE` and
+`LASER_COMMIT` set to the reference directory and compiler revision.
 
 Run `./geometry/check.sh` for the geometry differential, or add `bench`
 to measure the alignment call and the integrated grid solve. The geometry
@@ -141,4 +150,4 @@ The shell launchers add 117 lines. No scaffolding counts as ported code.
 Names methods in the last five rows read the owner without acquiring holds.
 A caller drops the generated owner handle to free its arenas. GridLine values
 transfer by copy. The solver never holds a reference to a name table.
-Until linked, shipping Rust still owns the solver, layout API and job lifetime.
+Shipping Rust still owns the solver, layout API and job lifetime.
