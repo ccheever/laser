@@ -160,3 +160,31 @@ The adapter published 19,278 and 19,700 HTML bytes respectively. These
 are two extra execution probes, separate from the stock comparison.
 The scratch Rust harness still returns owned Cow text even when stock
 can lend a string. The extra allocation matters for timing.
+
+## Publication and test gates
+
+[observed] The pinned stock and adapter runs each accepted 342 of
+344 publications. All 927 compared files matched by path and SHA-256.
+They include the generated inputs, both refusal messages, 923 site
+files and the route-loading output. The publisher ran all 172 fixtures
+in release and development. The two direct form failures are at
+form.rs lines 240 and 364. The standalone form ships 9,664 bytes, above
+8,909 in both trees. The Chrome test reached 74 adapter calls and
+refused during publication. No native browser observations were
+available for control_differential.rs. The offline runner blocks
+network access. The hourly case remains partial.
+
+[observed] The dependent exact-web-routes-check recorded 85 passed,
+6 failed and 21 ignored on both trees with identical assertion sites
+and first messages. Two tests lack a region record. The others hit
+the split delta, keyboard seed, offline reference server and source
+line limit. Keep all limits and the reference tree unchanged.
+
+[observed] The repository check hit its 60-second budget twice.
+The first run reported `LLP references and metadata: spawnSync python3
+ETIMEDOUT`. On repeat the cap tests and issue check also timed out
+and the gate reported `4 check(s) failed in 60.05s.` All four steps
+then passed separately. The budgets were within cap, 22 of 22 cap
+tests passed, issue format passed and ref-check validated 2,089
+references across 310 LLP documents with zero errors or unchecked
+references.

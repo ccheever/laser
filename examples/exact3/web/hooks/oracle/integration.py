@@ -6,6 +6,7 @@ import json, re
 from suites import work,src,rust,checkout,assigned,runtime,suite
 from adapter.install import install
 import browser, capture, full, probe
+from cargo_results import update
 
 def adapter():
     checkout()
@@ -51,7 +52,7 @@ def results():
     def failures(label):
         text=(work/(label+'.log')).read_text(errors='replace')
         return sorted(re.findall(r'^test (.+) \.\.\. FAILED$',text,re.M))
-    out['web']['failed_tests']=failures('adapter-full-web')
+    update(out['web'],(work/'adapter-full-web.log').read_text(errors='replace'))
     out['same_dependent_failures']=failures('adapter-full-dependent')==failures('stock-full-dependent')
     out['same_dependent_assertions']=sorted(out['diagnostics']['stock-full-dependent'])==sorted(out['diagnostics']['adapter-full-dependent'])
     out['publications']={}
