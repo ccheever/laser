@@ -1,3 +1,33 @@
+use exact_game_core::{math::Vec2, Insets, Lens, Rect, RigTick, Settings, Size, Tick, View, ViewId};
+struct Geometry {
+    size: Size,
+    safe_area: Insets,
+}
+include!(concat!(env!("TMPDIR"), "/rig_tick.rs"));
+
+fn lens_result(lens: Lens, x: f32, y: f32) -> u32 {
+    match std::panic::catch_unwind(|| lens.with_shift(Vec2::new(x, y))) {
+        Ok(_) => 0,
+        Err(e) => {
+            let text = e.downcast_ref::<String>().unwrap();
+            let field = text
+                .strip_prefix("lens ")
+                .unwrap()
+                .split_once('=')
+                .unwrap()
+                .0;
+            match field {
+                "height" => 1,
+                "fov_y" => 2,
+                "near" => 3,
+                "shift.x" => 4,
+                "shift.y" => 5,
+                _ => panic!("{text}"),
+            }
+        }
+    }
+}
+
 // Rotate all exceptional classes through every coordinate independently.
 fn sample(i: u32, salt: u32, seed: &mut u32) -> f32 {
     let bits = next(seed);
@@ -39,33 +69,31 @@ fn floats(i: u32, seed: &mut u32) -> k::GcRect {
         width,
         height,
     };
-    same(
-        k::gc_views_extent(width, x, y).unwrap(),
-        (width - x - y).max(0.),
-        i,
-    );
+    let size = Size { width, height };
+    let geometry = Geometry {
+        size,
+        safe_area: Insets {
+            left: x,
+            right: y,
+            top: y,
+            bottom: x,
+        },
+    };
+    let safe = geometry.rig_tick(Tick(0), Settings::default()).safe;
+    same(k::gc_views_extent(width, x, y).unwrap(), safe.width, i);
+    let view = View::new(ViewId(0), size, scale);
     assert_eq!(
         k::gc_views_pixels(width, scale).unwrap(),
-        (width * scale + 0.5) as u32,
+        view.size_pixels()[0],
         "pixels {i}"
     );
     let perspective = (i / 32) % 2 == 0;
-    let code =
-        if !width.is_finite() || width <= 0. || (perspective && width >= std::f32::consts::PI) {
-            if perspective {
-                2
-            } else {
-                1
-            }
-        } else if perspective && (!height.is_finite() || height <= 0.) {
-            3
-        } else if !x.is_finite() {
-            4
-        } else if !y.is_finite() {
-            5
-        } else {
-            0
-        };
+    let lens = if perspective {
+        Lens::perspective(width, height)
+    } else {
+        Lens::orthographic(width)
+    };
+    let code = lens_result(lens, x, y);
     assert_eq!(
         k::gc_views_lens(perspective, width, height, x, y).unwrap(),
         code,

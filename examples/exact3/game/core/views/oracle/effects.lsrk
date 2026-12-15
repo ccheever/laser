@@ -56,7 +56,7 @@ fn gc_views_proof_sequence(dev, explicit, request, check: bool, faults: u64, mis
 		if next!=as_u32(expected[i]) or run.phase!=next: return false
 	return true
 
-pub fn test_gc_views_proof_sequence() -> bool:
+pub fn test_gc_views_live_proof_sequence() -> bool:
 	if not gc_views_proof_sequence(dev: false, explicit: false, request: true, check: true, faults: 0, mismatch: false, expected: b"\x02\x06"): return false
 	if not gc_views_proof_sequence(dev: true, explicit: false, request: false, check: false, faults: 0, mismatch: true, expected: b"\x02\x03\x06"): return false
 	if not gc_views_proof_sequence(dev: false, explicit: true, request: false, check: true, faults: 0, mismatch: false, expected: b"\x01\x0c\x02\x04\x05\x06"): return false

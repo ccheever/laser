@@ -212,6 +212,15 @@ fn check(i: u32, seed: &mut u32) {
 fn main() {
     let mut seed = 0x9be49172;
     let mut checked = 0;
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if let Some(text) = info.payload().downcast_ref::<String>() {
+            if text.starts_with("lens ") {
+                return;
+            }
+        }
+        hook(info);
+    }));
     for i in 0..1_000_000 {
         check(i, &mut seed);
         checked += 1;
