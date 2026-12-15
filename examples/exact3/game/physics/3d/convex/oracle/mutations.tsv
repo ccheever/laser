@@ -6,3 +6,12 @@ segments	den>1.0e-8*aa*cc	den<1.0e-8*aa*cc
 previous	return last	return gm_v3_x()
 paired	hi-lo>1.0e-5	hi-lo<1.0e-5
 feature	0x40000000|end	0x40000000
+crossing	(now<0.0)!=(before<0.0)	(now<0.0)==(before<0.0)
+edge	now>=0.0	now>0.0
+normal_bit	1<<(face/2)	2<<(face/2)
+box_edge	if fixed==6:	if fixed==5:
+order	a.i<b.i or	a.i>b.i or
+dedup	if count==0 or not p3_convex_same	if count==0 or p3_convex_same
+deepest	return -p3_convex_depth(w:, n:)	return p3_convex_depth(w:, n:)
+area	if gm_abs(area)>1.0e-12:	if gm_abs(area)<1.0e-12:
+gain	factor*p3_convex_area	0.0*p3_convex_area

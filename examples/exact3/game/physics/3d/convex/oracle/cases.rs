@@ -80,4 +80,35 @@ pub(super) fn run() {
         put_patch(&mut w,rounded::pair(&capsule(a,u,ra,ha),&capsule(b,v,rb,hb),last));
         emit("pair",w);
     }
+
+    let g=Geometry{kind:Kind::Box(V::ONE),centre:z,axes:[V::X,V::Y,V::Z]};
+    for i in 0..6 {
+        for p in [z,V::X,V::Y,V::Z,V::ONE,-V::ONE,V::new(-1.,1.,0.),V::new(0.,-1.,1.)] {
+            let mut w=vec![4,i as u32];
+            put(&mut w,p);w.push(clip::feature(&g,i,p));
+            emit("box",w);
+        }
+    }
+    for n in 0..=10 {
+        for round in 0..4 {
+            let normal=if round==0 { V::Z } else { point().normalize_or_zero() };
+            let mut poly:Vec<_>=(0..n).map(|_|point()).collect();
+            if n==4 && round==0 { poly=vec![z,V::X,V::ONE-V::Z,V::Y]; }
+            let mut w=vec![5,n];
+            put(&mut w,normal);
+            for &v in &poly {put(&mut w,v);}
+            let mut contacts:Vec<_>=poly.iter().enumerate().map(|(i,&a)|Witness{
+                a,b:a+normal*(i as f32-3.5),
+                feature:if round==1 {[(i%2) as u32,0]} else {[n-i as u32, (i%3) as u32]},
+            }).collect();
+            let mut row=vec![6,n];put(&mut row,normal);
+            for c in &contacts {put(&mut row,c.a);put(&mut row,c.b);row.extend(c.feature);}
+            put_patch(&mut row,clip::reduce(normal,&mut contacts));
+            emit("reduce",row);
+            clip::plane(&mut poly,&mut Vec::new(),z,normal);
+            w.push(poly.len() as u32);
+            for &v in &poly {put(&mut w,v);}
+            emit("plane",w);
+        }
+    }
 }

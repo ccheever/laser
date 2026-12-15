@@ -20,10 +20,38 @@ fn p3_ct_patch(data: Slice[u8], i: u32, p: P3Patch) -> bool:
 	if not p3_ct_eq(data:, i: i+6, v: p.lower): return false
 	return p3_ct_hit(data:, i: i+7, w: p.p0) and p3_ct_hit(data:, i: i+15, w: p.p1) and p3_ct_hit(data:, i: i+23, w: p.p2) and p3_ct_hit(data:, i: i+31, w: p.p3)
 
+fn p3_ct_clip(data: Slice[u8], tag: u32) -> u32:
+	facets fuel
+	let n=data.read_u32_le(4)
+	let normal=p3_ct_vec(data:, i: 2)
+	if tag==4:
+		let g=P3Geometry(kind: P3Kind.Box, radius: 0.0, half: gm_v3_one(), ordinal: 0, centre: gm_v3_zero(), x: gm_v3_x(), y: gm_v3_y(), z: gm_v3_z())
+		if p3_clip_box_feature(g:, face: n, p: normal)!=data.read_u32_le(20): return 7
+		return 0
+	var src: FixedArray[u32, 80]=fixed_new()
+	var dst: FixedArray[u32, 60]=fixed_new()
+	if tag==5:
+		let len=3*n
+		for j in 0..<len: src[j]=data.read_u32_le(20+4*j)
+		let count=p3_clip_plane(src: src.as_slice().take(len), origin: gm_v3_zero(), inward: normal, edit dst: dst.as_mut_slice())
+		if count!=data.read_u32_le(20+4*len): return 8
+		let size=3*count
+		for i in 0..<size:
+			if dst[i]!=data.read_u32_le(24+4*(len+i)): return 9
+		return 0
+	if tag==6:
+		let len=8*n
+		for j in 0..<len: src[j]=data.read_u32_le(20+4*j)
+		let patch=p3_reduce_count(n: normal, edit rows: src.as_mut_slice(), size: n)
+		if not p3_ct_patch(data:, i: 5+len, p: patch): return 10
+		return 0
+	return 0xffffffff
+
 @export_abi
 pub fn p3_probe_convex(data: Slice[u8]) -> u32:
 	facets fuel
 	let tag=data.read_u32_le(0)
+	if tag>=4: return p3_ct_clip(data:, tag:)
 	if tag==0:
 		let s=p3_convex_clip_interval(lo: p3_ct_f(data:, i: 1), hi: p3_ct_f(data:, i: 2), a: p3_ct_f(data:, i: 3), b: p3_ct_f(data:, i: 4))
 		if not p3_ct_eq(data:, i: 5, v: s.lo) or not p3_ct_eq(data:, i: 6, v: s.hi): return 1
