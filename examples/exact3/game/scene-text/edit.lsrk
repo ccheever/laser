@@ -184,3 +184,127 @@ pub fn st_splice(old, path, value: Slice[u8], place: Slice[u32], edit dst: Slice
 	if not st_emit(edit dst:, edit n:, s: value): return -1
 	if not st_emit(edit dst:, edit n:, s: old.tail(place[1])): return -1
 	return as_i64(n)
+
+// Edit operation 0 reads, 1 drafts, 2 validates the complete candidate.
+// Requests are 1 parse single value, 2 canonicalize, 3 locate file,
+// 4 splice, 5 check. Zero publishes. 8..15 refuse by reason ordinal.
+@export_abi
+pub fn st_edit_next(edit job: Slice[u32], mode, files, completion: u32) -> u32:
+	if job.len!=2 or mode>2: return 16
+	let last=job[0]
+	var next: u32=16
+	if last==0:
+		job[1]=0
+		next=1
+		if mode==0: next=2
+	else if last==1:
+		next=2
+		if completion!=0: next=9
+	else if last==2:
+		next=3
+		if completion!=0: next=8
+	else if last==3:
+		if completion==0:
+			next=4
+			if mode==0: next=0
+		else if completion==1:
+			job[1]+=1
+			next=3
+		else if completion<=6: next=8+completion
+	else if last==4:
+		next=0
+		if mode==2: next=5
+	else if last==5:
+		next=0
+		if completion!=0: next=15
+	if next==3 and job[1]>=files: next=10
+	job[0]=next
+	return next
+
+// Walk only marked table and look headers and their rows. Cursor[1]
+// remembers the active header as a tape offset, never a borrowed name.
+@export_abi
+pub fn st_tuning(rows: Slice[u32], headers: bool, edit cursor: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if cursor.len!=3: return 0xffffffff
+	var i=cursor[0]
+	if i==0: i=3
+	while i<rows.len:
+		let tag=rows[i]
+		cursor[0]=i+5
+		if tag==3 or tag==4:
+			cursor[1]=i
+			if headers: return tag
+		else if tag==0:
+			cursor[1]=0
+		else if tag==8 and cursor[1]!=0:
+			cursor[2]=i
+			cursor[0]=rows[i+9]
+			if not headers: return rows[cursor[1]]
+		i=cursor[0]
+	return 0
+
+// Alternating short name / qualified name, with the block kind on
+// the short name's high word. Return the first cross-role conflict.
+@export_abi
+pub fn st_ambiguity(text: Slice[u8], fields: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if fields.len%2!=0 or base_validate(text)!=as_u64(text.len): return -2
+	var start: u32=0
+	for i in 0..<fields.len/2:
+		let end=as_u32(fields[2*i])
+		let past=as_u32(fields[2*i+1])
+		if start>end or end>past or past>text.len: return -2
+		let name=text.tail(start).take(end-start)
+		var prev: u32=0
+		for j in 0..<i:
+			let other=as_u32(fields[2*j])
+			let last=as_u32(fields[2*j+1])
+			if (fields[2*j]>>32)!=(fields[2*i]>>32) and other-prev==name.len and text.eq_at(prev,name):
+				var n: u32=0
+				if not st_emit(edit dst:, edit n:, s: b"`"): return -1
+				if not st_emit(edit dst:, edit n:, s: name): return -1
+				if not st_emit(edit dst:, edit n:, s: b"` names both a table and a look block: write `"): return -1
+				if not st_emit(edit dst:, edit n:, s: text.tail(other).take(last-other)): return -1
+				if not st_emit(edit dst:, edit n:, s: b"` and `"): return -1
+				if not st_emit(edit dst:, edit n:, s: text.tail(end).take(past-end)): return -1
+				if not st_emit(edit dst:, edit n:, s: b"` as their block types so each tuning path names one value"): return -1
+				return as_i64(n)
+			prev=last
+		start=past
+	return 0
+
+fn st_reason(why: u32, code: bool, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if code:
+		if why==0: return st_emit(edit dst:, edit n:, s: b"path")
+		if why==1: return st_emit(edit dst:, edit n:, s: b"value")
+		if why==2: return st_emit(edit dst:, edit n:, s: b"missing")
+		if why==3: return st_emit(edit dst:, edit n:, s: b"left-out")
+		if why==4: return st_emit(edit dst:, edit n:, s: b"grows")
+		if why==5: return st_emit(edit dst:, edit n:, s: b"variant")
+		if why==6: return st_emit(edit dst:, edit n:, s: b"step")
+		return st_emit(edit dst:, edit n:, s: b"refused")
+	if why==0: return st_emit(edit dst:, edit n:, s: b"is not a row type, a key, and fields or indices, joined by `/`")
+	if why==1: return st_emit(edit dst:, edit n:, s: b"is given a text that is not one value alone")
+	if why==2: return st_emit(edit dst:, edit n:, s: b"names a row no file writes: write the row first")
+	if why==3: return st_emit(edit dst:, edit n:, s: b"is in a record left out of the text: write the record first")
+	if why==4: return st_emit(edit dst:, edit n:, s: b"is past the end of its list: a list grows in the text")
+	if why==5: return st_emit(edit dst:, edit n:, s: b"is in a variant's payload: rewrite the variant whole")
+	if why==6: return st_emit(edit dst:, edit n:, s: b"steps into a value that has no such field or item")
+	return st_emit(edit dst:, edit n:, s: b"would not check:")
+
+@export_abi
+pub fn st_refusal(why: u32, code: bool, path, diagnostics: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if why>7 or base_validate(path)!=as_u64(path.len) or base_validate(diagnostics)!=as_u64(diagnostics.len): return -2
+	var n: u32=0
+	if not code:
+		if not st_emit(edit dst:, edit n:, s: b"`"): return -1
+		if not st_emit(edit dst:, edit n:, s: path): return -1
+		if not st_emit(edit dst:, edit n:, s: b"` "): return -1
+	if not st_reason(why:, code:, edit dst:, edit n:): return -1
+	if not code and diagnostics.len!=0:
+		if not st_emit(edit dst:, edit n:, s: b"\x0a"): return -1
+		if not st_emit(edit dst:, edit n:, s: diagnostics): return -1
+	return as_i64(n)

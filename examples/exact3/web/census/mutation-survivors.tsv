@@ -1,0 +1,10 @@
+file	line	class	was	became	reason
+common.lsrk	20	3	10	11	Every u32 fits in ten decimal digits. Only the initialized prefix is appended.
+common.lsrk	21	1	false	true	The zero extension of a u32 always clears the sign bit of the u64 passed to base_digits.
+census.lsrk	60	3	2	3	Either split chooses a point in the half-open interval. Comparisons discard the same side and strictly shrink it.
+census.lsrk	77	3	0	1	The first class overwrites first before the only read of first.
+census.lsrk	77	3	0	1	The first class overwrites length before the only read of length.
+census.lsrk	104	3	3	4	Both are conflict tags. Only zero, one and two are distinguished and no transition converts a conflict into another state.
+census.lsrk	163	1	<	<=	The first error already appended a nonempty prefix or returned a negative length. Zero cannot reach this check.
+census.lsrk	163	1	pos<0	false	All later appends propagate a negative length unchanged. A negative result discards all scratch marks.
+census.lsrk	163	3	0	1	The first error already appended a nonempty prefix or returned a negative length. Zero cannot reach this check.

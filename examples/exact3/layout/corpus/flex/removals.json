@@ -1,0 +1,123 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    "laser build $TMPDIR/corpus.lsrk --release --lean --static-lib $TMPDIR/native/libcorpus.a --emit-abi $TMPDIR/native --json",
+    "laser build $TMPDIR/measurements.lsrk --release --lean --owner LcMeasurements --static-lib $TMPDIR/native/libmeasurements.a --emit-abi $TMPDIR/native --json",
+    "laser build $TMPDIR/inline.lsrk --release --lean --static-lib $TMPDIR/native/libinline.a --emit-abi $TMPDIR/native --json",
+    "cargo test --offline --locked -p exact-layout-corpus --test flex_rule_removals -- --ignored --nocapture --test-threads=1",
+    "cargo test --offline --locked -p exact-layout-corpus --test flex_draw_removals -- --ignored --nocapture --test-threads=1"
+  ],
+  "native": {
+    "approved": 7227,
+    "total": 9425,
+    "residual": 2198
+  },
+  "owner": {
+    "approved": 9,
+    "total": 21,
+    "residual": 12
+  },
+  "sha256": "1f9e49915743f2ba875556a42abaf3fc12b2a0c91c0ea3349bedacd85081f47c",
+  "inline": {
+    "producers": 15,
+    "lean": {
+      "approved": 1241,
+      "total": 1730,
+      "residual": 489
+    }
+  },
+  "missing_anchors": {
+    "static-baseline": {
+      "path": "layout/flex/src/layout.rs",
+      "hits": 0,
+      "source": "AlignItems::Baseline => AlignItems::Start,"
+    },
+    "keyword-preference": {
+      "path": "layout/flex/src/item.rs",
+      "hits": 0,
+      "source": "keywords: s.flex_item_keywords,"
+    },
+    "keyword-contribution": {
+      "path": "layout/flex/src/intrinsic.rs",
+      "hits": 0,
+      "source": "match s.flex_item_keywords.preferred(0) {"
+    },
+    "percentage-margin": {
+      "path": "layout/flex/src/item.rs",
+      "hits": 0,
+      "source": "resolve_lengths(s.margin, [basis[0]; 4], calc)"
+    },
+    "percentage-preference": {
+      "path": "layout/flex/src/item.rs",
+      "hits": 0,
+      "source": "resolve_length(s.size[axis], basis[c.main], calc)"
+    },
+    "keyword-stretch": {
+      "path": "layout/flex/src/item.rs",
+      "hits": 0,
+      "source": "&& s.flex_item_keywords.preferred(other).is_none()"
+    },
+    "baseline-synthesized": {
+      "path": "layout/flex/src/layout.rs",
+      "hits": 0,
+      "source": "f.baselines.first.unwrap_or(item.natural)"
+    },
+    "baseline-wrap-reverse": {
+      "path": "layout/flex/src/layout.rs",
+      "hits": 0,
+      "source": "item.natural - baseline"
+    },
+    "baseline-column": {
+      "path": "layout/flex/src/layout.rs",
+      "hits": 0,
+      "source": "} else if c.reverse[b] {"
+    },
+    "baseline-auto-margins": {
+      "path": "layout/flex/src/layout.rs",
+      "hits": 0,
+      "source": "if item.align == AlignItems::Baseline && !item.auto[before] && !item.auto[after] {"
+    },
+    "baseline-line-size": {
+      "path": "layout/flex/src/layout.rs",
+      "hits": 0,
+      "source": "l.cross = l.cross.max(l.ascent.unwrap_or(ZERO) + l.descent);"
+    },
+    "contribution-bounds": {
+      "path": "layout/flex/src/intrinsic.rs",
+      "hits": 0,
+      "source": "let mut border = item.metrics.clamp(0, value);"
+    }
+  },
+  "added_input": {
+    "layout/parity/replaced-clamp-contexts.tsv": "29915b1749e6785e2249fda3e010afc97dca9d18c20ca428b77589a1905121b9"
+  },
+  "flex_rule_removals": {
+    "exit": 101,
+    "passed": 0,
+    "expected": 54,
+    "seen": [
+      "cross-auto-margins",
+      "main-auto-margins"
+    ]
+  },
+  "flex_draw_removals": {
+    "exit": 0,
+    "passed": 1,
+    "expected": 12,
+    "seen": [
+      "center-larger-half",
+      "distributed-toward-zero",
+      "factor-bound",
+      "factor-sum-single-precision",
+      "reversed-from-start",
+      "share-css-order",
+      "share-product-first",
+      "share-single-precision",
+      "share-toward-zero",
+      "shrink-weight-single-precision",
+      "stack-share-from-first",
+      "weights-left-subtracted"
+    ]
+  }
+}

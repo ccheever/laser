@@ -1,7 +1,9 @@
 {
   "groups": [
     "checks",
-    "sources"
+    "archive",
+    "sources",
+    "waits"
   ],
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "commands": [
@@ -100,6 +102,29 @@
       "ses_body_storage",
       "ses_float_key"
     ],
+    "archive": [
+      "ses_archive_probes",
+      "ses_archive_size",
+      "ses_archive_new",
+      "ses_archive_ram_len",
+      "ses_archive_disk_bytes",
+      "ses_archive_expired_count",
+      "ses_archive_has_ram_ticket",
+      "ses_archive_get_ram",
+      "ses_archive_check",
+      "ses_archive_put",
+      "ses_archive_insert",
+      "ses_archive_request",
+      "ses_archive_poll",
+      "ses_archive_spill",
+      "ses_archive_find",
+      "ses_archive_lookup",
+      "ses_archive_result",
+      "ses_archive_has_reference",
+      "ses_archive_close",
+      "ses_archive_resume",
+      "ses_archive_ack"
+    ],
     "sources": [
       "ses_shift_range",
       "ses_shift_new",
@@ -124,6 +149,10 @@
       "ses_sources_manifest",
       "ses_sources_parent",
       "ses_sources_name"
+    ],
+    "waits": [
+      "ses_presented",
+      "ses_wait_revisions"
     ]
   },
   "inputs": {
@@ -137,17 +166,17 @@
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
-  "sha256": "b9307cd1bc4ecfe314a752a17b606013d5f6362565cb725091759e67cca6d605",
+  "sha256": "e55f807e43abddde69770bafeb53a8a5509e07c055aec7c2ad9a939b4947ccb9",
   "native64": {
-    "approved": 442,
-    "residual": 409
+    "approved": 681,
+    "residual": 624
   },
   "wasm32": {
-    "approved": 442,
-    "residual": 409
+    "approved": 681,
+    "residual": 624
   },
   "artifacts": {
-    "libsession.a": 264610,
-    "session.wasm": 214113
+    "libsession.a": 286386,
+    "session.wasm": 234842
   }
 }

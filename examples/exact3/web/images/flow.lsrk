@@ -1,0 +1,362 @@
+// Plan transport is a sequence of eight little-endian words per row.
+// A code row is followed by its immutable instruction rows.
+fn web_images_word(rows: Slice[u8], i, col: u32) -> u32:
+	return rows.read_u32_le(i*32+col*4)
+
+fn web_images_lookup(rows: Slice[u8], kind, id: u32) -> u32:
+	for i in 1..<rows.len/32:
+		if web_images_word(rows:, i:, col: 0)==kind and web_images_word(rows:, i:, col: 1)==id: return i
+	return 0
+
+// Each atom is a single literal or upstream producer. Constructed record
+// fields are a prefix, producer projections a suffix. Both are interned
+// paths, so the walker can distinguish the same slot read through two fields.
+record WebImagesAtom:
+	kind: u32
+	id: u32
+	size: u32
+	field: u32
+	path: u32
+	transform: u32
+	link: u32
+
+record WebImagesFlow:
+	head: u32
+	flags: u32
+
+const WEB_IMAGES_FAILED: u32=4294967295
+
+fn web_images_empty() -> WebImagesFlow:
+	return WebImagesFlow(head: 0, flags: 0)
+
+fn web_images_atom(kind, id, size: u32) -> WebImagesAtom:
+	return WebImagesAtom(kind:, id:, size:, field: 0, path: 0, transform: 0, link: 0)
+
+fn web_images_add(edit atoms: Arena[WebImagesAtom], a: WebImagesAtom) -> u32:
+	if not atoms.push(a): return WEB_IMAGES_FAILED
+	return atoms.len-1
+
+fn web_images_path(edit atoms: Arena[WebImagesAtom], parent, field: u32) -> u32:
+	if parent==WEB_IMAGES_FAILED: return parent
+	let prev=atoms.at(parent)
+	if prev.size>=64: return parent
+	for i in 1..<atoms.len:
+		let node=atoms.at(i)
+		if node.kind==0 and node.id==field and node.link==parent: return i
+	var part=web_images_atom(kind: 0, id: field, size: prev.size+1)
+	part.link=parent
+	return web_images_add(edit atoms:, a: part)
+
+fn web_images_member(atoms: Arena[WebImagesAtom], head: u32, a: WebImagesAtom) -> bool:
+	facets fuel
+	var i=head
+	while i!=0:
+		let b=atoms.at(i)
+		if a.kind==b.kind and a.id==b.id and a.size==b.size and a.field==b.field and a.path==b.path and a.transform==b.transform: return true
+		i=b.link
+	return false
+
+fn web_images_merge(edit atoms: Arena[WebImagesAtom], left, right: WebImagesFlow) -> WebImagesFlow:
+	facets fuel
+	if left.head==0 and left.flags==0: return right
+	var result=WebImagesFlow(head: left.head, flags: left.flags|right.flags)
+	var i=right.head
+	while i!=0 and result.head!=WEB_IMAGES_FAILED:
+		if i==WEB_IMAGES_FAILED:
+			result.head=i
+			break
+		var a=atoms.at(i)
+		i=a.link
+		if not web_images_member(atoms:, head: result.head, a:):
+			a.link=result.head
+			result.head=web_images_add(edit atoms:, a:)
+	return result
+
+// 1 record, 2 field, 3 flatten, 4 lowercase, 5 uppercase. The original
+// drops a literal as soon as its case transform loses the assets/ prefix.
+fn web_images_project(edit atoms: Arena[WebImagesAtom], f: WebImagesFlow, mode, index: u32) -> WebImagesFlow:
+	facets fuel
+	var result=web_images_empty()
+	if mode>=4: result.flags=f.flags
+	var i=f.head
+	while i!=0:
+		if i==WEB_IMAGES_FAILED: return WebImagesFlow(head: i, flags: 0)
+		var a=atoms.at(i)
+		i=a.link
+		if mode==1: a.field=web_images_path(edit atoms:, parent: a.field, field: index)
+		if mode==2:
+			if a.field!=0:
+				let field=atoms.at(a.field)
+				if field.id!=index: continue
+				a.field=field.link
+			else:
+				if a.kind!=2: a.path=web_images_path(edit atoms:, parent: a.path, field: index)
+		if mode==3: a.field=0
+		if mode>=4 and a.field==0:
+			if a.kind==2 and mode==5: continue
+			a.transform=mode-3
+		if a.field==WEB_IMAGES_FAILED or a.path==WEB_IMAGES_FAILED: return WebImagesFlow(head: WEB_IMAGES_FAILED, flags: 0)
+		a.link=result.head
+		result.head=web_images_add(edit atoms:, a:)
+		if result.head==WEB_IMAGES_FAILED: break
+	return result
+
+fn web_images_apply(edit atoms: Arena[WebImagesAtom], f: WebImagesFlow, path, transform: u32) -> WebImagesFlow:
+	facets fuel
+	var keys: FixedArray[u32,64]=fixed_new()
+	var i=path
+	var n: u32=0
+	while i!=0:
+		let key=atoms.at(i)
+		keys[n]=key.id
+		n+=1
+		i=key.link
+	var result=f
+	while n>0:
+		n-=1
+		result=web_images_project(edit atoms:, f: result, mode: 2, index: keys[n])
+	result=web_images_project(edit atoms:, f: result, mode: 3, index: 0)
+	if transform!=0: result=web_images_project(edit atoms:, f: result, mode: transform+3, index: 0)
+	return result
+
+fn web_images_literal(s: Slice[u8]) -> bool:
+	let span=web_images_name(s)
+	let n=as_u32(span)
+	let start=as_u32(span>>32)
+	return n>7 and s[start+n-1]!=47 and web_images_local(s.tail(start).take(n))
+
+fn web_images_load(edit atoms: Arena[WebImagesAtom], op, id, off, len: u32, text: Slice[u8]) -> WebImagesFlow:
+	var f=web_images_empty()
+	if op==2:
+		if off>text.len or len>text.len-off: return f
+		let s=text.tail(off).take(len)
+		if web_images_literal(s):
+			f.head=web_images_add(edit atoms:, a: web_images_atom(kind: 2, id: off, size: len))
+			if web_images_end(s)<len: f.flags=2
+		else:
+			if len>0 and (s[0]==63 or s[0]==35): f.flags=1
+	if op>=6 and op<=11: f.head=web_images_add(edit atoms:, a: web_images_atom(kind: op, id:, size: 0))
+	return f
+
+fn web_images_concat(atoms: Arena[WebImagesAtom], lhs, rhs: WebImagesFlow) -> WebImagesFlow:
+	facets fuel
+	var i=lhs.head
+	while i!=0:
+		let a=atoms.at(i)
+		if a.field==0: break
+		i=a.link
+	if (lhs.flags&2)!=0 or ((rhs.flags&1)!=0 and i!=0): return WebImagesFlow(head: lhs.head, flags: lhs.flags|2)
+	return WebImagesFlow(head: 0, flags: lhs.flags&1)
+
+// Stack links are immutable. Forks borrow a head, joins merge aligned slots.
+record WebImagesCell:
+	f: WebImagesFlow
+	prev: u32
+	height: u32
+
+record WebImagesPair:
+	stack: u32
+	locals: u32
+
+fn web_images_push(edit cells: Arena[WebImagesCell], prev: u32, f: WebImagesFlow) -> u32:
+	if prev==WEB_IMAGES_FAILED or f.head==WEB_IMAGES_FAILED: return WEB_IMAGES_FAILED
+	let old=cells.at(prev)
+	if not cells.push(WebImagesCell(f:, prev:, height: old.height+1)): return WEB_IMAGES_FAILED
+	return cells.len-1
+
+fn web_images_nth(cells: Arena[WebImagesCell], top, index: u32) -> WebImagesFlow:
+	facets fuel
+	var i=top
+	while i!=0:
+		let c=cells.at(i)
+		if c.height-1==index: return c.f
+		i=c.prev
+	return web_images_empty()
+
+fn web_images_join(edit atoms: Arena[WebImagesAtom], edit cells: Arena[WebImagesCell], left, right: u32) -> u32:
+	if left==0 or left==right: return right
+	if right==0: return left
+	let a=cells.at(left)
+	let b=cells.at(right)
+	var n=a.height
+	if b.height>n: n=b.height
+	var top: u32=0
+	for j in 0..<n:
+		let x=web_images_nth(cells:, top: left, index: j)
+		let y=web_images_nth(cells:, top: right, index: j)
+		let f=web_images_merge(edit atoms:, left: x, right: y)
+		top=web_images_push(edit cells:, prev: top, f:)
+	return top
+
+fn web_images_pop(cells: Arena[WebImagesCell], edit top: u32) -> WebImagesFlow:
+	let c=cells.at(top)
+	top=c.prev
+	return c.f
+
+fn web_images_composite(edit atoms: Arena[WebImagesAtom], cells: Arena[WebImagesCell], edit top: u32, op, id, n: u32) -> WebImagesFlow:
+	var f=web_images_empty()
+	for i in 0..<n:
+		var arg=web_images_pop(cells:, edit top:)
+		if op==13: arg=web_images_project(edit atoms:, f: arg, mode: 1, index: n-1-i)
+		if op==33 and id!=39:
+			if i+1==n and (id==36 or id==24 or id==33 or id==55 or id==23 or id==4 or id==38 or id==56 or id==58): f=arg
+		else:
+			f=web_images_merge(edit atoms:, left: f, right: arg)
+	if op==33 and id==38: f=web_images_project(edit atoms:, f:, mode: 4, index: 0)
+	if op==33 and id==56: f=web_images_project(edit atoms:, f:, mode: 5, index: 0)
+	if op!=33 or (id!=4 and id!=38 and id!=56): f.flags=0
+	return f
+
+record WebImagesFrame:
+	end: u32
+	stack: u32
+	locals: u32
+	result: WebImagesFlow
+	original: WebImagesFlow
+	filter: bool
+	live: bool
+
+fn web_images_frame(end, locals: u32, original: WebImagesFlow, filter: bool) -> WebImagesFrame:
+	return WebImagesFrame(end:, stack: 0, locals:, result: web_images_empty(), original:, filter:, live: true)
+
+fn web_images_target(rows: Slice[u8], i, end, pc: u32) -> u32:
+	for j in i+1..<end:
+		if web_images_word(rows:, i: j, col: 2)==pc: return j
+	return end
+
+fn web_images_step(rows, text: Slice[u8], i: u32, edit atoms: Arena[WebImagesAtom], edit cells: Arena[WebImagesCell], edit frame: WebImagesFrame, slot: u32, edit stored: WebImagesFlow) -> bool:
+	let op=web_images_word(rows:, i:, col: 1)
+	let id=web_images_word(rows:, i:, col: 3)
+	let extra=web_images_word(rows:, i:, col: 6)
+	var top=frame.stack
+	var f=web_images_empty()
+	var push=true
+	if op==2 or (op>=6 and op<=11):
+		f=web_images_load(edit atoms:, op:, id:, off: extra, len: web_images_word(rows:, i:, col: 7), text:)
+	if op==5 or op==32 or op==12:
+		f=web_images_pop(cells:, edit top:)
+		f.flags=0
+		if op==12: f=web_images_project(edit atoms:, f:, mode: 2, index: id)
+	if op==13 or op==14 or (op==33 and extra!=WEB_IMAGES_FAILED):
+		var n=extra
+		if op==14: n=id
+		f=web_images_composite(edit atoms:, cells:, edit top:, op:, id:, n:)
+	if op==28:
+		let rhs=web_images_pop(cells:, edit top:)
+		let lhs=web_images_pop(cells:, edit top:)
+		f=web_images_concat(atoms:, lhs:, rhs:)
+	if (op>=15 and op<=27) or op==46 or op==35 or op==41:
+		var n: u32=2
+		if op==20 or op==27: n=1
+		if op==46: n=id*2
+		if op==35 or op==41:
+			push=false
+			var col: u32=4
+			if op==41: col=5
+			n=web_images_word(rows:, i:, col:)
+		for j in 0..<n:
+			if top==0: break
+			let discarded=web_images_pop(cells:, edit top:)
+	if op==34 or op==36 or op==37:
+		push=false
+		let v=web_images_pop(cells:, edit top:)
+		if op==34 and id==slot: stored=web_images_merge(edit atoms:, left: stored, right: v)
+		if op==37: frame.locals=web_images_push(edit cells:, prev: frame.locals, f: v)
+	if op==38: f=web_images_nth(cells:, top: frame.locals, index: id)
+	if op==39:
+		push=false
+		let prev=cells.at(frame.locals)
+		frame.locals=prev.prev
+	if op==42 or op==54 or op==55: push=false
+	if push: top=web_images_push(edit cells:, prev: top, f:)
+	frame.stack=top
+	return top!=WEB_IMAGES_FAILED and frame.locals!=WEB_IMAGES_FAILED and stored.head!=WEB_IMAGES_FAILED
+
+fn web_images_schedule(edit atoms: Arena[WebImagesAtom], edit cells: Arena[WebImagesCell], edit pending: Arena[WebImagesPair], index: u32, stack, locals: u32) -> bool:
+	let old=pending.at(index)
+	var a=stack
+	var b=locals
+	if old.stack!=WEB_IMAGES_FAILED:
+		a=web_images_join(edit atoms:, edit cells:, left: old.stack, right: stack)
+		b=web_images_join(edit atoms:, edit cells:, left: old.locals, right: locals)
+	if a==WEB_IMAGES_FAILED or b==WEB_IMAGES_FAILED: return false
+	pending[index]=WebImagesPair(stack: a, locals: b)
+	return true
+
+fn web_images_finish(edit atoms: Arena[WebImagesAtom], cells: Arena[WebImagesCell], edit frame: WebImagesFrame) -> bool:
+	let last=cells.at(frame.stack)
+	frame.result=web_images_merge(edit atoms:, left: frame.result, right: last.f)
+	return frame.result.head!=WEB_IMAGES_FAILED
+
+// All plan jumps are forward. At most one execution per instruction,
+// including a shared tail. Nested Map and Filter callbacks use frames.
+fn web_images_budget(rows, text: Slice[u8], code, slot, budget: u32, edit atoms: Arena[WebImagesAtom]) -> WebImagesFlow:
+	facets fuel
+	let fail_flow=WebImagesFlow(head: WEB_IMAGES_FAILED, flags: 0)
+	if code>=rows.len/32 or web_images_word(rows:, i: code, col: 0)!=15: return fail_flow
+	let count=web_images_word(rows:, i: code, col: 1)
+	if count>=rows.len/32-code: return fail_flow
+	var cells: Arena[WebImagesCell]=arena_new(budget)
+	var pending: Arena[WebImagesPair]=arena_new(0)
+	var frames: Arena[WebImagesFrame]=arena_new(0)
+	let empty=web_images_empty()
+	if not cells.push(WebImagesCell(f: empty, prev: 0, height: 0)): return fail_flow
+	for j in 0..<count:
+		if not pending.push(WebImagesPair(stack: WEB_IMAGES_FAILED, locals: 0)): return fail_flow
+	var stored=empty
+	var i=code+1
+	var f=web_images_frame(end: i+count, locals: 0, original: empty, filter: false)
+	while true:
+		if i==f.end:
+			if f.live and not web_images_finish(edit atoms:, cells:, edit frame: f): return fail_flow
+			if frames.len==0: break
+			var value=f.result
+			if f.filter: value=f.original
+			f=frames.at(frames.len-1)
+			frames.pop()
+			f.stack=web_images_push(edit cells:, prev: f.stack, f: value)
+			if f.stack==WEB_IMAGES_FAILED: return fail_flow
+			continue
+		let index=i-code-1
+		let p=pending.at(index)
+		if p.stack!=WEB_IMAGES_FAILED:
+			if f.live:
+				f.stack=web_images_join(edit atoms:, edit cells:, left: f.stack, right: p.stack)
+				f.locals=web_images_join(edit atoms:, edit cells:, left: f.locals, right: p.locals)
+				if f.stack==WEB_IMAGES_FAILED or f.locals==WEB_IMAGES_FAILED: return fail_flow
+			else:
+				f.stack=p.stack
+				f.locals=p.locals
+				f.live=true
+		if not f.live:
+			i+=1
+			continue
+		let op=web_images_word(rows:, i:, col: 1)
+		if op==40:
+			if not web_images_finish(edit atoms:, cells:, edit frame: f): return fail_flow
+			f.live=false
+		else:
+			if (op>=29 and op<=31) or op==48 or op==49:
+				let dest=web_images_target(rows:, i:, end: f.end, pc: web_images_word(rows:, i:, col: 3))
+				let v=cells.at(f.stack)
+				if op==30 or op>=48: f.stack=v.prev
+				if op>=48:
+					if not frames.push(f): return fail_flow
+					let first=web_images_push(edit cells:, prev: f.locals, f: v.f)
+					let last=web_images_push(edit cells:, prev: first, f: empty)
+					if last==WEB_IMAGES_FAILED: return fail_flow
+					f=web_images_frame(end: dest, locals: last, original: v.f, filter: op==49)
+				else:
+					if dest==f.end:
+						if not web_images_finish(edit atoms:, cells:, edit frame: f): return fail_flow
+					else:
+						if not web_images_schedule(edit atoms:, edit cells:, edit pending:, index: dest-code-1, stack: f.stack, locals: f.locals): return fail_flow
+					if op==29: f.live=false
+			else:
+				if not web_images_step(rows:, text:, i:, edit atoms:, edit cells:, edit frame: f, slot:, edit stored:): return fail_flow
+		i+=1
+	if slot!=WEB_IMAGES_FAILED: return stored
+	return f.result
+
+fn web_images_analyze(rows, text: Slice[u8], code, slot: u32, edit atoms: Arena[WebImagesAtom]) -> WebImagesFlow:
+	return web_images_budget(rows:, text:, code:, slot:, budget: 0, edit atoms:)

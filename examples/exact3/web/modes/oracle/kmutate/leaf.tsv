@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+leaf.lsrk	5	1	!=	==	refused	3	if unset!=0: return 0
+leaf.lsrk	8	1	step==1	false	refused	3	if step==1: return 63
+leaf.lsrk	16	1	not	(removed)	refused	3	if not web_modes_valid(style) or not web_modes_valid(debug) or not web_modes_valid(reason): return -2
+leaf.lsrk	16	1	or	and	refused	3	if not web_modes_valid(style) or not web_modes_valid(debug) or not web_modes_valid(reason): return -2
+leaf.lsrk	20	1	shape!=0	true	refused	3	if shape!=0:
+leaf.lsrk	24	1	<	<=	SURVIVED	3	if p<0: return -1
+leaf.lsrk	28	1	!=	==	refused	3	if shape!=0:
+leaf.lsrk	28	1	shape!=0	true	refused	3	if shape!=0:
+leaf.lsrk	37	1	and	or	refused	3	return names!=0 and tuples>1
+leaf.lsrk	37	1	!=	==	refused	3	return names!=0 and tuples>1
+leaf.lsrk	42	1	not	(removed)	refused	4	return not gr_eq(a:old,b:fresh)
+leaf.lsrk	46	1	false	true	refused	3	if css.len<property.len+2 or not css.eq_at(0,property): return false
+leaf.lsrk	46	1	css.len<property.len+2 or not css.eq_at(0,property)	false	refused	3	if css.len<property.len+2 or not css.eq_at(0,property): return false
+leaf.lsrk	47	1	or	and	refused	3	if css[property.len]!=58 or css[css.len-1]!=59: return false
+leaf.lsrk	47	1	css[property.len]!=58 or css[css.len-1]!=59	true	refused	3	if css[property.len]!=58 or css[css.len-1]!=59: return false
+leaf.lsrk	50	1	or	and	refused	3	if gr_eq(a:value,b:b"inherit") or gr_eq(a:value,b:b"initial") or gr_eq(a:value,b:b"unset"): return false
+leaf.lsrk	50	1	or	and	refused	3	if gr_eq(a:value,b:b"inherit") or gr_eq(a:value,b:b"initial") or gr_eq(a:value,b:b"unset"): return false
+leaf.lsrk	50	1	gr_eq(a:value,b:b"inherit") or gr_eq(a:value,b:b"initial") or gr_eq(a:value,b:b"unset")	false	refused	3	if gr_eq(a:value,b:b"inherit") or gr_eq(a:value,b:b"initial") or gr_eq(a:value,b:b"unset"): return false
+leaf.lsrk	50	1	false	true	refused	3	if gr_eq(a:value,b:b"inherit") or gr_eq(a:value,b:b"initial") or gr_eq(a:value,b:b"unset"): return false
+leaf.lsrk	51	1	not	(removed)	refused	3	return not gr_eq(a:value,b:b"revert") and not gr_eq(a:value,b:b"revert-layer")
+leaf.lsrk	57	1	!=	==	refused	3	if t/stride%radix+1<radix and values.read_u32_le(t*4)!=values.read_u32_le((t+stride)*4): return true
+leaf.lsrk	65	1	not scoped	true	refused	3	if not scoped: continue
+leaf.lsrk	71	1	not	(removed)	refused	3	if not web_modes_axis_changes(values:,stride:,radix:): continue
+leaf.lsrk	73	1	literal==0	true	refused	3	if literal==0: web_modes_put(edit dst:, edit p:, s:b"~")
+leaf.lsrk	75	1	true	false	refused	3	web_modes_word(edit dst:,edit p:,plan:,i:,digit:tuple/stride%radix,quoted:true)
+leaf.lsrk	77	1	pass==0	false	refused	3	if pass==0: web_modes_put(edit dst:, edit p:, s:b",")
+leaf.lsrk	93	1	not web_modes_valid(property) or not web_modes_valid(namespace)	false	refused	3	if not web_modes_valid(property) or not web_modes_valid(namespace): return -2
+leaf.lsrk	93	1	not web_modes_valid(property) or not web_modes_valid(namespace)	true	refused	3	if not web_modes_valid(property) or not web_modes_valid(namespace): return -2
+leaf.lsrk	93	1	or	and	refused	3	if not web_modes_valid(property) or not web_modes_valid(namespace): return -2
+leaf.lsrk	94	1	!=	==	refused	3	if arms.len<16 or values.len%4!=0: return -3
+leaf.lsrk	95	1	!=	==	refused	3	if values.len!=0 and values.len/4!=kh_tuples(plan): return -3
+leaf.lsrk	103	1	pos<arms.len	false	refused	3	while pos<arms.len:
+leaf.lsrk	104	1	arms.len-pos<16	false	refused	3	if arms.len-pos<16: return -3
+leaf.lsrk	104	1	<	<=	refused	3	if arms.len-pos<16: return -3
+leaf.lsrk	121	1	token==KH_NO	false	refused	3	if token==KH_NO: return -4
+leaf.lsrk	126	1	pos<arms.len	false	refused	3	while pos<arms.len:
+leaf.lsrk	131	1	not web_modes_value(css:,property:)	false	refused	3	if not web_modes_value(css:,property:): return -4
+leaf.lsrk	134	1	!=	==	refused	3	if literal!=0:
+leaf.lsrk	138	1	or	and	refused	3	if pos!=0 or literal==0:
+leaf.lsrk	141	1	!=	==	refused	3	web_modes_selector(plan:,values:,tuple:,literal:,scoped:fragment!=0 and enabled!=0,edit dst:,edit p:)

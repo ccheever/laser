@@ -1,10 +1,16 @@
 // Raw bytes and undersized buffers cannot be obtained from the typed Rust API.
 pub fn test_at_bad_utf8() -> bool:
-	return at_media(b"assets/app_assets/\xff.png")==0 and at_signer(b"Signer certificate SHA-256 digest: \xff")==0x100000000
+	return not at_jdk(b"JAVA_VERSION=\"17\"\n\xff") and at_media(b"assets/app_assets/\xff.png")==0 and at_signer(b"Signer certificate SHA-256 digest: \xff")==0x100000000
 
 pub fn test_at_bad_options() -> bool:
 	var slots: FixedArray[u32,10]=fixed_new()
 	var offsets: FixedArray[u32,4]=fixed_new()
+	var short: FixedArray[u32,9]=fixed_new()
+	if at_parse_args(data: b"",starts: offsets.as_slice(),edit opts: short.as_mut_slice())!=10: return false
+	offsets[0]=1
+	if at_parse_args(data: b"",starts: offsets.as_slice(),edit opts: slots.as_mut_slice())!=10: return false
+	offsets[0]=0
+	if at_parse_args(data: b"x",starts: offsets.as_slice(),edit opts: slots.as_mut_slice())!=10: return false
 	offsets[1]=1
 	offsets[2]=10
 	offsets[3]=11
@@ -109,8 +115,29 @@ pub fn test_at_dispatch() -> bool:
 
 pub fn test_at_capacity() -> bool:
 	var dst: FixedArray[u8,1]=fixed_new()
+	var slots: FixedArray[u32,4]=fixed_new()
+	var pair: FixedArray[u32,2]=fixed_new()
+	// Sites 3 and 7 both hash to the last slot. The second must wrap.
+	let stream=b"\x02\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00a\x07\x00\x00\x00\x01\x00\x00\x00b"
+	if at_vectors(bytes: stream,edit slots: slots.as_mut_slice(),edit detail: pair.as_mut_slice())!=0: return false
+	if slots[3]!=4 or slots[0]!=13: return false
+	var totals: FixedArray[u64,11]=fixed_new()
+	var detail: FixedArray[u32,8]=fixed_new()
+	var short: FixedArray[u32,7]=fixed_new()
+	var fewer: FixedArray[u64,10]=fixed_new()
+	if at_game(data: b"",edit buffer: dst.as_mut_slice(),edit slots: slots.as_mut_slice(),edit totals: totals.as_mut_slice(),edit detail: short.as_mut_slice())!=10: return false
+	if at_game(data: b"",edit buffer: dst.as_mut_slice(),edit slots: slots.as_mut_slice(),edit totals: fewer.as_mut_slice(),edit detail: detail.as_mut_slice())!=10: return false
 	if at_literal(s: b"",edit dst: dst.as_mut_slice())!= -1: return false
 	if at_hex(s: b"a",edit dst: dst.as_mut_slice()): return false
 	if at_activity(product: 2,part: 0,edit dst: dst.as_mut_slice())!= -2: return false
 	if at_digest(data: b"",resources: b"",marker: true,edit dst: dst.as_mut_slice()): return false
 	return at_product_text(product: 0,apk: false,edit dst: dst.as_mut_slice())== -1 and at_product_text(product: 3,apk: true,edit dst: dst.as_mut_slice())== -2
+
+// Nonliteral needles used to compare as empty. Test both lengths and offsets.
+pub fn test_at_needle() -> bool:
+	let src=b"0foo1"
+	let word=src.tail(1).take(3)
+	if not src.eq_at(1,word) or src.eq_at(0,word): return false
+	if at_eq(a: word,b: b"foe") or not at_eq(a: word,b: b"foo"): return false
+	if at_prefix(s: b"fo",value: word) or at_prefix(s: b"fox",value: word): return false
+	return at_prefix(s: b"food",value: word)

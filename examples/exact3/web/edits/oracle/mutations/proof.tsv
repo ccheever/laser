@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+proof.lsrk	22	1	or	and	refused	16	if p.len<15 or p[14]!=p.len or p[1]>data.len: return false
+proof.lsrk	28	1	!=	==	refused	17	if at!=as_u64(p[10]): return false
+proof.lsrk	153	1	web_edits_match(a:, x:, b:, y:)	false	refused	16	if web_edits_match(a:, x:, b:, y:): continue
+proof.lsrk	164	1	not	(removed)	refused	18	if not web_edits_match(a: b, x: y, b:, y: web_edits_string(p: q, id: q[q[11]+at])): return false
+proof.lsrk	192	1	==	!=	refused	18	if reads==WEB_EDITS_NONE: return 2

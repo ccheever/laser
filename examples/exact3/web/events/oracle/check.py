@@ -1,0 +1,165 @@
+import os, sys, json, shutil, platform, subprocess, shlex, re
+from pathlib import Path as P
+
+env = os.environ
+work = P(env['TMPDIR'])
+laser = env['LASER']
+report = dict(host=platform.platform(), rust_pin=env['EXACT3_PIN'], compiler_pin=env['K_PIN'],
+              rung1={}, rung2={}, rung3={}, commands=[])
+mode = sys.argv[1] if len(sys.argv)>1 else 'check'
+
+def clean(s):
+    for key in ('LASER','RUST_TREE','TMPDIR','CARGO_TARGET_DIR','LANE_ROOT','HOME'):
+        if key in env:
+            s = s.replace(env[key], '$'+key)
+    return s
+
+def run(*args, cwd=None, fail=False):
+    cmd = clean(shlex.join(list(map(str,args))))
+    report['commands'].append(cmd)
+    print(cmd,flush=True)
+    p = subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    if bool(p.returncode)!=fail:
+        raise RuntimeError(clean((p.stdout+p.stderr)[-4000:]))
+    return p.stdout
+
+def harvest():
+    root = P(env['RUST_TREE'])
+    tree = work/'reference'
+    if not tree.exists():
+        shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    src = tree/'web/src'
+    library = (root/'web/src/lib.rs').read_text()+'\n#[cfg(test)] mod event_oracle;\n'
+    for name,extra in [('lib.rs',library),('events.rs',(root/'web/src/events.rs').read_text()+'\n'+P('oracle/event_vectors.rs').read_text())]:
+        if (src/name).read_text()!=extra: (src/name).write_text(extra)
+    for name,extra in [('commands','command_vectors'),('press_rows','press_vectors'),('regions',None),('event_oracle','policy_vectors')]:
+        code=(P('oracle/harvest.rs') if name=='event_oracle' else root/('web/src/'+name+'.rs')).read_text()
+        code+='\n'+(P('oracle/'+extra+'.rs').read_text() if extra else '#[cfg(test)] pub(crate) use press::press_vectors;\n')
+        path=src/(name+'.rs')
+        if not path.exists() or path.read_text()!=code: path.write_text(code)
+    env['EVENT_VECTORS']=str(work/'actual.jsonl')
+    run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','--',
+        '--exact','event_oracle::harvest_web_events',cwd=tree)
+    assert (work/'actual.jsonl').stat().st_size
+
+if mode=='harvest':
+    harvest()
+    sys.exit()
+
+def literal(s):
+    return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else f'\\x{c:02x}' for c in s.encode())+'"'
+
+def cases(rows):
+    tests = P('oracle/replay.lsrk').read_text()
+    declarations={}
+    for fn,params in re.findall(r'pub fn web_(\w+)\((.*?)\) ->',stage()):
+        declarations[fn]=[a.strip().split(":")[0].split()[-1] for a in params.split(",") if a]
+    for i,row in enumerate(rows):
+        op=row[0]
+        tests+=f'\npub fn test_web_events_{i}() -> bool:\n\tfacets fuel\n'
+        if op=='lower':
+            _,kind,window,flags,text=row
+            tests+=f'\treturn web_events_expect_lower(kind: {kind}, window: {window}, flags: {flags}, text: {literal(text)})\n'
+            continue
+        _,args,expected=row[:3]
+        fn=op if op in declarations else 'events_'+op
+        labels=declarations[fn]
+        actual=[]
+        for name,value in zip(labels,args):
+            if isinstance(value,dict):
+                words=value['words']
+                tests+=f'\tvar {name}: FixedArray[u32, {max(1,len(words))}]=fixed_new()\n'
+                for j,x in enumerate(words):tests+=f'\t{name}[{j}]={x}\n'
+                val=f'{name}.as_slice().take({len(words)})'
+            elif isinstance(value,list): val='b"'+''.join(f'\\x{x:02x}' for x in value)+'"'
+            elif isinstance(value,str): val=literal(value)
+            else: val=str(value)
+            actual.append(name+': '+val)
+        if op=='press_rows':
+            tests+=f'\tvar sources: FixedArray[u32, {len(row[3])}]=fixed_new()\n'
+            actual.append('edit sources: sources.as_mut_slice()')
+        call='web_'+fn+'('+', '.join(actual)
+        if len(actual)==len(labels):
+            tests+='\treturn '+call+')=='+str(expected).lower()+'\n'
+        else:
+            assert len(actual)+1==len(labels) and labels[-1]=='dst', (fn,labels)
+            n=len(expected.encode()) if isinstance(expected,str) else 0
+            tests+=f'\tvar dst: FixedArray[u8, {max(n,1)}]=fixed_new()\n'
+            call+=(', ' if actual else '')+'edit dst: dst.as_mut_slice()'
+            if n:
+                tests+=f'\tif {call}.take_mut({n-1}))!=-1: return false\n'
+            tests+=f'\tlet n={call})\n'
+            if op=='press_rows':
+                for j,x in enumerate(row[3]): tests+=f'\tif sources[{j}]!={x}: return false\n'
+            if n: tests+=f'\treturn n=={n} and dst.as_slice().eq_at(0,{literal(expected)})\n'
+            else: tests+='\treturn n=='+str(expected or 0)+'\n'
+    return tests
+
+def stage():
+    shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    shutil.copyfile("vendor/web_events_location.lsrk",work/"web_events_location.lsrk")
+    for path in P('vendor/base').glob('*.lsrk'):
+        shutil.copyfile(path,work/path.name)
+    lines='\n'.join(p.read_text() for p in sorted(P('.').glob('*.lsrk'))).splitlines()
+    return '\n'.join(sorted(lines,key=lambda line:not line.startswith('from "')))+'\n'
+
+def check():
+    report['rustc']=run('rustc','--version').strip()
+    if mode in ('quick','integration'):
+        from integrate import integration
+        return integration(work,P(env['RUST_TREE']),run,report,clean,mode)
+    vectors=P('oracle/vectors.jsonl')
+    if mode=='check': run('python3','../../base/refresh.py','vendor/base')
+    body=stage()
+    if mode=='bench':
+        from bench import bench
+        src=work/'webevents.lsrk'
+        src.write_text(body)
+        run(laser,'build',src,'--lean','--release','--emit-abi',work,'--static-lib',work/'libwebevents.a')
+        return bench(work,P(env['RUST_TREE']),run)
+    rows=list(map(json.loads,vectors.read_text().strip().split("\n")))
+    tests=cases(rows)
+    if mode=="prepare":
+        P(env["EVENT_TESTS"]).write_text(tests)
+        return
+    src=work/'webevents.lsrk'
+    replay=work/'replay.lsrk'
+    src.write_text(body)
+    replay.write_text(body+tests)
+    args=[laser,'test',replay,'--json','--pilot-fuel','200000000']
+    result=json.loads(run(*args))
+    assert result['ok'] and result['passed']==tests.count('pub fn test_web_')
+    report['rung2'].update(result,vectors=len(rows))
+    print(result,flush=True)
+    if mode=='test': return
+    for target in ['native64','wasm32']:
+        log=json.loads(run(laser,'verify',src,'--lean','--target='+target,'--json'))
+        assert log['ok'] and log['lean_certify_ok']
+        n=log['lean_approved_sites']
+        report['rung1'][target]=dict(approved=n,residual=log['lean_total_sites']-n)
+    run(laser,'build',src,'--lean','--release','--emit-abi',work,'--static-lib',work/'libwebevents.a')
+    run(laser,'build',replay,'--lean','--release','--target=wasm32','-o',work/'replay.wasm')
+    count=int(run('node','oracle/wasm.mjs',work/'replay.wasm'))
+    assert count==result['passed']
+    report['rung2']['wasm']=count
+    refused=[]
+    for before,after in [('if kind==0: return 3 ','if kind==0: return 1 ')]:
+        assert body.count(before)==1
+        replay.write_text(body.replace(before,after)+tests)
+        mutant=json.loads(run(*args,fail=True))
+        assert mutant['failed'] and not mutant['ok']
+        refused.append(before)
+    report['rung2']['refused']=refused
+    if mode=='check':
+        harvest()
+        assert (work/'actual.jsonl').read_bytes()==vectors.read_bytes()
+        report['rung2']['rust_reproduced']=True
+
+try:
+    check()
+except Exception as e:
+    report['error']=clean(str(e) or repr(e))
+    raise
+finally:
+    if mode=='check':
+        P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

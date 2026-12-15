@@ -11,5 +11,6 @@ for file in reader/src/compare_tests.rs reader/src/tests.rs; do
     sed 's/{read, read_seeded,/{kcheck::read, read_seeded,/' "$file" >"$file.new"
     mv "$file.new" "$file"
 done
-cargo build --offline --locked --release -p exact-store-reader
+cargo build --offline --locked --release -p exact-store-reader --message-format=json >"$S/reader-build.json"
+python3 "$here/oracle/linkargs.py" "$S/reader-build.json" "$S/rust-link.args" exact_store_reader
 cargo test --offline --locked --release -p exact-store-reader -- --test-threads=1

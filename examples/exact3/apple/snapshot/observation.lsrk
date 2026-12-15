@@ -1,0 +1,57 @@
+// Pixel probes use the unadjusted window frame then subtract the live
+// offsets of scrollable ancestors in order, nearest first. The frame
+// samples include a midpoint. Clip samples include just the four edges.
+fn apple_snapshot_probe(origin, size: f32, index: u32, clip: bool) -> f32:
+	if index==0: return origin-0.25
+	if index==1: return origin+0.25
+	if not clip and index==2: return origin+size/2.0
+	if (clip and index==2) or (not clip and index==3): return origin+size-0.25
+	return origin+size+0.25
+
+@export_abi
+pub fn apple_snapshot_observe(rows, geom, offsets: Slice[u32], id: u32, clip: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let p=scene_item(rows:, id:)
+	if p==0: return 0
+	var count: u32=50
+	if clip.len==4: count=82
+	if dst.len<count: return count
+	let g=apple_snapshot_slot(p)
+	var x=f32_from_bits(geom[g])
+	var y=f32_from_bits(geom[g+1])
+	var at=apple_snapshot_up(rows:, p:)
+	while at!=0:
+		let i=apple_snapshot_slot(at)
+		x+=f32_from_bits(geom[i])
+		y+=f32_from_bits(geom[i+1])
+		at=apple_snapshot_up(rows:, p: at)
+	at=apple_snapshot_up(rows:, p:)
+	let n=offsets.len/3
+	while at!=0:
+		if (rows[at+2]&8)!=0:
+			for i in 0..<n:
+				if offsets[3*i]==rows[at]:
+					x-=f32_from_bits(offsets[3*i+1])
+					y-=f32_from_bits(offsets[3*i+2])
+					break
+		at=apple_snapshot_up(rows:, p: at)
+	var cursor: u32=0
+	for pass in 0..<2:
+		var w=f32_from_bits(geom[g+2])
+		var h=f32_from_bits(geom[g+3])
+		var width: u32=5
+		if pass==1:
+			if clip.len!=4: break
+			x+=f32_from_bits(clip[0])
+			y+=f32_from_bits(clip[1])
+			w=f32_from_bits(clip[2])
+			h=f32_from_bits(clip[3])
+			width=4
+		for i in 0..<width:
+			let px=apple_snapshot_probe(origin: x, size: w, index: i, clip: pass==1)
+			for j in 0..<width:
+				let py=apple_snapshot_probe(origin: y, size: h, index: j, clip: pass==1)
+				dst[cursor]=f32_to_bits(px)
+				dst[cursor+1]=f32_to_bits(py)
+				cursor+=2
+	return cursor

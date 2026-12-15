@@ -2,6 +2,13 @@ mod k {
     include!(env!("AIM_ABI"));
 }
 mod export;
+// Give K the failed completion before restoring the original panic.
+fn completed<T, E>(step: u32, result: Result<T, E>) -> Result<T, E> {
+    if result.is_err() {
+        assert_eq!(k::aim_build_step(step + 1, false, &mut []).unwrap(), 255);
+    }
+    result
+}
 fn main() {
     let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
     let mut value = String::new();
@@ -13,10 +20,11 @@ fn main() {
             0 => break,
             1 => println!("{name}"),
             2 => {
-                value = export::exports(&std::fs::read_to_string(name).unwrap())
+                let source = completed(step, std::fs::read_to_string(name)).unwrap();
+                value = completed(step, export::exports(&source))
                     .expect("native image export generation")
             }
-            3 => std::fs::write(out.join(name), &value).unwrap(),
+            3 => completed(step, std::fs::write(out.join(name), &value)).unwrap(),
             _ => panic!("build request refused"),
         }
     }

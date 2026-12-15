@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+layout.lsrk	5	1	==	!=	refused	4	return id==1 or id==3 or id==5
+layout.lsrk	5	1	or	and	refused	3	return id==1 or id==3 or id==5
+layout.lsrk	5	1	==	!=	refused	3	return id==1 or id==3 or id==5
+layout.lsrk	5	1	==	!=	refused	3	return id==1 or id==3 or id==5
+layout.lsrk	9	1	or	and	refused	4	return id==112 or id==113 or id==0 or id==1
+layout.lsrk	9	1	==	!=	refused	3	return id==112 or id==113 or id==0 or id==1
+layout.lsrk	9	1	==	!=	refused	3	return id==112 or id==113 or id==0 or id==1
+layout.lsrk	9	1	==	!=	refused	5	return id==112 or id==113 or id==0 or id==1
+layout.lsrk	14	1	id==213	false	refused	3	if id==213: return 1+47*256
+layout.lsrk	15	1	id==214	true	refused	3	if id==214: return 1+75*256
+layout.lsrk	15	1	==	!=	refused	3	if id==214: return 1+75*256
+layout.lsrk	15	1	id==214	false	refused	3	if id==214: return 1+75*256
+layout.lsrk	16	1	id==254	true	refused	3	if id==254: return 1+172*256
+layout.lsrk	16	1	==	!=	refused	5	if id==254: return 1+172*256
+layout.lsrk	17	1	==	!=	refused	3	if id==205: return 2+75*256
+layout.lsrk	24	1	!=	==	refused	4	if base_validate(tag)!=as_u64(tag.len): return -2
+layout.lsrk	24	1	base_validate(tag)!=as_u64(tag.len)	true	refused	4	if base_validate(tag)!=as_u64(tag.len): return -2
+layout.lsrk	25	1	!=	==	refused	3	if heading and (declared&15)!=15: return 1
+layout.lsrk	25	1	and	or	refused	4	if heading and (declared&15)!=15: return 1
+layout.lsrk	25	1	heading and (declared&15)!=15	false	refused	3	if heading and (declared&15)!=15: return 1
+layout.lsrk	26	1	button and (declared&16)==0	false	refused	3	if button and (declared&16)==0: return 2
+layout.lsrk	26	1	button and (declared&16)==0	true	refused	3	if button and (declared&16)==0: return 2
+layout.lsrk	26	1	and	or	refused	4	if button and (declared&16)==0: return 2
+layout.lsrk	27	1	and	or	refused	3	if (declared&32)==0 and web_styles_equal(a: tag, b: b"hr"): return 4
+layout.lsrk	27	1	(declared&32)==0 and web_styles_equal(a: tag, b: b"hr")	true	refused	3	if (declared&32)==0 and web_styles_equal(a: tag, b: b"hr"): return 4
+layout.lsrk	39	1	(rows&1)!=0	true	refused	4	if (rows&1)!=0: n=web_styles_put(edit dst:, pos: n, s: b":where([data-exact-layout=h]){margin-block:0}")
+layout.lsrk	41	1	!=	==	refused	3	if (rows&4)!=0: n=web_styles_put(edit dst:, pos: n, s: b":where([data-exact-layout=r]){width:100%}")
+layout.lsrk	41	1	(rows&4)!=0	false	refused	3	if (rows&4)!=0: n=web_styles_put(edit dst:, pos: n, s: b":where([data-exact-layout=r]){width:100%}")
+layout.lsrk	46	1	edge==0	false	refused	3	if edge==0: return web_styles_put(edit dst:, pos:, s: b"top")
+layout.lsrk	47	1	==	!=	refused	3	if edge==1: return web_styles_put(edit dst:, pos:, s: b"right")
+layout.lsrk	47	1	edge==1	false	refused	3	if edge==1: return web_styles_put(edit dst:, pos:, s: b"right")
+layout.lsrk	54	1	region==1	false	refused	3	if region==1: return web_styles_put(edit dst:, pos:, s: b"--exact-layout-margins-inset-")
+layout.lsrk	54	1	region==1	true	refused	3	if region==1: return web_styles_put(edit dst:, pos:, s: b"--exact-layout-margins-inset-")
+layout.lsrk	55	1	region==2	false	refused	3	if region==2: return web_styles_put(edit dst:, pos:, s: b"--exact-layout-margins-corners-inset-")
+layout.lsrk	55	1	==	!=	refused	3	if region==2: return web_styles_put(edit dst:, pos:, s: b"--exact-layout-margins-corners-inset-")
+layout.lsrk	56	1	region==3	false	refused	4	if region==3: return web_styles_put(edit dst:, pos:, s: b"--exact-readable-content-inset-")
+layout.lsrk	62	1	base_validate(selector)!=as_u64(selector.len)	true	refused	3	if base_validate(selector)!=as_u64(selector.len): return -2
+layout.lsrk	65	1	<	<=	refused	0	for edge in 0..<4:
+layout.lsrk	72	1	(selected&(2<<i))!=0	true	refused	4	if (selected&(2<<i))!=0:
+layout.lsrk	72	1	(selected&(2<<i))!=0	false	refused	3	if (selected&(2<<i))!=0:

@@ -1,0 +1,22 @@
+# Checked source edits
+
+The session ABI is frozen in [types.lsrk](../types.lsrk). A handle in
+SesEdit or SesSite is local to the operation owner. No reusable OS
+resource or borrowed slice crosses that boundary.
+
+| Rust surface | K counterpart | Owner and lifetime |
+|---|---|---|
+| Refusal and its five variants, message, diagnostic, no_selection | SesRefusal, ses_edit_message, ses_edit_diagnostic, ses_edit_no_selection | Keep the first failure and its optional range until the caller copies the diagnostic. |
+| held, SelectedSite, selected_site, StyleTarget, From, valid_offer | SesSite, ses_edit_held, ses_edit_selected_site, ses_edit_target, ses_edit_valid_offer | Borrow current selection, caller, expected spelling and revision from one held generation. |
+| Edit with path, before, after, diff, at, argument_replacement and declaration | SesEdit | Own both preimages, overlays and cut until the writer commits or drops. Retain the old bytes for inverse edits. |
+| apply, changed_lines | ses_edit_apply, ses_edit_changed_lines | One edit builds the candidate and ordered removed and added lines before publication. |
+| check, check_in_capture, check_target | ses_edit_check, ses_edit_check_in_capture, ses_edit_check_target | Borrow capture and plan only during proof. Publish the checked candidate. |
+| locate, locate_in, locate_in_capture, locate_in_capture_with_design, locate_in_with_design, locate_at, locate_at_with_design, replay_at | ses_edit_locate with the same suffixes, ses_edit_replay_at | Borrow source graph and component indexes per lookup. Reject a second possible match. |
+| Edit::relative, compile_range, place, entry_only | ses_edit_relative, ses_edit_compile_range, ses_edit_place, ses_edit_entry_only | Borrow overlay, map local span and refuse an external declaration on a single-file host. |
+| mapped, mapped_with_design, mapped_source, mapped_source_with_design, mapped_source_in | ses_edit_mapped with the same suffixes | Borrow edit or supplied bytes for compilation. Caller owns the validated plan. |
+| restored_token_value, compile_refusal, input_refusal | ses_edit_restored_token_value, ses_edit_compile_refusal, ses_edit_input_refusal | Return owned value or diagnostic with public path and repair. |
+| Compiled, component_targets, argument_edit, excludes_id, literal, IdSlots::new, Calls::new | ses_edit_component_targets, ses_edit_argument_edit, ses_edit_excludes_id, ses_edit_literal, ses_edit_id_slots, ses_edit_calls | One source graph owns authored calls, literal indexes and use projections until proof. |
+| stage, stage_text, stage_text_for, Staged, commit, WriteError, From, Drop | ses_edit_stage and ses_edit_commit, continuation and cleanup | One writer holds the claim until rename or release. Check the original bytes at staging and again at commit. Drop an unpublished temporary before releasing its claim. |
+
+These are planned interfaces. [Coverage](coverage.csv) records the
+implemented portions. The test module stays in Rust.

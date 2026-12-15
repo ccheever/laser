@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+dispatch.lsrk	5	1	nested or prior==18446744073709551615	false	refused	1	if nested or prior==18446744073709551615: return 0
+dispatch.lsrk	10	1	>=	>	refused	1	"return package.len>=6 and package.eq_at(0,b""local/"")"
+dispatch.lsrk	14	1	and	or	refused	1	return plan and size!=0 and code and length!=0
+dispatch.lsrk	26	1	<	<=	refused	0	for i in 0..<sources.len:
+dispatch.lsrk	27	1	==	!=	refused	1	if sources[i]==10:
+dispatch.lsrk	29	1	==	!=	refused	1	if end>first and sources[end-1]==13: end-=1
+dispatch.lsrk	29	1	end>first and sources[end-1]==13	true	refused	1	if end>first and sources[end-1]==13: end-=1
+dispatch.lsrk	30	1	end-first==name.len and sources.eq_at(first,name)	true	refused	1	if end-first==name.len and sources.eq_at(first,name): return true
+dispatch.lsrk	30	1	and	or	refused	1	if end-first==name.len and sources.eq_at(first,name): return true
+dispatch.lsrk	36	1	and	or	refused	1	return present and waiting==0
+dispatch.lsrk	36	1	==	!=	refused	1	return present and waiting==0
+dispatch.lsrk	41	1	not live	false	refused	1	if not live: return 0

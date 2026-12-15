@@ -31,7 +31,7 @@ fn web_draw_id(s: Slice[u8]) -> u64:
 	return as_u64(hash.read_u32_le(0))
 
 fn web_draw_equal(a,b: Slice[u8]) -> bool:
-	return a.len==b.len and a.eq_at(0,b)
+	return a.len==b.len and web_draw_matches(s: a,at: 0,word: b)
 
 // Strings and counts are prefixed by a little-endian u32. Offsets index
 // the current call only. A record occupies one header followed by its fields.

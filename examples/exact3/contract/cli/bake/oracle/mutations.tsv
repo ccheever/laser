@@ -3,3 +3,16 @@ activity_token	if elem==PA_FULL or s.read_u32_le(elem)!=2	if elem==PA_FULL or s.
 clock_seed	name,b"exactTime"	name,b"exactTimu"
 page_key	if mode!=2:	if mode==2:
 readiness	if mode==2: result=not result	if mode==1: result=not result
+midi_grant	end-first==11 and grants.eq_at(first,b"device.midi"): return true	end-first==12 and grants.eq_at(first,b"device.midi"): return true
+viewport	font>=21.0	font>21.0
+page	if val[0]!=2 or n==0: return true	if val[0]!=2 or n==0: return false
+surface	if pa_surface_name(s:, r:)==PA_FULL:	if pa_surface_name(s:, r:)!=PA_FULL:
+scroll	delta<0.5	delta<0.0
+zero	if node!=6 and (node!=8	if node==6 and (node!=8
+order_tie	if a!=b: return a<b	if a!=b: return a>b
+ratio	f64_to_bits(w/h)	f64_to_bits(h/w)
+finite	0x7ff00000: first=i+1	0x7ff00000: first=i+2
+schedule	round: r+1, id: i	round: r+2, id: i
+closure	pa_flag(s[seeds+i]!=0)	pa_flag(s[seeds+i]==0)
+preorder	start+count-1-i	start+i
+request	let at=20+done*8	let at=20+done*4

@@ -1,0 +1,113 @@
+// Offsets 8..15 hold the checked table, identity keys, aligned metadata,
+// refusal, selected index and read counts. A failed loan is never published.
+fn cr_text(p: Slice[u32], s: u32, edit h: Slice[u32]) -> u32:
+  let dst=rtNew(kind: RT_TEXT, edit h:)
+  let n=p[s]
+  for i in 0..<n:
+    let _=rtAdd(a: dst, v: p[s+1+i], edit h:)
+  return dst
+
+fn cr_metadata(p: Slice[u32], edit h: Slice[u32]) -> u32:
+  let keys=rtNew(kind: RT_LIST, edit h:)
+  let n=(p[37]-p[36])/7
+  for i in 0..<n:
+    let j=p[36]+i*7
+    if p[j+5]!=3: continue
+    let key=cr_text(p:, s: p[j+1], edit h:)
+    if not rtHas(a: keys, v: key, h:):
+      let _=rtAdd(a: keys, v: key, edit h:)
+  h[9]=keys
+  let meta=rtNew(kind: RT_LIST, edit h:)
+  let nr=(p[36]-p[35])/9
+  for i in 0..<nr:
+    let j=p[35]+i*9
+    let _=rtAdd(a: meta, v: p[j+7], edit h:)
+    let _=rtAdd(a: meta, v: cr_policy(p:, index: i), edit h:)
+    let _=rtAdd(a: meta, v: cr_text(p:, s: p[j+8], edit h:), edit h:)
+  h[10]=meta
+  let splits=rtNew(kind: RT_LIST, edit h:)
+  let end=p[41]
+  for j in p[40]..<end:
+    let _=rtAdd(a: splits, v: p[j], edit h:)
+  h[11]=splits
+  return keys
+
+fn cr_type(p: Slice[u32], ty, kind: u32) -> bool:
+  return ty<(p[34]-p[33])/5 and p[p[33]+ty*5]==kind
+
+fn cr_record(p: Slice[u32], ty: u32, name: Slice[u8], count: u32) -> bool:
+  if not cr_type(p:, ty:, kind: 6): return false
+  let t=p[33]+5*ty
+  return p[t+4]==count and loc_is(a: p, s: p[t+1], b: name)
+
+fn cr_at(p: Slice[u32], ty, i: u32, name: Slice[u8], kind: u32) -> u32:
+  let f=p[34]+2*(p[p[33]+ty*5+3]+i)
+  if not loc_is(a: p, s: p[f], b: name) or not cr_type(p:, ty: p[f+1], kind:): return CR_NONE
+  return p[f+1]
+
+fn cr_shape(p: Slice[u32], t: u32, edit h: Slice[u32]) -> bool:
+  let r=p[32]
+  if not cr_record(p:, ty: r, name: b"Router", count: 3): return false
+  if cr_at(p:, ty: r, i: 0, name: b"tab", kind: 2)==CR_NONE: return false
+  if cr_at(p:, ty: r, i: 2, name: b"next", kind: 0)==CR_NONE: return false
+  let tab=cr_elem(p:, ty: cr_at(p:, ty: r, i: 1, name: b"tabs", kind: 5))
+  if not cr_record(p:, ty: tab, name: b"Tab", count: 2): return false
+  if cr_at(p:, ty: tab, i: 0, name: b"name", kind: 2)==CR_NONE: return false
+  let e=cr_elem(p:, ty: cr_at(p:, ty: tab, i: 1, name: b"stack", kind: 5))
+  if not cr_record(p:, ty: e, name: b"Entry", count: 6): return false
+  if cr_at(p:, ty: e, i: 0, name: b"id", kind: 0)==CR_NONE: return false
+  if cr_at(p:, ty: e, i: 1, name: b"name", kind: 2)==CR_NONE: return false
+  if cr_at(p:, ty: e, i: 2, name: b"url", kind: 2)==CR_NONE: return false
+  if cr_at(p:, ty: e, i: 3, name: b"tab", kind: 2)==CR_NONE: return false
+  if cr_at(p:, ty: e, i: 5, name: b"fragment", kind: 2)==CR_NONE: return false
+  let params=cr_at(p:, ty: e, i: 4, name: b"params", kind: 6)
+  let names=rtAt(a: t, i: 2, h:)
+  let count=rtLen(a: names, h:)
+  if not cr_record(p:, ty: params, name: b"Params", count:): return false
+  for i in 0..<count:
+    let j=p[34]+2*(p[p[33]+params*5+3]+i)
+    if not cr_type(p:, ty: p[j+1], kind: 2): return false
+    let key=cr_text(p:, s: p[j], edit h:)
+    if not rtEq(a: key, b: rtAt(a: names, i:, h:), h:): return false
+  return true
+
+// Rebuild the public, editable table without changing the saved Params order.
+@export_abi
+pub fn cr_table(p: Slice[u32], edit h: Slice[u32]) -> u32:
+  let rows=rtNew(kind: RT_LIST, edit h:)
+  let nr=(p[36]-p[35])/9
+  for i in 0..<nr:
+    let j=p[35]+i*9
+    let r=rtNew(kind: RT_MAP, edit h:)
+    let _=rtPut(a: r, key: b"name", v: cr_text(p:, s: p[j], edit h:), edit h:)
+    let _=rtPut(a: r, key: b"pattern", v: cr_text(p:, s: p[j+1], edit h:), edit h:)
+    if p[j+2]!=CR_NONE:
+      let _=rtPut(a: r, key: b"parent", v: rtN(n: p[j+2], edit h:), edit h:)
+    let _=rtPut(a: r, key: b"tab", v: rtBool(v: p[j+3]!=0, edit h:), edit h:)
+    let _=rtPut(a: r, key: b"notfound", v: rtBool(v: p[j+4]!=0, edit h:), edit h:)
+    let pages=p[j+5]
+    if pages!=0:
+      let xs=rtNew(kind: RT_LIST, edit h:)
+      let size=p[pages]
+      for k in 0..<size:
+        let _=rtAdd(a: xs, v: cr_text(p:, s: p[pages+1+k], edit h:), edit h:)
+      let _=rtPut(a: r, key: b"allowed_values", v: xs, edit h:)
+    let _=rtAdd(a: rows, v: r, edit h:)
+  let table=rtPut(a: rtNew(kind: RT_MAP, edit h:), key: b"routes", v: rows, edit h:)
+  let t=rtTable(table:, edit h:)
+  h[8]=t
+  return rows
+
+@export_abi
+pub fn cr_new(p: Slice[u32], edit h: Slice[u32]) -> u32:
+  if not rtInit(edit h:): return 0
+  let _=cr_table(p:, edit h:)
+  if h[5]!=0: return 0
+  let t=h[8]
+  h[6]=rtAt(a: t, i: 2, h:)
+  let err=rtCheck(t:, edit h:)
+  if err!=0: return rtGet(a: err, key: b"message", h:)
+  if not cr_shape(p:, t:, edit h:):
+    return rtStr(s: b"router slot requires the declared Router, Tab, Entry and Params shapes", edit h:)
+  let _=cr_metadata(p:, edit h:)
+  return 0

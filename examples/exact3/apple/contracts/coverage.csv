@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/applier_scope.rs,27,src,complete,2,scope.lsrk,All 23 names and lookup order are stored in K and compared against the original table
+apple/tests/source_contract.rs,1206,test,partial,2,scope.lsrk,All NON_APPLIER reader and presenter queries and Swift filenames replayed. Other tests inspect source directly

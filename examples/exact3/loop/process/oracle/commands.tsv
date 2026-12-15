@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+commands.lsrk	14	1	success and not timed	false	refused	10	if success and not timed:
+commands.lsrk	22	1	timed	true	refused	10	if timed: count=as_u64(args.len)+as_u64(lead.len)+as_u64(suffix.len)
+commands.lsrk	25	1	timed	false	refused	10	if timed: i=lo_process_put(edit dst:, at: 0, src: lead)
+commands.lsrk	54	1	as_u32(span)<=dst.len	true	refused	10	if as_u32(span)<=dst.len:
+commands.lsrk	67	1	!=	==	refused	11	while bin>0 and cargo[bin-1]!=47: bin-=1
+commands.lsrk	68	1	bin<=1	false	SURVIVED	11	if bin<=1: return 1
+commands.lsrk	71	1	>	>=	SURVIVED	10	while end>0 and cargo[end-1]!=47: end-=1
+commands.lsrk	72	1	end<=1	true	refused	10	if end<=1: return 1
+commands.lsrk	76	1	==	!=	refused	10	if start==end: return 1
+commands.lsrk	77	1	<	<=	refused	0	for i in 0..<bin:

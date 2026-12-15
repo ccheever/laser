@@ -57,3 +57,8 @@ def kept_declaration():
     kept = join('vendor/engine/core-data/kept')
     start = kept.index('@export_abi\npub fn cd_kept_declared(')
     return kept[start:kept.index('\n\n', start)] + '\n'
+
+
+# The product constructor borrows the same raw sample as viewport.
+viewport = ('viewport/vendor/core/types', 'viewport/vendor/core/fonts/range',
+            'viewport/vendor/core/geometry/env', 'viewport/sample')
