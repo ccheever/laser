@@ -7,6 +7,7 @@ fn main() {
     outcome_vectors();
     command_vectors();
     process_vectors();
+    request_vectors();
     let error = contract::compile("not a component").unwrap_err();
     for (tag, failure) in [
         Failure::usage(ids::CLI_UNKNOWN_FLAG, "unknown option"),
@@ -257,4 +258,36 @@ fn process_vectors() {
         println!("{}",json!(["artifact",data,a]));
         std::fs::remove_file(path).unwrap();
     }
+}
+
+fn request_vectors() {
+    use exact_apple_tool::{build_request,test_request,root,launch::Command};
+    use exact_op::Request;
+    for (mode,verb) in [(50,"build"),(51,"test")] {
+        for (host,target) in [(None,None),(Some("macos"),Some("bad")),(Some("ios"),Some("world")),(Some("ios"),Some(""))] {
+            let req=Request {verb,host,target:target.map(String::from),flags:Default::default(),args:Default::default(),argv:vec![],cwd:root()};
+            let outcome=if mode==50{build_request(&req)}else{test_request(&req)};
+            let f=&outcome.findings[0];
+            vector(mode,(host,target,&req.flags),(&f.id,&f.message));
+        }
+    }
+    for args in [vec![],vec!["test"],vec!["build","launch","stage"],vec!["stage","secret"],vec!["launch","secret"]] {
+        let orig=std::iter::once("tool").chain(args.iter().copied()).collect::<Vec<_>>();
+        let owned=exact_apple_tool::strings(&args);
+        if let Some(c)=Command::of(&owned) {
+            vector(32,(&args,&orig),(c.verb(),c.template()));
+        } else {
+            vector(32,(&args,&orig),(args.first().copied().unwrap_or("build"),&orig));
+        }
+    }
+    for v in [json!({"lines":[1,"a",null,"","x\n"]}),json!({}),json!({"lines":"bad"})] {
+        let lines=v["lines"].as_array().into_iter().flatten().filter_map(|l|l.as_str()).collect::<Vec<_>>();
+        vector(33,(&v,),lines);
+    }
+    for s in ["a\"/b","a\n/b","wow\u{0301}/x","\0/\u{200b}","a/b\x7f","a/🧭","a/\x08","é/\r\t\\x"] {
+        vector(31,[s],program::app(s));
+    }
+    let evidence=json!({"cases":{"hidden":{"pass":false}}});
+    let o=exact_apple_tool::qualification_outcome(evidence.clone(),vec![]);
+    vector(21,(evidence,Vec::<String>::new()),(o.result,o.text,o.findings,o.next,o.artifacts));
 }

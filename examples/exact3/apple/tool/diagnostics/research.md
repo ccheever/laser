@@ -53,3 +53,29 @@ captures, trimming, empty cache overrides and SHA-256 block boundaries.
 There were 173 differential vectors and four state probes before
 request integration. The first 177 assertions passed. The file-limit
 request checks identity before moving the cursor, including cancellation.
+
+## Integrated boundary
+
+The K adapter passed all nine active library tests in scope, the four
+active binary tests and all 128 active exact-macos tests. The latter
+run ignored 77 by their own annotations. A separate full iOS library
+attempt failed. Its output included “path must be shorter than SUN_LEN”
+and “error[E0463]: can't find crate for `std`” for aarch64-apple-ios-sim.
+The first issue cleared with a shorter scratch path. The iOS pool and
+exchange subset passed 26 tests. The second issue needs an installed
+target, outside this lane. Do not count the full iOS suite as passed.
+
+The first diagnostic mutation run used an invalid SDKROOT and produced
+“SDK ... MacOSX26.sdk cannot be located”. It did not execute tests.
+The pinned toolchain lacks rustfmt. Formatting used the installed
+stable formatter only. The harness and runtime used the pinned Rust.
+The initial offline build lacked ibex-bc. Cargo fetched the lockfile
+once and builds thereafter used offline locked resolution.
+
+The CLI oracle extracts arguments from the Rust tests. K chooses the
+job before the child runs. A separate optimized generator compared
+1,000,000 app arguments, 1,000,000 refusing commands and 1,000,000
+lossy conversions. Unicode escape boundaries for Debug derive from the
+pinned Rust scalar table. The test rebuilds that table separately.
+The combined controls, selection and diagnostics graph certified after
+normalizing indentation in scratch. See NOTES.md for the lead change.

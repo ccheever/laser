@@ -42,3 +42,56 @@ pub fn test_at_diagnostics_limits() -> bool:
 	if at_swift_module_cache(dir: b"path", override_path: b"", present: true, edit d: d.as_mut_slice())!=0: return false
 	if at_root(manifest: b"/workspace/apple/tool", edit d: d.as_mut_slice())!=27: return false
 	return d.as_slice().eq_at(0,b"/workspace/apple/tool/../..")
+
+// These are intermediate requests. The Rust entry points synchronously
+// run the children, so the outer oracle cannot observe these frames.
+fn at_diagnostics_expect(m: u32, s,want: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,512]=fixed_new()
+	var t: FixedArray[u32,2052]=fixed_new()
+	var seen: FixedArray[u32,516]=fixed_new()
+	var d: FixedArray[u8,2048]=fixed_new()
+	let n=at_diagnostics(mode: m, s:, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())
+	return n==want.len and d.as_slice().eq_at(0,want)
+
+pub fn test_at_diagnostics_refuse() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,100]=fixed_new()
+	var t: FixedArray[u32,404]=fixed_new()
+	var seen: FixedArray[u32,104]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	if at_diagnostics(mode: 6, s: b"[false,[]]", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())!=OP_BAD: return false
+	if at_diagnostics(mode: 22, s: b"[null,null,\"\",[],[],[]]", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+	if at_diagnostics(mode: 31, s: b"[3]", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+	if at_diagnostics(mode: 31, s: b"[\"a\"]", edit buf: buf.as_mut_slice().take_mut(4), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())!=OP_BAD: return false
+	if at_diagnostics(mode: 31, s: b"[\"a\"]", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice().take_mut(23), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())!=OP_BAD: return false
+	if at_diagnostics(mode: 31, s: b"[\"a\"]", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(9))!=OP_BAD: return false
+	if not at_diagnostics_expect(m: 31, s: b"[{\"x\":1}]", want: b""): return false
+	if not at_diagnostics_expect(m: 31, s: b"[", want: b""): return false
+	if not at_diagnostics_expect(m: 30, s: b"null", want: b""): return false
+	if not at_diagnostics_expect(m: 40, s: b"[]", want: b""): return false
+	if not at_diagnostics_expect(m: 30, s: b"[\"\xff\"]", want: b""): return false
+	return at_diagnostics_expect(m: 99, s: b"[1,2]", want: b"")
+
+pub fn test_at_diagnostics_failed_limit() -> bool:
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0), mac: true)!=0: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	done[4]=20
+	done[5]=1
+	done[7]=999
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(7), mac: true)!=3: return false
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=0: return false
+	return job[2]==3 and job[3]==21
+
+pub fn test_at_diagnostics_artifact_boundary() -> bool:
+	facets fuel
+	var d: FixedArray[u8,64]=fixed_new()
+	var r: FixedArray[u8,71]=fixed_new()
+	if at_artifact(root: b"/x", path: b"/x", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice())!=0: return false
+	if at_artifact(root: b"/x", path: b"/x//./abc", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice())!=3: return false
+	if not d.as_slice().eq_at(0,b"abc"): return false
+	if at_artifact(root: b"/x", path: b"/xy", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice())!=3: return false
+	return d.as_slice().eq_at(0,b"/xy")

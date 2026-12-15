@@ -49,13 +49,48 @@ fn at_parse_app_target(b: Slice[u8], t: Slice[u32], a: u32) -> AtDiagnosticsApp:
 			start=i+1
 	return x
 
+fn at_diagnostics_escape(cp: u32) -> bool:
+	facets fuel
+	if cp<127: return cp<32
+	var lo: u32=0
+	var hi=AT_DIAGNOSTICS_ESCAPES.len/3
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if base_word24(data: AT_DIAGNOSTICS_ESCAPES, i: mid*3)<=cp: lo=mid+1
+		else: hi=mid
+	return (lo&1)!=0
+
+fn at_diagnostics_debug(b: Slice[u8], x: AtDiagnosticsApp, start: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var p=start
+	var j=x.lo
+	while j<x.hi:
+		let i=j
+		var pair=base_scalar(s: b, at: i)
+		if b[i]==92: pair=op_key_byte(b:, i:)
+		j=as_u32(pair>>32)
+		let cp=as_u32(pair)
+		if cp==34 or cp==92 or cp==9 or cp==10 or cp==13:
+			p=op_write(edit dst: d, p:, s: b"\\\\")
+			if cp==9 or cp==10 or cp==13: p=op_copy(edit dst: d, p:, s: b, lo: i+1, hi: j)
+			else: p=op_copy(edit dst: d, p:, s: b, lo: i, hi: j)
+		else if cp==0: p=op_write(edit dst: d, p:, s: b"\\\\0")
+		else if at_diagnostics_escape(cp):
+			p=op_write(edit dst: d, p:, s: b"\\\\u{")
+			var started=false
+			for k in 0..<6:
+				let digit=(cp>>(20-k*4))&15
+				if digit!=0: started=true
+				if started: p=op_copy(edit dst: d, p:, s: OP_HEX, lo: digit, hi: digit+1)
+			p=op_write(edit dst: d, p:, s: b"}")
+		else: p=op_copy(edit dst: d, p:, s: b, lo: i, hi: j)
+	return p
+
 fn at_diagnostics_app_error(b: Slice[u8], x: AtDiagnosticsApp, edit d: Slice[u8]) -> u32:
 	if x.kind==0: return at_diagnostics_bad(text: b"--app requires a non-empty app name or .contract path", edit d:)
 	var p=op_write(edit dst: d, p: 0, s: AT_DIAGNOSTICS_BAD)
 	p=op_write(edit dst: d, p:, s: b"invalid app name \\\"")
-	for i in x.lo..<x.hi:
-		if b[i]==92 or b[i]==34: p=op_write(edit dst: d, p:, s: b"\\\\")
-		else: p=op_copy(edit dst: d, p:, s: b, lo: i, hi: i+1)
+	p=at_diagnostics_debug(b:, x:, start: p, edit d:)
 	return op_write(edit dst: d, p:, s: b"\\\"; pass an apps/<name> folder name or a .contract path\"]")
 
 fn at_diagnostics_app(b: Slice[u8], x: AtDiagnosticsApp, start: u32, edit d: Slice[u8]) -> u32:

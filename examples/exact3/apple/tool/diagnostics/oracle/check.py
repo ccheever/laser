@@ -1,3 +1,4 @@
+from continuations import probes
 from join import joined
 import json
 import os
@@ -25,6 +26,10 @@ def run(args, cwd=work, env=None):
     result = subprocess.run(args, cwd=cwd, text=True, capture_output=True, env=env)
     if result.returncode:
         print(result.stdout[-2500:], result.stderr[-2500:])
+        if "--message-format=json" in args:
+            for v in map(json.loads,result.stdout.splitlines()):
+                if v["reason"]=="compiler-message" and v["message"]["level"]=="error":
+                    print(v["message"]["rendered"])
         raise SystemExit(result.returncode)
     return result.stdout + (result.stderr if args[0] == laser else "")
 
@@ -107,14 +112,17 @@ def main():
         return
     workspace()
     command = ["cargo","run","--offline","--locked","-p","exact-apple-tool","--example","diagnostic_reference"]
-    if mode == ["bench"]:
-        shutil.copyfile("oracle/bench.rs", tree/"apple/tool/examples/diagnostic_bench.rs")
+    if mode in (["bench"],["generated"]):
+        name = mode[0]
+        shutil.copyfile(f"oracle/{name}.rs",tree/f"apple/tool/examples/diagnostic_{name}.rs")
         os.environ["DIAG_BINDINGS"] = str(work/"abi/diagnostics.rs")
         log = run(["cargo","rustc","--offline","--locked","-p","exact-apple-tool",
-                   "--example","diagnostic_bench","--message-format=json","--","-C","opt-level=3",
+                   "--example",f"diagnostic_{name}","--message-format=json","--","-C","opt-level=3",
                    "-C","debug-assertions=no","-C","overflow-checks=no","-L",str(work),"-lstatic=diag"],tree)
         binary, = [v["executable"] for v in map(json.loads,log.splitlines()) if v.get("executable")]
-        import resource
+        if name=="generated":
+            print(run([binary],tree))
+            return
         proc = subprocess.Popen([binary],stdout=subprocess.PIPE,text=True)
         output = proc.stdout.read()
         _, status, usage = os.wait4(proc.pid,0)
@@ -132,7 +140,7 @@ def main():
     if path.read_text() != raw:
         raise ValueError("Rust oracle changed")
     rows = [json.loads(line) for line in raw.splitlines()]
-    tests = replay(rows)+"\n"+Path("oracle/misuse.lsrk").read_text()
+    tests = replay(rows)+"\n"+Path("oracle/misuse.lsrk").read_text()+probes()
     (work/"assertions.txt").write_text(tests)
     (work/"tests.lsrk").write_text(source+"\n"+tests)
     result = run([laser,"test","tests.lsrk"],env=native)

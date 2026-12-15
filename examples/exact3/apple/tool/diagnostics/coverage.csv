@@ -2,6 +2,6 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/src/failure.rs,169,src,partial,2,class.lsrk failure.lsrk api.lsrk,K owns classification and ordered diagnostics. Compiler supplies CompileError display and debug. Rust owns projections.
 apple/tool/src/failure_tests.rs,87,test,replayed,1,class.lsrk failure.lsrk,Both unmodified tests passed via K in scratch. Resident preflight supplied by publication.
 apple/tool/src/lib.rs,299,src,partial,1,outcome.lsrk process.lsrk requests.lsrk api.lsrk,Command policy and qualification writers. OS calls and Rust value projections in adapter.
-apple/tool/src/lib_tests.rs,256,test,untouched,0,,Pending
+apple/tool/src/lib_tests.rs,256,test,untouched,0,,Seven native tests pass. Plain-label comparison calls only selection and stamp outside this group.
 apple/tool/src/main.rs,282,src,partial,1,command.lsrk requests.lsrk api.lsrk,CLI dispatch and app parsing. Child products and host effects remain external.
-apple/tool/src/main_tests.rs,136,test,untouched,0,,Pending
+apple/tool/src/main_tests.rs,136,test,replayed,1,command.lsrk api.lsrk,All active native cases run through K. Windows-only host requirement excluded.

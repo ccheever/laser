@@ -17,14 +17,27 @@ def install():
     f = (reference/"failure.rs").read_text()
     (src/"failure.rs").write_text(f[:f.index("impl Failure {")] + (base/"failure.rs").read_text() + f[f.index("#[cfg(test)]"):])
     lib = (reference/"lib.rs").read_text()
-    (src/"lib.rs").write_text(lib+"\n"+(base/"bridge.rs").read_text())
+    shared = lib[lib.index("pub const SUITE:"):lib.index("/// Failed qualification")]
+    lib = lib[:lib.index("pub fn root()")] + shared + lib[lib.index("#[cfg(test)]"):]
+    for module in ("bridge","process","outcome","requests"):
+        lib += "\n" + (base/(module+".rs")).read_text()
+    (src/"lib.rs").write_text(lib)
+    main = (reference/"main.rs").read_text()
+    (src/"main.rs").write_text((base/"main.rs").read_text()+"\n"+main[main.index("#[cfg(test)]"):])
     for m in ("failure", "lib", "main"):
         path = m+"_tests.rs"
         assert (src/path).read_bytes()==(reference/path).read_bytes()
 
 def test(package,flags,log):
     cmd = ["cargo","test","--offline","--locked","-p",package,*flags]
-    env = dict(os.environ,DIAG_ROOT=str(work),DIAG_BINDINGS=str(work/"abi/diagnostics.rs"))
+    env = dict(os.environ,DIAG_PROBE_ONLY="1",DIAG_ROOT=str(work),DIAG_BINDINGS=str(work/"abi/diagnostics.rs"))
+    if os.environ.get("LANE_ROOT"):
+        env["TMPDIR"] = str(Path(os.environ["LANE_ROOT"])/"scratch")
+    env.setdefault("CARGO_HOME",str(Path.home()/".cargo"))
+    env.setdefault("RUSTUP_HOME",str(Path.home()/".rustup"))
+    (work/"home").mkdir(exist_ok=True)
+    env.update(HOME=str(work/"home"),CLANG_MODULE_CACHE_PATH=str(work/"home/clang"),
+               SWIFT_MODULECACHE_PATH=str(work/"home/swift"))
     with (work/log).open("w") as out:
         r = subprocess.run(cmd,cwd=tree,env=env,stdout=out,stderr=subprocess.STDOUT)
     text = (work/log).read_text()
@@ -37,7 +50,20 @@ def test(package,flags,log):
     print(result,flush=True)
     return result
 
-if __name__=="__main__":
+def integrate():
     install()
-    test("exact-apple-tool",["--lib","--","failure::tests::","--test-threads=1"],"failure-tests.log")
-    test("exact-session-ios",["--lib","--","pool::tests::","--test-threads=1"],"dependent.log")
+    names = []
+    for stem, prefix in (("failure","failure::tests::"),("lib","tests::")):
+        text = (reference/(stem+"_tests.rs")).read_text()
+        for name in re.findall(r"#\[test\]\s*fn (\w+)", text):
+            if not sys.platform=="darwin" and "raised_open_file_limit" in name:
+                continue
+            names.append(prefix+name)
+    return [test("exact-apple-tool",["--lib","--","--exact",*names,"--test-threads=1"],"failure-tests.log"),
+            test("exact-apple-tool",["--bin","exact-apple-tool","--","--test-threads=1"],"binary.log"),
+            test("exact-session-ios",["--lib","--","pool::tests::","exchange_tests::","--test-threads=1"],"pool.log"),
+            test("exact-macos",["--lib","--","--test-threads=1"],"macos.log")]
+
+import sys
+if __name__=="__main__":
+    integrate()
