@@ -90,7 +90,7 @@ def expected(schema,raw,error):
             row,=nums
             code=1
     else:
-        assert kind in ('Ok','WrongEntry','BadMagic','BadUtf8'),error
+        assert kind in ('Ok','WrongEntry','BadMagic','BadUtf8','GenericStacks'),error
     return tags.index(kind),[table,row,field,x,y,code,pc,name,value,0 if error else len(raw)]
 
 def literal(b):

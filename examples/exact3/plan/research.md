@@ -585,3 +585,12 @@ paired owned and static calls at all 913 cut positions. The remaining
 images re-encoded byte for byte. Five runtime faults and three ID faults
 failed their replays. The native codec probe approved 1,151 of 1,623
 sites. These are differential checks, without a Rust adapter for codec.
+
+## Structure images
+
+K marks design-only values, cancels marks on table and instruction
+references, checks body starts, sorts retained IDs and patches the
+new code copy. Sixteen captured structure comparisons passed all three
+arms. Equal text uses original ID as tie-breaker. Rust's unstable
+sort can disagree for long runs of equal strings. The source does
+not promise a stable order. More duplicate-heavy probes are needed.

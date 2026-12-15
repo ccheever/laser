@@ -122,6 +122,12 @@ def ids():
     flags=['-Ldependency='+str(p) for p in sorted({p.parent for p in libs.values()})]
     run(2,env['PLAN_RUSTC'],'--edition=2021','-Cpanic=abort',oracle/'ids.rs','--extern',
         'exact_plan='+str(libs['libexact_plan']),*flags,'-o','ids')
+    run(2,env['PLAN_RUSTC'],'--edition=2021','-Cpanic=abort',oracle/'boundaries.rs','--extern',
+        'exact_plan='+str(libs['libexact_plan']),*flags,'-o','boundaries')
+    run(2,'./boundaries')
+    extra=work/'extra/format'
+    extra.mkdir(parents=True)
+    (work/'boundaries.bin').rename(extra/'boundaries.bin')
     vectors=run(2,'./ids')
     assert vectors==(oracle/'ids.txt').read_text()
     lines=vectors.splitlines()
@@ -150,7 +156,7 @@ def ids():
     evidence['lookup_vectors']=256
 
 def runtime():
-    from replay import read,prepare
+    from replay import read,prepare,structures
     run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan','--no-run',cwd=rust)
     run(2,'python3',plan/'oracle/format_inputs.py','codec')
     inputs=work/'format-inputs'
@@ -160,6 +166,9 @@ def runtime():
         assert report[name]==pinned['fixtures'][name],name
     rows=list(read(inputs))
     assert len(rows)==1949 and sum(not row[-1] for row in rows)==40
+    extra=list(read(work/'extra'))
+    assert len(extra)==110 and sum(not row[-1] for row in extra)==24
+    rows.extend(extra)
     body=prepare(rows,json.loads((work/'format.json').read_text()),work)
     build('native',body,'native64')
     env['CODEC_BINDINGS']=str(work/'nativeabi/native.rs')
@@ -167,18 +176,25 @@ def runtime():
     actual=run(2,'./probe')
     (work/'observed.txt').write_text(actual)
     assert actual==(work/'expected.txt').read_text()
-    evidence['native']=dict(calls=len(rows),accepted=40,refused=1909,
+    evidence['native']=dict(calls=len(rows),accepted=64,refused=1995,
                             input_sha256=hashlib.sha256((work/'probes.bin').read_bytes()).hexdigest(),
                             output_sha256=hashlib.sha256(actual.encode()).hexdigest())
     run(2,laser,'test','wire.lsrk','--target=native64','--json')
-    assert evidence['rungs']['2'][-1]['passed']==237
-    evidence['three_arm_calls']=1948
+    assert evidence['rungs']['2'][-1]['passed']==347
+    evidence['three_arm_calls']=2058
     replay('short',(work/'short.lsrk').read_text(),[
         ('digest_check','if expected!=actual:', 'if expected==actual:'),
         ('unknown_bool','(tag==6 or tag==12) and value','(tag==6 or tag==13) and value'),
         ('trailing','if r.pos!=data.len: return plan_error(tag: PLAN_TRAILING_BYTES','if r.pos>data.len: return plan_error(tag: PLAN_TRAILING_BYTES'),
         ('code_empty','if error.tag!=0: return plan_code_error_at(code: error, table: id','if error.tag>1: return plan_code_error_at(code: error, table: id'),
         ('encoded_count','v: (id<<24)|t.rows','v: (id<<24)|(t.rows+1)')])
+
+    structure=structures(inputs)
+    replay('structure',structure,[
+        ('rank','ranks[order.at(i)]=i','ranks[order.at(i)]=0'),
+        ('design','marks[index]=1','marks[index]=0'),
+        ('patch','dst[start+pos+j]=','dst[start+pos+j+1]=')])
+    evidence['structure_calls']=16
 
 if sys.argv[1:]!=["emit"]:
     rust=Path(env["RUST_TREE"])
