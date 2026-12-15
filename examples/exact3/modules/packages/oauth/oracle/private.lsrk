@@ -76,3 +76,16 @@ pub fn test_oa_wire_bounds() -> bool:
 
 pub fn test_oa_short_object() -> bool:
   return oa_claim(s: b"{", key: b"iss")==1
+
+pub fn test_oa_token_commit() -> bool:
+  var s: FixedArray[u64, 3]=fixed_new()
+  var a: FixedArray[u8, 27]=fixed_new()
+  var b: FixedArray[u8, 1]=fixed_new()
+  if oa_tokens(edit state: s.as_mut_slice(), access: b"a", refresh: b"r", identity: b"", flags: 1, expires: 9, edit dst: a.as_mut_slice().take_mut(26))!=-1: return false
+  if s[1]!=0: return false
+  if oa_tokens(edit state: s.as_mut_slice(), access: b"a", refresh: b"r", identity: b"", flags: 1, expires: 9, edit dst: a.as_mut_slice())!=27: return false
+  if s[1]!=1 or a[1]!=9 or a[9]!=1: return false
+  if oa_refresh_token(image: a.as_slice(), edit dst: b.as_mut_slice())!=1 or b[0]!=114: return false
+  if oa_refresh_token(image: b"", edit dst: b.as_mut_slice())!=-3: return false
+  if oa_tokens(edit state: s.as_mut_slice(), access: b"a", refresh: b"", identity: b"", flags: 1, expires: 0, edit dst: a.as_mut_slice())!=26: return false
+  return oa_refresh_token(image: a.as_slice().take(26), edit dst: b.as_mut_slice())==0 and s[1]==2
