@@ -45,7 +45,9 @@ def harvest():
     wake=(base/'src/wake.rs').read_text()
     cb=(base/'src/callback.rs').read_text()
     lib=(base/'src/lib.rs').read_text()
+    guard=lib.split("for (k, v) in headers {",1)[1].split("if ",1)[1].split("\n            {",1)[0]
     (base/'examples/private.inc').write_text('\n'.join([
+        'pub fn bad_header(k: &str, v: &str) -> bool { '+guard+' }',
         wake[wake.index('fn ready('):wake.index('#[cfg(all(test,')],
         cb[cb.index('struct CallbackRule'):cb.index('/// Real threaded')],
         cb[cb.index('type Refusal'):cb.index('/// True for')],
@@ -61,9 +63,9 @@ def generate():
     shutil.copyfile(root/'oracle/generate.rs',ex/'generate.rs')
     env['K_BINDINGS']=str(work/'abi/local.rs')
     run('cargo','rustc','--offline','--locked','-p',pkg,'--example','generate','--','-C','opt-level=3','-L',work,'-lstatic=local',cwd=dest)
-    count=int(run(target/'debug/examples/generate'))
+    count,reverse=map(int,run(target/'debug/examples/generate').split())
     assert count>=1_000_000
-    return count
+    return count,reverse
 exec((root/'oracle/integration.py').read_text())
 exec((root/'oracle/swift.py').read_text())
 if sys.argv[1:]==['swift']:
@@ -156,8 +158,9 @@ private=total-len(answers.splitlines())
 assert private>0
 portable=wasm(program(answers))
 assert portable==total
+count,reverse=generate()
 evidence['rung2']=dict(vectors=total-private,private=private,
-    arms=['O3','ASan/UBSan','Pilot'],wasm=portable,generated_iterations=generate())
+    arms=['O3','ASan/UBSan','Pilot'],wasm=portable,generated_iterations=count,reverse_query_pairs=reverse)
 evidence['rung3']=integrate()
 evidence['dependent_hourly']=swift_check()
 evidence['rung2']['mutated_port_failures']=replay(answers,True)

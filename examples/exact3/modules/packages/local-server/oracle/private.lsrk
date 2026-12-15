@@ -361,3 +361,14 @@ pub fn test_ls_packet() -> bool:
 	if ls_field(tag: 2, reply: false, index: 1, edit key: dst.as_mut_slice())!=0: return false
 	if ls_field(tag: 3, reply: true, index: 0, edit key: dst.as_mut_slice())!=778 or not dst.as_slice().eq_at(0,b"listenerId"): return false
 	return ls_field(tag: 1, reply: true, index: 1, edit key: dst.as_mut_slice())==1031 and dst.as_slice().eq_at(0,b"address")
+
+pub fn test_ls_origin_budget() -> bool:
+	facets fuel
+	var path: FixedArray[u8,495]=fixed_new()
+	path[0]=47
+	for i in 1..<495: path[i]=97
+	let s=path.as_slice()
+	if ls_preflight(host: b"localhost", path: s.take(490), empty: false, native: true)!=0: return false
+	if ls_preflight(host: b"127.0.0.1", path: s.take(491), empty: false, native: true)!=4: return false
+	if ls_preflight(host: b"::1", path: s.take(494), empty: false, native: true)!=0: return false
+	return ls_preflight(host: b"::1", path: s, empty: false, native: false)==4
