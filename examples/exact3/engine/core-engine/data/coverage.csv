@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-engine/src/data.rs,1495,src,untouched,0,,Interface only
+engine/core-engine/src/data/subscriptions.rs,54,src,untouched,0,,Interface only
+engine/core-engine/src/ibex_carrier.rs,91,src,untouched,0,,Interface only
+engine/core-engine/src/kept_answers_tests.rs,610,test,untouched,0,,Interface only
+engine/core-engine/tests/ibex_app_calls.rs,156,test,untouched,0,,Interface only
+engine/core-engine/tests/local_modules.rs,366,test,untouched,0,,Interface only
+engine/core-engine/tests/pages_engine.rs,200,test,untouched,0,,Interface only
+engine/core-engine/tests/support/pages.rs,341,test,untouched,0,,Interface only
+engine/core-engine/tests/surface_messages.rs,234,test,untouched,0,,Interface only
