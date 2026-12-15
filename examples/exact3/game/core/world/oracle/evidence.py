@@ -256,7 +256,7 @@ fixed_cases = re.fullmatch(r'Rust recorded (\d+) attempts and (\d+) bytes\n', Pa
 assert fixed_cases and int(fixed_cases[2]) == fixed_size == 5236
 fixed_events = int(fixed_cases[1])
 assert fixed_events == 75
-assert '2/2 passed' in Path('fixed_rows/tests.log').read_text()
+assert '3/3 passed' in Path('fixed_rows/tests.log').read_text()
 assert f'Wasm matched {fixed_size} fixed row bytes' in Path('fixed_rows/wasm.log').read_text()
 fixed_edits = [line.split()[1] for line in Path('fixed_rows/mutations.log').read_text().splitlines()
                if line.startswith('rejected ')]

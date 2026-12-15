@@ -1287,3 +1287,17 @@ and the parent record both executable hashes and compare them
 before publication. The first conditional test revealed a masked
 pin comparison. An explicit return on mismatch fixed it. The
 negative tests now refuse a changed revision, compiler or checker.
+
+[observed] The first automatic sweep of fixed_rows.lsrk ran
+across the Update 5 switch. 231 of 248 edits failed. The 17
+survivors led to tests for zero-sized reservations, short commit
+loans, status details, a full pending bank, absent payloads and
+the upper bound on the stride. The width threshold admitted an
+equivalent edit since only 1, 4 and 8 reach that line. The code
+now selects the boolean case explicitly.
+
+[observed] On the installed 91ed8193 pair, three tests passed
+on three arms. Wasm matched 5,236 bytes with 191/451 sites
+approved. The native generated driver approved 142/360. Across
+3,145,728 inputs, the two owners again agreed on 458,752 commits
+and 905,441 published values. All 16 targeted edits failed.
