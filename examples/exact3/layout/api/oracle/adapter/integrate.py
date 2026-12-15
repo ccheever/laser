@@ -2,7 +2,7 @@
 import os
 import shutil
 from workspace import mirror, method, suite, RUST, OUT, API
-from run import run
+from run import run, rust
 
 TYPES = {
     "anonymous_text": "let d=k::key(self); Self{index:d[0],generation:d[1]}",
@@ -69,16 +69,37 @@ def prepare():
     for folder in ["tests","examples"]:
         for ref in (RUST/"layout/api"/folder).rglob("*.rs"):
             assert (work/ref.relative_to(RUST)).read_bytes()==ref.read_bytes()
-    lib = OUT / "liblayout_k.rlib"
-    run("rustc","--edition=2024","--crate-type=rlib","--crate-name=layout_k","-Copt-level=3",
-        OUT/"layout.rs",f"-Lnative={OUT}","-lstatic=layout","-o",lib,cwd=RUST)
-    flags=f"-Ldependency={OUT} --extern=layout_k={lib}"
-    return work, {"RUSTFLAGS":flags, "RUSTDOCFLAGS":flags}
+    # laser emits a standalone Wasm module. The dependent's Wasm test
+    # instead needs a relocatable object for rust-lld. Cross-compile the
+    # generated C and its bindings with the same fixed-width transport.
+    wasm = OUT / "wasm"
+    wasm.mkdir(exist_ok=True)
+    target = "wasm32-unknown-unknown"
+    run("clang","--target="+target,"-ffreestanding","-DLASER_FREESTANDING",
+        "-ffp-contract=off","-std=c11","-O3","-c",OUT/"layout.c","-o",wasm/"layout.o")
+    run("llvm-ar","rcs",wasm/"liblayout.a",wasm/"layout.o")
+    def binding(folder,*args):
+        lib = folder / "liblayout_k.rlib"
+        run("rustc","--edition=2024","--crate-type=rlib","--crate-name=layout_k","-Copt-level=3",
+            *args,OUT/"layout.rs",f"-Lnative={folder}","-lstatic=layout","-o",lib,cwd=RUST)
+        return f"-Ldependency={folder} --extern=layout_k={lib}"
+    flags=binding(OUT)
+    return work, {"CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS":flags, "RUSTDOCFLAGS":flags,
+                  "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS":binding(wasm,"--target",target)}
 
 def integrated():
     work,env=prepare()
-    return [suite(work,"exact-layout","--","--include-ignored",env=env),
-            suite(work,"exact-layout-flex",env=env)]
+    result = [suite(work,p,"--","--include-ignored",env=env)
+              for p in ["exact-layout","exact-layout-flex"]]
+    # Some public methods have no callers in either suite. Run the same
+    # generator against the adapter. Private annotations stay fixed here.
+    flags = rust(work,"--target-dir",OUT/"target-integrated",env={**os.environ,**env})
+    run("rustc",*flags,f"-Ldependency={OUT}",API/"oracle/check.rs","-o",OUT/"adapted",cwd=RUST)
+    os.environ["LA_QUERIES"]=str(OUT/"lookups.txt")
+    run(OUT/"adapted",OUT/"adapted.bin",OUT/"inputs.txt")
+    assert (OUT/"adapted.bin").read_bytes()==(OUT/"cases.bin").read_bytes()
+    print("adapter reproduces the public vector generator")
+    return result
 
 if __name__=="__main__":
     integrated()

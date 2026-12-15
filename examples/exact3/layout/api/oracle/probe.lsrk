@@ -258,13 +258,15 @@ fn la_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 		return 3
 	if tag==6:
 		var budget=la_budget_new(src[1])
+		dst[9]=budget.remaining
+		dst[10]=budget.spent
 		budget.spent=src[2]
 		for i in 0..<3:
 			let ok=la_budget_charge(edit budget:, units: src[i+3])
 			dst[3*i]=la_bit(ok)
 			dst[3*i+1]=budget.remaining
 			dst[3*i+2]=budget.spent
-		return 9
+		return 11
 	if tag==7:
 		let value=la_aspect_ratio_new(width: src[2], height: src[3])
 		let ratio=la_aspect_ratio_preferred(present: src[1]!=0, value:)
