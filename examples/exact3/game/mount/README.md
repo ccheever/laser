@@ -112,7 +112,11 @@ For a separate negative control, run `python3 -B oracle/skip.py DIR`
 with the scratch directory printed by `./check.sh` or `./check.sh oracle`.
 This creates its own overlay under DIR and writes results.json there in
 a fresh skip directory. It requires both rejection by the call audit and
-a failing test or changed public output for every skipped binding.
+a failed test or probe, or changed public output for every skipped binding.
+The [recorded outcomes](oracle/skips.json) include 15 unsuccessful exits
+and six transcript mismatches. The failure category includes panics in
+probe programs and an abort during teardown in the bypassed drive suite.
+Run this diagnostic with core dumps disabled.
 
 ## Size
 
