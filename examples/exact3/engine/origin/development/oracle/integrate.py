@@ -1,4 +1,6 @@
 """Link only in the private workspace. The unmodified tests must actually reach K."""
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -50,10 +52,9 @@ def integrate(work, tree, crate, oracle, source, cargo, data, run):
         prepare = []
         if package == "exact-session":
             # Exact3's session unit snapshots this executable in the tests.
-            for args in (["cargo", "build", "--offline", "--locked", "-p", "exact-cli", "--bins"],
-                         ["cargo", "test", "--offline", "--locked", "-p", package, "--no-run"]):
-                run(*args, cwd=tree)
-                prepare.append(" ".join(args))
+            args = ["cargo", "build", "--offline", "--locked", "-p", "exact-cli", "--bins"]
+            run(*args, cwd=tree)
+            prepare.append(" ".join(args))
             os.environ["EXACT_SESSION_TEST_PREBUILT"] = "1"
             os.environ["RUST_TEST_THREADS"] = "2"
             # Keep room for the Unix socket suffix even under a deep build tree.
@@ -65,6 +66,11 @@ def integrate(work, tree, crate, oracle, source, cargo, data, run):
                 if browser:
                     os.environ.setdefault("CHROME", browser)
         if package:
+            args = ["cargo", "test", "--offline", "--locked", "-p", package,
+                    "--no-run", "--message-format=json"]
+            records = run(*args, cwd=tree)
+            prepare.append(" ".join(args))
+            links = linked_archives(records, work, label)
             tests = crate / "tests" if label == "crate" else tree / "session/tests"
             for path in tests.rglob("*.rs"):
                 assert path.read_bytes() == (ref / path.relative_to(tree)).read_bytes()
@@ -72,6 +78,7 @@ def integrate(work, tree, crate, oracle, source, cargo, data, run):
             status, log = run(*args, cwd=tree, capture_status=True)
             (work / (label + ".log")).write_text(log)
             result = summarize(log, status)
+            result.update(prepare=prepare, linked_archives=links)
             if label == "crate":
                 cases = re.findall(r"^#\[test\]\s+fn (\w+)", (tests / "compiled.rs").read_text(), re.M)
                 assert cases and all(f"test {case} ... " in log for case in cases)
@@ -84,8 +91,8 @@ def integrate(work, tree, crate, oracle, source, cargo, data, run):
         calls = sorted(p.name for p in directory.iterdir())
         del os.environ["EOD_CALLS"]
         results[label] = dict(command=" ".join(args), completed_native_calls=calls, **result)
-        if prepare:
-            results[label].update(prepare=prepare, EXACT_SESSION_TEST_PREBUILT=1, RUST_TEST_THREADS=2,
+        if package == "exact-session":
+            results[label].update(EXACT_SESSION_TEST_PREBUILT=1, RUST_TEST_THREADS=2,
                                   browser=Path(os.environ.get("CHROME", "playwright")).name)
         print(label, result, calls, flush=True)
         if label == "stock":
@@ -100,6 +107,18 @@ def integrate(work, tree, crate, oracle, source, cargo, data, run):
             assert set(calls) == expected, (calls, expected)
     results["same_session_failures"] = results["stock"]["failures"] == results["dependent"]["failures"]
     return results
+
+
+def linked_archives(records, work, label):
+    # Cargo caches build script output independently of the generated Rust bindings.
+    scripts = [obj for obj in map(json.loads, records.splitlines())
+               if obj["reason"] == "build-script-executed" and "static=eod" in obj["linked_libs"]]
+    if label == "stock":
+        assert not scripts, scripts
+        return []
+    assert scripts and all(obj["linked_paths"] == ["native=" + str(work)] for obj in scripts), scripts
+    digest = hashlib.sha256((work / "libeod.a").read_bytes()).hexdigest()
+    return [dict(path="$WORK/libeod.a", sha256=digest)]
 
 
 def summarize(log, status):
