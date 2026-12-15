@@ -11,5 +11,16 @@
   "differential": {
     "command": "cargo build --offline --locked --release -p exact-game-mount + rustc oracle/forecast.rs + laser test suite.lsrk",
     "tests": 75
+  },
+  "api": {
+    "approved": 547,
+    "total": 1287,
+    "residual": 740,
+    "command": "laser build api.lsrk --release --lean --emit-abi abi --static-lib libmount.a"
+  },
+  "mount": {
+    "command": "cargo test --offline --locked -p exact-game-mount --no-fail-fast",
+    "passed": 123,
+    "trace_rows": 31536
   }
 }

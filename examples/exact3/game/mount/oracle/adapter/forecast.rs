@@ -2,7 +2,7 @@
 use super::*;
 use crate::ffi::*;
 use exact_gpu_device::{Capabilities, Recorder};
-use std::num::NonZeroU64;
+use std::num::{NonZeroU32, NonZeroU64};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// A portable clock for first readings, and a complete recording host for tests.
@@ -63,7 +63,7 @@ impl Forecast {
         HostTime((self.elapsed)())
     }
     pub fn wall_time(&self) -> WallTime {
-        WallTime(gm_wall(self.epoch.0,self.now().0).unwrap())
+        WallTime(gm_wall(self.epoch.0, self.now().0).unwrap())
     }
     pub fn cap(&mut self, hz: NonZeroU32) {
         self.minimum = gm_cap(hz.get().into()).unwrap();
@@ -78,36 +78,56 @@ impl FrameExecutor<Recorder> for Forecast {
         bound_ns: u64,
     ) -> Result<Wait<()>, String> {
         let start = self.now().0;
-        let mut words=[0;2];
+        let mut words = [0; 2];
         loop {
-            let interrupted=wake.interrupted();
-            let now=if interrupted{start}else{self.now().0};
-            match gm_wait(self.interval.get(),self.minimum,start,now,bound_ns,deadline.unwrap_or(0),self.asking,deadline.is_some(),interrupted,&mut words).unwrap(){
-                0=>(self.park)(None),
-                1=>(self.park)(Some(Duration::from_nanos(words[0]))),
-                2=>return Ok(Wait::Wake),
-                3=>return Ok(Wait::Deadline),
-                4=>return Ok(Wait::Update{target:words[0],period:words[1],kind:self.target_kind(),binding:()}),
-                5=>return Ok(Wait::Rest),
-                _=>unreachable!()
+            let interrupted = wake.interrupted();
+            let now = if interrupted { start } else { self.now().0 };
+            match gm_wait(
+                self.interval.get(),
+                self.minimum,
+                start,
+                now,
+                bound_ns,
+                deadline.unwrap_or(0),
+                self.asking,
+                deadline.is_some(),
+                interrupted,
+                &mut words,
+            )
+            .unwrap()
+            {
+                0 => (self.park)(None),
+                1 => (self.park)(Some(Duration::from_nanos(words[0]))),
+                2 => return Ok(Wait::Wake),
+                3 => return Ok(Wait::Deadline),
+                4 => {
+                    return Ok(Wait::Update {
+                        target: words[0],
+                        period: words[1],
+                        kind: self.target_kind(),
+                        binding: (),
+                    })
+                }
+                5 => return Ok(Wait::Rest),
+                _ => unreachable!(),
             }
         }
     }
     fn updates(&mut self, enabled: bool) -> Result<(), String> {
-        self.asking = gm_forecast(5,enabled as u64).unwrap()!=0;
+        self.asking = gm_forecast(5, enabled as u64).unwrap() != 0;
         Ok(())
     }
     fn poll_by(&self, d: &Recorder) -> Option<u64> {
-        (gm_forecast(0,d.has_replies() as u64).unwrap()!=0).then_some(0)
+        (gm_forecast(0, d.has_replies() as u64).unwrap() != 0).then_some(0)
     }
     fn expires(&self, _: &Recorder, _: SubmissionId, began: u64) -> u64 {
-        gm_forecast(1,began).unwrap()
+        gm_forecast(1, began).unwrap()
     }
     fn register(&mut self, _: &mut Recorder, _: &[u8]) -> Result<(), String> {
         Err("supply a bundle-capable device for this world".into())
     }
     fn visible(&mut self, d: &mut Recorder, shown: bool) -> Result<(), String> {
-        d.set_visible(gm_forecast(6,shown as u64).unwrap()!=0);
+        d.set_visible(gm_forecast(6, shown as u64).unwrap() != 0);
         Ok(())
     }
     fn rate(&mut self, _: &mut Recorder, _: SurfaceId, hz: NonZeroU32) -> Result<(), String> {
@@ -121,7 +141,10 @@ impl FrameExecutor<Recorder> for Forecast {
         Vec::new()
     }
     fn recover(&mut self, _: Option<Recorder>, generation: u32) -> Result<Recorder, String> {
-        Ok(Recorder::new(gm_forecast(7,generation.into()).unwrap() as u32, Capabilities(0)))
+        Ok(Recorder::new(
+            gm_forecast(7, generation.into()).unwrap() as u32,
+            Capabilities(0),
+        ))
     }
 }
 impl FrameHost<Recorder> for Forecast {
@@ -140,7 +163,9 @@ impl FrameHost<Recorder> for Forecast {
         self.wall_time()
     }
     fn attach(&mut self, d: &mut Recorder, _: &(), _: [u32; 2]) -> Result<SurfaceId, Refusal> {
-        let surface=SurfaceId(gm_forecast(4,0).unwrap() as u32);d.attach(surface);Ok(surface)
+        let surface = SurfaceId(gm_forecast(4, 0).unwrap() as u32);
+        d.attach(surface);
+        Ok(surface)
     }
     fn resize(&mut self, _: &mut Recorder, _: [u32; 2]) -> Result<(), Refusal> {
         Ok(())
@@ -153,8 +178,8 @@ impl FrameHost<Recorder> for Forecast {
     }
     fn close_lost(&mut self, _: &mut Recorder) {}
     fn envelope(&mut self, b: &[u8], aside: Option<&Refusal>) -> Result<(), Refusal> {
-        if gm_forecast(3,aside.is_some() as u64).unwrap()==2 {
-            let why=aside.unwrap();
+        if gm_forecast(3, aside.is_some() as u64).unwrap() == 2 {
+            let why = aside.unwrap();
             self.aside = Some(b.to_vec());
             self.last_refusal = Some(why.clone());
         } else {
@@ -163,11 +188,15 @@ impl FrameHost<Recorder> for Forecast {
         Ok(())
     }
     fn output(&mut self, v: Output) {
-        let tag=match &v{Output::Reading(Reading::Picture{..})=>1,Output::Refused(_)=>2,_=>3};
-        match (gm_forecast(2,tag).unwrap(),v){
-            (1,Output::Reading(r))=>self.last_picture=Some(r),
-            (2,Output::Refused(r))=>self.last_refusal=Some(r),
-            _=>{}
+        let tag = match &v {
+            Output::Reading(Reading::Picture { .. }) => 1,
+            Output::Refused(_) => 2,
+            _ => 3,
+        };
+        match (gm_forecast(2, tag).unwrap(), v) {
+            (1, Output::Reading(r)) => self.last_picture = Some(r),
+            (2, Output::Refused(r)) => self.last_refusal = Some(r),
+            _ => {}
         }
     }
 }

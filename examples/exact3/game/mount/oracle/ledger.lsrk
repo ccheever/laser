@@ -33,3 +33,14 @@ fn gm_replay(data: Slice[u8]) -> u64:
 	for j in GM_SHOWN..<136:
 		h=gm_fold(h:, v: s[j])
 	return gm_fold(h:, v: s[GM_LIVE])
+
+// A partial sort may never reach back into the waiting prefix.
+pub fn test_gm_partition() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 1728]=fixed_new()
+	let a=gm_accept(edit s: s.as_mut_slice(), stamp: 900)
+	let b=gm_admit(edit s: s.as_mut_slice(), n: 1)
+	let c=gm_accept(edit s: s.as_mut_slice(), stamp: 300)
+	let d=gm_accept(edit s: s.as_mut_slice(), stamp: 100)
+	let e=gm_admit(edit s: s.as_mut_slice(), n: 1)
+	return s[320]==900 and s[321]==100 and s[322]==300 and s[GM_ACCEPT]==1 and s[GM_WAITING]==2

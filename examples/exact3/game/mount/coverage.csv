@@ -1,19 +1,19 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/mount/src/channel.rs,509,src,partial,1,channel.lsrk,Verified state transitions. Native synchronization pending integration.
-game/mount/src/forecast.rs,184,src,partial,1,forecast.lsrk,Clock arithmetic and wait policy only
-game/mount/src/host.rs,55,src,untouched,0,,Pending
-game/mount/src/ledger.rs,319,src,partial,1,ledger.lsrk,Admission and presentation FIFO verified. Batch integration pending.
-game/mount/src/lib.rs,751,src,untouched,0,,Pending
-game/mount/src/lifecycle.rs,280,src,untouched,0,,Pending
-game/mount/src/record.rs,48,src,partial,1,record.lsrk,Verified state transitions. Native synchronization pending integration.
-game/mount/src/windows.rs,215,src,partial,1,windows.lsrk,Verified state transitions. Native synchronization pending integration.
-game/mount/tests/drive.rs,263,test,untouched,0,,Pending
-game/mount/tests/forecast.rs,94,test,untouched,0,,Pending
+game/mount/src/channel.rs,509,src,partial,1,channel.lsrk,Native integration passed. Full mutation and dependent checks pending.
+game/mount/src/forecast.rs,184,src,partial,1,forecast.lsrk,Native integration passed. Full mutation and dependent checks pending.
+game/mount/src/host.rs,55,src,partial,1,host.lsrk,Native integration passed. Full mutation and dependent checks pending.
+game/mount/src/ledger.rs,319,src,partial,1,ledger.lsrk replies.lsrk,Native integration passed. Full mutation and dependent checks pending.
+game/mount/src/lib.rs,751,src,partial,1,mount.lsrk step.lsrk replies.lsrk,Native integration passed. Full mutation and dependent checks pending.
+game/mount/src/lifecycle.rs,280,src,partial,1,lifecycle.lsrk,Native integration passed. Full mutation and dependent checks pending.
+game/mount/src/record.rs,48,src,partial,1,record.lsrk,Native integration passed. Full mutation and dependent checks pending.
+game/mount/src/windows.rs,215,src,partial,1,windows.lsrk,Native integration passed. Full mutation and dependent checks pending.
+game/mount/tests/drive.rs,263,test,replayed,1,oracle/adapter,Unmodified native tests through K.
+game/mount/tests/forecast.rs,94,test,replayed,1,oracle/adapter,Unmodified native tests through K.
 game/mount/tests/ledger/mod.rs,143,test,replayed,1,oracle/ledger.lsrk,Generated histories and partial admission
 game/mount/tests/mutations.rs,42,test,untouched,0,,Pending
-game/mount/tests/panic_teardown.rs,103,test,untouched,0,,Pending
-game/mount/tests/scheduling/confirmation.rs,1380,test,untouched,0,,Pending
-game/mount/tests/scheduling/generated.rs,169,test,untouched,0,,Pending
-game/mount/tests/scheduling/mod.rs,775,test,untouched,0,,Pending
-game/mount/tests/scheduling/review.rs,638,test,untouched,0,,Pending
-game/mount/tests/script/mod.rs,516,test,untouched,0,,Pending
+game/mount/tests/panic_teardown.rs,103,test,replayed,1,oracle/adapter,Unmodified native tests through K.
+game/mount/tests/scheduling/confirmation.rs,1380,test,replayed,1,oracle/adapter,Unmodified native tests through K.
+game/mount/tests/scheduling/generated.rs,169,test,replayed,1,oracle/adapter,Unmodified native tests through K.
+game/mount/tests/scheduling/mod.rs,775,test,replayed,1,oracle/adapter,Unmodified native tests through K.
+game/mount/tests/scheduling/review.rs,638,test,replayed,1,oracle/adapter,Unmodified native tests through K.
+game/mount/tests/script/mod.rs,516,test,replayed,1,oracle/adapter,Unmodified native tests through K.

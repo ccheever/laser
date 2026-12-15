@@ -19,7 +19,7 @@ pub(crate) struct Records {
 impl Default for Records {
     fn default() -> Self {
         Self {
-            middle: (gm_record(0,0).unwrap() as usize).into(),
+            middle: (gm_record(0, 0).unwrap() as usize).into(),
             buffers: Default::default(),
         }
     }
@@ -31,15 +31,17 @@ impl Records {
         *self.buffers[*back]
             .try_lock()
             .expect("exclusive writer index") = Some(value);
-        let previous = self.middle.swap(gm_record(1,*back as u32).unwrap() as usize, AcqRel);
-        *back = gm_record(3,previous as u32).unwrap() as usize;
-        gm_record(2,previous as u32).unwrap() == 0
+        let previous = self
+            .middle
+            .swap(gm_record(1, *back as u32).unwrap() as usize, AcqRel);
+        *back = gm_record(3, previous as u32).unwrap() as usize;
+        gm_record(2, previous as u32).unwrap() == 0
     }
     pub(crate) fn take(&self, front: &mut usize) -> Option<Snapshot> {
-        if gm_record(2,self.middle.load(Acquire) as u32).unwrap() == 0 {
+        if gm_record(2, self.middle.load(Acquire) as u32).unwrap() == 0 {
             return None;
         }
-        *front = gm_record(3,self.middle.swap(*front, AcqRel) as u32).unwrap() as usize;
+        *front = gm_record(3, self.middle.swap(*front, AcqRel) as u32).unwrap() as usize;
         self.buffers[*front]
             .try_lock()
             .expect("exclusive reader index")

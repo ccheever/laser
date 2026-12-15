@@ -35,3 +35,40 @@ pub fn test_gm_swap() -> bool:
 	let back=gm_record(op: 3, word: m)
 	let second=gm_record(op: 1, word: back)
 	return m==2 and first==4 and gm_record(op: 2, word: first)==4 and gm_record(op: 3, word: second)==2 and gm_record(op: 2, word: 1)==0
+
+pub fn test_gm_credit() -> bool:
+	facets no_gc
+	var q: FixedArray[u64, 13]=fixed_new()
+	if gm_channel(edit q: q.as_mut_slice(), op: 0, a: 62, b: 65535)!=0: return false
+	if gm_channel(edit q: q.as_mut_slice(), op: 14, a: 2, b: 0)!=6: return false
+	if gm_channel(edit q: q.as_mut_slice(), op: 16, a: 1, b: 0)!=7: return false
+	if gm_channel(edit q: q.as_mut_slice(), op: 6, a: 0, b: 2)!=4: return false
+	if gm_channel(edit q: q.as_mut_slice(), op: 14, a: 1, b: 0)!=0: return false
+	if gm_channel(edit q: q.as_mut_slice(), op: 15, a: 1, b: 0)!=3: return false
+	if gm_channel(edit q: q.as_mut_slice(), op: 16, a: 1, b: 0)!=0: return false
+	if gm_channel(edit q: q.as_mut_slice(), op: 8, a: 0, b: 0)!=0: return false
+	if gm_channel(edit q: q.as_mut_slice(), op: 8, a: 0, b: 0)!=8: return false
+	if gm_channel(edit q: q.as_mut_slice(), op: 2, a: 2, b: 0)!=0: return false
+	if gm_channel(edit q: q.as_mut_slice(), op: 6, a: 0, b: 1)!=0: return false
+	if q[3]!=65536 or q[2]!=64 or q[1]!=4: return false
+	if gm_channel(edit q: q.as_mut_slice(), op: 3, a: 0, b: 0)!=0: return false
+	return q[5]==1 and q[10]==0 and q[1]==3
+
+pub fn test_gm_window_boundary() -> bool:
+	facets fuel
+	var w: FixedArray[u64, 776]=fixed_new()
+	if gm_windows(edit w: w.as_mut_slice(), op: 0, id: 0, at: 0, fence: 0)!=0: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 1, id: 1, at: 2, fence: 0)!=6: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 4, id: 0, at: 0, fence: 0)!=5: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 6, id: 0, at: 0, fence: 0)!=6: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 2, id: 2, at: 4, fence: 3)!=6: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 3, id: 1, at: 5, fence: 4)!=6: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 5, id: 0, at: 0, fence: 0)!=6: return false
+	if w[6]!=4 or w[7]!=3: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 7, id: 1, at: 0, fence: 0)!=6: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 6, id: 0, at: 0, fence: 2)!=0: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 6, id: 0, at: 0, fence: 3)!=6: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 3, id: 1, at: 5, fence: 4)!=4: return false
+	if gm_windows(edit w: w.as_mut_slice(), op: 3, id: 0, at: 5, fence: 4)!=2: return false
+	if gm_bound(250000000)!=250000000 or gm_bound(1000000000)!=1000000000: return false
+	return gm_bound(600000000000)==1000000000

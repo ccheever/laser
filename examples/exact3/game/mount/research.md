@@ -50,3 +50,21 @@ callback runs under the mailbox lock. A completion retains its own condition
 variable after release. The record exchange keeps the original atomic
 ordering and try-lock discipline. The K tests cover index transfer but
 are not a concurrency proof.
+
+## Frame integration
+
+A single continuation stack covers open, stepped and continuous operation,
+close, recovery and exceptional drop. The return of each external call ends
+the prior loan. Replies occupy five words each. A single classification
+pass records the best receipt in the pending picture itself, indexed by a
+scan of at most ten slots. Zero pending pictures bypass indexing altogether.
+The generation's surface runs use a binary search and grow at K's request.
+
+The first captured comparison printed `AssertionError` on equal-length
+31,536-row traces. Four cases dropped the replacement after the refusal
+instead of before it. For example the stock sequence ended with
+`device dropped`, `output Refused(Refusal("unsupported surface transform ROTATE_90"))`,
+`world dropped`. The adapter put device dropped last. K now issues ABORT
+before REFUSE to release any pending binding, replacement and arrival.
+The generation changes only after shader registration succeeds.
+The unmodified default tests passed even with this defect.

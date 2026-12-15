@@ -36,28 +36,14 @@ def oracle():
         print(run("./bench"))
         sys.exit()
     assert actual==(root/"oracle/forecast.txt").read_text()
-def forecast():
-    for i,line in enumerate((root/"oracle/forecast.txt").read_text().splitlines()):
-        p,h,s,b,d,a,t,w,n,r,x,y,z=line.split()
-        yield f"""pub fn test_gm_clock{i}() -> bool:
-	facets no_gc
-	var buf: FixedArray[u64, 2]=fixed_new()
-	var cap: u64=0
-"""
-        if int(h): yield f"\tcap=gm_cap({h})\n"
-        for start in ([s,n] if s!=n else [s]):
-            yield f"\tlet v{start}=gm_wait(interval: {p}, minimum: cap, start: {s}, now: {start}, bound: {b}, deadline: {d}, asking: {a}, timed: {t}, interrupted: {w}, edit result_words: buf.as_mut_slice())\n"
-            if start!=n: yield f"\tif v{start}!=1 or buf[0]!={int(n)-int(s)}: return false\n"
-        yield f"\tif v{n}!={r} or gm_wall(epoch: {s}, now: {n})!={z}: return false\n"
-        if r=="4": yield f"\tif buf[0]!={x} or buf[1]!={y}: return false\n"
-        yield "\treturn true\n"
+from vectors import forecast
 import build
 api=build.api()
 (tmp/"api.lsrk").write_text(api)
 if mode!="k":
     print(run(laser,"build","api.lsrk","--release","--lean","--emit-abi","abi","--static-lib","libmount.a")[:400])
     oracle()
-(tmp/"suite.lsrk").write_text(api+(root/"oracle/endpoints.lsrk").read_text()+"".join(forecast())+"".join(ledger_cases(root/"oracle")))
+(tmp/"suite.lsrk").write_text(api+(root/"oracle/endpoints.lsrk").read_text()+"".join(forecast(root))+"".join(ledger_cases(root/"oracle")))
 v=json.loads(run(laser,"verify","suite.lsrk","--lean","--json"))
 assert v["ok"] and v["lean_certify_ok"]
 log=run(laser,"test","suite.lsrk")
