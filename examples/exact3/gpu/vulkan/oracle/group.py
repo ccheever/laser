@@ -59,12 +59,16 @@ def native(entries):
     args=[binary,"--test-threads=1"]
     log=run(args,"native",env={"GV_CAPTURE":str(capture),"GV_CALLED":str(calls)})
     cases=re.findall(r"^test (.*?) \.\.\. ok$",log,re.M)
+    cases=[c.removesuffix(" - should panic") for c in cases]
     active=set(calls.read_text().splitlines())
     assert active and active<=set(cases) and "0 failed" in log
     for entry in entries:
-        log=run(args,"skip-"+entry,(101,),{"GV_BYPASS":entry})
+        skip=args
+        if group=="present":
+            skip=[*args,"--exact","acquire_cases::acquire_sequences" if entry.endswith("acquire") else "present::result_classes"]
+        log=run(skip,"skip-"+entry,(101,),{"GV_BYPASS":entry})
         assert " ... FAILED" in log and "differential "+entry in log
-    if group=="processor":
+    if group in ("processor","present"):
         # Replay each distinct call once, preserving first-seen order.
         capture.write_bytes(b"".join(dict.fromkeys(capture.read_bytes().splitlines(True))))
     saved=Path("oracle/vectors")
