@@ -161,6 +161,13 @@ def combined():
                           rows=roots,refusals=refusals,requests=controls,native=native,
                           branches=dict(rows=branches[0],refusals=branches[1]),
                           matches=dict(rows=matches[0],refusals=matches[1]),trace_sha256=digest("actions.bin"))
+    n,volume,ok,errors,peak=numbers("nested.log",r"(\d+) nested inputs, (\d+) bytes, (\d+) roots, (\d+) refusals, (\d+) peak rows")
+    branches,options,patterns=numbers("nested.log",r"(\d+) if, (\d+) option, (\d+) multi-arm")
+    assert n==ok+errors==1000000 and branches+options+patterns==ok
+    assert (branches,options,patterns,errors)==(242883,46266,44543,666308)
+    graph["actions"]["generated"]=dict(command="./nested",seed="0x5ca7103d",
+        source_sha256=digest(src/"oracle/nested.rs"),inputs=n,bytes=volume,roots=ok,
+        conditionals=branches,options=options,patterns=patterns,refusals=errors,peak_rows=peak)
     tests,total_tests=numbers("assembled.log",r"(\d+)/(\d+) passed")
     assert tests==total_tests and tests>=24
     mutations=get("assembly.negative.log").splitlines()

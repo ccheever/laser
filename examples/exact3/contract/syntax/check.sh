@@ -80,6 +80,22 @@ if [[ $# == 0 ]]; then
             failed+=("$group")
         fi
     done < "$here/groups.txt"
+    if [[ -f cursor.status && $(<cursor.status) == 0 ]]; then
+        echo "Checking nested action statements"
+        # Link the fresh, unmodified parser captured by the cursor group
+        # and the joined production graph from this run.
+        (
+            export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/contract-syntax/groups/cursor"
+            here=$(head -1 cursor.log)
+            source "$src/oracle/compile.sh"
+            K_ACTION_ABI="$PWD/graph_abi/graph.rs" rustc --edition 2024 -O -C panic=abort \
+                -L "$PWD" -l static=graph "${deps[@]}" --extern "cs_capture=$here/libcs_capture.rlib" \
+                "$src/oracle/nested.rs" -o nested
+            ./nested
+        ) | tee nested.log || failed+=(nested)
+    else
+        failed+=(nested)
+    fi
     echo "Checking lex"
 fi
 cd "$RUST_TREE"
