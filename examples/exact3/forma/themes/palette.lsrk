@@ -1,0 +1,107 @@
+// Astryx side input. At +0 the token (or report text), +4 the
+// variable, +8 its displayed value, +12 mode, +16 reported kind,
+// +20 and +24 original values, +28 an overlapping global display,
+// +32 and +36 checker replies, +40 the bare-value refusal flag.
+fn forma_tpos(n,id: u32) -> u32:
+	return 6*n+3+5*(id-1)
+
+fn forma_tstore(edit tab: Slice[u32],n,id: u32) -> u32:
+	let size=tab[12*n+3]
+	tab[11*n+3+size]=id
+	tab[12*n+3]=size+1
+	return size
+
+fn forma_towner(s: Slice[u8],tab: Slice[u32],n,row: u32) -> u32:
+	let id=forma_xlookup(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,start: 0,count: 2*n+1)
+	return forma_tpos(n:,id:)
+
+fn forma_tqueued(s: Slice[u8],edit tab: Slice[u32],n,id,slot: u32) -> u32:
+	let prev=tab[slot+1]
+	if prev==0: tab[slot]=id
+	else:
+		let pos=forma_tpos(n:,id: prev)
+		tab[pos+2]=id
+	tab[slot+1]=id
+	return id
+
+fn forma_theader(s: Slice[u8],row,pos: u32,token: bool,edit dst: Slice[u8]) -> u32:
+	var p=pos
+	if s.read_u32_le(row+12)==1: p=forma_string(edit dst:,pos: p,s: b"localTokens")
+	else: p=forma_string(edit dst:,pos: p,s: b"light | dark")
+	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))
+	p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))
+	if not token: return forma_write(edit dst:,pos: p,v: 0)
+	p=forma_write(edit dst:,pos: p,v: 1)
+	return forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+
+fn forma_tcollision(s: Slice[u8],row,first,pos: u32,token: bool,edit dst: Slice[u8]) -> u32:
+	let size=forma_theader(s:,row:,pos:,token:,edit dst:)
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"its token is `")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(first+4)+4).take(forma_count(s:,field: first+4)))
+	p=forma_add(edit dst:,pos: p,s: b"`'s (")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	p=forma_add(edit dst:,pos: p,s: b")")
+	return forma_diag_close(edit dst:,size:,pos: p)
+
+fn forma_tbad(s,why: Slice[u8],row,pos: u32,token: bool,edit dst: Slice[u8]) -> u32:
+	let p=forma_theader(s:,row:,pos:,token:,edit dst:)
+	return forma_string(edit dst:,pos: p,s: why)
+
+fn forma_tvar(s: Slice[u8]) -> bool:
+	for i in 0..<s.len:
+		if s.len-i>=4 and s.eq_at(i,b"var("): return true
+	return false
+
+fn forma_tcolour(s: Slice[u8],row,pos: u32,edit dst: Slice[u8]) -> u32:
+	let size=forma_string(edit dst:,pos:,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	if s.read_u32_le(row+12)==1:
+		if p==FORMA_SHORT: return p
+		let n=forma_import_squash(s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)),literal: true,edit dst: dst.tail_mut(p))
+		if n==FORMA_SHORT: return n
+		p+=n
+	else if forma_xeq(s:,a: row+32,b: row+36): p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+32)+4).take(forma_count(s:,field: row+32)))
+	else:
+		p=forma_add(edit dst:,pos: p,s: b"light-dark(")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+32)+4).take(forma_count(s:,field: row+32)))
+		p=forma_add(edit dst:,pos: p,s: b", ")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+36)+4).take(forma_count(s:,field: row+36)))
+		p=forma_add(edit dst:,pos: p,s: b")")
+	let end=forma_diag_close(edit dst:,size:,pos: p)
+	return forma_write(edit dst:,pos: end,v: 0)
+
+// Three independent sequences share each slot. The made colour,
+// the deferred rows in input order, and the surviving source chain.
+fn forma_tpalette(s: Slice[u8],n: u32,edit tab: Slice[u32],edit dst: Slice[u8],edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var p: u32=0
+	var r: u32=0
+	for i in 0..<n:
+		if r==FORMA_SHORT or p==FORMA_SHORT: return as_u64(FORMA_SHORT)
+		let row=forma_entry(s:,field: 0,i:)
+		let kind=s.tail(s.read_u32_le(row+16)+4).take(forma_count(s:,field: row+16))
+		if forma_equal(a: kind,b: b"reported"):
+			r=forma_tbad(s:,why: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),row:,pos: r,token: false,edit dst: err)
+			continue
+		let slot=forma_towner(s:,tab:,n:,row:)
+		let local=s.read_u32_le(row+12)==1
+		if not local and not forma_equal(a: kind,b: b"colour"):
+			let linked=forma_tqueued(s:,edit tab:,n:,id: i+1,slot:)
+			continue
+		if tab[slot+3]!=0:
+			let first=forma_entry(s:,field: 0,i: tab[slot+3]-1)
+			r=forma_tcollision(s:,row:,first:,pos: r,token: false,edit dst: err)
+			continue
+		if local:
+			if forma_count(s:,field: row+8)==0 or s.read_u32_le(row+32)!=0 or forma_tvar(s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8))):
+				r=forma_tbad(s:,why: b"not a colour Forma folds",row:,pos: r,token: true,edit dst: err)
+				continue
+		else if s.read_u32_le(row+32)==0 or s.read_u32_le(row+36)==0:
+			r=forma_tbad(s:,why: b"not a colour Forma reads on both sides",row:,pos: r,token: true,edit dst: err)
+			continue
+		tab[slot+3]=i+1
+		let added=forma_tstore(edit tab:,n:,id: i+1)
+		p=forma_tcolour(s:,row:,pos: p,edit dst:)
+	tab[12*n+4]=tab[12*n+3]
+	return as_u64(p)|(as_u64(r)<<32)

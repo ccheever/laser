@@ -1,4 +1,23 @@
 fn forma_themes_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var tmp: FixedArray[u8,2048]=fixed_new()
+	var buf: FixedArray[u8,2048]=fixed_new()
+	var err: FixedArray[u8,2048]=fixed_new()
+	if op==12: return forma_theme_selected(s:,edit dst:)
+	if op==13: return forma_theme_queries(s:,edit dst:)
+	if op==9: return forma_test_package(s:,prefix: x,edit dst:)
+	if op==10: return forma_test_palette(s:,edit dst:)
+	if op==11: return forma_theme_targets(s:,tail: true,dark: false,edit tmp: tmp.as_mut_slice(),edit buf: buf.as_mut_slice(),edit err: err.as_mut_slice(),edit dst:)
+	if op==4: return forma_theme_targets(s:,tail: false,dark: x[0]!=0,edit tmp: tmp.as_mut_slice(),edit buf: buf.as_mut_slice(),edit err: err.as_mut_slice(),edit dst:)
+	if op==5: return forma_ttarget(s:,tail: true,dark: false,edit tmp: tmp.as_mut_slice(),edit dst:)
+	if op==6: return forma_theme_variant(s:,edit tmp: tmp.as_mut_slice(),edit dst:)
+	if op==7 or op==8:
+		if dst.len==0: return FORMA_SHORT
+		var yes=false
+		if op==7: yes=forma_treset(reset: s,s: x)
+		else: yes=forma_tlength(value: s)
+		dst[0]=0
+		if yes: dst[0]=1
+		return 1
 	return forma_theme_name(mode: op,s:,prefix: x,edit dst:)
 
 fn forma_themes_replay(data: Slice[u8]) -> bool:

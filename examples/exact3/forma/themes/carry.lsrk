@@ -1,0 +1,89 @@
+// Exact checker requests per input. A typed proposal with two
+// different spellings is refused without a variable rewrite.
+@export_abi
+pub fn forma_theme_queries(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	if n>dst.len: return FORMA_SHORT
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 0,i:)
+		let kind=s.tail(s.read_u32_le(row+16)+4).take(forma_count(s:,field: row+16))
+		dst[i]=0
+		if forma_equal(a: kind,b: b"colour"): dst[i]=1
+		else if forma_equal(a: kind,b: b"local"): dst[i]=2
+		else if not forma_equal(a: kind,b: b"reported") and s.read_u32_le(row+20)!=0 and s.read_u32_le(row+24)!=0:
+			if forma_tequal(a: s.tail(s.read_u32_le(row+20)+4).take(forma_count(s:,field: row+20)),b: s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24))): dst[i]=3
+	return n
+
+fn forma_tfrom(s: Slice[u8],row,pos: u32,edit dst: Slice[u8]) -> u32:
+	var p=pos
+	if s.read_u32_le(row+28)!=0:
+		p=forma_string(edit dst:,pos:,s: b"light | dark")
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4)))
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+28)+4).take(forma_count(s:,field: row+28)))
+		p=forma_write(edit dst:,pos: p,v: 1)
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	else: p=forma_theader(s:,row:,pos:,token: true,edit dst:)
+	return forma_write(edit dst:,pos: p,v: 0)
+
+fn forma_tnotfolded(kind,why: Slice[u8],pos: u32,edit dst: Slice[u8]) -> u32:
+	var p=forma_write(edit dst:,pos:,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"not a ")
+	p=forma_add(edit dst:,pos: p,s: kind)
+	p=forma_add(edit dst:,pos: p,s: b" Forma folds: ")
+	p=forma_add(edit dst:,pos: p,s: why)
+	return forma_diag_close(edit dst:,size: pos,pos: p)
+
+// Keep indices in checker order. Emit typed groups first, then
+// the original declarations for the colours that remain.
+@export_abi
+pub fn forma_theme_carried(s: Slice[u8],tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	if tab.len<5 or (tab.len-5)/12<n: return FORMA_SHORT
+	let size=tab[12*n+3]
+	let mid=tab[12*n+4]
+	if size!=forma_count(s:,field: 4) or dst.len<12: return FORMA_SHORT
+	var p: u32=8
+	var kept: u32=0
+	var mapped=mid
+	for i in 0..<size:
+		if forma_entry(s:,field: 4,i:)!=0: continue
+		p=forma_write(edit dst:,pos: p,v: i)
+		kept+=1
+	let h=forma_write(edit dst:,pos: 4,v: kept)
+	p=forma_write(edit dst:,pos: p,v: kept)
+	for j in 0..<size:
+		var i=mid+j
+		if i>=size: i-=size
+		if forma_entry(s:,field: 4,i:)!=0: continue
+		var id=tab[11*n+3+i]
+		let first=forma_entry(s:,field: 0,i: id-1)
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(first)+4).take(forma_count(s:,field: first)))
+		let at=p
+		p=forma_write(edit dst:,pos: p,v: 0)
+		var count: u32=0
+		for k in 0..<3:
+			if id==0: break
+			let row=forma_entry(s:,field: 0,i: id-1)
+			p=forma_tfrom(s:,row:,pos: p,edit dst:)
+			count+=1
+			let off=forma_tpos(n:,id:)
+			id=tab[off+4]
+		if p==FORMA_SHORT: return p
+		let wrote=forma_write(edit dst:,pos: at,v: count)
+		if i>=mid: mapped+=count
+	for i in mid..<size:
+		let reason=forma_xfield(s:,field: 4,i:)
+		if s.read_u32_le(reason)==0: continue
+		var id=tab[11*n+3+i]
+		let first=forma_entry(s:,field: 0,i: id-1)
+		for k in 0..<3:
+			if id==0: break
+			let row=forma_entry(s:,field: 0,i: id-1)
+			p=forma_theader(s:,row:,pos: p,token: true,edit dst:)
+			p=forma_tnotfolded(kind: s.tail(s.read_u32_le(first+16)+4).take(forma_count(s:,field: first+16)),why: s.tail(s.read_u32_le(reason)+4).take(forma_count(s:,field: reason)),pos: p,edit dst:)
+			let off=forma_tpos(n:,id:)
+			id=tab[off+4]
+	let wrote=forma_write(edit dst:,pos: 0,v: mapped)
+	return p

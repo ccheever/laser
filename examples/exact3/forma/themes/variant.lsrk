@@ -1,0 +1,67 @@
+fn forma_tquote(c: u8) -> bool:
+	return c==34 or c==39
+
+fn forma_tcompact(s: Slice[u8],quote,lower: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		let next=forma_next(s:,at: i)
+		let a=i
+		i=as_u32(next>>32)
+		if forma_white(as_u32(next)) or (quote and forma_tquote(s[a])): continue
+		for j in a..<i:
+			if n>=dst.len: return FORMA_SHORT
+			var c=s[j]
+			if lower: c=forma_vlower(c)
+			dst[n]=c
+			n+=1
+	return n
+
+fn forma_tknown(s: Slice[u8]) -> bool:
+	if forma_equal(a: s,b: b"(&:where(.dark,.dark*))"): return true
+	if forma_equal(a: s,b: b"(&:is(.dark*))"): return true
+	if forma_equal(a: s,b: b"(&:where(.dark*))"): return true
+	if forma_equal(a: s,b: b"(&:is(.dark,.dark*))"): return true
+	if forma_equal(a: s,b: b"(&:where([data-theme=dark],[data-theme=dark]*))"): return true
+	if forma_equal(a: s,b: b"(&:is([data-theme=dark]*))"): return true
+	if forma_equal(a: s,b: b"(&:where([data-theme=dark]*))"): return true
+	return forma_equal(a: s,b: b"(@media(prefers-color-scheme:dark))")
+
+// Read only the last eligible declaration. Earlier bodies cannot affect
+// where a later marker is recognised, even inside unmatched parentheses.
+@export_abi
+pub fn forma_theme_variant(s: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var from=s.len
+	var i: u32=0
+	while i<s.len:
+		if s.len-i<15: break
+		if not forma_vword(s: s.tail(i).take(15),word: b"@custom-variant"):
+			i+=1
+			continue
+		i+=15
+		let a=forma_skip(s:,start: i,stop: s.len)
+		if s.len-a<4 or not forma_vword(s: s.tail(a).take(4),word: b"dark"): continue
+		if a+4<s.len and forma_name_rest(s[a+4]): continue
+		let b=forma_skip(s:,start: a+4,stop: s.len)
+		if b<s.len and (s[b]==40 or s[b]==123): from=b
+	if from==s.len: return 0
+	let open=s[from]
+	var close: u8=41
+	if open==123: close=125
+	var depth: u32=0
+	var end=s.len
+	for j in from..<s.len:
+		if s[j]==open: depth+=1
+		if s[j]==close:
+			depth-=1
+			if depth==0:
+				end=j+1
+				break
+	end=forma_trim(s:,start: from,end:)
+	let body=s.tail(from).take(end-from)
+	let n=forma_tcompact(s: body,quote: true,lower: true,edit dst: tmp)
+	if n==FORMA_SHORT: return n
+	if forma_tknown(s: tmp.take(n)): return 0
+	return forma_add(edit dst:,pos: 0,s: body)
