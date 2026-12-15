@@ -36,7 +36,7 @@ impl Rule {
             Policy::Rolling { every } => (3, None, every),
         };
         let state =
-            grbindings::ffi::gr_rule_new(tag, index.unwrap_or(u32::MAX), every, args.len() as u32)
+            grbindings::ffi::gr_rule_new(tag, index.unwrap_or(u32::MAX), every, grbindings::width(args.len()))
                 .unwrap();
         let mut w = exact_game_data::Writer::new();
         shape.encode(&mut w);

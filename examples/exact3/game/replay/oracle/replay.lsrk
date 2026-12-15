@@ -63,6 +63,16 @@ fn gr_check_search(row: Slice[u8]) -> bool:
 	return as_u64(q.frames)==row.read_u64_le(72)
 
 fn gr_check_structure(row: Slice[u8]) -> bool:
+	if gr_binary_gate(GR_MAX_CAPSULE_BYTES)!=0 or gr_binary_gate(GR_MAX_CAPSULE_BYTES+1)!=900: return false
+	if gr_binary_gate(4294967296)!=900: return false
+	let last=gr_length(4294967295)
+	let huge=gr_length(4294967296)
+	if last.written!=4294967295 or last.code!=0 or huge.code!=929 or huge.written!=0: return false
+	if gr_count(count: 4294967295, left: 4294967295, least: 1)!=0: return false
+	if gr_count(count: 4294967296, left: 4294967296, least: 1)!=929: return false
+	if gr_count(count: 4294967296, left: 0, least: 0)!=956: return false
+	if gr_count(count: 0, left: 0, least: 0)!=0: return false
+	if gr_count(count: 2, left: 34, least: 17)!=0 or gr_count(count: 2, left: 33, least: 17)!=929: return false
 	if gr_next(src: b"X\x01\x00\x02", at: 1, suffix: false, unchecked: false).detail!=1: return false
 	if gr_next(src: b"X\x01\x00", at: 1, suffix: false, unchecked: false).detail!=0: return false
 	let short=b"12345678\x01\x00\x00\x00"

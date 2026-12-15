@@ -19,7 +19,7 @@ def apply(src):
     search=src/'search.rs'
     search.write_text(search.read_text().split('pub(crate) fn search(')[0]+
                       (type(src)('oracle/adapter/search.rs')).read_text())
-    region('codec','    if count > 0 && least == 0','    Ok(count)', '''    match grbindings::ffi::gr_count(count as u32,left as u64,least as u64).unwrap(){
+    region('codec','    if count > 0 && least == 0','    Ok(count)', '''    match grbindings::ffi::gr_count(count as u64,left as u64,least as u64).unwrap(){
         956=>return Err(refusal::nothing_held(count,at)),
         929=>return Err(refusal::count(count,at,left)),
         _=>{}
@@ -33,7 +33,7 @@ def apply(src):
         bytes''')
     region('codec','        let mut chain_seen = true;','            match tag {','''        let mut state=grbindings::ffi::gr_parts().unwrap();
         for p in all {
-            state=grbindings::ffi::gr_part(&state,p.tag as u32,p.required,p.bytes.len() as u32).unwrap();
+            state=grbindings::ffi::gr_part(&state,p.tag as u32,p.required,grbindings::width(p.bytes.len())).unwrap();
             match state.code {
                 906=>return Err(refusal::header_fact()),
                 908=>return Err(refusal::tick_fact()),
@@ -155,7 +155,7 @@ def apply(src):
     swap('history','if crate::capsule::digest(&bytes) != digest && !unchecked {',
         'if grbindings::ffi::gr_read_chunk(&bytes,len,digest).unwrap()!=0 && !unchecked {')
     swap('history','added.iter().map(|r| encoded(r).len()).sum::<usize>()','''added.iter().map(|r|
-            grbindings::ffi::gr_archive_bytes(r.hash.is_some(),r.emitted.is_some(),r.frames.len() as u32,
+            grbindings::ffi::gr_archive_bytes(r.hash.is_some(),r.emitted.is_some(),grbindings::width(r.frames.len()),
                 r.frames.iter().map(|f|f.bytes().len() as u64).sum()).unwrap() as usize).sum::<usize>()''')
     swap('rule','fed: Option<exact_game_core::Tick>,','fed: grbindings::ffi::GrSupply,')
     swap('rule','fed: None,','fed: grbindings::ffi::gr_supply_new(sim.tick().0,sim.tick().0).unwrap(),')
@@ -208,6 +208,9 @@ def apply(src):
     with (src/'codec.rs').open('a') as f:
         f.write('\n#[cfg(all(test,debug_assertions))] use crate::capsule::digest;\n')
     region('codec','    if source.len() > MAX_CAPSULE_BYTES', '    Ok(out)', '''    use data::DecodeError;
+    if grbindings::ffi::gr_binary_gate(source.len() as u64).unwrap()!=0 {
+        return Err(refusal::capsule_size(source.len(),MAX_CAPSULE_BYTES));
+    }
     let mut out=Vec::new();
     let mut at=0;
     loop {
@@ -255,9 +258,9 @@ def apply(src):
         }
 ''')
     region('replay','    let either = |name:', '    for (id, variants)', '')
-    region('replay','            if after.is_some_and(|before| at < before)', '                    let by_print =', '''            let action=grbindings::ffi::gr_compatible(after.unwrap_or_default(),at as u32,v.print,n.print,
+    region('replay','            if after.is_some_and(|before| at < before)', '                    let by_print =', '''            let action=grbindings::ffi::gr_compatible(after.unwrap_or_default(),grbindings::width(at),v.print,n.print,
                 v.name.as_bytes(),n.name.as_bytes(),_mode as u32).unwrap();
-            after=Some(at as u32);
+            after=Some(grbindings::width(at));
             match action{
                 1=>return Err(changed((input,&n.name))),
                 2=>{
@@ -317,12 +320,12 @@ def apply(src):
             }
         }''')
     region('rule','            for e in self','\n        }\n        Ok(())','''            let frames=self.capsule.record(tick).frames;
-            let counts:Vec<_>=frames.iter().map(|f|f.events().len() as u32).collect();
+            let counts:Vec<_>=frames.iter().map(|f|grbindings::width(f.events().len())).collect();
             let mut position=0;
             loop {
                 let p=grbindings::ffi::gr_feed(&self.fed,&counts,position).unwrap();
                 if p==u64::MAX {break;}
-                let e=&frames[(p>>32) as usize].events()[p as u32 as usize];
+                let e=&frames[(p>>32) as usize].events()[(p & 0xffffffff) as usize];
                 sim.input(e.clone()).map_err(crate::cause::call)?;
                 position=p+1;
             }''')
@@ -489,7 +492,7 @@ def apply(src):
     swap('recorder','c.records.retain(|r| r.tick >= tick);','c.records.retain(|r|grbindings::ffi::gr_roll_keep(r.tick.0,tick.0,false).unwrap());')
     swap('recorder','c.checkpoints.retain(|(at, _)| *at > tick);','c.checkpoints.retain(|(at,_)|grbindings::ffi::gr_roll_keep(at.0,tick.0,true).unwrap());')
     swap('recorder','if matches!(e.kind, exact_game_core::InputKind::Content { .. }) {','if grbindings::ffi::gr_recording_content(if matches!(e.kind,exact_game_core::InputKind::Content{..}) {6}else{0}).unwrap()!=0 {')
-    region('recorder','        self.capsule.records.extend(growth.record);','\n    }','''        let q=grbindings::ffi::gr_commit(self.capsule.records.len() as u32,self.capsule.checkpoints.len() as u32,
+    region('recorder','        self.capsule.records.extend(growth.record);','\n    }','''        let q=grbindings::ffi::gr_commit(grbindings::width(self.capsule.records.len()),grbindings::width(self.capsule.checkpoints.len()),
             growth.end.0,growth.len as u64,growth.chain,growth.record.is_some(),growth.save.is_some()).unwrap();
         if q.publish!=0 {self.capsule.records.insert(q.record_index as usize,growth.record.unwrap());}
         if q.checkpoint!=0 {self.capsule.checkpoints.insert(q.save_index as usize,growth.save.unwrap());}
@@ -538,7 +541,7 @@ def apply(src):
     region('replay','    fn fields(a: &[Field]', '    let saved = Inputs::read', '')
     swap('replay','use exact_game_core::data::{variant_id, Field, Shape};','use exact_game_core::data::{variant_id, Shape};')
     region('replay','    let at = match shape {','\n}',shim('shape'))
-    region('events','                variants.push(Declared {','\n            }','''                let v=grbindings::ffi::gr_variant_read(bytes,r.position() as u32,printed).unwrap();
+    region('events','                variants.push(Declared {','\n            }','''                let v=grbindings::ffi::gr_variant_read(bytes,grbindings::width(r.position()),printed).unwrap();
                 if v.code!=0 {
                     let at=v.at as usize;
                     use exact_game_data::DecodeError;
