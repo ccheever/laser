@@ -53,12 +53,16 @@ pub fn test_eod_refused_trace() -> bool:
 fn eod_output(request: u32, value: Slice[u8]) -> bool:
 	var buf: FixedArray[u8, 80]=fixed_new()
 	let n=value.len
-	buf[0]=77
-	buf[n]=88
+	for i in 0..<80: buf[i]=77
 	if eod_text(request:, edit dst: buf.as_mut_slice().take_mut(n-1))!=0: return false
-	if buf[0]!=77: return false
+	for i in 0..<80:
+		if buf[i]!=77: return false
 	if eod_text(request:, edit dst: buf.as_mut_slice().take_mut(n))!=n: return false
-	if buf[n]!=88: return false
+	if not eod_compare(running: buf.as_slice().take(n), again: value): return false
+	for i in 0..<80: buf[i]=88
+	if eod_text(request:, edit dst: buf.as_mut_slice().take_mut(n+1))!=n: return false
+	for i in n..<80:
+		if buf[i]!=88: return false
 	return eod_compare(running: buf.as_slice().take(n), again: value)
 
 @export_abi
