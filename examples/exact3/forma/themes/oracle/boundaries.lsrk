@@ -314,3 +314,72 @@ pub fn test_forma_theme_slot_capacity() -> bool:
 	if forma_theme_slots(s:,edit tab: tab.as_mut_slice().take_mut(39),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
 	let n=forma_theme_slots(s:,edit tab: tab.as_mut_slice(),edit dst: dst.as_mut_slice())
 	return n!=FORMA_SHORT and dst.as_slice().read_u32_le(0)==1 and tab[31]==0
+
+// Enlarge the reply to the first type request that has a weight
+// and no leading. The name and the original source values stay
+// short. A successful composition needs more than the small output
+// loan. Its diagnostic, including both source records, fits.
+fn forma_test_type_size(s: Slice[u8]) -> bool:
+	if forma_count(s:,field: 4)==0: return true
+	let g=forma_entry(s:,field: 4,i: 0)
+	if forma_count(s:,field: g+8)!=2 or s.read_u32_le(g+12)!=0: return true
+	let head=forma_entry(s:,field: g+8,i: 0)
+	let weight=forma_entry(s:,field: g+8,i: 1)
+	if s.read_u32_le(head)!=2 or s.read_u32_le(weight)!=3: return true
+	if s.read_u32_le(head+4)!=0 or s.read_u32_le(weight+4)!=0: return true
+	var packet: FixedArray[u8,73728]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	let at=forma_add(edit dst: packet.as_mut_slice(),pos: 0,s:)
+	if at>8188: return false
+	let row=forma_entry(s:,field: 0,i: forma_entry(s:,field: g,i: 0))
+	let h=12+forma_count(s:,field: row+8)
+	if forma_twcombine(s:,i: 0,pos: 0,edit dst: buf.as_mut_slice().take_mut(h-1))!=FORMA_SHORT: return false
+	if forma_twcombine(s:,i: 0,pos: 0,edit dst: buf.as_mut_slice().take_mut(h))!=FORMA_SHORT: return false
+	if buf.as_slice().read_u32_le(h-4)!=0: return false
+	let target=forma_write(edit dst: packet.as_mut_slice(),pos: head+8,v: at)
+	let n=65535-forma_count(s:,field: weight+8)
+	let full=forma_write(edit dst: packet.as_mut_slice(),pos: at,v: n)
+	if forma_twcombine(s: packet.as_slice(),i: 0,pos: 0,edit dst: buf.as_mut_slice())!=FORMA_SHORT: return false
+	let past=forma_write(edit dst: packet.as_mut_slice(),pos: at,v: n+1)
+	let m=forma_twcombine(s: packet.as_slice(),i: 0,pos: 0,edit dst: buf.as_mut_slice())
+	if m==FORMA_SHORT or m<24: return false
+	if buf.as_slice().read_u32_le(0)!=0 or buf.as_slice().read_u32_le(4)!=2: return false
+	return buf.as_slice().eq_at(m-24,b"its value is past 64 KiB")
+
+@export_abi
+pub fn test_forma_theme_variant_capacity() -> bool:
+	let s=b"@custom-variant dark {.foo{a}} trailing"
+	var tmp: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,9]=fixed_new()
+	if forma_theme_variant(s:,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(8))!=FORMA_SHORT: return false
+	if forma_theme_variant(s:,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=9: return false
+	return dst.as_slice().eq_at(0,b"{.foo{a}}")
+
+@export_abi
+pub fn test_forma_theme_mixed_tags() -> bool:
+	let empty=forma_tfstate(old: 0,fate: 3,kind: 0)
+	if empty!=4: return false
+	let mixed=forma_tfstate(old: 1,fate: 3,kind: 2)
+	if mixed!=5: return false
+	if forma_tfstate(old: mixed,fate: 3,kind: 0)!=5: return false
+	return forma_tfstate(old: mixed,fate: 6,kind: 2)==7
+
+// Resume one byte before completing a nested value. Failed storage
+// must leave the parent suspended and the child's cache empty.
+@export_abi
+pub fn test_forma_theme_nested_reply() -> bool:
+	let s=b"\x04\x00\x00\x00\x01\x00\x00\x00\x0c\x00\x00\x00\x00\x00\x00\x00\x14\x00\x00\x00\x01\x00\x00\x00x"
+	var memo: FixedArray[u32,87]=fixed_new()
+	var text: FixedArray[u8,65537]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var pool: FixedArray[u8,64]=fixed_new()
+	var tab: FixedArray[u32,1]=fixed_new()
+	memo[1]=1
+	let child=forma_twpush(id: 1,depth: 1,start: 0,edit memo: memo.as_mut_slice())
+	memo[child+3]=65535
+	let a=forma_twstep(s:,tab: tab.as_slice(),edit memo: memo.as_mut_slice(),edit text: text.as_mut_slice(),edit pool: pool.as_mut_slice(),edit tmp: tmp.as_mut_slice())
+	if a!=FORMA_SHORT or memo[1]!=1 or memo[2]!=1 or memo[71]!=0: return false
+	if memo[child+3]!=65536 or text[65535]!=120: return false
+	let b=forma_twstep(s:,tab: tab.as_slice(),edit memo: memo.as_mut_slice(),edit text: text.as_mut_slice(),edit pool: pool.as_mut_slice(),edit tmp: tmp.as_mut_slice())
+	if b!=1 or pool.as_slice().read_u32_le(1)!=1: return false
+	return pool.as_slice().eq_at(9,b"its `var()`s write out past 64 KiB")
