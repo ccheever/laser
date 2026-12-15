@@ -30,7 +30,7 @@ pub(super) struct LifecycleInbox {
     words: Arc<[u64; 270]>,
     refused_losses: u8,
     pub(super) thermal_revision: u64,
-    pub(super) thermal_callback: Option<i32>,
+    pub(super) thermal: [u64; 3],
     pub(super) closed: bool,
 }
 impl Default for LifecycleInbox {
@@ -39,12 +39,15 @@ impl Default for LifecycleInbox {
             words: Arc::new([0; 270]),
             refused_losses: 0,
             thermal_revision: 0,
-            thermal_callback: None,
+            thermal: [0; 3],
             closed: false,
         }
     }
 }
 impl LifecycleInbox {
+    pub(super) fn thermal_callback(&self) -> Option<i32> {
+        (self.thermal[1] != 0).then_some(self.thermal[2] as i32)
+    }
     pub(super) fn post(&mut self, edge: Lifecycle, at_ns: u64, input_ns: u64) -> (bool, bool) {
         let (tag, payload) = pack(edge);
         let q = Arc::make_mut(&mut self.words);
