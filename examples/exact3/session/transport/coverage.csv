@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/client.rs,180,src,untouched,0,,Interface only
+session/src/directories.rs,72,src,untouched,0,,Interface only
+session/tests/descriptors.rs,33,test,untouched,0,,Interface only
+session/tests/engine_client.rs,1194,test,untouched,0,,Interface only
+session/tests/isolation.rs,147,test,untouched,0,,Interface only
+session/tests/leases.rs,191,test,untouched,0,,Interface only
+session/tests/lifecycle.rs,136,test,untouched,0,,Interface only
