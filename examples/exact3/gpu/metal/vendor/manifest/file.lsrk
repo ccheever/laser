@@ -1,0 +1,115 @@
+// Preserve the reference's error order. Read the entire structure,
+// then check key order across the bundle before checking individual seals.
+fn gm_read_error(kind, err: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var at=gm_add(edit dst:, at: 0, text: b"invalid ")
+	if err==3: at=gm_add(edit dst:, at:, text: b"UTF-8 in ")
+	if kind==GM_METAL: at=gm_add(edit dst:, at:, text: b"Metal manifest")
+	if kind==GM_DX: at=gm_add(edit dst:, at:, text: b"DXIL manifest")
+	if kind==GM_VK: at=gm_add(edit dst:, at:, text: b"Vulkan manifest")
+	if err==1: at=gm_add(edit dst:, at:, text: b" length")
+	if err==2: at=gm_add(edit dst:, at:, text: b" element count")
+	if err==4: at=gm_add(edit dst:, at:, text: b" boolean tag")
+	if err==5: at=gm_add(edit dst:, at:, text: b" MetalMathMode tag")
+	if err==6: at=gm_add(edit dst:, at:, text: b" MetalTarget tag")
+	if err==7: at=gm_add(edit dst:, at:, text: b" Stages tag")
+	if err==8: at=gm_add(edit dst:, at:, text: b" VertexStep tag")
+	if err==9: at=gm_add(edit dst:, at:, text: b" VertexFormat tag")
+	if err==10: at=gm_add(edit dst:, at:, text: b" BindingKind tag")
+	if err==11: at=gm_add(edit dst:, at:, text: b" ScalarKind tag")
+	return gm_err(at)
+
+const GM_PREFIX: Slice[u8]=b"invalid Metal manifest entry: "
+
+fn gm_ordered(s: Slice[u8], start, kind: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var min: u32=96
+	var width: u32=32
+	if kind==GM_METAL:
+		min=201
+		width=64
+	var r=GMReader(p: start, err: 0)
+	let n=gm_count(s:, edit r:, min:)
+	var prior: u32=0
+	var ordered=true
+	for i in 0..<n:
+		if not gm_room(s:, edit r:, left: n-i, min:): break
+		let v=gm_record(s:, edit r:, kind:)
+		if r.err!=0: break
+		if i>0 and gm_cmp(s:, a: prior, b: v.base+32, n: width)!=0: ordered=false
+		prior=v.base+32
+	if r.err!=0: return gm_read_error(kind:, err: r.err, edit dst:)
+	if r.p!=s.len:
+		if kind==GM_METAL: return gm_error(edit dst:, text: b"extended Metal manifest file")
+		if kind==GM_VK: return gm_error(edit dst:, text: b"extended Vulkan manifest file")
+		return gm_error(edit dst:, text: b"extended DXIL manifest file")
+	if not ordered:
+		if kind==GM_METAL: return gm_error(edit dst:, text: b"duplicate or reordered Metal manifest entries")
+		if kind==GM_VK: return gm_error(edit dst:, text: b"duplicate or reordered Vulkan shader key; fix: rebuild the bundle")
+		return gm_error(edit dst:, text: b"duplicate or reordered DXIL shader key; fix: rebuild the bundle")
+	r.p=start+8
+	for i in 0..<n:
+		let v=gm_record(s:, edit r:, kind:)
+		if kind==GM_METAL:
+			let cfg=as_u32(s.at(v.abi+4))|(GM_BUFFER_LIMIT<<8)|(GM_TEXTURE_LIMIT<<16)|(GM_SAMPLER_LIMIT<<24)
+			let status=gm_metal_verify(s:, v:, cfg:, edit dst:)
+			if status!=0:
+				let size=as_u32(status)
+				if status==GM_SPACE or GM_PREFIX.len>dst.len-size: return GM_SPACE
+				for j in 0..<size:
+					let k=size-j-1
+					dst[k+GM_PREFIX.len]=dst.at(k)
+				let _=gm_add(edit dst:, at: 0, text: GM_PREFIX)
+				return gm_err(size+GM_PREFIX.len)
+		else:
+			let unique=gm_identities(s:, v:, kind:, edit dst:)
+			if unique!=0: return unique
+			if kind==GM_VK:
+				let status=gm_vulkan_verify(s:, v:, edit dst:)
+				if status!=0: return status
+			else:
+				let status=gm_dxil_verify(s:, v:, edit dst:)
+				if status!=0: return status
+	return 0
+
+fn gm_decode(s: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if s.len<8: return gm_read_error(kind:, err: 1, edit dst:)
+	var start: u32=12
+	if kind==GM_METAL:
+		if not gm_eq(s:, p: 0, text: b"EXMTLMNF"): return gm_error(edit dst:, text: b"invalid Metal manifest file magic")
+		if s.len<12: return gm_read_error(kind:, err: 1, edit dst:)
+		if s.read_u32_le(8)!=4: return gm_error(edit dst:, text: b"unsupported Metal manifest file version")
+	else:
+		if kind==GM_VK and not gm_eq(s:, p: 0, text: b"EXVKMNF1"): return gm_error(edit dst:, text: b"invalid Vulkan manifest magic")
+		if kind==GM_DX and not gm_eq(s:, p: 0, text: b"EXDXMNF1"): return gm_error(edit dst:, text: b"invalid DXIL manifest magic")
+		var r=GMReader(p: 8, err: 0)
+		let _=gm_blob(s:, edit r:, text: false)
+		if r.err!=0: return gm_read_error(kind:, err: r.err, edit dst:)
+		start=r.p
+		if kind==GM_VK and (start!=16+GM_VULKAN_SHADER_ABI.len or not gm_eq(s:, p: 16, text: GM_VULKAN_SHADER_ABI)):
+			return gm_error(edit dst:, text: b"unsupported Vulkan shader ABI")
+		if kind==GM_DX and (start!=16+GM_DXIL_SHADER_ABI.len or not gm_eq(s:, p: 16, text: GM_DXIL_SHADER_ABI)):
+			return gm_error(edit dst:, text: b"unsupported DXIL shader ABI")
+	let status=gm_ordered(s:, start:, kind:, edit dst:)
+	if status!=0: return status
+	if dst.len<s.len-start: return GM_SPACE
+	return as_u64(gm_copy(edit dst:, at: 0, s:, p: start, n: s.len-start))
+
+fn gm_encode(s: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let status=gm_ordered(s:, start: 0, kind:, edit dst:)
+	if status!=0: return status
+	var at: u32=0
+	if kind==GM_METAL:
+		at=gm_add(edit dst:, at:, text: b"EXMTLMNF\x04\x00\x00\x00")
+	else if kind==GM_VK:
+		at=gm_add(edit dst:, at:, text: b"EXVKMNF1")
+		at=gm_put(edit dst:, at:, v: as_u64(GM_VULKAN_SHADER_ABI.len), n: 8)
+		at=gm_add(edit dst:, at:, text: GM_VULKAN_SHADER_ABI)
+	else:
+		at=gm_add(edit dst:, at:, text: b"EXDXMNF1")
+		at=gm_put(edit dst:, at:, v: as_u64(GM_DXIL_SHADER_ABI.len), n: 8)
+		at=gm_add(edit dst:, at:, text: GM_DXIL_SHADER_ABI)
+	if at>dst.len or s.len>dst.len-at: return GM_SPACE
+	return as_u64(gm_add(edit dst:, at:, text: s))
