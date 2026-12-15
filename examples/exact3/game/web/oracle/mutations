@@ -139,3 +139,7 @@ live runtime|return 10|return 8
 effect runtime|return 12|return 11
 delivery runtime|return 2|return 1
 inspection runtime|return 3|return 2
+start exports|return 1|return 2
+warmup exports|return 3|return 2
+message_slot exports|return 2|return 1
+message_code exports|E0001|E0002

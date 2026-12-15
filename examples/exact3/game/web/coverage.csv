@@ -4,7 +4,7 @@ game/web/examples/canvas2d/schema.rs,52,example,complete,3,demo.lsrk canvas.lsrk
 game/web/examples/canvas2d/wasm.rs,6,example,untouched,0,,Platform macro invocation. Stock and linked release modules exercised under Node
 game/web/src/bridge.rs,320,src,partial,3,bridge.lsrk bytes.lsrk,K orders reader effects and pending drains and controls retries credit omissions messages and packets. Rust projects readers and rows and expands macros
 game/web/src/devices.rs,344,src,partial,3,devices.lsrk session.lsrk,K selects device admission and stamp consumption and physical ordering and rebind requests. Rust projects typed controls and expands macros
-game/web/src/exports.rs,142,src,partial,3,session.lsrk panic.lsrk,Poison visibility release and claim policy. Macro expansion and pointer lifetimes in Rust
+game/web/src/exports.rs,142,src,partial,3,exports.lsrk session.lsrk panic.lsrk,K chooses claim warmup and visibility release and diagnostic policy. Rust expands downstream declarations and retains pointers
 game/web/src/lib.rs,700,src,partial,3,stamp.lsrk session.lsrk bytes.lsrk,K controls placement and live clock requests storage and frame sequencing reset stage status and byte writers. Host retains open game and payload callbacks and typed loans
 game/web/src/panic.rs,114,src,complete,3,panic.lsrk,K requests atomic claim hook lock downcast formatting or raised reads and owns receipt and overflow. Host performs effects
 game/web/src/reload.rs,187,src,complete,3,reload.lsrk session.lsrk,K selects effects and failures for adoption fork save and reconcile. Host lends staged bytes and typed Session

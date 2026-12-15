@@ -236,11 +236,19 @@ impl Session {
     #[inline]
     pub fn message_bytes(&self) -> &[u8] {
         #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
-        if self.session.poisoned() {
-            return [&b"E0001"[..], b"E0003"][usize::from(cfg!(panic = "immediate-abort"))];
+        {
+            static CODE: std::sync::OnceLock<[u8; 5]> = std::sync::OnceLock::new();
+            let slot = k::gw_message_slot(self.session.poisoned(), cfg!(panic = "immediate-abort"))
+                .unwrap();
+            if slot == 0 {
+                return &self.refusal;
+            }
+            return CODE.get_or_init(|| {
+                let mut bytes = [0; 5];
+                assert_eq!(k::gw_message_code(&mut bytes, slot).unwrap(), 5);
+                bytes
+            });
         }
-        #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
-        return &self.refusal;
         #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
         self.message.as_bytes()
     }

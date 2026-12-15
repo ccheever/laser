@@ -592,3 +592,22 @@ pub fn test_runtime() -> bool:
 	if gw_delivery(deferred: false, has_next: false)!=0 or gw_delivery(deferred: false, has_next: true)!=1: return false
 	if gw_inspection(unguarded: false, healthy: false)!=1 or gw_inspection(unguarded: false, healthy: true)!=1: return false
 	return gw_inspection(unguarded: true, healthy: true)==2 and gw_inspection(unguarded: true, healthy: false)==3
+
+pub fn test_exports() -> bool:
+	facets fuel
+	if gw_start(browser: true, completed: 0, claimed: false)!=1: return false
+	if gw_start(browser: false, completed: 0, claimed: false)!=2: return false
+	if gw_start(browser: true, completed: 1, claimed: true)!=2: return false
+	if gw_start(browser: true, completed: 1, claimed: false)!=3: return false
+	if gw_start(browser: true, completed: 2, claimed: true)!=0: return false
+	let ops: Slice[u8]=b"\x01\x02\x04"
+	for i in 0..<3:
+		if gw_warmup(completed: i, failed: false)!=as_u32(ops[i]): return false
+		if gw_warmup(completed: i, failed: true)!=3: return false
+	if gw_message_slot(poisoned: true, immediate: true)!=2 or gw_message_slot(poisoned: false, immediate: true)!=0: return false
+	if gw_message_slot(poisoned: true, immediate: false)!=1 or gw_message_slot(poisoned: false, immediate: false)!=0: return false
+	var b: FixedArray[u8, 5]=fixed_new()
+	if gw_message_code(edit dst: b.as_mut_slice(), slot: 1)!=5 or not b.as_slice().eq_at(0,b"E0001"): return false
+	if gw_message_code(edit dst: b.as_mut_slice(), slot: 2)!=5 or not b.as_slice().eq_at(0,b"E0003"): return false
+	if gw_message_code(edit dst: b.as_mut_slice().take_mut(4), slot: 2)!=GW_BAD: return false
+	return gw_message_code(edit dst: b.as_mut_slice(), slot: 0)==GW_BAD

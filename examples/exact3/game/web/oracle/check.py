@@ -184,5 +184,6 @@ calls=run('node',here/'oracle/browser.mjs')
 print(calls)
 log['browser_calls']=int(calls.split()[0])
 log['adapter_sha256']={p.name:digest(p) for p in sorted(Path('oracle/adapter').glob('*.rs'))}
+log["canvas_sha256"]={p.name:digest(p) for p in sorted(Path("oracle/canvas").glob("*.rs"))}
 assert pin()==evidence['compiler'] and digest(laser)==evidence['binary']
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
