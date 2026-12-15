@@ -14,8 +14,8 @@
       "$LASER verify $LANE_ROOT/scratch/efs.lsrk --target=native64 --lean --json",
       "$LASER build $LANE_ROOT/scratch/efs.lsrk --lean --release --emit-abi $LANE_ROOT/scratch --static-lib $LANE_ROOT/scratch/libefs.a"
     ],
-    "approved": 1007,
-    "residual": 483
+    "approved": 1073,
+    "residual": 517
   },
   "rung2": {
     "commands": [
@@ -45,8 +45,8 @@
       "$LASER test $LANE_ROOT/scratch/mutant17.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant18.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant19.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant21.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant20.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant21.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant22.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant23.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant24.lsrk --json",
@@ -63,16 +63,22 @@
       "$LASER test $LANE_ROOT/scratch/mutant35.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant36.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant37.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/mutant38.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/mutant38.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant39.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant40.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant41.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant42.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant43.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant44.lsrk --json"
     ],
     "observed_calls": 27,
-    "vectors": 346,
+    "vectors": 367,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 347,
+    "passed": 368,
     "refused": [
       "operation mask",
       "second operand",
@@ -112,7 +118,13 @@
       "method permission",
       "dispatch lock",
       "dispatch read",
-      "lock timeout"
+      "lock timeout",
+      "sticky refusal",
+      "known path check",
+      "publish category",
+      "UTF8 order",
+      "name delimiter",
+      "directory completion"
     ]
   },
   "wasm": {
@@ -122,9 +134,9 @@
       "$LASER build $LANE_ROOT/scratch/replay.lsrk --target=wasm32 --lean --release --wasm-ld-arg /home/ccheever/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/lib/rustlib/wasm32-unknown-unknown/lib/libcompiler_builtins-6f232df4797f588d.rlib -o $LANE_ROOT/scratch/efs.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/efs.wasm"
     ],
-    "approved": 1007,
-    "residual": 483,
-    "passed": 347
+    "approved": 1073,
+    "residual": 517,
+    "passed": 368
   },
   "integration": {
     "commands": [
@@ -135,7 +147,11 @@
       "rustc --edition=2021 -O $LANE_ROOT/laser/examples/exact3/fs/oracle/vectors.rs -Ldependency=$LANE_ROOT/scratch/deps --extern exact_grants=$LANE_ROOT/scratch/target/release/build/exact-grants/5d05ed88cc438915/out/libexact_grants-5d05ed88cc438915.rlib --extern tempfile=$LANE_ROOT/scratch/target/release/build/tempfile/2ad627456e0395e7/out/libtempfile-2ad627456e0395e7.rlib --cfg adapter --extern exact_fs=$LANE_ROOT/scratch/libadapter.rlib -Lnative=$LANE_ROOT/scratch -lstatic=efs -o $LANE_ROOT/scratch/adapter_vectors",
       "$LANE_ROOT/scratch/adapter_vectors",
       "rustc --edition=2021 -O $LANE_ROOT/laser/examples/exact3/fs/oracle/adapter/windows.rs -Ldependency=$LANE_ROOT/scratch/deps --test -Lnative=$LANE_ROOT/scratch -lstatic=efs -o $LANE_ROOT/scratch/win_unit",
-      "$LANE_ROOT/scratch/win_unit"
+      "$LANE_ROOT/scratch/win_unit",
+      "rustc --edition=2021 -O $LANE_ROOT/laser/examples/exact3/fs/oracle/extra.rs -Ldependency=$LANE_ROOT/scratch/deps --extern exact_fs=$LANE_ROOT/scratch/target/release/build/exact-fs/148cb8d8b85fde77/out/libexact_fs-148cb8d8b85fde77.rlib --extern exact_grants=$LANE_ROOT/scratch/target/release/build/exact-grants/5d05ed88cc438915/out/libexact_grants-5d05ed88cc438915.rlib --extern tempfile=$LANE_ROOT/scratch/target/release/build/tempfile/2ad627456e0395e7/out/libtempfile-2ad627456e0395e7.rlib -o $LANE_ROOT/scratch/stock_extra",
+      "rustc --edition=2021 -O $LANE_ROOT/laser/examples/exact3/fs/oracle/extra.rs -Ldependency=$LANE_ROOT/scratch/deps --extern exact_grants=$LANE_ROOT/scratch/target/release/build/exact-grants/5d05ed88cc438915/out/libexact_grants-5d05ed88cc438915.rlib --extern tempfile=$LANE_ROOT/scratch/target/release/build/tempfile/2ad627456e0395e7/out/libtempfile-2ad627456e0395e7.rlib --extern exact_fs=$LANE_ROOT/scratch/libadapter.rlib -Lnative=$LANE_ROOT/scratch -lstatic=efs -o $LANE_ROOT/scratch/k_extra",
+      "$LANE_ROOT/scratch/stock_extra",
+      "$LANE_ROOT/scratch/k_extra"
     ],
     "tree": "exact-fs v0.1.0 ($LANE_ROOT/rust/fs)",
     "rung3": false,
@@ -152,7 +168,8 @@
     "rust_source_checks": 1,
     "dependent": null,
     "windows_path_unit": 3,
-    "matched_vectors": 319
+    "matched_vectors": 340,
+    "extra_observations": 36
   },
-  "source_sha256": "bca2bbc6d887d688c97aa4b147f03bb65ba9b152e0ec1d8872021bcf642f973e"
+  "source_sha256": "ebd0f8118da2352594baa8ae6cdc4e78be863bcd184b48fa5623588f71c4e9ac"
 }

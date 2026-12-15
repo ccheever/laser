@@ -15,6 +15,10 @@ include!(env!("K_BINDINGS"));
 include!(env!("FS_DECLS"));
 mod grants;
 mod host;
+mod native;
+mod roots;
+pub use native::open_read;
+pub use roots::*;
 mod locks;
 pub use grants::admit;
 mod publish;
@@ -149,7 +153,7 @@ impl<'a> FsContext<'a> {
             | ((self.roots.is_some_and(|r| r.known_folder.is_some()) as u32) << 5)
     }
 }
-fn permissions(g: &GrantSet, path: &str) -> u32 {
+fn rows(g: &GrantSet, real: bool) -> Vec<u8> {
     let mut rows = Vec::new();
     for grant in g.iter() {
         let (family, p) = match grant {
@@ -158,12 +162,21 @@ fn permissions(g: &GrantSet, path: &str) -> u32 {
             Grant::SqliteOpen(p) => (4, p),
             _ => continue,
         };
-        let prefix = grants::spelling(p);
+        let mut prefix = grants::spelling(p);
+        if real && prefix.starts_with('/') {
+            prefix = realize(Path::new(&prefix)).to_string_lossy().into_owned();
+        }
         rows.push(family);
         rows.extend(u32::try_from(prefix.len()).unwrap().to_le_bytes());
         rows.extend(prefix.as_bytes());
     }
-    efs_permit(&rows, path.as_bytes(), &mut vec![0; path.len()]).unwrap()
+    rows
+}
+fn permissions(g: &GrantSet, path: &str) -> u32 {
+    mapped(g, path, false)
+}
+fn mapped(g: &GrantSet, path: &str, real: bool) -> u32 {
+    efs_permit(&rows(g, real), path.as_bytes(), &mut vec![0; path.len()]).unwrap()
 }
 pub fn normalize(s: &str) -> Answer<PathBuf> {
     let mut dst = vec![0; s.len()];
@@ -378,6 +391,23 @@ fn dispatch(
     direct: bool,
 ) -> Answer<FsResult> {
     let limit = ctx.limits.bytes as u64;
+    let normalized;
+    let destination;
+    let (p, to) = if !direct
+        && op != FsOp::Unlock
+        && (16..=RESULT_BYTES as u64).contains(&limit)
+        && efs_namespace(p.as_bytes()).unwrap() == 0
+        && to.is_none_or(|d| efs_namespace(d.as_bytes()).unwrap() == 0)
+    {
+        normalized = normalize(p)?;
+        destination = to.map(normalize).transpose()?;
+        (
+            normalized.to_str().unwrap(),
+            destination.as_ref().map(|p| p.to_str().unwrap()),
+        )
+    } else {
+        (p, to)
+    };
     let status = efs_dispatch(
         op as u32,
         p.as_bytes(),
@@ -405,7 +435,7 @@ fn dispatch(
             .map(|_| FsResult::Done)
             .map_err(FsError::failed);
     }
-    let dest = to.map(|t| parent(ctx, t, false)).transpose()?;
+    let dest = to.map(|t| parent(ctx, t, false, 2)).transpose()?;
     if efs_namespace(p.as_bytes()).unwrap() == 2 {
         let mode = if op.required().1 && dest.is_none() {
             DocumentAccess::Write
@@ -441,7 +471,12 @@ fn dispatch(
             .map_err(|e| guest(DocumentError::from(e).kind as u32, p))?;
         return execute(ctx, op as u32, &source, dest.as_ref(), data, p, true);
     }
-    let source = parent(ctx, p, op == FsOp::Mkdir)?;
+    let source = parent(
+        ctx,
+        p,
+        op == FsOp::Mkdir,
+        efs_native_operand(op as u32, to.is_some(), false).unwrap(),
+    )?;
     execute(ctx, op as u32, &source, dest.as_ref(), data, p, false)
 }
 pub use host::{digest, read_bounded_file};
@@ -454,9 +489,9 @@ pub fn admit_fs(g: &GrantSet, op: FsOp, p: &Path, to: Option<&Path>) -> Answer<(
         let dest = to.map(|d| if pass == 0 { d.to_owned() } else { realize(d) });
         let status = efs_admit(
             op as u32,
-            permissions(g, &path.to_string_lossy()),
+            mapped(g, &path.to_string_lossy(), pass == 1),
             dest.as_ref()
-                .map_or(0, |t| permissions(g, &t.to_string_lossy())),
+                .map_or(0, |t| mapped(g, &t.to_string_lossy(), pass == 1)),
             to.is_some(),
         )
         .unwrap();

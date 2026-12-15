@@ -90,7 +90,7 @@ def integrate():
                "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
     other = run(s/"adapter_vectors")
     (s/"adapter.txt").write_text(other)
-    assert other == Path("oracle/vectors.txt").read_text().split("pub fn test_efs_seed_")[0], "mismatched adapter transcript"
+    assert other == Path("oracle/vectors.txt").read_text()+Path("oracle/operations.txt").read_text(), "mismatched adapter transcript"
     win=(rust/"fs/src/windows_path.rs").read_text()
     unit=s/"windows_tests.rs"
     unit.write_text(win[win.index("#[cfg(test)]"):win.index("#[derive(Clone, Debug)]")])
@@ -100,6 +100,15 @@ def integrate():
     assert "3 passed" in tests
     phase["windows_path_unit"]=3
     phase["matched_vectors"] = other.count("pub fn test_efs_")
+    compile_rs("oracle/extra.rs","stock_extra")
+    compile_rs("oracle/extra.rs","k_extra","--extern","exact_fs="+str(bridge),
+               "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
+    stock = run(s/"stock_extra")
+    replay = run(s/"k_extra")
+    (s/"extra.rust").write_text(stock)
+    (s/"extra.k").write_text(replay)
+    assert replay == stock, "extra IO transcript mismatch"
+    phase["extra_observations"] = len(stock.splitlines())
 
 
 def focused(program, roots):
@@ -159,7 +168,8 @@ def check():
     helpers = Path("oracle/trace.lsrk").read_text().expandtabs(2)
     body += "\n"+helpers
     prefix,rest = vectors.split("pub fn test_efs_seed_0",1)
-    Path("oracle/vectors.txt").write_text(prefix)
+    Path("oracle/vectors.txt").write_text(prefix.split("pub fn test_efs_op_0")[0])
+    Path("oracle/operations.txt").write_text("pub fn test_efs_op_0"+prefix.split("pub fn test_efs_op_0")[1])
     Path("oracle/seeded.txt").write_text("pub fn test_efs_seed_0"+rest)
     phase["vectors"] = vectors.count("pub fn test_efs_")
     replay = s/"replay.lsrk"

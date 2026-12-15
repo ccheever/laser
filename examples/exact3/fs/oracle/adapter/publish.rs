@@ -1,7 +1,7 @@
 use super::*;
 #[derive(Clone, Debug)]
 pub struct AppDirectories {
-    roots: Arc<Vec<Option<File>>>,
+    pub(crate) roots: Arc<Vec<Option<File>>>,
     paths: Arc<Vec<PathBuf>>,
 }
 impl AppDirectories {
@@ -94,6 +94,7 @@ impl AppDirectories {
         let target = self.checked(g, p, 2)?;
         let mut state = [0; 4];
         let mut from = None;
+        let mut reason = 0;
         let mut file = None;
         let mut event = 0;
         loop {
@@ -102,15 +103,24 @@ impl AppDirectories {
                     0 => {}
                     1 => return Ok(kind(&target.open()?.metadata()?)),
                     2 => {
-                        let path = source.parent().ok_or(io::ErrorKind::InvalidInput)?;
-                        let name = source
-                            .file_name()
-                            .and_then(|n| n.to_str())
-                            .ok_or(io::ErrorKind::InvalidInput)?;
+                        use std::os::unix::ffi::OsStrExt;
+                        let bytes = source.as_os_str().as_bytes();
+                        let mut span = [0; 3];
+                        reason = efs_publish_source(bytes, &mut span).unwrap();
+                        if reason == 1 {
+                            return Err(io::ErrorKind::InvalidInput.into());
+                        }
+                        let path =
+                            Path::new(std::ffi::OsStr::from_bytes(&bytes[..span[0] as usize]));
                         let dir = OpenOptions::new()
                             .read(true)
                             .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
                             .open(path)?;
+                        if reason != 0 {
+                            return Err(io::ErrorKind::InvalidInput.into());
+                        }
+                        let name = std::str::from_utf8(&bytes[span[1] as usize..span[2] as usize])
+                            .unwrap();
                         from = Some(Parent(dir, name.into()));
                     }
                     3 => {
@@ -134,6 +144,7 @@ impl AppDirectories {
                 .as_ref()
                 .err()
                 .map_or(0, |e| efs_io_error(code(e)).unwrap());
+            let request = event;
             event = efs_transfer(
                 &mut state,
                 event,
@@ -145,10 +156,17 @@ impl AppDirectories {
                 return Ok(state[2] != 0);
             }
             if event == 9 {
-                return Err(answer
-                    .err()
-                    .map(FsError::from)
-                    .unwrap_or_else(|| error(state[3], "regular file required")));
+                if let Err(e) = answer {
+                    if reason == 0 || e.kind() != io::ErrorKind::InvalidInput {
+                        return Err(e.into());
+                    }
+                }
+                let mut buf = [0; 96];
+                let n = efs_publish_message(request, reason, &mut buf).unwrap();
+                return Err(error(
+                    9,
+                    String::from_utf8(buf[..n as usize].to_vec()).unwrap(),
+                ));
             }
         }
     }
@@ -276,6 +294,20 @@ impl Drop for Staged {
     }
 }
 pub fn resolve_sqlite(g: &GrantSet, d: Option<&AppDirectories>, p: &str) -> Answer<PathBuf> {
+    if !p.starts_with("app:") {
+        let path = normalize(p)?;
+        if permissions(g, path.to_str().unwrap()) & 4 == 0 {
+            return Err(error(11, p));
+        }
+        let real = realize(&path);
+        if mapped(g, &real.to_string_lossy(), true) & 4 == 0 {
+            return Err(error(11, p));
+        }
+        return Ok(real);
+    }
+    if permissions(g, p) & 4 == 0 {
+        return Err(error(11, p));
+    }
     let d = d.ok_or_else(|| error(9, "app directories are not configured"))?;
     let parent = d.checked(g, p, 4)?;
     let index = efs_app_root(p.as_bytes(), false).unwrap() as usize - 1;

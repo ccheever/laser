@@ -1,0 +1,86 @@
+//! Identical real-disk scripts run with both libraries. Do not compare
+//! unstable absolute temporary paths, inode numbers or timestamps.
+use exact_fs::*;
+use exact_grants::GrantSet;
+use std::io::Read;
+fn main() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().to_str().unwrap();
+    let dirs = AppDirectories::new(root, root, root).unwrap();
+    let grants = GrantSet::parse(&format!(
+        "fs.read app:/\nfs.write app:/\nfs.read {root}\nfs.write {root}\nsqlite.open {root}"
+    ))
+    .unwrap();
+    let ctx = FsContext {
+        directories: Some(&dirs),
+        ..FsContext::new(&grants)
+    };
+    for base in ["app:/cache", root] {
+        let p = |s: &str| format!("{base}/{s}");
+        let single =
+            |op, s: &str, data: &[u8]| run_with_context(&ctx, op, &p(s), None, Some(data)).unwrap();
+        let pair =
+            |op, s: &str, to: &str| run_with_context(&ctx, op, &p(s), Some(&p(to)), None).unwrap();
+        println!("{:?}", single(FsOp::Mkdir, "a/b", b""));
+        println!("{:?}", single(FsOp::WriteFile, "a/b/é", b"hello"));
+        println!("{:?}", single(FsOp::AppendFile, "a/b/é", b"!"));
+        println!("{:?}", single(FsOp::ReadFile, "a/b/é", b""));
+        println!("{:?}", single(FsOp::Access, "a/b/é", b"4"));
+        println!("{:?}", pair(FsOp::CopyFile, "a/b/é", "a/b/x"));
+        println!("{:?}", pair(FsOp::Rename, "a/b/x", "a/b/a"));
+        println!("{:?}", single(FsOp::Symlink, "a/b/link", b"a"));
+        println!("{:?}", single(FsOp::Readlink, "a/b/link", b""));
+        println!("{:?}", single(FsOp::ReadDir, "a/b", b""));
+        let FsResult::Stat(st) = single(FsOp::Lstat, "a/b/link", b"") else {
+            panic!()
+        };
+        println!("{} {}", st.is_symlink, st.size);
+        let mut bytes = Vec::new();
+        open_read(&grants, Some(&dirs), None, &p("a/b/a"))
+            .unwrap()
+            .read_to_end(&mut bytes)
+            .unwrap();
+        println!("{bytes:?}");
+        println!("{:?}", single(FsOp::Digest, "a/b/a", b" sha-384 "));
+        println!("{:?}", single(FsOp::Remove, "a", b""));
+        println!("{:?}", single(FsOp::Remove, "a", b""));
+        assert!(!dir.path().join("a").exists());
+    }
+    let path = format!("{root}/a/../db");
+    println!(
+        "{}",
+        resolve_sqlite(&grants, None, &path).unwrap() == dir.path().join("db")
+    );
+    let source = dir.path().join("transfer");
+    for fail in [false, true] {
+        if fail {
+            std::fs::create_dir(&source).unwrap()
+        } else {
+            std::fs::write(&source, b"abc").unwrap()
+        }
+        println!("{:?}", dirs.publish_file(&grants, "app:/data/out", &source));
+        println!("{:?}", dirs.publish_file(&grants, "app:/data/out", &source));
+    }
+    let src = dir.path().join("confined");
+    std::fs::create_dir(&src).unwrap();
+    let other = dir.path().join("elsewhere");
+    std::fs::create_dir(&other).unwrap();
+    std::os::unix::fs::symlink(&other, src.join("link")).unwrap();
+    let restricted = GrantSet::parse(&format!(
+        "fs.read {root}/confined\nfs.write {root}/confined"
+    ))
+    .unwrap();
+    println!(
+        "{}",
+        run(
+            &restricted,
+            None,
+            FsOp::WriteFile,
+            &format!("{root}/confined/link/x"),
+            None,
+            None
+        )
+        .is_err()
+    );
+    assert!(!other.join("x").exists());
+}

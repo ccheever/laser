@@ -7,7 +7,7 @@ drive	drive stack	drive: true,edit dst:	drive: false,edit dst:
 drive	grant spelling	b"win:"	b"win-"
 drive	prefix count	return gr_windows_prefix(s:,count:)	return gr_windows_prefix(s:,count: 0)
 norm	normalize parent	if n==1: return as_u64(6)	if n==1: return as_u64(8)
-known	roles	b"screenshots:/"	b"screen:/"
+known	roles	b"screenshots"	b"screen"
 io	io category	if kind==4: return 5	if kind==4: return 9
 quota	quota marker	kind==10 and gr_eq	kind==11 and gr_eq
 guest	guest redaction	b"document "	b"doc "
@@ -37,3 +37,9 @@ general	method permission	if method!=0: n.mask	if method==7: n.mask
 seed	dispatch lock	if op==17: return 12	if op==17: return 13
 seed	dispatch read	if op==0 or op==7 or op==9	if op==7 or op==9
 seed	lock timeout	if dst[0]>600000	if dst[0]>10
+guard	sticky refusal	links>1 or gr_covers	links>2 or gr_covers
+resolve	known path check	not efs_parts(s: rest,strict: false)	not efs_parts(s: rest,strict: true)
+refusal	publish category	if event==1: return gr_put	if event==3: return gr_put
+sort	UTF8 order	less=a[p]<b[p]	less=a[p]>b[p]
+names	name delimiter	if used>0:	if used>1 and used<3:
+tree	directory completion	if count==0: next=4	if count==0: next=7

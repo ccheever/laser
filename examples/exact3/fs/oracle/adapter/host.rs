@@ -51,7 +51,7 @@ pub(crate) fn walk(mut dir: File, path: &str, mut cursor: u32, create: bool) -> 
         cursor = end;
     }
 }
-pub(crate) fn parent(ctx: &FsContext, p: &str, create: bool) -> Answer<Parent> {
+pub(crate) fn parent(ctx: &FsContext, p: &str, create: bool, family: u32) -> Answer<Parent> {
     let root = match efs_namespace(p.as_bytes()).unwrap() {
         1 => ctx.directories.ok_or_else(|| error(7, p))?.root(p)?,
         3 | 4 => {
@@ -66,7 +66,8 @@ pub(crate) fn parent(ctx: &FsContext, p: &str, create: bool) -> Answer<Parent> {
                 .custom_flags(libc::O_DIRECTORY)
                 .open(path.as_ref().ok_or_else(|| error(7, p))?)?
         }
-        _ => return Err(error(7, "native grant walk unavailable")),
+        0 => return native::native_parent(ctx, p, family, create),
+        _ => return Err(error(7, "unsupported namespace")),
     };
     Ok(walk(root, p, efs_offset(p.as_bytes()).unwrap(), create)?)
 }
@@ -395,17 +396,70 @@ pub(crate) fn execute(
     }
 }
 fn remove(source: &Parent, doc: bool) -> Answer<()> {
-    let kind = match std::fs::symlink_metadata(source.entry()) {
-        Ok(m) => kind(&m),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => 0,
-        Err(e) => return Err(e.into()),
-    };
-    let action = efs_remove(kind, doc).unwrap();
-    match action {
-        0 => Ok(()),
-        1 => Ok(std::fs::remove_file(source.entry())?),
-        2 => Ok(std::fs::remove_dir(source.entry())?),
-        3 => Ok(std::fs::remove_dir_all(source.entry())?),
-        _ => Err(error(9, "cannot remove document")),
+    if doc {
+        let m = std::fs::symlink_metadata(source.entry())?;
+        return match efs_remove(kind(&m), true).unwrap() {
+            1 => Ok(std::fs::remove_file(source.entry())?),
+            2 => Ok(std::fs::remove_dir(source.entry())?),
+            _ => Err(error(9, "cannot remove document")),
+        };
+    }
+    remove_entry(&source.0, &c(source.leaf()?)?).map(|_| ())
+}
+fn batch(dir: &File) -> io::Result<Vec<CString>> {
+    use std::os::unix::ffi::OsStrExt;
+    std::fs::read_dir(format!("/proc/self/fd/{}", dir.as_raw_fd()))?
+        .take(256)
+        .map(|entry| Ok(CString::new(entry?.file_name().as_bytes())?))
+        .collect()
+}
+fn remove_entry(parent: &File, leaf: &CString) -> Answer<bool> {
+    let mut frame = [0; 4];
+    let mut dir = None;
+    let mut entries = Vec::new();
+    let mut event = 0;
+    loop {
+        let mut err = 0;
+        let mut count = 0;
+        let mut changed = false;
+        let mut same = false;
+        match event {
+            0 => {}
+            1 => {
+                // Retain the same no-follow directory descriptor for every
+                // batch until K issues unlinkat on its parent.
+                let fd = unsafe {
+                    libc::openat(
+                        parent.as_raw_fd(),
+                        leaf.as_ptr(),
+                        libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                    )
+                };
+                if fd < 0 {
+                    err = efs_io_error(code(&io::Error::last_os_error())).unwrap()
+                } else {
+                    dir = Some(unsafe { File::from_raw_fd(fd) })
+                }
+            }
+            2 => {
+                entries = batch(dir.as_ref().unwrap())?;
+                count = entries.len() as u32;
+            }
+            3 => changed = remove_entry(dir.as_ref().unwrap(), &entries[frame[2] as usize])?,
+            4 | 5 => {
+                let flags = if event == 4 { libc::AT_REMOVEDIR } else { 0 };
+                check(unsafe { libc::unlinkat(parent.as_raw_fd(), leaf.as_ptr(), flags) })?;
+            }
+            6 => {
+                let next = batch(dir.as_ref().unwrap())?;
+                count = next.len() as u32;
+                same = next == entries;
+            }
+            7 => return Ok(true),
+            8 => return Ok(false),
+            9 => return Err(io::Error::from_raw_os_error(libc::ENOTEMPTY).into()),
+            _ => return Err(error(9, "invalid removal request")),
+        }
+        event = efs_remove_step(&mut frame, event, err, count, changed, same).unwrap();
     }
 }

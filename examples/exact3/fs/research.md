@@ -118,3 +118,16 @@ static Rust source case still exercises no filesystem API. After extending
 the private helper file a mutation compile failed with "redefinition of
 'laser_efs_seeded_case'". Selecting exactly the private test body fixed
 the runner. 347 checks passed with 39 mutations rejected.
+
+## Unix traversal and publication
+
+[observed] The 368 checks include 340 comparisons with the reference,
+27 observed calls and one private cleanup test. All 45 seeded mutations
+failed. 36 additional Linux observations agree across two executions of
+the same Rust script. K selects the native grant and path components,
+checks link ownership, decides recursive removal progress by batches,
+splits the publication source, orders syncs and retains guard refusals.
+The host owns the File loans, call stack, dynamic byte and identity
+buffers, metadata queries and resolver closure. Neither link races nor
+all host fault sequences have differential evidence. The unsupported
+platform branch of app_fs.rs does not compile into the Unix oracle.
