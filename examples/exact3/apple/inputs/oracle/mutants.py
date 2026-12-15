@@ -58,19 +58,24 @@ def assess(path,name):
     rows=list(csv.DictReader(path.open(),delimiter='\t'))
     assert rows
     lines=Path(name).read_text().splitlines()
-    equivalents=0
+    fields=('file','line','was','became','source')
+    def key(row):
+        return tuple(row[k].strip() for k in fields)
+    known={}
+    with Path('mutation-survivors.tsv').open() as f:
+        for item in csv.DictReader(f,delimiter='\t'):
+            if item['file']!=name: continue
+            assert item['reason'].strip() and key(item) not in known
+            known[key(item)]=item['reason']
+    equivalents=[]
     for row in rows:
         assert row['file']==name and lines[int(row['line'])-1].strip()==row['source'].strip(),row
         if row['result']=='refused': continue
-        # The comparison following the closing bracket cannot see a zero
-        # cursor. Match the entire site, including the operation and source.
-        if (row['result']=='SURVIVED' and name=='debug.lsrk' and
-            row['line']=='74' and row['source'].strip()=='if p<0: return p' and
-            (row['was'],row['became'])==('<','<=') and
-            'debug.lsrk\t74\tp<0 to p<=0\tequivalent\t' in Path('mutation-survivors.tsv').read_text()):
-            equivalents+=1
-        else: raise AssertionError(row)
-    return dict(tried=len(rows),refused=len(rows)-equivalents,equivalent=equivalents)
+        assert row['result']=='SURVIVED' and key(row) in known,row
+        equivalents.append(dict(line=int(row['line']),was=row['was'],became=row['became']))
+    assert not set(known)-{key(r) for r in rows if r['result']=='SURVIVED'},name
+    return dict(tried=len(rows),refused=len(rows)-len(equivalents),equivalent=len(equivalents),
+                sites=equivalents)
 
 def seeds(root,run):
     names=[n for n in Path('order').read_text().splitlines() if not n.startswith('vendor/')]

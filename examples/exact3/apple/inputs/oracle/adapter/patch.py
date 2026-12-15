@@ -39,6 +39,10 @@ def patch(dst):
     p.write_text(s)
     p=dst/'worker.rs'
     s=p.read_text()
+    # Keep the sorted K prefix between revisions. No host set reconstruction.
+    assert s.count('BTreeSet<u32>')==2 and s.count('BTreeSet::new()')==1
+    s=s.replace('BTreeSet<u32>','Vec<u32>').replace('BTreeSet::new()','Vec::new()')
+    s=s.replace('BTreeMap, BTreeSet, VecDeque','BTreeMap, VecDeque')
     release='if !self.ctx.is_null() {'
     assert s.count(release)==1
     s=s.replace(release,'if crate::k::ai_token(true,!self.ctx.is_null()).unwrap()==2 {')

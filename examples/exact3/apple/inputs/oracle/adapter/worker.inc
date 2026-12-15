@@ -75,13 +75,11 @@ for rem in &rev.removals {
 for row in &rev.nodes {
     changes.extend([row.node, row.flags & exact_scene::flag::SCROLLS]);
 }
-let mut ids = live.iter().copied().collect::<Vec<_>>();
-let old = u32::try_from(ids.len()).unwrap();
+let old = u32::try_from(live.len()).unwrap();
 let extra=u32::try_from(changes.len()).unwrap()/2;
-ids.resize(usize::try_from(old.checked_add(extra).unwrap()).unwrap(), 0);
-let count = crate::k::ai_nodes(&mut ids, old, rev.header.whole != 0, &changes).unwrap();
-ids.truncate(usize::try_from(count).unwrap());
-*live = ids.into_iter().collect();
+live.resize(usize::try_from(old.checked_add(extra).unwrap()).unwrap(), 0);
+let count = crate::k::ai_nodes(live, old, rev.header.whole != 0, &changes).unwrap();
+live.truncate(usize::try_from(count).unwrap());
 // @exact_worker_scrolled
 let s = &mut *raw.cast::<WorkerSession>();
 let Some(ref worker) = s.worker else { return false };
