@@ -72,6 +72,9 @@ def selection(read):
     gradle=g[g.index('    for required in ['):g.index('    let init =')]
     pin=lib[lib.index('struct Pin {'):lib.index('#[derive(Deserialize)]',lib.index('struct Pin {'))]
     merge=lib[lib.index('    fn merge('):lib.index('    /// Keep XML')]
+    arms=re.findall(r'(?m)^        (\[command[^\n]+?) => \{',m)
+    assert arms
+    cli='#[allow(unused_variables)] fn command(args:&[std::ffi::OsString])->u32 {match args{'+''.join(arm+'=>'+str(i)+',' for i,arm in enumerate(arms,1))+'_=>0}}\n'
     product=m[m.index('match product.to_str()'):m.index('                _ => return Err')]
     return ('''mod selectors {use super::{emit, Result, ffi, Product};
 use std::{ffi::OsStr, path::Path, collections::BTreeMap};
@@ -79,7 +82,7 @@ pub(super) fn jdk(release:&str)->bool {'''+jdk+'}\npub(super) fn stdlib(name:&Os
         '}\nfn gradle(root:&Path)->Result<()>{'+gradle+'Ok(())}\n'+pin+
         '#[derive(Default)] struct Libraries{pins:BTreeMap<String,Pin>}\nimpl Libraries{'+merge+
         '}\nfn product(product:&OsStr)->Option<Product>{Some('+product+'_=>return None})}\n'+
-        Path('oracle/select.rs').read_text()+'}\n')
+        cli+Path('oracle/select.rs').read_text()+'}\n')
 
 def game_module(read,funcs):
     g=read('game')

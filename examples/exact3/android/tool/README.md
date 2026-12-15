@@ -1,6 +1,6 @@
 # Android tool in K
 
-**Partial experiment.** [Coverage](coverage.csv) tracks all 34 Rust files. K owns tested portions of 17 source rows. The module registration file and all 16 Rust test rows have no whole-file replay credit. [Evidence](evidence.json) separates differential results from the mixed integration. The unmodified reference fails one scheduling assertion and the workspace has no dependent crate. Rung 3 remains open.
+**Partial experiment.** [Coverage](coverage.csv) tracks all 34 Rust files. Seventeen source rows reach differential replay. Activity compilation, Gradle resolution, the signed test fixture and APK verification have whole-file K counterparts. The module registration file and all 16 Rust test rows have no whole-file replay credit. [Evidence](evidence.json) separates differential results from the mixed integration. The unmodified reference fails one scheduling assertion and the workspace has no dependent crate. Rung 3 remains open.
 
 ## Public interface and ownership
 
@@ -12,7 +12,7 @@ The table maps the planned interface. K names omit the prefix `at_`. See the per
 | Product::{Hello, Reference} | product tag 0 or 1 | K validates the product. |
 | Product::package, Product::apk_name | product_text | K owns constant bytes and selects a view. |
 | Sizes { apk, library, dex, resources, plan, signature, zip_overhead } | sizes, check_sizes | K accumulates u64 counters in field order and checks every ceiling. |
-| preflight | sdk_step | K orders probes and consumes results. Host owns OS handles. |
+| preflight | preflight | K orders probes and consumes results. Host owns OS handles. |
 | build | build_step | K owns stage and release transitions, product policy, component paths and charges. |
 | GameSizes { apk, library, dex, resources, shaders[2], signature, zip_overhead } | game | K partitions bytes and orders shader slots. |
 | build_game, build_game_with_key | game_step | K chooses key, checks aliasing and requests publication. The OS retains key material. |
@@ -38,8 +38,9 @@ Inputs are borrowed synchronously. Indices are u32 and byte counts are u64. Text
 
 * K validates app world declarations, returns byte spans for names and preserves the last value of duplicate JSON keys. Rust owns files, workspace discovery, Cargo generation, materialized strings and diagnostic rendering.
 * K parses ZIP32 and ELF structures, counts Hello, Reference and game payloads, validates game bundles, decodes DEX classes and checks the single-file class set. K selects the first failure. The runtime adapter reconstructs Rust views from the reported offsets. Hybrid still uses a Rust set across DEX files.
-* K checks Android manifest attributes, signing reports, exports, selected symbol policies and vector record aliases. Rust retains the full hybrid scan, decoded plan, IBC verification, canonical bake, external tools and portions of the diagnostics.
+* K orders APK inspection, chooses all inspection arguments, checks Android manifest attributes and signing reports, sorts export diagnostics and implements selected symbol policies and vector record aliases. Rust retains the full hybrid scan, decoded plan, IBC verification, canonical bake, external tools and portions of the diagnostics.
 * K selects build stages, SDK and Gradle probes, delivery requests, product text and command dispatch. It generates the base Activity and manifest, invokes the vendored manifest merger, reads ledger tables, checks ceilings, digests provider bytes, quotes Kotlin literals and checks certain resource and pin rules. Rust retains the host handles, temporary directory lifetime, subprocesses, bootstrap verification, receipt storage and provider graph. Embedded Python still inspects archives.
+* The test fixture uses the shared experimental Ed25519 signer on the public seed in the original tests. It constructs the signed root and escaped bootstrap document in K. The signer is variable-time and restricted to public test inputs. Production bootstrap verification is still Rust.
 * K borrows caller arrays. The caller drops them after the call or keeps backing storage across a pending effect. Working arrays may be dirty on failure. Treat only the status, associated error details and explicitly reported output prefix as published. Validated string offsets refer to the documented input or output buffer. A u32 length limit applies to each slice. Oversized or exhausted inputs have no end-to-end compatibility claim.
 
 ## Reproduce
@@ -52,6 +53,7 @@ Export LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, CARGO_TARGET_DIR, LASER_CACHE
 | `./check.sh build` | Build K with Lean and generated ABI without reading a Rust tree. RUST_TREE may be unset. |
 | `./check.sh local` | Replay committed cases under laser test. |
 | `./check.sh mutant` | Isolated replay suitable for kmutate in a copy of the crate. |
+| `./check.sh controls` | Run the extra native early-return checks in isolation. The full command also runs these after the original million-input comparisons. |
 | `./check.sh bench` | Print raw paired world-stem samples and record elapsed nanoseconds and process peak RSS in oracle/bench.json. |
 | `./check.sh sdk` | After the full check, run the two normally ignored aapt2 library tests in both recorded binaries. Requires ANDROID_HOME with build-tools 37.0.0 and platform 36 and JAVA_HOME with javap and javac. Writes oracle/sdk.json. |
 
@@ -59,4 +61,18 @@ The full command exits 1 after recording the two failing Cargo runs. Both hit `p
 
 The public oracle links the original Cargo library. Private comparisons compile extracted bodies and test constructors with increased visibility in scratch. The overlay preserves test files and replaces selected implementations at run time. See [research](research.md) for limitations, the [paired samples](oracle/bench.json) and the [surviving mutations](mutation-survivors.tsv).
 
-Scaffolding outside K implementation comprises 1,491 Rust harness lines, 577 Rust adapter lines, 206 Python adapter lines, 392 other Python lines, 13 JavaScript lines and seven shell lines. The K test file is separate. Generated bindings and harness files stay in scratch. Vendored files are unchanged and excluded from the 1,300 local implementation lines.
+## Focused mutation checks
+
+For each row in the table use `kmutate FILE --root . --run 'python3 -B oracle/sample.py GROUP'`. Run inside the same environment as the full check. The driver reads the joined program and committed inputs in the copy, builds a Lean-checked Wasm module and runs the tests with Node. The signed fixture also probes the last byte needed for the JSON suffix. The archived reports are under [oracle/mutations/full](oracle/mutations/full/).
+
+| FILE | GROUP |
+|---|---|
+| activity.lsrk | activity |
+| native_views/gradle.lsrk | gradle |
+| delivery_fixture.lsrk | fixture |
+| verify.lsrk | verify |
+| manifest.lsrk | manifest |
+| symbols.lsrk | symbols |
+| tool.lsrk | tool |
+
+The 1,691 local K implementation lines exclude all 469 vendored sources. The harness adds 2,252 Rust lines, 546 Python lines, 350 K test lines, 13 JavaScript lines and seven shell lines. Adapter scaffolding adds 1,058 Rust lines and 176 Python lines. Generated code stays in the configured scratch directory.

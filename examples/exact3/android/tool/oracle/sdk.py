@@ -29,12 +29,18 @@ for name in ("reference", "adapter"):
         binary = root/binary
     if target not in binary.resolve().parents or not binary.name.startswith("exact_android_tool-"):
         sys.exit("unexpected test executable")
+    inventory = subprocess.run([binary,"--list","--ignored","seeded_aapt2_"],
+            cwd=home,env=env,check=True,capture_output=True,text=True)
+    selected = sorted(re.findall(r"^(\S+): test$",inventory.stdout,re.M))
+    if not selected:
+        sys.exit("no aapt2 probes selected")
     result = subprocess.run([binary, *args], cwd=home, env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     print(name, result.stdout, flush=True)
     (work/(name+"-sdk.log")).write_text(result.stdout)
     passed = re.findall(r"^test (\S+) \.\.\. ok$", result.stdout, re.M)
-    report[name]=dict(exit=result.returncode, passed=passed)
+    report[name]=dict(exit=result.returncode, selected=selected, passed=sorted(passed))
 Path("oracle/sdk.json").write_text(json.dumps(report,indent=2)+"\n")
-if any(report[k]["exit"] or len(report[k]["passed"])!=2 for k in ("reference","adapter")):
+if (report["reference"]["selected"] != report["adapter"]["selected"] or
+    any(report[k]["exit"] or report[k]["passed"] != report[k]["selected"] for k in ("reference","adapter"))):
     sys.exit(1)

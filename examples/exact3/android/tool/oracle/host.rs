@@ -16,6 +16,45 @@ fn bytes_case(tag: &str, data: &[u8], expected: &[u8], expression: &str, is_bool
 }
 
 fn host_cases() {
+    let mut seed = 0x5fd1_u64;
+    let mut count = 0;
+    for i in 0..1_000_000 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let n = (seed >> 32) as usize;
+        let dir = [
+            "res",
+            "res/",
+            "RES",
+            "assets",
+            "res/drawable",
+            "res/xml",
+            "res/values",
+            "res/raw",
+            "res/../raw",
+        ][n % 9];
+        let ext = [
+            "xml", "png", "jpg", "9.png", "bin", "", "apk", "XML", "xml/", "webp",
+        ][(n / 16) % 10];
+        let sep = [
+            ".", "/.", "$", "💡", "\n", "\0", "\r\n", "\\", "\"", "\u{0001}", "..", "",
+        ][(n / 256) % 12];
+        let c = char::from(i as u8);
+        let path = format!("{dir}/{c}{sep}{n}.{ext}");
+        assert_eq!(
+            resource_permitted(&path),
+            crate::ffi::at_resource(path.as_bytes()).unwrap(),
+            "{path:?}"
+        );
+        let mut dst = [0; 256];
+        let len = crate::ffi::at_literal(path.as_bytes(), &mut dst).unwrap();
+        assert_eq!(
+            literal(&path).unwrap().as_bytes(),
+            &dst[..len as usize],
+            "{path:?}"
+        );
+        count += 1;
+    }
+    eprintln!("COUNT resource {count}\nCOUNT literal {count}");
     host_controls();
     size_cases();
     gradle_cases();

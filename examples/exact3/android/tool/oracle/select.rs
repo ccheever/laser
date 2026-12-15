@@ -1,4 +1,45 @@
 pub fn cases() {
+    use std::os::unix::ffi::OsStrExt;
+    let mut count = 0;
+    let mut seed = 0x747a_u64;
+    for i in 0..1_000_000 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let n = (seed >> 32) as usize;
+        let verbs = [
+            "build",
+            "game",
+            "preflight",
+            "gen-world-table",
+            "gen-launch-exls",
+            "bake-vectors",
+            "stage-native-views",
+            "verify-hybrid",
+            "",
+        ];
+        let mut verb = verbs[n % verbs.len()].as_bytes().to_vec();
+        let mut name = if i % 2 == 0 {
+            b"hello".to_vec()
+        } else {
+            b"reference".to_vec()
+        };
+        if n % 3 == 0 {
+            name[n % 5] = i as u8;
+            verb.push(i as u8);
+        }
+        let args = vec![OsStr::from_bytes(&verb).to_owned(); (n / 32) % 8];
+        assert_eq!(
+            command(&args),
+            ffi::at_command(&verb, args.len() as u32).unwrap(),
+            "{args:?}"
+        );
+        assert_eq!(
+            product(OsStr::from_bytes(&name)).map_or(2, |p| p as u32),
+            ffi::at_product(&name).unwrap(),
+            "{name:?}"
+        );
+        count += 1;
+    }
+    eprintln!("COUNT command {count}\\nCOUNT product {count}");
     for s in [
         "",
         "foo",
