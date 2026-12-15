@@ -95,3 +95,30 @@ pub fn dt_core_runner_set(edit rows: Arena[DtCoreRunner], id: u32, value: DtCore
 	requires id<rows.len
 	rows[id]=value
 	return true
+
+// observe::DeliveryError. Distinguish a runner error from HeldInputLimit.
+pub record DtDeliveryError:
+	tag: u32
+	runner_error: u32
+
+pub fn dt_delivery_error_find(rows: Arena[DtDeliveryError], tag: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.tag==tag: return i
+	return 0xffffffff
+
+pub fn dt_delivery_error_add(edit rows: Arena[DtDeliveryError], value: DtDeliveryError, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	if value.tag>=2: return 0xffffffff
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_delivery_error_set(edit rows: Arena[DtDeliveryError], id: u32, value: DtDeliveryError) -> bool:
+	requires id<rows.len
+	if value.tag>=2: return false
+	rows[id]=value
+	return true

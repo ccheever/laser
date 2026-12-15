@@ -39,7 +39,7 @@ property::Step	payload	semantics/difftest/src/property.rs,semantics/difftest/src
 CoreRunner.persisted	map	semantics/difftest/src/observe.rs	1268	published
 CoreRunner.trace_commits	callback	semantics/difftest/src/observe.rs	1268	published
 observe::CoreRunner	object	semantics/difftest/src/observe.rs	1268	published
-observe::DeliveryError	payload	semantics/difftest/src/observe.rs	1268	open
+observe::DeliveryError	payload	semantics/difftest/src/observe.rs	1268	published
 observe::HeldInput	payload	semantics/difftest/src/observe.rs	1268	open
 observe::ObserveError	payload	semantics/difftest/src/observe.rs	1268	open
 observe::Stepped	payload	semantics/difftest/src/observe.rs	1268	open
