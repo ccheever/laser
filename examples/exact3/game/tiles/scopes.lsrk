@@ -36,7 +36,7 @@ pub fn gt_scope(op,flags: u32,view: u64,kind,a,b: u32,key: Slice[u8],edit rows: 
 			return as_i64(i)
 		off+=len
 	if op!=1: return -1
-	if not gt_room(used: end,more: key.len) or not gt_room(used:,more: 4): return -3
+	if not gt_scope_room(used:,end:,more: key.len): return -3
 	let need=end+key.len
 	progress[2]=used+4
 	progress[3]=need
@@ -56,3 +56,7 @@ pub fn gt_scope(op,flags: u32,view: u64,kind,a,b: u32,key: Slice[u8],edit rows: 
 pub fn gt_work(prior: u64,events: u32,removed: bool) -> u64:
 	if removed: return prior
 	return prior+as_u64(events)
+
+// Validate both initialized lengths before either addition.
+fn gt_scope_room(used,end,more: u32) -> bool:
+	return gt_room(used: end,more:) and gt_room(used:,more: 4)

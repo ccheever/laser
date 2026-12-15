@@ -467,3 +467,8 @@ pub fn test_save_protocol() -> bool:
 	if not gt_first(a: a.as_slice(),b: b.as_slice(),edit key: key.as_mut_slice()) or key[0]!=10: return false
 	if not gt_first(a: a.as_slice(),b: b.as_slice().take(66),edit key: key.as_mut_slice()) or key[0]!=10: return false
 	return gt_first(a: a.as_slice().take(66),b: b.as_slice(),edit key: key.as_mut_slice()) and key[0]==21
+
+pub fn test_directory_limits() -> bool:
+	if not gt_scope_room(used: 4294967288,end: 4294967292,more: 3): return false
+	if gt_scope_room(used: 0,end: 4294967292,more: 4): return false
+	return not gt_scope_room(used: 4294967292,end: 0,more: 0)
