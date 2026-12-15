@@ -81,7 +81,7 @@ fn lc_offset(advance: u64, count,index: u32) -> i32:
 	facets no_gc
 	// advance <= 2 * i32::MAX. Even at u32::MAX the rounded
 	// numerator fits u64.
-	let raw=(advance*as_u64(index)+as_u64(count/2))/as_u64(count)
+	let raw=(advance*%as_u64(index)+as_u64(count/2))/as_u64(count)
 	if raw>2147483647: return LU_MAX
 	return as_i32(raw)
 

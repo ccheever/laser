@@ -1,40 +1,43 @@
 use super::*;
 fn display(s:&BoxStyle)->i32{
-    match s.display{Display::Block=>1,Display::Flex=>2,Display::Grid=>3,_=>0}
+    match s.display{Display::Block=>1,Display::Flex=>2,Display::Grid=>3,Display::None=>4,_=>0}
 }
 fn length(v:LengthValue)->i32{
     match v{LengthValue::Auto=>0,LengthValue::Px(_)=>1,_ if v.is_percentage()=>2,_=>3}
 }
-fn divisor(s:&BoxStyle)->i32{
-    match s.align_content{AlignContent::End|AlignContent::FlexEnd=>1,AlignContent::Center|AlignContent::SpaceAround|AlignContent::SpaceEvenly=>2,_=>0}
+fn insets(s:&BoxStyle)->i32{
+    s.inset.iter().enumerate().fold(0,|bits,(i,&v)|bits|match length(v){0=>1<<i,1=>16<<i,_=>0})
+}
+fn position(s:&BoxStyle)->i32{
+    match s.position{Position::Relative=>1,Position::Absolute=>2,Position::Fixed=>3,_=>0}
 }
 impl Bridge{
-    pub(super) fn admit(&self,c:&StepContext<'_>)->Result<(),LayoutRefusal>{
+    pub(super) fn admit(&mut self,c:&StepContext<'_>)->Result<(),LayoutRefusal>{
         let t=c.tree;
-        let s=t.style(c.node);
-        if s.leaf_sizing==LeafSizing::Button{block::check_button_contents(t,c.node)?}
-        let p=t.parent(c.node).map(|p|t.style(p));
-        let mut flags=0;
-        if s.size[1]==LengthValue::Auto && p.is_some_and(|p|p.leaf_sizing==LeafSizing::Button&&p.display==Display::Flex&&p.size[1]==LengthValue::Auto){flags|=1}
-        if s.is_scroll_container()&&s.size[1]==LengthValue::Auto&&s.column_style().fill==ColumnFill::Auto&&p.is_some_and(|p|p.display==Display::Flex&&p.flex_direction as u32>=2){flags|=4}
-        for &node in t.children(c.node){
-            let child=t.style(node);
-            if child.leaf_sizing==LeafSizing::Button && child.display!=Display::None && !block::positioned(child) && child.size[1].is_percentage_in(t.calc_table()) && t.children(node).iter().any(|&n|t.style(n).display!=Display::None&&!block::positioned(t.style(n))){flags|=2}
-            if child.size[1].is_percentage(){flags|=8|64}
-            if child.size[0].is_percentage()&&length(child.size[1])==1&&(t.paragraph_limit(node).is_some()||t.children(node).iter().any(|&n|t.paragraph_limit(n).is_some())){flags|=16}
+        if t.style(c.node).leaf_sizing==LeafSizing::Button{block::check_button_contents(t,c.node)?}
+        let mut nodes=vec![t.parent(c.node),Some(c.node)];
+        let mut i=0;
+        while i<nodes.len(){
+            let mut row=[0;22];
+            row[0]=-1;
+            if let Some(node)=nodes[i]{
+                let s=t.style(node);
+                let col=s.column_style();
+                let first=nodes.len();
+                if i!=0{nodes.extend(t.children(node).iter().copied().map(Some))}
+                row=[node.index as i32,node.generation as i32,first as i32,(nodes.len()-first) as i32,display(s),position(s),(s.leaf_sizing==LeafSizing::Button) as i32,length(s.size[0]),length(s.size[1]),s.size[1].is_percentage_in(t.calc_table())as i32,(s.float!=FloatSide::None)as i32,t.text(node).is_empty()as i32,(col.breaks==[ColumnBreak::Auto;2])as i32,t.paragraph_limit(node).is_some()as i32,s.establishes_columns()as i32,insets(s),s.is_scroll_container()as i32,(col.fill==ColumnFill::Auto)as i32,s.flex_direction as i32,s.align_content as i32,s.align_self as i32,s.align_items as i32];
+            }
+            assert!(self.session.style(0,&row).unwrap());
+            i+=1;
         }
-        if self.space.fragmentainer.is_some(){flags|=32}
-        if divisor(s)!=0{flags|=128}
-        let tag=k::lc_column_item(flags).unwrap();
+        let tag=self.session.admit(0,self.space.fragmentainer.is_some()).unwrap();
         if tag!=0{return Err(reason(tag))}
         Ok(())
     }
     pub(super) fn initialize(&mut self,c:&StepContext<'_>,tracks:[u64;3]){
         let m=&self.metrics;
         let s=c.tree.style(c.node);
-        let parent=c.tree.parent(c.node).map(|p|c.tree.style(p));
-        let baseline=s.is_scroll_container()&&parent.is_some_and(|p|p.display==Display::Flex && (p.flex_direction as u32)<2 &&(s.align_self==AlignSelf::Baseline||s.align_self==AlignSelf::Auto&&p.align_items==AlignItems::Baseline));
-        let d=[tracks[0] as i32,tracks[1] as i32,tracks[2] as i32,m.inner(0).unwrap().raw(),m.start.x.raw(),m.start.y.raw(),m.inner(1).unwrap_or_default().raw(),m.edges[1].raw(),m.min[1].raw(),m.clamp(1,U::MAX).raw(),m.size[1].unwrap_or_default().raw(),m.size[1].is_some() as i32,m.grows[1] as i32,m.definite[1] as i32,(s.writing.direction==Direction::Rtl) as i32,divisor(s),(self.space.layout_root||parent.is_none()) as i32,(s.position!=Position::Static) as i32,baseline as i32];
+        let d=[tracks[0] as i32,tracks[1] as i32,tracks[2] as i32,m.inner(0).unwrap().raw(),m.start.x.raw(),m.start.y.raw(),m.inner(1).unwrap_or_default().raw(),m.edges[1].raw(),m.min[1].raw(),m.clamp(1,U::MAX).raw(),m.size[1].unwrap_or_default().raw(),m.size[1].is_some() as i32,m.grows[1] as i32,m.definite[1] as i32,(s.writing.direction==Direction::Rtl) as i32,0,self.space.layout_root as i32,(s.position!=Position::Static) as i32,0];
         assert!(self.session.init(0,&d).unwrap());
     }
     fn send(&mut self,d:&[i32])->u32{
@@ -92,21 +95,6 @@ impl Bridge{
         d[71]=key.index as i32;
         d[72]=key.generation as i32;
         d[73]=t.children(node).iter().any(|&n|block::positioned(t.style(n)))as i32;
-        if s.display==Display::Flex&&parent==Some(c.node){
-            d[74]=t.children(c.node).iter().all(|&n|{
-                let s=t.style(n);
-                n==node||s.display==Display::Block&&s.float==FloatSide::None&&t.children(n).is_empty()&&t.text(n).is_empty()&&s.column_style().breaks==[ColumnBreak::Auto;2]
-            })as i32;
-        }
-        if s.leaf_sizing==LeafSizing::Button{
-            let mut pending=t.children(node).to_vec();
-            while let Some(n)=pending.pop(){
-                let inner=t.style(n);
-                if inner.display==Display::None{continue}
-                if inner.leaf_sizing==LeafSizing::Button{d[75]|=inner.size[1].is_percentage() as i32}
-                else{pending.extend(t.children(n))}
-            }
-        }
         d[76]=p.is_some_and(|s|matches!(s.display,Display::Flex|Display::Grid))as i32;
         d[79]=p.is_some_and(|s|s.display==Display::Flex)as i32;
     }
@@ -133,14 +121,7 @@ impl Bridge{
             let mut d=[0;80];
             self.style(c,node,&mut d);
             let source=self.send(&d);
-            let nested=t.children(node).iter().any(|&n|{
-                let s=t.style(n);
-                s.establishes_columns()&&s.position==Position::Relative&&s.size[1]==LengthValue::Auto&&t.children(n).iter().any(|&j|{
-                    let v=t.style(j);
-                    v.display!=Display::None&&v.position==Position::Absolute&&length(v.inset[1])==0&&length(v.inset[3])==0&&length(v.inset[0])==1&&length(v.size[1])==1
-                })
-            });
-            assert!(self.session.flow(0,&[source as i32,i as i32,e.static_position.x.raw(),e.static_position.y.raw(),e.containing_block.is_some()as i32,(t.children(node).is_empty()&&t.text(node).is_empty())as i32,p.is_some_and(|p|t.style(p).display==Display::Block)as i32,p.is_some_and(|p|t.style(p).establishes_columns())as i32,nested as i32,(p==Some(c.node))as i32]).unwrap());
+            assert!(self.session.flow(0,&[source as i32,i as i32,e.static_position.x.raw(),e.static_position.y.raw(),e.containing_block.is_some()as i32,(t.children(node).is_empty()&&t.text(node).is_empty())as i32,p.is_some_and(|p|t.style(p).display==Display::Block)as i32,p.is_some_and(|p|t.style(p).establishes_columns())as i32,0,(p==Some(c.node))as i32]).unwrap());
         }
         for child in c.arena.get(self.content).children.iter(){
             let f=c.arena.get(child.fragment);

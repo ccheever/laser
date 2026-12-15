@@ -208,3 +208,19 @@ fn lc_position(boxes: Arena[LcBox],edit frame: LcFrame,cols: Arena[LcColumn],pla
 		flows[i]=e
 	frame.phase=6
 	return 0
+
+fn lc_anchor(boxes: Arena[LcBox],edit flows: Arena[LcFlow],d: Slice[i32]) -> bool:
+	facets no_gc, fuel
+	if d[6]!=0: return true
+	let parent=LaNodeKey(index: as_u32(d[0]),generation: as_u32(d[1]))
+	let node=LaNodeKey(index: as_u32(d[2]),generation: as_u32(d[3]))
+	let n=flows.len
+	for i in 0..<n:
+		var e=flows.at(i)
+		let child=boxes.at(e.source)
+		if lc_same(a: child.node,b: node) and lc_same(a: child.real_parent,b: parent):
+			e.local=true
+			e.local_x=d[4]
+			e.local_y=d[5]
+			flows[i]=e
+	return true

@@ -75,11 +75,3 @@ fn lc_charge(edit credit: Slice[u32]) -> bool:
 	credit[1]=budget.spent
 	return true
 
-@export_abi
-fn lc_column_item(flags: u32) -> u32:
-	facets no_gc
-	if (flags&3)==3: return 150
-	if (flags&28)==28: return 151
-	if (flags&32)!=0: return 139
-	if (flags&192)==192: return 140
-	return 0

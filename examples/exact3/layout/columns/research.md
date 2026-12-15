@@ -40,3 +40,13 @@ conditions. The coverage table keeps the corresponding paths partial.
 The newly available block schema and bands code are vendored unchanged.
 Bands is independent of this solver. The geometry, lines and positioning
 services in the block plan are still absent.
+
+The separate observer compiles against the stock and substituted factory.
+It wraps the integration test questions and stores projected style, geometry,
+frame responses, work deltas, publications and record bytes in order.
+The unmodified test binaries are a separate gate. The observer saw 10,178
+frames and 181,878 polls including three supplemental cases (seed 0x5c19,
+repeated edits and a relative inset). Both native traces were identical.
+The in-language differential samples 67 bounded frames including edits,
+the broken avoid rule, leading margins, RTL and forced breaks. It stops
+at external positioning questions. Native comparison covers the rest.

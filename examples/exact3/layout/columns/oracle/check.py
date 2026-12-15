@@ -39,7 +39,7 @@ def main():
     rows=build_oracle()
     Path('oracle/admission.txt').write_text(rows)
     e['rung2']['visits']=len(rows.splitlines())
-    body='\n'.join(Path(x+'.lsrk').read_text() for x in ['vendor/layout/api/shared','vendor/layout/unit/lib','vendor/layout/api/core/budget','tracks','types','input','lib','intrinsic','record','edges','scope','scan','pieces','cut','balance','positioned_flow','frame'])
+    body='\n'.join(Path(x+'.lsrk').read_text() for x in ['vendor/layout/api/shared','vendor/layout/unit/lib','vendor/layout/api/core/budget','tracks','types','tree','input','lib','intrinsic','record','edges','scope','scan','pieces','cut','balance','positioned_flow','frame'])
     (s/'columns.lsrk').write_text(body)
     v=json.loads(run(1,laser,'verify','columns.lsrk','--lean','--json'))
     assert v['ok'] and v['lean_certify_ok']
