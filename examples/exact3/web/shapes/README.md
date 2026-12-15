@@ -93,7 +93,7 @@ Only the production K files named in coverage.csv count toward the port.
 
 The 14 production K files total 1,731 lines, excluding vendors. Scaffolding
 includes 392 Rust lines under oracle/adapter, 2,055 more in oracle,
-1,416 Python lines including injected Rust, 46 Node lines, and 97 K
+1,591 Python lines including injected Rust, 50 Node lines, and 170 K
 fixture lines in oracle. The small dependency probes live under repro.
 Generated test functions and ABI bindings stay in scratch. The adapter
 still supplies substantive Rust for the three partial source rows.
@@ -101,4 +101,7 @@ still supplies substantive Rust for the three partial source rows.
 Use `./check.sh focused` for the 17 assigned linked cases after a
 differential build. The default check runs the full suites and the
 mutation sample. For the latter, `python3 -B oracle/audit.py` also
-compares every survivor to the explanations in mutation-survivors.tsv.
+compares survivors to mutation-survivors.tsv. It then rebuilds the
+remaining edits against oracle/survivors.lsrk. When a line contains two
+identical tokens, both placements must fail. See research.md for the
+draft capacity and size arithmetic probes.

@@ -314,3 +314,36 @@ standalone native and Wasm counts stayed at 1,192 approved sites and
 631 residual checks. The three ownership probes and pinned URL control
 also passed again. The original initial.json is historical. Current
 paired samples, including the same declaration workload, are above.
+
+### Boundary audit
+
+The [raw samples](oracle/kmutate) cover 40 mutations per file in all 14
+production files, seed 41. The Wasm harness rejected 537 of 560. This
+includes compile rejections. The additional six K tests rejected seven
+more edits, leaving 16 [equivalences](mutation-survivors.tsv). Both
+occurrences of false on the inline JSON call can change independently.
+The TSV lacks a column, so the supplementary check recompiles every
+possible placement. Both quoting and escaping must fail independently.
+The initial audit still accepted a conjunction in the writer's first
+guard. A new descriptor with an unowned prefix, ordered spans and a
+correct final end rejects the two possible edits to that guard. The
+[recheck](audit.json) covers all original surviving line and token
+combinations, including this descriptor.
+
+The draft tests use the actual capacity expression extracted from each
+copy. Testing the arithmetic at 2^32 minus 640 avoids a four GiB
+allocation. A separate private copy limits the draft to 400 bytes.
+The 397-byte left rewrite must succeed and write the success tag. The
+right side then fills the draft before its first key. It must return
+the negative status. The key writer also has an independent one-byte
+capacity test. None of these changes the production source or ABI.
+
+The first [links sample](oracle/failures/links-timeout.tsv) timed out on
+an inclusive end bound. The scalar reader at the end of the slice returns
+a sentinel with a zero next offset. An inclusive scan can then cycle.
+The new Wasm check presents a zero-length reference followed by four
+scheme bytes. An inclusive read now gives a wrong answer immediately.
+I repeated all 40 links mutations, checked their file, lines, edit
+pairs, classes and source against the first sample and used the rerun.
+The only outcome that changed was the timeout becoming a refusal.
+The final classification had no timeouts or unexpected survivors.

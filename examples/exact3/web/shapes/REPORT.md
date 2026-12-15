@@ -12,7 +12,7 @@ shipping Rust. The assigned eight rows cover 3,160 Rust lines.
 | 2 | Replayed Rust tests | 3 | 691 |
 | 3–4 | None | 0 | 0 |
 
-## Checks on 9d7587d8 and Rust 1.100.1
+## Checks on 91ed8193 and Rust 1.100.1
 
 * The stock overlay ran 21 library and eight integration tests, including
   all 17 assigned cases. It recorded 23,339 calls and 3,272 distinct
@@ -30,12 +30,16 @@ shipping Rust. The assigned eight rows cover 3,160 Rust lines.
   for every one of the 47 operations. The joined build passed 4,044
   Wasm vectors, 90 chunk checks and 906 style results over 302 IDs.
   Bypassing either the style or URL dependency failed the comparison.
-* The fresh full Cargo and mutation runs are in progress. No integrated
-  pass is claimed. See evidence.json for completed stages only.
-* The aggregate npm gate timed out at 60 seconds during reference
-  checking. Its four checks passed separately, including seven budget
-  categories, 22 cap tests, issue formatting and 299 LLP documents
-  with 1,980 references, zero errors and zero unchecked.
+* All 17 assigned cases passed in the full linked suite. Web
+  had 1,041 passes, 43 failures and 250 ignored. The routes dependent
+  had 86 passes, five failures and 21 ignored. Both exited 101. Stock
+  repeats are in progress. No integrated pass is claimed.
+* The 14 implementation files had 560 sampled edits. The initial check
+  rejected 537 and six additional K tests rejected seven. The remaining
+  16 edits preserve the result. See mutation-survivors.tsv and audit.json.
+* The aggregate npm gate timed out at 60 seconds during the caps tests. Its four checks passed separately, including seven budget
+  categories, 22 cap tests, issue formatting and 310 LLP documents
+  with 2,089 references, zero errors and zero unchecked.
 
 ## Remaining ownership
 
@@ -61,10 +65,10 @@ individual statuses.
 
 ## Performance
 
-Median paired K/Rust times over nine alternating pairs were 1.83
-[0.31, 4.41] for declarations, 0.89 [0.76, 0.92] for view arms and 1.85
-[1.04, 3.06] for factories. Median peak RSS in bytes for K and Rust was
-3,031,040 / 2,883,584, 3,538,944 / 3,637,248 and 3,096,576 / 2,949,120
+Median paired K/Rust times over nine alternating pairs were 1.41
+[0.57, 4.40] for declarations, 1.11 [1.00, 1.27] for view arms and 2.50
+[1.41, 3.40] for factories. Median peak RSS in bytes for K and Rust was
+3,031,040 / 2,932,736, 3,620,864 / 3,751,936 and 3,145,728 / 2,998,272
 respectively. The last two fixtures supply controlled plan and callback
 facts. Shared-host variation and missing integrated timings preclude an
 adoption claim. See research.md and the raw JSON pairs. The brief

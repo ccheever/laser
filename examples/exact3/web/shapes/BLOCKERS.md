@@ -104,4 +104,4 @@ The brief prohibits installing the missing playwright-core dependency
 and changing other groups or stock fixtures. Preserve full-suite and
 stock outcomes separately. See REPORT.md and oracle/failures for the
 gate status. The aggregate npm check timed out at the 60-second gate
-on the reference step. All four checks passed independently.
+during the caps tests on the latest merge. All four checks passed independently.
