@@ -96,3 +96,9 @@ including all five reads files. The native64 and wasm32 builds each
 approved 857 of 1,453 Lean sites and kept 596 checks. The group check
 uses the smaller join described above so that this receipt remains
 independent of changes in the other groups.
+
+[observed] The recorder-only receipt before moving the access phase into
+K covered 33 three-arm tests and 78 rejected mutations. The unmodified
+core ran 887 tests with 19 ignored. Drift ran 16. The two assigned ignored
+measurements were run separately, bringing the reads fixtures to 26 cases.
+The second pass checks the expanded interface and supersedes this receipt.
