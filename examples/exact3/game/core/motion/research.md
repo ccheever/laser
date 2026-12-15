@@ -132,3 +132,31 @@ exact-game-clips passed 99 with 4 ignored. Neither package had a failure.
 Core ran all 36 assigned cases, including 14 sampling, 5 deadlines,
 2 track deadline and 15 track phase tests. This establishes rung 3
 for the six motion rows. No independent review has been performed.
+
+## Pre-audit rerun
+
+[observed] The reference files contain 2,058 newline characters. The
+brief counts an additional line per file. The ledger now matches wc -l
+and checks every total against Rust on each replay. All four original
+test sources stay in the replayed category. There was no motion entry
+in SILENT-FINDINGS. The four vendored math files match the a4758abd
+snapshot byte for byte. The generator now binds constants to typed f32
+locals before arithmetic. This leaves the WGSL unchanged.
+
+[observed] The unmodified shader macro emits inline functions. The
+first refusal probe produced `FAIL test_gc_refusals_audit` and
+`3-arm parity test audit.lsrk: 5/6 passed`. Under rustc -O all 672
+cases returned success. The game's Cargo workspace checks overflow even
+in release builds. With -C overflow-checks=yes on the Rust callers,
+84 cases panic in exact_track_past and 68 in exact_track_fraction.
+The remaining 520 accept both calls. All six focused tests then passed.
+The K guards preserve early exits even when the subsequent subtraction
+would underflow. The Rust shell asserts the K decision before calling
+the ordinary shader body.
+
+[observed] A clean archive of d2fc05b64 built native and Wasm release
+artifacts with RUST_TREE unset. Each target retained 286 runtime checks
+and Lean approved 236 of 522 sites. The initial rerun in a scratch copy
+was interrupted before completion. Only the complete archive run counts
+towards current integration evidence. The previous benchmark and combined
+core measurements above describe the earlier compiler.

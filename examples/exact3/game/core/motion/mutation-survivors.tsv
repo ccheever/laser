@@ -1,0 +1,7 @@
+file	line	was	became	equivalence
+sampling.lsrk	11	>=	>	At exactly 2^32 the next branch saturates x minus 2^31 to INT_MAX and sets bit 31. That is UINT_MAX, the same as the direct return.
+sampling.lsrk	133	>=	>	At fraction one every curve, including Step and the default, returns exactly one. Weight 256 selects every goal channel exactly after the 128 rounding bias.
+guards.lsrk	10	<=	<	For start_phase 65535 the final bound is at least 65536, and every intervening early exit also accepts. The checked addition follows its carry guard.
+guards.lsrk	10	65535	65534	The only new fallthrough value is 65535. It cannot exceed 65536 plus the low 16 bits.
+guards.lsrk	10	65535	65536	The only new fast-path value is 65536. The original also accepts it for every low word, including zero.
+sampling.lsrk	10	>	>=	Only signed zero changes branch. Saturating conversion of either zero is the same unsigned zero as the fast path.
