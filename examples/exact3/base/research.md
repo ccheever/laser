@@ -381,3 +381,38 @@ claim is made for them. The prior paired compare256 baseline remains
 the lane timing check. Integrated timings, parity and adoption are open.
 No independent review ran under the lane restriction. No language
 change is proposed in this snapshot.
+
+## Snapshot 005 on 378c10b8 and Rust 1.100.1
+
+[observed] The initial 004 rerun stopped at the case table assertion.
+Rust core now reports Unicode 18.0.0. The new tables have 3,078 mapping
+rows, up from 3,037, and 1,195 contextual property runs, up from 1,184.
+All 41 changed mappings were missing from 004. The new data is confined
+to current text.lsrk and snapshot 005. After separating the two Cargo
+vector binaries the full previous suite passed on the new toolchains.
+The Wasm Arena diagnostic now points to line 1377. The runner records
+rustc --version and resolves the compiler checkout from the executable.
+
+### Unicode 18
+
+[observed] The pinned Rust core exposed every mapping and property.
+The K constants store unique 256-scalar property pages, sparse changes
+and final-sigma runs. Character expansion writes one to three scalars,
+without partial publication. The string routine keeps context across
+case-ignorable input. The 543 groups of 2,048 values compare char and
+single-character str mappings, decoding and all seven properties to
+Rust on each build. Native checks also exercise strings in chunks,
+invalid scalars, the complete output bytes and one-short destinations.
+
+[observed] oracle/ucd.py independently checks each table against files
+downloaded only into scratch from https://www.unicode.org/Public/18.0.0/ucd/
+with these SHA-256 hashes. Run python3 oracle/ucd.py UCD_DIRECTORY to
+repeat this optional cross-check. Building K needs none of those files.
+
+```text
+09c928886a178fcafd93c29e4bd59073a058e5a100b716d425cb563ab50f68c9 DerivedCoreProperties.txt
+f438f532e8737bb8a2702126cdf9c4af5e357c58c7acf9d9eb2fc7c1a1d955d6 PropList.txt
+0736451de439ae7baf1425136617da495e09ee5afbe6e394374db7009ea08950 UnicodeData.txt
+8538dea57c184f1ef3783885ea79677b10f6efa06423717157e63712f14d1ad2 SpecialCasing.txt
+
+```
