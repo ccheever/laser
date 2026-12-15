@@ -2,6 +2,23 @@
 use exact_static_web::sanitize as rust;
 use web_sanitize_k::k;
 mod adapter;
+#[allow(dead_code)]
+mod text {
+    include!(env!("TEXT_BINDINGS"));
+}
+
+// Compare the two shared Unicode classifications used by the sanitizer
+// against the running Rust toolchain, including the supplementary planes.
+fn check_unicode() -> usize {
+    let mut checked = 0;
+    for ch in char::MIN..=char::MAX {
+        let cp = ch as u32;
+        assert_eq!(text::base_control(cp).unwrap(), ch.is_control(), "control U+{cp:04X}");
+        assert_eq!(text::base_whitespace(cp).unwrap(), ch.is_whitespace(), "whitespace U+{cp:04X}");
+        checked += 1;
+    }
+    checked
+}
 mod active {
     pub mod events {
         include!(env!("REPLACE_RS"));
@@ -225,5 +242,5 @@ fn main() {
     );
     assert_eq!(adapter::image_runtime_js(), rust::image_runtime_js());
     assert_eq!(adapter::media_runtime_js(), rust::media_runtime_js());
-    println!("{total} {bad}");
+    println!("{total} {bad} {}", check_unicode());
 }

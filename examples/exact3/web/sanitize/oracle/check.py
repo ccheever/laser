@@ -30,6 +30,8 @@ def clean(s):
 
 def run(*cmd, reject=False, assertion=False, **kwargs):
     label = clean(shlex.join(list(map(str, cmd))))
+    if 'SKIP_ENTRY' in kwargs.get('env',{}):
+        label = 'SKIP_ENTRY='+shlex.quote(kwargs['env']['SKIP_ENTRY'])+' '+label
     stage['commands'].append(label)
     print(label[:150], flush=True)
     p = subprocess.run(cmd, text=True, capture_output=True, **kwargs)

@@ -61,7 +61,9 @@ pub fn web_sanitize_rows(rows: Slice[u8]) -> u32:
 		var want=as_i64(expected.len)
 		if status<0 and status!= -10: want=status
 		let rc=web_sanitize_try(op:, num:, a:, b:, c:, custom:, ends: ends.as_slice().take(count), status:, edit dst: dst.as_mut_slice().take_mut(expected.len))
-		if rc!=want or not dst.as_slice().eq_at(0,expected): return row
+		if rc!=want: return row
+		for j in 0..<expected.len:
+			if dst[j]!=expected[j]: return row
 		if expected.len>0:
 			let short=web_sanitize_try(op:, num:, a:, b:, c:, custom:, ends: ends.as_slice().take(count), status:, edit dst: dst.as_mut_slice().take_mut(expected.len-1))
 			if short!= -1: return row
@@ -117,3 +119,17 @@ pub fn test_web_sanitize_short_prefix() -> bool:
 	for i in 0..<300:
 		scheme[i]=97
 	return web_href_runtime_js(custom: scheme.as_slice(), ends: ends.as_slice(), edit dst: d.as_mut_slice())== -1
+
+// A one-byte script input with an equal-length result. Flipping only the
+// expected byte must fail the replay even when the status and length agree.
+pub fn test_web_sanitize_replay_mismatch() -> bool:
+	facets fuel
+	var row: FixedArray[u8, 38]=fixed_new()
+	row[8]=10
+	row[16]=1
+	row[28]=1
+	row[36]=97
+	row[37]=97
+	if web_sanitize_rows(row.as_slice())!=0: return false
+	row[37]=98
+	return web_sanitize_rows(row.as_slice())==1
