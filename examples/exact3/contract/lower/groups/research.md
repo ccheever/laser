@@ -28,3 +28,17 @@ Rust control median was 1.06. Both use borrowed UTF-8 with zero dynamic
 storage per operation. Peak bytes are for the combined benchmark process.
 [inferred] The call boundary merits a separate batched comparison. No
 language change is justified from this run.
+
+## Ordered projections
+
+[observed] The first instrumented run used 5,585 distinct projections.
+A single SVG occurrence took 461,076 bytes. The cells adapter now asks
+K with an empty attribute and child stream before lending the full
+generation. The Rust oracle records the same observable fields. One
+intermediate replay passed 235 tests on three arms and Wasm. The
+integrated lower run then passed 205 tests with three upstream ignores.
+
+[inferred] Preserve this demand boundary. Full serialization on a
+negative tag is disproportionate work. A generated borrowed syntax
+view would reduce projection cost without relaxing checks. The lane has
+no measured integrated win. No compiler or shared record change proposed.

@@ -1,0 +1,176 @@
+pub(crate) fn capture(op:u32,w:&Wire,answer:u32,data:&[u8]){
+    use std::io::Write;
+    thread_local! {
+        static LOG:std::cell::RefCell<Option<std::fs::File>>=std::cell::RefCell::new(std::env::var("GROUP_HARVEST").ok().map(|dir|{
+            let name=format!("{dir}/{}.rows",std::process::id());
+            std::fs::OpenOptions::new().create(true).append(true).open(name).unwrap()
+        }));
+    }
+    LOG.with(|slot|if let Some(f)=slot.borrow_mut().as_mut(){
+        let line=format!("{op} {} {answer} {}\n",hex(&w.0),hex(data));
+        f.write_all(line.as_bytes()).unwrap()
+    });
+}
+fn hex(v:&[u8])->String {
+    use std::fmt::Write;
+    let mut s=String::new();
+    for b in v {write!(s,"{b:02x}").unwrap()}
+    s
+}
+pub(crate) fn selected(attrs:&[Attr],kept:&[Attr])->Vec<u8>{
+    let mut start=0;
+    let mut v=Vec::new();
+    for a in kept {
+        start+=attrs[start..].iter().position(|x|x==a).unwrap();
+        v.extend(u32::try_from(start).unwrap().to_le_bytes());
+        start+=1;
+    }
+    v
+}
+pub(crate) fn reads(w:&Wire,names:&[String])->Vec<u8>{
+    // Map occurrences by unique spans in the generated probes. Ambiguous
+    // identifiers are compared by spelling in the replay.
+    let mut v=Vec::new();
+    for n in names {v.extend(u32::try_from(n.len()).unwrap().to_le_bytes());v.extend(n.as_bytes())}
+    let _=w;
+    v
+}
+fn literal(v:&mut Vec<u8>,e:&Expr){
+    match e{
+        Expr::Str(s,_)=>{v.push(b's');v.extend(s.as_bytes())}
+        Expr::Number(n,_)=>v.extend(format!("n{n}").as_bytes()),
+        Expr::Bool(b,_)=>v.extend(if *b{b"b1"}else{b"b0"}),
+        _=>panic!("{e:?}"),
+    }
+    v.push(0)
+}
+pub(crate) fn sheet_bytes(rows:&[Attr])->Vec<u8>{
+    let mut v=vec![];
+    for a in rows {assert!(!a.written);v.extend(a.name.as_bytes());v.push(0);literal(&mut v,&a.value)}
+    v
+}
+pub(crate) fn extra(node:&Node,edited:&Node)->Vec<u8>{
+    if let (Node::Element{attrs:before,..},Node::Element{attrs,..})=(node,edited){
+        assert!(attrs.ends_with(before));
+        sheet_bytes(&attrs[..attrs.len()-before.len()])
+    }else{vec![]}
+}
+pub(crate) fn changes(w:&Wire,node:&Node,edited:&Node)->Vec<u8>{
+    fn visit(n:&Node,r:&Node,at:&mut impl Iterator<Item=u32>,v:&mut Vec<u8>,visible:bool){
+        let i=at.next().unwrap();
+        let visible=visible && !matches!(n,Node::Use{..}|Node::Section{..});
+        if visible && matches!(n,Node::Element{..}){
+            let b=extra(n,r);
+            v.extend(i.to_le_bytes());
+            v.extend(u32::try_from(b.len()).unwrap().to_le_bytes());
+            v.extend(b);
+        }
+        for (a,b) in n.child_lists().flatten().zip(r.child_lists().flatten()){visit(a,b,at,v,visible)}
+    }
+    let mut v=vec![];
+    visit(node,edited,&mut w.2.iter().copied(),&mut v,true);
+    v
+}
+pub(crate) fn native_bytes(original:&[Attr],rows:&[Attr])->Vec<u8>{
+    fn change(e:&Expr,v:&mut Vec<u8>){
+        match e{
+            Expr::Ternary(_,a,b,_)=>{v.push(b'?');change(a,v);change(b,v)}
+            Expr::Str(..)=>literal(v,e),
+            _=>v.push(b'='),
+        }
+    }
+    if rows.is_empty(){return vec![]}
+    let mut v=vec![];
+    let mut next=0;
+    for a in &rows[..rows.len()-4] {
+        v.extend(a.name.as_bytes());v.extend([0,b'r']);
+        if a.name=="margin-left"{
+            next+=original[next..].iter().position(|s|matches!(&*s.name,"margin-left"|"padding-left")&&s.value==a.value).unwrap()+1;
+        }
+        v.extend(u32::try_from(next-1).unwrap().to_le_bytes());
+        if a.name=="margin-left"{v.push(b'=')}else{change(&a.value,&mut v)}
+    }
+    v.extend(sheet_bytes(&rows[rows.len()-4..]));
+    v
+}
+pub(crate) fn box_bytes(before:&[Node],after:&[Node])->Vec<u8>{
+    if before.len()==after.len(){assert_eq!(before,after);return vec![]}
+    let i=before.iter().zip(after).position(|(a,b)|a!=b).unwrap();
+    let Node::Element{tag,children,attrs,..}=&after[i] else{unreachable!()};
+    let mut v=vec![];
+    v.extend(u32::try_from(i).unwrap().to_le_bytes());
+    v.extend(u32::try_from(i+children.len()-1).unwrap().to_le_bytes());
+    let mut count=0;
+    let mut title=vec![];
+    if let (Node::Element{attrs:a,..},Node::Element{attrs:b,..})=(&before[i],&children[0]){
+        let mut kept=b.len();
+        for (index,row) in a.iter().enumerate().rev(){
+            if kept>0 && b[kept-1]==*row {kept-=1}else{title.push(index)}
+        }
+        for index in title.into_iter().rev(){
+            v.extend(u32::try_from(index).unwrap().to_le_bytes());
+            count+=1;
+            assert_eq!(a[index],attrs[attrs.len()-a.iter().skip(index).filter(|x|attrs.contains(x)).count()]);
+        }
+        v.extend(u32::MAX.to_le_bytes());
+        v.extend(sheet_bytes(&b[..kept]));
+    }else{v.extend(u32::MAX.to_le_bytes())}
+    v.push(0);v.extend(tag.as_bytes());v.push(0);
+    for attr in &attrs[..attrs.len()-count]{
+        if attr.name=="ua:flex-grow"{v.extend(attr.name.as_bytes());v.extend([0,b'e',0])}
+        else{v.extend(sheet_bytes(std::slice::from_ref(attr)))}
+    }
+    v
+}
+pub(crate) fn arm_bytes(ex:&contract_syntax::Expanded,set:&std::collections::HashSet<(u32,u8)>)->Vec<u8>{
+    let mut left=set.clone();
+    let mut v=vec![];
+    for o in ex.owners.iter().chain(ex.requests.values().map(|(o,_)|o)){
+        if let contract_syntax::Owner::Arm{tag,arm}=*o{
+            if left.remove(&(tag,arm)){v.extend(format!("{tag:08x}{arm:02x}").as_bytes())}
+        }
+    }
+    assert!(left.is_empty());
+    v
+}
+pub(crate) fn style_bytes(streams:&[&[Attr]],result:Result<&str,&crate::LowerError>)->Vec<u8>{
+    match result{
+        Ok(s)=>s.as_bytes().to_vec(),
+        Err(e)=>{
+            assert_eq!(e.id,"lower-grouped-list");
+            for (index,attrs) in streams.iter().enumerate(){
+                if let Some(i)=attrs.iter().position(|a|a.span==e.span){
+                    let mut v=vec![b'E'+index as u8];
+                    v.extend((i as u32).to_le_bytes());
+                    v.extend(e.message.as_bytes());return v
+                }
+            }
+            panic!("missing error span")
+        }
+    }
+}
+pub(crate) fn split_bytes(attrs:&[Attr],answer:&(Vec<Attr>,Option<Vec<Attr>>))->Vec<u8>{
+    let Some(own)=&answer.1 else{return vec![]};
+    let mut kept=own.iter().peekable();
+    let mut rows=answer.0.iter().peekable();
+    let mut v=vec![];
+    for a in attrs{
+        if kept.next_if_eq(&a).is_some(){v.push(0)}
+        else if rows.next_if(|r|a.name==format!("ua:{}",r.name)&&a.span==r.span&&a.value==r.value).is_some(){v.push(2)}
+        else{v.push(1)}
+    }
+    assert!(kept.next().is_none()&&rows.next().is_none());
+    v
+}
+pub(crate) fn strip_bytes(nodes:&[Node],answer:&Option<Vec<Node>>)->Vec<u8>{
+    let Some(other)=answer else{return vec![]};
+    let mut v=vec![];
+    for (a,b) in Node::walk(nodes).zip(Node::walk(other)){
+        if let (Node::Element{attrs:a,..},Node::Element{attrs:b,..})=(a,b){
+            let mut kept=b.iter().peekable();
+            for attr in a {v.push(kept.next_if_eq(&attr).is_none() as u8)}
+            assert!(kept.next().is_none())
+        }
+    }
+    v
+}

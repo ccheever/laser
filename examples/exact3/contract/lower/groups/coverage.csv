@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/cells.rs,74,src,untouched,0,,
-contract/lower/src/disabled_look.rs,69,src,untouched,0,,
-contract/lower/src/grouped.rs,1500,src,partial,2,grouped.lsrk,Accessory only. computed_list sides longhands and section traversal pending.
-contract/lower/src/grouped/actions.rs,135,src,untouched,0,,
-contract/lower/src/grouped/cell.rs,337,src,untouched,0,,
-contract/lower/src/grouped/inputs.rs,86,src,untouched,0,,
+contract/lower/src/cells.rs,74,src,partial,1,cells.lsrk,Awaiting adapter and differential recheck.
+contract/lower/src/disabled_look.rs,69,src,partial,1,disabled.lsrk,Awaiting adapter and differential recheck.
+contract/lower/src/grouped.rs,1500,src,partial,1,grouped.lsrk,Style decisions marks owners and accessory. Pending sections rows computed_list sides and longhands.
+contract/lower/src/grouped/actions.rs,135,src,partial,1,actions.lsrk,Awaiting adapter and differential recheck.
+contract/lower/src/grouped/cell.rs,337,src,partial,1,cell.lsrk,Line ranges shapes and stray labels. Pending column and traversal.
+contract/lower/src/grouped/inputs.rs,86,src,partial,1,inputs.lsrk,Awaiting adapter and differential recheck.
 contract/lower/src/grouped/lines.rs,186,src,untouched,0,,
 contract/lower/src/grouped/messages.rs,220,src,untouched,0,,
-contract/lower/src/grouped/native.rs,93,src,untouched,0,,
+contract/lower/src/grouped/native.rs,93,src,partial,1,native.lsrk,Awaiting adapter and differential recheck.
 contract/lower/src/grouped/shadow.rs,191,src,untouched,0,,keyframes constant and motion pending
-contract/lower/src/grouped/title.rs,86,src,untouched,0,,
-contract/lower/src/grouped/value.rs,176,src,untouched,0,,
-contract/lower/src/row_look.rs,50,src,untouched,0,,
+contract/lower/src/grouped/title.rs,86,src,partial,1,title.lsrk,Awaiting adapter and differential recheck.
+contract/lower/src/grouped/value.rs,176,src,partial,1,value.lsrk,Awaiting adapter and differential recheck.
+contract/lower/src/row_look.rs,50,src,partial,1,row_look.lsrk,Awaiting adapter and differential recheck.

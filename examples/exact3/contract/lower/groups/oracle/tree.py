@@ -10,6 +10,10 @@ def stage():
         for p in (root/sub).iterdir():
             if p.name in ("target",".git","contract" if not sub else "lower"): continue
             q=target/p.name
+            if p.name=="Cargo.lock":
+                if q.is_symlink():q.unlink()
+                shutil.copyfile(p,q)
+                continue
             if not q.is_symlink() and not q.exists(): q.symlink_to(p)
     dst=overlay/"contract/lower"
     if dst.exists(): shutil.rmtree(dst)

@@ -1,0 +1,24 @@
+fn cl_g_replay(rows: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var p:u32=0
+  var dst:FixedArray[u8,4096]=fixed_new()
+  while p<rows.len:
+    let op=as_u32(rows[p])
+    let n=cl_g_word(x: rows, p: p+1)
+    let answer=cl_g_word(x: rows, p: p+5)
+    let size=cl_g_word(x: rows, p: p+9)
+    p+=13
+    let data=rows.tail(p).take(n)
+    let result=cl_groups_query(op:, x: data, edit dst: dst.as_mut_slice())
+    if result!=answer: return false
+    p+=n
+    if size>0 and not cl_same(a: dst.as_slice().take(size), b: rows.tail(p).take(size)): return false
+    p+=size
+  return true
+
+pub fn test_cl_groups_bad_input() -> bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,1]=fixed_new()
+  if cl_groups_query(op: 5, x: b"", edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
+  if cl_groups_query(op: 5, x: b"\x0a\x00\x00\x00\x0a\x00\x00\x00\x00\xff", edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
+  return cl_groups_query(op: 16, x: b"\x09\x00\x00\x00\x09\x00\x00\x00\x00", edit dst: dst.as_mut_slice())==CL_NONE

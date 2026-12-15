@@ -5,3 +5,148 @@ pub fn cl_grouped_accessory(apple: Slice[u8]) -> u32:
   if cl_same(a: apple, b: b"chevron.forward") or cl_same(a: apple, b: b"chevron.right"): return 1
   if cl_same(a: apple, b: b"checkmark"): return 2
   return 0
+
+const CL_GROUPED_MARK: Slice[u8]=b"ua:"
+const CL_GROUPED_STYLES: Slice[u8]=b"inset-grouped\x00grouped\x00plain\x00"
+
+pub fn cl_grouped_row_separator(x: Slice[u8], attrs: u32) -> bool:
+  return cl_g_has(x:, attrs:, key: b"ua:grouped-row-separator")
+
+pub fn cl_grouped_button_context(x: Slice[u8], attrs: u32) -> u32:
+  var j=cl_g_body(x:, p: attrs)
+  var index:u32=0
+  while j<cl_g_end(x:, p: attrs):
+    if cl_g_is(x:, p: j, s: b"ua:button-context") and cl_g_kind(x:, p: cl_g_first(x:, p: j))==12: return index
+    index+=1
+    j=cl_g_end(x:, p: j)
+  return CL_NONE
+
+pub fn cl_grouped_covers_viewport(x: Slice[u8], roots: u32) -> bool:
+  let attrs=cl_g_attrs(x:, node: cl_g_first(x:, p: roots))
+  if attrs==CL_NONE: return false
+  var i=cl_g_body(x:, p: attrs)
+  while i<cl_g_end(x:, p: attrs):
+    if cl_g_is(x:, p: i, s: b"viewport-fit") and cl_g_str(x:, p: cl_g_first(x:, p: i), s: b"cover"): return true
+    i=cl_g_end(x:, p: i)
+  return false
+
+// 0 caller, 1 discard, 2 retain with three prefix bytes removed.
+pub fn cl_grouped_split(x: Slice[u8], attrs: u32, edit dst: Slice[u8]) -> u32:
+  var j=cl_g_body(x:, p: attrs)
+  var pos:u32=0
+  var any=false
+  while j<cl_g_end(x:, p: attrs):
+    if pos>=dst.len: return CL_NONE
+    dst[pos]=0
+    if cl_g_prefix(x:, p: j, s: CL_GROUPED_MARK):
+      any=true
+      dst[pos]=2
+      if cl_g_is(x:, p: j, s: b"ua:button-context") or cl_g_is(x:, p: j, s: b"ua:grouped-row-separator") or cl_g_is(x:, p: j, s: CL_GROUPED_ACTION_MARK): dst[pos]=1
+    pos+=1
+    j=cl_g_end(x:, p: j)
+  if not any: return 0
+  return pos
+
+pub fn cl_grouped_unsheet(x: Slice[u8], children: u32, edit dst: Slice[u8]) -> u32:
+  var p=cl_g_body(x:, p: children)
+  var pos:u32=0
+  var any=false
+  while p<cl_g_end(x:, p: children):
+    if cl_g_kind(x:, p: p)==1:
+      let attrs=cl_g_first(x:, p:)
+      var j=cl_g_body(x:, p: attrs)
+      while j<cl_g_end(x:, p: attrs):
+        let strip=cl_g_prefix(x:, p: j, s: CL_GROUPED_MARK)
+        if strip: any=true
+        if pos>=dst.len: return CL_NONE
+        dst[pos]=as_u8(cl_g_yes(strip))
+        pos+=1
+        j=cl_g_end(x:, p: j)
+    p=cl_g_body(x:, p:)
+  if not any: return 0
+  return pos
+
+fn cl_g_error(x: Slice[u8], attrs, at: u32, edit dst: Slice[u8]) -> u32:
+  var index:u32=0
+  var j=cl_g_body(x:, p: attrs)
+  while j<at:
+    j=cl_g_end(x:, p: j)
+    index+=1
+  let pos=cl_put(edit dst:, pos: 0, part: b"E")
+  return cl_g_put(edit dst:, pos:, v: index)
+
+pub fn cl_grouped_check(x: Slice[u8], list: bool, attrs: u32, edit dst: Slice[u8]) -> u32:
+  let appearance=cl_g_find(x:, attrs:, key: b"appearance", last: true)
+  if list and appearance!=CL_NONE:
+    let e=cl_g_first(x:, p: appearance)
+    var pos=cl_g_error(x:, attrs:, at: appearance, edit dst:)
+    pos=cl_put(edit dst:, pos:, part: b"`appearance")
+    if cl_g_kind(x:, p: e)==12:
+      pos=cl_put(edit dst:, pos:, part: b"=\x22")
+      pos=cl_put(edit dst:, pos:, part: x.tail(e+9).take(cl_g_body(x:, p: e)-e-9))
+      pos=cl_put(edit dst:, pos:, part: b"\x22")
+    return cl_put(edit dst:, pos:, part: b"` on a `list`: a list's rows are chosen by `listStyle`, not `appearance`; write `listStyle=\x22none\x22` for rows of your own drawing, or `listStyle=\x22inset-grouped\x22` (`\x22grouped\x22`, `\x22plain\x22`) for a grouped list")
+  let named=cl_g_find(x:, attrs:, key: b"listStyle", last: true)
+  if named==CL_NONE: return 0
+  let e=cl_g_first(x:, p: named)
+  if not list:
+    let pos=cl_g_error(x:, attrs:, at: named, edit dst:)
+    return cl_put(edit dst:, pos:, part: b"`listStyle` chooses a `list`'s rows: write `list listStyle=\x22inset-grouped\x22`, `\x22grouped\x22`, `\x22plain\x22` or `\x22none\x22`")
+  if cl_g_kind(x:, p: e)!=12:
+    let pos=cl_g_error(x:, attrs:, at: named, edit dst:)
+    return cl_put(edit dst:, pos:, part: b"`listStyle` is a literal: the sheet Contract writes for the other hosts is chosen when the view compiles")
+  if cl_g_is(x:, p: e, s: b"none"): return 0
+  var j=cl_g_body(x:, p: attrs)
+  while j<cl_g_end(x:, p: attrs):
+    if cl_g_is(x:, p: j, s: b"virtualized") and cl_g_kind(x:, p: cl_g_first(x:, p: j))!=14:
+      let pos=cl_g_error(x:, attrs:, at: j, edit dst:)
+      return cl_put(edit dst:, pos:, part: b"a grouped list builds every row (a settings screen, not a feed); it is never `virtualized`")
+    j=cl_g_end(x:, p: j)
+  let text=x.tail(e+9).take(cl_g_body(x:, p: e)-e-9)
+  if cl_g_member(x:, p: e, names: CL_GROUPED_STYLES): return cl_put(edit dst:, pos: 0, part: text)
+  var pos=cl_g_error(x:, attrs:, at: named, edit dst:)
+  pos=cl_put(edit dst:, pos:, part: b"`listStyle=\x22")
+  pos=cl_put(edit dst:, pos:, part: text)
+  return cl_put(edit dst:, pos:, part: b"\x22` is not a list style; styles: inset-grouped, grouped, plain, or `none` for rows of your own drawing")
+
+// Request the second arm only for a grouped first arm.
+pub fn cl_grouped_choice(x: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let attrs=cl_g_first(x:, p: 0)
+  let own=cl_g_has(x:, attrs:, key: b"listStyle")
+  var a=cl_g_end(x:, p: attrs)
+  if own: a=attrs
+  let n=cl_grouped_check(x:, list: true, attrs: a, edit dst:)
+  if n==0 or n==CL_NONE: return n
+  if dst[0]==69:
+    if not own: dst[0]=70
+    return n
+  if own: return cl_put(edit dst:, pos: 0, part: b"Y")
+  let style=dst[0]
+  let m=cl_grouped_check(x:, list: true, attrs: cl_g_end(x:, p: a), edit dst:)
+  if m==0 or m==CL_NONE: return m
+  if dst[0]==69:
+    dst[0]=71
+    return m
+  if dst[0]!=style: return 0
+  return cl_put(edit dst:, pos: 0, part: b"Y")
+
+pub fn cl_grouped_declaration_arms(x: Slice[u8], edit dst: Slice[u8]) -> u32:
+  var pos:u32=0
+  var i=cl_g_body(x:, p: 0)
+  while i<x.len:
+    if cl_g_kind(x:, p: i)==29:
+      let pair=x.tail(i+9).take(cl_g_body(x:, p: i)-i-9)
+      var j:u32=0
+      if pair.len!=10: return CL_NONE-1
+      // Pairs are fixed-width hexadecimal records. Compare the entire key.
+      var found=false
+      while j<pos:
+        if dst.eq_at(j,pair):
+          found=true
+          break
+        j+=10
+      if not found:
+        pos=cl_put(edit dst:, pos:, part: pair)
+        if pos==CL_NONE: return CL_NONE
+    i=cl_g_end(x:, p: i)
+  return pos

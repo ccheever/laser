@@ -1,0 +1,14 @@
+from pathlib import Path
+import sys,os,subprocess,csv
+src=Path(__file__).resolve().parents[1]
+work=Path(os.environ['CARGO_TARGET_DIR'])/'lower_groups'/'samples'
+work.mkdir(exist_ok=True,parents=True)
+os.environ.update(TMPDIR=str(work),CG_LEAD=str(src.parent))
+cmd='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/check.py probe'
+for file in sys.argv[1:] or (src/'sources.txt').read_text().splitlines():
+    output=work/(file+'.tsv')
+    output.unlink(missing_ok=True)
+    p=subprocess.run(['kmutate',file,'--root','.', '--seed','371','--max','2','--out',str(output),'--run',cmd],cwd=src,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    print(file,p.returncode,p.stdout[-500:],flush=True)
+    if not output.exists():sys.exit('No report')
+    print(output.read_text(),flush=True)

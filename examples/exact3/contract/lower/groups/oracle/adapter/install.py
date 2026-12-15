@@ -1,0 +1,125 @@
+from pathlib import Path
+import shutil,re,os,hashlib
+here=Path(__file__).parent
+# Each entry is the projection, its reference answer and the ABI conversion.
+entries={}
+def add(module,name,op,project,expected,decode,kind='scalar'):
+    entries[(module,name)]=(str(op),project,expected,decode,kind)
+def pred(module,name,op,project):
+    add(module,name,op,project,'answer as u32','v==1')
+pred('cells','sectioned',1,'w.nodes(children);')
+pred('cells','rows','if grouped {3}else{2}','w.element(tag,attrs,children);')
+pred('row_look','look',4,'w.leaf(11,&a.name);')
+add('row_look','yielded',5,'w.node(node);',
+    '''match &answer {Some(Node::Element {attrs:kept,..})=>{
+    let Node::Element{attrs,..}=node else{unreachable!()};
+    let mut b=vec![b'Y'];b.extend(selected(attrs,kept));b},_=>vec![]}''',
+    '''if v.is_empty(){None}else{
+    let mut result=node.clone();
+    let Node::Element{attrs,..}=&mut result else{unreachable!()};
+    *attrs=ids(&v[1..]).map(|i|attrs[i].clone()).collect();
+    Some(result)}''','bytes')
+pred('disabled_look','styled',6,'w.attrs(attrs);')
+add('disabled_look','free_reads',7,'w.scope(e,bound);','reads(&w,&out[start..])',
+    'out.extend(strings(&v));','bytes')
+
+def install(lower,harvest=False):
+    lower=Path(lower)
+    if (lower/'src').is_dir():lower=lower/'src'
+    mod=(here/'projection.rs').read_text()+(here.parent/'record.rs' if harvest else here/'forward.rs').read_text()
+    (lower/'group_bridge.rs').write_text('#![allow(dead_code,unused_imports)]\n'+mod)
+    with (lower/'lib.rs').open('a') as f:f.write('\nmod group_bridge;\n')
+    g=lower/'grouped.rs'
+    g.write_text(g.read_text().replace("fn symbol<'a>", "pub(crate) fn symbol<'a>"))
+    for (module,name),(op,projection,expected,decode,kind) in entries.items():
+        path=lower/(module+'.rs')
+        text=path.read_text()
+        m=re.search(r'\bfn '+name+r'\b[^\{]*\{',text)
+        assert m,(module,name)
+        end=text.index('\n}',m.end())
+        body=text[m.end():end]
+        call='use crate::group_bridge::*;let mut w=Wire::default();'+projection+'let op='+op+';'
+        if module=='cells' and name=='rows':
+            if harvest:
+                call='use crate::group_bridge::*;let mut w=Wire::default();let op=if grouped{3}else{2};if tag=="list" && !grouped{w.element(tag,attrs,children)}else{w.element(tag,&[],&[])}'
+            else:
+                call='use crate::group_bridge::*;let mut w=Wire::default();let op=if grouped{3}else{2};w.element(tag,&[],&[]);if scalar(op,&w)==0{return false}w.0.clear();w.element(tag,attrs,children);'
+        if harvest:
+            if name=='free_reads':call+='let start=out.len();'
+            call+='let answer=(||{'+body+'})();'
+            if kind=='scalar':call+='capture(op,&w,'+expected+',&[]);'
+            else:call+='let output:Vec<u8>='+expected+';capture(op,&w,output.len().try_into().unwrap(),&output);'
+            call+='answer'
+        else:call+='let v='+kind+'(op,&w);'+decode
+        path.write_text(text[:m.end()]+'\n'+call+text[end:])
+    if harvest:
+        shutil.copyfile(here.parent/'cases.rs',lower/'grouped/group_cases.rs')
+        with (lower/'grouped.rs').open('a') as f:f.write('\n#[cfg(test)] mod group_cases;\n')
+def link(work,overlay):
+    root=overlay/'contract/lower'
+    ffi=root/'cl_ffi'
+    ffi.mkdir()
+    version='0.1.0-k'+hashlib.sha256((work/'libgroups.a').read_bytes()).hexdigest()
+    (ffi/'Cargo.toml').write_text(f'[package]\nname="cl-ffi"\nversion="{version}"\nedition="2024"\n[lib]\npath="groups.rs"\n')
+    (ffi/'build.rs').write_text('''fn main(){
+        println!("cargo:rustc-link-search=native={}",std::env::var("CG_LIB").unwrap());
+        println!("cargo:rustc-link-lib=static=groups");
+        println!("cargo:rerun-if-env-changed=CG_LIB");
+        println!("cargo:rerun-if-changed={}/libgroups.a",std::env::var("CG_LIB").unwrap());
+    }''')
+    shutil.copyfile(work/'abi/groups.rs',ffi/'groups.rs')
+    with (root/'Cargo.toml').open('a') as f:f.write('\n[dependencies.cl-ffi]\npath="cl_ffi"\n')
+    lock=overlay/'Cargo.lock'
+    assert not lock.is_symlink()
+    s=lock.read_text()
+    pos=s.index('dependencies = [',s.index('name = "contract-lower"'))+len('dependencies = [')
+    lock.write_text(s[:pos]+'\n "cl-ffi",'+s[pos:]+'\n[[package]]\nname = "cl-ffi"\nversion = "'+version+'"\n')
+    os.environ['CG_LIB']=str(work)
+pred('grouped/inputs','column_row',8,'w.element(tag,attrs,&[]);')
+add('grouped/inputs','input_type',9,'w.node(node);','answer.as_ref().map_or(vec![],|s|[b"Y".as_slice(),s.as_bytes()].concat())','(!v.is_empty()).then(||String::from_utf8(v[1..].to_vec()).unwrap())','bytes')
+pred('grouped/inputs','switch',10,'w.node(node);')
+pred('grouped/inputs','hidden',11,'w.node(node);')
+pred('grouped/inputs','text_field',12,'w.node(node);')
+for index,name,expr in [(13,'field_kind','w.node(node);'),(14,'field_beside_label','w.nodes(children);')]:
+    add('grouped/inputs',name,index,expr,'answer.map_or(0,|x|x as u32+1)','match v {0=>None,1=>Some(Field::Text),2=>Some(Field::Picker),_=>unreachable!()}')
+pred('grouped/native','margins_said',15,'w.attrs(attrs);')
+add('grouped/native','native_row','16+margins as u32','w.leaf(0,"");','sheet_bytes(&answer)','decode_sheet(&v,span,&[])','bytes')
+add('grouped/native','native_rows','18+margins as u32','w.attrs(sheet);let original=sheet.clone();','native_bytes(&original,sheet)','if let Some(a)=original.first(){*sheet=crate::group_bridge::decode_sheet(&v,a.span,&original)}','bytes')
+add('grouped/title','title_button',20,'w.roles(cx,children);w.nodes(children);','answer.map_or(u32::MAX,|i|i.try_into().unwrap())','(v!=u32::MAX).then_some(v as usize)')
+add('grouped/title','title_face',21,'w.node(node);','extra(node,&answer)','prepend(node,&v)','bytes')
+add('grouped/actions','said',22,'w.attrs(attrs);','answer.map_or(0,|x|x as u32+1)','match v {0=>None,1=>Some(false),2=>Some(true),_=>unreachable!()}')
+pred('grouped/actions','action_cell',23,'w.roles(cx,children);w.nodes(children);')
+add('grouped/actions','disclosure',24,'w.roles(cx,std::slice::from_ref(node));w.node(node);','changes(&w,node,&answer)','patch(&w,node,&v)','bytes')
+add('grouped/actions','mark','25+2*button as u32+acting as u32','w.leaf(0,"");','sheet_bytes(answer.as_slice())','decode_sheet(&v,span,&[]).pop()','bytes')
+pred('grouped/cell','lines',29,'w.nodes(nodes);')
+pred('grouped/cell','text_stack',30,'w.roles(cx,children);w.nodes(children);')
+pred('grouped/cell','standard',31,'w.roles(cx,children);w.nodes(children);')
+pred('grouped/cell','one_line',32,'w.node(node);')
+pred('grouped/cell','stacks',33,'w.node(node);')
+add('grouped/cell','stray_label',34,'w.node(node);','''answer.as_ref().map_or(vec![],|s|{
+let i=Node::walk(std::slice::from_ref(node)).position(|n|matches!(n,Node::Element{tag,span,..} if *tag==s.tag && *span==s.span)).unwrap();
+let k:u32=match s.flow{None=>0,Some("if")=>2,Some("match")=>3,Some("for")=>5,Some("let")=>6,Some("with style")=>7,_=>unreachable!()};
+[w.2[i].to_le_bytes(),k.to_le_bytes()].concat()})''','''if v.is_empty(){None}else{
+let mut fields=ids(&v);let p=fields.next().unwrap();
+let i=w.2.iter().position(|j|*j as usize==p).unwrap();
+let Node::Element{tag,span,..}=Node::walk(std::slice::from_ref(node)).nth(i).unwrap() else{unreachable!()};
+Some(Stray{tag:tag.clone(),span:*span,flow:match fields.next().unwrap(){0=>None,2=>Some("if"),3=>Some("match"),5=>Some("for"),6=>Some("let"),7=>Some("with style"),_=>unreachable!()}})}''','bytes')
+add('grouped/cell','text_lines',35,'w.nodes(nodes);','answer.map_or(vec![],|(a,b)|[u32::try_from(a).unwrap().to_le_bytes(),u32::try_from(b).unwrap().to_le_bytes()].concat())','if v.is_empty(){None}else{let mut fields=ids(&v);Some((fields.next().unwrap(),fields.next().unwrap()))}','bytes')
+pred('grouped/value','sized',36,'w.node(node);')
+pred('grouped/value','grows',37,'w.node(node);')
+add('grouped/value','boxed','38+2*swiped as u32+lines as u32','''let root=w.start(0,"");w.nodes(children);w.nodes(&parts);
+let list=w.start(0,"");
+for (a,b) in counts {
+let p=w.start(0,"");
+for n in [a,b] {match n {Count::Known(i)=>w.leaf(27,&i.to_string()),Count::Cond(..)=>w.leaf(28,"")}}
+w.end(p);}
+w.end(list);w.end(root);let snapshot=parts.clone();''',
+'box_bytes(&snapshot,&answer)','apply_box(parts,&v,grow,span)','bytes')
+pred('grouped','row_separator',42,'w.attrs(attrs);')
+add('grouped','button_context',43,'w.attrs(attrs);','answer.map_or(u32::MAX,|s|attrs.iter().position(|a|a.name==BUTTON_CONTEXT&&matches!(&a.value,Expr::Str(t,_) if t==s)).unwrap() as u32)','if v==u32::MAX{None}else{let Expr::Str(t,_)=&attrs[v as usize].value else{unreachable!()};Some(t)}')
+pred('grouped','covers_viewport',44,'''let p=w.start(0,"");if let Some(first)=roots.first(){if let Node::Element{tag,attrs,..}=first{w.element(tag,attrs,&[])}else{w.leaf(10,"")}}w.end(p);''')
+add('grouped','split',45,'w.attrs(attrs);','split_bytes(attrs,&answer)','apply_split(attrs,&v)','bytes')
+add('grouped','unsheet',46,'w.nodes(children);','strip_bytes(children,&answer)','apply_strip(children,&v)','bytes')
+add('grouped','style',47,'w.element(tag,attrs,&[]);','style_bytes(&[attrs],answer.as_ref().map(|s|s.unwrap_or("")))','style_result(&[attrs],&v).map(|s|if s.is_empty(){None}else{Some(*STYLES.iter().find(|t|**t==s).unwrap())})','bytes')
+add('grouped','grouped_choice',48,'let p=w.start(0,"");for list in [attrs,a,b]{w.attrs(list)}w.end(p);','style_bytes(&[attrs,a,b],answer.as_ref().map(|s|if *s{"Y"}else{""}))','style_result(&[attrs,a,b],&v).map(|s|s=="Y")','bytes')
+add('grouped','declaration_arms',49,'''let p=w.start(0,"");for o in ex.owners.iter().chain(ex.requests.values().map(|(o,_)|o)){match o{Owner::Arm{tag,arm}=>w.leaf(29,&format!("{tag:08x}{arm:02x}")),Owner::Root=>w.leaf(30,""),Owner::Instance=>w.leaf(31,"")}}w.end(p);''','arm_bytes(ex,&answer)','v.chunks(10).map(|b|{let t=std::str::from_utf8(b).unwrap();(u32::from_str_radix(&t[..8],16).unwrap(),u8::from_str_radix(&t[8..],16).unwrap())}).collect()','bytes')
