@@ -16,3 +16,7 @@ if field==1:	if field==2:
 if field==3:	if field==4:
 rest=rest>>7	rest=rest>>1
 if extra>dst.len-p:	if extra>=dst.len-p:
+while rest>=128	while rest>128
+index[h+4]	index[h+5]
+marker==3 or marker==44	marker==3
+!=0 and count!=0	!=0

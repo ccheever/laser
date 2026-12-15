@@ -180,5 +180,129 @@ fn main() {
         valid += usize::from(u.is_ok());
         calls += 1;
     }
+    // Also cross the full audited scalar interval with the affected tailorings.
+    let chinese = [
+        "zh",
+        "zh-Hant",
+        "zh-u-co-stroke",
+        "zh-u-co-zhuyin",
+        "zh-u-co-unihan",
+        "yue",
+    ];
+    let mut wider = 0;
+    let mut check = |tag: &str, a: &str, b: &str, strength: usize, numeric: bool| {
+        use CollatorSensitivity::*;
+        use port::CollatorSensitivity as S;
+        let opt = CollatorOptions {
+            sensitivity: [Base, Accent, Case, Variant][strength],
+            numeric,
+        };
+        let pk = port::CollatorOptions {
+            sensitivity: [S::Base, S::Accent, S::Case, S::Variant][strength],
+            numeric,
+        };
+        let u = r.compare(tag, &opt, a, b);
+        let v = k.compare(tag, &pk, a, b);
+        assert_eq!(
+            (&u, r.cache_len(), r.formatter_builds()),
+            (&v, k.cache_len(), k.formatter_builds()),
+            "wide {wider} {tag:?} {opt:?} {a:?} {b:?}"
+        );
+        valid += usize::from(u.is_ok());
+        wider += 1;
+    };
+    for tag in chinese {
+        for cp in 0x20..0x3100 {
+            let a = char::from_u32(cp).unwrap().to_string();
+            for mark in ['\u{31c}', '\u{301}', '\u{323}'] {
+                check(tag, &a, &format!("{a}{mark}"), 3, false);
+            }
+        }
+    }
+    let locales = [
+        "zh",
+        "zh-Hant",
+        "yue",
+        "zh-u-co-stroke",
+        "zh-u-co-zhuyin",
+        "zh-u-co-unihan",
+        "fr-CA",
+        "fr",
+        "en",
+        "und",
+        "vi",
+        "de",
+        "sv",
+        "es-u-co-trad",
+        "da",
+        "lt",
+        "tr",
+        "ja",
+        "th",
+        "ko",
+        "hu",
+        "cs",
+        "ar",
+        "he",
+    ];
+    let ranges = [
+        (0, 0x100),
+        (0x300, 0x70),
+        (0x350, 0x20),
+        (0x1e00, 256),
+        (0x1ebe, 4),
+        (0x1ab0, 80),
+        (0x1dc0, 64),
+        (0xfe00, 48),
+        (0x90, 16),
+        (0x1100, 256),
+        (0x3000, 256),
+        (0x4000, 0x6000),
+        (0x2000, 256),
+        (0xfb00, 256),
+        (0x1f300, 1024),
+        (0x590, 112),
+        (0x900, 128),
+        (0x600, 256),
+        (0x10000, 0x100000),
+        (0xac00, 11172),
+        (0x1b00, 128),
+        (0x100, 256),
+        (0x370, 240),
+        (0x400, 256),
+    ];
+    let mut random = 0xfab1ec011a7e5u64;
+    let mut pick = |limit: u32| {
+        random ^= random << 13;
+        random ^= random >> 7;
+        random ^= random << 17;
+        (random >> 16) as u32 % limit
+    };
+    for i in 0..1_000_000 {
+        let tag = locales[pick(locales.len() as u32) as usize];
+        let mut a = String::new();
+        let mut b = String::new();
+        for j in 0..3 {
+            let count = pick(7);
+            for _ in 0..count {
+                let (base, n) = ranges[pick(ranges.len() as u32) as usize];
+                let c = char::from_u32(base + pick(n)).unwrap();
+                if j < 2 {
+                    a.push(c)
+                }
+                if j != 1 {
+                    b.push(c)
+                }
+            }
+        }
+        if i % 2 == 0 {
+            b.clone_from(&a);
+            for _ in 0..=pick(3) {
+                b.push(char::from_u32(768 + pick(112)).unwrap())
+            }
+        }
+        check(tag, &a, &b, pick(4) as usize, pick(2) != 0);
+    }
+    calls += wider;
     println!("compare {calls} {valid}");
 }

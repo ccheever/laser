@@ -21,15 +21,6 @@ pub fn test_jp_storage() -> bool:
 	return true
 
 @export_abi
-pub fn test_jp_filters() -> bool:
-	var keep: FixedArray[u8, 545]=fixed_new()
-	if not jp_enabled(coll: true, calendar: 0, marker: 55): return false
-	if not jp_keep(coll: false, all: false, marker: 3, locale: 1, keep: keep.as_slice()): return false
-	if not jp_keep(coll: false, all: false, marker: 44, locale: 1, keep: keep.as_slice()): return false
-	if jp_keep(coll: true, all: false, marker: 3, locale: 1, keep: keep.as_slice()): return false
-	return jp_keep(coll: true, all: false, marker: 1, locale: 0, keep: keep.as_slice())
-
-@export_abi
 pub fn test_jp_bitmap() -> bool:
 	facets no_gc, fuel
 	var keep: FixedArray[u8, 545]=fixed_new()

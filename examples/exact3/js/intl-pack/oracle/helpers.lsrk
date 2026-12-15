@@ -33,3 +33,22 @@ fn jp_check_payload(raw, want: Slice[u8]) -> bool:
 	for i in 0..<want.len:
 		if buf[320-want.len+i]!=want[i]: return false
 	return jp_inner(bank: raw, begin: 0, end: raw.len, pos: 321-want.len, edit dst: buf.as_mut_slice())==0
+
+@export_abi
+pub fn test_jp_filters() -> bool:
+	var keep: FixedArray[u8, 545]=fixed_new()
+	if not jp_enabled(coll: true, calendar: 0, marker: 55): return false
+	if not jp_keep(coll: false, all: false, marker: 3, locale: 1, keep: keep.as_slice()): return false
+	if not jp_keep(coll: false, all: false, marker: 44, locale: 1, keep: keep.as_slice()): return false
+	if jp_keep(coll: true, all: false, marker: 3, locale: 1, keep: keep.as_slice()): return false
+	return jp_keep(coll: true, all: false, marker: 1, locale: 0, keep: keep.as_slice())
+
+@export_abi
+pub fn test_jp_pack_marker() -> bool:
+	facets no_gc, fuel
+	let marker=b"\x04\x03\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x80\x00\x00\x00\x00\x00\x00\x00"
+	var buf: FixedArray[u8, 16]=fixed_new()
+	if jp_marker(edit dst: buf.as_mut_slice(), pos: 0, index: marker, h: 0, count: 0)!=7: return false
+	if buf[4]!=0 or buf[5]!=1 or buf[6]!=0: return false
+	if jp_marker(edit dst: buf.as_mut_slice(), pos: 0, index: marker, h: 0, count: 1)!=9: return false
+	return buf[4]==1 and buf[5]==128 and buf[6]==1 and buf[7]==1 and buf[8]==1

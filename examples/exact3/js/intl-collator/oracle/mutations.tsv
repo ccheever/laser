@@ -4,7 +4,7 @@ JC_CAP: u32=64	JC_CAP: u32=63
 if has>1	if has>2
 if state[2]==JC_CAP: room	if state[2]>JC_CAP: room
 numeric and jc_digit	not numeric and jc_digit
-unit=chars[start+consumed]	unit=0
+unit=chars[index]	unit=0
 let levels=strength+1	let levels=strength
 if left<right: return 1	if left<right: return 3
 if v<65536	if v<33554432
@@ -16,3 +16,10 @@ if keywords and size==8	if keywords and size==9
 if kind>1 or index.len%2!=0 or data.len%4!=0:	if kind>1 or data.len%4!=0:
 Deserialize (marker:	Deserialize (Marker:
 if flag>1: return 4	if flag>2: return 4
+(n/4572)%251	(n/4572)%250
+end-i>254: end=i+254	end-i>253: end=i+253
+rank>blocked	rank>=blocked
+for j in 0..<63:	for j in 0..<62:
+value<10234	value<10235
+(test>>32)>(best>>32)	(test>>32)>=(best>>32)
+if (v&1024)==0: return best	return best

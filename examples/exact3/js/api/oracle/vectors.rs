@@ -122,6 +122,8 @@ fn extra() {
     let mut cases = vec![
         vec![],
         vec![255, 255],
+        vec![7, 0, 0, 0, 0],
+        vec![6, 1, 0, 0, 0, 8, 0, 0, 0, 0],
         vec![6],
         vec![3],
         v.clone(),
