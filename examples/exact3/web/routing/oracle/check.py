@@ -33,7 +33,12 @@ def stage_k():
     for name in sorted(Path('.').glob('*.lsrk')):
         for line in name.read_text().splitlines():
             (imports if line.startswith('from ') else lines).append(line)
-    k = w/'webrouting.lsrk'
+    groups={}
+    for line in imports:
+        module,names=line.split(' import ')
+        groups.setdefault(module,[]).extend(names.split(', '))
+    imports=[module+' import '+', '.join(names) for module,names in groups.items()]
+    k = w/'webrouting.lsrk' 
     k.write_text('\n'.join(imports+lines)+'\n')
     return k
 

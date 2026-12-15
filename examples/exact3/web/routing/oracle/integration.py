@@ -12,16 +12,20 @@ def prepare(w,rust,run):
     tree=w/'linked'
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    (tree/'target').mkdir(exist_ok=True)
     out=tree/'web/src'
     src=rust/'web/src'
     lib=(src/'lib.rs').read_text().replace('mod activation_cache;', 'extern crate routing_abi;\nmod activation_cache;')
+    # Keep the original source available for include_str! source contract tests.
+    lib=lib.replace('pub(crate) mod routes;', '#[path="routing_linked.rs"]\npub(crate) mod routes;')
+    shutil.copy(src/'routes.rs',out/'routes.rs')
     (out/'lib.rs').write_text(lib)
     build=(rust/'web/build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}", env!("WEB_ROUTING_DIR"));
     println!("cargo:rerun-if-changed={}/librouting_abi.rlib", env!("WEB_ROUTING_DIR"));''')
     (tree/'web/build.rs').write_text(build)
-    for file,functions in [('routes',['select_template','checked_route_hooks']),
-        ('route_requests',['attach_launch','startup_activation','wire_transport','launch_template','transport_with_headers','startup_carrier'])]:
+    for file,functions in [('routes',['select_template','checked_route_hooks','session_template','development','pane_attr','call','parameter_prelude','href','is_path_href','navigation_helpers']),
+        ('route_requests',['attach_launch','startup_activation','wire_transport','launch_template','transport_with_headers','startup_carrier','decide','at','on_route','js','js_for_kind','own_params','initial_read','document','entry_matches'])]:
         body=(src/(file+'.rs')).read_text()
         body=body.replace('#[allow(clippy::too_many_arguments)]\n','')
         for name in functions:
@@ -29,6 +33,18 @@ def prepare(w,rust,run):
         body=body.replace('(self.startup || self.keyed) && !self.mutations','k::web_routing_decode(flags(self)).unwrap()==1')
         a='requests' if file=='route_requests' else 'routes'
         body+='\nuse crate::routing_abi as k;\n'+Path('oracle/adapter',a+'.rs').read_text()
+        if file=='route_requests':
+            body+=Path('oracle/adapter/terms.rs').read_text()+Path('oracle/adapter/launch.rs').read_text()
+        if file=='routes':
+            body=body[:body.index('    let root = format!("r.querySelector')]+body[body.index('    let frames ='):body.index('    let pane = match frames')]+body[body.index('    let overlay = plan.nodes'):]
+            body=re.sub(r'item.then\(\|\| format!.*','item.then_some(id as u32)',body)
+            start=body.index('    if !plan.nodes.iter().any(|node| entry_frame')
+            end=body.index('\n}',start)+2
+            body=body[:start]+Path('oracle/adapter/session.rs').read_text()+body[end:]
+            for name in 'input expanded joined_fact enabled stateful activated repeat_page_gates wrap_direct_handlers commit_blurs visit_state visit_runtime varies lowered_inputs'.split():
+                body=replace_function(body,name)
+            body+=Path('oracle/adapter/facts.rs').read_text()
+            file='routing_linked' 
         (out/(file+'.rs')).write_text(body)
     run('rustc','--edition=2021','--crate-name','routing_abi','--crate-type=rlib','-O',
         'oracle/adapter/lib.rs','-L',w,'-lstatic=webrouting','-o',w/'librouting_abi.rlib',
@@ -41,12 +57,15 @@ def integrate(w,rust,run,stage,clean,full):
     trace.write_text('')
     env=dict(os.environ,WEB_ROUTING_DIR=str(w),WEB_ROUTING_TRACE=str(trace),
              CARGO_PROFILE_TEST_DEBUG='0',CARGO_TARGET_DIR=str(w/'linked-target'),RUST_TEST_THREADS='2')
-    base=['cargo','test','--offline','--locked','--no-fail-fast','-p']
+    env['NODE_OPTIONS']='--require="'+str(Path("oracle/tempdir.cjs").resolve())+'"'
+    base=['cargo' ,'test','--offline','--locked','--no-fail-fast','-p']
     if platform.system()=='Darwin':
         base=['sandbox-exec','-p','(version 1)(allow default)(deny network*)']+base
     cmds=[('routing',['exact-static-web','--lib','--','routes::','route_tests::']),
           ('requests',['exact-static-web','--test','route_requests','--test','routed_items','--','--include-ignored']),
           ('cold',['exact-static-web','--lib','--','--ignored','cold_transport_selection']),
+          ('walk',['exact-static-web','--lib','--','--ignored','route_publication_walk']),
+          ('shell',['exact-static-web','--lib','--','--ignored','route_shell_builds_one_document_per_pattern']),
           ('dependent',['exact-web-routes-check'])]
     if full:
         cmds.append(('web',['exact-static-web']))
@@ -56,6 +75,12 @@ def integrate(w,rust,run,stage,clean,full):
         print('running',key,flush=True)
         stage['commands'].append(' '.join(cmd))
         trace.write_text('')
+        if key=='requests':
+            site=w/'linked-site'
+            if site.exists(): shutil.rmtree(site)
+            env['EXACT_ROUTE_REQUESTS_OUT']=str(site)
+        else:
+            env.pop('EXACT_ROUTE_REQUESTS_OUT',None)
         log=w/(key+'.log')
         with log.open('w') as f:
             code=subprocess.run(cmd,cwd=tree,env=env,stdout=f,stderr=subprocess.STDOUT).returncode

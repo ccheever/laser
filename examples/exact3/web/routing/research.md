@@ -46,3 +46,41 @@ An internal 4 KiB carrier workspace covers the pinned variants.
 [inferred] Measure the whole publication before tuning copies. The local
 byte writer cost is unresolved. Retain the reference, and keep the
 language unchanged. Review seats remain open.
+
+## Gates, session selection and launch
+
+[observed] K borrows postorder words, interns equal subterms and holds
+conditions on an explicit evaluation stack. A negation flips the way a
+branch holds a condition. The route fold precedes that walk. Script
+printing uses base snapshot 006 for JSON escaping and number display.
+The inline script escapes follow the same order as sanitize. The first
+parameter table follows the separate hash and equality checks in the
+layout graph example. The adapter encodes plan fields and nested terms.
+It supplies typed objects for non-scalar fallback literals via debug text,
+which does not prove structural equality of arbitrary values. Record
+fields are interned by the adapter. K has no retained Rust references.
+
+[observed] The session has two phases. History supplies scroll bytes
+before the first, then finishes retention before the second. A shrinking
+choice pass uses one private buffer. The scratch adapter still scans
+plan instructions and nodes. The original routes.rs stays available to
+the source-contract test through include_str! and the linked body is
+routing_linked.rs. The source inspection alone says nothing about the
+K implementation. The linked suite reached both phases 61 times in
+the 41 active routing tests. All three ignored routed-item tests passed
+when explicitly selected. The separate cold-start test also passed.
+
+[observed] Launch K selects resources by gate, page and guard, checks
+fetch support, orders origins, builds formatter and source tables and
+writes both results. Sibling calls remain in the adapter. The first
+published comparison after this step matched the complete 505-file
+request fixture matrix, including filenames and bytes. The raw and
+Brotli limits failed at the same ten observations on the reference.
+This is publication evidence on one corpus. It cannot establish a
+whole-file replacement or promise equal error messages.
+
+[inferred] The current bridge pays for repeated string tables, complete
+text validation and whole-script copies. Keep Rust. Measure the
+integrated path independently of the selector microbenchmark before
+considering any cost claim. Prefer a reusable cursor helper and explicit
+loops to adding language syntax. No independent review was permitted.
