@@ -246,7 +246,8 @@ pub fn cut_lines_with_baselines(lines:&[LineRecord],from:U,to:U,dy:U)->(Vec<Line
         for g in &mut line.glyphs{g.position.y=shifted(g.position.y);}
         for t in &mut line.text_ranges{t.position.y=shifted(t.position.y);}
         for a in &mut line.atomics{a.bounds.y=shifted(a.bounds.y);}
-        b.first.get_or_insert(u(d[6]));b.last=Some(u(d[6]));result.push(line);
+        let pair=drive(form(&[29,b.first.is_some() as u32,w(b.first.unwrap_or(Z)),d[6]]));
+        b.first=Some(u(pair[0]));b.last=Some(u(pair[1]));result.push(line);
     }
     (result,b)
 }

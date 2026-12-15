@@ -27,9 +27,7 @@ pub fn lb_line_put(node,generation,x,y: u32,edit t: Slice[u32]) -> u32:
 		return 0
 	let n=t[0]
 	if n>=(t.len-258)/5:
-		if n>=858993407: return 0xffffffff
-		if n>429496703: return 4294967293
-		return 258+5*(n*2+1)
+		return lb_line_index_grow(n:)
 	let b=lb_line_bucket(node:,generation:)
 	let at=258+n*5
 	t[at]=t[b]
@@ -138,3 +136,8 @@ fn lb_line_atomic(r: Slice[u8],edit d: Slice[u32]) -> void:
 		top=lu_add(a: top,b: shift.y)
 	d[3]=as_u32(left)
 	d[4]=as_u32(top)
+
+fn lb_line_index_grow(n: u32) -> u32:
+	if n>=858993407: return 0xffffffff
+	if n>429496703: return 4294967293
+	return 258+5*(n*2+1)

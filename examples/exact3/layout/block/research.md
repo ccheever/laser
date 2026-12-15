@@ -755,3 +755,12 @@ inverted extents. The seven publication sizes include zero, one, both
 sides of a chunk boundary and a three-chunk gather. Nine assigned
 non-text cases have no line requests. The group also checks the real
 Metrics calls of those tests against the geometry recording.
+
+The line mutation pass seeded 40 faults in each of placement, columns,
+output, pending and wire. The first run refused 166 of 200. Replaying
+survivors after adding probes for stale loans, unboxed and boxed bidi
+levels, unequal glyph and range lengths, invisible point effects,
+relocation and publication phases left three equivalent changes
+documented in lines/mutation-survivors.tsv. The six native skips
+exercise the record selector, partial and final hashes, node insert
+and find, and suppression of a piece in the original inline test.

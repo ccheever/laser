@@ -6,7 +6,7 @@ fn lb_line_inline_extents(r: Slice[u8],edit d: Slice[u32]) -> void:
 	d[0]=lb_line_w(r:,i: 1)
 	d[1]=lb_line_w(r:,i: 3)
 
-fn lb_cut_lines_with_baselines(r: Slice[u8],edit d: Slice[u32]) -> void:
+fn lb_cut_lines(r: Slice[u8],edit d: Slice[u32]) -> void:
 	let _=lb_line_boxes(r:,edit d:)
 	let _=lb_line_inline_extents(r:,edit d:)
 	let y=lb_line_i(r:,i: 2)
@@ -14,6 +14,11 @@ fn lb_cut_lines_with_baselines(r: Slice[u8],edit d: Slice[u32]) -> void:
 		let at=lu_add(a: y,b: lb_line_i(r:,i: 8))
 		d[4]=1
 		d[5]=as_u32(at)
+
+fn lb_cut_lines_with_baselines(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let _=lb_cut_lines(r:,edit d:)
+	if d[4]!=0:
+		let at=as_i32(d[5])
 		d[6]=as_u32(lu_add(a: at,b: lb_line_i(r:,i: 5)))
 
 fn lb_pending_shift_one(r: Slice[u8],edit d: Slice[u32]) -> void:

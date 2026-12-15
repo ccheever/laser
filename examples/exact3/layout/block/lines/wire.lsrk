@@ -74,5 +74,9 @@ pub fn lb_lines_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
 		dst[1]=as_u32(lb_max(a: lb_line_i(r: row,i: 2),b: lu_add(a: b,b: lb_line_i(r: row,i: 5))))
 	else if op==28:
 		let _=lb_pending_window(glyphs: lb_line_w(r: row,i: 2),rest: lb_line_w(r: row,i: 3),ng: lb_line_w(r: row,i: 4),nr: lb_line_w(r: row,i: 5),na: lb_line_w(r: row,i: 6),limit: lb_line_w(r: row,i: 7),whole: lb_line_w(r: row,i: 8)!=0,edit d: dst)
+	else if op==29:
+		dst[0]=lb_line_w(r: row,i: 3)
+		dst[1]=dst[0]
+		if lb_line_w(r: row,i: 1)!=0: dst[0]=lb_line_w(r: row,i: 2)
 	else: return false
 	return true
