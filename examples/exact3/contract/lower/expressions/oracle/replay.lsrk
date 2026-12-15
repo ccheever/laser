@@ -308,3 +308,44 @@ pub fn test_cl_expressions_binding_cache() -> bool:
   if y!=0 or cache[1]!=4 or cache[0]!=CL_NONE: return false
   ends[0]=6
   return cl_expr_static_binding(text: b"abccd", ends: ends.as_slice(), name: b"cd", edit cache: cache.as_mut_slice(), initialize: false)==CL_NONE
+
+pub fn test_cl_expressions_status_errors() -> bool:
+  facets fuel
+  if cl_expr_status(name: b"pending", argc: 0, target: 0)!=0x900000000: return false
+  if cl_expr_status(name: b"pending", argc: 2, target: 1)!=0x10000002b: return false
+  if cl_expr_status(name: b"pending", argc: 1, target: 3)!=0xa00000000: return false
+  if cl_expr_status(name: b"current", argc: 2, target: 1)!=0x700000000: return false
+  if cl_expr_status(name: b"current", argc: 1, target: 2)!=0x800000000: return false
+  if cl_expr_status(name: b"failed", argc: 1, target: 0)!=0x300000000: return false
+  if cl_expr_status(name: b"failure", argc: 1, target: 3)!=0x400000000: return false
+  if cl_expr_status(name: b"capped", argc: 0, target: 1)!=0x500000000: return false
+  if cl_expr_status(name: b"hasMore", argc: 1, target: 2)!=0x600000000: return false
+  return cl_expr_status(name: b"cap", argc: 1, target: 1)==0
+
+fn cl_expressions_picture_check(name, want: Slice[u8], expected: u32) -> bool:
+  facets fuel
+  var buf: FixedArray[u8,96]=fixed_new()
+  var nodes: FixedArray[u32,4]=fixed_new()
+  var attrs: FixedArray[u32,8]=fixed_new()
+  var files: FixedArray[u32,4]=fixed_new()
+  var slots: FixedArray[u64,6]=fixed_new()
+  let start=cl_put(edit dst: buf.as_mut_slice(), pos: 0, part: b"columnidfiles#")
+  let second=cl_put(edit dst: buf.as_mut_slice(), pos: start, part: want)
+  let end=cl_put(edit dst: buf.as_mut_slice(), pos: second, part: name)
+  nodes[1]=6
+  nodes[3]=2
+  attrs[0]=6
+  attrs[1]=2
+  attrs[2]=CL_NONE
+  attrs[4]=6
+  attrs[5]=2
+  attrs[6]=second
+  attrs[7]=name.len
+  files[0]=8
+  files[1]=5
+  files[2]=13
+  files[3]=want.len+1
+  let got=cl_expressions_share_pictures(text: buf.as_slice().take(end), nodes: nodes.as_slice(), attrs: attrs.as_slice(), files: files.as_slice(), edit slots: slots.as_mut_slice())
+  if got!=expected: return false
+  nodes[3]=1
+  return cl_expressions_share_pictures(text: buf.as_slice().take(end), nodes: nodes.as_slice(), attrs: attrs.as_slice(), files: files.as_slice(), edit slots: slots.as_mut_slice())==0

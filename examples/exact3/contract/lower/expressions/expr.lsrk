@@ -96,6 +96,7 @@ fn cl_expressions_emit(state: PlanAsm, edit dst: Arena[u8], tag, lo, hi, n: u32)
     let conversion=cl_expr_format_id(argc: n, carrier: lo)
     if conversion==0: return true
     return conversion==1 and plan_asm_call(state:, edit dst:, value: 4)
+  if tag==44: return cl_expressions_status_read(state:, edit dst:, id: lo, op: hi)
   if tag>=32: return cl_expressions_stmt(state:, edit dst:, tag:, a: lo, b: hi, n:)
   return cl_expr_constant(state:, edit dst:, tag:, lo:, hi:, n:)
 
@@ -215,6 +216,8 @@ pub fn cl_expr_code(rows, edges: Slice[u32], edit code: Slice[u8], expr, scope, 
       if not plan_asm_drop_local(state:, edit dst:): return CL_NONE
     else if tag==32:
       if not cl_expressions_bind(state:, edit dst:, edit cursor:): return CL_NONE
+    else if tag==38 and hi==0:
+      if not cl_expressions_retry(edit state:, edit dst:, edit labels:, edit patches:, id: lo): return CL_NONE
     else if tag==42:
       if not cl_expressions_drop(state:, edit dst:, edit cursor:, base: frame.base): return CL_NONE
     else if not branch and not arms and not bindings and not callback:
@@ -226,3 +229,50 @@ pub fn cl_expr_code(rows, edges: Slice[u32], edit code: Slice[u8], expr, scope, 
   for i in 0..<size:
     code[i]=dst.at(i)
   return size
+
+// The checked lookup kind is 0 for a non-name, 1 for a resource, 2 for a
+// mutation and 3 for any other name. A zero result continues call dispatch.
+// High words 1 and 2 carry a bool or optional Failure opcode respectively.
+// 3..10 are distinct refusal sites in source order.
+@export_abi
+pub fn cl_expr_status(name: Slice[u8], argc, target: u32) -> u64:
+  facets fuel
+  if target>3 or not cl_text(name): return 0xb00000000
+  let unary=argc==1 and target!=0
+  let failed=cl_same(a: name, b: b"failed")
+  if failed or cl_same(a: name, b: b"failure"):
+    if not unary: return 0x300000000
+    if target==1:
+      if failed: return 0x10000002d
+      return 0x200000032
+    if target==2:
+      if failed: return 0x100000033
+      return 0x200000034
+    return 0x400000000
+  var op: u32=0
+  if cl_same(a: name, b: b"hasMore"): op=56
+  else if cl_same(a: name, b: b"capped"): op=57
+  else if cl_same(a: name, b: b"pendingMore"): op=58
+  else if cl_same(a: name, b: b"failedMore"): op=59
+  else if cl_same(a: name, b: b"failureMore"): op=60
+  if op!=0:
+    if not unary: return 0x500000000
+    if target!=1: return 0x600000000
+    if op==60: return 0x20000003c
+    return 0x100000000|as_u64(op)
+  if cl_same(a: name, b: b"current"):
+    if not unary: return 0x700000000
+    if target!=1: return 0x800000000
+    return 0x100000035
+  if cl_same(a: name, b: b"pending"):
+    if argc==0 or target==0: return 0x900000000
+    if target==1: return 0x10000002b
+    if target==2: return 0x10000002c
+    return 0xa00000000
+  return 0
+
+fn cl_expressions_status_read(state: PlanAsm, edit dst: Arena[u8], id, op: u32) -> bool:
+  facets fuel
+  if id==CL_NONE: return false
+  if op!=43 and op!=44 and op!=45 and (op<50 or op>60 or op==54 or op==55): return false
+  return plan_code_one(state:, edit dst:, op: as_u8(op), kind: 7, bits: as_u64(id))

@@ -41,7 +41,8 @@ def integrate(work,run):
     lower=overlay/'contract/lower/src'
     install(lower)
     widen(lower)
-    os.environ.update(CL_EXPRESSIONS_LIB=str(work),RUSTC_WRAPPER=str(here/'wrapper.py'),
+    os.environ.update(CARGO_TARGET_DIR=str(work/'adapter-target'),CARGO_PROFILE_DEV_DEBUG='0',
+        CL_EXPRESSIONS_LIB=str(work),RUSTC_WRAPPER=str(here/'wrapper.py'),
         RUST_TEST_THREADS='2',CARGO_ENCODED_RUSTDOCFLAGS='\x1f'.join(['-L','dependency='+str(work),'--extern','cl_ffi='+str(work/'libcl_ffi.rlib')]))
     def suite(package,*args):
         trace=work/('trace_'+package)
@@ -181,3 +182,6 @@ impl FnBudget {
         path.write_text(path.read_text()
             .replace('static_data_derives: BTreeMap<String, exact_plan::DerivesId>', 'static_data_derives: Vec<u32>')
             .replace('static_data_derives: BTreeMap::new()', 'static_data_derives: Vec::new()'))
+    replace(lower/'expr.rs','    if name == "failed" || name == "failure" {',
+            '    if contract_types::records::is_record_call(name, &l.types.shapes) {',part('status'))
+    replace(lower/'stmts.rs','fn share_pictures(', 'pub(crate) fn canvas_targets(',part('pictures'))

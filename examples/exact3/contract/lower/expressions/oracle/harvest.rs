@@ -26,6 +26,8 @@ fn main() {
     functions();
     statements();
     private_assembly();
+    statuses();
+    pictures();
     static_cases();
     for data in [vec![], vec![0,1], vec![1], vec![3,4,5], vec![255], vec![2,1,0,0,0,255],
                  vec![6,255,255,255,255], vec![5;66], vec![0,0,0,0,0,0,0,240,127]] {
@@ -279,4 +281,45 @@ fn private_assembly() {
         .jump_if_false(next).bool(true).jump(end).place(next).bool(false).place(end).drop_local();
     emit_tree(&[1,0,0,2,0, 7,0,0,0,10, 1,0,0,3,0, 13,0,2,5,0, 3,0,0,1,0, 3,0,0,0,0, 18,2,4,1,0],
         &[1,2,0,3,4,5],&a.finish());
+}
+
+fn statuses() {
+    use exact_plan::{asm::{Asm,Arg},Opcode::*,ResourcesId};
+    for (name,kind,op) in [
+        ("failed",1,FailedResource),("failure",1,FailureResource),
+        ("failed",2,FailedMutation),("failure",2,FailureMutation),
+        ("current",1,CurrentResource),("pending",1,PendingResource),("pending",2,PendingMutation),
+        ("hasMore",1,HasMoreResource),("capped",1,CappedResource),
+        ("pendingMore",1,PendingMoreResource),("failedMore",1,FailedMoreResource),
+        ("failureMore",1,FailureMoreResource)
+    ] {
+        let mut a=Asm::new();
+        a.op(op,&[Arg::Idx(8)]);
+        let ret=if matches!(op,FailureResource|FailureMutation|FailureMoreResource){2}else{1};
+        println!("status\t{name}\t{kind}\t{ret}\t{}",op as u8);
+        emit_tree(&[44,0,0,8,op as u32],&[],&a.finish());
+    }
+    for (tag,op) in [(36,Refresh),(37,MoreResource),(38,RetryResource)] {
+        let mut a=Asm::new();
+        a.op(op,&[Arg::Idx(7)]);
+        emit_tree(&[tag,0,0,7,1],&[],&a.finish());
+    }
+    let mut a=Asm::new();
+    let done=a.label();
+    a.failed_resource(ResourcesId(7)).jump_if_false(done).refresh(ResourcesId(7)).jump(done).place(done);
+    emit_tree(&[38,0,0,7,0],&[],&a.finish());
+}
+
+fn pictures() {
+    for (id,want) in [("card","card"),("card","other"),("two","TWО"),("pic","pic2")] {
+        let source=format!("component App:\n  action sendPic:\n    share(files=[\"#{want}\"])\n  view:\n    column id=\"{id}\"\n      text \"ok\"\n");
+        let file=contract_syntax::parse(&source).unwrap();
+        let checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
+        let analysis=contract_analyze::check(&checked).unwrap();
+        let result=match contract_lower::lower(&checked,&analysis,None) {
+            Ok(_)=>0,
+            Err(err)=>{assert_eq!(err.id,"lower-share-picture","{err:?}"); 1}
+        };
+        println!("picture\t{id}\t{want}\t{result}");
+    }
 }

@@ -10,6 +10,7 @@ sys.path.pop(0)
 env=os.environ
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_expressions'
 if sys.argv[1:]==['mutate']: work=work/'samples'
+if sys.argv[1:]==['bench']: work=work/'benchmark'
 if sys.argv[1:]==['replay']: work=work/'replay'
 if sys.argv[1:]==['harvest']: work=work/'record'
 work.mkdir(parents=True,exist_ok=True)
@@ -32,6 +33,10 @@ def run(name,*args,cwd=work):
     result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(name+'.log')).write_text(result.stdout)
     if result.returncode:
+        for line in result.stdout.splitlines():
+            if line.startswith('{"reason":"compiler-message"'):
+                message=json.loads(line)['message']
+                if message['level']=='error': print(message['rendered'])
         sys.exit(name+' failed\n'+result.stdout[-3000:])
     return result.stdout
 
@@ -80,6 +85,10 @@ def tree(rows,edges,answer):
     return f'cl_expressions_tree_check(rows: {nums(rows)}, edges: {nums(edges)}, expected: {literal(bytes.fromhex(answer))})'
 def constant(data,rows,expected,strings):
     return f'cl_expressions_constant_check(data: {literal(bytes.fromhex(data))}, rows: {nums(rows)}, expected: {literal(bytes.fromhex(expected))}, bytes: {literal(bytes.fromhex(strings))})'
+def status(name,kind,ret,op):
+    return f'(cl_expr_status(name: {literal(name)}, argc: 1, target: {kind})=={(int(ret)<<32)|int(op)})'
+def picture(name,want,expected):
+    return f'cl_expressions_picture_check(name: {literal(name)}, want: {literal(want)}, expected: {expected})'
 def malformed(data,error):
     return f'cl_expressions_diagnostic_check(data: {literal(bytes.fromhex(data))}, expected: {literal(error)})'
 def replay(data):
@@ -97,7 +106,7 @@ def replay(data):
     return tests+'  return true\n',counts
 
 parts=(root/'sources.txt').read_text().splitlines()
-prefix=library(extra=['number'])+'\n'
+prefix=library(extra=(root/'base.txt').read_text().splitlines())+'\n'
 body='\n'.join(joined(root/p).expandtabs(2) for p in parts)
 source=import_records(prefix+body)
 shutil.copy(root.parent/'types.lsrk',work/'types.lsrk')
@@ -113,7 +122,7 @@ tests,counts=replay(stored.read_text())
 (work/'parity.lsrk').write_text(prefix+body+'\n'+tests)
 from mutate import sample
 if mode==['mutate']:
-    results=sample(root,work,parts,library()+'\n',tests)
+    results=sample(root,work,parts,library(extra=['table'])+'\n',tests)
     (work/'results.json').write_text(json.dumps(results))
     sys.exit(0)
 log=run('parity',laser,'test','parity.lsrk')
@@ -165,8 +174,11 @@ ev=dict(host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env
 ev['rung2']['generated_static_values']=dict(command='rustc -O oracle/generated.rs && ./generated',seed=1243,accepted=accepted,refused=refused)
 print(ev['rung1'],counts,flush=True)
 if mode==['full']:
-    ev['rung3']=integrate(work,run)
-    assert mutations.wait()==0,'unaccounted mutations'
+    try:
+        ev['rung3']=integrate(work,run)
+    finally:
+        result=mutations.wait()
+    assert result==0,'unaccounted mutations'
     ev['rung2']['kmutate']=json.loads((work/'samples/results.json').read_text())
     ev['rung2']['commands'].append('kmutate each private file --max 4 --seed 1243 with laser test trial.lsrk')
 report=json.dumps(ev,indent=2)+'\n'
