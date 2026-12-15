@@ -704,9 +704,8 @@ pub(crate) mod mode {
                 )
             })
         };
-        let insets = |previous: bool| {
-            k::web_modes_leaf_insets(previous as u32, p.facts.local_insets.get() as u32).unwrap()
-        };
+        let insets =
+            |previous| k::web_modes_leaf_insets(previous, p.facts.local_insets.get()).unwrap();
         let (first, reads) = read(p, b, v, t).map_err(|e| failure(0, "", e))?;
         let mut arms = Vec::new();
         let shape = |s: &StyleProps| {

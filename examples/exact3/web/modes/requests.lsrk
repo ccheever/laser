@@ -28,5 +28,5 @@ pub fn web_modes_leaf_error(prior: u32, style, name, error: Slice[u8], edit dst:
 	return p
 
 @export_abi
-pub fn web_modes_leaf_insets(previous, local: u32) -> bool:
-	return previous!=0 or local!=0
+pub fn web_modes_leaf_insets(previous, local: u32) -> u32:
+	return previous|local
