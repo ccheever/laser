@@ -16,3 +16,9 @@ The writer takes three validated slices and a count, so no table allocation
 is needed to discard the third and later values. It carries a negative
 cursor until the draft is discarded. This follows the explicit cursor
 practice of LLP 0037. The base text validator is from snapshot 006.
+
+Seven initial pairs in baseline.json gave medians of 361 ms in Rust and
+533 ms in K including the generated boundary. The Rust control spanned
+126–420 ms. Output capacities summed to 5,066,512 and 13,466,660 bytes
+respectively. The initial max RSS included compiler children. No parity
+claim follows from this run.

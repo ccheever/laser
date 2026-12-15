@@ -99,7 +99,7 @@ def main():
         print(pairs)
         report['pairs']=[list(map(int,row.split())) for row in pairs.splitlines()]
         report['children_maxrss']=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
-        Path('baseline.json').write_text(json.dumps(report,indent=2)+'\\n')
+        Path('baseline.json').write_text(json.dumps(report,indent=2)+'\n')
         return
     faults=[]
     for good,bad in [('count!=2','count==2'),('p0=>','p1=>')]:
