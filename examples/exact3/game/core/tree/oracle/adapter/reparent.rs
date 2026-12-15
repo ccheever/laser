@@ -1,9 +1,10 @@
         let (c,p)=(bits(Some(child)),bits(parent));
-        let old=bits(links(self,child).parent);
+        let before=links(self,child).parent;
+        let old=bits(before);
         let (live,other)=(self.alive(child),parent.is_none_or(|e|self.alive(e)));
         let mut up=parent;
         loop {
-            let result=k::gc_world_set_parent(c,p,old,bits(up),live,other,keep,
+            let result=k::gc_world_set_parent(c,p,old,bits(up),some(parent)|some(before)<<1|some(up)<<2,live,other,keep,
                 self.hier.fault(HierFault::NoCycleCheck)).unwrap();
             match result.code {
                 1=>return Err(ParentRefused::Dead(super::unpack(result.child))),

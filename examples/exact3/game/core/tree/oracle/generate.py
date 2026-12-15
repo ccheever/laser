@@ -12,7 +12,8 @@ def generate(here, game, compile_driver, run):
     compile_driver("generate",extra=("-O","-Lnative="+str(Path.cwd()),"-lstatic=tree"))
     counts = run("./generate",save="generated.log").splitlines()
     result = {}
-    for entry,line in zip(("decode","relation"), counts, strict=True):
+    assert len(counts)==2, counts
+    for entry,line in zip(("decode","relation"), counts):
         accepted, refused = map(int,line.split())
         assert accepted and refused and accepted+refused>=1_000_000
         result[entry]=dict(accepted=accepted,refused=refused)

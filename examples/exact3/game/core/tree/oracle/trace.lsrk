@@ -10,8 +10,10 @@ fn gc_tree_sequence(links: Slice[u64], top: u64, deep: bool) -> u64:
 		if deep: x=gc_tree_after(links:, top:, x:)
 		else:
 			let l=gc_tree_row(links:, id: x)
-			let got=gc_tree_next(front: x, back: cursor.back, next: l.next)
-			x=got.front
+			let some=1|(gc_tree_some(cursor.back)<<1)|(gc_tree_some(l.next)<<2)
+			let got=gc_tree_next(front: x, back: cursor.back, next: l.next, some:)
+			x=GC_TREE_NONE
+			if (got.some&1)!=0: x=got.front
 	return seq
 
 fn gc_tree_trace(v: Slice[u8]) -> u32:
@@ -75,10 +77,11 @@ fn gc_tree_trace(v: Slice[u8]) -> u32:
 			let l=gc_tree_row(links: links.as_slice(), id: top)
 			if ((derived[i*24]&4)!=0)!=(l.parent!=GC_TREE_NONE): return pos+1
 			if ((derived[i*24]&1)!=0)!=(l.parent!=GC_TREE_NONE): return pos+2
-			if gc_read_parent(row: l, live: true)!=v.read_u64_le(pos): return pos
+			if gc_read_parent(row: l, live: true).value!=v.read_u64_le(pos): return pos
 			if gc_tree_sequence(links: links.as_slice(), top:, deep: false)!=v.read_u64_le(pos+8): return pos+8
 			if gc_tree_sequence(links: links.as_slice(), top:, deep: true)!=v.read_u64_le(pos+16): return pos+16
-			let epoch=gc_read_pose_epoch(alive: true, index: i, epochs: epochs.as_slice())
+			let held=epochs.as_slice()
+			let epoch=gc_read_pose_epoch(alive: true, slot: held.tail(i).take(1))
 			if as_u64(epoch)!=v.read_u64_le(pos+24): return pos+24
 			pos+=32
 		let id=v.read_u64_le(pos)

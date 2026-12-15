@@ -37,7 +37,8 @@ fn gc_tree_reduce(store: Slice[u32], links: Slice[u64], set: Slice[u32], edit st
 		while at!=GC_TREE_NONE:
 			let parent=links[5*as_u32(at)]
 			let local=posed and gc_world_has(store:, entity: gc_tree_entity(at))
-			let step=gc_tree_root(set:, edit state:, edit nodes:, edit path:, previous: prev, parent:, has_local: local, posed:, faults:)
+			let some=gc_tree_some(prev)|(gc_tree_some(parent)<<1)
+			let step=gc_tree_root(set:, edit state:, edit nodes:, edit path:, previous: prev, parent:, some:, has_local: local, posed:, faults:)
 			if step.status==2:
 				r.ancestors=state[3]
 				r.memo=state[4]
@@ -168,7 +169,7 @@ fn gc_tree_break_roots(store: Slice[u32], links: Slice[u64], roots: Slice[u32], 
 			x=gc_tree_after(links:, top:, x:)
 	let count=r.rows
 	for i in 0..<count:
-		let _=gc_tree_epoch(edit epochs:, index: as_u32(reports[offset+i]), serial: plan.serial)
+		let _=gc_tree_epoch_at(edit epochs:, index: as_u32(reports[offset+i]), serial: plan.serial)
 	if count!=0: r.serial=plan.serial
 	r.roots=roots.len
 	r.status=0

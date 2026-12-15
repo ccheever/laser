@@ -15,13 +15,15 @@ fn roots(w: &World, set: &[u32], posed: bool, f: &mut Found) {
         let mut at = e;
         let mut previous = None;
         loop {
+            let up = links(w, at).parent;
             let r = k::gc_tree_root(
                 set,
                 &mut f.state,
                 &mut f.nodes,
                 &mut f.path,
                 bits(previous),
-                bits(links(w, at).parent),
+                bits(up),
+                some(previous) | some(up) << 1,
                 posed && previous.is_some() && w.store.has::<Transform>(at),
                 posed,
                 mask,
@@ -33,8 +35,9 @@ fn roots(w: &World, set: &[u32], posed: bool, f: &mut Found) {
                     break;
                 }
                 1 => {
-                    previous = entity(r.request);
-                    at = previous.unwrap();
+                    // A request names the present parent just observed.
+                    previous = Some(unpack(r.request));
+                    at = unpack(r.request);
                 }
                 2 => {
                     let n = k::gc_tree_grow(u32::try_from(f.nodes.len() / 6).expect("tree count exceeds u32"), 0).unwrap() as usize;

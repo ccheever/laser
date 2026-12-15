@@ -2,13 +2,22 @@ fn gc_tree_replay_cursor(v: Slice[u8]) -> bool:
 	facets fuel
 	var i: u32=0
 	while i<v.len:
-		let pair=gc_world_children(first: v.read_u64_le(i+8), last: v.read_u64_le(i+16))
+		// These Rust cursors name live children alone, so the all-ones
+		// word is absence. Forged handles replay in forged.lsrk.
+		let first=v.read_u64_le(i+8)
+		let last=v.read_u64_le(i+16)
+		let pair=gc_world_children(first:, last:, some: gc_tree_some(first)|(gc_tree_some(last)<<1))
 		let neighbor=v.read_u64_le(i+24)
-		var taken=gc_tree_next(front: pair.front, back: pair.back, next: neighbor)
+		let some=pair.some|(gc_tree_some(neighbor)<<2)
+		var taken=gc_tree_next(front: pair.front, back: pair.back, next: neighbor, some:)
 		if v[i]!=0:
-			taken=gc_tree_next_back(front: pair.front, back: pair.back, prev: neighbor)
-		if taken.value!=v.read_u64_le(i+32): return false
-		if taken.front!=v.read_u64_le(i+40) or taken.back!=v.read_u64_le(i+48): return false
+			taken=gc_tree_next_back(front: pair.front, back: pair.back, prev: neighbor, some:)
+		let value=v.read_u64_le(i+32)
+		let front=v.read_u64_le(i+40)
+		let back=v.read_u64_le(i+48)
+		if ((taken.some>>2)&1)!=gc_tree_some(value) or (((taken.some>>2)&1)!=0 and taken.value!=value): return false
+		if (taken.some&1)!=gc_tree_some(front) or ((taken.some&1)!=0 and taken.front!=front): return false
+		if ((taken.some>>1)&1)!=gc_tree_some(back) or (((taken.some>>1)&1)!=0 and taken.back!=back): return false
 		i+=56
 	return true
 

@@ -46,17 +46,11 @@ def instrument(game):
     for name in sorted(used):
         pat=r"(?m)^pub fn "+name+r"\([^\n]*\{\n"
         # Empty cursors and links must terminate even when the owner
-        # was skipped. A zero handle is a live entity, not absence.
+        # was skipped. A zero handle is a live entity, not absence; a
+        # zero presence mask (the default) is absence.
         bypass={
             "gc_world_set_parent":"GcParentRefused { code: 7, ..Default::default() }",
-            "gc_world_parent":"u64::MAX",
             "gc_world_pose_now":"u64::MAX",
-            "gc_world_children":"GcChildren { front: u64::MAX, back: u64::MAX }",
-            "gc_world_descendants":"GcTreeVisit { value: u64::MAX, climb: u64::MAX }",
-            "gc_tree_next":"GcTreeYield { value: u64::MAX, front: u64::MAX, back: u64::MAX }",
-            "gc_tree_next_back":"GcTreeYield { value: u64::MAX, front: u64::MAX, back: u64::MAX }",
-            "gc_tree_links":"GcTreeLinks { parent: u64::MAX, prev: u64::MAX, next: u64::MAX, first: u64::MAX, last: u64::MAX }",
-            "gc_tree_patch":"GcTreePatch { entity: u64::MAX, ..Default::default() }",
             "gc_tree_root":"GcTreeRoot { status: 3, ..Default::default() }",
             "gc_tree_walk":"1",
         }.get(name,"Default::default()")
@@ -111,7 +105,8 @@ def check(game,cases):
         folder.mkdir(exist_ok=True)
         for marker in folder.iterdir():
             marker.unlink()
-        env=dict(os.environ,TREE_HITS=str(folder))
+        # The probe's edge sweep is compared in full by probe.compare.
+        env=dict(os.environ,TREE_HITS=str(folder),TREE_EDGES="none")
         if skip:
             env["TREE_SKIP"]=skip
         cmd=[str(unit if case==routes else suite),case,"--exact","--include-ignored"] if case!="adapted" else [str(Path.cwd()/"adapted")]

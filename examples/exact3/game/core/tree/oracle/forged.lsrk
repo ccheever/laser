@@ -1,0 +1,112 @@
+
+// Rust's reads of five rows, one of them forged (forged.rs). A handle not
+// among the five live owners has no row, as Store::get gives for a dead
+// one. Every handle is compared with its presence, so a forged all-ones
+// handle is never taken for absence.
+fn gc_tree_forged_row(v: Slice[u8], id: u64, some: u32) -> GcTreeLinks:
+	let none=GC_TREE_NONE
+	var row=GcTreeLinks(parent: none, prev: none, next: none, first: none, last: none, some: 0)
+	if (some&1)==0: return row
+	for i in 0..<5:
+		let at=i*56
+		if v.read_u64_le(at)==id:
+			row.parent=v.read_u64_le(at+8)
+			row.prev=v.read_u64_le(at+16)
+			row.next=v.read_u64_le(at+24)
+			row.first=v.read_u64_le(at+32)
+			row.last=v.read_u64_le(at+40)
+			row.some=as_u32(v.read_u64_le(at+48))
+	return row
+
+fn gc_tree_forged_same(value: u64, some: u32, v: Slice[u8], at: u32) -> bool:
+	let expected=v.read_u64_le(at+8)
+	if as_u64(some&1)!=expected: return false
+	return (some&1)==0 or value==v.read_u64_le(at)
+
+// The words after the rows, per top: parent and presence; two cursor
+// patterns of five steps (all next, then alternating from next_back);
+// the descendant count and twelve descendants.
+fn gc_tree_replay_forged(v: Slice[u8]) -> u32:
+	facets fuel
+	if v.len!=210*8: return 1
+	var at: u32=280
+	for t in 0..<5:
+		let top=v.read_u64_le(t*56)
+		let row=gc_tree_forged_row(v:, id: top, some: 1)
+		let up=gc_read_parent(row:, live: true)
+		if not gc_tree_forged_same(value: up.value, some: up.some, v:, at:): return at
+		at+=16
+		for pattern in 0..<2:
+			let start=gc_read_children(row)
+			var front=start.front
+			var back=start.back
+			var some=start.some
+			for step in 0..<5:
+				var got=GcTreeYield(value: GC_TREE_NONE, front:, back:, some: 0)
+				if pattern==1 and (step%2)==0:
+					let near=gc_tree_forged_row(v:, id: back, some: (some>>1)&1)
+					let given=some|(((near.some>>1)&1)<<2)
+					got=gc_tree_next_back(front:, back:, prev: near.prev, some: given)
+				else:
+					let near=gc_tree_forged_row(v:, id: front, some: some&1)
+					let given=some|(((near.some>>2)&1)<<2)
+					got=gc_tree_next(front:, back:, next: near.next, some: given)
+				if not gc_tree_forged_same(value: got.value, some: got.some>>2, v:, at:): return at
+				at+=16
+				front=got.front
+				back=got.back
+				some=got.some&3
+		let count=v.read_u64_le(at)
+		at+=8
+		var x=top
+		var n: u64=0
+		while n<12:
+			var climbing=false
+			var y=x
+			var next=GC_TREE_NONE
+			var found=false
+			while true:
+				let r=gc_read_descendants(top:, x: y, row: gc_tree_forged_row(v:, id: y, some: 1), ascending: climbing)
+				if (r.some&2)!=0:
+					y=r.climb
+					climbing=true
+				else:
+					found=(r.some&1)!=0
+					next=r.value
+					break
+			if not found: break
+			if v.read_u64_le(at+as_u32(n)*8)!=next: return at+as_u32(n)*8
+			n+=1
+			x=next
+		if n!=count: return at
+		at+=96
+	if at!=v.len: return 2
+	return 0
+
+// One root (index 0) and children 1..n-1 in order, the rows a load of
+// Rust's fan decodes. A query-collected check differs from a plain one
+// by the page slots (one page here) and the Vec's capacity less three
+// reads per row.
+fn gc_tree_fan(n: u32, query, plain: u64) -> bool:
+	facets fuel
+	if n<2 or n>33: return false
+	let none=GC_TREE_NONE
+	var rows: FixedArray[u64, 231]=fixed_new()
+	var seen: FixedArray[u32, 33]=fixed_new()
+	for i in 0..<n:
+		let at=i*7
+		rows[at]=as_u64(i)
+		for j in 1..<7: rows[at+j]=none
+		rows[at+6]=0
+		if i==0:
+			rows[at+4]=1
+			rows[at+5]=as_u64(n-1)
+		else:
+			rows[at+1]=0
+			if i>1: rows[at+2]=as_u64(i-1)
+			if i<n-1: rows[at+3]=as_u64(i+1)
+	let all=rows.as_slice()
+	let q=gc_tree_check(rows: all.take(n*7), edit seen: seen.as_mut_slice(), faults: 0x4000000, pages: 1)
+	let p=gc_tree_check(rows: all.take(n*7), edit seen: seen.as_mut_slice(), faults: 0, pages: 0)
+	if q.rule!=0 or p.rule!=0: return false
+	return q.checked+plain==p.checked+query

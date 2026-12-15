@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import time
 
 def build(game, env, name):
     cmd=["cargo","build","--offline","--locked","-p","exact-game-core","--message-format=json"]
@@ -23,12 +24,24 @@ def compare(game,reference_env):
     Path("fixtures.rs").write_text(main[main.index("macro_rules!"):main.index("#[path")]+main[main.index("use exact_game_core::math"):])
     trace=(here.parent/"trace.rs").read_text()
     Path("probe.rs").write_text((here/"probe.rs").read_text()+trace[:trace.index("// Preserve")])
+    Path("edges.rs").write_text((here/"edges.rs").read_text())
     build(original,reference_env,"stock")
     build(game,os.environ.copy(),"adapted")
-    expected=subprocess.check_output(["./stock"])
-    actual=subprocess.check_output(["./adapted"])
-    Path("stock.log").write_bytes(expected)
-    Path("adapted.log").write_bytes(actual)
+    # The two programs are independent; run them side by side. The edge
+    # sweep leaves out the inputs on which the reference allocates 16 GiB;
+    # should another reach that, stop both rather than load a shared host.
+    with open("stock.log","wb") as a, open("adapted.log","wb") as b:
+        runs=[subprocess.Popen([name],stdout=out) for name,out in [("./stock",a),("./adapted",b)]]
+        while any(r.poll() is None for r in runs):
+            for r in runs:
+                rss=subprocess.run(["ps","-o","rss=","-p",str(r.pid)],stdout=subprocess.PIPE,text=True).stdout.strip()
+                if rss.isdigit() and int(rss)>4*2**20:
+                    for q in runs: q.kill()
+                    raise RuntimeError("probe passed 4 GiB resident; see stock.log and adapted.log")
+            time.sleep(1)
+        assert [r.returncode for r in runs]==[0,0]
+    expected=Path("stock.log").read_bytes()
+    actual=Path("adapted.log").read_bytes()
     assert expected==actual and expected
     return dict(lines=len(expected.splitlines()),sha256=hashlib.sha256(actual).hexdigest(),
                 commands=["cargo build --offline --locked -p exact-game-core --message-format=json","rustc --edition=2021 probe.rs --extern exact_game_core=<cargo-artifact>","./stock","./adapted"])

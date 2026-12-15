@@ -186,6 +186,14 @@ fn gc_tree_reach(rows: Slice[u64], edit seen: Slice[u32], children: u32, trees, 
 					break
 	return r
 
+// The capacity of a Vec that collected n items from an iterator whose
+// lower size bound is zero.
+pub fn gc_tree_collected_capacity(n: u32) -> u64:
+	if n==0: return 0
+	var cap: u64=4
+	while cap<as_u64(n): cap=cap*2
+	return cap
+
 @export_abi
 pub fn gc_tree_check(rows: Slice[u64], edit seen: Slice[u32], faults, pages: u64) -> GcLinkRule:
 	facets fuel
@@ -205,8 +213,10 @@ pub fn gc_tree_check(rows: Slice[u64], edit seen: Slice[u32], faults, pages: u64
 			return r
 	r.checked=4*as_u64(n)
 	if (faults&0x4000000)!=0:
-		r.checked=pages+2*as_u64(n)
-		if n>0 and n<4: r.checked+=4-as_u64(n)
+		// Rust collects a query with no size hint: the first row allocates
+		// four slots and each full Vec doubles, so capacity is the larger of
+		// four and the next power of two.
+		r.checked=pages+as_u64(n)+gc_tree_collected_capacity(n)
 	var children: u32=0
 	for i in 0..<n:
 		let p=i*7

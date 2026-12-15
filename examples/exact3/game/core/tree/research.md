@@ -496,3 +496,81 @@ call as described above. The receipt is written in INTEGRATED and
 copied here after the check. The current default command includes
 the expanded sort test. This run used Linux x86-64. macOS arm64 was
 unavailable for execution.
+
+## Audit fix round on 335a4d45
+
+Two independent audits, at `513a16a27` and `f871cbfb9`, each reported the
+same two wrong answers. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) lists each
+finding with its change and the check that now covers it. This section
+records what the round taught about the port.
+
+[observed] **Vec growth is behaviour.** Rust charges the capacity of a
+`Vec` collected from a query with no size hint. The capacity is 0 for no
+rows, and otherwise the larger of four and the next power of two (std
+1.100.1, recorded by `oracle/forged.rs` for 84 sizes). K had modelled
+the capacity as the row count, padded only below four, so every count
+of five or more that is not a power of two was short. No vector and no
+mutant caught it, because each recorded load had at most four rows or a
+power of two. Rust-recorded `q` and `k` vectors now pin the charge and
+the capacity, and with the old formula restored 8 of the 14 `q` sizes
+fail.
+
+[observed] **A sentinel on the ABI was a correctness bug.** It was not
+only a matter of style. Presence encoded as `u64::MAX` let a forged
+`Entity(u32::MAX, u32::MAX)` read as `None`. The audits found this in
+three reads. A Rust-over-K probe of every live relation operation
+showed it also in `set_parent`, the splice patches, the root walk and
+`despawn`. With the old reads restored, 62 of 74 Rust-recorded forged
+scenes fail. Each ABI record and argument now carries a presence mask.
+K's own World keeps the sentinel because it never stores a forged
+handle. BLOCKERS.md records the friction: an `Option<u64>` cannot
+cross `@export_abi`.
+
+[observed] **The u32 slice ABI is a limit that Rust does not have.** The
+reference grows `Epochs::at` to the largest index it touches, which for
+a forged u32::MAX descendant means 2^32 entries. The adapter could not
+lend that vector to K. K now writes one lent slot and returns a
+"start over" decision that the owner applies as `Vec::clear`. On these
+inputs the reference itself allocates 16 GiB, so the probe leaves those
+140 cases out on both sides and records why.
+
+[observed] **Replay without Rust.** `oracle/replay.py` joins the K with
+the committed vectors and runs `laser test` with no Rust tree. That
+makes kmutate possible from any checkout.
+
+[observed] **What the replay alone missed.** With seed 1 and 30 faults per
+file, the replay accepted 68 of 300 faults. The integrated check runs
+the unmodified Rust tests over K, and I believe it would refuse many of
+them [inferred]. The replay is what an auditor can run without a Rust
+tree, so each fault needed its own vector or test there. The accepted
+faults clustered in four places:
+- the step drivers (restore, feed, tick), which only the integrated run
+  exercised end to end;
+- length guards on loans the adapter never shortens;
+- the World specialization's paths for bare (Transform-free) ancestors;
+- the vendored AVL index, whose shape sets the memo charge.
+
+44 now fail a new Rust-recorded vector or K test. 24 are the same
+program, each with its reason in `mutation-survivors.tsv`. 12 of those
+are in vendored functions the tree never reaches. Two faults showed
+gaps in Rust-observable behaviour, not only in K's own protocol:
+- a first child claimed by another parent;
+- a sibling list that stops before its declared last child.
+Stock Rust recorded both as load refusals (`NotInItsParentsList` for the
+child and `NotAnEnd` for the parent).
+
+[observed] **Replaying a sample needs columns.** kmutate's TSV names a
+line, not a column. The check applied each sample row at its first
+textual match. A row `or` to `and` on the guard of `gc_tree_keep` would
+have rewritten the `or` inside `world`, and two rows of one line would
+have seeded the same fault. A line that prefixes another in its
+function (`if r.at<roots:`) stopped the check outright.
+`oracle/exact.py` rebuilds kmutate's selection from the seed and gives
+exact offsets. `oracle/mutate.py` now matches word operators whole,
+takes the k-th occurrence for the k-th row of a line, and adds preceding
+lines until the edit is unique in its function.
+
+[inferred] Each wrong answer in this group came from a fact about Rust
+that no test exercised: how std sizes an allocation, and what an
+invalid handle's bits look like. Recording such facts as vectors
+(capacity, forged reads) is cheaper than finding them by review.

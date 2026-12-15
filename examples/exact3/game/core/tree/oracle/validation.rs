@@ -54,6 +54,23 @@ fn validation() {
                 (1, [Some(e[0]), None, BAD, None, None]),
             ]
         }),
+        // Each end and sibling pair is locally consistent; only the
+        // parent named by the first child, or the walk of the list, differs.
+        ("first child of another parent", |e, _| {
+            vec![
+                (0, [None, None, None, Some(e[1]), Some(e[1])]),
+                (1, [Some(e[2]), None, None, None, None]),
+                (2, [None, None, None, Some(e[1]), Some(e[1])]),
+            ]
+        }),
+        ("list stops before its last", |e, _| {
+            vec![
+                (0, [None, None, None, Some(e[1]), Some(e[3])]),
+                (1, [Some(e[0]), None, Some(e[2]), None, None]),
+                (2, [Some(e[0]), Some(e[1]), None, None, None]),
+                (3, [Some(e[0]), None, None, None, None]),
+            ]
+        }),
     ];
     for (_, make) in BROKEN.iter().chain(extra) {
         let mut sim = empty(None).unwrap();
