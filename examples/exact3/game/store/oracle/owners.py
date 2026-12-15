@@ -36,6 +36,14 @@ def payload(group, raw, info):
         info['pairs'] = len(pairs)
         packed = byte_string([int(value) for pair in pairs for value in pair])
         return f'\npub fn test_gs_holds() -> bool:\n\treturn gs_test_pairs(b"{packed}")\n'
+    if group == 'slots':
+        rows = list(csv.reader(raw.splitlines()))
+        info['probes'] = len(rows)
+        tests = ''
+        for width in ('64', '512'):
+            packed = byte_string([int(n) for row in rows if row[0]==width for n in row])
+            tests += f'\npub fn test_gs_slots_{width}() -> bool:\n\treturn gs_test_directory(b"{packed}")\n'
+        return tests
     cases = []
     for tag, *words in csv.reader(raw.splitlines()):
         if tag == 'start':
@@ -54,6 +62,7 @@ def payload(group, raw, info):
 def assemble(group, raw, vectors):
     name, unit, transitions, dest = {
         'ties': ('GsWork', 'ties', 'ties', 'queue'),
+        'slots': ('GsSlots', 'directory', 'directory', 'cells'),
         'page': ('GsSlab', 'slab', 'slab', 'owner'),
         'holds': ('GsHolds', 'holds', 'stack', 'loans'),
     }[group]
@@ -61,7 +70,7 @@ def assemble(group, raw, vectors):
     assert raw == (here/'vectors.csv').read_text()
     info = dict(rejected=[])
     tests = (here/'replay.lsrk').read_text() + payload(group, raw, info)
-    folder = {'page': Path('base/page'), 'holds': Path('holds'), 'ties': Path('base')}[group]
+    folder = {'slots': Path('base/page'), 'page': Path('base/page'), 'holds': Path('holds'), 'ties': Path('base')}[group]
     src = Path('types.lsrk').read_text()+'\n'+(folder/(transitions+'.lsrk')).read_text()
     if group == 'ties':
         # The portable exports already live in libgs. This owner calls the
@@ -74,8 +83,19 @@ def assemble(group, raw, vectors):
         info['counter_rows'] = len(charges)
         tests += '\n' + (here/'counts.lsrk').read_text()
         tests += f'\npub fn test_gs_charges() -> bool:\n\treturn gs_test_charges(b"{inputs}")\n'
-    owner = src+'\n'+(folder/'owner.lsrk').read_text()
+    binding = 'directory_owner.lsrk' if group == 'slots' else 'owner.lsrk'
+    owner = src+'\n'+(folder/binding).read_text()
     return name, unit, dest, info, tests, src, owner
+
+
+def check_binding(group, work, unit, dest, run):
+    # Instantiate the generated session itself, including its empty state,
+    # reset and publication behavior, before linking it into the workspace.
+    exe = work/(group+'-session')
+    path = work/dest/(unit+'.rs')
+    run('env', 'STORE_OWNER='+str(path), 'rustc', '--edition=2021',
+        Path('oracle')/group/'session.rs', '-L', work, '-l', 'static='+unit, '-o', exe)
+    run(exe)
 
 
 def check_owner(group, work, run, verify, digest):
@@ -103,6 +123,8 @@ def check_owner(group, work, run, verify, digest):
                            '--lean', '--emit-abi', work/dest, '--static-lib',
                            work/('lib'+unit+'.a'), '--json'))
     assert build['verification_mode'] == 'lean4'
+    check_binding(group, work, unit, dest, run)
+    info['native_session'] = 'passed'
     lean = build['lean_ir']
     info['native'] = dict(approved=lean['approved'], residual=lean['total']-lean['approved'])
     info['wasm32'] = verify(suite,'wasm32')

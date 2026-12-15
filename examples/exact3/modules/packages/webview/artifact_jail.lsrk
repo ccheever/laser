@@ -188,8 +188,8 @@ pub fn wv_intercept(op: u32, crash: bool, expected,url: Slice[u8]) -> u32:
 	if crash: return 14
 	return wv_source(wv_valid(url) and wv_same(a: expected,b: url))
 
-@export_abi
-pub fn wv_css(name,value: Slice[u8]) -> u32:
+// Internal to the style update and joined policy tests.
+fn wv_css(name,value: Slice[u8]) -> u32:
 	facets fuel
 	if name.len>64 or name.len<8 or not name.eq_at(0,b"--forma-"): return 12
 	for i in 0..<name.len:

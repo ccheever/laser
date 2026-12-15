@@ -1,4 +1,4 @@
-import re, atexit
+import re, atexit, csv
 import shutil, hashlib, json, os, platform, subprocess, sys
 from pathlib import Path
 
@@ -80,6 +80,15 @@ if mode=="audit":
 if mode not in ("check","bench","build"):
     sys.exit("usage: ./check.sh [build|bench|replay|audit]")
 if mode=="check":
+    for name in ("evidence.json","pending.json","mutation.json"):
+        (work/name).unlink(missing_ok=True)
+    with Path("coverage.csv").open() as f:
+        rows=list(csv.DictReader(f))
+    for row in rows:
+        actual=(RUST/row["rust_path"]).read_bytes().count(b"\n")
+        assert int(row["rust_lines"])==actual,(row["rust_path"],actual)
+        if row["kind"]=="test": assert row["status"]=="replayed"
+    inspection["rust_lines"]=sum(int(r["rust_lines"]) for r in rows)
     audit=subprocess.Popen([sys.executable,"-B","oracle/mutate.py"],cwd=here)
     atexit.register(audit.wait)
 src.write_text(code)
@@ -130,10 +139,10 @@ for i,(fn,typ) in enumerate(cases):
     driver+=f"\tif which=={i}: return {fn}(){suffix}\n"
 wasm=work/"wasm.lsrk"
 wasm.write_text(wasm_replay+driver+"\treturn false\n")
-build(wasm,"wasm32",["-o",work/"test.wasm","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576"])
+build(wasm,"wasm32",["-o",work/"test.wasm","--wasm-ld-arg","-zstack-size=1048576"])
 run("node",here/"oracle/wasm.mjs",work/"test.wasm",str(len(cases)))
 e["rung2"]["wasm_cases"]=len(cases)
-e["rung2"]["commands"]+=["laser build wasm.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576","node oracle/wasm.mjs test.wasm <case-count>"]
+e["rung2"]["commands"]+=["laser build wasm.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -zstack-size=1048576","node oracle/wasm.mjs test.wasm <case-count>"]
 def reject(source,stem,old,new):
     assert source.count(old)==1,old
     path=work/(stem+".lsrk")
@@ -143,7 +152,13 @@ def reject(source,stem,old,new):
     return dict(command="laser test "+path.name+" --json",original=old,mutated=new,
                 failed=json.loads(p.stdout)["failed"])
 
-e["style_forms"]=style.check(code,test,binding())
+link=binding()
+e["style_forms"]=style.check(code,test,link)
+run("rustc",*flags,*link.split(),here/"oracle/percent.rs","-o",work/"percent",cwd=RUST)
+ok,exp,number,precision,invalid=map(int,run(work/"percent",capture=True).split())
+e["style_forms"]["percentage"]=dict(command="rustc oracle/percent.rs against exact-layout and txn_k, then percent",
+    seed="0x923d7a11",valid=ok,exponent=exp,number=number,precision=precision,invalid_utf8_k_only=invalid)
+print("percentage comparisons",ok+exp+number+precision,"K byte refusals",invalid)
 e["rung2"]["targeted"]=[
     reject(replay,"seed","cursor.records=32","cursor.records=31"),
     reject(code+"\n"+products.replay(),"seed_product","install: argc>8","install: argc>=8"),
@@ -151,9 +166,10 @@ e["rung2"]["targeted"]=[
 suites,adapted=integrate()
 e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, validation, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects. Producer payloads, solver callbacks and live cache writes remain in Rust."}
 status=audit.wait()
+if not (work/"mutation.json").is_file(): raise RuntimeError(f"mutation audit exited {status} without a report")
 mutations=json.loads((work/"mutation.json").read_text())
-e["rung2"]["audit"]={"command":"kmutate <file> --root . --seed 1 --max <limits[file]> --jobs 2 --run <lane environment when available, then python3 -B oracle/mutate.py>",
+e["rung2"]["audit"]={"command":"kmutate <file> --root . --seed 1 --max <limits[file]> --jobs 2 --run 'python3 -B oracle/mutate.py'",
     "limits":{name:len(items) for name,items in mutations.items()},"exit":status,"cases":mutations,"exceptions":"mutation-survivors.tsv"}
-Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+(work/"pending.json").write_text(json.dumps(e,indent=2)+"\n")
 assert status==0
 assert all(x["exit"]==0 and x["passed"]>0 and x["ignored"]==0 for x in e["rung3"]["suites"])

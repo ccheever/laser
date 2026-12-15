@@ -1,0 +1,30 @@
+pub fn gd_block(fmt: u32) -> u32:
+	if fmt==12 or fmt==13: return 8
+	if fmt>=10: return 4
+	return 1
+
+pub fn gd_compressed(fmt: u32) -> bool:
+	return gd_block(fmt)>1
+
+pub fn gd_pixel(fmt: u32) -> u32:
+	if fmt==5: return 1
+	if fmt==6: return 8
+	return 4
+
+pub fn gd_bytes(fmt: u32) -> u32:
+	if gd_compressed(fmt): return 16
+	return gd_pixel(fmt)
+
+// Capability number, or UINT32_MAX for a core format.
+pub fn gd_cap(fmt: u32) -> u32:
+	if fmt>=14: return 6
+	if fmt>=10: return 5
+	return 4294967295
+
+pub fn gd_rows(fmt, n: u32) -> u32:
+	let b=gd_block(fmt)
+	if n%b==0: return n/b
+	return n/b+1
+
+pub fn gd_row(fmt, n: u32) -> u64:
+	return as_u64(gd_rows(fmt: fmt, n: n))*as_u64(gd_bytes(fmt))

@@ -29,6 +29,8 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("bench") {
         return bench();
     }
+    unicode_domains();
+    json_diagnostics();
     let mut seed = 0x36451u32;
     let mut next = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -300,4 +302,154 @@ fn main() {
         );
     }
     println!("12 origins matched");
+}
+
+// Exercise the compiled implementation, independently of the table extractor.
+// Compare both error text and successful origins, including mapped ACE input.
+fn unicode_domains() {
+    let mut host = [0; 8192];
+    let mut dst = [0; 8192];
+    let mut clean = [0; 8192];
+    let mut bad = 0;
+    let mut scalars = 0;
+    let mut surrogates = 0;
+    let mut labels = 0;
+    let mut compare = |url: &str| {
+        let expected =
+            reference::origin_of(url).map(|o| format!("{}://{}:{}", o.scheme, o.host, o.port));
+        let n = ffi::gr_origin_text(url.as_bytes(), &mut host, &mut dst, &mut clean).unwrap();
+        let got = if n >> 32 == 0 {
+            Ok(&dst[..n as usize])
+        } else {
+            Err(&dst[..(n >> 32) as usize])
+        };
+        if got
+            != expected
+                .as_ref()
+                .map(|s| s.as_bytes())
+                .map_err(|s| s.as_bytes())
+        {
+            bad += 1;
+            if bad <= 30 {
+                eprintln!(
+                    "{url:?} Rust {expected:?} K {:?}",
+                    got.map(String::from_utf8_lossy)
+                        .map_err(String::from_utf8_lossy)
+                );
+            }
+        }
+    };
+    for cp in 0..=0x10ffff {
+        let Some(c) = char::from_u32(cp) else {
+            // Rust str has no surrogate code points. Reject their UTF-8
+            // byte spellings at the K boundary as well.
+            let mut bytes = *b"https://xxx.test";
+            bytes[8..11].copy_from_slice(&[
+                0xed,
+                0x80 | ((cp >> 6) & 63) as u8,
+                0x80 | (cp & 63) as u8,
+            ]);
+            assert_eq!(
+                ffi::gr_origin_text(&bytes, &mut [0; 64], &mut [0; 64], &mut [0; 64]).unwrap(),
+                u64::MAX
+            );
+            surrogates += 1;
+            continue;
+        };
+        compare(&format!("https://{c}.test"));
+        compare(&format!("https://a{c}z.test"));
+        if !c.is_ascii() {
+            let payload = idna::punycode::encode(&[c]).unwrap();
+            compare(&format!("https://xn--{payload}.test"));
+            labels += 1;
+        }
+        scalars += 1;
+    }
+    // Cover bidi across label boundaries, joining, canonical order,
+    // ignored characters, width folding and expansion around ACE markers.
+    let parts = [
+        "",
+        "xn--",
+        "XN--",
+        "x\u{ad}n--",
+        "ＸＮ－－",
+        "a",
+        "9a",
+        "bcher-kva",
+        "a-",
+        "0",
+        "١",
+        "א",
+        "ب",
+        "क्",
+        "Ａ",
+        "é",
+        "ᄀ",
+        "ᅡ",
+        "ᆨ",
+        "ﬁ",
+        "。",
+        ".",
+        "\u{301}",
+        "\u{323}",
+        "\u{ad}",
+        "\u{200b}",
+        "\u{200c}",
+        "\u{200d}",
+        "\u{fffd}",
+    ];
+    for a in parts {
+        for b in parts {
+            for c in parts {
+                compare(&format!("https://{a}{b}{c}.test"));
+                labels += 1;
+            }
+        }
+    }
+    for len in [999, 1000, 1001, 1999, 2000, 2001, 4096] {
+        for prefix in ["\u{ad}", "ﬁ", "Ａ", "é", "\u{ad}xn--", ""] {
+            compare(&format!("https://{prefix}{}.test", "a".repeat(len)));
+            labels += 1;
+        }
+    }
+    assert_eq!(bad, 0, "domain discrepancies");
+    assert_eq!(scalars + surrogates, 0x110000);
+    println!("{scalars} Unicode scalars in initial and medial position matched");
+    println!("{surrogates} non-scalar refusals matched");
+    println!("{labels} generated domain labels matched");
+}
+
+// Replace, insert and truncate around every byte boundary of these ASCII
+// documents. Compare diagnostics verbatim, including the byte column.
+fn json_diagnostics() {
+    let mut dst = [0u8; 2048];
+    let mut count = 0;
+    for doc in [
+        r#"{"version":1,"app":[{"cap":"env.read","name":"X"}]}"#,
+        r#"{"v":[true,false,null,1.1e-5,{},[12],"\u00ad"]}"#,
+        "{\n\"v\":\"a\\n\"\n}",
+    ] {
+        for pos in 0..=doc.len() {
+            for ch in "{}][:,t0efnx\\\"\t\n\r +-.u".chars() {
+                for end in [pos, (pos + 1).min(doc.len()), doc.len()] {
+                    let s = format!("{}{ch}{}", &doc[..pos], &doc[end..]);
+                    let n = ffi::gr_policy_labels(
+                        s.as_bytes(),
+                        &mut [0; 4096],
+                        &mut [0; 2048],
+                        &mut [0; 2048],
+                        &mut [0; 2048],
+                        &mut dst,
+                    )
+                    .unwrap()
+                        >> 32;
+                    let expected = reference::policy::AppGrantPolicy::parse_json(&s).err();
+                    let got = (n != 0).then(|| std::str::from_utf8(&dst[..n as usize]).unwrap());
+                    assert_eq!(got, expected.as_deref(), "{s:?}");
+                    count += 1;
+                }
+            }
+        }
+    }
+    println!("{count} JSON syntax comparisons matched");
 }

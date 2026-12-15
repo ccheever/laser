@@ -1,301 +1,165 @@
 # Contract analysis experiment
 
-[observed] The first slice compares root declaration priority, span and message
-on 48 inputs including seeded repeats. See evidence.json. K checks UTF-8
-and allocates a diagnostic prefix within a loan. Rust owns parsing and span
-storage. The two inline tests cover different passes and remain stock here.
-The standalone tree transport uses forward child ranges and parent offsets.
-The syntax port currently supplies the lexer and shared declarations only.
-Base text comes from snapshot 002. No compiler or production Rust edits.
+The [independent audit response](AUDIT-RESPONSE.md) gives the
+regression cases, mutation numbers and corrections to the original
+claims. The revised scope is eight complete rows and three partial
+rows. All eleven have run through the K integration. Rung 4 awaits a
+new independent review.
 
-The planned workload is repeated analysis of the page-cycle fixture, measuring
-both implementations including output allocation and recording peak RSS.
-Timing is descriptive and cannot establish parity on this shared machine.
+## Runtime boundary
 
-[observed] Gate analysis now closes request inputs through derivatives,
-walks mutation continuations, checks change cycles and searches for the
-first clock origin. The five inline inputs and one task clock case match
-the entire check_all error stream. Repeated scanning trades space for time.
-The analysis uses parent offsets and per-row visited words in place of
-maps and recursive calls. Sequence options and multi-hop sends need
-additional vectors. The local scoped operand projection and free-name
-walk stand in for syntax walk and request_reads.
+The caller lends a flat document, a zeroed word workspace and a byte
+destination. The document retains both authored components and the
+expanded root. Row offsets double as handles and indices for K-owned
+work lists, linked sets and traversal frames. Zero is the absent row.
+K emits ordered diagnostic bytes with span identities. The caller
+constructs the Rust result records, including related notes.
 
-[observed] All 38 read-after-write fixtures agree on ordered IDs, authored
-span indices, complete messages and related locations. Tests reject the four
-source faults. K reconstructs prior writes from the preorder stream, uses
-explicit expression frames and scans authored declarations for provenance.
-The unoptimized scan can revisit a derive exponentially. Branch invalidation
-after a join and overlapping component provenance need stronger tests.
+K handles route priority, capabilities, view checks, action requirement
+propagation, task cycles, resource clocks, shortcut analysis, property
+read cones, footprints and suggested properties. Read-after-assign
+uses explicit expression frames and guard lists. The derive memo stores
+the use site, field and visible write set. Sends track branch histories
+and invalidate guard facts on a write. The evaluator uses a 32-literal
+bound, a separate list representation and the reference depth and step
+budgets. Rows for states are paired with the owner sequence in K. Missing
+owners truncate the state set, and arm-owned states do not enter it.
 
-[observed] Eight small actions add 16 checks of send errors and mixed
-assignment warnings. A shared scoped guard walk handles conjunctions,
-unions of equality literals, member paths and reassignment. Reconstructing
-the guards of two statements avoids copying the Rust branch maps but is
-quadratic or worse. Joined histories with divergent invalidations are a risk.
+The following work remains outside the claimed K behavior.
 
-[observed] Initial adapter run failed the inline prefilter assertion
-`assertion failed: later_read(&body[1..], &mut written, &derives)`.
-The adapter tagged a supplied write as an allowlist. Correcting that
-tag to 99 passed the unmodified test. The second run passed both tests
-and 205 contract-lower tests with three ignored. Test-only K variants
-implement the four injected Rust faults. The ordinary entry points use
-the same K as the differential build. The initial timing in
-oracle/initial-bench.txt compares just the gate subset with full check_all
-and measures one mixed process. Discard it for any speed comparison.
+* **lib.rs** receives Checked types as display strings. Action types
+  collapse to action and Unknown to empty text. K uses projected
+  signatures and local expression rules for handler advice. It cannot
+  reproduce contract-types inference and scope lookup in full. A
+  question mark anywhere in type text conservatively indicates an
+  incomplete type. Rust forwards the dependency's public reexports.
+* **rereads.rs** receives the retained components expanded with the Rust
+  syntax dependency. The adapter makes the conditional expand_file call
+  and emits the retained bodies and names. K filters and analyzes them.
+* **suggestions.rs** receives the host module kind and handler projection
+  and expanded syntax. The adapter still supplies scope and binding
+  markers from scoped_operands and pattern.bindings. These dependency
+  calls also prepare the other analyses. K computes slot membership,
+  command lookup and frame results. Number literals enter as decimal
+  strings from Rust f64 display. K implements abstract joins, widening,
+  comparisons and the debug spelling used in refusals.
 
-[observed] The first integrated vector run reported 135/137 tests passed.
-First-error cases 117 and 119 supplied only the first message's output
-length, although check builds all errors before selecting the first.
-The harness now supplies the full working space for this operation.
-The oracle and returned byte comparison are unchanged.
+The analysis works on typed data, with parser, expansion and type
+construction supplied by the Rust dependencies of the driver. The
+integration copy builds no reference analysis modules apart from the
+unmodified inline tests and record definitions. For private differential
+probes, setup.py copies the original gates, arity, sends and later_read
+code into the stock driver only. It builds a separate forwarding module
+in the K integration. No reference library or test is edited in place.
 
-[observed] Through the check pipeline 136 Rust answers passed native,
-sanitizer, Pilot and Wasm. Fifteen source edits were refused. contract-lower
-ran against ca_check, ca_check_all and ca_sends. The declaration checks
-now include application capabilities and URL normalization (local stand-in
-for contract-types). The local event table is from types/payload.rs and
-types/selection.rs. The K syntax library supplies typed_event, using its
-pinned number helper. Fixed-width row access joins the vendored sources
-and analysis stages because the syntax library contains sums and nested
-records. Arity propagation has concrete forwarding coverage but multiple
-injected contexts and event-specific arity advice need further comparison.
+## Dependencies and limits
 
-[observed] Shortcut checks include the printable ASCII set and shifted
-variants, keys produced by component arguments and Windows reservations.
-Footprint rows add full result comparisons, not just the verdict, including
-order, witness chains, clocks, cycles and visit counts. Sorted intrusive
-lists share node storage. Frame and locality checks accept externally
-supplied tables. Input conversion traverses the supplied action table even
-when the query touches one entry. The Rust representation is faster here
-for repeated queries. The output protocol assumes property identifiers,
-action names and call-chain entries are nonempty identifiers or phrases.
+The base fields, number and text files match snapshot 005. The generated
+escape ranges in data/escapes.lsrk come from the pinned Rust Unicode
+tables. The full run compares the ranges and alphabetic predicates for
+every scalar. No host libm operation is used by this port.
 
-## Final implementation and evidence
+The vendored contract-types URL normalizer, syntax lexer helpers and
+shared declarations remain frozen copies. The join drops imports and
+adapts one older signed argument label to is_signed in scratch. The
+new syntax walk files from 9a723f226 are vendored unchanged for the
+transition. They operate on Cs rows, cell, edge and range tables. The
+caller here still supplies the analyzer preorder document. The syntax
+walk port is partial and is not linked into the joined analyzer.
+The local walkers, payload metadata, control classification and partial
+handler type rules bridge those gaps.
 
-[observed] The later revisions supersede the pairwise guard scan and
-uncached derive walk above. history.lsrk snapshots guard lists and prior
-writes at arm entry. At exit it retains the common facts, merges write
-alternatives and handles mixed send/assignment warnings separately.
-memo.lsrk compares which previous writes are still possible for the
-same derive, source site and field. Checking all writes can miss a cache
-hit that a dependency-specific key would find. It avoids a separate
-per-derive closure table. The repeated-derive case doubles the references
-at each of twelve levels. The arity graph visits explicit props in
-declaration order and injected channels in byte order.
+The signed-literal handle reserves the high bit, limiting input to
+0x7fffffff bytes. The word and byte slice limits are 0xffffffff and
+0xfffffffc. The adapter doubles its common loan up to 0xfffffffc and
+panics if the next loan is unrepresentable. Rust has no matching ABI
+cap. These are genuine differences even though no input this large was
+run. Deep branching can require extensive guard cloning. Structural
+validation checks layout and UTF-8. The remaining schema and type
+invariants belong to the producer. The generated chord comparison
+covers the text entry. Other entries accept typed AST or analysis
+records. Arbitrary byte input is tested separately at the ABI boundary.
 
-[observed] Suggestions use immutable literal vectors, bounded to 32
-distinct values before widening. The high bit tracks numeric negation.
-An explicit expression stack carries the 4,096-step and 128-depth budget.
-Two generations of slot and action parameter values converge before a
-property is checked. Tests cover signed zero, lists, booleans, options,
-latches, calls, arithmetic, unknown writes, cycles and exact drop messages.
-The footprint walk uses an explicit active stack and stores one witness
-chain per slot. The same walk uses different call and unknown-target
-rules for suggestion frames.
+## Evidence and mutation procedure
 
-[observed] The initial port passed all 456 oracle comparisons on optimized
-native, sanitizer with forced checks, Pilot and Wasm. Three refusal tests
-also passed under laser test. Every one of 32 isolated source variants
-differed on a vector. Both targets had 3,109 Lean-approved sites and
-1,192 residual sites. These totals include the joined dependency code.
-The unmodified inline tests passed in stock and integration. The integrated
-contract-lower run passed 205 tests with three ignored. The integrated
-oracle rerun reproduced all 456 lines, including the inputs. A row at
-rung 3 denotes this integration gate. Individual lower tests do not use
-all the analyzer APIs.
+Use the commands in README.md. The full run builds the offline locked
+workspace, checks the committed vector stream and uses both targets.
+The integrated comparison exercises all 24 operations. A scratch C
+build counts runtime function entries. A separate scratch adapter
+build makes one operation at a time return an empty result, after a
+successful control. The test requires evidence that the skipped path
+ran and that the result diverged or the driver failed. The two inline
+tests and the contract-lower suite do not by themselves exercise every
+public function. The independent vector replay supplies those calls.
 
-## Dependency boundary and weak spots
+For an individual file the unbatched command from this directory is
 
-[observed] At local merge a4758abd, vendor/types contains the unaltered
-frozen schema and lead files. ca_http and ca_normal now use the real
-ct_normalize_http_origin. The syntax snapshot still supplies the shared
-schema, grammar tables, typed event selection and lexer helpers. The
-base 003 snapshot supplies fields, number and text, including integer
-rendering. Native scalar record imports alone cannot assemble the syntax
-sums and nested layouts across both targets. The scratch join removes
-import lines and changes one older syntax argument label from signed to
-is_signed. It leaves every vendor source file unchanged.
+    kmutate view.lsrk --root . --run 'python3 -B oracle/replay.py'
 
-[observed] Source parsing, typechecking, call expansion for retained
-components, scoped operand enumeration and the original contract-types
-reexports belong to the Rust dependencies of the adapter. The local K
-input tree, scopes, request walk, handler metadata, action lookup and
-argument-type fallback bridge the missing K producers. The Rust adapter
-copies spans and projects syntax and checked types. It does not call a
-Rust analyzer. The driver retains no Rust analysis bodies alongside K.
-Records and enum shells copied by run.py preserve Rust API layout.
+The lane campaign used one invocation per implementation file, one job
+per invocation and at most three concurrent mutation workers. Scratch
+batches reduced compilation time. Each worker joined the K in its
+own kmutate copy and hashed the full joined source. That digest selected
+a precompiled Wasm variation with the edited body and a selector passed
+through the call graph. Selector zero had to reproduce the committed
+answers. Uncached edits took the normal individual build path. Every
+comparison ran on the changed program. A cached result or a match on
+line text never counted as rejection.
 
-[inferred] The evidence is strongest for the supplied read-after-write
-fixtures and weakest for large nested programs. 209 vectors are chord
-decodings. There is one standalone resource-clock vector and one
-standalone expression-slot vector. Inputs are predominantly checked
-programs, with additional constructed states. Handler advice for a
-complex argument lacking a complete declared type can fall back to
-`<type>` where full contract-types inference might supply more detail.
-Payload control matching, debug escaping of unusual Unicode, repeated
-source spans and unusual synthetic trees deserve independent checks.
-Output text assumes no embedded NUL in diagnostic fields. The transport
-uses u32 offsets and reserves the high bit of literal references. The
-working model targets documents smaller than 2 GiB. Deep branches can
-consume substantial space for cloned histories. Suggestion writes
-revisit shared callees. There is no claim of exhaustive equivalence.
+The first sweep used 997 committed vectors and accepted 349 edits out
+of 1,439. After finding the element-name offset bug I repeated view
+with 1,492 vectors. Its survivor count fell from eight to one. The
+latest per-file totals are 1,097 refused and 342 accepted before the
+separate follow-ups. I subsequently replayed 1,501 distinct compilable
+edits, including historical edits, in four batches with passing
+controls against the final 1,534 vectors. The latest results and the
+historical receipts are linked in AUDIT-RESPONSE.md. The ledgers cover
+the accepted edits. They distinguish byte differences, capacity
+failures, behavior of a private routine, traps and timeouts. A timeout
+is a failed replay, with no assertion about the bytes it would return.
+The stock comparison is the evidence for public behavior. Hand-built
+loans probe internal state, boundaries and order. They cannot establish
+that every simulated state arises from an authored Contract.
 
-## Failures and fixes
+## Failed runs and corrections
 
-[observed] With base 003 the syntax call failed with
-`[LSR0109] named argument \`signed:\` does not match parameter \`is_signed\` of \`base_digits\` (possible swapped arguments!)`.
-The build-only label adjustment above fixed it. The grouped mutation
-run initially stopped at seed 19 with `AssertionError [ERR_ASSERTION]:
-trap 3`. The intentionally wrong set head read data from a previous
-Wasm case. Clearing the workspace region used by the vector made it
-match the fresh native loan. The seed now fails with `MISMATCH 3 18`.
-A trap alone cannot satisfy the mutation check. During authoring,
-invalid oracle examples returned `syntax-method-form`,
-`syntax-legacy-boolean-op` and `type-arity`. Corrected inputs use
-`[1, 2].length`, `&&` and a legal number of explicitly bound arguments.
-No supplied fixture or test was edited or suppressed.
+* An earlier prefilter failed the original later_read assertion. Encoding
+  the initial written-name set fixed the result. A small destination
+  caused 135/137 to pass in a first integration experiment. A stale
+  Wasm workspace later caused trap 3 on seed 19. Replays clear the
+  borrowed region and preserve the capacity path.
+* The first audit regressions produced 109 differing comparisons and a
+  NUL-triggered out-of-bounds panic. The control, payload, type hint,
+  debug escaping, span and transport fixes are in 33ffc968a. The later
+  custom tag reproduction differed on both operations for two names.
+* The first clean 1,534-vector run reported 1,610/1,611 passed.
+  Shortcut case 207 returned 0xffffffff at 1,092 bytes while comparing
+  a duplicate warning. It passed with a 2,192-byte loan. Native replay
+  now provides space for the unpublished diagnostic. bounds.js still
+  checks exact and short loans and verifies all successful results.
+* A hand-built invalid URL test expected no write. The URL owner
+  publishes an explanation for malformed URLs, so a full loan needs
+  a retry. The separate invalid UTF-8 case produces a tag with zero
+  message bytes. A send-reason fixture originally omitted the state
+  required to enter the assignment walk. Both fixture mistakes were
+  corrected and rerun.
+* The old mutation campaign counted restated source expressions as
+  evidence. I withdrew those results. The current ledgers replace the
+  421 affected follow-ups.
 
 ## Page-clock baseline
 
-[observed] [Raw paired samples](oracle/page-clock.txt) are from
-`./check.sh bench`. Nine pairs alternate launch order in fresh processes.
-Each measures 5,000 optimized check_all calls on the same checked page
-whose next expression depends on the clock. Rust starts with Checked,
-K with the corresponding 1,238-byte document. Output and workspace
-allocation are timed. Input preparation and K-to-Rust reconstruction are
-excluded. The medians were 5,660,500 ns for Rust and 5,240,208 ns for K.
-Median whole-process peak RSS from wait4 was 4,571,136 bytes for
-Rust and 4,210,688 bytes for K. RSS includes startup and preparation.
-The first separate-process draft printed vectors before the benchmark
-branch. Moving that branch to the start of main removed the extra work.
-These small shared-host samples establish a baseline only.
+[Raw paired samples](oracle/page-clock.txt) come from check.sh bench.
+Nine pairs alternate the launch order in separate processes. Each
+process performs 5,000 optimized check_all calls with prepared Checked
+input or the corresponding 1,288-byte document. Output allocation and
+K workspace allocation are timed. Input preparation and conversion
+back to Rust records are outside the timer.
 
-## Pre-audit rerun
+| Median per process | Rust | K |
+|---|---:|---:|
+| Elapsed ns | 6,068,959 | 5,928,250 |
+| Peak RSS in bytes | 4,685,824 | 4,358,144 |
 
-[observed] At merge e1c90be60, the compiler checkout containing the
-executable reported 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe. The
-environment's K_PIN was stale. rustc --version reported 1.100.1
-(20ddd0171 2026-11-25). SILENT-FINDINGS has no entry for this crate.
-No local or vendored K file contained f32 literals. The initial rerun
-passed all 459 tests and the previous integration gates.
-
-[observed] A full git archive of 6353d105c passed the portable check on
-macOS arm64 with the lane variables unset. The archive was compared with
-the original crate directory after the run. No tracked input changed.
-The new compiler works with the system archive tool. Python wait4 now
-collects child RSS, converting KiB to bytes on Linux. A Linux machine
-was unavailable for execution here. The committed oracle/vectors is a
-plain text record of the stock Rust stream. A full check reharvests it
-and requires exact equality before trusting it for replay.
-
-[observed] The K-only run from the archive passed with RUST_TREE,
-CARGO_TARGET_DIR and EXACT3_BASE unset. A separate build of the generated
-C backend with an entry trace recorded 201 of 204 analyzer functions.
-The missing entries were ca_function_args, ca_module and ca_permitted.
-After adding a user-defined identity function and twenty source/origin
-pairs, all 204 ran through the original inline tests, lower tests and
-adapter vector replay. The traced replay produced the original bytes.
-No trace is present in the ordinary tests, timing or deployed ABI.
-Reference line counts use newline counts, giving 5,438 lines.
-
-## Refusals and precedence
-
-[observed] The adapter previously narrowed span identities and visit
-counts. Span IDs and serialized lengths now require checked conversions.
-The sign bit used by the value analysis limits document offsets to
-0x7fffffff. K tests cover the largest accepted value for each buffer,
-the first value above it, a malformed document combined with a short
-workspace, and an unsupported operation with and without workspace.
-Action visits use the low and high words of a 64-bit count. A caller
-footprint with usize::MAX visits round trips through the verdict API.
-
-[observed] Eighteen stock calls on malformed public Checked values
-captured the panic text for both entry points. These include missing
-tables, two missing fields together, missing action props and a
-reference to an absent component during arity analysis. K signals
-the failure and the adapter raises it. Ten more pairs cover diagnostic
-order, including root props, a live sequence clock, duplicate arguments,
-bad handler shapes and types, unknown components and misplaced controls.
-The full stream now includes every diagnostic ID in the K analyzer.
-
-[observed] Handler arguments uncovered a mismatch at vector 33 during
-development. The hint for 1 + n was <type> instead of number. The K
-fallback now follows the left operand of a checked addition. Nested
-additions and string concatenation have regression vectors. The broader
-type-inference limitation described above still applies.
-
-## Mutation campaign
-
-[observed] Ran kmutate on each of the 36 local implementation files,
-seed 1, default maximum 40. lib.lsrk had 39 candidates. The initial
-1,439 edits yielded 982 refusals, two outer timeouts and 455 survivors
-with the then-committed 495 vectors. Of the 982, 931 differed on bytes,
-13 tripped an execution assertion, 14 failed compilation and 24 hit
-the inner process timeout. A second 40-edit run on the updated advice
-module with 547 vectors yielded 31 mismatches, one inner timeout and
-eight survivors. Treat timeouts as inconclusive for output equality.
-
-For a direct independent run from this directory, use the following
-command for each file. The replay command joins the copy, compiles it
-under Lean for Wasm and compares oracle/vectors. If it matches, the
-command runs the private K tests too.
-
-```sh
-kmutate actions.lsrk --root . --run 'python3 -B oracle/replay.py'
-```
-
-[observed] To share compilation during the survey, a preliminary pass
-collected each edit in scratch. This pass was excluded from the counts.
-The batch builds carried an explicit selector through K calls. Each
-variant used the corresponding changed function body or tag constant.
-Unchanged functions were shared. Each batch had to pass at selector
-zero. The replay command joined each kmutate copy and keyed the compiled
-variant by SHA-256 of the complete join. The cache contained modules
-and selector numbers only. Each copy ran Node against its own committed
-vectors. Uncached edits built individually, including malformed range
-operators. The first grouped builds reported "expected exclusive upper
-bound '..<'", "group mixed and/or expressions in indexed while conditions"
-and a failed Lean cutpoint in ca_merge_values. Those edits were routed
-to individual compilation. The default replay requires no batch cache.
-
-[observed] The [follow-up table](oracle/mutation-followup.tsv) records
-the initial survivors, both outer timeouts and the follow-up advice run.
-Three edits are equivalent at the public API. See
-[mutation-survivors.tsv](mutation-survivors.tsv). Each other row points
-to a test. This is follow-up testing, not a claim of a second exhaustive
-kmutate sweep. The tests include all wire tags, negative literal equality,
-guard cloning, memo links, witnessed writes, set order, identifier rules,
-requested capabilities and HTTP normalization with insufficient output.
-
-[observed] The private decision fixtures are white-box regression cases.
-Each JSON line names a module, source line, lookup or operand names and
-rows of expected boolean followed by operand values. They were derived
-from the pre-edit conditions, sampling lookup alternatives and values at
-and around comparison boundaries. The harness substitutes these values
-in the current K predicate and executes it on the three test arms.
-These isolate the decision from its input producers. They supply no
-independent evidence of Rust equivalence or reachability. Update their
-line locations when moving code. In a separate sensitivity run, three
-initial matrices missed combinations in basic, shortcuts and walk.
-Adding joint cases and the negative signed count from base_digits
-resolved these misses. All 425 changed predicates tested in isolation
-then differed, including multiple placements of repeated operators.
-A separate private test build rejected 39 changes to tags, return
-values, indexing and shifts. The two callback dispatch changes and the
-keypad order change each differed on focused Rust vectors with a passing
-unmodified control.
-
-## Clean archive result
-
-[observed] At 6da84f4f5 the full, K-only, standalone replay and benchmark
-commands passed on macOS arm64. The final archive matched a second
-extraction byte for byte under diff -qr. The K-only and standalone
-runs had RUST_TREE, EXACT3_BASE and CARGO_TARGET_DIR unset. Both Lean
-targets checked 3,141 of 4,339 sites, leaving 1,198 residual checks.
-The 567 vectors and 345 private tests passed all three native test
-arms. Wasm and the ordinary and traced adapters matched the same 567
-vectors. The trace recorded all 208 local K functions. Both original
-crate tests and 205 dependent tests passed, with three ignored upstream.
-All 32 built-in mutations produced byte mismatches. Linux x86-64 was
-unavailable for testing in this lane.
+RSS includes startup and preparation. These are shared-host samples
+for a single fixture. They cannot establish end-to-end performance.

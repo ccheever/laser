@@ -1,0 +1,44 @@
+{
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "records": {
+    "records": 97,
+    "fields": 646,
+    "native": 97,
+    "wasm": 97,
+    "commands": [
+      "laser test records.lsrk",
+      "laser build records.lsrk --release --lean --target=wasm32 -o records.wasm",
+      "node oracle/wasm.js records.wasm 97"
+    ]
+  },
+  "joined": {
+    "groups": [
+      "controls"
+    ],
+    "order": [
+      "vendor/base/fields.lsrk",
+      "vendor/base/cursor.lsrk",
+      "controls/append.lsrk",
+      "controls/gesture_hooks.lsrk",
+      "controls/control_hooks.lsrk",
+      "vendor/plan/types.lsrk",
+      "vendor/plan/generated/constants.lsrk",
+      "vendor/plan/schema/wire.lsrk",
+      "vendor/plan/schema/rows.lsrk",
+      "vendor/plan/generated/typed.lsrk",
+      "controls/plan.lsrk"
+    ],
+    "command": "laser build apple_join.lsrk --release --lean",
+    "sha256": "df12c785d3a4791d57fdfdcb99d21b8d4fb42164f1edb457695d9024535d9524",
+    "approved": 955,
+    "residual": 59
+  },
+  "checks": {
+    "controls": {
+      "command": "python3 -B oracle/check.py",
+      "exit": 0
+    }
+  },
+  "failures": []
+}

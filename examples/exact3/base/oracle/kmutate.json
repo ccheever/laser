@@ -12,7 +12,7 @@
     "equivalent": 0
   },
   "codec.lsrk": {
-    "source_sha256": "6ee1dfc4ef0bfb280d0450f7986aea5e3e9d4f16520041bb215b471e0755e96f",
+    "source_sha256": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
     "seeded": 40,
     "refused": 40,
     "equivalent": 0
@@ -24,7 +24,7 @@
     "equivalent": 0
   },
   "digest.lsrk": {
-    "source_sha256": "cd918dac09720eb44aa3b1908ff9f7ed2fc095d8a64ea2445b3819802812bfb8",
+    "source_sha256": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "seeded": 40,
     "refused": 37,
     "equivalent": 3
@@ -36,16 +36,16 @@
     "equivalent": 0
   },
   "ignore.lsrk": {
-    "source_sha256": "15e84762643dbc569e186334d8a90a72925142ae123790d683b381355207e74b",
+    "source_sha256": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
     "seeded": 40,
     "refused": 38,
     "equivalent": 2
   },
   "json.lsrk": {
-    "source_sha256": "1cdad7801f96e7e20d440570ff66ab8e7babac65ee701c3767fb6f7d66044730",
+    "source_sha256": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
     "seeded": 40,
-    "refused": 39,
-    "equivalent": 1
+    "refused": 40,
+    "equivalent": 0
   },
   "merge.lsrk": {
     "source_sha256": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
@@ -60,7 +60,7 @@
     "equivalent": 0
   },
   "number.lsrk": {
-    "source_sha256": "bfacc7314b44df7abadb27c72813257475839c8fba36696371712da2c1560074",
+    "source_sha256": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
     "seeded": 40,
     "refused": 37,
     "equivalent": 3
@@ -72,16 +72,16 @@
     "equivalent": 1
   },
   "pull.lsrk": {
-    "source_sha256": "6d08792197af6500f63fb64651ecef451917f33e2292b40236879c1ee4d7c049",
+    "source_sha256": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
     "seeded": 40,
     "refused": 39,
     "equivalent": 1
   },
   "radix.lsrk": {
-    "source_sha256": "d1193e86af5c48dc55f7fa4576c3ce52613eba2e3ed18fd2210115e3f79273d4",
+    "source_sha256": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "seeded": 40,
-    "refused": 38,
-    "equivalent": 2
+    "refused": 37,
+    "equivalent": 3
   },
   "sizes.lsrk": {
     "source_sha256": "108709305f490a90445833841dd15cb1bb6bdbd10e60c54672691c710776ad92",
@@ -186,9 +186,9 @@
     "equivalent": 0
   },
   "toml/reader.lsrk": {
-    "source_sha256": "533e89b662c8fc75953a3f01047ef223a86f55cb9bf6021d76ea62870ec74702",
+    "source_sha256": "da237e78292719feff2f074816126f174a03efb14f1c4a0cdac336a51bbddfb4",
     "seeded": 40,
-    "refused": 40,
-    "equivalent": 0
+    "refused": 36,
+    "equivalent": 4
   }
 }

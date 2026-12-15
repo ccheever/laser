@@ -1,0 +1,15 @@
+// Use the ordinary row writer once per row. Only the output buffer is
+// recycled. The entire input and all returned rows remain live together.
+fn ca_page_rows(h: Slice[u64], rows: u32, expected: Slice[u8]) -> bool:
+	let n=as_u32(h[rows])
+	if expected.read_u32_le(0)!=n: return false
+	var one: FixedArray[u8, 512]=fixed_new()
+	var pos: u32=4
+	for j in 0..<n:
+		var w=CaWriter(pos: 0, error: 0)
+		if not ca_write_row(h:, edit dst: one.as_mut_slice(), edit w:, v: h[rows+1+j]): return false
+		if w.pos>expected.len-pos: return false
+		let bytes=one.as_slice()
+		if not expected.eq_at(pos, bytes.take(w.pos)): return false
+		pos+=w.pos
+	return pos==expected.len

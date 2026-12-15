@@ -1,0 +1,29 @@
+// Fixed example platform uses UTF-8 byte length, unlike the cost Font.
+@export_abi
+pub fn cc_metric(size: f32, bytes, field: u32) -> f32:
+	let half: f32=0.5
+	let factor: f32=0.75
+	if field==0: return size*f64_to_f32(u32_to_f64(bytes))*half
+	if field==1: return size
+	return size*factor
+
+// Requests for one product. 1 decoded with admitted mask, 2 decode,
+// 3 construct, 4 open, 5 take list work, 6 deliver, 7 take, 8 ack,
+// 9 keep alive, 10 reject. Products 0..4 Hello layouts, 5 Rows, 6 Notes.
+@export_abi
+pub fn cc_example(which, step: u32, success: bool) -> u32:
+	if which>6: return 10
+	if step==0:
+		if which==0: return 1
+		return 2
+	if step==7 and not success:
+		if which==6: return 9
+		return 10
+	if not success and (which!=6 or step<6): return 10
+	if step==1: return 3
+	if step==4 and which!=6: return 7
+	if step==8:
+		if which==6: return 7
+		return 9
+	if step>=9: return 0
+	return step+1

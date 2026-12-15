@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+values/data.lsrk	14	1	==	!=	refused	5	if tag==2: return g3_values_name(name: b"roughness", edit dst:)
+values/data.lsrk	14	1	tag==2	true	refused	3	if tag==2: return g3_values_name(name: b"roughness", edit dst:)
+values/data.lsrk	15	1	tag==3	true	refused	3	if tag==3: return g3_values_name(name: b"clearcoat", edit dst:)
+values/data.lsrk	15	1	tag==3	false	refused	4	if tag==3: return g3_values_name(name: b"clearcoat", edit dst:)
+values/data.lsrk	16	1	==	!=	refused	6	if tag==4: return g3_values_name(name: b"translucency", edit dst:)
+values/data.lsrk	16	1	tag==4	true	refused	4	if tag==4: return g3_values_name(name: b"translucency", edit dst:)
+values/data.lsrk	17	1	tag==5	true	refused	3	if tag==5: return g3_values_name(name: b"pattern_scale", edit dst:)
+values/data.lsrk	17	1	==	!=	refused	3	if tag==5: return g3_values_name(name: b"pattern_scale", edit dst:)
+values/data.lsrk	18	1	tag==6	true	refused	4	if tag==6: return g3_values_name(name: b"pattern_strength", edit dst:)
+values/data.lsrk	18	1	tag==6	false	refused	4	if tag==6: return g3_values_name(name: b"pattern_strength", edit dst:)
+values/data.lsrk	19	1	==	!=	refused	3	if tag==7: return g3_values_name(name: b"emissive", edit dst:)
+values/data.lsrk	19	1	tag==7	false	refused	3	if tag==7: return g3_values_name(name: b"emissive", edit dst:)
+values/data.lsrk	25	1	tag==0	true	refused	4	if tag==0: return 4
+values/data.lsrk	25	1	==	!=	refused	3	if tag==0: return 4
+values/data.lsrk	26	1	<	<=	refused	4	if tag<7: return 1
+values/data.lsrk	26	1	tag<7	true	refused	3	if tag<7: return 1
+values/data.lsrk	27	1	==	!=	refused	3	if tag==7: return 3
+values/data.lsrk	36	1	v.mask>255	true	refused	3	if v.mask>255: return 0
+values/data.lsrk	39	1	((v.mask>>i)&1)!=0	true	refused	4	if ((v.mask>>i)&1)!=0: n=n+4*g3_override_width(i)
+values/data.lsrk	40	1	n>dst.len	false	refused	2	if n>dst.len: return 0
+values/data.lsrk	57	1	<	<=	refused	1	for i in 0..<8:
+values/data.lsrk	61	1	==	!=	refused	5	if has==1:
+values/data.lsrk	62	1	<	<=	refused	1	for k in 0..<width:
+values/data.lsrk	74	1	not skip and dst.len<14	true	refused	4	if not skip and dst.len<14: return G3Progress(status: 2, detail: 14, completed: 0, remaining: as_u64(src.len))
+values/data.lsrk	74	1	not	(removed)	refused	3	if not skip and dst.len<14: return G3Progress(status: 2, detail: 14, completed: 0, remaining: as_u64(src.len))
+values/data.lsrk	74	1	not skip and dst.len<14	false	refused	3	if not skip and dst.len<14: return G3Progress(status: 2, detail: 14, completed: 0, remaining: as_u64(src.len))
+values/data.lsrk	74	1	<	<=	refused	3	if not skip and dst.len<14: return G3Progress(status: 2, detail: 14, completed: 0, remaining: as_u64(src.len))
+values/data.lsrk	74	1	and	or	refused	4	if not skip and dst.len<14: return G3Progress(status: 2, detail: 14, completed: 0, remaining: as_u64(src.len))
+values/data.lsrk	81	1	r.code!=0	false	refused	4	if r.code!=0: break
+values/data.lsrk	81	1	r.code!=0	true	refused	3	if r.code!=0: break
+values/data.lsrk	82	1	has==1	true	refused	5	if has==1:
+values/data.lsrk	82	1	has==1	false	refused	4	if has==1:
+values/data.lsrk	84	1	<	<=	refused	1	for k in 0..<width:
+values/data.lsrk	86	1	!=	==	refused	3	if r.code!=0: break
+values/data.lsrk	87	1	r.code!=0	false	refused	3	if r.code!=0: break
+values/data.lsrk	87	1	r.code!=0	true	refused	3	if r.code!=0: break
+values/data.lsrk	90	1	r.code!=0	false	refused	3	if r.code!=0: return G3Progress(status: 1, detail: r.code, completed: as_u64(r.pos), remaining: left)
+values/data.lsrk	90	1	r.code!=0	true	refused	3	if r.code!=0: return G3Progress(status: 1, detail: r.code, completed: as_u64(r.pos), remaining: left)
+values/data.lsrk	90	1	!=	==	refused	3	if r.code!=0: return G3Progress(status: 1, detail: r.code, completed: as_u64(r.pos), remaining: left)
+values/data.lsrk	91	1	not skip	true	refused	4	if not skip:

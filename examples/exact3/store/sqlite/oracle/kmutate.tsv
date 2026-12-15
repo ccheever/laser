@@ -1,0 +1,61 @@
+file	line	was	became	initial	recheck
+kind.lsrk	33	not	(removed)	refused	-
+kind.lsrk	56	"sa_compare(a: name, b: b""selector.stage"")==0"	false	refused	-
+kind.lsrk	82	==	!=	refused	-
+kind.lsrk	82	op==11 and absent	true	refused	-
+kind.lsrk	86	op==12	false	refused	-
+kind.lsrk	91	s[4]==0	false	refused	-
+kind.lsrk	110	op==17	false	refused	-
+kind.lsrk	118	op==21	true	refused	-
+kind.lsrk	124	op==20	false	refused	-
+kind.lsrk	125	sq_selector(data)	true	refused	-
+kind.lsrk	127	!=	==	refused	-
+kind.lsrk	155	s[0]==3 and s[1]==1 and (status==1 or status==2)	true	refused	-
+native.lsrk	20	n<=0	false	refused	-
+native.lsrk	36	<=	<	SURVIVED	refused
+native.lsrk	46	<	<=	refused	-
+native.lsrk	98	>=	>	SURVIVED	refused
+native.lsrk	109	b.len==0 or sq_identified(b)	false	SURVIVED	refused
+native.lsrk	110	not	(removed)	refused	-
+native.lsrk	126	primary==10 or primary==14 or primary==3 or primary==8	false	refused	-
+native.lsrk	126	==	!=	refused	-
+native.lsrk	156	action==0	true	refused	-
+native.lsrk	160	action==1 and not answer	true	refused	-
+native.lsrk	169	(action==6 or action==7) and not answer	false	refused	-
+native.lsrk	170	action==8	true	refused	-
+open.lsrk	35	answer==0	true	refused	-
+open.lsrk	37	op==13	true	refused	-
+open.lsrk	45	op==17	false	refused	-
+open.lsrk	48	==	!=	refused	-
+open.lsrk	61	s[7]<4	true	refused	-
+open.lsrk	63	!=	==	refused	-
+open.lsrk	65	saved!=0	false	refused	-
+open.lsrk	71	op==23 or op==24	false	refused	-
+open.lsrk	80	==	!=	refused	-
+open.lsrk	104	s[0]==2	true	refused	-
+open.lsrk	140	==	!=	refused	-
+open.lsrk	162	op==11	false	refused	-
+queries.lsrk	10	id==3	true	refused	-
+queries.lsrk	11	==	!=	refused	-
+queries.lsrk	12	id==5	false	refused	-
+queries.lsrk	14	id==7	true	refused	-
+queries.lsrk	16	id==9	false	refused	-
+queries.lsrk	26	==	!=	refused	-
+queries.lsrk	27	==	!=	refused	-
+queries.lsrk	31	id==24	true	refused	-
+queries.lsrk	32	id==25	true	refused	-
+queries.lsrk	32	==	!=	refused	-
+queries.lsrk	33	id==26	false	refused	-
+queries.lsrk	34	id==27	false	refused	-
+transactions.lsrk	6	!=	==	refused	-
+transactions.lsrk	27	and	or	refused	-
+transactions.lsrk	48	not sq_admit(wal:, limit:, reserve:, count: as_u32(state[0]), bytes: state[1])	false	refused	-
+transactions.lsrk	64	==	!=	refused	-
+transactions.lsrk	76	op==1	true	refused	-
+transactions.lsrk	82	op==3	false	refused	-
+transactions.lsrk	83	reply==0	true	refused	-
+transactions.lsrk	99	kind==3	true	refused	-
+transactions.lsrk	120	==	!=	refused	-
+transactions.lsrk	130	not	(removed)	refused	-
+transactions.lsrk	136	==	!=	refused	-
+transactions.lsrk	137	==	!=	refused	-

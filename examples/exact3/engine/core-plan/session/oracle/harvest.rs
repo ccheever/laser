@@ -129,6 +129,9 @@ include!("queues.rs");
 include!("turns.rs");
 fn main() {
     scalar_turns();
+    direct_turns();
+    named_root_turns();
+    timer_views();
     arithmetic_turns();
     division_turns();
     sample_turns();
@@ -143,6 +146,7 @@ fn main() {
     )))
     .unwrap();
     journal_turns(&stateful);
+    callback_drains(&stateful);
     geometry_turns();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {

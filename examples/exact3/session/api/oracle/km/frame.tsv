@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+frame.lsrk	34	1	value.len>=line.len	true	refused	32	if value.len>=line.len: return -1
+frame.lsrk	50	1	status!=0	true	refused	39	if status!=0: return 12884901888|as_u64(at)
+frame.lsrk	54	1	count==0 or count>total-at	true	refused	30	if count==0 or count>total-at: return 17179869184|as_u64(at)
+frame.lsrk	54	1	count==0 or count>total-at	false	refused	31	if count==0 or count>total-at: return 17179869184|as_u64(at)

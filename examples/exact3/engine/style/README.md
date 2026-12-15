@@ -50,6 +50,13 @@ entry point. It says nothing about unvisited branches. File rungs apply
 only to the exercised portions in [coverage.csv](coverage.csv).
 Unexercised functions have build evidence only.
 
+The full run includes `./check.sh generate`. This builds a release
+example against stock Rust and the linked K library, compares seeded
+inputs and reports per-operation counts. In integration the harness
+also makes each native binding reached by the linked vector example
+return early, one at a time. Each such run must fail after emitting the
+matching marker.
+
 Run `./check.sh build` with RUST_TREE unset for the independent K build.
 The normal command writes `$CARGO_TARGET_DIR/port_style/evidence.json`.
 The [committed evidence](evidence.json) is a reviewed copy. The build,
@@ -64,8 +71,8 @@ last successful increment on a checked overflow. The adapter raises the
 same panic after copying it out. Unchecked arithmetic wraps in K.
 
 The 875 implementation lines exclude 3,269 vendored K lines, 622
-adapter lines, 676 harness and driver lines, 479 K helper and test lines,
-266 vector lines, 105 directed edits and the four-line shell wrapper.
+adapter lines, 803 harness and driver lines, 547 K helper and test lines,
+266 vector lines, 107 directed edits and the four-line shell wrapper.
 
 NaN results are compared by class. Other floating results use exact
 bits, including signed zeros. Serialized text is compared byte for byte.

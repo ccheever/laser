@@ -1,0 +1,154 @@
+// A direction from one end of the chain segment to the nearest edge.
+fn p2_toward(s: Slice[u32], point: GMV2) -> GMV2:
+	facets fuel
+	var chosen=point
+	var best: u32=0xffffffff
+	for i in 0..<s.len/2:
+		let q=p2_point_edge(v: point, s:, i:)
+		let key=p2_rank(gm_v2_length_squared(gm_v2_sub(a: q, b: point)))
+		if i==0 or key<best:
+			best=key
+			chosen=q
+	return gm_v2_unit(gm_v2_sub(a: chosen, b: point))
+
+fn p2_closed(s, o: Slice[u32], h, other: P2Hull, flip: bool) -> P2Patch:
+	facets fuel
+	var solid=h
+	solid.segment=false
+	if flip: return p2_patch(a: o, b: s, x: other, y: solid, last: gm_v2_zero())
+	return p2_patch(a: s, b: o, x: solid, y: other, last: gm_v2_zero())
+
+fn p2_segment_sweep(s, o: Slice[u32], h, other: P2Hull, last: GMV2, p: P2Patch, flip: bool) -> P2Patch:
+	facets fuel
+	let zero: f32=0.0
+	var sign: f32=1.0
+	if flip: sign= -sign
+	let edge=gm_v2_unit(p2_edge(s:, i: 0))
+	let front=pc_tangent_2d(edge)
+	let direction=gm_v2_scale(a: front, k: sign)
+	let a=p2_vertex(s:, i: 0)
+	let b=p2_vertex(s:, i: 1)
+	if -p2_lowest(s: o, n: gm_v2_neg(front), origin: a, radius: other.radius)<zero and gm_v2_dot(a: last, b: direction)<=zero: return p
+	let along=gm_v2_dot(a: gm_v2_sub(a: p2_mean(o), b: a), b: edge)
+	let length=gm_v2_dot(a: gm_v2_sub(a: b, b: a), b: edge)
+	if (along<zero and h.first) or (along>length and h.last):
+		let closed=p2_closed(s:, o:, h:, other:, flip:)
+		if gm_v2_dot(a: closed.n, b: direction)>=zero: return closed
+	var best=P2Plane(n: front, gap: p2_gap(a: s, b: o, n: front)-other.radius)
+	for i in 0..<4:
+		var n=edge
+		if i==1: n=gm_v2_neg(edge)
+		if i==2: n=p2_toward(s: o, point: a)
+		if i==3: n=p2_toward(s: o, point: b)
+		if gm_v2_eq(a: n, b: gm_v2_zero()) or (i>=2 and gm_v2_dot(a: n, b: front)<zero): continue
+		best=p2_select_plane(best:, n:, gap: p2_gap(a: s, b: o, n:)-other.radius)
+	for i in 0..<o.len/2:
+		let n=gm_v2_unit(pc_tangent_2d(p2_edge(s: o, i:)))
+		if gm_v2_dot(a: n, b: front)>zero:
+			best=p2_select_plane(best:, n:, gap: p2_gap(a: s, b: o, n:)-other.radius)
+	if p.count!=0 and (gm_v2_eq(a: best.n, b: front) or best.gap<=zero): return p
+	var result=p
+	result.n=gm_v2_scale(a: best.n, k: sign)
+	result.bounded=true
+	result.lower=best.gap
+	return result
+
+pub fn p2_sweep_patch(a, b: Slice[u32], x, y: P2Hull, last: GMV2) -> P2Patch:
+	facets fuel
+	let p=p2_patch(a:, b:, x:, y:, last:)
+	if x.segment: return p2_segment_sweep(s: a, o: b, h: x, other: y, last:, p:, flip: false)
+	if y.segment: return p2_segment_sweep(s: b, o: a, h: y, other: x, last:, p:, flip: true)
+	return p
+
+fn p2_gap_at(w: P2Witness, n: GMV2) -> f32:
+	return gm_v2_dot(a: gm_v2_sub(a: w.b, b: w.a), b: n)
+
+fn p2_fits(n, x, y, z: GMV2) -> bool:
+	let eps: f32=0.000002
+	return gm_v2_dot(a: n, b: x)<=eps and gm_v2_dot(a: n, b: y)<=eps and gm_v2_dot(a: n, b: z)<=eps
+
+fn p2_clamp_corner(p: P2Patch, front, point, ghost, adjacent: GMV2, radius, sign: f32, i: u32, flip: bool) -> P2Patch:
+	let zero: f32=0.0
+	let dir=gm_v2_scale(a: p.n, k: sign)
+	let x=gm_v2_neg(front)
+	let y=gm_v2_unit(gm_v2_sub(a: ghost, b: point))
+	let z=gm_v2_unit(gm_v2_sub(a: adjacent, b: point))
+	if p2_fits(n: dir, x:, y:, z:): return p
+	var result=p2_empty_patch()
+	if p.count==0 or gm_v2_dot(a: dir, b: front)<zero: return result
+	var w=p.first
+	if p.count>1 and p2_rank(p2_gap_at(w: p.second, n: p.n))<p2_rank(p2_gap_at(w:, n: p.n)): w=p.second
+	if not (p2_gap_at(w:, n: p.n)<=zero): return result
+	var best=zero
+	var normal=gm_v2_zero()
+	for j in 0..<6:
+		var line=x
+		if j>=2: line=y
+		if j>=4: line=z
+		var n=pc_tangent_2d(line)
+		if j%2==1: n=gm_v2_neg(n)
+		let score=gm_v2_dot(a: dir, b: n)
+		if score>best and p2_fits(n:, x:, y:, z:):
+			best=score
+			normal=n
+	if best<=zero: return result
+	let reach=gm_v2_scale(a: gm_v2_neg(normal), k: radius)
+	var a=w.x
+	var b=w.y
+	if flip:
+		b.core=point
+		b.feature=i
+		a.reach=reach
+	else:
+		a.core=point
+		a.feature=i
+		b.reach=reach
+	result.n=gm_v2_scale(a: normal, k: sign)
+	result.first=p2_witness(x: a, y: b)
+	result.count=1
+	return result
+
+fn p2_obstacle_patch(s, o: Slice[u32], h, other: P2Hull, last: GMV2, flip, swept: bool) -> P2Patch:
+	facets fuel
+	let zero: f32=0.0
+	var sign: f32=1.0
+	if flip: sign= -sign
+	let d=gm_v2_unit(p2_edge(s:, i: 0))
+	let front=pc_tangent_2d(d)
+	let a=p2_vertex(s:, i: 0)
+	let b=p2_vertex(s:, i: 1)
+	let delta=gm_v2_sub(a: p2_mean(o), b: a)
+	if gm_v2_dot(a: front, b: delta)<zero and gm_v2_dot(a: last, b: gm_v2_scale(a: front, k: sign))<=zero: return p2_empty_patch()
+	let along=gm_v2_dot(a: delta, b: d)
+	let length=gm_v2_dot(a: gm_v2_sub(a: b, b: a), b: d)
+	if (along<zero and h.first) or (along>length and h.last):
+		let closed=p2_closed(s:, o:, h:, other:, flip:)
+		var clipped=p2_empty_patch()
+		if along>zero:
+			clipped=p2_clamp_corner(p: closed, front:, point: b, ghost: h.next, adjacent: a, radius: other.radius, sign:, i: 1, flip:)
+		else:
+			clipped=p2_clamp_corner(p: closed, front:, point: a, ghost: h.prev, adjacent: b, radius: other.radius, sign:, i: 0, flip:)
+		if clipped.count>0: return clipped
+	if flip:
+		if swept: return p2_sweep_patch(a: o, b: s, x: other, y: h, last:)
+		return p2_patch(a: o, b: s, x: other, y: h, last:)
+	if swept: return p2_sweep_patch(a: s, b: o, x: h, y: other, last:)
+	return p2_patch(a: s, b: o, x: h, y: other, last:)
+
+fn p2_name_corner(w: P2Witness, s: Slice[u32], h: P2Hull, flip: bool) -> P2Witness:
+	var v=w.x
+	if flip: v=w.y
+	if h.first and gm_v2_eq(a: v.core, b: p2_vertex(s:, i: 0)): v.feature=0
+	else:
+		if h.last and gm_v2_eq(a: v.core, b: p2_vertex(s:, i: 1)): v.feature=1
+	var result=w
+	if flip: result.y=v
+	else: result.x=v
+	return result
+
+pub fn p2_obstacle(s, o: Slice[u32], h, other: P2Hull, last: GMV2, flip, swept: bool) -> P2Patch:
+	facets fuel
+	var p=p2_obstacle_patch(s:, o:, h:, other:, last:, flip:, swept:)
+	if p.count>0: p.first=p2_name_corner(w: p.first, s:, h:, flip:)
+	if p.count>1: p.second=p2_name_corner(w: p.second, s:, h:, flip:)
+	return p

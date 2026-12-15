@@ -195,3 +195,16 @@ pub fn test_wv_refusal_order() -> bool:
 	if wv_reduce(call: true,web: true,operation: b"deletePartition",args: b"{}",durable: b"true",edit dst: b.as_mut_slice())<12884901888: return false
 	if wv_reduce(call: true,web: false,operation: b"listPartitions",args: b"{}",durable: b"{\x22partitions\x22:[1",edit dst: b.as_mut_slice())!=-2: return false
 	return true
+
+// The eight-byte store must reject a short tail without writing a prefix.
+pub fn test_wv_word_capacity() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 10]=fixed_new()
+	b[0]=55
+	b[9]=66
+	if wv_put64(edit dst: b.as_mut_slice().take_mut(8),at: 1,word: 72623859790382856): return false
+	if b.read_u64_le(1)!=0: return false
+	if not wv_put64(edit dst: b.as_mut_slice().take_mut(9),at: 1,word: 72623859790382856): return false
+	if b.read_u64_le(1)!=72623859790382856 or b[0]!=55 or b[9]!=66: return false
+	if wv_put64(edit dst: b.as_mut_slice(),at: 11,word: 0): return false
+	return b.read_u64_le(1)==72623859790382856

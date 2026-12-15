@@ -14,6 +14,18 @@ Both test files are replayed. The ten older K tests remain additional checks. Th
 
 An initial portability rerun placed temporary sockets under a long build path and reported `path must be shorter than SUN_LEN`. Both runs now use the same short temporary root.
 
+## Round 2
+
+| Finding | Change and regression check |
+|---|---|
+| G4 | Vector 127 puts a state mismatch in a claim and a checkpoint mismatch in a property. Replaying properties first reports the wrong error. |
+| G5 | Vector 126 compares state keys 1 and 4294967297. Their low words agree, but the full keys differ. The refusal prints both 16-digit values. |
+| K5 | `sv_valid_widths` scans the parsed request before dispatch. Vectors 128–139 combine both width fields at 4294967295 and 4294967296 with a checkpoint error, a missing fact or an earlier claim failure. |
+
+Commit c1e09a943 captured these cases first. Before the fix, vectors 131–133 and 137–139 returned domain errors where Rust rejected the request. The `late width check` seed removes the new check and leaves the original checks in `sv_walk` in place.
+
+The [round 2 sweep](oracle/mutation-followup.tsv) of `session.lsrk` initially refused 37 of 40 seeds. Vector 140 checks that a successful replay inside an authored claim is emitted once. The private test `test_sv_receipt_capacity` supplies 708 and 709 bytes for a 709-byte intermediate receipt. These checks refused all three survivors on the repeat sweep. Both runs used the command below with a 30-second timeout.
+
 ## Reproduction and mutation checks
 
 - **K1** — `check.sh` takes the reference checkout and tools from the [environment](README.md#reproduction). The manifest with the reference path is created only in the build tree. No source generation from Rust is needed to compile K.

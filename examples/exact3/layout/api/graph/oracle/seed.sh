@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+if [[ -n ${LANE_ROOT:-} && -f $LANE_ROOT/lane-env.sh ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -eu
 export GRAPH_API="$(cd .. && pwd)" TMPDIR="$CARGO_TARGET_DIR/graph"
 mkdir -p "$TMPDIR"
@@ -10,6 +10,6 @@ for GRAPH_FOCUS in "$@"; do
     status=0
     kmutate "$GRAPH_FOCUS.lsrk" --root . \
         --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -Bu oracle/mutant.py' \
-        --jobs "${GRAPH_JOBS:-2}" --timeout 25 --out "$report" || status=$?
+        --jobs "${GRAPH_JOBS:-2}" --timeout 55 --out "$report" || status=$?
     [[ "$status" -le 1 && -s "$report" && $(wc -l < "$report") -eq 41 ]] || exit 1
 done

@@ -12,3 +12,70 @@ pub fn test_ch_directives() -> bool:
 	if ch_directive(flags: 3, index: 3, edit dst: dst.as_mut_slice())!=0: return false
 	if ch_directive(flags: 0, index: 0, edit dst: dst.as_mut_slice())!=37: return false
 	return ch_directive(flags: 0, index: 1, edit dst: dst.as_mut_slice())==0
+
+pub fn test_ch_short_catalog() -> bool:
+	var spec: FixedArray[u32, 24]=fixed_new()
+	var h: FixedArray[u64, 128]=fixed_new()
+	var dst: FixedArray[u8, 42]=fixed_new()
+	if ch_build(target: b"wasm32-unknown-unknowN", binding: 1, edit h: h.as_mut_slice())!=0: return false
+	if ch_build(target: b"wasm32-unknown-unknownx", binding: 1, edit h: h.as_mut_slice())!=0: return false
+	if ch_directive(flags: 3, index: 0, edit dst: dst.as_mut_slice().take_mut(41))!=0: return false
+	if ch_directive(flags: 3, index: 0, edit dst: dst.as_mut_slice())!=42: return false
+	if ch_schema(edit spec: spec.as_mut_slice().take_mut(23), text: false)!=0: return false
+	if ch_schema(edit spec: spec.as_mut_slice().take_mut(19), text: true)!=0: return false
+	if ch_schema(edit spec: spec.as_mut_slice().take_mut(20), text: true)!=20: return false
+	if spec[6]!=1 or spec[8]!=5 or spec[19]!=1: return false
+	return ch_catalog(edit h: h.as_mut_slice().take_mut(1), text: true)==0
+
+pub fn test_ch_reply_limits() -> bool:
+	var dst: FixedArray[u8, 20]=fixed_new()
+	var c: FixedArray[u64, 3]=fixed_new()
+	if ch_reply(action: 18, a: 0, b: 0, edit dst: dst.as_mut_slice().take_mut(3))!=0: return false
+	if ch_reply(action: 18, a: 0, b: 0, edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
+	if ch_reply(action: 22, a: 1, b: 2, edit dst: dst.as_mut_slice().take_mut(10))!=0: return false
+	if ch_reply(action: 22, a: 1, b: 2, edit dst: dst.as_mut_slice().take_mut(11))!=11: return false
+	if ch_reply(action: 19, a: 0, b: 0, edit dst: dst.as_mut_slice().take_mut(19))!=0: return false
+	if ch_reply(action: 21, a: 0, b: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if ch_batch_result(over: true, a: 1, b: 2, edit commit: c.as_mut_slice().take_mut(2))!=63: return false
+	if ch_batch_result(over: false, a: 1, b: 2, edit commit: c.as_mut_slice())!=0: return false
+	if ch_lifetime(op: 23, phase: 0, success: true, commit: 0)!=32: return false
+	if ch_lifetime(op: 28, phase: 0, success: true, commit: 0)!=32: return false
+	if ch_lifetime(op: 25, phase: 2, success: true, commit: 0)!=32: return false
+	if ch_lifetime(op: 27, phase: 3, success: true, commit: 0)!=32: return false
+	if ch_lifetime(op: 24, phase: 1, success: true, commit: 0)!=0: return false
+	return ch_apply(command: 1, outcome: 0, commit: 0)==32
+
+pub fn test_ch_bad_port() -> bool:
+	var dst: FixedArray[u8, 40]=fixed_new()
+	var h: FixedArray[u64, 128]=fixed_new()
+	var port: FixedArray[u64, 2]=fixed_new()
+	if ch_view(port: port.as_slice().take(1), op: 15, data: b"", edit h: h.as_mut_slice())!=63: return false
+	if ch_view(port: port.as_slice(), op: 15, data: b"", edit h: h.as_mut_slice().take_mut(7))!=63: return false
+	if ch_view(port: port.as_slice(), op: 15, data: b"", edit h: h.as_mut_slice().take_mut(8))!=23: return false
+	if ch_packet(edit port: port.as_mut_slice().take_mut(1), command: 7, outcome: 0, request: 1, lease: 0)!=63: return false
+	if ch_packet(edit port: port.as_mut_slice(), command: 7, outcome: 1, request: 1, lease: 0)!=8 or port[0]!=0: return false
+	if ch_packet(edit port: port.as_mut_slice(), command: 9, outcome: 1, request: 1, lease: 1)!=48: return false
+	if ch_packet(edit port: port.as_mut_slice(), command: 7, outcome: 3, request: 1, lease: 1)!=48: return false
+	if ch_packet(edit port: port.as_mut_slice(), command: 7, outcome: 2, request: 1, lease: 1)!=7: return false
+	if ch_view_finish(edit port: port.as_mut_slice(), command: 9, request: 1, result: 2, body: b"\x16", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=86: return false
+	if ch_view_finish(edit port: port.as_mut_slice(), command: 7, request: 1, result: 2, body: b"\x1c", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=92: return false
+	if ch_view_finish(edit port: port.as_mut_slice(), command: 7, request: 1, result: 2, body: b"\x1d", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=49: return false
+	if ch_view_finish(edit port: port.as_mut_slice(), command: 7, request: 1, result: 2, body: b"", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=49: return false
+	if ch_view_finish(edit port: port.as_mut_slice(), command: 7, request: 1, result: 1, body: b"012345678901234", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=50: return false
+	// Sixteen bytes reveal the lease but still lack a receipt body.
+	if ch_view_finish(edit port: port.as_mut_slice(), command: 8, request: 1, result: 1, body: b"0123456789012345", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=50: return false
+	return ch_lease(port.as_slice().take(1))==0
+
+pub fn test_ch_reason_limits() -> bool:
+	var dst: FixedArray[u8, 80]=fixed_new()
+	if ch_reason(code: 63, edit dst: dst.as_mut_slice())!=0: return false
+	if ch_reason(code: 64, edit dst: dst.as_mut_slice().take_mut(25))!=0: return false
+	if ch_reason(code: 64, edit dst: dst.as_mut_slice().take_mut(26))!=26: return false
+	if ch_reason(code: 92, edit dst: dst.as_mut_slice())!=36: return false
+	if ch_reason(code: 93, edit dst: dst.as_mut_slice())!=0: return false
+	if ch_reason(code: 48, edit dst: dst.as_mut_slice())!=0: return false
+	if ch_reason(code: 52, edit dst: dst.as_mut_slice())!=23: return false
+	if true:
+		if not dst.as_slice().eq_at(0, b"encode the resume reply"): return false
+	if ch_reason(code: 56, edit dst: dst.as_mut_slice())!=22: return false
+	return dst.as_slice().eq_at(0, b"encode the apply reply")

@@ -21,8 +21,17 @@ pub fn listed(
     let mut tmp = vec![0; 2 + 4 * a.w[a.v as usize + 2] as usize];
     loop {
         match k::fetch_landing(
-            &mut a.w, &a.b, a.v, a.resource, a.t[21] as u32, a.t[20] != 0, answer, &mut tmp,
-        ).unwrap() {
+            &mut a.w,
+            &a.b,
+            a.v,
+            a.resource,
+            a.t[21] as u32,
+            a.t[20] != 0,
+            answer,
+            &mut tmp,
+        )
+        .unwrap()
+        {
             0 => a.w.resize(a.w.len() * 2, 0),
             u32::MAX => return None,
             result => return Some(a.value(result)),

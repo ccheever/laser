@@ -9,17 +9,17 @@ failed prefix. No mutable state is shared between connections.
 
 | Rust public item (including all variants) | K interface | Owner |
 |---|---|---|
-| Request, Op, Until, Reply, DeliveryReport, Answer | sa_wire request and reply schemas | K owns wire fields, tags and option policy |
+| Request, Op, Until, Reply, DeliveryReport, Answer | sa_encode request and reply schemas | K owns wire fields, tags and option policy |
 | LONGEST_WAIT_MS | SA_LONGEST_WAIT_MS | K constant |
-| Ended, Called, EditRefused, EditedStyle, EditPlace | sa_wire nested schemas | K |
-| Refused, Code, Refused::new | sa_refused, sa_wire | K checks code and message |
+| Ended, Called, EditRefused, EditedStyle, EditPlace | sa_encode nested schemas | K |
+| Refused, Code, Refused::new | sa_refused, sa_encode | K checks code and message |
 | checkpoint, parse_checkpoint | sa_checkpoint, sa_parse | K formats and validates both numbers |
-| send, receive | sa_send, sa_receive, sa_chunk | K frames, host executes stream calls |
+| send, receive | sa_send, sa_receive, sa_fill, sa_write | K frames, host executes stream calls |
 | Published, Unrouted, selection, Mount | borrowed foreign payloads | engine and host API |
-| OpenVerdict, WorkHandle | sa_wire handle schemas | K, opaque findings belong to host |
-| Range, Recorded, Input, Handler, Written, Issued, Commit, Revisions | sa_wire, sa_display | K formats turns and selects omissions |
-| Cited, Cited::of | sa_cite, sa_display | K selects fields, caller retains copy |
-| Settled, How, Requested, Stated, Noded, Absent, Excluded, ProvenanceExpired, Why | sa_wire, sa_display | K selects explanation and line order |
+| OpenVerdict, WorkHandle | sa_encode handle schemas | K owns result Values and diagnostic records |
+| Range, Recorded, Input, Handler, Written, Issued, Commit, Revisions | sa_encode, sa_render | K formats turns and selects omissions |
+| Cited, Cited::of | sa_cite, sa_render | K selects fields, caller retains copy |
+| Settled, How, Requested, Stated, Noded, Absent, Excluded, ProvenanceExpired, Why | sa_encode, sa_render | K selects explanation and line order |
 
 Run ./check.sh with RUST_TREE pointing at the pin and the compiler and cache
 environment set. ./check.sh bench compares checkpoint formatting on the same
@@ -36,25 +36,54 @@ same test files. The dependent is exact-session-host-engine, which imports
 the API through the exact-session re-export. This directly exercises
 framing, checkpoint traffic and the nested request and reply schemas.
 After both suites the runner links the oracle to the adapter and compares
-all 161 answers again. The handle cases cross send and receive. The text
+all 202 answers again. The handle cases cross send and receive. The text
 comparisons call Display and Cited::of on the installed implementation.
 
-For a record kind, sa_wire consumes one JSON value and emits fields in
+For a record kind, sa_encode consumes one JSON value and emits fields in
 declaration order. The numeric row IDs and optional markers are documented
 in schema.lsrk. The stack is bounded to 128 frames. A negative length
-signals insufficient capacity (-1) or malformed input (-2). The caller
-must discard the destination on failure. sa_display expects the serialized
+signals insufficient capacity (-1), invalid input (-2), or a request for
+more scratch space (-3). The caller
+must discard the destination on failure. sa_render expects the serialized
 form of a typed value, with kinds 0 to 6 for Input, Handler, Written,
 Commit, Recorded, Cited and Why. It has the same unpublished-buffer rule.
-sa_chunk checks the incremental read budget and sa_next finds the first LF.
+sa_fill drives incremental reads using the upstream host protocol.
+sa_write supplies the next byte offset, flush request or terminal status.
 
 Rust still constructs and visits the foreign typed values using serde and
 serde_json, including the public derives. Its writer supplies the serialized
 representation to K. Its reader converts the K result to T. K is authoritative
 for local schema traversal, field order, option omission, UTF-8, numeric
-bounds, framing and display. Foreign JSON subtrees retain their supplied
-representation. This is a partial port. See research.md for gaps.
+bounds, framing and display. Open generic payloads and foreign
+subtrees without local type codes retain the supplied representation.
+The main API remains partial. See research.md for gaps.
 
-Scaffolding outside the port includes 414 Rust oracle lines, 35 benchmark
-lines, 153 Python runner lines, 11 Wasm driver lines and 209 adapter lines
-including the installer. The 21 private K test lines are separate.
+## Record ownership
+
+WorkHandle and OpenVerdict are canonical UTF-8 records with numeric
+type tags 40 and 41. K checks the typed fields and constructs the output
+in a caller-provided byte region. A type 06 result uses the base Value
+codec. A finding uses the diagnostic node pool and its typed codec.
+A short output or temporary loan invalidates the entire unpublished
+record. The installer generates the two consumer struct layouts from
+the K field table. The original handles.rs is absent from that build.
+
+Recorded and Cited use the same schema visitor. The upstream Studio
+field table supplies operation and argument names. The engine arrival
+codec handles both permitted clock forms. The host build and mount
+formatters read typed rows that K constructs in temporary storage.
+Display consumes canonical input. A foreign formatter receives the
+finished UTF-8 text. K retains no references to either buffer.
+
+## Running the oracle
+
+Use Rust 1.100.1. The runner compares fresh answers byte for byte
+with oracle/vectors.lsrk and appends the private K refusal checks.
+The standalone mutation runner joins sources relative to its working
+directory. One example from this directory is
+`kmutate handles.lsrk --root . --run 'python3 -B oracle/replay.py' --jobs 1`.
+
+Scaffolding includes 515 Rust oracle lines, 35 benchmark lines,
+168 Python runner lines, 22 replay lines, 11 Wasm driver lines and
+300 adapter lines including the installer. The 93 private K test lines
+are separate from the implementation.
