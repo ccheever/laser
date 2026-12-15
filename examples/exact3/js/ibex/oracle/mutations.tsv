@@ -91,3 +91,9 @@ carrier	done==7 or done==9	done==7 or done==8
 runtime	cursor[1]<params	cursor[1]<=params
 runtime	done==2: return 6	done==2: return 7
 runtime	kind==1 and decoded	kind==1 and not decoded
+intl	minimum<=maximum	minimum<maximum
+intl	magnitude>0	magnitude>=0
+intl	b"narrowSymbol"	b"narrowsymbol"
+intl	b"ordinal"	b"ORDINAL"
+intl	b"disjunction"	b"conjunction"
+intl	b"always"	b"Always"

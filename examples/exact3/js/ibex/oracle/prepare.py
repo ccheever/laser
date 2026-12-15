@@ -198,6 +198,8 @@ def dispatch():
     with (src/"turn_host.rs").open("a") as f:
         print(Path("oracle/adapter/turn_helper.rs").read_text(),file=f)
     replace_bodies('intl')
+    option_projection()
+    change('intl',[('if min > max {','if !crate::k::ibx_digits(min.into(),max.into()).unwrap() {')])
     replace_bodies('runtime')
     replace_bodies('carrier')
     change('carrier', [('''if exact_plan::host_owned_source(name)
@@ -276,3 +278,23 @@ def dispatch():
          "if crate::k::ibx_local_wait(&self.host.borrow().ids,true).unwrap() =>")])
     with (src/"carrier/local.rs").open("a") as f:
         print(Path("oracle/adapter/local.rs").read_text(),file=f)
+
+
+def option_projection():
+    import re
+    path=src/'intl.rs'
+    groups=iter([1,2,3,4,5,6,7,7,8])
+    tags=iter([1,2,1,2,1,2,3,1,2,3,2,1,1,2,3,1,2,3,1,2,3,1,2])
+    code=re.sub(r'match (read_opt_str\(.*?\?\.|style_str\.)as_deref\(\)',
+                lambda m:f'match pick({next(groups)}, {m[1]}as_deref())',path.read_text())
+    code=re.sub(r'(?:None \| )?Some\("[A-Za-z]+"\) =>',lambda m:f'Ok({next(tags)}) =>',code)
+    assert not list(groups) and not list(tags) and code.count("Some(other) =>")==9
+    code=code.replace("Some(other) =>","Ok(_)=>unreachable!(), Err(other) =>")
+    path.write_text(code+"""
+fn pick(group:u32,word:Option<&str>)->Result<u32,&str>{
+    let text=word.unwrap_or_default();
+    match crate::k::ibx_option(group,word.is_some(),text.as_bytes()).unwrap(){
+        0=>Err(text), n=>Ok(n)
+    }
+}
+""")
