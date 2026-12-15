@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/inputs/captured.rs,1205,src,partial,3,captured.lsrk,Observed plan and link selection plus turn settlement and shown and wake decisions. Rust owns macros and engine objects. Native field and dialog checks are portable only.
-apple/inputs/entries.rs,256,src,partial,3,entries.lsrk,Arm and session scroll exercised including dependent ea_scroll. Canvas interval and deadline archives still need Apple token and session owners.
+apple/inputs/entries.rs,256,src,partial,3,entries.lsrk,Arm and session scroll exercised including dependent ea_scroll. K selects deadline output and records turns. Canvas token and clock adapters lack a live archive run.
 apple/inputs/lib.rs,12,src,untouched,0,,Archive module declarations and external transport reexport have no executable body.
 apple/inputs/suspension_carrier_tests.rs,144,test,partial,0,captured.lsrk,One of three enabled cases reached K at setup. Two use Loaded directly and two alternate cases fail stock compilation.
 apple/inputs/suspension_reply_fixture_tests.rs,147,test,untouched,0,,Shared Rust helper with no independent tests. Held replies use the stock loader and engine.
