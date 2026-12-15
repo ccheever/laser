@@ -241,6 +241,7 @@ fn main() {
     symbol_tables();
     needle_tables();
     sort_tables();
+    signer_table();
     symbol_line_cases();
     launch_number_cases();
     signature_length_cases();
@@ -255,6 +256,7 @@ fn main() {
     hosts::host_cases();
     selectors::cases();
     game_ref::cases();
+    game_ref::tables();
     rows::fixture_cases();
     rows::cases();
     rows::generated();

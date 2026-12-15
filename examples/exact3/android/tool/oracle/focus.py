@@ -15,7 +15,7 @@ def program(group,literal):
     base=[Path('vendor/base/'+s+'.lsrk') for s in 'text fields radix number pull json digest toml/position toml/reader'.split()]
     files=base+sorted(Path('.').glob('*.lsrk'))+sorted(Path('native_views').glob('*.lsrk'))
     # Table decoders and replay helpers are declarations, not tests.
-    helpers=[Path('oracle/tables.lsrk'),Path('oracle/dex_table.lsrk')]
+    helpers=[Path('oracle/tables.lsrk'),Path('oracle/dex_table.lsrk'),Path('oracle/game_table.lsrk')]
     files+=helpers
     units=list(declarations(files))
     defs={name:body for name,body,_ in units}

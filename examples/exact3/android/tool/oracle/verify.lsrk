@@ -188,20 +188,6 @@ pub fn tv_elf_flips(s, t: Slice[u8], records: u32) -> bool:
 
 // Insertion tables from oracle/texts.rs: base text s, snippets ins, and per
 // record the offset, the snippet and Rust's answer.
-fn tv_insert(s, ins: Slice[u8], pos, idx: u32, edit dst: Slice[u8]) -> u32:
-	var k: u32=0
-	for i in 0..<idx:
-		k+=1+tv_u8(t: ins,k:)
-	let n=tv_u8(t: ins,k:)
-	if pos>s.len or s.len+n>dst.len: return 0xffffffff
-	for i in 0..<pos:
-		dst[i]=s[i]
-	for i in 0..<n:
-		dst[pos+i]=as_u8(tv_u8(t: ins,k: k+1+i))
-	for i in pos..<s.len:
-		dst[i+n]=s[i]
-	return s.len+n
-
 fn tv_attribute_one(a, t: Slice[u8], k: u32) -> u32:
 	if at_extract_ok(a)!=(tv_u8(t:,k:)==1): return 0
 	var spans: FixedArray[u64,8]=fixed_new()

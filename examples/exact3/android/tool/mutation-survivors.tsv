@@ -57,3 +57,12 @@ tool.lsrk	40	FixedArray[u8,20]	FixedArray[u8,21]	A u64 has at most 20 decimal di
 tool.lsrk	51	FixedArray[u8,768]	FixedArray[u8,767] or [u8,769]	The longest message is 650 bytes: seven parts of at most 89 bytes plus the suffix.
 tool.lsrk	52	FixedArray[u8,12]	FixedArray[u8,13]	The longest part name, zip_overhead, is 12 bytes.
 tool.lsrk	54	0..<7	0..<8	at_check_sizes sets only bits 0 to 6 or returns 128 alone, which returns -2 first.
+dex.lsrk	54	cp>=56320	cp>=56319	56319 is a high surrogate, which the branch before this one takes; the else-if never sees it.
+dex.lsrk	65	next<0	next<=0 or next<1	base_encode_scalar returns the position after at least one written byte, never 0.
+dex.lsrk	74	info[3]=stop+1	stop-1 or stop	The raw span keys the duplicate check. Every accepted descriptor ends ";" then NUL and begins with its ULEB unit count, so two spans that agree up to their last ";" name the same class. Dropping the final one or two bytes does not change which spans match.
+dex.lsrk	108	start>dex.len	start>=dex.len	At start==dex.len a nonzero count fails count>(dex.len-start)/width in the same condition, with the same arguments.
+dex.lsrk	115	info[1]=0	info[1]=1 or info[2]=0	Read only on the zero-class path, where the adapter and at_defines use the count alone; every other path overwrites both words before returning.
+dex.lsrk	138	info.len<5	info.len<4	With four words at_dex refuses with the same 26 on its first line.
+dex.lsrk	152 153	FNV-1a offset 2166136261 and prime 16777619	either constant plus or minus one	The hash only chooses the first probe slot. Any hash gives the same answers with linear probing over 2n+1 slots.
+dex.lsrk	160	k=0	k=1	Insertion and lookup follow the same probe sequence, and 2n+1 slots never fill, so starting the wrap at slot 1 finds the same duplicates.
+dex.lsrk	20	shift>0	shift>1	shift is a multiple of 7, so shift>1 and shift>0 agree. (The b==0 literal on the same line is refused by the \x83\x01 length vector.)

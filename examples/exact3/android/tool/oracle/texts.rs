@@ -336,3 +336,21 @@ fn symbol_line_cases() {
         emit("marker", text.as_bytes(), "return at_wgsl(s)==0".into());
     }
 }
+
+// apksigner certificate listings with one snippet inserted at every offset.
+fn signer_table() {
+    let base = "Signer #1 certificate DN: CN=Exact\nSigner #1 certificate SHA-256 digest: 0a1b2c\nSigner #1 certificate SHA-1 digest: ffee\n";
+    let snippets = [
+        "\n", " ", "  ", "\t", "\r", "\u{3000}", "Signer", "x", "certificate SHA-256 digest: ", ":", "0",
+        "Signer #2 certificate SHA-256 digest: 0a1b2c\n", "Signer #2 certificate SHA-256 digest: 0a1b2d\n",
+        "certificate SHA-256 digest: zz\n", "\nSigner certificate SHA-256 digest:  q  ",
+    ];
+    insertion_table("text", base, &snippets, "tv_signer", |s| {
+        let rust = signer(s);
+        assert_eq!(rust, adapted::signer(s), "{s:?}");
+        match rust {
+            Ok(d) => [&[1, d.len() as u8][..], d.as_bytes()].concat(),
+            Err(_) => vec![0],
+        }
+    });
+}

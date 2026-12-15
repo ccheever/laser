@@ -15,3 +15,18 @@ fn tv_u32(t: Slice[u8], k: u32) -> u32:
 
 fn tv_u64(t: Slice[u8], k: u32) -> u64:
 	return as_u64(tv_u32(t:,k:))|(as_u64(tv_u32(t:,k: k+4))<<32)
+
+fn tv_insert(s, ins: Slice[u8], pos, idx: u32, edit dst: Slice[u8]) -> u32:
+	var k: u32=0
+	for i in 0..<idx:
+		k+=1+tv_u8(t: ins,k:)
+	let n=tv_u8(t: ins,k:)
+	if pos>s.len or s.len+n>dst.len: return 0xffffffff
+	for i in 0..<pos:
+		dst[i]=s[i]
+	for i in 0..<n:
+		dst[pos+i]=as_u8(tv_u8(t: ins,k: k+1+i))
+	for i in pos..<s.len:
+		dst[i+n]=s[i]
+	return s.len+n
+
