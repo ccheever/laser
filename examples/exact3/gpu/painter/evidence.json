@@ -264,11 +264,47 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed16.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed17.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed18.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed19.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed20.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed21.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed22.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed23.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed24.lsrk",
+      "exit": 1
+    },
+    {
       "command": "$LASER build $LANE_ROOT/scratch/engine_test.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/engine.wasm",
       "exit": 0
     },
     {
-      "command": "node oracle/engine_wasm.js 161",
+      "command": "node oracle/engine_wasm.js 236",
       "exit": 0
     },
     {
@@ -295,11 +331,11 @@
     "wasm": 318
   },
   "engine": {
-    "approved": 167,
-    "residual": 65,
-    "vectors": 161,
-    "mutations": 16,
-    "wasm": 161
+    "approved": 229,
+    "residual": 195,
+    "vectors": 236,
+    "mutations": 25,
+    "wasm": 236
   },
   "integration": {
     "exact-gpu-painter": {
@@ -312,11 +348,11 @@
       ],
       "failed": [
         "encode_step_and_observe_replies_work_on_bgra8_and_rgba8_across_backends",
+        "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu",
         "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel",
         "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal",
         "gpu_separable_blur_is_seamless_across_tile_boundaries_and_matches_metal_wgpu",
-        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect",
-        "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu"
+        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect"
       ]
     },
     "exact-canvas-painter": {

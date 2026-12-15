@@ -96,3 +96,18 @@ The WGSL files are the pinned shader data, including the painter prefix
 extracted from shaders.rs and its destination suffix. The K build embeds
 the bytes and concatenates the two parts. The adapter exposes the original
 string constants at compile time for Rust callers.
+
+## Shelf placement and ink
+
+K owns shelf sizing, search, last-use ordering, flight pins, rebind, reset,
+eviction, placement, staging charges and padded uploads. Five bank traces
+of 52 steps include the 64-pixel unit case. Ten bitmap cases include short
+and excess pixel buffers. Reversing the age comparison initially survived.
+The trace now fills three equal shelves, touches the middle and forces
+replacement. The bank uses linear key search and compaction instead of the
+Rust hash map. The host still lends storage and retains the dual bank
+container, pending upload queue, raster callback and Arc pixel cache.
+60 more comparisons check RGBA byte order, premultiplication, clamping,
+floored ink and straight blur tint. Checked u64 multiplication initially
+failed the Wasm link with undefined symbol __multi3. A prechecked binary
+product in K works on both targets.
