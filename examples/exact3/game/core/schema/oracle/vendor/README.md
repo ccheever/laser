@@ -6,6 +6,7 @@ dependencies only. They contribute no schema coverage.
   Only GDSeq is needed from types. The other five files run with the
   GDReader from core/base/data.join. Update these together if the lead
   changes the record.
+* `description.rs` is the unmodified Rust projection from game/core/content/oracle/adapter.
 * `description.lsrk` contains the function ranges in game/core/content
   from gc_content_hash up to GC_CONTENT_LIMIT in content.lsrk and from
   gc_authoring_description_digest up to GcContentListingResult in
