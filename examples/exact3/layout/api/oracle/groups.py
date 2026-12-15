@@ -46,6 +46,24 @@ def production(group):
     return list(map(str, paths))
 
 
+def names(sources):
+    # The current compiler accepts a duplicate constant or an unknown call.
+    # Reject both before passing source to the backends.
+    declarations={}
+    calls=set()
+    for path in sources:
+        src=re.sub(r"//[^\n]*","",Path(path).read_text())
+        for symbol in re.findall(r"^(?:pub )?(?:fn|const|record|slab|sum|owner) +(\w+)",src,re.M):
+            if symbol in declarations:
+                raise ValueError(f"{symbol} defined in {path} and {declarations[symbol]}")
+            declarations[symbol]=path
+        calls.update(re.findall(r"\b((?:la_|lu_|base_|La[A-Z])\w*)\(",src))
+    missing=sorted(calls-declarations.keys())
+    if missing:
+        raise ValueError(f"unresolved joined calls {missing}")
+    return len(declarations)
+
+
 def combined(evidence, check_groups=True):
     groups = assignments()
     sources = list(SOURCES)
@@ -71,6 +89,7 @@ def combined(evidence, check_groups=True):
             else:
                 entry["status"]="no group check yet"
     assert len(set(sources))==len(sources)
+    result["symbols"]=names(sources)
     joined=OUT/"combined.lsrk"
     joined.write_text("\n".join(Path(src).read_text() for src in sources))
     result["sha256"]=hashlib.sha256(joined.read_bytes()).hexdigest()

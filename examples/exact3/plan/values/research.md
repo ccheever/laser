@@ -76,3 +76,12 @@ PlanValue, PlanPage and row projections remain joined by concatenation.
 The first cutpoint failure in the value traversal took several reductions
 to isolate. Reading the current frame in a helper before popping it
 verified. The same technique separated advancing and pushing a path.
+
+## Presentation baseline rule
+
+Measure 8192 queries for the first bad field of a Station list, returning
+its complete UTF-8 explanation. Use the same alternating 15-pair rule and
+Rust repeat. Input marshalling, schema copying, result allocation and UTF-8
+validation belong in the K timing. Rust receives its native Plan and Value.
+Record input/output sizes and live minimum store bytes. This measures the
+integrated adapter cost. It cannot isolate the cost of K's path walk.

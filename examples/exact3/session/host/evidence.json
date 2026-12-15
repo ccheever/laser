@@ -3,7 +3,7 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-session-host",
-  "sha256": "b08a5da2b9f7e504272761ea372b2a143182e168ea77e956c613b6571c80f366",
+  "sha256": "2a5c2e1d7970c3a055f6d934e16ab09c28e2b391b93d88a4a18eb2e6453831ed",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/host/host.lsrk --lean --target=native64 --json",
@@ -11,12 +11,12 @@
       "$LASER build $LANE_ROOT/scratch/host/host.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/host --static-lib $LANE_ROOT/scratch/host/libhost.a"
     ],
     "native64": {
-      "approved": 556,
-      "residual": 500
+      "approved": 603,
+      "residual": 600
     },
     "wasm32": {
-      "approved": 556,
-      "residual": 500
+      "approved": 603,
+      "residual": 600
     }
   },
   "rung2": {
@@ -61,11 +61,28 @@
       "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/host/mut.lsrk --json"
     ],
-    "vectors": 132,
-    "private": 5,
-    "vectors_sha256": "c18edce8968ce52f4f4280b5e423338ed7fd852e2baae85a54d3653cc317433f",
+    "vectors": 164,
+    "private": 8,
+    "vectors_sha256": "fb5d912a9656dd20675d20e48daa624f95818d585f05e3e1b2e4540290a6225c",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -227,6 +244,74 @@
       [
         "if not have_name or not have_time:",
         "if not have_name and not have_time:"
+      ],
+      [
+        "if previous==8: return 2",
+        "if previous==8: return 3"
+      ],
+      [
+        "b\".open-stage.next\"",
+        "b\".open.next\""
+      ],
+      [
+        "if previous==6: return 0",
+        "if previous==6: return 7"
+      ],
+      [
+        "is_signed: tag==3",
+        "is_signed: tag==4"
+      ],
+      [
+        "if comma and tag!=9",
+        "if comma and tag!=8"
+      ],
+      [
+        "if tag==2:",
+        "if tag==12:"
+      ],
+      [
+        "table[4+3*as_u32(slot)]=tag",
+        "table[4+3*as_u32(slot)]=0"
+      ],
+      [
+        "table[0]=count+1",
+        "table[0]=count"
+      ],
+      [
+        "b\"forma\"",
+        "b\"formB\""
+      ],
+      [
+        "b\"app.forma\"",
+        "b\"app.file\""
+      ],
+      [
+        "b\"no carrier \\x60\"",
+        "b\"carrier \\x60\""
+      ],
+      [
+        "if host_equal(a: key, b: reported):",
+        "if not host_equal(a: key, b: reported):"
+      ],
+      [
+        "b\" use \"",
+        "b\" as \""
+      ],
+      [
+        "b\"The selection has no node number. Select a mounted element.\"",
+        "b\"missing\""
+      ],
+      [
+        "b\"See where \"",
+        "b\"See \""
+      ],
+      [
+        "b\"Use the latest value\"",
+        "b\"Use the last value\""
+      ],
+      [
+        "b\"Nothing ran.\"",
+        "b\"Nothing ran\""
       ]
     ]
   },
@@ -235,7 +320,7 @@
       "$LASER build $LANE_ROOT/scratch/host/suite.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/host/suite.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/host/suite.wasm"
     ],
-    "passed": 137
+    "passed": 172
   },
   "integration": {
     "commands": [
@@ -245,6 +330,6 @@
     ],
     "exact-session-host": 2,
     "exact-session-host-engine": 14,
-    "overlay_vectors": 132
+    "overlay_vectors": 164
   }
 }

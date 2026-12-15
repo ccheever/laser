@@ -175,11 +175,19 @@ fn ea_vector(tag: u8, p: Slice[u8]) -> bool:
 	if tag==12: return ea_wire_vector(p)
 	if tag==13: return ea_shown_vector(p)
 	if tag==14: return ea_issue_vector(p)
+	if tag==21:
+		let a=p.read_u32_le(24)
+		let b=p.read_u32_le(32)
+		let bytes=p.tail(40)
+		var dst: FixedArray[u8,256]=fixed_new()
+		let n=ea_origin_detail(tag: p.read_u32_le(0), index: p.read_u64_le(8), detail: p.read_u32_le(16), app: bytes.take(a), name: bytes.tail(a).take(b), edit dst: dst.as_mut_slice())
+		return n>=0 and base_compare(a: dst.as_slice().take(as_u32(n)), b: bytes.tail(a+b))==0
+	if tag==20: return ea_generation_std(previous: p.read_u64_le(0), k0: 0, k1: 0)==p.read_u64_le(8)
 	if tag==19: return ea_batch_vector(p)
 	if tag==15: return ea_mapping_vector(p)
 	if tag==16: return ea_default_vector(p)
 	if tag==17:
-		var arena: FixedArray[u32,2048]=fixed_new()
+		var arena: FixedArray[u32,768]=fixed_new()
 		var dst: FixedArray[u8,256]=fixed_new()
 		let n=p.read_u32_le(0)
 		let size=ea_location_of(raw: p.tail(8).take(n), edit arena: arena.as_mut_slice(), edit dst: dst.as_mut_slice())
@@ -236,6 +244,15 @@ fn ea_issue_vector(p: Slice[u8]) -> bool:
 	let owner=p.read_u64_le(16)
 	let kind=p.read_u32_le(24)
 	let stamp=p.read_u64_le(64)
+	var words: FixedArray[u64,7]=fixed_new()
+	var recovery: u32=0
+	var class_id: u32=0
+	if kind>=2:
+		recovery=kind-2
+		class_id=2
+	if not ea_issue_words(session:, generation: p.read_u64_le(56), stamp:, ticket:, owner:, kind: class_id, recovery:, edit dst: words.as_mut_slice()): return false
+	if words[0]!=session or words[1]!=p.read_u64_le(56) or words[2]!=stamp or words[3]!=ticket or words[4]!=owner: return false
+	if words[5]!=as_u64(class_id) or words[6]!=as_u64(recovery): return false
 	var issuer=EaIssuer(serial: stamp, salt: 1)
 	var epoch=EaReplyEpoch(stamp:, generation: p.read_u64_le(56))
 	var cap=ea_issue_for_owner(edit issuer:, edit epoch:, session:, ticket:, owner:)

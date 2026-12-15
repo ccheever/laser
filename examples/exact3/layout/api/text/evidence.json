@@ -1,0 +1,45 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": true,
+  "joined_sha256": "d7d46f8b76d70611b6704ac94b0324433abb9522ae9651d36d39c83df92a0d32",
+  "rung1": {
+    "commands": [
+      "laser verify text.lsrk --target={native64,wasm32} --lean --json",
+      "laser build text.lsrk --release --lean --target=native64 --emit-abi . --static-lib libtext.a",
+      "laser build text.lsrk --release --lean --target=wasm32 -o text.wasm"
+    ],
+    "native64": {
+      "approved": 177,
+      "total": 212,
+      "residual": 35
+    },
+    "wasm32": {
+      "approved": 177,
+      "total": 212,
+      "residual": 35
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-layout",
+      "rustc -Copt-level=3 --extern exact_layout=<rlib> oracle/check.rs -o make && ./make",
+      "laser test replay.lsrk --json",
+      "laser test mutation.lsrk"
+    ],
+    "cases": 18,
+    "test": {
+      "passed": 18,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "mutations": [
+      "width"
+    ]
+  }
+}

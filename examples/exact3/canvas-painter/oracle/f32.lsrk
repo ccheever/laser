@@ -1,0 +1,6 @@
+const cp_one: f32=1.0
+@export_abi
+pub fn cp_lerp(a,b,t: f32) -> f32:
+	return a*(cp_one-t)+b*t
+pub fn test_cp_lerp() -> bool:
+	return f32_to_bits(cp_lerp(a: cp_one,b: f32_from_bits(1056964608),t: f32_from_bits(1023969417)))==1065073595

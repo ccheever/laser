@@ -5,6 +5,7 @@ cd "$(dirname "$0")"
 export LANE_ROOT
 source "$LANE_ROOT/lane-env.sh"
 source oracle/env.sh
+export CE_PIN="$(cat "$KPORT/compiler-pin")"
 if [[ ${1:-} == bench ]]; then
   python3 oracle/harvest.py
   (cd "$S/ref" && cargo build --tests --release --offline --locked)
@@ -22,4 +23,5 @@ python3 oracle/replay.py text number quadratic rem lists record bounds wire call
 cp "$S/counts.json" "$S/replayed.json"
 python3 -u oracle/mutate.py | tee "$S/fault.log"
 source oracle/adapter/run.sh
+test "$CE_PIN" = "$(cat "$KPORT/compiler-pin")"
 python3 oracle/evidence.py

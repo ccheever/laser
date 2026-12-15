@@ -1,0 +1,86 @@
+const LA_NO_LEAF_UNIT: i32=-2147483648
+
+fn la_leaf_memo_empty(epoch, env: u64) -> LaLeafMemo:
+	return LaLeafMemo(epoch:, env:, min_w: LA_NO_LEAF_UNIT, max_w: 0, nat_h: 0, nat_baseline: LA_NO_LEAF_UNIT, nat_block_cap: LA_NO_LEAF_UNIT, last_w: LA_NO_LEAF_UNIT, last_h: 0, last_baseline: LA_NO_LEAF_UNIT, last_block_cap: LA_NO_LEAF_UNIT)
+
+fn la_graph_overflow(size: LaLayoutSize, rect: LaLayoutRect, mode: u32, overflow: LaIndexPair) -> LaLayoutRect:
+	var x=overflow.first
+	var y=overflow.second
+	if mode!=LA_WRITING_MODE_HORIZONTAL_TB:
+		x=overflow.second
+		y=overflow.first
+	var result=rect
+	if x!=LA_OVERFLOW_VISIBLE:
+		result.x=0
+		result.width=size.width
+	if y!=LA_OVERFLOW_VISIBLE:
+		result.y=0
+		result.height=size.height
+	return result
+
+fn la_fragment_overflow_for_parent(fragment: LaFragment, style: LaBoxStyle) -> LaLayoutRect:
+	return la_graph_overflow(size: fragment.size, rect: fragment.overflow, mode: style.writing.mode, overflow: style.overflow)
+
+record LaGraphStyle:
+	intrinsic: bool
+	auto_size: bool
+	auto_min: bool
+	auto_max: bool
+	ratio: bool
+
+fn la_graph_normalize(key: LaIntrinsicInput, solver: u32, deps: LaSubtreeDeps, hints: LaSubtreeHints, style: LaGraphStyle, has_leaf: bool) -> LaIntrinsicInput:
+	var result=key
+	var basis=key.percent_basis
+	let none=LaOptionalUnit(present: false, raw: 0)
+	let ignores=la_subtree_hints_node_no_own_inline_basis(hints) and key.writing.mode==LA_WRITING_MODE_HORIZONTAL_TB
+	if (deps.percentage.first==0 and deps.calc.first==0) or ignores:
+		basis.first=none
+	if deps.percentage.second==0 and deps.calc.second==0:
+		basis.second=none
+		if hints.intrinsic_depends_on_block==0 and deps.available_block==0:
+			result.definite_block=none
+	result.percent_basis=basis
+	if not has_leaf and style.intrinsic:
+		if solver==LA_SOLVER_FLEX or solver==LA_SOLVER_GRID or (solver==LA_SOLVER_BLOCK and style.auto_size and not style.ratio):
+			result.ignore_preferred_inline_size=false
+		if style.auto_min and style.auto_max and not style.ratio:
+			result.ignore_inline_bounds=false
+	return result
+
+fn la_intrinsic_input_normalize_for(key: LaIntrinsicInput, solver: u32, deps: LaSubtreeDeps, hints: LaSubtreeHints, style: LaBoxStyle, has_leaf: bool) -> LaIntrinsicInput:
+	let projection=LaGraphStyle(intrinsic: style.leaf_sizing.tag==LA_LEAF_SIZING_INTRINSIC, auto_size: style.host.size.first.tag==LA_LENGTH_VALUE_AUTO, auto_min: style.min_size.first.tag==LA_LENGTH_VALUE_AUTO, auto_max: style.host.max_size.first.tag==LA_LENGTH_VALUE_AUTO, ratio: style.has_aspect_ratio)
+	return la_graph_normalize(key:, solver:, deps:, hints:, style: projection, has_leaf:)
+
+fn la_graph_clamp(value: LaOptionalUnit, height: i32) -> LaOptionalUnit:
+	if not value.present: return value
+	if value.raw<0: return LaOptionalUnit(present: true, raw: 0)
+	if value.raw>height: return LaOptionalUnit(present: true, raw: height)
+	return value
+
+fn la_graph_node(node: LaNodeKey) -> u64:
+	return la_graph_pair(hi: node.generation, lo: node.index)
+
+fn la_graph_bit(flag: bool) -> u64:
+	if flag: return 1
+	return 0
+
+fn la_graph_option(value: LaOptionalUnit) -> u64:
+	if not value.present: return 0
+	return la_graph_pair(hi: 1, lo: as_u32(value.raw))
+
+fn la_graph_unit(bits: u64) -> LaOptionalUnit:
+	return LaOptionalUnit(present: (bits>>32)!=0, raw: as_i32(as_u32(bits)))
+
+fn la_graph_put_input(edit data: Slice[u64], at: u32, key: LaIntrinsicInput) -> void:
+	data[at]=key.epoch
+	data[at+1]=key.env
+	data[at+2]=la_graph_pair(hi: key.writing.mode, lo: key.writing.direction)
+	data[at+3]=la_graph_option(key.percent_basis.first)
+	data[at+4]=la_graph_option(key.percent_basis.second)
+	data[at+5]=la_graph_option(key.definite_block)
+	data[at+6]=la_graph_bit(key.ignore_preferred_inline_size)|(la_graph_bit(key.ignore_inline_bounds)<<1)
+
+fn la_graph_input(data: Slice[u64], at: u32) -> LaIntrinsicInput:
+	let writing=LaWriting(mode: as_u32(data[at+2]>>32), direction: as_u32(data[at+2]))
+	let basis=LaBasis(first: la_graph_unit(data[at+3]), second: la_graph_unit(data[at+4]))
+	return LaIntrinsicInput(writing:, epoch: data[at], env: data[at+1], percent_basis: basis, definite_block: la_graph_unit(data[at+5]), ignore_preferred_inline_size: (data[at+6]&1)!=0, ignore_inline_bounds: (data[at+6]&2)!=0)

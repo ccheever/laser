@@ -38,3 +38,50 @@ s=s[:a]+"""    match crate::laser_lane::gs_header(bundle.format,bundle.hz,reg.ti
     }
 """+s[b:]
 path.write_text(s)
+p=src/"keys.rs"
+s=p.read_text()
+a=s.index("    entities: KeyMap")
+b=s.index("    since: Option",a)
+s=s[:a]+"""    state: crate::laser_lane::GsIndex,
+    forward: Vec<u64>,
+    reverse: Vec<u64>,
+"""+s[b:]
+s=s[:s.index("    fn insert(")]+s[s.index("    /// Brings the index"):]
+s=s.replace("self.entities.contains_key(id)","crate::laser_lane::gs_key(&self.state,&self.forward,id).unwrap().found")
+s=s.replace("self.index.entities.len()","self.index.state.count as usize")
+s=s.replace("self.index.entities.is_empty()","self.index.state.count==0")
+s=s.replace("self.index.entities.get(key.0).copied()", """let e=crate::laser_lane::gs_key(&self.index.state,&self.index.forward,key.0).unwrap();
+        e.found.then_some(Entity{index:e.index,generation:e.generation})""")
+p.write_text(s)
+replace_body("keys","fn refresh(","""
+use crate::laser_lane as k;
+let marks=engine::marks(w,key);
+let now=marks.revision();
+let rebuild=k::gs_rebuild(self.since.is_some(),self.seeded(SpawnSeed::RebuildEveryLookup)).unwrap();
+let (mut marked,mut ids,mut keys)=(Vec::new(),Vec::new(),Vec::new());
+let mut push=|e:Entity,v:u64|{
+    ids.push(u64::from(e.index)|(u64::from(e.generation)<<32));
+    keys.push(v);
+};
+if rebuild {
+    w.query::<&Key>().for_each_entity(|e,k|push(e,k.0));
+}else{
+    let since=self.since.unwrap();
+    marked.extend(marks.marked::<Key>(since));
+    for e in marks.changed::<Key>(since){push(e,w.require::<Key>(e).0);}
+}
+let capacity=6*(self.state.count as usize+ids.len());
+if capacity>self.forward.len(){
+    self.forward.resize(capacity,0);
+    self.reverse.resize(capacity,0);
+}
+let next=k::gs_refresh(&self.state,&mut self.forward,&mut self.reverse,rebuild,&marked,&ids,&keys).unwrap();
+assert_eq!(next.status,0);
+self.count(|work|{
+    work.visited+=next.visited-self.state.visited;
+    work.inserts+=next.inserts-self.state.inserts;
+    work.rebuilds+=next.rebuilds-self.state.rebuilds;
+});
+self.state=next;
+self.since=Some(now);
+""")

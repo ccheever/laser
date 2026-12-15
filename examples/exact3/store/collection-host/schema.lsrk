@@ -1,0 +1,21 @@
+// Catalog layout from vendor/collection-api/schema.lsrk. Windowed,
+// unsigned primary, bytes body, ascending order with no prefix.
+const CH_SCHEMA: Slice[u8]=b"\x01\x01\x01\x01\x01\x00\x02\x01\x01\x00\x00\x02\x06\x00\x00\x01\x01\x01\x01\x00\x01\x01\x01\x01"
+const CH_TEXT_FIXTURE: Slice[u8]=b"\x01\x01\x01\x01\x01\x00\x01\x01\x05\x00\x00\x01\x01\x01\x01\x00\x01\x01\x01\x01"
+
+pub fn ch_schema(edit spec: Slice[u32], text: bool) -> u32:
+	if text:
+		if spec.len<CH_TEXT_FIXTURE.len: return 0
+		for i in 0..<CH_TEXT_FIXTURE.len:
+			spec[i]=as_u32(CH_TEXT_FIXTURE[i])
+		return CH_TEXT_FIXTURE.len
+	if spec.len<CH_SCHEMA.len: return 0
+	for i in 0..<CH_SCHEMA.len:
+		spec[i]=as_u32(CH_SCHEMA[i])
+	return CH_SCHEMA.len
+
+fn ch_catalog(edit h: Slice[u64], text: bool) -> u32:
+	if not ca_init(edit h:): return 0
+	var spec: FixedArray[u32, 24]=fixed_new()
+	let n=ch_schema(edit spec: spec.as_mut_slice(), text:)
+	return ca_catalog(edit h:, spec: spec.as_slice().take(n))

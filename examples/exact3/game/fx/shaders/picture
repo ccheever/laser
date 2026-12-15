@@ -1,0 +1,9 @@
+
+fn particle_picture(in: VertexOut) -> vec4f {
+    let kind = in.meta_word & 15u;
+    let blend = 1u;
+    if (kind == 0u) {
+        return textureSampleLevel(sprite_atlas, sprite_sampler, in.uv_or_local, 0.0) * in.colour;
+    }
+    return vec4f(0.0);
+}
