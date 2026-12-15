@@ -276,6 +276,7 @@ def integrate():
     (crate/"src/protocol.rs").write_text(Path("oracle/adapter/private.rs").read_text()+"\n"+tests)
     section["private_tests_sha256"]=sha(tests)
     (crate/"examples/vectors_auth.rs").unlink(missing_ok=True)
+    (crate/"examples/compare_auth.rs").unlink(missing_ok=True)
     run("cargo","build",*cargo,"--bin","exact-auth-idp")
     client=["python3","oracle/adapter/client.py",target/"debug/exact-auth-idp",work/"rust-idp"]
     checks=run(*client)

@@ -15,7 +15,7 @@ checking every result.
 | TestIdp::spawn, listen, issuer | id_service, id_issuer | K chooses phases, host owns loopback listener |
 | TestIdp::set_faults, refreshes, served, expire_access, revoke_refresh | id_faults, id_control, id_snapshot | host swaps input under lock, K owns counts and grant changes |
 | TestIdp::hold_refresh, wait_refresh_held, release_refresh, drop | id_hold, id_service | K owns waiter count, epoch and shutdown order, host sleeps, wakes and joins |
-| protocol::Provider::new, respond, served, refreshes, expire_access, revoke_refresh | id_config, id_respond, id_snapshot, id_control | K owns grants, deadlines and log |
+| protocol::Provider::new, respond, served, refreshes, expire_access, revoke_refresh | id_config, id_respond, id_snapshot, id_control | K owns grants, deadlines, log and per-request field arenas |
 | protocol::is_refresh | id_token, header word 14 | K classifies before token outcome |
 | wire::Request (method, target, bearer, form), read | id_timeout, id_read | K owns parse progress and spans |
 | wire::Response (Content, Redirect), json, code, bad_request, write | id_quote, id_status, id_bad, id_write | K produces JSON, status and wire bytes, host writes |
@@ -28,9 +28,15 @@ with the issuer. Keep it with one private 20-word header initialized by
 id_config and one growable byte loan. Serialize access under the provider
 lock. Preserve the used bytes on growth. id_space sizes the arena, response
 and scratch loans. id_respond returns -1 on insufficient space before
-processing, -2 for invalid input, -3 for the invalid status slice and
--4 for an unrepresentable access deadline. The last two restore Rust
-panics at the adapter boundary.
+processing, -2 for invalid input, -3 for the invalid status slice,
+-4 for an unrepresentable access deadline and -5 when a K workspace
+allocation fails. The adapter restores the Rust panic for -3 and -4
+and calls the allocation-failure handler for -5, as Rust aborts there.
+-2 covers only malformed slices: a target or form is not bounded by the
+16384-byte wire limit on a direct call. K sizes the decoded-field
+buffer, the field index and the host scratch from the input as arenas,
+so any target up to 1,431,655,765 bytes (where three bytes per input
+byte still fit a u32 index) is answered as Rust answers it.
 Other returns give the length to publish.
 The header carries response status and kind in words 15 and 16. The host
 supplies monotonic nanoseconds and 64 random bytes or an empty slice on
