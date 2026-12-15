@@ -163,3 +163,25 @@ the real-directory test. The missing esbuild binary, delivered-byte digest,
 counter size, cold scroll anchor, feed size and style trace failures all
 reproduced on the original code. This comparison concerns those six
 specific failures only.
+
+## Exhaustive mutation audit
+
+kmutate with seed 1212 tried all 405 offered changes. The main writer
+refused [217 of 238](oracle/kmutate/route_embed.tsv) and the loan code
+refused [163 of 167](oracle/kmutate/windows.tsv). There were no timeouts.
+[The remaining 25](mutation-survivors.tsv) have a reason per edit. Of
+these, 21 are in the main writer, including impossible zero-length
+prefixes and equivalent clamp arms. In the window path, two edits change
+only the choice of branch at equality, one accepts a tag that immediately
+fails the inner check with the same error, and one changes a starting
+value overwritten in every arm. The earlier sweep missed two rollback
+edits before the all-continuations test was added.
+
+Each exhaustive trial builds a reduced Wasm module from the changed
+implementation and unchanged imported definitions, compares the frozen
+vectors and calls the nine private tests. A build refusal or trap also
+rejects an edit. The driver requires the unchanged copy to pass and the
+survivor multiset to equal the reviewed file. Separately, each targeted
+change must compile and yield a failing `laser test` result. An independent
+`./check.sh k` run from a fresh output directory with RUST_TREE unset
+passed all 106 cases, the targeted faults and the Wasm replay.
