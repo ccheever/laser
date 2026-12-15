@@ -266,22 +266,66 @@ request id untouched. Accepted calls compare the id and the result of
 finishing with either outcome. The original Apple integration test also
 runs unchanged in the package suite.
 
+## Standalone audit
+
+The driver now takes tools and trees from the caller. It discovers a
+versioned Command Line Tools SDK on macOS when SDKROOT is absent. Cargo
+builds the reference examples and the adapter in a private tree. Normal,
+capture, mutation and benchmark modes all write under the target
+directory. The evidence and sample table in this port are exported
+snapshots. A fresh check leaves both in place.
+
+The coverage check enumerates the pinned source directory, enforces one
+row per path, counts newline bytes, checks the K file list and hashes
+the Rust test modules. The previous Door session snapshot changed on
+merge. It was replaced byte for byte from the merged tree. Door and
+Doubles remain external interfaces at the integration boundary.
+
+The tracker now reports its visible handle count through K at run time.
+A count must fit the expiry storage before conversion to an index.
+Likewise, both queue cursors must be ordered, even and within the loan.
+Removing the empty tracker guard initially survived because insertion
+requests space on either path. An empty sweep distinguishes that guard.
+The first parity expression reported LSR0010 until the bitwise result
+was parenthesized.
+
+The reducer accepts typed JSON values. Projecting an entire oversized
+PNG array into an equally long u64 slice could reach the ABI width limit
+before the proper refusal. The adapter now lends such arrays to K in
+windows of at most 65,536 values with the original u64 count. A
+non-byte anywhere wins over the size error, as when Rust collects
+the values into an `Option<Vec<u8>>`. A synthetic 2^32 count and a malformed
+value in the second window cover this without allocating billions of
+JSON values. An unknown operation remains unknown when only its first
+32 bytes are lent because every recognized name is shorter.
+
+I extracted the full repository at `5862a07b0` with git archive into an
+empty directory. Both Rust path variables were unset for the native
+and wasm32 build. The full run used the pinned tree and fresh private
+cache and target directories, with no lane environment path in the
+driver. The 66 port files retained their hashes, modification times, file
+modes and inodes across the check. Capture regenerated all 305 rows
+byte for byte. The
+[archived benchmark](oracle/archive-baseline.json) matched checksums
+in seven alternating pairs. Median elapsed times were 77.14 ms Rust
+and 79.70 ms K, with median peak RSS of 2,064 KiB for both.
+
 ## Integrated result on Update 3
 
 [The full run](evidence.json) used compiler `2f0700f0` and
-`rustc 1.100.1 (20ddd0171 2026-11-25)`. Lean approved 569 sites and kept 319
+`rustc 1.100.1 (20ddd0171 2026-11-25)`. Lean approved 579 sites and kept 319
 runtime checks. The archived implementation built again without the
 Rust checkout and with an empty cache. All 305 stock vectors and
-23 private tests passed in each of four modes. The stock corpus
+26 private tests passed in each of four modes. The stock corpus
 included 147 HTML inputs, 63 PNG streams, 21 checksums and 14 serial
 sessions. The adapter matched all 305 stock rows byte for byte.
 
-All 45 named faults produced a test failure. The separate sample
+All 46 named faults produced a test failure. The separate sample
 ran kmutate on 17 local files. It refused 496 of 502 changes, with
 6 equivalent edits and no timeouts. The three package runs passed
 33 tests each and the registry passed 42 with 23 ignored.
 Of the original package tests, 32 reached K directly. The instrumented
-check detected all 45 omissions, 28 by assertion and 17 by missing
+check detected all 47 omissions, 28 by assertion and 19 by missing
 completion. No real Android VM, Swift client or Linux host was exercised.
 
 The seven completed implementation files cover 1,867 physical Rust lines.

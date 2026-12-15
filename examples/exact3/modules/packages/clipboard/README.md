@@ -19,8 +19,8 @@ a trap. A synchronous host request has exactly one completion.
 | ffi::sanitize_html_bytes, sanitize_png_bytes, exact_clipboard_sanitize_html, exact_clipboard_sanitize_png, exact_clipboard_status_code | buffer, html, png, code. Host crosses raw pointers |
 | Java_exact_modules_exact_1clipboard_ExactClipboardSanitizer_sanitizeHtml and _sanitizePng | bridge, exception and byte calls. JNI performs VM requests |
 | schema | schema, declaration. K owns the declaration, JSON reader and scalar slots. Caller receives ModuleSchema |
-| ClipboardTempTracker::default, track, paths, discard, sweep_expired, destroy | tracker. K orders keys, replaces expiry and requests unlink. Host provides path storage and OS calls |
-| ClipboardReducer, L1Reducer::initial_state, step | initial, declaration, op, text_action, reserve, reduce, publish. K selects current item, state publication, effects and errors. Session retains durable values |
+| ClipboardTempTracker::default, track, paths, discard, sweep_expired, destroy | tracker, paths. K orders keys, replaces expiry and requests unlink. Host provides path storage and OS calls |
+| ClipboardReducer, L1Reducer::initial_state, step | initial, declaration, op, text_action, reserve, check_numbers, reduce, publish. K selects current item, state publication, effects and errors. Session retains durable values |
 | writer::Target, ClipboardWriter::open, begin, finish, Drop | writer_open, begin, finish, close_writer. One isolated serial session owns request counter and pending id |
 | exact_clipboard_writer_open, _begin, _finish, _close | apple_target, apple, begin, finish, close_writer. K checks arguments, host owns opaque pointer lifetime |
 | native::HostReply::{Done,Pending}, ClipboardNativeHost::new_real, new, edge, is_destroyed | host. Adapter owns injected trait object and typed Rust return storage |
@@ -64,11 +64,20 @@ the Rust enums and JSON values. See [research.md](research.md) for limits.
 Use the pinned compiler, Lean checker and Rust toolchain. Supply `LASER`,
 `LASER_LEAN_CHECK`, `K_PIN`, `EXACT3_PIN` and a populated Cargo cache.
 The driver needs Python 3, Node, clang, wasm-ld and kmutate. Set
-`RUST_TREE` to the pinned Exact3 checkout. It defaults to the lane's Rust
-tree if present, then `EXACT3_BASE`. For isolated builds supply a private
-`CARGO_TARGET_DIR` and `LASER_CACHE_DIR`. They default to temporary
-storage. Cargo runs offline and locked. Only the disposable tree under
-the target directory receives the overlay. Run modes sequentially.
+`RUST_TREE` to the pinned Exact3 checkout or supply `EXACT3_BASE` as
+a fallback. The build and mutation modes require neither. Supply private
+`CARGO_TARGET_DIR` and `LASER_CACHE_DIR` directories or let the script
+use temporary storage. On macOS, an explicit `SDKROOT` takes precedence
+over local Command Line Tools SDK discovery. Cargo runs offline and
+locked. Only the disposable tree under the target directory receives the
+overlay. Run modes sequentially.
+
+The checkout stays read-only. The driver prints the output directory,
+`$CARGO_TARGET_DIR/clipboard_audit`. A successful full run produces
+`evidence.json` and `kmutate.tsv` there. The corresponding committed
+files are snapshots from the reported run. The driver also compares the
+coverage inventory with the reference files and counts newline bytes
+as `wc -l` does.
 
 * `./check.sh build` builds the native static library and wasm32 and runs
   Lean without reading the reference sources.
@@ -86,8 +95,8 @@ the target directory receives the overlay. Run modes sequentially.
   two original fixtures remove the same directory. Registry scheduling is
   unchanged. A separate instrumented build skips the first call to each K
   clipboard entry in turn. An assertion failure or a missing completion
-  must expose each skip. Only a successful full run writes
-  [evidence.json](evidence.json).
+  must expose each skip. The [evidence snapshot](evidence.json) records
+  the successful K calls per case and the reason each skip was caught.
 * `./check.sh mutate` repeats the independent kmutate sample on all local
   implementation files with seed 1, up to 40 candidates per file and two
   workers. Each copy joins the implementation with the committed corpus
@@ -95,21 +104,22 @@ the target directory receives the overlay. Run modes sequentially.
   in Node. Build failures also count as refusals in this sample. See the
   [raw outcomes](oracle/kmutate.tsv) and [equivalence arguments](mutation-survivors.tsv).
 * `./check.sh integrate` repeats the paired stock and adapter package runs
-  and the adapter registry run. `./check.sh capture` refreshes stock vectors.
-  Ordinary checks leave expected results unchanged.
+  and the adapter registry run. `./check.sh capture` writes a candidate
+  `vectors.jsonl` in the output directory for comparison with the oracle.
 
 ## Baseline
 
 Run `./check.sh bench` for seven alternating pairs after warmup of IEEE CRC-32
 on the same 4 KiB input, including the native ABI call. Compare elapsed time
-and peak process RSS, with matching checksums. No shipping decision uses this
+and peak process RSS, with matching checksums. The paired measurements
+are written to `baseline.json` in the output directory. No shipping decision uses this
 baseline. The oracle and adapter are scaffolding and receive no port credit.
 
 ## Source accounting
 
-The local implementation has 928 K lines. Thirteen unchanged vendor files
-add 1,541 lines. The excluded adapter has 1,394 Rust and 23 Python lines.
-The remaining oracle has 946 Rust, 584 Python, 356 private K test, 12
-JavaScript and 9 shell lines. The launcher adds 14 shell lines. These
+The local implementation has 950 K lines. Thirteen unchanged vendor files
+add 1,562 lines. The excluded adapter has 1,431 Rust and 23 Python lines.
+The remaining oracle has 946 Rust, 614 Python, 397 private K test, 12
+JavaScript and 10 shell lines. The launcher adds 18 shell lines. These
 counts exclude data, generated bindings and the three-line standalone
 [arena compiler probe](repro/owned.lsrk).
