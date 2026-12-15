@@ -200,6 +200,7 @@ def dispatch():
     replace_bodies('intl')
     change('runtime', [('if name.starts_with("exact") {',
                         'if !crate::k::ibx_signature(name.as_bytes()).unwrap() {')])
+    replace_bodies('carrier')
     change('carrier', [('''if exact_plan::host_owned_source(name)
                 || plan.module_named(name).is_some()
                 || plan.fetch_named(name).is_some()''',

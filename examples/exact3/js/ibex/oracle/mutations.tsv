@@ -84,3 +84,7 @@ capsec_carriers	done==3 and failed	done==2 and failed
 capsec_carriers	done==6 and failed	done==5 and failed
 capsec_carriers	hop>=10	hop>10
 capsec_carriers	post and status<=302	post and status<302
+carrier	if replaced: counter[0]+=1	if not replaced: counter[0]+=1
+carrier	done==1 and not success	done==2 and not success
+carrier	done==3: return 1	done==3: return 0
+carrier	done==7 or done==9	done==7 or done==8
