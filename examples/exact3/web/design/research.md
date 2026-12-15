@@ -107,3 +107,21 @@ In the adapter each call allocates the 256-byte buffer, checks UTF-8 and
 transfers it to String. This measurement covers the region writer only.
 It does not separate per-call heap peaks or measure an integrated page.
 No adoption recommendation follows.
+
+## Streaming verdicts
+
+[observed] The broad adapter held one Rust BTreeMap of comparison results.
+In the supplemental adapter, verdict.lsrk owns the name search, insertion,
+replacement and counter checks. The caller pins four buffers. Repeating
+a key replaces its verdict at full capacity without charging another row.
+A failed insertion or an overflowing byte count leaves the map intact.
+The standalone million-case script generator checks the complete route
+fold and separately feeds the Rust verdicts into this K table. Those
+checks compare count, cumulative bytes and agreement after every generated
+sequence. They do not compare allocator traffic.
+
+[inferred] The array scan costs linear time in the number of routes.
+The baseline log also gets copied and decoded on each comparison in the
+adapter. A persistent K owner should index the accepted bytes once before
+timing large route sets. A borrowed pointer into a growing store would
+become invalid on a resize. Rows keep offsets and lengths instead.

@@ -12,7 +12,7 @@ def install(tree,dest):
         b=s.index(end,a)
         s=s[:a]+replacement+s[b:]
 
-    splice('// Covered rows','#\u005bderive(Clone)]\nstruct Shape','include!("bridge.rs");\n\n')
+    splice('// Covered rows','#[derive(Clone)]\nstruct Shape','include!("bridge.rs");\n\n')
     splice('    fn same_scripts','        let mut next = self.clone();','''    fn pair_color(&self, scheme: &str) -> Result<Option<Self>, String> {
         let paired=k::web_design_pair_color(self.sheets.len() as u32,
             self.sheets.keys().all(|f| self.paired_documents.contains(f))).unwrap();
@@ -148,3 +148,23 @@ def add_sources(dest):
     for source in (here.parents[2]/'edits/oracle/adapter').glob('*.rs'):
         (folder/source.name).write_text(source.read_text().replace('web_edits::','design::'))
     (folder/'paint_edit/omission.rs').unlink(missing_ok=True)
+
+def add_verdicts(dest):
+    """Replace the broad adapter's remaining streaming BTreeMap."""
+    folder=dest/'web/src'
+    bridge=folder/'bridge.rs'
+    s=bridge.read_text()
+    for old,new in [
+        ('seen: BTreeMap<String, bool>,\n        bytes: u64,','seen: Verdicts,'),
+        ('                bytes,\n',''),
+        ('seen.insert(file.into(), w[7] != 0);\n                *bytes += w[4];',
+         'seen.push(file, w[7] as u8, w[4]);'),
+        ('seen: BTreeMap::new(),\n            bytes: 0,','seen: Verdicts::default(),'),
+        ('let v: Vec<_> = seen.values().map(|b| *b as u8).collect();','let v = &seen.seen;'),
+        ('Self::Compare { seen, bytes, .. } => (seen.len(), *bytes as usize, 0),',
+         'Self::Compare { seen, .. } => (seen.totals[0] as usize, seen.totals[2] as usize, 0),'),
+    ]:
+        assert s.count(old)==1,old
+        s=s.replace(old,new)
+    bridge.write_text(s+'\ninclude!("verdict.rs");\n')
+    shutil.copyfile(here/'verdict.rs',folder/'verdict.rs')

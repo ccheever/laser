@@ -1,3 +1,5 @@
+use design as k;
+include!("verdict.rs");
 fn stream_sweep() {
     let mut seed = 0xb10b37u32;
     let mut pick = |n: usize| {
@@ -56,8 +58,13 @@ fn stream_sweep() {
                 _ => {}
             }
         }
+        let mut stream = Verdicts::default();
         for &(name, parts, keys) in &next {
-            candidate.route(name, parts, keys)
+            candidate.route(name, parts, keys);
+            if let EditScripts::Compare { seen, .. } = &candidate {
+                let cost = parts.iter().map(|s| s.len() as u64).sum();
+                stream.push(name, seen[name] as u8, cost);
+            }
         }
         let mut text = Vec::new();
         let mut sizes = Vec::new();
@@ -81,6 +88,13 @@ fn stream_sweep() {
         .unwrap();
         let (a, b, c) = installed.work();
         let (d, e, f) = candidate.work();
+        if compare {
+            assert_eq!((stream.totals[0], stream.totals[2]), (d as u64, e as u64));
+            assert_eq!(
+                design::web_design_agrees(related, a as u32, &stream.seen).unwrap(),
+                installed.matches(&candidate)
+            );
+        }
         let expected = [a, b, c, d, e, f, installed.matches(&candidate) as usize].map(|n| n as u64);
         assert_eq!(
             (status, w),

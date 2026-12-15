@@ -42,7 +42,7 @@ ABI in session.lsrk is the native bridge for an existing Rust owner. Only
 slots selected by a successful call may move into the accepted generation.
 
 Rust still holds Arc references, input files, payload tables, canonical
-path identities, the ordered streaming verdict map, the dependency call
+path identities, the dependency call
 sequence, timing, and public error formatting. It also serializes sibling
 payloads and decodes the table into serde_json::Value. K does not own a
 whole publication. See [notes for the lead](NOTES.md) and the
@@ -64,7 +64,7 @@ CARGO_TARGET_DIR and LASER_CACHE_DIR. Run one command at a time.
 | ./check.sh | Run local checks, linked and reference Cargo suites, bypass control and mutations. Write evidence.json and exit nonzero on any unexpected failure, including a failure shared by both Cargo configurations. |
 
 The broad link replaces the design decisions and uses the edits group's
-K range writer. The supplemental link adds K source projection, the full
+K range writer. The supplemental link adds K source projection and verdict storage, the full
 paint adapter and the Forma edit job. The production code and the test
 fixtures stay separate. Both configurations use scratch copies of web.
 The supplemental run also stages a private copy of forma. The reference

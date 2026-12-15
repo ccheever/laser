@@ -13,5 +13,8 @@ No shared record change requested. For a complete handoff, publication
 needs to expose the prepare_checked and build_for results to design.
 The consumer needs the asset, shape, styles, sites, script log, scheme,
 input hash, ordered diagnostics, launch paint and optional compact delta.
-The linked experiment joins edits' K shift implementation. The remaining
-publication, Contract, Forma and paint payloads are Rust. Keep Rust installed.
+The broad link uses edits' K shift writer.
+The supplemental link stages the published paint and Forma edit adapters
+and lets K manage the streaming verdict table. The caller pins the script
+storage. Contract compilation, whole publications and payload ownership
+remain open. Keep Rust installed.

@@ -11,3 +11,20 @@ def guards():
     for key in ['styles','sites','hash']:
         args=', '.join(f'{f}: b"'+('' if f==key else '1')+'"' for f in 'styles sites hash dials css'.split())
         yield guard('absent_'+key,f'web_design_table({args}, edit dst: buf.as_mut_slice())==-3')
+    for i,(setup,file,tag,clip,code) in enumerate([
+        ('','x',0,2,1), ('','x',2,3,2), ('',r'\xff',0,3,2),
+        ('t[0]=3','',0,3,2), ('t[1]=3','',0,3,2),
+        ('t[0]=1\n\ts[0]=1','',0,3,2),
+        ('t[0]=1\n\tv[0]=2','',0,3,2),
+        ('t[0]=2','',0,3,2), ('t[1]=1','',0,3,2),
+        ('t[0]=1','',1,3,0), ('t[0]=2','x',0,3,1),
+    ]):
+        yield f'''pub fn test_web_design_key_{i}() -> bool:
+	var t: FixedArray[u64, 3]=fixed_new()
+	var s: FixedArray[u32, 2]=fixed_new()
+	var v: FixedArray[u8, 2]=fixed_new()
+	var k: FixedArray[u8, 2]=fixed_new()
+	{setup}
+	let code=web_design_verdict(file: b"{file}", same: {tag}, cost: 1, edit names: k.as_mut_slice(), edit sizes: s.as_mut_slice(), edit seen: v.as_mut_slice(), edit totals: t.as_mut_slice().take_mut({clip}))
+	return code=={code} and t[2]=={int(code==0)}
+'''

@@ -1,9 +1,9 @@
 """Rebuild unmodified tests and retain failures in both configurations."""
-import json, os, re, shutil, subprocess, sys
+import json, os, re, sys
 from integrate import dest, execute, routes, stage_tree, targeted, tree
 from capture import capture
 from stage import root, work
-from adapter.install import install, add_sources
+from adapter.install import install, add_sources, add_verdicts
 from forma import adapt
 from join_edits import edits
 
@@ -20,6 +20,7 @@ def scoped():
     edits(True)
     install(tree,dest)
     add_sources(dest)
+    add_verdicts(dest)
     adapt(tree,dest)
     os.environ['DESIGN_FORMA']='1'
     result=execute('linked-forma',True,extra=targeted)
@@ -48,13 +49,16 @@ def stock():
     ref=execute('reference',extra=targeted)
     save('capture-stock',capture('capture-stock',False))
     execute('stock-dependent',False,routes)
+    control()
+    return ref
+
+def control():
     targets=set(re.findall(r'-p exact-static-web (--lib|--test [\w-]+|--doc)',(work/'linked-web.log').read_text()))
     names=read('linked-web')['failures']
     if targets and names:
         extra=[arg for t in sorted(targets) if t!='--doc' for arg in t.split()]
         if extra:
             execute('control-web',False,extra=extra+['--','--exact',*names])
-    return ref
 
 def compare():
     result={name:read(name) for name in ['reference','linked','dependent','linked-web',

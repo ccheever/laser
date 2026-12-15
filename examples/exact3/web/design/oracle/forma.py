@@ -27,7 +27,7 @@ def adapt(tree,dest):
     class Writer:
         @staticmethod
         def write(p,s):
-            assert p.resolve().is_relative_to(folder.resolve()) if hasattr(p,'is_relative_to') else str(p.resolve()).startswith(str(folder.resolve())+'/')
+            p.resolve().relative_to(folder.resolve())
             p.write_text(s)
     start=os.getcwd()
     try:
