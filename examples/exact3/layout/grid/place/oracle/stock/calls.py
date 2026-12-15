@@ -22,7 +22,8 @@ def instrument(source, faults):
 
 
 def compare(abi):
-    funcs = dict(gd_absolute_edges="0", gd_in_flow_pair="Default::default()",
+    funcs = dict(gd_repeat_host_count="0", gd_repeat_oversize="3",
+                 gd_absolute_edges="0", gd_in_flow_pair="Default::default()",
                  gd_extent_after="Default::default()", gd_item_range="Default::default()",
                  gd_repeat_plan_default="GdRepeatPlan{expanded: 1, index: 1, ..Default::default()}",
                  gd_repeat_request="GdRepeatRequest{status: 2, ..Default::default()}",

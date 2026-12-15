@@ -235,7 +235,13 @@ fn lifecycle() {
 
 fn main() {
     lifecycle();
-    let count = repeats() + placements();
+    let mut count = repeats() + placements();
+    let a = repeat::RepeatPlan::default();
+    let b = plan::RepeatPlan::default();
+    for n in [u32::MAX as usize, u32::MAX as usize + 1, usize::MAX] {
+        assert_eq!(a.count(n), b.count(n));
+        count += 1;
+    }
     let e = placement::extent(0, 1, 3, 1, 4).unwrap();
     let v = gd_place::gd_extent_after(0, 1, 3, 1, 4).unwrap();
     assert_eq!((v.tag, v.value), (1, e));

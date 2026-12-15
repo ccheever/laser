@@ -124,3 +124,11 @@ pub fn test_gd_sparse_and_invalid_phase() -> bool:
 	if p.col!=0 or p.row!=0: return false
 	s.phase=99
 	return gd_place_step(edit s:, data: data.as_slice(), edit entries:, edit oof:, edit heap:, edit zeros:, edit order:, edit table:, edit values:, edit store:, edit slots:, edit words:)==3
+
+pub fn test_gd_repeat_host_limits() -> bool:
+	let plan=gd_repeat_plan_default()
+	if gd_repeat_host_count(plan:, fixed: 4294967296)!=4294967296: return false
+	if gd_repeat_oversize(fixed: 4294967296, at: 4294967297, tracks: 1)!=GD_REPEAT_UNSUPPORTED: return false
+	if gd_repeat_oversize(fixed: 4294967296, at: 4294967296, tracks: 0)!=GD_REPEAT_UNSUPPORTED: return false
+	if gd_repeat_oversize(fixed: 4294967296, at: 4294967296, tracks: 1)!=GD_REPEAT_LIMIT: return false
+	return gd_repeat_oversize(fixed: 0, at: 0, tracks: 4294967296)==GD_REPEAT_LIMIT
