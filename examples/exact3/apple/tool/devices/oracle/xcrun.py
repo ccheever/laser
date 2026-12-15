@@ -27,7 +27,7 @@ elif verb=="boot":
     if case=="discover":
         print("current state: Booted",file=sys.stderr)
         sys.exit(1)
-    if case in ("fresh","cleanup","exhaust") or (case=="retry" and nth==1) or (case=="recover" and nth==2):
+    if case in ("fresh","cleanup","exhaust") or (case=="retry" and nth==1) or (case in ("recover","reinstall") and nth==2):
         sys.exit(6)
 elif verb=="shutdown" and case in ("shutdown","dispose","cleanup"): sys.exit(7)
 elif verb=="delete" and case in ("dispose","cleanup"): sys.exit(8)
@@ -36,5 +36,5 @@ elif verb=="spawn":
     elif args[3]=="log":
         print("Filtering the log data")
         print(json.dumps(dict(subsystem="org.exact.launch",eventMessage='{"ok":true}',processID=123)))
-elif verb not in ("get_app_container","bootstatus","shutdown","delete","ui","openurl","io"):
+elif verb not in ("install","get_app_container","bootstatus","shutdown","delete","ui","openurl","io"):
     sys.exit(9)

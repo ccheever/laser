@@ -8,6 +8,7 @@ from "json.lsrk" import base_quote
 record AtDevicesCandidate:
 	sim: AtHumanSimulator
 	ordinal: u32
+	inventory: bool
 	booted: bool
 	phone: bool
 	pro: bool
@@ -30,7 +31,10 @@ fn at_devices_before(b: Slice[u8], t: Arena[AtDevicesToken], a,c: AtDevicesCandi
 	if x.patch!=y.patch: return x.patch>y.patch
 	let by_name=at_devices_cmp(b:, x: t.at(a.sim.name), y: t.at(c.sim.name))
 	if by_name!=0: return by_name<0
-	return at_devices_cmp(b:, x: t.at(a.sim.udid), y: t.at(c.sim.udid))<0
+	let by_id=at_devices_cmp(b:, x: t.at(a.sim.udid), y: t.at(c.sim.udid))
+	if by_id!=0: return by_id<0
+	// serde_json visits object keys in sorted order before the stable sort.
+	return a.inventory and at_devices_cmp(b:, x: t.at(a.sim.runtime), y: t.at(c.sim.runtime))<0
 
 fn at_devices_sort(b: Slice[u8], t: Arena[AtDevicesToken], edit rows: Arena[AtDevicesCandidate]) -> bool:
 	facets fuel
@@ -88,13 +92,14 @@ fn at_devices_add(b: Slice[u8], t: Arena[AtDevicesToken], idx, key: u32, invento
 	let v=at_devices_version(b.take(r.hi).tail(r.lo))
 	if inventory and v.major<16: return true
 	let dt=t.at(ty)
-	let device=b.take(dt.hi).tail(dt.lo)
+	if dt.tag!=6: ty=0
+	let device=b.take(t.at(ty).hi).tail(t.at(ty).lo)
 	let phone=at_is_iphone(name: title, device_type: device)
 	let boot=at_devices_eq(b:, token: t.at(state), key: b"Booted")
 	let pro=at_devices_suffix(a: device, b: b"-Pro") or at_devices_suffix(a: title, b: b" Pro")
 	let remembered=present and at_devices_same(a: id, b: last)
 	let sim=AtHumanSimulator(udid:, name:, runtime:, state:, device_type: ty)
-	let row=AtDevicesCandidate(sim:, ordinal: rows.len, booted: boot, phone:, pro:, remembered:, installed: member==1, version: v)
+	let row=AtDevicesCandidate(sim:, ordinal: rows.len, inventory:, booted: boot, phone:, pro:, remembered:, installed: member==1, version: v)
 	return rows.push(row)
 
 fn at_devices_quote(b: Slice[u8], tok: AtDevicesToken, p: u32, edit d: Slice[u8]) -> u32:

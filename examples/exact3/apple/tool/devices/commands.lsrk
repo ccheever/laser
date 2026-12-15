@@ -98,3 +98,21 @@ pub fn at_simulator_events(id: Slice[u8], edit d: Slice[u8]) -> u32:
 	if not at_devices_arg(id): return at_devices_bad
 	let filter=b"(subsystem == \"org.exact.skeleton\" OR subsystem == \"org.exact.launch\") OR eventMessage BEGINSWITH \"Exact refused\" OR (process == \"SpringBoard\" AND eventMessage CONTAINS \"Received request to activate alertItem\")"
 	return at_devices_args(pattern: b"simctl\x00spawn\x00\x01\x00log\x00stream\x00--style\x00ndjson\x00--level\x00default\x00--predicate\x00\x02\x00", a: id, b: filter, c: b"", e: b"", edit d:)
+
+// Return the index of a matching installed bundle, or the number of
+// retained paths for a new entry. The caller owns the filesystem handles.
+// Paths cross as length-prefixed normalized OS bytes.
+@export_abi
+pub fn at_simulator_bundle(paths, path: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	var count: u32=0
+	while p<paths.len:
+		if paths.len-p<4: return at_devices_bad
+		let size=paths.read_u32_le(p)
+		p+=4
+		if size>paths.len-p: return at_devices_bad
+		if at_devices_same(a: paths.tail(p).take(size), b: path): return count
+		p+=size
+		count+=1
+	return count

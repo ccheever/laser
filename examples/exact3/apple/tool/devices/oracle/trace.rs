@@ -51,6 +51,21 @@ fn run_case(case: &str) -> Result<String> {
             )?;
             return Ok(format!("{event:?}"));
         }
+        "reinstall" => {
+            let mut item = exact_apple_tool::build::Product {
+                bundle: "A.app".into(),
+                executable: "A".into(),
+                identifier: "org.test".into(),
+                executable_bytes: 0,
+                bundle_bytes: 0,
+                ledger: Default::default(),
+            };
+            sim.install(&item)?;
+            sim.install(&item)?;
+            item.bundle = "B.app".into();
+            sim.install(&item)?;
+            sim.restart()?;
+        }
         "commands" => {
             sim.content_size("extra large")?;
             sim.open_url("exact3:///hello")?;

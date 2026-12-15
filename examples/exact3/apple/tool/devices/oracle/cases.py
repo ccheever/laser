@@ -11,6 +11,24 @@ def output(call, expected, lit, status=None):
 
 
 def case(kind, row, lit):
+    if kind == "range":
+        s,source,ok=row
+        return f"return at_devices_range(s: {lit(s)}, source: {lit(source)})=={flag(ok)}"
+    if kind == "pairs":
+        order,by_arm=row
+        calls="".join(chr(n+(10 if arm=="reference" else 0)) for arm,n in order)
+        raw=by_arm["hello"]["samplesMs"]+by_arm["reference"]["samplesMs"]
+        expected=[]
+        for arm in ["hello","reference","difference"]:
+            values=by_arm[arm]
+            expected.extend(values["samplesMs"]+[values["medianMs"],values["spreadMs"]])
+        body="var a: FixedArray[f64,20]=fixed_new()\nvar b: FixedArray[f64,36]=fixed_new()\n"
+        for name,items in [("a",raw),("b",expected)]:
+            for idx,x in enumerate(items): body+=f"{name}[{idx}]={float(x)}\n"
+        return body+f"return at_devices_pairs(samples: a.as_slice(), expected: b.as_slice(), order: {lit(calls)})"
+    if kind == "reader":
+        s,expected=row
+        return output(f"at_devices_reader(s: {lit(s)}",expected,lit)
     if kind in ("press","qualify"):
         s,expected=row
         return output(f"at_devices_fixture(s: {lit(s)}, press: {flag(kind=='press')}",expected,lit)

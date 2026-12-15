@@ -134,3 +134,54 @@ impl Simulator {
         }
     }
 }
+
+impl Simulator {
+    pub fn install(&self, product: &Product) -> Result<()> {
+        self.install_bundle(&product.bundle)?;
+        let mut bundles = self
+            .bundles
+            .lock()
+            .map_err(|_| "simulator bundle list was interrupted")?;
+        let normalized = |p: &std::path::Path| {
+            p.components()
+                .collect::<PathBuf>()
+                .into_os_string()
+                .into_encoded_bytes()
+        };
+        let mut paths = Vec::new();
+        for path in bundles.iter() {
+            let data = normalized(path);
+            paths.extend_from_slice(&u32::try_from(data.len()).unwrap().to_le_bytes());
+            paths.extend_from_slice(&data);
+        }
+        let index =
+            device_ffi::at_simulator_bundle(&paths, &normalized(&product.bundle)).unwrap() as usize;
+        if index == bundles.len() {
+            bundles.push(product.bundle.clone());
+        }
+        Ok(())
+    }
+}
+
+fn wait_for_filter(events: Events) -> Result<Events> {
+    let start = Instant::now();
+    loop {
+        let ns = device_ffi::at_events_filter_wait(start.elapsed().as_nanos().try_into().unwrap())
+            .unwrap();
+        let line = events.lines.recv_timeout(Duration::from_nanos(ns));
+        match device_ffi::at_events_filter(
+            line.as_deref().unwrap_or_default().as_bytes(),
+            line.is_ok(),
+        )
+        .unwrap()
+        {
+            0 => return Ok(events),
+            1 => continue,
+            _ => {
+                return Err(Failure::environment(
+                    "the simulator's log stream did not start filtering within 15 s",
+                ))
+            }
+        }
+    }
+}

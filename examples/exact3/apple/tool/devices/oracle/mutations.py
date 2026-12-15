@@ -1,4 +1,3 @@
-import json
 import subprocess
 from pathlib import Path
 
@@ -26,6 +25,29 @@ seeds = [
     ("default state",'b"\\"Shutdown\\""','b"\\"Booted\\""'),
     ("empty inventory","no available iOS 16+ simulator was found","no simulator was found"),
     ("no match","simulator matches","simulator matched"),
+    ("booted override","b\"udid\", value: id","b\"uuid\", value: id"),
+    ("app event","org.exact.skeleton","org.exact.nope"),
+    ("alert","alertItem","alertItemMissing"),
+    ("refused message",'b"Exact refused"', 'b"Exact rejected"'),
+    ("timeout"," was logged before"," was seen before"),
+    ("signed PID","n>2147483647","n>=2147483647"),
+    ("adoption","if pid<=0","if pid<0"),
+    ("reap","if phase==4:", "if phase==99:"),
+    ("deadline","now>=job[17]","now>job[17]"),
+    ("persistence","d[n]=10","d[n]=13"),
+    ("claim","unreadable lease","unreadable record"),
+    ("expiry","now+3600","now+3601"),
+    ("cleanup","if job[20]==2 and job[17]==0","if job[20]==2 and job[17]==1"),
+    ("tree wait","now-job[17]>=30000000000","now-job[17]>30000000000"),
+    ("installed paths","if size>paths.len-p","if size>=paths.len-p"),
+    ("stream handshake","Filtering the log data","filtered messages"),
+    ("remembered duplicate","r.ordinal<prior.ordinal","r.ordinal>prior.ordinal"),
+    ("runtime order","return a.inventory and","return not a.inventory and"),
+    ("source range","start.bits==as_u64(offset)","start.bits!=as_u64(offset)"),
+    ("launch pairing","value-=samples[10+i]","value+=samples[10+i]"),
+    ("reader","if not at_devices_same(a: left, b: right):","if at_devices_same(a: left, b: right):"),
+    ("press","gen.bits==0","gen.bits==1"),
+    ("qualification","duplicate case ","repeated case "),
 ]
 
 
@@ -33,8 +55,9 @@ def check(source, tests, work, laser, native, run):
     result = {}
     js = str(Path("oracle/wasm.js").resolve())
     for name, old, new in seeds:
-        assert old in source, old
-        (work / "bad.lsrk").write_text(source.replace(old,new,1) + tests)
+        program = source + tests
+        assert old in program, old
+        (work / "bad.lsrk").write_text(program.replace(old,new,1))
         run([laser,"build","bad.lsrk","--dev","--lean","--target=wasm32","-o","bad.wasm"],env=native)
         p = subprocess.run(["node",js,str(tests.count("pub fn test_")),"bad.wasm"],cwd=work,capture_output=True,text=True)
         if not p.returncode or "Error: laser_test_at_devices_" not in p.stderr:

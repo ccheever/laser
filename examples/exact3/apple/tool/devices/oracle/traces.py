@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 
-CASES="discover leases dispose shutdown named fresh automation retry exhaust cleanup no-create borrowed restart recover checkpoint invalid commands events".split()
+CASES="discover leases dispose shutdown named fresh automation retry exhaust cleanup no-create borrowed restart recover checkpoint invalid commands events reinstall".split()
 
 
 def traces(work,tree,env):

@@ -63,7 +63,11 @@ fn at_devices_auto(rows: Arena[AtDevicesCandidate], edit indices: Slice[u32]) ->
 		if phones and not r.phone: continue
 		if first==at_devices_bad: first=r.ordinal
 		if r.pro and pro==at_devices_bad: pro=r.ordinal
-		if r.remembered and remembered==at_devices_bad: remembered=i
+		if r.remembered:
+			if remembered==at_devices_bad: remembered=i
+			else:
+				let prior=rows.at(remembered)
+				if r.booted==prior.booted and r.ordinal<prior.ordinal: remembered=i
 		if not r.booted: continue
 		if count>=indices.len: return 0xffffffffffffffff
 		indices[count]=r.ordinal

@@ -28,17 +28,16 @@ def install(rust, tree):
     s=s[:s.index("impl Events {")] + (adapter/"events.rs").read_text() + s[s.index("/// The simulator commands"):]
     s=s[:s.index("    let seconds = if args")] + '    let seconds = u64::from(device_ffi::at_simctl(args.first().unwrap_or(&"").as_bytes()).unwrap());\n' + s[s.index("    simctl_with_limit(args, Duration"):]
     s=s[:s.index("fn wait_for_simctl(")] + (adapter/"wait.rs").read_text() + s[s.index("#[derive(Clone, Copy, serde::Deserialize)]"):]
-    # Keep the borrowed-device environment lookup, the product path
-    # registry and the OS log reader. The remaining methods use the ABI.
+    # Keep the borrowed-device environment lookup, the native log
+    # pipe and its producer thread. The remaining methods use the ABI.
     original = s[s.index("pub struct Simulator {"):s.index("    pub fn create()")]
     original += s[s.index("    fn unbooted("):s.index("    fn create_device(")]
-    original += s[s.index("    pub fn install("):s.index("    fn install_bundle(")]
     original += s[s.index("    pub fn events("):s.index("        let mut child = tool_command",s.index("    pub fn events("))]
     original += '''        let mut d=vec![0;self.id.len()+512];
         let n=device_ffi::at_simulator_events(self.id.as_bytes(),&mut d).unwrap();
         let mut child=tool_command("xcrun").args(command_args(&d,n)?)
 '''
-    original += s[s.index("            .stdout(Stdio::piped())",s.index("    pub fn events(")):s.index("    pub fn open_url(")]+"}\n"
+    original += s[s.index("            .stdout(Stdio::piped())",s.index("    pub fn events(")):s.index("        let until = Instant::now() + Duration::from_secs(15)")]+"        wait_for_filter(events)\n    }\n}\n"
     s=s[:s.index("/// Delete a device")]+original
     for name in ("lifecycle", "pids", "commands", "leases"):
         s += (adapter/(name+".rs")).read_text()
@@ -77,14 +76,20 @@ def check(work, tree, rust, full, stock=None):
                       passed=len(actual)-len(diff),failures=diff,calls=sum(len(v["calls"]) for v in actual.values()))
             print(item,flush=True)
             results.append(item)
+        tests.append(("control-resident","exact-session-ios",["--lib","--","resident_tests::replacement_compile_refusal_leaves_no_output","--exact"]))
         tests.append(("control","exact-apple-tool",["--lib","--","ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result","--exact"]))
 
     for label,package,flags in tests:
         args = ["cargo","test","--offline","--locked","-p",package,*flags,"--test-threads=1"]
         path=work/(label+".log")
         with path.open("w") as f:
-            control=label=="control"
-            status=subprocess.call(args,cwd=stock if control else tree,env=None if control else env,stdout=f,stderr=subprocess.STDOUT)
+            control=label.startswith("control")
+            run_env=env
+            if control:
+                run_env=dict(env,CARGO_TARGET_DIR=os.environ["CARGO_TARGET_DIR"])
+                run_env.pop("DEVICE_ABI")
+                run_env.pop("DEVICE_LIB")
+            status=subprocess.call(args,cwd=stock if control else tree,env=run_env,stdout=f,stderr=subprocess.STDOUT)
         log=path.read_text()
         hits=re.findall(r"test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; \d+ measured; (\d+) filtered out",log)
         result=dict(command=" ".join(args),target="stock" if control else "linked",status=status)

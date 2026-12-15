@@ -196,3 +196,15 @@ pub fn test_at_devices_probes() -> bool:
 	r[5]=77
 	if at_boot_and_raise(edit job: j.as_mut_slice(), done: r.as_slice(), booted: false, reply: b"failed")!=0: return false
 	return j[8]==1 and j[4]==77
+
+pub fn test_at_devices_stream_admission() -> bool:
+	facets fuel
+	if at_events_filter(message: b"Filtering the log data...", received: true)!=0: return false
+	if at_events_filter(message: b"Filtering the log data", received: false)!=2: return false
+	if at_events_filter(message: b"Filtering", received: true)!=1: return false
+	if at_events_filter_wait(14999999999)!=1 or at_events_filter_wait(15000000000)!=0: return false
+	let paths=b"\x01\x00\x00\x00a\x02\x00\x00\x00bc"
+	if at_simulator_bundle(paths:, path: b"a")!=0 or at_simulator_bundle(paths:, path: b"bc")!=1: return false
+	if at_simulator_bundle(paths:, path: b"b")!=2: return false
+	if at_simulator_bundle(paths: paths.take(8), path: b"q")!=0xffffffff: return false
+	return at_simulator_bundle(paths: paths.take(10), path: b"q")==0xffffffff

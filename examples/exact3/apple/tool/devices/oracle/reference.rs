@@ -3,7 +3,7 @@ use exact_apple_tool::interactive::*;
 use serde_json::json;
 
 fn main() {
-    pins(); labels(); discovery(); private::run(); memory(); leases();
+    pins(); labels(); discovery(); private::run(); memory(); leases(); snapshot::run(); suite::run();
     // These two inputs come from interactive_persists_remembered_and_parses_launch_pid.
     for text in [
         "org.exact.skeleton.demo.development.dev-interactive: 9876\n", "no pid",
@@ -91,7 +91,9 @@ fn select(sims: &[HumanSimulator], q: Option<&str>, ids: &[&str], remembered: Op
 fn discovery() {
     let pool=BTreeSet::from(["OWNED-RENAMED".to_string()]);
     let sample=sample_inventory();
-    for raw in [&sample[..], "{}", "x", r#"{"devices":null}"#,
+    for raw in [&sample[..],
+        r#"{"devices":{"z.SimRuntime.iOS-16-0":[{"name":"x","udid":"u"}],"a.SimRuntime.iOS-16-0":[{"name":"x","udid":"u"}]}}"#,
+        r#"{"devices":{"SimRuntime.iOS-16-0":[{"name":"x","udid":"u","deviceTypeIdentifier":123,"state":false}]}}"#, "{}", "x", r#"{"devices":null}"#,
         r#"{"devices":{"SimRuntime.iOS-16-0":[{"name":"iPad","udid":"u1"},{"name":"x","udid":"2","isAvailable":false},{"udid":"3"},{"name":"4"},null]}}"#,
         r#"{"devices":{"SimRuntime.iOS-16-0":[{"name":"x\n☃","udid":"u\u0031","state":false,"deviceTypeIdentifier":4}],"SimRuntime.iOS-16-1":null}}"#] {
         let (tag, answer) = match parse_available_simulators(raw,&pool) {
@@ -117,6 +119,14 @@ fn discovery() {
         let order: Vec<_>=sort_candidates(&pair,last).iter().map(|s|pair.iter().position(|d| d==s).unwrap()).collect();
         println!("{}",json!(["sort",serde_json::to_string(&pair).unwrap(),last,order]));
     }
+    let mut duplicate=pair.clone();
+    for sim in &mut duplicate {sim.udid="same".into();sim.state="Shutdown".into();sim.device_type="iPhone".into();}
+    duplicate[0].name="Zulu".into();
+    duplicate[1].name="Alpha".into();
+    select(&duplicate,None,&[],Some("same"));
+    select(&duplicate,Some("same"),&[],None);
+    for sim in &mut duplicate {sim.state="Booted".into();}
+    select(&duplicate,None,&[],Some("same"));
     let mut seed=4141u32;
     for i in 0..24 {
         let mut items=vec![];
@@ -140,5 +150,30 @@ fn memory() {
         write_remembered(tmp.path(),text).unwrap();
         let bytes=std::fs::read_to_string(tmp.path().join(".exact/simulator")).unwrap();
         println!("{}",json!(["memory",text,bytes,read_remembered(tmp.path())]));
+    }
+}
+
+mod snapshot {
+    include!("reader.inc");
+    pub fn run() {
+        reader::accepting_a_wrong_base_is_refused_by_the_same_apple_reader_comparison();
+    }
+}
+
+mod suite {
+    use exact_apple_tool::{root, launch::{distribution,BOUNDARY}, Result};
+    use serde_json::{json,Value};
+    use std::fs;
+    type Check=std::result::Result<(),String>;
+    include!("suite.inc");
+    fn label_matches_scene(tree:&Value)->Check {
+        let value=original_label(tree);
+        let source=fs::read_to_string(root().join("apps/hello/app.contract")).unwrap();
+        println!("{}",json!(["range",tree.to_string(),source,value.is_ok()]));
+        value
+    }
+    pub fn run() {
+        missing_or_shifted_development_ranges_are_refused();
+        proxy_samples_are_interleaved_and_differences_are_paired();
     }
 }

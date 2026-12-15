@@ -27,3 +27,23 @@ def include_private(rust, examples):
     qualify=qual[qual.index("pub(crate) fn qualify("):qual.index("#[test]")]
     qualify=qualify.replace("../../../awaited.toml","../../awaited.toml").replace("qualify_with(", "original_qualify(")
     (examples/"fixture.inc").write_text(q+p+compare+checks+qualify)
+    reader=(tests/"reader.rs").read_text()
+    fixtures=(tests/"fixtures.rs").read_text()
+    shape=fixtures[fixtures.index("use exact_scene"):fixtures.index("fn app(")]
+    reader=reader.replace("#[test]\nfn accepting_", "pub fn accepting_")
+    reader=reader.replace("if $a != $b {", "if differs(&$a, &$b, &$what) {")
+    reader=reader.replace("if actual != self.expected.row::<R>(id).map(|(r, _)| *r) {",
+        'if differs(&actual, &self.expected.row::<R>(id).map(|(r, _)| *r), &format!("{:?} {id}", R::TABLE)) {')
+    reader=reader.replace("if accepted != wanted {", 'if differs(&accepted, &wanted, &"acceptance") {')
+    reader=reader.replace("        failures\n    }\n    assert!(attempt", '''        emit(&failures);
+        failures
+    }
+    assert!(attempt''')
+    (examples/"reader.inc").write_text(shape+"\nmod reader {\n"+Path("oracle/reader.rs").read_text()+reader+"\n}\n")
+    suite=(tests.parent/"simulator.rs").read_text()
+    checks=suite[suite.index("fn check("):suite.index("fn named(")]
+    label=suite[suite.index("fn label_matches_scene("):suite.index("fn rect(")]
+    label=label.replace("fn label_matches_scene(", "fn original_label(")
+    pairs=suite[suite.index("fn sample_launches("):suite.index("/// What no check")]
+    pairs=pairs.replace("    let expected: Vec<_>",'    println!("{}",json!(["pairs",order,reading]));\n    let expected: Vec<_>')
+    (examples/"suite.inc").write_text((checks+label+pairs).replace("#[test]",""))
