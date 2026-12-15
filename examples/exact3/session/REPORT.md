@@ -1,7 +1,7 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-The lead owns checks, sources and editing. At coordinator tip 513a16a27,
+The lead owns checks, sources and editing. At coordinator tip 7ed7c602af,
 archive, waits and carriers have published runnable slices. Twelve
 groups covering 86 files have no published directory yet.
 The adjacent api, host, ios, verify and web crates are separate assignments.
@@ -24,13 +24,13 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
 * The inventory check accounted for each Rust file exactly once.
   Compiler 91ed8193 passed 49 cross-file record calls on all three
   native test arms, wasm32 and through generated Rust bindings.
-  The joined library had 3,109 Lean approvals and 2,020 residual sites
+  The joined library had 3,130 Lean approvals and 2,032 residual sites
   per target.
-* All 873 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
-  This includes 109 archive cases, 140 waits cases, 22 carriers
+* All 889 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
+  This includes 120 archive cases, 143 waits cases, 24 carriers
   cases and 602 cases across the three lead groups.
 
-### Group reproductions
+### Group reproductions before the 7ed7c602af audit changes
 
 * Archive passed all 109 cases on each arm. Its check caught 20
   targeted faults and 23 skipped calls. One million inserts ended
@@ -83,7 +83,7 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
   changed_lines calls was 22.99 ms in Rust and 41.42 ms in K. Both
   peaked at 1.5 MiB. See editing/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
-  and 2,028 references with zero errors or unchecked items.
+  and 2,089 references with zero errors or unchecked items.
 
 ## Open integration gate
 

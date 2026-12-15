@@ -58,7 +58,9 @@ runner replaces those copies. No source changes go into RUST_TREE.
 
 The default check validates [GROUPS.tsv](GROUPS.tsv), sends all 49
 frozen descriptors across a module boundary and builds the landed
-groups in dependency order on both targets. See [joined.json](joined.json).
+groups in dependency order on both targets. It runs their combined
+portable suite on native O3, ASan/UBSan, Pilot and wasm32. See
+[joined.json](joined.json) and [suite.json](suite.json).
 It links the generated Rust interface for checks, archive, sources and editing against
 one native archive in the scratch workspace. It regenerates the
 vectors from Rust, compares generated cases and tries skipped calls.
