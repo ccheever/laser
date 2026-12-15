@@ -30,6 +30,6 @@ cd "$group_src"
 result=0
 for file in ${TREE_FILES:-$(cat sources.txt)}; do
   export TREE_SUBJECT="${file%.lsrk}"
-  kmutate "$file" --root . --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; bash oracle/mutate.sh' --out "$here/$file.tsv" "$@" || result=1
+  kmutate "$file" --root . --run 'bash oracle/mutate.sh' --out "$here/$file.tsv" "$@" || result=1
 done
 exit "$result"
