@@ -233,3 +233,21 @@ state choice and decoration checking. Lean approved 7,965 of 13,681
 sites. The 603 style tests passed on all engines including Wasm.
 cl_styles_decor_hint handles only the non-colour branch of role_hint.
 Please flag a callable edits interface in values/NOTES.md when ready.
+
+## term on 2f0700f0
+
+At 9a723f226 the aggregate passed 91/91 term cases before stopping at
+term/oracle/mutate.py line 23. The first failure was
+
+```
+kmutate: the command does not pass on the unchanged copy (exit 127 after 0 s); nothing was seeded
+```
+
+The missing TSV is a consequence. A minimal kmutate --run probe
+recorded /usr/bin/dash and exit 127 from command -v source. The root
+driver starts check.sh under Bash with LANE_ROOT set. The nested
+command in mutate.py uses a different shell. Please replace
+`source "$LANE_ROOT/lane-env.sh"` in the command string with
+`. "$LANE_ROOT/lane-env.sh"` or explicitly start Bash. Also surface
+the failed control before opening the absent TSV. Keep every seed and
+the existing survivor checks.
