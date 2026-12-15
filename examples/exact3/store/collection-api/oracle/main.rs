@@ -130,6 +130,11 @@ fn digests(seed: &mut u64) {
             &input.iter().map(|s| s.len() as u32).collect::<Vec<_>>(),
         )
         .unwrap();
+        let mut state = [0; 25];
+        for part in &input {
+            assert_eq!(ffi::ca_digest_part(false, part.len() as u64, part.as_bytes(), &mut state).unwrap(), 0);
+        }
+        assert_eq!(ffi::ca_digest_part(true, 0, &[], &mut state).unwrap(), k);
         assert_eq!(
             k,
             api::digest_id(input.iter().map(String::as_str)).unwrap() as u64

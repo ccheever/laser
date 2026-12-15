@@ -1,6 +1,6 @@
 ca_cursor
 ca_digest_fields
-ca_digest_id
+ca_digest_part
 ca_durability
 ca_endpoint
 ca_envelope

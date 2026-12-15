@@ -345,3 +345,15 @@ pub fn test_ca_growing_table_retains_every_key() -> bool:
 	for i in 0..<4:
 		if ca_remember(edit h:, table: next, slots:, fields: as_u32(h[refs+1+i])): return false
 	return h[1]==0
+
+pub fn test_ca_streamed_parts() -> bool:
+	var words: FixedArray[u64, 25]=fixed_new()
+	let h=words.as_mut_slice()
+	if ca_digest_part(finalize: false, length: 4294967296, part: b"", edit state: h)!=0x200000000: return false
+	if ca_digest_part(finalize: false, length: 1, part: b"\xff", edit state: h)!=0x600000000: return false
+	if h[0]!=0: return false
+	let first=b"01234567890123456789012345678901234567890123456789012345678"
+	let last=b"abcdef"
+	if ca_digest_part(finalize: false, length: as_u64(first.len), part: first, edit state: h)!=0 or h[0]!=63: return false
+	if ca_digest_part(finalize: false, length: as_u64(last.len), part: last, edit state: h)!=0 or h[0]!=73: return false
+	return ca_digest_part(finalize: true, length: 0, part: b"", edit state: h)==ca_collection_id(app: first, name: last)
