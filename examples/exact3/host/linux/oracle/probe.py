@@ -13,7 +13,7 @@ groups={
     'typing':('edit','edits device stroke tab'),
     'pointer':('hit','contact release pointer_edges'),
     'frame':('guard draw inner ppm colour snap contains','frame_bounds collapsed decimal'),
-    'font':('glyph scale width wrap','font_bounds widest'),
+    'font':('glyph scale width wrap','font_bounds widest measure_limits'),
     'keymap':('key','keymap_bounds'),
     'keys':('bit held chord name','key_bounds'),
     'remote':('remote','remote_bounds'),

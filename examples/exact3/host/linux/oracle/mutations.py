@@ -3,6 +3,8 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("measure","lines>maximum/LX_LINE/scale","false","test_lx_measure_limits"),
+    ("measure","as_u32(result>>32)>maximum/scale","false","test_lx_measure_limits"),
     ("caret face","if not caret:", "if true:","test_lx_paint_boundaries"),
     ("paint_actions","if role:","if false:","test_lx_paint_boundaries"),
     ("paint_actions","if scrolls:","if true:","test_lx_paint_boundaries"),

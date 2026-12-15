@@ -99,7 +99,8 @@ pub(super) fn encode(root: exact_plan::Value) -> Vec<u8> {
         parents.truncate(depth);
         parents.push(current);
         cursors.resize(depth + 1, 0);
-        let next = k::lx_reply_next(&mut cursors, depth as u32, (info >> 32) as u32).unwrap();
+        let next =
+            k::lx_reply_next(&mut cursors, depth.try_into().unwrap(), (info >> 32) as u32).unwrap();
         assert_ne!(next, u64::MAX);
         if next == 0 {
             return bytes;

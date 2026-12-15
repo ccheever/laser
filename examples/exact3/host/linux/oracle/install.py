@@ -254,12 +254,14 @@ pub(crate) use mail::Mailbox;
         if next==0 { break }
         let id=next as u32;
         if let Some((_,text))=snapshot.row::<Text>(id) {
-            bytes.resize(cursor as u32 as usize+1+text.len(),0);
+            let room=(cursor as u32).checked_add(u32::from(cursor!=0)).and_then(|n|n.checked_add(text.len().try_into().ok()?)).expect("label exceeds portable size");
+            bytes.resize(room as usize,0);
             cursor=crate::k::lx_label_part(cursor,text.as_bytes(),&mut bytes).unwrap();
             assert_ne!(cursor,u64::MAX);
         }
         let children=snapshot.item(id).map_or(&[][..],|item|&item.children[..]);
-        stack.resize(depth as usize+children.len(),0);
+        let room=depth.checked_add(children.len().try_into().unwrap()).expect("frontier exceeds portable size");
+        stack.resize(room as usize,0);
         depth=crate::k::lx_label_push(&mut stack,depth,children).unwrap();
         assert_ne!(depth,u32::MAX);
     }
@@ -323,7 +325,7 @@ pub(crate) use mail::Mailbox;
         ("let limit = rect.w.max(0) as u32 / scale;","let limit=metrics as u32;"),
         ("const CONTROL_RADII: Radii = [(3, 3); 4];\nconst FIELD_PAD: i32 = 3;",""),
     ])
-    section("paint.rs","        let spare = rect.w","        frame.text(line,",'''        let pos=crate::k::lx_line_position(line.as_bytes(),rect.x,rect.y,rect.w,scale,index as u32,alignment as u32).unwrap();
+    section("paint.rs","        let spare = rect.w","        frame.text(line,",'''        let pos=crate::k::lx_line_position(line.as_bytes(),rect.x,rect.y,rect.w,scale,index.try_into().unwrap(),alignment as u32).unwrap();
         let (left,top)=(pos as i32,(pos>>32) as i32);
 ''')
     section("host.rs","        let mut held: Vec<&str> = nodes.", "            if let Some(picture) = pictures(source)",'''        let held:Vec<_>=nodes.filter_map(|m|m.image_source.as_deref()).collect();

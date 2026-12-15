@@ -21,7 +21,10 @@ fn main() {
                 Err(_) => success = false,
             },
             3 => result = linux::lx_compile_font(&src, &mut table, &mut out).unwrap(),
-            4 => table.resize((result as u32 as usize).max(table.len() * 2), 0),
+            4 => table.resize(
+                (result as u32 as usize).max(table.len().saturating_mul(2).min(u32::MAX as usize)),
+                0,
+            ),
             5 => out.resize(result as u32 as usize, 0),
             6 => {
                 dir = env::var_os("OUT_DIR").map(PathBuf::from);

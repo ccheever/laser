@@ -604,3 +604,16 @@ pub fn test_lx_paint_boundaries() -> bool:
   if d[1]!= -6 or d[3]!=1 or d[5]!=15: return false
   if lx_caret(left: 4,width: 12,end: 21,caret: false)!=4: return false
   return lx_paragraph(font: false,heading: false,size: 0,title: 0x42000000,w: 21)==4294967317
+
+pub fn test_lx_measure_limits() -> bool:
+  facets fuel
+  var buf: FixedArray[u8,64]=fixed_new()
+  var m: FixedArray[u32,3]=fixed_new()
+  if not lx_measure(s: b"",size: 0x4f000000,offer: 2,width: 0,mode: 0,edit work: buf.as_mut_slice(),edit metrics: m.as_mut_slice()): return false
+  if m[1]!=2415919104 or m[2]!=1744830464: return false
+  if lx_measure(s: b"\n",size: 0x4f000000,offer: 2,width: 0,mode: 2,edit work: buf.as_mut_slice(),edit metrics: m.as_mut_slice()): return false
+  if lx_measure(s: b"aaaaaaaaaaaaaaaa",size: 0x4f000000,offer: 2,width: 0,mode: 0,edit work: buf.as_mut_slice(),edit metrics: m.as_mut_slice()): return false
+  if lx_measure(s: b"",size: 0x7f7fffff,offer: 2,width: 0,mode: 0,edit work: buf.as_mut_slice(),edit metrics: m.as_mut_slice()): return false
+  if lx_wrap_room(2147483647)!=4294967295 or lx_wrap_room(2147483648)!=4294967297: return false
+  if lx_edit_room(4294967291)!=4294967295 or lx_edit_room(4294967292)!=4294967296: return false
+  return lx_ppm_room(1431655755)==4294967294 and lx_ppm_room(1431655756)==4294967297

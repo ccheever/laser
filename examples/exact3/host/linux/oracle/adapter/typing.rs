@@ -96,8 +96,12 @@ where
             4 => {
                 let node = focus.unwrap();
                 let text = self.field_text(node).as_bytes();
-                let mut bytes =
-                    vec![0; k::lx_edit_room(text.len().try_into().unwrap()).unwrap() as usize];
+                let mut bytes = vec![
+                    0;
+                    u32::try_from(k::lx_edit_room(text.len().try_into().unwrap()).unwrap())
+                        .expect("edit buffer exceeds portable size")
+                        as usize
+                ];
                 let n = k::lx_edit(text, name.as_bytes(), &mut bytes).unwrap();
                 if n != u32::MAX {
                     bytes.truncate(n as usize);
