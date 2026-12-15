@@ -140,3 +140,13 @@ pub fn test_efs_private_native_edges() -> bool:
 	var limits: FixedArray[u64,1]=fixed_new()
 	if efs_budget(edit stack: limits.as_mut_slice(),event: 0,limit: 0)!=efs_RESULT_BYTES: return false
 	return efs_finish(tag: 1,n: efs_READ_BYTES+1,limit: efs_MAX)==12
+
+pub fn test_efs_private_transfer_terminal() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,4]=fixed_new()
+	state[0]=8
+	if efs_transfer(edit state: state.as_mut_slice(),event: 8,err: 0,kind: 0)!=10: return false
+	state[0]=14
+	if efs_transfer(edit state: state.as_mut_slice(),event: 14,err: 0,kind: 0)!=10: return false
+	var shortbuf: FixedArray[u32,3]=fixed_new()
+	return efs_transfer(edit state: shortbuf.as_mut_slice(),event: 0,err: 0,kind: 0)==10
