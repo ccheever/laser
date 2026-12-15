@@ -32,9 +32,9 @@
         "command": "$LASER verify scenario.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 848,
-        "sites": 1224,
-        "residual": 376
+        "approved": 889,
+        "sites": 1286,
+        "residual": 397
       },
       {
         "command": "python3 $PLAN_SRC/builder/oracle/adapter/overlay.py source",
@@ -45,8 +45,8 @@
         "command": "$LASER verify construct.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 2253,
-        "sites": 3566,
+        "approved": 2256,
+        "sites": 3569,
         "residual": 1313
       },
       {
@@ -188,6 +188,18 @@
         "mutation": [
           "value: as_u64(maximum)",
           "value: 0"
+        ]
+      },
+      {
+        "command": "$LASER test bounds.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 3,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
         ]
       },
       {
@@ -369,14 +381,15 @@
     }
   },
   "scenario": {
-    "bytes": 2406,
-    "sha256": "9ff0f1047440e095456ce0f1b135fd03671f4f9d98f2b6727b96ba7b170e88ff"
+    "bytes": 2423,
+    "sha256": "4bd53b3b367588b65e750941c36392ec3982dcb3162ca6dd7280c631b349973c"
   },
   "adapter": {
     "rustflags": "--extern plan_builder_k=$WORK/libplan_builder_k.rlib -L dependency=$WORK",
     "bypassed": "plan/src/builder.rs",
     "refused": {
       "begin": -6,
+      "blank": -6,
       "make_action": -6,
       "make_args": -6,
       "make_axis": -6,

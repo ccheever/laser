@@ -733,11 +733,11 @@ In the [builder run](builder/evidence.json), the K owner held the
 mutable candidate through all calls. Both versions ran the same 164
 exact-plan tests with the same three ignored. The K version also
 passed all 18 attr_cuts tests in contract-lower. The snapshot exposed
-a way to test invalid intermediate states. We compared its 2,406
-bytes even for an unpublished plan and disabled each of 93 session
+a way to test invalid intermediate states. We compared its 2,423
+bytes even for an unpublished plan and disabled each of 94 session
 bindings in a separate process. Every omission caused a mismatch or
-a failed assertion. The session verification approved 2,253 of 3,566
-sites. The caller still supplies a default Rust plan to resume. The
+a failed assertion. The session verification approved 2,256 of 3,569
+sites. K initializes the blank plan as well as the generic stacks. The
 scratch view loses the presence bit on invalid all-ones optional IDs
 and its Debug output omits the private indices.
 

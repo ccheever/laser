@@ -68,22 +68,22 @@ immutable projection while a caller holds plan(). Each subsequent
 edit drops that projection. The owner supplies the arena sizes for
 validation, resolves pending values and decides whether to publish.
 
-The negative build inserts an early return in each of 93 generated
+The negative build inserts an early return in each of 94 generated
 session bindings in turn. Its unchanged scenario must still reproduce
 the stock bytes before the negative cases run. The adapter templates
 and generator have 638 lines, excluding generated methods and ABI.
 
-All 18 three-arm tests passed and the eight targeted K edits failed.
-The persistent session build approved 2,253 of 3,566 sites. All 93
-omissions were detected. The scratch Default implementation still
-supplies a Rust Plan::default to resume. Debug exposes the plan and
-omits the original private index state. An invalid optional ID with
-all bits set can lose its distinction from absence in this projection.
+At 229a00d03 all 21 three-arm tests passed and the eight targeted
+K edits failed. The persistent session build approved 2,256 of
+3,569 sites. All 94 omissions were detected. Debug exposes the plan
+and omits the original private index state. An invalid optional ID
+with all bits set can lose its distinction from absence in this
+projection.
 
-The next revision adds plan_builder_default for a blank candidate
-without generic stacks. PlanConstruction.blank dispatches that entry.
-The new tests exercise a nested list, zero stacks, the slot flags
-before edits and failures at row and buffer boundaries. The hash
-bucket now combines both halves of a key. This avoids placing every
-list maximum for one element type into a single chain. The previous
-receipt predates this revision.
+plan_builder_default creates a blank candidate without generic
+stacks. PlanConstruction.blank dispatches that entry. Tests cover a
+nested list, zero stacks, slot flags before edits and failures at row
+and buffer boundaries. The hash bucket now combines both halves of
+a key. This avoids placing every list maximum for one element type
+into a single chain. The bound helper added later in 6086cb15f has a
+separate test for overflow of the cell count.
