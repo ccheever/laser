@@ -175,3 +175,150 @@ evidence of a rejection. The checker now runs the lone FormatDate call
 before application plans. Its operand would itself require a multi-byte
 operand as an opcode, so the faulty reader reaches a truncated operation
 and gives the wrong answer without hanging. The same vectors still run.
+
+The initial sweep also accepted five changes. The additional 12 Rust
+vectors include the first opcode past the table, a mixed-case command,
+incorrectly cased transport and surface resources and two unowned slots
+with the second persist flag varied. The full set has 94 link cases and
+32 account consultations. Relinking each missed change with the revised
+comparison rejected all five. Both index multipliers on the slot line
+were tested. The unchanged build returned zero. Both mutations of the
+opcode advance, including the interrupted change, returned one promptly.
+The full automatic sweep runs independently in the combined checker.
+
+## Registry output
+
+The instrumented archive handled 119 calls from the registry oracle.
+Both original test bodies ran with no assertion changes. Their six
+calls also supply inputs to the three-arm and Wasm replay. The broader
+matrix includes every individual row, four product kinds, all account
+choices, decimal width boundaries, repeated lists, embedded NUL, unknown
+UTF-8 names and multiple invalid names. The adapter probe saw 238
+successful K returns including sizing and rejected each of 38 bypasses.
+A separate generated comparison agreed on 703,496 successful C and
+Swift pairs and 296,504 rejections. The first private draft used
+elif and failed with "use an explicit return, binding or assignment".
+The split uses nested if and else blocks.
+
+The first registry sweep rejected 235 of 242 mutations. Five preserve
+the exact result on all inputs and are listed in mutation-survivors.tsv.
+Two writes one byte beyond the header length were hidden by a later
+store. K now writes the first payload fragment before the length, and
+the length conversion uses a wide unsigned shift. The ordinary archive
+passed and both overlong writes failed the same byte comparison.
+
+## Roles and per-node style metadata
+
+The scene walker supplies token comparison and role lookup, and the
+plan decoder supplies operand widths. The selection rule is a scan of
+authored instructions. It differs from resolving a final static role.
+All four queries matched the reference on a million generated
+expressions. Respectively 693,935, 528,867, 551,283 and 537,185 selected
+accessibility, landmarks, status and separator keys. The 115 replay
+cases cover mixed case, ASCII separators, Unicode, truncated operands,
+return instructions, dynamic roles, state properties and disjoint
+handlers. The initial 258-fault run left ten survivors. More cases and
+an explicit remaining-length check rejected the eight missed changes.
+The revised bound has three relevant mutations. All three failed.
+The two empty-token changes are equivalent on this catalogue.
+
+The 378 style cases exercise each kernel ID from 0 through 255, both
+unknown boundaries, adjacent properties, ordering, explicit writes,
+implicit headings and multi-node ranges. Each case asks all eleven
+questions directly of the original Rust methods. The grid replay
+checks 84 flag and registry combinations and one standalone append
+with canaries. All 48 grid mutations ran. The three surviving shifts
+encode the same fixed header length. The unmodified account tests
+include Notes, an authenticated plan, notebook, the account collection
+and an intentionally unfiltered row. The border test checks six plans.
+All three bodies passed through the joined adapter.
+
+The standalone seed-1 style sweep rejected all 271 changes with zero
+timeouts. The K file is identical to the one in the 46-source join.
+
+## Parent edges and field ancestry
+
+The local four-table scan implements the stamp container_nodes iterator
+until that iterator is exported by the upstream K provider. The stamp
+site marker consumes a different projection. The ancestor walk uses
+the unchanged cp_ancestor_nodes implementation. The 110 cases include
+the two original removed-region-edge seeds, both prompt placements,
+the conditional field, the Swift hook's routed search inputs and
+explicit component use and slot edges. Nine selected a hidden container,
+89 an inline paragraph, 18 an alert, eight a prompt and four a search
+field. These are overlapping answers. No additional test file is
+claimed for these partial replays.
+
+The first native run passed 1,183 of 1,183 and then the harness exited
+with status 1 before Wasm. It expected four private checks after the
+new short-workspace and bad-parent case brought the total to five.
+The corrected exact count passed all native arms and Wasm. The join
+rejected 60 individual bypasses. Original tests passed 125 with six
+ignored in the filtered tool library and 13 with one ignored in macOS.
+
+## Fold geometry and surface selection
+
+The Format 7 opcode layout has one Str each for tags 2, 35 and 41.
+None has a second Str. The cursor can therefore resume after a whole
+instruction. The original reader visits a complete string before a
+truncated trailing operand. A malformed instruction ends this binding
+only. The replay compares every yielded style ID, original code span
+and UTF-8 value. It also checks immediate termination when the caller
+accepts the first value.
+
+The 181 cases include every plan from the Swift fold hook test, the
+assistant, both SDUI fixtures, non-record types, mixed-case headers,
+non-ASCII separators, each geometry field and the three instruction
+layouts above. Preferences matched 17 times, fold geometry 45 and
+SDUI 13. The Rust predicates received 181 string visits when they
+always declined. The joined probe observed 543 successful iterator
+returns including the early-acceptance runs and terminal calls.
+All 64 bypasses failed. The 48-source archive passed the same 125
+tool and 13 macOS tests. All 1,364 replay cases passed on native,
+sanitizers, Pilot and Wasm.
+
+## Bytecode provider
+
+The 149 wake and feedback cases include the six contract inputs from
+the ignored suspension test and eleven encoded app source queries.
+Four cases required a clock and 45 selected press feedback. All 1,518
+replays passed on native and Wasm. The adapter rejected 67 bypasses.
+The suspension registry expectation remains ignored in the Rust suite.
+The provider uses the existing 64-word header, code-unit order and
+string indices. The byte-level Rust adapter retains Plan::decode and
+its diagnostics. K owns source filtering and order on a valid plan.
+
+The first build omitted cp_guard_call and the mutable modifier on the
+second workspace. Including flow.lsrk and spelling out both edit
+parameters fixed LSR0102 and LSR0105. No provider changed.
+
+The first parent sweep rejected 200 of 208 mutations. The seven missed
+edge and range changes now fail by value with five additional cases.
+Changing the unused derive loan in the prompt path is equivalent.
+Two early viewport mutants failed to terminate. One returned another
+item on exhaustion. The other overwrote the next PC with the string
+ID. Both processes were stopped by PID. The interrupted results are
+excluded. The comparison now checks each item and exhaustion before
+calling fold_env. It preserves any stalled source and rejects the run.
+
+## Kind refusals
+
+The 61 plans exercise both drawing modes. They produced 21 groups
+without drawing and 17 with drawing. The original Select, Checkbox,
+Switch, prose and scene admission cases appear alongside all wire kinds,
+an unknown kind, mixed controls in both orders and a 258-site Canvas
+plan. The native comparison checks every byte of the published messages,
+counts and site IDs, both capacity failures and both trailing canaries.
+The first writer draft failed at the standalone helper call with
+"use an explicit return, binding or assignment". Each store now returns
+the next cursor. The join rejected 68 bypasses.
+
+Five changes to cursor positions or exhaustion in the initial viewport
+sweep led to stalls, including the two previously reported. I stopped
+the obsolete sweep. It has no claimed mutation count. The replacement
+tests terminal state before consuming the fold loop.
+
+The prior handoff copied the viewport Lean counts into the bytecode
+entry. The archived library and Wasm build logs give 822 of 1,628 and
+36,594 of 39,772 respectively. The corrected evidence keeps them
+separate from the later refusal builds.

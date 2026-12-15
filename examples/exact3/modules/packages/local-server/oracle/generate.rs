@@ -38,7 +38,42 @@ fn check_map(
         );
     }
 }
+fn check_path(path: &str, origin: u32, answer: Result<String, LocalServerError>, buf: &mut [u8]) {
+    let code = k::ls_path(path.as_bytes(), origin).unwrap();
+    assert_eq!(code, path_code(answer.clone()), "{path:?} {origin}");
+    match answer {
+        Ok(x) => assert_eq!(x, path),
+        Err(LocalServerError::InvalidArgument(msg)) => {
+            let quoted = format!("{path:?}");
+            let n = k::ls_callback_text(
+                code,
+                quoted.as_bytes(),
+                path.len() as u64 + u64::from(origin),
+                buf,
+            )
+            .unwrap();
+            assert_eq!(&buf[..n as usize], msg.as_bytes(), "{path:?} {origin}");
+        }
+        Err(other) => panic!("{path:?} {origin} {other:?}"),
+    }
+}
+
+fn reverse_query() -> usize {
+    let s = (0..20000)
+        .rev()
+        .map(|i| format!("k{i:05}={i}"))
+        .collect::<Vec<_>>()
+        .join("&");
+    let map = cb::parse_query_params(&s).unwrap();
+    let mut buf = vec![0; s.len() * 3];
+    let mut rows = vec![0; (s.len() / 2 + 1) * 3];
+    let n = k::ls_query(s.as_bytes(), &mut vec![0; s.len()], &mut buf, &mut rows).unwrap();
+    check_map(&map, n, &buf, &rows, s.as_bytes());
+    map.len()
+}
+
 fn main() {
+    assert_eq!(k::ls_table(&mut [], 1, 9).unwrap(), 0);
     let mut rng = Rng(0xcafec0ffee);
     let mut tmp = [0; 2048];
     let mut buf = [0; 6144];
@@ -91,18 +126,39 @@ fn main() {
         if i % 64 == 0 {
             slug.push_str(&"p".repeat([127, 128, 129, 489, 490, 491, 493, 494][rng.draw() % 8]))
         }
-        let pipe = format!(r"\\.\pipe\exact-{slug}");
+        let pipe = if i % 3 == 0 {
+            format!(r"\\.\pipe\exacX-{slug}")
+        } else {
+            format!(r"\\.\pipe\exact-{slug}")
+        };
+        let expected = match ls::validate_windows_pipe_name(&pipe) {
+            Ok(()) => 0,
+            Err(LocalServerError::InvalidPipeName(msg))
+                if msg == r"Windows named pipes must start with \\.\pipe\exact-" =>
+            {
+                1
+            }
+            Err(LocalServerError::InvalidPipeName(msg))
+                if msg == "pipe name contains invalid characters or traversal" =>
+            {
+                2
+            }
+            other => panic!("{pipe:?} {other:?}"),
+        };
+        assert_eq!(k::ls_pipe(pipe.as_bytes()).unwrap(), expected, "{pipe:?}");
+        let value = char::from(i as u8).to_string();
+        let (key, val) = if i % 257 < 128 {
+            (&slug, &value)
+        } else {
+            (&value, &slug)
+        };
         assert_eq!(
-            k::ls_pipe(pipe.as_bytes()).unwrap() == 0,
-            ls::validate_windows_pipe_name(&pipe).is_ok(),
-            "{pipe:?}"
+            k::ls_header(key.as_bytes(), val.as_bytes()).unwrap(),
+            !reference::bad_header(key, val),
+            "{key:?} {val:?}"
         );
         let path = format!("{}{slug}", rng.pick(&["/", "/x/", "//", ""]));
-        assert_eq!(
-            k::ls_path(path.as_bytes(), 0).unwrap(),
-            path_code(cb::validate_callback_path(&path)),
-            "{path:?}"
-        );
+        check_path(&path, 0, cb::validate_callback_path(&path), &mut buf);
         let ip: IpAddr = match i % 4 {
             0 => IpAddr::from([127, 0, 0, 1]),
             1 => IpAddr::from([0u16, 0, 0, 0, 0, 0, 0, 1]),
@@ -126,11 +182,7 @@ fn main() {
             ls::loopback_origin(addr).as_bytes(),
             "{ip:?}"
         );
-        assert_eq!(
-            k::ls_path(path.as_bytes(), n).unwrap(),
-            path_code(cb::validate_redirect(ip, &path)),
-            "{ip} {path:?}"
-        );
+        check_path(&path, n, cb::validate_redirect(ip, &path), &mut buf);
         let n = k::ls_websocket(slug.as_bytes(), &mut buf).unwrap();
         assert_eq!(
             &buf[..n as usize],
@@ -203,6 +255,12 @@ fn main() {
             let p = rng.draw() % head.len();
             head[p] = rng.draw() as u8
         }
+        let decoded = k::ls_lossy(&head, &mut buf).unwrap();
+        assert_eq!(
+            &buf[..decoded as usize],
+            String::from_utf8_lossy(&head).as_bytes(),
+            "{head:?}"
+        );
         let status =
             k::ls_head(&head, 8123, false, false, &[], &mut m, &mut buf, &mut rows).unwrap();
         let (expected, method, target, headers) = reference::general(&head);
@@ -256,7 +314,7 @@ fn main() {
         );
         count += 1;
     }
-    println!("{count}");
+    println!("{count} {}", reverse_query());
 }
 
 include!("common.inc");

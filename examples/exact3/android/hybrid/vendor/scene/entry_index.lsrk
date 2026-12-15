@@ -1,0 +1,386 @@
+// One row is five words. Visit, node/outlet, order/column,
+// modal group/presentation and selected stack. Visit IDs are unique.
+fn scene_outlet(rows: Slice[u64], i: u32) -> u64:
+	return ((rows[i+1]>>32)<<2)|((rows[i+2]>>32)&3)
+
+fn scene_order(rows: Slice[u64], i: u32) -> u32:
+	return scene_stack_order(as_u32(rows[i+2]))
+
+fn scene_after(rows: Slice[u64], a, b: u32) -> bool:
+	let x=scene_order(rows:, i: a)
+	let y=scene_order(rows:, i: b)
+	return x>y or (x==y and rows[a]>rows[b])
+
+fn scene_ordered_entries(rows: Slice[u64], edit order: Slice[u32], n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		var j=i
+		while j!=0:
+			let previous=order[j-1]
+			if not scene_after(rows:, a: previous, b: 5*i): break
+			order[j]=previous
+			j-=1
+		order[j]=5*i
+	return true
+
+fn scene_mode(rows: Slice[u64], order: Slice[u32], n: u32, native: bool) -> SceneMode:
+	facets no_gc, fuel
+	var mode=SceneMode(tabbed: false, pending: false, modal: 0)
+	for j in 0..<n:
+		let i=order[j]
+		if native and rows[i+4]!=0:
+			if not mode.tabbed: mode.modal=0
+			mode.tabbed=true
+			mode.pending=(rows[i+1]>>32)==0
+		else:
+			if mode.tabbed: continue
+		let group=as_u32(rows[i+3])
+		if group!=0:
+			let key=scene_node_key(node: scene_order(rows:, i:), generation: group)
+			if key>mode.modal: mode.modal=key
+	return mode
+
+// Portable unplaced entries inherit the last placed outlet in stack
+// order. Native pending rows name their own outlet.
+fn scene_partition(rows: Slice[u64], order: Slice[u32], edit parts: Slice[u64], n: u32, native: bool) -> bool:
+	facets no_gc, fuel
+	var previous: u64=0
+	for j in 0..<n:
+		let i=order[j]
+		if native or as_u32(rows[i+1])!=0: previous=scene_outlet(rows:, i:)
+		parts[j]=previous
+	return true
+
+fn scene_entry_effect(rows: Slice[u64], order: Slice[u32], parts: Slice[u64], n, i: u32, mode: SceneMode) -> u32:
+	facets no_gc, fuel
+	if as_u32(rows[i+1])==0: return 0
+	if mode.pending or (mode.tabbed and rows[i+4]==0): return 1
+	let group=as_u32(rows[i+3])
+	let position=scene_order(rows:, i:)
+	if mode.modal!=0:
+		if mode.modal!=scene_node_key(node: position, generation: group): return 1
+	else:
+		let part=scene_outlet(rows:, i:)
+		var j=n
+		while j!=0:
+			j-=1
+			let other=order[j]
+			if mode.tabbed and rows[other+4]==0: continue
+			if parts[j]==part:
+				if scene_order(rows:, i: other)!=position: return 1
+				break
+	if group!=0 or (rows[i+3]>>32)==1: return 2
+	return 0
+
+// 1 is covered, 2 is a visible modal boundary, 0 has no effect.
+// The output is indexed in input order. Order and parts are scratch.
+@export_abi
+fn scene_snapshot_covered_entry_roots(rows: Slice[u64], native: bool, edit order: Slice[u32], edit parts: Slice[u64], edit effects: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=rows.len/5
+	if rows.len%5!=0 or n>order.len or n>parts.len or n>effects.len: return false
+	let sorted=scene_ordered_entries(rows:, edit order:, n:)
+	let mode=scene_mode(rows:, order:, n:, native:)
+	let prepared=scene_partition(rows:, order:, edit parts:, n:, native:)
+	for i in 0..<n:
+		let effect=scene_entry_effect(rows:, order:, parts:, n:, i: 5*i, mode:)
+		effects[i]=effect
+	return true
+
+fn scene_unbound(unbound: bool) -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	var parts: FixedArray[u64, 2]=fixed_new()
+	var effects: FixedArray[u32, 2]=fixed_new()
+	rows[0]=1
+	rows[1]=scene_node_key(node: 1, generation: 9)
+	rows[2]=1
+	rows[5]=2
+	if not unbound: rows[6]=as_u64(9)<<32
+	rows[7]=2
+	if not scene_snapshot_covered_entry_roots(rows: rows.as_slice(), native: true, edit order: order.as_mut_slice(), edit parts: parts.as_mut_slice(), edit effects: effects.as_mut_slice()): return 3
+	return effects[0]
+
+@export_abi
+fn test_scene_unvisited_tab_does_not_cover_the_selected_outlet() -> bool:
+	facets no_gc, fuel
+	return scene_unbound(true)==0
+
+@export_abi
+fn test_scene_seeded_pending_entry_in_the_selected_outlet_covers_it() -> bool:
+	facets no_gc, fuel
+	return scene_unbound(false)==1
+
+// Retained navigation. Keys are sorted triples, word zero is the
+// exclusive end. The first word of each triple contains the relation
+// in its high byte. Visitors borrow offsets only until the next edit.
+const SCENE_OUTLET: u64=72057594037927936
+const SCENE_TOP: u64=144115188075855872
+const SCENE_EFFECT: u64=216172782113783808
+const SCENE_COVERED: u64=288230376151711744
+const SCENE_MODAL: u64=360287970189639680
+const SCENE_BOUND: u64=432345564227567616
+const SCENE_UNBOUND: u64=504403158265495552
+const SCENE_GROUP: u64=576460752303423488
+const SCENE_SELECTED_BIT: u64=36028797018963968
+const SCENE_MISSING_ORDER: u64=4294967296
+
+fn scene_seek(keys: Slice[u64], a, b, c: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=1
+	var hi=as_u32(keys[0])
+	while lo<hi:
+		let mid=lo+3*((hi-lo)/6)
+		if keys[mid]<a or (keys[mid]==a and (keys[mid+1]<b or (keys[mid+1]==b and keys[mid+2]<c))):
+			lo=mid+3
+		else:
+			hi=mid
+	return lo
+
+fn scene_relation(edit keys: Slice[u64], a, b, c: u64, present: bool) -> bool:
+	facets no_gc, fuel
+	let pos=scene_seek(keys:, a:, b:, c:)
+	let end=as_u32(keys[0])
+	let found=pos<end and keys[pos]==a and keys[pos+1]==b and keys[pos+2]==c
+	if found==present: return true
+	if present:
+		if keys.len-end<3: return false
+		var j=end
+		while j>pos:
+			j-=1
+			keys[j+3]=keys[j]
+		keys[pos]=a
+		keys[pos+1]=b
+		keys[pos+2]=c
+		keys[0]+=3
+	else:
+		var j=pos
+		while j+3<end:
+			keys[j]=keys[j+3]
+			j+=1
+		keys[0]-=3
+	return true
+
+@export_abi
+fn scene_referring(keys: Slice[u64], node: u32) -> u64:
+	facets no_gc, fuel
+	if keys.len==0 or keys[0]==0 or keys[0]>as_u64(keys.len) or keys[0]%3!=1: return 0
+	let begin=scene_seek(keys:, a: as_u64(node), b: 0, c: 0)
+	let stop=scene_seek(keys:, a: as_u64(node)+1, b: 0, c: 0)
+	return scene_node_key(node: begin, generation: stop)
+
+fn scene_current_mode(keys: Slice[u64], native: bool) -> SceneMode:
+	facets no_gc, fuel
+	var mode=SceneMode(tabbed: false, pending: false, modal: 0)
+	if native:
+		let end=scene_seek(keys:, a: SCENE_UNBOUND, b: 0, c: 0)
+		if end>1 and keys[end-3]>=SCENE_BOUND:
+			mode.tabbed=true
+			mode.pending=keys[end-1]==0
+	let end=as_u32(keys[0])
+	var start=SCENE_GROUP
+	if mode.tabbed: start+=SCENE_SELECTED_BIT
+	if end>1 and keys[end-3]>=start:
+		mode.modal=scene_node_key(node: as_u32(keys[end-2]), generation: as_u32(keys[end-3]))
+	return mode
+
+fn scene_index_place(edit keys: Slice[u64], edit affected: Slice[u64], changes: Slice[u64], i: u32, native, present: bool) -> bool:
+	facets no_gc, fuel
+	let visit=changes[i]
+	let node=as_u64(as_u32(changes[i+1]))
+	let outlet=changes[i+1]>>32
+	let group=as_u64(as_u32(changes[i+3]))
+	let order=as_u64(scene_order(rows: changes, i:))
+	let place=scene_outlet(rows: changes, i:)
+	var part=place<<1
+	if node!=0 and not scene_relation(edit keys:, a: node, b: visit, c: 0, present:): return false
+	if outlet!=0 and outlet!=node and not scene_relation(edit keys:, a: outlet, b: visit, c: 0, present:): return false
+	var tag=SCENE_GROUP
+	if native and changes[i+4]!=0:
+		tag+=SCENE_SELECTED_BIT
+		part+=1
+		if not scene_relation(edit keys:, a: SCENE_BOUND|order, b: visit, c: outlet, present:): return false
+	if group!=0 and not scene_relation(edit keys:, a: tag|group, b: order, c: visit, present:): return false
+	if not native:
+		let pos=scene_seek(keys:, a: SCENE_BOUND|order, b: visit, c: 0)
+		var prev: u64=0
+		if pos>1 and keys[pos-3]>=SCENE_BOUND: prev=keys[pos-1]<<1
+		if not scene_relation(edit keys: affected, a: prev, b: 0, c: 0, present: true): return false
+		if node==0: return scene_relation(edit keys:, a: SCENE_UNBOUND|order, b: visit, c: 0, present:)
+		if not scene_relation(edit keys:, a: SCENE_BOUND|order, b: visit, c: place, present:): return false
+	if not scene_relation(edit keys: affected, a: part, b: 0, c: 0, present: true): return false
+	return scene_relation(edit keys:, a: SCENE_OUTLET|part, b: order, c: visit, present:)
+
+fn scene_next_top(keys: Slice[u64], part: u64, native: bool) -> u64:
+	facets no_gc, fuel
+	let tag=SCENE_OUTLET|part
+	let pos=scene_seek(keys:, a: tag+1, b: 0, c: 0)
+	var last=SCENE_MISSING_ORDER
+	var order: u64=0
+	var visit: u64=0
+	if pos>1 and keys[pos-3]==tag:
+		last=keys[pos-2]
+		order=last
+		visit=keys[pos-1]
+		if visit==18446744073709551615:
+			order+=1
+			visit=0
+		else:
+			visit+=1
+	if native or (last==SCENE_MISSING_ORDER and (part>>3)!=0): return last
+	let next=scene_seek(keys:, a: SCENE_BOUND|order, b: visit, c: 0)
+	var end=SCENE_GROUP
+	var until: u64=0
+	if as_u64(next)<keys[0] and keys[next]<SCENE_UNBOUND:
+		end=keys[next]+SCENE_OUTLET
+		until=keys[next+1]
+	let limit=scene_seek(keys:, a: end, b: until, c: 0)
+	if limit>1 and keys[limit-3]>=(SCENE_UNBOUND|order):
+		if keys[limit-3]>(SCENE_UNBOUND|order) or keys[limit-2]>=visit: return keys[limit-3]-SCENE_UNBOUND
+	return last
+
+fn scene_saved_top(keys: Slice[u64], part: u64) -> u64:
+	facets no_gc, fuel
+	let pos=scene_seek(keys:, a: SCENE_TOP|part, b: 0, c: 0)
+	if as_u64(pos)<keys[0] and keys[pos]==(SCENE_TOP|part): return keys[pos+1]
+	return SCENE_MISSING_ORDER
+
+fn scene_collect_visits(keys: Slice[u64], a, b: u64, edit visits: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var p=scene_seek(keys:, a:, b:, c: 0)
+	while as_u64(p)<keys[0] and keys[p]==a and keys[p+1]==b:
+		if not scene_relation(edit keys: visits, a: keys[p+2], b: 0, c: 0, present: true): return false
+		p+=3
+	return true
+
+fn scene_modal_visits(keys: Slice[u64], modal: u64, both: bool, edit visits: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if modal==0: return true
+	let tag=SCENE_GROUP|(modal>>32)
+	let order=as_u64(as_u32(modal))
+	if not scene_collect_visits(keys:, a: tag, b: order, edit visits:): return false
+	return not both or scene_collect_visits(keys:, a: tag|SCENE_SELECTED_BIT, b: order, edit visits:)
+
+// A change is one removal (0) or insertion (1) followed by five words.
+// On success the unique visits are requests for the current Entry rows.
+// On capacity failure the caller discards the staging copy.
+@export_abi
+fn scene_index_prepare(edit keys: Slice[u64], changes: Slice[u64], native, keep_empty: bool, edit affected: Slice[u64], edit visits: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if keys.len==0 or affected.len==0 or visits.len==0 or changes.len%6!=0: return false
+	if keys[0]==0 or keys[0]>as_u64(keys.len) or keys[0]%3!=1: return false
+	affected[0]=1
+	visits[0]=1
+	let old=scene_current_mode(keys:, native:)
+	let count=changes.len/6
+	for j in 0..<count:
+		let i=j*6+1
+		if not scene_index_place(edit keys:, edit affected:, changes:, i:, native:, present: changes[i-1]!=0): return false
+		if not scene_relation(edit keys: visits, a: changes[i], b: 0, c: 0, present: true): return false
+	let mode=scene_current_mode(keys:, native:)
+	var p: u32=1
+	while as_u64(p)<affected[0]:
+		let part=affected[p]
+		p+=3
+		let before=scene_saved_top(keys:, part:)
+		let after=scene_next_top(keys:, part:, native:)
+		if before==after or (keep_empty and after==SCENE_MISSING_ORDER): continue
+		for j in 0..<2:
+			var order=before
+			if j==1: order=after
+			if order==SCENE_MISSING_ORDER: continue
+			if not scene_relation(edit keys:, a: SCENE_TOP|part, b: order, c: 0, present: j==1): return false
+			if not scene_collect_visits(keys:, a: SCENE_OUTLET|part, b: order, edit visits:): return false
+	if old.modal!=mode.modal or old.tabbed!=mode.tabbed or old.pending!=mode.pending:
+		p=scene_seek(keys:, a: SCENE_TOP, b: 0, c: 0)
+		while as_u64(p)<keys[0] and keys[p]<SCENE_EFFECT:
+			if not scene_collect_visits(keys:, a: keys[p]-SCENE_OUTLET, b: keys[p+1], edit visits:): return false
+			p+=3
+		let both=old.tabbed or mode.tabbed
+		if not scene_modal_visits(keys:, modal: old.modal, both:, edit visits:): return false
+		if not scene_modal_visits(keys:, modal: mode.modal, both:, edit visits:): return false
+	return true
+
+fn scene_live_effect(keys, rows: Slice[u64], i: u32, mode: SceneMode, native: bool) -> u64:
+	facets no_gc, fuel
+	let node=as_u64(as_u32(rows[i+1]))
+	if node==0: return 0
+	let selected=native and rows[i+4]!=0
+	if mode.pending or (mode.tabbed and not selected): return node<<1
+	let group=as_u32(rows[i+3])
+	let order=scene_order(rows:, i:)
+	if mode.modal!=0:
+		if mode.modal!=scene_node_key(node: order, generation: group): return node<<1
+	else:
+		var part=scene_outlet(rows:, i:)<<1
+		if selected: part+=1
+		if scene_saved_top(keys:, part:)!=as_u64(order): return node<<1
+	if group!=0 or (rows[i+3]>>32)==1: return (node<<1)|1
+	return 0
+
+// One response per visit, including a zero-node row for a removal.
+// Each response produces up to two ID edits (erase, insert). The low
+// bit of a nonzero edit identifies a modal rather than a covered node.
+@export_abi
+fn scene_index_finish(edit keys: Slice[u64], rows: Slice[u64], native: bool, edit edits: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if keys.len==0 or rows.len%5!=0 or rows.len/5>edits.len/2: return false
+	if keys[0]==0 or keys[0]>as_u64(keys.len) or keys[0]%3!=1: return false
+	let mode=scene_current_mode(keys:, native:)
+	let count=rows.len/5
+	for j in 0..<count:
+		let i=j*5
+		let visit=rows[i]
+		edits[2*j]=0
+		let pos=scene_seek(keys:, a: SCENE_EFFECT, b: visit, c: 0)
+		if as_u64(pos)<keys[0] and keys[pos]==SCENE_EFFECT and keys[pos+1]==visit:
+			let prior=keys[pos+2]
+			var tag=SCENE_COVERED
+			if (prior&1)!=0: tag=SCENE_MODAL
+			let refid=tag|(prior>>1)
+			if not scene_relation(edit keys:, a: SCENE_EFFECT, b: visit, c: prior, present: false): return false
+			if not scene_relation(edit keys:, a: refid, b: visit, c: 0, present: false): return false
+			let check=scene_seek(keys:, a: refid, b: 0, c: 0)
+			if as_u64(check)==keys[0] or keys[check]!=refid: edits[2*j]=prior
+		let effect=scene_live_effect(keys:, rows:, i:, mode:, native:)
+		edits[2*j+1]=effect
+		if effect!=0:
+			var tag=SCENE_COVERED
+			if (effect&1)!=0: tag=SCENE_MODAL
+			if not scene_relation(edit keys:, a: SCENE_EFFECT, b: visit, c: effect, present: true): return false
+			if not scene_relation(edit keys:, a: tag|(effect>>1), b: visit, c: 0, present: true): return false
+	return true
+
+@export_abi
+fn test_scene_selected_partition() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	var parts: FixedArray[u64, 2]=fixed_new()
+	var effects: FixedArray[u32, 2]=fixed_new()
+	rows[0]=1
+	rows[1]=scene_node_key(node: 7, generation: 1)
+	rows[4]=2
+	rows[5]=2
+	rows[6]=scene_node_key(node: 8, generation: 1)
+	rows[7]=3
+	if not scene_snapshot_covered_entry_roots(rows: rows.as_slice(), native: true, edit order: order.as_mut_slice(), edit parts: parts.as_mut_slice(), edit effects: effects.as_mut_slice()): return false
+	return effects[0]==0 and effects[1]==1
+
+@export_abi
+fn scene_references_end(keys: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if keys.len==0 or keys[0]==0 or keys[0]>as_u64(keys.len) or keys[0]%3!=1: return 0
+	return scene_seek(keys:, a: SCENE_OUTLET, b: 0, c: 0)
+
+@export_abi
+fn test_scene_index_storage() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64, 4]=fixed_new()
+	if scene_references_end(keys.as_slice())!=0: return false
+	if scene_referring(keys: keys.as_slice(), node: 1)!=0: return false
+	keys[0]=1
+	if not scene_relation(edit keys: keys.as_mut_slice(), a: 1, b: 2, c: 0, present: true): return false
+	if scene_relation(edit keys: keys.as_mut_slice(), a: 2, b: 2, c: 0, present: true): return false
+	return scene_references_end(keys.as_slice())==4 and keys[1]==1 and keys[2]==2

@@ -383,8 +383,10 @@ fn sibling_loans_survive_temporary_chains_in_either_order() {
 #[test]
 fn spilled_windows_cannot_prove_a_different_read() {
     let t = Trial::new("spill");
+    // @ref LLP 0043.002#revision — use every alias so this still
+    // forces a spill when unused descriptor copies consume no slots.
     let aliases = (0..35)
-        .map(|i| format!("  let y{i}=x\n"))
+        .map(|i| format!("  let y{i}=x\n  let keep{i}=y{i}\n"))
         .collect::<String>();
     for needle in ["b\"\"", "b\"x\"", "b"] {
         let src = format!(
@@ -395,6 +397,17 @@ fn spilled_windows_cannot_prove_a_different_read() {
   let ok=z.eq_at(0,{needle})
   return x.at(0)==0
 "
+        );
+        let unused = src
+            .lines()
+            .filter(|line| !line.contains("let keep"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        t.write("spill.lsrk", &unused);
+        let live = t.run(LASER, &["verify", "spill.lsrk", "--lean", "--json"], false);
+        assert!(
+            live.contains("\"site_id\":2,\"site_kind\":\"bounds_check\""),
+            "{live}"
         );
         t.write("spill.lsrk", &src);
         let r = t.run(LASER, &["verify", "spill.lsrk", "--lean", "--json"], false);

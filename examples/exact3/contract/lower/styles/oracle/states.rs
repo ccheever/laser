@@ -97,3 +97,5 @@ pub fn run() {
         }
     }
 }
+
+include!("state_choices.rs");

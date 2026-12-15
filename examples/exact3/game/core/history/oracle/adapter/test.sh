@@ -8,6 +8,7 @@ export HISTORY_ABI="$out/tracked.rs" CARGO_TARGET_DIR="$out/adapter-target" CARG
 export RUST_TEST_THREADS=2
 export RUSTFLAGS="-Lnative=$out" RUSTDOCFLAGS="-Lnative=$out"
 python3 "$(dirname "$0")/overlay.py" "$out"
+python3 "$(dirname "$0")/content.py" "$out"
 python3 "$(dirname "$0")/audit.py" "$out"
 # Run the two original suites with the exact production bindings. The
 # public API and ABI must contain no audit helpers or bypass switches.

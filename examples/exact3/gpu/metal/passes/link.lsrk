@@ -1,0 +1,4 @@
+from "gm_passes.lsrk" import gm_passes_threads
+pub fn gm_passes_link() -> bool:
+	var total: FixedArray[u64, 1]=fixed_new()
+	return gm_passes_threads(x: 4, y: 5, z: 6, limit: 120, edit count: total.as_mut_slice())

@@ -6,7 +6,7 @@ pub use crate::callback::{
 use crate::{loopback_origin, LocalServerError, LocalServerSession, PACKAGE_ID};
 use exact_module_door::lease::{Admission, HostCoordinatorRegistry, LeaseId};
 use exact_module_door::{CallOrigin, DoorError, ModuleDoor};
-use serde_json::{json, Value as Json};
+use serde_json::Value as Json;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -19,21 +19,60 @@ pub enum HostReply {
 }
 
 /// An admitted operation with its arguments, run once its lease is held.
-enum Operation {
-    BindLoopback {
-        host: String,
-        port: u16,
-    },
-    CloseListener {
-        listener_id: u64,
-    },
-    BindOAuth {
-        host: String,
-        callback_path: String,
-        expected_state: String,
-    },
+struct Operation {
+    words: [u64; 6],
+    bytes: Vec<u8>,
 }
 
+impl Operation {
+    fn new(tag: u32, number: u64, host: &str, path: &str, nonce: &str) -> Self {
+        let size = host
+            .len()
+            .checked_add(path.len())
+            .and_then(|n| n.checked_add(nonce.len()))
+            .unwrap();
+        let mut bytes =
+            vec![0; u32::try_from(size).expect("packet exceeds K slice limit") as usize];
+        let mut words = [0; 6];
+        assert!(ls_packet(
+            tag,
+            number,
+            host.as_bytes(),
+            path.as_bytes(),
+            nonce.as_bytes(),
+            &mut words,
+            &mut bytes
+        )
+        .unwrap());
+        Self { words, bytes }
+    }
+    fn part(&self, index: usize) -> &str {
+        let a = [0, self.words[3], self.words[4]][index];
+        std::str::from_utf8(&self.bytes[a as usize..self.words[3 + index] as usize]).unwrap()
+    }
+    // ModuleDoor takes a BTreeMap for arguments and serde_json::Value for replies.
+    // Materialize the same K field stream into either foreign container.
+    fn fields<'a>(
+        &'a self,
+        reply: bool,
+        id: u64,
+        address: &'a str,
+    ) -> impl Iterator<Item = (String, Json)> + 'a {
+        (0..).map_while(move |i| {
+            let mut key = [0; 16];
+            let field = ls_field(self.words[0] as u32, reply, i, &mut key).unwrap();
+            let value = match field >> 8 {
+                0 => return None,
+                1 => Json::from(self.part(0)),
+                2 => Json::from(self.words[1]),
+                3 => Json::from(id),
+                4 => Json::from(address),
+                _ => unreachable!(),
+            };
+            Some((crate::string(&key[..(field & 255) as usize]), value))
+        })
+    }
+}
 use crate::{k::*, Slots};
 type Reply = Result<Json, DoorError>;
 type Woken = Vec<(u64, LeaseId)>;
@@ -77,15 +116,7 @@ impl LocalServerNativeHost {
         host: &str,
         port: u16,
     ) -> Result<HostReply, DoorError> {
-        self.call(
-            d,
-            c,
-            owner,
-            Operation::BindLoopback {
-                host: host.into(),
-                port,
-            },
-        )
+        self.call(d, c, owner, Operation::new(1, port.into(), host, "", ""))
     }
     pub fn close_listener(
         &mut self,
@@ -94,7 +125,7 @@ impl LocalServerNativeHost {
         owner: u64,
         listener_id: u64,
     ) -> Result<HostReply, DoorError> {
-        self.call(d, c, owner, Operation::CloseListener { listener_id })
+        self.call(d, c, owner, Operation::new(2, listener_id, "", "", ""))
     }
     pub fn bind_oauth_callback(
         &mut self,
@@ -106,16 +137,7 @@ impl LocalServerNativeHost {
         nonce: &str,
     ) -> Result<HostReply, DoorError> {
         match ls_preflight(host.as_bytes(), path.as_bytes(), nonce.is_empty(), true).unwrap() {
-            0 => self.call(
-                d,
-                c,
-                owner,
-                Operation::BindOAuth {
-                    host: host.into(),
-                    callback_path: path.into(),
-                    expected_state: nonce.into(),
-                },
-            ),
+            0 => self.call(d, c, owner, Operation::new(3, 0, host, path, nonce)),
             5 => Err(DoorError::Custom {
                 code: "NON_LOOPBACK_REFUSED".into(),
                 message: format!("refused non-loopback bind host {host:?}"),
@@ -240,24 +262,14 @@ impl LocalServerNativeHost {
         op: Operation,
     ) -> Result<HostReply, DoorError> {
         let mut name_buf = [0; 32];
-        let (tag, port) = match &op {
-            Operation::BindLoopback { port, .. } => (1, *port),
-            Operation::CloseListener { .. } => (2, 0),
-            Operation::BindOAuth { .. } => (3, 0),
-        };
-        let spec = ls_operation(tag, port.into(), &mut name_buf).unwrap();
-        let name = std::str::from_utf8(&name_buf[..spec as u32 as usize]).unwrap();
-        let args = match &op {
-            Operation::BindLoopback { host, .. } | Operation::BindOAuth { host, .. } => {
-                BTreeMap::from([
-                    ("host".into(), json!(host)),
-                    ("port".into(), json!(spec >> 32)),
-                ])
-            }
-            Operation::CloseListener { listener_id } => {
-                BTreeMap::from([("listenerId".into(), json!(listener_id))])
-            }
-        };
+        let spec = ls_operation(
+            u32::try_from(op.words[0]).unwrap(),
+            op.words[1].try_into().unwrap(),
+            &mut name_buf,
+        )
+        .unwrap();
+        let name = std::str::from_utf8(&name_buf[..(spec & 0xffff_ffff) as usize]).unwrap();
+        let args: BTreeMap<_, _> = op.fields(false, op.words[2], "").collect();
         let (ctx, admit) = d.admit_call(
             c,
             PACKAGE_ID,
@@ -295,22 +307,11 @@ impl LocalServerNativeHost {
         req: u64,
         op: Operation,
     ) -> (Reply, Woken) {
-        let (tag, host, port, path, nonce, mut id) = match &op {
-            Operation::BindLoopback { host, port } => (1, host.as_str(), *port, "", "", 0),
-            Operation::CloseListener { listener_id } => (2, "", 0, "", "", *listener_id),
-            Operation::BindOAuth {
-                host,
-                callback_path,
-                expected_state,
-            } => (
-                3,
-                host.as_str(),
-                0,
-                callback_path.as_str(),
-                expected_state.as_str(),
-                0,
-            ),
-        };
+        let tag = u32::try_from(op.words[0]).unwrap();
+        let port = u16::try_from(op.words[1]).unwrap();
+        let mut id = op.words[2];
+        let (host, path, nonce) = (op.part(0), op.part(1), op.part(2));
+        let mut closed_tcp = false;
         let mut step = 0;
         let mut ready = vec![];
         let mut error = None;
@@ -323,23 +324,24 @@ impl LocalServerNativeHost {
                 1 => match self.session.bind_loopback(host, port) {
                     Ok((i, a)) => {
                         id = i;
-                        value = json!({"listenerId":id,"address":loopback_origin(a)});
+                        value = Json::Object(op.fields(true, id, &loopback_origin(a)).collect());
                     }
                     Err(e) => error = Some(e),
                 },
-                2 => value = json!(self.session.close_listener(id)),
+                2 => closed_tcp = self.session.close_listener(id),
                 3 => match LoopbackOAuthServer::bind(host, 0, path, nonce) {
                     Ok(s) => {
-                        id = ls_native(&mut self.state, 2, 0, 0).unwrap();
-                        value = json!({"listenerId":id,"address":s.redirect_uri()});
+                        id = crate::issued(ls_native(&mut self.state, 2, 0, 0).unwrap());
+                        value = Json::Object(op.fields(true, id, &s.redirect_uri()).collect());
                         server = Some(s);
                     }
                     Err(e) => error = Some(e),
                 },
                 4 => {
-                    if let Some(mut s) = self.servers.take(id) {
-                        s.shutdown();
-                        value = json!(true)
+                    let oauth = self.servers.take(id);
+                    value = Json::Bool(ls_closed(closed_tcp, oauth.is_some()).unwrap());
+                    if let Some(mut s) = oauth {
+                        s.shutdown()
                     }
                 }
                 5 => (accepted, ready) = d.deliver_reply_waking(c, req, &Ok(value.clone())),
@@ -375,7 +377,7 @@ impl LocalServerNativeHost {
                     self.refused_oauth.push(s.local_addr());
                 }
                 9 => {
-                    ls_native(&mut self.state, 3, 0, 0).unwrap();
+                    crate::issued(ls_native(&mut self.state, 3, 0, 0).unwrap());
                     self.servers.put(id, server.take().unwrap());
                 }
                 10 => return (Err(accepted.unwrap_err()), ready),

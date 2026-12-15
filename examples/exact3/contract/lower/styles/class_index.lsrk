@@ -1,0 +1,56 @@
+// Input keys predate this file. Each new declaration is its parameter
+// count, name length and name bytes. Track offsets into the borrowed
+// input for finding earlier declarations, excluding parameterized ones.
+fn cl_class_repeated(decls, key: Slice[u8], used: u32, plan: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  while i<used:
+    let at=plan[i+2]
+    let size=decls.read_u32_le(at)
+    if cl_same(a: key, b: decls.tail(at+4).take(size)): return 1
+    i+=3
+  return 0
+
+@export_abi
+pub fn cl_styles_class_index(keys, decls: Slice[u8], edit plan: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var used: u32=0
+  var p: u32=0
+  var ordinal: u32=0
+  while p<decls.len:
+    if decls.len-p<8: return CL_NONE
+    let parameters=decls.read_u32_le(p)
+    let size=decls.read_u32_le(p+4)
+    p+=8
+    if size>decls.len-p: return CL_NONE
+    let key=decls.tail(p).take(size)
+    if not cl_text(key): return CL_NONE
+    if parameters==0:
+      if plan.len-used<3: return CL_NONE
+      let previous=cl_styles_class_find(names: keys, key:)
+      if previous==CL_NONE: return CL_NONE
+      var duplicate: u32=1
+      if previous==0:
+        duplicate=cl_class_repeated(decls:, key:, used:, plan:)
+      plan[used]=ordinal
+      plan[used+1]=duplicate
+      plan[used+2]=p-4
+      used+=3
+    ordinal+=1
+    p+=size
+  return used
+
+// Publish kept rows even for duplicate names. A replacement with no
+// omitted rows must also clear any stale omitted rows from that name.
+@export_abi
+pub fn cl_styles_class_publish(style: Slice[u8], duplicate, omitted: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if duplicate>1 or not cl_text(style): return CL_TAGS_BAD
+  var action: u32=1
+  if omitted!=0: action=2
+  var n: u32=0
+  if duplicate==1:
+    n=cl_put(edit dst:, pos: 0, part: b"lower-style-duplicate\x00`style ")
+    n=cl_put(edit dst:, pos: n, part: style)
+    n=cl_put(edit dst:, pos: n, part: b"` is declared twice")
+  return cl_tags_failure(p: action, size: n)

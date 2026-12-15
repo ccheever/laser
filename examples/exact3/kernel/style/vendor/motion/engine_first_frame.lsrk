@@ -1,6 +1,8 @@
 // Frame publication owns the presentation clock. Input time may lag it.
 fn motion_frame_max(x,y: f64) -> f64:
 	if x<y or x!=x: return y
+	// Rust's maximum chooses positive zero on a mixed-sign tie.
+	if y==0.0 and f64_to_bits(x)==0x8000000000000000: return y
 	return x
 
 @export_abi

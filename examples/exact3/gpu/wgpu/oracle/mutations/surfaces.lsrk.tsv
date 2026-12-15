@@ -1,31 +1,41 @@
 file	line	class	was	became	result	source
 surfaces.lsrk	5	1	got<2	false	refused	if got<2: return 0
-surfaces.lsrk	5	1	got<2	true	refused	if got<2: return 0
 surfaces.lsrk	5	1	<	<=	refused	if got<2: return 0
+surfaces.lsrk	5	1	got<2	true	refused	if got<2: return 0
 surfaces.lsrk	5	3	0	1	refused	if got<2: return 0
-surfaces.lsrk	5	3	2	1	refused	if got<2: return 0
-surfaces.lsrk	5	3	2	3	refused	if got<2: return 0
-surfaces.lsrk	6	1	==	!=	refused	if got==2: return 1
-surfaces.lsrk	6	1	got==2	true	refused	if got==2: return 1
 surfaces.lsrk	6	1	got==2	false	refused	if got==2: return 1
+surfaces.lsrk	6	1	got==2	true	refused	if got==2: return 1
+surfaces.lsrk	6	1	==	!=	refused	if got==2: return 1
 surfaces.lsrk	6	3	2	3	refused	if got==2: return 1
 surfaces.lsrk	6	3	1	2	refused	if got==2: return 1
 surfaces.lsrk	6	3	2	1	refused	if got==2: return 1
-surfaces.lsrk	6	3	1	0	refused	if got==2: return 1
 surfaces.lsrk	7	3	2	1	refused	return 2
-surfaces.lsrk	7	3	2	3	refused	return 2
+surfaces.lsrk	11	1	staged or waiting	false	refused	if staged or waiting: return 1
 surfaces.lsrk	11	1	or	and	refused	if staged or waiting: return 1
 surfaces.lsrk	11	1	staged or waiting	true	refused	if staged or waiting: return 1
-surfaces.lsrk	11	1	staged or waiting	false	refused	if staged or waiting: return 1
 surfaces.lsrk	11	3	1	0	refused	if staged or waiting: return 1
-surfaces.lsrk	11	3	1	2	refused	if staged or waiting: return 1
+surfaces.lsrk	12	1	==	!=	refused	if present==attached: return 0
 surfaces.lsrk	12	1	present==attached	true	refused	if present==attached: return 0
 surfaces.lsrk	12	1	present==attached	false	refused	if present==attached: return 0
-surfaces.lsrk	12	1	==	!=	refused	if present==attached: return 0
-surfaces.lsrk	12	3	0	1	refused	if present==attached: return 0
 surfaces.lsrk	13	1	attached	false	refused	if attached: return 2
 surfaces.lsrk	13	1	attached	true	refused	if attached: return 2
 surfaces.lsrk	13	3	2	3	refused	if attached: return 2
-surfaces.lsrk	13	3	2	1	refused	if attached: return 2
-surfaces.lsrk	14	3	3	2	refused	return 3
-surfaces.lsrk	14	3	3	4	refused	return 3
+surfaces.lsrk	21	1	op!=1	false	refused	if op!=1:
+surfaces.lsrk	21	1	op!=1	true	refused	if op!=1:
+surfaces.lsrk	21	1	!=	==	refused	if op!=1:
+surfaces.lsrk	23	3	1	2	refused	slot[1]=generation
+surfaces.lsrk	24	1	!=	==	refused	if op!=2:
+surfaces.lsrk	24	1	op!=2	false	refused	if op!=2:
+surfaces.lsrk	24	1	op!=2	true	refused	if op!=2:
+surfaces.lsrk	24	3	2	1	refused	if op!=2:
+surfaces.lsrk	26	3	3	2	refused	slot[3]=height
+surfaces.lsrk	27	1	op==2	false	refused	if op==2: return 2
+surfaces.lsrk	27	1	op==2	true	refused	if op==2: return 2
+surfaces.lsrk	27	1	==	!=	refused	if op==2: return 2
+surfaces.lsrk	27	3	2	1	refused	if op==2: return 2
+surfaces.lsrk	27	3	2	1	refused	if op==2: return 2
+surfaces.lsrk	27	3	2	3	refused	if op==2: return 2
+surfaces.lsrk	28	1	op==0	true	refused	if op==0: return 1
+surfaces.lsrk	28	1	op==0	false	refused	if op==0: return 1
+surfaces.lsrk	28	1	==	!=	refused	if op==0: return 1
+surfaces.lsrk	28	3	1	0	refused	if op==0: return 1

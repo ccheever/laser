@@ -18,7 +18,7 @@ def prepare(tree, rust):
                         ignore=shutil.ignore_patterns('.git','target'))
     restore(tree, rust)
     worker=tree/'engine/worker'
-    for name in ('src/bin/burst.rs','src/bin/probe.inc','src/edge.rs'):
+    for name in ('src/bin/burst.rs','src/bin/probe.inc','src/edge.rs','src/audit.rs'):
         (worker/name).unlink(missing_ok=True)
     for name in ['src/tests.rs', *[str(p.relative_to(worker)) for p in (worker/'src/tests').glob('*.rs')]]:
         assert (worker/name).read_bytes()==(rust/'engine/worker'/name).read_bytes()
@@ -26,13 +26,20 @@ def prepare(tree, rust):
     examples = worker / 'examples'
     examples.mkdir(exist_ok=True)
     (examples / 'probe.inc').write_text(tests[tests.index('struct Probe'):tests.index('struct Harness')])
+    probe=(examples/'probe.inc').read_text()
+    probe=probe.replace('Vec<Work<u64>> {\n        vec![]', """Vec<Work<u64>> {
+        vec![Work { capability: 12, target: String::new(), method: String::new(),
+                    url: String::new(), headers: vec![], body: vec![], forced: false,
+                    cacheable: false }]""")
+    probe=probe.replace('Vec<Ticket> {\n        vec![]', 'Vec<Ticket> {\n        vec![15]')
+    (examples/'audit.inc').write_text(probe)
     shutil.copy2('oracle/capacity.rs',examples)
     return tests
 
 
 def capacity(tree, tests, run):
     sizes = set(map(int, re.findall(r'(?:harness|::start)\(\s*(\d+),', tests)))
-    limits = sorted(sizes | {0, 1, 2**32, 2**64-1})
+    limits = sorted(sizes | {0, 1, 2**32-1, 2**32, 2**32+1, 2**64-1})
     answers = run('cargo','run','--offline','--locked','-p','exact-engine-worker',
                   '--example','capacity','--',*limits,cwd=tree)
     assert answers == Path('oracle/capacity.tsv').read_text()
@@ -56,11 +63,27 @@ def appkit(tree, run, *filters):
     return totals(run(binary,*filters,cwd=tree/'engine/worker'))
 
 
-def suites(tree, run):
-    return dict(worker=totals(run(*CARGO,cwd=tree)),
-                appkit=appkit(tree,run),
-                dependent=totals(run('cargo','test','--offline','--locked','-p',
-                                     'exact-apple-inputs',cwd=tree)))
+def suites(tree, run, adapter=False):
+    result=dict(worker=totals(run(*CARGO,cwd=tree)),appkit=appkit(tree,run))
+    if adapter:
+        os.environ['EW_CALLS']=str(tree.parent/'dependent-calls')
+    result['dependent']=totals(run('cargo','test','--offline','--locked','-p',
+                                   'exact-apple-inputs',cwd=tree))
+    if adapter:
+        os.environ['EW_CALLS']=str(tree.parent/'worker-calls')
+    src=tree/'engine/worker/src'
+    lib=src/'lib.rs'
+    base=lib.read_text()
+    audit=Path('oracle/audit.rs').read_text()
+    if adapter:
+        audit=audit.replace('.unwrap().next =','.unwrap().queue.words[3] =')
+    (src/'audit.rs').write_text(audit)
+    try:
+        lib.write_text(base+'\n#[cfg(all(test,exact_host_appkit))] mod audit;\n')
+        result['boundaries']=appkit(tree,run,'audit::')
+    finally:
+        lib.write_text(base)
+    return result
 
 
 def observe(tree, work, rust, run):
@@ -87,19 +110,33 @@ def observe(tree, work, rust, run):
 
 def integrated(tree,work,rust,run):
     install(tree,work,rust)
+    for name in ('worker-calls','dependent-calls'):
+        directory=work/name
+        if directory.exists():
+            shutil.rmtree(directory)
+        directory.mkdir()
+    os.environ['EW_CALLS']=str(work/'worker-calls')
     try:
-        result=suites(tree,run)
+        result=suites(tree,run,adapter=True)
         src=tree/'engine/worker/src'
         lib=src/'lib.rs'
         base=lib.read_text()
+        shutil.copy2('oracle/edge.rs',src)
         lib.write_text(base+'\n#[cfg(test)] mod edge;\n')
         result['additional']=totals(run(*CARGO,'--lib','edge::',cwd=tree))
+        del os.environ['EW_CALLS']
+        calls={name:sorted(int(p.name) for p in (work/name).iterdir())
+               for name in ('worker-calls','dependent-calls')}
+        print('Observed K calls',calls,flush=True)
+        assert calls['worker-calls']==[*range(31),*range(32,37)]
+        assert 0 in calls['dependent-calls'] and 18 in calls['dependent-calls']
+        result['operations']=calls
         # A build error cannot count as rejection. Each named test must run
         # and fail when its binding returns immediately without calling K.
         faults=[
             ('ew_empty','k::ew_empty(&mut fields).unwrap()','0u32'),
-            ('ew_step','k::ew_step(&mut q.words, &x, &mut y).unwrap()','16u32'),
-            ('ew_effect','k::ew_effect(effect, take[0] as u32).unwrap()','0u32'),
+            ('ew_step','k::ew_step(&mut q.words[..width], &x, &mut y).unwrap()','16u32'),
+            ('ew_effect','k::ew_effect(effect, u32::try_from(take[0]).unwrap()).unwrap()','0u32'),
             ('ew_dispatch','k::ew_dispatch(stage, answer).unwrap()','45u32'),
             ('ew_invalid_capacity','k::ew_invalid_capacity(&mut fix).unwrap()','0u32'),
         ]
@@ -114,4 +151,5 @@ def integrated(tree,work,rust,run):
         lib.write_text(base)
         return result
     finally:
+        os.environ.pop('EW_CALLS',None)
         restore(tree,rust)

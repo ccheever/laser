@@ -1,30 +1,75 @@
 # Layout corpus lead report
 
 The coordinator assigned the remaining open groups to the lead, one at
-a time in dependency order. Frames, inline and styles have differential
+a time in dependency order. Frames, inline, styles, generator, engine, captures and computed have differential
 coverage. Remaining groups will be taken after the preceding merge and
 root check. The upstream corpus failure prevents rung 3.
 The record declarations were frozen in 5f1f9f83f before the plan in
 2ef4aadb8. No published path has moved.
 
-| Highest rung | Files | Rust lines | Scope |
-|---|---:|---:|---|
-| 0 | 83 | 25,033 | 76 sources and 7 test files pending |
-| 1 | 0 | 0 | No files held at build only |
-| 2 | 19 | 4,909 | 4 frames, 2 styles and 13 inline, including 7 partial files |
-| 3 or 4 | 0 | 0 | No integrated or independent-review credit |
-| Total | 102 | 29,942 | Every path assigned once |
+| Highest rung | Files | Rust lines |
+|---|---:|---:|
+| 0 | 70 | 18,160 |
+| 1 | 0 | 0 |
+| 2 | 32 | 11,782 |
+| 3 | 0 | 0 |
+| 4 | 0 | 0 |
+| Total | 102 | 29,942 |
 
-The 12 complete implementations cover 1,971 source lines. Seven partial
-files contain 2,938 lines. See coverage.csv, styles/coverage.csv and
-inline/coverage.csv. The lead
-vendors the needed layout/api and base 006 files unchanged. The local
-overflow projection remains until the styles writer supplies computed
-style. The combined check runs each landed group and a joined native
-and Wasm build. It exercises 28 shared records with 159 fields in a
-separate sibling-import probe.
+Coverage by status includes 16 complete (3,780 lines), 15 partial (7,715 lines), 1 replayed (287 lines), 70 untouched (18,160 lines).
 
-## Styles and generated readers
+Each source or test appears in one group only. The root coverage table
+contains frames. Every other table is under the named directory. Rung 2
+on a partial row applies to the described behavior only.
+
+## Group results
+
+### Computed values
+
+All 644 replay checks passed on the three test arms. The native
+differential compares a million inputs each for agreement, browser rows,
+repetition, percentage and border formatting, plus a million suffix probes.
+Of the repeat inputs, 176,421 triggered matching panics. The supplementary
+sample refused 11 of 12 changes. The signed conversion survivor only sees
+widened u32 indices. Live observations and typed engine reads are partial.
+
+### Captures
+
+The native differential checked 19,000 document digests, 9,500 development
+frame sequences and 952 sample rotations. One million inputs each covered
+stored frame fields, browser JSON, digest validation and pairs of stamped
+files. All six offline capture tests passed against the adapter. The
+seventh case calls the pinned browser. K decodes the frame itself. The
+outer message, file and child operations still use Rust. The supplemental
+sample refused 15 of 16 mutations. The unchanged-behavior case is listed
+in mutation-survivors.tsv.
+
+### Engine
+
+The recorder collected 892 projections, 105 calls to recover omitted line
+ranges and 96 direct checks of direction, rounding, axis extent, controls
+and source characters. The native adapter runs all nine original engine
+cases. The million-input checks for both control scanning and matching
+include 71,424 malformed byte strings. All seven metrics are compared
+by bit pattern for 65,536 sizes. The projected frame buffer and credit
+state are K-owned. The live job and emitting tree still use Rust. See
+[engine research](engine/research.md) for the split.
+
+### Generator
+
+All 19,000 seeded documents across 19 families agree with the reference,
+including property order, track and text bytes, child depths, strata and
+refusal keys. The root adapter replaces generate(seed). The generator's own
+test compares the reconstructed Node as well as the output tape and rejects a
+bypass. The ledger still provides the shape strings used for variety.
+The combined check on 42466c26f passed both joined builds (43 sources),
+all three additional group scripts and all frame checks except the
+stock and integrated paragraph failures. It returned 3. The supplementary
+sample now rejects 44 of 45 mutations, with one equivalent result on
+the unused return from the legacy builder.
+See generator/coverage.csv and generator/evidence.json.
+
+### Styles and generated readers
 
 The first three groups now cover HTML, CSS, frame comparisons and inline
 production. K matches Rust on 57,000 renderings of the 19,000 seeds and
@@ -38,7 +83,7 @@ containing just the expected name. The combined gate on 0dfda1d9f returned 3 for
 All 33 portable sources linked on both targets. The extra styles cases
 then brought the separate suite to 556 passing tests and 11 faults refused.
 
-## Earlier frames and inline evidence
+### Earlier frames and inline evidence
 
 * Native and Wasm portable builds each had 636 of 1,038 sites approved
   by Lean, leaving 402 checks. The native measurement owner had 9 of 21
@@ -110,8 +155,7 @@ at handoff.
 2. The live probe reports `error: Set EXACT_CORPUS_CHROME to the pinned browser`.
    No browser was installed. Stored digests and local child traces do not
    establish live Chrome parity.
-3. Thirteen groups remain. Captures and engine still supply Rust frame
-   parsing and seeded reads. The live external layout job, solver and style trees still use
+3. Ten groups remain. The outer browser transport and row loop still use Rust. The live external layout job, solver and style trees still use
    Rust. This limits inline.rs, paragraph_edges.rs, seeds.rs,
    paragraph_runs.rs and text_properties.rs. Keep the inline reservation
    at lead until those dependencies and the live checks are resolved.

@@ -1,3 +1,4 @@
+import artifacts
 from pathlib import Path
 import re, shutil
 from exgl import literal
@@ -30,7 +31,7 @@ def check(s,r,target,run,test,e,laser):
     with (src/'gpu.rs').open('a') as f:
         f.write('\n'+Path('oracle/adapter/pair.rs').read_text()+Path('oracle/producer.rs').read_text()+Path('oracle/driver.rs').read_text()+Path('oracle/adapter/commands.rs').read_text())
     run("rustc","--edition=2024","-O",src/"lib.rs","--extern",
-        "exact_gpu_device="+str(next((target/"release").rglob("libexact_gpu_device*.rlib"))),"-o",s/"inspect_turn")
+        "exact_gpu_device="+str(artifacts.device()),"-o",s/"inspect_turn")
     data=run(s/"inspect_turn")
     Path("oracle/driver.txt").write_text(data)
     cases=generate(data)

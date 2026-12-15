@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+script.lsrk	95	1	not	(removed)	refused	55	if not gn_step_down(s: b, edit dst: state.tail_mut(2)): return 14
+script.lsrk	100	1	split<0	false	refused	44	if split<0: return 14
+script.lsrk	132	1	true	false	refused	46	var gap=true
+script.lsrk	134	1	line[pos]==35	true	refused	40	if line[pos]==35: break

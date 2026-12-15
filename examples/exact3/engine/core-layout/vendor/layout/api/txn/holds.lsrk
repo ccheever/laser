@@ -1,0 +1,104 @@
+// Rows 6..11 own saved values. A held fragment is packed with a presence
+// bit. Root rows also hold an interned space. The observation token is a
+// transferred retained clone, never a pointer into a mutable observation.
+fn la_txn_should_save(t: LaTxnState, log: Slice[u64], tag: u64, key: LaNodeKey) -> bool:
+	facets fuel
+	if not t.active or t.ending: return false
+	if tag==LA_TXN_OBS and la_txn_new_node(t:, log:, key:): return false
+	if tag==LA_TXN_HEADER: return true
+	return not la_txn_saved(t:, log:, tag:, key: la_tree_pack(key))
+
+// Return 0 for a duplicate, 1 for transfer, 2 for unavailable storage
+// or a refused hold. Legacy has no node and always uses the same key.
+fn la_txn_save_hold(edit t: LaTxnState, edit log: Slice[u64], edit slots: Slice[u32], edit spaces: Slice[u64], tag: u64, key: LaNodeKey, old: LaOptionalId, space,solver: u32, chain: Slice[u64], edit saved: Slice[u64], edit used: u32) -> u32:
+	facets fuel
+	if tag!=LA_TXN_OBS and tag!=LA_TXN_ROOT and tag!=LA_TXN_LEGACY and tag!=LA_TXN_PATCH: return 2
+	var node=key
+	if tag==LA_TXN_LEGACY: node=LaNodeKey(index: 0, generation: 0)
+	if not la_txn_should_save(t:, log:, tag:, key: node): return 0
+	if t.undo>=log.len/16: return 2
+	if tag==LA_TXN_PATCH and old.present and as_u64(used)+as_u64(chain.len)>as_u64(saved.len): return 2
+	if old.present and tag!=LA_TXN_OBS:
+		if not la_fragment_arena_retain(edit slots:, id: old.id): return 2
+		if tag==LA_TXN_ROOT:
+			let result=la_space_interner_retain(edit a: spaces, id: space)
+			if not result.ok:
+				var empty: FixedArray[u64, 2]=fixed_new()
+				let _=la_fragment_arena_release(edit slots:, edit fifo: empty.as_mut_slice(), id: old.id)
+				return 2
+	let at=la_txn_push(edit t:, edit log:, tag:, key: node, parent: la_tree_none(), epoch: 0)
+	log[at+4]=la_graph_optional(old)
+	log[at+5]=la_graph_pair(hi: solver, lo: space)
+	if tag==LA_TXN_PATCH and old.present:
+		log[at+6]=as_u64(used)
+		log[at+7]=as_u64(chain.len)
+		for i in 0..<chain.len:
+			saved[used+i]=chain[i]
+		used=used+chain.len
+	return 1
+
+fn la_txn_save_header(edit t: LaTxnState, edit log: Slice[u64], key: LaNodeKey, epoch,run: u64) -> bool:
+	if not t.active or t.ending or t.undo>=log.len/16: return false
+	let at=la_txn_push(edit t:, edit log:, tag: LA_TXN_HEADER, key:, parent: la_tree_none(), epoch:)
+	log[at+4]=run
+	return true
+
+// The job lends one live boundary at a time. Counts are packed
+// [ancestor key, multiplicity] pairs with zero for a reusable row.
+record LaTxnPatch:
+	fragment: LaOptionalId
+	length: u32
+
+fn la_txn_count(edit above: Slice[u64], key: u64, add: bool) -> bool:
+	facets fuel
+	var free=above.len
+	let limit=above.len/2
+	for i in 0..<limit:
+		let at=i*2
+		if above[at+1]==0:
+			free=at
+			continue
+		if above[at]!=key: continue
+		if add:
+			if above[at+1]==0xffffffff: return false
+			above[at+1]=above[at+1]+1
+		else: above[at+1]=above[at+1]-1
+		return true
+	if not add: return true
+	if free==above.len: return false
+	above[free]=key
+	above[free+1]=1
+	return true
+
+fn la_txn_uncount_chain(edit live: LaTxnPatch, chain: Slice[u64], edit above: Slice[u64]) -> bool:
+	facets fuel
+	let start=live.length
+	while live.length>0 and start-live.length<64:
+		live.length=live.length-1
+		let _=la_txn_count(edit above:, key: chain[live.length], add: false)
+	return live.length==0
+
+// Status 0 spent, 1 keep this record, 2 retry with more storage.
+// On every suspension the live prefix exactly matches the counts.
+fn la_txn_restore_patched(edit log: Slice[u64], at: u32, edit slots: Slice[u32], edit fifo: Slice[u64], edit live: LaTxnPatch, edit chain: Slice[u64], edit above: Slice[u64], saved: Slice[u64]) -> u32:
+	facets fuel
+	if log[at]==LA_TXN_PATCH:
+		if not la_txn_uncount_chain(edit live:, chain:, edit above:): return 1
+		if live.fragment.present and not la_fragment_arena_release(edit slots:, edit fifo:, id: live.fragment.id): return 2
+		live.fragment=la_graph_id(log[at+4])
+		log[at+4]=0
+		if not live.fragment.present: return 0
+		log[at]=LA_TXN_CHAIN
+		return 1
+	if log[at]!=LA_TXN_CHAIN: return 0
+	let base=as_u32(log[at+6])
+	let length=as_u32(log[at+7])
+	let start=live.length
+	while live.length<length and live.length-start<64:
+		if live.length>=chain.len: return 2
+		let key=saved[base+live.length]
+		if not la_txn_count(edit above:, key:, add: true): return 2
+		chain[live.length]=key
+		live.length=live.length+1
+	if live.length==length: return 0
+	return 1

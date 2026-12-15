@@ -1,0 +1,190 @@
+// A recovery reply carries height (or GD_PATCH_UNKNOWN), then
+// presence and value of the unclamped row origin. A valid origin can
+// exceed the layout unit range, so it has a separate presence flag.
+fn gd_patch_natural(cells: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	if s[17]!=0:
+		while s[1]>0:
+			s[1]=s[1]-1
+			let i=s[1]
+			let cell=gd_patch_cell(cells:,i:)
+			if not gd_patch_dirty(i:,s:) and as_i64(cell.row_end)==s[25]+1:
+				return gd_patch_request(op: 9,index: i,edit s:)
+		return 0
+	return gd_patch_request(op: 10,index: s[40],edit s:)
+
+fn gd_patch_dirty_next(cells: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	s[2]=s[2]+1
+	if s[2]<s[24]: return gd_patch_request(op: 10,index: s[40+as_u32(s[2])],edit s:)
+	let first=gd_patch_cell(cells:,i: s[40])
+	var single=s[5]==0 and first.row_end==first.row_start+1
+	for k in 1..<as_u32(s[24]):
+		let c=gd_patch_cell(cells:,i: s[40+k])
+		if c.row_start!=first.row_start: single=false
+	s[2]=0
+	for i in 144..<192: s[i]=0
+	if not single:
+		if s[18]!=GD_PATCH_UNKNOWN and s[18]!=s[16]: return 0
+		return 40
+	s[144]=1
+	s[145]=s[40]
+	s[146]=s[39+as_u32(s[24])]+1
+	s[147]=as_i64(first.row_start)
+	while s[145]>0:
+		let prev=gd_patch_cell(cells:,i: s[145]-1)
+		if prev.row_start!=first.row_start: break
+		s[145]=s[145]-1
+	while s[146]<s[3]:
+		let next=gd_patch_cell(cells:,i: s[146])
+		if next.row_start!=first.row_start: break
+		s[146]=s[146]+1
+	if s[146]<=s[145] or s[146]-s[145]>32: return 0
+	return gd_patch_request(op: 12,index: s[147],edit s:)
+
+fn gd_patch_validate(op: u32,a,cells: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	if op==9:
+		if a[0]==GD_PATCH_UNKNOWN or a[1]==0: return gd_patch_natural(cells:,edit s:)
+		if a[2]+a[0]+s[12]!=s[16]: return 0
+		return gd_patch_request(op: 10,index: s[40],edit s:)
+	if op==10:
+		if a[0]==0 or (a[1]!=0 and a[2]!=a[3]): return 0
+		if a[4]!=0 and a[5]>=0 and (a[6]<a[7] or a[6]>a[7]+a[3]): return 0
+		var i=s[30]+1
+		while i<s[3]:
+			if not gd_patch_dirty(i:,s:): return gd_patch_request(op: 11,index: i,edit s:)
+			i=i+1
+	else if a[0]!=a[1] or a[2]!=a[3]: return 0
+	return gd_patch_dirty_next(cells:,edit s:)
+
+// 144 single-row, 145..147 range and target, 148..149 previous
+// height and origin, 150..152 auto, base and largest contribution,
+// 153..155 new height, delta and baseline change, 156 replacements.
+// 157..159 span witnesses, 160 replacement cursor, 161..162 extremes.
+fn gd_patch_old_height(cells: Slice[i64],edit s: Slice[i64]) -> u32:
+	if s[148]!=GD_PATCH_UNKNOWN: return 34
+	if s[146]<s[3]:
+		let next=gd_patch_cell(cells:,i: s[146])
+		if as_i64(next.row_start)==s[147]+1: return gd_patch_request(op: 15,index: s[146],edit s:)
+	if s[147]!=s[25] or s[13]==0: return 0
+	let h=s[16]-s[12]-s[149]
+	if h<0: return 0
+	s[148]=as_i64(lu_narrow(h))
+	return 34
+
+fn gd_patch_sparse_scan(cells: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	while s[1]<s[146]:
+		let j=s[1]
+		s[1]=j+1
+		if not gd_patch_dirty(i: j,s:): return gd_patch_request(op: 13,index: j,edit s:)
+	if s[148]==GD_PATCH_UNKNOWN:
+		if s[147]==0:
+			s[149]=s[11]
+		else:
+			if s[145]==0: return 0
+			let prev=gd_patch_cell(cells:,i: s[145]-1)
+			if as_i64(prev.row_start)+1!=s[147]: return 0
+			return gd_patch_request(op: 14,index: s[145]-1,edit s:)
+	return gd_patch_old_height(cells:,edit s:)
+
+fn gd_patch_height(a: Slice[i64]) -> i64:
+	if a[0]==GD_PATCH_UNKNOWN or a[1]==0: return GD_PATCH_UNKNOWN
+	return a[0]
+
+fn gd_patch_sparse_size(edit s: Slice[i64]) -> u32:
+	let dy=s[153]-s[148]
+	if dy!=0 and s[14]==0: return 0
+	let h=s[16]+dy
+	if h<0 or h>=2147483647: return 0
+	if s[18]!=GD_PATCH_UNKNOWN and s[18]!=h: return 0
+	s[28]=h
+	s[154]=dy
+	if dy!=0: s[155]=1
+	if dy<0 and s[146]<s[3]: return gd_patch_request(op: 18,index: s[146],edit s:)
+	return 36
+
+fn gd_patch_sparse_clean(edit s: Slice[i64]) -> u32:
+	facets fuel
+	while s[1]<s[146]:
+		let j=s[1]
+		s[1]=j+1
+		if not gd_patch_dirty(i: j,s:): return gd_patch_request(op: 17,index: j,edit s:)
+	return gd_patch_sparse_size(edit s:)
+
+fn gd_patch_sparse(op: u32,a,cells: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	if op==13:
+		if a[0]!=GD_PATCH_UNKNOWN:
+			if a[1]==0: return 0
+			if s[148]!=GD_PATCH_UNKNOWN and (a[0]!=s[148] or a[2]!=s[149]): return 0
+			s[148]=a[0]
+			s[149]=a[2]
+		return gd_patch_sparse_scan(cells:,edit s:)
+	if op==14:
+		if gd_patch_height(a)==GD_PATCH_UNKNOWN: return 0
+		s[149]=a[2]+a[0]+s[10]
+		return gd_patch_old_height(cells:,edit s:)
+	if op==15:
+		if gd_patch_height(a)==GD_PATCH_UNKNOWN: return 0
+		let h=a[2]-s[149]-s[10]
+		if h<0: return 0
+		s[148]=as_i64(lu_narrow(h))
+		return 34
+	if op==16:
+		if a[0]>s[152]: s[152]=a[0]
+		s[2]=s[2]+1
+		if s[2]<s[24]: return gd_patch_request(op: 16,index: s[40+as_u32(s[2])],edit s:)
+		s[153]=s[152]
+		if s[151]>s[153]: s[153]=s[151]
+		if s[152]>=s[148]: return gd_patch_sparse_size(edit s:)
+		s[1]=s[145]
+		return gd_patch_sparse_clean(edit s:)
+	if op==17:
+		if a[0]>s[153]: s[153]=a[0]
+		return gd_patch_sparse_clean(edit s:)
+	if op==18:
+		if a[0]+a[1]+s[154]<0: return 0
+		if s[30]+1<s[3]: return gd_patch_request(op: 18,index: s[30]+1,edit s:)
+		return 36
+	return 0
+
+fn gd_patch_changed(a: Slice[i64]) -> bool:
+	return a[0]!=a[1] or a[2]==0 or a[3]!=a[4]
+
+fn gd_patch_replace(edit s: Slice[i64]) -> u32:
+	if s[154]==0:
+		if s[160]<s[24]: return gd_patch_request(op: 19,index: s[40+as_u32(s[160])],edit s:)
+	else:
+		let i=s[145]+s[160]
+		if i<s[146]: return gd_patch_request(op: 19,index: i,edit s:)
+		return gd_patch_request(op: 20,index: s[146],edit s:)
+	return 37
+
+fn gd_patch_baseline(op: u32,a,cells: Slice[i64],edit s: Slice[i64]) -> u32:
+	if op==19:
+		if gd_patch_changed(a): s[155]=1
+		s[156]=s[156]+1
+		s[160]=s[160]+1
+		return gd_patch_replace(edit s:)
+	if op==20:
+		if s[147]<s[25] and s[22]!=0: s[23]=as_i64(lu_add(a: as_i32(s[23]),b: as_i32(s[154])))
+		return 37
+	let j=s[30]
+	let c=gd_patch_cell(cells:,i: j)
+	let x=as_i64(c.col_start)
+	var first=a[1]
+	if a[2]!=0: first=a[3]
+	var last=first
+	if a[4]!=0: last=a[5]
+	if s[147]==0 and x<s[161]:
+		s[161]=x
+		s[20]=1
+		s[21]=as_i64(lu_narrow(a[0]+first))
+	if s[147]==s[25] and x>=s[162]:
+		s[162]=x
+		s[22]=1
+		s[23]=as_i64(lu_narrow(a[0]+last))
+	if j+1<s[146]: return gd_patch_request(op: 21,index: j+1,edit s:)
+	return 41

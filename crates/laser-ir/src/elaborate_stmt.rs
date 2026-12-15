@@ -36,7 +36,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
             span,
         });
         if let Some(top) = self.scopes.last_mut() {
-            top.insert(name, id);
+            top.insert(name, Some(id));
         }
         id
     }
@@ -92,12 +92,14 @@ impl<'a, 'b> FnElab<'a, 'b> {
     }
 
     pub(crate) fn lookup(&self, name: &str) -> Option<LocalId> {
-        for scope in self.scopes.iter().rev() {
-            if let Some(&id) = scope.get(name) {
-                return Some(id);
-            }
-        }
-        None
+        self.binding(name).flatten()
+    }
+
+    pub(crate) fn binding(&self, name: &str) -> Option<Option<LocalId>> {
+        self.scopes
+            .iter()
+            .rev()
+            .find_map(|scope| scope.get(name).copied())
     }
 
     pub(crate) fn lower_block(&mut self, block: &Block) -> Vec<IrStmt> {
@@ -110,6 +112,83 @@ impl<'a, 'b> FnElab<'a, 'b> {
         out
     }
 
+    // @ref LLP 0043.003#commit-point — resolving names and types does not
+    // borrow the root. The RHS may edit it before the final leaf store.
+    fn nested_store(
+        &mut self,
+        target: &Expr,
+        value: &Expr,
+        span: Span,
+        out: &mut Vec<IrStmt>,
+    ) -> Result<(), String> {
+        let mut fields = Vec::new();
+        let mut root = target;
+        while let Expr::Field { base, field, .. } = root {
+            fields.push(field);
+            root = base;
+        }
+        let Expr::Ident(name, _) = root else {
+            return Err("nested writes require a local record or edit parameter".into());
+        };
+        let id = self
+            .lookup(name)
+            .ok_or_else(|| format!("unknown record binding `{name}`"))?;
+        let binding = &self.locals[id.0 as usize];
+        if !binding.is_mut
+            || binding.is_project
+            || (binding.is_param && binding.mode != ParamMode::InOut)
+        {
+            return Err(format!(
+                "nested write requires a var or edit record `{name}`"
+            ));
+        }
+        let mut ty = binding.ty;
+        let mut path = Vec::new();
+        for field in fields.into_iter().rev() {
+            let Ty::Record(rid) = ty else {
+                return Err(format!("expected a record before `{field}`"));
+            };
+            let record = &self.elab.records[rid.0 as usize];
+            if record.ownership != OwnershipKind::Copy
+                || record.layout_kind != LayoutKind::Default
+                || record.size == 0
+            {
+                return Err(format!(
+                    "nested write through `{}` requires an ordinary Copy record",
+                    record.name
+                ));
+            }
+            let (index, child) = self
+                .find_field(rid, field)
+                .ok_or_else(|| format!("no field `{field}` on `{}`", record.name))?;
+            path.push((rid, index));
+            ty = child;
+        }
+        if !matches!(ty, Ty::Scalar(_) | Ty::Record(_))
+            || self.elab.type_defs().ownership(ty) != OwnershipKind::Copy
+        {
+            return Err("nested writes require a scalar or Copy record leaf".into());
+        }
+        let rhs = self.lower_expr_to_pure(value, Some(ty), out);
+        let checked = self.check_type(rhs, ty);
+        let tmp = self.fresh_tmp(ty, span);
+        out.push(IrStmt::Let {
+            dst: tmp,
+            value: checked,
+            span,
+        });
+        let (record, field_idx) = path.remove(0);
+        out.push(IrStmt::FieldAssign {
+            base: id,
+            record,
+            field_idx,
+            nested: path,
+            value: PureExpr::Local(tmp, ty, span),
+            span,
+        });
+        Ok(())
+    }
+
     fn lower_stmt(&mut self, stmt: &Stmt, out: &mut Vec<IrStmt>) {
         match stmt {
             Stmt::Binding {
@@ -119,7 +198,42 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 value,
                 span,
             } => {
-                let expected = ty.as_ref().map(|t| self.elab.resolve_type(t, ParamMode::In));
+                let expected = ty
+                    .as_ref()
+                    .map(|t| self.elab.resolve_binding_type(t, ParamMode::In, true));
+                // @ref LLP 0040.002.001#final-bounds-on-the-trial — no whole-array values.
+                if let Some(Ty::FixedRows { row, len }) = expected {
+                    if !matches!(value, Expr::Call { callee, args, .. }
+                        if matches!(callee.as_ref(), Expr::Ident(n, _) if n == "fixed_new") && args.is_empty())
+                    {
+                        self.elab.err(
+                            "LSR0105",
+                            *span,
+                            "a local record array requires fixed_new()",
+                            None,
+                        );
+                        return;
+                    }
+                    let dst = self.alloc_local(
+                        name.clone(),
+                        Ty::FixedRows { row, len },
+                        *is_mut,
+                        false,
+                        false,
+                        ParamMode::In,
+                        *span,
+                    );
+                    out.push(IrStmt::Let {
+                        dst,
+                        value: PureExpr::FixedZero {
+                            elem: Ty::Record(row),
+                            len,
+                            span: *span,
+                        },
+                        span: *span,
+                    });
+                    return;
+                }
                 // Special case: value-returning `with v = expr { ...; give val }`!
                 if let Expr::With {
                     binding,
@@ -149,11 +263,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             self.elab.err("LSR0106", *span, format!("too many arguments to {cname}"), None);
                         }
                         if cname == "arena_new" {
-                            let budget = args
-                                .first()
-                                .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                                .unwrap_or(PureExpr::Int(0, Ty::Scalar(ScalarTy::U32), *cspan));
                             let final_ty = expected.unwrap_or(Ty::ArenaScalar(ScalarTy::U32));
+                            let budget = self.storage_limit(args, final_ty, false, *cspan, out);
                             let elem = match final_ty {
                                 Ty::Arena(rid) => Ty::Record(rid),
                                 Ty::ArenaScalar(sc) => Ty::Scalar(sc),
@@ -178,11 +289,8 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             return;
                         }
                         if cname == "pool_new" {
-                            let cap = args
-                                .first()
-                                .map(|a| self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(ScalarTy::U32)), out))
-                                .unwrap_or(PureExpr::Int(64, Ty::Scalar(ScalarTy::U32), *cspan));
                             let final_ty = expected.unwrap_or(Ty::Hole);
+                            let cap = self.storage_limit(args, final_ty, true, *cspan, out);
                             let rid = match final_ty {
                                 Ty::Pool(r) => r,
                                 _ => RecordId(0),
@@ -206,7 +314,18 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         }
                     }
                 }
-                let pexpr = self.lower_expr_to_pure(value, expected, out);
+                // @ref LLP 0043.000#first-failure — old K used a let to
+                // spell an effect. Reserve its name, never a value slot.
+                let pexpr =
+                    if self.elab.k_imports && !is_mut && ty.is_none() && Self::direct_call(value) {
+                        let Some(result) = self.call_result(value, out) else {
+                            self.scopes.last_mut().unwrap().insert(name.clone(), None);
+                            return;
+                        };
+                        result
+                    } else {
+                        self.lower_expr_to_pure(value, expected, out)
+                    };
                 let final_ty = expected.unwrap_or_else(|| pexpr.ty());
                 let checked = self.check_type(pexpr, final_ty);
                 let dst = self.alloc_local(
@@ -237,6 +356,15 @@ impl<'a, 'b> FnElab<'a, 'b> {
                             return;
                         };
                         let decl = self.locals[lid.0 as usize].clone();
+                        if matches!(decl.ty, Ty::FixedRows { .. }) {
+                            self.elab.err(
+                                "LSR0105",
+                                *span,
+                                "replace one record array element at a time",
+                                None,
+                            );
+                            return;
+                        }
                         if !decl.is_mut {
                             self.elab.err(
                                 "LSR0103",
@@ -296,6 +424,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                                         };
                                         let val = self.apply_assign_op(cur, *op, rhs, fty, *span);
                                         out.push(IrStmt::FieldAssign {
+                                            nested: Vec::new(),
                                             base: bid,
                                             record: rid,
                                             field_idx: fidx,
@@ -307,12 +436,35 @@ impl<'a, 'b> FnElab<'a, 'b> {
                                 }
                             }
                         }
+                        if self.elab.k_imports
+                            && *op == AssignOp::Eq
+                            && matches!(base.as_ref(), Expr::Field { .. })
+                        {
+                            if let Err(message) = self.nested_store(target, value, *span, out) {
+                                self.elab.err("LSR0104", target.span(), message, None);
+                            }
+                            return;
+                        }
                         self.elab.err("LSR0104", *span, "invalid assignment target", None);
                     }
                     _ => self.elab.err("LSR0104", *span, "invalid assignment target", None),
                 }
             }
             Stmt::Expr { expr, span } => {
+                if self.elab.k_imports && Self::direct_call(expr) {
+                    if self
+                        .call_result(expr, out)
+                        .is_some_and(|v| v.ty() != Ty::Hole)
+                    {
+                        self.elab.err(
+                            "LSR0105",
+                            *span,
+                            "a call statement must return unit",
+                            Some("Use the result in an expression or bind it with let."),
+                        );
+                    }
+                    return;
+                }
                 let value = self.lower_expr_to_pure(expr, None, out);
                 // Even a discarded field/ident read must observe use-after-move.
                 if matches!(
@@ -367,6 +519,10 @@ impl<'a, 'b> FnElab<'a, 'b> {
                 let mut s = self.lower_expr_to_pure(start, Some(ty), out);
                 let mut prelude = Vec::new();
                 let mut e = self.lower_expr_to_pure(end, Some(ty), &mut prelude);
+                if self.elab.k_imports {
+                    s = self.check_type_at(s, ty, || "counted loop start".into());
+                    e = self.check_type_at(e, ty, || "counted loop end".into());
+                }
                 self.scopes.push(BTreeMap::new());
                 let iv = self.alloc_local(
                     var.clone(),
@@ -763,6 +919,16 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         format!("invalid variant `{enum_name}.{variant}` for this match"),
                         None,
                     );
+                } else if self.elab.k_imports && bindings.len() != ftypes.len() {
+                    self.elab.err(
+                        "LSR0106",
+                        *span,
+                        format!(
+                            "expected {} binding(s) for {enum_name}.{variant}",
+                            ftypes.len()
+                        ),
+                        None,
+                    );
                 } else if bindings.len() > ftypes.len()
                     || ftypes[bindings.len()..]
                         .iter()
@@ -814,7 +980,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
     }
 
     fn apply_assign_op(
-        &self,
+        &mut self,
         lhs: PureExpr,
         op: AssignOp,
         rhs: PureExpr,
@@ -828,6 +994,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
             AssignOp::PlusPctEq => BinOp::WrapAdd,
             AssignOp::MinusPctEq => BinOp::WrapSub,
         };
+        self.check_k_operator(bin, lhs.ty(), rhs.ty(), span);
         PureExpr::Binary {
             op: bin,
             lhs: Box::new(lhs),
@@ -878,6 +1045,63 @@ impl<'a, 'b> FnElab<'a, 'b> {
 
     pub(crate) fn check_type(&mut self, expr: PureExpr, expected: Ty) -> PureExpr {
         self.check_type_at(expr, expected, || "type mismatch".into())
+    }
+
+    // @ref LLP 0041.006#rules-for-the-storage-trial — never silently narrow
+    // a byte budget to zero (unlimited) or a slot count to a smaller pool.
+    pub(crate) fn storage_limit(
+        &mut self,
+        args: &[CallArg],
+        owner: Ty,
+        pool: bool,
+        span: Span,
+        out: &mut Vec<IrStmt>,
+    ) -> PureExpr {
+        let u32_ty = Ty::Scalar(ScalarTy::U32);
+        if self.elab.k_imports {
+            if pool && !matches!(owner, Ty::Pool(_)) {
+                self.elab.err(
+                    "LSR0105",
+                    span,
+                    "pool_new needs a Pool[T] destination",
+                    None,
+                );
+            } else if !pool
+                && !matches!(
+                    owner,
+                    Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_)
+                )
+            {
+                self.elab.err(
+                    "LSR0105",
+                    span,
+                    "arena_new needs an Arena[T] destination",
+                    None,
+                );
+            }
+        }
+        let Some(arg) = args.first() else {
+            return PureExpr::Int(if pool { 64 } else { 0 }, u32_ty, span);
+        };
+        let value = self.lower_expr_to_pure(&arg.value, Some(u32_ty), out);
+        if !self.elab.k_imports {
+            return value;
+        }
+        if !matches!(arg.mode, None | Some(ParamMode::In)) {
+            self.elab.err(
+                "LSR0106",
+                arg.span,
+                "container size is an input",
+                None,
+            );
+        }
+        self.check_type_at(value, u32_ty, || {
+            if pool {
+                "pool capacity".into()
+            } else {
+                "arena byte budget".into()
+            }
+        })
     }
 
     pub(crate) fn check_type_at(
@@ -958,13 +1182,25 @@ impl<'a, 'b> FnElab<'a, 'b> {
             }
             if let Some(got_mode) = a.mode {
                 if got_mode != *emode {
+                    // @ref LLP 0043.008#existing-rule — K shares the type,
+                    // never the edit permission, with a preceding parameter.
+                    let advice = if self.elab.k_imports
+                        && *emode == ParamMode::In
+                        && got_mode == ParamMode::InOut
+                    {
+                        format!(
+                            "Pass `{en}` without edit. If it must be written, declare `edit {en}` in `{callee}`. Each parameter needs its own edit."
+                        )
+                    } else {
+                        format!("Pass parameter `{en}` using `{emode:?}` mode.")
+                    };
                     self.elab.err(
                         "LSR0107",
                         a.span,
                         format!(
                             "parameter mode mismatch for `{en}` of `{callee}`: passed `{got_mode:?}`, expected `{emode:?}`"
                         ),
-                        Some(&format!("Pass parameter `{en}` using `{emode:?}` mode.")),
+                        Some(&advice),
                     );
                 }
             }

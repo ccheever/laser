@@ -1,0 +1,220 @@
+// Record words 0..6: kind (absent/login/tombstone), revision, slot,
+// refresh turn, deadline representation, nanoseconds, cleanup mask.
+// 7..11: binding, issuer, subject, issuing client and refresh hash spans.
+const OA_MAX: u64=18446744073709551615
+
+fn oa_record_field(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if gr_eq(a: s,b: b"v"): return 0
+  if gr_eq(a: s,b: b"rev"): return 1
+  if gr_eq(a: s,b: b"slot"): return 2
+  if gr_eq(a: s,b: b"turn"): return 3
+  if gr_eq(a: s,b: b"expires_at"): return 4
+  if gr_eq(a: s,b: b"state"): return 5
+  if gr_eq(a: s,b: b"cleanup"): return 6
+  if gr_eq(a: s,b: b"access_secret"): return 7
+  if gr_eq(a: s,b: b"issuer"): return 8
+  if gr_eq(a: s,b: b"subject"): return 9
+  if gr_eq(a: s,b: b"client_id"): return 10
+  if gr_eq(a: s,b: b"refresh_hash"): return 11
+  return 12
+
+fn oa_duration(s: Slice[u8],ev: u32,edit st: Slice[u32],edit r: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  if ev==7: return true
+  var secs: u64=0
+  var nanos: u64=0
+  if ev==9:
+    secs=oa_number(st)
+    r[4]=1
+  else:
+    if ev!=3 and ev!=1: return false
+    var seen: u32=0
+    var buf: FixedArray[u8,8]=fixed_new()
+    while true:
+      var v=base_pull(s:,edit state: st)
+      var second=seen==1
+      if ev==3:
+        if v==4: break
+        if v!=5: return false
+        let n=oa_string(s:,at: st[3],edit dst: buf.as_mut_slice())
+        second=n==5 and gr_eq(a: buf.as_slice().take(5),b: b"nanos")
+        if not second and (n!=4 or not gr_eq(a: buf.as_slice().take(4),b: b"secs")): return false
+        v=base_pull(s:,edit state: st)
+      else if v==2:
+        break
+      if v!=9: return false
+      if second:
+        if (seen&2)!=0: return false
+        seen=seen|2
+        nanos=oa_number(st)
+        if nanos>4294967295: return false
+      else:
+        if (seen&1)!=0: return false
+        seen=seen|1
+        secs=oa_number(st)
+    if seen!=3: return false
+    r[4]=2
+  if secs>(OA_MAX-nanos)/1000000000: return false
+  r[5]=secs*1000000000+nanos
+  return true
+
+fn oa_cleanup_mask(s: Slice[u8],edit st: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  var mask: u64=0
+  while true:
+    let ev=base_pull(s:,edit state: st)
+    if ev==2: return mask
+    if ev!=9: return 4
+    let slot=oa_number(st)
+    if slot==0 and mask==0:
+      mask=1
+    else if slot==1 and mask<2:
+      mask+=2
+    else:
+      return 4
+  return 4
+
+// Untagged structs accept either named keys or positional fields.
+fn oa_position(pos: u32,tomb: bool) -> u32:
+  if pos==0: return 0
+  if tomb:
+    if pos==1: return 5
+    if pos==2: return 1
+    if pos==3: return 7
+    if pos==4: return 6
+    return 12
+  if pos==1: return 7
+  if pos==2: return 2
+  if pos==3: return 1
+  if pos==4: return 8
+  if pos==5: return 9
+  if pos==6: return 10
+  if pos==7: return 4
+  if pos==8: return 11
+  if pos==9: return 3
+  return 12
+
+fn oa_parse_record(s: Slice[u8],tomb: bool,edit r: Slice[u64],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var st: FixedArray[u32,135]=fixed_new()
+  let root=base_pull(s:,edit state: st.as_mut_slice())
+  if root!=3 and root!=1: return false
+  for i in 0..<12:
+    r[i]=0
+  var n: u32=0
+  var seen: u32=0
+  var pos: u32=0
+  while true:
+    var ev=base_pull(s:,edit state: st.as_mut_slice())
+    var field=oa_position(pos:,tomb:)
+    if root==3:
+      if ev==4: break
+      if ev!=5: return false
+      let len=oa_string(s:,at: st[3],edit dst: dst.tail_mut(n))
+      if len<0: return false
+      field=oa_record_field(dst.tail(n).take(as_u32(len)))
+      ev=base_pull(s:,edit state: st.as_mut_slice())
+    else:
+      if ev==2: break
+      pos+=1
+    if field>=12: return false
+    let bit=as_u32(1)<<field
+    if (seen&bit)!=0: return false
+    seen=seen|bit
+    if field<4:
+      if ev!=9: return false
+      r[field]=oa_number(st.as_slice())
+    else if field==4:
+      if not oa_duration(s:,ev:,edit st: st.as_mut_slice(),edit r:): return false
+    else if field==6:
+      if ev!=1: return false
+      r[6]=oa_cleanup_mask(s:,edit st: st.as_mut_slice())
+      if r[6]>3: return false
+    else:
+      if ev==7 and (field==10 or field==11): continue
+      if ev!=6: return false
+      let len=oa_string(s:,at: st[3],edit dst: dst.tail_mut(n))
+      if len<0: return false
+      if field==5:
+        if not gr_eq(a: dst.tail(n).take(as_u32(len)),b: b"signed_out"): return false
+      else:
+        r[field]=oa_span(p: n,n: as_u32(len))
+        n+=as_u32(len)
+  if base_pull(s:,edit state: st.as_mut_slice())!=0: return false
+  if r[0]!=1 or r[1]==0 or r[2]>1: return false
+  if sec_name(name: dst.tail(oa_at(r[7])).take(oa_len(r[7])),app: true)!=0: return false
+  if seen==227:
+    r[0]=2
+    return true
+  if (seen&96)!=0 or (seen&903)!=903 or oa_len(r[9])==0: return false
+  if root==1 and pos<9: return false
+  return true
+
+@export_abi
+pub fn oa_record(s: Slice[u8],edit r: Slice[u64],edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if r.len<12 or dst.len<s.len: return false
+  if oa_parse_record(s:,tomb: false,edit r:,edit dst:): return true
+  let start=base_skip_ws(s:,at: 0)
+  if start>=s.len or s[start]!=91: return false
+  return oa_parse_record(s:,tomb: true,edit r:,edit dst:)
+
+fn oa_digits(v: u64,p: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if p>dst.len: return gr_NONE
+  let n=base_digits(bits: v,is_signed: false,edit dst: dst.tail_mut(p))
+  if n<0: return gr_NONE
+  return p+as_u32(n)
+
+fn oa_quote(d: Slice[u8],x: u64,p: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if x==0: return gr_put(edit dst:,p:,s: b"null")
+  if p>dst.len: return gr_NONE
+  let n=base_quote(s: d.tail(oa_at(x)).take(oa_len(x)),edit dst: dst.tail_mut(p))
+  if n<0: return gr_NONE
+  return p+as_u32(n)
+
+@export_abi
+pub fn oa_encode(r: Slice[u64],d: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if r[0]==0: return 0
+  if r[0]==2:
+    var q=gr_put(edit dst:,p: 0,s: b"{\"v\":1,\"state\":\"signed_out\",\"rev\":")
+    q=oa_digits(v: r[1],p: q,edit dst:)
+    q=gr_put(edit dst:,p: q,s: b",\"access_secret\":")
+    q=oa_quote(d:,x: r[7],p: q,edit dst:)
+    q=gr_put(edit dst:,p: q,s: b",\"cleanup\":[")
+    if r[6]==1: q=gr_put(edit dst:,p: q,s: b"0")
+    if r[6]==2: q=gr_put(edit dst:,p: q,s: b"1")
+    if r[6]==3: q=gr_put(edit dst:,p: q,s: b"0,1")
+    return gr_put(edit dst:,p: q,s: b"]}")
+  var p=gr_put(edit dst:,p: 0,s: b"{\"v\":1,\"access_secret\":")
+  p=oa_quote(d:,x: r[7],p:,edit dst:)
+  p=gr_put(edit dst:,p:,s: b",\"slot\":")
+  p=oa_digits(v: r[2],p:,edit dst:)
+  p=gr_put(edit dst:,p:,s: b",\"rev\":")
+  p=oa_digits(v: r[1],p:,edit dst:)
+  p=gr_put(edit dst:,p:,s: b",\"issuer\":")
+  p=oa_quote(d:,x: r[8],p:,edit dst:)
+  p=gr_put(edit dst:,p:,s: b",\"subject\":")
+  p=oa_quote(d:,x: r[9],p:,edit dst:)
+  if r[10]!=0:
+    p=gr_put(edit dst:,p:,s: b",\"client_id\":")
+    p=oa_quote(d:,x: r[10],p:,edit dst:)
+  p=gr_put(edit dst:,p:,s: b",\"expires_at\":")
+  if r[4]==0:
+    p=gr_put(edit dst:,p:,s: b"null")
+  else:
+    if r[4]==2: p=gr_put(edit dst:,p:,s: b"{\"secs\":")
+    p=oa_digits(v: r[5]/1000000000,p:,edit dst:)
+    if r[4]==2:
+      p=gr_put(edit dst:,p:,s: b",\"nanos\":")
+      p=oa_digits(v: r[5]%1000000000,p:,edit dst:)
+      p=gr_put(edit dst:,p:,s: b"}")
+  p=gr_put(edit dst:,p:,s: b",\"refresh_hash\":")
+  p=oa_quote(d:,x: r[11],p:,edit dst:)
+  if r[3]!=0:
+    p=gr_put(edit dst:,p:,s: b",\"turn\":")
+    p=oa_digits(v: r[3],p:,edit dst:)
+  return gr_put(edit dst:,p:,s: b"}")

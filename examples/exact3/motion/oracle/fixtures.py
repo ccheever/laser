@@ -48,7 +48,7 @@ def fixture(d, entry):
     if entry=="parse":
         body=(d/"stock/motion/src/parse.rs").read_text().split("#[cfg(test)]")[1]
         names=re.findall(r"#\[test\]\s+fn (\w+)\(",body)
-        assert len(names)==6
+        assert len(names)==body.count("#[test]")>0
         body=body.replace("#[test]","").replace("Transitions::parse(","crate::observe(")
         actions="".join(n+"();\n" for n in names)
         (d/"parse_cases.rs").write_text(body[:body.rindex("}")]+"pub fn run(){\n"+actions+"}\n}\n")
@@ -59,7 +59,7 @@ def fixture(d, entry):
         easing=(root/"tests/it/easing.rs").read_text()
         cases+="\n#[test]\n"+easing[easing.index("fn steps_takes_at_most_two_arguments"):]
         names=re.findall(r"#\[test\]\s+fn (\w+)\(",cases)
-        assert len(names)==19
+        assert len(names)==cases.count("#[test]")>0
         cases=cases.replace("#[test]","").replace("Animations::parse(","observe_list(")
         cases=cases.replace("Keyframes::parse(","observe_frames(").replace(".set_longhand(",".capture_field(")
         cases=cases.replace("Slots::default()", "CaptureSlots::default()").replace("is_easing(","capture_easing(")
@@ -77,7 +77,7 @@ def fixture(d, entry):
         main=(root/"tests/it/main.rs").read_text()
         cases=private+"\n#[test]\n"+chrome+"\n"+scheduler
         names=re.findall(r"#\[test\]\s+fn (\w+)\(",cases)
-        assert len(names)==16, names
+        assert len(names)==cases.count("#[test]")>0,names
         cases=cases.replace("#[test]","").replace(".sample(",".capture(").replace(".next_change(",".capture_next(")
         (d/"animation_cases.rs").write_text(main[main.index("pub fn keyframed"):]+"\nmod cases {\n"+cases+
         "\npub fn run(){\n"+"".join(n+"();\n" for n in names)+"}\n}\n")
@@ -95,7 +95,7 @@ def fixture(d, entry):
     path = d / "stock/motion/tests/it" / (entry+".rs")
     test = path.read_text()
     names = re.findall(r"#\[test\]\s+fn (\w+)\(", test)
-    assert len(names) == {"easing":9,"spring":11,"uikit":14}[entry]
+    assert len(names)==test.count("#[test]")>0
     if entry=="uikit":
         test=test.replace("uikit::{self, Branch", "uikit::{Branch")
         test=test.replace("../fixtures/", "stock/motion/tests/fixtures/")

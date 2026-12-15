@@ -28,6 +28,14 @@ changes = {
     'tests/cow_paging_020.rs': ('liveness.lsrk oracle/entities/replay.lsrk oracle/ergonomics/wide.lsrk oracle/ergonomics/callbacks.lsrk',
         'Hot copy attribution, reset and restoration. Map forks, updates, retain, poison, set membership and EntityMap generation pruning. The full copy audit and Sim hash remain in Rust.'),
 }
+if 'gc_scratch_probe' in proof['3'].get('adapter_bypasses_refused', {}):
+    paths, notes = changes['src/scratch.rs']
+    changes['src/scratch.rs'] = (paths + ' scratch_search.lsrk',
+        notes.replace('Runtime slot metadata', 'Ordered type search, runtime slot metadata'))
+if 'scratch_diagnostics' in proof['2']:
+    paths, notes = changes['src/scratch.rs']
+    changes['src/scratch.rs'] = (paths + ' scratch_text.lsrk vendor/game/data/escape.lsrk',
+        notes.replace('scheduling and comparison', 'scheduling, comparison and mismatch formatting'))
 if proof['2'].get('transform_operations') == 360:
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths + ' transform.lsrk',
@@ -36,6 +44,10 @@ if proof['2'].get('guarded_transforms') == 293:
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths + ' transform_guard.lsrk guards.lsrk holds.lsrk',
         notes.replace('reads, replacements', 'reads, write guards, first-write marks, replacements'))
+if 'emission_requests' in proof['2']:
+    paths, notes = changes['src/world.rs']
+    changes['src/world.rs'] = (paths + ' emission.lsrk',
+        notes.replace('hook dispatch', 'message, cue and break admission, hook dispatch'))
 if proof['2'].get('fallback_rows') == 16380:
     changes['tests/dense.rs'] = ('oracle/fallback/replay.lsrk oracle/fallback/cost.lsrk',
         'Summing order and first divergence, four ticks of WorldPose reads and three copy and propagation cost cases. Readers, watch, checkpoint and poison remain Rust.')
@@ -60,6 +72,14 @@ if 'dense_checkpoints' in proof['2']:
     changes['tests/dense.rs'] = (paths + ' dense/checkpoints.lsrk oracle/checkpoints/replay.lsrk',
         notes.replace('Repeated save and restore remain Rust.',
                       'Retained checkpoints, restore and repeated hashes. Save round trips remain Rust.'))
+if 'dense_saves' in proof['2']:
+    paths, notes = changes['tests/dense.rs']
+    changes['tests/dense.rs'] = (paths + ' oracle/checkpoints/wire.lsrk',
+        notes.replace('Save round trips remain Rust.', 'K writes both save formats. Rust loads them.'))
+if 'dense_reloads' in proof['2']:
+    paths, notes = changes['tests/dense.rs']
+    changes['tests/dense.rs'] = (paths + ' oracle/checkpoints/load.lsrk vendor/game/store/base/page/table.lsrk vendor/game/store/base/page/decode.lsrk',
+        notes.replace('Rust loads them.', 'K reloads the captured columns and resumes the hashes. Rust owns generic game loading.'))
 if proof['2'].get('drift_bodies') == 1800:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' body_pages.lsrk oracle/drift/move.lsrk oracle/drift/replay.lsrk',
@@ -73,6 +93,16 @@ if replays.get('differences') == 1:
 for name in ('scratch', 'scratch_boundaries'):
     changes[f'tests/{name}.rs'] = ('oracle/proof/replay.lsrk',
         'Epochs, callback loans, unwind retry and proof history operations. Rust runs the histories and typed game. The upstream scratch ignore remains.')
+if 'computed_scratch_hashes' in proof['2']:
+    changes['tests/scratch.rs'] = ('oracle/proof/replay.lsrk oracle/proof/games.lsrk dense/digest.lsrk',
+        'K executes Example and Delay proof steps, recomputes all three hashes and checks keys. Rust supplies generic Sim operations. The exact attribution ignore remains.')
+if 'scratch_restore' in proof['2']:
+    paths, notes = changes['tests/scratch.rs']
+    changes['tests/scratch.rs'] = (paths + ' oracle/scratch_restore/replay.lsrk',
+        notes.replace('Rust supplies', 'K writes and loads Example and rewinds its checkpoint. Rust supplies'))
+if 'resource_refusals' in proof['2']:
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' resource_text.lsrk', notes + ' K formats access refusals.')
 for row in rows:
     path = row['rust_path']
     row['rung'] = '3' if path in proof['3']['files'] else '2'

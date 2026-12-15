@@ -1,0 +1,6 @@
+file	line	was	became	reason
+lead/state_path.lsrk	81	end==0	false	On parse failure end is zero. The following delimiter check also rejects because stop is at least one and the opening bracket or brace at s[0] cannot be a comma.
+lead/census.lsrk	137	cmp<0	cmp<=0	The equal key branch has already returned after merging the membership bits.
+lead/mirror.lsrk	108	size!=0	true	For a zero length span the loop copies bytes to themselves and shifts offsets and the used count by zero.
+lead/mirror.lsrk	285	kept<i	true	The stable compactor maintains kept<=i. On equality the extra eight writes copy the row to itself.
+lead/mirror.lsrk	61	c.error!=0	false	Same error, detail and position in Wasm because the cursor freezes on the first failure. The mutant scans the remaining count. The maximum-length truncation test rejected it under laser test (86 passed, 1 failed).

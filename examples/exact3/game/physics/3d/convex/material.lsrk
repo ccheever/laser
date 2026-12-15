@@ -1,0 +1,63 @@
+// Terrain supplies an open facet with both orientations and three side
+// planes. The facet borrows the same table layout as a sealed hull.
+record P3ConvexMaterial:
+	status: u32
+	frame: P3ConvexFrame
+
+fn p3_facet_table(a, b, c, normal: GMV3, edit s: Slice[u32]) -> u32:
+	facets fuel
+	if s.len<65: return 8
+	s[0]=3
+	s[1]=5
+	s[2]=12
+	s[3]=3
+	let lo=p3_mesh_min(a: p3_mesh_min(a:, b:), b: c)
+	let hi=p3_mesh_max(a: p3_mesh_max(a:, b:), b: c)
+	let h=p3_convex_store(edit dst: s, at: 4, v: lo)
+	let top=p3_convex_store(edit dst: s, at: h, v: gm_v3_add(a: hi, b: gm_v3_zero()))
+	s[top]=0x7f800000
+	let i=p3_convex_store(edit dst: s, at: 11, v: a)
+	let j=p3_convex_store(edit dst: s, at: i, v: b)
+	let first=p3_convex_store(edit dst: s, at: j, v: c)
+	s[first]=0
+	s[first+1]=3
+	s[first+2]=6
+	let front=p3_convex_store(edit dst: s, at: 38, v: normal)
+	let side=p3_convex_store(edit dst: s, at: front, v: gm_v3_neg(normal))
+	for k in 0..<3:
+		let next=(k+1)%3
+		s[23+k]=8+2*k
+		s[26+k]=k
+		s[29+k]=2-k
+		s[32+2*k]=k
+		s[33+2*k]=next
+		let d=gm_v3_sub(a: p3_hull_point(s:, id: next), b: p3_hull_point(s:, id: k))
+		let axis=gm_v3_unit(gm_cross(a: d, b: normal))
+		let end=p3_convex_store(edit dst: s, at: side+3*k, v: axis)
+		s[53+4*k]=k
+		s[54+4*k]=next
+		s[55+4*k]=0
+		s[56+4*k]=1
+	return 0
+
+// Inbound tags follow the source alternatives Box, Line and Facet.
+@export_abi
+pub fn p3_source_material(tag: u32, a, b, c: GMV3, edit store: Slice[u32]) -> P3ConvexMaterial:
+	facets fuel
+	let zero=gm_v3_zero()
+	var frame=P3ConvexFrame(tag: 2, radius: 0.0, half: zero, centre: zero, x: gm_v3_x(), y: gm_v3_y(), z: gm_v3_z())
+	if tag==0:
+		let half=gm_v3_scale(a: gm_v3_sub(a: b, b: a), k: 0.5)
+		if not gm_finite3(half): return P3ConvexMaterial(status: 2, frame:)
+		if half.x<=0.0 or half.y<=0.0 or half.z<=0.0: return P3ConvexMaterial(status: 3, frame:)
+		let centre=gm_v3_scale(a: gm_v3_add(a: b, b: a), k: 0.5)
+		if not gm_finite3(centre): return P3ConvexMaterial(status: 2, frame:)
+		frame.half=half
+		frame.centre=centre
+		return P3ConvexMaterial(status: 0, frame:)
+	if tag!=2: return P3ConvexMaterial(status: 1, frame:)
+	let n=p3_mesh_normal(a:, b:, c:)
+	if gm_v3_eq(a: n, b: zero): return P3ConvexMaterial(status: 4, frame:)
+	frame.tag=3
+	let status=p3_facet_table(a:, b:, c:, normal: n, edit s: store)
+	return P3ConvexMaterial(status:, frame:)

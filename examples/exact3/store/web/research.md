@@ -550,3 +550,154 @@ All 79 cases passed on the three arms and Wasm and all 21 changes
 were refused. The ordinary suites passed 347, three and 106 cases.
 See scratch/zprobe1.log, zmut1.log and zabi1.log. The earlier
 scratch/extraV.log passed 28 further scheduled cases in 456.92 s.
+
+## Cleaning and sliced merges
+
+[observed] Calling tail directly on a byte literal in a generated
+test gave LSR0107 in scratch/qprobe1.log. Named slice loans
+compiled. The first 79 cleaning inputs did not distinguish the
+absolute limit from the dead-byte ratio. A file with 1,000 used
+and 750 live bytes under a seal of 100 refused cleanOver. See
+scratch/qmut1.log and qmut2.log. The resulting 103 cases passed
+on three arms and Wasm, the 20 mutants failed, and the normal
+Cargo run passed 347, three and 106 cases in scratch/qabi1.log.
+
+[observed] The 54 scheduled cases from churn, emptied, jobs and
+owed passed in 251.45 s in scratch/extraZ.log. Six were also in
+earlier runs. Together scratch/web/extended.log, extraV.log and
+extraZ.log cover all 100 distinct ignored web cases. This is a
+union of runs on successive overlays. The repeatable check now
+requires a single run of all 100 on the same overlay.
+
+## Write queue and movement
+
+[observed] The original 69 vectors passed with two surviving
+mutations. Omitting the completed part length from the next
+admission and granting the light allowance to a bulk commit
+were both missed. A 15-byte value followed by ten bytes of part
+and another ten-byte value crosses the 30-byte stop. A file of
+20 MiB referencing 1 MiB distinguishes the slack for the two
+commit classes. These cases brought the focused set to 72,
+passing all arms and Wasm and rejecting all 33 changes. See
+scratch/rprobe1.log, rprobe2.log, rmut1.log and rmut2.log.
+
+[observed] The integrated movement overlay passed 347, three and
+106 ordinary cases and ignored 141, including the scheduled host
+tests in a separate run. Native Lean approved 3,224 sites of
+5,254. The aggregate inventory at this step maps all 97 files,
+with eight complete sources, 28 partial sources and 61 test
+files including seven helper modules. This is coverage of
+paths through K. It does not show replacement of the crate.
+
+## First evidence for the entire inventory
+
+[observed] On compiler 2f0700f0 the joined run at 7bd37458 passed
+2,986 vectors on the three arms and Wasm and rejected 736 mutations.
+Native and Wasm Lean each approved 3,224 sites with 2,030 residual.
+The ordinary Cargo run passed 347 store, three allocation and 106
+host cases. The separate scheduled run passed all 100 ignored store
+cases in 763.61 s. With observation enabled, the ordinary suites
+passed 348, three and 106. The 41 host cases ignored by default
+were outside this gate. Per-file evidence identifies the cases,
+including the observation-only test and consumers of seven fixtures.
+Of the 97 files at rung 3, 28 still have Rust implementation work.
+
+## Staging, page pins and independent controls
+
+[observed] The reference failed at budget.rs:97 on a repeated leaf
+reference in the private job recorder. The first page used file 9,
+offset 4096 and 4,160 bytes of credit. The second matched a pin.
+Popping the stack required a mutable borrow inside the lifetime of
+the immutable lookup. The result was `RefCell already borrowed`.
+This establishes a failure on the constructed state. It leaves open
+whether normal publication can produce that state. The recorder
+checks the diagnostic, pin count, pending count and top reference.
+The adapter preserves earlier checksum and level errors.
+
+[observed] A loop in test_sw_jobpin_21 failed the Wasm Lean cutpoint
+check on line 8670. Extracting sw_test_job_pages retained the same
+trace and passed. See scratch/sprobe3.log and sprobe4.log. Sorted
+page insertion would shift the preceding entries for each descending
+key. The replacement uses collision chains with stable handles and
+geometric growth. The recorder deliberately puts distinct pages in
+one bucket. A broken chain and a broken rehash both fail. The final
+focused run passed 289 cases and rejected 27 mutations in
+scratch/sprobe6.log and smut4.log.
+
+[observed] A separate scheduled host run passed 41 cases in 1,279.24 s
+in scratch/extraHost.log. It used the preceding overlay. The joined
+gate now discovers the scheduled inventory in both ordinary suites.
+The isolated negative control in scratch/sunit2.log made the native
+checksum parity case fail after 347 ordinary library tests passed.
+A million generated codec trials passed in scratch/sgen1.log.
+This optimized native pass covers more byte combinations than the
+fixed replay and does not run on the other targets.
+
+## Profiling, batch requests and inventory
+
+[observed] The clock and write recorder passed 29 focused trials
+and refused 31 mutations. The Rust projection of 67 jobs under
+the deterministic clock agreed, including driver ordering,
+published sizes, per-cause totals and row callback counts. The
+first batch recorder triggered LSR0102 for duplicate names
+test_sw_requests_0 through test_sw_requests_11. The requests
+suite already belonged to the directory. Using pointbatch gave
+198 passing trials and 12 rejected seeds. Seven opening traces
+with different host layouts rejected six more. See scratch/tprobe1,
+tmut1, tchecks1, treadprobe1, treadprobe2, treadmut2, tretireprobe1
+and tretiremut1 logs. No implementation fallback was needed.
+
+[observed] The integrated version in scratch/tabi1.log approved
+3,424 of 5,567 sites on both targets and passed the ordinary and
+observation-enabled Cargo runs with 456 and 457 cases respectively.
+The scheduled suites and the joined replay are separate gates.
+
+## Block charges, list placement and appends
+
+[observed] The block cache replay passed 69 cases and refused 19
+new mutations. Charges use the Rust ABI's slot widths supplied by
+the host. These logical charges do not measure actual resident
+memory. The hash table retains capacity after eviction.
+
+[observed] The overflow cases compare files listed by the actual
+publication, membership probes, callback order, page reuse and
+the boundary at a quarter leaf. They include 600-file reads and
+a tree with a correct checksum and incorrect child separator.
+The first 56 cases rejected 24 mutations. The additional four
+separator and six live-byte cases rejected two more.
+
+[observed] The first 31 append cases missed changing the fresh
+file predicate from at most 4,096 to less than 4,096. A 5,000-byte
+append at 4,096 under a seal at 8,192 distinguishes the cases.
+All four spare combinations reject the change. The revised 35
+append traces and ten extra list cases passed all three arms.
+See scratch/uprobe1, umut1, mprobe1, mmut1, nprobe1, nmut1, nprobe2
+and nmut2 logs. Native and Wasm verification approved 3,583 sites
+of 5,794. Cargo check passed against both observed and ordinary
+test targets in scratch/nabi1.log. The full replay runs separately.
+
+[observed] The first full join at 5c6f9068 stopped before the
+compiler with `AssertionError: ['sw_test_members']`. The two
+recorders for part planning and file-list membership had given
+their helpers the same name. The list helper is now named
+sw_test_list_members. Both recorders stay in the join.
+
+## Combined scheduled suites
+
+[observed] The 172df6c3 scratch copy passed the full scheduled run
+of both packages for the first time in one command. The 100 store
+cases took 396.69 s and the 41 dependent host cases took 724.63 s.
+The profiling run passed 348 store cases, three allocation tests
+and 106 host cases. The ordinary run passed 347, three and 106.
+The extra observed test checks the processor checksum span.
+The trace is in scratch/seventeenthjoin.log and scratch/web-check.
+This copy passed 3,058 three-arm and Wasm cases and one million
+generated inputs, with 763 mutations rejected and 3,315 of 5,404
+sites approved on each target. Its proof stays in scratch/latest
+because the checkout subsequently added more K sources.
+
+[observed] After the helper rename the 5fbd3e78 join passed
+3,202 cases on each arm and Wasm and rejected all 864 changes.
+The ordinary Cargo cases passed. The skipped-K control made the
+checksum case fail as intended. Scheduled and profiling results
+for this version are tracked independently.

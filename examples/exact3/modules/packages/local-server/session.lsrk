@@ -10,6 +10,7 @@ pub fn ls_lookup(ids: Slice[u64], id: u64) -> u32:
 @export_abi
 pub fn ls_table(edit ids: Slice[u64], op: u32, id: u64) -> u32:
 	facets fuel
+	if ids.len==0 or ids[0]>=as_u64(ids.len): return 0
 	let count=as_u32(ids[0])
 	let at=ls_lookup(ids: ids.take(count+1), id:)
 	if op==0: return at
@@ -29,6 +30,7 @@ pub fn ls_table(edit ids: Slice[u64], op: u32, id: u64) -> u32:
 @export_abi
 pub fn ls_session(edit session: Slice[u64], op: u32, tcp, unix_count: u64) -> u64:
 	if op==0: return session[0]
+	if (op==1 or op==4) and session[1]==18446744073709551615: return 0
 	if op==1:
 		if session[0]!=0: return 0
 		session[1]+=1
@@ -83,8 +85,38 @@ pub fn ls_reduce(operation, host: Slice[u8], id, port: u64, edit result: Slice[u
 	let family=ls_family(ls_host(host))
 	if family==0: return 3
 	var chosen=port
-	if chosen==0: chosen=40000+%id
+	if chosen==0:
+		if id>18446744073709511615: return 4
+		chosen=40000+id
+	if id==18446744073709551615: return 5
 	result[0]=as_u64(family)
 	result[1]=chosen&65535
-	result[2]=id+%1
+	result[2]=id+1
 	return 1
+
+// The owner consumes both tables on close. An unlink error is ignored
+// after the Unix handle has gone, as it is during destroy.
+@export_abi
+pub fn ls_close(phase: u32, unix, tcp_removed, unix_removed: bool) -> u32:
+	if phase==0: return 1
+	if phase==1 and unix: return 2
+	if phase==2 and unix_removed: return 3
+	if tcp_removed or unix_removed: return 4
+	return 5
+
+// The caller's FnOnce is an open effect. Only a successful parse yields
+// request 1. Completion consumes that capability before emitting any part
+// of the response. Columns are phase and next header index.
+@export_abi
+pub fn ls_serve(edit state: Slice[u64], headers: u64, failed: bool) -> u32:
+	let p=state[0]
+	if p>=6: return 0
+	var next=p+1
+	if failed: next=7
+	else if p==2 or p==3:
+		next=4
+		if state[1]<headers:
+			state[1]+=1
+			next=3
+	state[0]=next
+	return as_u32(next)

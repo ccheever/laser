@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+encode.lsrk	16	1	kind==14	true	refused	15	if kind==14:
+encode.lsrk	17	1	a>text.len or b>text.len-a	true	refused	16	if a>text.len or b>text.len-a: return -1
+encode.lsrk	17	1	a>text.len or b>text.len-a	false	refused	16	if a>text.len or b>text.len-a: return -1
+encode.lsrk	17	1	>	>=	refused	17	if a>text.len or b>text.len-a: return -1
+encode.lsrk	22	1	and	or	refused	13	if kind!=7 and kind!=8 and kind!=9: return -1
+encode.lsrk	22	1	!=	==	refused	13	if kind!=7 and kind!=8 and kind!=9: return -1
+encode.lsrk	22	1	!=	==	refused	13	if kind!=7 and kind!=8 and kind!=9: return -1
+encode.lsrk	22	1	and	or	refused	15	if kind!=7 and kind!=8 and kind!=9: return -1
+encode.lsrk	23	1	>	>=	refused	14	if kind==9 and (a>1 or b!=0): return -1
+encode.lsrk	23	1	or	and	refused	16	if kind==9 and (a>1 or b!=0): return -1
+encode.lsrk	29	1	<	<=	SURVIVED	13	if size<0: return -1
+encode.lsrk	29	1	size<0	false	SURVIVED	15	if size<0: return -1
+encode.lsrk	29	1	size<0	true	refused	16	if size<0: return -1
+encode.lsrk	38	1	or	and	refused	17	if start>=end or end>source.len: return -1
+encode.lsrk	41	1	next<0 or next>4294967295	true	refused	13	if next<0 or next>4294967295: return -1
+encode.lsrk	41	1	or	and	refused	12	if next<0 or next>4294967295: return -1
+encode.lsrk	41	1	>	>=	SURVIVED	13	if next<0 or next>4294967295: return -1
+encode.lsrk	41	1	next<0 or next>4294967295	false	refused	15	if next<0 or next>4294967295: return -1
+encode.lsrk	41	1	<	<=	SURVIVED	17	if next<0 or next>4294967295: return -1
+encode.lsrk	47	1	s.len==0	false	refused	15	if s.len==0: return false
+encode.lsrk	47	1	s.len==0	true	refused	16	if s.len==0: return false
+encode.lsrk	48	1	<	<=	refused	1	for j in 0..<s.len:
+encode.lsrk	50	1	>=	>	refused	13	if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): return false
+encode.lsrk	50	1	and	or	refused	14	if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): return false
+encode.lsrk	50	1	<=	<	refused	17	if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): return false
+encode.lsrk	50	1	>=	>	refused	17	if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): return false
+encode.lsrk	50	1	c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122)	true	refused	18	if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): return false
+encode.lsrk	50	1	and	or	refused	16	if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122): return false
+encode.lsrk	51	1	true	false	refused	16	return true
+encode.lsrk	57	1	==	!=	refused	13	if not be_key(s: key) or fields.len==0: return -1
+encode.lsrk	57	1	not be_key(s: key) or fields.len==0	true	refused	15	if not be_key(s: key) or fields.len==0: return -1
+encode.lsrk	57	1	not	(removed)	refused	16	if not be_key(s: key) or fields.len==0: return -1
+encode.lsrk	58	1	==	!=	refused	18	if data.len==0:
+encode.lsrk	63	1	p<data.len	false	refused	17	while p<data.len:
+encode.lsrk	64	1	p!=0	true	refused	15	if p!=0: i=base_toml_write(edit dst:, at: i, src: b"\n")
+encode.lsrk	70	1	data.len-p<2	true	refused	16	if data.len-p<2: return -1
+encode.lsrk	74	1	f<fields.len and fields[f]!=0	false	refused	13	while f<fields.len and fields[f]!=0: f+=1
+encode.lsrk	81	1	next<0 or next>4294967295	false	refused	17	if next<0 or next>4294967295: return -1
+encode.lsrk	81	1	<	<=	SURVIVED	17	if next<0 or next>4294967295: return -1
+encode.lsrk	81	1	>	>=	SURVIVED	16	if next<0 or next>4294967295: return -1

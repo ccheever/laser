@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/build.rs,936,build,partial,2,generate.lsrk codec.lsrk validate.lsrk descriptors.lsrk constants.lsrk typed.lsrk emit.lsrk vocab.lsrk rust.lsrk runtime.lsrk,K reads and generates from bytes. The Rust build bridge deserializes declarations and dispatches companion generators.
-plan/build/digest.rs,74,src,partial,2,digest.lsrk cursor.lsrk json.lsrk hash.lsrk,K selects and hashes. Rust serializes Value and constructs the single-table input envelope at integration.
+plan/build.rs,936,build,partial,2,generate.lsrk codec.lsrk validate.lsrk descriptors.lsrk constants.lsrk typed.lsrk emit.lsrk vocab.lsrk rust.lsrk runtime.lsrk,K validates intact declarations and emits source. Rust reads and writes files and uses serde for Schema Table Field Opcode and StdlibEntry before dispatching companion generators.
+plan/build/digest.rs,74,src,partial,2,digest.lsrk cursor.lsrk json.lsrk hash.lsrk,K parses raw JSON through base 006 with the serde source depth limit and hashes constructed Values using caller storage. Rust serializes Value and builds the single-table envelope.
 plan/build/rows.rs,138,src,partial,2,wire.lsrk rows.lsrk typed.lsrk rust.lsrk,K arena storage and edits run at rung 2. Rust owns Vec<R> and mutable loans at integration. K checks bounds and decodes borrowed rows and steps cursors.
 plan/tests/digest.rs,116,test,replayed,2,oracle/harvest.rs oracle/digest_test.lsrk oracle/metadata_test.lsrk,All five cases replayed against K. Unchanged Cargo suite also runs through the mixed adapter.

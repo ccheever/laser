@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 source oracle/env.sh
+python3 oracle/base.py | tee "$S/base.log"
 printf '%s\n' "${K_PIN:-${LASER_PIN:?}}" > "$S/compiler-pin"
 rustc --version > "$S/rust-version"
 source oracle/build.sh
@@ -25,6 +26,7 @@ python3 oracle/replay.py text number quadratic rem lists record bounds wire call
 "$LASER" test "$S/replay.lsrk" --target=native64 2>&1 | tee "$S/replay.log"
 cp "$S/counts.json" "$S/replayed.json"
 python3 -u oracle/mutate.py | tee "$S/fault.log"
+python3 oracle/guards.py | tee "$S/guards.log"
 source oracle/adapter/control.sh
 source oracle/adapter/run.sh
 python3 oracle/evidence.py

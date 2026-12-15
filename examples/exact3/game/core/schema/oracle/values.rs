@@ -45,7 +45,14 @@ fn error(e: &DecodeError) -> String {
     }
 }
 
-fn emit(shape: Shape, src: &[u8], count: u32, store: bool, result: Result<Vec<u8>, &DecodeError>) {
+fn emit(
+    shape: Shape,
+    src: &[u8],
+    count: u32,
+    store: bool,
+    payload: u64,
+    result: Result<Vec<u8>, &DecodeError>,
+) {
     let mut w = data::Writer::new();
     shape.encode(&mut w);
     let mut caps = vec![];
@@ -60,7 +67,7 @@ fn emit(shape: Shape, src: &[u8], count: u32, store: bool, result: Result<Vec<u8
         Err(e) => format!("{} -", error(e)),
     };
     record(format!(
-        "rows {} {caps} {count} {} {store} {answer}",
+        "rows {} {caps} {count} {} {store} {payload} {answer}",
         hex(w.as_bytes()),
         hex(src)
     ));
@@ -74,7 +81,7 @@ fn observe<T: Data>(src: &[u8]) -> Result<T, DecodeError> {
     } else {
         T::shape()
     };
-    emit(shape, src, 1, false, value.as_ref().map(data::encode));
+    emit(shape, src, 1, false, 0, value.as_ref().map(data::encode));
     value
 }
 
@@ -91,6 +98,7 @@ fn rows(reg: &Registration, id: u64, n: u32, bytes: &[u8]) {
         bytes,
         n,
         true,
+        (reg.saved_column(id).unwrap().0.kind)(64).page_bytes(),
         result.as_ref().map(|_| w.as_bytes().to_vec()),
     );
 }

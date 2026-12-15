@@ -1,0 +1,16 @@
+from "gm_surfaces.lsrk" import gm_surfaces_present, gm_surfaces_acquire, gm_surfaces_claim, gm_surfaces_extent, gm_surfaces_visible, gm_surfaces_unseen
+fn gm_test_acquire(same, seeded, hosted: bool, w, h: u64, n, code, next: u32) -> bool:
+	var misses: FixedArray[u32, 1]=fixed_new()
+	misses[0]=n
+	let r=gm_surfaces_acquire(same:, seeded:, hosted:, w:, h:, width: 4, height: 3, edit misses: misses.as_mut_slice())
+	return r==code and misses[0]==next
+
+fn gm_test_claim(count: u64, exclusive, host, main: bool, code: u32, n: u64, e: bool, left: u64, busy: bool) -> bool:
+	var state: FixedArray[u64, 2]=fixed_new()
+	state[0]=count
+	if exclusive: state[1]=1
+	let r=gm_surfaces_claim(edit state: state.as_mut_slice(), host:, main:, release: false)
+	if state[1]>1 or r!=code or n!=state[0] or e!=(state[1]!=0): return false
+	if r==0:
+		if gm_surfaces_claim(edit state: state.as_mut_slice(), host:, main:, release: true)!=0: return false
+	return left==state[0] and busy==(state[1]!=0)

@@ -13,3 +13,4 @@ wire.lsrk	117	i<3	true	The cursor belongs to id_read and the input only grows by
 store.lsrk	29	<	<=	The comparison is reached only for unequal kinds. Strict and inclusive ordering then agree.
 store.lsrk	38	kind<=2	true	For kinds 3 and above id_earlier returns false at every row. Scanning to the end therefore selects the same append offset as skipping the loop.
 redirect.lsrk	304	<	<=	For the first comparison only, port+1<end already implies port<end within the 16 KiB bound. The second comparison is necessary and the empty port case checks it.
+protocol.lsrk	169	<	<=	For status[3]<192 the only extra byte would be 0xC0. The UTF-8 guard in id_respond rejects that byte before dispatch. The separate length comparison is covered by three-byte statuses.

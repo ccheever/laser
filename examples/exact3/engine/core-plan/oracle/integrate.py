@@ -7,6 +7,7 @@ import re
 import shutil
 import shlex
 import subprocess
+import regions
 
 
 def overlay(rust, dest, target):
@@ -29,6 +30,7 @@ def overlay(rust, dest, target):
         (dest / module.parent / name).unlink()
     from session.oracle.adapter.overlay import install
     install(dest / "engine/core-plan")
+    regions.install(dest)
     build = dest / "engine/core-plan/build.rs"
     source = build.read_text()
     assert source.count("fn main() {") == 1
@@ -54,6 +56,8 @@ def adapted_session(work, dest, env, records):
     commands = []
 
     def run(rung, *cmd, cwd=build):
+        if cmd[0] == "rustc":
+            cmd = (*cmd, "-Ldependency=" + str(Path(env["REGIONS_RLIB"]).parent))
         proc = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, text=True)
         label = shlex.join(list(map(str, cmd)))
@@ -76,8 +80,9 @@ def adapted_session(work, dest, env, records):
     item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
     # Unknown ids, bad arity and nonfinite parameters fail before evaluation.
     # Division by zero and overflow still send their intents to settlement.
-    if len(calls) != 17 or item["numeric_stores"] != 30:
-        raise RuntimeError("expected seventeen numeric actions and thirty stores in K")
+    # The live timer increments its key in one additional numeric action.
+    if len(calls) != 18 or item["numeric_stores"] != 31:
+        raise RuntimeError(f"expected eighteen numeric actions and thirty-one stores in K, got {calls}")
     batches = re.findall(r"^K journal (\d+) lines (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item["journal_batches"] = [[int(before), int(after)] for before, after in batches]
     # The refused turn and empty batch do not submit any lines.
@@ -126,6 +131,20 @@ def adapted_session(work, dest, env, records):
     requested = [line.split("\t") for line in expected.splitlines() if line.startswith("root_names\t33\t")]
     wanted = [(str(len(row[3].split(","))), row[6]) for row in requested]
     wanted.extend(("6", str(i)) for _ in lookups for i in range(6))
+    resources = [line.split("\t") for line in expected.splitlines() if line.startswith("resource")]
+    resource_names = [row for row in resources if row[1] == "33"]
+    wanted.extend((str(len(row[3].split(","))), row[6]) for row in resource_names)
+    log = (work / "adapted-session.log").read_text()
+    views = re.findall(r"^K resource (\d+) decision (\d+)$", log, re.M)
+    decisions = [((row[4].split(",") + ["0"])[2], row[6]) for row in resources if row[1] == "51"]
+    failures = re.findall(r"^K failure ([01,]+) target (\d+)$", log, re.M)
+    targets = [(row[4], row[6]) for row in resources if row[1] == "52"]
+    if not resource_names or not decisions or views != decisions:
+        raise RuntimeError(f"resource lookups or settlement decisions differ {views}")
+    if not targets or failures != targets:
+        raise RuntimeError(f"resource failure targets differ {failures}")
+    item.update(resource_queries=len(resource_names), resource_decisions=len(decisions),
+                failure_targets=len(targets))
     item["named_lookups"] = len(names)
     if len(requested) != 16 or names != wanted:
         raise RuntimeError(f"unexpected K name lookups {len(names)}, first calls {names[:16]}")
@@ -135,6 +154,23 @@ def adapted_session(work, dest, env, records):
                  if line.startswith("change_key\t38\t")]
     if len(inherited) != 12 or item["timer_views"] != [[6, 5], [6, 6]] + inherited:
         raise RuntimeError(f"unexpected K timer snapshots {item['timer_views']}")
+    deadlines = re.findall(r"^K reschedule (\d+) deadline (\d+)$", log, re.M)
+    due = [tuple(row[6].split(",")) for row in (line.split("\t") for line in expected.splitlines())
+           if row[1] == "53"]
+    if not due or deadlines != due:
+        raise RuntimeError(f"unexpected K completion decisions {deadlines}")
+    item.update(live_completions=len(deadlines))
+    requests = [line.split("\t") for line in expected.splitlines() if line.startswith("site_")]
+    wanted = [(r[4].split(",")[0], r[6]) for r in requests if r[1] == "54"]
+    roles = [tuple(r[6].split(",")) for r in requests if r[1] == "55"]
+    handlers = [(r[4].split(",")[3], r[6]) for r in requests if r[1] == "56"]
+    if not wanted or re.findall(r"^K site (\d+) result (\d+)$", log, re.M) != wanted:
+        raise RuntimeError("site lookup calls differ from Rust")
+    if not roles or re.findall(r"^K role (\d+) shown (\d+)$", log, re.M) != roles:
+        raise RuntimeError("role calls differ from Rust")
+    if not handlers or re.findall(r"^K handler (\d+) result (\d+)$", log, re.M) != handlers:
+        raise RuntimeError("handler calls differ from Rust")
+    item.update(site_lookups=len(wanted), role_queries=len(roles), handler_queries=len(handlers))
     sites = re.findall(r"^K write site (\d+) present (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     requested = []
     for line in expected.splitlines():
@@ -147,6 +183,13 @@ def adapted_session(work, dest, env, records):
     if len(requested) != 98 or sites != requested:
         raise RuntimeError(f"unexpected K write-site reads {len(sites)}, first calls {sites[:8]}")
     log = (work / "adapted-session.log").read_text()
+    views = re.findall(r"^K journal view (\d+) words (\d+)$", log, re.M)
+    widths = {int(line.split("\t")[-1]) for line in expected.splitlines()
+              if line.split("\t")[1] == "50" and "," not in line.split("\t")[-1]}
+    observed = {int(size) for _, size in views}
+    item.update(journal_views=len(views), journal_word_counts=sorted(observed))
+    if not widths or observed - {0} != widths - {0}:
+        raise RuntimeError(f"journal views {observed} differ from stock {widths}")
     dialogs = re.findall(r"^K dialog (\w+) (\d+)$", log, re.M)
     resets = re.findall(r"^K reset (\d+) (\d+) (\d+)$", log, re.M)
     want_dialogs, want_resets = [], []
@@ -183,6 +226,7 @@ def integrated(work, rust, target, records):
         env["INDEX_ABI"] = str(work / "abi")
         if mode == "overlay":
             env["CARGO_TARGET_DIR"] = str(target / "cp_integration")
+            regions.configure(env, work / "regions_abi")
         census = work / (mode + ".tsv")
         env["EXACT_CORE_PLAN_CENSUS_OUTPUT"] = str(census)
         for package in ["exact-core-plan", "exact-core-cost"]:

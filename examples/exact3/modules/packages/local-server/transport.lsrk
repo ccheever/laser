@@ -47,7 +47,8 @@ pub fn ls_read(phase, err: u32, oauth, stopping, expired: bool, used, got: u32, 
 		if err!=0: return 10
 		if used==0: return 7
 		return 8
-	if used+got>ls_limits(0): return 9
+	if used>ls_limits(0) or got>ls_limits(0)-used: return 9
+	if used+got>data.len: return 9
 	var start: u32=0
 	if used>3: start=used-3
 	if base_find(s: data.take(used+got), needle: b"\r\n\r\n", start:)>=0: return 3
@@ -105,3 +106,37 @@ pub fn ls_outcome(read, decision: u32, sent: bool) -> u32:
 	if decision!=0: return decision
 	if not sent: return 9
 	return 0
+
+// The worker takes exactly one transition for each completed effect.
+// Read completion requests evaluation (1), then a channel send (2).
+// Refusals skip the send. A shutdown skips the wire entirely.
+@export_abi
+pub fn ls_capture(phase, read, decision: u32) -> u32:
+	if phase==0:
+		if read==5: return 0
+		if read==3: return 1
+		return 3
+	if phase==1 and decision==0: return 2
+	if phase==3: return 0
+	return 3
+
+// Host presents the Debug spelling of a borrowed Rust string. All
+// message selection, numeric conversion and surrounding text live here.
+@export_abi
+pub fn ls_callback_text(tag: u32, quoted: Slice[u8], value: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if tag==4:
+		let start=ls_put(edit dst:, at: 0, data: b"redirect URI may reach ")
+		let mid=ls_dec(edit dst:, at: start, n: value)
+		let end=ls_put(edit dst:, at: mid, data: b" bytes; the bound is ")
+		return ls_dec(edit dst:, at: end, n: as_u64(ls_limits(2)))
+	if tag==6: return ls_put(edit dst:, at: 0, data: b"OAuth expected_state nonce must not be empty")
+	if tag==7: return ls_put(edit dst:, at: 0, data: b"timed out waiting for OAuth callback")
+	if tag==8:
+		let start=ls_put(edit dst:, at: 0, data: b"exact-local-server-")
+		return ls_dec(edit dst:, at: start, n: value)
+	let start=ls_put(edit dst:, at: 0, data: b"callback path ")
+	let end=ls_put(edit dst:, at: start, data: quoted)
+	if tag==1: return ls_put(edit dst:, at: end, data: b" must begin with '/'")
+	if tag==2: return ls_put(edit dst:, at: end, data: b" must not contain '..' segments")
+	return ls_put(edit dst:, at: end, data: b" holds a character outside RFC 3986 path characters")

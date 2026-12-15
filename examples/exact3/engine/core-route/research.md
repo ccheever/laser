@@ -177,3 +177,24 @@ ranged from −11.21% to +9.26% between quartiles. The 1,128-byte
 projection, 19,048-byte loan and 224-byte canonicalization frame
 remain. The control variability and unmeasured integrated path rule
 out a parity claim. Keep Rust.
+
+## Independent audit rerun on 2f0700f0
+
+[observed] The original projection reused table indices after edits.
+Keeping declaration bounds in two header words lets K bind the name
+against the original rows even after a swap. Constructing the filtered
+list before the raw fallback fixes plans whose targets are all absent.
+Seven mismatches in the new vectors preceded those fixes. All 84 vectors
+and private cases passed, with 99 tests per backend. Lean approved
+3,794 sites with 639 residual per target. The supplemental comparison
+covered nine million public calls and every Unicode scalar for whitespace.
+See AUDIT-RESPONSE.md for the live-table and mutation results.
+
+[observed] For the strict URL in 15 paired rounds, the Rust median was
+2,358.90 ns and K took 2,176.33 ns. The median paired change was −7.90%
+with inclusive quartiles −17.11% and +1.57%. Rust repeat quartiles were
+−15.48% and +1.96%. The existing 1,128-byte plan projection and
+19,048-byte loan now accompany a 288-byte canonicalization frame.
+The integrated cache retains its region, and the probe does not time
+editable-table projection. Keep Rust pending integrated comparison and
+profiling. The two-word change requires no language extension.

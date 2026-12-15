@@ -3,14 +3,36 @@ use std::{fs, path::PathBuf, process::Command};
 
 #[path = "outcomes/edits.rs"]
 mod edits;
+#[path = "outcomes/answers.rs"]
+mod answers;
+#[path = "outcomes/bundled.rs"]
+mod bundled;
+#[path = "outcomes/loans.rs"]
+mod loans;
 #[path = "outcomes/loops.rs"]
 mod loops;
+#[path = "outcomes/names.rs"]
+mod names;
 #[path = "outcomes/native.rs"]
 mod native;
+#[path = "outcomes/numbers.rs"]
+mod numbers;
+#[path = "outcomes/operators.rs"]
+mod operators;
+#[path = "outcomes/payload.rs"]
+mod payload;
+#[path = "outcomes/pilot.rs"]
+mod pilot;
 #[path = "outcomes/reports.rs"]
 mod reports;
+#[path = "outcomes/resources.rs"]
+mod resources;
+#[path = "outcomes/rows.rs"]
+mod rows;
 #[path = "outcomes/targets.rs"]
 mod targets;
+#[path = "outcomes/wasm_storage.rs"]
+mod wasm_storage;
 #[path = "outcomes/windows.rs"]
 mod windows;
 
@@ -340,12 +362,15 @@ pub fn hot() -> bool
 #[test]
 fn do_not_substitute_scalar_storage_for_a_named_element() {
     let t = Trial::new("storage");
-    for ty in [
-        "Slice[Row]",
-        "Slice[Mode]",
-        "Arena[Mode]",
-        "FrameBuffer[Mode]",
-    ] {
+    // A row of one scalar still needs its nominal descriptor at the ABI.
+    let source = "record Row:\n  count: u32\npub fn probe(data: Slice[Row]) -> u32:\n  facets no_gc\n  return 1\n";
+    t.build(source, true);
+    let header = fs::read_to_string(t.0.join("decision.h")).unwrap();
+    assert!(header.contains("const Row *ptr") && header.contains("laser_probe(SlabView_Row data"));
+    let rust = fs::read_to_string(t.0.join("decision.rs")).unwrap();
+    assert!(rust.contains("pub fn probe(data: &[Row])"));
+
+    for ty in ["Slice[Mode]", "Arena[Mode]", "FrameBuffer[Mode]"] {
         let source = format!(
             "record Row:\n  count: u32\nsum Mode:\n  Off\n  On\npub fn probe(data: {ty}) -> u32:\n  facets no_gc\n  return 1\n"
         );

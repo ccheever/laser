@@ -186,7 +186,7 @@ with a declared ten million parameter pairs catches loss of the
 early refusal in the encoder. Pilot exhausts fuel on that mutant.
 The unchanged implementation returns at the missing first key.
 
-## Final counts
+## Previous run on 378c10b8
 
 [observed] One full check.sh invocation rebuilt both targets, reran the
 stock reference, applied every directed fault and sampled mutation,
@@ -200,3 +200,127 @@ missing-Lake failures and six ignored cases. The doc target ran zero
 tests. The four failing test names and diagnostics match the separate
 stock oracle run. The 742 source lines are complete in this group and
 the 1,181 test lines replayed. Both rows remain at rung 2.
+
+## Independent audit follow-up on 2f0700f0
+
+### F1 growth measurements
+
+[observed] The workloads are the reviewer's ascending registration
+sequence with session IDs 1 through N and target "win", and a single
+EXNV entry with N reverse-ordered parameter keys of the form k00001
+and value "v". Each decode must produce the exact stock re-encoding.
+The timing statistic below is the median elapsed milliseconds over
+three runs. [Raw samples](oracle/scale.txt) contain three passes with
+the old K and three with the new K, each paired with the Rust control.
+The old joined source hashes to the windows.lsrk value in the evidence
+at caa600d2a. Both K libraries were built with 2f0700f0, Lean and
+release optimization. The probe compiles the unmodified ExactApp and
+NavSnapshot definitions from app.rs up to the CoreEngine impls with
+rustc 1.100.1 -O using dependencies from the Cargo test profile.
+
+| Workload | N | Rust before | K before | Rust after | K after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Register | 200 | 0.0281 | 1.3204 | 0.0284 | 0.0282 |
+| Register | 500 | 0.0423 | 18.8195 | 0.0596 | 0.0705 |
+| Register | 1,000 | 0.0798 | 153.6946 | 0.1206 | 0.1537 |
+| Register | 2,000 | 0.1669 | 1,096.6845 | 0.2356 | 0.3583 |
+| Decode | 1,000 | 0.2781 | 1.2806 | 0.4861 | 0.2145 |
+| Decode | 2,000 | 1.0903 | 4.6122 | 1.7667 | 0.4892 |
+| Decode | 4,000 | 3.9914 | 17.3385 | 6.3273 | 1.1058 |
+| Decode | 8,000 | 14.7285 | 76.8313 | 23.5986 | 2.3612 |
+
+[observed] Reproduce with CE_WINDOWS_TMP pointing at the check output,
+RUST_TREE set and `python3 -B oracle/measure.py`. An optional argument
+selects another directory containing windows.rs and libwindows.a.
+The standard check also runs scale.rs against the actual stock Cargo
+artifacts and prints one pass. Its stock engine uses the test profile.
+
+[limits] This is an algorithm growth probe. The Rust control times the
+public calls including allocation and synchronization. The K timer
+includes the ABI call on already loaned storage. The registration loan
+at 2,000 contains 6,001 u64 cells and 6,000 bytes. The parameter sort
+needs no additional array beyond the decoded words. Callbacks, directory
+allocation and the host protocol are outside those K timings. Shared
+host load moved the Rust control substantially across runs. These
+measurements support the change in growth and establish no integrated
+speed or memory parity.
+
+[inferred] The previous fresh insertion searched for each unused slot
+across the live set. K now allocates the next dense slot and merges
+equal-sized runs. Each slot moves at most once per level. Finding a
+session searches at most log2(N)+1 sorted runs, giving O(log² N) search
+and O(N log² N) worst-case total fresh insertions. This also avoids
+reverse-order shifts. Target replacement and removal can still move
+linear amounts of data within a page. Collection merges runs before
+filtering by origin and closure. Parameter heapsort uses original byte
+offset as a tie breaker and compacts equal keys in one pass. It uses
+O(N log N) comparisons even on reverse input. The segmented transfer
+uses stable merge passes with the same last-value rule.
+
+### Audit regressions
+
+[observed] Before refreshing the route copy, both new restored-route
+vectors failed. The fallback returned a declared-route mismatch. The
+normalized dot segment incorrectly succeeded. The refreshed archive
+and stock validate_restored agree on both inputs.
+
+[observed] Small-window testing exposed a separate segmented digest
+error. The initial adapter forwarded the four leading plan counts as
+consecutive fields. The first differing reference record was index 2.
+The adapter now lends the section count on K request and keeps a
+separate cursor for payload words. A second 16-byte run matched all 372
+records and passed the eight unmodified multi-window tests.
+
+[observed] The new mutation sample exposed missing empty-array,
+first-insert, short-write and run-boundary cases. The two less-than
+operators on registry line 146 were isolated individually. Allowing the
+index to cross a run failed two value tests. Equality of the session key
+is possible only when reading the last slot itself. The trace records
+that second change as equivalent. See mutation-survivors.tsv for all
+four explanations.
+
+[observed] The lead's combined.assemble consumed the group manifest
+and included all eight local modules. Both native64 and wasm32 passed
+Lean verification with 9,007 of 16,879 sites approved per target.
+The earlier shared-join errors and the invariant rewrite are obsolete.
+The Linux run uses the K driver for the app public API. AppKit and
+native back-guard decisions have portable K tests only.
+
+### Supplemental native probes
+
+[observed] Running `python3 -B oracle/probes/run.py` linked the same
+programs against the two actual Cargo artifact sets from check.sh.
+The churn seed 0x123456789abcdef drove 20,000 session changes,
+lookups and broadcasts across dense and distant IDs. Both 20,001-line
+outputs including the final closed flags hashed to
+d0ae8c6b1cec2c951c56a297984211b8841e9311eb047c891a2a9d7b44251c47.
+
+[observed] The Linux x86-64 length probe maps a sparse anonymous
+region, writes EXNV on the first page, and borrows three prefixes.
+The first 40 bytes form a valid empty snapshot. Both engines accepted
+it and returned "trailing bytes in nav snapshot" for lengths 4,294,967,296
+and 4,294,967,336. Narrowing the latter to u32 before decode would
+incorrectly accept the short prefix. This tests actual slice lengths
+without allocating physical storage for the entire region.
+
+### Full run and limitations
+
+[observed] The full audit rerun on 2f0700f0 wrote evidence.json and
+exited 1. Both native64 and wasm32 verified with 354 of 708 sites
+approved. The separate route build had 1,695 approved and 276
+residual. All 144 replay tests passed on each arm and on Wasm, including
+49 effect traces. The check refused all 38 directed faults. The sampled
+trace matched the committed 286 rows with 282 refusals and four
+equivalents. The generated corpus matched on both transfer formats.
+
+[observed] The negative control had eight passes, 372 matching records
+and zero K returns. The new check rejected it. The real adapter had
+36 distinct K returns in the assigned tests and 39 in the reference
+program. With 16-byte thresholds those counts were 40 and 45.
+Both variants passed all eight and matched all 372 records.
+The worker passed 41. The library plus 19 non-contract test targets
+had 244 passes including the eight, six ignored and four failures.
+The four failure names and diagnostics matched the stock oracle run.
+The doc target completed with zero tests. Both contract attempts
+reported E0063 for the missing clipboard field in the Links fixture.
+No rung 3 or shipping performance claim follows.

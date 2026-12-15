@@ -21,6 +21,8 @@
   "rung2": [
     "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_native",
     "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_vectors",
+    "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_generated",
+    "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_entry",
     "$LASER test $WORK/jp_tests.lsrk --json",
     "$LASER verify $WORK/jp.lsrk --lean --target=wasm32 --json",
     "$LASER build $WORK/jp_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp.wasm",
@@ -46,7 +48,22 @@
     "$LASER test $WORK/jp_bad.lsrk --json",
     "$LASER test $WORK/jp_bad.lsrk --json"
   ],
+  "native_sha256": "2772a8741dc70843ac923e2b856ff67390e679fd8c5d6096c2400a42e846dde7",
   "native_differential": 96,
+  "generated": {
+    "locale": {
+      "compared": 1000000,
+      "accepted": 684502
+    },
+    "pack_base": {
+      "compared": 1000669,
+      "accepted": 1158
+    },
+    "pack_collator": {
+      "compared": 1000669,
+      "accepted": 1158
+    }
+  },
   "tests": 54,
   "arms": [
     "native-o3",
@@ -100,6 +117,33 @@
     "passed": 170,
     "ignored": 1
   },
+  "entry_checks": [
+    "cargo run --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack --example audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry",
+    "$WORK/cargo-integration/release/examples/audit_entry"
+  ],
+  "entry_trace_sha256": "9f42f41047309d533af3469b2c56ea9e042b6eef886cd21555ed7715f95feaad",
+  "binding_calls": {
+    "jp_start": 2,
+    "from_status": 6,
+    "jp_add": 2,
+    "jp_build": 2
+  },
+  "bypasses": {
+    "pack_base": {
+      "symbol": "jp_build",
+      "remaining": 1,
+      "sha256": "4e0dd5b8672a968c2ce052da65cd4d277c7dec5c8a12e825c93fc12bd3af1120"
+    },
+    "pack_collator": {
+      "symbol": "jp_build",
+      "remaining": 1,
+      "sha256": "f6c962520571e0831b80f4e04022b358a62691e0d5dd965b7c433e543b5dda78"
+    }
+  },
+  "asset_checks": [
+    "python3 $RUNNER/assets.py $WORK 6"
+  ],
   "rung2_assets": {
     "commands": [
       "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",

@@ -3,8 +3,8 @@ vendor/layout/api/shared.lsrk
 vendor/layout/unit/types.lsrk
 vendor/layout/unit/lib.lsrk
 vendor/layout/unit/distribution.lsrk
-vendor/base/002/table.lsrk
-vendor/base/002/text.lsrk
+vendor/base/006/table.lsrk
+vendor/base/006/text.lsrk
 vendor/layout/api/core/budget.lsrk
 vendor/layout/api/core/ratio.lsrk
 vendor/layout/api/core/types.lsrk
@@ -78,6 +78,7 @@ vendor/layout/api/leaf/frame.lsrk
 vendor/layout/api/observe/unfinished.lsrk
 vendor/layout/api/observe/observe.lsrk
 vendor/layout/api/observe/summary.lsrk
+vendor/layout/api/observe/index.lsrk
 vendor/layout/api/observe/children.lsrk
 vendor/layout/api/observe/compare.lsrk
 vendor/layout/api/observe/state.lsrk
@@ -106,6 +107,10 @@ vendor/layout/api/txn/control.lsrk
 vendor/layout/api/projection.lsrk
 vendor/layout/api/boundary.lsrk
 vendor/layout/api/observation.lsrk
+vendor/layout/api/work.lsrk
+vendor/layout/api/journal.lsrk
+vendor/layout/api/roots.lsrk
+vendor/layout/api/shaping.lsrk
 vendor/layout/block/shared.lsrk
 vendor/layout/block/bands/edges.lsrk
 vendor/layout/block/bands/project.lsrk
@@ -120,3 +125,5 @@ vendor/layout/block/geometry/trim.lsrk
 vendor/layout/block/geometry/vertical.lsrk
 vendor/layout/block/geometry/intrinsics.lsrk
 vendor/layout/block/geometry/empty.lsrk
+vendor/layout/block/flow/align.lsrk
+vendor/layout/block/position/positioned.lsrk

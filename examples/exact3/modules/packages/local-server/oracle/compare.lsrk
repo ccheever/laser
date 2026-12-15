@@ -25,7 +25,7 @@ fn ls_check_map(buf: Slice[u8], rows: Slice[u32], count: u32, want: Slice[u8]) -
 			let b=rows[i*3+j+1]
 			if want.len-pos<4 or want.read_u32_le(pos)!=b-a: return false
 			pos+=4
-			if b-a>want.len-pos or not want.eq_at(pos,buf.tail(a).take(b-a)): return false
+			if b-a>want.len-pos or base_compare(a: want.tail(pos).take(b-a), b: buf.tail(a).take(b-a))!=0: return false
 			pos+=b-a
 	return pos==want.len
 
@@ -75,11 +75,11 @@ fn ls_check_initial(want: Slice[u8]) -> bool:
 	let n=ls_initial(edit dst: dst.as_mut_slice())
 	return base_compare(a: dst.as_slice().take(n), b: want)==0
 
-fn ls_check_reducer(host: Slice[u8], id, port: u64, tag, family, assigned, next: u32) -> bool:
+fn ls_check_reducer(host: Slice[u8], id, port: u64, tag, family, assigned: u32, next: u64) -> bool:
 	var r: FixedArray[u64,3]=fixed_new()
 	if ls_reduce(operation: b"bindLoopback", host:, id:, port:, edit result: r.as_mut_slice())!=tag: return false
-	if tag==3: return as_u64(next)==id
-	return r[0]==as_u64(family) and r[1]==as_u64(assigned) and r[2]==as_u64(next)
+	if tag>=3: return next==id and r[0]==0 and r[1]==0 and r[2]==0
+	return r[0]==as_u64(family) and r[1]==as_u64(assigned) and r[2]==next
 
 fn ls_check_session(want: Slice[u8]) -> bool:
 	facets fuel

@@ -13,3 +13,7 @@ mkdir trace
 CARGO_PKG_NAME=exact-game-core rustc "${flags[@]}" -Lnative="$out" -lstatic=archive --test record.rs -o record
 ./record --test-threads=1 > record.log 2>&1 || { cut -c1-240 record.log | tail -50; exit 1; }
 tail -3 record.log
+
+CARGO_PKG_NAME=exact-game-core rustc "${flags[@]}" -Lnative="$out" "$AR_DIR/oracle/regressions.rs" -o regressions
+./regressions > regressions.log 2> scaling.log || { cat scaling.log; exit 1; }
+cat scaling.log
