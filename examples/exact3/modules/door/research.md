@@ -615,3 +615,22 @@ object and array ancestry, a literal dot, an empty key, an explicit
 result root and an unnamed root, plus exact and one-byte-short outputs.
 The native probe reads a temporary non-ASCII field name. Rust still
 converts the supplied bytes to String and projects the public error.
+
+### Reply state and test outcomes
+
+The full 119-edit reply pass found 18 additional survivors. A direct
+test now seeds a stale wake, queries absent IDs zero and u64::MAX,
+retires a cancelled row and repeats cancellation without a pending row.
+It validates the result field before retrying and checks the exact
+predicate request, refusal, completion and trace fields. The method
+probe checks that the evaluator itself returns and that its returned
+value controls the public answer.
+
+The compiler pin changed to 3214567e during the initial merge, before
+the builds and sweeps. The new test report has per-file and per-test
+statuses. Both the positive replay and directed mutation check now
+require a complete file, no exhausted Pilot fuel and the expected set
+of test names and individual outcomes. This prevents a failed batch
+from counting as a refused edit. The driver also replaces the source
+path before the working path in command records, so an archive named
+door-checkout-* cannot accidentally become $WORKout-*.

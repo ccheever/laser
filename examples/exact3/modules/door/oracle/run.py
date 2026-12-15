@@ -69,13 +69,25 @@ def run(*args, cwd=work, mutation=False, hits=None):
     p = subprocess.run(args,cwd=cwd,text=True,capture_output=True)
     if mutation and p.returncode and '"failed"' in p.stdout:
         v = json.loads(p.stdout)
-        if v['failed'] > 0:
-            return v['failed']
+        if p.returncode==1 and not v['ok'] and v['failed'] > 0:
+            return v
     if p.returncode or mutation:
         raise RuntimeError(cmd+'\n'+p.stderr[-4000:]+p.stdout[:1300])
     if hits is not None:
         hits.update(re.findall(r'@door-hit (\w+\.\w+)',p.stderr))
     return p.stdout
+
+def check_batch(report, names, outcome):
+    # A rejected entry or exhausted Pilot is not evidence that a
+    # particular case passed or that its seeded mutation was caught.
+    assert report['entry_errors']==report['fuel_exhausted']==0
+    entry,=report['entries']
+    assert entry['status']=='complete'
+    cases=entry['tests']
+    assert len(cases)==len(names)>0
+    assert {case['name'] for case in cases}==names
+    assert all(case['status']==outcome for case in cases)
+
 
 def cargo(verb,*args,hits=None):
     return run('cargo',verb,'--offline','--locked','-p','exact-module-door',*args,cwd=tree,hits=hits)
@@ -217,7 +229,8 @@ test.write_text(body+'\n'+'\n'.join(tests.values()))
 v = json.loads(run(laser,'test',test,'--json'))
 assert v['ok'] and v['passed']==len(tests)>0
 assert set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-stage.update(arms=v['arms'],passed=v['passed'],refused={})
+check_batch(v,set(re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(',test.read_text())),'passed')
+stage.update(arms=v['arms'],passed=v['passed'],refused={},test_report_version=v['test_report_version'])
 stage['observations'] = sum(not line.startswith(('case ','observe ')) for line in raw.splitlines())
 print('replayed',v['passed'],'cases',flush=True)
 # Wasm uses the same state transitions. Export each u32 mismatch index
@@ -240,11 +253,11 @@ for filename,program,mutated in [('seeds',before,False),('faults',after,True)]:
     group=work/(filename+'.lsrk')
     group.write_text(program)
     result=run(laser,'test',group,'--json',mutation=mutated)
-    if mutated:
-        assert result==len(keys), (result,len(keys))
-    else:
-        plain=json.loads(result)
-        assert plain['ok'] and plain['passed']==len(keys) and plain['arms']==v['arms'],plain
+    batch=result if mutated else json.loads(result)
+    assert batch['arms']==v['arms'] and batch['ok']!=mutated
+    outcome='failed' if mutated else 'passed'
+    assert batch[outcome]==len(keys)
+    check_batch(batch,{f'test_seed_{i}' for i in range(len(keys))},outcome)
 stage['mutation_controls']=len(keys)
 stage['refused']=dict.fromkeys(keys,1)
 print(v['passed'],'tests,',len(stage['refused']),'mutations refused',flush=True)
