@@ -52,7 +52,7 @@ comparison and clock faults ran before the pin change.
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 296/296 native and wasm32 | 6,338 operations in 241 traces plus 55 private tests |
 | Session portable subset | Node passed | 226 launch and modal cases |
-| Native session adapter | 6,275/6,275 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Native session adapter | 6,319/6,319 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 10/10 | Eleven groups through op 95 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,089 references in 310 LLP documents |
 
@@ -568,3 +568,10 @@ stock rows. All million generated comparisons matched. In 568,736
 cases the graph cell was private and the test asserted that the old
 value was never read. K reported 207,508 changes and 223,756 equal
 pairs. The full set included 15,625 lists with 255 to 519 entries.
+
+The 18:53 UTC synchronization was unchanged. All 6,319 operations
+matched the op 95 mounted session. The marked action made five K
+snapshot reads, including the empty post-commit read. The two
+component invocations selected argument ranges (4,0) and (5,1).
+Both tests of exact-core-link --test components passed unchanged
+through this adapter. This is a focused dependent run.

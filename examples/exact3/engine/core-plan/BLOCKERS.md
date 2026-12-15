@@ -425,3 +425,23 @@ body is the unchanged vendor/base/number.lsrk lines 22–34. The
 failure overlapped a toolchain change and has no isolated reproducer.
 A new joined build after Update 5 passed all ten steps including the
 same loop. I left the shared source and both compiler caches intact.
+
+### Joining providers with different indentation
+
+On 91ed8193 the first route join reported "native K build: K line
+1716: mixed indentation. Use one tab or two spaces per level
+throughout the file". The core plan uses tabs and core route and
+location use spaces. A small input with the same mix follows.
+
+```
+fn first() -> u32:
+	return 1
+
+pub fn second() -> u32:
+  return first()
+```
+
+I wanted to import the unmodified declarations directly into the
+owner. The join now converts each pair of leading spaces to a tab
+in memory. Vendor files remain unchanged. The native owner compiled
+and the 300-case replay passed with the converted source.
