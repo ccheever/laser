@@ -109,23 +109,6 @@ def apply(src):
         }
 """+source[end:]
     lib.write_text(source)
-    replace(lib,"        let Some(index) = derive.checked_sub(self.props_start)", "                let prior = self.outer.reads()", """
-        let index=derive.wrapping_sub(self.props_start) as usize;
-        let (len,captured,cached)=match &self.props{
-            Props::Captured(values)=>(values.len(),true,false),
-            Props::Lazy{args,cache}=>(args.len(),false,cache.get(index).is_some_and(Option::is_some))
-        };
-        let request=regions_k::ffi::cr_prop(self.props_start,derive,crate::count32(len)?,captured,cached,depth as u64).unwrap();
-        match (&mut self.props,request){
-            (Props::Captured(values),1)=>Ok(Some(values[index].clone())),
-            (Props::Lazy {cache,..},2)=>{
-                let (value,reads)=cache[index].as_ref().unwrap();
-                if let Some(cells)=self.outer.reads(){cells.extend(reads)}
-                Ok(Some(value.clone()))
-            }
-            (_,4)=>Err(Trap::CallDepth{pc}),
-            (Props::Lazy {args,cache},3)=>{
-""")
     replace(lib,"        // Every key is validated","    /// An item's identity",snippet("visit"))
     replace(lib,"    let Some((_, value)) = context.owner_slot", "pub(crate) struct Item", """
     let value=context.owner_slot(id.0);
@@ -163,15 +146,7 @@ def apply(src):
     template.write_text(template.read_text().replace("BindingsId, NodesId, Opcode, Plan,", "BindingsId, NodesId, Plan,")
         .replace("fn push_decimal(", "#[cfg(test)]\nfn push_decimal(")+"\n#[cfg(test)]\nuse exact_plan::Opcode;\n")
     # Resume the suspended read owner even when evaluation trapped.
-    lib.write_text(lib.read_text().replace("cache: Vec<Option<(Value, BTreeSet<usize>)>>",
-        "cache: Vec<Option<(Value, Vec<u64>)>>").replace("cells.extend(reads)","replay_reads(cells,reads)")
-        + "\n" + snippet("reads"))
-    replace(lib, "                let reads = match (prior, self.outer.reads())", "                Ok(Some(value))", """
-                let (reads,publish)=finish_reads(prior,self.outer.reads(),value.is_ok());
-                if !publish {return Err(value.unwrap_err())}
-                let value=value.unwrap();
-                cache[index]=Some((value.clone(),cell_ids(&reads)));
-""")
+    lib.write_text(lib.read_text()+"\n"+snippet("reads"))
     for path in (gated,template):
         replace(path,"let reads = match (scope.reads(), earlier)", "result.map_err(|e| e.at(ReadSite::Region(region)))?",
             "let (reads,_) = crate::finish_reads(earlier,scope.reads(),result.is_ok());\n        ")

@@ -465,6 +465,7 @@ fn keys() {
         Value::str("d2:s:x"),
         Number(f64::MIN_POSITIVE),
         Number(f64::MAX),
+        Number(f64::from_bits(1)),
     ];
     items.extend((0..12).map(|_| Value::str("dup")));
     let result = forest
@@ -492,6 +493,7 @@ fn keys() {
     for (v, tag, bits) in [
         (Unit, 3, 0),
         (Number(f64::INFINITY), 0, f64::INFINITY.to_bits()),
+        (Number(f64::NEG_INFINITY), 0, f64::NEG_INFINITY.to_bits()),
         (Number(f64::NAN), 0, f64::NAN.to_bits()),
     ] {
         let err = forest
@@ -821,12 +823,18 @@ fn landings() {
     // Observe the original debug overflow and its short-circuit order.
     // Keep stderr out of the generated stream while catching this panic.
     println!("pub fn test_cr_run_overflow() -> bool:");
+    let special=[0.0, -0.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN, f64::from_bits(1)];
+    for value in special {
+        println!("\tif cr_place(number: true, bits: {})!={}: return false",value.to_bits(),value as u32);
+        #[cfg(regions_decisions)]
+        assert_eq!(regions_k::ffi::cr_place(true,value.to_bits()).unwrap(),value as u32);
+    }
     for (a,b,len) in [
         (f64::INFINITY, 0., 1.), (0., f64::INFINITY, 1.),
         (5., f64::INFINITY, 1.), (f64::INFINITY, f64::INFINITY, 0.),
         (0., 0., 4.), (0., 0., 5.), (0., 0., f64::NAN), (0., 0., 4.75),
         (1., 0., f64::INFINITY), (-1., f64::NAN, 4.),
-    ] {
+    ].into_iter().chain(special.into_iter().flat_map(|x|[(x,0.,4.),(0.,x,4.),(0.,0.,x)])) {
         let items = Value::list("abcd".chars().map(|c| Value::str(&c.to_string())).collect());
         let record = Value::record(vec![
             items.clone(), nums(&[]), Value::Unit, Value::Unit,

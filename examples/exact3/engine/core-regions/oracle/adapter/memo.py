@@ -5,7 +5,7 @@ from pathlib import Path
 def install(lib, template, gated, components, replace):
     src=lib.read_text().replace('initializing: BTreeMap<u32, Value>', 'initializing: PendingSlots')
     src=src.replace('initializing: BTreeMap::new()', 'initializing: Default::default()')
-    src=src.replace('cache: Vec<Option<(Value, Vec<u64>)>>', '''entries: Vec<regions_k::ffi::CrProperty>,
+    src=src.replace('cache: Vec<Option<(Value, BTreeSet<usize>)>>', '''entries: Vec<regions_k::ffi::CrProperty>,
         payloads: Vec<(Value, Vec<u64>)>''')
     src=src.replace('branch.to_string()', 'branch_key(branch)')
     lib.write_text(src+Path('oracle/adapter/pending.rs').read_text()+'''
@@ -15,7 +15,8 @@ fn branch_key(branch:usize)->String {
     String::from_utf8(buf[..n as usize].to_vec()).unwrap()
 }
 ''')
-    replace(lib,'        let (len,captured,cached)=', '                let prior = self.outer.reads()', '''
+    replace(lib,'        let Some(index) = derive.checked_sub(self.props_start)', '                let prior = self.outer.reads()', '''
+        let index=derive.wrapping_sub(self.props_start) as usize;
         let (len,captured,token)=match &self.props {
             Props::Captured(values)=>(values.len(),true,0),
             Props::Lazy{entries,..}=>(entries.len(),false,
@@ -34,10 +35,15 @@ fn branch_key(branch:usize)->String {
             (_,4)=>Err(Trap::CallDepth{pc}),
             (Props::Lazy{args,entries,payloads},3)=>{
 ''')
-    lib.write_text(lib.read_text().replace('cache[index]=Some((value.clone(),cell_ids(&reads)));','''let ids=cell_ids(&reads);
+    replace(lib,"                let reads = match (prior, self.outer.reads())", "                Ok(Some(value))",'''
+                let (reads,publish)=finish_reads(prior,self.outer.reads(),value.is_ok());
+                if !publish {return Err(value.unwrap_err())}
+                let value=value.unwrap();
+                let ids=cell_ids(&reads);
                 let mut saved=vec![0;ids.len()];
                 assert!(regions_k::ffi::cr_freeze(&mut entries[index],crate::count32(payloads.len())?,&ids,&mut saved).unwrap());
-                payloads.push((value.clone(),saved));'''))
+                payloads.push((value.clone(),saved));
+''')
     components.write_text(components.read_text().replace('cache: vec![None; self.row[2] as usize],',
         '''entries: vec![ffi::CrProperty::default(); self.row[2] as usize],
                 payloads: Vec::new(),'''))

@@ -116,7 +116,7 @@ for campaign in (samples, reaudit, third, current, added):
     else:
         assert Counter(r["file"] for r in campaign)=={f:40 for f in old_files}
     if campaign is current or campaign is added:
-        for r in current:
+        for r in campaign:
             assert Path(r["file"]).read_text().splitlines()[int(r["line"])-1].strip()==r["source"]
 cases={}
 changed=0
@@ -145,6 +145,7 @@ print(json.dumps(dict(
     update6_sha256=hashlib.sha256(Path("mutation-update6.tsv").read_bytes()).hexdigest(),
     update6=Counter(r["result"] for r in added),
     sweep_pins=json.loads(Path("mutation-pins.json").read_text()),
+    contract_probe_sha256=hashlib.sha256(Path("oracle/short-stack.lsrk").read_bytes()).hexdigest(),
     current_sha256=hashlib.sha256(Path("mutation-update4.tsv").read_bytes()).hexdigest(),
     current=Counter(r["result"] for r in current),
     equivalent_per_run=[sum(r["result"]=="SURVIVED" and key(r) in equivalent for r in run)
