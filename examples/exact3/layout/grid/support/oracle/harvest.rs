@@ -80,4 +80,88 @@ fn boxes() {
 pub(crate) fn harvest_support() {
     placements();
     boxes();
+    leaf_cases();
+}
+
+struct SupLeaf(u32);
+impl MeasureLeaf for SupLeaf {
+    fn measure(&self, known:[Option<U>;2])->Result<LeafMetrics,LeafFailure> {
+        if self.0==1 || (self.0==2 && known[0].is_some()) {return Err(LeafFailure::Unavailable)}
+        let w=known[0].unwrap_or(U::from_raw(605));
+        let h=known[1].unwrap_or(U::from_raw(if w.raw()<400 {170} else {100}));
+        let mut m=LeafMetrics::fixed([w,h]);
+        if known[0].is_none() {m.contributions[0].min_content=U::from_raw(140);}
+        if self.0!=3 {m.baseline=Some(U::from_raw(h.raw()/2));}
+        Ok(m)
+    }
+}
+
+thread_local! { static CALLS: std::cell::RefCell<Vec<([u32;3],[u32;6])>>=Default::default(); }
+fn measure_leaf_cached(tree:&dyn LayoutTree,node:NodeKey,src:&dyn MeasureLeaf,env:EnvRevision,
+    known:[Option<U>;2],memos:&mut Pages<LeafMemo>)->Option<(U,U,U,Option<U>)> {
+    let reply=exact_layout::measure_leaf_cached(tree,node,src,env,known,memos);
+    let payload=reply.map_or([0;6],|(a,b,c,d)|[1,a.raw() as u32,b.raw() as u32,c.raw() as u32,
+        d.is_some() as u32,d.unwrap_or_default().raw() as u32]);
+    let mask=known[0].is_some() as u32 | ((known[1].is_some() as u32)<<1);
+    CALLS.with(|c| c.borrow_mut().push(([known[0].unwrap_or_default().raw() as u32,
+        known[1].unwrap_or_default().raw() as u32,mask],payload)));
+    reply
+}
+
+fn leaf_cases() {
+    use LengthValue::*;
+    let u=U::from_raw;
+    for n in 0..216 {
+        let mut tree=SimpleTree::default();
+        let mut s=BoxStyle{display:Display::Block,..Default::default()};
+        let mut space=ConstraintSpace::default();
+        let fit=n%3==0;
+        if n%5==0 {s.leaf_sizing=LeafSizing::BlockText;}
+        if n%13==0 {s.float=FloatSide::Left;}
+        if n%2!=0 {s.box_sizing=BoxSizing::BorderBox;}
+        if n%23!=7 {space.available[0]=Available::Definite(u(431));}
+        space.percent_basis=[Some(u(647)),Some(u(222))];
+        if n%11==2 {space.fixed[0]=Some((u(77),Definite(true)));}
+        if n%7==3 {space.fixed[1]=Some((u(21),Definite(n%2!=0)));}
+        if n%8==2 {s.size[0]=Percent(0.5);}
+        if n%11==4 {s.size[1]=Px(0.75);}
+        if n%4==0 {s.max_size[0]=Px(5.);}
+        if n%6==0 {s.min_size[0]=Px(1.);}
+        if n%7<3 {s.min_size[1]=Px(4.);}
+        if n%8<3 {s.max_size[1]=Px(1.);}
+        if n%19==1 {s.max_size[1]=Px(f32::NAN);}
+        if n%31==2 {s.size[0]=Keyword(SizeKeyword::Content);}
+        if n%31==3 {s.min_size[1]=Px(f32::NAN);}
+        s.padding=[Px(0.5),Px(1.),Px(0.),Auto];
+        if n%37==0 {s.padding[0]=Px(f32::NAN);}
+        s.border=sides([10,7,1,4].map(u));
+        space.ignore_own_size[0]=n%17==1;
+        space.ignore_own_bounds[1]=n%9==3;
+        let node=tree.insert(None,s.clone());
+        if n%41!=1 {
+            let mode=match n%14 {1=>1,2=>2,3=>3,_=>0};
+            tree.set_measured_leaf(node,tree.epoch(node),Some(std::rc::Rc::new(SupLeaf(mode)))).unwrap();
+        }
+        let (mut words,pad)=gd_box_input(&s,&space,tree.calc_table(),[0,0],fit);
+        if tree.leaf_source(node).flatten().is_none() {words[1]|=64;}
+        let mut data=words.to_vec();
+        let old=space.fixed[0];
+        let result=solve_leaf_grid_item(&tree,node,&s,&mut space,fit,&mut Pages::default(),tree.calc_table());
+        for (request,response) in CALLS.with(|c|c.take()) {
+            emit(4,&data,&[2,request[0],request[1],request[2]]);
+            data.extend(response);
+        }
+        let mut out=[0u32;8];
+        if let Some((w,h,p,b,proof))=result {
+            assert_eq!(p,pad);
+            out[..6].copy_from_slice(&[1,w.raw() as u32,h.raw() as u32,proof as u32,
+                b.is_some() as u32,b.unwrap_or_default().raw() as u32]);
+        }
+        if old!=space.fixed[0] {
+            let (v,d)=space.fixed[0].unwrap();
+            assert!(d.0);
+            out[6]=1;out[7]=v.raw() as u32;
+        }
+        emit(4,&data,&out);
+    }
 }
