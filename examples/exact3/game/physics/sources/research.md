@@ -27,8 +27,8 @@ finite traces implies equality outside these inputs.
 The initial release run in oracle/baseline.txt pairs 102,800 calls per
 sample. Rust was faster in eight of nine pairs. Combined peak RSS was
 2,473,984 bytes. Both paths read the same 112-byte rows and write into 48
-bytes on the stack. The result includes the K ABI and subject to host
-load, does not isolate allocation or justify shipping replacement.
+bytes on the stack. The measurement includes the K ABI and host load. It cannot isolate
+allocation or establish whether the port is ready to ship.
 
 ## Names, scratch and publication
 
@@ -86,8 +86,8 @@ visits. Its budget and the live resource swap are outside this K replay.
 A nine-word attempt stores phase, cursor, input count, limit, staged and
 transient charges, required bytes, dirty bit and sticky failure. The
 caller drops it on provider refusal. The state machine validates sorted
-inputs before reading, stages changes, and asks for settlement only after
-the host solve succeeds. A new attempt clears a prior refusal. One risk
+inputs before reading and stages changes. The Rust driver settles writes
+only after the host solve succeeds. A new attempt clears a prior refusal. One risk
 is tie ordering on malformed input. K insertion sort is stable and Rust
 uses unstable sorting before duplicate rejection. Competing errors on
 large sets of duplicate owners have no differential proof.
