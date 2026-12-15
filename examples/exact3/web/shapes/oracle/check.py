@@ -110,18 +110,18 @@ if mode=='bench':
     from portbench import measure
     measure(work,run,pins)
     sys.exit()
-if mode in ('generate','check'):
+if mode in ('generate','check','dependencies'):
     build()
     (work/'generated.tsv').unlink(missing_ok=True)
-if mode not in ('quick','record','generate','capture' ,'check','differential','resume','regenerate'):
+if mode not in ('quick','record','generate','capture' ,'check','differential','resume','regenerate','dependencies'):
     raise SystemExit('Use check, differential, replay, capture, joined, focused or bench')
 if mode in ('quick','resume','regenerate'):
     log['oracle']=json.loads((work/'capture.json').read_text())
 else:
-    log['oracle']=suites(work,True,run,generated=mode in ("check","generate"))
+    log['oracle']=suites(work,True,run,generated=mode in ("check","generate","dependencies"))
     (work/'capture.json').write_text(json.dumps(log['oracle']))
 assert all(not x['exit'] and x['passed'] for x in log['oracle'].values())
-if mode in ('check','generate'):
+if mode in ('check','generate','dependencies'):
     n,errors=map(int,(work/'generated.tsv').read_text().split())
     log['generated']=dict(seed="5eeda171",per_entry=n,invalid_utf8=errors,entries=['Markdown','HTML','keyed HTML','links','rows','data','hooks','UTF-8','row projection','href scheme','activation'])
     assert n>=1000000 and 0<errors<n
@@ -139,6 +139,18 @@ if mode=='quick':
     replay()
     sys.exit()
 assert actual==vectors.read_text()
+if mode=='dependencies':
+    # Repeat the generated comparisons and all assigned web cases after a
+    # sibling change. Keep the full-suite outcome in its own evidence file.
+    import hashlib
+    log['joined']=combined(work,run)
+    log['joined_source_sha256']=hashlib.sha256((work/'together/webjoined.lsrk').read_bytes()).hexdigest()
+    log['assigned']=suites(work,False,run)
+    Path('dependencies.json').write_text(json.dumps(log,indent=2)+'\n')
+    for i,count in enumerate([9,8]):
+        row=log['assigned'][str(i)]
+        assert row['exit']==0 and row['passed']==count and not row['failed']
+    sys.exit()
 build()
 replay()
 log['wasm_refusals']=len(Path('oracle/refusals.tsv').read_text().splitlines())+1

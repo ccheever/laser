@@ -70,6 +70,8 @@ Median paired K/Rust times over nine alternating pairs were 1.41
 [1.41, 3.40] for factories. Median peak RSS in bytes for K and Rust was
 3,031,040 / 2,932,736, 3,620,864 / 3,751,936 and 3,145,728 / 2,998,272
 respectively. The last two fixtures supply controlled plan and callback
-facts. Shared-host variation and missing integrated timings preclude an
-adoption claim. See research.md and the raw JSON pairs. The brief
+facts. For the nine library cases in one process, the paired time ratio
+was 1.03 [0.89, 1.58]. Median peak RSS was 109,608,960 / 108,691,456
+bytes. This includes startup, page builds and the test runtime on the
+Cargo test profile. The spread and section regressions preclude adoption. See research.md and the raw JSON pairs. The brief
 excluded reviewers, installs, pushes and changes to the Rust reference.

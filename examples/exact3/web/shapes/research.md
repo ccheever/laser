@@ -284,8 +284,8 @@ with a route frame, selectors and a key. Factory calls cycle through
 50 definitions, giving 50 misses and 350 hits per batch. The checksum
 covers the bodies and returned strings. The arm fixture also checks
 selector count and the factory fixture checks the emitted set size.
-These are section costs. A timed complete page publication is still
-missing, so none of the following is evidence of integrated parity.
+These are section costs. The separate integrated measurement below
+includes test setup and the rest of the page build.
 
 | Workload | Median ms K / Rust | Paired K/Rust median [central seven] | Median process peak bytes K / Rust | Last batch string capacity K / Rust |
 |---|---:|---:|---:|---:|
@@ -347,3 +347,36 @@ I repeated all 40 links mutations, checked their file, lines, edit
 pairs, classes and source against the first sample and used the rerun.
 The only outcome that changed was the timeout becoming a refusal.
 The final classification had no timeouts or unexpected survivors.
+
+### Integrated baseline
+
+[pages.json](pages.json) times the same nine library cases in each
+process. These include page publication, framed actions, slot wrappers,
+style and chunk assertions, a Node runtime exercise and shop plan
+compilation. The unit of measurement is the test process, including
+startup. The Cargo test profile uses debug=0 and the K archive uses
+release optimization. This measurement cannot establish parity with
+a release web binary. The shipping source ran without tracing. The test
+executable for the linked side came from the full suite. The stock
+library command ran the nine names explicitly because no library test
+needed the stock failure rerun. I checked the symbol table for the K
+dispatch in the linked executable and its absence in the stock one.
+The executable digests distinguish the two builds. The standalone
+reproduction command uses the same nine names on both sides.
+
+One warm pair preceded nine alternating pairs. Every process had to
+pass all nine cases. Median elapsed time was 1.469 s for linked web and
+1.317 s for stock web. The paired ratio was 1.03 with a central seven
+of 0.89 to 1.58. Median peak resident size from wait4 was 109,608,960
+and 108,691,456 bytes respectively. These figures do not sum concurrent
+child processes. The host was shared and the spread includes both wins
+and regressions. No adoption is supported.
+
+The full web and dependent suites and the timed binaries used the
+joined source at integration commit 0b618a2e6 with the lane changes
+through d31941646. SHA-256 of webjoined.lsrk was
+`36c2c03257e1464c75b78f4e7d397d0bfc61df3975cfbe64d7ea37d1ea972c8f`.
+The subsequent merge of 513a16a27 brought a bindings selection helper
+and a streamed plain-text path in Markdown. The latter required two
+new vendor snapshots, copied without source edits. The full-suite totals
+and timings belong to the earlier join. The dependency rerun is separate.
