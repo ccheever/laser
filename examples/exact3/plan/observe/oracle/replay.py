@@ -1,6 +1,7 @@
 def lit(h):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(h))+'"'
 def replay(lines):
+    yield open("oracle/codec_test.lsrk").read()
     for i,row in enumerate(lines):
         op,*args=row.split(' ')
         if op=='limits':
