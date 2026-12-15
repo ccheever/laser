@@ -1,0 +1,94 @@
+// Run separately from the stock suites. Compare the same published
+// values and refusal locations in the original and replaced modules.
+use crate::theme::rows::*;
+use contract_syntax::{Attr, Expr, Span};
+use contract_types::Ty;
+
+#[test]
+fn retained_query() {
+    let point = |line| Span::at(line, 2, 7, 0);
+    let s = point(1);
+    let choice = |a, b| Expr::Ternary(Box::new(Expr::Bool(true, s)), Box::new(a), Box::new(b), s);
+    let number = Expr::Number(12., s);
+    let var = Expr::Ident("x".into(), s);
+    let local = Expr::Let {
+        name: "x".into(),
+        value: Box::new(number.clone()),
+        body: Box::new(choice(var.clone(), number.clone())),
+        span: s,
+    };
+    let typing = Typing::new(Default::default(), Default::default());
+    assert_eq!(typed(&local, &typing), Some(Ty::Number));
+    assert_ne!(typing, typing.pushed(|s| s.push_let("y", 0, Ty::String)));
+    assert_eq!(typed(&var, &typing), None);
+    assert_eq!(typed(&choice(number.clone(), local), &typing), None);
+    assert_eq!(
+        typed(&choice(number, Expr::Str("x".into(), s)), &typing),
+        Some(Ty::Unknown)
+    );
+
+    let attr = |name: &str, value, span| Attr {
+        name: name.into(),
+        value,
+        span,
+        written: true,
+    };
+    let string = |name: &str, i| Expr::Str(name.into(), point(i));
+    let family = attr("font-family", string("body", 1), s);
+    assert!(font_row(&family.name));
+    let mut attrs = vec![family, attr("color", string("red", 1), s)];
+    let fonts = Fonts::of(&Default::default(), &attrs, false, &Default::default()).unwrap();
+    let controls = crate::control_roles::Rows::of(&attrs, &[]);
+    assert_eq!(controls.all().count(), 2);
+    drop(controls);
+    let offers = |name: &str, i, value| Said {
+        attr: attr(name, value, point(i)),
+        fonts: None,
+        computed: None,
+        within: None,
+        element: 0,
+        order: i as _,
+        index: 0,
+    };
+    let mut input = vec![
+        offers("padding", 10, string("gap", 11)),
+        offers("padding", 20, string("gap", 21)),
+    ];
+    for a in &input {
+        assert_eq!(kept(&a.attr), Some(false));
+    }
+    let rows = grouped(input.clone());
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].places.len(), 2);
+    let design = exact_forma::parse("forma t\n\ntheme\n  gap = #333333\n").unwrap();
+    let folded = exact_forma::check_design(design.clone(), &crate::theme::vocab()).unwrap();
+    let left = Left {
+        words: ["gap".to_string()].into_iter().collect(),
+        ..Default::default()
+    };
+    assert!(left.reaches(&["gap"], &folded));
+    let first = first_failing(&rows, &["gap"], &design, &folded, &[], &[]).unwrap();
+    assert_eq!(first.row.span, point(10));
+    let all = check(
+        &rows,
+        &["gap"],
+        &design,
+        &folded,
+        || exact_forma::parse("forma t\n\ntheme\n  gap = 2px\n").ok(),
+        &[],
+        &[],
+    );
+    assert_eq!(all.len(), 2);
+    input.push(offers(
+        "padding",
+        30,
+        choice(string("gap", 31), string("gap", 32)),
+    ));
+    input.push(Said {
+        fonts: Some(fonts),
+        ..offers("font-family", 40, attrs.remove(0).value)
+    });
+    let extra = grouped(input);
+    let result = format!("{first:?}\n{all:?}\n{extra:?}");
+    std::fs::write(std::env::var("DR_REPLY").unwrap(), result).unwrap();
+}

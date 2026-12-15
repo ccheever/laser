@@ -6,4 +6,5 @@ export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
 export CARGO_PROFILE_RELEASE_LTO=false
 export CARGO_PROFILE_DEV_DEBUG=0
 export PYTHONDONTWRITEBYTECODE=1
+if [[ ${1:-} == joined ]]; then exec python3 -B oracle/combined.py; fi
 exec python3 -B oracle/check.py "$@"

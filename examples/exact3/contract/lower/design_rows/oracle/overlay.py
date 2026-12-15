@@ -7,6 +7,13 @@ def overlay(target, tree):
     shutil.copytree(tree, target, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
     return target/'contract/lower/src'
 
+def provider_test(src,reply):
+    os.environ['DR_REPLY']=str(reply)
+    reply.unlink(missing_ok=True)
+    shutil.copyfile(here/'probe.rs',src/'dr_provider_test.rs')
+    with (src/'lib.rs').open('a') as f:
+        f.write('\n#[cfg(test)] mod dr_provider_test;\n')
+
 def harvest(target,tree):
     src=overlay(target,tree)
     with (src/'lib.rs').open('a') as f:
@@ -27,6 +34,7 @@ def harvest(target,tree):
         f.write("\n#[cfg(test)] pub(crate) mod harvester {\n"+(here/"rows.rs").read_text()+"\n}\n")
 
     observe(src)
+    provider_test(src,target/'reply')
 
 def integrated(run,work,target,tree):
     from adapter.install import install
@@ -53,6 +61,20 @@ def integrated(run,work,target,tree):
         assert counts[package]
         counts['observed'][package]=sorted(f.name for f in trace.iterdir())
         assert counts['observed'][package],package
+    provider_test(src,folder/'reply')
+    trace=work/'trace-extra'
+    if trace.exists():shutil.rmtree(trace)
+    trace.mkdir()
+    os.environ['CL_JOIN_TRACE']=str(trace)
+    log=run('cargo','test','--offline','--locked','-p','contract-lower','--lib',
+            '--','dr_provider_test::retained_query','--exact',cwd=folder)
+    assert '1 passed' in log
+    assert (folder/'reply').read_bytes()==(target/'dr_ref/reply').read_bytes()
+    counts['observed']['supplemental']=sorted(f.name for f in trace.iterdir())
+    required={'cl_rows_program','cl_rows_materialize','cl_rows_first_failing','cl_control_roles_all'}
+    assert required.issubset(counts['observed']['supplemental'])
+    counts['supplemental']=1
+    print('Supplemental retained output matched Rust',flush=True)
     return counts
 
 def observe(src):

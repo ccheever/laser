@@ -6,30 +6,86 @@
   "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
   "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "rung3": {
+    "observed": {
+      "contract-lower": [
+        "cl_control_roles",
+        "cl_control_roles_note_accent",
+        "cl_rows_before",
+        "cl_rows_check",
+        "cl_rows_expanded",
+        "cl_rows_font_step",
+        "cl_rows_judge",
+        "cl_rows_literal_ty",
+        "cl_rows_plain",
+        "cl_rows_reach",
+        "cl_rows_reached",
+        "cl_rows_refold",
+        "cl_rows_request",
+        "cl_theme_inherit",
+        "cl_theme_inherit_dials",
+        "cl_theme_inherit_kind",
+        "cl_theme_inherit_partition"
+      ],
+      "exact-core-eval": [
+        "cl_control_roles_note_accent",
+        "cl_theme_inherit_partition"
+      ]
+    },
     "contract-lower": 205,
     "exact-core-eval": 25
   },
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
-    "approved": 1513,
-    "residual": 752,
-    "sha256": "1e3deffa25c851e756a119362033f4b565b150dc49522af2334d439196ff3b54"
+    "approved": 1669,
+    "residual": 901,
+    "sha256": "c254734541bc0f9a6ddabcf24b948473dadf6b6e6864840d96c02fdbf9ac629a"
   },
   "rung2": {
-    "vectors": 233,
-    "sha256": "9b8fba9d38d52354cbee844dd13afcc0e9cddf26e18e0f4daaf43a6de7377d3b",
-    "three_arm": 241,
-    "wasm": 237
+    "oracle_tests": 110,
+    "embedded_tests": [
+      "theme::inherit::tests::admission_popover_and_grouped_cells_omit_inherited_forma_dials",
+      "theme::inherit::tests::conditional_class_omits_inherited_forma_dials",
+      "theme::inherit::tests::inherited_name_lookup_ignores_authored_declarations",
+      "theme::rows::tests::a_changed_font_file_leaves_font_rows_to_the_build",
+      "theme::rows::tests::a_check_is_isolated_with_no_shared_state",
+      "theme::rows::tests::a_font_row_not_judged_here_never_passed",
+      "theme::rows::tests::a_retargeted_font_link_leaves_font_rows_to_the_build",
+      "theme::rows::tests::a_style_row_is_judged_per_element_and_refused_once",
+      "theme::rows::tests::a_written_values_type_is_the_compilers"
+    ],
+    "refused": 32,
+    "kmutate": {
+      "seed": 71,
+      "per_file": 8,
+      "refused": {
+        "inherit": 8,
+        "rows": 8,
+        "control_roles": 8,
+        "diagnostics": 7,
+        "retention": 8,
+        "query": 8,
+        "storage": 8
+      },
+      "mode": "recorded",
+      "reproduce": "./check.sh sweep",
+      "exceptions": "mutation-survivors.tsv"
+    },
+    "suite_sha256": "96adb99b47b65c434b3f6e532ecc37af32d6f651499af6955996c10ff1d7ab0a",
+    "vectors": 614,
+    "sha256": "ba3917e43cca4de24d4dfb9a5332f6c4da6471e02977ae6e1f37bb05b730951d",
+    "three_arm": 630,
+    "wasm": 626
   },
   "commands": [
-    "cargo test --offline --locked -p contract-lower --lib harvest_design_rows",
+    "cargo test --offline --locked -p contract-lower --lib -- --test-threads=1",
     "$LASER verify rows.lsrk --lean",
     "$LASER build rows.lsrk --release --lean --static-lib librows.a --emit-abi abi",
     "$LASER test suite.lsrk --pilot-fuel 200000000",
+    "$LASER test faults.lsrk --pilot-fuel 200000000",
     "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
-    "node wasm.js 237",
-    "rustc --edition=2024 --crate-type=rlib --crate-name dr_ffi abi/rows.rs -O -L . -l static=rows",
+    "node wasm.js 626",
+    "rustc --edition=2024 --crate-type=rlib --crate-name dr_ffi observed.rs -O -L . -l static=rows",
     "cargo test --offline --locked -p contract-lower",
     "cargo test --offline --locked -p exact-core-eval",
     "rustc --version"

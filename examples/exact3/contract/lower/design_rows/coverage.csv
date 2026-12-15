@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/control_roles.rs,575,src,complete,1,design_rows/control_roles.lsrk design_rows/diagnostics.lsrk,branch and warning selection with schema ROM
-contract/lower/src/theme/inherit.rs,551,src,complete,1,design_rows/inherit.lsrk,inherited selection and filtering including accounting
-contract/lower/src/theme/rows.rs,1211,src,partial,1,design_rows/rows.lsrk design_rows/retention.lsrk design_rows/query.lsrk design_rows/storage.lsrk,grouping reach ordering and provider decisions in K. Rust retains contexts and drives providers
+contract/lower/src/control_roles.rs,575,src,complete,3,design_rows/control_roles.lsrk design_rows/diagnostics.lsrk,branch and warning selection with schema ROM
+contract/lower/src/theme/inherit.rs,551,src,complete,3,design_rows/inherit.lsrk,inherited selection and filtering including accounting
+contract/lower/src/theme/rows.rs,1211,src,partial,3,design_rows/rows.lsrk design_rows/retention.lsrk design_rows/query.lsrk design_rows/storage.lsrk,grouping reach ordering and provider decisions in K. Rust retains contexts and drives providers
