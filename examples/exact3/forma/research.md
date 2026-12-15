@@ -222,3 +222,11 @@ control. Median paired ratios were 0.545 for K (0.449–0.595) and
 0.947 for the control (0.818–1.158). All three median process RSS
 values were 2,162,688 bytes. The control variation limits comparisons
 across runs. No grammar timing claim follows from these numbers.
+
+A separate [native stress test](oracle/stress.rs) makes one to three
+seeded edits to each of 18,000 variants across six small designs. For
+each input it compares the K parse stream and formatter bytes against
+the public Rust crate, including exact refusals. All 36,000 comparisons
+passed in the first run. This is native ABI evidence only. The seed
+and input count are fixed so that a mismatch prints a reproducer. It
+does not exercise a Rust checker bypass or allocator exhaustion.

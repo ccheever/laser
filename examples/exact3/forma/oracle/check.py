@@ -232,6 +232,25 @@ def wasm():
     assert len(stage["tests"]) == report["rung2"]["passed"]
 
 
+def stress(stock):
+    """Probe the native ABI on seeded edits in addition to three-arm replay."""
+    examples = stock / "forma/examples"
+    serializer = (oracle / "syntax.rs").read_text().split("fn inputs()")[0]
+    body = serializer + (oracle / "stress.rs").read_text()
+    source = examples / "fuzz_grammar.rs"
+    write(source, body)
+    write(examples / "bindings/forma.rs", (abi / "forma.rs").read_text())
+    try:
+        cargo(stock, "rustc", "-p", "exact-forma", "--example", "fuzz_grammar",
+                   "--", "-Lnative="+str(abi), "-lstatic=forma")
+        log = run(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/fuzz_grammar")
+        write(work / "grammar-stress.log", log)
+        assert log.strip() == "36000 comparisons, 0 failures", log
+        stage["stress"] = {"seed": 1773, "inputs": 18000, "comparisons": 36000, "failures": 0}
+    finally:
+        source.unlink()
+
+
 def benchmark(stock):
     examples = stock / "forma/examples"
     for file in ["bench.rs", "name.txt"]:
@@ -364,6 +383,7 @@ def main():
     wasm()
     stage = report["rung3"]
     integrate(stock)
+    stress(stock)
 
 
 if __name__ == "__main__":

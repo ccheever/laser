@@ -305,7 +305,7 @@ See [research](research.md) for the comparison and limitations.
 | Scaffolding | Handwritten lines |
 |---|---:|
 | Rust adapter including the 25-line shared JSON projection | 427 |
-| Other Rust examples, K replay and smoke entry, Python and Node runner | 1517 |
+| Other Rust examples, K replay and smoke entry, Python and Node runner | 1608 |
 | Shell launcher | 8 |
 
 Counts exclude generated bindings, vector data, the Cargo lockfile and

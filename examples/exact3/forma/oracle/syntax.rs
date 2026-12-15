@@ -47,7 +47,7 @@ fn answer(src: &str) -> (u32,Vec<u8>) {
         Ok(d) => {
             // Design does not keep a position for its header or exports block.
             let line=|word:&str| src.lines().position(|s|s.strip_prefix(word)
-                .is_some_and(|rest| rest.is_empty() || rest.starts_with(' ') || rest.starts_with("//")))
+                .is_some_and(|rest| rest.is_empty() || rest.trim_start().len()<rest.len() || rest.starts_with("//")))
                 .unwrap() as u32 + 1;
             let mut head=entry(1,line("forma"),1);
             text(&mut head,&d.name);
