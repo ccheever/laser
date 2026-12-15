@@ -46,3 +46,9 @@ use the full u32 range. Keep the companion arena with its owner.
 [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) exports `VolumeSession`, `volume_blank`, `volume_find`, `volume_register`, `volume_begin`, `volume_end`, `volume_anchor`.
 
 Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier.
+
+### Lease
+
+[`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) exports `LeaseState`, `lease_start`, `lease_advance`, `lease_find`.
+
+Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file.

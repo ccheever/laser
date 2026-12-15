@@ -186,11 +186,24 @@ accepts file and log arguments by value from its caller. That caller can
 use the new maps without another change to the driver. The other rows
 keep their coverage status until their adapters invoke the shared owners.
 
+### core
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/names.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |
+
+### identity
+
+| Rust path | Import | Change at the call site |
+|---|---|---|
+| `src/native/publication.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |
+
 ### disk
 
 | Rust path | Import | Change at the call site |
 |---|---|---|
 | `src/disk.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+| `src/disk.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |
 
 ### handles
 
@@ -221,9 +234,11 @@ keep their coverage status until their adapters invoke the shared owners.
 | Rust path | Import | Change at the call site |
 |---|---|---|
 | `src/native/volume.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+| `src/native/volume.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |
 
 ### native
 
 | Rust path | Import | Change at the call site |
 |---|---|---|
 | `src/native/mod.rs` | [`shared/volume_owner.lsrk`](shared/volume_owner.lsrk) | Use volume_blank and volume_register for Volume::blank and the session table. Pair volume_begin and volume_end around a call. Publish the root and head indices with volume_anchor after the last required barrier. |
+| `src/native/mod.rs` | [`shared/lease_owner.lsrk`](shared/lease_owner.lsrk) | Use lease_start and lease_advance for the selector and symlink probes, blocking or nonblocking acquisition and Drop. A held lease releases its lock before closing its file. |

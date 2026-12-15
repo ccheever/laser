@@ -739,11 +739,12 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 20,
-        "sha256": "eaef7d2a9e0ba024cab7f80dccbc23693f59a13e15b78e2449119ab8237c649a",
+        "passed": 21,
+        "sha256": "184682f82504f9c0254bb574c8f048ba25394ea1e74d4c4f5da81f7488364279",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
+          "shared/lease_owner.lsrk",
           "types.lsrk",
           "shared/name_session.lsrk",
           "shared/volume_owner.lsrk"
@@ -751,9 +752,11 @@
       },
       "fixtures": {
         "approved": 82,
-        "residual": 71,
-        "counterexamples": 8,
+        "residual": 72,
+        "counterexamples": 10,
         "unsupported_cross_module_probes": [
+          "test_fh_lease_owner",
+          "refuse_fh_lease",
           "test_fh_name_session",
           "test_fh_journal_retry",
           "refuse_fh_row",
@@ -765,6 +768,10 @@
         ]
       },
       "modules": {
+        "lease_owner.lsrk": {
+          "approved": 1,
+          "residual": 0
+        },
         "name_journal.lsrk": {
           "approved": 1,
           "residual": 6
@@ -785,7 +792,8 @@
       "reused_proofs": [
         "name_journal.lsrk",
         "name_ops.lsrk",
-        "name_session.lsrk"
+        "name_session.lsrk",
+        "volume_owner.lsrk"
       ],
       "retirement": {
         "snapshots": 525,
@@ -809,14 +817,15 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1536,
+        "passed": 1537,
         "node": "v24.20.0",
-        "contracts": 6,
-        "sha256": "e6e30ecf67d488d32519c80a43b1b70c513c32e22d9865c18ab6342412f4c48f",
+        "contracts": 7,
+        "sha256": "577bcc5ef4ecc7717caf5569b64bc123a84bb6b23a2f2cea759d657f8315134e",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
+          "shared/lease_owner.lsrk",
           "shared/name_session.lsrk",
           "shared/volume_owner.lsrk"
         ],
