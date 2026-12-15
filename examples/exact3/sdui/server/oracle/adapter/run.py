@@ -45,6 +45,7 @@ replace("sdk","fn parse_authority_host","/// Typed Rust builder")
 replace("diagnostics","impl fmt::Display for JsonlDiagnostic","/// Headless verification report")
 shutil.copyfile(base/"math.rs",src/"math.rs")
 d=(src/"diagnostics.rs").read_text()
+d=d[:d.index("pub fn allowed_fields_for_op")]+d[d.index("/// Structured machine-readable diagnostic"):]
 (src/"diagnostics.rs").write_text(d[:d.index("pub fn dry_run_widget")]+(base/"preview.rs").read_text()+(base/"messages.rs").read_text())
 (src/"jsonl.rs").write_text("use crate::diagnostics::{JsonlDiagnostic,diag_to_wire_error};\nuse exact_sdui_wire::WireError;\n"+ref("jsonl").split("#[derive(Clone)]")[0].split("const MAX_TABLE_COLS: usize = 8;")[1]+(base/"jsonl.rs").read_text())
 (src/"push.rs").write_text((base/"push.rs").read_text()+(base/"channel.rs").read_text()+(base/"hub.rs").read_text())

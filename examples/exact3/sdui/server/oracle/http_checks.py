@@ -65,7 +65,8 @@ fn wire(diag: JsonlDiagnostic)->u32{
             if path.endswith((".rlib",".so",".dylib")):
                 flag="-Ldependency="+str(Path(path).parent)
                 if flag not in deps:deps.append(flag)
-            if path.endswith(".rlib") and unit["target"]["name"] in ("exact_sdui_server","exact_sdui_wire"):
+            if path.endswith(".rlib") and unit["target"]["name"] in ("exact_sdui_server","exact_sdui_wire","serde_json"):
+                if any(x.startswith(unit["target"]["name"]+"=") for x in deps): continue
                 deps+=["--extern",unit["target"]["name"]+"="+path]
     run("rustc","--edition=2021","-Cpanic=abort","oracle/http.rs",*deps,"-o",work/'http')
     data=run(work/'http')
