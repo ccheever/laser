@@ -11,7 +11,10 @@ import tempfile
 
 parts = ["vendor/base/text.lsrk", "position.lsrk"]
 vectors = Path("oracle/vectors.lsrk").read_text()
-if sys.argv[1:] == ["position"]:
+if sys.argv[1:] == ["project"]:
+    parts+=["vendor/base/number.lsrk","reader.lsrk","diagnostic.lsrk","project.lsrk","oracle/project_tests.lsrk"]
+    vectors=Path("oracle/projections.lsrk").read_text()
+elif sys.argv[1:] == ["position"]:
     vectors = vectors[vectors.index("pub fn test_position_0"):]
 else:
     parts += ["vendor/base/number.lsrk", "reader.lsrk","diagnostic.lsrk",

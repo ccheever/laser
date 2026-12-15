@@ -58,3 +58,4 @@ date-code	if m==0 or m>12: return 36	if m==0 or m>12: return 35
 overflow-text	if carry>=base: return base_toml_write(edit dst:, at:, src: b"integer number overflowed")	if carry>=base: return base_toml_write(edit dst:, at:, src: b"integer overflowed")
 index-link	if cmp>0: link+=1	if cmp<0: link+=1
 container-count	if e[parent]<=6: e[parent+8]+=1	if e[parent]<=6: e[parent+8]+=0
+inline-missing	if code==48: return base_toml_write	if false: return base_toml_write

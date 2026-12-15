@@ -11,6 +11,7 @@ path = "vectors.rs"
 
 [dependencies]
 toml = "=1.2.3"
+serde = { version = "1", features = ["derive"] }
 
 [[bin]]
 name = "compare"
@@ -26,3 +27,7 @@ path = "bench.rs"
 [[bin]]
 name = "width"
 path = "width.rs"
+
+[[bin]]
+name = "schema"
+path = "schema.rs"

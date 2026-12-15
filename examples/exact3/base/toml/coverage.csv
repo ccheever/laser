@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-toml::from_str,,api,partial,3,reader.lsrk,K document reader. Rust still projects owned values and serde schemas
+toml::from_str,,api,partial,3,reader.lsrk,K document reader and nine typed projections in project.lsrk. Rust owns other schema types and reboxing
 toml::to_string,,api,untouched,0,,Consumer schema or editing and serialization outside reader
 toml::toml!,,api,untouched,0,,Consumer schema or editing and serialization outside reader
-toml::Table::from_str,,api,partial,3,reader.lsrk,K document reader. Rust still projects owned values and serde schemas
+toml::Table::from_str,,api,partial,3,reader.lsrk,K document reader and nine typed projections in project.lsrk. Rust owns other schema types and reboxing
 toml::Table::index,,api,partial,2,reader.lsrk,Returns zero on miss. Caller chooses failure
 toml::Table::get,,api,complete,2,reader.lsrk,AVL lookup by decoded key. No Rust work
 toml::Table::contains_key,,api,complete,2,reader.lsrk,AVL lookup by decoded key. No Rust work
@@ -29,7 +29,7 @@ toml::Value::as_str,,api,partial,2,reader.lsrk,K supplies tag and decoded payloa
 toml::Value::as_table,,api,partial,2,reader.lsrk,K supplies tag and decoded payload. Caller projects option or predicate
 toml::Value::is_table,,api,partial,2,reader.lsrk,K supplies tag and decoded payload. Caller projects option or predicate
 toml::Value::is_array,,api,partial,2,reader.lsrk,K supplies tag and decoded payload. Caller projects option or predicate
-toml::Value::try_into,,api,untouched,0,,Consumer schema or editing and serialization outside reader
+toml::Value::try_into,,api,partial,2,project.lsrk,K validates and projects nine document shapes. Rust owns standalone arbitrary Deserialize and other schemas
 toml::Value::from,,api,untouched,0,,Owned conversion from strings or vectors
 toml::Value::try_from,,api,untouched,0,,Consumer schema or editing and serialization outside reader
 toml::Value::get_mut,,api,untouched,0,,Consumer schema or editing and serialization outside reader

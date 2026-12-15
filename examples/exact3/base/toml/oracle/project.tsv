@@ -1,0 +1,6 @@
+required	if mode==0: return bp_problem	if mode==1: return bp_problem
+default-window	rows[used+4]=16	rows[used+4]=15
+unknown	if op==2: return bp_problem	if op==1: return bp_problem
+tuple	if op==16 and rows[row+4]<5	if op==16 and rows[row+4]<4
+typed-number	op==9 and high!=0	op==9 and high==0
+enum-choice	if variant==0: return bp_problem	if variant!=0: return bp_problem

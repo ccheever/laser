@@ -184,3 +184,21 @@ uses the Rust UTF-8 boundary because toml::from_str requires a str.
 The scratch bridge copies the K message and range. Its Rust Error display
 still runs in the integration tests. The standalone diagnostic formatter
 uses the K position helper directly.
+
+## Typed reads
+
+The K interpreter uses field metadata extracted from the pinned consumers.
+All nine schemas passed one million generated comparisons each including
+valid fields, nested tags, malformed input, defaults, typed refusals and
+text. The generator varies field values and order within a set of templates.
+The oracle compares each successful projection after serializing the Rust
+struct into a Value. The Unit workspace field is skipped by the derive
+and represented by unit in scratch. Its ignored reason is excluded from
+the projection. We also exercised 792 actual documents (including Cargo.lock
+and all available loop unit files). These results do not cover all serde
+customizations, generic Rust traits or consumer business rules.
+
+The compiler rejected a helper returning a subslice, then rejected project
+on the parameter. Inlining two simple window expressions avoided that
+interface. Splitting default generation out of the iterative traversal
+resolved a Lean cutpoint failure.

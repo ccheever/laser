@@ -44,6 +44,7 @@ fn boundaries() -> Vec<(String, Vec<u8>)> {
         "a=2001-03-03\na.x=1",
         "a={x={},x.y=2}",
         "a='a'\nb=2\nc=3\nd=4\ne=5\nf=6\ng=7\nh=8\ni=9\nj=00",
+        "a={]",
         "a=+a.e",
         "a=-A.1",
         "a=+9.1",

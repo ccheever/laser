@@ -4,6 +4,7 @@ from bounded import bounded
 import tempfile
 from adapter.run import prepare
 from mutate import mutations
+from schema import generate
 import json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -46,8 +47,10 @@ def linked(binary,*extra):
         "-Lnative="+str(work),"-lstatic=reader")
 
 
+descriptor=generate(rust,work)
+assert 'd: b"'+descriptor+'"' in Path('project.lsrk').read_text(), "stale Exact3 schema table"
 parts=[Path(x) for x in ["vendor/base/text.lsrk","vendor/base/number.lsrk",
-                        "position.lsrk","reader.lsrk","diagnostic.lsrk"]]
+                        "position.lsrk","reader.lsrk","diagnostic.lsrk","project.lsrk"]]
 info["sources"]={str(p):digest(p.read_bytes()) for p in parts}
 code="\n".join(re.sub(r"(?m)^from .*\n","",p.read_text()) for p in parts)
 source=work/"reader.lsrk"
@@ -59,9 +62,9 @@ for target in ["native64","wasm32"]:
     info["rung1"][target]=dict(approved=n,residual=proof["lean_total_sites"]-n)
 build=run(laser,"build",source,"--lean","--release","--target=native64",
           "--emit-abi",work,"--static-lib",work/"libreader.a",rung=1)
-for name in ("base_toml","base_toml_sorted","base_toml_get","base_toml_position","base_toml_diagnostic","base_toml_context","base_toml_write"):
+for name in ("base_toml","base_toml_sorted","base_toml_get","base_toml_position","base_toml_diagnostic","base_toml_context","base_toml_write","base_toml_project"):
     assert name+"  certify no_alloc (compiler checks passed)" in build
-info["rung1"]["no_alloc"]=7
+info["rung1"]["no_alloc"]=8
 if sys.argv[1:]==["bench"]:
     linked("timing","--features","memory")
     print(run(bin_dir/"timing"),end="")
@@ -107,10 +110,17 @@ consumer.write_text(Path("oracle/imports.lsrk").read_text()+contracts)
 r2["imports"]=json.loads(run(laser,"test",consumer,"--json"))["passed"]
 assert r2["imports"]==1
 tests="\n"+Path("oracle/replay.lsrk").read_text()+"\n"+contracts+"\n"+vectors
+linked("schema")
+typed=run(bin_dir/"schema","vectors")
+assert typed==Path("oracle/projections.lsrk").read_text()
+project_tests=Path("oracle/project_tests.lsrk").read_text()+"\n"+typed
+r2["projection_tests"]=typed.count("pub fn test_")
+r2["projection_sha256"]=digest(typed.encode())
+all_tests=tests+"\n"+project_tests
 replay=work/"replay.lsrk"
-replay.write_text(code+tests)
+replay.write_text(code+all_tests)
 verdict=json.loads(run(laser,"test",replay,"--json"))
-assert verdict["ok"] and verdict["passed"]==tests.count("pub fn test_")
+assert verdict["ok"] and verdict["passed"]==all_tests.count("pub fn test_")
 assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
 r2.update(tests=verdict["passed"],arms=verdict["arms"])
 run(laser,"build",replay,"--target=wasm32","--lean","--release","-o",work/"replay.wasm")
@@ -119,6 +129,8 @@ assert r2["wasm_tests"]==verdict["passed"]
 linked("compare")
 r2["native"]=run(bin_dir/"compare","1000000").splitlines()
 print(*r2["native"],sep="\n",flush=True)
+r2["schemas"]=run(bin_dir/"schema","1000000").splitlines()
+print(*r2["schemas"],sep="\n",flush=True)
 manifest=prepare(work,crate,rust)
 log=run("cargo","test","--offline","--locked","--release","--manifest-path",manifest,
         "-p","toml","-p","exact-piece-table","--no-fail-fast",rung=3)
@@ -139,6 +151,7 @@ info["rung3"].update(toml_units=passed[2]-1,adapter_regressions=1,toml_doctests=
                     hooks=["DeTable::parse","translate_position"])
 r2["commands"].append("$LASER test $WORK/mut_<seed>.lsrk --json (each oracle/mutations.tsv row)")
 r2["mutations"]=mutations(laser,work,code,tests)
+r2["project_mutations"]=mutations(laser,work,code,project_tests,"project")
 print("Fresh evidence",work/"evidence.json")
 (work/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")
 print("TOML checks passed",len(cases),"documents,",len(r2["mutations"]),"mutations")
