@@ -221,3 +221,23 @@ writer call from the dependent. Its tests link the new module via the
 web crate and still exercise unported Rust paths. The lead suite passed
 all seven tests, including its two uses of the writer. This leaves the
 source at rung 2 and its test at rung 0. No row is claimed at rung 3.
+
+## Comparison of all failed cases
+
+The [control run](stock.json) copied the original Rust workspace into
+another scratch tree with no adapter or link changes. It selected exactly
+the failed cases from the two Cargo logs and applied the same socket and
+temporary-directory settings. [All 50 web cases](oracle/failures/stock-exact-static-web.txt)
+and [all six routes cases](oracle/failures/stock-exact-web-routes-check.txt)
+failed there too. Each failed at the same Rust source location. This
+comparison checks names and panic locations. It does not assert identical
+diagnostic text, timings, file names or temporary paths.
+
+The failures include unavailable pinned esbuild, unavailable loopback
+sockets, stale content digests and size limits, changed fixture anchors,
+missing route records and retired source syntax. The six routes cases
+cover two missing-record checks, split bytes, a keyboard seed, a reference
+server and a script cost limit. The complete integration command still
+returns failure. No recorded expectation was updated. The coordinator
+needs the other 43 groups and passing integration before treating the
+whole crate as ported.

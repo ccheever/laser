@@ -249,6 +249,6 @@ original integration tests have further tool and platform requirements.
 
 The Rust adapter is 126 lines. The three Rust oracle drivers are 448 lines
 including the bypass probe. The private K replay is 156 lines, Python
-orchestration is 770, the Wasm and Node probes are 84 and the shell entry
+orchestration is 779, the Wasm and Node probes are 84 and the shell entry
 is 11. Generated bindings and temporary test sources stay in scratch.
 All of this scaffolding is excluded from coverage.

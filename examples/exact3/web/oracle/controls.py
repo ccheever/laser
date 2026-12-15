@@ -11,6 +11,14 @@ def errors(text):
     return set(re.findall(r'(?m)^---- (\S+) stdout ----$', text))
 
 
+def location_differences(prior, output):
+    def sites(text):
+        return dict(re.findall(r"(?m)^thread '([^']+)' .*?panicked at ([^\n]+):$", text))
+    linked, stock = sites(prior), sites(output)
+    return sorted(case for case in errors(prior)
+                  if not linked.get(case) or linked[case] != stock.get(case))
+
+
 def compare(work, env, runner, clean):
     tree = work/'controls'
     if tree.exists():
@@ -39,9 +47,10 @@ def compare(work, env, runner, clean):
         path.write_text('\n'.join(line.rstrip() for line in detail.splitlines()).rstrip()+'\n')
         report[package] = dict(command=clean(' '.join(cmd)), exit=p.returncode,
                                linked=len(failed), stock=len(stock), only_linked=sorted(failed-stock),
-                               only_stock=sorted(stock-failed), output=str(path))
+                               only_stock=sorted(stock-failed), output=str(path),
+                               location_differences=location_differences(prior, output))
     Path('stock.json').write_text(json.dumps(report,indent=2)+'\n')
-    if any(r['only_linked'] or r['only_stock'] for r in report.values()):
+    if any(r['only_linked'] or r['only_stock'] or r['location_differences'] for r in report.values()):
         raise RuntimeError('The stock and linked failures differ')
 
 
