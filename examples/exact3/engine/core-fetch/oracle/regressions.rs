@@ -28,6 +28,21 @@ impl Cases {
     fn request(&mut self, label: &str, p: &Plan, args: &[Value]) {
         let req = |link: exact_core_data::FetchLink| (link.request)(p, &p.fetches[0], args, None).map(|r| (r.method,r.url,r.headers,String::from_utf8(r.body).unwrap()));
         self.compare(label, req(reference::FETCHES), req(candidate::FETCHES));
+        if std::env::var_os("TIME").is_some() {
+            // Median of nine calls per side, alternating.
+            let mut times = [Vec::new(), Vec::new()];
+            for _ in 0..9 {
+                for (side, link) in [reference::FETCHES, candidate::FETCHES].into_iter().enumerate() {
+                    let start = std::time::Instant::now();
+                    std::hint::black_box(req(link)).ok();
+                    times[side].push(start.elapsed().as_secs_f64() * 1e3);
+                }
+            }
+            for t in &mut times {
+                t.sort_by(f64::total_cmp)
+            }
+            eprintln!("TIME {label} Rust {:.3} ms K {:.3} ms", times[0][4], times[1][4]);
+        }
     }
     fn link(&mut self, p: &Plan, t: TypesId, base: &str, header: &str) {
         let paging = Paging::new(50, None);
