@@ -272,3 +272,19 @@ pub fn test_ls_wake_endpoints() -> bool:
 	var dst: FixedArray[u8,64]=fixed_new()
 	let n=ls_unavailable(edit dst: dst.as_mut_slice())
 	return base_compare(a: dst.as_slice().take(n), b: b"no readiness wait (poll or WSAPoll) on this target")==0
+
+pub fn test_ls_ffi_boundary() -> bool:
+	if ls_id_ok(-1) or not ls_id_ok(0) or not ls_id_ok(1): return false
+	if ls_guard(command: -4, poisoned: true)!=-6 or ls_guard(command: -5, poisoned: false)!=-5: return false
+	if ls_ffi(op: 3, live: true, record_ok: false, host: 0, port: 0, id_ok: false)!=4: return false
+	if ls_ffi(op: 2, live: false, record_ok: true, host: 0, port: 0, id_ok: false)!=1: return false
+	if ls_ffi(op: 1, live: true, record_ok: true, host: 1, port: 1, id_ok: true)!=-2: return false
+	if ls_ffi(op: 1, live: true, record_ok: true, host: 3, port: 65535, id_ok: true)!=2: return false
+	if ls_ffi(op: 1, live: false, record_ok: false, host: -1, port: -1, id_ok: true)!=1: return false
+	if ls_status(bind: false, ok: true, refused: false)!=0: return false
+	if ls_jni(status: 1, value: 9)!=-1 or ls_jni(status: 4, value: 7)!=-4: return false
+	var rec: FixedArray[u64,3]=fixed_new()
+	if ls_publish(ok: true, refused: false, id: 7, port: 92, family: 6, edit record_words: rec.as_mut_slice())!=0: return false
+	if ls_publish(ok: false, refused: true, id: 8, port: 42, family: 4, edit record_words: rec.as_mut_slice())!=2: return false
+	if ls_publish(ok: false, refused: false, id: 8, port: 42, family: 4, edit record_words: rec.as_mut_slice())!=3: return false
+	return rec[0]==7 and rec[1]==92 and rec[2]==6
