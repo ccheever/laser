@@ -17,7 +17,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 12380.561
+        "elapsed_ms": 10638.626
       },
       "wasm32": {
         "approved": 1314,
@@ -38,7 +38,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 30600.066
+        "elapsed_ms": 34346.567
       },
       "wasm32": {
         "approved": 3460,
@@ -59,7 +59,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 23461.731
+        "elapsed_ms": 31478.968
       },
       "wasm32": {
         "approved": 4156,
@@ -80,7 +80,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 97299.15
+        "elapsed_ms": 84637.113
       },
       "wasm32": {
         "approved": 4993,
@@ -91,7 +91,7 @@
     "release": {
       "tests": {
         "ok": true,
-        "passed": 1703,
+        "passed": 1753,
         "failed": 0,
         "pilot_fuel": 200000000,
         "fuel_exhausted": 0,
@@ -101,12 +101,12 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 30441.74
+        "elapsed_ms": 32911.016
       },
       "wasm32": {
-        "approved": 5311,
-        "residual": 3185,
-        "calls": 12924
+        "approved": 5424,
+        "residual": 3205,
+        "calls": 13349
       }
     },
     "manual": {
@@ -122,7 +122,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 11481.468
+        "elapsed_ms": 8370.23
       },
       "wasm32": {
         "approved": 619,
@@ -237,12 +237,13 @@
       "release/why.lsrk",
       "release/setup.lsrk",
       "release/push.lsrk",
-      "release/symbols.lsrk"
+      "release/symbols.lsrk",
+      "release/migrate.lsrk"
     ],
     "pending": [],
     "native": {
-      "approved": 6092,
-      "residual": 3419,
+      "approved": 6195,
+      "residual": 3439,
       "command": [
         "$LASER",
         "build",
@@ -257,8 +258,8 @@
       ]
     },
     "wasm32": {
-      "approved": 6092,
-      "residual": 3419,
+      "approved": 6195,
+      "residual": 3439,
       "command": [
         "$LASER",
         "build",
