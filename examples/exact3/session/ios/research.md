@@ -234,3 +234,18 @@ node scripts/caps.test.mjs, node scripts/issue.mjs check and
 python3 -B ref-check passed. They checked seven budget categories,
 22 cap tests, issue format and 1,840 references in 36,189 files
 (299 LLP documents, zero errors, zero unchecked).
+
+## Provider update at 74a884c05
+
+The new Forma edit and folding groups and session/carriers now have K.
+I copied their published order lists' implementation files and both shared
+type files unchanged. oracle/providers records this separate inventory.
+The check compares it byte for byte with the providers. The four joined
+local sources still match the ones under test. The channel's mailbox
+decisions belong to session, distinct from the iOS ticket and response
+state. The typed channel, worker callbacks and app-call transport in the
+overlay still run in Rust. The new Forma checked edits call sibling
+providers. The adapter still uses exact_forma for the typed edit and
+contract::forma_params::fold_with with the contract vocabulary and
+compiled design selection. Those paths are not replaced by copying an
+isolated editor. No generated Rust binding or copied file is port credit.
