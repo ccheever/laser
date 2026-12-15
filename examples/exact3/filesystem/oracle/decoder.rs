@@ -180,7 +180,17 @@ fn main() {
         assert_eq!(q.err, 0);
         let text = std::str::from_utf8(&raw);
         assert_eq!(q.a != 0, text.is_ok(), "UTF-8 {i} {raw:?}");
-        if let Ok(path) = text {
+        {
+            // Validate the original byte sequence above, then supply a
+            // valid str to the predicates even on invalid UTF-8 iterations.
+            let valid_path = String::from_utf8_lossy(&raw);
+            let path = valid_path.as_ref();
+            let q = if text.is_ok() {
+                q
+            } else {
+                ffi::fs_examine(2, path.as_bytes(), token.as_bytes(), &mut work).unwrap()
+            };
+            assert_eq!(q.err, 0);
             let parts: Vec<_> = path.split('/').collect();
             let relative = parts
                 .iter()

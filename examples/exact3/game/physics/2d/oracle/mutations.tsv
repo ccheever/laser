@@ -115,3 +115,4 @@ count>1 and j.y	count>0 and j.y	bears_load	34 35 39
 not (r.gap.x<=zero)	not (r.gap.x<zero)	warm	11
 if xy*u>=rhs.y	if xy*u>rhs.y	normal	50
 if start and not joint	if start or not joint	refresh	14 15
+if k==zero: return old	if false: return old	update	336 337 338 339 340 341 342 343

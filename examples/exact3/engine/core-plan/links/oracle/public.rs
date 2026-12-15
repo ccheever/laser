@@ -61,9 +61,7 @@ fn columns() {
             );
             table.clear();
         }
-        if [0, 5, 18, 38, 80, 127, 128, 227, 253, 295, 331, 332, 65535].contains(&prop) {
-            println!("line\t{prop}\t{}", (COLUMNS.store.line)(prop));
-        }
+        println!("line\t{prop}\t{}", (COLUMNS.store.line)(prop));
     }
     let mut cases = vec![
         vec![],

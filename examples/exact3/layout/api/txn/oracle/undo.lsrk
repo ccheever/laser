@@ -20,7 +20,7 @@ pub fn test_la_txn_undo_programs() -> bool:
 	if la_txn_undo_program(tag: 5, parent: false, observed: true, root: false)!=0x0d0c: return false
 	if la_txn_undo_program(tag: 5, parent: false, observed: false, root: true)!=0x070c: return false
 	if la_txn_undo_program(tag: 5, parent: false, observed: true, root: true)!=0x070d0c: return false
-	return la_txn_evict_program()==0x1007060504
+	return la_txn_evict_program(true)==0x1007060504 and la_txn_evict_program(false)==0x07060504
 
 pub fn test_la_txn_undo_entry() -> bool:
 	if la_txn_end_enter(active: false, commit: true, suspended: false)!=0: return false

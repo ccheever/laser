@@ -1,0 +1,197 @@
+// Import specifiers and URLs share the same lexical order. Keep the
+// bootstrap last, outside the import map.
+const WEB_SURFACES_ORDER: Slice[u8]=b"\x01\x02\x04\x00\x03\x05\x06\x07"
+
+fn web_surfaces_emit_asset(tag: u8, edit dst: Slice[u8]) -> i64:
+	if tag==0: return web_emit_module_js(source: WEB_SURFACES_JS0, edit dst:)
+	if tag==1: return web_emit_module_js(source: WEB_SURFACES_JS1, edit dst:)
+	if tag==2: return web_emit_module_js(source: WEB_SURFACES_JS2, edit dst:)
+	if tag==3: return web_emit_module_js(source: WEB_SURFACES_JS3, edit dst:)
+	if tag==4: return web_emit_module_js(source: WEB_SURFACES_JS4, edit dst:)
+	if tag==5: return web_emit_module_js(source: WEB_SURFACES_JS5, edit dst:)
+	if tag==6: return web_emit_module_js(source: WEB_SURFACES_JS6, edit dst:)
+	if tag==7: return web_emit_module_js(source: WEB_SURFACES_JS7, edit dst:)
+	return -3
+
+fn web_surfaces_name(tag: u8, edit dst: Slice[u8], edit at: u32) -> bool:
+	if tag==0: return web_surfaces_put(edit dst:, edit at:, text: b"host-core")
+	if tag==1: return web_surfaces_put(edit dst:, edit at:, text: b"cell-graph")
+	if tag==2: return web_surfaces_put(edit dst:, edit at:, text: b"chart")
+	if tag==3: return web_surfaces_put(edit dst:, edit at:, text: b"math")
+	if tag==4: return web_surfaces_put(edit dst:, edit at:, text: b"diagram")
+	if tag==5: return web_surfaces_put(edit dst:, edit at:, text: b"surface-host")
+	if tag==6: return web_surfaces_put(edit dst:, edit at:, text: b"webview-bridge")
+	if tag==7: return web_surfaces_put(edit dst:, edit at:, text: b"exact-stream")
+	return false
+
+fn web_surfaces_meta(key, url, hash: Slice[u8], size: u32, edit manifest: Slice[u8], edit n: u32) -> bool:
+	if not web_surfaces_put(edit dst: manifest, edit at: n, text: b"\n    "): return false
+	if not web_surfaces_quote(s: key, edit dst: manifest, edit at: n): return false
+	if not web_surfaces_put(edit dst: manifest, edit at: n, text: b": {\n      \"bytes\": "): return false
+	if not web_surfaces_decimal(value: size, edit dst: manifest, edit n:): return false
+	if not web_surfaces_put(edit dst: manifest, edit at: n, text: b",\n      \"integrity\": \"sha256-"): return false
+	if not web_surfaces_put(edit dst: manifest, edit at: n, text: hash): return false
+	if not web_surfaces_put(edit dst: manifest, edit at: n, text: b"\",\n      \"url\": "): return false
+	if not web_surfaces_quote(s: url, edit dst: manifest, edit at: n): return false
+	return web_surfaces_put(edit dst: manifest, edit at: n, text: b"\n    }")
+
+fn web_surfaces_modules(edit heap: Slice[u8], edit table: Slice[u32], edit draft: WebSurfacesDraft, edit manifest: Slice[u8], edit n: u32, edit buf: Slice[u8], edit store: Slice[u8], edit rows: Slice[u32]) -> bool:
+	facets fuel
+	if rows.len<46: return false
+	if not web_surfaces_put(edit dst: manifest, edit at: n, text: b"{\n  \"modules\": {"): return false
+	var pos: u32=0
+	if not web_surfaces_put(edit dst: store, edit at: pos, text: b"/sdui/exact-stream.mjs"): return false
+	rows[0]=0
+	rows[1]=pos
+	rows[2]=0
+	rows[3]=0
+	for i in 0..<8:
+		let tag=WEB_SURFACES_ORDER[i]
+		let m=web_surfaces_emit_asset(tag:, edit dst: buf)
+		if m<0: return false
+		let size=as_u32(m)
+		let key=pos
+		if not web_surfaces_put(edit dst: store, edit at: pos, text: b"exact-sdui/"): return false
+		if not web_surfaces_name(tag:, edit dst: store, edit at: pos): return false
+		let url=pos
+		if not web_surfaces_put(edit dst: store, edit at: pos, text: b"/sdui/"): return false
+		if not web_surfaces_name(tag:, edit dst: store, edit at: pos): return false
+		if not web_surfaces_put(edit dst: store, edit at: pos, text: b".mjs"): return false
+		let hash=pos
+		if not web_surfaces_insert(edit heap:, edit table:, edit draft:, path: store.tail(url+1).take(hash-url-1), data: buf.take(size)): return false
+		if i==7: break
+		if web_sha256_b64(bytes: buf.take(size), edit dst: store.tail_mut(pos))!=44: return false
+		pos+=44
+		let row=4+6*i
+		rows[row]=key
+		rows[row+1]=url-key
+		rows[row+2]=url
+		rows[row+3]=hash-url
+		rows[row+4]=hash
+		rows[row+5]=44
+		if i!=0:
+			if not web_surfaces_put(edit dst: manifest, edit at: n, text: b","): return false
+		if not web_surfaces_meta(key: store.tail(key).take(url-key), url: store.tail(url).take(hash-url), hash: store.tail(hash).take(44), size:, edit manifest:, edit n:): return false
+	return web_surfaces_put(edit dst: manifest, edit at: n, text: b"\n  },\n  \"policies\": {")
+
+fn web_surfaces_add_hash(body: Slice[u8], script: bool, edit hashes: Slice[u8], edit spans: Slice[u32], edit count: u32) -> bool:
+	facets fuel
+	var digest: FixedArray[u8,44]=fixed_new()
+	if web_sha256_b64(bytes: body, edit dst: digest.as_mut_slice())!=44: return false
+	var seen=false
+	if script:
+		let limit=count
+		for j in 0..<limit:
+			if hashes.eq_at(j*44,digest.as_slice()): seen=true
+	if seen: return true
+	if count>=spans.len/2 or count>=hashes.len/44: return false
+	var pos=count*44
+	spans[count*2]=pos
+	spans[count*2+1]=44
+	if not web_surfaces_put(edit dst: hashes, edit at: pos, text: digest.as_slice()): return false
+	count+=1
+	return true
+
+fn web_surfaces_hashes(html, open_tag, close: Slice[u8], script: bool, edit hashes: Slice[u8], edit spans: Slice[u32], edit count: u32) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<html.len:
+		let hit=base_find(s: html, needle: open_tag, start: i)
+		if hit<0: break
+		let start=as_u32(hit)
+		i=start+open_tag.len
+		if i==html.len: break
+		let b=html[i]
+		if b!=62 and b!=32 and b!=9 and b!=10 and b!=13: continue
+		let gt=web_surfaces_end(html.tail(start))
+		if gt==html.len-start: break
+		let attrs=html.tail(i).take(gt-open_tag.len)
+		let begin=start+gt+1
+		let end=base_find(s: html, needle: close, start: begin)
+		if end<0: break
+		i=as_u32(end)+close.len
+		if script and (base_find(s: attrs, needle: b"src=", start: 0)>=0 or base_find(s: attrs, needle: b"type=\"application/json\"", start: 0)>=0): continue
+		if not web_surfaces_add_hash(body: html.tail(begin).take(as_u32(end)-begin), script:, edit hashes:, edit spans:, edit count:): return false
+	return true
+
+fn web_surfaces_policy(html, map_hash: Slice[u8], edit hashes: Slice[u8], edit spans: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if spans.len<2: return -1
+	var n: u32=0
+	if not web_surfaces_put(edit dst: hashes, edit at: n, text: map_hash): return -1
+	spans[0]=0
+	spans[1]=44
+	var count: u32=1
+	if not web_surfaces_hashes(html:, open_tag: b"<script", close: b"</script>", script: true, edit hashes:, edit spans:, edit count:): return -1
+	let scripts=count
+	if not web_surfaces_hashes(html:, open_tag: b"<style", close: b"</style>", script: false, edit hashes:, edit spans:, edit count:): return -1
+	return web_build_document_csp_v2(store: hashes.take(count*44), rows: spans.take(count*2), scripts:, styles: count-scripts, allow_self: 1, wasm: 0, workers: 0, edit dst:)
+
+fn web_surfaces_document(raw, inject: Slice[u8], edit a: Slice[u8], edit b: Slice[u8], edit c: Slice[u8], edit spans: Slice[u32], edit dst: Slice[u8]) -> i64:
+	let m=web_surfaces_hoist(html: raw, edit tmp: a, edit sheet: b, edit spans:, edit tags: c, edit dst:)
+	if m<0: return m
+	let len=web_rewrite_dynamic_styles_to_cssom(source: dst.take(as_u32(m)), edit dst: a)
+	if len<0: return len
+	let html=a.take(as_u32(len))
+	let end=base_find(s: html, needle: b"</head>", start: 0)
+	if end<0: return 0
+	var pos: u32=0
+	if not web_surfaces_put(edit dst:, edit at: pos, text: html.take(as_u32(end))): return -1
+	if not web_surfaces_put(edit dst:, edit at: pos, text: inject): return -1
+	if not web_surfaces_put(edit dst:, edit at: pos, text: html.tail(as_u32(end))): return -1
+	return as_i64(pos)
+
+fn web_surfaces_one(j: u32, edit first: bool, store: Slice[u8], docs: Slice[u32], edit heap: Slice[u8], edit table: Slice[u32], edit draft: WebSurfacesDraft, head: Slice[u8], ends: Slice[u32], edit manifest: Slice[u8], edit n: u32, edit a: Slice[u8], edit b: Slice[u8], edit c: Slice[u8], edit spans: Slice[u32], edit dst: Slice[u8]) -> i64:
+	let key=web_surfaces_row(rows: docs, index: j)
+	let path=store.tail(key.start).take(key.count)
+	let slot=web_surfaces_lookup(heap:, table:, count: draft.count, path:)
+	if not web_surfaces_exists(heap:, table:, count: draft.count, slot:, path:): return 0
+	let data=web_surfaces_row(rows: table, index: 2*slot+1)
+	if base_validate(heap.tail(data.start).take(data.count))!=as_u64(data.count): return 0
+	let m=web_surfaces_document(raw: heap.tail(data.start).take(data.count), inject: head.take(ends[0]), edit a:, edit b:, edit c:, edit spans:, edit dst:)
+	if m<0: return m
+	if m==0: return 0
+	let size=web_surfaces_policy(html: dst.take(as_u32(m)), map_hash: head.tail(ends[1]).take(44), edit hashes: a, edit spans:, edit dst: b)
+	if size<0: return size
+	if not first:
+		if not web_surfaces_put(edit dst: manifest, edit at: n, text: b","): return -1
+	if not web_surfaces_put(edit dst: manifest, edit at: n, text: b"\n    "): return -1
+	if not web_surfaces_quote(s: path, edit dst: manifest, edit at: n): return -1
+	if not web_surfaces_put(edit dst: manifest, edit at: n, text: b": "): return -1
+	if not web_surfaces_quote(s: b.take(as_u32(size)), edit dst: manifest, edit at: n): return -1
+	first=false
+	if not web_surfaces_update(edit heap:, edit table:, edit draft:, slot:, data: dst.take(as_u32(m))): return -1
+	return 0
+
+fn web_surfaces_documents(store: Slice[u8], docs: Slice[u32], edit heap: Slice[u8], edit table: Slice[u32], edit draft: WebSurfacesDraft, head: Slice[u8], ends: Slice[u32], edit manifest: Slice[u8], edit n: u32, edit a: Slice[u8], edit b: Slice[u8], edit c: Slice[u8], edit spans: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var first=true
+	for j in 0..<docs.len/2:
+		let status=web_surfaces_one(j:, edit first:, store:, docs:, edit heap:, edit table:, edit draft:, head:, ends:, edit manifest:, edit n:, edit a:, edit b:, edit c:, edit spans:, edit dst:)
+		if status<0: return status
+	if not first:
+		if not web_surfaces_put(edit dst: manifest, edit at: n, text: b"\n  "): return -1
+	if not web_surfaces_put(edit dst: manifest, edit at: n, text: b"},\n  \"streamScript\": {\n    \"integrity\": "): return -1
+	if not web_surfaces_quote(s: head.tail(ends[2]).take(51), edit dst: manifest, edit at: n): return -1
+	if not web_surfaces_put(edit dst: manifest, edit at: n, text: b",\n    \"url\": \"/sdui/exact-stream.mjs\"\n  }\n}"): return -1
+	return 0
+
+// Input spans are (path, data) pairs then ordered document paths. On
+// success return the live file count. Only table[0..4*count] owns bytes.
+@export_abi
+pub fn web_surfaces_attach(store: Slice[u8], rows: Slice[u32], files: u32, edit heap: Slice[u8], edit table: Slice[u32], edit manifest: Slice[u8], edit a: Slice[u8], edit b: Slice[u8], edit c: Slice[u8], edit dst: Slice[u8], edit spans: Slice[u32], edit changes: Slice[u32], edit next: Slice[u32]) -> i64:
+	var draft=WebSurfacesDraft(used: 0, count: 0)
+	let valid=web_surfaces_prepare(store:, rows:, files:, edit heap:, edit table:, edit draft:)
+	if valid<0: return valid
+	let docs=rows.tail(files*4)
+	var n: u32=0
+	if not web_surfaces_modules(edit heap:, edit table:, edit draft:, edit manifest:, edit n:, edit buf: a, edit store: b, edit rows: spans): return -1
+	var head: FixedArray[u8,4096]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	var origins: FixedArray[u32,2]=fixed_new()
+	let size=web_emit_streaming_document_head(store: b, rows: spans.take(46), count: 7, css: 0, edit scratch: a, edit spans: origins.as_mut_slice(), edit dst: head.as_mut_slice(), edit ends: ends.as_mut_slice())
+	if size<0: return size
+	if not web_surfaces_regions(store:, docs:, edit heap:, edit table:, edit draft:, edit keys: spans, edit changes:, edit next:, edit a:, edit b:): return -1
+	let status=web_surfaces_documents(store:, docs:, edit heap:, edit table:, edit draft:, head: head.as_slice(), ends: ends.as_slice(), edit manifest:, edit n:, edit a:, edit b:, edit c:, edit spans:, edit dst:)
+	if status<0: return status
+	if not web_surfaces_insert(edit heap:, edit table:, edit draft:, path: b"sdui-csp.json", data: manifest.take(n)): return -1
+	return as_i64(draft.count)

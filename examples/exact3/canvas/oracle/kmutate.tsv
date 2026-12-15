@@ -7,7 +7,7 @@ css.lsrk	font spacing	12	12	0	0
 curves.lsrk	curve angle trig	12	12	0	0
 describe.lsrk	layout scalars	12	11	0	1
 escape_table.lsrk	layout	0	0	0	0
-font.lsrk	raw metrics text	12	12	0	0
+font.lsrk	raw metrics text estimate_raw	12	12	0	0
 geom.lsrk	matrix	12	12	0	0
 image.lsrk	image array draw	12	12	0	0
 images.lsrk	images	12	12	0	0
@@ -15,7 +15,7 @@ lib.lsrk	causes error	12	12	0	0
 list.lsrk	scan list write opcode malformed	12	10	0	2
 objects.lsrk	pattern gradient trig	12	12	0	0
 outline.lsrk	outline opposite	12	12	0	0
-path2d.lsrk	detached	12	11	0	1
+path2d.lsrk	detached path_error	12	12	0	0
 pixels.lsrk	put convert draw image array	12	11	0	1
 seam.lsrk	base64 reply	12	12	0	0
 serialize.lsrk	font public_font	12	12	0	0

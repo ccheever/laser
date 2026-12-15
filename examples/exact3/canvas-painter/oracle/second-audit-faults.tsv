@@ -1,5 +1,7 @@
 file	line	was	became	initial	resolution
+collect.lsrk	79	next!=at	true	SURVIVED	mutation-survivors.tsv
 dashes.lsrk	76	==	!=	timeout	test_cp_held_shadow
+errors.lsrk	187	p==4294967295	false	SURVIVED	mutation-survivors.tsv
 gradient.lsrk	48	p==0	true	SURVIVED	test_cp_coincident
 paint.lsrk	205	>=	>	SURVIVED	test_cp_pixel_end
 paint.lsrk	233	outer!=0	false	SURVIVED	test_cp_pixel_end
@@ -7,3 +9,7 @@ shapes.lsrk	17	false	true	SURVIVED	test_cp_verb_limits
 shapes.lsrk	40	false	true	SURVIVED	test_cp_verb_limits
 shapes.lsrk	126	>	>=	SURVIVED	mutation-survivors.tsv
 shapes.lsrk	145	p==0	false	SURVIVED	test_cp_edge_loan
+store.lsrk	131	<	<=	SURVIVED	mutation-survivors.tsv
+store.lsrk	160	<	<=	SURVIVED	mutation-survivors.tsv
+types.lsrk	78	<	<=	SURVIVED	mutation-survivors.tsv
+types.lsrk	78	>	>=	SURVIVED	mutation-survivors.tsv

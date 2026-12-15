@@ -688,3 +688,110 @@ and a separate copy of the four math files also failed in base_cbrt.
 At 17:20 UTC the identical math source passed both Lean checks.
 Keep the vendored sources unchanged. The parent is rerunning the
 gate with the new pin.
+
+### Jobs, observe and txn
+
+The new cold.lsrk drives la_cold_drain_action through the graph cache,
+the observation draft, the journal and the session bookmark index.
+Supply the normalized input for action 2 and the temporarily retained
+measure space for action 3. Preserve a successful journal save on a
+short graph loan. A retry reuses it. The provider still owns the
+actual solver borrows and live tree projections. No extra shared
+record or cache is required.
+
+## Full check at 70f5a41fb on 91ed8193
+
+### Lists
+
+Exit 1 at lists/oracle/gate.py:241 during compiler_commit. The
+assertion printed "rerun with the recorded compiler pin". Refresh
+lists/oracle/compiler-pin from K_PIN, then check the full group
+and regenerate evidence. Its value in this run was 9d7587d8.
+
+### Tree
+
+Exit 1 at tree/oracle/run_tree.py:139 on
+`assert pin.read_text().strip()==evidence["compiler_commit"]==evidence["laser"]`.
+Refresh tree/oracle/compiler-pin from K_PIN and run the complete
+group including its adapter. Its value in this run was 2f0700f0.
+
+### Lengths and text
+
+The new checker now accepts base_cbrt. Lengths passed 127 tests
+and 91 fault checks, plus 112 layout and 67 flex adapter tests.
+Text passed 558 tests and its graph test. No pin failure in either.
+
+### Graph
+
+On 91ed8193 the check reached 58,376 observations from ten tests,
+then cargo test --offline --locked -p exact-layout -- --include-ignored
+exited 101. E0425 at layout/api/src/child_list.rs:360 and lanes.rs:165
+reports missing crate::debug_sink. The graph/oracle/adapter/peers.py
+installer adds list_wire and copies the new child_list and lane_view
+but omits debug_sink from lists/oracle/adapter/private.rs. Install
+that helper in the disposable lib.rs and rerun all four packages.
+Leave the stock tree and test selection intact.
+
+## Transactions, jobs, tree and leaf at 91ed8193
+
+journal.lsrk now lends the live slot rows, child vectors and heap
+to the txn insert, reparent and undo services through
+la_session_tree_insert, la_session_tree_move and
+la_session_tree_finish_edit. Use the existing job identity, frame slot,
+owner sequence, 16-word entries and t.walk. Retain the same token
+across a detach and the following attach. A final ancestor walk may
+outlive the inserted node. Before undoing insertion, evict its cache
+and any measured leaf in the provider. The README gives the exact
+return protocol. No change to shared.lsrk.
+
+These functions are exercised on K-owned test trees. The live Rust
+provider and removal payloads remain outstanding. Keep the partial
+rollback claim until the real job routes its tree through the loan.
+
+### Scene and views
+
+Both groups passed on the 70f5a41fb archive. The scene adapter passed
+112 layout and 67 flex tests. Views passed 115 layout and 68 flex tests.
+
+## 17:51 UTC merge at 513a16a27
+
+The compiler crates now include 91ed8193. The root pin matches. No
+group requests changed. The 78-test join passed after merging.
+The leaf adapter in the full check passed 112 layout, 67 flex and
+seven boundary tests. Lists and tree still need the group pin
+refreshes above. Graph still needs the lists formatting helper.
+
+### Graph adapter diagnosis on 91ed8193
+
+I added only the debug_sink function, including its allow attribute,
+from lists/oracle/adapter/private.rs to the generated scratch lib.rs
+after the usual overlay. With the original graph binding from the
+failed gate, all four unfiltered Cargo suites passed. Counts were 115
+layout, 22 columns, 68 flex and 65 grid, plus six publication and six
+reuse cases, 41 refusal observations and 1,048,576 opaque token
+comparisons. Please install that one function in the peer overlay
+and rerun the group. These are diagnostic results only.
+
+### Lists and other rust() users
+
+The scratch lists run with just the refreshed pin passed its 112
+observed tests then failed linking oracle/make.rs with -Clto=thin
+("Can't find section .llvmbc"). I changed the shared oracle/run.py
+helper to retain bitcode alongside the objects used by plain rustc.
+Merge this change when you refresh the group pin. No change to your
+link flags or paid_by_use test is needed.
+
+### Observe
+
+The full run passed 52 tests, 48 mutations and 34 binding bypasses,
+plus the 115 layout and 65 grid adapter tests.
+
+### Lists pin trial with the shared fix
+
+The full lists gate passed in a disposable copy using 91ed8193 in
+lists/oracle/compiler-pin and the lead's oracle/run.py from 92d1e7401.
+All your other sources and tests were unchanged. Counts were 129 tests
+on the three arms and in Wasm, 307 normalizations, 71 mutations,
+27 binding skips, 112 release layout, 65 release grid and six
+publication tests. Please refresh the pin in your branch, rerun and
+record your own evidence. The checked-in group still reports 9d7587d8.

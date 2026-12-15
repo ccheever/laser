@@ -1,5 +1,5 @@
 from pathlib import Path
-import shutil,os
+import shutil,os,offline
 def overlay(dst, adapter=True):
     rust=Path(os.environ["RUST_TREE"]).resolve()
     dst.mkdir(exist_ok=True)
@@ -32,6 +32,7 @@ def prepare(tmp,name='integrated'):
     src=game/"mount/src"
     shutil.copyfile(tmp/"abi/api.rs",src/"api.rs")
     codes=re.findall(r'const GM_(\w+)_(F|OP): u32=(\d+)',Path("host.lsrk").read_text())
+    codes.append(('RUNS','F',re.search(r'const GM_RUNS: u32=(\d+)',Path('ledger.lsrk').read_text())[1]))
     (src/"codes.rs").write_text("#![allow(dead_code)]\n"+"".join("pub const %s_%s:%s=%s;\n"%(name,kind,"usize" if kind=="F" else "u32",number) for name,kind,number in codes))
     # No production body from the reference remains in the adapter.
     (src/"lifecycle.rs").unlink(missing_ok=True)
@@ -62,3 +63,21 @@ def headless(game):
         text=text.replace('default = ["native-window"]','default = []').replace('exact-apple-world.workspace = true','exact-apple-world = { workspace = true, optional = true }')
         text=text.replace('#[cfg(target_vendor = "apple")]','#[cfg(any())]')
         path.write_text(text)
+    offline.trim(game)
+
+def stock(tmp):
+    game=overlay(tmp/'stock',False)
+    headless(game)
+    return game
+
+def review(game,which):
+    # Append only a child test module. The production sources and every
+    # original test body are left intact. The overlay is disposable.
+    src=game/'mount/src'
+    root=Path(__file__).parent
+    with (src/'ledger.rs').open('a') as f:
+        f.write('\n#[cfg(test)]\nmod review;\n')
+    dst=src/'ledger'
+    dst.mkdir(exist_ok=True)
+    (dst/'review.rs').write_text((root/'review.rs').read_text()+'\n'+(root/(which+'-review.rs')).read_text())
+    shutil.copyfile(root/'review.txt',dst/'review.txt')
