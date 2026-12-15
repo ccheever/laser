@@ -4,7 +4,7 @@ fn generate<'a>(
     name: &'a str,
     state: &mut ReducerState,
     v: Value,
-    _: Target,
+    target: Target,
 ) -> (u32, &'a str, Value) {
     state.session["a"] = v.clone();
     state.session["z"] = json!(name);
@@ -35,6 +35,39 @@ fn generate<'a>(
             _ => json!({}),
         }
     }
+    // Every generated chunk reaches the decoder, including cases whose
+    // main operation below only appends a chunk or touches recording state.
+    let env = StepEnv {
+        now_ms: x,
+        target,
+        provider: "default".into(),
+        grants: Default::default(),
+        binding: exact_module_door::Binding::Double,
+    };
+    let input = ReducerInput::StreamTick {
+        stream_name: "pcmTap".into(),
+    };
+    let (next, effects) = MediaReducer.step(state, &input, &env);
+    let expected = serde_json::to_vec(&(&next.session, &effects)).unwrap();
+    let session = state.session.to_string();
+    let mut dst = vec![0; expected.len() + 32];
+    let n = k::med_step(
+        3,
+        b"pcmTap",
+        0,
+        x,
+        target.as_str().as_bytes(),
+        session.as_bytes(),
+        state.durable.to_string().as_bytes(),
+        b"null",
+        &mut dst,
+    )
+    .unwrap_or_else(|e| panic!("PCM case {i} {session}: {e:?}")) as usize;
+    assert_eq!(
+        dst.get(..n),
+        Some(expected.as_slice()),
+        "PCM case {i} {session}"
+    );
     match i % 9 {
         0 => (1, "startAudioRecording", v),
         1 => (1, "stopAudioRecording", v),
