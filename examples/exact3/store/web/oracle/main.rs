@@ -1,3 +1,6 @@
+#![allow(unexpected_cfgs, dead_code, unused_imports)]
+include!(env!("SW_PRIVATE"));
+mod codecs;
 use exact_store_web::native as web;
 use std::fmt::Write;
 
@@ -46,4 +49,5 @@ fn crc() {
 
 fn main() {
     crc();
+    codecs::tests();
 }
