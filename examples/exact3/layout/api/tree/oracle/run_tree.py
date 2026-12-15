@@ -40,7 +40,7 @@ def production():
 
 def siblings():
     if os.environ.get("TREE_PORTABLE"): return []
-    return ["tree.lsrk"]
+    return ["tree.lsrk","styles.lsrk"]
 
 def stage(folder):
     for name in siblings():
@@ -243,7 +243,7 @@ def check():
     seeds.extend([("m[0]=m[0]+1","m[0]=m[0]+2"),
                   ("m[la_tree_row(key.index)+3]=epoch", "m[la_tree_row(key.index)+3]=0"),
                   ("m[6]=1\n\treturn m[7]", "m[6]=0\n\treturn m[7]"),
-                  ("m[r+9]=snap.version", "m[r+9]=0"),
+                  ("version: snap.version, class: snap.class, retiring: 0", "version: 0, class: snap.class, retiring: 0"),
                   ("if rule==4: return class!=1", "if rule==4: return false"),
                   ("bit=la_tree_next(m:, h:, r:, start: bit+1)", "bit=LA_TREE_NONE"),
                   ("if refusal!=0: return refusal","if refusal!=0: return 0")])

@@ -117,5 +117,7 @@ def projected(src):
     undo(src,here/"oracle/adapter",ws.method)
     from adapter.directory import install as directory
     directory(src,here/"oracle/adapter",ws.method)
+    from adapter.holds import install as holds
+    holds(src,here/"oracle/adapter")
     p=src/"style/state.rs"
     p.write_text(ws.method(p.read_text(),"state_text",body=(here/"oracle/adapter/state.rs").read_text()))

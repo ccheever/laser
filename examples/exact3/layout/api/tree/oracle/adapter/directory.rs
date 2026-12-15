@@ -8,6 +8,7 @@ impl SimpleTree {
         if self.directory.len()<need {
             self.directory.resize(need,0);
         }
+        self.directory[4]=alloc::rc::Rc::as_ptr(&self.heap).addr() as u64;
         assert!(tree_k::la_tree_issue(&mut self.directory,self.turn.0,parent,&mut result).unwrap(),
                 "node table exhausted");
         let [index,generation,grew]=result;
@@ -18,6 +19,7 @@ impl SimpleTree {
     fn take_node(&mut self,k:NodeKey,undo:bool,grew:bool)->(Box<TreeNode>,[u64;56]){
         let mut row=[0;56];
         if !undo {assert!(tree_k::la_tree_can_recycle(k.generation.into()).unwrap(),"node generation exhausted");}
+        self.detach_views(k);
         assert!(tree_k::la_tree_withdraw(&mut self.directory,k.index,k.generation,undo,grew,&mut row).unwrap());
         let slot=&mut self.slots[k.index as usize];
         let node=slot.1.take().unwrap();

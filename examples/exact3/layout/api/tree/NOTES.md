@@ -145,3 +145,12 @@ shared style insertion, replacement and rollback. The current Rust
 views still supply nested BoxStyle, TextStyle and their dependencies.
 The opaque measurement callback and borrowed NodeInfo require the same
 job-owned provider when these values cross a suspension.
+
+The tree library now links shared/styles.lsrk. The old 16-word transaction
+codec carries six payload words but no tree identity or original turn.
+It needs both, or a retained LaStyleHold, in the journal entry for
+independent validation. The integrated adapter carries the complete
+ticket. It moves displaced typed views on demand. A u32 LaStyleHold
+length cannot represent more than 4 GiB minus one byte. Please publish
+a paged StoredText handle with a u64 length for that case. The stock
+adapter keeps the full typed view and lends the first page for its ID.

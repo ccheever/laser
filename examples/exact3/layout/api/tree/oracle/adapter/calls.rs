@@ -75,6 +75,9 @@ fn main() {
     let mut job=LayoutReleases::default().into_job(1,1,t,SolverRegistry::new(|_,_|unreachable!()));
     job.begin_txn();
     job.txn_set_text(a,"other".into());
+    job.txn_set_style(a,BoxStyle{display:Display::Flex,..Default::default()});
+    job.txn_set_text_style(a,TextStyle{white_space:WhiteSpace::Pre,..Default::default()});
+    job.txn_set_text(a,String::new());
     job.txn_reparent(b,a,0);
     for _ in 0..32 {
         if job.rollback_txn(&mut Budget::new(1)).is_some(){break}

@@ -29,3 +29,38 @@ pub fn test_la_tree_directory() -> u32:
 	if la_tree_overflow(first: 0, second: 1)!=0x10104 or la_tree_overflow(first: 3, second: 0)!=0x10403: return 19
 	if la_tree_overflow(first: 0, second: 2)!=0x10200: return 20
 	return 0
+
+pub fn test_la_tree_style_holds() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 580]=fixed_new()
+	var data: FixedArray[u32, 10]=fixed_new()
+	var views: FixedArray[u32, 3]=fixed_new()
+	var wire: FixedArray[u64, 9]=fixed_new()
+	m[4]=73
+	if not la_tree_issue(edit m: m.as_mut_slice(), turn: 8, parent: 0, edit result: views.as_mut_slice()): return 1
+	data[0]=LA_DISPLAY_CONTENTS
+	data[7]=4
+	if la_tree_prepare_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, data: data.as_slice(), text: b"x", version: 0): return 2
+	if not la_tree_prepare_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, data: data.as_slice(), text: b"x", version: 42): return 3
+	if not la_tree_capture_hold(m: m.as_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, edit dst: wire.as_mut_slice()): return 4
+	if wire[0]!=73 or wire[1]!=8 or wire[7]!=42 or wire[8]!=3: return 5
+	let base=wire[3]
+	for i in 0..<3:
+		let id=as_u32(wire[3+i])
+		if h[id-1]!=2: return 6
+		if la_tree_unlink_field(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, field: i)!=0x100000000+as_u64(id): return 7
+		if h[id-1]!=1: return 8
+	data[7]=0
+	if not la_tree_prepare_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 0, data: data.as_slice(), text: b"", version: 0): return 9
+	m[0]=9
+	if la_tree_exchange_hold(edit m: m.as_mut_slice(), h: h.as_slice(), index: 0, generation: 0, edit wire: wire.as_mut_slice(), edit views: views.as_mut_slice()): return 10
+	m[0]=8
+	if not la_tree_exchange_hold(edit m: m.as_mut_slice(), h: h.as_slice(), index: 0, generation: 0, edit wire: wire.as_mut_slice(), edit views: views.as_mut_slice()): return 11
+	if m[29]!=base or m[33]!=42 or h[views[2]]!=120: return 12
+	if la_tree_read_text_style(m: h.as_slice(), at: views[1]).white_space!=4: return 13
+	if la_tree_release_hold(edit h: h.as_mut_slice(), identity: 74, edit wire: wire.as_mut_slice(), edit views: views.as_mut_slice()): return 14
+	if not la_tree_release_hold(edit h: h.as_mut_slice(), identity: 73, edit wire: wire.as_mut_slice(), edit views: views.as_mut_slice()): return 15
+	if wire[3]!=0 or views[0]==0 or views[1]==0 or views[2]!=0: return 16
+	if la_tree_release_hold(edit h: h.as_mut_slice(), identity: 73, edit wire: wire.as_mut_slice(), edit views: views.as_mut_slice()): return 17
+	return 0
