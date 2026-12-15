@@ -57,7 +57,7 @@ def harness():
     src=cli/'src'
     tests=cli/'tests/it'
     pre=''
-    for k,path in [('midi',src/'midi.rs'),('plan',oracle/'adapter/plan.rs')]:
+    for k,path in [('activities',src/'activities.rs'),('midi',src/'midi.rs'),('plan',oracle/'adapter/plan.rs')]:
         pre+=f'#[path="{path}"] mod {k};\n'
     for k,name in [('RELEASE','baked_release'),('REFRESH','refreshes')]:
         pre+=(tests/(name+'.rs')).read_text().split('const SRC:')[1].split('"#;')[0].join(['const '+k+':','"#;\n'])

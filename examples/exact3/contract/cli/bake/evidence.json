@@ -21,8 +21,8 @@
         "cwd": "$WORK",
         "name": "build",
         "exit": 0,
-        "approved": 132,
-        "residual": 122
+        "approved": 157,
+        "residual": 149
       }
     ],
     "2": [
@@ -49,16 +49,25 @@
         "cwd": "$WORK",
         "name": "replay",
         "exit": 0,
-        "passed": 66,
-        "tests": 66
+        "passed": 113,
+        "tests": 113
       },
       {
         "command": "$LASER test fault.lsrk",
         "cwd": "$WORK",
         "name": "reject_sent",
         "exit": 1,
-        "passed": 12,
-        "tests": 66,
+        "passed": 59,
+        "tests": 113,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "cwd": "$WORK",
+        "name": "reject_activity_token",
+        "exit": 1,
+        "passed": 111,
+        "tests": 113,
         "refused": true
       }
     ],
@@ -67,6 +76,7 @@
   "failed_steps": [],
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vectors": {
-    "midi": 66
+    "midi": 66,
+    "activities": 47
   }
 }

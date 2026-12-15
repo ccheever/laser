@@ -65,4 +65,29 @@ fn midi_cases() {
 
 fn main() {
     midi_cases();
+    activity_cases();
+}
+
+fn activity_cases() {
+    for member in [
+        "id: string, kind: string, state: string, activityState: string, token: string?",
+        "kind: string", "id: bool", "token: string", "token: number?", "other: number",
+        "state: string, other: string",
+    ] {
+        for fields in ["activities: Item[], linked: bool", "activities: string[]",
+                       "activities: string", "linked: string, activities: Item[]",
+                       "frequentPushesEnabled: bool"] {
+            let code = format!("type Item = {{ {member} }}\ntype M = {{ {fields} }}\ncomponent A\n  resource live = exactActivities() as shape M\n  view\n    text \"m\"\n");
+            let mut p = compile(&code);
+            shape("activities", &p, activities::shape(&p));
+            for ty in &mut p.types {
+                if ty.kind == exact_plan::TypeKind::Option { ty.elem = None; }
+            }
+            if member.contains('?') { shape("activities", &p, activities::shape(&p)); }
+        }
+    }
+    for s in [RELEASE, REFRESH] {
+        let p = compile(s);
+        shape("activities", &p, activities::shape(&p));
+    }
 }
