@@ -1,5 +1,5 @@
 """Generate typed forwarding functions beside the original ABI bindings."""
-import re
+import csv,re
 from pathlib import Path
 
 
@@ -52,5 +52,25 @@ def compare(work,rust,baseline,result):
             if stats["passed"]!=stats["observed"]:
                 raise MissingCall((file,stats))
     assert sum(s["observed"] for s in counts.values())>0
+    # Compare the union over cases present on this platform. Test scheduling
+    # and shared workers can move observations between individual tests.
+    with Path("oracle/cases.tsv").open() as reference:
+        required={symbol for row in csv.DictReader(reference,delimiter="\t")
+                  if row["case"] in tests for symbol in row["observed_K_calls"].split()
+                  if symbol!="-"}
+    def enforce(observed):
+        if not required or not required.issubset(observed):
+            raise MissingCall(sorted(required-observed))
+    actual_calls={symbol for name in tests for symbol in hits.get(name,())}
+    enforce(actual_calls)
+    # Negative controls for bypassing one observed entry while all Rust
+    # answers continue to match stock. The other entries must not mask it.
+    rejected=[]
+    for symbol in sorted(required):
+        try:
+            enforce(actual_calls-{symbol})
+        except MissingCall:
+            rejected.append(symbol)
+    assert set(rejected)==required
     (work/"cases.tsv").write_text("\n".join(out)+"\n")
-    return counts
+    return counts,rejected

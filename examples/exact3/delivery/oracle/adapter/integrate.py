@@ -71,19 +71,22 @@ def tests(run,work,rust,modules):
         Path(__file__).with_name("generated.rs"),"-o",probe,cwd=rust,env=dict(os.environ,PRIVATE_ORACLE=str(path)))
     counts,accepted=map(json.loads,run(probe).splitlines())
     assert min(counts)>=1_000_000 and all(0<a<n for a,n in zip(accepted,counts[1:]))
-    generated=dict(zip(("encode_hex","decode_hex","validate_origin_url","validate_telemetry_tag_key",
-                        "check_asset_path","marker","directory_entry","check_plan_format_contract","receipt_length"),counts,strict=True))
-    accepted=dict(zip(list(generated)[1:-1],accepted,strict=True))
+    functions=("encode_hex","decode_hex","validate_origin_url","validate_telemetry_tag_key",
+                        "check_asset_path","marker","directory_entry","check_plan_format_contract","receipt_length")
+    assert len(functions)==len(counts)==len(accepted)+2
+    generated=dict(zip(functions,counts))
+    accepted=dict(zip(list(generated)[1:-1],accepted))
     print("generated",generated,accepted,flush=True)
     env=dict(os.environ, DELIVERY_HITS=str(hits), RUSTC_WORKSPACE_WRAPPER=workspace_wrapper(work),
-             RUSTDOCFLAGS=f"-Ldependency={work} --extern delivery_k={work}/libdelivery_k.rlib", DELIVERY_LIB=str(work),RUST_TEST_THREADS="3")
+             CARGO_ENCODED_RUSTDOCFLAGS="\x1f".join([f"-Ldependency={work}","--extern",f"delivery_k={work}/libdelivery_k.rlib"]),
+             DELIVERY_LIB=str(work),RUST_TEST_THREADS="3")
     result=run("cargo","test","--offline","--locked","-p","exact-delivery","-p","exact-apple-delivery",
                "--","--nocapture",env=env,cwd=dst)
     result+="\n"
     (work/"integrated.log").write_text(result)
     sums = re.findall(r"^test result: ok. (\d+) passed; 0 failed; (\d+) ignored; 0 measured; 0 filtered out;",result,re.M)
-    counts=compare(work,rust,baseline,result)
-    return dict(tests_by_file=counts,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
+    counts,rejected=compare(work,rust,baseline,result)
+    return dict(tests_by_file=counts,missing_entry_controls=rejected,passed=sum(int(a) for a,b in sums), ignored=sum(int(b) for a,b in sums),
                 fixture_skips=counts["delivery/tests/clean_machine.rs"]["passed"] if not env.get("EXACT_CLEAN_MACHINE_VECTORS") else 0,
                 generated=generated,accepted=accepted,stock_substitution_rejected=True,overlay=True,crate_complete=False)
 
