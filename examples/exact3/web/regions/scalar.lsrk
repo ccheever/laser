@@ -124,3 +124,25 @@ pub fn web_regions_scalar_admit(role, router, event, args: u32, navigation, uniq
 		if role==0 and op==35: return 0
 		if role==2 and op==6 and ops[i*3+1]!=router: return 0
 	return 1
+
+// Pending view ids index a host snapshot. The stack contains indices
+// into a grow-only handle table, never borrowed nodes. Each completion
+// removes one request and schedules the active view's children in LIFO
+// order. A dropped view cannot schedule descendants.
+@export_abi
+pub fn web_regions_visit(count, start, children: u32, inactive: bool, edit pending: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if count>pending.len: return -3
+	var top=count
+	if top>0: top-=1
+	if inactive: return as_i64(top)
+	if children>pending.len-top: return -1
+	if children>WEB_REGIONS_SPARSE-start: return -3
+	for i in 0..<children: pending[top+i]=start+i
+	return as_i64(top+children)
+
+@export_abi
+pub fn web_regions_visit_request(count: u32, pending: Slice[u32]) -> i64:
+	if count>pending.len: return -3
+	if count==0: return -1
+	return as_i64(pending[count-1])

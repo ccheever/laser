@@ -1,3 +1,4 @@
+from "routing_bytes.lsrk" import web_routing_select
 from "number.lsrk" import base_display, base_float
 from "ascii.lsrk" import base_ascii_eq
 from "json.lsrk" import base_quote

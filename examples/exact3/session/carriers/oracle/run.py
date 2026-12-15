@@ -22,7 +22,7 @@ def run(*cmd, cwd=build, expect=True):
     return result.stdout
 
 def sources():
-    return "\n".join(Path(p).read_text() for p in Path("sources.order").read_text().split())
+    return "\n".join(Path(p).read_text() for p in Path("sources.order").read_text().split() if not p.startswith("vendor/"))
 
 def compile_k():
     global stage
@@ -54,13 +54,6 @@ def reference():
     run("rustc","-Awarnings","--edition=2021","-O","wake.rs","-L.","-lstatic=carrier","-o","wake")
     return run("./wake")
 
-def replay(vectors):
-    body = ["@export_abi","pub fn test_ses_carrier_wake() -> bool:"]
-    for row in vectors.splitlines():
-        s,op,a,b,r = row.split()
-        body.append(f"\tif ses_carrier_wake(flags: {s}, op: {op}, signal: {a}, queued: {b})!={r}: return false")
-    return "\n".join(body)+"\n\treturn true\n"
-
 def suite():
     global stage
     stage = evidence["rung2"] = {}
@@ -72,7 +65,7 @@ def suite():
     if sys.argv[1:]==["record"]: path.write_text(v)
     assert path.read_text()==v
     stage["wake_vectors"]=len(v.splitlines())
-    from generate import trace_tests
+    from render import replay
     src=(tree/"session/src/carried.rs").read_text()
     (build/"body.rs").write_text(src[src.index("/// Development observation"):src.index("    /// Open a hostless")]+"}\n")
     shutil.copy("oracle/trace.rs",build)
@@ -82,7 +75,7 @@ def suite():
     if sys.argv[1:]==["record"]: path.write_text(trace)
     assert trace==path.read_text()
     stage["events"]=len(trace.splitlines())-trace.count("#")
-    code=sources()+"\n"+replay(v)+trace_tests(trace)+Path("oracle/startup_tests.lsrk").read_text()
+    code=sources()+"\n"+replay()
     (build/"tests.lsrk").write_text(code)
     result=json.loads(run(laser,"test","tests.lsrk","--pilot-fuel","200000000","--json"))
     assert result["ok"] and result["passed"]==code.count("pub fn test_")
@@ -99,6 +92,8 @@ def suite():
     (build/"seed.lsrk").write_text(code.replace("state&7","state&3"))
     assert json.loads(run(laser,"test","seed.lsrk","--pilot-fuel","200000000","--json",expect=False))["failed"]>0
     stage["rejected"]=["post twice"]
+    from adapter.probe import probe
+    stage["adapter_skips"]=probe(tree,build,run)
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":

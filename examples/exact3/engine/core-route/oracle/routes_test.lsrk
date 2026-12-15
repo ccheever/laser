@@ -7,6 +7,21 @@ pub fn test_cr_shape_damage() -> bool:
   if cr_new(p: p.as_slice(), edit h: heap.as_mut_slice())!=0: return false
   if heap[5]!=0 or heap[10]==0: return false
   let table=heap[8]
+  // The first field follows the last type, even when its first word
+  // happens to look like a valid type tag.
+  let first=p[34]
+  let original=p[first]
+  p[first]=2
+  if cr_type(p: p.as_slice(), ty: (first-p[33])/5, kind: 2): return false
+  p[first]=original
+  // Check every field name separately. Remaining columns stay intact.
+  let fields=(p[35]-first)/2
+  for i in 0..<fields:
+    let pos=first+2*i
+    let saved=p[pos]
+    p[pos]=0
+    if cr_shape(p: p.as_slice(), t: table, edit h: heap.as_mut_slice()): return false
+    p[pos]=saved
   let damaged=b"\x54\x4a\x40\x3b\x5e\x60\x64\x53"
   for i in 0..<damaged.len:
     let pos=as_u32(damaged[i])

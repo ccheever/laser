@@ -1,0 +1,27 @@
+pub fn test_loader_first_validator() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u64, 9]=fixed_new()
+	var f: FixedArray[u32, 16]=fixed_new()
+	f[1]=4
+	f[2]=4
+	f[3]=5
+	f[4]=5
+	f[5]=9
+	f[6]=9
+	f[7]=10
+	if not loader_headers(s: b"ETagxetagy", fields: f.as_slice().take(8), edit d: d.as_mut_slice()): return false
+	if d[0]!=128 or d[5]!=4 or d[6]!=5: return false
+	f[8]=10
+	f[9]=23
+	f[10]=23
+	f[11]=24
+	f[12]=24
+	f[13]=37
+	f[14]=37
+	f[15]=38
+	if not loader_headers(s: b"ETagxetagyLast-Modifiedalast-modifiedb", fields: f.as_slice(), edit d: d.as_mut_slice()): return false
+	if d[0]!=384 or d[5]!=4 or d[6]!=5 or d[7]!=23 or d[8]!=24: return false
+	// An empty first value still consumes its slot. Reuse the output
+	// to check that no stale offsets survive the next parse.
+	if not loader_headers(s: b"ETag etagyLast-Modified last-modifiedb", fields: f.as_slice(), edit d: d.as_mut_slice()): return false
+	return d[0]==0 and d[5]==0 and d[6]==0 and d[7]==0 and d[8]==0

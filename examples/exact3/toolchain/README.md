@@ -96,7 +96,7 @@ The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
 [storage](storage/README.md) for descriptor loans and cache admission
 and [signing](signing/README.md) for checkpoint loans, root checks and
-role thresholds. See [archive](archive/README.md) for part order, path rules and size limits. Every completed call records a fingerprint of the
+role thresholds. See [archive](archive/README.md) for part installation, Windows path rules, manifest checks and bootstrap arguments. Every completed call records a fingerprint of the
 linked archive and overlay sources. A stale executable from another
 workspace fails the audit even when the set of symbols matches.
 
@@ -114,8 +114,8 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,951 | 407 |
+| oracle | 1,958 | 407 |
 | storage/oracle | 2,949 | 1,274 |
 | transport/oracle | 3,530 | 1,317 |
 | signing/oracle | 1,003 | 155 |
-| archive/oracle | 651 | 103 |
+| archive/oracle | 2,010 | 451 |

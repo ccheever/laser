@@ -5,6 +5,8 @@ from audit import stage
 
 # Match each site exactly once. A moved or deleted site needs a new seed.
 faults = [
+    ('editor', ' and w.status!=-4: return w.status', ': return w.status'),
+    ('editor', 'if found.len<=noted.len:', 'if found.len<=noted.len+1:'),
     ('rust', 'opts.emit_sources==1 and opts.emit_value==0', 'false'),
     ('rust', 'opts.emit_sources==1 and sources.len>0', 'false'),
     ('rust', 'if opts.emit_json==1:\n\t\tlet _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_JSON)', 'if opts.emit_json==0:\n\t\tlet _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_JSON)'),

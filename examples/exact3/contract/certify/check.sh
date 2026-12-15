@@ -9,7 +9,9 @@ set -eu
 cd "$(dirname "$0")"
 : "${RUST_TREE:?Set RUST_TREE to the Rust tree}"
 : "${CARGO_TARGET_DIR:?Set CARGO_TARGET_DIR}"
-export TMPDIR="$CARGO_TARGET_DIR/tmp"
+# exact-session-verify binds Unix sockets under TMPDIR, whose paths must
+# stay under SUN_LEN (108 bytes): keep it short, beside the target dir.
+export TMPDIR="${PORT_TMPDIR:-$(dirname "$CARGO_TARGET_DIR")/tmp}"
 export CARGO_PROFILE_RELEASE_LTO=false
 mkdir -p "$TMPDIR"
 case "${1:-}" in

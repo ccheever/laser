@@ -1,6 +1,6 @@
 // Compiled as the test module of a scratch copy of the stock binary.
 // Local names instrument calls from the unchanged, included test bodies.
-include!(concat!(env!("LANE_ROOT"), "/rust/filesystem/src/tests.rs"));
+include!(concat!(env!("RUST_TREE"), "/filesystem/src/tests.rs"));
 
 fn snapshot(root: &std::path::Path) -> Value {
     fn walk(base: &Path, dir: &Path, map: &mut serde_json::Map<String, Value>) {
@@ -59,6 +59,19 @@ fn operate(root: &Directory, input: &Value, locked: Option<&Lock>) -> io::Result
         record(json!({"case":case,"race":true,"request":input,"answer":answer(&result)}));
         return result;
     }
+    #[cfg(target_os = "macos")]
+    let path = {
+        let mut name = [0i8; libc::PATH_MAX as usize];
+        // SAFETY: F_GETPATH writes up to PATH_MAX bytes, including NUL.
+        unsafe {
+            assert_eq!(
+                libc::fcntl(root.0.as_raw_fd(), libc::F_GETPATH, name.as_mut_ptr()),
+                0
+            );
+            std::path::PathBuf::from(std::ffi::CStr::from_ptr(name.as_ptr()).to_str().unwrap())
+        }
+    };
+    #[cfg(target_os = "linux")]
     let path = fs::read_link(format!("/proc/self/fd/{}", root.0.as_raw_fd())).unwrap();
     let before = snapshot(&path);
     let busy = File::open(path.join(".retained/.lock")).is_ok_and(|f| f.try_lock().is_err());

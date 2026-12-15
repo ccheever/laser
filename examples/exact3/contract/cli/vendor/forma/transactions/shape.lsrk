@@ -1,0 +1,163 @@
+// Shape uses the same private text key as the compiler. Keep the
+// declared spelling even where the checker normalizes a role override.
+fn forma_shape_option(s: Slice[u8],field: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if s.read_u32_le(field)==0: return forma_add(edit dst:,pos:,s: b"None")
+	var p=forma_add(edit dst:,pos:,s: b"Some(")
+	p=forma_debug(s: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),edit dst:,pos: p)
+	return forma_add(edit dst:,pos: p,s: b")")
+
+fn forma_shape_list(s: Slice[u8],field: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field:)
+	var p=forma_add(edit dst:,pos:,s: b"[")
+	for i in 0..<n:
+		if i!=0: p=forma_add(edit dst:,pos: p,s: b", ")
+		let item=s.read_u32_le(field)+4+4*i
+		p=forma_debug(s: s.tail(s.read_u32_le(item)+4).take(forma_count(s:,field: item)),edit dst:,pos: p)
+	return forma_add(edit dst:,pos: p,s: b"]")
+
+fn forma_shape_bool(value: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	if value: return forma_add(edit dst:,pos:,s: b"true")
+	return forma_add(edit dst:,pos:,s: b"false")
+
+fn forma_shape_head(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	let icons=forma_count(s:,field: 68)
+	for i in 0..<icons:
+		let row=forma_entry(s:,field: 68,i:)
+		p=forma_add(edit dst:,pos: p,s: b"icon ")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+		for j in 1..<4:
+			p=forma_add(edit dst:,pos: p,s: b" ")
+			p=forma_shape_option(s:,field: row+4*j,edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b"\n")
+	let axes=forma_count(s:,field: 4)
+	for i in 0..<axes:
+		let row=forma_entry(s:,field: 4,i:)
+		p=forma_add(edit dst:,pos: p,s: b"axis ")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+		p=forma_add(edit dst:,pos: p,s: b" ")
+		p=forma_shape_list(s:,field: row+16,edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b" ")
+		p=forma_shape_bool(value: s.read_u32_le(row+12)!=0,edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b"\n")
+	let dials=forma_count(s:,field: 8)
+	for i in 0..<dials:
+		let row=forma_entry(s:,field: 8,i:)
+		p=forma_add(edit dst:,pos: p,s: b"dial ")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+		p=forma_add(edit dst:,pos: p,s: b" ")
+		var kind: FixedArray[u8,16]=fixed_new()
+		let n=forma_dial_kind_name(kind: s.read_u32_le(row+24),edit dst: kind.as_mut_slice())
+		p=forma_add(edit dst:,pos: p,s: kind.as_slice().take(n))
+		p=forma_add(edit dst:,pos: p,s: b"\n")
+	return p
+
+fn forma_shape_accent(s: Slice[u8],v: u32) -> bool:
+	facets no_gc, fuel
+	if s.read_u32_le(v+8)==0: return false
+	let row=s.tail(s.read_u32_le(v+8)+4).take(forma_count(s:,field: v+8))
+	let n=forma_count(s:,field: 32)
+	for i in 0..<n:
+		let r=forma_entry(s:,field: 32,i:)
+		if s.read_u32_le(r+16)==0: continue
+		if s.read_u32_le(r+4)!=0:
+			if forma_tx_same(a: row,b: s.tail(s.read_u32_le(r)+4).take(forma_count(s:,field: r))): return true
+		else if row.len>=7 and forma_vword(s: row.take(7),word: b"-exact-") and forma_tx_same(a: row.tail(7),b: s.tail(s.read_u32_le(r)+4).take(forma_count(s:,field: r))): return true
+	return false
+
+fn forma_shape_varies(s: Slice[u8],t: u32) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: t+16)
+	if n<2: return false
+	let first=forma_entry(s:,field: t+16,i: 0)
+	for j in 1..<n:
+		let next=forma_entry(s:,field: t+16,i: j)
+		if not forma_equal(a: s.tail(s.read_u32_le(first)+4).take(forma_count(s:,field: first)),b: s.tail(s.read_u32_le(next)+4).take(forma_count(s:,field: next))): return true
+	return false
+
+fn forma_shape_bare(s: Slice[u8]) -> u32:
+	if s.len>=7 and forma_vword(s: s.take(7),word: b"-exact-"): return 7
+	return 0
+
+fn forma_shape_folded(s,name: Slice[u8],t: u32) -> bool:
+	facets no_gc, fuel
+	if forma_tx_member(s:,name:,field: 56): return true
+	if s.read_u32_le(t+8)==0: return false
+	let role=s.tail(s.read_u32_le(t+8)+4).take(forma_count(s:,field: t+8))
+	let n=forma_count(s:,field: 56)
+	for j in 0..<n:
+		let item=s.read_u32_le(56)+4+4*j
+		let word=s.tail(s.read_u32_le(item)+4).take(forma_count(s:,field: item))
+		if forma_tx_same(a: role.tail(forma_shape_bare(role)),b: word.tail(forma_shape_bare(word))): return true
+	return false
+
+fn forma_shape_custom(css: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<css.len:
+		if css.len-i>=3 and css.eq_at(i,b"(--"): return true
+	return false
+
+fn forma_shape_values(s: Slice[u8],t: u32,all: bool,edit tmp: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=forma_add(edit dst:,pos:,s: b" [")
+	let n=forma_count(s:,field: t+16)
+	var first=true
+	for i in 0..<n:
+		let v=forma_entry(s:,field: t+16,i:)
+		let tag=s.read_u32_le(v+4)
+		if not all and tag!=7 and tag!=8 and not forma_shape_custom(css: s.tail(s.read_u32_le(v)+4).take(forma_count(s:,field: v))): continue
+		if not first: p=forma_add(edit dst:,pos: p,s: b", ")
+		first=false
+		if not all and tag==7:
+			var z=forma_shape_list(s:,field: v+12,edit dst: tmp,pos: 0)
+			z=forma_add(edit dst: tmp,pos: z,s: b" ")
+			z=forma_shape_option(s:,field: v+16,edit dst: tmp,pos: z)
+			if z==FORMA_SHORT: return z
+			p=forma_debug(s: tmp.take(z),edit dst:,pos: p)
+		else if not all and tag==8: p=forma_debug(s: s.tail(s.read_u32_le(v+16)+4).take(forma_count(s:,field: v+16)),edit dst:,pos: p)
+		else: p=forma_debug(s: s.tail(s.read_u32_le(v)+4).take(forma_count(s:,field: v)),edit dst:,pos: p)
+	return forma_add(edit dst:,pos: p,s: b"]\n")
+
+fn forma_shape_row(s,name: Slice[u8],t: u32,edit tmp: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let tag=s.read_u32_le(t+4)
+	if (name.len==0 or not name.eq_at(0,b"~")) and not forma_session_keeps(s:,name:,role: s.read_u32_le(t+8)!=0,kind: tag): return pos
+	var p=forma_add(edit dst:,pos:,s: b"token ")
+	p=forma_add(edit dst:,pos: p,s: name)
+	p=forma_add(edit dst:,pos: p,s: b" ")
+	var kind: FixedArray[u8,16]=fixed_new()
+	let size=forma_kind_name(kind: tag,edit dst: kind.as_mut_slice())
+	p=forma_add(edit dst:,pos: p,s: kind.as_slice().take(size))
+	p=forma_add(edit dst:,pos: p,s: b" ")
+	p=forma_shape_option(s:,field: t+8,edit dst:,pos: p)
+	p=forma_add(edit dst:,pos: p,s: b" ")
+	p=forma_shape_bool(value: s.read_u32_le(t+12)!=0,edit dst:,pos: p)
+	p=forma_add(edit dst:,pos: p,s: b" ")
+	p=forma_shape_bool(value: forma_shape_varies(s:,t:),edit dst:,pos: p)
+	p=forma_add(edit dst:,pos: p,s: b" [")
+	let n=forma_count(s:,field: t+16)
+	for i in 0..<n:
+		if i!=0: p=forma_add(edit dst:,pos: p,s: b", ")
+		let v=forma_entry(s:,field: t+16,i:)
+		p=forma_shape_bool(value: forma_shape_accent(s:,v:),edit dst:,pos: p)
+	p=forma_add(edit dst:,pos: p,s: b"]")
+	p=forma_shape_values(s:,t:,all: false,edit tmp:,edit dst:,pos: p)
+	if not forma_shape_folded(s:,name:,t:): return p
+	p=forma_add(edit dst:,pos: p,s: b"folded ")
+	p=forma_add(edit dst:,pos: p,s: name)
+	return forma_shape_values(s:,t:,all: true,edit tmp:,edit dst:,pos: p)
+
+@export_abi
+pub fn forma_session_shape(s: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=forma_shape_head(s:,edit dst:)
+	let n=forma_count(s:,field: 64)
+	for i in 0..<n:
+		if i>=forma_count(s:,field: 12): break
+		let d=forma_entry(s:,field: 12,i:)
+		let t=forma_entry(s:,field: 64,i:)
+		p=forma_shape_row(s:,name: s.tail(s.read_u32_le(d)+4).take(forma_count(s:,field: d)),t:,edit tmp:,edit dst:,pos: p)
+		if p==FORMA_SHORT: return p
+	return p

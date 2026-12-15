@@ -1,0 +1,9 @@
+// Same arm and region, different expression values. A plan handle
+// alone does not tell the consumer which branch the owner selected.
+pub fn test_web_events_focus_provider() -> bool:
+	facets fuel
+	var path: FixedArray[u32, 3]=fixed_new()
+	path[2]=web_focus_arm(kind: 0, arm: 5, yes: 5, no: 6, tag: 1, payload: 0, ops: path.as_slice().take(0), callee: 0, bits: 0)
+	if web_focus_reachable(included: 1, arms: path.as_slice()): return false
+	path[2]=web_focus_arm(kind: 0, arm: 5, yes: 5, no: 6, tag: 1, payload: 1, ops: path.as_slice().take(0), callee: 0, bits: 0)
+	return web_focus_reachable(included: 1, arms: path.as_slice())
