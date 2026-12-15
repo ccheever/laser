@@ -923,3 +923,18 @@ observations and 189 constructor samples plus one million generated
 constructor inputs. See engine/evidence.json for the full breakdown.
 This is before the new schema column and settings bridge. The d1a55a319
 sampling of row pairs and lib.rs rejected 40 of 40 each with no timeouts.
+
+## Settings at 31f941fd6 and sampled changes at d1a55a319
+
+All 56 tests passed on three native arms and Wasm. All 18 targeted
+mutations failed. Both targets had 473 approvals and 383 residuals.
+The 1,280 configuration cases and 173 column and refusal cases
+matched. The viewport constructor matched the updated sample loop
+and one million generated inputs. See engine/oracle/settings-comparison.json.
+The full check with 128 inputs is running. In the 1d6071480 run
+windows passed 41 worker tests plus 248 selected engine tests with
+six ignored. The contract still failed at E0063.
+
+The sampled audit at d1a55a319 finished with 240 of 240 refused and
+no timeouts for measure, session, product, pairs, lib and turn. See
+oracle/audit-d1a55a319.json. This predates the new settings code.
