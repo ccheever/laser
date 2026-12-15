@@ -54,3 +54,6 @@ pub fn test_g2_hud_layout_rejection() -> bool:
 	if g2_hud_layout(text: b"", x: 0, y: 0, size: 0, align: 3, edit dst: dst.as_mut_slice())!=0xffffffff: return false
 	if g2_hud_layout(text: b"", x: 0, y: 0, size: 0, align: 0, edit dst: dst.as_mut_slice().take_mut(12287))!=0xffffffff: return false
 	return g2_hud_layout(text: b"\xff", x: 0, y: 0, size: 0, align: 0, edit dst: dst.as_mut_slice())==0xffffffff
+
+fn g2_check_hudbase(s: Slice[u8]) -> bool:
+	return g2_hud_base(slot: g2_w(s:, i: 0))==g2_w(s:, i: 1)

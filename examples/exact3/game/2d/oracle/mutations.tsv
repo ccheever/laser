@@ -258,3 +258,5 @@ pixel	pair[1]=factor	pair[1]=0xffffffff
 spark	x*turn.cosine-y*turn.sine	x*turn.cosine+y*turn.sine
 shape	if blend!=0 or depth: return 1	if blend==0 or depth: return 1
 message	if seed: return 0	if seed: return count
+hudbase	if slot==3: return 300	if slot==3: return 301
+hudlayout	while at<text.len and count<256:	while at<=text.len and count<256:
