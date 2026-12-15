@@ -161,6 +161,8 @@ def check():
         assert 'FAIL test_rc_' in log,label
     assert not missed,missed
     def pin(filename,key):
+        if key=='LASER_PIN' and os.environ.get('K_PIN'): return os.environ['K_PIN']
+        if os.environ.get(key): return os.environ[key]
         if 'KPORT' in os.environ:
             return (Path(os.environ['KPORT'])/filename).read_text().strip()
         return os.environ[key]

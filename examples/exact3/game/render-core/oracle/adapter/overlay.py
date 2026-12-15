@@ -114,14 +114,24 @@ def integrate(run, work, rust, target, laser):
     assert 'Doc-tests' in log and 'exact_game_2d' in log
     # A missing device can make the pixel check return early. Require a
     # real readback when claiming replay of this file on the native host.
+    skipped=[]
+    def readback(name, text, expected):
+        assert f'test result: ok. {expected} passed' in text
+        if 'NOT RUN:' in text:
+            assert 'this machine has no usable adapter' in text
+            skipped.append(name)
+            print('NOT RUN:',name,'has no usable GPU adapter. No replay credit.',flush=True)
+            return 0
+        assert 'ADAPTER:' in text
+        return expected
     baseline=run('cargo','test','--offline','--locked','-p','exact-game-render-core',
                  '--test','suite','post_baseline::','--','--show-output','--test-threads=1',
                  cwd=overlay/'game',label='baseline.log')
-    assert 'test result: ok. 3 passed' in baseline and 'ADAPTER:' in baseline and 'NOT RUN:' not in baseline
+    base_count=readback('post_baseline',baseline,3)
     ends=run('cargo','test','--offline','--locked','-p','exact-game-render-core',
              '--test','suite','pose_ends::','--','--show-output','--test-threads=1',
              cwd=overlay/'game',label='pose_ends.log')
-    assert 'test result: ok. 2 passed' in ends and 'ADAPTER:' in ends and 'NOT RUN:' not in ends
+    end_count=readback('pose_ends',ends,2)
     # Exercise the real multi-pass builder and Pass::step. Most 2D scenes
     # have no post pipeline. No other post tests are claimed here.
     extra=run('cargo','test','--offline','--locked','-p','exact-game-post','--test','suite',
@@ -151,6 +161,6 @@ def integrate(run, work, rust, target, laser):
     assert sum(row['passed'] for row in by_package.values())==sum(int(x) for x,y in results)
     assert all(row['passed']>0 for row in by_package.values())
     return dict(files=['schedule.rs','depth_fit.rs','mirror.rs','order.rs','poses.rs'],dependent='exact-game-2d',
-                lit_scheduled=seen,post_baseline_readback=3,pose_ends_readback=2,order_queries=spans,storage_cases=storage_cases,exact_game_post_selected=1,packages=by_package,
+                lit_scheduled=seen,post_baseline_readback=base_count,pose_ends_readback=end_count,skipped_readbacks=skipped,order_queries=spans,storage_cases=storage_cases,exact_game_post_selected=1,packages=by_package,
                 passed=sum(int(x) for x,y in results),ignored=sum(int(y) for x,y in results),
                 programs=len(results),archive_sha256=digest)

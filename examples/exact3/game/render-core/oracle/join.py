@@ -20,8 +20,10 @@ def manifest():
     with (root/'GROUPS.tsv').open() as f:
         rows = list(csv.DictReader(f, delimiter='\t'))
     assert list(rows[0]) == ['group','paths','needs','ready','state']
-    with (root/'coverage.csv').open() as f:
-        paths = {r['rust_path']: int(r['rust_lines']) for r in csv.DictReader(f)}
+    with (root/'inventory.csv').open() as f:
+        inventory = {r['rust_path']: r for r in csv.DictReader(f)}
+    paths = {k: int(r['rust_lines']) for k, r in inventory.items()}
+    claimed = set()
     seen, groups = set(), set()
     assert len(paths) == 128 and sum(paths.values()) == 41416
     for row in rows:
@@ -32,6 +34,15 @@ def manifest():
         owned = row['paths'].split(',')
         assert len(set(owned))==len(owned) and not seen.intersection(owned)
         assert 800 <= sum(paths[p] for p in owned) <= 6000, group
+        assert all(inventory[p]['group']==group for p in owned)
+        ledger = root/'coverage.csv' if group=='schedule' else root/group/'coverage.csv'
+        if ledger.exists():
+            with ledger.open() as f:
+                for claim in csv.DictReader(f):
+                    path = claim['rust_path']
+                    assert path in owned and path not in claimed, (ledger, path)
+                    assert int(claim['rust_lines']) == paths[path], path
+                    claimed.add(path)
         groups.add(group)
         seen.update(owned)
     assert seen == set(paths)
