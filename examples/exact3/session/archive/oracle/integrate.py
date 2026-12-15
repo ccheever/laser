@@ -41,6 +41,20 @@ def install(ws, work, abi):
     }''').replace("NAME",m[1])
     code,n=re.subn(r"(?m)^    let st = unsafe \{ laser_(ses_archive_\w+)\(.*$",hit,(abi/"port.rs").read_text())
     assert n>0
+    # Change only the measured lengths passed to K in a separate run of
+    # the existing oversized test. K must assign both typed slot routes.
+    begin="    let st = unsafe { laser_ses_archive_route("
+    assert code.count(begin)==1
+    code=code.replace(begin, """    let (words,bytes)=if std::env::var_os("SES_MEASURE_PROBE").is_some() {
+        (u32::MAX as u64, if bytes>1000 {1u64<<32} else {bytes})
+    } else { (words,bytes) };
+"""+begin)
+    end="    LaserError::from_status(st)?;"
+    at=code.index(end,code.index(begin))
+    code=code[:at]+"""    if let Some(path)=std::env::var_os("SES_MEASURE_PROBE") {
+        std::fs::write(std::path::Path::new(&path).join(out_ret.to_string()),"").unwrap();
+    }
+"""+code[at:]
     (lib/"lib.rs").write_text(code)
 
 def summarize(out, code, work):
@@ -127,6 +141,13 @@ def skip_controls(ws,work,report):
             leaked=bool(list(Path(tmp).glob("exact-abandoned-*")))
             assert p.returncode!=0 or leaked,(name,p.stdout[-500:])
             rejected[name]=dict(case=case,exit=p.returncode,leak=leaked)
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        case="oversized_newer_generation_does_not_return_older_spilled_generation"
+        p=subprocess.run([exe,case],cwd=ws/"session",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+            env=dict(os.environ,TMPDIR=tmp,SES_MEASURE_PROBE=tmp),timeout=60)
+        routes=sorted(int(path.name) for path in Path(tmp).iterdir() if path.name.isdigit())
+        assert p.returncode==0 and "1 passed" in p.stdout and routes==[0xfffffffe,0xffffffff],(routes,p.stdout[-1000:])
+        report["synthetic_sizes"]=dict(case=case,routes=routes,exit=p.returncode)
     report["skip_rejected"]=rejected
     print(len(rejected),"skipped bindings rejected",flush=True)
 
