@@ -1071,3 +1071,7 @@ Both readers now have SHA-256 d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60
 Retired the private prefix and shared their identical declarations.
 The clean native and Wasm build joined 368 files with 13,913 approvals
 and 7,800 residual sites per target. Both Lean summary formats parse.
+
+## Cargo resolution ranges
+
+Published `catalogue_inputs::Resolve` for the same 1,487-line catalogue_inputs.rs row. 1 cases per target, 31 mutations refused. The combined `./check.sh targets` joined 368 files on native and wasm32, with 13913 Lean approvals and 7800 residuals on each. Five joined Wasm calls passed. The unchanged source and test sweep finished under 335a4d45. Both targets were rebuilt on 3214567e. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.

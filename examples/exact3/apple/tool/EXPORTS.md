@@ -166,3 +166,7 @@ result, including after a successful rename.
 ## Cargo targets and source normalization
 
 `shared/cargo_target.lsrk` exports `AtCargoTarget(kind, src_path)`, `at_cargo_target_new`, `at_cargo_target_append`, `at_cargo_target_find` by path within a package, `at_cargo_target_probe`, `at_cargo_target_normalize` and `at_cargo_target_kind`. Two absent canonical identities compare equal. Accepted kind bytes are lib, rlib, staticlib, custom-build and proc-macro.
+
+## Cargo resolution ranges
+
+`shared/cargo_resolve.lsrk` exports `AtCargoResolve(nodes)`, `at_cargo_resolve_new`, `at_cargo_resolve_add`, `at_cargo_resolve_publish`, `at_cargo_resolve_find` by contained node and `at_cargo_resolve_node` by index. The range is contiguous, and lookups return u32 MAX on a miss.

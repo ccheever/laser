@@ -308,6 +308,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_resolve.lsrk`. In `cargo_metadata` start `at_cargo_resolve_new` at the node arena tail, call `at_cargo_resolve_add` per appended node and `at_cargo_resolve_publish` with the final node count. Store its slot on the metadata record. In `locked_packages` and `Inputs::load_from` traverse the checked range using `at_cargo_resolve_node`.
+
 At e8e8008207 the combined graph uses one identical TOML reader, full number and fields declarations and one set of plan source helpers. Keep AtCiWatchRow, AtCiGraphRow and AtCiReceipt private. Use at_catalogue_walk for traversal. Shared Cargo rows back the loan to that walk. The requested raw host streams and root manifest projection remain outstanding. The lead reserves at_catalogue_root_declared for its distinct entry.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/cargo_target.lsrk`. Replace the target vector in `cargo_metadata` with `at_cargo_target_new` and `at_cargo_target_append` using the job’s kind-string range. Use `at_cargo_target_probe` before canonicalizing both paths. Pass the interned results (MAX for either failure) to `at_cargo_target_normalize`. In `Inputs::load_from`, test each kind with `at_cargo_target_kind` and retain the source path on the K row.
