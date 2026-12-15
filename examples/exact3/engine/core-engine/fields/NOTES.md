@@ -2,33 +2,34 @@
 
 ## For the lead
 
-Keep the 68 declarations in types.lsrk unchanged. No shared record
-change requested. Use join.list with oracle/combined.py. It borrows the
-lead's common schema, paint order, text and number definitions. The
-lead's tab-indented join takes unchanged snapshot 003 digest. Standalone
-checks take snapshot 004 with normalized scratch indentation. The four
-integration/ files are verbatim ranges from vendor K. The lead check
-verifies their bytes. Keep the generated test drivers outside this join.
+Keep the shared 68 declarations unchanged. Use join.list with
+oracle/combined.py. It borrows common schema, paint order, text and
+number definitions. The lead join uses snapshot 003 digest. The
+standalone join normalizes indentation and uses 004 digest and 005 text.
+The state group includes a private copy of base_m_integral. To keep the
+full join unique, integration/integral.lsrk includes only floor, round
+and their helper renamed ce_fields_integral. oracle/lead.py checks its
+origin and five verbatim excerpts against the unchanged vendor sources.
+The seventh integration file is the refreshed Markdown Unicode table.
 
-The projection owner must supply the declaration result on a cache
-miss, literal section membership, the live generation directory and the
-shared tuple pool for scene comparison. ce_repeated_site returns -1 for
-a lookup request and -2 for failed storage. A handle of zero caches an
-absent result. ce_diff_node_sides accepts active table IDs in visitor
-order. Each nonzero payload handle denotes a row and its text in one
-immutable pool shared by both snapshots.
+The fields coverage table is authoritative for the four assigned paths.
+The lead's table at d45a2a5d3 still repeats them with older counts and
+rung zero. Please remove those rows there for R6. Our counts use wc -l
+per the group brief. The lead's historical counts include an additional
+line for each newline-terminated source.
 
-On integration commit 95645d51d, the assembler's full graph at this
-checkout produced 130 diagnostics (117 state, 1 windows, 12 native).
-See oracle/combined.log. The first missing declarations include
-EaReplyEpoch, EaConstruction and CeWriter. The paint, fields and engine
-join alone type-checks. The stock contract includes a Links fixture
-missing clipboard. It fails before test execution. Neither condition
-warrants editing another writer's files here.
+For the combined reader, loan slot and generation, plan rows, property
+handles, layout and schema data for one committed epoch. ce_fields_slot
+returns 3 to request a fallback lookup. ce_repeated_site returns -1 for
+a lookup request and -2 for storage failure. Zero can cache absence.
+The projection group owns Sites::kind. ce_fields_keyed_patch supplies
+edits to the existing backs, nodes and by_key maps. ce_fields_side_visit
+and ce_fields_record_equal work on individual rows without a global
+intern table. The bulk API ce_diff_node_sides also accepts active table
+IDs in visitor order with handles canonical across both snapshots.
 
-Coverage uses wc -l per the group brief, one fewer than the lead's
-historical totals for each of the four newline-terminated paths.
-
-The 62-file lead join passed 187/187 K tests in all three arms and
-187/187 in Wasm. See lead.json. The standalone replay adds libm
-instrumentation and omits four schema self-tests.
+At d45a2a5d3 the 94-file full assembly reached K checking. The 64
+diagnostics map to native (33), snapshot (30) and windows (1). See
+oracle/combined.log. Fields cannot change these groups, the stock Links
+fixture or the missing external Lean toolchain. See REPORT.md for the
+separate paint, fields and engine check.

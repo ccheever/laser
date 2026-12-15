@@ -60,25 +60,19 @@ are in evidence.json. No contract tests or shared fixtures were changed.
 
 ## Production interfaces
 
-* In carried.rs the missing connection is the projection and session
-  reader. Number-to-slot mappings, ordered strings, the plan's binding
-  and handler tables, modal state and the common typed scene payload pool
-  are not available together as a K reader. K computes on borrowed rows.
-  Rust supplies those objects and still performs the session and scene
-  operations. The default build excludes parts of the native and AppKit
-  presentation code.
-* In publication_helpers.rs the declaration cache calls for
-  Site::with_styles and Sites::kind, and header_flags requests the result
-  of Site::section_header. The projection implementation and corresponding
-  plan traversal are outside this group's files. The K cache, map and
-  flag operations work on supplied inputs. Other Rust owners still read
-  the original Keyed fields directly. The adapter leaves those maps and
-  the integrated cache in place.
-* At origin/port/exact3 95645d51d, assembling every landed group produces
-  130 diagnostics in state, windows and native. The saved compiler output
-  in oracle/combined.log begins with unknown EaReplyEpoch, EaConstruction
-  and CeWriter. The lead's paint and engine groups plus fields type-check.
-  No edit to other groups or the shared types is required by fields.
+No lines in the four assigned paths remain blocked on K syntax. The
+two external Rust test failures keep all 1,777 lines below rung 3.
+The contract error is reproduced by the unmodified Cargo command
+above, before any test can call K. A minimal K program cannot exhibit
+either the missing Rust field or the absent Lake executable.
+
+At origin/port/exact3 d45a2a5d3 the state group and fields initially
+both declared base_m_integral and base_ceilf. The lead join now
+uses just the floor and round excerpts with one private helper renamed.
+The 94-source full assembly reports 64 diagnostics in other groups
+(33 native, 30 snapshot, one windows). The first missing names are
+base_fnv64 and sc_facts. See oracle/combined.log. Group ownership
+prevents editing the affected files here.
 
 ## Friction continued
 
