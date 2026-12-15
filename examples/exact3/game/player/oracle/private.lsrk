@@ -185,3 +185,24 @@ fn audit_storage_refusals() -> bool:
 	if ply_stopped(stopped: false, level: 1.0, frames: 1): return false
 	if not ply_stopped(stopped: false, level: 0.0, frames: 1): return false
 	return ply_stopped(stopped: false, level: 1.0, frames: 0)
+
+fn audit_skip_and_mix() -> bool:
+	var counts: FixedArray[u64, 34]=fixed_new()
+	var leads: FixedArray[u64, 16]=fixed_new()
+	var c=ply_player_new(rate: 1000, hz: 60, delay: 0)
+	c.arrived=10
+	let wait=ply_produce(c:, edit counts: counts.as_mut_slice(), edit leads: leads.as_mut_slice(), held: false, whole: false, cuts: true, fast: false)
+	if wait.action!=0 or wait.skip!=10: return false
+	let row=PlyLedger(index: 0, sound: 0, drop_index: 0, starts: 0, samples: 0, action: 0)
+	if ply_ledger(state: row, sounds: 1, drops: 1, samples: 1, heard: true, one_shot: false, first: 1, start: 1, onset: 0).action!=1: return false
+	if ply_decode_credit(count: 1, size: 33)!=32: return false
+	var data: FixedArray[f32, 4]=fixed_new()
+	var fifo: FixedArray[f32, 6]=fixed_new()
+	for i in 0..<6:
+		fifo[i]=1.0
+	let m=PlyMix(digest: gd_hasher(), level: 0.0, head: 0, frame: 0)
+	let r=ply_mix(m:, fifo: fifo.as_slice(), edit dst: data.as_mut_slice(), edit counts: counts.as_mut_slice(), rate: 1000, quiet: false, resumed: false)
+	if r.head!=4 or r.frame!=2: return false
+	let g=ply_set_volume(g: ply_gain_new(), rate: 400, level: 0, stopped: false)
+	let done=ply_apply(g:, edit data: data.as_mut_slice(), interleaved: true)
+	return done.remaining==0 and f32_to_bits(data.at(1))==0x3f000000 and f32_to_bits(data.at(2))==0
