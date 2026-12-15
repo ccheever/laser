@@ -26,3 +26,19 @@ Each cursor passed with storage requires `start <= end <= data.len`.
 Use a well-framed live prefix for insertion and membership. Close only
 a placeholder created with an empty push. Copy a cursor to traverse
 without consuming it. Drop the loan to release all entries.
+
+## Session rows
+
+The table lists public functions by suffix after their common prefix.
+Use the named file together with the defining module for each record.
+The v1 types come from `shared.lsrk`. Other rows are defined in the listed
+file. Values that address a string, child list, typed value, plan, span or
+host result are session-local IDs. Intern equal keys before lookup.
+0xffffffff denotes absence. Row indices survive arena growth and expire
+at session release. Always check insertion for allocation or budget
+failure. A successful replacement keeps the index. The test module
+beside each source shows exact call labels and imports.
+
+| Rust seam | Module | Record or operation | Public prefix | Suffixes | Meaning |
+|---|---|---|---|---|---|
+| `script::Case` | [cases](shared/cases.lsrk) | `DtCase` | `dt_case_` | add, find, events, variant | Retain the original seed on stored variants, keep the event list editable and refuse a second prerender. |

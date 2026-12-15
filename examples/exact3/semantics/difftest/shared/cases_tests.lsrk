@@ -1,0 +1,32 @@
+from "shared.lsrk" import DtCase
+from "cases.lsrk" import dt_case_add, dt_case_find, dt_case_events, dt_case_variant
+
+pub fn test_dt_cases() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtCase]=arena_new(0)
+	var row=DtCase(name: 3, seed: 0, has_seed: 0, source: 11, events: 9, path: 0xffffffff, stored: 0, prerendered: 0, launch: 7)
+	if dt_case_find(rows:, name: 3, start: 0)!=0xffffffff: return 1
+	if dt_case_add(edit rows:, value: row, limit: 0)!=0xffffffff: return 2
+	if dt_case_add(edit rows:, value: row, limit: 4)!=0: return 3
+	if dt_case_variant(edit rows:, id: 0, name: 4, stored: true, fallback: 42, limit: 4)!=1: return 4
+	if dt_case_variant(edit rows:, id: 1, name: 3, stored: true, fallback: 99, limit: 4)!=2: return 5
+	if dt_case_variant(edit rows:, id: 0, name: 6, stored: false, fallback: 13, limit: 4)!=3: return 6
+	if dt_case_variant(edit rows:, id: 3, name: 7, stored: false, fallback: 1, limit: 5)!=0xffffffff: return 7
+	if rows.len!=4 or dt_case_find(rows:, name: 3, start: 1)!=2: return 8
+	if dt_case_find(rows:, name: 6, start: 3)!=3 or dt_case_find(rows:, name: 9, start: 0)!=0xffffffff: return 9
+	dt_case_events(edit rows:, id: 1, events: 20)
+	if rows.at(1).events!=20 or rows.at(0).events!=9 or rows.at(2).events!=9: return 10
+	let a=rows.at(2)
+	if a.seed!=42 or a.has_seed!=1 or a.stored!=1 or a.prerendered!=0 or a.name!=3: return 11
+	let b=rows.at(3)
+	if b.prerendered!=1 or b.stored!=0 or b.seed!=0 or b.has_seed!=0 or b.name!=6: return 12
+	if b.path!=0xffffffff or b.source!=11 or b.launch!=7: return 13
+	row.has_seed=2
+	if dt_case_add(edit rows:, value: row, limit: 5)!=0xffffffff: return 14
+	row.has_seed=1
+	row.stored=2
+	if dt_case_add(edit rows:, value: row, limit: 5)!=0xffffffff: return 15
+	row.stored=1
+	row.prerendered=2
+	if dt_case_add(edit rows:, value: row, limit: 5)!=0xffffffff: return 16
+	return 0
