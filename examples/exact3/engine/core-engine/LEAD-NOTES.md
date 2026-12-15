@@ -24,3 +24,11 @@ The lead owns the engine group. Its first slice covers lifecycle admission,
 ordering and retirement. Input and publication keep ownership of their
 event payloads and revision tables. The adapter can provide these loans
 while independent work proceeds.
+
+The engine group supplies ce_queue_len, ce_queue_at, ce_queue_push and
+ce_queue_pop. A fresh ring has two zero u32 words. A successful push
+grants a one-based payload slot, valid through the corresponding FIFO
+pop. Read by zero-based offset. Zero means no grant and the u32 maximum
+indicates invalid storage. The state writer retains responsibility for
+carrier and fence metadata. The lifecycle owner reads posted counts on
+each run, so direct drains between resize requests are supported.

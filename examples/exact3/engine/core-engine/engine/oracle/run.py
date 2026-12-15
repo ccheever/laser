@@ -1,5 +1,6 @@
 """Lifecycle vectors from the public Rust entry points at the source pin."""
 import json
+import os
 from pathlib import Path
 import shutil
 import struct
@@ -10,7 +11,7 @@ from sides import literal
 from stack import boolean, driver
 
 base = Path('engine/oracle')
-source = join.stack + join.join('engine/lib', 'engine/lifecycle')
+source = join.stack + join.join('engine/lib', 'engine/lifecycle', 'engine/queue')
 
 
 def harvest():
@@ -27,9 +28,12 @@ def suite(text):
     tests = '\n' + (base / 'test.lsrk').read_text()
     tests += '\n@export_abi\nfn test_ce_activities() -> bool:\n\tfacets fuel\n'
     data = bytearray()
+    queue = bytearray()
     for kind, *args in cases:
         if kind == 'life':
             data.extend(struct.pack('<12I', *args))
+        elif kind == 'queue':
+            queue.extend(bytes(args))
         elif kind == 'selection':
             mask, edits, routes = args
             a, b = boolean(bool(mask & 1)), boolean(bool(mask & 2))
@@ -38,11 +42,18 @@ def suite(text):
         else:
             assert kind == 'retire' and args[0][-2:] == [True, True] and args[1] == 7
     tests += f'\treturn ce_life_trace({literal(data)})\n'
+    tests += f'\n@export_abi\nfn test_ce_posted_queue() -> bool:\n\tfacets fuel\n\treturn ce_test_queue({literal(queue)})\n'
     return tests
 
 
 def mutations():
     return [
+        ('queue bound', 'if n==16: return 0', 'if n==15: return 0'),
+        ('FIFO wrap', 'q[0]=slot&15', 'q[0]=slot&14'),
+        ('FIFO read', 'q[0]+index', 'q[0]+0'),
+        ('slot grant', 'q[0]+n)&15', 'q[0]+n)&14'),
+        ('submit bypass', 'if nested_submit: return 3', 'if true: return 3'),
+        ('presented storage', 'if not ce_life_valid(q): return false\n\tif accepted:', 'if not ce_life_valid(q): return true\n\tif accepted:'),
         ('regions', 'return regions or routes', 'return regions and routes'),
         ('router', 'return routes\n', 'return not routes\n'),
         ('tab selection', 'properties&allow', 'properties|allow'),
@@ -66,6 +77,16 @@ def mutations():
 
 
 def main():
+    if sys.argv[1:] == ['bench']:
+        c.build('lifecycle', source)
+        os.environ['CE_BINDINGS'] = str(c.abi / 'lifecycle.rs')
+        binary = c.scratch / 'queue_bench'
+        c.run('rustc', '-O', '--edition=2021', '-Awarnings', base / 'bench.rs',
+              '-L', c.abi, '-lstatic=lifecycle', '-o', binary)
+        print(c.run(binary), end='')
+        return
+    if sys.argv[1:] not in ([], ['vectors']):
+        raise SystemExit('usage: engine/check.sh [vectors|bench]')
     text = (base / 'cases.jsonl').read_text()
     tests = suite(text)
     if sys.argv[1:] == ['vectors']:
@@ -77,7 +98,8 @@ def main():
     assert harvest() == text
     c.build('lifecycle', source)
     entry = c.replay('lifecycle', source, tests, mutations())
-    entry.update(operations=119, selections=4, retirement='observed public trace and private order tests')
+    counts = [json.loads(row)[0] for row in text.splitlines()]
+    entry.update(operations=counts.count("life"), queue=counts.count("queue"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
     entry['commands'] += ['cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json',
                           'rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts']
     c.report['passed'] = True

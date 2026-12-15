@@ -226,3 +226,26 @@ records the external trace. Private checks exercise poll and release order.
 No test file is credited. The engine group check passed nine tests on all
 three native arms and Wasm, and refused nineteen changes. The paint timing
 baseline does not measure this queue.
+
+## Posted event queue
+
+The engine group uses a 16-slot ring. K assigns a slot on push, resolves
+an offset on read and releases the oldest grant on pop. A full push and
+empty pop preserve both cursor words. Rust supplies the payload storage
+for QueuedInput and its non-copy event, clock stamps and capture metadata.
+The adapter replaces the engine VecDeque in scratch, including iteration,
+queue transfer, clear and destruction. The unmodified public API supplied
+99 observations of pushes, pops and inspection of transferred events,
+using clock intervals as distinct payloads. The K test inspects the same
+order by index. Transfer into the carrier is checked in the Rust adapter.
+
+The queue baseline replays those 99 operations and a final drain 10,000
+times per sample. The two implementations start with storage for sixteen
+u32 payloads. Each checks every returned value. The harness warms both
+paths once and alternates order for [nine pairs](engine/oracle/bench.tsv).
+The median was 1,342,386 ns for Rust VecDeque and 2,553,794 ns through
+the optimized K ABI. All checksums were 19,420,000. GNU time reported
+1,536 KiB maximum RSS for the combined process. The measured path pays
+one checked K boundary per operation and includes no heap growth, clock
+effects or event dispatch. This is a loss on the measured boundary.
+Use `engine/check.sh bench` to reproduce the comparison.

@@ -174,6 +174,49 @@ fn main() {
             ])
         );
     }
+    // The clock interval carries a unique id through wraparound and transfer.
+    let mut queue = CoreEngine::new(&plan, 22, host(320., 240.)).unwrap();
+    queue.open("/").unwrap();
+    let mut serial = 0;
+    for (pushes, pops) in [(18, 7), (9, 12), (15, 17), (4, 1)] {
+        for _ in 0..pushes {
+            serial += 1;
+            let status = queue.post(Event::Clock {
+                by_ms: Some(f64::from(serial)),
+            });
+            println!(
+                "{}",
+                json!(["queue", 0, serial, verdict(status), queue.posted_len()])
+            );
+        }
+        for _ in 0..pops {
+            let status = queue.run();
+            let id = if status == Verdict::Idle {
+                0
+            } else if let Cause::Event(Event::Clock { by_ms: Some(id) }) =
+                &queue.latest_turn().unwrap().cause
+            {
+                *id as u32
+            } else {
+                panic!("unexpected clock turn")
+            };
+            println!(
+                "{}",
+                json!(["queue", 1, id, verdict(status), queue.posted_len()])
+            );
+        }
+        let held = queue.take_posted().unwrap();
+        assert!(queue.posted_is_empty());
+        queue.restore_posted(held).unwrap();
+        let events = queue.take_posted_events();
+        for (i, event) in events.iter().enumerate() {
+            let Event::Clock { by_ms: Some(id) } = event else {
+                panic!()
+            };
+            println!("{}", json!(["queue", 2, *id as u32, i, events.len()]));
+        }
+        queue.restore_posted_events(events);
+    }
     for flags in 0..4 {
         let mut links = exact_core_link::dynamic(exact_core_plan::StyleColumn::Web);
         if flags & 1 == 0 {
