@@ -9,6 +9,8 @@ import re
 group = Path(os.environ["GROUP"])
 receipt=json.loads(Path("differential.json").read_text())
 assert Path('vectors').read_bytes()==Path('adapter-vectors').read_bytes()
+receipt['rung2']['native_decimal_calls']=int(Path("decimal.count").read_text())
+assert receipt['rung2']['native_decimal_calls']==16384
 totals={}
 for package in ['exact-game-core','exact-game-scene']:
     log=Path(package+'.log').read_text()

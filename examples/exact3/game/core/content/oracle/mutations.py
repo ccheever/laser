@@ -105,3 +105,15 @@ faults.extend([
     (['gc_content_read_complete'],'or not decoded','or decoded',407),
     (['gc_content_intern'],'return ends.len','return 0',408),
 ])
+text='gc_content_command_text'
+decimal='gc_content_decimal'
+faults.extend([
+    ([text,case],'b"value"','b"Value"',0),
+    ([text,case],'b"["','b"("',69),
+    ([text,case],'mag=0-%mag','mag=1-%mag',49),
+    ([decimal],'b"NaN"','b"nan"',411),
+    ([decimal],'if (bits>>63)!=0','if (bits>>63)==0',412),
+    ([decimal],'if exponent==0 and mantissa==0','if exponent==0',410),
+    ([decimal],'point=point-1','point=point-2',416),
+    ([decimal],'point=point+1\n\tvar digits','point=point+2\n\tvar digits',415),
+])

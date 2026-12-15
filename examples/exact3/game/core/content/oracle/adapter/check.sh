@@ -17,4 +17,4 @@ mapfile -t libs < <(python3 -c 'import sys,json,os;print(*sorted({"-Ldependency=
 libs+=("-Lnative=$TMPDIR")
 . "$GROUP/oracle/harvest.sh"
 "$TMPDIR/reference" > "$TMPDIR/adapter-vectors"
-cmp "$TMPDIR/adapter-vectors" "$GROUP/oracle/vectors"
+cmp "$TMPDIR/adapter-vectors" "$TMPDIR/vectors"

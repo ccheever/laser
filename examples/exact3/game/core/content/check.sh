@@ -11,7 +11,7 @@ w=$(mktemp -d "$CARGO_TARGET_DIR/content.XXXXXXXX")
 export TMPDIR="$(realpath "$w")"
 echo "$TMPDIR"
 (cd ..; mapfile -t files < base/join; cat "${files[@]}") > "$w/content.lsrk"
-for owner in schema world; do
+for owner in delivery schema world; do
     (cd "../$owner"; mapfile -t provider < join; cat "${provider[@]}") >> "$w/content.lsrk"
 done
 mapfile -t files < join
@@ -23,6 +23,7 @@ pin() {
     else sha256sum "$(command -v "$LASER")" | cut -d" " -f1; fi
 }
 pin > compiler-pin
+if [[ -f ${KPORT:-.}/exact3-pin ]]; then cat "$KPORT/exact3-pin" > exact3-pin; else echo "${EXACT3_PIN:-fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f}" > exact3-pin; fi
 for target in native64 wasm32; do
     "$LASER" verify content.lsrk --lean --target="$target" --json > "$target.json"
 done
@@ -30,6 +31,7 @@ done
 "$LASER" build content.lsrk --lean --target=wasm32 --release -o content.wasm
 if [[ ${1:-} == build ]]; then exit; fi
 cd "${RUST_TREE:?}/game"
+rustc --version > "$TMPDIR/rustc-version"
 profile=debug
 opt=()
 if [[ ${1:-} == bench ]]; then profile=release; opt=(--release); fi
@@ -40,10 +42,12 @@ if [[ $profile == release ]]; then
     python3 -c 'import subprocess,sys,resource; subprocess.run([sys.argv[1]],check=True);print("peak_rss_kib",resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)' "$TMPDIR/bench"
     exit
 fi
+CONTENT_ABI="$TMPDIR/abi/content.rs" rustc --edition 2021 -O -Lnative="$TMPDIR" -lstatic=content "$GROUP/oracle/decimal.rs" -o "$TMPDIR/decimal"
+"$TMPDIR/decimal" | tee "$TMPDIR/decimal.count"
 . "$GROUP/oracle/harvest.sh"
 cd "$TMPDIR"
 ./reference > vectors
-cmp vectors "$GROUP/oracle/vectors"
+sed 's/$/|/' vectors | cmp - "$GROUP/oracle/vectors"
 node "$GROUP/oracle/wasm.mjs" | tee wasm.count
 python3 "$GROUP/oracle/replay.py"
 . "$GROUP/oracle/adapter/check.sh"
