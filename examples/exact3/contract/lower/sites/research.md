@@ -113,3 +113,49 @@ individually with `python3 -B oracle/mutate.py FILE.lsrk` after the join,
 were 31 refusals, one equivalent survivor and zero timeouts. Per-edit
 records are in [regions](oracle/regions.tsv), [sites](oracle/sites.tsv),
 [choices](oracle/choices.tsv) and [arms](oracle/arms.tsv).
+
+## Additional dependent failures
+
+An exploratory run of `cargo test --offline --locked --no-fail-fast -p contract`
+on the earlier adapter (before raw unary tags) failed. It reported
+2,272 passes, 119 failures and four ignored tests, plus a failed
+doctest build. This extra CLI suite is outside the rung 3 pass count.
+The [case list](oracle/cli-failures.tsv) records panic locations. The
+five failed test binaries reported the following totals.
+
+| Target | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| it | 1817 | 111 | 1 |
+| llp1248_wave1 | 1 | 1 | 0 |
+| pages | 11 | 1 | 0 |
+| ported | 7 | 2 | 0 |
+| vnext | 17 | 4 | 0 |
+
+For example, alert_parts reported `Refusal { reason: Table, detail: "regions.container"`
+and ported reported `apps/frame/app.contract: the plan bytes differ`.
+On stock Rust, selecting those exact 119 names in the same targets
+with a separate target directory reproduced 117 failures, 116 at the
+same location. The write-budget case failed its passing-write timing
+on the adapter (10.112782 ms) and its breaking-write timing on stock
+Rust (12.227556 ms). It also missed the latter budget on adapter retry.
+
+The gallery test expects a scratch directory with no path component
+named target. With the original TMPDIR under the Cargo target both
+builds failed at gallery.rs:296 with `the gallery can't reach the app's packages`.
+Both passed with a separate TMPDIR. Action inference reported
+`action parameter inference did not terminate: [a{i}]` on the first
+run, exceeding its five-second deadline. It passed on stock Rust and
+on the original adapter executable rerun with EXACT_ROOT set to its
+scratch checkout. An intervening direct invocation without Cargo's
+environment returned `this binary is outside an exact3 checkout`.
+These comparisons account for the observed test names. They do not
+establish CLI parity on the final revision.
+
+The CLI doctest reported `E0463: can't find crate for contract_lower`
+and a missing exact_kernel_style rlib. On stock Rust the doc target
+built and ran zero tests. In a separate preliminary run the origin
+dependent passed 176 ordinary tests but rustdoc failed with
+`E0463: can't find crate for exact_core_engine`. In each case another
+Cargo invocation had begun rebuilding the same target from a different
+source copy. The final gate runs the reference and the two adapter
+suites in sequence. The supplemental CLI check uses a separate target.
