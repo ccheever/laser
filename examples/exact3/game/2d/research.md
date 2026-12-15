@@ -428,3 +428,46 @@ three alignments. Fixed vectors run on both native and Wasm.
 interval of −1.69% to −0.99%. The Rust repeat gave −0.06% with
 interval −0.22% to +0.17%. Inlining is suppressed for the Rust call.
 These measurements cannot establish full renderer parity.
+
+## Integrated CPU frame baseline
+
+[observed] The [raw triples](oracle/frames.csv) compare the release
+profile of the original Rust workspace to the same profile using
+the mixed adapter. This uses the same joined K source as the final
+correctness run. The release driver links the compiler-generated
+binding without the visit logger. The original Rust implementation
+is also the optimized reference here. A repeat of that binary gives
+a control for time variation. There is no separate hand-tuned Rust
+rewrite. The mixed binary was 2,846,592 bytes and the Rust binary
+2,712,576 bytes on macOS arm64.
+
+Each process builds the original fixture, warms the renderer, then
+measures 10,000 CPU frames with a fixed simulation and view. The driver
+compares the encoded frames taken before and after the timed region
+byte for byte across all three arms and all rounds. Reusing unchanged
+poses measures warm traversal and draw work. It does not measure the
+full cost of installing a producer, changing a simulation, uploading
+new resources, submitting to the device or running a browser. Peak RSS
+includes setup and encoding. It is the per-process high-water mark from
+wait4, with the median across the 21 recorded processes per arm.
+
+| Workload | Rust ns/frame | Mixed ns/frame | Rust repeat ns/frame | Mixed change, 95% interval | Repeat change, 95% interval | Peak KiB, Rust / mixed / repeat |
+|---|---:|---:|---:|---|---|---|
+| Empty particle frame | 265.12 | 297.91 | 274.83 | +1.42% [−4.14, +14.90] | +1.67% [−13.23, +17.11] | 4,080 / 4,176 / 4,096 |
+| 16,384 particles | 768.08 | 838.05 | 807.83 | +10.03% [+2.90, +26.57] | +3.45% [−9.89, +21.89] | 4,512 / 4,656 / 4,496 |
+| Lantern tick 50 | 1,495.27 | 1,570.53 | 1,621.87 | +10.30% [−3.23, +18.51] | +10.42% [−1.63, +15.11] | 7,120 / 7,104 / 7,136 |
+| Lantern tick 80 | 1,650.49 | 1,639.00 | 1,622.78 | +7.14% [−2.83, +21.29] | −5.36% [−13.10, +3.96] | 7,120 / 7,136 / 7,120 |
+
+The first three rounds warm each workload. The first arm rotates
+through Rust, mixed and Rust repeat. Times in the table are arm
+medians. Changes are medians of paired ratios, so their signs can
+differ from a comparison of arm medians. Intervals use 5,000 paired
+bootstrap resamples with seed 2031. The shared host also ran the
+correctness gate. The repeat intervals show substantial noise.
+
+[decision] Keep shipping Rust. The full particle sample regresses,
+and the remaining three workloads do not establish parity. The
+isolated sort result does not outweigh them. In a separate profile,
+count FFI calls and bytes staged per warm frame, compare batched
+updates with scalar calls and repeat the same pairs with sparse
+edits. Preserve renderer epochs and payload ownership in that work.
