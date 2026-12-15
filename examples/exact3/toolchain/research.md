@@ -276,3 +276,25 @@ boundary edits are explained in mutation-survivors.tsv.
 The direct marker overlay passed all 96 toolchain tests and exercised
 all 30 K entries. Its CLI run passed 166 and failed only the previously
 reproduced diagnostic fixture. The stock disagreement remains blocking.
+
+## Windows and the limits of the host measurements
+
+The Windows directory visitor ran as the original Rust body over
+simulated regular entries. Fifty-six cases check executable suffixes
+and signed tick values including both i64 extremes. Five more cases
+use actual std::io errors to compare the original classification rule.
+The K job separately checks borrowed and owned handles, absence,
+cancellation, stale replies and release ordering. Its private tests
+do not establish behavior on Windows. The NT identity, lock stream,
+private ACL and reparse operations are missing from the filesystem
+dependency and cannot be executed on this host.
+
+With the directory walker on Unix, 25 additional live comparisons
+matched. The combined overlay reached all 31 required K entries across
+49,957 calls. The main suite passed 96 tests and the CLI passed 166
+with the same one failure. Adding the Windows decisions brought the
+independent storage run to 277 fixed comparisons, one private suite,
+1,436 approved sites, 750 residual checks and 50 refused targeted edits.
+Across 72 sampled storage changes, 70 were refused. Both equivalents
+are recorded. The stale-ticket control uses a nonzero returned handle
+so the input cannot also fail an unrelated validity check.

@@ -61,8 +61,13 @@ def harvest():
     for prefix in ('pub fn differs(', 'pub fn unread(', 'fn stamps(', 'fn read_marker(', 'pub fn sweep('):
         stock+=body(cache,prefix)
     (work/'cache_reference.rs').write_text(stock)
+    nt=(tree/'toolchain/src/local_windows.rs').read_text()
+    windows=body(lib,'fn refuse(')+body(cache,'pub fn differs(')+body(cache,'pub fn unread(')
+    windows+=body(nt,'fn open_error(')+body(win,'fn timestamp(')+body(win,'fn visit(')
+    windows+=cache[cache.index('#[derive(Debug, Serialize'):cache.index('#[derive(Serialize, Deserialize)]')]
+    (work/'win_reference.rs').write_text(windows)
     (work/'reference.rs').write_text(reference)
-    for name in ['driver.rs','installer.rs','resolver.rs','marker.rs','markers.rs','walk.rs','walk_cases.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
+    for name in ['driver.rs','installer.rs','resolver.rs','marker.rs','markers.rs','walk.rs','walk_cases.rs','windows.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
         shutil.copyfile(oracle/name,work/name)
     manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree.resolve())+'/')
     (work/'Cargo.toml').write_text(manifest)
@@ -93,6 +98,18 @@ def lit(b):return 'b"'+''.join(f'\\x{x:02x}' for x in b)+'"'
 def check_case(row):
     k,*args=row
     if k=='located':return f'return xtc_local_located({lit(args[0].encode())})=={str(args[1]).lower()}'
+    if k=='win_error':
+        raw,bad,code,_=args
+        return f'return xtc_win_open_invalid(raw: {str(raw).lower()}, not_directory: {str(bad).lower()})=={str(code=="invalid").lower()}'
+    if k=='win_stamp':
+        leaf,write,change,row=args
+        def signed(data):
+            x=int.from_bytes(bytes(data),'little',signed=True)
+            return '0-9223372036854775807-1' if x==-(1<<63) else str(x)
+        checks=' and '.join(f'dst[{i}]=={x}' for i,x in enumerate(row))
+        return f'''var dst: FixedArray[u64, 8]=fixed_new()
+	if not xtc_win_stamp(leaf: {lit(leaf.encode())}, size: 19, device: 9, inode: 13, written: {signed(write)}, changed: {signed(change)}, edit dst: dst.as_mut_slice()): return false
+	return {checks}'''
     if k=='marker':
         raw,answer,digest=args
         return f'return xtc_marker_trial(input: {lit(raw)}, expected: {lit(answer or [])}, digest: {lit(digest.encode())}, accepted: {str(answer is not None).lower()})'

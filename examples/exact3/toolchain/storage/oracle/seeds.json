@@ -42,5 +42,11 @@
  ["relative.len==14 and", "relative.len==13 and"],
  ["if mode!=0x8000: return xtc_cache_walk_failed", "if mode==0x8000: return xtc_cache_walk_failed"],
  ["reply[3]>=8388608", "reply[3]>8388608"],
- ["if j[3]==0: j[3]=99", "if j[3]!=0: j[3]=99"]
+ ["if j[3]==0: j[3]=99", "if j[3]!=0: j[3]=99"],
+ ["return not raw or not_directory", "return not raw and not_directory"],
+ ["if n>4 and leaf[n-4]==46", "if n>=4 and leaf[n-4]==46"],
+ ["written, edit dst: pair", "changed, edit dst: pair"],
+ ["if dir==3 and xtc_storage_letter", "if dir==2 and xtc_storage_letter"],
+ ["j[12]=8388607", "j[12]=8388608"],
+ ["if op==7: return xtc_win_request", "if op==5: return xtc_win_request"]
 ]

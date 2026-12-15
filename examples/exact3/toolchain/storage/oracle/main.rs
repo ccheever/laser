@@ -2,6 +2,7 @@ mod extra;
 mod generated;
 mod markers;
 mod resolver;
+mod windows;
 use exact_toolchain::{local, Refusal, Result};
 use serde_json::json;
 use std::{fs, os::unix::fs::symlink, path::Path};
@@ -33,6 +34,7 @@ fn main() {
         println!("{}", markers::walk_pairs());
         return;
     }
+    windows::emit();
     markers::emit();
     extra::emit();
     extra::records();

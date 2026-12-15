@@ -35,14 +35,14 @@ Missing optional files do not publish. The root is never closed by K.
 
 Run `./storage/check.sh` with the same environment as the root check.
 It builds the production modules on their own, compares native results
-against the pinned library and replays 216 vectors plus a cleanup test
+against the pinned library and replays 277 vectors plus a cleanup test
 with three K builds and Wasm. The 58 confined operations compare full
 results, including the bytes and refusal text, on the live filesystem.
 Replay checks the observed sequence of K requests against the stored
 trace. It does not provide an independent oracle for the syscall order.
 The other vectors cover 15 schemes, 49 ordered sets of cache names,
 11 conversions of Windows timestamps, 28 JSON path pairs, 20 Unix
-component sequences and 35 completion markers. The native comparisons
+component sequences 35 completion markers, 5 Windows error decisions and 56 Windows stamps. The native comparisons
 use unchanged private bodies and derives extracted from the reference
 into scratch. The harness also seeds changes in the K implementation
 and requires Wasm comparisons to fail.
@@ -128,3 +128,19 @@ driver with no descent, and K orders removal only for a stale stage. A
 separate marker job asks for root and marker metadata before any read.
 The oracle checks the actual names, times, modes, lengths, identities and
 failure messages, including a root marker precisely eight MiB long.
+
+## Windows boundary
+
+The Windows job distinguishes borrowed directories, working roots,
+confined files, cache locks and marker reads. It defers publication until
+cleanup and preserves the borrowed parent. The host must supply raw error
+presence, not-found and not-directory observations. Discard a canceled
+result. The directory visitor oracle runs the unedited Windows visit
+body on modeled regular files and supplied tick counts. The error
+oracle runs the original open_error body using std::io errors available
+on Unix. These are portable decision tests only.
+
+The filesystem port still lists NT identity, confined opens, lock
+streams, private directories and private files as untouched. An actual
+NT adapter, junction traversal and Windows test execution remain open.
+The aggregate Unix adapter never substitutes Unix calls for NT requests.
