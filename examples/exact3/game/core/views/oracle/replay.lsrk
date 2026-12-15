@@ -104,6 +104,8 @@ fn gc_views_replay_audit(data: Slice[u8]) -> bool:
 		let mask=gc_sim_copy_audit(rows: data.read_u64_le(at), live: data.read_u64_le(at+8), allocated: data.read_u64_le(at+16), width: data.read_u64_le(at+24), pages: data.read_u64_le(at+32), copied: data.read_u64_le(at+40), writes: data.read_u64_le(at+48), subpages: data.read_u64_le(at+56), edit metrics: metrics.as_mut_slice())
 		if mask!=data.read_u32_le(at+80) or metrics[0]!=data.read_u64_le(at+64): return false
 		if metrics[1]!=as_u64(data.read_u32_le(at+72)) or metrics[2]!=as_u64(data.read_u32_le(at+76)): return false
+	if gc_sim_copy_audit(rows: 4611686018427387904, live: 0, allocated: 4, width: 16, pages: 0, copied: 0, writes: 0, subpages: 0, edit metrics: metrics.as_mut_slice())!=0: return false
+	if gc_sim_copy_audit(rows: 18446744073709551615, live: 1, allocated: 3, width: 16, pages: 0, copied: 0, writes: 0, subpages: 0, edit metrics: metrics.as_mut_slice())!=0: return false
 	if gc_sim_copy_audit(rows: 4611686018427387904, live: 1, allocated: 4, width: 16, pages: 0, copied: 0, writes: 0, subpages: 0, edit metrics: metrics.as_mut_slice())!=8: return false
 	return gc_sim_copy_audit(rows: 0, live: 0, allocated: 0, width: 0, pages: 0, copied: 0, writes: 0, subpages: 0, edit metrics: metrics.as_mut_slice().take_mut(2))==4
 

@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 
 faults = [
+    ("gc_sim_copy_audit", "live>0: return 8", "live>=0: return 8", "audit_64"),
+    ("gc_sim_copy_audit", "allocated>=4 and live>0: return 8", "true: return 8", "audit_64"),
     ("gc_views_capacity_fits", "cross<=", "cross<", "audit_64"),
     ("gc_views_findings", "pages>=4", "pages>4", "findings_0"),
     ("gc_view_lit", "return true", "return false", "scene"),
