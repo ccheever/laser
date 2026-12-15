@@ -202,3 +202,44 @@ pub fn test_web_viewport_region_requests() -> bool:
 	if web_viewport_region_action(retained: false,flat: false)!=0: return false
 	if web_viewport_region_action(retained: true,flat: false)!=1: return false
 	return web_viewport_region_action(retained: true,flat: true)==2
+
+pub fn test_web_viewport_specialization() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,18]=fixed_new()
+	var saved: FixedArray[u32,12]=fixed_new()
+	var next: FixedArray[u32,12]=fixed_new()
+	rows[0]=17
+	rows[6]=18
+	rows[12]=17
+	for i in 1..<6:
+		rows[i]=i
+		rows[12+i]=i+10
+	rows[17]=1
+	if web_viewport_snapshot(platform: b"",rows: rows.as_slice(),edit saved: saved.as_mut_slice())!=-3: return false
+	if web_viewport_snapshot(platform: b"\x01\x01\x01",rows: rows.as_slice(),edit saved: saved.as_mut_slice())!=-1: return false
+	if web_viewport_snapshot(platform: b"\x01\x00\x01",rows: rows.as_slice(),edit saved: saved.as_mut_slice())!=12: return false
+	next[0]=18
+	next[6]=17
+	if web_viewport_resume(success: false,saved: saved.as_slice(),edit rows: next.as_mut_slice())!=0 or next[7]!=0: return false
+	if web_viewport_resume(success: true,saved: saved.as_slice().take(11),edit rows: next.as_mut_slice())!=-3: return false
+	if web_viewport_resume(success: true,saved: saved.as_slice(),edit rows: next.as_mut_slice())!=1: return false
+	for i in 1..<6:
+		if next[i]!=0 or next[6+i]!=rows[12+i]: return false
+	return next[0]==18 and next[6]==17
+
+pub fn test_web_viewport_row_requests() -> bool:
+	facets fuel
+	if web_viewport_row_request(admit: true,kind: 2,flags: 256)!=0: return false
+	if web_viewport_row_request(admit: true,kind: 2,flags: 0)!=1: return false
+	if web_viewport_row_request(admit: false,kind: 2,flags: 0)!=1: return false
+	if web_viewport_row_request(admit: false,kind: 1,flags: 0)!=0: return false
+	if web_viewport_row_request(admit: false,kind: 0,flags: 128)!=2: return false
+	for i in 0..<7:
+		if web_viewport_row_request(admit: false,kind: 0,flags: 1<<i)!=0: return false
+	var ops: FixedArray[u32,4]=fixed_new()
+	ops[0]=35
+	ops[2]=36
+	ops[3]=1
+	if web_viewport_refresh(platforms: b"\x01\x00",instructions: ops.as_slice()): return false
+	if web_viewport_refresh(platforms: b"\x01",instructions: ops.as_slice()): return false
+	return web_viewport_refresh(platforms: b"\x00\x01",instructions: ops.as_slice())

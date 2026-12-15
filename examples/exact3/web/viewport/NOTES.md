@@ -93,3 +93,16 @@ inline function or 2 to request an interned name from the census. The
 native bypass now supplies ordered dependency values and scope names to
 the shapes group's operation 54. Window selection, enabled and retained
 are checked against the original entry points during capture.
+
+## Row continuation
+
+The publication owner lends resource columns to web_viewport_snapshot
+before specialization and passes the resulting store to web_viewport_resume
+with the specialization status. Each six-word record has a name, two
+offset and length pairs and a reader bit. The last original declaration
+wins even if specialization reorders or duplicates the resources. An
+unsuccessful specialization returns without writes. The snapshot stays
+private to a single attempt. The adapter copies the changed columns back
+into the borrowed plan. web_viewport_refresh checks action instruction
+pairs and web_viewport_row_request selects local, wall or projected work.
+The native bypass links the timers group's wall-time K and adapter.

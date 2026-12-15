@@ -37,6 +37,14 @@ def install(work,root,capture):
     shape=Path('../shapes/oracle/adapter/bridge.rs').read_text()
     write('src/vp/shape.rs','use super::k::producers as k;\n'+shape[shape.index('pub fn emit'):])
     bridge+='\npub mod shape;\n'
+    if not capture:
+        timers=Path('../timers/oracle/adapter')
+        common=(timers/'common.rs').read_text().replace('crate::timer_k','super::k::producers')
+        inputs=(timers/'inputs.rs').read_text().replace('crate::wall_time::','super::time::')
+        wall=(timers/'wall_time.rs').read_text().replace('use crate::{timer_k as k,timer_inputs as inputs,timer_common::output,plan::Plan};','use super::{k::producers as k,inputs,common::output}; use crate::plan::Plan;')
+        for name,module in [('common',common),('inputs',inputs),('time',wall)]:
+            write('src/vp/'+name+'.rs',module)
+        bridge+='\nmod inputs; mod common; pub mod time;\n'
     write('src/vp.rs',bridge)
     write('src/lib.rs',src('lib.rs')+'\nmod vp;\n')
     build=(original/'build.rs').read_text().replace('fn main() {','''fn main() {
@@ -111,7 +119,9 @@ def install(work,root,capture):
         code=code.replace('use exact_plan_analysis::viewport_reads::Reads;', 'use crate::vp::Reads;')
         a=code.index('pub(crate) fn preserve_viewport_rows')
         code=code[:a]+read('restore.rs')+read('platforms.rs')+code[code.index('const PLATFORM_RUNTIME:',a):]
-    write('src/viewport_rows.rs',code+'\n'+glue('rows'))
+    rows=glue('rows')
+    if not capture: rows=rows.replace('crate::wall_time::','crate::vp::time::')
+    write('src/viewport_rows.rs',code+'\n'+rows)
     from pointer import pointer
     write("src/viewport_pointer.rs",pointer(src("viewport_pointer.rs"),read,swapped,capture))
     return tree
