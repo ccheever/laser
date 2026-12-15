@@ -7,6 +7,14 @@ def replay(lines):
         op,*args=row.split(' ')
         if op=='plan':
             yield 'const CR_SAMPLE: Slice[u8]='+lit(args[0])+'\n'
+        elif op=='table':
+            label,plan=args
+            yield f"const CR_TABLE_{label}: Slice[u8]={lit(plan)}\n"
+        elif op=='table_url':
+            mode,raw,code,value,fix=['' if v=='.' else v for v in args]
+            yield f"""pub fn test_cr_{label}_{i}() -> bool:
+  return cr_trial(plan: CR_TABLE_{label}, mode: {mode}, raw: {lit(raw)}, code: {code}, value: {lit(value)}, fix: {lit(fix)})
+"""
         elif op=='audit':
             plan,mode,raw,answer=args
             yield f"""pub fn test_cr_audit_{i}() -> bool:

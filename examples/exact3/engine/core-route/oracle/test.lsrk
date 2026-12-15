@@ -7,6 +7,7 @@ fn cr_trial(plan: Slice[u8], mode: u32, raw: Slice[u8], code: u32, value, fix: S
   let a=buf.as_slice()
   if a[1]!=0 or a[2]!=code: return false
   if code==0: return loc_is(a:, s: result, b: value)
+  if a[3]==0 or a[4]==0: return false
   return loc_is(a:, s: a[3], b: value) and loc_is(a:, s: a[4], b: fix)
 
 fn cr_matches(h: Slice[u32], root: u32, bytes: Slice[u8]) -> bool:

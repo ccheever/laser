@@ -47,6 +47,29 @@ fn edges(pairs: &mut Pairs) {
 
 fn main() {
     let mut pairs = Pairs::default();
+    for (label, b) in fixture::invalid_tables() {
+        let p = b.plan();
+        pairs.pair(
+            "invalid_validate",
+            label,
+            stock::canonical_url(p, None),
+            || candidate::canonical_url(p, None),
+        );
+        for raw in ["/products", "/item/7", "/item/1", "/item/2"] {
+            pairs.pair(
+                "invalid_url",
+                (label, raw),
+                stock::canonical_url(p, Some(raw)),
+                || candidate::canonical_url(p, Some(raw)),
+            );
+            pairs.pair(
+                "invalid_web",
+                (label, raw),
+                stock::web_entry_url(p, raw),
+                || candidate::web_entry_url(p, raw),
+            );
+        }
+    }
     edges(&mut pairs);
     for c in (0..=0x10ffff).filter_map(char::from_u32) {
         pairs.pair("whitespace", c, c.is_whitespace(), || {

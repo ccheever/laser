@@ -27,3 +27,33 @@ pub fn fixture() -> PlanBuilder {
     b.query_param("category");
     b
 }
+
+pub fn invalid_tables() -> Vec<(&'static str, PlanBuilder)> {
+    use exact_plan::{RoutesId, Value};
+    let mut orphan = fixture();
+    orphan.route("orphan", "/orphan", Some(RoutesId(9)), false, false);
+    let mut cases = vec![("orphan", orphan)];
+    for (label, name, pattern, conflict, pages) in [
+        ("shadow", "home", "", false, true),
+        ("pattern", "home", "/p/:id", false, true),
+        ("products", "products", "", false, true),
+        ("unrelated", "other", "", false, true),
+        ("no_pages", "home", "", false, false),
+        ("capture", "item", "", false, true),
+        ("precedence", "home", "", true, true),
+        ("control", "home", "", true, false),
+    ] {
+        let mut b = fixture();
+        let parent = if conflict {
+            b.route("edit", "/products", Some(RoutesId(2)), false, false)
+        } else {
+            RoutesId(2)
+        };
+        let nf = b.route(name, pattern, Some(parent), false, true);
+        if pages {
+            b.set_route_pages(nf, "@static", &[Value::str("1")]);
+        }
+        cases.push((label, b));
+    }
+    cases
+}
