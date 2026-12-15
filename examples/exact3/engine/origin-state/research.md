@@ -55,6 +55,16 @@ manifests and is outside this behavioral run. Both normally ignored
 model tests are invoked separately, including the 200-session test
 and a replay with seed 7.
 
+The adapter checks a compiled Notebook declaration against the plan
+selector and drives consecutive stamped writes through a retained and
+a staged point. A second link instruments the generated native K
+function entries. The driver records the first visit per process and
+requires every named os_ function in the joined owner and time source
+to be reached through the Rust executables. It excludes vendor symbols
+and does not infer path coverage from a function visit. Node exercises
+the portable command and string exports directly, including an exact
+fill and the next allocation past capacity.
+
 Mutation names, target tests, search strings and replacements are in
 [mutations.tsv](oracle/mutations.tsv). Each refusal requires an actual
 failed assertion with the same returned value in all three engines.
@@ -94,7 +104,7 @@ budgets 256 levels for admitted plan data.
 
 ## Dependencies and local helpers
 
-- Snapshot 002 supplies base_validate and base_compare. Vendored num
+- Snapshot 004 supplies base_validate and base_compare. Vendored num
   records and decimal supply num_read_decimal for the launch seed.
   Decimal grammar and bit rounding come from that implementation.
 - The coordinator merge supplied engine/core-eval. The join selects

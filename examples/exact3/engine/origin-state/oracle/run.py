@@ -202,7 +202,7 @@ def main():
     build('state','--owner OsState')
     verify('portable',join.wasm_state())
     time_tests = join.time_src()+locales.time_tests()
-    parity('time_tests',time_tests,69)
+    parity('time_tests',time_tests,70)
     parity('state_tests',state.split('owner OsState:')[0]+traces.traces(),20)
     parity('limits_tests',traces.boundaries(False),3)
     # Cargo runs outside the parallel section, with the supplied job count.
@@ -214,7 +214,7 @@ def main():
         wasm('portable_tests',traces.portable_tests(data))
         wasm('boundary_tests',traces.boundaries(True))
         log = run(2,f'node oracle/wasm.js {S}/time_tests.wasm {S}/portable_tests.wasm {S}/boundary_tests.wasm')
-        for name,count in [('time_tests',69),('portable_tests',67),('boundary_tests',3)]:
+        for name,count in [('time_tests',70),('portable_tests',67),('boundary_tests',3)]:
             assert f'{name}.wasm {count} passed' in log,log
             evidence['wasm'][name]['passed']=count
         job.result()
