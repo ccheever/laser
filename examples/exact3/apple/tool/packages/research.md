@@ -316,3 +316,13 @@ The last run passed all seven budget categories, then the caps tests
 timed out. Running its remaining commands separately passed all 22
 caps tests, issue format and ref-check (328 LLP documents, 2,233
 references in 54,229 files). The combined gate remains a failure.
+
+## Outer suite after linking symbols
+
+[observed] The wider tool library rerun reported 425 passes, one
+failure, 43 ignored and one filtered. The two extra passes are the
+fixture probes. The same 423 original cases passed. The scoped suite
+and this outer run overlap, so do not add the counts. The unmodified
+reference bodies and the new archive both returned 101 for the exact
+Swift ceiling assertion. See tool-evidence.json, ratchet-reference.json
+and ratchet-linked.json. No threshold or unowned source changed.
