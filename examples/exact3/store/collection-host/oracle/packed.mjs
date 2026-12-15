@@ -1,29 +1,10 @@
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 
-const w=new WebAssembly.Instance(new WebAssembly.Module(readFileSync(process.argv[2]))).exports;
-let cursor=w.__heap_base.value;
-w.memory.grow(1100);
-const m=new DataView(w.memory.buffer);
-function alloc(size) {
-    const p=cursor;
-    cursor+=(size+7)&~7;
-    return p;
-}
-function slice(count,width) {
-    const desc=alloc(8);
-    m.setUint32(desc,alloc(count*width),true);
-    m.setUint32(desc+4,count,true);
-    return desc;
-}
-const ret=alloc(8);
-function call(name,...args) {
-    m.setBigUint64(ret,0n,true);
-    assert.equal(w["laser_ch_"+name](...args,ret),0,name);
-    return m.getUint32(ret,true);
-}
+import {memory} from "./abi.mjs";
+const {m,slice,call}=memory(1100);
 const q=slice(17,8), nodes=slice(36001,4), words=slice(8500001,8), data=slice(4200,1);
-const mem=new Uint8Array(w.memory.buffer,m.getUint32(data,true),4200);
+const mem=new Uint8Array(m.buffer,m.getUint32(data,true),4200);
 const slot=i=>Number(m.getBigUint64(m.getUint32(q,true)+i*8,true));
 const dispatch=(v=0,p=0)=>call("dispatch",q,nodes,words,v,BigInt(p));
 let traces=0,steps=0,commands=0,requests=0;

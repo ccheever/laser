@@ -38,14 +38,24 @@ def build(d):
             subprocess.run([*base,"--target=wasm32","-o",d/(name+".wasm")],check=True)
 
 
+    for name in ("canonical","slab"):
+        src=d/(name+".lsrk")
+        src.write_text(audit(linked(name)))
+        subprocess.run([os.environ["LASER"],"build",src,"--target=wasm32","--lean","--release","-o",d/(name+".wasm")],check=True)
+
+
 def packed_queue():
     # The two storage implementations agree on all nine primitive
     # operations. Only their storage types differ at the call sites.
     algorithm=sources(["queue"]).replace("Arena[ChNode]","Slice[u32]").replace("Arena[ChWord]","Slice[u64]")
     return sources(["types","price","packed"])+algorithm+sources(["session"])
 
-def worker_code():
-    return packed_queue()+sources(["lib","slab","wasm","backend","turn","carrier"])
+def worker_code(root="slab"):
+    return packed_queue()+sources(["lib",root,"wasm","backend","turn","carrier"])
+
+
+def linked(root):
+    return worker_code(root)+source_code()+sources(["link"])
 
 
 if __name__=="__main__":
