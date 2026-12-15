@@ -23,3 +23,9 @@ On Darwin the check puts Apple's linker on the test path. It retains
 optimization, forced checks and both sanitizers. The recorded differential
 compares all output bits. Neither a Lean approval nor equality on the
 finite traces implies equality outside these inputs.
+
+The initial release run in oracle/baseline.txt pairs 102,800 calls per
+sample. Rust was faster in eight of nine pairs. Combined peak RSS was
+2,473,984 bytes. Both paths read the same 112-byte rows and write into 48
+bytes on the stack. The result includes the K ABI and subject to host
+load, does not isolate allocation or justify shipping replacement.
