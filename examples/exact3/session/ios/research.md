@@ -48,3 +48,12 @@ has been measured. Contract compilation, edit resolution, typed value
 equality, CSS formatting and Plan decoding, structure and encoding still
 belong to the Rust dependencies. The vendor groups do not supply the full
 CompileSession, Fold or resident publishing interface.
+
+## Session transport
+
+A failed or truncated frame drops the connection. A secure marker survives
+a later failure. Close retains a retryable device only if release failed
+before revocation. K decides this order. UnixStream, the resident object,
+the live publication, listener JSON and the OS effects still live in Rust.
+The oracle uses a private socket pair to make EOF deterministic. The
+original delayed-reply test remains the timing-sensitive integration check.

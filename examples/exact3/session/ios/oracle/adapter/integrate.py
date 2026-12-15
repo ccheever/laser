@@ -52,6 +52,7 @@ def install(tree,crate):
         if file=="pool": s=pool(s)
         if file=="design": s=design(s)
         if file=="lib":
+            s=library(s)
             s=once(s,'#![forbid(unsafe_code)]','''#![deny(unsafe_code)]
 #[allow(unsafe_code,dead_code)]
 mod k { include!(env!("IOS_ABI")); }''')
@@ -75,3 +76,37 @@ def design(s):
            "match mode {\n        2 => current.unwrap().to_owned(),\n        _ =>")
     s=once(s,"if params.failed {","if crate::k::ios_prepare(true,false,params.failed,false,false,false,1).unwrap()!=4 {")
     return s
+
+def bodies(s,module):
+    for m in re.finditer(r"^fn (\w+)[^{]*\{(.*?)^\}",(here/(module+".rs")).read_text(),re.S|re.M):
+        if m[1]=="record_tag": s+="\n"+m[0]+"\n"
+        else: s=patch(s,m[1]+"(",m[2])
+    return s
+
+def library(s):
+    s=bodies(s,"lib")
+    s=once(s,'let draft_key = draft_key.iter().map(|byte| format!("{byte:02x}")).collect();',
+        '''let mut hex=[0;64];
+        let n=k::ios_key(&draft_key,&mut hex).unwrap();
+        let draft_key=std::str::from_utf8(&hex[..n as usize]).unwrap().to_owned();''')
+    s=once(s,"let until = Instant::now() + Duration::from_secs(30);","let started=Instant::now();")
+    s=once(s,"Err(e) if Instant::now() >= until => {","Err(e) if k::ios_connect(false,started.elapsed().as_millis() as u64).unwrap()==1 => {")
+    a=s.index('        if let Some(error) = value["frameRefusal"]')
+    b=s.index('        self.at = serde_json',a)
+    return s[:a]+'''        let frame=value["frameRefusal"].as_str();
+        let input=value["inputRefusal"].as_str();
+        let error=value["error"].as_str();
+        match k::ios_answer(frame.is_some(),input.is_some(),value["missingInput"]==true,
+                            error.is_some(),wire.get("texts").is_some()).unwrap(){
+            0=>{},
+            n @ 2..=5=>{
+                let id=if n%2==1 {ids::SESSION_NO_TARGET} else {ids::SESSION_REFUSED};
+                let msg=if n<4 {frame} else {input};
+                return Err(Box::new(Diagnostic::new(id,msg.unwrap())))
+            },
+            6=>return Err(Box::new(Diagnostic::new(ids::SESSION_REFUSED,error.unwrap()).fix(
+                Fix::command("Show visible content", Applicability::None, ["exact","show","ios"])))),
+            7=>return Err(refused(error.unwrap())),
+            _=>unreachable!()
+        }
+'''+s[b:]

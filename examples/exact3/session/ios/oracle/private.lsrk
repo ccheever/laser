@@ -155,3 +155,33 @@ pub fn test_ios_change_extent() -> bool:
 	if ios_change(before: b"x", after: b"y", restores: 1, line: 4294967295, lines: 2, last: 4, edit extent: r.as_mut_slice())!=3: return false
 	if ios_change(before: b"x", after: b"y", restores: 1, line: 3, lines: 2, last: 4, edit extent: r.as_mut_slice())!=2: return false
 	return r[0]==3 and r[1]==1 and r[2]==4 and r[3]==5
+
+pub fn test_ios_close() -> bool:
+	if ios_close(prev: 0, device: true, failed: false, closed: false, lease_failed: false)!=1: return false
+	if ios_close(prev: 1, device: false, failed: false, closed: false, lease_failed: false)!=8: return false
+	if ios_close(prev: 1, device: true, failed: false, closed: false, lease_failed: false)!=2: return false
+	if ios_close(prev: 2, device: true, failed: true, closed: false, lease_failed: false)!=3: return false
+	if ios_close(prev: 2, device: true, failed: true, closed: true, lease_failed: false)!=4: return false
+	if ios_close(prev: 4, device: true, failed: true, closed: true, lease_failed: true)!=5: return false
+	if ios_close(prev: 5, device: true, failed: true, closed: true, lease_failed: true)!=6: return false
+	if ios_close(prev: 5, device: true, failed: false, closed: true, lease_failed: true)!=7: return false
+	return ios_close(prev: 5, device: true, failed: false, closed: true, lease_failed: false)==0
+
+pub fn test_ios_host_policy() -> bool:
+	facets fuel
+	if ios_launch_at(parent: false, name: false)!=1 or ios_launch_at(parent: true, name: false)!=2 or ios_launch_at(parent: true, name: true)!=0: return false
+	if ios_connect(connected: false, elapsed_ms: 29999)!=20 or ios_connect(connected: false, elapsed_ms: 30000)!=1 or ios_connect(connected: true, elapsed_ms: 30000)!=0: return false
+	if ios_line(opened: true, failed: true, line: b"\n")!=2: return false
+	let table=b"\x01\x07\x07\x07\x07\x07\x07\x07\x07\x07\x07\x07\x07\x07\x07\x07\x07\x07\x07\x07\x04\x05\x07\x07\x03\x02\x06"
+	for i in 0..<table.len:
+		if ios_dispatch(device: false, tag: i)!=0: return false
+		if ios_dispatch(device: true, tag: i)!=as_u32(table[i]): return false
+	if ios_receipt(disposition: 0, failed: true)!=1 or ios_receipt(disposition: 0, failed: false)!=0: return false
+	if ios_receipt(disposition: 2, failed: true)!=2: return false
+	if ios_answer(frame: true, input: true, missing: true, error: true, texts: true)!=3: return false
+	if ios_answer(frame: true, input: true, missing: false, error: false, texts: false)!=2: return false
+	if ios_answer(frame: false, input: true, missing: true, error: true, texts: true)!=5: return false
+	if ios_answer(frame: false, input: true, missing: false, error: false, texts: false)!=4: return false
+	if ios_answer(frame: false, input: false, missing: true, error: false, texts: false)!=0: return false
+	if ios_answer(frame: false, input: false, missing: false, error: true, texts: true)!=6: return false
+	return ios_answer(frame: false, input: false, missing: false, error: true, texts: false)==7
