@@ -36,3 +36,27 @@ pub fn test_oa_record_positional_tail() -> bool:
   if oa_record(s: b"[1,\"secret\",0,2,\"i\",\"s\",null,null]",edit r: r.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
   if not oa_record(s: b"[1,\"secret\",0,2,\"i\",\"s\",null,null,null]",edit r: r.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
   return r[1]==2 and r[3]==0
+
+pub fn test_oa_config_authority_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  if not oa_address(s: b"x%21",custom: false,local: false): return false
+  if oa_address(s: b"x%20",custom: false,local: false): return false
+  if oa_target(s: b"https:/path",role: 1)!=0 or oa_target(s: b"app:/path",role: 3)!=3: return false
+  if oa_domain(host: b"x ",edit dst: dst.as_mut_slice())!=0: return false
+  if oa_domain(host: b"x\x7f",edit dst: dst.as_mut_slice())!=0: return false
+  if oa_domain(host: b"x%",edit dst: dst.as_mut_slice())!=0: return false
+  if oa_pairs(s: b"?&&",role: 3,edit dst: dst.as_mut_slice())!=1: return false
+  return oa_pairs(s: b"?&a=b&&",role: 3,edit dst: dst.as_mut_slice())==11
+
+pub fn test_oa_config_http_defaults() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  var decoded: FixedArray[u8,128]=fixed_new()
+  var mapped: FixedArray[u8,128]=fixed_new()
+  if oa_http(s: b"https://bad.123/",edit decoded: decoded.as_mut_slice(),edit mapped: mapped.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  let n=oa_http(s: b"http://localhost:80/a",edit decoded: decoded.as_mut_slice(),edit mapped: mapped.as_mut_slice(),edit dst: dst.as_mut_slice())
+  if n!=18 or not dst.as_slice().eq_at(0,b"http://localhost/a"): return false
+  if oa_help(tag: 7,edit dst: dst.as_mut_slice())==0 or not dst.as_slice().eq_at(0,b"Use an access secret"): return false
+  let msg=b"Use a loopback HTTP token URL for the fixture."
+  return oa_help(tag: 8,edit dst: dst.as_mut_slice())==msg.len and dst.as_slice().eq_at(0,msg)
