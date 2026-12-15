@@ -33,6 +33,18 @@ suspension inputs were replayed with the baseline failure below.
 
 ## Checks
 
+On 91ed8193 the fresh Rust harvest matched 3,825 selection vectors.
+The 3,830 checks per arm, 96 refused bypasses and four Rust filters
+passed. Both tool binaries kept the same SHA-256 throughout that
+comparison. See targeted_uikit5 in selection/evidence.json. The new
+controls run matched 240 vectors, all 127 plan fixtures and two million
+generated cases. It rejected nine directed changes, 87 of 88 automatic
+changes and six adapter bypasses. The original hook and macOS library
+filters passed 52 and 13 cases. The broader runs below retain their
+original compiler scope. The latest full check still failed diagnostics
+on the label link, after 128 macOS passes, and reproduced the Swift
+ceiling in both tool runs.
+
 The compiler changed from 9d7587d8 to 91ed8193 during the first
 0b618a2e6 combined check. Its mixed results are excluded. The initial
 new-pin build failed the Lean cutpoint check on base_scale10. See
@@ -216,8 +228,8 @@ The enlarged native C comparison exceeded the Mac stack and exited
 default stack size. The full replays then passed on native and Wasm.
 
 * All 97 shared declarations and their 646 fields passed across modules
-  on three native arms and Wasm. The 151-file joined archive had 5,326
-  approved and 3,149 residual Lean sites. In that overlay, 125
+  on three native arms and Wasm. The 151-file joined archive had 5,328
+  approved and 3,153 residual Lean sites. In that overlay, 125
   Apple tool tests passed with 6 ignored and 13 macOS library tests
   passed with 1 ignored. The filters cover selection and Swift hooks.
 * Selection passed 3,825 differential vectors and five private checks

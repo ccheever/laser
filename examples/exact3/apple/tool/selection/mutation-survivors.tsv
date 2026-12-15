@@ -81,3 +81,11 @@ selection/presentation.lsrk	34	0	1	The direct string tag never reads the guarded
 selection/presentation.lsrk	44	75	76	The provider requires 75 words, and a 76th word is never read.
 selection/presentation.lsrk	49	75	74	Only rotation data can be observed after a successful policy call. The last timing word is outside that data.
 selection/presentation.lsrk	49	0	1	The rotation parser writes the tag and all four components before reading them. Other styles report only acceptance, independent of previous timing contents.
+selection/glyph.lsrk	33	1	2	Promoted is scratch. The relative walk checks only whether it is nonzero.
+selection/glyph.lsrk	60	or	and	The second operator changes which invalid loans reach at_selection_vector_sites. That call checks both lengths and returns the same status 2 before use.
+selection/glyph.lsrk	74	1	2	The mark is private. An explicit promotion and a possible promotion are both tested for nonzero.
+selection/handles.lsrk	7	2	1	The height word is read only if its setter also wrote it. Resetting the preceding id word twice precedes every binding.
+selection/handles.lsrk	7	2	3	The height word requires its setter. The next initialization writes the photo word before the bindings.
+selection/handles.lsrk	8	3	2	The photo word requires its setter. Height is initialized before any bindings.
+selection/handles.lsrk	8	3	4	The photo word requires its setter. The presence flags overwrite column four before the provider runs.
+selection/handles.lsrk	42	2	1	Selection boundaries 1 and 2 pass the row validator. The handle query makes no other read of column five.

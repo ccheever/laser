@@ -878,3 +878,11 @@ an incomplete request, a short destination, a binding just past the end
 and style 256. The probe saw 1,332 calls to the K catalogue. All 96
 adapter bypasses failed. The native and Wasm runs passed 3,825 vectors
 and five private checks per arm on the 151-source comparison.
+
+The earlier glyph sweep detected 152 of 168 changes and the handle
+sweep 105 of 112. The subsequent matrix varies unrelated promoted
+branches, scratch contents and exact promotion capacity. I retried
+the 23 missed changes on 91ed8193. Testing both possible token
+positions on two ambiguous lines gave 25 comparisons. Seventeen
+differed. The other eight are in mutation-survivors.tsv. These retries
+are separate from the counts of each compiler's automatic sweep.
