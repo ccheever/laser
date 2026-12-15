@@ -67,12 +67,13 @@
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_36.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_37.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_38.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_39.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_39.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_40.lsrk --json"
     ],
     "observed": 92,
     "oracle_cases": 14,
     "corpus_sha256": "ce02420df7c6168ce9f8eb5a6f00a0cb1cd9b33aedbf6a9d9e5ec40fa3d2707e",
-    "vectors_sha256": "f01352490f19f1afeffaafa4871f987a34fa6ca6887e6f23dbad8810adf8fb99",
+    "vectors_sha256": "d3cf6f937c4897a940755b138a1935493013c208b06db7f7173673b1d18c0b80",
     "vectors": 174,
     "private_tests": 22,
     "tests": 174,
@@ -280,6 +281,11 @@
       [
         "count==SE_INVALID or previous>count",
         "false",
+        1
+      ],
+      [
+        "if step==2 and original:",
+        "if step==2 or original:",
         1
       ]
     ],
