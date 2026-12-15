@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+android/hybrid/src/jni.rs,1442,src,untouched,0,,Pending group check.
+android/hybrid/src/jni/clipboard.rs,58,src,untouched,0,,Pending group check.
+android/hybrid/src/jni/dynamic_colours.rs,33,src,untouched,0,,Pending group check.
+android/hybrid/src/jni/gestures.rs,501,src,untouched,0,,Pending group check.
+android/hybrid/src/jni/layout.rs,113,src,untouched,0,,Pending group check.
+android/hybrid/src/jni/raw.rs,142,src,untouched,0,,Pending group check.
+android/hybrid/src/jni/tier2.rs,110,src,untouched,0,,Pending group check.
+android/hybrid/src/jni/window.rs,501,src,untouched,0,,Pending group check.
+android/hybrid/tests/jvm_regressions.rs,483,test,untouched,0,,Pending group check.
+android/hybrid/tests/defect_ime_composition.rs,598,test,untouched,0,,Pending group check.
+android/hybrid/tests/defect_rtl_bidi_composition.rs,987,test,untouched,0,,Pending group check.
