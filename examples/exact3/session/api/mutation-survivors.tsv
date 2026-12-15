@@ -1,0 +1,2 @@
+file	line	change	reason
+schema.lsrk	194	id>=200 to id>200	Only ID 200 changes dispatch. It selects t=0, for which st_member returns no fields and sa_studio returns 2 before changing the cursor. The default branch also returns 2.
