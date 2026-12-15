@@ -27,8 +27,12 @@ def harness(bench=False):
         crates.append("exact-layout-block")
     packages=[arg for crate in crates for arg in ("-p",crate)]
     evidence["rustc"]=run("rustc","--version",cwd=rust).strip()
-    if os.environ.get("K_PIN"):
-        evidence["compiler"]=run("printenv","K_PIN").strip()
+    pin="GRID_COMPILER_COMMIT" if os.environ.get("GRID_COMPILER_COMMIT") else "K_PIN"
+    if os.environ.get(pin):
+        evidence["compiler"]=run("printenv",pin).strip()
+        assert re.fullmatch("[a-f0-9]{40}",evidence["compiler"])
+    if os.environ.get("EXACT3_PIN"):
+        evidence["rust"]=run("printenv","EXACT3_PIN").strip()
     raw = run("cargo", "build", "--offline", "--locked", "--release", *packages,
               "--message-format=json", cwd=rust)
     deps = {}

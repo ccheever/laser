@@ -23,8 +23,12 @@ def run(*args, cwd=root, reject=False):
 
 def harness():
     evidence["rustc"]=run("rustc","--version",cwd=rust).strip()
-    if os.environ.get("K_PIN"):
-        evidence["compiler"]=run("printenv","K_PIN").strip()
+    pin="GRID_COMPILER_COMMIT" if os.environ.get("GRID_COMPILER_COMMIT") else "K_PIN"
+    if os.environ.get(pin):
+        evidence["compiler"]=run("printenv",pin).strip()
+        assert re.fullmatch("[a-f0-9]{40}",evidence["compiler"])
+    if os.environ.get("EXACT3_PIN"):
+        evidence["rust"]=run("printenv","EXACT3_PIN").strip()
     raw = run("cargo", "build", "--offline", "--locked", "--release", "-p", "exact-layout-grid",
               "--message-format=json", cwd=rust)
     deps = {}
