@@ -8,3 +8,8 @@ pub fn test_ibx_options() -> bool:
 	if ibx_option(6,true,b"conjunction")!=1 or ibx_option(6,true,b"disjunction")!=2 or ibx_option(6,true,b"unit")!=3: return false
 	if ibx_option(7,true,b"long")!=1 or ibx_option(7,true,b"short")!=2 or ibx_option(7,true,b"narrow")!=3: return false
 	return ibx_option(8,true,b"auto")==2 and ibx_option(8,true,b"always")==1
+
+@export_abi
+pub fn test_ibx_display_namespace() -> bool:
+	facets no_gc, fuel
+	return ibx_option(5,true,b"code")==0 and ibx_option(4,true,b"code")==3
