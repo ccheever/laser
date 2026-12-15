@@ -397,7 +397,11 @@ variable names, three on motion holes and a sixth on large terminal
 gaps. The added cases check separators and wrong-kind omissions, the
 last word before a hole, quoted holes, a new text following a literal
 and the two-cell terminal values. Repeating the same four mutations on
-each of the five changed files rejected all 20.
+each of the five changed files rejected all 20. The additional eleven
+files rejected 43 out of 44. The only survivor was text.lsrk line 36.
+Even the new kind-list callers validate every pair before lookup.
+The complete sample log is oracle/kmutate.tsv. The check keeps the
+nonzero kmutate status for the explained survivor.
 
 ### Cost
 
