@@ -20,3 +20,13 @@ measures the live String capacity just before each drop, summed over calls.
 It excludes transient allocations, process RSS and stack frames. The K
 adapter lends an exact-sized vector and validates the returned UTF-8.
 The shared host shows wide swings. No speed or shipping claim follows.
+
+## Declaration and step construction
+
+The joined release builds pass on native64 and wasm32. K checks field
+counts, tag bounds and primitive widths before reserving a row. The
+tree builder still supplies valid references. Splice targets fresh
+storage, so a bad cut discards the staged prefix. The mark editor
+checks breadth-first partitions before pushing child IDs in reverse.
+This keeps slot ownership local to each stack entry. No dependency on
+motion is needed inside these modules.

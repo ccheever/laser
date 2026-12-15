@@ -1,2 +1,7 @@
 tool.lsrk
 idioms.lsrk
+test_steps.lsrk
+params.lsrk
+anatomy.lsrk
+members.lsrk
+payload.lsrk

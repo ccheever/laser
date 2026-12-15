@@ -3,3 +3,63 @@ const CS_FETCH_WORDS: Slice[u8]=b"timeout, refused, status, decode"
 const CS_FETCH_NAMES: Slice[u8]=b"timeout\x00refused\x00status\x00decode\x00"
 const CS_CALL_WORDS: Slice[u8]=b"unknown-source, bad-arguments, unavailable"
 const CS_CALL_NAMES: Slice[u8]=b"unknown-source\x00bad-arguments\x00unavailable\x00"
+
+@export_abi
+pub fn cs_step_kind(tag: u32, edit dst: Slice[u8]) -> u32:
+  return cs_mem_word(table: CS_STEP_KINDS, tag:, at: 0, edit dst:)
+
+@export_abi
+pub fn cs_failure_named(call: bool, word: Slice[u8]) -> u32:
+  if call: return cs_table_index(table: CS_CALL_NAMES, word:)
+  return cs_table_index(table: CS_FETCH_NAMES, word:)
+
+@export_abi
+pub fn cs_failure_word(call: bool, tag: u32, edit dst: Slice[u8]) -> u32:
+  if call: return cs_mem_word(table: CS_CALL_NAMES, tag:, at: 0, edit dst:)
+  return cs_mem_word(table: CS_FETCH_NAMES, tag:, at: 0, edit dst:)
+
+fn cs_mem_escape(code, pos: u32, edit dst: Slice[u8]) -> u32:
+  if code==34: return cs_bytes(edit dst:, pos:, src: b"\x5c\x22")
+  if code==92: return cs_bytes(edit dst:, pos:, src: b"\x5c\x5c")
+  if code==10: return cs_bytes(edit dst:, pos:, src: b"\x5cn")
+  if code==9: return cs_bytes(edit dst:, pos:, src: b"\x5ct")
+  let digits=b"0123456789abcdef"
+  var n=cs_bytes(edit dst:, pos:, src: b"\x5cu{")
+  if code>=16:
+    if n>=dst.len: return CS_NONE
+    dst[n]=digits[code>>4]
+    n+=1
+  if n>=dst.len: return CS_NONE
+  dst[n]=digits[code&15]
+  return cs_bytes(edit dst:, pos: n+1, src: b"}")
+
+// times has a separate presence bit because u32::MAX is a valid count.
+@export_abi
+pub fn cs_failure_line(step: u32, text: Slice[u8], kind: u32, counted: bool, times: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let call=step==11
+  var n: u32=0
+  if call:
+    if kind>=3 or not counted: return CS_NONE
+    n=cs_bytes(edit dst:, pos: 0, src: b"fail call \x22")
+  else:
+    if step!=10 or (kind!=CS_NONE and kind>=4): return CS_NONE
+    n=cs_bytes(edit dst:, pos: 0, src: b"fail fetch \x22")
+  var i: u32=0
+  while i<text.len:
+    let c=cs_decode(text:, i:)
+    if c.size==0: return CS_NONE
+    if c.code<32 or (c.code>=127 and c.code<=159) or c.code==34 or c.code==92:
+      n=cs_mem_escape(code: c.code, pos: n, edit dst:)
+    else:
+      let tail=text.tail(i)
+      n=cs_bytes(edit dst:, pos: n, src: tail.take(c.size))
+    i+=c.size
+  n=cs_bytes(edit dst:, pos: n, src: b"\x22")
+  if kind!=CS_NONE:
+    n=cs_bytes(edit dst:, pos: n, src: b" as ")
+    if call: n=cs_mem_word(table: CS_CALL_NAMES, tag: kind, at: n, edit dst:)
+    else: n=cs_mem_word(table: CS_FETCH_NAMES, tag: kind, at: n, edit dst:)
+  if not counted: return n
+  n=cs_bytes(edit dst:, pos: n, src: b" times ")
+  return cs_append_number(edit dst:, pos: n, num: times)
