@@ -14,13 +14,18 @@ fn main() {
             let mut files=BTreeMap::from([(name.to_owned(),html.as_bytes().to_vec())]);
             if engine=="rust" { attach_prepared(b"{}".to_vec(), &mut files); }
             else {
-                files.insert("delivery.json".into(),b"{}".to_vec());
-                files.insert("delivery.js".into(),DELIVERY_JS.as_bytes().to_vec());
                 for (key,data) in &mut files {
                     let mut dst=vec![0;data.len()+128];
                     let n=k::web_delivery_attach_prepared(key.as_bytes(),data,&mut dst).unwrap();
                     dst.truncate(usize::try_from(n).unwrap());
                     *data=dst;
+                }
+                for i in 0..2 {
+                    let mut key=[0;13];
+                    let mut dst=vec![0;if i==0 {2} else {DELIVERY_JS.len()}];
+                    let n=k::web_output_delivery_file(i,b"{}",&mut key,&mut dst).unwrap();
+                    dst.truncate(usize::try_from(n).unwrap());
+                    files.insert(std::str::from_utf8(&key).unwrap().trim_end_matches('\0').into(),dst);
                 }
             }
             count+=black_box(&files)[name].len();

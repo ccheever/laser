@@ -11,7 +11,17 @@ def tests(report):
         expected=args.pop()
         prefix=''
         a=literal(args[0])
-        if kind=='document':
+        if kind=='config':
+            prefix="""	var ends: FixedArray[u32,9]=fixed_new()
+	var numbers: FixedArray[u64,7]=fixed_new()
+	for i in 0..<9:
+		ends[i]=i+1
+		if i>=3: ends[i]=i+3
+	numbers[0]=as_u64(0)-%1
+	for i in 1..<7: numbers[i]=as_u64(i)
+"""
+            call='web_output_config(data: b"dcox\\n\\"tbghl", ends: ends.as_slice(), numbers: numbers.as_slice(), grants: 2, flags: '+args[0]
+        elif kind=='document':
             flags,data,ends=args
             words=ends.split(',')
             prefix=f'\tvar idx: FixedArray[u32,{len(words)}]=fixed_new()\n'

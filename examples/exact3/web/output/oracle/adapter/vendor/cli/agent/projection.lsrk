@@ -1,0 +1,100 @@
+from "values.lsrk" import cli_put, cli_value, cli_finish_value
+from "manifest_value.lsrk" import cli_item, cli_same, cli_member
+from "text.lsrk" import base_scalar, base_whitespace
+
+fn cli_has_door(src: Slice[u32], data: Slice[u8], doors: u32, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var d=doors+6
+	while d<src[doors+5]:
+		if cli_same(src:, data:, at: d, s: name): return true
+		d=src[d+5]
+	return false
+
+fn cli_description(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<s.len:
+		let scalar=base_scalar(s:, at:)
+		if not base_whitespace(as_u32(scalar)): return true
+		at=as_u32(scalar>>32)
+	return false
+
+// 0 web, 1 Apple intents, 2 Android AppFunctions.
+pub fn cli_eligible(mode: u32, src: Slice[u32], data: Slice[u8], tool: u32) -> bool:
+	facets no_gc, fuel
+	let doors=cli_item(src:, record_at: tool, index: 13)
+	if mode==1: return cli_has_door(src:, data:, doors:, name: b"apple")
+	let effect=cli_item(src:, record_at: tool, index: 3)
+	if cli_same(src:, data:, at: effect, s: b"destroys"): return false
+	if mode==2: return cli_has_door(src:, data:, doors:, name: b"android")
+	if not cli_has_door(src:, data:, doors:, name: b"web"): return false
+	let name=tool+6
+	var count: u32=0
+	for i in src[name+3]..<src[name+4]:
+		if (data[i] & 192)!=128: count+=1
+	if count>128: return false
+	let desc=cli_item(src:, record_at: tool, index: 2)
+	return cli_description(data.tail(src[desc+3]).take(src[desc+4]-src[desc+3]))
+
+fn cli_identifier(mode: u32, src: Slice[u32], data: Slice[u8], app, name: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n=cli_put(pos: 0, s: data.tail(src[app+3]).take(src[app+4]-src[app+3]), edit dst:)
+	if n>=dst.len: return -1
+	if n>0:
+		dst[n]=46
+		if mode==2: dst[n]=58
+		n+=1
+	n=cli_put(pos: n, s: data.tail(src[name+3]).take(src[name+4]-src[name+3]), edit dst:)
+	if n>dst.len: return -1
+	return as_i64(n)
+
+@export_abi
+pub fn cli_project(mode: u32, src: Slice[u32], data: Slice[u8], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8], edit tmp: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>2 or used.len<3 or src.len<48 or src[0]!=7 or src[5]!=src.len: return -2
+	used[0]=0
+	used[1]=0
+	used[2]=0
+	let app=cli_item(src:, record_at: 0, index: 1)
+	let tools=cli_item(src:, record_at: 0, index: 6)
+	let list=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	var t=tools+6
+	while t<src[tools+5]:
+		let tool=t
+		t=src[tool+5]
+		if not cli_eligible(mode:, src:, data:, tool:): continue
+		let entry=cli_value(tag: 8, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+		let ann=cli_item(src:, record_at: tool, index: 12)
+		var parent=entry
+		if mode==0:
+			parent=cli_value(tag: 8, key: b"tool", s: b"", edit used:, edit rows:, edit buf:)
+		else:
+			let n=cli_identifier(mode:, src:, data:, app:, name: tool+6, edit dst: tmp)
+			if n<0: return n
+			if mode==1:
+				let id=cli_value(tag: 6, key: b"identifier", s: tmp.take(as_u32(n)), edit used:, edit rows:, edit buf:)
+			else:
+				let id=cli_value(tag: 6, key: b"functionId", s: tmp.take(as_u32(n)), edit used:, edit rows:, edit buf:)
+		if not cli_member(src:, data:, obj: tool, index: 0, key: b"name", edit used:, edit rows:, edit buf:): return -1
+		if mode!=2 and not cli_member(src:, data:, obj: tool, index: 1, key: b"title", edit used:, edit rows:, edit buf:): return -1
+		if not cli_member(src:, data:, obj: tool, index: 2, key: b"description", edit used:, edit rows:, edit buf:): return -1
+		if mode==1:
+			if not cli_member(src:, data:, obj: tool, index: 3, key: b"consequence", edit used:, edit rows:, edit buf:): return -1
+			if not cli_member(src:, data:, obj: ann, index: 1, key: b"requiresConfirmation", edit used:, edit rows:, edit buf:): return -1
+			if not cli_member(src:, data:, obj: tool, index: 9, key: b"parameters", edit used:, edit rows:, edit buf:): return -1
+		else:
+			if not cli_member(src:, data:, obj: tool, index: 9, key: b"inputSchema", edit used:, edit rows:, edit buf:): return -1
+		if mode==2 and not cli_member(src:, data:, obj: ann, index: 0, key: b"isReadOnly", edit used:, edit rows:, edit buf:): return -1
+		if mode!=0 and not cli_member(src:, data:, obj: tool, index: 10, key: b"parameterEntities", edit used:, edit rows:, edit buf:): return -1
+		if not cli_member(src:, data:, obj: tool, index: 11, key: b"outputSchema", edit used:, edit rows:, edit buf:): return -1
+		if mode==0:
+			let hints=cli_value(tag: 8, key: b"annotations", s: b"", edit used:, edit rows:, edit buf:)
+			if not cli_member(src:, data:, obj: ann, index: 0, key: b"readOnlyHint", edit used:, edit rows:, edit buf:): return -1
+			if not cli_member(src:, data:, obj: ann, index: 1, key: b"consequentialHint", edit used:, edit rows:, edit buf:): return -1
+			if not cli_member(src:, data:, obj: ann, index: 2, key: b"untrustedContentHint", edit used:, edit rows:, edit buf:): return -1
+			if not cli_finish_value(at: hints, used:, edit rows:): return -1
+			if not cli_finish_value(at: parent, used:, edit rows:): return -1
+		if not cli_member(src:, data:, obj: tool, index: 14, key: b"faceDigest", edit used:, edit rows:, edit buf:): return -1
+		if not cli_finish_value(at: entry, used:, edit rows:): return -1
+	if not cli_finish_value(at: list, used:, edit rows:): return -1
+	return as_i64(used[0])

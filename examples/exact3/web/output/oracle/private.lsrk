@@ -86,3 +86,35 @@ pub fn test_web_output_cleanup() -> bool:
 	if not web_output_trace(fail_op: 0, cancel_op: 3, expected: b"\x01\x02\x03\x0e", terminal: 4): return false
 	if not web_output_trace(fail_op: 1, cancel_op: 0, expected: b"\x01", terminal: 5): return false
 	return web_output_trace(fail_op: 12, cancel_op: 0, expected: b"\x01\x02\x03\x04\x05\x06\x0a\x05\x07\x08\x09\x0a\x05\x06\x09\x0a\x0b\x0c\x0d\x0e", terminal: 5)
+
+pub fn test_web_output_short_loans() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	if web_build_with_agent_manifest(fragment: false, edit dst: dst.as_mut_slice().take_mut(4))!=-1: return false
+	if web_output_agent_attach(names: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=28: return false
+	ends[0]=9
+	if web_plan_has_tabpanel(roles: b"tabpanel", ends: ends.as_slice()): return false
+	ends[0]=8
+	if not web_plan_has_tabpanel(roles: b"tabpanel", ends: ends.as_slice()): return false
+	if web_output_escape(s: b"abc", pos: 64, edit dst: dst.as_mut_slice())!=-1: return false
+	var sizes: FixedArray[u64,1]=fixed_new()
+	var jobs: FixedArray[u32,1]=fixed_new()
+	var total: FixedArray[u64,2]=fixed_new()
+	if web_measure_brotli_parallel(revisions: b"a", ends: ends.as_slice(), sizes: sizes.as_slice(), policy: 0, available: 0, edit jobs: jobs.as_mut_slice(), edit totals: total.as_mut_slice())!=-3: return false
+	var key: FixedArray[u8,13]=fixed_new()
+	if web_output_delivery_file(index: 0, canonical: b"{}", edit key: key.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if not key.as_slice().eq_at(0,b"delivery.json") or not dst.as_slice().eq_at(0,b"{}"): return false
+	return web_output_delivery_file(index: 1, canonical: b"{}", edit key: key.as_mut_slice(), edit dst: dst.as_mut_slice())==-1
+
+pub fn test_web_output_reasons() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=web_output_conflict(kind: 2, previous: b"x", name: b"X", edit dst: dst.as_mut_slice())
+	if n!=34 or not dst.as_slice().eq_at(0,b"Publication paths overlap: x and X"): return false
+	return web_output_conflict(kind: 3, previous: b"x", name: b"X", edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_output_epoch() -> bool:
+	var job: FixedArray[u64,8]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	if web_output_write(epoch: 0, flags: b"", receipt: false, raw: false, cancel: false, reply: reply.as_slice().take(0), edit job: job.as_mut_slice())!=2: return false
+	if web_output_write(epoch: 1, flags: b"", receipt: false, raw: false, cancel: true, reply: reply.as_slice().take(0), edit job: job.as_mut_slice())!=4: return false
+	return web_output_write(epoch: 1, flags: b"", receipt: false, raw: false, cancel: false, reply: reply.as_slice().take(0), edit job: job.as_mut_slice())==2

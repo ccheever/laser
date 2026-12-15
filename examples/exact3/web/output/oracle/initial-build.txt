@@ -1,0 +1,20 @@
+Blocking waiting for file lock on package cache
+   Compiling cli-k v0.0.0 ($TMPDIR/reference/contract/cli/cli-k)
+   Compiling ibex-bc v0.1.0 (https://github.com/expo/ibex3?branch=main#d0d501f0)
+   Compiling ring v0.17.14
+   Compiling contract v0.1.0 ($TMPDIR/reference/contract/cli)
+   Compiling brotlic-sys v0.2.5
+error: missing documentation for a function
+   --> contract/cli/src/agent_manifest.rs:576:1
+    |
+576 | pub fn web_bytes(m:&AgentManifest)->Vec<u8>{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: the lint level is defined here
+   --> contract/cli/src/lib.rs:13:9
+    |
+ 13 | #![deny(missing_docs)]
+    |         ^^^^^^^^^^^^
+
+error: could not compile `contract` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

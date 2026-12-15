@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/agent_manifest.rs,78,src,partial,1,agent_manifest.lsrk,Build policy and collision refusal. Contract generation and public JSON remain Rust
+web/src/agent_manifest.rs,78,src,partial,1,agent_manifest.lsrk,Build policy and collision refusal. K Contract projection linked in scratch. Mixed Plan table transport
 web/src/agent_manifest_tests.rs,136,test,untouched,0,,Awaiting integration
-web/src/delivery.rs,99,src,partial,1,delivery.lsrk browser.lsrk,HTML attachment and digest framing. Bootstrap parsing and typed config remain Rust
+web/src/delivery.rs,99,src,partial,1,delivery.lsrk browser.lsrk config.lsrk,HTML attachment and canonical config encoding. Rust still decodes the typed bootstrap
 web/src/local_delivery.rs,218,src,partial,1,local_delivery.lsrk,K owns local check. Pending integrated differential and mutations
 web/src/output.rs,472,src,partial,1,document.lsrk folded.lsrk unicode.lsrk paths.lsrk publish.lsrk measure.lsrk,K owns document and caseless collision check plus staged effect order. Mixed artifact maps and receipt
 web/src/output_measure.rs,116,src,partial,1,measure.lsrk,K schedules distinct revisions. Rust workers and brotlic

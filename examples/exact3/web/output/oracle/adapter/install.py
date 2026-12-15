@@ -61,6 +61,7 @@ pub(crate) fn prepare(app_dir:&Path)->Result<Option<Vec<u8>>,Box<Diagnostic>> {
     let config_path=app_dir.join(std::str::from_utf8(&path[..n as usize]).unwrap());
     if web_output_k::web_delivery_prepare(false,1+config_path.is_file() as u32,&mut path).unwrap()==0{return Ok(None)}
 ''')
+    replace('    let canonical = serde_json', '    Ok(Some(canonical))',read('config.rs'))
     (src/'delivery.rs').write_text(s)
     s=original('agent_manifest.rs')
     replace('    if options.fragment','    build_for(','''    let flags=output::bytes(|dst|match recording{

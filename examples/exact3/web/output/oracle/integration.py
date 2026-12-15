@@ -7,7 +7,7 @@ def integrate(tree,work,report):
     report['network']='IP sockets denied'
     report['integrated']={}
     trace=work/'calls.tsv'
-    for package in ['exact-static-web','exact-session-web']:
+    for package in ['exact-static-web','exact-web-routes-check']:
         trace.write_text('')
         env=dict(os.environ,WEB_OUTPUT_TRACE=str(trace),NODE_OPTIONS='--require="'+str(Path('oracle/tempdir.cjs').resolve())+'"')
         cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package,'--','--test-threads=2']

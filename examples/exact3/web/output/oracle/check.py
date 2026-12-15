@@ -5,6 +5,7 @@ from replay import tests
 from reference import harvest
 from adapter.tree import prepare
 from adapter.install import install
+from adapter import contract,bootstrap
 env=os.environ
 work=P(env['TMPDIR'])
 laser=env['LASER']
@@ -24,6 +25,7 @@ report['rustc']=run('rustc','--version').strip()
 if mode in ('record','check','bench'):
     tree=prepare(P(env['RUST_TREE']),work)
     harvest(run,work,P(env['RUST_TREE'])/'web/src',mode=='record')
+    report['unicode']='all scalar mappings compared'
 src=stage(work,parent)
 (work/'replay.lsrk').write_text(src+'\n'+'\n'.join(tests(report)))
 r=json.loads(run(laser,'test',work/'replay.lsrk','--json'))
@@ -37,11 +39,30 @@ for target in ['native64','wasm32']:
     print(log[:230])
     a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     report[target]=dict(approved=a,residual=t-a)
+wasm=(work/'replay.lsrk').read_text().replace('pub fn test_web_', '@export_abi\npub fn test_web_')
+(work/'webtests.lsrk').write_text(wasm)
+run(laser,'build',work/'webtests.lsrk','--lean','--release','--target=wasm32','-o',work/'webtests.wasm')
+report['wasm_passed']=int(run('node','oracle/wasm.cjs',work/'webtests.wasm'))
+assert report['wasm_passed']==r['passed']
+if mode in ('check','record','bench'):
+    import shutil
+    shutil.copy('oracle/fuzz.rs',work)
+    run('rustc','-Awarnings','--edition=2021','-O',work/'fuzz.rs','-L',work,'-lstatic=output','-o',work/'fuzz')
+    report['native_fuzz']=dict(zip(['local','html','module_bytes'],map(int,run(work/'fuzz').split())))
 if mode=='bench':
     from bench import benchmark
     benchmark(run,work,report)
 elif mode=='check':
     from integration import integrate
+    contract.build(work)
+    bootstrap.build(work)
     install(tree,P(env['RUST_TREE']),work)
+    contract.install_cli(tree,P(env['RUST_TREE']),work)
+    bootstrap.install_bootstrap(tree,P(env['RUST_TREE']),work)
+    report['dependencies']=['contract/cli agent', 'delivery startup', 'trust']
+    report['commands'].append('python3 -B oracle/adapter/contract.py && python3 -B oracle/adapter/bootstrap.py')
     integrate(tree,work,report)
 P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+
+if mode=='check':
+    assert all(row['exit']==0 and row['calls'] and row['passed'] for row in report['integrated'].values())

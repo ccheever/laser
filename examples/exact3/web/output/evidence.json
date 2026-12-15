@@ -6,13 +6,15 @@
     "rustc --version",
     "$LASER test $TMPDIR/replay.lsrk --json",
     "$LASER build $TMPDIR/output.lsrk --lean --release --static-lib $TMPDIR/liboutput.a --emit-abi $TMPDIR",
-    "$LASER build $TMPDIR/output.lsrk --lean --release --target=wasm32 -o $TMPDIR/output.wasm"
+    "$LASER build $TMPDIR/output.lsrk --lean --release --target=wasm32 -o $TMPDIR/output.wasm",
+    "$LASER build $TMPDIR/webtests.lsrk --lean --release --target=wasm32 -o $TMPDIR/webtests.wasm",
+    "node oracle/wasm.cjs $TMPDIR/webtests.wasm"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 207,
+  "vectors": 211,
   "test": {
     "ok": true,
-    "passed": 213,
+    "passed": 220,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -22,14 +24,15 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 12139.611
+    "elapsed_ms": 18790.846
   },
   "native64": {
-    "approved": 612,
-    "residual": 329
+    "approved": 1029,
+    "residual": 676
   },
   "wasm32": {
-    "approved": 612,
-    "residual": 329
-  }
+    "approved": 1029,
+    "residual": 676
+  },
+  "wasm_passed": 220
 }

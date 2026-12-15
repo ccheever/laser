@@ -10,7 +10,7 @@ def harvest(run,work,rust,record):
     start=ref.index('fn relative_prefix')
     (work/'attach.rs').write_text(next(l for l in ref.splitlines() if l.startswith('const DELIVERY_JS'))+'\n'+ref[start:])
     for name in ['local_delivery.rs','mutation.js','delivery.js']: shutil.copy(rust/name,work)
-    for name in ['harvest.rs','local.rs','unicode.rs','page.rs']: shutil.copy('oracle/'+name,work)
+    for name in ['harvest.rs','local.rs','unicode.rs','page.rs','config_cases.rs']: shutil.copy('oracle/'+name,work)
     attach=(rust/'output.rs').read_text()
     def part(text,first,last):
         i=text.index(first)
