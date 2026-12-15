@@ -280,6 +280,8 @@ Import [shared/processor_record.lsrk](shared/processor_record.lsrk) for `example
 
 Import [shared/processor_sample.lsrk](shared/processor_sample.lsrk) for `examples/reading/run.rs`. Replace the numeric Block payload. Compute the busy fraction and the cycle estimate from the retained CPU time and clock. Use `GvProcessorBlock`, `gv_processor_sample_find`, `gv_processor_sample_store`, `gv_processor_sample_busy`, `gv_processor_sample_estimate`.
 
+Import [shared/saved_cache.lsrk](shared/saved_cache.lsrk) for `examples/reading/private.rs`, `examples/reading/run.rs`. Replace the directory and saved file request state. Dispatch named creation, open, stat and relative file effects with a retained descriptor. Use `GvCacheOpen`, `gv_saved_cache_find`, `gv_saved_cache_store`, `gv_saved_cache_flags`, `gv_saved_cache_mode`.
+
 ### clock
 
 Import [shared/device_fault.lsrk](shared/device_fault.lsrk) for `src/pacing.rs`, `src/pacing/worker.rs`. Replace queued fault payloads. Keep reasons in the generation byte arena and publish each eligible reply once. Use `GvQueuedFault`, `gv_device_fault_find`, `gv_device_fault_store`, `gv_device_fault_publish`.

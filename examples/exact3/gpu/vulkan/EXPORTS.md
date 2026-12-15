@@ -186,3 +186,9 @@ Replace VulkanProvider callback state. Dispatch stored API, instance, physical d
 Replace Worker.stop and close retention. Signal control once, keep the join across timeouts and release after collection.
 
 `GvPacingWorker`, `gv_worker_control_find`, `gv_worker_control_store`, `gv_worker_control_stop`, `gv_worker_control_collect`
+
+## [saved_cache](shared/saved_cache.lsrk)
+
+Replace the directory and saved file request state. Dispatch named creation, open, stat and relative file effects with a retained descriptor.
+
+`GvCacheOpen`, `gv_saved_cache_find`, `gv_saved_cache_store`, `gv_saved_cache_flags`, `gv_saved_cache_mode`

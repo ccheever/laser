@@ -557,6 +557,31 @@
     "refused": 40,
     "seeded": 40
   },
+  "saved_cache": {
+    "command": [
+      "kmutate",
+      "saved_cache.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build saved_cache_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs saved_cache_tests.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [],
+    "inputs_sha256": "740abce8129ed19938c54caced3ad2e8378ce147e80da1fbf3fda6eaef93de5d",
+    "refused": 40,
+    "seeded": 40
+  },
   "shader": {
     "command": [
       "kmutate",
