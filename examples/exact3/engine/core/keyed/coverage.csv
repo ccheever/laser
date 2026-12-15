@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core/src/keyed.rs,675,src,partial,1,../types.lsrk,"L Receipt base. Rows, collections and edits remain in Rust."
+engine/core/src/keyed/children.rs,282,src,untouched,0,,L keyed
+engine/core/src/keyed/instances.rs,429,src,untouched,0,,L keyed
+engine/core/src/keyed/replace.rs,155,src,untouched,0,,L keyed
+engine/core/src/keyed/schedule.rs,257,src,untouched,0,,L keyed
+engine/core/src/keyed/text.rs,158,src,untouched,0,,L keyed
+engine/core/src/keyed/tree.rs,479,src,untouched,0,,L keyed
+engine/core/src/keyed/tree_tests.rs,63,test,untouched,0,,L keyed
+engine/core/tests/keyed/support.rs,82,test,untouched,0,,L keyed
+engine/core/tests/keyed_receipts.rs,595,test,untouched,0,,L keyed
+engine/core/tests/support/notes.rs,141,test,untouched,0,,L keyed
+engine/core/tests/order_allocation.rs,831,test,untouched,0,,L keyed

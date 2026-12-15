@@ -107,8 +107,77 @@ yet express the nested CsRow, boolean fields and sums across both
 explicit targets. Separate capacity checks and a staged prefix work for
 the current editor. No language change is required by these results.
 
-The final [sweep](oracle/mutations.tsv) refused all 84 sampled edits,
+The standard [sweep](oracle/mutations.tsv) refused all 84 sampled edits,
 12 per production file with seed 41. There were no survivors or timeouts.
-These edits supplement the 31 targeted mutations. They do not enumerate
+They supplement the original 31 targeted mutations. They do not enumerate
 every candidate fault. The group evidence covers these nine Rust files
 only. Shipping Rust remains in place.
+
+## Independent audit preparation
+
+The original 555-test replay and integrated check passed again with
+the environment pins. The first archive with the new layout driver
+failed to compile with E0277 because ParamValue lacks Default. Supplying
+ParamValue::Number(1.25) let the driver instantiate every variant. The
+adapter sends each through cs_member_put and compares the decoded Rust
+value. Step::kind now supplies the 47 names in the driver output, with
+an assertion against Step::KINDS. Previously that loop only iterated
+the constant. The TSV stayed byte-identical.
+
+The [broader sweep](oracle/wide.tsv) seeded 263 faults, using the
+default seed and limit per module while the tests were being extended.
+It recorded 252 ordinary refusals and nine survivors. Two more mutants
+hung in native tests and were interrupted. They are marked interrupted
+even though kmutate counted both nonzero exits as refusals. A traversal
+that pushed one extra child revisited a node. Inverting the invalid UTF-8
+guard let a decoder loop without advancing. The targeted suite now rejects
+both edits without waiting for a timeout. One case fills a two-slot stack
+with two children and the other supplies valid nonempty text.
+
+Replaying all nine survivors individually with the final tests rejected
+five of them. The remaining four preserve the result for the reasons in
+[mutation-survivors.tsv](mutation-survivors.tsv). The new failing cases
+for the five edits are listed below.
+
+| Location | Regression test | Observable difference |
+|---|---|---|
+| params.lsrk 7, changed disjunction and triple width | test_cs_mem_lookup_boundaries | A malformed trailing word must invalidate the store. One complete triple must match. |
+| anatomy.lsrk 46 | test_cs_mem_marks_boundaries | A decreasing end can pass a final totals check. |
+| test_steps.lsrk 43 | test_cs_mem_step_preflight | An out-of-range failure kind must be refused before writing the prefix. |
+| payload.lsrk 78 | test_cs_mem_payload_constant_bounds | A large destination exposes acceptance of an unknown constant ID. |
+
+To repeat the wider sample after a full check, set CS_AUDIT to the run
+directory printed on its first line. From the group directory run the
+following. A timeout can occur for a nonterminating edit. Inspect the
+log and output table even when kmutate exits nonzero.
+
+~~~sh
+export CS_AUDIT
+while read -r file; do
+    name=$(basename "$file" .lsrk)
+    kmutate "$PWD/$file" --root "$PWD" --jobs 2 --timeout 60 \
+        --run "python3 -B oracle/audit.py $name" --out "$CS_AUDIT/$name-wide.tsv"
+done < sources.txt
+~~~
+
+The standard sweep remains separate so every run also covers its 84
+seed-41 mutations. The seven targeted additions protect the five detected
+differences and the two loops. The suite now has 27 private tests and 38
+targeted faults.
+
+The [benchmark rerun](oracle/audit-bench.csv) verified the Cargo JSON
+link path and matching checksums in nine more pairs. The medians were
+5,313,708 ns for Rust and 7,119,667 ns for K per 100,000 results. That
+reverses the order of the first run on the same shared host. Cumulative
+output capacities remained 2,100,000 and 1,550,000 bytes respectively.
+
+## Archive proof
+
+The clean git archive of b80caf240 ran ./check.sh with fresh target and
+cache directories on macOS arm64. The 567 replay cases passed on all
+four engines. All 65 negative checks, 84 standard mutations, 167 syntax
+tests and the dependent regression passed. The standalone build also
+passed with RUST_TREE unset. A before-and-after comparison of 20,129
+files under examples/exact3 found no changes to names, modification
+times or SHA-256 hashes. The evidence snapshot was copied explicitly
+from the completed run. Linux x86-64 has not been exercised here.

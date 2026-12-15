@@ -1,0 +1,372 @@
+manifest_impact	ast_table_matches(scope: 0, i: 0, tag: 5, name: b"$schema")
+manifest_impact	ast_table_matches(scope: 0, i: 1, tag: 5, name: b"android")
+manifest_impact	ast_table_matches(scope: 0, i: 2, tag: 6, name: b"app")
+manifest_impact	ast_table_matches(scope: 0, i: 3, tag: 4, name: b"apple")
+manifest_impact	ast_table_matches(scope: 0, i: 4, tag: 4, name: b"audio_session")
+manifest_impact	ast_table_matches(scope: 0, i: 5, tag: 4, name: b"auth")
+manifest_impact	ast_table_matches(scope: 0, i: 6, tag: 5, name: b"background_color")
+manifest_impact	ast_table_matches(scope: 0, i: 7, tag: 5, name: b"before_build")
+manifest_impact	ast_table_matches(scope: 0, i: 8, tag: 5, name: b"brand")
+manifest_impact	ast_table_matches(scope: 0, i: 9, tag: 1, name: b"categories")
+manifest_impact	ast_table_matches(scope: 0, i: 10, tag: 4, name: b"color_scheme_dark")
+manifest_impact	ast_table_matches(scope: 0, i: 11, tag: 5, name: b"commands")
+manifest_impact	ast_table_matches(scope: 0, i: 12, tag: 4, name: b"config")
+manifest_impact	ast_table_matches(scope: 0, i: 13, tag: 4, name: b"data")
+manifest_impact	ast_table_matches(scope: 0, i: 14, tag: 3, name: b"deploy")
+manifest_impact	ast_table_matches(scope: 0, i: 15, tag: 5, name: b"description")
+manifest_impact	ast_table_matches(scope: 0, i: 16, tag: 5, name: b"dev")
+manifest_impact	ast_table_matches(scope: 0, i: 17, tag: 5, name: b"display")
+manifest_impact	ast_table_matches(scope: 0, i: 18, tag: 5, name: b"display_override")
+manifest_impact	ast_table_matches(scope: 0, i: 19, tag: 3, name: b"env")
+manifest_impact	ast_table_matches(scope: 0, i: 20, tag: 5, name: b"event_streams")
+manifest_impact	ast_table_matches(scope: 0, i: 21, tag: 4, name: b"file_handlers")
+manifest_impact	ast_table_matches(scope: 0, i: 22, tag: 5, name: b"forma")
+manifest_impact	ast_table_matches(scope: 0, i: 23, tag: 4, name: b"frame_health")
+manifest_impact	ast_table_matches(scope: 0, i: 24, tag: 4, name: b"grants")
+manifest_impact	ast_table_matches(scope: 0, i: 25, tag: 4, name: b"hatches")
+manifest_impact	ast_table_matches(scope: 0, i: 26, tag: 6, name: b"host")
+manifest_impact	ast_table_matches(scope: 0, i: 27, tag: 1, name: b"icons")
+manifest_impact	ast_table_matches(scope: 0, i: 28, tag: 5, name: b"id")
+manifest_impact	ast_table_matches(scope: 0, i: 29, tag: 4, name: b"implementations")
+manifest_impact	ast_table_matches(scope: 0, i: 30, tag: 5, name: b"install")
+manifest_impact	ast_table_matches(scope: 0, i: 31, tag: 4, name: b"intents")
+manifest_impact	ast_table_matches(scope: 0, i: 32, tag: 5, name: b"lang")
+manifest_impact	ast_table_matches(scope: 0, i: 33, tag: 4, name: b"launch")
+manifest_impact	ast_table_matches(scope: 0, i: 34, tag: 5, name: b"launch_handler")
+manifest_impact	ast_table_matches(scope: 0, i: 35, tag: 4, name: b"link")
+manifest_impact	ast_table_matches(scope: 0, i: 36, tag: 4, name: b"live_activities")
+manifest_impact	ast_table_matches(scope: 0, i: 37, tag: 4, name: b"moduleConfig")
+manifest_impact	ast_table_matches(scope: 0, i: 38, tag: 4, name: b"modules")
+manifest_impact	ast_table_matches(scope: 0, i: 39, tag: 1, name: b"name")
+manifest_impact	ast_table_matches(scope: 0, i: 40, tag: 1, name: b"open_url")
+manifest_impact	ast_table_matches(scope: 0, i: 41, tag: 1, name: b"orientation")
+manifest_impact	ast_table_matches(scope: 0, i: 42, tag: 4, name: b"packages")
+manifest_impact	ast_table_matches(scope: 0, i: 43, tag: 4, name: b"permissions")
+manifest_impact	ast_table_matches(scope: 0, i: 44, tag: 4, name: b"preload")
+manifest_impact	ast_table_matches(scope: 0, i: 45, tag: 5, name: b"privacy_policy")
+manifest_impact	ast_table_matches(scope: 0, i: 46, tag: 4, name: b"protocol_handlers")
+manifest_impact	ast_table_matches(scope: 0, i: 47, tag: 4, name: b"purchases")
+manifest_impact	ast_table_matches(scope: 0, i: 48, tag: 4, name: b"rust")
+manifest_impact	ast_table_matches(scope: 0, i: 49, tag: 5, name: b"server")
+manifest_impact	ast_table_matches(scope: 0, i: 50, tag: 4, name: b"share_target")
+manifest_impact	ast_table_matches(scope: 0, i: 51, tag: 1, name: b"short_name")
+manifest_impact	ast_table_matches(scope: 0, i: 52, tag: 4, name: b"shortcuts")
+manifest_impact	ast_table_matches(scope: 0, i: 53, tag: 5, name: b"start_url")
+manifest_impact	ast_table_matches(scope: 0, i: 54, tag: 4, name: b"strings")
+manifest_impact	ast_table_matches(scope: 0, i: 55, tag: 5, name: b"theme_color")
+manifest_impact	ast_table_matches(scope: 0, i: 56, tag: 5, name: b"toolchain")
+manifest_impact	ast_table_matches(scope: 0, i: 57, tag: 5, name: b"toolchainRelease")
+manifest_impact	ast_table_matches(scope: 0, i: 58, tag: 5, name: b"toolchainTrustMigrated")
+manifest_impact	ast_table_matches(scope: 0, i: 59, tag: 5, name: b"toolchainVerifiedRelease")
+manifest_impact	ast_table_matches(scope: 0, i: 60, tag: 3, name: b"typescript")
+manifest_impact	ast_table_matches(scope: 0, i: 61, tag: 1, name: b"userInterfaceStyle")
+manifest_impact	ast_table_matches(scope: 0, i: 62, tag: 5, name: b"verify")
+manifest_impact	ast_table_matches(scope: 0, i: 63, tag: 4, name: b"watch")
+manifest_impact	ast_table_matches(scope: 0, i: 64, tag: 5, name: b"web")
+manifest_impact	ast_table_matches(scope: 0, i: 65, tag: 5, name: b"web_closure_limit")
+manifest_impact	ast_table_matches(scope: 0, i: 66, tag: 5, name: b"web_drawers")
+manifest_impact	ast_table_matches(scope: 0, i: 67, tag: 5, name: b"web_entries")
+manifest_impact	ast_table_matches(scope: 0, i: 68, tag: 5, name: b"web_host")
+manifest_impact	ast_table_matches(scope: 0, i: 69, tag: 5, name: b"web_live_markdown")
+manifest_impact	ast_table_matches(scope: 0, i: 70, tag: 5, name: b"web_previews")
+manifest_impact	ast_table_matches(scope: 0, i: 71, tag: 5, name: b"web_settings")
+manifest_impact	ast_table_matches(scope: 0, i: 72, tag: 5, name: b"web_shortcuts")
+manifest_impact	ast_table_matches(scope: 0, i: 73, tag: 5, name: b"web_tooltips")
+manifest_impact	ast_table_matches(scope: 0, i: 74, tag: 5, name: b"web_worlds")
+manifest_impact	ast_table_matches(scope: 0, i: 75, tag: 4, name: b"widgets")
+manifest_impact	ast_table_matches(scope: 0, i: 76, tag: 4, name: b"worlds")
+manifest_impact	ast_table_matches(scope: 0, i: 77, tag: 0, name: b"")
+manifest_impact	ast_table_matches(scope: 1, i: 0, tag: 1, name: b"buildNumber")
+manifest_impact	ast_table_matches(scope: 1, i: 1, tag: 5, name: b"command")
+manifest_impact	ast_table_matches(scope: 1, i: 2, tag: 1, name: b"id")
+manifest_impact	ast_table_matches(scope: 1, i: 3, tag: 1, name: b"name")
+manifest_impact	ast_table_matches(scope: 1, i: 4, tag: 5, name: b"origin")
+manifest_impact	ast_table_matches(scope: 1, i: 5, tag: 1, name: b"version")
+manifest_impact	ast_table_matches(scope: 1, i: 6, tag: 0, name: b"")
+manifest_impact	ast_table_matches(scope: 2, i: 0, tag: 5, name: b"android")
+manifest_impact	ast_table_matches(scope: 2, i: 1, tag: 6, name: b"ios")
+manifest_impact	ast_table_matches(scope: 2, i: 2, tag: 5, name: b"linux")
+manifest_impact	ast_table_matches(scope: 2, i: 3, tag: 5, name: b"macos")
+manifest_impact	ast_table_matches(scope: 2, i: 4, tag: 5, name: b"tvos")
+manifest_impact	ast_table_matches(scope: 2, i: 5, tag: 5, name: b"watchos")
+manifest_impact	ast_table_matches(scope: 2, i: 6, tag: 5, name: b"web")
+manifest_impact	ast_table_matches(scope: 2, i: 7, tag: 5, name: b"windows")
+manifest_impact	ast_table_matches(scope: 2, i: 8, tag: 0, name: b"")
+manifest_impact	ast_table_matches(scope: 3, i: 0, tag: 1, name: b"alternativeNames")
+manifest_impact	ast_table_matches(scope: 3, i: 1, tag: 4, name: b"appClip")
+manifest_impact	ast_table_matches(scope: 3, i: 2, tag: 1, name: b"appTransportSecurity")
+manifest_impact	ast_table_matches(scope: 3, i: 3, tag: 2, name: b"associatedDomains")
+manifest_impact	ast_table_matches(scope: 3, i: 4, tag: 4, name: b"backgroundModes")
+manifest_impact	ast_table_matches(scope: 3, i: 5, tag: 1, name: b"buildNumber")
+manifest_impact	ast_table_matches(scope: 3, i: 6, tag: 1, name: b"deviceFamily")
+manifest_impact	ast_table_matches(scope: 3, i: 7, tag: 4, name: b"entitlements")
+manifest_impact	ast_table_matches(scope: 3, i: 8, tag: 1, name: b"gameMode")
+manifest_impact	ast_table_matches(scope: 3, i: 9, tag: 4, name: b"icon")
+manifest_impact	ast_table_matches(scope: 3, i: 10, tag: 4, name: b"infoPlist")
+manifest_impact	ast_table_matches(scope: 3, i: 11, tag: 4, name: b"launchImage")
+manifest_impact	ast_table_matches(scope: 3, i: 12, tag: 1, name: b"localNetworking")
+manifest_impact	ast_table_matches(scope: 3, i: 13, tag: 1, name: b"minimumOS")
+manifest_impact	ast_table_matches(scope: 3, i: 14, tag: 3, name: b"resources")
+manifest_impact	ast_table_matches(scope: 3, i: 15, tag: 1, name: b"statusBarHidden")
+manifest_impact	ast_table_matches(scope: 3, i: 16, tag: 1, name: b"urlSchemes")
+manifest_impact	ast_table_matches(scope: 3, i: 17, tag: 4, name: b"webBrowser")
+manifest_impact	ast_table_matches(scope: 3, i: 18, tag: 0, name: b"")
+manifest_impact	ast_table_matches(scope: 4, i: 0, tag: 0, name: b"4204034edcae1d25a9ec30d50d06d5f47fc71c646dded35877589eb7068969af")
+manifest_impact	ast_impact(scope: 0, key: b"$schema")==5
+manifest_impact	ast_impact(scope: 0, key: b"$sch!ema")==0
+manifest_impact	ast_impact(scope: 0, key: b"android")==5
+manifest_impact	ast_impact(scope: 0, key: b"and!roid")==0
+manifest_impact	ast_impact(scope: 0, key: b"app")==6
+manifest_impact	ast_impact(scope: 0, key: b"ap!p")==0
+manifest_impact	ast_impact(scope: 0, key: b"apple")==4
+manifest_impact	ast_impact(scope: 0, key: b"apple!")==0
+manifest_impact	ast_impact(scope: 0, key: b"audio_session")==4
+manifest_impact	ast_impact(scope: 0, key: b"audio_sess!ion")==0
+manifest_impact	ast_impact(scope: 0, key: b"auth")==4
+manifest_impact	ast_impact(scope: 0, key: b"au!th")==0
+manifest_impact	ast_impact(scope: 0, key: b"background_color")==5
+manifest_impact	ast_impact(scope: 0, key: b"b!ackground_color")==0
+manifest_impact	ast_impact(scope: 0, key: b"before_build")==5
+manifest_impact	ast_impact(scope: 0, key: b"before_bui!ld")==0
+manifest_impact	ast_impact(scope: 0, key: b"brand")==5
+manifest_impact	ast_impact(scope: 0, key: b"!brand")==0
+manifest_impact	ast_impact(scope: 0, key: b"categories")==1
+manifest_impact	ast_impact(scope: 0, key: b"!categories")==0
+manifest_impact	ast_impact(scope: 0, key: b"color_scheme_dark")==4
+manifest_impact	ast_impact(scope: 0, key: b"color_scheme_d!ark")==0
+manifest_impact	ast_impact(scope: 0, key: b"commands")==5
+manifest_impact	ast_impact(scope: 0, key: b"com!mands")==0
+manifest_impact	ast_impact(scope: 0, key: b"config")==4
+manifest_impact	ast_impact(scope: 0, key: b"con!fig")==0
+manifest_impact	ast_impact(scope: 0, key: b"data")==4
+manifest_impact	ast_impact(scope: 0, key: b"data!")==0
+manifest_impact	ast_impact(scope: 0, key: b"deploy")==3
+manifest_impact	ast_impact(scope: 0, key: b"!deploy")==0
+manifest_impact	ast_impact(scope: 0, key: b"description")==5
+manifest_impact	ast_impact(scope: 0, key: b"d!escription")==0
+manifest_impact	ast_impact(scope: 0, key: b"dev")==5
+manifest_impact	ast_impact(scope: 0, key: b"!dev")==0
+manifest_impact	ast_impact(scope: 0, key: b"display")==5
+manifest_impact	ast_impact(scope: 0, key: b"dis!play")==0
+manifest_impact	ast_impact(scope: 0, key: b"display_override")==5
+manifest_impact	ast_impact(scope: 0, key: b"display_overr!ide")==0
+manifest_impact	ast_impact(scope: 0, key: b"env")==3
+manifest_impact	ast_impact(scope: 0, key: b"e!nv")==0
+manifest_impact	ast_impact(scope: 0, key: b"event_streams")==5
+manifest_impact	ast_impact(scope: 0, key: b"event_stream!s")==0
+manifest_impact	ast_impact(scope: 0, key: b"file_handlers")==4
+manifest_impact	ast_impact(scope: 0, key: b"fil!e_handlers")==0
+manifest_impact	ast_impact(scope: 0, key: b"forma")==5
+manifest_impact	ast_impact(scope: 0, key: b"form!a")==0
+manifest_impact	ast_impact(scope: 0, key: b"frame_health")==4
+manifest_impact	ast_impact(scope: 0, key: b"frame_he!alth")==0
+manifest_impact	ast_impact(scope: 0, key: b"grants")==4
+manifest_impact	ast_impact(scope: 0, key: b"gran!ts")==0
+manifest_impact	ast_impact(scope: 0, key: b"hatches")==4
+manifest_impact	ast_impact(scope: 0, key: b"hat!ches")==0
+manifest_impact	ast_impact(scope: 0, key: b"host")==6
+manifest_impact	ast_impact(scope: 0, key: b"hos!t")==0
+manifest_impact	ast_impact(scope: 0, key: b"icons")==1
+manifest_impact	ast_impact(scope: 0, key: b"i!cons")==0
+manifest_impact	ast_impact(scope: 0, key: b"id")==5
+manifest_impact	ast_impact(scope: 0, key: b"i!d")==0
+manifest_impact	ast_impact(scope: 0, key: b"implementations")==4
+manifest_impact	ast_impact(scope: 0, key: b"impleme!ntations")==0
+manifest_impact	ast_impact(scope: 0, key: b"install")==5
+manifest_impact	ast_impact(scope: 0, key: b"in!stall")==0
+manifest_impact	ast_impact(scope: 0, key: b"intents")==4
+manifest_impact	ast_impact(scope: 0, key: b"i!ntents")==0
+manifest_impact	ast_impact(scope: 0, key: b"lang")==5
+manifest_impact	ast_impact(scope: 0, key: b"lan!g")==0
+manifest_impact	ast_impact(scope: 0, key: b"launch")==4
+manifest_impact	ast_impact(scope: 0, key: b"lau!nch")==0
+manifest_impact	ast_impact(scope: 0, key: b"launch_handler")==5
+manifest_impact	ast_impact(scope: 0, key: b"launch_!handler")==0
+manifest_impact	ast_impact(scope: 0, key: b"link")==4
+manifest_impact	ast_impact(scope: 0, key: b"l!ink")==0
+manifest_impact	ast_impact(scope: 0, key: b"live_activities")==4
+manifest_impact	ast_impact(scope: 0, key: b"!live_activities")==0
+manifest_impact	ast_impact(scope: 0, key: b"moduleConfig")==4
+manifest_impact	ast_impact(scope: 0, key: b"moduleConfig!")==0
+manifest_impact	ast_impact(scope: 0, key: b"modules")==4
+manifest_impact	ast_impact(scope: 0, key: b"mo!dules")==0
+manifest_impact	ast_impact(scope: 0, key: b"name")==1
+manifest_impact	ast_impact(scope: 0, key: b"nam!e")==0
+manifest_impact	ast_impact(scope: 0, key: b"open_url")==1
+manifest_impact	ast_impact(scope: 0, key: b"ope!n_url")==0
+manifest_impact	ast_impact(scope: 0, key: b"orientation")==1
+manifest_impact	ast_impact(scope: 0, key: b"orienta!tion")==0
+manifest_impact	ast_impact(scope: 0, key: b"packages")==4
+manifest_impact	ast_impact(scope: 0, key: b"pack!ages")==0
+manifest_impact	ast_impact(scope: 0, key: b"permissions")==4
+manifest_impact	ast_impact(scope: 0, key: b"p!ermissions")==0
+manifest_impact	ast_impact(scope: 0, key: b"preload")==4
+manifest_impact	ast_impact(scope: 0, key: b"!preload")==0
+manifest_impact	ast_impact(scope: 0, key: b"privacy_policy")==5
+manifest_impact	ast_impact(scope: 0, key: b"privacy_!policy")==0
+manifest_impact	ast_impact(scope: 0, key: b"protocol_handlers")==4
+manifest_impact	ast_impact(scope: 0, key: b"protocol_handl!ers")==0
+manifest_impact	ast_impact(scope: 0, key: b"purchases")==4
+manifest_impact	ast_impact(scope: 0, key: b"purchas!es")==0
+manifest_impact	ast_impact(scope: 0, key: b"rust")==4
+manifest_impact	ast_impact(scope: 0, key: b"rus!t")==0
+manifest_impact	ast_impact(scope: 0, key: b"server")==5
+manifest_impact	ast_impact(scope: 0, key: b"s!erver")==0
+manifest_impact	ast_impact(scope: 0, key: b"share_target")==4
+manifest_impact	ast_impact(scope: 0, key: b"share_tar!get")==0
+manifest_impact	ast_impact(scope: 0, key: b"short_name")==1
+manifest_impact	ast_impact(scope: 0, key: b"!short_name")==0
+manifest_impact	ast_impact(scope: 0, key: b"shortcuts")==4
+manifest_impact	ast_impact(scope: 0, key: b"shortc!uts")==0
+manifest_impact	ast_impact(scope: 0, key: b"start_url")==5
+manifest_impact	ast_impact(scope: 0, key: b"start_u!rl")==0
+manifest_impact	ast_impact(scope: 0, key: b"strings")==4
+manifest_impact	ast_impact(scope: 0, key: b"st!rings")==0
+manifest_impact	ast_impact(scope: 0, key: b"theme_color")==5
+manifest_impact	ast_impact(scope: 0, key: b"theme!_color")==0
+manifest_impact	ast_impact(scope: 0, key: b"toolchain")==5
+manifest_impact	ast_impact(scope: 0, key: b"to!olchain")==0
+manifest_impact	ast_impact(scope: 0, key: b"toolchainRelease")==5
+manifest_impact	ast_impact(scope: 0, key: b"to!olchainRelease")==0
+manifest_impact	ast_impact(scope: 0, key: b"toolchainTrustMigrated")==5
+manifest_impact	ast_impact(scope: 0, key: b"toolchainTrustMigrate!d")==0
+manifest_impact	ast_impact(scope: 0, key: b"toolchainVerifiedRelease")==5
+manifest_impact	ast_impact(scope: 0, key: b"t!oolchainVerifiedRelease")==0
+manifest_impact	ast_impact(scope: 0, key: b"typescript")==3
+manifest_impact	ast_impact(scope: 0, key: b"t!ypescript")==0
+manifest_impact	ast_impact(scope: 0, key: b"userInterfaceStyle")==1
+manifest_impact	ast_impact(scope: 0, key: b"!userInterfaceStyle")==0
+manifest_impact	ast_impact(scope: 0, key: b"verify")==5
+manifest_impact	ast_impact(scope: 0, key: b"!verify")==0
+manifest_impact	ast_impact(scope: 0, key: b"watch")==4
+manifest_impact	ast_impact(scope: 0, key: b"watch!")==0
+manifest_impact	ast_impact(scope: 0, key: b"web")==5
+manifest_impact	ast_impact(scope: 0, key: b"!web")==0
+manifest_impact	ast_impact(scope: 0, key: b"web_closure_limit")==5
+manifest_impact	ast_impact(scope: 0, key: b"web_closure_l!imit")==0
+manifest_impact	ast_impact(scope: 0, key: b"web_drawers")==5
+manifest_impact	ast_impact(scope: 0, key: b"we!b_drawers")==0
+manifest_impact	ast_impact(scope: 0, key: b"web_entries")==5
+manifest_impact	ast_impact(scope: 0, key: b"web_e!ntries")==0
+manifest_impact	ast_impact(scope: 0, key: b"web_host")==5
+manifest_impact	ast_impact(scope: 0, key: b"web_hos!t")==0
+manifest_impact	ast_impact(scope: 0, key: b"web_live_markdown")==5
+manifest_impact	ast_impact(scope: 0, key: b"web!_live_markdown")==0
+manifest_impact	ast_impact(scope: 0, key: b"web_previews")==5
+manifest_impact	ast_impact(scope: 0, key: b"web_previews!")==0
+manifest_impact	ast_impact(scope: 0, key: b"web_settings")==5
+manifest_impact	ast_impact(scope: 0, key: b"we!b_settings")==0
+manifest_impact	ast_impact(scope: 0, key: b"web_shortcuts")==5
+manifest_impact	ast_impact(scope: 0, key: b"web_!shortcuts")==0
+manifest_impact	ast_impact(scope: 0, key: b"web_tooltips")==5
+manifest_impact	ast_impact(scope: 0, key: b"web_tooltips!")==0
+manifest_impact	ast_impact(scope: 0, key: b"web_worlds")==5
+manifest_impact	ast_impact(scope: 0, key: b"web_w!orlds")==0
+manifest_impact	ast_impact(scope: 0, key: b"widgets")==4
+manifest_impact	ast_impact(scope: 0, key: b"widge!ts")==0
+manifest_impact	ast_impact(scope: 0, key: b"worlds")==4
+manifest_impact	ast_impact(scope: 0, key: b"worl!ds")==0
+manifest_impact	ast_impact(scope: 0, key: b"")==0
+manifest_impact	ast_impact(scope: 0, key: b"z")==0
+manifest_impact	ast_impact(scope: 0, key: b"\xc3\xa9")==0
+manifest_impact	ast_impact(scope: 0, key: b"a")==0
+manifest_impact	ast_impact(scope: 0, key: b"app")==6
+manifest_impact	ast_impact(scope: 0, key: b"ios")==0
+manifest_impact	ast_impact(scope: 0, key: b"host")==6
+manifest_impact	ast_impact(scope: 0, key: b"urlSchemes")==0
+manifest_impact	ast_impact(scope: 0, key: b"\x00")==0
+manifest_impact	ast_impact(scope: 1, key: b"buildNumber")==1
+manifest_impact	ast_impact(scope: 1, key: b"buildNumber!")==0
+manifest_impact	ast_impact(scope: 1, key: b"command")==5
+manifest_impact	ast_impact(scope: 1, key: b"co!mmand")==0
+manifest_impact	ast_impact(scope: 1, key: b"id")==1
+manifest_impact	ast_impact(scope: 1, key: b"id!")==0
+manifest_impact	ast_impact(scope: 1, key: b"name")==1
+manifest_impact	ast_impact(scope: 1, key: b"nam!e")==0
+manifest_impact	ast_impact(scope: 1, key: b"origin")==5
+manifest_impact	ast_impact(scope: 1, key: b"orig!in")==0
+manifest_impact	ast_impact(scope: 1, key: b"version")==1
+manifest_impact	ast_impact(scope: 1, key: b"versio!n")==0
+manifest_impact	ast_impact(scope: 1, key: b"")==0
+manifest_impact	ast_impact(scope: 1, key: b"z")==0
+manifest_impact	ast_impact(scope: 1, key: b"\xc3\xa9")==0
+manifest_impact	ast_impact(scope: 1, key: b"a")==0
+manifest_impact	ast_impact(scope: 1, key: b"app")==0
+manifest_impact	ast_impact(scope: 1, key: b"ios")==0
+manifest_impact	ast_impact(scope: 1, key: b"host")==0
+manifest_impact	ast_impact(scope: 1, key: b"urlSchemes")==0
+manifest_impact	ast_impact(scope: 1, key: b"\x00")==0
+manifest_impact	ast_impact(scope: 2, key: b"android")==5
+manifest_impact	ast_impact(scope: 2, key: b"andro!id")==0
+manifest_impact	ast_impact(scope: 2, key: b"ios")==6
+manifest_impact	ast_impact(scope: 2, key: b"!ios")==0
+manifest_impact	ast_impact(scope: 2, key: b"linux")==5
+manifest_impact	ast_impact(scope: 2, key: b"lin!ux")==0
+manifest_impact	ast_impact(scope: 2, key: b"macos")==5
+manifest_impact	ast_impact(scope: 2, key: b"!macos")==0
+manifest_impact	ast_impact(scope: 2, key: b"tvos")==5
+manifest_impact	ast_impact(scope: 2, key: b"tvo!s")==0
+manifest_impact	ast_impact(scope: 2, key: b"watchos")==5
+manifest_impact	ast_impact(scope: 2, key: b"watc!hos")==0
+manifest_impact	ast_impact(scope: 2, key: b"web")==5
+manifest_impact	ast_impact(scope: 2, key: b"web!")==0
+manifest_impact	ast_impact(scope: 2, key: b"windows")==5
+manifest_impact	ast_impact(scope: 2, key: b"window!s")==0
+manifest_impact	ast_impact(scope: 2, key: b"")==0
+manifest_impact	ast_impact(scope: 2, key: b"z")==0
+manifest_impact	ast_impact(scope: 2, key: b"\xc3\xa9")==0
+manifest_impact	ast_impact(scope: 2, key: b"a")==0
+manifest_impact	ast_impact(scope: 2, key: b"app")==0
+manifest_impact	ast_impact(scope: 2, key: b"ios")==6
+manifest_impact	ast_impact(scope: 2, key: b"host")==0
+manifest_impact	ast_impact(scope: 2, key: b"urlSchemes")==0
+manifest_impact	ast_impact(scope: 2, key: b"\x00")==0
+manifest_impact	ast_impact(scope: 3, key: b"alternativeNames")==1
+manifest_impact	ast_impact(scope: 3, key: b"alternativeName!s")==0
+manifest_impact	ast_impact(scope: 3, key: b"appClip")==4
+manifest_impact	ast_impact(scope: 3, key: b"!appClip")==0
+manifest_impact	ast_impact(scope: 3, key: b"appTransportSecurity")==1
+manifest_impact	ast_impact(scope: 3, key: b"appTransportSecurit!y")==0
+manifest_impact	ast_impact(scope: 3, key: b"associatedDomains")==2
+manifest_impact	ast_impact(scope: 3, key: b"!associatedDomains")==0
+manifest_impact	ast_impact(scope: 3, key: b"backgroundModes")==4
+manifest_impact	ast_impact(scope: 3, key: b"b!ackgroundModes")==0
+manifest_impact	ast_impact(scope: 3, key: b"buildNumber")==1
+manifest_impact	ast_impact(scope: 3, key: b"buildNum!ber")==0
+manifest_impact	ast_impact(scope: 3, key: b"deviceFamily")==1
+manifest_impact	ast_impact(scope: 3, key: b"deviceFamily!")==0
+manifest_impact	ast_impact(scope: 3, key: b"entitlements")==4
+manifest_impact	ast_impact(scope: 3, key: b"entitle!ments")==0
+manifest_impact	ast_impact(scope: 3, key: b"gameMode")==1
+manifest_impact	ast_impact(scope: 3, key: b"game!Mode")==0
+manifest_impact	ast_impact(scope: 3, key: b"icon")==4
+manifest_impact	ast_impact(scope: 3, key: b"i!con")==0
+manifest_impact	ast_impact(scope: 3, key: b"infoPlist")==4
+manifest_impact	ast_impact(scope: 3, key: b"infoPlist!")==0
+manifest_impact	ast_impact(scope: 3, key: b"launchImage")==4
+manifest_impact	ast_impact(scope: 3, key: b"launch!Image")==0
+manifest_impact	ast_impact(scope: 3, key: b"localNetworking")==1
+manifest_impact	ast_impact(scope: 3, key: b"localNetw!orking")==0
+manifest_impact	ast_impact(scope: 3, key: b"minimumOS")==1
+manifest_impact	ast_impact(scope: 3, key: b"mi!nimumOS")==0
+manifest_impact	ast_impact(scope: 3, key: b"resources")==3
+manifest_impact	ast_impact(scope: 3, key: b"r!esources")==0
+manifest_impact	ast_impact(scope: 3, key: b"statusBarHidden")==1
+manifest_impact	ast_impact(scope: 3, key: b"status!BarHidden")==0
+manifest_impact	ast_impact(scope: 3, key: b"urlSchemes")==1
+manifest_impact	ast_impact(scope: 3, key: b"urlSc!hemes")==0
+manifest_impact	ast_impact(scope: 3, key: b"webBrowser")==4
+manifest_impact	ast_impact(scope: 3, key: b"!webBrowser")==0
+manifest_impact	ast_impact(scope: 3, key: b"")==0
+manifest_impact	ast_impact(scope: 3, key: b"z")==0
+manifest_impact	ast_impact(scope: 3, key: b"\xc3\xa9")==0
+manifest_impact	ast_impact(scope: 3, key: b"a")==0
+manifest_impact	ast_impact(scope: 3, key: b"app")==0
+manifest_impact	ast_impact(scope: 3, key: b"ios")==0
+manifest_impact	ast_impact(scope: 3, key: b"host")==0
+manifest_impact	ast_impact(scope: 3, key: b"urlSchemes")==1
+manifest_impact	ast_impact(scope: 3, key: b"\x00")==0
+manifest_impact	ast_impact(scope: 0, key: b"unexpected_top_key")==0
+manifest_impact	ast_impact(scope: 1, key: b"rogue")==0
+manifest_impact	ast_impact(scope: 2, key: b"plan9")==0
+manifest_impact	ast_impact(scope: 3, key: b"rogueIosFlag")==0

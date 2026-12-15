@@ -41,9 +41,6 @@ pub fn la_jobs_action(edit credit: Slice[u32], checking, active, batch, posting,
 pub fn la_jobs_hold(active, batch, posting: bool, requested, received, cancellations: u32) -> bool:
 	return la_job_write_held(active:, batch:, posting:, requested:, received:, cancellations:)
 
-pub fn la_jobs_batch(count: u32) -> u32:
-	return la_job_batch_size(count)
-
 pub fn la_jobs_cancelled(count: u32) -> u32:
 	return la_job_cancel_count(count)
 
@@ -127,7 +124,8 @@ fn la_jobs_request(key: Slice[u64], text: Slice[u8]) -> LaShapeRequest:
 	return LaShapeRequest(paragraph: LaSpan(start: 0, count: text.len), shared: la_job_none(), target:, context:, font:, features: as_u32(key[7]), level: as_u8(key[8]), script: as_u32(key[9]), lang: as_u32(key[10]))
 
 pub fn la_jobs_request_valid(key: Slice[u64], text: Slice[u8]) -> bool:
-	if key[1]>0xffffffff or key[2]>0xffffffff or key[3]>0xffffffff or key[4]>0xffffffff: return false
+	facets fuel
+	if not la_job_key_fits(key): return false
 	return la_shape_request_is_valid(req: la_jobs_request(key:, text:), store: text)
 
 // Only the payload boxes cross this boundary. Header is head and size.
@@ -163,18 +161,25 @@ pub fn la_jobs_queue(edit header: Slice[u32], edit fifo: Slice[u32], push: bool)
 pub fn la_jobs_shape_stage(checked, total: u32, valid: bool) -> u32:
 	return la_job_shape_stage(checked:, total:, valid:)
 
-pub fn la_jobs_compare_result(equal, same_source, replaced: bool) -> u32:
-	return la_job_text_decision(equal:, same_source:, replaced:)
-
 pub fn la_jobs_resume(remaining: u32) -> bool:
 	return la_cold_checkpoint_resume(la_layout_checkpoints_run_to_completion(la_budget_new(remaining)))
 
-pub fn la_jobs_enter(serial: u64, busy: bool) -> u64:
+pub fn la_jobs_count(value: u64) -> u64:
+	return la_job_count(value)
+
+pub fn la_jobs_mutability(available, patched: bool) -> u32:
+	return la_job_service_status(available:, patched:)
+
+pub fn la_jobs_root_answer(ok, layout: bool) -> bool:
+	return la_job_root_answer(ok:, layout:)
+
+pub fn la_jobs_enter(serial: u64, busy: bool, edit next: Slice[u64]) -> u32:
 	var j=la_layout_job_new(session: 0, generation: 0, tree: 0, arena: 0)
 	j.serial=serial
 	j.active=busy
-	if not la_layout_job_start(edit job: j): return 0
-	return j.serial
+	if not la_layout_job_start(edit job: j): return la_job_start_status(active: busy, serial:)
+	next[0]=j.serial
+	return 0
 
 pub fn la_jobs_revision(present: bool, previous: u64, child: bool, value: u64, edit result: Slice[u64]) -> bool:
 	let merged=la_job_revision(a: LaOptionalRevision(present:, value: previous), b: LaOptionalRevision(present: child, value:))
@@ -332,3 +337,6 @@ pub fn la_jobs_pop(edit stack: Slice[u64], edit depth: Slice[u32]) -> u32:
 	let _=la_job_frame_pop(edit job: j, edit stack:, provisional: LaOptionalRevision(present: false, value: 0))
 	depth[0]=j.depth
 	return handle+1
+
+pub fn la_jobs_ticket_batch(edit batch: Slice[u64], serial: u64, count: u32, publish: bool) -> bool:
+	return la_job_ticket_batch(edit batch:, serial:, count:, publish:)

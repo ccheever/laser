@@ -1,0 +1,133 @@
+// The reader never retains a borrowed key. Commands ask the selected
+// key type for >= (1), < (2), == (3), consume (4), seek (5), or yield
+// and consume (6). Receipt of an exhausted probe always ends this read.
+record GcPagesStream:
+	command: u32
+	offset: u32
+
+@export_abi
+pub fn gc_paged_map_sorted_reader(state: GcPagesStream, present, reply: bool) -> GcPagesStream:
+	let stop=GcPagesStream(command: 0, offset: 0)
+	let equal=GcPagesStream(command: 3, offset: 0)
+	let gap=GcPagesStream(command: 2, offset: 0)
+	if state.command==0: return GcPagesStream(command: 1, offset: 0)
+	if state.command==4:
+		if state.offset>=4: return gap
+		return GcPagesStream(command: 1, offset: state.offset)
+	if state.command==5: return equal
+	if not present: return stop
+	if state.command==1:
+		if reply: return gap
+		return GcPagesStream(command: 4, offset: state.offset+1)
+	if state.command==2:
+		if reply: return GcPagesStream(command: 5, offset: 0)
+		return equal
+	if state.command==3 and reply: return GcPagesStream(command: 6, offset: 0)
+	return stop
+
+// Writer commands: 0 finish, 1 validate start, 2 keyed insertion,
+// 3 open guard, 4 validate guarded row, 5 write, 6 release and retry.
+// A backward hint must leave the page even when it names a live row.
+@export_abi
+pub fn gc_paged_map_insert_hinted(state: GcPagesStream, present, rows, valid: bool, start, hint: u32) -> GcPagesStream:
+	let fallback=GcPagesStream(command: 2, offset: 0)
+	let close=GcPagesStream(command: 6, offset: 0)
+	if state.command==1:
+		if not valid: return fallback
+		return GcPagesStream(command: 3, offset: 0)
+	if state.command==4:
+		if not valid: return close
+		return GcPagesStream(command: 5, offset: state.offset)
+	if state.command==3 or state.command==5:
+		if not present or hint<start: return close
+		return GcPagesStream(command: 4, offset: hint-start)
+	if not present: return GcPagesStream(command: 0, offset: 0)
+	if not rows: return fallback
+	return GcPagesStream(command: 1, offset: hint)
+
+// Numeric game specialization. The saved path points to the first
+// unconsumed entry. Branch steps do not consume the next key.
+fn gc_pages_peek(p: Slice[u64], edit path: Slice[u32]) -> GcPagesRead:
+	facets fuel
+	var r=gc_pages_head(p:, path:)
+	var visits: u32=0
+	while r.kind==4:
+		visits=visits+1
+		let _=gc_pages_step(p:, edit path:, action: 1, reseek: false)
+		r=gc_pages_head(p:, path:)
+	r.visits=visits
+	return r
+
+@export_abi
+pub fn gc_pages_probe(p: Slice[u64], m: GcPagedMap, edit path: Slice[u32], start: bool, key: u64) -> GcPagesRead:
+	facets fuel
+	var miss=GcPagesRead(key: 0, slot: 0, kind: 0, visits: 0)
+	if start:
+		let init=gc_paged_map_iter(p:, m:, edit path:)
+		if init.kind==3: return init
+		miss.visits=init.visits
+	var s=GcPagesStream(command: 0, offset: 0)
+	var item=miss
+	while true:
+		var reply=false
+		if s.command==4:
+			let _=gc_pages_step(p:, edit path:, action: 0, reseek: false)
+		else if s.command==5:
+			let seek=gc_paged_map_range(p:, m:, start: key, edit path:)
+			miss.visits=miss.visits+seek.visits
+		else if s.command==6:
+			let r=gc_pages_step(p:, edit path:, action: 0, reseek: false)
+			let row=gc_pages_at(p:, m:, r:)
+			return GcPagesRead(key: as_u64(row.slot), slot: r.slot, kind: 1, visits: miss.visits)
+		else if s.command!=0:
+			item=gc_pages_peek(p:, edit path:)
+			miss.visits=miss.visits+item.visits
+			if s.command==1: reply=item.key>=key
+			if s.command==2: reply=item.key<key
+			if s.command==3: reply=item.key==key
+		s=gc_paged_map_sorted_reader(state: s, present: item.kind==1, reply:)
+		if s.command==0: return miss
+	return miss
+
+// Edits are (key, value, hint) triples. The first valid write
+// detaches the row page and subsequent writes use that one loan.
+// A short result is the number published before a storage refusal.
+@export_abi
+pub fn gc_pages_hints(edit p: Slice[u64], m: GcPagedMap, edits: Slice[u64]) -> u32:
+	facets fuel
+	if edits.len%3!=0 or gc_paged_map_len(p:, h: m.index)>4294967295: return 0
+	var s=GcPagesStream(command: 0, offset: 0)
+	var i: u32=0
+	var start: u32=0
+	var page: u32=0
+	var valid=false
+	while i<edits.len:
+		let key=edits[i]
+		let value=as_u32(edits[i+1])
+		let hint=as_u32(edits[i+2])
+		s=gc_paged_map_insert_hinted(state: s, present: true, rows: m.rows!=0, valid:, start:, hint:)
+		if s.command==1:
+			let item=gc_pages_row(p:, rows: m.rows, slot: hint)
+			valid=item.kind==1 and item.key==key
+		else if s.command==2:
+			let r=gc_paged_map_insert(edit p:, m:, key:, value:)
+			if r.status>1: return i/3
+			i=i+3
+		else if s.command==3:
+			start=hint
+			page=0
+		else if s.command==4:
+			valid=start/32==hint/32
+			if valid and page!=0:
+				valid=(hint&31)<as_u32(p[page+2]) and p[page+6+2*(hint&31)]==key
+		else if s.command==5:
+			if page==0:
+				if gc_pages_room(p)<gc_paged_map_depth(p:, h: m.rows): return i/3
+				page=gc_pages_store(edit p:, rows: m.rows, slot: hint, key:, value:, pop: false)
+			else:
+				p[page+7+2*(hint&31)]=as_u64(value)
+			i=i+3
+		else if s.command==6:
+			page=0
+		else: break
+	return i/3

@@ -32,6 +32,8 @@ The existing word and span calls are included in the combined build. No pending 
 
 The existing mask and dense calls are included in the combined build. No pending request.
 
+Two seeded changes in the original dense.lsrk timed out after 90 seconds. At line 19 in gs_dense_next and line 40 in gs_dense_piece, replacing `row=(row|63)+1` with `row=(row|63)-1` makes the scan revisit the same word. Please use counted word loops or a strictly increasing cursor check in your implementation. Both unchanged scans pass. The root replay now tests runs across primary and fallback pages, exact end positions and page changes in the permuted walk.
+
 ## paged
 
 The existing directory and cursor calls are included in the combined build. No pending request.
@@ -47,3 +49,7 @@ Base now supplies gs_table_read, gs_table_segment, gs_table_position, gs_table_c
 ## Coverage on the fifth merge
 
 The current shared workarounds ask for one row per path. The seven base rows now live only in the root ledger. No group ledger had landed by 02:20 Pacific. Keep your own coverage.csv with your assigned paths. On its first merge I will retire the matching inventory rows from the root ledger and check the union. The combined driver rejects duplicate ownership.
+
+## Page snapshots
+
+The GsSlab session now exposes `gs_retain_table(ids: Slice[u32]) -> bool`. An empty page is GS_NONE. Slot zero is live. The K owner rolls back the whole acquired prefix if a slot is invalid or cannot take another reference, including when an id occurs twice. Publish the new table only on success. The single-page retain and release operations are unchanged.

@@ -124,7 +124,7 @@ impl Capsule {
                     })
                 }
                 2 => payload(&w, rest)?,
-                3 => data::encode(&(plan.value as u32)),
+                3 => data::encode(&u32::try_from(plan.value).expect("validated tick rate")),
                 4 => {
                     if tag == 20 {
                         current = Some(plan.value);

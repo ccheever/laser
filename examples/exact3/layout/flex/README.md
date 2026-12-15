@@ -96,6 +96,6 @@ Clang, llvm-ar, Node and Bun.
   [the study](research.md) for workloads, uncertainty and limitations.
 
 Scratch outputs live under CARGO_TARGET_DIR/layout-flex. The oracle,
-including replay, mutation and timing drivers, has 3,542 source lines
+including replay, mutation and timing drivers, has 3,551 source lines
 directly under oracle/ and 697 lines in oracle/adapter/. Counts exclude
 generated bindings, inputs, samples and the shell entry point.

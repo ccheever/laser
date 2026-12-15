@@ -399,3 +399,26 @@ in 2D and `384018.8125 after 0.000000018655555322766304` in 3D.
 These are additional known failures outside the default Rust run.
 The full wide draw, service loop, and sweep-product matrix have no
 coverage claim.
+
+### Mutation audit after expanding ownership
+
+The [current audit](oracle/audit.json) rebuilt all 26 implementation
+modules in separate kmutate copies. Each unchanged copy had to pass
+before seeding. The command joins the K sources and replays the
+relevant committed answers and private checks with laser run. Seed 1
+tries up to 40 edits per module named by a complete source row, and
+up to four in each remaining module. The shared types file has no
+eligible edits.
+
+An invalid registration group and insufficient command space had
+always been tested together. The mutation changing the first
+disjunction to a conjunction survived. Six slots now isolate group
+validation and a sentinel checks that failure leaves the destination
+alone. Other additions cover partial entity keys on encode, default
+and missing rows, rejected projection scratch, inactive movers,
+carried displacement, and the relative order of heap comparisons.
+
+The final run refused 507 changes out of 519. All twelve surviving
+changes have [specific equivalence arguments](mutation-survivors.tsv).
+There were no timeouts. That file also retains explanations from
+earlier samples. A sampled mutation pass leaves untested alternatives.

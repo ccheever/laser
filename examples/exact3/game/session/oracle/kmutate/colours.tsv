@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+colours.lsrk	15	1	<	<=	refused	0	for k in 0..<32:
+colours.lsrk	21	1	and	or	refused	3	if lo<tree.len and nodes[lo*2]==key: return lo*2
+colours.lsrk	21	1	lo<tree.len and nodes[lo*2]==key	true	refused	3	if lo<tree.len and nodes[lo*2]==key: return lo*2
+colours.lsrk	22	1	not insert	false	refused	3	if not insert: return GD_NONE
+colours.lsrk	35	1	slow	true	refused	4	if slow: return gs_slow_colour(edit tree:, edit nodes:, key:, insert:)
+colours.lsrk	37	1	or	and	refused	3	if at!=GD_NONE or not insert: return at
+colours.lsrk	45	1	!=	==	refused	3	if rows.len%8!=0 or order.len!=n*2 or work.len<n*2: return bad
+colours.lsrk	45	1	rows.len%8!=0 or order.len!=n*2 or work.len<n*2	false	refused	3	if rows.len%8!=0 or order.len!=n*2 or work.len<n*2: return bad
+colours.lsrk	47	1	as_u64(width)*as_u64(height)!=as_u64(plane.len)	true	refused	3	if as_u64(width)*as_u64(height)!=as_u64(plane.len): return bad
+colours.lsrk	52	1	not gd_sort(edit values: order, edit scratch: work, reverse_equal: false)	false	refused	3	if not gd_sort(edit values: order, edit scratch: work, reverse_equal: false): return bad
+colours.lsrk	66	1	not	(removed)	refused	3	if not gs_paint(edit plane:, width:, height:, left: l, top: t, right: r, bottom: b, depth: f32_from_bits(rows[at+7]), tint:): return bad
+colours.lsrk	69	1	false	true	refused	3	let index=gs_colour_slot(edit tree:, edit nodes:, key:, insert: false, slow:)
+colours.lsrk	70	1	!=	==	refused	3	if index!=GD_NONE: nodes[index+1]+=4294967296
+colours.lsrk	71	1	slow	true	refused	4	if slow:
+colours.lsrk	75	1	false	true	refused	3	tree=gd_walk(tree:, nodes:, edit dst: colours, ranged: false, low: 0, high: 0)
+colours.lsrk	88	1	false	true	refused	4	let n=base_render(bits: as_u64(bits), single: true, json: false, edit dst: buf)
+colours.lsrk	91	1	not debug or mag>=2139095040	true	refused	3	if not debug or mag>=2139095040: return gd_copy(edit dst:, at:, src: b.take(n))
+colours.lsrk	99	1	b[i]==46	true	refused	3	if b[i]==46: dot=i
+colours.lsrk	100	1	b[i]>=49 and b[i]<=57	true	refused	3	if b[i]>=49 and b[i]<=57:
+colours.lsrk	104	1	or	and	refused	4	if mag==0 or (x>=tiny and x<big):
+colours.lsrk	104	1	mag==0 or (x>=tiny and x<big)	false	refused	3	if mag==0 or (x>=tiny and x<big):
+colours.lsrk	106	1	dot==n	false	refused	4	if dot==n: pos=gd_copy(edit dst:, at: pos, src: b".0")
+colours.lsrk	108	1	b[0]==45	false	refused	4	if b[0]==45: pos=gd_copy(edit dst:, at: pos, src: b"-")
+colours.lsrk	115	1	i!=dot	true	SURVIVED	3	if i!=dot: pos=gd_copy(edit dst:, at: pos, src: b.tail(i).take(1))
+colours.lsrk	117	1	first<dot	true	refused	3	if first<dot: return gs_number(edit dst:, at: pos, n: as_u64(dot-first-1))
+colours.lsrk	122	1	<	<=	refused	0	for i in 0..<4: dst[at+i]=as_u8(value>>(i*8))
+colours.lsrk	130	1	or	and	refused	4	if rects.len%4!=0 or colours.len%2!=0 or dst.len==0: return 0
+colours.lsrk	130	1	==	!=	refused	5	if rects.len%4!=0 or colours.len%2!=0 or dst.len==0: return 0
+colours.lsrk	130	1	!=	==	refused	3	if rects.len%4!=0 or colours.len%2!=0 or dst.len==0: return 0
+colours.lsrk	135	1	29+as_u64(n)*16+as_u64(count)*12>as_u64(dst.len)	true	refused	3	if 29+as_u64(n)*16+as_u64(count)*12>as_u64(dst.len): return 0
+colours.lsrk	162	1	<	<=	refused	0	for i in 0..<n:
+colours.lsrk	163	1	!=	==	refused	3	if i!=0: pos=gd_copy(edit dst:, at: pos, src: b",")
+colours.lsrk	166	1	j!=0	false	refused	5	if j!=0: pos=gd_copy(edit dst:, at: pos, src: b", ")
+colours.lsrk	171	1	i!=0	true	refused	3	if i!=0: pos=gd_copy(edit dst:, at: pos, src: b",")
+colours.lsrk	171	1	!=	==	refused	4	if i!=0: pos=gd_copy(edit dst:, at: pos, src: b",")
+colours.lsrk	171	1	i!=0	false	refused	5	if i!=0: pos=gd_copy(edit dst:, at: pos, src: b",")
+colours.lsrk	176	1	j!=0	false	refused	3	if j!=0: pos=gd_copy(edit dst:, at: pos, src: b", ")
+colours.lsrk	176	1	!=	==	refused	4	if j!=0: pos=gd_copy(edit dst:, at: pos, src: b", ")
+colours.lsrk	184	1	==	!=	refused	3	if pos==GD_NONE: return 0
+colours.lsrk	184	1	pos==GD_NONE	true	refused	4	if pos==GD_NONE: return 0

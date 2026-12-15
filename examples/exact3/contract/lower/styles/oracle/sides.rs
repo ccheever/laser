@@ -2,10 +2,13 @@ use super::*;
 use contract_syntax::TemplatePart;
 use exact_kernel_style::style::sides as box_sides;
 include!("side_split.rs");
+mod computed { include!("computed.rs"); }
+mod computed_cases { include!("computed_cases.rs"); }
 mod branches { include!("branches.rs"); }
 mod templates { include!("templates.rs"); }
 
 pub fn run() {
+    computed_cases::run();
     branches::run();
     templates::run();
     let at = Span::point(55, 1);

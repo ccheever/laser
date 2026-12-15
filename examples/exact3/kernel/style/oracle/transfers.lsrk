@@ -1,0 +1,77 @@
+fn ks_replay_transfers(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var inputs: FixedArray[u64,16]=fixed_new()
+	var next: FixedArray[u64,4]=fixed_new()
+	var ids: FixedArray[u32,256]=fixed_new()
+	var state: FixedArray[u8,5]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		let at=p
+		for i in 0..<5:
+			state[i]=data[at+i]
+		p+=18
+		for i in 0..<16:
+			inputs[i]=data.read_u64_le(p)
+			p+=8
+		let raw=inputs.as_slice()
+		let a=raw.tail(4)
+		let b=raw.tail(8)
+		let marked=a.take(4)
+		let rare=b.take(4)
+		let cold=raw.tail(12)
+		let n=ks_style_props_copy_rows(mask: raw.take(4), selection: marked, rare:, cold:, dstRare: data[at+1]==0, srcRare: data[at+6]==0, dstCold: data[at+2]==0, srcCold: data[at+7]==0, edit ids: ids.as_mut_slice(), edit committed: next.as_mut_slice())
+		if n<0 or n>256: return false
+		for i in 0..<4:
+			if next[i]!=data.read_u64_le(p): return false
+			p+=8
+		var prior: u32=0
+		let count=as_u32(n)
+		for i in 0..<count:
+			let id=ids[i]
+			if id>=256: return false
+			let bit=as_u64(1)<<as_u64(id%64)
+			if (marked[id/64]&bit)==0: return false
+			var order=id+512
+			if (rare[id/64]&bit)!=0:
+				state[1]=1
+				order=id
+			if (cold[id/64]&bit)!=0:
+				state[2]=1
+				order=id+256
+			if i!=0 and order<=prior: return false
+			prior=order
+			if id==as_u32(data[at+15]): state[3]=data[at+8]
+			if id==as_u32(data[at+16]): state[4]=data[at+9]
+			if id!=as_u32(data[at+17]): state[0]=1
+		for i in 0..<5:
+			if state[i]!=data[at+10+i]: return false
+	return p!=0
+
+@export_abi
+fn test_ks_row_transfer_capacity() -> bool:
+	facets no_gc, fuel
+	var source: FixedArray[u64,5]=fixed_new()
+	var slots: FixedArray[u32,256]=fixed_new()
+	var next: FixedArray[u64,5]=fixed_new()
+	for i in 0..<4:
+		source[i]=0xffffffffffffffff
+	next[0]=17
+	let words=source.as_slice()
+	let all=words.take(4)
+	var zeros: FixedArray[u64,4]=fixed_new()
+	let empty=zeros.as_slice()
+	for cap in 0..<6:
+		if cap==4: continue
+		let bad=words.take(cap)
+		if ks_style_props_copy_rows(mask: bad, selection: all, rare: empty, cold: empty, dstRare: false, srcRare: false, dstCold: false, srcCold: false, edit ids: slots.as_mut_slice(), edit committed: next.as_mut_slice().take_mut(4))!= -1: return false
+		if ks_style_props_copy_rows(mask: all, selection: bad, rare: empty, cold: empty, dstRare: false, srcRare: false, dstCold: false, srcCold: false, edit ids: slots.as_mut_slice(), edit committed: next.as_mut_slice().take_mut(4))!= -1: return false
+		if ks_style_props_copy_rows(mask: all, selection: all, rare: bad, cold: empty, dstRare: false, srcRare: false, dstCold: false, srcCold: false, edit ids: slots.as_mut_slice(), edit committed: next.as_mut_slice().take_mut(4))!= -1: return false
+		if ks_style_props_copy_rows(mask: all, selection: all, rare: empty, cold: bad, dstRare: false, srcRare: false, dstCold: false, srcCold: false, edit ids: slots.as_mut_slice(), edit committed: next.as_mut_slice().take_mut(4))!= -1: return false
+		if ks_style_props_copy_rows(mask: all, selection: all, rare: empty, cold: empty, dstRare: false, srcRare: false, dstCold: false, srcCold: false, edit ids: slots.as_mut_slice(), edit committed: next.as_mut_slice().take_mut(cap))!= -1: return false
+	if ks_style_props_copy_rows(mask: all, selection: all, rare: all, cold: all, dstRare: false, srcRare: false, dstCold: false, srcCold: false, edit ids: slots.as_mut_slice(), edit committed: next.as_mut_slice().take_mut(4))!= -1: return false
+	if ks_style_props_copy_rows(mask: empty, selection: all, rare: empty, cold: empty, dstRare: false, srcRare: false, dstCold: false, srcCold: false, edit ids: slots.as_mut_slice().take_mut(255), edit committed: next.as_mut_slice().take_mut(4))!= -258: return false
+	if next[0]!=17: return false
+	if ks_style_props_copy_rows(mask: empty, selection: all, rare: empty, cold: empty, dstRare: false, srcRare: false, dstCold: false, srcCold: false, edit ids: slots.as_mut_slice(), edit committed: next.as_mut_slice().take_mut(4))!=256: return false
+	for i in 0..<256:
+		if slots[i]!=i: return false
+	return true

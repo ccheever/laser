@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core/src/layout_seam.rs,1485,src,partial,1,../types.lsrk,"J Constraint, rect and measurement data. Conversion, layout and session integration remain in Rust."
+engine/core/src/layout_seam/inheritance.rs,100,src,untouched,0,,J layout
+engine/core/src/layout_seam/insets.rs,294,src,untouched,0,,J layout
+engine/core/src/layout_seam/runs.rs,207,src,untouched,0,,J layout
+engine/core/src/layout_seam/session.rs,815,src,untouched,0,,J layout
+engine/core/src/layout_seam/tests.rs,877,test,untouched,0,,J layout
+engine/core/tests/layout_seam.rs,1005,test,untouched,0,,J layout
+engine/core/tests/layout_seam/seeds.rs,88,test,untouched,0,,J layout

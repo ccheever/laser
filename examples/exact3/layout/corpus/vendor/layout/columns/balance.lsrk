@@ -1,0 +1,163 @@
+fn lc_balance_start(edit frame: LcFrame,block: i32) -> u32:
+	facets no_gc
+	if not frame.single and frame.divisor!=0: return 142
+	frame.phase=4
+	frame.block=block
+	frame.column=0
+	frame.at=frame.start
+	return 0
+
+fn lc_balance_begin(boxes: Arena[LcBox],edit frame: LcFrame, edit runs: Arena[LcRun]) -> u32:
+	facets no_gc, fuel
+	let root=boxes.at(0)
+	let left=frame.left
+	let n=root.n
+	var right=n
+	for i in left..<n:
+		let c=boxes.at(root.first+i)
+		if c.spans and not lc_beside(c) and c.display>=1 and c.display<=3:
+			right=i
+			break
+	frame.right=right
+	frame.single=left==0 and right==n
+	if left>0 and left<n and not boxes.at(root.first+left).margin_ok: return 101
+	frame.start=lc_segment(boxes:,left:)
+	frame.at=frame.start
+	frame.extent=-1
+	var end=LU_MIN
+	var any=false
+	for i in left..<right:
+		let c=boxes.at(root.first+i)
+		if c.position>=2: continue
+		var h=c.h
+		if root.auto_fill and not frame.fixed:
+			let r=lc_visible(f: c,rect: c.overflow,h:)
+			h=lc_max(x: h,y: lu_add(a: r.y,b: r.height))
+		if frame.single and lc_can_place(f: c,root:):
+			let count=c.n
+			for j in 0..<count:
+				let item=boxes.at(c.first+j)
+				if item.position>=2: h=lc_max(x: h,y: lu_add(a: item.y,b: item.h))
+		end=lc_max(x: end,y: lu_add(a: c.y,b: h))
+		any=true
+	if not any: return lc_balance_start(edit frame:,block: 0)
+	let natural=lc_max(x: 0,y: lu_sub(a: end,b: frame.start.start))
+	let cap=lu_sub(a: lu_sub(a: frame.maximum,b: frame.edges),b: frame.row)
+	let remaining=lu_sub(a: frame.inner,b: frame.row)
+	if root.auto_fill and right==n:
+		if not frame.fixed or frame.divisor!=0: frame.extent=0
+		var block=natural
+		if natural>=64: block=lc_max(x: 64,y: lc_min(x: natural,y: cap))
+		if frame.fixed: block=lc_max(x: remaining,y: 64)
+		return lc_balance_start(edit frame:,block:)
+	if natural==0: return lc_balance_start(edit frame:,block: 0)
+	frame.end=end
+	frame.cap=lc_max(x: cap,y: 64)
+	if frame.fixed: frame.cap=lc_max(x: remaining,y: 64)
+	while runs.len!=0:
+		runs.pop()
+	frame.phase=1
+	return 0
+
+fn lc_share(r: LcRun) -> i64:
+	facets no_gc
+	return (r.height+r.count-1)/r.count
+
+fn lc_tallest_run(runs: Arena[LcRun]) -> u32:
+	facets no_gc, fuel
+	var best: u32=0
+	let n=runs.len
+	for i in 1..<n:
+		if lc_share(runs.at(i))>=lc_share(runs.at(best)): best=i
+	return best
+
+fn lc_first_height(boxes: Arena[LcBox],lines: Arena[LcLine],edit frame: LcFrame,edit runs: Arena[LcRun]) -> u32:
+	facets no_gc, fuel
+	let n=runs.len
+	if n==0: return 905
+	var count=frame.count
+	if count<n: count=n
+	// A lone run always receives every implicit break.
+	if n==1:
+		var r=runs.at(0)
+		r.count=as_i64(count)
+		runs[0]=r
+	else:
+		for i in n..<count:
+			let j=lc_tallest_run(runs)
+			var r=runs.at(j)
+			r.count+=1
+			runs[j]=r
+	let share=lu_narrow(lc_share(runs.at(lc_tallest_run(runs))))
+	var tallest: i32=0
+	let err=lc_tallest(boxes:,lines:,left: frame.left,right: frame.right,edit tallest:)
+	if err!=0: return err
+	var low=lc_max(x: 64,y: lc_max(x: share,y: tallest))
+	if frame.left==0 and frame.right==1 and lc_leaf(boxes):
+		let f=boxes.at(boxes.at(0).first)
+		if f.y>=low:
+			if f.h==0:
+				low=f.y
+			else:
+				low=lc_max(x: low,y: f.h)
+				if low<=f.y:
+					let trials=as_i64(f.y-low)/as_i64(f.h)+1
+					low=lu_add(a: low,b: lu_narrow(trials*as_i64(f.h)))
+	let cap=frame.cap
+	if low>=cap: return lc_balance_start(edit frame:,block: cap)
+	frame.phase=3
+	frame.target=count
+	frame.block=low
+	frame.column=0
+	frame.at=frame.start
+	frame.passes=0
+	frame.broken=false
+	frame.least=0
+	return 0
+
+fn lc_next(cut: LcCut,opened: Arena[LcOpen]) -> LcResume:
+	facets no_gc
+	if not cut.stop.at.valid: return lc_default()
+	return LcResume(column: cut.at.column+1,start: cut.stop.pos,after: cut.stop.at,open: cut.begin,length: opened.len-cut.begin)
+
+fn lc_balance_step(boxes: Arena[LcBox],lines: Arena[LcLine],edit frame: LcFrame,edit runs: Arena[LcRun],edit pieces: Arena[LcPiece],edit opened: Arena[LcOpen]) -> u32:
+	facets no_gc, fuel
+	frame.answers+=1
+	if frame.phase==2: return lc_first_height(boxes:,lines:,edit frame:,edit runs:)
+	var limit=frame.block
+	if frame.phase==1: limit=LU_MAX
+	var cut=lc_new_cut(at: frame.at,limit:,left: frame.left,right: frame.right,purpose: 0,begin: opened.len)
+	var parent=lc_borrow(f: boxes.at(0),id: 0,x: 0,y: 0)
+	let err=lc_column_in(boxes:,lines:,edit pieces:,edit opened:,edit cut:,edit parent:,limit:)
+	if err!=0: return err
+	if lc_more(column: cut.at.column,more: cut.stop.at.valid)!=0: return 906
+	let next=lc_next(cut:,opened:)
+	let more=cut.stop.at.valid
+	if frame.phase==1:
+		var end=frame.end
+		if more: end=next.start
+		let h=lc_max(x: 0,y: lu_sub(a: end,b: frame.at.start))
+		if not runs.push(LcRun(height: as_i64(h),count: 1)): return LC_FULL
+		frame.at=next
+		if not more: frame.phase=2
+		return 0
+	if cut.shortage>0 and (frame.least==0 or cut.shortage<frame.least): frame.least=cut.shortage
+	if cut.violates and more: frame.broken=true
+	if frame.column==LC_NONE: return 906
+	frame.column+=1
+	frame.at=next
+	if more and frame.column<frame.target: return 0
+	if not more and not frame.broken: return lc_balance_start(edit frame:,block: limit)
+	let taller=lu_add(a: limit,b: frame.least)
+	if frame.least>0 and taller<frame.cap:
+		frame.passes+=1
+		if frame.passes>=LC_PASSES: return 100
+		frame.block=taller
+		frame.at=frame.start
+		frame.column=0
+		frame.least=0
+		frame.broken=false
+		return 0
+	let natural=lc_max(x: limit,y: lu_sub(a: frame.end,b: frame.start.start))
+	let height=lc_min(x: frame.cap,y: natural)
+	return lc_balance_start(edit frame:,block: height)

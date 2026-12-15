@@ -28,7 +28,7 @@ more than retaining a Rust map.
 
 With compiler 378c10b8 and Rust 1.100.1 both target verifications
 approved 793 of 1,467 sites with 674 residual. The Wasm replay approved
-1,030 of 1,706. All 126 Rust vectors and 18 K tests passed on optimized
+1,045 of 1,721. All 141 Rust vectors and 18 K tests passed on optimized
 native, ASan/UBSan, Pilot and Wasm. All 19 named mutations caused an
 assertion failure. Additional optimized calls matched 5,000 source counts,
 1,000 classifications, 419 maps or exact errors, three single rows,
@@ -45,6 +45,21 @@ metadata and failure attribution. Equivalent changes are explained in
 seven were equivalent. The non-advancing scanner mutation still timed
 out. Timeouts earn no refusal credit. For entries with multiple instances
 of one operator on a line, the recheck tried each matching position.
+
+The clean archive check ran on arm64 macOS. Reharvesting all six Rust
+tests and extra cases reproduced the committed vectors byte for byte. The
+new cases exercise opposite old/new failure precedence for transitions and
+revisions, duplicate rows with invalid growth, and sums on either side of the
+64-bit limit. Native assertions cover individual length, event count and
+allocation arithmetic limits without making large allocations. The separate
+Wasm trace reached all 65 pt_ functions, including the pt_case test helper.
+The check left source bytes and timestamps unchanged.
+
+The audit reran the default fault sample per local implementation file.
+See `oracle/audit-faults.tsv`. The replay refused 295 of 303. Seven
+equivalent changes are in `mutation-survivors.tsv`. One mutation in
+source.lsrk at line 70 changed the progress check and timed out. The
+timeout earns no refusal credit.
 
 The Rust workspace needs an offline-unavailable ibex Git dependency.
 The harness isolates pinned crate copies under scratch, prunes the lock with
@@ -65,6 +80,19 @@ multiplication to avoid a missing __multi3. Native linking uses the Apple
 linker for this SDK. Update 1 imports public integer record declarations.
 The private revision and writer carry booleans and cross function boundaries,
 so the deterministic join remains necessary. All types live in types.lsrk.
+
+## Timing check at 378c10b8
+
+The archive benchmark ran 2,000 counts of source.rs per implementation
+per sample in one optimized process. Both implementations returned 276,000
+lines each time. Combined peak RSS was 2,179,072 bytes. The shared host
+also ran other jobs. These are raw observations for this workload.
+
+| Rust ns | K ns |
+|---:|---:|
+| 77691791 | 107280125 |
+| 43652542 | 116698542 |
+| 47244750 | 109821292 |
 
 ## Single timing run on the earlier dc92ac9b compiler
 

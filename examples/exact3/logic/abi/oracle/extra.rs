@@ -571,3 +571,107 @@ fn size_boundary() {
         "logic ABI message too large"
     );
 }
+
+// Each pair presents both errors at once. The equal standalone and
+// combined encodings pin the first refusal independently of diagnostic text.
+#[test]
+fn refusal_pairs() {
+    fn encoded(r: Request) -> Vec<u8> {
+        let mut w = Writer::default();
+        encode_result(&mut w, Ok(Answer::Later(r)));
+        w.into_vec()
+    }
+    let mutate = |r: &mut Request, case: usize| match case {
+        0 => {
+            r.prefetch = true;
+            r.stream = true;
+        }
+        1 => r.preload = Some(".".into()),
+        2 => r.long_poll = Request::get("").long_poll("", "").long_poll,
+        3 => {
+            r.storage = Some(vec![]);
+            r.http = HttpScheduling::Independent {
+                max_response_bytes: 1,
+            };
+        }
+        4 => r.timeout_ms = Some(1),
+        5 => r.idle_timeout_ms = Some(2),
+        6 => {
+            r.held = true;
+            r.storage = Some(vec![]);
+        }
+        7 => r.upload_progress = true,
+        8 => r.body_from = Some("p".into()),
+        9 => r.body_to = Some("q".into()),
+        10 => r.socket = true,
+        11 => r.bytes = true,
+        12 => r.redirect = Redirect::Manual,
+        13 => r.continuation = Some(1),
+        _ => r.surface = Request::capture_surface("x").surface,
+    };
+    for first in 0..15 {
+        let mut base = Request::get("http://x");
+        mutate(&mut base, first);
+        let expected = encoded(base.clone());
+        assert_eq!(expected[0], 4);
+        for second in first + 1..15 {
+            let mut r = base.clone();
+            mutate(&mut r, second);
+            let wire = encoded(r);
+            // A storage, surface or continuation changes why long polling fails.
+            if first == 2 && matches!(second, 3 | 6 | 13 | 14) {
+                assert_ne!(wire, expected);
+            } else {
+                assert_eq!(wire, expected, "{first}/{second}");
+            }
+        }
+    }
+}
+
+#[test]
+fn reply_boundaries() {
+    for tag in [0u8, 1, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 255] {
+        for wrapper in [12, 13, 14, 15] {
+            let mut w = Writer::default();
+            w.u8(wrapper);
+            if wrapper == 12 {
+                w.string("default");
+            }
+            if wrapper == 13 {
+                w.string("a");
+            }
+            w.u8(tag);
+            let _ = read_result(&mut Reader::new(&w.into_vec()));
+        }
+    }
+    for (url, method, body, cursor, from) in [
+        ("exact-auth:", "GET", false, "a", "b"),
+        ("WS:", "GET", false, "a", "b"),
+        ("https://x", "POST", false, "a", "b"),
+        ("http://x", "GET", true, "a", "b"),
+        ("https://x", "GET", false, "", "b"),
+        ("http://x", "GET", false, "a", "."),
+        ("http://x", "GET", false, "a", "b.c"),
+    ] {
+        let mut w = Writer::default();
+        w.u8(10);
+        w.u32(1);
+        w.u8(0);
+        w.string("");
+        w.string(method);
+        w.string(url);
+        w.u32(0);
+        bytes(&mut w, if body { b"x" } else { b"" });
+        w.u32(0);
+        w.string(cursor);
+        w.string(from);
+        w.u8(1);
+        let _ = read_result(&mut Reader::new(&w.into_vec()));
+    }
+    for (name, encoded) in [("bad", vec![0xff]), ("ok", vec![0, 255])] {
+        let mut b = header(0);
+        b.string(name);
+        bytes(&mut b, &encoded);
+        let _ = metadata_reply(&b.into_vec());
+    }
+}
