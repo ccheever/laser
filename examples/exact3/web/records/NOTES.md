@@ -17,19 +17,21 @@ emitter accepts already lowered byte spans. Do not retain Rust references
 in a publication row. The site, receipt and diagnostics overlay is a test
 of the call boundary. Keep the shipping Rust implementations.
 
-The order file stages whole base modules except digest. linked/private.lsrk
-is a mechanically selected copy of private vendor definitions. The check
-compares that file with its sources. To regenerate after a dependency
-change, run python3 -B oracle/join.py in this group.
+The order file stages whole base modules except digest.
+linked/private.lsrk imports WebSpan, WebRequest and WebCompletion and
+selects the private SHA-256 helpers. The lead supplies the other
+helpers from oracle/owners.py. Listing them here too caused a duplicate
+dg_boundary after merging 74a884c05. Run python3 -B oracle/join.py in
+this group to regenerate the list and the private declarations.
 
-Assembly of all ten landed groups stopped with
-`ValueError: sanitize/vendor/contract/url.lsrk: missing CtUrlRefusal from shared.lsrk`.
-The same error reproduces without records. The plan vendor has a
-different shared.lsrk. Resolve local imports by module identity or by
-symbol set before suppressing a package's shared import.
+The 40-group assembly at 74a884c05 stops with
+`modes/vendor/modes_join.lsrk: duplicate num_byte also defined in styles/support/printer.lsrk`.
+It reproduces with records omitted. The earlier sanitize import
+conflict is gone.
 
-At the same checkout, the lead's assembly and laser check pass together
-for embed, facts, records. Skipping sanitize in a diagnostic join of the
-other nine groups reaches a separate `K line 6915: mixed indentation`
-at WebEditsShift. The combined unit needs leading indentation normalized
-in scratch. The records order uses tabs throughout.
+Records needs a generation-bound selection program, a Code range and a
+WebScope to get both the lowered value and the ordered selection reads.
+The current expressions subset accepts prepared facts only. For the
+pages dependency, supply the URL continuity decision from the same
+plan generation, old URLs and candidate URLs before starting the timer.
+Both are existing Rust calls in the overlay. No new layout is requested.

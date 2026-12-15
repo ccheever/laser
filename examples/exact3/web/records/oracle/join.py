@@ -8,7 +8,7 @@ def join(files, integrated=False):
         shared = Path('types.lsrk')
     owner = '\n'.join(Path(f).read_text() for f in files)
     definitions = {}
-    paths = {}
+    digest = set()
     pattern = r'^(?:pub )?(?:fn|const|record|sum) +(\w+)'
     for path in sorted(Path('vendor').rglob('*.lsrk')):
         s = re.sub(r'^(?:@export_abi|from .*?)\n', '', path.read_text(), flags=re.M)
@@ -18,7 +18,7 @@ def join(files, integrated=False):
             name = m[1]
             assert name not in definitions, name
             end = starts[i+1].start() if i+1<len(starts) else len(s)
-            paths[name]=path
+            if path==Path("vendor/base/digest.lsrk"): digest.add(name)
             definitions[name] = s[m.start():end]
     def references(s):
         return set(re.findall(r'\b\w+\b',s)) & definitions.keys()
@@ -30,10 +30,10 @@ def join(files, integrated=False):
         pending |= references(definitions[n])-used
     if integrated:
         base=[Path('vendor/base')/(name+'.lsrk') for name in ('fields','text','radix','number','pull','json')]
-        deps=['from "types.lsrk" import WebSpan, WebRequest, WebCompletion', '// Private vendor declarations selected by oracle/join.py for the combined web build.']
-        for k,body in definitions.items():
-            if k in used and paths[k] not in base:
-                deps.append(body.rstrip())
+        # The lead's oracle/owners.py supplies the used private vendor
+        # declarations. Listing those a second time duplicates dg_boundary.
+        deps=['from "types.lsrk" import WebSpan, WebRequest, WebCompletion']
+        deps.extend(body.rstrip() for k,body in definitions.items() if k in used and k in digest)
         listing=base+[Path('linked/private.lsrk')]+list(files)
         return {'linked/private.lsrk':'\n'.join(deps)+'\n','order':'\n'.join(map(str,listing))+'\n'}
     return '\n'.join([s for n,s in definitions.items() if n in used]+[shared.read_text(),owner])+'\n'
