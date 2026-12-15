@@ -1,0 +1,97 @@
+// A span packs its exclusive end above its start. No span outlives the
+// input. A negative count discards every provisional span.
+fn ao_span(start, end: u32) -> u64:
+	return (as_u64(end)<<32)|as_u64(start)
+
+@export_abi
+pub fn ao_decode(s: Slice[u8], edit spans: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	var count: u32=0
+	while pos<s.len:
+		if s.len-pos<4: return -1
+		let n=s.read_u32_le(pos)
+		pos+=4
+		if n>s.len-pos: return -1
+		if not gr_utf8(s.tail(pos).take(n)): return -1
+		if count>=spans.len: return -2
+		spans[count]=ao_span(start: pos,end: pos+n)
+		count+=1
+		pos+=n
+	if (count&1)!=0: return -1
+	return as_i64(count)
+
+// Each call commits one field. The caller publishes only complete pairs.
+@export_abi
+pub fn ao_encode(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not gr_utf8(s): return -1
+	if dst.len<4 or s.len>dst.len-4: return -2
+	for i in 0..<4:
+		dst[i]=as_u8((s.len>>(i*8))&255)
+	for i in 0..<s.len:
+		dst[4+i]=s[i]
+	return as_i64(s.len+4)
+
+// The gate's low bit records cancellation and bit one records handoff.
+// Keep the mutex held through registration with the carrier.
+@export_abi
+pub fn ao_gate(edit state: Slice[u32], cancel: bool) -> bool:
+	facets no_gc
+	if cancel:
+		state[0]=state[0]|1
+		return (state[0]&2)!=0
+	if (state[0]&1)!=0: return false
+	state[0]=state[0]|2
+	return true
+
+// The host holds a single lock across the typed payload and this ledger.
+// Owe, land, drain and observe. The drain excludes new arrivals.
+@export_abi
+pub fn ao_inbox(edit state: Slice[u64], op: u32) -> u64:
+	facets no_gc
+	if op==1: state[0]=state[0]+1
+	if op==2:
+		state[0]=state[0]-1
+		state[1]=state[1]+1
+	if op==3:
+		let n=state[1]
+		state[1]=0
+		return n
+	return state[0]+state[1]
+
+@export_abi
+pub fn ao_token(field: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if field==0: return gr_put(edit dst:,p: 0,s: b"POST")
+	if field==1: return gr_put(edit dst:,p: 0,s: b"Content-Type")
+	if field==2: return gr_put(edit dst:,p: 0,s: b"application/x-www-form-urlencoded")
+	if field==3: return gr_put(edit dst:,p: 0,s: b"Accept")
+	return gr_put(edit dst:,p: 0,s: b"application/json")
+
+@export_abi
+pub fn ao_token_result(response: bool,status: u32) -> u32:
+	if not response: return 0
+	if status==200: return 1
+	return 2
+
+@export_abi
+pub fn ao_timeout() -> u64:
+	return 60
+
+// Each two-word row owns a typed payload slot until the pump takes
+// the batch. The low byte is its variant. Bit 8 requests retirement,
+// bit 9 requests delivery. The second word holds the flight id.
+@export_abi
+pub fn ao_land(edit state: Slice[u64],edit rows: Slice[u64],kind: u32,id: u64) -> u64:
+	facets no_gc
+	let slot=state[1]
+	if slot>=as_u64(rows.len/2): return 0
+	let at=as_u32(slot)*2
+	var flags: u64=768
+	if kind==1: flags=512
+	if kind==5: flags=256
+	rows[at]=flags|as_u64(kind)
+	rows[at+1]=id
+	let _=ao_inbox(edit state:,op: 2)
+	return slot+1

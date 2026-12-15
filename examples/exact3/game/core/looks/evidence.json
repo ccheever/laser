@@ -1,10 +1,10 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "library_sha256": "1bcf5834468d6efa72fb1f0cc2a1deeec5df9e2c36e6b6f5f13df1df4ce5cab1",
+  "library_sha256": "94c8abf577c42961e2bb6da598790dcb0b65fe4c9b7aee52c45d70184483f38b",
   "rungs": {
     "3": {
       "exact-game-core": {
@@ -16,15 +16,15 @@
             "exact_game_core",
             "restarts::tests::a_load_between_restores_keeps_another_history"
           ],
-          "gc_publish_names_reserve": [
+          "gc_looks_directory_reserve": [
             "suite",
             "publications::seeded_reader_reports_the_publication_and_both_shapes"
           ],
-          "gc_looks_name_op": [
+          "gc_looks_directory_step": [
             "suite",
             "publications::seeded_reader_reports_the_publication_and_both_shapes"
           ],
-          "gc_looks_projection_step": [
+          "gc_looks_directory_project": [
             "suite",
             "publications::seeded_reader_reports_the_publication_and_both_shapes"
           ],
@@ -102,14 +102,14 @@
         "laser build looks.lsrk --lean --target=wasm32 --release -o looks.wasm"
       ],
       "native64": {
-        "approved": 2601,
-        "total": 4895,
-        "residual": 2294
+        "approved": 2909,
+        "total": 5465,
+        "residual": 2556
       },
       "wasm32": {
-        "approved": 2601,
-        "total": 4895,
-        "residual": 2294
+        "approved": 2909,
+        "total": 5465,
+        "residual": 2556
       }
     },
     "2": {
@@ -128,11 +128,12 @@
         "laser test mutant.lsrk (oracle/mutations.py)"
       ],
       "fixtures": {
-        "cases": 58,
+        "cases": 71,
         "spare_records": 84,
-        "wasm": 58,
+        "wasm": 71,
         "boundaries": [
           "edges_decisions.lsrk",
+          "edges_directory.lsrk",
           "edges_frame.lsrk",
           "edges_limit.lsrk",
           "edges_name_work.lsrk",
@@ -140,6 +141,7 @@
           "edges_publish.lsrk",
           "edges_restarts.lsrk",
           "edges_rows.lsrk",
+          "edges_spare_index.lsrk",
           "edges_tracks.lsrk",
           "edges_transaction.lsrk"
         ],
@@ -165,8 +167,20 @@
             "part: b\", wanted \""
           ],
           [
-            "while peak>4*after:",
-            "while peak>5*after:"
+            "while as_u64(peak)>4*as_u64(after):",
+            "while as_u64(peak)>5*as_u64(after):"
+          ],
+          [
+            "if delay: return replayed",
+            "if false: return replayed"
+          ],
+          [
+            "data[at+2]=1-data[at+2]",
+            "data[at+2]=data[at+2]"
+          ],
+          [
+            "if slot+1<live: r.action=4",
+            "if slot+1>live: r.action=4"
           ]
         ],
         "commands": [
@@ -183,6 +197,9 @@
       "tests": 138,
       "wasm_tests": 138,
       "panic_cases": [
+        "attempt to add with overflow",
+        "attempt to add with overflow",
+        "capacity overflow",
         "[0, 0] publication work needs a presented publication",
         "attempt to add with overflow [18446744073709551615, 18446744073709551615] None Some(7) Some(8)",
         "attempt to add with overflow [2, 18446744073709551615] None Some(7) Some(8)",
@@ -200,7 +217,10 @@
           "gc_publish_names_insert",
           "gc_publish_names_get",
           "gc_publish_names_remove",
-          "gc_looks_name_op (invalid UTF-8)"
+          "gc_looks_name_op (invalid UTF-8)",
+          "gc_looks_directory_step insert",
+          "gc_looks_directory_step get",
+          "gc_looks_directory_step remove"
         ],
         "accepted_payloads": 433341,
         "refused_payloads": 566659
@@ -213,6 +233,14 @@
           [
             "s[5]<tick",
             "s[5]>tick"
+          ],
+          [
+            "s[at]<=s[3]",
+            "s[at]<s[3]"
+          ],
+          [
+            "s[last+1]=2",
+            "s[last+1]=s[last+1]"
           ],
           [
             "arg<s[3]",
@@ -419,7 +447,17 @@
             "src: b\"], born: \""
           ]
         ],
-        "incremental": [
+        "scene_production": [
+          [
+            "if delta>18446744073709551615-current: return 18446744073709551615",
+            "if delta>18446744073709551615-current: return 0"
+          ],
+          [
+            "gc_looks_birth(epoch: s.epoch, prior: old.born)",
+            "gc_looks_birth(epoch: s.serial+1, prior: old.born)"
+          ]
+        ],
+        "scene_fixture": [
           [
             "if checked and delta>",
             "if not checked and delta>"

@@ -1,0 +1,86 @@
+// Use the binary32 port dimensions, rounded away from zero at half
+// units. Tags 0 absent, 1 length, 2 points, 3 percentage, 4 calc.
+fn cp_native_units(v: f32) -> i32:
+	let scale: f32=64.0
+	let n=f32_to_f64(v*scale)
+	if n<0.0: return f64_to_i32_sat(n-0.5)
+	return f64_to_i32_sat(n+0.5)
+
+fn cp_native_length(tag,a,b,basis: i32) -> i32:
+	if tag==1: return a
+	if tag==2:
+		let points=f32_from_bits(as_u32(a))
+		let abs=f32_from_bits(as_u32(a)&0x7fffffff)
+		let units=f32_to_f64(abs)*64.0+0.5
+		if not (units<2147483648.0): return 0
+		if points<0.0: return 0-f64_to_i32_sat(units)
+		return f64_to_i32_sat(units)
+	if tag!=3 and tag!=4: return 0
+	var wide=as_i64(basis)*as_i64(b)/10000
+	if tag==4: wide+=as_i64(a)
+	if wide>2147483647 or wide< -2147483648: return 0
+	return as_i32(wide)
+
+@export_abi
+pub fn cp_native_tables_scroll_edges(port: bool, width,height: f32, margin: bool, values: Slice[i32], edit dst: Slice[i32]) -> u32:
+	if values.len!=12 or dst.len<4: return 1
+	for i in 0..<4:
+		var basis=cp_native_units(height)
+		if i%2==1: basis=cp_native_units(width)
+		var length: i32=0
+		if port: length=cp_native_length(tag:values[i*3],a:values[i*3+1],b:values[i*3+2],basis:)
+		if not margin and length<0: length=0
+		dst[i]=length
+	return 0
+
+fn cp_native_axes(code: u32) -> u32:
+	if code==0 or code>6: return 0
+	if code>3: return code-3
+	return code
+
+const CP_NATIVE_BLOCK: Slice[u8]=b"\x00\x01\x02\x03\x00\x00\x00\x01\x01\x01\x02\x02\x02\x03\x03\x03"
+const CP_NATIVE_INLINE: Slice[u8]=b"\x00\x01\x02\x03\x01\x02\x03\x00\x02\x03\x00\x01\x03\x00\x01\x02"
+
+fn cp_native_points(edge: i32) -> f32:
+	let scale: f32=64.0
+	return f64_to_f32(i64_to_f64(as_i64(edge)))/scale
+
+// Two optional side rows in scene constructor order, presence bits in dst[0].
+@export_abi
+pub fn cp_native_snap(node: u32, snap: u8, width,height: f32, has_port: bool, owner: u32, owner_type: u8, dx,dy: f32, padding,margin: Slice[i32], edit dst: Slice[u32]) -> u32:
+	if dst.len<16 or padding.len<4 or margin.len<4: return 1
+	dst[0]=0
+	let code=as_u32(snap)&15
+	let axes=cp_native_axes(code)
+	if axes!=0:
+		dst[0]=1
+		dst[1]=node
+		dst[2]=axes
+		dst[3]=0
+		if code<=3: dst[3]=1
+		for i in 0..<4:
+			dst[4+i]=f32_to_bits(cp_native_points(padding[i]))
+	let align=as_u32(snap)>>4
+	if align==0 or not has_port: return 0
+	let parent=cp_native_axes(as_u32(owner_type))
+	var x: u32=0
+	var y: u32=0
+	if (parent&1)!=0: x=as_u32(CP_NATIVE_INLINE[align])
+	if (parent&2)!=0: y=as_u32(CP_NATIVE_BLOCK[align])
+	if x==0 and y==0: return 0
+	let top=cp_native_points(margin[0])
+	let left=cp_native_points(margin[3])
+	let w=width+left+cp_native_points(margin[1])
+	let h=height+top+cp_native_points(margin[2])
+	dst[0]=dst[0]|2
+	dst[8]=node
+	dst[9]=owner
+	dst[10]=x
+	dst[11]=y
+	dst[12]=f32_to_bits(dx-left)
+	dst[13]=f32_to_bits(dy-top)
+	dst[14]=0
+	dst[15]=0
+	if w>0.0: dst[14]=f32_to_bits(w)
+	if h>0.0: dst[15]=f32_to_bits(h)
+	return 0

@@ -7,9 +7,10 @@ bash "$here/record.sh" "$out"
 cd "$out/cow"
 cmp cow.txt "$here/cow.txt"
 cat "$world"/vendor/game/store/{types,base/column_stats}.lsrk \
-    "$world/column.lsrk" "$here/replay.lsrk" > driver.lsrk
+    "$world/../views/audit.lsrk" "$world/column.lsrk" "$here/replay.lsrk" > driver.lsrk
 python3 "$here/vectors.py"
 "$LASER" test tests.lsrk --target=native64 | tee tests.log
+"$LASER" test large.lsrk --target=native64 | tee large.log
 "$LASER" build driver.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libdriver.a > native.log
 "$LASER" build driver.lsrk --lean --release --target=wasm32 -o driver.wasm
 cp "$here/native.rs" .

@@ -1,0 +1,135 @@
+// An absent node is represented by the first value above u32::MAX.
+// The application supplies Snapshot operations on demand. Offset callbacks
+// must run only for the points actually requested.
+const VFY_ABSENT: u64=4294967296
+const VFY_SCOPE: Slice[u8]=b"hostless input eligibility and focus structure only (monospace measurer; visual pixel occlusion requires rendered-pixel or painted ID-pass oracle)"
+
+@export_abi
+pub fn vfy_passed(failures: u64) -> bool:
+  return failures==0
+
+// 0 no, 1 yes, 2 ask for the candidate's parent. The last ancestor
+// at distance 4096 still gets an equality check.
+@export_abi
+pub fn vfy_ancestor(candidate, ancestor: u64, distance: u32) -> u32:
+  if candidate==VFY_ABSENT: return 0
+  if candidate==ancestor: return 1
+  if distance>=4096: return 0
+  return 2
+
+// The job stores checked count, ordinal, point as f32 bits, and five
+// optional hits. Op 0 begins a node. Op 1 completes a Snapshot::hit.
+// Return 1 to hit, 2 to retain the occlusion, 3 to advance, 0 on misuse.
+@export_abi
+pub fn vfy_pointer(edit job: Slice[u64], op, flags: u32, item, takes, inert, covered, frame: bool, x,y,w,h: f32, hit: u64, descendant: bool) -> u32:
+  if job.len<9: return 0
+  if op==0:
+    if not item or (flags&16)!=0 or not takes or inert or covered: return 3
+    if not frame or w<=0.0 or h<=0.0: return 3
+    job[0]=job[0]+1
+    job[1]=0
+  else if op==1:
+    if job[1]>=5: return 0
+    if hit!=VFY_ABSENT and descendant: return 3
+    job[4+as_u32(job[1])]=hit
+    job[1]=job[1]+1
+    if job[1]==5: return 2
+  else:
+    return 0
+  let n=job[1]
+  var fx: f32=0.5
+  var fy: f32=0.5
+  if n!=0:
+    fx=0.25
+    fy=0.25
+    if n==2 or n==4: fx=0.75
+    if n>=3: fy=0.75
+  job[2]=as_u64(f32_to_bits(x+w*fx))
+  job[3]=as_u64(f32_to_bits(y+h*fy))
+  return 1
+
+@export_abi
+pub fn vfy_modal(top: u64, id: u32, dialog, alert, inert: bool) -> u64:
+  if (dialog or alert) and not inert: return as_u64(id)
+  return top
+
+// Bits in diagnostic order, one per reason. Missing takes precedence
+// over inert on restoration. Active focus is checked only under a modal.
+@export_abi
+pub fn vfy_focus(top, active, restored: u64, inside, inert, mounted, blocked: bool) -> u32:
+  var reasons: u32=0
+  if top!=VFY_ABSENT and active!=VFY_ABSENT:
+    if not inside: reasons=1
+    if inert: reasons=reasons|2
+  if restored!=VFY_ABSENT:
+    if not mounted: reasons=reasons|4
+    else if blocked: reasons=reasons|8
+  return reasons
+
+// Number of earlier entries to inspect after a matching presentation.
+@export_abi
+pub fn vfy_cover(entries: u32, top, opaque: Slice[u8]) -> u32:
+  if entries<2 or not vfy_same(a: top,b: opaque): return 0
+  return entries-1
+
+@export_abi
+pub fn vfy_interactive(covered, inert: bool) -> bool:
+  return not covered and not inert
+
+// Start an element with tag=true. Each subsequent attribute retains the
+// flags for container (1), reader (2) and first literal ID (4).
+@export_abi
+pub fn vfy_scroll(state: u32, tag: bool, name: Slice[u8], literal: bool, value: Slice[u8]) -> u32:
+  if tag:
+    if vfy_same(a: name,b: b"scroll") or vfy_same(a: name,b: b"list"): return 1
+    return 0
+  if literal:
+    if vfy_same(a: name,b: b"testId"): return state|4
+    if vfy_same(a: name,b: b"overflow") or vfy_same(a: name,b: b"overflow-y") or vfy_same(a: name,b: b"overflow-x"):
+      if vfy_same(a: value,b: b"auto") or vfy_same(a: value,b: b"scroll"): return state|1
+  if vfy_same(a: name,b: b"scroll") or vfy_same(a: name,b: b"onScroll") or vfy_same(a: name,b: b"scrollOffset") or vfy_same(a: name,b: b"scroll-timeline") or vfy_same(a: name,b: b"scroll-end"): return state|2
+  return state
+
+fn vfy_append(edit dst: Slice[u8], at: u64, data: Slice[u8]) -> u64:
+  facets fuel
+  let end=at+as_u64(data.len)
+  if end<=as_u64(dst.len):
+    for i in 0..<data.len: dst[as_u32(at)+i]=data[i]
+  return end
+
+fn vfy_decimal(edit dst: Slice[u8], at, value: u64) -> u64:
+  var tmp: FixedArray[u8, 20]=fixed_new()
+  let n=base_digits(bits: value, is_signed: false, edit dst: tmp.as_mut_slice())
+  return vfy_append(edit dst:, at:, data: tmp.as_slice().take(as_u32(n)))
+
+// Return the required length. Publish only after the entire string fits.
+@export_abi
+pub fn vfy_message(kind: u32, node, modal: u64, url, top: Slice[u8], edit dst: Slice[u8]) -> u64:
+  var p: u64=0
+  if kind==0: return vfy_append(edit dst:, at: p, data: VFY_SCOPE)
+  if kind==1:
+    p=vfy_append(edit dst:, at: p, data: b"modal focus escape: focused node ")
+    p=vfy_decimal(edit dst:, at: p, value: node)
+    p=vfy_append(edit dst:, at: p, data: b" lies outside active modal ")
+    return vfy_decimal(edit dst:, at: p, value: modal)
+  if kind==2:
+    p=vfy_append(edit dst:, at: p, data: b"focused node ")
+    p=vfy_decimal(edit dst:, at: p, value: node)
+    return vfy_append(edit dst:, at: p, data: b" inside modal is inert")
+  if kind==4:
+    p=vfy_append(edit dst:, at: p, data: b"Back focus restoration targeted missing/unmounted node ")
+    return vfy_decimal(edit dst:, at: p, value: node)
+  if kind==8:
+    p=vfy_append(edit dst:, at: p, data: b"Back focus restoration targeted inert node ")
+    return vfy_decimal(edit dst:, at: p, value: node)
+  if kind==16:
+    p=vfy_append(edit dst:, at: p, data: b"covered route `")
+    p=vfy_append(edit dst:, at: p, data: url)
+    p=vfy_append(edit dst:, at: p, data: b"` (node ")
+    p=vfy_decimal(edit dst:, at: p, value: node)
+    p=vfy_append(edit dst:, at: p, data: b") remains interactive under opaque full-screen route `")
+    p=vfy_append(edit dst:, at: p, data: top)
+    return vfy_append(edit dst:, at: p, data: b"`")
+  if kind==32: return vfy_append(edit dst:, at: p, data: b"app-authoring advisory: scroll container has zero engine scroll readers (quiet-scroll eligible; distinct from engine/cost M2 laws)")
+  if kind==64: return vfy_append(edit dst:, at: p, data: b"app-authoring advisory: scroll container attaches a scroll reader (non-quiet scroll path)")
+  return 0

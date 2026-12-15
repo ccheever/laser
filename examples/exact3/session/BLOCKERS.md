@@ -33,20 +33,29 @@ The case names and captured output are in checks/evidence.json.
 
 ### Remaining owners
 
-The 17 open rows in GROUPS.tsv are reserved for the coordinator's
-writers. They are ready to start. The lead retains the checks row.
+The 16 open rows in GROUPS.tsv are reserved for the coordinator's
+writers. They are ready to start. The lead retains checks and sources.
 Projecting typed values and publishing errors, hits and carrier counts
 still involves the Rust driver and resident. The mutex and callback
 live on that side. The current portable ABI cannot represent more than
 u32 elements per individual tape or packet. A segmented interface
 would be needed for larger documents. See research.md for details.
 
+The source reader still uses the contract compiler for graph discovery,
+parser spans and publication labels. K now parses the package manifest
+and owns the sorted names and text. Rust retains OS paths, I/O, public
+identity assembly and compiler diagnostic conversion.
+The engine owns development tables and scene objects. Two style fixtures
+exercise the engine and style crates directly. They do not enter session
+code. One needs a macOS retired-instructions counter and is ignored on
+its target. Neither receives session replay credit.
+
 ## Friction
 
 * In session/src/request_json.rs the decimal scanner has three runs
   of digits and then traverses the coefficient. I wanted to keep the
   range from the first digit to the exponent across the other loops.
-  A reduced loop.lsrk on compiler 2f0700f0c follows.
+  The loop.lsrk reproducer fails on 2f0700f0c and 9d7587d8.
 
 ```text
 pub fn scan(s: Slice[u8], pos: u32) -> u32:
@@ -85,8 +94,63 @@ Lean certify gate failed on `session` (312 residual site(s)): ses_decimal (funct
 
   The diagnostic was `[LSR0107] Error line 2:2 (31..64): unsupported call target in K`.
   Binding `let raw=b"source/0/item"` and taking `raw.take(n)` works.
-* Fixed integer projection records can cross named modules. A Rust
-  binding still needs scalar and slice arguments. The entry points
-  publish tags and checked byte prefixes. The decoded tree and parser
-  can stay private behind that boundary. Exposing a checked record
-  through the generated ABI would remove some packet glue.
+  Update 4 still reports LSR0107 on the direct literal.
+
+### Module boundaries on update 4
+
+The earlier scalar-only assumption at the Rust boundary was too
+conservative. The pinned compiler emitted Rust bindings for all 49
+shared records. The record experiment in oracle/records.py uses the
+generated signatures to decide which arguments to borrow.
+
+A declaration file may only publish flat numeric records. With
+`compound.lsrk` and `testnested.lsrk` as follows, a nested descriptor
+still requires either a private join or an index into a separate table.
+
+```text
+pub record Inner:
+	pos: u32
+pub record Outer:
+	part: Inner
+```
+
+```text
+from "compound.lsrk" import Outer
+pub fn read(row: Outer) -> u32:
+	return row.part.pos
+```
+
+Building testnested gives `compound.lsrk: K line 4: public record fields require a fixed-width integer, f32 or f64`.
+The same error at line 2 occurs for this boolean in boolrow.lsrk,
+imported as Ready from testbool.lsrk.
+
+```text
+pub record Ready:
+	ok: bool
+```
+
+```text
+from "boolrow.lsrk" import Ready
+pub fn read(row: Ready) -> bool:
+	return row.ok
+```
+
+SesMounts and SesWaiting represent booleans with u8. Leave private
+parser cursors private. A private implementation helper in
+internals.lsrk cannot be imported from privatecall.lsrk.
+
+```text
+fn private_helper() -> u32:
+	return 5
+```
+
+```text
+from "internals.lsrk" import private_helper
+pub fn read() -> u32:
+	return private_helper()
+```
+
+The build gives `[LSR0102] unknown K function \`private_helper\`` and
+`[LSR0203] module \`internals\` does not export public symbol \`private_helper\``.
+The checks formatter uses a scratch join for private syntax helpers.
+Public functions and the fixed descriptors need no such join.

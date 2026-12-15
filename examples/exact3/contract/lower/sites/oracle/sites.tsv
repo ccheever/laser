@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-sites.lsrk	22	1	or	and	refused	12	if tag==3 or tag==6: mask+=8
-sites.lsrk	60	1	not supplied	true	refused	13	if not supplied:
-sites.lsrk	76	1	parent!=CL_NONE	false	refused	16	if parent!=CL_NONE:
-sites.lsrk	117	1	>	>=	refused	10	if cursor.action>actions.len: return true
-sites.lsrk	131	1	start>text.len or size>text.len-start	false	refused	9	if start>text.len or size>text.len-start: return false
-sites.lsrk	131	1	start>text.len or size>text.len-start	true	refused	13	if start>text.len or size>text.len-start: return false
-sites.lsrk	224	1	kind==0	false	refused	12	if kind==0:
-sites.lsrk	225	1	bindings[i*4]!=0	true	refused	12	if bindings[i*4]!=0: continue
+sites.lsrk	23	1	tag==3	true	refused	6	if tag==3: mask+=16
+sites.lsrk	24	1	==	!=	refused	6	if tag==5: mask+=32
+sites.lsrk	67	1	not supplied	true	refused	6	if not supplied:
+sites.lsrk	136	1	true	false	refused	6	if start==CL_NONE: return true
+sites.lsrk	138	1	>	>=	refused	6	if start>text.len or size>text.len-start: return false
+sites.lsrk	141	1	cl_same(a: source, b: b"empty")	false	refused	6	if cl_same(a: source, b: b"empty"): return true
+sites.lsrk	170	1	!=	==	refused	6	if rows.len%7!=0: return CL_NONE
+sites.lsrk	189	1	>=	>	refused	6	if bindings[2*i]!=1 or id>=256: continue

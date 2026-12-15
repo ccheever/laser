@@ -48,7 +48,9 @@ impl HostedWorld {
         entry, seed, equal, declined = line.split()
         stats[entry] = dict(seed=seed, compared=int(equal), refused=int(declined))
     parsers = {'snapshot', 'plain', 'envelope', 'origin', 'unhex', 'pin'}
-    assert set(stats) == parsers | {'refusals', 'overflow'}
+    assert set(stats) == parsers | {'refusals', 'overflow', 'audit_edges', 'reverse_fields', 'trim_scalars'}
     assert all(stats[k]['compared'] >= 1_000_000 for k in parsers)
+    assert stats['trim_scalars']['compared'] == 0x110000 - 0x800
+    assert stats['audit_edges']['refused'] and stats['reverse_fields']['compared'] >= 6000
     assert stats['refusals']['refused'] and stats['overflow']['refused']
     return dict(command=' '.join(args), generated=stats)

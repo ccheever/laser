@@ -1,0 +1,59 @@
+fn tc_dispatch(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	let op=tc_get(s:, a: a, key: b"op")
+	let v=tc_get(s:, a: a, key: b"value")
+	let host=tc_get(s:, a: a, key: b"host")
+	let target=tc_get(s:, a: a, key: b"target")
+	let allow=tc_get(s:, a: a, key: b"allow")
+	if tc_eq(s:, a: op, t: b"sdk_version"): return tc_dec(edit d:, edit w:, v: as_u64(tc_TARGET_SDK))
+	if tc_uint(s:, a: v, limit: 255):
+		let index=as_u32(tc_num(s:, a: v))
+		if tc_eq(s:, a: op, t: b"tag-at"): return tc_tag(edit d:, edit w:, i: index)
+		if tc_eq(s:, a: op, t: b"profile-at"): return tc_DistributionProfile(edit d:, edit w:, i: index)
+		if tc_eq(s:, a: op, t: b"status-at"): return tc_CatalogReleaseStatus(edit d:, edit w:, i: index)
+	if tc_eq(s:, a: op, t: b"wire"): return tc_wire(edit d:, edit w:, s:, a: v, ty: tc_get(s:, a: a, key: b"type"))
+	if tc_eq(s:, a: op, t: b"inventory"): return tc_inventory(edit d:, edit w:)
+	if tc_eq(s:, a: op, t: b"policy"): return tc_policy(edit d:, edit w:)
+	if tc_eq(s:, a: op, t: b"privacy"): return tc_privacy(edit d:, edit w:, s:, a: v)
+	if tc_eq(s:, a: op, t: b"profile"): return tc_profile(edit d:, edit w:, s:, a: v)
+	if tc_eq(s:, a: op, t: b"root"): return tc_root(edit d:, edit w:, s:, a:)
+	if tc_eq(s:, a: op, t: b"jar"): return tc_jar(edit d:, edit w:, s:, a:, rows: v, allow: tc_yes(s:, a: allow))
+	if tc_eq(s:, a: op, t: b"refuse"): return tc_refuse(edit d:, edit w:, s:, why: 9, a: v, other: tc_get(s:, a: a, key: b"remedy"))
+	if tc_eq(s:, a: op, t: b"native"):
+		let os=tc_get(s:, a: a, key: b"os")
+		let arch=tc_get(s:, a: a, key: b"arch")
+		if os==0 or (tc_eq(s:, a: os, t: b"linux") and tc_eq(s:, a: arch, t: b"x86_64")): return tc_tag(edit d:, edit w:, i: 0)
+		if tc_eq(s:, a: os, t: b"linux") and tc_eq(s:, a: arch, t: b"aarch64"): return tc_tag(edit d:, edit w:, i: 1)
+		if tc_eq(s:, a: os, t: b"macos") and tc_eq(s:, a: arch, t: b"aarch64"): return tc_tag(edit d:, edit w:, i: 2)
+		if tc_eq(s:, a: os, t: b"windows") and tc_eq(s:, a: arch, t: b"x86_64"): return tc_tag(edit d:, edit w:, i: 3)
+		return true
+	if tc_eq(s:, a: op, t: b"component"):
+		let id=tc_Component_id(s:, a: v)
+		if id>=12: return tc_put(edit d:, edit w:, t: b"null")
+		return tc_string(edit d:, edit w:, s:, a: v)
+	if tc_eq(s:, a: op, t: b"target") or tc_eq(s:, a: op, t: b"artifact"):
+		let t=tc_tag_id(s:, a: v)
+		if t>=8 or (t>=4 and tc_eq(s:, a: op, t: b"target")): return tc_refuse(edit d:, edit w:, s:, why: 0, a: v, other: 0)
+		return tc_tag(edit d:, edit w:, i: t)
+	if tc_eq(s:, a: op, t: b"platform") or tc_eq(s:, a: op, t: b"ios"): return tc_host(edit d:, edit w:, s:, a:, host:, target:, ios: tc_eq(s:, a: op, t: b"ios"))
+	if tc_eq(s:, a: op, t: b"accepts") or tc_eq(s:, a: op, t: b"pack"): return tc_accepts(edit d:, edit w:, s:, component: v, target:, host:, check_host: tc_eq(s:, a: op, t: b"accepts"))
+	if tc_eq(s:, a: op, t: b"update"): return tc_update(edit d:, edit w:, s:, old: tc_get(s:, a: a, key: b"from"), new: tc_get(s:, a: a, key: b"to"), manifest: v, sources: tc_get(s:, a: a, key: b"sources"))
+	let rows=tc_get(s:, a: a, key: b"rows")
+	if tc_eq(s:, a: op, t: b"ota"):
+		if not tc_Cohorts_wire(edit d:, edit w:, s:, a: rows): return false
+		w.n=0
+		return tc_ota(edit d:, edit w:, s:, rows:, candidate: v)
+	if tc_eq(s:, a: op, t: b"resolve"):
+		if not tc_Pins_wire(edit d:, edit w:, s:, a: rows): return false
+		w.n=0
+		return tc_resolve(edit d:, edit w:, s:, rows:, selector: v, allow: tc_yes(s:, a: allow))
+	return false
+
+pub fn tc_run(t: Slice[u8], edit s: Slice[u32], edit tmp: Slice[u8], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let root=tc_parse(t:, edit s:)
+	if root==0: return 0
+	if root==1: return ~as_u64(0)
+	var w=tc_Writer(n: 0, escape: false)
+	if not tc_dispatch(edit d:, edit w:, s:, a: root): return 0
+	return w.n+1

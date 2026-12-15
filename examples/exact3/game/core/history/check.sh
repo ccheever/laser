@@ -2,6 +2,7 @@
 set -euo pipefail
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}"
 export PYTHONDONTWRITEBYTECODE=1
+export CARGO_PROFILE_RELEASE_LTO=false
 if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
     CARGO_TARGET_DIR=$(mktemp -d "${TMPDIR:-/tmp}/history.XXXXXXXX")
 fi

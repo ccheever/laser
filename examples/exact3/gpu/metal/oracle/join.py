@@ -138,7 +138,13 @@ def joined(work, run, test):
         shutil.rmtree(work/"abi")
     shutil.copytree(target, work/"abi")
     result = dict(order=order, modules=expected, exports=exports, approved=approved, residual=total-approved, schema=info)
+    wasm = work / "metal_joined.wasm"
+    built = run([laser, "build", entry, "--target=wasm32", "--release", "--lean", "-o", wasm],
+                "joined-wasm-build.log")
+    good, sites = map(int, re.search(r"LEAN (\d+)/(\d+)", built).groups())
+    result["wasm32"] = dict(approved=good, residual=sites-good, size=wasm.stat().st_size)
     if test:
+        result["wasm32"].update(json.loads(run(["node", "oracle/portable.mjs", wasm], "joined-wasm.log")))
         result.update(three_arm(laser, entry, run, "joined-test"))
         assert result["tests"] > 0
     print(f"Joined {len(expected)} modules from {order} with {info['records']} shared records", flush=True)

@@ -1,33 +1,35 @@
 {
   "crate": "exact-js-value",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "1a39d457473124e5f1f3feab552aec554580da9fea73f7e029a8b5a78f8ce88e",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": {
-    "system": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "system": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
     "machine": "x86_64",
     "name": "ccheever-minisforum-AI-Series"
   },
   "entry": "./check.sh",
+  "release_lto": "false",
   "silent_result_scan": "python3 oracle/audit.py value.lsrk oracle/abi.lsrk",
-  "base_snapshot": "003",
+  "base_snapshot": "006",
   "coverage_lines": {
     "src": 3027,
     "test": 1723
   },
+  "snapshot_check": "python3 oracle/snapshot.py",
   "unicode_regeneration": "rustc --edition 2024 -O oracle/unicode.rs followed by byte comparison",
-  "sample_sha256": "78ec405abfc4a6274820fba4dde435713f73fb66a04d2817f3f124948a64c2e9",
-  "module_sha256": "7567f7c9954b04ada9e16f6445cf893219330894adbbcc4651d9a4dab6fbb608",
+  "sample_sha256": "f75e0c448efa70d7f49fcb5b18911d2bd3d10c9b51037084f2a173fbdc009104",
+  "module_sha256": "05e08aeed63178d2c7476ab11bba705091a89c621d8c87e23a5dd084831cd1e8",
   "prior_kmutate_sweep": {
     "files": 28,
     "ledger": "oracle/mutations.tsv",
     "survivors": "mutation-survivors.tsv",
     "command": "kmutate FILE --root . --run 'python3 -B oracle/fault.py'",
     "seeded": 1039,
-    "refused": 878,
-    "refused_on_replay": 93,
-    "equivalent": 68
+    "refused": 976,
+    "refused_on_replay": 0,
+    "equivalent": 63
   },
   "opcode_names": {
     "1": "array index",
@@ -57,17 +59,17 @@
       "verified": true,
       "certify_ok": true,
       "native": {
-        "approved": 1109,
-        "total": 1786,
-        "residual": 677,
-        "checks_emitted": 600,
-        "checks_elided": 358
+        "approved": 1135,
+        "total": 1828,
+        "residual": 693,
+        "checks_emitted": 611,
+        "checks_elided": 359
       },
       "forced": {
-        "approved": 1109,
-        "total": 1786,
-        "residual": 677,
-        "checks_emitted": 958,
+        "approved": 1135,
+        "total": 1828,
+        "residual": 693,
+        "checks_emitted": 970,
         "checks_elided": 0
       }
     },
@@ -79,7 +81,9 @@
         "run_harvest vectors",
         "python3 oracle/sample.py",
         "python3 oracle/replay.py",
-        "laser test {check,writer,reader,shapes}.lsrk --target=native64 --json (each module)",
+        "laser test {check,writer,reader}.lsrk --target=native64 --json (each module)",
+        "laser test shapes.lsrk --target=native64 --pilot-fuel 200000000 --json",
+        "laser test trace.lsrk --target=native64 --pilot-fuel 4000000000 --json",
         "python3 oracle/mutate.py",
         "bash oracle/link.sh value",
         "run_value vectors",
@@ -120,8 +124,8 @@
         "slab::explicit_nullable_unit_preserves_absent_and_present_values",
         "slab::typed_slab_checks_column_kinds_even_when_a_cell_is_null"
       ],
-      "vectors_sha256": "357f84ac1ca23449ad26352a77a2c267d32a850229adc508be9a5e38d742b82f",
-      "native_and_sanitized_each": 185960,
+      "vectors_sha256": "ad6b7d3552c1ce1d67c36b40ed314198bf66204db172a4561ed8085fc356f5f2",
+      "native_and_sanitized_each": 185976,
       "by_opcode": {
         "total": {
           "1": 30011,
@@ -130,7 +134,7 @@
           "4": 3739,
           "5": 306,
           "6": 24,
-          "7": 826,
+          "7": 842,
           "3": 60022,
           "13": 6,
           "14": 29,
@@ -145,11 +149,11 @@
         "pilot": {
           "1": 30011,
           "16": 22,
-          "2": 90349,
+          "2": 90351,
           "4": 3739,
           "5": 306,
           "6": 24,
-          "7": 26,
+          "7": 842,
           "3": 60022,
           "13": 6,
           "14": 29,
@@ -162,27 +166,27 @@
           "11": 1
         },
         "elements": 2949,
+        "long_count": 800,
+        "wide_count": 2,
         "widest_bytes": 38164
       },
-      "three_arm_vectors": 185158,
+      "three_arm_vectors": 185976,
       "three_arm_tests": {
-        "tests": 1086,
+        "tests": 1102,
         "writer": 4,
         "reader": 22,
-        "shapes": 406
+        "shapes": 408,
+        "trace": 3
       },
-      "tests_passed": 1518,
+      "tests_passed": 1539,
       "failed": 0,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "missing_pilot_by_opcode": {
-        "2": 2,
-        "7": 800
-      },
-      "mutations_refused": 32,
+      "missing_pilot_by_opcode": {},
+      "mutations_refused": 33,
       "mutations": [
         "index",
         "unicode",
@@ -215,26 +219,43 @@
         "slot",
         "memo",
         "identity",
-        "cache"
+        "cache",
+        "M5"
       ],
       "complete_groups": [
         "declared sources",
         "plans",
         "text decode and ordinary replies",
-        "slabs"
+        "slabs",
+        "wide objects",
+        "cache trace"
       ],
-      "bounded_three_arm": {
+      "pilot_fuel": {
+        "tests": 5000000,
+        "writer": 5000000,
+        "reader": 5000000,
+        "shapes": 200000000,
+        "trace": 4000000000
+      },
+      "elapsed_ms": {
+        "tests": 140197.344,
+        "writer": 33057.425,
+        "reader": 35021.813,
+        "shapes": 51378.541,
+        "trace": 177544.873
+      },
+      "fuel_exhausted": 0,
+      "wide_objects": 2,
+      "ordered_cache_calls": 800,
+      "additional_three_arm": {
         "wide_object_chunks": 400,
         "members_per_chunk": 250,
         "distinct_window_rows": 2949,
         "widest_window_bytes": 38164,
         "widest_window_decodes": 2,
-        "short_cache_calls": 26
+        "short_cache_calls": 42
       },
-      "gaps": [
-        "Two 50000-member objects are whole only on native",
-        "The ordered 800-call random sequence runs whole only on native"
-      ]
+      "gaps": []
     },
     "3": {
       "commands": [
@@ -243,9 +264,109 @@
         "bash oracle/link.sh adapter",
         "cmp vectors adapter-vectors",
         "python3 oracle/refusals.py",
+        "python3 oracle/adapter/gate.py run",
+        "bash oracle/link.sh grammar",
+        "run_grammar 1000000",
         "cargo test --release --offline --locked --no-fail-fast -p exact-js-value -p exact-core-fetch",
         "bash oracle/adapter/ibex.sh",
         "cargo test --offline --locked -p exact-js-ibex --test ota_fuzz_and_profiles ibex_seam_typed_slab_parity_matches_exact_js_value_utf8_and_utf16 -- --exact"
+      ],
+      "grammar": {
+        "seed": "a3d5c98282f11b67",
+        "cases_per_entry": 1000000,
+        "valid_json": 586427,
+        "opened_slabs": 423529,
+        "entries": [
+          "json::parse",
+          "json::reply",
+          "from_json_text",
+          "reply_from_json_text",
+          "reply_from_json_slice",
+          "reply_reusing",
+          "declared::project",
+          "declared::array_index",
+          "declared::pointer",
+          "SlabView::open",
+          "decode_rows",
+          "from_json",
+          "project_json",
+          "json::decode",
+          "declared::graphql_error",
+          "json::encode",
+          "to_json",
+          "Json::as_f64",
+          "Json::text"
+        ]
+      },
+      "adapter_gate": {
+        "calls": {
+          "jv_array_index": 1,
+          "jv_lookup": 1,
+          "jv_graphql": 1,
+          "jv_project_source": 1,
+          "jv_shapes": 1,
+          "jv_same_shape": 1,
+          "jv_transfer": 3,
+          "jv_from_text": 1,
+          "jv_copy_tree": 2,
+          "jv_equal_tree": 1,
+          "jv_seek": 4,
+          "jv_member": 6,
+          "jv_accessible": 7,
+          "jv_payload": 8,
+          "jv_borrow": 2,
+          "jv_strings": 1,
+          "jv_edit": 1,
+          "jv_scalar_equal": 1,
+          "jv_held": 1,
+          "jv_session": 1,
+          "jv_display": 1,
+          "jv_extent": 1,
+          "jv_slab": 2,
+          "jv_open_loan": 2,
+          "jv_read_loan": 1
+        },
+        "early_returns_refused": [
+          "jv_array_index",
+          "jv_lookup",
+          "jv_graphql",
+          "jv_project_source",
+          "jv_shapes",
+          "jv_same_shape",
+          "jv_transfer",
+          "jv_from_text",
+          "jv_copy_tree",
+          "jv_equal_tree",
+          "jv_seek",
+          "jv_member",
+          "jv_accessible",
+          "jv_payload",
+          "jv_borrow",
+          "jv_strings",
+          "jv_edit",
+          "jv_scalar_equal",
+          "jv_held",
+          "jv_session",
+          "jv_display",
+          "jv_extent",
+          "jv_slab",
+          "jv_open_loan",
+          "jv_read_loan"
+        ],
+        "return_rust_missing": [
+          "jv_array_index",
+          "jv_lookup",
+          "jv_graphql",
+          "jv_project_source"
+        ]
+      },
+      "scaling_samples": [
+        "reference n=200 get=29.816\u00b5s read=8.867\u00b5s reuse=178.005\u00b5s probes=0",
+        "port n=200 get=40.085\u00b5s read=52.129\u00b5s reuse=868.644\u00b5s probes=1353",
+        "reference n=800 get=127.469\u00b5s read=16.892\u00b5s reuse=622.25\u00b5s probes=0",
+        "port n=800 get=187.443\u00b5s read=145.644\u00b5s reuse=3.38665ms probes=6987",
+        "reference n=3200 get=677.755\u00b5s read=146.866\u00b5s reuse=2.430942ms probes=0",
+        "port n=3200 get=971.567\u00b5s read=580.362\u00b5s reuse=14.448585ms probes=34317"
       ],
       "panic_and_precedence_cases": 12,
       "crate_passed": 32,
@@ -255,13 +376,13 @@
       "additional_dependent": "exact-js-ibex",
       "ibex_slab_parity_passed": 1,
       "adapter_lean": {
-        "approved": 1109,
-        "total": 1786,
-        "residual": 677,
-        "checks_emitted": 600,
-        "checks_elided": 358
+        "approved": 1135,
+        "total": 1828,
+        "residual": 693,
+        "checks_emitted": 611,
+        "checks_elided": 359
       },
-      "adapter_vectors": 185960,
+      "adapter_vectors": 185976,
       "bypassed": [
         "declared.rs",
         "slab.rs",
@@ -285,10 +406,20 @@
     "commands": [
       "laser build index.lsrk --target=wasm32 --release --lean -o index.wasm",
       "node oracle/wasm.js index.wasm",
-      "laser build value.lsrk --target=wasm32 --release --lean -o value.wasm"
+      "laser build value.lsrk --target=wasm32 --release --lean -o value.wasm --json",
+      "node oracle/wasm-full.js value.wasm vectors"
     ],
     "index_passed": 4,
-    "full_build": false,
-    "diagnostic": "<stdin>:1561:29: error: unknown type name 'LaserArena'"
+    "full_build": true,
+    "vectors": 185976,
+    "native_indices_over_u32": 10976,
+    "usize_slab_overflows": 6,
+    "build": {
+      "wasm_bytes": 245108,
+      "lean_approved": 1135,
+      "lean_total": 1828,
+      "checks_emitted": 611,
+      "checks_elided": 359
+    }
   }
 }

@@ -1,0 +1,18 @@
+fn sw_test_run_finish(key, value: Slice[u8], mode: u32, part: bool, hash: u32, want, leaf: Slice[u8], ok: bool) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,64]=fixed_new()
+	var f: FixedArray[u8,16]=fixed_new()
+	var named: FixedArray[u8,20]=fixed_new()
+	var used: u32=0
+	if mode!=4:
+		used=sw_block_space(used: 0, key: key.len, value: value.len)
+		if used>60: return false
+		if not sw_block_add(edit dst: b.as_mut_slice().take_mut(used), edit filter: f.as_mut_slice(), key:, value:, deleted: mode==1, pointed: mode==3, hash:): return false
+	let sum=sw_checksum(prior: 0, bytes: b.as_slice().take(used))
+	let n=sw_block_finish(edit block: b.as_mut_slice().take_mut(used+4), filter: f.as_slice(), sum:, part:, edit named: named.as_mut_slice())
+	if n==SW_NONE: return not ok
+	if not ok or sa_compare(a: b.as_slice().take(used+4), b: want)!=0: return false
+	if (n>>16)>1 or (n&65535)!=key.len: return false
+	var page: FixedArray[u8,64]=fixed_new()
+	let count=sw_build_put(edit dst: page.as_mut_slice(), first: b.as_slice().tail(6).take(n&65535), named: named.as_slice().take(16+4*(n>>16)), offset: 23, size: used+4)
+	return sa_compare(a: page.as_slice().take(count), b: leaf)==0

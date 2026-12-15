@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/paint_edit.rs,599,src,untouched,0,,Interface only
+web/src/paint_edit/omission.rs,235,src,untouched,0,,Interface only
+web/src/paint_parts.rs,104,src,untouched,0,,Interface only
+web/src/paint_ranges.rs,93,src,complete,1,paint_ranges.lsrk,Lexer via vendored contract-syntax. Mutation sweep pending.
+web/tests/paint_edits.rs,182,test,untouched,0,,Interface only
+web/tests/paint_edits/accepted.rs,272,test,untouched,0,,Interface only
+web/tests/paint_edits/corpus.rs,1123,test,untouched,0,,Interface only
+web/tests/paint_edits/proof_plans.rs,131,test,untouched,0,,Interface only
+web/tests/paint_edits/ranges.rs,69,test,untouched,0,,Interface only

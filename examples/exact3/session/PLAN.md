@@ -1,10 +1,10 @@
 # Resident session port
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 109 files and 46,576 physical lines in
-the brief to 18 writers. Only the lead writes files at this level. Use a
+the brief to 18 groups. Only the lead writes files at this level. Use a
 directory matching the group name for K, vendor, oracle, check.sh, coverage,
-evidence and notes. The lead writes checks/ and the crate entry points.
-The sibling crates api/, host/ and verify/ are separate assignments.
+evidence and notes. The lead writes checks/, sources/ and the crate entry points.
+The sibling crates api/, host/, ios/ and verify/ are separate assignments.
 Never take over a path from another row. Each coverage row belongs only
 to its own group. Treat cfg(test) children under origin_tests and
 state_tests as Rust tests even where the inventory labels them src.
@@ -16,15 +16,38 @@ and tagged alternatives. Private state and checked constructors stay
 with their writer. Names begin Ses, ses_, SES_ and test_ses_. Include a
 group prefix on private helpers. For native and wasm32 put one identical
 copy of types.lsrk beside the consumers in scratch and use e.g.
-`from "types.lsrk" import SesAsked`. Compiler update 3 accepts fixed
-integer record arguments and results in a module graph. External ABI
-calls use scalars and slices. Use a scratch join for private routines,
-owner internals, sums and records with noninteger fields that must cross
-a file boundary. Order dependencies once, types once, then requested
-groups in TSV order, then test entry. Strip resolved sibling imports
-only in that join. A group can give a sources.order with paths from its
-directory in build order. Keep dependency types in their own unchanged
-vendor files. No whole-crate join is needed for ordinary record imports.
+`from "types.lsrk" import SesAsked`. With compiler update 4, every one
+of the 49 published records can travel by value across native and
+wasm32 module calls. The generated Rust interface borrows 27 of the
+arguments and takes 22 by value. Follow the generated signature for
+each type. A group can import the same type as its caller. The test
+in oracle/records.py constructs every field, relays the whole record
+through another file and checks every returned field on each target.
+No shared record requires a source join. Keep the published layouts.
+
+## Joined build
+
+Use `./check.sh joined` at this level for the record experiment and
+the linked session library on both targets. Root `./check.sh` also
+runs each landed group check in TSV order, continuing after a failure.
+The coverage row stays in its group. The root index summarizes it.
+A writer can publish `sources.order` listing its implementation files
+relative to its directory, one per line in dependency order. Otherwise
+the lead uses the top-level K files in name order. Keep tests in
+oracle/. Put named public imports first in each file and use a single
+unchanged copy of any dependency. The build stages dependencies and
+types before group code, then emits the combined root module. Repeated
+imports from the same provider are coalesced. Resolve sibling and
+vendor paths relative to the importing file. Nested providers are
+copied recursively into scratch with file-local imports. A conflicting
+provider with the same basename fails the build. Imports of another
+file in the same sources.order and cross-group imports resolved in the
+root module are omitted there. Only private helpers,
+private sums, owners and compound records used outside their defining
+file still need a local join. Such a join belongs to its writer. If
+a provider requires an unusual assembly step, document its files and
+order in NOTES.md for the lead. Send any request to change a shared
+type under `## For the lead` there and wait for LEAD-NOTES.md.
 
 Public descriptors are projections. Tag numbers follow the corresponding
 Rust enum in declaration order from zero. Payloads are local u32 pool

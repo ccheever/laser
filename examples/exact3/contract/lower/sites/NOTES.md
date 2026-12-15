@@ -22,9 +22,7 @@ capacity. The ordinal is relative to the zipped bindings and origins.
 The selection program issues the next builder request. The caller
 restores each lexical scope before advancing the completed count.
 
-Audit R6 found copies of all three group paths in the parent coverage.csv
-at 9a723f226. Please remove selection.rs, sites.rs and sites/region_tests.rs
-from the lead inventory and use this group's three rows exactly once.
+R6 is resolved. The parent inventory now uses these group rows once.
 The physical counts are 648, 483 and 194. The check stores fresh evidence
 in scratch. It also creates evidence.json when absent in your staging tree.
 
@@ -36,3 +34,10 @@ producer and 2 for an invalid range. The existing job and record layouts
 are unchanged. Both sources still use producer responses from external
 syntax, kernel, Plan and lowering APIs in the hosted test. No package
 or kernel traversal is claimed for this group.
+
+Supplied parents are rebased even if they point beyond the supplied
+slice. For a present input equal to CL_NONE use cl_sites_parent_fits
+before encoding. Preserve optional presence when decoding the sum.
+cl_sites_record_bindings keeps its ABI. It now allocates a private
+index inside K for the duration of a call. No shared layout change.
+The Wasm host must refresh JS memory views after an arena can grow.

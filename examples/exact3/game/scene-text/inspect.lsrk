@@ -1,0 +1,19 @@
+// A refused projection uses its original spelling, never partial checked bytes.
+@export_abi
+pub fn st_canonical(bytes, raw: Slice[u8], ok: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if ok: return base_hex(s: bytes, edit dst:)
+	if base_validate(raw)!=as_u64(raw.len): return -2
+	var n: u32=0
+	if not st_emit(edit dst:, edit n:, s: b"invalid:"): return -1
+	if not st_emit(edit dst:, edit n:, s: raw): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn st_field_start(path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let first=st_step(path:, start: 0)
+	if first==path.len: return first
+	let key=st_step(path:, start: first+1)
+	if key==path.len: return key
+	return key+1

@@ -261,7 +261,7 @@ fn commands() {
         } else {
             1
         };
-        println!("extent {node} {} {code}", d.numeric_kind(node).unwrap_or(0));
+        println!("extent {node} {} {code} {}", d.numeric_kind(node).unwrap_or(0), hex(e.as_bytes()));
     }
     let mut numeric = Vec::new();
     for count in 0..=2 {

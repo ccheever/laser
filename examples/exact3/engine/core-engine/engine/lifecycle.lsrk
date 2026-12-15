@@ -149,3 +149,22 @@ fn ce_lifecycle_drain(q: Slice[u64], scoped: bool, token: u32, pending: u64, edi
 	if q[2]!=0: return 1
 	if scoped: return 2
 	return 0
+
+// Requests in order: run, sync, resize, recorded resize, insets,
+// sample, open, work, calls, live clock, arm, reply, wake, held,
+// cancellations and deadline query. A passive deadline read and
+// cancellation drain remain available while suspended.
+@export_abi
+fn ce_lifecycle_request(q: Slice[u64], op: u32) -> u32:
+	if not ce_life_valid(q) or op>15: return 0
+	if q[0]==0 or op>=14:
+		if op==0: return 1 // one publisher step
+		if op<=5: return 2 // drain, then drive
+		if op==13: return 10 // completions released
+		return 3 // forward without draining
+	if op<=5 or op==9: return 4 // suspended verdict
+	if op==6: return 5 // launch refusal
+	if op==7 or op==8: return 6 // no work or calls
+	if op==10: return 7 // no arm
+	if op==13: return 9 // hold completions
+	return 8 // session check and refusal journal

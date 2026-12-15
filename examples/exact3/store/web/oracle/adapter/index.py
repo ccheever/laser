@@ -95,3 +95,7 @@ def change_run(src,forward,replace):
     path.write_text(text)
     from adapter.pointers import change_levels
     change_levels(path,forward)
+    from adapter.cursor import cursors
+    cursors(src,forward,replace)
+    from adapter.run_block import change_blocks
+    change_blocks(src,forward,replace)

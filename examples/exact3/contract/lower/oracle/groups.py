@@ -161,8 +161,14 @@ def check(run,work,laser):
         cmd=['bash','check.sh']
         if 'LANE_ROOT' in os.environ:
             cmd=['bash','-c','source "$LANE_ROOT/lane-env.sh" && exec bash ./check.sh']
-        p=run(*cmd, cwd=folder, log='group_'+folder.name,success=False)
-        results[folder.name]=dict(command=folder.name+'/check.sh',status=p.returncode)
+        # These groups link their standalone probes with rustc -C lto=thin.
+        # Their release dependencies must retain LLVM bitcode as well.
+        profile=[]
+        if folder.name in ('term','params'):
+            profile=['env','CARGO_PROFILE_RELEASE_LTO=thin']
+        p=run(*profile,*cmd, cwd=folder, log='group_'+folder.name,success=False)
+        command=' '.join([*profile,folder.name+'/check.sh'])
+        results[folder.name]=dict(command=command,status=p.returncode)
         if not p.returncode:
             if folder.name in outputs:
                 report=target_report(output,previous,laser,folder)

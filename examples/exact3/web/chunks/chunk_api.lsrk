@@ -1,0 +1,37 @@
+const WEB_CONTEXT: Slice[u8]=b"$c"
+const WEB_HOIST_THRESHOLD_BYTES: u64=4096
+const WEB_MAX_BODY_SPAN_RATIO_PERCENT: u64=225
+const WEB_MAX_SPECIALIZED_BODY_BYTES: u64=512
+
+// Return the floored percentage or -4 for a domain error. The four words
+// then hold WebChunkRatchetError in declaration order.
+@export_abi
+pub fn web_check_chunk_ratchets(chunk: u64, nested: Slice[u8], sizes: Slice[u64], edit error: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	certify no_alloc
+	if nested.len!=sizes.len: return -3
+	if error.len<4: return -1
+	var total: u64=0
+	for i in 0..<nested.len:
+		if nested[i]>1: return -3
+		if nested[i]==0: continue
+		let span=WebFunctionSpan(nested: nested[i], bytes: sizes[i])
+		if span.bytes>=WEB_HOIST_THRESHOLD_BYTES:
+			return web_chunks_failure(edit error:, row: WebChunkRatchetError(tag: 0, bytes: span.bytes, chunk_bytes: 0, limit: WEB_HOIST_THRESHOLD_BYTES))
+		total+=span.bytes
+	// At most u32::MAX spans of 4095 bytes each. Even the scaled sum
+	// fits u64. Divide the left side upwards to avoid scaling chunk.
+	var denom=chunk
+	if denom==0: denom=1
+	let lhs=total*100
+	let limit=WEB_MAX_BODY_SPAN_RATIO_PERCENT
+	if (lhs+limit-1)/limit>denom:
+		return web_chunks_failure(edit error:, row: WebChunkRatchetError(tag: 1, bytes: total, chunk_bytes: chunk, limit: limit))
+	return as_i64(lhs/denom)
+
+fn web_chunks_failure(edit error: Slice[u64], row: WebChunkRatchetError) -> i64:
+	error[0]=as_u64(row.tag)
+	error[1]=row.bytes
+	error[2]=row.chunk_bytes
+	error[3]=row.limit
+	return -4

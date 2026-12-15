@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
+export TMPDIR="$CARGO_TARGET_DIR/web-edits"
+mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
+# Apple ld understands current Xcode SDK stubs.
+if [[ $(uname -s) == Darwin ]]; then export CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld; fi
+exec python3 -B oracle/check.py "$@"

@@ -1,0 +1,36 @@
+fn tui_serve_text(kind: u32,raw: Slice[u8],n: u32,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 96]=fixed_new()
+	if tui_serve_name(kind:,raw:,edit dst: dst.as_mut_slice().take_mut(want.len))!=n: return false
+	if not dst.as_slice().eq_at(0,want): return false
+	if want.len==0: return true
+	return tui_serve_name(kind:,raw:,edit dst: dst.as_mut_slice().take_mut(want.len-1))==0xffffffff
+
+fn tui_serve_request(up: bool,flags: u32,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 96]=fixed_new()
+	let n=tui_serve_admit(upgrade: up,flags:,edit dst: dst.as_mut_slice().take_mut(want.len))
+	return n==want.len and dst.as_slice().eq_at(0,want)
+
+fn tui_serve_queue(edit s: Slice[u64],op: u32,amount,limit: u64,status: u32,used,len,notified,held: u64) -> bool:
+	let n=tui_serve_step(edit s:,op:,amount:,limit:)
+	return n==status and s[0]==used and s[1]==len and s[2]==notified and s[3]==held
+
+pub fn test_tui_serve_loans() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if tui_serve_name(kind: 3,raw: b"one",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_serve_step(edit s: s.as_mut_slice().take_mut(3),op: 2,amount: 0,limit: 0)!=0xffffffff: return false
+	if tui_serve_step(edit s: s.as_mut_slice(),op: 5,amount: 0,limit: 0)!=0xffffffff: return false
+	s[1]=1
+	if tui_serve_step(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 0)!=0xffffffff: return false
+	s[1]=0
+	s[2]=2
+	if tui_serve_step(edit s: s.as_mut_slice(),op: 3,amount: 0,limit: 0)!=0xffffffff: return false
+	s[2]=0
+	s[3]=1
+	if tui_serve_step(edit s: s.as_mut_slice(),op: 1,amount: 0,limit: 0)!=0xffffffff: return false
+	s[0]=1
+	if tui_serve_step(edit s: s.as_mut_slice(),op: 0,amount: 0,limit: 0)!=0xffffffff: return false
+	return tui_serve_step(edit s: s.as_mut_slice(),op: 2,amount: 1,limit: 0)==0

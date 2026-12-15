@@ -1,0 +1,16 @@
+// The first three words track output bytes, charged nodes and stack
+// top. Frames store type, input, path pair, phase, index, count, result
+// start, field cursor, active variant, variant range, rule and list cursor.
+fn ct_dt_push(t,i,kind,index,rule: u32,edit h: Slice[u32]) -> u64:
+	var f: u32=3
+	if h[2]!=0: f=h[2]+14
+	if f+14>h.len: return 0xffffffffffffffff
+	h[2]=f
+	for j in 0..<14: h[f+j]=0
+	h[f]=t
+	h[f+1]=i
+	h[f+2]=kind
+	h[f+3]=index
+	h[f+7]=h[0]
+	h[f+12]=rule
+	return 0

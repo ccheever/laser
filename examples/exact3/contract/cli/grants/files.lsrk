@@ -1,0 +1,138 @@
+// Sort stable file IDs by Path components. Every path has a common root
+// followed by directory entry names. At the first differing byte a slash
+// ends the shorter component before any other possible Unix name byte.
+fn cli_file_less(data: Slice[u8], paths: Slice[u32], a, b: u32) -> bool:
+	facets no_gc, fuel
+	let left=data.tail(paths[a*2]).take(paths[a*2+1])
+	let right=data.tail(paths[b*2]).take(paths[b*2+1])
+	for i in 0..<left.len:
+		if i>=right.len: return false
+		if left[i]==right[i]: continue
+		if left[i]==47: return true
+		if right[i]==47: return false
+		return left[i]<right[i]
+	return left.len<right.len
+
+fn cli_file_sift(data: Slice[u8], paths: Slice[u32], start, count: u32, edit ids: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var i=start
+	while i<count/2:
+		var j=i*2+1
+		if j+1<count and cli_file_less(data:, paths:, a: ids[j], b: ids[j+1]): j+=1
+		if not cli_file_less(data:, paths:, a: ids[i], b: ids[j]): break
+		let prev=ids[i]
+		ids[i]=ids[j]
+		ids[j]=prev
+		i=j
+	return true
+
+@export_abi
+pub fn cli_grant_order(data: Slice[u8], paths: Slice[u32], edit ids: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let n=paths.len/2
+	if ids.len<n: return -1
+	for j in 0..<n:
+		let at=paths[j*2]
+		if at>data.len or data.len-at<paths[j*2+1]: return -2
+		ids[j]=j
+	var i=n/2
+	while i>0:
+		i-=1
+		if not cli_file_sift(data:, paths:, start: i, count: n, edit ids:): return -2
+	i=n
+	while i>1:
+		i-=1
+		let prev=ids[0]
+		ids[0]=ids[i]
+		ids[i]=prev
+		if not cli_file_sift(data:, paths:, start: 0, count: i, edit ids:): return -2
+	return as_i64(n)
+
+fn cli_omit(name: Slice[u8]) -> bool:
+	if name.len==12 and name.eq_at(0,b"node_modules"): return true
+	if name.len==6 and (name.eq_at(0,b"target") or name.eq_at(0,b"assets")): return true
+	if name.len==4 and name.eq_at(0,b"dist"): return true
+	return name.len==7 and name.eq_at(0,b"strings")
+
+fn cli_ts(name: Slice[u8]) -> bool:
+	return name.len>=3 and name.eq_at(name.len-3,b".ts")
+
+fn cli_request(code: u32, edit state: Slice[u32]) -> i32:
+	state[0]=code
+	return as_i32(code)
+
+// state = action, depth, has use, search imports, next, file ID,
+// child kind, child file ID, child line, TypeScript.
+// Status 0 means no or unavailable. For next-entry only, 2 skips an
+// unreadable entry. A missing source cancels the entire diagnostic set.
+@export_abi
+pub fn cli_grants_check(kept: bool, status: u64, name, data: Slice[u8], paths, ids: Slice[u32], edit state: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if state.len<10: return -1
+	let action=state[0]
+	if action==0:
+		if kept: return cli_request(code: 1, edit state:)
+		return cli_request(code: 5, edit state:)
+	if action==1:
+		if status!=0: return cli_request(code: 3, edit state:)
+		return cli_request(code: 2, edit state:)
+	if action==2:
+		if status==0: return 0
+		return cli_request(code: 4, edit state:)
+	if action==5:
+		if status==0: return 0
+		return cli_request(code: 6, edit state:)
+	if action==6:
+		state[2]=as_u32(status)
+		return cli_request(code: 7, edit state:)
+	if action==7:
+		if status==0 and state[2]==0: return 0
+		state[3]=as_u32(status)
+		return cli_request(code: 8, edit state:)
+	if action==8 or action==11 or action==12:
+		return cli_request(code: 9, edit state:)
+	if action==9:
+		if status==0:
+			if state[1]==0: return cli_request(code: 13, edit state:)
+			state[1]-=1
+			return cli_request(code: 12, edit state:)
+		if status==2 or name.len==0 or name[0]==46: return 9
+		return cli_request(code: 10, edit state:)
+	if action==10:
+		if status!=0:
+			if state[1]<6 and not cli_omit(name):
+				state[1]+=1
+				return cli_request(code: 8, edit state:)
+		else:
+			let ts=cli_ts(name) and not (name.len>=5 and name.eq_at(name.len-5,b".d.ts"))
+			if ts or (name.len>=3 and name.eq_at(name.len-3,b".rs")):
+				return cli_request(code: 11, edit state:)
+		return cli_request(code: 9, edit state:)
+	if action==16:
+		state[9]=as_u32(status)
+		return cli_request(code: 17, edit state:)
+	if action==15 and status==0: return 0
+	if action!=13 and action!=14 and action!=15: return -2
+	if action==14 and status!=0:
+		state[6]=as_u32(status)+2
+		state[7]=state[5]
+		state[8]=as_u32(status>>32)
+		state[3]=0
+		state[4]=0
+	if state[3]!=0:
+		while state[4]<ids.len:
+			let id=ids[state[4]]
+			state[4]+=1
+			if cli_ts(data.tail(paths[id*2]).take(paths[id*2+1])):
+				state[5]=id
+				return cli_request(code: 14, edit state:)
+		state[3]=0
+		state[4]=0
+	if state[6]==0 and state[2]==0: return 0
+	if state[4]==ids.len: return cli_request(code: 16, edit state:)
+	let id=ids[state[4]]
+	state[4]+=1
+	state[5]=id
+	state[9]=0
+	if cli_ts(data.tail(paths[id*2]).take(paths[id*2+1])): state[9]=1
+	return cli_request(code: 15, edit state:)

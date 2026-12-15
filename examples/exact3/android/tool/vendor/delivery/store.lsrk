@@ -1,0 +1,139 @@
+// Stage and activate use independent continuations. A command borrows the
+// indicated handle until the matching completion arrives. Closing the job
+// releases all remaining handles. The host never chooses the next command.
+const DEL_SUCCESS: u32=100
+const DEL_FAILURE: u32=101
+const DEL_STALE: u32=102
+const DEL_STALE_TRUST: u32=103
+const DEL_RECORD: u32=104
+const DEL_MISSING: u32=105
+const DEL_BAD_REPLY: u32=106
+
+fn del_next(edit job: Slice[u64], op: u32) -> u32:
+  facets no_gc
+  job[0]=as_u64(op)
+  return op
+
+// job = request, existing release, repair count, cursor, epoch, selection.
+// Root verification completion has a prefix bit even on failure. Persisting
+// a verified prefix can itself fail. Never proceed to targets on that path.
+@export_abi
+pub fn del_stage(edit job: Slice[u64],done: u32,failed: bool,a,b: u64) -> u32:
+  facets no_gc
+  if job.len!=6 or job[0]!=as_u64(done) or done>40: return DEL_BAD_REPLY
+  if failed:
+    if done==6 and a==1: return del_next(edit job:,op: 7)
+    return del_next(edit job:,op: DEL_FAILURE)
+  var next=done+1
+  if done==6:
+    next=9
+    if a==1: next=8
+  if done==7: next=DEL_FAILURE
+  if done==15:
+    job[1]=a
+    if a==0: next=23
+  if done==19:
+    job[3]=0
+    if a==0: next=24
+  if done==20:
+    job[3]+=1
+    if a==0: job[2]+=1
+    if job[3]<b: next=20
+    if job[3]==b and job[2]==0: next=24
+  if done==21: job[3]=0
+  if done==22:
+    job[3]+=1
+    next=24
+    if job[3]<job[2]: next=22
+  if done==24: job[5]=a
+  if done==25 and job[5]!=0:
+    next=27
+    if job[1]==0: next=DEL_STALE
+  if done==28 and (a==0 or b==0): next=DEL_STALE
+  if done==29 and a==0: next=DEL_STALE_TRUST
+  if done==30:
+    var epoch=a
+    if b>epoch: epoch=b
+    if epoch==18446744073709551615: return del_next(edit job:,op: DEL_RECORD)
+    job[4]=epoch+1
+    job[3]=0
+    if job[1]==0: next=33
+    if job[1]!=0 and job[2]==0: next=39
+  if done==31:
+    job[3]+=1
+    if job[3]<job[2]: next=31
+  if done==32: next=39
+  if done==35 and a!=0: next=DEL_STALE
+  if done==40: next=DEL_SUCCESS
+  return del_next(edit job:,op: next)
+
+// Activation samples the wall clock only after both candidate and fallback
+// are verified. The repair branch consumes an epoch without a new launch.
+@export_abi
+pub fn del_activate(edit job: Slice[u64],done: u32,failed: bool,a,b: u64) -> u32:
+  facets no_gc
+  if job.len!=6 or job[0]!=as_u64(done) or done>26: return DEL_BAD_REPLY
+  if failed: return del_next(edit job:,op: DEL_FAILURE)
+  var next=done+1
+  if done==3:
+    if a==0: next=DEL_STALE
+    job[1]=b
+  if done==4 and a==0:
+    next=DEL_STALE
+    if job[1]!=0: next=DEL_SUCCESS
+  if done==11:
+    if job[1]!=0: next=13
+    if a!=0: next=DEL_MISSING
+  if done==14 and (a==0 or b==0): next=DEL_STALE
+  if done==15 and a==0: next=DEL_STALE
+  if done==16 and a!=b: next=DEL_STALE_TRUST
+  if done==17 and a==0: next=19
+  if done==21 and a!=0: next=23
+  if done==23:
+    if job[1]!=0: next=25
+    if a==0 or b==0: next=DEL_STALE_TRUST
+  if done==25: next=26
+  if done==26: next=DEL_SUCCESS
+  return del_next(edit job:,op: next)
+
+@export_abi
+pub fn del_stage_trust(owner: bool,digest: bool,root,boot_root,embedded_root,floor,boot_floor,active,time,boot_time,embedded_time: u64) -> u32:
+  facets no_gc
+  if not owner: return 1
+  if not digest or root<boot_root or root<embedded_root: return 2
+  if floor<boot_floor or floor<active: return 2
+  if time<boot_time or time<embedded_time: return 2
+  return 0
+
+// Commit staging trust only inside the same transaction that observed
+// the previous state. 1 lock, 2 boot, 3 read trust, 4 accept, 5 success,
+// 6 stale trust, 7 I/O or verification failure.
+@export_abi
+pub fn del_commit_trust(done: u32,failed,same: bool) -> u32:
+  facets no_gc
+  if failed: return 7
+  if done==3 and not same: return 6
+  return done+1
+
+// Blob integrity refusals make an installed blob eligible for repair.
+// An I/O error is never evidence that a replacement is needed.
+@export_abi
+pub fn del_presence(done,status: u32) -> u32:
+  facets no_gc
+  if done==0: return 1
+  if status==1: return 4
+  if status!=0: return 5
+  return done+1
+
+@export_abi
+pub fn del_stage_visible(present: bool,epoch,installed: u64) -> bool:
+  facets no_gc
+  return present and epoch!=installed
+
+// Status 1 short/long, 2 wrong hash, 3 other. Receipt kind chooses
+// whether to expose the failure as a compatibility or manifest error.
+@export_abi
+pub fn del_receipt_error(compat: bool,status: u32) -> u32:
+  facets no_gc
+  if compat and (status==1 or status==2): return 4
+  return status

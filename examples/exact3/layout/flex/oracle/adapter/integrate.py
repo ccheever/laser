@@ -1,6 +1,7 @@
 """Use only the generated ABI outside the original safe Rust crate."""
 from pathlib import Path
 import shutil
+import hashlib
 from workspace import FLEX, HERE, OUT, RUST, mirror, run, suite, snapshot
 
 
@@ -55,6 +56,11 @@ def prepare(name="integrated", abi="geoabi"):
     prefix = "" if name == "integrated" else name + "-"
     native = binding(OUT / (prefix + "native"), source=source, name=name)
     wasm = binding(OUT / (prefix + "wasm"), "wasm32-unknown-unknown", source=source)
+    # Make the native binding part of the Cargo input even when the
+    # --extern path is stable. Keep both test and benchmark arms fresh.
+    stamp = hashlib.sha256((OUT / (prefix + "native") / "libflex_k.rlib").read_bytes()).hexdigest()
+    with (src / "lib.rs").open("a") as stream:
+        stream.write("\n// flex_k native library " + stamp + "\n")
     key = "CARGO_TARGET_" + host.upper().replace("-", "_") + "_RUSTFLAGS"
     return work, {key: native, "RUSTDOCFLAGS": native,
                   "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS": wasm}
