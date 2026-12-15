@@ -2,12 +2,12 @@
 
 ## What ran
 
-The [replay](evidence.json) uses 54 Rust-generated cases and 35 K tests.
+The [replay](evidence.json) uses 56 Rust-generated cases and 45 K tests.
 It compares ask and answer bytes, failure categories, plan listings,
 source selection and framed SHA. Private tests cover the queue, recorder
 slots, stop and retry, manifest projection, sorted and FIFO path order,
 symlink cycles, process termination and Cargo output selection. All
-89 ran on optimized native, ASan/UBSan, Pilot and Wasm. Lean approved
+101 ran on optimized native, ASan/UBSan, Pilot and Wasm. Lean approved
 2,420 sites and left 1,109 residual sites per target. Residual checks
 remain in the build.
 
@@ -69,7 +69,10 @@ later records file adds only the unused NumSegment record. The local
 merge at a4758abd supplied the ABI codec.
 The plan/values bridge, session owner and formatting code need a native
 Arena. value.lsrk is the local portable reader and renderer. The data
-seam port has no untyped plan value renderer yet. The shared TOML reader and position code are vendored unchanged from
+seam port at 57ddbe47c now calls plan_untyped_json via seam_lib_untyped.
+Its slots, cells and destination use Arena. The portable replay still
+needs the bounded reader because the Wasm target lacks LaserArena.
+The helper also merges invalid input and a short output into SEAM_NONE. The shared TOML reader and position code are vendored unchanged from
 base/toml. cargo.lsrk consumes events and manifest.lsrk writes patches. Native
 integer record imports cannot move callback payloads or borrowed views
 and do not remove the joined build for both targets.
@@ -92,8 +95,8 @@ are [equivalent](mutation-survivors.tsv). The others led to tests
 including worker liveness, full buffers, wrong JSON tags, Cargo
 scope filtering and short directory stacks. Discovery-time line
 numbers may precede edits. These counts describe the discovery runs.
-All 102 directed mutations of the final join failed at least one of the
-89 tests. The full runner rejects compiler failures as evidence of a kill.
+All 115 directed mutations of the final join failed at least one of the
+101 tests. The full runner rejects compiler failures as evidence of a kill.
 
 ## Failures and baseline
 
@@ -125,3 +128,27 @@ empty strings and a one-field record. K tests separate the 64 MiB count
 limit from remaining input length. They cover saturating pixel rounding,
 missing piped stdout and the precedence of missing surface, invalid
 arguments and arity even with a name count above u32.
+
+The pinned baseline ran 75 tests on each arm. An archive at 5801c643d
+passed 89 per arm, 102 directed edits and all 34 Rust tests, with
+38 distinct successful native entry points including the two ABI
+codecs. ec_frame calls ec_alpha and ec_pixel, ec_walk calls ec_entry
+and ec_follow, and ec_cargo calls ec_manifest. The ec_stderr diagnostic
+has K replay only.
+
+A second [discovery pass](oracle/km/audit) used the nine implementation
+files at 47f64fcd2 with `kmutate FILE.lsrk --root . --run 'python3 oracle/mutate.py --wasm'`.
+Each copy joined its tests and committed vectors and ran development
+Wasm with Lean and Node. Of 353 trials, 334 were refused, none timed out
+and seven are [equivalent](mutation-survivors.tsv). Twelve led to
+directed regressions for the integer writer, manifest precedence, root
+and inline tables, absent fields, tuple width and stream progress. The
+suite also mutates the negative integer threshold. A reserved test
+binding named out initially failed to parse and became decoded_text.
+
+A list of two minimum subnormals with opposite signs has 23 input
+bytes and 656 JSON bytes. The old adapter reserved only 568. On a short
+output the new adapter grows a checked loan and calls K again. The
+regression compares the entire listing with Rust. The positive and
+negative integer thresholds also have short-buffer probes because
+the two formatting paths produce the same complete decimal string.

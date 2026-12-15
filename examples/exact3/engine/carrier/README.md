@@ -65,9 +65,9 @@ Integration covers exact-engine-carrier, Caltrain, both ignored cold
 builds and the drawing configuration. It reruns the vector generator
 against K. Cargo uses its own carrier subdirectory under the target.
 
-The 1,083 implementation lines exclude 5,614 vendored K lines, 1,251
-adapter and installer lines, 536 harness and driver lines, 448 K helper
-and test lines, 118 vector lines, 102 directed edits and the four-line
+The 1,083 implementation lines exclude 5,614 vendored K lines, 1,259
+adapter and installer lines, 544 harness and driver lines, 565 K helper
+and test lines, 122 vector lines, 115 directed edits and the four-line
 shell wrapper. Original Rust retained by the installer receives no K credit.
 
 NaN results are compared by class. Other floating results use exact
