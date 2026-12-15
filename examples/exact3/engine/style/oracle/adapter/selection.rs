@@ -7,7 +7,7 @@ pub(super) fn resolve(
     table: &SelectionTable,
 ) -> Result<Option<SelectedDeclaration>, String> {
     let t = &table.2;
-    let mut state = [0; 8];
+    let mut state = [0; 9];
     let step =
         |s: &mut [u32], event, number| ffi::es_select(&t.buf, &t.t, key, s, event, number).unwrap();
     if step(&mut state, 10, 0.0) == 10 {
@@ -33,7 +33,6 @@ pub(super) fn resolve(
                     offset: state[5],
                     len: state[6],
                 };
-                let name = state[7];
                 let value = snapshot.eval_at(node, &program, code)?;
                 let event = match value {
                     Value::Option(None) => 0,
@@ -42,20 +41,24 @@ pub(super) fn resolve(
                     Value::Bool(true) => 3,
                     _ => 4,
                 };
-                let next = step(&mut state, event, value.as_number().unwrap_or_default());
-                if action == 2 && next != 8 {
-                    let reads = SelectionTable::selection_reads(&program, code)?;
-                    let value = value.as_bool().unwrap();
-                    inputs.push(match name {
-                        0 => SelectionInput::Condition { value, reads },
-                        _ => SelectionInput::State {
-                            name: t.string(name),
-                            value,
-                            reads,
-                        },
-                    });
-                }
-                action = next;
+                action = step(&mut state, event, value.as_number().unwrap_or_default());
+            }
+            13..=16 => {
+                let code = Code {
+                    offset: state[5],
+                    len: state[6],
+                };
+                let reads = SelectionTable::selection_reads(&program, code)?;
+                let value = matches!(action, 14 | 16);
+                inputs.push(match action {
+                    13 | 14 => SelectionInput::Condition { value, reads },
+                    _ => SelectionInput::State {
+                        name: t.string(state[7]),
+                        value,
+                        reads,
+                    },
+                });
+                action = step(&mut state, 13, 0.0);
             }
             3 => return Err("invalid winning declaration; rebuild development sites".into()),
             4 => return Err("missing declaration guards; rebuild development sites".into()),

@@ -18,3 +18,16 @@ if state==9 or state==10 => if state==9 or state==12
 CARGO_BUILD_JOBS => CARGO_BUILD_FAKE
 span[0]=j => span[0]=j+1
 state[8]+=8 => state[8]+=7
+if cmp<0: lo=mid+1 => if cmp>0: lo=mid+1
+if cycle: return 0 => if cycle: return 4
+if lines==20: break => if lines==19: break
+if patches: return STYLE_BAD => if not patches: return STYLE_BAD
+if section!=1: continue => if section==1: continue
+if mode==2 and section!=6 => if mode==2 and section==6
+ids[i+1]=ids[n] => ids[i+1]=key
+b: surface)==0: hit=i => b: surface)==0: return i
+if stage<=2 and not success => if stage<2 and not success
+if not drawing: n+=2 => if not drawing: n+=1
+if error==1 or error==2 => if error==1 and error==2
+BadCount( => BadLength(
+i: width)!=0 => i: width)==0

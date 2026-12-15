@@ -99,17 +99,26 @@ fn ec_natural(b: Slice[u8], t: Slice[u32], a: u32, edit n: Slice[u64]) -> bool:
 	if a==0: return false
 	return base_integer(s: b.tail(t[a]).take(t[a+1]-t[a]), is_signed: false, edit dst: n)==0
 
+// Structs accept either a named map or the declaration-order tuple.
+fn ec_field(b: Slice[u8], t: Slice[u32], a, slot, width: u32, key: Slice[u8]) -> u32:
+	if a==0: return 0
+	if b[t[a]]!=91: return ec_get(b:, t:, a:, key:)
+	if style_nth(t:, a:, i: width)!=0: return 0
+	return style_nth(t:, a:, i: slot)
+
 // Validate the typed envelope in scratch, then expose key and lengths.
 // Status 1 call, 2 success, 3..5 failure, 6 foreign Reply.
 @export_abi
 fn ec_unpack(s: Slice[u8], reply: bool, edit b: Slice[u8], edit t: Slice[u32], edit text: Slice[u8], edit bytes: Slice[u8], edit meta: Slice[u64]) -> u32:
 	if meta.len<3 or style_parse(s:, edit buf: b, edit t: t)==0: return 0
-	let key=ec_get(b:, t:, a: 4, key: b"key")
+	var width: u32=3
+	if reply: width=2
+	let key=ec_field(b:, t:, a: 4, slot: 0, width: width, key: b"key")
 	if not ec_natural(b:, t:, a: key, edit n: meta): return 0
 	var data: u32=0
 	var result: u32=1
 	if reply:
-		let r=ec_get(b:, t:, a: 4, key: b"reply")
+		let r=ec_field(b:, t:, a: 4, slot: 1, width: width, key: b"reply")
 		if r==0: return 0
 		let called=ec_get(b:, t:, a: r, key: b"Called")
 		if called==0: return 6
@@ -118,8 +127,8 @@ fn ec_unpack(s: Slice[u8], reply: bool, edit b: Slice[u8], edit t: Slice[u32], e
 		if data==0:
 			let err=ec_get(b:, t:, a: called, key: b"Err")
 			if err==0 or err!=called+8 or t[called+2]!=t[err+2]: return 0
-			let kind=ec_get(b:, t:, a: err, key: b"kind")
-			let message=ec_get(b:, t:, a: err, key: b"message")
+			let kind=ec_field(b:, t:, a: err, slot: 0, width: 2, key: b"kind")
+			let message=ec_field(b:, t:, a: err, slot: 1, width: 2, key: b"message")
 			let len=ec_unquote(b:, t:, a: message, edit dst: text)
 			if len==STYLE_BAD: return 0
 			meta[1]=as_u64(len)
@@ -130,11 +139,11 @@ fn ec_unpack(s: Slice[u8], reply: bool, edit b: Slice[u8], edit t: Slice[u32], e
 		if data!=called+8 or t[called+2]!=t[data+2]: return 0
 		result=2
 	else:
-		let src=ec_get(b:, t:, a: 4, key: b"source")
+		let src=ec_field(b:, t:, a: 4, slot: 1, width: width, key: b"source")
 		let len=ec_unquote(b:, t:, a: src, edit dst: text)
 		if len==STYLE_BAD: return 0
 		meta[1]=as_u64(len)
-		data=ec_get(b:, t:, a: 4, key: b"args")
+		data=ec_field(b:, t:, a: 4, slot: 2, width: width, key: b"args")
 	if data==0 or b[t[data]]!=91: return 0
 	var j=data+4
 	var count: u32=0

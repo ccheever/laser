@@ -10,12 +10,12 @@
         "laser build --release --lean --target=wasm32"
       ],
       "native64": {
-        "approved": 919,
-        "residual": 682
+        "approved": 929,
+        "residual": 697
       },
       "wasm32": {
-        "approved": 919,
-        "residual": 682
+        "approved": 929,
+        "residual": 697
       }
     },
     "2": {
@@ -25,14 +25,14 @@
         "node oracle/wasm.js replay.wasm",
         "laser test mutant.lsrk --target=native64 --json"
       ],
-      "tests": 43,
+      "tests": 50,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 43,
-      "mutations": 20
+      "wasm": 50,
+      "mutations": 25
     },
     "3": {
       "suites": {

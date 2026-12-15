@@ -88,22 +88,10 @@ impl<D: DataSource> Adapter<D> {
 }
 pub fn args_json(args: &[u8]) -> String {
     let mut dst = vec![0; args.len() * 8 + 384];
-    let mut m = [0; 4];
-    let error = match ffi::ec_args(args, true, &mut dst, &mut m).unwrap() {
-        0 => {
-            dst.truncate(m[0] as usize);
-            return String::from_utf8(dst).unwrap();
-        }
-        1 => "ValueTooDeep".into(),
-        2 => format!("Truncated {{ needed: {}, available: {} }}", m[2], m[3]),
-        3 => "NonFiniteValue".into(),
-        4 => format!("BadCount({})", m[2]),
-        5 => "BadUtf8".into(),
-        6 => format!("UnknownValueTag({})", m[2]),
-        7 => format!("TrailingBytes({})", m[2]),
-        _ => panic!("short output loan"),
-    };
-    format!("(not a value: {error})")
+    let n = ffi::ec_listing(args, &mut dst).unwrap();
+    assert_ne!(n, u32::MAX);
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
 }
 
 pub fn serve<D: DataSource>(data: D) {
