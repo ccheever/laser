@@ -8,7 +8,7 @@ Rust supplies the public const builders, random calls, error delivery, pose colu
 
 Run `./check.sh` here after sourcing the lane environment. It builds the pinned original Cargo package offline, regenerates Rust vectors, verifies the joined K modules with Lean for native64 and wasm32, runs three-arm replay, checks Wasm in Node, tests every mutation and installs a fresh source overlay in scratch. The Rust test files are compared to the pin. Run `./check.sh bench` for 11 paired optimized samples and combined process RSS. The scripts use the installed macOS 26.5 SDK and APFS cloning.
 
-The oracle and check driver contain 362 physical lines and the adapter contains 245. These counts exclude generated vectors, bindings, mutation data, measurements and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json) and [research](research.md).
+The oracle and check driver contain 428 physical lines and the adapter contains 245. These counts exclude generated vectors, bindings, mutation data, measurements and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json) and [research](research.md).
 
 ## Interface
 
@@ -55,3 +55,7 @@ The last column describes the owner. An entry marked host remains in the origina
 | school · `school_each` | `st_school_k + st_selection + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
 | school · `school_each_buffered` | `st_school_k + st_selection + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
 | school · `school_each_counted` | `st_school_k + st_selection + st_neighbour + st_school_direction` | K owns reduction. Rust retains spatial and pose storage |
+
+## Delivery wire format
+
+`st_receipt` writes tagged arguments into a caller-owned byte slice. The input is a preorder sequence with a root marker, five-byte codes, nested markers, eight-byte numeric slots and length-prefixed text. Text passes through the vendored data UTF-8 check. A return of u32::MAX discards the unpublished bytes. This writer has direct differential evidence. The overlay retains Rust panic payloads and caller tracking.

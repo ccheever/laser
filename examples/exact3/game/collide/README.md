@@ -8,7 +8,7 @@ Rust still owns game registration, World and View storage, mark enumeration, res
 
 Run `./check.sh` here after sourcing the lane environment. It builds the pinned original Cargo package offline, regenerates Rust vectors, verifies the joined K modules with Lean for native64 and wasm32, runs three-arm replay, checks Wasm in Node, tests every mutation and installs a fresh source overlay in scratch. The Rust test files are compared to the pin. Run `./check.sh bench` for 11 paired optimized samples and combined process RSS. The scripts use the installed macOS 26.5 SDK and APFS cloning.
 
-The oracle and check driver contain 431 physical lines and the adapter contains 305. These counts exclude generated vectors, bindings, mutation data, measurements and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json) and [research](research.md).
+The oracle and check driver contain 497 physical lines and the adapter contains 305. These counts exclude generated vectors, bindings, mutation data, measurements and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json) and [research](research.md).
 
 ## Interface
 
@@ -141,3 +141,7 @@ The last column describes the owner. An entry marked host remains in the origina
 | world · `Colliders::sweep_all_each` | `co_allows + co_pair + co_order` | Caller lends rows. Rust owns View, buffers and results |
 | contact · Contacts Data, SavedField, IntoIterator | Host, planned `co_contacts_encode, decode, shape, iter` | Rust owns schema, iterators and registration |
 | lib · list, Collide Capability | Host, planned `co_list, co_capability` | Rust owns schema, iterators and registration |
+
+## Delivery wire format
+
+`co_receipt` writes tagged arguments into a caller-owned byte slice. The input is a preorder sequence with a root marker, five-byte codes, nested markers, eight-byte numeric slots and length-prefixed text. Text passes through the vendored data UTF-8 check. A return of u32::MAX discards the unpublished bytes. This writer has direct differential evidence. The overlay retains Rust panic payloads and caller tracking.

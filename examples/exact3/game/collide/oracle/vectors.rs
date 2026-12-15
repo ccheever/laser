@@ -2,6 +2,7 @@ use exact_game_collide::Part;
 include!(concat!(env!("S"), "/cells.rs"));
 
 fn main() {
+    receipt::cases();
     geometry();
     rays();
     rounding();
@@ -156,5 +157,41 @@ fn rays(){
             let bytes=h.into_iter().flat_map(|t|[t.distance,t.depth,t.point.x,t.point.y,t.point.z,t.normal.x,t.normal.y,t.normal.z]).flat_map(f32::to_le_bytes).map(|b|format!("\\x{b:02x}")).collect::<String>();
             println!("co_ray_case(x: {},max: {},want: b\"{bytes}\")",x.to_bits(),distance.to_bits());
         }
+    }
+}
+mod receipt {
+    use exact_game_core::data::refusal::{Argument,Refusal};
+    include!(concat!(env!("S"),"/receipt_fixture.rs"));
+    fn args(r:&Refusal,v:&mut Vec<u8>){
+        v.push(if v.is_empty(){0}else{5});
+        v.extend_from_slice(r.code.as_bytes());
+        for a in &r.arguments{
+            let (tag,n)=match a{
+                Argument::Unsigned(x)=>(1,*x),
+                Argument::Float(x)=>(2,*x as u64),
+                Argument::Float64(x)=>(7,*x),
+                Argument::Text(s)=>(3,s.len() as u64),
+                Argument::Nested(r)=>{args(r,v);continue},
+                _=>unreachable!()
+            };
+            v.push(tag);
+            v.extend(n.to_le_bytes());
+            if let Argument::Text(s)=a {v.extend(s.as_bytes())}
+        }
+    }
+    fn sample(r:&Refusal,w:&[u8]){
+        let mut a=Vec::new();
+        args(r,&mut a);
+        let status=match check_wire(w,r){Ok(())=>0,Err(s) if s.contains("missing")=>1,Err(_)=>2};
+        let lit=|v:&[u8]|v.iter().map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("co_wire_case(args: b\"{}\",wire: b\"{}\",expected: {status})",lit(&a),lit(w));
+    }
+    pub fn cases(){
+        let all=fixture();
+        for r in &all{sample(r,&encode(r))}
+        let r=all.iter().find(|r|r.code=="E0311").unwrap();
+        sample(r,&zero_argument_bytes(&encode(r)));
+        sample(all.iter().find(|r|r.code=="E0311").unwrap(),&[]);
+        if let Some(r)=all.iter().find(|r|r.code=="E0353"){sample(r,&encode(all.last().unwrap()))}
     }
 }

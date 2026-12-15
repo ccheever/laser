@@ -134,3 +134,13 @@ fn co_ray_case(x,max: u32,want: Slice[u8]) -> bool:
 	for i in 0..<8:
 		if dst[i]!=want.read_u32_le(i*4): return false
 	return true
+
+fn co_wire_case(args,wire: Slice[u8],expected: u32) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=co_receipt(args:,edit dst: dst.as_mut_slice())
+	if n==GD_NONE: return false
+	if wire.len==0: return expected==1
+	if wire.len!=n: return expected==2
+	for i in 0..<n:
+		if dst[i]!=wire[i]: return expected==2
+	return expected==0

@@ -140,24 +140,28 @@
       "exit": 1
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/collide/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "source_sha256": "dd5724767ecc5d1f5a4b3da8d3d1b0039b3317f8c3f4f8f696fbaebbd9bbd904",
+  "source_sha256": "c51b6b9b7bc6d0d79fc77e43500b66a5108924246e6560a80095ef5e1aa95e1e",
   "native64": {
-    "lean_approved_sites": 648,
-    "lean_total_sites": 774,
-    "residual": 126
+    "lean_approved_sites": 729,
+    "lean_total_sites": 875,
+    "residual": 146
   },
   "wasm32": {
-    "lean_approved_sites": 648,
-    "lean_total_sites": 774,
-    "residual": 126
+    "lean_approved_sites": 729,
+    "lean_total_sites": 875,
+    "residual": 146
   },
-  "vectors": 191,
-  "three_arm_passed": 191,
-  "wasm_passed": 191,
+  "vectors": 201,
+  "three_arm_passed": 201,
+  "wasm_passed": 201,
   "mutations": [
     [
       "x^0x80000000",
@@ -273,6 +277,11 @@
       "return x*x+y*y+z*z+w*w",
       "return x*x+y*y+z*z",
       66
+    ],
+    [
+      "pos: p,tag:,bits:,data: b\"\"",
+      "pos: p,tag:,bits: 0,data: b\"\"",
+      9
     ]
   ],
   "integration": {

@@ -9,3 +9,22 @@ given=contacts.split('let given = vec![')[1].split('];')[0]
 Path(os.environ['S'],'contacts.rs').write_text('vec!['+given+']')
 fallback=Path(os.environ['LANE_ROOT'],'rust/game/collide/tests/fallback_contract.rs').read_text()
 Path(os.environ['S'],'rotations.rs').write_text(fallback[fallback.index('const PAST:'):fallback.index('const ZERO:')])
+# Read original argument declarations, including nested fragments. Preserve
+# the fixture's original writer, negative-control generator and verdict.
+delivery=Path(os.environ['LANE_ROOT'],'rust/game',Path.cwd().name,'tests/delivery_refusals.rs').read_text()
+def extract_item(t,i):
+    at=t.index('{',i)+1
+    d=1
+    while d:
+        d+=(t[at]=='{')-(t[at]=='}')
+        at+=1
+    return t[i:at]
+items=[]
+i=delivery.index('fn delivery_refusals_encode')
+while (j:=delivery.find('Refusal {',i))>=0:
+    item=extract_item(delivery,j)
+    items.append(item)
+    i=j+len(item)
+helpers='\n'.join(extract_item(delivery,delivery.index('fn '+f+'(')) for f in ['encode','zero_argument_bytes','check_wire'])
+setup='let arguments=[7,3,5].map(Argument::Unsigned).to_vec();' if Path.cwd().name=='collide' else 'let max_f64=f64::from(f32::MAX); let exact_speed=(max_f64*max_f64+max_f64*max_f64).sqrt();'
+Path(os.environ['S'],'receipt_fixture.rs').write_text(helpers+'\nfn fixture()->Vec<Refusal>{'+setup+'vec!['+',\n'.join(items)+']}')

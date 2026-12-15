@@ -132,24 +132,28 @@
       "exit": 1
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "source_sha256": "ae67a8abf095a5c240ceb6c81e0ad880bc39dcbbefb7cd8dc3968d6326ea80f1",
+  "source_sha256": "353858129b5668d5257118594afa9795f20cfe2c7f97c79248d84de8e9adc02d",
   "native64": {
-    "lean_approved_sites": 798,
-    "lean_total_sites": 952,
-    "residual": 154
+    "lean_approved_sites": 879,
+    "lean_total_sites": 1053,
+    "residual": 174
   },
   "wasm32": {
-    "lean_approved_sites": 798,
-    "lean_total_sites": 952,
-    "residual": 154
+    "lean_approved_sites": 879,
+    "lean_total_sites": 1053,
+    "residual": 174
   },
-  "vectors": 145,
-  "three_arm_passed": 146,
-  "wasm_passed": 145,
+  "vectors": 156,
+  "three_arm_passed": 157,
+  "wasm_passed": 156,
   "mutations": [
     [
       "hz==0",
@@ -245,6 +249,11 @@
       "if keep_order: keys[i]=as_u64(i)",
       "if not keep_order: keys[i]=as_u64(i)",
       1
+    ],
+    [
+      "pos: p,tag:,bits:,data: b\"\"",
+      "pos: p,tag:,bits: 0,data: b\"\"",
+      5
     ]
   ],
   "integration": {

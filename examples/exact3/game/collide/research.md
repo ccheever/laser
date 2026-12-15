@@ -8,7 +8,7 @@ The first overlay selected exact-game-bits because a loop variable shadowed the 
 
 ## Narrow phase and placement
 
-Each pair call borrows two 17-word geometry rows, a three-word motion and eight result slots. K owns validation, normalized placement, box and capsule bounds, padding for the spatial index, witness selection including triangle edges, minimum penetration axis, sweep progress, exactness and exhaustion. Face and edge order are observable at equal distances. The eight interval breaks for segment versus box stay on the stack. Both triangle/triangle entry paths return 318 before access. Nested floating rows stay in a fixed join. The original Rust facet trait, public types, ray postprocessing, world and source iteration still exist. No host callback inside geometric search.
+Each pair call borrows two 17-word geometry rows, a three-word motion and eight result slots. K owns validation, normalized placement, box and capsule bounds, padding for the spatial index, witness selection including triangle edges, minimum penetration axis, sweep progress, exactness and exhaustion. Face and edge order are observable at equal distances. The eight interval breaks for segment versus box stay on the stack. Both triangle/triangle entry paths return 318 before access. Nested floating rows stay in a fixed join. At this checkpoint the Rust facet trait and ray postprocessing were still present. The later ray pass removes both. No host callback inside geometric search.
 
 The original 89-vector suite missed a seeded negative next-up rounding fault. The private above and below functions are now extracted verbatim from wide.rs for sixteen independent checks. All 105 vectors pass on three arms and Wasm and all eight mutations fail. The unchanged collision and Rigid Source suites pass with the adapter. These results do not imply independent vector coverage of all the randomized worlds.
 
@@ -39,26 +39,6 @@ repeat and removal. The Rust overlay still owns leases, mark collection,
 sorting and deduplication, world mutation, source invocation, callback array
 storage, query batching and debug work counters.
 
-## Final measurements
-
-The part_cell_100000 workload produced 11 paired samples with
-matching checksums. Median elapsed nanoseconds were 64,500 for Rust
-and 117,334 for K including the native boundary. Maximum resident
-size was 2,129,920 bytes for the combined process. No per-language memory
-or whole-game speed comparison follows. See [raw samples](oracle/bench.txt).
-
-The final overlay used 191 Rust differential vectors, 191 three-arm tests,
-191 Wasm replays and 23 detected K mutations. Lean approved
-648 of 774 sites on each target, leaving 126 residual.
-Approval is conditional on entry assumptions. The remaining sites retain
-runtime checks. Only the vector subset runs on all builds. File-level
-replay uses the native overlay and preserves the original Rust assertions.
-The mixed package is not a standalone K implementation.
-
-The shared refresh is from local merge d0361425. Provider sources live
-under vendor/game. The fixed module list defines the actual build inputs.
-Base files use snapshot 002. Native integer record imports cannot remove
-the join on both targets. No other lane's source or compiler was patched.
 
 ## Ray and facet integration
 
@@ -69,3 +49,37 @@ The first removal also lost the path attribute registering triangles.rs.
 That run passed only 90 default tests. Restoring the original registration
 and checking the original pass and ignore counts recovered 91. The three
 quaternion-only fallback fixture values are now harvested for direct replay.
+
+## Delivery bytes
+
+The oracle extracts every literal Refusal fixture, the original encoder,
+zeroing helper and wire verdict from delivery_refusals.rs. It flattens
+typed argument records in preorder while preserving float bits. K writes
+the wire representation with the game/data refusal and codec helpers.
+The K vectors include expected receipts, absent and zeroed receipts, and a
+nested shape fragment. The host still raises and catches the actual Rust
+panic. The original wrong-payload control checks Any downcasting in Rust.
+The receipt writer itself has rung 2 evidence. The file's integrated
+rung covers the K decisions reached by the four steering or five collision
+delivery tests. There is no cross-language unwind claim.
+
+## Final measurements
+
+The part_cell_100000 workload produced 11 paired samples with
+matching checksums. Median elapsed nanoseconds were 64,500 for Rust
+and 117,334 for K including the native boundary. Maximum resident
+size was 2,129,920 bytes for the combined process. No per-language memory
+or whole-game speed comparison follows. See [raw samples](oracle/bench.txt).
+
+The final overlay used 201 Rust differential vectors, 201 three-arm tests,
+201 Wasm replays and 24 detected K mutations. Lean approved
+729 of 875 sites on each target, leaving 146 residual.
+Approval is conditional on entry assumptions. The remaining sites retain
+runtime checks. Only the vector subset runs on all builds. File-level
+replay uses the native overlay and preserves the original Rust assertions.
+The mixed package is not a standalone K implementation.
+
+The shared refresh is from local merge d0361425. Provider sources live
+under vendor/game. The fixed module list defines the actual build inputs.
+Base files use snapshot 002. Native integer record imports cannot remove
+the join on both targets. No other lane's source or compiler was patched.
