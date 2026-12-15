@@ -1,154 +1,154 @@
 
-fn md_edge(at: u32, w: Slice[u8]) -> u32:
+fn md_edge(at: u32, w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var i=at
-	let n=w.read_u32_le(4*MD_NC)
+	let n=w[MD_NC]
 	while true:
 		var nextPos=i
 		for j in 0..<n:
-			let p=w.read_u32_le(4*MD_CON)+j*MD_CS
-			if w.read_u32_le(4*(p+1))==i:
-				nextPos=w.read_u32_le(4*p)
+			let p=w[MD_CON]+j*MD_CS
+			if w[p+1]==i:
+				nextPos=w[p]
 				break
-			if w.read_u32_le(4*(p+2))==i:
-				nextPos=w.read_u32_le(4*(p+3))
+			if w[p+2]==i:
+				nextPos=w[p+3]
 				break
 		if nextPos==i: break
 		i=nextPos
 	return i
 
-fn md_auto_half(a: u32, b: u32, h: u32, edit w: Slice[u8]) -> u32:
+fn md_auto_half(a: u32, b: u32, h: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	let t=w.read_u32_le(4*MD_TOP)
+	let t=w[MD_TOP]
 	for i in a..<b:
-		if md_has(c: w.read_u32_le(4*i), pat: b"\\\x60*_~[]<>:"): let _=md_put(c: 92, edit w:)
-		let _=md_put(c: w.read_u32_le(4*i), edit w:)
+		if md_has(c: w[i], pat: b"\\\x60*_~[]<>:"): let _=md_put(c: 92, edit w:)
+		let _=md_put(c: w[i], edit w:)
 	let _=md_lit(s: b"](", edit w:)
-	let _=md_encode(a: h+1, b: h+1+w.read_u32_le(4*h), figure: false, edit w:)
+	let _=md_encode(a: h+1, b: h+1+w[h], figure: false, edit w:)
 	let _=md_put(c: 41, edit w:)
 	return t
 
-fn md_half(p: u32, a: u32, b: u32, close: bool, edit w: Slice[u8]) -> u32:
+fn md_half(p: u32, a: u32, b: u32, close: bool, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	let t=w.read_u32_le(4*p)
-	let x=w.read_u32_le(4*(p+1))
+	let t=w[p]
+	let x=w[p+1]
 	let y=md_run(a: t, b: x, c: 96, w:)
 	return md_code_edge(a:, b:, m: y-t, padded: y!=x, close:, edit w:)
 
-fn md_changed(a: u32, b: u32, t: u32, edit w: Slice[u8]) -> u32:
+fn md_changed(a: u32, b: u32, t: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	if b-a==w.read_u32_le(4*MD_TOP)-t and md_same(a:, b: t, n: b-a, w:): return 0
+	if b-a==w[MD_TOP]-t and md_same(a:, b: t, n: b-a, w:): return 0
 	return md_rep(a:, b:, t:, edit w:)
 
-fn md_remember(i: u32, a: u32, b: u32, t: u32, edit w: Slice[u8]) -> u32:
+fn md_remember(i: u32, a: u32, b: u32, t: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	let p=w.read_u32_le(4*MD_NOTES)+4*i
+	let p=w[MD_NOTES]+4*i
 	let _=md_store(i: p, x: a, edit w:)
 	let _=md_store(i: p+1, x: b, edit w:)
 	let _=md_store(i: p+2, x: t, edit w:)
-	let _=md_store(i: p+3, x: w.read_u32_le(4*MD_TOP), edit w:)
+	let _=md_store(i: p+3, x: w[MD_TOP], edit w:)
 	return i+1
 // The two sides may trim whitespace to different anchors. Queue the right
 // side in reverse order so outside markers open before nested ones.
 
-fn md_split_inline(a: u32, b: u32, t: u32, end: u32, edit w: Slice[u8]) -> u32:
+fn md_split_inline(a: u32, b: u32, t: u32, end: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	let count=w.read_u32_le(4*MD_NC)
+	let count=w[MD_NC]
 	var n: u32=0
 	for j in 0..<count:
-		let p=w.read_u32_le(4*MD_CON)+j*MD_CS
-		if w.read_u32_le(4*(p+4))>MD_LINK: continue
-		if (w.read_u32_le(4*(p+1))<a and a<w.read_u32_le(4*(p+2))) or (w.read_u32_le(4*(p+1))<b and b<w.read_u32_le(4*(p+2))):
+		let p=w[MD_CON]+j*MD_CS
+		if w[p+4]>MD_LINK: continue
+		if (w[p+1]<a and a<w[p+2]) or (w[p+1]<b and b<w[p+2]):
 			var i=n
-			while i>0 and w.read_u32_le(4*(w.read_u32_le(4*(w.read_u32_le(4*MD_COL_ORDER)+MD_TEXT+i-1))))>w.read_u32_le(4*p):
-				let _=md_store(i: w.read_u32_le(4*MD_COL_ORDER)+MD_TEXT+i, x: w.read_u32_le(4*(w.read_u32_le(4*MD_COL_ORDER)+MD_TEXT+i-1)), edit w:)
+			while i>0 and w[w[w[MD_COL_ORDER]+MD_TEXT+i-1]]>w[p]:
+				let _=md_store(i: w[MD_COL_ORDER]+MD_TEXT+i, x: w[w[MD_COL_ORDER]+MD_TEXT+i-1], edit w:)
 				i-=1
-			let _=md_store(i: w.read_u32_le(4*MD_COL_ORDER)+MD_TEXT+i, x: p, edit w:)
+			let _=md_store(i: w[MD_COL_ORDER]+MD_TEXT+i, x: p, edit w:)
 			n+=1
 	var i=n
 	var leftAt=MD_TEXT
 	while i>0:
 		i-=1
-		let p=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_ORDER)+MD_TEXT+i))
-		let x=w.read_u32_le(4*(p+1))
-		if x>=a or a>=w.read_u32_le(4*(p+2)): continue
-		let k=w.read_u32_le(4*(p+4))
-		if k==MD_LINK and w.read_u32_le(4*(w.read_u32_le(4*p)))==60:
+		let p=w[w[MD_COL_ORDER]+MD_TEXT+i]
+		let x=w[p+1]
+		if x>=a or a>=w[p+2]: continue
+		let k=w[p+4]
+		if k==MD_LINK and w[w[p]]==60:
 			let y=md_put(c: 91, edit w:)
-			let _=md_auto_half(a: x, b: a, h: w.read_u32_le(4*(p+5)), edit w:)
-			let _=md_rep(a: w.read_u32_le(4*p), b: a, t: y, edit w:)
+			let _=md_auto_half(a: x, b: a, h: w[p+5], edit w:)
+			let _=md_rep(a: w[p], b: a, t: y, edit w:)
 			continue
 		var pos=a
 		if k!=MD_CODE: pos=md_right(a: x, b: a, w:)
 		leftAt=md_max(a: leftAt, b: pos)
 		if k==MD_CODE:
-			let _=md_changed(a: w.read_u32_le(4*p), b: x, t: md_half(p:, a: x, b: a, close: false, edit w:), edit w:)
+			let _=md_changed(a: w[p], b: x, t: md_half(p:, a: x, b: a, close: false, edit w:), edit w:)
 			let _=md_rep(a: leftAt, b: leftAt, t: md_half(p:, a: x, b: a, close: true, edit w:), edit w:)
-		else: let _=md_insert(a: leftAt, b: leftAt, t: w.read_u32_le(4*(p+2)), e: w.read_u32_le(4*(p+3)), edit w:)
+		else: let _=md_insert(a: leftAt, b: leftAt, t: w[p+2], e: w[p+3], edit w:)
 	let _=md_insert(a:, b:, t:, e: end, edit w:)
 	i=n
-	var rightAt=w.read_u32_le(4*MD_END)
+	var rightAt=w[MD_END]
 	var m: u32=0
 	while i>0:
 		i-=1
-		let p=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_ORDER)+MD_TEXT+i))
-		let y=w.read_u32_le(4*(p+2))
-		if w.read_u32_le(4*(p+1))>=b or b>=y: continue
-		let k=w.read_u32_le(4*(p+4))
-		if k==MD_LINK and w.read_u32_le(4*(w.read_u32_le(4*p)))==60:
+		let p=w[w[MD_COL_ORDER]+MD_TEXT+i]
+		let y=w[p+2]
+		if w[p+1]>=b or b>=y: continue
+		let k=w[p+4]
+		if k==MD_LINK and w[w[p]]==60:
 			m=md_remember(i: m, a: b, b:, t: md_put(c: 91, edit w:), edit w:)
-			m=md_remember(i: m, a: b, b: w.read_u32_le(4*(p+3)), t: md_auto_half(a: b, b: y, h: w.read_u32_le(4*(p+5)), edit w:), edit w:)
+			m=md_remember(i: m, a: b, b: w[p+3], t: md_auto_half(a: b, b: y, h: w[p+5], edit w:), edit w:)
 			continue
 		var pos=b
 		if k!=MD_CODE: pos=md_left(a: b, b: y, w:)
 		rightAt=md_min(a: rightAt, b: pos)
 		if k==MD_CODE:
-			let _=md_changed(a: y, b: w.read_u32_le(4*(p+3)), t: md_half(p:, a: b, b: y, close: true, edit w:), edit w:)
+			let _=md_changed(a: y, b: w[p+3], t: md_half(p:, a: b, b: y, close: true, edit w:), edit w:)
 			m=md_remember(i: m, a: rightAt, b: rightAt, t: md_half(p:, a: b, b: y, close: false, edit w:), edit w:)
-		else: m=md_remember(i: m, a: rightAt, b: rightAt, t: md_copy(a: w.read_u32_le(4*p), b: w.read_u32_le(4*(p+1)), edit w:), edit w:)
+		else: m=md_remember(i: m, a: rightAt, b: rightAt, t: md_copy(a: w[p], b: w[p+1], edit w:), edit w:)
 	while m>0:
 		m-=1
-		let q=w.read_u32_le(4*MD_NOTES)+4*m
-		let _=md_insert(a: w.read_u32_le(4*q), b: w.read_u32_le(4*(q+1)), t: w.read_u32_le(4*(q+2)), e: w.read_u32_le(4*(q+3)), edit w:)
+		let q=w[MD_NOTES]+4*m
+		let _=md_insert(a: w[q], b: w[q+1], t: w[q+2], e: w[q+3], edit w:)
 	var at=b
-	let total=w.read_u32_le(4*MD_NR)
+	let total=w[MD_NR]
 	for j in 0..<total:
-		let q=w.read_u32_le(4*MD_REP)+4*j
+		let q=w[MD_REP]+4*j
 		// Moving each endpoint to its outer marker can reverse the range.
 		// Range::len is zero then, but the wire keeps both endpoints.
-		let start=w.read_u32_le(4*q)
-		let stop=w.read_u32_le(4*(q+1))
+		let start=w[q]
+		let stop=w[q+1]
 		if stop<=b:
-			at+=w.read_u32_le(4*(q+3))-w.read_u32_le(4*(q+2))
+			at+=w[q+3]-w[q+2]
 			if stop>start: at-=stop-start
 	return md_point(a: at, edit w:)
 
-fn md_continued(a: u32, w: Slice[u8]) -> bool:
+fn md_continued(a: u32, w: Slice[u32]) -> bool:
 	facets no_gc, fuel
-	let n=w.read_u32_le(4*MD_NB)
+	let n=w[MD_NB]
 	for i in 0..<n:
-		let p=w.read_u32_le(4*MD_BLOCK)+i*MD_BS
-		if w.read_u32_le(4*p)>=a: break
-		if w.read_u32_le(4*(p+1))>=a: return w.read_u32_le(4*(p+2))>=2 and w.read_u32_le(4*(p+2))<=4
+		let p=w[MD_BLOCK]+i*MD_BS
+		if w[p]>=a: break
+		if w[p+1]>=a: return w[p+2]>=2 and w[p+2]<=4
 	return false
 
-fn md_newline(x: u32, y: u32, edit w: Slice[u8]) -> u32:
+fn md_newline(x: u32, y: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var a=x
 	var b=y
 	let first=md_start(a:, w:)
 	let e=md_endline(a:, w:)
-	let p=w.read_u32_le(4*MD_TEMP)
+	let p=w[MD_TEMP]
 	let _=md_prefix(a: first, b: e, p:, mark: false, edit w:)
-	let kind=w.read_u32_le(4*(p+2))
-	let quoted=w.read_u32_le(4*(p+5))!=0
-	let m=w.read_u32_le(4*(p+12))
-	let content=w.read_u32_le(4*(p+6))
+	let kind=w[p+2]
+	let quoted=w[p+5]!=0
+	let m=w[p+12]
+	let content=w[p+6]
 	if md_coded(a:, b: a, w:):
 		let t=md_put(c: 10, edit w:)
 		let _=md_copy(a: first, b: md_left(a: first, b: e, w:), edit w:)
 		let _=md_rep(a:, b:, t:, edit w:)
-		return md_point(a: a+(w.read_u32_le(4*MD_TOP)-t), edit w:)
+		return md_point(a: a+(w[MD_TOP]-t), edit w:)
 	let split=quoted or kind!=0
 	if split:
 		a=md_edge(at: a, w:)
@@ -163,30 +163,30 @@ fn md_newline(x: u32, y: u32, edit w: Slice[u8]) -> u32:
 		let _=md_copy(a: first, b: m, edit w:)
 		if kind==3:
 			var i=m
-			while i<content and md_digit(c: w.read_u32_le(4*i)):
-				number=number*10+w.read_u32_le(4*i)-48
+			while i<content and md_digit(c: w[i]):
+				number=number*10+w[i]-48
 				i+=1
 			let _=md_num(n: number+1, edit w:)
-			let _=md_put(c: w.read_u32_le(4*i), edit w:)
+			let _=md_put(c: w[i], edit w:)
 			let _=md_put(c: 32, edit w:)
 		if kind==4: let _=md_lit(s: b"- [ ] ", edit w:)
 		if kind==2: let _=md_copy(a: m, b: content, edit w:)
-	if split: let _=md_split_inline(a:, b:, t:, end: w.read_u32_le(4*MD_TOP), edit w:)
+	if split: let _=md_split_inline(a:, b:, t:, end: w[MD_TOP], edit w:)
 	else:
 		let _=md_rep(a:, b:, t:, edit w:)
-		let _=md_point(a: a+(w.read_u32_le(4*MD_TOP)-t), edit w:)
+		let _=md_point(a: a+(w[MD_TOP]-t), edit w:)
 	if kind!=3 or a<content: return 0
 	var i=md_endline(a: b, w:)
 	number+=2
-	while i<w.read_u32_le(4*MD_END):
+	while i<w[MD_END]:
 		let j=i+1
 		i=md_endline(a: j, w:)
 		if md_continued(a: j, w:): continue
 		let _=md_prefix(a: j, b: i, p:, mark: false, edit w:)
-		let at=w.read_u32_le(4*(p+12))
+		let at=w[p+12]
 		if md_left(a: j, b: i, w:)==i or at-j<m-first: break
 		if at-j==m-first:
-			if w.read_u32_le(4*(p+2))!=3: break
-			let _=md_rep(a: at, b: w.read_u32_le(4*(p+13))-1, t: md_num(n: number, edit w:), edit w:)
+			if w[p+2]!=3: break
+			let _=md_rep(a: at, b: w[p+13]-1, t: md_num(n: number, edit w:), edit w:)
 			number+=1
 	return 0

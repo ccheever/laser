@@ -1,0 +1,133 @@
+// column_context.rs, direction. Fastest axis last.
+@export_abi
+pub fn lc_columns_direction(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// column_context.rs, alignment. Fastest axis last.
+@export_abi
+pub fn lc_columns_alignment(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=3 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// column_context.rs, limited. Fastest axis last.
+@export_abi
+pub fn lc_columns_limited(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=8 or row.len<3: return false
+	row[0]=as_i32((index/4))
+	row[1]=as_i32((index/2)%2)
+	row[2]=as_i32(index%2)
+	return true
+
+// column_context.rs, tall. Fastest axis last.
+@export_abi
+pub fn lc_columns_tall(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<2: return false
+	row[0]=as_i32((index/2))*58+21
+	row[1]=as_i32(index%2)*(-1)+1
+	return true
+
+// column_context.rs, automatic. Fastest axis last.
+@export_abi
+pub fn lc_columns_automatic(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=12 or row.len<3: return false
+	row[0]=as_i32((index/6))
+	row[1]=0
+	if (index/2)%3==1: row[1]=25
+	if (index/2)%3==2: row[1]=83
+	row[2]=as_i32(index%2)*(-1)+1
+	return true
+
+// column_context.rs, context. Fastest axis last.
+@export_abi
+pub fn lc_columns_context(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=32 or row.len<5: return false
+	row[0]=as_i32((index/16))+1
+	row[1]=as_i32((index/8)%2)
+	row[2]=as_i32((index/4)%2)
+	row[3]=as_i32((index/2)%2)
+	row[4]=as_i32(index%2)*48+3
+	return true
+
+// column_context.rs, ratio. Fastest axis last.
+@export_abi
+pub fn lc_columns_ratio(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)*2+2
+	return true
+
+// column_context.rs, relative. Fastest axis last.
+@export_abi
+pub fn lc_columns_relative(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=12 or row.len<3: return false
+	row[0]=as_i32((index/4))
+	row[1]=as_i32((index/2)%2)
+	row[2]=as_i32(index%2)*21+2
+	return true
+
+// column_context.rs, width. Fastest axis last.
+@export_abi
+pub fn lc_columns_width(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<2: return false
+	row[0]=as_i32((index/2))
+	row[1]=as_i32(index%2)+2
+	return true
+
+// column_context.rs, prior. Fastest axis last.
+@export_abi
+pub fn lc_columns_prior(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=3 or row.len<2: return false
+	row[0]=3
+	if index==1: row[0]=61
+	if index==2: row[0]=19
+	row[1]=12
+	if index==1: row[1]=18
+	if index==2: row[1]=83
+	return true
+
+// column_context.rs, inset. Fastest axis last.
+@export_abi
+pub fn lc_columns_inset(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=4 or row.len<2: return false
+	row[0]=2
+	if index==1: row[0]=41
+	if index==2: row[0]=56
+	if index==3: row[0]=0
+	row[1]=7
+	if index==1: row[1]=5
+	if index==3: row[1]=79
+	return true
+
+// column_context.rs, aligned. Fastest axis last.
+@export_abi
+pub fn lc_columns_aligned(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=12 or row.len<3: return false
+	row[0]=as_i32((index/4))
+	row[1]=16
+	if index%4==1: row[1]=60
+	if index%4==2: row[1]=90
+	if index%4==3: row[1]=11
+	row[2]=5
+	if index%4==1: row[2]=8
+	if index%4==3: row[2]=79
+	return true
+
+// column_context.rs, middle. Fastest axis last.
+@export_abi
+pub fn lc_columns_middle(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=2 or row.len<1: return false
+	row[0]=as_i32(index)
+	return true
+
+// column_context.rs, anchors. Fastest axis last.
+@export_abi
+pub fn lc_columns_anchors(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=12 or row.len<2: return false
+	row[0]=23
+	if (index/3)==1: row[0]=60
+	if (index/3)==2: row[0]=79
+	if (index/3)==3: row[0]=133
+	row[1]=as_i32(index%3)
+	return true

@@ -1,0 +1,68 @@
+// Use Unicode scalar values for edits and UTF-8 byte order to break ties.
+fn ab_before(a,b: Slice[u8]) -> bool:
+	for i in 0..<a.len:
+		if i>=b.len: return false
+		if a[i]!=b[i]: return a[i]<b[i]
+	return a.len<b.len
+
+fn ab_distance_row(word, name: Slice[u8], edit row: Slice[u32]) -> u32:
+	facets fuel
+	var at: u32=0
+	var count: u32=0
+	row[0]=0
+	while at<name.len:
+		let next=base_scalar(s: name, at:)
+		if as_u32(next)==4294967295: return 4294967295
+		at=as_u32(next>>32)
+		count+=1
+		row[count]=count
+	at=0
+	while at<word.len:
+		let next=base_scalar(s: word, at:)
+		at=as_u32(next>>32)
+		var prev=row[0]
+		row[0]=prev+1
+		var index: u32=0
+		for j in 0..<count:
+			let other=base_scalar(s: name, at: index)
+			index=as_u32(other>>32)
+			let old=row[j+1]
+			var best=prev
+			if as_u32(next)!=as_u32(other): best+=1
+			if row[j]<best: best=row[j]+1
+			if old<best: best=old+1
+			row[j+1]=best
+			prev=old
+	return row[count]
+
+// Returns a one-based name index, 0 for no match, or -1 for invalid input.
+@export_abi
+pub fn ab_nearest(word, names: Slice[u8], offsets: Slice[u32], edit row: Slice[u32]) -> i64:
+	facets fuel
+	if offsets.len==0 or offsets[0]!=0 or offsets[offsets.len-1]!=names.len: return -1
+	var at: u32=0
+	var chars: u32=0
+	while at<word.len:
+		let next=base_scalar(s: word, at:)
+		if as_u32(next)==4294967295: return -1
+		at=as_u32(next>>32)
+		chars+=1
+	var limit=chars/3
+	if limit<2: limit=2
+	var found: u32=0
+	var start: u32=0
+	var length: u32=0
+	for i in 1..<offsets.len:
+		let p=offsets[i-1]
+		let end=offsets[i]
+		if end<p or end>names.len or end-p>=row.len: return -1
+		let name=names.tail(p).take(end-p)
+		let cost=ab_distance_row(word:, name:, edit row:)
+		if cost==4294967295: return -1
+		if cost>limit: continue
+		if found!=0 and cost==limit and not ab_before(a: name, b: names.tail(start).take(length)): continue
+		start=p
+		length=end-p
+		limit=cost
+		found=i
+	return as_i64(found)

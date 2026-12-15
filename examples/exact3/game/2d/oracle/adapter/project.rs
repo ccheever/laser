@@ -5,7 +5,7 @@ pub(super) fn project(
     tint: [u8; 4],
 ) -> Option<Placed> {
     let mut out = [0; 5];
-    let mut request = crate::g2::g2_projection(0, true, 0, 0, 0, &mut out).unwrap();
+    let mut request = crate::g2::g2_projection(crate::last_zero(),0, true, 0, 0, 0, &mut out).unwrap();
     loop {
         match request {
             0 => return None,
@@ -22,7 +22,7 @@ pub(super) fn project(
                 ));
                 let [x, y, z] = result.unwrap_or_default().map(f32::to_bits);
                 request =
-                    crate::g2::g2_projection(request, result.is_some(), x, y, z, &mut out).unwrap();
+                    crate::g2::g2_projection(crate::last_zero(),request, result.is_some(), x, y, z, &mut out).unwrap();
             }
             _ => unreachable!(),
         }

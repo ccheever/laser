@@ -1,0 +1,13 @@
+fn forma_edit_replay(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		let n=s.read_u32_le(i+1)
+		let roles=s.tail(i+5).take(n)
+		i+=5+n
+		let m=s.read_u32_le(i)
+		let q=s.tail(i+4).take(m)
+		i+=4+m
+		if forma_edit_role(roles:, name: q)!=s.read_u32_le(i): return false
+		i+=4
+	return true

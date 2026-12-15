@@ -1,0 +1,168 @@
+// columns.rs, sizing. Fastest axis last.
+@export_abi
+pub fn lc_columns_sizing(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=72 or row.len<4: return false
+	row[0]=as_i32((index/36))
+	row[1]=13
+	if (index/12)%3==1: row[1]=13009
+	if (index/12)%3==2: row[1]=38013
+	row[2]=as_i32((index/3)%4)
+	row[3]=as_i32(index%3)
+	return true
+
+// columns.rs, balancing. Fastest axis last.
+@export_abi
+pub fn lc_columns_balancing(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=30 or row.len<3: return false
+	row[0]=as_i32((index/15))
+	row[1]=2
+	if (index/5)%3==1: row[1]=3
+	if (index/5)%3==2: row[1]=7
+	row[2]=1
+	if index%5==1: row[2]=7
+	if index%5==2: row[2]=21
+	if index%5==3: row[2]=86
+	if index%5==4: row[2]=207
+	return true
+
+// columns.rs, boundaries. Fastest axis last.
+@export_abi
+pub fn lc_columns_boundaries(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=18 or row.len<3: return false
+	row[0]=as_i32((index/9))
+	row[1]=5
+	if (index/3)%3==1: row[1]=29
+	if (index/3)%3==2: row[1]=205
+	row[2]=as_i32(index%3)
+	return true
+
+// columns.rs, auto size. Fastest axis last.
+@export_abi
+pub fn lc_columns_auto_size(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=16 or row.len<3: return false
+	row[0]=as_i32((index/8))
+	row[1]=as_i32((index/2)%4)
+	row[2]=as_i32(index%2)*4+2
+	return true
+
+// columns.rs, avoid inside. Fastest axis last.
+@export_abi
+pub fn lc_columns_avoid_inside(index: u32, edit row: Slice[i32]) -> bool:
+	if index>=16 or row.len<4: return false
+	row[0]=as_i32((index/8))
+	row[1]=53
+	if (index/2)%4==1: row[1]=83
+	if (index/2)%4==2: row[1]=201
+	if (index/2)%4==3: row[1]=104
+	row[2]=39
+	if (index/2)%4==1: row[2]=82
+	if (index/2)%4==2: row[2]=170
+	if (index/2)%4==3: row[2]=111
+	row[3]=as_i32(index%2)
+	return true
+
+fn lccol_leaf(edit w: Slice[i32], parent: u32, h: i32, solid: bool) -> u32:
+	let child=lcg_node(edit w:)
+	let _=lcg_put(edit w:, id: child, key: 6, t: 1, a: h)
+	if solid:
+		let _=lcg_put(edit w:, id: child, key: 27, t: 1, a: 0)
+	let _=lcg_attach(edit w:, parent: parent, child: child)
+	return child
+
+fn lccol_standard(edit w: Slice[i32], kind, index: u32) -> u32:
+	facets fuel
+	var p: FixedArray[i32,4]=fixed_new()
+	let root=lcg_node(edit w:)
+	if kind==2:
+		if not lc_columns_sizing(index:, edit row: p.as_mut_slice()): return 0
+		let _=lcg_put(edit w:, id: root, key: 3, t: p[0], a: 0)
+		let _=lcg_put(edit w:, id: root, key: 5, t: 2, a: p[1])
+		let _=lcg_put(edit w:, id: root, key: 6, t: 1, a: 83)
+		let _=lcg_put(edit w:, id: root, key: 48, t: 0, a: 0)
+		if p[2]==0:
+			let _=lcg_put(edit w:, id: root, key: 45, t: 0, a: 2)
+		if p[2]==1:
+			let _=lcg_put(edit w:, id: root, key: 45, t: 0, a: 8)
+		if p[2]==2:
+			let _=lcg_put(edit w:, id: root, key: 46, t: 0, a: 47)
+		if p[2]==3:
+			let _=lcg_put(edit w:, id: root, key: 45, t: 0, a: 7)
+			let _=lcg_put(edit w:, id: root, key: 46, t: 0, a: 337)
+		if p[3]==1:
+			let _=lcg_put(edit w:, id: root, key: 44, t: 1, a: 0)
+		if p[3]==2:
+			let _=lcg_put(edit w:, id: root, key: 44, t: 3, a: 23)
+		for i in 0..<6:
+			let _=lccol_leaf(edit w:, parent: root, h: 81, solid: true)
+		return root
+	if kind==3:
+		if not lc_columns_balancing(index:, edit row: p.as_mut_slice()): return 0
+		let _=lcg_put(edit w:, id: root, key: 3, t: p[0], a: 0)
+		let _=lcg_put(edit w:, id: root, key: 5, t: 2, a: 319*64+27)
+		let _=lcg_put(edit w:, id: root, key: 45, t: 0, a: p[1])
+		let _=lcg_put(edit w:, id: root, key: 44, t: 2, a: 79)
+		let _=lccol_leaf(edit w:, parent: root, h: p[2], solid: false)
+		let _=lccol_leaf(edit w:, parent: root, h: 2, solid: false)
+		let _=lccol_leaf(edit w:, parent: root, h: 4, solid: false)
+		let _=lccol_leaf(edit w:, parent: root, h: 17, solid: false)
+		return root
+	if kind==4:
+		if not lc_columns_boundaries(index:, edit row: p.as_mut_slice()): return 0
+		let _=lcg_put(edit w:, id: root, key: 3, t: p[0], a: 0)
+		let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: 317)
+		let _=lcg_put(edit w:, id: root, key: 6, t: 1, a: p[1])
+		let _=lcg_put(edit w:, id: root, key: 45, t: 0, a: 2)
+		let _=lcg_put(edit w:, id: root, key: 48, t: 0, a: 0)
+		let first=lccol_leaf(edit w:, parent: root, h: 23, solid: true)
+		let next=lccol_leaf(edit w:, parent: root, h: 43, solid: true)
+		let _=lcg_put(edit w:, id: next, key: 11, t: 1, a: 7)
+		let _=lccol_leaf(edit w:, parent: root, h: 7, solid: true)
+		if p[2]==1:
+			let _=lcg_put(edit w:, id: next, key: 51, t: 3, a: 0)
+		if p[2]==2:
+			let _=lcg_put(edit w:, id: first, key: 52, t: 3, a: 0)
+		return root
+	if kind==5:
+		if not lc_columns_auto_size(index:, edit row: p.as_mut_slice()): return 0
+		let _=lcg_put(edit w:, id: root, key: 3, t: p[0], a: 0)
+		let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: 621)
+		let _=lcg_put(edit w:, id: root, key: 45, t: 0, a: p[2])
+		let _=lcg_put(edit w:, id: root, key: 48, t: 0, a: 0)
+		if p[1]==1:
+			let _=lcg_put(edit w:, id: root, key: 10, t: 1, a: 30)
+		if p[1]==2:
+			let _=lcg_put(edit w:, id: root, key: 10, t: 1, a: 115)
+		if p[1]==3:
+			let _=lcg_put(edit w:, id: root, key: 10, t: 1, a: 288)
+		let _=lccol_leaf(edit w:, parent: root, h: 18, solid: false)
+		let _=lccol_leaf(edit w:, parent: root, h: 83, solid: false)
+		let _=lccol_leaf(edit w:, parent: root, h: 119, solid: false)
+		return root
+	if not lc_columns_avoid_inside(index:, edit row: p.as_mut_slice()): return 0
+	let _=lcg_put(edit w:, id: root, key: 3, t: p[0], a: 0)
+	let _=lcg_put(edit w:, id: root, key: 5, t: 1, a: 601)
+	let _=lcg_put(edit w:, id: root, key: 6, t: 1, a: p[1])
+	let _=lcg_put(edit w:, id: root, key: 45, t: 0, a: 6)
+	let _=lcg_put(edit w:, id: root, key: 48, t: 0, a: 0)
+	let _=lccol_leaf(edit w:, parent: root, h: 21, solid: false)
+	let subject=lccol_leaf(edit w:, parent: root, h: p[2], solid: false)
+	let _=lcg_put(edit w:, id: subject, key: 53, t: p[3]+1, a: 0)
+	let _=lccol_leaf(edit w:, parent: root, h: 11, solid: false)
+	return root
+
+// Match the case tags in oracle/overlay.py. No partially published tree
+// can be mistaken for success. Zero is a null arena handle.
+@export_abi
+pub fn lc_columns_tree(kind, index: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var arena: FixedArray[i32,640]=fixed_new()
+	arena[0]=16
+	var root: u32=0
+	if kind==0: root=lccol_short(edit w: arena.as_mut_slice(), index:)
+	if kind==1: root=lccol_empty(edit w: arena.as_mut_slice(), index:)
+	if kind>=2 and kind<=6: root=lccol_standard(edit w: arena.as_mut_slice(), kind:, index:)
+	if kind==7: root=lccol_nested(edit w: arena.as_mut_slice(), index:)
+	if kind==8: root=lccol_edges(edit w: arena.as_mut_slice(), index:)
+	if kind==9: root=lccol_baseline(edit w: arena.as_mut_slice(), index:)
+	if root==0: return -2
+	return lcg_publish(w: arena.as_slice(), root:, edit dst:)

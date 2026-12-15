@@ -1,0 +1,59 @@
+const SW_KINDS: Slice[u8]=b"column|row|card|grid|text|kpi|button|slider|switch|input|chart|math|diagram|preview-card|"
+const SW_EXTRA: Slice[u8]=b"component-island|deferred-slot|"
+const SW_RESERVED: Slice[u8]=b"select|tabs|table|data-table|each|"
+const SW_FMTS: Slice[u8]=b"plain|int|fixed1|fixed2|USD|USD0|percent0|percent1|percent2|compact|"
+const SW_ALIAS: Slice[u8]=b"|fixed0|usd|usd0|usd_whole|pct0|pct1|pct2|pct|percent|"
+const SW_ALIAS_IDS: Slice[u8]=b"\x00\x01\x04\x05\x05\x06\x07\x08\x08\x08"
+const SW_MARKS: Slice[u8]=b"line|bar|area|scatter|pie|sparkline|"
+const SW_MATH: Slice[u8]=b"abs|min|max|clamp|floor|ceil|round|pow|sqrt|log|exp|mod|"
+
+fn sw_lookup(t, name: Slice[u8]) -> u32:
+	var start: u32=0
+	var id: u32=0
+	for i in 0..<t.len:
+		if t[i]==124:
+			if i-start==name.len and sw_eq(b: t, p: start, text: name): return id
+			id+=1
+			start=i+1
+	return 255
+
+pub fn sw_tag(x, count: u32) -> u32:
+	if x<count: return x
+	return 255
+
+pub fn sw_kind_tag(x: u32) -> u32:
+	if x<=17 or x==128 or x==129: return x
+	return 255
+
+pub fn sw_reserved(x: u32) -> bool:
+	return x>=10 and x<=13
+
+pub fn sw_first_only(x: u32) -> bool:
+	return x==128 or x==129
+
+pub fn sw_rendered(name: Slice[u8]) -> u32:
+	let i=sw_lookup(t: SW_KINDS, name:)
+	if i>=10 and i<14: return i+4
+	return i
+
+pub fn sw_reserved_name(name: Slice[u8]) -> bool:
+	return sw_lookup(t: SW_RESERVED, name:)!=255
+
+pub fn sw_container(x: u32) -> bool:
+	return x<4
+
+pub fn sw_container_name(name: Slice[u8]) -> bool:
+	return sw_container(sw_rendered(name))
+
+pub fn sw_chart(name: Slice[u8]) -> u32:
+	return sw_lookup(t: SW_MARKS, name:)
+
+pub fn sw_math_name(name: Slice[u8]) -> u32:
+	return sw_lookup(t: SW_MATH, name:)
+
+pub fn sw_fmt_name(name: Slice[u8]) -> u32:
+	let i=sw_lookup(t: SW_FMTS, name:)
+	if i!=255: return i
+	let a=sw_lookup(t: SW_ALIAS, name:)
+	if a==255: return 255
+	return as_u32(SW_ALIAS_IDS[a])

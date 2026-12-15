@@ -1,0 +1,4 @@
+file	line	was	became	reason
+manual/help.lsrk	9	>	>=	Equal size and width cause an extra store of the same local u32. Neither operand has effects.
+manual/reference.lsrk	37	<	<=	base_json_pretty returns -1 or -2 on error. Every valid JSON value occupies at least one byte. Zero is unreachable.
+manual/reference.lsrk	37	0	1	Testing used < 1 adds only zero to the error branch. The base writer cannot emit empty JSON.

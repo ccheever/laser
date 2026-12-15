@@ -31,11 +31,14 @@ def prepare(dst,work):
     from overlay import apply
     apply(src)
     # Count only successful native returns, once per symbol and thread.
-    import re
     bindings=src/'k.rs'
-    text=bindings.read_text()
+    bindings.write_text(instrument(bindings.read_text()))
+
+def instrument(text):
+    from pathlib import Path
+    import re
     def trace(m):
         return m[0]+'\n    aw_observed("'+m[1]+'");'
     text,count=re.subn(r'pub fn (aw_\w+)\([^\n]*\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',trace,text)
     assert count==text.count('pub fn aw_'),count
-    bindings.write_text(text.replace('pub mod ffi {','pub mod ffi {\n'+Path('oracle/adapter/trace.inc').read_text()))
+    return text.replace('pub mod ffi {','pub mod ffi {\n'+Path('oracle/adapter/trace.inc').read_text())

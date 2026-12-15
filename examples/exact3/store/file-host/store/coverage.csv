@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/file-host/src/lib.rs,960,src,partial,2,store.lsrk,"K decides held requests, near-bound and replay room, counted turns, freeze and flush, and post-slice rest and fill sequencing. Rust retains the web handle, browser debt, service cells, borrowed batches and visitors, directory methods and dispatch."
+store/file-host/src/native/clean_tests.rs,97,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/tests/native/clean.rs,681,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/tests/native/pace.rs,751,test,untouched,0,,No complete replay claim while integration runs.
+store/file-host/tests/native/slices.rs,1242,test,untouched,0,,No complete replay claim while integration runs.

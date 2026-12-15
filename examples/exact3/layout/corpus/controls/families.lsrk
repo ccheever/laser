@@ -1,0 +1,15 @@
+@export_abi
+pub fn lc_controls_families_size(units: u32) -> i32:
+	if units%64==0:
+		if units/64>65535: return -1
+		return as_i32(units/64)
+	if units>65535: return -1
+	return as_i32(units+65536)
+
+// Caller supplies a function pointer table in alphabetical order.
+@export_abi
+pub fn lc_controls_families_all(edit order: Slice[u8]) -> bool:
+	if order.len<13: return false
+	let ids=b"\x05\x06\x01\x0c\x02\x09\x07\x08\x04\x0b\x03\x00\x0a"
+	for i in 0..<13: order[i]=ids[i]
+	return true

@@ -134,7 +134,10 @@ Host information, test paths and thread scheduling can differ.
 * `./check.sh bench` measures a fixed mixed Host corpus. The rule is
   alternating elapsed times per call with process peak RSS. The output directory receives baseline.json.
 
-The adapter replaces all five modules in a scratch mirror. The original
+The adapter replaces all five modules in a scratch mirror. Cargo runs
+the tests serially so that two descriptor-exhaustion children do not
+compete for their four-second budget. Worker threads and concurrent
+cases within each test still run as written. The original
 inline wake tests are appended verbatim. The other five test files are
 byte-compared before running. [Per-case traces](oracle/cases.tsv) list
 completed calls, including direct replays of the two exhaustion children.
@@ -145,7 +148,7 @@ supply the same inputs to the K-backed implementation.
 ## Physical source lines
 
 The local implementation has 1,070 K lines. Unchanged vendor files add
-10,298 K lines. Scaffolding is excluded from coverage.
+10,390 K lines. Scaffolding is excluded from coverage.
 
 | Scaffolding | Lines |
 |---|---:|

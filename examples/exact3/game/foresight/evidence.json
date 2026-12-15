@@ -2,10 +2,6 @@
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
     {
-      "command": "git rev-parse HEAD",
-      "exit": 0
-    },
-    {
       "command": "rustc --version",
       "exit": 0
     },
@@ -26,7 +22,7 @@
       "exit": 0
     },
     {
-      "command": "cargo build --offline --locked --release -p exact-game-foresight -p exact-game-core -p exact-game-math -p exact-game-data",
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-foresight -p exact-game-core -p exact-game-math -p exact-game-data -p exact-game-spatial",
       "exit": 0
     },
     {
@@ -34,7 +30,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/vectors.rs -L dependency=$CARGO_TARGET_DIR/release/deps -o $S/vectors -L dependency=$CARGO_TARGET_DIR/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/77982e4f52efaa00/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-foresight/0d2eeadabc866721/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-steer/328d4e9623ee5804/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out --extern exact_game_foresight=$CARGO_TARGET_DIR/release/libexact_game_foresight.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/libexact_game_data.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/libexact_game_spatial.rlib",
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/vectors.rs -o $S/vectors -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-foresight/0d2eeadabc866721/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_foresight=$CARGO_TARGET_DIR/release/libexact_game_foresight.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/libexact_game_data.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/libexact_game_spatial.rlib",
       "exit": 0
     },
     {
@@ -52,6 +48,34 @@
     {
       "command": "node oracle/wasm.mjs",
       "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/generated.rs -o $S/generated -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-foresight/0d2eeadabc866721/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_foresight=$CARGO_TARGET_DIR/release/libexact_game_foresight.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/libexact_game_data.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/libexact_game_spatial.rlib -Clink-arg=$S/port.o",
+      "exit": 0
+    },
+    {
+      "command": "$S/generated",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
     },
     {
       "command": "$LASER test $S/suite.lsrk --target=native64 --json",
@@ -176,37 +200,57 @@
     {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
-    },
-    {
-      "command": "git rev-parse HEAD",
-      "exit": 0
     }
   ],
-  "checked_names": 111,
-  "source_sha256": "2614f3957a7219ba52b11820599ea0b2d5ae9dcf7021dbea4f322b042e456f93",
+  "base": {
+    "vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/006/order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
+    "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+  },
+  "checked_names": 126,
+  "source_sha256": "1aa4aae3bf9261dccbf7579ec3b4e4752e954e7a5ec58d6e9af5340d580ffb64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "2c6b0d6a8e11d7635e9d881d4c8535c324725a8dd305ec9841af6dc0c93f2e9a",
+  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "b940e064d175de71b6e7714c3d6ffaba45a7a3231e52fc5ec533ce000ae0c478",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 464,
-    "lean_total_sites": 773,
-    "residual": 309
+    "lean_approved_sites": 482,
+    "lean_total_sites": 805,
+    "residual": 323
   },
   "wasm32": {
-    "lean_approved_sites": 464,
-    "lean_total_sites": 773,
-    "residual": 309
+    "lean_approved_sites": 482,
+    "lean_total_sites": 805,
+    "residual": 323
   },
-  "vectors": 93,
-  "three_arm_passed": 104,
-  "wasm_passed": 93,
-  "wasm_total_passed": 104,
+  "vectors": 103,
+  "three_arm_passed": 114,
+  "wasm_passed": 103,
+  "wasm_total_passed": 114,
+  "generated": {
+    "seed": "0xe3a51c00773b42d1",
+    "operations": [
+      "decode",
+      "inject",
+      "encode"
+    ],
+    "compared": [
+      1000000,
+      1000000,
+      1000000
+    ],
+    "accepted": [
+      251216,
+      531249,
+      999999
+    ]
+  },
   "mutations": [
     [
       "state[0]=frames",
       "state[0]=0",
-      22
+      32
     ],
     [
       "state[0]>0",
@@ -216,12 +260,12 @@
     [
       "dx= -dx",
       "dx=dx",
-      8
+      13
     ],
     [
       "one-duck",
       "one+duck",
-      14
+      16
     ],
     [
       "0xedb88320",
@@ -352,9 +396,46 @@
       "if buf[i]==48 and i==start",
       "if buf[i]!=48 and i==start",
       4
+    ],
+    [
+      "f32_from_bits(shake)>zero",
+      "f32_from_bits(shake)>=zero",
+      4
+    ],
+    [
+      "count>keys.len or count>ticks.len",
+      "count>keys.len and count>ticks.len",
+      1
+    ],
+    [
+      "state[2]>as_u64(order.len)",
+      "false",
+      1
+    ],
+    [
+      "if not ok:",
+      "if true:",
+      1
+    ],
+    [
+      "slot>=offsets.len",
+      "false",
+      1
     ]
   ],
   "integration": {
+    "reference": {
+      "command": "cargo test --offline --locked -p exact-game-foresight",
+      "passed": 11,
+      "ignored": 0
+    },
+    "skip_k": {
+      "command": "cargo test --offline --locked -p exact-game-foresight --lib",
+      "entry": "fs_sample_frame",
+      "calls_removed": 1,
+      "failed": 1,
+      "exit": 101
+    },
     "exact-game-foresight": {
       "command": "cargo test --offline --locked -p exact-game-foresight",
       "passed": 11,

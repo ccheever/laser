@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
-if [[ ${1:-} != k ]]; then
+if [[ ${1:-} != k && ${1:-} != joined ]]; then
     export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?set RUST_TREE}/rust}"
 fi
 export TMPDIR="$CARGO_TARGET_DIR/dt/tmp"
