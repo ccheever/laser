@@ -17,7 +17,10 @@ def run(*args, reject=False):
     print(command, flush=True)
     r = subprocess.run(args, capture_output=True, text=True)
     if bool(r.returncode) != reject or (reject and not r.stdout.strip()):
-        raise RuntimeError((r.stdout+r.stderr)[-2400:])
+        detail=(r.stdout+r.stderr)[-2400:]
+        for name in ("TMPDIR","CARGO_TARGET_DIR","RUST_TREE","HOME"):
+            if env.get(name): detail=detail.replace(env[name],"$"+name)
+        raise RuntimeError(detail)
     return r.stdout
 
 def reference():
@@ -129,6 +132,12 @@ def test(src, reject=False):
 
 def check():
     global stage
+    if mode=="stock":
+        report["rustc"]=run("rustc","--version").strip()
+        from stock import linked
+        env["BINDINGS"]=str(work/"projection.rs")
+        linked(run,work,stage)
+        return
     src = prepare()
     if mode=="probe":
         print(run(laser,"check",src))
@@ -177,5 +186,7 @@ except Exception as exc:
     report.update(ok=False,error=str(exc))
     raise
 finally:
+    if mode=="stock":
+        Path("stock.json").write_text(json.dumps(report,indent=2)+"\n")
     if mode=="check":
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

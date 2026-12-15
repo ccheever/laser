@@ -31,9 +31,27 @@ The named benchmark is HTML escaping of mixed title and attribute text.
 Compare matched optimized calls on the same inputs, alternating order.
 Keep raw timings and workspace sizes. No shipping decision follows.
 
-Initial scaffolding has 47 lines of Rust oracle, 118 lines of Python
-driver, five lines of K boundary tests and no adapter. The private
-function differential is a subset of the crate.
+## Running the comparisons
+
+The default command stages the production graph, checks the committed
+vectors, builds with Lean on both targets, runs the native generator,
+executes Wasm under Node, checks every K test on all three arms and
+requires named failures from the seeded source changes. The final stock
+phase builds exact-static-web offline with Cargo and links it into a
+second driver for the public root-head fixture. Run checks serially for
+one CARGO_TARGET_DIR. The following modes isolate individual stages.
+
+* `./check.sh k` uses the committed vectors without any Rust source tree.
+* `./check.sh bench` runs the nine alternating pairs in baseline.json.
+* `./check.sh stock` repeats just the public builder check after a build.
+* `./oracle/mutate.sh bytes.lsrk 8` samples individual faults after a
+  full check. The other sample sizes are 4 for routes and 2 each for
+  controls, document and page. Keep the original seed for a rerun.
+
+Scaffolding consists of 280 lines of Rust oracle code and 20 of Rust
+adapter, plus 263 Python, 20 shell, 34 JavaScript and 239 K fixture
+lines under oracle. These and the unchanged base snapshot have no
+ported-line credit.
 
 ## Loan formats
 

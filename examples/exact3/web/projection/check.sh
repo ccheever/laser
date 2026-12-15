@@ -7,3 +7,9 @@ export TMPDIR="$CARGO_TARGET_DIR/webprojection"
 export CARGO_PROFILE_DEV_DEBUG=0
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 python3 -B oracle/check.py "$@"
+if [[ $# -eq 0 || "$1" == check ]]; then
+    rc=0
+    python3 -B oracle/check.py stock || rc=$?
+    python3 -B oracle/link.py
+    exit "$rc"
+fi
