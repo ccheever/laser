@@ -1,0 +1,38 @@
+const MODEL_VERDICTS: Slice[u8]=b"Accepted|Queued|Idle|Delayed|Dropped|WrongSession|StaleGeneration|Suspended|OwnerGone|OwnerPaused|OwnerInactive|UnknownCapability|Consumed|OutOfOrder|Cancelled|CommitRefused|AppRefused|Ended|NotEnded|InvalidOwner|QueueFull|ReplyRefused|"
+const MODEL_FIXES: Slice[u8]=b"No repair required.|No repair required.|No repair required.|No repair required.|No repair required.|Use work issued by the current session.|Ask again in the current generation.|Resume, then deliver the held completion.|Create a new owner and ask again.|Activate the owner, then deliver the held completion.|Activate the owner and ask again.|Use a ticket from issued work.|Do not deliver this one-shot again.|Deliver the next subscription sequence.|Ask again under an active owner.|Repair the commit and retry the input.|Repair the app input.|Restore the session before posting work.|End the session before restoring it.|Use a live parent and the next owner kind.|Drain posted calls before posting more.|Use the declared reply kind and type for a new request.|"
+const MODEL_MODES: Slice[u8]=b"post|Boot|PlanSwap|Resize|Agent|Press|"
+const MODEL_LIFE: Slice[u8]=b"Active|HiddenKept|HiddenPaused|Inactive|Retired|"
+const MODEL_OWNERS: Slice[u8]=b"Session|Visit|Component|Argument|"
+const MODEL_COMMANDS: Slice[u8]=b"call|drain|deliver|foreign|delay|drop|retire|life|create|suspend|resume|reload|refuse|end|restore|restore-from|"
+const MODEL_KINDS: Slice[u8]=b"one|stream|recover|unknown|"
+const MODEL_ORDERS: Slice[u8]=b"independent|read|send|"
+const MODEL_ANSWERS: Slice[u8]=b"value|failed|"
+const MODEL_OUTCOMES: Slice[u8]=b"pending|unknown|landed|refused|"
+const MODEL_STATUS: Slice[u8]=b"pending|consumed|cancelled|"
+const MODEL_ERRORS: Slice[u8]=b"|Insufficient replay capacity.|Truncated record; supply every field.|Invalid number; use a bounded decimal integer.|Trailing fields; use record version 2.|Unknown tag |Invalid checkpoint encoding; use pairs of hexadecimal digits.|Invalid hexadecimal digit.|Checkpoint must encode UTF-8.|Unknown protocol; use one, stream, recover or unknown.|Invalid source range; end must follow start.|Unknown answer; use value or failed.|Unknown command; use schedule version 2.|Invalid ordering; use independent 0, read key or send key.|Invalid integer list.|Unsupported trace; use exact-trace 2.|A trace row needs eight tab-separated fields.|Invalid read key.|Duplicate read key.|Invalid record index.|Record indexes must be contiguous from zero.|Missing release count; encode an empty list as zero.|Release count differs from its ticket list.|Missing cancellation count; encode an empty list as zero.|Cancellation count differs from its operation list.|Missing schedule header.|Unsupported schedule; use exact-schedule 2.|Unsupported request record; use version 2.|Unknown outcome; use pending, unknown, landed or refused.|Invalid checkpoint integer.|Checkpoint work needs one intent.|Checkpoint needs five rows.|Use exact-durable 2.|State needs key/value pairs.|Duplicate state key.|Incomplete checkpoint capability.|Invalid capability status.|Invalid transport status.|Incomplete held intent.|Invalid request identity; supply a checkpoint produced by the model.|Request tickets disagree with checkpoint work.|A durable operation can land only once.|Invalid durable capability; supply a checkpoint produced by the model.|Invalid held durable intent; supply a checkpoint produced by the model.|Checkpoint identity range is exhausted; start a new session namespace.|Unknown scenario; use 0 through 9.|The fixture's declared state slots must remain present.|Invalid UTF-8.|Invalid protocol value.|Identity space exhausted.|"
+const MODEL_ACCEPTED: u32=0
+const MODEL_QUEUED: u32=1
+const MODEL_IDLE: u32=2
+const MODEL_DELAYED: u32=3
+const MODEL_DROPPED: u32=4
+const MODEL_WRONG_SESSION: u32=5
+const MODEL_STALE_GENERATION: u32=6
+const MODEL_SUSPENDED: u32=7
+const MODEL_OWNER_GONE: u32=8
+const MODEL_OWNER_PAUSED: u32=9
+const MODEL_OWNER_INACTIVE: u32=10
+const MODEL_UNKNOWN_CAPABILITY: u32=11
+const MODEL_CONSUMED: u32=12
+const MODEL_OUT_OF_ORDER: u32=13
+const MODEL_CANCELLED: u32=14
+const MODEL_COMMIT_REFUSED: u32=15
+const MODEL_APP_REFUSED: u32=16
+const MODEL_ENDED: u32=17
+const MODEL_NOT_ENDED: u32=18
+const MODEL_INVALID_OWNER: u32=19
+const MODEL_QUEUE_FULL: u32=20
+const MODEL_REPLY_REFUSED: u32=21
+
+fn model_fix(edit m: Slice[u64], k: u32) -> u32:
+	facets no_gc, fuel
+	return model_name(edit m:, k:, table: MODEL_FIXES)

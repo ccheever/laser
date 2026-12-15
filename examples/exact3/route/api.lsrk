@@ -1,0 +1,28 @@
+fn rtRequest(req: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let op=rtGet(a: req, key: b"op", h: h)
+	let a=rtGet(a: req, key: b"arg", h: h)
+	if rtIs(a: op, s: b"canonical", h: h): return rtCanonical(a: a, edit h: h)
+	if rtIs(a: op, s: b"location", h: h): return rtIncoming(a: a, edit h: h)
+	if rtIs(a: op, s: b"fragment", h: h): return rtFragment(a: a, edit h: h)
+	if rtIs(a: op, s: b"component", h: h): return rtComponent(a: a, edit h: h)
+	if rtIs(a: op, s: b"fragment_id", h: h): return rtDecode(a: a, lo: 0, hi: rtLen(a: a, h: h), plus: false, strict: true, edit h: h)
+	if rtIs(a: op, s: b"search", h: h): return rtSearch(a: a, key: rtGet(a: req, key: b"name", h: h), edit h: h)
+	if rtIs(a: op, s: b"protocol", h: h): return rtProtocol(a: a, protocol: rtGet(a: req, key: b"name", h: h), tmpl: rtGet(a: req, key: b"template", h: h), edit h: h)
+	if rtIs(a: op, s: b"params_map", h: h): return rtSorted(a: a, edit h: h)
+	return 0
+
+@export_abi
+pub fn route_run(src: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not rtInit(edit h: h): return 0
+	let req=rtParse(src: src, edit h: h)
+	if h[5]!=0 or h[req]!=RT_MAP: return 0
+	let value=rtRequest(req: req, edit h: h)
+	if h[5]!=0: return 0
+	let result=rtJson(root: value, edit h: h)
+	let n=rtLen(a: result, h: h)
+	if h[5]!=0 or n>dst.len or result==0: return 0
+	for i in 0..<n:
+		dst[i]=as_u8(rtAt(a: result, i: i, h: h))
+	return n
