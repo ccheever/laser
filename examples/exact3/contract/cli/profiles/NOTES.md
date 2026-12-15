@@ -21,9 +21,10 @@ files are pinned in vendor/contract/cli/paths for independent checks.
 
 The stock test gate fails before the adapter is installed. Reproduce in
 the scratch tree using the document test named in the lane blockers.
-Do not infer end-to-end warning or runner coverage from a picker call
-on a control or wakelock fixture. Control warnings need the design_rows
-group of contract/lower. The positive wakelock script now runs through the projection snapshot
+The 28 control apps now have a separate K replay of warning bytes,
+including the design rows, branch and line data. The role fixtures
+exercise only the controls, color syntax and host combinations in
+those tests. They do not replace the design_rows lower group. The positive wakelock script now runs through the projection snapshot
 in oracle/vendor/projection, independently of the group build. The fixture-specific replay in oracle/locks.lsrk uses the lower
 group's spelling and property tables. It evaluates the initial binding,
 compares each test ID and prop with the original runner assertions, and
