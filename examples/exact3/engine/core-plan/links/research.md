@@ -212,3 +212,17 @@ adapter no longer calls Field::border or Lower::field. Thirty-two Rust
 cases check both written states and the two sides of the entire border
 range. A separate descriptor edit preserves caller-supplied tree,
 interval, renderer, descriptions and kept entries across row changes.
+
+## Column completion protocol
+
+The Rust store and formatter belong to core and exact-num. A six-slot
+CpColumnLink selects those external services and the K handlers. The
+adapter converts the immutable descriptors to the public pointer types.
+A checked CpLower carries ordinal and kind through the priority chain.
+cp_links_begin_write names the exact outer or child loan and operand.
+cp_links_after_write either propagates a core fault, finishes with the
+store result, or emits a terminal second write. No staged state belongs
+to the group. The same 122 publication rows check both the standalone
+write data and the full begin/completion protocol. A forged completion
+or bad child cannot publish an output prefix. The host adapter converts
+tags, lends values and applies one requested operation at a time.

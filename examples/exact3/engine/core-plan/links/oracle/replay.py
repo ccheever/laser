@@ -36,7 +36,8 @@ def expression(kind,f):
     if kind=="publish":
         p,tag,inner,ok,bits,text,operand,*v=f
         return (f'cp_links_operand(outer: {tag}, inner: {inner})=={operand} and '
-                f'cp_publish(column: {p}, operand: {operand}, accepted: {boolean(ok)}, bits: {bits}, text: {blob(bytes.fromhex(text))}, edit dst: buf.as_mut_slice())==0 and '+words(v))
+                f'cp_publish(column: {p}, operand: {operand}, accepted: {boolean(ok)}, bits: {bits}, text: {blob(bytes.fromhex(text))}, edit dst: buf.as_mut_slice())==0 and '+words(v)+
+                f' and cp_links_write_trace(p: {p}, outer: {tag}, inner: {inner}, operand: {operand}, reply: {ok}, bits: {bits}, text: {blob(bytes.fromhex(text))}, expected: buf.as_slice())')
     if kind=="needs":
         n,r,layout,window,auth,rc,need=f
         return (f'cp_links_needs_layout(nodes: {n}, regions: {r})=={boolean(layout)} and '
