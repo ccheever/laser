@@ -257,3 +257,19 @@ requested digest, including its length. `xtc_reader_take(edit row)`
 consumes tag 1 for the pending bytes or 2 for the stored read.
 An empty reader returns 0. Other tags violate the contract. Do not
 retry a failed read with a different source. Run `./shared/reader/check.sh`.
+
+## shared/places/xtc_places.lsrk
+
+XtcPlaces holds the published row count and byte count. Retain the
+raw path bytes, exclusive u32 ends and u64 identity triples together.
+Import XtcPlace from types.lsrk. A published path has no ancestor walk
+or held file. Its table slot is one-based.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_places_new()` | Create an empty table. |
+| `xtc_places_add(edit row, edit bytes, edit ends, edit seen, path, present, dev, ino)` | Require the current bytes and row ends to fit their loans. Append one path and a presence bit, device and inode. A missing identity has three zero words. Short capacity leaves every loan intact. |
+| `xtc_places_find(row, ends, seen, index, edit span)` | Require space for the published ends and two output words. Check the entire u64 ordinal before narrowing. Return a zero path on failure. Otherwise write start and exclusive end. The identity slot is zero for a missing directory. |
+
+Use only the K append operation to extend the loans. Run
+`./shared/places/check.sh` for native and Wasm checks.

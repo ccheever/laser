@@ -631,3 +631,22 @@ xtc_catalog_row sequence request. Pass through the error without
 another read. The shared reader supplies the known publisher body,
 while third-party callers of derive_rows can still provide a Rust
 closure. Keep the digest check before decoding a returned record.
+
+## Resolved directories
+
+### storage
+
+Import XtcPlace from types.lsrk and XtcPlaces, xtc_places_new,
+xtc_places_add and xtc_places_find from shared/places/xtc_places.lsrk.
+In src/local.rs the joined Places now retains loans from the K table.
+The append at request 7 replaces Vec<Place>::push. Path lookup
+borrows the exact bytes selected by xtc_place_get. Identity checks
+consume the same triples without reconstructing the Rust list.
+The OS still performs resolution and opens handles.
+
+### publish
+
+src/publish.rs uses those same rows through local::separate and
+Places::path in places and open_signer. Keep indices zero and one
+for the origin and signer. A missing identity cannot prove that an
+open directory is the one originally checked.

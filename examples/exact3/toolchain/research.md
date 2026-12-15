@@ -2006,3 +2006,17 @@ edits were refused. Native and Wasm probes passed, including five
 contract refusals. Joined native reported 6,321 approved checks and
 3,046 residuals. Joined Wasm replay passed. The overlapping combined
 run still had 19 million publisher cases and the origin guard failure.
+
+### Resolved directory list
+
+The joined Unix overlay replaces Vec<Place> with loans containing raw
+path bytes, exclusive ends and exact identity triples. K publishes
+them in order and checks the full index. A separate harvest matched
+all 324 transcripts and 1,024 live resolution pairs. The new million
+generated path pairs include raw non-UTF-8 bytes and absent identities.
+The shared probe passed on both targets including five contract checks.
+The first samples missed an inconsistent empty header and a valid empty
+path on a full byte loan. Both now have witnesses. The final twelve
+samples were all refused. Joined native reported 6,344 approved checks
+and 3,066 residuals. Joined Wasm passed. The in-flight earlier graph
+still used the original storage list.

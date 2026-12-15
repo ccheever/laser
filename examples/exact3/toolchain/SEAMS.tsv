@@ -15,7 +15,7 @@ ValidatedOriginChain	object	toolchain/src/trust_publish_floor.rs,toolchain/src/t
 signatures_by_key	map	toolchain/src/catalog.rs,toolchain/src/trust_publish.rs	2681	adopted
 PreparedCatalog	object	toolchain/src/catalog.rs,toolchain/src/publish.rs	2428	adopted
 catalog::record_of	callback	toolchain/src/catalog.rs,toolchain/src/publish.rs	2428	adopted
-Places	storage	toolchain/src/local.rs,toolchain/src/publish.rs	1817	open
+Places	storage	toolchain/src/local.rs,toolchain/src/publish.rs	1817	adopted
 Signer	object	toolchain/src/backup.rs,toolchain/src/publish.rs,toolchain/src/trust_ledger.rs	1723	open
 app_json	object	toolchain/src/lib.rs,toolchain/src/trust_bridge.rs,toolchain/src/update.rs	1556	open
 Backup	object	toolchain/src/backup.rs,toolchain/src/publish.rs	1523	open
