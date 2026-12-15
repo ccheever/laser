@@ -173,3 +173,13 @@ retains absent arms as an empty possibility. The second refuses them.
 Use the [literal choice representation](styles/README.md#literal-choices)
 for the result nodes. The complete style replay passed 362 tests
 on the three engines and 362 on Wasm across 5,455 vectors.
+
+## Trim and timeline integration
+
+The 118-file library built with 5,996/10,263 sites certified. The
+120-file library adds cl_styles_timeline and cl_styles_check_text_box,
+6,106/10,429 certified. The latter consumes the actual ordered attribute
+projection, including computed and absent arms. See
+[trim policy](styles/README.md#trim-policy). The 411 combined style tests
+passed across the three engines and Wasm on 6,219 Rust vectors. The
+joined columns pass is still pending.
