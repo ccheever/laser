@@ -377,3 +377,31 @@ The joined native library ran 16 original cases and two contracts,
 recording 505 selections and 45 dependency calls. Both joined
 bypasses failed the intended tests. These are overlapping suites.
 Process replay still runs independently and in the joined Wasm graph.
+
+## Process service integration
+
+The 16:33 UTC merge of 74a884c05 brought in command execution,
+configuration, cleanup and lease support. The first combined build
+exited 2 with this diagnostic.
+
+```
+process.lsrk: K line 3: shared type `base_Decimal` conflicts with a declaration in fields.lsrk
+```
+
+Staging a single copy of fields, number and text fixed the conflict.
+Both groups now import the same records. The standalone nested_
+library joins its own dependencies in the process group's order.
+The main archive and Wasm build each reported 1,604 approvals and
+1,403 residual sites on the command and margin sources. The nested
+reader reported 1,578 and 1,224. Digest reported 142 and 17. The
+process group's native fixture linked all three archives. It changed
+and restored an included file and verified the digest followed both
+changes. It also checked the four Rust channel vectors.
+
+The follow-up build probe included the game step, ordered refusals
+and a candidate row selector. It matched 278 process policy and PID
+answers and 17 additional text calls through Wasm. The latter cover
+malformed UTF-8 conversion, shell arguments, capture results and
+I/O messages. These probes exclude the full group adapters. The
+group's own Darwin run still reports a wide ps assertion in both
+the stock and adapted suites. Keep that evidence separate from Linux.

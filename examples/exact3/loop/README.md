@@ -5,7 +5,7 @@ queue and hourly runner. [PLAN.md](PLAN.md) defines the common projections,
 effect protocol, publication and release. [GROUPS.tsv](GROUPS.tsv) lists all
 107 files. [coverage.csv](coverage.csv) tracks the scheduler's three files.
 The lead also owns [units](units/README.md) with its own ten rows. The
-first [process](process/README.md) slice reports five more paths. The
+[process](process/README.md) and lease drivers cover five more paths. The
 other thirteen groups account for the remaining 89. The following table is the
 interface design. A mapping by itself claims no implementation.
 
@@ -117,7 +117,10 @@ The combined entry
 records which group sources landed, their checks in dependency order,
 the native and Wasm builds, cross-module record round trips and the
 joint Rust adapter. Its cases overlap the group suites. Count originals
-once across the two adapters.
+once across the two adapters. For process, the joined native test
+links the prefixed reader and digest libraries. It tests configuration
+include traversal and channel values. The standalone process check
+also runs the original Rust cases and reports its own stock failures.
 See [the recipe](PLAN.md#combined-check) and [lead notes](LEAD-NOTES.md).
 
 For schedule, the check works as follows. Stock runs the thirteen
