@@ -62,6 +62,8 @@ def combine():
     data=json.loads((work/'new.json').read_text())
     assert data==replay.vectors()
     vectors(ev,data)
+    ev['rung2']['commands'].append('python3 -B oracle/ranges.py')
+    ev['rung2']['range_mutations']=json.loads((work/'range-results.json').read_text())
     ev['rung2']['mutations']=collect_mutations()
     ev['rung2']['commands'].append('./oracle/audit.sh '+' '.join(Path(p).stem for p in ev['rung2']['mutations']))
     joined(ev,json.loads((work/'joined.json').read_text()))

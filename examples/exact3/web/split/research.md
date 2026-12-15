@@ -154,7 +154,22 @@ The tests now reject each one. The table records the first failure.
 | library.lsrk 288 | != changed to == | Retained count in a now empty activation |
 | arms.lsrk 188 | or changed to and | Invalid dispatch and selector shapes independently |
 
-All 18 were refused after the additions. The zero-result bypass experiment
+All 18 were refused after the additions. On 335a4d45 the sample covered
+three changes in each of eight production files. All 24 were refused.
+Three changed an exclusive range into invalid syntax. They are compiler
+refusals. The reduced diagnostic for census line 59, documents line 104
+and runtime line 6 was `expected exclusive upper bound '..<'`.
+
+[observed] For those three loops [ranges.py](oracle/ranges.py) also
+inserts a valid break before the last iteration. All three variants
+compiled and returned false on real vectors across all three test arms.
+Census vector 122, boot vector 85 and runtime vector 0 were the first
+witnesses. The first detector incorrectly treated the runner success
+flag as a test result. It raised `AssertionError: ('census.lsrk', ...)`
+despite both native rows returning `0 0`. The gate now requires successful
+native execution, false result rows and Pilot Ok(0) together.
+
+[observed] The zero-result bypass experiment
 also has a failing witness for each of the 17 exported split functions.
 That experiment changes direct replay calls. It cannot detect Rust work
 left outside those calls. Mutation sampling leaves untested combinations.

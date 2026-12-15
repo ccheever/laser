@@ -137,6 +137,8 @@ def main():
     (work/'verified.json').write_text(json.dumps(ev,indent=2)+'\n')
     if mode=='verify':
         return
+    run('python3','-B','oracle/ranges.py')
+    stage['range_mutations']=json.loads((work/'range-results.json').read_text())
     observed=report.harvest()
     (work/'new.json').write_text(json.dumps(observed))
     report.vectors(ev,observed)

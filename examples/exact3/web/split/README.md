@@ -56,7 +56,8 @@ the reference under that directory, checks both test files byte for byte
 and changes only the copy. Run from this directory.
 
 * `./check.sh` builds native and wasm32 with Lean, replays, regenerates
-  the reference in scratch, checks mutations and runs the partial
+  the reference in scratch, checks sampled mutations and three last-iteration
+  omissions and runs the partial
   adapter and reference suites. The lead join verifies all exports
   for nine groups on both targets. It writes [evidence.json](evidence.json)
   and exits nonzero on the integration failures.
@@ -75,7 +76,7 @@ and changes only the copy. Run from this directory.
   in the scratch library to compare paths and bytes directly.
 
 The eight production K files contain 1,153 lines. The harness under oracle
-has 1,545 source lines plus 9 in check.sh. The adapter under oracle/adapter
+has 1,586 source lines plus 9 in check.sh. The adapter under oracle/adapter
 adds 415 lines. The separate repro directory has 81 lines. These counts
 exclude vectors, generated bindings and the unchanged base snapshot.
 None of the harness, adapter or reproducer lines counts as ported.
