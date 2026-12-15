@@ -57,6 +57,7 @@ def test(code, vectors):
     return result["passed"]
 
 code = Path("vendor/base/codec.lsrk").read_text()+Path("vendor/base/radix.lsrk").read_text()+Path("vendor/base/table.lsrk").read_text()+Path("vendor/base/text.lsrk").read_text()+"\n"+"\n".join(f.read_text() for f in sorted(Path(".").glob("*.lsrk")))
+code="\n".join(f.read_text() for f in sorted(Path("vendor/text/tables").glob("*.lsrk")))+"\n"+code
 if mode=="replay":
     print(test(code, committed.read_text()))
     sys.exit()
@@ -133,7 +134,7 @@ if mode!="harvest":
     counts=run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated")
     print(counts,flush=True)
     evidence["generated"]={op:int(n) for op,n in map(str.split,counts.splitlines())}
-    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol".split())
+    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme".split())
     assert min(evidence["generated"].values())>=1_000_000
     (crate/"examples/generated.rs").unlink()
     if mode=="generated": sys.exit()

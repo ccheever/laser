@@ -114,3 +114,49 @@ pub fn term_measure_metrics(triples: Slice[u32],edit dims: Slice[f32]) -> bool:
 	dims[1]=f64_to_f32(u32_to_f64(triples.len/3))*row
 	dims[2]=row
 	return true
+
+// Extended grapheme boundaries for a contiguous UTF-8 loan. Paragraph
+// mode separates LF even in CRLF, just like splitting before layout.
+fn term_measure_break(prev,cls: u32,odd,linked,joined,consonant,pict,paragraph: bool) -> bool:
+	if prev==TT_GCB_CR and cls==TT_GCB_LF: return paragraph
+	if prev==TT_GCB_Control or prev==TT_GCB_CR or prev==TT_GCB_LF: return true
+	if cls==TT_GCB_Control or cls==TT_GCB_CR or cls==TT_GCB_LF: return true
+	if prev==TT_GCB_L and (cls==TT_GCB_L or cls==TT_GCB_V or cls==TT_GCB_LV or cls==TT_GCB_LVT): return false
+	if (prev==TT_GCB_LV or prev==TT_GCB_V) and (cls==TT_GCB_V or cls==TT_GCB_T): return false
+	if (prev==TT_GCB_LVT or prev==TT_GCB_T) and cls==TT_GCB_T: return false
+	if cls==TT_GCB_Extend or cls==TT_GCB_ZWJ or cls==TT_GCB_SpacingMark or prev==TT_GCB_Prepend: return false
+	if linked and consonant: return false
+	if joined and pict: return false
+	return not (odd and cls==TT_GCB_RegionalIndicator)
+
+@export_abi
+pub fn term_measure_boundaries(text: Slice[u8],paragraph: bool,edit ends: Slice[u32]) -> u32:
+	facets fuel
+	var at: u32=0
+	var n: u32=0
+	var prev: u32=TT_GCB_Other
+	var odd=false
+	var linked=false
+	var emoji=false
+	var joined=false
+	while at<text.len:
+		let scalar=base_scalar(s: text,at:)
+		let cp=as_u32(scalar)
+		if cp==0xffffffff: return 0xffffffff
+		let cls=tt_grapheme_break_class(cp)
+		let indic=tt_indic_conjunct_break(cp)
+		let pict=tt_is_extended_pictographic(cp)
+		if at!=0 and term_measure_break(prev:,cls:,odd:,linked:,joined:,consonant: indic==TT_INCB_Consonant,pict:,paragraph:):
+			if n>=ends.len: return 0xfffffffe
+			ends[n]=at
+			n+=1
+		odd=not odd and cls==TT_GCB_RegionalIndicator
+		linked=indic==TT_INCB_Linker or (linked and indic==TT_INCB_Extend)
+		joined=emoji and cls==TT_GCB_ZWJ
+		emoji=pict or (emoji and cls==TT_GCB_Extend)
+		prev=cls
+		at=as_u32(scalar>>32)
+	if at==0: return 0
+	if n>=ends.len: return 0xfffffffe
+	ends[n]=at
+	return n+1

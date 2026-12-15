@@ -345,9 +345,47 @@ fn environment(count: usize) {
     println!("color {tried}\nprotocol {tried}");
 }
 fn main() {
+    grapheme();
     limits();
     keyboard(1_000_000);
     texts(1_000_000);
     binary(1_000_000);
     environment(1_000_000);
+}
+
+fn grapheme() {
+    use unicode_segmentation::UnicodeSegmentation;
+    let mut tried = 0;
+    let mut seed = Seed(0xff83206);
+    let edges = [
+        "",
+        "a",
+        "\r",
+        "\n",
+        "🇺",
+        "👨\u{200d}",
+        "क्",
+        "\u{301}",
+        "\u{1100}",
+        "\u{1161}",
+        "\u{11a8}",
+        "\u{600}",
+        "\u{fe0f}",
+    ];
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        let s = format!(
+            "{}a{c}bक्{c}क👩\u{200d}{c}🇬{c}🇺{}",
+            seed.pick(&edges),
+            seed.pick(&edges)
+        );
+        let rust = s
+            .grapheme_indices(true)
+            .map(|(at, g)| (at + g.len()) as u32)
+            .collect::<Vec<_>>();
+        let mut ends = [0; 96];
+        let n = k::term_measure_boundaries(s.as_bytes(), false, &mut ends).unwrap();
+        assert_eq!(rust, &ends[..n as usize], "grapheme U+{:X} {s:?}", c as u32);
+        tried += 1;
+    }
+    println!("grapheme {tried}");
 }

@@ -11,7 +11,7 @@ host/terminal/src/inline.rs,394,src,partial,3,inline.lsrk,K settlement and visib
 host/terminal/src/input.rs,442,src,partial,3,input.lsrk,K traversal and paste filtering. Rust routes fields and events
 host/terminal/src/keys.rs,560,src,complete,3,keys.lsrk,K key and chord logic and stream parser including paste arena limits. Adapter projects tagged events and lends storage
 host/terminal/src/lib.rs,60,src,partial,1,paint.lsrk,CSS pixel constants in paint. Rust namespace and product links
-host/terminal/src/measure.rs,278,src,partial,3,measure.lsrk,K rows and columns and cluster policy and metrics. Rust segmentation and natural width provider
+host/terminal/src/measure.rs,278,src,partial,3,measure.lsrk,K rows and columns and cluster policy and metrics. K Unicode 18 segmentation. Rust natural width provider
 host/terminal/src/paint.rs,1147,src,partial,3,paint.lsrk,K snapping and field layout and vertical caret stops. Rust scene traversal and cell drawing
 host/terminal/src/pointer.rs,63,src,complete,3,pointer.lsrk,K modal isolation and reverse selection. Adapter projects index to borrowed payload
 host/terminal/src/raster.rs,659,src,partial,3,raster.lsrk,K fitting and sextant selection. Rust blitters and C11 pixel kernel

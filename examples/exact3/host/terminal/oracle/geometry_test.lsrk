@@ -56,7 +56,9 @@ fn term_check_wrap(text,offsets,widths: Slice[u8],limit: u32,wrap,pre: bool,answ
 	facets fuel
 	var ends: FixedArray[u32,32]=fixed_new()
 	var dst: FixedArray[u32,96]=fixed_new()
-	for i in 0..<offsets.len: ends[i]=as_u32(offsets[i])
+	if term_measure_boundaries(text:,paragraph: true,edit ends: ends.as_mut_slice())!=offsets.len: return false
+	for i in 0..<offsets.len:
+		if ends[i]!=as_u32(offsets[i]): return false
 	let n=term_measure_rows(text:,ends: ends.as_slice().take(offsets.len),widths:,max_cols: limit,wrap:,preserve: pre,edit dst: dst.as_mut_slice())
 	if n!=answer.len/3: return false
 	for j in 0..<answer.len:
@@ -125,7 +127,9 @@ fn term_check_field(text,offsets,widths: Slice[u8],limit: u32,multi,secure: bool
 	var ends: FixedArray[u32,16]=fixed_new()
 	var cells: FixedArray[u32,68]=fixed_new()
 	var stops: FixedArray[i32,34]=fixed_new()
-	for i in 0..<offsets.len: ends[i]=as_u32(offsets[i])
+	if term_measure_boundaries(text:,paragraph: true,edit ends: ends.as_mut_slice())!=offsets.len: return false
+	for i in 0..<offsets.len:
+		if ends[i]!=as_u32(offsets[i]): return false
 	if not term_paint_field(text:,ends: ends.as_slice().take(offsets.len),widths:,limit:,multi:,secure:,edit cells: cells.as_mut_slice()): return false
 	let n=offsets.len+1
 	if answer.len!=6*n: return false

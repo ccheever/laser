@@ -314,14 +314,9 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     body("measure","pub(crate) fn rows(",r"""
     let mut ends=Vec::new();
     let mut widths=Vec::new();
-    let mut base=0;
-    for raw in text.split('\n') {
-        if base>0 {ends.push(base as u32);widths.push(0);}
-        for (i,g) in raw.grapheme_indices(true) {
-            ends.push((base+i+g.len()).try_into().unwrap());
-            widths.push(cluster_cols(g) as u8);
-        }
-        base+=raw.len()+1;
+    for (i,g) in text.term_indices(true) {
+        ends.push((i+g.len()).try_into().unwrap());
+        widths.push(cluster_cols(g) as u8);
     }
     let mut words=vec![0;3*(ends.len()+1)];
     let n=crate::k::term_measure_rows(text.as_bytes(),&ends,&widths,
@@ -407,3 +402,12 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
                 PollFlags::IN.bits() as u32,PollFlags::OUT.bits() as u32,
                 PollFlags::HUP.bits() as u32,PollFlags::ERR.bits() as u32).unwrap();
             Ok(Some((bits&1!=0,bits&2!=0,bits&4!=0,bits&8!=0,bits&16!=0)))""")
+
+    with (src/"lib.rs").open("a") as f:
+        f.write(Path("oracle/adapter/clusters.rs").read_text())
+    for module in ("measure","input","host","paint","reload"):
+        path=src/(module+".rs")
+        text=path.read_text()
+        main,sep,tests=text.partition("#[cfg(test)]\nmod tests")
+        main=main.replace(".grapheme_indices(true)",".term_indices(false)").replace(".graphemes(true)",".term_clusters()")
+        path.write_text(main+sep+tests+"\nuse crate::TerminalClusters as _;\n")

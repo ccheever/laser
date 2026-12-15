@@ -30,6 +30,7 @@ seeds.update({
     "image_protocol": ('b"ghostty"', 'b"Ghostty"'),
     "unix_hup": ("let closed=hup|err","let closed=err"),
     "keys_invalid": ("return (as_u64(i)<<32)|as_u64(repl)", "return (as_u64(i+1)<<32)|as_u64(repl)"),
+    "measure_crlf": ("return paragraph","return not paragraph"),
     "measure_control": ("and g[0]==9", "and g[0]==8"),
     "raster_cover": ("if width/height>aspect:", "if width/height<aspect:"),
     "surface_error": ('b" Rgb24)"','b" Rgb32)"'),
