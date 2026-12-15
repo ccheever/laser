@@ -38,3 +38,38 @@ The median paired change was +264.47% with order statistics 4 and 12 of
 peak RSS was 2,490,368 bytes for Rust and 2,506,752 for K. The checksum
 agreed. Keep Rust in production. The callback conversion and fixed-size
 scratch buffer are candidates for a separate profile.
+
+## Resuming a solve
+
+`GdWaterfall` owns a state, item records, a stable heap keyed by CSS order
+and insertion index, an ordered index list, positioned nodes and tracks.
+The repeat plan and track finalizer use the existing placement and sizing
+adapters. Unpublished data dies with the session. The host keeps API
+objects including the geometry of a pending question, typed child lists,
+checkpoint records and the fragment arena. Its input buffers live for a
+single command. The K owner never retains a pointer into them.
+
+| Command | Meaning |
+|---|---|
+| 0 | Dispatch one charged phase. The adapter spends one budget unit here. |
+| 1, 2 | Supply initial box facts or reply from the repeat plan. |
+| 3 | Supply a batch of at most 32 walk results. The final batch triggers ordering. |
+| 4, 5, 6 | Answer an intrinsic, ordinary or positioned child before the next charge. |
+| 7, 8 | Publish intrinsic totals or a fragment as requested by K. |
+| 9 | Attempt the definite path. A decline starts per-item probes. |
+| 10, 11 | Redistribute intrinsic contributions and accept final track descriptors. |
+| 12 | Read a checkpoint or the final bookmark while the K owner is live. |
+| 13, 14 | Refuse on track limit or failed owner operation. Discard the session. |
+
+Bit 8 of a reply carries bookmark eligibility. The adapter uses unsigned
+64-bit words for owner slices and preserves the signed bits for lengths
+and line numbers. The generated free functions accept signed slices.
+The [reproducer](oracle/signed-owner.lsrk) isolates the owner restriction.
+
+`./check.sh` checks six [command sequences](oracle/scenarios.py) through
+the same step function on three execution arms and through the native
+owner ABI, including slot reuse and access after destruction. The portable
+Wasm replay covers the packing and line decisions. The full owner uses
+arenas and runs natively. The aggregate test replaces every function in
+the Rust lanes module, retaining imports and the separate incremental
+module. It checks all eight original test names.

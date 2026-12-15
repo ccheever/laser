@@ -167,7 +167,8 @@ def integration(abi):
         if (abi/(group+'.rs')).exists():
             info['bypassed'].append('layout/grid/src/'+group+'.rs')
     if (abi/'lanes.rs').exists():
-        info["partial"]["layout/grid/src/lanes.rs"]=["grid_axis_for","resolve_tolerance","resolve_lane_span","pick_lane","advance_cursor","has_item_bit","set_item_bit","span_extent","lanes_item_geometry","child_solver","try_resolve_definite_tracks"]
+        assert (abi/'waterfall.rs').exists()
+        info['bypassed'].append('layout/grid/src/lanes.rs')
     if (abi/'support.rs').exists():
         assert (abi/'holds.rs').exists()
         info['bypassed'].append('layout/grid/src/simple_inline/support.rs')

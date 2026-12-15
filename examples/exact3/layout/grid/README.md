@@ -1,7 +1,7 @@
 # exact-layout-grid in Laser K
 
 The combined native test uses K for named lines, style, repeat plans,
-track calculations, sizing, placement, simple inline support and
+track calculations, sizing, placement, grid lanes, simple inline support and
 seventeen geometry helpers. The repeat
 tests send all four width offers through the K copy count before K
 expands the template. Placement uses K for line resolution, checked
@@ -11,8 +11,10 @@ The frame owns each placement session through terminal clear and
 retirement. [Support](support/README.md) owns the column decisions,
 empty and leaf sizes, intrinsic walks, pool eligibility and fragment
 handoffs. The frame keeps typed slots and applies K's reset masks.
-Rust supplies child-walk replies and still controls frame
-state, lane updates, patches and fragment publication. The geometry
+[Grid lanes](lanes/README.md) owns collection, intrinsic distribution,
+packing, child responses, checkpoints and publication decisions. Rust
+supplies child-walk replies, the parent grid frame, incremental lane
+updates, patches and the live fragment arena. The geometry
 constructors and bounded tree walk have standalone checks.
 
 See [coverage](coverage.csv), the [ownership plan](PLAN.md), the
@@ -39,6 +41,7 @@ offline Cargo cache.
 | `./check.sh` | Run the production join and each landed group, harvest, replay, test allocation and ownership failures, reject mutations, run Wasm identifiers and exercise the original grid and block tests in a disposable overlay. Write evidence.json. |
 | `./check.sh audit` | Compare recorded evidence, source hashes, fixed assignments, toolchain revisions, coverage paths and sampled mutations with the checkout. |
 | `./check.sh handoffs` | Compare the live frames and the adapter's fragment drops with the Rust oracle. Run the enabled suites and compare two ignored block tests against the reference. |
+| `./lanes/check.sh bench` | Compare waterfall picks with the original Rust helper. |
 | `./support/check.sh bench` | Measure the simple column decision against the Rust fast path. |
 | `./check.sh providers` | Replay tracks and sizing with private boundary checks and native owner transactions. Included in the combined check. |
 | `./check.sh stress` | Rerun native ownership, import and boundary checks plus 23,800 differential comparisons. Write oracle/stress.json. |

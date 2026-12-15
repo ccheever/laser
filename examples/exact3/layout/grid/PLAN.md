@@ -14,9 +14,9 @@ own check.sh, oracle, evidence and coverage for the assigned rows.
 The lead runs the names group from the crate root. Its production work
 is done. The repeat-count assertion in repeated_lines.rs uses the
 place implementation in the root overlay. The first published file assignments are fixed.
-The lead owns geometry, place and support. Tracks and sizing delivered
-their native adapters and handoff reports. Names, tracks, place, sizing
-and support have passed the joined native tests. A new writer needs a state
+The lead owns geometry, place, lanes and support. Tracks and sizing delivered
+their native adapters and handoff reports. Names, tracks, place, sizing,
+lanes and support have passed the joined native tests. A new writer needs a state
 change before starting work.
 
 ## Frozen values and linking

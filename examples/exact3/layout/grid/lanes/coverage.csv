@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/grid/src/lanes.rs,1232,src,partial,2,shared.lsrk lanes/packing.lsrk lanes/rules.lsrk,Eleven lane helpers in the native overlay. Rust retains the frame.
-layout/grid/tests/grid_lanes.rs,852,test,replayed,3,lanes/packing.lsrk lanes/rules.lsrk,All eight unmodified grid_lanes tests passed in the combined native overlay with K helpers.
+layout/grid/src/lanes.rs,1232,src,partial,2,shared.lsrk lanes/packing.lsrk lanes/rules.lsrk lanes/intrinsic.lsrk lanes/frame.lsrk lanes/layout.lsrk lanes/step.lsrk lanes/owner.lsrk place/order.lsrk,The native owner runs the full grid lanes file in the grid suite. Dependent check pending.
+layout/grid/tests/grid_lanes.rs,852,test,replayed,3,lanes/packing.lsrk lanes/rules.lsrk lanes/owner.lsrk lanes/step.lsrk,All eight unmodified grid_lanes tests passed with the native K owner.
