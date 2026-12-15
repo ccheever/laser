@@ -251,3 +251,83 @@ pub fn ce_snapshot_derive_source(same_plan, owned, constant, find: bool, id, com
 		answer[1]=extra[id]
 		return 5
 	return 6
+
+// ResourcePart is transported in declaration order. Return the tracked
+// opcode in the high word and a tagged result in the low word: unit,
+// false, true, None, resource value, or one of five tail cells.
+@export_abi
+pub fn ce_snapshot_scope_resource(part: u32, present, pending, failed, current, tail: bool) -> u64:
+	if part>8: return 4294967295
+	var op: u32=8
+	var result: u32=0
+	if part==0:
+		if present: result=4
+	else if part<4:
+		result=1
+		if part==1:
+			op=43
+			if pending: result=2
+		if part==2:
+			op=45
+			if failed: result=2
+		if part==3:
+			op=53
+			if current: result=2
+	else:
+		op=52+part
+		result=1
+		if part==8: result=3
+		if tail: result=part+1
+	return (as_u64(op)<<32)|as_u64(result)
+
+// A live resource takes precedence over initial bytes and viewport.
+// Result bits 0..1 select live, initial, viewport, placeholder. Bits
+// 2..4 are placeholder, pending, current. A failed live value has no
+// placeholder even if the resource has not settled.
+@export_abi
+pub fn ce_snapshot_live_resource(live, settled, failed, pending, current, initial, viewport, placeholder: bool) -> u32:
+	if live:
+		var flags: u32=0
+		if not settled and not failed: flags=4
+		if pending: flags=flags|8
+		if current: flags=flags|16
+		return flags
+	if initial: return 17
+	if viewport: return 18
+	if placeholder: return 7
+	return 3
+
+// Select mutation values. A present Option(None) is not a failure.
+// Output: false, true, None, stored failure.
+@export_abi
+pub fn ce_snapshot_scope_mutation(query: u32, pending, present, none: bool) -> u32:
+	if query==0:
+		if pending: return 1
+		return 0
+	if query==1:
+		if present and not none: return 1
+		return 0
+	if query==2:
+		if present and not none: return 3
+		return 2
+	return 4294967295
+
+// Names are the exact UTF-8 spans of authored rows. Slots and derives
+// only match at root depth. Resources always use the first matching row.
+@export_abi
+pub fn ce_snapshot_named(rows: Slice[u32], names, key: Slice[u8], roots: bool) -> u32:
+	facets fuel
+	let count=rows.len/3
+	for i in 0..<count:
+		let p=i*3
+		if roots and rows[p]!=0: continue
+		let a=rows[p+1]
+		let n=rows[p+2]
+		if a>names.len or n>names.len-a or n!=key.len: continue
+		var same=true
+		for j in 0..<n:
+			if names[a+j]!=key[j]:
+				same=false
+				break
+		if same: return i+1
+	return 0

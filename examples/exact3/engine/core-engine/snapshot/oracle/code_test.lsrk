@@ -155,3 +155,17 @@ pub fn test_ce_snapshot_program_edges() -> bool:
 	if ce_snapshot_steps(data: b"", offset: 0, length: 1, edit directory: directory.as_mut_slice(), edit steps: words.as_mut_slice(), edit cursor: cursor.as_mut_slice())!= -2: return false
 	if ce_snapshot_diagnostic(kind: 2, detail: 0, edit output: buffer.as_mut_slice().take_mut(31))!=0: return false
 	return ce_snapshot_diagnostic(kind: 2, detail: 0, edit output: buffer.as_mut_slice())==22
+
+pub fn test_ce_snapshot_minimal_find() -> bool:
+	var flags: FixedArray[u32,1]=fixed_new()
+	var key: FixedArray[u64,4]=fixed_new()
+	var row: FixedArray[u32,7]=fixed_new()
+	var directory: FixedArray[u32,4]=fixed_new()
+	var words: FixedArray[u64,2]=fixed_new()
+	var cursor: FixedArray[u32,2]=fixed_new()
+	let raw=b"\x07\x00\x00\x00\x00\x31\x12\x00\x00\x00\x26\x00\x00\x0c\x00\x00\x04\x15\x21\x18"
+	flags[0]=1
+	if ce_snapshot_detect_pk_find(raw:, flags: flags.as_slice(), edit result_row: row.as_mut_slice(), edit steps: key.as_mut_slice())!=0: return false
+	if ce_snapshot_publish(edit entries: directory.as_mut_slice().take_mut(0), left: 0, right: 0, handle: 1)!=1: return false
+	if ce_snapshot_index_program(data: b"\x04", flags: flags.as_slice(), tag: 4, offset: 0, length: 1, edit directory: directory.as_mut_slice(), edit steps: words.as_mut_slice(), edit cursor: cursor.as_mut_slice(), edit row: row.as_mut_slice(), edit key: key.as_mut_slice())!=0: return false
+	return row[0]==1 and row[6]==0

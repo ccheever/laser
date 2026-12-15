@@ -84,6 +84,7 @@ fn main() {
         .unwrap();
     let simple = contract::compile(row).unwrap();
     observe::lexical_vectors(&simple);
+    observe::resource_vectors(&simple);
     let (blog, _) = contract::compile_path_mapped(std::path::Path::new(
         "../../apps/web-fixture/static-blog/app.contract",
     ))

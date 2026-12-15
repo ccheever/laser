@@ -150,3 +150,39 @@ pub fn test_ce_snapshot_page_reads() -> bool:
 	for i in 0..<5:
 		if reads[i*2]!=56+i or reads[i*2+1]!=i+1: return false
 	return true
+
+fn ce_snapshot_replay_resource_scope(inputs, values, opcodes: Slice[u8]) -> bool:
+	facets fuel
+	var x: FixedArray[u32,8]=fixed_new()
+	if ce_snapshot_load(data: inputs, edit dst: x.as_mut_slice())!=8: return false
+	for i in 0..<9:
+		let result=ce_snapshot_scope_resource(part: i, present: x[0]!=0, pending: x[1]!=0, failed: x[2]!=0, current: x[3]!=0, tail: x[4]!=0)
+		if as_u32(result)!=values.read_u32_le(4*i): return false
+		if as_u32(result>>32)!=opcodes.read_u32_le(4*i): return false
+	for i in 0..<3:
+		let tag=ce_snapshot_scope_mutation(query: i, pending: x[5]!=0, present: x[6]!=0, none: x[7]!=0)
+		if tag!=values.read_u32_le(36+i*4): return false
+	return true
+
+pub fn test_ce_snapshot_live_candidates() -> bool:
+	if ce_snapshot_live_resource(live: true, settled: false, failed: false, pending: true, current: false, initial: true, viewport: true, placeholder: true)!=12: return false
+	if ce_snapshot_live_resource(live: true, settled: false, failed: true, pending: false, current: true, initial: true, viewport: true, placeholder: true)!=16: return false
+	if ce_snapshot_live_resource(live: true, settled: true, failed: false, pending: false, current: true, initial: true, viewport: true, placeholder: true)!=16: return false
+	if ce_snapshot_live_resource(live: false, settled: false, failed: false, pending: false, current: false, initial: true, viewport: true, placeholder: true)!=17: return false
+	if ce_snapshot_live_resource(live: false, settled: false, failed: false, pending: false, current: false, initial: false, viewport: true, placeholder: true)!=18: return false
+	if ce_snapshot_live_resource(live: false, settled: false, failed: false, pending: false, current: false, initial: false, viewport: false, placeholder: true)!=7: return false
+	return ce_snapshot_live_resource(live: false, settled: false, failed: false, pending: false, current: false, initial: false, viewport: false, placeholder: false)==3
+
+pub fn test_ce_snapshot_root_names() -> bool:
+	var rows: FixedArray[u32,9]=fixed_new()
+	rows[0]=1
+	rows[2]=2
+	rows[4]=2
+	rows[5]=2
+	rows[7]=4
+	rows[8]=2
+	let names=b"xyxyxy"
+	if ce_snapshot_named(rows: rows.as_slice(), names:, key: b"xy", roots: true)!=2: return false
+	if ce_snapshot_named(rows: rows.as_slice(), names:, key: b"xy", roots: false)!=1: return false
+	if ce_snapshot_named(rows: rows.as_slice(), names:, key: b"x", roots: true)!=0: return false
+	return ce_snapshot_named(rows: rows.as_slice(), names:, key: b"xx", roots: false)==0

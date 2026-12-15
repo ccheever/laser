@@ -79,3 +79,72 @@ pub fn lexical_vectors(plan: &Plan) {
         );
     }
 }
+
+pub fn resource_vectors(plan: &Plan) {
+    use ResourcePart::*;
+    let mut snap = project_static_snapshot(plan, &[]).unwrap();
+    snap.eval.resources = vec![Some(exact_plan::Value::Number(4.)), None];
+    snap.eval.pending_resources = vec![true, false];
+    snap.eval.failed_resources = vec![None, Some("offline".into())];
+    snap.eval.current_resources = vec![false, true];
+    snap.eval.tail.insert(
+        0,
+        std::array::from_fn(|i| exact_plan::Value::Number((i + 5) as f64)),
+    );
+    snap.eval.pending_mutations = vec![false, true];
+    snap.eval.mutation_failures = vec![
+        exact_plan::Value::some(exact_plan::Value::Unit),
+        exact_plan::Value::NONE,
+    ];
+    for (i, inputs) in [[1, 1, 0, 0, 1, 0, 1, 0], [0, 0, 1, 1, 0, 1, 1, 1], [0; 8]]
+        .into_iter()
+        .enumerate()
+    {
+        let mut extra = HashMap::new();
+        let mut reads = vec![];
+        let mut scope = DevScope {
+            plan,
+            state: &snap.eval,
+            frames: &[],
+            extra_derives: &mut extra,
+            tracked_reads: Some(&mut reads),
+        };
+        let mut values = vec![];
+        for part in [
+            Value,
+            Pending,
+            Failed,
+            Current,
+            HasMore,
+            Capped,
+            PendingMore,
+            FailedMore,
+            FailureMore,
+        ] {
+            values.push(match scope.resource(i as u32, part, 0).unwrap() {
+                exact_plan::Value::Unit => 0,
+                exact_plan::Value::Bool(b) => 1 + u32::from(b),
+                exact_plan::Value::Option(None) => 3,
+                exact_plan::Value::Number(n) => n as u32,
+                _ => unreachable!(),
+            });
+        }
+        for failed in [false, true] {
+            values.push(u32::from(
+                scope.mutation(i, failed, 0).unwrap() == exact_plan::Value::Bool(true),
+            ));
+        }
+        values.push(
+            if scope.mutation_failure(i, 0).unwrap() == exact_plan::Value::NONE {
+                2
+            } else {
+                3
+            },
+        );
+        let opcodes: Vec<_> = reads.into_iter().map(|(op, _)| op as u32).collect();
+        println!(
+            "{}",
+            serde_json::json!(["resource_scope", inputs, values, opcodes])
+        );
+    }
+}

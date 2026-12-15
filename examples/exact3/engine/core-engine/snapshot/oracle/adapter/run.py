@@ -40,5 +40,11 @@ def integrated(rust,work,abi,parts):
         if 'missing field `clipboard`' in full['error']:
             stock=suite('stock_contract',engine,*opts,'--test','contract',stock=True)
             assert 'missing field `clipboard`' in stock.get('error','')
+            # Retain the failed full gate. Independently exercise every
+            # other integration binary, even when one of them fails.
+            targets=sorted(p.stem for p in (rust/'engine/core-engine/tests').glob('*.rs')
+                           if p.stem!='contract')
+            suite('engine_other_tests',engine,*opts,'--no-fail-fast',
+                  *(arg for t in targets for arg in ('--test',t)))
     report['passed']=all(r['exit']==0 for r in report['suites'].values())
     return report
