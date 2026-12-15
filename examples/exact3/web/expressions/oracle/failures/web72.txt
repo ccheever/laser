@@ -1,0 +1,25 @@
+     Running tests/token_edits.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7f7db7896448566f/out/token_edits-7f7db7896448566f)
+
+running 2 tests
+test resident_publications_select_optional_paint_helpers ... FAILED
+test token_edit_publications has been running for over 60 seconds
+
+failures:
+
+---- resident_publications_select_optional_paint_helpers stdout ----
+
+thread 'resident_publications_select_optional_paint_helpers' (3857662) panicked at web/tests/token_edits.rs:463:9:
+assertion `left == right` failed: text: resident edit helper
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    resident_publications_select_optional_paint_helpers
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 139.41s
+
+error: test failed, to rerun pass `-p exact-static-web --test token_edits`
+error: 1 target failed:
+    `-p exact-static-web --test token_edits`

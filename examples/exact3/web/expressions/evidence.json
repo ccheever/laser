@@ -222,7 +222,22 @@
       "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test authored_data --test account_admission --test back_hint --test baked_arrangement",
       "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test bar --test browser_fixture --test caltrain-home --test clock",
       "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test cold-entries --test collection --test commit-window-drawing --test control_differential",
-      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test control_slice --test declarative_routing_1209 --test delivery --test delivery-cold-scroll"
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test control_slice --test declarative_routing_1209 --test delivery --test delivery-cold-scroll",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test dialog_commands --test dimensions --test draft --test duo_lab_publication",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test dynamic_controls --test events --test feed --test finite_values",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test form --test grouped_list --test headings --test height_drag",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test inherited_dials --test keyed-stack --test list_decl --test llp1184_regressions",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test llp1184_web_p1 --test llp1184_web_p2 --test modal_derive --test mode_pins",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test multi_window_1212 --test native_control_repairs --test native_controls --test no_evaluation",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test nodes --test omitted --test package_admission --test pages",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test paint_edits --test pinned_modules --test products --test refusals",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test reply_mount --test request_retirement_1247 --test resource_reuse --test root",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test root-assets --test root-full --test root-markup --test root-multi",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test root-repeat --test root-route --test root-static --test root-submit",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test root_height --test route_conformance --test route_requests --test routed_items",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test routed_turn_differential --test row-markup --test saves --test scope_publications",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test shadow --test source_state --test sources --test sources-requests",
+      "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test sources-status --test state_inputs --test static_data_pages --test token_edits"
     ],
     "expressions": {
       "passed": 21,
@@ -311,11 +326,167 @@
         "observed": 2,
         "missing": []
       }
+    },
+    "web16": {
+      "passed": 26,
+      "failed": 4,
+      "ignored": 4,
+      "exit": 101,
+      "output": "oracle/failures/web16.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 4,
+        "missing": []
+      }
+    },
+    "web20": {
+      "passed": 36,
+      "failed": 3,
+      "ignored": 5,
+      "exit": 101,
+      "output": "oracle/failures/web20.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 3,
+        "missing": []
+      }
+    },
+    "web24": {
+      "passed": 13,
+      "failed": 1,
+      "ignored": 5,
+      "exit": 101,
+      "output": "oracle/failures/web24.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 1,
+        "missing": []
+      }
+    },
+    "web28": {
+      "passed": 24,
+      "failed": 4,
+      "ignored": 2,
+      "exit": 101,
+      "output": "oracle/failures/web28.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 4,
+        "missing": []
+      }
+    },
+    "web32": {
+      "passed": 19,
+      "failed": 7,
+      "ignored": 33,
+      "exit": 101,
+      "output": "oracle/failures/web32.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 7,
+        "missing": []
+      }
+    },
+    "web36": {
+      "passed": 76,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "web40": {
+      "passed": 27,
+      "failed": 2,
+      "ignored": 1,
+      "exit": 101,
+      "output": "oracle/failures/web40.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 2,
+        "missing": []
+      }
+    },
+    "web44": {
+      "passed": 30,
+      "failed": 8,
+      "ignored": 2,
+      "exit": 101,
+      "output": "oracle/failures/web44.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 8,
+        "missing": []
+      }
+    },
+    "web48": {
+      "passed": 14,
+      "failed": 0,
+      "ignored": 3,
+      "exit": 0
+    },
+    "web52": {
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "web56": {
+      "passed": 11,
+      "failed": 1,
+      "ignored": 0,
+      "exit": 101,
+      "output": "oracle/failures/web56.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 1,
+        "missing": []
+      }
+    },
+    "web60": {
+      "passed": 9,
+      "failed": 1,
+      "ignored": 4,
+      "exit": 101,
+      "output": "oracle/failures/web60.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 1,
+        "missing": []
+      }
+    },
+    "web64": {
+      "passed": 31,
+      "failed": 2,
+      "ignored": 9,
+      "exit": 101,
+      "output": "oracle/failures/web64.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 2,
+        "missing": []
+      }
+    },
+    "web68": {
+      "passed": 50,
+      "failed": 0,
+      "ignored": 29,
+      "exit": 0
+    },
+    "web72": {
+      "passed": 15,
+      "failed": 1,
+      "ignored": 2,
+      "exit": 101,
+      "output": "oracle/failures/web72.txt",
+      "matched_stock": {
+        "control": "stock-exact-static-web.txt",
+        "observed": 1,
+        "missing": []
+      }
     }
   },
   "mutations": {
     "commands": [
-      "./check.sh mutate number_rows dataset_format expr_script"
+      "./check.sh mutate number_rows dataset_format expr_script disposition expr_print dataset dataset_turn expr scope dataset_map page arguments group entry finish walk frames paint"
     ],
     "number_rows": {
       "refused": 67,
@@ -327,6 +498,55 @@
     },
     "expr_script": {
       "refused": 30
+    },
+    "disposition": {
+      "refused": 5
+    },
+    "expr_print": {
+      "refused": 5
+    },
+    "dataset": {
+      "refused": 5
+    },
+    "dataset_turn": {
+      "refused": 4,
+      "SURVIVED": 1
+    },
+    "expr": {
+      "refused": 5
+    },
+    "scope": {
+      "refused": 5
+    },
+    "dataset_map": {
+      "refused": 5
+    },
+    "page": {
+      "refused": 5
+    },
+    "arguments": {
+      "refused": 5
+    },
+    "group": {
+      "refused": 5
+    },
+    "entry": {
+      "refused": 4,
+      "SURVIVED": 1
+    },
+    "finish": {
+      "refused": 4,
+      "SURVIVED": 1
+    },
+    "walk": {
+      "refused": 5
+    },
+    "frames": {
+      "refused": 5
+    },
+    "paint": {
+      "refused": 4,
+      "SURVIVED": 1
     },
     "unreviewed": []
   },
@@ -343,7 +563,18 @@
       "web00",
       "web04",
       "web08",
-      "web12"
+      "web12",
+      "web16",
+      "web20",
+      "web24",
+      "web28",
+      "web32",
+      "web40",
+      "web44",
+      "web56",
+      "web60",
+      "web64",
+      "web72"
     ]
   }
 }
