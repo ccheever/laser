@@ -42,8 +42,8 @@ fn gm_max(a, b: f32) -> f32:
 	return a
 
 fn gm_exact_lerp(a:f32, b:f32, t:f32)->f32:
-	let low=(a<=-f64_to_f32(1.0e38)) or (b<=-f64_to_f32(1.0e38))
-	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
+	let low=(a<=-f64_to_f32(1.0e38))|(b<=-f64_to_f32(1.0e38))
+	let far=low|(a>=f64_to_f32(1.0e38))|(b>=f64_to_f32(1.0e38))
 	let s=gm_select(f: f64_to_f32(1.0), t: f64_to_f32(0.5), c: far)
 	let mixed=(a*s+(b*s-a*s)*t)*gm_select(f: f64_to_f32(1.0), t: f64_to_f32(2.0), c: far)
 	return gm_select(f: gm_select(f: mixed, t: b, c: t==f64_to_f32(1.0)), t: a, c: t==f64_to_f32(0.0))
