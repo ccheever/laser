@@ -10,6 +10,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 
 repo = Path.cwd()
 oracle = repo / 'oracle'
@@ -365,6 +366,23 @@ def summarize(text):
     return dict(zip(('passed', 'failed', 'ignored'), total)), failures
 
 
+def current_paths():
+    # A dependency can change during the long group audits. In particular
+    # the filesystem host and its generated ABI must describe the same call.
+    artifacts = target/'cli-paths'
+    driver = repo/'paths/oracle'
+    with tempfile.TemporaryDirectory(dir=work) as fresh:
+        for args, joined, built in [
+            (['directory.py','join'], 'fs.lsrk', 'fs.lsrk'),
+            (['local_schema.py'], 'cli_local.lsrk', 'local-schema/cli_local.lsrk'),
+        ]:
+            subprocess.run([sys.executable,driver/args[0],*args[1:]],cwd=fresh,check=True)
+            if (Path(fresh)/joined).read_bytes() != (artifacts/built).read_bytes():
+                return False
+    return all((driver/'adapter/directory'/f).read_bytes()==(artifacts/'cli_fs'/f).read_bytes()
+               for f in ('mod.rs','host.rs'))
+
+
 def integrate(groups='render'):
     evidence['integration_groups'] = groups.split(',')
     # The gallery tests use 'target' as a path component to distinguish
@@ -439,6 +457,11 @@ def integrate(groups='render'):
 def main():
     inventory()
     if suites:
+        evidence['integration_groups'] = sys.argv[2].split(',')
+        if 'paths' in evidence['integration_groups'] and not current_paths():
+            run(3,'refresh_paths',['./paths/check.sh','--group'],repo)
+            if failures or not current_paths():
+                raise RuntimeError('path dependencies changed during build or failed verification')
         integrate(sys.argv[2])
         return
     prepare()

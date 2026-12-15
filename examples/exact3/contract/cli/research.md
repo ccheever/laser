@@ -724,3 +724,24 @@ copying files for mutant 21 of excerpt. That invalidated the sample.
 The audit now records the underlying command error if the output
 table was never created. The root driver requires fresh reports
 whose Rust and compiler pins match the run.
+
+## Filesystem and schema refresh at 513a16a27
+
+The published filesystem host now supplies a target OS flag and retains
+a directory stream for the new host operations. The CLI uses the
+upstream join and its eight base 006 inputs in a temporary directory.
+A direct comparison with that join in the original filesystem directory
+gave identical output bytes. The two host files are upstream lib.rs
+and host.rs with the generated include made relative.
+
+Module schema now uses ms_materialize. K converts its published results
+to typed binary rows. The upstream adapter moves fields into the Rust
+types without running a serde decoder on those results. Keep the
+separate crate graph to compare original and adapted schema calls in
+the same process. The CLI resolver still uses a local missing-file
+helper until the session group publishes its interface.
+
+The long mutation run can span a dependency refresh. Before integration,
+the driver compares both path dependency joins and the filesystem host
+with the staged builds. A difference triggers a complete paths check.
+This avoids linking an old K interface to a newly published host.

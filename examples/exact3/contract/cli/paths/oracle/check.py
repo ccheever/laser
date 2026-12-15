@@ -181,7 +181,7 @@ def check_missing():
 
 
 def build_schema():
-    # Keep upstream result materialization features out of the CLI graph.
+    # Build the schema adapter separately from the original reference.
     directory=work/'local-schema'
     directory.mkdir(exist_ok=True)
     helper=oracle/'local_schema.py'

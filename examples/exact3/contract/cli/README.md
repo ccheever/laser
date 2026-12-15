@@ -100,8 +100,8 @@ The table counts harness source lines separately from ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,541 | 231 |
-| Paths | 4,331 | 1,622 |
+| Root and render | 1,564 | 231 |
+| Paths | 4,379 | 1,691 |
 | Agent | 2,160 | 792 |
 | Grants | 2,246 | 522 |
 
