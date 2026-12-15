@@ -12,6 +12,7 @@ def suite():
     for row in Path('oracle/vectors.tsv').read_text().splitlines():
         tag,body,*values=row.split(' ')
         if tag=='plan':
+            if values[-1]=='-': values[-1]=''
             plans.append([body,*values,bytearray()])
             continue
         n+=1

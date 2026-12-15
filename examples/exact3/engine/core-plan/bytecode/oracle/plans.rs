@@ -24,7 +24,11 @@ fn start(t: &Tables, p: &Plan) {
     print!(" ");
     hex(&t.text);
     print!(" ");
-    hex(&p.code);
+    if p.code.is_empty() {
+        print!("-");
+    } else {
+        hex(&p.code);
+    }
     println!();
 }
 fn result(op: u32, flags: u32, arg: u32, ok: bool, values: &[u64]) {
@@ -205,6 +209,10 @@ fn binding(p: &Plan, b: &BindingsRow) {
             .flat_map(|c| [c.offset as u64, c.len as u64])
             .collect::<Vec<_>>(),
     );
+    choice_outcomes(p, b);
+}
+include!("choices.rs");
+fn choice_outcomes(p: &Plan, b: &BindingsRow) {
     for terminal in [false, true] {
         let values = std::cell::RefCell::new(vec![]);
         let ok = code::offset_values(p, b, terminal, |v| {
@@ -396,6 +404,7 @@ fn commands() {
     clipboard(&p, "alias");
 }
 fn plans() {
+    choices();
     commands();
     boundaries();
     let fixtures = std::path::Path::new(env!("RUST_TREE")).join("engine/core-plan/tests/fixtures");
