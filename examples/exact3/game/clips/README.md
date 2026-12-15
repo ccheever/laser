@@ -31,10 +31,10 @@ Run `./check.sh k` for the native and Wasm builds plus native replay
 against the committed [vectors](oracle/vectors.txt), with no Rust tree.
 
 For `./check.sh` also set `RUST_TREE` to the Exact3 root above `game/`
-and select its pinned Rust toolchain. The harness records the compiler
-checkout revision and the Rust checkout revision. Supply `LASER_SOURCE`
-if the compiler binary lives outside its build tree, or `K_PIN` for a
-packaged build. For a source archive set `EXACT3_PIN`. Use full Git hashes.
+and select its pinned Rust toolchain. Set `K_PIN` to the compiler's full
+Git hash. The check records that value, the binary hash, the output of
+`rustc --version` and the Rust checkout revision. For a Rust source
+archive set `EXACT3_PIN` to the reference's full Git hash.
 Cargo runs offline and locked. The check compares regenerated vectors,
 runs Lean on both targets, executes optimized native, ASan/UBSan, Pilot
 and Wasm, rejects targeted mutations, and runs the original Rust suites
@@ -53,8 +53,19 @@ for each top-level implementation file. For both indexed files append `indexed` 
 The mutation runner joins the copied sources and checks the entire
 committed vector set for that build. See [research](research.md).
 
-The harness and replay contain 1779 lines, the adapter contains
-279 lines and the launcher adds 14 lines. Counts use `wc -l` for Rust,
+The [audit response](AUDIT-RESPONSE.md) maps the findings to their tests.
+The original integration counts exclude supplemental tests. A separate
+build returns early from one generated binding at a time and requires a
+passing test to fail with the injected error. Evidence lists the witness
+for each entry.
+
+Computed float answers compare NaNs by class. All other values, including
+signed zeros, compare by bits. Wire data keeps every bit of a NaN payload.
+The seeded checks compare one million spring prefixes and one million
+model admission decisions with the unmodified Rust readers.
+
+The harness and replay contain 2022 lines, the adapter contains
+378 lines and the launcher adds 15 lines. Counts use `wc -l` for Rust,
 K, Python and JavaScript under `oracle/` and `oracle/adapter/`. They
 exclude generated bindings, vectors, TSV files and other build output.
 

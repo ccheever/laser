@@ -48,9 +48,8 @@ At runtime K requests each clocked invocation, receives an elapsed
 sample, and decides when the run is done. The host reads Instant and
 invokes the supplied closure. Tests check zero runs, decreasing and
 nonmonotone samples, final-state idempotence and invalid size ordinals.
-The 39 lib.lsrk edits from kmutate produced 38 refusals and one equivalent edit
-on equal nanosecond readings. See mutation-survivors.tsv and
-oracle/kmutate-lib.tsv. There is no real dependent for the integrated
+All 39 edits to lib.lsrk failed the replay, including the change in
+equal-value tie handling. See oracle/kmutate-lib.tsv. There is no real dependent for the integrated
 criterion at this pin, so even the complete lib.rs stays at rung 2.
 
 ## Forest replay

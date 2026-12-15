@@ -9,3 +9,4 @@ refusal.lsrk	50	n<5 or v[0]!=69	true	This is in the tag 5 branch. No scene signa
 refusal.lsrk	50	n<5 or v[0]!=69	false	This is in the tag 5 branch. No scene signature contains a nested receipt, so none reaches this guard.
 refusal.lsrk	55	pos==GD_NONE	false	GD_NONE is sticky in the checked wire writers. All later writes return GD_NONE without writing, and returning the final cursor preserves the refusal.
 spawn.lsrk	13	false	true	Every nonseparator at the start of a segment assigns number from the digit test before using it. Separators and empty inputs never read the initial value.
+tables.lsrk	53	<=	<	A scratch row of exactly wanted.len is also refused by gs_distance before any write. Every candidate gets GS_NONE and none can win.

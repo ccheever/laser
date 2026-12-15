@@ -24,4 +24,12 @@ for (const n of [held - 1, held, held + 1]) {
   assert.deepEqual(result, expected, 'bundle content limit at ' + n)
   count++
 }
+// Restore the exact one-table fixture from tests/content_ceiling.rs.
+// The original Rust construction verified that the tail is zero-filled.
+const prefix = readFileSync('table-prefix.bin')
+new Uint8Array(k.memory.buffer, data, prefix.length).set(prefix)
+put(base + 4, held)
+assert.equal(k.laser_gs_table_bytes(base, 0, base + 8), 0)
+assert.equal(m.getUint32(base + 8, true), held - prefix.length + 4)
+count++
 console.log(count)

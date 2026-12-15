@@ -62,7 +62,7 @@ the length-prefixed sequence. The supplied and resolved hashes are
 78b1bd5191fecc18 and 2f56275f57732455. This is not a spawned-world hash.
 The key text check compares first and second installation, malformed UTF-8,
 truncation and mismatched identity with the original Scenes owner. The
-updated data text helper uses the unchanged base snapshot 002 text module.
+updated data text helper uses the unchanged base snapshot 006 text module.
 
 ## Runtime assembly
 
@@ -76,7 +76,7 @@ fixture's hole packing into a helper with its own validated size.
 
 ## Development text
 
-The scene error renderer uses the unchanged base 002 number module for
+The scene error renderer uses the unchanged base 006 number module for
 decimal fields. A local formatter writes exactly 16 lowercase hex digits
 after the prefix for IDs. Two-byte slots in the committed templates select
 a positional field. The input is a separate UTF-8 loan, so a message that

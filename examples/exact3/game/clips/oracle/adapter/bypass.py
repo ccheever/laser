@@ -30,13 +30,20 @@ def bypass_check():
     tests=[t["executable"] for t in targets if t.get("executable") and t["profile"]["test"]]
     assert tests
     witnesses={}
+    passed=set()
     os.environ["SKIP_K"]=""
     for path in sorted(tests):
         result=run(path,"--nocapture","--test-threads=1",cwd=src.parent,allow=True)
+        for test in re.findall(r"(?m)^test (audit_probe::\w+) \.\.\.",result.stdout):
+            good=run(path,test,"--exact","--nocapture",cwd=src.parent)
+            assert "1 passed" in good.stdout
+            passed.add((path,test))
         for entry,test in re.findall(r"REACHED (\w+) ([\w:]+)",result.stdout):
             if entry not in calls or entry in witnesses or test=="main": continue
-            good=run(path,test,"--exact","--nocapture",cwd=src.parent,allow=True)
-            if good.returncode or "1 passed" not in good.stdout: continue
+            if (path,test) not in passed:
+                good=run(path,test,"--exact","--nocapture",cwd=src.parent,allow=True)
+                if good.returncode or "1 passed" not in good.stdout: continue
+                passed.add((path,test))
             os.environ["SKIP_K"]=entry
             bad=run(path,test,"--exact","--nocapture",cwd=src.parent,allow=True)
             os.environ["SKIP_K"]=""

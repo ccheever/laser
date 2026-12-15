@@ -746,6 +746,7 @@ fn gcx_bound_limits() -> bool:
 
 fn gcx_replay_rotations(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_cross_boundary(): return false
 	var v: FixedArray[f32, 12]=fixed_new()
 	var weights: FixedArray[f32, 3]=fixed_new()
 	var steps: FixedArray[u8, 3]=fixed_new()
@@ -791,3 +792,21 @@ fn gcx_replay_turned(data: Slice[u8]) -> bool:
 		if f64_to_bits(result)!=data.read_u64_le(i+24): return false
 		i+=32
 	return i==data.len
+
+// At unit trace, these are the three adjacent binary64 cross terms
+// around the cutoff used in the Rust Jacobi loop.
+fn gcx_cross_boundary() -> bool:
+	facets fuel
+	var b: FixedArray[f64, 9]=fixed_new()
+	var v: FixedArray[f64, 9]=fixed_new()
+	for i in 0..<3:
+		let cross=f64_from_bits(0x3d719799812dea10+as_u64(i))
+		b[0]=0.5
+		b[4]=0.5
+		b[1]=cross
+		b[3]=cross
+		let rotated=gcx_rotate(edit b: b.as_mut_slice(), edit v: v.as_mut_slice(), p: 0, r: 1, trace: 1.0)
+		if rotated!=(i==2): return false
+		if i<2 and b[1]!=cross: return false
+		if i==2 and b[1]!=0.0: return false
+	return true

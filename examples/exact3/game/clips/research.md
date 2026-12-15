@@ -66,7 +66,7 @@ ee26d99778b8f5b2. Pilot and the mutation suite exercise a window from each
 128 KiB and check the text rendering. This tests the hash of the complete
 stream, with Rust still producing the samples. It is not independent K
 generation of that table. The data text implementation uses base snapshot
-002 without edits.
+006 without edits.
 
 The frame bridge now uses the same two-word clock arithmetic as the tick
 path. The mixed trace additionally checks two captured positions at phase

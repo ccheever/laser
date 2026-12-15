@@ -5,6 +5,7 @@ mod k { include!(env!("LANE_ABI")); }
 include!(env!("LEAVES"));
 use exact_game_core::{data, Data};
 use exact_game_scene::*;
+include!(env!("CEILING_FIXTURE"));
 
 #[derive(Clone, Data)]
 struct KeyTexts {
@@ -47,6 +48,16 @@ fn bundle(x:u32, tag:u8)->Vec<u8> {
     wire
 }
 fn limits(){
+    {
+        let (bytes,overhead)=largest();
+        let original=data::decode::<Scenes>(&bytes).unwrap();
+        let rows=original.bundle().tables[0].rows.len();
+        assert_eq!(rows,HELD-overhead+4);
+        assert_eq!(k::gs_table_bytes(&bytes,0).unwrap() as usize,rows);
+        assert_eq!(k::gs_table_bytes(&bytes,1).unwrap(),u32::MAX);
+        assert!(bytes[overhead..].iter().all(|&b| b==0));
+        std::fs::write("table-prefix.bin",&bytes[..overhead]).unwrap();
+    }
     for n in [HELD-1, HELD, HELD+1] {
         // A single schema with a large shape, then no parts or tables.
         let mut b=vec![0u8;n];
@@ -101,7 +112,17 @@ fn main(){
         let checked=x&0x40!=0;
         let installed=x&0x80!=0;
         let wanted=digest^u64::from(x>>10&1);
-        let code=match data::decode::<KeyTexts>(&labels) {
+        let decoded=data::decode::<KeyTexts>(&labels);
+        if let Ok(v)=&decoded {
+            let mut cursor=0;
+            for text in &v.texts {
+                let span=k::gs_label(&labels,cursor).unwrap();
+                assert_eq!(&labels[span.begin as usize..span.end as usize],text.as_bytes(),"span {i} {labels:02x?}");
+                cursor=span.end;
+            }
+            assert_eq!(k::gs_label(&labels,cursor).unwrap().end,u32::MAX,"extra {i} {labels:02x?}");
+        }
+        let code=match decoded {
             Err(_)=>1, Ok(v) if checked && v.digest!=wanted=>2,
             Ok(_) if installed=>3, Ok(_)=>0
         };

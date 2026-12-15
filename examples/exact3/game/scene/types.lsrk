@@ -49,3 +49,7 @@ record GsFill:
 	hole: u32
 	next: u32
 	status: u32
+
+record GsLabel:
+	begin: u32
+	end: u32

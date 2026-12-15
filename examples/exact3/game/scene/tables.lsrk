@@ -16,17 +16,30 @@ pub fn gs_distance(a, b: Slice[u8], edit row: Slice[u32]) -> u32:
 			row[j+1]=next
 	return row[b.len]
 
-// Parse KeyTexts without installing partially decoded strings.
+// A validated label span is a pair of offsets into the original loan.
+// Zero is the first request, and an empty span is a valid empty name.
+@export_abi
+pub fn gs_label(data: Slice[u8], cursor: u32) -> GsLabel:
+	let invalid=GsLabel(begin: GS_NONE, end: GS_NONE)
+	var at=cursor
+	if at==0: at=12
+	let end=gs_vector(data:, at:, width: 1)
+	if end==GS_NONE: return invalid
+	let begin=at+4
+	if not gd_utf8(data.tail(begin).take(end-begin)): return invalid
+	return GsLabel(begin:, end:)
+
+// Validate the whole sidecar before publishing any string. Status 2
+// precedes status 3 so a stale sidecar still produces its diagnostic.
 @export_abi
 pub fn gs_names(data: Slice[u8], digest: u64, checked, installed: bool) -> u32:
 	if data.len<12: return 1
 	let n=data.read_u32_le(8)
 	var pos: u32=12
 	for i in 0..<n:
-		let end=gs_vector(data:, at: pos, width: 1)
-		if end==GS_NONE: return 1
-		if not gd_utf8(data.tail(pos+4).take(end-pos-4)): return 1
-		pos=end
+		let label=gs_label(data:, cursor: pos)
+		if label.end==GS_NONE: return 1
+		pos=label.end
 	if pos!=data.len: return 1
 	if checked and data.read_u64_le(0)!=digest: return 2
 	if installed: return 3
