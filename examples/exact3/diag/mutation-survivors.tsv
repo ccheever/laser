@@ -9,3 +9,5 @@ api_dg.lsrk	66	as_u64(dg_count(t:, n: list))>t[list+7]	false	The committed const
 api_dg.lsrk	48	false	true	The embedded list can only fail on storage refusal. The outer dispatcher checks p.err before using the returned boolean.
 walk.lsrk	51	false	true	dg_patch can only fail when the writer is already full. All preceding writes returned success, so patching a four-byte reserved slot cannot fail.
 ingest.lsrk	32	>	>=	The preceding branch consumes integer tag 7. Equality is impossible at this comparison.
+build.lsrk	39	<	<=	When dot equals size the last conjunct requires size minus itself to exceed one. It is always zero.
+build.lsrk	87	true	false	The title check asks only whether trimmed length is zero. Left trim cannot remove a nonspace and both modes return zero on all-space input.
