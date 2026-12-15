@@ -784,3 +784,25 @@ Truncating a block before the count never reaches that comparison.
 Three additional complete blocks with counts 0, 2 and 255 caught the
 edit. The 454-case probe passed on each of the three arms. Lean
 approved 260 of 314 sites. This oracle stops before ordinary decoding.
+
+## Builder mutation results and admission at 7e9f73504
+
+The 14 added rows in [the sweep table](mutation-results.tsv) cover
+all 12 builder files and two collection files. Of 84 seeds, 55 failed
+immediately. The first 28 builder survivors failed after adding tests
+of invalid spans and table indices, short loans, list and number
+literals, default construction, type reindexing and row growth. The
+unchanged replay passed first. Six changed programs exited Native(1)
+and the other 22 identified a failing assertion. For rows.lsrk the
+overflow predicate moved into plan_builder_run_fits. Its new test
+reaches the boundary without a four-billion-element allocation.
+One pointer sort edit is [equivalent](mutation-survivors.tsv).
+Together there are 683 seeds, 563 initial refusals, 98 later refusals,
+five timeouts and 17 equivalences.
+
+The [admission probe](collection/evidence.json) passed seven tests
+per arm and rejected 34 targeted changes. Its full reader approved
+1,676 of 2,418 sites. The stock calls cover each public reader. The
+declaration and normalized body stay in separate stores. The ledger
+keeps collection.rs partial while the public errors, write projection
+and substitution are under test.

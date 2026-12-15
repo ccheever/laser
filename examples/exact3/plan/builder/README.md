@@ -55,7 +55,7 @@ keys and values. The range of arm IDs returned by region is contiguous.
 Handler argument and look binding ranges select the input arenas and
 are rebased on append. set_looks preserves order among equal states.
 
-The differential harness has 926 lines of Rust, Python and K and a
+The differential harness has 1,054 lines of Rust, Python and K and a
 five-line launcher. Generated ABI bindings are scratch outputs.
 
 ## Persistent session
@@ -71,7 +71,7 @@ validation, resolves pending values and decides whether to publish.
 The negative build inserts an early return in each of 94 generated
 session bindings in turn. Its unchanged scenario must still reproduce
 the stock bytes before the negative cases run. The adapter templates
-and generator have 638 lines, excluding generated methods and ABI.
+and generator have 649 lines, excluding generated methods and ABI.
 
 At 229a00d03 all 21 three-arm tests passed and the eight targeted
 K edits failed. The persistent session build approved 2,256 of
