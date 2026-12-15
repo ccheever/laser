@@ -1366,14 +1366,14 @@ and compiler checkouts, generated files can credit an
 unrelated revision. LLP 0015.002 already supplies a
 compile-time compiler source fingerprint.
 
-[inferred] Report the package version, build checkout HEAD
-when available, and that source fingerprint on a single
-line. Keep the existing short Git field on generated
-banners, drawn from the same build. In an archive, report
-unknown. Distinguish local source edits via the existing
-fingerprint. Neither identifier covers the complete binary,
-toolchain or external Lean checker. Keep recording those
-separately in release comparisons.
+[observed] eb374b3ab prints package version, build HEAD and
+the tracked source fingerprint on one line. In response to
+[Astra](reviews/0043-loopcode263.astra.md) and [Neon](reviews/0043-loopcode263.neon.md)
+the fingerprint includes the CLI build script. Incremental
+checks passed for archives (unknown), loose and packed refs,
+linked and detached checkouts and reftable. In a different
+repository C and Rust banners both credited eb374b3ab709.
+Record binary, toolchain and external Lean versions separately.
 
 ## Loop results
 
@@ -1490,3 +1490,9 @@ domain from this repair. Start expressions and arithmetic
 endpoints have different rules from variable endpoints.
 One retry can still fail. Do not assume a stronger fact
 or change runtime behavior to make verification pass.
+
+## Next evidence
+
+[observed] [Passing behavior](0043.025-passing-behavior.research.md)
+compares actual Rust targets, 17 rejected K declarations
+and two experiments with ordinary K functions.
