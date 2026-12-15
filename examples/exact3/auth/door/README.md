@@ -48,3 +48,6 @@ A trap discards unpublished output. Only explicit success publishes it.
 
 Run `./check.sh` with the pinned Laser, Lean, Rust toolchain, cache paths and
 `RUST_TREE` set to the Exact3 source root. The benchmark uses `./check.sh bench`.
+
+The first checkpoint has 11 lines of Rust vector harvesting, 34 lines of
+benchmark and 101 lines of Python driver. No adapter is counted as K.

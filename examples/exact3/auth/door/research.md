@@ -1,0 +1,26 @@
+# Account door observations
+
+## State names
+
+The first crossing copies the four public UTF-8 labels into caller storage.
+Short storage and invalid tags return zero before publication. Rust returns
+a static loan. The paired workload copies both into reused eleven-byte
+storage, checks the result length sum and exposes all written bytes to
+black_box. Compare elapsed nanoseconds per million invocations in alternating
+order. One warmup precedes eight pairs. Process peak RSS includes the driver
+and both implementations. This does not measure integrated launch cost.
+
+Raw first run in ns, then the combined process RSS in bytes.
+
+```
+state_name	0	2484917	1288292	9000000
+state_name	1	2297667	1288209	9000000
+state_name	2	2102500	1288333	9000000
+state_name	3	2293625	1288250	9000000
+state_name	4	2293625	1289625	9000000
+state_name	5	2293625	1288208	9000000
+state_name	6	2166584	1265083	9000000
+state_name	7	2064625	1266208	9000000
+state_name	8	2064625	1265250	9000000
+             5914624  maximum resident set size
+```

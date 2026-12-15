@@ -1,0 +1,14 @@
+// AccountState tags follow the order in the adapter, independent of enum layout.
+fn ad_copy(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if text.len>dst.len: return 0
+	for i in 0..<text.len:
+		dst[i]=text[i]
+	return text.len
+
+@export_abi
+pub fn ad_state_name(state: u32, edit dst: Slice[u8]) -> u32:
+	if state==0: return ad_copy(text: b"signed-out", edit dst:)
+	if state==1: return ad_copy(text: b"signed-in", edit dst:)
+	if state==2: return ad_copy(text: b"locked", edit dst:)
+	if state==3: return ad_copy(text: b"unavailable", edit dst:)
+	return 0

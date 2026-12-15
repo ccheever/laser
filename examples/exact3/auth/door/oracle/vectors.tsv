@@ -1,0 +1,4 @@
+state	0	signed-out
+state	1	signed-in
+state	2	locked
+state	3	unavailable

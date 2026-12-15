@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-auth/door/src/account.rs,57,src,untouched,0,,Interface plan only
-auth/door/src/door.rs,1076,src,untouched,0,,Interface plan only
-auth/door/src/fence.rs,253,src,untouched,0,,Interface plan only
-auth/door/src/headers.rs,155,src,untouched,0,,Interface plan only
-auth/door/src/lib.rs,29,src,untouched,0,,Interface plan only
-auth/door/src/product.rs,74,src,untouched,0,,Interface plan only
-auth/door/src/refresh.rs,504,src,untouched,0,,Interface plan only
-auth/door/src/shared.rs,257,src,untouched,0,,Interface plan only
-auth/door/src/sign_in.rs,448,src,untouched,0,,Interface plan only
-auth/door/src/work.rs,249,src,untouched,0,,Interface plan only
+auth/door/src/account.rs,57,src,partial,2,account.lsrk,state_name only
+auth/door/src/door.rs,1076,src,untouched,0,,Rust implementation
+auth/door/src/fence.rs,253,src,untouched,0,,Rust implementation
+auth/door/src/headers.rs,155,src,untouched,0,,Rust implementation
+auth/door/src/lib.rs,29,src,untouched,0,,Rust implementation
+auth/door/src/product.rs,74,src,untouched,0,,Rust implementation
+auth/door/src/refresh.rs,504,src,untouched,0,,Rust implementation
+auth/door/src/shared.rs,257,src,untouched,0,,Rust implementation
+auth/door/src/sign_in.rs,448,src,untouched,0,,Rust implementation
+auth/door/src/work.rs,249,src,untouched,0,,Rust implementation
 auth/door/tests/account.rs,274,test,untouched,0,,Interface plan only
 auth/door/tests/links.rs,210,test,untouched,0,,Interface plan only
 auth/door/tests/refresh.rs,1161,test,untouched,0,,Interface plan only
