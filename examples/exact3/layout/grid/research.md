@@ -6,6 +6,11 @@
 **Author:** Codex
 **Date:** 2026-12-15
 
+The [final study](#sparse-inline-layout-and-the-resumable-frame-on-9d7587d8)
+and [report](REPORT.md) cover all twelve groups. Earlier sections
+describe the compiler and integrations available at each step. Some
+of their build failures have since been fixed.
+
 [observed] The stock grid suite at fa6a2bcc passed 64 tests with one ignored
 in debug. The first differential slice harvests bracket names and raw words
 from the pinned fixtures. All 127 identifiers matched, including reserved words,
@@ -124,13 +129,13 @@ solver for that comparison.
 | Workload and raw pairs | Median paired K change, ranks 4 and 12 | Rust repeat control, same ranks | Median peak RSS bytes, Rust / K |
 |---|---|---|---|
 | [Section before adding block to the binary](oracle/section-first.csv) | −21.41% [−26.75, +10.42] | −0.60% [−14.68, +17.41] | 2,818,048 / 2,605,056 |
-| [Repeat template](oracle/baselines/before-record-calls/oracle/repeat-template.csv) | −15.85% [−35.27, +4.32] | −0.77% [−21.89, +34.33] | 3,080,192 / 2,736,128 |
-| [Block edit](oracle/baselines/before-record-calls/oracle/block.csv) | −1.75% [−30.17, +12.89] | −1.36% [−30.97, +104.54] | 5,111,808 / 5,079,040 |
+| [Repeat template](oracle/baselines/sections/30e7e01c0/repeat-template.csv) | −15.85% [−35.27, +4.32] | −0.77% [−21.89, +34.33] | 3,080,192 / 2,736,128 |
+| [Block edit](oracle/baselines/sections/30e7e01c0/block.csv) | −1.75% [−30.17, +12.89] | −1.36% [−30.97, +104.54] | 5,111,808 / 5,079,040 |
 
 [observed] Each series has 15 pairs with equal checksums. The ranges
 are order statistics of paired ratios. The three process high-water
-samples per arm include runtime and executable costs. Live heap counts remain unmeasured. The [repeat](oracle/baselines/before-record-calls/oracle/repeat-template.json) and
-[block](oracle/baselines/before-record-calls/oracle/block.json) summaries retain the samples. The control
+samples per arm include runtime and executable costs. Live heap counts remain unmeasured. The [repeat](oracle/baselines/sections/30e7e01c0/repeat-template.json) and
+[block](oracle/baselines/sections/30e7e01c0/block.json) summaries retain the samples. The control
 alone varied by over 100% on the integrated workload.
 
 [inferred] Keep shipping Rust. The results do not establish parity.
@@ -744,12 +749,12 @@ completed 3,637 trees and refused 459 in 478,914 matching calls.
 
 | Workload | Median K time change | Paired ranks 4 to 12 | Median Rust control | Median peak RSS bytes, Rust / K |
 |---|---:|---:|---:|---:|
-| [Repeated names](oracle/repeat-template.csv) | -20.09% | -24.23 to -17.13% | +17.60% | 3063808 / 2736128 |
-| [Block edit](oracle/block.csv) | -0.01% | -14.15 to +21.84% | -1.45% | 5111808 / 5177344 |
-| [Alignment](geometry/oracle/alignment.csv) | +207.89% | +177.18 to +208.93% | +0.04% | 2572288 / 2572288 |
-| [Geometry solve](geometry/oracle/solve.csv) | +7.41% | +6.98 to +8.34% | +0.08% | 3801088 / 3817472 |
-| [Placement](place/oracle/placement.csv) | +71.75% | +63.13 to +91.03% | -1.58% | 3063808 / 3031040 |
-| [Column selection](support/oracle/columns.csv) | +186.41% | +163.90 to +187.63% | -0.01% | 2490368 / 2506752 |
+| [Repeated names](oracle/baselines/sections/8306c3449/repeat-template.csv) | -20.09% | -24.23 to -17.13% | +17.60% | 3063808 / 2736128 |
+| [Block edit](oracle/baselines/sections/8306c3449/block.csv) | -0.01% | -14.15 to +21.84% | -1.45% | 5111808 / 5177344 |
+| [Alignment](oracle/baselines/sections/8306c3449/alignment.csv) | +207.89% | +177.18 to +208.93% | +0.04% | 2572288 / 2572288 |
+| [Geometry solve](oracle/baselines/sections/8306c3449/solve.csv) | +7.41% | +6.98 to +8.34% | +0.08% | 3801088 / 3817472 |
+| [Placement](oracle/baselines/sections/8306c3449/placement.csv) | +71.75% | +63.13 to +91.03% | -1.58% | 3063808 / 3031040 |
+| [Column selection](oracle/baselines/sections/8306c3449/columns.csv) | +186.41% | +163.90 to +187.63% | -0.01% | 2490368 / 2506752 |
 | [Joined solve](oracle/baselines/pre-lanes/joined-solve.csv) | +37.51% | +36.23 to +52.17% | -0.80% | 3817472 / 3964928 |
 
 Each row has 15 alternating pairs and three RSS samples per arm.
@@ -822,7 +827,7 @@ The host was shared with the combined verification.
 
 | Workload | Median K time change | Paired ranks 4 to 12 | Median Rust control | Peak bytes, Rust / K |
 |---|---:|---:|---:|---:|
-| [Waterfall pick](lanes/oracle/waterfall.csv) | +264.47% | +238.11 to +367.34% | -4.03% | 2490368 / 2506752 |
+| [Waterfall pick](oracle/baselines/sections/ac5aa9e06/waterfall.csv) | +264.47% | +238.11 to +367.34% | -4.03% | 2490368 / 2506752 |
 | [Lanes with one credit](oracle/baselines/pre-updates/lane-resume.csv) | +144.86% | +138.54 to +173.85% | -0.46% | 4161536 / 4308992 |
 | [Lanes with full budget](oracle/baselines/pre-updates/lane-cold.csv) | +26.14% | +24.99 to +26.79% | +0.36% | 4079616 / 4079616 |
 | [Ordinary joined solve](oracle/baselines/pre-updates/joined-solve.csv) | +35.91% | +33.11 to +38.53% | -1.08% | 3883008 / 3964928 |
@@ -1262,3 +1267,165 @@ name the offsets directly and eliminate redundant packing around each
 offer. Retain the lifetime rule that forbids storing the loan. Profile
 the joined calls and measure the compilation and memory cost before
 changing that rule or the ABI. The lane instructions exclude reviewers.
+
+## Sparse inline layout and the resumable frame on 9d7587d8
+
+[observed] The [sparse solver](simple/README.md) starts a transaction
+before probing the previous grid. A declined repair can continue with
+a sparse scan. A final decline or refusal restores the outer observation
+mark. An accepted answer transfers the root. K keeps a 160-word
+continuation and checks a 65-word reply against the current operation.
+The host lends the typed child list, spaces and fragments. No K call
+retains a borrowed slice over a child question.
+
+The [sparse comparison](simple/evidence.json) matched 154 decisions
+and remaining budgets, with 92 answers and 62 declines. It compared
+110 tree snapshots. The four stock repair cases only reached admission
+16 times. Additional cases vary automatic and fractional tracks,
+placement, reuse and fallback. The three builds ran 40 tests each.
+Wasm replayed 272 rows, 18 request sequences and seven guards. Five
+initial samples escaped detection around maximum contributions,
+height updates, reuse and publication. The additional witnesses reject
+all 32 sampled changes to simple. The fixed suite separately rejects
+32 mutations. The two sets overlap.
+
+[observed] The [frame](frame/README.md) debits a unit before each
+operation, including a reply from a child. It can yield before consuming
+that reply. K selects the retry phase, projects the current measurement
+and chooses the next question. Its queue uses an unread interval.
+Four independent distance tables hold maxima for baseline alignment.
+K checks the slot, length and growth request before the host lends
+space. Publication transfers the root once. Release drains retained
+references even when the final answer requires another slice.
+
+[observed] The boundary is costly to implement. The 621 K lines for
+frame and out-of-flow work have 1,861 lines of Rust adapter code.
+That code implements the registry and traits, keeps the real enum
+payloads and API values between calls, executes the requested reserve,
+retain, tree and fragment operations and translates outcomes. The
+physical backing and the layout API remain in Rust. This is a native
+integration experiment. The K-only archive has no standalone API job
+runtime. The scaffolding count includes all this Rust and excludes
+generated bindings.
+
+The [frame comparison](frame/evidence.json) exercised all 40 direct
+grid solver tests, including the ignored case. It captured 30,758
+calls and added 64 seeded sequences comparing queue operations with
+a deque and distance updates with an ordered map. Deduplication left
+6,266 rows. The same rows ran on Wasm. Each of the three test arms
+passed 330 tests, and the fixed suite rejected 67 changes. The
+[mutation ledger](mutation-survivors.tsv) explains the two survivors
+among 40 frame samples. One writes an equal maximum. The other chooses
+between equal capacities. An initial replay missed several step and
+contribution branches, so the tests now probe equality, missing values,
+the opposite axis and retries separately.
+
+[observed] The [live geometry adapter](geometry/README.md) replaces
+the two constructors and the remaining ratio and natural sizing methods.
+It borrows raw ratio bits from the API. K requests the child basis
+before the API resolves table-dependent lengths. The bounded walk
+keeps the stack and remaining visits across requests. It can reject
+a missing root. All 3,046 harvested rows matched through the live
+adapter. The [geometry replay](geometry/evidence.json) compared 10,372
+results on each target and rejected all 51 fixed changes. A synthetic
+walk over one tree limits what can be inferred about cache use in a
+full document.
+
+### Integration, compiler and packaging
+
+[observed] The [eleven-group measurements](oracle/baselines/pre-frame/README.md)
+precede the final constructor and frame changes. The subsequent overlay
+bypasses every grid module. The original tests stay in Rust. The
+[handoffs](oracle/handoffs.json) include 65 grid tests with ignored
+cases enabled, 192 enabled block tests with 21 ignored, 2,396 support
+observations, 56 pool cases and 35 release sequences. A separate run
+on each side passed cancellation. On both sides the ignored block
+case insertion_reuse_without_origin_and_incremental_equals_fresh failed
+with `uncached seed 1` and [identical trees](tracks/oracle/uncached-seed-1.txt).
+The other 19 ignored block cases are outside this comparison. A first
+audit of the 44b76aa01 archive also rejected a stored handoff record
+that preceded the new frame. Regenerating the handoffs and the fault
+sample fixed the mismatch. The check still requires exact agreement
+with the native integration record.
+
+The [ordinary grid matrix](oracle/matrix.rs) compares 512 deterministic
+trees at budgets 1, 17 and u32::MAX. It varies writing direction,
+dense and sparse flow, spanning and positioned children, baseline
+groups, track limits, automatic repetition, percentages and fractional
+tracks. It compares the entire sequence of spent and remaining credit,
+then either a canonical fragment tree or a typed refusal. Before and
+after export cleanup, the [counts](oracle/matrix.json) were 1,353
+published trees and 183 refusals over 214,893 polls. This supplements
+the [lane comparison](lanes/oracle/mixed.json) of 512 trees at two
+budgets. The [placement run](place/oracle/stress.json) compared 478,914
+steps over 3,637 completions and 459 refusals. The [name stress
+run](oracle/stress.json) compared 23,800 results.
+
+The K production join has one definition per name. The first optimized
+matrix link warned about duplicate symbols such as
+`_laser_gd_justify_content` in separately generated archives. Those
+libraries also exported helpers from their dependencies. Removing the
+ABI annotation alone left public functions such as gd_absolute_edges
+in two archives. The new build makes those copies private, keeps the
+public entry in its provider and checks every archive with nm before
+linking. The check rejected the old archives and found 293 unique K
+entries in the new set. The [earlier measurements](oracle/baselines/last-credit/default/README.md)
+retain the original packaging.
+
+[observed] The frozen grid records still cross native files for all
+30 types and 198 fields under the conditions in [PLAN.md](PLAN.md).
+The Wasm checks exercise the same calls. Edited arguments, nested and
+boolean records, contracts on imported signatures and owner bindings
+still require a join. The 14 vendored layout files match e1c90be60
+byte for byte. The API schema still matches the merged tree. The two
+base files match snapshot 002. The [dependency experiment](#dependency-experiment)
+explains the incompatible lengths manifests. No local copy of a new
+layout API function was substituted.
+
+Internal Wasm arenas now work. Recreate memory views after a call that
+can grow memory. Naming the guard drain limit before the loop let the
+support replay pass Lean. Both the original arena versions and bounded
+versions of tracks and sizing run in [scratch](oracle/arena_stage.py).
+The two standalone runners still assert that the old compiler rejects
+the arena. This is why the root check stages them. The latest native
+join has 3,769 approved sites and 2,108 residual checks. A residual
+site still checks at runtime. The proof covers portable IR and leaves
+native optimization, bindings, adapter projections and host lifetime
+behavior to other checks.
+
+### Sub-RFC for writable shared records
+
+[proposal] Allow one flat shared numeric record as an exclusive edited
+parameter of an imported function. Use the same declaration at both
+ends, reject overlapping loans and retain the current rule that no
+borrow survives the call. For native bindings, generate the width and
+field checks from that declaration. Reject a conflicting field order
+at compile time. Continue to reject an owner field that would retain
+a caller's reference. This would make a budget, cursor or output slot
+readable by field name without growing a new packing convention.
+
+The current alternative uses checked slices and explicit tags. It
+preserves the call boundary but requires both sides to agree about
+word offsets and signed sentinels. Test extrema, a short result, alias
+attempts, a trap before publication, suspension with a pending child,
+and a repeated answer after cancellation. Require parity of every
+charge and hold before measuring the converted section and integrated
+solver. Evaluate compile time, binary size, allocations and peak memory.
+Keep the existing form if generated code introduces additional copying.
+
+### Sub-RFC for typed replies
+
+[proposal] Let a private sum with a scalar payload describe which
+reply may follow a grid request. Require exhaustive matching and reject
+a reply for the wrong operation before mutating the frame. The current
+compiler experiment with private scalar cases has no host ABI. Do not
+export a compiler-private representation. One option is to generate
+checked tag and payload conversion at the existing boundary. Compare
+that with the present validation in K, including unknown tags and
+cancellation. The job must keep ownership of suspended typed values.
+Reject any form that lets a callback hold a live K loan. Measure both
+the ordinary solve and resumed lanes, including any added branches.
+
+The lane brief prohibits reviewers and remote commands. The Astra 6.3,
+Fable and Neon seats remain open. These proposals have no independent
+review. No change to the language or shipping Rust is part of this port.
