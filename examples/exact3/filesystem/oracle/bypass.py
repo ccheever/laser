@@ -1,0 +1,58 @@
+"""Inject early returns into a disposable adapter, then restore and retest it."""
+import os
+from pathlib import Path
+import subprocess
+import resource
+
+resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+s = Path(os.environ["TMPDIR"])
+overlay = s / "overlay"
+root = overlay / "filesystem/src"
+cargo = ["cargo", "test", "--offline", "--locked", "-p", "exact-filesystem"]
+source = {p: p.read_text() for p in (root/"lib.rs", root/"host.rs", root/"cli.rs")}
+
+
+def inject(filename, old, new):
+    p = root / filename
+    assert source[p].count(old) == 1, old
+    p.write_text(source[p].replace(old, new))
+
+
+try:
+    inject("lib.rs", "let mut failure = None;", '''
+        if std::env::var("SKIP_BODY").ok() == Some(self.op.to_string()) {
+            return Err(io::Error::other("skipped fs_api"));
+        }
+        let mut failure = None;''')
+    inject("host.rs", "let q = run(", '''
+        if std::env::var("SKIP_BODY").as_deref() == Ok("step") {
+            return Err(io::Error::other("skipped fs_step"));
+        }
+        let q = run(''')
+    inject("cli.rs", "let reads = ", "let reads = std::env::var_os(\"SKIP_MODE\").is_none() && ")
+    env = dict(os.environ, API_RECORD=str(s/"skipped.json"))
+    subprocess.run(cargo + ["--no-run"], cwd=overlay, check=True, env=env)
+    rejected = []
+    for op in list(range(1, 21)) + ["step"]:
+        log = s / f"skip-{op}.log"
+        with log.open("w") as f:
+            p = subprocess.run(cargo + ["--", "--test-threads=1"], cwd=overlay,
+                               env=dict(env, SKIP_BODY=str(op)), stdout=f, stderr=subprocess.STDOUT)
+        output = log.read_text(errors="replace")
+        if not p.returncode or ("skipped fs_" not in output and "FAILED" not in output):
+            raise SystemExit(f"unconfirmed bypass {op} in {log}")
+        rejected.append(str(op))
+        print("rejected bypass", op, flush=True)
+    subprocess.run(["cargo", "build", "--offline", "--locked", "-p", "exact-filesystem"],
+                   cwd=overlay, check=True)
+    cmd = [Path(os.environ["CARGO_TARGET_DIR"])/"debug/exact-filesystem", "--serve-reads"]
+    wire = b'{"op":"list"}\n' * 2
+    expected = subprocess.run([s/"rust-filesystem", "--serve-reads"], input=wire, capture_output=True)
+    for skip in [False, True]:
+        p = subprocess.run(cmd, input=wire, capture_output=True, env=dict(env, SKIP_MODE="1") if skip else env)
+        assert ((p.returncode, p.stdout, p.stderr) != (expected.returncode, expected.stdout, expected.stderr)) == skip
+    rejected.append("mode")
+    print(len(rejected), "adapter bypasses rejected")
+finally:
+    for path, body in source.items():
+        path.write_text(body)
