@@ -406,23 +406,32 @@ measurements. The control repeats Rust after the pair.
 
 | Workload | Median | Interval | Control |
 |---|---:|---:|---:|
-| Written values | +116.8% | +58.6% to +154.9% | -0.5% |
-| Joined paths | +101.9% | +45.8% to +156.1% | -10.0% |
-| Receipt and findings | +31.9% | +29.4% to +73.1% | +0.4% |
-| Parameter discovery | -27.5% | -29.2% to +9.6% | +4.2% |
-| Timer formatting | +151.6% | +79.4% to +199.0% | -1.3% |
-| Root substitution | -57.4% | -59.8% to -46.6% | -2.7% |
-| Hello verification | +21.9% | -2.6% to +62.3% | -1.0% |
-| Routed verification | +1.4% | -8.4% to +13.3% | -0.1% |
+| Canonical projection | +50.8% | +36.1% to +61.5% | -2.2% |
+| Index with projection | +40.3% | +40.1% to +40.9% | -0.0% |
+| Source scan | +204.1% | +200.4% to +204.6% | -0.2% |
+| Written values | +135.8% | +117.6% to +408.4% | -0.3% |
+| Joined paths | +108.4% | +101.1% to +180.1% | -2.1% |
+| Receipt and findings | +4.6% | -42.6% to +34.0% | -0.8% |
+| Parameter discovery | -27.3% | -28.3% to -24.9% | -1.2% |
+| Timer formatting | +177.8% | +137.8% to +303.0% | -0.9% |
+| Root substitution | -58.9% | -68.7% to -54.6% | -6.8% |
+| Hello verification | +34.1% | -44.0% to +99.4% | +33.2% |
+| Routed verification | -3.4% | -18.7% to +15.3% | -3.1% |
 
-Separate processes ran both apps once apiece. Peak resident size was
-45,268,992 bytes in the stock process and 45,039,616 in the adapted
-one. These high-water marks include shared dependencies and the executable.
-A single RSS pair cannot establish a memory advantage. Neither integrated
-interval excludes a regression. The route microbenchmark wins on the
-root substitution input, while path joining, timer formatting, property
-parsing, receipt creation and canonical projection regress. Keep shipping
-Rust. All measurements came from a machine shared with other builds.
+The latest run used compiler 91ed8193. Each of the 28
+workloads has 21 pairs and a repeat Rust measurement. Separate
+processes ran both apps once apiece. Peak resident size was 45,416,448
+bytes in the stock process and 45,121,536 in the adapted one. These
+high-water marks include shared dependencies and the executable.
+A single RSS pair cannot establish a memory advantage.
+
+Neither integrated interval excludes a regression. The Hello control
+alone moved by a third of the baseline. The earlier run had medians of
++21.9% and +1.4% on these same workloads. The change in sign on routed
+verification does not establish a speedup. The new samples still show
+clear regressions in property parsing, path joining, timer formatting,
+canonical projection and scanning. Retain shipping Rust. Both runs
+shared the machine with other builds.
 
 The largest avoidable output reservations observed in these sections
 were 512 bytes for a 16-byte Rust clock string capacity, and 1,068 bytes
