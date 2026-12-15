@@ -210,12 +210,44 @@ race freedom for arbitrary concurrent processes. There is no iOS result.
 Non-finite JSON numbers are transported as serde_json::Value::Null.
 Exact output bytes, including signed zeros, are compared for finite inputs.
 
+## Standalone audit
+
+[observed] A clean git archive ran the driver on macOS arm64.
+SHA-256 checks before and after found no changed file in the crate.
+Linux x86-64 was not available for this run. An additional check
+instrumented the entry of each function in a disposable unoptimized
+Wasm build with a fresh hit flag. The replay executed all 99
+functions defined in the local implementation files. This establishes
+entry coverage only. The ordinary replay used the uninstrumented build.
+
+[observed] Removing the malformed-field exit at selection.lsrk line 58
+stopped the cursor advancing. The first mutation run was stopped on
+that input after more than a minute. The saved module timed out again
+in test_host_mount_limits. The fast runner now limits Node to 60 seconds.
+The launch syntax-error loop and the Stage skip fallback each had a
+similar nonterminating mutation. The follow-up probes capped a changed
+case at five seconds after its unchanged control passed.
+
+[observed] A four-gigabyte whitespace line is unnecessary for testing
+the last representable one-based column. host_column_number takes
+the byte count, while host_line_after takes the delimiter and end offsets.
+The caller uses both helpers. Direct tests cover 2^32 minus two and
+2^32 minus one. The hand-selected fault set also removes each guard.
+The final lib.lsrk run supersedes two exploratory runs before extraction.
+The changed guards from those runs were also replayed on the helpers.
+
+[observed] Lean left 988 runtime checks on each target, one more than
+the earlier run. The count and EOF helpers preserve checked additions.
+The caller passes the delimiter at or before the input end. Runtime
+checks remain enabled. The extra tests reached the exact u32 limit
+without constructing a multi-gigabyte fixture.
+
 ## Recorded measurements
 
 [observed] Lean approved 932 sites on native64 with
-987 residual and 932 on wasm32 with
-987 residual. The generated comparisons in the README use
+988 residual and 932 on wasm32 with
+988 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-733,750 ns in Rust and 17,878,125 ns in K. The separate single-sided
+714,416 ns in Rust and 20,929,708 ns in K. The separate single-sided
 processes peaked at 2,015,232 and 2,015,232 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

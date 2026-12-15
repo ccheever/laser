@@ -128,7 +128,7 @@ let session=&mut *raw.cast::<FieldSession>();
 let Ok(loaded)=session.engine() else {return false};
 let mut found=0;
 for turn in loaded.engine.call_turn_heads(*cursor as u64) {
-    *cursor=turn.index as usize+1;
+    *cursor=usize::try_from(turn.index).unwrap().checked_add(1).unwrap();
     let fields=match turn.cause {
         Cause::Event(Event::Observed{record,..})=>(true,record.interaction,
             record.kind==exact_scene::Observed::Value as u32,

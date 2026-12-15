@@ -1,0 +1,2 @@
+test.lsrk: K line 268: [LSR0105] argument `live` of `cli_cache_find_path`: expected `MutSlice[u8]`, found `Slice[u8]`
+test.lsrk: K line 271: [LSR1003] aliasing conflict on `live`: cannot acquire Shared access while Exclusive lock (from 11574..11596) is active (Law 1)

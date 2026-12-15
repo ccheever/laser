@@ -255,3 +255,43 @@ driver stopped before seeding either group. The replacement now
 includes the previous field read for the command title and the
 following operation assignment for standard input. Each pattern
 matches once.
+
+## Typed records
+
+[observed] The [second generator](decode-comparison.json) compared
+1,000,000 typed forests with the Rust Value visitor. All 499,996 valid
+forests and 500,004 refusals agreed. This includes the full u64 range,
+nested records, omitted optionals, escaped keys, unknown fields, all
+three applicability values and mismatched action shapes. The first 96
+cases and four argument lists also ran as K tests on all three arms.
+All twelve directed changes were rejected. Wasm checked 11,668 calls.
+All 84 handler comparisons passed after connecting the decoder. The
+first Rust corpus build failed on a macro array index. Parenthesizing
+the expression fixed it.
+
+[observed] K now uses the unchanged diagnostic reader, sends checked
+fields in declaration order and lends the original selected JSON to
+the operation visitor. The adapter preserves the legacy Value path for
+errors, duplicate keys and alternate valid serde encodings. These are
+outside the typed generator. Keep the source partial. The [repeat
+measurements](oracle/decoded-timing.json) use the preceding protocol.
+
+| Work | Rust / K ms | K change in % | Rust control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| 2 reads at 16 MiB | 48.247 / 44.112 | −11.46 [−38.48, +7.73] | −1.62 [−27.66, +6.18] | 62,193,664 / 62,226,432 / 62,177,280 |
+| 32 malformed inputs | 12.163 / 18.170 | +41.41 [+12.45, +85.98] | +34.86 [−36.43, +49.92] | 7,897,088 / 8,355,840 / 7,929,856 |
+| 4 applications | 134.160 / 127.110 | −4.18 [−28.03, +25.25] | −22.89 [−27.31, +15.63] | 7,962,624 / 8,585,216 / 7,995,392 |
+
+[inferred] The malformed workload stops before decoding. Its regression
+cannot be attributed to the new transfer. Application costs remain
+unresolved and include extra scratch. A shared projection for traversal
+and decoding would avoid a third scan, provided it preserves the exact
+operation order. Keep Rust.
+
+[observed] The first automatic decoder sample rejected 22 of 24.
+Replacing the exit at the root with false caused a 600-second timeout.
+It has no rejection credit. Omitting pool initialization survived
+because even a short pool returned the expected failure on a valid
+input. A malformed first byte with only 15 words tests the priority
+of the capacity check. That case passed on the original program and
+failed on the changed one. The final count is 23 rejected, one timeout.

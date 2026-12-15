@@ -21,12 +21,18 @@ pub fn test_pt_short() -> bool:
 	return pt_decode64(src: b"AAAA",edit dst: b.as_mut_slice())==-1
 
 fn pt_check_owners(v: Slice[u8]) -> bool:
+	return pt_trial_bounds(v:,ordered_zero: false)
+
+fn pt_check_armowners(v: Slice[u8]) -> bool:
+	return pt_trial_bounds(v:,ordered_zero: true)
+
+fn pt_trial_bounds(v: Slice[u8], ordered_zero: bool) -> bool:
 	let n=v.read_u32_le(0)
 	let data=v.tail(4)
 	let src=data.take(n)
 	let want=data.tail(n)
 	var result: FixedArray[u32,128]=fixed_new()
-	let size=pt_owners(src:,edit dst: result.as_mut_slice())
+	let size=pt_owners(src:,ordered_zero,edit dst: result.as_mut_slice())
 	if size*4!=want.len: return false
 	for i in 0..<size:
 		if result[i]!=want.read_u32_le(i*4): return false
@@ -35,7 +41,7 @@ fn pt_check_owners(v: Slice[u8]) -> bool:
 @export_abi
 pub fn test_pt_owner_short() -> bool:
 	var b: FixedArray[u32,1]=fixed_new()
-	return pt_owners(src: b"bad",edit dst: b.as_mut_slice())==0
+	return pt_owners(src: b"bad",ordered_zero: false,edit dst: b.as_mut_slice())==0
 
 fn pt_same_float(a,b: u32) -> bool:
 	return a==b or ((a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000)
@@ -100,6 +106,17 @@ fn pt_check_parse(v: Slice[u8]) -> bool:
 	for i in 0..<bytes.len:
 		if text[i]!=bytes[i]: return false
 	return true
+
+@export_abi
+pub fn test_pt_parse_unicode_edges() -> bool:
+	var words: FixedArray[u64,33]=fixed_new()
+	var bytes: FixedArray[u8,16]=fixed_new()
+	if pt_parse(s: b"\"\\u004",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=16: return false
+	if pt_parse(s: b"\"\\u0041",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=15: return false
+	if pt_parse(s: b"\"\\u0041\"",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=0: return false
+	if bytes[0]!=65: return false
+	if pt_parse(s: b"\"\\uDC00\"",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=13: return false
+	return pt_parse(s: b"\"\\uDBFF\\uDC00\"",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())==0
 
 @export_abi
 pub fn test_pt_parse_loans() -> bool:
@@ -519,12 +536,14 @@ fn pt_check_pixel(v: Slice[u8]) -> bool:
 	var rows: FixedArray[u32,4]=fixed_new()
 	rows[0]=1
 	rows[1]=1
+	var index: FixedArray[u32,768]=fixed_new()
+	let _=idp_index(edit index: index.as_mut_slice(),previous: 0,id: 1,slot: 0)
 	for i in 0..<289:
 		let x=i%17
 		let y=i/17
 		var value: u64=255
 		if pt_pick(x:,y:,w: 16,h: 16):
-			value=idp_pick(rgba: rgba.as_slice(),rows: rows.as_slice(),width: 16,height: 16,x:,y:)
+			value=idp_pick(rgba: rgba.as_slice(),rows: rows.as_slice(),index: index.as_slice(),width: 16,height: 16,x:,y:)
 		if value!=as_u64(v[168+i]): return false
 	return true
 
@@ -894,16 +913,16 @@ pub fn test_pt_owners_capacity() -> bool:
 	var src: FixedArray[u8,49]=fixed_new()
 	var dst: FixedArray[u32,11]=fixed_new()
 	src[8]=1
-	if pt_owners(src: src.as_slice().take(48),edit dst: dst.as_mut_slice())!=0: return false
-	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice().tail_mut(2))!=0: return false
-	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=10: return false
+	if pt_owners(src: src.as_slice().take(48),ordered_zero: false,edit dst: dst.as_mut_slice())!=0: return false
+	if pt_owners(src: src.as_slice(),ordered_zero: false,edit dst: dst.as_mut_slice().tail_mut(2))!=0: return false
+	if pt_owners(src: src.as_slice(),ordered_zero: false,edit dst: dst.as_mut_slice().tail_mut(1))!=10: return false
 	src[45]=1
-	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=0: return false
-	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice())!=10: return false
+	if pt_owners(src: src.as_slice(),ordered_zero: false,edit dst: dst.as_mut_slice().tail_mut(1))!=0: return false
+	if pt_owners(src: src.as_slice(),ordered_zero: false,edit dst: dst.as_mut_slice())!=10: return false
 	src[16]=1
-	if pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if pt_owners(src: src.as_slice(),ordered_zero: false,edit dst: dst.as_mut_slice())!=0: return false
 	src[12]=34
-	return pt_owners(src: src.as_slice(),edit dst: dst.as_mut_slice())==0
+	return pt_owners(src: src.as_slice(),ordered_zero: false,edit dst: dst.as_mut_slice())==0
 
 @export_abi
 pub fn test_pt_args_child_capacity() -> bool:
@@ -945,7 +964,8 @@ pub fn test_pt_parse_line_limit() -> bool:
 	var small: FixedArray[u8,2]=fixed_new()
 	var t: FixedArray[u64,5]=fixed_new()
 	if pt_parse(s: bytes.as_slice().take(65536),edit tape: t.as_mut_slice(),edit text: small.as_mut_slice())!=24: return false
-	if pt_parse(s: bytes.as_slice(),edit tape: t.as_mut_slice(),edit text: small.as_mut_slice())!=23: return false
+	if not pt_accept_line(size: 65536) or pt_accept_line(size: 65537): return false
+	if pt_parse(s: bytes.as_slice(),edit tape: t.as_mut_slice(),edit text: small.as_mut_slice())!=24: return false
 	if pt_parse(s: b"12",edit tape: t.as_mut_slice().tail_mut(1),edit text: small.as_mut_slice())!=24: return false
 	if pt_parse(s: b"12",edit tape: t.as_mut_slice(),edit text: small.as_mut_slice().tail_mut(1))!=24: return false
 	return pt_parse(s: b"12",edit tape: t.as_mut_slice(),edit text: small.as_mut_slice())==0
@@ -1123,3 +1143,84 @@ pub fn test_pt_stream_refusals() -> bool:
 	if pt_io(previous: 0,line: 1,success: true,bytes: b"\xff",edit dst: dst.as_mut_slice().tail_mut(start+1))!=6: return false
 	if pt_io(previous: 0,line: 1,success: true,bytes: b"\xff",edit dst: dst.as_mut_slice().tail_mut(start))!=((text.len<<8)|2): return false
 	return pt_equal(a: dst.as_slice().tail(start),b: text)
+
+// Mixed zero bounds from the arm64 audit. Both rows name the same owner.
+@export_abi
+pub fn test_pt_owners_arm_zero() -> bool:
+	var a: FixedArray[u8,82]=fixed_new()
+	var dst: FixedArray[u32,19]=fixed_new()
+	a[8]=1
+	let _=pt_put(edit dst: a.as_mut_slice(),p: 21,x: 0x80000000)
+	let _=pt_put(edit dst: a.as_mut_slice(),p: 33,x: 0x80000000)
+	let _=pt_put(edit dst: a.as_mut_slice(),p: 58,x: 0x80000000)
+	let _=pt_put(edit dst: a.as_mut_slice(),p: 62,x: 0x80000000)
+	if pt_owners(src: a.as_slice(),ordered_zero: true,edit dst: dst.as_mut_slice())!=10: return false
+	return dst[3]==0x80000000 and dst[4]==0x80000000 and dst[5]==0 and dst[6]==0
+
+fn pt_check_projection(v: Slice[u8]) -> bool:
+	var vertices: FixedArray[f32,15]=fixed_new()
+	var matrix: FixedArray[f32,16]=fixed_new()
+	var indices: FixedArray[u32,3]=fixed_new()
+	for i in 0..<15:
+		vertices[i]=f32_from_bits(v.read_u32_le(i*4))
+	for i in 0..<16:
+		matrix[i]=f32_from_bits(v.read_u32_le(60+i*4))
+	indices[1]=1
+	indices[2]=2
+	var depth: FixedArray[f32,64]=fixed_new()
+	var rgba: FixedArray[u8,256]=fixed_new()
+	let mask=IdpMask(w: 0,h: 0,cutoff: 0)
+	if idp_validate(id: 1,vertices: vertices.as_slice(),mvp: matrix.as_slice(),indices: indices.as_slice(),mask:,bytes: 0,limit: 4294967295,present: false)!=0: return false
+	let _=idp_rasterize_geometry_id(width: 8,height: 8,id: 1,vertices: vertices.as_slice(),matrix: matrix.as_slice(),indices: indices.as_slice(),mask:,alpha: b"",edit depth: depth.as_mut_slice(),edit rgba: rgba.as_mut_slice())
+	var rows: FixedArray[u32,4]=fixed_new()
+	rows[0]=1
+	rows[1]=1
+	var index: FixedArray[u32,768]=fixed_new()
+	let _=idp_index(edit index: index.as_mut_slice(),previous: 0,id: 1,slot: 0)
+	for i in 0..<64:
+		if idp_pick(rgba: rgba.as_slice(),rows: rows.as_slice(),index: index.as_slice(),width: 8,height: 8,x: i%8,y: i/8)!=as_u64(v[124+i]): return false
+	return true
+
+@export_abi
+pub fn test_pt_lease_byte_limit() -> bool:
+	var a: FixedArray[u8,130]=fixed_new()
+	for i in 0..<130:
+		a[i]=103
+	let g=a.as_slice()
+	if pt_lease(s: b"",player: 0,id: g.take(127),supplied: true,query: false)!=0: return false
+	if pt_lease(s: b"",player: 0,id: g.take(128),supplied: true,query: false)!=0: return false
+	if pt_lease(s: b"",player: 0,id: g.take(129),supplied: true,query: false)!=2: return false
+	var u: FixedArray[u8,130]=fixed_new()
+	for i in 0..<65:
+		u[2*i]=195
+		u[2*i+1]=169
+	if pt_lease(s: b"",player: 0,id: u.as_slice().take(128),supplied: true,query: false)!=0: return false
+	if pt_lease(s: b"",player: 0,id: u.as_slice().take(127),supplied: true,query: false)!=5: return false
+	return pt_lease(s: b"",player: 0,id: u.as_slice().take(129),supplied: true,query: false)==2
+
+@export_abi
+pub fn test_pt_protocol_detail_limit() -> bool:
+	if pt_detail(has_input: true,has_state: true,input_bytes: 1799,state_bytes: 1)!=3: return false
+	if pt_detail(has_input: true,has_state: true,input_bytes: 1800,state_bytes: 0)!=3: return false
+	if pt_detail(has_input: true,has_state: true,input_bytes: 1800,state_bytes: 1)!=1: return false
+	if pt_detail(has_input: true,has_state: true,input_bytes: 1801,state_bytes: 0)!=1: return false
+	return pt_detail(has_input: true,has_state: true,input_bytes: 18446744073709551615,state_bytes: 0)==1
+
+@export_abi
+pub fn test_pt_schedule_axis_y() -> bool:
+	var dst: FixedArray[u64,6]=fixed_new()
+	return pt_schedule(kind: 5,player: 0,at: 0,hold: 0,limit: 1,x: 0,y: 0xff800000,pointers: 0,actions: 0,edit dst: dst.as_mut_slice())==2
+
+@export_abi
+pub fn test_pt_owners_guards() -> bool:
+	let r=PtRect(left: 0.0,top: 0.0,right: f32_from_bits(0x7f800000),bottom: 1.0)
+	let pt=pt_center(rect: r,w: 100,h: 100)
+	if pt.valid: return false
+	var names: FixedArray[u8,11]=fixed_new()
+	names[0]=1
+	names[4]=120
+	names[5]=2
+	names[9]=120
+	names[10]=121
+	if pt_owner_eq(src: names.as_slice(),a: 0,b: 5): return false
+	return pt_owner_eq(src: names.as_slice(),a: 5,b: 5)

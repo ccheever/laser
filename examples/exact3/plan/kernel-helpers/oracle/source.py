@@ -1,5 +1,5 @@
 from pathlib import Path
-import re
+import platform, re
 from mutations import reachable
 
 def module(n):
@@ -11,6 +11,11 @@ def module(n):
 def join(names):
     return '\n'.join(module(n) for n in names)
 
+# Rust's f64 min and max keep a different operand of an equal pair on
+# x86-64 and on AArch64, so the colour port keeps one constant per target
+# (as examples/exact3/svg-parse/join.sh selects it). Build for the host.
+TIE='color/platform_x86_64' if platform.machine().lower() in ('x86_64','amd64') else 'color/platform'
+
 def library():
     deps=[]
     for group,names in [
@@ -21,7 +26,7 @@ def library():
         ('base','fields ascii text radix pull number codec json digest'),
         ('schema','types common symbols node rows rom vocabulary numbers metrics'),
         ('num','records utf8 decimal writer digits text lib'),
-        ('svg','types color/types color/named color/platform_x86_64 color/common color/syntax color/parse text color'),
+        ('svg','types color/types color/named '+TIE+' color/common color/syntax color/parse text color'),
     ]:
         deps.extend('vendor/'+group+'/'+n for n in names.split())
     vendor=re.sub(r'(?m)^from .* import .*$', '', join(deps)).replace('@export_abi','')
@@ -35,5 +40,5 @@ def library():
     layer+='\n'+join(str(motion/n) for n in "types velocity word easing math spring property transition color_css color parse animation animation_schedule animation_parse".split())
     layer=re.sub(r'\b('+'|'.join(identifiers)+r')\b',r'motion_local_\1',layer)
     vendor+='\n'+layer.replace('@export_abi','')
-    local=join('schema types lib capabilities uses activation roles writer decorations bridge design head fonts props styles wake theme keyframes layout structure debug paint'.split())
+    local=join('schema types json lib capabilities uses activation roles writer decorations bridge design head fonts props styles wake theme keyframes layout structure debug paint'.split())
     return reachable(vendor,local)

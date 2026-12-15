@@ -1,5 +1,5 @@
 """Stage shared declarations and test only this group's production K."""
-import vectors, suites
+import vectors, suites, frames, combine
 import json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -20,6 +20,7 @@ def run(*args, reject=False):
     proc = subprocess.run(args,capture_output=True,text=True)
     if (proc.returncode!=0)!=reject:
         raise RuntimeError(proc.stdout[-2200:]+proc.stderr[-2200:])
+    if reject and not proc.stdout: raise RuntimeError(proc.stderr[-1200:])
     return proc.stdout
 
 def item(file,name):
@@ -82,61 +83,119 @@ def replay(source,extra=""):
     assert data['arms']==['native-o3','native-asan-ubsan','pilot']
     report['replay']=data
 
-def main():
-    path=stage()
-    if mode=='matrix':
-        import matrix
-        rows=matrix.prepare(work,item,run)
-        print('generated boundary cases',len(rows),flush=True)
-        Path('oracle/matrix.json.gz').write_bytes(vectors.gzip.compress(json.dumps(rows).encode(),mtime=0))
-        (work/'matrix.json').write_text(json.dumps(matrix.compare(work,run)))
-        return
-    if mode=='mutate':
-        import mutants
-        print(mutants.audit(path.read_text(),tests()+'\n'+vectors.tests(vectors.load()+vectors.matrix_rows(),lit),int(sys.argv[2]) if len(sys.argv)>2 else 5))
-        return
-    if mode in ('capture','fixtures','replay','integration','full'):
-        if mode=='capture':
-            results=suites.suites(work,True,run)
-            assert all(not r['exit'] and r['passed'] for r in results.values())
-        if mode in ('capture','fixtures'):
-            print(vectors.harvest(work,True),flush=True)
-        if mode in ('integration','full'):
-            data=suites.suites(work,False,run,mode=='full')
-            assert all(not r['exit'] and r['passed'] for r in data.values())
-        else:
-            replay(path.read_text(),vectors.tests(vectors.load()+vectors.matrix_rows(),lit))
-        return
-    if mode not in ('k','test'):
-        report['rustc']=run('rustc','--version').strip()
-        harvest()
-    if mode!='bench': replay(path.read_text())
-    if mode=='test': return
+def build(path):
     for target in ['native64','wasm32']:
         args=['--emit-abi',work,'--static-lib',work/'libwebmutation.a'] if target=='native64' else ['--target=wasm32','-o',work/'webmutation.wasm']
         log=run(laser,'build',path,'--release','--lean',*args)
         a,t=map(int,re.search(r'(?:LEAN |^  )(\d+)/(\d+)',log,re.M).groups())
         report[target]=dict(approved=a,residual=t-a)
-    if mode=='k': return
-    if mode=='bench':
-        import resource
-        shutil.copy('oracle/compare.rs',work)
-        env['BINDINGS']=str(work/'webmutation.rs')
-        run('rustc','--edition=2021','-O',work/'compare.rs','-L',work,'-lstatic=webmutation','-o',work/'compare')
-        pairs = run(work/'compare')
-        print('rust_ns k_ns control_ns rust_capacity k_capacity',flush=True)
-        print(pairs)
-        report['pairs']=[list(map(int,row.split())) for row in pairs.splitlines()]
-        report['children_maxrss']=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
-        Path('baseline.json').write_text(json.dumps(report,indent=2)+'\n')
+        print(target,report[target],flush=True)
+
+def bench():
+    import resource,statistics
+    shutil.copy('oracle/compare.rs',work)
+    env['BINDINGS']=str(work/'webmutation.rs')
+    run('rustc','--edition=2021','-O',work/'compare.rs','-L',work,'-lstatic=webmutation','-o',work/'compare')
+    # Isolate RSS for each language with an otherwise identical executable.
+    report['peak_rss']={}
+    for side in ['rust','k']:
+        commands.append('$TMPDIR/compare '+side)
+        proc=subprocess.Popen([work/'compare',side])
+        _,status,usage=os.wait4(proc.pid,0)
+        proc.returncode=os.waitstatus_to_exitcode(status)
+        assert proc.returncode==0
+        report['peak_rss'][side]=usage.ru_maxrss
+    pairs = run(work/'compare')
+    print('rust_ns k_ns control_ns rust_capacity k_capacity',flush=True)
+    print(pairs)
+    report['workload']='100000 resource and keyed gate strings'
+    report['pairs']=[list(map(int,row.split())) for row in pairs.splitlines()]
+    ratios=[k/r for r,k,*_ in report['pairs']]
+    report['k_over_rust']=dict(median=statistics.median(ratios),minimum=min(ratios),maximum=max(ratios))
+    Path('baseline.json').write_text(json.dumps(report,indent=2)+'\n')
+
+def successful(results):
+    assert len(results)==2 and all(not r['exit'] and r['passed'] for r in results.values())
+
+def main():
+    import matrix,mutants,faults,summary,compare_suites
+    path=stage()
+    source=path.read_text()
+    extra=vectors.tests(vectors.load()+vectors.matrix_rows(),lit)+'\n'+frames.tests(lit)
+    cases=tests()+'\n'+extra
+    if mode=='mutate':
+        mutants.audit(source,cases,int(sys.argv[2]) if len(sys.argv)>2 else 5)
         return
-    faults=[]
-    for good,bad in [('count!=2','count==2'),('p0=>','p1=>')]:
-        mutated=work/'seed.lsrk'
-        mutated.write_text(path.read_text().replace(good,bad)+'\n'+tests())
-        data=json.loads(run(laser,'test',mutated,'--json',reject=True))
-        assert not data['ok'] and data['failed']>0
-        faults.append([good,bad])
-    report['refused']=faults
+    if mode=='negative':
+        print(faults.reject(source,cases,work,run,laser))
+        return
+    if mode in ('replay','k'):
+        replay(source,extra)
+        if mode=='k': build(path)
+        return
+    if mode in ('capture','fixtures'):
+        if mode=='capture': successful(suites.suites(work,True,run))
+        print(vectors.harvest(work,True))
+        return
+    if mode in ('integration','full'):
+        results=suites.suites(work,False,run,mode=='full')
+        if mode=='full': compare_suites.contrast(work)
+        successful(results)
+        return
+    assert mode in ('check','resume','focused','bench','matrix','harvest')
+    report['rustc']=run('rustc','--version').strip()
+    harvest()
+    report['frame_rows']=frames.harvest(work,run,mode=='harvest')
+    if mode=='harvest': return
+    if mode=='bench':
+        build(path)
+        bench()
+        return
+    if mode=='check' or mode=='focused':
+        report['reference']=suites.suites(work,True,run)
+        successful(report['reference'])
+    if mode=='resume':
+        report['reference']=json.loads((work/'reference.json').read_text())
+        successful(report['reference'])
+    if mode!='matrix':
+        report['observed']=vectors.harvest(work,False)
+        replay(source,extra)
+    build(path)
+    rows=matrix.prepare(work,item,run)
+    assert rows==vectors.matrix_rows()
+    report['boundary_rows']=len(rows)
+    report['random_native']=matrix.compare(work,run)
+    if mode=='matrix': return
+    report['wasm_rows']=int(run('node','oracle/wasm.mjs',work/'webmutation.wasm'))
+    assert report['wasm_rows']==len(vectors.load())+len(rows)
+    report['faults']=faults.reject(source,cases,work,run,laser)
+    if mode=='resume':
+        folder=work/'updated'
+        report['focused']=json.loads((folder/'linked.json').read_text())
+        assert (folder/'webmutation.lsrk').read_bytes()==path.read_bytes()
+        report['record']='Resumed from saved cargo and kmutate logs. Prior attempt predates K action decoding, reachability and slots. Current full attempt used the focused adapter.'
+    else:
+        folder=work
+        report['focused']=suites.suites(work,False,run)
+    successful(report['focused'])
+    report['linked_calls']=summary.calls(folder)
+    if mode=='focused': return
+    if mode=='check':
+        mutants.audit(source,cases,5)
+        (work/'dep-retry.log').unlink(missing_ok=True)
+        suites.suites(work,False,run,True,prepared=True)
+        compare_suites.contrast(work)
+        suites.hourly(work)
+        suites.hourly(work,True)
+    report['sample']=summary.sample(work)
+    report['joins']=combine.check(work)
+    report['integration']=summary.suite_log(work,folder)
+    report['hourly']=summary.hourly(folder,work)
+    report['rung3']=False
+    report['ownership_gap']='Borrowed plan and census state, projection and transport still need sibling owners.'
+    report['suites_passed']=all(not r['exit'] and r['passed'] for r in report['integration']['linked'].values())
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if not report['suites_passed'] or report['hourly']['adapter']['exit']:
+        sys.exit('Integrated suites failed. See oracle/integration-output.txt and evidence.json')
+    if any(r['exit'] for r in report['joins']): sys.exit('Sibling join failed. See evidence.json')
 main()

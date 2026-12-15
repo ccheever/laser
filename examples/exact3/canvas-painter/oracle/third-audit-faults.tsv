@@ -1,0 +1,16 @@
+file	line	was	became	initial	resolution
+collect.lsrk	7	!=	==	SURVIVED	test_cp_compaction
+dashes.lsrk	83	>	>=	SURVIVED	mutation-survivors.tsv
+errors.lsrk	81	code==90	true	SURVIVED	test_cp_error_cases
+gradient.lsrk	119	<	<=	SURVIVED	mutation-survivors.tsv
+gradient.lsrk	196	<	<=	SURVIVED	mutation-survivors.tsv
+gradient.lsrk	261	dither	true	SURVIVED	test_cp_coincident
+gradient.lsrk	283	node==0	false	SURVIVED	test_cp_coincident
+image.lsrk	144	>	>=	SURVIVED	test_cp_clip_limits
+records.lsrk	7	<=	<	SURVIVED	mutation-survivors.tsv
+records.lsrk	88	op!=22	true	SURVIVED	test_cp_held_shadow
+shapes.lsrk	112	>	>=	SURVIVED	mutation-survivors.tsv
+shapes.lsrk	139	<	<=	SURVIVED	mutation-survivors.tsv
+translate.lsrk	172	or	and	SURVIVED	test_cp_coordinates
+types.lsrk	78	<	<=	SURVIVED	mutation-survivors.tsv
+types.lsrk	78	>	>=	SURVIVED	mutation-survivors.tsv

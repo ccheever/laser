@@ -165,10 +165,29 @@ def stage_references(root):
     # paths. Preserve their directory layout outside the writable crates.
     snapshots = Path(os.environ.get("CE_BASE_SNAPSHOTS", "../../base/snapshot")).resolve()
     exact3 = snapshots.parents[1]
-    for name in ("base", "route", "kernel/schema"):
+    for name in ("base", "route", "kernel/schema", "location"):
         shutil.copytree(exact3 / name, root / name,
                         ignore=shutil.ignore_patterns(".git", "__pycache__", "target"))
     return root / "base/snapshot"
+
+
+def group_result(name, code, evidence):
+    # A successful replay can exit zero while stock compilation blocks
+    # rung 3. Preserve the exit code and the group's own report separately.
+    info = dict(command=f'cd {name} && bash check.sh', exit=code, passed=False)
+    try:
+        report = json.loads(evidence.read_text())
+        if not isinstance(report, dict) or not isinstance(report.get('rungs'), dict):
+            raise ValueError(f'{name} evidence has no rung results')
+        info['evidence'] = report
+        failed = report.get('passed') is False or any(
+            isinstance(r, dict) and r.get('passed') is False for r in report['rungs'].values())
+        info['passed'] = code == 0 and not failed
+        if code == 0 and not info['passed']:
+            info['error'] = f'{name} exited zero but reported passed=false'
+    except (ValueError, OSError) as e:
+        info['error'] = str(e)
+    return info
 
 
 def group_checks(c, groups, result):
@@ -203,14 +222,9 @@ def group_checks(c, groups, result):
             print('Checking', name, flush=True)
             run = subprocess.run(cmd, cwd=path / name, stdout=stream, stderr=subprocess.STDOUT,
                                  env=env, pass_fds=(lock.fileno(),))
-        info = dict(command=f'cd {name} && bash check.sh', exit=run.returncode, passed=run.returncode == 0)
-        if evidence.is_file():
-            try:
-                info['evidence'] = json.loads(evidence.read_text())
-            except (ValueError, OSError) as e:
-                info.update(passed=False, error=str(e))
-        if run.returncode:
-            info['error'] = log.read_text()[-2500:]
+        info = group_result(name, run.returncode, evidence)
+        if not info['passed']:
+            info.setdefault('error', log.read_text()[-2500:])
             print(info['error'], flush=True)
         result[name] = info
         # Long group checks can span several coordinator merges.

@@ -1,0 +1,1525 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release -p exact-game-3d --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib --extern exact_game_clips=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out/libexact_game_clips-5540b85b2d4394fd.rlib --extern exact_game_clips_indexed=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out/libexact_game_clips_indexed-bc892f595dd96a93.rlib observe.rs -o observe",
+      "exit": 0
+    },
+    {
+      "command": "./observe",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --emit-abi abi --static-lib libg3.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --target=wasm32 -o g3.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=1048576",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_joint_looks laser_test_g3_socket_rows laser_test_g3_socket_registry laser_test_g3_joint_motion laser_test_g3_joint_names laser_test_g3_socket_refusals laser_test_g3_socket_phases laser_test_g3_joint_ends laser_test_g3_socket_winding laser_test_g3_socket_geometry laser_test_g3_socket_actions laser_test_g3_socket_bindings laser_test_g3_socket_dispatch laser_test_g3_socket_wgsl laser_test_g3_socket_bad_wgsl laser_test_g3_socket_page laser_test_g3_socket_lengths laser_test_g3_socket_assembly_space laser_test_g3_socket_max_stream laser_test_g3_socket_replacement_space",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test faults_0.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_0",
+          "target": "g3_at_joint_new",
+          "mutation": [
+            "(as_u64(index)<<32)|as_u64(generation)",
+            "(as_u64(generation)<<32)|as_u64(index)"
+          ],
+          "cases": [
+            "test_g3_joint_looks"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_1",
+          "target": "g3_at_joint_new",
+          "mutation": [
+            "name_first: first, name_count: count",
+            "name_first: count, name_count: first"
+          ],
+          "cases": [
+            "test_g3_joint_looks"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_2",
+          "target": "g3_at_joint_new",
+          "mutation": [
+            "overlay: 0, view: 0, offset_pose: 0",
+            "overlay: 1, view: 0, offset_pose: 0"
+          ],
+          "cases": [
+            "test_g3_joint_looks"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_3",
+          "target": "g3_at_joint_offset",
+          "mutation": [
+            "row.offset_pose=pose",
+            "row.offset_pose=0"
+          ],
+          "cases": [
+            "test_g3_joint_looks"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_4",
+          "target": "g3_at_joint_in_view",
+          "mutation": [
+            "row.overlay=1",
+            "row.overlay=0"
+          ],
+          "cases": [
+            "test_g3_joint_looks"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_5",
+          "target": "g3_at_joint_in_view",
+          "mutation": [
+            "row.view=view",
+            "row.view=0"
+          ],
+          "cases": [
+            "test_g3_joint_looks"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_6",
+          "target": "g3_socket_words",
+          "mutation": [
+            "return word|0x20000000",
+            "return word&0x20000000"
+          ],
+          "cases": [
+            "test_g3_joint_looks"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_7",
+          "target": "g3_socket_words",
+          "mutation": [
+            "return word&0xdfffffff",
+            "return word|0xdfffffff"
+          ],
+          "cases": [
+            "test_g3_joint_looks"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_8",
+          "target": "g3_socket_encode",
+          "mutation": [
+            "if dst.len<64: return 0",
+            "if dst.len<=64: return 0"
+          ],
+          "cases": [
+            "test_g3_socket_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_9",
+          "target": "g3_socket_encode",
+          "mutation": [
+            "words.len!=0 and words.len!=12",
+            "words.len!=0 and words.len==12"
+          ],
+          "cases": [
+            "test_g3_socket_rows"
+          ]
+        }
+      ],
+      "passed": 30,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_10.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_10",
+          "target": "g3_socket_encode",
+          "mutation": [
+            "for i in 0..<64: dst[i]=0",
+            "for i in 0..<63: dst[i]=0"
+          ],
+          "cases": [
+            "test_g3_socket_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_11",
+          "target": "g3_socket_encode",
+          "mutation": [
+            "if reset: return 64",
+            "if not reset: return 64"
+          ],
+          "cases": [
+            "test_g3_socket_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_12",
+          "target": "g3_socket_encode",
+          "mutation": [
+            "dst[50]=128",
+            "dst[50]=127"
+          ],
+          "cases": [
+            "test_g3_socket_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_13",
+          "target": "g3_socket_encode",
+          "mutation": [
+            "dst[51]=191",
+            "dst[51]=63"
+          ],
+          "cases": [
+            "test_g3_socket_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_14",
+          "target": "g3_socket_encode",
+          "mutation": [
+            "dst[51]=63",
+            "dst[51]=191"
+          ],
+          "cases": [
+            "test_g3_socket_rows"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_15",
+          "target": "g3_socket_list",
+          "mutation": [
+            "gd_fnv1a(b\"AtJoint\")",
+            "gd_fnv1a(b\"atJoint\")"
+          ],
+          "cases": [
+            "test_g3_socket_registry"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_16",
+          "target": "g3_socket_name",
+          "mutation": [
+            "name: b\"AtJoint\", edit dst:",
+            "name: b\"atJoint\", edit dst:"
+          ],
+          "cases": [
+            "test_g3_socket_registry"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_17",
+          "target": "g3_socket_pose",
+          "mutation": [
+            "if reset or revision==0 or tick<last",
+            "if (reset and revision==0) or tick<last"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_18",
+          "target": "g3_socket_pose",
+          "mutation": [
+            "or revision==0 or tick<last",
+            "or revision!=0 or tick<last"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_19",
+          "target": "g3_socket_pose",
+          "mutation": [
+            "or tick<last: a=b",
+            "or tick<=last: a=b"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        }
+      ],
+      "passed": 30,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_20.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_20",
+          "target": "g3_socket_pose",
+          "mutation": [
+            "else if tick>last: a=next",
+            "else if tick>=last: a=next"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_21",
+          "target": "g3_socket_pose",
+          "mutation": [
+            "serial=serial+%1",
+            "serial=serial+%2"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_22",
+          "target": "g3_socket_pose",
+          "mutation": [
+            "if not gm_pose_eq(a:, b:): action=action|2",
+            "if not gm_pose_eq(a:, b:): action=action|4"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_23",
+          "target": "g3_socket_pose",
+          "mutation": [
+            "changed=not gm_pose_eq(a:, b: old) or",
+            "changed=not gm_pose_eq(a:, b: old) and"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_24",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "if not gm_finite(m[i]): return 1",
+            "if gm_finite(m[i]): return 1"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_25",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "host_scope!=0 and host_scope!=scope",
+            "host_scope!=0 or host_scope!=scope"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_26",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "if same: return 3",
+            "if not same: return 3"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_27",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "if chained: return 4",
+            "if not chained: return 4"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_28",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "if not found: return 5",
+            "if found: return 5"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_29",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "if refused: return 6",
+            "if not refused: return 6"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        }
+      ],
+      "passed": 30,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_30.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_30",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "child and (blended or",
+            "child or (blended or"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_31",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "blended or (not arrived and stand)",
+            "blended and (not arrived and stand)"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_32",
+          "target": "g3_socket_evaluate",
+          "mutation": [
+            "(not arrived and stand)",
+            "(arrived and stand)"
+          ],
+          "cases": [
+            "test_g3_socket_refusals"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_33",
+          "target": "g3_socket_node",
+          "mutation": [
+            "if arrived: return G3Progress(status: 9",
+            "if not arrived: return G3Progress(status: 9"
+          ],
+          "cases": [
+            "test_g3_joint_names"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_34",
+          "target": "g3_socket_node",
+          "mutation": [
+            "if size!=name.len: continue",
+            "if size==name.len: continue"
+          ],
+          "cases": [
+            "test_g3_joint_names"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_35",
+          "target": "g3_socket_node",
+          "mutation": [
+            "if b[names+first+j]!=name[j]",
+            "if b[names+first+j]==name[j]"
+          ],
+          "cases": [
+            "test_g3_joint_names"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_36",
+          "target": "g3_socket_node",
+          "mutation": [
+            "if equal: return G3Progress(status: 0, detail: 1",
+            "if not equal: return G3Progress(status: 0, detail: 1"
+          ],
+          "cases": [
+            "test_g3_joint_names"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_37",
+          "target": "g3_socket_sample",
+          "mutation": [
+            "if at!=tick: phase=0x3f800000",
+            "if at==tick: phase=0x3f800000"
+          ],
+          "cases": [
+            "test_g3_socket_phases"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_38",
+          "target": "g3_socket_sample",
+          "mutation": [
+            "if still: stamp=0",
+            "if not still: stamp=0"
+          ],
+          "cases": [
+            "test_g3_socket_phases"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_39",
+          "target": "g3_socket_sample",
+          "mutation": [
+            "cached[0]==revision",
+            "cached[0]!=revision"
+          ],
+          "cases": [
+            "test_g3_socket_phases"
+          ]
+        }
+      ],
+      "passed": 30,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_40.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_40",
+          "target": "g3_socket_sample",
+          "mutation": [
+            "cached[1]==as_u64(key)",
+            "cached[1]!=as_u64(key)"
+          ],
+          "cases": [
+            "test_g3_socket_phases"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_41",
+          "target": "g3_socket_sample",
+          "mutation": [
+            "cached[2]==pose_revision",
+            "cached[2]!=pose_revision"
+          ],
+          "cases": [
+            "test_g3_socket_phases"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_42",
+          "target": "g3_socket_sample",
+          "mutation": [
+            "cached[3]==as_u64(stamp)",
+            "cached[3]!=as_u64(stamp)"
+          ],
+          "cases": [
+            "test_g3_socket_phases"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_43",
+          "target": "g3_socket_matrix",
+          "mutation": [
+            "if g3_joint_mirror(a.s)!=g3_joint_mirror(b.s)",
+            "if g3_joint_mirror(a.s)==g3_joint_mirror(b.s)"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_44",
+          "target": "g3_joint_mirror",
+          "mutation": [
+            "((s.x<zero)!=(s.y<zero))",
+            "((s.x<zero)==(s.y<zero))"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion",
+            "test_g3_socket_winding"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_45",
+          "target": "g3_socket_matrix",
+          "mutation": [
+            "return ga_times(a: tmp.as_slice(), b: local.as_slice(), edit dst:)",
+            "return ga_times(a: local.as_slice(), b: tmp.as_slice(), edit dst:)"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_46",
+          "target": "g3_socket_changed",
+          "mutation": [
+            "if before!=after or old.len!=next.len",
+            "if before==after or old.len!=next.len"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_47",
+          "target": "g3_socket_changed",
+          "mutation": [
+            "if old[i]!=next[i]: return true",
+            "if old[i]==next[i]: return true"
+          ],
+          "cases": [
+            "test_g3_joint_ends",
+            "test_g3_joint_motion"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_48",
+          "target": "g3_socket_sync",
+          "mutation": [
+            "if previous: todo=todo|1",
+            "if not previous: todo=todo|1"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_49",
+          "target": "g3_socket_sync",
+          "mutation": [
+            "if present:\n\t\ttodo=todo|2",
+            "if not present:\n\t\ttodo=todo|2"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        }
+      ],
+      "passed": 30,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_50.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_50",
+          "target": "g3_socket_sync",
+          "mutation": [
+            "if fresh:\n\t\t\ttodo=todo|4",
+            "if not fresh:\n\t\t\ttodo=todo|4"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_51",
+          "target": "g3_socket_sync",
+          "mutation": [
+            "if not arrival: todo=todo|8",
+            "if arrival: todo=todo|8"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_52",
+          "target": "g3_socket_sync",
+          "mutation": [
+            "else if slotted: todo=todo|16",
+            "else if not slotted: todo=todo|16"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_53",
+          "target": "g3_socket_frame",
+          "mutation": [
+            "if scope==0 or scope==as_u64(view)+1: action=action|1",
+            "if scope==0 and scope==as_u64(view)+1: action=action|1"
+          ],
+          "cases": [
+            "test_g3_socket_dispatch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_54",
+          "target": "g3_socket_frame",
+          "mutation": [
+            "if retained and tick>=at",
+            "if retained and tick>at"
+          ],
+          "cases": [
+            "test_g3_socket_dispatch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_55",
+          "target": "g3_socket_frame",
+          "mutation": [
+            "if playing: action=action|8",
+            "if not playing: action=action|8"
+          ],
+          "cases": [
+            "test_g3_socket_dispatch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_56",
+          "target": "g3_socket_frame",
+          "mutation": [
+            "if not queued: action=action|16",
+            "if queued: action=action|16"
+          ],
+          "cases": [
+            "test_g3_socket_dispatch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_57",
+          "target": "g3_socket_visible",
+          "mutation": [
+            "scope==view or (not exact and scope==0)",
+            "scope==view or (exact and scope==0)"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_58",
+          "target": "g3_socket_host",
+          "mutation": [
+            "if not retained: return 0",
+            "if retained: return 0"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_59",
+          "target": "g3_socket_host",
+          "mutation": [
+            "if children==0: return 1",
+            "if children!=0: return 1"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        }
+      ],
+      "passed": 30,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_60.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_60",
+          "target": "g3_socket_host",
+          "mutation": [
+            "if live and playing: return 6",
+            "if live or playing: return 6"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_61",
+          "target": "g3_socket_row",
+          "mutation": [
+            "if old!=slot:\n\t\tif old",
+            "if old==slot:\n\t\tif old"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_62",
+          "target": "g3_socket_row",
+          "mutation": [
+            "if old!=0xffffffff: action=1",
+            "if old==0xffffffff: action=1"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_63",
+          "target": "g3_socket_row",
+          "mutation": [
+            "if slot!=0xffffffff: action=action|2",
+            "if slot==0xffffffff: action=action|2"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_64",
+          "target": "g3_socket_row",
+          "mutation": [
+            "if host and changed: action=action|4",
+            "if host or changed: action=action|4"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_65",
+          "target": "g3_socket_row",
+          "mutation": [
+            "if host: action=action|8",
+            "if not host: action=action|8"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_66",
+          "target": "g3_socket_row",
+          "mutation": [
+            "if attached: action=action|16",
+            "if not attached: action=action|16"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_67",
+          "target": "g3_socket_stand",
+          "mutation": [
+            "return present and prior!=blended",
+            "return present or prior!=blended"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_68",
+          "target": "g3_socket_change",
+          "mutation": [
+            "if arrival: return 0",
+            "if not arrival: return 0"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_69",
+          "target": "g3_socket_change",
+          "mutation": [
+            "if look: todo=todo|2",
+            "if not look: todo=todo|2"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        }
+      ],
+      "passed": 30,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_70.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_70",
+          "target": "g3_socket_change",
+          "mutation": [
+            "if restart or broken: todo=todo|4",
+            "if restart and broken: todo=todo|4"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_71",
+          "target": "g3_socket_write",
+          "mutation": [
+            "as_u64(capacity)*64, remaining: 14",
+            "as_u64(capacity)*48, remaining: 14"
+          ],
+          "cases": [
+            "test_g3_socket_bindings",
+            "test_g3_socket_dispatch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_72",
+          "target": "g3_socket_write",
+          "mutation": [
+            "if slot<capacity: action=2",
+            "if slot<=capacity: action=2"
+          ],
+          "cases": [
+            "test_g3_socket_bindings",
+            "test_g3_socket_dispatch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_73",
+          "target": "g3_socket_write",
+          "mutation": [
+            "else if live: action=3",
+            "else if not live: action=3"
+          ],
+          "cases": [
+            "test_g3_socket_bindings",
+            "test_g3_socket_dispatch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_74",
+          "target": "g3_socket_write",
+          "mutation": [
+            "as_u64(slot)*64, remaining: 14",
+            "as_u64(slot)*48, remaining: 14"
+          ],
+          "cases": [
+            "test_g3_socket_bindings",
+            "test_g3_socket_dispatch"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_75",
+          "target": "g3_socket_pipeline",
+          "mutation": [
+            "if animated: return 4",
+            "if not animated: return 4"
+          ],
+          "cases": [
+            "test_g3_socket_bindings"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_76",
+          "target": "g3_socket_pipeline",
+          "mutation": [
+            "if mapped: return 5",
+            "if not mapped: return 5"
+          ],
+          "cases": [
+            "test_g3_socket_bindings"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_77",
+          "target": "g3_socket_pipeline",
+          "mutation": [
+            "b\"model_vertex\"): return 1",
+            "b\"model_vertex\"): return 2"
+          ],
+          "cases": [
+            "test_g3_socket_bindings"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_78",
+          "target": "g3_socket_pipeline",
+          "mutation": [
+            "b\"model_missing_vertex\"): return 2",
+            "b\"model_missing_vertex\"): return 3"
+          ],
+          "cases": [
+            "test_g3_socket_bindings"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_79",
+          "target": "g3_socket_pipeline",
+          "mutation": [
+            "b\"lit_vertex\"): return 3",
+            "b\"lit_vertex\"): return 0"
+          ],
+          "cases": [
+            "test_g3_socket_bindings"
+          ]
+        }
+      ],
+      "passed": 30,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_80.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_80",
+          "target": "g3_socket_arrived",
+          "mutation": [
+            "present and model==handle",
+            "present and model!=handle"
+          ],
+          "cases": [
+            "test_g3_socket_actions"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_81",
+          "target": "g3_socket_open",
+          "mutation": [
+            "(b.read_u32_le(s[3]+96*material+40)&3)==2",
+            "(b.read_u32_le(s[3]+96*material+40)&3)!=2"
+          ],
+          "cases": [
+            "test_g3_socket_geometry"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_82",
+          "target": "g3_socket_project",
+          "mutation": [
+            "if part>=b.read_u32_le(16): return 2",
+            "if part>b.read_u32_le(16): return 2"
+          ],
+          "cases": [
+            "test_g3_socket_geometry",
+            "test_g3_socket_lengths"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_83",
+          "target": "g3_socket_project",
+          "mutation": [
+            "let pos=s[0]+(first+i)*36",
+            "let pos=s[0]+(first+i)*32"
+          ],
+          "cases": [
+            "test_g3_socket_geometry",
+            "test_g3_socket_lengths"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_84",
+          "target": "g3_socket_project",
+          "mutation": [
+            "local: xyz.as_slice(), view:, size: n, edit bounds:)!=0",
+            "local: xyz.as_slice(), view:, size: n, edit bounds:)==0"
+          ],
+          "cases": [
+            "test_g3_socket_geometry",
+            "test_g3_socket_lengths"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_85",
+          "target": "g3_socket_span",
+          "mutation": [
+            "if first==GD_NONE: return g3_model_refuse(1)",
+            "if first!=GD_NONE: return g3_model_refuse(1)"
+          ],
+          "cases": [
+            "test_g3_socket_assembly_space",
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_86",
+          "target": "g3_socket_span",
+          "mutation": [
+            "if end==GD_NONE: return g3_model_refuse(1)",
+            "if end!=GD_NONE: return g3_model_refuse(1)"
+          ],
+          "cases": [
+            "test_g3_socket_assembly_space",
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_87",
+          "target": "g3_socket_span",
+          "mutation": [
+            "as_u64(end)+2, remaining: 0",
+            "as_u64(end)+1, remaining: 0"
+          ],
+          "cases": [
+            "test_g3_socket_assembly_space",
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_88",
+          "target": "g3_socket_entry",
+          "mutation": [
+            "let first=gd_find(src:, pat: b\"out.normal = \")",
+            "let first=gd_find(src:, pat: b\"out.tangent = \")"
+          ],
+          "cases": [
+            "test_g3_socket_assembly_space",
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_89",
+          "target": "g3_socket_entry",
+          "mutation": [
+            "if kind==3: pos=gd_copy",
+            "if kind!=3: pos=gd_copy"
+          ],
+          "cases": [
+            "test_g3_socket_assembly_space",
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
+            "test_g3_socket_wgsl"
+          ]
+        }
+      ],
+      "passed": 30,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_90.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_90",
+          "target": "g3_socket_entry",
+          "mutation": [
+            "src: expr.take(end).tail(13)",
+            "src: expr.take(end).tail(12)"
+          ],
+          "cases": [
+            "test_g3_socket_assembly_space",
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_91",
+          "target": "g3_socket_entry",
+          "mutation": [
+            "socket_row(record.payload, (record.word1 & 0x20000000u)",
+            "socket_row(record.payload, (record.word1 & 0x10000000u)"
+          ],
+          "cases": [
+            "test_g3_socket_assembly_space",
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_92",
+          "target": "g3_socket_entry",
+          "mutation": [
+            "socket_point(socket, pose, at)",
+            "socket_point(socket, pose, ax)"
+          ],
+          "cases": [
+            "test_g3_socket_assembly_space",
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_93",
+          "target": "g3_socket_entry",
+          "mutation": [
+            "socket_point(socket, pose, deformation.position)",
+            "socket_point(socket, pose, deformation.normal)"
+          ],
+          "cases": [
+            "test_g3_socket_assembly_space",
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_94",
+          "target": "g3_socket_entry",
+          "mutation": [
+            "socket.flag.x < 0.0",
+            "socket.flag.x > 0.0"
+          ],
+          "cases": [
+            "test_g3_socket_assembly_space",
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_95",
+          "target": "g3_socket_entry",
+          "mutation": [
+            "socket.flag.x > 0.0",
+            "socket.flag.x < 0.0"
+          ],
+          "cases": [
+            "test_g3_socket_assembly_space",
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_96",
+          "target": "g3_socket_entry",
+          "mutation": [
+            "if kind==2: return gd_replace",
+            "if kind!=2: return gd_replace"
+          ],
+          "cases": [
+            "test_g3_socket_assembly_space",
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_97",
+          "target": "g3_socket_entry",
+          "mutation": [
+            "b\"socket_row(record.word0,\"",
+            "b\"socket_row(record.word1,\""
+          ],
+          "cases": [
+            "test_g3_socket_assembly_space",
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_98",
+          "target": "g3_socket_shader",
+          "mutation": [
+            "replace: b\"socket_vertex\"",
+            "replace: b\"broken_vertex\""
+          ],
+          "cases": [
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_99",
+          "target": "g3_socket_shader",
+          "mutation": [
+            "replace: b\"socket_missing_vertex\"",
+            "replace: b\"socket_missing_verteX\""
+          ],
+          "cases": [
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_wgsl"
+          ]
+        }
+      ],
+      "passed": 30,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_100.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_100",
+          "target": "g3_socket_shader",
+          "mutation": [
+            "replace: b\"socket_stand_vertex\"",
+            "replace: b\"socket_stand_verteX\""
+          ],
+          "cases": [
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_101",
+          "target": "g3_socket_shader",
+          "mutation": [
+            "src: library)",
+            "src: library.take(0))"
+          ],
+          "cases": [
+            "test_g3_socket_bad_wgsl",
+            "test_g3_socket_wgsl"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_102",
+          "target": "g3_socket_frame_size",
+          "mutation": [
+            "as_u64(c)+16",
+            "as_u64(c)+17"
+          ],
+          "cases": [
+            "test_g3_socket_max_stream",
+            "test_g3_socket_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_103",
+          "target": "g3_socket_frame_size",
+          "mutation": [
+            "if size>as_u64(space): return G3Progress(status: 10",
+            "if size>=as_u64(space): return G3Progress(status: 10"
+          ],
+          "cases": [
+            "test_g3_socket_max_stream",
+            "test_g3_socket_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_104",
+          "target": "g3_socket_frames",
+          "mutation": [
+            "if pair.status!=0: return pair",
+            "if pair.status!=0: return g3_model_refuse(2)"
+          ],
+          "cases": [
+            "test_g3_socket_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_105",
+          "target": "g3_socket_frames",
+          "mutation": [
+            "let code=g3_model_recode(src: third",
+            "let code=g3_model_recode(src: second"
+          ],
+          "cases": [
+            "test_g3_socket_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_106",
+          "target": "g3_socket_frames",
+          "mutation": [
+            "if arena[2]!=third.len",
+            "if arena[2]==third.len"
+          ],
+          "cases": [
+            "test_g3_socket_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_107",
+          "target": "g3_socket_frames",
+          "mutation": [
+            "p: 0, v: end-4",
+            "p: 0, v: end-3"
+          ],
+          "cases": [
+            "test_g3_socket_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_108",
+          "target": "g3_socket_frames",
+          "mutation": [
+            "detail: end, completed: 3",
+            "detail: end, completed: 2"
+          ],
+          "cases": [
+            "test_g3_socket_page"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_109",
+          "target": "g3_socket_frame_size",
+          "mutation": [
+            "if size>4294967295: return g3_model_refuse(5)",
+            "if size>=4294967295: return g3_model_refuse(5)"
+          ],
+          "cases": [
+            "test_g3_socket_max_stream",
+            "test_g3_socket_page"
+          ]
+        }
+      ],
+      "passed": 30,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    }
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 593,
+        "residual": 446
+      },
+      "wasm32": {
+        "approved": 593,
+        "residual": 446
+      }
+    },
+    "2": {
+      "test": {
+        "ok": true,
+        "passed": 20,
+        "failed": 0,
+        "pilot_fuel": 5000000,
+        "fuel_exhausted": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failures": [],
+        "wasm": 20
+      },
+      "mutations_refused": 110
+    }
+  },
+  "base_snapshots": {
+    "vendor/base/006/checksum.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/006/number.lsrk": [
+      "006"
+    ],
+    "vendor/base/006/text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined": {
+    "groups": [
+      "values",
+      "sockets"
+    ],
+    "sources": [
+      "sockets/joint.lsrk",
+      "sockets/resolve.lsrk",
+      "sockets/flow.lsrk",
+      "sockets/vertex.lsrk"
+    ]
+  },
+  "vectors": {
+    "attach": 32,
+    "packed": 65,
+    "moves": 128,
+    "wrist": 1,
+    "arm": 1,
+    "listing": 2,
+    "queue": 96,
+    "project": 18,
+    "shader": 1,
+    "frames": 3
+  }
+}

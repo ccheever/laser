@@ -361,3 +361,25 @@ pub fn test_present_and_style_entry() -> bool:
 	if se_present(edit state: state.as_mut_slice(), step: 1, revision: 1, ok: true)!=2: return false
 	if se_style(edit state: state.as_mut_slice(), step: 0, staged: false, ok: true)!=2: return false
 	return se_style(edit state: state.as_mut_slice(), step: 0, staged: true, ok: true)==1
+
+pub fn test_walk_previous_at_live_end() -> bool:
+	// Reserve a second slot to make a one-past read observable even
+	// when the storage itself has room for that row.
+	var rows: FixedArray[u64, 15]=fixed_new()
+	rows[0]=1
+	rows[3]=26
+	rows[4]=99
+	rows[9]=26
+	rows[10]=99
+	if se_walk(rows: rows.as_slice(), previous: 1, actual: 5)!=3: return false
+	if se_walk(rows: rows.as_slice(), previous: 4294967297, actual: 5)!=SE_NONE: return false
+	if se_walk(rows: rows.as_slice(), previous: 4294967298, actual: 5)!=SE_NONE: return false
+	rows[0]=2
+	return se_walk(rows: rows.as_slice(), previous: 4294967298, actual: 5)==4294967299
+
+pub fn test_preimage_short_digest() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	digest[0]=33
+	if se_preimage(source: b"app 2808820584", wanted: b"440d82854abfc601", edit held: digest.as_mut_slice().take_mut(15)): return false
+	if digest[0]!=33: return false
+	return se_preimage(source: b"app 2808820584", wanted: b"440d82854abfc601", edit held: digest.as_mut_slice())

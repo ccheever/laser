@@ -1,0 +1,74 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "command": "navigation_insets --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+  "stock_baseline": {
+    "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+    "status": 0,
+    "failed": false,
+    "diagnostics": [
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 6.85s"
+    ]
+  },
+  "integrated_suite": {
+    "command": "cargo test --offline --locked --no-fail-fast -p exact-macos",
+    "status": 101,
+    "suites": 14,
+    "passed": 127,
+    "failed": 1,
+    "ignored": 77,
+    "failures": [
+      "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
+    ],
+    "diagnostics": [
+      "main/main.swift:2895: Precondition failed: only the resting offset is due",
+      "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
+      "error: 1 target failed:"
+    ]
+  },
+  "sources": {
+    "tests/navigation_insets.rs": "d69ab9150d0aaef1c826aaf8831abeb6b5a343d70f4aceb3e8d2bee437099314",
+    "swift/Scroll.swift": "93c38449eff4b8380fa2e8a6b673d0d0016d4b75a8ccb5d7bd977fbbd3f5deb6",
+    "swift/SectionHeaders.swift": "c06db1ba7d038ebe92c1074a02a4ccd4cfbec762598b60ec9f813b08974a7c3a",
+    "swift/Reveal.swift": "c1116cf258b8e6623ba9f6f6fac4a5b8e7e716ee072894def6e0d5d428c31a7d",
+    "tests/ScrollInsets.swift": "76a97402c2a2a64d4bfff85c07635c5c81702f0660ccc0204edac794780ca65a"
+  },
+  "runs": [
+    {
+      "trial": 0,
+      "kind": "stock-navigation_insets",
+      "status": 101,
+      "diagnostic": [
+        "main/main.swift:2895: Precondition failed: only the resting offset is due",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 8.09s"
+      ]
+    },
+    {
+      "trial": 0,
+      "kind": "exact-macos",
+      "status": 101,
+      "diagnostic": [
+        "main/main.swift:2895: Precondition failed: only the resting offset is due",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 6.39s"
+      ]
+    },
+    {
+      "trial": 1,
+      "kind": "exact-macos",
+      "status": 101,
+      "diagnostic": [
+        "main/main.swift:2895: Precondition failed: only the resting offset is due",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 7.44s"
+      ]
+    },
+    {
+      "trial": 1,
+      "kind": "stock-navigation_insets",
+      "status": 101,
+      "diagnostic": [
+        "main/main.swift:2895: Precondition failed: only the resting offset is due",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 7.26s"
+      ]
+    }
+  ]
+}

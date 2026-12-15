@@ -39,7 +39,41 @@ path="projection.rs"
     return root
 
 def suites():
+    yield "engine-library",["cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--lib","--","--test-threads=1"]
     yield 'declarations',['cargo','test','--offline','--locked','-p','contract','--test','it','tests_decl::','--','--test-threads=1']
     for package,flags in [('contract',[]),('exact-agent-mcp',[]),('exact-core-engine',['--features','development'])]:
         yield package,['cargo','test','--offline','--locked','--no-fail-fast','-p',package,*flags,'--','--test-threads=1']
 
+
+def count(log):
+    import re
+    # Include completed cases inside binaries that never printed a summary.
+    lines=re.findall(r'^test (.+?) \.\.\. (ok|FAILED|ignored|$)',log,re.M)
+    failed=[name for name,status in lines if status=='FAILED']
+    aborted=[name for name,status in lines if not status]
+    rec=dict(passed=sum(s=='ok' for _,s in lines),failed=len(failed),
+             ignored=sum(s=='ignored' for _,s in lines),failures=failed,aborted=aborted)
+    if 'Running tests/compiled_components.rs' in log:
+        target=log.split('Running tests/compiled_components.rs')[1].split('test result:')[0]
+        rec['compiled_components']=len(re.findall(r'^test .* \.\.\. ok$',target,re.M))
+    return rec
+
+def resume(run,name,root,log):
+    import re
+    # Keep the original result. Run every remaining case of tests/it
+    # by exact name, even if the harness aborted on a small stack.
+    if 'stack overflow' not in log or 'Running tests/it/' not in log:return ''
+    args=['cargo','test','--offline','--locked','-p','contract','--test','it','--']
+    inventory=run(3,name+'-list',*args,'--list',cwd=root)
+    available=set(re.findall(r'^(\S+): test$',inventory,re.M))
+    def names(output):
+        return re.findall(r'^test (\S+)(?: - should panic)? \.\.\. ',output,re.M)
+    first=names(log.split('Running tests/it/')[1].split('stack overflow')[0])
+    attempted=set(first)
+    assert len(first)==len(attempted) and attempted<=available
+    assert available and attempted
+    rest=sorted(available-attempted)
+    if not rest:return ''
+    continuation=run(3,name+'-remaining',*args,'--test-threads=1','--exact',*rest,cwd=root,required=False)
+    assert sorted(names(continuation))==rest
+    return continuation

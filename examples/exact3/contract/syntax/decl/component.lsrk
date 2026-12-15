@@ -89,6 +89,7 @@ fn cs_decl_section(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a
       if res78.status!=CS_OK: return res78
       let resumed=cs_p_skip_member(edit p:, tokens:, start:)
       return CsResult(status: CS_OK, value: root)
+  if p.pos<=start: return CsResult(status: CS_DECL_INPUT, value: start)
   let item=cs_decl_row(edit a:, ty: 0, tag: section, n: 2)
   if item==CS_NONE: return cs_decl_full()
   a[item+3]=start
@@ -106,6 +107,7 @@ fn cs_decl_discard_section(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]
   if section<=9 or (section>=15 and section<=21):
     let res94=cs_decl_child(edit p:, edit a:, replies:, op: section+120, arg: start)
     if res94.status!=CS_OK: return res94
+    if p.pos<=start: return CsResult(status: CS_DECL_INPUT, value: start)
   else:
     let end=cs_p_skip_member(edit p:, tokens:, start:)
   let hidden=cs_decl_row(edit a:, ty: 0, tag: 8, n: 2)
@@ -115,7 +117,7 @@ fn cs_decl_discard_section(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]
   let link99=cs_decl_append(edit a:, head: 0+7, item: hidden)
   return CsResult(status: CS_OK, value: hidden)
 
-fn cs_decl_component_body(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], block: bool) -> CsResult:
+fn cs_decl_component_body(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32], block: bool) -> CsResult:
   facets fuel
   let start=p.pos
   if block:
@@ -152,7 +154,12 @@ fn cs_decl_component_body(edit p: CsParser, tokens: Slice[u32], text: Slice[u8],
   a[root+3]=name
   a[root+7]=slots
   a[root+23]=start
+  return cs_decl_more_component(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, start:, block:)
+
+fn cs_decl_more_component(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32], root, start: u32, block: bool) -> CsResult:
+  facets fuel
   while cs_p_block_more(edit p:, tokens:):
+    let saved=cs_decl_save(p:, a:, edit state:, root:, begin: start, parent: CS_NONE, singleton: root+24)
     if cs_p_eat_punct(edit p:, tokens:, text:, word: b";"): continue
     if cs_p_at_punct(p:, tokens:, text:, word: b"/-"):
       let res131=cs_decl_discard_section(edit p:, tokens:, text:, edit a:, replies:)
@@ -175,9 +182,9 @@ fn cs_decl_component_body(edit p: CsParser, tokens: Slice[u32], text: Slice[u8],
   let link144=cs_decl_append(edit a:, head: 0+7, item: event)
   return CsResult(status: CS_OK, value: root)
 
-fn cs_p_component(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
-  return cs_decl_component_body(edit p:, tokens:, text:, edit a:, replies:, block: false)
+fn cs_p_component(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32]) -> CsResult:
+  return cs_decl_component_body(edit p:, tokens:, text:, edit a:, replies:, edit state:, block: false)
 
-fn cs_p_members_block(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
-  return cs_decl_component_body(edit p:, tokens:, text:, edit a:, replies:, block: true)
+fn cs_p_members_block(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32]) -> CsResult:
+  return cs_decl_component_body(edit p:, tokens:, text:, edit a:, replies:, edit state:, block: true)
 

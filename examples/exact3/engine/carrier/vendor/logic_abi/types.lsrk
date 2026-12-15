@@ -8,6 +8,7 @@ record LabiWriter:
 	error: u32
 
 record LabiReader:
+	grants: bool
 	pos: u32
 	count: u32
 	error: u32

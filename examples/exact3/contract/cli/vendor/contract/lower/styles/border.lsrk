@@ -99,6 +99,22 @@ fn cl_border_color_error(name, text, word, lead: Slice[u8], reply: u8, edit dst:
     n=cl_put(edit dst:, pos: n, part: b"` width, style or color; widths are nonnegative px/pt lengths, `-exact-hairline` or thin/medium/thick")
   return cl_tags_failure(p: 1, size: n)
 
+// A role is relative to the rejected word. Keep that spelling while
+// moving its range into the original attribute for the suggested edit.
+@export_abi
+pub fn cl_styles_border_hint(name, text, word: Slice[u8], start: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(text): return CL_NONE
+  if start>text.len or word.len>text.len-start: return CL_NONE
+  if not text.eq_at(start,word): return CL_NONE
+  var hint: FixedArray[u32,3]=fixed_new()
+  let found=cl_edits_role_hint(text: word, colour: true, edit result: hint.as_mut_slice())
+  if found==CL_NONE: return CL_NONE
+  if found==0: return 0
+  let token=word.take(hint[1]).tail(hint[0])
+  if not cl_edits_shifted(edit hint: hint.as_mut_slice(), offset: start): return CL_NONE
+  return cl_edits_lead(attr: name, text:, word: token, hint: hint.as_slice(), edit dst:)
+
 // The service reports dynamic paint admission, then a role edit for
 // rejected colours. Only a dotted identifier needs theme membership.
 // Theme replies are 8 plus bits for bound, named, scale and length.

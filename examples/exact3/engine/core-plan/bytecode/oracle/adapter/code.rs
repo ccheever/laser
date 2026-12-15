@@ -100,20 +100,84 @@ impl Tables {
         let mut w = vec![0; self.p.len() + p.code.len()];
         self.invoke(&p.code, op, flags, arg, &mut w)
     }
-    fn invoke(&self, code: &[u8], op: u32, flags: u32, arg: u32, w: &mut Vec<u32>) -> Reply {
+    // Bound both loans by the physical spans that may be visited. Shared
+    // spans count once per reference, including repeated argument ranges.
+    // No instruction decoding or dependency decisions happen here.
+    fn loan_limit(&self, code: &[u8], op: u32) -> usize {
+        let p = &self.p;
+        let rows = |a: usize| &p[p[a] as usize..p[a + 1] as usize];
+        let mut words = p.len() as u64 + code.len() as u64;
+        if (5..=7).contains(&op) {
+            // Four words per vertex fit inside its five or nine columns.
+            // A read edge costs two words and at least five input bytes.
+            let mut span = |bytes: u32| words = words.saturating_add(u64::from(bytes / 5) * 2);
+            for d in rows(1).chunks_exact(5) {
+                span(d[1]);
+            }
+            for r in rows(8).chunks_exact(9) {
+                for range in r[3..].chunks_exact(2) {
+                    let at = range[0] as usize * 2;
+                    let count = range[1] as usize * 2;
+                    for a in rows(9)[at..at + count].chunks_exact(2) {
+                        span(a[1]);
+                    }
+                }
+            }
+            for page in rows(10).chunks_exact(5) {
+                span(page[2]);
+                span(page[4]);
+            }
+        } else {
+            for a in rows(6).chunks_exact(4) {
+                words = words.saturating_add(u64::from(a[1] / 5));
+            }
+        }
+        words.min(u32::MAX as u64) as usize
+    }
+
+    pub(crate) fn try_invoke(
+        &self,
+        code: &[u8],
+        op: u32,
+        flags: u32,
+        arg: u32,
+        w: &mut Vec<u32>,
+    ) -> Result<Reply, &'static str> {
+        let mut limit = None;
         loop {
-            let mut dst = vec![0; w.len() * 2 + 8];
+            let n = w
+                .len()
+                .saturating_mul(2)
+                .saturating_add(8)
+                .min(u32::MAX as usize);
+            let mut dst = Vec::new();
+            dst.try_reserve_exact(n).map_err(|_| "result allocation")?;
+            dst.resize(n, 0);
             let status = k::cp_bytecode(&self.p, &self.text, code, op, flags, arg, w, &mut dst)
-                .unwrap_or_else(|e| panic!("K bytecode op {op}, {flags}, {arg}: {e:?}"));
+                .map_err(|_| "K bytecode trap")?;
             if status == 3 {
-                w.resize(w.len() * 2, 0);
+                let cap = *limit.get_or_insert_with(|| self.loan_limit(code, op));
+                let next = w.len().saturating_mul(2).min(cap);
+                if next <= w.len() {
+                    return Err("K bytecode capacity exhausted");
+                }
+                w.try_reserve_exact(next - w.len())
+                    .map_err(|_| "scratch allocation")?;
+                w.resize(next, 0);
                 continue;
             }
-            assert!(status <= 1, "op {op}, status {status}");
+            if status > 1 || dst[0] >= dst.len() as u64 {
+                return Err("invalid K bytecode reply");
+            }
             dst.truncate(1 + dst[0] as usize);
             dst.remove(0);
-            return Reply(status == 0, dst);
+            return Ok(Reply(status == 0, dst));
         }
+    }
+    fn invoke(&self, code: &[u8], op: u32, flags: u32, arg: u32, w: &mut Vec<u32>) -> Reply {
+        // The original API has no error channel for a broken ABI contract.
+        self.try_invoke(code, op, flags, arg, w)
+            .expect("admitted plan and valid bytecode loans")
     }
 }
 pub(crate) fn call(p: &Plan, op: u32) -> Reply {

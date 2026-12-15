@@ -41,6 +41,11 @@ pub fn eo_launch(sample: f64) -> f64:
 	if sample>=0.0 and sample<=9007199254740991.0: return sample
 	return 0.0
 
+fn eo_token_matches(log: Slice[u8], p: u32, token: Slice[u8]) -> bool:
+	for j in 0..<token.len:
+		if log[p+j]!=token[j]: return false
+	return true
+
 // Cursor log is a series of byte lengths and UTF-8 tokens. A zero-length
 // token is distinct from no cursor. Return 1 for duplicate, 2 for absent,
 // 0 for a truncated loan. A refusal never appends anything.
@@ -52,16 +57,39 @@ pub fn eo_cursor(log, token: Slice[u8]) -> u32:
 		let n=log.read_u32_le(p)
 		p+=4
 		if n>log.len-p: return 0
-		if n==token.len and log.eq_at(p,token): return 1
+		if n==token.len and eo_token_matches(log:, p:, token:): return 1
 		p+=n
 	return 2
 
 @export_abi
 pub fn eo_store_cursor(edit buf: Slice[u8], at: u32, token: Slice[u8]) -> bool:
 	if at>buf.len or buf.len-at<4 or token.len>buf.len-at-4: return false
-	buf[at]=as_u8(token.len)
-	buf[at+1]=as_u8(token.len>>8)
-	buf[at+2]=as_u8(token.len>>16)
-	buf[at+3]=as_u8(token.len>>24)
+	eo_prefix(edit buf:, at:, n: token.len)
 	for i in 0..<token.len: buf[at+4+i]=token[i]
 	return true
+
+fn eo_prefix(edit buf: Slice[u8], at, n: u32) -> unit:
+	buf[at]=as_u8(n)
+	buf[at+1]=as_u8(n>>8)
+	buf[at+2]=as_u8(n>>16)
+	buf[at+3]=as_u8(n>>24)
+
+// Cursor storage is bucketed by the hash of the complete token. A string
+// may span multiple ABI loans. The chunk boundary does not enter the hash.
+@export_abi
+pub fn eo_hash(seed: u64, bytes: Slice[u8]) -> u64:
+	var h=seed
+	for i in 0..<bytes.len:
+		h=(h^as_u64(bytes[i]))*%1099511628211
+	return h
+
+@export_abi
+pub fn eo_bins(count, current: u64) -> u64:
+	if current==0: return 8
+	if count>=current: return current*%2
+	return current
+
+@export_abi
+pub fn eo_bucket(hash, bins: u64) -> u64:
+	if bins==0: return 0
+	return (hash^(hash>>32))%bins

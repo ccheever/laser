@@ -1,0 +1,84 @@
+header	typed hole `?` ($a)	typed hole `!` ($a)
+no-candidates	if count==0: pos=ct_ag_put	if count==1: pos=ct_ag_put
+candidate-join	if i!=0: pos=ct_ag_put(edit dst:,pos:,s: b", ")\n\t\tlet n=p	if i==0: pos=ct_ag_put(edit dst:,pos:,s: b", ")\n\t\tlet n=p
+scope-header	s: b"]; in scope: "	s: b"]; in scope = "
+no-scope	if p.len==start: pos=ct_ag_put	if p.len!=start: pos=ct_ag_put
+scope-pairs	let pairs=(p.len-start)/2	let pairs=(p.len-start)/3
+candidate-empty	ct_ag_eq(a: s,b: b"(none)")	ct_ag_eq(a: s,b: b"(nothing)")
+candidate-sep	needle: b", ",start: at	needle: b"; ",start: at
+trim	not base_whitespace(x: as_u32(pair))	true
+scope-field	needle: b": ",start: 0	needle: b"= ",start: 0
+quotes	quoted=not quoted	quoted=false
+nest-angle	if c==60 or c==40	if c==61 or c==40
+nest-square	or c==91: depth	or c==90: depth
+nest-paren	c==40 or c==91	c==41 or c==91
+close	if depth!=0: depth-=1	if depth>1: depth-=1
+top-level	c==44 and depth==0	c==44 and depth!=0
+prefix	let prefix=b"typed hole `?` ("	let prefix=b"typed hole `!` ("
+expected	let one=b"): expected `"	let one=b"): expected '"
+second	let two=b"`; candidates: ["	let two=b"`; candidate: ["
+third	let three=b"]; in scope: "	let three=b"]; in scope= "
+marker	n=ct_ca_selector(n:,k: 0xffffffff	n=ct_ca_selector(n:,k: 0xfffffffe
+any-kind	b"any",edit dst	b"value",edit dst
+unknown	p[1]==12: return ct_ag_result	p[1]!=12: return ct_ag_result
+view-label	b"node",edit dst	b"view",edit dst
+style-label	b"style value"	b"style"
+sum-label	b"number | string"	b"number"
+list-label	b"T[]"	b"T"
+option-label	b"option<T>"	b"T?"
+action-label	b"action("	b"action ("
+reject-view	kind==2: return false	kind==2: return true
+list-compat	ty==8 or ty==9	ty==8 and ty==9
+option-compat	kind==6: return ty==7	kind==6: return ty==8
+numeric-compat	ty==0 or ty==3 or ty==4	ty==1 or ty==3 or ty==4
+closed-action	p[goal+1]==11	p[goal+1]==10
+action-source	ref_tag!=4 and ref_tag!=5	ref_tag!=4 or ref_tag!=5
+erased-got	got==0xffffffff: return true	got==0xffffffff: return false
+event-fit	return p[detail+2]!=0	return p[detail+2]==0
+erased-target	wanted==0xffffffff: return true	wanted==0xffffffff: return false
+arity	wanted!=got: return false	wanted!=got: return true
+unification	p[detail+3+i]==0	p[detail+3+i]!=0
+exclude-unknown	ty==12 or ty==11	ty==12 and ty==11
+typed	kind==0 or p[detail+1]!=0	kind==0 or p[detail+1]==0
+internal-prefix	key[1]==95	key[1]==96
+lifted	key[i]==35	key[i]==36
+capture	key[i]==64	key[i]==65
+shadow	h[slot]!=0: continue	h[slot]==0: continue
+skip-hidden	ct_ho_internal(key:): continue	not ct_ho_internal(key:): continue
+span-tail	for i in 0..<4:\n\t\tif p[a+i]	for i in 0..<3:\n\t\tif p[a+i]
+span-order	if p[a+i]<p[b+i]: return -1	if p[a+i]<p[b+i]: return 1
+stable	1+4*h[src+right])<=0	1+4*h[src+right])<0
+publish-empty	if rows==p[0]: return 0	if rows!=p[0]: return 0
+deduplicate	1+4*h[src+i-1])==0	1+4*h[src+i-1])!=0
+missing-request	if p[4]==0: return 0	if p[4]!=0: return 0
+condition	b"type-condition"	b"type-condition-"
+template	b"type-template-part"	b"type-template-part-"
+operand	b"type-operand"	b"type-operand-"
+prop	b"type-prop"	b"type-prop-"
+mismatch	b"type-mismatch"	b"type-mismatch-"
+action-arg	b"type-action-arg"	b"type-action-arg-"
+cannot-infer	b"type-cannot-infer"	b"type-cannot-infer-"
+unrelated	if not infer: return 0	if infer: return 0
+decl-site	at: sub,start: known,stop: decl	at: sub,start: decl,stop: decl
+handler	if p[0]!=0 and not ct_ag_eq(a: b,b: b"resize")	if p[0]!=0 and ct_ag_eq(a: b,b: b"resize")
+style	p[1]!=0 or ct_ag_eq(a: b,b: b"style")	p[1]!=0 and ct_ag_eq(a: b,b: b"style")
+aria	|aria-current|	|aria-check|
+numeric-attr	|tabindex|	|tab-index|
+meter	meter|progress|	meter|percent|
+some-parent	parent==7: return 9	parent!=7: return 9
+list-parent	op==4 and (parent==8	op==3 and (parent==8
+add-parent	op==5 and (parent==3	op==6 and (parent==3
+arm-parent	and parent!=12: return 8	and parent==12: return 8
+child-known	if p[i]!=12: return 8+i	if p[i]==12: return 8+i
+comparable	op==5 or op==6: return 4	op==5 and op==6: return 4
+arm-fallback	op==9 or op==13: return 8	op==7 or op==13: return 8
+shape-field	fmt: b"$a.$b",a:,b:,c:,d:,edit dst:)	fmt: b"$a-$b",a:,b:,c:,d:,edit dst:)
+fn-call	fmt: b"fn $a arg"	fmt: b"fn $a"
+call-count	expr and count>=2	expr and count>2
+cb-bool	cb=18	cb=19
+cb-sort	cb=20	cb=18
+cb-map	cb=25	cb=16
+call-numeric	|round|toFixed|	|round|fixed|
+call-string	|endsWith|split|	|endsWith|splits|
+call-at	fmt: b"at index"	fmt: b"at argument"
+includes-list	other==8 or other==9	other==8 and other==9

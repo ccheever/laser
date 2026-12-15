@@ -48,3 +48,27 @@ pub fn test_del_missing_reader_ignores_range_payload() -> bool:
   s[20]=2
   if del_direction(s: s.as_slice(),a: 4,b: 16,optional: true,edit detail: d.as_mut_slice())!=4: return false
   return d[2]==0 and d[3]==2
+
+@export_abi
+pub fn test_del_bridge_must_read_both() -> bool:
+  facets no_gc, fuel
+  var s: FixedArray[u8,84]=fixed_new()
+  var d: FixedArray[u32,4]=fixed_new()
+  var short: FixedArray[u32,3]=fixed_new()
+  if del_safe_mode(disk: 1,lo: 1,hi: 2,edit dst: s.as_mut_slice())!=0: return false
+  if del_safe_mode(disk: 2,lo: 1,hi: 2,edit dst: s.as_mut_slice())!=0: return false
+  if del_evolution(s: b"",edit detail: d.as_mut_slice())!=6: return false
+  if del_evolution(s: s.as_slice(),edit detail: short.as_mut_slice())!=6: return false
+  s[4]=36
+  s[12]=1
+  s[16]=1
+  s[36]=1
+  s[40]=2
+  if del_evolution(s: s.as_slice(),edit detail: d.as_mut_slice())!=4: return false
+  s[8]=60
+  s[60]=1
+  s[64]=1
+  if del_evolution(s: s.as_slice(),edit detail: d.as_mut_slice())!=4: return false
+  if d[0]!=0 or d[2]!=1 or d[3]!=2: return false
+  s[64]=2
+  return del_evolution(s: s.as_slice(),edit detail: d.as_mut_slice())==1

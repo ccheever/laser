@@ -1,0 +1,94 @@
+// Immutable facts from publication. A bit is one for a change except
+// SHADOW, which tells us whether the edited shadow is live.
+const WEB_DESIGN_ENV: u32=1
+const WEB_DESIGN_MODES: u32=2
+const WEB_DESIGN_OMITTED: u32=4
+const WEB_DESIGN_SHADOW: u32=8
+const WEB_DESIGN_PAIRED: u32=16
+const WEB_DESIGN_ALTERNATIVES: u32=32
+const WEB_DESIGN_SCRIPT: u32=64
+
+// 0 unchanged, 1 replace the one document sheet, 2 unsafe across files.
+@export_abi
+pub fn web_design_sheet_change(count: u32, keys_equal, equal: bool) -> u32:
+	if equal: return 0
+	if count!=1 or not keys_equal: return 2
+	return 1
+
+@export_abi
+pub fn web_design_pair_color(count: u32, covered: bool) -> u32:
+	if count!=0 and covered: return 0
+	if count!=1: return 2
+	return 1
+
+// Nonnegative outcome is the next publication action, negative identifies
+// the first refusal. A delta bypasses the full comparison.
+@export_abi
+pub fn web_design_prepare_source(changes, sheet: u32, delta: bool) -> i32:
+	if delta: return 0
+	if sheet==2: return -1
+	if (changes&WEB_DESIGN_PAIRED)!=0 and sheet==0: return -2
+	if (changes&(WEB_DESIGN_ENV|WEB_DESIGN_MODES|WEB_DESIGN_SCRIPT))!=0: return -3
+	return as_i32(sheet)
+
+@export_abi
+pub fn web_design_prepare_token_edit(changes, sheet: u32, dial, delta, pair: bool) -> i32:
+	if delta:
+		if not pair: return 0
+		if sheet==2: return -10
+		return as_i32(sheet)
+	if (changes&WEB_DESIGN_ENV)!=0: return -4
+	if (changes&WEB_DESIGN_MODES)!=0: return -5
+	if (changes&WEB_DESIGN_OMITTED)!=0: return -6
+	if (changes&WEB_DESIGN_SHADOW)!=0:
+		if (changes&WEB_DESIGN_PAIRED)!=0: return -7
+		if (changes&WEB_DESIGN_ALTERNATIVES)!=0: return -8
+	if (changes&WEB_DESIGN_SCRIPT)!=0:
+		if dial: return -9
+		return 2
+	if sheet==2: return -1
+	return as_i32(sheet)
+
+@export_abi
+pub fn web_design_shift(paint, primary, dial, inherit_color, before_color, after_color, before_shadow, after_shadow: bool) -> bool:
+	return paint and primary and (inherit_color or (not dial and ((before_color and after_color) or (before_shadow and after_shadow))))
+
+// Serializer receives admitted JSON fragments from the provider of each
+// payload. A zero-length optional fragment denotes an absent field.
+@export_abi
+pub fn web_design_table(styles, sites, hash, dials, css: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if styles.len==0 or sites.len==0 or hash.len==0: return -3
+	if base_validate(styles)!=as_u64(styles.len) or base_validate(sites)!=as_u64(sites.len): return -2
+	if base_validate(hash)!=as_u64(hash.len) or base_validate(dials)!=as_u64(dials.len) or base_validate(css)!=as_u64(css.len): return -2
+	let a=b"\"styles\":"
+	let b=b"\"sites\":"
+	let c=b"\"inputs_sha256\":"
+	let d=b"\"dial_sites\":"
+	let e=b"\"edit_css\":"
+	var n=as_u64(a.len+b.len+c.len+4)+as_u64(styles.len)+as_u64(sites.len)+as_u64(hash.len)
+	if dials.len!=0: n+=as_u64(d.len+1)+as_u64(dials.len)
+	if css.len!=0: n+=as_u64(e.len+1)+as_u64(css.len)
+	if n>as_u64(dst.len): return -1
+	dst[0]=123
+	var p: u32=1
+	if dials.len!=0:
+		p=web_design_write(edit dst:, pos: p, src: d)
+		p=web_design_write(edit dst:, pos: p, src: dials)
+		dst[p]=44
+		p+=1
+	if css.len!=0:
+		p=web_design_write(edit dst:, pos: p, src: e)
+		p=web_design_write(edit dst:, pos: p, src: css)
+		dst[p]=44
+		p+=1
+	p=web_design_write(edit dst:, pos: p, src: c)
+	p=web_design_write(edit dst:, pos: p, src: hash)
+	dst[p]=44
+	p=web_design_write(edit dst:, pos: p+1, src: b)
+	p=web_design_write(edit dst:, pos: p, src: sites)
+	dst[p]=44
+	p=web_design_write(edit dst:, pos: p+1, src: a)
+	p=web_design_write(edit dst:, pos: p, src: styles)
+	dst[p]=125
+	return as_i64(p+1)

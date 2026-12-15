@@ -38,6 +38,12 @@ impl Store {
         let size = self.rows.len() / 4 + 1;
         let mut requests = vec![0; size];
         let mut maps = vec![0; self.ranges.len() / 2 + 1];
+        // One scratch word per entry of the longest map K may rebuild.
+        let longest = (0..self.ranges.len() / 2)
+            .map(|i| (self.ranges[2 * i + 1] - self.ranges[2 * i]) as usize)
+            .max()
+            .unwrap_or(0);
+        wire_append(0, longest);
         let n = k::cs_visit_spans(
             root,
             &self.rows,
@@ -73,7 +79,8 @@ impl Store {
                 &maps,
                 &mut self.cells,
                 &mut self.ranges,
-                &mut self.edges
+                &mut self.edges,
+                &mut vec![0; longest]
             )
             .unwrap()
         );
@@ -121,8 +128,17 @@ impl Wire for ExpressionRanges {
         for &pair in d.items(d.field(id, 0)) {
             let mut value = old[d.pairs[&pair]].take().unwrap();
             value.apply(d, d.field(pair, 1));
-            self.0.insert(d.field(pair, 0), value);
+            // K removed equal keys; Rust only stores what K published.
+            assert!(
+                self.0.insert(d.field(pair, 0), value).is_none(),
+                "K published a repeated source ID"
+            );
         }
+    }
+}
+impl VisitSpans for ExpressionRanges {
+    fn visit_spans(&mut self, f: &mut impl FnMut(&mut Span)) {
+        run(self, f)
     }
 }
 
@@ -186,20 +202,27 @@ impl<K: VisitSpans + Ord, V: VisitSpans> VisitSpans for BTreeMap<K, V> {
         let mut pairs = std::mem::take(self).into_iter().collect::<Vec<_>>();
         pairs.visit_spans(f);
         let mut order = vec![0; pairs.len()];
+        let mut scratch = vec![0; pairs.len()];
         let mut cursor = k::CsWalkMap::default();
         let mut reply = 0;
-        loop {
-            let r = k::cs_walk_map_step(&mut cursor, &mut order, reply).unwrap();
+        let live = loop {
+            let r = k::cs_walk_map_step(&mut cursor, &mut order, &mut scratch, reply).unwrap();
             if r.status == NIL {
-                order.truncate(r.value as usize);
-                break;
+                assert_ne!(r.value, NIL, "K refused the map scratch");
+                break r.value as usize;
             }
             reply = pairs[r.status as usize].0.cmp(&pairs[r.value as usize].0) as i32;
-        }
+        };
+        order.truncate(live);
         let mut slots = pairs.into_iter().map(Some).collect::<Vec<_>>();
-        *self = order
-            .into_iter()
-            .map(|i| slots[i as usize].take().unwrap())
-            .collect();
+        // K chose the order and the surviving entries. Rust checks that each
+        // key is greater than the one before and only appends.
+        for i in order {
+            let (key, value) = slots[i as usize].take().unwrap();
+            if let Some((last, _)) = self.last_key_value() {
+                assert!(*last < key, "K published an unsorted map");
+            }
+            self.insert(key, value);
+        }
     }
 }

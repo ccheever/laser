@@ -1,0 +1,21 @@
+fn web_css_test_exports(photo: bool, seen: u32, want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var needed=web_css_motion_need(photo)
+	if web_css_motion_seen(needed:, kind: 0, name: b"m_lowerX")!=needed: return false
+	var index: u32=0
+	for i in 0..<8:
+		if not photo and (i==0 or i==3): continue
+		let a=as_u32(WEB_CSS_EXPORT_ENDS[i])
+		let name=WEB_CSS_EXPORT_NAMES.tail(a).take(as_u32(WEB_CSS_EXPORT_ENDS[i+1])-a)
+		var kind: u32=0
+		if i==7: kind=2
+		if web_css_motion_seen(needed:, kind: 2-kind, name:)!=needed: return false
+		if ((seen>>index)&1)!=0:
+			needed=web_css_motion_seen(needed:, kind:, name:)
+			if web_css_motion_seen(needed:, kind:, name:)!=needed: return false
+		index+=1
+	if want.len>0:
+		if web_css_motion_missing(needed:, edit dst: dst.as_mut_slice().take_mut(want.len-1))!= -1: return false
+	let n=web_css_motion_missing(needed:, edit dst: dst.as_mut_slice())
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)

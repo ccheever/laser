@@ -49,8 +49,8 @@ impl Anchors {
             1 => Err(DecodeError::End { at }),
             2 => Err(DecodeError::Invalid { at, what: "a count within the bytes" }),
             4 => Err(DecodeError::Invalid { at, what: "a bool" }),
-            5 => Err(tag(<ContactSlot as Named>::NAME)),
-            6 => Err(tag(<PointerPhase as Named>::NAME)),
+            5 => Err(tag(<crate::ContactSlot as Named>::NAME)),
+            6 => Err(tag(<crate::PointerPhase as Named>::NAME)),
             8 => Err(DecodeError::Invalid { at, what: "the end of the value" }),
             10 => Err(DecodeError::Invalid {
                 at: 0,

@@ -141,11 +141,15 @@ fn compare(name: &str, s: &[u8]) -> bool {
                         (e[0] != 107).then_some(e[1] as usize..(e[1] + e[2]) as usize),
                         "{name} {doc:?}"
                     );
+                    let mut out = vec![0; doc.len() * 3 + 512];
                     if let Some(span) = err.span() {
                         check_position(s, span.start);
                         check_position(s, span.end);
+                        let n = k::base_toml_context(s, e[1], e[2], &mut out).unwrap() as usize;
+                        let display = err.to_string();
+                        let prefix = display.strip_suffix('\n').unwrap().strip_suffix(err.message()).unwrap();
+                        assert_eq!(&out[..n], prefix.as_bytes(), "{name} {doc:?}");
                     }
-                    let mut out = vec![0; doc.len() * 3 + 512];
                     for (full, expected_text) in
                         [(false, err.message().to_owned()), (true, err.to_string())]
                     {
