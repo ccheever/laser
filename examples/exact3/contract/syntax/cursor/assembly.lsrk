@@ -405,3 +405,32 @@ fn cs_p_typed_header(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], acti
       a[1]=p.pos
     return r
   return full
+
+// Type bounds must use the authored decimal spelling. The ordinary
+// token loan stores only their numeric bits. Repack the declaration
+// owner's text in token order, preserving raw IDs and decoded strings.
+fn cs_p_decl_loan(src: Slice[u8], raw, tokens: Slice[u32], text: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets fuel
+  let invalid=CsResult(status: CS_DECL_INPUT, value: 0)
+  if tokens.len<11 or tokens.len%11!=0 or tokens[tokens.len-11]!=CS_T_EOF: return invalid
+  if tokens.len>rows.len: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  var size: u32=0
+  let count=tokens.len/11
+  for i in 0..<count:
+    let at=i*11
+    let t=cs_token_at(tokens:, idx: i)
+    for j in 0..<11: rows[at+j]=tokens[at+j]
+    rows[at+6]=size
+    if t.kind==CS_T_NUMBER:
+      if t.raw_idx>=raw.len/5: return invalid
+      let origin=cs_raw_at(raw:, idx: t.raw_idx)
+      if origin.kind!=CS_NUMBER or origin.start>=origin.end or origin.end>src.len: return invalid
+      let digits=src.tail(origin.start)
+      size=cs_bytes(edit dst:, pos: size, src: digits.take(origin.end-origin.start))
+    else:
+      if t.text.start>t.text.end or t.text.end>text.len: return invalid
+      let word=text.tail(t.text.start)
+      size=cs_bytes(edit dst:, pos: size, src: word.take(t.text.end-t.text.start))
+    if size==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+    rows[at+7]=size
+  return CsResult(status: CS_OK, value: size)

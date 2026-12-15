@@ -148,9 +148,9 @@ def combined():
     graph["actions"]=dict(commands=["node oracle/actions.js actions.bin","K_ACTION_ABI=$PWD/graph_abi/graph.rs rustc --edition 2024 -O -L $PWD -l static=graph oracle/actions.rs -o actions","./actions"],
                           rows=roots,refusals=refusals,requests=controls,native=115,trace_sha256=digest("actions.bin"))
     tests,total_tests=numbers("assembled.log",r"(\d+)/(\d+) passed")
-    assert tests==total_tests and tests>=14
+    assert tests==total_tests and tests>=16
     mutations=get("assembly.negative.log").splitlines()
-    assert len(mutations)>=37 and all(s.endswith(" rejected") for s in mutations)
+    assert len(mutations)>=45 and all(s.endswith(" rejected") for s in mutations)
     graph["assembly"]=dict(commands=["laser test assembled.lsrk","python3 oracle/assembly.py"],
                            sha256=digest("assembled.lsrk"),tests=tests,mutations_rejected=len(mutations))
     groups = {}

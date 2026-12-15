@@ -432,3 +432,74 @@ pub fn test_cs_joint_signature_loans() -> bool:
     if not cs_joint_signature(src: b"fn f(x: number, y: bool) -> number = 1", action: false, want: CS_EX_FULL, cap: cap): return false
   if not cs_joint_signature(src: b"fn f(x: Id<A, bool>) -> number = 1", action: false, want: CS_EX_FULL, cap: 4): return false
   return cs_joint_signature(src: b"fn f(x: number where 3 .. 1) -> number = 1", action: false, want: CS_EX_FULL, cap: 4)
+
+fn cs_joint_bound(src: Slice[u8], limit, cap: u32) -> bool:
+  facets fuel
+  var raw: FixedArray[u32, 240]=fixed_new()
+  var toks: FixedArray[u32, 300]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var input: FixedArray[u8, 120]=fixed_new()
+  var rows: FixedArray[u32, 300]=fixed_new()
+  var packed_text: FixedArray[u8, 120]=fixed_new()
+  var msg: FixedArray[u8, 320]=fixed_new()
+  let r=cs_lex(src:, line: 1, col: 1, source_id: 97, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: input.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0 or r.count<11: return false
+  let text=input.as_slice().take(r.bytes)
+  let tokens=toks.as_slice().take(r.count*11)
+  let packed=cs_p_decl_loan(src:, raw: raw.as_slice(), tokens:, text:, edit rows: rows.as_mut_slice(), edit dst: packed_text.as_mut_slice().take_mut(cap))
+  if cap==0: return packed.status==CS_TEXT_FULL
+  if packed.status!=0: return false
+  if rows[7*11+5]!=toks[7*11+5] or rows[7*11+7]<=rows[7*11+6]: return false
+  var p=cs_p_init(r.count)
+  var x=cs_ex_new()
+  var a: FixedArray[u32, 256]=fixed_new()
+  var params: FixedArray[u32, 2]=fixed_new()
+  var rules: FixedArray[u32, 12]=fixed_new()
+  var meta: FixedArray[u32, 2]=fixed_new()
+  let req=cs_p_typed_header(edit p:, tokens: rows.as_slice().take(r.count*11), text: packed_text.as_slice().take(packed.value), action: false, edit x:, edit a: a.as_mut_slice(), edit params: params.as_mut_slice(), edit rules: rules.as_mut_slice(), edit meta: meta.as_mut_slice(), edit msg: msg.as_mut_slice())
+  if limit==0:
+    return req.status==CS_ACTION_TYPE_ERROR and cs_matches(data: msg.as_slice(), pos: 0, word: b"syntax-list-maximum|")
+  if req.status!=CS_SIG_INLINE or meta[0]!=1 or params[0]!=3: return false
+  return a[params[1]+1]==5 and a[params[1]+4]==limit
+
+pub fn test_cs_joint_bounds() -> bool:
+  if not cs_joint_bound(src: b"fn f(x: number[64]) -> number = 1", limit: 64, cap: 120): return false
+  if not cs_joint_bound(src: b"fn f(x: number[4294967295]) -> number = 1", limit: 4294967295, cap: 120): return false
+  if not cs_joint_bound(src: b"fn f(x: number[4294967296]) -> number = 1", limit: 0, cap: 120): return false
+  if not cs_joint_bound(src: b"fn f(x: number[3.0]) -> number = 1", limit: 0, cap: 120): return false
+  if not cs_joint_bound(src: b"fn f(x: number[0]) -> number = 1", limit: 0, cap: 120): return false
+  return cs_joint_bound(src: b"fn f(x: number[64]) -> number = 1", limit: 64, cap: 0)
+
+pub fn test_cs_joint_effect() -> bool:
+  var raw: FixedArray[u32, 80]=fixed_new()
+  var toks: FixedArray[u32, 110]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var input: FixedArray[u8, 32]=fixed_new()
+  var msg: FixedArray[u8, 240]=fixed_new()
+  var side: FixedArray[u32, 4]=fixed_new()
+  var rows: FixedArray[u32, 32]=fixed_new()
+  var cells: FixedArray[u64, 32]=fixed_new()
+  var ranges: FixedArray[u32, 48]=fixed_new()
+  var kinds: FixedArray[u8, 24]=fixed_new()
+  var edges: FixedArray[u32, 16]=fixed_new()
+  var buf: FixedArray[u8, 128]=fixed_new()
+  let r=cs_lex(src: b"else => 2", line: 1, col: 1, source_id: 97, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: input.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0: return false
+  let text=input.as_slice().take(r.bytes)
+  let tokens=toks.as_slice().take(r.count*11)
+  var p=cs_p_init(r.count)
+  var x=cs_ex_new()
+  let arm=cs_ex_token_span(tokens:, i: 0)
+  let id=cs_ex_braced_match_pattern(edit p:, tokens:, text:, edit x:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice(), edit stk: stack.as_mut_slice(), edit side: side.as_mut_slice(), edit msg: msg.as_mut_slice(), arm:)
+  if id==CS_NONE or x.status!=0 or x.logs!=1 or p.pos!=1 or p.retired!=1 or p.edits!=1: return false
+  var state: FixedArray[u32, 3]=fixed_new()
+  var maps: FixedArray[u32, 4]=fixed_new()
+  var pending: FixedArray[u32, 5]=fixed_new()
+  var repairs: FixedArray[u32, 3]=fixed_new()
+  let done=cs_p_expr_effects(in_block: 0, side: side.as_slice(), edit state: state.as_mut_slice(), edit maps: maps.as_mut_slice(), edit pending: pending.as_mut_slice(), edit repairs: repairs.as_mut_slice())
+  if done.status!=0 or state[0]!=1 or state[1]!=0 or state[2]!=1: return false
+  if maps[0]!=3 or maps[1]!=0 or maps[2]!=0 or maps[3]!=0 or repairs[0]!=0: return false
+  if not cs_ex_equals(ranges: ranges.as_slice(), buf: buf.as_slice(), id: repairs[1], word: b"write \x60case _ =>\x60 for the default match arm"): return false
+  return cs_ex_equals(ranges: ranges.as_slice(), buf: buf.as_slice(), id: repairs[2], word: b"case _")

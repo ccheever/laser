@@ -1466,3 +1466,16 @@ exercise both disjunctions in the token window, early EOF,
 short pattern storage and an invalid map tag. The original
 scratch selector matched existing window tests too and failed
 its count assertion. Select the five cases by full name.
+
+### Joining authored list bounds and retired default arms
+
+A parsed numeric value loses the distinction between 3 and 3.0.
+The type grammar needs the spelling. The declaration token loan
+copies number bytes from their raw offsets and keeps the decoded
+text of other tokens. A joint test parses limits 64 and 4294967295,
+rejects zero, decimal and overflowing bounds, and forces a text
+capacity error. Another test starts with the bytes of an else arm
+and checks both text ranges after the cursor imports the expression
+log. All 16 joint tests passed across the three builds. The three
+new route mutations were rejected. Standalone verification approved
+6,971 of 10,979 sites with 4,008 residual.

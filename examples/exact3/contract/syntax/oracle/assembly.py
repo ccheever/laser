@@ -41,5 +41,13 @@ seeds=[
     ("typed_retry","if placed.status!=CS_OK: return full","if placed.status!=CS_OK:\n          p=q\n          return full","joint_signature_loans"),
     ("typed_error","a[3]=n\n          p=q","a[3]=0\n          p=q","joint_signature_errors"),
     ("typed_refusal","value: work.status)","value: work.size)","joint_signature_errors"),
+    ("loan_rows","rows[at+j]=tokens[at+j]","rows[at+j]=tokens[j]","joint_bounds"),
+    ("loan_number","if t.kind==CS_T_NUMBER:\n      if t.raw_idx","if t.kind==CS_T_STR:\n      if t.raw_idx","joint_bounds"),
+    ("loan_digits","digits.take(origin.end-origin.start)","digits.take(origin.end-origin.start-1)","joint_bounds"),
+    ("loan_offsets","rows[at+7]=size\n  return CsResult(status: CS_OK, value: size)","rows[at+7]=0\n  return CsResult(status: CS_OK, value: size)","joint_bounds"),
+    ("loan_short","if size==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)\n    rows[at+7]","if size==CS_NONE: return invalid\n    rows[at+7]","joint_bounds"),
+    ("route_prior","repairs[index+1]=b","repairs[index+1]=c","joint_effect"),
+    ("route_edit","repairs[index+2]=c","repairs[index+2]=b","joint_effect"),
+    ("route_clear","maps[pos+3]=0\n    logs+=1","maps[pos+3]=c\n    logs+=1","joint_effect"),
 ]
 run(tests,seeds)

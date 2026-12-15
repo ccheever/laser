@@ -845,3 +845,15 @@ Capacity failure returns CS_TOKEN_FULL and the record that did not
 fit. CS_NONE rejects a bad record width, tag, block bit or published
 count. Neither case publishes any output. Retry the entire suffix
 using the original lengths.
+
+## List maximum spellings
+
+Use cs_p_decl_loan before cs_p_typed_header on ordinary lexer output.
+Pass the original UTF-8 bytes, raw token rows, the initialized token
+prefix ending at EOF and the initialized text prefix. Supply separate
+row and byte buffers. Success returns the byte length for the new
+token loan. Token indices, source spans, bits and raw IDs are unchanged.
+Number text is the original decimal spelling, so 3.0 remains distinct
+from 3. Decoded strings keep their lexical values. Discard both output
+buffers on failure. Retry CS_TOKEN_FULL or CS_TEXT_FULL with more room.
+CS_DECL_INPUT rejects a missing raw number or out-of-range spelling.
