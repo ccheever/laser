@@ -23,11 +23,6 @@ def policy(code,body):
             }
         }
         out''')
-    splice('        let recorder = scenario','            .then(|| Recorder::start','''        let tags=scenario.lines.iter().map(|line|match line{Line::Step(step)=>step_tag(step),_=>12}).collect::<Vec<_>>();
-        let recorder=scenario_k::sc_wants_record(&tags).unwrap()
-''')
-    splice('            let mut report = scenario.open_refused(format!','            report.refusal_details', '''            let mut report=scenario.open_refused(run_text!(0,refusals.len()));
-''')
     splice('        if follow_reference {','\n    }\n\n    fn collect',(here/'after.rs').read_text())
     splice('                format!(\n                    "world is paused at tick','\n            });','''                run_text!(19,tick_after.0)
             }else{run_text!(20,tick_before.0)''')
@@ -35,7 +30,6 @@ def policy(code,body):
     splice('                    format!(\n                        "last saw','\n                );', '                    run_text!(15,value.seen,self.sim.tick().0,self.sim.tick().0),')
     for old,new in [
         ('format!("start arguments were refused: {e}")','run_text!(22,e)'),
-        ('format!("recording refused ({}): {error}", error.code())','run_text!(23,error.code(),error)'),
         ('format!("not run after line {at} failed")','run_text!(10,at)'),
         ('format!("loaded {bytes} save bytes at tick {}", self.sim.tick().0)','run_text!(11,bytes,self.sim.tick().0)'),
         ('format!("capsule {bytes} bytes; no divergence; messages and cues agree")','run_text!(12,bytes)'),
