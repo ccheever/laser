@@ -8,7 +8,7 @@ in place. Append the files in [join](join) once, in order.
 | Rust interface | K counterpart | Owner |
 |---|---|---|
 | chance::CHANCE_ID, RollKey::words (Entity, u64, &str, custom), roll | GC_CHANCE_ID, GcRollKey, gc_roll_key_words_entity, gc_roll_key_words_u64, gc_roll_key_words_str, gc_roll_key_words, gc_roll | Pure address fold. World lends seed and tick. |
-| save::lz::MIN_BYTES, compress, decompress | GC_MIN_BYTES, gc_compress, gc_decompress | The codec owns scratch and publishes a prefix on success. |
+| save::lz::MIN_BYTES, compress, decompress | GC_LZ_MIN_BYTES, gc_lz_compress, gc_lz_decompress | The codec owns scratch and publishes a prefix on success. |
 | tests/roll_at Garden, Drawn, drawn and both laws | base/roll_at.lsrk | Garden owns draw rows until comparison. |
 | Message { tick, topic, payload }, Message::value | GcMessage, gc_message_value | Outbox stores canonical bytes. The consumer supplies the Data shape. |
 | CueKind { id, name }, CueKind::named | GcCueKind, gc_cue_kind_named | The list retains name bytes. K admits UTF-8 and computes FNV-1a. |
