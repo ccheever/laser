@@ -16,7 +16,7 @@ representation, and give no estimate of total heap savings.
 The private channel trace uses the Rust implementation from CarrierStarts
 through retire. It substitutes an inert process with controllable spawn
 failure and exit status. The trace fixes callback order independently
-of scheduling. Fourteen streams include duplicate keys, the two highest
+of scheduling. Sixteen streams include duplicate keys, the two highest
 ticket bits, old generations, cancelled queued answers, process loss,
 and eight seeded sequences. The K replay compares sent and queued counts,
 serial, generation, terminal state, action and ordered capabilities after
@@ -101,3 +101,7 @@ replays. Three CLI cases construct support::Scratch directories at
 absolute /tmp paths. TMPDIR cannot redirect those directories. The
 on-lane Darwin runner applies the same file and network restrictions
 to both builds and preserves the resulting failures.
+
+A clean invocation of ./check.sh pipe on 91ed8193 also ended with seven
+passes and the repeated-answer deadline in each build (17.47 s and
+11.65 s for all eight tests respectively). See oracle/pipe-command.txt.
