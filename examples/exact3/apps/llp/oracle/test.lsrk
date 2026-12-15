@@ -1,0 +1,23 @@
+fn llp_numcase(s: Slice[u8],len,count,hash: u32) -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u32,128]=fixed_new()
+	let v=llp_number(s:,edit keys: keys.as_mut_slice())
+	if as_u32(v>>32)!=len or as_u32(v)!=count: return false
+	var h: u32=0
+	for i in 0..<count:
+		h=h*%31+%keys[i]
+	return h==hash
+
+fn llp_entrycase(name,s,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u32,128]=fixed_new()
+	var b: FixedArray[u8,2048]=fixed_new()
+	let n=llp_entry(name:,s:,edit keys: keys.as_mut_slice(),edit b: b.as_mut_slice())
+	return llp_eq(s: b.as_slice().take(n),t: expected)
+
+fn llp_blockcase(s,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var widths: FixedArray[u32,128]=fixed_new()
+	var b: FixedArray[u8,2048]=fixed_new()
+	let n=llp_blocks(tag: 84,label: b"",s:,edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())
+	return llp_eq(s: b.as_slice().take(n),t: expected)

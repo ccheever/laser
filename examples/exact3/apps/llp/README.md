@@ -16,3 +16,4 @@ Indices are u32 and portable byte totals are u64.
 Set RUST_TREE to the pinned workspace and supply LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR and CARGO_TARGET_DIR. Run ./check.sh for evidence or
 ./check.sh bench for raw paired samples.
+The oracle and benchmark contain 171 Rust lines. The adapter contains 499 Rust lines. See research.md for cache and page assembly still in Rust.
