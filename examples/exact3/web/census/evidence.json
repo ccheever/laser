@@ -9,41 +9,52 @@
       "$LASER build $WORK/webcensus.lsrk --release --lean --emit-abi $WORK --static-lib $WORK/libwebcensus.a",
       "$LASER build $WORK/webcensus.lsrk --release --lean --target=wasm32 -o $WORK/webcensus.wasm"
     ],
-    "sha256": "a523c61e6779dac1b13e676e25e65ed13fcde1d6cb663a0c829fd071d3ccfb1a",
+    "base": {
+      "number.lsrk": "006",
+      "text.lsrk": "006",
+      "fields.lsrk": "006"
+    },
+    "sha256": "210d5e34ecfa2802a91f3adfd39a35f0c02b1be7f96bfe598b724a97c2a32967",
     "native64": {
-      "approved": 3,
-      "residual": 0
+      "approved": 63,
+      "residual": 38
     },
     "wasm32": {
-      "approved": 3,
-      "residual": 0
+      "approved": 63,
+      "residual": 38
     }
   },
   "rung2": {
     "commands": [
       "rustc --version",
-      "rustc -O --edition=2021 oracle/harvest.rs -o $WORK/harvest",
-      "$WORK/harvest",
+      "cargo test --offline --locked -p exact-static-web --lib census_oracle::harvest_web_census -- --exact",
       "$LASER test $WORK/replay.lsrk --json",
       "$LASER build $WORK/replay.lsrk --target=wasm32 --release --lean -o $WORK/replay.wasm",
-      "node oracle/wasm.mjs $WORK/replay.wasm 19",
+      "node oracle/wasm.mjs $WORK/replay.wasm 79",
+      "$LASER test $WORK/replay.lsrk --json",
+      "$LASER test $WORK/replay.lsrk --json",
+      "$LASER test $WORK/replay.lsrk --json",
       "$LASER test $WORK/replay.lsrk --json",
       "$LASER test $WORK/replay.lsrk --json"
     ],
-    "passed": 19,
+    "oracle_tests": 1,
+    "passed": 79,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors": 18,
+    "vectors": 75,
     "wasm": {
-      "passed": 19,
-      "bytes": 3872
+      "passed": 79,
+      "bytes": 162124
     },
     "refused": [
       "count<=1",
-      "dst.len<why.len"
+      "dst.len<why.len",
+      "row.classes==2",
+      "count==recorded",
+      "not live or mixed"
     ]
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",

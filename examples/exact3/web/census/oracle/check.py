@@ -21,7 +21,7 @@ stage = report['rung1'] = dict(commands=[])
 
 
 def clean(s):
-    for path, label in [(str(Path.cwd()), '$GROUP'), (str(work), '$WORK'),
+    for path, label in [(str(Path.cwd().parent), '$WEB'), (str(Path.cwd()), '$GROUP'), (str(work), '$WORK'),
                         (env.get('RUST_TREE'), '$RUST_TREE'), (laser, '$LASER'),
                         (env['CARGO_TARGET_DIR'], '$CARGO_TARGET_DIR'), (env['HOME'], '$HOME')]:
         if path:
@@ -40,7 +40,14 @@ def run(*args, reject=False, **opts):
 
 
 def stage_sources():
-    source.write_text(Path('census.lsrk').read_text())
+    latest = max(p.name for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
+    stage['base'] = {}
+    for src in Path('vendor/base').glob('*/*.lsrk'):
+        assert src.read_bytes() == Path('../../base/snapshot',latest,src.name).read_bytes()
+        stage['base'][src.name] = latest
+        shutil.copyfile(src,work/src.name)
+    shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    source.write_text('\n'.join(Path(name+'.lsrk').read_text() for name in ['common','census']))
     stage['sha256'] = hashlib.sha256(source.read_bytes()).hexdigest()
 
 
@@ -62,32 +69,26 @@ def reference():
 
 
 def harvest(rust):
-    method = work/'method.rs'
-    census = (rust/'web/src/census.rs').read_text()
-    method.write_text(re.search(r'pub fn one_handler\(.*?\n    }', census, re.S)[0])
-    run('rustc', '-O', '--edition=2021', 'oracle/harvest.rs', '-o', work/'harvest',
-        env=dict(env, RUST_METHOD=str(method), CENSUS_TESTS=str(rust/'web/src/census_tests.rs')))
-    fresh = run(work/'harvest')
-    if mode == 'harvest':
-        vectors.write_text(fresh)
-    assert fresh == vectors.read_text(), 'oracle changed'
+    tree = work/'reference'
+    if tree.exists():
+        shutil.rmtree(tree)
+    shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('target', '.git'))
+    with (tree/'web/src/lib.rs').open('a') as f:
+        f.write('\n#[cfg(test)] mod census_oracle;\n')
+    shutil.copyfile('oracle/harvest.rs', tree/'web/src/census_oracle.rs')
+    fresh = work/'actual.tsv'
+    fresh.unlink(missing_ok=True)
+    output = run('cargo', 'test', '--offline', '--locked', '-p', 'exact-static-web', '--lib',
+                 'census_oracle::harvest_web_census', '--', '--exact', cwd=tree,
+                 env=dict(env, WEB_VECTORS=str(fresh)))
+    assert '1 passed' in output
+    if mode in ['harvest','oracle']:
+        shutil.copyfile(fresh, vectors)
+    assert fresh.read_bytes() == vectors.read_bytes(), 'oracle changed'
+    stage['oracle_tests'] = 1
 
 
-def tests():
-    cases = []
-    for line in vectors.read_text().splitlines():
-        op, count, result = line.split('\t')
-        assert op == 'one'
-        cases.append(f'''pub fn test_web_census_{len(cases)}() -> bool:
-	var dst: FixedArray[u8,32]=fixed_new()
-	let n=web_census_one_handler(count: {count}, edit dst: dst.as_mut_slice())
-	return n=={len(result)} and dst.as_slice().eq_at(0,b"{result}")
-''')
-    cases.append('''pub fn test_web_census_short() -> bool:
-	var dst: FixedArray[u8,31]=fixed_new()
-	return web_census_one_handler(count: 2, edit dst: dst.as_mut_slice())== -1
-''')
-    return '\n'.join(cases)
+from replay import tests
 
 
 def replay():
@@ -103,7 +104,9 @@ def replay():
     run(laser, 'build', src, '--target=wasm32', '--release', '--lean', '-o', wasm)
     stage['wasm'] = json.loads(run('node', 'oracle/wasm.mjs', wasm, str(data['passed'])))
     stage['refused'] = []
-    for good, bad in [('count<=1', 'count<1'), ('dst.len<why.len', 'dst.len<=why.len')]:
+    for good, bad in [('count<=1', 'count<1'), ('dst.len<why.len', 'dst.len<=why.len'),
+                      ('row.classes==2','row.classes==3'), ('count==recorded','count!=recorded'),
+                      ('not live or mixed','not live and mixed')]:
         assert program.count(good) == 1
         src.write_text(program.replace(good, bad)+'\n'+tail)
         data = json.loads(run(laser, 'test', src, '--json', reject=True))
@@ -130,8 +133,12 @@ def bench(rust):
 
 def main():
     global stage
-    assert mode in ['check', 'k', 'bench', 'harvest', 'replay']
+    assert mode in ['check', 'k', 'bench', 'harvest', 'replay', 'oracle', 'quick', 'linked']
     stage_sources()
+    if mode in ['quick','linked']:
+        from integration import integrate
+        return integrate(work,reference(),stage,run,clean,mode=='quick')
+    if mode == "oracle": return harvest(reference())
     if mode == 'replay':
         return replay()
     build()

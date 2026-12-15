@@ -35,7 +35,9 @@ The first benchmark is one_handler on a repeated stream of counts including
 0, 1, 2 and u32::MAX. Compare optimized calls with the same returned error
 bytes, alternating order and reporting raw elapsed times and peak RSS.
 
-The first slice implements one_handler. The isolated Rust comparison
-runs its unchanged method with the edited handler counts from census_tests,
-boundary cases and a fixed seed. Linking the crate is still pending.
-The Rust harness and benchmark total 50 lines. There is no adapter yet.
+The linked test in a scratch copy of web reads the original private
+methods. The adapter supplies class rows and immutable binding facts to
+K and applies the returned settlement marks to Rust maps still accessed
+by projection and activation. The benchmark and Rust oracle are 131 lines.
+The initial adapter is 130 lines plus its Python installer. No adapter
+code counts toward the port.
