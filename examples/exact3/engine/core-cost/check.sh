@@ -2,13 +2,21 @@
 set -euo pipefail
 if [[ -f ${LANE_ROOT:-.}/lane-env.sh ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 cd "$(dirname "$0")"
-export RUST_TREE=${RUST_TREE:-${LANE_ROOT:?}/rust}
+if [[ -z ${RUST_TREE:-} ]]; then
+    if [[ -n ${LANE_ROOT:-} ]]; then RUST_TREE="$LANE_ROOT/rust"; else RUST_TREE=${EXACT3_BASE:?}; fi
+fi
+export RUST_TREE
+export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$(mktemp -d)}
+export LASER_CACHE_DIR=${LASER_CACHE_DIR:-"$CARGO_TARGET_DIR/k-cache"}
 export CC_WORK="$CARGO_TARGET_DIR/cc-audit"
 if [[ ${1:-} == bench ]]; then export CC_WORK="$CARGO_TARGET_DIR/cc-baseline"; fi
 mkdir -p "$CC_WORK/abi"
 export TMPDIR="$CC_WORK"
 w=$CC_WORK
 grep -hv '^from ' $(cat modules) > "$w/library.lsrk"
+duplicates=$(awk '/^(pub )?(fn|const|record|sum|owner) /{print}' "$w/library.lsrk" |
+    sed -E 's/^(pub )?[[:alpha:]]+ ([[:alnum:]_]+).*/\2/' | sort | uniq -d)
+if [[ -n $duplicates ]]; then echo "Duplicate declarations $duplicates"; exit 1; fi
 "$LASER" build "$w/library.lsrk" --lean --release --emit-abi "$w/abi" 2>&1 | tee "$w/build"
 clang -std=c11 -O3 -ffp-contract=off -c "$w/abi/library.c" -o "$w/library.o"
 ar rcs "$w/libccost.a" "$w/library.o"
