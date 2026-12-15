@@ -104,3 +104,28 @@ def include_private(rust, examples):
             println!("{}",json!(["core",tree.to_string(),label(&tree).err().unwrap_or_default()]));
         }
     }''')
+    geometry=(tests/"geometry.rs").read_text()
+    comparison=geometry[geometry.index('        let label = &session'):geometry.index("    })();")]
+    (examples/"geometry.inc").write_text(checks+'''
+    const LARGER:&str="extra-extra-large";
+    fn check_resize(session:&Value,made:&Value,first:&Value)->Check{
+    '''+comparison+'''
+    }
+    pub fn run(){
+        for key in ["ok","sceneFrame","revision","missing","first","frame","fontSize","empty"] {
+            let mut session=json!({"revision":2,"nodes":[{"frame":[1,2,3,4],"sceneFrame":[1,2,3,4],"fontSize":24}]});
+            let mut made=session.clone();
+            let mut first=json!({"sessions":[{"nodes":[{"frame":[1,2,1,1]}]}]});
+            match key {
+                "ok"=>(),
+                "sceneFrame"=>session["nodes"][0][key]=json!([1]),
+                "revision"=>session[key]=json!(1),
+                "missing"=>session["revision"]=Value::Null,
+                "first"=>first["sessions"][0]=session.clone(),
+                "empty"=>made=json!({}),
+                _=>made["nodes"][0][key]=json!(12)
+            }
+            let error=check_resize(&session,&made,&first).err().unwrap_or_default();
+            println!("{}",json!(["geometry",json!({"session":session,"made":made,"first":first}).to_string(),error]));
+        }
+    }''')

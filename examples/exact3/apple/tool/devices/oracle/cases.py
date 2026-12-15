@@ -11,9 +11,9 @@ def output(call, expected, lit, status=None):
 
 
 def case(kind, row, lit):
-    if kind == "core":
+    if kind in ("core","geometry"):
         s,expected=row
-        return output(f"at_devices_core(s: {lit(s)}",expected,lit)
+        return output(f"at_devices_{kind}(s: {lit(s)}",expected,lit)
     if kind == "wire":
         s,received,aborted,ok=row
         return f"return at_devices_wire(s: {lit(s)}, received: {received}, aborted: {aborted})=={flag(ok)}"

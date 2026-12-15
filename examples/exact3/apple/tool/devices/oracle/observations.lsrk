@@ -84,3 +84,45 @@ fn at_devices_core(s: Slice[u8], edit d: Slice[u8]) -> u32:
 	let rev=t.at(at_devices_member(b:, t:, parent: session, key: b"revision"))
 	if rev.tag!=9 or rev.bits!=1: return at_devices_put(edit d:, p: 0, s: b"first revision is not 1")
 	return 0
+
+fn at_devices_display(raw: Slice[u8], tok: AtDevicesToken, p: u32, edit d: Slice[u8]) -> u32:
+	if tok.tag==0: return at_devices_put(edit d:, p:, s: b"null")
+	return at_devices_put(edit d:, p:, s: raw.take(tok.raw_end).tail(tok.raw_start))
+
+fn at_devices_geometry(s: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	var text: Arena[u8]=arena_new(0)
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	if not at_devices_allocate(n: s.len, edit storage: text): return at_devices_bad
+	var cursor: u32=0
+	if at_devices_parse(s:, edit text: text.as_mut_slice(), edit t:, edit cursor:)!=0: return at_devices_bad
+	let b=text.as_slice()
+	let session=at_devices_member(b:, t:, parent: 1, key: b"session")
+	let made=at_devices_member(b:, t:, parent: 1, key: b"made")
+	let first=at_devices_member(b:, t:, parent: 1, key: b"first")
+	let label=at_devices_first(b:, t:, parent: session, key: b"nodes")
+	let reference=at_devices_first(b:, t:, parent: made, key: b"nodes")
+	let initial=at_devices_first(b:, t:, parent: first, key: b"sessions")
+	let old=at_devices_first(b:, t:, parent: initial, key: b"nodes")
+	let frame=at_devices_member(b:, t:, parent: label, key: b"frame")
+	let scene=at_devices_member(b:, t:, parent: label, key: b"sceneFrame")
+	if not at_devices_equal_value(raw: s, t:, a: frame, b: scene):
+		var p=at_devices_put(edit d:, p: 0, s: b"after the resize the label's frame ")
+		p=at_devices_display(raw: s, tok: t.at(frame), p:, edit d:)
+		p=at_devices_put(edit d:, p:, s: b" differs from the scene's ")
+		return at_devices_display(raw: s, tok: t.at(scene), p:, edit d:)
+	let rev=t.at(at_devices_member(b:, t:, parent: session, key: b"revision"))
+	if rev.tag!=9 or rev.bits<=1: return at_devices_put(edit d:, p: 0, s: b"the resize applied no new revision")
+	if at_devices_field_equal(s:, b:, t:, x: label, y: old, key: b"frame"): return at_devices_put(edit d:, p: 0, s: b"the label kept its first frame at the larger text size")
+	if at_devices_field_equal(s:, b:, t:, x: label, y: reference, key: b"frame") and at_devices_field_equal(s:, b:, t:, x: label, y: reference, key: b"fontSize"): return 0
+	var p=at_devices_put(edit d:, p: 0, s: b"at extra-extra-large hello's label is ")
+	for k in 0..<2:
+		var node=label
+		if k==1:
+			node=reference
+			p=at_devices_put(edit d:, p:, s: b"; the reference's is ")
+		p=at_devices_display(raw: s, tok: t.at(at_devices_member(b:, t:, parent: node, key: b"frame")), p:, edit d:)
+		p=at_devices_put(edit d:, p:, s: b" at ")
+		p=at_devices_display(raw: s, tok: t.at(at_devices_member(b:, t:, parent: node, key: b"fontSize")), p:, edit d:)
+		p=at_devices_put(edit d:, p:, s: b" pt")
+	return p
