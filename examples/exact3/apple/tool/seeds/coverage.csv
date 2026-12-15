@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/seed_patches.rs,189,src,untouched,0,,Interface only
+apple/tool/src/build/seed_patches.rs,189,src,partial,1,hooks.lsrk,Release Swift appenders verified
 apple/tool/src/build/seed_patches_tests.rs,81,test,untouched,0,,Pending registry replay
 apple/tool/tests/wave1_host_fixes.rs,1428,test,untouched,0,,Independent Swift probes
 apple/tool/tests/wave2_host_fixes.rs,1242,test,untouched,0,,Independent Swift probes
