@@ -1,1 +1,5 @@
 // Focused checks for paths outside the captured session traces.
+
+pub fn test_mcp_query_bounds() -> bool:
+	if mcp_page_limit(s: b" {\"max_bytes\":32769}", args: 1)!=32768: return false
+	return mcp_page_limit(s: b" {\"max_bytes\":32768}", args: 1)==32768

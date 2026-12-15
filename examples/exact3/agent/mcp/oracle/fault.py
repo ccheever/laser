@@ -10,6 +10,7 @@ import tempfile
 
 from join import join
 import vectors
+import boundaries
 
 def records():
     def word(n): return struct.pack('=I',n)
@@ -41,7 +42,7 @@ def records():
         yield struct.pack('=IQI',listing=='true',int(n),int(expected))
 
 def main():
-    src=join()+Path('oracle/replay.lsrk').read_text()+Path('oracle/edges.lsrk').read_text()
+    src=join()+Path('oracle/replay.lsrk').read_text()+Path('oracle/edges.lsrk').read_text()+boundaries.cases()
     src=re.sub(r'^fn (mcp_replay|mcp_rejected|mcp_rendered)\(',r'pub fn \1(',src,flags=re.M)
     tests=re.findall(r'^pub fn (test_\w+)\(\) -> bool:',src,re.M)
     driver=Path('oracle/fault.c').resolve()

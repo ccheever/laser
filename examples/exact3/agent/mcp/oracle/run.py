@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 import vectors
+import boundaries
 import mutate
 from join import join, audit
 
@@ -140,7 +141,7 @@ def replay(ref,raw):
     e['vectors']=dict(limit_cases=len(raw.splitlines()),displays=formats,malformed=rejected,stock_calls=672,streams=2,stream_replies=9,
                       supplemental=len(ref)-674,replayed=len(packets))
     (work/'cases.lsrk').write_text(body+support+limits+''.join(tests))
-    edges=Path('oracle/edges.lsrk').read_text()
+    edges=Path('oracle/edges.lsrk').read_text()+boundaries.cases()
     with (work/'cases.lsrk').open('a') as f: f.write(edges)
     e['audit']['cases']=audit((work/'cases.lsrk').read_text(),1048576)
     run(2,laser,'test','cases.lsrk')
