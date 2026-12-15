@@ -916,3 +916,27 @@ early hint path allocates tables and requests node facts. These two
 measurements cannot separate those effects. Keep this variant isolated.
 For the next experiment, preserve a bounded traversal stack across
 requests and ask for the hint before allocating the full node view.
+
+### Retaining progress in the natural-height walk
+
+[observed] The [second projection](oracle/baselines/natural-loans/resumed/README.md)
+accepts a final hint before allocating a table. K keeps the current node
+and unspent credit in a 197-word stack. Each call resumes at the same
+node after its missing facts arrive. The adapter loans that stack back
+unchanged. The three native test arms and Wasm preserved the original
+geometry answers and credit. The designated tests rejected all 51
+fixed mutations.
+
+The [item check](oracle/baselines/natural-loans/resumed/natural-item.csv)
+took 4.5 ns per call at the median, against 1.3 ns for Rust. The
+[walk](oracle/baselines/natural-loans/resumed/natural-walk.csv) took
+817.2 ns against 156.3 ns. The first implementation measured 70.5 ns
+and 4,238.8 ns for K in separate runs. These numbers include allocation
+and the generated adapter. The two K versions used identical inputs
+and produced the same checksums. They were measured at different times
+on the shared machine.
+
+[inferred] Retaining progress and asking for the hint early helped.
+The measured ratios still rule out adoption. A direct K tree provider
+would remove repeated projection calls and let the solver borrow styles
+already in K. Keep both experiments separate from the main overlay.

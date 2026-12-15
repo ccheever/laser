@@ -67,16 +67,19 @@ reuse failed on uncached seed 1 on both implementations. The
   and [provider samples](oracle/provider-mutation-sample.tsv) rejected
   196 of 200 changes across 50 files. Four were [equivalent](mutation-survivors.tsv).
 
-Repository checks passed 22 cap tests, issue formatting and 1,637
+Repository checks passed 22 cap tests, issue formatting and 1,673
 references across 271 LLP documents.
 
 ## Remaining work and blockers
 
 * Geometry constructors still need live constraint and style projections.
-  The [bounded tree experiment](oracle/baselines/natural-loans/README.md)
-  passed the suites, but took about 29 times the Rust walk time and 53
-  times the item-check time. The main adapter keeps these calls in Rust.
-  The support overlay adds a read-only accessor for two private ratio words.
+  The [first tree experiment](oracle/baselines/natural-loans/README.md)
+  replayed the visited prefix after every loan. The
+  [second version](oracle/baselines/natural-loans/resumed/README.md)
+  retained its traversal stack and read the hint first. Its measured
+  walk took 5.2 times the Rust time and its item check 3.4 times.
+  Both are separate experiments. The main adapter keeps these calls
+  in Rust. Support uses a read-only accessor for two private ratio words.
 * Position, lane_updates, patch, simple and frame remain open.
   These seven source files await their own ports. The two broader
   test files still use Rust for uncovered behavior. The whole crate

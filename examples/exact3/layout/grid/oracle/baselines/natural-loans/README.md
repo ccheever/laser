@@ -48,3 +48,6 @@ The [resumed](lane-resume.csv) and [full-budget](lane-cold.csv) lane
 solves took 136.38% and 23.66% longer, respectively. All 1,024 extra
 tree comparisons passed. These workloads include other solver changes.
 They cannot identify a cost specific to the natural-height walk.
+
+The [resumable version](resumed/README.md) tests that approach on the
+same inputs. It includes an early check for a conclusive hint.
