@@ -1,0 +1,300 @@
+// Intern expressions without locations. The child IDs in this arena are
+// structural, so two independently authored conditions can be exclusive.
+record ClWlRead:
+  kind: u32
+  a: u32
+  b: u32
+  c: u32
+  bits: u64
+  simple: bool
+
+fn cl_wl_empty(kind: u32) -> ClWlRead:
+  facets no_gc, fuel
+  return ClWlRead(kind:, a: 0, b: 0, c: 0, bits: 0, simple: false)
+
+fn cl_wl_equal_bytes(text: Arena[u8], i,j,n: u32) -> bool:
+  facets no_gc, fuel
+  for k in 0..<n:
+    if text.at(i+k)!=text.at(j+k): return false
+  return true
+
+fn cl_wl_intern(edit values: Arena[ClWlRead], text: Arena[u8], v: ClWlRead) -> u32:
+  facets no_gc, fuel
+  for i in 1..<values.len:
+    let x=values.at(i)
+    if x.kind!=v.kind or x.b!=v.b or x.c!=v.c: continue
+    if v.kind==31:
+      if cl_wl_equal_bytes(text:, i: x.a, j: v.a, n: v.b): return i
+    else if v.kind==30:
+      if f64_from_bits(x.bits)==f64_from_bits(v.bits): return i
+    else if x.a==v.a and x.bits==v.bits:
+      return i
+  if not values.push(v): return CL_NONE
+  return values.len-1
+
+fn cl_wl_bytes_push(edit text: Arena[u8], s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  for i in 0..<s.len:
+    if not text.push(s[i]): return false
+  return true
+
+fn cl_wl_string(edit values: Arena[ClWlRead], text: Arena[u8], at: u32) -> u32:
+  facets no_gc, fuel
+  var v=cl_wl_empty(31)
+  v.simple=true
+  v.a=at
+  v.b=text.len-at
+  return cl_wl_intern(edit values:, text:, v:)
+
+fn cl_wl_local(d: Slice[u8], i: u32) -> u32:
+  facets no_gc, fuel
+  var j=cl_wl_up(d:, i: i)
+  while j!=0:
+    if cl_wl_kind(d:, i: j)==14:
+      var k=j+1
+      while k<cl_wl_end(d:, i: j) and cl_wl_kind(d:, i: k)==15:
+        let node=cl_wl_up(d:, i: j)
+        if cl_wl_same(d:, i:, j: k) and (cl_wl_kind(d:, i: node)!=6 or not cl_wl_is(d:, i: k, s: b"_")): return k
+        k+=1
+    j=cl_wl_up(d:, i: j)
+  return 0
+
+fn cl_wl_literal(k: u32) -> bool:
+  facets no_gc, fuel
+  return k==30 or k==31 or k==33 or k==40
+
+fn cl_wl_boolean(x: bool) -> ClWlRead:
+  facets no_gc, fuel
+  var v=cl_wl_empty(33)
+  if x: v.a=1
+  return v
+
+fn cl_wl_binary(values: Arena[ClWlRead], op, a,b: u32) -> ClWlRead:
+  facets no_gc, fuel
+  let x=values.at(a)
+  let y=values.at(b)
+  if (op==5 or op==6) and cl_wl_literal(x.kind) and cl_wl_literal(y.kind):
+    return cl_wl_boolean((a==b)==(op==5))
+  if x.kind==30 and y.kind==30:
+    let l=f64_from_bits(x.bits)
+    let r=f64_from_bits(y.bits)
+    if op==7: return cl_wl_boolean(l<r)
+    if op==8: return cl_wl_boolean(l<=r)
+    if op==9: return cl_wl_boolean(l>r)
+    if op==10: return cl_wl_boolean(l>=r)
+  if op==11:
+    if (x.kind==33 and x.a==0) or (y.kind==33 and y.a==0): return cl_wl_boolean(false)
+    if x.kind==33 and y.kind==33: return cl_wl_boolean(true)
+  if op==12:
+    if (x.kind==33 and x.a==1) or (y.kind==33 and y.a==1): return cl_wl_boolean(true)
+    if x.kind==33 and y.kind==33: return cl_wl_boolean(false)
+  return ClWlRead(kind: 43, a:, b:, c: op, bits: 0, simple: false)
+
+fn cl_wl_cons(edit values: Arena[ClWlRead], text: Arena[u8], a,b: u32) -> u32:
+  facets no_gc, fuel
+  let simple=values.at(a).simple and (b==0 or values.at(b).simple)
+  let v=ClWlRead(kind: 44, a:, b:, c: 0, bits: 0, simple:)
+  return cl_wl_intern(edit values:, text:, v:)
+
+fn cl_wl_template(d: Slice[u8], i: u32, tmp: Arena[u32], edit values: Arena[ClWlRead], edit text: Arena[u8]) -> u32:
+  facets no_gc, fuel
+  var j=i+1
+  var head: u32=0
+  var start=text.len
+  while j<cl_wl_end(d:, i: i):
+    if cl_wl_kind(d:, i: j)==59: break
+    let id=tmp.at(j)
+    if id==0: return 0
+    let part=values.at(id)
+    if part.kind==31:
+      for k in 0..<part.b:
+        let octet=text.at(part.a+k)
+        if not text.push(octet): return CL_NONE
+    else if part.kind==30:
+      var digits: FixedArray[u8, 320]=fixed_new()
+      let n=num_float(edit dst: digits.as_mut_slice(), pos: 0, bits: part.bits, mode: 5, frac: 0)
+      let s=digits.as_slice()
+      if not cl_wl_bytes_push(edit text:, s: s.take(as_u32(n))): return CL_NONE
+    else if part.kind==33:
+      if part.a==1:
+        if not cl_wl_bytes_push(edit text:, s: b"true"): return CL_NONE
+      else:
+        if not cl_wl_bytes_push(edit text:, s: b"false"): return CL_NONE
+    else:
+      if start<text.len:
+        let literal=cl_wl_string(edit values:, text:, at: start)
+        if literal==CL_NONE: return CL_NONE
+        head=cl_wl_cons(edit values:, text:, a: literal, b: head)
+        if head==CL_NONE: return CL_NONE
+      head=cl_wl_cons(edit values:, text:, a: id, b: head)
+      if head==CL_NONE: return CL_NONE
+      start=text.len
+    j=cl_wl_end(d:, i: j)
+  if head==0: return cl_wl_string(edit values:, text:, at: start)
+  if start==text.len: return head
+  let last=cl_wl_string(edit values:, text:, at: start)
+  if last==CL_NONE: return CL_NONE
+  return cl_wl_cons(edit values:, text:, a: last, b: head)
+
+record ClWlSubst:
+  node: u32
+  item: u32
+  index: u64
+
+fn cl_wl_free() -> ClWlSubst:
+  facets no_gc, fuel
+  return ClWlSubst(node: 0, item: 0, index: 0)
+
+fn cl_wl_atom(d: Slice[u8], i: u32, sub: ClWlSubst, edit values: Arena[ClWlRead], edit text: Arena[u8], tmp: Arena[u32]) -> u32:
+  facets no_gc, fuel
+  let k=cl_wl_kind(d:, i: i)
+  var v=cl_wl_empty(k)
+  if k==30:
+    v.bits=cl_wl_bits(d:, i: i)
+  else if k==33:
+    v.a=cl_wl_x(d:, i: i)
+  else if k==31 or k==45 or k==32 or k==37:
+    let t=d.tail(cl_wl_start(d:, i: i))
+    let start=text.len
+    if not cl_wl_bytes_push(edit text:, s: t.take(cl_wl_len(d:, i: i))): return CL_NONE
+    if k==32:
+      let local=cl_wl_local(d:, i: i)
+      if local!=0:
+        let arm=cl_wl_up(d:, i: local)
+        let node=cl_wl_up(d:, i: arm)
+        if node==sub.node:
+          if local==arm+1:
+            if sub.item!=0: return sub.item
+          else:
+            var number=cl_wl_empty(30)
+            number.bits=sub.index
+            return cl_wl_intern(edit values:, text:, v: number)
+        if not text.push(64): return CL_NONE
+        if not cl_wl_bytes_push(edit text:, s: b"transform:"): return CL_NONE
+        var digits: FixedArray[u8, 10]=fixed_new()
+        let stop=num_unsigned(edit dst: digits.as_mut_slice(), pos: 0, v: as_u64(cl_wl_x(d:, i: node)))
+        let all=digits.as_slice()
+        if not cl_wl_bytes_push(edit text:, s: all.take(as_u32(stop))): return CL_NONE
+    let name=cl_wl_string(edit values:, text:, at: start)
+    if name==CL_NONE or k==31 or k==45: return name
+    v.a=name
+    v.simple=true
+    if k==37:
+      v.b=tmp.at(cl_wl_val(d:, i: i))
+      if v.b==0: return 0
+      v.simple=values.at(v.b).simple
+  else if k==44:
+    return cl_wl_template(d:, i:, tmp:, edit values:, edit text:)
+  else if k==41 or k==42 or k==43 or k==34 or k==39:
+    let a=tmp.at(cl_wl_val(d:, i: i))
+    if a==0 or k==41: return a
+    let x=values.at(a)
+    v.a=a
+    if k==34:
+      let b=tmp.at(cl_wl_child(d:, i: i, k: 1))
+      let c=tmp.at(cl_wl_child(d:, i: i, k: 2))
+      if x.kind==33:
+        if x.a!=0: return b
+        return c
+      if b==0 or c==0: return 0
+      v.b=b
+      v.c=c
+    if k==42:
+      v.c=cl_wl_x(d:, i: i)
+      if v.c==1 and x.kind==33: v=cl_wl_boolean(x.a==0)
+      if v.c==0 and x.kind==30:
+        v=cl_wl_empty(30)
+        v.bits=x.bits^0x8000000000000000
+    if k==43:
+      let b=tmp.at(cl_wl_child(d:, i: i, k: 1))
+      if b==0: return 0
+      v=cl_wl_binary(values:, op: cl_wl_x(d:, i: i), a:, b:)
+  else if k!=40:
+    return 0
+  return cl_wl_intern(edit values:, text:, v:)
+
+fn cl_wl_eval(d: Slice[u8], i: u32, sub: ClWlSubst, edit values: Arena[ClWlRead], edit text: Arena[u8], edit tmp: Arena[u32]) -> u32:
+  facets no_gc, fuel
+  if i==0: return 0
+  var j=cl_wl_end(d:, i: i)
+  while j>i:
+    j-=1
+    let id=cl_wl_atom(d:, i: j, sub:, edit values:, edit text:, tmp:)
+    if id==CL_NONE: return CL_NONE
+    tmp[j]=id
+  return tmp.at(i)
+
+// Templates are reverse chains of non-empty text runs and holes.
+// Test the anchored edges before searching the interior.
+fn cl_wl_edge(values: Arena[ClWlRead], id: u32, suffix: bool) -> ClWlRead:
+  facets no_gc, fuel
+  var part=values.at(id)
+  if part.kind==31: return part
+  if not suffix:
+    while part.b!=0:
+      part=values.at(part.b)
+  let item=values.at(part.a)
+  if item.kind==31: return item
+  return cl_wl_empty(31)
+
+fn cl_wl_can_be(values: Arena[ClWlRead], text: Arena[u8], id: u32, literal: ClWlRead) -> bool:
+  facets no_gc, fuel
+  var node=id
+  var end=literal.b
+  while node!=0:
+    let part=values.at(node)
+    let s=values.at(part.a)
+    if s.kind==31:
+      if s.b>end: return false
+      var pos=end-s.b
+      if part.b==0: pos=0
+      while not cl_wl_equal_bytes(text:, i: s.a, j: literal.a+pos, n: s.b):
+        if pos==0 or node==id: return false
+        pos-=1
+      end=pos
+    node=part.b
+  return true
+
+fn cl_wl_may(values: Arena[ClWlRead], text: Arena[u8], a,b: u32) -> bool:
+  facets no_gc, fuel
+  let x=values.at(a)
+  let y=values.at(b)
+  if x.kind==31 and y.kind==31: return a==b
+  if (x.kind!=31 and x.kind!=44) or (y.kind!=31 and y.kind!=44): return true
+  if x.kind==31: return cl_wl_can_be(values:, text:, id: b, literal: x)
+  if y.kind==31: return cl_wl_can_be(values:, text:, id: a, literal: y)
+  for k in 0..<2:
+    let left=cl_wl_edge(values:, id: a, suffix: k==1)
+    let right=cl_wl_edge(values:, id: b, suffix: k==1)
+    var n=left.b
+    if n>right.b: n=right.b
+    var i=left.a
+    var j=right.a
+    if k==1:
+      i+=left.b-n
+      j+=right.b-n
+    if not cl_wl_equal_bytes(text:, i:, j:, n:): return false
+  return true
+
+fn cl_wl_target(d: Slice[u8], i, value: u32, edit values: Arena[ClWlRead], edit text: Arena[u8], edit tmp: Arena[u32]) -> u32:
+  facets no_gc, fuel
+  let id=cl_wl_eval(d:, i: value, sub: cl_wl_free(), edit values:, edit text:, edit tmp:)
+  if id==CL_NONE: return CL_NONE
+  let name=values.at(id)
+  if not name.simple or (name.kind==31 and name.b==0): return 0
+  var target: u32=0
+  var j=cl_wl_up(d:, i: i)
+  while j!=0:
+    if cl_wl_kind(d:, i: j)==1:
+      let expr=cl_wl_expr(d:, i: j, s: b"id")
+      if expr!=0:
+        let candidate=cl_wl_eval(d:, i: expr, sub: cl_wl_free(), edit values:, edit text:, edit tmp:)
+        if candidate==CL_NONE: return CL_NONE
+        if not values.at(candidate).simple: return 0
+        if candidate==id:
+          if target!=0: return 0
+          target=j
+        else if cl_wl_may(values:, text:, a: id, b: candidate):
+          return 0
+    j=cl_wl_up(d:, i: j)
+  return target

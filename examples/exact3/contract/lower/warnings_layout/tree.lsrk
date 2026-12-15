@@ -90,11 +90,11 @@ fn cl_wl_word(edit o: Slice[u8], at, v: u32) -> u32:
 
 fn cl_wl_begin(d: Slice[u8], i, code: u32, edit o: Slice[u8], p: u32) -> u32:
   facets no_gc, fuel
-  if p>o.len or o.len-p<24: return CL_NONE
+  if p>o.len or o.len-p<28: return CL_NONE
   let next=cl_wl_word(edit o:, at: p+4, v: code)
   for j in 0..<16:
     o[next+j]=d[i*48+20+j]
-  return next+16
+  return cl_wl_word(edit o:, at: next+16, v: i)
 
 fn cl_wl_finish(edit o: Slice[u8], at, p: u32) -> u32:
   facets no_gc, fuel

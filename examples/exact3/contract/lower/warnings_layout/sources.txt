@@ -18,5 +18,8 @@ text_width.lsrk
 geometry.lsrk
 own_list.lsrk
 rows.lsrk
+reads.lsrk
+transform.lsrk
+transform_drag.lsrk
 line_height.lsrk
 dispatch.lsrk

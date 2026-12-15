@@ -11,5 +11,8 @@ pub fn cl_warnings_layout(d: Slice[u8], op: u32, edit o: Slice[u8]) -> u32:
   if op==7: return cl_warnings_text_px_width(d:, edit o:)
   if op==6: return cl_warnings_geometry(d:, edit o:)
   if op==8: return cl_warnings_rows(d:, edit o:)
+  if op==11: return cl_warnings_transform(d:, edit o:)
+  if op==12: return cl_warnings_transform_drag(d:, edit o:)
   if op==13: return cl_warnings_horizontal_flex(d:, edit o:)
+  if op==14 or op==15: return cl_warnings_width_refs(d:, last: op==15, edit o:)
   return CL_NONE-1

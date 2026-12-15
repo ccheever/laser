@@ -10,6 +10,10 @@ edits=[
     (8,'own_list','if cl_wl_walk(d:, i:): return arg==0', 'if cl_wl_walk(d:, i:): return arg!=0'),
     (8,'rows','if cl_wl_kind(d:, i:)!=4: continue', 'if cl_wl_kind(d:, i:)==4: continue'),
     (13,'axis','if v==2: v=cl_wl_axis_word','if v==1: v=cl_wl_axis_word'),
+    (11,'transform','if not competing or cl_wl_seen','if competing or cl_wl_seen'),
+    (12,'drag','if not plain:', 'if plain:'),
+    (14,'refs','o[0]=as_u8(known)','o[0]=as_u8(1-known)'),
+    (15,'last','if a==0: return 0\n    return cl_wl_word', 'if a!=0: return 0\n    return cl_wl_word'),
 ]
 def refuse(work,laser,source,raw,suite):
     names=[]

@@ -173,3 +173,29 @@ fn cl_wl_next(d: Slice[u8], i: u32) -> u32:
   let parent=cl_wl_up(d:, i: i)
   if j>=cl_wl_end(d:, i: parent): return 0
   return j
+
+// Attribute-only ABI for the other diagnostics visitors. Return source
+// ordinals so borrowed expressions and their exact spans remain borrowed.
+fn cl_warnings_width_refs(d: Slice[u8], last: bool, edit o: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var r: Arena[u32]=arena_new(0)
+  var j: u32=1
+  while j<cl_wl_end(d:, i: 0) and cl_wl_kind(d:, i: j)==21:
+    j=cl_wl_end(d:, i: j)
+  if j>=cl_wl_end(d:, i: 0) or cl_wl_kind(d:, i: j)!=16: return CL_NONE-1
+  if last:
+    if not cl_wl_append(d:, i: j, skip: false, edit r:): return CL_NONE
+    let t=d.tail(cl_wl_start(d:, i: j))
+    let a=cl_warnings_width_last(d:, r:, s: t.take(cl_wl_len(d:, i: j)))
+    if a==0: return 0
+    return cl_wl_word(edit o:, at: 0, v: cl_wl_y(d:, i: a))
+  let known=cl_warnings_width_rows(d:, i: j, edit r:)
+  if known==CL_NONE or o.len==0: return CL_NONE
+  o[0]=as_u8(known)
+  if known==0: return 1
+  var p: u32=1
+  for k in 0..<r.len:
+    let a=r.at(k)
+    p=cl_wl_word(edit o:, at: p, v: cl_wl_y(d:, i: a))
+    if p==CL_NONE: return p
+  return p

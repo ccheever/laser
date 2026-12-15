@@ -2,9 +2,27 @@ fn cl_wl_case(d: Slice[u8], op: u32, expected: Slice[u8]) -> bool:
   facets no_gc, fuel
   var bytes: FixedArray[u8, 16384]=fixed_new()
   let n=cl_warnings_layout(d:, op:, edit o: bytes.as_mut_slice())
-  if n!=expected.len or n>bytes.len: return false
+  if n>bytes.len: return false
   let all=bytes.as_slice()
-  return all.eq_at(0,expected)
+  if op>=13: return n==expected.len and all.eq_at(0,expected)
+  var i: u32=0
+  var j: u32=0
+  while i<n:
+    if n-i<28 or j>expected.len or expected.len-j<24: return false
+    let size=all.read_u32_le(i)
+    let want=expected.read_u32_le(j)
+    if size<28 or size>n-i or want>expected.len-j or want!=size-4: return false
+    let body=expected.tail(j+4)
+    if not all.eq_at(i+4,body.take(20)): return false
+    let message=expected.tail(j+24)
+    if not all.eq_at(i+28,message.take(want-24)): return false
+    let id=all.read_u32_le(i+24)
+    if id>=d.read_u32_le(4): return false
+    let span=d.tail(id*48+20)
+    if not all.eq_at(i+8,span.take(16)): return false
+    i+=size
+    j+=want
+  return j==expected.len
 
 pub fn test_cl_wl_empty() -> bool:
   facets no_gc, fuel

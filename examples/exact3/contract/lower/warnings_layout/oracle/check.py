@@ -38,7 +38,12 @@ def stage():
     shutil.copyfile(here/'adapter/view.rs',w/'view.rs')
     with (src/'warnings.rs').open('a') as f:f.write('\nmod projection;\n')
     shutil.copyfile(here/'adapter/checked.rs',w/'checked.rs')
+    shutil.copyfile(here/'adapter/drag.rs',w/'drag.rs')
     return ref,src,w
+
+from adapter import integrate
+if mode=="integration":
+    integrate.test(work,run,stage);sys.exit()
 
 def harvest():
     ref,src,w=stage()
@@ -91,8 +96,11 @@ def suite(raw):
     return tests,counts
 
 if mode=="sample":
-    raw=''.join(line for line in raw.splitlines(True) if line.startswith(sys.argv[2]+'\t'))
+    raw=''.join(line for line in raw.splitlines(True) if line.split('\t')[0] in sys.argv[2:])
     assert raw
+if mode=="faults":
+    import faults
+    print(faults.refuse(work,laser,source,raw,suite));sys.exit()
 tests,counts=suite(raw)
 (work/'tests.lsrk').write_text(source+'\n'+tests)
 test=[laser,'test','tests.lsrk','--pilot-fuel','200000000']
@@ -111,9 +119,6 @@ wasm=[laser,'build','wasm.lsrk','--release','--lean','--target=wasm32',*[item fo
 wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',run(wasm,'wasm')).groups())
 print(run(['node',here/'wasm.js',str(total)],'node'))
 if mode=='k':sys.exit()
-if mode=="faults":
-    import faults
-    print(faults.refuse(work,laser,source,raw,suite));sys.exit()
 def digest(s):return hashlib.sha256(s).hexdigest()
 evidence=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'],host=platform.platform(),
     rust=run(['rustc','--version'],'rustc').strip(),compiler_sha256=digest(Path(laser).read_bytes()),

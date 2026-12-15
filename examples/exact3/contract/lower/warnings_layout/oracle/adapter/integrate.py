@@ -1,0 +1,71 @@
+from pathlib import Path
+import os,json,re,shutil,subprocess
+here=Path(__file__).resolve().parent
+
+def link(work,ref,src,w):
+    ffi=src.parent/'wl_ffi'
+    ffi.mkdir()
+    (ffi/'Cargo.toml').write_text('[package]\nname="wl-ffi"\nversion="0.1.0"\nedition="2024"\n[lib]\npath="layout.rs"\n')
+    (ffi/'build.rs').write_text('''fn main(){
+        println!("cargo:rustc-link-search=native={}",std::env::var("WL_LIB").unwrap());
+        println!("cargo:rustc-link-lib=static=layout");
+        println!("cargo:rerun-if-changed={}/liblayout.a",std::env::var("WL_LIB").unwrap());
+    }''')
+    shutil.copyfile(work/'abi/layout.rs',ffi/'layout.rs')
+    with (src.parent/'Cargo.toml').open('a') as f:f.write('\n[dependencies.wl-ffi]\npath="wl_ffi"\n')
+    lock=ref/'Cargo.lock'
+    s=lock.read_text()
+    i=s.index('dependencies = [',s.index('name = "contract-lower"'))+len('dependencies = [')
+    lock.write_text(s[:i]+'\n "wl-ffi",'+s[i:]+'\n[[package]]\nname = "wl-ffi"\nversion = "0.1.0"\n')
+    shutil.copyfile(here/'forward.rs',w/'forward.rs')
+    with (src/'warnings.rs').open('a') as f:f.write('\nmod forward;\n')
+    os.environ.update(WL_LIB=str(work),WL_INPUT=str(here.parent/'vectors.tsv'),RUST_TEST_THREADS='2')
+
+def replace(src,w):
+    threshold=re.search(r'const CL_WL_IMPLAUSIBLE: f64=([0-9.]+)',(here.parents[1]/'line_height.lsrk').read_text())[1]
+    modules=dict(line_height=['multiplier'],geometry=['unnamed'],fixed_beside=['fixed_beside'],
+                 width=['last','rows','text_px_width'],transform=['owners'],transform_drag=['check'],rows=['row_lookup'])
+    for name in list(modules)+['own_list','scroll_bound','container']:
+        orig=(w/(name+'.rs')).read_text()
+        assert '#[test]' not in orig
+        text=''.join('pub(super) use super::forward::'+item+';\n' for item in modules.get(name,[]))
+        if name=='line_height':text+='pub(crate) const IMPLAUSIBLE:f64='+threshold+';\n'
+        if name=='width':text+='pub(crate) use super::forward::horizontal_flex;\n'
+        for module,item,op in [('width','width_padding',2),('container','flex_on_block',3),('scroll_bound','scroll_grows',4)]:
+            if name==module:
+                text+='pub(super) fn '+item+'(v:&[super::Node],s:&[super::StyleDecl],o:&mut Vec<super::LowerError>){super::forward::view('+str(op)+',v,s,o)}\n'
+        (w/(name+'.rs')).write_text(text)
+
+def test(work,run,stage):
+    ref,src,w=stage()
+    link(work,ref,src,w)
+    replace(src,w)
+    results={}
+    cargo=['cargo','test','--offline','--locked','-p']
+    for name in ['contract-lower','exact-core-eval']:
+        trace=work/(name+'.trace')
+        trace.unlink(missing_ok=True)
+        os.environ['WL_TRACE']=str(trace)
+        cmd=cargo+[name]
+        if name=='contract-lower':cmd+=['--','--skip','warnings::forward::layout_abi']
+        log=run(cmd,name,ref)
+        counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
+        passed,failed,ignored=[sum(map(int,col)) for col in zip(*counts)]
+        assert passed and not failed and trace.stat().st_size>0
+        results[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,
+                         calls=trace.stat().st_size,ops=sorted(set(trace.read_bytes())))
+        print(name,results[name],flush=True)
+    del os.environ['WL_TRACE']
+    cmd=cargo+['contract-lower','--lib','--no-run','--message-format=json']
+    artifacts=run(cmd,'artifacts',ref)
+    binary,=[item['executable'] for item in map(json.loads,artifacts.splitlines()) if item.get('executable') and item['target']['name']=='contract_lower']
+    test=[binary,'--exact','warnings::forward::layout_abi']
+    assert '1 passed' in run(test,'adapter',ref)
+    ops=sorted(set(int(line.split('\t')[0]) for line in (here.parent/'vectors.tsv').read_text().splitlines()))
+    for op in ops:
+        p=subprocess.run(test,cwd=ref,env=dict(os.environ,WL_BYPASS=str(op)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        (work/f'bypass{op}.log').write_text(p.stdout)
+        assert p.returncode and 'assertion ' in p.stdout and '1 failed' in p.stdout,op
+    results['abi']=dict(command=' '.join(cmd)+' then --exact warnings::forward::layout_abi',bypass_refused=ops)
+    (work/'integration.json').write_text(json.dumps(results,indent=2)+'\n')
+    return results

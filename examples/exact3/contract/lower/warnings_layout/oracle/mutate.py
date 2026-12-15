@@ -8,7 +8,7 @@ os.environ.update(TMPDIR=str(work),WL_LOWER=str(src.parent))
 prefix='. "$LANE_ROOT/lane-env.sh" && ' if os.environ.get('LANE_ROOT') else ''
 targets={'tree':'1','access':'3','line_height':'1','width':'2','text_width':'7','container':'3',
          'fixed_beside':'5','scroll_bound':'4','geometry':'6','rows':'8','own_list':'8',
-         'transform':'11','transform_drag':'12','dispatch':'1'}
+         'transform':'11','transform_drag':'12','dispatch':'1 2 3 4 5 6 7 8 11 12 13 14 15','reads':'11'}
 for f in sys.argv[1:] or [p.stem for p in src.glob('*.lsrk')]:
     op=targets[f]
     path=work/(f+'.tsv')

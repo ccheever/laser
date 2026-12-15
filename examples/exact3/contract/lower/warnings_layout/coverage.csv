@@ -6,6 +6,6 @@ contract/lower/src/warnings/line_height.rs,39,src,complete,2,warnings_layout/lin
 contract/lower/src/warnings/own_list.rs,242,src,complete,1,warnings_layout/own_list.lsrk,K owns scoped receiver propagation over borrowed inference replies
 contract/lower/src/warnings/rows.rs,489,src,complete,1,warnings_layout/rows.lsrk,K owns table walks and key reads. Type and tag producers supply replies
 contract/lower/src/warnings/scroll_bound.rs,501,src,complete,2,warnings_layout/scroll_bound.lsrk,K owns wrapper and size decisions. Flex components are service replies
-contract/lower/src/warnings/transform.rs,662,src,untouched,0,,Interface only
-contract/lower/src/warnings/transform_drag.rs,402,src,untouched,0,,Interface only
+contract/lower/src/warnings/transform.rs,662,src,complete,1,warnings_layout/transform.lsrk warnings_layout/reads.lsrk,K owns lexical identities guard filtering and competition
+contract/lower/src/warnings/transform_drag.rs,402,src,complete,1,warnings_layout/transform_drag.lsrk,K owns path static property state and repairs over class and kernel replies
 contract/lower/src/warnings/width.rs,637,src,complete,2,warnings_layout/width.lsrk warnings_layout/text_width.lsrk warnings_layout/access.lsrk,K owns class and axis choices and both walks. Kernel dimensions and short forms are producer replies

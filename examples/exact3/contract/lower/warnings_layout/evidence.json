@@ -51,5 +51,13 @@
     "tests": "3-arm parity test tests.lsrk: 215/215 passed (Native -O3 == ASan/UBSan == Pilot) in 38604.28 ms",
     "wasm": "215 Wasm tests passed",
     "vectors": "aef559b46d123ba4c8587b3c393a30b1c8f540f86307cd12d9304fdbb9f8802a"
+  },
+  "checkpoint10": {
+    "command": "./check.sh build",
+    "approved": 1814,
+    "residual": 651,
+    "source": "9763ca406a360d8e3f8307b7fc1a4fa8ca7d36fa26cbb6da8aa84723d6d2bdad",
+    "focused": "./check.sh sample 11 12 14 15",
+    "passed": 23
   }
 }
