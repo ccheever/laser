@@ -997,3 +997,15 @@ pub fn test_pt_predicate_keys() -> bool:
 	nodes[12]=1
 	if pt_validate(nodes: nodes.as_slice(),limit: 1)!=6: return false
 	return pt_elapsed(start: 7,end: 5)==0 and pt_elapsed(start: 5,end: 7)==2
+
+@export_abi
+pub fn test_pt_stream_limits() -> bool:
+	var buf: FixedArray[u8,65538]=fixed_new()
+	if pt_line(buf: b"",edit saved: buf.as_mut_slice().tail_mut(2),used: 0)!=0xffffffffffffffff: return false
+	if pt_line(buf: b"",edit saved: buf.as_mut_slice(),used: 65538)!=0xffffffffffffffff: return false
+	if pt_line(buf: b"x",edit saved: buf.as_mut_slice(),used: 65537)!=((as_u64(65537)<<32)|1): return false
+	if buf[65537]!=0: return false
+	if pt_capsule(logic: 1,content: 1,expected_logic: 1,expected_content: 1,crashed: true,compare: true,start: 0,end: 3,limit: 2)!=2: return false
+	if pt_replay(tick: 1,end: 2,installed: 0,failed: false)!=1: return false
+	if pt_detail(has_input: false,has_state: true,input_bytes: 0,state_bytes: 0)!=2: return false
+	return pt_reload(adopt: 2,changed: true)==22
