@@ -1,4 +1,6 @@
 # Paths come from the caller. No Rust input is needed for the standalone K build.
+# Bare rustc consumers need native objects on Mach-O too.
+export CARGO_PROFILE_RELEASE_LTO=false
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"

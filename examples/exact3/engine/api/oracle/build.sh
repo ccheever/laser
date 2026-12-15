@@ -5,8 +5,18 @@ export TMPDIR="$s"
 linker="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/host: //p')/bin/gcc-ld/wasm-ld"
 export LASER_WASM_CC="${LASER_WASM_CC:-$(command -v clang)}"
 if [[ -x $linker ]]; then
-    ln -sf "$linker" "$s/wasm-ld"
-    ln -sf "$linker" "$s/wasm-ld-$("$LASER_WASM_CC" -dumpversion | cut -d. -f1)"
+    # Rustup's lld-wrapper locates rust-lld relative to argv[0]. Preserve
+    # the wrapper's original path even when clang looks up a versioned name.
+    python3 - "$linker" "$s/wasm-ld" "$s/wasm-ld-$("$LASER_WASM_CC" -dumpversion | cut -d. -f1)" <<'PYTHON'
+from pathlib import Path
+from shlex import quote
+import sys
+for name in sys.argv[2:]:
+    path=Path(name)
+    path.unlink(missing_ok=True)
+    path.write_text('#!/bin/sh\nexec '+quote(sys.argv[1])+' "$@"\n')
+    path.chmod(0o755)
+PYTHON
 fi
 export PATH="$s:$PATH"
 python3 oracle/rejections.py

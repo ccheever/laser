@@ -19,3 +19,75 @@ pub fn test_ea_small_list_stack() -> bool:
 	var b: FixedArray[u8,1]=fixed_new()
 	var d: FixedArray[u8,1]=fixed_new()
 	return ea_list_read(s: b"[[[13]],true]", edit ends: w.as_mut_slice(), edit bytes: b.as_mut_slice(), edit stack: d.as_mut_slice())==3 and b[0]==13
+
+pub fn test_ea_grid_at_limit() -> bool:
+	facets no_gc
+	var f=ea_continuous()
+	f.posture=1
+	if ea_validate_fold(f)!=0: return false
+	f.posture=2
+	if ea_validate_fold(f)!=5: return false
+	f.posture=0
+	f.rows=4
+	f.segment_count=4
+	if ea_validate_fold(f)!=0: return false
+	f.segment_count=3
+	if ea_validate_fold(f)!=9: return false
+	f.rows=5
+	f.segment_count=0
+	if ea_validate_fold(f)!=7: return false
+	f.rows=1
+	f.cols=5
+	return ea_validate_fold(f)==7
+
+pub fn test_ea_authority_sentinels() -> bool:
+	facets no_gc
+	var w: FixedArray[u64,7]=fixed_new()
+	if not ea_issue_words(session: 1, generation: 2, stamp: 3, ticket: 4, owner: 5, kind: EA_DURABLE, recovery: 1, edit dst: w.as_mut_slice()): return false
+	if ea_issue_words(session: 1, generation: 2, stamp: 3, ticket: 4, owner: 5, kind: EA_DURABLE, recovery: 2, edit dst: w.as_mut_slice()): return false
+	if ea_compare_step(session: 1, generation: 2, stamp: 3, asked: 1, candidate: 2, token: 3, done: 3, enabled: true)!=EA_ACCEPTED: return false
+	return ea_compare_step(session: 1, generation: 2, stamp: 3, asked: 1, candidate: 2, token: 3, done: 4, enabled: true)==EA_APP_REFUSED
+
+pub fn test_ea_post_schema() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,64]=fixed_new()
+	if ea_origin_detail(tag: 14, index: 0, detail: 0, app: b"", name: b"", edit dst: b.as_mut_slice())<=0: return false
+	if ea_origin_detail(tag: 15, index: 0, detail: 0, app: b"", name: b"", edit dst: b.as_mut_slice())!=-2: return false
+	return ea_fields_complete(schema: EA_FAILURE_SCHEMA, seen: 8) and not ea_fields_complete(schema: EA_FAILURE_SCHEMA, seen: 16)
+
+pub fn test_ea_short_hint_invalid() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,1]=fixed_new()
+	var w: FixedArray[u32,4]=fixed_new()
+	if ea_ignore_growing(b"[[0]}")!=-2: return false
+	if ea_ignore_growing(b"]")!=-2: return false
+	if ea_ignore_growing(b"[\x22")!=-2: return false
+	return not ea_box_read(s: b"[1,2,3,4}", edit words: w.as_mut_slice(), edit stack: b.as_mut_slice().take_mut(0))
+
+pub fn test_ea_unknown_field_numbers() -> bool:
+	facets no_gc, fuel
+	var key: FixedArray[u8,16]=fixed_new()
+	if ea_field_name(schema: EA_FAILURE_SCHEMA, field: 3, edit dst: key.as_mut_slice())!=4: return false
+	if ea_field_name(schema: EA_FAILURE_SCHEMA, field: 4, edit dst: key.as_mut_slice())!=-2: return false
+	if ea_field_name(schema: EA_TIME_SCHEMA, field: 1, edit dst: key.as_mut_slice())!=11: return false
+	if ea_field_name(schema: EA_TIME_SCHEMA, field: 2, edit dst: key.as_mut_slice())!=-2: return false
+	if ea_unquote(s: b"\x22a\x22 ", edit dst: key.as_mut_slice())!=-2: return false
+	if ea_unquote(s: b"\x22\x5cq\x22", edit dst: key.as_mut_slice())!=-2: return false
+	var r: FixedArray[u32,8]=fixed_new()
+	if ea_json_fields(schema: EA_BOX_SCHEMA, s: b"{\x22x\x22:1,\x22x\x22:2}", edit ranges: r.as_mut_slice()): return false
+	return r[0]==5 and r[1]==6
+
+pub fn test_ea_collection_loans() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,12]=fixed_new()
+	if not ca_init(edit h: h.as_mut_slice()): return false
+	let p=ca_pair(edit h: h.as_mut_slice(), a: 23, b: 45)
+	if p!=8: return false
+	let q=ca_copy(edit h: h.as_mut_slice(), p:, n: 2)
+	if q!=10 or h[10]!=23 or h[11]!=45: return false
+	if ca_copy(edit h: h.as_mut_slice(), p:, n: 1)!=0 or h[0]!=12 or h[1]!=CA_FULL: return false
+	if ca_reserve(edit h: h.as_mut_slice(), n: 1)!=0 or h[0]!=12 or h[1]!=CA_FULL: return false
+	h[0]=8
+	if ca_alloc(edit h: h.as_mut_slice(), n: 1)!=0 or h[0]!=8: return false
+	if not ca_utf8(b"plain") or not ca_utf8(b"\xc2\x80") or ca_utf8(b"abc\x80"): return false
+	return ca_require(condition: false, code: 7)==7 and ca_require(condition: true, code: 7)==0

@@ -7,6 +7,14 @@ scratch = Path(os.environ['EA_BUILD'])
 source = (scratch / 'api.lsrk').read_text()
 source += Path('oracle/replay.lsrk').read_text() + (scratch/'small.lsrk').read_text()
 mutants = [
+    ("A1 posture", "f.posture>1: return 5", "f.posture>2: return 5"),
+    ("A2 grid", "if grid>4: return 7", "if grid>5: return 7"),
+    ("A4 recovery", "if recovery>1 or", "if recovery>2 or"),
+    ("A5 step", "if done>3: return EA_APP_REFUSED", "if done>4: return EA_APP_REFUSED"),
+    ("A6 refusal", "if tag>14 or", "if tag>15 or"),
+    ("A9 mask", "seen<16 and", "seen<=16 and"),
+    ("A14 segments", "grid!=as_u32(f.segment_count)", "grid<as_u32(f.segment_count)"),
+    ("F3 fallback", "if end== -1: end=ea_ignore_growing(s)", "if end== -1: return false"),
     ("M4 reserved ack", "if ack.stamp==0 or ack.stamp!=", "if false or ack.stamp!="),
     ("M5 half clear", "let clear=r.width==0.0 and r.height==0.0", "let clear=r.width==0.0 or r.height==0.0"),
     ("M6 reserved generation", "if stamp==0 or stamp>=4294967295:", "if false or stamp>=4294967295:"),
