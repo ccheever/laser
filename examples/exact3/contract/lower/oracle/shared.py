@@ -1,6 +1,7 @@
 """Compile each shared service as a sibling of its consumer on both targets."""
 import hashlib
 import re
+import runpy
 import shutil
 from join import import_records, joined, library
 
@@ -33,6 +34,8 @@ def shared_checks(run, src, work, laser):
     for path in folder.glob('*.lsrk'):
         shutil.copyfile(path,work/path.name)
     stage_bindings(src,work)
+    params=runpy.run_path(str(src/'params/oracle/join.py'))['library']()
+    (work/'params.lsrk').write_text(import_records(params))
     results={}
     for path in sorted(folder.glob('*_test.lsrk')):
         text=path.read_text()

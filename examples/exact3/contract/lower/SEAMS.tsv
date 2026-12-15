@@ -13,7 +13,7 @@ Checked	object	contract/lower/src/expr.rs,contract/lower/src/origin.rs,contract/
 Lowerer binding publication	payload	contract/lower/src/atoms.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/shorthands.rs,contract/lower/src/type_tokens.rs	2850	published
 BindingsRow	payload	contract/lower/src/atoms.rs,contract/lower/src/collection.rs,contract/lower/src/decorations.rs,contract/lower/src/shorthands.rs,contract/lower/src/type_tokens.rs	2850	open
 Lowerer.theme and tuple values	storage	contract/lower/src/collection.rs,contract/lower/src/svg.rs,contract/lower/src/type_tokens.rs	2724	published
-LowerCx merged design and token sources	object	contract/lower/src/motion.rs,contract/lower/src/params.rs,contract/lower/src/var_tokens.rs	2562	open
+LowerCx merged design and token sources	object	contract/lower/src/motion.rs,contract/lower/src/params.rs,contract/lower/src/var_tokens.rs	2562	published
 Design	object	contract/lower/src/motion.rs,contract/lower/src/params.rs,contract/lower/src/var_tokens.rs	2562	open
 Folding	object	contract/lower/src/motion.rs,contract/lower/src/params.rs,contract/lower/src/var_tokens.rs	2562	open
 Lowerer.styles and class expansion	map	contract/lower/src/class.rs,contract/lower/src/collection.rs,contract/lower/src/params/rewrite.rs	2299	open

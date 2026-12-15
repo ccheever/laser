@@ -1073,3 +1073,29 @@ values with a walk of the arena. Emit the default first via
 `cl_theme_count`. Use the original kind and span for stack
 declarations. Pass the resulting ordered input to
 `cl_styles_theme_stacks`. Preserve the default as the output source.
+
+## Merged design and token sources on 335a4d45
+
+### params
+
+Import the staged `shared/design.lsrk` with the lower and Forma records
+listed in EXPORTS. Keep a `ClDesignState` in the same generation as
+the source, design, fold and cache arenas.
+
+* In `motion.rs` (506) lines 81–151 use `cl_design_note`, followed by
+  `cl_design_prepare` on the parsed and merged handles. The service
+  invokes `cl_motion_tokens_and_var_tokens`. Only phase 1 requests a
+  motion fold. Pass that result to `cl_design_motion`. In phase 2 use
+  `cl_design_reuse` for the variable fold. A failed parse, parameter
+  override or inline theme without an app cannot reuse a motion fold.
+* In `params.rs` (1,043) line 625 pass each prepared replacement params
+  table and synthetic dial reader token table to `cl_design_probe`.
+  Use the returned handle for that probe only. Keep the merged design
+  available for the next probe. The owner still supplies the Forma
+  table operations and check result.
+* In `var_tokens.rs` (1,013) lines 188 and 385–395 keep the noted
+  sources, look up `cl_design_cached` before building any names, and
+  use `cl_design_publish` on the output of the existing
+  `cl_var_tokens_tokens_from_parsed` path. When no reusable fold is
+  available, use lines 68–83 for the variable merge. A failed app
+  parse may still have package names. Preserve its parsed flag.

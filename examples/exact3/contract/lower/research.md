@@ -1385,3 +1385,16 @@ All 16 sibling and 143 frozen tests passed per target, along with
 21 contract probes and five capacity tests. Of 40 mutations 36
 failed the Wasm tests and three more failed the contract probes.
 The last writes the existing maximum when the counts are equal.
+
+### Merged design inputs on 335a4d45
+
+[The token cache](shared/design.lsrk) uses the frozen source and
+tokens records, the Forma owner's designs and foldings and the params
+group's fold-selection function. The snapshot before the merge of
+549c1a092f passed the 298-file build on both targets with 16,990 of
+26,531 sites approved. Eighteen sibling and 143 schema cases passed
+on each target, with 24 guard and six capacity checks and the three
+joined Wasm calls. The Wasm replay caught 39 of 40 mutations using
+the exact fold selector from params/tokens.lsrk. The full params
+module passed both target checks and its guard probe caught the last
+mutation. Three rows with 2,562 group lines still need owner calls.

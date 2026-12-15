@@ -144,3 +144,34 @@ Use a common intern pool for names, roles and values.
 
 Keep these arenas immutable after publication. `store.modes` gives the
 largest tuple count with a minimum of one. See [the consumer tests](shared/theme_test.lsrk).
+
+## Design inputs and token cache
+
+Stage [shared/design.lsrk](shared/design.lsrk) with lower's frozen
+`types.lsrk`, Forma's `types.lsrk` as `forma_types.lsrk`, and the
+params group's production library as `params.lsrk`. See
+[the staging code](oracle/shared.py). Import `ClNoted`, `ClTokens`,
+`FormaDesign` and `FormaFolding` from their owners when naming them.
+`ClDesignState` holds `generation: u64`, `source: ClNoted`, then
+`parsed, merged, fold, flags, phase: u32`. Lend only the same job's
+designs, folds and cache to the service.
+
+* `cl_design_note` takes IDs for design text, nonempty package list
+  and inline theme, with 4294967295 for each absence. In phase 0 use
+  `cl_design_prepare` with the parsed design and motion merge handles
+  and parameter presence. A missing parsed ID for present app text
+  records a parse failure. Skip the motion merge in that case.
+* Phase 1 requests a motion fold. An absent merged ID here means a
+  default design with parameters. Call `cl_design_motion` with the
+  admitted fold ID or an absent ID for refusal. In phase 2 ask
+  `cl_design_reuse` for the variable fold. On a miss use a separate
+  variable merge with the original inputs and inline theme rules.
+* Use `cl_design_publish` once with a present name table handle, even
+  for an empty table. Phase 3 exposes the cached `ClTokens` row via
+  `cl_design_cached`. Repeated completions fail.
+* `cl_design_probe` appends an independent Forma design for an override
+  probe. Supply present handles for the new params and token tables.
+  Other tables are shared read-only with the merged design.
+
+[The examples](shared/design_test.lsrk) cover absent, failed and
+successful inputs and a probe that preserves the original design.
