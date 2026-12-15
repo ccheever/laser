@@ -1,0 +1,88 @@
+// Owned decode and projection of a successful candidate into the Rust test
+// carrier. Only the error words are observable on rejection. No row, text
+// or bytecode loan into the original plan survives this call.
+@export_abi
+pub fn plan_semantics_redecode(data, surface: Slice[u8], edit scratch, edit counts, edit lengths: Slice[u32], edit result, edit rows: Slice[u64], edit raw: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if result.len<12 or counts.len!=PLAN_TABLE_COUNT: return PLAN_CAPACITY
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var labels: Arena[u8]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var payload: Arena[u8]=arena_new(0)
+	var program: Arena[u8]=arena_new(0)
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	let error=plan_redecode(data:, surface:, edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit labels:, edit text:, edit bytes: payload, edit code: program, edit scratch:)
+	if error.tag!=0:
+		result[0]=as_u64(error.table)
+		result[1]=as_u64(error.row)
+		result[2]=as_u64(error.field)
+		result[3]=error.x
+		result[4]=error.y
+		let cause=error.code
+		result[5]=as_u64(cause.tag)
+		result[6]=as_u64(cause.pc)
+		result[7]=as_u64(cause.name)
+		result[8]=as_u64(cause.value)
+		return error.tag
+	if cells.len>rows.len or spans.len!=lengths.len or tables.len!=counts.len: return PLAN_CAPACITY
+	for i in 0..<cells.len: rows[i]=cells.at(i)
+	for i in 0..<tables.len: counts[i]=tables.at(i).rows
+	for i in 0..<spans.len: lengths[i]=spans.at(i).len
+	let h=view.header
+	result[0]=h.kernel_schema_digest
+	result[1]=h.compiler_identity
+	result[2]=as_u64(h.router)
+	result[3]=as_u64(h.locale)
+	result[4]=as_u64(h.format)
+	result[5]=as_u64(h.snapshot_refresh)
+	result[6]=as_u64(h.app_id.len)
+	result[7]=as_u64(h.snapshot_entry.len)
+	result[8]=as_u64(h.surface.len)
+	result[9]=as_u64(payload.len)
+	result[10]=as_u64(program.len)
+	result[11]=as_u64(cells.len)
+	if as_u64(labels.len)+as_u64(payload.len)+as_u64(program.len)+as_u64(text.len)>as_u64(raw.len): return PLAN_CAPACITY
+	for i in 0..<labels.len: raw[i]=labels.at(i)
+	for i in 0..<payload.len: raw[labels.len+i]=payload.at(i)
+	let end=labels.len+payload.len
+	for i in 0..<program.len: raw[end+i]=program.at(i)
+	for i in 0..<text.len: raw[end+program.len+i]=text.at(i)
+	return PLAN_OK
+
+// The shared PlanHeader uses PLAN_NONE for absence. Rust can also construct
+// Some(MAX) before admission. Reserve its word using a present zero and then
+// restore the actual bits. K's ordinary reader determines refusal precedence.
+// The mask sits after magic, version, two digests and the prefixed app id.
+@export_abi
+pub fn plan_semantics_image(fields: Slice[u64], data, text, bytes, code: Slice[u8], structure: bool, edit values, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if fields.len!=10: return 0
+	var h: FixedArray[u64,6]=fixed_new()
+	for i in 0..<6: h[i]=fields[i]
+	var restore=false
+	for i in 0..<4:
+		if fields[i+6]!=0 and fields[i+2]==4294967295:
+			h[i+2]=0
+			restore=true
+	let n=plan_adapter_image(fields: h.as_slice(), data:, text:, bytes:, code:, structure:, edit values:, edit dst:)
+	if not restore or n==0 or n>dst.len: return n
+	var r=plan_sticky_new(plan_reader_new())
+	let app=plan_codec_text(edit r:, data: text, field: 0)
+	let key=plan_codec_text(edit r:, data: text, field: 0)
+	let surface=plan_codec_text(edit r:, data: text, field: 0)
+	if plan_sticky_failed(r): return 0
+	var at=as_u64(app.len)+29
+	for i in 0..<4:
+		if i==3:
+			if key.len!=0: at+=as_u64(key.len)+4
+			if surface.len!=0: at+=as_u64(surface.len)+4
+		if fields[i+6]==0: continue
+		if at+4>as_u64(n): return 0
+		if fields[i+2]==4294967295:
+			for j in 0..<4: dst[as_u32(at)+j]=255
+		at+=4
+	return n

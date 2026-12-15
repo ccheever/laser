@@ -3,17 +3,36 @@
 owner DashUnit:
 	gaps: Arena[u32]=arena_new(0)
 	total: u32=0
+	sound: bool=true
 	state: u32=0
+	staged: Arena[gp_Verb]=arena_new(0)
 	credit: u64=0
 	words: Arena[u64]=arena_new(0)
 	ready: u32=0
 
+	fn feed(src: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if state!=0: return false
+		if dash_append(src:,edit gaps:,edit total:,edit sound:): return true
+		state=4
+		return false
+
 	fn accept(src: Slice[u64]) -> u32:
 		facets no_gc, fuel
 		if state!=0: return 3
-		let status=dash_accept(src:,edit gaps:,edit total:)
+		state=4
+		if not dash_append(src:,edit gaps:,edit total:,edit sound:): return 3
+		let status=dash_decide(sound:,count: gaps.len,period: f32_from_bits(total))
 		state=status+1
 		return status
+
+	fn stage(q: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if state!=3: return false
+		if dash_stage(q:,edit staged:): return true
+		while staged.len>0:
+			staged.pop()
+		return false
 
 	fn cut(q: Slice[u64],edit trace: Slice[u64]) -> u32:
 		facets no_gc, fuel
@@ -21,15 +40,17 @@ owner DashUnit:
 		ready=0
 		while words.len>0:
 			words.pop()
-		let status=dash_cut(gaps:,total:,q:,edit trace:,edit result: words)
-		if status==0:
+		let status=dash_cut_from(gaps:,total:,q:,staged:,edit trace:,edit result: words)
+		while staged.len>0:
+			staged.pop()
+		if status==0 or status==DASH_CHUNKS:
 			credit=trace[0]
 			ready=1
 		return status
 
-	fn size() -> u32:
+	fn size() -> u64:
 		if ready==0: return 0
-		return words.len+2
+		return as_u64(words.len)+2
 
 	fn read(edit dst: Slice[u64]) -> bool:
 		facets no_gc, fuel
@@ -38,4 +59,22 @@ owner DashUnit:
 		ready=0
 		while words.len>0:
 			words.pop()
+		return true
+
+	// Read a range of the pending wire result. Consuming the last
+	// range closes the publication, as a full read would.
+	fn read_part(offset: u64,edit dst: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if ready==0 or dst.len==0: return false
+		let n=as_u64(words.len)+2
+		if offset>=n or as_u64(dst.len)>n-offset: return false
+		for i in 0..<dst.len:
+			let pos=offset+as_u64(i)
+			if pos==0: dst[i]=0
+			else if pos==1: dst[i]=credit
+			else: dst[i]=words.at(as_u32(pos-2))
+		if offset+as_u64(dst.len)==n:
+			ready=0
+			while words.len>0:
+				words.pop()
 		return true

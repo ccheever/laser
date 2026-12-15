@@ -1,4 +1,4 @@
-// The catalogue is a validated, relocatable JSON image produced by sc_compile.
+// The catalogue is a validated, relocatable JSON image produced by ce_catalogue.
 // Read the last occurrence of a member, like serde_json's object map.
 fn ce_field(db: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
 	if obj==0 or db[obj]!=123: return 0
@@ -76,7 +76,7 @@ fn ce_visit_image(db: Slice[u8], edit dst: Slice[u8]) -> i64:
 @export_abi
 fn ce_sides(src: Slice[u8], edit db: Slice[u8], edit refs: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if sc_compile(s:src,edit dst:db,edit refs:)==0: return -2
+	if not ce_catalogue(s:src,edit dst:db,edit refs:): return -2
 	return ce_visit_image(db:,edit dst:)
 
 // Host operation codes. Print, read environment, read catalogue, write output.

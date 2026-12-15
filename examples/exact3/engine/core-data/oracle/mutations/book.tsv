@@ -1,41 +1,13 @@
 file	line	class	was	became	result	seconds	source
-book.lsrk	9	1	live	true	refused	5	if live: return 1
-book.lsrk	11	1	<	<=	refused	2	if ticket>0 and ticket<next: return 2
-book.lsrk	11	1	ticket>0 and ticket<next	false	refused	1	if ticket>0 and ticket<next: return 2
-book.lsrk	11	1	and	or	refused	1	if ticket>0 and ticket<next: return 2
-book.lsrk	16	1	or	and	SURVIVED	1	if tag==2 or tag==3: return list
-book.lsrk	16	1	tag==2 or tag==3	true	refused	1	if tag==2 or tag==3: return list
-book.lsrk	21	1	or	and	SURVIVED	2	if tag==2 or tag==3: return list
-book.lsrk	21	1	==	!=	refused	2	if tag==2 or tag==3: return list
-book.lsrk	21	1	==	!=	refused	2	if tag==2 or tag==3: return list
-book.lsrk	22	1	==	!=	refused	1	return tag==7
-book.lsrk	26	1	==	!=	SURVIVED	1	return (tag==2 or tag==3) and changed
-book.lsrk	30	1	tag<2	false	refused	2	if tag<2: return true
-book.lsrk	31	1	tag<4	false	refused	3	if tag<4: return list
-book.lsrk	31	1	tag<4	true	refused	1	if tag<4: return list
-book.lsrk	32	1	false	true	refused	1	if tag<6: return false
-book.lsrk	39	1	not calls.fill(nc, 0)	false	refused	1	if not calls.fill(nc, 0): return false
-book.lsrk	40	1	not	(removed)	refused	2	if not http.fill(nh, 0): return false
-book.lsrk	40	1	not http.fill(nh, 0)	true	refused	1	if not http.fill(nh, 0): return false
-book.lsrk	40	1	not http.fill(nh, 0)	false	SURVIVED	1	if not http.fill(nh, 0): return false
-book.lsrk	41	1	not	(removed)	refused	1	if not released.fill(nc+nh, 0): return false
-book.lsrk	42	1	not cancelled.fill(nd, 0)	false	refused	1	if not cancelled.fill(nd, 0): return false
-book.lsrk	48	1	or	and	SURVIVED	1	if n>4294967295 or first>18446744073709551615-n: return false
-book.lsrk	48	1	n>4294967295 or first>18446744073709551615-n	false	SURVIVED	1	if n>4294967295 or first>18446744073709551615-n: return false
-book.lsrk	54	1	newest and sends>0	false	refused	1	if newest and sends>0: nd+=sends-1
-book.lsrk	63	1	<	<=	refused	0	for i in 0..<total:
-book.lsrk	70	1	and	or	refused	2	if i<early or (newest and i>=repeats and i+1<total):
-book.lsrk	70	1	i<early or (newest and i>=repeats and i+1<total)	true	refused	1	if i<early or (newest and i>=repeats and i+1<total):
-book.lsrk	70	1	<	<=	SURVIVED	2	if i<early or (newest and i>=repeats and i+1<total):
-book.lsrk	70	1	<	<=	refused	1	if i<early or (newest and i>=repeats and i+1<total):
-book.lsrk	72	1	>=	>	refused	1	if i>=repeats: at=early+(i-repeats)
-book.lsrk	72	1	i>=repeats	false	refused	2	if i>=repeats: at=early+(i-repeats)
-book.lsrk	80	1	or	and	SURVIVED	1	if slot.linked or projector==0 or initial==CD_NONE: return false
-book.lsrk	80	1	==	!=	refused	1	if slot.linked or projector==0 or initial==CD_NONE: return false
-book.lsrk	80	1	or	and	SURVIVED	1	if slot.linked or projector==0 or initial==CD_NONE: return false
-book.lsrk	80	1	==	!=	refused	1	if slot.linked or projector==0 or initial==CD_NONE: return false
-book.lsrk	90	1	not slot.linked or next==CD_NONE or slot.current==next	true	refused	1	if not slot.linked or next==CD_NONE or slot.current==next: return CD_NONE
-book.lsrk	99	1	dst.len<32	true	refused	1	if dst.len<32: return false
-book.lsrk	99	1	<	<=	refused	1	if dst.len<32: return false
-book.lsrk	103	1	i>=16	false	refused	1	if i>=16: word=b
-book.lsrk	110	1	and	or	refused	2	return enabled and cd_eq(a: source, b: b"exactAccount")
+book.lsrk	9	1	live	false	refused	1	if live: return 1
+book.lsrk	21	1	or	and	refused	1	if tag==2 or tag==3: return list
+book.lsrk	21	1	==	!=	refused	1	if tag==2 or tag==3: return list
+book.lsrk	21	1	tag==2 or tag==3	false	refused	2	if tag==2 or tag==3: return list
+book.lsrk	32	1	tag<6	true	refused	1	if tag<6: return false
+book.lsrk	38	1	>	>=	SURVIVED	1	if nc>4294967295-nh: return false
+book.lsrk	66	1	is_http	true	refused	1	if is_http:
+book.lsrk	70	1	or	and	refused	2	if i<early or (newest and i>=repeats and i+1<total):
+book.lsrk	75	1	true	false	refused	1	return true
+book.lsrk	84	1	rows.len>first	false	refused	1	while rows.len>first: rows.pop()
+book.lsrk	90	1	or	and	refused	3	if not slot.linked or next==CD_NONE or slot.current==next: return CD_NONE
+book.lsrk	99	1	dst.len<32	false	SURVIVED	1	if dst.len<32: return false

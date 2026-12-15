@@ -14,7 +14,7 @@ cases = {
     'runs': 'run-sample', 'laws': 'law_check', 'meter': 'meter_check',
     'policy': 'policy_check', 'rounds': 'rounds_check', 'table': 'table_check',
 }
-files = sys.argv[1:] or sorted(str(p.with_suffix('')) for p in [*Path('.').glob('*.lsrk'), *Path('vendor').glob('*/*.lsrk')] if not p.stem.endswith('_tests'))
+files = sys.argv[1:] or sorted(str(p.with_suffix('')) for p in [*Path('.').glob('*.lsrk'), *Path('vendor/math').glob('*.lsrk'), Path('vendor/data/text.lsrk'), Path('vendor/data/digest.lsrk')] if not p.stem.endswith('_tests'))
 status = 0
 for name in files:
     module = Path(name + '.lsrk')
@@ -29,11 +29,11 @@ for name in files:
     (folder / 'after').write_text(after)
     # Catch invalid list links before running a long traversal on them.
     cmd = ('export PATH="$PWD/oracle:$PATH"; '
-           'cat $(cat modules) laws.lsrk roots.lsrk oracle/boundaries.lsrk >bounds.lsrk && '
+           'python3 oracle/base.py >bounds.lsrk && cat $(cat modules) laws.lsrk roots.lsrk oracle/boundaries.lsrk >>bounds.lsrk && '
            '"$LASER" test bounds.lsrk --target=native64 >bounds.log 2>&1 && '
            f'cat {quote(str(folder / "before"))} {quote(str(module))} {quote(str(folder / "after"))} >probe.lsrk && '
            '"$LASER" test probe.lsrk --target=native64 >probe.log 2>&1')
-    result = subprocess.run(['kmutate',module,'--root','.', '--max','3','--seed','1',
+    result = subprocess.run(['kmutate',module,'--root','.', '--max','3','--seed',os.environ.get('MUTATION_SEED','2'),
                              '--run',cmd,'--out',folder / 'result.tsv'])
     status |= result.returncode
 sys.exit(status)

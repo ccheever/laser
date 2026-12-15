@@ -23,7 +23,7 @@ fn envelope(
     )
     .unwrap();
     assert_ne!(n, 0);
-    dst.truncate(n as usize);
+    dst.truncate(usize::try_from(n).unwrap());
     String::from_utf8(dst).unwrap()
 }
 

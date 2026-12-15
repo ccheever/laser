@@ -1,0 +1,3 @@
+// validate is selected by this caller, with the current world still lent.
+pub fn ps_check(validate: fn(u32, u32) -> u32, world, binding: u32) -> u32:
+	return validate(world, binding)

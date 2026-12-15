@@ -37,7 +37,7 @@ impl DevPreflightSession {
         usage(&self.st)
     }
     pub fn tools_schema() -> Value {
-        serde_json::from_slice(&lend(|dst| ffi::mcp_schema(dst).unwrap())).unwrap()
+        decode(&lend(|dst| ffi::mcp_schema(dst).unwrap()))
     }
     pub fn handle_line(&mut self, line: &str) -> Option<String> {
         self.frame(line.as_bytes(), false)
@@ -48,7 +48,7 @@ impl DevPreflightSession {
     fn completion(&mut self, op: u32, v: &Value) -> io::Result<Value> {
         let p = &self.policy;
         let mut limits = [0; 2];
-        let input = format!(" {v}");
+        let input = format!(" {}", encode(v));
         let action = ffi::mcp_workspace(op, input.as_bytes(), false, &mut limits).unwrap();
         let path = v[0].as_str();
         let read = match action {
@@ -73,14 +73,14 @@ impl DevPreflightSession {
         let paths = |input: Value, fallback: &str, fix: bool| -> Value {
             let mut answers: Vec<Option<String>> = Vec::new();
             loop {
-                let packet = format!(" {}", json!([input, fallback, answers]));
+                let packet = format!(" {}", encode(&json!([input, fallback, answers])));
                 let mut tag = 0;
                 let bytes = lend(|dst| {
                     let r = ffi::mcp_paths(packet.as_bytes(), fix, dst).unwrap();
                     tag = r >> 32;
                     r as u32
                 });
-                let value: Value = serde_json::from_slice(&bytes).unwrap();
+                let value: Value = decode(&bytes);
                 if tag == 0 {
                     return value;
                 }

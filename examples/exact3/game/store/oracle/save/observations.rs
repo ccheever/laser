@@ -24,6 +24,9 @@ pub fn trace() {
         }
     }
     for index in MANY {
+        let folded = Some(Fault::FoldRowWords);
+        let mut seeded = roots::<8>(index, folded);
+        record(index, folded, base(), seeded(base()));
         let mut hash = roots::<8>(index, None);
         let row = base();
         record(index, None, row, hash(row));

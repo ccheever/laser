@@ -1,7 +1,7 @@
 # exact-game-hosted
 
-Experimental Laser K port of game/hosted. Use the lane environment, set
-RUST_TREE to the Exact3 checkout and run `./check.sh`. The reference and
+Experimental Laser K port of game/hosted. Set
+`RUST_TREE` to the Exact3 checkout and run `./check.sh`. The reference and
 shipping game stay unchanged. See [coverage](coverage.csv) for the current
 implementation of this interface and [research](research.md) for evidence.
 
@@ -41,20 +41,25 @@ trap, whose charge is unknown.
 
 ## Running the checks
 
-Run from this directory with the pinned Laser, Lean checker, Cargo toolchain,
-Python 3 and kmutate on PATH. Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
-`K_PIN`, `EXACT3_PIN`, `RUSTUP_TOOLCHAIN`, `CARGO_TARGET_DIR` and `RUST_TREE`.
-The lane environment supplies these except for RUST_TREE, which the driver
-defaults to the lane's disposable Rust checkout. Cargo runs offline with
-the lockfile. The reference tree needs its vendored resources and fixtures.
-Output and disposable workspaces live in `$CARGO_TARGET_DIR/hosted`.
-On macOS the driver looks up the compatible SDK 26 receipt for Laser.
-Set `HOSTED_SDK` to override that selection.
+Run from this directory with the pinned Cargo toolchain, Python 3 and
+`kmutate` on PATH. The build uses `LASER` and `LASER_LEAN_CHECK`. The full
+check also uses `K_PIN`, `EXACT3_PIN`, `RUSTUP_TOOLCHAIN` and `RUST_TREE`.
+The reference checkout needs its vendored resources and fixtures. If
+`RUST_TREE` is unset, the full check and benchmark use `EXACT3_BASE`.
+Cargo runs offline with the lockfile. The K-only run needs neither tree.
+
+Set `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to keep the work in a chosen
+scratch area. Otherwise the script creates a temporary target and keeps
+the cache there. Output and disposable workspaces go under
+`$CARGO_TARGET_DIR/hosted`. The driver leaves the tracked files untouched.
+On macOS, `HOSTED_SDK` can select the SDK for Laser. In the absence of an
+override or SDKROOT, the driver checks the installed Command Line Tools
+receipt. Cargo retains its own SDK selection.
 
 | Command | Scope |
 |---|---|
-| `./check.sh` | Rebuild the joined program, run parity and Lean, regenerate Rust answers, compare native traces, run the original tests and mutations, then write [evidence.json](evidence.json). |
-| `./check.sh k` | Replay the committed compact vectors and private tests through optimized native code, sanitizer builds and Pilot. No Rust source is needed. |
+| `./check.sh` | Rebuild the joined program, run parity and Lean, regenerate Rust answers, compare native traces, run the original tests, bypass controls, generated inputs and mutations. The new evidence goes to the scratch directory. See the [recorded run](evidence.json). |
+| `./check.sh k` | Replay the committed compact vectors and private tests through optimized native code, sanitizer builds and Pilot. Verify with Lean and build the native library without Rust source. |
 | `./check.sh mutations` | Exercise the seven source files with kmutate and run the fixed behavior changes. |
 | `./check.sh bench` | Run the optimized timing-log workload and print samples. It uses a separate Cargo target. |
 
@@ -67,12 +72,21 @@ The original crate excludes wasm32 at its root.
 
 ## Boundaries and scope
 
-The seven implementation files contain 1,009 lines of K. Separate scaffolding
-comprises 1,498 lines of Rust in `oracle/adapter`, 431 lines of Rust harness
-and benchmark, 395 lines of K tests and 539 lines of Python and shell
+The seven implementation files contain 1,020 lines of K. Separate scaffolding
+comprises 1,565 lines of Rust in `oracle/adapter`, 1,133 lines of Rust harness
+and benchmark, 524 lines of K tests and 701 lines of Python and shell
 including the entry point. These counts exclude generated bindings, input
 data and 24 verbatim dependency files. None of that scaffolding earns port
 credit.
+
+The native tests call all 51 generated bindings. A second run interrupts
+each binding separately and requires the selected test to fail. The
+generated differential checks cover one million inputs per operation for
+saved objects, canonical values, hex pins, origin prefixes, save envelopes
+and bundle digests. Nonfinite numeric inputs to the record writer produce
+a refusal. NaN agreement is by class, with no successful numeric NaN
+output in this suite. Other float results use exact bits, including the
+sign of zero, or the original serialized bytes.
 
 The Rust ABI requires a real Session, an InputQueue, a borrowed VecDeque
 of typed timing samples, trait objects, a publication reader and a rendered

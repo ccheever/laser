@@ -38,6 +38,8 @@ pub fn clip_count(ids: Slice[u64]) -> u32:
 @export_abi
 pub fn clip_wake(edit queue: Slice[u64], append: bool, request, lease: u64) -> u32:
 	if queue.len<2: return 1
+	if queue[1]>as_u64(queue.len-2) or queue[0]>queue[1]: return 1
+	if ((queue[0]|queue[1])&1)!=0: return 1
 	if append:
 		let i=as_u32(queue[1])+2
 		if i>=queue.len or queue.len-i<2: return 1

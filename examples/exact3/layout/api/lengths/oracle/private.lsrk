@@ -40,9 +40,9 @@ pub fn test_la_lengths_bad_id() -> bool:
 	let v=la_host_length(tag: LA_LENGTH_VALUE_CALC, word: 1)
 	let basis=LaOptionalUnit(present: true, raw: 44)
 	let r=la_resolve_length(value: v, basis:, table:, rows: words.as_slice())
-	if r.ok or r.diagnostic!=8: return false
+	if r.ok or r.value.present or r.value.raw!=0 or r.diagnostic!=8: return false
 	let short=la_resolve_length(value: v, basis:, table: LaCalcTable(count: 2, compare: false), rows: words.as_slice().take(7))
-	if short.ok or short.diagnostic!=8: return false
+	if short.ok or short.value.present or short.value.raw!=0 or short.diagnostic!=8: return false
 	let upper=la_calc_table_upper_bound(rows: words.as_slice(), id: 2, largest: 10.0)
 	return upper.diagnostic==8
 
@@ -177,3 +177,29 @@ pub fn test_la_lengths_wide_rounding() -> bool:
 	let high=la_decimal_mul(a: LuWide(hi: LU_SIGN, lo: 0), b: 2, negative: true)
 	let carry=la_decimal_mul(a: LuWide(hi: 0x5555555555555555, lo: LU_SIGN), b: 3, negative: true)
 	return high.hi==LU_SIGN and high.lo==0 and carry.hi==LU_SIGN and carry.lo==0
+
+pub fn test_la_lengths_binary_limit() -> bool:
+	facets fuel
+	// An addition of two 64-node min programs is dimension-checked.
+	// One extra loan row must be rejected before looking at dimensions.
+	var program: FixedArray[u32, 1040]=fixed_new()
+	program[0]=517
+	program[8]=16130
+	program[520]=16130
+	for i in 66..<129:
+		program[i*8]=1
+	let limit=la_calc_validate(program.as_slice().take(1032))
+	let over=la_calc_validate(program.as_slice())
+	return limit.error==LA_CALC_TYPE and over.error==LA_CALC_BAD
+
+pub fn test_la_lengths_nan_operands() -> bool:
+	facets fuel
+	// Unlike direct fmin and fmax, the evaluator propagates either NaN.
+	let nan=f64_from_bits(0x7ff8000000000000)
+	for tag in 1..<3:
+		let left=la_calc_scalar(tag:, a: nan, b: 1.0)
+		let right=la_calc_scalar(tag:, a: 1.0, b: nan)
+		let both=la_calc_scalar(tag:, a: nan, b: nan)
+		if left==left or right==right or both==both: return false
+		if la_calc_scalar(tag:, a: 1.0, b: 1.0)!=1.0: return false
+	return true

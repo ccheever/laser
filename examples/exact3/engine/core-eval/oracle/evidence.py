@@ -38,7 +38,7 @@ report = dict(
         '1': dict(commands=[
             'laser verify ce.lsrk --target=native64 --lean',
             'laser build ce.lsrk --target=native64 --release --lean --emit-abi out --static-lib out/libce.a',
-            'laser build ce.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o ce.wasm',
+            'laser build ce.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o ce.wasm',
             'node oracle/wasm.js ce.wasm', 'source oracle/redirect.sh'],
             approved=approved, residual=sites-approved,
             redirect=dict(approved=redirect, residual=rd_sites-redirect, wasm=read('redirect-wasm.log').splitlines()[0], tests=len(read('redirect-tests.log').splitlines())),

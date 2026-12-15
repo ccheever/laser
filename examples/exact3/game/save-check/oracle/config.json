@@ -4,5 +4,11 @@
   "libs": [
     "exact-game-core"
   ],
-  "dependent": "exact-game-belfry"
+  "dependent": "exact-game-belfry",
+  "dependent_dir": "fixtures/belfry",
+  "entries": [
+    "gc_saves_head",
+    "gsc_check",
+    "gsc_message"
+  ]
 }

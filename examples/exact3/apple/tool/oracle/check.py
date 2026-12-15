@@ -8,6 +8,7 @@ import hashlib
 import shutil
 import plan
 import inventory
+from optimized import optimized
 from adapter import bypass, overlay
 from replay import SOURCES, assemble, inputs, replay
 import subprocess
@@ -49,24 +50,6 @@ def compare_generated():
     print("Generated differential", counts, flush=True)
     (tree / "apple/tool/examples/at_generated.rs").unlink()
     return dict(command=command, **counts)
-
-def optimized(name):
-    example = "at_" + name
-    shutil.copyfile(f"oracle/{name}.rs", tree / f"apple/tool/examples/{example}.rs")
-    args = ["cargo", "rustc", "--offline", "--locked", "-p", "exact-apple-tool",
-            "--example", example, "--message-format=json", "--", "-C", "opt-level=3",
-            "-C", "debug-assertions=no", "-C", "overflow-checks=no", "-L", f"native={work}",
-            "-l", "static=at"]
-    result = subprocess.run(args, cwd=tree, capture_output=True, text=True)
-    lines = [json.loads(line) for line in result.stdout.splitlines()]
-    errors = [line["message"]["rendered"] for line in lines if line["reason"] == "compiler-message"]
-    log = work / (name + "-build.log")
-    log.write_text(result.stderr + "\n".join(errors))
-    if result.returncode:
-        raise RuntimeError(log.read_text()[-3000:])
-    binary, = [line["executable"] for line in lines if line.get("executable")
-               and line["target"]["name"] == example]
-    return " ".join(args).replace(str(work), "$AT_WORK"), binary
 
 def compile_k(filename, *flags):
     args = [laser, "build", filename, "--release", "--lean", *flags]

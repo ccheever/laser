@@ -84,25 +84,36 @@ fn main() {
     let mut first = None;
     for i in 0..1_000_000 {
         let s = draw.document(i);
-        let reference = std::panic::catch_unwind(|| sides_visit(&s)).ok();
+        let reference = std::panic::catch_unwind(|| sides_visit(&s)).map_err(|payload| {
+            if let Some(text) = payload.downcast_ref::<String>() {
+                text.clone()
+            } else {
+                payload.downcast_ref::<&str>().unwrap().to_string()
+            }
+        });
         let capacity = laser::ce_build_capacity(s.len() as u64).unwrap() as usize;
         output.resize(capacity, 0);
         db.resize(capacity, 0);
         refs.resize(s.len() + 1, 0);
         let n = laser::ce_sides(&s, &mut db, &mut refs, &mut output);
         let actual = match n {
-            Ok(len) if len >= 0 => Some(&output[..len as usize]),
-            Ok(_) => None,
+            Ok(len) if len >= 0 => Ok(&output[..len as usize]),
+            Ok(_) => {
+                let mut message = vec![0; s.len() + 256];
+                let cursor = laser::ce_build_next(8, false).unwrap();
+                let n = laser::ce_build_failure(cursor, b"", &output, &mut message).unwrap();
+                Err(String::from_utf8(message[..n as usize].to_vec()).unwrap())
+            }
             Err(e) => {
                 eprintln!("K trap at {i} on {s:?}: {e:?}");
                 std::process::exit(1)
             }
         };
-        if reference.as_deref().map(str::as_bytes) != actual {
+        if reference.as_deref().map(str::as_bytes) != actual.as_ref().map(|bytes| *bytes) {
             first = Some(format!("case {i} bytes {s:?}\nRust {reference:?}\nK {actual:?}"));
             break;
         }
-        counts[usize::from(actual.is_some())] += 1;
+        counts[usize::from(actual.is_ok())] += 1;
     }
     std::panic::set_hook(saved);
     assert!(first.is_none(), "{}", first.unwrap_or_default());

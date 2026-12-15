@@ -1,7 +1,8 @@
 # GPU manifest audit response
 
-The audit covered 310118ca. These changes follow the merged porting
-instructions at 4c2a6677. The new runs were on Linux x86-64. The exact
+The first two reviews covered 310118ca and ff3c572c. The follow-up
+also addresses the coordinator's narrow verify.rs check. The new
+runs were on Linux x86-64. The exact
 tool pins, hashes and counts are in evidence.json.
 
 ## 1. Unterminated SPIR-V import
@@ -102,8 +103,10 @@ exercises construction, encoding, decoding and field corruption.
 Rust retains the original public types and allocation of their values,
 borrows names with from_utf8 at K-selected ranges, constructs MetalStage
 from K indices and invokes user closures for K-requested slots. These
-operations adapt Rust references and callbacks. The adapter owns no
-manifest parser, layout, seal, stage search or callback order.
+operations adapt Rust references and callbacks. For values above the
+arena threshold Rust iterates the borrowed objects, calls K's stage,
+location and name predicates, and copies the reflection key into new
+Metal values. K controls digest traversal, field widths and hashing.
 
 ## 6. Evidence and limits
 
@@ -111,8 +114,13 @@ Op 11 now has direct true cases for capabilities 9, 4433 and 4434 and
 malformed count cases. The native bridge caps output growth, rejects
 oversized inputs before allocating output and propagates binding errors
 as Results. All slices, including the expanded arena, must fit below
-u32::MAX. Infallible Rust APIs still unwrap bridge failures. No parity
-claim covers larger objects, process allocation failure or traps.
+u32::MAX. Fallible typed calls check arena size before allocation.
+The single-loan codec and verification paths still have a size limit.
+Streaming now handles hashes, checksum, F16 scans, typed digests,
+large projection queries and construction. Size callbacks use bounded
+groups. See oracle/chunks.rs for comparisons around the split points.
+Infallible APIs assume each bounded call succeeds. No parity claim
+covers larger whole manifests, process allocation failure or traps.
 The check exercises short-loan returns. A separate Linux probe passed
 read-only anonymous mappings of lengths 2^32-1 and 2^32 to the raw
 decode bridge. Both returned the portable slice limit error before
@@ -127,11 +135,75 @@ count comes from the successful driver log. The independent reviewer's
 full exploratory corpus was unavailable here. Its reported failures
 and edits are covered by local regressions.
 
-## Local result
+## 7. Pinned Debug escapes
 
-[observed] The Linux x86-64 run passed 332 three-arm tests, 1,780
-unsplit vectors per native, forced sanitizer and Wasm target, 105
-mutations, 23 manifest tests including 691 corruptions, and 11 unit
-plus 5 integration tests in bake. Lean approved 761 of 1,281 sites
-on each target. The 13 coverage rows account for 2,619 newline bytes
-and claim rung 3. Independent confirmation remains with the coordinator.
+The old literal failed 19 new comparisons against rustc 1.100.1,
+including the reviewer's U+0558 and U+3164 cases. I regenerated
+GM_ESCAPES in quote.lsrk using oracle/printable.rs under the pin. The
+check compares the full literal and then compares K and Rust outputs
+for every Unicode scalar through both entry-map and library messages.
+The verify.rs row includes quote.lsrk and library.lsrk.
+
+## 8. Reproduction and evidence
+
+The earlier check stopped at the table comparison, and using a guessed
+release/deps path missed the pinned Cargo artifacts. oracle/link.py
+now takes library paths from each Cargo JSON stream, including the
+Pilot and benchmark builds. The check enforces the Rust toolchain file
+and records the actual rustc version, K_PIN, Exact3 pin, host, corpus
+and joined-source hashes. I merged origin/port/exact3 and reran on
+the compiler from update 3. A standalone archive built without a Rust
+tree. I did not run macOS locally.
+
+## 9. Missed mutations and narrow follow-up
+
+Each archived mutant is linked with runner.rs. It runs compare.rs,
+scale.rs, typed.rs and exported K boundary probes. An unchanged archive
+also has to pass the same runner. The three round-two mutations and two
+additional Metal mutations are in oracle/mutations.tsv.
+
+- n-escape-last-range reaches the final range in both quoted messages.
+- n-stack-heap-256 and n-heap-loan exercise 255, 256 and 257 names,
+  exact and short buffers, and a duplicate at the end.
+- m-sizes-self-field asks for slot 30 before the sizes buffer is bound.
+  Rust requires the unbound-buffer diagnostic.
+- m-maxima-slot-254 uses a buffer limit of 255 and resealed records
+  with the maximum correctly recorded as 254 and incorrectly as 30.
+
+The additional kmutate campaign sampled every file in order. See
+mutation-survivors.tsv for the regression or equivalence reasoning
+per survivor. Timeouts are separate from refusals. The integration
+control disables all generated gm_ bindings, requires test failures,
+then restores the bridge and runs the manifest and dependent suites.
+There is no serde codec in the adapter. oracle/generated.rs compares
+values and error text on seven seeded million-input runs.
+
+## 10. Timing
+
+The older 46% difference was one measurement. The reviewer's two
+runs and the new three pairs in research.md show substantial variation.
+The benchmark still includes conversion and host allocation. No
+fixed slowdown or peak-memory improvement is claimed.
+
+## Current result
+
+The Linux x86-64 run used Laser 2f0700f0c59dbe568fb89bcc0548a577065dcede and
+rustc 1.100.1 (20ddd0171 2026-11-25). Exact3 was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+All 13 rows reached rung 3, covering 9 source files (1,809 lines)
+and 4 replayed test files (810 lines), 2,619 lines total.
+No partial files and no rung 4 claim.
+
+- Lean approved 810/1,342 sites for native64 and
+  810/1,342 for wasm32. Residual checks stay enabled.
+- 1,915 vectors matched on native, forced ASan/UBSan and Wasm.
+  All 344 three-arm tests passed, including 1,914 replay frames and
+  123 SHA checkpoints. Pilot also passed the unsplit million-byte case.
+- Both diagnostics matched over 1,112,064 Unicode scalars each.
+  All 7,000,000 generated comparisons, 87 chunk comparisons
+  and 12 scale cases passed.
+- The check rejected 110 named mutations, including the five new
+  audit regressions. All 5 private bridge tests passed.
+- Skipping 11 generated K bindings caused 23 test failures.
+  Stock and restored K-backed runs passed 23 manifest tests each
+  including 691 refused corruptions. The bake dependent passed
+  11 unit and 5 integration tests.

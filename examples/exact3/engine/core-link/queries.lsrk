@@ -1,0 +1,63 @@
+// The bytecode group owns word domains, including branches and aliases.
+// An open domain can always denote an external link.
+fn cl_hrefs(p: Slice[u32], text, pool: Slice[u8], edit w: Slice[u32], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var at=p[5]
+	while at<p[6]:
+		let b=at
+		at+=5
+		if p[b]!=0 or p[b+1]!=14: continue
+		if not cp_word_domain(p:, text:, pool:, b:, policy: 0, edit w:, edit dst:): return true
+		let n=as_u32(dst[0])
+		for j in 0..<n:
+			let s=p[0]+2*as_u32(dst[j+1])
+			let len=p[s+1]
+			if len==0: continue
+			if text[p[s]]!=47 or (len>1 and text[p[s]+1]==47): return true
+	return false
+
+// Low byte is the command mask. Bits 8 and 9 select dialogs and external
+// links. Bits 10..11 select the clipboard link. Bits 12..13 report the
+// need for manifest IO and an invalid arity among all calls.
+@export_abi
+pub fn cl_queries(p: Slice[u32], text, pool: Slice[u8], edit w: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if not cp_bytecode_valid(p:, text:, pool:): return CP_BC_NONE
+	if not cp_bytecode_refs(p:, text:, pool:, op: 24, flags: 0): return CP_BC_NONE
+	if w.len<p.len or dst.len<p.len or not cp_bytecode_room(p:, size: pool.len, capacity: dst.len): return CP_BC_NONE-1
+	dst[0]=0
+	var result: u32=0
+	if cp_clipboard_writer_required(p:, text:, pool:, packages: true, edit w:, edit dst:): result=4096
+	if cl_hrefs(p:, text:, pool:, edit w:, edit dst:): result=result|512
+	if cp_needs_dialogs(p:, text:, pool:, edit w:, edit dst:): result=result|256
+	var row=p[21]
+	while row<p[22]:
+		if cp_clipboard_module(p:, text:, row:): result=result|2048
+		row+=7
+	var at=p[26]
+	var ins=cp_bytecode_empty()
+	while at<p[27]:
+		let expr=cp_bytecode_read(p:, pool:, expr: at)
+		at+=2
+		let body=pool.tail(p[expr]).take(p[expr+1])
+		var pc: u32=0
+		while pc<body.len:
+			pc=cp_bytecode_step(code: body, pc:, edit ins:)
+			if pc==CE_BAD: return CP_BC_NONE
+			if ins.op!=35: continue
+			let s=p[0]+2*ins.string_id
+			let name=text.tail(p[s]).take(p[s+1])
+			result=result|cl_command(name:,argc: ins.second)
+			if cp_bytecode_command(name:, argc: ins.second,kind: 2): result=result|256
+			if ins.second!=1:
+				if (result&4096)!=0 and cp_clipboard_command(p:,text:, name:,packages: true): result=result|8192
+			else:
+				if (result&2048)==0 and cp_clipboard_command(p:,text:,name:,packages: false): result=result|1024
+	return result
+
+@export_abi
+pub fn cl_manifest(flags: u32, manifest: Slice[u8]) -> u32:
+	facets fuel
+	if (flags&4096)==0: return 0
+	if (flags&8192)!=0: return 2
+	return cl_grant(manifest)

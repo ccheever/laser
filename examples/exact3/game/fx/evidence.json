@@ -21,9 +21,9 @@
       "./limited_test limited"
     ],
     "owner_build": "built store owner FxStore in store",
-    "approved": 1162,
-    "residual": 479,
-    "source_sha256": "0cd8525bdcb2a9769e111a6cbd3317d8ed0662c8fafcbaa51edf942a7018cfaa",
+    "approved": 1168,
+    "residual": 487,
+    "source_sha256": "914ec7fcc9fd19bb36729186fdcc8043089f9c56930d00e544344ce3c07ca47f",
     "limited_build": "built limited owner FxStore in limited",
     "owner_probes": 2
   },
@@ -39,7 +39,7 @@
       "node $FX/oracle/reading.mjs",
       "$LASER test test.lsrk --json",
       "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm --wasm-ld-arg -zstack-size=1048576",
-      "node $FX/oracle/mutate.mjs test_fx_div test_fx_density test_fx_motion test_fx_draw test_fx_compact test_fx_content test_fx_history test_fx_particle test_fx_builders test_fx_records test_fx_admission test_fx_limits test_fx_reading test_fx_shaders test_fx_order_ties test_fx_word_endpoints test_fx_fractional_period test_fx_birth_transform test_fx_raw_history_commands test_fx_shader_limits test_fx_shader_short test_fx_shader_missing test_fx_history_edges test_fx_generation_edits test_fx_look_buffers test_fx_style_edits test_fx_cache test_fx_region_protocol test_fx_region_limits",
+      "node $FX/oracle/mutate.mjs test_fx_div test_fx_density test_fx_motion test_fx_draw test_fx_compact test_fx_content test_fx_history test_fx_particle test_fx_builders test_fx_records test_fx_admission test_fx_limits test_fx_reading test_fx_shaders test_fx_order_ties test_fx_word_endpoints test_fx_fractional_period test_fx_birth_transform test_fx_raw_history_commands test_fx_shader_limits test_fx_shader_short test_fx_shader_missing test_fx_history_edges test_fx_history_sources test_fx_generation_edits test_fx_look_buffers test_fx_style_edits test_fx_cache test_fx_region_protocol test_fx_region_limits test_fx_region_span test_fx_wide_trails",
       "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm --wasm-ld-arg -zstack-size=1048576",
       "node $FX/oracle/mutate.mjs fx_mut0_test_fx_div fx_mut1_test_fx_draw fx_mut2_test_fx_draw fx_mut3_test_fx_draw fx_mut4_test_fx_draw fx_mut5_test_fx_draw fx_mut6_test_fx_density fx_mut7_test_fx_draw fx_mut8_test_fx_draw fx_mut9_test_fx_draw fx_mut10_test_fx_motion fx_mut11_test_fx_motion fx_mut12_test_fx_motion fx_mut13_test_fx_motion fx_mut14_test_fx_draw fx_mut15_test_fx_draw fx_mut16_test_fx_draw fx_mut17_test_fx_draw fx_mut18_test_fx_draw fx_mut19_test_fx_draw fx_mut20_test_fx_draw fx_mut21_test_fx_draw fx_mut22_test_fx_compact fx_mut23_test_fx_compact",
       "$LASER build mut.lsrk --lean --release --target=wasm32 -o mut.wasm --wasm-ld-arg -zstack-size=1048576",
@@ -61,18 +61,22 @@
       "motion": "1969bbd19637b2b5313416be0832037bc21baff2e6979016f997464847e261bb",
       "draw": "81e2e2251e072cb52e9c632affc999a54f6c1ee141d6523de217b225e2e09a1f",
       "compact": "b243791c2157fbfcef8b8718bd09ccc3d95ffbe319d3e188d3e17743839b924f",
-      "content": "3d24f98822cbecf904c355399f0c23f1b26594e190f85d6ba87baceb36c7dbbc",
+      "content": "625e7e0cbaa563bc3f0937ea72e0fc31f1fe41d7212d69af639f6be9fc70c8bd",
       "history": "84054d717b283b482cecead1e00f3fac2e07ba98a1aac9b6f95116a00112a99f",
-      "particle": "1d7da36afb1949cdd6e1009e11e14f2ea50ac5de54132282b716bd80402317c3",
+      "wide": "c03c4e8323ed88bf32c19a3160326b1d01758dbdfc437e766e571e6612361f9d",
+      "regions": "645dada678b97976b9b0f2489f7344fe3ca05675fd4fd927700c8afd5b06984e",
+      "particle": "7ac4df80f5da54f5a4dd9ea47f8c05aa055b7d0ffe36c144556aa3c5d09f96bd",
       "boundary": "e598155b21a7b358757bbb8f0d45561bff17e80b80e413fc6a0baa33df14bf4e",
       "admission": "b1e2f1da55c49ae8c05128f0e14d7fb8d1c3686effa0f267fe67eec126f67c6e"
     },
     "motion": 180,
     "draw": 96,
     "compact": 8,
-    "content": 2128,
+    "content": 2276,
     "history": 104,
-    "particle": 78,
+    "wide": 48,
+    "regions": 5,
+    "particle": 80,
     "boundary": 1,
     "admission": 1,
     "definition_bytes": 7565,
@@ -87,7 +91,7 @@
       "000000007e0789a8",
       "0000000007732de1"
     ],
-    "tests": 29,
+    "tests": 32,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -117,12 +121,15 @@
       "test_fx_shader_short",
       "test_fx_shader_missing",
       "test_fx_history_edges",
+      "test_fx_history_sources",
       "test_fx_generation_edits",
       "test_fx_look_buffers",
       "test_fx_style_edits",
       "test_fx_cache",
       "test_fx_region_protocol",
-      "test_fx_region_limits"
+      "test_fx_region_limits",
+      "test_fx_region_span",
+      "test_fx_wide_trails"
     ],
     "rejected": [
       "let a=hi>>",
@@ -171,7 +178,7 @@
       "if not gm_finite(fx_reach",
       "if old>horizon: horizon=old",
       "horizon=a.tick",
-      ">as_u64(h[1]): h[31]=0",
+      ">fx_lifetime(h): h[31]=0",
       "if before.tick!=tick or (before.flags&2)==0: return true",
       "if sampled: flags=5",
       "if broke: fill.flags=flags|2",
@@ -263,6 +270,7 @@
       "cargo test --offline --locked --no-fail-fast -p exact-game-fx --target-dir $TMPDIR/cargo -- --include-ignored",
       "$TMPDIR/cargo/debug/examples/reading",
       "python3 $FX/oracle/example.py $TMPDIR/cargo/debug/examples",
+      "cargo run --offline --locked -p exact-game-fx --target-dir $TMPDIR/cargo --example fx_limits -- $FX/oracle/vectors/wide.bin $FX/oracle/vectors/regions.bin",
       "cargo test --offline --locked --no-fail-fast -p exact-game-lantern-field --target-dir $TMPDIR/cargo -- --include-ignored",
       "cargo test --offline --locked --no-fail-fast -p exact-game-fx --target-dir $TMPDIR/cargo --test minified --test packing --test particles --test frames -- --include-ignored"
     ],
@@ -384,8 +392,8 @@
     "examples": {
       "reading": [
         "digest 89cfa4cc9ce34682",
-        "native 2880 7675.599 us/frame 184320 bytes/frame",
-        "native 16384 49726.725 us/frame 1048576 bytes/frame"
+        "native 2880 2707.699 us/frame 184320 bytes/frame",
+        "native 16384 14824.025 us/frame 1048576 bytes/frame"
       ],
       "reading_wasm_host": [
         "89cfa4cc9ce34682",
@@ -395,34 +403,38 @@
         "0000000007732de1"
       ]
     },
+    "direct_boundaries": {
+      "trail": 48,
+      "regions": 5
+    },
     "lantern-field": {
       "passed": 27,
       "ignored": 0
     },
     "bypass": {
       "bindings": {
-        "abi": 151,
+        "abi": 154,
         "store": 5
       },
       "failed": [
         "empty_frames_name_the_missing_frame",
-        "constant_regions_keep_the_payload_size_and_runtime_meaning",
         "frame_runs_visit_each_frame_once_at_one_and_eight_frames",
         "seeded_duplicate_resolution_is_refused - should panic",
+        "constant_regions_keep_the_payload_size_and_runtime_meaning",
         "seeded_empty_frames_with_atlas_remedy_is_refused - should panic",
         "compaction_preserves_separate_operator_and_word_tokens",
+        "entry_changes_preserve_the_neighbours_in_shared_records",
         "ring_payload_has_one_base_and_tick_tagged_valid_slots",
         "trail_declaration_and_points_use_the_same_record_packing",
-        "entry_changes_preserve_the_neighbours_in_shared_records",
-        "law15_density_belongs_to_birth_and_extent_moves_only_origins",
-        "law5_reach_contains_every_shape_at_two_extents",
-        "reach_contains_motion_at_the_series_boundary",
-        "seeded_shortened_life_reach_at_the_series_boundary_is_refused - should panic",
-        "velocity_uses_the_same_pose_scale_as_position",
         "law4_named_moments_follow_wide_integer_births",
+        "seeded_velocity_without_pose_scale_is_refused - should panic",
+        "law15_density_belongs_to_birth_and_extent_moves_only_origins",
+        "reach_contains_motion_at_the_series_boundary",
+        "law5_reach_contains_every_shape_at_two_extents",
         "particle_bits_have_one_architecture_pin",
         "reach_is_the_drag_free_envelope_even_under_heavy_drag",
-        "seeded_velocity_without_pose_scale_is_refused - should panic"
+        "velocity_uses_the_same_pose_scale_as_position",
+        "seeded_shortened_life_reach_at_the_series_boundary_is_refused - should panic"
       ]
     }
   }

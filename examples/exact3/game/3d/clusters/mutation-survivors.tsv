@@ -1,0 +1,8 @@
+file	line	was	became	reason
+illuminance.lsrk	11	<	<=	At t equal to either signed zero the cubic returns positive zero just like the clamp.
+illuminance.lsrk	12	>	>=	At t equal to one the cubic evaluates exactly to 1*1*(3-2) and the clamp returns one.
+illuminance.lsrk	48	>	>=	The changed branch assigns floor2 to a value already bitwise equal to the positive floor2.
+projection.lsrk	52	>	>=	The far boundary is the positive maximum of 1000 and twice near. Equality assigns the same 1000 bits.
+projection.lsrk	141	!=	==	The four iterations enumerate two edges times two depths. Swapping depths within each edge leaves the minimum and maximum tiles unchanged.
+projection.lsrk	173	<	<=	Equal finite operands differ only for signed zero. The minimum is used for squared deltas and sign-insensitive clamping, so the only possible changed zero sign vanishes in the square or the zero-distance branch.
+grid.lsrk	178	n<old	true	Nonresident bounds are empty. New banks start at zero and every removal resets all six words. Visiting an empty previous box changes no masks, work counts or commands.

@@ -123,7 +123,11 @@ impl Lowerer<'_> {
                 .as_deref()
                 .filter(|_| self.format.is_none()),
         );
-        let mut result = vec![0; 8192 * ends.len()];
+        let mut result = vec![
+            0;
+            crate::locales_projection::format_capacity(ends.len())
+                .expect("format batch exceeds ABI byte count")
+        ];
         let mut offsets = vec![0; ends.len()];
         let op = cl_ffi::cl_strings_push_format_locale(
             self.format_state(),

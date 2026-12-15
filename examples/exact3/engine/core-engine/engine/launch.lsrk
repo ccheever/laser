@@ -48,3 +48,36 @@ fn ce_take_kept(data, present: bool, edit dirty: Slice[u8]) -> u32:
 	if not data or not present or dirty[0]==0: return 0
 	dirty[0]=0
 	return 1
+
+// Continue a canonical open. The first request comes from ce_open (2,
+// 4 or 5). Only handler lookup, navigation, boot and projection return a
+// condition. Never publish a session before projection. A refused projection
+// hands off the unpublished layout before the refusal enters the journal.
+@export_abi
+fn ce_launch_next(start, prior: u32, routes, rooted, success: bool) -> u32:
+	if prior==0:
+		if start==5: return 1
+		if start!=2 and start!=4: return 0
+		if routes and rooted: return 8
+		return 7
+	if prior==1:
+		if success: return 2
+		return 3
+	if prior==2 or prior==3: return 4
+	if prior==4:
+		if success: return 6
+		return 5
+	if prior==7 or prior==8:
+		if success: return 10
+		return 9
+	if prior==10:
+		if success: return 13
+		return 11
+	if prior==11: return 12
+	if prior==13:
+		if routes: return 14
+		return 15
+	if prior==14: return 15
+	if prior==15: return 16
+	if prior==16: return 17
+	return 0

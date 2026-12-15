@@ -1,0 +1,52 @@
+// The same bad operations are run once per implementation. The holder
+// exposes the projection to the original seed and work methods.
+#![allow(dead_code, unused_imports)]
+use exact_game_core::Tick;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
+#[cfg(adapter)]
+mod gc { include!(env!("LOOKS_ABI")); }
+mod publish;
+mod observer;
+use observer::{Event, Observer};
+
+#[derive(Default)]
+struct Looks(Option<publish::Rows>);
+impl Looks {
+    fn publication_rows(&self) -> Option<&publish::Rows> { self.0.as_ref() }
+}
+
+fn message(f:impl FnOnce())->String {
+    let value=catch_unwind(AssertUnwindSafe(f)).expect_err("expected a refusal");
+    if let Some(s)=value.downcast_ref::<String>() { return s.clone(); }
+    value.downcast_ref::<&str>().unwrap().to_string()
+}
+
+fn main() {
+    std::panic::set_hook(Box::new(|_|{}));
+    let empty=Looks::default();
+    println!("{:?} {}",empty.publication_name_work(),
+        message(|| empty.seed_publication_name_work([1,2])));
+    for fault in 0..4 {
+        let mut view=Looks(Some(Default::default()));
+        let names=&mut view.0.as_mut().unwrap().names;
+        names.insert("a",7);
+        names.insert("b",8);
+        if fault==3 { names.seed_withdrawal_rebuild(); }
+        let max=u64::MAX;
+        view.seed_publication_name_work([[max-1,max],[0,max],[0,max],[0,max-1]][fault]);
+        let names=&mut view.0.as_mut().unwrap().names;
+        let error=message(|| {
+            if fault<2 {names.insert("0",6);} else {names.remove("a");}
+        });
+        let counts=view.publication_name_work();
+        view.seed_publication_name_work([0,0]);
+        let names=&view.0.as_ref().unwrap().names;
+        println!("{error} {counts:?} {:?} {:?} {:?}",names.get("0"),names.get("a"),names.get("b"));
+    }
+    let mut observer=Observer::default();
+    observer.since(None,0);
+    println!("{}",message(|| observer.event(Event::Restored(Tick(0)))));
+    for _ in 0..3 { observer.event(Event::Clear(0)); }
+    println!("{}",message(|| observer.event(Event::Clear(0))));
+}

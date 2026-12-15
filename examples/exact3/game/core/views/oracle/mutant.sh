@@ -1,0 +1,30 @@
+# kmutate sets cwd to a copy of the entire group. Only the sibling
+# providers in PRELUDE are shared with the original build.
+set -euo pipefail
+d=$(mktemp -d "$CARGO_TARGET_DIR/vtest.XXXXXXXX")
+trap 'rm -rf "$d"' EXIT
+op=${MUTANT%.lsrk}
+case "$op" in
+    lens|pixels|audit|around)
+        grep "^$op " oracle/vectors > "$d/vectors"
+        {
+            cat "$PRELUDE" "$MUTANT"
+            sed -n "/^fn gc_views_replay_${op}(/,/^$/p" oracle/replay.lsrk
+            if [[ $op == audit ]]; then sed -n '/^fn gc_views_replay_findings(/,/^$/p' oracle/replay.lsrk; fi
+            if [[ $op == around ]]; then sed -n '/^pub fn test_gc_views_around_/,/^$/p' oracle/replay.lsrk; fi
+        } > "$d/test.lsrk"
+        ;;
+    *)
+        grep -Ev '^(around|pixels|audit|lens|batch|rollback|install|boundary|future|branch|rewind|edited|chase|ids) ' oracle/vectors > "$d/vectors"
+        {
+            cat "$PRELUDE"
+            while IFS= read -r part; do
+                case "$part" in audit.lsrk|around.lsrk) continue;; esac
+                cat "$part"
+            done < join
+            cat oracle/{rig,overlay,private}.lsrk
+        } > "$d/test.lsrk"
+        ;;
+esac
+python3 oracle/replay.py "$d/vectors" >> "$d/test.lsrk"
+"$LASER" test "$d/test.lsrk"

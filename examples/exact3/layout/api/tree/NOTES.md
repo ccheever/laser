@@ -82,3 +82,15 @@ commit or cancellation discard the saved payloads once. No new shared
 record is required. The Rust provider currently owns these lifetimes.
 The observation service in observation.lsrk and the txn tree journal
 both remain necessary for live job writes.
+
+## Checked host sizes
+
+The integrated adapter passes the original reparent index to K as
+u64. Check every ancestor first, read the current parent, then call
+la_tree_position_allowed before converting the destination. Use
+la_tree_count_fits before converting a host count to a u32 slot or
+length. la_tree_mutations_removed_nodes returns the full u64 length
+of the subscribed journal. An append must compare that length to the
+current loan before indexing it. The scratch report for this group
+is layout-tree/evidence.json under CARGO_TARGET_DIR. For a combined
+check the lead can still collect a fresh file in its disposable copy.

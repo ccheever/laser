@@ -1,6 +1,6 @@
 use crate::tx_tree::atom;
 use crate::{
-    projection::add,
+    projection::{self, add},
     tx_tree::{index, visit_mut, Tree},
     LowerError,
 };
@@ -11,21 +11,10 @@ pub(crate) fn needs_pass(file: &File) -> bool {
     let n = file.names.vnext().map_or(0, |v| v.chrome.len());
     cl_chrome_needs_pass(&vec![0; n * 5]).unwrap()
 }
-fn condition(data: &mut Vec<u8>, e: &Expr, c: &mut Vec<u32>) {
-    let start = c.len();
-    let (kind, payload) = match e {
-        Expr::Binary(BinOp::And, ..) => (1, 0),
-        Expr::Binary(BinOp::Eq, ..) => (2, 0),
-        Expr::Member(_, field, _) if field == "name" => (3, 0),
-        Expr::Str(s, _) => (4, add(data, s.as_bytes())),
-        _ => (0, 0),
-    };
-    c.extend([kind, 0, payload]);
-    for child in e.operands() {
-        condition(data, child, c);
-    }
-    c[start + 1] = c.len().try_into().unwrap();
-}
+#[path = "chrome_input.rs"]
+pub(crate) mod chrome_input;
+use chrome_input::*;
+
 pub(crate) fn lower_chrome(view: &mut [Node], file: &File) -> Result<(), Vec<LowerError>> {
     let mut t = Tree::from(view, Span::default());
     let mut decls = vec![];
@@ -70,24 +59,20 @@ pub(crate) fn lower_chrome(view: &mut [Node], file: &File) -> Result<(), Vec<Low
     for (i, node) in original.iter().enumerate() {
         match node {
             Some(Node::Each { list, .. }) => {
-                t.rows[i * 12 + 10] = if crate::routes::is_stack_list(list, slot) {
-                    1
-                } else if matches!(list, Expr::Member(obj,field,_) if field=="tabs" && matches!(obj.as_ref(),Expr::Ident(s,_) if s==slot))
-                {
-                    2
-                } else {
-                    0
-                };
+                let mut c = vec![];
+                expression(&mut t.data, list, &mut c);
+                t.rows[i * 12 + 10] = cl_chrome_loop(&t.data, &c, slot.as_bytes()).unwrap();
             }
             Some(Node::When { cond, .. }) => {
                 let mut c = vec![];
-                condition(&mut t.data, cond, &mut c);
-                t.rows[i * 12 + 10] = cl_chrome_route_arm(&c).unwrap();
+                expression(&mut t.data, cond, &mut c);
+                t.rows[i * 12 + 10] = cl_chrome_route_arm(&t.data, &c).unwrap();
             }
             Some(Node::Element { attrs, .. }) => {
-                t.rows[i * 12 + 11] = u32::from(
-                    crate::overflow::Overflow::of(attrs, "scroll").scrolls_y() != Some(false),
-                );
+                let c = overflow_input(&mut t.data, attrs);
+                let value = cl_chrome_vertical(&t.data, &c).unwrap();
+                assert!(value <= 1);
+                t.rows[i * 12 + 11] = value;
             }
             _ => {}
         }
@@ -116,10 +101,9 @@ pub(crate) fn lower_chrome(view: &mut [Node], file: &File) -> Result<(), Vec<Low
     let mut heads = vec![None; original.len()];
     let mut ids = vec![None; original.len()];
     let mut errors = vec![];
-    let mut condition = None;
-    let mut first = None;
+    let mut exprs = std::collections::BTreeMap::<u32, Expr>::new();
     let mut remove = vec![None; original.len()];
-    for row in dst[2..dst[0] as usize].chunks_exact(6) {
+    for (ordinal, row) in dst[2..dst[0] as usize].chunks_exact(6).enumerate() {
         let [op, i, a, b, c, _]: [u32; 6] = row.try_into().unwrap();
         let i = i as usize;
         let s = t.spans[i];
@@ -174,20 +158,19 @@ pub(crate) fn lower_chrome(view: &mut [Node], file: &File) -> Result<(), Vec<Low
                 });
             }
             33 => changes[i].push(attr(&atom(33), decl(a).bar.clone().unwrap(), decl(a).span)),
-            34 => {
-                let span = *first.get_or_insert(decl(a).tab_bar.as_ref().unwrap().span());
-                let top = Expr::Call(atom(34), vec![Expr::Ident(slot.into(), span)], span);
-                let name = Expr::Member(Box::new(top), atom(36), span);
-                let eq = Expr::Binary(
-                    BinOp::Eq,
-                    Box::new(name),
-                    Box::new(Expr::Str(names[b as usize].into(), span)),
-                    span,
-                );
-                condition = Some(match condition {
-                    None => eq,
-                    Some(prev) => Expr::Binary(BinOp::Or, Box::new(prev), Box::new(eq), span),
-                });
+            50..=55 => {
+                let span = decl(a).tab_bar.as_ref().unwrap().span();
+                let mut pop = |key| Box::new(exprs.remove(&key).unwrap());
+                let e = match op {
+                    50 => Expr::Ident(slot.into(), span),
+                    51 => Expr::Call(atom(34), vec![*pop(b)], span),
+                    52 => Expr::Member(pop(b), atom(36), span),
+                    53 => Expr::Str(names[b as usize].into(), span),
+                    54 => Expr::Binary(BinOp::Eq, pop(b), pop(c), span),
+                    55 => Expr::Binary(BinOp::Or, pop(b), pop(c), span),
+                    _ => unreachable!(),
+                };
+                exprs.insert((2 + ordinal * 6).try_into().unwrap(), e);
             }
             35 => {
                 let base = if b == u32::MAX {
@@ -197,7 +180,7 @@ pub(crate) fn lower_chrome(view: &mut [Node], file: &File) -> Result<(), Vec<Low
                     t.original[b as usize / 4].value.clone()
                 };
                 let value = Expr::Ternary(
-                    Box::new(condition.clone().unwrap()),
+                    Box::new(exprs[&a].clone()),
                     Box::new(Expr::Str(atom(42), s)),
                     Box::new(base),
                     s,
@@ -223,7 +206,7 @@ pub(crate) fn lower_chrome(view: &mut [Node], file: &File) -> Result<(), Vec<Low
                 let span = match a {
                     3 => decl(b).tab_bar.as_ref().unwrap().span(),
                     6 => t.original[b as usize / 4].value.span(),
-                    7 => first.unwrap(),
+                    7 => decl(b).tab_bar.as_ref().unwrap().span(),
                     _ => decl(b).span,
                 };
                 let mut buf = vec![0; 256 + comp.len() * 2];

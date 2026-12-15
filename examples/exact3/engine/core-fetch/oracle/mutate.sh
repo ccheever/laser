@@ -4,7 +4,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 ulimit -c 0
-export PYTHONDONTWRITEBYTECODE=1
+export PYTHONDONTWRITEBYTECODE=1 PYTHONOPTIMIZE=0
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$(mktemp -d)}"
 export TMPDIR="$CARGO_TARGET_DIR/fetch/mutation"
 mkdir -p "$TMPDIR"
 all=0

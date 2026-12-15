@@ -1,0 +1,112 @@
+from "types.lsrk" import AtRequiredLinks
+
+// Two low bits are format and geometry. The third is the seek command.
+// An illegal or truncated instruction ends this unit only. The original
+// Rust reader skips operands without validating unrelated index domains.
+fn at_selection_call_flags(id: u8) -> u32:
+	if id==29 or id==30 or id==49 or id==50 or id==51: return 1
+	if id==31 or id==32 or id==42 or id==43 or id==44 or id==59: return 2
+	return 0
+
+fn at_selection_link_unit(body, spans, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var flags: u32=0
+	var pos: u32=0
+	while pos<body.len:
+		let op=body[pos]
+		let base=as_u32(op)*14
+		if base>=PLAN_CODE_LAYOUT.len: break
+		pos+=1
+		let at=pos
+		let operands=as_u32(PLAN_CODE_LAYOUT[base])
+		for i in 0..<operands:
+			let width=plan_code_width(kind: PLAN_CODE_LAYOUT[base+2+i*4])
+			if width>body.len-pos: return flags
+			pos+=width
+		if op==33:
+			flags=flags|at_selection_call_flags(id: body[at])
+		if op==35 and body.read_u16_le(at+4)==7:
+			let name=body.read_u32_le(at)
+			if at_selection_string_matches(spans:, text:, id: name, word: b"scrollIntoView", fold: false): flags=flags|4
+	return flags
+
+fn at_selection_unit_flags(units, derives: Slice[u32], pool, spans, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var flags: u32=0
+	for i in 0..<units.len/2:
+		let tail=pool.tail(units[i*2])
+		let body=tail.take(units[i*2+1])
+		let resolved=plan_read_code(rows: derives, pool:, body:)
+		if resolved==PLAN_NONE:
+			flags=flags|at_selection_link_unit(body:, spans:, text:)
+		else:
+			let span=plan_code_derive(rows: derives, index: resolved)
+			let rest=pool.tail(span.offset)
+			flags=flags|at_selection_link_unit(body: rest.take(span.len), spans:, text:)
+	return flags
+
+fn at_selection_bit(flag: bool) -> u32:
+	if flag: return 1
+	return 0
+
+// Reader inputs are validated plans, just like selection::scan_required_links.
+// Meta contains format and router presence, then counts of sequences, fetches,
+// mutations, keyframes, component definitions, route params, redirects, guards,
+// splits and windows. Slots retain each persist bit and optional owner id.
+// Account reply is 0 before consultation, then 1 (false) or 2 (true).
+fn at_selection_link_record(nodes, bindings: Slice[u8], meta, sources, resources, slots, units, derives: Slice[u32], pool, spans, text: Slice[u8], origin: bool, account: u32) -> AtRequiredLinks:
+	facets no_gc, fuel
+	var list=false
+	var canvas=false
+	for i in 0..<nodes.len/33:
+		let kind=nodes[i*33]
+		if kind==4: list=true
+		if kind==10: canvas=true
+	var transport=meta[2]!=0
+	var surface=false
+	var request=meta[3]!=0 or meta[4]!=0
+	for i in 0..<sources.len:
+		if not origin or not at_selection_string_matches(spans:, text:, id: sources[i], word: b"exactTime", fold: false): request=true
+	for i in 0..<resources.len:
+		let id=resources[i]
+		if at_selection_string_matches(spans:, text:, id:, word: b"exactTransport", fold: false): transport=true
+		if at_selection_string_matches(spans:, text:, id:, word: b"exactSurface", fold: false): surface=true
+		if not origin or not at_selection_string_matches(spans:, text:, id:, word: b"exactTime", fold: false): request=true
+	let flags=at_selection_unit_flags(units:, derives:, pool:, spans:, text:)
+	var lists: u32=0
+	if list:
+		lists=1
+		if (flags&4)!=0 or (at_selection_has_prop(bindings:, id: 241) and at_selection_has_prop(bindings:, id: 77)): lists=2
+	var settings=false
+	if not origin:
+		for i in 0..<slots.len/2:
+			if slots[i*2]!=0 and slots[i*2+1]==PLAN_NONE: settings=true
+	var components=false
+	for i in 6..<12:
+		if meta[i]!=0: components=true
+	var requests: u32=0
+	if request:
+		requests=account
+		if account==0: requests=PLAN_NONE
+	return AtRequiredLinks(requests:, transport: at_selection_bit(flag: transport), router: meta[1], settings: at_selection_bit(flag: settings), lists:, canvas: at_selection_bit(flag: canvas), format: at_selection_bit(flag: meta[0]!=0 or (flags&1)!=0), geometry: at_selection_bit(flag: (flags&2)!=0), surface_answer: at_selection_bit(flag: surface), keyframes: at_selection_bit(flag: meta[5]!=0), components: at_selection_bit(flag: components))
+
+// 1 asks the plan owner whether account classification is needed. A short
+// output returns 2. Both leave the caller's entire destination untouched.
+@export_abi
+pub fn at_selection_scan_required_links(nodes, bindings: Slice[u8], meta, sources, resources, slots, units, derives: Slice[u32], pool, spans, text: Slice[u8], origin: bool, account: u32, edit result: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if result.len<11: return 2
+	let r=at_selection_link_record(nodes:, bindings:, meta:, sources:, resources:, slots:, units:, derives:, pool:, spans:, text:, origin:, account:)
+	if r.requests==PLAN_NONE: return 1
+	result[0]=r.requests
+	result[1]=r.transport
+	result[2]=r.router
+	result[3]=r.settings
+	result[4]=r.lists
+	result[5]=r.canvas
+	result[6]=r.format
+	result[7]=r.geometry
+	result[8]=r.surface_answer
+	result[9]=r.keyframes
+	result[10]=r.components
+	return 0

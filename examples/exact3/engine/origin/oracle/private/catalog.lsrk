@@ -24,3 +24,14 @@ pub fn test_eo_header_capacity() -> bool:
 	let input=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00a\x04\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00k\x00\x00\x00\x00\x00\x00\x00\x00"
 	var dst: FixedArray[u32, 14]=fixed_new()
 	return eo_catalog(s: input, app: b"x", shape: 1, edit dst: dst.as_mut_slice())==14
+
+@export_abi
+pub fn test_eo_short_descriptor() -> bool:
+	var shortbuf: FixedArray[u32, 14]=fixed_new()
+	shortbuf[0]=37
+	let head=b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00"
+	return eo_descriptor(s: head, app: b"x", edit dst: shortbuf.as_mut_slice())==0 and shortbuf[0]==37
+
+@export_abi
+pub fn test_eo_name_limit() -> bool:
+	return eo_part_fits(0) and eo_part_fits(4294967295) and not eo_part_fits(4294967296)

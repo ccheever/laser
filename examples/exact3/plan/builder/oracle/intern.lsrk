@@ -1,0 +1,73 @@
+pub fn test_plan_builder_resume() -> bool:
+	facets no_gc, fuel
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var spans: Arena[PlanText]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	if not plan_strings_push(edit pool:, edit spans:, edit owned: text, s: b"dup"): return false
+	if not plan_strings_push(edit pool:, edit spans:, edit owned: text, s: b"dup"): return false
+	if plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: b"dup")!=1: return false
+	if plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: b"")!=2: return false
+	if plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: b"\xff")!=PLAN_NONE: return false
+	var body: Arena[u8]=arena_new(0)
+	var code: Arena[u8]=arena_new(0)
+	var bodies: Arena[PlanText]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	if not code.push(40): return false
+	let failed=plan_builder_code(edit code:, edit bodies:, edit links:, body:)
+	if failed.offset!=PLAN_NONE or not body.push(40): return false
+	let first=plan_builder_code(edit code:, edit bodies:, edit links:, body:)
+	let second=plan_builder_code(edit code:, edit bodies:, edit links:, body:)
+	if first.offset!=1 or first.len!=1 or second.offset!=1 or code.len!=2: return false
+	return pool.count==3 and text.len==6 and bodies.len==1
+
+// A batch starts with a fresh builder. Check each returned span, then
+// the complete bytes in the original allocation order.
+@export_abi
+pub fn plan_builder_observe(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var spans: Arena[PlanText]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	var body: Arena[u8]=arena_new(0)
+	var code: Arena[u8]=arena_new(0)
+	var bodies: Arena[PlanText]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var labels: Arena[u64]=arena_new(0)
+	var patches: Arena[PlanCodePatch]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var r=plan_reader_new()
+	let n=plan_reader_u32(edit r:, data:)
+	for i in 0..<n:
+		let span=plan_reader_str(edit r:, data:)
+		if plan_sticky_failed(r): return 1
+		let s=data.tail(span.offset).take(span.len)
+		let id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s:)
+		if id==PLAN_NONE or id!=plan_reader_u32(edit r:, data:): return 2
+		let yes=plan_reader_u8(edit r:, data:)!=0
+		var state=plan_asm_new()
+		while body.len!=0:
+			body.pop()
+		if not plan_asm_str(state:, edit dst: body, value: id): return 3
+		if not plan_asm_bool(state:, edit dst: body, value: yes): return 4
+		if not plan_asm_finish(edit state:, edit dst: body, labels:, patches:): return 5
+		let result=plan_builder_code(edit code:, edit bodies:, edit links:, body:)
+		if result.offset!=plan_reader_u32(edit r:, data:) or result.len!=plan_reader_u32(edit r:, data:): return 6
+		let empty=plan_builder_no_data(bytes)
+		let part=plan_builder_data(edit bytes:, slots:, cells:, v: plan_value_bool(yes))
+		if part.offset!=empty.offset or empty.len!=0: return 7
+		if part.offset!=plan_reader_u32(edit r:, data:) or part.len!=plan_reader_u32(edit r:, data:): return 8
+	if pool.count!=plan_reader_u32(edit r:, data:): return 9
+	for i in 0..<text.len:
+		if text.at(i)!=plan_reader_u8(edit r:, data:): return 10
+	for i in 0..<code.len:
+		if code.at(i)!=plan_reader_u8(edit r:, data:): return 11
+	for i in 0..<bytes.len:
+		if bytes.at(i)!=plan_reader_u8(edit r:, data:): return 12
+	if plan_sticky_failed(r) or r.pos!=data.len: return 13
+	return 0

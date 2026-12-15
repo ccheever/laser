@@ -1,0 +1,25 @@
+owner	session: next	session: 0
+wrong_epoch	lease.epoch!=renderer or synced	synced
+dry	if dry: tag=2	if dry: tag=1
+back	if back: return 2	if back: return 1
+depth	write and not (depth_only and dry)	write and not dry
+installed	if post: return installed	if post: return true
+mip	pitch*as_u64(rows)	pitch+as_u64(rows)
+alignment	if width%b!=0 or height%b!=0	if width%b!=0 and height%b!=0
+layers	or layers==0: return false	or layers==1: return false
+texture	size!=sizes[i]	size==sizes[i]
+word	dst[1]=values.len	dst[1]=kind
+stage	not color or fragment	not color and fragment
+target	linear==target_linear	linear!=target_linear
+row	if known: return 1	if known: return 2
+held	if held>need: return held	if held>need: return need
+cache	if cached or used	if cached and used
+token	if bypass: return 3	if bypass: return 2
+vertices	bytes%stride!=0	bytes%stride==0
+offset	return at<n	return at<=n
+limit	part<=65535	part<65535
+sort	if sort==0xffffffffffffffff	if sort!=0xffffffffffffffff
+order	if ordered and not registered	if ordered and registered
+splice	cut=i+3	cut=i+2
+phase	let y=x*256.0	let y=x*255.0
+tick	shown-=1	shown-=0

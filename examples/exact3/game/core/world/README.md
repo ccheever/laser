@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 6,214 lines of oracle code include the Rust observers, K replay driver,
+Its 8,496 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -164,6 +164,34 @@ The [recorder](oracle/dense/record.rs) links the unmodified example
 and compares ordinary and dense hashes after every step. Native and
 Wasm run all layouts. Pilot and the two other laser test arms use
 the smaller layouts. The receipt gives the counts separately.
+
+## Dense watches and failed ticks
+
+Hold one GcTwinWrite across calls to gc_twin_advance. Its index names
+the watched Count row and GS_NONE disables recording. A successful
+tick resets seen and records the before and after values for the
+matching slot. A nonzero panic_at stops the first loop after the
+first write on that tick. A poisoned instance refuses both another
+advance and gc_twin_read. The [checkpoint test](oracle/interrupt/replay.lsrk)
+copies the allocator and the whole backing loan before the failed
+tick and opens the copy with a fresh watch. The ordinary digest
+entry has neither a watch nor a panic tick. The fixtures compare
+numeric Count fields, the rejection and the hash. Unwinding, the
+rendered diagnostic and source locations stay in the Rust oracle.
+
+## Dense readers
+
+Loan gc_twin_marked one u32 per allocator slot for the duration
+of a tick. The two loops set the write bits at the point of mutation.
+An empty slice disables collection. Drain the marks before stepping
+again. [The reader operations](dense/readers.lsrk) use them to
+distinguish live changes, removals and retained values. Pose page
+bounds are half-open offsets within a 512-row page. The current
+Twins layouts have no hierarchy and each Count scope produces
+one Shown value. [The test](oracle/readers/replay.lsrk) checks
+the seven ordered change lists, both work counters and six numeric
+report fields. The no-outside-read case is checked in the Rust
+observation. General scope ownership and rendering live elsewhere.
 
 ## Copy-on-write column
 
@@ -379,3 +407,124 @@ suites and the receipt writer. It updates the World rows from the
 actual file lists under rungs 2 and 3. The aggregate reader then
 compares those lists to the group CSV. Focused runs leave both
 published files alone.
+
+
+## Comparing retained resources
+
+Lend the two identities to [gc_resource_difference](difference.lsrk)
+only while both references remain pinned. Use zero for an absent
+row. Equal identities produce zero. A result of one asks for the
+registered typed comparator. If only one value is present, lend at
+least 13 bytes for both labels. The return value splits the output
+into left and right UTF-8 strings. A short output returns two
+without writing. The Rust probe normalizes identities before
+recording them and checks how many times the callback runs.
+
+## Body snapshots in the checkpoint fixture
+
+The [Drift test](oracle/drift) starts with the 150 Body rows after
+setup. Only the initial frame supplies entity ids, phases, positions
+and velocities. K computes the subsequent rows using the addressed
+roll and the game/math rotation code. The [page pool](body_pages.lsrk)
+lends three 64-row pages to each of four live roots. A write to a
+shared page copies all 256 words before changing its directory entry.
+The reader of row zero resolves the new page after the adjacent write.
+Restore replaces the parent directory. The wide load copies the 150
+live rows into independent contiguous storage in one page.
+
+The observer adds twelve snapshots to the first miri.rs test. It
+keeps the original assertions about hashes, load and fork lifetime.
+The K comparison includes all four raw Body words per entity, tick,
+entity generation and optional Drifter phase. Rust retains setup,
+save encoding, hash, presentation and other columns. The K step only
+covers the fixture before the first gust and inside the turning
+radius. Both the recorder and the wider suite use ordinary rustc.
+
+## Direct Transform access
+
+[gc_world_insert](transform.lsrk) accepts exactly ten u32 words in
+translation, quaternion and scale order. Replace all ten words before
+setting the presence bit. gc_world_get copies into the first ten
+output words. gc_world_remove transfers the old value before clearing
+that bit. The caller supplies the initialized World loan and a
+disjoint row buffer. One means success. Zero means absent or stale.
+The host maps a stale insert to a panic. Two means a wrong input
+width or short output. Three refuses mutation during staging.
+A failed operation leaves both loans unchanged.
+
+For query iteration, keep the World immutable, begin at zero and pass
+one past each returned index to gc_world_query. The u32 maximum ends
+the scan. Use the returned handle with gc_world_get. The cursor has
+no retained pointer. This specialization copies values and has no
+write guard, revision clock or general query planner.
+
+## Dense WorldPose reads
+
+The [fallback replay](oracle/fallback) depends on Pose, Tree and the
+World Copy column. It takes the first local pose and optional parent
+per row, then adds one to the local y coordinate at each tick. Each
+parentless read copies the ten local words. The fixture has one
+depth-one edge. It requires the preceding row to have the exact
+parent handle and uses Pose to compose both frames. The original
+test compares both query and page-run order against the walked world.
+K checks the resulting sequence, including signed zero and infinity.
+Rust supplies initialization, raw local inputs and the two read paths.
+
+For the counter cases the owner reuses two banks of 512 ten-word rows.
+The live and captured banks remain distinct until all writes to that
+page finish. Each page starts with y equal to three, as in the
+checkpoint after two ticks. The Tree propagation decision selects an
+early return or the injected full walk. This test tracks visits,
+marked rows, prepared pages and copies. Parentless reads use no
+derived values or presence writes. This specialization does not
+retain the entire 64-page simulation in memory at once.
+
+## Borrowing a Transform
+
+For a shared World loan use [the guard API](transform_guard.lsrk)
+and a single stack dedicated to Transform. Keep the existing guard
+loans for the full lifetime of the World. A fresh stack takes one
+length word plus nine u32 words per simultaneous borrow. The terms
+loan needs one length word. Tickets use one u64 serial and one u64
+per slot. Zero the lengths, tickets and marks before use. Keep the
+ticket serial monotonic across slot reuse. Release each guard with
+gc_guard_release. Resume structural access only with an empty stack.
+
+gc_world_ref permits other readers. gc_world_get_mut refuses any
+overlap on the same row. The [guarded update](transform_guard.lsrk)
+uses a u64 revision followed by two u64 words per row for the last
+writing ticket and revision. With compare enabled, floating-point
+equality ignores the sign of zero and always treats NaNs as different.
+Without compare, even an identical assignment counts as a write.
+The first write under a ticket advances the revision. Repeated
+writes use the same mark. A zero result means equal, one means
+written, two refuses the guard, three refuses the buffer geometry
+and four refuses revision overflow. This specialization has a
+local clock for guarded writes. It does not update the generic
+Store or support simultaneous structural edits.
+
+## Last complete group receipt
+
+The [checked-in receipt](evidence.json) covers the 11:33 snapshot.
+The production source and adapter files match b4e08f0b1. Both
+targets approved 697 of 1,264 sites. The check recorded 7,116 events
+per arm, 121 native three-arm tests and 347 rejected edits. The core
+suite passed 887 cases with 19 ignored. Drift passed 16. The replaced
+adapter also matched six resource and four capability probes.
+
+The later wide map, retained differences, Drift checkpoint, direct
+and guarded Transform edits, dense pose, reader and panic fixtures have separate
+focused results. Their new scopes stay out of coverage.csv until
+another complete group run confirms them.
+
+## Dense checkpoint replay
+
+Keep one exclusive loan for the live rows and another for the
+[retained copies](dense/checkpoints.lsrk). A retained record needs
+five words and the entire row loan. The caller publishes a record
+by incrementing its count after gc_twin_hold succeeds. Use the same
+geometry on restore. This fixture keeps all captures until the run
+ends. It rewinds at tick 450 and compares fifty repeated hashes to
+the first pass and the ordinary Rust simulation. The shorter fixture
+rewinds at tick six. K runs through the save tick with its state
+intact. Rust still owns the wire round trip in this comparison.

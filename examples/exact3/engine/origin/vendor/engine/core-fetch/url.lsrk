@@ -24,7 +24,7 @@ fn fetch_dot(s: Slice[u8]) -> u32:
 		n+=1
 	return n
 
-fn fetch_address(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+fn fetch_address(s: Slice[u8], edit normalized: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if s.len==0: return 0
 	if s[0]==91:
 		if s.len<3 or s[s.len-1]!=93: return 0
@@ -37,10 +37,9 @@ fn fetch_address(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if not special: return fetch_domain(host: s, edit dst:)
 	let count=gr_host_bytes(raw: s, edit decoded: dst)
 	if count==gr_NONE: return 0
-	var normalized: FixedArray[u8,8192]=fixed_new()
-	let n=gr_normalize_host(host: dst.take(count), edit dst: normalized.as_mut_slice())
+	let n=gr_normalize_host(host: dst.take(count), edit dst: normalized)
 	if n==gr_NONE or n==0: return 0
-	return fetch_domain(host: normalized.as_slice().take(n), edit dst:)
+	return fetch_domain(host: normalized.take(n), edit dst:)
 
 // Unlike grants, an HTTP URL can contain empty labels and a trailing dot.
 fn fetch_domain(host: Slice[u8], edit dst: Slice[u8]) -> u32:
@@ -68,7 +67,7 @@ fn fetch_url_byte(c: u8, part, p: u32, edit dst: Slice[u8]) -> u32:
 	return p+1
 
 // Apply the raw authority check before WHATWG input preprocessing.
-fn fetch_url(s: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
+fn fetch_url(s: Slice[u8], ftp: bool, edit clean: Slice[u8], edit normalized: Slice[u8], edit dst: Slice[u8]) -> u32:
 	let sep=fetch_delim(s:, start: 0, chars: b":")
 	if s.len-sep<3 or s[sep+1]!=47 or s[sep+2]!=47: return 0
 	let auth=sep+3
@@ -83,11 +82,10 @@ fn fetch_url(s: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
 		hi-=1
 	let raw=s.tail(lo).take(hi-lo)
 	if fetch_delim(s: raw, start: 0, chars: b"\x09\x0a\x0d\x5c")==raw.len:
-		return fetch_parsed(s: raw, ftp:, edit dst:)
-	return fetch_clean(raw:, ftp:, edit dst:)
+		return fetch_parsed(s: raw, ftp:, edit normalized:, edit dst:)
+	return fetch_clean(raw:, ftp:, edit clean:, edit normalized:, edit dst:)
 
-fn fetch_clean(raw: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
-	var clean: FixedArray[u8,16384]=fixed_new()
+fn fetch_clean(raw: Slice[u8], ftp: bool, edit clean: Slice[u8], edit normalized: Slice[u8], edit dst: Slice[u8]) -> u32:
 	var n: u32=0
 	var path=true
 	for k in 0..<raw.len:
@@ -98,9 +96,9 @@ fn fetch_clean(raw: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
 		if n==clean.len: return 0
 		clean[n]=c
 		n+=1
-	return fetch_parsed(s: clean.as_slice().take(n), ftp:, edit dst:)
+	return fetch_parsed(s: clean.take(n), ftp:, edit normalized:, edit dst:)
 
-fn fetch_parsed(s: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
+fn fetch_parsed(s: Slice[u8], ftp: bool, edit normalized: Slice[u8], edit dst: Slice[u8]) -> u32:
 	let sep=fetch_delim(s:, start: 0, chars: b":")
 	if s.len-sep<3 or s[sep+1]!=47 or s[sep+2]!=47: return 0
 	let scheme=s.take(sep)
@@ -127,7 +125,7 @@ fn fetch_parsed(s: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
 		if i==end: return 0
 		i+=1
 		if i<end and s[i]!=58: return 0
-	let host=fetch_address(s: s.tail(start).take(i-start), edit dst: dst.tail_mut(start))
+	let host=fetch_address(s: s.tail(start).take(i-start), edit normalized:, edit dst: dst.tail_mut(start))
 	if host==0: return 0
 	var p=start+host
 	if i<end:
@@ -191,8 +189,8 @@ fn fetch_parsed(s: Slice[u8], ftp: bool, edit dst: Slice[u8]) -> u32:
 	return p
 
 @export_abi
-pub fn fetch_normalize(s: Slice[u8], edit dst: Slice[u8]) -> u32:
-	return fetch_url(s:, ftp: false, edit dst:)
+pub fn fetch_normalize(s: Slice[u8], edit clean: Slice[u8], edit normalized: Slice[u8], edit dst: Slice[u8]) -> u32:
+	return fetch_url(s:, ftp: false, edit clean:, edit normalized:, edit dst:)
 
 // A non-tuple origin serializes as null for a cross-origin refusal.
 fn fetch_opaque(s: Slice[u8], sep: u32, edit dst: Slice[u8]) -> u32:
@@ -201,4 +199,24 @@ fn fetch_opaque(s: Slice[u8], sep: u32, edit dst: Slice[u8]) -> u32:
 		let c=s[i]
 		if (c>=65 and c<=90) or (c>=97 and c<=122): continue
 		if i==0 or ((c<48 or c>57) and c!=43 and c!=45 and c!=46): return 0
+	let start=sep+3
+	let end=fetch_delim(s:, start:, chars: b"/?#")
+	var port=fetch_delim(s: s.take(end), start:, chars: b":")
+	if s[start]==91:
+		let close=fetch_delim(s: s.take(end), start:, chars: b"]")
+		if close==end: return 0
+		var text: FixedArray[u8,48]=fixed_new()
+		let len=gr_ipv6_text(s: s.tail(start+1).take(close-start-1), edit dst: text.as_mut_slice())
+		if len==0 or len>text.len: return 0
+		port=close+1
+		if port<end and s[port]!=58: return 0
+	else:
+		if port==start or fetch_delim(s: s.take(port), start:, chars: b" <>[\\]^|")!=port: return 0
+	if port<end:
+		if fetch_ci(s: s.take(sep), pat: b"file"): return 0
+		var number: u32=0
+		for i in port+1..<end:
+			if s[i]<48 or s[i]>57: return 0
+			number=number*10+(as_u32(s[i])-48)
+			if number>65535: return 0
 	return fetch_append(s: b"null", edit dst:, at: 0)

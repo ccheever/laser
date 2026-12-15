@@ -5,6 +5,6 @@ fn main() {
         let n:usize=v[1].parse().unwrap();
         let mut slots=vec![0;24+(n+1)*56];
         let mut data=vec![0;n*6+64];
-        assert_eq!(la_tree_order_trace(&mut slots,&mut data,n as u32).unwrap(),v[2].parse::<u64>().unwrap());
+        assert_eq!(la_tree_order_trace(&mut slots,&mut data,u32::try_from(n).unwrap()).unwrap(),v[2].parse::<u64>().unwrap());
     }
 }

@@ -1,0 +1,267 @@
+// Specializations provide a sealed capture. The owner takes its initial
+// references by transfer, after setup and the initial boundary succeed.
+fn gc_sim_new_with(edit serial: u64, state: GcCapture, edit s: GcSim) -> bool:
+	if s.state.history.stamp!=0 or state.history.stamp!=0 or serial>GC_HISTORY_NONE-2: return false
+	var c=state
+	c.history=gc_history_issue(edit serial:)
+	let presentation=gc_history_issue(edit serial:)
+	s=gc_history_over(state: c, presentation:)
+	return true
+
+fn gc_sim_new(edit serial: u64, seed: u64, identity: GcIdentity, edit s: GcSim) -> bool:
+	let state=gc_history_blank(clock: GcClock(seed:, tick: 0), identity:)
+	return gc_sim_new_with(edit serial:, state:, edit s:)
+
+fn gc_sim_tick(s: GcSim) -> GcTick:
+	return GcTick(value: s.state.clock.tick)
+
+fn gc_sim_lifetime(s: GcSim) -> GcLifetime:
+	return s.state.history
+
+fn gc_sim_world(s: GcSim) -> GcHandle:
+	if not gc_history_valid(s): return gc_history_nil()
+	return s.state.store
+
+fn gc_sim_hold_confirmation(edit s: GcSim) -> bool:
+	s.holding=true
+	return true
+
+// Queue lends sorted pairs (target tick, decoded pause bit). A resume
+// in the same tick changes the last bit but cannot undo folding.
+fn gc_history_refresh(edit s: GcSim, queue: Slice[u64]) -> bool:
+	if queue.len%2!=0: return false
+	var c=s.state
+	var paused=c.args_paused
+	var folded=c.folded or paused
+	let n=queue.len/2
+	for i in 0..<n:
+		let at=i*2
+		if queue[at]>c.clock.tick: break
+		if queue[at+1]>1: return false
+		paused=queue[at+1]!=0
+		folded=folded or paused
+	c.folded=folded
+	s.state=c
+	s.paused=paused
+	return true
+
+// A tick loan is unique and carries a prepaid credit. The caller admits
+// inputs, updates the game and propagates before publishing its clock.
+fn gc_history_begin_tick(edit s: GcSim) -> u32:
+	if not gc_history_valid(s): return GC_HISTORY_POISON
+	let r=gc_history_admit(paused: s.paused, fork: s.fork, left: s.left)
+	if r.status!=GC_HISTORY_OK: return r.status
+	s.left=r.value
+	s.poison=1
+	return GC_HISTORY_OK
+
+fn gc_history_tick_clock(edit s: GcSim, queue: Slice[u64]) -> bool:
+	if s.quarantined or s.poison!=1 or s.state.clock.tick==GC_HISTORY_NONE: return false
+	var c=s.state
+	let next=c.clock.tick+1
+	c.clock=GcClock(seed: c.clock.seed, tick: next)
+	c.folded=false
+	s.state=c
+	s.poison=5
+	if not gc_history_refresh(edit s:, queue:): return false
+	s.confirmed=gc_history_after_tick(holding: s.holding, confirmed: s.confirmed, next:)
+	return true
+
+fn gc_sim_edit(edit s: GcSim) -> bool:
+	if not gc_history_valid(s): return false
+	s.poison=2
+	return true
+
+fn gc_sim_rebuild_derived(edit s: GcSim) -> bool:
+	if not gc_history_valid(s): return false
+	s.poison=4
+	return true
+
+fn gc_history_boundary(edit s: GcSim, ok: bool, fault: u32) -> bool:
+	if s.quarantined: return false
+	if s.poison!=2 and s.poison!=4 and s.poison!=5: return false
+	if not ok or fault!=0:
+		s.store_fault=fault
+		s.quarantined=true
+		return false
+	if s.poison==2:
+		if s.edit_serial==GC_HISTORY_NONE: return false
+		s.edit_serial+=1
+		s.view_edits=s.edit_serial
+	s.poison=0
+	return true
+
+// Closed empty-Game specialization. Suspended games use the individual
+// transitions above, returning the loan only after the world boundary.
+fn gc_sim_step(edit s: GcSim, n: u64) -> GcProgress:
+	facets fuel
+	var empty: FixedArray[u64, 1]=fixed_new()
+	var done: u64=0
+	if not gc_history_valid(s): return GcProgress(status: GcStatus.Poisoned, completed: 0, remaining: s.left)
+	while done<n:
+		let status=gc_history_begin_tick(edit s:)
+		if status==GC_HISTORY_PAUSED: break
+		if status!=0: return GcProgress(status: GcStatus.Refused, completed: done, remaining: s.left)
+		if not gc_history_tick_clock(edit s:, queue: empty.as_slice().take(0)):
+			return GcProgress(status: GcStatus.Poisoned, completed: done, remaining: s.left)
+		let complete=gc_history_boundary(edit s:, ok: true, fault: 0)
+		if not complete: return GcProgress(status: GcStatus.Poisoned, completed: done, remaining: s.left)
+		done+=1
+	return GcProgress(status: GcStatus.Done, completed: done, remaining: s.left)
+
+// Advance hands each on-tick publication to its consumer before the
+// rig step. The owner remembers an interrupted frame until a full retry.
+record GcHistoryAdvance:
+	left: u64
+	prepared: bool
+	reported: bool
+	waiting: u32
+	last: bool
+	tick: u64
+	published: u64
+	rigs: u64
+
+fn gc_sim_advance_views(s: GcSim, n: u64) -> GcHistoryAdvance:
+	var left=n
+	if s.paused: left=0
+	var waiting: u32=1
+	if not gc_history_valid(s): waiting=0
+	return GcHistoryAdvance(left:, prepared: false, reported: false, waiting:, last: false, tick: s.state.clock.tick, published: 0, rigs: 0)
+
+fn gc_sim_advance_with(s: GcSim, n: u64) -> GcHistoryAdvance:
+	var job=gc_sim_advance_views(s:, n:)
+	if job.waiting!=0:
+		job.prepared=true
+		job.waiting=2
+	return job
+
+fn gc_sim_advance(s: GcSim, n: u64) -> GcHistoryAdvance:
+	return gc_sim_advance_with(s:, n:)
+
+// 1 prepare, 2 around-before, 3 step, 4 around-after, 5 present,
+// 6 each, 7 step rigs, 0 done. A denied around-hook ends advancement.
+fn gc_history_resolve(edit job: GcHistoryAdvance, s: GcSim, go: bool) -> u32:
+	let frame=gc_history_frame(left: job.left, go:, ticked: job.tick!=s.state.clock.tick, paused: s.paused, reported: job.reported)
+	job.last=frame.last
+	job.waiting=0
+	if frame.rig: job.waiting=7
+	if frame.present: job.waiting=5
+	return job.waiting
+
+fn gc_history_advance_next(edit job: GcHistoryAdvance, edit s: GcSim, ok: bool) -> u32:
+	let phase=job.waiting
+	if phase==0: return 0
+	if not gc_history_valid(s):
+		job.waiting=0
+		return 0
+	if phase==2 and (not ok or job.left==0 or s.paused): return gc_history_resolve(edit job:, s:, go: false)
+	if phase==4: return gc_history_resolve(edit job:, s:, go: ok)
+	if not ok:
+		if phase==5: s.stale=true
+		job.waiting=0
+		return 0
+	if phase==1:
+		job.prepared=true
+		job.waiting=2
+	else if phase==2: job.waiting=3
+	else if phase==3:
+		if job.tick==s.state.clock.tick: return gc_history_resolve(edit job:, s:, go: false)
+		job.waiting=4
+	else if phase==5:
+		s.stale=false
+		job.reported=true
+		job.published+=1
+		job.waiting=6
+	else if phase==6: job.waiting=7
+	else:
+		job.rigs+=1
+		job.waiting=0
+		if not job.last:
+			job.left-=1
+			job.tick=s.state.clock.tick
+			job.waiting=2
+	return job.waiting
+
+// A closed table of effects shared by setup, tick and edit. The driver
+// executes exactly one requested provider operation, then returns its
+// completion. All state which survives suspension is an integer or tag.
+sum GcHistoryCall:
+	Setup
+	Tick
+	Edit
+	Rebuild
+
+// 1 install content, 2 arguments, 3 queue, 4 admit supplied content,
+// 5 begin scratch, 6 setup, 7 tick, 8 finish input, 9 propagate,
+// 10 publish clock, 11 boundary, 12 edit, 13 publish edit, 14 rebuild,
+// 15 done, 16 failed. Only a completion can advance a pending phase.
+fn gc_history_dispatch(call: GcHistoryCall, phase: u32, content: bool) -> u32:
+	match call:
+		GcHistoryCall.Setup:
+			if phase==0:
+				if content: return 1
+				return 2
+			if phase==1 and content: return 2
+			if phase==2: return 6
+			if phase==6: return 9
+			if phase==9: return 11
+		GcHistoryCall.Tick:
+			if phase==0: return 3
+			if phase==3:
+				if content: return 4
+				return 5
+			if phase==4 and content: return 5
+			if phase==5: return 7
+			if phase==7: return 8
+			if phase==8: return 9
+			if phase==9: return 10
+			if phase==10: return 11
+		GcHistoryCall.Edit:
+			if phase==0: return 5
+			if phase==5: return 12
+			if phase==12: return 13
+			if phase==13: return 9
+			if phase==9: return 11
+		GcHistoryCall.Rebuild:
+			if phase==0: return 5
+			if phase==5: return 14
+			if phase==14: return 11
+	if phase==11 or phase==15: return 15
+	return 16
+
+@export_abi
+pub fn gc_history_effect(call, phase: u32, content, ok: bool) -> u32:
+	if not ok: return 16
+	if call==0: return gc_history_dispatch(call: GcHistoryCall.Setup, phase:, content:)
+	if call==1: return gc_history_dispatch(call: GcHistoryCall.Tick, phase:, content:)
+	if call==2: return gc_history_dispatch(call: GcHistoryCall.Edit, phase:, content:)
+	if call==3: return gc_history_dispatch(call: GcHistoryCall.Rebuild, phase:, content:)
+	return 16
+
+record GcHistoryClock:
+	next: u64
+	confirmed: u64
+	full: bool
+
+@export_abi
+pub fn gc_history_publish(tick, confirmed: u64, holding: bool) -> GcHistoryClock:
+	if tick==GC_HISTORY_NONE: return GcHistoryClock(next: tick, confirmed:, full: true)
+	let next=tick+1
+	return GcHistoryClock(next:, confirmed: gc_history_after_tick(holding:, confirmed:, next:), full: false)
+
+// Only a debug fault accumulates a pause backlog. A normal suspended
+// simulation never owes ticks when it resumes.
+record GcHistorySteps:
+	steps: u64
+	deferred: u64
+	full: bool
+
+@export_abi
+pub fn gc_history_steps(n: u64, paused, accumulate: bool, backlog: u64) -> GcHistorySteps:
+	var total=n
+	if accumulate:
+		if backlog>GC_HISTORY_NONE-n: return GcHistorySteps(steps: 0, deferred: backlog, full: true)
+		total+=backlog
+	if not paused: return GcHistorySteps(steps: total, deferred: 0, full: false)
+	if not accumulate: total=0
+	return GcHistorySteps(steps: 0, deferred: total, full: false)

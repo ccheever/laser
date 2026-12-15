@@ -1,0 +1,86 @@
+pub fn test_gc_transform_ticket() -> bool:
+	facets no_gc, fuel
+	var storage: FixedArray[u32, 74]=fixed_new()
+	let store=storage.as_mut_slice()
+	if not gc_world_new(edit store:): return false
+	var holds: FixedArray[u32, 10]=fixed_new()
+	var columns: FixedArray[u32, 1]=fixed_new()
+	var serial: FixedArray[u64, 2]=fixed_new()
+	var stamps: FixedArray[u64, 3]=fixed_new()
+	var arg: FixedArray[u32, 10]=fixed_new()
+	let stack=holds.as_mut_slice()
+	let terms=columns.as_mut_slice()
+	let tickets=serial.as_mut_slice()
+	let marks=stamps.as_mut_slice()
+	let e=gc_world_spawn(edit store:, bytes: b"")
+	if gc_world_insert(edit store:, entity: e, row: arg.as_slice())!=1: return false
+	if not gc_world_staging(edit store:, n: 1): return false
+	if gc_world_get_mut(store:, edit stack:, edit terms:, edit tickets:, entity: e).status!=4: return false
+	if not gc_staging_cancel(edit store:): return false
+	let r=gc_world_ref(store:, edit stack:, edit terms:, edit tickets:, entity: e)
+	if r.status!=0: return false
+	if gc_transform_change(edit store:, stack:, tickets:, edit marks:, loan: r, row: arg.as_slice(), compare: false)!=2: return false
+	if not gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: r): return false
+	let w=gc_world_get_mut(store:, edit stack:, edit terms:, edit tickets:, entity: e)
+	if w.status!=0: return false
+	if gc_transform_change(edit store:, stack:, tickets:, edit marks:, loan: r, row: arg.as_slice(), compare: false)!=2: return false
+	if gc_transform_change(edit store:, stack:, tickets:, edit marks:, loan: w, row: arg.as_slice().take(9), compare: false)!=3: return false
+	if gc_transform_change(edit store:, stack:, tickets:, edit marks: marks.take_mut(2), loan: w, row: arg.as_slice(), compare: false)!=3: return false
+	if marks[0]!=0: return false
+	marks[0]=0xffffffffffffffff
+	arg[9]=42
+	if gc_transform_change(edit store:, stack:, tickets:, edit marks:, loan: w, row: arg.as_slice(), compare: true)!=4: return false
+	if marks[1]!=0 or marks[2]!=0 or store[gc_world_slot(0)+12]!=0: return false
+	marks[0]-=1
+	if gc_transform_change(edit store:, stack:, tickets:, edit marks:, loan: w, row: arg.as_slice(), compare: true)!=1: return false
+	if marks[1]!=w.ticket or marks[2]!=0xffffffffffffffff: return false
+	arg[9]=77
+	if gc_transform_change(edit store:, stack:, tickets:, edit marks:, loan: w, row: arg.as_slice(), compare: false)!=1: return false
+	if store[gc_world_slot(0)+12]!=77: return false
+	return gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: w)
+
+// Defensive checks use a private copy of the metadata. No structural
+// edit of the real world is permitted while a ticket is live.
+pub fn test_gc_transform_refusal() -> bool:
+	facets no_gc, fuel
+	var storage: FixedArray[u32, 74]=fixed_new()
+	let store=storage.as_mut_slice()
+	if not gc_world_new(edit store:): return false
+	var holds: FixedArray[u32, 10]=fixed_new()
+	var columns: FixedArray[u32, 1]=fixed_new()
+	var serial: FixedArray[u64, 2]=fixed_new()
+	var stamps: FixedArray[u64, 5]=fixed_new()
+	var arg: FixedArray[u32, 10]=fixed_new()
+	let stack=holds.as_mut_slice()
+	let terms=columns.as_mut_slice()
+	let tickets=serial.as_mut_slice()
+	let marks=stamps.as_mut_slice()
+	let first=gc_world_spawn(edit store:, bytes: b"")
+	let e=gc_world_spawn(edit store:, bytes: b"")
+	if e.index!=1: return false
+	if gc_world_ref(store:, edit stack:, edit terms:, edit tickets:, entity: e).status!=1: return false
+	if gc_world_insert(edit store:, entity: e, row: arg.as_slice())!=1: return false
+	if not gc_world_despawn(edit store:, entity: first): return false
+	if not gc_world_staging(edit store:, n: 0): return false
+	if gc_world_get_mut(store:, edit stack:, edit terms:, edit tickets:, entity: e).status!=4: return false
+	if not gc_staging_cancel(edit store:): return false
+	let w=gc_world_get_mut(store:, edit stack:, edit terms:, edit tickets:, entity: e)
+	if w.status!=0: return false
+	let slot=gc_world_slot(e.index)
+	arg[0]=42
+	if gc_transform_change(edit store:, stack:, tickets:, edit marks: marks.take_mut(0), loan: w, row: arg.as_slice(), compare: false)!=3: return false
+	var probe: FixedArray[u32, 74]=fixed_new()
+	let copy=probe.as_mut_slice()
+	for j in 0..<4:
+		for i in 0..<store.len:
+			copy[i]=store[i]
+		if j==0: copy[1]=e.index
+		if j==1: copy[3]=1
+		if j==2: copy[slot+1]=0
+		if j==3: copy[slot+2]=0
+		if gc_transform_change(edit store: copy, stack:, tickets:, edit marks:, loan: w, row: arg.as_slice(), compare: false)!=2: return false
+		if marks[0]!=0 or copy[slot+3]!=0: return false
+	if gc_transform_change(edit store:, stack:, tickets:, edit marks:, loan: w, row: arg.as_slice(), compare: false)!=1: return false
+	if marks[0]!=1 or marks[1]!=0 or marks[2]!=0: return false
+	if marks[3]!=w.ticket or marks[4]!=1 or store[slot+3]!=42: return false
+	return gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: w)

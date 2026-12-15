@@ -1,0 +1,3 @@
+record LxField:
+  id: u32
+  value: Slice[u8]

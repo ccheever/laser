@@ -101,6 +101,7 @@ def check(e):
     source, counts = replay.tests(vectors)
     tests = prod + Path("oracle/replay.lsrk").read_text() + source
     tests += Path("oracle/private.lsrk").read_text() + replay.root_tests(roots)
+    tests += Path("oracle/fault.lsrk").read_text()
     test = out / "replay.lsrk"
     test.write_text(tests)
     # The Rust overlay and the K replays consume the same immutable

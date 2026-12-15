@@ -50,10 +50,10 @@ fn pt_summary(src: Slice[u8], start,key: u32, edit dst: Slice[u32], at: u32) -> 
 		if pt_owner_eq(src:,a: key,b: p):
 			let r=PtRect(left: f32_from_bits(src.read_u32_le(q+1)),top: f32_from_bits(src.read_u32_le(q+5)),right: f32_from_bits(src.read_u32_le(q+9)),bottom: f32_from_bits(src.read_u32_le(q+13)))
 			if pt_valid(r):
-				if not found or r.left<rect.left: rect.left=r.left
-				if not found or r.top<rect.top: rect.top=r.top
-				if not found or r.right>rect.right: rect.right=r.right
-				if not found or r.bottom>rect.bottom: rect.bottom=r.bottom
+				if not found or r.left<=rect.left: rect.left=r.left
+				if not found or r.top<=rect.top: rect.top=r.top
+				if not found or r.right>=rect.right: rect.right=r.right
+				if not found or r.bottom>=rect.bottom: rect.bottom=r.bottom
 				found=true
 			let flags=as_u32(src[q])
 			if (flags&1)!=0: checked=true

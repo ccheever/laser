@@ -1,0 +1,122 @@
+fn core_style_selectors(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var input: Arena[CoreStyleRule]=arena_new(0)
+	var rules: Arena[CoreStyleRule]=arena_new(0)
+	var subs: Arena[CoreStyleSubscription]=arena_new(0)
+	var attrs: Arena[u32]=arena_new(0)
+	var flags: u32=0
+	for i in 0..<8:
+		var r=core_sir_blank()
+		r.property=1
+		r.flags=data.read_u32_le(8*i)
+		r.attribute=data.read_u32_le(8*i+4)
+		r.value=core_style_word(tag: 1, a: r.flags)
+		if not input.push(r): return false
+	var ir=core_style_program(rules:, subs:)
+	for i in 0..<2:
+		if core_style_compile(input:, edit rules:, edit subs:, edit ir:)!=0: return false
+	var at: u32=64
+	for j in 0..<152:
+		var changed=false
+		let status=core_style_update(ir:, rules:, subs:, code: data.read_u32_le(at), value: data.read_u32_le(at+4), edit flags:, edit attrs:, edit changed:)
+		if status!=0 or changed!=(data.read_u32_le(at+8)!=0): return false
+		var mask: u32=0
+		for i in 0..<8:
+			if core_style_matches(flags:, attrs:, r: rules.at(ir.rules.offset+i)): mask=mask|(1<<i)
+		if mask!=data.read_u32_le(at+12) or attrs.len!=data.read_u32_le(at+16): return false
+		at+=20
+		for i in 0..<attrs.len:
+			if attrs.at(i)!=data.read_u32_le(at): return false
+			at+=4
+	return at==data.len
+
+fn core_style_inline(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CoreStyleRule]=arena_new(0)
+	var at: u32=0
+	for j in 0..<100:
+		var changed=false
+		var r=core_sir_blank()
+		r.property=data.read_u32_le(at)
+		r.form=data.read_u32_le(at+8)
+		r.value=core_style_word(tag: 1, a: data.read_u32_le(at+12))
+		var code=core_inline_set(r:, remove: data.read_u32_le(at+4)!=0, edit rows:, edit changed:)
+		if code==0 and changed: code=1
+		if code!=data.read_u32_le(at+16) or rows.len!=data.read_u32_le(at+20): return false
+		at+=24
+		for i in 0..<rows.len:
+			let row=rows.at(i)
+			if row.property!=data.read_u32_le(at) or row.form!=data.read_u32_le(at+4) or row.value.a!=data.read_u32_le(at+8): return false
+			if core_inline_find(rows:, p: row.property)!=i: return false
+			at+=12
+	return at==data.len
+
+pub fn test_core_style_edit_budget() -> bool:
+	facets no_gc, fuel
+	var attrs: Arena[u32]=arena_new(4)
+	var flags: u32=0
+	if core_style_set(code: 65536, value: 0, edit flags:, edit attrs:)!=0: return false
+	if core_style_set(code: 65537, value: 1, edit flags:, edit attrs:)!=CORE_ALLOCATION_REFUSED: return false
+	if attrs.len!=1 or attrs.at(0)!=0: return false
+	for i in 0..<4:
+		var code: u32=3
+		var value: u32=0
+		if i==1: code=65535
+		if i==2: code=131072
+		if i==3:
+			code=0
+			value=65537
+		if core_style_set(code:, value:, edit flags:, edit attrs:)!=CORE_MALFORMED_STYLE: return false
+	var rows: Arena[CoreStyleRule]=arena_new(48)
+	var changed=true
+	var subs: Arena[CoreStyleSubscription]=arena_new(0)
+	let ir=core_style_program(rules: rows, subs:)
+	if core_style_update(ir:, rules: rows, subs:, code: 65537, value: 1, edit flags:, edit attrs:, edit changed:)!=CORE_ALLOCATION_REFUSED: return false
+	if not changed: return false
+	var r=core_sir_blank()
+	r.property=87
+	if core_inline_set(r:, remove: true, edit rows:, edit changed:)!=0 or changed: return false
+	r.property=65535
+	if core_inline_set(r:, remove: true, edit rows:, edit changed:)!=0 or changed: return false
+	r.property=2
+	r.value=core_style_word(tag: 1, a: 12)
+	if core_inline_set(r:, remove: false, edit rows:, edit changed:)!=0 or not changed: return false
+	if core_inline_set(r:, remove: false, edit rows:, edit changed:)!=0 or changed: return false
+	r.property=1
+	if core_inline_set(r:, remove: false, edit rows:, edit changed:)!=CORE_ALLOCATION_REFUSED: return false
+	return not changed and rows.len==1 and rows.at(0).property==2
+
+fn core_style_height(ir: CoreStyleIr, rules: Arena[CoreStyleRule], flags: u32, attrs: Arena[u32], expected: CoreStyleValue) -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u32, 232]=fixed_new()
+	var env: FixedArray[u32, 12]=fixed_new()
+	env[2]=1024
+	env[5]=1
+	var work: u64=0
+	var live: Arena[CoreStyleRule]=arena_new(0)
+	var tokens: Arena[CoreStyleEntry]=arena_new(0)
+	var inherited: Arena[CoreStyleEntry]=arena_new(0)
+	let code=core_style_cascade(ir:, rules:, live:, flags:, attrs:, env: env.as_slice(), parent: env.as_slice().take(0), inherited:, edit fields: fields.as_mut_slice(), edit tokens:, edit work:)
+	return code==0 and core_style_same(a: core_box_get(fields: fields.as_slice(), p: 2), b: expected)
+
+fn core_style_subscribed(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rules: Arena[CoreStyleRule]=arena_new(0)
+	var subs: Arena[CoreStyleSubscription]=arena_new(0)
+	var attrs: Arena[u32]=arena_new(0)
+	var ir=core_style_program(rules:, subs:)
+	var bytes: FixedArray[u8, 128]=fixed_new()
+	let n=data.read_u32_le(0)
+	for i in 0..<n:
+		bytes[i]=as_u8(data.read_u32_le(4+i*4))
+	if core_sir_decode(s: bytes.as_slice().take(n), max_bytes: 128, max_rules: 2, edit rules:, edit subs:, edit ir:)!=0: return false
+	var pos=4+n*4
+	var flags: u32=0
+	for i in 0..<9:
+		var changed=false
+		let status=core_style_update(ir:, rules:, subs:, code: data.read_u32_le(pos), value: data.read_u32_le(pos+4), edit flags:, edit attrs:, edit changed:)
+		if status!=0 or changed!=(data.read_u32_le(pos+8)!=0): return false
+		let expected=CoreStyleValue(tag: data.read_u32_le(pos+12), a: data.read_u32_le(pos+16), b: data.read_u32_le(pos+20), c: data.read_u32_le(pos+24))
+		if not core_style_height(ir:, rules:, flags:, attrs:, expected:): return false
+		pos+=28
+	return pos==data.len
