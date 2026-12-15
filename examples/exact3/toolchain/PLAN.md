@@ -334,3 +334,12 @@ xtc_history_link. Its arenas own commit spans, probe slots and links to
 the nearest prior occurrence. Only the resulting flags cross back to
 the catalog caller. Every call starts from an empty table. No address
 or arena is retained after return.
+
+### Hourly commands and legs
+
+Pass the ordered command results from xtc_qualify_command to
+xtc_qualify_legs. Its temporary index is the supplied u32 order loan.
+Only success makes those ordinals visible. One record has a single
+OS and architecture, so compare the unit then the capability scope.
+Preserve the entire tuple when returning the set to the cross-platform
+requirements check.

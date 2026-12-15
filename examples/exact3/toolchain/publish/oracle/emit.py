@@ -12,6 +12,13 @@ def call(fn,names,values):
 
 def check_case(row):
     kind,*args=row
+    if kind=='legs':
+        passed,status,counts,commands,data,ranges,expected=args
+        assert len(counts)==6 and len(ranges)<=68
+        counters=b''.join(n.to_bytes(8,'little') for n in counts)
+        spans=b''.join(n.to_bytes(4,'little') for n in ranges)
+        return 'return '+call('xtc_test_legs','passed status counters commands data bounds ok expected',
+                              [passed,status,counters,commands,data,spans,expected is not None,expected])
     def check(fn,words,inputs,result):
         return 'return '+call('xtc_'+fn,words,inputs)+'=='+val(result)
     if kind=='ack_limit':

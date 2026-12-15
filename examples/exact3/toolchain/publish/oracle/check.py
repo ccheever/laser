@@ -45,7 +45,7 @@ def harvest():
     stage_sources(tree/'toolchain/src',oracle,work)
     (work/'reference.rs').write_text(extract(tree/'toolchain/src'))
     shutil.copyfile(tree/'toolchain/src/origin.rs',work/'live_original.rs')
-    for name in ('backup_cases.rs','live_stage.rs','origin_driver.rs','main.rs','driver.rs','generated.rs','receipts.rs','stage_cases.rs','stage_host.rs','Cargo.lock'):
+    for name in ('backup_cases.rs','legs.rs','legs_driver.rs','live_stage.rs','origin_driver.rs','main.rs','driver.rs','generated.rs','receipts.rs','stage_cases.rs','stage_host.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
@@ -55,7 +55,7 @@ def harvest():
     report['rungs']['2']['live_stage']=16
     print('16 live origin pairs',flush=True)
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock','receipt','stage','backed','ack']
+    assert [r['kind'] for r in results]==['sequence','line','accept','age','freshness','action','floor','hex','command','backup','name','clock','receipt','stage','backed','ack','legs']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated publish comparisons',flush=True)

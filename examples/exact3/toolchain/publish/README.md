@@ -31,11 +31,19 @@ exercise the application through the [scratch adapter](oracle/publish_overlay.py
   counter. Refusal leaves both inputs intact.
 * `xtc_qualify_command` distinguishes artifact records from commands
   with exit codes. `xtc_qualify_hex` requires exact lowercase hex.
-  `xtc_publish_name` renders a random ID into a 41-byte name.
+* `xtc_qualify_legs` accepts the hourly status, the number of commands
+  not started, the failed, skipped, awaited, refused and passed counts,
+  and one K execution result per command. Give each unit a row of four
+  u32 offsets for its start and end and its scope's start and end. The
+  record supplies a single OS and architecture. K sorts the ordinals
+  by unit and scope and refuses empty units and duplicate tuples. Discard
+  the entire order on failure. The adapter materializes the public set
+  only on success.
+* `xtc_publish_name` renders a random ID into a 41-byte name.
   `xtc_publish_backup` hashes the domain, one NUL and the channel.
 
-Rust supplies allocation, argument conversion, JSON decoding, evidence
-sets, locks, keys, external processes, ledger storage and file operations.
+Rust supplies allocation, argument conversion, JSON decoding, cross-platform
+coverage checks, locks, keys, external processes, ledger storage and file operations.
 No K call retains a loan. The [ledger](coverage.csv) records partial
 ownership per file. The binary and library use the same instrumented
 archive in scratch. No shipping package or test source is changed.

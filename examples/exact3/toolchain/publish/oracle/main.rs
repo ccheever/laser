@@ -6,6 +6,9 @@ mod driver;
 use driver as xtc_publish;
 mod generated;
 mod backup_cases;
+mod legs;
+use std::collections::BTreeSet;
+include!("legs_driver.rs");
 mod live_stage;
 mod receipts;
 mod stage_cases;
@@ -231,6 +234,7 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("generated") {
         return generated::run();
     }
+    legs::fixed();
     for n in [0, 1, 2, 4294967295, 1 << 63, u64::MAX - 1, u64::MAX] {
         sequence(n, true);
     }

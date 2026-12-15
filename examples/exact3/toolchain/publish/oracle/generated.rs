@@ -8,7 +8,7 @@ pub fn run() {
         x ^= x << 17;
         x
     };
-    let mut hits = [0; 16];
+    let mut hits = [0; 17];
     let valid = "abcde012".repeat(8);
     let mut bytes = [b'x'; 521];
     let mut cmd = Command {
@@ -24,6 +24,7 @@ pub fn run() {
         let n = rand();
         let t = rand();
         let (saved, ack) = backup_cases::generated(i as usize, n, t);
+        hits[16] += legs::generated(i as usize,n,t);
         hits[14] += saved;
         hits[15] += ack;
         hits[0] += sequence(if i % 31 == 0 { u64::MAX } else { n }, false) as usize;
@@ -133,6 +134,7 @@ pub fn run() {
         "stage",
         "backed",
         "ack",
+        "legs",
     ]
     .into_iter()
     .zip(hits)

@@ -41,3 +41,9 @@ publish/backup.lsrk	62	1	or	and	refused	2	if truncated or data.len>65536 or hash
 publish/backup.lsrk	72	1	==	!=	refused	2	else if start==at:
 publish/backup.lsrk	76	1	end-start==83 and data.eq_at(start,b"exact-trust-backup ") and data.eq_at(start+19,hash)	true	refused	2	if end-start==83 and data.eq_at(start,b"exact-trust-backup ") and data.eq_at(start+19,hash): return true
 publish/backup.lsrk	76	1	==	!=	refused	3	if end-start==83 and data.eq_at(start,b"exact-trust-backup ") and data.eq_at(start+19,hash): return true
+publish/legs.lsrk	25	1	cmp==0	false	SURVIVED	3	if cmp==0: return false
+publish/legs.lsrk	26	1	>	>=	SURVIVED	3	if cmp>0: return true
+publish/legs.lsrk	37	1	!=	==	refused	3	if not passed or status.len!=8 or not status.eq_at(0,b"complete"): return false
+publish/legs.lsrk	42	1	commands[i]!=1	false	refused	3	if commands[i]!=1: return false
+publish/legs.lsrk	43	1	!=	==	refused	3	if commands.len==0 or order.len==0 or ranges.len%4!=0 or ranges.len/4!=order.len: return false
+publish/legs.lsrk	59	1	not xtc_leg_sink(data:,ranges:,start: 0,end: n,edit order:)	true	refused	3	if not xtc_leg_sink(data:,ranges:,start: 0,end: n,edit order:): return false

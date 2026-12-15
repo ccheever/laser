@@ -14,6 +14,9 @@ def extract(src):
     s+=body(ledger[ledger.index('fn next_sequence(sequence:'):],'next_sequence')+body(read('backup'),'domain_channel_sha256')+body(q,'hex')
     s+=q[q.index('#[derive(Clone, Copy'):q.index('#[derive(Deserialize)]')]
     s+=q[q.index('#[derive(Deserialize)]\nstruct Command'):q.index('fn hex(')]
+    s+=q[q.index('#[derive(Deserialize)]\nstruct Hourly'):q.index('#[derive(Deserialize)]\nstruct Command')]
+    s+=q[q.index('#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]'):q.index('/// Independent manifest')].replace('pub(super) ','')
+    s+=q[q.index('impl Hourly {'):q.index('#[derive(Debug)]')]
     s+='fn execution(row:&Command)->bool {\n'+q[q.index('                let execution_ok ='):q.index('                    && row.units.iter()')]+'}\n'
     s+='fn floor(prev:&OriginCheckpoint,next:&OriginCheckpoint)->Result<()>{\n'
     s+=floor[floor.index('            if prev.domain != next.domain'):floor.index('\n        }\n        let bytes = sign_signer_floor')]+'\nOk(())\n}\n'

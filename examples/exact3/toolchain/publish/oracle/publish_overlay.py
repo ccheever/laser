@@ -57,12 +57,8 @@ def install_publish(base,replace):
     file.write_text(s[:i]+replace(s[i:],'next_sequence','    crate::xtc_publish::next(sequence)'))
     file=src/'qualification.rs'
     s=replace(file.read_text(),'hex','    crate::xtc::xtc_qualify_hex(value.as_bytes(),len as u64).unwrap()')
-    i=s.index('                // Commands producing artifacts')
-    j=s.index('                    && row.units.iter()',i)
-    file.write_text(s[:i]+'''                crate::xtc::xtc_qualify_command(row.command.as_bytes(),row.status.as_bytes(),
-                    row.execution==ExecutionKind::Artifacts,row.exit_code.is_some(),row.exit_code==Some(0),
-                    row.artifact_sha256.is_some(),row.artifact_sha256.as_deref().unwrap_or("").as_bytes()).unwrap()
-'''+s[j:])
+    s=replace(s,'passed_legs','        LegInput::new(self).collect()')
+    file.write_text(s+'\n'+Path(__file__).with_name('legs_driver.rs').read_text())
     file=src/'trust_ledger.rs'
     s=file.read_text()
     i=s.index('            if prev.domain != next.domain')

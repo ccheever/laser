@@ -1457,3 +1457,33 @@ hashing followed by a parser refusal. Each of the 29 additional seeded
 edits failed the corresponding Wasm comparison. A million generated
 rows vary the digest and the nineteen variants. The largest index and
 short job and reason loans are checked inside K.
+
+### Hourly qualification
+
+The original Hourly::passed_legs returns a BTreeSet only if every
+command passes, all counters agree, every unit is nonempty and at
+least one tuple is covered with no repetition. K now checks that
+decision and orders the tuples by the varying fields. A heap over the
+caller-provided ordinal buffer avoids allocating strings or rebuilding
+the repeated scope for each unit. The output stays private until the
+last extraction. The Rust bridge creates the caller's set from the
+accepted rows. Combining multiple hosts and checking the independent
+requirements manifest still happen in Rust.
+
+The harness lifts the original Hourly method and compares both the
+returned set and the ordinal order. Native checks include 1,024 and
+4,097 descending units, together with one million generated records.
+The 77 fixed cases include empty and NUL-containing names, different
+scopes, incomplete records, failed commands and rotated inputs.
+An early comparison can reject equal rows before extraction. Omitting
+that shortcut leaves the final equality check, which still rejects
+each duplicate. The other surviving edit is unreachable after the
+shortcut. See publish/mutation-survivors.tsv.
+
+Two earlier mutation selectors matched new functions as well as their
+original targets. The catalog run stopped on the ambiguity before
+changing either site. The selectors now include the following ticket
+assignment or the exact passed-status literal. Both still produce the
+original edits. The component writer also has a private round trip at
+the longest spelling, debug-symbols, which caught three sampled changes
+missed by the payload-only replay.
