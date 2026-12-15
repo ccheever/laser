@@ -403,3 +403,12 @@ ses_candidate_was from shared/candidate.lsrk. Keep the candidate loan
 until the diff and source snapshot have been released. Feed the two
 stored byte ranges to ses_staged_store for an independent writer image.
 Keep the diagnostic span and argument replacement separate from the cut.
+
+## editing
+
+For SelectedSite in edit.rs import SesSite from types.lsrk and
+ses_site_capture, ses_site_revalidate and ses_site_latest from
+shared/selected.lsrk. Intern references in the same source capture.
+Use nonzero references even for a present raw use ID of zero.
+The host validates the mounted identity and supplies the source revision.
+An identity with no caller must override a current instance caller.

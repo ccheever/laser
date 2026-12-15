@@ -133,3 +133,13 @@ from `shared/candidate.lsrk`. ses_candidate_store appends the checked
 cut and both source images, setting before and after to byte offsets.
 end is exclusive. ses_candidate_entry checks the entry-only host rule
 by canonical path rank. ses_candidate_was matches the exact cut bytes.
+
+## Selected sites
+
+Import SesSite from `types.lsrk`. In `shared/selected.lsrk`
+ses_site_capture chooses the held caller or the instance caller after
+checking declaration and use identity. Tickets are one-based. Negative
+results -1 through -5 denote changed declaration, missing revision,
+changed use, missing caller and no capacity. ses_site_revalidate sets
+the held reference only for a matching revision. ses_site_latest finds
+the newest matching place.

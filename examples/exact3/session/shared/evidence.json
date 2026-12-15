@@ -5,6 +5,7 @@
     "candidate.lsrk": "eb2e54e99f158c8696f63b6739aa9ba302ca72686d01143b88bef40973ed722a",
     "compiled.lsrk": "e15e16bd7fd305aa766777d1e19c9b5b238807f8f9e9e3af188efefc9be11f4a",
     "refusal.lsrk": "e4ae027fb19c30f570abbe14cae3e5b0f0217b307f31b8584da6345e9abf9658",
+    "selected.lsrk": "ec20332bf3fe45f269bad5148aa16ff4d8faa9cd783e499d08adf44ef9fb033e",
     "slots.lsrk": "5bb933f33fde09bf8ca4aebc92c0aa58f4315bfbc196693add482b29bd0cbb6d",
     "source_files.lsrk": "6a435d1a99fe5fd351bebca125ed3ee7bd0c326d78d74e8dd7c4745f0c201fbd",
     "source_index.lsrk": "761858deb7e23c18044544f718488cee572baa15672406501e06e7b92ee14179",
@@ -25,6 +26,9 @@
     "test_no_refusal_tag",
     "test_unknown_refusal_tag",
     "test_invalid_refusal_start",
+    "test_bad_held_reference",
+    "test_bad_site_ticket",
+    "test_bad_site_place",
     "test_bad_target_rank",
     "test_bad_target_head",
     "test_bad_target_site",
@@ -37,20 +41,20 @@
     "ses_probe_rank",
     "ses_probe_index_contract"
   ],
-  "passed": 13,
+  "passed": 14,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "d33cd2075f7de69dbb981fb83777083115f782d4897fa106b0352bc43cd1f905",
+  "consumer": "bdb34e8eb370415d2eac25cc8528f88c3044274c311b0c9cd18415fc2209d900",
   "native64": {
-    "approved": 39,
-    "residual": 10
+    "approved": 45,
+    "residual": 15
   },
   "wasm32": {
-    "approved": 39,
-    "residual": 10
+    "approved": 45,
+    "residual": 15
   },
-  "wasm": 13
+  "wasm": 14
 }
