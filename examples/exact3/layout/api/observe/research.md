@@ -210,3 +210,39 @@ all five private probes matched. The extracted tree had the same digest
 before and after. The published evidence matches the joined source hash,
 the compiler binary and the five original Rust source files. The lead's
 count reader recognized all three suites and the 40 refusals.
+
+## Independent review corrections
+
+[Observed] The new reference cases confirmed two polls for both an
+inverted range of 200..100 over 220 overlays and an empty dirty range
+over 230 overlays. Prefix and suffix are independent ranges. Each new
+poll starts both at the saved lower bound, which can revisit entries.
+On the inverted input K now visits 396 positions and yields at 124.
+Changing the chunk divisor from 32 to 64 would miss the yield at 225
+on the other input. The full-width case exercised an overlay and dirty
+endpoint at 2^32 - 1 and a larger endpoint at 2^32. The former adapter
+panicked there. The actual Rust job still owns the loan storage.
+
+[Observed] The additional native index client in oracle/radix.rs ran
+one million interleaved inserts, replacements, removals and lookups.
+It compared cardinality and a lower bound after every operation with
+Rust's BTreeMap. Seed 151219 includes boundary keys, clustered keys,
+and dispersed high bits. This is a correctness check. There is no timing
+claim for the index. The fixed three-arm and Wasm tests independently
+exercise the wire representation and loan limits.
+
+[Observed] K formats recorded answers and optional parents. Foreign
+input and size fields remain Debug leaves. The count validator refuses
+duplicates and decreases before writing. All 155 recording transitions
+now compare arena effects, including 186 ordered retain or release calls.
+The six private probes matched 387 distinct transitions and three dumps.
+The independent Rust binding client caught 34 early returns. It changes
+one generated wrapper at a time in a separate executable.
+
+[Observed] The revised standalone build approved 556 of 971 sites on
+both targets, with 415 residual checks. All 94 production functions ran.
+The combined build resolved 2,500 symbols and approved 6,937 of 12,064
+sites on each target, with 5,127 residual checks. The ledger keeps
+children.rs partial because the cold API still borrows a concrete Rust
+set and the lead session has compact flat loans. AUDIT-RESPONSE.md
+details both interfaces and the remaining costs.

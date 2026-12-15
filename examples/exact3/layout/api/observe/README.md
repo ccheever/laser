@@ -42,7 +42,7 @@ the Rust scheduler.
 
 The seven production files total 1,263 K lines. Scaffolding is separate.
 The ten adapter sources in oracle/adapter total 726 lines including the
-installer. The remaining 32 direct source files in oracle total 1,853
+installer. The remaining 33 direct source files in oracle total 1,893
 lines, plus twelve lines in check.sh. Counts exclude vectors, sweep logs,
 generated bindings and build output.
 
@@ -84,3 +84,15 @@ Node, a C compiler and the Wasm linker.
   `python3 oracle/recheck.py` reapplies the recorded survivors, trying
   all matching columns, and writes observe/rechecked.json under
   CARGO_TARGET_DIR. The equivalent cases are in mutation-survivors.tsv.
+
+For a separate seeded stress test of the runtime index, run the following
+from the group after `./check.sh build` with CARGO_TARGET_DIR set.
+The client compares one million operations and ordered lower bounds with
+a Rust BTreeMap. It requires rustc and no Exact3 source.
+
+```sh
+out="$CARGO_TARGET_DIR/observe"
+cp oracle/radix.rs "$out/radix.rs"
+rustc --edition=2024 -O "$out/radix.rs" -Lnative="$out" -lstatic=observe -o "$out/radix"
+"$out/radix"
+```
