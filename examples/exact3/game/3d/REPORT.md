@@ -10,8 +10,8 @@ Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:0
 |---|---:|---:|---|
 | Awaiting evidence | 15 | 3,367 | 15 test files (3,367) |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 7 | 1,979 | 4 sources (1,718), 1 test files (218), 2 examples (43) |
-| 3, integrated | 120 | 32,027 | 37 sources (11,682), 77 test files (20,203), 6 examples (142). Includes the partial animation_states test file. |
+| 2 only | 5 | 1,407 | 2 sources (1,146), 1 test files (218), 2 examples (43) |
+| 3, integrated | 122 | 32,599 | 39 sources (12,254), 77 test files (20,203), 6 examples (142). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Carried-light frames and socket shader
@@ -1448,3 +1448,21 @@ Renaming the result buffer to samples in clusters/oracle/slack.lsrk
 allowed the unchanged Wasm replay to pass at 12:54. The production
 loss calculation was unchanged. The snapshot with the failed child
 cannot provide joined evidence.
+
+## Configuration and diagnostics in the joined renderer
+
+At 12:54 the 12:09 snapshot passed all 13 group checks on 335a4d45.
+The eight producer batches in this build cover configuration and
+diagnostics. All 337 batches passed across the root and children, and
+all 1,358 directed changes and 400 early returns were rejected. The
+library recorded 4,561 approvals and 3,640 residual checks per target.
+Release passed 232 tests for 3D, five for sky and four apiece for
+terrain and foliage. Thirty-one 3D tests were ignored. All 50 producer
+development cases in this build invoked K. The child checksums match
+the pinned receipts, including producer/oracle/receipts/step34.json.
+The two producer source rows now carry rung 3. Subsequent work on
+ownership and scheduling awaits the later aggregate.
+
+The 12:49 check was stopped after its cluster child failed, with
+exit 143. A fresh combined check began at 12:54 with the repaired
+cluster replay and 53 Rust lighting rows.
