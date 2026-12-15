@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+plan/analysis/src/canvas_performance.rs,71,src,untouched,0,,Interface only
+plan/analysis/src/delivery.rs,548,src,untouched,0,,Interface only
+plan/analysis/src/device.rs,926,src,untouched,0,,Interface only
+plan/analysis/src/lib.rs,167,src,untouched,0,,Interface only
+plan/analysis/src/page.rs,77,src,untouched,0,,Interface only
+plan/analysis/src/row_deps.rs,183,src,untouched,0,,Interface only
+plan/analysis/src/rows.rs,38,src,untouched,0,,Interface only
+plan/analysis/src/surface_record.rs,401,src,untouched,0,,Interface only
+plan/analysis/src/tools.rs,117,src,untouched,0,,Interface only
+plan/analysis/src/viewport.rs,755,src,untouched,0,,Interface only
+plan/analysis/src/viewport_reads.rs,568,src,untouched,0,,Interface only
