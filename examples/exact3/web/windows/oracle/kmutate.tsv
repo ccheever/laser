@@ -1,6 +1,7 @@
 file	line	class	was	became	result	seconds	source
 bytes.lsrk	21	1	p<0	false	refused	53	if p<0: return p
 cache.lsrk	60	1	site!=0xffffffff or arm!=0xffffffff	false	refused	29	while site!=0xffffffff or arm!=0xffffffff:
+choices.lsrk	142	1	t.first>spans.len or t.count>spans.len-t.first	false	refused	46	if t.first>spans.len or t.count>spans.len-t.first: return -2
 cold.lsrk	7	1	not present	false	refused	27	if not present: height=960.0
 grouped.lsrk	75	1	site<pc or site>program.len or site%3!=0	false	refused	49	if site<pc or site>program.len or site%3!=0: return -2
 guards.lsrk	46	1	==	!=	refused	34	if (flags&2)==0: continue

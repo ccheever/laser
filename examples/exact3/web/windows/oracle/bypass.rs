@@ -3,6 +3,16 @@
 include!(env!("CHECKED_BINDINGS"));
 use ffi::*;
 fn main() {
+    let word=WebWindowsWord{start:0,size:1};
+    assert_eq!(web_height_words(b"x",&[word],&mut [0],&mut [0]).unwrap(),1);
+    let mut table=[0;4];
+    let mut nodes=[0,1,0,16,0,0,1,0,2,21,0,0];
+    assert_eq!(web_height_resolve(&mut nodes,&[1,1],&mut table).unwrap(),1);
+    assert_eq!(web_height_schedule(&table,&mut [0;2]).unwrap(),1);
+    assert_eq!(web_height_match(&[-0.],&[word],&[0.]).unwrap(),1);
+    let mut targets=[WebWindowsTarget::default()];
+    assert!(web_height_target(&mut targets,1,0,0,2).unwrap());
+    assert_eq!(web_height_find_choice(&targets,&[3.],&[word,word],&[3.]).unwrap(),1);
     assert_eq!(web_height_selection(&[1, 0], false).unwrap(), 1);
     assert_eq!(web_window_literal(b"\x01\x01(", &mut [0]).unwrap(), 2);
     let mut bodies = [0; 2];

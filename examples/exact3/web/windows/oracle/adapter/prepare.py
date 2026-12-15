@@ -89,6 +89,19 @@ def install(tree, work, rust):
     s=(s[:s.index('fn literal')]+(adapter/'drag_table.rs').read_text()
         +s[s.index('fn transition_choices'):s.index('pub(crate) fn selected')]
         +s[s.index('impl HeightDrags'):])
+    s=s.replace('targets: BTreeMap<u32, Vec<Transitions>>,',"""targets: Vec<crate::windows_k::WebWindowsTarget>,
+        data: Vec<f64>, spans: Vec<crate::windows_k::WebWindowsWord>,""")
+    s=s[:s.index('    fn dynamic_choices(')]+s[s.index('    pub(crate) fn choice_declaration'):]
+    s=s.replace('self.dynamic_choices().position(|t| t == transition)','self.find_choice(transition)')
+    s=s.replace('let mut words = std::collections::BTreeSet::new();','let mut words = Words::default();')
+    s=s.replace('words.insert(word.to_owned());','words.push(word);')
+    s=s.replace('    for word in words {',"""    let mut seen=HeightDrags::default();
+    for index in words.ordered().0 {
+        let span=words.spans[index as usize];
+        let word=std::str::from_utf8(&words.text[span.start as usize..][..span.size as usize]).unwrap();""")
+    s=s.replace('if !choices.contains(&transition) {',"""if crate::windows_k::web_height_match(&seen.data,&seen.spans,&encode_transitions(&transition)).unwrap()==0 {
+            seen.append(&transition);""")
+    s+=(adapter/'choices.rs').read_text()
     (src/'height_drag.rs').write_text(s)
     os.environ.update(WINDOWS_LIB=str(work),BINDINGS=str(work/'windows.rs'))
     subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','windows_k','-O',

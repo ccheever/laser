@@ -90,8 +90,9 @@ def cold():
         (work/'ramps.rs').write_text('&['+','.join('("'+k+'",'+str(pixels[v])+'f32)' for k,v in names if v in pixels)+']')
         env.update(REMAP=str(work/'remap.rs'),RAMPS=str(work/'ramps.rs'))
         run('rustc','--edition=2021','-O','oracle/cache.rs','-L',work,'-lstatic=windows','-o',work/'cache-tests')
-        visible,lookups,visits,ranges,subsets,ramps=map(int,run(work/'cache-tests').split())
+        visible,lookups,visits,ranges,subsets,ramps,sorts,checks=map(int,run(work/'cache-tests').split())
         stage['grouped_table']=dict(ranges=ranges,subsets=subsets,ramps=ramps)
+        stage['height_table']=dict(word_tables=sorts,numeric_candidates=checks)
         stage['window_table']=dict(visible=visible,lookups=lookups,visits=visits)
         from region_wire import compare as compare_page_keys
         compare_page_keys(run,work,stage,tree)

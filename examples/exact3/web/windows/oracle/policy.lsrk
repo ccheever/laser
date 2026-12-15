@@ -423,3 +423,57 @@ pub fn test_web_windows_lazy_node() -> bool:
 	if web_window_lazy_node(kind: 1,facts: 1,events: events.as_slice().take(0),bindings: prop.as_slice())!=257: return false
 	events[0]=1
 	return web_window_lazy_node(kind: 2,facts: 0,events: events.as_slice().take(1),bindings: prop.as_slice())==258
+
+pub fn test_web_windows_schedule() -> bool:
+	facets fuel
+	var table: FixedArray[u32,10]=fixed_new()
+	var jobs: FixedArray[u32,5]=fixed_new()
+	table[0]=1
+	table[2]=2
+	table[5]=2
+	table[7]=1
+	table[9]=2
+	if web_height_schedule(table: table.as_slice(),edit requests: jobs.as_mut_slice())!=2: return false
+	if jobs[0]!=0 or jobs[1]!=0 or jobs[2]!=2 or jobs[3]!=1 or jobs[4]!=0: return false
+	table[5]=3
+	return web_height_schedule(table: table.as_slice(),edit requests: jobs.as_mut_slice())==-2
+
+pub fn test_web_windows_words() -> bool:
+	facets fuel
+	var spans: FixedArray[WebWindowsWord,5]=fixed_new()
+	var order: FixedArray[u32,5]=fixed_new()
+	var ranks: FixedArray[u32,5]=fixed_new()
+	for i in 0..<3: spans[i]=WebWindowsWord(start: i,size: 1)
+	spans[3]=WebWindowsWord(start: 0,size: 2)
+	spans[4]=WebWindowsWord(start: 3,size: 0)
+	if web_height_words(text: b"bab",words: spans.as_slice(),edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice())!=4: return false
+	if order[0]!=4 or order[1]!=1 or order[2]!=0 or order[3]!=3: return false
+	if ranks[0]!=3 or ranks[1]!=2 or ranks[2]!=3 or ranks[3]!=4 or ranks[4]!=1: return false
+	return web_height_words(text: b"ba",words: spans.as_slice(),edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice())==-2
+
+pub fn test_web_windows_choice() -> bool:
+	facets fuel
+	var spans: FixedArray[WebWindowsWord,3]=fixed_new()
+	var owners: FixedArray[WebWindowsTarget,2]=fixed_new()
+	var values: FixedArray[f64,3]=fixed_new()
+	var key: FixedArray[f64,1]=fixed_new()
+	for i in 0..<3: spans[i]=WebWindowsWord(start: i,size: 1)
+	owners[0]=WebWindowsTarget(site: 2,first: 0,count: 1)
+	owners[1]=WebWindowsTarget(site: 3,first: 1,count: 2)
+	values[1]=f64_from_bits(0x7ff8000000000000)
+	values[2]=f64_from_bits(0x8000000000000000)
+	if web_height_find_choice(targets: owners.as_slice(),rows: values.as_slice(),spans: spans.as_slice(),value: key.as_slice())!=2: return false
+	key[0]=values[1]
+	return web_height_match(rows: values.as_slice(),spans: spans.as_slice(),value: key.as_slice())==0
+
+pub fn test_web_windows_target_bounds() -> bool:
+	facets fuel
+	var targets: FixedArray[WebWindowsTarget,1]=fixed_new()
+	var spans: FixedArray[WebWindowsWord,1]=fixed_new()
+	var rows: FixedArray[f64,1]=fixed_new()
+	for i in 0..<3:
+		targets[0]=WebWindowsTarget(site: 0,first: i,count: 1)
+		let result=web_height_find_choice(targets: targets.as_slice(),rows: rows.as_slice(),spans: spans.as_slice(),value: rows.as_slice())
+		if i==0 and result!=0: return false
+		if i>0 and result!=-2: return false
+	return true

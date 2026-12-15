@@ -95,5 +95,58 @@ fn main() {
         }
     }
     let (ranges,subsets,interned)=grouped_tables();
-    println!("{trials} {probes} {comparisons} {ranges} {subsets} {interned}");
+    let (sorts,checks)=height_tables();
+    println!("{trials} {probes} {comparisons} {ranges} {subsets} {interned} {sorts} {checks}");
+}
+
+fn height_tables()->(usize,usize) {
+    let mut seed=1337u32;
+    let mut sorts=0;
+    let pool=["", "a", "á", "🚀", "height", "he", "height 0s", "b","z","a\0","ab","é","🙂"];
+    for n in 0..4096 {
+        let words:Vec<_>=(0..n%49).map(|_|{
+            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            pool[seed as usize % pool.len()]
+        }).collect();
+        let mut text=Vec::new();
+        let spans:Vec<_>=words.iter().map(|s|{
+            let span=WebWindowsWord{start:text.len() as u32,size:s.len() as u32};
+            text.extend_from_slice(s.as_bytes());
+            span
+        }).collect();
+        let mut ranks=vec![0;words.len()];
+        let mut order=vec![0;words.len()];
+        let unique=web_height_words(&text,&spans,&mut order,&mut ranks).unwrap();
+        let expected:Vec<_>=words.iter().copied().collect::<BTreeSet<_>>().into_iter().collect();
+        assert_eq!(unique as usize,expected.len());
+        for (i,&s) in expected.iter().enumerate() {
+            assert_eq!(order[i] as usize,words.iter().position(|w| *w==s).unwrap());
+        }
+        for (&s,&rank) in words.iter().zip(&ranks) {
+            assert_eq!(s,expected[rank as usize-1]);
+        }
+        sorts+=1;
+    }
+    let mut checks=0;
+    let mut targets=[WebWindowsTarget::default();3];
+    for (i,(first,end)) in [(0,1),(1,3),(3,5)].into_iter().enumerate() {
+        assert!(web_height_target(&mut targets,i as u32+1,i as u32,first,end).unwrap());
+    }
+    let spans:Vec<_>=(0..5).map(|i|WebWindowsWord{start:i*13,size:13}).collect();
+    let edge=[0.,-0.,1.,-3.,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(1),-f64::from_bits(1)];
+    for j in 0..13 {
+        for a in edge {
+            let mut rows=[[0.;13];5];
+            for (row,x) in rows.iter_mut().zip([1.,f64::NAN,a,-0.,1.]) { row[j]=x; }
+            for b in edge {
+                let mut value=[0.;13];
+                value[j]=b;
+                let expected=rows[1..].iter().position(|v|v==&value).map_or(0,|i|i as i64+1);
+                assert_eq!(web_height_find_choice(&targets,rows.as_flattened(),&spans,&value).unwrap(),expected);
+                assert_eq!(web_height_match(rows.as_flattened(),&spans[1..],&value).unwrap(),expected);
+                checks+=1;
+            }
+        }
+    }
+    (sorts,checks)
 }

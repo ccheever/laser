@@ -355,3 +355,32 @@ directories (rustc E0463 for exact_core_regions). Taking .so and .dylib
 parents from the same artifact messages as the .rlib paths fixed this.
 The resulting million comparisons matched on 336,226 acceptances and
 663,774 refusals. All 21 focused Rust cases passed.
+
+## Height target and transition ownership on 335a4d45
+
+[observed] The adapter now sends uninterned names, handle rows and
+transition words. K computes unique UTF-8 order and one-based ranks,
+matches ancestors, schedules each target at its first handle and stores
+its span at the target's site-ordered position. K compares numeric
+motion payloads for duplicates and assigns dynamic indices. A constant
+target contributes no dynamic choices. Rust provides scoped finite
+expression values, text for projected properties and easing functions,
+and diagnostic locations. Plan storage survives across calls.
+
+[observed] 4,096 generated string tables agreed with BTreeSet, including
+empty strings, repeated words, UTF-8 and prefixes. 1,053 comparisons
+varied each of 13 slots across signed zeros, infinities, NaN, positive
+and negative subnormals and ordinary numbers. Rust PartialEq and K
+agreed on both membership and dynamic index. The 79,346 accepted
+transitions in the million-input parser comparison also round-tripped
+through numeric storage. The first sampled fault survived in the
+target bounds guard. A malformed single-choice span can skip the
+inner reader. Probing both out-of-range endpoints killed the same
+fault on rerun. The accepted publication check is separate since the
+21 passing focused cases exercise refusals and samples only for drag.
+
+[observed] The stock and overlay publishers ran the checked-in default
+and fixed examples plus a finite pair and a repeated handle derived
+from the same App source in both modes. All 20 file hashes matched.
+The linked caller observed 16 target writes and 12 choice declarations.
+Its rustc command needs Cargo's dynamic dependency paths too (E0463).

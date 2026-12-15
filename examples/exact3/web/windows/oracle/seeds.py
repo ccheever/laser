@@ -27,6 +27,7 @@ def mutations(src,work,run,laser):
             ('lazy','if arm==root: return result','if arm==root: return -1','windows_lazy'),
             ('grouped','s: b"inset-grouped")','s: b"inset")','sheet_inset_grouped_'),
             ('symbol','if sized: return 0','if sized: return 1','windows_symbols'),
+            ('schedule','slots[id-1]=0','slots[id-1]=1','windows_schedule'),
             ('drag','if snapshot: return web_windows_height_error','if not snapshot: return web_windows_height_error','windows_height'),
             ('sample','return sample.displacement','return sample.velocity','windows_sample_'),
             ('neutral','if kind==3 and n==2','if kind==2 and n==2','windows_neutral'),
