@@ -139,6 +139,11 @@
       "flex/translate_overflow.lsrk",
       "flex/drawn.lsrk",
       "flex/drawn_flex.lsrk"
+    ],
+    "position": [
+      "position/place_space.lsrk",
+      "position/static_alignment.lsrk",
+      "position/static_position.lsrk"
     ]
   },
   "checks": {
@@ -153,7 +158,8 @@
     "blocks": 0,
     "columns": 0,
     "grid": 0,
-    "flex": 0
+    "flex": 0,
+    "position": 0
   },
   "mode": [
     "full"
@@ -265,7 +271,7 @@
       "006"
     ]
   },
-  "sha256": "f98780d2035c09ccdf0413457dcc5b76c61f811ebb37ac85e96e20c78e3a2a93",
+  "sha256": "7baf9902437abad669f02ffb50ce7071a6d58a31ecda1deaf6771dee4d7041e6",
   "shared": {
     "records": [
       "LcSpan",
@@ -311,14 +317,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 7091,
-    "total": 9428,
-    "residual": 2337
+    "approved": 7496,
+    "total": 9892,
+    "residual": 2396
   },
   "wasm32": {
-    "approved": 7091,
-    "total": 9428,
-    "residual": 2337
+    "approved": 7496,
+    "total": 9892,
+    "residual": 2396
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -332,19 +338,19 @@
   "failures": [],
   "coverage": {
     "scope": 102,
-    "claimed": 88,
+    "claimed": 91,
     "rungs": {
       "0": {
-        "files": 16,
-        "lines": 4119
+        "files": 12,
+        "lines": 2108
       },
       "1": {
         "files": 0,
         "lines": 0
       },
       "2": {
-        "files": 86,
-        "lines": 25823
+        "files": 90,
+        "lines": 27834
       },
       "3": {
         "files": 0,
@@ -361,16 +367,16 @@
         "lines": 3838
       },
       "partial": {
-        "files": 68,
-        "lines": 21698
+        "files": 72,
+        "lines": 23708
       },
       "untouched": {
-        "files": 16,
-        "lines": 4119
+        "files": 11,
+        "lines": 2096
       },
       "replayed": {
-        "files": 1,
-        "lines": 287
+        "files": 2,
+        "lines": 300
       }
     }
   },
