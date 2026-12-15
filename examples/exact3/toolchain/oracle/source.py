@@ -70,6 +70,9 @@ def assemble(root, work, selected=None):
         graph['transport'].insert(0,root/'archive/parts.lsrk')
     for group,files in graph.items():
         for f in files:
+            if group=='catalog' and f.name=='history.lsrk':
+                shutil.copyfile(f,work/'catalog_history.lsrk')
+                continue
             if group=='signing' and f.name=='role_support.lsrk':
                 role=['base/digest','trust/lib','trust/origin','crypto/sha256','trust/parse','trust/serialize','trust/threshold']
                 (work/'trust_role.lsrk').write_text(f.read_text()+'\n'+'\n'.join(
@@ -78,7 +81,7 @@ def assemble(root, work, selected=None):
             for line in f.read_text().splitlines():
                 if line.startswith('from "'):
                     name=line.split('"')[1]
-                    if name not in ('policy.lsrk','types.lsrk','trust_origin.lsrk','trust_verify.lsrk','trust_role.lsrk','gr_windows.lsrk') and not (root/'vendor/base'/name).is_file():
+                    if name not in ('policy.lsrk','types.lsrk','trust_origin.lsrk','trust_verify.lsrk','trust_role.lsrk','gr_windows.lsrk','catalog_history.lsrk') and not (root/'vendor/base'/name).is_file():
                         raise ValueError(f"{group} must stage the dependency {name} in its join.order")
                     for symbol in line.split(' import ')[1].split(','):
                         if symbol.strip() not in imports[name]:imports[name].append(symbol.strip())

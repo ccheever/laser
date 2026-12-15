@@ -13,7 +13,13 @@ Pass the concatenated commit names to `xtc_catalog_step` with an
 initial zero offset and one end offset per name. Empty names remain
 distinct from a missing entry. The output has one byte per row in
 ascending ledger order. A repeated name withdraws the intervening rows.
-The reverse scan stops at its nearest prior occurrence. When marking
+The history module holds K arenas for XtcSpan rows, open-addressed
+hash slots and the nearest prior equal row at each position. It checks
+full byte equality on every collision. The table has at least twice
+as many slots as input rows. A zero link means no predecessor. A
+nonzero link is the predecessor's ordinal plus one. The caller only
+lends input bytes, offsets and the output flags. The three private
+arenas expire when the operation returns. When marking
 a range, a later range with a smaller start already covers the suffix
 of this one. A zero flag denotes an active release. Publish only on
 success. Record lookup, parsing and pin checks still run in Rust.

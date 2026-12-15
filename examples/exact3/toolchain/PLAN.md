@@ -322,3 +322,12 @@ xtc_state_load requests a bounded confined read from storage, then
 selects absence, passthrough failure or decoding. xtc_state_reason
 delivers the original refusal text. The client adapter materializes
 the TrustState required by the trust crate from the decoded spans.
+
+### Catalog history storage on 335a4d45
+
+Stage catalog/history.lsrk as catalog_history.lsrk, a sibling that
+imports XtcSpan from the frozen file. The validated offsets go to
+xtc_history_link. Its arenas own commit spans, probe slots and links to
+the nearest prior occurrence. Only the resulting flags cross back to
+the catalog caller. Every call starts from an empty table. No address
+or arena is retained after return.

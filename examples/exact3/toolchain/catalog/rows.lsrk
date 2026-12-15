@@ -1,3 +1,4 @@
+from "catalog_history.lsrk" import xtc_history_link
 from "number.lsrk" import base_integer
 
 // Offsets include the initial zero. Repeating a commit withdraws the
@@ -11,24 +12,7 @@ pub fn xtc_catalog_step(commits: Slice[u8],offsets: Slice[u32],edit withdrawn: S
 	for i in 0..<withdrawn.len:
 		if offsets[i]>offsets[i+1]: return false
 		withdrawn[i]=0
-	var j=withdrawn.len
-	var covered=withdrawn.len
-	while j>0:
-		j-=1
-		let size=offsets[j+1]-offsets[j]
-		let name=commits.tail(offsets[j]).take(size)
-		var k=j
-		while k>0:
-			k-=1
-			if offsets[k+1]-offsets[k]==size and commits.eq_at(offsets[k],name):
-				var end=j
-				if covered<end: end=covered
-				while end>k+1:
-					end-=1
-					withdrawn[end]=1
-				if k+1<covered: covered=k+1
-				break
-	return true
+	return xtc_history_link(commits:,offsets:,edit withdrawn:)
 
 @export_abi
 pub fn xtc_catalog_number(raw: Slice[u8],edit value: Slice[u64]) -> bool:

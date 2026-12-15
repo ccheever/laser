@@ -1344,3 +1344,93 @@ workspace passed all 96 tests and counted 87,864 calls to 112 of 126
 bindings. The original tests never call this new stage entry. Its
 evidence comes from the controlled and live comparisons. Platform
 mapping, backing storage and refusal text still cross the Rust bridge.
+
+## Compiler 335a4d45
+
+The seven small graphs in the lane blocker log now compile for edit,
+flag, nested and arena. Private helper imports, sums and owner methods
+are still refused. The record test reads the declarations in the
+unchanged types.lsrk. It calls a sibling with each of the 26 record
+types, checks the original 145 fields, then edits and checks them all.
+It also checks signatures for immutable and mutable slices of each
+row type in separate modules. Those signatures have a compile check.
+The value and edit tests run under laser test and on Wasm.
+
+At e9af9bcb9 the seven alternating [process pairs](oracle/bench-335a4d45.txt)
+for 500,000 unsigned Mach-O checks had median times of 7.251 ms for K,
+3.056 ms for Rust and 3.143 ms for the second Rust control. Median
+process peak RSS was 6,062,080 bytes for K and 6,045,696 bytes for each
+Rust process. These single-operation figures include the ABI call.
+They say nothing about end-to-end packing or downloading.
+
+### Reading concatenated archives
+
+K consumes every member in order, validates the optional fields and
+checksums and counts the output before requesting memory. The second
+pass writes into an isolated suffix of the output loan. A grow request
+carries the preceding verified prefix. A corrupt member never publishes
+that prefix. A bounded read that reaches the cap refuses before exposing
+more bytes. This matches the pinned read path under Read::take.
+
+Base snapshot 006 supplies CRC32. The four vendor/asset-bake modules
+supply the bit reader, stored blocks, fixed and dynamic Huffman tables
+and code decoders. The public asset decoder expects a zlib envelope
+and a known raw size. The toolchain uses the same private helpers but
+a local block loop and gzip framing. A malformed back-reference
+initially returned a DEFLATE error in K and a checksum error in Rust.
+The pinned streaming reader starts with zero-filled history. The K
+reader now models the leading zeros and subsequent overlap separately
+for each member. A sampled edit at exactly ten header bytes survived
+the original truncation cases. Ten invalid bytes exercise the complete
+header rejection and now catch that change.
+
+The K reader contributes 209 fixed cases and one million generated
+comparisons against flate2. Direct native cases cover 65,535 and 65,536
+nonzero bytes before a filename terminator. The joined suite reached
+the new entry 151 times. Rust still handles gzip encoding, reading
+tar fields and manifest deserialization.
+
+### Backup evidence
+
+The K job verifies legacy signatures by requesting rows one at a time.
+For length-bound receipts it requests the same hash observation as Rust
+before comparing the selected prefix. The oracle compares the prefix
+length, the complete receipt bytes and the result or refusal. K also
+checks the entire backup command output before accepting a confirmation
+line. A valid line followed by malformed UTF-8 must fail. Three explicit
+vectors rebuild space-padded responses at 65,535, 65,536 and 65,537
+bytes in every test mode. The native comparison also covers two million
+generated cases. The invoking process and receipt-file effects remain
+in Rust.
+
+### Optional trust-state reads
+
+The pinned load function receives controlled inputs through its normal
+read interface. K and Rust request the same path, 32 KiB cap and
+invalid-file code. The completion distinguishes absence, an error and
+the bytes to decode. Thirteen live Unix pairs include a leaf symlink,
+a directory symlink, a non-file, malformed bytes and the exact size
+boundary. The test also compares one million generated completions.
+The loader and codec select the five diagnostic messages in K. The
+adapter still transfers fields to the trust crate's Rust structure.
+
+### Catalog history index
+
+The first catalog implementation scanned backward for each commit.
+The new sibling uses three K arenas. It holds the commit byte spans
+in XtcSpan rows, the most recent row in a linear-probing table and
+one link per row to the prior equal commit. A matching hash alone
+never authorizes withdrawal. The stored span must match the complete
+incoming name. Reverse traversal marks each covered suffix once.
+Expected lookup cost is linear over the history. Colliding input can
+still force quadratic probing. The caller supplies sorted heads and
+materializes the final pins.
+
+The first 659 observations were retained. Eight more include a table
+where all 32 distinct names start in slot 127, forcing wraparound, then
+repeat in reverse. Two native comparisons use 4,096 distinct commits
+and the same inputs followed by every seventeenth commit. One proposed
+fault always stored the first slot index. A history repeating the first
+entry did not expose it. Repeating the second entry after a different
+commit catches this mistake. The group check now mutates the sibling
+itself and restores its exact bytes after each refusal.

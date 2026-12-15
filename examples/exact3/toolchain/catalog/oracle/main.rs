@@ -145,9 +145,37 @@ fn main() {
         vec!["a", "b", "c", "b", "a", "c", "x"],
         vec!["λ", "☀", "λ", "δ", "💭", "δ"],
         vec!["abc"; 65],
+        vec!["a", "b", "i"], // a and i start in the same slot
+        vec!["i", "a", "a", "i"],
+        vec!["a", "b", "a", "c", "a"],
+        vec!["a", "b", "a", "d", "c", "d"],
+        vec!["a", "a", "a", "a", "b", "a"],
+        vec!["a", "q", "a", "q", "A", "q", "A", "a"],
+        vec!["a", "\0", "a\0", "a", "\0"],
     ] {
         withdraw(&xs, true);
     }
+    let mut aliases = Vec::new();
+    for i in 0u32.. {
+        let key = format!("commit-{i}");
+        let h = key
+            .bytes()
+            .fold(2166136261u32, |h, b| (h ^ b as u32).wrapping_mul(16777619));
+        if h & 127 == 127 {
+            aliases.push(key);
+        }
+        if aliases.len() == 32 {
+            break;
+        }
+    }
+    let mut colliding: Vec<_> = aliases.iter().map(String::as_str).collect();
+    colliding.extend(aliases.iter().rev().map(String::as_str));
+    withdraw(&colliding, true);
+    let distinct: Vec<_> = (0..4096).map(|n| format!("{n:040x}")).collect();
+    let mut history: Vec<_> = distinct.iter().map(String::as_str).collect();
+    withdraw(&history, false);
+    history.extend(distinct.iter().step_by(17).map(String::as_str));
+    withdraw(&history, false);
     let max = u64::MAX;
     for (a, b) in [
         (0, 0),

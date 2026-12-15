@@ -139,12 +139,18 @@ def check():
     assert len(set(keys))==len(keys) and set(witnesses)<=set(keys)
     assert set(witnesses.values())<=set(ids)
     counts.update(witnesses_sha256=sha(pinned),targeted_assertions=len(witnesses))
+    sibling=work/'catalog_history.lsrk'
+    history=sibling.read_text()
     for index,(old,new) in enumerate(seeds):
-        assert source.count(old)==1 and old!=new,old
+        assert source.count(old)+history.count(old)==1 and old!=new,old
         try:
             witness=witnesses.get(keys[index])
             replay=body if witness is None else trial(rows,only=ids[witness])
-            wasm(source.replace(old,new)+replay,True)
+            if old in history:sibling.write_text(history.replace(old,new))
+            try:
+                wasm(source.replace(old,new)+replay,True)
+            finally:
+                if old in history:sibling.write_text(history)
             if witness is not None:
                 cmd=report['rungs']['2']['commands'][-1]
                 cmd['witness']=witness
