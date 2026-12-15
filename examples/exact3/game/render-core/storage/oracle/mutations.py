@@ -172,3 +172,13 @@ edits.extend([
     ('sparse_data','page[64]=(op>>16)&65535','page[64]=op&65535'),
     ('sparse_missing','if pair==0xffffffffffffffff and add:', 'if pair==0xffffffffffffffff:'),
 ])
+edits.extend([
+    ('scope_world','if present: flag=1','if present: flag=0'),
+    ('scope_tag','return (tag<<32)|(id&0xffffffff)','return id&0xffffffff'),
+    ('route_slot','if slot<0x80000000: return 0','if slot<=0x80000000: return 0'),
+    ('route_latest','if latest: return 2','if latest: return 1'),
+    ('route_extent','if second>first: high=second','if second<first: high=second'),
+    ('route_copy','let source=((dst^1)<<31)|start','let source=(dst<<31)|start'),
+    ('route_limit','count>0x80000000-start','count>=0x80000000-start'),
+    ('route_conversion','if run: return (as_u64(holes)<<32)|2','if run: return 2'),
+])

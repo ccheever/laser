@@ -20,6 +20,7 @@ fn main() {
     poses::harvest_index();
     poses::harvest_owners();
     poses::harvest_sparse();
+    poses::harvest_scope();
     order::harvest();
     order::exercise();
     order::decisions();

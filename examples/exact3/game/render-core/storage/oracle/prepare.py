@@ -17,11 +17,16 @@ def poses_module(original):
     original=original.replace('{KeyMap, KeySet, OrderedMap, PackKey}', 'PackKey')
     original+=(adapter/'index.rs').read_text()+(adapter/'owners.rs').read_text()
     original=(original[:original.index('impl Generations {')]+
-              (adapter/'generations.rs').read_text().rstrip()[:-1]+original[original.index('    fn len(&self) -> u32 {'):])
+              (adapter/'generations.rs').read_text().rstrip()[:-1]+original[original.index('    #[cfg(debug_assertions)]\n    fn counters(&self)'):])
     original=(original[:original.index('impl Instances {')]+(adapter/'instances.rs').read_text()+
               original[original.index('/// Entity generations can be read'):])
-    original=original.replace('self.instances.data.fresh.contains(slot) {\n            return Pose::IDENTITY;',
-                              'self.instances.data.fresh.contains(slot) {\n            return self.instances.data.resolve(slot,false,false,true);')
+    original=(original[:original.index('#[rustfmt::skip] impl PackKey for ScopeKey')]+
+              (adapter/'routing.rs').read_text()+original[original.index('/// Set in the number of a slot'):])
+    original=original[:original.index('impl Range {', original.index('impl Default for Range {'))]+original[original.index('/// Single slots until'):]
+    facade=original.index('/// Entity generations can be read')
+    original=(original[:original.index('    pub fn write(&mut self, slot:',facade)]+
+              original[original.index('    pub fn finish(',facade):original.index('    fn generations(',facade)]+
+              original[original.index('    pub fn slot(',facade):])
     original=(original[:original.index('#[inline(always)]\nfn encode_words')]+
               (adapter/'endpoints.rs').read_text()+original[original.index('/// One range of slots'):])
     original=original.replace('pose.admitted()', 'admitted(pose)').replace('{Lerp, Pose','{Pose')

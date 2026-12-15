@@ -519,6 +519,46 @@ storage/query.lsrk	147	<	<=	refused	-
 storage/query.lsrk	152	==	!=	refused	-
 storage/query.lsrk	157	==	!=	refused	-
 storage/query.lsrk	157	action==6	false	refused	-
+storage/routing.lsrk	6	not scope	false	refused	-
+storage/routing.lsrk	6	not scope	true	refused	-
+storage/routing.lsrk	6	not	(removed)	refused	-
+storage/routing.lsrk	8	present	true	refused	-
+storage/routing.lsrk	8	present	false	refused	-
+storage/routing.lsrk	15	not scope	false	refused	-
+storage/routing.lsrk	15	not scope	true	refused	-
+storage/routing.lsrk	15	not	(removed)	refused	-
+storage/routing.lsrk	16	true	false	refused	-
+storage/routing.lsrk	17	false	true	refused	-
+storage/routing.lsrk	18	<<	>>	refused	-
+storage/routing.lsrk	18	|	&	refused	-
+storage/routing.lsrk	18	&	|	refused	-
+storage/routing.lsrk	25	slot<0x80000000	false	refused	-
+storage/routing.lsrk	25	<	<=	refused	-
+storage/routing.lsrk	25	slot<0x80000000	true	refused	-
+storage/routing.lsrk	26	latest	false	refused	-
+storage/routing.lsrk	26	latest	true	refused	-
+storage/routing.lsrk	34	second>first	true	refused	-
+storage/routing.lsrk	34	second>first	false	refused	-
+storage/routing.lsrk	34	>	>=	SURVIVED	On equality high already equals the second mirror length.
+storage/routing.lsrk	35	!=	==	refused	-
+storage/routing.lsrk	35	unsettled!=0	true	refused	-
+storage/routing.lsrk	35	unsettled!=0	false	refused	-
+storage/routing.lsrk	43	dst>1 or start>=0x80000000 or count>0x80000000-start	true	refused	-
+storage/routing.lsrk	43	>=	>	refused	-
+storage/routing.lsrk	43	>	>=	refused	-
+storage/routing.lsrk	43	>	>=	refused	-
+storage/routing.lsrk	43	or	and	refused	-
+storage/routing.lsrk	43	or	and	refused	-
+storage/routing.lsrk	43	dst>1 or start>=0x80000000 or count>0x80000000-start	false	refused	-
+storage/routing.lsrk	43	-	+	refused	-
+storage/routing.lsrk	44	|	&	refused	-
+storage/routing.lsrk	44	<<	>>	refused	-
+storage/routing.lsrk	45	<<	>>	refused	-
+storage/routing.lsrk	53	many	true	refused	-
+storage/routing.lsrk	53	many	false	refused	-
+storage/routing.lsrk	54	run	true	refused	-
+storage/routing.lsrk	54	run	false	refused	-
+storage/routing.lsrk	54	<<	>>	refused	-
 storage/runs.lsrk	11	>=	>	refused	-
 storage/runs.lsrk	11	false	true	refused	-
 storage/runs.lsrk	19	true	false	refused	-

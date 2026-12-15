@@ -254,3 +254,18 @@ pub fn harvest_sparse(){
         super::words("sparse",&[start,n,op,changed as u32,total as u32,lookups as u32,has as u32,first,count]);
     }
 }
+
+pub fn harvest_scope(){
+    for scope in [false,true] {
+        for raw in [0,1,2,0x80000000,0xffffffff,0x100000000,0x100000001,u64::MAX] {
+            let (present,id,packed)=if scope{
+                let s=ScopeKey::unpack(raw);
+                (s.0.is_some(),s.0.map_or(0,|v|v.0),s.pack())
+            }else{
+                let v=ViewKey::unpack(raw);
+                (true,v.0.0,v.pack())
+            };
+            super::words("scope",&[scope as u32,raw as u32,(raw>>32) as u32,present as u32,id,packed as u32,(packed>>32) as u32]);
+        }
+    }
+}

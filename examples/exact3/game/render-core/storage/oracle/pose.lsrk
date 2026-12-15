@@ -467,3 +467,38 @@ pub fn test_rc_sparse_invalid() -> bool:
 	if rc_sparse_base(pair: 0,extent: 65)!=0: return false
 	if rc_sparse_base(pair: 1,extent: 0)!=0xffffffff: return false
 	return rc_sparse_has(t: ok,nodes: nodes.as_slice(),data: data.as_slice(),slot: 0)
+
+fn rc_replay_scope(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<28: return false
+		let scope=r[0]!=0
+		let raw=(as_u64(r.read_u32_le(8))<<32)|as_u64(r.read_u32_le(4))
+		let decoded=rc_scope_unpack(scope:,raw:)
+		if (decoded>>32)!=as_u64(r.read_u32_le(12)) or (decoded&0xffffffff)!=as_u64(r.read_u32_le(16)): return false
+		let word=rc_scope_pack(scope:,present: r[12]!=0,view: r.read_u32_le(16))
+		if (word&0xffffffff)!=as_u64(r.read_u32_le(20)) or (word>>32)!=as_u64(r.read_u32_le(24)): return false
+		offset+=28
+	return true
+
+pub fn test_rc_routing() -> bool:
+	facets no_gc
+	if rc_pose_route(slot: 0x7fffffff,latest: true)!=0: return false
+	if rc_pose_route(slot: 0,latest: false)!=0: return false
+	if rc_pose_route(slot: 0x80000000,latest: true)!=2: return false
+	if rc_pose_route(slot: 0x80000000,latest: false)!=1: return false
+	if rc_pose_extent(first: 2,second: 7,unsettled: 0)!=7: return false
+	if rc_pose_extent(first: 7,second: 7,unsettled: 1)!=0x100000007: return false
+	if rc_pose_extent(first: 9,second: 4,unsettled: 2)!=0x100000009: return false
+	if rc_pose_copy(dst: 0,start: 3,count: 4)!=0x8000000300000007: return false
+	if rc_pose_copy(dst: 1,start: 3,count: 4)!=0x300000007: return false
+	if rc_pose_copy(dst: 2,start: 3,count: 4)!=0xffffffffffffffff: return false
+	if rc_pose_copy(dst: 1,start: 0x7fffffff,count: 1)!=0x7fffffff80000000: return false
+	if rc_pose_copy(dst: 1,start: 0x7fffffff,count: 2)!=0xffffffffffffffff: return false
+	if rc_pose_copy(dst: 0,start: 0x80000000,count: 0)!=0xffffffffffffffff: return false
+	if rc_slots_route(many: false,run: false,holes: 2)!=0: return false
+	if rc_slots_route(many: false,run: true,holes: 2)!=0x200000002: return false
+	if rc_slots_route(many: true,run: true,holes: 1)!=1: return false
+	return rc_slots_route(many: true,run: false,holes: 1)==1

@@ -14,7 +14,7 @@ struct Location {
 }
 
 fn owner_columns(key: &ScopedOwner) -> (u64, u32, u32, u32, &[u8]) {
-    let view = key.0.map_or(0, |id| u64::from(id.0) + 1);
+    let view = ScopeKey(key.0).pack();
     match &key.1 {
         Owner::Entity(e) => (view, 0, e.index, e.generation, &[]),
         Owner::Instance { scope: (a, b), key } => (view, 1, *a, *b, key.as_ref()),
