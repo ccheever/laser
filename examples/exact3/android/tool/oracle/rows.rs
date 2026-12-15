@@ -176,3 +176,33 @@ pub fn generated() {
     }
     eprintln!("COUNT ledger {count}");
 }
+
+pub fn fixture_cases() {
+    use super::fixture::*;
+    use ring::signature::KeyPair;
+    let signer = key();
+    let mut pair = [0; 64];
+    assert!(ffi::at_test_key(&mut pair).unwrap());
+    assert_eq!(&pair[32..], signer.public_key().as_ref());
+    assert_eq!(ffi::at_fixture_step(0, true).unwrap(), 1);
+    for t in [0, 1700000000, u64::MAX - 90 * DAY] {
+        let text = signed_root(&signer, t);
+        let mut buf = [0; 1024];
+        let n = ffi::at_signed_root(&pair, t, &mut buf).unwrap();
+        assert_eq!(&buf[..n as usize], text.as_bytes());
+        emit("signed",text.as_bytes(),format!("var pair: FixedArray[u8,64]=fixed_new()|var dst: FixedArray[u8,1024]=fixed_new()|if not at_test_key(edit pair: pair.as_mut_slice()): return false|return at_signed_root(pair: pair.as_slice(),issued: 0x{t:x},edit dst: dst.as_mut_slice())==as_i64(s.len) and dst.as_slice().eq_at(0,s)"));
+    }
+    for s in ["", "ok", "a\n\t\0\"\\💡", &signed_root(&signer, 123)] {
+        let app = app_with(s);
+        let text = std::fs::read(app.path().join("delivery.json")).unwrap();
+        let mut buf = vec![0; text.len()];
+        let n = ffi::at_bootstrap_json(s.as_bytes(), &mut buf).unwrap();
+        assert_eq!(&buf[..n as usize], text);
+        let literal = s
+            .as_bytes()
+            .iter()
+            .map(|b| format!("\\x{b:02x}"))
+            .collect::<String>();
+        emit("bootstrap", &text,format!("var dst: FixedArray[u8,{}]=fixed_new()|return at_bootstrap_json(root: b\"{literal}\",edit dst: dst.as_mut_slice())==as_i64(s.len) and dst.as_slice().eq_at(0,s)",text.len()));
+    }
+}

@@ -1,7 +1,7 @@
 """Replay focused committed cases on Lean-checked Wasm inside kmutate's copy."""
 from pathlib import Path
 import os,re,sys,tempfile,subprocess
-import parts
+import parts,signing
 
 def body(name, file):
     return re.search(r'(?ms)^(?:pub )?fn '+name+r'\(.*?(?=^\S|\Z)',Path(file).read_text()).group()
@@ -14,6 +14,7 @@ def check(group):
         selected=['apk','attribute','badge','scheme','exports','symbols','marker','expected_names']
     else: selected={'gradle':['gradle','gradle_text','gradle_path'],
               'activity':['activity','activity_plan','activity_text','activity_path'],
+              'fixture':['hex','signed','bootstrap'],
               'tool':['product','size_text','tool']}[group]
     code=[Path('tool.lsrk').read_text(),body('base_digits','vendor/base/number.lsrk')]
     if group!='activity': code.append(body('at_copy_chunk','activity.lsrk'))
@@ -24,6 +25,11 @@ def check(group):
         group='verify'
     elif group!='tool':
         code+=[body('at_span','world_table.lsrk'),body('at_eq','verify.lsrk')]
+    if group=='fixture':
+        code += [signing.source(), Path('delivery_fixture.lsrk').read_text(),Path('oracle/fixture_capacity.lsrk').read_text()]
+        code += [Path('vendor/base/'+file+'.lsrk').read_text() for file in ('text','radix','digest')]
+        code += [Path('vendor/base/json.lsrk').read_text().split('fn base_bad')[0]]
+        code = ['\n'.join(l for l in text.splitlines() if not l.startswith('from ')) for text in code]
     if group=='gradle':
         code += [Path('native_views/gradle.lsrk').read_text(),body('test_at_gradle','oracle/state.lsrk')]
     if group=='activity': code.extend([Path('vendor/base/text.lsrk').read_text(),body('at_path_part','native_views/gradle.lsrk'),Path('activity.lsrk').read_text()])

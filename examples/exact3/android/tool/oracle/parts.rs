@@ -182,6 +182,7 @@ fn main() {
     hosts::host_cases();
     selectors::cases();
     game_ref::cases();
+    rows::fixture_cases();
     rows::cases();
     rows::generated();
     dex_inputs();

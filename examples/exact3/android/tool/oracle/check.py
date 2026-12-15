@@ -1,5 +1,5 @@
 from pathlib import Path
-import parts, overlay, audit, bypass as negative
+import signing, parts, overlay, audit, bypass as negative
 import json, os, platform, re, subprocess, sys, tempfile
 
 env = os.environ
@@ -21,7 +21,7 @@ def run(*cmd, **kw):
     return result.stdout
 
 def joined():
-    return '\n'.join('\n'.join(line.expandtabs(2) for line in f.read_text().splitlines() if not line.startswith('from ')) for f in sources)
+    return '\n'.join('\n'.join(line.expandtabs(2) for line in f.read_text().splitlines() if not line.startswith('from ')) for f in sources)+"\n"+signing.source().expandtabs(2)
 
 def literal(data):
     return 'b"' + ''.join('\\x%02x'%c for c in data) + '"'
@@ -29,6 +29,7 @@ def literal(data):
 def replay():
     yield Path("oracle/state.lsrk").read_text()
     yield Path("oracle/gradle.lsrk").read_text()
+    yield Path("oracle/fixture.lsrk").read_text()
     yield Path("oracle/tool.lsrk").read_text()
     yield Path("oracle/verify.lsrk").read_text()
     yield Path("oracle/activity.lsrk").read_text()
@@ -152,8 +153,7 @@ wasm=json.loads(run(laser,'build',module,'--release','--lean','--target=wasm32',
 run(laser,'build',work/'suite.lsrk','--release','--lean','--target=wasm32','-o',work/'suite.wasm','--json')
 wasm_count=int(run('node','oracle/wasm.js',work/'suite.wasm'))
 assert wasm_count==replayed['passed']
-mutations=[]
-for f,old,new in [('world_table.lsrk','first+11','first+10'),
+seeds=[('world_table.lsrk','first+11','first+10'),
     ('world_table.lsrk','if multiple: status=3','if multiple: status=4'),
     ('verify.lsrk','if directory<32 or directory>data.len','if directory<32 and directory>data.len'),
     ('manifest.lsrk','if counts[j]!=1','if counts[j]==1'),
@@ -184,14 +184,20 @@ for f,old,new in [('world_table.lsrk','first+11','first+10'),
     ('native_views/resources.lsrk','b"resources.arsc"','b"resources.arsd"'),
     ('native_views/protocol.lsrk','if c==36:','if c==35:'),
     ('native_views/libraries.lsrk','if not known: return 1','if not known: return 0'),
-    ('native_views/gradle.lsrk','if request==3 and ok','if request==3 and not ok')]:
+    ('native_views/gradle.lsrk','if request==3 and ok','if request==3 and not ok')]
+def reject(row):
+    f,old,new=row
     print('seed',f,old,flush=True)
     unit=Path(f).read_text().expandtabs(2)
     assert unit.count(old)==1 and source.count(unit.rstrip())==1,(f,old)
     changed=source.replace(unit.rstrip(),unit.rstrip().replace(old,new))
-    try: test(changed,work/'fault.lsrk')
-    except Disagreement: mutations.append([f,old,new])
-    else: raise RuntimeError('survived '+old)
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        try: test(changed,Path(tmp)/'fault.lsrk')
+        except Disagreement: return [f,old,new]
+        else: raise RuntimeError('survived '+old)
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(max_workers=2) as pool:
+    mutations=list(pool.map(reject,seeds))
 def proof(result):
     return {k:result[k] for k in ('ok','lean_approved','lean_total','checks_emitted','checks_elided')} | {'residual':result['lean_total']-result['lean_approved']}
 report=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),host=platform.platform(),

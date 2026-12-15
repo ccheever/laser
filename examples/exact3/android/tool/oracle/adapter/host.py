@@ -62,9 +62,7 @@ def adapt(src):
         };
         request=crate::ffi::at_rust_src(request,ok).unwrap();
     }''')
-    body('delivery_fixture','hex','''    let mut dst=vec![0;bytes.len()*2];
-    assert!(crate::ffi::at_hex(bytes,&mut dst).unwrap());
-    String::from_utf8(dst).unwrap()''')
+    (src/'delivery_fixture.rs').write_text(Path('oracle/adapter/fixture.rs').read_text())
     body('delivery','inputs','''    let path=app_dir.join("delivery.json");
     let step=|request,ok| crate::ffi::at_delivery(matches!(product,Product::Hello),request,ok).unwrap();
     let mut request=step(0,true);
