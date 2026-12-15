@@ -33,3 +33,16 @@ vectors still belong to the adapter. K indexes roots with byte offsets,
 counts live bytes per attempt, merges runs and emits canonical sections.
 The K join uses base/data.join and the existing LZ4 and SipHash providers.
 The SSA loan boundary for patching a length required a separate helper.
+
+## Frozen snapshots
+
+[observed] The test fixture copy now taps all six freezes. The Rust
+harness checks raw and previously compacted saves and a version 3 example
+including content, arguments and a capability. A truncated capability
+gave "a count whose entries fit in the remaining bytes" at 657 instead of
+End at 662. Save parsing now uses Reader::count there, retaining the
+stronger eight-byte guard only for root images. All 684 small cases and
+12 recorded compactions passed on retry. The worker replay fixes the
+interleaving to exercise coalescence, active completion, queue capacity,
+error priority, shutdown and retry. The host retains typed FnOnce payloads,
+Condvar and OS thread. K owns queue links, reusable slots and admission.

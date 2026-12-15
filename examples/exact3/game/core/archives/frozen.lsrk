@@ -1,0 +1,151 @@
+// The save provider owns Parsed::read. This local consumer walks its wire
+// layout until a shared K parsed view is available. Preserve the untouched
+// header and tail, rewriting only version, section tags and their bytes.
+fn gc_archives_save_entries(edit r: GDReader, src: Slice[u8], edit nodes: Slice[u64], edit tags: Slice[u32]) -> bool:
+	var used: u32=0
+	for group in 0..<2:
+		let n=gc_archives_count(edit r:, src:, least: 9)
+		if r.code!=0: return false
+		if n>tags.len-used: return gd_error(edit r:, code: 8, at: 0, why: 0)
+		var prev: u64=0
+		for i in 0..<n:
+			let id=gd_read(edit r:, src:, kind: 4)
+			if r.code!=0: return false
+			tags[used]=r.pos
+			used+=1
+			let storage=gd_read(edit r:, src:, kind: 1)
+			if r.code!=0: return false
+			if group==1 and storage==1:
+				if not gd_take(edit r:, limit: src.len, size: 8): return false
+				r.fault=1
+			else if storage==0 or storage==2:
+				if not gc_archives_shape(edit r:, src:, edit nodes:): return false
+			else:
+				r.ty=id
+				r.tag=as_u32(storage)
+				return gd_error(edit r:, code: 10, at: 0, why: 0)
+			if group==1 and i>0 and id<=prev:
+				r.ty=id
+				if id==prev: return gd_error(edit r:, code: 11, at: 0, why: 0)
+				let at=r.pos
+				return gd_error(edit r:, code: 2, at:, why: 11)
+			prev=id
+	r.reads=used
+	return true
+
+fn gc_archives_repack(src: Slice[u8], edit raw: Slice[u8], edit dst: Slice[u8], at, tag: u32) -> GcBlockResult:
+	let unpacked=gc_lz_decompress(src:, edit dst: raw)
+	if unpacked.status!=0: return unpacked
+	let data=raw.take(unpacked.length)
+	let end=gc_archives_pack(raw: data, edit dst:, pos: at, tag:, delta: false)
+	if end==GD_NONE: return gc_lz_full()
+	return gc_lz_success(end)
+
+@export_abi
+pub fn gc_compact_save(src: Slice[u8], edit nodes: Slice[u64], edit tags: Slice[u32], edit raw: Slice[u8], edit dst: Slice[u8]) -> GDReader:
+	var r=gd_reader()
+	if src.len<8 or not src.eq_at(0, b"EXACT3GS"):
+		r.code=20
+		return r
+	r.pos=8
+	let version=gd_read(edit r:, src:, kind: 3)
+	if r.code!=0: return r
+	if version<3 or version>5:
+		r.code=21
+		r.ty=version
+		return r
+	if not gd_take(edit r:, limit: src.len, size: 20): return r
+	let chance=gd_read(edit r:, src:, kind: 4)
+	if r.code!=0: return r
+	if chance!=GC_CHANCE_ID:
+		r.code=22
+		r.ty=chance
+		return r
+	if not gc_archives_shape(edit r:, src:, edit nodes:): return r
+	if not gc_archives_save_entries(edit r:, src:, edit nodes:, edit tags:): return r
+	if not gd_take(edit r:, limit: src.len, size: 16): return r
+	let fields=2+r.fault
+	for i in 0..<fields:
+		let size=gd_blob(edit r:, src:, text: false)
+		if r.code!=0: return r
+	var at=gd_copy(edit dst:, at: 0, src: src.take(r.pos))
+	if at==GD_NONE:
+		r.code=8
+		return r
+	let updated=gd_len(edit dst:, at: 8, size: 5)
+	var content_error: u32=0
+	let total=r.reads
+	for i in 0..<total:
+		let tag=tags[i]
+		let n=gd_blob(edit r:, src:, text: false)
+		if r.code!=0: return r
+		let rest=src.tail(r.pos-n)
+		let data=rest.take(n)
+		if src[tag]==1:
+			if n!=0 and content_error==0: content_error=tag
+			at=gd_open(edit dst:, at:)
+		else if src[tag]==2:
+			let packed=gc_archives_repack(src: data, edit raw:, edit dst:, at:, tag:)
+			if packed.status==GC_BLOCK_INVALID:
+				let err=gd_error(edit r:, code: 2, at: packed.at, why: 12)
+				return r
+			if packed.status==GC_BLOCK_FULL:
+				r.code=8
+				return r
+			at=packed.length
+		else:
+			at=gc_archives_pack(raw: data, edit dst:, pos: at, tag:, delta: false)
+		if at==GD_NONE:
+			r.code=8
+			return r
+	if content_error!=0:
+		r.code=12
+		r.ty=src.read_u64_le(content_error-8)
+		return r
+	let tail=r.pos
+	if not gc_archives_tail(edit r:, src:, unique: true): return r
+	at=gd_copy(edit dst:, at:, src: src.tail(tail))
+	if at==GD_NONE:
+		r.code=8
+		return r
+	r.written=at
+	return r
+
+// A snapshot owns one immutable byte range and its ordered bundle table.
+// Storage and its descriptor travel together across the worker transfer.
+record GcFrozenSnapshot:
+	logic: u64
+	content: u64
+	tick: u64
+	size: u32
+	bundles: u32
+
+@export_abi
+pub fn gc_sim_freeze_with_content(bytes: Slice[u8], tick: u64, bundles: u32) -> GcFrozenSnapshot:
+	return GcFrozenSnapshot(logic: bytes.read_u64_le(12), content: bytes.read_u64_le(20), tick:, size: bytes.len, bundles:)
+
+@export_abi
+pub fn gc_sim_freeze(bytes: Slice[u8], tick: u64, bundles: u32) -> GcFrozenSnapshot:
+	return gc_sim_freeze_with_content(bytes:, tick:, bundles:)
+
+@export_abi
+pub fn gc_frozen_snapshot_identity(s: GcFrozenSnapshot) -> GcIdentity:
+	return GcIdentity(logic: s.logic, content: s.content)
+@export_abi
+pub fn gc_frozen_snapshot_tick(s: GcFrozenSnapshot) -> u64:
+	return s.tick
+@export_abi
+pub fn gc_frozen_snapshot_uncompressed_bytes(s: GcFrozenSnapshot) -> u32:
+	return s.size
+@export_abi
+pub fn gc_frozen_snapshot_supplied_content(s: GcFrozenSnapshot) -> u32:
+	return s.bundles
+@export_abi
+pub fn gc_frozen_snapshot_open(s: GcFrozenSnapshot) -> bool:
+	return s.bundles!=0
+@export_abi
+pub fn gc_frozen_snapshot_open_with_content(s: GcFrozenSnapshot) -> GcSpan:
+	return GcSpan(first: 0, count: s.bundles)
+
+fn gc_frozen_snapshot_to_save_bytes(src: Slice[u8], edit nodes: Slice[u64], edit tags: Slice[u32], edit raw: Slice[u8], edit dst: Slice[u8]) -> GDReader:
+	return gc_compact_save(src:, edit nodes:, edit tags:, edit raw:, edit dst:)

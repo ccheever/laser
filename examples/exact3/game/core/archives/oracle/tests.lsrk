@@ -29,3 +29,48 @@ pub fn test_gc_archives_runs() -> bool:
 	if bad.error!=3: return false
 	let ok=gc_archives_merge(tape: b"\x14\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\xfe\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00", begin: 0, count: 1, edit dst: raw.as_mut_slice(), marker: 0)
 	return ok.error==0 and ok.end==12 and raw[0]==1 and raw[8]==254
+
+pub fn test_gc_archives_compact() -> bool:
+	var nodes: FixedArray[u64, 32]=fixed_new()
+	var tags: FixedArray[u32, 2]=fixed_new()
+	var raw: FixedArray[u8, 512]=fixed_new()
+	var dst: FixedArray[u8, 800]=fixed_new()
+	let r=gc_compact_save(src: GC_AR_TEST_SAVE, edit nodes: nodes.as_mut_slice(), edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if r.code!=0 or r.written!=GC_AR_TEST_COMPACT.len: return false
+	let got=dst.as_slice()
+	return got.eq_at(0, GC_AR_TEST_COMPACT)
+
+pub fn test_gc_archives_worker() -> bool:
+	var storage: FixedArray[u64, 25]=fixed_new()
+	let q=storage.as_mut_slice()
+	if gc_background_saver_spawn(edit q:)!=0: return false
+	let a=gc_background_saver_submit_keep(edit q:, name: b"slot-a", prior: b"", tick: 1)
+	let b=gc_background_saver_submit_keep(edit q:, name: b"slot-a", prior: b"slot-a", tick: 3)
+	let c=gc_background_saver_submit_keep(edit q:, name: b"slot-b", prior: b"slot-a", tick: 6)
+	let d=gc_background_saver_submit_put_raw(edit q:)
+	if a==0 or a!=b or c==b or d==0: return false
+	if gc_background_saver_submit_drop(edit q:)!=0: return false
+	let j=gc_archives_next(edit q:)
+	if j.slot!=b or j.request!=1: return false
+	let pending=gc_background_saver_flush(edit q:)
+	if pending.pending!=3 or gc_archives_finish(edit q:, slot: c, error: 0, detail: 0): return false
+	if not gc_archives_finish(edit q:, slot: b, error: 0, detail: 0): return false
+	let k=gc_archives_next(edit q:)
+	if k.slot!=c or not gc_archives_finish(edit q:, slot: c, error: 4, detail: 0): return false
+	let update=gc_background_saver_submit_update(edit q:, has: true, tick: 7)
+	let drop_id=gc_background_saver_submit_drop(edit q:)
+	if gc_archives_shutdown(edit q:): return false
+	if gc_background_saver_submit_put_raw(edit q:)!=GD_NONE: return false
+	let l=gc_archives_next(edit q:)
+	if l.request!=2 or not gc_archives_finish(edit q:, slot: d, error: 3, detail: 92): return false
+	let status=gc_background_saver_poll_status(q)
+	if status.pending!=2 or status.tick!=3 or status.error!=4: return false
+	let u=gc_archives_next(edit q:)
+	if u.request!=3 or not gc_archives_finish(edit q:, slot: update, error: 0, detail: 0): return false
+	let z=gc_archives_next(edit q:)
+	if z.request!=4 or not gc_archives_finish(edit q:, slot: drop_id, error: 0, detail: 0): return false
+	let first=gc_background_saver_flush(edit q:)
+	let second=gc_background_saver_flush(edit q:)
+	let done=gc_background_saver_poll_status(q)
+	let exit_job=gc_archives_next(edit q:)
+	return first.error==4 and second.error==0 and done.error==3 and done.detail==92 and done.tick==7 and done.has_tick==1 and exit_job.request==5

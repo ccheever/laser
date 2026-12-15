@@ -30,3 +30,9 @@ root,delta,bad=[b for _,b in reads]
 with open('small.lsrk','w') as w:
     for name,b in [('ROOT',root),('DELTA',delta),('BROKEN',bad),('EXPECTED',expected)]:
         print(f'const GC_AR_TEST_{name}: Slice[u8]={k(b)}',file=w)
+v=next(records(Path('trace/compact-tiny')))
+src=blob(v)
+assert v.read(1)==b'\1'
+with open('small.lsrk','a') as w:
+    print('const GC_AR_TEST_SAVE: Slice[u8]='+k(src),file=w)
+    print('const GC_AR_TEST_COMPACT: Slice[u8]='+k(blob(v)),file=w)
