@@ -1263,3 +1263,9 @@ The complete computed graph suite passed 2,331 cases on all three
 native test arms and 2,331 in Wasm against 35,705 Rust answers.
 The portable build approved 42,120 of 45,895 sites, retaining 3,775
 checks. These counts precede the border slot change.
+
+The computed replay also detected all 40 selected changes at indices
+774 through 813. For the class insertion control, index 806 removes
+the reserved end cursor check. The first input failed the store_poison
+test. The earlier sampled mutation survivor and the explicit rerun
+are separate observations.
