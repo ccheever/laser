@@ -151,7 +151,7 @@ def main():
     phase='integration_attempt'
     from adapter.units import units
     tree=Path(env['RUST_TREE']).resolve()
-    report[phase].update(units(tree,work,run,output))
+    report.setdefault(phase,{}).update(units(tree,work,run,output))
 
 if __name__=='__main__':
     try:

@@ -184,3 +184,14 @@ branch to include six, after the preceding equality branch has already
 returned for six. The exhaustive transition table covers all defined
 requests and failed completions. mutation-survivors.tsv records both
 equivalent changes and the reason neither can be observed.
+
+The final parser sample refused all 40 changes. Across the nine files,
+358 of 360 sampled changes were refused, with the two equivalent restart
+survivors above. The final replay adds the value-as-key check for a total
+of 21 tests. Lean approved 508 sites. The remaining 186 retain checks
+at run time. The local origin was still up to date at the second merge.
+
+After consolidating the two Cargo builds, the first end-to-end check
+failed with `KeyError: 'integration_attempt'` before running the linked
+Rust tests. The harness now initializes that evidence section before
+collecting the unit results.
