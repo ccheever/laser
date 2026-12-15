@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/forma_contract.rs,812,src,untouched,0,,forma_edit
+contract/cli/src/forma_contract.rs,812,src,partial,2,contract.lsrk,Literal writer only. Rust owns other edits.
 contract/cli/src/forma_history.rs,712,src,untouched,0,,forma_edit
 contract/cli/src/forma_ops.rs,372,src,untouched,0,,forma_edit
 contract/cli/src/forma_param_lines.rs,219,src,untouched,0,,forma_edit

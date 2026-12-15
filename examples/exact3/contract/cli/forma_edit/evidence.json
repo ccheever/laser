@@ -1,0 +1,44 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build forma_edit.lsrk --lean --release --emit-abi abi --static-lib libforma_edit.a",
+        "exit": 0,
+        "approved": 78,
+        "residual": 60
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --edition=2024 -O harvest.rs",
+        "exit": 0
+      },
+      {
+        "command": "./harvest",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test replay.lsrk",
+        "exit": 0,
+        "passed": 11,
+        "tests": 11
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "passed": 10,
+        "tests": 11,
+        "refused": true
+      }
+    ],
+    "3": []
+  },
+  "failed_steps": [],
+  "base": "006",
+  "literal_vectors": 10,
+  "laser_test_sdk": "MacOSX26.5.sdk"
+}

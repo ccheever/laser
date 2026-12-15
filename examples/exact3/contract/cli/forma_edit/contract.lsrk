@@ -1,0 +1,45 @@
+from "text.lsrk" import base_scalar, base_validate
+
+const CLI_FE_HEX: Slice[u8]=b"0123456789abcdef"
+
+@export_abi
+pub fn cli_string_literal(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	if dst.len<2: return -1
+	dst[0]=34
+	var n: u32=1
+	var i: u32=0
+	while i<s.len:
+		let part=base_scalar(s:, at: i)
+		let x=as_u32(part)
+		let next=as_u32(part>>32)
+		if x==34 or x==92 or x==10 or x==9:
+			if dst.len-n<2: return -1
+			dst[n]=92
+			var escaped=as_u8(x)
+			if x==10: escaped=110
+			if x==9: escaped=116
+			dst[n+1]=escaped
+			n+=2
+		else:
+			if x<32 or (x>=127 and x<=159):
+				var size: u32=5
+				if x>=16: size=6
+				if dst.len-n<size: return -1
+				dst[n]=92
+				dst[n+1]=117
+				dst[n+2]=123
+				if x>=16: dst[n+3]=CLI_FE_HEX[x>>4]
+				n+=size
+				dst[n-2]=CLI_FE_HEX[x&15]
+				dst[n-1]=125
+			else:
+				if dst.len-n<next-i: return -1
+				for j in i..<next:
+					dst[n]=s[j]
+					n+=1
+		i=next
+	if n==dst.len: return -1
+	dst[n]=34
+	return as_i64(n)+1

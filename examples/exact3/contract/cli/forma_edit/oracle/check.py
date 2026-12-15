@@ -1,0 +1,81 @@
+import json, platform, re, shlex, sys
+from stage import *
+
+laser=os.environ['LASER']
+work.mkdir(parents=True,exist_ok=True)
+ev=dict(exact3_pin=os.environ['EXACT3_PIN'],compiler_pin=os.environ['K_PIN'],
+        rustc_version=subprocess.check_output(['rustc','--version'],text=True).strip(),
+        host=platform.platform(),rungs={'1':[], '2':[], '3':[]},failed_steps=[])
+def run(rung,cmd,expect=False,cwd=work,env=None):
+    args=list(map(str,cmd))
+    name=shlex.join(args).replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(rust),'$RUST_TREE')
+    print(name)
+    if args[:2]==[laser,'test'] and not os.getenv('SDKROOT'):
+        # ld64.lld cannot read arm64e.x1 stubs in the macOS 27 SDK.
+        compatible=sorted(Path('/Library/Developer/CommandLineTools/SDKs').glob('MacOSX26*.sdk'))
+        if compatible:
+            env=dict(os.environ,SDKROOT=str(compatible[0]))
+            ev['laser_test_sdk']=compatible[0].name
+    r=subprocess.run(args,cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    t=r.stdout
+    entry=dict(command=name,exit=r.returncode)
+    ev['rungs'][str(rung)].append(entry)
+    m=re.search(r'LEAN (?:CHECKED \(.*?ms, )?(\d+)/(\d+)',t)
+    if m: entry.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
+    m=re.search(r'(\d+)/(\d+) passed \(Native',t)
+    if m: entry.update(passed=int(m[1]),tests=int(m[2]))
+    if expect: entry['refused']=bool(r.returncode and 'FAIL test_cli_' in t and m)
+    if (not entry['refused'] if expect else r.returncode!=0):
+        ev['failed_steps'].append(name)
+        entry['output']=t[-2000:].replace(str(work),'$WORK')
+        print(entry['output'])
+        raise SystemExit(1)
+    return t
+def lit(h):
+    return 'b"'+''.join('\\x'+h[i:i+2] for i in range(0,len(h),2))+'"'
+def main():
+    snap=sorted(Path('../../../base/snapshot').iterdir())[-1]
+    for file in Path('vendor/base').glob('*.lsrk'):
+        assert file.read_bytes()==(snap/file.name).read_bytes()
+        print(file.name,snap.name)
+        shutil.copy(file,work)
+    ev['base']=snap.name
+    original=(rust/'contract/cli/src/forma_contract.rs').read_text()
+    body=original[original.index('pub(crate) fn string_literal'):].split('\n}')[0]+'\n}\n'
+    inputs=original.split('for s in [')[1].split('] {')[0]
+    (work/'literal.rs').write_text(body+'const INPUTS: &[&str]=&['+inputs+'];\n')
+    shutil.copy(here/'harvest.rs',work)
+    run(2,['rustc','--edition=2024','-O','harvest.rs'])
+    data=run(2,['./harvest'])
+    vectors=here/'vectors.tsv'
+    if '--record' in sys.argv: vectors.write_text(data)
+    assert vectors.read_text()==data
+    tests=''
+    for i,line in enumerate(data.splitlines()):
+        s,v=line.split('\t')
+        size=len(v)//2
+        tests+=f'''pub fn test_cli_fe_quote_{i}() -> bool:
+	var dst: FixedArray[u8, {size}]=fixed_new()
+	if cli_string_literal(s: {lit(s)}, edit dst: dst.as_mut_slice())!={size}: return false
+	if not dst.as_slice().eq_at(0, {lit(v)}): return false
+	return cli_string_literal(s: {lit(s)}, edit dst: dst.as_mut_slice().take_mut({size-1}))==-1
+'''
+    ev['literal_vectors']=len(data.splitlines())
+    tests+='''pub fn test_cli_fe_encoding() -> bool:
+	var dst: FixedArray[u8, 9]=fixed_new()
+	return cli_string_literal(s: b"\\xff", edit dst: dst.as_mut_slice())==-2
+'''
+    source=Path('contract.lsrk').read_text()
+    (work/'forma_edit.lsrk').write_text(source)
+    (work/'replay.lsrk').write_text(source+'\n'+tests)
+    print(run(1,[laser,'build','forma_edit.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libforma_edit.a'])[-400:])
+    print(run(2,[laser,'test','replay.lsrk'])[-250:])
+    (work/'fault.lsrk').write_text(source.replace('x==9: escaped=116','x==9: escaped=110')+tests)
+    run(2,[laser,'test','fault.lsrk'],True)
+try:
+    main()
+except BaseException as error:
+    if not ev['failed_steps']: ev['failed_steps'].append(repr(error))
+    raise
+finally:
+    Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
