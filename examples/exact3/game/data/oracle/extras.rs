@@ -132,3 +132,50 @@ pub fn conversions(){
         }
     }
 }
+
+fn describe(s:&Shape,w:&mut Writer,name:&str){
+    w.str(name);
+    match s{
+        Shape::Seq(x,_)|Shape::Array(x,_)|Shape::Option(x)=>describe(x,w,""),
+        Shape::Record(r)=>for f in &r.fields{describe(&f.shape,w,f.name)},
+        Shape::Enum(e)=>for v in &e.variants{
+            w.str(v.name);
+            for f in &v.fields{describe(&f.shape,w,f.name)}
+        },
+        _=>{}
+    }
+}
+fn view(s:&Shape,a:&[u8],b:&[u8]){
+    let mut w=Writer::new();w.bytes(&shape_bytes(s));w.section(|w|describe(s,w,""));
+    w.bytes(a);w.bytes(b);
+    let mut r=Reader::new(a);let mut text=String::new();
+    let result=s.render(&mut r,&mut text);outcome(&mut w,result.err(),r.position());w.str(&text);
+    let (mut l,mut r)=(Reader::new(a),Reader::new(b));let mut path=Vec::new();
+    let diff=s.first_difference(&mut l,&mut r,&mut path);
+    outcome(&mut w,diff.as_ref().err().cloned(),l.position());w.len(r.position());
+    w.len(path.len());for tag in &path{w.u32(*tag);}
+    w.str(&s.path_names(&path));w.bool(matches!(diff,Ok(Some(_))));
+    if let Ok(Some((a,b)))=diff{w.str(&a);w.str(&b);}
+    emit("view",w)
+}
+pub fn views(){
+    for s in [Shape::U8,Shape::U16,Shape::U32,Shape::U64,Shape::I8,Shape::I16,Shape::I32,Shape::I64]{
+        view(&s,&[255;8],&[0;8]);view(&s,&[0;8],&[0;8]);
+    }
+    view(&Shape::Bool,&[0],&[1]);
+    view(&Shape::Bool,&[2],&[1]);
+    for (a,b) in [("start","end"),("a\n\t\0\\\"","a"),("","")]{
+        view(&Shape::Str(Cap::NONE),&encode(&a.to_owned()),&encode(&b.to_owned()));
+    }
+    let mut cur=rec(&[(2,Shape::Option(Box::new(Shape::Seq(Box::new(Shape::I8),Cap::NONE)))),(7,Shape::Bool)]);
+    if let Shape::Record(r)=&mut cur{r.fields[0].name="items";}
+    let a=[1,2,0,0,0,3,255,0];
+    for b in [&a[..],&[0,1],&[1,0,0,0,0,1],&[1,2,0,0,0,3,4,0],&[1,2,0,0,0,3,255,1],&[1,2]]{
+        view(&cur,&a,b)
+    }
+    let en=Shape::Enum(Enum{id:5,name:"",variants:vec![
+        Variant{tag:1,name:"Unit",fields:vec![],retired:Retired::default(),planned:Planned(true)},
+        Variant{tag:2,name:"Pair",fields:vec![Field{tag:0,name:"",shape:Shape::Array(Box::new(Shape::I8),2),default:None}],retired:Retired::default(),planned:Planned(true)}]});
+    for b in [[1,0,0,0,0,0],[2,0,0,0,3,55],[2,0,0,0,3,5],[3,0,0,0,3,55]]{view(&en,&[2,0,0,0,3,5],&b)}
+    view(&Shape::Array(Box::new(rec(&[])),100),&[],&[]);
+}

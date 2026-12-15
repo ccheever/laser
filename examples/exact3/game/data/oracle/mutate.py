@@ -20,6 +20,15 @@ edits = [
     ("digit+%87","digit+%86"),
 ]
 controls = [
+    ("if mode==2:\n\t\t\t\t\t\tsp=gd_conv_frame","if mode==99:\n\t\t\t\t\t\tsp=gd_conv_frame"),
+    ("placed[p+1]=met","placed[p+1]=0"),
+    ("if n>holes: bare=n-holes","if n>holes: bare=n"),
+    ("if charge>budget or need>as_u64(rest)","if need>as_u64(rest)"),
+    ("if b<=prev: ordered=false","if b<=prev: ordered=true"),
+    ("rows[p+2+i]!=fields[i]", "rows[p+2+i]==fields[i]"),
+    ("ends[i]=r.pos", "ends[i]=0"),
+    (" was saved without field tag ", " was saved with field tag "),
+
     ("end: p, tag:)!=GD_NONE", "end: p, tag:)==GD_NONE"),
     ("depth>=GD_NESTING","depth>GD_NESTING"),
     ("if least==0: n=0","if least==0: n=1"),
@@ -29,23 +38,32 @@ controls = [
     ("if fault==1:", "if fault==99:"),
     ("if not step.keep: return pos","if not step.keep: return GD_NONE"),
     ("if arrivals[2*i+2]==key: continue","if arrivals[2*i+2]!=key: continue"),
-    ("storage!=18","storage==18"),("if n>cap:", "if n==cap:"),
+    ("storage!=18","storage==18"),("if n>cap:\n\t\tlet bad=gd_error(edit r:, code: 6, at: cap, why: n)\n\t\treturn 0", "if n==cap:\n\t\tlet bad=gd_error(edit r:, code: 6, at: cap, why: n)\n\t\treturn 0"),
     ("if i==index:", "if i>index:"),
     ("owner=gd_record_id(nodes: old, p: parent)", "owner=0"),
 ]
 d=Path(os.environ["S"])
-private=(d/"private.lsrk").read_text()
-replay=(d/"gd.lsrk").read_text()+(d/"controls.lsrk").read_text()
-for before,_ in controls+edits:
-    src=replay if (before,_) in controls else private
+# The earlier private tests use only the prefix through migration.
+source=(d/'gd.lsrk').read_text()
+private=source.split('// Preorder nodes,')[0]+(d/'private.lsrk').read_text()[len(source):]
+replay=source+(d/'controls.lsrk').read_text()
+cases=[(replay,*pair) for pair in controls]+[(private,*pair) for pair in edits]
+for src,before,after in cases:
     assert src.count(before)==1,before
-with tempfile.TemporaryDirectory(dir=d) as tmp:
-    path=Path(tmp)/'mut.lsrk'
-    for before,after in controls+edits:
-        src=replay if (before,after) in controls else private
+
+def check(case):
+    src,before,after=case
+    with tempfile.TemporaryDirectory(dir=d) as tmp:
+        path=Path(tmp)/'mut.lsrk'
         path.write_text(src.replace(before,after))
         p=subprocess.run([os.environ['LASER'],'test',str(path),'--target=native64'],capture_output=True,text=True)
         msg=p.stdout+p.stderr
-        print(before,p.returncode,msg[:350],flush=True)
-        assert p.returncode and "FAIL test_gd_" in msg,msg
-        print("refused",repr(before),flush=True)
+        if not p.returncode or 'FAIL test_gd_' not in msg:
+            raise AssertionError((before,msg))
+        return 'refused '+repr(before)+' '+msg[:350]
+
+# No concurrent Cargo or verification phase. Each worker runs one build.
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(max_workers=2) as pool:
+    for result in pool.map(check,cases):
+        print(result,flush=True)
