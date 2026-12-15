@@ -219,3 +219,40 @@ shipping code with inlining enabled. Check output digests, call order,
 peak live bytes and release on a failed update for all three. Include
 both sparse edits and a full rebuild. No integrated speed or memory
 parity follows from the sort measurement.
+
+## Independent mutation tool
+
+[observed] The first [kmutate sample](oracle/sweep-first.tsv) contains
+817 edits in 21 local modules, using seed 1 and at most 40 edits per
+module. The tool reported 757 refusals, 57 survivors and three 30-second
+timeouts. Its definition of refusal includes any nonzero exit, including
+a compile failure or trap. The hand-seeded suite requires a specific
+false result in Pilot. They measure different things.
+
+This was an exploratory sweep during development. The inputs were the
+committed vector tables available for each module at the time of the
+run. Some later checks, including the debug placeholder, the arrival
+cases and the extended kerning table, were absent at the start.
+The shader test now reaches the overflow check by passing the saturated
+cursor to the inner routine. No 4 GiB allocation is needed. The three
+timeouts affected the initial value of more in text.lsrk and the
+continuation comparisons on hud.lsrk line 101. Do not count them as
+normal failures or successes.
+
+[observed] The two identical comparison tokens on the kerning line
+illustrate why a source line is insufficient. Changing the left-hand
+test skips an earlier pair with the same first character. Changing the
+right-hand test only redirects an equal pair after that pair has already
+returned. The new AAV fixture checks the first comparison. The second
+has a column-specific entry in [the equivalence log](mutation-survivors.tsv).
+The extended fixture also offsets A vertically. Assigning the last
+glyph's Y unconditionally can no longer stand in for the minimum.
+
+[observed] The arrival example runs against the patched crate under
+both settings of exact_picture_wait. The same host example performs
+its original tint assertion. The test driver also checks the returned
+count and the trace for g2_wait and g2_arrived. The ordinary cargo
+tests never entered those bindings. There is no claim for browser code
+size, a browser renderer or an independent K implementation of the
+example. The host trace and page packet comparisons answer different
+questions.

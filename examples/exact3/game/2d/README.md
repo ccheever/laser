@@ -91,7 +91,9 @@ the Rust inventory and keeps all overlay changes in that directory.
 - `./check.sh quick` adds Rust fixture harvesting, direct three-arm
   tests, exact WGSL byte checks and execution of the Wasm tests.
 - `./check.sh` also refuses seeded mutants, exercises both Cargo
-  packages and the two ignored timing fixtures, and replays sampled
+  packages and the two ignored timing fixtures. It runs the original picture
+  arrival example on the native host with and without the waiting
+  configuration, then replays sampled
   calls with the original encoder. Only the full command writes
   [evidence](evidence.json). The negative runs intentionally return a
   failing test status. Every seed must make its own Pilot test return
@@ -113,15 +115,17 @@ For private methods the harness builds a scratch copy of the original
 modules and adds probes. See [research](research.md) for the cases
 using projections or allocator doubles. The adapter replaces bodies
 only in a separate scratch tree. It checks test bytes against the
-reference. The visit table identifies test-thread entry into a K
+reference. Each row of oracle/visits.tsv contains package, file, case
+and a comma-separated list of observed bindings. A dash means no binding
+was observed. The visit table identifies test-thread entry into a K
 binding. Merely registering a pipeline does not demonstrate that all
 of a test's meaningful inputs entered K.
 
 ## Scaffolding
 
-There are 1,501 lines of local implementation K across 21 modules.
-The oracle, replay checks and drivers take 2,634 lines, check.sh 18
-and the adapter 1,324, including Rust, Python and the binding trace.
+There are 1,546 lines of local implementation K across 21 modules.
+The oracle, replay checks and drivers take 3,178 lines, check.sh 18
+and the adapter 1,394, including Rust, Python and the binding trace.
 Vectors, mutation data, generated bindings and unchanged vendor code
 are excluded from those counts. No harness or adapter line is counted
 as ported behavior.

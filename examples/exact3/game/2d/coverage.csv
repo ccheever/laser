@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/2d/examples/lantern_sparks_wasm.rs,24,example,partial,2,examples.lsrk,Length and packet bytes. Host owns scene and leaked memory
 game/2d/examples/layered_wasm.rs,26,example,partial,2,examples.lsrk,Length and packet bytes. Host owns scene and leaked memory
 game/2d/examples/particles_wasm.rs,26,example,partial,2,examples.lsrk,Length and packet bytes. Host owns scene and leaked memory
-game/2d/examples/picture_wait_wasm.rs,86,example,untouched,0,,Rust host
+game/2d/examples/picture_wait_wasm.rs,86,example,untouched,0,,"Host Game, Sim, Shelf and Renderer. Original example drives K late updates in the native harness"
 game/2d/examples/text_layout_hash.rs,3,example,complete,2,examples.lsrk,Digest and exact line or scalar. Console and ABI belong to host
 game/2d/examples/text_layout_hash_wasm.rs,4,example,complete,2,examples.lsrk,Digest and exact line or scalar. Console and ABI belong to host
 game/2d/src/atlas.rs,254,src,partial,3,atlas.lsrk,Admission flat pixels and UV. Rust sprite constructors and backing Vec
@@ -10,7 +10,7 @@ game/2d/src/encode.rs,71,src,complete,3,encode.lsrk,Quad UV and payload bytes
 game/2d/src/font.rs,268,src,partial,3,font.lsrk,K raster format and glyph logic. Host supplies Vec storage
 game/2d/src/hud.rs,842,src,partial,3,hud.lsrk,"Clips, layout, validation, anchor and key. Rust owns renderer ids and records"
 game/2d/src/kinds.rs,14,src,complete,3,kinds.lsrk,Directory
-game/2d/src/late.rs,157,src,partial,3,late.lsrk,"Wait, cancellation, freed-hole clearing and arrival payload rewrite. Rust owns maps and renderer calls"
+game/2d/src/late.rs,157,src,partial,3,late.lsrk,"Wait and cancel decisions, clear request and payload rewrite via the real arrival example. Rust owns maps and renderer calls"
 game/2d/src/layers.rs,729,src,partial,3,layers.lsrk,Allocation sizing and array placement and sample. Rust owns shelf and texture storage
 game/2d/src/lib.rs,747,src,partial,3,lib.lsrk,Fault and cutout policy. Rust owns producer installation and passes
 game/2d/src/numbers.rs,156,src,partial,3,numbers.lsrk,Digit metrics and placement. Rust owns Number and record lifetime
@@ -19,7 +19,7 @@ game/2d/src/particles.rs,672,src,partial,3,particles.lsrk,"Install, generation, 
 game/2d/src/pictures.rs,419,src,partial,3,pictures.lsrk,Pending frame cursor and bytes. Rust owns shelf and glyph pictures
 game/2d/src/pixel.rs,180,src,partial,3,pixel.lsrk,"Camera bytes, parallax lookup and refusal. Rust owns table storage, view and projection"
 game/2d/src/refusal.rs,77,src,partial,3,refusal.lsrk,Delivery codes and typed arguments. Rust retains formatting and raising
-game/2d/src/report.rs,251,src,partial,3,report.lsrk,"Decode, local bounds, tint, digest. Rust owns projection and publication"
+game/2d/src/report.rs,251,src,partial,3,report.lsrk,"Decode, local bounds and tint in the suite. Digest at rung 2. Rust projects and publishes"
 game/2d/src/shader.rs,428,src,partial,3,shader.lsrk,"Assembly order, source and patches. Rust executes callbacks and allocates output"
 game/2d/src/shapes.rs,280,src,partial,3,shapes.lsrk,Geometry and validation. Rust registers and synchronizes
 game/2d/src/sort.rs,55,src,complete,3,sort.lsrk,Y and explicit order plus ranges and refusal
