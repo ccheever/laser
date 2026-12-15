@@ -1,0 +1,57 @@
+// Actions 1 and 2 visit children. Actions 3..6 set the left or
+// right sequence fact. A numeric action carries the effective op
+// and the side holding the identifier. The bound is evaluated next.
+fn ct_fa_flip(op: u32) -> u32:
+	if op==1: return 3
+	if op==2: return 4
+	if op==3: return 1
+	if op==4: return 2
+	return op
+
+fn ct_fa_seq_guard(op: u32,n: f64,truth: bool) -> u32:
+	if op==2 and n>=0.0:
+		if truth: return 4
+		if n==0.0: return 3
+	if op==1 and n>=1.0:
+		if truth: return 4
+		if n==1.0: return 3
+	if op==6 and n==0.0:
+		if truth: return 4
+		return 3
+	if (op==5 and n==0.0) or (op==3 and n<=0.0):
+		if truth: return 3
+		return 4
+	return 0
+
+fn ct_fa_side(p: Slice[u32],field: Slice[u8],i,j,op: u32,truth: bool) -> u32:
+	if p[i]==1 and p[j]==2 and p[j+1]==0 and (op==5 or op==6):
+		if (op==6)==truth: return 4
+		return 3
+	if p[j]!=5 or p[i+2]==0: return 0
+	if p[i]!=3 and not (p[i]==4 and p[i+1]==1): return 0
+	if not ct_ag_eq(a: field,b: b"length"): return 0
+	return ct_fa_seq_guard(op:,n: f64_from_bits(ct_fa_bits(p:,i: j+3)),truth:)
+
+fn ct_fa_guard(p: Slice[u32],a,b,c: Slice[u8]) -> u32:
+	let truth=p[1]!=0
+	if p[0]==1: return 1
+	if (p[0]==2 and truth) or (p[0]==3 and not truth): return 2
+	if p[0]==4 and p[3]==1 and p[4]==1 and ct_ag_eq(a:,b: b"isEmpty"):
+		if truth: return 3
+		return 4
+	if p[0]!=5: return 0
+	let op=p[2]
+	let left=ct_fa_side(p:,field: b,i: 4,j: 9,op:,truth:)
+	if left!=0: return left
+	let flip=ct_fa_flip(op:)
+	let right=ct_fa_side(p:,field: c,i: 9,j: 4,op: flip,truth:)
+	if right!=0: return right+2
+	if p[4]==2 or p[9]==2: return 0
+	if op==0 or op==6 or (op==5 and not truth): return 0
+	if p[4]==1: return 16+op
+	if p[9]==1: return 24+flip
+	return 0
+
+@export_abi
+pub fn ct_facts_guard(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	return ct_ag_result(code: ct_fa_guard(p:,a:,b:,c:),n: 0)

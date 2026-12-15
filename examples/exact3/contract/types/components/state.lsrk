@@ -1,0 +1,54 @@
+// Modes for initial declaration, inferred wrapper rewrite, declared
+// fit, replay eligibility and conflict after writes. Only list bounds
+// encountered before a non-list, non-option type may be erased.
+@export_abi
+pub fn ct_components_state(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==0:
+		if p[1]==0: return 0
+		return ct_ag_msg(code: 1,fmt: b"state `$a`",a:,b:,c:,d:,edit dst:)
+	if p[0]==1:
+		var pos: u32=0
+		for i in 1..<p.len:
+			let tag=p[i]
+			if tag!=7 and tag!=8 and tag!=9: break
+			if pos==dst.len: return 0xffffffffffffffff
+			dst[pos]=8
+			if tag==7: dst[pos]=7
+			pos+=1
+		return ct_ag_result(code: 0,n: pos)
+	if p[0]==2:
+		if p[1]!=0: return 0
+		return 0x100000000
+	if p[0]==3:
+		if p[1]==0 or p[2]!=0 or p[3]==12: return 0
+		return 0x100000000
+	return ct_ag_msg(code: 2,fmt: b"the initializer of `$a` has type $b, but its writes require $c",a:,b:,c:,d:,edit dst:)
+
+// A result byte per argument to infer or check. The high word
+// distinguishes unspecialized and concrete signatures from arity
+// refusals. Empty parameter lists accept surplus arguments.
+@export_abi
+pub fn ct_components_curry(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let params=p[1]
+	let args=p[2]
+	let captures=p[3]
+	if p[0]!=0 and args>params and params!=0:
+		var given: u32=0
+		var want: u32=0
+		if args>captures: given=args-captures
+		if params>captures: want=params-captures
+		var n=ct_ag_msg(code: 0,fmt: b"`$a` takes at most ",a:,b:,c:,d:,edit dst:)
+		if n==0xffffffffffffffff: return n
+		var at=ct_ag_decimal(n: want,pos: as_u32(n),edit dst:)
+		at=ct_ag_put(edit dst:,pos: at,s: b" argument(s), given ")
+		at=ct_ag_decimal(n: given,pos: at,edit dst:)
+		at=ct_ag_put(edit dst:,pos: at,s: b)
+		return ct_ag_result(code: 2,n: at)
+	var count=args
+	var operation: u8=0
+	if p[0]!=0:
+		if count>params: count=params
+		operation=1
+	if count>dst.len: return 0xffffffffffffffff
+	for i in 0..<count: dst[i]=operation
+	return ct_ag_result(code: p[0],n: count)

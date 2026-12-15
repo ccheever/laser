@@ -1,0 +1,60 @@
+// The checker consumes an instruction stream. Low five bits encode
+// the operation. Higher bits are the declaration index. Keep both
+// settling barriers and defer resource signatures until after the
+// strict derive pass. Deferred errors stay behind their causes.
+fn ct_cp_emit(op,count,pos: u32,edit dst: Slice[u8]) -> u32:
+	var n=pos
+	for i in 0..<count: n=ct_ca_selector(n:,k: 32*i+op,edit dst:)
+	return n
+
+@export_abi
+pub fn ct_components_pipeline(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	var n=ct_ca_selector(n: 0,k: 1,edit dst:)
+	n=ct_cp_emit(op: 2,count: p[0],pos: n,edit dst:)
+	n=ct_cp_emit(op: 3,count: p[1],pos: n,edit dst:)
+	n=ct_cp_emit(op: 4,count: p[2],pos: n,edit dst:)
+	n=ct_cp_emit(op: 5,count: p[3],pos: n,edit dst:)
+	if p[4]!=0: n=ct_ca_selector(n:,k: 6,edit dst:)
+	for i in 0..<p[4]:
+		var op: u32=7
+		if p[9+i]!=0: op=8
+		if i==0 and p[7]!=0 and p[8]!=0: op=9
+		n=ct_ca_selector(n:,k: 32*i+op,edit dst:)
+	n=ct_cp_emit(op: 10,count: p[5],pos: n,edit dst:)
+	for op in 11..<14: n=ct_ca_selector(n:,k: op,edit dst:)
+	n=ct_cp_emit(op: 14,count: p[2],pos: n,edit dst:)
+	for op in 15..<20: n=ct_ca_selector(n:,k: op,edit dst:)
+	n=ct_ca_selector(n:,k: 12,edit dst:)
+	n=ct_ca_selector(n:,k: 20,edit dst:)
+	n=ct_cp_emit(op: 21,count: p[5],pos: n,edit dst:)
+	n=ct_ca_selector(n:,k: 22,edit dst:)
+	n=ct_cp_emit(op: 23,count: p[2],pos: n,edit dst:)
+	for i in 0..<p[2]:
+		if p[9+p[4]+i]!=0: n=ct_ca_selector(n:,k: 32*i+24,edit dst:)
+	n=ct_ca_selector(n:,k: 25,edit dst:)
+	if p[7]==0: n=ct_cp_emit(op: 26,count: p[6],pos: n,edit dst:)
+	for op in 27..<31: n=ct_ca_selector(n:,k: op,edit dst:)
+	return ct_ag_result(code: 0,n: n)
+
+// Probe decisions. Stop once every slot is complete, no writes
+// changed it, or the allowed rounds ran out. A last change still
+// calls for replaying following initializers before exit.
+@export_abi
+pub fn ct_components_probe(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==0:
+		for i in 1..<p.len:
+			if p[i]==0: return 0x100000000
+		return 0
+	if p[0]==1:
+		if p[1]==0: return 0
+		if p[2]+1>=p[3]+2: return 0x200000000
+		return 0x100000000
+	if p[0]==2:
+		var n: u32=0
+		var i: u32=3
+		while i<p.len:
+			if p[i+1]==0: n=ct_ca_selector(n:,k: p[1]+p[2]+p[i],edit dst:)
+			i+=2
+		return ct_ag_result(code: 0,n: n)
+	if p[0]==3: return ct_ag_result(code: p[1]+p[2],n: 0)
+	return ct_ag_result(code: p[1]-1,n: 0)

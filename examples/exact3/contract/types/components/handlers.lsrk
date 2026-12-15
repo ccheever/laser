@@ -1,0 +1,127 @@
+// Handler dispatch and captured argument constraints. A type
+// attribute with a dynamic value can be preceded by a literal one.
+// The first attribute still supplies the span of the refusal.
+@export_abi
+pub fn ct_components_control(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==0:
+		if not ct_ag_eq(a: a,b: b"input"): return 0
+		var first: u32=0
+		for i in 0..<p[1]:
+			let at=2+4*i
+			if not ct_ag_eq(a: b.tail(p[at]).take(p[at+1]),b: b"type"): continue
+			if first==0: first=i+1
+			if p[at+2]==0 and p[at+3]==0: return ct_ag_result(code: first,n: 0)
+		return 0
+	if p[0]==1:
+		if ct_ag_eq(a:,b: b"select") and ct_ag_eq(a: b,b: b"select"):
+			return ct_ag_msg(code: 1,fmt: b"`select` uses `change=handler` when an option is chosen (receiving the selected `string`); `select=` is the text-selection event (`MarkdownSelection` / `InputEvent`)",a:,b:,c:,d:,edit dst:)
+		if ct_ev_handler_id(a: b)==0 or p[1]==0 or p[2]==0: return 0
+		var count=p[3]
+		if p[4]<count: count=p[4]
+		return ct_ag_result(code: count+2,n: 0)
+	if p[1]!=0 or (p[2]!=0 and p[3]!=0):
+		if p[4]!=0: return 0
+		return ct_ag_msg(code: 1,fmt: b"`$a` expects `$b`, given `$c`$d",a:,b:,c:,d:,edit dst:)
+	if p[5]!=0: return 0x200000000
+	return 0
+
+// Payload types use scalar Ty tags, then 13 list of Picked,
+// 14 InputEvent, 15 MarkdownSelection, 16 optional string,
+// and 17 the event-specific record returned by the payload group.
+fn ct_cp_payload(key,event,control: Slice[u8],field,bound: bool,edit dst: Slice[u8]) -> u32:
+	if ct_ag_eq(a: key,b: b"navigate") and ct_ag_eq(a: event,b: b"framenavigate"): return 0
+	if ct_cp_word(table: b"change input",key:):
+		if bound: return 0
+		dst[0]=4
+		if ct_ag_eq(a: control,b: b"checkbox"): dst[0]=5
+		if ct_ag_eq(a: control,b: b"range"): dst[0]=3
+		if ct_ag_eq(a: control,b: b"file"): dst[0]=13
+		return 1
+	if ct_cp_word(table: b"keydown key keycapture keyup message navigate error pictureinpictureerror",key:):
+		dst[0]=4
+		return 1
+	if ct_cp_word(table: b"timeupdate durationchange",key:):
+		dst[0]=3
+		return 1
+	if ct_cp_word(table: b"hover fullscreenchange",key:):
+		dst[0]=5
+		return 1
+	if ct_ag_eq(a: key,b: b"select"):
+		dst[0]=15
+		if field: dst[0]=14
+		return 1
+	if ct_ag_eq(a: key,b: b"reorderdrop"):
+		dst[0]=4
+		dst[1]=16
+		return 2
+	var n: u32=0
+	if ct_cp_word(table: b"scroll pan panrelease detentrelease heightrelease resize",key:): n=2
+	if ct_ag_eq(a: key,b: b"transformgeometry"): n=4
+	if ct_ag_eq(a: key,b: b"transformrelease"): n=6
+	for i in 0..<n: dst[i]=3
+	return n
+
+// Parameters, supplied arguments, final completeness, field,
+// bound type, available record, final tag, same record, prior arity.
+// High bits report arity, low sixteen bits in the code are flags.
+// The result bytes give the retained suffix and its first slot.
+@export_abi
+pub fn ct_components_payload(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let params=p[0]
+	let args=p[1]
+	let bound=p[4]!=0 and ct_cp_word(table: b"change input",key: a)
+	if bound and args<params and p[2]==0:
+		return ct_ag_msg(code: 1,fmt: b"cannot infer what `$a=` carries to `$b`: this `input`'s `type` is neither a literal nor a choice between text fields' (`shown ? \"text\" : \"password\"`)",a:,b:,c:,d:,edit dst:)
+	if dst.len<11: return 0xffffffffffffffff
+	var n=ct_cp_payload(key: a,event: c,control: d,field: p[3]!=0,bound:,edit dst: dst.tail_mut(4))
+	if p[5]!=0 and params==args+n+1 and (p[6]==12 or (p[6]==10 and p[7]!=0)):
+		dst[4+n]=17
+		n+=1
+	var code: u32=2
+	if args+n==params: code=3
+	else if (n!=0 or not bound) and p[8]==0: code=4
+	var start: u32=0
+	if params>n: start=params-n
+	if n>params: n=params
+	if args>=params: n=0
+	let end=ct_ca_selector(n: 0,k: start,edit dst:)
+	return ct_ag_result(code:,n: end+n)
+
+// Preserve annotated list maxima; an incompatible counted payload
+// names the parameter and offers advice specific to the control.
+@export_abi
+pub fn ct_components_unify(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let bounded=p[1]!=0 and p[2]!=0
+	if p[3]!=0 and ((p[0]==0 and not bounded) or p[4]!=0):
+		if bounded: return 0
+		return 0x100000000
+	if p[5]==0: return 0
+	var n=ct_ag_put(edit dst:,pos: 0,s: b"declare `")
+	n=ct_ag_put(edit dst:,pos: n,s: a)
+	n=ct_ag_put(edit dst:,pos: n,s: b": ")
+	n=ct_ag_put(edit dst:,pos: n,s: b)
+	n=ct_ag_put(edit dst:,pos: n,s: b"` in `")
+	n=ct_ag_put(edit dst:,pos: n,s: d.take(p[9]))
+	n=ct_ag_put(edit dst:,pos: n,s: b"`")
+	if p[6]==4 and p[7]==3:
+		n=ct_ag_put(edit dst:,pos: n,s: b", and read the number with `match parseNumber(")
+		n=ct_ag_put(edit dst:,pos: n,s: a)
+		n=ct_ag_put(edit dst:,pos: n,s: b")`")
+	if p[6]==4 and p[7]==5 and p[8]!=0:
+		n=ct_ag_put(edit dst:,pos: n,s: b" (it is the radio's `value`): a radio's `change` runs only when it becomes checked, so it needs no `if ")
+		n=ct_ag_put(edit dst:,pos: n,s: a)
+		n=ct_ag_put(edit dst:,pos: n,s: b"`")
+	if p[6]==5:
+		n=ct_ag_put(edit dst:,pos: n,s: b": whether the control is now on, so `if ")
+		n=ct_ag_put(edit dst:,pos: n,s: a)
+		n=ct_ag_put(edit dst:,pos: n,s: b"` keeps a guard on a deselection")
+	n=ct_ag_put(edit dst:,pos: n,s: b": `")
+	n=ct_ag_put(edit dst:,pos: n,s: d.tail(p[9]))
+	n=ct_ag_put(edit dst:,pos: n,s: b"=` passes its captured arguments, then its payload, a `")
+	n=ct_ag_put(edit dst:,pos: n,s: b)
+	n=ct_ag_put(edit dst:,pos: n,s: b"`, which lands on `")
+	n=ct_ag_put(edit dst:,pos: n,s: a)
+	n=ct_ag_put(edit dst:,pos: n,s: b"`, declared `")
+	n=ct_ag_put(edit dst:,pos: n,s: c)
+	n=ct_ag_put(edit dst:,pos: n,s: b"`")
+	return ct_ag_result(code: 2,n:)

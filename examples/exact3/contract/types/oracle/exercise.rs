@@ -140,3 +140,17 @@ pub fn run() {
     records::nominal(&mut e, &s, &file);
     println!("{}", e.message);
 }
+
+mod refinement_inputs {
+    include!("refinement_inputs.rs");
+}
+
+pub fn refinement_examples(path: &std::path::Path) {
+    let result = refinement_inputs::cases(path, |file| {
+        match crate::check_all(file, false, |_| false, None) {
+            Ok(v) => format!("ok {:?}", v.types.components),
+            Err(errors) => format!("refused {errors:?}"),
+        }
+    });
+    print!("{result}");
+}

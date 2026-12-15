@@ -1,0 +1,31 @@
+// Target selection for calls and record updates. A named constructor
+// argument disables positional binding for the entire constructor.
+// Each token is a one-based index in the caller's loan of refinements.
+@export_abi
+pub fn ct_facts_targets(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let mode=p[0]
+	let shape=p[1]!=0
+	if mode==1 and not shape:
+		if p[3]==0: return 0
+		return ct_ag_result(code: 3,n: ct_ag_put(edit dst:,pos: 0,s: b"cannot resolve record shape for `with { \xe2\x80\xa6 }` refinement check"))
+	let count=(p.len-4)/5
+	var named=mode==1
+	for i in 0..<count:
+		if p[4+5*i]!=0: named=true
+	var pos: u32=0
+	for i in 0..<count:
+		let j=4+5*i
+		var token=p[j+4]
+		var inner: u32=0
+		if mode!=2:
+			if shape:
+				token=p[j+2]
+				if named:
+					if p[j]==0: continue
+					token=p[j+1]
+					inner=1
+			else if p[2]!=0: token=p[j+3]
+		if token==0: continue
+		pos=ct_ca_selector(n: pos,k: 2*i+inner,edit dst:)
+		pos=ct_ca_selector(n: pos,k: token-1,edit dst:)
+	return ct_ag_result(code: 0,n: pos)

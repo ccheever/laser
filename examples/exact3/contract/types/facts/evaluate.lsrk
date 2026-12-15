@@ -1,0 +1,115 @@
+// A result is one interval followed by the two sequence bits in the
+// status word. The adapter lends bytes and tokens from the AST.
+fn ct_fa_emit(x: CtInterval,seq: u32,edit dst: Slice[u8]) -> u64:
+	let n=ct_fa_write(n: 0,bits: x.lo,edit dst:)
+	let end=ct_fa_write(n:,bits: x.hi,edit dst:)
+	return ct_ag_result(code: x.not_nan|(seq<<1),n: end)
+
+fn ct_fa_seq(n: u32) -> u32:
+	if n==0: return 1
+	return 2
+
+fn ct_fa_append(x,y: u32) -> u32:
+	if x==2 or y==2: return 2
+	if x==1 and y==1: return 1
+	return 0
+
+fn ct_fa_static(ty: u32,s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let v=ct_dt_decode(s:,name: b"",c: b"",site: 0,start: 0,edit dst:)
+	if v==0xffffffffffffffff: return v
+	if (v>>32)==0:
+		if s[0]==0: return ct_fa_emit(x: ct_fa_point(bits: ct_dt_bits(s:,at: 1)),seq: 0,edit dst:)
+		if s[0]==2 or s[0]==6:
+			return ct_fa_emit(x: ct_fa_top(),seq: ct_fa_seq(n: ct_data_read(src: s,pos: 1)),edit dst:)
+	if ty==3: return ct_fa_emit(x: ct_fa_finite_any(),seq: 0,edit dst:)
+	return ct_fa_emit(x: ct_fa_top(),seq: 0,edit dst:)
+
+fn ct_fa_length(p: Slice[u32],s: Slice[u8]) -> CtInterval:
+	if p[13]==1:
+		var units: u32=0
+		for i in 0..<s.len:
+			if s[i]<128 or s[i]>=192: units+=1
+			if s[i]>=240: units+=1
+		return ct_fa_point(bits: f64_to_bits(i64_to_f64(as_i64(units))))
+	if p[13]==2: return ct_fa_point(bits: f64_to_bits(i64_to_f64(as_i64(p[14]))))
+	let seq=p[1]>>1
+	if seq==1: return ct_fa_point(bits: 0)
+	var lo: u64=0
+	if seq==2: lo=0x3ff0000000000000
+	var hi: u64=0x7fefffffffffffff
+	if p[12]==9: hi=f64_to_bits(i64_to_f64(as_i64(p[15])))
+	return ct_fa_range(lo:,hi:)
+
+fn ct_fa_builtin(a: Slice[u8],n: u32) -> u32:
+	if n==1:
+		if ct_ag_eq(a:,b: b"floor"): return 14
+		if ct_ag_eq(a:,b: b"ceil"): return 15
+		if ct_ag_eq(a:,b: b"round"): return 16
+		if ct_ag_eq(a:,b: b"length"): return 20
+		if ct_ag_eq(a:,b: b"toLowerCase") or ct_ag_eq(a:,b: b"toUpperCase"): return 21
+		if ct_ag_eq(a:,b: b"toString"): return 22
+	if n==2:
+		if ct_ag_eq(a:,b: b"min"): return 11
+		if ct_ag_eq(a:,b: b"max"): return 12
+		if ct_ag_eq(a:,b: b"concat"): return 23
+		if ct_ag_eq(a:,b: b"map"): return 21
+	if n>0 and ct_ag_eq(a:,b: b"sortBy"): return 21
+	if ct_ag_eq(a:,b: b"toFixed"): return 24
+	if ct_ag_eq(a:,b: b"trim") or ct_ag_eq(a:,b: b"filter") or ct_ag_eq(a:,b: b"slice"): return 0
+	if ct_ag_eq(a:,b: b"replaceAll") or ct_ag_eq(a:,b: b"escapeHtml") or ct_ag_eq(a:,b: b"split"): return 0
+	return 25
+
+fn ct_fa_stringifies(t: u32) -> bool:
+	return t==3 or t==5
+
+// p[11..17] records arity, inferred type, operand forms, length,
+// bound and relations between operands. An available summary is
+// followed by a (parameter type, argument fact) row per binding.
+fn ct_fa_call(p: Slice[u32],name,s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let op=ct_fa_builtin(a: name,n: p[11])
+	let x=ct_fa_get(p:,i: 1)
+	let y=ct_fa_get(p:,i: 6)
+	let sx=p[1]>>1
+	let sy=p[6]>>1
+	if op==12 and (p[16]&3)!=0:
+		var base=x
+		if (p[16]&4)!=0: base=y
+		return ct_fa_emit(x: ct_fa_unary(op: 13,x: base),seq: 0,edit dst:)
+	if op==20: return ct_fa_emit(x: ct_fa_length(p:,s:),seq: 0,edit dst:)
+	if op==24 or (op==22 and ct_fa_stringifies(t: p[12])):
+		return ct_fa_emit(x: ct_fa_top(),seq: 2,edit dst:)
+	if op==21 or op==22: return ct_fa_emit(x: ct_fa_top(),seq: sx,edit dst:)
+	if op==23: return ct_fa_emit(x: ct_fa_top(),seq: ct_fa_append(x: sx,y: sy),edit dst:)
+	if op==25 and p.len>=22:
+		let count=(p.len-22)/6
+		for i in 0..<count:
+			let j=22+6*i
+			if p[j]==3 and not ct_fa_finite(x: ct_fa_get(p:,i: j+1)):
+				return ct_fa_emit(x: ct_fa_top(),seq: 0,edit dst:)
+		return ct_fa_emit(x: ct_fa_get(p:,i: 17),seq: p[17]>>1,edit dst:)
+	return ct_fa_emit(x: ct_fa_value(op:,param: 0,x:,y:),seq: 0,edit dst:)
+
+@export_abi
+pub fn ct_facts_eval(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let op=p[0]
+	let x=ct_fa_get(p:,i: 1)
+	let y=ct_fa_get(p:,i: 6)
+	let sx=p[1]>>1
+	var sy=p[6]>>1
+	if op==1: return ct_fa_emit(x: ct_fa_point(bits: x.lo),seq: 0,edit dst:)
+	if op==2: return ct_fa_emit(x: ct_fa_top(),seq: ct_fa_seq(n: p[11]),edit dst:)
+	if op==3:
+		if ct_fa_stringifies(t: p[12]): sy=2
+		return ct_fa_emit(x: ct_fa_top(),seq: ct_fa_append(x: sx,y: sy),edit dst:)
+	if op==4:
+		if p[11]==1: return ct_fa_emit(x:,seq: sx,edit dst:)
+		if p[11]==2: return ct_fa_static(ty: p[12],s: d,edit dst:)
+		return ct_fa_emit(x: ct_fa_top(),seq: 0,edit dst:)
+	if op==6 and (p[12]==4 or p[16]!=0):
+		return ct_fa_emit(x: ct_fa_top(),seq: ct_fa_append(x: sx,y: sy),edit dst:)
+	if op==11:
+		if sx!=sy: sy=0
+		return ct_fa_emit(x: ct_fa_combine(op: 4,x:,y:),seq: sy,edit dst:)
+	if op==12: return ct_fa_emit(x: ct_fa_length(p:,s: d),seq: 0,edit dst:)
+	if op==15: return ct_fa_call(p:,name: a,s: d,edit dst:)
+	return ct_fa_emit(x: ct_fa_value(op:,param: 0,x:,y:),seq: 0,edit dst:)

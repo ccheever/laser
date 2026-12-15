@@ -1,0 +1,67 @@
+fn ct_cp_capture(key: Slice[u8]) -> bool:
+	return base_find(s: key,needle: b"@capture:",start: 0)==0
+
+// Each parameter row carries its name, completeness, unknown flag
+// and handler-arity failure. Return the first known type as a loan
+// for unification, or schedule a single diagnostic per hidden key.
+fn ct_cp_known(p: Slice[u32],a: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var pos: u32=0
+	for i in 0..<p[1]:
+		let row=3+5*i
+		let key=a.tail(p[row]).take(p[row+1])
+		let hidden=ct_cp_capture(key:)
+		if not hidden: continue
+		for j in 0..<p[1]:
+			let at=3+5*j
+			if p[at+2]==0: continue
+			if ct_ag_eq(a: key,b: a.tail(p[at]).take(p[at+1])):
+				pos=ct_ca_selector(n: pos,k: i,edit dst:)
+				pos=ct_ca_selector(n: pos,k: j,edit dst:)
+				break
+	return ct_ag_result(code: 0,n: pos)
+
+fn ct_cp_silent(p: Slice[u32],row: u32) -> bool:
+	if p[row+2]!=0 or p[row+4]!=0: return true
+	return p[2]!=0 and p[row+3]!=0
+
+fn ct_cp_said(p: Slice[u32],a,key: Slice[u8],n: u32) -> bool:
+	for j in 0..<n:
+		let at=3+5*j
+		if ct_cp_silent(p:,row: at): continue
+		if ct_ag_eq(a: key,b: a.tail(p[at]).take(p[at+1])): return true
+	return false
+
+fn ct_cp_share(p: Slice[u32],a: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var pos: u32=0
+	for i in 0..<p[1]:
+		let row=3+5*i
+		if ct_cp_silent(p:,row:): continue
+		let key=a.tail(p[row]).take(p[row+1])
+		if ct_cp_capture(key:):
+			if ct_cp_said(p:,a:,key:,n: i): continue
+			pos=ct_ca_selector(n: pos,k: 2*i+1,edit dst:)
+		else:
+			pos=ct_ca_selector(n: pos,k: 2*i,edit dst:)
+	return ct_ag_result(code: 0,n: pos)
+
+fn ct_cp_handoff(p: Slice[u32],a,b: Slice[u8]) -> u32:
+	var at: u32=1
+	var id: u32=0
+	while at<p.len:
+		let length=p[at+1]
+		if p[at]!=0:
+			if ct_cp_has(p:,a:,key: b,start: at+2,count: length): return id+1
+		at+=2+2*length
+		id+=1
+	return 0
+
+@export_abi
+pub fn ct_components_captures(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==0: return ct_cp_known(p:,a:,edit dst:)
+	if p[0]==1: return ct_cp_share(p:,a:,edit dst:)
+	if p[0]==2: return ct_ag_result(code: ct_cp_handoff(p:,a:,b:),n: 0)
+	if p[0]==3:
+		return ct_ag_msg(code: 1,fmt: b"cannot infer the type of parameter `$a`; write `$a: <type>` or call the action from a handler",a:,b:,c:,d:,edit dst:)
+	if p[0]==4:
+		return ct_ag_msg(code: 1,fmt: b"cannot infer the type of what this action prop was curried with: bind the action that calls it to a handler or call it from one",a:,b:,c:,d:,edit dst:)
+	return ct_ag_msg(code: 1,fmt: b"cannot infer the type of what `$b` carries from this binding into `$a`, which calls it: bind `$a` to a handler or call it from one",a:,b:,c:,d:,edit dst:)

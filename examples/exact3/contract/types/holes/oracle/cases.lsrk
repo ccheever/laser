@@ -1,0 +1,74 @@
+fn ct_holes_words(raw: Slice[u8], edit p: Slice[u32]) -> u32:
+	let n=raw.len/4
+	for i in 0..<n:
+		let j=i*4
+		p[i]=as_u32(raw[j])|(as_u32(raw[j+1])<<8)|(as_u32(raw[j+2])<<16)|(as_u32(raw[j+3])<<24)
+	return n
+
+fn ct_holes_same(got: u64, code: u32, expected, dst: Slice[u8]) -> bool:
+	if got!=((as_u64(code)<<32)|as_u64(expected.len)): return false
+	return ct_ag_eq(a: expected, b: dst.take(expected.len))
+
+pub fn test_ct_holes_format_short() -> bool:
+	var p: FixedArray[u32,1]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var one: FixedArray[u8,1]=fixed_new()
+	var mid: FixedArray[u8,57]=fixed_new()
+	let grow: u64=0xffffffffffffffff
+	if ct_holes_format(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: one.as_mut_slice())!=grow: return false
+	return ct_holes_format(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: mid.as_mut_slice())==grow
+
+pub fn test_ct_holes_parse_boundary() -> bool:
+	var p: FixedArray[u32,1]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var small: FixedArray[u8,11]=fixed_new()
+	var exact: FixedArray[u8,12]=fixed_new()
+	let good=b"typed hole `?` (): expected ``; candidates: []; in scope: "
+	let bad=b"typed hole `?` (\xff): expected ``; candidates: []; in scope: "
+	if ct_holes_parse(p: p.as_slice(),a: bad,b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: exact.as_mut_slice())!=0: return false
+	if ct_holes_parse(p: p.as_slice(),a: good,b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: small.as_mut_slice())!=0xffffffffffffffff: return false
+	return ct_holes_parse(p: p.as_slice(),a: good,b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: exact.as_mut_slice())==0x10000000c
+
+pub fn test_ct_holes_scope_capacity() -> bool:
+	var p: FixedArray[u32,14]=fixed_new()
+	var h: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	p[0]=1
+	p[1]=1
+	p[5]=3
+	p[9]=1
+	p[10]=11
+	h[0]=1
+	h[1]=1
+	let grow: u64=0xffffffffffffffff
+	if ct_holes_scope(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=grow: return false
+	if ct_holes_scope(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=8: return false
+	return dst[4]==1 and h[0]+h[1]==1
+
+pub fn test_ct_holes_describe_space() -> bool:
+	var p: FixedArray[u32,2]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,7]=fixed_new()
+	p[0]=7
+	return ct_holes_describe(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0xffffffffffffffff
+
+pub fn test_ct_holes_publish_tie() -> bool:
+	var h: FixedArray[u32,4]=fixed_new()
+	var p: FixedArray[u32,9]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	p[0]=1
+	h[0]=4
+	h[1]=4
+	let grow: u64=0xffffffffffffffff
+	if ct_holes_publish(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().tail_mut(1),edit dst: dst.as_mut_slice())!=grow: return false
+	if ct_holes_publish(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=4 or dst[0]!=0: return false
+	p[4]=1
+	return ct_holes_publish(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==grow and dst[0]==1
+
+pub fn test_ct_holes_publish_odd() -> bool:
+	var h: FixedArray[u32,10]=fixed_new()
+	var p: FixedArray[u32,21]=fixed_new()
+	var dst: FixedArray[u8,20]=fixed_new()
+	for i in 0..<5: p[1+4*i]=5-i
+	if ct_holes_publish(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=20: return false
+	return dst[0]==4 and dst[16]==0

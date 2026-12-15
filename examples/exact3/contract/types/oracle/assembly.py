@@ -12,7 +12,10 @@ CALL=re.compile(r'\b((?:Ct[A-Z]|ct_|CT_)\w+)\s*\(')
 
 def groups():
     rows=list(csv.DictReader(open("GROUPS.tsv"),delimiter="\t"))
-    files={r["rust_path"]:int(r["rust_lines"]) for r in csv.DictReader(open("inventory.tsv"),delimiter="\t")}
+    inventory=list(csv.DictReader(open("inventory.tsv"),delimiter="\t"))
+    files={r["rust_path"]:int(r["rust_lines"]) for r in inventory}
+    kinds={r["rust_path"]:r["kind"] for r in inventory}
+    assert len(files)==len(inventory)
     seen=set()
     names=[]
     for r in rows:
@@ -31,7 +34,15 @@ def groups():
             ledger=list(csv.DictReader(table.open()))
             claims=[entry["rust_path"] for entry in ledger]
             assert len(claims)==len(set(claims)) and set(claims)<=set(owned),name
-            if r["state"]=="done": assert set(claims)==set(owned),name
+            assert all(e["kind"]==kinds[e["rust_path"]] for e in ledger),name
+            if r["state"]=="done":
+                assert set(claims)==set(owned),name
+                sources=set(production(name))
+                for entry in ledger:
+                    expected="replayed" if entry["kind"]=="test" else "complete"
+                    assert entry["status"]==expected and int(entry["rung"])>=3,entry
+                    implementations={Path(p) for p in entry["k_paths"].split()}
+                    assert implementations and implementations<=sources,entry
             assert all(int(e["rust_lines"])==files[e["rust_path"]] for e in ledger),name
         seen.update(owned)
     assert seen and seen==set(files)
@@ -143,7 +154,7 @@ def replay_joined(ctx):
     info = ctx.step("joined_wasm_calls")
     runner = ctx.root / "oracle/direct.js"
     info["runner"] = ctx.sha(runner)
-    for group, prefix in (("algebra", "ag"), ("events", "ev"), ("routes", "routes"), ("collections", "collections"), ("data", "data"), ("checks", "checks"), ("calls", "calls"), ("patterns", "patterns")):
+    for group, prefix in (("algebra", "ag"), ("events", "ev"), ("routes", "routes"), ("collections", "collections"), ("data", "data"), ("checks", "checks"), ("calls", "calls"), ("patterns", "patterns"), ("components", "components"), ("facts", "facts")):
         vectors = ctx.root / group / "oracle/vectors.tsv"
         result = json.loads(ctx.run("node", runner, "ct.wasm", prefix, vectors))
         assert result["operations"] and result["vectors"] == len(vectors.read_text().splitlines())
