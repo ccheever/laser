@@ -8,6 +8,7 @@ modules,functions={
   'grammar':(['grammar'],['st_grammar_vectors','test_st_grammar_limits','test_st_span','test_st_equal_windows']),
   'near':(['near'],['st_near_vectors','test_st_near_boundary']),
   'edits':(['grammar','edit'],['st_paths','test_path_short','st_edits','st_reasons','test_st_edit_protocol','test_st_tuning','test_st_edit_windows']),
+  'panel':(['grammar','edit','resident','vendor/base/codec','development'],['st_panel_vectors','test_st_admission','test_st_command_buffer']),
   'paths':(['grammar','edit'],['st_paths','test_path_short','test_st_equal_windows'])
 }[family]
 unit='\n'.join(Path(m+'.lsrk').read_text() for m in common+modules)

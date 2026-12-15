@@ -391,3 +391,61 @@ pub fn test_st_edit_windows() -> bool:
 	if st_refusal(why: 8, code: true, path: b"", diagnostics: b"", edit dst: dst.as_mut_slice())!= -2: return false
 	if st_refusal(why: 1, code: false, path: b"\xff", diagnostics: b"", edit dst: dst.as_mut_slice())!= -2: return false
 	return st_refusal(why: 1, code: false, path: b"", diagnostics: b"\xff", edit dst: dst.as_mut_slice())== -2
+
+fn st_panel_vectors(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,512]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	var tags: FixedArray[u32,3]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let form=as_u32(data[at])
+		let first=data[at+1]!=0
+		let done=data[at+2]!=0
+		at+=3
+		let tool=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+tool.len
+		let name=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+name.len
+		let fields=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+fields.len
+		let want=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+want.len
+		let joined=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+joined.len
+		let key=data.tail(at+4).take(data.read_u32_le(at))
+		at+=4+key.len
+		let n=st_catalog(tool:, name:, fields:, form:, first:, done:, edit dst: buf.as_mut_slice().take_mut(want.len))
+		if n!=as_i64(want.len) or not buf.as_slice().eq_at(0,want): return at
+		if st_catalog(tool:, name:, fields:, form:, first:, done:, edit dst: buf.as_mut_slice().take_mut(want.len-1))!= -1: return at
+		for j in 0..<3:
+			ends[j]=data.read_u32_le(at+4*j)
+			tags[j]=data.read_u32_le(at+12+4*j)
+		at+=24
+		if st_dev_select(pool: joined, ends: ends.as_slice(), tags: tags.as_slice(), start: data.read_u32_le(at), tool: data[at+4]!=0, lookup: data[at+8]!=0, key:)!=data.read_u32_le(at+12): return at
+		if st_command_split(joined)!=data.read_u32_le(at+16): return at
+		at+=20
+	return 0
+
+pub fn test_st_admission() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	for i in 0..<4:
+		if st_admit(stage: i, success: true, detail: b"", edit dst: buf.as_mut_slice())!= -1-as_i64(i): return false
+		if st_admit(stage: i, success: false, detail: b"x", edit dst: buf.as_mut_slice().take_mut(0))!= -5: return false
+		let n=st_admit(stage: i, success: false, detail: b"x", edit dst: buf.as_mut_slice())
+		if i==0 and not buf.as_slice().eq_at(0,b"command\x00name a command from describe before sending it"): return false
+		if i==1 and not buf.as_slice().eq_at(0,b"value\x00write one complete command payload in its declared form"): return false
+		if i>=2 and (n!=8 or not buf.as_slice().eq_at(0,b"fields\x00x")): return false
+	return st_admit(stage: 4, success: false, detail: b"", edit dst: buf.as_mut_slice())== -6
+
+pub fn test_st_command_buffer() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let s=b"{\"ok\":true,\"topic\":\"exact.dev/a\",\"payload\":\"01020304ff\"}"
+	for n in 0..<s.len+1:
+		let result=st_command_reply(name: b"exact.dev/a", tag: 0x04030201, bytes: b"\xff", edit dst: buf.as_mut_slice().take_mut(n))
+		if n==s.len:
+			if result!=as_i64(n) or not buf.as_slice().eq_at(0,s): return false
+		else if result!= -1: return false
+	return true

@@ -13,8 +13,6 @@ def integrate(here, out, root, run, env, timings=False):
     command=command.replace('#[path = "pack.rs"]\nmod pack;\nuse pack::Packed;', 'use super::pack::Packed;')
     (src/'desc').mkdir(exist_ok=True)
     (src/'desc/commands.rs').write_text(command)
-    dev=src/'development.rs'
-    dev.write_text(dev.read_text().replace('desc\n        .description\n        .check_command_value','crate::desc::Commands(&desc.description).check_command_value'))
     def replace(module,start,end,fragment=None):
         f=src/(module+'.rs')
         text=f.read_text()
@@ -32,8 +30,7 @@ def integrate(here, out, root, run, env, timings=False):
     replace('describe','            if unit == "srgb8"', '            } else {','color')
     with (src/'describe.rs').open('a') as f: f.write((adapter/'literal.rs').read_text())
     replace('inspect','    let mut canonical:', '    out.push(format!(')
-    replace('development','    let Some((name, command))', '    let Some(tool)', 'split')
-    replace('development','    let bytes = variant.tag', '#[cfg(all(test')
+    replace('development','pub(crate) fn describe(', '#[cfg(all(test')
     replace('value','pub(crate) fn digits(', '/// Why an integer')
     replace('value','        let (whole, frac) = number.split_once', '        let Some(next) = ticks.checked_add', 'ticks')
     replace('value','        let lower = word.to_ascii_lowercase();','        let refuse = |me:', 'empty')
