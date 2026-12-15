@@ -1,0 +1,19 @@
+fn op_vector(a, b, hex: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,26]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	var want: FixedArray[u8,32]=fixed_new()
+	let step170=op_init(edit s: s.as_mut_slice())
+	let step171=op_update(edit s: s.as_mut_slice(), data: a, start: 0, n: a.len)
+	let step172=op_update(edit s: s.as_mut_slice(), data: b, start: 0, n: b.len)
+	let step173=op_final(edit s: s.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if not op_from_hex(src: hex, edit dst: want.as_mut_slice()): return false
+	for i in 0..<32:
+		if dst[i]!=want[i]: return false
+	return true
+
+pub fn test_op_fips_180_4_vectors() -> bool:
+	facets no_gc, fuel
+	if not op_vector(a: b"", b: b"", hex: b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"): return false
+	if not op_vector(a: b"abc", b: b"", hex: b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"): return false
+	return op_vector(a: b"abcdbcdecdefdefgefghfghighijhijk", b: b"ijkljklmklmnlmnomnopnopq", hex: b"248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1")

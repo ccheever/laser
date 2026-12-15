@@ -1,0 +1,9 @@
+@export_abi
+pub fn loc_policy(value: u32) -> u32:
+  facets no_gc
+  if value<=3: return value
+  return 0
+
+pub fn test_loc_policy() -> bool:
+  facets no_gc
+  return loc_policy(0)==0 and loc_policy(1)==1 and loc_policy(2)==2 and loc_policy(3)==3 and loc_policy(4)==0 and loc_policy(4294967295)==0

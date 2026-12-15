@@ -1,0 +1,9 @@
+pub fn test_plan_entry_identifier() -> bool:
+	facets no_gc
+	if not plan_entry_identifier(b"A"): return false
+	if not plan_entry_identifier(b"z9-Z_0a"): return false
+	if plan_entry_identifier(b"") or plan_entry_identifier(b"-a"): return false
+	if plan_entry_identifier(b"0") or plan_entry_identifier(b"_"): return false
+	if plan_entry_identifier(b"a.b") or plan_entry_identifier(b"ab/"): return false
+	if plan_entry_identifier(b"ab\x00") or plan_entry_identifier(b"a\xc3\xa9"): return false
+	return not plan_entry_identifier(b"\xff")

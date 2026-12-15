@@ -1,0 +1,31 @@
+// Test transport only. Words keep all signed and floating point input bits.
+fn la_probe_measure(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc
+	let axes=LaIndexPair(first: src[1], second: src[2])
+	let size=LaUnitPair(first: as_i32(src[3]), second: as_i32(src[4]))
+	var metrics=la_leaf_metrics_fixed(size)
+	metrics.inline_sizes=LaMinMaxSizes(min_content: as_i32(src[5]), max_content: as_i32(src[6]))
+	metrics.block_sizes=LaMinMaxSizes(min_content: as_i32(src[7]), max_content: as_i32(src[8]))
+	metrics.has_ratio=src[9]!=0
+	metrics.ratio=f64_from_bits(as_u64(src[10])|(as_u64(src[11])<<32))
+	var source=LaHostSource(ok: src[12]==0, failure: src[12]-%1, metrics:, reads: 0)
+	let result=la_host_block_measure(edit source:, axes:)
+	dst[0]=as_u32(source.reads)
+	if not result.ok:
+		dst[1]=result.failure+1
+		return 2
+	dst[1]=0
+	let rect=LaLayoutRect(x: as_i32(src[13]), y: as_i32(src[14]), width: as_i32(src[15]), height: as_i32(src[16]))
+	let margin=LaUnitPair(first: as_i32(src[17]), second: as_i32(src[18]))
+	let used=la_host_block_used(block: result.block, rect:, end_margin: margin)
+	dst[2]=as_u32(used.first)
+	dst[3]=as_u32(used.second)
+	return 4
+
+@export_abi
+fn la_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc
+	certify no_alloc
+	if src.len<64 or dst.len<64: return 0
+	if src[0]==1: return la_probe_measure(src:, edit dst:)
+	return 0
