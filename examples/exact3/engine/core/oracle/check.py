@@ -55,7 +55,7 @@ def run(rung, name, args, cwd=out, allow=False, **env):
     if proc.returncode:
         evidence["failures"].append(name)
         if not allow:
-            msg=diagnosis(args[2],text) if args[1]=="verify" else text[-2400:]
+            msg=diagnosis(args[2],text) if len(args)>2 and args[1]=="verify" else text[-2400:]
             entry["diagnostic"]=clean(msg)
             print(msg)
             raise RuntimeError(name)
