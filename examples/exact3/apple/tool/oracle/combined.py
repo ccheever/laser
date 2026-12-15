@@ -171,6 +171,21 @@ def integration_failures(record):
     # Diagnostics records the stock and linked failures separately.
     # Keep the exact commands and test counts, without host-local paths
     # or multi-page captured output from the copied workspace.
+    # The haptics writer uses a flat checks list. Include only actual
+    # suites. The negative controls are supposed to exit nonzero.
+    if isinstance(record.get("checks"),list):
+        failures=[]
+        for check in record["checks"]:
+            if not isinstance(check,dict) or not check.get("exit") or not check.get("failed"):
+                continue
+            case={k:check[k] for k in ("step","command","exit","passed","failed","ignored",
+                                       "filtered","failures","reference") if k in check}
+            diagnostic=re.search(r"Swift has [0-9]+ lines, ceiling [0-9]+",check.get("output",""))
+            if diagnostic:
+                case["refusal"]=diagnostic[0]
+            failures.append(case)
+        if failures:
+            return failures
     probe = record.get("rung3", {})
     if not isinstance(probe, dict):
         return []

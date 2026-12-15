@@ -975,3 +975,17 @@ passed with 13,515 approvals, 7,570 residuals and five Wasm calls.
 See joined-world-stage.json. Product, lockfile and staging now have
 published interfaces. Their 1,688 lines overlap and remain with the
 world writer.
+
+## Twelve-group build after store adoption
+
+The full build at 342 sources passed ten group checks and failed two.
+The package runner stopped at laser_test_at_91. Its exact Wasm module
+passed 142 cases through the fresh-view runner. This additional observation
+does not change the original failure. The haptics library reported 423
+passes, 43 ignored, one filtered signal test and one failure. Stock Rust
+and the overlay both reported 23,066 Swift lines against a 23,000 ceiling
+in a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result.
+The scoped 11 and 2 haptics cases, 13 macOS library tests and 128 full
+dependent tests passed. Both 469-case replays passed. See
+joined-update6-342-build.json. Future runs also retain flat suite
+failures from haptics alongside the existing diagnostics format.
