@@ -6,7 +6,7 @@ S=Path(os.environ['LANE_ROOT'])/'scratch'
 names=Path('order').read_text().split()
 lib='\n'.join(Path(n+'.lsrk').read_text() for n in names)
 (S/'grants.lsrk').write_text(lib)
-tags='service local metadata name component windows path cover sha line validate spawn admit spawns process twice presence presence_line under origin single sub permit parse fixture map policy resolve binding load ota diff'.split()
+tags='service local metadata name component windows path cover sha line validate spawn admit spawns process twice presence presence_line under origin single sub permit parse fixture map policy resolve binding load ota diff projection'.split()
 def raw(x):return x.encode() if isinstance(x,str) else bytes.fromhex(x['hex'])
 def lit(data):return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else '\\x%02x'%c for c in data)+'"'
 groups=collections.defaultdict(list)
@@ -17,7 +17,7 @@ for i,line in enumerate(open('oracle/vectors.jsonl')):
     if tag not in tags:
         missing[tag]+=1
         continue
-    if tag in ("single","sub","permit"):a={"hex":rows(a).hex()}
+    if tag in ("single","sub","permit","projection"):a={"hex":rows(a).hex()}
     if tag in ("single","sub"):b={"hex":rows(b).hex()}
     if tag=='ota':
         labels,ent,limits=b.split('\0')

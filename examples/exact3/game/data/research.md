@@ -142,3 +142,110 @@ for the record bytes and placements. This is more scratch than the
 reference uses for bytes. Initial three-arm equality passed but Lean
 rejected the cutpoints of gd_replay_convert. Splitting hole unpacking
 and placement checks out of that test driver passed a Wasm Lean build.
+
+[observed] Shape::render, path_names and first_difference share an
+iterative walker. 32 inputs include named and unnamed fields, arrays,
+an enum payload, option mismatches, every integer width, string escapes
+and an exhausted hollow budget. All passed on three arms and the test
+module certified. Code 9 stops formatting for float Debug and string
+characters outside printable ASCII and the explicitly escaped controls.
+The declaration sidecar accepts UTF-8 names. A sign-bit shift combining
+a u64 literal and inline u32 multiplication raised LSR0105. Giving the
+shift its own u32 binding cleared it. gd_decode now certifies no_alloc.
+
+## Scope of the current evidence
+
+[observed] On the Exact3 pin fa6a2bcc the fixture harvester links
+the original data crate and core derives. It instruments scratch copies
+to observe private inputs. It captures the loose reader's actual
+position on both exits. The vector writer uses the original declaration
+default encoders. K knows their canonical bytes, not the function
+values. Synthetic schema and conversion cases add truncations, capacity
+changes, missing paths, reordered fields and zero-width counts. Every
+emitted family needs a replay function or generation fails. The three
+previously restated test files keep their original controls.
+
+[observed] The Rust index tests use arbitrary ordered and destructible
+types, 32-byte alignment, panic recovery and seeded allocation and
+cost faults. Three-arm records cover a bounded scalar mutation trace
+and merge observations. The native comparison exercises the much
+larger operation streams. It uses order-preserving scalar representatives.
+The file stays partial. No exact claim about Rust layouts, destructor
+ordering, allocator movement, generic iterators or panic safety follows.
+
+[observed] The overlay is deliberately incomplete. It uses fresh
+scratch targets and compares the data test directory and dependent
+source tree with their originals. The selected runtime methods
+exercise real consumers. The remaining Rust bodies still take part in
+those runs. No row claims integrated replacement of its whole API.
+The source rows describe only the behaviors named in the ledger.
+The shape checker accepts caller-provided metadata. Handwritten
+Data implementations and typed migration closures still need a
+language-level interface. Malformed internal arenas, arbitrary
+nested plans and untested combinations of faults and reordering remain
+outside this evidence.
+
+[observed] Clean ./check.sh passed on dc92ac9b. Both production
+targets certified 727 of 1,483 sites, leaving 756 runtime checks per
+target. All 5,318 records in 24 families replayed. The combined suite
+passed 62/62 on optimized native, forced-check ASan/UBSan, Pilot
+and Wasm. Another 26 direct ABI comparisons passed. All 55 independent
+edits caused test failures. The original Rust data suite passed 55.
+The selective adapter passed 55 data and 88 dependent input tests.
+Repository checks passed including 22 caps regression tests. The
+checked-in evidence records this run. Rung 2 applies only to the
+implemented portions on partial rows.
+
+## Audit after merging c1d03708
+
+[observed] The nonliteral eq_at bug affected one production marker
+comparison and 15 comparisons in tests and replay. These now use a
+bounds-checked byte loop. Previous green results alone could miss a
+same-length corruption. Seventeen Rust marker cases flip each byte
+independently and include the original. Fourteen corrupted output
+records and an incorrect same-length replacement must fail comparison.
+The first rerun passed 78/78 on all three arms. The joined-source check
+rejects nonliteral needles, unknown callees, duplicate declarations,
+signed 64-bit slices, arenas and f32 arithmetic. Initial audit counted
+367,080 bytes even summing all local arrays across the suite. We link
+a 1 MiB Wasm stack and enforce a 512 KiB aggregate array budget.
+The large arrays are replay workspaces. K builds independently from
+the reference with ./check.sh build. The check runner uses the
+environment and generates the overlay under the supplied Cargo target.
+
+[observed] Migration now requests decode, transform and encode in
+order, short-circuiting on a refusal or a removed row. The callback
+itself is application code. The Rust bridge exposes the requested
+types and invokes that supplied function. It marshals LoadReport
+vectors on every call, so repeated single-field edits pay for a full
+copy in the adapter. The K representation reuses its storage. Eight
+new typed, defaults and record trace vectors passed on all three arms
+and Wasm. The scratch overlay removed the old migration bodies and
+passed 55 data and 88 input tests. The original work tests remain
+included verbatim. Rung promotion waits for the final rerun.
+
+[observed] Slots now uses a callback interface for caller-defined
+types. K selects active slots and retired skips, refuses absent
+required fields, and determines which default or read to request.
+The bridge marshals up to 64 descriptors on the stack and lends
+larger buffers on demand. K decides iteration, selection and seek
+positions. The original nested allocation tests passed with the
+original Rust planner removed. All 32 plan cases plus both loose
+fixtures passed on the three native arms and Wasm. The programmatic
+gd_decode entry for two schema buffers remains useful separately.
+
+[observed] Added reader spans, bounds, length, count, blob, section
+and finish dispatch and routed error display, wire plan storage,
+raw appends and section fixups through generated K bindings. The
+56 boundary records and eight error/plan records passed in four
+three-arm and Wasm pages. The Rust adapter still needs const FNV and
+static schema hashing for downstream generated const definitions.
+Runtime K uses the same fixed-width algorithms. The adapter interns
+typed skip-shape handles before submitting wire plans.
+
+[observed] Snapshot 002 provides integer digits. The build now selects
+the unchanged formatter and its prerequisites from the vendored
+number file. The 4,225 number vectors and five growing-list boundary
+records passed all three arms and Wasm. Growth requests include the
+post-item progress check even for the last item. The byte list prefix
+can consume part of an enclosing input without requiring end of file.

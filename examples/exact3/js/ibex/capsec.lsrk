@@ -1,0 +1,35 @@
+// Four cumulative counters and one concurrent gauge. Limits use the
+// maximum of the corresponding type when no limit was supplied.
+@export_abi
+pub fn ibx_admit(usage, limits, debit: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if usage.len!=5 or limits.len!=5 or debit.len!=5: return false
+	for j in 0..<4:
+		if ibx_add(a: usage[j], b: debit[j])>limits[j]: return false
+	if debit[4]==0 or limits[4]==4294967295: return true
+	return usage[4]<limits[4]
+
+@export_abi
+pub fn ibx_apply(edit usage: Slice[u64], debit: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if usage.len!=5 or debit.len!=5: return false
+	for j in 0..<4:
+		usage[j]=ibx_add(a: usage[j], b: debit[j])
+	if debit[4]!=0 and usage[4]<4294967295:
+		usage[4]=usage[4]+1
+	return true
+
+@export_abi
+pub fn ibx_turn_reset(edit usage: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if usage.len!=5: return false
+	for j in 0..<4:
+		usage[j]=0
+	return true
+
+@export_abi
+pub fn ibx_release(epoch, current: u64, held: bool, active: u32) -> u32:
+	if not held or epoch!=current or active==0: return active
+	return active-1

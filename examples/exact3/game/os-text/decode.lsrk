@@ -1,0 +1,14 @@
+const GOT_MAX_GLYPH_DIM: u32=254
+const GOT_MAX_LINE_GLYPHS: u32=4096
+const GOT_GLYPH_FLAG_COLOR: u32=1
+
+@export_abi
+pub fn got_bitmap_len(raw: Slice[u8]) -> u32:
+	if raw.len<20 or not raw.eq_at(0,b"EXOG"): return 0
+	let w=raw.read_u32_le(4)
+	let h=raw.read_u32_le(8)
+	if w==0 or h==0 or w>GOT_MAX_GLYPH_DIM or h>GOT_MAX_GLYPH_DIM: return 0
+	if raw[16]>1: return 0
+	let n=(w*h)<<(as_u32(raw[16])*2)
+	if n!=raw.len-20: return 0
+	return n

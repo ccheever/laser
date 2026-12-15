@@ -19,7 +19,7 @@ def run(pair):
     return name, summary["passed"]
 
 
-parts = [(f"full{i}", 34) for i in range(4)] + [("random", 79), ("fixtures", 7)]
+parts = [(f"full{i}", 34) for i in range(4)] + [("random", 79), ("fixtures", 11)]
 with ThreadPoolExecutor(max_workers=2) as workers:
     counts = dict(workers.map(run, parts))
 (scratch / "arms.json").write_text(json.dumps(counts))

@@ -8,8 +8,12 @@ ownership	if owner!=0 and t[owner+11]!=0:	if owner!=0 and t[owner+11]==0:
 checked	t[z+11]=1	t[z+11]=0
 absorb	if total<limit: t[n+13]+=1	t[n+13]+=1
 reason	b"Ceiling-Reason:"	b"ceiling-Reason:"
-retire	if pt_eq(b:, a: name, v: path): return true	if pt_eq(b:, a: name, v: path): return false
+retire	if pt_path_eq(b:, a: name, v: path): return true	if pt_path_eq(b:, a: name, v: path): return false
 datetime	if year>9999	if year>999
 float	if fraction: return i	if fraction: return start
 overflow	b"\nu64 value was too large"	b"\nvalue was too large"
 dotted	if t[child+14]!=1: break	if t[child+14]==1: break
+framing	if not w.framed: return pt_write	if w.framed: return pt_write
+scale	scale+=zeros	scale=scale-zeros
+rounding	if above or tie and (q&1)!=0:	if above or tie:
+array	if not obj:	if obj:

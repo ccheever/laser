@@ -1,0 +1,314 @@
+// Definitions are persistent versions. A stop links to its predecessor,
+// and each draw sees one immutable sorted snapshot of a version.
+fn cp_gradient_record(edit h: Slice[u64],op: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if op==31 and (cp_x(s:,i: 3)<0.0 or cp_x(s:,i: 6)<0.0): return 15
+	if op==32 and (cp_x(s:,i: 1)<0.0 or cp_x(s:,i: 1)>1.0): return 17
+	let x=cp_x(s:,i: 0)
+	if not cp_id(x): return 14
+	let id=canvas_id(x)
+	let old=cp_find(h:,root: 5,id:)
+	if op==11 or op==13 or op==32:
+		if old==0: return 25
+		if op!=32:
+			var slot=38
+			if op==13: slot=43
+			h[slot]=1
+			h[slot+1]=as_u64(id)
+			return 0
+	else if old!=0: return 16
+	let p=cp_alloc(edit h:,n: 12,refs: 2561)
+	if p==0: return cp_GROW
+	h[p]=h[5]
+	h[p+1]=as_u64(id)
+	h[5]=as_u64(p)
+	if op==32:
+		let _=cp_copy(edit h:,dst: p+2,src: old+2,n: 7)
+		let node=cp_alloc(edit h:,n: 6,refs: 1)
+		if node==0: return cp_GROW
+		let err=cp_color(s:,start: 2,edit h:,p: node+2)
+		if err!=0: return err
+		if not cp_charge(edit h:,n: 6): return 54
+		h[4]=h[4]+6
+		h[node]=h[old+9]
+		h[node+1]=f64_to_bits(cp_x(s:,i: 1)+0.0)
+		h[p+9]=as_u64(node)
+		h[p+10]=h[old+10]+1
+	else:
+		h[p+2]=as_u64(op)
+		let n=s.len/8
+		for i in 1..<n:
+			h[p+2+i]=canvas_bits(s:,at: i*8)
+	return 0
+
+@export_abi
+pub fn cp_stops(h: Slice[u64],id: u32) -> u32:
+	facets no_gc, fuel
+	let p=cp_find(h:,root: 5,id:)
+	if p==0: return 0
+	return as_u32(h[p+10])
+
+// Three words hold an offset and four channels.
+fn cp_snapshot(edit h: Slice[u64],p: u32) -> u32:
+	facets no_gc, fuel
+	if h[p+11]!=0: return 0
+	let n=as_u32(h[p+10])
+	if not cp_charge(edit h:,n: as_u64(n)*3): return 55
+	let q=cp_alloc(edit h:,n: 1+3*n,refs: 0)
+	if q==0: return cp_GROW
+	h[q]=as_u64(n)
+	var node=as_u32(h[p+9])
+	var sorted=true
+	for j in 0..<n:
+		let i=q+1+3*(n-1-j)
+		h[i]=h[node+1]
+		h[i+1]=h[node+2]|(h[node+3]<<32)
+		h[i+2]=h[node+4]|(h[node+5]<<32)
+		if j!=0 and h[i]>h[i+3]: sorted=false
+		node=as_u32(h[node])
+	if not sorted:
+		let mark=h[0]
+		let scratch=cp_alloc(edit h:,n: 3*n,refs: 0)
+		if scratch==0: return cp_GROW
+		var step=1
+		while step<n:
+			var lo=0
+			while lo<n:
+				let mid=gp_min(a: lo+step,b: n)
+				let end=gp_min(a: mid+step,b: n)
+				var l=lo
+				var r=mid
+				for i in lo..<end:
+					var j=l
+					if l==mid or (r<end and h[q+1+3*r]<h[q+1+3*l]):
+						j=r
+						r+=1
+					else: l+=1
+					let _=cp_copy(edit h:,dst: scratch+3*i,src: q+1+3*j,n: 3)
+				lo=end
+			let _=cp_copy(edit h:,dst: q+1,src: scratch,n: 3*n)
+			step=step*2
+		h[0]=mark
+	let fresh=cp_alloc(edit h:,n: 12,refs: 2561)
+	if fresh==0: return cp_GROW
+	let _=cp_copy(edit h:,dst: fresh,src: p,n: 12)
+	h[fresh]=h[5]
+	h[5]=as_u64(fresh)
+	h[fresh+11]=as_u64(q)
+	return 0
+
+@export_abi
+pub fn cp_dither(x,y: u32) -> f32:
+	let b=y^x
+	let m=((b&1)<<5)|((x&1)<<4)|((b&2)<<2)|((x&2)<<1)|((b&4)>>1)|((x&4)>>2)
+	return f64_to_f32(u32_to_f64(m)/64.0-0.4921875)
+
+@export_abi
+pub fn cp_angle(x,y: f32) -> f32:
+	let ax=gp_abs(x)
+	let ay=gp_abs(y)
+	let slope=gp_lo(a: ax,b: ay)/gp_hi(a: ax,b: ay)
+	let s=slope*slope
+	let a: f32=0.15912117
+	let b: f32=0.05185397
+	let c: f32=0.02476102
+	let d: f32=0.0070547382
+	var phi=slope*(a+s*(-b+s*(c-s*d)))
+	let quarter: f32=0.25
+	if ax<ay: phi=quarter-phi
+	if x<gp_zero: phi=gp_half-phi
+	if y<gp_zero: phi=gp_one-phi
+	if phi!=phi: return gp_zero
+	return phi
+
+// Product of two binary32 operands is exact at binary64 precision.
+// Resolve double-rounding ties with the addition residual.
+fn cp_fma(x,y,z: f32) -> f32:
+	let p=f32_to_f64(x)*f32_to_f64(y)
+	let c=f32_to_f64(z)
+	let v=p+c
+	let d=v-p
+	let err=(p-(v-d))+(c-d)
+	if err==0.0 or not canvas_finite(v): return f64_to_f32(v)
+	let raw=f64_to_bits(v)
+	if (raw&1)!=0: return f64_to_f32(v)
+	if (err>0.0)==(v>0.0): return f64_to_f32(f64_from_bits(raw+%1))
+	return f64_to_f32(f64_from_bits(raw-%1))
+
+fn cp_line(q: Slice[u64],m: canvas_Matrix,px,py: f32) -> f64:
+	let x= f64_to_f32(cp_d(h: q,i: 1))
+	let y= f64_to_f32(cp_d(h: q,i: 2))
+	let u= f64_to_f32(cp_d(h: q,i: 3))
+	let v= f64_to_f32(cp_d(h: q,i: 4))
+	let dx=u-x
+	let dy=v-y
+	let sq=dx*dx+dy*dy
+	var sx=0.0
+	var kx=0.0
+	var tx=0.0
+	if gp_finite(sq):
+		let mag=f32_sqrt(sq)
+		var scale=gp_zero
+		if mag!=gp_zero: scale=gp_one/mag
+		let co=dx*scale
+		let si=-(dy*scale)
+		let complement: f32=gp_one-co
+		sx=f32_to_f64(co*scale)
+		kx=f32_to_f64(-si*scale)
+		tx=f32_to_f64((si*y+complement*x-x)*scale)
+	else:
+		let a=f32_to_f64(x)
+		let b=f32_to_f64(y)
+		let du=f32_to_f64(u)-a
+		let dv=f32_to_f64(v)-b
+		let inv=1.0/f64_sqrt(du*du+dv*dv)
+		let cos=du*inv
+		let sin=-(dv*inv)
+		sx=cos*inv
+		kx=-sin*inv
+		tx=(sin*b+(1.0-cos)*a-a)*inv
+	let r=f64_to_f32(sx*m.a+kx*m.b)
+	let s=f64_to_f32(sx*m.c+kx*m.d)
+	let t=f64_to_f32(sx*m.e+kx*m.f+tx)
+	return f32_to_f64(cp_fma(x: px,y: r,z: cp_fma(x: py,y: s,z: t)))
+
+fn cp_radial(q: Slice[u64],p: canvas_Point) -> cp_Offset:
+	let x0=cp_d(h: q,i: 1)
+	let y0=cp_d(h: q,i: 2)
+	let r=cp_d(h: q,i: 3)
+	let dx=cp_d(h: q,i: 4)-x0
+	let dy=cp_d(h: q,i: 5)-y0
+	let dr=cp_d(h: q,i: 6)-r
+	let x=p.x-x0
+	let y=p.y-y0
+	let a=dx*dx+dy*dy-dr*dr
+	let b=-2.0*(x*dx+y*dy+r*dr)
+	let c=x*x+y*y-r*r
+	var t=0.0
+	var u=0.0
+	if a==0.0:
+		t=-c/b
+		u=t
+	else:
+		let d=f64_sqrt(b*b-4.0*a*c)
+		let s=f64_from_bits((f64_to_bits(d)&0x7fffffffffffffff)|(f64_to_bits(b)&0x8000000000000000))
+		let z=-0.5*(b+s)
+		if z!=0.0:
+			t=z/a
+			u=c/z
+	let valid=canvas_finite(t) and r+dr*t>=0.0
+	if canvas_finite(u) and r+dr*u>=0.0 and (not valid or u>t): return cp_Offset(ok: true,t: u)
+	return cp_Offset(ok: valid,t:)
+
+fn cp_parameter(q: Slice[u64],x,y: u32) -> cp_Offset:
+	let px=gp_float(x)+gp_half
+	let py=gp_float(y)+gp_half
+	let m=cp_matrix(h: q,i: 7)
+	let p=canvas_matrix_apply(m:,x: f32_to_f64(px),y: f32_to_f64(py))
+	if q[0]==31: return cp_radial(q:,p:)
+	var t=0.0
+	if q[0]==30:
+		if cp_d(h: q,i: 1)==cp_d(h: q,i: 3) and cp_d(h: q,i: 2)==cp_d(h: q,i: 4): return cp_Offset(ok: false,t:)
+		t=cp_line(q:,m:,px:,py:)
+	else:
+		let turn=game_turn(f64_to_f32(cp_d(h: q,i: 1)))
+		let co=turn.cosine
+		let si=turn.sine
+		let a=f64_to_f32(p.x)
+		let b=f64_to_f32(p.y)
+		let cx=f64_to_f32(cp_d(h: q,i: 2))
+		let cy=f64_to_f32(cp_d(h: q,i: 3))
+		t=f32_to_f64(cp_angle(x: co*a+si*b-(co*cx+si*cy),y: co*b-si*a+(si*cx-co*cy)))
+	return cp_Offset(ok: canvas_finite(t),t:)
+
+@export_abi
+pub fn cp_offset(q: Slice[u64],x,y: u32) -> u64:
+	let v=cp_parameter(q:,x:,y:)
+	if not v.ok: return 0x7ff8000000000000
+	return f64_to_bits(v.t)
+
+fn cp_stop(v: Slice[u64],i,k: u32) -> f32:
+	return f32_from_bits(as_u32(v[3*i+1+k/2]>>((k&1)*32)))
+
+@export_abi
+pub fn cp_sample_gradient(q,v: Slice[u64],x,y: u32,dither: bool,edit dst: Slice[u32]) -> unit:
+	facets no_gc, fuel
+	let param=cp_parameter(q:,x:,y:)
+	let n=v.len/3
+	var color: FixedArray[f32,4]=fixed_new()
+	if param.ok and n!=0:
+		var lo=0
+		var hi=n
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if f64_from_bits(v[3*mid])<=param.t: lo=mid+1
+			else: hi=mid
+		for i in 0..<4:
+			if lo==0: color[i]=cp_stop(v:,i: 0,k: i)
+			else if lo==n: color[i]=cp_stop(v:,i: n-1,k: i)
+			else:
+				let at=f64_from_bits(v[3*(lo-1)])
+				let frac=f64_to_f32((param.t-at)/(f64_from_bits(v[3*lo])-at))
+				let complement: f32=gp_one-frac
+				color[i]=cp_stop(v:,i: lo-1,k: i)*complement+cp_stop(v:,i: lo,k: i)*frac
+	let alpha=color[3]*cp_f(h: q,i: 13)
+	let bias=cp_dither(x:,y:)/cp_white
+	for k in 0..<4:
+		var c=alpha
+		if k!=3:
+			c=color[k]*alpha
+			if dither: c=gp_lo(a: alpha,b: gp_hi(a: gp_zero,b: c+bias))
+		if dither and q[14]!=0: c=cp_unit(cp_byte(c))
+		dst[k]=f32_to_bits(c)
+	return
+
+// Single-definition interface for callers that already have normalized
+// f32 channels. A snapshot is shared until the next successful edit.
+@export_abi
+pub fn cp_define(edit h: Slice[u64],q: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let p=cp_alloc(edit h:,n: 12,refs: 2561)
+	if p==0: return cp_GROW
+	for j in 0..<7:
+		h[p+2+j]=q[j]
+	h[5]=as_u64(p)
+	return 0
+
+@export_abi
+pub fn cp_add_stop(edit h: Slice[u64],t: f64,rgba: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let p=as_u32(h[5])
+	let node=cp_alloc(edit h:,n: 6,refs: 1)
+	if node==0: return cp_GROW
+	h[node]=h[p+9]
+	h[node+1]=f64_to_bits(t+0.0)
+	for j in 0..<4:
+		h[node+2+j]=as_u64(rgba[j])
+	h[p+9]=as_u64(node)
+	h[p+10]=h[p+10]+1
+	h[p+11]=0
+	return 0
+
+@export_abi
+pub fn cp_remove_stop(edit h: Slice[u64],key: u64) -> unit:
+	facets no_gc, fuel
+	let p=as_u32(h[5])
+	var link=p+9
+	while h[link]!=0:
+		let node=as_u32(h[link])
+		if h[node+1]==key:
+			h[link]=h[node]
+			h[p+10]=h[p+10]-1
+			break
+		link=node
+	h[p+11]=0
+	return
+
+@export_abi
+pub fn cp_paint(edit h: Slice[u64],left: u64) -> u32:
+	facets no_gc, fuel
+	let mark=h[0]
+	h[11]=left
+	let status=cp_snapshot(edit h:,p: as_u32(h[5]))
+	if status!=0: h[0]=mark
+	return status

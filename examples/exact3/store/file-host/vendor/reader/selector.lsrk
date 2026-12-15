@@ -1,0 +1,49 @@
+const SR_C: u32=0x82f63b78
+const SR_IEEE: u32=0xedb88320
+const SR_MAX: u64=18446744073709551615
+const SR_NONE: u32=4294967295
+const SR_MAGIC: u64=0x001a0a0d53427845
+
+fn sr_step(c, polynomial: u32, b: u8) -> u32:
+	facets no_gc, fuel
+	var v=c^as_u32(b)
+	for i in 0..<8:
+		v=(v>>1)^(polynomial&(as_u32(0)-%(v&1)))
+	return v
+
+@export_abi
+pub fn sr_checksum(b: Slice[u8], polynomial: u32) -> u32:
+	facets no_gc, fuel
+	var c=SR_NONE
+	for i in 0..<b.len:
+		c=sr_step(c: c, polynomial: polynomial, b: b[i])
+	return ~c
+
+fn sr_word(b: Slice[u8], p: u32) -> u64:
+	facets no_gc
+	return as_u64(b.read_u32_le(p))|(as_u64(b.read_u32_le(p+4))<<32)
+
+fn sr_selector(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if b.len!=64: return false
+	if sr_word(b: b,p: 0)!=SR_MAGIC or b.read_u32_le(8)!=0x00040002: return false
+	if b.read_u32_le(48)!=2 or sr_word(b: b,p: 52)!=0: return false
+	if sr_word(b: b,p: 32)==0 and sr_word(b: b,p: 40)==0: return false
+	if sr_checksum(b: b.take(12),polynomial: SR_C)!=b.read_u32_le(12): return false
+	return sr_checksum(b: b.take(60),polynomial: SR_IEEE)==b.read_u32_le(60)
+
+fn sr_hex(v: u32) -> u8:
+	facets no_gc
+	if v<10: return as_u8(v+48)
+	return as_u8(v+87)
+
+@export_abi
+pub fn sr_native_directory(lo, hi: u64, b: Slice[u8], edit name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len<32 or not sr_selector(b): return false
+	if sr_word(b: b,p: 16)!=lo or sr_word(b: b,p: 24)!=hi: return false
+	for i in 0..<16:
+		let v=as_u32(b[47-i])
+		name[2*i]=sr_hex(v>>4)
+		name[2*i+1]=sr_hex(v&15)
+	return true

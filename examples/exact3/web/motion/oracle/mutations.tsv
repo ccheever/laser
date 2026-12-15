@@ -1,0 +1,21 @@
+node max	x<=WM_MAX	x<WM_MAX
+node sign	x>=1.0	x>1.0
+fraction	(integer<<shift)!=mantissa	(integer<<shift)==mantissa
+hit length	a.len>WM_MAX_F64_IN	a.len>=WM_MAX_F64_IN
+hit rejection	]))==WM_INVALID	]))!=WM_INVALID
+chain order	dst[j]=wm_node_from_f64	dst[0]=wm_node_from_f64
+property	if code>4: return 0xffffffff	if code>=4: return 0xffffffff
+property encode	p>4: return	p>=4: return
+direction	code>2: return	code>=2: return
+phase	code>=5	code>=4
+touch	bits&63	bits&31
+event kind	u32_to_f64(k)	u32_to_f64(k+1)
+haptic	wm_haptic_kind(k))	wm_haptic_kind(0))
+accepted	events.len==0: return 1	events.len==0: return 3
+release	events[at+4]>=2	events[at+4]>2
+tags	wm_number(tag+1)	wm_number(tag)
+target	events[p+5]&1	events[p+5]&0
+present	dst[j+5]=events[p+7]	dst[j+5]=events[p+6]
+commit	k+9	k+8
+transform	count=6	count=5
+pan payload	or k==7	or k==8

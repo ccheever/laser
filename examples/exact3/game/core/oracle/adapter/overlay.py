@@ -8,7 +8,7 @@ import sys
 out = Path(sys.argv[1])
 root = out / 'integrated'
 here = Path(__file__).resolve().parent
-reference = Path(os.environ["LANE_ROOT"]) / 'rust'
+reference = Path(os.environ["RUST_TREE"])
 shutil.copytree(reference, root, symlinks=True)
 src = root / 'game/core/src'
 shutil.copyfile(here / 'chance.rs', src / 'chance.rs')

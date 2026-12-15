@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 markdown/src/atoms.rs,557,src,complete,1,atoms.lsrk;json.lsrk,Face table and gating
-markdown/src/atoms_tests.rs,354,test,replayed,1,atoms.lsrk;json.lsrk,Full harvested requests
+markdown/src/atoms_tests.rs,354,test,replayed,3,atoms.lsrk;json.lsrk,All 91 in Pilot plus mutation and integration
 markdown/src/block.rs,428,src,complete,1,block.lsrk;segment.lsrk,Marker and grouping differential
 markdown/src/edit.rs,869,src,complete,1,edit.lsrk;newline.lsrk,All seventeen commands plus application
 markdown/src/inline.rs,1172,src,complete,1,inline.lsrk;dest.lsrk;url.lsrk;unicode.lsrk,Reader stress and nested scopes
@@ -12,8 +12,8 @@ markdown/src/segment.rs,547,src,complete,1,segment.lsrk;style.lsrk;video.lsrk,In
 markdown/src/selection.rs,159,src,complete,1,selection.lsrk,Common and mixed toolbar state
 markdown/src/style.rs,519,src,complete,1,style.lsrk;inline.lsrk,Includes atom recognition
 markdown/src/wire.rs,194,src,complete,1,wire.lsrk;values.lsrk;selection.lsrk;edit.lsrk,JSON and materialized style
-markdown/tests/autolinks/mod.rs,1026,test,replayed,1,inline.lsrk;url.lsrk,Native harvested cases
-markdown/tests/code_spans/mod.rs,124,test,replayed,1,inline.lsrk;edit.lsrk,Native harvested cases
-markdown/tests/commands/mod.rs,333,test,replayed,1,edit.lsrk;newline.lsrk,Native harvested cases
-markdown/tests/markdown.rs,1493,test,replayed,1,entry.lsrk;video.lsrk,Full captured operations plus video predicate
-markdown/tests/titles/mod.rs,72,test,replayed,1,dest.lsrk,Native harvested cases
+markdown/tests/autolinks/mod.rs,1026,test,replayed,1,inline.lsrk;url.lsrk,Full native sanitizer Wasm and 335 of 374 Pilot
+markdown/tests/code_spans/mod.rs,124,test,replayed,3,inline.lsrk;edit.lsrk,All 59 in Pilot plus mutation and integration
+markdown/tests/commands/mod.rs,333,test,replayed,3,edit.lsrk;newline.lsrk,All 175 in Pilot plus mutation and integration
+markdown/tests/markdown.rs,1493,test,replayed,1,entry.lsrk;video.lsrk,Full corpus and stress with sampled Pilot
+markdown/tests/titles/mod.rs,72,test,replayed,1,dest.lsrk,Full native sanitizer Wasm and 59 of 67 Pilot

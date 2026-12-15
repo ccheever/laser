@@ -1,0 +1,15 @@
+header.lsrk	size=9+data.len	size=8+data.len
+header.lsrk	return n<=LABI_MAX	return n<LABI_MAX
+session.lsrk	prior.generation==generation	prior.generation!=generation
+session.lsrk	output.len>=limit	output.len>limit
+decode.lsrk	r.pos!=b.len	r.pos>b.len
+dispatch.lsrk	if target>3	if target>4
+dispatch.lsrk	prefix: b"exact.kept."	prefix: b"exact.keep."
+write.lsrk	if held:	if not held:
+write.lsrk	if not socket and cache	if socket and cache
+write.lsrk	tag=11	tag=10
+read.lsrk	limit>67108864	limit>1024
+read.lsrk	if tag==15:	if tag==16:
+seam.lsrk	if n==0: return false	if n==0: return true
+encode.lsrk	if binary==0:	if binary!=0:
+encode.lsrk	if turn==2:	if turn==3:
