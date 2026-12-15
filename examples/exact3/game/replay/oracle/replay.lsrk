@@ -72,6 +72,14 @@ fn gr_check_search(row: Slice[u8]) -> bool:
 	return as_u64(q.frames)==row.read_u64_le(72)
 
 fn gr_check_structure(row: Slice[u8]) -> bool:
+	let none=gr_parts()
+	if gr_part(s: none, tag: 1, required: false, length: 16).code!=906: return false
+	let identity=gr_part(s: none, tag: 1, required: true, length: 16)
+	if identity.code!=0 or gr_part(s: identity, tag: 1, required: true, length: 16).code!=906: return false
+	if gr_part(s: none, tag: 12, required: false, length: 0).code!=911: return false
+	let tick=gr_part(s: identity, tag: 20, required: true, length: 8)
+	let emitted=gr_part(s: tick, tag: 24, required: true, length: 8)
+	if emitted.code!=0 or gr_part(s: emitted, tag: 24, required: true, length: 8).code!=908: return false
 	if gr_wire_end(last: 254, trailing: false)!=905 or gr_wire_end(last: 255, trailing: false)!=0: return false
 	if gr_wire_end(last: 1, trailing: true)!=0: return false
 	var fields=gr_parts()
@@ -96,6 +104,10 @@ fn gr_check_structure(row: Slice[u8]) -> bool:
 	return gr_structure(row.tail(4))==row.read_u32_le(0)
 
 fn gr_check_encode(row: Slice[u8]) -> bool:
+	var bytes: FixedArray[u8, 23]=fixed_new()
+	bytes[0]=7
+	if gr_encode(edit dst: bytes.as_mut_slice().take_mut(22), parts: b"")!=GD_NONE or bytes[0]!=7: return false
+	if gr_encode(edit dst: bytes.as_mut_slice(), parts: b"")!=23: return false
 	var dst: FixedArray[u8, 4096]=fixed_new()
 	let body=row.tail(8)
 	let n=gr_encode(edit dst: dst.as_mut_slice(), parts: body.take(body.len-15))

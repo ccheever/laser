@@ -14,9 +14,8 @@ impl Policy {
             let selected = grbindings::ffi::gr_claim_select(record, name.as_bytes(), labels.as_bytes()).unwrap();
             let at = u32::try_from(selected)
                 .unwrap_or_else(|_|panic!("a game with a pause field has a record of arguments"));
-            assert_ne!(
-                at,
-                u32::MAX,
+            assert!(
+                at != u32::MAX,
                 "name the `bool` field of `Args` the game registers as its pause"
             );
             at
