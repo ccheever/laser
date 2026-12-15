@@ -33,6 +33,7 @@ sides = base + join('vendor/base/004/fields', 'vendor/base/004/radix') + number 
 inset = join("paint/linear", "paint/inset")
 paint = base + bytecode() + inset + join("paint/border")
 packing = join("paint/packing").split("\n", 1)[1]
-stack = (base + bytecode() + join("vendor/kernel/schema/node", "vendor/kernel/schema/paint_order",
-                     "types") + packing + join("paint/stacking", "paint/stacking_absent"))
+schema_rows = join("native/vendor/schema/rom", "native/vendor/schema/rows")
+stack = (base + bytecode() + schema_rows + join("vendor/kernel/schema/node", "vendor/kernel/schema/paint_order",
+                     "types") + packing + join("paint/index", "paint/stacking", "paint/stacking_absent"))
 engine = stack + inset + join("paint/border")

@@ -550,3 +550,23 @@ constructor build crossed the change of compiler on disk. They rejected
 62 targeted faults and passed the missing-tabs test and eight
 multi-window cases respectively. The earlier 286-observation runs were
 superseded before completion. None is current pin evidence.
+
+## Background material and index reuse
+
+[observed] The native group already supplied schema/rom.lsrk and
+schema/rows.lsrk. The rows file matches kernel/schema/build/rows.lsrk
+byte for byte. Decoding the two source spellings of SC_ROM produced
+the same 270,453 bytes, SHA-256
+15c87cd85f3d96c4f7ed064bc62027202250f8e17b3906d7252ed45cd40bf5e2.
+The paint reader uses sc_group and sc_locate with column zero. Only
+that column names the material. This removes the local word list. The
+full join shares the existing image. A separate paint build now carries
+its own image and looks up the group on every query.
+
+[observed] The material change replayed the 234 Rust observations and
+the provider's row check, 67 tests per arm including Wasm. Changing the
+column, policy or constant recognition failed a value test. The removed
+word list also removes the old empty-key mutation. The ordered index
+now lives in paint/index.lsrk and the lifecycle check uses it directly.
+The engine group no longer brings in the plan decoder and paint tests
+to exercise wake ownership. The stacking suite still checks both.

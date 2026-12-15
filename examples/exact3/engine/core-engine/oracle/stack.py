@@ -119,7 +119,7 @@ def mutants():
         ('relative lower bound', 'height= -2147483645', 'height= -2147483644'),
         ('item upper bound', 'height=SC_Z_MAX', 'height=SC_Z_MAX-1'),
         ('dialog', 'semantic,b:b"dialog"', 'semantic,b:b"dialogs"'),
-        ('material', 'header-view sheet window', 'header-view sheen window'),
+        ('material', 'sc_group(b"materials"),key:s,col:0', 'sc_group(b"materials"),key:s,col:1'),
         ('image', 'image.eq_at(0,b"symbol:")', 'image.eq_at(0,b"Symbol:")'),
         ('popover', '(mode&256)!=0', '(mode&256)==0'),
         ('canvas', 'or kind==10 or (kind==2', 'or kind==11 or (kind==2'),

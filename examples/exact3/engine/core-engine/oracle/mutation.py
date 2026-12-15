@@ -33,7 +33,7 @@ def source(group):
     if group == 'sides':
         sides.replay(case, join.sides, json.loads(Path('oracle/sides.json').read_text()))
         return join.sides + '\n'.join(case.parts)
-    if group in ('packing', 'stacking', 'stacking_absent'):
+    if group in ('packing', 'index', 'stacking', 'stacking_absent'):
         stack.replay(case, join.stack, Path('oracle/stack.jsonl').read_text())
         return join.stack + '\n'.join(case.parts)
     if group in ('lib', 'lifecycle', 'queue', 'launch', 'run', 'revision', 'product'):
