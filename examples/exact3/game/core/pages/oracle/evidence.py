@@ -65,9 +65,9 @@ receipt['rung2'].update(comparisons=(len(trace)-101)//2,map_traces=8,wasm=Path('
                          oracle_cases=results('cases'),inputs=Path('inputs.txt').read_text().splitlines())
 receipt['rung2']['commands']+=['./index','./order','./maps','./cases --test-threads=2','node oracle/wasm.mjs']
 fixture=Path('fixture.log').read_text()
-assert '9/9 passed' in fixture and fixture.count('refused')==2
+assert '10/10 passed' in fixture and fixture.count('refused')==2
 assert Path('store.txt').read_bytes()==(group/'oracle/store.txt').read_bytes()
-receipt['rung2'].update(store_projection=dict(tests=9,mutations=['length','decimal'],lean=lean('fixture')))
+receipt['rung2'].update(store_projection=dict(tests=10,mutations=['length','decimal'],lean=lean('fixture')))
 receipt['rung2']['commands']+=['./store','python3 oracle/store.py','laser test fixture_store.lsrk','laser verify fixture_store.lsrk --lean --json']
 receipt['rung2']['commands'].append('./numeric')
 receipt['rung2']['native_numeric']=Path('numeric.log').read_text().strip()

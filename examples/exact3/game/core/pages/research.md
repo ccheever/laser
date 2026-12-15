@@ -226,3 +226,10 @@ sources changed during the Cargo run. The final replay used the same
 joined library and newly harvested vectors. Its hash and counts are in
 the receipt. The focused mutation driver requires a named test failure
 for each seed. These checks are separate from the sampled sweep.
+
+A separate sample of 40 changes to oracle/store.lsrk left 13 survivors
+with the nine Rust fixture vectors. The tenth test exercises both
+accepted exponent limits, the minimum output loan, unsupported input,
+failure after a partial write and two deliberately wrong renderings.
+The expanded projection refused all 40 in a fresh sweep and passed all
+ten tests on all three arms. The projection library itself is unchanged.

@@ -101,7 +101,7 @@ overlay](oracle/adapter/store.py) forwards canonical differences and the
 supported text projections to K. The local K row store supports numeric
 layouts. These limitations keep the map source partial.
 
-The oracle has 1,652 source lines, including K tests and measurement
+The oracle has 1,682 source lines, including K tests and measurement
 code. The adapter has 1,067 lines including scripts. These counts
 exclude vectors and generated ABI files. Production K has 1,498 lines
 before the lead's prelude. Only the Rust paths in the ledger count
@@ -130,7 +130,7 @@ committed vectors and native execution. An equivalent mutant can remain
 in the output. See [the explanations](mutation-survivors.tsv).
 
 ```sh
-bash oracle/sweep.sh "$TMPDIR/sweep" $(sed 's/[.]lsrk$//' join)
+bash oracle/sweep.sh "$TMPDIR/sweep" $(sed 's/[.]lsrk$//' join) store
 ```
 
 ## Measurement rule
