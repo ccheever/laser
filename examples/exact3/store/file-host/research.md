@@ -240,3 +240,14 @@ fixture replay also passed 35,235 rows in 361 tests on the three arms.
 The main gate now includes this hourly schedule in addition to the
 service case. These are intermediate results until the complete root
 check finishes on the current merge.
+
+The combined six-source gate on 378c10b8 passed all 118 targeted
+mutations and the full integration run. There were 1,007 passes and
+117 ignored in file-host and 56 passes with seven ignored in SQLite.
+The hourly service and error tests passed separately. The latter
+reported 5,459 failed operations and zero findings. All 1,187 default
+test names and outcomes matched stock. The store overlay modified
+only debt.rs, pool.rs, fault.rs and native/names.rs. The pinned compiler
+version was captured on the command line for this run and is now
+recorded automatically. Two partial source files and their four
+test files join the original three pacing paths at rung 3.
