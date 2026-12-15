@@ -1,5 +1,5 @@
 """Build both library targets with only committed K and the pinned tools."""
-from library import joined
+from library import joined, verify_vendor
 from pathlib import Path
 import hashlib
 import json
@@ -14,6 +14,7 @@ laser=os.environ['LASER']
 evidence=dict(compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
               library_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),
               rust_tree='RUST_TREE' in os.environ, commands=[])
+evidence["vendor"]=verify_vendor()
 for args in (['--static-lib',work/'libpt.a','--emit-abi',work/'abi'],
              ['--target=wasm32','-o',work/'pt.wasm']):
     cmd=[laser,'build',str(src),'--release','--lean']+list(map(str,args))

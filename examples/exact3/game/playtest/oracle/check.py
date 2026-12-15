@@ -1,6 +1,6 @@
 import csv, os, json, sys, re, platform, hashlib, subprocess, collections, struct, shutil
 from pathlib import Path
-from library import joined
+from library import joined, verify_vendor
 from concurrent.futures import ThreadPoolExecutor
 
 here = Path.cwd()
@@ -309,6 +309,7 @@ def inventory(suite):
     report["coverage"]=dict(files=len(rows),lines=counts)
 
 def main():
+    report["vendor"]=verify_vendor()
     assert report["compiler"], 'set LASER_PIN to the compiler commit'
     report["rustc"]=run("rustc","--version",cwd=game).strip()
     assert report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
