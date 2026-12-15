@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/selection.rs,648,src,untouched,0,,Interface only
-contract/lower/src/sites.rs,483,src,partial,2,regions.lsrk sites.lsrk,Counts replayed. New site and binding operations verified pending differential.
-contract/lower/src/sites/region_tests.rs,194,test,untouched,0,,Rust oracle
+contract/lower/src/selection.rs,648,src,complete,3,choices.lsrk arms.lsrk,Postorder choices and guards. K owns lookup and bytecode. Entry and builder respond to K requests.
+contract/lower/src/sites.rs,483,src,complete,3,regions.lsrk sites.lsrk,K writes site and binding rows into job loans. Adapter materializes the public collections.
+contract/lower/src/sites/region_tests.rs,194,test,replayed,3,regions.lsrk sites.lsrk,All three cases harvested and run unchanged through K.

@@ -1,0 +1,2 @@
+file	line	change	reason
+walk/walk.lsrk	88	phase==5 to true	Only phases 3 and 4 can also reach this branch. Both return earlier if the probe is accepted. A rejected probe in either phase already has q[5] equal to q[7], so assigning the same lower bound again does nothing.

@@ -57,7 +57,8 @@ replays them with K and builds the persistent library. It tests mutated
 source copies and runs stock and adapted tests in separate trees. The default returns nonzero on any
 failure, including the stock census discrepancy documented in research.
 Use `./check.sh differential` for rungs 1 and 2 only. The last run writes
-evidence.json. Failures retain logs under the printed build directory.
+evidence.json. The command prints the scratch directory at startup and streams each
+step to a log there. Failures retain that directory.
 
 ## Running session interface
 
@@ -74,9 +75,13 @@ readback across multiple calls. For a dense numeric snapshot the
 adapter asks K for ordered action stores and their program counters.
 It handles up to 256 root slots and 512 parameter and declared-write
 words. Hooks, unsupported actions, mixed values and graph settlement
-still use Rust. The reharvest counts K evaluations and stores. The adapter also
-selects journal lines at mount and settlement through cp_session_once. K stores host
-geometry and answers frame and measure during action evaluation.
+still use Rust. The reharvest counts K evaluations and stores. The adapter
+selects journal lines at mount, settlement and list feedback through
+cp_session_once. K stores host geometry and answers frame and measure
+during action evaluation. For overload drains it orders the commands
+using the answers from the host callback. Pending direct writes
+use K indices over Rust value loans. Only an accepted publication
+clears the pending table.
 
 ## Running index interface
 
@@ -111,6 +116,7 @@ disarm or rollback. The caller rolls back an armed turn on refusal.
 | 30–32 | capture_anchor, retarget_anchor, restore_anchor |
 | 33–35 | window_led, indexed segment of last window, raw tree projection |
 | 36 and order | required bytes and key count, copy a snapshot into caller-owned bytes and ends |
+| 42 | replace_keys_indexed with key bytes and explicit position pairs |
 | format_error | required byte count, write IndexError text only when space suffices |
 
 The window shorthand supplies the viewport as both leads to operation
@@ -129,9 +135,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,135 lines and the index Rust adapter has 357. The
-session oracle has 1,594 lines and its adapter has 261 lines of Rust
-and 142 lines of Python. Shell launchers are separate. These counts
+root oracle has 2,312 lines and the index Rust adapter has 357. The
+session oracle has 1,993 lines and its adapter has 384 lines of Rust
+and 192 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file
@@ -841,15 +847,15 @@ earn no source coverage.
 | `Session::anchored_sub_arena` | `CpSession.send` 4 | session |
 | `Session::unanchor_sub_arena` | `CpSession.send` 5 | session |
 | `Session::row_fields` | `cp_session_row_fields` | session |
-| `Session::slot` | `CpSession.send` 23 for numbers | session |
+| `Session::slot` | `CpSession.send` 23 for numbers, 31 for pending graph values | session |
 | `Session::derive` | `cp_session_derive` | session |
 | `Session::role` | `cp_session_role` | session |
 | `Session::journal` | `CpSession.send` 10 | session |
 | `Session::open_modals` | `CpSession.send` 8 | session |
 | `Session::commands` | `CpSession.send` 13 | session |
 | `Session::drain_commands` | `CpSession.send` 12 mode 0, then 14 | session |
-| `Session::drain_matching_commands` | `CpSession.send` 12 mode 1, then 14 for a single name | session |
-| `Session::drain_command_overloads` | `CpSession.send` 12 mode 2, then 14 for one name and arity | session |
+| `Session::drain_matching_commands` | `CpSession.send` 29 with predicate answers, then 14 | session |
+| `Session::drain_command_overloads` | `CpSession.send` 29 with predicate answers, then 14 | session |
 | `Session::restore_commands` | `CpSession.send` 11 per command in reverse order | session |
 | `Session::drain_named_commands` | `CpSession.send` 12 mode 1, then 14 | session |
 | `Session::set_validate_dialog_commands` | `cp_session_set_validate_dialog_commands` | session |
@@ -988,14 +994,14 @@ earn no source coverage.
 | `Session::enable_accounts` | `cp_session_enable_accounts` | session |
 | `Session::account_seal` | `cp_session_account_seal` | session |
 | `Session::write_slots` | `CpSession.send` 22 for numbers | session |
-| `Session::set_slots_direct` | `CpSession.send` 21 for numbers | session |
+| `Session::set_slots_direct` | `CpSession.send` 21 for numbers, 30 for sparse slots | session |
 | `Session::push_log` | `CpSession.send` 9 | session |
 | `Session::journal_lines` | `CpSession.send` 10 | session |
 | `Session::site_of` | `cp_session_site_of` | session |
-| `Session::armed_timers` | `cp_session_armed_timers` | session |
+| `Session::armed_timers` | `cp_session_armed` | session |
 | `Session::is_live_slot` | `cp_session_is_live_slot` | session |
-| `Session::slot_by_name` | `cp_session_slot_by_name` | session |
-| `Session::derive_by_name` | `cp_session_derive_by_name` | session |
+| `Session::slot_by_name` | `CpSession.send op 33 on slots` | session |
+| `Session::derive_by_name` | `CpSession.send op 33 on derives` | session |
 | `Session::resource_asked_by_name` | `cp_session_resource_asked_by_name` | session |
 | `Session::resource_by_name` | `cp_session_resource_by_name` | session |
 | `Session::resource_settled_value` | `cp_session_resource_settled_value` | session |

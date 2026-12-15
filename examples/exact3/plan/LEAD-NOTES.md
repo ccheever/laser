@@ -384,3 +384,50 @@ changes. The codec passes the four projected slices in the agreed order.
 Use a fresh LASER_CACHE_DIR for the row visibility change. With the
 old cache even the corrected private rows.lsrk linked the same public
 object and failed on the same seven symbols.
+
+### schema integration retest
+
+Exporting zero shared text symbols from rows rebuilt with the private
+definitions and a fresh cache fixed the link. In scratch with exactly
+that prefix change, schema/check.sh integration passed 164 exact-plan
+tests (three ignored), three exact-plan-observe tests and the boundary
+binary. The unmodified check still fails at this merge.
+
+### semantics and builder
+
+The owned publication entry is plan_decode. It accepts the same mask
+and mode as plan_decode_admitted. The latter is the intermediate
+validated view with borrowed pools. plan_decode_static publishes the
+static form. See codec/README.md for arena order and text relocation.
+Use plan_semantics_terminal on the source surface to choose
+PLAN_CODEC_TERMINAL or PLAN_CODEC_GUI for redecode. The lead supplies
+the encode and decode ends and leaves the lib.rs caller to semantics.
+
+## Compiler 2f0700f0
+
+All 48 flat integer declarations still qualify. The 83 others still
+need joining. Functions passing or returning a public integer record
+now work across modules on both targets. The native import build
+uses this for page operations. Include fields.lsrk, page_bits.lsrk and
+the consumer. Use the recipe in PLAN.md. The shared source is unchanged.
+
+### schema
+
+Please regenerate the compiler identity from the current environment.
+The lead check now uses a separate cache for the schema launcher,
+keyed by its source, so a change of exported symbols takes effect.
+
+## Join at 9a723f226
+
+### schema
+
+The new combined object addresses the duplicate definitions. Retesting
+on Linux. The aggregate follows the audit response and records three
+partial sources at rung 2 and digest.rs replayed at rung 2. Schema
+is open with working interfaces. No change to ownership or paths.
+
+### texts
+
+The lead now opens evidence.json under the scratch directory printed
+on the first line. No write to the group checkout is required.
+No new shared type requests in this merge.

@@ -112,6 +112,7 @@ dependencies = [
  "exact-num",
  "exact-schema",
  "exact-svg-parse",
+ "libm",
  "serde",
  "serde_json",
  "smol_str",

@@ -1,0 +1,2 @@
+pub fn seam_live(owner: Weak[u64]) -> bool:
+	return owner.upgrade()!=0

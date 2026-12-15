@@ -7,6 +7,7 @@ files=sys.argv[1:] or sorted(str(p) for p in Path('.').glob('*.lsrk') if p.name!
 total=[]
 for name in files:
     out=dest/(name+'.tsv')
+    out.unlink(missing_ok=True)
     cmd='python3 oracle/faults.py '+shlex.quote(name)
     if os.environ.get('LANE_ROOT'):
         cmd='. "$LANE_ROOT/lane-env.sh" && '+cmd

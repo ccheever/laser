@@ -1,8 +1,18 @@
+#[allow(dead_code, unused_imports)]
+mod poison;
 #[path = "physics_baseline.rs"]
 mod physics;
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("scenario") {
+        return poison::adapter_scenario();
+    }
     harvest();
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    transactions();
+    poison::record_interruptions();
+    std::panic::set_hook(hook);
     let mut x = 0x8db1f771_u32;
     for ticks in [0, 1, 2, 4, 5, 12, 50, 300, 600, 65536].into_iter().chain((0..16).map(|_| {
         x = x.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -29,8 +39,29 @@ fn harvest() {
     text(5, 0, 0, "", Refused::RestoreOtherRecording);
     text(6, u64::MAX, 4, "", Refused::ConfirmAhead { through: Tick(u64::MAX), now: Tick(4) });
     text(7, 0, 0, "", Refused::DeliveryOtherHistory);
-    let error = data::DecodeError::End { at: 9 };
-    text(8, 0, 0, &error.to_string(), Refused::Arguments(error));
+    use data::DecodeError::*;
+    let fragment = data::refusal::Fragment::new("α detail".into(), "E0494", vec![]);
+    text(0, 0, 0, "α detail", Refused::Content(fragment));
+    text(11, 9, 0, "", Refused::Arguments(End { at: 9 }));
+    text(12, usize::MAX as u64, 0, "a bool", Refused::Arguments(Invalid { at: usize::MAX, what: "a bool" }));
+    text(13, 1, 0, "", Refused::Arguments(UnknownField { ty: 1, tag: 0 }));
+    text(14, 255, u32::MAX as u64, "", Refused::Arguments(MissingField { ty: 255, tag: u32::MAX }));
+    text(15, 987, 34, "", Refused::Arguments(UnknownVariant { ty: 987, tag: 34 }));
+    text(16, 0, usize::MAX as u64, "", Refused::Arguments(TooLong { capacity: 0, len: usize::MAX }));
+    text(17, u64::MAX, 0, "", Refused::Arguments(Reshaped { ty: u64::MAX }));
+    text(17, 16051330573011412420, 5427337570942515215, "]}foo", Refused::Arguments(Reshaped { ty: 16051330573011412420 }));
+    let bytes = data::encode(&Identity { logic: 0x0102, content: 0xff00 });
+    for n in 0..=17 {
+        let mut input = bytes.clone();
+        input.resize(n, 1);
+        let (code, at, a, b) = match data::decode::<Identity>(&input) {
+            Ok(id) => (0, n, id.logic, id.content),
+            Err(End { at }) => (1, at, 0, 0),
+            Err(Invalid { at, what: "the end of the value" }) => (2, at, 0, 0),
+            other => panic!("{other:?}"),
+        };
+        println!("identity x{} {code} {at} {a} {b}", input.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    }
     text(9, 8, 7, "tally", ForkRefused { capability: "tally", bytes: 8, budget: 7 });
     text(10, 0, 0, "", format!("{:?}", fresh().lifetime()));
     for n in [0, 1, 2, 3, 4, 12, 50] {
@@ -85,4 +116,38 @@ impl Game for Empty {
 
 fn fresh() -> Sim {
     Sim::new::<Empty>((), 1, Identity::default()).unwrap()
+}
+
+fn transactions() {
+    // edges.rs and poison.rs exercise these histories at the same frontiers.
+    for (start, budget, request) in [(50, 300, 300), (2, 1, 2), (0, 0, 1), (2, 2, 1), (0, 1, 0)] {
+        let mut parent = fresh();
+        parent.hold_confirmation();
+        parent.step(start);
+        let cp = parent.checkpoint();
+        let mut child = parent.fork(ForkBudget { ticks: budget, bytes: 0 }).unwrap();
+        let refused = caught(|| child.step(request));
+        let foreign = matches!(child.restore(&cp), Err(Refused::RestoreOtherHistory));
+        let child_tick = child.tick().0;
+        let confirmed = child.confirmed_through().map_or(0, |tick| tick.0 + 1);
+        let mut delivery = Delivery::new(child.lifetime());
+        let sealed = child.deliver(&mut delivery, Policy::Live).unwrap().is_empty();
+        println!("fork {start} {budget} {request} {refused} {foreign} {child_tick} {confirmed} {sealed}");
+    }
+    let mut sim = fresh();
+    sim.hold_confirmation();
+    sim.step(2);
+    let cp = sim.checkpoint();
+    let interrupted = caught(|| sim.edit(|_| panic!("edit")));
+    let step = caught(|| sim.step(1));
+    let checkpoint = caught(|| drop(sim.checkpoint()));
+    let restore = caught(|| { let _ = sim.restore(&cp); });
+    let mut opened = cp.open();
+    opened.step(2);
+    println!("poison 2 {interrupted} {step} {checkpoint} {restore} {} {} {}",
+        sim.tick().0, opened.tick().0, sim.lifetime() == opened.lifetime());
+}
+
+fn caught(f: impl FnOnce()) -> bool {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).is_err()
 }

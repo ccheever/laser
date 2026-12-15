@@ -37,6 +37,17 @@ function bounds(m,seed,record){
     bad.copy(mem,base+64)
     assert.equal(run(0,length,0,0),full-1)
   }
+  record("wire bytes")
+  for(let b=0;b<256;b++){
+    const raw=Buffer.alloc(27)
+    raw[1]=b
+    raw[6]=27
+    raw[18]=1
+    raw[26]=b
+    raw.copy(mem,base+64)
+    // One-byte UTF-8 permits only ASCII. Unknown root tags are opaque.
+    assert.equal(run(0,27,0,0),b<128?0:full-1)
+  }
   let i=0
   for(const [op,x,y] of cases){
     record(i++)

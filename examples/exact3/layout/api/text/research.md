@@ -5,7 +5,7 @@ line_records.rs and twelve seeded rectangles. Bounds uses raw coordinates
 and allocates no heap. Replacing used width with height fails all three
 arms. This establishes no claim about line encoding or interned storage.
 The oracle needs rustc from the Rust checkout and every rlib directory
-reported by Cargo because the two checkouts select different compilers.
+reported by Cargo. The gate records rustc from the reference workspace.
 
 ## Shaping
 
@@ -14,7 +14,7 @@ a loan, construction, validation, size tags, scalar hashes, request comparison,
 deterministic shaping and fallback. Snapshot 002 text.lsrk is unchanged.
 The session provides memory. A full or fragmented loan can refuse and the
 caller can grow it before retry. Provider dispatch uses explicit actions.
-Debug formatting delegates str quoting to the sink. User-defined shapers are
+K writes Debug quoting to a caller-provided slice. User-defined shapers are
 external. Native-only record imports cannot carry the nested shared records
 or satisfy the standalone Wasm build, so both targets use the lead join.
 
@@ -23,7 +23,7 @@ paragraph 10,000 times including backing allocation, after one warm-up pair.
 Rust from &str reserves 352 bytes plus Rc and String metadata. K receives
 352 zeroed bytes and uses three u32 directory words plus local temporaries.
 Both paths check the same accumulated hash. The Rust control repeats the
-Rust side after each pair. The median was 9.21 ms Rust and 14.21 ms K.
+Rust side after each pair. The median was 9.74 ms Rust and 15.32 ms K.
 K pays for UTF-8 validation, zero fill and the binding. No attribution
 or adoption claim follows from seven pairs on a shared machine.
 
@@ -107,13 +107,87 @@ Rust adapter additionally reproduces the complete public vector file.
 The benchmark measures paragraph construction only. It gives no evidence
 for integrated performance or for replacing shipping Rust.
 
-## Final run
+## Audit corrections
 
-The group check passed 542 K tests and one joined graph test on all
-three arms. All 50 mutation witnesses failed on their changed call
-paths. On each target Lean approved 903 of 1,732 sites in the joined
-group and ABI build. The other 829 keep runtime checks. The separate
-lead combined build approved 1,186 of 2,149 with 963 residual on
-each target. Both native and Wasm release builds succeeded. The
-workspace suite totals were 115 layout and 12 typesetter checks on
-each of the stock and adapted workspaces, with no ignored cases.
+Compiler 378c10b8 rejected a graph call to
+`la_constraint_space_normalize_for` that was missing from the test join.
+Including lists resolved the call. The intermediate tree join supplied
+base text a second time and Clang rejected the duplicate constant
+`laser_rom_replay_BASE_PAIRS`. The current tree manifest omits that copy.
+The graph test still checks the entire handoff.
+
+The extra debug driver catches the same panics in the stock and adapted
+workspaces. It checks that a shaper may slice a valid target even if the
+wider context ends inside a scalar, while is_valid rejects that context.
+It also checks an exhausted cursor, a stale glyph position, a wrong hash,
+a type mismatch and a missing line ID. A previously redundant as_any_mut
+probe called a provider twice. The adapter now hands K one downcast result
+per callback. A counter on that callback checks the order. The overlay's
+extra case exercises sizes wider than the store can address.
+
+The mutation command builds a checked Wasm module in each copy. Node
+replays the public vectors. Generated K tests compare intermediate hashes,
+wire bytes and drain counts with those same vectors. Private cases probe
+the directory, read loans, cache and service states. Exact hits in the
+collision directory missed the search for an absent ID inside a run of
+equal hashes. A new test checks all eight queries for a run of four even
+IDs interleaved with four keys of another hash. Each lookup must return
+the least qualifying ID or report exhaustion.
+
+One search for debug-formatting mutations overlapped edits to the test
+file. I discarded its results and ran all 40 again from a fixed copy.
+Changing the binary search condition from `lo < hi` to `lo <= hi` makes
+the equal-index case repeat forever when the midpoint exceeds the
+scalar. I stopped that Node process after 182 seconds. The command
+now enforces 180 seconds for Node. Although kmutate classifies the
+nonzero exit as refused, the totals count that one as a timeout.
+Four short-buffer changes required tests of the unpublished prefix.
+
+Two more mutations, both at intern.lsrk line 183, bypassed discovery
+of the next hash candidate and stopped consuming comparison credit.
+Both reached the Node timeout. The final gate retains the production
+checks and adds direct tests of dormant header words, the last atomic
+word, and carry from the low to the high reference count word.
+
+### Mutation search
+
+The default seed was 1 and the limit was 40 per local source. Counts
+exclude the discarded debug trial. Timeouts are separate from refusals.
+The compiler installation advanced from 378c10b8 to 2f0700f0 during
+the search. The final gate rebuilds the tests and the changed paths on
+the compiler identified in evidence.json.
+
+| File | Initially refused | Timed out | New test | Equivalent |
+|---|---:|---:|---:|---:|
+| index.lsrk | 29 | 0 | 9 | 2 |
+| paragraph.lsrk | 25 | 0 | 13 | 2 |
+| shaper.lsrk | 40 | 0 | 0 | 0 |
+| debug.lsrk | 35 | 1 | 4 | 0 |
+| lines.lsrk | 27 | 0 | 12 | 1 |
+| intern.lsrk | 35 | 2 | 3 | 0 |
+| Total | 191 | 3 | 41 | 5 |
+
+The [changed paths](oracle/witnesses.tsv) include enough surrounding
+source to disambiguate repeated operators on one line. The runner
+compiles an independent copy of the affected call path per change,
+then checks the original and changed functions in fresh Wasm instances.
+The [five equivalent changes](mutation-survivors.tsv) have a reason
+each. The search samples possible edits and gives no exhaustive proof.
+
+## Final archive
+
+The isolated check at dd7f5f132 ran under compiler 2f0700f0 and
+rustc 1.100.1 (20ddd0171 2026-11-25). The archive of HEAD was extracted
+under scratch. LANE_ROOT and KPORT were unset. Hashes of the API files
+and their paths were identical before and after the full check. The
+subsequent build also unset RUST_TREE. Native64 verification reported
+1,131 of 2,089 sites approved and 958 residual. Wasm32 reported
+1,131 of 2,089 sites approved and 958 residual. Release builds passed on both targets.
+
+All 558 text tests and the graph transfer test passed on optimized
+native, ASan/UBSan and Pilot. The suite rejected 50 original mutations
+and 41 new changed paths. The original and adapted layout suites each
+passed 115 tests, and the original and adapted typesetter suites each
+passed 12. The refusal driver passed three shared cases and one extra
+adapter-only case. This run used Linux x86-64. The macOS arm64 path
+has not been exercised on this machine.

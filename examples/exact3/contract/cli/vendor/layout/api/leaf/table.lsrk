@@ -12,6 +12,12 @@ record LaLeafSuperseded:
 	old_hint: bool
 	new_hint: bool
 
+// Check before borrowing a node or comparing epochs and source identity.
+@export_abi
+pub fn la_leaf_post_guard(live: bool) -> u32:
+	if not live: return 2
+	return 0
+
 fn la_simple_tree_has_source(previous, next: u32, same: bool) -> bool:
 	return (previous==0 and next==0) or (previous>=2 and next>=2 and same)
 
@@ -57,21 +63,22 @@ pub fn la_simple_tree_measured_leaf(meta, pool, links: Slice[u64], index, genera
 	return links[index_word+3]|as_u64(index_word)
 
 @export_abi
-pub fn la_leaf_table_edit(edit meta: Slice[u64], edit pool: Slice[u64], edit links: Slice[u64], edit undo: Slice[u64], edit result: Slice[u64], op, index, generation, keep: u32) -> u64:
+pub fn la_leaf_table_edit(edit meta: Slice[u64], edit pool: Slice[u64], edit links: Slice[u64], edit undo: Slice[u64], edit result: Slice[u64], op, index, generation: u32, keep: u64) -> u64:
 	facets fuel
 	// links[0:3] are high water, free head (one based), undo depth.
-	if result.len<3: return LA_PAGE_LIMIT
+	if result.len<3 or keep>0xffffffff: return LA_PAGE_LIMIT
 	result[0]=0
 	result[1]=0
 	result[2]=0
 	let capacity=undo.len
 	if links.len<3: return LA_LEAF_MORE_LINKS|4
+	if links[2]>0xffffffff: return LA_PAGE_LIMIT
 	let depth=as_u32(links[2])
 	if depth>capacity: return LA_LEAF_MORE_UNDO|as_u64(depth)
 	if op==LA_LEAF_CLEAR:
 		result[0]=links[2]
 		result[1]=0
-		if capacity>keep: result[1]=1
+		if as_u64(capacity)>keep: result[1]=1
 		links[2]=0
 		return 0
 	if op==LA_LEAF_RETIRE:
@@ -104,6 +111,7 @@ pub fn la_leaf_table_edit(edit meta: Slice[u64], edit pool: Slice[u64], edit lin
 	if op==LA_LEAF_RESTORE and depth==0: return LA_LEAF_BAD_RESTORE
 	var slot=as_u32(old)
 	if old==0:
+		if links[0]>0xfffffffc or links[1]>links[0]: return LA_PAGE_LIMIT
 		slot=as_u32(links[0])
 		if links[1]!=0: slot=as_u32(links[1])-1
 		if slot>0xfffffffb: return LA_PAGE_LIMIT

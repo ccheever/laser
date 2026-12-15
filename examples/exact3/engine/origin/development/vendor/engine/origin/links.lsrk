@@ -1,0 +1,10 @@
+fn eo_from_bits(bits: u32) -> EoClocks:
+	return EoClocks(wall: (bits&1)!=0, elapsed: (bits&2)!=0, wake: (bits&4)!=0)
+
+@export_abi
+pub fn eo_bits(wall, elapsed, wake: bool) -> u32:
+	var bits: u32=0
+	if wall: bits=1
+	if elapsed: bits=bits|2
+	if wake: bits=bits|4
+	return bits

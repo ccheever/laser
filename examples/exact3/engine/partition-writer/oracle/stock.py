@@ -10,8 +10,10 @@ capture=base/'capture'
 def reset():
     if not overlay.exists():
         shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
-    if crate.exists(): shutil.rmtree(crate)
+    (crate/'build.rs').unlink(missing_ok=True)
     shutil.copytree(tree/'engine/partition-writer',crate,dirs_exist_ok=True)
+    (crate/'src/lib.rs').touch()
+    (crate/'examples/device_worker.rs').touch()
 
 def observe():
     reset()
@@ -22,14 +24,22 @@ def observe():
         path.write_text(path.read_text()+'\n'+P(f'oracle/{addition}.rs').read_text())
     path=crate/'src/paged.rs'
     path.write_text(path.read_text().replace('load::advance(recovered, &input, self.live, self.admit_seed)','load::observe(recovered, &input, self.live, self.admit_seed)'))
+    for file,harness,methods in [('lib','trace',['post','step']),('paged','door',['answer']),('worker','queue',['place','replace_slot','stop'])]:
+        path=crate/f'src/{file}.rs'
+        code=path.read_text()
+        for method in methods:code=code.replace('fn '+method+'(&mut self', 'fn original_'+method+'(&mut self',1)
+        path.write_text(code+'\n'+P(f'oracle/{harness}.rs').read_text())
+    from instrument import instrument
+    instrument(crate/'src')
     os.environ['PW_CAPTURE']=str(capture)
-    cmd='cargo test --locked --offline -p exact-partition-writer --lib -- --test-threads=2'
+    cmd='cargo test --locked --offline --release -p exact-partition-writer --lib -- --include-ignored --test-threads=2'
     with (base/'stock.log').open('w') as log:
         subprocess.run(cmd.split(),cwd=overlay,check=True,stdout=log,stderr=subprocess.STDOUT)
     return cmd
 
 def vectors(group):
-    rows=sorted({tuple(json.loads(x)) for x in (capture/group).read_text().splitlines()})
+    with (capture/group).open() as stream:
+        rows=sorted({tuple(json.loads(x)) for x in stream})
     return ''.join(json.dumps(x,separators=(',',':'))+'\n' for x in rows)
 
 if __name__=='__main__':observe()

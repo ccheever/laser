@@ -28,13 +28,11 @@ pub fn check_plan_format_contract(h:&PlanFormatContract,b:&PlanTableRequirements
 fn verdict(v: Vec<u8>)->Result<OtaEvolutionVerdict,EvolutionRefusal>{
     let mut d=[0;4];
     let code=delivery_k::evolution::del_evolution(&v,&mut d).unwrap();
-    let surface=||match d[0]{
-        0=>"byte_store".into(),
-        1=>"game_save".into(),
-        2=>format!("collection.{}.shape",get(&v,d[1])),
-        3=>format!("collection.{}.outbox_ops",get(&v,d[1])),
-        4=>format!("collection.{}",get(&v,d[1])),
-        _=>unreachable!(),
+    let surface=||{
+        let mut bytes=vec![0;v.len()+32];
+        let n=delivery_k::evolution::del_surface(d[0],d[1],&v,&mut bytes).unwrap();
+        bytes.truncate(n as usize);
+        String::from_utf8(bytes).unwrap()
     };
     use EvolutionRefusal::*;
     match code {

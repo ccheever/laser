@@ -7,7 +7,7 @@ record SaVisit:
 	written: u32
 
 fn sa_id(row: Slice[u8], i: u32) -> u32:
-	if row[i]==65: return 100+(as_u32(row[i+1])-48)
+	if row[i]>=65: return (as_u32(row[i])-55)*10+(as_u32(row[i+1])-48)
 	return (as_u32(row[i])-48)*10+(as_u32(row[i+1])-48)
 
 fn sa_key(row: Slice[u8], i, end: u32, edit dst: Slice[u8], at: u32) -> u32:
@@ -93,6 +93,7 @@ fn sa_member(s: Slice[u8], p: u32, row: Slice[u8], edit v: SaVisit, edit dst: Sl
 		let at=sa_key(row:, i: start, end:, edit dst:, at: v.written)
 		v.written=sa_byte(edit dst:, at:, c: 58)
 		v.kind=id
+		if mode==43 and field==s.len: v.kind=114
 		if mode==63 and not sa_some(s:, p: field): v.kind=5
 		v.child=field
 		v.cursor=i
@@ -103,6 +104,7 @@ fn sa_member(s: Slice[u8], p: u32, row: Slice[u8], edit v: SaVisit, edit dst: Sl
 
 fn sa_leaf(s: Slice[u8], p, kind: u32, edit dst: Slice[u8], at: u32) -> i64:
 	facets no_gc, fuel
+	if kind==114: return as_i64(sa_put(edit dst:, at:, text: b"false"))
 	if kind==5:
 		if p<s.len and s[p]!=110: return -2
 		return as_i64(sa_put(edit dst:, at:, text: b"null"))
@@ -114,10 +116,11 @@ fn sa_leaf(s: Slice[u8], p, kind: u32, edit dst: Slice[u8], at: u32) -> i64:
 		if word.status!=0: return word.status
 		return as_i64(word.written)
 	if kind==3 and s[p]!=116 and s[p]!=102: return -2
-	if kind==2 or kind==4 or kind==7:
+	if kind==2 or kind==4 or kind==7 or kind==104:
 		let end=sa_end(s:, pos: p)
 		var value: FixedArray[u64, 1]=fixed_new()
 		if base_integer(s: s.tail(p).take(end-p), is_signed: false, edit dst: value.as_mut_slice())!=0: return -2
+		if kind==104 and value[0]>65535: return -2
 		if (kind==4 and value[0]>4294967295) or (kind==7 and value[0]>255): return -2
 		let n=base_digits(bits: value[0], is_signed: false, edit dst: dst.tail_mut(at))
 		if n<0: return -1
@@ -135,7 +138,17 @@ pub fn sa_encode(kind: u32, s: Slice[u8], edit tape: Slice[u32], edit nodes: Sli
 	var v=SaVisit(cursor: 0, child: 0, kind: 0, written: 0)
 	while true:
 		if v.written>dst.len: return -1
-		if id<10:
+		if id==103:
+			if obj>=s.len: return -2
+			let stop=sa_end(s:, pos: obj)
+			let arrival=ea_decode_arrival(s.take(stop).tail(obj))
+			let used=ea_encode_arrival(a: arrival, edit dst: dst.tail_mut(v.written))
+			if used<0: return used
+			v.written+=as_u32(used)
+		else if id<10 or id==104 or id==113 or id==114:
+			if id==113:
+				if not sa_selection(s:, p: obj): return -2
+				id=6
 			if id==6 or id==8:
 				if obj>=s.len: return -2
 				let end=sa_end(s:, pos: obj)

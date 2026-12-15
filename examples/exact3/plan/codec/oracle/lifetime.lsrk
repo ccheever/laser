@@ -1,0 +1,63 @@
+// Probe private publication state on the original terminal plan.
+pub fn test_plan_codec_retry() -> bool:
+	facets no_gc, fuel
+	let data=PLAN_TERMINAL_INPUT
+	let admitted=plan_schema_all_mask()
+	let mode=PLAN_CODEC_TERMINAL
+	var session=PlanSession(last: 7)
+	var pool=plan_strings_new(edit session:)
+	var view=plan_codec_view()
+	view.code=PlanBytes(offset: 23, len: 29)
+	var labels: Arena[u8]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var code: Arena[u8]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var short: FixedArray[u32,1]=fixed_new()
+	var full: FixedArray[u32,1024]=fixed_new()
+	let first=plan_decode(data:, admitted:, mode:, entry: b"", edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit labels:, edit text:, edit bytes:, edit code:, edit scratch: short.as_mut_slice())
+	if first.tag!=PLAN_CAPACITY or first.x<=1 or first.y!=1: return false
+	if pool.count!=0 or pool.id!=8 or pool.epoch!=0 or view.code.offset!=23 or view.code.len!=29: return false
+	if spans.len!=0 or cells.len!=0 or tables.len!=0 or labels.len!=0 or text.len!=0 or bytes.len!=0 or code.len!=0: return false
+	let second=plan_decode(data:, admitted:, mode:, entry: b"", edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit labels:, edit text:, edit bytes:, edit code:, edit scratch: full.as_mut_slice())
+	if second.tag!=0 or pool.id!=8 or pool.count!=13 or pool.pooled!=13 or tables.len!=60: return false
+	if first.x!=plan_codec_scratch(tables): return false
+	let h=view.header
+	if h.surface.lent or labels.len!=8 or h.surface.offset!=0 or h.surface.len!=8: return false
+	if view.bytes.len!=bytes.len or bytes.len==0 or view.code.len!=code.len or code.len==0: return false
+	var buffer: FixedArray[u8,2048]=fixed_new()
+	var sentinel: FixedArray[u8,1]=fixed_new()
+	sentinel[0]=42
+	var loan=plan_codec_empty_header()
+	if plan_codec_owned_text(header: h, labels:, text:, edit dst: sentinel.as_mut_slice(), edit loan:): return false
+	if loan.surface.len!=0 or sentinel[0]!=42: return false
+	if plan_codec_loan(src: code, edit dst: sentinel.as_mut_slice()) or sentinel[0]!=42: return false
+	if not plan_codec_loan(src: code, edit dst: buffer.as_mut_slice()) or code.len==0: return false
+	for i in 0..<code.len:
+		if buffer[i]!=code.at(i): return false
+	let third=plan_decode_static(data:, admitted:, mode:, entry: b"", edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit scratch: full.as_mut_slice())
+	if third.tag!=PLAN_INVALID or pool.count!=13 or view.code.len!=code.len: return false
+	if not plan_strings_set(edit pool:, edit spans:, edit owned: text, data: b"", id: 0, s: b"replacement"): return false
+	if pool.id!=8 or pool.pooled!=0 or pool.epoch!=1: return false
+	if not plan_codec_owned_text(header: h, labels:, text:, edit dst: buffer.as_mut_slice(), edit loan:): return false
+	if not buffer.as_slice().eq_at(0,b"replacement"): return false
+	if not loan.surface.lent or loan.surface.offset!=text.len: return false
+	if not buffer.as_slice().eq_at(loan.surface.offset,b"terminal"): return false
+	var output: Arena[u8]=arena_new(0)
+	if not output.push(99): return false
+	let ok=plan_encode(header: loan, tables:, cells:, data: b"", spans:, text: b"", bytes: b"", code: b"", edit dst: output)
+	return not ok and output.len==1 and output.at(0)==99
+
+pub fn test_plan_codec_expired() -> bool:
+	facets no_gc, fuel
+	var session=PlanSession(last: PLAN_NONE)
+	var pool=plan_strings_new(edit session:)
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var scratch: FixedArray[u32,1]=fixed_new()
+	let failure=plan_decode_static(data: b"", admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit scratch: scratch.as_mut_slice())
+	return failure.tag==PLAN_INVALID and pool.id==0 and tables.len==0

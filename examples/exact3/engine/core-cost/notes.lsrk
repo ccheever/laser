@@ -1,0 +1,49 @@
+// Each byte is a driver request. Open at root (o), detail (d), missing (m).
+// Press row 1/2, home or save (1,2,h,s), back (b), type (t,T).
+// Reply to list (l,x,D,?), detail (a,A,c), or fail (f,F,E).
+@export_abi
+pub fn cc_schedule(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_compare(a: name, b: b"cold-open")==0: return ec_put(edit dst:, pos: 0, s: b"ol")
+	if base_compare(a: name, b: b"list-reply-changed")==0: return ec_put(edit dst:, pos: 0, s: b"ol1asabx")
+	if base_compare(a: name, b: b"list-reply-equal")==0: return ec_put(edit dst:, pos: 0, s: b"ol1asabl")
+	if base_compare(a: name, b: b"press-to-detail")==0: return ec_put(edit dst:, pos: 0, s: b"ol1a")
+	if base_compare(a: name, b: b"type")==0: return ec_put(edit dst:, pos: 0, s: b"ol1at")
+	if base_compare(a: name, b: b"back")==0: return ec_put(edit dst:, pos: 0, s: b"ol1atb")
+	if base_compare(a: name, b: b"save-and-refresh")==0: return ec_put(edit dst:, pos: 0, s: b"ol1atsAx")
+	if base_compare(a: name, b: b"not-found-and-home")==0: return ec_put(edit dst:, pos: 0, s: b"mlh")
+	if base_compare(a: name, b: b"deep-link-ordered")==0: return ec_put(edit dst:, pos: 0, s: b"dlab")
+	if base_compare(a: name, b: b"deep-link-reversed")==0: return ec_put(edit dst:, pos: 0, s: b"dalb")
+	if base_compare(a: name, b: b"detail-after-back")==0: return ec_put(edit dst:, pos: 0, s: b"ol1ba2c")
+	if base_compare(a: name, b: b"detail-status")==0: return ec_put(edit dst:, pos: 0, s: b"ol1f")
+	if base_compare(a: name, b: b"detail-failed")==0: return ec_put(edit dst:, pos: 0, s: b"ol1ET")
+	if base_compare(a: name, b: b"save-failed")==0: return ec_put(edit dst:, pos: 0, s: b"ol1atsFb")
+	if base_compare(a: name, b: b"list-duplicate")==0: return ec_put(edit dst:, pos: 0, s: b"oDx")
+	if base_compare(a: name, b: b"list-mistyped")==0: return ec_put(edit dst:, pos: 0, s: b"o?")
+	return EC_SHORT
+
+// Labels are packed in release order, with exclusive end offsets.
+// Return the oldest match, with a keep bit above the index.
+@export_abi
+pub fn cc_held(labels: Slice[u8], ends: Slice[u32], suffix: Slice[u8], again: bool) -> u64:
+	facets fuel
+	if base_validate(suffix)!=as_u64(suffix.len): return 0xffffffffffffffff
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>labels.len: return 0xffffffffffffffff
+		if end-start>=suffix.len and labels.eq_at(end-suffix.len, suffix):
+			if again: return as_u64(i)|0x100000000
+			return as_u64(i)
+		start=end
+	return 0xffffffffffffffff
+
+// Driver transitions: take, apply, ack, save, work, cancellations, URL, done.
+// A failed take or apply ends the revision loop. A failed ack still saves.
+@export_abi
+pub fn cc_notes(step, count: u32, success: bool) -> u32:
+	if step==0 or step==4:
+		if count>=64: return 5
+		return 1
+	if (step==1 or step==2) and not success: return 5
+	return step+1

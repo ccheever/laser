@@ -143,3 +143,17 @@ pub fn test_la_txn_close_responses() -> bool:
 	var value: FixedArray[u64, 1]=fixed_new()
 	if la_txn_restore_epoch(live: false, epoch: 41, edit value: value.as_mut_slice()) or value[0]!=0: return false
 	return la_txn_restore_epoch(live: true, epoch: 42, edit value: value.as_mut_slice()) and value[0]==42
+
+pub fn test_la_txn_calc_limits() -> bool:
+	var row: FixedArray[u32, 8]=fixed_new()
+	var table: FixedArray[u32, 14]=fixed_new()
+	let expr=row.as_slice().take(7)
+	if la_txn_find_calc(rows: table.as_slice(), expr:, count: 2)!=0: return false
+	if la_txn_find_calc(rows: table.as_slice().take(13), expr:, count: 2)!=0xffffffff: return false
+	if la_txn_find_calc(rows: table.as_slice(), expr: row.as_slice(), count: 1)!=0xffffffff: return false
+	if la_txn_find_calc(rows: table.as_slice(), expr: expr.take(6), count: 0)!=0xffffffff: return false
+	if la_txn_find_calc(rows: table.as_slice(), expr:, count: 0xffffffff)!=0xffffffff: return false
+	table[6]=1
+	if la_txn_find_calc(rows: table.as_slice(), expr:, count: 2)!=1: return false
+	table[13]=2
+	return la_txn_find_calc(rows: table.as_slice(), expr:, count: 2)==2

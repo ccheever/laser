@@ -97,6 +97,25 @@ pub fn harvest() {
             );
         }
     }
+
+    for (ty, start, len) in [(2, 1, 2), (6, 4, 2), (6, 7, 0)] {
+        let mut p = sample();
+        p.types[ty].fields = FieldsRange { start, len };
+        let id = u32::try_from(ty).unwrap();
+        f.case(1, pack(&p, id), value(a::type_zero(&p, TypesId(id))));
+    }
+    {
+        let mut p = sample();
+        p.types[6].fields = FieldsRange { start: 1, len: 2 };
+        p.fields[1].ty = TypesId(4);
+        p.fields[1].name = StrId(1);
+        p.fields[2].name = StrId(0);
+        f.case(
+            0,
+            pack(&p, 6),
+            canvas::validate(&p, TypesId(6)).err().unwrap_or_default(),
+        );
+    }
     for n in [0, 1, 2] {
         let r = ResourcesRow {
             args: ArgsRange { start: 0, len: n },
@@ -109,16 +128,45 @@ pub fn harvest() {
             b,
             surface::surface_name(&p, &r)
                 .map_or(!0, |x| {
-                    p.strings.iter().position(|v| v == x).unwrap() as u32
+                    u32::try_from(p.strings.iter().position(|v| v == x).unwrap()).unwrap()
                 })
                 .to_le_bytes(),
         )
+    }
+    for body in [
+        vec![2, 0, 0, 0, 0],
+        vec![2, 0, 0, 0, 0, 39],
+        vec![8, 0, 0, 0, 0, 40],
+        vec![2, 0, 0, 0, 0, 40, 40],
+    ] {
+        let row = ResourcesRow {
+            args: ArgsRange { start: 0, len: 1 },
+            ..resource()
+        };
+        p.args[0].expr = scans::code(&mut p, &body);
+        let mut b = pack(&p, 0);
+        wire::resource(&mut b, &row);
+        assert!(surface::surface_name(&p, &row).is_none());
+        f.case(4, b, u32::MAX.to_le_bytes());
     }
     let mut r = resource();
     let vals = [Some(Value::str("ready")), None];
     for data in [
         vec![],
+        Value::record(vec![Value::Number(1.)]).to_bytes(),
+        Value::Number(0.).to_bytes(),
         vec![255],
+        vec![0],
+        vec![1],
+        vec![5],
+        vec![6],
+        vec![7, 1, 0, 0, 0],
+        vec![6, 0, 0, 0, 0],
+        vec![6, 1, 0, 0, 0, 5],
+        vec![2, 3, 0, 0, 0, 1],
+        [vec![5; 64], vec![3]].concat(),
+        [vec![5; 65], vec![3]].concat(),
+        [vec![0], f64::INFINITY.to_le_bytes().to_vec()].concat(),
         vec![1, 255],
         vec![1, 1, 0],
         vec![2, 1, 0, 0, 0, 255],
@@ -127,7 +175,7 @@ pub fn harvest() {
         p.data = data.into();
         r.placeholder_value = Bytes {
             offset: 0,
-            len: p.data.len() as u32,
+            len: u32::try_from(p.data.len()).unwrap(),
         };
         for id in [None, Some(0), Some(1), Some(2)] {
             r.placeholder = id.map(ResourcesId);
@@ -147,7 +195,7 @@ pub fn harvest() {
         .copied()
         .chain(["idle", "other"])
     {
-        p.fields[0].name = StrId(p.strings.iter().len() as u32);
+        p.fields[0].name = StrId(u32::try_from(p.strings.iter().len()).unwrap());
         p.strings.push(name);
         for id in [None, Some(0), Some(1), Some(2)] {
             p.types[4].elem = id.map(TypesId);
@@ -163,5 +211,26 @@ pub fn harvest() {
         3,
         pack(&p, 4),
         value(surface::keep_signature(&p, TypesId(4))),
+    );
+    let mut p = sample();
+    p.fields[0].ty = TypesId(6);
+    p.types[6].fields.len = 1;
+    f.case(
+        3,
+        pack(&p, 6),
+        value(surface::keep_signature(&p, TypesId(6))),
+    );
+    for i in 0..32 {
+        p.types.push(TypesRow {
+            kind: TypeKind::Option,
+            elem: Some(if i == 0 { TypesId(0) } else { TypesId(6 + i) }),
+            fields: Default::default(),
+            name: StrId(0),
+        });
+    }
+    f.case(
+        3,
+        pack(&p, 38),
+        value(surface::keep_signature(&p, TypesId(38))),
     );
 }

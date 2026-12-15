@@ -1,0 +1,98 @@
+// Regular and emergency choices each use five words. The first index
+// determines whether an earlier emergency may change the measured line.
+// Last index, last end, last advance bits and count determine the winner.
+@export_abi
+pub fn te_scan_choice(edit q: Slice[u64], tag, index, end: u32, used: f64) -> i32:
+	if q.len<12 or q[10]!=0: return -1
+	if tag==0: return 0
+	if tag!=1:
+		var base: u32=0
+		if (tag&4)!=0: base=5
+		if q[base+4]==0: q[base]=as_u64(index)
+		q[base+1]=as_u64(index)
+		q[base+2]=as_u64(end)
+		q[base+3]=f64_to_bits(used)
+		q[base+4]+=1
+		if (tag&8)==0: return 0
+		if (tag&16)!=0: q[11]=1
+	if q[4]==0:
+		if q[9]==0: return -1
+		for i in 1..<5:
+			q[i]=q[i+5]
+		q[0]=0
+	else:
+		if q[9]>0 and q[5]<q[0]: q[0]=1
+		else: q[0]=0
+	q[10]=1
+	return 1
+
+@export_abi
+pub fn te_prefix_safe(used, width: f64, nonempty, single, earlier: bool) -> bool:
+	let scaled=used*64.0
+	let rounded=f64_from_bits(base_round(f64_to_bits(scaled)))
+	let fraction=f64_from_bits(base_fabs(f64_to_bits(scaled-rounded)))
+	let distance=f64_from_bits(base_fabs(f64_to_bits(used-width)))
+	return nonempty and fraction>0.0000001 and distance>0.0000001 and (lu_fits(used: used, offer: width) or (single and not earlier))
+
+// Tight-width solver. State is phase, maximum, precision, base line
+// count and maximum used width, lower and upper bound, next request.
+// The host answers a probe with the exact count and maximum or -1.
+// 0 requests another width, 1 publishes a width, 2 needs a shaper.
+@export_abi
+pub fn te_tight(edit q: Slice[i64], empty: bool, lines: i64, used: i32) -> i32:
+	if q.len<8 or q[0]<0 or q[0]>5: return -1
+	let phase=q[0]
+	if phase==0:
+		if empty:
+			q[7]=0
+			q[0]=6
+			return 1
+		if q[1]<0: q[1]=0
+		if q[2]<1: q[2]=1
+		q[0]=1
+		q[7]=q[1]
+		return 0
+	if lines<0:
+		q[0]=7
+		return 2
+	if phase==1:
+		q[3]=lines
+		q[4]=as_i64(used)
+		q[6]=q[1]
+		if lines<=1 and q[4]>q[1]:
+			q[0]=6
+			return 1
+		if q[4]<q[1]:
+			q[0]=2
+			q[7]=q[4]
+			return 0
+	var limit=q[7]
+	if q[4]>q[1]: limit=q[4]
+	let accepts=lines<=q[3] and as_i64(used)<=limit
+	if phase==2 and accepts: q[6]=q[7]
+	if phase<=2:
+		if q[3]<=1:
+			q[5]=q[6]-64
+			if q[5]<-2147483648: q[5]=-2147483648
+			q[7]=q[5]
+			q[0]=3
+			return 0
+	if phase<=2 or (phase==3 and accepts):
+		q[5]=0
+		q[7]=0
+		q[0]=4
+		return 0
+	if phase==4 and accepts:
+		q[0]=6
+		return 1
+	if phase==5:
+		if accepts: q[6]=q[7]
+		else: q[5]=q[7]
+	let gap=q[6]-q[5]
+	if gap<=q[2]:
+		q[7]=q[6]
+		q[0]=6
+		return 1
+	q[0]=5
+	q[7]=q[5]+gap/2
+	return 0

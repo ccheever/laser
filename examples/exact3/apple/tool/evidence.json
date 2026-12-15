@@ -1,0 +1,127 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "invocation": "./check.sh",
+  "inventory": {
+    "files": 274,
+    "lines": 117666,
+    "groups": 34,
+    "lead": 17,
+    "types_sha256": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4"
+  },
+  "rung1": {
+    "library": {
+      "command": "laser build apple_tool.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+      "approved": 30,
+      "residual": 14
+    },
+    "joined_plan": {
+      "command": "laser build plan_join.lsrk --release --lean",
+      "approved": 950,
+      "residual": 59
+    },
+    "wasm_with_assertions": {
+      "command": "laser build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
+      "approved": 501,
+      "residual": 14
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo run --offline --locked -p exact-apple-tool --example at_reference",
+      "cmp actual.jsonl oracle/vectors.jsonl",
+      "node oracle/wasm.js portable.wasm 240",
+      "laser test mutant.lsrk (one per explicit seed)",
+      "./oracle/mutants.sh"
+    ],
+    "vectors": 240,
+    "generated": {
+      "command": "cargo rustc --offline --locked -p exact-apple-tool --example at_generated --message-format=json -- -C opt-level=3 -C debug-assertions=no -C overflow-checks=no -L native=$AT_WORK -l static=at",
+      "individual": 1000000,
+      "plans": 1000000
+    },
+    "native": {
+      "command": "laser test replay.lsrk",
+      "passed": 240
+    },
+    "borrowed_and_materialized": {
+      "command": "laser test plan_replay.lsrk",
+      "passed": 127
+    },
+    "wasm_passed": 240,
+    "explicit_failures": {
+      "event": 6,
+      "order": 16,
+      "header": 1,
+      "pan": 1,
+      "shown": 6,
+      "direct": 2,
+      "date": 8,
+      "editor": 1,
+      "capacity": 21
+    },
+    "kmutate": {
+      "append": {
+        "attempted": 12,
+        "refused": 11,
+        "equivalent": 1
+      },
+      "gesture_hooks": {
+        "attempted": 60,
+        "refused": 60,
+        "equivalent": 0
+      },
+      "control_hooks": {
+        "attempted": 11,
+        "refused": 11,
+        "equivalent": 0
+      },
+      "plan": {
+        "attempted": 5,
+        "refused": 5,
+        "equivalent": 0
+      }
+    }
+  },
+  "rung3": {
+    "claimed": false,
+    "adapter_probe": {
+      "command": "cargo build --offline --locked -p exact-apple-tool --example at_adapter --message-format=json",
+      "observed_calls": {
+        "gesture_bridge_c_header": 2,
+        "is_gesture_commit": 92,
+        "plan_uses_gesture_commits": 127,
+        "emit_pan": 4,
+        "emit_textarea_type": 4,
+        "emit_control_hooks": 32
+      },
+      "bypasses_refused": 6
+    },
+    "adapter_build": "oracle/adapter/overlay.py install()",
+    "results": [
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 build::swift_hooks::",
+        "exit": 0,
+        "suites": 1,
+        "passed": 52,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 416
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-macos --lib -- --test-threads=1",
+        "exit": 0,
+        "suites": 1,
+        "passed": 13,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered": 0
+      }
+    ]
+  }
+}

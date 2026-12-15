@@ -1,5 +1,5 @@
 """Rebuild in an isolated copy. No generated code goes in the reference tree."""
-import struct, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+import ctypes, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
 root = Path.cwd()
@@ -25,7 +25,9 @@ def pin(name):
     return value
 version=subprocess.check_output(['rustc','--version'],text=True).strip()
 assert version.split()[1]==re.search(r'channel\s*=\s*"([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1],version
-report = dict(rust_pin=pin('exact3-pin'), compiler_pin=pin('compiler-pin'), rustc=version,
+compiler_pin=os.environ.get('K_PIN') or os.environ.get('LASER_PIN') or pin('compiler-pin')
+assert compiler_pin==pin('compiler-pin')
+report = dict(rust_pin=pin('exact3-pin'), compiler_pin=compiler_pin, rustc=version,
               provenance=['cat $KPORT/exact3-pin','cat $KPORT/compiler-pin','rustc --version'],
               compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               host=platform.platform())
@@ -35,7 +37,7 @@ if not bench:
 stage = report['rung1'] = dict(commands=[])
 
 def run(*args, cwd=work, mutation=False):
-    cmd = shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'$DOOR')
+    cmd = shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'$DOOR').replace(str(target),'$CARGO_TARGET_DIR')
     stage['commands'].append(cmd)
     p = subprocess.run(args,cwd=cwd,text=True,capture_output=True)
     if mutation and p.returncode and '"failed"' in p.stdout:
@@ -91,6 +93,19 @@ stage['schema'] = dict(approved=proof['lean_approved_sites'],residual=proof['lea
 stage['audit'] = dict(owner=audit(core),schema=audit(dependency.read_text()))
 stage['store']['sha256']=hashlib.sha256(core.encode()).hexdigest()
 stage['schema']['sha256']=hashlib.sha256(dependency.read_bytes()).hexdigest()
+run('rustc','--edition=2021','-O',root/'oracle/unicode.rs','-o',work/'unicode')
+table=run(work/'unicode')
+assert table==(schema_root/'unicode.lsrk').read_text(), 'Debug ranges disagree with pinned Rust'
+stage['unicode_table_sha256']=hashlib.sha256(table.encode()).hexdigest()
+import native_checks
+for unit in ('store','dependency'):
+    run('clang','-shared','-fPIC','-O0','-ffp-contract=off',unit+'.c','-o',unit+'.so')
+    module=ctypes.CDLL(str(work/(unit+'.so')))
+    if unit=='store':
+        native_checks.owner(module,(work/'store.c').read_text())
+    else:
+        native_checks.bridge(module,'doorms')
+    stage[unit if unit=='store' else 'schema']['abi_checks']=True
 stage = report['rung2'] = dict(commands=[])
 shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
 shutil.copyfile('oracle/lease.rs',examples/'lease.rs')
@@ -100,40 +115,34 @@ shutil.copyfile('oracle/calls.rs',examples/'calls.rs')
 shutil.copyfile('oracle/extra.rs',examples/'extra.rs')
 shutil.copytree(examples,work/'inputs',dirs_exist_ok=True)
 baseline=cargo('test','-p','exact-module-doubles','--lib')
-assert re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',baseline)==[('15','0'),('4','0')],baseline
-stage.update(reference_door=15,reference_doubles=4)
+def suite_counts(log):
+    return [(int(n),int(ignored)) for n,ignored in re.findall(
+        r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)]
+def passed_tests(log):
+    return sorted(re.findall(r'^test (.+?) \.\.\. ok$',log,re.M))
+reference=suite_counts(baseline)
+assert len(reference)==2 and all(n>0 and ignored==0 for n,ignored in reference),baseline
+reference_names=passed_tests(baseline)
+for index,package in enumerate(('door','doubles')):
+    sources=(rust/'modules'/package/'src').rglob('*.rs')
+    names=[m for f in sources for m in re.findall(r'#\[test\]\s+fn (\w+)',f.read_text())]
+    assert len(names)==reference[index][0] and all(any(t.split('::')[-1]==n for t in reference_names) for n in names),names
+stage.update(reference_door=reference[0][0],reference_doubles=reference[1][0])
+generated=examples/'generated.rs'
+generated.write_text(''.join(f'#[allow(dead_code)] #[path="{work}/{file}.rs"] mod {module};\n'
+                            for file,module in [('store','native'),('dependency','dependency')])
+                     +Path('oracle/generated.rs').read_text())
+cargo('rustc','--release','--example','generated','--','-Lnative='+str(work),'-lstatic=store','-lstatic=dependency')
+counts=list(map(int,run(target/'release/examples/generated').split()))
+assert len(counts)==4 and min(counts)>=1_000_000 and counts[3]==0x110000-0x800,counts
+stage['generated']=dict(zip(('paths','urls','invalid_utf8','debug_scalars'),counts))
+print('generated',stage['generated'],flush=True)
+generated.unlink()
 raw = cargo('run','-q','--example','vectors')
 Path('oracle/vectors.txt').write_text(raw)
-tests = {}
-cases = {}
-for line in raw.splitlines():
-    if line.startswith('observe '):
-        continue
-    if line.startswith('message '):
-        _,code,reason=line.split(' ',2)
-        n,m=(17,16) if code=='3' else (1,0)
-        literal=''.join(f'\\x{x:02x}' for x in reason.encode())
-        tests['message'+code] = f'@export_abi\npub fn test_message{code}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,256]=fixed_new()\n\tlet n=door_reason(code: {code},n: {n},m: {m},a: b"@exact/demo",b: b"outerRetained",c: b"limit",edit dst: dst.as_mut_slice())\n\tif n!={len(reason.encode())}: return false\n\treturn dst.as_slice().eq_at(0,b"{literal}")\n'
-    elif line.startswith(('path ', 'url ')):
-        name,ok,raw_input = line.split(' ',2)
-        key = name+str(sum(n.startswith(name) for n in tests))
-        literal = ''.join(f'\\x{x:02x}' for x in raw_input.encode())
-        if name=='path':
-            call = f'door_path(prefix: b"app:/allowed",raw: b"{literal}",edit dst: dst.as_mut_slice())'
-        else:
-            call = f'door_origin(raw: b"{literal}",scheme: b"https",host: b"api.example",port: 443)'
-        tests[key] = f'@export_abi\npub fn test_{key}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8,128]=fixed_new()\n\treturn {call}=={ok}\n'
-    elif line.startswith('origin '):
-        name,x,result = line.split()
-        tests[name+x] = f'@export_abi\npub fn test_{name}_{x}() -> bool:\n\tfacets no_gc\n\treturn door_interactive({x})=={result}\n'
-    elif line.startswith('case '):
-        case = line.split()[1]
-        cases[case] = bytearray()
-    else:
-        op,expected,values = line.split(' ',2)
-        args = json.loads(values)
-        cases[case] += struct.pack('<BB'+'Q'*(len(args)+1),int(op),len(args),*args,int(expected))
-portable = '\n'.join(Path(f'{name}.lsrk').read_text() for name in ['vendor/grants/text','vendor/grants/sha256','vendor/grants/paths','scope','lib','vendor/base/number','messages'])
+from testdata import vectors
+tests,cases = vectors(raw)
+portable = '\n'.join(Path(f'{name}.lsrk').read_text() for name in ['vendor/base/text','vendor/grants/text','vendor/grants/sha256','vendor/grants/paths','scope','lib','vendor/base/number','messages'])
 wasm = work/'portable.lsrk'
 wasm.write_text(portable+'\n'+'\n'.join(tests.values()))
 stage['audit']=audit(wasm.read_text())
@@ -156,13 +165,19 @@ assert set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 stage.update(arms=v['arms'],passed=v['passed'],refused={})
 stage['observations'] = sum(not line.startswith(('case ','observe ')) for line in raw.splitlines())
 print('replayed',v['passed'],'cases',flush=True)
-for line in Path('oracle/mutations').read_text().splitlines():
-    name,old,new = line.split('\t')
-    src = portable if name.startswith(('origin','message','url','path')) else body
-    assert src.count(old)==1 and name in tests and old!=new,(name,old)
-    mutant = work/('mutant'+str(len(stage['refused']))+'.lsrk')
-    mutant.write_text(src.replace(old,new,1)+'\n'+tests[name])
-    stage['refused'][name+' '+old] = run(laser,'test',mutant,'--json',mutation=True)
+from directed import family
+keys,before,after=family(body,tests)
+for filename,program,mutated in [('seeds',before,False),('faults',after,True)]:
+    group=work/(filename+'.lsrk')
+    group.write_text(program)
+    result=run(laser,'test',group,'--json',mutation=mutated)
+    if mutated:
+        assert result==len(keys), (result,len(keys))
+    else:
+        plain=json.loads(result)
+        assert plain['ok'] and plain['passed']==len(keys) and plain['arms']==v['arms'],plain
+stage['mutation_controls']=len(keys)
+stage['refused']=dict.fromkeys(keys,1)
 print(v['passed'],'tests,',len(stage['refused']),'mutations refused',flush=True)
 stage = report['rung3'] = dict(commands=[])
 import integrate
@@ -189,10 +204,10 @@ print('negative control',len(failed),'tests rejected the inverted session gate',
 shutil.copyfile(work/'store.rs',crate/'src/native.rs')
 build.write_text(positive)
 log=cargo('test','-p','exact-module-doubles')
-results=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
-assert results[:2]==[('15','0'),('4','0')],log
-stage.update(door=15,doubles=4,ignored=0,passed=re.findall(r'^test (.+?) \.\.\. ok$',log,re.M))
-stage['passed'].sort()
+results=suite_counts(log)
+assert results[:2]==reference and passed_tests(log)==reference_names,log
+stage.update(door=results[0][0],doubles=results[1][0],ignored=sum(i for _,i in results),passed=passed_tests(log))
+stage['skipped_dispatch']=json.loads(Path('oracle/skip.json').read_text())
 shutil.copytree(work/'inputs',examples)
 overlay = cargo('run','-q','--example','vectors')
 if overlay!=raw:
