@@ -1,0 +1,18 @@
+grant:0	mask=mask|(as_u64(1)<<23)	mask=mask
+grant:0	mask=mask|(as_u64(1)<<36)	mask=mask
+grant:13	mask=mask|(as_u64(1)<<29)	mask=mask
+grant:14	mask=mask|(as_u64(1)<<26)	mask=mask
+panel:18	arm=kh_get(p:,t:5,i:r*2+1)	arm=KH_NO
+panel:18	p.read_u32_le(next+8)==0	p.read_u32_le(next+8)!=0
+panel:2	b"tabpanel"	b"tabpAnel"
+panel:5	prop:KH_PropId_Wakelock	prop:KH_PropId_Accept
+panel:1	id:KH_PropId_NavigationBack	id:KH_PropId_NavigationKey
+cap:0	return bits|(as_u64(1)<<cap)	return bits
+cap:1	if kh_has(bits:,cap:i): return i	if kh_has(bits:,cap:i): return 0
+beyond	bits&(~linked)	bits|linked
+units	kh_units(p:,t:13)	kh_units(p:,t:12)
+scan:2	i:i*3+2)!=0: bits=bits|KH_Io	i:i*3+2)==2: bits=bits|KH_Io
+scan:3	b"exactViewport,exactDelivery"	b"exactDelivery"
+scan:10	j[doors]!=2	j[doors]==2
+scan:17	b"web"	b"app"
+scan:19	b"markdown"	b"Markdown"

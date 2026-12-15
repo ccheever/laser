@@ -47,3 +47,25 @@ strings, copies fields and enumerates code. It allocates a packed loan on
 each call, a cost outside the grant baseline. The plan vendor's frozen
 types remain unchanged. No native-only record import replaces a join here
 because the same declarations and helpers must compile for Wasm.
+
+## Uses and activation
+
+260 three-arm and Wasm vectors and 18 refused mutations. Lean approved
+748 of 1,174 checks. The scan returns the 37 capability bits and separate
+high bits in the order sounds, MIDI, MIDI queue, picture in picture, locale,
+SVG filters and islands. The two activation queries use their own exports.
+The mixed native mask removes repeated traversals at the cost of work for
+a single query. The decoration and tool walks borrow a JSON tape. Capacity
+failure is distinct from a missing capability. No JSON value crosses from
+Rust. The tape parser from grants accepts JSON numeric lexemes without
+serde_json's range check. This leaves an extreme-number discrepancy to
+investigate. Additional unit bodies extend the low bits only.
+
+The plan bytecode dependency lacks an instruction iterator here. Local
+kh_size and kh_units use the pin's operand widths and stop at malformed
+tails. schema.lsrk carries wire IDs at the pin. The unavailable plan-analysis
+sources for viewport, surface and canvas are literal names in the scan.
+Tests include the inline kept-surface builder with both keep settings.
+One-time vendoring keeps the published modules intact. The check links
+only the needed declarations. An import cannot share the JSON document
+parameter across this join or build a freestanding test.

@@ -1,4 +1,5 @@
 from source import library
+from mutations import mutants
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 
@@ -40,7 +41,27 @@ def replay(rows):
     tests=[]
     for i,(tag,data,value,expected) in enumerate(rows):
         pre=""
-        if tag=="panel":
+        if tag=="unknown":
+            call=f"kh_from_name({literal(data)})"
+        elif tag=="units":
+            call=f"kh_uses_units(p:{literal(data)},bits:0)"
+        elif tag=="scan":
+            pre=f'let p={literal(data)}\n\tvar j: FixedArray[u32,1024]=fixed_new()\n\tvar d: FixedArray[u8,128]=fixed_new()\n\t'
+            pre+='var bits=kh_uses(p:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())\n\t'
+            pre+='if kh_runtime_kept(p): bits=bits|KH_KEPT\n\tif kh_offers_tools(p:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())==1: bits=bits|KH_TOOLS\n\t'
+            call="bits"
+        elif tag in ("cap","display","beyond"):
+            pre='var dst: FixedArray[u8,512]=fixed_new()\n\t'
+            if tag=="cap":
+                pre+=f'let c=kh_from_name({literal(data)})\n\tif c!={value}: return false\n\tlet bits=kh_with_cap(bits:0,cap:c)\n\tif kh_is_empty(bits) or kh_next(bits:,start:0)!=c: return false\n\t'
+                writer="kh_name(cap:c,edit dst:dst.as_mut_slice())"
+            else:
+                mask=value if tag=="display" else f'kh_beyond(bits:{value},linked:{int.from_bytes(bytes.fromhex(data),"little")})'
+                writer=f'kh_display(bits:{mask},edit dst:dst.as_mut_slice())'
+            pre+=f'let n={writer}\n\tif n!={len(expected)//2}: return false\n\t'
+            call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
+            value="true"
+        elif tag=="panel":
             n=len(expected)//8
             ids=[int.from_bytes(bytes.fromhex(expected[j:j+8]),"little") for j in range(0,len(expected),8)]
             pre=f'let p={literal(data)}\n\tvar dst: FixedArray[u32,64]=fixed_new()\n\tif kh_panel_sites(p:,edit dst:dst.as_mut_slice())!={n}: return false\n\t'
@@ -76,9 +97,9 @@ def check():
     print(result,flush=True)
     assert f"{len(rows)}/{len(rows)} passed" in result
     evidence['three_arm']=len(rows)
-    for old,new in [('arm=kh_get(p:,t:5,i:r*2+1)','arm=KH_NO'),('p.read_u32_le(next+8)==0','p.read_u32_le(next+8)!=0'),('<<23','<<24'),('<<36','<<35'),('<<29','<<28'),('<<26','<<25'),('b"tabpanel"','b"tabpAnel"'),('prop:KH_PropId_Wakelock','prop:KH_PropId_Accept'),('id:KH_PropId_NavigationBack','id:KH_PropId_NavigationKey')]:
-        assert src.count(old)==1,old
-        (work/"mutant.lsrk").write_text(suite.replace(old,new,1))
+    for old,mutant in mutants(src,rows,replay):
+        print('Checking mutation',old,flush=True)
+        (work/"mutant.lsrk").write_text(mutant)
         run(laser,'test','mutant.lsrk',reject=True)
         evidence.setdefault("refused",[]).append(old)
     run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*[x for i,r in enumerate(rows) for x in ('--wasm-export',f'laser_test_kh_{r[0]}_{i}')])

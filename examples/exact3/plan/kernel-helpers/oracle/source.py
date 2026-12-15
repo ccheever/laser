@@ -15,5 +15,7 @@ def declarations(file,names):
 def library():
     return '\n'.join([
         join(['vendor/grants/'+name for name in 'types sha256 text paths process presence'.split()]),
-        join(['schema','types','seam','lib','uses'])
+        join(['vendor/base/text','vendor/grants/codec']),
+        declarations('grants/sets','gr_cmp'),declarations('grants/subsumes','gr_contains_op'),join(['vendor/grants/json']),
+        join(['schema','types','seam','lib','capabilities','uses','activation'])
     ])
