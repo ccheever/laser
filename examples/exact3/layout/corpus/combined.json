@@ -30,7 +30,10 @@
       "inline/paragraph_edges.lsrk",
       "inline/cases.lsrk",
       "inline/vendor/base/digest.lsrk",
-      "inline/compare.lsrk"
+      "inline/compare.lsrk",
+      "inline/jobs.lsrk",
+      "inline/seeds.lsrk",
+      "inline/tree.lsrk"
     ]
   },
   "checks": {
@@ -39,7 +42,7 @@
   "mode": [
     "full"
   ],
-  "sha256": "3aeb4c60df7b50d9056f1f94d3b85075d19704aae08891161e6fa3d4fa8eeb7f",
+  "sha256": "b70b35c9a2296741b86004f2215185475f31fb1f78e1a5e1940ec5d39440df3d",
   "shared": {
     "records": [
       "LcSpan",
@@ -85,14 +88,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 1757,
-    "total": 2542,
-    "residual": 785
+    "approved": 1878,
+    "total": 2768,
+    "residual": 890
   },
   "wasm32": {
-    "approved": 1757,
-    "total": 2542,
-    "residual": 785
+    "approved": 1878,
+    "total": 2768,
+    "residual": 890
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",

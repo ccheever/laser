@@ -2,6 +2,15 @@
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "events": {
+    "omit": 3208,
+    "skip": 149,
+    "rows": 7,
+    "published": 114,
+    "start": 62,
+    "poll": 128,
+    "tickets": 191
+  },
   "families": {
     "0": 44,
     "1": 64,
@@ -27,140 +36,224 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 177,
+    "passed": 555,
     "failed": 0
   },
   "native": {
-    "approved": 1124,
-    "total": 1507,
-    "residual": 383
+    "approved": 1242,
+    "total": 1730,
+    "residual": 488
   },
   "wasm32": {
-    "approved": 1354,
-    "total": 1751,
-    "residual": 397
+    "approved": 1998,
+    "total": 2560,
+    "residual": 562
   },
-  "wasm_tests": 177,
+  "wasm_tests": 555,
   "mutations": {
+    "skipped generation": {
+      "was": "if as_u32(n)>dst.len:",
+      "became": "if n>0: return 0\n\tif as_u32(n)>dst.len:",
+      "failed": 4,
+      "total": 7
+    },
     "nested edge": {
       "was": "padding=900",
       "became": "padding=899",
       "failed": 2,
-      "total": 6
+      "total": 7
     },
     "space remainder": {
       "was": "extra=387",
       "became": "extra=386",
       "failed": 3,
-      "total": 8
+      "total": 9
     },
     "first height": {
       "was": "if i>=12:",
       "became": "if i>=13:",
       "failed": 1,
-      "total": 10
+      "total": 11
     },
     "mixed direction": {
       "was": "i: as_i32(index), d: 1",
       "became": "i: as_i32(index), d: 0",
       "failed": 1,
-      "total": 3
+      "total": 4
     },
     "atomic threshold": {
       "was": "width+=atom+1",
       "became": "width+=atom+2",
       "failed": 4,
-      "total": 12
+      "total": 13
     },
     "empty margin": {
       "was": "key: LCI_ML, value: 4)",
       "became": "key: LCI_ML, value: 5)",
       "failed": 5,
-      "total": 7
+      "total": 8
     },
     "trailing count": {
       "was": "a: 1, b: 7, c: 31",
       "became": "a: 1, b: 7, c: 30",
       "failed": 2,
-      "total": 6
+      "total": 7
     },
     "offset": {
       "was": "-17+40*(a-8)",
       "became": "-17+39*(a-8)",
       "failed": 1,
-      "total": 8
+      "total": 9
     },
     "pre-wrap width": {
       "was": "font*64*6+31",
       "became": "font*64*6+32",
       "failed": 5,
-      "total": 7
+      "total": 8
     },
     "justify width": {
       "was": "a: 3201",
       "became": "a: 3202",
       "failed": 3,
-      "total": 5
+      "total": 6
     },
     "break policy": {
       "was": "b\"BreakAll\"",
       "became": "b\"KeepAll\"",
       "failed": 6,
-      "total": 14
+      "total": 15
     },
     "gap distribution": {
       "was": "293*gaps",
       "became": "292*gaps",
       "failed": 4,
-      "total": 6
+      "total": 7
     },
     "negative margin": {
       "was": "20-26*((k-14)/2)",
       "became": "20-25*((k-14)/2)",
       "failed": 3,
-      "total": 16
+      "total": 17
     },
     "continuation": {
       "was": "let continues=j%2==1",
       "became": "let continues=j%2==0",
       "failed": 18,
-      "total": 56
+      "total": 57
     },
     "placed group": {
       "was": "if k==8:\n\t\t\tlet _=lci_node",
       "became": "if k==9:\n\t\t\tlet _=lci_node",
       "failed": 17,
-      "total": 20
+      "total": 21
     },
     "mixed LTR": {
       "was": "i: as_i32(index), d: 0",
       "became": "i: as_i32(index), d: 1",
       "failed": 1,
-      "total": 3
+      "total": 4
     },
     "short refusal": {
       "was": ">dst.len: return -1",
       "became": ">dst.len: return -2",
       "failed": 6,
-      "total": 8
+      "total": 9
     },
     "last index": {
       "was": "index<64:",
       "became": "index<63:",
       "failed": 1,
-      "total": 8
+      "total": 9
     },
     "font tag": {
       "was": "LCI_FONT: i32=23",
       "became": "LCI_FONT: i32=24",
       "failed": 6,
-      "total": 8
+      "total": 9
     },
     "property order": {
       "was": "w[pos]<key",
       "became": "w[pos]>key",
       "failed": 6,
-      "total": 8
+      "total": 9
+    },
+    "digest alphabet": {
+      "was": "0123456789abcdef",
+      "became": "0123456789ABCDEF",
+      "failed": 3,
+      "total": 6
+    },
+    "field refusal": {
+      "was": "end: third): return 3",
+      "became": "end: third): return 2",
+      "failed": 1,
+      "total": 6
+    },
+    "kept limit": {
+      "was": "if pos<20:",
+      "became": "if pos<19:",
+      "failed": 1,
+      "total": 6
+    },
+    "render newline": {
+      "was": "dst[at]=10",
+      "became": "dst[at]=13",
+      "failed": 1,
+      "total": 6
+    },
+    "lost before skip": {
+      "was": "if lost>0: return -2",
+      "became": "if lost>0: return 0",
+      "failed": 1,
+      "total": 221
+    },
+    "lost membership": {
+      "was": "applied[j]!=omitted[i]",
+      "became": "applied[j]==omitted[i]",
+      "failed": 1,
+      "total": 221
+    },
+    "witness delimiter": {
+      "was": "dst[b]=9",
+      "became": "dst[b]=32",
+      "failed": 114,
+      "total": 221
+    },
+    "ticket budget": {
+      "was": "state[2]=32",
+      "became": "state[2]=31",
+      "failed": 62,
+      "total": 221
+    },
+    "unexpected refusal": {
+      "was": "state[0]=4+state[6]",
+      "became": "state[0]=4",
+      "failed": 1,
+      "total": 221
+    },
+    "row continuation": {
+      "was": "row[1]=begin",
+      "became": "row[1]=at",
+      "failed": 1,
+      "total": 221
+    },
+    "column offset": {
+      "was": "nodes[p+5]=pos/6",
+      "became": "nodes[p+5]=pos/3",
+      "failed": 1,
+      "total": 2
+    },
+    "node count": {
+      "was": "sizes[0]=count",
+      "became": "sizes[0]=count+1",
+      "failed": 2,
+      "total": 2
+    },
+    "span end": {
+      "was": "words>=bytes+7",
+      "became": "words>bytes+7",
+      "failed": 1,
+      "total": 1
     }
   },
   "commands": [
@@ -168,6 +261,20 @@
     "laser build $TMPDIR/inline.lsrk --release --lean --static-lib $TMPDIR/native/libinline.a --emit-abi $TMPDIR/native --json",
     "laser build $TMPDIR/wasmcheck.lsrk --release --lean --target=wasm32 -o $TMPDIR/wasmcheck.wasm --json",
     "node oracle/wasm.js $TMPDIR/wasmcheck.wasm",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --json",
     "laser test $TMPDIR/replay.lsrk --json",
     "laser test $TMPDIR/replay.lsrk --json",
     "laser test $TMPDIR/replay.lsrk --json",
