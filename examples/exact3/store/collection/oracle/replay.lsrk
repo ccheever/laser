@@ -143,3 +143,40 @@ fn col_case_trim(b: Slice[u8]) -> bool:
 	if dst[0]!=as_u64(col_u32(src: b, at: 7)) or dst[1]!=as_u64(col_u32(src: b, at: 11)): return false
 	if status==1: return true
 	return dst[2]==as_u64(col_u32(src: b, at: 15)) and dst[3]==as_u64(limit)
+
+fn col_case_bounds(b: Slice[u8]) -> bool:
+	let prefix=b"C\x01\x00\x00\x00\x07"
+	let bounds=b.tail(3)
+	let n=as_u32(b[2])
+	let code=col_bounds(prefix:, space: as_u32(b[0]), low: bounds.take(n), high: bounds.tail(n), has_low: n!=0, has_high: n<bounds.len)
+	return (code!=0)==(b[1]!=0)
+
+fn col_case_space(b: Slice[u8]) -> bool:
+	let space=as_u32(b[0])
+	var dst: FixedArray[u8,16]=fixed_new()
+	if col_space_key(id: 7, space:, page: 0, kind: 0, edit dst: dst.as_mut_slice())!=11: return false
+	for i in 0..<11:
+		if dst[i]!=b[1+i]: return false
+	if col_space_key(id: 7, space:, page: 123, kind: 1, edit dst: dst.as_mut_slice())!=16: return false
+	for i in 0..<16:
+		if dst[i]!=b[12+i]: return false
+	let key=b"C\x01\x00\x00\x00\x07\x01"
+	if not col_rename(prefix: key.take(6), space:, key:, end: false): return col_eq(a: b.tail(28), b: key)
+	if not col_named(prefix: key.take(6), space:, rest: key.tail(6), edit dst: dst.as_mut_slice()): return false
+	for i in 0..<12:
+		if dst[i]!=b[28+i]: return false
+	return true
+
+fn col_case_slice(b: Slice[u8]) -> bool:
+	let n=col_u32(src: b, at: 2)
+	let limit=as_u64(col_u32(src: b, at: 6))
+	var state: FixedArray[u64,5]=fixed_new()
+	var size: u32=11
+	if b[0]!=0: size=16
+	for i in 0..<n:
+		if not col_space_take(edit state: state.as_mut_slice(), size:, limit:, delete_only: b[1]!=0): break
+	let code=col_space_finish(edit state: state.as_mut_slice(), space: as_u32(b[0]))
+	if code!=as_u32(b[10]): return false
+	if state[1]!=as_u64(col_u32(src: b, at: 11)): return false
+	if state[2]!=as_u64(col_u32(src: b, at: 15)): return false
+	return state[4]==as_u64(col_u32(src: b, at: 19))

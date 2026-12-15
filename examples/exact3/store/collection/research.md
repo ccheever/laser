@@ -64,3 +64,15 @@ The corpus now includes 16 trim cases, malformed page and origin heads,
 catalog tags, generation numbers and cover states. 683 vectors passed,
 including the span sequence. 25 mutations failed. Checks include no
 complete host transaction translated to K yet.
+
+## Page spaces
+
+The store adapter asks K to classify ranges before visiting them and
+feeds each retired key length to the K slice budget. K decides stop,
+oversize, cursor put, job delete and fallback prefix length. Empty and
+nonempty jobs in space zero and a named space cover 140 cases, including
+delete-only fallback, exact budgets and 1,001 offered keys. The log is
+the reload fixture store. K does not yet own the shown-space cell,
+visitor's logical key projection or batch construction. Rust still
+selects the two ranges. A failed assertion locating the LEAD constant
+in the private oracle generator was corrected to match its visibility.

@@ -38,7 +38,7 @@ def literal(b):
     return 'b"'+''.join('\\x%02x'%v for v in b)+'"'
 
 ex=workspace(stock)
-src='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/002/digest vendor/collection-api/lib vendor/collection-api/digest storage layout checkpoint vendor/base/002/text coverage window_run origin_records served_page'.split())
+src='\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/002/digest vendor/collection-api/lib vendor/collection-api/digest storage layout checkpoint vendor/base/002/text coverage window_run origin_records served_page space'.split())
 module=s/'col.lsrk'
 module.write_text(src)
 run(laser,'build',module,'--release','--lean','--target=native64','--emit-abi',s/'native','--static-lib',s/'native/libcol.a',log='native.log')
@@ -113,6 +113,7 @@ seeds=[('tag: 67','tag: 66'),('b"head"','b"Head"'),('b"state"','b"State"'),
        ('if more: dst[32]=1','if more: dst[32]=0'),('offset==4294967295','offset==4294967294'),
        ('value: holding, width','value: shape+1, width'),('return col_eq(a: rows','return not col_eq(a: rows')]
 seeds.extend([("src[0]>1: return 0","src[0]>2: return 0"),("src.len<=8: return false","src.len<8: return false"),("COL_ROW_CAP: u32=256","COL_ROW_CAP: u32=257"),("forward and r>b","forward and r<b"),("src[8]>2","src[8]>255"),("(seq==0)!=","(seq==1)!="),("src[8]!=2","src[8]!=3"),("dst[8]=2","dst[8]=3")])
+seeds.extend([("if a!=b: return 0","if a!=b: return 1"),("dst[6]=11","dst[6]=12"),("charge+32>4096","charge+32>2048"),("state[1]>=1000","state[1]>=999"),("charge+17+","charge+18+")])
 for i,(before,after) in enumerate(seeds):
     assert src.count(before)==1
     mutant=s/'mutant.lsrk'

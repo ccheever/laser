@@ -95,3 +95,19 @@ path="lib.rs"
             2=>Err(Refusal::OversizeDemand(DemandSize{size:Size{actual:dst[2],limit:dst[3]},before:dst[0] as u32,after:dst[1] as u32})),
             _=>unreachable!()
         }''')
+    spaces=p/'served_page/space.rs'
+    replace(spaces,'rename','''let space=self.space.get();
+        col_boundary::col_rename(&self.prefix,space,key,end).unwrap().then(||Cow::Owned(named(self.prefix,space,&key[6..])))''')
+    replace(spaces,'named','''let mut dst=vec![0;11+rest.len()];
+        assert!(col_boundary::col_named(&prefix,space,rest,&mut dst).unwrap());
+        dst''')
+    replace(spaces,'bounds','''fn key(b:Bound<&[u8]>)->Option<&[u8]>{
+            match b{Bound::Included(k)|Bound::Excluded(k)=>Some(k),_=>None}
+        }
+        let (lo,hi)=(key(range.lo),key(range.hi));
+        let code=col_boundary::col_bounds(&self.prefix,self.space.get(),lo.unwrap_or_default(),hi.unwrap_or_default(),lo.is_some(),hi.is_some()).unwrap();
+        if code==0{return Err(crossing())}
+        let each=|b:Bound<&'k [u8]>|b.map(|k|self.rename(k,true).unwrap_or(Cow::Borrowed(k)));
+        Ok(([each(range.lo),each(range.hi)],code==2))''')
+    original=spaces.read_text()
+    spaces.write_text(original[:original.index('pub(super) fn job_key')]+Path('oracle/adapter/space.rs').read_text()+original[original.index('#[cfg(test)]'):])

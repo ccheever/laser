@@ -16,7 +16,7 @@ store/collection/src/reclaim.rs,382,src,untouched,0,,
 store/collection/src/reclaim/job.rs,241,src,untouched,0,,
 store/collection/src/served_page.rs,568,src,partial,3,served_page.lsrk,Paged head framing and UTF8. Rust serves and commits
 store/collection/src/served_page/checkpoint.rs,251,src,partial,3,checkpoint.lsrk,Admission and retirement and codec and SHA in K. Rust supplies Wire row bytes and packs descriptors
-store/collection/src/served_page/space.rs,339,src,untouched,0,,
+store/collection/src/served_page/space.rs,339,src,partial,3,space.lsrk,Physical keys and range safety and reclaim cursor budget integrated. Rust holds shown space and store callbacks
 store/collection/src/served_page/space_tests.rs,71,test,untouched,0,,
 store/collection/src/storage.rs,415,src,partial,3,storage.lsrk,Prefix and family and source keys integrated. Primary records and visits still Rust
 store/collection/src/tickets.rs,246,src,untouched,0,,
