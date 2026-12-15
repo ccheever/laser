@@ -86,3 +86,4 @@ The VM or platform supplies the actual completion.
 | coalescer_state.lsrk | TuiCoalescerStateRow | tui_coalescer_state_create, tui_coalescer_state_find, tui_coalescer_state_edit | source, dirty, dirty_all, trailing, trailing_all, in_flight, tickets |
 | promise_context.lsrk | TuiPromiseContextRow | tui_promise_context_create, tui_promise_context_find, tui_promise_context_edit | plan, capability, source, return_type, pending_replies, next_id, reply_tx, failures, wake |
 | promise_hook.lsrk | TuiPromiseHookRow | tui_promise_hook_create, tui_promise_hook_find, tui_promise_hook_edit, tui_promise_hook_request | Resolve, Reject |
+| settled_reply.lsrk | TuiSettledReplyRow | tui_settled_reply_create, tui_settled_reply_find, tui_settled_reply_edit | TuiReply |
