@@ -10,6 +10,7 @@ cd "$out/integrated/game"
 # on its narrower standalone manifest, which has no outbox exports.
 if [[ -f "$out/checks" ]] && grep -qx delivery "$out/checks"; then
     delivery="$GC_ROOT/delivery/oracle/adapter"
+    cmp "$GC_ROOT/oracle/adapter/lz.rs" "$delivery/lz.rs"
     python3 "$delivery/overlay.py" "$out"
     export CARGO_ENCODED_RUSTFLAGS="-L$out" CARGO_ENCODED_RUSTDOCFLAGS="-L$out"
     cargo build --offline --locked -p exact-game-data

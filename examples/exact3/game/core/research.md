@@ -787,3 +787,23 @@ compression request. The combined encoder approved 440 of 688
 sites on each target. Extracting the payload loop into its own
 function cleared the initial Lean cutpoint failure in gc_twin_save.
 The case covers the six registered columns of this game.
+
+[observed] At f871cbfb9 the independent ledger gives 30 complete,
+44 partial, 78 replayed and 14 untouched files. The 166 rows total
+55,081 assignment lines and 54,915 newline characters. The lead
+and group ledgers have no repeated paths. Two group receipts
+still use 378c10b8. The rest use 2f0700f0. Delivery's tighter
+outbox claim lowers that file to partial rung 2. Queue and
+Archives now report rung 3 across their assignments.
+
+[method] Use Delivery's one MiB initial loan and validate before
+retry on a larger compact section. Keep one definition of
+gc_delivery_loan in each joined archive. The root check compares
+the two copies of the Rust bridge before applying the Delivery
+overlay, so a change of binding cannot evade the omission audit.
+
+[observed] The 179-source f871cbfb9 join on 2f0700f0 approved
+6,241 of 11,320 sites on each target. Wasm size 743,720 bytes.
+The new bridge refused all 37 individual omissions, including
+gc_delivery_loan. The control executable passed 23 tests with
+one upstream ignore. This is separate from the pending full check.
