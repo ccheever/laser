@@ -31,7 +31,7 @@
           "seeded_stream_cancel_allows_consecutive_reconnect_and_preserves_newer_cold_sync": 9,
           "seeded_prj1_truncates_utf8_on_char_boundary_and_sdv1_rejects_huge_vec_len": 0
         },
-        "observations": 424
+        "observations": 425
       }
     ],
     "1": [
@@ -39,8 +39,8 @@
         "command": "$LASER build host.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libhost.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 2071,
-        "residual": 1696
+        "approved": 2149,
+        "residual": 1799
       }
     ],
     "bench": [
@@ -55,13 +55,13 @@
         "exit": 0,
         "columns": "calls rust_ns k_ns checksum",
         "samples": [
-          "pair 1000000 642208 1571000 4200000",
-          "pair 1000000 642041 1561458 4200000",
-          "pair 1000000 642084 1562791 4200000",
-          "pair 1000000 642000 1558083 4200000",
-          "pair 1000000 645750 1562666 4200000",
-          "pair 1000000 642125 1557791 4200000",
-          "pair 1000000 642083 7143292 4200000"
+          "pair 1000000 603667 1494041 4200000",
+          "pair 1000000 731750 1814583 4200000",
+          "pair 1000000 635833 1840417 4200000",
+          "pair 1000000 633875 1518500 4200000",
+          "pair 1000000 716166 1534708 4200000",
+          "pair 1000000 632459 1507333 4200000",
+          "pair 1000000 640584 1538417 4200000"
         ],
         "workload": "role lookup",
         "heap_bytes_per_lookup": 0

@@ -61,7 +61,10 @@ if mode==['sample']:
     names=['laser_'+name for name in re.findall(r'^pub fn (test_sh_\w+)\(',tests,re.M)]
     run('sample',laser,'build','suite.lsrk','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608',*[v for name in names for v in ('--wasm-export',name)])
     row,log=run('sample','node',root/'oracle/wasm.mjs',*names)
-    assert log.count('passed')==len(names)>0
+    row['passed']=log.count('passed')
+    assert row['passed']==len(names)>0
+    ev['passed']=True
+    save()
     sys.exit()
 def replay(name,fail=False):
     row,log=run(2,laser,'test',name+'.lsrk','--pilot-fuel','200000000','--json',fail=fail)
@@ -69,7 +72,10 @@ def replay(name,fail=False):
     return row['results']
 if not bench:
     replay('suite')
-    if mode==['replay']: sys.exit()
+    if mode==['replay']:
+        ev['passed']=True
+        save()
+        sys.exit()
     for i,line in enumerate(Path('oracle/mutations.tsv').read_text().splitlines()):
         old,new,test=line.split('\t')
         assert new!=old and code.count(old)==1,old

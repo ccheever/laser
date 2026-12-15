@@ -86,9 +86,13 @@ waits for matching Done. A sequence-only advance consumes no revision.
 The decoder and cell graph now use the vendored wire K code in the
 integrated tests, including display, event framing and formula evaluation.
 The adapter supplies typed arguments and completion storage. It also
-retains Rust control flow for registration propagation, public collection
-views, graph-to-attribute conversion, history storage, cloning snapshots,
-island map lookup and FFI dispatch. The strip of code around ABI calls is
+materializes public collection views, translates graph attributes, stores
+history, clones snapshots and dispatches foreign calls. K controls the
+registration loop, island lookup and history transitions. Slot deltas use
+a tape of key, scalar tag and value. Old and new rows share one byte
+pool. The index retains the last occurrence for publication, and K
+compares each intermediate value with its predecessor using sw_value_equal.
+A duplicate patch that reverts a slot can still make the frame dirty. The strip of code around ABI calls is
 substantial. A passing integration run cannot establish full K ownership.
 
 No substitute for CoreSession or SubArenaTable is linked. The core port
@@ -99,8 +103,9 @@ them. The quota test calls core directly after constructing WidgetHost.
 The other host tests exercise projection, remote or rendering operations.
 
 The durable ledger driver retains PathBuf, OS path conversion, the file
-descriptor, pointer value, process ID and temporary path formatting.
-K encodes the image, increments the sequence, orders the operations, chooses
+descriptor, pointer value and process ID. K generates the temporary name,
+formats the pointer, requests the read and checks the host size before
+narrowing. It encodes the image, increments the sequence, orders the operations, chooses
 cleanup on write/sync/rename failure and makes directory sync best effort.
 The registered JVM and native pointer surfaces remain platform code.
 Files touching the Android/JNI platform exclusively are left untouched.
@@ -108,9 +113,10 @@ Files touching the Android/JNI platform exclusively are left untouched.
 At the storage boundary K receives spans into one UTF-8 buffer or numeric
 columns. The transparent public Rust interfaces still require Rust-owned
 String, Vec, BTreeMap, graph and session values across invocations.
-The compiler rejects a stored slice with LSR1001. Returning an Arena
-generates only a C declaration. The two probes are in the lane blocker
-log. These constraints prevent an ownership claim for the persistent
+Indices avoid retained loans. An exported Arena return and an edit
+Arena parameter still yield C-only bindings. A native owner builds but
+does not accept the portable target options. The lane blocker log has
+tested reproducers. These constraints prevent an ownership claim for the persistent
 session through the generated Rust binding. Private FFI lookup uses
 K lower-bound and shift logic with caller-supplied physical value storage.
 The native import improvements allow a flat ShDomain. The wire graph
@@ -127,9 +133,9 @@ still needs the shared private declarations, so the declaration join stays.
   the current region on the first patch. History, event storage and
   duplicate-key comparisons incur additional copies. No end-to-end
   speedup or mobile memory qualification is claimed.
-* Seven new role lookup pairs at one million calls had medians 642084 ns
-  for Rust and 1562666 ns for K. Both checksums were 4200000. See
-  bench.json for the outlier and individual samples. Neither function
+* Seven new role lookup pairs at one million calls had medians 635833 ns
+  for Rust and 1534708 ns for K. Both checksums were 4200000. See
+  bench.json for the individual samples. Neither function
   allocates, and process RSS was not isolated.
 * The fixture observer copies the two Rust test modules into an example,
   leaves the library unchanged and records frame construction in test
@@ -137,10 +143,13 @@ still needs the shared private declarations, so the declaration join stays.
   for three large projection inputs. It does not transcribe all pointer
   calls, core transactions or 10000 slider edits as independent vectors.
   Integration runs the original files unchanged with a per-thread trace
-  after successful generated calls. Refusing sh_node must fail the named
-  widget and remote projection test. No Android device was exercised.
-* The four binary generators mutate valid seeds with replacements,
-  truncations, appended words and fills. The other generated workloads
+  after successful generated calls. Each direct binding has a skip
+  control before K entry. A failed caller is required for each. No Android device was exercised.
+* One generator mutates four seeds with replacements, truncations,
+  appended words and fills. A second composes PRJ1 flags and payloads,
+  bounded and over-limit run lists, nested math and text with arbitrary
+  bytes, UTF-8 and control characters. The durable reader comparison
+  reuses a scratch path and exercises lengths through 1025 entries. The other generated workloads
   compare stream operations, sorted handle updates against BTreeSet and
   scrub indices. They are deterministic samples. The libm sweep covers
   65536 inputs for each of three functions, with a second check of 120
@@ -176,7 +185,7 @@ coordinates, empty ranges, arbitrary float bits and nonfinite pointers.
 
 ## Fault audit
 
-The main [run](evidence.json) requires all 18 substitutions listed in
+The main [run](evidence.json) requires all 22 substitutions listed in
 [mutations.tsv](oracle/mutations.tsv) to fail by test name. A separate
 [kmutate inventory](oracle/mutation-audit.tsv) retains 216 historical samples
 across all ten implementation files, in addition to those substitutions.
@@ -199,15 +208,14 @@ all three builds. [Equivalent changes](mutation-survivors.tsv) account
 for the other ten, including four redundant header stores. No exhaustive
 mutation or independent audit claim follows from the sample.
 
-The final standard checks use 424 recorded conditional observations and
-24 K tests in two units. The stock test constructors are tapped at frame
-creation, including repeated frame values. The test counters in the
-JSON are per suite, not multiplied by the three arms. The integrated
-trace logs each distinct K call once on each test thread. Across both
-suites it observes 52 of the 58 public host binding names. Internal K
-calls, including lowering invoked from sh_leaf, do not cross this trace.
-No symbol is required for the invalid-JNI-handle refusal test or for
-server tests that never invoke the host.
+The stock constructors are tapped at frame creation including repeated
+values. The integration trace records each distinct K call once per test
+thread. For each binding a fresh process skips the call and must fail.
+The control uses Cargo's compiler-artifact executable paths. The
+supplemental example separately compares stock output with integrated
+output. It accounts for any remaining public calls. Internal K calls do
+not cross this trace. No symbol is required for the invalid-JNI-handle
+refusal test or for server tests that never invoke the host.
 
 ## Direct scope and quota case
 
@@ -219,3 +227,33 @@ write in that case. It publishes neither counter on refusal. Replace
 it with the core lane implementation when SubArenaTurn lands. Rung 3
 keeps core untouched and runs the original assertions against it. No
 coverage is claimed here for the core source.
+
+
+## Updated compiler and mutation sample
+
+The merged compiler is 9d7587d8. The joined declaration scan found no
+duplicate or unresolved names and no signed 64-bit slice. The tests now
+distinguish a matching dynamic URL from a same-size mismatch and a prefix,
+test both format signatures, check bar and pie multipliers at binary32
+precision and execute the large chart and leaf locals on an 8 MiB Wasm
+stack. The first new SDV1 success input failed because it omitted the
+six-byte empty vector. The corrected fixture carries that header. The
+first storage test required explicit parentheses around a shift. The
+reserved word out was replaced by cursor in the remote controller.
+
+The widget chart loop must lower a chart before evaluating the next
+node. Building a list first could let a later expression error mask a
+lowering refusal. sh_walk pauses on each evaluation and on each chart
+in node order. The boundary test checks the error path, hidden children,
+a malformed chart mark and a missing graph.
+
+The [updated inventory](oracle/mutation-steer.tsv) uses the default
+seed and bound with a fresh copy per change, and the development Wasm
+sample command documented in the README. Each of the seven files used
+by the complete source rows was sampled. The underlying statements
+match the final sources. Sampling spans test-suite revisions. Of 264
+faults, 219 were refused immediately. The remaining 45 break down into
+32 refused after new tests and 13 equivalent changes documented in
+[mutation-survivors.tsv](mutation-survivors.tsv). Rechecks repeated
+every occurrence when the operator appeared twice on a line. No timeout
+was counted as a refusal. The historical sample above is separate.
