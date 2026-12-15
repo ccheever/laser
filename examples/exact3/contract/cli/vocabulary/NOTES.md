@@ -26,7 +26,8 @@ file, spans and related payloads alive until K publishes the prefix.
   The Rust file and plan leases and the diagnostic payloads still come
   from those producers. The shared driver chooses requests and handles
   refusals. Bake, runner and the separate help, symbols and OS pipe
-  paths also need coverage.
+  paths also need coverage. Content and concept examples use the
+  path producers below.
 * tests/it/docs.rs also needs stage 10 read_source_in and stage 11
   path lowering. Expose the joined refusal list, raw syntax refusal
   flag, unsorted warning rows and ranks, and the optional SourceMap
@@ -36,3 +37,8 @@ file, spans and related payloads alive until K publishes the prefix.
   error IDs and messages for invalid headings, keywords and commands.
   The native-views.md assertion stops the stock test before the
   notification example. A separate scratch target runs that suffix.
+
+On 3214567e the isolated observer matched 53, 114 and 36 real
+compiler calls respectively, plus 55 separate inputs. All nine
+skip, substitution and diagnostic corruption probes failed as
+expected. See REPORT.md and evidence.json. No test row was raised.

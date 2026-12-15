@@ -56,12 +56,15 @@ def collect(base,cases):
             assert not warnings or kind=='warned'
             traces[(kind,tuple(stages),errors,warnings)]+=1
         data[name]=[dict(kind=k,stages=st,errors=e,warnings=w,count=c) for (k,st,e,w),c in traces.items()]
-    for name,_ in probes:
-        assert data.get(name), name
-    for name in ('every_concepts_code_compiles_and_its_names_are_its_own',
-                 'every_function_has_rows_and_every_written_example_holds',
-                 'symbol_lists_the_roles'):
-        assert data.get('vocab::'+name), name
+    # Check multiplicity too. A loop that starts bypassing K halfway
+    # through still reports a nonempty trace for the test.
+    counts={}
+    for name,rows in data.items():
+        counts[name]=Counter()
+        for row in rows:
+            counts[name][row['kind']]+=row['count']
+    expected=json.loads(Path(__file__).with_name('turn-inputs.json').read_text())
+    assert counts==expected,(counts,expected)
     faults=json.loads((base/'turn-faults.json').read_text())
     assert [(f['test'],f['fault']) for f in faults]==probes
     assert all(f['exit']!=0 for f in faults)

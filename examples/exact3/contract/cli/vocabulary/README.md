@@ -180,9 +180,9 @@ even when the output matches. See research.md for evidence limits.
 
 ## Scaffolding
 
-The oracle has 2,047 physical source lines outside oracle/adapter,
-which has 292. check.sh adds 10 and the three reduced driver callers
-add 12. These figures include fixture tests and timing analysis,
+The oracle has 2,542 physical source lines outside oracle/adapter,
+which has 536. check.sh adds 10 and the three pending producer examples
+add 25. These figures include fixture tests and timing analysis,
 exclude vectors and generated bindings and contribute zero Rust
-coverage. The 20 top-level K files have 2,544 physical lines.
+coverage. The 21 top-level K files have 2,633 physical lines.
 Vendors are separate.

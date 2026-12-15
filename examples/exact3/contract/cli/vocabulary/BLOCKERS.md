@@ -17,7 +17,7 @@ assertions in the vocabulary tests concern the following.
 | no_name_prints_the_card_and_all_prints_every_table | The negative min hint about the ± key is missing |
 | the_grammars_words_each_answer_in_under_a_kilobyte | `send` answers in 1241 bytes |
 
-The first stock and adapted runs failed the same six Cargo targets,
+The stock and adapted runs failed the same six Cargo targets,
 compile_cost, it, llp1248_wave1, pages, ported and vnext. The original
 it process aborts at stack_depth::deep_whens_fit_a_small_stack with
 `fatal runtime error: stack overflow, aborting`. Keep that failure.
@@ -30,10 +30,10 @@ or edit the Rust tests. No whole test file is claimed as replayed.
 
 ### Instruction ceiling
 
-The pre-edit Update 6 run failed compile_cost on stock alone.
-The Notes app used 34,170,943 instructions against a ceiling of
-33,762,858. The post-edit run measured 35,323,927 on stock and
-34,946,371 with the K adapter. Both exceed the unchanged ceiling.
+The Update 7 pair measured 35,424,652 instructions on stock and
+35,451,147 with the K adapter for the Notes app. Both exceed the
+unchanged 33,762,858 ceiling. In one earlier Update 6 run only stock
+exceeded the ceiling.
 These counts come from the test's minimum of its samples.
 This is a separate compilation workload.
 
@@ -154,5 +154,5 @@ blocker for these operations.
 
 The aggregate repository gate timed out on the shared host.
 `Gate exceeded its 60-second budget.` The separate checks passed for
-all seven budget categories, 22 caps tests, issue format, and 2,171
-references in 328 LLP documents. No threshold or fixture was changed.
+all seven budget categories, 22 caps tests, issue format, and 2,288
+references in 337 LLP documents. No threshold or fixture was changed.
