@@ -120,3 +120,19 @@ fn ec_frame(time, mounted: u64, cause: u32, width, height, scale: f64, rgba: Sli
 	if rtl: dst[n]=1
 	if p3: dst[n+1]=1
 	return n+2
+
+// The host supplies the surface name, or the OS message for spawn.
+@export_abi
+fn ec_draw_message(code: u32, text: Slice[u8], expected: u64, actual: u32, edit dst: Slice[u8]) -> u32:
+	if code==257: return style_write(edit dst:, p: 0, s: b"draw arguments are not a list")
+	if code==0:
+		let q=style_write(edit dst:, p: 0, s: b"the drawing worker did not start: ")
+		return style_write(edit dst:, p: q, s: text)
+	var p=style_write(edit dst:, p: 0, s: text)
+	if code==5: return style_write(edit dst:, p:, s: b": drawer panicked")
+	if code==4: return style_write(edit dst:, p:, s: b": drawing executor stopped")
+	if code!=258: return STYLE_BAD
+	p=style_write(edit dst:, p:, s: b" expects ")
+	p=ec_digits(n: expected, edit dst:, p:)
+	p=style_write(edit dst:, p:, s: b" arguments, received ")
+	return ec_digits(n: as_u64(actual), edit dst:, p:)

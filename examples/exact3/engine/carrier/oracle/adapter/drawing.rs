@@ -24,6 +24,13 @@ pub struct DrawCarrier<C> {
     stopped: Arc<AtomicBool>,
     room: Arc<AtomicUsize>,
 }
+fn diagnostic(code: u32, text: &str, expected: usize, actual: u32) -> String {
+    let mut bytes = vec![0; text.len() + 96];
+    let n =
+        ffi::ec_draw_message(code, text.as_bytes(), expected as u64, actual, &mut bytes).unwrap();
+    bytes.truncate(n as usize);
+    String::from_utf8(bytes).unwrap()
+}
 fn worker(event: u32, stop: bool, err: bool) -> u32 {
     ffi::ec_worker(event, stop, err).unwrap()
 }
@@ -78,8 +85,13 @@ impl<C: Send + 'static> DrawCarrier<C> {
                             }
                         }
                         DrawWork::Draw(req) => {
-                            let unavailable = |msg: &str| {
-                                Err(DrawFailure::Unavailable(format!("{}: {msg}", req.surface)))
+                            let unavailable = |code| {
+                                Err(DrawFailure::Unavailable(diagnostic(
+                                    code,
+                                    &req.surface,
+                                    0,
+                                    0,
+                                )))
                             };
                             let result = match worker(1, stop.load(Acquire), false) {
                                 1 => catch_unwind(AssertUnwindSafe(|| {
@@ -96,16 +108,16 @@ impl<C: Send + 'static> DrawCarrier<C> {
                                     if worker(5, false, false) == 3 {
                                         stop.store(true, Release)
                                     }
-                                    unavailable("drawer panicked")
+                                    unavailable(5)
                                 }),
-                                _ => unavailable("drawing executor stopped"),
+                                _ => unavailable(4),
                             };
                             settle(req.capability, Reply::Drawn(result))
                         }
                     }
                 }
             })
-            .map_err(|e| format!("the drawing worker did not start: {e}"))?;
+            .map_err(|e| diagnostic(0, &e.to_string(), 0, 0))?;
         Ok(Self {
             send,
             reply,
@@ -183,14 +195,13 @@ fn record<D: DataSource, C>(
         match ffi::ec_draw(entry.is_some(), arity as _, argc, r.names.len() as _, cause).unwrap() {
             256 => return Err(DrawFailure::UnknownSurface(r.surface.clone())),
             257 => {
-                return Err(DrawFailure::Unavailable(
-                    "draw arguments are not a list".into(),
-                ))
+                return Err(DrawFailure::Unavailable(diagnostic(
+                    257, &r.surface, arity, argc,
+                )))
             }
             258 => {
-                return Err(DrawFailure::Drawer(format!(
-                    "{} expects {arity} arguments, received {argc}",
-                    r.surface
+                return Err(DrawFailure::Drawer(diagnostic(
+                    258, &r.surface, arity, argc,
                 )))
             }
             n => n,
