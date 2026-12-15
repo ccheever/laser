@@ -1,0 +1,33 @@
+from "text.lsrk" import TuiText, tui_text_create, tui_text_edit, tui_text_find, tui_text_copy
+
+pub fn test_tui_text_slots() -> bool:
+	facets fuel
+	var rows: Arena[TuiText]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if tui_text_edit(edit bytes:,edit rows:,slot: 0,raw: b"bad"): return false
+	if tui_text_create(edit bytes:,edit rows:,role: 4,raw: b"cat")!=0: return false
+	if tui_text_create(edit bytes:,edit rows:,role: 5,raw: b"cat")!=1: return false
+	if tui_text_create(edit bytes:,edit rows:,role: 5,raw: b"")!=2: return false
+	if tui_text_find(bytes:,rows:,role: 5,raw: b"cat")!=1: return false
+	if tui_text_find(bytes:,rows:,role: 5,raw: b"car")!=0xffffffff: return false
+	if tui_text_find(bytes:,rows:,role: 5,raw: b"")!=2: return false
+	let saved=rows.at(0)
+	if not tui_text_edit(edit bytes:,edit rows:,slot: 0,raw: b"bird"): return false
+	if tui_text_edit(edit bytes:,edit rows:,slot: 3,raw: b"bad"): return false
+	if tui_text_find(bytes:,rows:,role: 4,raw: b"cat")!=0xffffffff: return false
+	if tui_text_find(bytes:,rows:,role: 4,raw: b"bird")!=0: return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if not tui_text_copy(row: saved,bytes:,edit dst: dst.as_mut_slice()): return false
+	if not dst.as_slice().eq_at(0,b"cat"): return false
+	if not tui_text_copy(row: rows.at(0),bytes:,edit dst: dst.as_mut_slice()): return false
+	return dst.as_slice().eq_at(0,b"bird") and rows.len==3 and bytes.len==10
+
+pub fn test_tui_text_refusal() -> bool:
+	facets fuel
+	var rows: Arena[TuiText]=arena_new(12)
+	var bytes: Arena[u8]=arena_new(2)
+	if tui_text_create(edit bytes:,edit rows:,role: 0,raw: b"x")!=0: return false
+	if tui_text_create(edit bytes:,edit rows:,role: 0,raw: b"")!=0xffffffff: return false
+	if tui_text_edit(edit bytes:,edit rows:,slot: 0,raw: b"ab"): return false
+	if tui_text_create(edit bytes:,edit rows:,role: 1,raw: b"q")!=0xffffffff: return false
+	return tui_text_find(bytes:,rows:,role: 0,raw: b"x")==0 and rows.len==1

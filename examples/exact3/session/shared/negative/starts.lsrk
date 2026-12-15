@@ -1,0 +1,4 @@
+from "starts.lsrk" import SesLaunch, ses_launch_start
+pub fn test_bad_launch_kind() -> bool:
+	var l=SesLaunch(epoch: 0,factory: 1,kind: 2,pending: 0)
+	return ses_launch_start(edit launch: l,epoch: 1)==2

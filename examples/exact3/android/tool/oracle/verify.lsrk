@@ -351,3 +351,20 @@ pub fn test_symbols_utf8_refusals() -> bool:
 	if at_export_list(s: b"a\n\xff",edit spans: spans.as_mut_slice())!= -2: return false
 	if at_export_list(s: b"a\nb\nc\nd\ne",edit spans: spans.as_mut_slice())!= -1: return false
 	return at_export_list(s: b"d\nb\nc\na",edit spans: spans.as_mut_slice())==4 and spans[0]==((6<<32)|7) and spans[3]==1
+
+// Rust passes &str, so non-UTF-8 export text reaches only K callers; K
+// refuses it even when every token is a correct export.
+pub fn test_exports_refuse_non_utf8() -> bool:
+	var names: FixedArray[u8,1024]=fixed_new()
+	let n=at_export_names(delivery: false,edit dst: names.as_mut_slice())
+	if n<=0 or n>1000: return false
+	let m=as_u32(n)
+	var text: FixedArray[u8,1024]=fixed_new()
+	for i in 0..<m:
+		var c=names[i]
+		if c==0: c=10
+		text[i]=c
+	if not at_exports(s: text.as_slice().take(m),delivery: false): return false
+	text[m]=32
+	text[m+1]=0xff
+	return not at_exports(s: text.as_slice().take(m+2),delivery: false)

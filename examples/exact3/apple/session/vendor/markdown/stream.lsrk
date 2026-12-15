@@ -1,0 +1,85 @@
+// Plain text uses no footnote ordinals or later definitions. Process a
+// complete prefix at a time and reuse the dense tables for the next one.
+// Never cut a line or split a CRLF pair. A line with a possible table
+// header must see the following line before its classification is final.
+fn md_plain_cut(next: u32, w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let end=w[MD_END]
+	if w[MD_NB]==0: return end
+	let p=w[MD_BLOCK]+(w[MD_NB]-1)*MD_BS
+	let k=w[p+2]
+	if k==7: return w[p+10]
+	if k==6:
+		if w[p]==w[p+10]: return w[p]
+		return end
+	if k==1 or k==5 or next==10 or md_after(b: w[p+1], w:)<end: return end
+	let start=w[p]
+	// For an unfinished multiline body, the next physical line must
+	// start the same way under fresh parsing (no indentation or figure).
+	// The newline supplies whitespace on both sides of the cut.
+	if k!=0 or w[p+5]!=0 or w[p+1]==w[w[MD_COL_STOP]+w[p+6]]: return start
+	if next<=32 or next>=128 or next==33 or next==60 or next==91 or next==104: return start
+	let hide=w[MD_COL_H]
+	for i in start..<end:
+		let c=w[i]
+		// Brackets, ticks and angle spans can need unbounded lookahead.
+		// All emphasis markers must have been consumed in this prefix.
+		if c==91 or c==96 or c==60 or c==92 or c==124: return start
+		if (c==42 or c==95 or c==126) and w[hide+i]==0: return start
+	return end
+
+// Output grows down from the top of the loan in reverse byte order.
+// Scratch grows up. A collision discards the unpublished request and
+// asks for a larger loan. Only the completed result is reversed in place.
+fn md_plain_stream(s: Slice[u8], a: u32, b: u32, batch: u32, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not md_valid(s:): return 2
+	var lo=md_min(a:, b:)
+	var hi=md_max(a:, b:)
+	var cursor=w.len
+	var start: u32=0
+	var width=batch
+	while start<s.len:
+		var stop=start+md_min(a: width, b: s.len-start)
+		while stop<s.len and s[stop-1]!=10: stop+=1
+		let status=md_init(op: 3, s: s.tail(start).take(stop-start), arg: b"", edit w:)
+		if status!=0: return status
+		w[MD_OP]=3
+		let _=md_blocks(edit w:)
+		let _=md_figures(edit w:)
+		let _=md_style(a: MD_TEXT, b: MD_TEXT, reveal: false, scope: false, edit w:)
+		if w[MD_ERR]!=0 or w[MD_TOP]>cursor: return 1
+		var cut=w[MD_END]
+		if stop<s.len: cut=md_plain_cut(next: as_u32(s[stop]), w:)
+		if cut==MD_TEXT:
+			// The entire window belongs to one unresolved block. Extend
+			// it geometrically until its terminator or the end of input.
+			let n=stop-start
+			width=n+md_min(a: n, b: s.len-stop)
+			continue
+		let units=w[w[MD_COL_U]+cut]
+		let x=md_to8(u: md_min(a: lo, b: units), w:)
+		let y=md_to8(u: md_min(a: hi, b: units), w:)
+		let first=w[MD_TOP]
+		w[MD_RESULT]=first
+		if md_plain(a: x, b: y, edit w:)!=0: return 1
+		let top=w[MD_TOP]
+		if start==0 and cut==w[MD_END] and stop==s.len: return 0
+		if top>cursor or top-first>cursor-top: return 1
+		for i in first..<top:
+			cursor-=1
+			w[cursor]=w[i]
+		lo-=md_min(a: lo, b: units)
+		hi-=md_min(a: hi, b: units)
+		if hi==0: break
+		start+=cut-MD_TEXT
+		width=batch
+	let count=w.len-cursor
+	for i in 0..<(count/2):
+		let t=w[cursor+i]
+		w[cursor+i]=w[w.len-1-i]
+		w[w.len-1-i]=t
+	w[MD_RESULT]=cursor
+	w[MD_TOP]=w.len
+	w[MD_ERR]=0
+	return 0

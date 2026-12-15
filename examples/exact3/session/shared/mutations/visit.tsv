@@ -1,0 +1,8 @@
+file	line	class	was	became	result	seconds	source
+shared/visit.lsrk	4	2	+	-	refused	1	return n+1
+shared/visit.lsrk	4	3	1	2	refused	1	return n+1
+shared/visit.lsrk	4	3	1	0	refused	1	return n+1
+shared/visit.lsrk	12	3	0	1	refused	1	var count: u32=0
+shared/visit.lsrk	13	1	<	<=	refused	0	for i in first..<sites.len:
+shared/visit.lsrk	18	1	<=	<	refused	1	requires first<=sites.len
+shared/visit.lsrk	23	1	<=	<	refused	1	requires first<=sites.len

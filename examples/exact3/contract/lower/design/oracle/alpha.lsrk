@@ -1,0 +1,29 @@
+pub fn test_cl_design_alpha() -> bool:
+  var row: FixedArray[u32,8]=fixed_new()
+  var vals: FixedArray[u64,16]=fixed_new()
+  var work: FixedArray[u32,5]=fixed_new()
+  var result: FixedArray[u32,3]=fixed_new()
+  row[7]=1
+  vals[0]=1
+  if cl_theme_one_scheme_tokens(app: 1, keys: 1, rows: row.as_slice(), values: vals.as_slice().take(2), edit scratch: work.as_mut_slice().take_mut(4), edit result: result.as_mut_slice())!=CL_NONE: return false
+  if cl_theme_one_scheme_tokens(app: 1, keys: 1, rows: row.as_slice().take(7), values: vals.as_slice().take(2), edit scratch: work.as_mut_slice(), edit result: result.as_mut_slice())!=CL_NONE: return false
+  row[4]=1
+  if cl_theme_one_scheme_tokens(app: 1, keys: 1, rows: row.as_slice(), values: vals.as_slice().take(2), edit scratch: work.as_mut_slice(), edit result: result.as_mut_slice())!=CL_NONE: return false
+  row[4]=0
+  row[7]=8
+  for i in 0..<8: vals[2*i]=1
+  vals[1]=0x8000000000000000
+  vals[3]=0x0000000000000000
+  vals[5]=0xfff0000000000000
+  vals[7]=0x0000000000000001
+  vals[9]=0x7ff8000000000000
+  vals[11]=0xffffffffffffffff
+  vals[13]=0x7ff0000000000000
+  vals[15]=0x3ff0000000000000
+  if cl_theme_one_scheme_tokens(app: 1, keys: 1, rows: row.as_slice(), values: vals.as_slice(), edit scratch: work.as_mut_slice(), edit result: result.as_mut_slice())!=1: return false
+  if result[1]!=6 or result[2]!=1: return false
+  vals[12]=0
+  if cl_theme_one_scheme_tokens(app: 1, keys: 1, rows: row.as_slice(), values: vals.as_slice(), edit scratch: work.as_mut_slice(), edit result: result.as_mut_slice())!=1: return false
+  if result[1]!=7 or result[2]!=0: return false
+  vals[12]=2
+  return cl_theme_one_scheme_tokens(app: 1, keys: 1, rows: row.as_slice(), values: vals.as_slice(), edit scratch: work.as_mut_slice(), edit result: result.as_mut_slice())==CL_NONE

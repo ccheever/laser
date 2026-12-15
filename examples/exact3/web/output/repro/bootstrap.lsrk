@@ -1,0 +1,8 @@
+// Stage next to the unchanged oracle/adapter/vendor/delivery/startup.lsrk.
+// Operations 1 and 2 request the host decoder and URL validator.
+from "startup.lsrk" import del_bootstrap
+
+pub fn test_bootstrap_host_requests() -> bool:
+	let first=del_bootstrap(done: 0, failed: false, length: 2, online: false, valid: false, domain: false, channel: false, version: 0, expected: 0)
+	let next=del_bootstrap(done: 1, failed: false, length: 2, online: false, valid: false, domain: false, channel: false, version: 0, expected: 0)
+	return first==1 and next==2

@@ -6,7 +6,10 @@ plans=(here.parent/"plans.rs").read_text()
 errors=(here.parent/"fixture.rs").read_text()
 p.write_text(s[:s.index("const KAPPA")]+s[s.index("/// Runtime ceilings"):s.index("/// Conservative upper")]+
              errors[errors.index("const ERRORS"):]+
-             plans[plans.index("fn segments("):plans.index("fn measure(")].replace("fn record(","pub(crate) fn record(")+
+             plans[plans.index("fn segments("):plans.index("fn record(")]+
+             "fn node_words(r: &Record) -> Vec<u32> { let mut t=Vec::new();\n"+
+             plans[plans.index("    for n in &r.nodes"):plans.index("    for row in &r.rows")]+
+             "    t\n}\n"+
              (here/"record.rs").read_text())
 p=p.with_name("lib.rs")
 s=p.read_text()
@@ -88,4 +91,67 @@ s=s[:a]+"""            let key = match value(plan, r.key) { Value::Str(s) => Som
                 break String::from_utf8(out).unwrap();
             };
 """+s[b:]
+p.write_text(s)
+
+# One K index for bindings, diagnostic runs and geometry attributes.
+s=s.replace("use std::collections::BTreeMap;", "")
+s=s[:s.index("/// Every binding of a node,")]+(here/"table.rs").read_text()+s[s.index("/// The inherited paint state"):]
+s=s.replace("regions: &'a BTreeMap<u32, Vec<String>>", "regions: &'a Strings")
+s=s.replace("let mut regions = BTreeMap::new();","let mut regions = Strings::default();")
+s=s.replace("regions.entry(p.0).or_insert_with(Vec::new).push(reason);", "regions.insert(p.0,reason);")
+s=s.replace("let (mut out, mut refusals)", "regions.table.index(false);\n    let (mut out, mut refusals)")
+s=s.replace("self.regions.get(&site).cloned().unwrap_or_default()", "self.regions.reasons(site)")
+a=s.index("        let binding = self")
+s=s[:a]+"""        let b=bindings(self.plan,site);
+        let table=match kind { BindingKind::Prop=>b.props, BindingKind::Style=>b.styles };
+        let binding=table.at(id.into()).next().map(|entry|exact_plan::BindingsId(entry.source));
+"""+s[s.index("        self.refusals.push",a):]
+for field in ("props","styles"):
+    s=s.replace(f"for (&id, &v) in &b.{field} {{",f"for (id,v) in b.{field}.iter(self.plan) {{")
+s=s.replace("b.props.get(&(PropId::AccessibilityElementsHidden as u16))","b.props.at(PropId::AccessibilityElementsHidden as u32).next().map(|r|unpack(self.plan,r))")
+a=s.index("        if b.styles.contains_key")
+s=s[:a]+s[s.index("        for what in self.regions",a):]
+s=s.replace("let get = |s: StyleId| b.styles.get(&(s as u16)).copied();","let plan=self.plan; let get = |s: StyleId| b.styles.at(s as u32).next().map(|r|unpack(plan,r));")
+s=s.replace("BTreeMap<PropId, String>", "Strings").replace("BTreeMap<StyleId, f32>", "Table")
+s=s.replace("let mut text = BTreeMap::new();", "let mut text = Strings::default();")
+s=s.replace("text.insert(p, n.to_string());", "text.insert(p as u32, number_text(n));")
+s=s.replace("text.insert(p, s.to_string());", "text.insert(p as u32, s.to_owned());")
+s=s.replace("let mut lengths = BTreeMap::new();", "text.table.index(true); let mut lengths = Table::default();")
+s=s.replace("lengths.insert(g, n);","lengths.data.push(ffi::vector_Entry{key:g as u32,source:0,tag:1,payload:n.to_bits().into()});")
+s=s.replace("let len = |id| lengths.get(&id).map(|x| x.to_bits()).unwrap_or(u32::MAX);","let len = |id: StyleId| lengths.at(id as u32).next().map(|x| x.payload as u32).unwrap_or(u32::MAX);")
+a=s.index("        let mut lengths = Table::default();" if "        let mut lengths = Table::default();" in s else "let mut lengths = Table::default();")
+b=s.rindex("\n",a,s.index("self.geometry(",a))
+s=s[:b]+"\n        lengths.index(true);"+s[b:]
+assert "BTreeMap" not in s
+p.write_text(s)
+
+s=s.replace('let Some(index) = u16::try_from(self.record.nodes.len()).ok().filter(|&i| i < u16::MAX) else {','let count=self.record.nodes.len(); if let Some(msg)=limit(0,count,"") {')
+s=s.replace('format!("svg has more than {} nodes", u16::MAX)','msg')
+s=s.replace('self.record.nodes.push(Node {','let index=count as u16; self.record.nodes.push(Node {')
+a=s.index('                    Value::Str(s) if !s.trim().is_empty() &&')
+s=s[:a]+"""                    Value::Str(s) if !s.trim().is_empty() => {
+                        if let Some(msg)=limit(1,s.len(),"") {
+                            self.refuse(site,msg,"Shorten the svg aria-label to at most 65,535 UTF-8 bytes");
+                        } else { self.record.label=Some(s.into()); }
+                    }
+"""+s[s.index('                    Value::Str(_) => {}',a):]
+a=s.index('                    Some(path) if path.len() >')
+s=s[:a]+"""                    Some(path) => {
+                        if let Some(msg)=limit(2,path.len(),"path") {
+                            self.refuse(site,msg,"Simplify or split the path to at most 65,535 segments");
+                            None
+                        } else { Some(Geometry::Path(path)) }
+                    }
+"""+s[s.index('                    None if d.trim()',a):]
+a=s.index("                if segs.len() > u16::MAX")
+s=s[:a]+"""                if let Some(msg)=limit(2,segs.len(),ty.svg_tag().unwrap_or("polyline")) {
+                    self.refuse(site,msg,
+"""+s[s.index('                        "Simplify or split the shape',a):]
+s+="""
+fn limit(kind:u32,n:usize,tag:&str)->Option<String> {
+    let mut buf=[0;96];
+    let size=ffi::vector_lower_limit(kind,n.try_into().unwrap(),tag.as_bytes(),&mut buf).unwrap();
+    (size!=0).then(||String::from_utf8(buf[..size as usize].to_vec()).unwrap())
+}
+"""
 p.write_text(s)

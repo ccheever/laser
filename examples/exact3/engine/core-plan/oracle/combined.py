@@ -159,7 +159,8 @@ def joined(landed):
         from session.oracle.source import region_declarations, data_declarations, frame_declarations, location_declarations
         fragments.extend(region_declarations())
         fragments.extend(data_declarations())
-        from session.oracle.source import value_declarations
+        from session.oracle.source import value_declarations, shared_declarations
+        fragments.extend(shared_declarations())
         fragments.extend(value_declarations())
         fragments.extend(frame_declarations())
         fragments.extend(location_declarations())
@@ -383,6 +384,22 @@ def build(records, work, landed):
     execute(records, "loans_wasm", [LASER, "build", "loan.lsrk", "--release", "--lean",
             "--target=wasm32", "-o", "loan.wasm"], probe)
     execute(records, "loans_node", ["node", "wasm.js", "loan.wasm", "test_cp_loans"], probe)
+    shared = work / "shared"
+    shutil.copytree("shared", shared)
+    shutil.copyfile("types.lsrk", shared / "types.lsrk")
+    for path in sorted(shared.glob("*_tests.lsrk")):
+        name = path.stem
+        total = len(re.findall(r"^pub fn test_", path.read_text(), re.M))
+        execute(records, name, [LASER, "test", path.name], shared)
+        if not total or records[-1].get("passed") != total:
+            records[-1].update(exit=1, failure="incomplete shared native tests")
+        execute(records, name + "_wasm", [LASER, "build", path.name, "--release", "--lean",
+                "--target=wasm32", "-o", name + ".wasm"], shared)
+        execute(records, name + "_node", ["node", str(probe / "wasm.js"), name + ".wasm",
+                "--suite", path.name, str(total)], shared)
+        contract = name.removesuffix("_tests") + "_contract.js"
+        if (shared / contract).exists():
+            execute(records, name + "_contract", ["node", contract, name + ".wasm"], shared)
     body, owners, spans = joined(landed)
     shutil.copyfile("types.lsrk", work / "types.lsrk")
     helpers = imported_owner(body)

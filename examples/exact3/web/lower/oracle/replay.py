@@ -84,4 +84,6 @@ def replay_vectors():
         words,root,dim,text,expected=json.loads(line)
         fn=f'web_lower_finite_lower(rows: rows.as_slice(), root: {root}, dimension: {flag(dim)}, text: {literal(text.encode())}, '
         writer('visit_fixture',fn,expected.encode(),array('rows',words))
+    from extra import extra_cases
+    extra_cases(writer,case,literal,flag,array)
     return '\n'.join(cases)

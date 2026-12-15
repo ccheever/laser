@@ -1,0 +1,26 @@
+from "kernel_history.lsrk" import TuiKernelHistoryRow, tui_kernel_history_create, tui_kernel_history_find, tui_kernel_history_edit
+
+pub fn test_tui_kernel_history_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiKernelHistoryRow]=arena_new(0)
+	var full: Arena[TuiKernelHistoryRow]=arena_new(1)
+	var item=TuiKernelHistoryRow(owner: 1, token: 1, name: 1, generation: 1, artifact: 1, previous: 1)
+	if tui_kernel_history_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_kernel_history_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_kernel_history_create(edit rows:,item:)!=0: return false
+	if tui_kernel_history_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_kernel_history_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_kernel_history_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.name=2
+	item.owner=2
+	if tui_kernel_history_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_kernel_history_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).name!=1: return false
+	if tui_kernel_history_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_kernel_history_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).name!=2: return false
+	if tui_kernel_history_create(edit rows:,item:)!=2: return false
+	return tui_kernel_history_find(rows:,owner: 1,token: 1)==2 and tui_kernel_history_find(rows:,owner: 1,token: 2)==1

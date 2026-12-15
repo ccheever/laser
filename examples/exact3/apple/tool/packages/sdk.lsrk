@@ -1,0 +1,193 @@
+// Each category owns a distinct ordered path store. Retain OS bytes
+// up to the stem, where the Swift SDK requires validated UTF-8.
+fn at_packages_leaf(s: Slice[u8], end: u32) -> u32:
+	var start=end
+	while start>0 and s[start-1]!=47:
+		start=start-1
+	return start
+
+fn at_packages_stem(s: Slice[u8], start: u32) -> u32:
+	var end=s.len
+	while end>start+1:
+		end=end-1
+		if s[end]==46: return end
+	return s.len
+
+fn at_packages_fold(c: u8) -> u8:
+	if c>=65 and c<=90: return as_u8(as_u32(c)+32)
+	return c
+
+fn at_packages_stem_order(a,b: Slice[u8]) -> i32:
+	facets fuel
+	for i in 0..<a.len:
+		if i==b.len: return 1
+		let x=at_packages_fold(a[i])
+		let y=at_packages_fold(b[i])
+		if x<y: return -1
+		if x>y: return 1
+	if a.len<b.len: return -1
+	return 0
+
+// Return zero for invalid UTF-8, minus one for a duplicate. A successful
+// insert returns a positive extent. The old store stays live on failure.
+@export_abi
+pub fn at_packages_sdk_select(store, path: Slice[u8], edit dst: Slice[u8], edit duplicate: Slice[u32]) -> i64:
+	facets fuel
+	if duplicate.len<1 or path.len==0: return AT_PACKAGES_INVALID
+	let start=at_packages_leaf(s: path, end: path.len)
+	if start==path.len: return AT_PACKAGES_INVALID
+	let stem=path.tail(start).take(at_packages_stem(s: path, start:)-start)
+	if base_validate(stem)!=as_u64(stem.len): return 0
+	var pos=store.len
+	var p: u32=0
+	while p<store.len:
+		let next=ms_end(s: store, p:)
+		if next==0: return AT_PACKAGES_INVALID
+		let other=store.tail(p+4).take(next-p-4)
+		let leaf=at_packages_leaf(s: other, end: other.len)
+		if leaf==other.len: return AT_PACKAGES_INVALID
+		let old=other.tail(leaf).take(at_packages_stem(s: other, start: leaf)-leaf)
+		let order=at_packages_stem_order(a: stem, b: old)
+		if order==0:
+			duplicate[0]=p
+			return -1
+		if order<0 and pos==store.len: pos=p
+		p=next
+	let size=as_i64(path.len)+as_i64(store.len)+4
+	if size>as_i64(dst.len): return -size
+	var n: u64=0
+	let _=at_packages_append(edit dst:, edit n:, v: store.take(pos))
+	let _=at_packages_arg(a: path, b: b"", edit dst:, edit n:)
+	let _=at_packages_append(edit dst:, edit n:, v: store.tail(pos))
+	return as_i64(n)
+
+fn at_packages_root_end(path: Slice[u8]) -> u32:
+	let leaf=at_packages_leaf(s: path, end: path.len)
+	if leaf==0: return 0
+	var end=leaf
+	while end>1 and path[end-1]==47:
+		end=end-1
+	return end
+
+fn at_packages_framework_flags(s: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	if s.len==0: return true
+	var roots: Arena[u32]=arena_new(0)
+	var p: u32=0
+	while p<s.len:
+		let end=ms_end(s:, p:)
+		if end==0: return false
+		let path=s.tail(p+4).take(end-p-4)
+		let root=path.take(at_packages_root_end(path))
+		var i: u32=0
+		var found=false
+		while i<roots.len:
+			let q=roots[i]
+			let prior=s.tail(q+4).take(s.read_u32_le(q))
+			let dir=prior.take(at_packages_root_end(prior))
+			if base_compare(a: root, b: dir)==0:
+				found=true
+				break
+			if at_packages_before(a: root, b: dir): break
+			i+=1
+		if not found:
+			var j=roots.len
+			if not roots.push(p): return false
+			while j>i:
+				let prev=roots[j-1]
+				roots[j]=prev
+				j=j-1
+			roots[i]=p
+		p=end
+	for j in 0..<roots.len:
+		let q=roots[j]
+		let path=s.tail(q+4).take(s.read_u32_le(q))
+		let _=at_packages_arg(a: b"-F", b: b"", edit dst:, edit n:)
+		let _=at_packages_arg(a: path.take(at_packages_root_end(path)), b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: b"-Xlinker", b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: b"-ObjC", b: b"", edit dst:, edit n:)
+	p=0
+	while p<s.len:
+		let path=s.tail(p+4).take(s.read_u32_le(p))
+		let leaf=at_packages_leaf(s: path, end: path.len)
+		if leaf==path.len: return false
+		let stem=path.tail(leaf).take(at_packages_stem(s: path, start: leaf)-leaf)
+		let _=at_packages_arg(a: b"-framework", b: b"", edit dst:, edit n:)
+		let _=at_packages_arg(a: stem, b: b"", edit dst:, edit n:)
+		p=ms_end(s:, p:)
+	return true
+
+@export_abi
+pub fn at_packages_link(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if at_packages_fields(s:, start: 0)==MS_NONE: return AT_PACKAGES_INVALID
+	var size: u64=0
+	if not at_packages_framework_flags(s:, edit dst: dst.take_mut(0), edit n: size): return AT_PACKAGES_INVALID
+	if size>as_u64(dst.len): return -as_i64(size)
+	var n: u64=0
+	if not at_packages_framework_flags(s:, edit dst:, edit n:): return AT_PACKAGES_INVALID
+	return as_i64(n)
+
+fn at_packages_manifest(s: Slice[u8], os, end, packages: u32, ios: bool, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	if not ms_put(edit dst:, edit n:, v: b"// swift-tools-version: 6.0\nimport PackageDescription\nlet package = Package(\n  name: \"ExactAppSDK\", platforms: [."): return false
+	if ios:
+		if not ms_put(edit dst:, edit n:, v: b"iOS("): return false
+	else:
+		if not ms_put(edit dst:, edit n:, v: b"macOS("): return false
+	if not ms_debug(edit dst:, edit n:, v: s.tail(os).take(end-os)): return false
+	if not ms_put(edit dst:, edit n:, v: b")],\n  products: [.library(name: \"ExactAppSDK\", type: .static, targets: [\"ExactAppSDK\"])],\n  dependencies: ["): return false
+	for pass in 0..<2:
+		var p=packages
+		if pass==1:
+			if not ms_put(edit dst:, edit n:, v: b"],\n  targets: [.target(name: \"ExactAppSDK\", dependencies: ["): return false
+		while p<s.len:
+			if p!=packages:
+				if not ms_put(edit dst:, edit n:, v: b", "): return false
+			let name=s.tail(p+4).take(s.read_u32_le(p))
+			let path=ms_end(s:, p:)
+			if pass==0:
+				if not ms_put(edit dst:, edit n:, v: b".package(path: "): return false
+				if not ms_debug(edit dst:, edit n:, v: s.tail(path+4).take(s.read_u32_le(path))): return false
+			else:
+				if not ms_put(edit dst:, edit n:, v: b".product(name: "): return false
+				if not ms_debug(edit dst:, edit n:, v: name): return false
+				if not ms_put(edit dst:, edit n:, v: b", package: "): return false
+				if not ms_debug(edit dst:, edit n:, v: name): return false
+			if not ms_put(edit dst:, edit n:, v: b")"): return false
+			p=ms_end(s:, p: path)
+	return ms_put(edit dst:, edit n:, v: b"])]\n)\n")
+
+@export_abi
+pub fn at_packages_sdk_build(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let fields=at_packages_fields(s:, start: 0)
+	if fields==MS_NONE or fields%2!=1: return AT_PACKAGES_INVALID
+	if fields==1: return 0
+	let packages=ms_end(s:, p: 0)
+	let head=s.take(packages)
+	let start=base_find(s: head, needle: b"-apple-", start: 4)
+	if start<0: return -1
+	var os=as_u32(start)+7
+	var end=packages
+	let next=base_find(s: head, needle: b"-apple-", start: os)
+	if next>=0: end=as_u32(next)
+	let ios=end-os>=3 and s.eq_at(os,b"ios")
+	if ios:
+		os+=3
+		if end-os>=10 and s.eq_at(end-10,b"-simulator"): end=end-10
+	else:
+		if end-os<5 or not s.eq_at(os,b"macos"): return -2
+		os+=5
+	var stage: Arena[u8]=arena_new(0)
+	var cap: u32=512
+	while true:
+		while stage.len<cap:
+			if not stage.push(0): return AT_PACKAGES_INVALID
+		var n: u32=0
+		if at_packages_manifest(s:, os:, end:, packages:, ios:, edit dst: stage.as_mut_slice(), edit n:):
+			if dst.len<n: return -as_i64(n)
+			return as_i64(at_packages_put(s: stage.as_slice().take(n), pos: 0, edit dst:))
+		if cap>0x7fffffff: return AT_PACKAGES_INVALID
+		cap=cap*2
+	return AT_PACKAGES_INVALID

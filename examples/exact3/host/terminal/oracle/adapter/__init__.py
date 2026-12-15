@@ -68,14 +68,22 @@ def adapt(crate, work):
         CellRect{x:(x>>32) as i32,y:(y>>32) as i32,w:x as i32,h:y as i32}""")
     swap("grid","    cells: Vec<Cell>,","    cells: Vec<Cell>,\n    continuation: Vec<u8>,")
     swap("grid","            links: Vec::new(),","            continuation: vec![0;cols*rows],\n            links: Vec::new(),")
+    swap("grid","links: Vec<String>,","links: Vec<u32>, link_bytes: Vec<u8>,")
+    swap("grid","links: Vec::new(),","links: Vec::new(), link_bytes: Vec::new(),")
     body("grid","pub fn link(", """
-        if !crate::k::term_grid_link_valid(url.as_bytes()).unwrap() {return 0;}
-        let mut data=Vec::new();
-        let ends:Vec<u32>=self.links.iter().map(|s| {data.extend_from_slice(s.as_bytes());data.len().try_into().unwrap()}).collect();
-        let id=crate::k::term_grid_intern(url.as_bytes(),&data,&ends).unwrap();
+        let size=self.link_bytes.len();
+        self.link_bytes.resize(size+url.len(),0);
+        self.links.push(0);
+        let id=crate::k::term_grid_save_link(url.as_bytes(),&mut self.link_bytes,&mut self.links).unwrap();
+        if id>>32!=1 {
+            self.links.pop();
+            self.link_bytes.truncate(size);
+        }
         assert!(id!=u64::MAX-1,"attempt to add with overflow");
-        if id>>32==1 {self.links.push(url.into());}
         u16::try_from(id & 0xffff_ffff).unwrap()""")
+    body("grid","fn url(", "        self.url_at(link.into())")
+    swap("grid","src.links.iter().map(|url| self.link(url))",
+         "(1..=src.links.len()).map(|id| self.link(src.url_at(id.try_into().unwrap()).unwrap()))")
     swap("grid","start: usize, end: usize) {","start: usize, end: usize, wide:bool,empty:bool) {")
     body("grid","fn clear_split_wide(", """
         let base=row*self.cols;
@@ -130,11 +138,25 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     body("pointer","pub fn primary_scroller(", """
         let index=crate::k::term_pointer_primary_scroller(painted.scrollers.len().try_into().unwrap()).unwrap();
         index.checked_sub(1).map(|i|painted.scrollers[i as usize])""",0)
+    with (src/"lib.rs").open("a") as f:
+        f.write("\n"+Path("oracle/adapter/ids.rs").read_text())
+    swap("surface","Mutex<HashMap<String, SurfaceSlot>>","Mutex<Slots>")
+    swap("surface","""    geometry: SurfaceGeometry,
+    node_id: Option<u32>,
+    submitted_gen: u64,
+    presented_gen: u64,
+    last_flush_ms: u32,""","    state: [u64; 9],")
+    swap("surface","""let existed = slots.contains_key(id);
+        let geom = slots.entry(id.to_string()).or_default().geometry;""",
+         "let (slot,existed)=slot_entry(&mut slots,id); let geom=slot.geometry();")
+    swap("surface","slots.get(id).map(|s| s.geometry)", "slot_index(&slots,id).map(|i|slots[i].1.geometry())")
+    swap("surface","slots.keys().cloned()", "slots.iter().map(|(id,_)|id.clone())")
+    swap("surface","slots.get(id).and_then(|s| s.frame.clone())","slot_index(&slots,id).and_then(|i|slots[i].1.frame.clone())")
     with (src/"surface.rs").open("a") as f:
         f.write(Path("oracle/adapter/surface.rs").read_text())
     body("surface","pub fn present(", """
         let mut slots=self.slots.lock().unwrap();
-        let slot=slots.entry(id.to_owned()).or_default();
+        let (slot,_)=slot_entry(&mut slots,id);
         let (status,delta)=slot.transition(3,0,expected_mount_gen.unwrap_or(0),0,expected_mount_gen.is_some());
         if delta!=0 {slot.frame=Some(Arc::new(frame));}
         let ack=slot.ack(status);
@@ -143,7 +165,7 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         ack""")
     body("surface","pub fn clear(", """
         let mut slots=self.slots.lock().unwrap();
-        if let Some(slot)=slots.get_mut(id) {
+        if let Some(i)=slot_index(&slots,id) {\n            let slot=&mut slots[i].1;
             let (_,delta)=slot.transition(4,0,0,0,false);
             drop(slots);
             if delta!=0 {self.generation.fetch_add(delta,Ordering::AcqRel);}
@@ -159,14 +181,14 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     for op,method in enumerate(["sync_layout","rebind_after_reload"]):
         body("surface","pub fn "+method+"(", """
         let mut slots=self.slots.lock().unwrap();
-        let by_id:HashMap<_,_>=mounted.iter().map(|(id,n,w,h)|(id,(*n,*w,*h))).collect();
+        let indices=crate::term_indices(mounted.iter().map(|m|m.0.as_str()),slots.iter().map(|row|row.0.as_str()));
         let mut changed=Vec::new();
-        for (id,slot) in slots.iter_mut() {
-            let (status,_)=match by_id.get(id) {
-                Some(&(n,w,h))=>slot.transition(OP,n,w as u64,h as u64,false),
+        for ((id,slot),index) in slots.iter_mut().zip(indices) {
+            let (status,_)=match index.checked_sub(1) {
+                Some(i)=>{let (_,n,w,h)=mounted[i as usize]; slot.transition(OP,n,w as u64,h as u64,false)},
                 None=>slot.transition(2,0,0,0,false)
             };
-            if status==1 {changed.push((id.clone(),slot.geometry));}
+            if status==1 {changed.push((id.clone(),slot.geometry()));}
         }
         changed""".replace("OP",str(op)))
     path=src/"surface.rs"
@@ -216,24 +238,27 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         file.take(amount.into()).read_to_end(&mut png).ok()?;
         (crate::k::term_image_read(len,u32::try_from(png.len()).unwrap(),&png,true).unwrap()==u32::MAX).then_some(png)""",0)
     body("image","fn evict(", """
-        let shown: HashSet<_>=self.by_node.values().collect();
-        let mut keys:Vec<_>=self.by_path.keys().cloned().collect();
-        keys.sort_unstable();
-        let mut rows=Vec::with_capacity(3*keys.len());
-        for key in &keys {
-            let entry=&self.by_path[key];
-            rows.extend([entry.bytes as u64,entry.last_used,
-                shown.contains(key) as u64 + 2*entry.decoded.is_some() as u64]);
+        let mut data=Vec::new();
+        let mut rows=Vec::new();
+        let mut names=Vec::new();
+        let mut keys=Vec::new();
+        for (key,entry) in &self.by_path {
+            keys.push(crate::term_key(&mut data,key));
+            names.push(key.clone());
+            rows.extend([entry.bytes as u64,entry.last_used,2*entry.decoded.is_some() as u64]);
         }
-        let mut heap=vec![0;keys.len()];
+        let visible:Vec<_>=self.by_node.values().map(|s|crate::term_key(&mut data,s)).collect();
+        let mut charge=[self.cached_bytes as u64];
+        let mut slots=vec![0;4*visible.len()+2*keys.len()];
         let mut remove=vec![0;keys.len()];
-        let visits=crate::k::term_image_evict(&rows,self.cached_bytes as u64,self.byte_limit as u64,
-            u32::try_from(self.entry_limit).unwrap_or(u32::MAX),prune_failed,&mut heap,&mut remove).unwrap();
+        let visits=crate::k::term_image_cache(&data,&keys,&visible,&mut rows,&mut charge,self.byte_limit as u64,
+            u32::try_from(self.entry_limit).unwrap_or(u32::MAX),prune_failed,&mut slots,&mut vec![0;keys.len()],&mut remove).unwrap();
         assert_ne!(visits,u32::MAX);
         #[cfg(test)]
         {self.visited+=visits as usize;}
-        for (key,flag) in keys.iter().zip(remove) {
-            if flag!=0 {self.cached_bytes=self.cached_bytes.saturating_sub(self.by_path.remove(key).unwrap().bytes);}
+        self.cached_bytes=charge[0] as usize;
+        for (key,flag) in names.iter().zip(remove) {
+            if flag!=0 {self.by_path.remove(key);}
         }""")
     path=src/"keys.rs"
     text=path.read_text()
@@ -276,6 +301,13 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         b=text.index(end,a)
         path.write_text(text[:a]+new+text[b:])
 
+    section("grid","    /// Switch the open hyperlink","    /// Fade everything","""
+    fn url_at(&self,id:u32) -> Option<&str> {
+        let span=crate::k::term_grid_url(&self.link_bytes,&self.links,id).unwrap();
+        (span!=0).then(||std::str::from_utf8(&self.link_bytes[(span>>32) as usize..span as u32 as usize]).unwrap())
+    }
+
+""")
     section("grid","if copy_cols > 0 {","\n        }\n    }\n\n    fn clear_split_wide","""
             let base=row*self.cols;
             let action=crate::k::term_grid_blit(&src.continuation[y*src.cols..(y+1)*src.cols],
@@ -285,6 +317,20 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
                 2=>self.cells[base+copy_cols].text=" ".into(),
                 _=>()
             }""")
+    swap("input","use crate::paint::FieldLayout;","")
+    section("input","let len = text.graphemes(true).count();","if self.caret != next {","""
+                let field=self.presented.as_ref().and_then(|p|p.fields.iter().find(|f|f.node==node));
+                let secure=self.companion.nodes.get(&node).is_some_and(|m|m.secure);
+                let result=crate::k::term_input_move(text.as_bytes(),name.as_bytes(),pos as u64,
+                    multiline,secure,field.is_some(),field.map_or(0,|f|f.width as u32),
+                    &mut vec![0;text.len()],&mut vec![0;2*(text.len()+1)]).unwrap();
+                let next=match result>>32 {
+                    0=>result as usize,
+                    1=>return Ok(None),
+                    2=>return Ok(Some(After::Continue)),
+                    _=>unreachable!()
+                };
+                """)
     section("input","let mut value = self.current_field_text(node);","self.field_text.insert(node, value.clone());","""
         let text=self.current_field_text(node);
         let mut dst=vec![0;text.len()+replacement.len()];
@@ -297,12 +343,22 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
         let value=String::from_utf8(dst).unwrap();
         """)
     swap("input","sc.split_ascii_whitespace().any(|tok| tok == chord)","crate::k::term_input_shortcut(sc.as_bytes(),chord.as_bytes()).unwrap()")
+    swap("host","shown_at_frame: HashMap<u32, u64>","shown_at_frame: Vec<crate::k::TermShown>")
+    swap("host","shown_at_frame: HashMap::new()","shown_at_frame: Vec::new()")
     section("host","let shown_set:", "self.presented = Some(painted);","""
-        let (ids,ages):(Vec<_>,Vec<_>)=self.shown_at_frame.iter().map(|(k,v)|(*k,*v)).unzip();
-        let mut slots=vec![0;4*ids.len()];
-        let mut next=vec![0;painted.shown.len()];
-        assert!(crate::k::term_host_commit_presented(frame_no,&ids,&ages,&painted.shown,&mut slots,&mut next).unwrap());
-        self.shown_at_frame=painted.shown.iter().copied().zip(next).collect();
+        let mut next=vec![crate::k::TermShown::default();2*painted.shown.len()];
+        assert!(crate::k::term_host_publish(&self.shown_at_frame,frame_no,&painted.shown,&[],&mut next).unwrap());
+        self.shown_at_frame=next;
+        """)
+    body("host","pub fn is_armed(", """
+        crate::k::term_host_armed(&self.shown_at_frame,node).unwrap()!=0""")
+    swap("reload",".filter_map(|(&nid, &frame)| {",""".filter(|row|row.used!=0).filter_map(|row| {
+                let (nid,frame)=(row.node,row.frame);""")
+    section("reload","self.shown_at_frame.clear();","self.focus = focus_key","""
+        let (nodes,ages):(Vec<_>,Vec<_>)=prev_armed.into_iter().filter_map(|(key,age)|
+            key.resolve(&self.snapshot,&self.companion).map(|node|(node,age))).unzip();
+        self.shown_at_frame.resize(2*nodes.len(),crate::k::TermShown::default());
+        assert!(crate::k::term_host_publish(&[],0,&nodes,&ages,&mut self.shown_at_frame).unwrap());
         """)
     section("host","let max_off = (content_h - ph).max(0.0);\n                    let desired = match block", "if (next - cur)", """
                     let next=crate::k::term_host_scroll(rel_y,th,ph,cur,content_h,block.as_bytes()).unwrap();
@@ -319,15 +375,26 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     """)
     body("reload","fn resolve(", """
         let order:Vec<_>=snapshot.all_reading_order().into_iter().collect();
-        let flags:Vec<_>=order.iter().map(|nid|{
-            let meta=companion.nodes.get(nid);
-            let a=self.id.as_ref().is_some_and(|id|meta.and_then(|m|m.id.as_ref())==Some(id));
-            let b=self.test_id.as_ref().is_some_and(|id|meta.and_then(|m|m.test_id.as_ref())==Some(id));
-            a as u8+2*b as u8
-        }).collect();
-        crate::k::term_reload_resolve(&flags).unwrap().checked_sub(1).map(|i|order[i as usize])""")
+        let mut data=Vec::new();
+        let mut key=|s:Option<&str>|s.map_or(crate::k::TermKey{at:0,size:u32::MAX},|s|crate::term_key(&mut data,s));
+        let mut keys=vec![key(self.id.as_deref()),key(self.test_id.as_deref())];
+        for node in &order {
+            let meta=companion.nodes.get(node);
+            keys.push(key(meta.and_then(|m|m.id.as_deref())));
+            keys.push(key(meta.and_then(|m|m.test_id.as_deref())));
+        }
+        crate::k::term_reload_keys(&data,&keys).unwrap().checked_sub(1).map(|i|order[i as usize])""")
+    with (src/"inline.rs").open("a") as f:
+        f.write(Path("oracle/adapter/history.rs").read_text())
+    swap("inline","printed: HashSet<PrintedKey>,\n    printed_order: VecDeque<PrintedKey>,","printed: History,")
+    swap("inline","printed: HashSet::new(),\n            printed_order: VecDeque::new(),","printed: History::default(),")
+    body("inline","fn record_printed(", "        self.printed.step(1,&key);")
+    section("inline","self.printed\n            .retain(", "self.log = host.log_node();",
+            "self.printed.step(2,&PrintedKey::Node(0));\n        ")
+    path=src/"inline.rs"
+    path.write_text(path.read_text().replace("self.printed_order.clear();",""))
     section("inline","let settled = children","let bottom_of", """
-        let flags:Vec<_>=children.iter().map(|c|c.busy as u8+2*self.printed.contains(&entry_key(c)) as u8).collect();
+        let flags:Vec<_>=children.iter().map(|c|c.busy as u8+2*self.printed.step(0,&entry_key(c)) as u8).collect();
         let p=crate::k::term_inline_prefix(&flags).unwrap();
         let lead=(p>>32) as usize;
         let settled=p as u32 as usize;
@@ -343,39 +410,62 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     swap("inline","let mut through = lead;","")
     swap("inline","through = settled;","")
     swap("vt",r'out.matches("\x1b[6n").count()', 'crate::k::term_vt_queries(out.as_bytes()).unwrap() as usize')
-    section("vt","let new = len.saturating_sub","self.parser.screen_mut().set_scrollback(readable);","""
+    swap("vt","scrolled: Vec<String>,","scrolled: Vec<u32>, history: Vec<u8>,")
+    swap("vt","scrolled: Vec::new(),","scrolled: Vec::new(), history: Vec::new(),")
+    with (src/"vt.rs").open("a") as f:
+        f.write(Path("oracle/adapter/scroll.rs").read_text())
+    section("vt","let new = len.saturating_sub","self.parser.screen_mut().set_scrollback(0);","""
         let span=crate::k::term_vt_collect(u32::try_from(self.seen).unwrap(),u32::try_from(len).unwrap(),rows.get().into()).unwrap();
         let readable=span as u32 as usize;
-        let missed=span>>32;
-        if span!=0 {
-            if missed>0 {
-                self.scrolled.push(format!("[{missed} rows scrolled past unread]"));
+        let missed=(span>>32) as u32;
+        if missed>0 {append_row(&mut self.history,&mut self.scrolled,"",missed);}
+        if readable>0 {
+            self.parser.screen_mut().set_scrollback(readable);
+            for line in self.parser.screen().rows(0,cols.get()).take(readable) {
+                append_row(&mut self.history,&mut self.scrolled,&line,0);
             }
-            """)
-    body("term/unix","fn parse_osc11_dark(", """
-        let mut span=[0;2];
-        let status=crate::k::term_unix_osc11(buf,&mut span).unwrap();
-        (status!=0).then_some((status==1,span[0] as usize,span[1] as usize))""",0)
-    section("handlers","let m = method.to_ascii_uppercase();","Reply::Response {","""
+        }
+        """)
+    body("vt","pub fn text_since(", """
+        let (_,cols)=self.parser.screen().size();
+        let mut bytes=vec![0;self.history.len()];
+        let n=crate::k::term_vt_since(&self.history,&self.scrolled,from as u64,&mut bytes).unwrap();
+        bytes.truncate(n as usize);
+        let mut ends=vec![n];
+        for line in self.parser.screen().rows(0,cols.get()) {
+            append_row(&mut bytes,&mut ends,&line,0);
+        }
+        String::from_utf8(bytes).unwrap()""")
+    section("term/unix","if let Some((dark, start, end)) = parse_osc11_dark(&buf)", "\n                }\n            },", """
+                    let reply=crate::k::term_unix_reply(&mut buf).unwrap();
+                    if reply!=0 {
+                        buf.truncate(reply as u32 as usize);
+                        return (reply>>32==1,buf);
+                    }""")
+    section("handlers","let m = method.to_ascii_uppercase();","\n    }\n}","""
         let mut data=Vec::new();
         let mut ends=Vec::new();
-        for (verb,path,_,_) in &self.routes {
+        let mut bodies=Vec::new();
+        let mut entries=Vec::new();
+        for (verb,path,status,body) in &self.routes {
             data.extend_from_slice(verb.as_bytes());
             ends.push(data.len().try_into().unwrap());
             data.extend_from_slice(path.as_bytes());
             ends.push(data.len().try_into().unwrap());
+            let span=crate::term_key(&mut bodies,body);
+            entries.push(crate::k::TermResponse{status:(*status).into(),at:span.at,size:span.size});
         }
-        let index=crate::k::term_handlers_find(method.as_bytes(),url.as_bytes(),&data,&ends).unwrap();
-        if index!=0 {
-            let (_,_,status,resp)=&self.routes[(index-1) as usize];
-            """)
+        let mut body=vec![0;bodies.len()+method.len()+url.len()+40];
+        let result=crate::k::term_handlers_reply(method.as_bytes(),url.as_bytes(),&data,&ends,&bodies,&entries,&mut body).unwrap();
+        assert_ne!(result,u64::MAX);
+        body.truncate(result as u32 as usize);
+        let headers=if result>>48!=0 {vec![(handler_text(4,"",""),handler_text(5,"",""))]} else {Vec::new()};
+        Reply::Response{status:(result>>32) as u16,headers,body}""")
     with (src/"handlers.rs").open("a") as f:
         f.write(Path("oracle/adapter/handlers.rs").read_text())
     swap("handlers",'method.to_ascii_uppercase(),','handler_text(0,method,""),')
     swap("handlers",'format!("unhandled call \x60{source}\x60")','handler_text(1,"",source)')
     swap("handlers",'format!("no HTTP executor configured for {url}")','handler_text(2,"",url)')
-    swap("handlers",'("content-type".into(), "application/json".into())','(handler_text(4,"",""),handler_text(5,"",""))')
-    section("handlers",'body: format!("{{','\n            }','body: handler_text(3,method,url).into_bytes(),')
     body("ibex","pub fn call(",Path("oracle/adapter/ibex.rs").read_text())
     swap("ibex",'format!("init ibex3: {e}")','ibex_message(true,&e.to_string())')
     with (src/"ibex.rs").open("a") as f:
@@ -447,6 +537,7 @@ fn ibex_message(init:bool,error:&str)->String {
         let mut dst=vec![0;decoded.png.len().div_ceil(3)*4+128+decoded.png.len().div_ceil(3072)*12];
         let n=crate::k::term_image_write(self as u32+1,&decoded.png,cols as u64,rows as u64,&mut dst).unwrap();
         out.push_str(std::str::from_utf8(&dst[..n as usize]).unwrap());""")
+    body("raster","fn blit_cells_raw(",Path("oracle/adapter/blit.inc").read_text(),0)
     body("raster","fn fit_rect(", """
         let mut dst=[0;4];
         let mut src=[0.0;4];
@@ -469,25 +560,14 @@ fn ibex_message(init:bool,error:&str)->String {
     with (src/"grid.rs").open("a") as f:
         for module in ("pack","grid"):
             f.write("\n"+Path("oracle/adapter/"+module+".rs").read_text())
+    swap("paint","stops: Vec<((i32, i32), usize)>,","stops: Vec<i32>, count: usize,")
     body("paint","pub(crate) fn caret_at(", """
-        let stops:Vec<_>=self.stops.iter().flat_map(|&((r,c),_)|[r,c]).collect();
-        let n=crate::k::term_paint_caret(&stops,row,col).unwrap();
-        n.checked_sub(1).map_or(0,|i|self.stops[i as usize].1)""")
-    body("paint","pub(crate) fn new(value:", """
-        let clusters:Vec<_>=value.grapheme_indices(true).collect();
-        let ends:Vec<_>=clusters.iter().map(|(at,s)|(at+s.len()).try_into().unwrap()).collect();
-        let widths:Vec<_>=clusters.iter().map(|(_,s)|u8::try_from(cluster_cols(s)).unwrap()).collect();
-        let mut cells=vec![0;4*(ends.len()+1)];
-        assert!(crate::k::term_paint_field(value.as_bytes(),&ends,&widths,u32::try_from(width).unwrap_or(u32::MAX),
-            multiline,secure,&mut cells).unwrap());
-        Self(cells.chunks_exact(4).enumerate().map(|(i,c)| FieldCell{
-            at:(c[0] as usize,c[1] as usize),
-            width:c[2] as usize,
-            glyph:match c[3] {0=>clusters[i].1,1=>"•",2=>"",3=>" ",_=>unreachable!()}
-        }).collect())""")
-    body("paint","pub(crate) fn vertical(", """
-        let stops:Vec<_>=self.0.iter().flat_map(|s|[i32::try_from(s.at.0).unwrap(),i32::try_from(s.at.1).unwrap()]).collect();
-        crate::k::term_paint_vertical(&stops,pos.try_into().unwrap(),up).unwrap() as usize""")
+        let n=crate::k::term_paint_caret(&self.stops[..2*self.count],row,col).unwrap();
+        if n==0 {0} else {self.stops[self.stops.len()-n as usize] as usize}""")
+    section("paint","struct FieldCell", "#[allow(clippy::too_many_arguments)]",
+            "")
+    section("paint","let width = rect.w.max(1) as usize;\n    let FieldLayout", "\n}\n\n#[cfg(test)]",
+            Path("oracle/adapter/field_draw.inc").read_text())
     swap("term/unix","    let readable = PollFlags::IN | PollFlags::HUP | PollFlags::ERR;","")
     section("term/unix","let stdin_ready = fds[0]", "\n        }\n        Ok(_) => Ok(Some", """
             let flags=|i:usize|fds[i].revents().bits() as u32;
@@ -553,7 +633,6 @@ fn ibex_message(init:bool,error:&str)->String {
             self.collect();
             start=end;
         }""")
-    swap("vt","out.push_str(line.trim_end());","out.push_str(&line[..crate::k::term_vt_trim(line.as_bytes()).unwrap() as usize]);")
     section("term/unix","let cols = ws.map_or(80", "\n    }\n}", """
         let (c,r,x,y)=ws.map_or((0,0,0,0),|w|(w.ws_col,w.ws_row,w.ws_xpixel,w.ws_ypixel));
         let mut d=[0;4];

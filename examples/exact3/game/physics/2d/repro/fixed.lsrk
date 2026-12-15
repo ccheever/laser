@@ -1,0 +1,18 @@
+// One open ordinal and space for its live and pending cell.
+// exact.physics.velocity_2d has three f32s and two u16s.
+pub fn test_saved_velocity() -> bool:
+	facets fuel
+	var world: FixedArray[u32,40]=fixed_new()
+	world[2]=1
+	world[3]=1
+	var cells: FixedArray[u32,7]=fixed_new()
+	var saved: FixedArray[u64,3]=fixed_new()
+	let id: u64=8414474828052938687
+	saved[0]=id
+	let bytes=b"0123456789abcdef"
+	let engine=gc_fixed_stage(edit store: world.as_mut_slice(), edit cells: cells.as_mut_slice(), saved: saved.as_slice(), widths: b"\x10", column: id, k: 0, bytes:)
+	// Let a game writer reach the separate size check.
+	saved[2]=1
+	let velocity=gc_fixed_stage(edit store: world.as_mut_slice(), edit cells: cells.as_mut_slice(), saved: saved.as_slice(), widths: b"\x10", column: id, k: 0, bytes:)
+	let control=gc_fixed_stage(edit store: world.as_mut_slice(), edit cells: cells.as_mut_slice(), saved: saved.as_slice(), widths: b"\x08", column: id, k: 0, bytes: bytes.take(8))
+	return engine.status==GC_STAGE_COLUMN and velocity.status==GC_STAGE_SHAPE and control.status==GC_STAGE_OK

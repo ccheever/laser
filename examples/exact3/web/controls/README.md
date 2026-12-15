@@ -70,9 +70,12 @@ from the plan and accepts no precomputed evaluation results.
 ## Calling conventions
 
 Join the 16 top-level K files lexically, beside types.lsrk and the
-unchanged text and JSON modules in vendor/base/006. Column numbers and
-indices start at zero. Cross-table references in the admission buffer
-instead name absolute rows, starting at one. Zero means absent.
+unchanged text and JSON modules in vendor/base/006. The check compares
+each of those files with both snapshot 006 and the newest snapshot.
+The evaluator also checks each base dependency against the newest
+snapshot. Column numbers and indices start at zero. Cross-table
+references in the admission buffer name absolute rows, starting at one.
+Zero means absent.
 
 * `admit` takes an immutable u32 buffer, equally long mutable scratch
   and room for six result words plus three per node. Every input row is
@@ -168,7 +171,7 @@ are recorded separately. The group remains experimental.
 
 The 1,740 production K lines exclude vendor files. Under oracle, adapter/
 contains 864 Rust and 70 Python lines. The harvesting and adapter paths
-share 288 Rust lines in plan.rs and inputs.rs. The remaining 2,996 top-level
+share 288 Rust lines in plan.rs and inputs.rs. The remaining 3,000 top-level
 Rust, Python, JavaScript, shell and private K test lines are harness code. No
 generated binding, test double, vector, dependency or harness contributes
 to the six source-file counts.
@@ -178,9 +181,9 @@ directory and run `python3 -B oracle/joined.py` from here. The default
 checks embed, events and controls. Four lowered event rows also exercise
 eight listener outcomes across ordinary and text fields. Append `all`
 for every landed web group or `available` for the roster that excludes
-the lead's held groups. Both broader attempts currently stop on conflicting
-motion declarations. To reproduce the separate 38-group diagnostic at
-7ed7c602a use `python3 -B oracle/joined.py available --without-css`.
-See NOTES.md for the CSS dependency and both failed larger runs. The dependent suite writes two
-JSON reports to target/ under the checkout. The runner prepares that
-directory in each disposable copy.
+the lead's held groups. At 549c1a092f both broader builds fail to
+resolve an images import. See NOTES.md for the exact dependency.
+The separate 38-group diagnostic at 7ed7c602a used
+`python3 -B oracle/joined.py available --without-css` with the older
+hold list. The dependent suite writes two JSON reports to target/
+under the checkout. The runner prepares that directory in each copy.

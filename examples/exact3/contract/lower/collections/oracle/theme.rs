@@ -90,5 +90,13 @@ fn main() {
         );
         dimensions += 1;
     }
+    // Exercise both input positions with each special bit pattern.
+    for value in [0.0, -0.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN,
+                  f64::from_bits(1), f64::from_bits(0x8000000000000001)] {
+        let want = Ok(1 << 32 | u64::from(calc::narrow(value).to_bits()));
+        assert_eq!(k::cl_col_normalize(false, 2, 1, 0, value.to_bits()), want);
+        assert_eq!(k::cl_col_normalize(false, 1, 2, value.to_bits(), 0), want);
+        dimensions += 2;
+    }
     println!("seed={SEED:x} theme={theme_cases} alias={alias_cases} normalize={dimensions}");
 }

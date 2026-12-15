@@ -21,7 +21,11 @@ for (const line of vectors) {
     pos = start+8
     const a = slice(input), d = slice(Buffer.alloc(n,0xaa))
     data.setBigInt64(start,-999n,true)
-    assert.equal(w["laser_cli_"+({leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+    if(kind==="text_leaf"){
+      assert.equal(textStatus(a,d,input.length-48,input.length-48),0)
+    }else{
+      assert.equal(w["laser_cli_"+({catalog:"bake_catalog",fragments:"layout_fragments",members:"tree_members",memo:"bake_memo",leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+    }
     assert.equal(Number(data.getBigInt64(start,true)),n===expected.length?n:-1)
     if (n===expected.length) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,n),expected)
   }
@@ -466,4 +470,127 @@ for(const node of [2,10]){
 const large=Buffer.from(press)
 large.writeFloatLE(2**25,0)
 answer("lint_at",large,Buffer.from(zero.toString().replace("390×","33554432×")))
+// The resource table accepts arbitrary UTF-8 names, including empty.
+const catHeader=(op,n)=>Buffer.concat([Buffer.of(op),words(n)])
+const rawCatalog=Buffer.concat([catHeader(0,1),Buffer.of(1,1,1,1),words(1),Buffer.of(97)])
+const packedCatalog=Buffer.concat([words(1),Buffer.of(15),words(1),Buffer.of(97)])
+const queryCatalog=Buffer.concat([catHeader(2,1),words(1),Buffer.of(97),packedCatalog.subarray(4)])
+answer("bake_catalog",rawCatalog,packedCatalog)
+answer("bake_catalog",queryCatalog,Buffer.of(0,0,0,0,1,1,1))
+answer("bake_catalog",Buffer.concat([catHeader(0,1),words(0,0)]),Buffer.concat([words(1),Buffer.alloc(5)]))
+for(const b of [rawCatalog,queryCatalog]){
+  for(let n=0;n<b.length;n++) malformed("bake_catalog",b.subarray(0,n))
+  malformed("bake_catalog",Buffer.concat([b,Buffer.of(0)]))
+  for(const off of b===rawCatalog?[0,5,6,7,8,9,13]:[0,5,9,10,11,15]){
+    const invalid=Buffer.from(b)
+    invalid[off]=255
+    malformed("bake_catalog",invalid)
+  }
+}
+malformed("bake_catalog",Buffer.concat([catHeader(1,1),Buffer.of(16),words(0)]))
+malformed("bake_catalog",catHeader(4,0))
+for(let i=5;i<=8;i++){
+  const invalid=Buffer.from(rawCatalog)
+  invalid[i]=2
+  malformed("bake_catalog",invalid)
+}
+malformed("bake_preorder_ids",words(2,0,0,0,0,3,0,0,3))
+malformed("bake_preorder_ids",words(1,0,0,0,0,0))
+if(process.argv[3]==="audit"){
+  assert.equal(w.laser_cli_audit_index(start),0)
+  assert.equal(data.getUint32(start,true),1)
+}
+resultCode("bake_catalog",Buffer.concat([catHeader(2,0),words(0)]),0)
+malformed("bake_catalog",Buffer.concat([catHeader(2,0),Buffer.alloc(3)]))
+const fragment=words(1,2,3,4,2,3,0,0,64,128,0)
+for(let i=0;i<fragment.length;i++) malformed("layout_fragments",fragment.subarray(0,i))
+answer("layout_fragments",fragment,words(4,0,0,0x3f800000,0x40000000))
+const fragmentRow=fragment.subarray(16)
+malformed("layout_fragments",Buffer.concat([fragment,fragmentRow]))
+malformed("layout_fragments",Buffer.concat([words(2,2,3,4,2,3,5),fragmentRow]))
+for(const n of [1,0xffffffff]){
+  const missing=Buffer.from(fragment)
+  missing.writeUInt32LE(n,40)
+  malformed("layout_fragments",missing)
+}
+const memberRows=[0,5,0,4,0,6,3,7,1,6,2,9]
+const members=(op,parent,arm)=>words(op,parent,arm,1,3,8,...memberRows,6,17,5,19,6,25)
+for(let i=0;i<20;i++) malformed("tree_members",Buffer.alloc(i))
+answer("tree_members",members(0,0,6),words(3,7))
+answer("tree_members",members(1,0,6),words(17,25))
+answer("tree_members",members(2,0,6),words(8))
+resultCode("tree_members",members(2,1,6),0)
+resultCode("tree_members",members(0,0,7),0)
+malformed("tree_members",members(3,0,6))
+malformed("tree_members",members(1,0,6).subarray(0,-1))
+malformed("tree_members",words(0,0,0,1,0))
+malformed("tree_members",words(0,0,0,0,1))
+malformed("tree_members",words(0,0,0,0,1,0,0,4,0))
+resultCode("tree_members",words(0,0,0,0,0),0)
+answer("tree_members",words(0,0,0,0,1,0,0,3,0),words(3,0))
+// Reuse one backing across calls, as the live evaluator does.
+function memoRequest(count,op,id){
+  return Buffer.concat([words(count),Buffer.of(op),words(id)])
+}
+function memoStep(state,op,id,wanted){
+  pos=start+8
+  const a=slice(memoRequest(2,op,id)),d=slice(state)
+  assert.equal(w.laser_cli_bake_memo(a,d,start),0)
+  assert.equal(Number(data.getBigInt64(start,true)),wanted===null?-2:16)
+  const next=Buffer.from(new Uint8Array(w.memory.buffer,d+8,16))
+  if(wanted!==null) assert.deepEqual(next,wanted)
+  return next
+}
+const none=0xffffffff
+const blank=words(none,0,none,none)
+const oneMemo=words(0,1,none,0)
+const twoMemo=words(1,2,1,0)
+let memo=memoStep(Buffer.alloc(16,123),0,0,blank)
+memo=memoStep(memo,2,1,oneMemo)
+memo=memoStep(memo,1,1,oneMemo)
+memo=memoStep(memo,3,1,words(none,1,none,0))
+memo=memoStep(memo,2,0,twoMemo)
+memo=memoStep(memo,2,0,twoMemo)
+memo=memoStep(memo,1,1,words(0,2,1,0))
+memo=memoStep(memo,0,0,blank)
+memoStep(memo,4,0,null)
+memoStep(memo,2,2,null)
+memoStep(words(none,3,none,none),1,0,null)
+memoStep(words(none,2,none,none),2,0,null)
+memoStep(words(none,1,1,none),1,0,null)
+const reset=memoRequest(0,0,0)
+for(let i=0;i<reset.length;i++) malformed("bake_memo",reset.subarray(0,i))
+malformed("bake_memo",Buffer.concat([reset,Buffer.of(1)]))
+answer("bake_memo",reset,words(none,0))
+resultCode("bake_memo",memoRequest(1073741821,0,0),-1)
+resultCode("bake_memo",memoRequest(1073741822,0,0),-3)
+
+function textStatus(a,d,bytes,count) {
+  const marks=slice(Buffer.alloc(bytes,0xab))
+  const glyphs=slice(Buffer.alloc(4*count,0xab))
+  data.setUint32(glyphs+4,count,true)
+  return w.laser_cli_layout_text(a,d,marks,glyphs,start)
+}
+function checkText(input,bytes,count,want) {
+  pos=start+8
+  const a=slice(input),d=slice(Buffer.alloc(44))
+  assert.equal(textStatus(a,d,bytes,count),0)
+  assert.equal(Number(data.getBigInt64(start,true)),want)
+}
+const textHeader=Buffer.alloc(48)
+for(let i=0;i<48;i++) checkText(textHeader.subarray(0,i),0,0,-2)
+for (const [at,value] of [[0,16],[16,3]]){
+  const b=Buffer.from(textHeader)
+  b.writeUInt32LE(value,at)
+  checkText(b,0,0,-2)
+}
+const lastText=Buffer.from(textHeader)
+lastText.writeUInt32LE(15,0)
+lastText.writeUInt32LE(2,16)
+checkText(lastText,0,0,44)
+checkText(Buffer.concat([lastText,Buffer.of(255)]),1,1,-2)
+const oneText=Buffer.concat([textHeader,Buffer.of(65)])
+checkText(oneText,0,1,-1)
+checkText(oneText,1,0,-1)
+checkText(oneText,1,1,44)
 treeOverflow()

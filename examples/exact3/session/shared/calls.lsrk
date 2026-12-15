@@ -1,0 +1,30 @@
+// Stable ordinals align with the existing ordered call index.
+// These ranges identify attributes inside the borrowed compiler tree.
+pub record SesCallSite:
+	file: u32
+	line: u32
+	col: u32
+	span: u32
+	first: u32
+	count: u32
+
+pub fn ses_call_save(edit sites: Arena[SesCallSite], file, line, col, span, first, count, limit: u32) -> bool:
+	requires file>0 and span>0
+	if first>limit or count>limit-first: return false
+	return sites.push(SesCallSite(file:,line:,col:,span:,first:,count:))
+
+pub fn ses_call_key(edit sites: Arena[SesCallSite], slot: u32, edit key: Slice[u32]) -> bool:
+	requires key.len>=3
+	if slot>=sites.len: return false
+	let site=sites[slot]
+	key[0]=site.file-1
+	key[1]=site.line
+	key[2]=site.col
+	return true
+
+pub fn ses_call_attribute(edit sites: Arena[SesCallSite], ticket, index: u32) -> u64:
+	requires ticket!=0
+	if ticket>sites.len: return 0
+	let site=sites[ticket-1]
+	if index>=site.count: return 0
+	return (as_u64(site.span)<<32)|as_u64(site.first+index)

@@ -1,0 +1,52 @@
+// The real job creates the scene cursor. An independent root reference
+// belongs to the answer before the diff takes its own two holds.
+fn la_shared_diff_drive(edit owner: LaDiffOwner, edit slots: Slice[u32], edit fifo: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<2:
+		let effect=la_diff_effect(owner)
+		if effect==0: return true
+		let id=as_u32(effect)
+		if (effect>>32)<3:
+			if not la_fragment_arena_retain(edit slots:, id:): return false
+		else:
+			if not la_fragment_arena_release(edit slots:, edit fifo:, id:): return false
+		if not la_diff_ack(edit owner:, effect:): return false
+	return la_diff_effect(owner)==0
+
+pub fn test_la_shared_receipt() -> bool:
+	var slots: FixedArray[u32, 14]=fixed_new()
+	var fifo: FixedArray[u64, 3]=fixed_new()
+	var s: FixedArray[u64, 25]=fixed_new()
+	var store: Arena[u64]=arena_new(0)
+	if not la_diff_reserve(edit store:): return false
+	var job=la_layout_job_new(session: 101, generation: 1, tree: 2, arena: 3)
+	let base=la_graph_allocate(edit slots: slots.as_mut_slice())
+	let root=la_graph_allocate(edit slots: slots.as_mut_slice())
+	job.accepted=LaOptionalId(present: true, id: base)
+	if base!=0 or root!=1: return false
+	for i in 0..<2:
+		var id=root
+		if i==1: id=base
+		let j=la_job_begin_diff(job:, root: id)
+		var owner=la_diff_new(session: job.session, job: job.serial, arena: job.arena, base: j.base, root: j.root)
+		if not la_shared_diff_drive(edit owner:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return false
+		if slots[7]!=2+i or slots[12]!=2-i: return false
+		let key=la_diff_begin(edit owner:, session: job.session, job: job.serial, arena: job.arena, store:, edit image: s.as_mut_slice())
+		if key==0: return false
+		let ready=la_scene_job_read(s.as_slice())
+		if not ready.initial or ready.base!=j.base or ready.root!=j.root: return false
+		s[9]=3
+		s[4]=7
+		if i==0:
+			if la_scene_job(edit s: s.as_mut_slice(), cmd: 1, base: 93, root: 0)!=3: return false
+		if not la_diff_save(edit owner:, ticket: key, edit store:, image: s.as_slice()): return false
+		if la_diff_begin(edit owner:, session: job.session, job: job.serial, arena: job.arena, store:, edit image: s.as_mut_slice())==0: return false
+		if i==0:
+			let _=la_scene_job(edit s: s.as_mut_slice(), cmd: 2, base: 0, root: 0)
+			if s[14]!=93 or s[3]!=1: return false
+		let chunks=la_scene_job(edit s: s.as_mut_slice(), cmd: 3, base: 0, root: 0)
+		if chunks!=3*i or s[17]!=as_u64(7*i): return false
+		if not la_diff_close(edit owner:): return false
+		if not la_shared_diff_drive(edit owner:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return false
+		if slots[7]!=1 or slots[12]!=1 or fifo[0]!=0 or owner.phase!=6: return false
+	return true

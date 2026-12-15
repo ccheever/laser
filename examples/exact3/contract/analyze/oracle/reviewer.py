@@ -23,3 +23,6 @@ faults.extend([
     ('if ca_is(x:, a: src, s: b"exactTime"): w[12]=w[12]|8',
      'if ca_is(x:, a: src, s: b"exactTime"): w[12]=w[12]|0'),
 ])
+
+# A lost field lookup must be visible in handler advice.
+faults.append(('tag: CA_FIELD, key: node', 'tag: CA_FIELD, key: shape'))

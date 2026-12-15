@@ -4,3 +4,40 @@ lead/census.lsrk	137	cmp<0	cmp<=0	The equal key branch has already returned afte
 lead/mirror.lsrk	108	size!=0	true	For a zero length span the loop copies bytes to themselves and shifts offsets and the used count by zero.
 lead/mirror.lsrk	285	kept<i	true	The stable compactor maintains kept<=i. On equality the extra eight writes copy the row to itself.
 lead/mirror.lsrk	61	c.error!=0	false	Same error, detail and position in Wasm because the cursor freezes on the first failure. The mutant scans the remaining count. The maximum-length truncation test rejected it under laser test (86 passed, 1 failed).
+shared/strings.lsrk	12	and	or	Both parts of this precondition already hold for every legal call. The weaker check changes only out-of-contract arguments.
+shared/strings.lsrk	26	<	<=	At exhaustion the extra iteration reads the sentinel from dt_strings_next and exits before consuming data or changing the answer.
+shared/strings.lsrk	34	4	3	Both private callers have checked the four-byte reservation. No accepted call relies on the smaller bound.
+shared/strings.lsrk	50	and	or	Both parts of this precondition already hold for every legal call. The weaker check changes only out-of-contract arguments.
+shared/strings.lsrk	57	and	or	Both parts of this precondition already hold for every legal call. The weaker check changes only out-of-contract arguments.
+generate/reads.lsrk	6	<	<=	At exhaustion the extra iteration reads the sentinel from dt_strings_next and exits before consuming data or changing the answer.
+generate/reads.lsrk	18	and	or	Both parts of this precondition already hold for every legal call. The weaker check changes only out-of-contract arguments.
+generate/reads.lsrk	19	and	or	Both parts of this precondition already hold for every legal call. The weaker check changes only out-of-contract arguments.
+generate/reads.lsrk	56	0xfffffffe	0xfffffffd	The nested list always begins immediately after the final empty length prefix. Its writes start after the prefix and cannot change it. The checked close cannot fail here.
+generate/reads.lsrk	56	0xfffffffe	0xffffffff	The nested list always begins immediately after the final empty length prefix. Its writes start after the prefix and cannot change it. The checked close cannot fail here.
+generate/reads.lsrk	80	<	<=	At exhaustion the extra iteration reads the sentinel from dt_strings_next and exits before consuming data or changing the answer.
+shared/cases.lsrk	29	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/cases.lsrk	81	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/cases.lsrk	102	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/cases.lsrk	124	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/generator.lsrk	120	false	true	The cursor starts below len. Each continue moves to a strictly smaller child, and every other path returns inside the loop. The final return is unreachable.
+shared/generator.lsrk	145	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/generator.lsrk	222	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/oracles.lsrk	81	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/oracles.lsrk	102	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/ordered.lsrk	12	and	or	Both parts of this precondition already hold for every legal call. The weaker check changes only out-of-contract arguments.
+shared/ordered.lsrk	24	and	or	Both parts of this precondition already hold for every legal call. The weaker check changes only out-of-contract arguments.
+shared/ordered.lsrk	38	<	<=	The branch compares strictly different bytes, so equality cannot affect this result.
+shared/ordered.lsrk	39	<	<=	Only equal prefixes reach this return. The caller has already returned for equal strings, so the lengths differ.
+shared/ordered.lsrk	42	and	or	Both parts of this precondition already hold for every legal call. The weaker check changes only out-of-contract arguments.
+shared/outcomes.lsrk	20	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/outcomes.lsrk	42	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/outcomes_gate.lsrk	24	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/receipts.lsrk	82	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/receipts.lsrk	180	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/receipts.lsrk	206	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/runner.lsrk	95	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/semantic_rows.lsrk	27	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/validation_rows.lsrk	160	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/visitors.lsrk	58	and	or	Both parts of this precondition already hold for every legal call. The weaker check changes only out-of-contract arguments.
+shared/walk_rows.lsrk	24	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+shared/walk_rows.lsrk	102	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.

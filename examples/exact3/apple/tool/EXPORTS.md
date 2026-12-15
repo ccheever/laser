@@ -1,0 +1,124 @@
+# Stable Apple tool K interfaces
+
+Vendor the definitions byte for byte. Stage the files as siblings when
+compiling separate modules. The joined build resolves the same declarations
+once. The existing 97 public records and 646 fields in `types.lsrk` remain
+frozen. Their names, owners and public Rust equivalents are indexed in
+[README.md](README.md) and [PLAN.md](PLAN.md). New layouts get new names.
+
+## Catalogue stores
+
+| Source | Public name | Contract |
+| --- | --- | --- |
+| types.lsrk | AtStore | Job-local root path handle, u64 byte budget and 0 or 1 disabled flag |
+| shared/store_rows.lsrk | AtStoreTicket | u32 slot and u32 root. Slot 4294967295 denotes allocation failure |
+| shared/store_rows.lsrk | at_store_row | Construct an enabled store with an interned root and the caller's budget |
+| shared/store_rows.lsrk | at_store_find | Look up a root in a borrowed Arena[AtStore]. A miss returns 4294967295 |
+| shared/store_rows.lsrk | at_store_insert | Edit the arena. A duplicate returns the original ticket without changing the row |
+| shared/store_rows.lsrk | at_store_try_disable | Edit a single store. Only the first disable returns true |
+| shared/store_rows.lsrk | at_store_disable_ticket | Check both slot and root before editing a store. Stale and disabled tickets return false |
+
+Root 4294967295 is reserved. Hold a ticket only for the lifetime of its
+owning job. Retain the arena and the referenced path handles until its
+last publication releases its lock. Distinct jobs may hold different budgets
+for the same physical path. The adapter serializes access to a single row,
+and releases that guard before running an effect.
+
+The root check runs `shared/store_tests.lsrk` against the separate modules
+on native and wasm32. The tests and evidence files are private to the check.
+
+## Recipe arguments
+
+Stage `shared/recipe_rows.lsrk` beside the frozen AtSpan declaration.
+The owning job retains the three arenas for the full batch. All indices
+are u32 and all lengths count bytes.
+
+| Name | Contract |
+| --- | --- |
+| AtRecipeRange | start and count address the argument spans of one command |
+| at_recipe_append | Append into Arena[AtRecipeRange], Arena[AtSpan] and Arena[u8]. Input cuts include zero and the final byte count. Reject invalid cuts before editing. Discard the batch on allocation failure |
+| at_recipe_word | Return the span at a valid local argument index |
+| at_recipe_find | Return the following argument index for the first matching pair. Return 4294967295 when no pair matches |
+
+The first-pair search includes arguments after the option separator.
+The configuration search remains separate. Cases in oracle/batch_probe.py
+compare the bytes, spans and three flag indices against the 40 archived
+Rust argument vectors.
+
+## Ordered recipe sets
+
+Stage `shared/recipe_set.lsrk`, `shared/recipe_rows.lsrk` and `types.lsrk`
+as siblings. Retain the argument byte arena for the lifetime of both sets.
+
+| Name | Contract |
+| --- | --- |
+| AtRecipeMember | The AtSpan of a name and the u32 index of its first recipe |
+| at_recipe_lower_bound | Return the insertion index in unsigned byte order |
+| at_recipe_set_put | Insert a span into an ordered arena. Equal names keep their first recipe |
+| at_recipe_sets | Fill empty package and target arenas. Return 0 on success, 1 for a missing package, 2 for a missing target, 3 on allocation failure |
+
+The caller discards both unpublished arenas on any failure. The collector
+finishes the entire package pass before checking targets.
+
+## Catalogue inputs
+
+Use `shared/input_rows.lsrk` with the unchanged AtInputs and AtSettings
+definitions. at_inputs_new starts with the settings hash, bypass and
+wrapper plus the discovery job's collection handles. at_inputs_refuse
+preserves the first reason. at_inputs_bypassed tests its presence.
+at_inputs_resolved records the computed digest and host directory.
+at_inputs_publish appends an early bypass or a resolved row to
+Arena[AtInputs]. at_inputs_get returns a valid row by index. Optional
+absence uses 4294967295.
+
+## Recipe read callback
+
+Stage `shared/recipe_read.lsrk` with AtRequest and AtCompletion. AtRecipeRead
+holds the pending request, policy, outcome, errno and returned byte loan.
+at_recipe_read_begin selects the watch or read operation. Pass the exact
+generation, sequence, operation and path handle to at_recipe_read_complete.
+A false return rejects the completion without editing the request. Outcome
+0 is pending, 1 publishes the byte loan, 2 records tracked-source absence,
+and 3 propagates failure. The private policy dispatch selects a named K
+predicate for required or optional reads.
+
+## File observations
+
+Use `shared/snapshot_rows.lsrk` and the frozen AtSnapshot. AtWatchedInput
+contains path and immutable state IDs. at_snapshot_new creates the descriptor,
+and at_snapshot_listing attaches a listing. at_snapshot_find returns the
+slot for an interned path or 4294967295. at_snapshot_watch keeps the first
+observation even when the state ID is 4294967295, meaning absent.
+at_snapshot_present filters valid slots. at_snapshot_first_change takes
+valid observation slots in caller order and equal-length current state IDs.
+It compares interned IDs and returns the first changed path or 4294967295.
+
+## Publication lifetime
+
+Use `shared/publication.lsrk` with the frozen AtCataloguePublication and
+AtStore. at_publication_new creates a row with no builder. File slot zero
+is valid. Only 4294967295 denotes absence. at_publication_attach refuses a
+second loan. at_publication_ready checks the store identity, stripe loan
+and disable bit. at_publication_release consumes the loan exactly once.
+
+## Restore callback
+
+`shared/restore.lsrk` exposes AtStoreRestore, at_restore_begin and
+at_restore_advance. Begin with the publication readiness bit and a
+builder and destination handle. The action selects a locked read (1),
+builder (2), transfer (3) or disable (4). Echo the outstanding action
+after validating the outer completion. A false return rejects a stale
+or malformed reply. Terminal outcomes 1 through 4 denote hit, built,
+builder failure and transfer failure respectively.
+
+## Temporary directory cleanup
+
+Use AtBuilding and `shared/building.lsrk`. at_building_new arms a pending
+path. at_building_find locates a live guard in Arena[AtBuilding].
+at_building_release returns the original path exactly once, then
+4294967295. Cleanup ignores its own failure and preserves the primary
+result, including after a successful rename.
+
+### File lock
+
+`shared/lock.lsrk` publishes `AtStoreLock(path, file, held)` and `at_lock_new`, `at_lock_opened`, `at_lock_acquired`, `at_lock_take`, `at_lock_find`. The missing file is `u32::MAX`. Opened files stay with the host until K requests close or ownership transfer. Taking the slot twice yields the missing value on the second call.

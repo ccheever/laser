@@ -583,7 +583,20 @@ fn survivors() {
     let target=auth(CALLBACK,Some("alice"),None);
     t.get(&target.replacen('?',"?&",1).replacen('&',"&&&",2));
     t.get(&format!("{target}&"));
-    t.end();    // Only POST /oauth/token reaches the token grant.
+    t.end();    // Scheme characters, userinfo on a native scheme and a bad first hex digit.
+    let mut t=Trace::new(68, Default::default(),0);
+    for uri in ["http://127.0.0.1%z1/", "http://127.0.0.%z1/", "no_tes:/cb", "n!x:/cb", "notes://u@h/cb",
+        "notes://:p@h/cb", "notes://u:@h/cb", "notes://:@h/cb"] {
+        t.authorize(uri,Some("alice"));
+    }
+    t.end();
+    let native=IdpConfig { allowed_callback_schemes: vec!["no_tes".into(), "a-b.c+d".into()], ..Default::default() };
+    let mut t=Trace::new(69, native,0);
+    for uri in ["no_tes:/cb", "a-b.c+d:/cb", "A-B.C+D:/cb"] {
+        t.authorize(uri,Some("alice"));
+    }
+    t.end();
+    // Only POST /oauth/token reaches the token grant.
     let mut t=Trace::new(67, Default::default(),0);
     t.step("POST","/other",Some("grant_type=refresh_token"),"");
     t.step("GET","/oauth/token",None,"");

@@ -1,0 +1,97 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/migration_cases.rs @flags -L . -lstatic=manual -o migration_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/migration_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    }
+  ],
+  "tests": {
+    "ok": true,
+    "passed": 50,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 24882.871
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "migration_cases": 48,
+  "mutations": [
+    "authoring",
+    "data layer",
+    "persistence",
+    "keychain",
+    "copy order",
+    "database",
+    "trust",
+    "precedence",
+    "inventory",
+    "inventory count",
+    "policy",
+    "inventory text",
+    "early return",
+    "open limit",
+    "manifest request",
+    "walk request",
+    "walk depth",
+    "empty walk",
+    "migration request",
+    "another file",
+    "manifest label",
+    "manifest pointer",
+    "file column",
+    "file line",
+    "unchanged",
+    "ready",
+    "inspection",
+    "late failure",
+    "walk failure",
+    "truncated",
+    "depth warning",
+    "lines",
+    "bad pointer"
+  ],
+  "lean": {
+    "approved": 5424,
+    "residual": 3205,
+    "modules": 10
+  },
+  "wasm32": {
+    "approved": 5424,
+    "residual": 3205,
+    "calls": 13349
+  },
+  "scope": "Separate controller trials linked against the optimized release artifacts. Command exits of 1 are directed fault rejections. Wasm covers all release commands through migration."
+}

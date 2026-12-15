@@ -1,0 +1,10 @@
+pub fn test_web_lower_reasons_endpoints() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	let store=b"StoreSlot lowering (write inside a conditional arm)"
+	let retry=b"RetryResource lowering"
+	let failure=b"FailureMoreResource lowering"
+	if web_lower_reason(status: -12, edit dst: buf.as_mut_slice())!=as_i64(store.len) or not buf.as_slice().eq_at(0,store): return false
+	if web_lower_reason(status: -155, edit dst: buf.as_mut_slice())!=as_i64(retry.len) or not buf.as_slice().eq_at(0,retry): return false
+	if web_lower_known(op: 60, arg: 0, bits: 0, kind: 0, persist: false, edit dst: buf.as_mut_slice())!=as_i64(failure.len) or not buf.as_slice().eq_at(0,failure): return false
+	return web_lower_known(op: 61, arg: 0, bits: 0, kind: 0, persist: false, edit dst: buf.as_mut_slice())==-3

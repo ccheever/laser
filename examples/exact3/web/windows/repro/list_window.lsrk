@@ -1,0 +1,10 @@
+// Run with the window module. Both inputs carry the same string bytecode.
+// A height string needs the plan's string pool and kernel style resolution.
+// A known 12px height chooses a fixed row. An unresolved height estimates.
+pub fn test_web_windows_style_input() -> bool:
+	var style: FixedArray[u64,3]=fixed_new()
+	style[0]=65537
+	if web_windows_height(style.as_slice())!=0: return false
+	style[1]=2
+	style[2]=f64_to_bits(12.0)
+	return web_windows_height(style.as_slice())==f64_to_bits(12.0)

@@ -2,14 +2,18 @@
   "modules": {
     "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
     "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "lease.lsrk": "ef25f59e8997810aa0e45a1342ad4d920e83fa311f414b7a71ec5c84b1adc456",
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "paths.lsrk": "ccfa2dcabaa85168dcf8fbe11eb0d072e6ddadd7d7efdd55facc11285a3c3c71",
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
-    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
+    "xtc_checkpoint.lsrk": "766c8621e37ebdf20dd8d6d4fd32f23a078fd4c463d6654e304295c5d535ab8d"
   },
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "063ffee43dacaad5e0658be78cf0495ed029177b94a21fcd7eb191ae2bb0c633",
+  "source_sha256": "5a00274b350574ef1321710523e0060e0bb9c7f97dd8f66e3fc7cf4c4843ce12",
   "rungs": {
     "1": {
       "commands": [
@@ -1389,13 +1393,76 @@
           "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
           "exit": 0,
           "seed": 272
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 273
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 274
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 275
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 276
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 277
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 278
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 279
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 280
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 281
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 282
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 283
         }
       ],
-      "approved": 630,
-      "residual": 334
+      "approved": 653,
+      "residual": 345
     },
     "2": {
       "commands": [
+        {
+          "command": "$CRATE/shared/checkpoint/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/paths/check.sh",
+          "exit": 0
+        },
         {
           "command": "rustc --version",
           "exit": 0
@@ -1407,6 +1474,48 @@
         {
           "command": "$CARGO_TARGET_DIR/release/xtc-publish-oracle live-stage",
           "exit": 0
+        },
+        {
+          "command": "XTC_STAGE_CONTROL=clean-step $CARGO_TARGET_DIR/release/xtc-publish-oracle stage-control",
+          "exit": 0
+        },
+        {
+          "command": "XTC_STAGE_CONTROL=clean-name $CARGO_TARGET_DIR/release/xtc-publish-oracle stage-control",
+          "exit": 0
+        },
+        {
+          "command": "XTC_STAGE_CONTROL=clean-text $CARGO_TARGET_DIR/release/xtc-publish-oracle stage-control",
+          "exit": 0
+        },
+        {
+          "command": "XTC_STAGE_CONTROL=skip-step $CARGO_TARGET_DIR/release/xtc-publish-oracle stage-control",
+          "exit": 101,
+          "control": "wrong operation or argument"
+        },
+        {
+          "command": "XTC_STAGE_CONTROL=skip-name $CARGO_TARGET_DIR/release/xtc-publish-oracle stage-control",
+          "exit": 101,
+          "control": "wrong operation or argument"
+        },
+        {
+          "command": "XTC_STAGE_CONTROL=skip-text $CARGO_TARGET_DIR/release/xtc-publish-oracle stage-control",
+          "exit": 101,
+          "control": "wrong operation or argument"
+        },
+        {
+          "command": "XTC_STAGE_CONTROL=replace-step $CARGO_TARGET_DIR/release/xtc-publish-oracle stage-control",
+          "exit": 101,
+          "control": "wrong operation or argument"
+        },
+        {
+          "command": "XTC_STAGE_CONTROL=replace-name $CARGO_TARGET_DIR/release/xtc-publish-oracle stage-control",
+          "exit": 101,
+          "control": "wrong operation or argument"
+        },
+        {
+          "command": "XTC_STAGE_CONTROL=replace-text $CARGO_TARGET_DIR/release/xtc-publish-oracle stage-control",
+          "exit": 101,
+          "control": "wrong operation or argument"
         },
         {
           "command": "$CARGO_TARGET_DIR/release/xtc-publish-oracle generated",
@@ -3334,9 +3443,94 @@
           "expected": "publish assertion 25",
           "witness": "ef7af8dc2c01d403190216f3103b539e27919b8171fc3f7e99eab653a84a300a",
           "seed": 272
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "publish assertion 1",
+          "witness": "private",
+          "seed": 273
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "publish assertion 1",
+          "witness": "private",
+          "seed": 274
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "publish assertion 1",
+          "witness": "private",
+          "seed": 275
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "publish assertion 1",
+          "witness": "private",
+          "seed": 276
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "publish assertion 1",
+          "witness": "private",
+          "seed": 277
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "publish assertion 1",
+          "witness": "private",
+          "seed": 278
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "publish assertion 1",
+          "witness": "private",
+          "seed": 279
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "publish assertion 1",
+          "witness": "private",
+          "seed": 280
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "publish assertion 1",
+          "witness": "private",
+          "seed": 281
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "publish assertion 1",
+          "witness": "private",
+          "seed": 282
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "publish assertion 1",
+          "witness": "private",
+          "seed": 283
         }
       ],
       "live_stage": 16,
+      "stage_controls": [
+        "skip-step",
+        "skip-name",
+        "skip-text",
+        "replace-step",
+        "replace-name",
+        "replace-text"
+      ],
       "generated": [
         {
           "kind": "sequence",
@@ -3439,6 +3633,12 @@
           "ok": 308128,
           "refused": 691872,
           "seed": 8103491322288236577
+        },
+        {
+          "kind": "record_path",
+          "ok": 1000000,
+          "refused": 0,
+          "seed": 8103491322288236577
         }
       ],
       "vectors": 1282,
@@ -3446,16 +3646,18 @@
       "sha256": "25b69015c65e286569732224b70a581aeb4421075b2dfa0bf95971037aa59ea0",
       "three_arm": 1282,
       "wasm32": 1282,
-      "refused": 273,
-      "seeds_sha256": "2a960578e6caf580a6385df8d87663c6d868d4b91bb3aa3332283faf8aad343f",
-      "witnesses_sha256": "96f0bd4054c723a6134b682d81c93ccc1c74842ca03b799b6339e04a57d03e85",
-      "targeted_assertions": 273
+      "refused": 284,
+      "seeds_sha256": "79827321e9171ae3b38646b527475b9bb843fb02babb508bb9b1df6d7c34a8f7",
+      "witnesses_sha256": "3d0de7e8ab51745ab111d7e4db1d0ea4808982a3f91de387c90bb60831727ba3",
+      "targeted_assertions": 284
     },
     "3": {
       "commands": [],
       "status": "see the combined overlay"
     }
   },
+  "checkpoint_sha256": "b22cba95778ab3c59ee783271003aa36d6455fcbc3a61f2dc0e3eb6900fbd250",
+  "paths_sha256": "a3f366c41e39dcf02b403612e7e3d0e7c8db22d712f38b45cc7c2c25ee1c78fd",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "passed": true
 }

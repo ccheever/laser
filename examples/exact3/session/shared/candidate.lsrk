@@ -1,0 +1,32 @@
+from "types.lsrk" import SesEdit
+
+// One capture owns both versions in a contiguous loan. Descriptors
+// identify paths and source metadata in the accompanying snapshot.
+pub record SesCandidate:
+	edit_row: SesEdit
+	end: u32
+
+pub fn ses_candidate_store(edit dst: Arena[SesCandidate], edit bytes: Slice[u8], meta: SesEdit, before, after: Slice[u8]) -> bool:
+	requires meta.path!=0 and meta.entry!=0
+	facets fuel
+	if meta.first>meta.end or meta.end>before.len: return false
+	var p: u32=0
+	if dst.len!=0: p=dst[dst.len-1].end
+	if p>bytes.len or before.len>bytes.len-p: return false
+	let mid=p+before.len
+	if after.len>bytes.len-mid: return false
+	var row=meta
+	row.before=p
+	row.after=mid
+	if not dst.push(SesCandidate(edit_row: row,end: mid+after.len)): return false
+	for i in 0..<before.len: bytes[p+i]=before[i]
+	for i in 0..<after.len: bytes[mid+i]=after[i]
+	return true
+
+pub fn ses_candidate_entry(c: SesCandidate) -> bool:
+	return c.edit_row.path==c.edit_row.entry
+
+pub fn ses_candidate_was(c: SesCandidate, bytes, expected: Slice[u8]) -> bool:
+	let r=c.edit_row
+	if r.before>r.after or r.after>bytes.len or r.end>r.after-r.before or r.first>r.end: return false
+	return r.end-r.first==expected.len and bytes.eq_at(r.before+r.first,expected)

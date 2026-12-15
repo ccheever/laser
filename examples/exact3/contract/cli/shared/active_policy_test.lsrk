@@ -1,0 +1,51 @@
+from "shared.lsrk" import CliWorkspacePolicy, CliActivePolicy
+from "active_policy.lsrk" import CliReadAllowance, cli_policy_activate, cli_policy_remaining, cli_policy_request, cli_policy_charge
+
+pub fn test_cli_budget_roots() -> bool:
+	facets no_gc
+	let p=CliWorkspacePolicy(root: 4294967294,max_file_bytes: 5,max_total_read_bytes: 7)
+	var tiny: Arena[CliActivePolicy]=arena_new(1)
+	if cli_policy_activate(edit policies: tiny,policy: p)!=4294967295: return false
+	var policies: Arena[CliActivePolicy]=arena_new(0)
+	if cli_policy_activate(edit policies:,policy: p)!=0 or cli_policy_activate(edit policies:,policy: p)!=1: return false
+	var a=cli_policy_request(policies:,index: 1,supplied: 4,pinned: true,data: true,requested: 2)
+	if a.index!=1 or a.root!=p.root or a.used!=0 or a.limit!=2 or not a.pending: return false
+	var b=cli_policy_request(policies:,index: 1,supplied: 4,pinned: true,data: false,requested: 2)
+	if b.root!=4 or b.limit!=5: return false
+	var c=cli_policy_request(policies:,index: 1,supplied: 4,pinned: false,data: false,requested: 2)
+	if c.root!=p.root or c.limit!=5: return false
+	if cli_policy_request(policies:,index: 1,supplied: 4294967295,pinned: true,data: false,requested: 0).pending: return false
+	if cli_policy_charge(edit policies:,edit request: a,success: true,count: 3) or a.pending: return false
+	if not cli_policy_charge(edit policies:,edit request: b,success: true,count: 5): return false
+	if cli_policy_charge(edit policies:,edit request: c,success: true,count: 1): return false
+	if policies.at(0).total_read_bytes!=0 or policies.at(1).total_read_bytes!=5 or cli_policy_remaining(policies.at(1))!=2: return false
+	var d=cli_policy_request(policies:,index: 1,supplied: 0,pinned: false,data: true,requested: 7)
+	if d.limit!=2 or d.used!=5: return false
+	if not cli_policy_charge(edit policies:,edit request: d,success: true,count: 2): return false
+	return policies.at(1).total_read_bytes==7 and cli_policy_remaining(policies.at(1))==0
+
+pub fn test_cli_budget_completion() -> bool:
+	facets no_gc
+	var policies: Arena[CliActivePolicy]=arena_new(0)
+	let p=CliActivePolicy(root: 0,max_file_bytes: 4294967300,max_total_read_bytes: 4294967303,total_read_bytes: 0)
+	if not policies.push(p): return false
+	var r=cli_policy_request(policies:,index: 0,supplied: 1,pinned: false,data: true,requested: 4294967301)
+	if r.limit!=4294967300: return false
+	if cli_policy_charge(edit policies:,edit request: r,success: false,count: 5) or r.pending: return false
+	if cli_policy_charge(edit policies:,edit request: r,success: true,count: 0): return false
+	r.pending=true
+	r.index=1
+	if cli_policy_charge(edit policies:,edit request: r,success: true,count: 0): return false
+	r.index=0
+	r.limit=4294967305
+	if cli_policy_charge(edit policies:,edit request: r,success: true,count: 4294967301): return false
+	r.pending=true
+	if not cli_policy_charge(edit policies:,edit request: r,success: true,count: 4294967300): return false
+	r.pending=true
+	r.used=4294967300
+	if cli_policy_charge(edit policies:,edit request: r,success: true,count: 4): return false
+	r.pending=true
+	if not cli_policy_charge(edit policies:,edit request: r,success: true,count: 3): return false
+	var exhausted=policies.at(0)
+	exhausted.total_read_bytes+=1
+	return cli_policy_remaining(exhausted)==0 and policies.at(0).total_read_bytes==4294967303
