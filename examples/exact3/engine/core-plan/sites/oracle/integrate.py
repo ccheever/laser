@@ -6,15 +6,23 @@ import re
 import shutil
 import subprocess
 from overlay import prepare
+from instrument import entries
 
 CMD=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-core-plan','-p','exact-core-cost','--','--test-threads=2']
 
+SKIP=CMD+['--exact','sites_audit::entries']
 COMPILE=CMD[:CMD.index('--')]+['--no-run']
 
 def execute(rust,work,mode):
     dest=prepare(rust,work,mode)
     env=dict(os.environ,SITES_ABI=str(work/'abi'),EXACT_CORE_PLAN_CENSUS_OUTPUT=str(work/(mode+'.tsv')))
     env.pop('CP_HARVEST',None)
+    env.pop('CP_FORCE_SKIP',None)
+    env['CP_ENTRIES']=str(work/(mode+'.entries'))
+    Path(env['CP_ENTRIES']).unlink(missing_ok=True)
+    if mode=='adapter':
+        env['CP_GENERATED']=str(work/'generated.tsv')
+        Path(env['CP_GENERATED']).unlink(missing_ok=True)
     if mode=='probe':
         # Build dependencies may run admission from Cargo build scripts.
         # Let these finish before activating the test observer.
@@ -31,6 +39,12 @@ def execute(rust,work,mode):
     with log.open('w') as stream:
         result=subprocess.run(CMD,env=env,cwd=dest,stdout=stream,stderr=subprocess.STDOUT)
     (work/(mode+'.exit')).write_text(str(result.returncode))
+    if mode=='adapter':
+        env.update(CP_FORCE_SKIP='1',CP_ENTRIES=str(work/'skip.entries'))
+        Path(env['CP_ENTRIES']).unlink(missing_ok=True)
+        with (work/'skip.log').open('w') as stream:
+            skipped=subprocess.run(SKIP,env=env,cwd=dest,stdout=stream,stderr=subprocess.STDOUT)
+        (work/'skip.exit').write_text(str(skipped.returncode))
     return result.returncode
 
 def result(work,mode):
@@ -66,6 +80,38 @@ def result(work,mode):
         if not counts: print(data[-1700:])
     return report,outcomes
 
+def audit(work):
+    from instrument import READERS
+    names=entries()
+    answers=[]
+    for mode in ('probe','adapter','skip'):
+        path=work/(mode+'.entries')
+        rows=[line.split('\t',1) for line in path.read_text().splitlines()]
+        assert sorted(name for name,value in rows)==names
+        answers.append(dict(rows))
+    reference,actual,skipped=answers
+    mismatch=[name for name in names if reference[name]!=actual[name]]
+    if mismatch:
+        for name in mismatch: print(name,reference[name],actual[name])
+    data=(work/'skip.log').read_text()
+    missing=re.findall(r'^missing K returns (.+)$',data,re.M)
+    refused=sorted(missing[0].strip().split(',')) if len(missing)==1 else []
+    exit_code=int((work/'skip.exit').read_text())
+    row=dict(command='CP_FORCE_SKIP=1 '+' '.join(SKIP),exit=exit_code,
+             entries=len(actual),mismatch=mismatch,skipped=len(skipped),refused=refused,
+             digest=hashlib.sha256((work/'adapter.entries').read_bytes()).hexdigest())
+    ok=(not mismatch and exit_code!=0 and refused==names and
+        'test sites_audit::entries ... FAILED' in data)
+    generated={}
+    for line in (work/'generated.tsv').read_text().splitlines():
+        name,n,negative=line.split('\t')
+        generated[name]=dict(compared=int(n),negative=int(negative))
+    row['generated']=generated
+    ok &= sorted(generated)==sorted(READERS) and all(
+        x['compared']>=1_000_000 and 0<x['negative']<x['compared'] for x in generated.values())
+    return row,ok
+
+
 def collect(work,evidence):
     passed=True
     for mode in ['stock','probe','adapter']:
@@ -73,15 +119,23 @@ def collect(work,evidence):
         if mode=='stock':
             original=outcomes
             digest=row.get('census_sha256')
-        if mode=='probe':
-            added=Counter({('exact-core-plan','sites_probe::sites_boundary_vectors','ok'):1})
-            row.update(original_tests_preserved=outcomes==original+added,
+        else:
+            extra=['sites_audit::entries',
+                   'sites_probe::sites_boundary_vectors' if mode=='probe' else 'sites_generated::readers']
+            added=Counter(('exact-core-plan',test,'ok') for test in extra)
+            row.update(extra_tests=extra,original_tests_preserved=outcomes==original+added,
                        same_census=bool(digest and digest==row.get('census_sha256')))
             passed &= row['original_tests_preserved'] and row['same_census']
-        if mode=='adapter':
-            row.update(same_tests=outcomes==original,same_census=bool(digest and digest==row.get('census_sha256')))
-            passed &= row['same_tests'] and row['same_census']
         print(row,flush=True)
         evidence['rungs']['2' if mode=='probe' else '3'].append(row)
         passed &= row['exit']==0 and len(row['packages'])==2
-    return passed
+    checks,ok=audit(work)
+    evidence['rungs']['2'].append(checks)
+    print(checks,flush=True)
+    return passed and ok
+
+
+if __name__=='__main__':
+    import sys
+    execute(Path(os.environ.get('RUST_TREE') or os.environ['EXACT3_BASE']).resolve(),
+            Path(os.environ['CARGO_TARGET_DIR']).resolve()/'sites',sys.argv[1])

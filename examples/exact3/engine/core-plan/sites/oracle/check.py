@@ -2,7 +2,6 @@ import hashlib, json, os, re, shlex, subprocess, sys
 from pathlib import Path
 from join import join
 from vectors import clock_suite, suite, digest, unpack, pick, replay
-from integrate import collect, execute
 from mutate import mutations, FILES, passed
 sys.path.insert(0,str(Path('../oracle').resolve()))
 from pins import pins
@@ -14,8 +13,12 @@ target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work = target/'sites'
 work.mkdir(exist_ok=True, parents=True)
 os.environ['TMPDIR'] = str(work)
-rust = Path(os.environ['RUST_TREE']).resolve()
+rust = Path(os.environ.get('RUST_TREE') or os.environ['EXACT3_BASE']).resolve()
+pin = os.environ.get('K_PIN') or os.environ.get('LASER_PIN')
+if pin: os.environ['LASER_COMMIT'] = pin
 evidence = dict(**pins(rust,laser),rungs={'1':[], '2':[], '3':[]})
+
+if pin and pin != evidence['compiler']: raise ValueError('conflicting K compiler pins')
 
 def run(r, *args, cwd=work, mutation=False, **counts):
     cmd=shlex.join(list(map(str,args)))
@@ -77,10 +80,13 @@ def main():
     traces=[bytes.fromhex(line) for line in Path('oracle/sample.hex').read_text().splitlines()]
     (work/'test.lsrk').write_text(src+suite()+clock_suite())
     run(1,laser,'verify','test.lsrk','--lean')
-    run(2,laser,'test','test.lsrk',clock=n,plans=len(traces),replies=sum(len(unpack(t)[1]) for t in traces),private=3)
+    private=Path('oracle/private.lsrk').read_text().count('pub fn test_cp_')
+    total=private+len(traces)+1
+    run(2,laser,'test','test.lsrk',clock=n,plans=len(traces),replies=sum(len(unpack(t)[1]) for t in traces),private=private)
+    assert evidence['rungs']['2'][-1]['passed']==total
     run(1,laser,'build','test.lsrk','--target=wasm32','--release','--lean','-o','test.wasm')
-    output=run(2,'node',root/'oracle/wasm.js','test.wasm',tests=4+len(traces))
-    assert output.strip()==f'{4+len(traces)} tests passed'
+    output=run(2,'node',root/'oracle/wasm.js','test.wasm',tests=total)
+    assert output.strip()==f'{total} tests passed'
     (work/'fault.lsrk').write_text(Path('clock.lsrk').read_text().replace('hours>=24','hours>24')+clock_suite())
     run(2,laser,'test','fault.lsrk',mutation=True,seed='midnight')
     for label,old in (
@@ -93,15 +99,18 @@ def main():
         broken=src.replace(vis,vis.replace(original,'if false: return false'))
         (work/'fault.lsrk').write_text(broken+Path('oracle/private.lsrk').read_text())
         run(2,laser,'test','fault.lsrk',mutation=True,seed=label)
+    old=Path('visibility.lsrk').read_text()
+    bad=''.join(line for line in old.splitlines(keepends=True) if 'base_validate(' not in line)
+    assert bad!=old
+    (work/'fault.lsrk').write_text(src.replace(old,bad)+Path('oracle/private.lsrk').read_text())
+    run(2,laser,'test','fault.lsrk',mutation=True,seed='split UTF-8 key')
     if 'quick' in sys.argv: return
-    if 'collect' not in sys.argv:
-        if (work/'overlay').exists(): shutil.rmtree(work/'overlay')
-        for mode in ['stock','probe','adapter']:
-            execute(rust,work,mode)
+    if (work/'overlay').exists(): shutil.rmtree(work/'overlay')
+    for mode in ['stock','probe','adapter']:
+        subprocess.run([sys.executable,'-B','oracle/integrate.py',mode],check=True)
+    from integrate import collect
     ok=True
-    resume='collect' in sys.argv
-    folder=Path('oracle/mutations') if resume else work/'mutations'
-    for m in mutations(FILES,folder,run=not resume):
+    for m in mutations(FILES,work/'mutations'):
         print(m,flush=True)
         evidence['rungs']['2'].append(m)
         ok &= passed(m)
@@ -109,7 +118,8 @@ def main():
     extended(src,traces)
     shutil.copy('oracle/replay.rs',work)
     run(2,'rustc','--edition=2021','-O','replay.rs','-L','abi','-lstatic=cpsites')
-    run(2,'./replay','traces',**data)
+    observed=run(2,'./replay','traces',**data)
+    assert observed.strip()==f"{data['plans']} plans {data['replies']} replies"
     if data!=json.loads(Path('oracle/digest.json').read_text()): raise ValueError('Rust traces changed')
     hashes={hashlib.sha256(f.read_bytes()).digest() for f in (work/'traces').iterdir()}
     assert all(hashlib.sha256(t).digest() in hashes for t in traces)

@@ -30,7 +30,13 @@ def prepare(rust,work,mode):
     println!("cargo:rustc-link-search=native={}",env!("SITES_ABI"));
     println!("cargo:rustc-link-lib=static=cpsites");
     println!("cargo:rerun-if-changed={}/libcpsites.a",env!("SITES_ABI"));
-    std::fs::copy(concat!(env!("SITES_ABI"),"/query.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("query.rs")).unwrap();'''))
+    std::fs::copy(concat!(env!("SITES_ABI"),"/audited.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("query.rs")).unwrap();'''))
+    if mode in ("probe","adapter"):
+        from instrument import instrument
+        instrument(src,work,mode)
+        if mode=="adapter":
+            from instrument import generated
+            generated(src,rust/crate/"src")
     return dest
 
 if __name__=='__main__':
