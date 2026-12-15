@@ -1,0 +1,124 @@
+// The first colon wins. HTTP(S) retains its authority, even with mixed
+// case. A slash before the colon denotes a relative path.
+@export_abi
+pub fn apple_session_strip(s: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<s.len:
+		if s[i]==47: return false
+		if s[i]==58:
+			if i!=4 and i!=5: return true
+			let http=b"https"
+			for j in 0..<i:
+				let c=s[j]
+				if c!=http[j] and c!=http[j]-32: return true
+			return false
+	return false
+
+// Caller lends words for one URL. On shortage nothing is published.
+// A positive result points to a length and that many byte-valued words.
+@export_abi
+fn apple_session_location(edit a: Slice[u32], s: Slice[u8]) -> u32:
+	facets fuel
+	if a.len<32: return 0
+	for i in 0..<32: a[i]=0
+	a[0]=32
+	let raw=loc_lit(edit a:,b: s)
+	if a[1]!=0: return 0
+	var p=raw
+	if apple_session_strip(s): p=loc_location_of(edit a:,raw:)
+	if a[1]!=0: return 0
+	return p
+
+@export_abi
+pub fn apple_session_byte(s: Slice[u8], index: u32, capacity: u32) -> u32:
+	facets fuel
+	var tmp: FixedArray[u32, 2048]=fixed_new()
+	if capacity==32:
+		var short: FixedArray[u32, 32]=fixed_new()
+		return apple_session_location(edit a: short.as_mut_slice(),s:)
+	if capacity!=2048: return 0
+	let p=apple_session_location(edit a: tmp.as_mut_slice(),s:)
+	if p==0: return 0
+	return loc_byte(a: tmp.as_slice(),s: p,i: index)+1
+
+// Codes 1, 2 and 3 mean valid, missing, and malformed respectively.
+@export_abi
+pub fn apple_session_read(present: bool, count: u64, bytes: Slice[u8]) -> u32:
+	facets fuel
+	if count==0: return 1
+	if not present: return 2
+	if as_u64(bytes.len)!=count or base_validate(bytes)!=count: return 3
+	return 1
+
+// Run accepts idle and dropped as well as accepted. Posting succeeds
+// only on queue admission. Resize, acknowledgement and refusal are strict.
+@export_abi
+pub fn apple_session_success(operation: u32, verdict: u32) -> bool:
+	if operation==1: return verdict==4
+	if operation==2 and (verdict==2 or verdict==3): return true
+	return verdict==1
+
+@export_abi
+pub fn apple_session_back(product: bool, count: u32) -> u32:
+	if product or count<=1: return 0
+	return count
+
+// A query consumes the drive request before any open or reply is applied.
+@export_abi
+pub fn apple_session_drive(inspect: bool, site: bool, open: bool, reply: bool) -> u32:
+	if inspect: return 1
+	if site: return 2
+	var mask: u32=0
+	if open: mask=4
+	if reply: mask=mask | 8
+	return mask
+
+@export_abi
+pub fn apple_session_settings(app: Slice[u8], bundle: Slice[u8]) -> u32:
+	if app.len==0: return 0
+	if app.len==bundle.len and app.eq_at(0,bundle): return 1
+	return 2
+
+// One-based byte, zero at end. Names, including NUL, are data.
+@export_abi
+pub fn apple_session_key(mode: u32, app: Slice[u8], name: Slice[u8], index: u32) -> u32:
+	if mode==0: return 0
+	var pos=index
+	if mode==2:
+		let prefix=b"exact.app."
+		if pos<prefix.len: return as_u32(prefix[pos])+1
+		pos-=prefix.len
+		if pos<app.len: return as_u32(app[pos])+1
+		pos-=app.len
+		let middle=b".state."
+		if pos<middle.len: return as_u32(middle[pos])+1
+		pos-=middle.len
+	else:
+		let prefix=b"exact.state."
+		if pos<prefix.len: return as_u32(prefix[pos])+1
+		pos-=prefix.len
+	if pos>=name.len: return 0
+	return as_u32(name[pos])+1
+
+@export_abi
+pub fn apple_session_persist(size: u64) -> bool:
+	return size<=16384
+
+@export_abi
+pub fn apple_session_native(kind: u32, bound: bool, length: u64) -> u32:
+	if kind>=40: return 0
+	if not bound: return 1
+	if length==0: return 2
+	return 3
+
+@export_abi
+pub fn apple_session_rows(dynamic: bool, windows: bool, lists: bool) -> bool:
+	if dynamic: return lists
+	return windows
+
+@export_abi
+pub fn apple_session_markdown(valid: bool, command: u64, start: u32) -> u32:
+	if not valid: return 0
+	if command!=0: return 3
+	if start==4294967295: return 1
+	return 2

@@ -9,6 +9,12 @@ group supplies and verifies its replacement.
 
 ## Running the joined check
 
+The [diagnostics](diagnostics/README.md) and [symbols](symbols/README.md)
+slices join controls and selection. The latest successful
+[merge check](merge-check.json) records all four commands. The joined source normalizes pairs
+of leading spaces to tabs in scratch. The original imports, vendor files
+and the shared record layout stay with their owners.
+
 The controls group implements all items in control_hooks.rs and
 gesture_hooks.rs. The caller lends a destination and a u32 start offset.
 K selects fragments, checks the whole end before the first store and
@@ -27,8 +33,17 @@ SDUI. The style iterator yields original code ranges and strings.
 The clock, app source and press queries consume the core-plan bytecode
 projection. K also groups unpresented UIKit kinds and writes the full
 refusal text and site lists. K excludes accepted SVG subtrees before
-it returns ordered Tier 2 promotion records. It checks translations,
-scale, pan listeners and gesture datasets for the box transform gate. The upstream Rust vector
+it returns ordered Tier 2 promotion records. Admission excludes every
+authored SVG subtree and tracks conflicts above and below text promotions. It checks translations,
+scale, pan listeners and gesture datasets for the box transform gate.
+K also distinguishes competing pans by product, checks reorder and drag
+bindings and recognizes the six gesture styles.
+K groups events by site and reports invalid height and transform handles.
+The native catalogue query includes tab routes, padding, text
+selection, gradients, foreground blur, press haptics and authored hints.
+K applies the stamp and core-plan predicates to each UIKit style and
+writes the complete ordered product-specific refusal list. The providers
+still supply scene, presentation, metric and theme facts. The upstream Rust vector
 provider still lowers SVG roots. Plan decoding remains upstream. K also decides control gates,
 drawer manifest requests and Canvas colour refusals. It decodes the worker's
 JSON roster, preserving name bytes, order and counts. Given a roster or
@@ -54,7 +69,8 @@ to the lane scratch directory when configured. The checks also need Python 3, No
 
 | Command | What it checks |
 | --- | --- |
-| ./check.sh build | Verifies record imports, joins the landed groups in manifest order and runs both lead groups' native and Wasm replays with Lean. No Rust tree is needed. |
+| ./check.sh build | Verifies record imports, joins all landed groups in manifest order, invokes each group's build and runs both lead groups' native and Wasm replays with Lean. |
+| ./check.sh joined | Rebuilds the native archive and shared records, reruns both lead replays, runs the other landed checkers and tests the joined adapters. Writes joined-merge.json under AT_WORK. |
 | ./check.sh | Runs every landed checker, records [controls](evidence.json) and [selection](selection/evidence.json) evidence, verifies run-time adapter calls and runs Apple tool and macOS library tests on the [joined archive](joined.json). |
 | ./check.sh integrate | Adds the broader controls-overlay Apple tool library run, with the PID 1 test excluded. On macOS it also runs date_picker, exact-session-ios library tests and the full default exact-macos suite. Writes integration.json and exits nonzero on a failing suite. |
 | ./check.sh bench | Prints raw alternating pairs and summary statistics for the gesture predicate. |
@@ -69,9 +85,9 @@ individual queries listed in the selection adapter, preserving the
 surrounding original code and every Rust test body.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,142 Python, shell and JavaScript lines including adapter
-tools. The selection harness has 2,243 Rust lines, 1,029 Rust adapter
-lines and 1,919 Python lines including adapter tools. Counts cover both
+lines and 1,169 Python, shell and JavaScript lines including adapter
+tools. The selection harness has 2,668 Rust lines, 1,196 Rust adapter
+lines and 2,437 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See

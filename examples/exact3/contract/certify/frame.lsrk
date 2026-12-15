@@ -115,10 +115,12 @@ fn cc_frame_answer(edit h: Slice[u32],answer: Slice[u8]) -> u32:
 		while start>0 and answer[start-1]!=0:
 			start-=1
 		return cc_error(edit h:, t: answer.tail(start).take(n-start-1))
+	// Success: 1, the visitor count in the line word, the column word, then
+	// the written slots.
 	let visited=answer.read_u32_le(1)
 	h[4]+=visited
 	var slots: u32=0
-	var i: u32=5
+	var i: u32=9
 	while i<n-1 and h[2]==0:
 		let end=cc_nul(s: answer, start: i)
 		slots=cc_pair(edit h:, a: cc_str(edit h:, t: answer.tail(i).take(end-i)), b: slots)

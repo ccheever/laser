@@ -1,0 +1,62 @@
+// Flatten the one private sum in P3Body at the generated ABI. The internal
+// motion kernel uses P3Spin and P3Axes throughout.
+record P3BodyFrame:
+	id: u64
+	pose: GMPose
+	active: u32
+	target: GMPose
+	motion: u32
+	ccd_mode: u32
+	reserved: u32
+	gravity_scale: f32
+	linear_damping: f32
+	angular_damping: f32
+	mass: P3Mass
+	force: GMV3
+	torque: GMV3
+	saved_linear: GMV3
+	saved_angular: GMV3
+	flags: u32
+	quiet: u32
+	p: GMV3
+	rot: GMQuat
+	axes: u32
+	state: P3Turn
+	inertia: P3Sym
+	v: GMV3
+	prescribed_linear: GMV3
+	endpoint_moves: bool
+	wake: bool
+	radius: f32
+
+record P3BodyReply:
+	status: u32
+	frame: P3BodyFrame
+	dynamic: bool
+	moving: bool
+	awake: bool
+	offset: GMV3
+	component: f32
+
+fn p3_body_unwrap(f: P3BodyFrame) -> P3Body:
+	let angular=p3_angular(q: f.rot, i: f.mass.inverse, tag: f.axes, state: f.state)
+	return P3Body(id: f.id, pose: f.pose, has_target: f.active==1, target: f.target, motion: f.motion, ccd_mode: f.ccd_mode, gravity_scale: f.gravity_scale, linear_damping: f.linear_damping, angular_damping: f.angular_damping, mass: f.mass, force: f.force, torque: f.torque, saved_linear: f.saved_linear, saved_angular: f.saved_angular, flags: f.flags, quiet: f.quiet, p: f.p, angular:, inertia: f.inertia, v: f.v, prescribed_linear: f.prescribed_linear, endpoint_moves: f.endpoint_moves, wake: f.wake, radius: f.radius)
+
+fn p3_body_wrap(b: P3Body) -> P3BodyFrame:
+	let state=P3Turn(rate: b.angular.spin, held: b.angular.held, momentum: b.angular.momentum)
+	var active: u32=0
+	if b.has_target: active=1
+	return P3BodyFrame(id: b.id, pose: b.pose, active:, target: b.target, motion: b.motion, ccd_mode: b.ccd_mode, reserved: 0, gravity_scale: b.gravity_scale, linear_damping: b.linear_damping, angular_damping: b.angular_damping, mass: b.mass, force: b.force, torque: b.torque, saved_linear: b.saved_linear, saved_angular: b.saved_angular, flags: b.flags, quiet: b.quiet, p: b.p, rot: b.angular.rot, axes: p3_axis_code(b.angular.axes), state:, inertia: b.inertia, v: b.v, prescribed_linear: b.prescribed_linear, endpoint_moves: b.endpoint_moves, wake: b.wake, radius: b.radius)
+
+@export_abi
+fn p3_body_apply(f: P3BodyFrame, op: u32, present, parent: bool, g: GMV3, h: f32, turn: P3Turn) -> P3BodyReply:
+	facets fuel
+	let b=p3_body_unwrap(f)
+	var r=P3BodyResult(status: 0, body: b)
+	if op==0: r=p3_body_read(rows: b, present:, parent:, reserved: f.reserved, active: f.active, dt: h)
+	else if op==1: r.body=p3_body_sync(b)
+	else if op==2: r.body=p3_accelerate(body: b, g:, h:)
+	else if op==3: r=p3_drift(body: b, h:)
+	else if op==4: r=p3_drift_along(body: b, h:, turn:)
+	let body=r.body
+	return P3BodyReply(status: r.status, frame: p3_body_wrap(body), dynamic: p3_dynamic(body), moving: p3_moving_prescription(body), awake: p3_awake(body), offset: p3_centre_offset(body), component: p3_angular_component(body))

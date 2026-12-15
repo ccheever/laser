@@ -792,3 +792,68 @@ cs_p_spelling formats one eleven-word token row. cs_p_repeated
 takes the line and column of the first declaration and the kind and
 name of the repeated declaration. Both return the message size in
 bytes or CS_NONE for a failed loan.
+
+## Publishing declarations and files
+
+cs_p_decl_conflict accepts kind 14, 19, 21 or 22. Lend the earlier
+declaration names of that kind as ranges into text. Status 21 selects
+the first conflicting row. For members, any earlier block conflicts.
+Status zero returns the slot at which to publish. Launch selectors
+remain with the steps owner.
+
+Call cs_p_file_outcome after deferred calls and misplaced properties
+have contributed their errors. Result zero publishes a clean raw file.
+One requests normalization, which can return a refusal. Two retains
+a partial file and three discards it. Keep the hidden declarations
+and sorted errors on both partial paths.
+
+## Joining signatures with type and refinement parsers
+
+cs_p_typed_header borrows a fresh declaration arena and CsEx. Start
+on the fn or action keyword. The token text must include the original
+digits of list bounds as in decl/README.md. Parameter pairs hold name
+tokens and private type row IDs. CS_NONE denotes a bare parameter.
+Allocate one six-word rule per parameter and one more for a function
+result. Tag zero is absent. Tag 18 requires a nonempty value and tag
+19 holds a numeric range. The other words are the where token and
+two low/high binary64 pairs. Only read the fields for the given tag.
+
+On a body request, meta holds the parameter count and return type
+row, or CS_NONE for an action. Type errors use the declaration arena
+and message. Refinement errors use CsEx. Other diagnostics follow
+cs_p_signature_message. Retry CS_EX_FULL from the original cursor
+with fresh scratch. The two meta words remain untouched on failure.
+
+## Importing expression effects
+
+cs_p_expr_effects reads the initialized four-word records added by
+one expression child. Pass its in-block bit and distinct map, pending
+call and repair buffers. State stores their three published counts
+in records. Append only the new child suffix. The child has already
+advanced its parser counters.
+
+- Kinds 0 and 1 retain their occurrence ranges and typed hole tokens.
+- Kind 5 becomes a kind 2 cursor binding.
+- Kinds 2 and 4 append five-word pending calls. Keep the four
+  expression words and the in-block bit. Retain the argument list
+  handle and the closing cursor through resolution.
+- Kind 3 saves the else token and two text range IDs in a repair
+  triple. Resolve those ranges against the expression tree. The map
+  gets the else token and two zero payloads.
+
+Capacity failure returns CS_TOKEN_FULL and the record that did not
+fit. CS_NONE rejects a bad record width, tag, block bit or published
+count. Neither case publishes any output. Retry the entire suffix
+using the original lengths.
+
+## List maximum spellings
+
+Use cs_p_decl_loan before cs_p_typed_header on ordinary lexer output.
+Pass the original UTF-8 bytes, raw token rows, the initialized token
+prefix ending at EOF and the initialized text prefix. Supply separate
+row and byte buffers. Success returns the byte length for the new
+token loan. Token indices, source spans, bits and raw IDs are unchanged.
+Number text is the original decimal spelling, so 3.0 remains distinct
+from 3. Decoded strings keep their lexical values. Discard both output
+buffers on failure. Retry CS_TOKEN_FULL or CS_TEXT_FULL with more room.
+CS_DECL_INPUT rejects a missing raw number or out-of-range spelling.

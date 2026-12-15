@@ -1,0 +1,85 @@
+// Validate keys in source order before looking up values in field order.
+// A named call argument has an extra byte before the encoded field name.
+fn ct_dt_keys(p,h: Slice[u32],a,b,c: Slice[u8],row: u32,edit dst: Slice[u8]) -> u64:
+	let f=h[2]
+	let t=h[f]
+	let i=h[f+1]
+	let name=b.tail(p[t+3]).take(p[t+4])
+	let call=p[0]==1
+	var at=i+9
+	if call: at+=4+ct_data_read(src: a,pos: at)
+	for j in 0..<ct_data_read(src: a,pos: i+5):
+		let site=at
+		if call:
+			if a[at]==0:
+				let pos=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site:,edit dst:)
+				return ct_dt_finish(pos:,code: 10,fmt: b"record literal `$a(...)` in `data` requires named field arguments",x: name,y: b"",z: b"",w: b"",edit dst:)
+			at+=1
+		let size=ct_data_read(src: a,pos: at)
+		let key=a.tail(at+4).take(size)
+		let child=at+4+size
+		at=ct_dt_end(a:,i: child)
+		if p[t]==11 and ct_ag_eq(a: key,b: b"$"): continue
+		if ct_dt_find(p:,b:,key:,start: p[row+3],count: p[row+2],stride: 3)==0:
+			let pos=ct_dt_prefix(p:,h:,b:,c:,extra: key,child: true,site:,edit dst:)
+			if p[t]==11:
+				return ct_dt_finish(pos:,code: 6,fmt: b"unknown field `$a` on `$b.$c`",x: key,y: name,z: b.tail(p[row]).take(p[row+1]),w: b"",edit dst:)
+			return ct_dt_finish(pos:,code: 6,fmt: b"unknown field `$a` on `shape $b`",x: key,y: name,z: b"",w: b"",edit dst:)
+		if call and ct_dt_lookup(a:,key:,at: i)!=child:
+			let pos=ct_dt_prefix(p:,h:,b:,c:,extra: key,child: true,site:,edit dst:)
+			return ct_dt_finish(pos:,code: 11,fmt: b"duplicate field `$a` on `shape $b`",x: key,y: name,z: b"",w: b"",edit dst:)
+	return 0
+
+fn ct_dt_record(p: Slice[u32],a,b,c: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let f=h[2]
+	let t=h[f]
+	let i=h[f+1]
+	let name=b.tail(p[t+3]).take(p[t+4])
+	if i!=0xffffffff:
+		if (p[0]==1 and a[i]!=12) or (p[0]==0 and a[i]!=6):
+			return ct_dt_mismatch(p:,h:,b:,c:,tag: as_u32(a[i]),edit dst:)
+		if p[0]==1:
+			let called=a.tail(i+13).take(ct_data_read(src: a,pos: i+9))
+			if not ct_ag_eq(a: name,b: called):
+				let pos=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
+				return ct_dt_finish(pos:,code: 1,fmt: b"expected `$a`, found `$b`",x: name,y: called,z: b"",w: b"",edit dst:)
+	let row=ct_dt_find(p:,b:,key: name,start: 9,count: p[2],stride: 4)
+	if row==0:
+		if i==0xffffffff:
+			h[0]=ct_dt_header(k: 7,n: 0,pos: h[0],edit dst:)
+			return 0
+		let pos=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
+		return ct_dt_finish(pos:,code: 4,fmt: b"unknown shape `$a`",x: name,y: b"",z: b"",w: b"",edit dst:)
+	if i!=0xffffffff:
+		let r=ct_dt_keys(p:,h:,a:,b:,c:,row:,edit dst:)
+		if r!=0: return r
+	h[0]=ct_dt_header(k: 7,n: p[row+2],pos: h[0],edit dst:)
+	h[f+4]=2
+	h[f+6]=p[row+2]
+	h[f+8]=p[row+3]
+	return 0
+
+fn ct_dt_field(p: Slice[u32],a,b,c: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let f=h[2]
+	let t=h[f]
+	let i=h[f+1]
+	let row=h[f+9]
+	let field=h[f+8]+3*h[f+5]
+	let ty=p[field+2]
+	let name=b.tail(p[t+3]).take(p[t+4])
+	let key=b.tail(p[field]).take(p[field+1])
+	var value: u32=0xffffffff
+	var rule: u32=0
+	if i!=0xffffffff and (p[t]==10 or row+4==h[f+10]):
+		value=ct_dt_lookup(a:,key:,at: i)
+		if value==0:
+			if p[ty]!=7:
+				let pos=ct_dt_prefix(p:,h:,b:,c:,extra: key,child: true,site: i,edit dst:)
+				let expected=b.tail(p[ty+1]).take(p[ty+2])
+				if p[t]==11:
+					return ct_dt_finish(pos:,code: 7,fmt: b"missing required field `$a` (`$b`) on `$c.$d`",x: key,y: expected,z: name,w: b.tail(p[row]).take(p[row+1]),edit dst:)
+				return ct_dt_finish(pos:,code: 7,fmt: b"missing required field `$a` (`$b`) on `shape $c`",x: key,y: expected,z: name,w: b"",edit dst:)
+			value=0xffffffff
+		if p[t]==10: rule=ct_dt_ref(p:,b:,name:,field: key,kind: 1)
+	h[f+5]+=1
+	return ct_dt_push(t: ty,i: value,kind: 2,index: field,rule:,edit h:)

@@ -174,9 +174,9 @@ the remaining ownership question. Test generated bindings over existing
 pools before adding language support. This is a local draft under the
 port fence. No change to Laser is authorized by this experiment.
 
-## Final comparison
+## First pass comparison
 
-[observed] The [final 21 pairs](oracle/final-benchmark.json) repeat the
+[observed] The [first pass repeat of 21 pairs](oracle/final-benchmark.json) repeat the
 wait workload with the expanded library. The medians in ns per call are
 2.182 Rust, 7.186 K with adapter and 2.156 Rust control. Median paired
 K/Rust is 3.196 (95% bootstrap interval 2.767–3.378), repeat/Rust
@@ -184,7 +184,7 @@ K/Rust is 3.196 (95% bootstrap interval 2.767–3.378), repeat/Rust
 The baseline and repeat both show a regression. No rollout. There is
 no integrated cost comparison or separate peak RSS per implementation.
 
-[observed] The final check regenerated 239 reference vectors and ran
+[observed] The first pass check regenerated 239 reference vectors and ran
 21 private tests. The 260 passed in each of optimized native,
 forced checks with sanitizers, Pilot and Wasm. Lean approved 643 of
 1,262 sites and retained 619 checks, including dependencies. The
@@ -193,6 +193,113 @@ directly reached a binding on their own test thread. Three additional
 Swift checks with doubles passed. The scratch bypass disabled all 42
 origin and sheet entry wrappers together. The unmodified header round
 trip rejected it. This joint check does not prove individual sensitivity
-to bypass for every entry. See [evidence](evidence.json), including
-the explicit negative run statuses. An initial link failure of the
+to bypass for every entry. The updated evidence below replaces these counts. An initial link failure of the
 grammar example, syntax probes and adaptations are in the lane blockers.
+
+## Update 4 reassessment
+
+[observed] The joined library has two comparisons with runtime needles.
+The OAuth dependency rejects duplicate query names. Rust vectors include
+both aa followed by bb and aa repeated. The cache uses the same primitive
+for exact names. Its replay distinguishes aa, a, bb and ab before and
+after deletion. Grant comparison uses the vendored base comparison via
+gr_eq and the recorded names notes.key, other.key, notes.key. The other
+silent-result scans use the joined declarations, including the unchanged
+base 006 snapshot. The largest fixed array occupies 16,000 bytes.
+
+[observed] A typed startup result and a carrier completion now occupy
+separate slot tables. K chooses the next operation on start, failure
+and unlock. In the queue each row holds a tagged command and flight id.
+The pump moves the detached batch, so a synchronous answer during a send
+enters a later batch. The word table adds 16 bytes per queued answer,
+excluding capacity and allocator overhead. The priming cache uses four
+bytes per end plus the exact name bytes and an opaque Rust result.
+Lookup and deletion are linear. Building a very large primed set by
+repeated lookup is quadratic. These costs and the common queue lock
+need integrated tests before adoption.
+
+[observed] Mutation of the implicit grant test and reversal of the
+UTF-8 scalar error test each stalled an optimized test process. The
+affected campaigns were stopped without counting either as a rejection.
+The final functions bound iterations by input bytes. Every explicit
+grant consumes a newline and a nonempty name. The required fields
+leave room for the implicit access grant. Each scalar consumes at
+least one byte, including a replacement at an invalid byte. The
+repeated campaigns completed. Removing the early return on a short
+output has the same bytes and status since gr_put propagates its
+sentinel. It may do more work. The other unchanged result is the
+zero wait at equality.
+
+[inferred] The index and request forms remove the need for language
+changes to pattern matching, general closures or stored slice loans
+for these decisions. Maintaining two tables with manual slot agreement
+remains a risk. Keep the checked host slot trial in the linked sub-RFC.
+A u64 index alone cannot widen the u32 length of a generated ABI loan.
+For huge native inputs, evaluate segmented storage and incremental
+validation before proposing a second slice ABI. No claim covers
+allocation failure or an input or workspace exceeding the ABI width.
+
+[observed] The Apple callback tests use only fixture input. Real platform
+callbacks, final release and borrowed scene objects stay in Rust.
+Per-test binding markers cannot certify those lifetimes. The original
+Swift tests provide their own definitions. No unmodified downstream
+test in the pinned workspace exercises this library at runtime.
+
+## Update 4 evidence
+
+[observed] The [full check](evidence.json) verified 701 sites with
+643 residual checks. All 256 regenerated Rust vectors and 32 private
+tests passed on O3, forced ASan/UBSan, Pilot and Wasm. Six million
+seeded comparisons agreed including view and callback UTF-8 behavior.
+All seven fresh K faults failed. The new sample rejected 249 of 251
+mutants. The two equivalent changes are listed in the survivor file.
+
+[observed] Both original and mixed library tests passed all 43 cases.
+The Swift doubles passed three additional cases. Thirty-eight Rust
+test threads entered K. With the vectors and worker threads included,
+49 entries were observed. Suppressing each required marker in turn
+failed the trace audit. A build with all 57 generated origin and
+sheet wrappers bypassed failed the unmodified header test. Eight
+wrappers lacked a direct marker. One of these, ao_cancel, is called
+within ao_scan. The others are ao_erase, ao_prepare, ao_failure and
+ao_base, ao_due, ao_leeway and ao_wake. They have K tests only here.
+
+[observed] In the [optimized dev comparison](oracle/steer-benchmark.json),
+wait took 2.172 ns per call in Rust and 7.446 ns through the K adapter.
+The paired ratio was 3.347 (95% interval 2.901–3.442). One combined
+header and record round trip took 6,564 ns in Rust and 3,310 ns through
+the K adapter. The ratio was 0.500 (0.490–0.510). Combined peak RSS
+was 7,766,016 bytes. The workspace's dev profile optimizes external
+dependencies. Some Rust workspace dependencies still have dev settings,
+so the codec result needs a separate shipping-profile comparison.
+
+[inferred] The cold path allocates five validation buffers and lends
+slices on each record. For future profiling, measure scratch reuse
+separately from the cost of validation. Measure the wait decision at
+the end of the pump so that the frame, debt and clock conversion can
+be reused. A benchmark of an isolated function cannot establish whether
+these changes improve a complete turn.
+
+### Shipping Rust comparison
+
+[observed] The [release run](oracle/release-benchmark.json) used
+`cargo rustc --offline --locked --release` with thin LTO and the
+workspace's single codegen unit. Each of 21 pairs alternates the first
+two paths and follows them with a Rust repeat. Intervals are the 2.5
+and 97.5 percentiles of 10,000 paired median bootstrap replicates,
+seed 417. Values below include the Rust conversion and allocation
+costs at the K boundary.
+
+| Operation | Rust median ns | K median ns | Paired K/Rust and 95% interval | Repeat/Rust and 95% interval |
+|---|---:|---:|---|---|
+| Wait | 2.003 | 6.804 | 3.408 (3.396–3.470) | 0.980 (0.807–1.000) |
+| Headers and record round trip | 1,269.9 | 3,237.5 | 2.529 (2.520–2.556) | 0.997 (0.993–1.000) |
+
+Peak process RSS was 7,520,256 bytes for both implementations together.
+The two-header fixture includes a Unicode value and a newline. The
+record contains two equal-length distinct grants and a duplicate.
+One iteration includes both encoder and decoder calls on both formats.
+The release build reverses the apparent advantage in dev. Neither
+workload meets parity. An integrated application comparison, separate
+peak memory measurements and a race analysis remain outstanding.
+Keep the shipping Rust implementation.

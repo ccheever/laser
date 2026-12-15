@@ -28,6 +28,7 @@ const SES_AR_PENDING: u32=16917
 const SES_AR_TICKET: u32=16918
 const SES_AR_GEN: u32=16919
 const SES_AR_EXACT: u32=16920
+const SES_AR_TAG: u32=16926
 const SES_AR_DATA: u32=16960
 const SES_AR_STRIDE: u32=10
 
@@ -52,6 +53,7 @@ pub fn ses_archive_new(edit s: Slice[u64], ram: u32, disk, session, epoch: u64) 
 	if disk<2: s[SES_AR_DISK]=2
 	s[SES_AR_SESSION]=session
 	s[SES_AR_EPOCH]=epoch
+	s[SES_AR_TAG]=3
 	return true
 
 fn ses_archive_live(s: Slice[u64]) -> bool:
@@ -170,6 +172,7 @@ pub fn ses_archive_put(edit s: Slice[u64], entry: SesAbandoned, c: SesCapability
 	if tail==0: s[SES_AR_HEAD]=as_u64(id)
 	else: s[ses_archive_row(tail)+6]=as_u64(id)
 	s[SES_AR_TAIL]=as_u64(id)
+	s[SES_AR_TAG]=3
 	return id
 
 @export_abi

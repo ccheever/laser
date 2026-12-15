@@ -12,9 +12,9 @@ export TMPDIR="${CARGO_TARGET_DIR:?}/layout-corpus${LC_GATE_SLOT:+-slot-${LC_GAT
 mkdir -p "$TMPDIR"
 ulimit -c 0
 export PYTHONPATH="$PWD/oracle"
-if [[ ${1:-} == removals ]]; then
+if [[ ${1:-} == removals || ${1:-} == named ]]; then
     export TMPDIR="$TMPDIR-removals"
     mkdir -p "$TMPDIR"
-    exec python3 -B flex/oracle/removals.py
+    exec python3 -B flex/oracle/removals.py "$@"
 fi
 python3 -B flex/oracle/run.py "$@"

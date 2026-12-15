@@ -1,0 +1,260 @@
+const WEB_EVENTS_WHEEL: Slice[u8]=b"function wheelPayload(e) {\x0a  // Read the unit first. Some browsers convert line deltas when they are read before deltaMode.\x0a  const mode = e.deltaMode, node = e.currentTarget, box = node.getBoundingClientRect();\x0a  return [e.clientX - box.left - node.clientLeft, e.clientY - box.top - node.clientTop,\x0a    e.deltaX, e.deltaY, mode, e.shiftKey, e.ctrlKey, e.altKey, e.metaKey];\x0a}\x0a"
+const WEB_EVENTS_RESIZE: Slice[u8]=b"const resizeTargets=new WeakMap();\x0aconst elementResize=new ResizeObserver(entries=>{\x0a  for(const {target:node,borderBoxSize} of entries){\x0a    const target=resizeTargets.get(node);\x0a    if(!target||!r.contains(node))continue;\x0a    const {inlineSize:width,blockSize:height}=borderBoxSize[0];\x0a    if(target.width===width&&target.height===height)continue;\x0a    target.width=width;\x0a    target.height=height;\x0a    target.run({target:node,width,height,stopPropagation(){}});\x0a  }\x0a});\x0afunction observeElement(node,run){\x0a  resizeTargets.set(node,{run});\x0a  elementResize.observe(node,{box:'border-box'});\x0a}\x0afunction retireResize(node){\x0a  if(resizeTargets.delete(node))elementResize.unobserve(node);\x0a}\x0a"
+const WEB_EVENTS_POINTER: Slice[u8]=b"const pointerHandlers=new WeakMap();\x0alet activePointer;\x0afunction retirePointer(node){\x0a  if(activePointer?.node!==node)return;\x0a  const {id}=activePointer;\x0a  activePointer=null;\x0a  if(node.hasPointerCapture(id))node.releasePointerCapture(id);\x0a}\x0afunction attachPointer(node,type,run){\x0a  let handlers=pointerHandlers.get(node);\x0a  if(!handlers){\x0a    handlers={};\x0a    pointerHandlers.set(node,handlers);\x0a  }\x0a  handlers[type]=run;\x0a  const complete=handlers.pointerdown&&handlers.pointermove&&handlers.pointerup;\x0a  node.addEventListener(type,e=>{\x0a    if(!e.isPrimary||node._retired)return;\x0a    const id=e.pointerId,drag=activePointer;\x0a    if(drag&&(drag.node!==node||drag.id!==id))return;\x0a    if(!(handlers.pointerdown&&handlers.pointermove&&handlers.pointerup))return run(e);\x0a    if(type==='pointerdown'){\x0a      if(drag||e.button!==0)return;\x0a      handlers.suppress=null;\x0a      node.setPointerCapture(id);\x0a      activePointer={node,id,x:e.clientX,y:e.clientY};\x0a    }else if(drag){\x0a      if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)handlers.suppress=id;\x0a      if(type==='pointerup')retirePointer(node);\x0a    }else if(type==='pointerup')return;\x0a    run(e);\x0a  });\x0a  if(!complete)return;\x0a  const cancel=e=>{\x0a    if(activePointer?.node!==node||activePointer.id!==e.pointerId)return;\x0a    handlers.suppress=e.pointerId;\x0a    retirePointer(node);\x0a    handlers.pointerup(e);\x0a  };\x0a  node.addEventListener('pointercancel',cancel);\x0a  node.addEventListener('lostpointercapture',cancel);\x0a  node.addEventListener('click',e=>{\x0a    if(e.detail&&handlers.suppress===e.pointerId){\x0a      handlers.suppress=null;\x0a      e.preventDefault();\x0a      e.stopImmediatePropagation();\x0a    }\x0a  },true);\x0a}\x0a"
+const WEB_EVENTS_POINTER_PAYLOAD: Slice[u8]=b"function pointerPayload(e){\x0a  const node=e.currentTarget,box=node.getBoundingClientRect();\x0a  const cancelled=e.type==='pointercancel'||e.type==='lostpointercapture';\x0a  return [e.clientX-box.left-node.clientLeft,e.clientY-box.top-node.clientTop,\x0a    e.button,cancelled?0:e.buttons,e.pressure,e.pointerType,e.pointerId,e.clientX,e.clientY,\x0a    e.shiftKey,e.ctrlKey,e.altKey,e.metaKey];\x0a}\x0a"
+const WEB_EVENTS_HOVER: Slice[u8]=b"const firstHoverMount=!r._hover,hover=r._hover??={};\x0aif(firstHoverMount)addEventListener('pageshow',restoreHover);\x0alet retiredHover;\x0afunction retireHover(node,owner){\x0a  if(hover.hot?.node===node)retiredHover={...hover.hot,owns:owner?.()};\x0a}\x0afunction releaseHover(){\x0a  if(!retiredHover)return;\x0a  hover.removed=retiredHover;\x0a  retiredHover=hover.hot=null;\x0a  hoverFrame();\x0a}\x0afunction hoverLive(sample){return sample&&!sample.node._retired&&r.contains(sample.node);}\x0afunction hoverLeave(sample){\x0a  if(!sample.owns||sample.owns())sample.deliver({type:'pointerleave',target:sample.node,stopPropagation(){}});\x0a}\x0afunction restoreHover(event){\x0a  if(!event.persisted)return;\x0a  const sample=hover.removed||hover.hot;\x0a  if(hover.pending!==undefined)cancelAnimationFrame(hover.pending);\x0a  hover.pending=undefined;\x0a  hover.latest=hover.exit=hover.removed=hover.hot=null;\x0a  if(sample&&r.isConnected)hoverLeave(sample);\x0a}\x0afunction hoverFrame(){\x0a  if(hover.pending!==undefined)return;\x0a  hover.pending=requestAnimationFrame(()=>{\x0a    hover.pending=undefined;\x0a    if(!r.isConnected){hover.latest=hover.exit=hover.removed=hover.hot=null;return;}\x0a    const removed=hover.removed;\x0a    if(removed){\x0a      hover.removed=null;\x0a      hoverLeave(removed);\x0a    }else{\x0a      const sample=hoverLive(hover.latest)?hover.latest:hoverLive(hover.exit)?hover.exit:null;\x0a      hover.latest=hover.exit=null;\x0a      if(sample){\x0a        const old=hover.hot;\x0a        hover.hot=sample.event.type==='pointerenter'?sample:null;\x0a        const result=sample.deliver(sample.event);\x0a        if(result==='CommitRefused'||result==='Dropped'||result==='OwnerGone')hover.hot=old;\x0a      }\x0a    }\x0a    if(hover.removed||hover.latest)hoverFrame();\x0a  });\x0a}\x0afunction queueHover(node,deliver,event){\x0a  if(node._retired||!r.contains(node)||event.pointerType==='touch'&&(event.type!=='pointerleave'||hover.hot?.node!==node))return;\x0a  hover.latest={node,deliver,event};\x0a  if(event.type==='pointerleave'&&hover.hot?.node===node)hover.exit=hover.latest;\x0a  hoverFrame();\x0a}\x0a"
+const WEB_EVENTS_DRAG_VELOCITY: Slice[u8]=b"function dragSample(samples, time, position) {\x0a  const last = samples.at(-1);\x0a  if (last?.[0] === time) last[1] = position;\x0a  else if (!last || last[0] < time) {\x0a    if (samples.length === 16) samples.shift();\x0a    samples.push([time, position]);\x0a  }\x0a}\x0a\x0afunction dragVelocity(samples, now) {\x0a  let weights = 0, times = 0, positions = 0;\x0a  for (const [time, position] of samples) {\x0a    const weight = Math.max(0, 1 - (now - time) / 100);\x0a    weights += weight;\x0a    times += weight * (time - now);\x0a    positions += weight * position;\x0a  }\x0a  const meanTime = times / weights, meanPosition = positions / weights;\x0a  let covariance = 0, variance = 0;\x0a  for (const [time, position] of samples) {\x0a    const weight = Math.max(0, 1 - (now - time) / 100);\x0a    const offset = time - now - meanTime;\x0a    covariance += weight * offset * (position - meanPosition);\x0a    variance += weight * offset * offset;\x0a  }\x0a  return variance > 0 ? 1000 * covariance / variance : 0;\x0a}\x0a"
+const WEB_EVENTS_HEIGHT_DRAG: Slice[u8]=b"const heightContacts = new WeakMap();\x0a\x0afunction heightTransitionFrom(target, from, authored) {\x0a  // Start from the displayed box, including the browser's size constraints.\x0a  target.style.setProperty('height', from + 'px', 'important');\x0a  heightShown(target);\x0a  target.removeAttribute('data-exact-hold-height');\x0a  target.style.height = authored;\x0a}\x0a\x0afunction heightTarget(handle) {\x0a  const id = handle.dataset.exactHeightFor;\x0a  return id === undefined ? null : handle.parentElement?.closest('[data-exact-height-target=\x22' + CSS.escape(id) + '\x22]');\x0a}\x0a\x0afunction heightShown(target) {\x0a  return Number.parseFloat(getComputedStyle(target).height);\x0a}\x0a\x0afunction heightAttached(node) {\x0a  return node.isConnected && !node.closest('[inert],[disabled],[hidden]') && !node.matches(':disabled');\x0a}\x0a\x0afunction heightVisible(node, style) {\x0a  return style.visibility === 'visible' && node.getClientRects().length !== 0;\x0a}\x0a\x0afunction attachHeightDrag(handle, deliver) {\x0a  handle.dataset.exactHeightHandle = '';\x0a  let suppressClick;\x0a  handle.addEventListener('click', event => {\x0a    if (suppressClick !== undefined && event.isTrusted && event.detail > 0 &&\x0a        (event.pointerId === undefined || event.pointerId === suppressClick)) {\x0a      suppressClick = undefined;\x0a      event.preventDefault();\x0a      event.stopImmediatePropagation();\x0a    }\x0a  }, true);\x0a  handle.addEventListener('pointerdown', event => {\x0a    if (event.isTrusted && event.isPrimary) suppressClick = undefined;\x0a    if (!event.isTrusted || !event.isPrimary || event.button !== 0 ||\x0a        event.target.closest('button,a,input,textarea,select,[contenteditable]')) return;\x0a    if (event.target.closest('[data-exact-height-handle]') !== handle) return;\x0a    const target = heightTarget(handle);\x0a    if (!target || !r.contains(target) || heightContacts.has(target)) return;\x0a    function eligibleHeight() {\x0a      if (!heightAttached(handle) || !heightAttached(target)) return NaN;\x0a      const style = getComputedStyle(target);\x0a      return style.boxSizing === 'border-box' && heightVisible(target, style) &&\x0a        heightVisible(handle, getComputedStyle(handle)) ? Number.parseFloat(style.height) : NaN;\x0a    }\x0a    if (!Number.isFinite(eligibleHeight())) return;\x0a    const pointer = event.pointerId;\x0a    const listeners = new AbortController();\x0a    const options = {signal: listeners.signal};\x0a    const samples = [];\x0a    const {clientX: startX, clientY: startY} = event;\x0a    let origin, base, held, shown, authored = target.style.height;\x0a    const live = () => r.isConnected && r.contains(handle) && heightTarget(handle) === target;\x0a    const requested = y => Math.max(0, Math.min(3.4028234663852886e38, base - (y - origin)));\x0a\x0a    function close() {\x0a      if (heightContacts.get(target) !== close) return false;\x0a      heightContacts.delete(target);\x0a      if (origin !== undefined) suppressClick = pointer;\x0a      listeners.abort();\x0a      observer.disconnect();\x0a      if (handle.hasPointerCapture(pointer)) handle.releasePointerCapture(pointer);\x0a      return true;\x0a    }\x0a    function settle(from, velocity) {\x0a      if (target.style.getPropertyPriority('height') !== 'important') authored = target.style.height;\x0a      const spring = typeof heightSpring === 'function' && heightSpringConfig(target);\x0a      if (!r.contains(target)) {\x0a        target.style.height = authored;\x0a        target.removeAttribute('data-exact-hold-height');\x0a      } else if (spring) {\x0a        target.style.height = authored;\x0a        heightSpring(target, from, velocity, spring);\x0a      } else {\x0a        heightTransitionFrom(target, from, authored);\x0a      }\x0a    }\x0a    function cancel() {\x0a      if (close() && origin !== undefined) settle(heightShown(target), 0);\x0a    }\x0a    function follow(move) {\x0a      const value = requested(move.clientY);\x0a      if (target.style.getPropertyPriority('height') !== 'important') authored = target.style.height;\x0a      target.style.setProperty('height', value + 'px', 'important');\x0a      held = value;\x0a    }\x0a    function sample(event) {\x0a      shown = eligibleHeight();\x0a      if (!Number.isFinite(shown)) return false;\x0a      dragSample(samples, event.timeStamp, shown);\x0a      return true;\x0a    }\x0a    function move(next) {\x0a      if (next.pointerId !== pointer) return;\x0a      if (!live() || (next.pointerType === 'mouse' && next.buttons === 0)) return cancel();\x0a      if (origin === undefined) {\x0a        const dx = Math.abs(next.clientX - startX), dy = Math.abs(next.clientY - startY);\x0a        if (dx > 4 && dx >= dy) return cancel();\x0a        if (dy <= 4 || dy <= dx) return;\x0a        if (!sample(next)) return cancel();\x0a        base = shown;\x0a        origin = next.clientY;\x0a        target.setAttribute('data-exact-hold-height', '');\x0a        if (typeof stopHeightSpring === 'function') stopHeightSpring(target);\x0a      }\x0a      follow(next);\x0a      if (!sample(next)) return cancel();\x0a      next.preventDefault();\x0a      next.stopPropagation();\x0a    }\x0a    function finish(end) {\x0a      if (end.pointerId !== pointer) return;\x0a      if (end.type !== 'pointerup' || origin === undefined || !live()) return cancel();\x0a      if (requested(end.clientY) !== held) follow(end);\x0a      if (!sample(end)) return cancel();\x0a      const velocity = dragVelocity(samples, end.timeStamp);\x0a      if (!close()) return;\x0a      try {\x0a        deliver({height: shown, velocity, stopPropagation() {}});\x0a      } finally {\x0a        settle(shown, velocity);\x0a      }\x0a    }\x0a    const observer = new MutationObserver(records => {\x0a      const ordinary = target.style.getPropertyPriority('height') !== 'important';\x0a      if (!ordinary && records.every(record => record.target === target && record.attributeName === 'style')) return;\x0a      if (!live() || !Number.isFinite(eligibleHeight())) return cancel();\x0a      if (held !== undefined && ordinary) {\x0a        authored = target.style.height;\x0a        target.style.setProperty('height', held + 'px', 'important');\x0a      }\x0a    });\x0a    handle.setPointerCapture(pointer);\x0a    heightContacts.set(target, close);\x0a    handle.addEventListener('pointermove', move, options);\x0a    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {\x0a      handle.addEventListener(type, finish, options);\x0a    }\x0a    for (let node = handle; node; node = node.parentElement) {\x0a      observer.observe(node, {\x0a        childList: true,\x0a        attributes: true,\x0a        attributeFilter: ['class', 'inert', 'disabled', 'hidden', 'style'],\x0a      });\x0a    }\x0a    event.preventDefault();\x0a  });\x0a}\x0a"
+const WEB_EVENTS_LAYOUT_PAN: Slice[u8]=b"const layoutPans = new WeakMap();\x0a\x0afunction attachLayoutPan(node, type, run) {\x0a  const installed = layoutPans.get(node);\x0a  if (installed) {\x0a    installed[type] = run;\x0a    return;\x0a  }\x0a  const handlers = {[type]: run};\x0a  layoutPans.set(node, handlers);\x0a  let contact, suppressClick;\x0a  node.addEventListener('click', event => {\x0a    if (event.isTrusted && event.detail && event.pointerId === suppressClick) {\x0a      suppressClick = undefined;\x0a      event.preventDefault();\x0a      event.stopImmediatePropagation();\x0a    }\x0a  }, true);\x0a  node.addEventListener('pointerdown', start => {\x0a    if (!start.isTrusted || !start.isPrimary || start.button !== 0 || contact ||\x0a        start.composedPath().find(el => layoutPans.has(el)) !== node) return;\x0a    const key = node.dataset.k;\x0a    const eligible = () => r.isConnected && r.contains(node) && node.dataset.k === key &&\x0a      !node._retired && !node.closest('[disabled],[inert],[hidden]') && !node.matches(':disabled');\x0a    if (!eligible()) return;\x0a    const pointer = start.pointerId;\x0a    const listeners = new AbortController();\x0a    const options = {capture:true, signal:listeners.signal};\x0a    const xs = [], ys = [];\x0a    let x = start.clientX, y = start.clientY, began = false;\x0a    contact = listeners;\x0a    suppressClick = undefined;\x0a    dragSample(xs, start.timeStamp, x);\x0a    dragSample(ys, start.timeStamp, y);\x0a\x0a    function close() {\x0a      if (contact !== listeners) return false;\x0a      listeners.abort();\x0a      contact = undefined;\x0a      if (began) suppressClick = pointer;\x0a      if (node.hasPointerCapture(pointer)) node.releasePointerCapture(pointer);\x0a      return true;\x0a    }\x0a    function release(vx, vy) {\x0a      if (began && eligible()) handlers.panrelease?.({detail:[vx, vy], stopPropagation() {}});\x0a    }\x0a    function cancel() {\x0a      if (!close() || !began || !eligible()) return;\x0a      if (handlers.pancancel) handlers.pancancel({stopPropagation() {}});\x0a      else release(0, 0);\x0a    }\x0a    function sample(event) {\x0a      if (event.pointerId !== pointer || !event.isTrusted) return;\x0a      if (event.type === 'lostpointercapture' && event.target !== node && node.hasPointerCapture(pointer)) return;\x0a      if (!eligible() || event.type === 'pointercancel' || event.type === 'lostpointercapture' ||\x0a          (event.type === 'pointermove' && event.buttons === 0)) return cancel();\x0a      const ending = event.type === 'pointerup';\x0a      const dx = event.clientX - x, dy = event.clientY - y;\x0a      dragSample(xs, event.timeStamp, event.clientX);\x0a      dragSample(ys, event.timeStamp, event.clientY);\x0a      if (!began && Math.hypot(dx, dy) > 4) {\x0a        began = true;\x0a        if (!ending) node.setPointerCapture(pointer);\x0a      }\x0a      if (began && (dx || dy)) {\x0a        x = event.clientX;\x0a        y = event.clientY;\x0a        handlers.pan?.({detail:[dx, dy], stopPropagation() {}});\x0a      }\x0a      if (ending && close()) {\x0a        release(dragVelocity(xs, event.timeStamp), dragVelocity(ys, event.timeStamp));\x0a      }\x0a    }\x0a    for (const type of ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) {\x0a      window.addEventListener(type, sample, options);\x0a    }\x0a    window.addEventListener('blur', cancel, {signal:listeners.signal});\x0a    window.addEventListener('pagehide', cancel, {signal:listeners.signal});\x0a    r.addEventListener('exact-retire', close, {signal:listeners.signal});\x0a  });\x0a}\x0a"
+const WEB_EVENTS_INPUT_START: Slice[u8]=b"if(row.event[0]==='input'){n.onbeforeinput=()=>{n._eventEnding=false};n.addEventListener('compositionstart',()=>{n._eventEnding=false;n._eventComposing=true"
+const WEB_EVENTS_INPUT_COMMIT: Slice[u8]=b"});n.addEventListener('compositionend',e=>{n._eventComposing=false;"
+const WEB_EVENTS_INPUT_END: Slice[u8]=b"});n.addEventListener('input',e=>{if(e.isComposing||n._eventComposing)return;if(n._eventEnding){n._eventEnding=false;return}run(e)});return;}"
+const WEB_EVENTS_GESTURES: Slice[u8]=b"if(row.event[1]==='Gesture'){const k=row.event[0];const h=(...a)=>run({stopPropagation(){},detail:a,target:a[0],velocity:a[1],height:a[0]});if(k==='swiperight')n.$swipe=h;else if(k==='swipeleft')n.$swipeleft=h;else if(k==='detentrelease')n.$detentrelease=h;else if(k==='transformrelease')n.$trelease=h;else if(k==='transformgeometry')n.$tgeometry=h;else if(k==='dblclick')n.$dblclick=h;else if(k==='longpress')n.$longpress=h;else if(k==='heightrelease')n.$heightrelease=h;return;}if(row.event[1]==='Reorder'){n.$reorderdrop=(item,before,ev)=>run({stopPropagation(){},item,before,from:ev?.from??'',to:ev?.to??''});return;}"
+from "text.lsrk" import base_validate
+
+// RowHooks bits in adapter order. The window owner supplies edge geometry.
+@export_abi
+pub fn web_events_runtime(kinds: Slice[u8], flags: u32, edge: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(edge)!=as_u64(edge.len): return -2
+	let multi=(flags&1)!=0
+	let input=(flags&2)!=0
+	let owned=(flags&4)!=0
+	let routed=(flags&8)!=0
+	let retire=(flags&16)!=0
+	let menu=(flags&32)!=0
+	let pan=(flags&64)!=0
+	let retain=(flags&128)!=0
+	let controls=(flags>>8)&3
+	let scroll=(flags&1024)!=0
+	let unbound=(flags&2048)!=0
+	let settle=(flags&4096)!=0
+	let text=(flags&8192)!=0
+	let ordered=(flags&16384)!=0
+	let route_blur=(flags&32768)!=0
+	let native=(flags&65536)!=0
+	let audit=(flags&131072)!=0
+	var seen: FixedArray[u8, 92]=fixed_new()
+	var attaches: FixedArray[u8, 14]=fixed_new()
+	var rows=false
+	var module_event=false
+	for i in 0..<kinds.len:
+		let k=as_u32(kinds[i])
+		if k>=92: return -3
+		seen[k]=1
+		if k<=8: module_event=true
+		let row=web_events_row(kind: k, window: 1)
+		if row.dom!=0 and (multi or row.inline_code==0 or (input and k==37) or (native and k==0)):
+			attaches[row.attachment]=1
+			rows=true
+	let hover=attaches[2]!=0
+	let pointers=attaches[3]!=0
+	let blur=retire and seen[4]!=0
+	let resize=seen[50]!=0
+	let ownership=retire and (routed or owned)
+	var pos: i64=0
+	if seen[48]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_EVENTS_WHEEL)
+	if resize:
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_EVENTS_RESIZE)
+	if pointers or (menu and seen[9]!=0):
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_EVENTS_POINTER_PAYLOAD)
+	if pointers:
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_EVENTS_POINTER)
+	if ownership:
+		if routed:
+			let _=web_events_put(edit dst:, edit pos:, s: b"function retireOwner(){const visit=published?.stack.at(-1)?.[0];return()=>routeTop()[0]===visit;}")
+		else:
+			let _=web_events_put(edit dst:, edit pos:, s: b"const retireOwner=()=>()=>!hidden;")
+	if blur:
+		let _=web_events_put(edit dst:, edit pos:, s: b"let retiredBlur;function releaseBlur(){const blur=retiredBlur;retiredBlur=undefined;if(blur)queueMicrotask(blur);}")
+	if retire:
+		let _=web_events_put(edit dst:, edit pos:, s: b"function retireEvents(node){node._retired=true;")
+		if blur:
+			let _=web_events_put(edit dst:, edit pos:, s: b"if(node._retireBlur&&document.activeElement===node){const blur=node._retireBlur")
+			if ownership:
+				let _=web_events_put(edit dst:, edit pos:, s: b",owns=retireOwner();retiredBlur=()=>owns()&&")
+			else:
+				let _=web_events_put(edit dst:, edit pos:, s: b";retiredBlur=()=>")
+			let _=web_events_put(edit dst:, edit pos:, s: b"blur.call(node,{target:node,stopPropagation(){}});}")
+		if pointers:
+			let _=web_events_put(edit dst:, edit pos:, s: b"retirePointer(node);")
+		if hover:
+			if ownership:
+				let _=web_events_put(edit dst:, edit pos:, s: b"retireHover(node,retireOwner);")
+			else:
+				let _=web_events_put(edit dst:, edit pos:, s: b"retireHover(node);")
+		if resize:
+			let _=web_events_put(edit dst:, edit pos:, s: b"retireResize(node);")
+		let _=web_events_put(edit dst:, edit pos:, s: b"for(const child of node.children??node._slots.values())retireEvents(child);}")
+	if not rows: return pos
+	if pan or seen[14]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_EVENTS_DRAG_VELOCITY)
+	if pan:
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_EVENTS_LAYOUT_PAN)
+	if seen[14]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_EVENTS_HEIGHT_DRAG)
+	if hover:
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_EVENTS_HOVER)
+	if attaches[6]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: edge)
+	if attaches[9]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"r.addEventListener('submit',")
+		if owned:
+			let _=web_events_put(edit dst:, edit pos:, s: b"regionState.submit=")
+		let _=web_events_put(edit dst:, edit pos:, s: b"e=>{const n=e.target.matches('[data-submit]')?e.target:e.target.querySelector('[data-submit]');if(n&&r.isConnected&&r.contains(n)")
+		if retire:
+			let _=web_events_put(edit dst:, edit pos:, s: b"&&!n._retired")
+		let _=web_events_put(edit dst:, edit pos:, s: b"){")
+		if routed and ordered:
+			let _=web_events_put(edit dst:, edit pos:, s: b"const run=n._submitRun;if(run){e.preventDefault();run.call(n,e)}")
+		else:
+			let _=web_events_put(edit dst:, edit pos:, s: b"e.preventDefault();n._submitRun(e)")
+		let _=web_events_put(edit dst:, edit pos:, s: b"}});")
+	let _=web_events_put(edit dst:, edit pos:, s: b"function attachEvent(n,row){")
+	if text:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(n._control&&row.event[0]==='input')return;")
+	if multi:
+		let _=web_events_put(edit dst:, edit pos:, s: b"const id=row.event.join(':');(n._events??={})[id]=row.press;")
+	else:
+		let _=web_events_put(edit dst:, edit pos:, s: b"n._eventRun=row.press;")
+	if attaches[9]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event[1]==='Form'){n._submitRun=row.press;n.setAttribute('data-submit','');return;}")
+	if attaches[8]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event[1]==='Navigation'){n._navigateRun=row.press;")
+		if retain:
+			let _=web_events_put(edit dst:, edit pos:, s: b"if(n.dataset.routeNavigate!=='')n.dataset.routeNavigate='';")
+		else:
+			let _=web_events_put(edit dst:, edit pos:, s: b"n.setAttribute('data-route-navigate','');")
+		let _=web_events_put(edit dst:, edit pos:, s: b"return;}")
+	if attaches[6]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event[1]==='Edge'){")
+		if multi:
+			let _=web_events_put(edit dst:, edit pos:, s: b"n._eventRun=row.press;")
+		let _=web_events_put(edit dst:, edit pos:, s: b"listEdge(n,row);return;}")
+	if seen[4]!=0 and (retire or (route_blur and not multi)):
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event[0]==='blur')n._retireBlur=row.press;")
+	if seen[32]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event[0]==='error')n._mediaError=row.press;")
+	if module_event and native:
+		let _=web_events_put(edit dst:, edit pos:, s: b"const mv=row.press.moduleEvent?'exact:event:'+row.press.moduleEvent:{click:'press',change:'change',pointerenter:'hover',focus:'focus',blur:'blur',keydown:'key',submit:'submit',load:'load',message:'message'}[row.event[0]];if(mv)(n._modEvents??={})[mv]=row.press;")
+	if multi:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if((n._eventAttached??=new Set()).has(id))return;n._eventAttached.add(id);")
+	else:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(n._eventAttached)return;n._eventAttached=true;")
+	let _=web_events_put(edit dst:, edit pos:, s: b"const run=e=>")
+	if text and controls==2:
+		let _=web_events_put(edit dst:, edit pos:, s: b"controlRun(n,e,")
+		let _=web_events_call(multi:, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b");")
+	else:
+		let _=web_events_put(edit dst:, edit pos:, s: b"{if(r.isConnected&&r.contains(n)&&")
+		if retire:
+			let _=web_events_put(edit dst:, edit pos:, s: b"!n._retired&&")
+		let _=web_events_call(multi:, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b")")
+		if controls==2:
+			let _=web_events_put(edit dst:, edit pos:, s: b"controlRun(n,e,e=>")
+		let _=web_events_call(multi:, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b"(e)")
+		if controls==2:
+			let _=web_events_put(edit dst:, edit pos:, s: b")")
+		let _=web_events_put(edit dst:, edit pos:, s: b"};")
+	if controls!=0 and not text:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(n._control&&(row.event[0]==='input'||row.event[0]==='change'))return;")
+	else if controls==0 and (input or multi) and seen[37]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_EVENTS_INPUT_START)
+		if settle and multi and unbound:
+			if audit:
+				let _=web_events_put(edit dst:, edit pos:, s: b";n._eventBefore=n./*control*/value")
+			else:
+				let _=web_events_put(edit dst:, edit pos:, s: b";n._eventBefore=n.value")
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_EVENTS_INPUT_COMMIT)
+		if settle and multi:
+			let _=web_events_put(edit dst:, edit pos:, s: b"n._eventEnding=true;")
+			if unbound:
+				let _=web_events_put(edit dst:, edit pos:, s: b"const prior=n._eventBefore;delete n._eventBefore;")
+			let _=web_events_put(edit dst:, edit pos:, s: b"if(e.data!==''||n.")
+			if audit:
+				let _=web_events_put(edit dst:, edit pos:, s: b"/*control*/")
+			if unbound:
+				let _=web_events_put(edit dst:, edit pos:, s: b"value!==(n.model??prior))run(e)")
+			else:
+				let _=web_events_put(edit dst:, edit pos:, s: b"value!==n.model)run(e)")
+		else if settle:
+			if audit:
+				let _=web_events_put(edit dst:, edit pos:, s: b"n._eventEnding=true;if(e.data!=='')run(e);else if(n.model!=null&&n./*control*/value!==n.model)n./*control*/value=n.model")
+			else:
+				let _=web_events_put(edit dst:, edit pos:, s: b"n._eventEnding=true;if(e.data!=='')run(e);else if(n.model!=null&&n.value!==n.model)n.value=n.model")
+		else:
+			let _=web_events_put(edit dst:, edit pos:, s: b"run(e);n._eventEnding=true")
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_EVENTS_INPUT_END)
+	if resize:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event[1]==='Resize'){observeElement(n,run);return;}")
+	if seen[63]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event[0]==='close'){n.addEventListener('close',e=>{if(e.target===n&&!n.open)run(e)});return;}")
+	if attaches[4]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event[1]==='Frame'){")
+		if scroll:
+			let _=web_events_put(edit dst:, edit pos:, s: b"const state=windowLists.get(n);if(state?.scrollRecord){state.reportScroll=run;return;}")
+		let _=web_events_put(edit dst:, edit pos:, s: b"let pending=false;n.addEventListener('scroll',()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;run({target:n,stopPropagation(){}})})},{passive:true});return;}")
+	if pointers:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event[1]==='Pointer'){attachPointer(n,row.event[0],run);return;}")
+	if seen[60]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event[1]==='Intersection'){windowObserveIntersection(n,run);return;}")
+	if hover:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event[1]==='Hover'){const deliver=e=>")
+		let _=web_events_call(multi:, edit dst:, edit pos:)
+		let _=web_events_put(edit dst:, edit pos:, s: b"?.call(n,e),sample=e=>{if(e.pointerType!=='touch'||e.type==='pointerleave'&&hover.hot?.node===n)queueHover(n,deliver,e);};n.addEventListener(row.event[0],sample);n.addEventListener('pointerleave',sample);return;}")
+	if pan:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event[1]==='LayoutPan'){const type=row.event[0];if(type==='panrelease'&&n.dataset.exactGesture!==undefined)n.$panrelease=(...detail)=>run({detail,stopPropagation(){}});else attachLayoutPan(n,type,run);return;}")
+	else if seen[39]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event[1]==='LayoutPan'){n.$panrelease=(...detail)=>run({detail,stopPropagation(){}});return;}")
+	if seen[14]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event[1]==='HeightDrag'){if(n.dataset.exactGesture!==undefined){n.$heightrelease=(h,v)=>run({stopPropagation(){},height:h,velocity:v});return;}attachHeightDrag(n,run);return;}")
+	if attaches[12]!=0 or attaches[13]!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: WEB_EVENTS_GESTURES)
+	if text:
+		let _=web_events_put(edit dst:, edit pos:, s: b"n.addEventListener(row.event[0],run,row.event[1]==='Capture');}")
+	else:
+		let _=web_events_put(edit dst:, edit pos:, s: b"n.addEventListener(row.event[0],e=>{run(e)},row.event[1]==='Capture');}")
+	return pos
+
+fn web_events_call(multi: bool, edit dst: Slice[u8], edit pos: i64) -> bool:
+	facets fuel
+	if multi: return web_events_put(edit dst:, edit pos:, s: b"n._events[id]")
+	return web_events_put(edit dst:, edit pos:, s: b"n._eventRun")
+
+@export_abi
+pub fn web_events_click(kinds: Slice[u8], flags: u32, anchor: Slice[u8], row: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(anchor)!=as_u64(anchor.len): return -2
+	let multi=(flags&1)!=0
+	let retain=(flags&128)!=0
+	let native=(flags&65536)!=0
+	var attaches=row==0 or native
+	for i in 0..<kinds.len:
+		if multi or web_events_extended(as_u32(kinds[i])): attaches=true
+	var pos: i64=0
+	if attaches:
+		if multi:
+			let _=web_events_put(edit dst:, edit pos:, s: b"if(row.events){for(const event of row.events)attachEvent(node,event);")
+			if native:
+				let _=web_events_put(edit dst:, edit pos:, s: b"if(!row.nativeView&&node.onclick)node.onclick=null;")
+			else if retain:
+				let _=web_events_put(edit dst:, edit pos:, s: b"if(node.onclick)node.onclick=null;")
+			else:
+				let _=web_events_put(edit dst:, edit pos:, s: b"node.onclick=null;")
+			let _=web_events_put(edit dst:, edit pos:, s: b"node._press=null;}else")
+			let _=web_events_put(edit dst:, edit pos:, s: b" ")
+		let _=web_events_put(edit dst:, edit pos:, s: b"if(row.event)attachEvent(node,row);else{")
+	let _=web_events_put(edit dst:, edit pos:, s: anchor)
+	if row!=0:
+		if retain:
+			let _=web_events_put(edit dst:, edit pos:, s: b"if(node.onclick!==(row.press?node._door:null))")
+		if native:
+			let _=web_events_put(edit dst:, edit pos:, s: b"if(!row.nativeView)")
+		let _=web_events_put(edit dst:, edit pos:, s: b"node.onclick=row.press?node._door:null;")
+	if attaches:
+		let _=web_events_put(edit dst:, edit pos:, s: b"}")
+	return pos

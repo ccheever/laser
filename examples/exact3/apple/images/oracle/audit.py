@@ -11,11 +11,17 @@ def verify(folder=Path('oracle')):
     expected={key(row) for row in records(Path('mutation-survivors.tsv')) if row['reason']}
     found=set()
     counts={}
+    attempts={}
+    plan={row['file']:row for row in records(Path('oracle/mutation-plan.tsv'))}
     for src in sorted(Path('.').glob('*.lsrk')):
         if src.name=='types.lsrk': continue
         lines=src.read_text().splitlines()
         rows=records(folder/(src.name+'.tsv'))
-        assert len(rows)==(17 if src.name=='owner.lsrk' else 40),src
+        attempts[src.name]=len(rows)
+        assert 0<len(rows)==int(plan[src.name]['tried'])<=int(plan[src.name]['available']),src
+        if folder!=Path('oracle'):
+            archive=records(Path('oracle')/(src.name+'.tsv'))
+            assert sorted(map(key,rows))==sorted(map(key,archive)),src
         for row in rows:
             assert row['file']==src.name and row['source'].strip()==lines[int(row['line'])-1].strip(),row
             if row['result']=='SURVIVED':
@@ -24,7 +30,8 @@ def verify(folder=Path('oracle')):
                 assert row['result']=='refused',row
         counts[src.name]=sum(r['result']=='refused' for r in rows)
     assert found==expected,(found,expected)
-    return dict(refused=counts,equivalent=len(found))
+    assert set(plan)==set(attempts)
+    return dict(attempted=attempts,refused=counts,equivalent=len(found))
 
 if __name__=='__main__':
     import sys
@@ -41,7 +48,7 @@ def inventory(tree,site):
     for row in rows:
         path=tree/row['rust_path']
         source=path.read_bytes()
-        assert int(row['rust_lines'])==len(source.splitlines()),path
+        assert int(row['rust_lines'])==source.count(b'\n'),path
         assert all(Path(p).is_file() for p in row['k_paths'].split())
         copy=(site/path.relative_to(crate)).read_bytes()
         if row['kind']=='test':
@@ -51,7 +58,7 @@ def inventory(tree,site):
             assert source[source.index(marker):]==copy[copy.index(marker):],path
         entry=totals.setdefault(row['rung'],dict(files=0,lines=0,status={}))
         entry['files']+=1
-        entry['lines']+=len(source.splitlines())
+        entry['lines']+=source.count(b'\n')
         by_status=entry['status']
         by_status[row['status']]=by_status.get(row['status'],0)+1
     return totals

@@ -1146,3 +1146,42 @@ pub fn audit() {
         assert_eq!(director.is_blending(), n == 1);
     }
 }
+
+// A resize during a blend must respect the prior motion after an empty
+// step. The hook still applies when the wrapper publishes a mixed shot.
+pub fn blend_projection() {
+    println!();
+    let sim = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
+    let w = sim.world();
+    let at = view(0);
+    let mut empty = at;
+    empty.safe.height = 0.;
+    let a = args(at);
+    let from = at_x(1.);
+    let to = at_x(11.);
+    for drop_motion in [false, true] {
+        let mut r = Blend::between(FixedRig(from), FixedRig(to), 10, Curve::Linear);
+        set(5, &[5, 10, 0, 1]);
+        if drop_motion {
+            r = r.seeded(CameraFault::DropMoving);
+            set(8, &[25]);
+        }
+        row(1, &a, 16, 3, &[0]);
+        row(1, &[&a[..], &shot(to)].concat(), 16, 3, &[1]);
+        answer(1, &[&a[..], &shot(from)].concat(), r.step(&w, &at));
+        for held in [false, true] {
+            if held {
+                answer(1, &args(empty), r.step(&w, &empty));
+            }
+            for moving in [false, true] {
+                let previous = Shot::new(to.camera, false, moving);
+                let mut query = [&a[..], &shot(previous), &[0, u32::from(moving)]].concat();
+                row(3, &query, 17, 3, &[0]);
+                query[16..33].copy_from_slice(&shot(to));
+                row(3, &query, 17, 3, &[1]);
+                query[16..33].copy_from_slice(&shot(from));
+                answer(3, &query, r.reframe_shot(&w, &at, previous));
+            }
+        }
+    }
+}

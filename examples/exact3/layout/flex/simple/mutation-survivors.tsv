@@ -1,0 +1,3 @@
+file	line	was	became	equivalence
+simple/metrics.lsrk	24	d[72+j]!=0	true	Auto resolves successfully to no maximum so the initially clear maximum flag remains clear.
+simple/cross.lsrk	104	>	>=	Equality writes the same signed unit bits back to the ascent slot. A missing ascent already takes the first branch regardless of that comparison.

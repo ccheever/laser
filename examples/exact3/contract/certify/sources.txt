@@ -2,6 +2,12 @@ vendor/base/006/text
 vendor/base/006/fields
 vendor/base/006/number
 vendor/base/006/digest
+vendor/base/006/radix
+vendor/base/006/json
+vendor/base/006/pull
+vendor/base/006/ignore
+vendor/types/shared
+vendor/types/lead/url
 vendor/certify-validator/types
 vendor/certify-validator/json
 vendor/certify-validator/writer
