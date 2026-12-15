@@ -1,0 +1,226 @@
+// CsRawKind ordinals in the lossless stream.
+const CS_BOM: u32=0
+const CS_SPACE: u32=1
+const CS_EOL: u32=2
+const CS_COMMENT: u32=3
+const CS_SLASHDASH: u32=4
+const CS_IDENT: u32=5
+const CS_NUMBER: u32=6
+const CS_UNIT: u32=7
+const CS_STRING: u32=8
+const CS_TEMPLATE: u32=9
+const CS_HEX: u32=10
+const CS_PUNCT: u32=11
+const CS_ERROR: u32=12
+
+fn cs_raw_token_is_trivia(rt: CsRawToken) -> bool:
+	return rt.kind==CS_SPACE or rt.kind==CS_EOL or rt.kind==CS_COMMENT
+
+fn cs_raw_token_text(rt: CsRawToken) -> CsRange:
+	return CsRange(start: rt.start, end: rt.end)
+
+fn cs_raw_at(raw: Slice[u32], idx: u32) -> CsRawToken:
+	let i=idx*5
+	return CsRawToken(kind: raw[i], start: raw[i+1], end: raw[i+2], line: raw[i+3], col: raw[i+4])
+
+fn cs_raw_put(edit raw: Slice[u32], idx: u32, rt: CsRawToken) -> bool:
+	if idx>=raw.len/5: return false
+	let i=idx*5
+	raw[i]=rt.kind
+	raw[i+1]=rt.start
+	raw[i+2]=rt.end
+	raw[i+3]=rt.line
+	raw[i+4]=rt.col
+	return true
+
+fn cs_vendor_attr_dashes(src: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var width: u32=0
+	var dashes: u32=1
+	if cs_matches(data: src, pos:, word: b"-webkit-"): width=8
+	else if cs_matches(data: src, pos:, word: b"-apple-"): width=7
+	else if cs_matches(data: src, pos:, word: b"-exact-"): width=7
+	else if cs_matches(data: src, pos:, word: b"--"):
+		width=2
+		dashes=2
+	if width==0 or pos+width>=src.len or not cs_alpha(src[pos+width]): return 0
+	var at=pos+width
+	while at<src.len and cs_ident_byte(src[at]):
+		at+=1
+	while at<src.len and cs_space(src[at]):
+		at+=1
+	if at<src.len and src[at]==61 and (at+1==src.len or src[at+1]!=61): return dashes
+	return 0
+
+fn cs_ident_tail(src: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var pos=start
+	while pos<src.len:
+		let b=src[pos]
+		if not cs_ident_byte(b): break
+		if b==45 and (pos+1==src.len or not cs_alpha(src[pos+1])): break
+		pos+=1
+	return pos
+
+// The split follows the last nonletter. A non-ASCII scalar cannot introduce
+// a unit here (Rust get uses the last matching char's byte index plus one).
+fn cs_unit_start(src: Slice[u8], start, end: u32) -> u32:
+	facets no_gc, fuel
+	var pos=end
+	while pos>start and cs_alpha(src[pos-1]):
+		pos-=1
+	return pos
+
+@export_abi
+pub fn cs_split_unit_number(src: Slice[u8]) -> CsResult:
+	let invalid=CsResult(status: CS_NONE, value: 0)
+	if cs_invalid_utf8(src)!=CS_NONE: return invalid
+	let pos=cs_unit_start(src:, start: 0, end: src.len)
+	if pos==0 or src[pos-1]>=128: return invalid
+	let word=src.tail(pos)
+	let unit_id=cs_known_unit_static(word)
+	if unit_id==CS_NONE: return invalid
+	return CsResult(status: unit_id, value: pos)
+
+fn cs_digits(src: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<src.len and cs_digit(src[i]):
+		i+=1
+	return i
+
+fn cs_raw_number(src: Slice[u8], start: u32, index: bool) -> CsResult:
+	facets no_gc, fuel
+	var pos=cs_digits(src:, start:)
+	if not index:
+		if pos<src.len and src[pos]==46 and pos+1<src.len and cs_digit(src[pos+1]):
+			pos=cs_digits(src:, start: pos+1)
+		if pos<src.len and (src[pos]==101 or src[pos]==69):
+			var exp=pos+1
+			if exp<src.len and (src[exp]==43 or src[exp]==45): exp+=1
+			if exp<src.len and cs_digit(src[exp]): pos=cs_digits(src:, start: exp)
+	var end=pos
+	while end<src.len and cs_alpha(src[end]):
+		end+=1
+	if end>pos and (end==src.len or not cs_ident_byte(src[end])):
+		let tail=src.tail(pos)
+		let word=tail.take(end-pos)
+		if cs_is_known_unit(word): return CsResult(status: CS_UNIT, value: end)
+	return CsResult(status: CS_NUMBER, value: pos)
+
+fn cs_raw_string_end(src: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var pos=start+1
+	while pos<src.len and not cs_line_break(src:, i: pos):
+		let b=src[pos]
+		pos+=1
+		if b==34: break
+		if b==92 and pos<src.len and not cs_line_break(src:, i: pos): pos+=1
+	return pos
+
+fn cs_raw_next(src: Slice[u8], start, line, col: u32, index: bool, edit stack: Slice[u32]) -> CsRawToken:
+	facets no_gc, fuel
+	var rt=CsRawToken(kind: CS_ERROR, start:, end: start+1, line:, col:)
+	let b=src[start]
+	if b==10:
+		rt.kind=CS_EOL
+	else if b==13 and cs_line_break(src:, i: start):
+		rt.kind=CS_EOL
+		rt.end=start+2
+	else if start==0 and cs_matches(data: src, pos: 0, word: b"\xef\xbb\xbf"):
+		rt.kind=CS_BOM
+		rt.end=3
+	else if cs_space(b):
+		rt.kind=CS_SPACE
+		while rt.end<src.len and cs_space(src[rt.end]):
+			rt.end=rt.end+1
+	else if b==47 and start+1<src.len and src[start+1]==47:
+		rt.kind=CS_COMMENT
+		while rt.end<src.len and not cs_line_break(src:, i: rt.end):
+			rt.end=rt.end+1
+	else if b==47 and start+1<src.len and src[start+1]==45:
+		rt.kind=CS_SLASHDASH
+		rt.end=start+2
+	else if cs_alpha(b) or b==95:
+		rt.kind=CS_IDENT
+		rt.end=cs_ident_tail(src:, start: start+1)
+	else if cs_digit(b):
+		let n=cs_raw_number(src:, start:, index:)
+		rt.kind=n.status
+		rt.end=n.value
+	else if b==34:
+		rt.kind=CS_STRING
+		rt.end=cs_raw_string_end(src:, start:)
+	else if b==96:
+		rt.kind=CS_TEMPLATE
+		var e=start+1
+		while e<src.len and not cs_line_break(src:, i: e):
+			e+=1
+		let close=cs_template_literal_end(src:, start:, end: e, edit stack:)
+		if close.status!=CS_OK:
+			rt.kind=CS_NONE
+			return rt
+		rt.end=e
+		if close.value<e: rt.end=close.value+1
+	else if b==35:
+		rt.kind=CS_HEX
+		while rt.end<src.len and cs_ident_byte(src[rt.end]):
+			rt.end=rt.end+1
+	else:
+		if b==45:
+			let dash=cs_vendor_attr_dashes(src:, pos: start)
+			if dash!=0:
+				rt.kind=CS_IDENT
+				rt.end=cs_ident_tail(src:, start: start+dash)
+				return rt
+		let op=cs_match_operator(src:, pos: start)
+		if op!=0:
+			rt.kind=CS_PUNCT
+			rt.end=start+op
+		else:
+			let ch=cs_decode(text: src, i: start)
+			rt.end=start+ch.size
+	return rt
+
+@export_abi
+pub fn cs_scan_raw(src: Slice[u8], edit raw: Slice[u32], edit stack: Slice[u32]) -> CsRawResult:
+	facets no_gc, fuel
+	let bad=cs_invalid_utf8(src)
+	var res=CsRawResult(status: CS_OK, progress: 0, count: 0, remaining: raw.len/5, lines: 0)
+	if bad!=CS_NONE:
+		res.status=CS_UTF8
+		res.progress=bad
+		return res
+	var line: u32=1
+	var col: u32=1
+	var after_dot=false
+	var n: u32=0
+	while res.progress<src.len:
+		let rt=cs_raw_next(src:, start: res.progress, line:, col:, index: after_dot, edit stack:)
+		if rt.kind==CS_NONE:
+			res.status=CS_STACK_FULL
+			return res
+		if not cs_raw_put(edit raw:, idx: n, rt:):
+			res.status=CS_RAW_FULL
+			return res
+		n+=1
+		if rt.kind!=CS_SPACE and rt.kind!=CS_BOM:
+			after_dot=rt.kind==CS_PUNCT and rt.end-rt.start==1 and src[rt.start]==46
+		res.progress=rt.end
+		if rt.kind==CS_EOL:
+			if line==CS_NONE:
+				res.status=CS_OVERFLOW
+				return res
+			line+=1
+			col=1
+		else:
+			let width=rt.end-rt.start
+			if width>CS_NONE-col:
+				res.status=CS_OVERFLOW
+				return res
+			col+=width
+	res.count=n
+	res.remaining=res.remaining-n
+	res.lines=line-1
+	if col>1: res.lines=res.lines+1
+	return res

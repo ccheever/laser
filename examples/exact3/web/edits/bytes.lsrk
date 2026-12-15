@@ -1,34 +1,34 @@
 from "types.lsrk" import WebSpan
 
 fn web_edits_at(data: Slice[u8], start: u32, word: Slice[u8]) -> bool:
-  if start>data.len or word.len>data.len-start: return false
-  return data.eq_at(start,word)
+	if start>data.len or word.len>data.len-start: return false
+	return data.eq_at(start,word)
 
 fn web_edits_eq(a, b: Slice[u8]) -> bool:
-  return a.len==b.len and web_edits_at(data: a, start: 0, word: b)
+	return a.len==b.len and web_edits_at(data: a, start: 0, word: b)
 
 fn web_edits_utf(s: Slice[u8]) -> bool:
-  return base_validate(s)==as_u64(s.len)
+	return base_validate(s)==as_u64(s.len)
 
 fn web_edits_trim(s: Slice[u8]) -> WebSpan:
-  facets no_gc, fuel
-  var start=s.len
-  var end=s.len
-  var i: u32=0
-  while i<s.len:
-    let c=cs_decode(text: s, i:)
-    if c.size==0: return WebSpan(start: 0, count: 0)
-    if not base_whitespace(c.code):
-      if start==s.len: start=i
-      end=i+c.size
-    i+=c.size
-  return WebSpan(start:, count: end-start)
+	facets no_gc, fuel
+	var start=s.len
+	var end=s.len
+	var i: u32=0
+	while i<s.len:
+		let c=cs_decode(text: s, i:)
+		if c.size==0: return WebSpan(start: 0, count: 0)
+		if not base_whitespace(c.code):
+			if start==s.len: start=i
+			end=i+c.size
+		i+=c.size
+	return WebSpan(start:, count: end-start)
 
 // Saturate at the first failed append. A negative length never publishes.
 fn web_edits_put(edit dst: Slice[u8], at: i64, s: Slice[u8]) -> i64:
-  facets no_gc, fuel
-  if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
-  let base=as_u32(at)
-  for i in 0..<s.len:
-    dst[base+i]=s[i]
-  return at+as_i64(s.len)
+	facets no_gc, fuel
+	if at<0 or at+as_i64(s.len)>as_i64(dst.len): return -1
+	let base=as_u32(at)
+	for i in 0..<s.len:
+		dst[base+i]=s[i]
+	return at+as_i64(s.len)

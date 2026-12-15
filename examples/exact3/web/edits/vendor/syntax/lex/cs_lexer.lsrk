@@ -1,0 +1,181 @@
+fn cs_indent(width: u32, tab: bool, point: CsSpan, edit st: CsLexer, edit tokens: Slice[u32], edit errors: Slice[u32], edit text: Slice[u8], edit stack: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if tab:
+		let msg=cs_bytes(edit dst: text, pos: st.bytes, src: b"indent with spaces, not tabs")
+		return cs_refuse(edit st:, edit errors:, id: 1, span: point, end: msg)
+	let current=stack[st.indents-1]
+	if width>current:
+		if st.indents==stack.len:
+			st.status=CS_STACK_FULL
+			return false
+		stack[st.indents]=width
+		st.indents=st.indents+1
+		return cs_synthetic(edit st:, edit tokens:, kind: CS_T_INDENT, span: point)
+	let depth=st.indents
+	while width<stack[st.indents-1]:
+		st.indents=st.indents-1
+		if not cs_synthetic(edit st:, edit tokens:, kind: CS_T_DEDENT, span: point): return false
+	if width==stack[st.indents-1]: return true
+	if depth-st.indents==1 and cs_is_attr_block(tokens:, count: st.count-1, text:):
+		st.count=st.count-1
+		stack[st.indents]=width
+		st.indents=depth
+		return true
+	let msg=cs_bytes(edit dst: text, pos: st.bytes, src: b"indentation does not match any enclosing level")
+	return cs_refuse(edit st:, edit errors:, id: 2, span: point, end: msg)
+
+fn cs_lex_line(src: Slice[u8], raw: Slice[u32], start, end, first_col: u32, edit st: CsLexer, edit tokens: Slice[u32], edit errors: Slice[u32], edit text: Slice[u8], edit stack: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var i=start
+	var col=first_col
+	if i==0 and i<end and raw[0]==CS_BOM and st.current==1 and col==1:
+		col+=3
+		i+=1
+	var tab=false
+	var width: u32=0
+	if i<end and raw[i*5]==CS_SPACE:
+		let space=cs_raw_at(raw:, idx: i)
+		width=space.end-space.start
+		let lo=space.start
+		let hi=space.end
+		for j in lo..<hi:
+			if src[j]==9: tab=true
+		i+=1
+	if i==end or raw[i*5]==CS_COMMENT: return true
+	let first=cs_raw_at(raw:, idx: i)
+	st.progress=first.start
+	let point=cs_span_at(line: st.current, col:, end_col: col, source_id: st.source_id)
+	if st.delims>0 and st.braces==0 and width==0 and first.kind==CS_IDENT:
+		let tail=src.tail(first.start)
+		let word=tail.take(first.end-first.start)
+		if cs_is_top_level_keyword(word):
+			st.delims=0
+			var at=point
+			if st.count>0:
+				let prev=cs_token_at(tokens:, idx: st.count-1)
+				at=prev.span
+				at.col=at.end_col
+			if not cs_synthetic(edit st:, edit tokens:, kind: CS_T_NEWLINE, span: at): return false
+	let prior=st.continued
+	st.continued=false
+	if st.delims==0 and not prior:
+		if not cs_indent(width:, tab:, point:, edit st:, edit tokens:, edit errors:, edit text:, edit stack:): return false
+	for j in i..<end:
+		let rt=cs_raw_at(raw:, idx: j)
+		if rt.kind==CS_COMMENT: break
+		if rt.kind==CS_SPACE: continue
+		st.progress=rt.start
+		if not cs_cook(src:, rt:, idx: j, edit st:, edit tokens:, edit errors:, edit text:, edit stack:): return false
+		st.progress=rt.end
+	if st.delims!=st.braces: return true
+	let last=cs_token_at(tokens:, idx: st.count-1)
+	if st.delims==0 and last.kind==CS_T_PUNCT:
+		let rest=text.tail(last.text.start)
+		let op=rest.take(last.text.end-last.text.start)
+		if cs_table_index(table: CS_CONTINUATION_OPERATORS, word: op)!=CS_NONE:
+			st.continued=true
+			return true
+	let eol=last.span.end_col
+	let pos=cs_span_at(line: st.current, col: eol, end_col: eol, source_id: st.source_id)
+	return cs_synthetic(edit st:, edit tokens:, kind: CS_T_NEWLINE, span: pos)
+
+fn cs_tokenize_with_raw(src: Slice[u8], origin: CsSpan, edit raw: Slice[u32], edit tokens: Slice[u32], edit errors: Slice[u32], edit text: Slice[u8], edit stack: Slice[u32]) -> CsLexResult:
+	facets no_gc, fuel
+	let scan=cs_scan_raw(src:, edit raw:, edit stack:)
+	var r=CsLexResult(status: scan.status, progress: scan.progress, raw_count: 0, count: 0, errors: 0, bytes: 0, raw_left: raw.len/5, tokens_left: tokens.len/11, errors_left: errors.len/7, text_left: text.len)
+	if r.status!=CS_OK: return r
+	if stack.len==0:
+		r.status=CS_STACK_FULL
+		r.progress=0
+		return r
+	if origin.line>CS_NONE-scan.lines:
+		r.status=CS_OVERFLOW
+		return r
+	var st=CsLexer(status: CS_OK, progress: 0, count: 0, errors: 0, bytes: 0, indents: 1, delims: 0, braces: 0, continued: false, current: origin.line, offset: 0, source_id: origin.source_id)
+	stack[0]=0
+	var col=origin.col
+	if col>0: st.offset=col-1
+	var start: u32=0
+	while start<scan.count:
+		var end=start
+		while end<scan.count and raw[end*5]!=CS_EOL:
+			end+=1
+		let before=st.count
+		if not cs_lex_line(src:, raw:, start:, end:, first_col: col, edit st:, edit tokens:, edit errors:, edit text:, edit stack:):
+			if st.status!=CS_OK: break
+			if st.count>before:
+				st.delims=0
+				st.braces=0
+				st.continued=false
+				let err=cs_error_at(errors:, idx: st.errors-1)
+				if not cs_synthetic(edit st:, edit tokens:, kind: CS_T_NEWLINE, span: err.span): break
+			if st.errors>=CS_MAX_REFUSALS: break
+		st.current=st.current+1
+		start=end+1
+		st.offset=0
+		col=1
+	let eof=cs_span_at(line: origin.line+scan.lines, col: 1, end_col: 1, source_id: origin.source_id)
+	if st.status==CS_OK:
+		st.progress=src.len
+		while st.indents>1:
+			st.indents=st.indents-1
+			if not cs_synthetic(edit st:, edit tokens:, kind: CS_T_DEDENT, span: eof): break
+		if st.status==CS_OK:
+			let done=cs_synthetic(edit st:, edit tokens:, kind: CS_T_EOF, span: eof)
+	r.status=st.status
+	r.progress=st.progress
+	if st.status==CS_OK:
+		r.raw_count=scan.count
+		r.raw_left=scan.remaining
+		r.count=st.count
+		r.tokens_left=r.tokens_left-st.count
+		r.errors=st.errors
+		r.errors_left=r.errors_left-st.errors
+		r.bytes=st.bytes
+		r.text_left=r.text_left-st.bytes
+	return r
+
+// Public refusals expose only diagnostic text. Forward copy is safe because
+// each message begins after the previous one and can only move to the left.
+fn cs_public_result(result: CsLexResult, first: bool, edit errors: Slice[u32], edit text: Slice[u8]) -> CsLexResult:
+	facets no_gc, fuel
+	var r=result
+	if r.errors==0: return r
+	r.tokens_left=r.tokens_left+r.count
+	r.count=0
+	if first:
+		r.errors_left=r.errors_left+(r.errors-1)
+		r.errors=1
+	var pos: u32=0
+	let n=r.errors
+	for i in 0..<n:
+		let j=i*7
+		let start=errors[j+5]
+		let end=errors[j+6]
+		errors[j+5]=pos
+		for k in start..<end:
+			text[pos]=text[k]
+			pos+=1
+		errors[j+6]=pos
+	r.bytes=pos
+	r.text_left=text.len-pos
+	return r
+
+fn cs_tokenize_all(src: Slice[u8], origin: CsSpan, edit raw: Slice[u32], edit tokens: Slice[u32], edit errors: Slice[u32], edit text: Slice[u8], edit stack: Slice[u32]) -> CsLexResult:
+	let r=cs_tokenize_with_raw(src:, origin:, edit raw:, edit tokens:, edit errors:, edit text:, edit stack:)
+	return cs_public_result(result: r, first: false, edit errors:, edit text:)
+
+fn cs_tokenize_at(src: Slice[u8], origin: CsSpan, edit raw: Slice[u32], edit tokens: Slice[u32], edit errors: Slice[u32], edit text: Slice[u8], edit stack: Slice[u32]) -> CsLexResult:
+	let r=cs_tokenize_with_raw(src:, origin:, edit raw:, edit tokens:, edit errors:, edit text:, edit stack:)
+	return cs_public_result(result: r, first: true, edit errors:, edit text:)
+
+fn cs_tokenize(src: Slice[u8], first_line: u32, edit raw: Slice[u32], edit tokens: Slice[u32], edit errors: Slice[u32], edit text: Slice[u8], edit stack: Slice[u32]) -> CsLexResult:
+	let origin=cs_span_point(line: first_line, col: 1)
+	return cs_tokenize_at(src:, origin:, edit raw:, edit tokens:, edit errors:, edit text:, edit stack:)
+
+@export_abi
+pub fn cs_lex(src: Slice[u8], line, col, source_id, mode: u32, edit raw: Slice[u32], edit tokens: Slice[u32], edit errors: Slice[u32], edit text: Slice[u8], edit stack: Slice[u32]) -> CsLexResult:
+	let origin=cs_span_at(line:, col:, end_col: col, source_id:)
+	if mode==1: return cs_tokenize_at(src:, origin:, edit raw:, edit tokens:, edit errors:, edit text:, edit stack:)
+	if mode==2: return cs_tokenize_with_raw(src:, origin:, edit raw:, edit tokens:, edit errors:, edit text:, edit stack:)
+	return cs_tokenize_all(src:, origin:, edit raw:, edit tokens:, edit errors:, edit text:, edit stack:)

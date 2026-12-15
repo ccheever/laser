@@ -1,0 +1,73 @@
+// NUL terminates each entry, including the last. Order is observable.
+const CS_KEYWORDS: Slice[u8]=b"action\x00after\x00always\x00api\x00app\x00as\x00assert\x00atom\x00by\x00case\x00chrome\x00collection\x00component\x00data\x00decoration\x00derive\x00do\x00elif\x00else\x00empty\x00enum\x00event\x00expect\x00false\x00fn\x00font\x00for\x00fragment\x00from\x00if\x00in\x00inject\x00is\x00key\x00keyframes\x00let\x00limit\x00match\x00more\x00mutation\x00never\x00next\x00none\x00order\x00pages\x00parts\x00preview\x00props\x00provide\x00query\x00redirect\x00resource\x00retry\x00routes\x00slot\x00some\x00source\x00state\x00style\x00task\x00test\x00theme\x00true\x00type\x00use\x00uses\x00view\x00when\x00where\x00with\x00"
+const CS_TOP_LEVEL_KEYWORDS: Slice[u8]=b"after\x00always\x00api\x00app\x00assert\x00atom\x00collection\x00component\x00data\x00decoration\x00enum\x00fn\x00font\x00keyframes\x00never\x00preview\x00routes\x00source\x00style\x00test\x00theme\x00type\x00use\x00"
+const CS_KNOWN_UNITS: Slice[u8]=b"px\x00ms\x00s\x00deg\x00rem\x00em\x00vh\x00vw\x00dvh\x00dvw\x00fr\x00ch\x00"
+const CS_OPERATORS: Slice[u8]=b"===\x00!==\x00/-\x00??\x00?.\x00::\x00==\x00!=\x00<=\x00>=\x00&&\x00||\x00=>\x00->\x00..\x00(\x00)\x00{\x00}\x00[\x00]\x00,\x00:\x00;\x00?\x00.\x00=\x00+\x00-\x00*\x00/\x00%\x00<\x00>\x00!\x00&\x00|\x00@\x00"
+const CS_CONTINUATION_OPERATORS: Slice[u8]=b"||\x00&&\x00??\x00+\x00-\x00*\x00/\x00==\x00!=\x00<=\x00>=\x00"
+const CS_STATE_PSEUDOS: Slice[u8]=b"hover\x00active\x00focus\x00focus-visible\x00disabled\x00checked\x00"
+const CS_PART_PSEUDOS: Slice[u8]=b"placeholder\x00selection\x00backdrop\x00color-swatch\x00slider-track\x00slider-fill\x00slider-thumb\x00"
+const CS_HOST_COMMANDS: Slice[u8]=b"blur\x00copyText\x00deliveryActivate\x00deliveryCheck\x00fastSeek\x00focus\x00format\x00haptic\x00openURL\x00openWindow\x00load\x00requestFullscreen\x00exitFullscreen\x00requestPictureInPicture\x00exitPictureInPicture\x00reload\x00navigate\x00traverseHistory\x00stopLoading\x00captureScreenshot\x00openDevTools\x00relaunch\x00removeAllRanges\x00selectText\x00setSelectionRange\x00setRangeText\x00setScheme\x00setLocale\x00setRootFontSize\x00setPageZoom\x00setMode\x00showPicker\x00startTrace_EXPERIMENTAL\x00stopTrace_EXPERIMENTAL\x00showModal\x00showPopover\x00hidePopover\x00togglePopover\x00share\x00saveFile\x00showOpenFilePicker\x00showDirectoryPicker\x00showSaveFilePicker\x00requestPermission\x00scrollIntoView\x00scrollBy\x00postMessage\x00sendGameMessage\x00preventDefault\x00stopPropagation\x00observe\x00observeAttributes\x00observeError\x00close\x00setWindowOpacity\x00hideWindow\x00playSound\x00playSounds\x00stopSounds\x00setSounds\x00requestMIDIAccess\x00sendMIDI\x00"
+
+
+// eq_at on this compiler accepts only literal needles reliably.
+fn cs_matches(data: Slice[u8], pos: u32, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if pos>data.len or word.len>data.len-pos: return false
+	for i in 0..<word.len:
+		if data[pos+i]!=word[i]: return false
+	return true
+
+fn cs_table_index(table, word: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	var idx: u32=0
+	for i in 0..<table.len:
+		if table[i]==0:
+			if i-start==word.len and cs_matches(data: table, pos: start, word:): return idx
+			start=i+1
+			idx+=1
+	return CS_NONE
+
+@export_abi
+pub fn cs_known_unit_static(word: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return cs_table_index(table: CS_KNOWN_UNITS, word:)
+
+@export_abi
+pub fn cs_is_known_unit(word: Slice[u8]) -> bool:
+	return cs_known_unit_static(word)!=CS_NONE
+
+@export_abi
+pub fn cs_is_top_level_keyword(word: Slice[u8]) -> bool:
+	return cs_table_index(table: CS_TOP_LEVEL_KEYWORDS, word:)!=CS_NONE
+
+// First prefix wins. CS_OPERATORS is longest first.
+fn cs_match_operator(src: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<CS_OPERATORS.len:
+		if CS_OPERATORS[i]==0:
+			let tail=CS_OPERATORS.tail(start)
+			let word=tail.take(i-start)
+			if cs_matches(data: src, pos:, word:): return word.len
+			start=i+1
+	return 0
+
+fn cs_copy_table(table: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if table.len>dst.len: return CS_NONE
+	for i in 0..<table.len:
+		dst[i]=table[i]
+	return table.len
+
+@export_abi
+pub fn cs_grammar_table(id: u32, edit dst: Slice[u8]) -> u32:
+	if id==0: return cs_copy_table(table: CS_KEYWORDS, edit dst:)
+	if id==1: return cs_copy_table(table: CS_TOP_LEVEL_KEYWORDS, edit dst:)
+	if id==2: return cs_copy_table(table: CS_KNOWN_UNITS, edit dst:)
+	if id==3: return cs_copy_table(table: CS_OPERATORS, edit dst:)
+	if id==4: return cs_copy_table(table: CS_CONTINUATION_OPERATORS, edit dst:)
+	if id==5: return cs_copy_table(table: CS_STATE_PSEUDOS, edit dst:)
+	if id==6: return cs_copy_table(table: CS_PART_PSEUDOS, edit dst:)
+	if id==7: return cs_copy_table(table: CS_HOST_COMMANDS, edit dst:)
+	return CS_NONE

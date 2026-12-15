@@ -1,0 +1,112 @@
+fn cs_cook_number(src: Slice[u8], rt: CsRawToken, span: CsSpan, idx: u32, edit st: CsLexer, edit tokens: Slice[u32], edit errors: Slice[u32], edit text: Slice[u8]) -> bool:
+	var end=rt.end
+	var unit_id=CS_NONE
+	var kind=CS_T_NUMBER
+	if rt.kind==CS_UNIT:
+		end=cs_unit_start(src:, start: rt.start, end:)
+		let suffix=src.tail(end)
+		let unit=suffix.take(rt.end-end)
+		unit_id=cs_known_unit_static(unit)
+		kind=CS_T_UNIT
+	let tail=src.tail(rt.start)
+	let number=tail.take(end-rt.start)
+	let point=cs_span_at(line: span.line, col: span.col, end_col: span.col, source_id: span.source_id)
+	if number.len>1 and number[0]==48 and cs_digit(number[1]):
+		if not cs_midi_bytes(tokens:, count: st.count, text:):
+			let msg=cs_bytes(edit dst: text, pos: st.bytes, src: b"a decimal number cannot have leading zeroes; write the decimal value without leading zeroes (10 for decimal ten, 8 for octal 010)")
+			return cs_refuse(edit st:, edit errors:, id: 5, span: point, end: msg)
+	let value=base_read_decimal(s: number, single: false)
+	if value.status!=0 or (value.bits>>52)==2047:
+		var msg=cs_bytes(edit dst: text, pos: st.bytes, src: b"\x60")
+		if number.len>24:
+			let head=number.take(24)
+			msg=cs_bytes(edit dst: text, pos: msg, src: head)
+			msg=cs_bytes(edit dst: text, pos: msg, src: b"\xe2\x80\xa6")
+		else:
+			msg=cs_bytes(edit dst: text, pos: msg, src: number)
+		msg=cs_bytes(edit dst: text, pos: msg, src: b"\x60 is too large for a number, whose largest is about 1.8e308")
+		return cs_refuse(edit st:, edit errors:, id: 5, span: point, end: msg)
+	let bytes=st.bytes
+	return cs_emit(edit st:, edit tokens:, kind:, span:, idx:, end: bytes, bits: value.bits, unit_id:)
+
+fn cs_cook_hex(src: Slice[u8], rt: CsRawToken, span: CsSpan, idx: u32, edit st: CsLexer, edit tokens: Slice[u32], edit errors: Slice[u32], edit text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let body=rt.start+1
+	let hash=cs_span_at(line: span.line, col: span.col, end_col: span.col+1, source_id: span.source_id)
+	if st.count>0 and body<rt.end and (cs_alpha(src[body]) or src[body]==95):
+		let prev=cs_token_at(tokens:, idx: st.count-1)
+		if prev.kind==CS_T_IDENT and prev.span.line==span.line and prev.span.end_col==span.col:
+			if not cs_literal(edit st:, edit tokens:, edit text:, kind: CS_T_PUNCT, span: hash, idx:, src:, lo: rt.start, hi: body): return false
+			let name=cs_span_at(line: span.line, col: span.col+1, end_col: span.end_col, source_id: span.source_id)
+			return cs_literal(edit st:, edit tokens:, edit text:, kind: CS_T_IDENT, span: name, idx:, src:, lo: body, hi: rt.end)
+	let size=rt.end-body
+	var valid=size==3 or size==4 or size==6 or size==8
+	let limit=rt.end
+	for i in body..<limit:
+		if base_nibble(as_u32(src[i]))==16: valid=false
+	if not valid:
+		let msg=cs_bytes(edit dst: text, pos: st.bytes, src: b"unexpected \x60#\x60: a hex color is \x60#\x60 and 3, 4, 6 or 8 hex digits (\x60#1f9d62\x60), and a comment starts with \x60//\x60")
+		return cs_refuse(edit st:, edit errors:, id: 3, span: hash, end: msg)
+	return cs_literal(edit st:, edit tokens:, edit text:, kind: CS_T_STR, span:, idx:, src:, lo: rt.start, hi: rt.end)
+
+fn cs_delimiter(b: u8, edit st: CsLexer, edit stack: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if b==40 or b==91 or b==123:
+		if st.indents>=stack.len-st.delims:
+			st.status=CS_STACK_FULL
+			return false
+		st.delims=st.delims+1
+		stack[stack.len-st.delims]=as_u32(b)
+		if b==123: st.braces=st.braces+1
+	if st.delims!=0 and (b==41 or b==93 or b==125):
+		var target=as_u32(b)-2
+		if b==41: target=40
+		// A mismatched closer discards only the top when no opener matches.
+		var drop: u32=1
+		let top=stack.len-st.delims
+		for i in top..<stack.len:
+			if stack[i]==target:
+				drop=i-top+1
+				break
+		for j in 0..<drop:
+			if stack[top+j]==123: st.braces=st.braces-1
+		st.delims=st.delims-drop
+	return true
+
+fn cs_cook(src: Slice[u8], rt: CsRawToken, idx: u32, edit st: CsLexer, edit tokens: Slice[u32], edit errors: Slice[u32], edit text: Slice[u8], edit stack: Slice[u32]) -> bool:
+	let width=rt.end-rt.start
+	if rt.col>CS_NONE-st.offset or width>CS_NONE-(rt.col+st.offset):
+		st.status=CS_OVERFLOW
+		return false
+	let col=rt.col+st.offset
+	let span=cs_span_at(line: st.current, col:, end_col: col+width, source_id: st.source_id)
+	if rt.kind==CS_IDENT:
+		return cs_literal(edit st:, edit tokens:, edit text:, kind: CS_T_IDENT, span:, idx:, src:, lo: rt.start, hi: rt.end)
+	if rt.kind==CS_NUMBER or rt.kind==CS_UNIT:
+		return cs_cook_number(src:, rt:, span:, idx:, edit st:, edit tokens:, edit errors:, edit text:)
+	if rt.kind==CS_STRING:
+		let value=cs_string(src:, rt:, start: st.bytes, edit dst: text)
+		if value.status!=0: return cs_refuse(edit st:, edit errors:, id: value.status, span:, end: value.value)
+		return cs_emit(edit st:, edit tokens:, kind: CS_T_STR, span:, idx:, end: value.value, bits: 0, unit_id: CS_NONE)
+	if rt.kind==CS_TEMPLATE:
+		let room=stack.len-st.delims-st.indents
+		let scratch=stack.tail_mut(st.indents)
+		let found=cs_template_literal_end(src:, start: rt.start, end: rt.end, edit stack: scratch.take_mut(room))
+		if found.status!=CS_OK:
+			st.status=found.status
+			return false
+		if found.value!=rt.end-1:
+			let msg=cs_bytes(edit dst: text, pos: st.bytes, src: b"template string never closes")
+			return cs_refuse(edit st:, edit errors:, id: 4, span:, end: msg)
+		return cs_literal(edit st:, edit tokens:, edit text:, kind: CS_T_TEMPLATE, span:, idx:, src:, lo: rt.start+1, hi: rt.end-1)
+	if rt.kind==CS_HEX:
+		return cs_cook_hex(src:, rt:, span:, idx:, edit st:, edit tokens:, edit errors:, edit text:)
+	if rt.kind==CS_PUNCT or rt.kind==CS_SLASHDASH:
+		if not cs_delimiter(b: src[rt.start], edit st:, edit stack:): return false
+		return cs_literal(edit st:, edit tokens:, edit text:, kind: CS_T_PUNCT, span:, idx:, src:, lo: rt.start, hi: rt.end)
+	let tail=src.tail(rt.start)
+	let ch=tail.take(width)
+	var msg=cs_bytes(edit dst: text, pos: st.bytes, src: b"unexpected \x60")
+	msg=cs_bytes(edit dst: text, pos: msg, src: ch)
+	msg=cs_bytes(edit dst: text, pos: msg, src: b"\x60")
+	return cs_refuse(edit st:, edit errors:, id: 3, span:, end: msg)
