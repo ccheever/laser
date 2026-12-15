@@ -1144,3 +1144,28 @@ the median paired time change was -16.39%. Median peak resident
 bytes were 2,326,528 for stock and 2,211,840 for integrated.
 Other jobs were active on the shared machine and individual
 samples varied widely. See [the raw values](baseline.json).
+
+## Compiler 335a4d45
+
+[observed] The joined check through lengths passed on 91ed8193
+with 809 fault rejections. The installation changed after the
+last Wasm build and before the end of the Rust tests. The
+new binary was available locally after merging b6a8643bd.
+The published evidence comes from a full rerun. The unchanged
+repository gate also passed on retry in 19.93 seconds with
+22 cap tests and 2,169 references.
+
+[design] The newer shared record and arena support can pass
+formatted numeric rows across modules. It still does not
+make an arbitrary closure with captured state, an Arc with
+a Rust destructor or a reference to a Rust enum into a Copy
+row. These boundaries remain explicit in group ledgers.
+
+[observed] The combined root check on 335a4d45 compared
+30,619 fixed records and 120,000,000 generated inputs across entries.
+All 1293 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 809 seeded changes
+and distinguished all 244 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 5,439 approved and 2,445 residual
+sites. Wasm had 5,439 approved and 2,445 residual sites.
