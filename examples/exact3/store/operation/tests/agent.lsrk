@@ -1,0 +1,32 @@
+// The catalog tests feed the same ordered views and capacities as Rust.
+fn op_check_catalog(data, catalog, args, rows, policy, entries, receipts: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	var c: FixedArray[u64,56]=fixed_new()
+	var a: FixedArray[u64,64]=fixed_new()
+	var r: FixedArray[u64,512]=fixed_new()
+	var pol: FixedArray[u64,32]=fixed_new()
+	var ev: FixedArray[u64,452]=fixed_new()
+	var result: FixedArray[u64,72]=fixed_new()
+	var hash: FixedArray[u8,256]=fixed_new()
+	var progress: FixedArray[u32,2]=fixed_new()
+	let nc=op_unpack(src: catalog, edit words: c.as_mut_slice())
+	let na=op_unpack(src: args, edit words: a.as_mut_slice())
+	let nr=op_unpack(src: rows, edit words: r.as_mut_slice())
+	let np=op_unpack(src: policy, edit words: pol.as_mut_slice())
+	let cs=c.as_slice()
+	let av=a.as_slice()
+	let rv=r.as_slice()
+	let pv=pol.as_slice()
+	let status=op_probe(data:, catalog: cs.take(nc), args: av.take(na), rows: rv.take(nr), policy: pv.take(np), edit ev: ev.as_mut_slice(), edit entries: result.as_mut_slice(), edit receipts: hash.as_mut_slice(), edit progress: progress.as_mut_slice())
+	if status!=0 or progress[0]!=nc/7 or progress[1]!=8-nc/7: return false
+	return op_matches(result: result.as_slice(), hash: hash.as_slice(), entries:, receipts:)
+
+fn op_matches(result: Slice[u64], hash, entries, receipts: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=entries.len/8
+	for i in 0..<count:
+		if result[i]!=entries.read_u64_le(i*8): return false
+	for i in 0..<receipts.len:
+		if hash[i]!=receipts[i]: return false
+	return true

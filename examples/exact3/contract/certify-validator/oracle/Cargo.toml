@@ -1,0 +1,14 @@
+[workspace]
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(harvest)'] }
+[package]
+name = "cv-oracle"
+version = "0.1.0"
+edition = "2021"
+[[bin]]
+name = "cv-oracle"
+path = "main.rs"
+[dependencies]
+serde = "1"
+api = { package = "contract-certify-validator", path = "../../rust/contract/certify-validator" }
+serde_json = { version = "=1.0.157", features = ["raw_value"] }

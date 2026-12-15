@@ -1,0 +1,83 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "cmd": "$LASER verify $S/gr.lsrk --lean --target=native64 --json",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER verify $S/gr.lsrk --lean --target=wasm32 --json",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER build $S/gr.lsrk --lean --release --emit-abi $S/abi --static-lib $S/libgr.a",
+      "status": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked --release -p exact-game-replay -p exact-game-core -p exact-game-data",
+      "status": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$RELEASE/deps -L dependency=$RELEASE/build/exact-game-core/be4168bff084edc2/out -L dependency=$RELEASE/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$RELEASE/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$RELEASE/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$RELEASE/build/exact-game-math/299de0bba875dafc/out -L dependency=$RELEASE/build/exact-game-replay/f6f0d04f46240e43/out -L dependency=$RELEASE/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$RELEASE/build/libm/0078e2abedd38b67/out -L dependency=$RELEASE/build/libm/be5a1f05895fdc6c/out -L dependency=$RELEASE/build/libm/fe49fdf7c51404c2/out -L dependency=$RELEASE/build/proc-macro2/4cd1256065c7b4b9/out -L dependency=$RELEASE/build/proc-macro2/ab798f2cc748203c/out -L dependency=$RELEASE/build/proc-macro2/cb25086ab9e495a3/out -L dependency=$RELEASE/build/quote/00ba0ff52fcc8329/out -L dependency=$RELEASE/build/quote/4146f756fc7637a3/out -L dependency=$RELEASE/build/quote/589b08f875f96250/out -L dependency=$RELEASE/build/syn/ce92d23f57dcfec4/out -L dependency=$RELEASE/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_data=$RELEASE/libexact_game_data.rlib --extern exact_game_core=$RELEASE/libexact_game_core.rlib --extern exact_game_replay=$RELEASE/libexact_game_replay.rlib $S/stock.rs -o $S/stock",
+      "status": 0
+    },
+    {
+      "cmd": "$S/stock",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER test $S/suite.lsrk",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER build $S/suite.lsrk --target=wasm32 --lean --release -o $S/suite.wasm",
+      "status": 0
+    },
+    {
+      "cmd": "node oracle/wasm.mjs $S/suite.wasm",
+      "status": 0
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "cmd": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    }
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 90,
+        "residual": 19
+      },
+      "wasm32": {
+        "approved": 90,
+        "residual": 19
+      }
+    },
+    "2": {
+      "vectors": 50,
+      "mutants": [
+        "envelope\treturn 903\treturn 902",
+        "envelope\t!=gr_digest(src.take(at))\t==gr_digest(src.take(at))",
+        "digest\treturn gd_finish(v: v, rounds: 1, final_rounds: 3)\treturn gd_finish(v: v, rounds: 1, final_rounds: 2)"
+      ],
+      "wasm": "2 wasm tests passed",
+      "tests": 2
+    }
+  },
+  "vectors_sha256": "46d6ab38accde0254da0cc63684a1cc050aacc3c301e8cb7a6fef6c8d765ce3b",
+  "vectors": {
+    "envelope": 28,
+    "digest": 22
+  },
+  "passed": true
+}

@@ -1,0 +1,45 @@
+fn op_work_bound(size: u32, excess: bool) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u64,80]=fixed_new()
+	var fields: FixedArray[u32,1]=fixed_new()
+	var policy: FixedArray[u64,7]=fixed_new()
+	var ev: FixedArray[u64,452]=fixed_new()
+	var digest: FixedArray[u8,32]=fixed_new()
+	fields[0]=2
+	let nums=fields.as_slice()
+	var p: u32=16
+	if op_begin(params: b"", codes: 1, edit buf: buf.as_mut_slice())!=0: return false
+	for i in 0..<size:
+		if op_push(edit buf: buf.as_mut_slice(), edit p:, tag: 3, a: 0, b: 0, c: 0, d: 0, bits: as_u64(i), text: b"", fields: nums)!=0: return false
+		if op_push(edit buf: buf.as_mut_slice(), edit p:, tag: 10, a: 0, b: 1, c: i, d: 0, bits: 0, text: b"", fields: nums)!=0: return false
+		let x=i*10
+		rows[x+1]=1
+		rows[x+2]=2
+		rows[x+3]=as_u64(i)
+		rows[x+4]=1
+		rows[x+5]=2
+		rows[x+6]=as_u64(i)
+		rows[x+7]=2
+		rows[x+8]=2
+	for i in 0..<size:
+		if op_push(edit buf: buf.as_mut_slice(), edit p:, tag: 3, a: 0, b: 0, c: 0, d: 0, bits: 1, text: b"", fields: nums)!=0: return false
+		if op_push(edit buf: buf.as_mut_slice(), edit p:, tag: 12, a: 0, b: i, c: 0, d: 0, bits: 0, text: b"", fields: nums)!=0: return false
+	let r=rows.as_slice()
+	var repeat: u32=1
+	if excess: repeat=2
+	var calls: u64=0
+	var reads: u64=0
+	for i in 0..<repeat:
+		if op_execute(data: buf.as_slice(), size: p, args: r.take(0), rows: r.take(10*size), policy: policy.as_slice(), expected: b"", edit ev: ev.as_mut_slice(), edit receipt: digest.as_mut_slice())!=0: return false
+		if ev[0]!=0 or ev[3]!=as_u64(size) or ev[4]!=as_u64(size): return false
+		calls+=ev[7]
+		reads+=ev[8]
+	return ev[6]==as_u64(4*size) and calls==as_u64(size) and reads==as_u64(size)
+
+pub fn test_op_seeded_extra_snapshot_work_breaks_the_bound() -> bool:
+	facets no_gc, fuel
+	if not op_work_bound(size: 1, excess: false): return false
+	if op_work_bound(size: 1, excess: true): return false
+	if not op_work_bound(size: 8, excess: false): return false
+	return not op_work_bound(size: 8, excess: true)

@@ -1,0 +1,28 @@
+// Inputs come from str. Raw callers must establish UTF-8 before entry.
+fn del_contains_folded(key, part: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if key.len<part.len: return false
+  let starts=key.len-part.len+1
+  for i in 0..<starts:
+    var matched=true
+    for j in 0..<part.len:
+      var c=key[i+j]
+      if c>=65 and c<=90: c+=32
+      if c!=part[j]:
+        matched=false
+        break
+    if matched: return true
+  return false
+
+@export_abi
+pub fn del_tag(key: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  certify no_alloc
+  if del_contains_folded(key:, part: b"email"): return false
+  if del_contains_folded(key:, part: b"phone"): return false
+  if del_contains_folded(key:, part: b"token"): return false
+  if del_contains_folded(key:, part: b"secret"): return false
+  if del_contains_folded(key:, part: b"password"): return false
+  if del_contains_folded(key:, part: b"cookie"): return false
+  if del_contains_folded(key:, part: b"ip"): return false
+  return not del_contains_folded(key:, part: b"user_id")

@@ -1,0 +1,108 @@
+const tc_TARGET_SDK: u32=36
+
+// Missing keys ask the host for one observation. JSON null records a miss.
+fn tc_root(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	let home=tc_get(s:, a: a, key: b"ANDROID_HOME")
+	if home==0: return tc_put(edit d:, edit w:, t: b"?ANDROID_HOME")
+	if s.at(home+2)>0: return tc_string(edit d:, edit w:, s:, a: home)
+	let sdk=tc_get(s:, a: a, key: b"ANDROID_SDK_ROOT")
+	if sdk==0: return tc_put(edit d:, edit w:, t: b"?ANDROID_SDK_ROOT")
+	if s.at(sdk+2)>0: return tc_string(edit d:, edit w:, s:, a: sdk)
+	let os=tc_get(s:, a: a, key: b"os")
+	let windows=tc_eq(s:, a: os, t: b"windows")
+	let local=tc_get(s:, a: a, key: b"LOCALAPPDATA")
+	if windows and local==0: return tc_put(edit d:, edit w:, t: b"?LOCALAPPDATA")
+	var base=tc_get(s:, a: a, key: b"home")
+	if windows and s.at(local+2)>0: base=local
+	if base==0: return tc_put(edit d:, edit w:, t: b"?home")
+	if s.at(base)==1: return tc_put(edit d:, edit w:, t: b"null")
+	let wrote18=tc_quote(edit d:, edit w:)
+	let wrote19=tc_text(edit d:, edit w:, s:, a: base)
+	if s.at(base+2)>0:
+		let last=s.at(s.at(base+1)-1)
+		if last!=47 and (not windows or last!=92):
+			if windows:
+				let wrote24=tc_char(edit d:, edit w:, b: 92)
+			else:
+				let wrote26=tc_char(edit d:, edit w:, b: 47)
+	if windows and s.at(local+2)==0:
+		let wrote28=tc_put(edit d:, edit w:, t: b"AppData/Local")
+		let wrote29=tc_char(edit d:, edit w:, b: 92)
+	if tc_eq(s:, a: os, t: b"macos"):
+		let wrote31=tc_put(edit d:, edit w:, t: b"Library/Android/sdk")
+	else:
+		let wrote33=tc_put(edit d:, edit w:, t: b"Android/Sdk")
+	let wrote34=tc_quote(edit d:, edit w:)
+	return true
+
+fn tc_platform(s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if not tc_match(s:, a:, pos: 0, t: b"android-"): return false
+	var pos: u32=8
+	while true:
+		let part=tc_number_part(s:, a:, pos:)
+		if part.end==0 or (pos==8 and part.value<tc_TARGET_SDK): return false
+		if part.end==s.at(a+2): return true
+		if s.at(a+5+part.end)!=46: return false
+		pos=part.end+1
+	return false
+
+// Padding shorter lists with zero implements trailing-zero normalization.
+fn tc_newer(s: Slice[u32], a, b: u32) -> bool:
+	facets no_gc, fuel
+	var i: u32=8
+	var j: u32=8
+	while i<s.at(a+2) or j<s.at(b+2):
+		var l: u32=0
+		var r: u32=0
+		if i<s.at(a+2):
+			let part=tc_number_part(s:, a:, pos: i)
+			l=part.value
+			i=part.end+1
+		if j<s.at(b+2):
+			let other=tc_number_part(s:, a: b, pos: j)
+			r=other.value
+			j=other.end+1
+		if l!=r: return l>r
+	return tc_cmp(s:, a: a, b: b)==2
+
+fn tc_jar(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a, rows: u32, allow: bool) -> bool:
+	facets no_gc, fuel
+	let exact=tc_get(s:, a: a, key: b"exact")
+	if rows==0 and exact==0: return tc_put(edit d:, edit w:, t: b"?platforms/android-36/android.jar")
+	if rows==0 and allow and not tc_yes(s:, a: exact): return tc_put(edit d:, edit w:, t: b"?platforms")
+	let sdk=tc_get(s:, a: a, key: b"sdk")
+	var pinned=tc_yes(s:, a: exact)
+	var best: u32=0
+	var j=rows+5
+	while j<s.at(rows+1):
+		if s.at(j)!=6 or s.at(j+2)!=2: return false
+		let name=j+5
+		let file=s.at(name+1)
+		if s.at(name)!=5: return false
+		if tc_yes(s:, a: file) and tc_eq(s:, a: name, t: b"android-36"): pinned=true
+		if allow and tc_platform(s:, a: name):
+			if s.at(file)==1:
+				let wrote82=tc_put(edit d:, edit w:, t: b"?platforms/")
+				let wrote83=tc_text(edit d:, edit w:, s:, a: name)
+				let wrote84=tc_put(edit d:, edit w:, t: b"/android.jar")
+				return true
+			if tc_yes(s:, a: file) and (best==0 or tc_newer(s:, a: name, b: best)): best=name
+		j=s.at(j+1)
+	if best==0 and not pinned:
+		let wrote89=tc_put(edit d:, edit w:, t: b"Android SDK platform 36 is missing; run sdkmanager 'platforms;android-36'")
+		return true
+	if sdk==0:
+		let wrote92=tc_put(edit d:, edit w:, t: b"sdk/")
+	else:
+		let wrote94=tc_text(edit d:, edit w:, s:, a: sdk)
+		if s.at(sdk+2)>0 and s.at(s.at(sdk+1)-1)!=47:
+			let wrote96=tc_put(edit d:, edit w:, t: b"/")
+	let wrote97=tc_put(edit d:, edit w:, t: b"platforms/")
+	if pinned:
+		let wrote99=tc_put(edit d:, edit w:, t: b"android-36")
+	else:
+		let wrote101=tc_text(edit d:, edit w:, s:, a: best)
+	let wrote102=tc_put(edit d:, edit w:, t: b"/android.jar")
+	return true

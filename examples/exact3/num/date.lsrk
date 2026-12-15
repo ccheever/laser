@@ -1,8 +1,3 @@
-record NumDate:
-	year: i64
-	month: u32
-	day: u32
-
 // Match release Rust's wrapping day offset. Truncating division needs
 // one correction to put negative dates in their Euclidean era.
 @export_abi

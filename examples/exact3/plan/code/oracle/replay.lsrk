@@ -1,0 +1,8 @@
+pub fn test_plan_code_roster() -> bool:
+	facets no_gc, fuel
+	for i in 0..<PLAN_CODE_FLAGS.len:
+		if plan_code_flags(as_u8(i))!=as_u32(PLAN_CODE_FLAGS[i]): return false
+	let n=PLAN_CODE_OPS.len/2
+	for i in 0..<n:
+		if plan_bytecode_js_binary_operator(as_u8(i))!=PLAN_CODE_OPS.read_u16_le(i*2): return false
+	return true

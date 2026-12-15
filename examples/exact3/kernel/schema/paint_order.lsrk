@@ -2,10 +2,6 @@ const SC_Z_MAX: i32=2147483645
 // Own flags: positioned, stacks, policy, outside. Child adds isolated at
 // bit 4, then Potentials.z and .level0 at bits 5 and 6. Auto and zero
 // have identical behavior. Ranks keep the full signed z range.
-record ScPlaced:
-	isolated: bool
-	rank: i64
-	policy: bool
 
 fn sc_level0(flags: u32, z: i32) -> bool:
 	return (flags&3)!=0 and z==0

@@ -1,0 +1,8 @@
+fn gb_replay_mix(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		if data.len-i<8: return false
+		if gb_scramble(data.read_u32_le(i))!=data.read_u32_le(i+4): return false
+		i+=8
+	return i==data.len

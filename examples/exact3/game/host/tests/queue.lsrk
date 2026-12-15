@@ -1,0 +1,114 @@
+fn gh_post(edit q: Slice[u8], stamp: u64, text: Slice[u8]) -> u32:
+	facets no_gc
+	return gh_admit(edit q:, stamp:, tag: 1, event: 0, text:)
+
+fn gh_device(edit q: Slice[u8], stamp, event: u64) -> u32:
+	facets no_gc
+	return gh_admit(edit q:, stamp:, tag: 0, event:, text: b"")
+
+fn gh_focus(edit q: Slice[u8], stamp: u64, gain: bool) -> u32:
+	facets no_gc
+	var tag: u32=2
+	if gain: tag=3
+	return gh_admit(edit q:, stamp:, tag:, event: 0, text: b"")
+
+fn gh_message(q: Slice[u8], i: u32, text: Slice[u8]) -> bool:
+	facets no_gc
+	let p=gh_row(q:, i:)
+	if q[p+8]!=1: return false
+	let rest=q.tail(q.read_u32_le(p+12))
+	return gh_eq(a: rest.take(q.read_u32_le(p+16)), b: text)
+
+fn gh_event(q: Slice[u8], i: u32) -> u64:
+	facets no_gc
+	let p=gh_row(q:, i:)
+	return q.read_u64_le(p+12)
+
+pub fn test_gh_tick_failure() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 66916]=fixed_new()
+	let q=b.as_mut_slice()
+	if gh_device(edit q:, stamp: 19, event: 2)!=0: return false
+	if gh_device(edit q:, stamp: 0, event: 1)!=0: return false
+	if gh_device(edit q:, stamp: 30, event: 3)!=0: return false
+	var r=gh_begin(edit q:, began: 30, hz: 100000000, k: 3)
+	var visits: u32=0
+	while gh_batch(q: q.tail(0), edit run: r):
+		var why: u32=0
+		if r.offset==2: why=7
+		if why==0: visits+=1
+		let commit=gh_finish_tick(edit q:, edit run: r, failure: why)
+	let end=gh_finish_run(edit q:, run: r)
+	if visits!=1 or r.error!=7 or r.admitted!=1 or r.clamped!=1: return false
+	var saved: FixedArray[u8, 16]=fixed_new()
+	if gh_snapshot(edit q:, edit dst: saved.as_mut_slice())!=0: return false
+	if gh_focus(edit q:, stamp: 0, gain: true)!=GH_RETIRED: return false
+	var retry=gh_begin(edit q:, began: 30, hz: 1, k: 1)
+	return retry.error==GH_RETIRED and not gh_batch(q: q.tail(0), edit run: retry)
+
+pub fn test_gh_restored_order() -> bool:
+	facets no_gc
+	var a: FixedArray[u8, 66916]=fixed_new()
+	var b: FixedArray[u8, 66916]=fixed_new()
+	var save: FixedArray[u8, 128]=fixed_new()
+	let q=a.as_mut_slice()
+	let t=b.as_mut_slice()
+	let mark=b"\x01origin:wake\x01two"
+	if gh_post(edit q:, stamp: 30, text: b"three")!=0 or gh_post(edit q:, stamp: 20, text: mark)!=0: return false
+	if gh_post(edit q:, stamp: 20, text: b"also two")!=0 or gh_post(edit q:, stamp: 0, text: b"")!=0: return false
+	let n=gh_snapshot(edit q:, edit dst: save.as_mut_slice())
+	let bytes=save.as_slice()
+	if gh_restore(edit q: t, src: bytes.take(n))!=0: return false
+	if gh_post(edit q: t, stamp: 0, text: b"live")!=0: return false
+	var r=gh_begin(edit q: t, began: 0, hz: 60, k: 2)
+	if not gh_batch(q: t.tail(0), edit run: r) or r.start!=0 or r.end!=4: return false
+	if not gh_message(q: t.tail(0), i: 0, text: b"") or not gh_message(q: t.tail(0), i: 1, text: mark): return false
+	if not gh_message(q: t.tail(0), i: 2, text: b"also two") or not gh_message(q: t.tail(0), i: 3, text: b"three"): return false
+	let tick=gh_finish_tick(edit q: t, edit run: r, failure: 0)
+	if not gh_batch(q: t.tail(0), edit run: r) or r.start!=4 or r.end!=5: return false
+	if not gh_message(q: t.tail(0), i: 4, text: b"live"): return false
+	let second=gh_finish_tick(edit q: t, edit run: r, failure: 0)
+	let drain=gh_finish_run(edit q: t, run: r)
+	return r.admitted==1 and r.clamped==0 and gh_is_empty(q: t.tail(0))
+
+pub fn test_gh_focus_save() -> bool:
+	facets no_gc
+	var a: FixedArray[u8, 66916]=fixed_new()
+	var saved: FixedArray[u8, 40]=fixed_new()
+	let q=a.as_mut_slice()
+	if gh_focus(edit q:, stamp: 4, gain: false)!=0 or gh_post(edit q:, stamp: 1, text: b"first")!=0: return false
+	if gh_post(edit q:, stamp: 4, text: b"last")!=0 or gh_focus(edit q:, stamp: 1, gain: true)!=0: return false
+	let n=gh_snapshot(edit q:, edit dst: saved.as_mut_slice())
+	let bytes=saved.as_slice()
+	if gh_restore(edit q:, src: bytes.take(n))!=0: return false
+	var r=gh_begin(edit q:, began: 0, hz: 60, k: 1)
+	if not gh_batch(q: q.tail(0), edit run: r) or r.end!=4: return false
+	if q[gh_row(q: q.tail(0), i: 1)+8]!=3 or q[gh_row(q: q.tail(0), i: 2)+8]!=2: return false
+	return gh_message(q: q.tail(0), i: 0, text: b"first") and gh_message(q: q.tail(0), i: 3, text: b"last")
+
+pub fn test_gh_pause_and_retry() -> bool:
+	facets no_gc
+	var a: FixedArray[u8, 66916]=fixed_new()
+	let q=a.as_mut_slice()
+	if gh_post(edit q:, stamp: 30, text: b"late")!=0 or gh_post(edit q:, stamp: 0, text: b"early")!=0: return false
+	var r=gh_begin(edit q:, began: 30, hz: 100000000, k: 3)
+	if not gh_batch(q: q.tail(0), edit run: r) or r.end!=1: return false
+	let tick=gh_finish_tick(edit q:, edit run: r, failure: 0)
+	let pause=gh_finish_run(edit q:, run: r)
+	let occ=gh_occupancy(q: q.tail(0))
+	if occ.entries!=1 or occ.post_bytes!=4 or not gh_message(q: q.tail(0), i: 0, text: b"late"): return false
+	return gh_post(edit q:, stamp: 31, text: b"new")==0 and gh_message(q: q.tail(0), i: 1, text: b"new")
+
+fn gh_vector(s: Slice[u8], rank: u32, body: Slice[u8]) -> bool:
+	facets no_gc
+	let r=gh_origin(text: s)
+	return r.rank==rank and gh_eq(a: s.tail(r.body), b: body)
+
+pub fn test_gh_marks() -> bool:
+	facets no_gc
+	if not gh_vector(s: b"\x01origin:tool\x01buzz", rank: 2, body: b"buzz"): return false
+	if not gh_vector(s: b"\x01origin:wake\x01", rank: 1, body: b""): return false
+	if not gh_vector(s: b"\x01origin:app\x01x", rank: 0, body: b"x"): return false
+	if not gh_vector(s: b"\x01origin:root\x01x", rank: 0, body: b"x"): return false
+	if not gh_vector(s: b"buzz", rank: 3, body: b"buzz"): return false
+	return gh_vector(s: b"\x01origin:tool", rank: 3, body: b"\x01origin:tool")

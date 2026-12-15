@@ -1,25 +1,5 @@
 // @ref LLP 0040.001#geometry — use a typed local for each f32 constant.
 // Preserve the order of the products, including the vector dot's +0.
-record GMV2:
-	x: f32
-	y: f32
-
-record GMV3:
-	x: f32
-	y: f32
-	z: f32
-
-record GMQuat:
-	x: f32
-	y: f32
-	z: f32
-	w: f32
-
-record GMPose:
-	t: GMV3
-	q: GMQuat
-	s: GMV3
-
 fn gm_finite(x: f32) -> bool:
 	facets no_gc
 	return (f32_to_bits(x)&0x7f800000)!=0x7f800000
@@ -185,7 +165,7 @@ fn gm_keeps(square: f32) -> bool:
 	return delta<=band and delta>=-band
 
 // Outside the table zero means "use the two rounded operations".
-fn gm_near_scale(square: f32) -> f32:
+pub fn gm_near_scale(square: f32) -> f32:
 	let i=f32_to_bits(square)-%0x3f7ffff8
 	if i<4: return f32_from_bits(0x3f800002)
 	if i<8: return f32_from_bits(0x3f800001)

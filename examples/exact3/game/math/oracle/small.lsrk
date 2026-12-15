@@ -1,0 +1,60 @@
+fn gm_replay_small(data: Slice[u8]) -> bool:
+	var outbuf: FixedArray[u32, 88]=fixed_new()
+	let edge=f32_to_bits(gm_sqrt(GM_MIN_UNIT_SQUARED))
+	for i in 0..<4:
+		var bits=edge+%i-%2
+		if i==0: bits=57<<23
+		let q=GMQuat(x: f32_from_bits(bits), y: 0.0, z: 0.0, w: 0.0)
+		let u=gm_write_GMQuat(edit dst: outbuf.as_mut_slice(), at: i*%8, v: gm_q_unit(q))
+		let n=gm_write_GMQuat(edit dst: outbuf.as_mut_slice(), at: i*%8+%4, v: gm_q_normalize(q))
+		var z: f32=0.0
+		var w: f32=1.0
+		if i==0:
+			z=0.000244140625
+			w=f32_from_bits(0x3f7fffff)
+		if i==2: z=0.00035
+		if i==3: z=0.00048828125
+		let unit=GMQuat(x: -0.0, y: 0.0, z:, w:)
+		outbuf[32+%i*%5]=f32_to_bits(gm_q_dot(a: unit, b: unit))
+		let r=gm_write_GMQuat(edit dst: outbuf.as_mut_slice(), at: 33+%i*%5, v: gm_q_normalize(unit))
+	let turn=gm_axis(axis: gm_v3_z(), angle: f32_from_bits(0x3fc90fdb))
+	let vec=gm_write_GMV3(edit dst: outbuf.as_mut_slice(), at: 52, v: gm_q_rotate(q: turn, v: gm_v3_x()))
+	let back=gm_write_GMQuat(edit dst: outbuf.as_mut_slice(), at: 55, v: gm_q_mul(a: gm_q_inverse(turn), b: turn))
+	let pose=GMPose(t: GMV3(x: 1.0, y: -0.0, z: 3.5), q: gm_axis(axis: gm_v3_y(), angle: 0.3), s: gm_v3_one())
+	var bytes: FixedArray[u8, 40]=fixed_new()
+	let written=gm_pose_encode(v: pose, edit dst: bytes.as_mut_slice())
+	if written.status!=0 or written.at!=40: return false
+	for i in 0..<10:
+		outbuf[i+%59]=bytes.read_u32_le(i*%4)
+	let mid=gm_q_lerp(a: gm_identity(), b: gm_axis(axis: gm_v3_z(), angle: 1.0), t: 0.5)
+	let rotation=gm_write_GMQuat(edit dst: outbuf.as_mut_slice(), at: 69, v: mid)
+	let a=GMPose(t: GMV3(x: 1.0e8, y: 0.0, z: 0.0), q: gm_identity(), s: gm_v3_one())
+	let b=GMPose(t: gm_v3_x(), q: gm_identity(), s: gm_v3_one())
+	let drawn=gm_between(a:, b:, phase: 1.0, changed: false)
+	let mixed=gm_pose_lerp(a:, b:, phase: 1.0)
+	let v=gm_v3_lerp(a: gm_v3_splat(a.t.x), b: b.s, t: 1.0)
+	outbuf[73]=f32_to_bits(drawn.t.x)
+	outbuf[74]=f32_to_bits(mixed.t.x)
+	outbuf[75]=f32_to_bits(v.x)
+	var x: FixedArray[f32, 2]=fixed_new()
+	var y: FixedArray[f32, 2]=fixed_new()
+	x[0]=a.t.x
+	x[1]=-a.t.x
+	y[0]=1.0
+	y[1]=2.0
+	if not gm_array_f32(edit a: x.as_mut_slice(), b: y.as_slice(), t: 1.0): return false
+	outbuf[76]=f32_to_bits(x[0])
+	outbuf[77]=f32_to_bits(x[1])
+	let p=GMV2(x: 1.0, y: 2.0)
+	let q=GMV2(x: -3.0, y: 0.5)
+	let first=gm_write_GMV2(edit dst: outbuf.as_mut_slice(), at: 78, v: gm_v2_lerp(a: p, b: q, t: 0.0))
+	let last=gm_write_GMV2(edit dst: outbuf.as_mut_slice(), at: 80, v: gm_v2_lerp(a: p, b: q, t: 1.0))
+	outbuf[82]=f32_to_bits(gm_sin(1.0))
+	outbuf[83]=f32_to_bits(gm_cos(1.0))
+	outbuf[84]=f32_to_bits(gm_atan2(y: 1.0, x: 2.0))
+	outbuf[85]=f32_to_bits(gm_powf(x: 2.5, y: 1.5))
+	outbuf[86]=f32_to_bits(gm_exp(1.0))
+	outbuf[87]=f32_to_bits(gm_sqrt(2.0))
+	for i in 0..<88:
+		if outbuf[i]!=data.read_u32_le(i*%4): return false
+	return true

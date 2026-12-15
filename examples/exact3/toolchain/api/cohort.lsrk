@@ -1,0 +1,95 @@
+fn tc_resolve(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], rows, selector: u32, allow: bool) -> bool:
+	facets no_gc, fuel
+	if s.at(selector)!=5: return false
+	var best: u32=0
+	var max_sequence: u64=0
+	var j=rows+5
+	while j<s.at(rows+1):
+		let commit=tc_get(s:, a: j, key: b"commit")
+		let ver=tc_get(s:, a: j, key: b"version")
+		if tc_same(s:, a: commit, b: selector) or tc_same(s:, a: ver, b: selector):
+			let seq=tc_get(s:, a: j, key: b"sequence")
+			if tc_num(s:, a: seq)>=max_sequence:
+				max_sequence=tc_num(s:, a: seq)
+				best=j
+		j=s.at(j+1)
+	if best==0:
+		let wrote15=tc_put(edit d:, edit w:, t: b"{\"ReleaseNotFound\":{\"selector\":")
+		let wrote16=tc_string(edit d:, edit w:, s:, a: selector)
+		let wrote17=tc_put(edit d:, edit w:, t: b"}}")
+		return true
+	let status=tc_get(s:, a: best, key: b"status")
+	if not allow and tc_eq(s:, a: status, t: b"withdrawn"):
+		let wrote21=tc_put(edit d:, edit w:, t: b"{\"WithdrawnRelease\":{\"selector\":")
+		let wrote22=tc_string(edit d:, edit w:, s:, a: selector)
+		let wrote23=tc_put(edit d:, edit w:, t: b",\"sequence\":")
+		let wrote24=tc_dec(edit d:, edit w:, v: max_sequence)
+		let wrote25=tc_put(edit d:, edit w:, t: b"}}")
+		return true
+	return tc_CatalogReleasePin_wire(edit d:, edit w:, s:, a: best)
+
+fn tc_digest(s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a+2)!=64: return false
+	for i in 0..<64:
+		let b=tc_lower(s.at(a+5+i))
+		if (b<48 or b>57) and (b<97 or b>102): return false
+	return true
+
+fn tc_member(s: Slice[u32], a, key: u32) -> bool:
+	facets no_gc, fuel
+	var j=a+5
+	while j<s.at(a+1):
+		if tc_same(s:, a: j, b: key): return true
+		j=s.at(j+1)
+	return false
+
+fn tc_ota(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], rows, candidate: u32) -> bool:
+	facets no_gc, fuel
+	if not tc_strings(s:, a: candidate): return false
+	if s.at(rows+2)==0: return tc_put(edit d:, edit w:, t: b"\"NoCohorts\"")
+	var j=rows+5
+	let wrote47=tc_put(edit d:, edit w:, t: b"[")
+	while j<s.at(rows+1):
+		let sha=tc_get(s:, a: j, key: b"toolchain_sha256")
+		let version=tc_get(s:, a: j, key: b"binary_version")
+		let linked=tc_get(s:, a: j, key: b"linked_surfaces")
+		if not tc_digest(s:, a: sha):
+			w.n=0
+			let wrote54=tc_put(edit d:, edit w:, t: b"{\"InvalidToolchainDigest\":{\"binary_version\":")
+			let wrote55=tc_string(edit d:, edit w:, s:, a: version)
+			let wrote56=tc_put(edit d:, edit w:, t: b",\"digest\":")
+			let wrote57=tc_string(edit d:, edit w:, s:, a: sha)
+			let wrote58=tc_put(edit d:, edit w:, t: b"}}")
+			return true
+		var k=candidate+5
+		while k<s.at(candidate+1):
+			if not tc_member(s:, a: linked, key: k):
+				w.n=0
+				let wrote64=tc_put(edit d:, edit w:, t: b"{\"UnsupportedLinkedSurface\":{\"binary_version\":")
+				let wrote65=tc_string(edit d:, edit w:, s:, a: version)
+				let wrote66=tc_put(edit d:, edit w:, t: b",\"surface\":")
+				let wrote67=tc_string(edit d:, edit w:, s:, a: k)
+				let wrote68=tc_put(edit d:, edit w:, t: b"}}")
+				return true
+			k=s.at(k+1)
+		if j!=rows+5:
+			let wrote72=tc_put(edit d:, edit w:, t: b",")
+		let wrote73=tc_put(edit d:, edit w:, t: b"{\"binary_version\":")
+		let wrote74=tc_string(edit d:, edit w:, s:, a: version)
+		let wrote75=tc_put(edit d:, edit w:, t: b",\"toolchain_release\":")
+		let wrote76=tc_string(edit d:, edit w:, s:, a: tc_get(s:, a: j, key: b"toolchain_release"))
+		let wrote77=tc_put(edit d:, edit w:, t: b",\"toolchain_sha256\":")
+		let wrote78=tc_string(edit d:, edit w:, s:, a: sha)
+		let wrote79=tc_put(edit d:, edit w:, t: b",\"bundle_id\":")
+		let wrote80=tc_quote(edit d:, edit w:)
+		let wrote81=tc_put(edit d:, edit w:, t: b"ota-")
+		let wrote82=tc_text(edit d:, edit w:, s:, a: version)
+		let wrote83=tc_put(edit d:, edit w:, t: b"-")
+		for i in 0..<12:
+			let wrote85=tc_char(edit d:, edit w:, b: s.at(sha+5+i))
+		let wrote86=tc_quote(edit d:, edit w:)
+		let wrote87=tc_put(edit d:, edit w:, t: b"}")
+		j=s.at(j+1)
+	let wrote89=tc_put(edit d:, edit w:, t: b"]")
+	return true

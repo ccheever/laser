@@ -1,0 +1,88 @@
+import adapter
+import replay
+import json, os, platform, re, subprocess, sys
+from pathlib import Path
+
+s, r, target, root = [Path(os.environ[k]) for k in ("S","R","CARGO_TARGET_DIR","KPORT")]
+laser = os.environ["LASER"]
+e = dict(host=platform.platform(), rust=(root/"exact3-pin").read_text().strip(),
+         compiler=(root/"compiler-pin").read_text().strip(), runs=[])
+
+def run(*args, reject=False):
+    args = list(map(str,args))
+    cmd = " ".join(args).replace(laser,"$LASER").replace(os.environ["LANE_ROOT"],"$LANE_ROOT")
+    p = subprocess.run(args,capture_output=True,text=True)
+    out = p.stdout + p.stderr
+    e["runs"].append(dict(command=cmd,exit=p.returncode))
+    if (p.returncode != 0) != reject:
+        sys.exit(cmd+"\n"+out[-3500:])
+    if reject and "FAIL" not in out:
+        sys.exit("Unexpected rejection "+out[:500])
+    return p.stdout
+
+def test(body, name, reject=False):
+    file = s/(name+".lsrk")
+    file.write_text(body)
+    result = run(laser,"test",file,reject=reject)
+    print(result[-400:])
+
+portable = "\n".join(Path(x+".lsrk").read_text() for x in ("lib","destination"))
+src = portable+"\n"+"\n".join(Path(x+".lsrk").read_text() for x in ("types","path","stroke","raster","clip","blur","gpu_blur"))
+replay.fixture(s,r)
+(s/"private.rs").write_text(f'''#[path="{r}/src/raster.rs"] mod private_raster;
+use private_raster::{{SparseStripMask,rasterize}};
+#[path="{r}/src/blur.rs"] mod private_blur;
+#[path="{r}/src/gpu_blur.rs"] mod private_tiles;
+''')
+k = s/"painter.lsrk"
+k.write_text(src)
+v = run(laser,"verify",k,"--lean")
+print(v[-300:])
+a,n = map(int,re.search(r"(\d+)/(\d+) sites Lean-certified",v).groups())
+e["rung1"] = dict(approved=a,residual=n-a)
+run(laser,"build",k,"--lean","--release","--emit-abi",s/"abi","--static-lib",s/"libgp.a")
+target=s/"stock-target"
+run("cargo","build","--target-dir",target,"--manifest-path",r/"Cargo.toml","--offline","--locked","--lib","--release")
+ops = (r/"src/lib.rs").read_text().split("pub enum CompositeOp {")[1].split("}")[0]
+(s/"ops.rs").write_text("const OPS: &[CompositeOp] = &["+ops+"];")
+run("rustc","--edition=2024","-O","oracle/main.rs","--extern","exact_gpu_device="+str(next((target/"release").rglob("libexact_gpu_device*.rlib"))),"--extern",
+    "exact_gpu_painter="+str(target/"release/libexact_gpu_painter.rlib"),"-L",
+    "dependency="+str(next((target/"release").rglob("libexact_gpu_device*.rlib")).parent),"-L",s,"-lstatic=gp","-o",s/"oracle")
+if sys.argv[1:] == ["bench"]:
+    print(run(s/"oracle","bench"))
+    sys.exit(0)
+vectors = run(s/"oracle")
+tests = "\npub fn test_gp_ops() -> bool:\n\tfacets no_gc\n"
+for line in vectors.splitlines():
+    tag,i,u,d = line.split()
+    tests += f"\tif gp_unbounded({i})!={u}: return false\n"
+    tests += f"\tif gp_reads_destination({i})!={d}: return false\n"
+tests += "\treturn true\n"
+test(portable+tests,"replay")
+seeds = [("op==2 ","op==3 "),("op>=12","op>=13")]
+for i,(before,after) in enumerate(seeds):
+    assert src.count(before)==1
+    test(portable.replace(before,after)+tests,f"seed{i}",True)
+e["rung2"] = dict(vectors=len(vectors.splitlines()),mutations=len(seeds),arms=3)
+Path("oracle/vectors.txt").write_text(vectors)
+wasm = s/"portable.lsrk"
+wasm.write_text(portable)
+run(laser,"build",wasm,"--lean","--release","--target=wasm32","-o",s/"painter.wasm")
+print(run("node","oracle/wasm.js"))
+e["wasm"] = len(vectors.splitlines())
+data=run(s/"oracle","geometry")
+Path("oracle/geometry.txt").write_text(data)
+lines=data.splitlines()
+lines.sort(key=lambda x:0 if int(x.split()[0])<3 else 1 if int(x.split()[0])<8 else 2)
+cases=list(replay.generate("\n".join(lines)))
+body=src+"\n"+Path("oracle/replay.lsrk").read_text()
+test(body+"\n".join(cases),"geometry")
+e["rung2"]["geometry"]=len(cases)
+for j,(old,new,idx) in enumerate([("left=left-n","left=left",0),("gp_tol2: f32=0.000244140625","gp_tol2: f32=0.25",7),("sum.y+err+f","gp_z",40),("t.a*p.x+t.c*p.y","t.a*p.x-t.c*p.y",3),("if turn>gp_zero","if turn<gp_zero",59),("if i+1==segments: b=","if i==0: b=",98),("winding&1","winding&0",113),("clamped*gp_float(255)","clamped*gp_float(254)",112),("s.y==y and s.x+s.width==x","false and s.x+s.width==x",112),("+127)/255","+0)/255",145),("gp_max(a: s.x, b: r.x)","s.x",142),("3*(d/2+1)\n\tvar verbs","2*(d/2+1)\n\tvar verbs",146),("if sigma<gp_two:", "if sigma<gp_one:",161),("sum/size","sum/(size+gp_one)",163),("sum=sum+(gp_d1+gp_d1)*w","sum=sum+gp_d1*w",170),("if column:","if not column:",181),("src[52]&65535","src[52]&255",188)]):
+    assert body.count(old)==1,old
+    test(body.replace(old,new)+cases[idx],f"geom_seed{j}",True)
+    e["rung2"]["mutations"]+=1
+adapter.integrate(s,r,run,e)
+Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+if any(v["exit"] for v in e["integration"].values()):
+    sys.exit(1)

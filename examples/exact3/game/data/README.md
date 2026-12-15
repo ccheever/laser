@@ -40,10 +40,29 @@ job and its uncommitted storage. No charge is known on that path.
 | refusal::Argument and From conversions, Refusal::{code,arguments,write}, Fragment::{new,delivery,data,Display} | argument tags, fragment text and refusal writer | K argument payloads, UTF-8 ranges and ordered chunks |
 | raise_refusal, raised, column_mismatch, column_missing, fallback_captured, fallback_populated, mixed_page, clamp_f32, clamp_f64 | raise, raised prefix, codes E1201–5, clamp32/64 | K session owns last refusal and fallback, caller handles abort |
 
-## Measurement plan
+## Measurement
 
-Compare optimized Rust and native K on the same deterministic 16 MiB
-stream and on repeated framed field writes followed by a digest. Include
-call overhead and allocation. Check equal results each round. After warmup
-rotate Rust, K and repeat Rust, report paired medians, quartiles and
-peak process memory. These are baselines on a shared machine.
+Run `./check.sh bench` once for digest-16MiB. The optimized Rust
+and K entry points share a prebuilt byte slice and alternate first
+position across three paired samples. The harness checks equality
+and prints raw nanoseconds plus combined process memory.
+
+## Running the lane
+
+From the crate directory run in Bash
+
+```bash
+source /Users/ccheever/k-port/lanes/game-data/lane-env.sh
+./check.sh
+```
+
+The command stages builds under the lane scratch directory printed on
+the first line and replaces evidence.json. The Rust harness in oracle/
+reads the unmodified workspace and copies fixture declarations into
+scratch for harvesting. Each row in vectors.txt has a family and a hex
+record written by Rust. The generated K replay checks pages of up to
+256 length-delimited records under laser test. No host computation
+supplies a K answer. Regenerate vectors with the command above.
+The earlier K tests of text, lists, hash and index remain as controls.
+The standalone Rust comparison also drives large operation streams
+through native generated bindings. It is separate from three-arm replay.
