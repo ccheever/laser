@@ -219,7 +219,31 @@ fn canvas_replay_images(s,want: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,4096]=fixed_new()
 	var rows: FixedArray[u32,512]=fixed_new()
 	let size=canvas_images(s:,edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice())
-	return size==want.len and base_compare(a: dst.as_slice().take(size),b: want)==0
+	if size!=want.len or base_compare(a: dst.as_slice().take(size),b: want)!=0: return false
+	var previous: FixedArray[u32,512]=fixed_new()
+	var pool: FixedArray[u8,4096]=fixed_new()
+	var events: FixedArray[u8,4096]=fixed_new()
+	var next: FixedArray[u32,2]=fixed_new()
+	var at=0
+	var pos=0
+	while at<s.len:
+		let len=4+s.read_u32_le(at)
+		let start=next[1]
+		let used=next[0]
+		let end=canvas_copy(edit dst: events.as_mut_slice(),at: start,s: s.tail(at).take(len))
+		if end==0: return false
+		let n=canvas_image_resume(s: events.as_slice().take(end),start:,previous: previous.as_slice().take(used),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice(),edit next: next.as_mut_slice())
+		if n==0 or base_compare(a: dst.as_slice().take(n),b: want.tail(pos).take(n))!=0: return false
+		pos+=n
+		at+=len
+		let words=next[0]
+		for j in 0..<words:
+			previous[j]=rows[j]
+		let bytes=next[1]
+		for j in 0..<bytes:
+			events[j]=pool[j]
+	return pos==want.len
+
 
 fn canvas_replay_font(s,want: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -569,18 +593,41 @@ fn canvas_replay_detached(s,want: Slice[u8]) -> bool:
 fn test_canvas_private_raw_capacity() -> bool:
 	facets no_gc, fuel
 	var raw: FixedArray[f64,11]=fixed_new()
-	var out: FixedArray[f64,12]=fixed_new()
+	var buffer: FixedArray[f64,12]=fixed_new()
 	var words: FixedArray[u8,3]=fixed_new()
-	if canvas_metrics(raw: raw.as_slice().take(10),align: 0,baseline: 3,rtl: false,edit dst: out.as_mut_slice()): return false
-	if canvas_metrics(raw: raw.as_slice(),align: 0,baseline: 3,rtl: false,edit dst: out.as_mut_slice().take_mut(11)): return false
+	if canvas_metrics(raw: raw.as_slice().take(10),align: 0,baseline: 3,rtl: false,edit dst: buffer.as_mut_slice()): return false
+	if canvas_metrics(raw: raw.as_slice(),align: 0,baseline: 3,rtl: false,edit dst: buffer.as_mut_slice().take_mut(11)): return false
 	if canvas_measure(s: b"x",size: 10.0,letter: 0.0,word: 0.0,edit raw: raw.as_mut_slice().take_mut(10)): return false
-	if canvas_raw_metrics(values: out.as_slice(),edit raw: raw.as_mut_slice().take_mut(10)): return false
+	if canvas_raw_metrics(values: buffer.as_slice(),edit raw: raw.as_mut_slice().take_mut(10)): return false
 	if not canvas_measure(s: b"a b",size: 10.0,letter: 1.0,word: 2.0,edit raw: raw.as_mut_slice()): return false
 	if raw[0]!=20.0 or raw[3]!=7.0: return false
 	if not canvas_prepare_text(s: b"a\x09b",edit dst: words.as_mut_slice()): return false
 	if words[0]!=97 or words[1]!=32 or words[2]!=98: return false
 	if canvas_prepare_text(s: b"aaaa",edit dst: words.as_mut_slice()): return false
 	if canvas_prepare_text(s: b"\xff",edit dst: words.as_mut_slice()): return false
-	if canvas_measure_begin(s: b"x",size: 10.0,letter_px: 0.0,letter_em: 0.0,word_px: 0.0,word_em: 0.0,host: true,edit spacing: out.as_mut_slice().take_mut(1),edit raw: raw.as_mut_slice())!=0: return false
-	if canvas_measure_begin(s: b"x",size: 10.0,letter_px: 0.0,letter_em: 0.0,word_px: 0.0,word_em: 0.0,host: true,edit spacing: out.as_mut_slice(),edit raw: raw.as_mut_slice().take_mut(10))!=0: return false
-	return canvas_measure_begin(s: b"\xff",size: 10.0,letter_px: 0.0,letter_em: 0.0,word_px: 0.0,word_em: 0.0,host: true,edit spacing: out.as_mut_slice(),edit raw: raw.as_mut_slice())==0
+	if canvas_measure_begin(s: b"x",size: 10.0,letter_px: 0.0,letter_em: 0.0,word_px: 0.0,word_em: 0.0,host: true,edit spacing: buffer.as_mut_slice().take_mut(1),edit raw: raw.as_mut_slice())!=0: return false
+	if canvas_measure_begin(s: b"x",size: 10.0,letter_px: 0.0,letter_em: 0.0,word_px: 0.0,word_em: 0.0,host: true,edit spacing: buffer.as_mut_slice(),edit raw: raw.as_mut_slice().take_mut(10))!=0: return false
+	return canvas_measure_begin(s: b"\xff",size: 10.0,letter_px: 0.0,letter_em: 0.0,word_px: 0.0,word_em: 0.0,host: true,edit spacing: buffer.as_mut_slice(),edit raw: raw.as_mut_slice())==0
+
+@export_abi
+fn test_canvas_private_text() -> bool:
+	facets no_gc, fuel
+	var v: FixedArray[f64,5]=fixed_new()
+	var raw: FixedArray[f64,11]=fixed_new()
+	if canvas_text_run(s: b"",size: 10.0,letter: 0.0,word: 0.0,x: 0.0,y: 0.0,max_width: 0.0,limited: false,rtl: false,align: 0,baseline: 3,edit dst: v.as_mut_slice())!=5: return false
+	if canvas_text_run(s: b"",size: 10.0,letter: 0.0,word: 0.0,x: 0.0,y: 0.0,max_width: 0.0,limited: false,rtl: false,align: 0,baseline: 3,edit dst: v.as_mut_slice().take_mut(4))!=0: return false
+	if canvas_text_run(s: b"x",size: 10.0,letter: 0.0,word: 0.0,x: 0.0,y: 0.0,max_width: 0.0,limited: false,rtl: false,align: 0,baseline: 3,edit dst: v.as_mut_slice())!=0: return false
+	if canvas_position(raw: raw.as_slice().take(10),x: 0.0,y: 0.0,max_width: 2.0,limited: true,rtl: false,align: 0,baseline: 3,edit dst: v.as_mut_slice()): return false
+	if canvas_position(raw: raw.as_slice(),x: 0.0,y: 0.0,max_width: 2.0,limited: true,rtl: false,align: 0,baseline: 3,edit dst: v.as_mut_slice().take_mut(3)): return false
+	if canvas_position(raw: raw.as_slice(),x: f64_from_bits(0x7ff0000000000000),y: 0.0,max_width: 2.0,limited: true,rtl: false,align: 0,baseline: 3,edit dst: v.as_mut_slice()): return false
+	return not canvas_position(raw: raw.as_slice(),x: 0.0,y: 0.0,max_width: 0.0,limited: true,rtl: false,align: 0,baseline: 3,edit dst: v.as_mut_slice())
+
+@export_abi
+fn test_canvas_private_scalars() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[f64,1]=fixed_new()
+	var bytes: FixedArray[u8,3]=fixed_new()
+	if canvas_text_operands(s: b"\xff",edit dst: words.as_mut_slice())!= -1: return false
+	if canvas_text_operands(s: b"ab",edit dst: words.as_mut_slice())!= -2: return false
+	if canvas_text_at(s: b"",start: 2,edit dst: bytes.as_mut_slice())!=0: return false
+	return canvas_describe(s: b"EC2D\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00",lines: 2,bytes: 40,edit dst: bytes.as_mut_slice())== -1

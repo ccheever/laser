@@ -83,6 +83,7 @@ replace("struct Scan<","#[cfg(test)]",Path(__file__).with_name("svg.rs").read_te
 p.write_text(s)
 p=p.with_name("context")/"image.rs"
 s=p.read_text()
+replace("#[derive(Default)]\nstruct ImageState", "#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]",Path(__file__).with_name("table.rs").read_text())
 replace("impl ImageData {", "    /// The same, with",Path(__file__).with_name("image.rs").read_text().rstrip()[:-1])
 replace("        let all = source", "\n    }\n}", """        let mut args = Vec::new();
         if let Some(v)=source {args.extend(v);}

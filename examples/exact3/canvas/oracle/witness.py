@@ -27,7 +27,7 @@ families = {
     'image': 'pixels',
     'outline': 'rectangle through',
     'opposite': 'opposite',
-    'images': 'pending release subscription zero-image',
+    'images': 'image-resume pending release subscription zero-image',
     'font': 'units family bold font-size',
     'angle': 'sweep-angles',
     'detached': 'path-append path-radius',
