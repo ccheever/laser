@@ -2,7 +2,7 @@
 
 This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. [coverage.csv](coverage.csv) is the implementation ledger. A name in this contract reserves an interface and gives no evidence of implementation. Rust still owns all behavior outside the rows credited there.
 
-From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 9115 lines of harness and 6147 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
+From this directory run `./check.sh` in the lane for differential, Lean, wasm32 and integrated checks. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 9143 lines of harness and 6147 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
 
 ## Replay
 

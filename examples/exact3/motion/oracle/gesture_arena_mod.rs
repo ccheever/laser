@@ -116,6 +116,34 @@ mod arena_probe {
     }
     // CASES
     #[test]
+    fn disable_and_replace() {
+        use PointerPhase::*;
+        use ScrollPolicy::*;
+        let mut a = GestureArena::new();
+        let pan = a
+            .register(1, GestureSpec::pan(PanAxes::Horizontal), BlockScroll)
+            .unwrap();
+        assert_ne!(a.touch_action_for_node(1), TouchAction::AUTO);
+        let _ = a.set_node_enabled(1, false);
+        assert_eq!(a.touch_action_for_node(1), TouchAction::AUTO);
+        let _ = a.step_down(PointerSample::new(1, Down, 0., 0., 0.), &[1]);
+        let _ = a.step(PointerSample::new(1, Move, 50., 0., 0.01));
+        assert!(!a.is_active(pan));
+        let _ = a.set_node_enabled(1, true);
+        assert_ne!(a.touch_action_for_node(1), TouchAction::AUTO);
+        let _ = a.step_down(PointerSample::new(1, Down, 0., 0., 0.1), &[1]);
+        let _ = a.step(PointerSample::new(1, Move, 50., 20., 0.2));
+        assert!(a.is_active(pan));
+        let _ = a.step_down(PointerSample::new(1, Down, 70., 20., 0.3), &[1]);
+        let _ = a.step(PointerSample::new(1, Move, 120., 20., 0.4));
+        let _ = a.step(PointerSample::new(1, Up, 125., 20., 0.5));
+        let _ = a.step_down(PointerSample::new(1, Down, 0., 0., 0.6), &[1]);
+        let _ = a.step(PointerSample::new(1, Move, 60., 0., 0.7));
+        assert!(a.is_active(pan));
+        let _ = a.set_node_enabled(1, false);
+        let _ = a.interrupt_all(0.8);
+    }
+    #[test]
     fn removal() {
         use PointerPhase::*;
         use ScrollPolicy::*;
