@@ -173,7 +173,7 @@ lines and exclude generated bindings, vectors and the lead's tools.
 | Shared Rust wire conversion | 105 |
 | K call adapters including the normalization probe | 300 |
 | Rust oracle and benchmark | 457 |
-| K replay helpers and private tests | 840 |
+| K replay helpers and private tests | 856 |
 | Python including adapter setup | 497 |
 | Node Wasm drivers | 35 |
 | Shell launcher | 16 |

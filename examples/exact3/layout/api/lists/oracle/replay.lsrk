@@ -236,3 +236,18 @@ pub fn test_la_lists_intern_partial_word() -> bool:
 	h=la_lists_mix(h:, word: 9)
 	h=la_lists_mix(h:, word: 10)
 	return a[p+2]==la_lists_finish(h)
+
+pub fn test_la_lists_intern_raw_limit() -> bool:
+	facets fuel
+	var mem: FixedArray[u64, 208]=fixed_new()
+	var rect: FixedArray[u64, 5]=fixed_new()
+	if la_intern_find(a: mem.as_slice().take(0), hash: 0, data: rect.as_slice())!=0: return false
+	rect[0]=4294967296
+	let invalid=la_exclusion_space_interner_intern_try(edit a: mem.as_mut_slice(), rects: rect.as_slice())
+	if invalid.status!=4 or mem[0]!=0: return false
+	rect[0]=4294967295
+	let full=la_exclusion_space_interner_intern_try(edit a: mem.as_mut_slice(), rects: rect.as_slice())
+	if full.status!=0 or full.id!=0: return false
+	let ex=la_exclusion_space_interner_get(a: mem.as_slice(), id: 0)
+	if ex.rects.count!=1: return false
+	return la_exclusion_rect_at(a: mem.as_slice(), value: ex, index: 0).rect.x==-1
