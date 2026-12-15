@@ -87,3 +87,7 @@ body(vn,"route_static_pages","""let values=&self.vnext()?.route_static_pages;
     let (k,e)=crate::tree_meta::pair_keys(values.keys().map(|s|(s.as_str(),"")));
     let i=tree_ffi::cs_file_route_static_pages(&k,&e,route_name.as_bytes()).unwrap();
     values.values().nth(i as usize).map(Vec::as_slice)""")
+body(col,"visit_spans","""let tag=match self {
+        Self::Bare(_)=>0,Self::Quoted(_)=>1,Self::Number(_)=>2,
+    };
+    assert_eq!(tree_ffi::cs_source_word_visit_spans(tag).unwrap(),0);""")
