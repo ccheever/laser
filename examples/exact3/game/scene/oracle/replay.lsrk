@@ -112,3 +112,23 @@ fn gs_replay_index(data: Slice[u8]) -> bool:
 			p+=17
 		at+=174
 	return state.rebuilds==1
+
+fn gs_replay_receipts(data: Slice[u8]) -> bool:
+	facets fuel
+	var fields: FixedArray[u64, 8]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let d=data.tail(at)
+		let n=d.read_u32_le(4)
+		let span=d.read_u32_le(8)
+		let size=d.read_u32_le(12)
+		let base=16+n*8
+		for i in 0..<n:
+			fields[i]=d.read_u64_le(16+i*8)
+		let m=gs_receipt(code: d.read_u32_le(0), fields: fields.as_slice().take(n), payload: d.tail(base).take(span), edit dst: dst.as_mut_slice())
+		if m!=size: return false
+		for i in 0..<size:
+			if dst[i]!=d[base+span+i]: return false
+		at+=base+span+size
+	return at==data.len

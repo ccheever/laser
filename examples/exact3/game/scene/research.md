@@ -24,3 +24,12 @@ the revision. A release Sim with nine named scenes produces a trace of
 despawns and generation reuse. A full rebuild after restore and the forced
 rebuild seed also run through the original tests. The bridge allocates
 change lists that the production Rust implementation can avoid.
+
+## Error payloads
+
+The checked-in K signature table covers 18 scene refusal constructors. The
+original private Rust module is included only by the oracle to invoke those
+constructors. Its Refusal.write bytes are compared with an independent K
+assembly from field bits and borrowed UTF-8. K reuses the data lane's
+unchanged codec and argument writer. A short destination leaves an unpublished
+prefix. This does not compare development sentences or deliver host panics.

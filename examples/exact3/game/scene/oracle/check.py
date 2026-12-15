@@ -90,7 +90,10 @@ for file,name in [("spawn","is_path"),("tables","distance")]:
     leaves.append(code[a:code.index("\n}",a)+2])
 (out/"leaves.rs").write_text("\n".join(leaves))
 os.environ["LEAVES"]=str(out/"leaves.rs")
-rustc("vectors.rs","record")
+original=game/crate/"src/refusal.rs"
+(out/"original.rs").write_text('#[path = '+json.dumps(str(original))+'] mod original;')
+os.environ["REFUSAL_SOURCE"]=str(out/"original.rs")
+rustc("vectors.rs","record","--cfg","exact_clips_delivery_refusals")
 vectors = run(out/"record",cwd=game).stdout
 (here/"oracle/vectors.txt").write_text(vectors)
 tests = source+"\n"+(here/"oracle/replay.lsrk").read_text()

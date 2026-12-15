@@ -1,5 +1,7 @@
+include!("receipts.rs");
 use exact_game_scene::*;
 fn main() {
+    receipts();
     let mut bytes = Vec::new();
     let mut n = 0;
     let mut x = 0xbad5eed_u32;

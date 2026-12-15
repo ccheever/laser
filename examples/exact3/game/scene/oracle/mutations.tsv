@@ -12,3 +12,5 @@ end	if pos!=data.len: return bad	if pos==data.len: return bad
 rev	return not valid or force	return valid or force
 entity	generation: as_u32(raw>>32)	generation: as_u32(raw>>31)
 erase	edit nodes: by_key, key: b.old	edit nodes: by_key, key: 0
+receipt	dst[1]=69	dst[1]=70
+receipt_text	bits: 0, data: v)	bits: 0, data: b"")
