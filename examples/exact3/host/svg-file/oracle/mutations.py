@@ -3,6 +3,7 @@ import re
 
 # Function, edit and the test that must fail. All cases also run unedited.
 seeds = [
+    ("svg_entity", "if x>1114111:", "if false:", "xml_entity_range"),
     ("svg_read", "b<a", "b<=a", "size_spans"),
     ("svg_read", "d<c", "d<=c", "size_spans"),
     ("svg_read", "seen==SVG_NONE", "false", "size_spans"),

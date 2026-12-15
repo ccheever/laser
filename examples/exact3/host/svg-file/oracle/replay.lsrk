@@ -648,3 +648,12 @@ pub fn test_svg_xml_diagnostic_length() -> bool:
 	if svg_diagnostic_len(len: 4294967295,edit dst: dst.as_mut_slice())!=4294967295: return false
 	let n=svg_diagnostic_len(len: 4294967296,edit dst: dst.as_mut_slice())
 	return svg_eq(s: dst.as_slice().take(as_u32(n)),t: b"SVG diagnostic exceeds the u32 buffer range")
+
+@export_abi
+pub fn test_svg_xml_entity_range() -> bool:
+	facets no_gc, fuel
+	if svg_entity(b"#1114111")!=1114111: return false
+	if svg_entity(b"#1114112")!=SVG_NONE: return false
+	// A later digit would overflow the accumulator without the early guard.
+	if svg_entity(b"#4294967361")!=SVG_NONE: return false
+	return svg_entity(b"#x100000041")==SVG_NONE

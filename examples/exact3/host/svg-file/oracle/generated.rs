@@ -26,6 +26,10 @@ fn compare(text: &str, raw: &[u8], attrs: &[(String,String)], entity: &str, line
 }
 
 fn main() {
+    for entity in ["&#1114111;", "&#1114112;", "&#4294967361;", "&#x100000041;"] {
+        let text = format!("<svg>{entity}</svg>");
+        compare(&text, text.as_bytes(), &[], entity, 1);
+    }
     for count in [63, 64, 65] {
         let classes: Vec<_> = (0..count).map(|i| format!("c{i}")).collect();
         let text = format!("<svg><style>.{}{{fill:red}}</style><rect class='{}'/></svg>",
