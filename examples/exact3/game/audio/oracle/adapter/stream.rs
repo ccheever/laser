@@ -26,7 +26,6 @@ impl Stream {
     }
     pub fn batch(&mut self, commands: impl IntoIterator<Item = AudioCommand>) -> Batch {
         let mut commands: Vec<_> = commands.into_iter().collect();
-        let words: Vec<_> = commands.iter().flat_map(rows::row).collect();
         let mut request = [0; 2];
         assert!(k::ga_stream_room(
             &self.state,
@@ -34,8 +33,9 @@ impl Stream {
             &mut request
         )
         .unwrap());
-        self.places.resize(request[0] as _, 0);
-        self.undo.resize(request[1] as _, 0);
+        let words: Vec<_> = commands.iter().flat_map(rows::row).collect();
+        self.places.resize(request[0].try_into().unwrap(), 0);
+        self.undo.resize(request[1].try_into().unwrap(), 0);
         let mut h = [0; 5];
         let mut prefix = [0; 32];
         match k::ga_batch_finish(
@@ -81,7 +81,7 @@ impl Stream {
                 refused.history,
                 refused.first,
                 at,
-                refused.commands.len() as _
+                refused.commands.len().try_into().unwrap()
             )
             .unwrap(),
             "retry a refused batch before making the next"

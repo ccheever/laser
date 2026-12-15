@@ -45,7 +45,12 @@ if [[ ${1-} == bench ]]; then
 fi
 "$S/oracle" > "$S/vectors.lsrk"
 cmp oracle/reference.lsrk "$S/vectors.lsrk"
-cat oracle/storage.lsrk >>"$S/vectors.lsrk"
+cp "$R/src/refusal.rs" "$S/refusal.rs"
+cp oracle/reasons.rs "$S/"
+(cd "$R"; rustc --edition 2021 "${deps[@]}" "$S/reasons.rs" -o "$S/reasons")
+"$S/reasons" >"$S/reasons.lsrk"
+cmp oracle/reasons.lsrk "$S/reasons.lsrk"
+cat oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk >>"$S/vectors.lsrk"
 cmp oracle/fixtures.lsrk "$S/fixed.lsrk"
 rustc --edition 2021 -O oracle/example.rs -L "native=$S" -l static=audio -o "$S/example"
 "$S/example" | tee "$S/example.log"
