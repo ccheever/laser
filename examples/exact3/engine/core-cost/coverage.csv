@@ -8,7 +8,7 @@ engine/core-cost/examples/hello_core_inline.rs,44,example,complete,2,examples.ls
 engine/core-cost/examples/launch/report.rs,16,example,complete,2,launch.lsrk,K requests argument measurement printing and process retention. Host executes requested effects
 engine/core-cost/examples/launch_core.rs,10,example,adapter,2,launch.lsrk,Binds the one open handle to the K launch driver. Recorded both branches and actual baseline only
 engine/core-cost/examples/notes_core.rs,60,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects
-engine/core-cost/examples/rows_core.rs,41,example,partial,1,examples.lsrk,K selects requests or launch report. Host retains product types and runtime effects
+engine/core-cost/examples/rows_core.rs,41,example,complete,2,examples.lsrk lib.lsrk,K selects Rows product and first acknowledgement. Host binds const type and executes K requests
 engine/core-cost/src/calibrate.rs,303,src,partial,1,calibrate.lsrk,Host driver and macOS readings
 engine/core-cost/src/classes.rs,239,src,partial,1,classes.lsrk grid.lsrk compare.lsrk,Host side projection and hits
 engine/core-cost/src/classes/grid.rs,21,src,complete,2,grid.lsrk,166 Rust inputs
