@@ -201,3 +201,30 @@ the stock trace and pass the same number of thread tests. Where Android
 is installed the aggregate also checks the three worker adapters alongside
 the core adapters and both dependent interfaces. No cross build counts as
 an executed Vulkan test.
+
+## Lead implementation after the solo steering
+
+All published input paths and needs remain fixed. A group with a host
+or upstream blocker retains its lead state. The isolated entry points
+below are available to callers. The broader queue owners in the design
+table remain planned until their file ledgers claim them.
+
+| Source group | Available K calls, with the group prefix | Lifetime at the current boundary |
+|---|---|---|
+| access | gv_access_enter, lower, ticks, reserve | One state per subresource. Keep the staging and timestamp loans through the decision. |
+| admission | gv_admission_compute, binding, footprint, image, index | Borrow the selected format and limits. No effects on refusal. |
+| adapter | gv_adapter_choose, version, slot, lost, observe, model | Preserve the winner across probes and the observed loss flag through a generation. |
+| objects | gv_objects_lazy, evict, feedback, mip | Supply property flags or key-ordered last-use serials. Release the returned victim before the next selection. |
+| commands | gv_commands_classify, zero, viewport | Command order, target information and viewport words are one-frame loans. |
+| windows | gv_windows_config, answer | The caller retains a suboptimal observation across swapchain replacements. |
+| clock | gv_clock_target, observe, rearm, poll | The source retains the callback state while K decides which pending update or fault survives. |
+| present | gv_present_acquire, queued, extent | Feed the wait, reset and acquire answers back to the pending operation before advancing the slot. |
+| queue | gv_queue_reap, faults, offscreen | Publish only the confirmed completion and fault prefixes. The live objects remain with the host. |
+| processor | gv_processor_mean, spread | Consume a typed snapshot and a scratch column. No parsing at the K boundary. |
+| readings | gv_readings_directory, spans, thermal | File metadata and clocks come from the host. K checks access and computes measurement outcomes. |
+
+The remaining two groups, walk and corpus, are test drivers. They use the
+present and commands implementations respectively and supply no duplicate
+production code. Admission uses vendor/device/types.lsrk unchanged in the
+standalone and combined builds. The root stages a single copy in the
+combined archive. No new shared record or private type fork was added.

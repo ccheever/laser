@@ -17,3 +17,11 @@ fn bw_verify(s, inline_text, document, child: Slice[u8], result: i64) -> bool:
 	for j in 0..<child.len:
 		if buf[j]!=child[j]: return false
 	return true
+
+pub fn test_render_last_row() -> bool:
+	facets fuel
+	var e: FixedArray[u32, 32]=fixed_new()
+	var t: FixedArray[u8, 8]=fixed_new()
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if base_toml_sorted(s: b"a=7", edit events: e.as_mut_slice(), edit text: t.as_mut_slice())!=32: return false
+	return base_toml_render(events: e.as_slice(), text: t.as_slice(), node: 16, document: false, edit dst: buf.as_mut_slice())==1 and buf[0]==55

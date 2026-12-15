@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/build/codec.rs,905,src,partial,2,generate.lsrk layout.lsrk tables.lsrk header.lsrk read.lsrk validate.lsrk write.lsrk rank.lsrk structure.lsrk owned.lsrk,K owns decode and re-encoding for borrowed and owned plans. Table constant and lookup substitution still under test.
+plan/build/codec.rs,905,src,complete,3,generate.lsrk layout.lsrk tables.lsrk header.lsrk read.lsrk validate.lsrk write.lsrk rank.lsrk structure.lsrk owned.lsrk,K owns table descriptors and masks plus encoding and structure and all decoding and validation. Scratch Rust uses runtime table lookup and std. Seven binding omissions refused.

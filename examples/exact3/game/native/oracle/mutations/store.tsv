@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+store.lsrk	22	1	s[0]>0	false	refused	22	if s[0]>0:
+store.lsrk	38	1	==	!=	refused	22	if request==10: return 11
+store.lsrk	51	1	request==12 or request==14	true	refused	18	if request==12 or request==14:
+store.lsrk	69	1	==	!=	refused	21	if op==1: return 2

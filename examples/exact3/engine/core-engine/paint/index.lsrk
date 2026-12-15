@@ -4,7 +4,10 @@ fn ce_stacking_lower(rows: Slice[u64], id: u64) -> u32:
 	facets no_gc, fuel
 	var lo: u32=0
 	var hi=as_u32(rows[0])
-	while lo<hi:
+	// A u32 slice with one count and two words per entry holds
+	// at most 2^31-1 keys. Each comparison halves the search interval.
+	for depth in 0..<31:
+		if lo>=hi: break
 		let mid=lo+(hi-lo)/2
 		if rows[1+2*mid]<id:
 			lo=mid+1
@@ -28,6 +31,13 @@ fn ce_stack_get(rows: Slice[u64], id: u64) -> u64:
 	if p==as_u32(rows[0]) or rows[1+2*p]!=id: return 18446744073709551615
 	return rows[2+2*p]
 
+// Two words per entry and one count word. SC_SHORT and SC_NONE
+// stay reserved even when doubling would exceed the last usable size.
+fn ce_stacking_room(n: u32) -> u32:
+	if n>=2147483646: return SC_NONE
+	if n>=1073741821: return 4294967293
+	return n*4+9
+
 // A positive result requests a new word capacity. Leave every live
 // word untouched on refusal. Zero commits. SC_NONE is bad storage.
 @export_abi
@@ -48,10 +58,7 @@ fn ce_stack_put(edit rows: Slice[u64], id, value: u64, erase: bool) -> u32:
 			rows[2+2*p]=value
 		return 0
 	if erase: return 0
-	if n>=(rows.len-1)/2:
-		if n>=2147483646: return SC_NONE
-		if n>=1073741821: return 4294967293
-		return n*4+9
+	if n>=(rows.len-1)/2: return ce_stacking_room(n)
 	var cursor=n
 	while cursor>p:
 		let at=1+2*cursor

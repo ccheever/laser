@@ -1,3 +1,4 @@
+mod generate;
 extern crate exact_core_engine;
 include!("carried.rs");
 include!("publication.rs");
@@ -30,6 +31,9 @@ mod test_inputs {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("generate") {
+        return generate::run(std::env::args().nth(2).unwrap().parse().unwrap());
+    }
     let bench = std::env::args().nth(1).is_some();
     if !bench {
         test_inputs::run();

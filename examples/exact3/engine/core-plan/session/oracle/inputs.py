@@ -20,7 +20,14 @@ def fixtures(rust, work):
     numeric = source.split("fn division_is_ieee_and_a_non_finite_quotient_refuses_the_turn()", 1)[1]
     contract, = re.findall(r'let source = r#"(.*?)"#;', numeric, re.S)
     (work / "division.contract").write_text(contract)
-    for name in ["harvest.rs", "queues.rs", "turns.rs"]:
+    timers = (src / "src/state/timers.rs").read_text()
+    rekey = timers.split("fn reschedule_live_due_preserves_rekeyed_repeating_timer_phase()", 1)[1]
+    contract = re.search(r'contract::compile\(\s*r#"(.*?)"#', rekey, re.S)
+    (work / "rekey.contract").write_text(contract[1])
+    pages = (src / "src/state/list/work_tests/page_tests.rs").read_text()
+    feed, = re.findall(r'const FEED: &str = r#"(.*?)"#;', pages, re.S)
+    (work / "page.contract").write_text(feed)
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
 
 
@@ -31,7 +38,7 @@ def harvest(run, rust, work):
     files = [Path(f) for line in log.splitlines() if line.startswith("{")
              for f in json.loads(line).get("filenames", []) if f.endswith((".rlib", ".so", ".dylib"))]
     flags = []
-    for name in ["contract", "exact_plan", "exact_core", "exact_core_eval", "exact_core_plan", "exact_core_link"]:
+    for name in ["contract", "exact_plan", "exact_core", "exact_core_data", "exact_core_eval", "exact_core_plan", "exact_core_link"]:
         matches = [p for p in files if re.fullmatch("lib" + name + "(-[a-f0-9]+)?.rlib", p.name)]
         if len(matches) != 1:
             raise ValueError(f"{name} produced {matches}")

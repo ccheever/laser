@@ -1,2 +1,8 @@
 file	change	reason
 reader.lsrk	while p.pos<s.len to <=	At EOF bt_trivia returns success without consuming any bytes and the next statement breaks before the read. The extra iteration changes no output.
+render.lsrk	if events[n]<=4 to true before bw_table	Only extra calls are for nonempty arrays of tables within a table. Their children are all sections and the parent is a table so bw_table emits nothing.
+map.lsrk	if cmp>0 to >=	The preceding cmp==0 break removes equality before the branch.
+map.lsrk	return false to true on retain index inconsistency	Unreachable on a valid sorted tape. A child selected from the list has exactly one matching key in the AVL index.
+projection.lsrk	row==0 to != in flat	Every initialized cursor in row word 9 is zero or one. The other disjunct is always true. Schema 1 errors still use the root span.
+encode.lsrk	size<0 to <=0 or false at scalar render	Only validated scalars reach the inline renderer. All produce positive lengths even with empty output windows.
+encode.lsrk	next<0 to <=0 after positive scalar length in either writer	For legal scalars the accumulated length increases by at least one byte. Negative results indicate invalid fields. Zero is unreachable. The factored position predicate now tests zero explicitly.

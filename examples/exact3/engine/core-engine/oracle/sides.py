@@ -97,6 +97,18 @@ def cases(c):
         assert result[0] and result[2]
         assert invoke('replacement', mask) == result, mask
     assert result[2] == Path('oracle/sides.txt').read_bytes()
+    # Force independent growth of the offset stack, the rendered visitor,
+    # and a diagnostic that is too large for the first output reservation.
+    dense = b'{"rows":"r","name":"N","sparse_extension":true,"feature":"sdui"}'
+    for raw, accepted in [
+        (b'{"tables":[' + b','.join([b'null'] * 2048) + b']}', True),
+        (b'{"tables":[' + b','.join([dense] * 96) + b']}', True),
+        (b'{"tables":[{"rows":"","name":"N","feature":"' + b'z' * 8192 + b'"}]}', False),
+        (b' ' * 65536 + b'{"tables":[]}', True),
+    ]:
+        path.write_bytes(raw)
+        expected = invoke('original', 0)
+        assert expected[0] == accepted and invoke('replacement', 0) == expected
     samples = [b'{', b'{}', b'{"tables":[]}', b'{"tables":[{},{"rows":"nodes","name":"Node"}]}',
                b'{"tables":[{"rows":"\\u0072","name":"N","extra":"a"}]}',
                b'{"tables":[{"rows":"f","rows":"last","name":"Last"}]}']
@@ -216,9 +228,9 @@ fn test_ce_catalogue_stop() -> bool:
 	var refs: FixedArray[u32,4]=fixed_new()
 	refs[0]=17
 	refs[1]=19
-	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(1),edit refs:refs.as_mut_slice()): return false
+	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(1),edit refs:refs.as_mut_slice())!=0-5: return false
 	if refs[0]!=17: return false
-	if ce_catalogue(s:b"[",edit dst:db.as_mut_slice(),edit refs:refs.as_mut_slice()): return false
+	if ce_catalogue(s:b"[",edit dst:db.as_mut_slice(),edit refs:refs.as_mut_slice())!=0-2: return false
 	return refs[0]==1 and refs[1]==19 and db[10]==0
 
 @export_abi
@@ -226,15 +238,15 @@ fn test_ce_catalogue_capacity() -> bool:
 	facets fuel
 	var db: FixedArray[u8,48]=fixed_new()
 	var refs: FixedArray[u32,4]=fixed_new()
-	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(0),edit refs:refs.as_mut_slice()): return false
-	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice(),edit refs:refs.as_mut_slice().take_mut(0)): return false
-	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(9),edit refs:refs.as_mut_slice()): return false
-	if not ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(10),edit refs:refs.as_mut_slice().take_mut(1)): return false
-	if ce_catalogue(s:b"[true]",edit dst:db.as_mut_slice().take_mut(14),edit refs:refs.as_mut_slice()): return false
-	if not ce_catalogue(s:b"[true]",edit dst:db.as_mut_slice().take_mut(15),edit refs:refs.as_mut_slice().take_mut(2)): return false
-	if ce_catalogue(s:b"\"\"",edit dst:db.as_mut_slice().take_mut(5),edit refs:refs.as_mut_slice()): return false
-	if not ce_catalogue(s:b"\"\"",edit dst:db.as_mut_slice().take_mut(6),edit refs:refs.as_mut_slice()): return false
-	return not ce_catalogue(s:b"\"a\"",edit dst:db.as_mut_slice().take_mut(6),edit refs:refs.as_mut_slice())
+	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(0),edit refs:refs.as_mut_slice())!=0-5: return false
+	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice(),edit refs:refs.as_mut_slice().take_mut(0))!=0-6: return false
+	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(9),edit refs:refs.as_mut_slice())!=0-5: return false
+	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(10),edit refs:refs.as_mut_slice().take_mut(1))!=0: return false
+	if ce_catalogue(s:b"[true]",edit dst:db.as_mut_slice().take_mut(14),edit refs:refs.as_mut_slice())!=0-5: return false
+	if ce_catalogue(s:b"[true]",edit dst:db.as_mut_slice().take_mut(15),edit refs:refs.as_mut_slice().take_mut(2))!=0: return false
+	if ce_catalogue(s:b"\"\"",edit dst:db.as_mut_slice().take_mut(5),edit refs:refs.as_mut_slice())!=0-5: return false
+	if ce_catalogue(s:b"\"\"",edit dst:db.as_mut_slice().take_mut(6),edit refs:refs.as_mut_slice())!=0: return false
+	return ce_catalogue(s:b"\"a\"",edit dst:db.as_mut_slice().take_mut(6),edit refs:refs.as_mut_slice())==0-5
 
 """
     for n in (63, 64, 126, 127):
@@ -245,7 +257,7 @@ fn test_ce_catalogue_depth_{n}() -> bool:
 	facets fuel
 	var db: FixedArray[u8,2048]=fixed_new()
 	var refs: FixedArray[u32,160]=fixed_new()
-	return ce_catalogue(s:{literal(value)},edit dst:db.as_mut_slice(),edit refs:refs.as_mut_slice())=={str(n<127).lower()}
+	return ce_catalogue(s:{literal(value)},edit dst:db.as_mut_slice(),edit refs:refs.as_mut_slice())=={0 if n<127 else '0-2'}
 """
     # An object with a longer key that has the query as its prefix must miss.
     prefix = literal(b'{"tables_extra":[]}')
@@ -272,15 +284,20 @@ fn test_ce_render_error_{i}() -> bool:
 	return ce_test_failure(src:{literal(bytes.fromhex(hex_bytes))},expected:{literal(expected.encode())})
 """
     entry = c.replay('sides', src, tests, [
+        ('loan kind', 'if status==0-6: return ce_build_grow(room:refs.len,kind:2)', 'if status==0-6: return ce_build_grow(room:refs.len,kind:3)'),
+        ('loan ceiling', 'if room>=4294967293:', 'if room>4294967293:'),
+        ('loan doubling', 'next=room*2', 'next=room+1'),
+        ('image error', 'if n>=dst.len: return -5', 'if n>=dst.len: return -2'),
+        ('error buffer', 'n>64 and n<=report.len-4', 'n>64 and n<report.len-4'),
         ('failure offset', 'number:count-first', 'number:count'),
         ('line numbering', 'var line: u32=1', 'var line: u32=0'),
         ('panic payload', 'if tag==16: return sc_copy', 'if tag==17: return sc_copy'),
         ('error feature', 's:b"sparse "', 's:b"extra "'),
         ('directory failure', 's:b"Cargo output directory"', 's:b"output directory"'),
         ('failure length', 'value:stop-4', 'value:stop-3'),
-        ('unfinished array', 'if event>=16: return false', 'if event>16: return false'),
+        ('unfinished array', 'event>=16: return -2', 'event>16: return -2'),
         ('array close', 'if event==2 or event==4:', 'if event==2 or event==3:'),
-        ('terminal status', 'if event==0: return count==1', 'if event==0: return count==0'),
+        ('terminal status', 'event==0 and count==1', 'event==0 and count==0'),
         ('collection bytes', 'if dst.len-n<9:', 'if dst.len-n<=9:'),
         ('string bytes', 'if dst.len-n<5:', 'if dst.len-n<=5:'),
         ('failure latch', 'return cursor|2048', 'return cursor'),
@@ -298,6 +315,6 @@ fn test_ce_render_error_{i}() -> bool:
         ('short buffer', 'if pos==SC_SHORT: return -1\n\treturn as_i64(pos)', 'if pos==SC_SHORT: return -2\n\treturn as_i64(pos)'),
         ('cancel', 'if not ok: return 0', 'if not ok: return 1'),
     ])
-    entry.update(failure_messages=len(failures), synthetic_catalogues=len(rows), full_catalogue_flag_combinations=8, host_failures=4,
+    entry.update(retry_fixtures=4, failure_messages=len(failures), synthetic_catalogues=len(rows), full_catalogue_flag_combinations=8, host_failures=4,
                  full_catalogue_output_bytes=Path('oracle/sides.txt').stat().st_size)
     entry['commands'].append('rustc build.rs and oracle/adapter/build.rs then compare effects in oracle/sides.py')

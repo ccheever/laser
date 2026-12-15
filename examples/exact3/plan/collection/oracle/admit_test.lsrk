@@ -1,0 +1,33 @@
+fn plan_admit_replay_case(edit r: PlanReader, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let selector=plan_reader_u8(edit r:, data:)
+	let purpose=plan_reader_u8(edit r:, data:)
+	let n=plan_reader_u32(edit r:, data:)
+	let frame=plan_reader_bytes(edit r:, data:, n: as_u64(n))
+	let m=plan_reader_u32(edit r:, data:)
+	let image=plan_reader_bytes(edit r:, data:, n: as_u64(m))
+	let count=plan_reader_u32(edit r:, data:)
+	var fields: FixedArray[u32,96]=fixed_new()
+	if count>96 or plan_sticky_failed(r): return false
+	for i in 0..<count: fields[i]=plan_reader_u32(edit r:, data:)
+	var normalized: FixedArray[u8,2048]=fixed_new()
+	var scratch: FixedArray[u32,2048]=fixed_new()
+	var map: FixedArray[u64,1024]=fixed_new()
+	var report: FixedArray[u64,12]=fixed_new()
+	let wire=data.tail(frame.offset).take(frame.len)
+	let ordinary=data.tail(image.offset).take(image.len)
+	let status=plan_admit_probe(source: wire, selector: as_u32(selector), purpose: as_u32(purpose), image: ordinary, expected: fields.as_slice().take(count), edit normalized: normalized.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit map: map.as_mut_slice(), edit report: report.as_mut_slice())
+	if status!=0: return false
+	for i in 0..<12:
+		if report[i]!=plan_reader_u64(edit r:, data:): return false
+	return true
+
+pub fn test_plan_collection_admission() -> bool:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	let data=PLAN_ADMIT_TRACE
+	let n=plan_reader_u32(edit r:, data:)
+	if n<20: return false
+	for i in 0..<n:
+		if not plan_admit_replay_case(edit r:, data:): return false
+	return not plan_sticky_failed(r) and plan_reader_is_empty(r:, data:)

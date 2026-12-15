@@ -38,3 +38,12 @@ for rel in modules:
     text, n = re.subn(r'\.(sin_cos|sin|cos|tan|hypot|atan2|acos|sqrt)\(', r'.port_\1(', path.read_text())
     assert n, rel
     path.write_text(text+'\n#[allow(unused_imports)]\nuse port_math_oracle::{Angles as _, Measured as _};\n')
+
+# exact-color already calls libm directly. Check the reference actually
+# has the pin and no platform methods slipped through in either module.
+assert 'libm = "=0.2.16"' in (dest / 'color/Cargo.toml').read_text()
+for name in ('lib', 'mix'):
+    code = (dest / 'color/src' / (name + '.rs')).read_text()
+    assert 'libm::' in code
+    assert not re.search(r'\.(powf|sin_cos|sin|cos|tan|exp|ln|log|atan|atan2|cbrt|hypot|sqrt)\(', code), name
+print('exact-color calls libm 0.2.16 directly')

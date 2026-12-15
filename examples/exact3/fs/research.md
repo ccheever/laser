@@ -559,3 +559,122 @@ required 950000 operations per sample, Rust_ns K_ns RSS_KiB
 1201243 10206430 2360
 811138 10038168 2360
 ```
+
+## Independent audit repairs at 2f0700f0
+
+[observed] The audit refuted the earlier counts as evidence of parity.
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) traces each finding to its input,
+repair and check. I started by recording partial coverage. I reproduced
+the first four component comparisons, four parent splits, six direct
+copy cases, three lossy arguments and the no-native and Windows-prefix
+cases as failures before changing the corresponding implementations.
+The first failures in each group included the following Pilot outcomes.
+
+```
+test_efs_components_0 Return(Bool(false))
+test_efs_parent_0 Return(Bool(false))
+test_efs_directcopy_0 Return(Bool(false))
+test_efs_lossy_0 Return(Bool(false))
+test_efs_private_no_native Return(Bool(false))
+test_efs_private_winpath Return(Bool(false))
+```
+
+[observed] Refreshing the mutation sample exposed unguarded branches
+even after the auditor's inputs passed. A first full run ended with
+`AssertionError` on extra survivors at fs.lsrk line 264 and
+fs_roots.lsrk line 184, both `>=` to `>`. The missing cases had a
+home destination and a guard link equal to the node count. The later
+diagnostic change resampled fs.lsrk. Of 12 survivors, 11 required
+new tests. The last of those was the no-native condition at line 392.
+Its second operand needed a two-path realpath refusal with bit 64 set.
+The remaining comparison reassigns the same best prefix length.
+An early trial of individual K defaults left 19 substitutes alive.
+The extra boundary cases now reject every default independently.
+
+[observed] Adding real host tests to reach six more native bindings
+caused `AssertionError: extra IO transcript mismatch`. A protected
+link yielded `Err(PermissionDenied)` from Rust and `Err(Other)` from
+the adapter. The bridge now keeps io::Error intact for the resolver.
+K supplies the regular-file diagnostic for that caller. A first
+conversion missed an ELOOP arm in native.rs, producing rustc E0308
+(expected io::Error, found FsError). The repaired arm and the newly
+added resolver comparisons pass. A separate manual probe using the
+symlink spelling of scratch failed with PermissionDenied on a grant
+line through that link. Using the physical temporary directory as the
+runner does resolved it without removing the link check.
+
+[observed] The focused mutation selector initially found a second
+copy of the diagnostic in a new assertion (`AssertionError: doc pair`).
+Restricting that replacement to efs_dispatch_error leaves the check
+unchanged. A similar restriction selects efs_app_error for the unknown
+app message. Earlier test edits generated LSR0107 (unsupported call
+target), LSR0002 (reserved binding `out`) and LSR0010 (mixed operator
+precedence). Binding a literal to a local, naming the output decoded
+and grouping the shift resolved those diagnostics.
+
+[observed] I exported the committed crate and base snapshots into a
+clean directory and ran the check with the reference tree supplied
+separately. K-only compilation also ran with a nonexistent Rust path,
+including a repeat with default cache and target settings. An extra
+newline in a scratch copy caused the intended refusal
+`vendor/base/006/number.lsrk differs from every published base snapshot`.
+The actual files match 006. The other eleven vendor files are byte
+identical to their sources at e1ddc7ecc. The production join has 284
+symbols, no unresolved calls or duplicates, and at most 4,096 bytes
+of local fixed arrays in a function.
+
+[observed] The regenerated 599 vectors and 41 helper tests passed
+on native O3, ASan/UBSan, Pilot and Node Wasm32. Both Lean targets
+approved 1,608 of 2,398 sites. The remaining 790 retain runtime checks.
+All 104 focused mutations failed tests. The 400 kmutate cases yielded
+393 test failures, three invalid ranges and four equivalent changes.
+All 131 individual K default returns failed. The five traced programs
+rejected independent failed completions for every direct Rust binding,
+52 in the seeded suite, 42 in the vector suite, ten in the additional
+host script, two in the Windows tests and two in the private script.
+Removing the archive also failed session isolation and all three
+Windows path tests.
+
+[observed] Both Rust builds passed the same seven unmodified tests.
+The adapter matched 545 vectors, 67 further observations and nine
+private creates. The fixture mirror matched ten reads of seven files.
+The native differential ran 1,000,000 iterations at seed
+11400714819323198485 without a mismatch. The direct-copy cases
+distinguish absent directories from a configured provider. The
+reverse dependency tree still contains only exact-fs.
+
+| Entries | Lock insert ns | Take ns | Drain ns | Guard insert ns | AVL height |
+|---:|---:|---:|---:|---:|---:|
+| 2,000 | 32,869 | 112,889 | 26,029 | 745,489 | 11 |
+| 4,000 | 49,765 | 228,152 | 50,937 | 1,645,481 | 12 |
+| 8,000 | 218,108 | 458,919 | 103,395 | 3,254,526 | 13 |
+| 16,000 | 295,574 | 574,733 | 112,309 | 7,011,818 | 14 |
+
+[inferred] Sorted guard insertion and sequential lock allocation no
+longer scan every earlier entry. Timings include host scheduling.
+The generator preallocates the tables to isolate K costs. Other tests
+exercise geometric growth, rehash and collisions. Deliberately clustered
+IDs still make chain traversal linear in the bucket length. The guard
+tree indexes nodes in a u32 slice. Its 48-level path exceeds the
+maximum AVL height representable by that storage. Total text and
+table offsets still have the K ABI's u32 limit.
+
+[observed] Launching the benchmark from the Python runner initially
+reported 42,240 KiB peak RSS. A direct launch showed 2,304 KiB.
+The shell now starts the executable after Python returns. The new
+median over nine alternating pairs is 727,271 ns for Rust and 8,755,075
+ns for K, a ratio of 12.04. Each K mask crosses the ABI. These are
+microbenchmark times. Peak RSS of 3,072 KiB covers the shared process.
+
+```
+required 950000 operations per sample, Rust_ns K_ns RSS_KiB
+840912 11177140 3072
+706571 8406872 3072
+701503 9719702 3072
+777848 8670347 3072
+1009405 8318989 3072
+707352 8606832 3072
+649786 9260713 3072
+809986 8755075 3072
+727271 8870717 3072
+```

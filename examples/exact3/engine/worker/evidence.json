@@ -4,14 +4,14 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
-    "verified_fns": 28,
+    "verified_fns": 31,
     "total_fns": 76,
-    "lean_approved_sites": 313,
-    "lean_total_sites": 689,
-    "residual": 376
+    "lean_approved_sites": 327,
+    "lean_total_sites": 693,
+    "residual": 366
   },
   "rung2": {
-    "capacity_vectors": 14,
+    "capacity_vectors": 16,
     "native_steps": 142908,
     "observed": {
       "default": {
@@ -23,11 +23,11 @@
         "ignored": 0
       },
       "workers": 68,
-      "steps": 143080
+      "steps": 142896
     },
     "portable": {
-      "three_arm": 96,
-      "wasm": 96,
+      "three_arm": 104,
+      "wasm": 104,
       "steps": 3584
     },
     "long": {
@@ -37,15 +37,23 @@
     },
     "portable_overlap": 1440,
     "mutations": {
-      "capacity": {
-        "seeded": 12,
-        "refused": 12
+      "capacity-1": {
+        "seeded": 17,
+        "refused": 17
       },
-      "state": {
+      "state-1": {
         "seeded": 40,
         "refused": 40
       },
-      "mailbox": {
+      "state-2": {
+        "seeded": 40,
+        "refused": 40
+      },
+      "mailbox-1": {
+        "seeded": 40,
+        "refused": 40
+      },
+      "mailbox-2": {
         "seeded": 40,
         "refused": 40
       }
@@ -64,6 +72,10 @@
       "dependent": {
         "passed": 34,
         "ignored": 2
+      },
+      "boundaries": {
+        "passed": 3,
+        "ignored": 0
       }
     },
     "adapter": {
@@ -79,9 +91,74 @@
         "passed": 34,
         "ignored": 2
       },
+      "boundaries": {
+        "passed": 3,
+        "ignored": 0
+      },
       "additional": {
         "passed": 4,
         "ignored": 0
+      },
+      "operations": {
+        "worker-calls": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          32,
+          33,
+          34,
+          35,
+          36
+        ],
+        "dependent-calls": [
+          0,
+          2,
+          3,
+          11,
+          12,
+          13,
+          14,
+          16,
+          17,
+          18,
+          19,
+          20,
+          22,
+          23,
+          25,
+          29,
+          30,
+          33,
+          35
+        ]
       },
       "rejected_adapter_bypasses": [
         "ew_empty",
@@ -100,7 +177,7 @@
       "$LASER build $BUILD/worker.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/libworker.a"
     ],
     "2": [
-      "cargo run --offline --locked -p exact-engine-worker --example capacity -- 0 1 2 3 4 5 7 8 16 128 2048 4096 4294967296 18446744073709551615",
+      "cargo run --offline --locked -p exact-engine-worker --example capacity -- 0 1 2 3 4 5 7 8 16 128 2048 4096 4294967295 4294967296 4294967297 18446744073709551615",
       "$LASER build $BUILD/replay.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/libreplay.a",
       "rustc --edition=2021 $BUILD/compare.rs -L $BUILD -l static=replay -o $BUILD/compare",
       "$BUILD/compare $BUILD/traces.bin",
@@ -114,19 +191,25 @@
       "$LASER test $BUILD/long.lsrk --target=native64",
       "$LASER build $BUILD/long.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $BUILD/long.wasm",
       "node oracle/wasm.js $BUILD/long.wasm",
-      "kmutate capacity.lsrk --root . --run ./check.sh replay --jobs 2 --max 40 --seed 1 --out $BUILD/capacity.tsv",
-      "kmutate state.lsrk --root . --run ./check.sh replay --jobs 2 --max 40 --seed 1 --out $BUILD/state.tsv",
-      "kmutate mailbox.lsrk --root . --run ./check.sh replay --jobs 2 --max 40 --seed 1 --out $BUILD/mailbox.tsv"
+      "kmutate capacity.lsrk --root . --run ./check.sh replay --jobs 2 --max 40 --seed 1 --out $BUILD/capacity-1.tsv",
+      "kmutate state.lsrk --root . --run ./check.sh replay --jobs 2 --max 40 --seed 1 --out $BUILD/state-1.tsv",
+      "kmutate state.lsrk --root . --run ./check.sh replay --jobs 2 --max 40 --seed 2 --out $BUILD/state-2.tsv",
+      "kmutate mailbox.lsrk --root . --run ./check.sh replay --jobs 2 --max 40 --seed 1 --out $BUILD/mailbox-1.tsv",
+      "kmutate mailbox.lsrk --root . --run ./check.sh replay --jobs 2 --max 40 --seed 2 --out $BUILD/mailbox-2.tsv"
     ],
     "3": [
       "cargo test --offline --locked -p exact-engine-worker",
       "cargo rustc --offline --locked -p exact-engine-worker --profile test --lib --message-format=json -- --cfg exact_host_appkit",
       "$CARGO_TARGET_DIR/debug/build/exact-engine-worker/4269c160be9ed5db/out/exact_engine_worker-4269c160be9ed5db",
       "cargo test --offline --locked -p exact-apple-inputs",
+      "cargo rustc --offline --locked -p exact-engine-worker --profile test --lib --message-format=json -- --cfg exact_host_appkit",
+      "$CARGO_TARGET_DIR/debug/build/exact-engine-worker/4269c160be9ed5db/out/exact_engine_worker-4269c160be9ed5db audit::",
       "cargo test --offline --locked -p exact-engine-worker",
       "cargo rustc --offline --locked -p exact-engine-worker --profile test --lib --message-format=json -- --cfg exact_host_appkit",
       "$CARGO_TARGET_DIR/debug/build/exact-engine-worker/27525f0b8e1c34f9/out/exact_engine_worker-27525f0b8e1c34f9",
       "cargo test --offline --locked -p exact-apple-inputs",
+      "cargo rustc --offline --locked -p exact-engine-worker --profile test --lib --message-format=json -- --cfg exact_host_appkit",
+      "$CARGO_TARGET_DIR/debug/build/exact-engine-worker/27525f0b8e1c34f9/out/exact_engine_worker-27525f0b8e1c34f9 audit::",
       "cargo test --offline --locked -p exact-engine-worker --lib edge::",
       "cargo test --offline --locked -p exact-engine-worker --lib a_delayed_clock_wakes_for_retry",
       "cargo test --offline --locked -p exact-engine-worker --lib a_delayed_clock_wakes_for_retry",

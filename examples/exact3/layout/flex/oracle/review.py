@@ -62,7 +62,7 @@ def wasm(code, counts):
     (OUT / "probe.lsrk").write_text(code)
     exports = [arg for name in counts for arg in ["--wasm-export", "laser_fx_replay_" + name]]
     if "layout" in counts:
-        for name in ("resume_step","resume_index","layout_start","layout_line","layout_place","layout_finish"):
+        for name in ("layout_route","layout_order","layout_positioned","layout_position","layout_cold","layout_inline","layout_dispatch","layout_advance","layout_choice","resume_step","resume_index","layout_start","layout_line","layout_place","layout_finish"):
             exports.extend(["--wasm-export","laser_fx_"+name])
     if "measure" in counts:
         for name in ("intrinsic_new","intrinsic_step"):

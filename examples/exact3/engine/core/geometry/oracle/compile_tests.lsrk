@@ -1,0 +1,46 @@
+fn core_geometry_compiled(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len!=9450: return false
+	var refs: FixedArray[u64, 2]=fixed_new()
+	var sizes: FixedArray[u32, 1]=fixed_new()
+	sizes[0]=11
+	var v1: FixedArray[u8, 58]=fixed_new()
+	if core_vm_text(text: b"Hello world", sizes: sizes.as_slice(), refs: refs.as_slice(), edit dst: v1.as_mut_slice())!=0: return false
+	var kinds: FixedArray[u32, 2]=fixed_new()
+	var header: FixedArray[u8, 62]=fixed_new()
+	var row: FixedArray[u8, 100]=fixed_new()
+	let style=b"SIR1\x00\x00\x00\x00\x00\x00\x00\x00"
+	for kind in 0..<35:
+		kinds[1]=kind
+		let bytes=data.tail(kind*270)
+		if core_vm_extend(v1: v1.as_slice(), kinds: kinds.as_slice(), edit dst: header.as_mut_slice())!=0: return false
+		for i in 0..<62:
+			if header[i]!=bytes[i]: return false
+		let version=as_u32(header[61])-48
+		var parent: u32=CORE_NO_PARENT
+		for index in 0..<2:
+			if core_vm_record(kinds: kinds.as_slice(), index:, parent:, version:, w: 700, h: 300, style:, edit dst: row.as_mut_slice())!=0: return false
+			let at=62+index*104
+			if bytes.read_u32_le(at)!=100: return false
+			for i in 0..<100:
+				if row[i]!=bytes[at+4+i]: return false
+			parent=0
+	kinds[0]=1
+	if core_vm_record(kinds: kinds.as_slice(), index: 1, parent: 0, version: 2, w: 1, h: 0, style:, edit dst: row.as_mut_slice())!=CORE_INVALID_PLAN: return false
+	return core_vm_record(kinds: kinds.as_slice(), index: 0, parent: CORE_NO_PARENT, version: 2, w: -1, h: 0, style:, edit dst: row.as_mut_slice())==CORE_INVALID_PLAN
+
+@export_abi
+pub fn test_core_geometry_pool() -> bool:
+	facets no_gc, fuel
+	var refs: FixedArray[u64, 2]=fixed_new()
+	var sizes: FixedArray[u32, 2]=fixed_new()
+	sizes[0]=2
+	sizes[1]=1
+	var v1: FixedArray[u8, 55]=fixed_new()
+	refs[0]=2
+	if core_vm_text(text: b"abc", sizes: sizes.as_slice(), refs: refs.as_slice(), edit dst: v1.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	refs[0]=1
+	if core_vm_text(text: b"a\xc3\xa9", sizes: sizes.as_slice(), refs: refs.as_slice(), edit dst: v1.as_mut_slice())!=CORE_INVALID_PLAN: return false
+	if core_vm_text(text: b"abc", sizes: sizes.as_slice(), refs: refs.as_slice(), edit dst: v1.as_mut_slice())!=0: return false
+	let bytes=v1.as_slice()
+	return bytes.read_u32_le(8)==13 and bytes.read_u32_le(36)==1 and bytes.read_u32_le(46)==0 and bytes.read_u32_le(51)==1

@@ -1,3 +1,19 @@
+fn p3_mt_payload(x, y: Slice[u8], start, end: u32) -> bool:
+	facets fuel
+	for k in start..<end:
+		if x[k]!=y[k]: return false
+	return true
+
+fn p3_mt_schema() -> u32:
+	facets fuel
+	var insufficient: FixedArray[u64, 71]=fixed_new()
+	if p3_mesh_shape(edit nodes: insufficient.as_mut_slice())!=0: return 13
+	var nodes: FixedArray[u64, 72]=fixed_new()
+	if p3_mesh_shape(edit nodes: nodes.as_mut_slice())!=72: return 14
+	for i in 0..<3:
+		if nodes[28+i*8]!=32+8*as_u64(i): return 15
+	return 0
+
 // A row holds the pinned Rust code, fault offset, reason and final cursor,
 // followed by the payload. Its three-byte prefix checks nonzero offsets.
 @export_abi
@@ -5,10 +21,11 @@ pub fn p3_check_codec(data: Slice[u8], header: u32) -> u32:
 	facets fuel
 	var encoded: FixedArray[u8, 520]=fixed_new()
 	if header!=0:
+		let schema=p3_mt_schema()
+		if schema!=0: return schema
 		let total=p3_mesh_shape_bytes(edit dst: encoded.as_mut_slice())
 		if total!=data.len: return 1
-		for k in 0..<total:
-			if encoded[k]!=data[k]: return 2
+		if not p3_mt_payload(x: encoded.as_slice(), y: data, start: 0, end: total): return 2
 		var small: FixedArray[u8, 56]=fixed_new()
 		if p3_mesh_shape_bytes(edit dst: small.as_mut_slice())!=GD_NONE: return 3
 		return 0
@@ -22,13 +39,22 @@ pub fn p3_check_codec(data: Slice[u8], header: u32) -> u32:
 	if r.why!=data.read_u32_le(8): return 6
 	if r.pos!=data.read_u32_le(12): return 7
 	if r.code!=0: return 0
+	var tiny: FixedArray[u32, 1]=fixed_new()
+	var pair: FixedArray[u32, 2]=fixed_new()
+	let a=p3_mesh_decode(src: raw, at: 3, edit packed: tiny.as_mut_slice(), edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	if a.code!=8 or a.pos!=7 or a.at!=a.pos: return 16
+	let b=p3_mesh_decode(src: raw, at: 3, edit packed: pair.as_mut_slice(), edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	if b.code!=8 or b.pos!=11 or b.at!=b.pos: return 17
+	let c=p3_mesh_decode(src: raw, at: 3, edit packed: packed.as_mut_slice(), edit s: tiny.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	if c.code!=8 or c.pos!=r.pos or c.at!=c.pos: return 18
 	encoded[2]=23
 	encoded[r.pos]=42
 	let end=p3_mesh_encode(s: store.as_slice(), edit dst: encoded.as_mut_slice(), at: 3)
 	if end!=r.pos: return 8
 	if encoded[2]!=23 or encoded[end]!=42: return 9
-	for j in 3..<end:
-		if encoded[j]!=raw[j]: return 10
+	if not p3_mt_payload(x: encoded.as_slice(), y: raw, start: 3, end:): return 10
 	if p3_mesh_encode(s: store.as_slice(), edit dst: encoded.as_mut_slice(), at: 523-end)!=520: return 12
+	encoded[524-end]=0xff
 	if p3_mesh_encode(s: store.as_slice(), edit dst: encoded.as_mut_slice(), at: 524-end)!=GD_NONE: return 11
+	if encoded[524-end]!=0xff: return 19
 	return 0

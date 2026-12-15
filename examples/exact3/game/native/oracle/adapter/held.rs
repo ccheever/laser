@@ -6,11 +6,15 @@ pub(crate) fn envelope(save: &[u8], settings: &[u8]) -> Vec<u8> {
 }
 
 pub(crate) fn kept_parts(bytes: &[u8]) -> Result<(&[u8], &[u8]), String> {
+    let [a,b,c]=kept_offsets(bytes)?;
+    Ok((&bytes[a..b],&bytes[b..c]))
+}
+pub(crate) fn kept_offsets(bytes:&[u8])->Result<[usize;3],String>{
     let mut at = [0; 3];
     match gn::gn_parts(bytes, &mut at).unwrap() {
         0 => {
             let [a, b, c] = at.map(|x| x as usize);
-            Ok((&bytes[a..b], &bytes[b..c]))
+            Ok([a,b,c])
         }
         1 => Err("the durable save has another format; fix: keep the blob the host wrote".into()),
         2 => Err("the durable save is cut short; fix: keep the blob the host wrote".into()),

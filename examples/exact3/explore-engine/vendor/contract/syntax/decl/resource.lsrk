@@ -1,0 +1,240 @@
+const CS_DECL_FOR: Slice[u8]=b"syntax-resource-pages-for|choose `pages` for sequential requests or `for` for requests over a known list"
+const CS_DECL_WHEN: Slice[u8]=b"syntax-resource-for-when|a resource over a list takes no `when`: its list already leaves out what it should not ask"
+const CS_DECL_KEEP: Slice[u8]=b"syntax-resource-pages-keep|remove `keep` from a paginated resource. Pages live only in the current session"
+const CS_DECL_LIMIT: Slice[u8]=b"syntax-resource-pages-limit|supply a positive integer literal for the page bound, as in `limit 16`"
+
+fn cs_decl_pages(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit cont: CsDeclContinuation) -> CsResult:
+  facets fuel
+  let start=p.pos
+  let kw=cs_p_next(edit p:, tokens:)
+  let cursor_result=cs_p_ident(edit p:, tokens:, text:)
+  if cursor_result.status!=CS_OK: return cursor_result
+  let cursor=cursor_result.value
+  let cursor_mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if cursor_mark==CS_NONE: return cs_decl_full()
+  a[cursor_mark+3]=start
+  a[cursor_mark+4]=cursor
+  let link12=cs_decl_append(edit a:, head: 0+11, item: cursor_mark)
+  let check13=cs_p_expect_punct(edit p:, tokens:, text:, word: b":")
+  if check13.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `:`, found %d", x: CS_NONE, y: CS_NONE)
+  let ty_result=cs_p_type_expr(edit p:, tokens:, text:, edit a:, replies:)
+  if ty_result.status!=CS_OK: return ty_result
+  let ty=ty_result.value
+  if not cs_p_clause_ahead(edit p:, tokens:, text:, word: b"next", edit cont:):
+    return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-resource-pages-next|supply `next page => \xe2\x80\xa6` or `next (page, prev) => \xe2\x80\xa6` after the cursor type", x: CS_NONE, y: CS_NONE)
+  let next_kw=cs_p_next(edit p:, tokens:)
+  var count: u32=0
+  var page=CS_NONE
+  var prev=CS_NONE
+  if cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
+    while not cs_p_at_punct(p:, tokens:, text:, word: b")"):
+      let param_result=cs_p_ident(edit p:, tokens:, text:)
+      if param_result.status!=CS_OK: return param_result
+      let param=param_result.value
+      if count==0: page=param
+      else: prev=param
+      count+=1
+      if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
+    let check28=cs_p_expect_punct(edit p:, tokens:, text:, word: b")")
+    if check28.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `)`, found %d", x: CS_NONE, y: CS_NONE)
+  else:
+    let single_result=cs_p_ident(edit p:, tokens:, text:)
+    if single_result.status!=CS_OK: return single_result
+    let single=single_result.value
+    page=single
+    count=1
+  let check33=cs_p_expect_punct(edit p:, tokens:, text:, word: b"=>")
+  if check33.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `=>`, found %d", x: CS_NONE, y: CS_NONE)
+  if count==0 or count>2 or cs_decl_same(tokens:, text:, x: page, y: prev):
+    return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-resource-pages-next|write `next page => \xe2\x80\xa6` or `next (page, prev) => \xe2\x80\xa6` with distinct parameter names", x: CS_NONE, y: CS_NONE)
+  let mark=p.pos
+  let next_expr_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
+  if next_expr_result.status!=CS_OK: return next_expr_result
+  let next_expr=next_expr_result.value
+  let root=cs_decl_row(edit a:, ty: 43, tag: 0, n: 11)
+  if root==CS_NONE: return cs_decl_full()
+  a[root+3]=cursor
+  a[root+4]=ty
+  a[root+5]=page
+  a[root+7]=prev
+  a[root+8]=next_expr
+  a[root+10]=start
+  a[root+13]=mark
+  if cs_p_peek_kind(p:, tokens:)==CS_T_NEWLINE and cs_p_peek2(p:, tokens:)==CS_T_INDENT and p.pos+2<p.tokens and tokens[(p.pos+2)*11]==CS_T_PUNCT and cs_decl_is(tokens:, text:, idx: p.pos+2, word: b"?"):
+    p.pos=p.pos+3
+    let yes_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
+    if yes_result.status!=CS_OK: return yes_result
+    let yes=yes_result.value
+    let res43=cs_p_newline(edit p:, tokens:)
+    if res43.status!=CS_OK: return res43
+    let check44=cs_p_expect_punct(edit p:, tokens:, text:, word: b":")
+    if check44.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `:`, found %d", x: CS_NONE, y: CS_NONE)
+    let no_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
+    if no_result.status!=CS_OK: return no_result
+    let no=no_result.value
+    a[root+11]=yes
+    a[root+12]=no
+    let ternary_result=cs_decl_child(edit p:, edit a:, replies:, op: 7, arg: root)
+    if ternary_result.status!=CS_OK: return ternary_result
+    let ternary=ternary_result.value
+    a[root+8]=ternary
+    let res50=cs_p_newline(edit p:, tokens:)
+    if res50.status!=CS_OK: return res50
+    if cs_p_peek_kind(p:, tokens:)!=CS_T_DEDENT: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|dedent `limit` to align with `next`", x: CS_NONE, y: CS_NONE)
+    let dedent=cs_p_next(edit p:, tokens:)
+  if not cs_p_clause_ahead(edit p:, tokens:, text:, word: b"limit", edit cont:): return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_LIMIT, x: CS_NONE, y: CS_NONE)
+  let limit=cs_p_next(edit p:, tokens:)
+  let maximum=cs_decl_positive(p:, tokens:, text:)
+  if maximum==0: return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_LIMIT, x: CS_NONE, y: CS_NONE)
+  let n=cs_p_next(edit p:, tokens:)
+  if cs_p_peek_kind(p:, tokens:)==CS_T_PUNCT: return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_LIMIT, x: CS_NONE, y: CS_NONE)
+  a[root+9]=maximum
+  return CsResult(status: CS_OK, value: root)
+
+fn cs_p_resource(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+  facets fuel
+  let start=p.pos
+  let check65=cs_p_expect_word(edit p:, tokens:, text:, word: b"resource")
+  if check65.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `resource`, found %d", x: CS_NONE, y: CS_NONE)
+  let name_result=cs_p_ident(edit p:, tokens:, text:)
+  if name_result.status!=CS_OK: return name_result
+  let name=name_result.value
+  let name_mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+  if name_mark==CS_NONE: return cs_decl_full()
+  a[name_mark+3]=start
+  a[name_mark+4]=name
+  let link69=cs_decl_append(edit a:, head: 0+11, item: name_mark)
+  let check70=cs_p_expect_punct(edit p:, tokens:, text:, word: b"=")
+  if check70.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `=`, found %d", x: CS_NONE, y: CS_NONE)
+  let source_result=cs_decl_child(edit p:, edit a:, replies:, op: 3, arg: CS_NONE)
+  if source_result.status!=CS_OK: return source_result
+  let source=source_result.value
+  let check72=cs_p_expect_punct(edit p:, tokens:, text:, word: b"(")
+  if check72.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `(`, found %d", x: CS_NONE, y: CS_NONE)
+  let args_result=cs_decl_child(edit p:, edit a:, replies:, op: 2, arg: CS_NONE)
+  if args_result.status!=CS_OK: return args_result
+  let args=args_result.value
+  let root=cs_decl_row(edit a:, ty: 42, tag: 0, n: 12)
+  if root==CS_NONE: return cs_decl_full()
+  a[root+3]=name
+  a[root+4]=source
+  a[root+5]=args
+  a[root+11]=0
+  a[root+12]=0
+  a[root+14]=start
+  let each=cs_p_at_ident(p:, tokens:, text:, word: b"for")
+  if each:
+    let at=p.pos
+    let kw=cs_p_next(edit p:, tokens:)
+    let item_result=cs_p_ident(edit p:, tokens:, text:)
+    if item_result.status!=CS_OK: return item_result
+    let item=item_result.value
+    let item_mark=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
+    if item_mark==CS_NONE: return cs_decl_full()
+    a[item_mark+3]=at
+    a[item_mark+4]=item
+    let link83=cs_decl_append(edit a:, head: 0+11, item: item_mark)
+    let check84=cs_p_expect_word(edit p:, tokens:, text:, word: b"in")
+    if check84.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `in`, found %d", x: CS_NONE, y: CS_NONE)
+    let list_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
+    if list_result.status!=CS_OK: return list_result
+    let list=list_result.value
+    let loop_row=cs_decl_row(edit a:, ty: 44, tag: 0, n: 4)
+    if loop_row==CS_NONE: return cs_decl_full()
+    a[loop_row+3]=item
+    a[loop_row+4]=list
+    a[loop_row+6]=at
+    if cs_p_at_ident(p:, tokens:, text:, word: b"key"):
+      let key_kw=cs_p_next(edit p:, tokens:)
+      let check90=cs_p_expect_punct(edit p:, tokens:, text:, word: b"=")
+      if check90.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `=`, found %d", x: CS_NONE, y: CS_NONE)
+      let key_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
+      if key_result.status!=CS_OK: return key_result
+      let key=key_result.value
+      a[loop_row+5]=key
+    if cs_p_at_ident(p:, tokens:, text:, word: b"with"): return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-resource-for-with|a resource over a list takes no `with`: write the context among the call's arguments", x: CS_NONE, y: CS_NONE)
+    a[root+9]=loop_row
+  if cs_p_at_ident(p:, tokens:, text:, word: b"with"):
+    let context=cs_p_next(edit p:, tokens:)
+    while true:
+      let expr_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
+      if expr_result.status!=CS_OK: return expr_result
+      let expr=expr_result.value
+      let arg=cs_decl_row(edit a:, ty: 0, tag: 0, n: 1)
+      if arg==CS_NONE: return cs_decl_full()
+      a[arg+3]=expr
+      let link101=cs_decl_append(edit a:, head: root+6, item: arg)
+      if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
+  var cont=CsDeclContinuation(opened: false)
+  let pages=cs_p_clause_ahead(edit p:, tokens:, text:, word: b"pages", edit cont:)
+  if pages:
+    if each: return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_FOR, x: CS_NONE, y: CS_NONE)
+    if a[root+6]!=CS_NONE:
+      return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-resource-pages-with|remove `with` from a paginated resource. Put query inputs in the source call", x: CS_NONE, y: CS_NONE)
+    let paging_result=cs_decl_pages(edit p:, tokens:, text:, edit a:, replies:, edit cont:)
+    if paging_result.status!=CS_OK: return paging_result
+    let paging=paging_result.value
+    a[root+10]=paging
+  if cs_p_at_ident(p:, tokens:, text:, word: b"when") or (pages and cs_p_clause_ahead(edit p:, tokens:, text:, word: b"when", edit cont:)):
+    if each: return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_WHEN, x: CS_NONE, y: CS_NONE)
+    let when_kw=cs_p_next(edit p:, tokens:)
+    let gate_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
+    if gate_result.status!=CS_OK: return gate_result
+    let gate=gate_result.value
+    a[root+13]=gate
+  if pages:
+    let ahead=cs_p_clause_ahead(edit p:, tokens:, text:, word: b"as", edit cont:)
+  let shape_result=cs_decl_shape_or_infer(edit p:, tokens:, text:, edit a:, replies:, start:)
+  if shape_result.status!=CS_OK: return shape_result
+  let shape=shape_result.value
+  a[root+7]=shape
+  if cs_p_at_ident(p:, tokens:, text:, word: b"else") or (pages and cs_p_clause_ahead(edit p:, tokens:, text:, word: b"else", edit cont:)):
+    if pages: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-resource-pages-else|remove `else` from a paginated resource. Its unloaded value is an empty list", x: CS_NONE, y: CS_NONE)
+    if each: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-resource-for-else|a resource over a list takes no `else`: each element shows its shape's zero until its answer", x: CS_NONE, y: CS_NONE)
+    let fallback=cs_p_next(edit p:, tokens:)
+    if cs_p_peek_kind(p:, tokens:)!=CS_T_IDENT:
+      return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-placeholder-call|a resource's `else` is a call: `else empty()` is its shape's zero (`[]` for a list, `\x22\x22` for text), with `field=constant` overrides for a record, or `else source(values\xe2\x80\xa6)`", x: CS_NONE, y: CS_NONE)
+    let target_result=cs_p_ident(edit p:, tokens:, text:)
+    if target_result.status!=CS_OK: return target_result
+    let target=target_result.value
+    let target_mark=cs_decl_row(edit a:, ty: 0, tag: 1, n: 2)
+    if target_mark==CS_NONE: return cs_decl_full()
+    a[target_mark+3]=target
+    a[target_mark+4]=target
+    let link129=cs_decl_append(edit a:, head: 0+11, item: target_mark)
+    let check130=cs_p_expect_punct(edit p:, tokens:, text:, word: b"(")
+    if check130.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `(`, found %d", x: CS_NONE, y: CS_NONE)
+    let values_result=cs_decl_child(edit p:, edit a:, replies:, op: 2, arg: CS_NONE)
+    if values_result.status!=CS_OK: return values_result
+    let values=values_result.value
+    let placeholder=cs_decl_row(edit a:, ty: 45, tag: 0, n: 3)
+    if placeholder==CS_NONE: return cs_decl_full()
+    a[placeholder+3]=target
+    a[placeholder+4]=values
+    a[placeholder+5]=target
+    a[root+8]=placeholder
+  if cs_p_at_ident(p:, tokens:, text:, word: b"transient") or (pages and cs_p_clause_ahead(edit p:, tokens:, text:, word: b"transient", edit cont:)):
+    let transient=cs_p_next(edit p:, tokens:)
+    a[root+11]=1
+  if cs_p_at_ident(p:, tokens:, text:, word: b"keep") or (pages and cs_p_clause_ahead(edit p:, tokens:, text:, word: b"keep", edit cont:)):
+    if pages: return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_KEEP, x: CS_NONE, y: CS_NONE)
+    let keep=cs_p_next(edit p:, tokens:)
+    a[root+12]=1
+  if a[root+13]==CS_NONE and (cs_p_at_ident(p:, tokens:, text:, word: b"when") or (pages and cs_p_clause_ahead(edit p:, tokens:, text:, word: b"when", edit cont:))):
+    if each: return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_WHEN, x: CS_NONE, y: CS_NONE)
+    let when_suffix=cs_p_next(edit p:, tokens:)
+    let late_result=cs_decl_child(edit p:, edit a:, replies:, op: 1, arg: CS_NONE)
+    if late_result.status!=CS_OK: return late_result
+    let late=late_result.value
+    a[root+13]=late
+    if a[root+12]==0 and (cs_p_at_ident(p:, tokens:, text:, word: b"keep") or (pages and cs_p_clause_ahead(edit p:, tokens:, text:, word: b"keep", edit cont:))):
+      if pages: return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_KEEP, x: CS_NONE, y: CS_NONE)
+      let keep_after=cs_p_next(edit p:, tokens:)
+      a[root+12]=1
+  if pages and cs_p_clause_ahead(edit p:, tokens:, text:, word: b"for", edit cont:): return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_FOR, x: CS_NONE, y: CS_NONE)
+  let res152=cs_p_newline(edit p:, tokens:)
+  if res152.status!=CS_OK: return res152
+  if cont.opened:
+    if cs_p_peek_kind(p:, tokens:)!=CS_T_DEDENT: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected the end of the resource declaration. Place each clause once in declaration order", x: CS_NONE, y: CS_NONE)
+    let close=cs_p_next(edit p:, tokens:)
+  return CsResult(status: CS_OK, value: root)

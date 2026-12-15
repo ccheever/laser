@@ -15,9 +15,9 @@ fn audit_payload() -> bool:
 	return e.tag==12 and e.a==24 and e.b==23
 
 fn audit_shared_edge() -> bool:
-	let a=IdpScreen(x: 0.0, y: 0.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
-	let b=IdpScreen(x: 1.0, y: 0.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
-	let c=IdpScreen(x: 0.0, y: 1.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
+	let a=IdpScreen(valid: true, x: 0.0, y: 0.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
+	let b=IdpScreen(valid: true, x: 1.0, y: 0.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
+	let c=IdpScreen(valid: true, x: 0.0, y: 1.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
 	let mask=IdpMask(w: 0, h: 0, cutoff: 0)
 	var z: FixedArray[f32, 1]=fixed_new()
 	var rgba: FixedArray[u8, 4]=fixed_new()
@@ -38,9 +38,11 @@ fn audit_scene() -> bool:
 	rows[0]=7
 	rows[3]=9
 	let key=b"\x00\x00\x00\x00\x01\x00\x00\x00\x02"
-	let n=idp_target(ids: ids.as_slice(), rows: rows.as_slice(), keys: key, kind: 0, a: 1, b: 3, key: b"", edit slots: slots.as_mut_slice())
+	var index: FixedArray[u32, 768]=fixed_new()
+	let indexed=idp_index(edit index: index.as_mut_slice(), previous: 0, id: rows.at(0), slot: 0)
+	let n=idp_target(ids: ids.as_slice(), rows: rows.as_slice(), index: index.as_slice(), keys: key, kind: 0, a: 1, b: 3, key: b"", edit slots: slots.as_mut_slice())
 	if n!=0: return false
-	return idp_target(ids: ids.as_slice(), rows: rows.as_slice(), keys: key, kind: 0, a: 1, b: 2, key: b"", edit slots: slots.as_mut_slice())==1
+	return idp_target(ids: ids.as_slice(), rows: rows.as_slice(), index: index.as_slice(), keys: key, kind: 0, a: 1, b: 2, key: b"", edit slots: slots.as_mut_slice())==1
 
 fn audit_pitch_and_clipping() -> bool:
 	let max: u64=0xffffffffffffffff
@@ -79,14 +81,17 @@ fn audit_bin_order() -> bool:
 	let rgba=b"\x01\x00\x00\xff\x01\x00\x00\xff\x01\x00\x00\xff\x02\x00\x00\xff"
 	var bins: FixedArray[u64, 13]=fixed_new()
 	let area=IdpRegion(x: 0, y: 0, w: 2, h: 2)
-	if idp_scan(rgba:, keys:, mask: b"", rows: rows.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 2, area:)!=0: return false
+	var index: FixedArray[u32, 768]=fixed_new()
+	let indexed=idp_index(edit index: index.as_mut_slice(), previous: 0, id: rows.at(0), slot: 0)
+	let second_index=idp_index(edit index: index.as_mut_slice(), previous: indexed, id: rows.at(4), slot: 1)
+	if idp_scan(rgba:, mask: b"", rows: rows.as_slice(), index: index.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 2, area:)!=0: return false
 	if bins.at(2)!=3 or bins.at(3)!=0 or bins.at(5)!=2 or bins.at(6)!=2: return false
 	if idp_order(rows: rows.as_slice(), keys:, edit bins: bins.as_mut_slice(), by_count: false)!=2 or bins.at(1)!=1: return false
 	if idp_order(rows: rows.as_slice(), keys:, edit bins: bins.as_mut_slice(), by_count: false)!=2 or bins.at(1)!=1: return false
 	let r=idp_resolve(rows: rows.as_slice(), keys:, edit bins: bins.as_mut_slice(), kind: 0, a: 1, b: 2, key: b"", geometry: false, extent: 2, width: 2, height: 2)
 	if r.count!=2 or r.hit!=0 or r.tag!=2 or bins.at(1)!=0: return false
 	let last=IdpRegion(x: 1, y: 0, w: 1, h: 1)
-	if idp_scan(rgba:, keys:, mask: b"", rows: rows.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 2, area: last)!=0 or bins.at(3)!=0: return false
+	if idp_scan(rgba:, mask: b"", rows: rows.as_slice(), index: index.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 2, area: last)!=0 or bins.at(3)!=0: return false
 	bins[8]=4
 	return idp_order(rows: rows.as_slice(), keys:, edit bins: bins.as_mut_slice(), by_count: true)==2 and bins.at(1)==1
 
@@ -118,27 +123,27 @@ fn audit_validate() -> bool:
 	mask.w=1
 	if idp_validate(id: 1, vertices: v.as_slice(), mvp: m.as_slice(), indices: idx.as_slice(), mask:, bytes: 1, limit: 1, present: true)!=0: return false
 	let p=idp_project(matrix: m.as_slice(), vertices: v.as_slice(), i: 0, width: 3, height: 3)
-	if f32_to_bits(p.x)!=0: return false
+	if p.valid or f32_to_bits(p.x)!=0: return false
 	m[15]=1.0
 	m[12]=f32_from_bits(0x7f7fffff)
-	if f32_to_bits(idp_project(matrix: m.as_slice(), vertices: v.as_slice(), i: 0, width: 3, height: 3).inv)!=0: return false
+	if idp_project(matrix: m.as_slice(), vertices: v.as_slice(), i: 0, width: 3, height: 3).valid: return false
 	m[12]=0.0
 	m[14]=f32_from_bits(0x7f7fffff)
 	m[15]=0.5
-	if f32_to_bits(idp_project(matrix: m.as_slice(), vertices: v.as_slice(), i: 0, width: 3, height: 3).inv)!=0: return false
+	if idp_project(matrix: m.as_slice(), vertices: v.as_slice(), i: 0, width: 3, height: 3).valid: return false
 	m[12]=f32_from_bits(0x7f800000)
 	return idp_validate(id: 1, vertices: v.as_slice(), mvp: m.as_slice(), indices: idx.as_slice(), mask:, bytes: 1, limit: 1, present: true)==6
 
 fn audit_alpha() -> bool:
-	var a=IdpScreen(x: 0.0, y: 0.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
-	let b=IdpScreen(x: 1.0, y: 0.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
-	let c=IdpScreen(x: 0.0, y: 1.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
+	var a=IdpScreen(valid: true, x: 0.0, y: 0.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
+	let b=IdpScreen(valid: true, x: 1.0, y: 0.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
+	let c=IdpScreen(valid: true, x: 0.0, y: 1.0, z: 1.0, inv: 1.0, u: 1.0, v: 1.0)
 	let mask=IdpMask(w: 1, h: 1, cutoff: 7)
 	var z: FixedArray[f32, 1]=fixed_new()
 	var rgba: FixedArray[u8, 4]=fixed_new()
 	if not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"\x07", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice()): return false
 	if rgba.at(0)!=9: return false
-	a.inv=0.0
+	a.valid=false
 	if idp_triangle(a: b, b: a, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"7", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice()): return false
 	return not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"\x07", edit depth: z.as_mut_slice(), edit rgba: rgba.as_mut_slice())
 
@@ -183,7 +188,9 @@ fn audit_scene_wire() -> bool:
 	var slots: FixedArray[u32, 1]=fixed_new()
 	var wire: FixedArray[u8, 32]=fixed_new()
 	ids[0]=7
-	if idp_target(ids: ids.as_slice(), rows: rows.as_slice(), keys: b"", kind: 0, a: 0, b: 0, key: b"", edit slots: slots.as_mut_slice())!=0: return false
+	var index: FixedArray[u32, 768]=fixed_new()
+	let indexed=idp_index(edit index: index.as_mut_slice(), previous: 0, id: rows.at(0), slot: 0)
+	if idp_target(ids: ids.as_slice(), rows: rows.as_slice(), index: index.as_slice(), keys: b"", kind: 0, a: 0, b: 0, key: b"", edit slots: slots.as_mut_slice())!=0: return false
 	if idp_scene_wire(c:, s:, ops: b"", shader: b"", payload: b"", rows: rows.as_slice(), edit dst: wire.as_mut_slice())!=32: return false
 	if idp_scene_wire(c:, s:, ops: b"", shader: b"x", payload: b"", rows: rows.as_slice(), edit dst: wire.as_mut_slice())!=0: return false
 	if idp_scene_wire(c:, s:, ops: b"", shader: b"", payload: b"x", rows: rows.as_slice(), edit dst: wire.as_mut_slice())!=0: return false
@@ -262,15 +269,17 @@ fn audit_pick_bounds() -> bool:
 	rows[3]=9
 	let keys=b"\x00\x00\x00\x00\x00\x00\x00\x00\x01"
 	let rgba=b"\x01\x00\x00\xff\x01\x00\x00\xff\x01\x00\x00\xff"
-	if idp_pick(rgba:, rows: rows.as_slice(), width: 2, height: 1, x: 2, y: 0)!=0: return false
-	if idp_pick(rgba:, rows: rows.as_slice(), width: 2, height: 1, x: 0, y: 1)!=0: return false
+	var index: FixedArray[u32, 768]=fixed_new()
+	let indexed=idp_index(edit index: index.as_mut_slice(), previous: 0, id: rows.at(0), slot: 0)
+	if idp_pick(rgba:, rows: rows.as_slice(), index: index.as_slice(), width: 2, height: 1, x: 2, y: 0)!=0: return false
+	if idp_pick(rgba:, rows: rows.as_slice(), index: index.as_slice(), width: 2, height: 1, x: 0, y: 1)!=0: return false
 	let right=IdpRegion(x: 1, y: 0, w: 1, h: 1)
 	let left=IdpRegion(x: 0, y: 0, w: 1, h: 1)
-	if idp_scan(rgba:, keys:, mask: b"", rows: rows.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 1, area: right)!=0: return false
-	if idp_scan(rgba:, keys:, mask: b"", rows: rows.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 1, area: left)!=0: return false
+	if idp_scan(rgba:, mask: b"", rows: rows.as_slice(), index: index.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 1, area: right)!=0: return false
+	if idp_scan(rgba:, mask: b"", rows: rows.as_slice(), index: index.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 1, area: left)!=0: return false
 	if bins.at(3)!=0 or bins.at(5)!=2: return false
 	rows[1]=0
-	if idp_pick(rgba:, rows: rows.as_slice(), width: 2, height: 1, x: 1, y: 0)!=0x800000001: return false
+	if idp_pick(rgba:, rows: rows.as_slice(), index: index.as_slice(), width: 2, height: 1, x: 1, y: 0)!=0x800000001: return false
 	let hit=idp_resolve(rows: rows.as_slice(), keys:, edit bins: bins.as_mut_slice(), kind: 0, a: 0, b: 1, key: b"", geometry: false, extent: 2, width: 2, height: 1)
 	if hit.translucent!=1: return false
 	if idp_visibility(extent: 1, visible: true, translucent: false, blocked: false)!=1: return false
@@ -310,3 +319,107 @@ fn audit_unpublished() -> bool:
 	dst[0]=41
 	let e=idp_table_add(edit ranges: ranges.as_mut_slice(), names: b"", producer: b"x", edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice(), start: 0, kind: 0, a: 0, b: 0, key: b"", opaque: true)
 	return e.tag==9 and row.at(0)==37 and dst.at(0)==41
+
+fn audit_packed_length() -> bool:
+	if idp_size(width: 2, height: 1, stride: 8, actual: 7, limit: 9, padded: false).status!=3: return false
+	if idp_size(width: 2, height: 1, stride: 8, actual: 8, limit: 9, padded: false).status!=0: return false
+	if idp_size(width: 2, height: 1, stride: 8, actual: 9, limit: 9, padded: false).status!=3: return false
+	return idp_size(width: 2, height: 1, stride: 8, actual: 9, limit: 9, padded: true).status==0
+
+fn audit_sparse_index() -> bool:
+	var pages: FixedArray[u32, 1536]=fixed_new()
+	var used: u32=0
+	let none: u32=4294967295
+	for i in 0..<4:
+		var id: u32=1
+		var expected: u32=768
+		if i==1: id=255
+		if i==2:
+			id=256
+			expected=1024
+		if i==3:
+			id=idp_max_object_id
+			expected=1536
+		if true:
+			let old: Slice[u32]=pages.as_slice()
+			if idp_get(index: old.take(used), id:)!=none: return false
+			if idp_index_credit(index: old.take(used), id:)!=expected: return false
+		used=idp_index(edit index: pages.as_mut_slice(), previous: used, id:, slot: i)
+		if used!=expected or idp_get(index: pages.as_slice(), id:)!=i: return false
+	if idp_get(index: pages.as_slice(), id: 1)!=0 or idp_get(index: pages.as_slice(), id: 255)!=1: return false
+	if idp_get(index: pages.as_slice(), id: 256)!=2 or idp_get(index: pages.as_slice(), id: 257)!=none: return false
+	return idp_get(index: pages.as_slice(), id: 16777215)==none and idp_get(index: pages.as_slice(), id: 4294967295)==none
+
+fn audit_merged_bins() -> bool:
+	var rows: FixedArray[u32, 24]=fixed_new()
+	var bins: FixedArray[u64, 37]=fixed_new()
+	let keys=b"dabcab"
+	for i in 0..<6:
+		rows[i*4+2]=i
+		rows[i*4+3]=1
+		let at=1+6*i
+		bins[at]=as_u64(i)
+		bins[at+1]=as_u64(i+1)
+		bins[at+2]=as_u64(i)
+		bins[at+3]=as_u64(5-i)
+		bins[at+4]=as_u64(i+1)
+		bins[at+5]=as_u64(6-i)
+	bins[2]=0
+	if idp_order(rows: rows.as_slice(), keys:, edit bins: bins.as_mut_slice(), by_count: true)!=3: return false
+	if bins.at(2)!=9 or bins.at(8)!=7 or bins.at(14)!=4: return false
+	if bins.at(3)!=2 or bins.at(4)!=0 or bins.at(5)!=6 or bins.at(6)!=4: return false
+	if bins.at(9)!=1 or bins.at(10)!=1 or bins.at(11)!=5 or bins.at(12)!=5: return false
+	bins[8]=9
+	if idp_order(rows: rows.as_slice(), keys:, edit bins: bins.as_mut_slice(), by_count: true)!=3: return false
+	return keys.at(as_u32(bins.at(1)))==97 and keys.at(as_u32(bins.at(7)))==98 and bins.at(13)==3
+
+fn audit_scan_terminal() -> bool:
+	if idp_readback(present: false, rgba: true)!=1 or idp_readback(present: true, rgba: false)!=2: return false
+	if idp_readback(present: true, rgba: true)!=0 or idp_edge(x: -2.0, limit: 5, ceil: true)!=0: return false
+	var op=IdpAudit(request: 3, index: 0, found: 0, extent: 0)
+	op=idp_audit(state: op, seen: 0, rejected: 1, matched: false, extent: 0)
+	if op.request!=6 or op.index!=1: return false
+	op=IdpAudit(request: 1, index: 0, found: 0, extent: 0)
+	op=idp_audit(state: op, seen: 1, rejected: 1, matched: true, extent: 1)
+	if op.request!=4 or op.extent!=1: return false
+	var rows: FixedArray[u32, 4]=fixed_new()
+	rows[0]=1
+	rows[1]=1
+	var index: FixedArray[u32, 768]=fixed_new()
+	let n=idp_index(edit index: index.as_mut_slice(), previous: 0, id: 1, slot: 0)
+	var bins: FixedArray[u64, 7]=fixed_new()
+	let area=IdpRegion(x: 0, y: 0, w: 1, h: 1)
+	let code=idp_scan(rgba: b"\x01\x00\x00\xff\x01\x00\x00\xff", mask: b"", rows: rows.as_slice(), index: index.as_slice(), edit bins: bins.as_mut_slice(), width: 2, height: 1, area:)
+	if code!=0 or n!=768 or bins.at(5)!=1: return false
+	if not idp_swap(edit bins: bins.as_mut_slice(), a: 0, b: 0): return false
+	return idp_sift(rows: rows.as_slice(), keys: b"", edit bins: bins.as_mut_slice(), root: 0, size: 1, by_count: false)
+
+fn audit_cross_threshold() -> bool:
+	let a=IdpScreen(valid: true, x: 0.0, y: 0.0, z: 1.0, inv: 1.0, u: 0.0, v: 0.0)
+	var b=a
+	var c=a
+	b.x=1.0
+	c.y=idp_epsilon
+	let mask=IdpMask(w: 0, h: 0, cutoff: 0)
+	var z: FixedArray[f32, 1]=fixed_new()
+	var px: FixedArray[u8, 4]=fixed_new()
+	if not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"", edit depth: z.as_mut_slice(), edit rgba: px.as_mut_slice()): return false
+	c.y=f32_from_bits(f32_to_bits(idp_epsilon)-1)
+	if idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"", edit depth: z.as_mut_slice(), edit rgba: px.as_mut_slice()): return false
+	b.x=f32_from_bits(0x7f7fffff)
+	c.y=2.0
+	return not idp_triangle(a:, b:, c:, width: 1, height: 1, pixel: 9, mask:, alpha: b"", edit depth: z.as_mut_slice(), edit rgba: px.as_mut_slice())
+
+fn audit_last_range_and_prefix() -> bool:
+	var ranges: FixedArray[u32, 5]=fixed_new()
+	var names: FixedArray[u8, 1]=fixed_new()
+	names[0]=127
+	let denied=idp_table_reserve(edit ranges: ranges.as_mut_slice(), edit names: names.as_mut_slice(), producer: b"x", base: 16777214, capacity: 2, start: 0)
+	if denied.tag!=2 or names.at(0)!=127: return false
+	let ok=idp_table_reserve(edit ranges: ranges.as_mut_slice(), edit names: names.as_mut_slice(), producer: b"x", base: 16777214, capacity: 1, start: 0)
+	if ok.tag!=0 or names.at(0)!=120 or ranges.at(1)!=16777215: return false
+	var rows: FixedArray[u32, 8]=fixed_new()
+	rows[3]=1
+	rows[7]=2
+	if idp_compare(rows: rows.as_slice(), keys: b"ab", a: 0, b: 1)!= -1: return false
+	return idp_compare(rows: rows.as_slice(), keys: b"ab", a: 1, b: 0)==1

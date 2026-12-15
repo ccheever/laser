@@ -1,0 +1,36 @@
+// 0 discard an uncommitted empty seat, 1 commit, 2 restore and restart.
+@export_abi
+pub fn rc_seat_finish(unwind,read,had,known,schedule,serial: bool) -> u32:
+	if not unwind or read: return 1
+	if had or known or schedule or serial: return 2
+	return 0
+
+@export_abi
+pub fn rc_sync_read(same: bool, current,prior: u64, restored,replay: bool) -> u32:
+	if not same: return 1
+	if current>prior and current-prior>1 and not restored: return 2
+	if current!=prior or replay: return 1
+	return 0
+
+@export_abi
+pub fn rc_advance_reset(over,skip,live,reset: bool) -> u32:
+	if skip or not over: return 0
+	if live and reset: return 2
+	return 1
+
+// Break-only writes precede the marked poses of their page. Rows before
+// this page are still pending. A later page must handle indices above it.
+@export_abi
+pub fn rc_break_row(index: u32, start: u64, per: u32, words: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if as_u64(index)<start: return 1
+	let d=as_u64(index)-start
+	if d>=as_u64(per): return 0
+	let w=as_u32(d/64)
+	if w>=words.len: return 3
+	if ((words[w]>>(d%64))&1)!=0: return 2
+	return 1
+
+@export_abi
+pub fn rc_sync_slot(rows,moved,overlay,post: bool) -> bool:
+	return rows or moved or (overlay and post)

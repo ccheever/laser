@@ -14,5 +14,8 @@ rss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
 print("peak RSS bytes", rss if sys.platform == "darwin" else rss * 1024)
 PYTIME
 else
+    # Cargo builds host-side TOML dependencies as native objects without LTO.
+    rustc --edition 2021 -C opt-level=3 -C panic=abort -L "$s" -l static=port "${args[@]}" oracle/tables.rs -o "$s/tables"
+    "$s/tables"
     "$s/check"
 fi

@@ -1,0 +1,6 @@
+file	line	change	reason
+grammar.lsrk	76	end>=4 becomes end>4	The only additional match at four bytes is grad with an empty number. The numeric parser rejects the empty slice and also the unstripped word grad.
+ramp.lsrk	13	> becomes >=	At zero the unsigned conversion of rounded positive or negative zero still gives zero.
+ramp.lsrk	14	>= becomes >	Rounding the exactly representable 255.0 and converting it gives the same 255 as the high clamp.
+ramp.lsrk	76	false becomes true	ks_grad_gap always returns true after the traversal. The false return at the call site is unreachable.
+geometry.lsrk	77	> becomes >=	The explicit radius path returns before this comparison whenever the extent is exactly four.
