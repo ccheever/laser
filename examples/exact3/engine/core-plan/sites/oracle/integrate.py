@@ -109,6 +109,7 @@ def audit(work):
     row['generated']=generated
     ok &= sorted(generated)==sorted(READERS) and all(
         x['compared']>=1_000_000 and 0<x['negative']<x['compared'] for x in generated.values())
+    row['audit_passed']=ok
     return row,ok
 
 
@@ -133,9 +134,3 @@ def collect(work,evidence):
     evidence['rungs']['2'].append(checks)
     print(checks,flush=True)
     return passed and ok
-
-
-if __name__=='__main__':
-    import sys
-    execute(Path(os.environ.get('RUST_TREE') or os.environ['EXACT3_BASE']).resolve(),
-            Path(os.environ['CARGO_TARGET_DIR']).resolve()/'sites',sys.argv[1])

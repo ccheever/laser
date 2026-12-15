@@ -1,9 +1,11 @@
 import hashlib, json, os, re, shlex, subprocess, sys
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from integrate import collect, execute
 from join import join
 from vectors import clock_suite, suite, digest, unpack, pick, replay
 from mutate import mutations, FILES, passed
-sys.path.insert(0,str(Path('../oracle').resolve()))
+sys.path.append(str(Path('../oracle').resolve()))
 from pins import pins
 import shutil
 
@@ -106,14 +108,17 @@ def main():
     run(2,laser,'test','fault.lsrk',mutation=True,seed='split UTF-8 key')
     if 'quick' in sys.argv: return
     if (work/'overlay').exists(): shutil.rmtree(work/'overlay')
-    for mode in ['stock','probe','adapter']:
-        subprocess.run([sys.executable,'-B','oracle/integrate.py',mode],check=True)
-    from integrate import collect
-    ok=True
-    for m in mutations(FILES,work/'mutations'):
-        print(m,flush=True)
-        evidence['rungs']['2'].append(m)
-        ok &= passed(m)
+    # One mutation worker uses its own copies and target files. Cargo
+    # retains its configured job count. The two never share an overlay.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        faults=pool.submit(list,mutations(FILES,work/'mutations'))
+        for mode in ['stock','probe','adapter']:
+            execute(rust,work,mode)
+        ok=collect(work,evidence)
+        for m in faults.result():
+            print(m,flush=True)
+            evidence['rungs']['2'].append(m)
+            ok &= passed(m)
     data=digest(work/'traces')
     extended(src,traces)
     shutil.copy('oracle/replay.rs',work)
@@ -123,7 +128,7 @@ def main():
     if data!=json.loads(Path('oracle/digest.json').read_text()): raise ValueError('Rust traces changed')
     hashes={hashlib.sha256(f.read_bytes()).digest() for f in (work/'traces').iterdir()}
     assert all(hashlib.sha256(t).digest() in hashes for t in traces)
-    if not collect(work,evidence) or not ok: raise SystemExit(1)
+    if not ok: raise SystemExit(1)
 
 try:
     main()

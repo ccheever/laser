@@ -13,7 +13,7 @@ thread_local! {
 }
 
 fn fields(s: sites::Site) -> String {
-    let mut result = format!(
+    let result = format!(
         "{:?}",
         (
             s.declaration,
@@ -26,7 +26,7 @@ fn fields(s: sites::Site) -> String {
         )
     );
     #[cfg(exact_native)]
-    write!(result, " {:?}", s.content_sizing).unwrap();
+    let result = format!("{result} {:?}", s.content_sizing);
     result
 }
 
