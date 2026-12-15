@@ -641,3 +641,10 @@ and the 41 directed controls. Rust reported
 I had inserted the new validation_path wrapper twice, once in the
 unrelated borrow container. I removed that duplicate. The skipped
 dispatch control then rejected the bypass in 15 original tests.
+
+Two reply mutations initially caught by the old test then survived when
+I set the diagnostic field for every value. Both changed x[2] to x[3],
+substituting the result name for the reply value. The probe now sets
+the name with no value for an error completion and clears the name
+after the validation check for a value delivery. Both directions are
+required to disambiguate these slots and test the epoch update.
