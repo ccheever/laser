@@ -1,0 +1,2 @@
+file	line	was	became	reason
+lib.lsrk	32	<	<=	A measured sample is an unsigned nanosecond duration converted to f64. Equal readings have identical bits, including positive zero. Reassigning that value leaves the minimum and request count unchanged.

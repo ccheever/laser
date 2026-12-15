@@ -138,10 +138,19 @@ fn gb_replay_query(data: Slice[u8]) -> bool:
 
 fn gb_replay_timer(data: Slice[u8]) -> bool:
 	facets fuel
+	if gb_size(2)!=0 or gb_size(4294967295)!=0: return false
+	var samples: FixedArray[f64, 4]=fixed_new()
+	samples[0]=4.0
+	samples[1]=1.0
+	samples[2]=8.0
+	samples[3]=9.0
+	if gb_least(samples.as_slice())!=1.0: return false
+	if f64_to_bits(gb_least(samples.as_slice().take(0)))!=0x7ff0000000000000: return false
 	var at: u32=0
 	while at<data.len:
 		let n=data.read_u32_le(at)
 		var t=gb_time(n)
+		if t.remaining!=n or f64_to_bits(t.best)!=0x7ff0000000000000: return false
 		var calls: u32=0
 		while t.remaining>0:
 			if calls>=n: return false
@@ -150,6 +159,8 @@ fn gb_replay_timer(data: Slice[u8]) -> bool:
 		if calls!=data.read_u32_le(at+4): return false
 		if (f64_to_bits(t.best)==0x7ff0000000000000)!=(data.read_u32_le(at+8)!=0): return false
 		if n!=0 and t.best!=1.0: return false
+		let finished=gb_elapsed(timer: t, ns: 0.0)
+		if finished.remaining!=0 or finished.best!=t.best: return false
 		at+=12
 	return true
 

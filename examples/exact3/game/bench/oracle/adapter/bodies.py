@@ -1,3 +1,11 @@
+# SIZES is the only constant. Ask the built K library for its two values.
+rustc("adapter/sizes.rs","sizes","-C","link-arg="+str(out/"native.o"))
+sizes=run(out/"sizes").stdout.strip()
+lib=src/"lib.rs"
+s=lib.read_text()
+a=s.index(" = ",s.index("pub const SIZES:"))+3
+b=s.index(";",a)
+lib.write_text(s[:a]+sizes+s[b:])
 dependents=[]  # No Cargo member depends on the measurement crate.
 replace_body("lib","pub fn scramble(","crate::laser_lane::gb_scramble(i).unwrap()")
 replace_body("lib","pub fn least(", """

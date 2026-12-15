@@ -14,3 +14,5 @@ rows	let half: f32=0.5	let half: f32=0.25
 write_rows	c[row]=pair	c[row]=pair+pair
 timer	if ns<best: best=ns	if ns>best: best=ns
 verdict	return reading<=bar	return reading<bar
+size	if i==1: return 200000	if i==1: return 200001
+timed_out	if timer.remaining==0: return timer	if timer.remaining==1: return timer
