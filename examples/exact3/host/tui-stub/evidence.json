@@ -380,6 +380,46 @@
       "expected": "test failure"
     },
     {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/frames.lsrk",
+        "before": "stride=f+2",
+        "after": "stride=f+3"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/frames.lsrk",
+        "before": "if (mask&2)!=0:\n\t\t\tif base_validate(raster)",
+        "after": "if (mask&2)==0:\n\t\t\tif base_validate(raster)"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/frames.lsrk",
+        "before": "not (n>=0.0)",
+        "after": "not (n>0.0)"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk",
+      "exit": 1,
+      "mutation": {
+        "path": "surface/frames.lsrk",
+        "before": "frame[4]=as_u64(s)",
+        "after": "frame[4]=as_u64(f)"
+      },
+      "expected": "test failure"
+    },
+    {
       "command": "cargo rustc --locked --offline -p exact-tui-stub --example generated -- -Copt-level=3 -L $TMPDIR -lstatic=tui",
       "exit": 0,
       "cwd": "/var/cache/expose-build/k-port/host-tui-stub-lead/target/tui/stock"
@@ -412,10 +452,15 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vendor": {
     "sources": {
+      "base/codec.lsrk": "../../base/snapshot/006/codec.lsrk",
+      "base/radix.lsrk": "../../base/snapshot/006/radix.lsrk",
       "base/text.lsrk": "../../base/snapshot/006/text.lsrk",
       "grants/codec.lsrk": "../../grants/codec.lsrk",
       "grants/sha256.lsrk": "../../grants/sha256.lsrk",
       "grants/text.lsrk": "../../grants/text.lsrk",
+      "host/terminal/color.lsrk": "../../host/terminal/color.lsrk",
+      "host/terminal/image.lsrk": "../../host/terminal/image.lsrk",
+      "host/terminal/surface.lsrk": "../../host/terminal/surface.lsrk",
       "plan/kernel-helpers/debug.lsrk": "../../plan/kernel-helpers/debug.lsrk",
       "plan/kernel-helpers/types.lsrk": "../../plan/kernel-helpers/types.lsrk"
     },
@@ -453,8 +498,8 @@
     "wasm": 20
   },
   "rung1": {
-    "approved": 492,
-    "residual": 206
+    "approved": 812,
+    "residual": 383
   },
   "groups": {
     "order": [
@@ -473,20 +518,20 @@
     ],
     "additional_sources": [],
     "inventory": 19,
-    "approved": 492,
-    "residual": 206
+    "approved": 812,
+    "residual": 383
   },
   "rung2": {
-    "tests_per_arm": 53,
+    "tests_per_arm": 60,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 53,
-    "vectors": 707,
+    "wasm": 60,
+    "vectors": 774,
     "wake_traces": 26,
-    "mutations_refused": 31,
+    "mutations_refused": 35,
     "by_module": {
       "native": 3,
       "status": 2,
@@ -496,8 +541,10 @@
       "ring": 2,
       "wake": 5,
       "labels": 4,
+      "frames": 4,
       "signature": 3
     },
+    "generated_per_surface_option_and_signature": 1000000,
     "generated_per_parser": 1000000,
     "invalid_utf8": 365089,
     "overlay_errors": 604948
@@ -529,6 +576,7 @@
         "tui_admit",
         "tui_capacity",
         "tui_diagnostic",
+        "tui_frame",
         "tui_hot_state",
         "tui_hot_step",
         "tui_hot_take",
@@ -551,6 +599,7 @@
         "tui_admit",
         "tui_capacity",
         "tui_diagnostic",
+        "tui_frame",
         "tui_hot_state",
         "tui_hot_step",
         "tui_hot_take",
@@ -568,19 +617,21 @@
         "tui_shape",
         "tui_signature",
         "tui_status",
+        "tui_surface_mount",
         "tui_wake",
         "tui_wake_fd"
       ],
       "stock_substitution_refused": true
     },
-    "adapter_vectors": 455,
+    "adapter_vectors": 522,
     "bypass": {
       "command": "TUI_BYPASS=<entry> $CARGO_TARGET_DIR/debug/examples/harvest",
-      "refused": 22,
+      "refused": 24,
       "results": {
         "tui_admit": "process failure",
         "tui_capacity": "process failure",
         "tui_diagnostic": "answer mismatch",
+        "tui_frame": "process failure",
         "tui_hot_state": "process failure",
         "tui_hot_step": "process failure",
         "tui_hot_take": "process failure",
@@ -598,6 +649,7 @@
         "tui_shape": "process failure",
         "tui_signature": "answer mismatch",
         "tui_status": "process failure",
+        "tui_surface_mount": "answer mismatch",
         "tui_wake": "process failure",
         "tui_wake_fd": "missing K call"
       }

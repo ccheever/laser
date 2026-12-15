@@ -89,8 +89,8 @@ def build_archive():
 def challenge(answers):
     mutant = tmp / "mutant.lsrk"
     counts = dict.fromkeys(MODULES, 0)
-    for before, after in FAULTS:
-        path, = [p for p in map(implementation, MODULES) if before in p.read_text()]
+    for name, before, after in FAULTS:
+        path = implementation(name)
         code = path.read_text()
         assert code.count(before) == 1, before
         prior, tests = focused(path.stem, answers)
@@ -104,12 +104,12 @@ def challenge(answers):
 def parse_generated():
     env["TUI_ABI"] = str(tmp / "tui.rs")
     src = crate / "examples/generated.rs"
-    shutil.copyfile("oracle/generated.rs", src)
+    src.write_text(read("oracle/generated.rs", "surface/oracle/generated.rs"))
     cargo("rustc", "--example", "generated", "--", "-Copt-level=3", "-L", tmp, "-lstatic=tui")
-    total, invalid, refused = map(int, run(target / "debug/examples/generated").split())
-    assert total >= 1_000_000 and 0 < invalid < total and 0 < refused < total
+    total, invalid, refused, surface = map(int, run(target / "debug/examples/generated").split())
+    assert surface >= 1_000_000 and total >= 1_000_000 and 0 < invalid < total and 0 < refused < total
     src.unlink()
-    return dict(generated_per_parser=total, invalid_utf8=invalid, overlay_errors=refused)
+    return dict(generated_per_surface_option_and_signature=surface, generated_per_parser=total, invalid_utf8=invalid, overlay_errors=refused)
 
 
 def test_names():

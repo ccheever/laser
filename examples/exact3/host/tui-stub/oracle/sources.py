@@ -13,6 +13,7 @@ MODULES = {
     "labels": ("labels", "diagnostics"),
 }
 SURFACE = {
+    "frames": ("frames",),
     "signature": ("signature",),
 }
 MODULES.update(SURFACE)
@@ -26,6 +27,13 @@ def test_file(name):
     return Path("surface" if name in SURFACE else ".", "oracle", f"{name}.lsrk")
 
 
+TERMINAL = [
+    "vendor/base/codec.lsrk",
+    "vendor/base/radix.lsrk",
+    "vendor/host/terminal/color.lsrk",
+    "vendor/host/terminal/image.lsrk",
+    "vendor/host/terminal/surface.lsrk",
+]
 VENDORS = [
     "vendor/base/text.lsrk",
     "vendor/grants/text.lsrk",
@@ -33,6 +41,7 @@ VENDORS = [
     "vendor/grants/sha256.lsrk",
     "vendor/plan/kernel-helpers/types.lsrk",
     "vendor/plan/kernel-helpers/debug.lsrk",
+    *TERMINAL,
 ]
 
 
@@ -63,7 +72,9 @@ def focused(name, answers):
     if name == "metrics":
         prior += read("vendor/base/text.lsrk")
     if name == "labels":
-        prior += read(*VENDORS)
+        prior += read(*VENDORS[:-len(TERMINAL)])
+    if name == "frames":
+        prior += read("vendor/base/text.lsrk", *TERMINAL)
     prefixes = tuple("pub fn test_tui_" + part for part in MODULES[name])
     cases = "".join(case for case in re.split("(?=pub fn test_)", answers)
                     if case.startswith(prefixes))

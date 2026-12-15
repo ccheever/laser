@@ -77,6 +77,85 @@ pub fn test_tui_signature_1() -> bool:
 	ans7[0]=4
 	if not tui_signature_case(names: b"\x64\x72\x61\x77\x4e\x65\x78\x74\x46\x72\x61\x6d\x65\x67\x65\x74\x53\x74\x61\x74\x75\x73\x71\x75\x69\x74\x41\x70\x70",rows: rows.as_slice(),params: params.as_slice().take(0),key: b"\x71\x75\x69\x74\x41\x70\x70",want: ans7.as_slice().take(1)): return false
 	return true
+pub fn test_tui_frames_0() -> bool:
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"\x72\x67\x62\x32\x34",mode: b"",fit: b"",width: 1,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"\x72\x67\x62",mode: b"",fit: b"",width: 1,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"\x72\x67\x62\x61\x33\x32",mode: b"",fit: b"",width: 1,height: 1,f: 2,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"\x72\x67\x62\x61",mode: b"",fit: b"",width: 1,height: 1,f: 2,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"\x52\x47\x42\x41",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x70\x69\x78\x65\x6c\x20\x66\x6f\x72\x6d\x61\x74\x20\x60\x52\x47\x42\x41\x60"): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x70\x69\x78\x65\x6c\x20\x66\x6f\x72\x6d\x61\x74\x20\x60\x60"): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 4,mask: 1,fmt: b"\xe9\x9b\xaa",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x70\x69\x78\x65\x6c\x20\x66\x6f\x72\x6d\x61\x74\x20\x60\xe9\x9b\xaa\x60"): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x73\x65\x78\x74\x61\x6e\x74",fit: b"",width: 1,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x73\x65\x78\x74\x61\x6e\x74\x73",fit: b"",width: 1,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x68\x61\x6c\x66\x62\x6c\x6f\x63\x6b",fit: b"",width: 1,height: 1,f: 1,m: 2,s: 1,err: b""): return false
+	return true
+pub fn test_tui_frames_1() -> bool:
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x68\x61\x6c\x66\x2d\x62\x6c\x6f\x63\x6b",fit: b"",width: 1,height: 1,f: 1,m: 2,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x62\x6c\x6f\x63\x6b\x73",fit: b"",width: 1,height: 1,f: 1,m: 2,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x71\x75\x61\x64\x72\x61\x6e\x74",fit: b"",width: 1,height: 1,f: 1,m: 3,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x71\x75\x61\x64\x72\x61\x6e\x74\x73",fit: b"",width: 1,height: 1,f: 1,m: 3,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x62\x72\x61\x69\x6c\x6c\x65",fit: b"",width: 1,height: 1,f: 1,m: 4,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x61\x73\x63\x69\x69",fit: b"",width: 1,height: 1,f: 1,m: 5,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x73\x68\x61\x70\x65",fit: b"",width: 1,height: 1,f: 1,m: 6,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x73\x68\x61\x70\x65\x73",fit: b"",width: 1,height: 1,f: 1,m: 6,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x61\x6e\x73\x69",fit: b"",width: 1,height: 1,f: 1,m: 6,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x6d\x6f\x73\x61\x69\x63",fit: b"",width: 1,height: 1,f: 1,m: 7,s: 1,err: b""): return false
+	return true
+pub fn test_tui_frames_2() -> bool:
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x61\x72\x74",fit: b"",width: 1,height: 1,f: 1,m: 7,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x61\x72\x74\x69\x73\x74\x69\x63",fit: b"",width: 1,height: 1,f: 1,m: 7,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"\x62\x6f\x67\x75\x73",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x72\x61\x73\x74\x65\x72\x20\x6d\x6f\x64\x65\x20\x60\x62\x6f\x67\x75\x73\x60"): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 2,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x72\x61\x73\x74\x65\x72\x20\x6d\x6f\x64\x65\x20\x60\x60"): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 4,fmt: b"",mode: b"",fit: b"\x63\x6f\x6e\x74\x61\x69\x6e",width: 1,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 4,fmt: b"",mode: b"",fit: b"\x63\x6f\x76\x65\x72",width: 1,height: 1,f: 1,m: 1,s: 2,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 4,fmt: b"",mode: b"",fit: b"\x73\x74\x72\x65\x74\x63\x68",width: 1,height: 1,f: 1,m: 1,s: 3,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 4,fmt: b"",mode: b"",fit: b"\x62\x61\x64",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x66\x69\x74\x20\x60\x62\x61\x64\x60"): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 4607182418800017408,count: 3,mask: 4,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x66\x69\x74\x20\x60\x60"): return false
+	if not tui_frames_case(op: 5,w: 0,h: 0,count: 0,mask: 7,fmt: b"\x62\x61\x64",mode: b"\x77\x72\x6f\x6e\x67",fit: b"\x69\x6e\x76\x61\x6c\x69\x64",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x70\x69\x78\x65\x6c\x20\x66\x6f\x72\x6d\x61\x74\x20\x60\x62\x61\x64\x60"): return false
+	return true
+pub fn test_tui_frames_3() -> bool:
+	if not tui_frames_case(op: 5,w: 0,h: 0,count: 0,mask: 7,fmt: b"\x72\x67\x62",mode: b"\x77\x72\x6f\x6e\x67",fit: b"\x69\x6e\x76\x61\x6c\x69\x64",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x72\x61\x73\x74\x65\x72\x20\x6d\x6f\x64\x65\x20\x60\x77\x72\x6f\x6e\x67\x60"): return false
+	if not tui_frames_case(op: 5,w: 4611686018427387904,h: 4609434218613702656,count: 8,mask: 7,fmt: b"\x72\x67\x62\x61\x33\x32",mode: b"\x61\x73\x63\x69\x69",fit: b"\x73\x74\x72\x65\x74\x63\x68",width: 2,height: 1,f: 2,m: 5,s: 3,err: b""): return false
+	if not tui_frames_case(op: 5,w: 4611686018427387904,h: 4609434218613702656,count: 7,mask: 7,fmt: b"\x72\x67\x62\x61\x33\x32",mode: b"\x61\x73\x63\x69\x69",fit: b"\x73\x74\x72\x65\x74\x63\x68",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x70\x69\x78\x65\x6c\x20\x62\x75\x66\x66\x65\x72\x20\x74\x6f\x6f\x20\x73\x6d\x61\x6c\x6c\x3a\x20\x67\x6f\x74\x20\x37\x20\x62\x79\x74\x65\x73\x2c\x20\x6e\x65\x65\x64\x20\x61\x74\x20\x6c\x65\x61\x73\x74\x20\x38\x20\x28\x32\x78\x31\x20\x52\x67\x62\x61\x33\x32\x29"): return false
+	if not tui_frames_case(op: 5,w: 4611686018427387904,h: 4607182418800017408,count: 5,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x70\x69\x78\x65\x6c\x20\x62\x75\x66\x66\x65\x72\x20\x74\x6f\x6f\x20\x73\x6d\x61\x6c\x6c\x3a\x20\x67\x6f\x74\x20\x35\x20\x62\x79\x74\x65\x73\x2c\x20\x6e\x65\x65\x64\x20\x61\x74\x20\x6c\x65\x61\x73\x74\x20\x36\x20\x28\x32\x78\x31\x20\x52\x67\x62\x32\x34\x29"): return false
+	if not tui_frames_case(op: 5,w: 4607182418800017408,h: 0,count: 0,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x70\x69\x78\x65\x6c\x20\x66\x72\x61\x6d\x65\x20\x77\x69\x64\x74\x68\x20\x61\x6e\x64\x20\x68\x65\x69\x67\x68\x74\x20\x6d\x75\x73\x74\x20\x62\x65\x20\x3e\x20\x30"): return false
+	if not tui_frames_case(op: 5,w: 13830554455654793216,h: 4607182418800017408,count: 0,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x70\x69\x78\x65\x6c\x20\x66\x72\x61\x6d\x65\x20\x77\x69\x64\x74\x68\x20\x61\x6e\x64\x20\x68\x65\x69\x67\x68\x74\x20\x6d\x75\x73\x74\x20\x62\x65\x20\x3e\x20\x30"): return false
+	if not tui_frames_case(op: 5,w: 9218868437227405312,h: 4607182418800017408,count: 1,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x70\x69\x78\x65\x6c\x20\x62\x75\x66\x66\x65\x72\x20\x74\x6f\x6f\x20\x73\x6d\x61\x6c\x6c\x3a\x20\x67\x6f\x74\x20\x31\x20\x62\x79\x74\x65\x73\x2c\x20\x6e\x65\x65\x64\x20\x61\x74\x20\x6c\x65\x61\x73\x74\x20\x31\x32\x38\x38\x34\x39\x30\x31\x38\x38\x35\x20\x28\x34\x32\x39\x34\x39\x36\x37\x32\x39\x35\x78\x31\x20\x52\x67\x62\x32\x34\x29"): return false
+	if not tui_frames_case(op: 5,w: 4751297606873776128,h: 4751297606873776128,count: 1,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x70\x69\x78\x65\x6c\x20\x66\x72\x61\x6d\x65\x20\x64\x69\x6d\x65\x6e\x73\x69\x6f\x6e\x73\x20\x6f\x76\x65\x72\x66\x6c\x6f\x77"): return false
+	if not tui_frames_case(op: 6,w: 4611686018427387904,h: 4607182418800017408,count: 24,mask: 0,fmt: b"",mode: b"",fit: b"",width: 2,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 6,w: 4611686018427387904,h: 4607182418800017408,count: 23,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x63\x65\x6c\x6c\x20\x62\x75\x66\x66\x65\x72\x20\x74\x6f\x6f\x20\x73\x6d\x61\x6c\x6c\x3a\x20\x67\x6f\x74\x20\x32\x33\x20\x62\x79\x74\x65\x73\x2c\x20\x6e\x65\x65\x64\x20\x61\x74\x20\x6c\x65\x61\x73\x74\x20\x32\x34\x20\x28\x32\x78\x31\x78\x31\x32\x29"): return false
+	return true
+pub fn test_tui_frames_4() -> bool:
+	if not tui_frames_case(op: 6,w: 13830554455654793216,h: 4607182418800017408,count: 0,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 6,w: 4613712638259704627,h: 4607632778762754458,count: 25,mask: 0,fmt: b"",mode: b"",fit: b"",width: 2,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 6,w: 9221120237041090560,h: 4607182418800017408,count: 0,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 1,f: 1,m: 1,s: 1,err: b""): return false
+	if not tui_frames_case(op: 6,w: 4890909195324358656,h: 4607182418800017408,count: 1,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x63\x65\x6c\x6c\x20\x66\x72\x61\x6d\x65\x20\x64\x69\x6d\x65\x6e\x73\x69\x6f\x6e\x73\x20\x6f\x76\x65\x72\x66\x6c\x6f\x77"): return false
+	if not tui_frames_case(op: 6,w: 9218868437227405312,h: 4611686018427387904,count: 1,mask: 0,fmt: b"",mode: b"",fit: b"",width: 0,height: 0,f: 0,m: 0,s: 0,err: b"\x63\x65\x6c\x6c\x20\x66\x72\x61\x6d\x65\x20\x64\x69\x6d\x65\x6e\x73\x69\x6f\x6e\x73\x20\x6f\x76\x65\x72\x66\x6c\x6f\x77"): return false
+	return true
+pub fn test_tui_frames_mount() -> bool:
+	if not tui_frames_mount(bits: 0,mount: 0,accepted: true): return false
+	if not tui_frames_mount(bits: 9223372036854775808,mount: 0,accepted: true): return false
+	if not tui_frames_mount(bits: 4604930618986332160,mount: 0,accepted: true): return false
+	if not tui_frames_mount(bits: 4607182418800017408,mount: 0,accepted: false): return false
+	if not tui_frames_mount(bits: 4609434218613702656,mount: 0,accepted: false): return false
+	if not tui_frames_mount(bits: 4611686018427387904,mount: 0,accepted: false): return false
+	if not tui_frames_mount(bits: 13830554455654793216,mount: 0,accepted: true): return false
+	if not tui_frames_mount(bits: 9221120237041090560,mount: 0,accepted: true): return false
+	if not tui_frames_mount(bits: 9218868437227405312,mount: 0,accepted: true): return false
+	if not tui_frames_mount(bits: 18442240474082181120,mount: 0,accepted: true): return false
+	if not tui_frames_mount(bits: 5055640609639927018,mount: 0,accepted: false): return false
+	if not tui_frames_mount(bits: 0,mount: 1,accepted: false): return false
+	if not tui_frames_mount(bits: 9223372036854775808,mount: 1,accepted: false): return false
+	if not tui_frames_mount(bits: 4604930618986332160,mount: 1,accepted: false): return false
+	if not tui_frames_mount(bits: 4607182418800017408,mount: 1,accepted: true): return false
+	if not tui_frames_mount(bits: 4609434218613702656,mount: 1,accepted: true): return false
+	if not tui_frames_mount(bits: 4611686018427387904,mount: 1,accepted: false): return false
+	if not tui_frames_mount(bits: 13830554455654793216,mount: 1,accepted: true): return false
+	if not tui_frames_mount(bits: 9221120237041090560,mount: 1,accepted: true): return false
+	if not tui_frames_mount(bits: 9218868437227405312,mount: 1,accepted: true): return false
+	if not tui_frames_mount(bits: 18442240474082181120,mount: 1,accepted: true): return false
+	if not tui_frames_mount(bits: 5055640609639927018,mount: 1,accepted: false): return false
+	return true
 pub fn test_tui_ring_0() -> bool:
 	var state: FixedArray[u32, 3]=fixed_new()
 	var ids: FixedArray[u64, 8]=fixed_new()
