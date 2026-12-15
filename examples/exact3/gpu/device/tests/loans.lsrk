@@ -39,3 +39,173 @@ pub fn test_gd_reply_loans() -> bool:
 	if gd_reply(edit w: w.as_mut_slice(), id: 3, tag: 0, value: 0, text: 0)==0: return false
 	if gd_abort_replies(edit w: w.as_mut_slice(), reserved: 0)!=112: return false
 	return w[0]==mark and w[54]==0 and w[55]==0
+
+pub fn test_gd_submit_boundaries() -> bool:
+	facets no_gc, fuel
+	var exact: FixedArray[u32, 128]=fixed_new()
+	exact[0]=128
+	exact[12]=128
+	if gd_submit(edit w: exact.as_mut_slice(), id: 1, src: b"", web: false)==113: return false
+	var short: FixedArray[u32, 127]=fixed_new()
+	short[0]=127
+	short[12]=127
+	if gd_submit(edit w: short.as_mut_slice(), id: 1, src: b"", web: false)!=113: return false
+	var tiny: FixedArray[u32, 1]=fixed_new()
+	if gd_submit(edit w: tiny.as_mut_slice(), id: 1, src: b"", web: false)!=113: return false
+	var w: FixedArray[u32, 2048]=fixed_new()
+	var baked: FixedArray[u8, 128]=fixed_new()
+	w[1]=128
+	w[128]=130
+	w[129]=132
+	w[130]=1
+	w[131]=140
+	w[132]=0
+	w[140]=28
+	w[141]=144
+	w[142]=146
+	w[143]=0
+	w[144]=0
+	w[145]=1
+	w[146]=1
+	w[147]=0
+	if gd_encode(edit w: w.as_mut_slice(), edit dst: baked.as_mut_slice(), mode: 0, web: false)!=0: return false
+	let baked_len=w[2]
+	let baked_s=baked.as_slice()
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 2048): return false
+	if gd_submit(edit w: w.as_mut_slice(), id: 1, src: baked_s.take(baked_len), web: false)!=0: return false
+	if w[48]!=0 or w[49]!=1: return false
+	var empty: FixedArray[u8, 64]=fixed_new()
+	w[1]=128
+	w[128]=130
+	w[129]=131
+	w[130]=0
+	w[131]=0
+	if gd_encode(edit w: w.as_mut_slice(), edit dst: empty.as_mut_slice(), mode: 0, web: false)!=0: return false
+	let empty_len=w[2]
+	let empty_s=empty.as_slice()
+	var badtex: FixedArray[u8, 128]=fixed_new()
+	w[1]=128
+	w[128]=130
+	w[129]=132
+	w[130]=1
+	w[131]=140
+	w[132]=0
+	w[140]=1
+	w[141]=144
+	w[142]=146
+	w[144]=0
+	w[145]=1
+	w[146]=152
+	w[147]=1
+	w[148]=32
+	w[149]=1
+	w[150]=0
+	w[152]=4
+	w[153]=4
+	if gd_encode(edit w: w.as_mut_slice(), edit dst: badtex.as_mut_slice(), mode: 0, web: false)!=0: return false
+	let bad_len=w[2]
+	let bad_s=badtex.as_slice()
+	var setup: FixedArray[u8, 128]=fixed_new()
+	w[1]=128
+	w[128]=130
+	w[129]=132
+	w[130]=1
+	w[131]=140
+	w[132]=0
+	w[140]=1
+	w[141]=144
+	w[142]=146
+	w[144]=0
+	w[145]=1
+	w[146]=152
+	w[147]=0
+	w[148]=12
+	w[149]=1
+	w[150]=0
+	w[152]=4
+	w[153]=4
+	if gd_encode(edit w: w.as_mut_slice(), edit dst: setup.as_mut_slice(), mode: 0, web: false)!=0: return false
+	let setup_len=w[2]
+	let setup_s=setup.as_slice()
+	var present: FixedArray[u8, 128]=fixed_new()
+	w[1]=128
+	w[128]=130
+	w[129]=132
+	w[130]=1
+	w[131]=140
+	w[132]=0
+	w[140]=25
+	w[141]=144
+	w[144]=0
+	w[145]=0
+	w[146]=148
+	w[148]=0
+	w[149]=1
+	if gd_encode(edit w: w.as_mut_slice(), edit dst: present.as_mut_slice(), mode: 0, web: false)!=0: return false
+	let pres_len=w[2]
+	let pres_s=present.as_slice()
+	var offscreen: FixedArray[u8, 128]=fixed_new()
+	w[1]=128
+	w[128]=130
+	w[129]=132
+	w[130]=1
+	w[131]=140
+	w[132]=0
+	w[140]=25
+	w[141]=144
+	w[144]=1
+	w[145]=148
+	w[148]=0
+	w[149]=1
+	if gd_encode(edit w: w.as_mut_slice(), edit dst: offscreen.as_mut_slice(), mode: 0, web: false)!=0: return false
+	let off_len=w[2]
+	let off_s=offscreen.as_slice()
+	var drain: FixedArray[u8, 256]=fixed_new()
+	// Exact exhaustion boundaries:
+	// 0: badtex refusal reply (131 words) -> line 75
+	// 1: empty accepted link+reply (86 words) -> line 82
+	// 2: present shown=true reply8 -> line 88
+	// 3: present shown=false skipped map & reply7 -> lines 93, 103
+	for kind in 0..<5:
+		var need: u32=131
+		var probe: u32=130
+		if kind==1:
+			need=84
+			probe=80
+		else if kind==2:
+			need=104
+			probe=103
+		else if kind==3:
+			need=140
+			probe=139
+		else if kind==4:
+			need=121
+			probe=115
+		for step in 0..<3:
+			var free=need
+			if step==0: free=probe
+			else if step==1: free=need-1
+			if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+			if kind>=2:
+				if not gd_surface(edit w: w.as_mut_slice(), id: 0, attach: true): return false
+				if not gd_visible(edit w: w.as_mut_slice(), shown: kind==2): return false
+				if gd_submit(edit w: w.as_mut_slice(), id: 1, src: setup_s.take(setup_len), web: false)!=0: return false
+				if gd_poll(edit w: w.as_mut_slice(), edit dst: drain.as_mut_slice(), web: false)!=0: return false
+			let base=2048-free
+			w[0]=base
+			var res: u32=0
+			if kind==0: res=gd_submit(edit w: w.as_mut_slice(), id: 2, src: bad_s.take(bad_len), web: false)
+			else if kind==1: res=gd_submit(edit w: w.as_mut_slice(), id: 2, src: empty_s.take(empty_len), web: false)
+			else if kind==4: res=gd_submit(edit w: w.as_mut_slice(), id: 2, src: off_s.take(off_len), web: false)
+			else: res=gd_submit(edit w: w.as_mut_slice(), id: 2, src: pres_s.take(pres_len), web: false)
+			if step<2:
+				if res!=112 or w[0]!=base or w[49]!=0 or w[54]!=0 or w[55]!=0: return false
+			else:
+				if res!=0: return false
+				if kind==0 and (w[48]!=0 or w[49]!=1): return false
+				if kind==1 and (w[48]!=1 or w[49]!=1): return false
+				if kind==2 and (w[48]!=2 or w[49]!=2): return false
+				if kind==3 and (w[48]!=2 or w[49]!=3): return false
+				if kind==4 and (w[48]!=2 or w[49]!=2): return false
+				if kind==3 and gd_poll(edit w: w.as_mut_slice(), edit dst: drain.as_mut_slice(), web: false)!=0: return false
+	return true
