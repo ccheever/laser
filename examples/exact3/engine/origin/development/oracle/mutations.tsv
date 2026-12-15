@@ -21,3 +21,5 @@ trace	if request==EOD_TRACE: return EOD_DONE	if request==EOD_TRACE: return EOD_R
 capacity	if dst.len<text.len: return 0	if dst.len<=text.len: return 0
 open_error	if not ok: return EOD_REFUSED\n\tif request==EOD_ADMIT_OPEN	if not ok: return EOD_DONE\n\tif request==EOD_ADMIT_OPEN
 trace_error	if not ok: return EOD_REFUSED\n\tif request==EOD_READ	if not ok: return EOD_DONE\n\tif request==EOD_READ
+remaining	 not equal or running!=again	 not equal and running!=again
+window_end	if running==0: return eod_trace_next	if running==1: return eod_trace_next

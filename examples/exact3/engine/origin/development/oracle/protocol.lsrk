@@ -96,9 +96,25 @@ fn eod_recompile(running, again: Slice[u8], expected: u32) -> bool:
 	let compile=eod_trace_next(request: read, ok: true)
 	let plan=eod_trace_next(request: compile, ok: true)
 	let compare=eod_trace_next(request: plan, ok: true)
-	let same=eod_compare(running:, again:)
-	let decision=eod_trace_next(request: compare, ok: same)
+	if compare!=18: return false
+	var decision=eod_compare_next(running: as_u64(running.len), again: as_u64(again.len), equal: true)
+	if decision==18:
+		let same=eod_compare(running:, again:)
+		decision=eod_compare_next(running: 0, again: 0, equal: same)
 	if decision==21: return expected==21
 	if decision!=19: return false
 	let trace=eod_trace_next(request: decision, ok: true)
 	return eod_trace_next(request: trace, ok: true)==expected
+
+@export_abi
+pub fn test_eod_compare_progress() -> bool:
+	if eod_compare_next(running: 0, again: 0, equal: true)!=19: return false
+	if eod_compare_next(running: 0, again: 0, equal: false)!=21: return false
+	if eod_compare_next(running: 1, again: 1, equal: true)!=18: return false
+	if eod_compare_next(running: 1, again: 1, equal: false)!=21: return false
+	if eod_compare_next(running: 0, again: 1, equal: true)!=21: return false
+	if eod_compare_next(running: 1, again: 0, equal: true)!=21: return false
+	if eod_compare_next(running: 4294967295, again: 4294967295, equal: true)!=18: return false
+	if eod_compare_next(running: 4294967296, again: 4294967296, equal: true)!=18: return false
+	if eod_compare_next(running: 4294967296, again: 0, equal: true)!=21: return false
+	return eod_compare_next(running: 18446744073709551615, again: 18446744073709551615, equal: true)==18

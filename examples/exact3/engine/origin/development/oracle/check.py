@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from integrate import integrate
+from integrate import integrate, requests
 
 root = Path.cwd()
 oracle = root / "oracle"
@@ -103,6 +103,17 @@ def discover():
         result[path.name] = dict(command=" ".join(map(str, cmd[:-1])) + " $WORK/" + output.name,
                                  refused=len(rows))
     return result
+
+
+def sweep():
+    requests(work, source())
+    flags = ["--edition=2021", "-C", "opt-level=3", "-L", ".", "-l", "static=eod", "-o", "sweep"]
+    run("rustc", oracle / "sweep.rs", *flags)
+    seed, equal, changed, multi = map(int, run("./sweep").split())
+    assert equal + changed >= 1_000_000 and equal and changed and multi
+    return dict(commands=["rustc oracle/sweep.rs " + " ".join(flags), "./sweep"],
+                seed=seed, equal=equal, changed=changed, multi_window_matches=multi,
+                pairs_per_entry=equal + changed)
 
 
 def setup():
@@ -216,6 +227,9 @@ if mode == ["replay"]:
     check_vectors()
 elif mode == ["discover"]:
     print(discover())
+elif mode == ["sweep"]:
+    build()
+    print(sweep())
 elif mode == ["bench"]:
     build()
     subprocess.run([sys.executable, oracle / "bench.py"], check=True)
@@ -225,6 +239,7 @@ elif mode in ([], ["record"]):
     build()
     if not mode:
         check_vectors()
+        evidence["rungs"][2]["generated_comparisons"] = sweep()
         evidence["rungs"][2]["kmutate"] = discover()
     setup()
     data = run(*cargo, cwd=tree)
@@ -246,4 +261,4 @@ elif mode in ([], ["record"]):
         if not passed:
             sys.exit("Rust tests failed. See evidence.json and the stock, crate and dependent logs.")
 else:
-    sys.exit("usage: check.sh [build|record|replay|discover|bench]")
+    sys.exit("usage: check.sh [build|record|replay|discover|sweep|bench]")

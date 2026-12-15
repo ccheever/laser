@@ -5,11 +5,15 @@ import shutil
 from pathlib import Path
 
 
-def install(work, crate, oracle, source):
+def requests(work, source):
     constants = re.findall(r"^const (EOD_\w+): u32=(\d+)$", source, re.M)
     assert len(constants) == len(set(value for _, value in constants))
     (work / "requests.rs").write_text("".join(
         f"const {name}: u32 = {value};\n" for name, value in constants))
+
+
+def install(work, crate, oracle, source):
+    requests(work, source)
     # Mark each successful generated binding once per process, after native return.
     bindings = work / "development.rs"
     def mark(m):
@@ -26,6 +30,7 @@ def install(work, crate, oracle, source):
     bindings.write_text(code)
     adapter = oracle / "adapter"
     shutil.copyfile(adapter / "lib.rs", crate / "src/lib.rs")
+    shutil.copyfile(adapter / "compare.rs", crate / "src/compare.rs")
     shutil.copyfile(adapter / "build.rs", crate / "build.rs")
 
 
@@ -67,6 +72,9 @@ def integrate(work, tree, crate, oracle, source, cargo, data, run):
             status, log = run(*args, cwd=tree, capture_status=True)
             (work / (label + ".log")).write_text(log)
             result = summarize(log, status)
+            if label == "crate":
+                cases = re.findall(r"^#\[test\]\s+fn (\w+)", (tests / "compiled.rs").read_text(), re.M)
+                assert cases and all(f"test {case} ... " in log for case in cases)
         else:
             args = cargo
             log = run(*args, cwd=tree)
@@ -99,7 +107,8 @@ def summarize(log, status):
     rows = re.findall(r'^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; '
                       r'0 measured; 0 filtered out;', log, re.M)
     names = sorted(set(re.findall(r'^test (\S+) \.\.\. FAILED$', log, re.M)))
-    assert rows
+    binaries = re.findall(r'^ +(?:Running (?:unittests|tests/)|Doc-tests )', log, re.M)
+    assert rows and len(rows) == len(binaries), (rows, binaries)
     passed, failed, ignored = (sum(map(int, field)) for field in zip(*rows))
-    assert passed >= 5 and failed == len(names) and bool(status) == bool(failed)
-    return dict(status=status, passed=passed, failed=failed, ignored=ignored, failures=names)
+    assert passed and failed == len(names) and bool(status) == bool(failed)
+    return dict(status=status, binaries=len(binaries), passed=passed, failed=failed, ignored=ignored, failures=names)

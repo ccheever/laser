@@ -224,6 +224,8 @@ fn text(tag: u32) -> String {
     std::str::from_utf8(&bytes[..len]).unwrap().to_owned()
 }
 
+include!("compare.rs");
+
 fn trace(
     start: u32,
     engine: &mut Collecting,
@@ -250,12 +252,7 @@ fn trace(
                     tag = step(tag, result.is_ok());
                     again = Some(complete(tag, result)?);
                 }
-                EOD_COMPARE => {
-                    tag = step(
-                        tag,
-                        k::eod_compare(&plan.encode(), &again.take().unwrap().encode()).unwrap(),
-                    )
-                }
+                EOD_COMPARE => tag = compare(&plan.encode(), &again.take().unwrap().encode()),
                 EOD_CHANGED => return Err(text(tag)),
                 EOD_TABLE => return app.unwrap().map.selection_table(&plan.encode(), dir),
                 _ => unreachable!(),
