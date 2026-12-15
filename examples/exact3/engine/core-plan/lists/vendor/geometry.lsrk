@@ -1,0 +1,89 @@
+fn num_is_css_number(word: Slice[u8]) -> bool:
+	facets no_gc
+	certify no_alloc
+	var dot=false
+	var exponent=false
+	var digit=false
+	var sign=true
+	for i in 0..<word.len:
+		let c=as_u32(word[i])
+		if c>=48 and c<=57:
+			digit=true
+		else if sign and (c==43 or c==45):
+			sign=false
+			continue
+		else if c==46 and not dot and not exponent:
+			dot=true
+			digit=false
+		else if (c==69 or c==101) and not exponent and digit:
+			exponent=true
+			digit=false
+			sign=true
+			continue
+		else:
+			return false
+		sign=false
+	return digit
+
+fn num_roundtrip_basis_points(bits: u32) -> NumPoints:
+	let percent=f32_from_bits(bits)
+	let scaled=f32_to_f64(percent)*100.0
+	var half: f64=0.5
+	if scaled<0.0: half=0.0-half
+	let points=f64_to_i32_sat(scaled+half)
+	if f64_to_f32(i64_to_f64(as_i64(points))/100.0)==percent:
+		return NumPoints(value: points, present: true)
+	return NumPoints(value: 0, present: false)
+
+pub fn core_basis_points(s: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if s.len==0: return -1
+	let neg=s[0]==45
+	var i: u32=0
+	if neg or s[0]==43: i=1
+	var dot=false
+	var digits: u32=0
+	var fraction: u32=0
+	var zeros: u32=0
+	var value: u32=0
+	while i<s.len:
+		let c=s[i]
+		i+=1
+		if c==101 or c==69: break
+		if c==46 and not dot:
+			dot=true
+			continue
+		if c<48 or c>57: return -1
+		digits+=1
+		if dot: fraction+=1
+		if c==48:
+			zeros+=1
+		else:
+			if value!=0:
+				while zeros!=0:
+					if value>214748364: return -1
+					value=value*10
+					zeros-=1
+			zeros=0
+			let d=as_u32(c)-48
+			if value>(2147483647-d)/10: return -1
+			value=value*10+d
+	if digits==0: return -1
+	var exponent: i64=0
+	if s[i-1]==101 or s[i-1]==69:
+		var exp: FixedArray[u64, 1]=fixed_new()
+		if base_integer(s: s.tail(i), is_signed: true, edit dst: exp.as_mut_slice())!=0: return -1
+		exponent=as_i64(exp[0])
+	if value==0: return 0
+	if neg: return -1
+	// A slice has at most 2^32-1 digits. No decimal shift outside
+	// this wider interval can be brought back into [0,9].
+	if exponent>4294967305 or exponent< -4294967305: return -1
+	let shift=exponent+2-as_i64(fraction)+as_i64(zeros)
+	if shift<0 or shift>9: return -1
+	let count=as_u32(shift)
+	for j in 0..<count:
+		if value>214748364: return -1
+		value=value*10
+	return as_i32(value)
+

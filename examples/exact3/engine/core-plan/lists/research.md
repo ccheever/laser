@@ -12,3 +12,11 @@ scratch and caller output. The release comparison in baseline.json
 includes the K ABI boundary and Rust's ordinary allocation. RSS is a
 process high-water mark including startup. Shared-host noise and these
 different costs preclude a replacement claim. K lost this comparison.
+
+K selects options, implied cells and window arms from provider replies.
+The option default compares the quotient against each integer below the
+cap, which computes the clamped ceiling without a platform math call.
+The cell program indexes masks by dense declaration id. The arm walk
+processes seeds in reverse order to preserve nested list precedence.
+Its current edge scans can cost more than Rust's adjacency list.
+The stock census fails at line one. No expected ledger was edited.

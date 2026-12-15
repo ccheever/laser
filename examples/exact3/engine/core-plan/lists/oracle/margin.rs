@@ -26,7 +26,7 @@ fn sample(seed:&mut u64,n:usize)->usize {
 fn main(){
     let mode=std::env::args().nth(1).unwrap();
     let mut corpus=std::fs::read_to_string("inputs").unwrap().lines().map(|s|s.as_bytes().to_vec()).collect::<Vec<_>>();
-    corpus.extend([""," ","px","%","1","1p","1x","1px 2px 3px","1px 2","3PX","-0%","+1.pX",".5%","1e2PX 0%","-1px","0.1px -2px","1\x0b2px","1px\u{a0}2px","1px\t2px","\r1px\x0c2%\n","1e309px","1e-9999px","5e-324px","1.7976931348623157e308%","inf%","NaNpx","1e+px","1.00000000000000011102230246251565404236316680908203125px","1px 0px","0% 12px","%px","2p%","0.3%","1px\0"].map(|s|s.as_bytes().to_vec()));
+    corpus.extend([""," ","x","px","%","1","1p","1x","1px 2px 3px","1px 2","3PX","-0%","+1.pX",".5%","1e2PX 0%","-1px","0.1px -2px","1\x0b2px","1px\u{a0}2px","1px\t2px","\r1px\x0c2%\n","1e309px","1e-9999px","5e-324px","1.7976931348623157e308%","inf%","NaNpx","1e+px","1.00000000000000011102230246251565404236316680908203125px","1px 0px","0% 12px","%px","2p%","0.3%","1px\0"].map(|s|s.as_bytes().to_vec()));
     if mode=="rust"||mode=="k" {
         let f=if mode=="k"{laser}else{rust};
         let start=Instant::now();
