@@ -1,9 +1,9 @@
 {
-  "scope": "payload format, target, and directory checks on Unix",
+  "scope": "joined Unix payload and storage overlays, payload differential",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
-  "source_sha256": "0194e14f465a07d634ab474c6cd6bfa7a0072500186b2b21e6fab6444204e3a9",
+  "source_sha256": "ab5335225b06be0e3ff5e456cc0367788f8ced0b5520157f832d7fc9931e2cde",
   "rungs": {
     "1": {
       "commands": [
@@ -124,8 +124,8 @@
           "exit": 0
         }
       ],
-      "approved": 1904,
-      "residual": 910
+      "approved": 2418,
+      "residual": 1183
     },
     "2": {
       "commands": [
@@ -155,6 +155,10 @@
         },
         {
           "command": "$CARGO_TARGET_DIR/release/xtc-oracle host",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-oracle generated",
           "exit": 0
         },
         {
@@ -375,6 +379,62 @@
       ],
       "native_adapter": 519,
       "host_pairs": 6,
+      "generated": [
+        {
+          "kind": 0,
+          "ok": 159858,
+          "refused": 840142,
+          "seed": 8386654027801440305
+        },
+        {
+          "kind": 1,
+          "ok": 201453,
+          "refused": 798547,
+          "seed": 8386654027801440305
+        },
+        {
+          "kind": 2,
+          "ok": 366046,
+          "refused": 633954,
+          "seed": 8386654027801440305
+        },
+        {
+          "kind": 3,
+          "ok": 31662,
+          "refused": 968338,
+          "seed": 8386654027801440305
+        },
+        {
+          "kind": 5,
+          "ok": 115899,
+          "refused": 884101,
+          "seed": 8386654027801440305
+        },
+        {
+          "kind": 6,
+          "ok": 135739,
+          "refused": 864261,
+          "seed": 8386654027801440305
+        },
+        {
+          "kind": 7,
+          "ok": 31234,
+          "refused": 968766,
+          "seed": 8386654027801440305
+        },
+        {
+          "kind": 8,
+          "ok": 115333,
+          "refused": 884667,
+          "seed": 8386654027801440305
+        },
+        {
+          "kind": 9,
+          "ok": 18834,
+          "refused": 981166,
+          "seed": 8386654027801440305
+        }
+      ],
       "directories": 60,
       "binaries": 459,
       "private_tests": 1,
@@ -384,12 +444,18 @@
       "three_arm": 519,
       "wasm32": 519,
       "mutations_refused": 26,
-      "mutations_sha256": "9f50223e752caee08e8b7b484720bfd195cd417731bbd6a054a1844164f2e481",
+      "mutations_sha256": "e144f95b781139a8439aeb5eac28db8f7a4c334bbc7d50920c064eaa1e8b3dd2",
       "passed": true
     },
     "3": {
       "commands": [
         {
+          "storage_calls": 4150,
+          "storage_cases": [
+            "local::bounded_read_tests::read_app_at_enforces_enrollment_app_limit",
+            "local::bounded_read_tests::seeded_confined_reads_distinguish_absence_from_refusal",
+            "local::bounded_read_tests::seeded_separation_detects_replaced_directories"
+          ],
           "command": "cargo test --offline --locked --no-fail-fast -p exact-toolchain",
           "exit": 0,
           "passed": 96,
@@ -409,6 +475,8 @@
           "failures": []
         },
         {
+          "storage_calls": 2,
+          "storage_cases": [],
           "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
           "exit": 101,
           "passed": 166,
@@ -419,9 +487,9 @@
           "failures": [
             "test every_cli_id_is_produced_by_its_fixture ... FAILED"
           ],
-          "output": ".. ok\ntest native_command_refusals_locate_every_authored_call_once ... ok\ntest native_computed_style_refusals_skip_admitted_bindings ... ok\ntest the_reference_page_is_current ... ok\ntest the_reopen_schema_admits_scoped_text_verification ... ok\ntest verbs_and_help_bytes_are_within_their_budget ... ok\n\ntest result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.52s\n\n     Running tests/update_releases.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cd00e35a08b4b712/out/update_releases-cd00e35a08b4b712)\n\nrunning 1 test\ntest update_releases_flags_enforce_readonly_and_fail_closed_without_trust ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s\n\n     Running tests/web_author_commands.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/4e0bafdc4f6c1217/out/web_author_commands-4e0bafdc4f6c1217)\n\nrunning 4 tests\ntest documented_web_builds_parse ... ok\ntest seeded_web_build_spellings_are_refused ... ok\ntest static_web::tests::embed_history_and_element_cli_flags_validate_cleanly_1212_002 ... ok\ntest web_refusal_points_to_a_command_the_cli_parses ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests exact_cli\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-cli --test fixtures`\n",
+          "output": ".. ok\ntest native_command_refusals_locate_every_authored_call_once ... ok\ntest native_computed_style_refusals_skip_admitted_bindings ... ok\ntest the_reference_page_is_current ... ok\ntest the_reopen_schema_admits_scoped_text_verification ... ok\ntest verbs_and_help_bytes_are_within_their_budget ... ok\n\ntest result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.70s\n\n     Running tests/update_releases.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cd00e35a08b4b712/out/update_releases-cd00e35a08b4b712)\n\nrunning 1 test\ntest update_releases_flags_enforce_readonly_and_fail_closed_without_trust ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s\n\n     Running tests/web_author_commands.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/4e0bafdc4f6c1217/out/web_author_commands-4e0bafdc4f6c1217)\n\nrunning 4 tests\ntest documented_web_builds_parse ... ok\ntest seeded_web_build_spellings_are_refused ... ok\ntest static_web::tests::embed_history_and_element_cli_flags_validate_cleanly_1212_002 ... ok\ntest web_refusal_points_to_a_command_the_cli_parses ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\n   Doc-tests exact_cli\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-cli --test fixtures`\n",
           "sample": [
-            "thread 'every_cli_id_is_produced_by_its_fixture' (17762918) panicked at cli/tests/fixtures.rs:237:5:",
+            "thread 'every_cli_id_is_produced_by_its_fixture' (18326709) panicked at cli/tests/fixtures.rs:237:5:",
             "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
             "error: 1 target failed:"
           ]
@@ -433,12 +501,13 @@
   "modules": {
     "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
     "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
     "policy.lsrk": "ed01ea75f42ccc7d6d51f97e5e865194ec43ef0bc19517ca10f4726c45249c68",
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
-    "xtc.lsrk": "0194e14f465a07d634ab474c6cd6bfa7a0072500186b2b21e6fab6444204e3a9"
+    "xtc.lsrk": "ab5335225b06be0e3ff5e456cc0367788f8ced0b5520157f832d7fc9931e2cde"
   },
   "sdk": "MacOSX26.5.sdk",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -458,7 +527,35 @@
       "rotation": 2751,
       "publish": 3879
     },
+    "coverage": {
+      "0": {
+        "files": 42,
+        "lines": 23861
+      },
+      "1": {
+        "files": 0,
+        "lines": 0
+      },
+      "2": {
+        "files": 4,
+        "lines": 2106
+      },
+      "3": {
+        "files": 0,
+        "lines": 0
+      },
+      "4": {
+        "files": 0,
+        "lines": 0
+      }
+    },
+    "ledger_rows": 9,
     "sha256": "299333db09e8d2edb62b53f55186b9b521f5f64cb50e348db9208a3c60f6898c"
+  },
+  "storage": {
+    "file": "storage/evidence.json",
+    "sha256": "d6178ef37a3c9188d530da5a27021918b597b53cf8a3c72e32e94ae755aaaa37",
+    "passed": false
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "passed": false,
