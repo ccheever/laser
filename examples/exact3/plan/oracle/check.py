@@ -168,6 +168,7 @@ def fixtures():
     for name,accepted,refused in [('query',3,9),('list_maxima',5,3),('format',32,1900)]:
         counts=rows[name]['counts']
         assert counts['accepted']==accepted and counts['refused']==refused, (name,counts)
+    assert rows['launch_set']['counts']==dict(tests_with_calls=20,launch=116,readonly=8)
     evidence['fixture_harvest']=rows
 
 def main():

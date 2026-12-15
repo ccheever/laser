@@ -888,3 +888,11 @@ on successful decode and the Rust Debug error on refusal. A successful
 code check has empty output and error. An empty file means the test
 made no captured calls. The link inspection is a separate ignored test.
 The harvest gives no test-file credit until all cases run against K.
+
+The same command captures 116 launch sets and eight GraphQL predicates
+from all 20 tests in launch_set.rs. In mode 5 the input is a plan and
+the output begins with eight little-endian u32 visit counters, followed
+by Rust Debug text for the row and refusal vectors. Mode 6 carries a
+GraphQL string and a single result byte. Both modes use a zero mask.
+Inside held(), capture runs after sampling the live and peak counters.
+Seeded counter corruption and lookup substitutions stay Rust assertions.

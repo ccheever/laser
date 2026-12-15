@@ -14,7 +14,7 @@ deps = sorted({str(f.parent) for f in release.rglob('*.rlib')})
 out = Path.cwd()/'format-inputs'
 out.mkdir()
 report = {}
-for group in ('query','list_maxima','format'):
+for group in ('launch_set','query','list_maxima','format'):
     text = (root/f'plan/tests/{group}.rs').read_text()
     # The ignored binary-symbol inspection belongs to an unstripped Rust executable.
     if group=='list_maxima':
@@ -24,6 +24,16 @@ for group in ('query','list_maxima','format'):
     assert len(names)==text.count('#[test]') and names
     text = text.replace('#[test]\n','').replace('Plan::decode','capture::decode')
     text = text.replace('plan.check_code(Code {','capture::check_code(&plan, Code {')
+    if group=='launch_set':
+        # Leave function arguments to the allocation counters untouched.
+        text = text.replace('Set::derive(&','capture::launch(&')
+        text = text.replace('linear_by(Set::derive,','linear_by(capture::launch,')
+        text = text.replace('lawful(Set::derive,','lawful(capture::launch,')
+        mark = 'let [live, peak] = LIVE.with(Cell::get);'
+        assert text.count(mark)==1
+        text = text.replace(mark,mark+' capture::record_launch(plan, &set);')
+        text = text.replace('use exact_plan::launch_set::is_readonly_graphql_document as readonly;',
+                            'use capture::readonly;')
     text += '\n'+(tools/'format_inputs.rs').read_text()+'\nfn main(){\n'
     for name in names:
         text += f'capture::start("{name}"); {name}();\n'
@@ -37,7 +47,7 @@ for group in ('query','list_maxima','format'):
         cmd.extend(['--extern','sha2='+str(sorted(release.rglob('libsha2-*.rlib'))[0])])
     subprocess.run(cmd,cwd=work,check=True)
     subprocess.run(['./run'],cwd=work,check=True)
-    types = ['owned','lent','admitted','terminal','check_code']
+    types = ['owned','lent','admitted','terminal','check_code','launch','readonly']
     counts = Counter()
     digest = hashlib.sha256()
     for name in names:
@@ -52,7 +62,8 @@ for group in ('query','list_maxima','format'):
                 n=int.from_bytes(data[pos:pos+4],'little')
                 pos+=4+n
                 assert pos<=len(data)
-            counts['refused' if n else 'accepted']+=1
+            if kind<5:
+                counts['refused' if n else 'accepted']+=1
         counts['tests_with_calls']+=bool(data)
     report[group] = dict(tests=len(names),counts=counts,sha256=digest.hexdigest())
     print(group,report[group],flush=True)

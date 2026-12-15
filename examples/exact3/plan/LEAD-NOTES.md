@@ -119,3 +119,11 @@ See the root README for the record layout. All five query and both
 ordinary list tests supply calls. Thirteen format tests exercise other
 interfaces and the ignored link inspection needs an unstripped binary.
 No test file is yet claimed as replayed.
+
+### Launch inputs
+
+The same fixtures command now includes launch_set. Modes 5 and 6
+capture the 116 set derivations and eight GraphQL predicate inputs,
+with the eight visit counts and expected row and refusal data. Every
+launch test produced at least one input. Allocation measurements and
+custom lookup seeds still require dedicated K checks.

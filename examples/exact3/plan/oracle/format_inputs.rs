@@ -46,4 +46,22 @@ mod capture {
         save(4, packed, &p.encode(), &[], result.as_ref().err().map(|e| format!("{e:?}")).unwrap_or_default());
         result
     }
+    pub fn launch(p: &Plan) -> exact_plan::launch_set::LaunchSet {
+        let set = exact_plan::launch_set::LaunchSet::derive(p);
+        record_launch(p, &set);
+        set
+    }
+    pub fn record_launch(p: &Plan, set: &exact_plan::launch_set::LaunchSet) {
+        let mut output = Vec::new();
+        for n in set.visits {
+            output.extend(n.to_le_bytes());
+        }
+        output.extend(format!("{:?}", (&set.rows, &set.refused)).as_bytes());
+        save(5, 0, &p.encode(), &output, String::new());
+    }
+    pub fn readonly(s: &str) -> bool {
+        let answer = exact_plan::launch_set::is_readonly_graphql_document(s);
+        save(6, 0, s.as_bytes(), &[answer.into()], String::new());
+        answer
+    }
 }
