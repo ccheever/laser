@@ -524,3 +524,11 @@ slot and in an absent intrinsic reply. Both must contribute zero. The case
 also exercises an actual 19-unit answer. A focused run passed 19/19 private
 checks across all three arms. The original seed and both single-clause
 deletions now fail one test each with 18 passing controls.
+
+The ratio audit rejected 35 of 40 seeds. The five surviving changes
+preserve the signed, clamped quotient for every admitted input. At the
+smallest normal binary32 number both significand formulas give 2^23
+and both powers give −149. Extending the loop through power zero adds
+an exact doubling followed by a right shift after division. That cannot
+affect truncation because the numerator is nonnegative and the doubling
+fits in 56 bits. The remaining cases are detailed in the survivor ledger.

@@ -3,3 +3,8 @@ core/lib.lsrk	28	use_default!=0	false	Both branches finish the same seed. la_def
 core/lib.lsrk	28	!=	==	Both branches finish the same seed. la_default_hasher_default directly calls la_default_hasher_new.
 core/lib.lsrk	28	use_default!=0	true	Both branches finish the same seed. la_default_hasher_default directly calls la_default_hasher_new.
 core/lib.lsrk	28	0	1	Both branches finish the same seed. la_default_hasher_default directly calls la_default_hasher_new.
+core/ratio.lsrk	25	<	<=	At bits 0x800000 the normal significand is also 0x800000.
+core/ratio.lsrk	30	<	<=	At bits 0x800000 the normal exponent is 1 minus 150, also -149.
+core/ratio.lsrk	54	>	>=	At power zero the extra step either clamps at the same limit or doubles n below 2^56 then halves the quotient. floor(floor(2n/d)/2) equals floor(n/d).
+core/ratio.lsrk	55	>=	>	At equality n equals d times 2^31 with positive power. One safe doubling below 2^56 then clamps in the next iteration or the final quotient test.
+core/ratio.lsrk	60	<	<=	The zero input returned at line 38 before reaching the sign test.
