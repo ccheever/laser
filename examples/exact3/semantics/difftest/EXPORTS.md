@@ -127,3 +127,4 @@ beside each source shows exact call labels and imports.
 | `Suggestions.frames` | [property_rows](shared/property_rows.lsrk) | `DtFrame` | `dt_frame_row_` | put, find | Keep trigger counts and changed-slot sets by handler name rank. |
 | `Suggestions.values` | [property_rows](shared/property_rows.lsrk) | `DtSuggestionValues` | `dt_suggest_values_` | put, find | Update observed values, writers and transition sets for a ranked slot name. |
 | `settle::MutationClock` | [walk_rows](shared/walk_rows.lsrk) | `DtMutationClock` | `dt_clock_row_` | add, find, set | Resume the device clock at the last request count using the full counter width. |
+| `leanrun::Digest` | [semantic_rows](shared/semantic_rows.lsrk) | `DtDigest` | `dt_digest_row_` | add, find, set | Hold both digest lanes between calls to the existing digest operations. |

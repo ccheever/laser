@@ -1,4 +1,4 @@
-from "shared.lsrk" import DtKind
+from "shared.lsrk" import DtKind, DtDigest
 
 // types::Item. Keep mutation description, optional Rust failure and generated program together.
 pub record DtTypeItem:
@@ -104,6 +104,27 @@ pub fn dt_arithmetic_case_add(edit rows: Arena[DtArithmeticCase], value: DtArith
 	return id
 
 pub fn dt_arithmetic_case_set(edit rows: Arena[DtArithmeticCase], id: u32, value: DtArithmeticCase) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
+
+// leanrun::Digest. Hold both digest lanes between calls to the existing digest operations.
+pub fn dt_digest_row_find(rows: Arena[DtDigest], left: u64, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.left==left: return i
+	return 0xffffffff
+
+pub fn dt_digest_row_add(edit rows: Arena[DtDigest], value: DtDigest, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_digest_row_set(edit rows: Arena[DtDigest], id: u32, value: DtDigest) -> bool:
 	requires id<rows.len
 	rows[id]=value
 	return true

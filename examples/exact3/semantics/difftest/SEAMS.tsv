@@ -87,7 +87,7 @@ Precision.dropped	map	semantics/difftest/src/suggest.rs	514	published
 Suggestions.frames	map	semantics/difftest/src/suggest.rs	514	published
 Suggestions.values	map	semantics/difftest/src/suggest.rs	514	published
 settle::MutationClock	object	semantics/difftest/src/settle.rs,semantics/difftest/src/walk.rs	480	published
-leanrun::Digest	object	semantics/difftest/src/leanrun.rs	459	open
+leanrun::Digest	object	semantics/difftest/src/leanrun.rs	459	published
 gen::Ctx	object	semantics/difftest/src/gen/view.rs	427	open
 Oracle.signatures	storage	semantics/difftest/src/oracle.rs	394	open
 gate::record	object	semantics/difftest/src/gate.rs	389	open

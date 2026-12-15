@@ -135,6 +135,7 @@ Import `shared/strings.lsrk` for `leanrun.rs`, `arith.rs`, `types.rs`. Use push 
 * For `types.rs`, replace `types::Role` with `DtTypeRole` via `shared/semantic_rows.lsrk`. Use `dt_type_role_` with add, find, set. Preserve Plain, Cond and HostArg contexts for the visitor.
 * For `types.rs`, replace `types::walk_expr.visitor` with `DtVisitSite` via `shared/visitors.lsrk`. Use `dt_visit_site_` with step. Count eligible nodes first, then stop on the selected node without consuming later sites.
 * For `arith.rs`, replace `arith::Case` with `DtArithmeticCase` via `shared/semantic_rows.lsrk`. Use `dt_arithmetic_case_` with add, find, set. Retain both operands bit for bit with natural, decimal and date parameters.
+* For `leanrun.rs`, replace `leanrun::Digest` with `DtDigest` via `shared/semantic_rows.lsrk`. Use `dt_digest_row_` with add, find, set. Hold both digest lanes between calls to the existing digest operations.
 
 ### compare
 
