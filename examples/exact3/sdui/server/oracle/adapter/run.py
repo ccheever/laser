@@ -1,5 +1,5 @@
 from pathlib import Path
-import os,sys,subprocess,shutil
+import os,sys,subprocess,shutil,re,json,collections
 base=Path(__file__).resolve().parent
 reference=Path(os.environ["RUST_TREE"]).resolve()
 abi=Path(sys.argv[1]).resolve()
@@ -40,15 +40,17 @@ shutil.copyfile(base/"math.rs",src/"math.rs")
 from lines import lines
 (src/"jsonl.rs").write_text(lines(ref("jsonl"))+(base/"jsonl.rs").read_text())
 from push import push
-(src/"push.rs").write_text(push(ref("push")))
+(src/"push.rs").write_text(push(ref("push"))+(base/"channel.rs").read_text())
 raw=ref("template")
 definition=raw[raw.index("/// Sealed, fingerprinted"):raw.index("impl CompiledScreen")]
 (src/"template.rs").write_text(raw[:raw.index("    /// Lower the nested tree")]+ "}\n"+definition+
     "".join((base/(file+".rs")).read_text() for file in ("template","constants","tree","lower")))
+raw=ref("contract_screen")
+(src/"contract_screen.rs").write_text(raw[:raw.index("/// Lower a compiled")]+(base/"plan.rs").read_text()+(base/"contract_screen.rs").read_text())
 raw=ref("demo")
-(src/"demo.rs").write_text(raw[:raw.index("/// Build the exact")]+(base/"demo.rs").read_text()+raw[raw.index("/// Build the raw"):raw.index("/// Self-contained interactive")])
+(src/"demo.rs").write_text(raw[:raw.index("/// Capability manifest")]+(base/"demo_screen.rs").read_text()+(base/"demo.rs").read_text()+raw[raw.index("/// Encode a Sandboxed"):raw.index("/// Self-contained interactive")])
 sdk=(src/"sdk.rs").read_text()
-sdk=sdk[:sdk.index("    /// Deterministic 64-bit capability")]+ "}\n" + sdk[sdk.index("fn plan_type_name"):sdk.index("fn is_ts_ident")]+sdk[sdk.index("pub fn validate_first_party_url"):]
+sdk=sdk[:sdk.index("impl EnvelopeManifest")]+(base/"caps.rs").read_text()+(base/"from_plan.rs").read_text()+sdk[sdk.index("pub fn validate_first_party_url"):]
 sdk+=(base/"pack.rs").read_text()+(base/"manifest.rs").read_text()
 for name in ("init","slot_delta"):
     a=sdk.index("    pub fn try_encode_"+name)
@@ -58,7 +60,29 @@ for name in ("init","slot_delta"):
 os.environ["RUSTUP_TOOLCHAIN"]=subprocess.check_output(["rustup","show","active-toolchain"],text=True).split()[0]
 lib=Path(os.environ["CARGO_TARGET_DIR"])/"debug/deps/libss_bindings.rlib"
 lib.parent.mkdir(parents=True,exist_ok=True)
-subprocess.run(["rustc","--edition=2021","--crate-name","ss_bindings","--crate-type","rlib",abi/"server.rs","-Lnative="+str(abi),"-lstatic=ss","-o",lib],check=True)
+# Observe entries to the generated ABI in each named libtest thread.
+trace=abi/"calls"
+trace.write_text("")
+os.environ["SS_CALL_TRACE"]=str(trace)
+code=(abi/"server.rs").read_text()
+code=re.sub(r'(?m)^pub fn (ss_\w+)\(.*\{\s*$',lambda m:m[0]+f'\nss_log_call("{m[1]}");',code)
+code=code.replace("pub mod ffi {", """pub mod ffi {
+fn ss_log_call(f:&str) {
+    use std::io::Write;
+    if let (Some(name),Some(path))=(std::thread::current().name(),std::env::var_os("SS_CALL_TRACE")){
+        let line=format!("{name} {f}\\n");
+        std::fs::OpenOptions::new().append(true).open(path).unwrap().write_all(line.as_bytes()).unwrap();
+    }
+}
+""",1)
+(abi/"observed.rs").write_text(code)
+subprocess.run(["rustc","--edition=2021","--crate-name","ss_bindings","--crate-type","rlib",abi/"observed.rs","-Lnative="+str(abi),"-lstatic=ss","-o",lib],check=True)
 os.environ["RUSTDOCFLAGS"]="--extern ss_bindings="+str(lib)+" -Ldependency="+str(lib.parent)
 os.environ.update(SS_BINDINGS=str(lib),RUSTC_WORKSPACE_WRAPPER=str(base/"rustc.py"))
 subprocess.run(["cargo","test","--offline","--locked","-p","exact-sdui-server","--no-fail-fast"],cwd=copy,check=True)
+
+calls=collections.defaultdict(collections.Counter)
+for line in trace.read_text().splitlines():
+    test,function=line.split()
+    calls[test][function]+=1
+(abi/"calls.json").write_text(json.dumps(calls,sort_keys=True))

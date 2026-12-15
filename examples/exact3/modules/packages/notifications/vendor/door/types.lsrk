@@ -87,3 +87,6 @@ fn door_field(v: DoorRow, col: u64) -> u64:
 fn door_input(t: u32, x: Slice[u64]) -> DoorRow:
 	facets no_gc
 	return DoorRow(t:,a: x[0],b: x[1],c: x[2],d: x[3],e: x[4],f: x[5],g: x[6],h: x[7])
+
+record DoorChar:
+	n: u32

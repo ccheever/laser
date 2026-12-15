@@ -1,9 +1,42 @@
 extern crate alloc;
 use exact_core::CoreFault;
-#[path = "workspace/engine/core/src/window2d.rs"]
+#[path = "window_probe.rs"]
 mod view;
 
 fn main() {
+    // ID exhaustion can leave sparse coordinates including key zero.
+    let mut broken = view::Window2D::new(4, 4, 0, 0).unwrap();
+    broken.seed_counters(u64::MAX - 2, 1);
+    assert_eq!(
+        broken.scroll_step(0..3, 0..3).unwrap_err(),
+        CoreFault::ResourceExhausted
+    );
+    let mut sparse = broken.clone();
+    assert_eq!(sparse.version(), 1);
+    assert_eq!(sparse.realized_count(), 2);
+    assert_eq!(sparse.visible_cols(), 0..0);
+    for col in 0..3 {
+        let got = sparse
+            .cell_id(view::CellCoord { row: 0, col })
+            .map(|id| id.0);
+        assert_eq!(
+            got,
+            [Some(u64::MAX - 2), Some(u64::MAX - 1), None][col as usize]
+        );
+    }
+    let shrink = sparse.scroll_step(0..1, 0..1).unwrap();
+    assert_eq!(shrink.left.len(), 1);
+    assert_eq!(shrink.left[0].1 .0, u64::MAX - 1);
+    assert_eq!(broken.realized_count(), 2);
+    sparse.seed_counters(u64::MAX, u64::MAX);
+    assert_eq!(
+        sparse.scroll_step(0..0, 0..0).unwrap_err(),
+        CoreFault::ResourceExhausted
+    );
+    assert_eq!(sparse.visible_rows(), 0..0);
+    assert_eq!(sparse.realized_count(), 0);
+    assert_eq!(sparse.clone().version(), u64::MAX);
+
     let mut native = exact_core::window2d::Window2D::new(4, 4, 1, 1).unwrap();
     let mut bridge = view::Window2D::new(4, 4, 1, 1).unwrap();
     for end in [0, 2, 0, 3] {

@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from build import packed_queue
+from publication import packed_queue
 
 
 def packed(d,run,laser,verify,replay):

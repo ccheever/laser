@@ -1,13 +1,13 @@
 include!(concat!(env!("K_ABI"), "/style.rs"));
 include!(concat!(
-    env!("LANE_ROOT"),
-    "/laser/examples/exact3/engine/wire/oracle/measure.rs"
+    env!("EXACT3_DIR"),
+    "/engine/wire/oracle/measure.rs"
 ));
 #[allow(dead_code)]
 mod reference {
     include!(concat!(
-        env!("LANE_ROOT"),
-        "/laser/examples/exact3/engine/style/api/oracle/vectors.rs"
+        env!("EXACT3_DIR"),
+        "/engine/style/api/oracle/vectors.rs"
     ));
     pub fn expected(root: u32, s: &str) -> Option<String> {
         rust(root, s)

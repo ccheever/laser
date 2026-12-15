@@ -259,3 +259,105 @@ CARGO_TARGET_DIR to preserve the writers' files. The combined build
 assembles their production files in GROUPS.tsv order and rejects
 duplicates and unbound style calls. Each group retains its own evidence
 and coverage. No other writer had landed at a4758abd.
+
+## Schema generator
+
+[observed] The first storage port takes the original typed rows in
+declaration order. The build adapter serializes field and codec names,
+lengths and flags. K selects the validation rules, derives identifiers
+and storage paths, orders guards, chooses ending versus ordinary
+animation validation, emits the Rust method and formats errors. It
+returns the required length on capacity refusal. The generated Rust
+still executes the validation at runtime in the overlay. This claim
+is limited to the generator in build/validate.rs.
+
+[observed] The stock generator produced 51 cases, covering an empty
+schema, all 256 pinned rows in sets of eight, sixteen combinations
+of flags, and two unknown codecs. The latter exercise both short and
+long UTF-8 diagnostic messages. Initial in-process capture exited 134
+with `schema: unknown codec \`garbage\`` because the release profile
+uses panic abort. The final harness captures the actual panic payload
+in a subprocess and requires the designated panic hook exit code.
+A staging experiment also exposed `UnboundLocalError: local variable
+'provider' referenced before assignment`. The imported helper now has
+a separate name. The first suite run then reported both
+
+```text
+error[E0425]: cannot find type `Schema` in this scope
+error[E0601]: `main` function not found in crate `schema_input`
+error: could not compile `exact-kernel-style` (example "schema_input") due to 2 previous errors
+```
+
+Cargo treated a shared include as a standalone executable. Give the
+scratch file the .inc extension and use it in the generator example.
+All unmodified test cases remain enabled.
+
+[observed] The first integrated generator changed style/build.rs,
+which exact-schema includes in the schema digest. The unchanged wire
+snapshot correctly rejected the overlay.
+
+```text
+wire::codec::tests::wire_codec_bytes_and_schema_digest_move_as_one_snapshot
+panicked at kernel/style/src/wire/codec.rs:746:9:
+assertion `left == right` failed
+  left: 14094615511497106746
+ right: 6041662791703958465
+test result: FAILED. 146 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out
+```
+
+The full log is in scratch/validate-full2.log in the lead lane.
+The revised scratch manifest runs k_build.rs and k_build/ instead.
+The production build.rs and build/codec.rs remain inputs to the
+unmodified schema hash. No expected bytes or digest were changed.
+The build driver calls K during generation. A separate example calls
+the same K adapter over all test rows and failure cases.
+
+[observed] A first output locator assumed the older Cargo layout.
+It failed with `ValueError: max() arg is an empty sequence` in a
+fresh target. The check now takes the active OUT_DIR directly from
+Cargo's build-script-executed message for exact-kernel-style.
+
+[observed] The first retry restored the original source bytes and
+their old mtimes. Cargo reused the old exact-schema output. The same
+assertion failed again with the same values. In the disposable tree,
+refresh the timestamp of kernel/schema/build.rs at staging time to
+make Cargo recompute the digest. It now emits 0x53d84c4c883593c1.
+
+[observed] The successful integration retry resumed after the 70
+mutation checks and Wasm run with the same K artifact. Both suites
+passed (153 and 30). All 51 generator cases and the original 1,324
+cases matched. The two complete generated files matched byte for
+byte, 211,712 bytes with SHA-256 beginning 9242c309f80051a0.
+
+## Codec selection and shared row generators
+
+[observed] At the second scheduled merge no new writer had landed.
+The combined command passed 2,345 vectors, 62 replay tests on each
+of the three native arms and Wasm, and 88 mutations. Lean approved
+523 sites and left 221 checks on each target. The native import
+probe passed and rejected its additional layout mutation. The stock
+and integrated suites passed 153 style tests and 30 exact-svg-file
+tests each. The entire generator output matched over 211,712 bytes.
+The 1,021 generator inputs include 774 codec cases, 196 row code
+cases and 51 validation cases. Rust still derives the typed Schema
+from JSON, supplies defaults and emits the remaining declarations.
+K chooses codec expressions, grid dispatch, storage paths, copy
+and inherited-color clauses. Only the validation generator has
+full-file credit in this group at this checkpoint.
+
+## Typed defaults
+
+[observed] All 302 new cases matched, including all 256 pinned rows,
+30 captured Rust panics and 16 boundary values and role names. The
+private input ABI borrows already-decoded JSON values. K chooses the
+branch, checks bounds, formats the number, escapes Debug strings,
+selects the color role, rejects invalid defaults and reports the
+required size. oracle/debug_data.rs enumerates char::escape_debug
+intervals for non-ASCII characters. They are committed as K constants
+so the library needs no Rust source. ASCII escapes are handled in K.
+
+[observed] The combined run passed 2,647 vectors, 82 tests per arm
+and in Wasm, 106 seeded changes, 153 style and 30 dependent tests.
+The generated file again matched in full. Lean approved 671 and
+retained 241 on native. The codec path header remains in the Rust
+driver. All codec methods now call K.
