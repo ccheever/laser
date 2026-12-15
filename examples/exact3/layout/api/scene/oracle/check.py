@@ -1,5 +1,6 @@
 """Join the agreed owners and check the scene library against the pinned API."""
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import hashlib
 import json
@@ -90,6 +91,14 @@ def check(e):
     tests += Path("oracle/private.lsrk").read_text() + replay.root_tests(roots)
     test = out / "replay.lsrk"
     test.write_text(tests)
+    # The Rust overlay and the K replays consume the same immutable
+    # native library and use distinct scratch paths.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        suites = pool.submit(integrate, out, bindings)
+        confirm(e, test, tests, raw, vectors, roots, wasm, counts, suites)
+
+
+def confirm(e, test, tests, raw, vectors, roots, wasm, counts, suites):
     result = json.loads(run(LASER, "test", test, "--json", capture=True))
     print(result)
     assert result["ok"] and not result["failed"] and result["passed"] == tests.count("pub fn test_la_")
@@ -108,7 +117,7 @@ def check(e):
         "clang --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -ffp-contract=off -std=c11 -O3 -c scene.c -o wasm/scene.o",
         "llvm-ar rcs wasm/libscene.a wasm/scene.o",
         "repeat binding build for wasm32-unknown-unknown using wasm/libscene.a"],
-        suites=integrate(out, bindings))
+        suites=suites.result())
 
 
 evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",

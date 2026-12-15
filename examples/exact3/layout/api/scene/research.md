@@ -68,9 +68,11 @@ neither diff throughput nor allocations in the arena.
   abort library. Observation now uses an ordinary release binary. The
   adapter initializes inactive StaticPositionRect fields explicitly after
   E0277 reported that Default was unavailable.
-* The native import experiment could share some scalar records, but could
-  not import a function taking even a node key. Wasm requires standalone
-  input. Both targets therefore keep the same ordered join.
+* At dc92ac9b the import probe could share an integer record but could
+  not import a function taking a node key. Wasm required standalone input.
+  At 2f0700f0 the same three files passed all three arms and built a
+  912-byte release Wasm module. The lead's frozen shared declarations
+  remain private, and PLAN.md still requires a single ordered join.
 
 ## Differential method
 
@@ -94,14 +96,15 @@ collisions and allocation failure remains finite.
 The combined manifest at e1c90be60 failed separately with
 `ValueError: base_compare defined in tree/vendor/base/002/text.lsrk and text/vendor/base/text.lsrk`.
 The lead removed the duplicate from tree. The unchanged combined command
-passed on both targets at 57ddbe47c, with one base provider. All 103
-inputs resolved 2,394 distinct symbols. Lean approved 6,485 of 11,341
-sites per target. The 721,562-byte Wasm module had 1,590 exports and
+passed on both targets at 57ddbe47c, with one base provider. After the
+next merge at b93d788da and the compiler update to 2f0700f0, all 106
+sources resolved 2,449 distinct symbols. Lean approved 6,668 of 11,637
+sites per target. The 737,822-byte Wasm module had 1,642 exports and
 zero imports.
 
 ## Supplemental fault scans
 
-The kmutate runs used seed 1 and 40 sites per production file. The focused
+The kmutate runs on compiler 378c10b8 used seed 1 and 40 sites per production file. The focused
 runner retains each selected test and its transitive callees. It reads
 the committed Rust answers and requires agreement on all three builds.
 The first scans found weak checks of content collisions, repeated children,
