@@ -1,0 +1,102 @@
+fn lci_check_job(kind: u32, width: i32, advance: u32, steps: Slice[u8]) -> bool:
+	facets fuel
+	var s: FixedArray[u32, 7]=fixed_new()
+	if not lc_inline_job_start(kind:, width:, advance:, edit state: s.as_mut_slice()): return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=32 or s[3]!=1-kind: return false
+	if kind==0 and s[4]!=as_u32(width*64): return false
+	if kind==1 and s[4]!=200: return false
+	if s[5]!=advance or s[6]!=kind: return false
+	var action: u32=1
+	var at: u32=0
+	while at<steps.len:
+		if action!=1: return false
+		let event=as_u32(steps[at])
+		let count=as_u32(steps[at+1])
+		action=lc_inline_job_poll(event:, count:, edit state: s.as_mut_slice())
+		if event==1 and action!=1: return false
+		if event==2:
+			for i in 0..<count:
+				if action!=2 or s[1]!=count-i: return false
+				if lc_inline_job_poll(event: 1, count: 0, edit state: s.as_mut_slice())!=0: return false
+				action=lc_inline_job_poll(event: 5, count: 0, edit state: s.as_mut_slice())
+			if action!=1 or s[1]!=0: return false
+		if event==3 and action!=3: return false
+		if event==4 and action!=4+kind: return false
+		at+=2
+	if action<3: return false
+	return lc_inline_job_poll(event: 1, count: 0, edit state: s.as_mut_slice())==0
+
+fn lci_check_omit(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		let found=lc_controls_seeds_omitting(unpublished: as_u32(data[at]), lost: as_u32(data[at+1]), difference: data[at+2]!=0)
+		if found!=(data[at+3]!=0): return false
+		at+=4
+	return true
+
+fn lci_check_turn(family, name, edge, differing, expected: Slice[u8]) -> bool:
+	facets fuel
+	var row: FixedArray[u8, 256]=fixed_new()
+	if expected.len>0:
+		if lc_controls_seeds_turned_rows(family:, name:, edge:, differing:, lost: 0, unpublished: 0, edit dst: row.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	let n=lc_controls_seeds_turned_rows(family:, name:, edge:, differing:, lost: 0, unpublished: 0, edit dst: row.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(expected.len): return false
+	return lci_same(a: row.as_slice().take(expected.len), b: expected)
+
+pub fn test_lc_lost_order() -> bool:
+	facets fuel
+	var a: FixedArray[u32, 4]=fixed_new()
+	var b: FixedArray[u32, 4]=fixed_new()
+	a[0]=1
+	a[1]=2
+	a[2]=5
+	a[3]=6
+	b[0]=0
+	b[1]=2
+	b[2]=3
+	b[3]=6
+	if lc_controls_seeds_lost(omitted: a.as_slice(), applied: a.as_slice(), readable: true)!=0: return false
+	if lc_controls_seeds_lost(omitted: a.as_slice(), applied: b.as_slice(), readable: true)!=2: return false
+	if lc_controls_seeds_lost(omitted: a.as_slice(), applied: b.as_slice(), readable: false)!=0: return false
+	if lc_controls_seeds_lost(omitted: a.as_slice(), applied: b.as_slice().take(0), readable: true)!=4: return false
+	if not lc_controls_seeds_omitting(unpublished: 0, lost: 1, difference: false): return false
+	if not lc_controls_seeds_omitting(unpublished: 1, lost: 0, difference: false): return false
+	var row: FixedArray[u8, 3]=fixed_new()
+	if lc_controls_seeds_turned_rows(family: b"f", name: b"n", edge: b"", differing: b"n\n", lost: 1, unpublished: 1, edit dst: row.as_mut_slice())!= -2: return false
+	if lc_controls_seeds_turned_rows(family: b"f", name: b"n", edge: b"", differing: b"", lost: 0, unpublished: 1, edit dst: row.as_mut_slice())!= -3: return false
+	if lc_controls_seeds_turned_rows(family: b"f", name: b"n", edge: b"", differing: b"", lost: 0, unpublished: 0, edit dst: row.as_mut_slice())!= -4: return false
+	if lc_controls_seeds_turns_exactly(rows: b""): return false
+	if not lc_controls_seeds_turns_exactly(rows: b"r\n"): return false
+	if lc_controls_seeds_turns(name: b"a", target: b"a", edge: b"x", wanted: b"x", node: 2, expected: 2)!=1: return false
+	if lc_controls_seeds_turns(name: b"a", target: b"b", edge: b"x", wanted: b"x", node: 2, expected: 2)!=0: return false
+	if lc_controls_seeds_turns(name: b"a", target: b"a", edge: b"x", wanted: b"y", node: 2, expected: 2)!=2: return false
+	return lc_controls_seeds_turns(name: b"a", target: b"a", edge: b"x", wanted: b"x", node: 1, expected: 2)==2
+
+pub fn test_lc_job_refusal() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 7]=fixed_new()
+	if lc_inline_job_start(kind: 2, width: 40, advance: 0, edit state: s.as_mut_slice()): return false
+	if lc_inline_job_start(kind: 0, width: 33554432, advance: 0, edit state: s.as_mut_slice()): return false
+	if lc_inline_job_start(kind: 0, width: -33554433, advance: 0, edit state: s.as_mut_slice()): return false
+	if lc_inline_job_start(kind: 1, width: 0, advance: 0, edit state: s.as_mut_slice().take_mut(6)): return false
+	if not lc_inline_job_start(kind: 1, width: 0, advance: 0, edit state: s.as_mut_slice()): return false
+	if lc_inline_job_poll(event: 5, count: 0, edit state: s.as_mut_slice())!=0: return false
+	if lc_inline_job_poll(event: 0, count: 0, edit state: s.as_mut_slice())!=0: return false
+	if lc_inline_job_poll(event: 3, count: 1, edit state: s.as_mut_slice())!=0: return false
+	if lc_inline_job_poll(event: 2, count: 0, edit state: s.as_mut_slice())!=1: return false
+	return lc_inline_job_poll(event: 4, count: 0, edit state: s.as_mut_slice())==5
+
+pub fn test_lc_run_boundaries() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 3]=fixed_new()
+	if lc_inline_run_row(data: b"", family: b"", edit row: s.as_mut_slice())!=0: return false
+	let data=b"tab\tx\r\nprefix\tf\ntab\ty"
+	if lc_inline_run_row(data:, family: b"tab", edit row: s.as_mut_slice())!=1: return false
+	if s[0]!=7 or s[1]!=0 or s[2]!=5: return false
+	if lc_inline_run_row(data:, family: b"tab", edit row: s.as_mut_slice())!=1: return false
+	if s[0]!=21 or s[1]!=16 or s[2]!=21: return false
+	if lc_inline_run_row(data:, family: b"tab", edit row: s.as_mut_slice())!=0: return false
+	if lc_inline_run_row(data:, family: b"tab", edit row: s.as_mut_slice().take_mut(2))!= -1: return false
+	s[0]=data.len+1
+	return lc_inline_run_row(data:, family: b"tab", edit row: s.as_mut_slice())== -1

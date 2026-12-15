@@ -43,7 +43,13 @@ fn la_pg_check_retirement(edit meta: Slice[u64], pool: Slice[u64], owned, expect
 @export_abi
 fn la_pages_replay(edit meta: Slice[u64], edit pool: Slice[u64], data: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if not la_pages_default(edit meta:) or data.len%40!=0: return 1
+	if not la_pages_default(edit meta:): return 1
+	return la_pages_continue(edit meta:, edit pool:, data:)
+
+@export_abi
+fn la_pages_continue(edit meta: Slice[u64], edit pool: Slice[u64], data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if data.len%40!=0: return 1
 	let n=data.len/40
 	for i in 0..<n:
 		let p=i*40

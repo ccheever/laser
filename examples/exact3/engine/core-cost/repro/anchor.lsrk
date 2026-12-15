@@ -1,0 +1,6 @@
+// The first line is from engine/cost/src/rows.contract line 17.
+// The second is the start of tests/table.rs line 763's needle.
+pub fn test_cc_table_anchor() -> bool:
+	facets fuel
+	let actual=b"      for item in list key=item.id:\n"
+	return not actual.eq_at(0,b"      for item in list key=item.id\n")

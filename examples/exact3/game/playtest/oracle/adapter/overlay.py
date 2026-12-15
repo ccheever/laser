@@ -88,7 +88,7 @@ def overlay(src):
     code=code.replace('    Cmp, FactValue','    FactValue').replace('PlaytestError, StopOn, StopReason,','PlaytestError,')
     code=code.replace('if self.looks_need_reset {','let req=pt::pt_look_request(self.looks_need_reset,self.looks_dirty).unwrap();\n        if req==1 {')
     code=code.replace('else if self.looks_dirty {','else if req==2 {')
-    code=splice(code,'        let need_facts =','        let mut facts_map','''        let mask=ObserveMask(pt::pt_channels(mask.0).unwrap());
+    code=splice(code,'        let need_facts =','        let mut facts_map','''        let mask=ObserveMask(pt::pt_probes(mask.0,self.look_provider.is_some(),self.audio_probe.is_some(),self.frame_capture.is_some()).unwrap());
         let need_facts=mask.0&128!=0;''')
     code=code.replace('total_ticks_run: self.total_ticks_run','total_ticks_run: self.clock[0]')
     code=splice(code,'        let (events, dropped_events)', '        let looks =', '''        let dropped_events=self.clock[3];
@@ -206,7 +206,7 @@ def overlay(src):
         if status==1 {''')
     code=splice(code,'            total_ticks_run: self.clock[0]', '        Ok(tick)', '''        };
         assert_eq!(status,0);
-        directory.truncate(info[2] as usize);
+        directory.truncate(usize::try_from(info[2]).unwrap());
         self.directory=directory;
         let i=info[0] as usize;
         if info[1]==1 {self.checkpoints[i]=slot;}else{self.checkpoints.insert(i,slot);}''')
@@ -238,11 +238,11 @@ def overlay(src):
     code=splice(code,'        let mut events = Vec::with_capacity(pointers.len()', '        Ok(ResetInputOutcome', '''        let retired_gesture=self.active_gesture(player).map(str::to_owned);
         self.scheduled(3,player,None,&actions,&pointers,[0.;2],0,None)?;''')
     code=code.replace('        let at = self.sim.tick();\n        let pointers:', '        let pointers:')
-    code=splice(code,'        let Some(info) = crate::actionability::resolve_owner_actionability', '    /// Enqueues a deterministic linear', '''        let point=crate::gestures::target(&snap,target)?;
-        self.longpress_leased(player,view,point,hold_ticks,true,snap.view_size_px,snap.view_scale,gid.as_deref())?;
-        Ok(point)
-    }''')
-    code=code.replace('if hold_ticks == 0 || hold_ticks > self.max_step_budget {','if !pt::pt_budget(hold_ticks,self.max_step_budget).unwrap() {')
+    begin=code.index('        let gid',code.index('    pub fn click_owner_leased('))
+    end=code.index('    /// Enqueues a deterministic linear',begin)
+    code=code[:begin]+"""        self.timed(6,player,view,[0.;2],[0.;2],hold_ticks,0,true,[0;2],0.,gesture_id,Some(target),2)
+    }
+"""+code[end:]
     code=splice(code,'    pub fn set_args(', '\n}',(here/'schedule.rs').read_text()+'''
     pub fn set_args(&mut self,args:&G::Args)->Result<(),PlaytestError>{
         self.scheduled(7,Player(0),None,&[],&[],[0.;2],0,Some(data::encode(args)))
@@ -264,3 +264,14 @@ def overlay(src):
         code=code.replace('mask.contains(ObserveMask::'+ch+')','pt::pt_contains(mask.0,ObserveMask::'+ch+'.0).unwrap()')
     f.write_text(code)
     session.write_text(session.read_text().replace('AudioProbe, FactValue, FrameCapture','AudioProbe, FrameCapture'))
+    # Store only the K provider state across callbacks.
+    code=session.read_text()
+    code=splice(code,'    looks_need_reset: bool,','    #[cfg(test)]','    sync_state:u32,')
+    code=splice(code,'            looks_need_reset: true,','            #[cfg(test)]','            sync_state:pt::pt_sync(0,0).unwrap(),')
+    code=code.replace('self.looks_need_reset = true;\n        self.looks_dirty = true;',
+                      'self.sync_state=pt::pt_sync(0,0).unwrap();')
+    session.write_text(code.replace('self.looks_dirty = true;', 'self.sync_state=pt::pt_sync(self.sync_state,1).unwrap();'))
+    f=src/'session/observe.rs'
+    code=f.read_text().replace('pt::pt_look_request(self.looks_need_reset,self.looks_dirty)','pt::pt_sync(self.sync_state,2)')
+    code=code.replace('self.looks_need_reset = false;', '')
+    f.write_text(code.replace('self.looks_dirty = false;', 'self.sync_state=pt::pt_sync(self.sync_state,3).unwrap();'))

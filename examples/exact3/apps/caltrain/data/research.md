@@ -1,6 +1,6 @@
 # Single train progress
 
-The first slice uses base snapshot 002 for UTF-8 where needed. Check the Rust
+The first slice used base snapshot 002 for UTF-8 where needed. Check the Rust
 answer first, then time 10,000 calls per arm in alternating order. Pair zero
 warms the code. Record elapsed nanoseconds and joint process peak RSS on Linux.
 Storage is borrowed and the K function allocates no heap. This comparison
@@ -51,7 +51,7 @@ wire format carries the subset of plan values consumed by this app.
 Its string lengths and collection offsets must fit u32. Values the app
 cannot consume are represented by a nonmatching tag. Raw library inputs
 are internal encodings from the adapter. The stand-alone build only
-uses K and includes the unmodified snapshot 002 text helper.
+uses K and includes the unmodified snapshot 006 text helper.
 
 The pinned compiler can import integer-only records. The private writer
 has a boolean failure latch and crosses internal function boundaries.
@@ -78,16 +78,45 @@ assertion rejects the fault. The check records the individual outcomes.
 This checks the listed entry points. Other adapter branches may still
 escape. The generated inputs sample the named operations only.
 
+## Unicode audit
+
+The all-scalar comparison against the pinned Rust toolchain rejected
+snapshot 002 at U+A7DD. It emitted EA 9F 9D instead of C9 B7. The search
+path now uses unchanged base snapshot 006 and an exact-size private test
+covers this mapping. The generator compares lowercase output for every
+Unicode scalar on each run.
+
+## Archived replay
+
+I ran the check on Linux x86-64 from a git archive with Rust 1.100.1
+and Laser 2f0700f0. The standalone build passed with RUST_TREE unset.
+I did not test a macOS host. The benchmark reports peak child RSS in
+KiB, including any larger footprint before exec. It uses Python resource
+usage and normalizes the macOS byte count.
+
+The native comparison matched 1,000,000 train boards, 1,000,000 queries
+and 18,001 distances. The lowercase check matched all 1,112,064 Unicode
+scalars.
+The guard tests exercise the maximum u32 count and its successor.
+The check caught all 7 attempted early returns after the control
+reproduced the reference. A separate generated C test unit recorded
+entry into all 39 application functions. Entry counts cannot establish
+that every branch ran.
+
+For portable queries only the distance primitive in the reference
+is redirected to locked Rust libm. The new vectors check missing and
+mistyped fields, error order and coordinate limits.
+
 ## Results at the pin
 
-The three native arms and Wasm each passed 238 tests. All 12 seeded
-mutations failed parity. The adapter matched 233 reference vectors.
-The main K unit has 435 sites approved by Lean and 183 residual sites.
+The three native arms and Wasm each passed 249 tests. All 12 seeded
+mutations failed parity. The adapter matched 243 reference vectors.
+The main K unit has 455 sites approved by Lean and 195 residual sites.
 
-In pairs 1 through 9 the Rust median was 49,604 ns per batch
-and the K median was 611,608 ns. The median paired K/Rust
-ratio was 11.77, with observed range 11.25 to 104.17. The joint peak
-was 2,392 KiB. Timings include FFI and shared-machine noise. This small
+In pairs 1 through 9 the Rust median was 48,463 ns per batch
+and the K median was 573,652 ns. The median paired K/Rust
+ratio was 11.81, with observed range 10.70 to 82.49. The joint peak
+was 9,984 KiB. Timings include FFI and shared-machine noise. This small
 sample has no independent noise control or per-arm memory breakdown.
 K was slower. Shipping Rust remains in place.
 

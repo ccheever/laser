@@ -15,7 +15,7 @@ fn lc_holds(boxes: Arena[LcBox],id: u32,at: LcBreak) -> bool:
 		return false
 	return false
 
-fn lc_check_sides(boxes: Arena[LcBox], cut: LcCut, f,p: LcBox, top,bottom: i32, index: u32, later,holds: bool) -> u32:
+fn lc_check_sides(boxes: Arena[LcBox], cut: LcCut, f,p: LcBox, top,bottom: i32, index: u32, earlier,later,holds: bool) -> u32:
 	facets no_gc, fuel
 	let at=cut.stop.at
 	let flex=f.display==2
@@ -24,6 +24,9 @@ fn lc_check_sides(boxes: Arena[LcBox], cut: LcCut, f,p: LcBox, top,bottom: i32, 
 	if later and not at.forced and top>=cut.at.start and top<cut.end and bottom>cut.end and not (f.columns and f.avoid):
 		let error=lc_crossing(boxes:,cut:,f:,continues: false)
 		if error!=0: return error
+	// A negative margin can leave an earlier sibling at this cut's stop.
+	// Its crossing refusal takes precedence over skipping the old prefix.
+	if earlier: return 0
 	if not later and flex and f.direction>=2 and not lc_monolithic(f) and not lc_stacked(boxes:,f:):
 		for i in 1..<n:
 			if lc_edge_break(boxes:,id: f.first+i-1,last: true)==2 or lc_edge_break(boxes:,id: f.first+i,last: false)==2: return 118
@@ -123,8 +126,8 @@ fn lc_child(boxes: Arena[LcBox],edit pieces: Arena[LcPiece],opened: Arena[LcOpen
 	var earlier=bottom<=start and top<start and not cut.first and not visit.lifted
 	if boundary: earlier=index<after.ordinal
 	if not absolute:
-		if cut.purpose!=0 and not earlier:
-			let error=lc_check_sides(boxes:,cut:,f:,p:,top:,bottom:,index:,later:,holds:)
+		if cut.purpose!=0:
+			let error=lc_check_sides(boxes:,cut:,f:,p:,top:,bottom:,index:,earlier:,later:,holds:)
 			if error!=0: return error
 		if earlier or later: return 0
 	let continues=(at.valid and bottom>stop) or holds

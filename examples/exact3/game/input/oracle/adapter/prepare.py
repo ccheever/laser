@@ -27,8 +27,9 @@ for g,(name,group) in enumerate(zip(["GamepadButton","PointerButton","GamepadAxi
     fields=re.findall(r'(\w+) = "([^"]+)"',row)
     labels=','.join(x for x,y in fields)
     decl+=f"""
-#[derive(Clone,Copy,Debug,PartialEq,Eq,PartialOrd,Ord,Hash,exact_game_core::Data)]
+#[derive(Clone,Copy,Debug,PartialEq,Eq,PartialOrd,Ord,Hash)]
 pub enum {name} {{ {labels} }}
+input_data!({name}, {g}, {labels});
 impl {name} {{
     pub const ALL:&'static [Self]=&[{','.join('Self::'+x for x,y in fields)}];
     pub fn as_str(self)->&'static str{{NAMES[k::gi_member({g},self as u32).unwrap() as usize]}}

@@ -1,0 +1,115 @@
+fn gs_replay_idxpage(data: Slice[u8]) -> bool:
+	if gs_sparse_live(old: 65535, added: true, removed: true)!=65536: return false
+	if gs_sparse_live(old: 65534, added: true, removed: false)!=65535: return false
+	if gs_sparse_live(old: 0, added: false, removed: true)!=65537: return false
+	let n=data.len/28
+	for i in 0..<n:
+		let p=i*28
+		let path=gs_sparse_path(data.read_u32_le(p))
+		if as_u32(path>>48)!=data.read_u32_le(p+4): return false
+		if as_u32((path>>32)&65535)!=data.read_u32_le(p+8): return false
+		if as_u32((path>>16)&65535)!=data.read_u32_le(p+12): return false
+		if as_u32(path&65535)!=data.read_u32_le(p+16): return false
+		let first=gs_sparse_live(old: 0, added: true, removed: false)
+		if gs_sparse_live(old: first, added: true, removed: true)!=data.read_u32_le(p+20): return false
+		if gs_sparse_live(old: first, added: false, removed: false)!=data.read_u32_le(p+24): return false
+		if gs_sparse_live(old: first, added: false, removed: true)!=0: return false
+	return n!=0
+
+fn gs_replay_idxstage(data: Slice[u8]) -> bool:
+	if gs_staging_contract(capacity: 1, bound: 4, limit: 16)!=0: return false
+	if gs_staging_contract(capacity: 1, bound: 5, limit: 16)!=2: return false
+	if gs_staging_compact(free: 4, held: 5, limit: 16)!=1: return false
+	if gs_staging_compact(free: 5, held: 5, limit: 16)!=2: return false
+	if gs_staging_compact(free: 4, held: 6, limit: 16)!=2: return false
+	let n=data.len/20
+	for i in 0..<n:
+		let p=i*20
+		let held=data.read_u32_le(p)
+		let free=data.read_u32_le(p+4)
+		var length=held
+		var moved: u32=0
+		if gs_staging_compact(free: as_u64(free), held: as_u64(held), limit: 4294967295)==1:
+			length=held-free
+			moved=length
+		if length!=data.read_u32_le(p+8) or moved!=data.read_u32_le(p+12): return false
+		var retained=held
+		if gs_staging_contract(capacity: as_u64(held), bound: as_u64(free), limit: 4294967295)==1:
+			retained=free
+		if retained!=data.read_u32_le(p+16): return false
+	return n!=0
+
+fn gs_replay_idxdense(data: Slice[u8]) -> bool:
+	if not gs_prepared_dense(held: 0, count: 32, locating: false): return false
+	if gs_prepared_dense(held: 0, count: 31, locating: true): return false
+	if gs_prepared_dense(held: 18446744073709551615, count: 2305843009213693951, locating: false): return false
+	let n=data.len/16
+	for i in 0..<n:
+		let p=i*16
+		let held=as_u64(data.read_u32_le(p))
+		let count=as_u64(data.read_u32_le(p+4))
+		if gs_prepared_dense(held:, count:, locating: true)!=(data.read_u32_le(p+8)!=0): return false
+		var cost=count
+		if gs_prepared_dense(held:, count:, locating: false): cost+=held
+		if cost!=as_u64(data.read_u32_le(p+12)): return false
+	return n!=0
+
+fn gs_replay_idxslot(data: Slice[u8]) -> bool:
+	var a: FixedArray[u64, 1]=fixed_new()
+	if gs_index_slot(held: 7, free: 0, added: 0, limit: 7, edit answer: a.as_mut_slice().take_mut(0))!=0: return false
+	if gs_index_slot(held: 7, free: 0, added: 1, limit: 8, edit answer: a.as_mut_slice())!=2: return false
+	if gs_index_slot(held: 7, free: 0, added: 2, limit: 8, edit answer: a.as_mut_slice())!=0: return false
+	if gs_band_commit(total: 1, before: 2, after: 0, limit: 9, edit answer: a.as_mut_slice())!=1: return false
+	if gs_band_commit(total: 1, before: 0, after: 9, limit: 9, edit answer: a.as_mut_slice())!=2: return false
+	if gs_band_commit(total: 1, before: 0, after: 8, limit: 9, edit answer: a.as_mut_slice().take_mut(0))!=3: return false
+	if gs_band_commit(total: 1, before: 0, after: 8, limit: 9, edit answer: a.as_mut_slice())!=0: return false
+	if a.at(0)!=9: return false
+	let n=data.len/20
+	for i in 0..<n:
+		let p=i*20
+		let held=as_u64(data.read_u32_le(p))
+		let free=as_u64(data.read_u32_le(p+4))
+		let added=as_u64(data.read_u32_le(p+8))
+		let result=gs_index_slot(held:, free:, added:, limit: 4294967295, edit answer: a.as_mut_slice())
+		if result==0 or (result==1)!=(added<free): return false
+		if a.at(0)!=as_u64(data.read_u32_le(p+12)): return false
+		if gs_band_commit(total: held, before: free, after: 0, limit: 4294967295, edit answer: a.as_mut_slice())!=0: return false
+		if a.at(0)!=as_u64(data.read_u32_le(p+16)): return false
+	return n!=0
+
+fn gs_replay_idxmap(data: Slice[u8]) -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	if gs_prepared(edit state: s.as_mut_slice().take_mut(3), op: 1, value: 0)!=GS_NONE: return false
+	if gs_prepared(edit state: s.as_mut_slice(), op: 8, value: 0)!=GS_NONE: return false
+	let n=data.len/32
+	for i in 0..<n:
+		let p=i*32
+		let epoch=data.read_u64_le(p)
+		let next=epoch+%1
+		for j in 0..<4:
+			s[j]=0
+		if gs_prepared(edit state: s.as_mut_slice(), op: 1, value: epoch)!=1: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 3, value: 0)!=1: return false
+		if s.at(2)!=1: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 4, value: 0)!=0: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 2, value: epoch)!=0: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 1, value: epoch)!=0: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 6, value: 2)!=0: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 6, value: 1)!=0 or s.at(3)!=2: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 5, value: next)!=0: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 3, value: 0)!=0: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 0, value: epoch)*2!=data.read_u32_le(p+8): return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 0, value: next)!=data.read_u32_le(p+12): return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 5, value: epoch)!=1: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 3, value: 0)!=1 or data.read_u32_le(p+16)!=2: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 4, value: 0)!=0: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 2, value: next)!=0: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 1, value: epoch)!=1: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 3, value: 0)!=data.read_u32_le(p+20): return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 4, value: 0)!=0: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 2, value: epoch)!=0: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 6, value: 3)!=0: return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 5, value: epoch)*3!=data.read_u32_le(p+24): return false
+		if s.at(3)!=as_u64(data.read_u32_le(p+28)): return false
+		if gs_prepared(edit state: s.as_mut_slice(), op: 7, value: 0)!=0 or s.at(2)!=1: return false
+	return n!=0

@@ -22,6 +22,8 @@ impl Seed {
 }
 
 fn main() {
+    assert_eq!(admission::count32(u32::MAX as usize).unwrap(), u32::MAX);
+    assert_eq!(admission::count32(u32::MAX as usize + 1).unwrap_err().kind(), std::io::ErrorKind::InvalidInput);
     let mut random = Seed(0xbf15_0ebe_dcda_7131);
     let mut counts = [0usize; 9];
     let mut accepted = [0usize; 7];

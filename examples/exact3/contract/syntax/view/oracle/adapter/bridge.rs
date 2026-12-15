@@ -94,8 +94,57 @@ fn event(k: u32) -> SyntaxKind {
         _ => panic!("unexpected event {k}"),
     }
 }
+fn view_index(n: usize) -> u32 {
+    u32::try_from(n).expect("view document index exceeds u32")
+}
+fn refused(status: u32, span: Span) -> SyntaxError {
+    SyntaxError {
+        id: "syntax-view-capacity",
+        span,
+        message: format!("K view loan refused ({status})"),
+    }
+}
+fn capacity(
+    tokens: usize,
+    text: usize,
+    keys: usize,
+    names: usize,
+    context: usize,
+    span: Span,
+) -> R<usize> {
+    #[cfg(cs_view_audit)]
+    if skip_view(34) {
+        return Ok(0);
+    }
+    let r = view_ffi::cs_view_capacity(
+        tokens as u64,
+        text as u64,
+        keys as u64,
+        names as u64,
+        context as u64,
+    )
+    .unwrap();
+    #[cfg(cs_view_audit)]
+    hit_view(34);
+    if r.status != 0 {
+        return Err(refused(r.status, span));
+    }
+    Ok(r.value as usize)
+}
 impl Loan {
-    fn new(p: &Parser<'_>) -> Box<Self> {
+    fn new(p: &Parser<'_>) -> R<Box<Self>> {
+        if p.view_tokens.get().is_none() {
+            let bytes = p
+                .tokens
+                .iter()
+                .map(|t| match &t.kind {
+                    TokenKind::Ident(s) | TokenKind::Str(s) | TokenKind::Template(s) => s.len(),
+                    TokenKind::Punct(s) => s.len(),
+                    _ => 0,
+                })
+                .sum();
+            capacity(p.tokens.len(), bytes, 0, 0, 0, p.tokens[0].span)?;
+        }
         let (tokens, text) = p
             .view_tokens
             .get_or_init(|| {
@@ -103,7 +152,7 @@ impl Loan {
                 let mut text = Vec::new();
                 for t in &p.tokens {
                     let at = t.span;
-                    let start = text.len() as u32;
+                    let start = view_index(text.len());
                     let mut bits = 0;
                     let mut unit = NONE;
                     match &t.kind {
@@ -114,10 +163,12 @@ impl Loan {
                         TokenKind::Number(n) => bits = n.to_bits(),
                         TokenKind::Unit(n, u) => {
                             bits = n.to_bits();
-                            unit = crate::grammar_table::KNOWN_UNITS
-                                .iter()
-                                .position(|v| v == u)
-                                .unwrap() as u32;
+                            unit = view_index(
+                                crate::grammar_table::KNOWN_UNITS
+                                    .iter()
+                                    .position(|v| v == u)
+                                    .unwrap(),
+                            );
                         }
                         _ => {}
                     }
@@ -129,7 +180,7 @@ impl Loan {
                         at.source_id,
                         t.raw_idx.unwrap_or(NONE),
                         start,
-                        text.len() as u32,
+                        view_index(text.len()),
                         bits as u32,
                         (bits >> 32) as u32,
                         unit,
@@ -139,10 +190,9 @@ impl Loan {
             })
             .clone();
         let len = p.tokens.len();
-        let size = 2048 + text.len() * 4;
         let mut f = [0; 32];
         f[10] = NONE;
-        Box::new(Self {
+        Ok(Box::new(Self {
             tokens,
             text,
             f,
@@ -150,13 +200,14 @@ impl Loan {
             keys: vec![],
             names: vec![],
             context: String::new(),
-            dst: vec![0; size],
+            dst: vec![],
             events: vec![0; (len + 8) * 4],
-        })
+        }))
     }
     fn key(&mut self, s: &str) {
         self.names.extend(s.as_bytes());
-        self.keys.push(self.names.len() as u32);
+        self.keys
+            .push(u32::try_from(self.names.len()).unwrap_or(NONE));
     }
     fn attrs(&mut self, attrs: &[Attr]) {
         self.keys.clear();
@@ -170,15 +221,24 @@ impl Loan {
         self.f[8] = s.line;
         self.f[9] = s.col;
     }
-    fn step(&mut self, p: &mut Parser<'_>, op: u32) -> (u32, u32) {
+    fn step(&mut self, p: &mut Parser<'_>, op: u32) -> R<(u32, u32)> {
+        #[cfg(cs_view_audit)]
+        if skip_view(op) {
+            return Err(refused(0, p.tokens[p.pos].span));
+        }
+        let size = capacity(
+            p.tokens.len(),
+            self.text.len(),
+            self.keys.len(),
+            self.names.len(),
+            self.context.len(),
+            p.tokens[p.pos].span,
+        )?;
         self.f[6] = if p.cst.is_some() { 0 } else { NONE };
-        self.dst.resize(
-            2048 + 4 * (self.text.len() + self.names.len() + self.context.len()),
-            0,
-        );
+        self.dst.resize(size, 0);
         let trace = Trace::begin(
             op,
-            p.pos as u32,
+            view_index(p.pos),
             &self.tokens,
             &self.text,
             &self.f,
@@ -201,6 +261,11 @@ impl Loan {
             &mut self.events,
         )
         .unwrap();
+        #[cfg(cs_view_audit)]
+        hit_view(op);
+        if r.status != 0 && r.status < 100 {
+            return Err(refused(r.status, p.tokens[p.pos].span));
+        }
         if let Some(t) = trace {
             t.finish(
                 r.status,
@@ -222,12 +287,7 @@ impl Loan {
                 .names
                 .insert(self.span(p, self.f[1]), self.span(p, self.f[10]));
         }
-        assert!(
-            r.status == 0 || r.status >= 100,
-            "K loan refused {}",
-            r.status
-        );
-        (r.status, r.value)
+        Ok((r.status, r.value))
     }
     fn span(&self, p: &Parser<'_>, id: u32) -> Span {
         p.tokens[id as usize].span
@@ -266,18 +326,28 @@ impl Loan {
 }
 impl Parser<'_> {
     pub(super) fn record_extent(&mut self, span: Span) {
-        let tokens = self
-            .view_tokens
-            .get()
-            .map_or_else(|| Loan::new(self).tokens, |v| v.0.clone());
-        let id = view_ffi::cs_view_end(&tokens, self.pos as u32).unwrap();
+        #[cfg(cs_view_audit)]
+        if skip_view(31) {
+            return;
+        }
+        let tokens = self.view_tokens.get().map_or_else(
+            || {
+                Loan::new(self)
+                    .expect("extent document exceeds view ABI")
+                    .tokens
+            },
+            |v| v.0.clone(),
+        );
+        let id = view_ffi::cs_view_end(&tokens, view_index(self.pos)).unwrap();
+        #[cfg(cs_view_audit)]
+        hit_view(31);
         self.names
             .extents
             .insert(span, self.tokens.get(id as usize).map_or(span, |t| t.span));
     }
     pub(super) fn parts_section(&mut self) -> R<Vec<PartDecl>> {
-        let mut l = Loan::new(self);
-        let (s, k) = l.step(self, 1);
+        let mut l = Loan::new(self)?;
+        let (s, k) = l.step(self, 1)?;
         if s != 0 {
             return Err(l.error(self, s, k, &[], None));
         }
@@ -294,13 +364,13 @@ impl Parser<'_> {
             .collect())
     }
     pub(super) fn theme(&mut self, file: &mut File) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         if let Some(t) = &file.theme {
             l.previous(t.span)
         }
         let mut values = Vec::new();
         loop {
-            let (s, k) = l.step(self, 2);
+            let (s, k) = l.step(self, 2)?;
             match s {
                 101 => {
                     let e = self.expr()?;
@@ -330,21 +400,21 @@ impl Parser<'_> {
         }
     }
     pub(super) fn color_profile(&mut self, file: &mut File) -> R<()> {
-        let mut l = Loan::new(self);
-        let (s, k) = l.step(self, 3);
+        let mut l = Loan::new(self)?;
+        let (s, k) = l.step(self, 3)?;
         if s != 102 {
             return Err(l.error(self, s, k, &[], None));
         }
         l.context = l.output();
         let attrs = self.literal_line(&l.context)?;
         l.attrs(&attrs);
-        l.f[7] = file.color_profiles.len() as u32;
+        l.f[7] = view_index(file.color_profiles.len());
         for (i, c) in file.color_profiles.iter().enumerate() {
             l.key(&c.name);
             l.rows[2 * i] = c.span.line;
             l.rows[2 * i + 1] = c.span.col;
         }
-        let (s, k) = l.step(self, 3);
+        let (s, k) = l.step(self, 3)?;
         if s != 0 {
             return Err(l.error(self, s, k, &attrs, None));
         }
@@ -362,11 +432,11 @@ impl Parser<'_> {
         self.style_loan(5)
     }
     fn style_loan(&mut self, op: u32) -> R<StyleDecl> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut attrs = vec![];
         loop {
             l.attrs(&attrs);
-            let (s, k) = l.step(self, op);
+            let (s, k) = l.step(self, op)?;
             match s {
                 0 => {
                     return Ok(StyleDecl {
@@ -392,10 +462,10 @@ impl Parser<'_> {
         }
     }
     pub(super) fn keyframes_decl(&mut self) -> R<KeyframesDecl> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut values = vec![];
         let count = loop {
-            let (s, k) = l.step(self, 6);
+            let (s, k) = l.step(self, 6)?;
             match s {
                 0 => break k,
                 103 => {
@@ -456,13 +526,20 @@ impl Parser<'_> {
         let mut text = Vec::new();
         for (a, t) in ts.chunks_exact_mut(11).zip(self.tokens[self.pos..].iter()) {
             a[0] = kind(&t.kind);
-            a[6] = text.len() as u32;
+            a[6] = view_index(text.len());
             if let TokenKind::Punct(s) = t.kind {
                 text.extend(s.as_bytes())
             }
-            a[7] = text.len() as u32;
+            a[7] = view_index(text.len());
         }
-        view_ffi::cs_view_probe(op, &ts, &text).unwrap()
+        #[cfg(cs_view_audit)]
+        if skip_view(op + 25) {
+            return false;
+        }
+        let answer = view_ffi::cs_view_probe(op, &ts, &text).unwrap();
+        #[cfg(cs_view_audit)]
+        hit_view(op + 25);
+        answer
     }
     pub(super) fn part(&mut self, owner: &str, literal: bool, attrs: &mut Vec<Attr>) -> R<()> {
         self.nested_loan(7, owner, literal, attrs)
@@ -476,7 +553,7 @@ impl Parser<'_> {
         self.nested_loan(8, owner, literal, attrs)
     }
     fn nested_loan(&mut self, op: u32, owner: &str, literal: bool, attrs: &mut Vec<Attr>) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         l.f[7] = literal as u32;
         l.context = owner.into();
         let mut declared = vec![];
@@ -487,7 +564,7 @@ impl Parser<'_> {
                 let a: &Attr = a;
                 l.key(&a.name)
             }
-            let (s, k) = l.step(self, op);
+            let (s, k) = l.step(self, op)?;
             match s {
                 0 => return Ok(()),
                 102 | 104 => {

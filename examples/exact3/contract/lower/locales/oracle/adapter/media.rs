@@ -127,7 +127,7 @@ impl Lowerer<'_> {
             };
             let (code, _) = self.typed_code(&value, scope, locals)?;
             bindings.push(crate::prop_row(
-                PropId::from_wire(pair[0] as u16).unwrap(),
+                PropId::from_wire(u16::try_from(pair[0]).expect("invalid prop ID")).unwrap(),
                 code,
                 a.written,
             ));

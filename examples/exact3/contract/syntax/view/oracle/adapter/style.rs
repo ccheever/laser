@@ -1,10 +1,10 @@
 impl Parser<'_> {
     pub(super) fn parse_style_vnext(&mut self, file: &mut File) -> R<()> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         let mut types = vec![];
         let (mut attrs, mut reduced_motion) = (vec![], vec![]);
         loop {
-            let (s, k) = l.step(self, 28);
+            let (s, k) = l.step(self, 28)?;
             match s {
                 108 => types.push(self.type_expr()?),
                 130 => {
@@ -33,12 +33,12 @@ impl Parser<'_> {
         owner: &str,
         allow_expr: bool,
     ) -> R<(Vec<Attr>, Vec<Attr>)> {
-        let mut l = Loan::new(self);
+        let mut l = Loan::new(self)?;
         l.context = owner.into();
         l.f[7] = allow_expr as u32;
         let (mut attrs, mut reduced, mut nested) = (vec![], vec![], Vec::<Attr>::new());
         loop {
-            let (s, k) = l.step(self, 29);
+            let (s, k) = l.step(self, 29)?;
             if s == 0 {
                 return Ok((attrs, reduced));
             }

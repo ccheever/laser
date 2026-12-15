@@ -48,6 +48,13 @@ def integration(folder):
     text=(folder/'core.log').read_text()
     root=folder/'integrated/game/core'
     rows={}
+    shared='src/present/shared.rs'
+    fixture=(root/shared).read_text().split('mod tests {',1)[1]
+    names=re.findall(r'#\[test\]\s*fn (\w+)\(',fixture)
+    assert names
+    for name in names:
+        assert re.search(r'^test present::shared::tests::'+name+r' \.\.\. ok$',text,re.M)
+    assert 'gc_frames_fold_step' in seen
     for path in (Path(__file__).resolve().parents[2]/'coverage.csv').read_text().splitlines()[1:]:
         rel=path.split(',')[0].removeprefix('game/core/')
         if not rel.startswith(('src/tests/','tests/')):
@@ -61,7 +68,8 @@ def integration(folder):
             matched.extend(found)
         rows[rel]=dict(passed=matched.count('ok'),ignored=matched.count('ignored'))
     assert timings['passed']==sum(item['ignored'] for item in rows.values())
-    return dict(runtime_entries=seen, bypasses_refused=len(skipped), scope='partial runtime forwarding, not full replacement',
+    return dict(files=['game/core/'+shared], shared_tests=names,
+                runtime_entries=seen, bypasses_refused=len(skipped), scope='partial runtime forwarding, not full replacement',
                 source_sha256=hashlib.sha256(bridge().encode()).hexdigest(),
                 core=core,drift=drift,assigned=rows,release_ignored_run=timings,
                 commands=['laser build frames.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libframes.a',

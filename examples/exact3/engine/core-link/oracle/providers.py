@@ -2,6 +2,7 @@
 import re
 def provider(path):
     blocks=re.split(r'(?=^(?:pub )?(?:fn|const|record) )',path.read_text(),flags=re.M)
+    if path.name=='presentation.lsrk': names='cp_native_whole_turn'
     if path.name=='types.lsrk': return path.read_text()
     if path.name=='strings.lsrk': names='CE_BAD CE_LONG CE_SPACE CE_UNCHANGED ce_writer ce_byte ce_copy ce_put'
     if path.name=='numbers.lsrk': names='ce_uint'

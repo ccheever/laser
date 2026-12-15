@@ -85,3 +85,38 @@ pub fn cc_counter(s: Slice[u8], edit dst: Slice[u64]) -> u32:
 		dst[pos+2]=values[0]
 		pos+=3
 	return pos/3
+
+// Compile hello or Notes by path and encode only after success.
+// 1 compile, 2 encode, 0 return, EC_SHORT propagates a refusal.
+@export_abi
+pub fn cc_compile(notes: bool, step: u32, ok: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not ok or step>2: return EC_SHORT
+	if step==2: return 0
+	if step==1: return 2
+	var n: u32=0
+	if notes: n=ec_put(edit dst:, pos: 0, s: b"apps/notes/app.contract")
+	else: n=ec_put(edit dst:, pos: 0, s: b"apps/hello/app.contract")
+	if n==EC_SHORT: return EC_SHORT
+	return (n<<8)|1
+
+// Packed name ranges come from the later sample. Publish only changed
+// fields as pairs of index and signed difference in two's complement.
+@export_abi
+pub fn cc_deltas(names: Slice[u8], ends: Slice[u32], before, after: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if ends.len!=after.len: return EC_SHORT
+	var at: u32=0
+	var used: u32=0
+	for i in 0..<after.len:
+		if i>=before.len: break
+		if ends[i]<at or ends[i]>names.len: return EC_SHORT
+		let bytes=names.tail(at)
+		let change=cc_delta(name: bytes.take(ends[i]-at), before: before[i], after: after[i])
+		at=ends[i]
+		if change==0: continue
+		if dst.len-used<2: return EC_SHORT
+		dst[used]=as_u64(i)
+		dst[used+1]=as_u64(change)
+		used+=2
+	return used

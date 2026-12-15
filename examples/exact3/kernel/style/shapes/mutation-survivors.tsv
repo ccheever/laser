@@ -1,0 +1,6 @@
+file	line	change	reason
+outline.lsrk	18	d>a becomes d>=a	Only equal radii select a different operand. Either sign of zero yields the same lower step limit. Unordered comparisons still take the same branch.
+outline.lsrk	68	exponent<1 becomes exponent<=1	At exponent 1 the inverse is exactly 1 which is already the value of q.
+clip.lsrk	14	t.len>=5 becomes t.len>5	The shortest URL with a nonempty fragment has seven bytes. At length five the URL branch refuses and the basic shape branch also refuses.
+clip.lsrk	20	first<last becomes first<=last	At equality the byte at last is a trimmed whitespace byte or the closing parenthesis. Neither is a quote and the index is inside the slice.
+clip.lsrk	51	rest.len-a<2 becomes rest.len-a<=2	Two remaining bytes cannot supply a nonempty quoted path. The quote check or empty SVG segment check still refuses.

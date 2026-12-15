@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/baked.rs,382,src,partial,2,baked.lsrk,typed and clear tables from binding facts; Rust supplies parsing and mounted adapter
+engine/core-plan/src/baked.rs,382,src,complete,2,baked.lsrk,K requests style links and owns typed and dynamic tables plus mounted lookup
 engine/core-plan/src/motion.rs,105,src,complete,2,motion.lsrk,press predicates and retained animation lists
-engine/core-plan/src/paint.rs,1341,src,partial,2,paint.lsrk;rows.lsrk,K retains payloads and projects rows; Rust supplies plan walk and core publication
+engine/core-plan/src/paint.rs,1341,src,complete,2,paint.lsrk;rows.lsrk,K owns binding dispatch and retained rows plus reader and staged publication via external plan and turn links
 engine/core-plan/src/paint_field.rs,142,src,complete,2,paint_field.lsrk,40 names plus open scalar classification
 engine/core-plan/src/shadows.rs,44,src,complete,2,shadows.lsrk,retained ordered layers and reader slots

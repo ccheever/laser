@@ -1,13 +1,16 @@
 set -eu
 # The unmodified registration test runs the workspace's Bun checker.
 version=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["packageManager"].split("@")[1])' "$RUST_TREE/package.json")
-if [[ -x ${HOME:-}/.bun-$version/bin/bun ]]; then
+if [[ -n ${BUN_BIN:-} ]]; then
+    export PATH="$(dirname "$BUN_BIN"):$PATH"
+elif [[ -n ${HOME:-} && -x "$HOME/.bun-$version/bin/bun" ]]; then
     export PATH="$HOME/.bun-$version/bin:$PATH"
 fi
 bun --version > "$out/bun.log"
 python3 "$AR_DIR/oracle/adapter/overlay.py"
 export CARGO_TARGET_DIR="$out/adapter-target" CARGO_PROFILE_DEV_DEBUG=0
-export RUSTFLAGS="-Lnative=$out"
+# Cargo separates encoded flags on ASCII unit separator, preserving spaces.
+export CARGO_ENCODED_RUSTFLAGS="-Lnative=$out"
 cd integrated/game
 for package in exact-game-core exact-game-foresight; do
     cargo test --offline --locked -p "$package" > "$out/$package.log" 2>&1 || {

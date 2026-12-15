@@ -1,0 +1,20 @@
+fn convert_ticks(start:u64,end:u64,bits:u32,period:f32)->Option<u64>{
+    let input=[start,end,bits as u64,period.to_bits() as u64,0];
+    let mut out=input;
+    let answer=reference_ticks(start,end,bits,period);
+    out[4]=answer.unwrap_or_default();
+    let (ok,q)=compare!(gv_access_ticks,input,out,answer.is_some() as u32);
+    (ok==1).then_some(q[4])
+}
+#[test]
+fn counter_edges() {
+    convert_ticks(1,1,64,f32::INFINITY);
+    for bits in [0,1,32,63,64,65] {
+        for period in [0.,-0.,-1.,f32::from_bits(1),f32::INFINITY,f32::MAX,1.,0.5,1.5,2.] {
+            convert_ticks(u64::MAX,2,bits,period);
+        }
+    }
+    for n in [0,1,(1<<62)-512,1<<62,1<<63,(1<<63)+1025,u64::MAX] {
+        for f in [1.,1.5,2.,0.5,0.25] {convert_ticks(0,n,64,f);}
+    }
+}

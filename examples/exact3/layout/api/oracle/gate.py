@@ -132,6 +132,12 @@ def main(e):
     e["rung2"]["laser_test"]["map_batches"]=map_batches
     assert report["passed"]==map_batches+source.count("fn test_la_vectors_")+batches+directory["three_arm_batches"]+e["rung2"]["laser_test"]["private_tests"]
 
+    from storage.checkpoint import extend
+    e["rung2"]["directory_with_continuations"]=extend(pages.read_bytes(),directory)
+    e["rung2"]["commands"].extend([
+        "laser build checkpoint.lsrk --target=wasm32 --release --lean --force-all-checks -o checkpoint.wasm --json",
+        "node oracle/storage/checkpoint.mjs checkpoint.wasm <stock rows> <images> <width> <index> <pool>",
+        "laser test owner_<index>.lsrk --target=native64 --json"])
     core=OUT/"core.lsrk"
     probe=OUT/"layout.lsrk"
     core.write_text(join())
@@ -142,6 +148,10 @@ def main(e):
         "laser build layout.lsrk --target=native64 --release --lean --emit-abi . --static-lib liblayout.a --json",
         "laser build layout.lsrk --target=wasm32 --release --lean -o layout.wasm --json",
         "repeat both release builds with --force-all-checks"]}
+    import hashes
+    e["rung2"]["commands"].extend([
+        "rustc against stock exact_layout and the generated native library for oracle/hash.rs, then ./hash hashes.bin",
+        "node oracle/hash.mjs layout.wasm hashes.bin"])
     e["rung2"]["cross_target"]={}
     for target in ["native64","wasm32"]:
         e["rung1"][target]={p.stem:verify(p,target) for p in (core,probe)}
@@ -149,6 +159,8 @@ def main(e):
             extra=["--force-all-checks"] if force else []
             if target=="native64":
                 build(probe,target,["--emit-abi",OUT,"--static-lib",OUT/"liblayout.a",*extra])
+                if not force:
+                    e["rung2"]["hash_stream"]=hashes.native()
                 reader(OUT)
                 run(OUT/"read",wire,marks,pages,maps)
                 if force:
@@ -158,6 +170,8 @@ def main(e):
             else:
                 build(probe,target,["-o",OUT/"layout.wasm",*extra])
                 run("node","oracle/check.mjs",OUT/"layout.wasm",wire,marks,pages,maps)
+                hashes.wasm(e["rung2"]["hash_stream"])
+                e["rung2"]["hash_stream"]["wasm_forced" if force else "wasm_release"]=True
             e["rung2"]["cross_target"][target+("_forced" if force else "_release")]={"vectors":total,"marks":operations,"pages":directory["operations"],"maps":map_count}
     killed=mutations(wire)
     e["rung2"].update(mutations_rejected=len(killed),mutations=killed)

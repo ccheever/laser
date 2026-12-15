@@ -4,7 +4,10 @@
 include!(env!("STORE_TOOLS"));
 use std::hash::{DefaultHasher, Hash, Hasher};
 
+include!(env!("STORE_GROUPS"));
+
 fn main() {
+    observe_groups();
     let entity = Entity {
         index: 17,
         generation: u32::MAX,

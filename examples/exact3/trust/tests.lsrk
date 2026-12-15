@@ -33,3 +33,59 @@ pub fn test_trust_timestamp_roundtrip() -> bool:
   if trust_parse_timestamp(s: all.take(n),edit m:,edit bin:)!=0: return false
   let wrote=trust_serialize_timestamp(s: all,m: m.as_slice(),bin: bin.as_slice(),edit dst: dst.as_mut_slice())
   return wrote==payload.len and trust_equal(a: payload,x: 0,b: dst.as_slice(),y: 0,n: wrote)
+
+pub fn test_trust_parted_sha256() -> bool:
+  facets no_gc, fuel
+  let msg: Slice[u8]=b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef-tail"
+  var whole: FixedArray[u8,32]=fixed_new()
+  var part: FixedArray[u8,32]=fixed_new()
+  var st: FixedArray[u32,8]=fixed_new()
+  var bad_st: FixedArray[u32,7]=fixed_new()
+  if trust_sha256_bytes(data: msg,edit dst: whole.as_mut_slice())!=32: return false
+  if trust_sha256_part(edit state: st.as_mut_slice(),data: msg.take(63),before: 0): return false
+  if trust_sha256_part(edit state: bad_st.as_mut_slice(),data: msg.take(64),before: 0): return false
+  if trust_sha256_part(edit state: st.as_mut_slice(),data: msg.take(64),before: 63): return false
+  if not trust_sha256_part(edit state: st.as_mut_slice(),data: msg.take(64),before: 0): return false
+  var short_dst: FixedArray[u8,31]=fixed_new()
+  if trust_sha256_last(edit state: st.as_mut_slice(),data: msg.tail(64),before: 64,edit dst: short_dst.as_mut_slice())!=0: return false
+  if trust_sha256_last(edit state: st.as_mut_slice(),data: msg.tail(64),before: 64,edit dst: part.as_mut_slice())!=32: return false
+  return trust_equal(a: whole.as_slice(),x: 0,b: part.as_slice(),y: 0,n: 32)
+
+pub fn test_trust_parted_ed25519_ok() -> bool:
+  facets no_gc, fuel
+  let key: Slice[u8]=b"\xbc\x24\x75\x82\xc4\x35\x1e\x72\x67\xd9\xdc\x29\x6a\x40\x7c\x5b\x67\x17\x77\x80\xcd\x74\x29\x91\x47\x8a\x84\x4e\xa8\xbd\xfc\xe4"
+  let sig: Slice[u8]=b"\x89\x9e\x54\x65\x71\x3d\x64\x31\x9e\x26\xd6\xcc\x00\xf9\xd1\xae\xed\x82\xba\x0b\x6a\x8a\x62\x5d\x57\x90\xd5\xbe\x5a\x0b\x62\x14\xd6\x50\x55\xd4\xfe\x48\x0f\x35\x22\xc8\x37\xeb\xee\xe5\xe2\xd7\x66\x87\x96\x78\x44\x7c\xd9\x44\xc7\x60\x07\xaa\xb5\x10\x07\x03"
+  var msg: FixedArray[u8,200]=fixed_new()
+  for i in 0..<200:
+    msg[i]=as_u8(i)
+  let m=msg.as_slice()
+  var st: FixedArray[u64,8]=fixed_new()
+  if trust_ed25519_part(key:,sig:,data: m.take(63),edit state: st.as_mut_slice(),before: 0): return false
+  if not trust_ed25519_part(key:,sig:,data: m.take(64),edit state: st.as_mut_slice(),before: 0): return false
+  if trust_ed25519_part(key:,sig:,data: m.take(127),edit state: st.as_mut_slice(),before: 64): return false
+  if trust_ed25519_part(key:,sig:,data: m.take(128),edit state: st.as_mut_slice(),before: 63): return false
+  if not trust_ed25519_part(key:,sig:,data: m.tail(64).take(128),edit state: st.as_mut_slice(),before: 64): return false
+  return trust_ed25519_last(key:,sig:,data: m.tail(192),edit state: st.as_mut_slice(),before: 192)
+
+pub fn test_trust_parted_ed25519_bad() -> bool:
+  facets no_gc, fuel
+  let key: Slice[u8]=b"\xbc\x24\x75\x82\xc4\x35\x1e\x72\x67\xd9\xdc\x29\x6a\x40\x7c\x5b\x67\x17\x77\x80\xcd\x74\x29\x91\x47\x8a\x84\x4e\xa8\xbd\xfc\xe4"
+  let sig: Slice[u8]=b"\x89\x9e\x54\x65\x71\x3d\x64\x31\x9e\x26\xd6\xcc\x00\xf9\xd1\xae\xed\x82\xba\x0b\x6a\x8a\x62\x5d\x57\x90\xd5\xbe\x5a\x0b\x62\x14\xd6\x50\x55\xd4\xfe\x48\x0f\x35\x22\xc8\x37\xeb\xee\xe5\xe2\xd7\x66\x87\x96\x78\x44\x7c\xd9\x44\xc7\x60\x07\xaa\xb5\x10\x07\x03"
+  var msg: FixedArray[u8,200]=fixed_new()
+  for i in 0..<200:
+    msg[i]=as_u8(i)
+  msg[199]=msg[199]^1
+  let bad=msg.as_slice()
+  var st: FixedArray[u64,8]=fixed_new()
+  if not trust_ed25519_part(key:,sig:,data: bad.take(64),edit state: st.as_mut_slice(),before: 0): return false
+  if not trust_ed25519_part(key:,sig:,data: bad.tail(64).take(128),edit state: st.as_mut_slice(),before: 64): return false
+  return not trust_ed25519_last(key:,sig:,data: bad.tail(192),edit state: st.as_mut_slice(),before: 192)
+pub fn test_trust_path_part() -> bool:
+  facets no_gc, fuel
+  if trust_path_part(s: b"aa",need: 3)!=255: return false
+  let a=trust_path_part(s: b"/a%",need: 0)
+  if a!=2: return false
+  let b=trust_path_part(s: b"a",need: a)
+  if b!=1: return false
+  if trust_path_part(s: b"g",need: b)!=255: return false
+  return trust_path_part(s: b"F/ok",need: b)==0

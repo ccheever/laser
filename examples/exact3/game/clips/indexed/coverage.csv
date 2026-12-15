@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/clips/indexed/src/lib.rs,174,src,complete,3,pair.lsrk sample.lsrk vendor/clips/curves.lsrk vendor/asset/animation.lsrk,Checked EXAR loans and allocation-free pose output
+game/clips/indexed/src/lib.rs,173,src,complete,3,pair.lsrk sample.lsrk vendor/clips/curves.lsrk vendor/asset/animation.lsrk,Checked EXAR loans and allocation-free pose output

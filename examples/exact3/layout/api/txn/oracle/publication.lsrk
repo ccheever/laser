@@ -104,3 +104,13 @@ pub fn test_la_txn_review_independent_guards() -> bool:
 	if la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 3, box_answer: false, old: 0, fresh: 1, serial: 4, equal: false, children: false, inside: false, refusal: 0)!=0: return false
 	r[0]=7
 	return la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 1, box_answer: false, old: 0, fresh: 1, serial: 4, equal: false, children: false, inside: false, refusal: 0)==0
+
+pub fn test_la_txn_unbounded_questions() -> bool:
+	facets fuel
+	var r: FixedArray[u64, 14]=fixed_new()
+	if la_txn_review_begin(edit state: r.as_mut_slice(), questions: 257, root: false)!=1: return false
+	for i in 0..<257:
+		let op=la_txn_review_answer(edit state: r.as_mut_slice(), root: false, kind: 2, box_answer: false, old: 0, fresh: 0, serial: 0, equal: true, children: false, inside: false, refusal: 0)
+		if i<256 and op!=1: return false
+		if i==256 and op!=3: return false
+	return r[1]==257

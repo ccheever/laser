@@ -1,0 +1,36 @@
+// Poll before the first template and after each parse. The order loan
+// contains indices into the original table in ascending template ID
+// order. A duplicate replaces the previous index, even across bindings.
+// Requests are 1 parse, 2 install, 3 terminal install, 4 refusal, 0 pass.
+@export_abi
+pub fn cl_grid_configure(ids: Slice[u32], terminal, accepted: bool, edit state: Slice[u32], edit order: Slice[u32]) -> u32:
+	facets fuel
+	if state.len<3 or order.len<ids.len: return CP_DISPLAY_NONE
+	let i=state[0]
+	let count=state[1]
+	if i>ids.len or count>i: return CP_DISPLAY_NONE
+	if state[2]==1:
+		if i>=ids.len: return CP_DISPLAY_NONE
+		if not accepted: return 4
+		var lo: u32=0
+		var hi=count
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if order[mid]>=i: return CP_DISPLAY_NONE
+			if ids[order[mid]]<ids[i]: lo=mid+1
+			else: hi=mid
+		if lo==count or ids[order[lo]]!=ids[i]:
+			var j=count
+			while j>lo:
+				order[j]=order[j-1]
+				j-=1
+			state[1]+=1
+		order[lo]=i
+		state[0]+=1
+	if state[0]<ids.len:
+		state[2]=1
+		return 1
+	state[2]=0
+	if state[1]==0: return 0
+	if terminal: return 3
+	return 2

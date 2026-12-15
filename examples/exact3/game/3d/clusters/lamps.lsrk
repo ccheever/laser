@@ -1,0 +1,89 @@
+from "types.lsrk" import G3Lamp, G3Spot, G3ClusterWork
+
+@export_abi
+pub fn g3_lamp_new(r, g, b, intensity, range: u32) -> G3Lamp:
+	return G3Lamp(red: r, green: g, blue: b, intensity:, range:)
+
+@export_abi
+pub fn g3_spot_new(lamp, inner, outer: u32) -> G3Spot:
+	return G3Spot(lamp:, inner:, outer:)
+
+@export_abi
+pub fn g3_lamp_list(slot: u32) -> u64:
+	if slot==0: return gd_fnv1a(b"exact-game-3d::exact_game_3d::lamps")
+	if slot==1: return gd_fnv1a(b"Lamp")
+	if slot==2: return gd_fnv1a(b"Spot")
+	return 0
+
+// 1 ordinary, 2 socket. A refusal is reported before replacing a table.
+// 3 means the ordinary entry was requested on a socket producer.
+// 4 means the caller must enable sockets first.
+@export_abi
+pub fn g3_lamp_hooks(sockets, socket_entry: bool) -> u32:
+	if socket_entry:
+		if not sockets: return 4
+		return 2
+	if sockets: return 3
+	return 1
+
+fn g3_lamp_colour(raw: u32) -> u32:
+	let v=f32_from_bits(raw)
+	let one: f32=1.0
+	if v>=one: return 255
+	let scale: f32=255.0
+	let x=v*scale
+	var byte: u32=0
+	var mask: u32=128
+	for j in 0..<8:
+		let candidate=byte+mask
+		if g3_cluster_float(candidate)<=x: byte=candidate
+		mask=mask>>1
+	return byte
+
+fn g3_lamp_ok(values: Slice[u32]) -> bool:
+	for j in 0..<5:
+		if not g3_values_nonnegative(values[j]): return false
+	return true
+
+// Eight words per request. Tag 0 removes, 1 sets a point and 2 a spot.
+// A spot's two half angles follow the five Lamp words. No result is
+// visible until every cone and then every light has passed validation.
+// Status 1 is a malformed loan, 2 is L-cone and 3 is L-values.
+@export_abi
+pub fn g3_lamp_batch(requests: Slice[u32], edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if requests.len%8!=0 or rows.len<requests.len: return 1
+	let count=requests.len/8
+	let right=f32_from_bits(0x3fc90fdb)
+	for i in 0..<count:
+		let at=i*8
+		if requests[at]>2: return 1
+		if requests[at]==2:
+			let inner=requests[at+6]
+			let outer=f32_from_bits(requests[at+7])
+			if not g3_values_nonnegative(inner) or not (f32_from_bits(inner)<outer and outer<=right): return 2
+	for i in 0..<count:
+		let at=i*8
+		if requests[at]!=0 and not g3_lamp_ok(requests.tail(at+1)): return 3
+	for i in 0..<count:
+		let at=i*8
+		if requests[at]==0:
+			for j in 0..<8:
+				rows[at+j]=0
+		else:
+			for j in 0..<5:
+				rows[at+j]=requests[at+1+j]
+			var outer: u32=0xbf800000
+			var inner: u32=0xbf800000
+			if requests[at]==2:
+				let zero: f32=0.0
+				let c=gm_cos(f32_from_bits(requests[at+7]))
+				outer=f32_to_bits(g3_cluster_max(a: c, b: zero))
+				inner=f32_to_bits(gm_cos(f32_from_bits(requests[at+6])))
+			rows[at+5]=outer
+			rows[at+6]=inner
+			let r=g3_lamp_colour(requests[at+1])
+			let g=g3_lamp_colour(requests[at+2])
+			let b=g3_lamp_colour(requests[at+3])
+			rows[at+7]=0xff000000|r|(g<<8)|(b<<16)
+	return 0

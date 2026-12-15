@@ -20,6 +20,17 @@ def select(code, tests):
         pending.extend(set(re.findall(r"\b\w+\b",names[n])) & names.keys() - keep)
     return "".join(unit for key,unit in names.items() if key in keep)
 seeds = [
+    ("col","keys[at+1]!=span[1]","false","lookup_order"),
+    ("end_col","keys[at+2]!=span[2]","false","lookup_order"),
+    ("nested_list","list>=ranges.len/2","list>ranges.len/2","nested_action_limits"),
+    ("merge_empty","ends[i]<start or ends[i]>keys.len","ends[i]<=start or ends[i]>keys.len","merge_edges"),
+    ("wide_rebase","payload[i]>4294967295: return false","payload[i]>4294967295: return true","merge_edges"),
+    ("right_half","if cmp<0:","if false:","lookup_order"),
+    ("published","id<d.rows and id<rows.len/4","id<=d.rows and id<rows.len/4","publication_bounds"),
+    ("range_start","r.start>r.end or r.end>d.edges","r.start>r.end and r.end>d.edges","publication_bounds"),
+    ("range_end","r.end>d.edges or r.end>edges.len","r.end>d.edges and r.end>edges.len","publication_bounds"),
+    ("source_isolation","keys[at+3]==span[3]","keys[at+3]>=span[3]","source_isolation"),
+    ("wide_index","kind==6 or kind==8","kind==6","wide_index"),
     ("malformed_control","attrs.len%3!=0","false","invalid_control_rows"),
     ("short_output","if n>=order.len: return CS_NONE","if n>=order.len: return 0","metadata_limits"),
     ("app_count","left>1 or right>1","left>1 and right>1","metadata_limits"),
@@ -59,7 +70,7 @@ seeds = [
     ("first_app","if field==9:","if field==99:","@cs_tree_test_merge"),
     ("collections","id: c, field: 2","id: c, field: 1","meta"),
     ("metadata","id: meta, field: 10","id: meta, field: 8","meta"),
-    ("prop","mid-start==a.len","mid-start!=a.len","keys"),
+    ("prop","if cmp==0: found=i","if cmp!=0: found=i","keys"),
     ("store", "d.rows=id+1","d.rows=id","store"),
     ("control","case_eq(a: word, b: b\"checkbox","case_eq(a: word, b: b\"CheckX","@cs_tree_test_controls"),
     ("arms","tag==18","tag==19","@cs_tree_test_type"),

@@ -28,7 +28,6 @@ impl Lowerer<'_> {
                 &mut row,
             )
             .unwrap();
-            crate::pack::reached("timers");
             if reason != 0 {
                 let (id, span) = match reason {
                     1 => ("lower-change-task", t.span),
@@ -36,6 +35,7 @@ impl Lowerer<'_> {
                     3 => ("lower-timer-interval", t.timer.2),
                     4 => ("lower-timer-wait", t.options[row[0] as usize].2),
                     5 => ("lower-timer-wait", t.timer.2),
+                    u32::MAX => panic!("called `Option::unwrap()` on a `None` value"),
                     _ => unreachable!(),
                 };
                 let mut text = [0; 1024];
@@ -58,7 +58,8 @@ impl Lowerer<'_> {
                 2 => self.b.frame_timer(a),
                 k => self.b.timer(row[2], a, k == 1),
             };
-            self.b.set_timer_wait(id, row[3] as u8, row[4]);
+            self.b
+                .set_timer_wait(id, row[3].try_into().unwrap(), row[4]);
             self.b.set_timer_tolerance(id, row[5]);
             self.b.set_timer_name(id, &t.name);
             let mut codes = [None; 2];
@@ -91,20 +92,21 @@ impl Lowerer<'_> {
             }
             let ended = q.ended.as_ref().map(|(n, _)| n.as_str());
             let mut row = [0; 11];
-            assert_eq!(
-                cl_ffi::cl_sequences(
-                    &p.data,
-                    &p.rows[..start],
-                    &p.rows[start..],
-                    ended.unwrap_or("").as_bytes(),
-                    ended.is_some(),
-                    q.gate.is_some(),
-                    q.key.is_some(),
-                    &mut row
-                )
-                .unwrap(),
-                0
-            );
+            let status = cl_ffi::cl_sequences(
+                &p.data,
+                &p.rows[..start],
+                &p.rows[start..],
+                ended.unwrap_or("").as_bytes(),
+                ended.is_some(),
+                q.gate.is_some(),
+                q.key.is_some(),
+                &mut row,
+            )
+            .unwrap();
+            if status == u32::MAX {
+                panic!("called `Option::unwrap()` on a `None` value");
+            }
+            assert_eq!(status, 0);
             let mut codes = Vec::new();
             for &op in &row[..8] {
                 let e = match op {

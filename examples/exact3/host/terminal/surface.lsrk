@@ -98,3 +98,28 @@ pub fn term_surface_raster_mode_parse(s: Slice[u8]) -> u32:
 	if term_equal(a: s,b: b"shape") or term_equal(a: s,b: b"shapes") or term_equal(a: s,b: b"ansi"): return 6
 	if term_equal(a: s,b: b"mosaic") or term_equal(a: s,b: b"art") or term_equal(a: s,b: b"artistic"): return 7
 	return 0
+
+// A 192 byte buffer suffices even for four maximum u64 values.
+@export_abi
+pub fn term_surface_error(w,h: u64,stride: u32,available,need: u64,status: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if status==0: return 0
+	if dst.len<192 or status>3: return 0xffffffff
+	if status==2: return term_append(edit dst:,at: 0,s: b"pixel frame width and height must be > 0")
+	var p: u32=0
+	if stride==12:
+		p=term_append(edit dst:,at: p,s: b"cell")
+	else:
+		p=term_append(edit dst:,at: p,s: b"pixel")
+	if status==1: return term_append(edit dst:,at: p,s: b" frame dimensions overflow")
+	p=term_append(edit dst:,at: p,s: b" buffer too small: got ")
+	p=term_decimal(edit dst:,at: p,x: available)
+	p=term_append(edit dst:,at: p,s: b" bytes, need at least ")
+	p=term_decimal(edit dst:,at: p,x: need)
+	p=term_append(edit dst:,at: p,s: b" (")
+	p=term_decimal(edit dst:,at: p,x: w)
+	p=term_append(edit dst:,at: p,s: b"x")
+	p=term_decimal(edit dst:,at: p,x: h)
+	if stride==12: return term_append(edit dst:,at: p,s: b"x12)")
+	if stride==3: return term_append(edit dst:,at: p,s: b" Rgb24)")
+	return term_append(edit dst:,at: p,s: b" Rgba32)")

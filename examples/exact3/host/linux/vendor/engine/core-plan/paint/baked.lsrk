@@ -221,3 +221,89 @@ pub fn cp_baked_mount_operands(styles, stateful, paint, regional, typed, dynamic
 	if stateful and dynamic: present=present|4
 	if paint and regional: present=present|8
 	return present
+
+// Lookup on a published text pool never mutates its cursor. This includes
+// failed lookups made concurrently with a borrowed reader.
+@export_abi
+pub fn cp_paint_text_find(pool, word: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pool.len<4 or base_validate(word)!=as_u64(word.len): return CP_PAINT_MISSING
+	let end=pool.read_u32_le(0)
+	if end<4 or end>pool.len: return CP_PAINT_MISSING
+	var at: u32=4
+	while at<end:
+		if end-at<4: return CP_PAINT_MISSING
+		let n=pool.read_u32_le(at)
+		if n>end-at-4: return CP_PAINT_MISSING
+		if n==word.len and pool.eq_at(at+4,word): return at
+		at+=4+n
+	return CP_PAINT_MISSING
+
+// The cursor is the completed link id. Each call consumes its result
+// in flags (the binding row layout above) and requests the next link.
+// Typed and dynamic preparation use different callback orders. Products
+// check prepare before openness on the typed path, after on mount.
+@export_abi
+pub fn cp_baked_request(dynamic: bool, cursor, flags, decl: u32) -> u32:
+	if flags>8191 or cursor>8: return 10
+	if cursor==0:
+		if (flags&1)==0 or (dynamic and (flags&2)==0): return 0
+		return 1
+	if cursor==1:
+		if (flags&4096)==0: return 0
+		if dynamic: return 3
+		return 2
+	if cursor==2: return 3
+	if cursor==3:
+		if not dynamic and decl<=1:
+			if (flags&4)!=0:
+				if decl==0: return 10
+				return 0
+			if decl==1 and (flags&32)!=0 and (flags&64)==0: return 0
+			return 4
+		if (flags&6)!=6: return 0
+		if (flags&2048)==0: return 10
+		if dynamic: return 7
+		return 5
+	if cursor==4: return 9
+	if cursor==5:
+		if (flags&8)!=0: return 11
+		if (flags&256)!=0: return 6
+		return 7
+	if cursor==6:
+		if dynamic:
+			if (flags&512)==0: return 0
+			return 9
+		if (flags&512)==0: return 10
+		return 7
+	if cursor==7:
+		if dynamic:
+			if (flags&128)==0: return 0
+			if (flags&256)!=0: return 6
+			return 9
+		if (flags&128)==0: return 10
+		return 8
+	if (flags&1024)!=0: return 10
+	return 0
+
+// Opaque StyleValue and BindingsRow handles refer to the product's
+// typed tables. The low word is the handle, bit 32 requests the parser.
+@export_abi
+pub fn cp_baked_resolve(hit: bool, dynamic: Slice[u32], prop,written: u32) -> u64:
+	facets no_gc, fuel
+	if hit: return 0
+	return cp_baked_get(table: dynamic, prop:, written:, kind: 0, lo: 0, hi: 0, clears: false)
+
+@export_abi
+pub fn cp_baked_scalar_kind(kind: u32) -> bool:
+	return kind==1 or kind==2
+
+@export_abi
+pub fn cp_baked_mount_request(styles,stateful,has_paint,has_baked: bool) -> u32:
+	if not styles: return 0
+	var mask: u32=0
+	if has_paint: mask=1
+	if stateful:
+		mask=mask|4
+		if has_baked: mask=mask|2
+	return mask

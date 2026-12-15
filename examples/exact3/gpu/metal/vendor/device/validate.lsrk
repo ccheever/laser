@@ -1,0 +1,197 @@
+fn gd_set(edit w: Slice[u32], c, t: u32) -> u32:
+	facets no_gc, fuel
+	if t==13:
+		let h=w[c+1]
+		if w[22]!=0 and w[25]!=0 and gd_same(w: w, a: w[w[25]+1], b: h):
+			let hit=gd_charge(edit w: w, n: 1, kept: true)
+		else:
+			let pipeline=gd_get(edit w: w, kind: 8, h: h)
+			if pipeline==0: return w[15]
+			w[25]=pipeline
+			let reset=gd_forget(edit w: w, change: 1)
+	if t==14:
+		let slot=w[c+1]
+		let h=w[c+2]
+		let prev=gd_lookup(w: w, m: w[26], kind: 0, key: slot)
+		if w[22]!=0 and gd_same(w: w, a: prev, b: h):
+			let hit=gd_charge(edit w: w, n: 1, kept: true)
+		else:
+			if gd_get(edit w: w, kind: 6, h: h)==0: return w[15]
+			if gd_insert(edit w: w, m: w[26], kind: 0, key: slot, value: h, aux: 0)!=0: return 112
+			let reset=gd_forget(edit w: w, change: 2)
+	if t==15 or t==16:
+		let off=gd_long(w: w, p: w[c+3])
+		let size=gd_long(w: w, p: w[c+4])
+		if t==15:
+			let err=gd_buffer(edit w: w, h: w[c+2], usage: 8, off: off, size: size)
+			if err!=0: return err
+			if size==0 or off%4!=0: return 14
+			return gd_insert(edit w: w, m: w[27], kind: 0, key: w[c+1], value: 1, aux: 0)
+		let err=gd_buffer(edit w: w, h: w[c+1], usage: 4, off: off, size: size)
+		if err!=0: return err
+		var align: u64=2
+		if w[c+2]==1: align=4
+		if size==0 or off%align!=0 or size%align!=0: return 15
+		if w[28]!=w[c+2]+1:
+			w[28]=w[c+2]+1
+			let reset=gd_forget(edit w: w, change: 3)
+	if t==17:
+		let v=w[c+1]
+		for i in 0..<6:
+			if not gd_finite(x: w[v+i]): return 16
+		if w[v+2]==0 or w[v+2]>=0x80000000 or w[v+3]==0 or w[v+3]>=0x80000000: return 16
+		let lo=w[v+4]
+		let hi=w[v+5]
+		if not gd_unit(x: lo) or not gd_unit(x: hi) or (lo&0x7fffffff)>(hi&0x7fffffff): return 16
+	if t==18:
+		let r=w[c+1]
+		if w[r+2]==0 or w[r+3]==0: return 17
+		if w[34]!=0 and (not gd_inside(x: w[r], n: w[r+2], limit: w[34]) or not gd_inside(x: w[r+1], n: w[r+3], limit: w[35])): return 18
+	if t==29:
+		for i in 0..<4:
+			if not gd_unit(x: w[w[c+1]+i]): return 19
+		w[29]=1
+	return 0
+
+fn gd_command(edit w: Slice[u32], c: u32) -> u32:
+	facets no_gc, fuel
+	let t=w[c]
+	let render=(t>=13 and t<=23) or t==29
+	if render!=(w[23]!=0): return 8
+	if (t>=33 and t<=37)!=(w[24]!=0): return 96
+	if t==0:
+		let d=w[c+2]
+		if gd_long(w: w, p: w[d])==0 or w[d+1]==0 or w[d+1]>127: return 9
+		return gd_add(edit w: w, c: c, aux: 0)
+	if t==1 or t==26: return gd_create_texture(edit w: w, c: c)
+	if t==2 or t==39: return gd_view_create(edit w: w, c: c)
+	if t==3: return gd_add(edit w: w, c: c, aux: 0)
+	if t==40:
+		let d=w[c+2]
+		let err=gd_sampler(mag: w[d+1], min: w[d+2], mip: w[d+3], n: w[c+3])
+		if err!=0: return err
+		return gd_add(edit w: w, c: c, aux: 0)
+	if t==4 or t==28:
+		if t==28 and w[21]==0: return 11
+		if not gd_contains(bits: w[6], mask: w[c+3]): return 10
+		if t==4:
+			let err=gd_text(w: w, r: w[c+2], text: true)
+			if err!=0: return err
+		return gd_add(edit w: w, c: c, aux: 0)
+	if t==5: return gd_layout(edit w: w, c: c)
+	if t==6: return gd_group(edit w: w, c: c)
+	if t==7: return gd_layouts(edit w: w, c: c)
+	if t==8 or t==31: return gd_pipeline(edit w: w, c: c)
+	if t==9:
+		if gd_get(edit w: w, kind: w[c+1], h: w[c+2])==0: return w[15]
+		return gd_insert(edit w: w, m: w[14], kind: w[c+1], key: w[w[c+2]], value: 0, aux: 0)
+	if t==10:
+		let r=w[c+3]
+		let err=gd_text(w: w, r: r, text: false)
+		if err!=0: return err
+		let off=gd_long(w: w, p: w[c+2])
+		if off%4!=0 or w[r+1]%4!=0: return 13
+		return gd_buffer(edit w: w, h: w[c+1], usage: 2, off: off, size: as_u64(w[r+1]))
+	if t==11 or t==27: return gd_write_texture(edit w: w, c: c)
+	if t==12: return gd_render(edit w: w, p: w[c+1])
+	if (t>=13 and t<=18) or t==29: return gd_set(edit w: w, c: c, t: t)
+	if t>=19 and t<=22: return gd_drawable(edit w: w, c: c)
+	if t==23 or t==37:
+		w[23]=0
+		w[24]=0
+		w[34]=0
+		w[37]=0
+		w[38]=0
+		if t==37:
+			w[25]=0
+			w[26]=0
+		return 0
+	if t==24:
+		let d=gd_texture(edit w: w, h: w[c+1])
+		if d==0: return w[15]
+		if (w[d+2]&1)==0 or w[d+3]!=1 or w[d+4]!=0 or gd_compressed(fmt: w[d+1]): return 23
+		return 0
+	if t==25: return gd_present(edit w: w, p: w[c+1])
+	if t==30: return gd_copy(edit w: w, c: c)
+	if t==32: return gd_compute_begin(edit w: w, p: w[c+1])
+	if t==33:
+		let pipeline=gd_get(edit w: w, kind: 9, h: w[c+1])
+		w[25]=pipeline
+		return w[15]
+	if t==34: return gd_compute_bind(edit w: w, slot: w[c+1], h: w[c+2])
+	if t==35 or t==36: return gd_dispatch(edit w: w, c: c)
+	let off=gd_long(w: w, p: w[c+2])
+	let size=gd_long(w: w, p: w[c+3])
+	if size==0 or off%4!=0 or size%4!=0: return 106
+	return gd_buffer(edit w: w, h: w[c+1], usage: 1, off: off, size: size)
+
+fn gd_stop(edit w: Slice[u32], err: u32) -> u32:
+	facets no_gc, fuel
+	w[15]=err
+	if err==39:
+		let cmds=w[w[1]]
+		let n=w[cmds]
+		let start=w[16]+1
+		for i in start..<n:
+			let c=w[cmds+1+i]
+			if gd_kind(tag: w[c])==w[40] and w[w[c+1]]==w[41]:
+				w[44]=1
+				break
+	let dropped=gd_cancel(edit w: w)
+	return err
+
+// Validate accepts recordings. Wire errors are 1000 + decode code.
+// A native executor uses begin and step, preflighting only after each
+// successful step. Refuse by cancelling the pending transaction.
+fn gd_prepare(edit w: Slice[u32], native, runs, web: bool) -> u32:
+	facets no_gc, fuel
+	if w.len<gd_start or w[12]==0 or w[45]!=0: return 113
+	w[13]=w[0]
+	for i in 14..<47:
+		w[i]=0
+	if native: w[21]=1
+	if runs: w[22]=1
+	if web: w[46]=1
+	w[45]=1
+	w[50]=w[5]
+	let delta=gd_map(edit w: w, buckets: 64)
+	if delta==0: return gd_stop(edit w: w, err: 112)
+	w[14]=delta
+	return 0
+
+pub fn gd_begin(edit w: Slice[u32], src: Slice[u8], native, runs, web: bool) -> u32:
+	facets no_gc, fuel
+	let prepared=gd_prepare(edit w: w, native: native, runs: runs, web: web)
+	if prepared!=0: return prepared
+	let code=gd_decode(edit w: w, src: src, mode: 0, web: web)
+	if code!=0: return gd_stop(edit w: w, err: 1000+code)
+	return 0
+
+pub fn gd_step(edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if w[45]!=1: return 113
+	let cmds=w[w[1]]
+	let i=w[16]
+	if i==w[cmds]:
+		if w[23]!=0: return gd_stop(edit w: w, err: 6)
+		if w[24]!=0: return gd_stop(edit w: w, err: 7)
+		w[45]=2
+		return 0
+	let err=gd_command(edit w: w, c: w[cmds+1+i])
+	if err!=0: return gd_stop(edit w: w, err: err)
+	w[16]=i+1
+	return 0
+
+fn gd_finish(edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=w[w[w[1]]]+1
+	for i in 0..<n:
+		let err=gd_step(edit w: w)
+		if err!=0: return err
+	return 0
+
+pub fn gd_validate(edit w: Slice[u32], src: Slice[u8], native, runs, web: bool) -> u32:
+	facets no_gc, fuel
+	let code=gd_begin(edit w: w, src: src, native: native, runs: runs, web: web)
+	if code!=0: return code
+	return gd_finish(edit w: w)

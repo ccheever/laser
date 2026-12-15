@@ -3,6 +3,11 @@ import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 root = Path.cwd()
+# A clean checkout may only have the shared compiler and reference pins.
+if not os.environ.get("CARGO_TARGET_DIR"):
+    os.environ["CARGO_TARGET_DIR"]=tempfile.mkdtemp(prefix="cp_paint_target_")
+os.environ.setdefault("CARGO_BUILD_JOBS","2")
+os.environ.setdefault("LASER_CACHE_DIR",str(Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"laser-cache"))
 target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 target.mkdir(parents=True, exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix="cp_paint_", dir=target))
@@ -15,12 +20,12 @@ pin = Path(os.getenv("KPORT","."))/"compiler-pin"
 def commit(tree):
     return subprocess.check_output(["git","-C",tree,"rev-parse","HEAD"],text=True).strip()
 
-report = dict(host=platform.platform(), rust_pin=os.getenv("EXACT3_PIN") or commit(os.environ["RUST_TREE"]),
+rust = Path(os.environ.get("RUST_TREE",os.environ.get("EXACT3_BASE","."))).resolve()
+report = dict(host=platform.platform(), rust_pin=os.getenv("EXACT3_PIN") or (commit(rust) if mode!="replay" else None),
               laser_pin=os.getenv("K_PIN") or os.getenv("LASER_PIN") or (pin.read_text().strip() if pin.exists() else commit(Path(laser).resolve().parent)),
               laser_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
               rungs={"1":[],"2":[],"3":[]})
-rust = Path(os.environ.get("RUST_TREE",os.environ.get("EXACT3_BASE","."))).resolve()
 
 def run(rung,*cmd,cwd=work,refuse=False,**info):
     args=list(map(str,cmd))
@@ -29,6 +34,9 @@ def run(rung,*cmd,cwd=work,refuse=False,**info):
     for path,name in [(work,"BUILD"),(root,"PAINT"),(laser,"LASER"),(target,"CARGO_TARGET_DIR"),(rust,"RUST_TREE")]:
         label=label.replace(str(path),"$"+name)
     rec=dict(command=label,exit=r.returncode,**info)
+    if args[0]=="./harvest":
+        rec["vectors"]=len(r.stdout.splitlines())
+        if not rec["vectors"]: raise ValueError("empty Rust harvester output")
     if args[0]=="node":
         rec["passed"]=int(re.search(r"(\d+) wasm tests passed",r.stdout)[1]) if not r.returncode else 0
     report["rungs"][str(rung)].append(rec)
@@ -38,6 +46,13 @@ def run(rung,*cmd,cwd=work,refuse=False,**info):
     tests=re.search(r'(\d+)/(\d+) passed',r.stdout)
     if tests:
         rec.update(passed=int(tests[1]),tests=int(tests[2]))
+    if not refuse and not r.returncode:
+        if args[:2]==[laser,"test"] and (not tests or not rec["passed"] or rec["passed"]!=rec["tests"]):
+            raise ValueError("empty or incomplete test report "+label)
+        if args[0]=="node" and not (rec["passed"]==rec["count"]>0):
+            raise ValueError("empty or incomplete wasm run")
+        if args[:2]==[laser,"verify"] and (not lean or not int(lean[2])):
+            raise ValueError("missing Lean report")
     if refuse:
         rec["refused"]=bool(r.returncode and tests and int(tests[1])<int(tests[2]))
     if (not refuse and r.returncode) or (refuse and not rec["refused"]):
@@ -65,11 +80,14 @@ def harness(record=False):
     elif data!=vectors:
         raise ValueError("the pinned vectors changed")
     else:
+        from bypass import probe
+        probe(root,work,rust,log,paths,flags,vectors,run,report["rungs"]["2"])
         os.environ["PAINT_ABI"]=str(work/"abi")
         run(2,"rustc","--edition=2021","-O","-Adead_code",*flags,root/"oracle/generate.rs",
             "-L","abi","-lstatic=cppaint","-o","generate")
-        cases,invalid=map(int,run(2,"./generate",seed="0x5eed1234").split())
-        report["rungs"]["2"][-1].update(cases=cases,invalid_utf8=invalid)
+        cases,invalid,scalars=map(int,run(2,"./generate",seed="0x5eed1234").split())
+        report["rungs"]["2"][-1].update(cases=cases,invalid_utf8=invalid,unicode_scalars=scalars)
+        if cases<1_000_000 or scalars<1_000_000: raise ValueError("short generation")
 
 
 def bench(flags):
@@ -80,8 +98,14 @@ def bench(flags):
     for i in range(10):
         pair={}
         for arm in (["rust","k"] if i%2==0 else ["k","rust"]):
-            ns,checksum=map(int,run(2,"time","-o","rss","-f","%M","./bench",arm).split())
-            pair[arm]=dict(ns=ns,peak_kib=int((work/"rss").read_text()),checksum=checksum)
+            if sys.platform=="darwin":
+                text=run(2,"/usr/bin/time","-l","./bench",arm)
+                ns,checksum=map(int,text.splitlines()[0].split())
+                peak=int(re.search(r"(\d+)\s+maximum resident set size",text)[1])//1024
+            else:
+                ns,checksum=map(int,run(2,"time","-o","rss","-f","%M","./bench",arm).split())
+                peak=int((work/"rss").read_text())
+            pair[arm]=dict(ns=ns,peak_kib=peak,checksum=checksum)
         assert pair["k"]["checksum"]==pair["rust"]["checksum"]
         if i:
             samples.append(pair)
@@ -93,12 +117,15 @@ def suite(focus=None):
     lines=[]
     for row in vectors.splitlines():
         kind,*a=row.split("\t")
-        groups={"paint":("op","symbol"),"baked":("clear","table","mounted"),"rows":("prepare",),
+        groups={"paint":("op","symbol","indexed"),"baked":("clear","table","mounted","forest"),"rows":("prepare",),
                 "motion":("press","shadow","anim"),"paint_field":("field",)}
         if focus and kind not in groups[focus]: continue
         if kind=="prepare":
             unit,inputs,ok=a
             lines.append(f'cp_paint_check_prepare(unit: {unit}, inputs: b"{inputs}", expected: {ok})')
+        elif kind=="forest":
+            forest,key,expected=a
+            lines.append(f"cp_paint_check_forest(forest: {forest}, key: {key}, expected: {expected})")
         elif kind=="mounted":
             key,written,guarded,exists,left,right=a
             lines.append(f"cp_paint_check_mounted(index: {key}, written: {written}, guarded: {guarded}, present: {exists}, a: {left}, b: {right})")
@@ -109,6 +136,9 @@ def suite(focus=None):
         elif kind=="table":
             decl,scalar,string,clear,answer=a
             lines.append(f"cp_baked_needs_table(declaration: {decl}, scalar: {scalar}, string: {string}, clear: {clear})=={answer}")
+        elif kind=="indexed":
+            i,j,index,equal=a
+            lines.append(f"cp_paint_check_indexed(i: {i}, j: {j}, index: {index}, equal: {equal})")
         elif kind=="op":
             args=", ".join(f"{key}: {value}" for key,value in zip("code a b sub field tag x y mask".split(),a,strict=True))
             lines.append(f"cp_paint_check_op({args})")
@@ -139,7 +169,37 @@ def suite(focus=None):
         body+="\treturn true\n"
     return body
 
-edits={"warning":("48+n%10","47+n%10"),
+edits={"ease_exact":("data.len-pos<17","data.len-pos<=17"),
+       "stop_extent":("if n>data.len-pos: return 0","if false: return 0"),
+       "failed_stop":("start: pos)\n\t\tif pos==0: return 0","start: pos)\n\t\tif false: return 0"),
+       "invalid_exit":("if cp_anim_list_entries(data)==CP_PAINT_MISSING: return false","if cp_anim_list_entries(data)==CP_PAINT_MISSING: return true"),
+       "invalid_anim_eq":("if cp_anim_list_entries(a)==CP_PAINT_MISSING: return false","if cp_anim_list_entries(a)==CP_PAINT_MISSING: return true"),
+       "shadow_tag":("if tag>1: return CP_PAINT_MISSING","if false: return CP_PAINT_MISSING"),
+       "copy_end":("if at>dst.len: return 2","if at>=dst.len: return 2"),
+       "copy_after_end":("if at>dst.len: return 2","if false: return 2"),
+       "bad_shadow":("if cp_shadow_list_layers(a)==CP_PAINT_MISSING: return false","if cp_shadow_list_layers(a)==CP_PAINT_MISSING: return true"),
+       "bad_shadow_eq":("if cp_shadow_list_layers(a)==CP_PAINT_MISSING: return false","if false: return false"),
+       "op_length":("if op.len<6: return 1","if false: return 1"),
+       "code_32":("if code>=32 or field>32","if code>32 or field>32"),
+       "side_4":("or tag>10 or side>=4","or tag>10 or side>4"),
+       "tint_role":("if tag==7: present=3","if false: present=3"),
+       "transition":("if x!=0: slot=44","if true: slot=44"),
+       "side_reset":("if op[5]==4:","if true:"),
+       "side_buffer":("40+(op[0]>>8), present: 0, a: 0, b: 0): return false","40+(op[0]>>8), present: 0, a: 0, b: 0): return true"),
+       "closed_choice":("if choices: return 1","if false: return 1"),
+       "header":("if handles.len<5: return 2","if handles.len<=5: return 2"),
+       "regional_ordinal":("registry.len==0 or ordinal>65535 or kind>2","registry.len==0 and ordinal>65535 or kind>2"),
+       "prop":("prop>65535 or written>1 or flags>8191","prop>65535 and written>1 or flags>8191"),
+       "flags":("prop>65535 or written>1 or flags>8191","prop>65535 or written>1 and flags>8191"),
+       "form_clear":("string: raw==2","string: raw!=2"),
+       "themed_clear":("if themed==2:","if true:"),
+       "full_index":("op[7]=as_u32(side>>32)","op[7]=0"),
+       "eq":("i!=5 and a[i]!=b[i]","a[i]!=b[i]"),
+       "baked_cursor":("if dynamic: return 7","if dynamic: return 5"),
+       "property":("kind==4 and rows[at+3]!=15","kind==4 and rows[at+3]==15"),
+       "dispatch":("if not mounted: return 0","if mounted: return 0"),
+       "link_request":("if metric and column: return 3","if metric and column: return 2"),
+       "warning":("48+n%10","47+n%10"),
        "slot_epoch":("windows[at+1]!=as_u32(slot>>32)","windows[at+1]==as_u32(slot>>32)"),
        "fallback":("clears and declaration==1","clears and declaration==0"),
        "registration":("registry[at+3]=binding","registry[at+3]=0"),
@@ -186,6 +246,8 @@ def linked(source):
     run(2,laser,"test","linked.lsrk")
 
 def check(focus=focus):
+    if mode not in ("all","linked","integrate","replay","bench","probe","differential"):
+        raise ValueError(mode)
     base=Path("vendor/base/004/text.lsrk").read_text()
     # The same whole provider functions are selected by the lead join.
     provider=base[:base.index("// Case data")]+base[base.index("pub fn base_whitespace("):]

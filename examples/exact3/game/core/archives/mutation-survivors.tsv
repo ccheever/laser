@@ -1,0 +1,9 @@
+file	line	was	became	reason
+format.lsrk	147	r.code!=0	false	The next operation on the reader is gc_archives_tail. Its first gd_blob preserves the sticky reader error and the following guard returns false. Both paths return GC_AR_BAD and discard the unpublished index.
+writer.lsrk	20	>	>=	The only changed input has first+count equal to 4294967295. The sum and the early GD_NONE return are that same u32.
+compaction.lsrk	6	>	>=	At size 17 the assigned total is 17 minus 16, exactly the initial value 1.
+format.lsrk	126	r.code!=0	false	A failed span count returns zero and sets a sticky error. The next column shape or group count rejects the candidate with GC_AR_BAD before publication. Group 2 has no span count call.
+session.lsrk	30	>	>=	The additional assignment runs only for an equal attempt, storing the same u64 already in seen.
+assemble.lsrk	21	<	<=	With exactly four bytes left only the size word fits. The following size check always refuses a payload of zero remaining bytes with the same error 1.
+assemble.lsrk	115	false	true	The payload is the single byte zero. It is valid UTF-8 so gd_bytes writes the same length and bytes with either flag, including the same capacity checks.
+tracker.lsrk	125	>=	>	Exactly four bytes hold only a run count. Zero runs add nothing. Every positive count fails the following bound against zero remaining bytes. Spans increment before this guard.

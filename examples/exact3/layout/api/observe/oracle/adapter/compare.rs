@@ -56,7 +56,7 @@ impl LayoutJob {
                 FrameAnswer::Intrinsic(s)=>step(&mut c,2,obs_wire::sizes(s),false),
             };
             if c[6]!=0 {fresh.arena().release(FragmentId(c[6] as u32));}
-            if op==2 {return Err(message(op,&format!("{solver:?}"),&format!("{answer:?}"),&format!("{actual:?}")));}
+            if op==2 {return Err(message(op,&format!("{solver:?}"),&obs_wire::answer_text(answer),&format!("{actual:?}")));}
         }
         assert_eq!(op,0);
         Ok(c[0] as usize)

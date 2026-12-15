@@ -43,9 +43,19 @@ fn publication_limit(shape:&data::Shape,bytes:&[u8])->Option<PublicationRefusal>
     let r=crate::gc::gc_publish_limit(&d.nodes,bytes,&mut stack).unwrap();
     if r.unit_code==4 { return None; }
     assert!(r.unit_code<4);
-    let path=d.fields.iter().zip(d.nodes.chunks_exact(3)).enumerate()
-        .filter_map(|(i,(&name,node))| (!name.is_empty() && i*3<=r.node as usize && node[2]>r.node).then_some(name))
-        .collect::<Vec<_>>().join(".");
+    // A named field may have an empty name. Only a record or variant
+    // appends a component, and the separator depends on the path so far.
+    let mut path=String::new();
+    let mut parent=None;
+    for (i,(&name,node)) in d.fields.iter().zip(d.nodes.chunks_exact(3)).enumerate() {
+        if i*3>r.node as usize {break;}
+        if node[2]<=r.node {continue;}
+        if matches!(parent,Some(15|17)) {
+            if !path.is_empty() {path.push('.');}
+            path.push_str(name);
+        }
+        parent=Some(node[0]);
+    }
     let path=if path.is_empty() {"<value>"} else {&path};
     Some(PublicationRefusal(path.into(),r.actual,r.limit,r.unit_code as u8))
 }

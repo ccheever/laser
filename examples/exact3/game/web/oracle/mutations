@@ -147,3 +147,18 @@ prefix priority|length>65506|length>=65506
 extent widths|extra>4294967295-length|extra>=4294967295-length
 reader reader|if not failed|if failed
 turn widths|ticks>4294967295|ticks>=4294967295
+walk walk_one_left|x>0|x>1
+quote invalid_adoption_text|if not gd_utf8(text)|if false
+time signed_zero_clock|now>0.0 and now<|now<
+receipt invalid_receipt_mode|or mode>2|or mode>3
+omit omit_wire|r.code==1|r.code==2
+omit omit_wire|r.why==2|r.why==4
+omit omit_wire|r.why==4|r.why==3
+omit omit_wire|r.pos!=src.len|r.pos>src.len
+flag export_bounds|raw!=0|raw==1
+abi_len export_bounds|poisoned and not diagnostic|poisoned
+abi_len export_bounds|length>4294967295|length>=4294967295
+input input_admission|if failed:|if false:
+input input_admission|if completed==0:|if completed==1:
+input input_admission|if gw_admit(stamp:, world:)|if world
+packet boundaries|held<previous|false

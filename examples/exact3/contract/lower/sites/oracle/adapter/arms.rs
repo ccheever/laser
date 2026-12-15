@@ -62,10 +62,9 @@ impl<'a> Authored<'a> {
         if let Some(attr) = class {
             let ids = |v: &Expr| {
                 if let Expr::Ident(name, _) = v {
-                    styles
-                        .keys()
-                        .position(|k| k == name)
-                        .map_or(ABSENT, |i| i as u32)
+                    styles.keys().position(|k| k == name).map_or(ABSENT, |i| {
+                        u32::try_from(i).expect("projection exceeds u32")
+                    })
                 } else {
                     ABSENT
                 }
@@ -77,7 +76,10 @@ impl<'a> Authored<'a> {
             for (i, attrs) in styles.values().enumerate() {
                 for a in attrs {
                     for row in crate::anatomy::rows_of(a) {
-                        classes.extend([i as u32, row as u32]);
+                        classes.extend([
+                            u32::try_from(i).expect("projection exceeds u32"),
+                            row as u32,
+                        ]);
                     }
                 }
             }
@@ -96,8 +98,8 @@ impl<'a> Authored<'a> {
             let mut code = [0; 34];
             let n = cl_ffi::cl_selection_record(
                 node.0,
-                i as u32,
-                sites.arm_program.len() as u32,
+                u32::try_from(i).expect("projection exceeds u32"),
+                u32::try_from(sites.arm_program.len()).expect("projection exceeds u32"),
                 &rows,
                 &shape.words,
                 &shape.rows,
@@ -108,13 +110,18 @@ impl<'a> Authored<'a> {
                 name.as_bytes(),
                 written.name.as_bytes(),
                 shape.canonical.as_bytes(),
-                plan.code(bindings[i].expr),
+                &plan.code,
                 shape.bits[0],
                 shape.bits[1],
                 &mut info,
                 &mut code,
             )
             .unwrap();
+            if n == ABSENT {
+                // Use the Plan accessor to reproduce its range panic.
+                let _ = plan.code(bindings[i].expr);
+                panic!("selection projection refused");
+            }
             if n == 0 {
                 continue;
             }

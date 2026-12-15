@@ -1,0 +1,54 @@
+// Each row carries a request, completion arguments and the entire
+// private block before and after. A byte below 255 is a whole word.
+// The remaining tag escapes a little-endian u64.
+fn studio_unpack(data: Slice[u8], start: u32, edit values: Slice[u64]) -> u32:
+	facets fuel
+	var p=start
+	for i in 0..<values.len:
+		let b=data[p]
+		p+=1
+		if b==255:
+			values[i]=data.read_u64_le(p)
+			p+=8
+		else:
+			values[i]=as_u64(b)
+	return p
+
+fn studio_run_step(tag: u8, args: Slice[u64], edit state: Slice[u64], a,b,c,d: Slice[u8]) -> u32:
+	facets fuel
+	if tag==0:
+		if studio_new(edit b: state, live: args[0], refreshes: args[1], revision: a): return 1
+		return 0
+	if tag==1:
+		return studio_call(edit b: state, x: args[0], y: args[1], z: args[2], w: args[3], a:, other: b)
+	if tag==2:
+		return studio_worker(edit s: state, x: args[0], y: args[1], method: a, url: b, verb: c, target: d)
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=studio_text(reason: as_u32(args[0]), fix: args[1]!=0, name: a, host: b, detail: c, number: args[2], edit dst: buf.as_mut_slice())
+	if n!=as_i64(d.len): return 99999
+	for i in 0..<d.len:
+		if buf[i]!=d[i]: return 99999
+	return d.len
+
+fn studio_replay(data: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<data.len:
+		let tag=data[p]
+		let n=as_u32(data[p+1])
+		var state: FixedArray[u64, 96]=fixed_new()
+		var after: FixedArray[u64, 96]=fixed_new()
+		var args: FixedArray[u64, 9]=fixed_new()
+		p=studio_unpack(data:, start: p+2, edit values: args.as_mut_slice())
+		p=studio_unpack(data:, start: p, edit values: state.as_mut_slice().take_mut(n))
+		p=studio_unpack(data:, start: p, edit values: after.as_mut_slice().take_mut(n))
+		let a=as_u32(args[4])
+		let b=as_u32(args[5])
+		let c=as_u32(args[6])
+		let d=as_u32(args[7])
+		let result=studio_run_step(tag:, args: args.as_slice(), edit state: state.as_mut_slice().take_mut(n), a: data.tail(p).take(a), b: data.tail(p+a).take(b), c: data.tail(p+a+b).take(c), d: data.tail(p+a+b+c).take(d))
+		if as_u64(result)!=args[8]: return false
+		for i in 0..<n:
+			if state[i]!=after[i]: return false
+		p+=a+b+c+d
+	return true

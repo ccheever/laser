@@ -104,7 +104,8 @@ pub fn cl_declare_strings(present: bool, base, tags: Slice[u8], ends: Slice[u32]
       found=true
       p=0
     else:
-      if p>=order.len: return CL_NONE
+      // Reserve the first pair for the base even in an oversized loan.
+      if p/2>=ends.len: return CL_NONE
       at+=2
     order[p]=i
     order[p+1]=0

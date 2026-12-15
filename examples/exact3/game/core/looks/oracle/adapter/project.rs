@@ -6,8 +6,10 @@
         self.names.reserve(usize::from(stated));
         let words=self.names.0.get_mut();
         let text=self.names.1.get_mut();
-        let need=words[1] as usize + name.len();
-        if stated && need>text.len() { text.resize(need,0); }
+        if stated {
+            let need=packed_size(words[1],name.len());
+            if need>text.len() { text.resize(need,0); }
+        }
         if stated && self.births.len()<=n { self.births.resize(n+1,0); }
         let step=gc::gc_looks_projection_step(words,text,&mut self.births,true,name,last,
             n.try_into().unwrap(),serial,stated).unwrap();

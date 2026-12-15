@@ -26,7 +26,7 @@
             }
             draws.push((item,vertices,matrix,mask,alpha));
         }
-        let mut rgba=vec![0;size.packed as usize];
+        let mut rgba=vec![0;usize::try_from(size.packed).map_err(|_|failed(InvalidDimensions{width:w,height:h}))?];
         let mut depth=vec![0.;rgba.len()/4];
         for (item,vertices,matrix,mask,alpha) in draws{
             pt::idp_rasterize_geometry_id(w,h,item.id,&vertices,matrix,&item.indices,mask,alpha,&mut depth,&mut rgba).unwrap();

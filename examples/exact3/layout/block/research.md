@@ -612,3 +612,73 @@ implementation. Both the filtered and full commands exited 1 with
 filtered run had no band operations. The full run made 689,214 native
 index calls. See [the diff](oracle/corpus-failure.txt). This suite is
 excluded from the passing count.
+
+## Flow
+
+The child has two different probe paths. A normal band step advances the
+index by at most sixteen. A height correction in Receive first finishes
+the index and checks the new edges. In the latter path the next-bottom
+lookup is skipped if the edges changed. Returning a request from K lets
+the bridge reproduce both the edge results and the sequence of index
+calls. The repeated input projection is a performance cost of keeping
+the borrowed frame in Rust during integration.
+
+An initial trace sink used a thread-local set in flow.rs. The stock
+no_process_state_and_interleaved_sessions test rejected the scratch
+source at end_to_end_reuse_and_receipts.rs:545. The recorder now links
+an external test-only deduplicator. The production bridge and the Rust
+crate have no additional process state. The scan and interleaving test
+passed on the new recordings and on the combined adapter.
+
+The regular tests do not cover the child solver's vertical modes. The
+extra Rust cases supply vertical and sideways parents, auto sides, wide
+cursor limits, intrinsic keywords, fractional offsets, NaN refusals,
+16/17 exclusion boundaries and self-collapsing children. The invariant
+cases recover the two Rust debug panics, record the state after unwinding
+and require the corresponding K result. The adapter maps these to the
+same messages. The actual exclusion storage comes from the frame and
+the layout arena. The relative-offset entry calls the vendored lengths
+solver with the same calc projection as block sizing.
+
+The independent kmutate sweep used 40 seeds each on align, answer, child
+and turn, and all 28 seeds on relative. The first passes accepted 25.
+Adding vertical, clamp, debug, short-buffer and calc vectors caught 19
+on replay. The six equivalent changes are in flow/mutation-survivors.tsv.
+The 1,791-word mutation of the inset buffer failed when all 64 calc rows
+were projected for the fourth side. The default gate also runs 19 named
+mutations and three native bypass probes. During development the first
+integrated check rejected a change to the number of supplemental Rust
+tests while running. Its evidence was discarded and the check restarted
+from the new Rust fixture.
+
+## Dependency snapshot at aa1a78cb3
+
+The solo flow merge brought the layout API work loan and text selection,
+paint, walk and edit implementations. Their published manifests now join
+the production library. Selection calls base_rem_euclid. The first link
+failed with `AssertionError: ['base_rem_euclid']`. Copying the text
+engine's unchanged snapshot 005 libm/remainder.lsrk resolved it.
+
+## Position
+
+The layout API already supplies static-offer, static-offset, forwarded
+out-of-flow and scroll completion operations. The new solver calls them
+with the fragment's physical writing and margin data. The position
+exchange holds the active box state and requests outstanding work from
+the frame. Bounds, holds and release order stay observable. Projecting
+the intrinsic key into the layout API normalization routine avoided
+duplicating the caller's fixed-width firewall.
+
+In the assigned suites 33 cases reached the positioned solver or
+publication. Two cases took a cold path through the block and flex
+solvers. Their original calls must be checked through geometry instead.
+A separate supplemental driver exercises vertical out-of-flow forwarding,
+which the first 19,173 distinct records missed. A second driver supplies
+nonzero clearance on both inherited and local containers, omitted RTL
+overflow handling and exact end-collapse boundaries.
+
+The first mutation pass tried 40 seeds in each of three K files. Nine
+survived. The expanded cases caught five. The four equivalent changes
+are in position/mutation-survivors.tsv. The fixed input array used by
+the three-arm replay is sized to the largest actual record in the
+fixture. Production calls receive the caller's slice directly.

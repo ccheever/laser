@@ -1,0 +1,62 @@
+const KS_WIDE_CAP: u32=4096
+const KS_WIDE_GRACE: u64=1024
+const KS_WIDE_SPAN: u64=3072
+
+@export_abi
+fn ks_wide_id(slot,generation: u32) -> u32:
+	return (slot&4095)|((generation&15)<<12)
+
+@export_abi
+fn ks_wide_mark(id: u32,edit mark: Slice[u64]) -> bool:
+	if mark.len<64: return false
+	let slot=id&4095
+	mark[slot>>6]=mark[slot>>6]|(1<<(slot&63))
+	return true
+
+@export_abi
+fn ks_wide_union(other: Slice[u64],edit mark: Slice[u64]) -> bool:
+	if mark.len<64 or other.len<64: return false
+	for i in 0..<64:
+		mark[i]=mark[i]|other[i]
+	return true
+
+fn ks_wide_held(mark: Slice[u64],i: u32) -> bool:
+	return (mark[i>>6]&(1<<(i&63)))!=0
+
+@export_abi
+fn ks_wide_slots(mark: Slice[u64],edit dst: Slice[u32]) -> u32:
+	if mark.len<64: return 0xffffffff
+	var n: u32=0
+	for i in 0..<KS_WIDE_CAP:
+		if ks_wide_held(mark:,i:):
+			if n<dst.len: dst[n]=i
+			n+=1
+	return n
+
+// An opened batch protects every mint from its beginning until
+// the span bound catches up. GRACE also protects untracked threads.
+fn ks_wide_recent(interns: u64,batches: Slice[u64]) -> u64:
+	if interns<=KS_WIDE_GRACE: return 0
+	var recent=interns-KS_WIDE_GRACE
+	var span: u64=0
+	if interns>KS_WIDE_SPAN: span=interns-KS_WIDE_SPAN
+	for i in 0..<batches.len:
+		let began=batches[i]
+		if began==0: continue
+		var before=began-1
+		if before<span: before=span
+		if before<recent: recent=before
+	return recent
+
+// A zero stamp is an empty slot. The caller applies returned
+// erasures in order and appends freed slots to its LIFO stack.
+@export_abi
+fn ks_wide_reclaim(interns: u64,batches,held,minted: Slice[u64],edit dst: Slice[u32]) -> u32:
+	if held.len<64 or minted.len>KS_WIDE_CAP: return 0xffffffff
+	let recent=ks_wide_recent(interns:,batches:)
+	var n: u32=0
+	for i in 0..<minted.len:
+		if minted[i]!=0 and minted[i]<=recent and not ks_wide_held(mark: held,i:):
+			if n<dst.len: dst[n]=i
+			n+=1
+	return n
