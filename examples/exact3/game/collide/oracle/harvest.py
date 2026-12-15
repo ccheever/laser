@@ -1,17 +1,17 @@
 import os, re
 from pathlib import Path
-parts = Path(os.environ['LANE_ROOT'],'rust/game/collide/tests/collide/parts.rs').read_text()
+parts = Path(os.environ['RUST_TREE'],'game/collide/tests/collide/parts.rs').read_text()
 Path(os.environ['S'],'cells.rs').write_text(re.search(r'const CELLS:.*?\n\];',parts,re.S)[0])
-wide=Path(os.environ['LANE_ROOT'],'rust/game/collide/src/wide.rs').read_text()
+wide=Path(os.environ['RUST_TREE'],'game/collide/src/wide.rs').read_text()
 Path(os.environ['S'],'round.rs').write_text(wide[wide.index('pub fn below'):wide.index('/// Clamps')])
-contacts=Path(os.environ['LANE_ROOT'],'rust/game/collide/tests/collide/contacts.rs').read_text()
+contacts=Path(os.environ['RUST_TREE'],'game/collide/tests/collide/contacts.rs').read_text()
 given=contacts.split('let given = vec![')[1].split('];')[0]
 Path(os.environ['S'],'contacts.rs').write_text('vec!['+given+']')
-fallback=Path(os.environ['LANE_ROOT'],'rust/game/collide/tests/fallback_contract.rs').read_text()
+fallback=Path(os.environ['RUST_TREE'],'game/collide/tests/fallback_contract.rs').read_text()
 Path(os.environ['S'],'rotations.rs').write_text(fallback[fallback.index('const PAST:'):fallback.index('const ZERO:')])
 # Read original argument declarations, including nested fragments. Preserve
 # the fixture's original writer, negative-control generator and verdict.
-delivery=Path(os.environ['LANE_ROOT'],'rust/game',Path.cwd().name,'tests/delivery_refusals.rs').read_text()
+delivery=Path(os.environ['RUST_TREE'],'game',Path.cwd().name,'tests/delivery_refusals.rs').read_text()
 def extract_item(t,i):
     at=t.index('{',i)+1
     d=1
