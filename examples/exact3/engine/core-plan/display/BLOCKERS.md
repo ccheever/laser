@@ -10,7 +10,7 @@ EXACT_CORE_PLAN_CENSUS_OUTPUT="$CARGO_TARGET_DIR/display-stock.tsv" \
 ```
 
 Cargo exits 101. The failure occurs before installing any replacement.
-The observer and the K adapter reproduce it. On compiler 9d7587d8
+The observer and the K adapter reproduce it. On compiler 91ed8193
 the full group check exited 1 with the following message.
 
     Stock census blocks rung 3. Observer and adapter match stock. No additional test failures.
@@ -225,3 +225,22 @@ own process. For direct Python invocations set the target directory
 explicitly. With that variable set and no Rust tree, both packet probes
 passed all 1,356 cases. The K-only launcher built successfully with the
 variable unset.
+
+## Final audit checks
+
+The earlier packet replay accepted Y2 and Y4, each with 1,356 of
+1,356 passing. The new packets reject both after successful compilation.
+
+    Y2   packet 705 rejected (status 0)
+    Y4   packet 691 rejected (status 0)
+
+The first scratch reproduction of SKIPA used an unqualified BindingKind
+and failed to compile with E0433. Qualifying exact_plan::BindingKind
+reproduced the missed fault. The previous quick check exited 0.
+With the identical edit in a new scratch export the changed-reply
+control exited 1.
+
+    RuntimeError: ./audit reply unread_rows: adapter result unchanged after altering K reply
+
+The controls live only in the comparison harness. The production K
+and the integration adapters are unchanged by these three checks.

@@ -82,8 +82,8 @@ Only scratch copies receive the observer or replacements.
 - `./check.sh bench` prints paired optimized scans of the 16-bit ID space.
   See [research.md](research.md) for timing and memory limits.
 
-Scaffolding excluded from coverage totals 980 Rust adapter lines, 1,505 other
-Rust harness lines and 1,257 lines of check scripts, probes and K replay code.
+Scaffolding excluded from coverage totals 980 Rust adapter lines, 1,668 other
+Rust harness lines and 1,280 lines of check scripts, probes and K replay code.
 Generated ABI files stay in scratch.
 
 The standalone replay reserves 128 KiB of wasm stack. The library takes
@@ -95,9 +95,12 @@ K promotion rows, predicate and diagnostic on a million plans, with seed
 [adapter check](oracle/adapter_probe.py) compiles the three adapters
 beside the reference modules and counts calls at the generated ABI.
 It requires a Rust comparison and an observed call for each of the
-40 [adapter entries](oracle/entries.rs), then injects a bypass into
-each in turn. The checks also replace two lower-level calls. All 42
-controls must be refused. [The text generator](oracle/grammar.rs)
+40 [adapter entries](oracle/entries.rs). In separate processes it
+bypasses the entry and changes a successful K reply. Both controls
+must fail the comparison. Two lower-level call replacements bring the
+total to 82 controls. The [edge probe](oracle/audit.rs) harvests both
+orders of repeated display declarations and caller paths with distinct
+remaining step counts. [The text generator](oracle/grammar.rs)
 uses seed `0x1258` for a million cases per path. See
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the tested operations.
 The runner checks the compiler digest again at the end of the run.
@@ -117,5 +120,5 @@ against the published snapshots and requires the newest. The recorded
 snapshot 006 hashes also allow a stand-alone export of this folder
 and the sibling types.lsrk to build without the rest of the repository.
 The production library must retain at least 719 Lean approvals. The
-[20 named faults](oracle/audit_faults.py) each require a failed packet
+[31 named faults](oracle/audit_faults.py) each require a failed packet
 after the unchanged native replay succeeds.

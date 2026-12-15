@@ -11,6 +11,62 @@ pub fn bypass(name: &str) -> bool {
     skip
 }
 
+// An entry can call K and still ignore its answer. In a fresh process,
+// alter one successful response at the generated ABI boundary. Keep the
+// result decodable so that a panic cannot count as a failed comparison.
+static CHANGE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static TARGET: AtomicU32 = AtomicU32::new(u32::MAX);
+
+fn select_reply(op: u32) {
+    if CHANGE.load(Relaxed) {
+        TARGET.store(op, Relaxed);
+    }
+}
+
+pub fn reply(op: u32, value: u32, work: &mut [u32], dst: &mut [u8]) -> u32 {
+    if TARGET.load(Relaxed) != op || value == 0xfffffffe {
+        return value;
+    }
+    // Change a single completed call. Follow-up calls keep their real replies.
+    TARGET.store(u32::MAX, Relaxed);
+    INJECTED.store(true, Relaxed);
+    match op {
+        1 | 56 => {
+            // Node id or returned count in a word loan.
+            assert!(value > 0);
+            work[0] ^= 1;
+            value
+        }
+        3 | 39 | 59 => {
+            // First ASCII character of the returned string.
+            assert!(value > 0 && dst[0].is_ascii());
+            dst[0] ^= 1;
+            value
+        }
+        30 | 43 | 45 => {
+            if value == u32::MAX {
+                0
+            } else {
+                u32::MAX
+            }
+        }
+        32 => value ^ 512,
+        42 | 44 => {
+            // Empty template or column sequence.
+            assert!(value > 0);
+            0
+        }
+        46 => {
+            // Insert one refused binding in the empty result.
+            assert_eq!(value, 0);
+            work[0] = 0;
+            1
+        }
+        22 | 23 => (value + 1) % 3,
+        _ => value ^ 1,
+    }
+}
+
 fn entry(name: &str) -> bool {
     use crate::vocab::StyleId;
     use exact_plan::{ArmsId, RegionKind};
@@ -20,6 +76,7 @@ fn entry(name: &str) -> bool {
             if name == stringify!($entry) {
                 let want = $reference;
                 CALLS[$op].store(0, Relaxed);
+                select_reply($op);
                 let got = $adapter;
                 if !seen($op) || got != want {
                     eprintln!(
@@ -61,6 +118,7 @@ fn entry(name: &str) -> bool {
         k_style::grid_guard_in_scope::<true>(&p, arm, id)
     );
     if name == "guard_payload" {
+        select_reply(13);
         let fills = std::collections::BTreeMap::new();
         let mut ok = true;
         for depth in [0, 1, usize::MAX] {
@@ -77,15 +135,19 @@ fn entry(name: &str) -> bool {
         return ok;
     }
     if name == "display_in_scope" {
+        select_reply(10);
         return scope::<true>() & scope::<false>();
     }
     if name == "centered_caption" {
+        select_reply(40);
         return caption();
     }
     if name == "unread_rows" {
+        select_reply(32);
         return unread();
     }
     if name == "tier2_text_promotions" {
+        select_reply(1);
         return shared();
     }
 

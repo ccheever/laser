@@ -39,3 +39,11 @@ are no changes to shared records, operation numbers or the manifest.
 The group runner now reports an additional integration mismatch with
 exit 2. A stock-only census discrepancy remains exit 1. Read the
 integration message and the three rung 3 rows in evidence.json.
+
+The final review at 513a16a27 confirmed all three rows at rung 2.
+The mixed-mode probe uses one scope in both orders. Each of 40 entries
+has separate controls for a skipped call and a changed reply after K
+succeeds. The new frame fixture distinguishes equal depths with different
+remaining step counts. The tier 2 fixture validates both orders of two
+display declarations. No shared types, join order or production ABI
+changed. Both vendored base files still match snapshot 006.
