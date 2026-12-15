@@ -140,7 +140,7 @@ and [raw paired times](oracle/bench.csv). Keep shipping Rust.
 
 Physical lines exclude generated build products and reference tests.
 The oracle outside adapter/ uses 753 Rust lines (capture, frozen, bench),
-793 Python lines, 153 JavaScript lines and a 54-line K test template.
+860 Python lines, 171 JavaScript lines and a 54-line K test template.
 The adapter directory contains 270 lines of Rust marshalling, constants
 and forwarding, 34 lines of test code and a 37-line Python installer.
 The 21-line Bash launcher is separate. None counts as ported Rust.

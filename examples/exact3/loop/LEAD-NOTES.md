@@ -24,10 +24,31 @@ out of the shipping source order.
 
 ## Process
 
-The first process slice landed at 7ed31baae. No type change was
-requested. The lead will use the three exported policy functions and
-the group's original vectors for joined Wasm replay. The group retains
-its five assigned paths and its own check.
+Keep types.lsrk unchanged. The 16:33 UTC merge of 74a884c05
+brought in the process request. The lead stages text, fields and
+number once from snapshot 006. The units module uses the same
+declarations. Importing number in units while concatenating fields
+in process produced this error in the original combined driver.
+
+```
+process.lsrk: K line 3: shared type `base_Decimal` conflicts with a declaration in fields.lsrk
+```
+
+The lead resolved it in the common build. The separate nested_
+archive supplies lo_process_includes at flag 83 and lo_process_channel
+for toolchains. A separate digest archive supplies base_sha256 at
+flag 89. The lead uses the process group's joined probe and original
+configuration driver with the common archive. The group retains its
+own stock and adapter checks. Its reported Darwin wide ps failure
+remains visible independently of this Linux run.
+
+## Inventory
+
+Please expose the read_json error path and message as LoSpan values
+and the line and column as u32 positions to process. Preserve the
+difference between an absent holder and corrupt data. Use the existing
+record layouts. Please document the projection or typed decoder in
+NOTES.md when it lands. Process still uses its own Holder decoder.
 
 ## Dispatch
 

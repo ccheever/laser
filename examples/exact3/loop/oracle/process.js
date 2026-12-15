@@ -4,23 +4,41 @@ const mod = new WebAssembly.Module(fs.readFileSync(process.argv[2]))
 const api = new WebAssembly.Instance(mod).exports
 const ptr = api.memory.grow(1) * 65536
 let count = 0
-for (const line of fs.readFileSync(process.argv[3], 'utf8').trim().split('\n')) {
-  const [kind, value, ...other] = JSON.parse(line)
-  const expected = Number(other.pop())
-  const bytes = Buffer.from(value)
-  const extra = ptr + 16 + bytes.length - api.memory.buffer.byteLength
+
+function check(name, inputs, params, expected) {
+  const values = inputs.map(v => Buffer.from(v))
+  const output = Buffer.from(expected)
+  const extra = ptr + 64 + values.reduce((n, v) => n + v.length, 0) +
+                output.length - api.memory.buffer.byteLength
   if (extra > 0) api.memory.grow(Math.ceil(extra / 65536))
   const b = Buffer.from(api.memory.buffer)
-  b.writeUInt32LE(0xffffffff, ptr)
-  b.writeUInt32LE(ptr + 16, ptr + 8)
-  b.writeUInt32LE(bytes.length, ptr + 12)
-  bytes.copy(b, ptr + 16)
-  const name = {scrub: 'scrubbed', reason: 'reason', tail: 'tail'}[kind]
-  assert(name)
-  assert.equal(api['laser_lo_process_' + name](ptr + 8, ...other.map(BigInt), ptr), 0)
-  const view = Buffer.from(api.memory.buffer)
-  assert.equal(view.readUIntLE(ptr, kind === 'scrub' ? 1 : 4), expected, line)
+  let at = ptr + 8
+  const args = values.map(v => {
+    const p = at
+    b.writeUInt32LE(p + 8, p)
+    b.writeUInt32LE(v.length, p + 4)
+    v.copy(b, p + 8)
+    at += 8 + Math.ceil(v.length / 8) * 8
+    return p
+  })
+  b.writeUInt32LE(at + 8, at)
+  b.writeUInt32LE(output.length, at + 4)
+  b.fill(0x99, at + 8, at + 9 + output.length)
+  assert.equal(api['laser_lo_process_' + name](...args, ...params, at, ptr), 0)
+  assert.equal(b.readBigUInt64LE(ptr), BigInt(output.length))
+  assert.deepEqual(b.subarray(at + 8, at + 8 + output.length), output)
+  assert.equal(b[at + 8 + output.length], 0x99)
   count++
 }
-assert(count > 0)
+
+for (const line of fs.readFileSync(process.argv[3], 'utf8').trim().split('\n')) {
+  const [kind, value, a, b, success, result] = JSON.parse(line)
+  if (kind === 'lossy') check('lossy', [a], [], b)
+  if (kind === 'io') check('io_error', ['open command log', value], [false, false, 0n], a)
+  if (kind === 'shell') {
+    check('shell', [value], [], a)
+    check('capture_text', [a, b], [success, false], result)
+  }
+}
+assert(count >= 17)
 console.log(count)

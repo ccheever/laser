@@ -172,3 +172,14 @@ SlabView[LoJob] when LoJob comes from the declaration module. Use the
 word projection for shared collections. Keep the declaration separate
 and unchanged. There is no need to join for a single record parameter
 or result.
+
+### Process readers in the common archive
+
+The main graph deduplicates fields, number and text by byte equality
+against the lead's snapshot. Import the original modules. The nested
+process reader uses the group's order and services files together.
+Build this second library with the nested_ symbol prefix. Build
+vendor/base/digest.lsrk from process separately for base_sha256. The
+root oracle/services.py links all three libraries to exercise the
+original configuration driver with the joined process step, nested
+includes at flag 83, digest at flag 89 and channel decoding.

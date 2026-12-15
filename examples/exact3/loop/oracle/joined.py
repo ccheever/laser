@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 import native
+import services
 
 
 def inventory():
@@ -31,6 +32,16 @@ def sources(group):
 def group_source(folder, group, paths):
     # Only fragments that share private names are assembled as one module.
     # An additional record round trip makes each module part of the test graph.
+    if group == 'process':
+        # The units module imports these records and decimal helpers.
+        # Keep one byte-identical module per file in the common graph.
+        for path in paths:
+            if path.name in ('fields.lsrk', 'number.lsrk', 'text.lsrk'):
+                if (folder/path.name).exists():
+                    assert path.read_bytes() == (folder/path.name).read_bytes()
+                else:
+                    shutil.copy(path, folder)
+        paths = [p for p in paths if p.name not in ('fields.lsrk','number.lsrk','text.lsrk')]
     imports = {'types.lsrk': ['LoSpan']}
     body = []
     for path in paths:
@@ -186,9 +197,14 @@ def combined(run, evidence, work, launch=True):
                                                    'units/oracle/vectors.jsonl']))
         report['wasm_validation'] = ['node oracle/wasm.js loop.wasm oracle/vectors.jsonl']
         if 'process' in hooks:
-            report['process'] = int(run(['node','oracle/process.js',folder/'loop.wasm',
+            report['process'] = int(run(['node','process/oracle/wasm.js',folder/'loop.wasm',
                                          'process/oracle/vectors.json']))
+            report['wasm_validation'].append('node process/oracle/wasm.js loop.wasm process/oracle/vectors.json')
+            report['process_text'] = int(run(['node','oracle/process.js',folder/'loop.wasm',
+                                              'process/oracle/vectors.json']))
             report['wasm_validation'].append('node oracle/process.js loop.wasm process/oracle/vectors.json')
+            if Path('process/services').is_file():
+                report['process_services'] = services.check(run, laser, folder, group_source, sources('process'))
         if 'units' in hooks:
             report['wasm_validation'].append('node units/oracle/wasm.js loop.wasm units/oracle/vectors.jsonl')
             report['price_events'] = int(run(['node','units/oracle/budget.js',folder/'loop.wasm',
