@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -57,16 +57,16 @@
         "cwd": "$WORK",
         "command": "$LASER verify walk.lsrk --lean",
         "exit": 0,
-        "approved": 82,
-        "residual": 79
+        "approved": 83,
+        "residual": 78
       },
       {
         "name": "build_walk",
         "cwd": "$WORK",
         "command": "$LASER build walk.lsrk --release --lean --emit-abi abi --static-lib libwalk.a",
         "exit": 0,
-        "approved": 197,
-        "residual": 155
+        "approved": 198,
+        "residual": 154
       },
       {
         "name": "verify_exports",
@@ -175,8 +175,8 @@
         "cwd": "$WORK",
         "command": "$LASER verify fs.lsrk --lean",
         "exit": 0,
-        "approved": 792,
-        "residual": 409
+        "approved": 1070,
+        "residual": 451
       },
       {
         "name": "build_filesystem",
@@ -195,8 +195,8 @@
         "cwd": "$WORK/local-schema",
         "command": "$LASER verify cli_local.lsrk --lean",
         "exit": 0,
-        "approved": 6077,
-        "residual": 2955
+        "approved": 6207,
+        "residual": 3027
       },
       {
         "name": "build_schema",
@@ -222,7 +222,13 @@
         "name": "prepare",
         "cwd": "$WORK",
         "command": "python3 $PATHS/oracle/prepare.py",
-        "exit": 0
+        "exit": 0,
+        "sdk_builds": [
+          "theirs",
+          "own",
+          "refused",
+          "named"
+        ]
       },
       {
         "name": "compile_vectors",
@@ -235,7 +241,7 @@
         "cwd": "$WORK",
         "command": "./vectors",
         "exit": 0,
-        "cases": 66
+        "cases": 70
       },
       {
         "name": "generate",
@@ -248,8 +254,8 @@
         "cwd": "$WORK",
         "command": "$LASER test root_test.lsrk",
         "exit": 0,
-        "passed": 67,
-        "tests": 67
+        "passed": 71,
+        "tests": 71
       },
       {
         "name": "compile_sweep",
@@ -483,7 +489,7 @@
           "FS_TRACE": "$WORK/directory.trace"
         },
         "exit": 0,
-        "directory_trace_bytes": 8153952,
+        "directory_trace_bytes": 8486302,
         "comparisons": 8404
       },
       {
@@ -1033,7 +1039,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "4",
             "source": "return base_compare(a: left, b: right)<0"
           },
           {
@@ -1043,7 +1049,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "4",
             "source": "if not cli_walk_swap(a: i, b: j, edit rows:): return false"
           },
           {
@@ -1053,7 +1059,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "4",
             "source": "if not cli_walk_sift(data:, start: i, count:, edit rows:): return false"
           },
           {
@@ -1063,7 +1069,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "3",
+            "seconds": "4",
             "source": "while i>1:"
           }
         ],
@@ -1107,7 +1113,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "7",
+            "seconds": "9",
             "source": "if length>dst.len: return -1"
           },
           {
@@ -1117,7 +1123,7 @@
             "was": "matched<0",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "7",
+            "seconds": "9",
             "source": "if matched<0: return -1"
           },
           {
@@ -1137,7 +1143,7 @@
             "was": ">=",
             "became": ">",
             "result": "SURVIVED",
-            "seconds": "8",
+            "seconds": "9",
             "source": "if size>=0: meta[0]=as_u32(size)"
           },
           {
@@ -1147,7 +1153,7 @@
             "was": "chosen<0",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "9",
+            "seconds": "8",
             "source": "if chosen<0: return chosen"
           }
         ],
@@ -1180,7 +1186,7 @@
             "was": "entry<2",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "10",
+            "seconds": "12",
             "source": "if entry<2: return -2"
           }
         ],
