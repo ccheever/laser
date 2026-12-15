@@ -295,3 +295,24 @@ GmSpan. Adding the sibling import to the caller joined the temporary
 provider. Listing another module without reaching it from the entry
 then failed with `Unreachable production modules: ignored_landing`.
 These synthetic files are excluded from coverage and evidence.
+
+## Aggregate evidence after native integration
+
+The default driver builds the reports providers first, then checks the
+other landed groups in order and links the reachable graph. Before the
+Rust overlay it checks every Rust ABI declaration against the definitions
+in the archive. The first two groups yielded 74 such entries, including
+the two group checks and library dependencies. In a separate local test
+each omission and each repeated definition in the nm output was rejected,
+148 trials total. The unmodified upstream suites are the runtime gate.
+Their 15 negative controls include the nine detailed in
+[native research](native/research.md). The additional native results are
+in the [group evidence](native/evidence.json). Reports and native each
+have a separate coverage table.
+
+[The latest tick benchmark](oracle/merged-baseline.csv) used the same
+optimized conversion workload and 2,760,000 calls per sample. All 14
+checksums agreed. Median elapsed time was 25.82 ms for K and 6.83 ms
+for Rust. Median peak RSS was 6,946,816 and 6,963,200 bytes respectively.
+The time range was wide on the shared host. These are conversion times
+only. The run provides no frame-rate comparison. Keep shipping Rust.
