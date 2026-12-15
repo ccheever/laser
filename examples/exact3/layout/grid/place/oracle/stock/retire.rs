@@ -24,22 +24,36 @@ fn drain(arena: &FragmentArena) -> usize {
 
 // Cancel after every possible charged prefix. This includes heap entries
 // before sort and distinct wide words, locked rows and both coverage maps.
-fn schedule(dense: bool) -> (u32, usize) {
+fn schedule(dense: bool, column: bool, mask: u8, count: i32, refuse: bool) -> (u32, usize) {
     use GridLine::*;
     let mut tree = SimpleTree::default();
     let root = tree.insert(None, BoxStyle::default());
-    for i in 0..36 {
+    for i in 0..count {
         let mut s = BoxStyle {
             order: if i % 3 == 0 { -1 } else { 1 },
             ..Default::default()
         };
-        let x = if i < 12 { Line(65) } else { Auto };
-        let y = if i < 24 { Line(1 + i) } else { Auto };
+        let x = if count > 64 || i < 12 { Line(65) } else { Auto };
+        let y = if count > 64 || i < 24 {
+            Line(1 + i)
+        } else {
+            Auto
+        };
         s.grid_item.placement = [[x, Span(1 + (i % 13) as u32)], [y, Span(1)]];
+        if column {
+            s.grid_item.placement.swap(0, 1);
+        }
+        if refuse && i == count - 1 {
+            s.grid_item.placement[1] = [Auto, Span(4097)];
+        }
         tree.insert(Some(root), s);
     }
     let flow = GridAutoFlow {
-        axis: GridFlowAxis::Row,
+        axis: if column {
+            GridFlowAxis::Column
+        } else {
+            GridFlowAxis::Row
+        },
         packing: if dense {
             GridPacking::Dense
         } else {
@@ -48,15 +62,22 @@ fn schedule(dense: bool) -> (u32, usize) {
     };
     let mut longest = 0;
     let mut mismatches = 0;
-    for stop in 0..500 {
+    let explicit = if column { [40, 150] } else { [150, 40] };
+    for stop in 0..800 {
         let a = FragmentArena::default();
         let b = FragmentArena::default();
         let mut r =
-            reference::Placement::new([150, 40], flow, BoxChildren::new(root), 36, None).unwrap();
+            reference::Placement::new(explicit, flow, BoxChildren::new(root), count as usize, None)
+                .unwrap();
         let mut k =
-            adapter::Placement::new([150, 40], flow, BoxChildren::new(root), 36, None).unwrap();
-        r.coverage = [Some(BTreeMap::new()), Some(BTreeMap::new())];
-        k.coverage = [Some(BTreeMap::new()), Some(BTreeMap::new())];
+            adapter::Placement::new(explicit, flow, BoxChildren::new(root), count as usize, None)
+                .unwrap();
+        for axis in 0..2 {
+            if mask & (1 << axis) != 0 {
+                r.coverage[axis] = Some(BTreeMap::new());
+                k.coverage[axis] = Some(BTreeMap::new());
+            }
+        }
         let ctx = StepContext {
             prior: None,
             tree: &tree,
@@ -69,13 +90,13 @@ fn schedule(dense: bool) -> (u32, usize) {
             shaping: &[],
             inline_cache: None,
         };
-        let mut done = false;
+        let mut outcome = Ok(false);
         for _ in 0..stop {
-            done = r.step(&ctx).unwrap();
-            assert_eq!(k.step(&ctx).unwrap(), done);
+            outcome = r.step(&ctx);
+            assert_eq!(k.step(&ctx), outcome);
             assert_eq!((r.first, r.end), (k.first, k.end));
         }
-        if done {
+        if outcome == Ok(true) {
             for (x, y) in r.items.iter().zip(&k.items) {
                 assert_eq!(x.node, y.node);
                 for axis in 0..2 {
@@ -98,9 +119,10 @@ fn schedule(dense: bool) -> (u32, usize) {
             mismatches += 1;
         }
         longest = longest.max(expected);
-        if done {
+        if outcome != Ok(false) {
+            assert_eq!(outcome.is_err(), refuse);
             println!(
-                "dense={dense}, prefixes={}, mismatches={mismatches}, max={longest}",
+                "dense={dense}, column={column}, mask={mask}, children={count}, refused={refuse}, prefixes={}, mismatches={mismatches}, max={longest}",
                 stop + 1
             );
             return (stop + 1, mismatches);
@@ -131,12 +153,55 @@ fn guards() {
         assert!(!s.release(0, which).unwrap());
     }
     s.destroy(0).unwrap();
+
+    // A successful binding that silently skips release would still let
+    // the frame drain its iterator. Verify exhaustion in the owner too.
+    s.create(0).unwrap();
+    assert_eq!(s.init(0, 100, 20, 4096, false, false).unwrap(), 0);
+    for row in 0..9 {
+        let mut data = [0; 13];
+        data[0] = 2;
+        data[1] = row.into();
+        data[3] = 1;
+        assert_eq!(s.advance(0, &data, 0, &mut [0; 8]).unwrap(), 0);
+        assert!(s.set(0, 64, row).unwrap());
+    }
+    assert!(s.retire(0, &mut sizes).unwrap());
+    assert_eq!(sizes, [9, 9, 0, 0, 0]);
+    for _ in 0..9 {
+        assert!(s.release(0, 0).unwrap());
+        assert!(s.release(0, 1).unwrap());
+    }
+    assert!(!s.release(0, 0).unwrap());
+    assert!(!s.release(0, 1).unwrap());
+    s.destroy(0).unwrap();
 }
 
 fn main() {
+    let mut total = 0;
+    let mut mismatches = 0;
+    // Keep the original two 36-child cases first. Also cancel with
+    // 7, 8 and 9 order keys remaining at a refusal, transpose the axes,
+    // disable each coverage map, and cross a 64-entry clear batch.
+    for (column, mask, count, refuse) in [
+        (false, 3, 36, false),
+        (true, 3, 36, false),
+        (false, 1, 36, false),
+        (false, 2, 36, false),
+        (false, 0, 36, false),
+        (false, 0, 8, true),
+        (false, 0, 9, true),
+        (false, 0, 10, true),
+        (false, 3, 80, false),
+    ] {
+        for dense in [false, true] {
+            let (tested, failed) = schedule(dense, column, mask, count, refuse);
+            total += tested;
+            mismatches += failed;
+        }
+    }
+    println!("total={total}, mismatches={mismatches}");
+    assert_eq!(mismatches, 0, "unequal release queue lengths");
     #[cfg(proposal)]
     guards();
-    let (_, x) = schedule(false);
-    let (_, y) = schedule(true);
-    assert_eq!(x + y, 0, "unequal release queue lengths");
 }

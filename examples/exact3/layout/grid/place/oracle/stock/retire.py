@@ -16,6 +16,7 @@ def main():
     parser.add_argument("--patch", action="store_true", help="apply the proposal in scratch")
     parser.add_argument("--integrate", action="store_true", help="also run grid and block")
     args = parser.parse_args()
+    os.environ["CARGO_PROFILE_RELEASE_LTO"] = "thin"
     stage = c.work / "place"
     shutil.copytree(c.root, stage)
     shutil.copyfile(c.root.parent / "shared.lsrk", c.work / "shared.lsrk")
@@ -56,8 +57,9 @@ def main():
         if args.patch:
             overlay = c.work / "overlay/layout/grid/src/placement.rs"
             assert "session.get_mut().retire(0, &mut sizes)" in overlay.read_text()
-            report = c.root / "oracle/stock/retirement.json"
+            report = c.work / "retirement.json"
             report.write_text(json.dumps(c.evidence, indent=2) + "\n")
+            print("Retirement evidence", report)
 
 
 if __name__ == "__main__":

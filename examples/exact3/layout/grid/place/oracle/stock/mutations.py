@@ -23,4 +23,5 @@ for i, size in enumerate(["heap.len", "store.wide", "s.cursors", "inline_keys", 
     assert p.returncode and "unequal release queue lengths" in p.stdout, p.stdout
     print(old, "refused", flush=True)
     results.append(f"{old}\t{new}\trefused")
-Path("oracle/stock/mutations.tsv").write_text("\n".join(results) + "\n")
+(root / "mutations.tsv").write_text("\n".join(results) + "\n")
+print("Retirement mutations", root / "mutations.tsv")
