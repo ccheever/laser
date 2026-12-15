@@ -14,7 +14,7 @@ storage class comes from the live database. Integration swaps kind.rs
 and the cell predicate out of a scratch copy of the production crate.
 Caller-owned filesystem completions keep native descriptors in Rust.
 The six-word scan state has no allocation. Nested iteration is one level
-deep. Enumeration errors and permission fallback need separate probes.
+deep. Synthetic probes cover permission fallback and a lost directory entry.
 
 The benchmark alternates nine pairs after a warmup. One million record
 decisions took median 1.87 ms for the original predicate and 2.85 ms for K.
@@ -60,3 +60,10 @@ admissions and failures without asserting exclusivity across kinds.
 Passing this case establishes execution only. The K-backed driver
 and exclusive schedule passed separately. See evidence.json for the
 commands and overlapping counts. The matrix is sensitive to host load.
+
+One audit found a missed transition. A NotFound from entry metadata
+during enumeration must select the staged sibling. The first version
+changed the action to inspect the sibling and then immediately consumed
+the same failure again. The new synthetic test injects NotFound at the
+metadata call and again during the sibling scan. The second loss must
+finish the search. The mutation named entry disappears restores the bug.

@@ -87,3 +87,15 @@ fn sq_denied() -> bool:
 		if sq_kind(edit s: s.as_mut_slice(), status: 1, data: b"")!=13: return false
 		if s.at(4)!=i+2: return false
 	return sq_kind(edit s: s.as_mut_slice(), status: 4, data: b"")==3
+
+// An entry can disappear between reading its name and fetching its type.
+// Only a loss in the original directory permits a sibling inspection.
+fn sq_disappeared() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 6]=fixed_new()
+	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"")!=10: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"")!=12: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"0")!=16: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 1, data: b"")!=11: return false
+	if sq_kind(edit s: s.as_mut_slice(), status: 0, data: b"")!=12: return false
+	return sq_kind(edit s: s.as_mut_slice(), status: 1, data: b"")==0

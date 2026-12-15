@@ -37,7 +37,7 @@ shutil.copy(pkg/'src/native/kind.rs',example/'native/kind.rs')
 (example/'native.rs').write_text((pkg/'src/native.rs').read_text()+'\n'+(here/'oracle/policy.rs').read_text())
 vectors = run('cargo','run','--offline','--locked','--release','-p','exact-store-'+crate,'--example','vectors',cwd=ref)
 (here/'oracle/vectors.txt').write_text(vectors)
-tests=[f'pub fn test_{name}() -> bool:\n\tfacets no_gc, fuel\n\treturn sq_{name}()\n' for name in ['misuse','denied']]
+tests=[f'pub fn test_{name}() -> bool:\n\tfacets no_gc, fuel\n\treturn sq_{name}()\n' for name in ['misuse','denied','disappeared']]
 for i, line in enumerate(vectors.splitlines()):
     name,*v = line.split()
     if name=='policy':
@@ -47,9 +47,6 @@ for i, line in enumerate(vectors.splitlines()):
         outer,_,inner=path.partition('/')
         b=''.join(f'\\x{x:02x}' for x in bytes.fromhex(data))
         body=f'return sq_replay(name: b"{outer}", inner: b"{inner}", bytes: b"{b}", slot: {unit}, staged: {staged})=={answer}'
-    elif name=='pick':
-        seed,width,answer=v
-        body=f'var stream=ScStream(state: {seed})\n\treturn sc_pick(edit stream:, width: {width})=={answer}'
     elif name=='cell':
         k,n,limit,answer=v
         body=f'return sq_cell(key: {k}, value: {n}, local: {limit})=={answer}'

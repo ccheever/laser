@@ -37,3 +37,4 @@ invalid stamp	bytes[8]>1	bytes[8]>2
 limit	return 9223372036854775807	return 9223372036854775806
 saturation	if sum64<total	if sum64==total
 fixed fallback	if status==3:	if status==333:
+entry disappears	if s[0]==3 and s[1]==1	if action==3 and s[1]==1
