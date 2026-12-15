@@ -41,26 +41,28 @@ site. All tests and the reference checkout remain unchanged.
 ## Verification
 
 * Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, Laser
-  378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe, rustc 1.100.1 on
+  2f0700f0c59dbe568fb89bcc0548a577065dcede, rustc 1.100.1 on
   macOS arm64. evidence.json records observed versions, source
   hashes, commands, arm names and counts.
-* `./check.sh build` from outside the checkout without RUST_TREE,
+* An earlier `./check.sh build` from outside the checkout without RUST_TREE,
   EXACT3_BASE, KPORT, LANE_ROOT or pre-existing caches produced native
   archives and ABI bindings plus joined native and Wasm builds.
-  Lean approved 1,161 sites with 1,020 residual on each
-  joined target. Residual checks stay in the generated code.
+  That lead-only build approved 1,161 sites with 1,020 residual.
+  The update 3 run below adds algebra and uses the new compiler.
 * Two native consumers imported all 40 unchanged records and read
   153 fields. The 40 schema tests passed on optimized native,
-  ASan/UBSan and Pilot. The schema SHA-256 is
+  ASan/UBSan, Pilot and Node Wasm. The schema SHA-256 is
   8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a.
   A scratch-only group exercised group check isolation, source
   ordering and rejection of duplicate definitions and missing calls.
   It also rejected a duplicate claim, a wrong writer and a wrong
-  line count. All 47 vendored K files match their providers.
+  line count. The events additions also use the unchanged Plan
+  semantics source for account fields.
 * The native base 005 whitespace predicate agrees with pinned Rust
   on all 1,112,064 Unicode scalar values. Both classified 25 as whitespace.
-* `./check.sh` used a fresh target and cache with no LANE_ROOT
-  and the lane's pinned Rust copy supplied as EXACT3_BASE. Cargo
+* `./check.sh` reran the lead and algebra checks from a clean archive
+  of 37b27dca3 at 04:18 Pacific. The earlier lead-only check also ran
+  with a fresh target and cache outside the lane environment. Cargo
   supplied the reference artifact paths through its JSON messages.
   The suite replayed 1,715 Rust vectors in 232 tests per arm on
   optimized native, ASan/UBSan, Pilot and Node Wasm. All 137 directed
@@ -238,3 +240,9 @@ for the coordinator. Small compiler reproductions are in BLOCKERS.md.
 * Formatting ev.rs directly reported `couldn't find file
   oracle/adapter/command_input.rs`. The shared projection is beside
   the adapter in scratch. Format the checked-in modules individually.
+
+* The independent message scan reported changes to floating-point
+  formatting and the position of the first period. The next directed
+  mutation passed 465 tests unexpectedly when the final argument name
+  included a period. Added leading periods, dotted identifiers, one
+  double just above one and values outside the single-precision range.

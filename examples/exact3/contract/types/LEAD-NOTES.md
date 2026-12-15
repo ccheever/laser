@@ -91,3 +91,12 @@ and compares all 153 fields on return. Native, sanitizers, Pilot and
 Wasm passed. The combined native and Wasm graph of lead and algebra
 approved 1,814 sites and retained 1,456. The joined test now links
 one library to both sets of adapters in the same scratch tree.
+
+## 04:18 Pacific
+
+Committed the seven-file algebra group in 37b27dca3. At 03:52
+origin/port/exact3 was still current. No events group arrived.
+The clean root check for that revision passed. The lead-only and
+combined versions each ran all 285 active integration tests and
+matched three ignored cases. The automatic group rerun regenerated
+algebra evidence on 2f0700f0. Events started in 0de9d34cf.
