@@ -1,0 +1,11 @@
+owner OsState:
+	h: Arena[u32]=arena_new(0)
+	fn call(op,a,b,c,d,e:u32,x:u64) -> u32:
+		return os_call(edit h:,op:,a:,b:,c:,d:,e:,x:)
+	fn text(s: Slice[u8]) -> u32:
+		return os_text(edit h:,s:)
+	fn get(p:u32) -> u32:
+		return h[p]
+	fn put(p,x:u32) -> bool:
+		h[p]=x
+		return true

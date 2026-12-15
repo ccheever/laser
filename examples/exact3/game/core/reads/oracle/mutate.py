@@ -7,6 +7,13 @@ import subprocess
 
 # Each run keeps the private tests and one indicated full recorder batch.
 edits = {
+    'tree_filter': ('if (gc_tree_dependency(op)&', 'if (as_u32(127)&'),
+    'tree_row': ('row: bit==0', 'row: false'),
+    'tree_epoch': ('tag: GC_READ_EPOCH, a: index', 'tag: GC_READ_LIFE, a: index'),
+    'tree_reset': ('bit==4: dep=', 'bit==40: dep='),
+    'tree_pose': ('bit==5: dep=gc_read_pages(pose)', 'bit==5: dep=gc_read_pages(links)'),
+    'tree_lives': ('bit==6: dep=gc_read_len()', 'bit==6: dep=gc_read_alive(entity.index)'),
+    'tree_unknown': ('if op>5 or bit>=7', 'if op>6 or bit>=7'),
     'strict': ('now<threshold','now<=threshold'),
     'owner_generation': ('owner.generation==generation','true'),
     'owner_index': ('owner.index==as_u32(dep.b)','true'),

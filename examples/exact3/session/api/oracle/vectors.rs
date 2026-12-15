@@ -48,6 +48,26 @@ trait Both: std::fmt::Display + serde::Serialize {}
 impl<T: std::fmt::Display + serde::Serialize> Both for T {}
 fn more() {
     display(80,6,&serde_json::from_str::<Why>(r#"{"build":{"target":"web","key":"a","previous_key":null,"steps":[{"name":"plan","status":"rebuilt","inputs":[{"file":"hello","range":[1,2,3,4]}],"elapsed_ms":20}]}}"#).unwrap());
+    display(81,6,&serde_json::from_str::<Why>(r#"{"build":{"target":"ios","key":"k","previous_key":"old","steps":[{"name":"link","status":"reused","inputs":[],"reason":"warm"}],"publication":{"selection":{"device":"iPad","mode":"debug"},"cache_key":"abc","executable_bytes":18446744073709551615,"bundle_bytes":4,"open_reused":true,"reinstalled":true,"plan_replaced_in_place":{"file":"p","range":null},"live_plan_revision":7}}}"#).unwrap());
+    display(82,6,&serde_json::from_str::<Why>(r#"{"build":{"target":"ios","key":"k","previous_key":null,"steps":[{"name":"link","status":"rebuilt","inputs":[]}],"publication":{"selection":{},"cache_key":"x","executable_bytes":0,"bundle_bytes":2,"open_reused":false}}}"#).unwrap());
+    display(83,6,&serde_json::from_str::<Why>(r#"{"node":{"subject":"nod","node":0,"mount":{"site":18446744073709551615,"keys":["","a,\"b","ß"]},"declared":null,"mounted":null,"handler":null}}"#).unwrap());
+    wire::<Stated>(
+        65,
+        76,
+        r#"{"path":"p","written":[{"input":"back","turn":1,"checkpoint":"c"},{"new":"a","path":"p"}],"earlier":[]}"#,
+    );
+    wire::<Stated>(66, 76, r#"{"path":"p","written":[null,0],"earlier":[]}"#);
+    wire::<Stated>(67, 76, r#"{"path":"p","written":[null],"earlier":[]}"#);
+    wire::<Noded>(
+        68,
+        77,
+        r#"{"node":42,"subject":"x","mount":{"keys":["x"],"site":10}}"#,
+    );
+    wire::<Noded>(
+        69,
+        77,
+        r#"{"node":42,"subject":"x","mount":{"keys":[1],"site":10}}"#,
+    );
     let mut seed = 0x5eed123456789abcu64;
     let mut input = vec![
         "",

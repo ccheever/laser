@@ -68,6 +68,26 @@ pub fn ss_diagnostic(r: u64,t,p,a: Slice[u64],pool: Slice[u8],edit dst: Slice[u8
 	if op==SS_NONE: return 0
 	spans[0]=op
 	let word=pool.tail(as_u32(op)).take(sw_len(op))
+	if spans.len>=3:
+		let tag=sw_lookup(t: SS_CANONICAL_OPS,name: word)
+		if code==3:
+			if tag==1 or tag==2 or tag==4 or tag==5:
+				spans[2]=50
+				if tag==2 and ss_jstr(t:,pool:,name: b"id")!=SS_NONE: spans[2]=51
+			if tag==3:
+				spans[2]=52
+				if ss_jstr(t:,pool:,name: b"table")!=SS_NONE: spans[2]=53
+			if tag==6: spans[2]=54
+		if code==7 and tag==2 and p.len>2 and p[2]<4: spans[2]=55
+		if code==12 and tag==2: spans[2]=56
+		var value=SS_NONE
+		if code==10 or code==17: value=ss_jstr(t:,pool:,name: b"kind")
+		if code==13: value=ss_jstr(t:,pool:,name: b"parent")
+		if code==15: value=ss_jstr(t:,pool:,name: b"fmt")
+		if code==11 and tag==3:
+			spans[2]=57
+			value=ss_jstr(t:,pool:,name: b"table")
+		if value!=SS_NONE: spans[1]=value
 	if code==4: return ss_hint(words: SS_CANONICAL_OPS,pool:,key: op,edit dst:)
 	if code==5 or code==6:
 		let key=t[as_u32(r>>32)+2]

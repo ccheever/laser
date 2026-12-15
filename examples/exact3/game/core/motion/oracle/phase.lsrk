@@ -10,7 +10,8 @@ fn gc_motion_phase(rows: Slice[u8]) -> bool:
 	return true
 
 fn gc_motion_boundary(tick, at, bits, ticks, curve: u32) -> u32:
-	let phase=gc_sampling_f32(at)/f64_to_f32(65536.0)
+	let scale: f32=65536.0
+	let phase=gc_sampling_f32(at)/scale
 	let f=gc_sampling_exact_track_fraction(tick_lo: tick,tick_hi: 0,phase:,start_lo: 3,start_hi: 0,start_phase: bits,ticks:,curve:,full: false)
 	return f32_to_bits(gc_sampling_exact_track_f32(value: f64_to_f32(0.0),goal: f64_to_f32(1.0),fraction: f,curve:))
 

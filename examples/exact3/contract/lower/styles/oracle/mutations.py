@@ -102,3 +102,20 @@ seeds += [
     ('branches','x: number.bits, n: 8', 'x: number.bits, n: 7'),
     ('branches','word.take(word.len-1).tail(6)','word.take(word.len-1).tail(5)'),
 ]
+seeds += [
+    ('computed','if calls>=8:', 'if calls>=7:'),
+    ('computed','if marker==2: break','if marker==4: break'),
+    ('computed','if kind==6: binding=', 'if kind==1: binding='),
+    ('computed','if kind==1: continue','if kind==0: continue'),
+    ('computed','if code!=0: most=as_u32(code>>32)-1','if code!=0: most=1'),
+    ('computed','if depth==0 and (c==9 or c==10 or c==12 or c==13 or c==32):',
+                'if depth==0 and (c==9 or c==10 or c==11 or c==13 or c==32):'),
+    ('computed','if c==41 and depth!=0: depth-=1\n    if depth==0 and (c==9',
+                'if c==42 and depth!=0: depth-=1\n    if depth==0 and (c==9'),
+    ('computed','advance=(path&(bit-1))|bit', 'advance=0'),
+    ('computed','p: index+1, size: n','p: index, size: n'),
+    ('computed','no host splits at run time','no host splits at compile time'),
+    ('computed','if kind>7 or start>pool.len','if kind>8 or start>pool.len'),
+    ('possibilities','for attempt in 0..<64:', 'for attempt in 0..<63:'),
+    ('possibilities','if choices>=63:', 'if choices>=62:'),
+]

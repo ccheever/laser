@@ -1,0 +1,44 @@
+// The parser admits five states. The grammar table's general pseudo list
+// also includes focus, which is not an allowed state block.
+
+fn cs_p_at_state(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  return cs_p_at_punct(p:, tokens:, text:, word: b":") and cs_p_peek2(p:, tokens:)==CS_T_IDENT
+
+fn cs_p_state_part(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  if f[0]!=0: return cs_view_block_rows(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  let start=p.pos
+  f[12]=cs_p_mark(p:, tokens:)
+  f[14]=start
+  f[16]=24
+  let sep=cs_p_next(edit p:, tokens:)
+  f[15]=p.pos
+  let t=cs_p_next(edit p:, tokens:)
+  let tail=text.tail(t.text.start)
+  let word=tail.take(t.text.end-t.text.start)
+  f[13]=cs_table_index(table: CS_STATES, word:)
+  if f[13]!=CS_NONE and cs_p_at_part(p:, tokens:, text:):
+    f[17]=f[12]
+    f[16]=25
+    return cs_p_part_in_state(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  let k=cs_p_peek2(p:, tokens:)
+  let combined=cs_p_at_punct(p:, tokens:, text:, word: b":") and k!=CS_T_NEWLINE and k!=CS_T_EOF
+  var size=cs_bytes(edit dst:, pos: 0, src: b":")
+  size=cs_bytes(edit dst:, pos: size, src: word)
+  size=cs_bytes(edit dst:, pos: size, src: b" ")
+  if size==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: start)
+  let duplicate=cs_view_find(keys:, names:, key: dst.take(size), count: keys.len, prefix: true)!=CS_NONE
+  if f[13]==CS_NONE or combined or duplicate:
+    f[4]=f[15]
+    var n=cs_bytes(edit dst:, pos: 0, src: b"`:")
+    if f[13]!=CS_NONE and not combined: n=cs_bytes(edit dst:, pos: 0, src: b"a second `:")
+    n=cs_p_print_atom(t: cs_token_at(tokens:, idx: start+1), text:, edit dst:, pos: n)
+    if f[13]==CS_NONE:
+      n=cs_bytes(edit dst:, pos: n, src: b"` is not a state Contract has; a state part is one of `:active`, `:hover`, `:focus-visible`, `:disabled`, `:checked` (LLP 1121 D8)")
+    else if combined:
+      n=cs_bytes(edit dst:, pos: n, src: b"` stands alone: a state part names one state, never a combination (LLP 1121 D8)")
+    else:
+      n=cs_bytes(edit dst:, pos: n, src: b"` in ")
+      n=cs_bytes(edit dst:, pos: n, src: context)
+      n=cs_bytes(edit dst:, pos: n, src: b": write its rows in one block")
+    return cs_view_error(edit f:, status: CS_VIEW_STATE, id: start, size: n)
+  return cs_view_block_start(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)

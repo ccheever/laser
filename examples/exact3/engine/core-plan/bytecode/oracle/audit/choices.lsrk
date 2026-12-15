@@ -1,0 +1,36 @@
+// Non-finite offsets cannot enter a numeric field. Test both signs of
+// infinity, the last finite number and each recognized literal tag.
+@export_abi
+pub fn test_cp_bytecode_conformance() -> bool:
+	var p: FixedArray[u32, 24]=fixed_new()
+	p[3]=8
+	p[12]=4
+	p[16]=2
+	if not cp_bytecode_conforms(p: p.as_slice(), text: b"", ty: 0, tag: 1, bits: 0x7fefffffffffffff): return false
+	if cp_bytecode_conforms(p: p.as_slice(), text: b"", ty: 0, tag: 1, bits: 0x7ff0000000000000): return false
+	if cp_bytecode_conforms(p: p.as_slice(), text: b"", ty: 0, tag: 1, bits: 0xfff0000000000000): return false
+	if cp_bytecode_conforms(p: p.as_slice(), text: b"", ty: 0, tag: 1, bits: 0x7ff0000000000001): return false
+	if cp_bytecode_conforms(p: p.as_slice(), text: b"", ty: 2, tag: 1, bits: 0): return false
+	if not cp_bytecode_conforms(p: p.as_slice(), text: b"", ty: 1, tag: 3, bits: 0): return false
+	if cp_bytecode_conforms(p: p.as_slice(), text: b"", ty: 0, tag: 3, bits: 0): return false
+	if cp_bytecode_conforms(p: p.as_slice(), text: b"", ty: 2, tag: 0, bits: 0): return false
+	return cp_bytecode_conforms(p: p.as_slice(), text: b"", ty: 2, tag: 2, bits: 0)
+
+// The first slot starts at the end of the empty derive table. Its
+// initializer must never be read as the body of derive zero.
+@export_abi
+pub fn test_cp_bytecode_derive_end() -> bool:
+	var p: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u64, 8]=fixed_new()
+	p[1]=16
+	p[2]=16
+	p[3]=22
+	p[16]=6
+	p[17]=26
+	p[18]=CP_BC_NONE
+	p[21]=1
+	p[22]=2
+	p[26]=1
+	p[43]=6
+	let pool=b"\x07\x00\x00\x00\x00\x28\x06\x00\x00\x00\x00\x1e\x14\x00\x00\x00\x02\x00\x00\x00\x00\x1d\x19\x00\x00\x00\x02\x01\x00\x00\x00\x28"
+	return not cp_string_choice(p: p.as_slice(), text: b"", pool:, b: 40, edit dst: dst.as_mut_slice())

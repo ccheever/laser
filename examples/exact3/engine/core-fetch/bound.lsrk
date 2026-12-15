@@ -1,4 +1,4 @@
-// Accumulate the bounded significand as in base snapshot 004, stopping
+// Accumulate the bounded significand as in base snapshot 005, stopping
 // before overflow. A selected spelled number only needs grammar checks.
 fn fetch_number(s: Slice[u8], edit r: FetchWork, convert: bool) -> u64:
 	let neg=s[r.at]==45

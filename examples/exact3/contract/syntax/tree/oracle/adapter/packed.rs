@@ -14,14 +14,18 @@ impl<'a> View<'a> {
         let id = self.rows.len() / 4;
         let start = self.cells.len();
         self.cells.extend(fields.iter().map(|&v| v as u64));
-        self.rows
-            .extend([kind, tag, start as u32, self.cells.len() as u32]);
+        self.rows.extend([
+            kind,
+            tag,
+            u32::try_from(start).unwrap(),
+            u32::try_from(self.cells.len()).unwrap(),
+        ]);
         id.try_into().unwrap()
     }
     pub fn word(&mut self, word: &'a str) -> u32 {
         let id = self.strings.len();
         self.strings.push(word);
-        self.ranges.push(self.bytes.len() as u32);
+        self.ranges.push(u32::try_from(self.bytes.len()).unwrap());
         self.bytes.extend_from_slice(word.as_bytes());
         self.ranges.push(self.bytes.len().try_into().unwrap());
         id.try_into().unwrap()
@@ -29,7 +33,7 @@ impl<'a> View<'a> {
     pub fn list(&mut self, ids: Vec<u32>) -> u32 {
         let id = self.strings.len();
         self.strings.push("");
-        self.ranges.push(self.edges.len() as u32);
+        self.ranges.push(u32::try_from(self.edges.len()).unwrap());
         self.edges.extend(ids);
         self.ranges.push(self.edges.len().try_into().unwrap());
         id.try_into().unwrap()

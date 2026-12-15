@@ -51,4 +51,13 @@ def adapter(entry,original,impl):
         head=original[:original.index("impl GestureScript {")]
         assert "fn " not in head
         return impl.replace("// DECLARATIONS",head.replace("actions: Vec<ScriptAction>","words: Vec<u64>"))
+    if entry=="gesture_arena_mod":
+        head=original[:original.index("use crate::property::Value;")]
+        k=Path("gesture_arena_mod.lsrk").read_text().split("fn motion_arena_reason")[1].split("fn motion_arena_time")[0]
+        msgs=re.findall('s: b("[^"]+")',k)
+        assert len(msgs)==6
+        reasons="const SAMPLE_REASONS:&[&str]=&["+','.join(msgs)+"];"
+        return impl.replace("// IMPORTS",head).replace("// REASONS",reasons).replace("// ROWS",Path("oracle/arena_rows.rs").read_text())
+    if entry=="gesture_arena_step":
+        return impl
     raise ValueError(entry)

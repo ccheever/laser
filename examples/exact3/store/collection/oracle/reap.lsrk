@@ -1,0 +1,84 @@
+
+fn col_reap_compare(b,actual: Slice[u8],edit at: u32) -> bool:
+	let n=col_u32(src: b,at:)
+	at+=4
+	if n!=actual.len or not col_eq(a: actual,b: b.tail(at).take(n)): return false
+	at+=n
+	return true
+
+fn col_reap_cursor(h: Slice[u64],cur,prefix,lo,hi,b: Slice[u8],fallback: bool,edit at: u32) -> bool:
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let n=col_reap_save(h:,cur:,prefix:,lo:,hi:,fallback:,edit dst: dst.as_mut_slice())
+	return col_reap_compare(b:,actual: dst.as_slice().take(n),edit at:)
+
+fn col_reap_result(edit h: Slice[u64],cur,log,prefix,lo,hi,b: Slice[u8],edit at: u32) -> bool:
+	facets no_gc, fuel
+	if h[6]!=as_u64(b[at]) or h[0]!=as_u64(col_u32(src: b,at: at+1)): return false
+	at+=5
+	if not col_reap_cursor(h:,cur:,prefix:,lo:,hi:,b:,fallback: false,edit at:): return false
+	if h[5]!=as_u64(col_u32(src: b,at:)): return false
+	at+=4
+	if h[5]!=0 and not col_reap_cursor(h:,cur:,prefix:,lo:,hi:,b:,fallback: true,edit at:): return false
+	var pair: FixedArray[u32,2]=fixed_new()
+	while col_reap_emit(edit h:,log:,edit pair: pair.as_mut_slice()):
+		let key=log.tail(pair[0]).take(pair[1])
+		if not col_reap_compare(b:,actual: key,edit at:): return false
+	return at==b.len
+
+fn col_reap_response(edit h: Slice[u64],edit cur: Slice[u8],edit log: Slice[u8],spec: Slice[u32],family,b: Slice[u8],edit at: u32) -> bool:
+	facets no_gc, fuel
+	var heap: FixedArray[u64,2048]=fixed_new()
+	while at+4<=b.len:
+		let n=col_u32(src: b,at:)
+		at+=4
+		if n==0: return true
+		let key=b.tail(at).take(n)
+		at+=n
+		let m=col_u32(src: b,at:)
+		at+=4
+		let value=b.tail(at).take(m)
+		at+=m
+		let code=col_reap_visit(edit h:,edit cur:,edit log:,spec:,family:,key:,value:,edit heap: heap.as_mut_slice())
+		if (b[at]!=0)!=(code==0): return false
+		at+=1
+	return false
+
+fn col_reap_trace(edit h: Slice[u64],edit cur: Slice[u8],spec: Slice[u32],prefix,lo,hi,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var log: FixedArray[u8,16384]=fixed_new()
+	var family: FixedArray[u8,1024]=fixed_new()
+	var lower: FixedArray[u8,1024]=fixed_new()
+	var upper: FixedArray[u8,1024]=fixed_new()
+	var at: u32=0
+	while at<b.len:
+		let request=col_reap_next(edit h:,edit cur:,edit log: log.as_mut_slice(),prefix:,lo:,hi:,edit family: family.as_mut_slice(),edit a: lower.as_mut_slice(),edit b: upper.as_mut_slice())
+		let mode=as_u32(b[at])
+		at+=1
+		if mode==0:
+			if request!=as_u32(b[at]): return false
+			at+=1
+			if request==8: return at==b.len
+			return col_reap_result(edit h:,cur:,log: log.as_slice(),prefix:,lo:,hi:,b:,edit at:)
+		if mode!=2-(request%2) or request>5: return false
+		if h[21]!=as_u64(col_u32(src: b,at:)): return false
+		at+=4
+		if not col_reap_compare(b:,actual: lower.as_slice().take(as_u32(h[19])),edit at:): return false
+		if not col_reap_compare(b:,actual: upper.as_slice().take(as_u32(h[20])),edit at:): return false
+		if not col_reap_response(edit h:,edit cur:,edit log: log.as_mut_slice(),spec:,family: family.as_slice().take(as_u32(h[18])),b:,edit at:): return false
+	return false
+
+fn col_case_reap(b: Slice[u8]) -> bool:
+	var spec: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: spec.as_mut_slice())
+	let t=b.tail(1+4*n)
+	let raw=t.tail(6).take(col_u32(src: t,at: 2))
+	var index: FixedArray[u32,13]=fixed_new()
+	var words: FixedArray[u64,3]=fixed_new()
+	if not col_job_read(src: raw,generation: 4,edit index: index.as_mut_slice(),edit words: words.as_mut_slice()): return false
+	let prefix=raw.tail(index[0]).take(index[1])
+	let lo=raw.tail(index[2]).take(index[3])
+	let hi=raw.tail(index[4]).take(index[5])
+	var h: FixedArray[u64,31]=fixed_new()
+	var cur: FixedArray[u8,6144]=fixed_new()
+	if not col_reap_init(edit h: h.as_mut_slice(),edit cur: cur.as_mut_slice(),id: as_u32(t[0]),generation: 4,pressured: t[1]!=0,raw:): return false
+	return col_reap_trace(edit h: h.as_mut_slice(),edit cur: cur.as_mut_slice(),spec: spec.as_slice().take(n),prefix:,lo:,hi:,b: t.tail(6+raw.len))

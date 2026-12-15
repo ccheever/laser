@@ -25,3 +25,16 @@ root=(src/'Cargo.toml').read_text()
 target.write_text(re.sub(r'path *= *"(\.\./[^"]+)"',absolute,target.read_text()))
 lock=here/'Cargo.lock'
 shutil.copy(lock if lock.exists() else src/'Cargo.lock',d/'Cargo.lock')
+
+# Compile private reference passes only in the stock test driver. The
+# reference library and its own test sources remain byte-for-byte intact.
+harness=d/'oracle'/'passes.rs'
+if sys.argv[1]=='stock':
+    bodies=src/'contract/analyze/src'
+    for module in ['gates','arity','sends']:
+        shutil.copy(bodies/(module+'.rs'),d/'oracle'/('reference_'+module+'.rs'))
+    rereads=(bodies/'rereads.rs').read_text()
+    fn=rereads[rereads.index('fn later_read<'):rereads.index('/// Conservative slot closures')]
+    harness.write_text((here/'stock_passes.rs').read_text()+fn)
+else:
+    harness.write_text((here/'integrated_passes.rs').read_text())

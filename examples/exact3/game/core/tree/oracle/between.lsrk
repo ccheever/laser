@@ -1,0 +1,29 @@
+// Inputs are the two callback operands, phase, discontinuity and mode
+// captured at each call inside interpolation and admitted in breaks.rs.
+fn gc_tree_between_pose(data: Slice[u8], i: u32) -> GMPose:
+	let t=GMV3(x: f32_from_bits(data.read_u32_le(i)), y: f32_from_bits(data.read_u32_le(i+4)), z: f32_from_bits(data.read_u32_le(i+8)))
+	let q=GMQuat(x: f32_from_bits(data.read_u32_le(i+12)), y: f32_from_bits(data.read_u32_le(i+16)), z: f32_from_bits(data.read_u32_le(i+20)), w: f32_from_bits(data.read_u32_le(i+24)))
+	let s=GMV3(x: f32_from_bits(data.read_u32_le(i+28)), y: f32_from_bits(data.read_u32_le(i+32)), z: f32_from_bits(data.read_u32_le(i+36)))
+	return GMPose(t:, q:, s:)
+
+fn gc_tree_same3(a, b: GMV3) -> bool:
+	return f32_to_bits(a.x)==f32_to_bits(b.x) and f32_to_bits(a.y)==f32_to_bits(b.y) and f32_to_bits(a.z)==f32_to_bits(b.z)
+
+fn gc_tree_same4(a, b: GMQuat) -> bool:
+	return f32_to_bits(a.x)==f32_to_bits(b.x) and f32_to_bits(a.y)==f32_to_bits(b.y) and f32_to_bits(a.z)==f32_to_bits(b.z) and f32_to_bits(a.w)==f32_to_bits(b.w)
+
+pub fn test_gc_tree_between() -> bool:
+	let data=GC_TREE_BETWEEN
+	for i in 0..<data.len/132:
+		let at=i*132
+		let mode=data[at]
+		let changed=data[at+4]!=0
+		let phase=f32_from_bits(data.read_u32_le(at+8))
+		let a=gc_tree_between_pose(data:, i: at+12)
+		let b=gc_tree_between_pose(data:, i: at+52)
+		let p=gc_tree_between_pose(data:, i: at+92)
+		var r=gm_between(a:, b:, phase:, changed:)
+		if mode==1: r=gm_between_unsigned(a:, b:, phase:, changed:)
+		if mode==2: r=gm_between_as_given(a:, b:, phase:, changed:)
+		if not gc_tree_same3(a: p.t, b: r.t) or not gc_tree_same3(a: p.s, b: r.s) or not gc_tree_same4(a: p.q, b: r.q): return false
+	return true

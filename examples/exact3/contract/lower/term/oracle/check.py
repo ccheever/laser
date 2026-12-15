@@ -5,22 +5,32 @@ from integrate import prepare
 from suite import suite
 from mutate import mutations
 from boundaries import check as boundaries
-import gzip, hashlib, json, os, platform, re, shlex, subprocess, sys
+import gzip, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
 env = os.environ
-tree = Path(env['RUST_TREE']).resolve()
+if sys.argv[1:] not in ([],['bench'],['library']):
+    sys.exit('usage: check.sh [library|bench]')
+only_k = sys.argv[1:] == ['library']
+tree = None if only_k else Path(env['RUST_TREE']).resolve()
 target = Path(env['CARGO_TARGET_DIR']).resolve()
-work = target / ('lower_term_bench' if sys.argv[1:] == ['bench'] else 'lower_term')
+work = target / ('lower_term' + ('_'+sys.argv[1] if sys.argv[1:] else ''))
 work.mkdir(exist_ok=True, parents=True)
+print('Outputs', work, flush=True)
+env['CARGO_TARGET_DIR'] = str(target)
+env['LASER_CACHE_DIR'] = str(Path(env['LASER_CACHE_DIR']).resolve())
 oracle = src/'oracle'
 env.update(TMPDIR=str(work), K_ABI=str(work/'abi'), K_WORK=str(work), ORACLE=str(oracle))
-laser = env['LASER']
+laser = shutil.which(env['LASER'])
+if laser is None: sys.exit('LASER executable missing')
+env['LASER'] = laser
 commands = []
 def run(*args, cwd=work, log):
     command = shlex.join(map(str,args))
-    for path, label in [(laser,'laser'),(str(src),'term'),(str(work),'$K_WORK'),(str(tree),'$RUST_TREE'),(str(target),'$CARGO_TARGET_DIR')]:
+    for path, label in [(laser,'laser'),(str(src),'term'),(str(work),'$K_WORK'),(str(target),'$CARGO_TARGET_DIR')]:
         command = command.replace(path,label)
+    if tree:
+        command = command.replace(str(tree),'$RUST_TREE')
     commands.append(command)
     print(log,flush=True)
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -30,32 +40,47 @@ def run(*args, cwd=work, log):
         sys.exit(f'{log} failed with {p.returncode}')
     return p.stdout
 
-pins = {}
-for key, name in [('laser','compiler-pin'),('exact3','exact3-pin')]:
-    pin = Path(env['KPORT'])/name if 'KPORT' in env else None
-    pins[key] = pin.read_text().strip() if pin and pin.exists() else env[key.upper()+'_PIN']
-ev = dict(pins=pins,host=platform.platform(),rust=run('rustc','--version',log='rust').strip(),
+pins = dict(laser=env.get('K_PIN') or env['LASER_PIN'])
+if not only_k:
+    pins['exact3'] = env['EXACT3_PIN']
+ev = dict(pins=pins,host=platform.platform(),
           compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
+if not only_k:
+    ev['rust'] = run('rustc','--version',log='rust').strip()
 source = library()
 (work/'term.lsrk').write_text(source)
 run(laser,'build','term.lsrk','--release','--lean','--static-lib','libterm.a','--emit-abi','abi',log='native')
 names = ['contract-lower','contract-syntax','contract-analyze','contract-types','exact-plan','exact-kernel-style']
 
 def driver(file, *options):
-    run('cargo','build','--offline','--locked','--release',*[x for name in names for x in ('-p',name)],cwd=tree,log='reference')
-    deps = ['-L',f'dependency={target}/release/deps']
-    for d in sorted(target.glob('release/build/*/*/out')):
-        deps.extend(['-L',f'dependency={d}'])
-    for name in names:
-        name = name.replace('-','_')
-        deps.extend(['--extern',f'{name}={target}/release/lib{name}.rlib'])
+    output = run('cargo','build','--offline','--locked','--release','--message-format=json',
+                 *[x for name in names for x in ('-p',name)],cwd=tree,log='reference')
+    directories = set()
+    libraries = {}
+    for line in output.splitlines():
+        if not line.startswith('{'):
+            continue
+        record = json.loads(line)
+        if record.get('reason') != 'compiler-artifact':
+            continue
+        for filename in map(Path,record['filenames']):
+            if filename.suffix in ('.rlib','.rmeta','.so','.dylib'):
+                directories.add(filename.parent)
+            if filename.suffix == '.rlib':
+                libraries[record['target']['name']] = filename
+    deps = []
+    for directory in sorted(directories):
+        deps.extend(['-L',f'dependency={directory}'])
+    for package in names:
+        name = package.replace('-','_')
+        deps.extend(['--extern',f'{name}={libraries[name]}'])
     run('rustc','--edition=2024','-O','-C','panic=abort','-C','lto=thin',oracle/(file+'.rs'),
         *deps,*options,'-o',file,log='driver')
 
 if sys.argv[1:] == ['bench']:
     driver('vectors','--cfg','bench','-L','.','-l','static=term')
     print('SiteBound admission over 62 rows x 20000 loops, admitted counts / Rust ns / K ns')
-    print(run('/usr/bin/time',*(['-l'] if sys.platform=='darwin' else ['-f','peak_rss_kib=%M']),work/'vectors',cwd=tree,log='bench'))
+    print(run(shutil.which('time'),*(['-l'] if sys.platform=='darwin' else ['-f','peak_rss_kib=%M']),work/'vectors',cwd=tree,log='bench'))
     sys.exit(0)
 
 verify = run(laser,'verify','term.lsrk','--lean',log='lean')
@@ -64,6 +89,12 @@ exports = ['check','check_warnings','site_bound_holds_for_all_admitted_values']
 run(laser,'build','term.lsrk','--target=wasm32','--release','--lean',
     *[x for name in exports for x in ('--wasm-export','laser_cl_termination_'+name)],log='wasm')
 ev['rung1'] = dict(commands=commands[:],approved=approved,residual=total-approved,sha256=hashlib.sha256(source.encode()).hexdigest())
+if only_k:
+    (work/'plans.txt').write_bytes(gzip.decompress((oracle/'plans.gz').read_bytes()))
+    print(run('node',oracle/'wasm.js','term.wasm',oracle/'limits.txt',log='wasm-replay').strip())
+    (work/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+    print('K library',work)
+    sys.exit(0)
 commands.clear()
 (work/'fixtures.rs').write_text(fixtures(tree))
 driver('plans','--cfg','oracle')
@@ -105,13 +136,14 @@ def cargo(label,name,*options, ignored=False):
                *(['--ignored','--test-threads=1'] if ignored else ['--test-threads=2']),cwd=repo,log=label)
     counts = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;',output)
     assert counts and sum(int(p) for p,i in counts)>0
-    if label in ('lower','cli'):
+    if label in ('lower','cli','cli_lib'):
         assert marker.exists()
     return dict(passed=sum(int(p) for p,i in counts),ignored=sum(int(i) for p,i in counts),invoked_pass=marker.exists())
 
 ev['rung3'] = dict(commands=commands,lower=cargo('lower','contract-lower'),
     wide=cargo('wide','contract-lower','--test','operand_limits',ignored=True),
     dependent=cargo('origin','exact-engine-origin'),
+    cli_library=cargo('cli_lib','contract','--lib'),
     cli_termination=cargo('cli','contract','--test','termination_coverage'))
 print(ev['rung3'])
-(src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+(work/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
