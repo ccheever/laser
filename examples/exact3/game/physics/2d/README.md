@@ -38,7 +38,7 @@ Indices are u32, counters and byte charges u64.
 
 ## Implemented boundaries
 
-K exports 76 planar operations. [The ledger](coverage.csv) identifies
+K exports 80 planar operations. [The ledger](coverage.csv) identifies
 which part of each Rust file they cover. The scalar row is complete at rung 2.
 The whole engine remains partial.
 
@@ -47,7 +47,7 @@ The whole engine remains partial.
 | Saved rigid columns | Admission in body/admit.lsrk, normalized poses, targets, integration | World lookup, membership and saved column storage |
 | Shape tables | Validation, ordered compound mass, hierarchy path status, support, clipped points, terrain names, cast refusal and the binary64 vertex cursor | Sharing, codecs, source receipts, hierarchy and vertex allocation |
 | Candidate pairs | Layer filter, swept bounds, pair activation, anchor and impulse selection | Proxy grid, edit marks, walks and collection |
-| Contacts and joints | Island compression, stable row order, batch grouping, scalar row state and transitions, packed lane arithmetic | Live row storage, pack gather and scatter, iteration and substeps |
+| Contacts and joints | Island compression and sleep, stable order, batch grouping, scalar and packed iterations, packed warm starts, gather and scatter | Storage across substeps, first relaxation after refresh, pack preparation, capture, bounce and writeback |
 | CCD | Carrier rate and movement, brackets, clearance and advance decisions | Pose sampling, flights, event queue, fallback and redirection |
 | Publication | Admission counts, contact transitions, scratch charges | Transaction, saved pairs, invalidation, retry and tool report |
 
@@ -61,12 +61,26 @@ order, applies the operation and returns the writes in body-array order.
 A repeated body index has a single live cell. The Rust solver stores
 the enclosing vectors and drives phase order.
 
-The K scheduler writes a permutation and groups into exclusive scratch
-slices supplied by its caller. Row IDs, generation numbers, offsets and
+[Shared rows](solver/fields.lsrk) define the scheduler key, input bodies,
+pass rows, groups and sleep edges. The library imports those types from
+one module. The vector runner inlines the same declarations because K
+requires local numeric rows in its fixed arrays.
+
+p2_arrange owns the sort and coloring storage. Its small path uses the
+slice scheduler on stack arrays. Its larger path uses typed arenas.
+The caller supplies output slices for roots, a permutation and groups. Row IDs, generation numbers, offsets and
 lengths are u32. A group's first two words give its size and pack index.
 The scalar sentinel is u32::MAX. Only the next size slots are live. A
-nonzero status discards all output. The host allocates transport buffers
+nonzero scheduling status discards all output. The host allocates transport buffers
 and still stores accepted engine state. The adapter is experimental.
+
+p2_pass and p2_batch retain current velocities and impulses across
+iterations. Packed groups read all live inputs before scattering.
+Warm starts mask padded impulses as well. The checked shadow and
+profiling builds still call K one group or iteration at a time to
+preserve observation points. p2_sleep propagates quiet counts and
+prescribed motion across islands and identifies the first invalid
+velocity. The caller validates poses in body order.
 
 ## Reproduction
 
@@ -117,10 +131,16 @@ The report checks every export. Of the 76 operations observed across
 body window ran in 146 cases. A nonempty list does not
 imply that K owns the whole step.
 
-The oracle and test drivers have 2,625 source lines. The adapter has
-556 lines, excluding the generated bindings. Neither is counted as a
+The oracle and test drivers have 3,152 source lines including check.sh.
+The adapter has 757 lines, excluding the generated bindings. Neither is counted as a
 port. The original Rust pin fails one default saved-world test and the
 ignored clamp and drawn controls. See [the results](evidence.json) for
 the observed assertions. Run `python3 repro/run.py` to inspect the shared
-World, retained resource and terrain interfaces and the two earlier
-compiler diagnostics.
+World, fixed-width columns, retained resources, terrain, named callbacks
+and three compiler diagnostics. The fixed-column probe uses the unchanged
+store types at the same game revision under repro/vendor/.
+
+To resample edited files only, run `./oracle/sample.sh` followed by the
+relative K paths. Preserve the earlier TSVs and their .pin files in the
+same scratch directory. The report records each sample's compiler.
+A fresh run of `./check.sh` samples the entire implementation.

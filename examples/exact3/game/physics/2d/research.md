@@ -614,3 +614,61 @@ cases. All 16 comparisons agreed on assertions and case outcomes including
 the shared failures. The saved-world failure still prevents rung 3.
 The baseline evidence records the previous compiler for each of the
 20 unchanged mutation samples. The next run replaces only edited samples.
+
+## Shared solver storage on 335a4d45
+
+I started with solver.rs and solver/lanes.rs, the two largest unfinished
+files. Each still crosses the retained World and contact boundary inside
+a substep. Neither qualifies for promotion. The complete scalar row
+keeps its previous status.
+
+The generated library has a separate fields.lsrk module with six public
+records. The source join preserves those definitions and imports them
+into the root. The tests use the same fields as local declarations for
+FixedArray. No Rust declaration defines the layout used by K. The Rust
+bridge converts into the compiler's binding types and copies the outputs.
+
+| Operation | Fixed vectors | Additional generated inputs | Rust reference |
+|---|---:|---:|---|
+| p2_arrange | 56 | 2,048 | Root compression, order_rows, arrange and Batches work |
+| p2_pass | 32 | 4,438 | Scalar run_solve_pass, repeated as requested |
+| p2_sleep | 31 | 4,186 | Inline sleep block of SolverScratch::solve |
+| p2_batch | 30 | 2,696 | Pack::warm, singleton warm and wide run_solve_pass |
+
+The sleep block has no independent entry point. A private method in
+scratch includes its original text from the minimum buffer binding to
+the sleep profiling boundary. The other probes call the private methods
+in the reference module. The original sources and Cargo tests stay
+unchanged. The generated pass probes vary individual float fields,
+including signed zero, infinities, a NaN and a subnormal, then use seeded
+mixtures. The packed probe targets both points. Float comparison keeps
+all bits except that any two NaNs compare equal per R4.
+
+The small scheduler uses fixed buffers for a one-pack plan. It keeps
+the same counting budget, including the 4,096-bucket limit. The arena
+path performs stable permutation by bucket and then island, or stable
+merging by the reference tuple. It also colors rows and emits pack
+indices, occupancy and work. An attempted u32 arena slice produced
+LSR0107. Using indexed arenas for the larger inputs removed the need
+for the Rust key, counter, color and temporary-order buffers.
+
+The scalar loop retains velocity, impulse and rolling work in K between
+iterations. Sleep tracks one minimum per island and examines prescribed
+endpoints before publishing quiet counts. The first samples exposed
+missing cases for hard joints, bad row endpoints, roots and edges.
+A missing first-entity comparison survived the initial scheduler sample.
+Eight reversed keys now exercise individual tie breaks. Changing a strict
+minimum to an inclusive minimum only reassigns an equal u32.
+
+The first packed comparison differed on 754 of 2,072 inputs. Pack::warm
+masks padded slots too. The fix applies the mask to four slots and
+scatters velocities only for live lanes. Later probes identified 12
+differences in 2,726 comparisons. Unordered tangent diagonals and gaps
+need the SIMD positive predicate. Negating the opposite comparison
+wrongly accepts a NaN. Six directed examples were frozen. Extracting
+one group into p2_group_solve also resolved the Lean loop check.
+
+The wasm suite grew memory during replay, detaching the original result
+view. Node first reported undefined where the harness expected zero.
+The status and the value in the new view were both zero. The harness
+now initializes and checks guard words on either side as well.
