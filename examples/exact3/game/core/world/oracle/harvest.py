@@ -7,6 +7,9 @@ src = Path(os.environ['RUST_TREE']) / 'game/core/tests/staged.rs'
 s = src.read_text()
 assert s.count('#[test]') == 4 and s.count('w.staging(') == 6
 for old, new in [
+    ('sim.hash()', 'observed_hash(&sim)'),
+    ('hand.hash()', 'observed_hash(&hand)'),
+    ('sim.save()', 'observed_save(&sim)'),
     ('w.staging(', 'observe_begin(w, '),
     ('staging.commit()', 'after_commit(staging.commit(), w)'),
     ('w.spawn(Transform(Pose::IDENTITY))', 'initial(w.spawn(Transform(Pose::IDENTITY)), w)'),

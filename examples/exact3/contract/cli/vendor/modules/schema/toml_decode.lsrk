@@ -253,6 +253,10 @@ fn ms_t_message(s: Slice[u8], e: Slice[u32], w: Slice[u8], code: i32, err: Slice
 		if not ms_dec(edit dst:, edit n:, value: as_u64(err[2])): return false
 		return ms_put(edit dst:, edit n:, v: b", expected 1 element in sequence")
 	if code==59: return ms_put(edit dst:, edit n:, v: b"missing comma between array elements, expected \x60,\x60")
+	if code==75: return ms_put(edit dst:, edit n:, v: b"cannot recurse further; max recursion depth met")
+	if code==76: return ms_put(edit dst:, edit n:, v: b"invalid basic string, expected non-double-quote visible characters, \x60\x5c\x60")
+	if code==77: return ms_put(edit dst:, edit n:, v: b"invalid literal string, expected non-single-quote visible characters")
+	if code==78: return ms_put(edit dst:, edit n:, v: b"missing comma between key-value pairs, expected \x60,\x60")
 	if code>=64:
 		if not ms_put(edit dst:, edit n:, v: b"cannot extend value of type "): return false
 		if code==64:
@@ -332,7 +336,9 @@ fn ms_t_header(s: Slice[u8], protocol: bool, at, width: u32, edit dst: Slice[u8]
 	let pos=base_toml_position(s:, index: at)
 	let line=as_u32(pos>>32)+1
 	let column=as_u32(pos)
-	let start=ms_t_line_start(s:, at:)
+	var safe=at
+	if safe!=0 and safe==s.len: safe-=1
+	let start=ms_t_line_start(s:, at: safe)
 	if protocol:
 		if not ms_put(edit dst:, edit n:, v: b"protocol"): return false
 	else:

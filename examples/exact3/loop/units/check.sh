@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+export CARGO_NET_OFFLINE=true CARGO_PROFILE_RELEASE_LTO=false
+export TMPDIR="$CARGO_TARGET_DIR/loop/unit-check/tmp"
+mkdir -p "$TMPDIR"
+if [[ ${1:-} == step || ${1:-} == message ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    if [[ $1 == message ]]; then
+        cat diagnostic.lsrk escapes.lsrk > "$probe/source.lsrk"
+        cp ../vendor/base/text.lsrk "$probe"
+    else
+        cp triggers.lsrk "$probe/source.lsrk"
+    fi
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/triggers.js "$probe/check.wasm" "$1" oracle/triggers.jsonl
+    exit
+fi
+if [[ ${1:-} == graph-fault ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    "$LASER" build closure.lsrk --dev --lean --target=wasm32 -o "$probe/graph.wasm"
+    node oracle/graph.js "$probe/graph.wasm" oracle/graph.jsonl
+    exit
+fi
+if [[ ${1:-} == rank-fault ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    sed '/^fn lo_units_command_cmp/,$d' budget.lsrk > "$probe/rank.lsrk"
+    cat rank.lsrk >> "$probe/rank.lsrk"
+    "$LASER" build "$probe/rank.lsrk" --dev --lean --target=wasm32 -o "$probe/rank.wasm"
+    node oracle/rank.js "$probe/rank.wasm" oracle/rank.tsv
+    exit
+fi
+if [[ ${1:-} == price-fault ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat catalog.lsrk budget.lsrk > "$probe/price.lsrk"
+    "$LASER" build "$probe/price.lsrk" --dev --lean --target=wasm32 -o "$probe/price.wasm"
+    node oracle/budget.js "$probe/price.wasm" oracle/events.jsonl
+    exit
+fi
+if [[ ${1:-} == fault ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat catalog.lsrk game_scope.lsrk table_checks.lsrk > "$probe/units.lsrk"
+    "$LASER" build "$probe/units.lsrk" --dev --lean --target=wasm32 -o "$probe/units.wasm"
+    node oracle/wasm.js "$probe/units.wasm" oracle/vectors.jsonl
+    exit
+fi
+export RUST_TREE="${RUST_TREE:-${LANE_ROOT:+$LANE_ROOT/rust}}"
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
+: "${RUST_TREE:?}"
+python3 -B oracle/check.py "$@"

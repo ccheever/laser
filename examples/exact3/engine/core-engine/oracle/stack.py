@@ -40,7 +40,11 @@ def harvest(c):
     shutil.copy(pkg / 'src/stacking_absent.rs', folder / 'absent.rs')
     (folder / 'stacking.rs').write_text((pkg / "src/stacking.rs").read_text() + "\n" +
         Path('oracle/adapter/facts.rs').read_text() + "\n" + Path("oracle/observe.rs").read_text())
-    return driver(c, src)
+    import os
+    os.environ['CE_PAINT_RS'] = str(c.abi / 'paint.rs')
+    with (folder / 'stacking.rs').open('a') as f:
+        f.write('\nmod k { include!(env!("CE_PAINT_RS")); }\n')
+    return driver(c, src, ['-L', c.abi, '-lstatic=paint', '-Cstrip=debuginfo'])
 
 
 def boolean(value):
@@ -97,8 +101,9 @@ def cases(kind, *row):
     if kind == 'read':
         facts, bits, effect = row
         names = ['kind', 'mode', 'display', 'parent', 'z', 'opacity', 'image', 'semantic', 'material']
+        assert len(names) == len(facts)
         args = ','.join(key + ':' + (literal(v.encode()) if isinstance(v, str) else str(v))
-                        for key, v in zip(names, facts, strict=True))
+                        for key, v in zip(names, facts))
         return [f'if ce_stack_read({args})!={bits}: return false',
                 f'if ce_stack_effect({bits})!={boolean(effect)}: return false']
     if kind == 'absent':
@@ -118,6 +123,12 @@ def cases(kind, *row):
 
 def mutants():
     changes = [
+        ('outside read', 'if node!=SC_NONE and (node&384)!=0:', 'if node==SC_NONE and (node&384)!=0:'),
+        ('semantic request', 'if not read: return 1', 'if not read: return 0'),
+        ('popover request', 'if sc_eq(a:semantic,b:b"dialog"): return 0', 'if sc_eq(a:semantic,b:b"dialog"): return 2'),
+        ('binding cursor', 'let begin=as_u64(first)+4', 'let begin=as_u64(first)+3'),
+        ('binding end', 'if end>4294967299:', 'if end>=4294967299:'),
+        ('binding stop', 'if value==1: return 1', 'if value==1: return 0'),
         ('binding extent', 'size>code.len-start', 'size>=code.len-start'),
         ('binding stride', 'let at=12*i', 'let at=0*i'),
         ('binding kind', 'style:field>=65536', 'style:field<65536'),
@@ -176,6 +187,25 @@ def replay(c, source, text, mutate=True):
     entry['commands'].append(stock.description + ' then rustc ce_stack.rs')
 
 
+def binding_trace(c):
+    import os
+    os.environ['CE_PAINT_RS'] = str(c.abi / 'paint.rs')
+    template = Path('oracle/bindings.rs').read_text()
+    for tag, path in [('STOCK', c.rust / 'engine/core-engine/src/stacking.rs'),
+                      ('ADAPTER', Path('oracle/adapter/stacking.rs'))]:
+        body = path.read_text()
+        start = body.index('pub(super) fn can_change(')
+        stop = body.index('\n}', start) + 2
+        method = body[start:stop].replace('plan: &exact_plan::Plan', 'plan: &Probe')
+        template = template.replace('    // ' + tag, method)
+    probe = c.scratch / 'bindings.rs'
+    probe.write_text(template.replace('../tests/', str(c.rust / 'engine/core-engine/tests') + '/'))
+    counts = driver(c, probe, ['-L', c.abi, '-lstatic=paint'])
+    nodes, reads, skipped = map(int, counts.split())
+    assert nodes == 85 and reads and skipped
+    return dict(nodes=nodes, reads=reads, skipped=skipped)
+
+
 def expressions(c):
     import os
     os.environ['CE_PAINT_RS'] = str(c.abi / 'paint.rs')
@@ -192,6 +222,9 @@ def test(c, source):
     assert text == Path('oracle/stack.jsonl').read_text()
     replay(c, source, text)
     results = c.report['rungs'][2]['stack']
+    results['stack_requests'] = 256 * 6
+    results['binding_trace'] = binding_trace(c)
+    results['commands'].append('rustc bindings.rs with the pinned and adapted can_change bodies')
     results['generated'] = expressions(c)
     results['commands'].append('rustc -O expressions.rs against the reported artifacts then expressions')
     print('generated expressions', results['generated'], flush=True)

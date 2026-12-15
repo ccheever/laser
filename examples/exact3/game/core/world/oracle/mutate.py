@@ -117,6 +117,8 @@ if sys.argv[1:] == ['callbacks']:
         'retry_take': ('\n\t\tarmed=false', '\n\t\tarmed=true'),
         'retry_release': ('success: failure==0', 'success: true'),
         'retry_order': ('failure=2', 'failure=1'),
+        'next_type': ('let buffer=gc_world_with_scratch(edit slots:, key: 2', 'let buffer=gc_world_with_scratch(edit slots:, key: 1'),
+        'next_step': ('loan: buffer, value: 1', 'loan: buffer, value: 2'),
         'retry_push': ('slots[at+3]=used+1', 'slots[at+3]=used'),
     }
 if sys.argv[1:] == ['restore']:
@@ -205,9 +207,11 @@ if sys.argv[1:] == ['difference']:
         'short': ('if labels.len<13: return 2', 'if labels.len<13: return 1'),
         'exact': ('labels.len<13', 'labels.len<=13'),
         'orientation': ('if left==0:', 'if right==0:'),
-        'offset': ('split=6', 'split=7'),
-        'present_end': ('0..<7:', '0..<6:'),
-        'absent_end': ('0..<6:', '0..<5:'),
+        'offset': ('return 6', 'return 7'),
+        'present_end': ('0..<13:\n\t\tlabels[i]=first', '0..<12:\n\t\tlabels[i]=first'),
+        'absent_end': ('0..<13:\n\t\t\tlabels[i]=second', '0..<12:\n\t\t\tlabels[i]=second'),
+        'present': ('b"presentabsent"', 'b"presentabsett"'),
+        'absent': ('b"absentpresent"', 'b"absentpresenx"'),
     }
 if sys.argv[1:] == ['capabilities']:
     suite = 'capabilities_test'
@@ -284,6 +288,38 @@ if sys.argv[1:] == ['owned']:
         'wrong_share': ('next=meta[src*2+j]', 'next=meta[dst*2+j]'),
         'read_bytes': ('if data[at+1+i]!=value[i]:', 'if false:'),
         'stale_row': ('as_u32(data[at])!=value.len+1', 'as_u32(data[at])<value.len+1'),
+    }
+if sys.argv[1:] == ['games']:
+    suite = 'games_test'
+    edits = {
+        'pushed_tick': ('loan: first, value: tick)', 'loan: first, value: tick+1)'),
+        'total': ('game[2]+=game[first.slot]', 'game[2]+=0'),
+        'borrow': ('let again=gc_world_with_scratch(edit slots:, key: 1', 'let again=gc_world_with_scratch(edit slots:, key: 2'),
+        'leak': ('game[leak.slot]=s+1', 'game[leak.slot]=s'),
+        'cancel': ('game[2]=n-s', 'game[2]=n'),
+        'delayed': ('game[3]=s', 'game[3]=0'),
+        'open': ('opened[3]=kept[3]', 'opened[3]=0'),
+        'rebuild': ('loaded[3]=0', 'loaded[3]=kept[3]'),
+        'loaded': ('loaded[2]=kept[2]', 'loaded[2]=0'),
+        'salt': ('var seed: u64=7','var seed: u64=6'),
+        'present': ('word: 9)\n\tlet present', 'word: 8)\n\tlet present'),
+        'transform': ('total: transforms)\n\treturn gc_twin_finish(s)', 'total: 0)\n\treturn gc_twin_finish(s)'),
+    }
+if sys.argv[1:] == ['resource_text']:
+    suite = 'resource_text_tests'
+    edits = {
+        'short': ('text.len<128', 'text.len<127'),
+        'zero': ('or status==0 or', 'or status==5 or'),
+        'end': ('or status>4:', 'or status>5:'),
+        'read': ('status>2 and not write', 'status>3 and not write'),
+        'name': ('if status==4:', 'if status==3:'),
+        'unset': (' is not set', ' is absent'),
+        'operation': ('if write:', 'if not write:'),
+        'writer': ('is borrowed, so', 'is borrowed and'),
+        'reader': ('is being written', 'is changing'),
+        'frozen': ('world is read-only', 'world is frozen'),
+        'content': ('is immutable', 'is constant'),
+        'split': ('let split=p', 'let split=p-1'),
     }
 if sys.argv[1:] == ['emission']:
     suite = 'emission_tests'

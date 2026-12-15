@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
@@ -23,7 +23,64 @@
     "$LASER test $BUILD/mutant.lsrk --json",
     "$LASER test $BUILD/mutant.lsrk --json",
     "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json"
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER build $BUILD/state_path.lsrk --lean --release --emit-abi $BUILD/abi_state_path --static-lib $BUILD/libstate_path.a --json",
+    "python3 -B oracle/replay.py state_path $BUILD",
+    "$LASER test $BUILD/state_path_test.lsrk --json",
+    "$LASER build $BUILD/state_path_test.lsrk --target=wasm32 --release --lean -o $BUILD/state_path_test.wasm --json",
+    "node oracle/wasm.js $BUILD/state_path_test.wasm",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER build $BUILD/census.lsrk --lean --release --emit-abi $BUILD/abi_census --static-lib $BUILD/libcensus.a --json",
+    "python3 -B oracle/replay.py census $BUILD",
+    "$LASER test $BUILD/census_test.lsrk --json",
+    "$LASER build $BUILD/census_test.lsrk --target=wasm32 --release --lean -o $BUILD/census_test.wasm --json",
+    "node oracle/wasm.js $BUILD/census_test.wasm",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER build $BUILD/mirror.lsrk --lean --release --emit-abi $BUILD/abi_mirror --static-lib $BUILD/libmirror.a --json",
+    "python3 -B oracle/replay.py mirror $BUILD",
+    "$LASER test $BUILD/mirror_test.lsrk --json",
+    "$LASER build $BUILD/mirror_test.lsrk --target=wasm32 --release --lean -o $BUILD/mirror_test.wasm --json",
+    "node oracle/wasm.js $BUILD/mirror_test.wasm",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "$LASER test $BUILD/mutant.lsrk --json",
+    "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast",
+    "cargo test --offline --locked --profile host-dev -p exact-core-difftest --no-fail-fast",
+    "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast --lib -- --ignored --exact observe_tests::state_paths_match_on_runner_and_lean_observations",
+    "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast"
   ],
   "modules": {
     "rng": {
@@ -72,13 +129,207 @@
           "return 0"
         ]
       ]
+    },
+    "state_path": {
+      "approved": 163,
+      "residual": 117,
+      "source_sha256": "5002ef2ce73d5cf6352ee72554411628268e9da1f0d3d1ff6e9803c890025598",
+      "tests": 12,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 12,
+      "refused": [
+        [
+          "s[p]==34",
+          "s[p]==35"
+        ],
+        [
+          "s[p]==110 and s.len-p>=17",
+          "s[p]==110 or s.len-p>=17"
+        ],
+        [
+          "while ty<types.len/7:",
+          "while ty<=types.len/7:"
+        ],
+        [
+          "s[j]==92",
+          "s[j]==93"
+        ],
+        [
+          "if depth>=PLAN_MAX_VALUE_DEPTH: return 0\n\t\t\t\tstack",
+          "if depth>=63: return 0\n\t\t\t\tstack"
+        ],
+        [
+          "part[0]==48",
+          "part[0]==49"
+        ],
+        [
+          "if kind==4:",
+          "if kind==3:"
+        ],
+        [
+          "if kind==6:",
+          "if kind==7:"
+        ],
+        [
+          "dot<line.len-n",
+          "dot>line.len-n"
+        ]
+      ]
+    },
+    "census": {
+      "approved": 190,
+      "residual": 165,
+      "source_sha256": "4e1970620fec92981bc3918ebc4c36e0753bb1ad8c2381a3b11fb31871c9f3b5",
+      "tests": 16,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 16,
+      "refused": [
+        [
+          "word: b\"Trap\")",
+          "word: b\"Trapped\")"
+        ],
+        [
+          "if cmp==0:",
+          "if cmp==1:"
+        ],
+        [
+          "c<=90",
+          "c<90"
+        ],
+        [
+          "if text.eq_at(r+2,reason):",
+          "if true:"
+        ],
+        [
+          "totals.len>=7",
+          "totals.len>7"
+        ],
+        [
+          "if base_validate(text.tail(offset).take(end-offset))!=as_u64(end-offset):",
+          "if false:"
+        ],
+        [
+          "if commits>1:",
+          "if commits>0:"
+        ],
+        [
+          "if omitted: totals[9]+=1",
+          "if omitted: totals[9]+=2"
+        ],
+        [
+          "if not ran and dt_census_attributed",
+          "if ran and dt_census_attributed"
+        ],
+        [
+          "if cls!=5 and cls!=6",
+          "if cls!=5 and cls!=4"
+        ],
+        [
+          "totals[6]==0",
+          "totals[6]!=0"
+        ]
+      ]
+    },
+    "mirror": {
+      "approved": 200,
+      "residual": 230,
+      "source_sha256": "01e2d5f42c16286dfae1fba6c1d0508a0cfbd7f5c80e9b7f838431dc94ae0383",
+      "tests": 87,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 87,
+      "refused": [
+        [
+          "n-(limit-pos)",
+          "n-(limit-pos)+1"
+        ],
+        [
+          "(raw&64)!=0",
+          "(raw&32)!=0"
+        ],
+        [
+          "if bit==2:",
+          "if bit==3:"
+        ],
+        [
+          "if (fields&1)!=0:",
+          "if true:"
+        ],
+        [
+          "while j>at:",
+          "while false:"
+        ],
+        [
+          "if size!=0:",
+          "if false:"
+        ],
+        [
+          "if nodes[a+2]>=end:",
+          "if false:"
+        ],
+        [
+          "if c.error!=0: return false\n\t\tlet value",
+          "if c.error!=0: return true\n\t\tlet value"
+        ],
+        [
+          "if stack.len<2:",
+          "if stack.len<=2:"
+        ],
+        [
+          "a==head[0]*8 or nodes[a]!=slot",
+          "a==head[0]*8 and nodes[a]!=slot"
+        ],
+        [
+          "if b.len>dst.len-pos:",
+          "if false:"
+        ],
+        [
+          "if kind==0:\n\t\t\t\tn=dt_m_read",
+          "if kind==1:\n\t\t\t\tn=dt_m_read"
+        ],
+        [
+          "let removed=tag==3",
+          "let removed=tag==2"
+        ],
+        [
+          "let update=tag==2",
+          "let update=tag==3"
+        ],
+        [
+          "generation: nodes[a+2]",
+          "generation: nodes[a+1]"
+        ],
+        [
+          "if index>n or remove>n-index",
+          "if index>=n or remove>n-index"
+        ],
+        [
+          "nodes[p+7]==0",
+          "nodes[p+7]!=0"
+        ],
+        [
+          "if edges[p]!=1:",
+          "if edges[p]!=0:"
+        ]
+      ]
     }
   },
   "streams": 2004,
   "stream_sha256": "854dd21b6c051a528cc4ea3090e41f7c7738fd1540bd2416d45d811a34b107d7",
   "library": {
-    "approved": 414,
-    "residual": 425
+    "approved": 532,
+    "residual": 519
   },
   "oracle": {
     "mirror": 1000000,
@@ -103,5 +354,110 @@
     "state_path_sha256": "34d0c5ffa579dcfe28a5fa76a3e1b2fa5f34f7d0438b0e59359d6d02e749df97",
     "census_sha256": "af7b4b67b5e5e167d3cd71e689958845b4ce18ee8c7e2666813f0a0b330a5674",
     "mirror_sha256": "732d442f6b99ead4202044a5cd197f87d550c221acba730ccd4e5cca0c3e6003"
+  },
+  "integration": {
+    "ok": false,
+    "adapter": {
+      "contract-difftest": {
+        "exit": 101,
+        "passed": 101,
+        "failed": 1,
+        "ignored": 10,
+        "failures": [
+          "suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression"
+        ],
+        "calls": [
+          "dt_census_capacity",
+          "dt_census_observe",
+          "dt_census_passed",
+          "dt_chunks",
+          "dt_compare",
+          "dt_compare_flatten",
+          "dt_compare_suffix",
+          "dt_mirror_apply",
+          "dt_mirror_capacity",
+          "dt_mirror_message",
+          "dt_mirror_preorder",
+          "dt_mirror_test_id",
+          "dt_omitted_at",
+          "dt_refusal_class",
+          "dt_rng_below",
+          "dt_rng_chance",
+          "dt_rng_new",
+          "dt_rng_next_u64",
+          "dt_rng_pick",
+          "dt_rng_range",
+          "dt_rng_weighted",
+          "dt_seed_of",
+          "dt_shrink",
+          "dt_shrink_groups",
+          "dt_state_item",
+          "dt_state_value"
+        ],
+        "output": [
+          "thread '<unnamed>' panicked at semantics/difftest/dt_impl/suggest_tests.rs:211:25:\nnot suggested without existing block: caltrain: chooseScheme writes only none\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' panicked at semantics/difftest/dt_impl/suggest_tests.rs:222:43:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }"
+        ]
+      },
+      "exact-core-difftest": {
+        "exit": 0,
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "failures": [],
+        "calls": [
+          "dt_chunks",
+          "dt_mirror_apply",
+          "dt_mirror_capacity",
+          "dt_mirror_message",
+          "dt_mirror_preorder",
+          "dt_mirror_test_id",
+          "dt_rng_below",
+          "dt_rng_chance",
+          "dt_rng_new",
+          "dt_rng_pick",
+          "dt_rng_range",
+          "dt_rng_weighted",
+          "dt_seed_of",
+          "dt_state_value"
+        ]
+      },
+      "contract-difftest-lean-paths": {
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "failures": [],
+        "calls": [
+          "dt_chunks",
+          "dt_compare",
+          "dt_compare_flatten",
+          "dt_mirror_apply",
+          "dt_mirror_capacity",
+          "dt_mirror_preorder",
+          "dt_mirror_test_id",
+          "dt_rng_below",
+          "dt_rng_chance",
+          "dt_rng_new",
+          "dt_rng_pick",
+          "dt_seed_of",
+          "dt_state_value"
+        ]
+      }
+    },
+    "stock": {
+      "contract-difftest": {
+        "exit": 101,
+        "passed": 101,
+        "failed": 1,
+        "ignored": 10,
+        "failures": [
+          "suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression"
+        ],
+        "output": [
+          "thread '<unnamed>' panicked at semantics/difftest/src/suggest_tests.rs:211:25:\nnot suggested without existing block: caltrain: chooseScheme writes only none\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' panicked at semantics/difftest/src/suggest_tests.rs:222:43:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }"
+        ]
+      }
+    },
+    "missing_calls": []
   }
 }

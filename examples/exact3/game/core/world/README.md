@@ -27,7 +27,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 9,787 lines of oracle code include the Rust observers, K replay driver,
+Its 11,313 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -210,8 +210,10 @@ captured offset only while pinned. An invalid row returns u32 max.
 Never keep a returned offset across a write, restore or release.
 Restore is repeatable and retains the checkpoint. Release unpins it.
 Reset clears the copy and write counters and the 64-row attribution
-mask without changing either bank. The fixture obtains the occupancy
-and amplification calculations from the vendored store. Arbitrary
+mask without changing either bank. The fixture sends the computed counters to
+[the Views audit](../views/audit.lsrk) and compares both findings
+and the occupancy, amplification and projected byte values. The
+large and small test suites together include every snapshot. Arbitrary
 component destruction, nested checkpoints and general allocation
 remain outside this specialization.
 
@@ -395,8 +397,12 @@ The [fixture replay](oracle/entities/replay.lsrk) joins the production
 Pages owner and World. It checks every handle from the allocation
 sequence, the encoded EntityMap resource and its digest, a separate
 loaded map, the removal count, and the final bytes and digest. The
-original test still compares the whole simulation hash in Rust. This
-replay covers the EntityMap part of cow_paging_020.rs. The [other map cases](oracle/ergonomics) use the same Rust run.
+[whole-game replay](oracle/notes/replay.lsrk) constructs the two
+entities, retains the stale key across slot reuse, and writes the
+entire 640-byte save through Saves. Loading the matching frame
+into fresh allocator, Tag and map storage checks the second Sim
+hash independently. This is specific to the original Notes game.
+The [other map cases](oracle/ergonomics) use the same Rust run.
 The wide map lends 43,000 zeroed u64 words to Pages. An append-only
 array of 2,003 u64 values preserves all payloads through the fork's
 last read. The fixture checks the single changed key, both digests
@@ -592,3 +598,62 @@ Actions 5 and 6 supply a refusal message within a 128-byte loan.
 The caller inserts the borrowed cue name at the indicated split,
 without copying it through the fixed buffer. The adapter passes
 admitted payloads to the registered Data encoder and outbox.
+
+## Three scratch histories
+
+The [closed games](oracle/proof/games.lsrk) replay the scratch proof
+for Example and Delay. Each kept game retains its own payloads between
+calls. The opened game retains the derived row. Loading rebuilds it
+from the default Transform. Each temporary game starts with fresh
+scratch. The driver consumes the tick budget, steps the three games,
+encodes Total and computes the three simulation hashes. Recorded
+hashes are only read for comparison. The runtime adapter still asks
+Sim to open, load and step arbitrary registered games.
+
+## Resource refusals
+
+The [reason writer](resource_text.lsrk) formats the public access
+errors after gc_resource_open denies a guard. Supply the returned
+status, whether the caller needs a writer, and 128 bytes. Insert the
+type name at the split for missing, borrowed and read-only resources.
+Immutable content uses its registered name. A zero length refuses
+an inconsistent request before touching the buffer. The runtime
+adapter retains Rust's panic payload type and forwards the text.
+
+The [restore replay](oracle/scratch_restore/replay.lsrk) uses the same
+Example steps for the two original games and the loaded game. It
+creates the engine column shapes and the Total resource, writes the
+whole save through gc_saves_write and compares every byte. It reads
+its own frame through gc_saves_parse and resumes a fresh set of
+scratch slots. After the eight forward ticks the first game resets
+Total to its checkpoint, advances the scratch epoch and repeats the
+same ticks. Only the observations come from the Rust recording.
+
+## Edits, rebuilds and escaping callbacks
+
+The [boundary replay](oracle/scratch_edges/replay.lsrk) uses History's
+tick, restore, edit and rebuild operations. It runs both edit rounds
+directly, after load and after restore. A load rebuilds Cache before
+the first edit. The restore keeps the captured derived state and
+begins a new scratch epoch. Every path checks the callback's actual
+buffer length, the written Total, the rebuilt Cache value and a
+complete save. An escaping callback must return the scratch ticket
+without committing the epoch and leave the simulation poisoned.
+A subsequent step must report Poisoned and complete zero ticks.
+The separate [retry replay](oracle/callbacks/replay.lsrk) covers
+unwinding caught inside an edit.
+After each caught panic the next tick borrows a Buffer alongside the
+returned Panics slot. The trace compares its lengths before and after
+the push, the new value and the change in the clear counter.
+
+## Whole-game results of staging
+
+The [frame replay](oracle/stage_frames/replay.lsrk) continues the
+same World loan across transactions. At the six calls to Sim::hash
+in the original tests it folds generations, liveness and the ten
+canonical Transform words in K. The initial game has a unit
+argument, empty mail and no resources. After a successful commit
+it compares with both the actual staged hash and a second world
+built with ordinary spawns. The two saves bracketing the dropped
+staging are written with Saves and checked byte for byte. The
+original Rust tests also run independently against the adapter.

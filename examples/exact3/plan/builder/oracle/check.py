@@ -109,7 +109,10 @@ evidence['observations']=report
 test('rows',source((oracle/'rows.lsrk').read_text()),[
     ('_member','first: i+1, second: PLAN_NONE','first: i, second: PLAN_NONE'),
     ('_maximum','value: as_u64(maximum)','value: 0')])
-test('bounds',source((oracle/'bounds.lsrk').read_text()))
+test('bounds',source((oracle/'bounds.lsrk').read_text()),[
+    ('_tag','if invalid and not plan_builder_present','if not invalid and not plan_builder_present'),
+    ('_validate','let supplied=(bits>>32)!=0 or','let supplied=(bits>>32)==0 or'),
+    ('_presence','if id==PLAN_NONE: return PLAN_BUILDER_INVALID_ID','if id==PLAN_NONE: return 4294967295')])
 test('steps',replay+'\n'.join(samples(folder,literal)))
 test('finish',source((oracle/'finish.lsrk').read_text()))
 run(rustc,'--edition=2021','-O','-Cpanic=abort',oracle/'scenario.rs',

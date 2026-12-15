@@ -2,14 +2,27 @@ mod extra;
 mod generated;
 mod markers;
 mod resolver;
-use exact_toolchain::{local, Refusal, Result};
+mod windows;
+mod winwrite;
+use exact_toolchain::{local, Manifest, Refusal, Result, Target};
 use serde_json::json;
 use std::{fs, os::unix::fs::symlink, path::Path};
 #[allow(dead_code)]
 mod driver;
+use driver as xtc_storage;
 #[allow(dead_code, unused_imports)]
 mod xtc;
+use exact_toolchain::{component_entry, Component};
+include!("validation_reference.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("tree") {
+        println!("{}", markers::tree_pairs());
+        return;
+    }
+    if std::env::args().nth(1).as_deref() == Some("admit") {
+        println!("{}", markers::admit_pairs());
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("generated") {
         return generated::run();
     }
@@ -29,10 +42,17 @@ fn main() {
         markers::generated();
         return;
     }
+    if std::env::args().nth(1).as_deref() == Some("winwrite") {
+        winwrite::emit();
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("walk") {
         println!("{}", markers::walk_pairs());
         return;
     }
+    markers::admissions();
+    windows::emit();
+    winwrite::emit();
     markers::emit();
     extra::emit();
     extra::records();

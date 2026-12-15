@@ -276,3 +276,244 @@ boundary edits are explained in mutation-survivors.tsv.
 The direct marker overlay passed all 96 toolchain tests and exercised
 all 30 K entries. Its CLI run passed 166 and failed only the previously
 reproduced diagnostic fixture. The stock disagreement remains blocking.
+
+## Windows and the limits of the host measurements
+
+The Windows directory visitor ran as the original Rust body over
+simulated regular entries. Fifty-six cases check executable suffixes
+and signed tick values including both i64 extremes. Five more cases
+use actual std::io errors to compare the original classification rule.
+The K job separately checks borrowed and owned handles, absence,
+cancellation, stale replies and release ordering. Its private tests
+do not establish behavior on Windows. The NT identity, lock stream,
+private ACL and reparse operations are missing from the filesystem
+dependency and cannot be executed on this host.
+
+With the directory walker on Unix, 25 additional live comparisons
+matched. The combined overlay reached all 31 required K entries across
+49,957 calls. The main suite passed 96 tests and the CLI passed 166
+with the same one failure. Adding the Windows decisions brought the
+independent storage run to 277 fixed comparisons, one private suite,
+1,436 approved sites, 750 residual checks and 50 refused targeted edits.
+Across 72 sampled storage changes, 70 were refused. Both equivalents
+are recorded. The stale-ticket control uses a nonzero returned handle
+so the input cannot also fail an unrelated validity check.
+
+## Cache admission
+
+The Unix adapter now asks K to compare complete stamp arrays, select
+the first listed-file discrepancy and write its text. A nine-word job
+orders the marker and directory reads, digest observations, manifest
+validation and per-file checks without a retained archive. The transport
+reader, archive Manifest decoder and validator remain the corresponding
+Rust interfaces. Map storage is supplied by the adapter.
+
+The differential harness extracts fast, listed and without_archive from
+the pin. It exercises each directory twice for a total of 40 pairs and
+checks all fields of the result or refusal. Sixteen ordered manifest
+tables and three error strings bring the fixed storage replay to 296.
+The private suite steps a two-file success, all twelve failure cuts,
+empty and unmatched markers, wrong digests, a stale completion and
+cancellation. All six sampled admission edits were refused.
+
+The first combined Cargo attempt at this boundary passed all 96
+toolchain tests with 49,936 completed K calls across 33 symbols.
+xtc_admit_step did not occur in that suite. The audit therefore also
+fails the toolchain integration even though the independent oracle
+reaches that symbol. CLI returned 101 with the same one failed fixture
+and 166 passes. Neither result advances the rung.
+
+The isolated graph received 1,494 Lean approvals and 764 residual
+checks. All 60 targeted Wasm edits failed a comparison. The cumulative
+sample now has 76 refused edits and two equivalents out of 78.
+
+## DLL and file selection comparisons
+
+The binary generator adds one million DLL inputs to the original nine
+million, preserving the earlier generator sequence. The Unix directory
+oracle still tests DLL fixtures through verify_directory. For the
+generated cases, the harness extracts verify_windows_image and its
+helpers unedited into a private Rust test module, so the million cases
+need no filesystem writes. Rust and K agreed on 368,338 successes and
+631,662 refusals including code, text and remedy.
+
+An additional million generated file selections run the exact match
+from verify_walk over borrowed path, bytes and metadata. The Rust
+oracle intercepts calls to the downstream parsers to report which one
+was selected. It invokes the original metadata, native magic, managed
+command and executable helpers. K returns the corresponding selection
+or rejection through xtc_file. All ten parsers, metadata skip and the
+four direct file refusals occurred. This is a branch comparison only.
+The separate live tests still cover directory enumeration and errors.
+
+## Marker-last installation
+
+A K job now selects each write in the install sequence, then requests
+stamp collection, encoding and exclusive publication. Twelve live
+comparisons cover an empty payload beside the manifest, large and empty
+files, name conflicts, an existing completion, incomplete directories,
+Unicode and an unexpected link. Both visible trees and refusals matched.
+Before comparing the two trees the oracle verifies each stored stamp
+against the file that produced it. The two runs necessarily get distinct
+inode numbers and timestamps. All six new sampled faults were refused,
+bringing the storage sample to 82 refusals and two equivalents in 84
+attempts. The 63 targeted changes also failed their assertions.
+
+## Independent control for skipped calls
+
+The runtime audit records a K entry only after a successful return.
+Its set of required calls is fixed separately from the source of the
+adapter. For the negative control the check now compiles two sets of
+generated bindings in a scratch executable. One is the same instrumented
+file used by the integration workspace. The other returns a successful
+default value at the start of each required binding. A positive run
+must reach every selected symbol exactly once. Omitting each in turn
+must report precisely that symbol missing. Omitting all must report
+the entire set. This checks the call detector. It adds no observations
+to the unmodified test suites or their coverage counts.
+
+## Compiler 9d7587d8
+
+The first joined graph on this pin, including the cache tree job, had
+3,187 Lean approvals and 1,485 residual checks. The toolchain tests
+completed 50,123 K calls to 34 of 35 symbols with 96 tests passing.
+The only missing call was xtc_admit_step. The CLI tests reached K four
+times and reproduced the same fixture failure. Rung 3 remains open.
+
+Seven alternating process pairs on the same Mach-O workload gave median
+K 9,768,958 ns and Rust 2,948,375 ns over 500,000 calls. Median maximum
+resident set sizes were 6,078,464 and 6,062,080 bytes respectively.
+The median Rust control took 3,346,875 ns. Other jobs were running.
+These observations describe a loaded machine and do not isolate a
+compiler effect.
+
+A fresh six-per-file sweep changed four of the sampled path predicates.
+All four were refused. The same five equivalences across both groups
+remain in mutation-survivors.tsv. Adding the directory identity job
+raised the native path comparisons to 1,024. New mutation checks exercise
+the exact replacement message and each of three short lookup loans.
+The final sample after this change rejects 88 of 90 storage edits.
+
+## Windows write model
+
+The extracted private Windows write_files loop is driven by a model of
+directory handles and files. The byte tape contains every attempted
+effect, including drop, the handle, the exact argument and the modeled
+reply. K replays 28 such traces. These include empty input, nested and
+empty components, partial writes, interruption, zero progress, existing
+children and failed private creation. Ten additional cancellation cuts
+check that no acquired handle survives. The fixture does not model
+an NT volume, ACL inheritance or junction traversal. Real NT operations
+and the Windows test suite still need a Windows host and exact-filesystem
+support. The six sampled write-job mutations were refused. Storage now
+has 96 sampled edits, including the two equivalents already documented.
+
+## Transport wire and response checks
+
+The first transport graph imports trust_origin.lsrk from the unmodified
+trust port. It uses base radix operations and retains its own lowercase
+check, since the shared hex decoder also accepts capitals. The status
+and body job distinguishes an optional absence from all other non-200
+responses. It scans each Content-Length once and checks a decimal
+overflow before multiplication. The header bound is checked before any
+read. A conflicting later length takes precedence over that later
+length's size. A single extra byte detects oversized bodies.
+
+The first independent run passed 155 fixed cases, one private suite
+and seven million generated comparisons. The generated work includes
+two hex widths. There were 167 Lean approvals and 106 residual checks.
+26 targeted edits failed the comparison. The first sample exposed
+missing tests for an undersized name buffer, a second build delimiter
+and TLS message selection. All twelve sampled edits were refused on
+the rerun. See transport/README.md for the oracle boundary.
+
+The first transport overlay passed all 96 original toolchain tests with
+54,324 completed calls to 44 of 45 required symbols. The sole missing
+entry was still xtc_admit_step. The fetch test passed with five URL
+calls, six name calls, six validations and 25 HTTP steps, covering the
+single case in fetch_tests.rs. The negative-control executable caught
+all 45 early returns individually and the all-omitted case.
+
+## Bounded release objects
+
+Forty-two additional native comparisons and fixed replays exercise
+file sizes 0, 1, 8, 65,536, 65,537 and 131,073. The K job checks
+exact-size mismatch before the upper bound, skips work-count tracing
+for signing keys and rechecks held metadata only after a full read.
+The private suite injects early EOF, a changed file, an interrupted
+read, stale tickets, errors, cancellation and closing with an existing
+refusal. A sampled close cancellation survived until the suite canceled
+that request explicitly on both the success and failure paths.
+All 18 transport samples and 35 targeted edits now fail checks.
+
+## Signed release heads
+
+The first combined transport run with the bounded reader passed 96
+toolchain tests. The runtime audit saw 54,923 calls to 45 of 47
+symbols. It missed xtc_admit_step and xtc_release_read_reason. The
+independent release reader comparison exercises the latter on size
+refusals. The CLI failed the same fixture with 166 passes and four
+calls to one symbol.
+
+K now decodes the deny-unknown-fields object and seven-element
+sequence forms, checks unsigned integers and lower-case hex, creates
+the canonical bytes and calls trust_ed25519. The existing trust
+verifier and SHA-512 implementation share a module to access private
+field operations. Host target lookup uses the same API policy module
+as payload. A signed but unsupported target can fail only after the
+signature check. The adapter maps the resulting tag to the Rust
+refusal or reconstructs the seven fields from unpublished spans.
+
+Eight accepted heads and 36 refusals matched the stock verifier with
+deterministic Ed25519 fixtures. The million generated head comparisons
+periodically include signed inputs and otherwise vary the JSON and
+field contents around a record with a missing signature value. Total
+transport replay is now 241 plus the private suite. Lean approved
+2,074 sites and retained 1,105. All 46 targeted mutations and 23 of
+24 sampled changes failed. The equivalent guard is in mutation-survivors.tsv.
+
+## Commit records
+
+The release parser uses 12 slots keyed by the vendored API's component
+ordinals. All duplicate part values must deserialize. Hash and length
+validation uses the last value kept for each name. Optional tree and
+version spans preserve empty versus absent. The core archive's serde
+flatten attribute makes the top-level extra fields stricter than the
+ignored fields of a part. One fixed case with false in an extra array
+exposed a missing event code even after the first million generated
+records passed. The decoder now accepts that event and rejects malformed
+strings where flatten requires a value.
+
+All 77 new comparisons (33 acceptances) including every allowed part
+matched the linked Rust parser, with 318 fixed cases in all and nine
+million generated. K and Wasm compare every span and pin. Lean approved
+2,180 sites and left 1,188 checked. All 62 targeted changes failed.
+The sample reached 28 of 30 refusals. Changing the impossible error
+return after unquoting a validated key is the second equivalent.
+The Rust adapter still constructs the public BTreeMap and dispatches
+archive validation and extraction.
+
+## Fetch deadlines
+
+K requests a clock sample before spawn, another before waiting and
+a final one before releasing the result. Returning a worker error
+still requires the last check. A failed HTTP operation already owns
+the error and bypasses the final clock check. A successful optional
+miss checks the clock but emits no observation. The Rust driver holds
+the channel, closure and opaque Instant. The worker can finish after
+timeout with no caller left to publish its result.
+
+Extracted fetch methods with scripted host effects matched 37 traces.
+All 355 transport inputs passed optimized, sanitizer, Pilot and Wasm.
+The six sampled deadline changes were refused. The real loopback case
+now logs 35 deadline steps in addition to its prior 42 calls. With
+the record parser and deadline driver installed, all 96 toolchain
+tests passed, with 55,973 calls to 48 of 50 required symbols and
+215 calls to the new parser. The same two symbols were unreached.
+The compiled negative control caught all 50 individual omissions
+and the all-skipped case.
+
+Across the full transport suite Lean approved 2,211 sites and retained
+1,188. Nine million generated comparisons passed and all 70 targeted
+mutations were refused. The CLI returned the same fixture failure
+with 166 passes. All checked calls came from the actual bindings.

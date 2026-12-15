@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/link_table.rs,18,src,complete,1,link_table.lsrk vendor/apple/tool/selection/rows.lsrk,Thirteen ordinals and filters
-apple/src/links.rs,292,src,partial,1,links.lsrk admission.lsrk seek.lsrk,Default Apple ABI only. Host projects the repr C fields and external PlanError
-apple/src/accessibility.rs,24,src,complete,2,accessibility.lsrk,All three selectors share one bit transition
-apple/src/identifiers.rs,138,src,partial,1,identifiers.lsrk cursor.lsrk,Native K cursor owns names and since. Host still checks engine availability
-apple/src/revision.rs,31,src,partial,1,revision.lsrk,K selects header and array loans and release. Rust scene stores arrays
-apple/tests/roles.rs,171,test,untouched,0,,Rechecking integration
-apple/tests/swift_reader.rs,131,test,untouched,0,,Rechecking integration
+apple/link_table.rs,18,src,complete,2,link_table.lsrk vendor/apple/tool/selection/rows.lsrk,K supplies the static catalogue and required-row filters
+apple/src/links.rs,292,src,partial,2,links.lsrk admission.lsrk seek.lsrk,K owns selection and admission. Host stores repr C flags and callbacks and renders external PlanError. Default non-product build only
+apple/src/accessibility.rs,24,src,complete,2,accessibility.lsrk,All three selectors share the same session-local bit transition
+apple/src/identifiers.rs,138,src,complete,2,identifiers.lsrk cursor.lsrk identifier_io.lsrk,AppleNames owns both arenas and epoch. K requests loans and release. Host invokes callbacks and handles C pointers
+apple/src/revision.rs,31,src,partial,2,revision.lsrk,K requests loans and release. Scene array storage and typed addresses and counts remain Rust
+apple/tests/roles.rs,171,test,replayed,2,accessibility.lsrk links.lsrk,All three cases use K selection with the real engine and snapshot
+apple/tests/swift_reader.rs,131,test,replayed,2,revision.lsrk,macOS Swift reader walks a whole tree and a removal through K loan requests

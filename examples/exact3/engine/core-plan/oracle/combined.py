@@ -58,6 +58,41 @@ def groups():
     return [r["group"] for r in rows if Path(r["group"]).is_dir()]
 
 
+def group_base(landed, base):
+    """Report each matching published snapshot, including versioned group paths."""
+    snapshots = sorted((base / "snapshot").glob("[0-9][0-9][0-9]"))
+    if not snapshots:
+        raise ValueError(f"no base snapshots in {base}")
+    copies = {}
+    for group in landed:
+        root = Path(group, "vendor/base")
+        for path in sorted(root.rglob("*.lsrk")):
+            name = path.relative_to(root)
+            if name.parts[0].isdigit():
+                name = Path(*name.parts[1:])
+            source = path.read_bytes()
+            matches = [p.name for p in snapshots
+                       if (p / name).is_file() and (p / name).read_bytes() == source]
+            if not matches:
+                raise ValueError(f"{path} differs from every published base snapshot")
+            copies[str(path)] = matches
+            status = "" if matches[-1] == snapshots[-1].name else " (refresh requested)"
+            print(f"{path} matches {','.join(matches)}{status}", flush=True)
+    return copies
+
+
+def freeze(work, base):
+    """Keep the original group-to-base relative paths throughout the full run."""
+    replica = work / "engine/core-plan"
+    shutil.copytree(ROOT, replica, ignore=shutil.ignore_patterns("__pycache__", "target", ".git"))
+    frozen = work / "base"
+    shutil.copytree(base / "snapshot", frozen / "snapshot")
+    shutil.copyfile(base / "refresh.py", frozen / "refresh.py")
+    os.environ["CP_BASE_DIR"] = str(frozen)
+    os.environ["PAINT_SNAPSHOTS"] = str(frozen / "snapshot")
+    return replica
+
+
 def sources(group):
     root = Path(group)
     manifest = root / "join.txt"
@@ -110,17 +145,18 @@ def joined(landed):
         sys.path.insert(0, str(Path.cwd()))
         from session.oracle.source import evaluator
         fragments.append(("vendor/engine/core-eval", evaluator()))
+    if "session" in landed:
+        from session.oracle.source import region_declarations
+        fragments.extend(region_declarations())
     if "clocks" in landed:
-        for rel in ("base/005/libm/integral", "base/005/libm/remainder",
+        for rel in ("base/libm/integral", "base/libm/remainder",
                     "num/records", "num/writer", "num/date"):
             path = Path("vendor", rel + ".lsrk")
             fragments.append((str(path), path.read_text()))
     if {"sites", "native"}.intersection(landed):
         fragments.append(provider("kernel/schema/common", "SC_NONE sc_flag"))
     if {"native", "links", "display"}.intersection(landed):
-        path = Path("vendor/base/004/text.lsrk")
-        text = path.read_text()
-        fragments.append((str(path), text[text.index("pub fn base_whitespace("):]))
+        fragments.append(provider("base/text", "BASE_PAGES BASE_FLAGS base_flags base_whitespace"))
     owners = [("index/owner.lsrk", "CpSizeIndex", Path("index/owner.lsrk").read_text())]
     imports = []
     for group in landed:
@@ -165,20 +201,32 @@ def joined(landed):
     return body, owners, spans
 
 
+def is_mutation(row):
+    # A generated input corpus can also have a random seed. Its test
+    # count belongs with differential replay, never with source faults.
+    return any(k in row for k in ("mutation", "seeded", "refused", "mutation_refused"))
+
+
 def mutation_totals(faults):
     """Some groups emit one record per sample, others one per mutant."""
     tried = refused = 0
     batches = []
     for row in faults:
-        count = row.get("tried", 1)
-        result = row.get("mutation_refused", row.get("refused", False))
+        count = row.get("tried", row.get("seeded", 1))
+        result = row.get("refused_count", row.get("mutation_refused", row.get("refused", False)))
+        if isinstance(result, dict) and "seeded" in row:
+            # One failing replay is recorded for each replaced entry.
+            result = len(result)
+        if isinstance(result, list) and "skipped" in row:
+            # Sites deliberately skips the whole public surface at once.
+            count, result = row["skipped"], len(set(result))
         if type(count) is not int or count < 0 or not isinstance(result, int) or not 0 <= result <= count:
             raise ValueError("invalid mutation totals")
-        if "tried" in row:
+        if count != 1 or "tried" in row or "seeded" in row:
             if type(result) is not int:
                 raise ValueError("expected mutation refusal count")
-            batches.append({k: row[k] for k in ("mutation", "tried", "refused", "survivors",
-                            "all_survivors_explained") if k in row})
+            batch = {k: row[k] for k in ("mutation", "survivors", "all_survivors_explained") if k in row}
+            batches.append(dict(batch, tried=count, refused=result))
         tried += count
         refused += int(result)
     totals = dict(mutations=tried, refused=refused)
@@ -196,7 +244,7 @@ def execute(log, label, command, cwd, **details):
     group = label == "index" or label.endswith("/check.sh")
     if group:
         # Only the disposable replica may lose its previous evidence.
-        assert cwd.is_relative_to(Path(env["TMPDIR"]) / "port")
+        assert cwd.is_relative_to(Path(env["TMPDIR"]) / "engine/core-plan")
         # Groups patch different workspaces with the same package names.
         # A target from another copy can select a stale build script or
         # replace an rlib while rustdoc is still reading its dependencies.
@@ -226,13 +274,13 @@ def execute(log, label, command, cwd, **details):
             item.update(exit=proc.returncode or 1, failure=f"no usable fresh evidence ({type(err).__name__})")
         else:
             cases = rungs.get("2", [])
-            faults = [t for t in cases if any(k in t for k in ("seed", "mutation", "refused", "mutation_refused"))]
-            positive = [t for t in cases if t not in faults]
+            faults = [t for t in cases if is_mutation(t)]
+            positive = [t for t in cases if not is_mutation(t)]
             if "vectors" in data:
                 item["vectors"] = data["vectors"]
             item.update(
                 verified=[t for t in rungs.get("1", []) if "lean_approved" in t or "approved" in t],
-                replays=[t for t in positive if "passed" in t or "vectors" in t],
+                replays=[t for t in positive if any(k in t for k in ("passed", "vectors", "seed"))],
                 integration=rungs.get("3", []),
             )
             try:
@@ -250,7 +298,7 @@ def execute(log, label, command, cwd, **details):
         if proc.returncode and not item.get("integration"):
             print(output[-1800:], flush=True)
         return
-    match = re.search(r"(\d+)/(\d+) sites Lean-certified|LEAN (\d+)/(\d+)", output)
+    match = re.search(r"(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved by Lean)|LEAN (\d+)/(\d+)", output)
     if match:
         good, total = [int(x) for x in match.groups() if x]
         item.update(lean_approved=good, lean_residual=total-good)
@@ -280,6 +328,13 @@ def build(records, work, landed):
             groups=landed, sha256=hashlib.sha256(body.encode()).hexdigest())
     execute(records, "library", [LASER, "build", "joined.lsrk", "--release", "--lean",
             "--emit-abi", "lib", "--static-lib", "lib/libplan.a"], work)
+    # Compile the actual static-site provider separately. Its public gen
+    # arguments are accepted by the standalone Rust 2021 adapter.
+    import regions
+    (work / "regions.lsrk").write_text(regions.source())
+    execute(records, "regions", [LASER, "build", "regions.lsrk", "--release", "--lean",
+            "--symbol-prefix", "cpr_", "--emit-abi", "regions_abi", "--static-lib",
+            "regions_abi/libregions.a"], work)
     for i, (path, name, text) in enumerate(owners):
         src, abi = f"joined_{i}.lsrk", f"abi_{i}"
         (work / src).write_text(body + "\n" + text)
@@ -288,9 +343,9 @@ def build(records, work, landed):
                 work, source=path)
     # Force every object into a single link. Archive builds alone cannot
     # detect duplicate symbols between two standalone native owners.
-    if all(r["exit"] == 0 for r in records if "source" in r or r["step"] == "library"):
+    if all(r["exit"] == 0 for r in records if "source" in r or r["step"] in ("library", "regions")):
         (work / "link.c").write_text("int main(void) { return 0; }\n")
-        libs = ["lib/libplan.a"] + [f"abi_{i}/lib{name}.a" for i, (_, name, _) in enumerate(owners)]
+        libs = ["lib/libplan.a", "regions_abi/libregions.a"] + [f"abi_{i}/lib{name}.a" for i, (_, name, _) in enumerate(owners)]
         if sys.platform == "darwin":
             link = ["-Wl,-all_load", *libs]
         else:
@@ -300,6 +355,9 @@ def build(records, work, landed):
 
 
 def main():
+    base = Path(os.environ.get("CP_BASE_DIR", "../../base")).resolve()
+    landed = groups()
+    copies = group_base(landed, base)
     args = sys.argv[1:]
     if args == ["replay"]:
         index = subprocess.call([sys.executable, "-B", "oracle/check.py", *args])
@@ -309,19 +367,17 @@ def main():
         return subprocess.call([sys.executable, "-B", "oracle/check.py", *args])
     if args not in ([], ["joined"]):
         sys.exit("usage: ./check.sh [joined|differential|bench|replay]")
-    landed = groups()
     work = Path(tempfile.mkdtemp(dir=TARGET, prefix="cp_combined_"))
     os.environ["TMPDIR"] = str(work)
     print("Combined logs", work, flush=True)
     report = pins(Path(os.environ["RUST_TREE"]), LASER)
-    report.update(landed=landed, schema_sha256=hashlib.sha256(Path("types.lsrk").read_bytes()).hexdigest())
+    report.update(landed=landed, group_base=copies, schema_sha256=hashlib.sha256(Path("types.lsrk").read_bytes()).hexdigest())
     checks = report["checks"] = []
     try:
         if not args:
             # Freeze every group's sources together. Later merges must not
             # change the join after the first group's replay has started.
-            replica = work / "port"
-            shutil.copytree(ROOT, replica, ignore=shutil.ignore_patterns("__pycache__", "target", ".git"))
+            replica = freeze(work, base)
             os.chdir(replica)
             for group in landed:
                 if group == "index":

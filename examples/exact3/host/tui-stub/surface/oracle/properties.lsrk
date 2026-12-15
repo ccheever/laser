@@ -1,0 +1,31 @@
+fn tui_properties_case(group: u32,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var pos: u32=0
+	for cursor in 0..<8:
+		let code=tui_surface_field(group:,cursor:, edit dst: dst.as_mut_slice())
+		if code==0: return pos==want.len
+		let n=as_u32(code)
+		if n==0 or n>24: return false
+		if pos!=0:
+			if pos>=want.len or want[pos]!=44: return false
+			pos+=1
+		if not want.eq_at(pos,dst.as_slice().take(n)): return false
+		pos+=n
+		var slot=cursor+1
+		if group==2:
+			slot=cursor+3
+			if cursor==0: slot=10
+		else if group==3: slot=cursor+11
+		else if group==4: slot=cursor+16
+		else if group==5: slot=cursor+20
+		if as_u32(code>>32)!=slot: return false
+		if tui_surface_field(group:,cursor:,edit dst: dst.as_mut_slice().take_mut(n))!=code: return false
+		if tui_surface_field(group:,cursor:,edit dst: dst.as_mut_slice().take_mut(n-1))!=0xffffffffffffffff: return false
+	return false
+
+pub fn test_tui_properties_bad_group() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 24]=fixed_new()
+	if tui_surface_field(group: 0,cursor: 0,edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	return tui_surface_field(group: 6,cursor: 0,edit dst: dst.as_mut_slice())==0xffffffffffffffff

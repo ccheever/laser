@@ -713,3 +713,322 @@ impl Port {
         }
     }
 }
+
+impl Port {
+    pub(super) fn site(
+        &self,
+        mode: u64,
+        occurrence: Option<u32>,
+        fixed: Option<exact_plan::NodesId>,
+        declaration: Option<u32>,
+    ) -> u64 {
+        let encode = |i: u32| i as u64 + 1;
+        let mut msg = [0; 10];
+        msg[..4].copy_from_slice(&[
+            mode,
+            occurrence.map_or(0, encode),
+            fixed.map_or(0, |id| encode(id.0)),
+            declaration.map_or(0, encode),
+        ]);
+        assert_eq!(self.call(54, &mut msg), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K site {mode} result {}", msg[0]);
+        }
+        msg[0]
+    }
+
+    pub(super) fn role<'a>(
+        &self,
+        fixed: Option<(bool, Option<&'a str>)>,
+        repeated: Option<(bool, Option<&'a str>)>,
+        live: bool,
+    ) -> Option<(bool, Option<&'a str>)> {
+        let mut msg = [0; 10];
+        msg[0] = fixed.map_or(0, |(shown, _)| shown as u64 + 1);
+        msg[1] = repeated.map_or(0, |(shown, _)| shown as u64 + 1);
+        msg[2] = live as u64;
+        assert_eq!(self.call(55, &mut msg), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K role {} shown {}", msg[0], msg[1]);
+        }
+        let name = match msg[0] {
+            0 => return None,
+            1 => fixed.unwrap().1,
+            2 => repeated.unwrap().1,
+            3 => None,
+            code => panic!("role source {code}"),
+        };
+        Some((msg[1] != 0, name))
+    }
+
+    pub(super) fn handler(
+        &self,
+        plan: &super::Plan,
+        chosen: u64,
+        kind: exact_plan::EventKind,
+    ) -> Option<exact_plan::HandlersRow> {
+        let range = chosen
+            .checked_sub(1)
+            .and_then(|i| plan.nodes.get(i as usize))
+            .map(|r| r.handlers)
+            .unwrap_or_default();
+        let events: Vec<_> = range.iter().map(|i| plan.handler(i).event as u8).collect();
+        let mut msg = [0; 10];
+        msg[..4].copy_from_slice(&[
+            chosen,
+            plan.nodes.len() as u64,
+            range.start as u64,
+            kind as u64,
+        ]);
+        assert_eq!(
+            self.0
+                .borrow_mut()
+                .send(0, 56, &events, &[], &mut msg)
+                .unwrap(),
+            0
+        );
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K handler {} result {}", kind as u64, msg[0]);
+        }
+        msg[0]
+            .checked_sub(1)
+            .map(|i| plan.handler(exact_plan::HandlersId(i as u32)).clone())
+    }
+}
+
+impl Port {
+    pub(super) fn payload(
+        &self,
+        mode: u64,
+        kind: exact_plan::EventKind,
+        bound: usize,
+        declared: u32,
+        offered: usize,
+    ) -> usize {
+        let mut msg = [0; 10];
+        msg[..5].copy_from_slice(&[
+            mode,
+            kind as u64,
+            bound as u64,
+            declared as u64,
+            offered as u64,
+        ]);
+        assert_eq!(self.call(57, &mut msg), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K payload {mode} kind {} count {}", kind as u64, msg[0]);
+        }
+        msg[0] as usize
+    }
+}
+
+impl Port {
+    pub(super) fn canonical(
+        &self,
+        plan: &super::Plan,
+        state: Option<&super::State>,
+        options: super::hooks::CanonicalPlanOptions,
+        out: &mut Vec<u8>,
+        opaque: &mut Vec<&'static str>,
+        work_items: &mut usize,
+    ) {
+        let mut bytes = Vec::new();
+        let mut ends = Vec::new();
+        if let Some(state) = state {
+            for i in 0..plan.slots.len() {
+                if plan.router != Some(exact_plan::SlotsId(i as u32)) {
+                    bytes.extend_from_slice(&state.graph.slots[i].value.to_bytes());
+                }
+                ends.push(bytes.len() as u64);
+            }
+        }
+        let max_bytes = 29 + ends.len() * 12 + bytes.len();
+        let mut msg = vec![0; 3 + max_bytes.div_ceil(8)];
+        msg[1] = state.map_or(0, |s| s.settled_ms.to_bits());
+        msg[2] = options.force_opaque_seed as u64
+            | (options.omit_first_slot_seed as u64) << 1
+            | (options.quadratic_rescan_seed as u64) << 2;
+        msg[3] = state.and(plan.router).map_or(0, |id| id.0 as u64 + 1);
+        assert_eq!(
+            self.0
+                .borrow_mut()
+                .send(0, 58, &bytes, &ends, &mut msg)
+                .unwrap(),
+            0
+        );
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K canonical {} {} {}", msg[0], msg[1], msg[2]);
+        }
+        let size = usize::try_from(msg[0]).unwrap();
+        assert!(size <= max_bytes);
+        if msg[2] != 0 {
+            opaque.push("Core.seed_opaque");
+        }
+        *work_items += usize::try_from(msg[1]).unwrap();
+        out.extend(msg[3..].iter().flat_map(|w| w.to_le_bytes()).take(size));
+    }
+}
+
+impl Port {
+    pub(super) fn canonical_tail(&self, timers: &[super::timers::TimerSlot], out: &mut Vec<u8>) {
+        let mut rows = Vec::with_capacity(timers.len() * 2);
+        for slot in timers {
+            rows.extend([u64::from(slot.armed), slot.next_ms.to_bits()]);
+        }
+        let mut msg = vec![0; 3 + (16 + 9 * timers.len()).div_ceil(8)];
+        let mut host = self.0.borrow_mut();
+        assert_eq!(host.send(0, 59, &[], &rows, &mut msg).unwrap(), 0);
+        let size = usize::try_from(msg[0]).unwrap();
+        if size > (msg.len() - 3) * 8 {
+            msg.resize(3 + size.div_ceil(8), 0);
+            msg[0] = 0;
+            assert_eq!(host.send(0, 59, &[], &rows, &mut msg).unwrap(), 0);
+            assert_eq!(msg[0], size as u64);
+        }
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K modal-timer bytes {size}");
+        }
+        out.extend(msg[3..].iter().flat_map(|w| w.to_le_bytes()).take(size));
+    }
+}
+
+impl Port {
+    pub(super) fn canonical_routes(
+        &self,
+        router: Option<exact_core_eval::routes::Router>,
+        raw: bool,
+        out: &mut Vec<u8>,
+    ) -> alloc::collections::BTreeMap<u64, u64> {
+        let mut text = Vec::new();
+        let mut facts = Vec::new();
+        if let Some(router) = router {
+            facts.extend([router.next, router.tab.len() as u64, router.tabs.len() as u64]);
+            text.extend_from_slice(router.tab.as_bytes());
+            for tab in router.tabs {
+                facts.extend([tab.name.len() as u64, tab.stack.len() as u64]);
+                text.extend_from_slice(tab.name.as_bytes());
+                for entry in tab.stack {
+                    facts.extend([entry.id, entry.url.len() as u64, entry.fragment.len() as u64]);
+                    text.extend_from_slice(entry.url.as_bytes());
+                    text.extend_from_slice(entry.fragment.as_bytes());
+                }
+            }
+        }
+        let max_bytes = 1 + facts.len() * 8 + text.len();
+        let mut msg = vec![0; 3 + max_bytes.div_ceil(8)];
+        let mut host = self.0.borrow_mut();
+        msg[1] = raw as u64;
+        assert_eq!(host.send(0, 60, &text, &facts, &mut msg).unwrap(), 0);
+        let size = usize::try_from(msg[0]).unwrap();
+        let count = usize::try_from(msg[1]).unwrap();
+        assert!(size <= max_bytes && count <= msg.len() - 3);
+        out.extend(msg[3..].iter().flat_map(|w| w.to_le_bytes()).take(size));
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K routes {size} visits {count}");
+        }
+        if count == 0 {
+            return alloc::collections::BTreeMap::new();
+        }
+        msg[..3].copy_from_slice(&[0, raw as u64, 1]);
+        assert_eq!(host.send(0, 60, &text, &facts, &mut msg).unwrap(), 0);
+        assert_eq!(msg[1], count as u64);
+        msg[3..3 + count].iter().enumerate().map(|(i, &id)| (id, i as u64)).collect()
+    }
+}
+
+impl Port {
+    pub(super) fn canonical_scene(
+        &self,
+        roots: &[SlotId],
+        reader: &exact_core::scene_delta::ReaderProjection,
+        site: impl Fn(SlotId) -> Option<exact_plan::NodesId>,
+        out: &mut Vec<u8>,
+        work: &mut usize,
+    ) {
+        if roots.is_empty() {
+            return;
+        }
+        let pack = |id: SlotId| (id.generation as u64) << 32 | id.slot as u64;
+        let mut ids: Vec<_> = roots.iter().copied().map(pack).collect();
+        let mut msg = vec![0; 10];
+        assert_eq!(self.0.borrow_mut().send(0, 61, &[], &ids, &mut msg).unwrap(), 0);
+        while msg[0] & 1 != 0 {
+            let bits = msg[1];
+            let slot = SlotId { slot: bits as u32, generation: (bits >> 32) as u32 };
+            let node = site(slot).map_or(0, |id| id.0 as u64 + 1);
+            let text = reader.get(slot).and_then(|row| row.text.try_string().ok()).unwrap_or_default();
+            let order = reader.child_order(slot);
+            ids.clear();
+            ids.extend((0..order.len()).filter_map(|i| order.get(i)).map(pack));
+            msg.resize(3 + (17 + text.len()).div_ceil(8), 0);
+            msg[..4].copy_from_slice(&[bits, node, 0, 0]);
+            assert_eq!(self.0.borrow_mut().send(0, 62, text.as_bytes(), &ids, &mut msg).unwrap(), 0);
+            *work += (msg[0] >> 1) as usize;
+            let size = usize::try_from(msg[2]).unwrap();
+            assert!(size <= 17 + text.len());
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+                std::eprintln!("K scene {bits} {} {} {size}", msg[0], msg[1]);
+            }
+            out.extend(msg[3..].iter().flat_map(|w| w.to_le_bytes()).take(size));
+        }
+    }
+}
+
+impl Port {
+    pub(super) fn canonical_cells(
+        &self,
+        plan: &super::Plan,
+        state: &super::State,
+        enabled: bool,
+        omit: bool,
+        out: &mut Vec<u8>,
+        work: &mut usize,
+    ) {
+        use exact_core_eval::ResourcePart;
+        let mut bytes = Vec::new();
+        let mut facts = Vec::new();
+        if let Some(data) = state.data.as_ref().filter(|_| enabled) {
+            facts.extend([plan.resources.len() as u64, plan.mutations.len() as u64]);
+            for i in 0..plan.resources.len() {
+                facts.push(plan.pagination(exact_plan::ResourcesId(i as u32)).is_some() as u64);
+                for part in [ResourcePart::Value, ResourcePart::Pending, ResourcePart::Failed, ResourcePart::Current] {
+                    bytes.extend_from_slice(&state.graph.slots[data.cell(i, part)].value.to_bytes());
+                    facts.push(bytes.len() as u64);
+                }
+            }
+            for i in 0..plan.mutations.len() {
+                let base = state.mutation_start + i * 2;
+                for cell in [base, base + 1] {
+                    bytes.extend_from_slice(&state.graph.slots[cell].value.to_bytes());
+                    facts.push(bytes.len() as u64);
+                }
+            }
+        }
+        let max_bytes = 17 + bytes.len() + 8 * plan.resources.len();
+        let mut msg = vec![0; 3 + max_bytes.div_ceil(8)];
+        msg[1] = omit as u64;
+        assert_eq!(self.0.borrow_mut().send(0, 63, &bytes, &facts, &mut msg).unwrap(), 0);
+        let size = usize::try_from(msg[0]).unwrap();
+        assert!(size <= max_bytes);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K data {size} work {}", msg[1]);
+        }
+        *work += usize::try_from(msg[1]).unwrap();
+        out.extend(msg[3..].iter().flat_map(|w| w.to_le_bytes()).take(size));
+    }
+}
+
+impl Port {
+    pub(super) fn component_chain(&self, plan: &super::Plan, address: &str) -> Vec<u32> {
+        let mut defs = vec![plan.component_uses.len() as u64];
+        defs.extend(plan.component_uses.iter().map(|u| u.def.0 as u64));
+        defs.extend(plan.component_slots.iter().map(|sl| sl.def.0 as u64));
+        let mut msg = vec![0; 1 + address.len() / 5];
+        assert_eq!(self.0.borrow_mut().send(0, 64, address.as_bytes(), &defs, &mut msg).unwrap(), 0);
+        let count = usize::try_from(msg[0]).unwrap();
+        let chain: Vec<_> = msg[1..1 + count].iter().map(|&id| id as u32).collect();
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K component {chain:?}");
+        }
+        chain
+    }
+}

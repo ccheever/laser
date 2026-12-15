@@ -30,7 +30,7 @@ def library(name, paths):
     assert not missing,missing
     prefix=["--symbol-prefix",name+"_"] if name!="loader" else []
     b=json.loads(run(laser,"build",src,*prefix,"--release","--lean","--target=native64","--emit-abi",d,"--json"))
-    w=None if name=="provider" else json.loads(run(laser,"build",src,"--release","--lean","--target=wasm32","-o",d/f"{name}.wasm","--json"))
+    w=json.loads(run(laser,"build",src,"--release","--lean","--target=wasm32","-o",d/f"{name}.wasm","--json"))
     run(cc,"-std=c11","-O3","-ffp-contract=off",*stack_flags,"-c",d/f"{name}.c","-o",d/f"{name}.o")
     run(ar,"rcs",d/f"lib{name}.a",d/f"{name}.o")
     return {target:dict(approved=i["lean_approved"],residual=i["lean_total"]-i["lean_approved"],source_sha256=hashlib.sha256(source.encode()).hexdigest()) for target,i in (("native64",b),("wasm32",w)) if i is not None}
@@ -60,8 +60,9 @@ base_files=verify()
 lib=library("loader",Path("modules").read_text().split())
 if not bench:
     paths_lib=library("launch",Path("launch_modules").read_text().split())
-    # The upstream plan reader uses Arena, a native-only type on this pin.
     provider=library("provider",None)
+    wasm_plan=json.loads(run("node","oracle/wasm_plan.mjs",d))
+    print("Wasm plan",wasm_plan)
 if sys.argv[1:]==["build"]:
     print(lib,paths_lib,provider)
     sys.exit()
@@ -74,6 +75,8 @@ if bench:
     sys.exit()
 build_rs("vectors",deps)
 tests=Path("oracle/boundaries/core.lsrk").read_text()+Path("oracle/round.lsrk").read_text()+run(d/"vectors")+edges()+Path("oracle/boundaries/debug.lsrk").read_text()
+for suite in ("query","terms","derive"):
+    tests+=Path(f"oracle/boundaries/{suite}.lsrk").read_text()
 scenarios=run("python3","oracle/stock.py")
 launch,body=scenarios.split("// MAIN\n")
 launch=Path("oracle/expected.lsrk").read_text()+launch.split("// LAUNCH\n")[1]
@@ -93,11 +96,12 @@ ev={"exact3":commit(exact),
     "rung1":{"base":base_files,"commands":["laser build loader.lsrk --release --lean --target=native64 --emit-abi TMPDIR --json",
                          "laser build launch.lsrk --symbol-prefix launch_ --release --lean --target=native64 --emit-abi TMPDIR --json",
                          "laser build provider.lsrk --symbol-prefix provider_ --release --lean --target=native64 --emit-abi TMPDIR --json",
-                         "laser build NAME.lsrk --release --lean --target=wasm32 -o NAME.wasm --json (loader, launch)",
+                         "laser build NAME.lsrk --release --lean --target=wasm32 -o NAME.wasm --json (loader, launch, provider)",
+                         "node oracle/wasm_plan.mjs TMPDIR",
                          " ".join(["CC -std=c11 -O3 -ffp-contract=off",*stack_flags,"-c NAME.c -o NAME.o"]),
                          "AR rcs libNAME.a NAME.o"],
              "loader":lib,"launch":paths_lib,"plan_decoder":provider,
-             "plan_wasm32":"Not built. The plan provider uses Arena, which fails wasm32 clang with unknown type name LaserArena."}}
+             "plan_wasm32":wasm_plan}}
 ev["rung2"]={
     "commands":["cargo build --offline --locked --release --lib -p exact-loader --message-format=json -j 1",
                 "oracle/rust.py differential (rustc oracle/unicode.rs and oracle/parsers.rs with Cargo artifacts and libloader.a)",
@@ -110,6 +114,9 @@ ev["rung2"]={
                 "laser test mutation.lsrk --target=native64 --json"],
     "parser_differential":differential(rust,deps),
     "loader":replay("loader",tests.expandtabs(2),[
+        ('pat: b"mutation"', 'pat: b"mutAtion"'),
+        ("if op==38:", "if op==88:"),
+        ("if index[placeholders+i]!=0", "if index[placeholders+i]==0"),
         ("now-at<book[p+6]","now-at<=book[p+6]"),
         ("if g[p+3]!=0: return EA_CONSUMED","if g[p+3]!=0: return EA_QUEUED"),
         ("if settle or h[0]<now","if true"),

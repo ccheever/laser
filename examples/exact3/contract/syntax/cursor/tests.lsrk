@@ -732,3 +732,277 @@ pub fn test_cs_cursor_position() -> bool:
   if bad.status!=CS_NONE or bad.value!=1: return false
   let truncated=cs_p_word(mode: 1, start: 1, tokens: rows.take(44), text: bytes, word: b"=")
   return truncated.status==CS_NONE and truncated.value==1
+
+pub fn test_cs_cursor_recovery_mode() -> bool:
+  if cs_p_optional_pass(src: b"optio") or cs_p_optional_pass(src: b"Option"): return false
+  if cs_p_optional_pass(src: b"opTion") or not cs_p_optional_pass(src: b"option"): return false
+  if not cs_p_optional_pass(src: b"prefix-option") or not cs_p_optional_pass(src: b"options"): return false
+  let absent=cs_p_recovery_result(lexed: 0, file: CS_NONE, margins: 7)
+  if absent.status!=0 or absent.value!=0: return false
+  let normal=cs_p_recovery_result(lexed: 0, file: 0, margins: 4)
+  if normal.status!=0 or normal.value!=4: return false
+  let broken=cs_p_recovery_result(lexed: 1, file: 8, margins: 3)
+  if broken.status!=1 or broken.value!=3: return false
+  if cs_p_attribute_boundary(start: 4, count: 8, after: CS_NONE)!=6: return false
+  if cs_p_attribute_boundary(start: 4, count: 8, after: 7)!=6: return false
+  if cs_p_attribute_boundary(start: 4, count: 8, after: 8)!=CS_NONE: return false
+  if cs_p_attribute_boundary(start: 4, count: 8, after: 6)!=CS_NONE: return false
+  if cs_p_attribute_boundary(start: 4, count: 6, after: CS_NONE)!=CS_NONE: return false
+  return cs_p_attribute_boundary(start: CS_NONE, count: 8, after: CS_NONE)==CS_NONE
+
+pub fn test_cs_cursor_attr_number() -> bool:
+  var bits: FixedArray[u32, 2]=fixed_new()
+  bits[0]=29
+  bits[1]=0
+  let short=cs_p_attr_fold(negated: 1, number: 1, line: 4, end_col: 5, inner_line: 4, inner_end: 9, edit bits: bits.as_mut_slice().take_mut(1))
+  if short.status!=CS_NONE: return false
+  let other=cs_p_attr_fold(negated: 0, number: 1, line: 4, end_col: 5, inner_line: 4, inner_end: 9, edit bits: bits.as_mut_slice())
+  if other.status!=0 or other.value!=5 or bits[1]!=0: return false
+  let name=cs_p_attr_fold(negated: 1, number: 0, line: 4, end_col: 5, inner_line: 4, inner_end: 9, edit bits: bits.as_mut_slice())
+  if name.status!=0 or bits[1]!=0: return false
+  let folded=cs_p_attr_fold(negated: 1, number: 1, line: 4, end_col: 5, inner_line: 4, inner_end: 9, edit bits: bits.as_mut_slice())
+  if folded.status!=1 or folded.value!=9 or bits[1]!=2147483648 or bits[0]!=29: return false
+  let split=cs_p_attr_fold(negated: 1, number: 1, line: 4, end_col: 5, inner_line: 5, inner_end: 9, edit bits: bits.as_mut_slice())
+  if split.status!=1 or split.value!=5 or bits[1]!=0 or bits[0]!=29: return false
+  var row: FixedArray[u32, 11]=fixed_new()
+  row[0]=CS_T_IDENT
+  row[1]=4
+  row[2]=9
+  row[3]=11
+  row[6]=1
+  row[7]=3
+  var end: FixedArray[u32, 1]=fixed_new()
+  end[0]=99
+  var dst: FixedArray[u8, 160]=fixed_new()
+  let gap=cs_p_attr_unit(attr: b"top", low: 0, high: 2147483648, line: 4, end_col: 8, tokens: row.as_slice(), text: b"xpx", edit end: end.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if gap.status!=0 or gap.value!=0 or end[0]!=99: return false
+  let missing=cs_p_attr_unit(attr: b"top", low: 0, high: 2147483648, line: 4, end_col: 9, tokens: row.as_slice(), text: b"xp", edit end: end.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if missing.status!=CS_NONE or end[0]!=99: return false
+  let retry=cs_p_attr_unit(attr: b"top", low: 0, high: 2147483648, line: 4, end_col: 9, tokens: row.as_slice(), text: b"xpx", edit end: end.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(5))
+  if retry.status!=CS_TEXT_FULL or end[0]!=99: return false
+  let err=cs_p_attr_unit(attr: b"top", low: 0, high: 2147483648, line: 4, end_col: 9, tokens: row.as_slice(), text: b"xpx", edit end: end.as_mut_slice(), edit dst: dst.as_mut_slice())
+  let msg=b"\x60top=-0px\x60 needs quotes: a value with a unit is a string, \x60top=\x22-0px\x22\x60 (a bare number is pixels)"
+  if err.status!=0 or err.value!=msg.len or end[0]!=11: return false
+  return cs_matches(data: dst.as_slice(), pos: 0, word: msg)
+
+pub fn test_cs_cursor_element() -> bool:
+  var raw: FixedArray[u32, 180]=fixed_new()
+  var toks: FixedArray[u32, 220]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var text: FixedArray[u8, 128]=fixed_new()
+  var state: FixedArray[u32, 2]=fixed_new()
+  var dst: FixedArray[u8, 150]=fixed_new()
+  let r=cs_tokenize(src: b"web.x=1 autofocus width=2 z:\n", first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0 or r.count!=13: return false
+  let rows=toks.as_slice().take(r.count*11)
+  let bytes=text.as_slice()
+  state[0]=23
+  let probe=cs_p_element_next(mode: 2, start: 0, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if probe.status!=1 or state[0]!=23: return false
+  let short=cs_p_element_next(mode: 0, start: 0, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))
+  if short.status!=CS_NONE or state[0]!=23: return false
+  let key=cs_p_element_next(mode: 0, start: 0, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if key.status!=1 or key.value!=5 or state[0]!=4 or state[1]!=6 or not dst.as_slice().eq_at(0,b"web.x"): return false
+  let focus=cs_p_element_next(mode: 1, start: 5, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if focus.status!=2 or state[0]!=6 or focus.value!=9 or not dst.as_slice().eq_at(0,b"autofocus"): return false
+  let width=cs_p_element_next(mode: 1, start: 6, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if width.status!=1 or state[0]!=8 or width.value!=5 or not dst.as_slice().eq_at(0,b"width"): return false
+  let value=cs_p_element_next(mode: 0, start: 9, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if value.status!=0 or state[0]!=9: return false
+  let bad=cs_p_element_next(mode: 1, start: 9, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  let msg=b"a continued attribute line holds \x60name=value\x60 pairs only, found \x60z\x60"
+  if bad.status!=4 or bad.value!=msg.len or not dst.as_slice().eq_at(0,msg): return false
+  let stop=cs_p_element_next(mode: 1, start: 10, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if stop.status!=3 or state[0]!=10: return false
+  var ranges: FixedArray[u32, 4]=fixed_new()
+  ranges[0]=0
+  ranges[1]=6
+  ranges[2]=6
+  ranges[3]=17
+  let prior=b"margin@style-list"
+  let plain=cs_p_element_name(name: b"style", quoted: 1, bare: 0, ranges: ranges.as_slice(), text: prior, edit dst: dst.as_mut_slice())
+  if plain.status!=0 or plain.value!=5 or not dst.as_slice().eq_at(0,b"style"): return false
+  let dup=cs_p_element_name(name: b"style", quoted: 0, bare: 0, ranges: ranges.as_slice(), text: prior, edit dst: dst.as_mut_slice())
+  let twice=b"attribute \x60@style-list\x60 appears twice on the same element"
+  if dup.status!=2 or dup.value!=twice.len or not dst.as_slice().eq_at(0,twice): return false
+  let margin=cs_p_element_name(name: b"margin", quoted: 0, bare: 0, ranges: ranges.as_slice(), text: prior, edit dst: dst.as_mut_slice())
+  if margin.status!=3: return false
+  let top=cs_p_element_name(name: b"margin-top", quoted: 0, bare: 0, ranges: ranges.as_slice(), text: prior, edit dst: dst.as_mut_slice())
+  if top.status!=1: return false
+  let bottom=cs_p_element_name(name: b"margin-bottom", quoted: 0, bare: 0, ranges: ranges.as_slice(), text: prior, edit dst: dst.as_mut_slice())
+  if bottom.status!=1: return false
+  ranges[1]=9
+  let auto=cs_p_element_name(name: b"autofocus", quoted: 0, bare: 1, ranges: ranges.as_slice().take(2), text: b"autofocus", edit dst: dst.as_mut_slice())
+  let bare=b"attribute \x60autofocus\x60 appears twice"
+  return auto.status==2 and auto.value==bare.len and dst.as_slice().eq_at(0,bare)
+
+pub fn test_cs_cursor_import_resume() -> bool:
+  var raw: FixedArray[u32, 150]=fixed_new()
+  var toks: FixedArray[u32, 180]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var text: FixedArray[u8, 128]=fixed_new()
+  var state: FixedArray[u32, 3]=fixed_new()
+  var decl: FixedArray[u32, 3]=fixed_new()
+  var dst: FixedArray[u8, 80]=fixed_new()
+  let r=cs_tokenize(src: b"use {A, B} from \x22pkg\x22\n", first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0 or r.count!=10: return false
+  let rows=toks.as_slice().take(r.count*11)
+  let bytes=text.as_slice()
+  let begin=cs_p_import_line(start: 0, after: CS_NONE, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit decl: decl.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if begin.status!=CS_P_GROUPED or state[0]!=1 or state[2]!=CS_NONE: return false
+  let early=cs_p_import_line(start: 0, after: 1, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit decl: decl.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if early.status!=CS_NONE or state[0]!=1: return false
+  let tail=cs_p_import_line(start: 0, after: 6, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit decl: decl.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if tail.status!=0 or state[0]!=9 or state[2]!=CS_NONE: return false
+  return decl[0]==0 and decl[1]==7 and decl[2]==0
+
+pub fn test_cs_cursor_decl_result() -> bool:
+  var raw: FixedArray[u32, 160]=fixed_new()
+  var toks: FixedArray[u32, 200]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var text: FixedArray[u8, 128]=fixed_new()
+  var state: FixedArray[u32, 3]=fixed_new()
+  var names: FixedArray[u32, 4]=fixed_new()
+  let r=cs_tokenize(src: b"use A as B from x\ncomponent X\n", first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0 or r.count!=11: return false
+  let rows=toks.as_slice().take(r.count*11)
+  let bytes=text.as_slice()
+  state[0]=42
+  state[1]=43
+  let short=cs_p_decl_result(start: 0, pos: 5, failed: 1, recover: 1, previous: 2, recovered: 3, empty: 1, first: 0, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit hidden: names.as_mut_slice().take_mut(3))
+  if short.status!=CS_NONE or state[0]!=42 or state[1]!=43: return false
+  let more=cs_p_decl_result(start: 0, pos: 5, failed: 1, recover: 1, previous: 2, recovered: 3, empty: 1, first: 0, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit hidden: names.as_mut_slice())
+  if more.status!=CS_D_MORE or more.value!=6 or state[0]!=7 or state[1]!=2 or state[2]!=0: return false
+  if names[0]!=0 or names[1]!=1 or names[2]!=0 or names[3]!=3: return false
+  let component=cs_p_decl_result(start: 7, pos: 7, failed: 1, recover: 1, previous: 6, recovered: 0, empty: 1, first: 0, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit hidden: names.as_mut_slice())
+  if component.status!=0 or component.value!=7 or state[0]!=10 or state[1]!=1 or state[2]!=1 or names[1]!=8: return false
+  let later=cs_p_decl_result(start: 7, pos: 8, failed: 1, recover: 1, previous: 0, recovered: 0, empty: 0, first: 0, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit hidden: names.as_mut_slice())
+  if later.status!=0 or state[2]!=0: return false
+  let stop=cs_p_decl_result(start: 7, pos: 8, failed: 1, recover: 0, previous: 2, recovered: 0, empty: 1, first: 0, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit hidden: names.as_mut_slice())
+  if stop.status!=CS_D_STOP or stop.value!=3 or state[0]!=8 or state[1]!=0 or state[2]!=0: return false
+  let limit=cs_p_decl_result(start: 0, pos: 7, failed: 0, recover: 1, previous: 18, recovered: 2, empty: 1, first: 0, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit hidden: names.as_mut_slice())
+  if limit.status!=CS_D_STOP or limit.value!=20 or state[0]!=7: return false
+  let end=cs_p_decl_result(start: 10, pos: 10, failed: 0, recover: 1, previous: 2, recovered: 1, empty: 0, first: 1, tokens: rows, text: bytes, edit state: state.as_mut_slice(), edit hidden: names.as_mut_slice())
+  return end.status==CS_D_CLOSE and end.value==3 and state[0]==10 and state[1]==0 and state[2]==1
+
+pub fn test_cs_cursor_call_batch() -> bool:
+  var declared: FixedArray[u32, 2]=fixed_new()
+  var hidden: FixedArray[u32, 2]=fixed_new()
+  var calls: FixedArray[u32, 30]=fixed_new()
+  var plans: FixedArray[u32, 6]=fixed_new()
+  var order: FixedArray[u32, 4]=fixed_new()
+  declared[0]=0
+  declared[1]=1
+  hidden[0]=1
+  hidden[1]=2
+  for i in 0..<6:
+    calls[i*5]=i
+    calls[i*5+1]=i+1
+    calls[i*5+2]=0
+    calls[i*5+3]=i*2
+    calls[i*5+4]=i*2+2
+  calls[17]=1
+  calls[27]=1
+  let short=cs_p_call_plans(free: 4, host: 0, text: b"abcdac", declared: declared.as_slice(), hidden: hidden.as_slice(), calls: calls.as_slice(), edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice().take_mut(1))
+  if short.status!=CS_TOKEN_FULL or short.value!=0: return false
+  let ok=cs_p_call_plans(free: 4, host: 0, text: b"abcdac", declared: declared.as_slice(), hidden: hidden.as_slice(), calls: calls.as_slice(), edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice())
+  if ok.status!=0 or ok.value!=2 or order[0]!=4 or order[1]!=5: return false
+  if plans[0]!=0 or plans[1]!=0 or plans[2]!=1 or plans[3]!=3 or plans[4]!=2 or plans[5]!=4: return false
+  calls[29]=0
+  let invalid=cs_p_call_plans(free: 4, host: 0, text: b"abcdac", declared: declared.as_slice(), hidden: hidden.as_slice(), calls: calls.as_slice(), edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice())
+  if invalid.status!=CS_NONE: return false
+  calls[29]=12
+  hidden[1]=7
+  let bad=cs_p_call_plans(free: 4, host: 0, text: b"abcdac", declared: declared.as_slice(), hidden: hidden.as_slice(), calls: calls.as_slice(), edit plans: plans.as_mut_slice(), edit order: order.as_mut_slice())
+  return bad.status==CS_NONE
+
+pub fn test_cs_cursor_decl_head() -> bool:
+  var raw: FixedArray[u32, 160]=fixed_new()
+  var toks: FixedArray[u32, 200]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var text: FixedArray[u8, 128]=fixed_new()
+  var state: FixedArray[u32, 2]=fixed_new()
+  var prior: FixedArray[u32, 1]=fixed_new()
+  var dst: FixedArray[u8, 256]=fixed_new()
+  let r=cs_tokenize(src: b"timeline x\ntimeline x\n/- routes\n", first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0 or r.count!=10: return false
+  let rows=toks.as_slice().take(r.count*11)
+  let bytes=text.as_slice()
+  let keyword=cs_p_decl_head(start: 0, routes: 0, tokens: rows, text: bytes, edit dst: dst.as_mut_slice())
+  if keyword.status!=0 or keyword.value!=15: return false
+  let disabled=cs_p_decl_head(start: 6, routes: 1, tokens: rows, text: bytes, edit dst: dst.as_mut_slice())
+  if disabled.status!=0 or disabled.value!=28: return false
+  let second=cs_p_decl_head(start: 7, routes: 1, tokens: rows, text: bytes, edit dst: dst.as_mut_slice())
+  if second.status!=22 or second.value!=42: return false
+  let first=cs_p_timeline_row(start: 0, tokens: rows, text: bytes, prior: prior.as_slice().take(0), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if first.status!=0 or first.value!=0 or state[0]!=3 or state[1]!=1: return false
+  prior[0]=0
+  let short=cs_p_timeline_row(start: 3, tokens: rows, text: bytes, prior: prior.as_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))
+  if short.status!=CS_NONE or state[0]!=3 or state[1]!=1: return false
+  let dup=cs_p_timeline_row(start: 3, tokens: rows, text: bytes, prior: prior.as_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if dup.status!=21 or dup.value==0 or state[0]!=6 or state[1]!=4: return false
+  prior[0]=3
+  let invalid=cs_p_timeline_row(start: 3, tokens: rows, text: bytes, prior: prior.as_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  return invalid.status==CS_NONE
+
+pub fn test_cs_cursor_signature_step() -> bool:
+  var raw: FixedArray[u32, 240]=fixed_new()
+  var toks: FixedArray[u32, 350]=fixed_new()
+  var errors: FixedArray[u32, 28]=fixed_new()
+  var stack: FixedArray[u32, 32]=fixed_new()
+  var text: FixedArray[u8, 128]=fixed_new()
+  var state: FixedArray[u32, 2]=fixed_new()
+  var params: FixedArray[u32, 4]=fixed_new()
+  var dst: FixedArray[u8, 256]=fixed_new()
+  let r=cs_tokenize(src: b"action save(a, b: number, a)\nfn f() -> number = 1\n", first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if r.status!=0 or r.errors!=0 or r.count!=22: return false
+  let rows=toks.as_slice().take(r.count*11)
+  let bytes=text.as_slice()
+  state[0]=91
+  let short=cs_p_signature_step(head: 0, pos: 0, mode: 1, count: 0, tokens: rows, text: bytes, edit params: params.as_mut_slice().take_mut(1), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if short.status!=CS_NONE or state[0]!=91: return false
+  let bare=cs_p_signature_step(head: 0, pos: 0, mode: 1, count: 0, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if bare.status!=33 or bare.value!=3 or state[0]!=4 or state[1]!=1 or params[0]!=3 or params[1]!=CS_NONE: return false
+  let typed=cs_p_signature_step(head: 0, pos: 4, mode: 1, count: 1, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if typed.status!=32 or typed.value!=5 or state[0]!=7 or params[2]!=5 or params[3]!=1: return false
+  let limited=cs_p_signature_step(head: 0, pos: 8, mode: 1, count: 2, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(5))
+  if limited.status!=CS_NONE or state[0]!=7: return false
+  let dup=cs_p_signature_step(head: 0, pos: 8, mode: 1, count: 2, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if dup.status!=40 or state[0]!=10 or state[1]!=1: return false
+  if not cs_matches(data: dst.as_slice().take(dup.value), pos: 0, word: b"action parameter \x60a\x60 is declared twice; first declared at 1:13"): return false
+  let ret=cs_p_signature_step(head: 12, pos: 12, mode: 0, count: 0, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if ret.status!=34 or state[0]!=17 or state[1]!=13: return false
+  let body=cs_p_signature_step(head: 12, pos: 18, mode: 2, count: 0, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if body.status!=47 or state[0]!=19: return false
+  params[0]=4
+  let invalid=cs_p_signature_step(head: 0, pos: 4, mode: 1, count: 1, tokens: rows, text: bytes, edit params: params.as_mut_slice(), edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+  return invalid.status==CS_NONE
+
+pub fn test_cs_cursor_printed() -> bool:
+  var rows: FixedArray[u32, 33]=fixed_new()
+  var dst: FixedArray[u8, 128]=fixed_new()
+  rows[0]=CS_T_INDENT
+  rows[11]=CS_T_IDENT
+  rows[18]=3
+  rows[22]=CS_T_EOF
+  let open=cs_p_indent(start: 0, tokens: rows.as_slice())
+  let same=cs_p_indent(start: 1, tokens: rows.as_slice())
+  if open.status!=1 or open.value!=1 or same.status!=0 or same.value!=1: return false
+  let bad=cs_p_indent(start: 0, tokens: rows.as_slice().take(22))
+  if bad.status!=CS_NONE: return false
+  let word=cs_p_spelling(row: rows.as_slice().tail(11).take(11), text: b"key", edit dst: dst.as_mut_slice())
+  if word!=5 or not cs_matches(data: dst.as_slice(), pos: 0, word: b"\x60key\x60"): return false
+  let invalid=cs_p_spelling(row: rows.as_slice().tail(11).take(11), text: b"ke", edit dst: dst.as_mut_slice())
+  if invalid!=CS_NONE: return false
+  let n=cs_p_repeated(line: 22, col: 7, what: b"name", name: b"foo", edit dst: dst.as_mut_slice())
+  if n==CS_NONE or not cs_matches(data: dst.as_slice().take(n), pos: 0, word: b"name \x60foo\x60 is declared twice; first declared at 22:7"): return false
+  let ok=cs_p_required(count: 2, construct: b"slot", edit dst: dst.as_mut_slice().take_mut(0))
+  if ok!=0: return false
+  let need=cs_p_required(count: 0, construct: b"slot", edit dst: dst.as_mut_slice())
+  if need==CS_NONE or not cs_matches(data: dst.as_slice().take(need), pos: 0, word: b"\x60slot\x60 needs a non-empty indented body"): return false
+  let short=cs_p_required(count: 0, construct: b"slot", edit dst: dst.as_mut_slice().take_mut(need-1))
+  return short==CS_NONE

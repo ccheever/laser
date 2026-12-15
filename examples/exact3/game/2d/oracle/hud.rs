@@ -3,6 +3,14 @@ pub(super) fn checks() {
     for slot in 0..=u8::MAX {
         crate::row("hudbase", &[slot.into(), ScreenHud::base_part(slot)]);
     }
+    for (width,left,dx) in std::hint::black_box([
+        (-0.0f32,0.0,-0.0),(0.0,-0.0,-0.0),(-0.0,-0.0,-0.0),
+        (f32::NAN,5.0,0.0),(5.0,f32::NAN,0.0),(5.0,6.0,0.0),(5.0,4.0,0.0),
+    ]) {
+        let p=HudAnchor::TopRight.place(Size{width,height:10.0},
+            Insets{left,right:0.0,top:0.0,bottom:0.0},Vec2::ZERO,Vec2::new(dx,0.0));
+        crate::row("zeroanchor",&[width.to_bits(),left.to_bits(),dx.to_bits(),p.x.to_bits(),u32::from(crate::last_zero())]);
+    }
     for i in 0..9 {
         let anchor = [
             HudAnchor::TopLeft,

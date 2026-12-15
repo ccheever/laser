@@ -16,13 +16,14 @@ def production(core, group, extra=''):
     # supplies the complete providers once in the crate-level build.
     body = read(parts(group)) + extra
     providers = read(parts(core, 'base/join') + parts(core / 'delivery')
+                     + [core / 'world/world.lsrk', core / 'world/boundary.lsrk']
                      + parts(core / 'events') + parts(core / 'queue'))
     blocks = {}
     pattern = r'^(?:@export_abi\n)?(?:pub )?(?:fn|record|sum|const) (\w+).*\n(?:[\t ].*\n|\n|//.*\n)*'
     for m in re.finditer(pattern, providers, re.M):
         assert m[1] not in blocks, m[1]
         blocks[m[1]] = m[0]
-    needed = set(re.findall(r'\w+', body)) | {'gc_queue_trace', 'gc_outbox_message',
+    needed = set(re.findall(r'\w+', body)) | {'gc_sim_set_args', 'gc_queue_trace', 'gc_outbox_message',
                                               'gc_outbox_new', 'gc_delivery_new'}
     while True:
         count = len(needed)

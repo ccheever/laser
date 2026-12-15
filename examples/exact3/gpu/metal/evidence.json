@@ -24,6 +24,30 @@
       "pacing": {
         "files": 6,
         "physical_lines": 2695
+      },
+      "surfaces": {
+        "files": 8,
+        "physical_lines": 3749
+      },
+      "resources": {
+        "files": 4,
+        "physical_lines": 2092
+      },
+      "passes": {
+        "files": 5,
+        "physical_lines": 2387
+      },
+      "transfers": {
+        "files": 4,
+        "physical_lines": 2221
+      },
+      "queue": {
+        "files": 7,
+        "physical_lines": 2388
+      },
+      "executor": {
+        "files": 2,
+        "physical_lines": 1913
       }
     }
   },
@@ -33,7 +57,13 @@
       "archive",
       "validation",
       "native",
-      "pacing"
+      "pacing",
+      "surfaces",
+      "resources",
+      "passes",
+      "transfers",
+      "queue",
+      "executor"
     ],
     "modules": [
       "ticks",
@@ -51,11 +81,17 @@
       "native_present",
       "native_host",
       "native_draw",
-      "gm_pacing"
+      "gm_pacing",
+      "gm_surfaces",
+      "gm_resources",
+      "gm_passes",
+      "gm_transfers",
+      "gm_queue",
+      "gm_executor"
     ],
-    "exports": 92,
-    "approved": 284,
-    "residual": 229,
+    "exports": 123,
+    "approved": 335,
+    "residual": 369,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -66,6 +102,13 @@
         "native-asan-ubsan",
         "pilot"
       ]
+    },
+    "wasm32": {
+      "approved": 335,
+      "residual": 369,
+      "size": 31827,
+      "joined": true,
+      "thread_products": 17
     },
     "tests": 1,
     "arms": [
@@ -108,7 +151,7 @@
         "passed": 83,
         "failed": 0
       },
-      "evidence_sha256": "3c5307a3323f61d7bd2f056efc9ca0babf10dd0b495397fcacb7c7453ecf88b5"
+      "evidence_sha256": "e6cf0757282c81a9eb1f0a1343d8f31b58cfbb5d56b020849ab0e6eb9c6f734d"
     },
     "validation": {
       "exit": 0,
@@ -118,7 +161,7 @@
       },
       "rung2": {
         "vectors": {
-          "validation": 235
+          "validation": 238
         },
         "generated": {},
         "refused": {
@@ -127,9 +170,10 @@
           "<=as_u64(width) -> <as_u64(width)": 1,
           "x>a -> x>=a": 4,
           "<=cap/as_u64(z) -> <cap/as_u64(z)": 4,
-          "bytes>size -> bytes>=size": 6,
-          "width>room-offset -> width>=room-offset": 6,
-          "last=as_u64(instances) -> last=as_u64(end)": 6
+          "bytes>size -> bytes>=size": 9,
+          "width>room-offset -> width>=room-offset": 9,
+          "last=as_u64(instances) -> last=as_u64(end)": 6,
+          "rows.len/4 -> rows.len/5": 1
         },
         "arms": [
           "native-o3",
@@ -139,7 +183,7 @@
         "passed": 24,
         "failed": 0
       },
-      "evidence_sha256": "ff5626b4edac26966694c1de08ff24504301a9fbbe13a23e2b015400b0293c49"
+      "evidence_sha256": "5d16c75d77ed73b6629d02293d5f8aeded0a0a88028084e4876d3f671cf4614c"
     },
     "native": {
       "exit": 0,
@@ -189,6 +233,12 @@
           "texture": 128,
           "clamp": 5
         },
+        "generated": {
+          "os_build": 1000000,
+          "valid": 275675,
+          "invalid": 599449,
+          "failed": 124876
+        },
         "refused": {
           "draw: instances!=0 -> instances==0": 10,
           "draw: if wide: stride=4 -> if wide: stride=2": 5,
@@ -223,7 +273,7 @@
           "pilot"
         ]
       },
-      "evidence_sha256": "325674d050b21f198a8d68befcd465c8a8fe35266a7c61c84d106c4006013d3e"
+      "evidence_sha256": "ad116db78d2a780db18fba30ab5a22aa1d912d3f53d334649dc68bc991c2db9a"
     },
     "pacing": {
       "exit": 0,
@@ -253,11 +303,205 @@
         "passed": 19,
         "failed": 0
       },
-      "evidence_sha256": "9d14762b6c87418f453a7e890b5e031751b2f4ddff506a10e88ca1f9d731c369"
+      "evidence_sha256": "bb9302f755628cacac3427b048ab4ef849e3de6d9aa6f4a9a943f400cd5d7970"
+    },
+    "surfaces": {
+      "exit": 0,
+      "rung1": {
+        "approved": 5,
+        "residual": 11
+      },
+      "rung2": {
+        "vectors": {
+          "surfaces": 268
+        },
+        "generated": {},
+        "refused": {
+          "width<=maximum -> width<maximum": 3,
+          "enabled and w!=0 -> enabled or w!=0": 3,
+          "source==0 -> source==1": 6,
+          "misses[0]>4 -> misses[0]>=4": 2,
+          "if not console -> if console": 3,
+          "host and main -> host or main": 2,
+          "if host: state[1]=1 -> if host: state[1]=2": 1
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 27,
+        "failed": 0
+      },
+      "evidence_sha256": "3c6f5ca615bcae89dfbf2d0a9a38a2771442dc139bc8f7e297f5891ff4b0e518"
+    },
+    "resources": {
+      "exit": 0,
+      "rung1": {
+        "approved": 19,
+        "residual": 21
+      },
+      "rung2": {
+        "vectors": {
+          "resources": 391
+        },
+        "generated": {
+          "byte_sequences": 1000000,
+          "words": 1000000
+        },
+        "refused": {
+          "h>>59 -> h>>58": 4,
+          "0..<data.len -> 0..<data.len-1": 4,
+          "lengths[i]>=n -> lengths[i]>n": 11,
+          "bytes>lengths[smallest] -> bytes>=lengths[smallest]": 4,
+          "bytes<=capacity-cursor -> bytes<capacity-cursor": 2,
+          "stride=4 -> stride=3": 2,
+          "bytes>0xfffffffffffff000 -> bytes>=0xfffffffffffff000": 1,
+          "reply[1]=0 -> reply[2]=0": 2,
+          "count>1 and not loaded -> count>1 or not loaded": 9,
+          "key<s[4] -> key>s[4]": 8,
+          "s[3]<s[2] -> s[3]>s[2]": 9
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 40,
+        "failed": 0
+      },
+      "evidence_sha256": "dad81d6c5af85792d96aede3e09c6a3ae9f158802b44775c310b2dd1a28825d3"
+    },
+    "passes": {
+      "exit": 0,
+      "rung1": {
+        "approved": 4,
+        "residual": 32
+      },
+      "rung2": {
+        "vectors": {
+          "passes": 209
+        },
+        "generated": {},
+        "refused": {
+          "state[0]==key -> state[0]!=key": 6,
+          "state[1]==key and -> state[1]==key or": 6,
+          "if same: return false -> if same: return true": 6,
+          "state[p]==offset -> state[p]!=offset": 3,
+          "state[4]=0 -> state[4]=1": 6,
+          "n<=limit -> n<limit": 1,
+          "high<=0xffffffff -> high<0xffffffff": 1,
+          "low>>32 -> low>>31": 1,
+          "high<=0xffffffff -> high<=0x100000000": 1
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 7,
+        "failed": 0
+      },
+      "evidence_sha256": "3e03bea9c789aeddeaefbfcdbafb742cf71a4093e55670baf4f492f972587995"
+    },
+    "transfers": {
+      "exit": 0,
+      "rung1": {
+        "approved": 11,
+        "residual": 39
+      },
+      "rung2": {
+        "vectors": {
+          "transfers": 250
+        },
+        "generated": {},
+        "refused": {
+          "length<=capacity -> length<capacity": 4,
+          "free-used-1 -> free-used": 8,
+          "b[1]+3 -> b[1]+2": 8,
+          "b[0]>=b[1] -> b[0]>b[1]": 6,
+          "row+255 -> row+254": 5,
+          "height-y: h=height-y -> height-y: h=height": 4,
+          "plan[1]=0 -> plan[2]=0": 8
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 25,
+        "failed": 0
+      },
+      "evidence_sha256": "e57e3a89b1f37d23af01e74919c1c6f29b05f2c6ed1114c24f8317f8366540f6"
+    },
+    "queue": {
+      "exit": 0,
+      "rung1": {
+        "approved": 3,
+        "residual": 22
+      },
+      "rung2": {
+        "vectors": {
+          "queue": 450
+        },
+        "generated": {},
+        "refused": {
+          "a>maxbuf: return 1 -> a>=maxbuf: return 1": 1,
+          "c>2048 -> c>=2048": 2,
+          "a%256 -> a%255": 1,
+          "a>8: return 4 -> a>=8: return 4": 1,
+          "if flag: s[5]=1 -> if not flag: s[5]=1": 2,
+          "if flag: return 9 -> if not flag: return 9": 2,
+          "depth>=3 -> depth>3": 1,
+          "now+4000000 -> now+4000001": 10
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 45,
+        "failed": 0
+      },
+      "evidence_sha256": "d438b2c4176aa0958af49a0ebc573be54997f4040b4cdfeb621807026f35661b"
+    },
+    "executor": {
+      "exit": 0,
+      "rung1": {
+        "approved": 12,
+        "residual": 21
+      },
+      "rung2": {
+        "vectors": {
+          "executor": 450
+        },
+        "generated": {
+          "seconds": 1000000
+        },
+        "refused": {
+          "delta>=1000000 -> delta>1000000": 6,
+          "bits==0 or -> bits==1 or": 1,
+          "999999999 -> 1000000000": 2,
+          "2050000000)\n\treturn -> 2050000001)\n\treturn": 1,
+          "deadline<=now -> deadline<now": 20,
+          "target<=now -> target<now": 2,
+          "pending and not resizing -> pending or not resizing": 4,
+          "next<=now -> next<now": 1,
+          "period<16666667 -> period<16666666": 3
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 45,
+        "failed": 0
+      },
+      "evidence_sha256": "5f322ce3a0ce0ed7a8d6f46c9d17f33534ec9ba36e5a9288fba766d944f054f5"
     }
   },
   "vendor_blobs": 45,
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": [
@@ -302,6 +546,30 @@
       "exit": 0
     },
     {
+      "command": "cd $GM_WORK/groups/surfaces && bash ./check.sh",
+      "exit": 0
+    },
+    {
+      "command": "cd $GM_WORK/groups/resources && bash ./check.sh",
+      "exit": 0
+    },
+    {
+      "command": "cd $GM_WORK/groups/passes && bash ./check.sh",
+      "exit": 0
+    },
+    {
+      "command": "cd $GM_WORK/groups/transfers && bash ./check.sh",
+      "exit": 0
+    },
+    {
+      "command": "cd $GM_WORK/groups/queue && bash ./check.sh",
+      "exit": 0
+    },
+    {
+      "command": "cd $GM_WORK/groups/executor && bash ./check.sh",
+      "exit": 0
+    },
+    {
       "command": "$LASER check $GM_WORK/graph/shared.lsrk",
       "exit": 0
     },
@@ -319,6 +587,14 @@
     },
     {
       "command": "nm -g $GM_WORK/libgm_joined.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $GM_WORK/metal_joined.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/portable.mjs $GM_WORK/metal_joined.wasm",
       "exit": 0
     },
     {
@@ -506,6 +782,14 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_scheduled_range",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_scheduled_range",
+      "exit": 101
+    },
+    {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_callback_begun_before_a_pause_is_retired_after_the_resume",
       "exit": 101
     },
@@ -514,7 +798,115 @@
       "exit": 101
     },
     {
-      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib missed_updates_release_drawables_and_the_idle_link_pauses",
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib another_host_device_is_refused_before_claiming_its_layer",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface scaled_present_preserves_layer_drawable_size_and_refuses_oversized",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_compare_map_hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_compare_map_hash",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_compare_map_hash",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test registration archive_does_not_publish_a_pipeline_from_an_aborted_batch",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test indexed_indirect steady_indexed_indirect_frames_make_zero_allocations",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test indexed_indirect parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test indexed_indirect parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test parity repeated_native_binds_cost_one_pass_state_change",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test compute_parity metal_vs_wgpu_integer_compute_indirect_dispatch_and_read_buffer_parity",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test compute_parity metal_vs_wgpu_integer_compute_indirect_dispatch_and_read_buffer_parity",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib larger_steady_uploads_reuse_completed_chunks",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test parity parity_packed_buffer_uploads_and_steady_belt",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test parity texture_upload_spans_two_staging_runs_with_padding",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface double_present_and_detached_surface_are_refused",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib fourth_frame_refuses_without_publishing_until_completion_is_observed",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_direct_client_keeps_no_poll_deadline",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_expiry_and_duration",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_expiry_and_duration",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_expiry_and_duration",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib disabling_updates_forgets_the_last_target",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib poll_deadlines_do_not_put_off_the_forecast_update",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib recovery_forgets_the_lost_generations_rate_cap",
       "exit": 101
     },
     {
@@ -634,9 +1026,35 @@
       "seeded_two_close_failures_end_the_session_without_repeated_retains",
       "texture_upload_spans_two_staging_runs_with_padding",
       "steady_indexed_indirect_frames_make_zero_allocations",
+      "rate: gm_observe_scheduled_range",
       "pacing: a_callback_begun_before_a_pause_is_retired_after_the_resume",
       "pacing: m3_preferred_frame_latency_validation_and_delivery",
-      "pacing: missed_updates_release_drawables_and_the_idle_link_pauses"
+      "surfaces: another_host_device_is_refused_before_claiming_its_layer",
+      "surfaces: a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
+      "surfaces: layer_presents_on_the_frame_command_buffer",
+      "surfaces: scaled_present_preserves_layer_drawable_size_and_refuses_oversized",
+      "surfaces: layer_presents_on_the_frame_command_buffer",
+      "surfaces: layer_presents_on_the_frame_command_buffer",
+      "hash: gm_compare_map_hash",
+      "hash: gm_compare_map_hash",
+      "pipeline: archive_does_not_publish_a_pipeline_from_an_aborted_batch",
+      "resources: steady_indexed_indirect_frames_make_zero_allocations",
+      "resources: parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu",
+      "resources: parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base",
+      "passes: repeated_native_binds_cost_one_pass_state_change",
+      "passes: metal_vs_wgpu_integer_compute_indirect_dispatch_and_read_buffer_parity",
+      "passes: metal_vs_wgpu_integer_compute_indirect_dispatch_and_read_buffer_parity",
+      "transfers: larger_steady_uploads_reuse_completed_chunks",
+      "transfers: parity_packed_buffer_uploads_and_steady_belt",
+      "transfers: texture_upload_spans_two_staging_runs_with_padding",
+      "queue: double_present_and_detached_surface_are_refused",
+      "queue: fourth_frame_refuses_without_publishing_until_completion_is_observed",
+      "queue: a_direct_client_keeps_no_poll_deadline",
+      "timing: gm_observe_expiry_and_duration",
+      "timing: gm_observe_expiry_and_duration",
+      "executor: disabling_updates_forgets_the_last_target",
+      "executor: poll_deadlines_do_not_put_off_the_forecast_update",
+      "executor: recovery_forgets_the_lost_generations_rate_cap"
     ]
   }
 }

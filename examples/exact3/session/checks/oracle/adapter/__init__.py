@@ -1,13 +1,24 @@
 """Count actual unfiltered Cargo tests, retaining failures for the report."""
 from .install import install
 import re
+import os
+from pathlib import Path
+import runpy
 
 
 def integrated(run,tree,dest,report,stock=False):
     if not stock:
-        install(tree,dest)
+        joined=os.environ.get("SES_JOINED")
+        install(tree,Path(joined) if joined else dest)
+        if joined:
+            cwd=Path.cwd()
+            try:
+                os.chdir("../sources")
+                runpy.run_path("oracle/adapter/install.py")["install"](tree)
+            finally:
+                os.chdir(cwd)
+            report["joined_groups"]=["checks","sources"]
     run("cargo","build","--offline","--locked","-p","exact-cli","--bins",cwd=tree)
-    import os
     os.environ["EXACT_SESSION_TEST_PREBUILT"]="1"
     os.environ.pop("EXACT_VERIFY_TEST_BINARY",None)
     counts={}
@@ -20,7 +31,8 @@ def integrated(run,tree,dest,report,stock=False):
         counts[package]["cases_failed"]=sorted(re.findall(r"^test (.*?) \.\.\. FAILED$",p.stdout,re.M))
         counts[package]["fault_cases"]=re.findall(r"^test (.*test_faults.*) \.\.\. ok$",p.stdout,re.M)
         counts[package]["driver_cases"]=re.findall(r"^test (test_driver::tests::.*?) \.\.\. ok$",p.stdout,re.M)
-        print(package,counts[package],flush=True)
+        counts[package]["pinned_cases"]=re.findall(r"^test (a_checkout_pin_is_outside_.*) \.\.\. ok$",p.stdout,re.M)
+        print(package,"including nested summaries",counts[package],flush=True)
         if p.returncode or not values:
             failures=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*",p.stdout,re.S)
             detail=("\n".join(failures) or p.stderr[-3500:])

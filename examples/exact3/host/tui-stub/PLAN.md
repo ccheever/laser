@@ -1,12 +1,13 @@
 # exact-tui-stub ownership and build order
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 19 files at fa6a2bcc once each.
-The lead owns this directory, the frozen declarations and reload/.
-Other writers work in their named directory including their own coverage,
-oracle, checks and research. The lead records its three rows at the root.
-Needs orders integration. Every group can start with the published
-descriptors, recorded completions and the stock crate for its differential.
-Exercise tests across boundaries with the other groups at integration.
+The lead owns all seven published rows. No separate writer arrived.
+The lead records reload at the root and every other group in its own
+directory. Each group has an independent check and evidence. The
+root run verifies the complete coverage partition and exercises the
+joint archive in the scratch Cargo package. The ownership descriptions
+below specify the target implementation. See README.md for the implemented
+subset and BLOCKERS.md for the missing providers.
 
 ## Shared contract
 
@@ -16,12 +17,19 @@ have explicit integer codes there. Keep private invariants inside each
 owner. Copy the file unchanged beside consumers in scratch and import
 by name, for example `from "types.lsrk" import TuiStatus`. Fixed integer
 record declarations and calls can use native sibling imports on compiler
-update 3. No join for those. Use scalar and slice exports at the Rust ABI.
+updates 3 and 4. All 20 records passed a real sibling function round trip including every
+field, under all three K test arms and Wasm. The root check regenerates
+this probe. Import each needed name from the single types.lsrk sibling,
+including for the joint archive. Use scalar and slice exports at the Rust ABI.
 Join a private owner and its private helpers, nonimportable sum or nested
 record consumers, or a single-archive replay, in this order in scratch only.
-Include unchanged dependency sources once in dependency order, types once,
-then the needed groups in TSV order, then the entry. Remove redundant
-imports in that join. Never edit a vendored type or reproduce it locally.
+Include unchanged dependency sources once in dependency order, then the needed groups in TSV order, then the entry. The root keeps
+imports from types.lsrk and removes redundant imports of joined bodies.
+Run each landed group's check.sh in TSV order. Each group can supply
+order with one relative production source per line, including dependencies.
+The default is its top-level K sources in name order. The original replay
+combines reload and surface. The five further probes run separately.
+The joined library supplies the runtime bindings to the scratch package. Never edit a vendored type or reproduce it locally.
 Private implementation records stay with their owning module.
 
 Handles are session-local u32 indices into K-managed slot tables. Absent
@@ -59,10 +67,12 @@ unknown. Do not retry an already published effect.
   orders pipe setup, signal, drain and close. The module facade preserves
   the Unix, builder, dev and net feature boundaries.
 * **surface** (1,042). tui_signature reads a plan and name and returns
-  TuiSignature. tui_args and tui_reply convert between plan bytes and VM
-  slots with balanced transient roots on refusal. tui_surface_step takes
-  TuiSurface, stages validated presentations into the terminal store and
-  wakes the host. Surface owns subscription indices until generation
+  TuiSignature. tui_args decodes the first Plan value, checks arity and
+  publishes sibling ranges. The reply path uses tui_wire_action and
+  tui_wire_emit for admission and canonical reply bytes. Rust holds
+  transient roots during conversion. tui_surface_step controls staging
+  and wakes. tui_surface_add tags each listener using TuiSurface.
+  tui_surface_field publishes names, native opcodes and property order. Surface owns subscription indices until generation
   disposal. Terminal owns committed pixels, geometry and acknowledgments.
 * **serve** (2,977). tui_serve_step accepts TuiServe and completions,
   publishes request and socket events and disposes generation resources.

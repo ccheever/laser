@@ -12,7 +12,36 @@ MODULES = {
     "wake": ("wake",),
     "labels": ("labels", "diagnostics"),
 }
-VENDORS = [
+SURFACE = {
+    "signature": ("signature",),
+    "frames": ("frames",),
+    "session": ("session",),
+    "conversion": ("conversion",),
+    "properties": ("properties",),
+    "args": ("args",),
+}
+MODULES.update(SURFACE)
+
+
+def implementation(name):
+    return Path("surface" if name in SURFACE else "reload", f"{name}.lsrk")
+
+
+def test_file(name):
+    return Path("surface" if name in SURFACE else ".", "oracle", f"{name}.lsrk")
+
+
+TERMINAL = [
+    "vendor/base/codec.lsrk",
+    "vendor/base/radix.lsrk",
+    "vendor/host/terminal/color.lsrk",
+    "vendor/host/terminal/image.lsrk",
+    "vendor/host/terminal/surface.lsrk",
+]
+PLAN = ["vendor/plan/" + f + ".lsrk" for f in ("types", "reader", "writer")]
+VALUES = ["vendor/plan/values/" + f + ".lsrk"
+          for f in ("slots", "scalar", "page", "fields", "shared", "text", "value", "encode")]
+LABELS = [
     "vendor/base/text.lsrk",
     "vendor/grants/text.lsrk",
     "vendor/grants/codec.lsrk",
@@ -20,6 +49,7 @@ VENDORS = [
     "vendor/plan/kernel-helpers/types.lsrk",
     "vendor/plan/kernel-helpers/debug.lsrk",
 ]
+VENDORS = [*LABELS, *TERMINAL, *PLAN, *VALUES]
 
 
 def read(*files):
@@ -27,29 +57,40 @@ def read(*files):
 
 
 def production():
-    parts = [read(*VENDORS), read("types.lsrk")]
+    parts = [read(*VENDORS)]
+    imports = []
     for name in MODULES:
-        code = read(f"reload/{name}.lsrk")
-        if name == "hot":
+        code = read(implementation(name))
+        while code.startswith("from "):
             declaration, code = code.split("\n", 1)
-            assert declaration == 'from "types.lsrk" import TuiEvent'
+            if declaration not in imports:
+                imports.append(declaration)
         parts.append(code)
-    return "\n".join(parts)
+    return "\n".join(imports + parts)
 
 
 def suite():
-    return read(*(f"oracle/{name}.lsrk" for name in MODULES))
+    return read(*(test_file(name) for name in MODULES))
 
 
 def focused(name, answers):
     # The hot owner imports types.lsrk directly from its scratch sibling.
-    prior = "" if name == "hot" else read("types.lsrk")
+    prior = "" if read(implementation(name)).startswith("from ") else read("types.lsrk")
+    if name == "properties":
+        prior = read("surface/session.lsrk")
     if name == "metrics":
         prior += read("vendor/base/text.lsrk")
     if name == "labels":
-        prior += read(*VENDORS)
+        prior += read(*LABELS)
+    if name == "args":
+        prior += read("vendor/base/text.lsrk", *PLAN, *VALUES)
+    if name == "conversion":
+        prior += read("vendor/base/text.lsrk", *PLAN)
+    if name == "frames":
+        prior += read("vendor/base/text.lsrk", *TERMINAL)
     prefixes = tuple("pub fn test_tui_" + part for part in MODULES[name])
     cases = "".join(case for case in re.split("(?=pub fn test_)", answers)
                     if case.startswith(prefixes))
     assert cases, name
-    return prior, read(f"oracle/{name}.lsrk") + cases
+    extra = read("vendor/base/text.lsrk") if name == "signature" else ""
+    return prior, extra + read(test_file(name)) + cases

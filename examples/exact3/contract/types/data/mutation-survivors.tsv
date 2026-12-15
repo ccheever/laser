@@ -1,0 +1,12 @@
+file	line	was	became	reason
+bytes.lsrk	4	>	>=	At equality the subtraction yields zero and the second guard returns the same short-buffer sentinel.
+bytes.lsrk	35	48	49	The temporary holds the fixed unexpected-character message and at most four UTF-8 bytes. Both lengths exceed that bound. The writer publishes only the used prefix.
+json_text.lsrk	17	<	<=	High equal to 56320 is refused as a lone low surrogate at line 15 before the high test.
+json_text.lsrk	27	<	<=	Successful scalar emission advances the nonnegative byte position by at least one. Exhaustion and invalid scalars are negative.
+json_text.lsrk	61	<	<=	A byte equal to 128 is a continuation byte. A valid UTF-8 loan cannot have it immediately after an ASCII backslash.
+refine.lsrk	12	>	>=	An empty suffix has no space even for a single digit. base_display reports -1, mapped to the same short-buffer sentinel.
+refine.lsrk	14	<	<=	base_display returns -1 on exhaustion and a positive byte count for every number including zero. No spelling is empty.
+value.lsrk	7	<	<=	Tag 3 has already returned the fixed nine-byte extent on line 5.
+diagnostic.lsrk	72	>	>=	JSON tagged enums (kind 11) enter ct_dt_variant before the scalar mismatch path. Inline mismatches return in the preceding block. The only disputed value cannot reach this comparison.
+bindings.lsrk	94	>	>=	A zero child count now pushes a zero and immediately pops it in the following loop. The 66 slots include index 65, one beyond the deepest admitted parent. No read or publication intervenes.
+stack.lsrk	9	14	13	Offset 13 is the list cursor. Only the list phase reads it. ct_dt_array always writes i+9 before the first such read. Other phases use offsets 0 through 12.

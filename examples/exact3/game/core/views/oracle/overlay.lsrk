@@ -1,4 +1,4 @@
-fn gc_views_fixture_declare(edit view: GcView, rows: Slice[u64], order, free_slots: Slice[u32], keys: Slice[u8], edit edits: Slice[u64], mode: u32) -> bool:
+fn gc_views_fixture_declare(edit view: GcView, rows: Slice[u64], order, free_slots: Slice[u32], keys: Slice[u8], edit edits: Slice[u64], edit index: Slice[u32], mode: u32) -> bool:
 	facets fuel
 	if mode==0: return true
 	if mode<=2:
@@ -14,14 +14,14 @@ fn gc_views_fixture_declare(edit view: GcView, rows: Slice[u64], order, free_slo
 				value=2-as_u64(i)
 				if i==0: look=2
 			let key=gc_view_tick_instance(key: GcSpan(first: i*12, count: 12), look:)
-			if gc_views_declare(edit view:, rows:, order:, free_slots:, keys:, edit edits:, key:, value:)!=0: return false
+			if gc_views_declare(edit view:, rows:, order:, free_slots:, keys:, edit edits:, edit index:, key:, value:)!=0: return false
 		return true
 	var key=gc_view_tick_look(entity: GcEntity(index: 1024, generation: 2), look: 1)
 	var value: u64=1
 	if mode==4:
 		key=gc_view_tick_instance(key: GcSpan(first: 24, count: 4), look: 1)
 		value=7
-	return gc_views_declare(edit view:, rows:, order:, free_slots:, keys:, edit edits:, key:, value:)==0
+	return gc_views_declare(edit view:, rows:, order:, free_slots:, keys:, edit edits:, edit index:, key:, value:)==0
 
 fn gc_views_replay_overlay(data: Slice[u8]) -> bool:
 	facets fuel
@@ -30,6 +30,7 @@ fn gc_views_replay_overlay(data: Slice[u8]) -> bool:
 	var order: FixedArray[u32, 8]=fixed_new()
 	var free_slots: FixedArray[u32, 8]=fixed_new()
 	var keys: FixedArray[u8, 28]=fixed_new()
+	var index: FixedArray[u32, 12]=fixed_new()
 	var edits: FixedArray[u64, 60]=fixed_new()
 	var log: FixedArray[u64, 128]=fixed_new()
 	var retired: FixedArray[u64, 12]=fixed_new()
@@ -54,8 +55,8 @@ fn gc_views_replay_overlay(data: Slice[u8]) -> bool:
 		let at=i*28
 		let mode=data.read_u32_le(at)
 		if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
-		if not gc_views_fixture_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), mode:): return false
-		if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+		if not gc_views_fixture_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), mode:): return false
+		if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
 		if report.added!=as_u64(data.read_u32_le(at+4)) or report.changed!=as_u64(data.read_u32_le(at+8)): return false
 		if report.removed!=as_u64(data.read_u32_le(at+12)) or report.kept!=as_u64(data.read_u32_le(at+16)): return false
 		let s=gc_view_looks(view)
@@ -97,14 +98,15 @@ fn gc_views_replay_resize(data: Slice[u8]) -> bool:
 		var order: FixedArray[u32, 8]=fixed_new()
 		var free_slots: FixedArray[u32, 8]=fixed_new()
 		var keys: FixedArray[u8, 28]=fixed_new()
+		var index: FixedArray[u32, 12]=fixed_new()
 		var edits: FixedArray[u64, 60]=fixed_new()
 		var log: FixedArray[u64, 128]=fixed_new()
 		var retired: FixedArray[u64, 12]=fixed_new()
 		var claim=GcLooksClaim(token: 0)
 		var report=GcViewReport(added: 0, changed: 0, removed: 0, kept: 0)
 		if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
-		if not gc_views_fixture_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), mode: 4): return false
-		if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+		if not gc_views_fixture_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), mode: 4): return false
+		if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
 		let size=GcSize(width: 200.0, height: 120.0)
 		if data.read_u32_le(at)!=0:
 			view=gc_view_new(id:, size:, scale: 2.0)
@@ -122,8 +124,8 @@ fn gc_views_replay_resize(data: Slice[u8]) -> bool:
 		if anchor.found and (anchor.rect.x!=3.0 or pair.camera.lens.height!=12.0): return false
 		if anchor.found:
 			if gc_views_begin(edit view:, rows: rows.as_slice(), order: order.as_slice(), edit retired: retired.as_mut_slice())!=0: return false
-			if not gc_views_fixture_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), mode: 4): return false
-			if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
+			if not gc_views_fixture_declare(edit view:, rows: rows.as_slice(), order: order.as_slice(), free_slots: free_slots.as_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), mode: 4): return false
+			if not gc_views_apply(edit view:, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit free_slots: free_slots.as_mut_slice(), keys: keys.as_slice(), edit edits: edits.as_mut_slice(), edit index: index.as_mut_slice(), edit log: log.as_mut_slice(), edit retired: retired.as_mut_slice(), edit report:): return false
 			if report.kept!=1 or report.added!=0: return false
 	return true
 
@@ -132,6 +134,7 @@ fn gc_views_replay_resize(data: Slice[u8]) -> bool:
 // two published stores, independently of the expected status.
 fn gc_views_fixture_present(edit store: GcLooks, edit rows: Slice[u64], edit log: Slice[u64], edit order: Slice[u32], edit holes: Slice[u32], dark: bool, call: u32) -> bool:
 	facets fuel
+	var index: FixedArray[u32, 12]=fixed_new()
 	var edits: FixedArray[u64, 20]=fixed_new()
 	var retired: FixedArray[u64, 4]=fixed_new()
 	var token: u64=9

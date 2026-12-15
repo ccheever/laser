@@ -575,15 +575,271 @@
     {
       "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
       "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --target=wasm32 --dev --lean -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/replay.mjs $CRATE/mesh/oracle/tables.txt $CRATE/mesh/oracle/features.txt mutant.wasm $CRATE/mesh/oracle/codec.hex",
+      "exit": 1
     }
   ],
   "wasm": {
-    "tables": 100,
-    "sealed": 84,
+    "tables": 103,
+    "sealed": 87,
     "rejected": 16,
-    "faces": 1524
+    "faces": 1527
   },
-  "sha256": "0ba7c4db10038da2047ac500b6c00a298f1f21ed4e50b05515ccb163657ba43d",
+  "sha256": "1a333dd8f5883d67cef88735dfbeef440eea87dae47753eae29dedd3f25761ed",
   "native64": {
     "approved": 449,
     "residual": 431
@@ -592,7 +848,7 @@
     "approved": 449,
     "residual": 431
   },
-  "native_tables": 100,
+  "native_tables": 103,
   "adapter_sha256": "cc12e768946c5e5df8b0559e9b274c946f8d6b792b5bf4485a6c2c6343c2c05d",
   "rejected_adapter_bypass": true,
   "generated": {
@@ -601,11 +857,11 @@
     "invalid_count": 145266,
     "invalid_mesh": 359581
   },
-  "three_arm_tests": 303,
-  "codec_tests": 210,
-  "features_sha256": "4d06b25088a9566502c40bbbbb7708e51ba4455b5c091fbe421d45411740e077",
-  "tables_sha256": "e471af878e42375da54c25f7b324be2aeb248a604f94b96287cd592919b9b765",
-  "codec_sha256": "b33e48f04b49b813511733abb79c77cdb9a22f1c065f6018d56874ef0aa961d0",
+  "three_arm_tests": 309,
+  "codec_tests": 213,
+  "features_sha256": "4598bba2357ccc9723f78dfb963170b90f5fc8873bede568b27cc3f984b54b3e",
+  "tables_sha256": "5b7f7e3b75102b89f4105a8bc47c00ae758bbc01c93fd3423cee97c4755014cf",
+  "codec_sha256": "1b8e63abad2c7ceea3ae3be75ed122e9de5650391ae0be91efce6b76f27a4575",
   "rejected": [
     "normal",
     "finite",
@@ -663,6 +919,38 @@
     "decode-word",
     "decode-error",
     "encode-indices",
-    "encode-room"
+    "encode-room",
+    "slack-sub",
+    "slack-width",
+    "touch-max",
+    "touch-min",
+    "axis_z",
+    "residual",
+    "near_band",
+    "no_motion",
+    "touch_slab",
+    "outside_slab",
+    "later_edge",
+    "no_entry",
+    "internal",
+    "far_band",
+    "earlier_same",
+    "earlier_any",
+    "region_max",
+    "region_inf",
+    "region_negative",
+    "schema-short",
+    "schema-leaf",
+    "short-write",
+    "packed-short",
+    "packed-pair",
+    "packed-limit",
+    "packed-check",
+    "store-short",
+    "skip_index",
+    "skip_stride",
+    "skip_backwards",
+    "skip_triangle",
+    "skip_progress"
   ]
 }

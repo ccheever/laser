@@ -1,5 +1,7 @@
 """Borrow private Rust decisions and the original image and native fixtures."""
 
+from pathlib import Path
+
 def scene_inputs(app, examples):
     tests = (app / "src/image_hit_selection_tests.rs").read_text()
     start = tests.index("    for (name, body, expected)")
@@ -104,7 +106,10 @@ def scene_inputs(app, examples):
     c=hooks.index("    for (routes",b)
     d=hooks.index("        let mut sources",c)
     router=hooks[a:b]+'    parent_record(&body);\n'+hooks[c:d].replace("kind, selected","kind, _selected")+'        parent_record(&plan);\n    }\n'
-    (examples/"at_parent_inputs.in").write_text("{\n"+parent_inputs+prompt+"\n"+router+"}\n")
+    a=hooks.index("    for (style, selected)",hooks.index("fn only_header_candidates_link_pinning"))
+    b=hooks.index("        let hooks =",a)
+    pin=hooks[a:b]+'        assert_eq!(exact_apple_tool::selection::pinned_headers(&plan),selected);\n        parent_record(&plan);\n    }\n'
+    (examples/"at_parent_inputs.in").write_text("{\n"+parent_inputs+prompt+"\n"+router+pin+"}\n")
     # Take the viewport inputs directly from the Swift-hook test, without
     # rebuilding the hook state in the pure selection comparison.
     start=hooks.index("fn fold_env_selection_omits_hello")
@@ -129,3 +134,87 @@ def scene_inputs(app, examples):
     cases=suspension[a:b].replace("../../../apps/hello/app.contract","at_hello.contract")
     (examples/"at_hello.contract").write_bytes((app.parents[1]/"apps/hello/app.contract").read_bytes())
     (examples/"at_suspension.in").write_text("{\n"+cases+"    cases\n}\n")
+    a=selection.index("#[derive(Debug)]\npub(crate) struct KindRefusal")
+    b=selection.index("\n}",a)+2
+    (examples/"at_kind_type.in").write_text(selection[a:b]+"\n")
+    a=tier.index("    let select_plan =",tier.index("fn select_is_admitted_and_unpresented"))
+    b=tier.index("    use crate::selection::",a)
+    c=tier.index("    let checkbox_plan =",b)
+    d=tier.index("    assert!",c)
+    f=tests.index("    let prose =",tests.index("fn native_metadata_and_appearance"))
+    g=tests.index("    assert!",f)
+    h=tests.index("    let fixture =",g)
+    j=tests.index("    assert!",h)
+    (examples/"at_admission.contract").write_bytes((app/"tests/scene_admission/app.contract").read_bytes())
+    inputs=tier[a:b]+tier[c:d]+tests[f:g]+tests[h:j].replace("../tests/scene_admission/app.contract","at_admission.contract")
+    (examples/"at_kind_inputs.in").write_text("{\n"+inputs+"    [select_plan,checkbox_plan,prose,fixture]\n}\n")
+    # Extract the original auto, balance and justify plan expressions.
+    tier_inputs=[]
+    for name in ['auto_plan','balance_plan','justify']:
+        start=tier.index(f"    let {name} =")
+        end=tier.index(".unwrap();",start)+len(".unwrap();")
+        tier_inputs.append(tier[start:end]+f"\n    tier_record(&{name},None);\n")
+    (examples/"at_tier_inputs.in").write_text("{\n"+"".join(tier_inputs)+"}\n")
+    stamp=(app.parent/"stamp/src/classify.rs").read_text()
+    start=stamp.index("fn vector_descendants(")
+    end=stamp.index("\n}",start)+2
+    (examples/"at_descendants.in").write_text(stamp[start:end]+"\n")
+    a=tier.index("    for (styles, selects, policies)",tier.index("fn ordinary_scale_selects"))
+    b=tier.index("        assert!(style_refusals",a)
+    scale=tier[a:b].replace("styles, selects, policies","styles, _selects, _policies")
+    (examples/"at_transform_inputs.in").write_text("{\n"+scale+"        transform_record(&plan);\n    }\n}\n")
+
+def draw_inputs(app, examples, probe=False):
+    # Only the host roster closure and stderr sink are replaced. The
+    # private selection body and its scene table come from pinned Rust.
+    raw=(app/"src/selection/canvas.rs").read_text()
+    start=raw.index("pub(crate) struct CanvasSelection")
+    data=raw[start:raw.index("\n}",start)+2]+"\n"
+    if probe:
+        adapter=Path(__file__).parent/"adapter"
+        source=(adapter/"draw.rs").read_text().replace("super::at_views::", "crate::at_views::")
+        faults=[
+            ("    let v=crate::at_views::project(plan);","canvas_selection","Ok(out)"),
+            ("    let mut state=[0;2];","canvas_fetch",'Err("bypassed".to_string())'),
+            ("                names.resize(reply.len(),0);","drawer_roster",'Err("bypassed".to_string())'),
+            ("    let mut bytes=Vec::new();","canvas","Ok(Vec::new())")]
+        for mark,entry,answer in faults:
+            assert source.count(mark)==1
+            change=f'    if std::env::var("AT_BYPASS").as_deref()==Ok("selection_{entry}") {{ return {answer}; }}'
+            source=source.replace(mark,change+"\n"+mark)
+        data+=source+(adapter/"draw_probe.rs").read_text()
+    else:
+        i=raw.index("    let mut names =",raw.index("fn canvas_selection("))
+        j=raw.index("    let roster =",i)
+        k=raw.index("    let drawers = match roster",j)
+        body=raw[i:j]+'''    *asked=true;
+    let roster:Result<Vec<(String,usize)>>=reply.map(|v|v.into_iter().map(|(name,n)|(name.into(),n)).collect()).map_err(|e|e.into());
+''' + raw[k:raw.index("\n}",k)+2]
+        body=body.replace('eprintln!("UIKit plan node {site}, GPU surface ', 'warnings.push((site,format!("UIKit plan node {site}, GPU surface ').replace('{diagnostic}");','{diagnostic}")));')
+        data+='''fn draw_answer(plan:&Plan,resident:bool,reply:std::result::Result<Vec<(&str,usize)>,&str>,
+          asked:&mut bool,warnings:&mut Vec<(usize,String)>)->Result<CanvasSelection> {
+''' + body
+        a=raw.index("    if selected.refusals.is_empty()")
+        b=raw.index("\n}",a)+2
+        data+="\nfn at_draw_publish(selected:CanvasSelection)->Result<Vec<String>> {\n"+raw[a:b]+"\n"
+        a=raw.index("        if !output.status.success()")
+        b=raw.index("\n    })();",a)
+        stub=(Path(__file__).parent/"fetch_ref.rs").read_text()
+        assert 'app.join("data/Cargo.toml").is_file()' in raw and '.arg("--drawers")' in raw
+        data+=stub.replace("        // ORIGINAL_RESULT",raw[a:b])
+    data+="\n"+(Path(__file__).parent/"fetch.rs").read_text()
+    (examples/"at_draw_body.in").write_text(data+"\n")
+
+def worker_calls(body):
+    return (body.replace("std::env::var_os(", "crate::draw_env(")
+                .replace("exact_engine_carrier::built_drawing", "crate::built_drawing"))
+
+def worker_inputs(app, examples, probe=False):
+    contents=(Path(__file__).parent / "worker.rs").read_text()
+    if probe:
+        contents="use canvas::drawing_worker;\n"+contents
+    else:
+        source=(app/"src/selection/canvas.rs").read_text()
+        start=source.index("pub(crate) fn drawing_worker(")
+        contents=worker_calls(source[start:source.index("\n}",start)+2])+"\n"+contents
+    (examples/"at_worker.in").write_text(contents)

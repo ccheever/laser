@@ -21,8 +21,8 @@ or error codes (LLP 0041.004, “One decision before verification”).
 
 * The Exact3 secrets library provides sec_name and sec_wait. Grants
   supplies UTF-8 validation, byte views and the secret-name predicate.
-* The checkout has no auth/oauth implementation. This port needs only
-  the callback validator and two answer tags. The original dependency
+* OAuth provides the callback validator and form decoder. K reports
+  denial and refusal by tag. The original dependency
   still defines the public Rust types and runs the session controller
   in integration tests.
 * The native Security and Core Foundation interfaces require host
@@ -35,3 +35,96 @@ Measurements cover the named operation in the README. They provide
 no evidence about device latency, storage durability after a crash,
 or memory pressure on iOS. The experiment does not replace shipping
 Rust. No independent review was requested under the lane rules.
+
+## Baseline
+
+The initial [raw pairs](oracle/bench.csv) on macOS arm64 each contain
+100,000 calls and a Rust repeat. Both paths requested 25,000 allocations,
+800,000 bytes, in the counted Rust allocator. No K heap allocation is
+needed for answer. These are cumulative allocations, not peak resident
+memory. The time includes the generated K binding and validation of the
+returned String. K was slower in eight of nine pairs. The repeat control
+varied between 1.31 and 66.38 ms. Host contention makes a relative
+estimate unreliable. None of the timings justify a shipping decision.
+
+## Widening the borrow boundary
+
+Grants now supplies the URL authority, punycode, Unicode normalization,
+IPv4 and IPv6 logic. The committed copies use the grants lane's current
+text and Unicode data plus base text snapshot 006. The secrets lane
+consumes the same name validator. The program joins these providers in
+the order in `sources` because they share private declarations. Native
+public integer record imports alone cannot replace the join.
+
+Before the first integration merge, the local OAuth stand-in validated
+the custom scheme, rejected credentials and fragments and compared
+decoded field names. Its duplicate check was quadratic in the number
+of callback fields. The merge let us remove that implementation.
+Only the authorization host needs an IDNA decision. URL scratch space
+is caller-lent. The grants provider has finite Unicode work arrays.
+Testing a grammar is weaker than proving equivalence to the entire URL
+standard, particularly on unusually long international labels.
+
+The K hold routine keeps the deadline policy, state slots, modes,
+identity, four-attempt budget, marking and failure probes. The host owns
+Instant, errno and descriptor representation. Rust panic or unwinding
+cannot be observed as a normal K completion. A rejected permit publishes
+nothing and consumes no further host call. A missing update, duplicate add
+or even duplicate update causes a new identity check under a lease.
+
+## Reassessment after integration branch update
+
+The integration merge supplied auth/oauth. The local callback and form
+decoder were deleted. The current build takes the complete declarations
+through oa_url from the unchanged config provider, converting only leading
+indentation for the single-file build. It calls role 3 and uses oa_decode
+for each authorization field. Ordinary duplicate authorization fields are
+allowed. Two redirects are refused even when both match. The callback
+validator owns its own duplicate and reserved-name policy.
+
+The first expanded run printed
+`{"ok":false,"passed":583,"failed":28,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":287019.714}`.
+The oracle emitted code 26 for both InvalidName diagnostics. K distinguishes
+an invalid app (30) from an invalid service (26). Inspecting the actual
+Rust string changed exactly 28 expected tags, the product of seven
+invalid app names and four otherwise valid services. The re-run with
+the shared OAuth provider passed all 611 cases. Both validator versions
+matched the same one million generated sheet calls, one million answer
+calls and one million read payloads. The release comparison checks full
+result buffers, including unwritten bytes. Its seed and grammar are in
+`oracle/direct.rs`. All 35 named K substitutions were refused in the
+first expanded negative suite.
+
+The fixtures cover the original literal sheet ends and launch requests,
+plus the Double's status and operation schedule. Error strings include
+both i32 extremes. Host scheduling, races, random controller values,
+permissions, CF object lifetimes and the Swift doubles require the
+unchanged integration runs. Their effects cannot be reduced to the
+literal request vectors. The lifecycle tests provide no device evidence
+about first unlock. A leased handle owns a descriptor across requests,
+so a borrowed integer or fake identity cannot replace the host lock.
+
+
+## Reproduction issues and limits
+
+An early build of the fixture reader failed with
+`couldn't read apple/auth/examples/inputs/../tests/host.rs: No such file or directory (os error 2)`.
+The include now steps up two directories. Reusing the disposable tree
+also exposed `OSError: Cannot call rmtree on a symbolic link`. The staging
+code unlinks an old account-origin link before creating a private copy.
+Both failures occurred before running tests.
+
+Writing two mutable buffers as `edit host,temp: Slice[u8]` makes only
+the first mutable. Repeating the mode fixed the verifier error
+`LSR0105 argument \`scratch\` of \`gr_origin\`: expected \`MutSlice[u8]\`, found \`Slice[u8]\``.
+The continuations use numbered words because neither the borrowed names
+nor the native handles can live in a shared K ABI record. The host must
+pair each completion with its issuing operation. This increases the
+amount of code to audit at the boundary.
+
+The controller uses u32-sized borrowed buffers. The sheet sizes each
+of two scratch slices for up to 24 times the longer input plus 64 bytes,
+saturating at the ABI limit. Rust can carry strings beyond that limit.
+The checks exercise ordinary sizes, malformed bytes and exact output
+capacities. They do not establish parity at allocation failure or for
+arbitrarily large URLs. This memory cost is outside the answer benchmark.

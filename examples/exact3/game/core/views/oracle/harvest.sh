@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eu
 export VIEWS="$PWD"
-cd "$RUST_TREE/game"
+cd "$TMPDIR/integrated/game"
 cargo build --offline --locked --release -p exact-game-core --message-format=json > "$TMPDIR/cargo.jsonl"
 libs=()
 while IFS= read -r arg; do libs+=("$arg"); done < <(python3 "$VIEWS/oracle/libs.py" "$TMPDIR/cargo.jsonl")
@@ -20,5 +20,8 @@ python3 "$VIEWS/oracle/observations.py" > "$TMPDIR/observations.rs"
 CARGO_PKG_NAME=exact-game-core rustc --edition 2021 -O -C overflow-checks=yes "$VIEWS/oracle/record.rs" \
     --extern exact_game_core="$CARGO_TARGET_DIR/release/libexact_game_core.rlib" \
     "${libs[@]}" -o "$TMPDIR/record"
+CARGO_PKG_NAME=exact-game-core rustc --edition 2021 --cfg reference "$VIEWS/oracle/adapter/probe.rs" \
+    --extern exact_game_core="$CARGO_TARGET_DIR/release/libexact_game_core.rlib" "${libs[@]}" -o "$TMPDIR/reference"
+"$TMPDIR/reference" 2> "$TMPDIR/reference.log" || { cat "$TMPDIR/reference.log"; exit 1; }
 cd "$TMPDIR"
 ./record > vectors

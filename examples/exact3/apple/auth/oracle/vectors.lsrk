@@ -1,3 +1,1199 @@
+pub fn test_aa_page_0() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?redirect_uri=com.exact.notebook:/oauth", cap: 0, null_dst: false, code: -4, expected: b"")
+pub fn test_aa_page_1() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?redirect_uri=com.exact.notebook:/oauth", cap: 4, null_dst: false, code: -4, expected: b"")
+pub fn test_aa_page_2() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?redirect_uri=com.exact.notebook:/oauth", cap: 17, null_dst: false, code: -4, expected: b"")
+pub fn test_aa_page_3() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?redirect_uri=com.exact.notebook:/oauth", cap: 18, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_4() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?redirect_uri=com.exact.notebook:/oauth", cap: 19, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_5() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_6() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: true, code: -4, expected: b"")
+pub fn test_aa_page_7() -> bool:
+	return aa_page_case(callback: b"\xff", url: b"https://idp.example/a?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: -2, expected: b"")
+pub fn test_aa_page_8() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"\xff", cap: 64, null_dst: false, code: -2, expected: b"")
+pub fn test_aa_page_9() -> bool:
+	return aa_page_case(callback: b"https://x/y", url: b"https://idp.example/a?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_10() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?redirect_uri=com.exact.other:/oauth", cap: 64, null_dst: false, code: -3, expected: b"")
+pub fn test_aa_page_11() -> bool:
+	return aa_page_case(callback: b"", url: b"https://idp.example/authorize?redirect_uri=", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_12() -> bool:
+	return aa_page_case(callback: b"https://app.example/oauth", url: b"https://idp.example/authorize?redirect_uri=https%3A%2F%2Fapp.example%2Foauth", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_13() -> bool:
+	return aa_page_case(callback: b"javascript:alert(1)", url: b"https://idp.example/authorize?redirect_uri=javascript%3Aalert%281%29", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_14() -> bool:
+	return aa_page_case(callback: b"notes:", url: b"https://idp.example/authorize?redirect_uri=notes%3A", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_15() -> bool:
+	return aa_page_case(callback: b" notes://x", url: b"https://idp.example/authorize?redirect_uri=+notes%3A%2F%2Fx", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_16() -> bool:
+	return aa_page_case(callback: b"notes://login", url: b"https://idp.example/authorize?redirect_uri=notes%3A%2F%2Flogin", cap: 64, null_dst: false, code: 5, expected: b"notes")
+pub fn test_aa_page_17() -> bool:
+	return aa_page_case(callback: b"x:/", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F", cap: 64, null_dst: false, code: 1, expected: b"x")
+pub fn test_aa_page_18() -> bool:
+	return aa_page_case(callback: b"x://", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%2F", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_19() -> bool:
+	return aa_page_case(callback: b"x:///", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%2F%2F", cap: 64, null_dst: false, code: 1, expected: b"x")
+pub fn test_aa_page_20() -> bool:
+	return aa_page_case(callback: b"x://:80", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%2F%3A80", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_21() -> bool:
+	return aa_page_case(callback: b"x://host:65535", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%2Fhost%3A65535", cap: 64, null_dst: false, code: 1, expected: b"x")
+pub fn test_aa_page_22() -> bool:
+	return aa_page_case(callback: b"x://host:65536", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%2Fhost%3A65536", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_23() -> bool:
+	return aa_page_case(callback: b"x://host:", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%2Fhost%3A", cap: 64, null_dst: false, code: 1, expected: b"x")
+pub fn test_aa_page_24() -> bool:
+	return aa_page_case(callback: b"x://a@b", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%2Fa%40b", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_25() -> bool:
+	return aa_page_case(callback: b"x://a b", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%2Fa+b", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_26() -> bool:
+	return aa_page_case(callback: b"x://a^b", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%2Fa%5Eb", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_27() -> bool:
+	return aa_page_case(callback: b"x:/a#b", url: b"https://idp.example/authorize?redirect_uri=x%3A%2Fa%23b", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_28() -> bool:
+	return aa_page_case(callback: b"x:/a\x0a", url: b"https://idp.example/authorize?redirect_uri=x%3A%2Fa%0A", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_29() -> bool:
+	return aa_page_case(callback: b"x:/a\x00", url: b"https://idp.example/authorize?redirect_uri=x%3A%2Fa%00", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_30() -> bool:
+	return aa_page_case(callback: b"x:/a\x5cb", url: b"https://idp.example/authorize?redirect_uri=x%3A%2Fa%5Cb", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_31() -> bool:
+	return aa_page_case(callback: b"x:/a\xe2\x80\x80", url: b"https://idp.example/authorize?redirect_uri=x%3A%2Fa%E2%80%80", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_32() -> bool:
+	return aa_page_case(callback: b"x://[::1]/a", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%2F%5B%3A%3A1%5D%2Fa", cap: 64, null_dst: false, code: 1, expected: b"x")
+pub fn test_aa_page_33() -> bool:
+	return aa_page_case(callback: b"x://[broken]/", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%2F%5Bbroken%5D%2F", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_34() -> bool:
+	return aa_page_case(callback: b"x://[::1]x", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%2F%5B%3A%3A1%5Dx", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_35() -> bool:
+	return aa_page_case(callback: b"x:/?code", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%3Fcode", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_36() -> bool:
+	return aa_page_case(callback: b"x:/?st%61te=s", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%3Fst%2561te%3Ds", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_37() -> bool:
+	return aa_page_case(callback: b"x:/?a&%61", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%3Fa%26%2561", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_38() -> bool:
+	return aa_page_case(callback: b"x:/?a+b&a%20b", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%3Fa%2Bb%26a%2520b", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_39() -> bool:
+	return aa_page_case(callback: b"x:/?a=b&b=c", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%3Fa%3Db%26b%3Dc", cap: 64, null_dst: false, code: 1, expected: b"x")
+pub fn test_aa_page_40() -> bool:
+	return aa_page_case(callback: b"x:/?x&y&x", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%3Fx%26y%26x", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_41() -> bool:
+	return aa_page_case(callback: b"x:/?iss", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%3Fiss", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_42() -> bool:
+	return aa_page_case(callback: b"x:/?error", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%3Ferror", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_43() -> bool:
+	return aa_page_case(callback: b"x:/?error_description", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%3Ferror_description", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_44() -> bool:
+	return aa_page_case(callback: b"x:/?error_uri", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%3Ferror_uri", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_45() -> bool:
+	return aa_page_case(callback: b"x:/?%ff&%fe", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%3F%25ff%26%25fe", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_46() -> bool:
+	return aa_page_case(callback: b"x:/?&&", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%3F%26%26", cap: 64, null_dst: false, code: 1, expected: b"x")
+pub fn test_aa_page_47() -> bool:
+	return aa_page_case(callback: b"x:/?=", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%3F%3D", cap: 64, null_dst: false, code: 1, expected: b"x")
+pub fn test_aa_page_48() -> bool:
+	return aa_page_case(callback: b"WS:/x", url: b"https://idp.example/authorize?redirect_uri=WS%3A%2Fx", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_49() -> bool:
+	return aa_page_case(callback: b"wss:/x", url: b"https://idp.example/authorize?redirect_uri=wss%3A%2Fx", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_50() -> bool:
+	return aa_page_case(callback: b"File:/x", url: b"https://idp.example/authorize?redirect_uri=File%3A%2Fx", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_51() -> bool:
+	return aa_page_case(callback: b"ftp:/x", url: b"https://idp.example/authorize?redirect_uri=ftp%3A%2Fx", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_52() -> bool:
+	return aa_page_case(callback: b"mailto:/x", url: b"https://idp.example/authorize?redirect_uri=mailto%3A%2Fx", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_53() -> bool:
+	return aa_page_case(callback: b"about:/x", url: b"https://idp.example/authorize?redirect_uri=about%3A%2Fx", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_54() -> bool:
+	return aa_page_case(callback: b"data:/x", url: b"https://idp.example/authorize?redirect_uri=data%3A%2Fx", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_55() -> bool:
+	return aa_page_case(callback: b"sms:/x", url: b"https://idp.example/authorize?redirect_uri=sms%3A%2Fx", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_56() -> bool:
+	return aa_page_case(callback: b"blob:/x", url: b"https://idp.example/authorize?redirect_uri=blob%3A%2Fx", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_57() -> bool:
+	return aa_page_case(callback: b"tel:/x", url: b"https://idp.example/authorize?redirect_uri=tel%3A%2Fx", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_58() -> bool:
+	return aa_page_case(callback: b"1bad:/x", url: b"https://idp.example/authorize?redirect_uri=1bad%3A%2Fx", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_59() -> bool:
+	return aa_page_case(callback: b"Ab-C.1+z:/path", url: b"https://idp.example/authorize?redirect_uri=Ab-C.1%2Bz%3A%2Fpath", cap: 64, null_dst: false, code: 8, expected: b"ab-c.1+z")
+pub fn test_aa_page_60() -> bool:
+	return aa_page_case(callback: b"app:/\xc3\xa9", url: b"https://idp.example/authorize?redirect_uri=app%3A%2F%C3%A9", cap: 64, null_dst: false, code: 3, expected: b"app")
+pub fn test_aa_page_61() -> bool:
+	return aa_page_case(callback: b"app:/\xf0\x9f\x92\xa1", url: b"https://idp.example/authorize?redirect_uri=app%3A%2F%F0%9F%92%A1", cap: 64, null_dst: false, code: 3, expected: b"app")
+pub fn test_aa_page_62() -> bool:
+	return aa_page_case(callback: b"X://host", url: b"https://idp.example/authorize?redirect_uri=X%3A%2F%2Fhost", cap: 64, null_dst: false, code: 1, expected: b"x")
+pub fn test_aa_page_63() -> bool:
+	return aa_page_case(callback: b"x://?", url: b"https://idp.example/authorize?redirect_uri=x%3A%2F%2F%3F", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_64() -> bool:
+	return aa_page_case(callback: b"x:a", url: b"https://idp.example/authorize?redirect_uri=x%3Aa", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_65() -> bool:
+	return aa_page_case(callback: b"bad", url: b"https://idp.example/authorize?redirect_uri=bad", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_66() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/authorize?client_id=c&redirect_uri=com.exact.notebook:/oauth&state=s", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_67() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/authorize?client_id=c&redirect_uri=com.example.other:/oauth&state=s", cap: 64, null_dst: false, code: -3, expected: b"")
+pub fn test_aa_page_68() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/authorize?client_id=c&redirect_uri=com.exact.notebook:/elsewhere&state=s", cap: 64, null_dst: false, code: -3, expected: b"")
+pub fn test_aa_page_69() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/authorize?redirect_uri=com.exact.notebook:/oauth&state=s", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_70() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/authorize?redirect_uri=com.exact.notebook:/oauth&redirect_uri=com.example.other:/oauth", cap: 64, null_dst: false, code: -3, expected: b"")
+pub fn test_aa_page_71() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?%72edirect%5Furi=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_72() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?redirect+uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: -3, expected: b"")
+pub fn test_aa_page_73() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?redirect_uri&redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: -3, expected: b"")
+pub fn test_aa_page_74() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?redirect_uri=com.exact.notebook:/oauth#&redirect_uri=x", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_75() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/a?redirect_uri=com.exact.notebook:/oauth&redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: -3, expected: b"")
+pub fn test_aa_page_76() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://idp.example/?state=s", cap: 64, null_dst: false, code: -3, expected: b"")
+pub fn test_aa_page_77() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"", cap: 64, null_dst: false, code: -2, expected: b"")
+pub fn test_aa_page_78() -> bool:
+	return aa_page_case(callback: b"notes://login", url: b"ftp://idp.example/?redirect_uri=notes://login", cap: 64, null_dst: false, code: -2, expected: b"")
+pub fn test_aa_page_79() -> bool:
+	return aa_page_case(callback: b"notes://login", url: b"not a url", cap: 64, null_dst: false, code: -2, expected: b"")
+pub fn test_aa_page_80() -> bool:
+	return aa_page_case(callback: b"notes://login", url: b"https://idp.example/authorize?redirect_uri=notes://login", cap: 64, null_dst: false, code: 5, expected: b"notes")
+pub fn test_aa_page_81() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"HTTP://user:pw@h:0?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_82() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://h:65535?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_83() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://h:65536?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: -2, expected: b"")
+pub fn test_aa_page_84() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://h:x?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: -2, expected: b"")
+pub fn test_aa_page_85() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b" https://idp.example?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_86() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"hT\x0atps://ip?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_87() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http:?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: -2, expected: b"")
+pub fn test_aa_page_88() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http:h?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_89() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http:/h?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_90() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http://:80?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: -2, expected: b"")
+pub fn test_aa_page_91() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http://127.1?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_92() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http://[::1]?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_93() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http://[:::]?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: -2, expected: b"")
+pub fn test_aa_page_94() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http://\xc3\xa9.test?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_95() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http://%65?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_96() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http://%GG?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: -2, expected: b"")
+pub fn test_aa_page_97() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"https://a b?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: -2, expected: b"")
+pub fn test_aa_page_98() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http://foo.?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_99() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http://a..b?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_100() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http://256.0.0.1?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: -2, expected: b"")
+pub fn test_aa_page_101() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http://0xffffffff?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_102() -> bool:
+	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http://xn--bcher-kva.test?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_key_0() -> bool:
+	return aa_error_case(status: -25308, op: b"read", name: b"auth.access_token", code: 23, expected: b"keychain read auth.access_token: OSStatus -25308")
+pub fn test_aa_key_1() -> bool:
+	return aa_error_case(status: -25308, op: b"write", name: b"a", code: 23, expected: b"keychain write a: OSStatus -25308")
+pub fn test_aa_key_2() -> bool:
+	return aa_error_case(status: -25308, op: b"forget", name: b"auth.slot.1", code: 23, expected: b"keychain forget auth.slot.1: OSStatus -25308")
+pub fn test_aa_key_3() -> bool:
+	return aa_read(ok: false, status: -25308, data: b"")==23
+pub fn test_aa_key_4() -> bool:
+	return aa_error_case(status: -34018, op: b"read", name: b"auth.access_token", code: 24, expected: b"keychain read auth.access_token: OSStatus -34018")
+pub fn test_aa_key_5() -> bool:
+	return aa_error_case(status: -34018, op: b"write", name: b"a", code: 24, expected: b"keychain write a: OSStatus -34018")
+pub fn test_aa_key_6() -> bool:
+	return aa_error_case(status: -34018, op: b"forget", name: b"auth.slot.1", code: 24, expected: b"keychain forget auth.slot.1: OSStatus -34018")
+pub fn test_aa_key_7() -> bool:
+	return aa_read(ok: false, status: -34018, data: b"")==24
+pub fn test_aa_key_8() -> bool:
+	return aa_error_case(status: -25299, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus -25299")
+pub fn test_aa_key_9() -> bool:
+	return aa_error_case(status: -25299, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus -25299")
+pub fn test_aa_key_10() -> bool:
+	return aa_error_case(status: -25299, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus -25299")
+pub fn test_aa_key_11() -> bool:
+	return aa_read(ok: false, status: -25299, data: b"")==25
+pub fn test_aa_key_12() -> bool:
+	return aa_error_case(status: -50, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus -50")
+pub fn test_aa_key_13() -> bool:
+	return aa_error_case(status: -50, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus -50")
+pub fn test_aa_key_14() -> bool:
+	return aa_error_case(status: -50, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus -50")
+pub fn test_aa_key_15() -> bool:
+	return aa_read(ok: false, status: -50, data: b"")==25
+pub fn test_aa_key_16() -> bool:
+	return aa_error_case(status: -25293, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus -25293")
+pub fn test_aa_key_17() -> bool:
+	return aa_error_case(status: -25293, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus -25293")
+pub fn test_aa_key_18() -> bool:
+	return aa_error_case(status: -25293, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus -25293")
+pub fn test_aa_key_19() -> bool:
+	return aa_read(ok: false, status: -25293, data: b"")==25
+pub fn test_aa_key_20() -> bool:
+	return aa_error_case(status: -25300, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus -25300")
+pub fn test_aa_key_21() -> bool:
+	return aa_error_case(status: -25300, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus -25300")
+pub fn test_aa_key_22() -> bool:
+	return aa_error_case(status: -25300, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus -25300")
+pub fn test_aa_key_23() -> bool:
+	return aa_read(ok: false, status: -25300, data: b"")==22
+pub fn test_aa_key_24() -> bool:
+	return aa_error_case(status: 0, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus 0")
+pub fn test_aa_key_25() -> bool:
+	return aa_error_case(status: 0, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus 0")
+pub fn test_aa_key_26() -> bool:
+	return aa_error_case(status: 0, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus 0")
+pub fn test_aa_key_27() -> bool:
+	return aa_read(ok: false, status: 0, data: b"")==25
+pub fn test_aa_key_28() -> bool:
+	return aa_error_case(status: 1, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus 1")
+pub fn test_aa_key_29() -> bool:
+	return aa_error_case(status: 1, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus 1")
+pub fn test_aa_key_30() -> bool:
+	return aa_error_case(status: 1, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus 1")
+pub fn test_aa_key_31() -> bool:
+	return aa_read(ok: false, status: 1, data: b"")==25
+pub fn test_aa_key_32() -> bool:
+	return aa_error_case(status: -2147483648, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus -2147483648")
+pub fn test_aa_key_33() -> bool:
+	return aa_error_case(status: -2147483648, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus -2147483648")
+pub fn test_aa_key_34() -> bool:
+	return aa_error_case(status: -2147483648, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus -2147483648")
+pub fn test_aa_key_35() -> bool:
+	return aa_read(ok: false, status: -2147483648, data: b"")==25
+pub fn test_aa_key_36() -> bool:
+	return aa_error_case(status: 2147483647, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus 2147483647")
+pub fn test_aa_key_37() -> bool:
+	return aa_error_case(status: 2147483647, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus 2147483647")
+pub fn test_aa_key_38() -> bool:
+	return aa_error_case(status: 2147483647, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus 2147483647")
+pub fn test_aa_key_39() -> bool:
+	return aa_read(ok: false, status: 2147483647, data: b"")==25
+pub fn test_aa_key_40() -> bool:
+	return aa_error_case(status: 87628868, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus 87628868")
+pub fn test_aa_key_41() -> bool:
+	return aa_error_case(status: 87628868, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus 87628868")
+pub fn test_aa_key_42() -> bool:
+	return aa_error_case(status: 87628868, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus 87628868")
+pub fn test_aa_key_43() -> bool:
+	return aa_read(ok: false, status: 87628868, data: b"")==25
+pub fn test_aa_key_44() -> bool:
+	return aa_error_case(status: 71072467, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus 71072467")
+pub fn test_aa_key_45() -> bool:
+	return aa_error_case(status: 71072467, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus 71072467")
+pub fn test_aa_key_46() -> bool:
+	return aa_error_case(status: 71072467, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus 71072467")
+pub fn test_aa_key_47() -> bool:
+	return aa_read(ok: false, status: 71072467, data: b"")==25
+pub fn test_aa_key_48() -> bool:
+	return aa_error_case(status: -1962130922, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus -1962130922")
+pub fn test_aa_key_49() -> bool:
+	return aa_error_case(status: -1962130922, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus -1962130922")
+pub fn test_aa_key_50() -> bool:
+	return aa_error_case(status: -1962130922, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus -1962130922")
+pub fn test_aa_key_51() -> bool:
+	return aa_read(ok: false, status: -1962130922, data: b"")==25
+pub fn test_aa_key_52() -> bool:
+	return aa_error_case(status: -1568075139, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus -1568075139")
+pub fn test_aa_key_53() -> bool:
+	return aa_error_case(status: -1568075139, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus -1568075139")
+pub fn test_aa_key_54() -> bool:
+	return aa_error_case(status: -1568075139, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus -1568075139")
+pub fn test_aa_key_55() -> bool:
+	return aa_read(ok: false, status: -1568075139, data: b"")==25
+pub fn test_aa_key_56() -> bool:
+	return aa_error_case(status: -386420296, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus -386420296")
+pub fn test_aa_key_57() -> bool:
+	return aa_error_case(status: -386420296, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus -386420296")
+pub fn test_aa_key_58() -> bool:
+	return aa_error_case(status: -386420296, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus -386420296")
+pub fn test_aa_key_59() -> bool:
+	return aa_read(ok: false, status: -386420296, data: b"")==25
+pub fn test_aa_key_60() -> bool:
+	return aa_error_case(status: 483019191, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus 483019191")
+pub fn test_aa_key_61() -> bool:
+	return aa_error_case(status: 483019191, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus 483019191")
+pub fn test_aa_key_62() -> bool:
+	return aa_error_case(status: 483019191, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus 483019191")
+pub fn test_aa_key_63() -> bool:
+	return aa_read(ok: false, status: 483019191, data: b"")==25
+pub fn test_aa_key_64() -> bool:
+	return aa_error_case(status: 2129828778, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus 2129828778")
+pub fn test_aa_key_65() -> bool:
+	return aa_error_case(status: 2129828778, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus 2129828778")
+pub fn test_aa_key_66() -> bool:
+	return aa_error_case(status: 2129828778, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus 2129828778")
+pub fn test_aa_key_67() -> bool:
+	return aa_read(ok: false, status: 2129828778, data: b"")==25
+pub fn test_aa_key_68() -> bool:
+	return aa_error_case(status: -1939826943, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus -1939826943")
+pub fn test_aa_key_69() -> bool:
+	return aa_error_case(status: -1939826943, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus -1939826943")
+pub fn test_aa_key_70() -> bool:
+	return aa_error_case(status: -1939826943, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus -1939826943")
+pub fn test_aa_key_71() -> bool:
+	return aa_read(ok: false, status: -1939826943, data: b"")==25
+pub fn test_aa_key_72() -> bool:
+	return aa_error_case(status: -1734736788, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus -1734736788")
+pub fn test_aa_key_73() -> bool:
+	return aa_error_case(status: -1734736788, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus -1734736788")
+pub fn test_aa_key_74() -> bool:
+	return aa_error_case(status: -1734736788, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus -1734736788")
+pub fn test_aa_key_75() -> bool:
+	return aa_read(ok: false, status: -1734736788, data: b"")==25
+pub fn test_aa_key_76() -> bool:
+	return aa_error_case(status: -930073381, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus -930073381")
+pub fn test_aa_key_77() -> bool:
+	return aa_error_case(status: -930073381, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus -930073381")
+pub fn test_aa_key_78() -> bool:
+	return aa_error_case(status: -930073381, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus -930073381")
+pub fn test_aa_key_79() -> bool:
+	return aa_read(ok: false, status: -930073381, data: b"")==25
+pub fn test_aa_key_80() -> bool:
+	return aa_error_case(status: 171172990, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus 171172990")
+pub fn test_aa_key_81() -> bool:
+	return aa_error_case(status: 171172990, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus 171172990")
+pub fn test_aa_key_82() -> bool:
+	return aa_error_case(status: 171172990, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus 171172990")
+pub fn test_aa_key_83() -> bool:
+	return aa_read(ok: false, status: 171172990, data: b"")==25
+pub fn test_aa_key_84() -> bool:
+	return aa_error_case(status: -1100365371, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus -1100365371")
+pub fn test_aa_key_85() -> bool:
+	return aa_error_case(status: -1100365371, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus -1100365371")
+pub fn test_aa_key_86() -> bool:
+	return aa_error_case(status: -1100365371, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus -1100365371")
+pub fn test_aa_key_87() -> bool:
+	return aa_read(ok: false, status: -1100365371, data: b"")==25
+pub fn test_aa_key_88() -> bool:
+	return aa_error_case(status: -146847648, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus -146847648")
+pub fn test_aa_key_89() -> bool:
+	return aa_error_case(status: -146847648, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus -146847648")
+pub fn test_aa_key_90() -> bool:
+	return aa_error_case(status: -146847648, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus -146847648")
+pub fn test_aa_key_91() -> bool:
+	return aa_read(ok: false, status: -146847648, data: b"")==25
+pub fn test_aa_key_92() -> bool:
+	return aa_error_case(status: 316399679, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus 316399679")
+pub fn test_aa_key_93() -> bool:
+	return aa_error_case(status: 316399679, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus 316399679")
+pub fn test_aa_key_94() -> bool:
+	return aa_error_case(status: 316399679, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus 316399679")
+pub fn test_aa_key_95() -> bool:
+	return aa_read(ok: false, status: 316399679, data: b"")==25
+pub fn test_aa_key_96() -> bool:
+	return aa_error_case(status: -1290178414, op: b"read", name: b"auth.access_token", code: 25, expected: b"keychain read auth.access_token: OSStatus -1290178414")
+pub fn test_aa_key_97() -> bool:
+	return aa_error_case(status: -1290178414, op: b"write", name: b"a", code: 25, expected: b"keychain write a: OSStatus -1290178414")
+pub fn test_aa_key_98() -> bool:
+	return aa_error_case(status: -1290178414, op: b"forget", name: b"auth.slot.1", code: 25, expected: b"keychain forget auth.slot.1: OSStatus -1290178414")
+pub fn test_aa_key_99() -> bool:
+	return aa_read(ok: false, status: -1290178414, data: b"")==25
+pub fn test_aa_key_100() -> bool:
+	return aa_read(ok: true, status: 0, data: b"tok-7f3a-SECRET")==20
+pub fn test_aa_key_101() -> bool:
+	return aa_read(ok: true, status: 0, data: b"")==20
+pub fn test_aa_key_102() -> bool:
+	return aa_read(ok: true, status: 0, data: b"a")==20
+pub fn test_aa_key_103() -> bool:
+	return aa_read(ok: true, status: 0, data: b"\xff")==28
+pub fn test_aa_key_104() -> bool:
+	return aa_text_case(kind: 8, a: b"auth.access_token", b: b"", c: b"", expected: b"keychain read auth.access_token: not UTF-8")
+pub fn test_aa_key_105() -> bool:
+	return aa_read(ok: true, status: 0, data: b"\x00")==20
+pub fn test_aa_key_106() -> bool:
+	return aa_read(ok: true, status: 0, data: b"\xc2")==28
+pub fn test_aa_key_107() -> bool:
+	return aa_text_case(kind: 8, a: b"auth.access_token", b: b"", c: b"", expected: b"keychain read auth.access_token: not UTF-8")
+pub fn test_aa_key_108() -> bool:
+	return aa_read(ok: true, status: 0, data: b"\xe0\x80\x80")==28
+pub fn test_aa_key_109() -> bool:
+	return aa_text_case(kind: 8, a: b"auth.access_token", b: b"", c: b"", expected: b"keychain read auth.access_token: not UTF-8")
+pub fn test_aa_key_110() -> bool:
+	return aa_read(ok: true, status: 0, data: b"\xed\xa0\x80")==28
+pub fn test_aa_key_111() -> bool:
+	return aa_text_case(kind: 8, a: b"auth.access_token", b: b"", c: b"", expected: b"keychain read auth.access_token: not UTF-8")
+pub fn test_aa_key_112() -> bool:
+	return aa_read(ok: true, status: 0, data: b"\xf4\x8f\xbf\xbf")==20
+pub fn test_aa_key_113() -> bool:
+	return aa_read(ok: true, status: 0, data: b"\xf4\x90\x80\x80")==28
+pub fn test_aa_key_114() -> bool:
+	return aa_text_case(kind: 8, a: b"auth.access_token", b: b"", c: b"", expected: b"keychain read auth.access_token: not UTF-8")
+pub fn test_aa_key_115() -> bool:
+	return aa_namespace(app: b"com.exact.notebook", service: b"exact.secrets", home: true)==20
+pub fn test_aa_key_116() -> bool:
+	return aa_text_case(kind: 1, a: b"com.exact.notebook", b: b"exact.secrets", c: b"auth.flight.a", expected: b".com.exact.notebook.exact.secrets.lease")
+pub fn test_aa_key_117() -> bool:
+	return aa_text_case(kind: 2, a: b"com.exact.notebook", b: b"exact.secrets", c: b"auth.flight.a", expected: b".com.exact.notebook.exact.secrets.flight-auth.flight.a~")
+pub fn test_aa_key_118() -> bool:
+	return aa_namespace(app: b"com.exact.notebook", service: b"Upper", home: true)==26
+pub fn test_aa_key_119() -> bool:
+	return aa_namespace(app: b"com.exact.notebook", service: b"other", home: true)==20
+pub fn test_aa_key_120() -> bool:
+	return aa_text_case(kind: 1, a: b"com.exact.notebook", b: b"other", c: b"auth.flight.a", expected: b".com.exact.notebook.other.lease")
+pub fn test_aa_key_121() -> bool:
+	return aa_text_case(kind: 2, a: b"com.exact.notebook", b: b"other", c: b"auth.flight.a", expected: b".com.exact.notebook.other.flight-auth.flight.a~")
+pub fn test_aa_key_122() -> bool:
+	return aa_namespace(app: b"com.exact.notebook", service: b"", home: true)==26
+pub fn test_aa_key_123() -> bool:
+	return aa_namespace(app: b"com.exact.notebook", service: b"..", home: true)==26
+pub fn test_aa_key_124() -> bool:
+	return aa_namespace(app: b"com.exact.notebook", service: b"a", home: true)==20
+pub fn test_aa_key_125() -> bool:
+	return aa_text_case(kind: 1, a: b"com.exact.notebook", b: b"a", c: b"auth.flight.a", expected: b".com.exact.notebook.a.lease")
+pub fn test_aa_key_126() -> bool:
+	return aa_text_case(kind: 2, a: b"com.exact.notebook", b: b"a", c: b"auth.flight.a", expected: b".com.exact.notebook.a.flight-auth.flight.a~")
+pub fn test_aa_key_127() -> bool:
+	return aa_namespace(app: b"com.exact.notebook", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==20
+pub fn test_aa_key_128() -> bool:
+	return aa_text_case(kind: 1, a: b"com.exact.notebook", b: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", c: b"auth.flight.a", expected: b".com.exact.notebook.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.lease")
+pub fn test_aa_key_129() -> bool:
+	return aa_text_case(kind: 2, a: b"com.exact.notebook", b: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", c: b"auth.flight.a", expected: b".com.exact.notebook.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.flight-auth.flight.a~")
+pub fn test_aa_key_130() -> bool:
+	return aa_namespace(app: b"com.exact.notebook", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+pub fn test_aa_key_131() -> bool:
+	return aa_namespace(app: b"com.exact.notes", service: b"exact.secrets", home: true)==20
+pub fn test_aa_key_132() -> bool:
+	return aa_text_case(kind: 1, a: b"com.exact.notes", b: b"exact.secrets", c: b"auth.flight.a", expected: b".com.exact.notes.exact.secrets.lease")
+pub fn test_aa_key_133() -> bool:
+	return aa_text_case(kind: 2, a: b"com.exact.notes", b: b"exact.secrets", c: b"auth.flight.a", expected: b".com.exact.notes.exact.secrets.flight-auth.flight.a~")
+pub fn test_aa_key_134() -> bool:
+	return aa_namespace(app: b"com.exact.notes", service: b"Upper", home: true)==26
+pub fn test_aa_key_135() -> bool:
+	return aa_namespace(app: b"com.exact.notes", service: b"other", home: true)==20
+pub fn test_aa_key_136() -> bool:
+	return aa_text_case(kind: 1, a: b"com.exact.notes", b: b"other", c: b"auth.flight.a", expected: b".com.exact.notes.other.lease")
+pub fn test_aa_key_137() -> bool:
+	return aa_text_case(kind: 2, a: b"com.exact.notes", b: b"other", c: b"auth.flight.a", expected: b".com.exact.notes.other.flight-auth.flight.a~")
+pub fn test_aa_key_138() -> bool:
+	return aa_namespace(app: b"com.exact.notes", service: b"", home: true)==26
+pub fn test_aa_key_139() -> bool:
+	return aa_namespace(app: b"com.exact.notes", service: b"..", home: true)==26
+pub fn test_aa_key_140() -> bool:
+	return aa_namespace(app: b"com.exact.notes", service: b"a", home: true)==20
+pub fn test_aa_key_141() -> bool:
+	return aa_text_case(kind: 1, a: b"com.exact.notes", b: b"a", c: b"auth.flight.a", expected: b".com.exact.notes.a.lease")
+pub fn test_aa_key_142() -> bool:
+	return aa_text_case(kind: 2, a: b"com.exact.notes", b: b"a", c: b"auth.flight.a", expected: b".com.exact.notes.a.flight-auth.flight.a~")
+pub fn test_aa_key_143() -> bool:
+	return aa_namespace(app: b"com.exact.notes", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==20
+pub fn test_aa_key_144() -> bool:
+	return aa_text_case(kind: 1, a: b"com.exact.notes", b: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", c: b"auth.flight.a", expected: b".com.exact.notes.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.lease")
+pub fn test_aa_key_145() -> bool:
+	return aa_text_case(kind: 2, a: b"com.exact.notes", b: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", c: b"auth.flight.a", expected: b".com.exact.notes.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.flight-auth.flight.a~")
+pub fn test_aa_key_146() -> bool:
+	return aa_namespace(app: b"com.exact.notes", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+pub fn test_aa_key_147() -> bool:
+	return aa_namespace(app: b"", service: b"exact.secrets", home: true)==30
+pub fn test_aa_key_148() -> bool:
+	return aa_namespace(app: b"", service: b"Upper", home: true)==26
+pub fn test_aa_key_149() -> bool:
+	return aa_namespace(app: b"", service: b"other", home: true)==30
+pub fn test_aa_key_150() -> bool:
+	return aa_namespace(app: b"", service: b"", home: true)==26
+pub fn test_aa_key_151() -> bool:
+	return aa_namespace(app: b"", service: b"..", home: true)==26
+pub fn test_aa_key_152() -> bool:
+	return aa_namespace(app: b"", service: b"a", home: true)==30
+pub fn test_aa_key_153() -> bool:
+	return aa_namespace(app: b"", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==30
+pub fn test_aa_key_154() -> bool:
+	return aa_namespace(app: b"", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+pub fn test_aa_key_155() -> bool:
+	return aa_namespace(app: b"..", service: b"exact.secrets", home: true)==30
+pub fn test_aa_key_156() -> bool:
+	return aa_namespace(app: b"..", service: b"Upper", home: true)==26
+pub fn test_aa_key_157() -> bool:
+	return aa_namespace(app: b"..", service: b"other", home: true)==30
+pub fn test_aa_key_158() -> bool:
+	return aa_namespace(app: b"..", service: b"", home: true)==26
+pub fn test_aa_key_159() -> bool:
+	return aa_namespace(app: b"..", service: b"..", home: true)==26
+pub fn test_aa_key_160() -> bool:
+	return aa_namespace(app: b"..", service: b"a", home: true)==30
+pub fn test_aa_key_161() -> bool:
+	return aa_namespace(app: b"..", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==30
+pub fn test_aa_key_162() -> bool:
+	return aa_namespace(app: b"..", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+pub fn test_aa_key_163() -> bool:
+	return aa_namespace(app: b".", service: b"exact.secrets", home: true)==30
+pub fn test_aa_key_164() -> bool:
+	return aa_namespace(app: b".", service: b"Upper", home: true)==26
+pub fn test_aa_key_165() -> bool:
+	return aa_namespace(app: b".", service: b"other", home: true)==30
+pub fn test_aa_key_166() -> bool:
+	return aa_namespace(app: b".", service: b"", home: true)==26
+pub fn test_aa_key_167() -> bool:
+	return aa_namespace(app: b".", service: b"..", home: true)==26
+pub fn test_aa_key_168() -> bool:
+	return aa_namespace(app: b".", service: b"a", home: true)==30
+pub fn test_aa_key_169() -> bool:
+	return aa_namespace(app: b".", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==30
+pub fn test_aa_key_170() -> bool:
+	return aa_namespace(app: b".", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+pub fn test_aa_key_171() -> bool:
+	return aa_namespace(app: b"../x", service: b"exact.secrets", home: true)==30
+pub fn test_aa_key_172() -> bool:
+	return aa_namespace(app: b"../x", service: b"Upper", home: true)==26
+pub fn test_aa_key_173() -> bool:
+	return aa_namespace(app: b"../x", service: b"other", home: true)==30
+pub fn test_aa_key_174() -> bool:
+	return aa_namespace(app: b"../x", service: b"", home: true)==26
+pub fn test_aa_key_175() -> bool:
+	return aa_namespace(app: b"../x", service: b"..", home: true)==26
+pub fn test_aa_key_176() -> bool:
+	return aa_namespace(app: b"../x", service: b"a", home: true)==30
+pub fn test_aa_key_177() -> bool:
+	return aa_namespace(app: b"../x", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==30
+pub fn test_aa_key_178() -> bool:
+	return aa_namespace(app: b"../x", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+pub fn test_aa_key_179() -> bool:
+	return aa_namespace(app: b"a/b", service: b"exact.secrets", home: true)==30
+pub fn test_aa_key_180() -> bool:
+	return aa_namespace(app: b"a/b", service: b"Upper", home: true)==26
+pub fn test_aa_key_181() -> bool:
+	return aa_namespace(app: b"a/b", service: b"other", home: true)==30
+pub fn test_aa_key_182() -> bool:
+	return aa_namespace(app: b"a/b", service: b"", home: true)==26
+pub fn test_aa_key_183() -> bool:
+	return aa_namespace(app: b"a/b", service: b"..", home: true)==26
+pub fn test_aa_key_184() -> bool:
+	return aa_namespace(app: b"a/b", service: b"a", home: true)==30
+pub fn test_aa_key_185() -> bool:
+	return aa_namespace(app: b"a/b", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==30
+pub fn test_aa_key_186() -> bool:
+	return aa_namespace(app: b"a/b", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+pub fn test_aa_key_187() -> bool:
+	return aa_namespace(app: b".hidden", service: b"exact.secrets", home: true)==30
+pub fn test_aa_key_188() -> bool:
+	return aa_namespace(app: b".hidden", service: b"Upper", home: true)==26
+pub fn test_aa_key_189() -> bool:
+	return aa_namespace(app: b".hidden", service: b"other", home: true)==30
+pub fn test_aa_key_190() -> bool:
+	return aa_namespace(app: b".hidden", service: b"", home: true)==26
+pub fn test_aa_key_191() -> bool:
+	return aa_namespace(app: b".hidden", service: b"..", home: true)==26
+pub fn test_aa_key_192() -> bool:
+	return aa_namespace(app: b".hidden", service: b"a", home: true)==30
+pub fn test_aa_key_193() -> bool:
+	return aa_namespace(app: b".hidden", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==30
+pub fn test_aa_key_194() -> bool:
+	return aa_namespace(app: b".hidden", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+pub fn test_aa_key_195() -> bool:
+	return aa_namespace(app: b"a\x00b", service: b"exact.secrets", home: true)==30
+pub fn test_aa_key_196() -> bool:
+	return aa_namespace(app: b"a\x00b", service: b"Upper", home: true)==26
+pub fn test_aa_key_197() -> bool:
+	return aa_namespace(app: b"a\x00b", service: b"other", home: true)==30
+pub fn test_aa_key_198() -> bool:
+	return aa_namespace(app: b"a\x00b", service: b"", home: true)==26
+pub fn test_aa_key_199() -> bool:
+	return aa_namespace(app: b"a\x00b", service: b"..", home: true)==26
+pub fn test_aa_key_200() -> bool:
+	return aa_namespace(app: b"a\x00b", service: b"a", home: true)==30
+pub fn test_aa_key_201() -> bool:
+	return aa_namespace(app: b"a\x00b", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==30
+pub fn test_aa_key_202() -> bool:
+	return aa_namespace(app: b"a\x00b", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+pub fn test_aa_key_203() -> bool:
+	return aa_namespace(app: b"a", service: b"exact.secrets", home: true)==20
+pub fn test_aa_key_204() -> bool:
+	return aa_text_case(kind: 1, a: b"a", b: b"exact.secrets", c: b"auth.flight.a", expected: b".a.exact.secrets.lease")
+pub fn test_aa_key_205() -> bool:
+	return aa_text_case(kind: 2, a: b"a", b: b"exact.secrets", c: b"auth.flight.a", expected: b".a.exact.secrets.flight-auth.flight.a~")
+pub fn test_aa_key_206() -> bool:
+	return aa_namespace(app: b"a", service: b"Upper", home: true)==26
+pub fn test_aa_key_207() -> bool:
+	return aa_namespace(app: b"a", service: b"other", home: true)==20
+pub fn test_aa_key_208() -> bool:
+	return aa_text_case(kind: 1, a: b"a", b: b"other", c: b"auth.flight.a", expected: b".a.other.lease")
+pub fn test_aa_key_209() -> bool:
+	return aa_text_case(kind: 2, a: b"a", b: b"other", c: b"auth.flight.a", expected: b".a.other.flight-auth.flight.a~")
+pub fn test_aa_key_210() -> bool:
+	return aa_namespace(app: b"a", service: b"", home: true)==26
+pub fn test_aa_key_211() -> bool:
+	return aa_namespace(app: b"a", service: b"..", home: true)==26
+pub fn test_aa_key_212() -> bool:
+	return aa_namespace(app: b"a", service: b"a", home: true)==20
+pub fn test_aa_key_213() -> bool:
+	return aa_text_case(kind: 1, a: b"a", b: b"a", c: b"auth.flight.a", expected: b".a.a.lease")
+pub fn test_aa_key_214() -> bool:
+	return aa_text_case(kind: 2, a: b"a", b: b"a", c: b"auth.flight.a", expected: b".a.a.flight-auth.flight.a~")
+pub fn test_aa_key_215() -> bool:
+	return aa_namespace(app: b"a", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==20
+pub fn test_aa_key_216() -> bool:
+	return aa_text_case(kind: 1, a: b"a", b: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", c: b"auth.flight.a", expected: b".a.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.lease")
+pub fn test_aa_key_217() -> bool:
+	return aa_text_case(kind: 2, a: b"a", b: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", c: b"auth.flight.a", expected: b".a.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.flight-auth.flight.a~")
+pub fn test_aa_key_218() -> bool:
+	return aa_namespace(app: b"a", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+pub fn test_aa_key_219() -> bool:
+	return aa_namespace(app: b"\xf0\x9f\x92\xa1", service: b"exact.secrets", home: true)==20
+pub fn test_aa_key_220() -> bool:
+	return aa_text_case(kind: 1, a: b"\xf0\x9f\x92\xa1", b: b"exact.secrets", c: b"auth.flight.a", expected: b".\xf0\x9f\x92\xa1.exact.secrets.lease")
+pub fn test_aa_key_221() -> bool:
+	return aa_text_case(kind: 2, a: b"\xf0\x9f\x92\xa1", b: b"exact.secrets", c: b"auth.flight.a", expected: b".\xf0\x9f\x92\xa1.exact.secrets.flight-auth.flight.a~")
+pub fn test_aa_key_222() -> bool:
+	return aa_namespace(app: b"\xf0\x9f\x92\xa1", service: b"Upper", home: true)==26
+pub fn test_aa_key_223() -> bool:
+	return aa_namespace(app: b"\xf0\x9f\x92\xa1", service: b"other", home: true)==20
+pub fn test_aa_key_224() -> bool:
+	return aa_text_case(kind: 1, a: b"\xf0\x9f\x92\xa1", b: b"other", c: b"auth.flight.a", expected: b".\xf0\x9f\x92\xa1.other.lease")
+pub fn test_aa_key_225() -> bool:
+	return aa_text_case(kind: 2, a: b"\xf0\x9f\x92\xa1", b: b"other", c: b"auth.flight.a", expected: b".\xf0\x9f\x92\xa1.other.flight-auth.flight.a~")
+pub fn test_aa_key_226() -> bool:
+	return aa_namespace(app: b"\xf0\x9f\x92\xa1", service: b"", home: true)==26
+pub fn test_aa_key_227() -> bool:
+	return aa_namespace(app: b"\xf0\x9f\x92\xa1", service: b"..", home: true)==26
+pub fn test_aa_key_228() -> bool:
+	return aa_namespace(app: b"\xf0\x9f\x92\xa1", service: b"a", home: true)==20
+pub fn test_aa_key_229() -> bool:
+	return aa_text_case(kind: 1, a: b"\xf0\x9f\x92\xa1", b: b"a", c: b"auth.flight.a", expected: b".\xf0\x9f\x92\xa1.a.lease")
+pub fn test_aa_key_230() -> bool:
+	return aa_text_case(kind: 2, a: b"\xf0\x9f\x92\xa1", b: b"a", c: b"auth.flight.a", expected: b".\xf0\x9f\x92\xa1.a.flight-auth.flight.a~")
+pub fn test_aa_key_231() -> bool:
+	return aa_namespace(app: b"\xf0\x9f\x92\xa1", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==20
+pub fn test_aa_key_232() -> bool:
+	return aa_text_case(kind: 1, a: b"\xf0\x9f\x92\xa1", b: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", c: b"auth.flight.a", expected: b".\xf0\x9f\x92\xa1.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.lease")
+pub fn test_aa_key_233() -> bool:
+	return aa_text_case(kind: 2, a: b"\xf0\x9f\x92\xa1", b: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", c: b"auth.flight.a", expected: b".\xf0\x9f\x92\xa1.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.flight-auth.flight.a~")
+pub fn test_aa_key_234() -> bool:
+	return aa_namespace(app: b"\xf0\x9f\x92\xa1", service: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", home: true)==26
+pub fn test_aa_key_235() -> bool:
+	return aa_record_step(mode: 0, phase: 0, ok: true, status: 0, name: b"Bad Name")==26
+pub fn test_aa_key_236() -> bool:
+	return aa_record_step(mode: 0, phase: 0, ok: true, status: 0, name: b"")==26
+pub fn test_aa_key_237() -> bool:
+	return aa_record_step(mode: 0, phase: 0, ok: true, status: 0, name: b"Bad/Name")==26
+pub fn test_aa_key_238() -> bool:
+	return aa_record_step(mode: 0, phase: 0, ok: true, status: 0, name: b".")==26
+pub fn test_aa_key_239() -> bool:
+	return aa_record_step(mode: 0, phase: 0, ok: true, status: 0, name: b"auth.subject")==3
+pub fn test_aa_key_240() -> bool:
+	return aa_record_step(mode: 0, phase: 0, ok: true, status: 0, name: b"auth.slot.1")==3
+pub fn test_aa_key_241() -> bool:
+	return aa_record_step(mode: 0, phase: 0, ok: true, status: 0, name: b"auth.flight.a")==3
+pub fn test_aa_key_242() -> bool:
+	return aa_record_step(mode: 0, phase: 0, ok: true, status: 0, name: b"auth.flight.b")==3
+pub fn test_aa_key_243() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: -25308, second: 0, third: 0, code: 23)
+pub fn test_aa_key_244() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: -34018, second: 0, third: 0, code: 24)
+pub fn test_aa_key_245() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x05", ok: b"\x00\x00", first: -25299, second: -25300, third: 0, code: 25)
+pub fn test_aa_key_246() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: -50, second: 0, third: 0, code: 25)
+pub fn test_aa_key_247() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: -25293, second: 0, third: 0, code: 25)
+pub fn test_aa_key_248() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_249() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: 0, second: 0, third: 0, code: 25)
+pub fn test_aa_key_250() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: 1, second: 0, third: 0, code: 25)
+pub fn test_aa_key_251() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: -2147483648, second: 0, third: 0, code: 25)
+pub fn test_aa_key_252() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: 2147483647, second: 0, third: 0, code: 25)
+pub fn test_aa_key_253() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_254() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_255() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_256() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_257() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_258() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_259() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_260() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_261() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_262() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_263() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -25308, third: 0, code: 23)
+pub fn test_aa_key_264() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -34018, third: 0, code: 24)
+pub fn test_aa_key_265() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25300, code: 25)
+pub fn test_aa_key_266() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -50, third: 0, code: 25)
+pub fn test_aa_key_267() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -25293, third: 0, code: 25)
+pub fn test_aa_key_268() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -25300, third: 0, code: 25)
+pub fn test_aa_key_269() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: 0, third: 0, code: 25)
+pub fn test_aa_key_270() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: 1, third: 0, code: 25)
+pub fn test_aa_key_271() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -2147483648, third: 0, code: 25)
+pub fn test_aa_key_272() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: 2147483647, third: 0, code: 25)
+pub fn test_aa_key_273() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25308, code: 23)
+pub fn test_aa_key_274() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -34018, code: 24)
+pub fn test_aa_key_275() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25299, code: 25)
+pub fn test_aa_key_276() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -50, code: 25)
+pub fn test_aa_key_277() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25293, code: 25)
+pub fn test_aa_key_278() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25300, code: 25)
+pub fn test_aa_key_279() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: 0, code: 25)
+pub fn test_aa_key_280() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: 1, code: 25)
+pub fn test_aa_key_281() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -2147483648, code: 25)
+pub fn test_aa_key_282() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: 2147483647, code: 25)
+pub fn test_aa_key_283() -> bool:
+	return aa_trace(mode: 1, allowed: false, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_284() -> bool:
+	return aa_trace(mode: 1, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_285() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_286() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_287() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_288() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_289() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_290() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_291() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_292() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_293() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_294() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_295() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25308, second: 0, third: 0, code: 23)
+pub fn test_aa_key_296() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -34018, second: 0, third: 0, code: 24)
+pub fn test_aa_key_297() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25299, second: 0, third: 0, code: 25)
+pub fn test_aa_key_298() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -50, second: 0, third: 0, code: 25)
+pub fn test_aa_key_299() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25293, second: 0, third: 0, code: 25)
+pub fn test_aa_key_300() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_301() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: 0, second: 0, third: 0, code: 25)
+pub fn test_aa_key_302() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: 1, second: 0, third: 0, code: 25)
+pub fn test_aa_key_303() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -2147483648, second: 0, third: 0, code: 25)
+pub fn test_aa_key_304() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: 2147483647, second: 0, third: 0, code: 25)
+pub fn test_aa_key_305() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_306() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_307() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_308() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_309() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_310() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_311() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_312() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_313() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_314() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_315() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_316() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_317() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_318() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_319() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_320() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_321() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_322() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_323() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_324() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_325() -> bool:
+	return aa_trace(mode: 2, allowed: false, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_326() -> bool:
+	return aa_trace(mode: 2, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_327() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: -25308, second: 0, third: 0, code: 23)
+pub fn test_aa_key_328() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: -34018, second: 0, third: 0, code: 24)
+pub fn test_aa_key_329() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x05", ok: b"\x00\x00", first: -25299, second: -25300, third: 0, code: 25)
+pub fn test_aa_key_330() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: -50, second: 0, third: 0, code: 25)
+pub fn test_aa_key_331() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: -25293, second: 0, third: 0, code: 25)
+pub fn test_aa_key_332() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_333() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: 0, second: 0, third: 0, code: 25)
+pub fn test_aa_key_334() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: 1, second: 0, third: 0, code: 25)
+pub fn test_aa_key_335() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: -2147483648, second: 0, third: 0, code: 25)
+pub fn test_aa_key_336() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05", ok: b"\x00", first: 2147483647, second: 0, third: 0, code: 25)
+pub fn test_aa_key_337() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_338() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_339() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_340() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_341() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_342() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_343() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_344() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_345() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_346() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_347() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -25308, third: 0, code: 23)
+pub fn test_aa_key_348() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -34018, third: 0, code: 24)
+pub fn test_aa_key_349() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25300, code: 25)
+pub fn test_aa_key_350() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -50, third: 0, code: 25)
+pub fn test_aa_key_351() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -25293, third: 0, code: 25)
+pub fn test_aa_key_352() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -25300, third: 0, code: 25)
+pub fn test_aa_key_353() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: 0, third: 0, code: 25)
+pub fn test_aa_key_354() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: 1, third: 0, code: 25)
+pub fn test_aa_key_355() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -2147483648, third: 0, code: 25)
+pub fn test_aa_key_356() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: 2147483647, third: 0, code: 25)
+pub fn test_aa_key_357() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25308, code: 23)
+pub fn test_aa_key_358() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -34018, code: 24)
+pub fn test_aa_key_359() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25299, code: 25)
+pub fn test_aa_key_360() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -50, code: 25)
+pub fn test_aa_key_361() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25293, code: 25)
+pub fn test_aa_key_362() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25300, code: 25)
+pub fn test_aa_key_363() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: 0, code: 25)
+pub fn test_aa_key_364() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: 1, code: 25)
+pub fn test_aa_key_365() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -2147483648, code: 25)
+pub fn test_aa_key_366() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: 2147483647, code: 25)
+pub fn test_aa_key_367() -> bool:
+	return aa_trace(mode: 4, allowed: false, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_368() -> bool:
+	return aa_trace(mode: 4, allowed: true, asked: 0, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_369() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_370() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_371() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_372() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_373() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_374() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_375() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_376() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_377() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_378() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_379() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25308, second: 0, third: 0, code: 23)
+pub fn test_aa_key_380() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -34018, second: 0, third: 0, code: 24)
+pub fn test_aa_key_381() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25299, second: 0, third: 0, code: 25)
+pub fn test_aa_key_382() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -50, second: 0, third: 0, code: 25)
+pub fn test_aa_key_383() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25293, second: 0, third: 0, code: 25)
+pub fn test_aa_key_384() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_385() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: 0, second: 0, third: 0, code: 25)
+pub fn test_aa_key_386() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: 1, second: 0, third: 0, code: 25)
+pub fn test_aa_key_387() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -2147483648, second: 0, third: 0, code: 25)
+pub fn test_aa_key_388() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: 2147483647, second: 0, third: 0, code: 25)
+pub fn test_aa_key_389() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_390() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_391() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_392() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_393() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_394() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_395() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_396() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_397() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_398() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_399() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_400() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_401() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_402() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_403() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_404() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_405() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_406() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_407() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_408() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_409() -> bool:
+	return aa_trace(mode: 5, allowed: false, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_410() -> bool:
+	return aa_trace(mode: 5, allowed: true, asked: 0, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_411() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05", ok: b"\x00", first: -25308, second: 0, third: 0, code: 23)
+pub fn test_aa_key_412() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05", ok: b"\x00", first: -34018, second: 0, third: 0, code: 24)
+pub fn test_aa_key_413() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x05", ok: b"\x00\x00", first: -25299, second: -25300, third: 0, code: 25)
+pub fn test_aa_key_414() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05", ok: b"\x00", first: -50, second: 0, third: 0, code: 25)
+pub fn test_aa_key_415() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05", ok: b"\x00", first: -25293, second: 0, third: 0, code: 25)
+pub fn test_aa_key_416() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_417() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05", ok: b"\x00", first: 0, second: 0, third: 0, code: 25)
+pub fn test_aa_key_418() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05", ok: b"\x00", first: 1, second: 0, third: 0, code: 25)
+pub fn test_aa_key_419() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05", ok: b"\x00", first: -2147483648, second: 0, third: 0, code: 25)
+pub fn test_aa_key_420() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05", ok: b"\x00", first: 2147483647, second: 0, third: 0, code: 25)
+pub fn test_aa_key_421() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_422() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_423() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_424() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_425() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_426() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_427() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_428() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_429() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_430() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_431() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -25308, third: 0, code: 23)
+pub fn test_aa_key_432() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -34018, third: 0, code: 24)
+pub fn test_aa_key_433() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25300, code: 25)
+pub fn test_aa_key_434() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -50, third: 0, code: 25)
+pub fn test_aa_key_435() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -25293, third: 0, code: 25)
+pub fn test_aa_key_436() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -25300, third: 0, code: 25)
+pub fn test_aa_key_437() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: 0, third: 0, code: 25)
+pub fn test_aa_key_438() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: 1, third: 0, code: 25)
+pub fn test_aa_key_439() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: -2147483648, third: 0, code: 25)
+pub fn test_aa_key_440() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x00", first: -25300, second: 2147483647, third: 0, code: 25)
+pub fn test_aa_key_441() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25308, code: 23)
+pub fn test_aa_key_442() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -34018, code: 24)
+pub fn test_aa_key_443() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25299, code: 25)
+pub fn test_aa_key_444() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -50, code: 25)
+pub fn test_aa_key_445() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25293, code: 25)
+pub fn test_aa_key_446() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -25300, code: 25)
+pub fn test_aa_key_447() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: 0, code: 25)
+pub fn test_aa_key_448() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: 1, code: 25)
+pub fn test_aa_key_449() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: -2147483648, code: 25)
+pub fn test_aa_key_450() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06\x05", ok: b"\x00\x00\x00", first: -25300, second: -25299, third: 2147483647, code: 25)
+pub fn test_aa_key_451() -> bool:
+	return aa_trace(mode: 6, allowed: false, asked: 1, calls: b"", ok: b"", first: 0, second: 0, third: 0, code: 21)
+pub fn test_aa_key_452() -> bool:
+	return aa_trace(mode: 6, allowed: true, asked: 1, calls: b"\x05\x06", ok: b"\x00\x01", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_453() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_454() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_455() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_456() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_457() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_458() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_459() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_460() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_461() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_462() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_463() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25308, second: 0, third: 0, code: 23)
+pub fn test_aa_key_464() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -34018, second: 0, third: 0, code: 24)
+pub fn test_aa_key_465() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25299, second: 0, third: 0, code: 25)
+pub fn test_aa_key_466() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -50, second: 0, third: 0, code: 25)
+pub fn test_aa_key_467() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25293, second: 0, third: 0, code: 25)
+pub fn test_aa_key_468() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_469() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: 0, second: 0, third: 0, code: 25)
+pub fn test_aa_key_470() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: 1, second: 0, third: 0, code: 25)
+pub fn test_aa_key_471() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -2147483648, second: 0, third: 0, code: 25)
+pub fn test_aa_key_472() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: 2147483647, second: 0, third: 0, code: 25)
+pub fn test_aa_key_473() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_474() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_475() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_476() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_477() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_478() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_479() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_480() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_481() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_482() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_483() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_484() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_485() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_486() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_487() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_488() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_489() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_490() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_491() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_492() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_key_493() -> bool:
+	return aa_trace(mode: 7, allowed: false, asked: 1, calls: b"", ok: b"", first: 0, second: 0, third: 0, code: 21)
+pub fn test_aa_key_494() -> bool:
+	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
 pub fn test_aa_answer_0() -> bool:
 	var dst: FixedArray[u8, 64]=fixed_new()
 	let n=aa_answer(ending: 1, callback: b"", edit dst: dst.as_mut_slice())

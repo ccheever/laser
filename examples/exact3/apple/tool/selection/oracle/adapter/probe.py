@@ -14,10 +14,13 @@ def verify():
     examples = overlay.tool / "examples"
     import sys
     sys.path.insert(0, str(parent))
-    from fixtures import scene_inputs
+    from fixtures import scene_inputs, draw_inputs, worker_inputs, worker_calls
     with tempfile.TemporaryDirectory(dir=overlay.work) as tmp:
         scratch = Path(tmp)
         scene_inputs(overlay.tool, scratch)
+        draw_inputs(overlay.tool, scratch, probe=True)
+        worker_inputs(overlay.tool, scratch, probe=True)
+        (scratch / "at_draw.in").write_bytes((parent / "draw.rs").read_bytes())
         (scratch / "at_links.in").write_bytes((parent / "links.rs").read_bytes())
         (scratch / "at_registry.in").write_bytes((parent / "registry.rs").read_bytes())
         (scratch / "at_access_cases.in").write_bytes((parent / "access.rs").read_bytes())
@@ -25,16 +28,24 @@ def verify():
         (scratch / "at_parents.in").write_bytes((parent / "parents.rs").read_bytes())
         (scratch / "at_viewport.in").write_bytes((parent / "viewport.rs").read_bytes())
         (scratch / "at_wake.in").write_bytes((parent / "wake.rs").read_bytes())
+        (scratch / "at_transforms.in").write_bytes((parent / "transforms.rs").read_bytes())
+        (scratch / "at_tier.in").write_bytes((parent / "tier.rs").read_bytes())
+        (scratch / "at_kinds.in").write_bytes((parent / "kinds.rs").read_bytes())
         generated = (lib / "abi/apple_join.rs").read_text()
         # Trace the successful return from the K function, not Rust wrapper entry.
         instrumented = re.sub(r"(let st = unsafe \{ laser_(at_selection_\w+)\(.*?;)",
                               lambda m: m[1] + ' eprintln!("K ' + m[2] + '");', generated)
         (scratch / "at_bridge.rs").write_text(instrumented)
-        names = []
+        # Keep the Rust error text as a fixture label only. Accepted and
+        # rejected payloads and every pair below come from the K decoder.
+        roster = (parent / "roster.rs").read_text()
+        roster = roster.replace("let rows = out.ok()", "let rows = drawer_roster(bytes)")
+        (scratch / "at_roster.in").write_text((parent / "adapter/roster.rs").read_text() + roster)
+        names = ["selection_drawer_roster", "selection_canvas_selection", "selection_canvas_fetch", "selection_canvas"]
         for unit in ["fields", "queries", "canvas"]:
             src = (parent / f"adapter/{unit}.rs").read_text()
             if unit == "queries":
-                src = "use super::{at_views, RequestFlag, ListFlag, RequiredLinks, NAMES, ClockEntries, Registry};\n" + src
+                src = "use super::{at_views, KindRefusal, RequestFlag, ListFlag, RequiredLinks, NAMES, ClockEntries, Registry};\n" + src
                 src = src.replace("fn authored_native_hints(", "pub(super) fn authored_native_hints(")
                 src = src.replace("fn registry(", "pub(super) fn registry(")
                 src = src.replace("fn emit_registry(", "pub(super) fn emit_registry(")
@@ -42,11 +53,12 @@ def verify():
                 src = src.replace("fn scan_required_links(", "pub(super) fn scan_required_links(")
                 src = src.replace("fn control_kind(", "pub(super) fn control_kind(")
             if unit == "canvas":
+                src = worker_calls(src)
                 src = src.replace("fn check_canvas_colour(", "pub(super) fn check_canvas_colour(")
             for name in re.findall(r"\bfn (\w+)\(",src):
                 key = "selection_" + name
                 names.append(key)
-                result = {"app_sources":"Ok(Vec::new())", "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
+                result = {"drawing_worker":'Err("bypassed".into())', "vector_sites":"std::collections::BTreeSet::new()", "tier2_text_promotions":"Vec::new()", "kind_refusals":"Vec::new()", "app_sources":"Ok(Vec::new())", "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
                 pos = src.index("{", src.index("fn " + name + "(")) + 1
                 change = f'\n    if std::env::var("AT_BYPASS").as_deref() == Ok("{key}") {{ return {result}; }}'
                 src = src[:pos] + change + src[pos:]
@@ -65,7 +77,7 @@ use at_views as views;
 #[path="{scratch}/at_bridge.rs"] mod at_bridge;
 #[path="{scratch}/queries.rs"] mod selection;
 use selection::{{literal_string, native_property, image_control_hit, native, control_kind,
-                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, app_sources, press_haptics}};
+                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, app_sources, press_haptics, kind_refusals, uses_box_transforms}};
 #[path="{scratch}/fields.rs"] mod fields;
 #[path="{scratch}/canvas.rs"] mod canvas;
 use canvas::{{app_drawers_requested, check_canvas_colour}};

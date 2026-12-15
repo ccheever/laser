@@ -14,6 +14,7 @@ export TMPDIR="$CARGO_TARGET_DIR"
 here=$(mktemp -d "$TMPDIR/cs_expr.XXXXXXXX")
 cd "$here"
 echo "$here"
+source "$g/oracle/base.sh"
 if [[ ${1:-} == mutate ]]; then source "$g/oracle/sweep.sh"; fi
 python3 "$src/oracle/join.py" . lex tree members cursor expr
 "$LASER" verify joined.lsrk --lean --target=native64 >verify.log || { tail -30 verify.log; exit 1; }
@@ -21,6 +22,7 @@ python3 "$src/oracle/join.py" . lex tree members cursor expr
 "$LASER" build joined.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lex --wasm-export laser_cs_ex_look --wasm-export laser_cs_ex_parse --wasm-export laser_cs_ex_expand --wasm-export laser_cs_ex_next --wasm-export laser_cs_p_canonical_html_tag --wasm-export laser_cs_ex_bound > wasm.log
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?}"
+export CARGO_PROFILE_RELEASE_LTO=false
 (cd "$RUST_TREE" && cargo build --offline --locked --release --message-format=json -p contract-syntax) >cargo.jsonl
 python3 -B "$g/oracle/artifacts.py" >libraries
 deps=()

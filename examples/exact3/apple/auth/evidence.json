@@ -8,25 +8,80 @@
       "$LASER verify $WORK/aa.lsrk --lean --json",
       "$LASER build $WORK/aa.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/libaa.a"
     ],
-    "sha256": "e31358f3e64b3371c097626a319118f4086d56c03261c68f92e6cda79f812f6c",
-    "approved": 45,
-    "residual": 7
+    "sha256": "5474ea375e23bbc82fea637520ab6e6cf9f9f4aa104031940703a1d1c649ccde",
+    "approved": 905,
+    "residual": 441
   },
   "rung2": {
     "commands": [
-      "(cd $WORK/original/apple/auth && cargo build --locked --offline -p exact-apple-auth --release --example vectors)",
+      "cargo build --offline --locked --release -p exact-apple-auth --example vectors",
       "$CARGO_TARGET_DIR/release/examples/vectors",
-      "$LASER test $WORK/replay.lsrk --json",
-      "$LASER test $WORK/mutant.lsrk --json"
+      "$LASER test $TMPDIR/replay2.lsrk",
+      "$LASER test $TMPDIR/faults.lsrk",
+      "cargo rustc --offline --locked --release -p exact-apple-auth --example direct -- -Lnative=$AA_LIB -lstatic=aa -Cmetadata=$(shasum $AA_LIB/libaa.a | cut -c1-12)",
+      "$CARGO_TARGET_DIR/release/examples/direct"
     ],
+    "tests": 611,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 5,
+    "vectors": 603,
+    "generated": {
+      "sheet": [
+        84512,
+        589688,
+        186258,
+        129001,
+        10541
+      ],
+      "answer": [
+        303214,
+        333617,
+        363169
+      ],
+      "read": [
+        541211,
+        458789
+      ]
+    },
     "rejected": [
-      "cancelled"
+      "cancel",
+      "empty",
+      "publish",
+      "capacity",
+      "null",
+      "invalid_utf8",
+      "different",
+      "duplicate",
+      "query_key",
+      "url",
+      "missing",
+      "invalid_data",
+      "locked",
+      "entitlement",
+      "diagnostic",
+      "app",
+      "namespace",
+      "flight",
+      "update",
+      "retry",
+      "delete",
+      "permit",
+      "stale",
+      "identity",
+      "reopen",
+      "denied",
+      "mark",
+      "probe",
+      "wait",
+      "sleep",
+      "private",
+      "class",
+      "query",
+      "change",
+      "success"
     ]
   },
   "rung3": {},

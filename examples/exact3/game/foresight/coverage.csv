@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/foresight/src/carry.rs,209,src,partial,3,carry.lsrk types.lsrk,"K selects encode, decode, checkpoint opening, send and refusal transitions. K renders all four carry errors. Generic Data, typed Sim handles and nested error details remain Rust."
-game/foresight/src/hitstop.rs,138,src,complete,3,hitstop.lsrk,Exclusive 14-word state and exact frame replay
+game/foresight/src/hitstop.rs,138,src,complete,3,hitstop.lsrk,"K owns tracker state and frame updates. Rust differential vectors cover signed-zero amplitude, gain and NaN results."
 game/foresight/src/lib.rs,574,src,partial,3,lib.lsrk types.lsrk,"K drives both rollout loops, stable worker order and budget state. Rust retains thread scopes, typed game forks, sampling and observation handles."
-game/foresight/src/moment.rs,417,src,complete,3,moment.lsrk types.lsrk,"K owns PNG construction, scanning, refusal payloads and save extraction with capacity retry. Rust lends the requested bytes and translates ABI results."
+game/foresight/src/moment.rs,417,src,complete,3,moment.lsrk types.lsrk,"K owns PNG encoding, chunk checks, envelope parsing, refusal payloads and capacity retry. Rust lends buffers and translates tagged results. One million generated comparisons per public operation."
 game/foresight/tests/cairn_demo_reel.rs,152,test,replayed,3,oracle/adapter,"Cairn crosses K rollout, divergence, PNG and hitstop in the original test"
 game/foresight/tests/parallel_rollout.rs,102,test,replayed,3,oracle/adapter,All serial and threaded trials cross K scheduling and budget admission

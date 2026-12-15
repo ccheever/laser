@@ -361,6 +361,25 @@ def integrate(groups='render'):
     helper = oracle / 'adapter' / 'integrate.py'
     command = ['cargo', 'test', '--offline', '--locked', '--no-fail-fast',
                '-p', 'contract', '-p', 'exact-agent-mcp', '--', '--test-threads=2']
+    # Discover test identities in the pinned sources. Retain the names
+    # so a missing case cannot be masked by another passing case.
+    def expected(path, module):
+        source=(rust/'contract/cli'/path).read_text()
+        names=re.findall(r'(?m)^\s*#\[test\]\s*fn (\w+)\(',source)
+        assert names, path
+        return {module+'::'+name for name in names}
+    required = (expected('src/excerpt.rs','excerpt::tests') | expected('src/diff.rs','diff::tests')
+        | expected('tests/it/fmt.rs','fmt') | expected('tests/it/unsaved.rs','unsaved')
+        | expected('../tests/origin_collections.rs','fmt::origin_collections'))
+    if 'agent' in groups.split(','):
+        required |= expected('tests/it/agent_manifest.rs','agent_manifest')
+    if 'grants' in groups.split(','):
+        required |= expected('src/grants/literals.rs','grants::literals::tests')
+        required |= expected('tests/it/account_cli.rs','account_cli')
+        required |= expected('tests/it/midi.rs','midi')
+    if 'paths' in groups.split(','):
+        required |= expected('tests/it/sdk_root.rs','sdk_root')
+    evidence['required_cases']=sorted(required)
     failed = {}
     for stage, name in [('stock', 'reference_suite'), ('install', 'adapter_suite')]:
         run(3, stage, ['python3', helper, stage, groups])
@@ -368,6 +387,8 @@ def integrate(groups='render'):
             break
         if stage == 'install':
             os.environ['RUSTDOCFLAGS'] = '-L dependency='+str(work)+' --extern cli_k='+str(work / 'libcli_k.rlib')
+            if 'paths' in groups.split(','):
+                os.environ['RUSTDOCFLAGS'] += ' '+shlex.join((work/'schema.args').read_text().splitlines())
             os.environ['CLI_WORK'] = str(work)
             os.environ['RUSTC_WRAPPER'] = str(helper.parent / 'compiler.py')
         output = run(3, name, command, work / 'tree')
@@ -385,11 +406,10 @@ def integrate(groups='render'):
         entry['fmt_unsaved'] = len(re.findall(r'^test (?:fmt|unsaved)::.* \.\.\. ok$', output, re.M))
         for module in ('sdk_root', 'asset_paths', 'resolve', 'agent_manifest'):
             entry[module] = len(re.findall(r'^test '+module+r'::.* \.\.\. ok$',output,re.M))
-        if entry['render'] != 5:
-            failures.append('missing render tests in '+name)
+        passed=set(re.findall(r'^test (\S+) \.\.\. ok$',output,re.M))
+        entry['missing_cases']=sorted(required-passed)
         entry['failures'] = failed[stage] + dep
-        if (entry['fmt_unsaved'] != 28 or entry['fmt_direct'] != 8 or entry['unsaved_direct'] != 2
-                or not entry['exact-agent-mcp'].get('passed')):
+        if entry['missing_cases'] or not entry['exact-agent-mcp'].get('passed'):
             failures.append('missing integration tests in '+name)
         print(name, entry['contract'], entry['exact-agent-mcp'], flush=True)
     if len(failed) == 2:

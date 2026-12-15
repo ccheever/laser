@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import combined
 
 
 def ignore(directory, names):
@@ -39,10 +40,21 @@ def main(args):
         snapshot = fingerprint(root)
         file = root / 'evidence.json'
         file.unlink(missing_ok=True)
-        run = subprocess.run([sys.executable, '-B', 'oracle/check.py', *args], cwd=root)
+        env = os.environ.copy()
+        references = None
+        if not args:
+            # Snapshot upstream reference files once, before a long group
+            # run. Otherwise later groups could see a different release.
+            staged = Path(work) / 'references'
+            snapshots = combined.stage_references(staged)
+            references = fingerprint(staged)
+            env['CE_BASE_SNAPSHOTS'] = str(snapshots)
+        run = subprocess.run([sys.executable, '-B', 'oracle/check.py', *args], cwd=root, env=env)
         if file.exists():
             result = json.loads(file.read_text())
             result['snapshot_sha256'] = snapshot
+            if references is not None:
+                result['references_sha256'] = references
             raw = json.dumps(result, indent=2) + '\n'
             (scratch / 'evidence.json').write_text(raw)
             if snapshot != fingerprint(checkout):

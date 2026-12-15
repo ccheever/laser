@@ -198,3 +198,13 @@ def capture(src):
     body='#[derive(Default)]\n'+span(s,'pub struct RenderWorkload {','/// The digest of a frame')
     commands=span(s,'            pass(1),','        ];').replace('EndRenderPass,','')
     return Path('oracle/capture.rs').read_text().replace('// WORK',body).replace('// FIXTURE',commands)
+
+def publication(src):
+    held=(src/'held.rs').read_text()
+    data=(src.parents[1]/'data/src/codec.rs').read_text()
+    return ('mod data {\n'+data[data.index('pub struct Sip<const'):]+'}\n'
+        +span(held,'fn hash(bytes:', 'fn read(path:')+span(held,'const MAX_REPORT_SEEN:', 'fn json_escape(')
+        +span(held,'fn json_f32(', '/// The report as JSON')
+        +'fn visible(rect:[f32;4])->bool{let [l,t,r,b]=rect;let (vw,vh)=(2.,2.);'
+        +span(held,'let on_screen =', '        format!(')+'on_screen}\n'
+        +span(held,'fn write_capture(', '#[cfg(debug_assertions)]')+Path('oracle/publication.rs').read_text())

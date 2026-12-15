@@ -2,10 +2,10 @@
 
 ## Other groups
 
-The lead owns the contract, values, sun and clusters. No implementation of
-geometry, sky, effects, visibility, atlas, models, maps,
+The lead owns the contract, values, sun, clusters and effects. No implementation of
+geometry, sky, visibility, atlas, models, maps,
 animation, sockets or producer was present at the last merge. Those
-10 groups have 107 paths and 31,024 Rust lines. Their assignments are
+9 groups have 101 paths and 28,007 Rust lines. Their assignments are
 fixed in GROUPS.tsv. The mixed test workspace still executes their
 original bodies. No whole-crate claim is made.
 
@@ -119,10 +119,13 @@ pub fn test_sun_direction() -> bool:
 	return v.x>0.0
 ```
 
-The diagnostic with the scratch path elided is
+The diagnostic before update 4 with the scratch path elided was
 `fit.lsrk: K line 1: vector.lsrk: K line 2: public record fields require a fixed-width integer`.
-The same problem applies to the private math quaternion and vector
-operations in cascade fitting. They stay with the math provider.
+On 9d7587d8 this two-module check passed with no diagnostics and its
+test passed on all three arms. Public float fields no longer force the
+join. The vendor quaternion and vector records are private, so the library
+still stages them with the provider. The preceding writable-output
+example still reports LSR0203, LSR0102 and LSR0202 on 9d7587d8.
 
 ### Native linking on macOS
 
@@ -190,3 +193,13 @@ pub fn test_row() -> bool:
 
 An underscore in the generated basename avoids this issue. The desired
 compiler behaviour is to escape punctuation in generated C names.
+
+### Independent glow test loops
+
+The Wasm gate reported `suite.test_g3_glow_boundaries (function 93),
+declared on K line 1579: Lean cutpoint check failed. Function not proved.
+See loops on K lines 1590, 1601, 1603, 1606.` The small form is the
+short-loan checks, six admission lanes and 17 independent sample rows
+in effects/oracle/glow.lsrk in one test with shared arrays. Separate
+tests prove with the same data. A diagnostic identifying the failed
+loop obligation would help keep the original shared setup.

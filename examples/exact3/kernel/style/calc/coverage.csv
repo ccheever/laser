@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-kernel/style/src/style/calc/mod.rs,769,src,untouched,0,,Group calc
-kernel/style/src/style/calc/owner.rs,24,src,untouched,0,,Group calc
-kernel/style/src/style/calc/parse.rs,910,src,untouched,0,,Group calc
-kernel/style/src/style/calc/simplify.rs,217,src,untouched,0,,Group calc
-kernel/style/src/style/calc/substitute.rs,150,src,untouched,0,,Group calc
-kernel/style/src/style/calc/text.rs,202,src,untouched,0,,Group calc
-kernel/style/src/style/calc/wire.rs,224,src,untouched,0,,Group calc
-kernel/style/src/style/intern.rs,137,src,untouched,0,,Group calc
+kernel/style/src/style/calc/mod.rs,769,src,partial,3,calc/value.lsrk calc/syntax.lsrk style_viewport.lsrk,K owns evaluation and narrowing and container unit parsing. Rust exposes the boxed nodes and loads environment terms and handles compact dimensions and comparison lifetimes.
+kernel/style/src/style/calc/owner.rs,24,src,partial,3,calc/syntax.lsrk environment/env.lsrk,K routes the owner and substitution requests and checks local prefixes. The cssparser token stream and typed owner grammar remain in parse.rs.
+kernel/style/src/style/calc/parse.rs,910,src,partial,3,calc/syntax.lsrk vendor/num/decimal.lsrk,K owns CSS numeric prefix grammar and binary64 conversion. Rust retains cssparser tokens and expressions and mode checks and row sign rules.
+kernel/style/src/style/calc/simplify.rs,217,src,partial,3,calc/fold.lsrk calc/value.lsrk,K merges equal units for sums and extrema and orders sum and product children. Rust walks and flattens nodes and folds product and clamp and negation and canonicalizes NaN.
+kernel/style/src/style/calc/substitute.rs,150,src,partial,3,calc/value.lsrk,K computes resolved point and percentage and mixed values with missing basis. Rust walks fallbacks and detects token joins and invokes dimension and comparison resolution.
+kernel/style/src/style/calc/text.rs,202,src,partial,3,calc/value.lsrk vendor/num/text.lsrk,K writes value literals including negative zero and the three exceptional keywords. Rust owns tree punctuation and suffix lookup and environment names.
+kernel/style/src/style/calc/wire.rs,224,src,partial,3,calc/codec.lsrk calc/value.lsrk,K writes both entry kinds and reads raw node streams with cursor and structural bounds and counts authored depth and values. Rust rechecks the canonical text and dispatches fallback decoding and compact row rules.
+kernel/style/src/style/intern.rs,137,src,partial,3,calc/syntax.lsrk,K assigns nonreused target-width handles and selects unlink actions. Rust owns generic hash indexes and mutex and Arc and Weak lifetime operations.

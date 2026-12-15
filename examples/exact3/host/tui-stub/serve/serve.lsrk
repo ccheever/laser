@@ -1,0 +1,80 @@
+fn tui_serve_trim(kind: u32,tail: Slice[u8]) -> u32:
+	facets fuel
+	var len=gr_trim(tail)
+	if kind==1:
+		while len!=0 and tail[len-1]==47:
+			len-=1
+	return len
+
+// 0 host, 1 origin, 2 authority from a case-sensitive HTTP(S) origin.
+// Empty authorities and absent schemes return zero. The low bytes
+// are ASCII-folded only after slicing on the first slash.
+@export_abi
+pub fn tui_serve_name(kind: u32, raw: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if kind>2 or not gr_utf8(raw): return 0xffffffff
+	var end=raw.len
+	var start: u32=0
+	if kind==2:
+		if gr_starts(s: raw,p: b"https://"): start=8
+		else if gr_starts(s: raw,p: b"http://"): start=7
+		else: return 0
+		end=start+gr_find(s: raw.tail(start),c: 47)
+	let part=raw.take(end)
+	let offset=gr_skip(s: part,i: start)
+	let tail=part.tail(offset)
+	let len=tui_serve_trim(kind:,tail:)
+	if len>dst.len: return 0xffffffff
+	for i in 0..<len: dst[i]=gr_lower(tail[i])
+	return len
+
+// Caller serializes an individual slot and retries from the observed
+// listener counter when compare-exchange fails. Words are used bytes,
+// latest length, notification flag, and one temporary reservation.
+// 0 reserve, 1 release, 2 replace, 3 consume, 4 destroy the slot.
+// Return 0 refused, 1 accepted, 2 notify or deliver an existing item.
+@export_abi
+pub fn tui_serve_step(edit s: Slice[u64], op: u32, amount, limit: u64) -> u32:
+	if s.len<4 or op>4: return 0xffffffff
+	if s[1]>s[0] or s[3]>s[0]-s[1] or s[2]>1: return 0xffffffff
+	if op==0 and s[3]!=0: return 0xffffffff
+	if op==1:
+		s[0]-=s[3]
+		s[3]=0
+		return 1
+	if op>=3:
+		let present=s[2]
+		s[0]-=s[1]
+		s[1]=0
+		s[2]=0
+		return 1+as_u32(present)
+	var old: u64=0
+	if op==2: old=s[1]
+	let base=s[0]-old
+	if amount>old:
+		if base>limit or amount>limit-base: return 0
+	s[0]=base+amount
+	if op==0:
+		s[3]=amount
+		return 1
+	s[1]=amount
+	let notify=s[2]==0
+	s[2]=1
+	if notify: return 2
+	return 1
+
+// Admission is ordered before effects. Upgrade checks run after VM
+// property reads and before issuing a socket ID. The caller supplies
+// the optional request, key, upgrade and server flags in low-bit order.
+@export_abi
+pub fn tui_serve_admit(upgrade: bool, flags: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not upgrade:
+		if (flags&1)!=0: return gr_put(edit dst:,p: 0,s: b"tui.serve() cannot bind sockets during hot-reload staging")
+		if (flags&2)==0: return gr_put(edit dst:,p: 0,s: b"tui.serve requires a fetch handler function")
+		return 0
+	if (flags&1)==0: return gr_put(edit dst:,p: 0,s: b"request is no longer pending")
+	if (flags&2)==0: return gr_put(edit dst:,p: 0,s: b"request is not a valid RFC 6455 WebSocket upgrade")
+	if (flags&4)!=0: return gr_put(edit dst:,p: 0,s: b"upgradeWebSocket already called for this request")
+	if (flags&8)==0: return gr_put(edit dst:,p: 0,s: b"server was stopped")
+	return 0

@@ -720,6 +720,49 @@ fn main() {
         let body=(0..20).map(|i|format!(r#"{{"id":"r{i} a row long enough to be kept, well past the 64 bytes","n":{}}}"#, i+n)).collect::<Vec<_>>().join(",");
         let _ = reuse(&format!(r#"{{"tag":0,"value":[{body}]}}"#), &sh, &cache).unwrap();
     }
+    // The prefix shared by these distinct records fills the 64-byte hash
+    // input. The second reply must retain the eighth hit for the third.
+    let payload = Shape::list(Shape::record(vec![("payload".into(), Shape::String)]));
+    for n in [7, 8, 9] {
+        case(&format!("bucket-{n}"));
+        let cache = fresh();
+        let body = (0..n)
+            .map(|i| format!(r#"{{"payload":"{}row-{i:04}"}}"#, "x".repeat(64)))
+            .collect::<Vec<_>>()
+            .join(",");
+        let reply = format!(r#"{{"value":[{body}]}}"#);
+        for _ in 0..3 {
+            reuse(&reply, &payload, &cache).unwrap().value.unwrap();
+            assert_eq!(cache.borrow().len(), n.min(8));
+        }
+    }
+    // A new record fills a slot before the old eighth hit is consumed.
+    // The ninth value may be returned, but cannot enter the next image.
+    case("bucket-replacement");
+    let cache = fresh();
+    for first in [1, 0, 0] {
+        let body = (first..9).map(|i|
+            format!(r#"{{"payload":"{}row-{i:04}"}}"#, "x".repeat(64)))
+            .collect::<Vec<_>>().join(",");
+        let reply = format!(r#"{{"value":[{body}]}}"#);
+        reuse(&reply, &payload, &cache).unwrap().value.unwrap();
+    }
+    case("cache-eligibility");
+    for (ty, body) in [
+        (Shape::record(vec![("a".into(),Shape::String),("aa".into(),Shape::String)]),
+            format!(r#"{{"a":"{}","aa":"ok"}}"#,"x".repeat(64))),
+        (Shape::record(vec![("a".into(),Shape::String),("a".into(),Shape::String)]),
+            format!(r#"{{"a":"{}"}}"#,"x".repeat(64))),
+        (Shape::record(vec![("a".into(),Shape::String)]),
+            format!(r#"{{"a":"{}","unexpected":0}}"#,"x".repeat(64))),
+        (Shape::record(vec![("a".into(),Shape::String)]),
+            format!(r#"{{"a":"{}"}}"#,"x".repeat(64))),
+    ] {
+        let ty = Shape::list(ty);
+        let cache = fresh();
+        let reply = format!(r#"{{"ignored":[{body}],"value":[{body}]}}"#);
+        let _ = reuse(&reply,&ty,&cache).unwrap();
+    }
     case("cache-boundaries");
     let cache = fresh();
     let row = format!(r#"{{"id":"{}","n":-0}}"#, "x".repeat(64));

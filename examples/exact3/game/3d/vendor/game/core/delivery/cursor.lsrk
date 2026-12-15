@@ -1,0 +1,39 @@
+// Typed readers request fields in declaration order. No Shape construction
+// or preflight walk. Keep the advanced position even on a failed read.
+// ty holds scalar bits or the length of the accepted span.
+fn gc_delivery_read(src: Slice[u8], pos, op: u32, arg: u64) -> GDReader:
+	if op<11: return gd_inspect(src:, kind: op, pos:)
+	if op<=17:
+		// take, length, count, bytes, text, section, finish
+		var field=gd_boundary(src:, pos:, op: op-11, size: arg)
+		field.ty=as_u64(field.written)
+		return field
+	var r=gd_reader()
+	r.pos=pos
+	if op==20:
+		if arg==as_u64(pos):
+			let stalled=gd_error(edit r:, code: 2, at: pos, why: 9)
+		return r
+	if op>19:
+		let unknown=gd_error(edit r:, code: 2, at: pos, why: 0)
+		return r
+	// Fixed sequences admit zero-width items. Fixed strings check UTF-8
+	// before capacity. The declared capacity can be wider than the prefix.
+	var n: u32=0
+	if op==18:
+		n=as_u32(gd_read(edit r:, src:, kind: 3))
+	else:
+		n=gd_blob(edit r:, src:, text: true)
+	if as_u64(n)>arg:
+		let full=gd_error(edit r:, code: 6, at: as_u32(arg), why: n)
+		return r
+	r.ty=as_u64(n)
+	return r
+
+@export_abi
+pub fn gc_message_read(src: Slice[u8], pos, op: u32, arg: u64) -> GDReader:
+	return gc_delivery_read(src:, pos:, op:, arg:)
+
+@export_abi
+pub fn gc_cue_read(src: Slice[u8], pos, op: u32, arg: u64) -> GDReader:
+	return gc_delivery_read(src:, pos:, op:, arg:)

@@ -8,12 +8,14 @@ work = Path(tempfile.mkdtemp(prefix='game3d_', dir=target))
 os.environ['TMPDIR'] = str(work)
 laser = os.environ['LASER']
 mode = (sys.argv[1:] or ['check'])[0]
-focus=next((g for g in ('sun','clusters') if mode.startswith(g+'-')),None)
+focus=next((g for g in ('sun','clusters','effects') if mode.startswith(g+'-')),None)
 if focus:
     mode=mode[len(focus)+1:]
     sys.path.insert(0,str(root))
     if focus=='sun':
         from sun.oracle import driver
+    elif focus=='effects':
+        from effects.oracle import driver
     else:
         from clusters.oracle import driver
 import groups
@@ -50,7 +52,7 @@ def harvest():
     flags=['-Ldependency='+d for d in sorted({str(Path(f).parent) for f in libs.values()})]
     for name in ['exact_game_3d','exact_game_core']:
         flags.extend(['--extern',name+'='+libs[name]])
-    if focus in (None,'clusters'):
+    if focus in (None,'clusters','effects'):
         flags.extend(['--extern','exact_gpu_device='+libs['exact_gpu_device']])
         flags.extend(['--extern','exact_game_asset='+libs['exact_game_asset']])
         flags.extend(['--extern','exact_game_render_core='+libs['exact_game_render_core']])
@@ -195,7 +197,7 @@ def replay(code,tests):
         ('if n>dst.len: return 0\n\tvar w','if n>=dst.len: return 0\n\tvar w'),
     ]
     if focus: edits=driver.mutations
-    if os.environ.get('G3_BATCHED_FAULTS')=='1':
+    if os.environ.get('G3_BATCHED_FAULTS','1')=='1':
         from faults import exercise as faults
         faults(run,info,work,laser,code,tests,edits,r)
     else:
@@ -210,7 +212,7 @@ def replay(code,tests):
 if mode not in ('build','replay','check','harvest','integrate','bench'):
     sys.exit('usage: check.sh [build|replay|harvest|integrate|bench]')
 if mode=='check' and not focus:
-    groups.checks(run,info)
+    receipts=groups.checks(run,info)
 if mode in ('harvest','check'):
     from schema import audit
     if not focus: info['handoff']=audit(tree,work,run,laser)
@@ -249,5 +251,7 @@ if not focus and mode in ('integrate','check'):
         from bypass import exercise
         info['rungs'][3]['early_returns_refused']=exercise(run,work,src,flags)
 if mode=='check':
+    if not focus:
+        for group,raw in receipts.items(): (group/'evidence.json').write_bytes(raw)
     Path(f'{focus}/evidence.json' if focus else 'evidence.json').write_text(json.dumps(info,indent=2)+'\n')
 print(info['rungs'])

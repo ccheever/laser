@@ -32,6 +32,7 @@ def integrate():
         def limit():
             resource.setrlimit(resource.RLIMIT_NOFILE,(256,256))
         binary=re.search(r'Running tests/no_descriptor_left.rs \((.+)\)',log)[1]
+        binary=dest/binary
         for name in ('a_tcp_pair_wake_stops_with_no_descriptor_left','idle_shutdown_returns_with_no_descriptor_left'):
             commands.append('EXACT_LOCAL_SERVER_EXHAUSTED_CHILD=1 (RLIMIT_NOFILE 256) no_descriptor_left '+name+' --exact --nocapture --test-threads=1')
             r=subprocess.run([binary,name,'--exact','--nocapture','--test-threads=1'],
@@ -43,7 +44,7 @@ def integrate():
             calls[pkg+' '+name].update(captured)
 
     def tests(package):
-        log=run('cargo','test','--offline','--locked','-p',package,'--','--test-threads=2','--show-output',cwd=dest)
+        log=run('cargo','test','--offline','--locked','-p',package,'--','--test-threads=1','--show-output',cwd=dest)
         (work/(package+'.log')).write_text(log)
         counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
         assert counts and int(counts[0][0])>0
@@ -82,8 +83,19 @@ def integrate():
         for p in list((ref/'src').glob('*tests.rs'))+list((ref/'tests').glob('*.rs')):
             assert p.read_bytes()==(base/p.relative_to(ref)).read_bytes()
         results={name:tests(name) for name in [pkg,'exact-pkg-auth-session']}
-        (root/'oracle/cases.tsv').write_text('package\ttest\tcompleted_calls\n'+''.join(
+        (work/'cases.tsv').write_text('package\ttest\tcompleted_calls\n'+''.join(
             name.replace(' ','\t')+'\t'+(' '.join(sorted(ops)) or '-')+'\n' for name,ops in sorted(calls.items())))
+        # The unsupported host branch and door failure text are private
+        # replays. ls_header is also called internally and in the generator.
+        exports=set(re.findall(r'pub fn (ls_\w+)',(work/'abi/local.rs').read_text()))
+        seen=set().union(*(v for k,v in calls.items() if k.startswith(pkg+' ')))
+        other={'ls_unavailable','ls_refusal','ls_header'}
+        missing=exports-seen
+        assert missing<=other,('unobserved K bindings',sorted(missing-other))
+        results['bindings']=dict(observed=sorted(seen),unobserved=sorted(missing))
+        boundary=limits()
+        assert (root/'oracle/vectors.txt').read_text().endswith(boundary)
+        results['reducer_limit_cases']=len(boundary.splitlines())
         # A bypass at one K binding per source module. Execute the five
         # original tests in a second build of the disposable mirror only.
         faults={

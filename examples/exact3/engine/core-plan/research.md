@@ -879,3 +879,153 @@ three timer tests. Both use the original test modules. Session and
 clocks share one set of timer functions and one stored change key.
 Rust retains the slot buffer, evaluates expressions and executes
 actions outside the numeric subset.
+
+## Session site lookup
+
+The session reuses cr_handler from the unchanged core-regions vendor.
+One declaration serves both the standalone replay and the combined
+graph. The joined helpers certified 4,790 of 9,507 sites. All nine
+joined steps passed. The mounted adapter reproduced all 1,907 stock
+calls and passed the unmodified regions (34), events (3), expressions
+(4) and timer (3) suites. Four phase checks passed with one ignored.
+The one-row fixture held 153,952 bytes. The 10,000-row fixture held
+81,682,036. The public queries now select nodes and roles in K. The
+underlying maps, occurrence contexts and evaluator still need work.
+
+## Static site provider and generation numbers
+
+The regions adapter can run independently from the session owner.
+Compile the vendored mounted.lsrk and its unchanged prerequisites
+with the cpr_ prefix. Lean approved 70 of 96 sites. Compile the
+resulting Rust source as a 2021 binding with the archive bundled
+in the rlib. This avoids gen in Rust 2024 owner bindings. The original
+regions crate forbids unsafe code, so its upstream compiler wrapper
+presents that rlib as an external crate. Apply it only to the overlay.
+The adapter in the disposable tree keeps the original argument lowering
+and narrows the argument cursor with try_from. The upstream K table
+now handles registration, lookups with generations, control ids and
+argument requests. The overlay matched 1,907/1,907 calls including
+all 80 mounted site, role and handler reads. No additional Rust path
+is claimed for an upstream dependency.
+
+## Compiler 9d7587d8 and display audit
+
+At 2cd2451f3 the display ledger reports three partial sources at rung
+1. The audit response describes a corrected shared range capacity
+and parent presence in caption queries. Keep the group's ledger as
+the sole claim. The motion vendor reorganized 39 files. All 419
+vendored K files and both regions adapter files match upstream.
+
+The compiler pin changed during the f871cbfb9 check. The index stage
+reported 131 rejected mutations and both Rust runs matched on the
+single census failure and on all cost tests. These results cross
+compiler versions. I stopped the outer check after the index stage.
+The replacement graph at 2cd2451f3 passed all ten steps on 9d7587d8.
+The extra step builds the regions provider with its own prefix.
+The import experiment kept 181/181 sites on each target, the helper
+graph certified 4,800/9,524 and the regions library certified 70/96.
+The new owner binding calls its parameters laser_arg_0 and so on.
+The minimal gen example now compiles.
+
+Local arenas are available in freestanding wasm32. The complete owner
+traces compile to standalone modules with no imports and run in Node.
+The index passed 34/34 and the session 181/181. Both builds kept the
+same approval counts as the native traces, 615/1,229 and 1,344/2,037.
+Each entry runs from the real field initializers to the end of one
+stateful trace. Persistent native host handles have no wasm32 target.
+
+At 3b5476346 the display group restored its three rung 2 claims with
+the audit response and a fresh adapter comparison. The aggregate
+has 26 complete sources, 11 partial sources and one replayed test,
+covering files with 17,404 physical Rust lines. No path is claimed
+twice. The additional core geometry and plan collection sources
+bring the dependency snapshot to 423 K files. All match upstream,
+as do the two mounted regions adapter files. The full combined run
+already started from 5f310b60b uses the preceding dependency set.
+
+## Canonical encoding through owner operations 58 and 59
+
+The unmodified and adapted sessions matched across 2,217 operations.
+Calls to canonical_encode send clocks and slot facts to K, then
+return to K for the stored modal frames and timer deadlines. The
+session notes document the boundaries of each loan. Both native and
+wasm32 passed 187/187 and certified 1,428/2,148 sites. The narrower
+portable projection passed all 199 operations. At 3b5476346 the parent
+accepted the updated paint harness and the common text helpers. All ten
+joined steps passed and Lean certified 4,844/9,595 helper sites.
+
+Op 60 encodes active tab, optional epoch, stacks, URLs and fragments.
+A K hash table maps each distinct visit to its first ordinal. A second
+view returns the original ids by ordinal for the caller's map. The
+session harness compared 2,356 calls through the overlay and matched
+both the byte stream and all map entries. Routes passed 5/5 and state
+passed 2/2. Session replay passed 189/189 on both targets and Lean
+certified 1,495/2,241 sites. The previous joined evidence covers the
+snapshot through op 59.
+
+Ops 61 and 62 move the canonical scene walk into CpSession. The host
+provides borrowed reader rows, ids and text. K retains the traversal
+stack, chooses each request and encodes the node. The extra 25 visits
+used 50 additional site queries in the encoder and the test harness.
+The adapter matched 2,395/2,395 operations. Native and wasm32 passed
+193/193. All ten joined steps passed with 4,909/9,704 helper sites
+certified, including the previous routing change.
+
+Op 63 serializes resource and mutation cells. The mounted graph
+supplies Value bytes and page flags. K emits the data presence marker,
+counts, selected cache contents, resource state and mutation flags.
+The exact-core-data book still supplies its internal history and
+ticket map. The overlay matched 2,748 operations. All 194 session cases
+passed on both targets and all ten new seeds were detected. Lean
+approved 1,613/2,404 trace sites and 4,943/9,764 joined helper sites.
+All ten joined stages passed.
+
+The longer combined run from 5f310b60b used compiler 9d7587d8 and
+disabled debug symbols in Cargo dev and test profiles. Both plan
+runs passed 457 and failed the census with the same candidate hash.
+Both cost runs passed 25 and ignored six. The one-row measurements
+were 149,508 bytes stock and 153,660 bytes adapted. The 10,000-row
+measurements were 81,677,684 and 81,681,948 bytes respectively.
+
+Op 64 implements the component use chain in K with the existing
+cr_next and plan_utf8. The mounted adapter and the reference agree
+on 2,764 operations. The 14 component queries include three from
+failure_read_target. The overlay passed routes 5/5, state 2/2 and
+regions 34/34. See session/research.md for the E0609 harness fix.
+
+## Base 006
+
+The lead moved its mixed 004 and 005 directory to vendor/base
+and ran the published refresh.py with the 006 snapshot. It copied
+18 dependencies and verified 27 files on the next pass. The library
+and both owners now link with the new Unicode page classification
+for base_whitespace. The unmodified index and session harvests
+reproduced the checked-in inputs and outputs. The joined check passed
+all ten stages with 4,971/9,828 approved helper sites. Both targets
+passed 34/34 index and 197/197 session tests. The standalone projection
+now covers 205 launches and modal queries.
+
+All 21 group K copies matched at least one published snapshot.
+Ten are older than 006, listed by writer in LEAD-NOTES.md. A scratch
+copy with an appended newline was refused. The complete runner now
+copies the published snapshots into the same relative position
+beside engine/core-plan so group checks can resolve them there.
+
+## Visible resource and mutation failures
+
+The op 65 mounted adapter reproduced all 21 observed reads across
+three failed requests and all 2,800 operations. The linked route,
+state and regions suites passed 5/5, 2/2 and 34/34. The joined
+build passed ten stages with 4,980 of 9,837 sites certified in
+the helpers. All nine targeted faults changed at least one test.
+
+The pre-006 full run completed the index and catalogue stages
+before I retired its coordinator in favor of a full 006 run.
+Catalogue caught 60 source mutations and 44 bypasses. Both stock
+and adapted tests passed 457 plan and 25 cost cases, ignored six
+cost cases and failed only the census. Both census files had hash
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The parent now accounts for the named bypass dictionary, grouped
+counts and skipped entry lists. I checked the aggregation across
+all ten stored evidence files. It counted 514 of 518 caught for
+display and all recorded seeds for each other group.

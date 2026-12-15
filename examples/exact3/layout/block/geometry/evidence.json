@@ -1,6 +1,6 @@
 {
   "scope": "21 geometry and logical operations plus Metrics construction, 13 dimension and margin operations and margin trimming plus vertical placement, overflow, intrinsic runs and empty answers",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
@@ -521,13 +521,13 @@
     "release": {
       "lean_approved": 813,
       "lean_total": 1064,
-      "wasm_bytes": 103302,
+      "wasm_bytes": 98162,
       "checks_emitted": 249
     },
     "forced": {
       "lean_approved": 813,
       "lean_total": 1064,
-      "wasm_bytes": 102186,
+      "wasm_bytes": 97331,
       "checks_emitted": 359
     },
     "mutations": {
@@ -711,14 +711,14 @@
     "release": {
       "lean_approved": 919,
       "lean_total": 1154,
-      "wasm_bytes": 104366,
+      "wasm_bytes": 99226,
       "checks_emitted": 234,
       "midwalk_retries": 230
     },
     "forced": {
       "lean_approved": 919,
       "lean_total": 1154,
-      "wasm_bytes": 105029,
+      "wasm_bytes": 100174,
       "checks_emitted": 419,
       "midwalk_retries": 230
     },
@@ -912,13 +912,13 @@
     "release": {
       "lean_approved": 871,
       "lean_total": 1147,
-      "wasm_bytes": 106430,
+      "wasm_bytes": 101290,
       "checks_emitted": 274
     },
     "forced": {
       "lean_approved": 871,
       "lean_total": 1147,
-      "wasm_bytes": 105479,
+      "wasm_bytes": 100624,
       "checks_emitted": 419
     },
     "tests": [
@@ -1134,13 +1134,13 @@
     "release": {
       "lean_approved": 1012,
       "lean_total": 1370,
-      "wasm_bytes": 112270,
+      "wasm_bytes": 107124,
       "checks_emitted": 357
     },
     "forced": {
       "lean_approved": 1012,
       "lean_total": 1370,
-      "wasm_bytes": 113204,
+      "wasm_bytes": 108332,
       "checks_emitted": 597
     },
     "tests": {
@@ -1280,13 +1280,13 @@
     "release": {
       "lean_approved": 1255,
       "lean_total": 1744,
-      "wasm_bytes": 131861,
+      "wasm_bytes": 126712,
       "checks_emitted": 487
     },
     "forced": {
       "lean_approved": 1255,
       "lean_total": 1744,
-      "wasm_bytes": 131280,
+      "wasm_bytes": 126408,
       "checks_emitted": 803
     },
     "length_boundaries": {

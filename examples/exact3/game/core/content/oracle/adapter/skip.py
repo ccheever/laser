@@ -8,7 +8,9 @@ skipped=[]
 for entry in ["*", "gc_authoring_description_check_command_value",
               "gc_content_command_text", "gc_authoring_description_unchecked",
               "gc_content_setup_request", "gc_content_part_unpack",
-              "gc_content_read_request", "gc_content_hash"]:
+              "gc_content_read_request", "gc_content_hash",
+              "gc_content_describe_request", "gc_authoring_look_bake",
+              "gc_content_command_tool", "gc_content_extent_text"]:
     p=subprocess.run(["./reference"],capture_output=True,timeout=60,
                      env={**os.environ,"GC_CONTENT_SKIP":entry})
     marker=b"skipped "+(b"gc_" if entry=="*" else entry.encode())

@@ -1,0 +1,69 @@
+// Transfer a prebuilt fragment exactly once. Action 25 installs,
+// 26 hands the old hold to placement and 27 retires a cancelled slot.
+fn fx_s_guard(op: u32, d: Slice[u32], edit q: Slice[u32]) -> void:
+	if op==25:
+		q[0]=1
+		q[1]=d[2]
+	if d[0]==0: return
+	if op==26:
+		q[4]=1
+		q[5]=d[1]
+	else:
+		q[2]=1
+		q[3]=d[1]
+
+fn fx_s_push(d: Slice[u32], edit q: Slice[u32]) -> void:
+	q[0]=d[0]+1
+	q[1]=d[1]
+	if d[0]==1:
+		q[1]=8
+	else if d[0]==d[1]:
+		q[1]=2*d[1]
+
+fn fx_s_prebuilt(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let size=LaLayoutSize(width: as_i32(d[0]), height: as_i32(d[1]))
+	let rect=LaLayoutRect(x: as_i32(d[2]), y: as_i32(d[3]), width: as_i32(d[4]), height: as_i32(d[5]))
+	let clipped=la_graph_overflow(size:, rect:, mode: d[12], overflow: LaIndexPair(first: d[13], second: d[14]))
+	q[0]=d[0]
+	q[1]=d[1]
+	q[2]=as_u32(clipped.x)
+	q[3]=as_u32(clipped.y)
+	q[4]=as_u32(clipped.width)
+	q[5]=as_u32(clipped.height)
+	for i in 6..<11: q[i]=d[i]
+	q[11]=as_u32(d[11]==0)
+
+fn fx_s_space(d: Slice[u32], edit q: Slice[u32]) -> void:
+	let a=d[0]
+	let b=d[1]
+	for j in 2..<5: q[j]=d[j]
+	q[5+a]=d[5]
+	q[7]=1<<a
+	if fx_has(mask: d[6], axis: a) or (d[7]&2)!=0: q[8]=q[7]
+	q[9+a]=2
+	q[11+a]=d[5]
+	q[15]=1
+	if d[8]!=0 or d[10]!=FX_OPT_NONE:
+		var cross=d[10]
+		if d[8]!=0: cross=d[9]
+		q[5+b]=cross
+		q[7]=3
+		q[8]=q[8]|(1<<b)
+		q[9+b]=2
+		q[11+b]=cross
+	else:
+		if b==0: q[13]=1
+		if fx_has(mask: d[11], axis: b):
+			q[9+b]=2
+			let raw=as_i64(as_i32(d[12+b]))-fx_s_margins(d: d.tail(14), a: b)
+			q[11+b]=as_u32(fx_unit(raw))
+
+@export_abi
+fn fx_s_loan(op: u32, d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=18 and q.len>=18
+	for j in 0..<18: q[j]=0
+	if op>=25 and op<=27: let _=fx_s_guard(op:, d:, edit q:)
+	else if op==28: let _=fx_s_push(d:, edit q:)
+	else if op==29: let _=fx_s_prebuilt(d:, edit q:)
+	else if op==30: let _=fx_s_space(d:, edit q:)

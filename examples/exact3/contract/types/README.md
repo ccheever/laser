@@ -81,7 +81,7 @@ See the plan for storage, rollback and release rules.
 | Shapes::enum_variant_offset | ct_ag_variant | shape store |
 | Shapes::field | ct_records_field | shape store |
 | Shapes::member | ct_shapes_member | shape store |
-| Shapes::named_origin_add | ct_shapes_named_origin_add | shape store |
+| Shapes::named_origin_add | ct_collections_lookup | shape store |
 | Shapes::page_cursor | ct_ev_pages | shape store |
 | Shapes::prints_id_to_string | ct_ag_mark | shape store |
 | Shapes::reads_length_field | ct_ag_mark | shape store |
@@ -89,7 +89,7 @@ See the plan for storage, rollback and release rules.
 | Shapes::resolve | ct_shapes_resolve | shape store |
 | Shapes::resolve_value | ct_ag_hold | shape store |
 | Shapes::tracks_list_maxima | ct_shapes_tracks_list_maxima | shape store |
-| Shapes::write_id_site | ct_shapes_write_id_site | shape store |
+| Shapes::write_id_site | ct_collections_lookup | shape store |
 | Strings::base_table | ct_strings_base_table | string table |
 | Ty::concatenated | ct_ag_combine | type store |
 | Ty::contains_enum | ct_ty_contains_enum | type store |
@@ -110,7 +110,7 @@ See the plan for storage, rollback and release rules.
 | check_all_for_verification | ct_check_all_for_verification | check result |
 | check_all_with_holes | ct_check_all_with_holes | check result |
 | check_declarations | ct_check_declarations | check result |
-| collection_count_error | ct_collection_count_error | inference result |
+| collection_count_error | ct_collections_count | inference result |
 | event_record | ct_ev_record | event roster or output |
 | handler_accepts | ct_ev_handler | event roster or output |
 | handler_arity | ct_ev_handler | event roster or output |
@@ -151,7 +151,10 @@ See [algebra](algebra/README.md) for type resolution, compatibility,
 enum, ID and list rules. See [events](events/README.md) for handler
 signatures, command checks, status queries and record publication.
 See [routes](routes/README.md) for registration, redirects, guards,
-queries, path expansion and page sources.
+queries, path expansion and page sources. See [collections](collections/README.md)
+for collection declarations, result visibility, placement and writes.
+See [static data](data/README.md) for JSON and text loading, inline
+evaluation, schema checks and canonical Plan values.
 Unported paths continue in Rust.
 The [research notes](research.md) include limits and measurements.
 
@@ -351,7 +354,7 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches, shadow lookups, strings, placeholders, check_all, wide records and field probes. |
 
 Before testing the leaf modules the combined check calls the joined
-Wasm library directly with algebra, events and routes vectors. It
+Wasm library directly with algebra, events, routes, collections and data vectors. It
 checks results and input bytes after each operation. It resolves
 event IDs using the library's own roster.
 
@@ -379,6 +382,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust harvesters | 2066 |
 | Rust adapter including 37 lines for constant extraction | 1533 |
 | Rust benchmarks and allocator meter | 771 |
-| Python runners | 1456 |
+| Python runners | 1498 |
 | K replay helpers and private state tests | 836 |
 | Shell entry and Node Wasm runners | 23 + 158 |

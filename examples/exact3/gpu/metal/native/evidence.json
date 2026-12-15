@@ -3,7 +3,7 @@
     "Darwin",
     "arm64"
   ],
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
@@ -56,7 +56,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2024 $GM_NATIVE/host.rs -o $GM_NATIVE/host",
+      "command": "rustc --edition=2024 -O -L $GM_NATIVE -lstatic=native_host $GM_NATIVE/host.rs -o $GM_NATIVE/host",
       "exit": 0
     },
     {
@@ -77,6 +77,10 @@
     },
     {
       "command": "$GM_NATIVE/present",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/host generated",
       "exit": 0
     },
     {
@@ -229,6 +233,12 @@
       "clamped": 4,
       "texture": 128,
       "clamp": 5
+    },
+    "generated": {
+      "os_build": 1000000,
+      "valid": 275675,
+      "invalid": 599449,
+      "failed": 124876
     },
     "refused": {
       "draw: instances!=0 -> instances==0": 10,

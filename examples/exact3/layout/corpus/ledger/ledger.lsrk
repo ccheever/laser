@@ -1,0 +1,92 @@
+// Like str::lines: a CR is consumed only as part of CRLF.
+fn lcl_line(s: Slice[u8], offset: u32) -> u64:
+	facets fuel
+	var i=offset
+	while i<s.len and s[i]!=10: i+=1
+	var end=i
+	if i<s.len:
+		if end>offset and s[end-1]==13: end-=1
+		i+=1
+	return (as_u64(i)<<32)|as_u64(end)
+
+@export_abi
+pub fn lc_ledger_difference(before, after: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(before)!=as_u64(before.len) or base_validate(after)!=as_u64(after.len): return -2
+	if base_compare(a: before, b: after)==0: return 0
+	var pos: FixedArray[u32, 2]=fixed_new()
+	var i: u32=0
+	var j: u32=0
+	while i<before.len or j<after.len:
+		let a=lcl_line(s: before, offset: i)
+		let b=lcl_line(s: after, offset: j)
+		let old=before.tail(i).take(as_u32(a)-i)
+		let new=after.tail(j).take(as_u32(b)-j)
+		if i==before.len or j==after.len or base_compare(a: old, b: new)!=0:
+			if pos[0]!=0:
+				let _=lcl_add(s: b"\n", edit dst:, edit pos: pos.as_mut_slice())
+			let _=lcl_add(s: b"  ", edit dst:, edit pos: pos.as_mut_slice())
+			let _=lcl_add(s: old, edit dst:, edit pos: pos.as_mut_slice())
+			let _=lcl_add(s: b" -> ", edit dst:, edit pos: pos.as_mut_slice())
+			let _=lcl_add(s: new, edit dst:, edit pos: pos.as_mut_slice())
+			if pos[1]!=0: return -1
+		i=as_u32(a>>32)
+		j=as_u32(b>>32)
+	if pos[0]==0: return lc_ranges_copy(s: b"  final newline changed", edit dst:)
+	return as_i64(pos[0])
+
+fn lcl_uint(value: u64, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 24]=fixed_new()
+	let n=base_digits(bits: value, is_signed: false, edit dst: buf.as_mut_slice())
+	return lcl_add(s: buf.as_slice().take(as_u32(n)), edit dst:, edit pos:)
+
+@export_abi
+pub fn lc_ledger_write_seed_runs(seeds: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: FixedArray[u32, 2]=fixed_new()
+	let _=lcl_add(s: b"# matched seeds (first and last of each run)\n", edit dst:, edit pos: pos.as_mut_slice())
+	var i: u32=0
+	while i<seeds.len:
+		let first=seeds[i]
+		if i>0 and seeds[i-1]>=first: return -2
+		i+=1
+		while i<seeds.len and seeds[i]==seeds[i-1]+%1: i+=1
+		let _=lcl_uint(value: first, edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: b"\t", edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_uint(value: seeds[i-1], edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: b"\n", edit dst:, edit pos: pos.as_mut_slice())
+	if pos[1]!=0: return -1
+	return as_i64(pos[0])
+
+fn lcl_missing(a, b: Slice[u64], set_id: u32, lost: bool, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	var j: u32=0
+	var first=true
+	for i in 0..<a.len:
+		while j<b.len and b[j]<a[i]: j+=1
+		if j==b.len or b[j]!=a[i]:
+			if first:
+				first=false
+				if pos[0]!=0:
+					let _=lcl_add(s: b"\n", edit dst:, edit pos:)
+				if set_id==0:
+					let _=lcl_add(s: b"development", edit dst:, edit pos:)
+				else:
+					let _=lcl_add(s: b"held-out", edit dst:, edit pos:)
+				if lost:
+					let _=lcl_add(s: b" previous matches lost: ", edit dst:, edit pos:)
+				else:
+					let _=lcl_add(s: b" new matches require refresh: ", edit dst:, edit pos:)
+			else:
+				let _=lcl_add(s: b", ", edit dst:, edit pos:)
+			let _=lcl_uint(value: a[i], edit dst:, edit pos:)
+	return pos[1]==0
+
+@export_abi
+pub fn lc_ledger_check_floor(recorded, current: Slice[u64], set_id: u32, refresh: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: FixedArray[u32, 2]=fixed_new()
+	if not lcl_missing(a: recorded, b: current, set_id:, lost: true, edit dst:, edit pos: pos.as_mut_slice()): return -1
+	if not refresh and not lcl_missing(a: current, b: recorded, set_id:, lost: false, edit dst:, edit pos: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])

@@ -163,7 +163,7 @@ fn ct_seen(text, word: Slice[u8], spans: Slice[u32]) -> bool:
 	facets fuel
 	for j in 0..<spans.len:
 		let span=spans[j]
-		if (span&255)==word.len and text.eq_at(span>>8, word): return true
+		if (span&255)==word.len and ct_equal_at(s: text, at: span>>8, other: word): return true
 	return false
 
 // The compact CTLine contains just the first occurrence of each
@@ -336,4 +336,243 @@ pub fn ct_resume(flags: Slice[u8], edit cursor: Slice[u32]) -> bool:
 	if cursor.len<9: return false
 	if ct_bounds_query(flags:, gid: cursor[7])==1: return true
 	cursor[3]=1
+	return false
+
+// Coalescing is a resumable scan. The selected fallback must be a
+// single face in a single direction across at least two distinct spans.
+// State is byte cursor, fallback, direction+1, run count, fallback runs,
+// western punctuation, code point and script. Each span is (range, id).
+// 0 refuses, 1 succeeds, 2 needs a character lookup, 3 needs the
+// learned script face, 4 needs requested coverage, 5 learned coverage.
+@export_abi
+pub fn ct_cascade(text: Slice[u8], requested: u64, mask: Slice[u64], event: u32, answer: u64, known: bool, edit state: Slice[u64], edit spans: Slice[u64]) -> u32:
+	facets fuel
+	if text.len>4096 or mask.len!=2 or state.len<9 or spans.len/2<text.len: return 0
+	var op=event
+	while state[0]<as_u64(text.len):
+		let p=as_u32(state[0])
+		let cp=base_scalar(s: text, at: p)
+		let c=as_u32(cp)
+		if c==0xffffffff: return 0
+		let end=cp>>32
+		state[6]=as_u64(c)
+		var face=requested
+		if c<128:
+			if c<32 or c>126 or (mask[c>>6]&(as_u64(1)<<(c&63)))==0: return 0
+		else if (ct_char(c)&1)!=0:
+			if op==0: return 4
+			if not known: return 0
+			state[5]=1
+		else:
+			if (ct_char(c)&2)==0: return 0
+			if op==0: return 2
+			if op==2:
+				if not known:
+					state[7]=as_u64(ct_script(c))
+					if state[7]==0: return 0
+					return 3
+				face=answer
+			else if op==3:
+				if not known: return 0
+				state[8]=answer
+				return 4
+			else if op==4:
+				if known: return 0
+				return 5
+			else if op==5 and known: face=state[8]
+			else: return 0
+			var direction: u64=1
+			if (c>=0x0591 and c<=0x05f4) or (c>=0x0600 and c<=0x06ff): direction=2
+			if face==requested or (state[2]!=0 and (state[1]!=face or state[2]!=direction)): return 0
+			state[1]=face
+			state[2]=direction
+		let n=as_u32(state[3])*2
+		if n>0 and spans[n-1]==face:
+			spans[n-2]=(spans[n-2]&0xffffffff00000000)|end
+		else:
+			if face!=requested: state[4]=state[4]+1
+			spans[n]=(state[0]<<32)|end
+			spans[n+1]=face
+			state[3]=state[3]+1
+		state[0]=end
+		op=0
+	if state[4]<2: return 0
+	return 1
+
+// Build the miss-only text, or identify the original span to ask CT
+// for. Ranges pair batch offsets with their original source offsets.
+@export_abi
+pub fn ct_misses(text: Slice[u8], spans: Slice[u64], fallback: u64, key, a: Slice[u32], edit dst: Slice[u8], edit ranges: Slice[u32]) -> u64:
+	facets fuel
+	if text.len>4096 or dst.len<text.len or spans.len%2!=0 or ranges.len/4<spans.len/2: return 0xffffffffffffffff
+	var count: u32=0
+	var n: u32=0
+	var used: u32=0
+	var first=text.len
+	var last: u32=0
+	for j in 0..<spans.len/2:
+		if spans[j*2+1]!=fallback: continue
+		let start=as_u32(spans[j*2]>>32)
+		let end=as_u32(spans[j*2])
+		if start<last or start>=end or end>text.len: return 0xffffffffffffffff
+		if count==0: first=start
+		last=end
+		count=count+1
+		let word=text.tail(start).take(end-start)
+		if ct_get(a:, key:, word:)!=0: continue
+		if ct_repeat(dst:, word:, ranges: ranges.take(n*4)): continue
+		if used!=0:
+			if used==dst.len: return 0xffffffffffffffff
+			dst[used]=32
+			used=used+1
+		if word.len>dst.len-used: return 0xffffffffffffffff
+		ranges[n*4]=used
+		ranges[n*4+2]=used
+		if ct_copy_name(s: word, edit dst: dst.tail_mut(used))!=word.len: return 0xffffffffffffffff
+		used=used+word.len
+		ranges[n*4+1]=used
+		ranges[n*4+3]=used
+		n=n+1
+	if n==0: return 0
+	if n<count and ct_cache_len(a)+n<8192: return 0x1000000000000|(as_u64(used)<<16)|as_u64(n)
+	var i: u32=0
+	for j in 0..<spans.len/2:
+		if spans[j*2+1]!=fallback: continue
+		let start=as_u32(spans[j*2]>>32)
+		let end=as_u32(spans[j*2])
+		ranges[i]=start-first
+		ranges[i+1]=end-first
+		ranges[i+2]=start
+		ranges[i+3]=end
+		i=i+4
+	return (as_u64(first)<<32)|(as_u64(last)<<16)|as_u64(count)
+
+@export_abi
+pub fn ct_separators(edit units: Slice[u32], western: bool) -> bool:
+	facets fuel
+	for i in 0..<units.len:
+		let x=units[i]
+		if x<128 or (western and (ct_char(x)&1)!=0): units[i]=32
+	return true
+
+fn ct_repeat(dst, word: Slice[u8], ranges: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<ranges.len/4:
+		let p=ranges[i*4]
+		if ranges[i*4+1]>=p and ranges[i*4+1]-p==word.len and ct_equal_at(s: dst, at: p, other: word): return true
+	return false
+
+// Range extraction over one visual run. Cursor is next glyph, first
+// glyph, end glyph, pending gid. Skip one unsafe word without skipping
+// the next separator. Refuse the entire batch for an unexpected glyph.
+@export_abi
+pub fn ct_partition(g: Slice[u32], word: Slice[u8], start, space: u32, rtl: bool, cert: Slice[u64], flags: Slice[u8], edit cursor: Slice[u32]) -> u32:
+	facets fuel
+	if g.len%4!=0 or cursor.len<4 or word.len==0 or word.len>4096 or start>4096: return 0
+	let end=start+word.len
+	var i=cursor[0]
+	while i<g.len/4:
+		if g[i*4]>=start and g[i*4]<end: break
+		if g[i*4+1]!=space: return 0
+		i=i+1
+	let first=i
+	while i<g.len/4 and g[i*4]>=start and g[i*4]<end: i=i+1
+	if first==i or (first>0 and g[first*4-3]!=space) or (i<g.len/4 and g[i*4+1]!=space): return 0
+	cursor[0]=i
+	cursor[1]=first
+	cursor[2]=i
+	if rtl:
+		var p: u32=0
+		var x: u32=0
+		while p<word.len:
+			let cp=base_scalar(s: word, at: p)
+			x=as_u32(cp)
+			if x==0xffffffff: return 0
+			p=as_u32(cp>>32)
+		if (x>=0x591 and x<=0x5c7) or (x>=0x64b and x<=0x65f) or x==0x670 or (x>=0x6d6 and x<=0x6ed): return 1
+	if f32_from_bits(g[first*4+2])<0.0: return 1
+	let gid=g[first*4+1]
+	if gid>65535: return 0
+	if first>0 and not ct_pair_both(cert:, space:, gid:): return 1
+	if i<g.len/4:
+		let last=g[i*4-3]
+		if last>65535: return 0
+		if not ct_pair_both(cert:, space:, gid: last): return 1
+	if word.len>64 or f32_from_bits(g[first*4+3])!=0.0: return 2
+	if rtl: return 3
+	cursor[3]=gid
+	let q=ct_bounds_query(flags:, gid:)
+	if q==0: return 4
+	if q==1: return 3
+	return 2
+
+fn ct_pair_both(cert: Slice[u64], space, gid: u32) -> bool:
+	return ct_proof(a: cert, op: 2, prev: space, cur: gid)!=0 and ct_proof(a: cert, op: 1, prev: gid, cur: space)!=0
+
+@export_abi
+pub fn ct_space_valid(id, space, x, y, advance: u32, same: bool) -> bool:
+	return same and id==space and f32_from_bits(x)==0.0 and f32_from_bits(y)==0.0 and f32_from_bits(advance)>=0.0
+
+@export_abi
+pub fn ct_pressure(n, added: u32, compact: bool) -> bool:
+	return not compact and as_u64(n)+as_u64(added)>=8192
+
+// A cache slot owns one packed payload. Word 0 is the cluster count,
+// word 1 is the glyph-lane length. The remaining suffix stores interior
+// cuts. The host supplies storage and never reads the packet header.
+@export_abi
+pub fn ct_packet_size(lanes, cuts, count: u32) -> u32:
+	if lanes%5!=0 or count>65535 or cuts>65535 or lanes>0xfffffffd-cuts: return 0
+	return 2+lanes+cuts
+
+@export_abi
+pub fn ct_packet(glyphs, cuts: Slice[u32], count: u32, edit packet: Slice[u32]) -> bool:
+	facets fuel
+	let n=ct_packet_size(lanes: glyphs.len, cuts: cuts.len, count:)
+	if n==0 or packet.len!=n: return false
+	for i in 0..<glyphs.len: packet[2+i]=glyphs[i]
+	for i in 0..<cuts.len: packet[2+glyphs.len+i]=cuts[i]
+	packet[0]=count
+	packet[1]=glyphs.len
+	return true
+
+@export_abi
+pub fn ct_unwrap_size(packet: Slice[u32]) -> u64:
+	if packet.len<2 or packet[1]>packet.len-2 or packet[1]%5!=0 or packet[0]>65535: return 0xffffffffffffffff
+	return (as_u64(packet[0])<<32)|as_u64(packet[1])
+
+// Zero denies publication, 1 emits glyphs only, 2 also emits cut flags.
+// Glyphs retain their exact floating payloads, including signed zero.
+@export_abi
+pub fn ct_emit(packet: Slice[u32], base: u32, joint, first: bool, edit glyphs: Slice[u32], edit flags: Slice[u8]) -> u32:
+	facets fuel
+	let n=ct_unwrap_size(packet)
+	if n==0xffffffffffffffff or as_u32(n)!=glyphs.len or as_u32(n>>32)!=flags.len: return 0
+	for i in 0..<glyphs.len/5:
+		if packet[i*5+6]>0xffffffff-base: return 0
+	for i in 0..<glyphs.len:
+		var value=packet[2+i]
+		if i%5==4: value=value+base
+		glyphs[i]=value
+	let ids=packet.tail(2+glyphs.len)
+	if joint: return 1+ct_yes(ct_join_bits(ids:, first:, edit bits: flags))
+	return 1+ct_yes(ct_safety(ids:, edit bits: flags))
+
+@export_abi
+pub fn ct_publish_flags(count: u32, some: bool) -> bool:
+	return count>1 and some
+
+@export_abi
+pub fn ct_word_policy(word: Slice[u8], eligible, rtl: bool, glyphs, clusters: u32) -> u32:
+	facets fuel
+	if not eligible or clusters>65535: return 0
+	if not rtl and glyphs>1 and word.len>0 and ct_script(as_u32(base_scalar(s: word, at: 0)))==4: return 2
+	return 1
+
+@export_abi
+pub fn ct_try_batch(text: Slice[u8], key, a: Slice[u32]) -> bool:
+	facets fuel
+	if text.len>4096 or not ct_bucket(a:, key:): return false
+	for i in 0..<text.len:
+		if text[i]==32: return true
 	return false

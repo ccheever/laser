@@ -1,0 +1,52 @@
+from "text.lsrk" import base_validate
+
+// Negative positions propagate refusal. A prefix is private until final success.
+fn web_styles_put(edit dst: Slice[u8], pos: i64, s: Slice[u8]) -> i64:
+	facets fuel
+	if pos<0: return pos
+	let at=as_u32(pos)
+	if s.len>dst.len-at: return -1
+	for i in 0..<s.len:
+		dst[at+i]=s[i]
+	return pos+as_i64(s.len)
+
+fn web_styles_byte(edit dst: Slice[u8], pos: i64, c: u8) -> i64:
+	if pos<0: return pos
+	if pos>=as_i64(dst.len): return -1
+	dst[as_u32(pos)]=c
+	return pos+1
+
+fn web_styles_equal(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn web_styles_escaped(edit dst: Slice[u8], pos: i64, context: u32, c: u8) -> i64:
+	facets fuel
+	if context==0:
+		if c==38: return web_styles_put(edit dst:, pos:, s: b"&amp;")
+		if c==60: return web_styles_put(edit dst:, pos:, s: b"&lt;")
+		if c==62: return web_styles_put(edit dst:, pos:, s: b"&gt;")
+		if c==34: return web_styles_put(edit dst:, pos:, s: b"&quot;")
+		if c==39: return web_styles_put(edit dst:, pos:, s: b"&#39;")
+	else:
+		if c==60: return web_styles_put(edit dst:, pos:, s: b"\\3c ")
+		if context==2 and (c==34 or c==92):
+			let next=web_styles_byte(edit dst:, pos:, c: 92)
+			return web_styles_byte(edit dst:, pos: next, c:)
+	return web_styles_byte(edit dst:, pos:, c:)
+
+fn web_styles_escape(css: Slice[u8], context: u32, edit dst: Slice[u8], pos: i64) -> i64:
+	facets fuel
+	var n=pos
+	if context==2: n=web_styles_byte(edit dst:, pos: n, c: 34)
+	for i in 0..<css.len:
+		n=web_styles_escaped(edit dst:, pos: n, context:, c: css[i])
+		if n<0: return n
+	if context==2: n=web_styles_byte(edit dst:, pos: n, c: 34)
+	return n
+
+@export_abi
+pub fn web_styles_html_css(css: Slice[u8], context: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if context>2: return -3
+	if base_validate(css)!=as_u64(css.len): return -2
+	return web_styles_escape(css:, context:, edit dst:, pos: 0)

@@ -80,8 +80,14 @@ fn xtc_storage_cancel(which: u32) -> bool:
 
 pub fn test_xtc_storage_private() -> bool:
 	facets no_gc, fuel
+	for i in 0..<11:
+		if not xtc_tree_case(stop: i): return false
+	for i in 0..<10:
+		if not xtc_winwrite_cancel(cut: i): return false
+	if not xtc_recheck_private() or not xtc_admit_private(): return false
 	if not xtc_marker_read_test(8388607) or not xtc_marker_read_test(8388608): return false
-	if not xtc_walk_errors() or not xtc_cache_walk_private(true) or not xtc_cache_walk_private(false): return false
+	if not xtc_win_absent(0) or not xtc_win_absent(4) or not xtc_win_absent(5): return false
+	if not xtc_win_private() or not xtc_walk_errors() or not xtc_cache_walk_private(true) or not xtc_cache_walk_private(false): return false
 	if not xtc_resolution_loans() or not xtc_resolve_private() or not xtc_entered_private() or not xtc_places_private(): return false
 	if not xtc_install_private() or not xtc_storage_edges() or not xtc_keep_private(): return false
 	if not xtc_storage_cancel(99) or not xtc_storage_cancel(7) or not xtc_storage_cancel(11): return false
@@ -499,3 +505,325 @@ fn xtc_walk_errors() -> bool:
 	if xtc_marker_read(action: 1,edit j: j.as_mut_slice(),reply: r.as_slice().take(4))!=0 or j[2]!=1: return false
 	j[0]=3
 	return xtc_marker_read(action: 1,edit j: j.as_mut_slice(),reply: r.as_slice().take(4))==0 and j[2]==2
+
+fn xtc_win_file_test(cancel: bool) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 14]=fixed_new()
+	var r: FixedArray[u64, 6]=fixed_new()
+	var action: u32=0
+	let ops=b"\x01\x04\x05\x06\x06"
+	for i in 0..<6:
+		let op=xtc_win_step(action:,kind: 2,held: false,path: b"C:\x5cbin/app.json",edit j: j.as_mut_slice(),reply: r.as_slice())
+		if op==0:
+			if j[7]!=0 or j[8]!=0: return false
+			if cancel: return i==5 and j[9]==0 and j[10]==0 and j[2]==99
+			return i==4 and j[9]==12 and j[10]==1 and j[2]==0
+		if i>=5 or op!=as_u32(ops[i]) or j[10]!=0: return false
+		if j[4]!=6 or j[5]!=7 or j[6]!=8: return false
+		if i==1 and j[3]!=11: return false
+		if i==2 and j[3]!=12: return false
+		if i==3 and j[3]!=11: return false
+		if i==4 and j[3]!=12: return false
+		r[0]=j[1]
+		r[1]=as_u64(i)+11
+		action=1
+		if cancel and i==3:
+			if xtc_win_step(action: 2,kind: 2,held: false,path: b"C:\x5cbin/app.json",edit j: j.as_mut_slice(),reply: r.as_slice())!=6: return false
+	return false
+
+fn xtc_win_cache_test(kind: u32) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 14]=fixed_new()
+	var r: FixedArray[u64, 6]=fixed_new()
+	var action: u32=0
+	for i in 0..<5:
+		let op=xtc_win_step(action:,kind:,held: false,path: b"cache",edit j: j.as_mut_slice(),reply: r.as_slice())
+		if op==0:
+			if j[10]!=1 or j[2]!=0: return false
+			if kind==4: return i==4 and j[9]==8
+			return i==3 and j[13]==8
+		if i==0 and op!=1: return false
+		if i==1 and kind==4 and op!=7: return false
+		if i==2 and kind==4 and op!=8: return false
+		if i==1 and kind==5 and (op!=9 or j[12]!=8388607): return false
+		if j[10]!=0: return false
+		r[0]=j[1]
+		r[1]=as_u64(i)+7
+		action=1
+	return false
+
+fn xtc_win_private() -> bool:
+	facets no_gc, fuel
+	if xtc_win_root_allowed(empty: true, absolute: false, rooted: false, prefix: false): return false
+	if xtc_win_root_allowed(empty: false, absolute: false, rooted: true, prefix: false): return false
+	if xtc_win_root_allowed(empty: false, absolute: false, rooted: false, prefix: true): return false
+	if not xtc_win_root_allowed(empty: false, absolute: true, rooted: true, prefix: true): return false
+	if not xtc_win_root_allowed(empty: false, absolute: false, rooted: false, prefix: false): return false
+	var j: FixedArray[u64, 14]=fixed_new()
+	if xtc_win_leaf(path: b"C:relative", edit j: j.as_mut_slice()): return false
+	if xtc_win_leaf(path: b"a/b/.", edit j: j.as_mut_slice()): return false
+	if xtc_win_leaf(path: b"a/b/", edit j: j.as_mut_slice()): return false
+	if not xtc_win_leaf(path: b"C:/x", edit j: j.as_mut_slice()) or j[4]!=3: return false
+	return xtc_win_file_test(false) and xtc_win_file_test(true) and xtc_win_cache_test(4) and xtc_win_cache_test(5)
+
+fn xtc_win_absent(kind: u32) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 14]=fixed_new()
+	var r: FixedArray[u64, 6]=fixed_new()
+	if xtc_win_step(action: 0,kind:,held: false,path: b"cache",edit j: j.as_mut_slice(),reply: r.as_slice())!=1: return false
+	if j[4]!=5: return false
+	r[1]=47
+	if xtc_win_step(action: 1,kind:,held: false,path: b"cache",edit j: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	r[0]=1
+	if xtc_win_step(action: 3,kind:,held: false,path: b"cache",edit j: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_win_step(action: 1,kind:,held: false,path: b"cache",edit j: j.as_mut_slice(),reply: r.as_slice().take(5))!=255: return false
+	r[2]=1
+	r[3]=1
+	r[4]=1
+	if xtc_win_step(action: 1,kind:,held: false,path: b"cache",edit j: j.as_mut_slice(),reply: r.as_slice())!=0: return false
+	if j[10]!=0: return false
+	if kind==0: return j[2]==4
+	if kind==5: return j[2]==7
+	return j[2]==0
+
+fn xtc_difference_trial(name, extra: Slice[u8], tag: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if expected.len>=128: return false
+	dst[expected.len]=217
+	let n=xtc_cache_difference(name:, extra:, tag:, edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return n==as_u64(expected.len) and dst[expected.len]==217 and base_compare(a: dst.as_slice().take(expected.len), b: expected)==0
+
+fn xtc_listed_reason(tag: u64, a, b, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if tag==0: return expected.len==0
+	let which=as_u32(tag>>32)
+	if which==5: return xtc_difference_trial(name: b"manifest.json", extra: b"", tag: 2, expected:)
+	if which==6: return xtc_difference_trial(name: b"manifest.json", extra: b"", tag: 4, expected:)
+	let p=as_u32(tag&0xffffffff)
+	if which==2: return xtc_difference_trial(name: b.tail(p+4).take(b.read_u32_le(p)), extra: b"", tag: which, expected:)
+	return xtc_difference_trial(name: a.tail(p+4).take(a.read_u32_le(p)), extra: b"", tag: which, expected:)
+
+fn xtc_admit_case(stop: u32) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 9]=fixed_new()
+	var r: FixedArray[u64, 6]=fixed_new()
+	let tape=b"\x01\x02\x03\x08\x04\x05\x06\x07\x08\x06\x07\x08\x00"
+	let sha=b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+	var action: u32=0
+	for i in 0..<tape.len:
+		var op: u32=0
+		if stop==15 and i==1:
+			op=xtc_admit_step(action:, hash: b"h", recorded: b"other", expected: sha, data: b"abc", edit j: j.as_mut_slice(), reply: r.as_slice())
+		else if stop==16 and i==4 or stop==17 and i==9:
+			op=xtc_admit_step(action:, hash: b"h", recorded: b"h", expected: sha, data: b"abd", edit j: j.as_mut_slice(), reply: r.as_slice())
+		else:
+			op=xtc_admit_step(action:, hash: b"h", recorded: b"h", expected: sha, data: b"abc", edit j: j.as_mut_slice(), reply: r.as_slice())
+		if i==stop and stop>0 and stop<=12: return op==0 and j[2]==1 and j[8]==0
+		if i==1 and stop>=13 and stop<=15: return op==0 and j[2]==0 and j[8]==0
+		if stop==16 and i==4 or stop==17 and i==9: return op==0 and j[2]==2 and j[8]==0
+		if i==2 and stop==18: return op==255 and j[1]==2 and j[0]==2
+		if i==7 and stop==19: return op==0 and j[2]==99 and j[8]==0
+		if i==6 and stop==20: return op==0 and j[2]==0 and j[8]==1
+		if op!=as_u32(tape[i]): return false
+		if op==0: return j[8]==1 and j[2]==0 and j[3]==2
+		if j[1]!=as_u64(i)+1 or j[0]!=as_u64(op): return false
+		if op==3 and j[4]!=536870912: return false
+		if op==7 and j[4]!=j[3]+27: return false
+		if op==8 and j[5]!=3: return false
+		if op==6 and j[3]!=as_u64(i-6)/3: return false
+		action=1
+		r[0]=j[1]
+		r[2]=1
+		r[3]=1
+		r[4]=2
+		r[5]=j[3]+27
+		if i+1==stop: r[1]=1
+		if stop==13: r[2]=0
+		if stop==14: r[3]=0
+		if stop==18 and i==1: r[0]=1
+		if stop==19 and i==6: action=2
+		if stop==20: r[4]=0
+	return false
+
+fn xtc_admit_private() -> bool:
+	facets no_gc, fuel
+	for i in 0..<21:
+		if not xtc_admit_case(stop: i): return false
+	var a: FixedArray[u64, 16]=fixed_new()
+	var b: FixedArray[u64, 16]=fixed_new()
+	if not xtc_cache_fast(held_hash: b"x", pinned_hash: b"x", held: a.as_slice(), pinned: b.as_slice()): return false
+	if xtc_cache_fast(held_hash: b"y", pinned_hash: b"x", held: a.as_slice(), pinned: b.as_slice()): return false
+	if xtc_cache_fast(held_hash: b"x", pinned_hash: b"x", held: a.as_slice().take(8), pinned: b.as_slice()): return false
+	if xtc_cache_fast(held_hash: b"x", pinned_hash: b"x", held: a.as_slice().take(15), pinned: b.as_slice().take(15)): return false
+	b[15]=1
+	if xtc_cache_fast(held_hash: b"x", pinned_hash: b"x", held: a.as_slice(), pinned: b.as_slice()): return false
+	b[1]=1
+	let name=b"\x01\x00\x00\x00a"
+	if xtc_cache_listed(present: true, mode: 0, is_unix: false, target: b"linux", held: name, pinned: name, actual: a.as_slice().take(2), wanted: b.as_slice().take(2))!=0: return false
+	return xtc_cache_listed(present: true, mode: 0, is_unix: false, target: b"x86_64-pc-windows-msvc", held: name, pinned: name, actual: a.as_slice().take(2), wanted: b.as_slice().take(2))==0x400000000
+
+fn xtc_tree_case(stop: u32) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64, 6]=fixed_new()
+	var r: FixedArray[u64, 2]=fixed_new()
+	let expect=b"\x01\x02\x02\x02\x03\x04\x05\x00"
+	var action: u32=0
+	for i in 0..<expect.len:
+		var count: u64=3
+		if stop==10 and i==4: count=4
+		let op=xtc_cache_tree(action:, count:, edit j: job.as_mut_slice(), reply: r.as_slice())
+		if i==stop and i>0: return op==0 and job[2]==1 and job[5]==0
+		if stop==8 and i==5: return op==0 and job[2]==99 and job[5]==0
+		if stop==9 and i==6 or stop==10 and i==4: return op==255 and job[5]==0 and job[1]==as_u64(i)
+		if op!=as_u32(expect[i]): return false
+		if op==0: return job[2]==0 and job[5]==1 and job[3]==3
+		if job[5]!=0 or job[1]!=as_u64(i)+1: return false
+		if op==2 and job[3]+1!=as_u64(i): return false
+		r[0]=job[1]
+		if stop==9 and i==5: r[0]=1
+		if i+1==stop: r[1]=1
+		action=1
+		if stop==8 and i==4: action=2
+	return false
+
+fn xtc_recheck_limits() -> bool:
+	facets no_gc, fuel
+	var diagnostic: FixedArray[u8, 128]=fixed_new()
+	let expected=b"retry with directories no other writer can move: one this command checked was replaced while it ran"
+	if xtc_resolve_reason(tag: 9, edit dst: diagnostic.as_mut_slice())!=as_u64(expected.len): return false
+	if not diagnostic.as_slice().eq_at(0,expected): return false
+	var stack: FixedArray[u8, 5]=fixed_new()
+	for missing in 0..<3:
+		var loan: FixedArray[u64, 12]=fixed_new()
+		var len: u32=5
+		var room: u32=6
+		var words: u32=2
+		if missing==0: len=4
+		if missing==1: room=5
+		if missing==2: words=1
+		if xtc_enter_prepare(edit j: loan.as_mut_slice(), edit stack: stack.as_mut_slice().take_mut(len), room:, words:, path: b"x")!=1: return false
+		if loan[8]!=6 or loan[9]!=5 or loan[10]!=2 or loan[4]!=0: return false
+	return true
+
+fn xtc_recheck_private() -> bool:
+	facets no_gc, fuel
+	if not xtc_recheck_limits(): return false
+	var seen: FixedArray[u64, 12]=fixed_new()
+	var j: FixedArray[u64, 5]=fixed_new()
+	var r: FixedArray[u64, 4]=fixed_new()
+	seen[3]=1
+	seen[4]=17
+	seen[5]=29
+	seen[9]=1
+	seen[10]=43
+	seen[11]=59
+	if xtc_recheck_step(action: 0, held: false, seen: seen.as_slice(), edit j: j.as_mut_slice(), reply: r.as_slice())!=1 or j[3]!=1: return false
+	if xtc_recheck_step(action: 1, held: false, seen: seen.as_slice(), edit j: j.as_mut_slice(), reply: r.as_slice())!=255: return false
+	r[0]=1
+	r[1]=1
+	r[2]=17
+	r[3]=29
+	if xtc_recheck_step(action: 1, held: false, seen: seen.as_slice(), edit j: j.as_mut_slice(), reply: r.as_slice())!=1 or j[3]!=3: return false
+	r[0]=2
+	r[2]=43
+	r[3]=29
+	if xtc_recheck_step(action: 1, held: false, seen: seen.as_slice(), edit j: j.as_mut_slice(), reply: r.as_slice())!=0 or j[2]!=9: return false
+	for mode in 0..<6:
+		var state: FixedArray[u64, 5]=fixed_new()
+		var offset: u32=3
+		if mode==1: offset=0
+		let row=seen.as_slice().tail(offset).take(3)
+		if xtc_recheck_step(action: 0, held: true, seen: row, edit j: state.as_mut_slice(), reply: r.as_slice())!=2: return false
+		r[0]=1
+		r[1]=1
+		r[2]=17
+		r[3]=29
+		if mode==2: r[1]=0
+		if mode==3: r[2]=18
+		if mode==4: r[3]=30
+		var act: u32=1
+		if mode==5: act=2
+		if xtc_recheck_step(action: act, held: true, seen: row, edit j: state.as_mut_slice(), reply: r.as_slice())!=0: return false
+		if mode==0 and state[2]!=0: return false
+		if mode==5 and state[2]!=99: return false
+		if mode>0 and mode<5 and state[2]!=9: return false
+	var empty: FixedArray[u64, 5]=fixed_new()
+	if xtc_recheck_step(action: 0, held: false, seen: seen.as_slice().take(3), edit j: empty.as_mut_slice(), reply: r.as_slice())!=0: return false
+	return empty[1]==0 and empty[2]==0 and empty[3]==1
+
+fn xtc_winwrite_trial(count: u64, inputs, tape: Slice[u8], status: u64) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 16]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	var at: u32=0
+	var next: u32=0
+	var start: u32=0
+	var len: u32=0
+	var size: u32=0
+	var index: u64=0
+	var action: u32=0
+	while true:
+		let name=inputs.tail(start).take(len)
+		let op=xtc_winwrite_step(action:, count:, name:, size: as_u64(size), edit j: j.as_mut_slice(), reply: r.as_slice())
+		if op==0: break
+		if op==255 or j[0]!=as_u64(op) or j[1]!=r[0]+1: return false
+		action=1
+		r[0]=j[1]
+		r[1]=0
+		r[2]=0
+		if op==2:
+			if next>=inputs.len or j[11]!=index: return false
+			len=as_u32(inputs[next])
+			size=as_u32(inputs[next+1])
+			start=next+2
+			next=start+len+size
+			index+=1
+			continue
+		if at>=tape.len: return false
+		let row=tape.tail(at)
+		if op!=as_u32(row[0]) or j[3]!=as_u64(row[1]): return false
+		r[1]=as_u64(row[2])
+		r[2]=as_u64(row[3])
+		let n=as_u32(row[4])
+		let arg=row.tail(5).take(n)
+		if op>=4 and op<=6:
+			if j[7]!=as_u64(n) or not name.eq_at(as_u32(j[6]),arg): return false
+		else if op==7:
+			if j[5]!=as_u64(n) or j[4]+j[5]!=as_u64(size): return false
+			if not inputs.eq_at(start+len+as_u32(j[4]),arg): return false
+		else if n!=0: return false
+		at+=5+n
+	return at==tape.len and j[2]==status and j[8]==0 and j[9]==0 and j[10]==0
+
+fn xtc_winwrite_cancel(cut: u32) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64, 16]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	var live: FixedArray[u8, 20]=fixed_new()
+	var action: u32=0
+	var canceled=false
+	for i in 0..<18:
+		let op=xtc_winwrite_step(action:, count: 1, name: b"a/b", size: 3, edit j: j.as_mut_slice(), reply: r.as_slice())
+		if op==0:
+			for n in 0..<20:
+				if live[n]!=0: return false
+			return canceled and j[2]==99
+		if op==255: return false
+		if i==cut:
+			action=2
+			canceled=true
+			continue
+		if canceled and op!=8: return false
+		action=1
+		r[0]=j[1]
+		r[2]=0
+		if op==8:
+			let id=as_u32(j[3])
+			if live[id]!=1: return false
+			live[id]=0
+		else if op==7: r[2]=j[5]
+		else if op!=2:
+			r[2]=as_u64(i)+1
+			live[i+1]=1
+	return false

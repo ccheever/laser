@@ -2,7 +2,7 @@ use std::{
     env, fs,
     path::{Path, PathBuf},
 };
-#[path = "src/sources.rs"]
+#[path = "src/build_sources.rs"]
 mod sources;
 
 fn main() {

@@ -20,3 +20,146 @@ Use the same environment as the parent check. The pricing workload will
 compare batches of identical declared prices and observed CPU and wall
 times. Record paired raw output and heap usage with a repeat of Rust as a
 noise control. Keep the Rust implementation in place.
+
+## Landed queries
+
+The first slice implements gate, hourly platform, price selection, the
+hard-over predicate, declaration filename extraction, control paths,
+game paths, literal bytes and read-only preparation. The input gate
+tags are absent, false, true in order. For platform, Linux is 0, macOS
+is 1 and absence is 0xffffffff. Price queries assume at least one price
+in a validated row. The option flag selects measured price first. A file
+result is the UTF-8 length after `loop/tables/units/` before `.toml`,
+or 0xffffffff for no match. The adapter borrows that range. The host
+still owns discovery, TOML and JSON, command construction, dependency
+selection, budget reports and failure text.
+
+The two timing data paths reachable under loop/tables/ are local string
+constants until replay publishes the common predicate. No timing data
+is generated from Rust. The other timing files are outside this prefix.
+
+## Reproduction
+
+Run `bash check.sh` from this directory. The control layer needs Python
+3.9+, the same pinned environment as the parent, Node 24, Git and
+offline Cargo. Builds and temporary indexed copies stay in scratch.
+Only stable Rust observations are frozen. Live replay includes the two
+test-generated temporary paths whose names change each run. Each
+fixture has a separate Cargo target. Read [evidence.json](evidence.json)
+for the commands. Only three named Rust cases and the contract are in
+the adapter claim. See [the study](research.md) for two failures of
+the wider unmodified suite. Reproduce that diagnostic separately with
+`bash check.sh stock`. It returns nonzero on any failed suite.
+
+Run `bash check.sh bench` to print the paired release timings and refresh
+oracle/bench.csv. The mutation comparison is `bash check.sh fault`.
+For the first three files run the following in order. Use price-fault for
+budget.lsrk and rank-fault for rank.lsrk in place of fault.
+
+```bash
+kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
+```
+
+Scaffolding outside the K port totals 975 Rust lines of capture and
+measurement, 242 lines of adapters and their local contracts, 21 lines
+of query contract, 958 Python lines, 453 JavaScript lines and 56 Bash
+lines. Shared projection code is included once in measurement.
+Generated ABI declarations and unmodified tests are excluded.
+
+## Active budget sweep
+
+lo_units_price_start borrows a table of five u64 words per unit. It
+contains an optional prepare byte span, check byte span, a measured flag,
+measured milliseconds and budget milliseconds. Missing prepare uses all
+ones. Other spans pack byte start and count as in the schedule interface.
+The UTF-8 loan need only last through initialization. Use the same price
+rows for all events. The caller lends 1 + 8n initialized state words for n
+units. A short loan reports the required size without changing any bytes.
+Retry initialization on a larger loan. The active sweep owns the state
+until the caller drops it.
+
+lo_units_price_event receives the position, original row index, entering
+flag and checked-arithmetic flag. It updates the chosen price of one
+command group. Status 1 requests a valid index or sufficient state,
+2 rejects an unmatched or backward close and 3 reports sum overflow.
+Each refusal preserves the prior state. On success word 0 gives the
+new total. At 1 + 6i the first three words per row i give the start
+when active, nesting depth and completed coverage. The remaining words
+and tree are private. The caller must pass the initialized state.
+The Rust overlay projects the active rows into the iterator shape that
+the existing report consumes. Rust still constructs path and copy events,
+emits errors, sums workspace prices and publishes the final distribution.
+
+Use `bash check.sh price-fault` for the sweep-specific mutation oracle.
+The second timed workload runs complete 512-event batches over 128
+rows and 32 distinct commands. Compare the same checksums after each
+batch. Include initialization, updates and release. Measure projection
+separately. Report requested allocation bytes and a Rust repeat.
+
+## Distribution
+
+lo_units_rank takes pairs of packed path spans and u64 prices. Lend
+n+2 words for n paths. A short loan returns 1 without writing. Checked
+overflow of the median numerator returns 2 with no result published.
+On success the first two words give the number of leaders and the f64
+median bits. The next words give up to five row indices in descending
+price order, with paths ascending on ties. The remaining state is
+scratch. The caller retains the original input and publishes the
+corresponding paths. Empty input gives no leaders and positive zero.
+
+## Package dependencies
+
+lo_units_closure borrows a validated graph. The input directory orders
+package names lexically, including dependency names absent from the
+package map. The two slices are offsets with a final sentinel and the
+concatenated dependency indices. An unresolved name has an empty
+adjacency list. Use 0xffffffff for an absent root. A missing sentinel
+returns zero. A short loan returns the required capacity unchanged.
+For n names the caller lends 2+2n u64 words. Read the result count,
+dependency edge visits, then that many ordered package slots. All
+other words are private. Release the workspace after copying results.
+
+Rust still interns names, builds adjacency lists from the existing
+catalog and retains the lazy OnceLock used by callers of closure.
+K owns the traversal, visited state, stack, count of examined edges
+and ordered result indices. A cycle can reach the original package.
+Use graph-fault in the mutation command for closure.lsrk.
+
+## Declared trigger paths
+
+The validator calls lo_units_trigger_step with operation 2, using the
+protocol in the [lead plan](../PLAN.md). Input is a stream of UTF-8
+paths prefixed by four-byte little-endian lengths. The caller retains
+the parallel unit IDs and original paths. Lend 18 words of state and a
+byte loan, initially empty. A shorter state returns 0xffffffff. State
+words 16 and 17 hold the input cursor and next path ordinal. Keep any
+grown storage alive and unchanged through the completion of the call.
+
+Start with action 0. Request 1 grows the output to the size in word 6.
+On request 6, run metadata following symlinks on the joined root and
+input range in words 7 and 8. Supply the six-word completion with
+sequence, result, errno, handle, generation and transferred bytes.
+Only a nonzero errno marks a failed metadata call. Echo sequence,
+handle and generation exactly. Action 1 delivers it. A stale completion
+or incomplete reply leaves the current request outstanding. Deliver
+its completion without reissuing the I/O. Use action 2 to cancel an
+active job. No live handles need releasing after metadata.
+
+Request zero ends the call. Status 1 and error 4 mean the published
+bytes contain little-endian u32 indices in declaration order. Errors
+1, 2 and 3 denote invalid operation, growth failure and malformed input.
+The host borrows each indexed name and path to call
+lo_units_trigger_message, which returns the byte count before writing
+to a sufficiently large loan. Invalid UTF-8 gives all ones. It produces
+the full Rust refusal line, without the newline between messages.
+
+For automatic mutation tests use the following from the group.
+The diagnostic sweep runs from the parent to include base 006.
+
+```bash
+kmutate triggers.lsrk --root . --run 'bash check.sh step' --max 500 --jobs 2 --timeout 40
+(cd .. && kmutate units/diagnostic.lsrk --root . --run 'bash units/check.sh message' --max 500 --jobs 2 --timeout 40)
+```
+
+escapes.lsrk is static table data. The check regenerates it from all
+1,112,064 Unicode scalar values with pinned rustc and compares each byte.

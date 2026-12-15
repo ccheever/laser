@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/collide/src/contact.rs,150,src,partial,3,contact.lsrk vendor/game/data/codec.lsrk,"K owns canonical row encoding, sort and validation. Rust Data still supplies schema migration, typed iteration and the saved field contract."
-game/collide/src/lib.rs,652,src,partial,3,lib.lsrk vendor/base/002/order.lsrk,"K plans full and incremental columns, deduplicates entity indices, handles seeds and selects writes. Rust retains World registration, marks, work counters and engine keys."
+game/collide/src/contact.rs,150,src,partial,3,contact.lsrk vendor/game/data/codec.lsrk,"K owns canonical row encoding, stable heap ordering and validation. Rust Data still supplies schema migration, typed iteration and the saved field contract."
+game/collide/src/lib.rs,652,src,partial,3,lib.lsrk vendor/base/006/order.lsrk,"K plans full and incremental columns, deduplicates entity indices, handles seeds and selects writes. Rust retains World registration, marks, work counters and engine keys."
 game/collide/src/near.rs,517,src,complete,3,near.lsrk pair.lsrk placed.lsrk types.lsrk,"K owns tagged core geometry, triangle dispatch, marker equality and debug bytes. The Rust adapter retains the constructor used by the unit test."
-game/collide/src/pair.rs,290,src,complete,3,pair.lsrk refusal.lsrk wide.lsrk,"K owns seed union, sweep, overlap, casts, outward bounds, validation and touch state. Rust translates the tagged results."
+game/collide/src/pair.rs,290,src,complete,3,pair.lsrk refusal.lsrk wide.lsrk,"K owns seed union, sweep, overlap, casts, bounds, validation and touch state. Rust maps the tagged result. Exact separating ties and output length refusals are replayed."
 game/collide/src/placed.rs,332,src,partial,3,placed.lsrk types.lsrk,"K owns placement, extent, bounds and all four display templates. Rust retains derived Shape metadata and Debug tokens."
 game/collide/src/refusal.rs,186,src,partial,3,refusal.lsrk oracle/adapter,K selects delivery codes and checks argument counts at runtime. K assembles 18 message templates. Rust formats individual values and constructs typed panic objects. co_payload and co_receipt have rung 2 replay only.
 game/collide/src/source.rs,450,src,partial,3,source.lsrk terrain.lsrk types.lsrk,"K requests cells and ordered corner samples, resolves ray hits, versions and audit failures. Rust owns open Source callbacks, typed hit insertion and Rc audit handles."
-game/collide/src/wide.rs,191,src,complete,3,wide.lsrk near.lsrk placed.lsrk,All W operations cross K. The three private Few uses specialize to an eight-cut array and streamed axes and edges.
+game/collide/src/wide.rs,191,src,complete,3,wide.lsrk near.lsrk placed.lsrk,"K owns wide arithmetic. The host supplies the four constant Rust zero-tie signs. The three private Few uses specialize to an eight-cut array and streamed axes and edges."
 game/collide/src/world.rs,629,src,partial,3,world.lsrk pair.lsrk,"K plans buffers and layer masks, expands boxes, filters candidates and sorts hit handles. Typed queries, batch traversal and host-owned result lists remain Rust."
 game/collide/tests/allocations.rs,230,test,replayed,3,world.lsrk pair.lsrk,Three warmed and seeded original runs
 game/collide/tests/collide/contacts.rs,59,test,replayed,3,contact.lsrk,"All original transitions, duplicate refusal and phase seed"

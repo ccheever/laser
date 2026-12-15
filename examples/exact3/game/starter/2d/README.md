@@ -31,9 +31,11 @@ Use a dedicated CARGO_TARGET_DIR. With none set the driver creates a temporary t
 
 Compare arithmetic NaNs by class. No test treats a computed NaN payload as a bit oracle. Finite output bits, signed zeros and serialized bytes must match exactly.
 
-st_tick returns 8 for a short destination. A malformed saved marker can overflow either the requested target or the distance to it. K checks those operations in i64 and returns 16 or 32 before any write. The Rust dispatcher restores the corresponding panic. Tests cover both signed extrema, exact and overflowing deltas, refusal precedence, glide and reach boundaries and the camera floor.
+st_tick returns 8 for a short destination. A malformed saved marker can overflow either the requested target or the distance to it. K checks those operations in i64 and returns 16 or 32 before any write; the adapter invokes the corresponding Rust arithmetic check in the compiled profile so checked builds panic identically and unchecked builds retry through `st_tick_release`, where K wraps each operation before clamping. Tests cover both signed extrema across debug, workspace release and unchecked release profiles, exact and overflowing deltas, refusal precedence, glide and reach boundaries and the camera floor.
 
-The Rust oracle has 203 lines and the Rust adapter has 261 lines including declarations and comments. The benchmark adds 22 Rust lines. The shell, Python and Node drivers use 385 lines. Handwritten K test helpers use 34 lines. All scaffolding, bindings, generated vectors and vendor files are excluded from coverage.
+The Rust oracle and auxiliary tests use 284 lines. The Rust adapter uses 278 lines. The benchmark adds 22 Rust lines. The shell, Python and Node drivers use 437 lines. Handwritten K test helpers use 46 lines. Scaffolding, bindings, generated vectors and vendor files are excluded from coverage.
+
+The Wasm build needs wasm-ld on PATH or in the active Rust toolchain’s gcc-ld directory. The full check also compares all three Cargo overflow profiles (`saved_markers`) and bypasses `st_tick` in a separate scratch test after the normal runs. A compilation error cannot satisfy that negative control. The failing test names are recorded in evidence.json under skip_k. See [the audit response](AUDIT-RESPONSE.md) for the new checks.
 
 ## Mutation audit
 

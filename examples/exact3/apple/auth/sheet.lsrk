@@ -1,0 +1,56 @@
+// The sheet allows duplicate unrelated fields, unlike OAuth configuration.
+// Decode one name and one value at a time in the same temporary storage.
+fn aa_fields(query,callback: Slice[u8], edit tmp: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	var found=false
+	while p<query.len:
+		let n=gr_find(s: query.tail(p),c: 38)
+		let pair=query.tail(p).take(n)
+		let sep=gr_find(s: pair,c: 61)
+		if n>tmp.len/2: return false
+		let key=oa_decode(s: pair.take(sep),edit dst: tmp)
+		if gr_eq(a: tmp.take(key),b: b"redirect_uri"):
+			if found or sep==n: return false
+			let size=oa_decode(s: pair.tail(sep+1),edit dst: tmp)
+			if not gr_eq(a: tmp.take(size),b: callback): return false
+			found=true
+		p+=n
+		if p<query.len: p+=1
+	return found
+
+@export_abi
+pub fn aa_workspace(callback,url: u64) -> u64:
+	// Accommodate percent escaping, IDNA mapping expansion and IPv6 text.
+	var n=callback
+	if url>n: n=url
+	if n>178956967: return 4294967295
+	return n*24+64
+
+@export_abi
+pub fn aa_sheet(callback,url: Slice[u8], null_dst: bool, edit clean: Slice[u8], edit host: Slice[u8], edit temp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not gr_utf8(callback) or not gr_utf8(url): return -2
+	let n=oa_url(s: callback,role: 3,edit tmp: temp)
+	if n==0: return -1
+	var start: u32=0
+	var end=url.len
+	while start<end and url[start]<=32:
+		start+=1
+	while start<end and url[end-1]<=32:
+		end-=1
+	let size=gr_url_copy(s: url.take(end).tail(start),edit dst: clean)
+	if size==gr_NONE: return -4
+	let text=clean.take(size)
+	let page=text.take(gr_find(s: text,c: 35))
+	let scheme=page.take(gr_find(s: page,c: 58))
+	if not gr_ci(a: scheme,b: b"http") and not gr_ci(a: scheme,b: b"https"): return -2
+	var o=gr_Origin(scheme: 0,port: 0,n: 0)
+	let status=gr_origin(s: page,grant: false,wild: false,edit dst: host,edit scratch: temp,edit o:)
+	if status!=0 and status!=5: return -2
+	let q=gr_find(s: page,c: 63)
+	if q==page.len or not aa_fields(query: page.tail(q+1),callback:,edit tmp: temp): return -3
+	if null_dst or n>dst.len: return -4
+	for i in 0..<n:
+		dst[i]=gr_lower(callback[i])
+	return as_i64(n)

@@ -123,11 +123,6 @@ def prepare(rows,schema,work):
         binary.extend(struct.pack('<I',len(b))+mask.to_bytes(16,'little')+bytes([mode,lent,len(key)])+key+b)
         tag,words=expected(schema,b,error)
         outputs.append(f'{tag} {words}')
-        if len(b)>1000000:
-            # Pilot has a per-test step ceiling. Native runs this full
-            # 1.6 MB, 20,000-component graph including the damaged arm.
-            assert len(b)==1620256 and words[:3]==[47,15,1]
-            continue
         if 91<=i<1917:
             continue
         low,high=mask&((1<<64)-1),mask>>64
