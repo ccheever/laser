@@ -633,3 +633,21 @@ fn test_jv_short_writer() -> bool:
 	if jv_bad_field(spec:, c: cols[0], row: 0, edit why: label): return false
 	if not jv_patch(edit buf: output, at: 0, x: 258, width: 2): return false
 	return output[0]==2 and output[1]==1
+
+// A view published once must serve repeated queries from the same loan.
+// "a🍂" maps UTF-16 boundaries to 0, 1, split surrogate, 5.
+@export_abi
+fn test_jv_loan() -> bool:
+	let spec=b"\x01&\xd6\x12\xedm\xe6\x1fp\x05\x00\x04\x00\x00\x00text"
+	let s=b"IBSL\x01\x00\x00\x00&\xd6\x12\xedm\xe6\x1fp\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x08\x00\x00\x00\x02\x00\x00\x00@\x00\x00\x00X\x00\x00\x00\x60\x00\x00\x00\x05\x00\x00\x00\x03\x00\x00\x00h\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00a\xf0\x9f\x8d\x82\x00\x00\x00"
+	var table: FixedArray[u32, 4]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	if jv_open_loan(spec:, s:, edit table: table.as_mut_slice(), edit dst: buf.as_mut_slice())!=26: return false
+	if buf[0]!=0 or buf[22]!=4 or table[0]!=0 or table[1]!=1 or table[2]!=JV_END or table[3]!=5: return false
+	if jv_read_loan(op: 8, row: 0, col: 0, spec:, s:, table: table.as_slice(), edit dst: buf.as_mut_slice())!=18: return false
+	if buf[0]!=0 or buf[10]!=97 or buf[14]!=4: return false
+	if jv_read_loan(op: 9, row: 0, col: 0, spec:, s:, table: table.as_slice(), edit dst: buf.as_mut_slice())!=15: return false
+	if buf[0]!=0 or buf[11]!=240 or buf[14]!=130: return false
+	if jv_read_loan(op: 8, row: 1, col: 0, spec:, s:, table: table.as_slice(), edit dst: buf.as_mut_slice())!=34: return false
+	if jv_open_loan(spec:, s: s.take(63), edit table: table.as_mut_slice(), edit dst: buf.as_mut_slice())!=27: return false
+	return buf[0]==1
