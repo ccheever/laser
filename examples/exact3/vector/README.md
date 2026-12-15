@@ -12,8 +12,8 @@ refer to the defining row. Rust under oracle is test scaffolding only.
 
 The host supplies plan tables and raw expression bytes. K must classify
 bindings and build ordered records and diagnostics before publishing bytes.
-Row sites become relative before deduplication. The serde Serialize surface
-maps to a K record visitor, with UTF-8 and variant tags owned by the encoder.
+Row sites become relative before deduplication. The typed wire encoder owns UTF-8 and variant tags.
+The independent serde Serialize surface still uses the Rust derives.
 
 
 ### src/lib.rs
@@ -117,7 +117,7 @@ UTF-8 error in place of bytes. vector_encode_error renders a wire refusal
 from its code and high-word count. vector_geometry_segments accepts a
 kind followed by a geometry payload. It emits a count and tagged segments.
 vector_estimate_path_length and vector_check_dash_budget handle the runtime
-budget. Serde and the plan traversal are still Rust.
+budget. Serde and recursive region traversal still run in Rust.
 
 The adapter replaces the catalogue function and the record implementation
 in a scratch checkout. Generated bindings live in a separate rlib. The
@@ -128,8 +128,19 @@ The script runs exact-vector and exact-sdui-host with unchanged tests.
 The integrated lower.rs overlay forwards view_box and dashes to
 vector_lengths (u32 f32 payloads with status 255 for invalid), length
 to vector_length or vector_numeric_length and aspect to vector_aspect.
-The latter returns alignment 0–9 with bit 4 for slice. Plan evaluation,
-binding and row resolution, paint cascade and plan diagnostics remain Rust.
+The latter returns alignment 0–9 with bit 4 for slice.
+
+The adapter projects each live plan node to three u32 words for
+vector_plan_index. Parent is a site or 0xffffffff, then order and node
+type. K returns the SVG root sites, offsets and children, sorted within
+each sibling range by order and then site. It uses one temporary site
+per node. The caller discards all scratch on 0xffffffff. vector_constant
+reads one literal instruction and Return. Tags 0 through 3 mean bound,
+number bits, boolean and borrowed string ID. vector_dynamic_row uses
+three zeroed words per site, per SVG root. The low 16 bits give the
+row and the high bits select reuse, publish, first overflow or repeated
+overflow. Rust still traverses regions, resolves bindings and inherited
+paint, invokes arbitrary path rewrites and collects plan diagnostics.
 
 The shape and transform adapters also run on the Rust callers' actual
 inputs. vector_transform returns invalid (0), identity (1), or a matrix
@@ -146,8 +157,8 @@ a path leaves the count of the accepted prefix available.
 
 ## Scaffolding and remaining work
 
-The oracle directory has 1,404 lines directly in its files and 454 more
-in adapter/, counted with wc -l. The adapter also uses the tape conversion
+The oracle directory has 1,671 text lines directly in its files and 521 more
+in adapter/, counted with wc -l excluding the compressed vectors. The adapter also uses the tape conversion
 and status constants from the harness. Generated bindings, scratch copies,
 and generated test functions are outside these counts. None contributes
 to port coverage. The K tests for runtime bounds predate the change to
@@ -155,3 +166,23 @@ harvested replay. The corpus includes graph isolation and retirement
 checks, synthesized wire failures and stock lowerer inputs. The original
 argument and folding suites still need a plan producer and engine.
 The host oracle and the full lowering suite are not marked replayed.
+
+
+## Reproducing the comparison
+
+The full check harvests the pinned Rust outputs and compares them byte
+for byte with the decompressed oracle/vectors.tsv.gz before replay.
+The join rejects duplicate declarations. The test and library Wasm
+links reserve a 1 MiB stack. Run `./check.sh build` for library builds
+without the reference checkout.
+
+For each line of oracle/kmutate.tsv, run the following from this
+directory with FILE and FAMILIES set to its first two fields. The
+runner unpacks the committed vectors, joins the local copy, selects
+the Swift family and checks its private bounds cases and replays.
+The table records the sampler separately from the 42 named faults
+in evidence.json. The runtime_bounds module itself contains tests.
+
+```sh
+kmutate "$FILE" --root . --run "python3 oracle/mutate.py $FAMILIES"
+```
