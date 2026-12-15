@@ -110,3 +110,41 @@ compression and initialization through the K adaptation in
 come from ../data/crypto/sha512.lsrk at the same merge, specialized
 to one contiguous message and 64 output bytes. Both use fixed local
 arrays and explicit wrapping adds. No allocation or Rust runtime path.
+
+## Final module evidence
+
+[observed] On af0e038d the full [check](check.sh) rebuilt in fresh scratch
+directories and recorded [evidence](evidence.json). Each replay case is
+a group of Rust answers. Counts include the direct regressions retained
+from before the rules changed. The consumer test calls all 30 exports
+through real sibling imports. JSON also passed its direct regression with
+imports before the standalone build joined the sources.
+
+| Module | Rust vectors | Total three-arm | Mutants rejected | Wasm tests | Lean approved | Residual |
+|---|---:|---:|---:|---:|---:|---:|
+| Text | 9 | 11 | 7 | 11 | 183 | 30 |
+| Vector | 3 | 4 | 6 | blocked | 221 | 14 |
+| Number | 11 | 12 | 5 | 12 | 343 | 138 |
+| Order | 3 | 6 | 5 | 6 | 152 | 54 |
+| Table | 2 | 3 | 4 | 3 | 40 | 15 |
+| Codec | 5 | 6 | 5 | 6 | 132 | 41 |
+| JSON | 10 | 11 | 5 | 11 | 403 | 290 |
+| Digest | 8 | 9 | 4 | 9 | 169 | 15 |
+| Total | 51 | 62 | 41 | 58 | 1,643 | 597 |
+
+[observed] Each target has the same Lean totals. These are sums over
+verification units including tests and repeated dependencies. Residual
+checks stay in place. Wasm verification succeeded for vector before
+Clang failed with `use of undeclared identifier 'LaserArena'`. The
+Wasm runtime excludes the type. No heap-backed vector can execute
+there under the current pin. The lane root BLOCKERS.md has the entire
+diagnostic and reproducer. The signed-slice and C-keyword failures
+have working K alternatives documented above. Explicit-target builds
+still need a standalone file.
+
+[inferred] Keep Rust in place. Further work on a portable allocator,
+C emission and target selection belongs to the compiler team. The library
+can retain the existing language. No new language change or independent
+review is claimed. Recheck the tables against the chosen Rust toolchain
+when changing pins. These samples leave platform costs, actual allocation
+failure, extreme slice sizes and all-input JSON equivalence open.
