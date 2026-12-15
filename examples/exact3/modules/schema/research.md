@@ -606,3 +606,56 @@ The largest explicit replay arrays total 229,668 bytes in a deep directory
 case. The Wasm stack reservation is 1 MiB. The check emits fresh fixtures,
 measurements and evidence outside the source tree. Host-specific directory
 orders are replayed alongside the committed records when they differ.
+
+## Compiler Update 3 and integration
+
+The previous archive of 0939623df passed its native replay and standalone
+build. Its full check was interrupted during mutation testing and supplied
+no final evidence. Merge fac59aede incorporates 9a723f226. The conflict
+in oracle/vectors.rs was resolved by retaining the integration branch's
+include and moving the local toml_cases body to oracle/vectors_toml.inc.
+Expanding the include reproduces the 7d30bf823 Rust source byte for byte.
+The two files have 1,168 and 332 lines. The runner copies both into the
+scratch workspace. All 1,786 fresh rows match the pre-merge JSONL exactly.
+The 198 named changes and 11 boundary tests were also unchanged.
+
+The release check now passes a single -zstack-size=1048576 argument to
+the Wasm linker. The companion Plan source is refreshed from the merge.
+The base dependencies match the immutable 005 snapshot, including the
+TOML reader. The working copy of base/toml has since evolved separately.
+The Plan Arena export in repro/plan_arena.lsrk still fails on Wasm with
+`unknown type name 'LaserArena'`. The K projection over borrowed slices
+remains in use. The compiler change requires no f32 adjustment here.
+
+The standalone check on 2f0700f0 passed with RUST_TREE, EXACT3_BASE,
+EXACT3_PIN and RUSTUP_TOOLCHAIN unset. The full and standalone checks
+joined identical K. For each of native64 and wasm32 the library gained
+36 Lean approvals from the previous standalone run on the same source.
+There were 5,924 approved and 2,810 residual sites per target.
+
+### Final archive results on macOS arm64
+
+Both ./check.sh and ./check.sh bench completed in a git archive of
+169ec389c. The list of paths and SHA-256 hashes for all 110 files in
+the archived crate was identical before and after. This host produced
+no extra directory-order rows. The archived comparison and benchmark
+artifacts were copied into the checkout only after both commands exited
+successfully. Linux x86-64 was not exercised here.
+
+* Optimized native, ASan/UBSan, Pilot and Wasm each passed 1,786 Rust
+  comparisons and 11 boundary tests. All 198 named faults failed tests.
+  The one-candidate sample with seed 1 rejected 51 faults across 52
+  implementation files. unicode.lsrk had no candidates. Neither a
+  timeout nor a compiler error counted as a rejection.
+* The linked native replay made 1,786 calls across all 74 exports.
+  The separate trace entered all 433 schema functions, including the new
+  TOML walk. All 1,112,064 valid Unicode scalars and 18 surface results
+  matched. The Rust suites passed 34 schema tests and six dependent
+  receipts tests through the K adapter.
+* Seven alternating pairs after warmup measured 500,000 Pascal slugs.
+  Median elapsed times were 33,494,792 ns in Rust and 16,650,917 ns in K.
+  Both median peak process RSS measurements were 2,179,072 bytes. This
+  workload measures one naming function. It gives no timing estimate for
+  the rest of the crate.
+* The 14 unique rows cover 5,457 source lines and 1,519 replayed test
+  lines at rung 3, measured with wc -l. The independent audit owns rung 4.
