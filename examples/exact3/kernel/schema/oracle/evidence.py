@@ -47,7 +47,8 @@ def collect():
     counts=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',integrated)
     assert len(counts)==2 and counts[0][0]=='12' and int(counts[1][0])>0
     result['rungs'][3]=dict(commands=['python3 oracle/adapter/run.py'],counts={key:dict(passed=int(x),ignored=int(y)) for key,(x,y) in zip(['exact-schema','exact-scene-images'],counts)})
-    assert result['compiler']==(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip(), 'compiler pin changed during run'\n    result['passed']=True
+    assert result['compiler']==(Path(os.environ['KPORT'])/'compiler-pin').read_text().strip(), 'compiler pin changed during run'
+    result['passed']=True
 try:
     collect()
 finally:
