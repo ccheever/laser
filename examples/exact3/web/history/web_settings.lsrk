@@ -1,0 +1,110 @@
+// Settings rows: name span, legacy count, then key, path count and path
+// spans. The lookup checks the entire table before a writer borrows it.
+fn web_history_setting(m: Slice[u32], data: Slice[u8], name: u32) -> i64:
+	facets no_gc, fuel
+	var p=m[5]
+	var found=m.len
+	while p<m.len:
+		if m.len-p<3: return -3
+		if not web_history_span(m:, at: p, data:): return -2
+		if web_history_order(m:, data:, a: name, b: p)==0: found=p
+		let count=m[p+2]
+		p+=3
+		for j in 0..<count:
+			if m.len-p<3 or m[p+2]>(m.len-p-3)/2: return -3
+			p+=3+2*m[p+2]
+	return as_i64(found)
+
+fn web_history_key(m: Slice[u32], data: Slice[u8], name: u32, stable: bool, edit dst: Slice[u8], pos: i64) -> i64:
+	facets no_gc, fuel
+	var buf: Arena[u8]=arena_new(0)
+	if stable:
+		if not web_history_store(edit buf:, s: b"exact:settings:"): return -1
+		let ns=data.tail(m[2])
+		if not web_history_store(edit buf:, s: ns.take(m[3])): return -1
+		if not buf.push(58): return -1
+		var digits: FixedArray[u8,10]=fixed_new()
+		let n=web_history_number(edit dst: digits.as_mut_slice(), pos: 0, x: m[4])
+		let view=digits.as_slice()
+		if not web_history_store(edit buf:, s: view.take(as_u32(n))): return -1
+	else:
+		if not web_history_store(edit buf:, s: b"exact:persist:v1:"): return -1
+		let digest=data.tail(m[0])
+		if not web_history_store(edit buf:, s: digest.take(m[1])): return -1
+	if not buf.push(58): return -1
+	let text=data.tail(m[name])
+	if not web_history_store(edit buf:, s: text.take(m[name+1])): return -1
+	return web_history_quote(edit dst:, pos:, s: buf.as_slice(), inline_js: true)
+
+fn web_history_imports(m: Slice[u32], at: u32, data: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
+	facets no_gc, fuel
+	var p=at+3
+	var n=pos
+	for i in 0..<m[at+2]:
+		if i!=0: n=web_history_add(edit dst:, pos: n, s: b",")
+		n=web_history_add(edit dst:, pos: n, s: b"[")
+		n=web_history_text(m:, at: p, data:, edit dst:, pos: n, mode: 2)
+		n=web_history_add(edit dst:, pos: n, s: b",[")
+		let count=m[p+2]
+		p+=3
+		for j in 0..<count:
+			if j!=0: n=web_history_add(edit dst:, pos: n, s: b",")
+			n=web_history_text(m:, at: p, data:, edit dst:, pos: n, mode: 2)
+			p+=2
+		n=web_history_add(edit dst:, pos: n, s: b"]]")
+	return n
+
+fn web_settings_emit(legacy: bool, edit dst: Slice[u8], pos: i64) -> i64:
+	facets no_gc, fuel
+	var script: Arena[u8]=arena_new(0)
+	if not web_history_store(edit buf: script, s: b"];\nconst persistedValues = new Map();\nfunction fitsSetting(text) {\n  return text.length <= 16384 && new TextEncoder().encode(text).length <= 16384;\n}\nfunction persistHydrate(index, initial) {\n  const row = PERSIST_SLOTS.find(r => r[0] === index);\n  if (!row) return initial;\n  const [, key, decode, imports] = row;\n  const stable = key.startsWith('exact:settings:');\n  let value = initial;\n  try {\n    const storage = globalThis.localStorage;\n    function decoded(raw, path, legacy = false) {\n      if (raw === null || (stable && !legacy && !fitsSetting(raw))) return undefined;\n      try {\n        let item = JSON.parse(raw);\n        "): return -1
+	if legacy:
+		if not web_history_store(edit buf: script, s: b"for (const field of path) {\n          if (item === null || typeof item !== 'object' || !Object.hasOwn(item, field)) return undefined;\n          item = item[field];\n        }"): return -1
+	if not web_history_store(edit buf: script, s: b"\n        const result = decode(item);\n        if (result === undefined) return undefined;\n        "): return -1
+	if legacy:
+		if not web_history_store(edit buf: script, s: b"if (legacy && !fitsSetting(JSON.stringify(result))) return undefined;"): return -1
+	if not web_history_store(edit buf: script, s: b"\n        return result;\n      } catch { return undefined; }\n    }\n    const current = storage.getItem(key);\n    if (current !== null) {\n      const choice = decoded(current, []);\n      if (choice !== undefined) value = choice;\n    } else if (stable) {\n      let imported = decoded(storage.getItem(key + ':import'), []);\n      "): return -1
+	if legacy:
+		if not web_history_store(edit buf: script, s: b"if (imported === undefined) {\n        for (const [source, path] of imports) {\n          const candidate = decoded(storage.getItem(source), path, true);\n          if (candidate === undefined) continue;\n          imported = candidate;\n          // A choice made concurrently by another page always owns the primary key.\n          try { storage.setItem(key + ':import', JSON.stringify(candidate)); } catch {}\n          break;\n        }\n      }"): return -1
+	if not web_history_store(edit buf: script, s: b"\n      if (imported !== undefined) value = imported;\n    }\n  } catch {}\n  persistedValues.set(index, JSON.stringify(value));\n  return value;\n}\nfunction persistSave() {\n  const values = read();\n  for (const [index, key] of PERSIST_SLOTS) {\n    try {\n      const json = JSON.stringify(values[index]);\n      if (json === undefined) continue;\n      if (key.startsWith('exact:settings:')) {\n        if (!fitsSetting(json) || persistedValues.get(index) === json) continue;\n      } else if (json.length > 65536) continue;\n      globalThis.localStorage.setItem(key, json);\n      persistedValues.set(index, json);\n    } catch {}\n  }\n}\n"): return -1
+	return web_history_add(edit dst:, pos:, s: script.as_slice())
+
+// After typed manifest decoding, validate the namespace and every source in
+// sorted slot order. A nonempty result is the original domain diagnostic.
+@export_abi
+pub fn web_settings_read(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if m.len<3 or m[2]>(m.len-3)/3: return -3
+	if not web_history_span(m:, at: 0, data:): return -2
+	let ns=data.tail(m[0])
+	var valid=m[1]!=0
+	for i in 0..<m[1]:
+		let x=ns[i]
+		if (x>=65 and x<=90) or (x>=97 and x<=122) or (x>=48 and x<=57) or x==46 or x==95 or x==45: continue
+		valid=false
+	if not valid: return web_history_add(edit dst:, pos: 0, s: b"web_settings.namespace needs letters, digits, dots, hyphens or underscores")
+	var at=3+m[2]*3
+	if at==m.len: return web_history_add(edit dst:, pos: 0, s: b"web_settings.slots needs at least one root persisted state")
+	while at<m.len:
+		if m.len-at<3 or m[at+2]>(m.len-at-3)/2: return -3
+		if not web_history_span(m:, at:, data:): return -2
+		var found=false
+		for i in 0..<m[2]:
+			let slot=3+i*3
+			if m[slot]!=1: continue
+			if not web_history_span(m:, at: slot+1, data:): return -2
+			if web_history_order(m:, data:, a: slot+1, b: at)==0: found=true
+		var bad=false
+		for j in 0..<m[at+2]:
+			let k=at+3+j*2
+			if not web_history_span(m:, at: k, data:): return -2
+			let key=data.tail(m[k])
+			if m[k+1]==0 or (m[k+1]>=15 and key.eq_at(0,b"exact:settings:")): bad=true
+		if not found or bad:
+			let n=web_history_add(edit dst:, pos: 0, s: b"web_settings.slots.")
+			let label=data.tail(m[at])
+			let p=web_history_add(edit dst:, pos: n, s: label.take(m[at+1]))
+			if not found: return web_history_add(edit dst:, pos: p, s: b" must name a root state declared persist")
+			return web_history_add(edit dst:, pos: p, s: b".from needs a named legacy key outside the stable settings namespace")
+		at+=3+2*m[at+2]
+	return 0

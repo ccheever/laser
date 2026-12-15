@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+android/hybrid/src/gestures.rs,1148,src,untouched,0,,Pending group check.
+android/hybrid/src/layout_motion.rs,154,src,untouched,0,,Pending group check.
+android/hybrid/tests/defect_quiet_scroll_wake.rs,851,test,untouched,0,,Pending group check.

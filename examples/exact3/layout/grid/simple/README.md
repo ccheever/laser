@@ -16,9 +16,16 @@ transfers the root and publishes its observation serial.
 | Measurement and final layout | gd_simple_probe, gd_simple_final | K selects reuse, previous, cache or solve. The API keeps typed spaces, fragments and leaf memos. |
 | Publication | gd_simple_place_child, gd_simple_finish | K reduces proof, baselines, scroll span and observations. Each successful transfer consumes a hold. |
 
-The first standalone replay checks admission and the sparse cursor.
-It calls the four unmodified repair cases in a disposable Rust copy.
-Those cases reached the admission gate 16 times. The supplemental
-transaction and sparse fixtures supply the placement rows. Together
-they give 264 distinct comparisons and six fixed mutations. The root
-frame still runs the pinned cold solver.
+Each invocation lends K 160 signed words for its continuation and 65
+for a reply. The cursor advances only on the expected operation. K
+selects each measured or reused child, the observation serial, relative
+offset, row contribution and final proof. The adapter holds typed API
+values and releases the current fragment if an operation fails.
+
+The four original repair cases reach admission 16 times. Extra sparse,
+automatic and fractional tracks exercise the remaining decisions. The
+native comparison checks the Rust decision and remaining budget on
+154 calls and compares 110 published tree snapshots. Of those calls
+92 return answers. The regression replay records 18 representative
+request sequences after checking the results against Rust. Its 272
+distinct Rust input rows and the sequences run on three builds and Wasm.

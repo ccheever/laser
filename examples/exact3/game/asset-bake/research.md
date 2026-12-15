@@ -208,3 +208,30 @@ A stock comparison reproduced the scene-text timeout. The stock
 limits target passed 16 tests and failed one. The latest coordination
 merge includes compiler 9d7587d8. Counts in evidence.json from earlier
 pins describe historical stages only. Verification is in progress.
+
+### From sheets to model imports
+
+The stock sprite fixture drives the Aseprite parser and boundary
+calculations. The time and motion probes extract private Rust code
+verbatim from the pin. Metadata and time values use a flat buffer so
+the reader and all K consumers see the same offsets. Scratch ABI glue
+still projects records. The tree traversal uses an explicit stack and
+stores both local and world matrices. Motion curves, palette assembly
+and the enclosing bake transaction still execute Rust.
+
+A mutation removed model-clips from the publication stream. The first
+fixture set lacked clips. The added case carries a genuine clip. The
+sheet probes now observe the speculative storage request as well as
+the resulting pixels. The previous comparison missed a mutation that
+requested allocation even with RefusedAfterHeld disabled.
+
+### Geometry and animation
+
+The rigid importer now consumes descriptor rows and world matrices,
+grouping into direct output ranges. The asset lane's unchanged model
+writer produces and validates the record. The 34 geometry vectors
+include hostile GLBs, winding, normalized colours and relative UV
+pictures. The sampler harness extracts the stock curve loop. Its 45
+cases compare per-key bits, errors and tangent scaling. The K adapter
+still receives typed loans and the animation caller assembles clips
+in Rust. These are focused results pending whole-suite verification.

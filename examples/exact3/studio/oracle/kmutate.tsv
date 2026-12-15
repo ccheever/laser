@@ -1,64 +1,176 @@
 file	line	class	was	became	result	seconds	source
-select.lsrk	4	1	selected	false	refused	11	if selected: return 0
-select.lsrk	4	1	selected	true	refused	13	if selected: return 0
-select.lsrk	4	3	0	1	refused	12	if selected: return 0
-select.lsrk	5	1	live>=limit	true	refused	11	if live>=limit: return 1
-select.lsrk	5	1	live>=limit	false	refused	11	if live>=limit: return 1
-select.lsrk	5	1	>=	>	refused	12	if live>=limit: return 1
-select.lsrk	5	3	1	0	refused	12	if live>=limit: return 1
-select.lsrk	5	3	1	2	refused	9	if live>=limit: return 1
-select.lsrk	6	3	2	1	refused	10	return 2
-select.lsrk	6	3	2	3	refused	9	return 2
-board.lsrk	55	1	not	(removed)	refused	12	if not r.valid or b.len<SB_HEAD: return false
-board.lsrk	94	1	index==b[SB_LEN]	false	refused	10	if index==b[SB_LEN]: return studio_request(edit b:, pc: 0)
-board.lsrk	94	1	index==b[SB_LEN]	true	refused	10	if index==b[SB_LEN]: return studio_request(edit b:, pc: 0)
-board.lsrk	113	1	refresh	false	refused	15	if refresh:
-board.lsrk	143	1	b[SB_FAULT]==1	false	SURVIVED	12	if b[SB_FAULT]==1:
-board.lsrk	143	1	==	!=	refused	12	if b[SB_FAULT]==1:
-board.lsrk	146	1	pc==0 or pc==11 or pc==12	true	refused	13	if pc==0 or pc==11 or pc==12:
-board.lsrk	162	1	b[SB_OP]==3	true	refused	12	if b[SB_OP]==3:
-board.lsrk	162	1	==	!=	refused	12	if b[SB_OP]==3:
-board.lsrk	180	1	or	and	refused	11	if pc==16 or pc==17:
-board.lsrk	181	1	x==0	false	refused	10	if x==0: return studio_request(edit b:, pc: 105)
-board.lsrk	193	1	!=	==	refused	11	if pc!=17 and b[SB_OP]==4 and (pc!=19 or x==0):
-schedule.lsrk	21	1	and	or	refused	11	if b[p+SB_OPEN]!=0 and (b[SB_FAULT]!=3 or (b[SB_FIRST]==0 and b[SB_COUNT]==0)):
-schedule.lsrk	36	1	==	!=	refused	9	if pc==24 or pc==25:
-schedule.lsrk	59	1	b[SB_FAULT]==2 and b[at+SB_HAS]!=0	false	refused	12	if b[SB_FAULT]==2 and b[at+SB_HAS]!=0:
-schedule.lsrk	89	1	shutdown and (pc==0 or pc==37)	false	refused	13	if shutdown and (pc==0 or pc==37):
-schedule.lsrk	89	1	shutdown and (pc==0 or pc==37)	true	refused	10	if shutdown and (pc==0 or pc==37):
-schedule.lsrk	98	1	==	!=	refused	16	if pc==39: return studio_request(edit b:, pc: 3)
-schedule.lsrk	99	1	==	!=	refused	13	if pc==0:
-schedule.lsrk	102	1	==	!=	refused	14	if pc==35 or pc==36 or pc==41: return studio_request(edit b:, pc: 42)
-schedule.lsrk	103	1	==	!=	refused	11	if pc==42:
-schedule.lsrk	116	1	!=	==	refused	10	if b[SB_BUSY]>=b[SB_BOUND] and b[SB_FAULT]!=4: break
-schedule.lsrk	149	1	op==7	false	refused	11	if op==7: return studio_show(edit b:, index: 0)
-schedule.lsrk	149	1	op==7	true	refused	9	if op==7: return studio_show(edit b:, index: 0)
-worker.lsrk	29	1	s[SW_MODE]==1 and reason!=0	true	refused	11	if s[SW_MODE]==1 and reason!=0: return studio_issue(edit s:, pc: 26)
-worker.lsrk	57	1	==	!=	refused	12	if s[SW_WORK]==s[SW_PENDING]: return studio_settle(edit s:)
-worker.lsrk	72	1	pc==10	false	refused	14	if pc==10:
-worker.lsrk	77	1	pc==26	false	refused	10	if pc==26: return studio_issue(edit s:, pc: 1)
-worker.lsrk	79	1	pc==16	false	refused	11	if pc==16:
-worker.lsrk	82	1	==	!=	refused	12	if x==1: return studio_issue(edit s:, pc: 18)
-worker.lsrk	86	1	==	!=	refused	10	if x==0: return studio_issue(edit s:, pc: 23)
-worker.lsrk	92	1	x==8	true	refused	14	if x==8: return studio_end(edit s:, reason: 8)
-worker.lsrk	95	1	pc==12	false	refused	10	if pc==12:
-worker.lsrk	103	1	x!=3	false	refused	9	if x!=3: return studio_end(edit s:, reason: 12)
-worker.lsrk	106	1	and	or	refused	11	if pc==23 and x!=4: return studio_end(edit s:, reason: 13)
-worker.lsrk	107	1	and	or	refused	11	if pc==24 and x!=5: return studio_end(edit s:, reason: 14)
-text.lsrk	6	1	<=	<	refused	9	if reason<=4: return reason
-text.lsrk	15	1	reason==1	true	refused	10	if reason==1: return host_copy(s: b"Declare it, or read the board for the names it holds", edit dst:)
-text.lsrk	16	1	reason==2	false	refused	11	if reason==2: return host_copy(s: b"Give each a unique name", edit dst:)
-text.lsrk	18	1	reason==4	true	refused	12	if reason==4:
-text.lsrk	18	1	==	!=	refused	12	if reason==4:
-text.lsrk	30	1	reason==4	false	refused	13	if reason==4:
-text.lsrk	30	1	==	!=	refused	10	if reason==4:
-text.lsrk	33	1	==	!=	refused	18	if reason==5 or reason==6: return host_copy(s: detail, edit dst:)
-text.lsrk	45	1	==	!=	refused	12	if reason==1 or reason==17: return host_result(w)
-text.lsrk	59	1	or	and	refused	11	if reason==8 or reason==9:
-text.lsrk	59	1	reason==8 or reason==9	true	refused	10	if reason==8 or reason==9:
-text.lsrk	62	1	reason==9	true	refused	10	if reason==9:
-dependency.lsrk	5	1	!=	==	refused	9	return accepted!=0 or first_refusal==0
-dependency.lsrk	5	1	or	and	refused	9	return accepted!=0 or first_refusal==0
-dependency.lsrk	5	1	==	!=	refused	11	return accepted!=0 or first_refusal==0
-dependency.lsrk	5	3	0	1	refused	8	return accepted!=0 or first_refusal==0
-dependency.lsrk	5	3	0	1	refused	8	return accepted!=0 or first_refusal==0
+select.lsrk	4	1	selected	false	refused	30	if selected: return 0
+select.lsrk	4	1	selected	true	refused	32	if selected: return 0
+select.lsrk	4	3	0	1	refused	29	if selected: return 0
+select.lsrk	5	1	live>=limit	true	refused	28	if live>=limit: return 1
+select.lsrk	5	1	live>=limit	false	refused	34	if live>=limit: return 1
+select.lsrk	5	1	>=	>	refused	31	if live>=limit: return 1
+select.lsrk	5	3	1	0	refused	36	if live>=limit: return 1
+select.lsrk	5	3	1	2	refused	23	if live>=limit: return 1
+select.lsrk	6	3	2	1	refused	32	return 2
+select.lsrk	6	3	2	3	refused	29	return 2
+board.lsrk	36	1	false	true	refused	34	let invalid=StudioRevision(valid: false, key: 0)
+board.lsrk	38	1	<	<=	refused	11	for i in 0..<16:
+board.lsrk	40	1	>=	>	refused	31	if c>=48 and c<=57:
+board.lsrk	40	1	c>=48 and c<=57	false	refused	25	if c>=48 and c<=57:
+board.lsrk	43	1	c<97 or c>102	true	refused	27	if c<97 or c>102: return invalid
+board.lsrk	45	1	true	false	refused	39	return StudioRevision(valid: true, key:)
+board.lsrk	53	1	<=	<	refused	41	return n<=4294967295
+board.lsrk	64	1	false	true	refused	24	if not r.valid or b.len<SB_HEAD: return false
+board.lsrk	64	1	not r.valid or b.len<SB_HEAD	false	refused	40	if not r.valid or b.len<SB_HEAD: return false
+board.lsrk	65	1	<	<=	refused	10	for i in 0..<SB_HEAD:
+board.lsrk	87	1	made.valid	true	refused	45	if made.valid: b[at+SB_HAS]=1
+board.lsrk	122	1	refresh	true	refused	29	if refresh:
+board.lsrk	137	1	pc==11	false	refused	28	if pc==11:
+board.lsrk	140	1	pc==12	false	refused	51	if pc==12:
+board.lsrk	144	1	pc==13	true	refused	26	if pc==13:
+board.lsrk	144	1	pc==13	false	refused	33	if pc==13:
+board.lsrk	148	1	x!=0	false	refused	26	if x!=0:
+board.lsrk	152	1	==	!=	refused	23	if b[SB_FAULT]==1:
+board.lsrk	154	1	false	true	refused	63	return studio_launch(edit b:, refresh: false)
+board.lsrk	155	1	==	!=	refused	32	if pc==0 or pc==11 or pc==12:
+board.lsrk	156	1	b[SB_AT]<b[SB_ARG]	false	refused	24	if b[SB_AT]<b[SB_ARG]:
+board.lsrk	157	1	b[SB_SCAN]<b[SB_LEN]+b[SB_AT]	false	refused	43	if b[SB_SCAN]<b[SB_LEN]+b[SB_AT]: return studio_request(edit b:, pc: 11)
+board.lsrk	160	1	<	<=	refused	26	if b[SB_AT]<b[SB_ARG]: return studio_request(edit b:, pc: 13)
+board.lsrk	160	1	b[SB_AT]<b[SB_ARG]	true	refused	31	if b[SB_AT]<b[SB_ARG]: return studio_request(edit b:, pc: 13)
+board.lsrk	165	1	pc==0 or pc==14	false	refused	39	if pc==0 or pc==14:
+board.lsrk	166	1	pc==0 or not host_equal(a:, b: other)	false	refused	28	if pc==0 or not host_equal(a:, b: other):
+board.lsrk	166	1	not	(removed)	refused	57	if pc==0 or not host_equal(a:, b: other):
+board.lsrk	167	1	pc==14	true	refused	34	if pc==14: b[SB_AT]+=1
+board.lsrk	171	1	b[SB_OP]==3	true	refused	26	if b[SB_OP]==3:
+board.lsrk	171	1	==	!=	refused	28	if b[SB_OP]==3:
+board.lsrk	172	1	b[p+SB_OPEN]!=0	false	refused	32	if b[p+SB_OPEN]!=0: return studio_close(edit b:, at: p, resume: 15)
+board.lsrk	175	1	==	!=	refused	44	if pick==1:
+board.lsrk	175	1	pick==1	true	refused	44	if pick==1:
+board.lsrk	177	1	b[studio_row(as_u64(i))+SB_OPEN]!=0	true	refused	47	if b[studio_row(as_u64(i))+SB_OPEN]!=0:
+board.lsrk	189	1	or	and	refused	36	if pc==16 or pc==17:
+board.lsrk	195	1	pc==16	false	refused	58	if pc==16:
+board.lsrk	199	1	pc==19 and b[SB_OP]==1	false	refused	24	if pc==19 and b[SB_OP]==1:
+board.lsrk	199	1	==	!=	refused	70	if pc==19 and b[SB_OP]==1:
+board.lsrk	202	1	!=	==	refused	41	if pc!=17 and b[SB_OP]==4 and (pc!=19 or x==0):
+board.lsrk	202	1	!=	==	refused	35	if pc!=17 and b[SB_OP]==4 and (pc!=19 or x==0):
+schedule.lsrk	7	1	and	or	refused	33	if pc==20 and x==0: return studio_request(edit b:, pc: 106)
+schedule.lsrk	9	1	pc==21	true	refused	35	if pc==21:
+schedule.lsrk	21	1	and	or	refused	20	if b[p+SB_OPEN]!=0 and (b[SB_FAULT]!=3 or (b[SB_FIRST]==0 and b[SB_COUNT]==0)):
+schedule.lsrk	28	1	pc==22 or pc==23	false	refused	29	if pc==22 or pc==23:
+schedule.lsrk	29	1	==	!=	refused	46	if x==0: return studio_request(edit b:, pc: 106)
+schedule.lsrk	31	1	==	!=	refused	41	if pc==24:
+schedule.lsrk	36	1	pc==24 or pc==25	false	refused	30	if pc==24 or pc==25:
+schedule.lsrk	36	1	==	!=	refused	24	if pc==24 or pc==25:
+schedule.lsrk	39	1	!=	==	refused	25	if b[at+SB_OPEN]!=0 and b[at+SB_EDIT]==2:
+schedule.lsrk	43	1	pc==26	true	refused	30	if pc==26:
+schedule.lsrk	48	1	pc==27 or pc==28	true	refused	34	if pc==27 or pc==28: return studio_request(edit b:, pc: 29)
+schedule.lsrk	48	1	==	!=	refused	60	if pc==27 or pc==28: return studio_request(edit b:, pc: 29)
+schedule.lsrk	49	1	==	!=	refused	42	if pc==29: b[SB_AT]+=1
+schedule.lsrk	52	1	and	or	refused	27	if b[at+SB_OPEN]!=0 and b[at+SB_EDIT]==1:
+schedule.lsrk	59	1	b[SB_FAULT]==2 and b[at+SB_HAS]!=0	false	refused	27	if b[SB_FAULT]==2 and b[at+SB_HAS]!=0:
+schedule.lsrk	74	1	b[p+SB_REFRESH]==generation	false	refused	30	if b[p+SB_REFRESH]==generation: b[p+SB_REFRESH]=0
+schedule.lsrk	75	1	revision==b[SB_REV] and generation==b[p+SB_EPOCH] and b[p+SB_OPEN]==0	false	refused	23	if revision==b[SB_REV] and generation==b[p+SB_EPOCH] and b[p+SB_OPEN]==0:
+schedule.lsrk	75	1	==	!=	refused	40	if revision==b[SB_REV] and generation==b[p+SB_EPOCH] and b[p+SB_OPEN]==0:
+schedule.lsrk	75	1	and	or	refused	64	if revision==b[SB_REV] and generation==b[p+SB_EPOCH] and b[p+SB_OPEN]==0:
+schedule.lsrk	81	1	made.valid and made.key==b[SB_REV]	true	refused	22	if made.valid and made.key==b[SB_REV]:
+schedule.lsrk	89	1	shutdown and (pc==0 or pc==37)	true	refused	27	if shutdown and (pc==0 or pc==37):
+schedule.lsrk	89	1	shutdown and (pc==0 or pc==37)	false	refused	23	if shutdown and (pc==0 or pc==37):
+schedule.lsrk	89	1	or	and	refused	29	if shutdown and (pc==0 or pc==37):
+schedule.lsrk	99	1	==	!=	refused	33	if pc==0:
+schedule.lsrk	102	1	or	and	refused	39	if pc==35 or pc==36 or pc==41: return studio_request(edit b:, pc: 42)
+schedule.lsrk	102	1	==	!=	refused	26	if pc==35 or pc==36 or pc==41: return studio_request(edit b:, pc: 42)
+schedule.lsrk	102	1	==	!=	refused	45	if pc==35 or pc==36 or pc==41: return studio_request(edit b:, pc: 42)
+schedule.lsrk	103	1	==	!=	refused	26	if pc==42:
+schedule.lsrk	108	1	shutdown	false	refused	32	if shutdown:
+schedule.lsrk	116	1	and	or	refused	39	if b[SB_BUSY]>=b[SB_BOUND] and b[SB_FAULT]!=4: break
+schedule.lsrk	118	1	not	(removed)	refused	44	if b[p+SB_OPEN]==0 and b[p+SB_REFRESH]==0 and not studio_current(b:, at: p) and not studio_refused(b:, at: p):
+schedule.lsrk	121	1	>	>=	refused	27	if b[SB_COUNT]==0 and b[SB_BUSY]>0:
+schedule.lsrk	131	1	<	<=	refused	39	if b.len<SB_HEAD: return 108
+schedule.lsrk	133	1	used==0 or used>as_u64(b.len)	false	refused	26	if used==0 or used>as_u64(b.len): return 108
+schedule.lsrk	134	1	not studio_fits(b[SB_PC])	true	refused	37	if not studio_fits(b[SB_PC]): return 108
+schedule.lsrk	138	1	==	!=	refused	25	if (pc==11 or pc==12 or pc==14) and x==2: return studio_request(edit b:, pc: 108)
+schedule.lsrk	138	1	and	or	refused	37	if (pc==11 or pc==12 or pc==14) and x==2: return studio_request(edit b:, pc: 108)
+schedule.lsrk	139	1	pc<10 or pc>=100	false	refused	42	if pc<10 or pc>=100:
+schedule.lsrk	140	1	and	or	refused	26	if x==1 and y>SB_MAX_ROWS-b[SB_LEN]: return studio_request(edit b:, pc: 108)
+schedule.lsrk	162	1	==	!=	refused	63	if op==1 and pc!=16 and pc!=19: return studio_declare(edit b:, pc:, x:, a:, other:)
+worker.lsrk	27	1	s[SW_KEEP]!=0 and s[SW_EXTRA]!=0	false	refused	26	if s[SW_KEEP]!=0 and s[SW_EXTRA]!=0: return studio_issue(edit s:, pc: 2)
+worker.lsrk	29	1	!=	==	refused	21	if s[SW_MODE]==1 and reason!=0: return studio_issue(edit s:, pc: 26)
+worker.lsrk	50	1	host_equal(a: method, b: verb) and host_equal(a: url, b: target)	false	refused	26	if host_equal(a: method, b: verb) and host_equal(a: url, b: target):
+worker.lsrk	50	1	and	or	refused	24	if host_equal(a: method, b: verb) and host_equal(a: url, b: target):
+worker.lsrk	51	1	x==0	false	refused	21	if x==0: return studio_issue(edit s:, pc: 14)
+worker.lsrk	51	1	x==0	true	refused	22	if x==0: return studio_issue(edit s:, pc: 14)
+worker.lsrk	67	1	(pc==13 or pc==20) and x==2	true	refused	27	if (pc==13 or pc==20) and x==2: return studio_end(edit s:, reason: 19)
+worker.lsrk	68	1	==	!=	refused	26	if pc==0:
+worker.lsrk	68	1	pc==0	false	refused	23	if pc==0:
+worker.lsrk	69	1	==	!=	refused	28	if s[SW_MODE]==4:
+worker.lsrk	69	1	s[SW_MODE]==4	true	refused	33	if s[SW_MODE]==4:
+worker.lsrk	74	1	==	!=	refused	27	if pc==10:
+worker.lsrk	74	1	pc==10	false	refused	27	if pc==10:
+worker.lsrk	79	1	pc==26	true	refused	23	if pc==26: return studio_issue(edit s:, pc: 1)
+worker.lsrk	80	1	==	!=	refused	23	if pc==13: return studio_match(edit s:, x:, method:, url:, verb:, target:)
+worker.lsrk	80	1	pc==13	false	refused	24	if pc==13: return studio_match(edit s:, x:, method:, url:, verb:, target:)
+worker.lsrk	84	1	==	!=	refused	24	if x==1: return studio_issue(edit s:, pc: 18)
+worker.lsrk	86	1	pc==20	true	refused	31	if pc==20: return studio_issue(edit s:, pc: 21)
+worker.lsrk	86	1	==	!=	refused	27	if pc==20: return studio_issue(edit s:, pc: 21)
+worker.lsrk	87	1	pc==22	true	refused	24	if pc==22:
+worker.lsrk	88	1	==	!=	refused	22	if x==0: return studio_issue(edit s:, pc: 23)
+worker.lsrk	88	1	x==0	true	refused	27	if x==0: return studio_issue(edit s:, pc: 23)
+worker.lsrk	90	1	==	!=	refused	35	if pc==27 or pc==28:
+worker.lsrk	90	1	pc==27 or pc==28	true	refused	20	if pc==27 or pc==28:
+worker.lsrk	92	1	s[SW_READ]==s[SW_READS]	false	refused	21	if s[SW_READ]==s[SW_READS]: return studio_end(edit s:, reason: 0)
+worker.lsrk	94	1	x==8	false	refused	22	if x==8: return studio_end(edit s:, reason: 8)
+worker.lsrk	95	1	==	!=	refused	25	if x==7 and y!=as_u64(EA_ACCEPTED): return studio_end(edit s:, reason: 9)
+worker.lsrk	95	1	x==7 and y!=as_u64(EA_ACCEPTED)	false	refused	24	if x==7 and y!=as_u64(EA_ACCEPTED): return studio_end(edit s:, reason: 9)
+worker.lsrk	96	1	and	or	refused	24	if pc==11 and x!=1: return studio_end(edit s:, reason: 10)
+worker.lsrk	97	1	pc==12	true	refused	23	if pc==12:
+worker.lsrk	98	1	x!=2	true	refused	22	if x!=2: return studio_end(edit s:, reason: 11)
+worker.lsrk	99	1	or	and	refused	32	if y==0 or s[SW_FIXTURES]==0: return studio_settle(edit s:)
+worker.lsrk	105	1	!=	==	refused	30	if x!=3: return studio_end(edit s:, reason: 12)
+worker.lsrk	105	1	x!=3	true	refused	28	if x!=3: return studio_end(edit s:, reason: 12)
+worker.lsrk	108	1	pc==23 and x!=4	false	refused	38	if pc==23 and x!=4: return studio_end(edit s:, reason: 13)
+worker.lsrk	109	1	pc==24 and x!=5	true	refused	29	if pc==24 and x!=5: return studio_end(edit s:, reason: 14)
+worker.lsrk	109	1	pc==24 and x!=5	false	refused	27	if pc==24 and x!=5: return studio_end(edit s:, reason: 14)
+worker.lsrk	111	1	pc==14 or pc==15	false	refused	29	if pc==14 or pc==15:
+worker.lsrk	111	1	or	and	refused	28	if pc==14 or pc==15:
+worker.lsrk	113	1	s[SW_ANSWERS]==64	true	refused	29	if s[SW_ANSWERS]==64: return studio_end(edit s:, reason: 15)
+text.lsrk	8	1	not	(removed)	refused	21	if not studio_fits(n): return 0
+text.lsrk	13	1	reason<=4	false	refused	20	if reason<=4: return reason
+text.lsrk	13	1	<=	<	refused	25	if reason<=4: return reason
+text.lsrk	14	1	reason==6	true	refused	32	if reason==6: return 6
+text.lsrk	26	1	reason==2	true	refused	27	if reason==2: return host_copy(s: b"Give each a unique name", edit dst:)
+text.lsrk	27	1	==	!=	refused	26	if reason==3: return host_copy(s: b"Name a host the board's launcher carries", edit dst:)
+text.lsrk	28	1	reason==4	true	refused	25	if reason==4:
+text.lsrk	28	1	reason==4	false	refused	28	if reason==4:
+text.lsrk	28	1	==	!=	refused	22	if reason==4:
+text.lsrk	36	1	reason==6	false	refused	35	if reason==6: return host_copy(s: b"Name a token the design declares, with a value of its kind", edit dst:)
+text.lsrk	38	1	==	!=	refused	33	if reason==4 or reason==18:
+text.lsrk	38	1	or	and	refused	26	if reason==4 or reason==18:
+text.lsrk	40	1	==	!=	refused	31	if reason==4:
+text.lsrk	40	1	reason==4	true	refused	27	if reason==4:
+text.lsrk	40	1	reason==4	false	refused	25	if reason==4:
+text.lsrk	43	1	reason==5 or reason==6	false	refused	24	if reason==5 or reason==6: return host_copy(s: detail, edit dst:)
+text.lsrk	44	1	reason==16	false	refused	24	if reason==16:
+text.lsrk	48	1	==	!=	refused	27	if reason==1:
+text.lsrk	48	1	reason==1	false	refused	22	if reason==1:
+text.lsrk	50	1	and	or	refused	23	if reason==17 and number!=0:
+text.lsrk	50	1	!=	==	refused	23	if reason==17 and number!=0:
+text.lsrk	55	1	or	and	refused	21	if reason==1 or reason==17: return host_result(w)
+text.lsrk	55	1	==	!=	refused	29	if reason==1 or reason==17: return host_result(w)
+text.lsrk	56	1	reason==2	false	refused	28	if reason==2:
+text.lsrk	59	1	reason==3	false	refused	21	if reason==3:
+text.lsrk	59	1	reason==3	true	refused	20	if reason==3:
+text.lsrk	65	1	==	!=	refused	27	if reason==7:
+text.lsrk	65	1	reason==7	false	refused	27	if reason==7:
+text.lsrk	69	1	or	and	refused	29	if reason==8 or reason==9:
+text.lsrk	69	1	==	!=	refused	26	if reason==8 or reason==9:
+text.lsrk	72	1	==	!=	refused	34	if reason==9:
+text.lsrk	72	1	reason==9	true	refused	28	if reason==9:
+text.lsrk	74	1	==	!=	refused	28	if reason==10:
+text.lsrk	76	1	reason<=10	false	refused	19	if reason<=10:
+text.lsrk	78	1	reason==11	false	refused	22	if reason==11:
+text.lsrk	78	1	==	!=	refused	23	if reason==11:
+text.lsrk	82	1	reason==13	false	refused	28	if reason==13:
+text.lsrk	84	1	reason==14	false	refused	24	if reason==14:
+text.lsrk	86	1	reason==15	true	refused	33	if reason==15:
+text.lsrk	86	1	reason==15	false	refused	25	if reason==15:
+dependency.lsrk	5	1	!=	==	refused	36	return accepted!=0 or first_refusal==0
+dependency.lsrk	5	1	or	and	refused	30	return accepted!=0 or first_refusal==0
+dependency.lsrk	5	1	==	!=	refused	36	return accepted!=0 or first_refusal==0
+dependency.lsrk	5	3	0	1	refused	33	return accepted!=0 or first_refusal==0
+dependency.lsrk	5	3	0	1	refused	34	return accepted!=0 or first_refusal==0

@@ -30,9 +30,14 @@ fn plan_builder_set_slot_init(tables: Arena[PlanTable], edit cells: Arena[u64], 
 	facets no_gc
 	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_SLOTS, row: id, field: 2, value: plan_builder_body(init))
 
+fn plan_builder_required_id(id: u32) -> u64:
+	facets no_gc
+	if id==PLAN_NONE: return PLAN_BUILDER_INVALID_ID
+	return as_u64(id)
+
 fn plan_builder_set_slot_owner(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, arm: u32) -> bool:
 	facets no_gc
-	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_SLOTS, row: id, field: 3, value: as_u64(arm))
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_SLOTS, row: id, field: 3, value: plan_builder_required_id(arm))
 
 fn plan_builder_set_slot_late(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32) -> bool:
 	facets no_gc
@@ -56,7 +61,7 @@ fn plan_builder_set_mutation_mode(tables: Arena[PlanTable], edit cells: Arena[u6
 
 fn plan_builder_set_mutation_then(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, action: u32) -> bool:
 	facets no_gc
-	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_MUTATIONS, row: id, field: 4, value: as_u64(action))
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_MUTATIONS, row: id, field: 4, value: plan_builder_required_id(action))
 
 fn plan_builder_set_action_body(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, body: PlanCode) -> bool:
 	facets no_gc
@@ -72,7 +77,7 @@ fn plan_builder_set_resource_context(tables: Arena[PlanTable], edit cells: Arena
 
 fn plan_builder_set_resource_placeholder(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, placeholder: u32) -> bool:
 	facets no_gc
-	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_RESOURCES, row: id, field: 8, value: as_u64(placeholder))
+	return plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_RESOURCES, row: id, field: 8, value: plan_builder_required_id(placeholder))
 
 fn plan_builder_set_resource_reader(tables: Arena[PlanTable], edit cells: Arena[u64], id: u32, reader: bool) -> bool:
 	facets no_gc

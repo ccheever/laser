@@ -1,0 +1,56 @@
+"""Seed one fault at a time in a disposable, self-contained K source set."""
+from collections import Counter
+from pathlib import Path
+import csv
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+
+work = Path(os.environ['TMPDIR']).parent/'audit'
+root = work/'inputs'
+root.mkdir(parents=True,exist_ok=True)
+sources = Path('order').read_text().split()
+for name in sources:
+    shutil.copyfile(name,root/name)
+env = dict(os.environ, WEB_FILES=' '.join(sources), WEB_MUTATE=str(Path('oracle/mutate.py').resolve()))
+results = {}
+for name in sources:
+    if sys.argv[1:] and name not in sys.argv[1:]:
+        continue
+    output = work/(name+'.tsv')
+    limit = 1000 if name in ['census.lsrk','common.lsrk'] else 16
+    command = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$WEB_MUTATE"'
+    cmd = ['kmutate',str(root/name),'--root',str(root),'--run',command,'--max',str(limit),
+           '--jobs','1','--seed','41','--timeout','120','--out',str(output)]
+    label = shlex.join(cmd).replace(str(work),'$WORK/audit')
+    print(label,flush=True)
+    p = subprocess.run(cmd,capture_output=True,text=True,env=env)
+    log = p.stdout+p.stderr
+    (work/(name+'.log')).write_text(log)
+    match = re.search(r'(\d+) possible faults, trying (\d+); unchanged copy passed',log)
+    if p.returncode not in (0,1) or not match:
+        raise RuntimeError(log[-1200:])
+    with output.open() as f:
+        rows = list(csv.DictReader(f,delimiter='\t'))
+    counts = Counter(r['result'] for r in rows)
+    assert len(rows)==int(match[2]) and rows
+    assert not counts.keys()-{'refused','SURVIVED'},counts
+    results[name] = dict(counts,possible=int(match[1]),command=label)
+    print(name,counts,flush=True)
+    (work/'counts.json').write_text(json.dumps(results,indent=2)+'\n')
+
+def signature(row):
+    return tuple(row[key] for key in ('file','line','class','was','became'))
+
+
+with Path('mutation-survivors.tsv').open() as f:
+    allowed = Counter(signature(r) for r in csv.DictReader(f,delimiter='\t'))
+for name in results:
+    with (work/(name+'.tsv')).open() as f:
+        observed = Counter(signature(r) for r in csv.DictReader(f,delimiter='\t') if r['result']=='SURVIVED')
+    if observed-allowed:
+        raise RuntimeError(f'Unexpected mutation survivors: {observed-allowed}')

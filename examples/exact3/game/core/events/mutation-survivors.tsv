@@ -1,2 +1,5 @@
 file	line	was	became	reason
 commands.lsrk	52	0	1	gc_events_blob returns false only with r.error set. gc_events_result then returns the error and zero length before reading written.
+loans.lsrk	11	not gc_input_messages(count:, i: 0)	false	gc_input_messages(count:, i: 0) is false only when count==0, where line 12 returns the identical GcSpan(first: 0, count: 0).
+projections.lsrk	80	nodes.len<8	false	gd_shape_decode calls gd_schema_node at p=0 before returning and sets parsed.code=8 whenever nodes.len<8, so line 73 already returns.
+store.lsrk	41	>	>=	When p==store.used, store.used-p is 0<13 so the disjunction already evaluates to true and returns false.

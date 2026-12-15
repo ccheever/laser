@@ -1,0 +1,61 @@
+pub fn test_gc_events_store_tags() -> bool:
+	for i in 0..<8:
+		let k=gc_events_kind_tag(tag: i)
+		match k:
+			GcInputKind.Pressed:
+				if i!=0: return false
+			GcInputKind.Released:
+				if i!=1: return false
+			GcInputKind.Axis:
+				if i!=2: return false
+			GcInputKind.Pointer:
+				if i!=3: return false
+			GcInputKind.Arguments:
+				if i!=4: return false
+			GcInputKind.Message:
+				if i!=5: return false
+			GcInputKind.Content:
+				if i!=6: return false
+			GcInputKind.Contact:
+				if i!=7: return false
+	return true
+
+pub fn test_gc_events_store_bounds() -> bool:
+	let bytes=b"abcdefghP\x04\x00\x00\x00\x00\x00\x00\x00"
+	var data: FixedArray[u8, 17]=fixed_new()
+	var offsets: FixedArray[u32, 1]=fixed_new()
+	var s=gc_events_store()
+	let bad=gc_events_pack(edit store: s, edit data: data.as_mut_slice(), edit directory: offsets.as_mut_slice(), event: bytes.take(13), slots: false)
+	if bad.status==0 or s.used!=0: return false
+	let a=gc_events_pack(edit store: s, edit data: data.as_mut_slice(), edit directory: offsets.as_mut_slice(), event: bytes, slots: false)
+	if a.status!=0 or s.used!=17: return false
+	let d=data.as_slice()
+	let o=offsets.as_slice()
+	let h=GcHandle(slot: 0, generation: 1)
+	var e=GcInputEvent(at: GcTick(value: 0), player: GcPlayer(value: 0), kind: GcInputKind.Pressed, payload: h)
+	if not gc_events_resolve(store: s, data: d, directory: o, handle: h, edit event: e): return false
+	if gc_events_resolve(store: s, data: d, directory: o, handle: GcHandle(slot: 1, generation: 1), edit event: e): return false
+	s.used=18
+	if gc_events_resolve(store: s, data: d, directory: o, handle: h, edit event: e): return false
+	s.used=13
+	if not gc_events_resolve(store: s, data: d, directory: o, handle: h, edit event: e): return false
+	s.used=12
+	if gc_events_resolve(store: s, data: d, directory: o, handle: h, edit event: e): return false
+	s.generation=4294967295
+	if gc_events_release(edit store: s): return false
+	if s.generation!=0 or gc_events_release(edit store: s): return false
+	var empty: FixedArray[u8, 18]=fixed_new()
+	var index: FixedArray[u32, 2]=fixed_new()
+	var exhausted=gc_events_store()
+	exhausted.count=2
+	let full_dir=gc_events_pack(edit store: exhausted, edit data: empty.as_mut_slice(), edit directory: index.as_mut_slice(), event: bytes, slots: false)
+	if full_dir.status!=9: return false
+	exhausted.count=0
+	exhausted.used=19
+	let invalid=gc_events_pack(edit store: exhausted, edit data: empty.as_mut_slice(), edit directory: index.as_mut_slice(), event: bytes, slots: false)
+	if invalid.status!=9: return false
+	exhausted.used=2
+	let full=gc_events_pack(edit store: exhausted, edit data: empty.as_mut_slice(), edit directory: index.as_mut_slice(), event: bytes, slots: false)
+	if full.status!=9: return false
+	let retired=gc_events_pack(edit store: s, edit data: empty.as_mut_slice(), edit directory: index.as_mut_slice(), event: bytes, slots: false)
+	return retired.status==9 and s.count==0

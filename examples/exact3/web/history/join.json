@@ -1,0 +1,45 @@
+{
+  "sources": [
+    "embed/route_embed.lsrk",
+    "embed/windows.lsrk",
+    "sanitize/sanitize.lsrk",
+    "history/bytes.lsrk",
+    "history/route_fragments.lsrk",
+    "history/route_instances.lsrk",
+    "history/route_kept.lsrk",
+    "history/route_moves.lsrk",
+    "history/route_scroll.lsrk",
+    "history/route_split.lsrk",
+    "history/route_window.lsrk",
+    "history/tab_keys.lsrk",
+    "history/web_keep.lsrk",
+    "history/web_persist.lsrk",
+    "history/web_settings.lsrk"
+  ],
+  "sha256": {
+    "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+    "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
+    "url.lsrk": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256",
+    "webjoined.lsrk": "1bab53fd459f89f3d0f023c053725a794bae3eee37e0880f6cabd31e4f8db4b6"
+  },
+  "native64": {
+    "approved": 2294,
+    "residual": 1064
+  },
+  "wasm32": {
+    "approved": 2294,
+    "residual": 1064
+  },
+  "embed": {
+    "calls": 189,
+    "bytes": 343595
+  }
+}

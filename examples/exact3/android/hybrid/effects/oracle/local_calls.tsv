@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+effects/local_calls.lsrk	5	1	>=	>	refused	5	return st.len>=5 and st[1]<=as_u64((st.len-5)/8)
+effects/local_calls.lsrk	10	1	st[5+8*i]==id	true	refused	6	if st[5+8*i]==id: return 5+8*i
+effects/local_calls.lsrk	15	1	or	and	refused	5	if not ah_local_valid(st) or st[0]>=0x7fffffffffffffff: return 0
+effects/local_calls.lsrk	15	1	>=	>	refused	5	if not ah_local_valid(st) or st[0]>=0x7fffffffffffffff: return 0
+effects/local_calls.lsrk	15	1	not ah_local_valid(st) or st[0]>=0x7fffffffffffffff	true	refused	6	if not ah_local_valid(st) or st[0]>=0x7fffffffffffffff: return 0
+effects/local_calls.lsrk	21	1	not ah_local_valid(st)	true	refused	5	if not ah_local_valid(st): return false
+effects/local_calls.lsrk	22	1	accepted	false	refused	5	if accepted:
+effects/local_calls.lsrk	27	1	true	false	refused	5	return true
+effects/local_calls.lsrk	32	1	not	(removed)	refused	5	if not ah_local_valid(st) or activation.len==0 or st[4]==0: return false
+effects/local_calls.lsrk	33	1	st[4]<16 and not progressed	false	refused	6	if st[4]<16 and not progressed: return false
+effects/local_calls.lsrk	47	1	modules	false	refused	6	if modules: return 3
+effects/local_calls.lsrk	60	1	len>as_u64(frames.len)-st[2]	false	refused	5	if len>as_u64(frames.len)-st[2]: return -1
+effects/local_calls.lsrk	67	1	live	true	refused	6	if live: st[at+2]=1
+effects/local_calls.lsrk	92	1	or	and	refused	5	if not ah_local_valid(st) or st[1]!=as_u64(admitted.len) or st[2]>as_u64(frames.len): return -2
+effects/local_calls.lsrk	92	1	not ah_local_valid(st) or st[1]!=as_u64(admitted.len) or st[2]>as_u64(frames.len)	false	refused	6	if not ah_local_valid(st) or st[1]!=as_u64(admitted.len) or st[2]>as_u64(frames.len): return -2
+effects/local_calls.lsrk	92	1	not ah_local_valid(st) or st[1]!=as_u64(admitted.len) or st[2]>as_u64(frames.len)	true	refused	5	if not ah_local_valid(st) or st[1]!=as_u64(admitted.len) or st[2]>as_u64(frames.len): return -2
+effects/local_calls.lsrk	99	1	st[at+4]>st[2] or st[at+5]>st[2]-st[at+4]	false	refused	6	if st[at+4]>st[2] or st[at+5]>st[2]-st[at+4]: return -2
+effects/local_calls.lsrk	100	1	st[at+5]!=0	true	refused	6	if st[at+5]!=0: size+=4+st[at+5]
+effects/local_calls.lsrk	101	1	size>as_u64(dst.len)	false	refused	6	if size>as_u64(dst.len): return -1
+effects/local_calls.lsrk	103	1	<	<=	refused	0	for i in 0..<admitted.len:
+effects/local_calls.lsrk	104	1	admitted[i]!=0	false	refused	5	if admitted[i]!=0: continue
+effects/local_calls.lsrk	113	1	n!=0	true	refused	6	if n!=0:
+effects/local_calls.lsrk	131	1	false	true	refused	5	if not ah_local_valid(st): return false
+effects/local_calls.lsrk	133	1	==	!=	refused	5	if at==0 or st[at+2]==0 or st[at+3]==0xffffffffffffffff: return false
+effects/local_calls.lsrk	133	1	==	!=	refused	5	if at==0 or st[at+2]==0 or st[at+3]==0xffffffffffffffff: return false
+effects/local_calls.lsrk	134	1	st[at+3]+1!=sequence	true	refused	5	if st[at+3]+1!=sequence: return false
+effects/local_calls.lsrk	134	1	!=	==	refused	5	if st[at+3]+1!=sequence: return false
+effects/local_calls.lsrk	135	1	==	!=	refused	6	if phase==0: return true
+effects/local_calls.lsrk	136	1	phase!=2	false	refused	5	if phase!=2: return false
+effects/local_calls.lsrk	136	1	!=	==	refused	5	if phase!=2: return false
+effects/local_calls.lsrk	145	1	not	(removed)	refused	5	if not ah_local_valid(st): return -2
+effects/local_calls.lsrk	148	1	released.len<3	true	refused	6	if released.len<3: return -1

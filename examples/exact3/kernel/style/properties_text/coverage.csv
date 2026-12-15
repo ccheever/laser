@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/style/src/control.rs,180,src,untouched,0,,Group properties_text
+kernel/style/src/decorations.rs,260,src,untouched,0,,Group properties_text
+kernel/style/src/mono_text.rs,537,src,untouched,0,,Group properties_text
+kernel/style/src/props.rs,261,src,untouched,0,,Group properties_text
+kernel/style/src/style/decoration.rs,6,src,untouched,0,,Group properties_text
+kernel/style/src/style/decoration_tests.rs,39,test,untouched,0,,Group properties_text
+kernel/style/src/style/features.rs,3,src,untouched,0,,Group properties_text
+kernel/style/src/style/snap.rs,45,src,untouched,0,,Group properties_text
+kernel/style/src/style/touch_action_tests.rs,25,test,untouched,0,,Group properties_text
+kernel/style/src/style/variations.rs,3,src,untouched,0,,Group properties_text

@@ -1,0 +1,133 @@
+const FORMA_TEXT_CONTRAST: f64=4.5
+const FORMA_FELL: Slice[u8]=b"; a role or platform colour is read at its fallback"
+
+fn forma_paint(s: Slice[u8],t,tuple: u32) -> u32:
+	if tuple>=forma_count(s:,field: t+16): return 0
+	let v=forma_entry(s:,field: t+16,i: tuple)
+	return s.read_u32_le(v+4)
+
+// A white-over result stores dark in the sign bit of a positive ratio.
+@export_abi
+pub fn forma_white_over(s,role: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var hex: FixedArray[u8,9]=fixed_new()
+	var best: u64=0
+	var dark: u64=0
+	for i in 0..<forma_count(s:,field: 52):
+		let t=forma_entry(s:,field: 52,i:)
+		if s.read_u32_le(t+8)==0 or not forma_equal(a: s.tail(s.read_u32_le(t+8)+4).take(forma_count(s:,field: t+8)),b: role): continue
+		for j in 0..<forma_count(s:,field: t+16):
+			let off=forma_paint(s:,t:,tuple: j)
+			if off==0 or s.read_u32_le(off)>2: continue
+			for k in 0..<2:
+				let n=forma_side_text(s:,value: s.tail(off),side: k,edit dst: hex.as_mut_slice(),pos: 0)
+				let ratio=forma_ratio(fg: b"#ffffff",bg: hex.as_slice().take(n))
+				if ratio!=0 and (best==0 or ratio<best):
+					best=ratio
+					dark=as_u64(k)<<63
+		break
+	return best|dark
+
+fn forma_modes(s: Slice[u8],tuple: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let n=forma_count(s:,field: 4)
+	for i in 0..<n:
+		var index=tuple
+		var j=n
+		while j>i+1:
+			j-=1
+			let a=forma_entry(s:,field: 4,i: j)
+			let count=forma_count(s:,field: a+16)
+			if count!=0: index=index/count
+		let axis=forma_entry(s:,field: 4,i:)
+		let count=forma_count(s:,field: axis+16)
+		if count==0 or index%count==0: continue
+		let field=s.read_u32_le(axis+16)+4+4*(index%count)
+		p=forma_add(edit dst:,pos: p,s: b" ")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(axis)+4).take(forma_count(s:,field: axis)))
+		p=forma_add(edit dst:,pos: p,s: b"=")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)))
+	if p!=pos: p=forma_add(edit dst:,pos: p,s: b",")
+	return p
+
+// Only exact seven- or nine-byte spellings can have a ratio. A longer
+// platform string or unresolved role is skipped, never truncated.
+fn forma_pair_ratio(s,key: Slice[u8],fg,bg,side: u32) -> u32:
+	var a: FixedArray[u8,9]=fixed_new()
+	var b: FixedArray[u8,9]=fixed_new()
+	let n=forma_side_text(s:,value: s.tail(fg),side:,edit dst: a.as_mut_slice(),pos: 0)
+	if n==0 or n>9: return 0
+	var m: u32=0
+	if bg==0:
+		m=forma_role_side(s:,key:,side:,edit dst: b.as_mut_slice(),pos: 0)
+	else:
+		m=forma_side_text(s:,value: s.tail(bg),side:,edit dst: b.as_mut_slice(),pos: 0)
+	if m==0 or m>9: return 0
+	let bits=forma_ratio(fg: a.as_slice().take(n),bg: b.as_slice().take(m))
+	return as_u32(f64_to_i32_sat(f64_from_bits(bits)*100.0))
+
+fn forma_worst(s,key: Slice[u8],t,under: u32) -> u64:
+	facets no_gc, fuel
+	var result: u64=0
+	var low=as_u32(f64_to_i32_sat(FORMA_TEXT_CONTRAST*100.0))
+	for i in 0..<s.read_u32_le(48):
+		let fg=forma_paint(s:,t:,tuple: i)
+		if fg==0: continue
+		var bg: u32=0
+		if under!=0:
+			bg=forma_paint(s:,t: under,tuple: i)
+			if bg==0: continue
+		for side in 0..<2:
+			let r=forma_pair_ratio(s:,key:,fg:,bg:,side:)
+			if r==0 or r>=low: continue
+			low=r
+			result=(as_u64(i)<<32)|(as_u64(side)<<16)|as_u64(r)
+			if s.read_u32_le(fg)>2 or bg==0 or s.read_u32_le(bg)>2: result=result|0x20000
+	return result
+
+fn forma_badge(s,name,key: Slice[u8],loc: u32,worst: u64,edit dst: Slice[u8],pos: u32) -> u32:
+	let r=as_u32(worst)&65535
+	let size=forma_diag_open(edit dst:,pos:,line: s.read_u32_le(loc),col: s.read_u32_le(loc+4),id: b"forma-contrast")
+	var p=forma_write(edit dst:,pos: size,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"`")
+	p=forma_add(edit dst:,pos: p,s: name)
+	p=forma_add(edit dst:,pos: p,s: b"` on `")
+	p=forma_add(edit dst:,pos: p,s: key)
+	p=forma_add(edit dst:,pos: p,s: b"` is ")
+	p=forma_check_count(edit dst:,pos: p,n: as_u64(r/100))
+	p=forma_add(edit dst:,pos: p,s: b".")
+	if r%100<10: p=forma_add(edit dst:,pos: p,s: b"0")
+	p=forma_check_count(edit dst:,pos: p,n: as_u64(r%100))
+	p=forma_add(edit dst:,pos: p,s: b":1 in")
+	p=forma_modes(s:,tuple: as_u32(worst>>32),edit dst:,pos: p)
+	if (worst&65536)==0: p=forma_add(edit dst:,pos: p,s: b" light")
+	else: p=forma_add(edit dst:,pos: p,s: b" dark")
+	p=forma_add(edit dst:,pos: p,s: b": below 4.5:1, WCAG's ratio for text")
+	if (worst&131072)!=0: p=forma_add(edit dst:,pos: p,s: FORMA_FELL)
+	return forma_diag_close(edit dst:,size:,pos: p)
+
+fn forma_contrast_warnings(s: Slice[u8],edit tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 52)
+	let count=2*n+1
+	if count>tab.len/3: return FORMA_SHORT
+	for j in 0..<count:
+		tab[3*j+2]=0
+	for i in 0..<n:
+		let t=forma_entry(s:,field: 52,i:)
+		let slot=forma_bucket(data: s,key: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),table: tab,start: 0,count:)
+		if tab[slot+2]==0:
+			let wrote=forma_bucket_set(edit table: tab,p: slot,off: s.read_u32_le(t)+4,size: forma_count(s:,field: t),value: t)
+	var p: u32=0
+	for i in 0..<n:
+		if i>=forma_count(s:,field: 12): break
+		let t=forma_entry(s:,field: 52,i:)
+		let loc=forma_entry(s:,field: 12,i:)+4
+		for j in 0..<forma_count(s:,field: t+24):
+			let field=s.read_u32_le(t+24)+4+j*4
+			let key=s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field))
+			let slot=forma_bucket(data: s,key:,table: tab,start: 0,count:)
+			let worst=forma_worst(s:,key:,t:,under: tab[slot+2])
+			if worst!=0: p=forma_badge(s:,name: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),key:,loc:,worst:,edit dst:,pos: p)
+	return p

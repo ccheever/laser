@@ -1,16 +1,16 @@
 # Contract types integration
 
-**Lead, algebra, events, routes, collections and data passed rung 3.**
-The first three groups together passed the type, analyzer and lower suites. Keep shipping
+**Lead, algebra, events, routes, collections, data and checks passed rung 3.**
+The first five groups together passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 31 | 16,070 |
+| 0 | 23 | 13,850 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 36 | 10,653 |
+| 3 | 44 | 12,873 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -581,3 +581,111 @@ The original and adapted suites matched for 78 type tests and
 2 analyzer tests. The K-only release build passed.
 Native proof approved 861 sites and retained 831 checks.
 See [the results](data/evidence.json) and [the study](data/research.md).
+
+## Checks in progress
+
+The first harness tried `File.root` (E0609). Its fixture now uses
+`components[0]`. `ct_ck_hint` failed the Lean cutpoint check at
+394 of 872 approved sites. A helper scans one spelling pass at a time.
+Wasm roster case 933 failed `1 !== 0` when a three-byte spec passed
+a prefix test. The length check now precedes that test. All 1,352
+observations then matched, including the 18 bounded list comparisons.
+Suppressing each of five exports changed the running adapter's answers.
+
+The MIDI generator overflowed a u8 endpoint (`0..256`), now inclusive
+through 255. First build reported an invalid Slice[u8] constant and
+then LSR0105 (value function can fall through). Use byte escapes for
+non-ASCII constants and retain blank lines internal to a borrowed
+function. The selector had truncated num_inverse before its final
+return. Wasm now matches Rust on all 1,057 MIDI observations.
+
+## Five groups together
+
+The clean archive at e3988bcb8 passed the full root check on
+9d7587d8. Native and Wasm each approved 4,360 sites and kept 3,114
+checks. The joined overlay passed all 78 type tests, 2 analyzer tests
+and 205 lowering tests, with the same three ignored lowering tests
+as Rust. The rerun through static data is separate and still in progress.
+
+The first picker implementation failed LSR1013, a rebindable
+usage slice. Pass the selected text into a shared checker.
+The first constructor probe returned `type-unknown-function`
+because the fixture installed the fields without declaring the
+shape. The fixture now populates both tables. Wasm, then the
+scratch adapter, matched 3,622 observations through sounds.
+All six export suppressions changed the results. Earlier native,
+sanitizer and Pilot tests passed 488 per build through MIDI.
+
+The first 160 sampled mutations left 8 survivors. Workspace
+boundary tests and all primitive names rejected the live changes.
+Two equivalent changes are explained in checks/mutation-survivors.tsv.
+Three MIDI changes initially survived, including a missing inference
+request. Wasm now executes both the incremental request sequence
+and the all-answers call. A private test exercises short buffers
+and nonliteral list items. The repeat refused all three.
+The graph harness then added 468 comparisons for the two cycle
+checks. All 4,090 observations passed Wasm.
+
+## Checks and scope overlay
+
+All seven implementation files now have replacements. The gate was
+still running at this checkpoint. The K-only native build approved 1,154 sites and kept
+1,101 checks. Wasm matched 5,042 vectors. The scratch application
+matched 5,414 observations and detected every one of 11 suppressed
+exports. One million generated iterations compared each entry with
+Rust. View and state observations include final slots, arm lookup,
+region depth and ordered diagnostics.
+
+The initial sample for files, observe, scroll, simple commands and
+argument helpers left 1, 12, 2, 1 and 6 mutations respectively.
+A misplaced named save argument, observation calls with primitive
+or constructed values, incremental replies and exact workspace
+limits now reject the live changes. Haptic left 5 changes before
+capacity tests. Two number-display guards and three spelling checks
+are equivalent on the pinned vocabulary and output contract. All
+unexplained mutations in those files failed in the repeat.
+
+Independent sampling initially left five graph changes, one short
+edit-distance row change, three command-provider changes, nine
+attribute changes and five value changes. Two of the value edits
+cannot affect any Rust type pair. The private protocol tests now
+inspect stack reuse, exact capacities and outstanding provider
+requests. The initial literal run ended with `AssertionError` after
+`terms.lsrk: 0 possible faults, trying 0`. The audit now requires
+all eleven lines to be static usage strings and tests a suffix edit
+in every one. The ordinary gate separately tests a prefix edit.
+
+The first standalone command benchmark failed to compile with
+`` error[E0382]: use of moved value: `args` `` at bench.rs:62. The
+closure macro captured the owned argument list. Defining the
+borrow before the macro lets both arms share the same input.
+
+## Checks at rung 3
+
+The checks overlay replaced seven source files and retained the
+Rust test file. Compiler 9d7587d8 passed 5,042 observations and
+856 tests on each native, sanitizer, Pilot and Wasm run. All
+94 directed faults failed a comparison. Native proof approved
+1,154 sites and kept 1,101 checks. One million generated
+iterations compared eleven exports, and the adapter detected every
+suppression. The original and adapted builds agreed on 78 type tests
+and two analyzer tests. Of 760 independent sampled mutations,
+744 failed checks, 7 timed out in Wasm and 9 were equivalent.
+See [evidence](checks/evidence.json), [audit](checks/oracle/mutation-audit.tsv)
+and [measurements](checks/research.md).
+
+On 9d7587d8 the standalone adapter took 1,221% longer for a valid
+MIDI message and 595% longer for an invalid message. The checker
+with 16 actions and checks alone replaced took 71.91% longer
+(95% paired interval +69.19 to +84.89%) and requested 59,124
+additional bytes per invocation. The lane keeps Rust in place.
+
+The first offline repository gate for checks passed budgets, 22
+caps tests and issue format. It stopped with `LLP references and
+metadata: spawnSync python3 ETIMEDOUT` and `Gate exceeded its
+60-second budget` after 60.07 seconds.
+A second run stopped at the same step after 60.01 seconds.
+The seven-group [joined comparison](research.md) completed all
+five workloads. The combined command workload was 175.31% slower
+(95% paired interval +171.94 to +239.07%).
+Standalone ref-check passed 299 LLP documents and 1,889 references with zero errors or unchecked references.
