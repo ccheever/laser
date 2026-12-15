@@ -141,3 +141,57 @@ No language change or sub-RFC recommended in this pass.
 This is the author's assessment. The lane brief prohibits independent
 review and remote commands. Astra 6.3, Fable and Neon seats remain open.
 No adoption or independent review is claimed.
+
+## Integration
+
+The adapter run of tests/it attempted 1,413 cases before and including
+the small-stack abort. The continuation attempted the other 515.
+The sets were disjoint and their union matched the 1,928 names from
+Cargo's list. The 41 declaration tests also ran separately. Do not add
+that focused count to the full total. The compiled-components target
+passed 32. On 74 plans the native harness tried 726 node/use pairs and
+read 247 mounted test ID results. It compared 445 known values and 52
+unknown results on the bindings.
+
+The development library of exact-core-engine passed 94 with four
+ignored. Its full suite fails to compile the unchanged body.expr
+fixture at line 1. E0063 reports the missing clipboard field in Links.
+The field appears in engine/core-plan/src/lib.rs at line 122. The
+fixture is identical in the original and scratch workspaces. The
+declaration executable linked three K writer symbols, the engine
+library test linked seven view symbols, and the original tests/it
+executable linked no projection symbols.
+
+An early combined Rust run also emitted E0463 for contract_lower and
+exact_plan_kernel_helpers during doctests. The final driver serializes
+Cargo invocations. The separate Notes cost control printed
+`33969710 instructions exceed 33762858`. The full adapter run printed
+`35386390 instructions exceed 33762858`. Preserve the threshold and
+the unmodified tests.
+
+The complete adapter and control runs each recorded 2,274 passes,
+117 named failures, two ignored and one abort in
+`stack_depth::deep_whens_fit_a_small_stack`. The ordered failure lists
+match, including 34 failures after resumption. Six targets fail on
+both trees. compile_cost exceeds the Notes limit (the final unmodified
+control measured 35,221,488 instructions), it aborts on a small stack,
+llp1248_wave1 reports a syntax error in the Shop module, pages reports
+a wire hash mismatch, ported reports plan and omission differences,
+and vnext reports style refusals and formatting drift. The final
+doctests completed on both sides. Full logs live under the scratch
+directory named in the README. The evidence includes both commands
+and the names of failing tests. Equal failure sets do not meet rung 3.
+
+The repository check twice printed `LLP references and metadata:
+spawnSync python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.`
+Running each component separately passed all seven budget categories,
+22 cap tests, issue formatting and reference validation (310 docs,
+2,089 references, zero errors or unchecked references).
+
+The unmodified direct dependent exact-agent-mcp passed all 19 tests.
+The separate full check retains the failing exits for both contract
+runs, their continuations and the full engine build. The initial full
+driver recorded integrated timings while [the later bench
+driver](oracle/bench.json) added the prepared measurements and limit
+cases against the same K sources. Both drivers replayed the same
+committed corpus. No shared source or reference test changed.
