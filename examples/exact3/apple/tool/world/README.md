@@ -19,7 +19,7 @@ with `at_`. PLAN.md defines the shared job layouts.
 | emit_view_hooks, emit_swift_hooks | hooks | exclusive output window, caller adopts the complete Swift prefix |
 | ENTRY | source, refusal | immutable apple_world spelling inside both writers |
 | link_if_selected | link | job owns selected target and arguments through archive completion |
-| table_crate, table_crate_with_dirs, table_source, table_source_with_shaders | stage, paths, lookup, resolve, table, source, assembled | table job owns dependency paths, patches, lock choice and source |
+| table_crate, table_crate_with_dirs, table_source, table_source_with_shaders | stage, paths, lookup, resolve, table, source, assembled, capture, borrow | table job owns dependency paths, patches, lock choice and source |
 | darwin_platform, ld_r_args | platform, ld | build owns tuple and argument bytes |
 | build_archive, build_archive_with_options | archive, cargo, artifact, bake, inspect, versions, declared, refusal | build owns staging directory, bake results, tool requests and isolated product |
 | build_target_world_archive, build_target_world_archive_with_options | at_build_target_world_archive | job reads app.json, retains ordered string entries, delegates to archive if nonempty |
@@ -56,9 +56,12 @@ tool or audit leaves the product unpublished.
 The host performs file and process operations. The test adapter converts
 OS paths, preserves inherited Cargo output, lends file buffers, encodes
 the caller's already parsed JSON value, and materializes Rust collections
-for the original interfaces. It also holds the surface-to-directory map
-and the list of captured bundles across requests. These last two stores
-are why the world.rs row remains partial. No K body calls Rust. Native
+for the original interfaces. The archive keeps the ordered paths, dependency pairs, verified
+bundles and file captures in K-managed framed storage. The host grows
+the backing window to the size K requests. Only the K capture operation
+writes a record or commits the used length. The test-only Rust wrapper
+turns K's ordered directory frames back into the map its caller expects.
+No K body calls Rust. Native
 and Wasm builds need only the K files in order. No generated ABI files
 are checked in.
 
@@ -89,6 +92,7 @@ subdirectory, defaulting to world.
 | `./check.sh replay` | Replay the committed vectors under laser test, including the private job cases. |
 | `./check.sh differential` | Run the full differential portion and save its result in scratch. |
 | `./check.sh sweep` | Sample up to four kmutate faults per K file at seed 17. Inspect the per-file TSVs and explain any survivor in mutation-survivors.tsv. |
+| `./check.sh pipeline` | Compare the original and linked driver using identical recording tools in scratch. |
 | `./check.sh controls` | Run the seven failing Apple tests in a stock scratch copy and check the Bun pin. This returns the failing control status. |
 | `./check.sh bench` | Record nine alternating optimized pairs and separate peak RSS readings for asset admission. |
 
@@ -99,7 +103,7 @@ if WORLD_WORK is set. Collection checks source, harness, adapter, compiler
 and reference identities and preserves the test exit status. The sweep
 and stock controls are separate, reproducible audit records.
 
-The group has 1,790 K implementation lines excluding vendors. Scaffolding
-has 1,010 Rust adapter lines, 1,108 Rust observation, fixture, generator and
-benchmark lines, 236 private K test lines and 381 Python, JavaScript and
+The group has 1,823 K implementation lines excluding vendors. Scaffolding
+has 1,050 Rust adapter lines, 1,108 Rust observation, fixture, generator and
+benchmark lines, 256 private K test lines and 458 Python, JavaScript and
 shell lines under oracle. All counts exclude generated code and vectors.

@@ -23,10 +23,10 @@ pub(super) fn build_archive_with_options(
     let mut c = [0u64; 8];
     j[0] = 1;
     let mut manifest = PathBuf::new();
-    let mut dirs = BTreeMap::new();
+    let mut dirs = k::Storage::default();
     let rows: Vec<_> = w.iter().collect();
     let mut verified = vec![0; w.len()];
-    let mut bundles = vec![];
+    let mut bundles = k::Storage::default();
     let mut bake_target = "";
     let mut read = vec![];
     let (mut encoded, mut plain) = (None, None);
@@ -88,12 +88,13 @@ pub(super) fn build_archive_with_options(
         let child: Result<()> = (|| {
             match stage {
                 1 => {
-                    (manifest, dirs) = table_crate_with_dirs(root, app, w, out)?;
+                    (manifest, dirs) = stage_table(root, app, w, out)?;
                 }
                 2 => bake_target = world_audit::bake_target_name(target)?,
                 3 | 4 | 5 | 6 | 7 | 8 | 9 => {
-                    let (name, pkg) = rows[i];
-                    let base = &dirs[name];
+                    use std::os::unix::ffi::OsStringExt;
+                    let (_, pkg) = rows[i];
+                    let base = &PathBuf::from(std::ffi::OsString::from_vec(dirs.read(i as u32)?));
                     triple = bake_target;
                     context.clone_from(pkg);
                     let shader = world_audit::shader_bundle_filename(i);
@@ -157,7 +158,7 @@ pub(super) fn build_archive_with_options(
                                     if stage == 6 {
                                         world_audit::verify_asset_bundle_magic(&data, pkg, &path)?;
                                     }
-                                    bundles.push(data);
+                                    bundles.capture(&data)?;
                                 }
                                 Err(e) => {
                                     c[5] = 1;
@@ -272,7 +273,8 @@ pub(super) fn build_archive_with_options(
                     match fs::read(&path) {
                         Ok(data) => {
                             object = data;
-                            excluded = world_audit::find_embedded_ranges(&object, &bundles);
+                            excluded =
+                                k::bytes(|d| k::at_world_ranges(&object, bundles.lend(), d))?;
                         }
                         Err(e) => {
                             c[5] = 1;
@@ -280,17 +282,9 @@ pub(super) fn build_archive_with_options(
                         }
                     }
                 }
-                26 => {
-                    markers = world_audit::derive_world_dev_markers(
-                        &dirs.values().cloned().collect::<Vec<_>>(),
-                    )
-                }
+                26 => markers = world_audit::walk(dirs.lend().to_vec())?,
                 27 => {
-                    world_audit::audit_object_bytes(
-                        &object,
-                        &excluded,
-                        &markers.iter().map(String::as_str).collect::<Vec<_>>(),
-                    )?;
+                    k::bytes(|d| k::at_world_audit(&object, &excluded, &markers, d))?;
                     archive = isolated.clone();
                 }
                 _ => unreachable!(),

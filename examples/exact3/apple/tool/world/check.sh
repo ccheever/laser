@@ -19,6 +19,10 @@ if [[ $(uname) == Darwin ]]; then
         export AT_SDKROOT="${location%/}/$rel"
     fi
 fi
+if [[ ${1:-} == pipeline ]]; then
+    python3 -B oracle/check.py harvest
+    exec python3 -B oracle/controls/pipeline.py
+fi
 if [[ ${1:-} == controls ]]; then exec python3 -B oracle/controls/stock.py; fi
 if [[ ${1:-} == sweep ]]; then
     files=()

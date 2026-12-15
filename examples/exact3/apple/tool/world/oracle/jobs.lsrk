@@ -234,3 +234,23 @@ pub fn test_at_world_cancel() -> bool:
 	j[5]=1
 	let cancel=at_world_archive(edit j: j.as_mut_slice(),c: c.as_slice(),target: b"",count: 1,darwin: true,debug: false,snapshot: false,edit verified: verified.as_mut_slice())
 	return cancel==2 and j[11]==0 and j[4]!=0 and j[8]==0 and not at_world_identity(j: j.as_slice(),c: c.as_slice())
+
+pub fn test_at_world_storage() -> bool:
+	facets fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	var space: FixedArray[u8,64]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	let empty=at_world_capture(edit state: state.as_mut_slice(),s: b"",edit space: space.as_mut_slice())
+	if empty!=4 or state[0]!=4 or state[1]!=1: return false
+	let retry=at_world_capture(edit state: state.as_mut_slice(),s: b"abcd",edit space: space.as_mut_slice().take_mut(11))
+	if retry!= -12 or state[0]!=4 or state[1]!=1: return false
+	let saved=at_world_capture(edit state: state.as_mut_slice(),s: b"abcd",edit space: space.as_mut_slice().take_mut(12))
+	if saved!=12 or state[0]!=12 or state[1]!=2: return false
+	let r=at_world_borrow(state: state.as_slice(),space: space.as_slice(),index: 1,edit d: d.as_mut_slice())
+	if r!=4 or not d.as_slice().eq_at(0,b"abcd"): return false
+	let first=at_world_borrow(state: state.as_slice(),space: space.as_slice(),index: 0,edit d: d.as_mut_slice())
+	if first!=0: return false
+	let miss=at_world_borrow(state: state.as_slice(),space: space.as_slice(),index: 2,edit d: d.as_mut_slice())
+	if miss!= -4294967296: return false
+	space[4]=5
+	return at_world_borrow(state: state.as_slice(),space: space.as_slice(),index: 1,edit d: d.as_mut_slice())== -4294967296

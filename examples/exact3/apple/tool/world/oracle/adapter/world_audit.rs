@@ -1,9 +1,10 @@
 use super::k;
+#[cfg(test)]
+use std::ops::Range;
 use crate::Result;
 use std::{
     collections::BTreeSet,
     fs,
-    ops::Range,
     path::{Path, PathBuf},
 };
 
@@ -98,6 +99,7 @@ pub(super) fn world_requires_assets(dir: &Path, pkg: &str) -> Result<bool> {
 pub(super) fn verify_asset_bundle_magic(s: &[u8], pkg: &str, path: &Path) -> Result<()> {
     k::bytes(|d| k::at_world_bundle(true, false, s, pkg.as_bytes(), &k::display(path), d)).map(drop)
 }
+#[cfg(test)]
 pub(super) fn require_verifier_success(
     ok: bool,
     pkg: &str,
@@ -134,6 +136,7 @@ pub(super) fn audit_archive_symbols(s: &str) -> Result<usize> {
             .unwrap(),
     )
 }
+#[cfg(test)]
 pub(super) fn find_embedded_ranges(s: &[u8], blobs: &[Vec<u8>]) -> Vec<Range<usize>> {
     let b = k::frame(blobs);
     let data = k::bytes(|d| k::at_world_ranges(s, &b, d)).unwrap();
@@ -142,6 +145,7 @@ pub(super) fn find_embedded_ranges(s: &[u8], blobs: &[Vec<u8>]) -> Vec<Range<usi
         .map(|v| word(&v[..4])..word(&v[4..]))
         .collect()
 }
+#[cfg(test)]
 pub(super) fn audit_object_bytes(
     s: &[u8],
     excluded: &[Range<usize>],
@@ -155,11 +159,15 @@ pub(super) fn audit_object_bytes(
     let names = k::frame(markers);
     k::bytes(|d| k::at_world_audit(s, &ranges, &names, d)).map(drop)
 }
+#[cfg(test)]
 pub(super) fn derive_world_dev_markers(dirs: &[PathBuf]) -> Vec<String> {
+    use std::os::unix::ffi::OsStrExt;
+    k::strings(&walk(k::frame(dirs.iter().map(|p| p.as_os_str().as_bytes()))).unwrap())
+}
+pub(super) fn walk(mut entries: Vec<u8>) -> Result<Vec<u8>> {
     use std::os::unix::ffi::{OsStrExt, OsStringExt};
-    let mut entries = k::frame(dirs.iter().map(|p| p.as_os_str().as_bytes()));
     let mut pending = vec![];
-    let mut files = vec![];
+    let mut files = k::Storage::default();
     let mut job = [0u64; 17];
     job[0] = 1;
     let mut c = [0; 8];
@@ -187,14 +195,13 @@ pub(super) fn derive_world_dev_markers(dirs: &[PathBuf]) -> Vec<String> {
                 Err(_) => c[5] = 1,
             },
             8 => match fs::read(path) {
-                Ok(s) => files.push(s),
+                Ok(s) => files.capture(&s)?,
                 Err(_) => c[5] = 1,
             },
             _ => unreachable!(),
         }
     }
-    let data = k::frame(&files);
-    k::strings(&k::bytes(|d| k::at_world_markers(&data, d)).unwrap())
+    k::bytes(|d| k::at_world_markers(files.lend(), d))
 }
 #[cfg(test)]
 #[path = "world_audit_tests.rs"]

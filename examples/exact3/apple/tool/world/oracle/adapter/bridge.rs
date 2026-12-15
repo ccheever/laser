@@ -63,3 +63,32 @@ pub fn tape(
 pub fn display(p: &Path) -> Vec<u8> {
     p.display().to_string().into_bytes()
 }
+
+// The two cells belong to K. Preserve the complete backing on a growth
+// request and retry only the copy, never the file or process operation.
+#[derive(Default)]
+pub struct Storage {
+    cells: [u32; 2],
+    backing: Vec<u8>,
+}
+impl Storage {
+    pub fn lend(&self) -> &[u8] {
+        &self.backing[..self.cells[0] as usize]
+    }
+    pub fn read(&self, index: u32) -> Result<Vec<u8>> {
+        bytes(|dst| at_world_borrow(&self.cells, &self.backing, index, dst))
+    }
+    pub fn capture(&mut self, value: &[u8]) -> Result<()> {
+        loop {
+            let n = at_world_capture(&mut self.cells, value, &mut self.backing)
+                .map_err(|e| format!("world capture trapped {e:?}"))?;
+            if n >= 0 {
+                return Ok(());
+            }
+            if n == -4294967296 {
+                return Err("invalid world capture storage".into());
+            }
+            self.backing.resize((-n) as usize, 0);
+        }
+    }
+}

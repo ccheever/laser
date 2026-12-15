@@ -31,5 +31,7 @@
   ["assets: true,selected: tag==3", "assets: true,selected: tag==1"],
   ["b\"baking Metal shaders for \"", "b\"shader failure for \""],
   ["if kind==3:", "if kind==0:"],
-  ["if n>d.len: return -as_i64(n)\n\t\tj[4]=1", "if false: return -as_i64(n)\n\t\tj[4]=1"]
+  ["if n>d.len: return -as_i64(n)\n\t\tj[4]=1", "if false: return -as_i64(n)\n\t\tj[4]=1"],
+  ["state[0]=end\n\tstate[1]+=1", "state[0]=end\n\tstate[1]+=0"],
+  ["if n>d.len: return -as_i64(n)\n\t\tn+=base_toml_diagnostic", "if n>=d.len: return -as_i64(n)\n\t\tn+=base_toml_diagnostic"]
 ]

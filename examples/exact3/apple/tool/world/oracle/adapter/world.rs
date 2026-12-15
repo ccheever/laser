@@ -131,12 +131,21 @@ fn table_source_with_shaders(w: &Map, shaders: &Map, assets: &Map) -> Result<Str
 fn table_crate(root: &Path, app: &Path, w: &Map, out: &Path) -> Result<PathBuf> {
     table_crate_with_dirs(root, app, w, out).map(|(p, _)| p)
 }
+#[cfg(test)]
 fn table_crate_with_dirs(
     root: &Path,
     app: &Path,
     w: &Map,
     out: &Path,
 ) -> Result<(PathBuf, BTreeMap<String, PathBuf>)> {
+    use std::os::unix::ffi::OsStringExt;
+    let (path, data) = stage_table(root, app, w, out)?;
+    let entries = k::frames(data.lend())
+        .into_iter()
+        .map(|s| PathBuf::from(std::ffi::OsString::from_vec(s.to_vec())));
+    Ok((path, w.keys().cloned().zip(entries).collect()))
+}
+fn stage_table(root: &Path, app: &Path, w: &Map, out: &Path) -> Result<(PathBuf, k::Storage)> {
     use std::os::unix::ffi::{OsStrExt, OsStringExt};
     let os = |p: &Path| p.as_os_str().as_bytes().to_vec();
     let paths = k::bytes(|d| k::at_world_paths(&os(root), &os(app), &os(out), d))?;
@@ -151,8 +160,8 @@ fn table_crate_with_dirs(
     };
     let mut doc = String::new();
     let mut ws = String::new();
-    let mut dirs = BTreeMap::new();
-    let mut fields = vec![];
+    let mut dirs = k::Storage::default();
+    let mut fields = k::Storage::default();
     let rows: Vec<_> = w.iter().collect();
     let mut j = [0; 17];
     j[0] = 1;
@@ -243,8 +252,9 @@ fn table_crate_with_dirs(
                             _ => unreachable!(),
                         }
                     };
-                    fields.extend([pkg.as_bytes().to_vec(), k::display(&resolved)]);
-                    dirs.insert(surface.clone(), resolved);
+                    fields.capture(pkg.as_bytes())?;
+                    fields.capture(&k::display(&resolved))?;
+                    dirs.capture(resolved.as_os_str().as_bytes())?;
                 }
                 5 => fs::create_dir_all(dir).map_err(|e| {
                     k::bytes(|d| {
@@ -261,7 +271,7 @@ fn table_crate_with_dirs(
                     .unwrap_err()
                 })?,
                 6 => {
-                    let names = k::frame(&fields);
+                    let names = fields.lend();
                     let text = k::tape(doc.len(), |e, t, d| {
                         k::at_world_table(
                             doc.as_bytes(),

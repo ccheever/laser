@@ -1,43 +1,100 @@
-# World port observations
+# What the Apple world port established
 
-The inherited interface and incomplete harness had no committed vectors.
-The first replay compares verifier success, bundle framing and target tags
-with the pinned world_audit.rs. It records the original error strings,
-but the first K functions only return decisions. The 50 vectors passed
-all three native builds and Wasm. The threshold, verifier and Darwin target
-mutations each changed a checked answer. No integrated claim yet.
+## Scope and ownership
 
-## Audit replay
+The work covers three production files and three test files at the
+Exact3 pin. The K archive has no Rust callbacks. At the Rust boundary
+the driver lends initialized byte and event buffers, executes requested
+filesystem and process operations, and translates the original types.
+The source walk, renderer resolution, lock selection, workspace search,
+bake order, SDK fallback and export checks use separate continuations.
+K validates request identities and stages output before publication.
 
-All seven original cases run through an observation module, including
-the real header and manifest bytes. The replay also checks empty and
-truncated bundles, all WGSL patterns, overlap edges, mangled guards,
-whitespace, invalid metadata, escapes and ordering. 151 cases passed
-on three native arms and Wasm. Eleven individual substitutions failed.
-K owns sorted sets in per-call arenas, the symbol and object scans, and
-renderer choice. The adapter still traverses directories and supplies
-manifest data. Base 006 supplies Unicode primitives. The newer TOML
-provider uses 16-word rows and supports diagnostics and inline rendering.
-The older 13-word snapshot reader is incompatible with those operations.
+The first adapter kept two maps of shader names. A per-row K verification
+byte replaced both maps. It is written only after successful verification.
+The immutable ordered world keys supply the index for the directory store.
+A later change removed the adapter's directory map, intermediate dependency
+vectors and list of verified blobs. K owns frame allocation, writes and
+commits on growable host loans. Rust reconstitutes the map only for a
+test expecting a BTreeMap. The host still owns live OS paths, process
+handles and physical backing capacity. There is no persistent K pointer
+into a returned ABI borrow.
 
-A first Wasm run failed on large local test arrays and a second hit a
-stale JS memory view after arena growth. See the lane friction notes.
-The first reference test link also needed panic=unwind for test crates.
-The initial asset-admission benchmark includes the Rust error allocation
-and a second conversion to a String, while K writes to a borrowed buffer.
-It is a boundary baseline only. No adoption inference.
+The private set rows and TOML helpers require the fixed join order.
+No shared type was forked. The frozen job, request and completion layouts
+use 17 and eight u64 cells at the ABI. The public renderer enum crosses
+as a zero-based tag. The current compiler supports shared numeric records,
+but it does not make private vendor functions public or permit retaining
+a slice after the invocation. No additional owner-module shim was needed.
 
-## Build and target
+## Dependencies
 
-The next slice uses the same 16-word TOML provider to search dependencies
-and rebase patches. The manifest projection retains the last decoded key
-before filtering non-string values. The renderer, world-table, hook,
-header and Darwin argument writers compare complete output bytes. The
-target job retains debug and snapshot bits across a short-buffer retry.
-The first private test incorrectly expected a growth refusal to consume
-its completion. The corrected test requires the identity to remain live
-only for that retry. The first integrated overlay passed all 23 original
-world tests and both nested generated-table mount tests. That overlay
-used Rust stage control. The new archive job and source walk need a
-fresh run. The first macOS dependent pass counted 128 passed and 77
-ignored. These are interim observations only.
+The six base files under vendor/base/006 match snapshot 006 byte for byte.
+The group uses the base lane's four TOML files unchanged from base/toml.
+The snapshot's older 13-word event rows cannot be combined with the
+16-word reader, diagnostic and inline rendering operations used here.
+No other Exact3 crate body was copied. World headers and hook templates
+are committed K data. The path and flag writers, binary framing, ordered
+name sets, release guard matching and renderer projections are local K.
+The non-ASCII Debug escape table is a set of transition points computed
+with pinned rustc. A fresh harvest verifies it. K can build with the
+Rust source absent.
+
+## Evidence and limits
+
+The observation harness compiles the original world modules in a small
+test crate. It records raw bytes, order and errors. Its audit observer
+runs the seven original audit tests. The other observations include
+target selection, manifest and table cases, and a process fixture that
+records Cargo, nm, SDK and linker arguments. Only that fixture uses
+recording programs. The real Cargo overlay replaces the three modules
+and links generated bindings, checks the three test files byte for byte,
+then runs unmodified assertions with the actual tools.
+
+The generated native probe compares eight results for each of one million
+iterations at seed 0x5e1ec7. The inputs include duplicates, escapes, malformed
+JSON, comment boundaries, symbol-like byte sequences, excluded ranges and
+mixed whitespace. The iterations share a generator and are not independent
+samples of every API. The Wasm and three-arm replay uses the finite corpus
+and private state tests. The host builds themselves require Apple tooling.
+
+The first Wasm test exceeded the default stack on the Plant Life manifest.
+A 2 MiB stack covers the fixed test-local event arrays. The ABI uses loans.
+A second failure came from a stale JavaScript memory view after growth.
+The runner now reacquires the view on every return. The original reference
+test link also needed an unwind profile. The integration environment removes
+those profile overrides before building the actual workspace.
+
+## Faults and missed cases
+
+The deterministic sweep samples up to four mutations per implementation
+file. It does not exhaust the possible edits. Header and Unicode data
+contain no eligible expressions. Two early set mutations stopped making
+progress and were terminated by PID. These are process failures, not
+mismatched answers. Subsequent sweeps cap CPU time. The per-file reports
+record what kmutate labelled refused, including build failures. The
+separate seeded substitutions require failed tests.
+
+Survivors exposed missing checks for a read failure, space exactly equal
+to a parser prefix, inline example tables, white-space-only diagnostics,
+stale completions, short path buffers, table quoting, command variants,
+Cargo output selection and the operation code requested by a stage.
+New fixture and private cases rejected those changes on replay. The
+remaining equivalent offset guard is explained in mutation-survivors.tsv.
+The small trial budget is a limit on evidence for unexercised failure
+paths, unusual filesystem encodings and manifests outside the corpus.
+
+## Integration failures
+
+The first full overlay recorded 645 passes, seven failures and 333 ignored
+tests over 69 outer suites. Nested Cargo reports are counted separately.
+All seven failing test names also failed in the disposable unmodified
+checkout. See [the control output](oracle/controls/results.json). They
+cover the Swift source ceiling, a Caltrain error-text mismatch, missing
+row-recycle and origin anchors, two missing bindLinkMenu compilations,
+and a missing SVG fixture anchor. None of the tests or limits was edited.
+
+The separate ignored simulator test reached asset baking. The game's own
+version check rejected the installed Bun 1.4.2 because the pin is 1.4.5.
+It stopped before binary and framework assertions, including the Hello
+control. No successful simulator build or rung 3 is claimed.
