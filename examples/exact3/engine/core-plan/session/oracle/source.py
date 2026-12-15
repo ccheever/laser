@@ -63,12 +63,17 @@ def mounted_regions():
     return "\n".join(chunks)
 
 
-def region_handler():
+def region_declarations():
     import re
-    root = Path(__file__).resolve().parents[2]
-    source = (root / "vendor/engine/core-regions/mounted.lsrk").read_text()
-    block, = re.findall(r"^pub fn cr_handler\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
-    return block
+    vendor = Path(__file__).resolve().parents[2] / "vendor"
+    for path, name in [
+        ("engine/core-regions/mounted.lsrk", "cr_handler"),
+        ("engine/core-regions/template.lsrk", "cr_next"),
+        ("plan/reader.lsrk", "plan_utf8"),
+    ]:
+        source = (vendor / path).read_text()
+        block, = re.findall(r"^pub fn " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+        yield str(Path("vendor") / path), block
 
 
 def implementation():
@@ -78,7 +83,7 @@ def implementation():
     chunks = [(root / "../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
     chunks.append(base.split("@export_abi")[1])
     chunks.append(evaluator())
-    chunks.append(region_handler())
+    chunks.extend(code for _, code in region_declarations())
     chunks.append(clock_helpers(root))
     for path in fragments:
         if path != "owner.lsrk":

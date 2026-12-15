@@ -455,3 +455,14 @@ failure. K suppresses the cached value for a page, checks boolean
 and optional value tags and returns the byte length and work count
 in the first two words. Byte output begins at word 3. Rust appends
 the data book's own encoding and forwards its returned ticket map.
+
+## Component contexts
+
+Op 64 accepts an occurrence address and a declaration loan. The
+first word is the number of component uses. It is followed by their
+definition ids and then the definitions of the component slots.
+The K reader uses cr_next from core-regions to skip position spans
+and read identities. A use enters its context. A slot pops through
+the nearest use of its own definition. Pass an offset in word 0.
+The answer begins with the number of uses still active, followed
+by their ids in outermost to innermost order starting at the offset.

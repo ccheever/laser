@@ -111,8 +111,8 @@ def joined(landed):
         from session.oracle.source import evaluator
         fragments.append(("vendor/engine/core-eval", evaluator()))
     if "session" in landed:
-        from session.oracle.source import region_handler
-        fragments.append(("vendor/engine/core-regions/mounted.lsrk", region_handler()))
+        from session.oracle.source import region_declarations
+        fragments.extend(region_declarations())
     if "clocks" in landed:
         for rel in ("base/005/libm/integral", "base/005/libm/remainder",
                     "num/records", "num/writer", "num/date"):

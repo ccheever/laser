@@ -677,3 +677,19 @@ to exact-core-data. All 10 data mutations failed three-arm replay.
 The older raw-epoch seed now selects the router expression explicitly
 and was also detected again. The overlay matched 2,748 operations,
 SHA-256 f94f8a1fb5dd1bd8cdf0acd903a56d8594eb3a8b81547110116c02a74da4f347.
+
+## Component contexts
+
+The reference harness compiles the original private method from
+state/hooks.rs over the pinned plan and core. The first attempt
+also copied the overlay body and failed with E0609 for the absent
+port field. The adapter now exposes the method in the disposable
+tree so the test actually calls the K implementation. Eight addresses
+come from display-length-nested.contract. Three more addresses are
+read both directly and by failure_read_target after a failed resource
+request. The latter calls test the actual private dispatch path.
+All 14 adapter queries agreed with Rust. Across all 2,764 calls the
+harvest hash is 815c423728b607de28d7c01d39dc7e85206c319a64859b26fd2b930250d29cb7.
+The K private test adds nested pops, invalid identities, integer
+limits and pagination. All nine targeted seeds failed. The first
+build needed parentheses around the shifted tag before comparison.

@@ -4,6 +4,7 @@ queues.lsrk
 commands.lsrk
 names.lsrk
 sites.lsrk
+components.lsrk
 canonical.lsrk
 canonical_routes.lsrk
 canonical_data.lsrk

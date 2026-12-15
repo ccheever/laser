@@ -781,3 +781,28 @@ pub fn test_cp_canonical_cells() -> bool:
 	msg[0]=0
 	if cp_session_canonical_data(bytes: b"", facts: facts.as_slice().take(2), edit msg: msg.as_mut_slice())!=0: return false
 	return msg[0]==17 and msg[1]==0 and msg[3]==1
+
+pub fn test_cp_chain_pop() -> bool:
+	facets no_gc, fuel
+	var defs: FixedArray[u64,6]=fixed_new()
+	defs[0]=3
+	defs[1]=7
+	defs[2]=9
+	defs[3]=11
+	defs[4]=9
+	defs[5]=12
+	var msg: FixedArray[u64,10]=fixed_new()
+	let path=b"/0:2:u0/12:+2:u1:2:u2:2:s0:2:u2"
+	if cp_session_chain(address: path, defs: defs.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=2 or msg[1]!=0 or msg[2]!=2: return false
+	msg[0]=1
+	if cp_session_chain(address: path, defs: defs.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=2 or msg[1]!=2: return false
+	msg[0]=0
+	if cp_session_chain(address: b":2:u2:2:u1:2:s1", defs: defs.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=0: return false
+	if cp_session_chain(address: b":2:u9:2:s0", defs: defs.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_chain(address: b":2:u0", defs: defs.as_slice().take(3), edit msg: msg.as_mut_slice())!=8: return false
+	let invalid=b":0::1:u:3:u+1:2:ua:2:x1:11:u4294967296:11:u4294967295:2:s2:3:u01/1:a:2:u0"
+	if cp_session_chain(address: invalid, defs: defs.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	return msg[0]==2 and msg[1]==0xffffffff and msg[2]==1

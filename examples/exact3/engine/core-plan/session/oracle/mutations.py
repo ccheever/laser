@@ -319,3 +319,15 @@ EDITS.update({
     "cells_failure": ("if bytes[stop]==5: failed=1", "if bytes[stop]==4: failed=1"),
     "cells_work": ("msg[1]=facts[0]+facts[1]", "msg[1]=facts[0]"),
 })
+
+EDITS.update({
+    "chain_empty": ("if end-start<2: return 0", "if end-start<1: return 0"),
+    "chain_decimal": ("if id>0xffffffff: return 0", "if id>=0xffffffff: return 0"),
+    "chain_digits": ("if data[i]<48 or data[i]>57: return 0", "if data[i]<48 or data[i]>97: return 0"),
+    "chain_kind": ("(entry>>32)==117", "(entry>>32)==116"),
+    "chain_slot": ("(entry>>32)==115", "(entry>>32)==116"),
+    "chain_pop": ("if defs[top+1]==target: break", "if defs[top+1]!=target: break"),
+    "chain_first": ("let target=defs[first+id]", "let target=defs[first+id-1]"),
+    "chain_page": ("chain.at(offset+i)", "chain.at(i)"),
+    "chain_stack": ("if top>=first-1: return 8", "if top>=first-1: return 0"),
+})

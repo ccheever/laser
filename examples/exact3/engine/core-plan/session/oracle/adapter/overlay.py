@@ -198,6 +198,10 @@ def install(root):
     install_sites(state, hooks)
     install_payload(state)
     install_canonical(hooks)
+    replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
+            "    pub fn component_use_chain(&self, ")
+    replace(hooks, "        let digits = |text: &str|", "\n    }",
+            "        self.port.component_chain(&self.plan, address)")
     data = directory / "data.rs"
     replace(data, "                    let old_key = state.change_key;", "\n",
             f"                    let old_key = {handle}.change();")

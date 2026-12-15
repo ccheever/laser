@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,650 and 1,647 production K lines respectively. All twenty
+and session, 1,650 and 1,694 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Eight collaborator directories have landed through 3b5476346. The
 lead answered their notes without changing the shared layout. All
@@ -48,7 +48,7 @@ layout turns still use Rust. See the two group READMEs.
 | Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 194/194 native and wasm32 | 2,748 operations in 165 traces plus 29 private tests |
 | Session portable subset | Node passed | 203 launch and modal cases |
-| Native session adapter | 2,748/2,748 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
+| Native session adapter | 2,764/2,764 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
 | Joined graph | 10/10 | Through op 63 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,731 references in 271 LLP documents |
 
@@ -57,11 +57,11 @@ session trace and 4,943/9,764 on the joined helpers. Focused replay evidence is 
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
-caught all 87 seeded mutations. All nine site and role mutations and eight write-site mutations were caught. All eight payload mutations were caught on 9d7587d8. All 53 canonical encoding mutations were detected. The 2,748-call mounted harness observed 18
+caught all 87 seeded mutations. All nine site and role mutations and eight write-site mutations were caught. All eight payload mutations were caught on 9d7587d8. All 53 canonical encoding mutations were detected. The nine component mutations were also caught. The 2,764-call mounted harness observed 18
 numeric actions and 31 stores, six nonempty journal batches, 21 journal
 views, 50 geometry
 calls, 589 name lookups including 273 resource, page and mutation queries,
-56 resource visibility decisions, 80 failure target selections, 98 write-position reads, 14 timer snapshots, 45 completions,
+56 resource visibility decisions, 83 failure target selections, 14 component chains, 98 write-position reads, 14 timer snapshots, 45 completions,
 111 canonical prefixes, 101 each of the router, graph cell and modal/timer sections,
 25 scene visits, 100 site lookups, 10 role queries, 20 handler queries, 105 payload decisions,
 six dialog queries, six router checks, ten predicate drains and seven

@@ -986,3 +986,9 @@ runs passed 457 and failed the census with the same candidate hash.
 Both cost runs passed 25 and ignored six. The one-row measurements
 were 149,508 bytes stock and 153,660 bytes adapted. The 10,000-row
 measurements were 81,677,684 and 81,681,948 bytes respectively.
+
+Op 64 implements the component use chain in K with the existing
+cr_next and plan_utf8. The mounted adapter and the reference agree
+on 2,764 operations. The 14 component queries include three from
+failure_read_target. The overlay passed routes 5/5, state 2/2 and
+regions 34/34. See session/research.md for the E0609 harness fix.

@@ -1016,3 +1016,19 @@ impl Port {
         out.extend(msg[3..].iter().flat_map(|w| w.to_le_bytes()).take(size));
     }
 }
+
+impl Port {
+    pub(super) fn component_chain(&self, plan: &super::Plan, address: &str) -> Vec<u32> {
+        let mut defs = vec![plan.component_uses.len() as u64];
+        defs.extend(plan.component_uses.iter().map(|u| u.def.0 as u64));
+        defs.extend(plan.component_slots.iter().map(|sl| sl.def.0 as u64));
+        let mut msg = vec![0; 1 + address.len() / 5];
+        assert_eq!(self.0.borrow_mut().send(0, 64, address.as_bytes(), &defs, &mut msg).unwrap(), 0);
+        let count = usize::try_from(msg[0]).unwrap();
+        let chain: Vec<_> = msg[1..1 + count].iter().map(|&id| id as u32).collect();
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K component {chain:?}");
+        }
+        chain
+    }
+}

@@ -27,7 +27,20 @@ def fixtures(rust, work):
     pages = (src / "src/state/list/work_tests/page_tests.rs").read_text()
     feed, = re.findall(r'const FEED: &str = r#"(.*?)"#;', pages, re.S)
     (work / "page.contract").write_text(feed)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs"]:
+    hooks = (src / "src/state/hooks.rs").read_text()
+    if "self.port.component_chain(" in hooks:
+        # The overlay exposes the private method for direct differential reads.
+        chain = "fn read_chain(s:&Session,_:&Plan,id:SlotId)->Vec<u32>{s.component_use_chain(id)}"
+    else:
+        start = hooks.index("    fn component_use_chain(")
+        end = hooks.index("\n    }", start) + len("\n    }")
+        method = hooks[start:end]
+        chain = ("struct OriginalChain<'a>{core:&'a exact_core::CoreSession,plan:&'a Plan}\n"
+                 "impl OriginalChain<'_> {\n" + method + "\n}\n"
+                 "fn read_chain(s:&Session,p:&Plan,id:SlotId)->Vec<u32>{"
+                 "OriginalChain{core:s.core(),plan:p}.component_use_chain(id)}")
+    (work / "chain.rs").write_text(chain + "\n")
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
 
 
@@ -43,7 +56,7 @@ def project(run, rust, work, appkit):
               "-p", "exact-core-link", "-p", "contract", cwd=rust, wrapper=wrapper)
     files = [Path(f) for line in log.splitlines() if line.startswith("{")
              for f in json.loads(line).get("filenames", []) if f.endswith((".rlib", ".so", ".dylib"))]
-    for name in ["contract", "exact_plan", "exact_core", "exact_core_data", "exact_core_eval", "exact_core_plan", "exact_core_link"]:
+    for name in ["contract", "exact_plan", "exact_core", "exact_core_data", "exact_core_eval", "exact_core_regions", "exact_core_plan", "exact_core_link"]:
         matches = [p for p in files if re.fullmatch("lib" + name + "(-[a-f0-9]+)?.rlib", p.name)]
         if len(matches) != 1:
             raise ValueError(f"{name} produced {matches}")

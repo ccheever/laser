@@ -148,6 +148,15 @@ def adapted_session(work, dest, env, records):
         raise RuntimeError(f"resource lookups or settlement decisions differ {views}")
     if not targets or failures != targets:
         raise RuntimeError(f"resource failure targets differ {failures}")
+    chains = []
+    for line in expected.splitlines():
+        row = line.split("\t")
+        if row[1] == "64":
+            chains.extend([row[6].split(",")[1:]] * (2 if row[0] == "resource_components" else 1))
+    observed = [re.findall(r"\d+", row) for row in re.findall(r"^K component (.*)$", log, re.M)]
+    if not chains or observed != chains:
+        raise RuntimeError(f"component chains differ from Rust {observed}, expected {chains}")
+    item["component_chains"] = len(chains)
     item.update(resource_queries=len(resource_names), resource_decisions=len(decisions),
                 failure_targets=len(targets))
     item["named_lookups"] = len(names)
