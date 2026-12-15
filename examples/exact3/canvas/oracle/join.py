@@ -8,7 +8,7 @@ if not library: files+=[src/'oracle/base.lsrk']+[src/'oracle/replay.lsrk']
 with (work/(crate+'.lsrk')).open('w') as k:
  names = {}
  for f in files:
-  source = f.read_text()
+  source = re.sub(r'^from "fields[.]lsrk" import .*$', "", f.read_text(), flags=re.M)
   for name in re.findall(r'^(?:pub )?(?:fn|const|record) (\w+)', source, re.M):
    if name in names: raise ValueError(f"Duplicate {name} in {f} and {names[name]}")
    names[name] = f
