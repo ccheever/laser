@@ -50,8 +50,8 @@ fn ea_unpack(w:[u32;55])->ViewportSample {
         width:f(7), height:f(8), font:f(9),
         safe_area:SafeAreaInsets{top,right,bottom,left}, keyboard_height:f(14),
         regions:LayoutRegions{present:w[4]!=0,edges:std::array::from_fn(|i|edge(15+4*i))},
-        fold:ViewportFold{posture:w[0] as u8,cols:w[1] as u8,rows:w[2] as u8,
-            segment_count:w[3] as u8,separating:w[5]!=0,hinge_x:f(35),hinge_w:f(36),
+        fold:ViewportFold{posture:w[0].try_into().unwrap(),cols:w[1].try_into().unwrap(),rows:w[2].try_into().unwrap(),
+            segment_count:w[3].try_into().unwrap(),separating:w[5]!=0,hinge_x:f(35),hinge_w:f(36),
             hinge_y:f(37),hinge_h:f(38),segments:std::array::from_fn(|i|{
                 let [x,y,width,height]=edge(39+4*i);
                 SegmentRect{x,y,width,height}
