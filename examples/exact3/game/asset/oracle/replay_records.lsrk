@@ -38,6 +38,8 @@ fn ga_replay_pcm(b: Slice[u8]) -> bool:
 	let wire=b.take(36)
 	let pcm=b.tail(36)
 	var dst: FixedArray[u8,20]=fixed_new()
+	if ga_pcm(b: wire, edit dst: dst.as_mut_slice().take_mut(19))!=827: return false
+	if ga_pcm(b: wire, edit dst: dst.as_mut_slice().take_mut(18))!=827: return false
 	if ga_pcm(b: wire, edit dst: dst.as_mut_slice())!=0: return false
 	for i in 0..<20:
 		if dst[i]!=pcm[i]: return false
@@ -175,6 +177,16 @@ fn ga_replay_owner(b: Slice[u8]) -> bool:
 		if loans[i]!=pairs[i]: return false
 	pairs[27]=wire.len+1
 	if ga_owner_loans(state: state.as_slice(), pairs: pairs.as_slice(), edit loans: loans.as_mut_slice())!=827: return false
+	// A direct caller's pair that ends before it starts is refused, and an
+	// empty pair at the end of the record is lent. The Rust API builds the
+	// pairs from a checked record and cannot express either.
+	pairs[27]=wire.len
+	let first=pairs[0]
+	pairs[0]=pairs[1]+1
+	if ga_owner_loans(state: state.as_slice(), pairs: pairs.as_slice(), edit loans: loans.as_mut_slice())!=827: return false
+	pairs[0]=pairs[1]
+	if ga_owner_loans(state: state.as_slice(), pairs: pairs.as_slice(), edit loans: loans.as_mut_slice())!=0: return false
+	pairs[0]=first
 	if ga_owner_release(edit state: state.as_mut_slice())!=19: return false
 	if ga_owner_bytes(state.as_slice())!=0: return false
 	if ga_owner_loans(state: state.as_slice(), pairs: pairs.as_slice(), edit loans: loans.as_mut_slice())!=837: return false

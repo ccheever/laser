@@ -153,6 +153,7 @@ pub fn run(mut send: impl FnMut(&str, &[u8])) {
             // dimensions around the pitch limit without allocating 4 GiB.
             for (w, h) in [
                 (side, side),
+                ((1 << 31) - 1, (1 << 31) + 1),
                 ((1 << 30) - 1, 1),
                 (1 << 30, 1),
                 ((1 << 30) + 1, 1),

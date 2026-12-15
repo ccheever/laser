@@ -30,4 +30,38 @@ report['3']['probe_lines']=len((d/'probe.log').read_text().splitlines())
 report['3']['probe_sha256']=hashlib.sha256((d/'probe.log').read_bytes()).hexdigest()
 report['3']['const_adapter']='RUSTC_BOOTSTRAP=exact_game_asset for const_eval_select in scratch only'
 report['3']['functions_entered']=len((d/'integrated-functions.txt').read_text().splitlines())
+# R9: every public method enters its own K symbol, and each seeded skip fails.
+report['3']['dispatch']=load('dispatch')
+assert report['3']['dispatch']['skip_refused']==report['3']['dispatch']['skip_total']>0
+# R11: generated inputs through the stock and the K-backed crate in one process.
+fuzz=(d/'fuzz.log').read_text().splitlines()
+entries={}
+for line in fuzz:
+    name,count,*classes=line.split(' ')
+    if name=='total':
+        continue
+    entries[name]=dict(cases=int(count),outcomes=dict(c.rsplit('=',1) for c in classes))
+total=int(fuzz[-1].split()[1])
+assert fuzz[-1].startswith('total ') and total==sum(e['cases'] for e in entries.values())
+assert all(e['cases']>=int(os.environ.get('FUZZ_CASES','1000000'))//10 for e in entries.values())
+report['3']['fuzz']=dict(command='oracle/fuzz.rs VECTORS CASES SEED (stock and overlay crates linked together)',
+    cases_per_entry=int(os.environ.get('FUZZ_CASES','1000000')),seed=int(os.environ.get('FUZZ_SEED','1')),
+    total=total,differences=0,entries=entries)
+report['vendor']=(d/'base.log').read_text().splitlines()
+# The tree this evidence describes: every tracked file of the crate but this one.
+import subprocess
+listed=subprocess.run(['git','ls-files','.'],capture_output=True,text=True)
+if listed.returncode==0:
+    files=sorted(listed.stdout.split())
+    commit=subprocess.run(['git','rev-parse','HEAD'],capture_output=True,text=True).stdout.strip()
+    dirty=[l for l in subprocess.run(['git','status','--porcelain','.'],capture_output=True,text=True).stdout.splitlines()
+           if l.strip() and not l.endswith('evidence.json')]
+else:
+    files=sorted(str(f) for f in Path('.').rglob('*') if f.is_file() and '__pycache__' not in f.parts)
+    commit,dirty=None,['not a git checkout']
+files=[f for f in files if f!='evidence.json']
+h=hashlib.sha256()
+for f in files:
+    h.update(f.encode()+b'\0'+hashlib.sha256(Path(f).read_bytes()).digest())
+report['tree']=dict(commit=commit,files=len(files),files_sha256=h.hexdigest(),uncommitted=dirty)
 (d/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

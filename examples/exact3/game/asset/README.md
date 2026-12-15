@@ -77,7 +77,12 @@ native run. The separate cross-build corpus is smaller. See
   both library and suite for unknown or duplicate declarations, nonliteral
   byte comparisons, float operand literals, wide signed slices and large
   local arrays.
-  All dependency files in `vendor/` are unchanged copies.
+  Every file in `vendor/` is a byte-for-byte copy taken at the last merge:
+  `vendor/base/006/` of base snapshot 006 (`oracle/base.py` fails the
+  check otherwise), and `vendor/game/{core,data,math}` and
+  `vendor/gpu/device` of the lanes' files under `examples/exact3/`.
+  `oracle/base.py` prints, for each of the latter, whether it still equals
+  the tree's file; a lane's later change is reported, not fatal.
 * `oracle/harvest.py`, `fixtures.rs`, `state.rs` and `vectors.rs` link
   the original library. `limits.rs` adds corruption and length cases.
   The full check compares the fresh reference output byte for byte with
