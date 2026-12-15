@@ -1,0 +1,82 @@
+"""One isolated mutant per test. Share unchanged callees to bound build cost."""
+import re
+
+# Function, edit and the test that must fail. All cases also run unedited.
+seeds = [
+    ("svg_head", 'b"<svg:svg"', 'b"<svg:x"', "vector_8"),
+    ("svg_head", "s[p]==47", "s[p]==48", "vector_7"),
+    ("svg_sniff", "n=4096", "n=4097", "vector_11"),
+    ("svg_bom", "i+=3", "i+=2", "vector_47"),
+    ("svg_close", "return 16", "return 15", "xml_0"),
+    ("svg_text", "cost>q.left", "cost>=q.left", "budget"),
+    ("svg_initial", "x<=983039", "x<983039", "xml_38"),
+    ("svg_entity", "return 38", "return 39", "xml_5"),
+    ("svg_step", "return 24", "return 23", "xml_2"),
+    ("svg_scan", "q.line+=1", "q.line+=2", "xml_1"),
+    ("svg_start", "return 13", "return 10", "xml_6"),
+    ("svg_start", "return 5", "return 6", "xml_8"),
+    ("svg_start", "return 11", "return 10", "xml_14"),
+    ("svg_pixels", "factor=inch/mm", "factor=inch/cm", "size_11"),
+    ("svg_size", "h=w/(x/y)", "h=w*(x/y)", "size_2"),
+    ("svg_view_box", "f<=0.0", "f<0.0", "size_8"),
+    ("svg_read", "f>0.0", "f>=0.0", "size_22"),
+    ("svg_selector", "score+=256", "score+=128", "css_0"),
+    ("svg_winners", "picks[as_u32(found)]=i", "picks[as_u32(found)]=0", "css_0"),
+    ("svg_match", "left-=cost", "left-=0", "css_0"),
+    ("svg_decls", "j-=10", "j-=9", "css_0"),
+    ("svg_applied", "left-=lengths[i]", "left-=0", "css_0"),
+    ("svg_weight", "parent<550", "parent<=550", "value_6"),
+    ("svg_present", "italic", "plain", "value_30"),
+    ("svg_present", "bits)/100.0", "bits)/10.0", "value_31"),
+    ("svg_families", "k<192", "k<3", "font_1"),
+    ("svg_escape", "x=x*16+c", "x=x*10+c", "font_16"),
+    ("svg_node", "return 22", "return 7", "tree_1"),
+    ("svg_tree", "node=23", "node=14", "tree_5"),
+    ("svg_tree", "condition&1", "condition&0", "tree_5"),
+    ("svg_tree", "t.text=1", "t.text=0", "tree_4"),
+    ("svg_put", "op: 0,value: 0", "op: 1,value: n", "merge"),
+    ("svg_islands", "node>=14", "node>=21", "island_order"),
+    ("svg_rename", "return 143", "return 144", "row_requests"),
+    ("svg_attribute", "return 10", "return 9", "row_requests"),
+    ("svg_patch_reply", "return 2", "return 3", "row_requests"),
+    ("svg_font_id", "state[1]+8", "state[1]+9", "font_index"),
+    ("svg_warn", "count<256", "count<=256", "row_requests"),
+]
+
+def mutants(code, cases):
+    # Copy the path from the refusing test to the edit. The original
+    # bodies remain reachable from every other test in this batch.
+    text = code + cases
+    pattern = r"(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\(.*(?:\n(?:\t.*|[ ]{2}.*))*"
+    bodies = {m[1]:m[0] for m in re.finditer(pattern,text)}
+    calls = {k:set(re.findall(r"\b(\w+)\(",v)) & bodies.keys() - {k}
+             for k,v in bodies.items()}
+    failed = []
+    copies = []
+    for i,(target,old,new,case) in enumerate(seeds):
+        root = "test_svg_"+case
+        names = {target}
+        while True:
+            parents = {k for k,v in calls.items() if names & v}
+            if parents <= names:
+                break
+            names.update(parents)
+        assert root in names, (target,root)
+        selected = {root}
+        while True:
+            children = {c for k in selected for c in calls[k] if c in names}
+            if children <= selected:
+                break
+            selected.update(children)
+        rename = {k:f"svg_seed_{i}_{k}" for k in selected}
+        rename[root]=f"test_seed_{i}"
+        failed.append(rename[root])
+        for k,body in bodies.items():
+            if k not in selected:
+                continue
+            if k==target:
+                assert old in body,(target,old)
+                body=body.replace(old,new,1)
+            copies.append(re.sub(r"\b(\w+)(?=\()",lambda m: rename.get(m[1],m[1]),body))
+    helpers = re.sub(pattern,lambda m: "" if m[1].startswith("test_") else m[0],cases)
+    return code+helpers+"\n"+"\n\n".join(copies)+"\n",failed

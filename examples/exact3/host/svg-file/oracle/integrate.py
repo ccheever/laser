@@ -12,6 +12,8 @@ def adapt(svg,d):
     replace("css","/// Element class names","#[cfg(test)]\nmod tests","css")
     replace("xml","/// The events of","#[cfg(test)]","xml")
     shutil.copy("oracle/adapter/values.rs",src)
+    shutil.copy("oracle/adapter/lower.rs",src)
+    replace("lib","pub fn parse(text:", "#[cfg(test)]", "parse")
     replace("lib","impl Natural","/// A minimal lowered","natural")
     replace("lib","/// Whether `bytes`","/// Parse a document",None)
     with (src/"lib.rs").open("a") as f:

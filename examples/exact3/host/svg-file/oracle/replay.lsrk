@@ -140,3 +140,104 @@ fn svg_value_case(name,value: Slice[u8],parent: u32,want: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,512]=fixed_new()
 	let n=svg_presentation(name:,value:,parent:,edit dst: dst.as_mut_slice())
 	return n==as_u64(want.len) and svg_eq(s: dst.as_slice().take(as_u32(n)),t: want)
+
+fn svg_tree_case(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u32,10]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var rows: FixedArray[u32,512]=fixed_new()
+	var ops: FixedArray[u32,512]=fixed_new()
+	let rc=svg_parse(s:,edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit ops: ops.as_mut_slice(),edit meta: meta.as_mut_slice())
+	if rc!=0: return false
+	if want.read_u32_le(0)!=meta[7] or want.read_u32_le(4)!=meta[9] or want.read_u32_le(8)!=meta[8]: return false
+	var i: u32=0
+	var p: u32=12
+	let end=meta[5]
+	while i<end:
+		let kind=ops[i]
+		if kind==1 or kind==3 or kind==5:
+			if want.read_u32_le(p)!=kind or want.read_u32_le(p+4)!=ops[i+1]: return false
+			p+=8
+			if kind==1:
+				if want.read_u32_le(p)!=ops[i+2]: return false
+				p+=4
+			if kind==3:
+				let count=want.read_u32_le(p)
+				p+=4
+				var child=ops[i+2]
+				for j in 0..<count:
+					if child==SVG_NONE or want.read_u32_le(p)!=ops[child+1]: return false
+					child=ops[child+7]
+					p+=4
+				if child!=SVG_NONE: return false
+		i+=12
+	return p==want.len
+
+@export_abi
+pub fn test_svg_merge() -> bool:
+	facets no_gc, fuel
+	// A repeated inline name must retain its first position even after
+	// another attribute takes the following slot.
+	let s=b"<g fill='a' id='r' style='fill:b;fill:c;fill:d'/>"
+	var data: FixedArray[u8,256]=fixed_new()
+	var rows: FixedArray[u32,64]=fixed_new()
+	var meta: FixedArray[u32,5]=fixed_new()
+	if svg_xml(s:,mode: 0,limit: 1048576,edit dst: data.as_mut_slice(),edit rows: rows.as_mut_slice(),edit meta: meta.as_mut_slice())!=0: return false
+	var buf: FixedArray[u8,64]=fixed_new()
+	var pairs: FixedArray[u32,24]=fixed_new()
+	var names: FixedArray[u64,24]=fixed_new()
+	var keys: FixedArray[u32,32]=fixed_new()
+	var offsets: FixedArray[u32,24]=fixed_new()
+	var order: FixedArray[u32,24]=fixed_new()
+	var hits: FixedArray[u32,24]=fixed_new()
+	var slots: FixedArray[u64,24]=fixed_new()
+	var inline_buf: FixedArray[u8,64]=fixed_new()
+	var info: FixedArray[u32,4]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	let none=empty.as_slice().take(0)
+	if svg_cascade(s:,data: data.as_slice(),rows: rows.as_slice().tail(6).take(meta[0]-6),tag: b"g",sheet: b"",rules: none,decl: none,ids: none,edit buf: buf.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit names: names.as_mut_slice(),edit keys: keys.as_mut_slice(),edit offsets: offsets.as_mut_slice(),edit order: order.as_mut_slice(),edit hits: hits.as_mut_slice(),edit slots: slots.as_mut_slice(),edit inline_buf: inline_buf.as_mut_slice(),edit info: info.as_mut_slice())!=0: return false
+	if info[2]!=8 or buf[pairs[2]]!=100 or buf[pairs[6]]!=114: return false
+	return svg_at(s: buf.as_slice(),p: pairs[4],t: b"id")
+
+@export_abi
+pub fn test_svg_island_order() -> bool:
+	facets no_gc, fuel
+	var ops: FixedArray[u32,6]=fixed_new()
+	var slots: FixedArray[u64,8]=fixed_new()
+	ops[0]=2
+	ops[1]=7
+	ops[2]=1
+	ops[3]=1
+	ops[4]=7
+	ops[5]=20
+	return svg_islands(ops: ops.as_slice(),edit slots: slots.as_mut_slice())
+
+@export_abi
+pub fn test_svg_font_index() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	var rows: FixedArray[u32,192]=fixed_new()
+	var slots: FixedArray[u64,16]=fixed_new()
+	var storage: FixedArray[u8,128]=fixed_new()
+	var state: FixedArray[u32,2]=fixed_new()
+	let n=svg_families(s: b"Arial,serif",edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice())
+	for i in 0..<2:
+		if svg_font_id(text: dst.as_slice(),rows: rows.as_slice().take(n),edit storage: storage.as_mut_slice(),edit slots: slots.as_mut_slice(),edit state: state.as_mut_slice())!=8: return false
+	if state[1]!=1: return false
+	rows[3]=1
+	return svg_font_id(text: dst.as_slice(),rows: rows.as_slice().take(n),edit storage: storage.as_mut_slice(),edit slots: slots.as_mut_slice(),edit state: state.as_mut_slice())==9
+
+@export_abi
+pub fn test_svg_row_requests() -> bool:
+	facets no_gc, fuel
+	var v: FixedArray[u64,4]=fixed_new()
+	if svg_attribute(tag: b"text",key: b"x",value: b"1",edit payload: v.as_mut_slice())!=1 or v[0]!=143: return false
+	if svg_attribute(tag: b"fePointLight",key: b"z",value: b"1",edit payload: v.as_mut_slice())!=1 or v[0]!=201: return false
+	if svg_attribute(tag: b"use",key: b"href",value: b"url",edit payload: v.as_mut_slice())!=10: return false
+	if svg_attribute(tag: b"rect",key: b"width",value: b"75%",edit payload: v.as_mut_slice())!=7 or v[1]!=f64_to_bits(75.0): return false
+	if svg_attribute(tag: b"rect",key: b"height",value: b"19",edit payload: v.as_mut_slice())!=6 or v[1]!=f64_to_bits(19.0): return false
+	if svg_attribute(tag: b"rect",key: b"stroke-width",value: b"2",edit payload: v.as_mut_slice())!=5 or v[2]!=1: return false
+	if svg_attribute(tag: b"rect",key: b"id",value: b"x",edit payload: v.as_mut_slice())!=1: return false
+	if svg_patch_reply(kind: 5,numeric: true,success: false)!=2: return false
+	if svg_patch_reply(kind: 5,numeric: false,success: false)!=3: return false
+	return svg_warn(255) and not svg_warn(256)

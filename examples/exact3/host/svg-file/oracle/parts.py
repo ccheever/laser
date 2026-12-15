@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 def joined():
     files=["vendor/base/text"]+["vendor/num/"+x for x in "records decimal writer lib digits text utf8".split()]
-    files+="types lib text xml natural vendor/base/order vendor/base/table alnum css values".split()
+    files+="types lib text xml natural vendor/base/order vendor/base/table alnum css values vendor/base/number schema lower cascade attribute diagnostics".split()
     return "\n".join(Path(x+".lsrk").read_text() for x in files)
 def collect(lib,xml):
     sniff=lib[lib.index("fn sniffing_reads"):lib.index("fn a_wordmark")]
@@ -22,7 +22,7 @@ def lit(raw):
 def make_cases(log):
     cases=[Path("oracle/replay.lsrk").read_text()]
     counts={}
-    for tag in ("VECTOR","XML","SIZE","CSS","FONT","VALUE"):
+    for tag in ("VECTOR","XML","SIZE","CSS","FONT","VALUE","TREE"):
         vectors=re.findall(tag+r" ([^\n]*)",log)
         counts[tag]=len(vectors)
         assert vectors
@@ -42,3 +42,6 @@ def make_cases(log):
             expr=f"svg_sniff({lit(b)})=={a}" if tag=="VECTOR" else f"svg_{tag.lower()}_case(s: {lit(a)},want: {lit(b)})"
             cases.append(f'@export_abi\npub fn test_svg_{tag.lower()}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn {expr}\n')
     return counts,"\n".join(cases)
+
+def documents(lib):
+    return Path("oracle/documents.rs").read_text()+"\n"+lib[lib.index("#[cfg(test)]"):]
