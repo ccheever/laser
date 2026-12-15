@@ -516,3 +516,19 @@ claimed only its state in 31294e094. Nine paths account for 1,631
 Rust lines. Seven open groups account for 85 files and 23,696 lines.
 The repository check passed in 15.06 seconds, including all 22 cap
 tests and 1,889 references in 39,682 files across 299 LLP documents.
+
+## Fault-target repair
+
+The next aggregate attempt stopped at `AssertionError:
+('if ((corner>>i)&1)==0: shift=-shift', 0)`. The corner calculation
+had moved to a helper returning the offset. The directed edit now
+changes the sign of that returned offset. All 101 effects targets
+are unique. The corrected standalone gate passed 40 batches and
+refused all 101 edits. Each target reported 724 approvals and 368
+residual checks.
+
+The first ribbon sweep caught 27 of 40 edits. After factoring out the
+capacity, miter, alignment and side decisions, the new selection caught
+32 of 40. The next cases cover the exact reversal, vertical, diagonal
+and face-normal thresholds, a degenerate miter and the tied projections.
+The active implementation and these cases passed the Wasm replay.
