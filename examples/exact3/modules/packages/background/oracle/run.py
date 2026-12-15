@@ -102,6 +102,8 @@ pkg = tree / 'modules/packages/background'
 if tree.exists(): shutil.rmtree(tree)
 shutil.copytree(rust, tree, dirs_exist_ok=True, symlinks=True, ignore=shutil.ignore_patterns(".git","target"))
 (pkg/'examples').mkdir(exist_ok=True)
+(pkg/'examples/bg_refusals').mkdir(exist_ok=True)
+shutil.copyfile('oracle/refusals.rs',pkg/'examples/bg_refusals/mod.rs')
 shutil.copyfile('oracle/vectors.rs',pkg/'examples/bg_vectors.rs')
 (pkg/'examples/doors').mkdir(exist_ok=True)
 shutil.copyfile('oracle/doors.rs',pkg/'examples/doors/mod.rs')
@@ -142,7 +144,9 @@ evidence['rung2']=dict(commands=commands,vectors=len(rows),vector_sha256=sha(vec
 commands=[]
 from integration import integrated
 counts=integrated(rust,tree,pkg,tmp,run)
-evidence['rung3']=dict(commands=commands,crates=counts)
+from trace_calls import trace
+hits=trace(tmp,tree,src,run,cargo,vectors)
+evidence['rung3']=dict(commands=commands,crates=counts,adapter_vectors=len(rows),functions_hit=hits)
 assert compiler_pin==pin("compiler",compiler_dir)
 assert evidence["compiler_sha256"]==sha(Path(laser).read_bytes())
 (tmp/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -3,7 +3,7 @@ from pathlib import Path
 
 def integrated(rust, tree, pkg, tmp, run):
     # Replace implementation modules only in the disposable workspace.
-    shutil.rmtree(pkg/'examples')
+    (pkg/'examples/bg_source.rs').unlink()
     for module in ('lib.rs','native.rs'):
         shutil.copyfile('oracle/adapter/'+module,pkg/'src'/module)
     shutil.copyfile('oracle/adapter/build.rs',pkg/'build.rs')
