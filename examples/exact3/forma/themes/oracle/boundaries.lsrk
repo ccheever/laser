@@ -38,15 +38,11 @@ fn forma_test_palette(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 		return a
 	let p=forma_write(edit dst:,pos: 0,v: a)
 	let b=as_u32(n>>32)
+	if a!=0 and forma_theme_palette(s:,edit tab: tab.as_mut_slice(),edit dst: dst.tail_mut(4).take_mut(a-1),edit err: err.as_mut_slice())!=as_u64(FORMA_SHORT): return FORMA_SHORT-2
+	if forma_theme_palette(s:,edit tab: tab.as_mut_slice(),edit dst: dst.tail_mut(4),edit err: err.as_mut_slice())!=n: return FORMA_SHORT-2
 	let end=forma_add(edit dst:,pos: p+a,s: err.as_slice().take(b))
 	if b!=0 and forma_theme_palette(s:,edit tab: tab.as_mut_slice(),edit dst: dst.tail_mut(4),edit err: err.as_mut_slice().take_mut(b-1))!=as_u64(FORMA_SHORT): return FORMA_SHORT-2
-	if size>1:
-		var short: FixedArray[u8,1]=fixed_new()
-		let count=forma_xindex(s:,field: 0,start: 0,last: false,edit tab: tab.as_mut_slice())
-		for j in count*3..<m: tab[j]=0
-		let row=forma_entry(s:,field: 0,i: 0)
-		if forma_equal(a: s.tail(s.read_u32_le(row+16)+4).take(forma_count(s:,field: row+16)),b: b"reported"):
-			if forma_tpalette(s:,n: size,edit tab: tab.as_mut_slice(),edit dst: err.as_mut_slice(),edit err: short.as_mut_slice())!=as_u64(FORMA_SHORT): return FORMA_SHORT-2
+	if not forma_test_short_reports(s:,size:,m:): return FORMA_SHORT-2
 	return end
 
 @export_abi
@@ -63,7 +59,12 @@ fn forma_theme_selected(s: Slice[u8],edit dst: Slice[u8]) -> u32:
 	var err: FixedArray[u8,8192]=fixed_new()
 	let n=forma_theme_palette(s:,edit tab: tab.as_mut_slice(),edit dst: tok.as_mut_slice(),edit err: err.as_mut_slice())
 	if as_u32(n)==FORMA_SHORT: return FORMA_SHORT-2
-	return forma_theme_carried(s:,tab: tab.as_slice(),edit dst:)
+	let size=12*forma_count(s:,field: 0)+5
+	if forma_theme_carried(s:,tab: tab.as_slice().take(size-1),edit dst:)!=FORMA_SHORT: return FORMA_SHORT-2
+	tab[size-2]+=1
+	if forma_theme_carried(s:,tab: tab.as_slice().take(size),edit dst:)!=FORMA_SHORT: return FORMA_SHORT-2
+	tab[size-2]-=1
+	return forma_theme_carried(s:,tab: tab.as_slice().take(size),edit dst:)
 
 @export_abi
 pub fn test_theme_local_literal() -> bool:
@@ -74,3 +75,41 @@ pub fn test_theme_local_literal() -> bool:
 	if forma_tcolour(s:,row: 0,pos: 0,edit dst: dst.as_mut_slice().take_mut(13))!=FORMA_SHORT: return false
 	if forma_tcolour(s:,row: 0,pos: 0,edit dst: dst.as_mut_slice().take_mut(18))!=18: return false
 	return dst.as_slice().eq_at(9,b"'a b'")
+
+fn forma_test_role(s,x: Slice[u8],shad: bool,edit dst: Slice[u8]) -> u32:
+	var tab: FixedArray[u32,1024]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var work: FixedArray[u32,128]=fixed_new()
+	let n=x.read_u32_le(0)
+	let roles=x.tail(n+4)
+	let prefix=x.tail(4).take(n)
+	let size=forma_import_graph(s:,roles:,vary: shad,edit tab: tab.as_mut_slice())
+	if size==FORMA_SHORT: return FORMA_SHORT-2
+	if forma_theme_offers(s:,roles:,prefix:,shad:,edit tmp: tmp.as_mut_slice().take_mut(0),edit tab: tab.as_mut_slice(),edit work: work.as_mut_slice(),edit dst:)!=FORMA_SHORT: return FORMA_SHORT-2
+	if forma_count(s:,field: 8)>0 and forma_theme_offers(s:,roles:,prefix:,shad:,edit tmp: tmp.as_mut_slice(),edit tab: tab.as_mut_slice(),edit work: work.as_mut_slice().take_mut(0),edit dst:)!=FORMA_SHORT: return FORMA_SHORT-2
+	var limit=tmp.as_slice().len
+	if size>=n+13: limit=size
+	return forma_theme_offers(s:,roles: x.tail(n+4),prefix: x.tail(4).take(n),shad:,edit tmp: tmp.as_mut_slice().take_mut(limit),edit tab: tab.as_mut_slice(),edit work: work.as_mut_slice(),edit dst:)
+
+fn forma_test_short_reports(s: Slice[u8],size,m: u32) -> bool:
+	var tab: FixedArray[u32,512]=fixed_new()
+	var err: FixedArray[u8,8192]=fixed_new()
+	if size>1:
+		var short: FixedArray[u8,1]=fixed_new()
+		let count=forma_xindex(s:,field: 0,start: 0,last: false,edit tab: tab.as_mut_slice())
+		for j in count*3..<m: tab[j]=0
+		let row=forma_entry(s:,field: 0,i: 0)
+		if forma_equal(a: s.tail(s.read_u32_le(row+16)+4).take(forma_count(s:,field: row+16)),b: b"reported"):
+			if forma_tpalette(s:,n: size,edit tab: tab.as_mut_slice(),edit dst: err.as_mut_slice(),edit err: short.as_mut_slice())!=as_u64(FORMA_SHORT): return false
+	return true
+
+@export_abi
+pub fn test_theme_short_context() -> bool:
+	var tmp: FixedArray[u8,2]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var tab: FixedArray[u32,4]=fixed_new()
+	if forma_theme_through(s: b"\x00\x00\x00\x00",edit tab: tab.as_mut_slice().take_mut(2),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_theme_through(s: b"\x00\x00\x00\x00",edit tab: tab.as_mut_slice().take_mut(3),edit dst: dst.as_mut_slice())!=0: return false
+	if forma_import_shadcn_import(s: b"\x00\x00\x00\x00",d: b"",edit tab: tab.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_theme_hsl(s: b"abc",edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	return forma_theme_context(s: b"\x03\x00\x00\x00@xy",custom: b"",tail: true,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())==FORMA_SHORT

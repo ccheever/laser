@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/import/astryx.rs,575,src,partial,1,names.lsrk astryx.lsrk package.lsrk palette.lsrk styles.lsrk carry.lsrk,JSON sides and proposals through typed checking replies. Offers and integration pending.
-forma/src/import/shadcn.rs,863,src,partial,1,names.lsrk targets.lsrk length.lsrk,Names and selectors and length detection.
-forma/src/import/tailwind.rs,1104,src,partial,1,names.lsrk tailwind.lsrk variant.lsrk targets.lsrk reset.lsrk,Token names and namespace refusals. Selectors and custom dark variants and reset matching.
+forma/src/import/astryx.rs,575,src,partial,1,names.lsrk astryx.lsrk package.lsrk palette.lsrk styles.lsrk carry.lsrk offers.lsrk role.lsrk,JSON sides and proposals through offers. Integrated Forma preflight passed. Full gates pending.
+forma/src/import/shadcn.rs,863,src,partial,1,names.lsrk targets.lsrk length.lsrk through.lsrk css.lsrk context.lsrk offers.lsrk role.lsrk axis.lsrk,Selectors and names. Axis limit and kind traversal and offers.
+forma/src/import/tailwind.rs,1104,src,partial,1,names.lsrk tailwind.lsrk variant.lsrk targets.lsrk reset.lsrk css.lsrk context.lsrk,Token names and namespace refusals. Selectors and custom dark variants and reset matching.
 forma/tests/it/import.rs,1480,test,untouched,0,,themes
 forma/tests/it/scale_css.rs,498,test,untouched,0,,themes

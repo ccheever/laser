@@ -1,0 +1,24 @@
+// The context classified any enclosing dark rule before the nested
+// selector expansion. A dark Tailwind block remains dark on either side.
+@export_abi
+pub fn forma_theme_classify(s: Slice[u8],tail,dark,has: bool,edit tmp: Slice[u8],edit buf: Slice[u8],edit err: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if tail and has and s.len==0: return forma_face_ask(edit dst:,tag: 1,key: b"a selector list too long to read")
+	let n=forma_theme_targets(s:,tail:,dark: dark and not tail,edit tmp:,edit buf:,edit err:,edit dst:)
+	if n==FORMA_SHORT: return n
+	if not tail or dst.read_u32_le(0)==1: return n
+	let side=dst.read_u32_le(0)
+	let p=forma_write(edit dst:,pos: 0,v: 0)
+	var bits: u32=0
+	if dark or side==2: bits=4
+	return forma_write(edit dst:,pos: p,v: bits)
+
+// Legacy shadcn HSL uses a bare triple. A parenthesis indicates
+// that an explicit function was tried already.
+@export_abi
+pub fn forma_theme_hsl(s: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let n=forma_import_squash(s:,literal: true,edit dst: tmp)
+	if n==FORMA_SHORT: return n
+	if n==0 or forma_xcontains(s: tmp.take(n),c: 40): return 0
+	let p=forma_add(edit dst:,pos: 0,s: b"hsl(")
+	let q=forma_add(edit dst:,pos: p,s: tmp.take(n))
+	return forma_add(edit dst:,pos: q,s: b")" )

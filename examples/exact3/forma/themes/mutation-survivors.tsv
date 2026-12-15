@@ -9,3 +9,11 @@ themes/length.lsrk	16	>=	>	At exactly the suffix length only the literal % can p
 themes/package.lsrk	21	at==0	false	An absent local object has offset zero. Reading the root tag as an end gives 3 so the loop starting at 8 has no iterations and returns zero.
 themes/package.lsrk	129	p==FORMA_SHORT	false	A failed local row leaves the cursor at FORMA_SHORT. Every later row carries that cursor through to the end unchanged.
 themes/targets.lsrk	36	<	<=	At equality the opening quote scan sees the required closing square bracket. It is not a quote so the extra comparison cannot advance.
+themes/axis.lsrk	18	slot==FORMA_SHORT	false	The insertion guard keeps the table at most half full. With positive bucket count the lookup always finds a key or an empty slot.
+themes/role.lsrk	24	forma_count(s:,field: 52)==0	false	When the axes list is empty all inner searches are empty. The function still returns false.
+themes/role.lsrk	44	>=	>	At exactly the end of the string xnext searches an empty range and returns zero. The next guard breaks before any effect.
+themes/role.lsrk	44	j>=text.len	false	The cursor never exceeds the string. At its end xnext returns zero and the next guard breaks.
+themes/offers.lsrk	80	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.
+themes/offers.lsrk	82	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.
+themes/offers.lsrk	88	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.
+themes/offers.lsrk	92	p==FORMA_SHORT	false	The next binding receives the same failed cursor. Skipping a binding preserves it and every write propagates it until the return.

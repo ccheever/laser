@@ -9,7 +9,10 @@ def instrument(c,dst,example):
     for name in ('astryx','tailwind','shadcn'):
         path=dst/'import'/(name+'.rs')
         s=path.read_text()
+        if name in ("shadcn","tailwind"): s+=context(s,name=="tailwind")
         if name=='shadcn':
+            s=shade_helpers(s)
+            s+='\npub(crate) fn hsl(value:&str)->Option<String>{'+s[s.index('let v = value.split_whitespace()'):s.index('        super::colour_literal(&format!')]+'Some(format!("hsl({v})"))}\n'
             s=s.replace('fn segments(', 'pub(crate) fn segments(')
         else:
             s=s.replace('enum Kind {','pub(crate) enum Kind {').replace('fn kind(', 'pub(crate) fn kind(')
@@ -20,18 +23,23 @@ def instrument(c,dst,example):
             s=s.replace("let why = kinds::unfolded(tokens,", "crate::samples::before(tokens,unmapped);let why = kinds::unfolded(tokens,")
         if name=='tailwind':
             side=s[s.index("let side = if !rules.is_empty()"):s.index("let variant = ats.iter()")]
+            s+='\npub(crate) fn probe_rules(selectors:&[String],has:bool)->Result<bool,String>{let rules=vec![0u8;has as usize];'+side+'side}\n'
             s+='\npub(crate) fn probe(selectors:&[String])->Result<bool,String>{let rules:[u8;0]=[];'+side+'side}\n'
         if name=='astryx':
             s+='\npub(crate) fn local_name(var:&str,prefix:&str)->String{\n'+s[s.index('let rest = var\n            .strip_prefix("--astryx-theme-")'):s.index('let report = |why:',s.index('for (var, value) in &local'))]+'name\n}\n'
         for fun in ("targets","looks_like_length","block_of","custom_variant","resets"):
             s=s.replace("fn "+fun+"(", "pub(crate) fn "+fun+"(")
+        if name in ('astryx','shadcn'):
+            s=s.replace('fn offers(', 'pub(crate) fn offers(')
+            s=s.replace('    out.extend(named);','    drop(named);').replace('    out.extend(split);','    drop(split);')
         c.write(path,s)
     f=dst/'import/mod.rs'
-    c.write(f,f.read_text().replace('mod kinds;','pub(crate) mod kinds;'))
+    c.write(f,f.read_text().replace('mod kinds;','pub(crate) mod kinds;').replace('mod engine;','pub(crate) mod engine;'))
     f=dst/'import/kinds.rs'
     c.write(f,f.read_text().replace('pub(super) fn bare(', 'pub(crate) fn bare('))
     c.write(dst/'twire.rs',packet())
-    return example.replace("mod samples {","mod twire;mod samples {")
+    c.write(dst/'xwire.rs',Path('check/oracle/design.rs').read_text().replace("Tape(vec![0;48])","Tape(vec![0;96])")+Path('exchange/oracle/packet.rs').read_text())
+    return example.replace("mod samples {","mod xwire;mod twire;mod samples {")
 
 def packet():
     return Path("check/oracle/design.rs").read_text()+(local/"packet.rs").read_text()
@@ -57,3 +65,61 @@ pub(crate) fn package(json:&str,prefix:&str,out:&mut Vec<u8>)->Result<(),Vec<Dia
     Ok(())
 }
 '''
+
+def bypass(c,src,group):
+    path=src/'import'
+    lib=src/'lib.rs'
+    c.write(lib,lib.read_text()+'\nmod twire;\n')
+    c.write(src/'twire.rs',packet())
+    a=group/'oracle/adapter'
+    f=path/'mod.rs'
+    c.write(f,f.read_text()+'\n'+(a/'common.rs').read_text())
+    c.write(path/'astryx.rs',(a/'astryx.rs').read_text())
+    return ['import/astryx.rs']
+
+def context(s,tail):
+    label='let label = block.context.join(" ");'
+    squash=s[s.index('let squash = |p: &str|'):s.index('    };',s.index('let squash = |p: &str|'))+6]
+    args='pub(crate) fn context(block:&super::Block,custom_dark:Option<String>)->Vec<u8>{\n'+squash+'\n'+label+'''
+    let mut b=vec![];
+    let put=|b:&mut Vec<u8>,tag:u32|{b.extend(tag.to_le_bytes());b.extend((label.len() as u32).to_le_bytes());b.extend(label.as_bytes())};
+'''
+    if tail:
+        code=s[s.index('let at_theme ='):s.index('            for (name, value) in block.decls')]
+        why=s[s.index('let why = format!(\n                        "inside'):].split(';',1)[0]+';'
+        code+='''
+            if nested{put(&mut b,4);'''+why+'''b.extend(why.as_bytes());return b}
+            put(&mut b,2);
+            let mask=(options.contains(&"default") as u32)+2*(options.contains(&"inline") as u32);
+            b.extend(mask.to_le_bytes());return b
+        }
+'''
+        code+=s[s.index('let dark_media = |p: &str|'):s.index('let mut theme: Vec<Entry>')]
+        code+=s[s.index('let rules: Vec'):s.index('let selectors = engine::nested')]
+        code+=s[s.index('let variant = ats.iter()'):s.index('        for (name, value) in block.decls',s.index('let variant = ats.iter()'))]
+        code+=s[s.index('if let (true, Some(def))'):s.index('                report(',s.index('if let (true, Some(def))'))]
+        code+='put(&mut b,1);b.extend(why.as_bytes());return b}\nlet dark_media=variant||ats.iter().any(|p|dark_media(p));\n'
+    else:
+        code=s[s.index('if block.context.iter().any('):s.index('let rules: Vec')].replace('continue;','return 0u32.to_le_bytes().to_vec();')
+        code+=s[s.index('let rules: Vec'):s.index(label)].replace('let selectors = engine::nested(&rules);','')
+    return args+code.replace("first_theme.get_or_insert(seq);","")+'''
+    if let Some(cond)=other{put(&mut b,1);b.extend(format!("inside `{cond}`, which no theme block is").as_bytes());return b}
+    put(&mut b,3);b.extend((dark_media as u32).to_le_bytes());
+    for rule in rules{let i=block.context.iter().position(|p|std::ptr::eq(p,rule)).unwrap();b.extend((i as u32).to_le_bytes())}
+    b
+}
+'''
+
+def shade_helpers(s):
+    axis=s[s.index('let mut themes: Vec'):s.index('    let named = engine::name')]
+    helpers='''
+pub(crate) fn axis(decls:Vec<Decl>,design:&Design)->Result<Vec<String>,Vec<Diagnostic>>{
+'''+axis+'''
+    Ok(themes)
+}
+pub(crate) fn other(decls:&[Decl])->Vec<Option<&'static str>>{
+    let kinds=Kinds::of(decls);
+    decls.iter().map(|(_,var,value,_)|kinds.other_kind(var,value)).collect()
+}
+'''
+    return s+helpers

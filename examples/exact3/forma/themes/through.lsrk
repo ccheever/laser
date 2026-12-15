@@ -1,0 +1,43 @@
+fn forma_tnamed_kind(s: Slice[u8]) -> u32:
+	if forma_equal(a: s,b: b"--shadow") or forma_xprefix(s:,w: b"--shadow-"): return 2
+	if forma_xprefix(s:,w: b"--font-"): return 3
+	return 0
+
+// Each search has a fresh epoch. Mark the *name* using its last
+// declaration, even when the search began at an earlier declaration.
+fn forma_tthrough(s: Slice[u8],i,count: u32,edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var fallback: u32=0
+	var row=forma_entry(s:,field: 0,i:)
+	for depth in 0..<257:
+		let name=s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row))
+		let value=s.tail(s.read_u32_le(row+4)+4).take(forma_count(s:,field: row+4))
+		let found=forma_import_reference(s: value)
+		let named=forma_tnamed_kind(s: name)
+		if found==0:
+			if forma_tlength(value:): return 1
+			if named!=0: return named
+			return fallback
+		let a=as_u32(found)
+		let key=value.tail(a).take(as_u32(found>>32)-a)
+		let last=forma_xlookup(s:,key: name,tab:,start: 0,count:)
+		let mark=count*3+last-1
+		if tab[mark]==i+1 or forma_equal(a: name,b: key): return fallback
+		if depth==256: return 0
+		tab[mark]=i+1
+		if named!=0: fallback=named
+		let next=forma_xlookup(s:,key:,tab:,start: 0,count:)
+		if next==0: return fallback
+		row=forma_entry(s:,field: 0,i: next-1)
+	return 0
+
+@export_abi
+pub fn forma_theme_through(s: Slice[u8],edit tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 0)
+	if tab.len<3 or (tab.len-3)/7<n or dst.len<n: return FORMA_SHORT
+	let count=forma_xindex(s:,field: 0,start: 0,last: true,edit tab:)
+	for i in 0..<n: tab[3*count+i]=0
+	for i in 0..<n:
+		dst[i]=as_u8(forma_tthrough(s:,i:,count:,edit tab:))
+	return n

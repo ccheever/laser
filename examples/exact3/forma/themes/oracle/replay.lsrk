@@ -2,6 +2,17 @@ fn forma_themes_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
 	var tmp: FixedArray[u8,2048]=fixed_new()
 	var buf: FixedArray[u8,2048]=fixed_new()
 	var err: FixedArray[u8,2048]=fixed_new()
+	var table: FixedArray[u32,512]=fixed_new()
+	if op==19:
+		let n=forma_tthemes(s:,edit tab: table.as_mut_slice())
+		if n>0 and forma_tthemes(s:,edit tab: table.as_mut_slice().take_mut(5*(2*n-1)))!=FORMA_SHORT: return FORMA_SHORT-2
+		return forma_import_shadcn_import(s:,d: x,edit tab: table.as_mut_slice().take_mut(5*(2*n+1)),edit dst:)
+	if op==20: return forma_theme_classify(s:,tail: x[0]!=0,dark: x[1]!=0,has: x[2]!=0,edit tmp: tmp.as_mut_slice(),edit buf: buf.as_mut_slice(),edit err: err.as_mut_slice(),edit dst:)
+	if op==21: return forma_theme_hsl(s:,edit tmp: tmp.as_mut_slice(),edit dst:)
+	if op==22: return forma_theme_through(s:,edit tab: table.as_mut_slice(),edit dst:)
+	if op==16 or op==17: return forma_theme_context(s:,custom: x,tail: op==16,edit tmp: tmp.as_mut_slice(),edit dst:)
+	if op==18: return forma_theme_deep(why: s,name: x.tail(4),line: x.read_u32_le(0),edit dst:)
+	if op==14 or op==15: return forma_test_role(s:,x:,shad: op==15,edit dst:)
 	if op==12: return forma_theme_selected(s:,edit dst:)
 	if op==13: return forma_theme_queries(s:,edit dst:)
 	if op==9: return forma_test_package(s:,prefix: x,edit dst:)
