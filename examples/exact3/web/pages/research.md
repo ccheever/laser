@@ -48,3 +48,29 @@ target. Using the installed SDK 26 for the Laser test linker let all
 125 tests run on all three arms. This changes no application source.
 The fragment comparison still reconstructs some expressions in Rust.
 It supports a narrow claim about the emitted bytes only.
+
+## Linked scratch build
+
+The runtime bridge calls the vendored exact-route K path and canonical
+operations. Its unchanged production files are pinned under vendor/route.
+The join takes scalar validation from base 006. The Rust side translates
+the typed route table to the route group's JSON protocol, with a fresh
+workspace per call. This can copy a whole table per slug. The original
+route allocation and decoding costs are not a speed baseline for that bridge.
+
+K now commits URL bytes, the sentinel and concrete count together after
+checking membership and credit. The host reserves backing storage and
+discards the uncommitted tail. The graph bridge flattens action, timer,
+mutation and initializer facts. K propagates marks and walks expressions.
+Rust still executes the engine, packs facts and schedules proof phases.
+The bridge retains source-map, active walk, evaluator and typed JSON
+dependencies. An observed call to K does not show that K owns all of these.
+
+On the first adapter run all eight head and native module tests passed.
+The five integration targets passed 29, failed one and ignored one. The
+reference and adapter both reported index.html.brotli=3055/3054. Four
+other library tests failed on missing bin/esbuild. No ceiling was changed.
+The first observer needed an explicit String type for authored_name.
+The first trace matcher missed the unsafe block in generated bindings.
+The first unit command supplied two filters to Cargo, which accepts one.
+The observer replay initially passed selected before router (LSR0109).

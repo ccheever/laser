@@ -102,11 +102,12 @@ def main():
             print('fragment roots: Rust ns, K ns, checksum')
             print(*rows,sep='\n')
             return
-    import fragments
+    import fragments, observed
     if mode not in ['k','replay']:
         fragments.harvest(work,run,mode)
-    tests = '\n'.join([cases(),fragments.vectors(literal),Path('oracle/private.lsrk').read_text()])
+    tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),Path('oracle/private.lsrk').read_text()])
     stage['fragments']=len(Path('oracle/fragment.tsv').read_text().splitlines())
+    stage['observed']=len(Path('oracle/observed.tsv').read_text().splitlines())
     replay = work/'replay.lsrk'
     replay.write_text(text+'\n'+tests)
     info = json.loads(run(laser,'test',replay,'--json'))

@@ -29,6 +29,8 @@
       "rustc --edition=2021 oracle/fragment.rs -o $TMPDIR/fragment",
       "$TMPDIR/fragment",
       "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
+      "node oracle/wasm.mjs $TMPDIR/replay.wasm",
       "$LASER test $TMPDIR/replay.lsrk --json"
     ],
     "generated": 1000000,
@@ -40,6 +42,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
+    "wasm_passed": 125,
     "refused": [
       "if i==0: return false -> if i==1: return false"
     ]
