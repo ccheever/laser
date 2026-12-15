@@ -2,10 +2,11 @@
 
 The shared file still has its original names, layouts and digest. Each
 group may import any of the 26 public declarations from the same
-types.lsrk. On 9d7587d8, contract-free read-only record arguments and
-returns worked in two modules, on all three test arms and Wasm. Keep
-mutable record calls local. The stable host ABI stays scalar and slice
-based. See PLAN.md for the joining contract.
+types.lsrk. On 335a4d45 the shared probe now checks
+mutable calls and read-only round trips for every field, plus the
+signatures for paired row slices. Keep host calls on scalar and slice
+loans. All 26 declarations remain in the original shared module.
+See PLAN.md for the joining contract.
 
 The lead owns payload and claimed storage in 4461f4920 after checking
 the coordinated tree. Other lanes keep their published paths and own
