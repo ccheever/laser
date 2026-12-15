@@ -92,7 +92,39 @@ def replay(name, parts, vectors):
     path.write_text(path.read_text()+block)
     run(2,laser,'test',path,'--target=native64','--json',output=name+'-test.json')
 
+def integrated():
+    join('bridge',['types','entry','reader','writer','debug','pool',
+                   'oracle/adapter/reader','oracle/adapter/pool','oracle/adapter/owner'])
+    run(3,laser,'build','bridge.lsrk','--release','--lean','--owner','PlanBridge',
+        '--emit-abi','bridgeabi','--static-lib','libbridge.a')
+    run(3,'python3',oracle/'adapter/run.py')
+    flags = f'--extern plan_k_bindings={work}/libplan_k_bindings.rlib -L dependency={work}'
+    env.update(RUSTFLAGS=flags,RUSTDOCFLAGS=flags,CARGO_TARGET_DIR=str(work/'target'),
+               CARGO_PROFILE_TEST_DEBUG="0")
+    evidence['adapter'] = dict(bypassed=['entry.rs','bytes.rs','pool.rs'],profile_test_debug=0,
+                               rustflags=flags.replace(str(work),'$WORK'))
+    for package, expected, ignored, calls in [
+        ('exact-plan',164,3,[]),
+        ('exact-js-value',32,0,['pool','writer']),
+        ('contract',3,0,['entry']),
+    ]:
+        args = ['cargo','test','--offline','--locked','-p',package]
+        if package == 'contract':
+            args.extend(['--lib','--no-default-features','manifest::watch::tests'])
+        else:
+            args.append('--release')
+        if calls:
+            args.extend(['--','--show-output'])
+        log = run(3,*args,cwd=work/'exact3',output=package+'.log')
+        result = evidence['rungs']['3'][-1]
+        assert result['passed'] == expected and result['ignored'] == ignored
+        if calls:
+            seen = set(re.findall(r'K adapter called: (\w+)',log))
+            result.update(observed=sorted(seen))
+            assert set(calls) <= seen, (package,calls,seen)
+
 def bench():
+    print('entry_identifier: 200000 calls per sample on five fixed inputs',flush=True)
     run(0,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=root/'rust')
     join('entry',['entry'])
     build('entry')
@@ -145,7 +177,8 @@ def main():
     run(2,'python3',oracle/'mutate.py','pool_vectors')
     build('pool')
     run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan',cwd=root/'rust',output='stock.log')
-    evidence['files'] = {'plan/src/entry.rs':2,'plan/src/bytes.rs':2,'plan/src/lib.rs':1,'plan/src/pool.rs':2}
+    integrated()
+    evidence['files'] = {'plan/src/entry.rs':3,'plan/src/bytes.rs':3,'plan/src/lib.rs':1,'plan/src/pool.rs':3}
     with (src/'coverage.csv').open() as f:
         rows = list(csv.DictReader(f))
     assert len({r['rust_path'] for r in rows}) == len(rows) == 41

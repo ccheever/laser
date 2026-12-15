@@ -6,6 +6,13 @@ reserves an interface for a writer. Only implemented groups have runnable
 entry points. The pinned Rust crate remains the reference for every row.
 See [PLAN.md](PLAN.md) for writers, build order and the publication rules.
 
+The lead port covers entry, bytes and pool. The shared file also has
+the ID, span, error and row layouts. Remaining Rust behavior includes
+the build generators, plan codec and validation, builders, values,
+messages, launch sets and collections. No separate test file has full
+vector coverage. Run [check.sh](check.sh) for [evidence](evidence.json)
+and see [research.md](research.md) for limits and residual checks.
+
 ## Public interface
 
 The mapping covers the crate root and its public modules at the pin,
@@ -772,8 +779,10 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding currently totals 1306 lines in oracle/ excluding raw
-timings and 7 lines in check.sh. No adapter yet.
+timings. Scaffolding totals 1,339 lines of oracle and gate code outside
+the adapter, plus 7 in check.sh. oracle/adapter/ has 464 Rust, 220 K
+and 30 Python lines. Counts exclude raw samples and generated bindings.
+These files earn no port coverage.
 
 Create a Writer with `var dst: Arena[u8]=arena_new(0)`. Append methods
 return false on refusal, roll back the field and leave dst usable.
@@ -804,3 +813,29 @@ alone. Compare keys only within one session. The K key represents
 storage identity without exposing an address. Clone has its own key.
 Equality uses exact UTF-8 bytes. Debug appends a quoted list to a
 writer. The owning scope releases the arenas on cancellation or exit.
+
+## Integrated tests
+
+The native adapter compiles the generated bindings in a separate
+rlib. It copies Exact3 to scratch and replaces the bodies in entry.rs,
+bytes.rs and pool.rs there. The pool tests are copied verbatim from
+the original module. The stock and adapted suites share the same
+locked dependencies. The unchanged exact-js-value tests exercise
+the writer and pool through the value codec and builder. Three
+additional Contract watch-manifest tests exercise entry_identifier.
+The check requires a first-call trace from each of these paths.
+
+A PlanBridge session holds a K writer or string store. Rust passes
+borrowed input, retains an opaque Sticky error payload, and allocates
+the requested output for Vec, String and borrowed &str. A loan into
+K-owned bytes requires a copy into the Rust output cache. An exclusive
+edit invalidates it. A static loan goes directly to the original input.
+Clone and equality use copied messages between owner sessions. Rust
+assigns each session a namespace for keys that cross this boundary.
+Local adapters target the native tests. They do not promise thread
+sharing, no_std, or the allocation profile of the original Rust types.
+
+Wasm runs the entry, Reader and Sticky paths that use only slices.
+The gate also reproduces the missing Wasm arena runtime in a separate
+probe. Its diagnostic remains in evidence.json. Writer, owned string
+reads and the pool have native evidence only.

@@ -183,13 +183,52 @@
         "ignored": 3
       }
     ],
-    "3": []
+    "3": [
+      {
+        "command": "/home/ccheever/k-port/tools/laser/target/release/laser build bridge.lsrk --release --lean --owner PlanBridge --emit-abi bridgeabi --static-lib libbridge.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "python3 $LANE_ROOT/laser/examples/exact3/plan/oracle/adapter/run.py",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-plan --release",
+        "cwd": "$WORK/exact3",
+        "exit": 0,
+        "passed": 164,
+        "ignored": 3
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-js-value --release -- --show-output",
+        "cwd": "$WORK/exact3",
+        "exit": 0,
+        "passed": 32,
+        "ignored": 0,
+        "observed": [
+          "pool",
+          "writer"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked -p contract --lib --no-default-features manifest::watch::tests -- --show-output",
+        "cwd": "$WORK/exact3",
+        "exit": 0,
+        "passed": 3,
+        "ignored": 0,
+        "observed": [
+          "entry"
+        ]
+      }
+    ]
   },
   "files": {
-    "plan/src/entry.rs": 2,
-    "plan/src/bytes.rs": 2,
+    "plan/src/entry.rs": 3,
+    "plan/src/bytes.rs": 3,
     "plan/src/lib.rs": 1,
-    "plan/src/pool.rs": 2
+    "plan/src/pool.rs": 3
   },
   "ok": true,
   "vectors_sha256": {
@@ -202,5 +241,14 @@
     "command": "/home/ccheever/k-port/tools/laser/target/release/laser build arena_probe.lsrk --target=wasm32 --release --lean -o arena_probe.wasm",
     "exit": 1,
     "diagnostic": "wasm32 clang failed (exit status: 1):\n<stdin>:1302:5: error: use of undeclared identifier 'LaserArena'\n 1302 |     LaserArena l_0; l_0.data = NULL; l_0.len = 0u; l_0.cap = 0u; l_0.desc.drop_fn = NULL;\n      |     ^\n<stdin>:1302:21: error: use of undeclared identifier 'l_0'\n 1302 |     LaserArena l_0; l_0.data = NULL; l_0.len = 0u; l_0.cap = 0u; l_0.desc.drop_fn = NULL;\n      |                     ^\n<stdin>:1302:38: error: use of undeclared identifier 'l_0'\n 1302 |     LaserArena l_0; l_0.data = "
+  },
+  "adapter": {
+    "bypassed": [
+      "entry.rs",
+      "bytes.rs",
+      "pool.rs"
+    ],
+    "profile_test_debug": 0,
+    "rustflags": "--extern plan_k_bindings=$WORK/libplan_k_bindings.rlib -L dependency=$WORK"
   }
 }
