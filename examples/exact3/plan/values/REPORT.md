@@ -1,10 +1,12 @@
 # Plan values handoff
 
-The assigned group in examples/exact3/plan/values is on lane/plan-values.
-The last lead merge was 4ee27804. All four source rows reached rung 3
-for the implemented portions. Shipping Rust stays in place.
+Branch lane/plan-values includes the lead through a4758abd at merge
+5da7b1d2. All four assigned source files are complete at native rung 3.
+The two new implementation commits are d3780b06 for shared.rs and
+9c3f43d0 for value.rs. No source lines remain blocked. Leave Rust in
+production.
 
-| Highest rung | Files | Rust lines in those files |
+| Highest evidence rung | Files | Rust lines in those files |
 | --- | ---: | ---: |
 | 0 | 0 | 0 |
 | 1 | 0 | 0 |
@@ -12,55 +14,61 @@ for the implemented portions. Shipping Rust stays in place.
 | 3 | 4 | 1688 |
 | 4 | 0 | 0 |
 
-The complete rows are page.rs and mismatch.rs, 310 source lines.
-The partial rows are shared.rs and value.rs, 1378 source lines. These
-are file sizes. Only the claimed subset runs through the K adapter.
-The K store has its own direct ownership and differential checks. No
-separate Rust test files are assigned. No independent review was run
-under the lane's reviewer restriction.
+Page accounts for 224 lines, mismatch 86, shared 345 and value 1033.
+No separate test files are assigned. Only the coordinator can set
+rung 4. No reviewers were used under the lane brief.
 
-## Blockers and disposition
+## Ownership and evidence
 
-* Persistent Rust loans into K cannot be expressed through the pinned
-  arena and owner ABI. The public enum, ArcStr, ThinArc, Rc, borrowed
-  projections and lifetime management remain Rust for Rust callers.
-  The K session owns its own storage and cleanup. Allocation identities
-  can change shallow hash collisions. See BLOCKERS.md for reproducers.
-* Freestanding Wasm lacks LaserArena. Only the page and scalar module
-  was built and run there. The full native store requires allocation.
-* The wider join has eight texts cutpoint failures, reproduced without
-  values. The join without texts passes this check. The lead has the
-  diagnostic names in values/BLOCKERS.md. No layout change requested.
-* The native record provider imports 27 records into the consumer.
-  Record operations, sums and nonflat declarations still require a
-  source join. No compiler or frozen file edits.
-* Performance parity remains open. Median K / Rust for page, wire and
-  mismatch was 1.63, 2.61 and 2.49 across 15 pairs each. See research.md
-  for ranges, controls, logical memory and costs excluded. Profile the
-  integrated consumer separately before considering any replacement.
+A K session owns allocation, slot generations, ordered children, holds,
+refusal and release. Rust test callers get an immutable projection by
+key and extent. The adapter retains the Rust enum, Rc option payload
+and host mirror storage to satisfy borrowed Rust APIs. All original
+shared and value method implementations are bypassed. No arcstr or
+triomphe body supplies K behavior. The original Cargo manifest warns
+that those dependencies are unused. The Rust test bridge relies on
+std for its thread and channel. Joined K code has no such dependency.
 
-## Verification
-
-The final ./check.sh passed with both pins in evidence.json. The
-native joined and imported builds each have 960 Lean-approved sites
-of 1325 and 365 residuals. The wire build has 473 of 636 and 163
-residuals. The native and Wasm page builds each have 158 of 213
-and 55 residuals. Residual checks stay enabled.
-
-* All 4654 Rust vectors matched across 50 tests per build on native
-  optimized, ASan/UBSan and Pilot. All 32 seeded mutations failed
-  the intended checks. Wasm matched 290 page cases with packing,
-  unpacking, background and five queries each.
+* The group check passed 4762 pinned Rust vectors and 55 tests on
+  each of native optimized, native ASan/UBSan and Pilot. All 48
+  mutations were rejected. Node matched 290 Wasm page cases.
+* Native joined and imported builds each certified 1031 of 1400 sites.
+  The wire build certified 477 of 641. The native and Wasm page builds
+  each certified 158 of 213. The corresponding 369, 164 and 55 residual
+  checks remain enabled. The standalone owner release build also passed.
 * Offline locked release Cargo passed 164 unchanged exact-plan tests,
-  3 unchanged exact-plan-observe tests and 3 bridge tests. Three
-  upstream tests were ignored, two requiring unstripped binaries
-  and one covering contiguous collection body allocation.
-* All three workloads in ./check.sh bench completed. The ten vendored
-  exact-num files match the merged originals byte for byte.
-* npm run check passed, including 22 repository tests, budgets, issue
-  format and LLP references. The separate aggregate Lean failure above
-  remains outside the group gate.
+  three unchanged exact-plan-observe tests and three bridge tests.
+  The dependent's string round trip recorded a successful K projection.
+  Three existing ignores remain. Two need unstripped test executables
+  and the third concerns a contiguous collection body allocation.
+* The separate 68-source join with all five landed groups passed
+  verification and release build with 3036 of 4465 sites approved.
+  The previous eight texts cutpoint failures cleared after the merge.
+* npm run check passed the 22 repository tests, budgets, issue format
+  and LLP references. The silent-result audit found no erroneous
+  production calls, duplicate declarations, unsupported slices,
+  problematic f32 literal arithmetic or oversized Wasm locals.
+  The explicit logical capacity tests supplement physical exhaustion.
 
-See README.md for ownership, adapters and commands. See coverage.csv,
-evidence.json, research.md and BLOCKERS.md in the values group for
-the boundaries, observations and diagnostic output.
+## Limits and disposition
+
+There are no unresolved native source rows. Three compiler limits remain
+reproducible under repro/. Arena loans require an immutable mirror.
+The owner cannot use the record-import graph at this pin. The freestanding
+Wasm backend still lacks growable arenas, so the Wasm claim covers the
+page and scalar build only. See BLOCKERS.md for commands and diagnostics.
+
+Timing blocks adoption. In 15 pairs each, K / shipping Rust medians were
+1.63 for page, 2.60 for the value round trip and 2.38 for mismatch.
+Direct shared string operations measured 5.65 and 5.47 times Rust
+in two runs. The test adapter required median times of about 224 ms
+and 12.6 ms per 256 operations, respectively.
+Its per-operation thread messages and copies make it unsuitable for
+production. See research.md and oracle/*.csv for paired timings, control
+scatter, memory estimates and exclusions. Peak memory and an equivalent
+Rust arena comparison remain unmeasured. Profile a direct joined consumer
+in a separate pass before considering any switch.
+
+Run ./check.sh in the values directory, then ./check.sh bench and
+./check.sh ownerbench. See README.md, coverage.csv and evidence.json
+for interfaces, scaffolding and receipt details.

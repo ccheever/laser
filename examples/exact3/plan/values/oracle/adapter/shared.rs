@@ -126,6 +126,9 @@ project!(Str, false);
 project!(Items, true);
 
 impl Str {
+    pub(crate) fn key(&self) -> u64 {
+        self.0.key
+    }
     pub fn as_str(&self) -> &str {
         &self.0.data[..self.0.end(self.0.data.len())]
     }

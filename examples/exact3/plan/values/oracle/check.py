@@ -114,8 +114,11 @@ def integrate(name):
     env['RUSTFLAGS']=env['RUSTDOCFLAGS']='-Ldependency='+str(work)+' --extern plan_values_k='+str(work/'libplan_values_k.rlib')
     receipt['flags']=portable(env['RUSTFLAGS'])
     log=run(3,'cargo','test','--offline','--locked','--release','--target-dir',work/'integrated-target',
-            '-p','exact-plan','-p','exact-plan-observe',cwd=dest)
+            '-p','exact-plan','-p','exact-plan-observe','--','--show-output',cwd=dest)
     Path('integrated.log').write_text(log)
+    dependent=log.rsplit('Running unittests src/lib.rs',1)[-1].split('Doc-tests')[0]
+    assert 'K value projection ran' in dependent and '3 passed; 0 failed' in dependent
+    receipt['rungs']['3'][-1]['dependent_projection']=True
     totals=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
     assert totals and 'state_schema_is_deterministic_on_empty_plan' in log
     for test in ['page_bridge','shape_bridge','shared_bridge']:
@@ -136,6 +139,19 @@ def main():
     declarations=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum) (\w+)',full)
     assert len(declarations)==len(set(declarations))
     assert not set(re.findall(r'\b((?:plan_|num_|base_)\w+)\(',full))-set(declarations)
+    if sys.argv[1:]==['ownerbench']:
+        # Use the exact adapter and Rust artifacts that passed the group gate.
+        gate=json.loads((src/'evidence.json').read_text())
+        assert gate['ok'] and gate['rungs']['3'][-1]['owner']=='PlanValuesStore'
+        assert (work/'held.lsrk').read_text()==full+join('oracle/adapter/owner')
+        tree=work/'integrated-target/release'
+        deps=sorted({str(x.parent) for x in tree.rglob('*.rlib')})
+        candidates=list(tree.rglob('libexact_plan-*.rlib'))
+        assert len(candidates)==1,candidates
+        print(rust('ownerbench','--extern','projected='+str(candidates[0]),
+                   '--extern','plan_values_k='+str(work/'libplan_values_k.rlib'),
+                   '-Ldependency='+str(work),*['-Ldependency='+p for p in deps]))
+        return
     if sys.argv[1:]==['bench']:
         build('page',page)
         env['PLAN_BINDINGS']=str(work/'pageabi/page.rs')
@@ -180,7 +196,9 @@ def main():
     imported=imported.replace(slot,'').replace('import Plan','import PlanValuesSlot, Plan',1)
     build('imported',imported)
     # dc92ac9b only emits owner bindings from a standalone module.
-    Path('held.lsrk').write_text(full+join('oracle/adapter/owner'))
+    held=full+join('oracle/adapter/owner')
+    receipt['audit']['owner']=audit(held)
+    Path('held.lsrk').write_text(held)
     run(1,laser,'build','held.lsrk','--release','--lean','--owner','PlanValuesStore',
         '--emit-abi','heldabi','--static-lib','libheld.a')
     rust('holds')
@@ -193,6 +211,17 @@ def main():
         ('pointer','return plan_str_ptr_eq(a:, b:)','return true'),
         ('items_loan','return as_u64(it.back-it.front)','return 0')])
 
+    rust('variants')
+    variant=batches('variants',full+join('oracle/codec','oracle/variants'),'plan_values_variants')
+    mutate('variants',variant,[
+        ('false','if t==1 and plan_value_as_bool(v): x=1','if t==1: x=1'),
+        ('scalar_bits','if t==0: x=v.payload','if t==0: x=0'),
+        ('bad_bool','if tag==1 and payload<=1','if tag==1 and payload<=2'),
+        ('inline_len','if t==3: x=as_u64(plan_values_len(v))','if t==3: x=0'),
+        ('same','return plan_value_same_str(a:, b:)','return false'),
+        ('option','result=plan_value_some(edit slots:, edit cells:, child: root)','result=plan_value_none()'),
+        ('record','if kind==7: result=plan_value_record','if kind==7: result=plan_value_list'),
+        ('arity','return (as_u64(tag)<<32)|as_u64(span.len)','return as_u64(tag)<<32')])
     rust('shapes')
     controls=full+join('oracle/codec','oracle/controls')
     audit(controls)
