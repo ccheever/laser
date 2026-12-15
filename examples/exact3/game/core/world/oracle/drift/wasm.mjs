@@ -4,7 +4,7 @@ import { strict as assert } from 'node:assert'
 const { instance } = await WebAssembly.instantiate(readFileSync(process.argv[2] ?? 'drift.wasm'))
 const k = instance.exports
 const ret = k.__heap_base.value
-const trace = readFileSync('drift.bin')
+const trace = readFileSync('expected.bin')
 k.memory.grow(Math.ceil((trace.length + 32) / 65536))
 const view = new DataView(k.memory.buffer)
 new Uint8Array(k.memory.buffer, ret + 32, trace.length).set(trace)

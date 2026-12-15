@@ -1,8 +1,8 @@
 # Button and clamp controls
 
 Run `./controls/check.sh` from the crate directory for the ordinary
-suite. Run `./controls/check.sh million` for the separately ignored
-million-line comparison. The latter uses Cargo's test profile at
+suite and the ignored million-line comparison. Run
+`./controls/check.sh million` to repeat only that comparison. The latter uses Cargo's test profile at
 optimization level 3 with debug assertions, because the Rust test
 module is gated on those assertions. The original job, poll timing
 threshold and line count run in both builds.

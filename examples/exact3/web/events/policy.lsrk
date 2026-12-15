@@ -1,0 +1,54 @@
+// The application manifest is already a Value at this boundary.
+// Field IDs are one-based and keep declaration order for sequence input.
+@export_abi
+pub fn web_events_policy_field(tooltip: u32, name: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return 0xffffffff
+	if tooltip==0:
+		if name.len==10 and name.eq_at(0,b"in_editors"): return 1
+		if name.len==6 and name.eq_at(0,b"repeat"): return 2
+		if name.len==11 and name.eq_at(0,b"when_hidden"): return 3
+	else:
+		if name.len==18 and name.eq_at(0,b"dismiss_on_keydown"): return 1
+		if name.len==9 and name.eq_at(0,b"placement"): return 2
+		if name.len==14 and name.eq_at(0,b"viewport_inset"): return 3
+		if name.len==14 and name.eq_at(0,b"show_shortcuts"): return 4
+		if name.len==14 and name.eq_at(0,b"focus_delay_ms"): return 5
+		if name.len==14 and name.eq_at(0,b"hover_delay_ms"): return 6
+		if name.len==24 and name.eq_at(0,b"pointer_center_max_width"): return 7
+		if name.len==16 and name.eq_at(0,b"follow_on_resize"): return 8
+	return 0
+
+// Value tags are null, boolean, unsigned integer, string, sequence,
+// object, other number. A domain refusal names the expected type.
+@export_abi
+pub fn web_events_tooltip_read(field, tag: u32, value: u64, text: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return -2
+	if field==0 or field>8: return -3
+	if field==1 or field==4 or field==8:
+		if tag!=1 or value>1: return -4
+		return as_i64(value)
+	if field==2:
+		if tag!=3: return -5
+		if text.len==5 and text.eq_at(0,b"above"): return 0
+		if text.len==5 and text.eq_at(0,b"below"): return 1
+		return -6
+	if field==5 and tag==0: return 180
+	if field==6 and tag==0: return 380
+	if tag!=2 or value>65535: return -7
+	return as_i64(value)
+
+@export_abi
+pub fn web_events_shortcuts_read(field, tag, element: u32) -> i64:
+	if field==0 or field>3: return -3
+	if element==0 and tag!=4: return -8
+	if element!=0 and tag!=3: return -9
+	return as_i64(field-1)
+
+@export_abi
+pub fn web_events_shortcuts_used(props: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<props.len:
+		if props[i]==48: return true
+	return false

@@ -1,0 +1,217 @@
+file	line	was	became	first	follow_up	source
+types.lsrk	3	65536	65537	refused		const SH_SDV1_BYTES: u32=65536
+types.lsrk	3	65536	65535	refused		const SH_SDV1_BYTES: u32=65536
+types.lsrk	4	512	513	refused		const SH_SDV1_RUNS: u32=512
+types.lsrk	4	512	511	refused		const SH_SDV1_RUNS: u32=512
+types.lsrk	6	1	0	refused		const SH_BOLD: u32=1
+types.lsrk	6	1	2	refused		const SH_BOLD: u32=1
+types.lsrk	7	2	3	refused		const SH_CENTERED: u32=2
+types.lsrk	7	2	1	refused		const SH_CENTERED: u32=2
+types.lsrk	10	c.err!=0	true	refused		if c.err!=0: return as_u64(c.err)
+types.lsrk	10	c.err!=0	false	SURVIVED	wasm test_sh_json_edges	if c.err!=0: return as_u64(c.err)
+types.lsrk	10	!=	==	refused		if c.err!=0: return as_u64(c.err)
+types.lsrk	10	0	1	refused		if c.err!=0: return as_u64(c.err)
+types.lsrk	11	<<	>>	refused		return as_u64(c.p)<<32
+types.lsrk	11	32	31	refused		return as_u64(c.p)<<32
+types.lsrk	11	32	33	refused		return as_u64(c.p)<<32
+types.lsrk	18	0	1	SURVIVED	wasm test_sh_stream	return sw_span(p: 0, n: b.len)
+scene_project.lsrk	3	<	<=	refused		if kind<4: return 1
+scene_project.lsrk	3	kind<4	false	refused		if kind<4: return 1
+scene_project.lsrk	3	kind<4	true	refused		if kind<4: return 1
+scene_project.lsrk	3	4	3	refused		if kind<4: return 1
+scene_project.lsrk	3	1	2	refused		if kind<4: return 1
+scene_project.lsrk	4	kind<6	false	refused		if kind<6: return 2
+scene_project.lsrk	4	kind<6	true	refused		if kind<6: return 2
+scene_project.lsrk	4	<	<=	refused		if kind<6: return 2
+scene_project.lsrk	4	6	7	refused		if kind<6: return 2
+scene_project.lsrk	4	6	5	SURVIVED	equivalent	if kind<6: return 2
+scene_project.lsrk	4	2	1	refused		if kind<6: return 2
+scene_project.lsrk	5	<	<=	refused		if kind<13: return kind-3
+scene_project.lsrk	5	kind<13	true	refused		if kind<13: return kind-3
+scene_project.lsrk	5	kind<13	false	refused		if kind<13: return kind-3
+scene_project.lsrk	5	-	+	refused		if kind<13: return kind-3
+scene_project.lsrk	5	13	12	refused		if kind<13: return kind-3
+scene_project.lsrk	5	3	2	refused		if kind<13: return kind-3
+scene_project.lsrk	5	13	14	refused		if kind<13: return kind-3
+scene_project.lsrk	6	==	!=	refused		if kind==13: return 1
+scene_project.lsrk	6	kind==13	true	refused		if kind==13: return 1
+scene_project.lsrk	6	kind==13	false	refused		if kind==13: return 1
+scene_project.lsrk	6	1	2	refused		if kind==13: return 1
+scene_project.lsrk	6	1	0	refused		if kind==13: return 1
+scene_project.lsrk	7	kind<=16	false	refused		if kind<=16: return 10
+scene_project.lsrk	7	kind<=16	true	refused		if kind<=16: return 10
+scene_project.lsrk	7	<=	<	refused		if kind<=16: return 10
+scene_project.lsrk	7	16	17	refused		if kind<=16: return 10
+scene_project.lsrk	7	10	9	refused		if kind<=16: return 10
+scene_project.lsrk	8	or	and	refused		if kind==17 or kind==128 or kind==129: return 1
+scene_project.lsrk	8	kind==17 or kind==128 or kind==129	true	refused		if kind==17 or kind==128 or kind==129: return 1
+scene_project.lsrk	8	kind==17 or kind==128 or kind==129	false	refused		if kind==17 or kind==128 or kind==129: return 1
+scene_project.lsrk	8	==	!=	refused		if kind==17 or kind==128 or kind==129: return 1
+scene_project.lsrk	8	==	!=	refused		if kind==17 or kind==128 or kind==129: return 1
+scene_project.lsrk	8	or	and	refused		if kind==17 or kind==128 or kind==129: return 1
+scene_project.lsrk	8	==	!=	refused		if kind==17 or kind==128 or kind==129: return 1
+scene_project.lsrk	8	1	2	refused		if kind==17 or kind==128 or kind==129: return 1
+scene_project.lsrk	8	1	0	refused		if kind==17 or kind==128 or kind==129: return 1
+scene_project.lsrk	8	17	16	refused		if kind==17 or kind==128 or kind==129: return 1
+scene_project.lsrk	8	128	129	refused		if kind==17 or kind==128 or kind==129: return 1
+scene_project.lsrk	9	0	1	refused		return 0
+leaf_scene.lsrk	4	>	>=	refused		return bits>0 and bits<0x7f800000
+leaf_scene.lsrk	7	>=	>	refused		return f32_from_bits(a)>=0.0 and f32_from_bits(d)>=0.0 and sh_positive(pt)
+leaf_scene.lsrk	7	>=	>	refused		return f32_from_bits(a)>=0.0 and f32_from_bits(d)>=0.0 and sh_positive(pt)
+leaf_scene.lsrk	10	>	>=	refused		if b.len>SH_SDV1_BYTES: return 5
+leaf_scene.lsrk	14	not sh_positive(w) or not sh_positive(h)	false	refused		if not sh_positive(w) or not sh_positive(h): return 4
+leaf_scene.lsrk	14	not	(removed)	refused		if not sh_positive(w) or not sh_positive(h): return 4
+leaf_scene.lsrk	19	>	>=	refused		if n>SH_SDV1_RUNS or rows.len<4+n*7: return 5
+leaf_scene.lsrk	27	<	<=	refused		for j in 0..<5:
+leaf_scene.lsrk	28	b.len-pos<4	true	refused		if b.len-pos<4: return 3
+leaf_scene.lsrk	30	(bits&0x7fffffff)>=0x7f800000	true	refused		if (bits&0x7fffffff)>=0x7f800000: return 4
+leaf_scene.lsrk	47	not	(removed)	refused		if not sh_positive(w) or not sh_positive(h): return 4
+leaf_scene.lsrk	50	rows.len%7!=0 or vector_validate_runtime_wire(wire)!=0	true	refused		if rows.len%7!=0 or vector_validate_runtime_wire(wire)!=0: return 4
+leaf_scene.lsrk	62	(bits&0x7fffffff)>=0x7f800000	false	SURVIVED	wasm test_sh_encode_limits	if (bits&0x7fffffff)>=0x7f800000: return 4
+leaf_scene.lsrk	64	not sh_valid_run(a: as_u32(rows[k+2]), d: as_u32(rows[k+3]), pt: as_u32(rows[k+4]))	true	refused		if not sh_valid_run(a: as_u32(rows[k+2]), d: as_u32(rows[k+3]), pt: as_u32(rows[k+4])): return 4
+leaf_scene.lsrk	66	sw_len(span)>65535	false	SURVIVED	wasm test_sh_encode_limits	if sw_len(span)>65535: return 5
+leaf_scene.lsrk	71	!=	==	refused		if c.err!=0 or c.p>SH_SDV1_BYTES: return 5
+leaf_scene.lsrk	72	c.p>SH_SDV1_BYTES	false	SURVIVED	three arms test_sh_private_boundaries	if c.p>SH_SDV1_BYTES: return 5
+leaf_scene.lsrk	72	>	>=	refused		if c.p>SH_SDV1_BYTES: return 5
+leaf_scene.lsrk	76	!=	==	refused		if vector_validate_runtime_wire(wire)!=0: return 4
+leaf_scene.lsrk	76	vector_validate_runtime_wire(wire)!=0	false	SURVIVED	three arms test_sh_private_boundaries	if vector_validate_runtime_wire(wire)!=0: return 4
+leaf_scene.lsrk	81	present	true	refused		if present:
+leaf_scene.lsrk	84	answer.err!=0	false	SURVIVED	wasm test_sh_leaf	if answer.err!=0: return as_u64(answer.err)
+leaf_scene.lsrk	94	!=	==	SURVIVED	wasm test_sh_leaf	else if wire.len>=22 and (wire[0]&1)!=0:
+leaf_scene.lsrk	97	sh_positive(x) and sh_positive(y)	true	SURVIVED	wasm test_sh_leaf	if sh_positive(x) and sh_positive(y):
+leaf_scene.lsrk	106	not sh_positive(f32_to_bits(pt))	true	refused		if not sh_positive(f32_to_bits(pt)): return 4
+leaf_scene.lsrk	106	not sh_positive(f32_to_bits(pt))	false	refused		if not sh_positive(f32_to_bits(pt)): return 4
+leaf_scene.lsrk	108	pt<10.0	true	refused		if pt<10.0: size=10.0
+leaf_scene.lsrk	109	pt>106.0	true	refused		if pt>106.0: size=106.0
+leaf_scene.lsrk	109	>	>=	SURVIVED	equivalent	if pt>106.0: size=106.0
+leaf_scene.lsrk	119	!=	==	refused		if layout.err!=0: return as_u64(layout.err)
+leaf_scene.lsrk	119	layout.err!=0	true	refused		if layout.err!=0: return as_u64(layout.err)
+leaf_scene.lsrk	127	as_u32(enc)!=0	false	SURVIVED	equivalent	if as_u32(enc)!=0: return 5
+leaf_scene.lsrk	154	not	(removed)	SURVIVED	wasm test_sh_node	if not sw_fits(b: data, s:): return 3
+leaf_scene.lsrk	154	not sw_fits(b: data, s:)	true	SURVIVED	wasm test_sh_node	if not sw_fits(b: data, s:): return 3
+leaf_scene.lsrk	156	false	true	SURVIVED	wasm test_sh_node	return sh_math(ast: data.tail(as_u32(s)).take(sw_len(s)), pt:, bold: false, edit b:)
+leaf_scene.lsrk	157	not	(removed)	SURVIVED	wasm test_sh_node	if tag==2 and not has:
+leaf_scene.lsrk	157	and	or	SURVIVED	wasm test_sh_node	if tag==2 and not has:
+leaf_scene.lsrk	160	not	(removed)	SURVIVED	wasm test_sh_node	if tag==3 and not labels:
+leaf_scene.lsrk	174	n>=2	false	refused		if n>=2:
+leaf_scene.lsrk	180	j==0	false	refused		if j==0: verb=0
+shapes.lsrk	5	1	0	refused		r[1]=5
+shapes.lsrk	6	2	1	refused		r[2]=0
+shapes.lsrk	7	3	4	SURVIVED	equivalent	r[3]=0
+shapes.lsrk	8	4	3	SURVIVED	equivalent	r[4]=0
+shapes.lsrk	8	4	5	SURVIVED	equivalent	r[4]=0
+shapes.lsrk	9	5	4	SURVIVED	equivalent	r[5]=0
+shapes.lsrk	10	6	5	refused		r[6]=f32_to_bits(w)
+shapes.lsrk	11	7	6	refused		r[7]=f32_to_bits(h)
+shapes.lsrk	13	<	<=	refused		for i in 0..<label.len:
+shapes.lsrk	14	+	-	refused		r[9+i]=as_u32(label[i])
+shapes.lsrk	15	+	-	refused		return 9+label.len
+shapes.lsrk	20	+	-	refused		r[p+1]=kind
+shapes.lsrk	21	+	-	refused		r[p+2]=0
+shapes.lsrk	21	2	1	refused		r[p+2]=0
+shapes.lsrk	22	+	-	refused		r[p+3]=0x3f800000
+shapes.lsrk	22	3	2	refused		r[p+3]=0x3f800000
+shapes.lsrk	23	<	<=	refused		for j in 4..<19:
+shapes.lsrk	24	+	-	refused		r[p+j]=0
+shapes.lsrk	25	+	-	SURVIVED	wasm test_sh_chart	var color=p+4
+shapes.lsrk	26	>	>=	SURVIVED	wasm test_sh_chart	if stroke>0.0: color=p+9
+shapes.lsrk	26	stroke>0.0	true	SURVIVED	wasm test_sh_chart	if stroke>0.0: color=p+9
+shapes.lsrk	26	stroke>0.0	false	refused		if stroke>0.0: color=p+9
+shapes.lsrk	26	+	-	refused		if stroke>0.0: color=p+9
+shapes.lsrk	28	+	-	refused		r[color+1]=light
+shapes.lsrk	29	+	-	refused		r[color+2]=dark
+shapes.lsrk	30	+	-	refused		r[p+7]=0x3f800000
+shapes.lsrk	31	+	-	refused		r[p+12]=f32_to_bits(stroke)
+shapes.lsrk	32	+	-	refused		r[p+13]=1
+shapes.lsrk	33	+	-	refused		r[p+14]=1
+shapes.lsrk	33	14	13	refused		r[p+14]=1
+shapes.lsrk	34	+	-	refused		r[p+15]=0x40800000
+shapes.lsrk	35	+	-	refused		r[p+18]=0x3f800000
+shapes.lsrk	35	18	19	refused		r[p+18]=0x3f800000
+shapes.lsrk	35	0x3f800000	0x3f7fffff	refused		r[p+18]=0x3f800000
+shapes.lsrk	36	+	-	refused		return p+19
+shapes.lsrk	36	19	20	refused		return p+19
+shapes.lsrk	40	+	-	refused		r[p+1]=f32_to_bits(x)
+shapes.lsrk	40	1	2	refused		r[p+1]=f32_to_bits(x)
+shapes.lsrk	41	+	-	refused		r[p+2]=f32_to_bits(y)
+shapes.lsrk	42	+	-	refused		return p+3
+chart.lsrk	86	!=	==	SURVIVED	wasm test_sh_bounds	if carry!=0:
+chart.lsrk	90	<	<=	refused		for i in 0..<digits_used:
+chart.lsrk	172	steps<4 and u32_to_f64(steps)<turns	false	SURVIVED	wasm test_sh_chart	while steps<4 and u32_to_f64(steps)<turns: steps+=1
+chart.lsrk	209	y<=0.0	true	refused		if y<=0.0: continue
+chart.lsrk	229	mark==2	false	refused		if mark==2: passes=2
+chart.lsrk	246	mark==1	true	refused		if mark==1:
+chart.lsrk	263	mark==3	true	refused		else if mark==3:
+chart.lsrk	297	y>0.0	false	refused		if y>0.0: total+=y
+chart.lsrk	301	<	<=	SURVIVED	wasm test_sh_bounds	if dx<1.0e-12: dx=1.0
+chart.lsrk	353	or	and	refused		if not vector_finite(vw) or not vector_finite(vh) or vw<=0.0 or vh<=0.0 or vw>vector_RUNTIME_MAX_COORD or vh>vector_RUNTIME_MAX_COORD: return 1
+chart.lsrk	358	not	(removed)	refused		if not sw_finite(f64_from_bits(raw[i])): return 4
+chart.lsrk	359	sh_mark(mark)==255 or fmt>9 or raw.len%2!=0 or not sw_utf8(b: name,s: sh_span(name))	false	SURVIVED	wasm test_sh_bounds	if sh_mark(mark)==255 or fmt>9 or raw.len%2!=0 or not sw_utf8(b: name,s: sh_span(name)): return 6
+prj1.lsrk	22	sw_kind_tag(kind)==255	false	refused		if sw_kind_tag(kind)==255: return 4
+prj1.lsrk	39	j==7	false	refused		else if j==7:
+prj1.lsrk	50	sandbox	false	SURVIVED	wasm test_sh_bounds	if sandbox: return 1
+prj1.lsrk	66	(flags&4096)!=0	false	refused		else if (flags&4096)!=0:
+prj1.lsrk	76	b[5]!=1 and b[5]!=2	false	refused		if b[5]!=1 and b[5]!=2: return 4
+prj1.lsrk	78	==	!=	refused		let sandbox=b[6]==2
+prj1.lsrk	108	and	or	SURVIVED	wasm test_sh_node_plan	if (t[28]&1)!=0 and sw_finite(f64_from_bits(t[10])): f=f|8
+prj1.lsrk	114	t[25]==2	true	refused		if t[25]==2: f=f|4096
+prj1.lsrk	134	(f&256)!=0	true	refused		if (f&256)!=0:
+prj1.lsrk	148	==	!=	refused		if j==2: v=t[24]
+prj1.lsrk	204	not	(removed)	refused		if not same:
+prj1.lsrk	207	kind==SH_DELTA and sh_equal_node(a: cur.tail(p),old: old.tail(p),data:)	false	refused		if kind==SH_DELTA and sh_equal_node(a: cur.tail(p),old: old.tail(p),data:): continue
+runtime.lsrk	6	count>1024 or b.len!=9+count*18 or t.len<count*4	true	refused		if count>1024 or b.len!=9+count*18 or t.len<count*4: return 0
+runtime.lsrk	7	<	<=	refused		for i in 0..<count:
+runtime.lsrk	34	done==0	false	SURVIVED	wasm test_sh_requests	if done==0: return 1
+runtime.lsrk	35	done==1	false	refused		if done==1:
+runtime.lsrk	36	not	(removed)	refused		if not ok: return 9
+runtime.lsrk	40	not	(removed)	refused		if not ok: return 9
+runtime.lsrk	42	==	!=	refused		if done==3 or done==4 or done==5:
+runtime.lsrk	43	not	(removed)	refused		if not ok: return 8
+runtime.lsrk	45	done==6	false	refused		if done==6:
+runtime.lsrk	59	==	!=	refused		if done==0: return 1
+runtime.lsrk	60	==	!=	refused		if done==1:
+runtime.lsrk	64	done==2	false	SURVIVED	wasm test_sh_requests	if done==2:
+remote_runtime.lsrk	7	op==1	true	refused		if op==1:
+remote_runtime.lsrk	7	op==1	false	refused		if op==1:
+remote_runtime.lsrk	11	s[3]!=0 and s[4]<id	false	refused		if s[3]!=0 and s[4]<id: s[3]=0
+remote_runtime.lsrk	17	>	>=	SURVIVED	equivalent	if id>s[2]: s[2]=id
+remote_runtime.lsrk	18	id>=s[0]	true	SURVIVED	wasm test_sh_stream	if id>=s[0]:
+remote_runtime.lsrk	21	and	or	refused		if s[6]!=0 and s[7]<=id: s[6]=0
+remote_runtime.lsrk	29	==	!=	refused		if op==4:
+remote_runtime.lsrk	37	==	!=	refused		if kind==129 or kind==4 or kind==5 or kind==6: return 0
+remote_runtime.lsrk	37	kind==129 or kind==4 or kind==5 or kind==6	true	refused		if kind==129 or kind==4 or kind==5 or kind==6: return 0
+remote_runtime.lsrk	41	not	(removed)	refused		if not found: return 4
+remote_runtime.lsrk	42	!=	==	refused		if digest!=local: return 1
+remote_runtime.lsrk	45	==	!=	refused		if sw_len(s)==action.len and sw_eq(b: allowed,p: as_u32(s),text: action): return 0
+ffi.lsrk	3	==	!=	refused		if code==5 or code==12: return -3
+ffi.lsrk	3	code==5 or code==12	true	refused		if code==5 or code==12: return -3
+ffi.lsrk	7	vector_finite(height) and height>0.0	true	refused		if vector_finite(height) and height>0.0: return height
+ffi.lsrk	13	n>capacity or (null_dst and event)	false	refused		if n>capacity or (null_dst and event): return -5
+ffi.lsrk	13	or	and	refused		if n>capacity or (null_dst and event): return -5
+ffi.lsrk	13	and	or	refused		if n>capacity or (null_dst and event): return -5
+ffi.lsrk	14	null_dst and n!=0	true	refused		if null_dst and n!=0: return -1
+ffi.lsrk	14	and	or	refused		if null_dst and n!=0: return -1
+ffi.lsrk	18	occupied or (actual!=0 and actual!=want)	true	SURVIVED	wasm test_sh_node_plan	if occupied or (actual!=0 and actual!=want): return -2
+ffi.lsrk	18	and	or	SURVIVED	wasm test_sh_node_plan	if occupied or (actual!=0 and actual!=want): return -2
+ffi.lsrk	18	!=	==	SURVIVED	wasm test_sh_node_plan	if occupied or (actual!=0 and actual!=want): return -2
+ffi.lsrk	18	occupied or (actual!=0 and actual!=want)	false	SURVIVED	wasm test_sh_node_plan	if occupied or (actual!=0 and actual!=want): return -2
+json.lsrk	3	!=	==	refused		if c.err!=0: return
+json.lsrk	7	not sw_fits(b: data,s:)	true	refused		if not sw_fits(b: data,s:):
+json.lsrk	11	n<0	true	refused		if n<0:
+json.lsrk	23	<	<=	SURVIVED	equivalent	if n<0:
+json.lsrk	43	!=	==	refused		if c.p!=start:
+json.lsrk	47	!=	==	refused		if a[11]!=SH_ABSENT:
+json.lsrk	48	c.p!=start	true	SURVIVED	wasm test_sh_json_optional_fields	if c.p!=start:
+json.lsrk	51	a[11]==0	true	SURVIVED	wasm test_sh_json_optional_fields	if a[11]==0:
+json.lsrk	61	c.p!=start	false	SURVIVED	wasm test_sh_json_optional_fields	if c.p!=start:
+json.lsrk	69	a[24]!=SH_ABSENT	true	refused		if a[24]!=SH_ABSENT:
+json.lsrk	75	!=	==	refused		if c.p!=start:
+json.lsrk	88	!=	==	refused		if (a[28]&4)!=0:
+json.lsrk	102	and	or	SURVIVED	wasm test_sh_json_optional_fields	if (a[28]&1)!=0 and (a[10]&0x7fffffffffffffff)<0x7ff0000000000000:
+json.lsrk	102	(a[28]&1)!=0 and (a[10]&0x7fffffffffffffff)<0x7ff0000000000000	true	refused		if (a[28]&1)!=0 and (a[10]&0x7fffffffffffffff)<0x7ff0000000000000:
+json.lsrk	110	a[1]==SH_ABSENT	false	refused		if a[1]==SH_ABSENT:
+json.lsrk	115	c.p!=start	true	SURVIVED	equivalent	if c.p!=start:
+json.lsrk	123	(a[28]&8)!=0	true	refused		if (a[28]&8)!=0:
+json.lsrk	128	a[6]!=0	true	refused		if a[6]!=0:
+json.lsrk	133	c.p!=start	false	refused		if c.p!=start:
+json.lsrk	142	a[9]!=SH_ABSENT	true	refused		if a[9]!=SH_ABSENT:

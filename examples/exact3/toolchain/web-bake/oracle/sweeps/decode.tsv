@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+decode.lsrk	12	1	<	<=	refused	4	while p<stop:
+decode.lsrk	16	1	ty!=64 and (ty<124 or ty>127)	false	refused	4	if ty!=64 and (ty<124 or ty>127): return false
+decode.lsrk	35	1	and	or	refused	4	if op==16 and a>=index[12]: return false
+decode.lsrk	35	1	false	true	refused	4	if op==16 and a>=index[12]: return false
+decode.lsrk	55	1	op<69 or op>196	true	refused	4	if op<69 or op>196: return false
+decode.lsrk	109	1	<	<=	refused	4	if index.len<wb_words(n): return 99
+decode.lsrk	149	1	tag==3	false	refused	4	if tag==3:
+decode.lsrk	165	1	==	!=	refused	3	if tag==7 and not wb_export(s:, edit index:, edit p:): return 1

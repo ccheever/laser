@@ -24,24 +24,41 @@
         });
         let resize=k::ce_viewport_resize_content(keyboard.is_some(),self.keyboard_policy().map_or(3,|p|p as _)).unwrap();
         self.drain();
-        let Some(session)=&mut self.session else{return Verdict::Idle};
-        let Some(slot)=session.shown_target(&self.view.numbers,d[0],d[1]) else{return Verdict::AppRefused};
+        let Some(session)=&mut self.session else{
+            return verdict(k::ce_viewport_target(false,false,false).unwrap())
+        };
+        let Some(slot)=session.shown_target(&self.view.numbers,d[0],d[1]) else{
+            return verdict(k::ce_viewport_target(true,false,false).unwrap())
+        };
         let reader=session.reader();
-        let Some(row)=reader.get(slot) else{return Verdict::AppRefused};
+        let row=reader.get(slot);
+        let admitted=k::ce_viewport_target(true,true,row.is_some()).unwrap();
+        if admitted!=32 {return verdict(admitted)}
+        let row=row.unwrap();
         let navigation=matches!(row.properties.owned(exact_core::scene_delta::StringProperty::NavigationKey),Ok(Some(_)));
         let snapshot=self.view.scene.snapshot();
         #[cfg(exact_native)]
-        let (held,results)=(session.has_content_owner(slot),snapshot.rows::<exact_scene::ChromeItem>().values().map(|(item,_)|item.results).collect::<Vec<_>>());
+        let held=session.has_content_owner(slot);
         #[cfg(not(exact_native))]
-        let (held,results)=(false,[]);
-        if !k::ce_viewport_mounted(d[0],d[2]!=0,row.layout.and_then(|l|l.parent).is_some(),navigation,cfg!(exact_native),held,&results).unwrap(){
-            return Verdict::AppRefused
+        let held=false;
+        let parent=row.layout.and_then(|l|l.parent).is_some();
+        let mount=k::ce_viewport_mount_request(d[0],d[2]!=0,parent,navigation,cfg!(exact_native),held).unwrap();
+        match mount {
+            32=>{}
+            #[cfg(exact_native)]
+            33=>{
+                let items=snapshot.rows::<exact_scene::ChromeItem>();
+                let mut results=items.values();
+                if !results.any(|(item,_)|k::ce_viewport_mounted(d[0],d[2]!=0,parent,navigation,true,held,&[item.results]).unwrap()){
+                    return Verdict::AppRefused
+                }
+            }
+            _=>return verdict(mount)
         }
         let epoch=reader.epoch();
         let entries=snapshot.rows::<exact_scene::Entry>();
-        let pairs=entries.values().flat_map(|(e,_)|[e.node,e.modal_group]).collect::<Vec<_>>();
-        let index=k::ce_viewport_modal(d[0],&pairs).unwrap();
-        let route=index.checked_sub(1).map(|i|entries.values().nth(i as usize).unwrap().0.route);
+        let route=entries.values().find_map(|(e,_)|
+            (k::ce_viewport_modal(d[0],&[e.node,e.modal_group]).unwrap()!=0).then_some(e.route));
         let response=session.update_owner(slot,next,route,resize);
         let result=verdict(k::ce_viewport_owner_finish(response.is_ok(),response.unwrap_or(false),epoch,session.reader().epoch()).unwrap());
         if result==Verdict::Accepted {self.view.status.changed(false);}

@@ -1,0 +1,73 @@
+fn at_diagnostics_decimal(x: u64, start: u32, edit d: Slice[u8]) -> u32:
+	var n=x
+	var digits: FixedArray[u8,20]=fixed_new()
+	var i: u32=20
+	for j in 0..<20:
+		i-=1
+		digits[i]=as_u8(48+n%10)
+		n=n/10
+		if n==0: break
+	return op_copy(edit dst: d, p: start, s: digits.as_slice(), lo: i, hi: 20)
+
+fn at_diagnostics_count(b: Slice[u8], t: Slice[u32], a: u32) -> u32:
+	facets fuel
+	if a==0 or b[t[a]]!=91: return 0
+	var n: u32=0
+	var j=a+4
+	while j<t[a+2]:
+		n+=1
+		j=t[j+2]
+	return n
+
+fn at_qualification_outcome(b: Slice[u8], t: Slice[u32], evidence,artifacts: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	let unqualified=op_member(b:, t:, a: evidence, key: b"unqualified")
+	let count=at_diagnostics_count(b:, t:, a: unqualified)
+	var p=op_write(edit dst: d, p: 0, s: b"[")
+	p=op_emit(edit dst: d, p:, b:, t:, a: evidence)
+	p=op_write(edit dst: d, p:, s: b",\"The walking skeleton's simulator checks ran; ")
+	p=at_diagnostics_decimal(x: as_u64(count), start: p, edit d:)
+	p=op_write(edit dst: d, p:, s: b" items are unqualified.\",[")
+	let cases=op_member(b:, t:, a: evidence, key: b"cases")
+	if cases!=0 and b[t[cases]]==91:
+		var first=true
+		var j=cases+4
+		while j<t[cases+2]:
+			let item=j
+			j=t[j+2]
+			if not op_is(b:, t:, a: op_member(b:, t:, a: item, key: b"pass"), key: b"false"): continue
+			if not first: p=op_write(edit dst: d, p:, s: b",")
+			first=false
+			p=at_diagnostics_begin(tag: 2, b:, t:, start: p, edit d:)
+			let name=op_member(b:, t:, a: item, key: b"name")
+			let error=op_member(b:, t:, a: item, key: b"error")
+			if name==0 or b[t[name]]!=34: p=op_write(edit dst: d, p:, s: b"unnamed check")
+			else: p=at_diagnostics_inner(b:, t:, a: name, p:, edit d:)
+			p=op_write(edit dst: d, p:, s: b": ")
+			if error==0 or b[t[error]]!=34: p=op_write(edit dst: d, p:, s: b"no error recorded")
+			else: p=at_diagnostics_inner(b:, t:, a: error, p:, edit d:)
+			p=at_diagnostics_end(tag: 2, b:, t:, argv: 0, start: p, edit d:)
+	p=op_write(edit dst: d, p:, s: b"],[],")
+	p=op_emit(edit dst: d, p:, b:, t:, a: artifacts)
+	return op_write(edit dst: d, p:, s: b"]")
+
+// The operation library orders commands and ranks nested findings.
+// Replace its final receipt tuple in the unpublished buffer, before
+// transferring the envelope to the caller.
+fn at_envelope_of(b: Slice[u8], t: Slice[u32], edit seen: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets fuel
+	let r=op_nth(t:, a: 4, i: 6)
+	if r==0: return 0
+	let n=op_envelope(b:, t:, mode: 0, strict: false, edit order: seen, edit dst: d)
+	if n==0 or n==OP_BAD: return n
+	var p=n-1-(t[r+1]-t[r])
+	p=op_write(edit dst: d, p:, s: b"{\"tool\":\"exact-apple-tool\",\"version\":")
+	p=op_emit(edit dst: d, p:, b:, t:, a: op_nth(t:, a: r, i: 1))
+	p=op_write(edit dst: d, p:, s: b",\"argv\":")
+	p=op_emit(edit dst: d, p:, b:, t:, a: op_nth(t:, a: r, i: 0))
+	p=op_write(edit dst: d, p:, s: b",\"input\":{\"host\":\"ios\"},\"elapsed_ms\":")
+	p=op_emit(edit dst: d, p:, b:, t:, a: op_nth(t:, a: r, i: 2))
+	return op_write(edit dst: d, p:, s: b"}}")
+
+fn at_suite(edit d: Slice[u8]) -> u32:
+	return op_write(edit dst: d, p: 0, s: AT_DIAGNOSTICS_SUITE)

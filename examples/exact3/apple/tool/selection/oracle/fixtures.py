@@ -164,6 +164,26 @@ def scene_inputs(app, examples):
     scale=tier[a:b].replace("styles, selects, policies","styles, _selects, _policies")
     (examples/"at_transform_inputs.in").write_text("{\n"+scale+"        transform_record(&plan);\n    }\n}\n")
 
+    # Keep the original contract expressions, including all grouped
+    # row conflicts, unrelated promotions and written wrap variants.
+    r= tier.index("fn written_break_word_uses")
+    a= tier.index("    for (body, supported)",r)
+    b= tier.index("        assert_eq!",a)
+    inputs = tier[a:b].replace("body, supported","body, _supported")+"        ruling_record(&plan);\n    }\n"
+    a=tier.index("    let source =",tier.index("fn grouped_row_uses_native"))
+    b=tier.index("    assert_eq!",a)
+    c=tier.index("    let mixed =",b)
+    d=tier.index("    assert!",c)
+    e=tier.index("    let switching =",d)
+    f=tier.index("        assert!",e)
+    inputs+=tier[a:b]+"    ruling_record(&plan);\n"+tier[c:d]+"    ruling_record(&mixed);\n"+tier[e:f]+"        ruling_record(&conflict);\n    }\n"
+    a=tier.index("    let plan =",tier.index("fn textarea_fixed_overflow_wrap"))
+    b=tier.index("    let refused =",a)
+    inputs+=tier[a:b]+"    ruling_record(&plan);\n"
+    inputs+=scale+"        ruling_record(&plan);\n    }\n"
+    inputs+="".join(tier_inputs).replace("tier_record(&","ruling_record(&").replace(",None);",");")
+    (examples/"at_ruling_inputs.in").write_text("{\n"+inputs+"}\n")
+
 def draw_inputs(app, examples, probe=False):
     # Only the host roster closure and stderr sink are replaced. The
     # private selection body and its scene table come from pinned Rust.
@@ -174,8 +194,10 @@ def draw_inputs(app, examples, probe=False):
         adapter=Path(__file__).parent/"adapter"
         source=(adapter/"draw.rs").read_text().replace("super::at_views::", "crate::at_views::")
         faults=[
+            ("    let projection=crate::at_views::project(plan);","canvas_entry","if resident {2} else {0}"),
             ("    let v=crate::at_views::project(plan);","canvas_selection","Ok(out)"),
             ("    let mut state=[0;2];","canvas_fetch",'Err("bypassed".to_string())'),
+            ("                let mut diagnostic=vec![0;value.len()+128];","drawer_error",'Err("bypassed".to_string())'),
             ("                names.resize(reply.len(),0);","drawer_roster",'Err("bypassed".to_string())'),
             ("    let mut bytes=Vec::new();","canvas","Ok(Vec::new())")]
         for mark,entry,answer in faults:
@@ -202,6 +224,11 @@ def draw_inputs(app, examples, probe=False):
         stub=(Path(__file__).parent/"fetch_ref.rs").read_text()
         assert 'app.join("data/Cargo.toml").is_file()' in raw and '.arg("--drawers")' in raw
         data+=stub.replace("        // ORIGINAL_RESULT",raw[a:b])
+    wrappers=(adapter/"canvas_live.rs").read_text() if probe else raw
+    for name in ("app_canvas", "resident_canvas"):
+        start=wrappers.index("pub(crate) fn "+name+"(")
+        data+="\n"+wrappers[start:wrappers.index("\n}",start)+2]+"\n"
+    data+=(Path(__file__).parent/"entry.rs").read_text()
     data+="\n"+(Path(__file__).parent/"fetch.rs").read_text()
     (examples/"at_draw_body.in").write_text(data+"\n")
 
@@ -218,3 +245,13 @@ def worker_inputs(app, examples, probe=False):
         start=source.index("pub(crate) fn drawing_worker(")
         contents=worker_calls(source[start:source.index("\n}",start)+2])+"\n"+contents
     (examples/"at_worker.in").write_text(contents)
+
+def conflict_inputs(app, examples):
+    tests=(app/"src/build/pan_tests.rs").read_text()
+    plans=[]
+    for chunk in tests.split("    let plan = contract::compile(")[1:]:
+        plans.append("contract::compile("+chunk[:chunk.index(".unwrap();")]+".unwrap()")
+    assert len(plans)==2
+    (examples/"at_pan_inputs.in").write_text("{\n" + "".join(
+        f"    let p={expr};pan_record(&p);transform_record(&p);ruling_record(&p);\n" for expr in plans)+"}\n")
+    (examples/"at_conflicts.in").write_bytes((Path(__file__).parent/"conflicts.rs").read_bytes())

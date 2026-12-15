@@ -1,0 +1,346 @@
+// Replays oracle/corpus.lsrk. Each base is edited in the order corpus.rs
+// enumerates, the K pipeline answers, and the answer is compared with the
+// Rust row. The drivers do what the native host does around the K entries:
+// one root in slot a, store reads by attempt, and a retry with larger
+// loans whenever K reports a short loan, starting from loans of one element.
+record GcArCorpusOut:
+	code: u32
+	at: u32
+	id: u64
+
+fn gc_ar_corpus_op(v: u8, o: u32) -> u8:
+	if o==0: return v+%1
+	if o==1: return v-%1
+	if o==2: return 0
+	return 255
+
+fn gc_ar_corpus_chosen(p, len: u32) -> bool:
+	return p<64 or p+32>=len or p%13==0
+
+fn gc_ar_corpus_cap(size, cap: u32) -> u32:
+	if size<cap: return size
+	return cap
+
+// Loan sizes 1, 2, 4, ... and finally the whole capacity.
+fn gc_ar_corpus_tier(t, cap: u32) -> u32:
+	if t>=16: return cap
+	return gc_ar_corpus_cap(size: 1<<t, cap:)
+
+// Find the blob stored under `key` in a packed [key u64][len u32][bytes] list.
+// Returns the offset of its length word, or GD_NONE.
+fn gc_ar_corpus_find(list: Slice[u8], key: u64) -> u32:
+	var p: u32=0
+	let end=list.len
+	while p<end:
+		if end-p<12: return GD_NONE
+		let n=list.read_u32_le(p+8)
+		if list.read_u64_le(p)==key: return p+8
+		p+=12+n
+	return GD_NONE
+
+fn gc_ar_corpus_decode(src: Slice[u8], edit index: Slice[u32], edit refs: Slice[u32], edit live: Slice[u64], edit nodes: Slice[u64]) -> u32:
+	for t in 0..<17:
+		let status=gc_archives_decode(src:, edit index: index.take_mut(gc_ar_corpus_tier(t:, cap: index.len)), edit refs: refs.take_mut(gc_ar_corpus_tier(t:, cap: refs.len)), edit live: live.take_mut(gc_ar_corpus_tier(t:, cap: live.len)), edit nodes: nodes.take_mut(gc_ar_corpus_tier(t:, cap: nodes.len)))
+		if status!=GC_AR_FULL: return status
+	return GC_AR_FULL
+
+fn gc_ar_corpus_expand(src: Slice[u8], refs: Slice[u32], live: Slice[u64], ends: Slice[u32], blobs: Slice[u8], edit tape: Slice[u8]) -> GcBlockResult:
+	for t in 0..<17:
+		let r=gc_archives_expand(src:, refs:, live:, ends:, blobs:, edit tape: tape.take_mut(gc_ar_corpus_tier(t:, cap: tape.len)))
+		if r.status!=3: return r
+	return GcBlockResult(status: 3, at: 0, length: 0)
+
+fn gc_ar_corpus_build(src: Slice[u8], index: Slice[u32], tape: Slice[u8], edit tags: Slice[u32], edit raw: Slice[u8], edit dst: Slice[u8]) -> GcBlockResult:
+	for t in 0..<17:
+		let size=gc_ar_corpus_tier(t:, cap: dst.len)
+		let r=gc_assemble_autosave(src:, index:, tape:, edit tags: tags.take_mut(gc_ar_corpus_tier(t:, cap: tags.len)), edit raw: raw.take_mut(size), edit dst: dst.take_mut(size))
+		if r.status!=3: return r
+	return GcBlockResult(status: 3, at: 0, length: 0)
+
+// Store reads of every live attempt, each checked as the host does.
+fn gc_ar_corpus_gather(list: Slice[u8], live: Slice[u64], attempts: u32, edit cat: Slice[u8], edit ends: Slice[u32]) -> u32:
+	var used: u32=0
+	for i in 0..<attempts:
+		let key=live[i*2]
+		let at=gc_ar_corpus_find(list:, key:)
+		if at==GD_NONE: return GD_NONE
+		let blob=list.tail(at+4).take(list.read_u32_le(at))
+		if not gc_archives_header(blob:, attempt: key): return GD_NONE
+		used=gd_copy(edit dst: cat, at: used, src: blob)
+		ends[i]=used
+	return used
+
+fn gc_ar_corpus_assemble(root: Slice[u8], list: Slice[u8]) -> GcArCorpusOut:
+	let none=GcArCorpusOut(code: 1, at: 0, id: 0)
+	var index: FixedArray[u32, 1024]=fixed_new()
+	var refs: FixedArray[u32, 256]=fixed_new()
+	var live: FixedArray[u64, 256]=fixed_new()
+	var nodes: FixedArray[u64, 256]=fixed_new()
+	var cat: FixedArray[u8, 16384]=fixed_new()
+	var ends: FixedArray[u32, 64]=fixed_new()
+	var tape: FixedArray[u8, 32768]=fixed_new()
+	var tags: FixedArray[u32, 1024]=fixed_new()
+	var raw: FixedArray[u8, 32768]=fixed_new()
+	var dst: FixedArray[u8, 32768]=fixed_new()
+	var s=gc_archives_start()
+	var status=GC_AR_FULL
+	status=gc_ar_corpus_decode(src: root, edit index: index.as_mut_slice(), edit refs: refs.as_mut_slice(), edit live: live.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+	if status!=0:
+		s=gc_archives_loaded(state: s, root: b"", verified: false)
+	else:
+		let attempts=index[6]
+		let used=gc_ar_corpus_gather(list:, live: live.as_slice(), attempts:, edit cat: cat.as_mut_slice(), edit ends: ends.as_mut_slice())
+		var verified=used!=GD_NONE
+		var length: u32=0
+		if verified:
+			let words=attempts*2
+			let r=gc_ar_corpus_expand(src: root, refs: refs.as_slice().take(index[5]), live: live.as_slice().take(words), ends: ends.as_slice().take(attempts), blobs: cat.as_slice().take(used), edit tape: tape.as_mut_slice())
+			if r.status!=0: verified=false
+			length=r.length
+		s=gc_archives_loaded(state: s, root:, verified:)
+		if verified:
+			s=gc_archives_loaded(state: s, root: b"", verified: false)
+			// Only slot a holds a root, so K offers it once and then gives up.
+			if s.request!=2 or s.slot!=0: return GcArCorpusOut(code: 9, at: 0, id: 0)
+			let r=gc_ar_corpus_build(src: root, index: index.as_slice(), tape: tape.as_slice().take(length), edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+			if r.status==0:
+				return GcArCorpusOut(code: 0, at: r.length, id: gc_archives_hash(dst.as_slice().take(r.length)))
+			s=gc_archives_fallback(state: s)
+			if s.request!=GC_AR_NO_ROOT: return GcArCorpusOut(code: 9, at: 0, id: 0)
+			return none
+	s=gc_archives_loaded(state: s, root: b"", verified: false)
+	if s.request!=GC_AR_NO_ROOT: return GcArCorpusOut(code: 9, at: 0, id: 0)
+	return none
+
+fn gc_ar_corpus_row(table: Slice[u8], cases: Slice[u8], k: u32) -> u32:
+	if k*2+2>cases.len: return GD_NONE
+	return (as_u32(cases[k*2])|(as_u32(cases[k*2+1])<<8))*15
+
+fn gc_ar_corpus_root_ok(root: Slice[u8], list: Slice[u8], table: Slice[u8], cases: Slice[u8], k: u32) -> bool:
+	let row=gc_ar_corpus_row(table:, cases:, k:)
+	if row==GD_NONE: return false
+	let got=gc_ar_corpus_assemble(root:, list:)
+	if got.code!=as_u32(table[row]): return false
+	if got.code!=0: return true
+	return got.at==table.read_u32_le(row+3) and got.id==table.read_u64_le(row+7)
+
+// Copy a packed blob list, editing blob j: byte p with op o, or cut at p when o is 4.
+fn gc_ar_corpus_blob_edit(list: Slice[u8], j, p, o: u32, edit dst: Slice[u8]) -> u32:
+	var at: u32=0
+	var w: u32=0
+	var i: u32=0
+	let end=list.len
+	while at<end:
+		if end-at<12: return w
+		let n=list.read_u32_le(at+8)
+		let blob=list.tail(at+12).take(n)
+		w=gd_copy(edit dst:, at: w, src: list.tail(at).take(8))
+		if i==j and o==4:
+			w=gd_len(edit dst:, at: w, size: as_u64(p))
+			w=gd_copy(edit dst:, at: w, src: blob.take(p))
+		else:
+			w=gd_len(edit dst:, at: w, size: as_u64(n))
+			let start=w
+			w=gd_copy(edit dst:, at: w, src: blob)
+			if i==j: dst[start+p]=gc_ar_corpus_op(v: dst[start+p], o:)
+		at+=12+n
+		i+=1
+	return w
+
+// Phases return the next case number, or the failing case with the high bit set.
+const GC_AR_CORPUS_FAIL: u32=2147483648
+
+fn gc_ar_corpus_bytes(root: Slice[u8], list: Slice[u8], table: Slice[u8], cases: Slice[u8], first: u32) -> u32:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=root.len
+	var k=first
+	for p in 0..<n:
+		for o in 0..<4:
+			let c=gd_copy(edit dst: buf.as_mut_slice(), at: 0, src: root)
+			buf[p]=gc_ar_corpus_op(v: buf[p], o:)
+			if p>=16:
+				let sealed=gc_archives_seal(edit dst: buf.as_mut_slice(), end: n)
+			if not gc_ar_corpus_root_ok(root: buf.as_slice().take(n), list:, table:, cases:, k:): return k|GC_AR_CORPUS_FAIL
+			k+=1
+	return k
+
+fn gc_ar_corpus_cuts(root: Slice[u8], list: Slice[u8], table: Slice[u8], cases: Slice[u8], first: u32) -> u32:
+	var buf: FixedArray[u8, 2048]=fixed_new()
+	let n=root.len
+	var k=first
+	for m in 0..<n:
+		let c=gd_copy(edit dst: buf.as_mut_slice(), at: 0, src: root)
+		if m>=16:
+			let sealed=gc_archives_seal(edit dst: buf.as_mut_slice(), end: m)
+		if not gc_ar_corpus_root_ok(root: buf.as_slice().take(m), list:, table:, cases:, k:): return k|GC_AR_CORPUS_FAIL
+		k+=1
+	let c=gd_copy(edit dst: buf.as_mut_slice(), at: 0, src: root)
+	buf[n]=0
+	if not gc_ar_corpus_root_ok(root: buf.as_slice().take(n+1), list:, table:, cases:, k:): return k|GC_AR_CORPUS_FAIL
+	k+=1
+	let sealed=gc_archives_seal(edit dst: buf.as_mut_slice(), end: n+1)
+	if not gc_ar_corpus_root_ok(root: buf.as_slice().take(n+1), list:, table:, cases:, k:): return k|GC_AR_CORPUS_FAIL
+	k+=1
+	for p in 16..<n:
+		if (p-16)%97==0:
+			let d=gd_copy(edit dst: buf.as_mut_slice(), at: 0, src: root)
+			buf[p]=buf[p]^1
+			if not gc_ar_corpus_root_ok(root: buf.as_slice().take(n), list:, table:, cases:, k:): return k|GC_AR_CORPUS_FAIL
+			k+=1
+	return k
+
+fn gc_ar_corpus_blob(root: Slice[u8], list: Slice[u8], table: Slice[u8], cases: Slice[u8], first, j, len: u32) -> u32:
+	var edited: FixedArray[u8, 16384]=fixed_new()
+	var k=first
+	for q in 0..<len:
+		if gc_ar_corpus_chosen(p: q, len:):
+			for o in 0..<4:
+				let size=gc_ar_corpus_blob_edit(list:, j:, p: q, o:, edit dst: edited.as_mut_slice())
+				if not gc_ar_corpus_root_ok(root:, list: edited.as_slice().take(size), table:, cases:, k:): return k|GC_AR_CORPUS_FAIL
+				k+=1
+	for q in 0..<len:
+		if gc_ar_corpus_chosen(p: q, len:):
+			let size=gc_ar_corpus_blob_edit(list:, j:, p: q, o: 4, edit dst: edited.as_mut_slice())
+			if not gc_ar_corpus_root_ok(root:, list: edited.as_slice().take(size), table:, cases:, k:): return k|GC_AR_CORPUS_FAIL
+			k+=1
+	return k
+
+fn gc_ar_corpus_roots(root: Slice[u8], list: Slice[u8], table: Slice[u8], cases: Slice[u8]) -> u32:
+	if not gc_ar_corpus_root_ok(root:, list:, table:, cases:, k: 0): return 0
+	var k=gc_ar_corpus_bytes(root:, list:, table:, cases:, first: 1)
+	if k>=GC_AR_CORPUS_FAIL: return k-GC_AR_CORPUS_FAIL
+	k=gc_ar_corpus_cuts(root:, list:, table:, cases:, first: k)
+	if k>=GC_AR_CORPUS_FAIL: return k-GC_AR_CORPUS_FAIL
+	var at: u32=0
+	let end=list.len
+	for j in 0..<8:
+		if at<end and end-at>=12:
+			let len=list.read_u32_le(at+8)
+			k=gc_ar_corpus_blob(root:, list:, table:, cases:, first: k, j:, len:)
+			if k>=GC_AR_CORPUS_FAIL: return k-GC_AR_CORPUS_FAIL
+			at+=12+len
+	if at!=end or k*2!=cases.len: return k
+	return GD_NONE
+
+// The compact host doubles the node and tag loans until K has read the
+// header, then the work and output loans.
+fn gc_ar_corpus_compact(src: Slice[u8]) -> GDReader:
+	var nodes: FixedArray[u64, 1024]=fixed_new()
+	var tags: FixedArray[u32, 1024]=fixed_new()
+	var raw: FixedArray[u8, 8192]=fixed_new()
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	var size: u32=1
+	var work: u32=1
+	var r=gd_reader()
+	r.code=8
+	for tries in 0..<64:
+		if r.code==8:
+			r=gc_compact_save(src:, edit nodes: nodes.as_mut_slice().take_mut(gc_ar_corpus_cap(size:, cap: 1024)), edit tags: tags.as_mut_slice().take_mut(gc_ar_corpus_cap(size:, cap: 1024)), edit raw: raw.as_mut_slice().take_mut(gc_ar_corpus_cap(size: work, cap: 8192)), edit dst: dst.as_mut_slice().take_mut(gc_ar_corpus_cap(size: work, cap: 8192)))
+			if r.code==8:
+				if r.reads==0: size=gc_ar_corpus_cap(size: size*2, cap: 65536)
+				else: work=gc_ar_corpus_cap(size: work*2, cap: 65536)
+	if r.code==0: r.ty=gc_archives_hash(dst.as_slice().take(r.written))
+	return r
+
+fn gc_ar_corpus_save_ok(src: Slice[u8], table: Slice[u8], cases: Slice[u8], k: u32) -> bool:
+	let row=gc_ar_corpus_row(table:, cases:, k:)
+	if row==GD_NONE: return false
+	let r=gc_ar_corpus_compact(src:)
+	let code=as_u32(table[row])
+	let at=table.read_u32_le(row+3)
+	let id=table.read_u64_le(row+7)
+	if r.code!=code: return false
+	if code==0: return r.written==at and r.ty==id
+	if code==1: return r.at==at
+	if code==2:
+		if r.why!=as_u32(table[row+1]): return false
+		if r.why!=10: return r.at==at
+		if r.at>r.pos or r.pos>src.len: return false
+		return gc_archives_hash(src.tail(r.at).take(r.pos-r.at))==id
+	if code==10: return r.ty==id and r.tag==as_u32(table[row+2])
+	if code==20: return true
+	return r.ty==id
+
+fn gc_ar_corpus_saves(save: Slice[u8], table: Slice[u8], cases: Slice[u8]) -> u32:
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let n=save.len
+	var k: u32=0
+	if not gc_ar_corpus_save_ok(src: save, table:, cases:, k:): return k
+	k+=1
+	for p in 0..<n:
+		if gc_ar_corpus_chosen(p:, len: n):
+			for o in 0..<4:
+				let c=gd_copy(edit dst: buf.as_mut_slice(), at: 0, src: save)
+				buf[p]=gc_ar_corpus_op(v: buf[p], o:)
+				if not gc_ar_corpus_save_ok(src: buf.as_slice().take(n), table:, cases:, k:): return k
+				k+=1
+	for m in 0..<n:
+		if gc_ar_corpus_chosen(p: m, len: n):
+			if not gc_ar_corpus_save_ok(src: save.take(m), table:, cases:, k:): return k
+			k+=1
+	let whole=gd_copy(edit dst: buf.as_mut_slice(), at: 0, src: save)
+	buf[n]=0
+	if not gc_ar_corpus_save_ok(src: buf.as_slice().take(n+1), table:, cases:, k:): return k
+	k+=1
+	if k*2!=cases.len: return k
+	return GD_NONE
+
+// Each entry returns GD_NONE when every case agrees, else the first differing case.
+pub fn gc_archives_corpus_r64() -> u32:
+	return gc_ar_corpus_roots(root: GC_AR_CORPUS_R64_ROOT, list: GC_AR_CORPUS_R64_BLOBS, table: GC_AR_CORPUS_R64_TABLE, cases: GC_AR_CORPUS_R64_CASES)
+
+pub fn gc_archives_corpus_r512() -> u32:
+	return gc_ar_corpus_roots(root: GC_AR_CORPUS_R512_ROOT, list: GC_AR_CORPUS_R512_BLOBS, table: GC_AR_CORPUS_R512_TABLE, cases: GC_AR_CORPUS_R512_CASES)
+
+pub fn gc_archives_corpus_gens() -> u32:
+	return gc_ar_corpus_roots(root: GC_AR_CORPUS_GENS_ROOT, list: GC_AR_CORPUS_GENS_BLOBS, table: GC_AR_CORPUS_GENS_TABLE, cases: GC_AR_CORPUS_GENS_CASES)
+
+pub fn gc_archives_corpus_alive() -> u32:
+	return gc_ar_corpus_roots(root: GC_AR_CORPUS_ALIVE_ROOT, list: GC_AR_CORPUS_ALIVE_BLOBS, table: GC_AR_CORPUS_ALIVE_TABLE, cases: GC_AR_CORPUS_ALIVE_CASES)
+
+pub fn gc_archives_corpus_cols() -> u32:
+	return gc_ar_corpus_roots(root: GC_AR_CORPUS_COLS_ROOT, list: GC_AR_CORPUS_COLS_BLOBS, table: GC_AR_CORPUS_COLS_TABLE, cases: GC_AR_CORPUS_COLS_CASES)
+
+pub fn gc_archives_corpus_res() -> u32:
+	return gc_ar_corpus_roots(root: GC_AR_CORPUS_RES_ROOT, list: GC_AR_CORPUS_RES_BLOBS, table: GC_AR_CORPUS_RES_TABLE, cases: GC_AR_CORPUS_RES_CASES)
+
+pub fn gc_archives_corpus_caps() -> u32:
+	return gc_ar_corpus_roots(root: GC_AR_CORPUS_CAPS_ROOT, list: GC_AR_CORPUS_CAPS_BLOBS, table: GC_AR_CORPUS_CAPS_TABLE, cases: GC_AR_CORPUS_CAPS_CASES)
+
+pub fn gc_archives_corpus_s64() -> u32:
+	return gc_ar_corpus_saves(save: GC_AR_CORPUS_S64_SAVE, table: GC_AR_CORPUS_S64_TABLE, cases: GC_AR_CORPUS_S64_CASES)
+
+pub fn gc_archives_corpus_sc() -> u32:
+	return gc_ar_corpus_saves(save: GC_AR_CORPUS_SC_SAVE, table: GC_AR_CORPUS_SC_TABLE, cases: GC_AR_CORPUS_SC_CASES)
+
+pub fn gc_archives_corpus_sp() -> u32:
+	return gc_ar_corpus_saves(save: GC_AR_CORPUS_SP_SAVE, table: GC_AR_CORPUS_SP_TABLE, cases: GC_AR_CORPUS_SP_CASES)
+
+pub fn gc_archives_corpus_sd() -> u32:
+	return gc_ar_corpus_saves(save: GC_AR_CORPUS_SD_SAVE, table: GC_AR_CORPUS_SD_TABLE, cases: GC_AR_CORPUS_SD_CASES)
+
+// Zero when every corpus agrees with Rust, else base*1000000 plus the first differing case.
+pub fn gc_archives_corpus_run() -> u32:
+	var k=gc_archives_corpus_r64()
+	if k!=GD_NONE: return 1000000+k
+	k=gc_archives_corpus_r512()
+	if k!=GD_NONE: return 2000000+k
+	k=gc_archives_corpus_gens()
+	if k!=GD_NONE: return 3000000+k
+	k=gc_archives_corpus_alive()
+	if k!=GD_NONE: return 4000000+k
+	k=gc_archives_corpus_cols()
+	if k!=GD_NONE: return 5000000+k
+	k=gc_archives_corpus_res()
+	if k!=GD_NONE: return 6000000+k
+	k=gc_archives_corpus_caps()
+	if k!=GD_NONE: return 7000000+k
+	k=gc_archives_corpus_s64()
+	if k!=GD_NONE: return 8000000+k
+	k=gc_archives_corpus_sc()
+	if k!=GD_NONE: return 9000000+k
+	k=gc_archives_corpus_sp()
+	if k!=GD_NONE: return 10000000+k
+	k=gc_archives_corpus_sd()
+	if k!=GD_NONE: return 11000000+k
+	return 0

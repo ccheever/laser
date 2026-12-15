@@ -6,15 +6,18 @@ export S="$CARGO_TARGET_DIR/store-faults"
 mkdir -p "$S"
 export CARGO_TARGET_DIR="$S/reference-target"
 export TMPDIR="$S" PYTHONDONTWRITEBYTECODE=1
-export PATH="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld:$PATH"
+export CARGO_PROFILE_RELEASE_LTO=false
+gcc_ld="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/gcc-ld"
+if [[ -d "$gcc_ld" ]]; then export PATH="$gcc_ld:$PATH"; fi
 if [[ ${1:-} == build ]]; then exec bash oracle/cutbuild.sh; fi
-: "${RUST_TREE:?}"
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?}}"
 source oracle/workspace.sh
 if [[ ${1:-} == bench ]]; then exec bash oracle/bench.sh; fi
 python3 oracle/evidence.py start
 run() { python3 oracle/evidence.py "$@"; }
+run 0 python3 ../../base/refresh.py vendor/base/006
 run 0 cargo test --manifest-path "$W/Cargo.toml" --offline --locked --release -- --test-threads=2
-run 0 rustc --edition 2021 -C panic=abort -O -L dependency="$CARGO_TARGET_DIR/release/deps" --extern exact_store_faults="$CARGO_TARGET_DIR/release/libexact_store_faults.rlib" oracle/harvest.rs -o "$S/fvec"
+run 0 rustc --edition 2021 -C panic=abort -O @"$S/rust-link.args" oracle/harvest.rs -o "$S/fvec"
 "$S/fvec" >"$S/fvec.txt"
 python3 oracle/vectors.py
 run 2 "$LASER" test "$S/faultsv.lsrk"
