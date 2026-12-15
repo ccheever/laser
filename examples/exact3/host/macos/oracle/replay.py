@@ -77,6 +77,7 @@ pub fn test_mac_valid_truncated() -> bool:
 	if mac_launch_valid(b"\\x02\\x00\\x00\\x00a"): return false
 	if mac_launch_valid(b"\\xff\\xff\\xff\\xff"): return false
 	if mac_contains(names: b"\\x01",value: b""): return false
+	if mac_contains(names: b"\\x01\\x00\\x00\\x00aXXX",value: b"b"): return false
 	if mac_contains(names: b"\\x01\\x00\\x00\\x00",value: b""): return false
 	if not mac_contains(names: b"\\x00\\x00\\x00\\x00",value: b""): return false
 	return true
@@ -104,6 +105,8 @@ pub fn test_mac_bytes_limits() -> bool:
 	return buf.as_slice().eq_at(1,b"XY")
 '''
     if not core: yield from link_cases()
+    if not core: yield from metadata_cases()
+    if not core: yield Path("oracle/protocol.lsrk").read_text()
 
 def link_cases():
     for index in [0,1]:
@@ -122,3 +125,28 @@ def link_cases():
 {assign}	let n=mac_links({args}, edit dst:buf.as_mut_slice())
 	return n=={len(data)} and buf.as_slice().eq_at(0,{literal(data)})
 '''
+
+
+def metadata_cases():
+    for i, row in enumerate(Path('oracle/config.tsv').read_text().splitlines()):
+        kind, expected, *parts=row.split('\t')
+        pre=f'pub fn test_mac_{kind}_{i}() -> bool:\n\tfacets fuel\n'
+        if kind=='plist':
+            fields, schemes, dimensions, xml=parts
+            bits=int(expected)
+            options=', '.join(f'{k}:{str(bool(bits&(1<<b))).lower()}' for b,k in [(0,'accessory'),(2,'otp'),(3,'fonts'),(1,'keep')])
+            assign=''.join(f'\td[{j}]={v}\n' for j,v in enumerate(dimensions.split(',')))
+            args=f'data:{literal(bytes.fromhex(fields))}, schemes:{literal(bytes.fromhex(schemes))}, dimensions:d.as_slice(), '+options
+            data=bytes.fromhex(xml)
+            yield pre+f'''	var d: FixedArray[u64,4]=fixed_new()
+	var buf: FixedArray[u8,{len(data)}]=fixed_new()
+{assign}	let n=mac_plist({args}, edit dst:buf.as_mut_slice())
+	return n=={len(data)} and buf.as_slice().eq_at(0,{literal(data)})
+'''
+        elif kind=='window':
+            args=', '.join(f'{k}:{v}' for k,v in zip(['width','height','min_width','min_height'],parts))
+            yield pre+f'\treturn mac_window({args})=={expected}\n'
+        elif kind=='store':
+            yield pre+f'\treturn mac_store(store:{parts[0]}, names:{literal(bytes.fromhex(parts[1]))})=={expected}\n'
+        elif kind=='identity':
+            yield pre+f'\treturn mac_identity(name:{literal(bytes.fromhex(parts[0]))}, identifier:{literal(bytes.fromhex(parts[1]))})=={expected}\n'

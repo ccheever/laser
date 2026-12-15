@@ -52,3 +52,70 @@ pub(crate) fn emit_with_updates(s: &SelectedPlan, delivery: bool, ibex: bool) ->
         &names, &sources, delivery, ibex, buf));
     (part(true), part(false))
 }
+
+use crate::MacosAppConfig;
+include!("meta.rs");
+
+pub(crate) fn render_plist(c: &MacosAppConfig, fonts: bool, menus: &str) -> Result<String,String> {
+    c.validate()?;
+    let fields=plist_fields(c,menus);
+    let schemes=pack(&c.url_schemes);
+    Ok(render(|dst| k::mac_plist(&fields,&schemes,&dimensions(c),c.accessory,
+        c.explicit_otp_autofill,fonts,c.window.keep_running,dst)))
+}
+
+pub(crate) fn entitlement(purposes:&std::collections::BTreeMap<String,String>) -> String {
+    let keys=pack(&purposes.keys().cloned().collect::<Vec<_>>());
+    render(|dst| k::mac_entitlements(&keys,dst))
+}
+
+pub(crate) fn bundle_id(slug:&str) -> String {
+    render(|dst| k::mac_bundle_id(slug.as_bytes(),dst))
+}
+
+pub(crate) fn workspace(panes:usize,dividers:usize,ids:Vec<String>) -> Result<(),String> {
+    match k::mac_workspace(panes.try_into().unwrap(),dividers.try_into().unwrap(),&pack(&ids)).unwrap(){
+        0=>Ok(()),
+        1=>Err("host.macos.workspace needs two or more panes with one divider between adjacent panes".into()),
+        _=>Err("host.macos.workspace must reference distinct, nonempty testId values".into())
+    }
+}
+
+pub(crate) fn window(w:&crate::WindowConfig) -> Result<(),String> {
+    let values=[w.width,w.height,w.min_width,w.min_height];
+    let [a,b,c,d]=values.map(f64::to_bits);
+    match k::mac_window(a,b,c,d).unwrap() {
+        0=>Ok(()),
+        5=>Err(format!("host.macos.window minWidth/minHeight ({}x{}) cannot exceed width/height ({}x{}); fix app.json",w.min_width,w.min_height,w.width,w.height)),
+        i=>{
+            let name=["width","height","minWidth","minHeight"][i as usize-1];
+            Err(format!("host.macos.window.{name} must be finite and positive, got {}; fix app.json",values[i as usize-1]))
+        }
+    }
+}
+
+pub(crate) fn config(c:&MacosAppConfig)->Result<(),String> {
+    match k::mac_identity(c.name.as_bytes(),c.bundle_id.as_bytes()).unwrap() {
+        1=>return Err("app name must be nonempty; set `name` in app.json".into()),
+        2=>return Err(format!("invalid CFBundleIdentifier `{}`; use ASCII letters, digits, `.`, `-`, or `_`",c.bundle_id)),
+        _=>{}
+    }
+    validate_launch(&c.launch)?;
+    if !k::mac_store(c.store,&pack(&c.store_sources)).unwrap(){
+        return Err("host.macos.storeSources requires store=true and distinct, nonempty names".into())
+    }
+    if let Some(w)=&c.workspace {w.validate()?;}
+    window(&c.window)
+}
+
+pub(crate) fn sha(data:&[u8])->String {
+    render(|dst| k::mac_sha256(data,dst))
+}
+
+pub(crate) fn swift_job(work:&std::path::Path,release:bool,help:&str)->Vec<String>{
+    let cache=exact_apple_tool::swift_module_cache(work).join("cas");
+    let cache=cache.display().to_string();
+    let path=work.display().to_string();
+    render(|dst|k::mac_swift_job(help.as_bytes(),path.as_bytes(),cache.as_bytes(),release,dst))
+        .split('\0').map(String::from).collect()
+}

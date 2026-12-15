@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import re
 import shutil
+from metadata import metadata
 import subprocess
 
 
@@ -30,20 +31,21 @@ def overlay(rust, work):
     shutil.copyfile('oracle/adapter/flags.rs', src / 'flags.rs')
     replace(src / 'lib.rs', 'mod links_desktop;', 'pub mod package;', '')
     (src / 'links.rs').write_text(
-        'pub use crate::adapter::emit_links;\\n'
-        'pub(crate) use crate::adapter::emit_with_updates;\\n'
-        'pub(crate) const IMAGE_PIXELS: &str = include_str!("../../../apple/image-pipeline/ImagePixels.swift");\\n')
+        'pub use crate::adapter::emit_links;\n'
+        'pub(crate) use crate::adapter::emit_with_updates;\n'
+        'pub(crate) const IMAGE_PIXELS: &str = include_str!("../../../apple/image-pipeline/ImagePixels.swift");\n')
     for name in ('reader', 'calls', 'launch'):
         path = src / (name+'.rs')
         path.write_text(path.read_text().split('pub(crate) fn emit(')[0])
     replace(src / 'launch.rs', 'pub(crate) fn validate(', 'pub(crate) fn sources(',
-            'pub(crate) use crate::adapter::validate_launch as validate;\\n')
-    replace(src / 'select.rs', '    pub(crate) fn collects_menu_rows(', '\\n}\\n',
-            '    pub fn segmented_controls(&self) -> bool {\\n'
-            '        crate::adapter::k::mac_segments(self.tab_strips, self.radio_strips).unwrap()\\n    }')
+            'pub(crate) use crate::adapter::validate_launch as validate;\n')
+    replace(src / 'select.rs', '    pub(crate) fn collects_menu_rows(', '\n}\n',
+            '    pub fn segmented_controls(&self) -> bool {\n'
+            '        crate::adapter::k::mac_segments(self.tab_strips, self.radio_strips).unwrap()\n    }')
     replace(src / 'select.rs', '    let worker_engine = config.worker_engine', '    let listens =',
             '    let worker_engine = crate::adapter::k::mac_worker(config.worker_engine, release, scroll, '
-            'no_std, virtual_lists, config.workspace.is_some()).unwrap();\\n')
+            'no_std, virtual_lists, config.workspace.is_some()).unwrap();\n')
+    metadata(src,replace)
     return root
 
 

@@ -3,6 +3,7 @@ include!("names.rs");
 include!("emit.rs");
 include!("links.rs");
 include!("private.rs");
+include!("config_cases.rs");
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|x| format!("{x:02x}")).collect()
@@ -11,6 +12,7 @@ fn hex(bytes: &[u8]) -> String {
 fn main() {
     let dir = std::env::args().nth(1).unwrap();
     links();
+    config_cases();
     emit_cases(&mut std::fs::File::create("emit.tsv").unwrap());
     for slug in names(Path::new(&dir)) {
         let config = MacosAppConfig::defaults_for(&slug);

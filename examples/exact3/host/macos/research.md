@@ -72,3 +72,25 @@ The projected archive piece and the input object graphs are still Rust.
 A native scroll precondition failed even on the stock test binary. An early
 CLI run hit a Unix socket path limit under the nested target directory.
 Use the shorter scratch parent for subprocess temporary directories.
+
+## Metadata and host effects
+
+The plist renderer matched Rust on 32 combinations, exercising Unicode, all
+five XML entities, workspace options, multiple schemes and small fractional
+dimensions. Additional vectors carry 40 window outcomes including signed
+zeros, subnormals and non-finite payloads, 49 identity outcomes and 18 store
+outcomes. Metadata, original names and emitter vectors together passed 413
+three-arm checks. Workspace serialization and the optional menu fragment
+are Rust inputs. Apple tool refusal guidance is a local constant table.
+The code joiner normalizes indentation for base 006 digest and removes
+imports from the joined stream while leaving all vendor files unchanged.
+
+Publication takes a pending operation, a count of completed renames and a
+sticky failed-restore bit. Host replies cannot skip an earlier rollback.
+A failed restore retains staging for recovery. Directory enumeration and
+metadata preflight are still Rust. The disk-image loop projects the result
+of try_wait and elapsed nanoseconds. K decides sleep, exit or kill and wait.
+The shim uses saturation above u64 nanoseconds. Digest now uses base 006
+SHA-256 and radix. The prebuilt adapter reads the complete file into memory
+instead of streaming. Large files above the slice limit remain unsupported.
+The name timing says nothing about this memory regression.

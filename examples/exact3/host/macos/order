@@ -16,3 +16,13 @@ captured.lsrk
 links.lsrk
 validate.lsrk
 workspace.lsrk
+plist.lsrk
+vendor/base/digest.lsrk
+vendor/base/radix.lsrk
+prebuilt.lsrk
+build.lsrk
+package.lsrk
+publish.lsrk
+admit.lsrk
+resources.lsrk
+documents.lsrk

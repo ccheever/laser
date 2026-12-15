@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from pathlib import Path
 import platform
 import shutil
@@ -47,7 +48,7 @@ def oracle():
                 if name.endswith(('.rlib', '.dylib', '.so')):
                     libs[row['target']['name']] = Path(name)
                     dirs.add(Path(name).parent)
-    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs'):
+    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs', 'config_cases.rs'):
         shutil.copyfile(Path('oracle', file), work / Path(file).name)
     private = ['calls','reader','native_views','launch','updates']
     (work/'private.rs').write_text(''.join(
@@ -62,7 +63,7 @@ def oracle():
         args += ['-L', f'dependency={path}']
     run(*args)
     output = run('./harvest', rust / 'host/macos')
-    for file in [*work.glob('case*.*'), work/'links.tsv']:
+    for file in [*work.glob('case*.*'), work/'links.tsv', work/'config.tsv']:
         path = Path('oracle') / file.name
         if 'record' in sys.argv:
             path.write_bytes(file.read_bytes())
@@ -83,16 +84,22 @@ def oracle():
     return len(output.splitlines())
 
 
+def joined(paths):
+    code='\n'.join(Path(p).read_text() for p in paths)
+    code=re.sub(r'^from .* import .*$', '', code, flags=re.M)
+    return re.sub(r'^(  )+', lambda m: '\t'*(len(m[0])//2), code, flags=re.M)
+
+
 def source():
     paths = Path('order').read_text().split()
     if 'KMUTATE_ROOT' in env:
-        return '\n'.join(Path(p).read_text().replace('from "fields.lsrk" import base_Decimal, base_Width','') for p in paths)
+        return joined(paths)
     latest = max(Path('../../base/snapshot').glob('[0-9]*'))
     for path in Path('vendor/base').glob('*.lsrk'):
         if path.read_bytes() != (latest / path.name).read_bytes():
             raise ValueError(f'stale vendor file {path}')
         print(path, 'base', latest.name)
-    return '\n'.join(Path(p).read_text().replace('from "fields.lsrk" import base_Decimal, base_Width','') for p in paths)
+    return joined(paths)
 
 
 def build(code):
