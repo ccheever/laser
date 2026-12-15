@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+entry_flow.lsrk	9	1	!=	==	refused	4	if (tag&2)!=0: factory=2
+entry_flow.lsrk	9	1	(tag&2)!=0	true	refused	8	if (tag&2)!=0: factory=2
+entry_flow.lsrk	10	1	last==0	true	refused	6	if last==0: return factory
+entry_flow.lsrk	16	1	!=	==	refused	7	if carrier==0 or last!=carrier+2: return 0
+entry_flow.lsrk	35	1	==	!=	refused	8	if reply.last==3: return 4
+entry_flow.lsrk	35	1	reply.last==3	true	refused	6	if reply.last==3: return 4
+entry_flow.lsrk	38	1	==	!=	refused	5	if aim_submit(verdict: reply.verdict,accepts: true)==2: return 5
+entry_flow.lsrk	40	1	==	!=	refused	6	if reply.last==5:
+entry_flow.lsrk	40	1	reply.last==5	true	refused	5	if reply.last==5:
+entry_flow.lsrk	45	1	reply.last==3	false	refused	6	if reply.last==3: return 6
+entry_flow.lsrk	45	1	==	!=	refused	6	if reply.last==3: return 6
+entry_flow.lsrk	46	1	reply.last!=6	false	refused	5	if reply.last!=6: return 0
+entry_flow.lsrk	46	1	!=	==	refused	4	if reply.last!=6: return 0
+entry_flow.lsrk	53	1	==	!=	refused	9	if tag==1: kind=AimFieldKind.Submit
+entry_flow.lsrk	54	1	tag==2	true	refused	5	if tag==2: kind=AimFieldKind.Captured
+entry_flow.lsrk	54	1	==	!=	refused	5	if tag==2: kind=AimFieldKind.Captured
+entry_flow.lsrk	55	1	tag==0 or tag>2	true	refused	6	if tag==0 or tag>2: return 0
+entry_flow.lsrk	55	1	or	and	refused	4	if tag==0 or tag>2: return 0
+entry_flow.lsrk	56	1	last==0	false	refused	4	if last==0:
+entry_flow.lsrk	57	1	tag==2	false	refused	6	if tag==2: return 1
+entry_flow.lsrk	59	1	==	!=	refused	6	if last==1:
+entry_flow.lsrk	59	1	last==1	true	refused	5	if last==1:
+entry_flow.lsrk	63	1	last==2	false	refused	9	if last==2:
+entry_flow.lsrk	66	1	not	(removed)	refused	6	if last==3 and not flag: return 10
+entry_flow.lsrk	73	1	alert and not same	false	refused	5	if alert and not same: return 4
+entry_flow.lsrk	74	1	not drained	true	refused	7	if not drained: return 1
+entry_flow.lsrk	74	1	not	(removed)	refused	5	if not drained: return 1
+entry_flow.lsrk	74	1	not drained	false	refused	6	if not drained: return 1
+entry_flow.lsrk	76	1	alert	false	refused	9	if alert: return 3
+entry_flow.lsrk	83	1	==	!=	refused	7	if tag==0 or tag>3: return 0
+entry_flow.lsrk	83	1	tag==0 or tag>3	false	refused	7	if tag==0 or tag>3: return 0
+entry_flow.lsrk	84	1	tag==3 and not loaded	true	refused	12	if tag==3 and not loaded: return 8
+entry_flow.lsrk	84	1	==	!=	refused	5	if tag==3 and not loaded: return 8
+entry_flow.lsrk	84	1	and	or	refused	7	if tag==3 and not loaded: return 8
+entry_flow.lsrk	87	1	not aim_ack(result)	false	refused	7	if not aim_ack(result): return tag+4
+entry_flow.lsrk	87	1	not	(removed)	refused	6	if not aim_ack(result): return tag+4
+entry_flow.lsrk	100	1	not	(removed)	refused	16	if not live: return 0
+entry_flow.lsrk	101	1	==	!=	refused	5	if count==0: return 1
+entry_flow.lsrk	107	1	found	false	refused	8	if found: return 1
+entry_flow.lsrk	108	1	index<count	true	refused	5	if index<count: return 2

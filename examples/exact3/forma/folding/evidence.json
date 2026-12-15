@@ -1,0 +1,392 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "tool_sha256": {
+    "LASER": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
+    "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "crate_rung3": false,
+  "failures": [],
+  "rung1": {
+    "sha256": "bea56bb8edcfe1822ff857305dbdeb5e6d7ba8c4e4d1f797435d6d60b76a6b3f",
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/forma-group-folding/forma.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-group-folding/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-group-folding/abi --static-lib $CARGO_TARGET_DIR/forma-group-folding/abi/libforma.a --json"
+    ],
+    "native64": {
+      "approved": 4459,
+      "residual": 3902,
+      "functions": 671
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/forma-group-folding/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example folding",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-folding/replay.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-folding/mutants_0.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-folding/mutants_8.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-folding/mutants_16.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-folding/mutants_24.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-folding/mutants_32.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-folding/mutants_40.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-folding/mutants_48.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-folding/mutants_56.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-folding/mutants_64.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/forma-group-folding/mutants_72.lsrk --json"
+    ],
+    "vectors": {
+      "folding": 771
+    },
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 17,
+    "refused": [
+      "bounded_limit",
+      "bounded_cut",
+      "bounded_units",
+      "diagnostic_column",
+      "name_reason",
+      "text_bytes",
+      "text_depth",
+      "digit_suffix",
+      "schema_names",
+      "alias_spelling",
+      "export_role",
+      "export_prefix",
+      "export_direct",
+      "value_index",
+      "value_unknown",
+      "axis_default",
+      "mode_order",
+      "mode_names",
+      "unsigned_plus",
+      "unsigned_nibble",
+      "color_shape",
+      "alpha_opaque",
+      "compose",
+      "linear",
+      "knee",
+      "luminance",
+      "brightest",
+      "fallback_legacy",
+      "role_lookup",
+      "host_pair",
+      "white_role",
+      "white_schemes",
+      "white_polarity",
+      "ratio_floor",
+      "badge_threshold",
+      "fallback_notice",
+      "pair_names",
+      "dark_mode",
+      "mode_separator",
+      "digits",
+      "wcag_text",
+      "parse_phase",
+      "check_phase",
+      "cache_bypass",
+      "icons_hidden",
+      "icon_detect",
+      "scale_kind",
+      "scale_error",
+      "icon_error",
+      "stable_location",
+      "sort_design",
+      "px_only",
+      "type_advice",
+      "fallback_text",
+      "inherited",
+      "number_length",
+      "dial_color",
+      "quote_slash",
+      "quote_newline",
+      "quote_control",
+      "axis_under",
+      "dial_kind",
+      "missing_range",
+      "metadata",
+      "export_list",
+      "digest_prime",
+      "digest_seed",
+      "token_distinct",
+      "one_entry",
+      "fixed_scheme",
+      "icons_when_empty",
+      "icon_source",
+      "ir_version",
+      "ir_layout"
+    ],
+    "mutation_batches": [
+      [
+        "bounded_limit",
+        "bounded_cut",
+        "bounded_units",
+        "diagnostic_column",
+        "name_reason",
+        "text_bytes",
+        "text_depth",
+        "digit_suffix"
+      ],
+      [
+        "schema_names",
+        "alias_spelling",
+        "export_role",
+        "export_prefix",
+        "export_direct",
+        "value_index",
+        "value_unknown",
+        "axis_default"
+      ],
+      [
+        "mode_order",
+        "mode_names",
+        "unsigned_plus",
+        "unsigned_nibble",
+        "color_shape",
+        "alpha_opaque",
+        "compose",
+        "linear"
+      ],
+      [
+        "knee",
+        "luminance",
+        "brightest",
+        "fallback_legacy",
+        "role_lookup",
+        "host_pair",
+        "white_role",
+        "white_schemes"
+      ],
+      [
+        "white_polarity",
+        "ratio_floor",
+        "badge_threshold",
+        "fallback_notice",
+        "pair_names",
+        "dark_mode",
+        "mode_separator",
+        "digits"
+      ],
+      [
+        "wcag_text",
+        "parse_phase",
+        "check_phase",
+        "cache_bypass",
+        "icons_hidden",
+        "icon_detect",
+        "scale_kind",
+        "scale_error"
+      ],
+      [
+        "icon_error",
+        "stable_location",
+        "sort_design",
+        "px_only",
+        "type_advice",
+        "fallback_text",
+        "inherited",
+        "number_length"
+      ],
+      [
+        "dial_color",
+        "quote_slash",
+        "quote_newline",
+        "quote_control",
+        "axis_under",
+        "dial_kind",
+        "missing_range",
+        "metadata"
+      ],
+      [
+        "export_list",
+        "digest_prime",
+        "digest_seed",
+        "token_distinct",
+        "one_entry",
+        "fixed_scheme",
+        "icons_when_empty",
+        "icon_source"
+      ],
+      [
+        "ir_version",
+        "ir_layout"
+      ]
+    ]
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/forma-group-folding/forma.lsrk --target=wasm32 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-group-folding/forma.lsrk --release --lean --target=wasm32 --wasm-opt-size --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-folding/forma.wasm --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-group-folding/replay.lsrk --release --lean --target=wasm32 --wasm-opt-size --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-group-folding/replay.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-group-folding/replay.wasm"
+    ],
+    "wasm32": {
+      "approved": 4459,
+      "residual": 3902,
+      "functions": 671
+    },
+    "forma_bytes": 458233,
+    "replay_bytes": 664529,
+    "tests": [
+      "laser_test_forma_folding_stages",
+      "laser_test_forma_ir_short_escape",
+      "laser_test_forma_folding_0",
+      "laser_test_forma_folding_1",
+      "laser_test_forma_folding_2",
+      "laser_test_forma_folding_3",
+      "laser_test_forma_folding_4",
+      "laser_test_forma_folding_5",
+      "laser_test_forma_folding_6",
+      "laser_test_forma_folding_7",
+      "laser_test_forma_folding_8",
+      "laser_test_forma_folding_9",
+      "laser_test_forma_folding_10",
+      "laser_test_forma_folding_11",
+      "laser_test_forma_folding_12",
+      "laser_test_forma_folding_13",
+      "laser_test_forma_folding_14"
+    ]
+  },
+  "rung3": {
+    "suites": {
+      "stock": {
+        "exact-forma": {
+          "passed": 279,
+          "ignored": 0
+        },
+        "contract-lower": {
+          "passed": 205,
+          "ignored": 3
+        }
+      },
+      "integrated": {
+        "exact-forma": {
+          "passed": 279,
+          "ignored": 0
+        },
+        "contract-lower": {
+          "passed": 205,
+          "ignored": 3
+        }
+      }
+    },
+    "bypassed": [
+      "selectors.rs",
+      "lex.rs",
+      "budget.rs",
+      "syntax.rs",
+      "component.rs",
+      "fmt.rs",
+      "css.rs",
+      "motion.rs",
+      "residual.rs",
+      "typeface.rs",
+      "shadow.rs",
+      "measure.rs",
+      "icon.rs",
+      "params.rs",
+      "fold.rs",
+      "color_fn.rs",
+      "bound.rs",
+      "checked.rs",
+      "trace.rs",
+      "check.rs",
+      "check/scope.rs",
+      "check/inherit.rs",
+      "check/fold_tokens.rs",
+      "check/pairs.rs",
+      "lib.rs",
+      "ir.rs"
+    ],
+    "commands": [
+      "cd $CARGO_TARGET_DIR/forma-group-folding/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p exact-forma -- --test-threads=4",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR --no-fail-fast -p contract-lower -- --test-threads=4",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/stock && CARGO_PROFILE_RELEASE_LTO=off cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-folding/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p exact-forma -- --test-threads=4",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-folding/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --no-fail-fast -p contract-lower -- --test-threads=4",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-folding/abi cargo test --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-folding/abi cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated -p exact-forma --example ratios",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example generated",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-folding/abi cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated -p exact-forma --example generated",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR -p exact-forma --example detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-group-folding/abi FORMA_SKIP='' cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated -p exact-forma --example detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_white_over $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_folding_ir $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_check $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_check_design_cached $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_check_design $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_strip_icons $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_combine $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_order_errors $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_bounded_words $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_diagnostic_fmt $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_within_bounds $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_over_name $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_vocab_named_lengths $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_exports_names $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_folding_value $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_folding_tuple $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_publish $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_dial_text $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_ratio $CARGO_TARGET_DIR/integrated/release/examples/detours",
+      "cd $CARGO_TARGET_DIR/forma-group-folding/integrated && FORMA_SKIP=forma_fallback $CARGO_TARGET_DIR/integrated/release/examples/detours"
+    ],
+    "extra_operand_limits": {
+      "stock": 3,
+      "integrated": 3
+    },
+    "platform_ratio": {
+      "inputs": 565,
+      "different": 35,
+      "max_ulp": 2,
+      "max_abs": 3.552713678800501e-15
+    },
+    "differential": {
+      "inputs": 1000000,
+      "accepted": 843750,
+      "ratio_platform": {
+        "different": 92564,
+        "max_ulp": 6,
+        "max_abs": 5.329070518200751e-15
+      },
+      "powf_platform": {
+        "different": 98449,
+        "max_ulp": 1,
+        "max_abs": 1.1102230246251565e-16
+      }
+    },
+    "generated_designs": {
+      "seed": 4691,
+      "accepted": 352,
+      "refused": 2048
+    },
+    "skipped_bindings": {
+      "forma_white_over": "output",
+      "forma_folding_ir": "output",
+      "forma_check": "refused",
+      "forma_check_design_cached": "request count",
+      "forma_check_design": "refused",
+      "forma_strip_icons": "output",
+      "forma_combine": "refused",
+      "forma_order_errors": "refused",
+      "forma_bounded_words": "output",
+      "forma_diagnostic_fmt": "output",
+      "forma_within_bounds": "output",
+      "forma_over_name": "refused",
+      "forma_vocab_named_lengths": "output",
+      "forma_exports_names": "output",
+      "forma_folding_value": "output",
+      "forma_folding_tuple": "output",
+      "forma_publish": "refused",
+      "forma_dial_text": "output",
+      "forma_ratio": "output",
+      "forma_fallback": "output"
+    }
+  },
+  "group": "folding"
+}

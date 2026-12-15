@@ -1,0 +1,10 @@
+// Join after the production order. Rust's Vec<Diagnostic> decoder
+// refuses this empty record with the exact text below.
+pub fn test_at_missing_id() -> bool:
+	facets fuel
+	var b: FixedArray[u8,32]=fixed_new()
+	var t: FixedArray[u32,132]=fixed_new()
+	var seen: FixedArray[u32,36]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=at_diagnostics(mode: 52, s: b"[{\"findings\":[{}]},null]", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())
+	return n==20 and d.as_slice().eq_at(0,b"\"missing field \x60id\x60\"")

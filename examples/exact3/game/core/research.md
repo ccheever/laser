@@ -980,3 +980,155 @@ both pins before counting a pass. Tested with the actual new Pose
 and earlier World receipts. A stale checkout with no output, two
 candidate outputs and a mixed compiler all failed. The ledger kept
 the same 166 rows in a separate provisional inventory check.
+
+## World construction
+
+[observed] The list id from the original boundary fixture was
+18052942595596331278 under a standalone constructors crate and
+10697544448150582793 under bypass::boundary. The adapter test
+passed the assertions but failed the byte comparison. Giving the
+Rust-only probe the same crate and module name produced identical
+keys across all 36 calls. The registered Counter type and the
+factory bodies are unchanged. The 20 opens include 13 refusals at
+specific slots. Each failure preserved the panic payload.
+
+[observed] Both K tests passed the three arms. Wasm matched the
+1,080-byte trace. All 12 targeted mutations failed. The standalone
+World library verified 808 of 1,480 sites on each target, leaving
+672 residual. Its adapter control passed 26 tests with one ignore.
+All 43 omissions failed, including both new construction calls.
+The host owns the boxes and invokes constructors. K selects the
+keys, callback order, response to failure and initial scalar state.
+
+[observed] The first automatic sweep rejected 57 of 62 changes.
+Five survived on the invalid-plan result, malformed declaration
+lengths and an acknowledgement after truncating the registration.
+Added direct refusal and unchanged-state assertions. A full rerun
+rejected 62 of 62 with zero timeouts. To repeat, put construct.lsrk
+and oracle/construct/{factories.txt,private.lsrk,replay.lsrk,vectors.py}
+in a scratch tree named source, then run
+
+```sh
+kmutate source/construct.lsrk --root source --max 700 --jobs 1 --timeout 40 \
+  --out audit.tsv --run 'cp oracle/construct/factories.txt . && python3 oracle/construct/vectors.py && "$LASER" test construct_tests.lsrk --target=native64'
+```
+
+## Anchor checkpoint and guard observations
+
+[observed] The eight ordinary tests in the Rust guard probe passed.
+The original 373 hold observations did not change. At four additional
+sites the cached and uncached hashes agreed. The guarded write
+produced 1053747100037220597. Replacing the third row changed
+16114507544253216627 to 15987499336350717587. Restoring the saved
+column and allocator recovered 16114507544253216627.
+
+[observed] The K test passed all three arms. Wasm matched all four
+pairs after the replay linked the same canonical float helpers as
+the staging digest. The initial incomplete link reported unknown
+K function gd_canonical32. These observations cover the owning
+game's saved state. They leave the complete Drift save and hash
+open. The ordinary Rust test run does not exercise Miri.
+
+## Update 4 inventory at a7ac1f59c
+
+[observed] The two strict individual inventories passed with 166
+paths and 55,081 assigned lines or 54,915 newlines. The spare.rs
+replay resolves the earlier assertion. Delivery, Content, Frames,
+History, Looks and Views now report 9d7587d8. Eleven other receipts
+still report 2f0700f0. Both modes count 26 complete, 50 partial,
+78 replayed and 12 untouched paths. The combined check still
+requires a single compiler for all receipts.
+
+[observed] Comparing git show at cbfeab835 with vendor/game/data
+using cmp confirmed the exact text.lsrk and digest.lsrk files.
+The newer game/data provider at 49a000de2 expects base_validate,
+base_digits and an external GDSip declaration. The frozen provider
+is self-contained. Motion, Looks, Pose, Frames, World and Saves
+build smaller programs that include one or both files directly.
+Updating the provider requires changing those joins together.
+
+[observed] The first eight Anchor mutations reached the required
+comparison sites. An invalid K assignment in an attempted nested
+single-line conditional stopped the ninth build. Expressing both
+restore omissions as truncated loops gave ten compiled Wasm
+mismatches at the specified sites on a clean rerun.
+
+[observed] At a7ac1f59c, 190 sources joined on 9d7587d8. Both Lean
+targets approved 6,551 of 11,866 sites with 5,315 residual.
+The release Wasm file was 777,825 bytes. Neither the independent
+build nor a partial combined run earns a new combined receipt.
+
+## Drift checkpoint replay
+
+[observed] The Narrow specialization now generates the initial
+positions, rolls and phases from the seed. It compares all 1,800
+Body observations. The same schedule compares 12 pairs of cached
+and uncached Sim digests at setup, edits, steps, forks, restoration
+and the 512-row load. Two tests passed on three arms, Wasm matched
+and 30 mutations were refused. The fixed script's seven pending
+events include one axis event. No gust has fired by these ticks.
+
+[observed] The uncompressed checkpoint at tick two matched all
+4,227 bytes in a separate three-arm test and Wasm replay. The
+argument and input parts include the same 21 and 159 bytes produced
+by the public Data implementations. Eight Wasm mutations mismatched
+inside the expected sections. This fixture uses the ordinary Rust
+test runner. The uncompressed comparison alone does not establish
+loading or migration coverage.
+
+[observed] The same Drift game produced the stock 3,551-byte
+compressed checkpoint. After clearing its Body and Drifter storage,
+K read the allocator and sparse runs, expanded Body with the base
+decoder and restored the columns into a 512-row page. The tick two
+and tick three hashes matched. Two three-arm tests and both Wasm
+comparisons passed. Eight byte edits and eight load and continuation
+edits reached their intended mismatches. Only the closed fixture's
+own checked frame is admitted to this loader.
+
+[observed] The 15:37 UTC fetch kept 49a000de2. The 190-source
+build on 9d7587d8 passed on both targets with 6,551 of 11,866
+sites approved and 777,825 Wasm bytes. The older 11:58 UTC
+combined run completed with twelve of seventeen group checks
+passing. Pages, World, Pose, Looks and History failed as recorded
+in LEAD-NOTES.md. World saw the compiler switch during its run.
+
+[observed] The World guard replay now covers required reads and
+writes. Three native tests passed on all arms. Wasm matched 1,120
+bytes for ten refusals from the stock host. A second read keeps
+its own ticket. Conflicting writes preserve the conflict and leave
+the text loan untouched. Fourteen manual edits failed. The complete
+automatic runs refused 18 of 18 edits in missing.lsrk and 13 of 13
+in require.lsrk, without a timeout. The isolated World library
+verified 825 of 1,501 sites on both targets and left 676 checks.
+The native adapter passed 27 tests with one upstream ignore and
+rejected all 44 individual bypasses. The release Wasm host keeps
+its numeric error path. This is focused evidence pending the next
+complete World run.
+
+[observed] The isolated ignored scratch assertion fails at tick
+one. Rust names Buffer and Leaking and the assertion expects only
+Leaking. The ordinary run passed five original cases and an extra
+observer with the original ignore. The explicit run failed its one
+assertion. K matched the actual list and complete message on three
+arms and Wasm, 207 trace bytes. Eight targeted edits were refused,
+including dropping Buffer to return only the apparent cause. This
+tests the observed behavior. Exact attribution remains unresolved
+upstream.
+
+[observed] The 15:57 UTC merge at 9bf89c814 had no new group
+requests. The 192-source build on 9d7587d8 passed on both targets
+with 6,568 of 11,887 sites approved, 5,319 residual and 780,848
+Wasm bytes. The earlier 12:18 combined snapshot finished with
+seven group passes and ten failures. See LEAD-NOTES.md.
+
+[observed] The ordinary traversal of Twins scans live terms in
+entity order, including the Heat ordinal that determines which
+slot to replace. The 25 three-arm tests passed. Native and Wasm
+matched 21 layouts, 1,912 steps, four watch comparisons, six
+digests and 9,092 Shown publications per form. All 16 targeted
+edits failed their intended observations. The first Wasm driver
+allocated 109,840 stack bytes against the 65,536 limit. Caller
+loans for retained and published rows keep the default stack.
+Both targets verified 350 of 578 driver sites with 228 residual.
+The comparison covers the fixture and the previous look of each
+live Count. The generic renderer remains outside this claim.

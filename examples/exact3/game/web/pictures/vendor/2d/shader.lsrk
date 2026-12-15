@@ -104,10 +104,10 @@ fn g2_matches(src: Slice[u8], start: u32, pattern: Slice[u8]) -> bool:
 	return true
 
 // 1 text, 2 pixel, 3 snapped pixel, 4 cutout, 5..9 depth seeds.
-@export_abi
-pub fn g2_patch(op: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
+// The cursor may already be saturated after emitting an expansion.
+fn g2_patch_from(op, offset: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets fuel
-	var at: u32=0
+	var at=offset
 	var end: u32=0
 	for i in 0..<src.len:
 		if i<end: continue
@@ -175,3 +175,27 @@ pub fn g2_patch(op: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
 		at=at+1
 	if op>=5 and end==0: return 0xffffffff
 	return at
+
+// Each byte requests the next operation. The host consumes the two
+// single-use callbacks, then K patches the resulting source in order.
+@export_abi
+pub fn g2_assembly(cutout: bool, depth: u32) -> u32:
+	var plan: u32=0x0b0a
+	if cutout: plan=plan|0x40000
+	if depth!=0:
+		if depth<5 or depth>9: return 0
+		if cutout: return plan|(depth<<24)
+		return plan|(depth<<16)
+	return plan
+
+@export_abi
+pub fn g2_patch(op: u32, src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return g2_patch_from(op:, offset: 0, src:, edit dst:)
+
+// A callback consumes the current string and returns its replacement.
+// Only the outstanding request can advance the plan.
+@export_abi
+pub fn g2_shader_next(plan, completed: u32) -> u32:
+	if plan==0 or (plan&255)!=completed: return 0xffffffff
+	return plan>>8

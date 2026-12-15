@@ -1,0 +1,42 @@
+from "text.lsrk" import base_validate, base_find
+
+const WEB_MODULES_HIDE: Slice[u8]=b"addEventListener('pagehide',event=>{if(event.persisted)return;hidden=true;"
+
+fn web_modules_valid(s: Slice[u8]) -> bool:
+	facets fuel
+	return base_validate(s)==as_u64(s.len)
+
+fn web_modules_put(edit dst: Slice[u8], edit pos: u32, s: Slice[u8]) -> bool:
+	facets fuel
+	if pos>dst.len or s.len>dst.len-pos: return false
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	pos+=s.len
+	return true
+
+@export_abi
+pub fn web_world_wire(enabled: u8, runtime: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_modules_valid(runtime): return -2
+	var pos: u32=0
+	if enabled==0:
+		if not web_modules_put(edit dst:, edit pos:, s: runtime): return -1
+		return as_i64(pos)
+	if enabled!=1: return -3
+	let first=base_find(s: runtime, needle: WEB_MODULES_HIDE, start: 0)
+	if first<0: return -5
+	let end=as_u32(first)+WEB_MODULES_HIDE.len
+	if base_find(s: runtime, needle: WEB_MODULES_HIDE, start: end)>=0: return -5
+	if not web_modules_put(edit dst:, edit pos:, s: runtime.take(end)): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"worldDestroyAll();"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: runtime.tail(end)): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_world_wire_error(edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: u32=0
+	if not web_modules_put(edit dst:, edit pos:, s: b"event attachment needs exactly one \""): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: WEB_MODULES_HIDE): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"\" hook; restore the DOM attachment seam"): return -1
+	return as_i64(pos)

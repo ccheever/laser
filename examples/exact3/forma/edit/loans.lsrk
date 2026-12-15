@@ -1,0 +1,85 @@
+// Check the packet once at the start of the job. A resumed segment
+// borrows the same packet. IDs originate only in the validated ABI loan.
+fn forma_edit_room(p: Slice[u8], id, size: u32) -> bool:
+	facets no_gc, fuel
+	return id<=p.len and size<=p.len-id
+
+fn forma_edit_text_ok(p: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	if not forma_edit_room(p:, id:, size: 4): return false
+	let n=p.read_u32_le(id)
+	if n>p.len-id-4: return false
+	return base_validate(p.tail(id+4).take(n))==as_u64(n)
+
+fn forma_edit_optional_ok(p: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	return id==FORMA_SHORT or forma_edit_text_ok(p:, id:)
+
+fn forma_edit_list_ok(p: Slice[u8], list: u32, pairs: bool) -> bool:
+	facets no_gc, fuel
+	if not forma_edit_room(p:, id: list, size: 4): return false
+	let n=p.read_u32_le(list)
+	if n>(p.len-list-4)/4: return false
+	for i in 0..<n:
+		let id=forma_edit_item(p:, list:, i:)
+		if pairs:
+			if not forma_edit_room(p:, id:, size: 8): return false
+			if not forma_edit_text_ok(p:, id: p.read_u32_le(id)): return false
+			if not forma_edit_text_ok(p:, id: p.read_u32_le(id+4)): return false
+		else if not forma_edit_text_ok(p:, id:): return false
+	return true
+
+fn forma_edit_whens_ok(p: Slice[u8], list: u32) -> bool:
+	facets no_gc, fuel
+	if not forma_edit_room(p:, id: list, size: 4): return false
+	let n=p.read_u32_le(list)
+	if n>(p.len-list-4)/4: return false
+	for i in 0..<n:
+		let id=forma_edit_item(p:, list:, i:)
+		if not forma_edit_room(p:, id:, size: 12): return false
+		if not forma_edit_list_ok(p:, list: p.read_u32_le(id), pairs: true): return false
+		if not forma_edit_text_ok(p:, id: p.read_u32_le(id+4)): return false
+		if not forma_edit_optional_ok(p:, id: p.read_u32_le(id+8)): return false
+	return true
+
+fn forma_edit_row_ok(p: Slice[u8], op: FormaOp) -> bool:
+	facets no_gc, fuel
+	let tag=op.tag
+	if tag>11: return false
+	if tag==11: return op.newline<=1 and forma_edit_list_ok(p:, list: op.lines, pairs: false)
+	if not forma_edit_text_ok(p:, id: op.name): return false
+	if tag==10: return op.under_dark<=1 and forma_edit_list_ok(p:, list: op.values, pairs: false)
+	if tag==1 or tag==2 or tag==6 or tag==7:
+		if not forma_edit_list_ok(p:, list: op.when, pairs: true): return false
+	if tag==6 or tag==7:
+		if not forma_edit_optional_ok(p:, id: op.respell): return false
+	if tag==2 or tag==5 or tag==7: return true
+	if not forma_edit_text_ok(p:, id: op.value): return false
+	if tag==1 or tag==3:
+		if not forma_edit_optional_ok(p:, id: op.comment): return false
+	if tag==3 or tag==8:
+		if not forma_edit_optional_ok(p:, id: op.before): return false
+	if tag==3:
+		if not forma_edit_optional_ok(p:, id: op.kind): return false
+		if not forma_edit_list_ok(p:, list: op.meta, pairs: false): return false
+		if not forma_edit_whens_ok(p:, list: op.whens): return false
+	return true
+
+fn forma_edit_packet_ok(p: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if p.len<4: return false
+	let total=p.read_u32_le(0)
+	if total>(p.len-4)/68: return false
+	for i in 0..<total:
+		if not forma_edit_row_ok(p:, op: forma_edit_op(p:, i:)): return false
+	return true
+
+// Inverse IDs index the job’s unpublished segment loans. A short output
+// is left intact. Only a settled job may publish this permutation.
+@export_abi
+pub fn forma_edit_publish(count: u32, edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if count>order.len: return false
+	for i in 0..<count:
+		order[i]=count-1-i
+	return true

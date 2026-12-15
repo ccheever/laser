@@ -14,8 +14,8 @@ pub fn lb_clamp_change(edit slots: Slice[u64],edit counts: Slice[u32],op,index,g
 	if counts.len<2 or (slots.len&1)!=0 or op>2: return 0x400000000
 	if op==1:
 		let need=lb_clamp_need(words: slots.len,live: counts[0],writes: counts[1])
-		if need==0xffffffff: return 0x400000000
-		if need!=0: return 0x300000000|as_u64(need)
+		if need!=0: return lb_clamp_capacity(need:)
+
 	let key=lb_ct_wide(lo: index,hi: generation)
 	let reply=base_map64(edit slots:,key:,op:,value:)
 	if op==1 and reply==0x200000000:
@@ -39,3 +39,7 @@ pub fn lb_clamp_move(old: Slice[u64],edit fresh: Slice[u64],edit counts: Slice[u
 	if live!=counts[0]: return false
 	counts[1]=live
 	return true
+
+fn lb_clamp_capacity(need: u32) -> u64:
+	if need==0xffffffff: return 0x400000000
+	return 0x300000000|as_u64(need)

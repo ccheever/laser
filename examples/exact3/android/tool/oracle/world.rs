@@ -92,13 +92,16 @@ fn main() {
         );
         return;
     }
+    let mut total = 0;
     for i in 0..1000000 {
         let s = sample(i, &mut seed);
         assert_eq!(world_stem(&s), exact_android_tool::world_stem(&s), "{s:?}");
         if i < 40 {
             cases.push(s);
         }
+        total += 1;
     }
+    eprintln!("COUNT world_stem {total}");
     for s in cases {
         let ans = exact_android_tool::world_stem(&s);
         assert_eq!(world_stem(&s), ans, "{s:?}");

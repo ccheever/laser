@@ -1,0 +1,48 @@
+// Each selected paint state carries a counted local name, a state
+// tag and a counted literal stream. Compose and sort the actual keys
+// before emitting the object. Later duplicate keys replace only rows.
+fn cl_atom_paint_key(name: Slice[u8], tag, p: u32, edit keys: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var suffix: u32=0
+  if tag==1: suffix=6
+  if tag==2: suffix=8
+  if name.len>CL_NONE-suffix: return CL_NONE
+  var cursor: FixedArray[u32,2]=fixed_new()
+  cursor[0]=p
+  if not base_write_le(edit dst: keys, edit state: cursor.as_mut_slice(), x: as_u64(name.len+suffix), n: 4): return CL_NONE
+  if not base_append(s: name, edit dst: keys, edit state: cursor.as_mut_slice()): return CL_NONE
+  if tag==1: return cl_put(edit dst: keys, pos: cursor[0], part: b":hover")
+  if tag==2: return cl_put(edit dst: keys, pos: cursor[0], part: b":checked")
+  return cursor[0]
+
+@export_abi
+pub fn cl_styles_atom_paint(input: Slice[u8], edit keys: Slice[u8], edit plan: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var used: u32=0
+  var p: u32=0
+  var q: u32=0
+  while p<input.len:
+    if input.len-p<9: return CL_NONE
+    let size=input.read_u32_le(p)
+    if size>input.len-p-9: return CL_NONE
+    let name=input.tail(p+4).take(size)
+    let tag=as_u32(input[p+4+size])
+    if tag>2 or not cl_text(name): return CL_NONE
+    p+=5+size
+    let count=input.read_u32_le(p)
+    if count>input.len-p-4: return CL_NONE
+    let end=cl_atom_paint_key(name:, tag:, p: q, edit keys:)
+    if end==CL_NONE: return CL_NONE
+    used=cl_decor_insert(data: keys, offset: q, index: p, used:, edit plan:)
+    if used==CL_NONE: return CL_NONE
+    q=end
+    p+=4+count
+  var cursor: FixedArray[u32,2]=fixed_new()
+  for i in 0..<used/2:
+    let at=plan[2*i]
+    let value=plan[2*i+1]
+    let key=keys.tail(at).take(4+keys.read_u32_le(at))
+    let body=input.tail(value).take(4+input.read_u32_le(value))
+    if not base_append(s: key, edit dst:, edit state: cursor.as_mut_slice()): return CL_NONE
+    if not base_append(s: body, edit dst:, edit state: cursor.as_mut_slice()): return CL_NONE
+  return cursor[0]

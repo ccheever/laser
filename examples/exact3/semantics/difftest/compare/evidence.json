@@ -473,7 +473,8 @@
           "stored_variant",
           "stored_variants",
           "prerendered_variants",
-          "explore"
+          "explore",
+          "walk"
         ]
       },
       "vector_sha256": "89838688492c7e0af5507a39a4bdb9534d0f96adc47a9bca37e59f3cd55da99b",
@@ -600,6 +601,105 @@
         [
           "path.len>=14",
           "path.len>=30"
+        ]
+      ]
+    },
+    "record": {
+      "source_sha256": "d5f330efa3728f2f36bd285ecaa6dcadec41734cbfdad582c353dd6221710cf5",
+      "approved": 501,
+      "residual": 381,
+      "oracle": {
+        "encodings": 1000000,
+        "cases": 24,
+        "bytes": 60909,
+        "bypasses": [
+          "dt_encode"
+        ]
+      },
+      "vector_sha256": "f8626e53c516a4fdffa314d087cf0f9609e2821962621aabe07f60b69194ccf3",
+      "tests": 35,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 35,
+      "refused": [
+        [
+          "ends[i]<start or ends[i]>size",
+          "ends[i]<start and ends[i]>size"
+        ],
+        [
+          "ends[i]<start or ends[i]>size",
+          "false"
+        ],
+        [
+          "n+as_i64(data.len)>",
+          "n+as_i64(data.len)>="
+        ],
+        [
+          "if size==-1: return -4",
+          "if size==-1: return -2"
+        ],
+        [
+          "if size<0: return -2",
+          "if size<0: return -4"
+        ],
+        [
+          "i!=start",
+          "i==start"
+        ],
+        [
+          "ends[i]<start",
+          "ends[i]<=start"
+        ],
+        [
+          "ends[i]>size",
+          "ends[i]>=size"
+        ],
+        [
+          "if start!=size",
+          "if start==size"
+        ],
+        [
+          "left<2 or",
+          "left<=3 or"
+        ],
+        [
+          "counts[i]>left-2",
+          "counts[i]>left"
+        ],
+        [
+          "left>=1",
+          "left>=0"
+        ],
+        [
+          "if i!=0: n=",
+          "if i==0: n="
+        ],
+        [
+          "first+2+counts[i]",
+          "first+2"
+        ],
+        [
+          "data: b\"],\\\"name",
+          "data: b\"],\\\"Name"
+        ],
+        [
+          "item: first+1",
+          "item: first"
+        ],
+        [
+          "first=stop",
+          "first=0"
+        ],
+        [
+          "start: first+1",
+          "start: first"
+        ],
+        [
+          "version\\\":2",
+          "version\\\":1"
         ]
       ]
     }

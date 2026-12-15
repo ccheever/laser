@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+toolchain/src/trust_publish.rs,1487,src,partial,2,checkpoint.lsrk,"K parses and serializes checkpoint payloads, checks integer and hex spellings and decodes the ordered signature rows. Rust retains threshold verification, signing, trust transitions, confined directories, metadata freshness and publication checks."

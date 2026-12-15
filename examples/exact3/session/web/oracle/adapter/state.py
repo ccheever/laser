@@ -69,3 +69,21 @@ def session(src,here):
     change('        let mut design = exact_static_web::Design::read_session(', '        let design = exact_static_web::Design::read_session(')
     change('        &self.holder\n', '        match k::sw_holder().unwrap(){1=>&self.holder,_=>unreachable!()}\n')
     return src+'\n'+(here/'session.rs').read_text()+(here/'start.rs').read_text()
+
+def exchange(src,here):
+    def span(a,b,repl):
+        nonlocal src
+        start=src.index(a)
+        src=src[:start]+repl+src[src.index(b,start):]
+    span('        let offering = checked_write','        let mut publication = None;', '''        let candidate_tag=match &candidate {
+            Candidate::Replay=>0,Candidate::Source(_)=>1,Candidate::Design(_)=>2,Candidate::InverseDesign(_)=>3
+        };
+        let offering=k::sw_offering(candidate_tag,checked_write).unwrap();
+''')
+    # Preserve cleanup after I/O failure, while returning a superseded claim
+    # before the received-result closure as in the original exchange.
+    span('        let claim = match &candidate {','            let reply = self.read()?;', (here/'transport.rs').read_text()+'''        let received: Result<Answer, String> = (|| {
+            if let Some(e)=failure {return Err(e);}
+''')
+    span('        let edit = match place {','\n    }\n\n    fn answer_edit(', (here/'locate.rs').read_text())
+    return src

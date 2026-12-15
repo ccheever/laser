@@ -2,7 +2,7 @@ file	seeded	initial_survivors	final_refused	final_survivors
 api.lsrk	40	6	38	2
 cases.lsrk	0	0	0	0
 codec.lsrk	40	6	38	2
-declared.lsrk	40	9	40	0
+declared.lsrk	40	5	39	1
 entity.lsrk	37	7	30	7
 grouped.lsrk	40	8	40	0
 hooks.lsrk	40	39	39	1
@@ -11,7 +11,7 @@ index.lsrk	40	11	38	2
 input.lsrk	40	6	40	0
 interface.lsrk	40	40	40	0
 maps.lsrk	40	5	40	0
-model.lsrk	40	18	40	0
+model.lsrk	40	6	35	5
 nested.lsrk	40	10	39	1
 owners.lsrk	40	10	38	2
 prefix.lsrk	40	8	39	1
@@ -21,7 +21,7 @@ restore.lsrk	40	13	40	0
 store.lsrk	40	5	39	1
 study.lsrk	40	4	40	0
 table.lsrk	40	9	40	0
-vendor/base/001/text.lsrk	40	26	39	1
+vendor/base/text.lsrk	40	26	39	1
 tree.lsrk	40	8	40	0
 url.lsrk	40	1	40	0
 values.lsrk	40	12	40	0

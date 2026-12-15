@@ -1,0 +1,86 @@
+// A stamp classification request contains site, binding index and
+// (gesture, glyph conflict) in the low two bits. Use the original
+// binding index even when the same style occurs several times.
+@export_abi
+pub fn at_selection_style_requests(nodes, bindings, scope, pan: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let n=nodes.len/33
+	if scope.len!=n or pan.len!=n: return PLAN_NONE
+	var used: u32=0
+	for i in 0..<n:
+		if (scope[i]&1)!=0: continue
+		let start=nodes.read_u32_le(i*33+13)
+		let count=nodes.read_u32_le(i*33+17)
+		for j in 0..<count:
+			let b=(start+j)*12
+			if bindings[b]!=1: continue
+			if dst.len-used<3: return PLAN_NONE
+			let id=bindings.read_u16_le(b+1)
+			var flags=as_u32(pan[i]&1)
+			if (id==178 or id==201) and (scope[i]&2)!=0: flags=flags|2
+			dst[used]=i
+			dst[used+1]=start+j
+			dst[used+2]=flags
+			used+=3
+	return used
+
+fn at_style_selection(bindings, pool, spans, text: Slice[u8], b: u32) -> bool:
+	let body=pool.tail(bindings.read_u32_le(b+3)).take(bindings.read_u32_le(b+7))
+	let word=at_selection_direct_literal(body:)
+	if word==PLAN_NONE: return false
+	var row: FixedArray[u32, 4]=fixed_new()
+	row[0]=1
+	row[1]=bindings.read_u16_le(b+1)
+	row[2]=spans.read_u32_le(word*8)
+	row[3]=row[2]+spans.read_u32_le(word*8+4)
+	return cp_selection_binding(a: row.as_slice(), text:, i: 0)
+
+fn at_style_refused(bindings, pool, spans, text: Slice[u8], b: u32, node, pan: u8, tier, canvas, carried: bool) -> bool:
+	let gesture=(pan&1)!=0
+	let id=bindings.read_u16_le(b+1)
+	if canvas:
+		if id==KH_StyleId_BackgroundImage or (not gesture and id==61): return true
+		if at_style_selection(bindings:, pool:, spans:, text:, b:): return true
+	if carried: return false
+	if tier and cp_tier2_carried_style(id:): return false
+	if gesture and at_selection_gesture_carried_style(id:): return false
+	if (pan&2)!=0 and id==83: return false
+	if node==5 and id==87: return false
+	return true
+
+// One stamp answer per request. Emit site and style id, reserving
+// 65536 for pan and 65536 + property id for a bad drag handle.
+// Handle diagnostics follow all style and pan rows, including in SVGs.
+@export_abi
+pub fn at_selection_style_rows(nodes, bindings, pool, spans, text, scope, pan, carried: Slice[u8], requests, handles: Slice[u32], tier, canvas: bool, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let n=nodes.len/33
+	if scope.len!=n or pan.len!=n: return PLAN_NONE
+	if requests.len%3!=0 or requests.len/3!=carried.len or handles.len%2!=0: return PLAN_NONE
+	var used: u32=0
+	var k: u32=0
+	for i in 0..<n:
+		if (scope[i]&1)!=0: continue
+		while k<carried.len:
+			if requests[k*3]!=i: break
+			let index=requests[k*3+1]
+			if index>=bindings.len/12: return PLAN_NONE
+			let b=index*12
+			let refuse=at_style_refused(bindings:, pool:, spans:, text:, b:, node: nodes[i*33], pan: pan[i], tier:, canvas:, carried: carried[k]!=0)
+			k+=1
+			if not refuse: continue
+			if dst.len-used<2: return PLAN_NONE
+			dst[used]=i
+			dst[used+1]=bindings.read_u16_le(b+1)
+			used+=2
+		if (pan[i]&4)!=0:
+			if dst.len-used<2: return PLAN_NONE
+			dst[used]=i
+			dst[used+1]=65536
+			used+=2
+	if k!=carried.len or dst.len-used<handles.len: return PLAN_NONE
+	for j in 0..<handles.len/2:
+		dst[used]=handles[j*2]
+		dst[used+1]=65536+handles[j*2+1]
+		used+=2
+	return used

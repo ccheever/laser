@@ -1,0 +1,139 @@
+fn cl_wl_data(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  let root=cl_wl_root(d:, i: i)
+  let info=cl_wl_sub(d:, i: root, kind: 58)
+  let ty=cl_wl_sub(d:, i:, kind: 58)
+  if info==0 or ty==0 or cl_wl_y(d:, i: ty)==0: return false
+  return cl_wl_x(d:, i: info)>=1 and cl_wl_x(d:, i: info)<=4
+
+fn cl_wl_lookup(d: Slice[u8], edit o: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p: u32=0
+  let n=cl_wl_end(d:, i: 0)
+  for i in 1..<n:
+    let k=cl_wl_kind(d:, i: i)
+    if k!=4 and not (k==36 and cl_wl_walk(d:, i: i) and cl_wl_site(d:, i:, own: false)): continue
+    let list=cl_wl_val(d:, i: i)
+    if not cl_wl_data(d:, i: list) or (k==4 and not cl_wl_declared(d:, i: list)): continue
+    var j=cl_wl_up(d:, i: i)
+    var outer: u32=0
+    while j!=0:
+      if cl_wl_kind(d:, i: j)==4:
+        let parent=cl_wl_val(d:, i: j)
+        if cl_wl_data(d:, i: parent) and cl_wl_declared(d:, i: parent):
+          outer=parent
+          break
+      j=cl_wl_up(d:, i: j)
+    if outer==0 or cl_wl_path_eq(d:, a: outer, b: list) or cl_wl_seen(d:, i:, code: 8, o:, p:): continue
+    let at=p
+    p=cl_wl_begin(d:, i:, code: 8, edit o:, p:)
+    p=cl_wl_put(edit o:, p:, s: b"each row of `")
+    p=cl_wl_path(d:, i: outer, edit o:, start: p)
+    p=cl_wl_put(edit o:, p:, s: b"` searches `")
+    p=cl_wl_path(d:, i: list, edit o:, start: p)
+    p=cl_wl_put(edit o:, p:, s: b"` (")
+    p=cl_wl_how(d:, i:, edit o:, start: p)
+    p=cl_wl_put(edit o:, p:, s: b"), so an update walks every row times every item (1,000 \xc3\x97 1,000 is about 100 ms on a Mac): join it in the data module, giving each row the field it reads")
+    p=cl_wl_finish(edit o:, at:, p:)
+    if p==CL_NONE: return p
+  return p
+
+fn cl_wl_holding(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  let service=cl_wl_sub(d:, i:, kind: 60)
+  if service!=0 and (cl_wl_x(d:, i: service)!=0 or cl_wl_y(d:, i: service)!=0): return true
+  var j=i
+  if service!=0: j=service
+  let t=d.tail(cl_wl_start(d:, i: j))
+  let s=t.take(cl_wl_len(d:, i: j))
+  var offset: u32=0
+  if s.len>=7 and s.eq_at(0,b"-exact-"): offset=7
+  let name=s.tail(offset)
+  if cl_wl_one(s: name, words: b"tabindex|contenteditable|autofocus|popover", fold: false): return true
+  if base_find(s: name, needle: b"transition", start: 0)>=0 or base_find(s: name, needle: b"animation", start: 0)>=0: return true
+  return cl_wl_suffix(s: name, suffix: b"effect") or (name.len>=8 and name.eq_at(0,b"overflow")) or (name.len>=11 and name.eq_at(0,b"scroll-snap"))
+
+fn cl_wl_class_holds(d: Slice[u8], i: u32, styles: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  if styles.len==0: return false
+  var j=i
+  while j<cl_wl_end(d:, i: i):
+    if cl_wl_kind(d:, i: j)==34:
+      let value=cl_wl_val(d:, i: j)
+      if value==0: return true
+      j=cl_wl_end(d:, i: value)
+      continue
+    if cl_wl_kind(d:, i: j)!=32 or cl_wl_contains(d:, i: j, ids: styles): return true
+    j=cl_wl_end(d:, i: j)
+  return false
+
+fn cl_wl_owns(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  var j: u32=1
+  while j<cl_wl_end(d:, i: 0):
+    if cl_wl_kind(d:, i: j)==29 and cl_wl_x(d:, i: j)==cl_wl_x(d:, i: i): return true
+    j=cl_wl_end(d:, i: j)
+  return false
+
+fn cl_wl_holds(d: Slice[u8], i: u32, styles: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  let stop=cl_wl_end(d:, i: i)
+  for j in i..<stop:
+    let k=cl_wl_kind(d:, i: j)
+    if k==2 or k==11: return true
+    if k>=3 and k<=6 and cl_wl_owns(d:, i: j): return true
+    if k==1:
+      if not cl_wl_in(d:, i: j, s: b"view|box|column|row|hr|main|header|nav|section|footer|article|aside|time|text|span|p|h1|h2|h3|h4|h5|h6|strong|em|b|i|u|s|small|code|mark|sub|sup|br|image|img|figure|figcaption|svg|g|path|polyline|polygon|circle|ellipse|line|rect|defs|linearGradient|radialGradient|stop|clipPath|tspan"): return true
+      var a=j+1
+      while a<cl_wl_end(d:, i: j):
+        if cl_wl_kind(d:, i: a)==20 and (cl_wl_holding(d:, i: a) or (cl_wl_is(d:, i: a, s: b"class") and cl_wl_class_holds(d:, i: cl_wl_val(d:, i: a), styles:))): return true
+        a=cl_wl_end(d:, i: a)
+  return false
+
+fn cl_wl_reads(d: Slice[u8], i, name: u32) -> bool:
+  facets no_gc, fuel
+  let stop=cl_wl_end(d:, i: i)
+  for j in i..<stop:
+    if cl_wl_kind(d:, i: j)==32 and cl_wl_same(d:, i: j, j: name) and not cl_wl_shadow(d:, i: j, stop: i, name:): return true
+  return false
+
+fn cl_warnings_rows(d: Slice[u8], edit o: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p: u32=0
+  if cl_wl_x(d:, i: 0)!=0:
+    p=cl_wl_lookup(d:, edit o:)
+    if p==CL_NONE: return p
+    p=cl_warnings_own_list(d:, edit o:, start: p)
+    if p==CL_NONE: return p
+  var styles: Arena[u32]=arena_new(0)
+  let n=cl_wl_end(d:, i: 0)
+  for i in 1..<n:
+    if cl_wl_kind(d:, i: i)!=21: continue
+    var j=i+1
+    while j<cl_wl_end(d:, i: i):
+      if cl_wl_kind(d:, i: j)==20 and cl_wl_holding(d:, i: j):
+        if not styles.push(i): return CL_NONE
+        break
+      j=cl_wl_end(d:, i: j)
+  for i in 1..<n:
+    if cl_wl_kind(d:, i: i)!=4: continue
+    let arm=cl_wl_sub(d:, i:, kind: 14)
+    if arm==0: continue
+    let index=cl_wl_child(d:, i: arm, k: 1)
+    if cl_wl_kind(d:, i: index)!=15: continue
+    let key=cl_wl_child(d:, i: i, k: 1)
+    if key==0 or not cl_wl_reads(d:, i: key, name: index) or not cl_wl_holds(d:, i:, styles:): continue
+    let at=p
+    p=cl_wl_begin(d:, i: key, code: 10, edit o:, p:)
+    p=cl_wl_put(edit o:, p:, s: b"this key reads `")
+    let tail=d.tail(cl_wl_start(d:, i: index))
+    var size=cl_wl_len(d:, i: index)
+    for k in 0..<size:
+      if tail[k]==35:
+        size=k
+        break
+    p=cl_wl_put(edit o:, p:, s: tail.take(size))
+    p=cl_wl_put(edit o:, p:, s: b"`, the row's position: after a row is inserted or removed before others, their keys name other records, so what a row holds (its state, a field's focus or text, its motion) follows the position; key by something the record keeps, such as its id")
+    p=cl_wl_finish(edit o:, at:, p:)
+    if p==CL_NONE: return p
+  return p

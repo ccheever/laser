@@ -1,0 +1,39 @@
+file	line	class	was	became	result	seconds	source
+resource_lines.lsrk	3	1	<	<=	refused	0	for i in 0..<text.len:
+resource_lines.lsrk	4	2	+	-	refused	2	dst[at+i]=text[i]
+resource_lines.lsrk	5	2	+	-	refused	2	return at+text.len
+resource_lines.lsrk	9	2	+	-	refused	2	let n=as_u64(id.len)+as_u64(prefix.len)+as_u64(name.len)+as_u64(middle.len)+as_u64(publisher.len)+as_u64(suffix.len)
+resource_lines.lsrk	9	2	+	-	refused	1	let n=as_u64(id.len)+as_u64(prefix.len)+as_u64(name.len)+as_u64(middle.len)+as_u64(publisher.len)+as_u64(suffix.len)
+resource_lines.lsrk	9	2	+	-	refused	1	let n=as_u64(id.len)+as_u64(prefix.len)+as_u64(name.len)+as_u64(middle.len)+as_u64(publisher.len)+as_u64(suffix.len)
+resource_lines.lsrk	9	2	+	-	refused	1	let n=as_u64(id.len)+as_u64(prefix.len)+as_u64(name.len)+as_u64(middle.len)+as_u64(publisher.len)+as_u64(suffix.len)
+resource_lines.lsrk	9	2	+	-	refused	2	let n=as_u64(id.len)+as_u64(prefix.len)+as_u64(name.len)+as_u64(middle.len)+as_u64(publisher.len)+as_u64(suffix.len)
+resource_lines.lsrk	10	1	>	>=	refused	1	if n>as_u64(dst.len): return n
+resource_lines.lsrk	10	1	n>as_u64(dst.len)	true	refused	1	if n>as_u64(dst.len): return n
+resource_lines.lsrk	10	1	n>as_u64(dst.len)	false	refused	2	if n>as_u64(dst.len): return n
+resource_lines.lsrk	11	3	0	1	refused	2	let a=lo_units_append(at: 0, text: id, edit dst:)
+resource_lines.lsrk	22	1	reason==1	true	refused	2	if reason==1:
+resource_lines.lsrk	22	1	==	!=	refused	2	if reason==1:
+resource_lines.lsrk	22	1	reason==1	false	refused	2	if reason==1:
+resource_lines.lsrk	22	3	1	0	refused	1	if reason==1:
+resource_lines.lsrk	22	3	1	2	refused	2	if reason==1:
+resource_lines.lsrk	24	1	reason==2	true	refused	2	if reason==2:
+resource_lines.lsrk	24	1	==	!=	refused	1	if reason==2:
+resource_lines.lsrk	24	1	reason==2	false	refused	2	if reason==2:
+resource_lines.lsrk	24	3	2	1	refused	1	if reason==2:
+resource_lines.lsrk	24	3	2	3	refused	2	if reason==2:
+resource_lines.lsrk	26	1	reason==3	true	refused	1	if reason==3:
+resource_lines.lsrk	26	1	reason==3	false	refused	2	if reason==3:
+resource_lines.lsrk	26	1	==	!=	refused	1	if reason==3:
+resource_lines.lsrk	26	3	3	2	refused	2	if reason==3:
+resource_lines.lsrk	26	3	3	4	refused	1	if reason==3:
+resource_lines.lsrk	28	1	reason==4	false	refused	2	if reason==4:
+resource_lines.lsrk	28	1	reason==4	true	refused	2	if reason==4:
+resource_lines.lsrk	28	1	==	!=	refused	1	if reason==4:
+resource_lines.lsrk	28	3	4	5	refused	1	if reason==4:
+resource_lines.lsrk	28	3	4	3	refused	1	if reason==4:
+resource_lines.lsrk	30	1	reason==5	true	refused	1	if reason==5:
+resource_lines.lsrk	30	1	reason==5	false	refused	2	if reason==5:
+resource_lines.lsrk	30	1	==	!=	refused	1	if reason==5:
+resource_lines.lsrk	30	3	5	6	refused	2	if reason==5:
+resource_lines.lsrk	30	3	5	4	refused	1	if reason==5:
+resource_lines.lsrk	32	3	0	1	refused	2	return 0
