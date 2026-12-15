@@ -234,7 +234,7 @@ impl Store {
                 self.edge(
                     p,
                     self.resource(&ResourceKey::new(
-                        format!("coordinator:{}", s.package_id),
+                        reason(38, 0, 0, &s.package_id, "", ""),
                         key,
                     )),
                 );
@@ -267,10 +267,10 @@ impl Store {
                 let key = self.get(parent, 1);
                 parent = self.get(parent, 0);
                 if parent != 0 && self.get(parent, 2) == 7 {
-                    field = format!("{}.{field}", self.text(key));
+                    field = reason(41, 0, 0, &self.text(key), &field, "");
                 }
                 if parent == 0 && key != 0 {
-                    field = format!("{}.{field}", self.text(key));
+                    field = reason(41, 0, 0, &self.text(key), &field, "");
                 }
             }
         }
@@ -279,28 +279,26 @@ impl Store {
             12 | 14 | 16 => reason(status, self.get(v, 4), self.get(ty, 1), "", "", ""),
             7 | 8 => {
                 let bound = self.get(ty, status - 6);
-                let desc = if status == 7 {
-                    "below minimum"
-                } else {
-                    "above maximum"
-                };
-                if self.get(ty, 0) == 2 {
-                    format!("{} is {desc} {}", self.get(v, 3) as i64, bound as i64)
-                } else {
-                    format!(
-                        "{} is {desc} {}",
-                        f64::from_bits(self.get(v, 5)),
-                        f64::from_bits(bound)
-                    )
-                }
+                let code = if self.get(ty, 0) == 2 { 39 } else { 40 };
+                let value = self.get(v, if code == 39 { 3 } else { 5 });
+                reason(
+                    status,
+                    0,
+                    0,
+                    &reason(code, value, 0, "", "", ""),
+                    &reason(code, bound, 0, "", "", ""),
+                    "",
+                )
             }
-            18 => format!("expected enum {} string", self.text(self.get(ty, 4))),
-            19 => format!(
-                "{:?} is not a member of enum {}",
-                self.text(self.get(v, 3)),
-                self.text(self.get(ty, 4))
+            18 | 20 => reason(status, 0, 0, &self.text(self.get(ty, 4)), "", ""),
+            19 => reason(
+                19,
+                0,
+                0,
+                &store::debug_string(&self.text(self.get(v, 3))),
+                &self.text(self.get(ty, 4)),
+                "",
             ),
-            20 => format!("expected object for shape {}", self.text(self.get(ty, 4))),
             1..=21 => reason(status, 0, 0, "", "", ""),
             _ => panic!("invalid status {status}"),
         };

@@ -50,7 +50,7 @@ if bench:
     (examples/'baseline.rs').write_text('#[path="'+str(work/'origin.rs')+'"] mod native;\n'+Path('oracle/bench.rs').read_text())
     cargo('rustc','--release','--example','baseline','--','-Lnative='+str(work),'-lstatic=origin')
     def sample(arm):
-        p = subprocess.run(['/usr/bin/time','-f','%M',target/'release/examples/baseline',arm],
+        p = subprocess.run(['time','-f','%M',target/'release/examples/baseline',arm],
                            capture_output=True,text=True,check=True)
         return [int(p.stdout),int(p.stderr)]
     for arm in ['rust','k']:
@@ -93,7 +93,7 @@ shutil.copytree(examples,work/'inputs',dirs_exist_ok=True)
 baseline=cargo('test','-p','exact-module-doubles','--lib')
 assert re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',baseline)==[('15','0'),('4','0')],baseline
 stage.update(reference_door=15,reference_doubles=4)
-raw = cargo('run' ,'-q','--example','vectors')
+raw = cargo('run','-q','--example','vectors')
 Path('oracle/vectors.txt').write_text(raw)
 tests = {}
 cases = {}
@@ -145,14 +145,35 @@ print('replayed',v['passed'],'cases',flush=True)
 for line in Path('oracle/mutations').read_text().splitlines():
     name,old,new = line.split('\t')
     src = portable if name.startswith(('origin','message','url','path')) else body
-    assert old in src and name in tests,(name,old)
-    mutant = work/'mutant.lsrk'
+    assert src.count(old)==1 and name in tests and old!=new,(name,old)
+    mutant = work/('mutant'+str(len(stage['refused']))+'.lsrk')
     mutant.write_text(src.replace(old,new,1)+'\n'+tests[name])
     stage['refused'][name+' '+old] = run(laser,'test',mutant,'--json',mutation=True)
 print(v['passed'],'tests,',len(stage['refused']),'mutations refused',flush=True)
 stage = report['rung3'] = dict(commands=[])
 import integrate
+# Negative control for the integrated path. Invert the live-session
+# check, then require test failures in both packages with that library.
+bad = work/'negative'
+bad.mkdir(exist_ok=True)
+gate = 'if s.e!=0: return 10'
+assert core.count(gate)==1
+(bad/'store.lsrk').write_text(core.replace(gate,'if s.e==0: return 10'))
+run(laser,'build',bad/'store.lsrk','--release','--lean','--owner','DoorStore','--emit-abi',bad,'--static-lib',work/'libfault.a')
 integrate.install(work,rust,crate,root)
+build=crate/'build.rs'
+positive=build.read_text()
+shutil.copyfile(bad/'store.rs',crate/'src/native.rs')
+build.write_text(positive.replace('static=store','static=fault'))
+negative=['cargo','test','--offline','--locked','--lib','--no-fail-fast','-p','exact-module-door','-p','exact-module-doubles']
+stage['commands'].append(shlex.join(negative))
+control=subprocess.run(negative,cwd=tree,text=True,capture_output=True)
+failed=re.findall(r'^test (.+?) \.\.\. FAILED$',control.stdout,re.M)
+assert control.returncode and any('typed_buffer' in name for name in failed) and any('l1_durable' in name for name in failed),control.stdout+control.stderr
+stage['inverted_live_session_failures']=sorted(failed)
+print('negative control',len(failed),'tests rejected the inverted session gate',flush=True)
+shutil.copyfile(work/'store.rs',crate/'src/native.rs')
+build.write_text(positive)
 log=cargo('test','-p','exact-module-doubles')
 results=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
 assert results[:2]==[('15','0'),('4','0')],log

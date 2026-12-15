@@ -59,6 +59,31 @@ fn base(result_ty: u64, operation: u64, flags: u64) {
     step(82, &[1, operation, 3, flags, 0, result_ty], 9);
 }
 fn buffers() {
+    let (mut door, mut reg) = fixture();
+    start("nonbytes");
+    base(10, 5, 8);
+    step(71, &[1], 10);
+    step(71, &[2, 1, 100, 3], 11);
+    step(72, &[9, 6, 11], 12);
+    step(73, &[0, 0, 7], 13);
+    step(74, &[13, 6, 1], 14);
+    let result = door.admit_call_with_bytes(
+        &mut reg,
+        "@exact/demo",
+        "outerRetained",
+        &BTreeMap::new(),
+        &[("rate", &[7])],
+        1,
+        CallOrigin::App,
+        false,
+        true,
+    );
+    step(
+        119,
+        &[1, 5, 13, 1, 0, 0, 1],
+        result.map_or_else(invalid, |_| 1),
+    );
+
     for (i, (json, lengths)) in [
         (None, vec![16]),
         (None, vec![17]),
@@ -124,7 +149,7 @@ fn buffers() {
         if let Err(DoorError::InvalidArgument { reason, .. }) = &result {
             println!("message {} {}", status - 100, reason);
         }
-        step(91, &[1, 5, 12, 1, 0, 0, 1], status);
+        step(119, &[1, 5, 12, 1, 0, 0, 1], status);
         field(1, 5, 1);
         step(1, &[92], door.pending_call_count() as u64);
         if i == 1 {

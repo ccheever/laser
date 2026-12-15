@@ -56,11 +56,8 @@ impl Store {
                 reason: crate::reason(34, parent, 0, &crate::store::debug_string(name), "", ""),
             }),
             7 => {
-                let extra = self
-                    .rows(61)
-                    .map(|p| self.display_key(self.get(p, 1)))
-                    .collect::<Vec<_>>()
-                    .join(", ");
+                let extra =
+                    crate::store::joined(self.rows(61).map(|p| self.display_key(self.get(p, 1))));
                 Err(DoorError::ReentrancyError {
                     reason: crate::reason(
                         35,
@@ -90,7 +87,7 @@ impl Store {
             .collect()
     }
 }
-#[derive(Default)]
+#[derive(Clone, Debug, Default)]
 pub struct HostCoordinatorRegistry(pub(crate) Store);
 impl HostCoordinatorRegistry {
     pub fn register(&mut self, key: ResourceKey, policy: CoordinatorPolicy) {
@@ -127,7 +124,7 @@ impl HostCoordinatorRegistry {
         self.0.call(56, &[self.0.resource(key)]) as usize
     }
 }
-#[derive(Default)]
+#[derive(Clone, Debug, Default)]
 pub struct LeaseManager(pub(crate) Store);
 impl LeaseManager {
     pub fn admit(

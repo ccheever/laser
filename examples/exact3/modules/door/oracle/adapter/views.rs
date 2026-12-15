@@ -1,6 +1,6 @@
 use crate::store::Store;
 
-#[derive(Default)]
+#[derive(Clone, Debug, Default)]
 pub struct ViewCommandGate {
     k: Store,
 
@@ -106,7 +106,7 @@ impl ViewCommandGate {
         &self.discarded
     }
 }
-#[derive(Default)]
+#[derive(Clone, Debug, Default)]
 pub struct PublishedSnapshots {
     k: Store,
 
@@ -144,3 +144,24 @@ impl PublishedSnapshots {
         &self.frozen
     }
 }
+
+impl PublishedSnapshots {
+    fn staged(&self) -> BTreeMap<(String, String), Json> {
+        let k = &self.k;
+        k.rows(47)
+            .filter(|&p| k.get(p, 3) != 0)
+            .map(|p| {
+                (
+                    (k.text(k.get(p, 0)), k.text(k.get(p, 1))),
+                    k.json(k.get(p, 3)),
+                )
+            })
+            .collect()
+    }
+}
+impl PartialEq for PublishedSnapshots {
+    fn eq(&self, other: &Self) -> bool {
+        self.frozen == other.frozen && self.staged() == other.staged()
+    }
+}
+impl Eq for PublishedSnapshots {}

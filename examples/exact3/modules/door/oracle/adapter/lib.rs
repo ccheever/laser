@@ -102,10 +102,9 @@ fn grant_error(
     }
     let field = k.text(arg);
     if code == 1 {
-        let noun = if kind == 1 { "path" } else { "URL" };
         return DoorError::InvalidArgument {
             field,
-            reason: format!("expected {noun} string for granted scope check"),
+            reason: reason(41 + kind, 0, 0, "", "", ""),
         };
     }
     let raw = args[&field].as_str().unwrap().into();
@@ -144,7 +143,7 @@ pub struct ModuleDoor {
     // These are reference-returning Rust views of K rows.
     bindings: BTreeMap<u64, PackageSessionBinding>,
     calls: BTreeMap<u64, PendingCall>,
-    completions: Vec<DurableCompletion>,
+    completions: BTreeMap<u64, DurableCompletion>,
     events: Vec<DoorTraceEvent>,
     #[cfg(test)]
     pub(crate) seed_allow_double_widen_support: bool,
@@ -188,7 +187,7 @@ impl ModuleDoor {
             handles: Default::default(),
             bindings: Default::default(),
             calls: Default::default(),
-            completions: vec![],
+            completions: Default::default(),
             events: vec![],
             #[cfg(test)]
             seed_allow_double_widen_support: false,
@@ -241,14 +240,15 @@ impl ModuleDoor {
                 );
                 return Ok(());
             }
-            1 => "package binding is atomic per session and cannot change mid-session".into(),
-            2 => format!(
-                "--bind real refused for unsupported target {} without fallback",
-                self.target.as_str()
-            ),
-            3 => format!(
-                "unknown slice {:?} on provider {provider:?}",
-                k.text(k.answer(1))
+            1 => reason(44, 0, 0, "", "", ""),
+            2 => reason(45, 0, 0, self.target.as_str(), "", ""),
+            3 => reason(
+                46,
+                0,
+                0,
+                &store::debug_string(&k.text(k.answer(1))),
+                &store::debug_string(provider),
+                "",
             ),
             _ => unreachable!(),
         };
@@ -273,26 +273,24 @@ impl ModuleDoor {
         use DeclaredSupportStatus::*;
         let k = &self.leases.0;
         let target = self.target.as_str();
-        let path = format!("{pkg} ({provider}/{slice})");
+        let path = reason(48, 0, 0, pkg, provider, slice);
         if p == 0 {
             return DeclaredRefusal {
-                reason: format!("{path} is undeclared for target {target}"),
+                reason: reason(49, 0, 0, &path, target, ""),
             };
         }
         if k.get(p, 8) == 90 {
             if k.get(p, 2) == 0 {
                 let field = k.text(k.get(p, 1));
                 let value = &options[&field];
-                let allowed = k
-                    .rows(115)
-                    .filter(|&i| k.get(i, 0) == p)
-                    .map(|i| k.text(k.get(i, 1)))
-                    .collect::<Vec<_>>()
-                    .join(", ");
+                let allowed = store::joined(
+                    k.rows(115)
+                        .filter(|&i| k.get(i, 0) == p)
+                        .map(|i| k.text(k.get(i, 1))),
+                );
+                let detail = reason(52, 0, 0, &field, &store::debug_string(value), &allowed);
                 return DeclaredRefusal {
-                    reason: format!(
-                        "{path} on {target} refuses option {field}={value:?}; allowed: {allowed}"
-                    ),
+                    reason: reason(51, 0, 0, &path, target, &detail),
                 };
             }
             p = k.get(p, 0);
@@ -302,10 +300,7 @@ impl ModuleDoor {
             };
         }
         DeclaredRefusal {
-            reason: format!(
-                "{path} is a declared refusal on {target}: {}",
-                k.text(k.get(p, 6))
-            ),
+            reason: reason(50, 0, 0, &path, target, &k.text(k.get(p, 6))),
         }
     }
     pub fn availability(
@@ -319,11 +314,11 @@ impl ModuleDoor {
         let bound = k.call(86, &[k.name(pkg), k.name(slice), opts, self.seed()]);
         let declared_support = if bound == 0 {
             DeclaredSupportStatus::DeclaredRefusal {
-                reason: "package not bound in session".into(),
+                reason: reason(53, 0, 0, "", "", ""),
             }
         } else if k.answer(5) != 0 {
             DeclaredSupportStatus::Supported {
-                binding: "seeded-double-override".into(),
+                binding: reason(54, 0, 0, "", "", ""),
             }
         } else {
             self.support(k.answer(0), pkg, &k.text(k.answer(6)), slice, options)
@@ -359,7 +354,7 @@ impl ModuleDoor {
             pkg,
             name,
             args,
-            &[],
+            None,
             owner,
             origin,
             user,
@@ -382,7 +377,18 @@ impl ModuleDoor {
         fg: bool,
     ) -> Result<(CallContext, Admission), DoorError> {
         self.admit(
-            reg, pkg, name, args, bytes, owner, origin, user, fg, false, None, None,
+            reg,
+            pkg,
+            name,
+            args,
+            Some(bytes),
+            owner,
+            origin,
+            user,
+            fg,
+            false,
+            None,
+            None,
         )
     }
     fn admit(
@@ -391,7 +397,7 @@ impl ModuleDoor {
         pkg: &str,
         name: &str,
         args: &BTreeMap<String, Json>,
-        bytes: &ByteArgs,
+        bytes: Option<&ByteArgs>,
         owner: u64,
         origin: CallOrigin,
         user: bool,
@@ -401,10 +407,10 @@ impl ModuleDoor {
         presentation: Option<u64>,
     ) -> Result<(CallContext, Admission), DoorError> {
         let k = &self.leases.0;
-        let input = k.arguments(args, bytes);
+        let input = k.arguments(args, bytes.unwrap_or(&[]));
         let code = k.transaction(
             reg,
-            91,
+            if bytes.is_some() { 119 } else { 91 },
             &[
                 k.name(pkg),
                 k.name(name),
@@ -434,7 +440,7 @@ impl ModuleDoor {
             }),
             12 => Err(DoorError::InvalidArgument {
                 field: "operation".into(),
-                reason: format!("unknown operation {name:?} in {pkg}"),
+                reason: reason(47, 0, 0, &store::debug_string(name), pkg, ""),
             }),
             13 => Err(DoorError::SyncMainCallRefused { operation }),
             14 => Err(DoorError::Unlinked {
@@ -488,7 +494,13 @@ impl ModuleDoor {
                     package_id: k.text(k.get(p, 6)),
                     provider: self.bindings[&k.get(p, 6)].provider.clone(),
                     operation: k.text(k.get(p, 7)),
-                    args: args.clone(),
+                    args: k
+                        .json(k.get(p, 2))
+                        .as_object()
+                        .unwrap()
+                        .iter()
+                        .map(|(key, value)| (key.clone(), value.clone()))
+                        .collect(),
                     lease: (lease != 0).then_some(LeaseId(lease)),
                     durable_op_id: (durable != 0).then_some(durable),
                 },
@@ -541,25 +553,56 @@ impl ModuleDoor {
         completion: DurableCompletion,
     ) {
         let k = &self.leases.0;
+        use exact_engine_api::{DurableFailure, DurableFailureKind};
+        let (payload, kind) = match &completion.outcome {
+            Ok(b) => (k.save(b), 0),
+            Err(e) => (k.save(e.message.as_bytes()), e.kind as u64),
+        };
+        let key = k.name(&key.into());
         k.call(
             104,
             &[
-                k.name(&key.into()),
-                self.completions.len() as u64 + 1,
+                key,
+                payload + 1,
                 id,
                 completion.outcome.is_ok() as u64,
                 completion.operation,
                 completion.attempt,
                 completion.recovery as u64,
+                kind,
             ],
         );
-        self.completions.push(completion);
+        let p = k.call(104, &[key]);
+        let data = k.load(k.get(p, 1) - 1);
+        let outcome = if k.get(p, 3) != 0 {
+            Ok(data)
+        } else {
+            let kind = [
+                DurableFailureKind::Unavailable,
+                DurableFailureKind::Refused,
+                DurableFailureKind::Aborted,
+                DurableFailureKind::RecoveryRequired,
+            ][k.get(p, 7) as usize];
+            Err(DurableFailure {
+                kind,
+                message: String::from_utf8(data).unwrap(),
+            })
+        };
+        self.completions.insert(
+            p,
+            DurableCompletion {
+                operation: k.get(p, 4),
+                attempt: k.get(p, 5),
+                recovery: [Recovery::Idempotent, Recovery::Unknown][k.get(p, 6) as usize],
+                outcome,
+            },
+        );
         self.sync_events(None, None);
     }
     pub fn lookup_durable(&self, key: &str) -> Option<&DurableCompletion> {
         let k = &self.leases.0;
         let id = k.call(104, &[k.name(key)]);
-        (id != 0).then(|| &self.completions[id as usize - 1])
+        (id != 0).then(|| &self.completions[&id])
     }
     pub fn issue_callback_authority(&self, request_id: u64) -> Option<CallbackAuthority> {
         let k = &self.leases.0;
