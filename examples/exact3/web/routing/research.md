@@ -18,8 +18,8 @@ and panics on incomplete choices. K returns -3 so the owner can drop the draft.
 [observed] [Optimized timings](baseline.json) include allocation, the K
 boundary and checking its output string. Both reserve 19,552 bytes per
 output. Rust also builds two marker strings. K borrows the name and uses
-base snapshot 006 for validation. Median paired K/Rust was 13.20 with
-middle half 10.89 to 13.27 over 15 samples, 100 calls each. This is a
+base snapshot 006 for validation. Median paired K/Rust was 13.19 with
+middle half 13.11 to 14.28 over 15 samples, 100 calls each. This is a
 regression. Rust starts with trusted text and uses optimized substring
 search. Integrated release parity remains unresolved. Keep Rust.
 
@@ -117,8 +117,9 @@ checked splice, choice, hook counts and decimal formatting. The names
 table implements the path-parameter subset of exact-route. gates.lsrk
 and expressions.lsrk operate on a local representation of exact-plan
 launch terms. The href splitter makes no claim to implement the location
-resolver. The guard, owner, static page, canonical URL and codec providers
-have no integrated K boundary in this group. None of the temporary
+resolver. The guard, owner, static page and canonical URL providers
+have no integrated K boundary in this group. The separate provider
+run now links the routespec codec writer. None of the temporary
 representations escape a call. The group never publishes accepted app
 data to persistent storage.
 
@@ -170,8 +171,8 @@ fixture, expected value or ignore attribute was changed to obtain a pass.
 cannot prove full code replacement. In particular a source-only test
 still looks at the unmodified Rust text. The adapter calculates flags
 eagerly and transports host strings, so an early sibling error or a cost
-difference can escape vector checks. The remaining plan, codec, owner
-and history transitions need integrated counterparts before adoption.
+difference can escape vector checks. The remaining plan, ownership
+and provider transitions need integrated counterparts before adoption.
 
 ## Integrated cost diagnostic
 
@@ -181,30 +182,31 @@ same 505 files and ten size failures. The workload rebuilds several
 development and production outputs. [Raw pairs](publication-cost.json)
 include process startup and publication, excluding Cargo, file hashing
 and cleanup. Both Rust hosts use the unoptimized test profile without
-debug info. K uses release code with the history and expression writers.
-The median paired elapsed ratio was 1.27, range 1.11 to 1.83. Median
-paired CPU ratio was 1.22, range 1.20 to 1.25. Process peak RSS medians
-were 211.2 MiB for stock and 203.3 MiB for the joined case. The paired
-memory ratio ranged from 0.95 to 1.01. RSS covers the host and allocator,
-so it cannot identify K scratch cost in isolation.
+debug info. K uses release code with the history, expressions and
+routespec writers. The median paired elapsed ratio was 1.17, range
+0.71 to 2.22. Median paired CPU ratio was 1.27, range 1.12 to 1.31.
+Process peak RSS medians were 202.6 MiB for stock and 205.3 MiB for
+the joined case. The paired memory ratio ranged from 0.97 to 1.07.
+RSS covers the host and allocator, so it cannot identify K scratch cost
+in isolation.
 
-[inferred] All four pairs were slower on this host. Parallel builds,
-different filesystem cache states and the test profile constrain that
-comparison. Four samples provide a range without a reliable confidence
-bound. The separate optimized selector comparison also regressed. Retain
-Rust. Profile repeated validation and template walks once the rest of
-the plan lowering is available. No language change proposed.
+[inferred] Two pairs took longer with K. All four used more CPU time.
+Shared machine load, filesystem caches and the test profile constrain
+the comparison. Four samples provide a range without a reliable
+confidence bound. The separate optimized selector comparison regressed.
+Retain Rust. Profile repeated validation and template walks once the rest
+of the plan lowering is available. No language change proposed.
 
-[observed] The last ignored route_publication_walk ran for 705.80
+[observed] The last ignored route_publication_walk ran for 865.03
 seconds. Its 380,121 traced writer calls include 8,500 session builds
 and 4,848 manifest rows. The earlier routing slice also passed this walk.
 These are instrumented test runs with different scope and machine load.
 Their wall times do not measure a speedup.
 
-## Compiler update 4 and the second audit
+## Compiler updates 4 and 5
 
-[observed] The 9d7587d8 source join includes the history group's
-route_moves.lsrk. Both release targets approved 1,486 sites and kept
+[observed] The 9d7587d8 and 91ed8193 runs both included the history
+group's route_moves.lsrk. The evidence files record the latter run. Both release targets approved 1,486 sites and kept
 791 runtime checks. The six vendored files match the published 006
 snapshot. Each of the nine paths has exactly one coverage entry among
 the web group ledgers. No production use of Slice[i64], f32, unbounded
@@ -230,12 +232,40 @@ remain separate controls. The 32 early empty answers were rejected by
 their paired comparisons. The separate 54 binding probes require the
 foreign call itself even when the result would be zero.
 
-[observed] The 15 optimized tabs pairs have medians of 6,166 ns in Rust,
-81,026 ns in K and 6,185 ns for a Rust repeat. A paired percentile
+[observed] The 15 optimized tabs pairs have medians of 6,179 ns in Rust,
+81,162 ns in K and 6,145 ns for a Rust repeat. A paired percentile
 bootstrap of the median ratio using Python Random(1212), 10,000 resamples
-of 15 pairs, gave 10.89 to 13.27 at the 2.5th and 97.5th percentiles.
+of 15 pairs, gave 13.14 to 14.28 at the 2.5th and 97.5th percentiles.
 This measures sampling variation on the shared host. Each side reserves
 19,552 bytes of output. The timing includes K validation and Rust UTF-8
 checking on return. No new syntax or runtime feature is required by this
 slice. Reuse of validated spans and avoiding repeated scans belong in a
 separate optimization experiment.
+
+## Results with the landed providers
+
+[observed] The second probe now consumes the routespec codec and the
+history retention writer. Both the native and Wasm builds approved
+2,824 sites, leaving 1,212 runtime checks. The eight fixtures recorded
+1,009 codec writes, 1,096 scroll writes, 1,096 retention writes and two
+expression scripts. All 505 outputs matched the stock inventory. The
+same size assertions failed. This measures the publication workload.
+The full package comparison uses only the history live-store proof
+alongside the routing implementation.
+
+[observed] One encoder test originally had no attributed trace. Its
+workers share the anonymous thread label. Repeating that test alone with
+the same executable and a fresh trace showed calls to both new writers.
+The isolated run checked 1,480 documents in 501 accepted publications,
+including 601 documents with a call to urlEncode. The fixture ledger now
+covers all eight test names. Seven active library tests still have no
+K completion. They cover Rust source structure, sibling-only operations,
+work counters and borrowed handlers.
+
+[inferred] The provider joins reduce the volume of script generation in
+the host. They leave the Rust plan projection and transaction in place.
+The mutation owner still needs to supply request formatting and stateful
+activation. The negative probes under repro use provisional arguments
+to demonstrate that these operations are absent. They say nothing about
+which record layout the owner should adopt. No language extension is
+needed for this dependency.

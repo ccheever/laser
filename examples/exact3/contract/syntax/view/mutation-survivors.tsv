@@ -1,0 +1,8 @@
+file	line	was	became	reason
+base.lsrk	49	false	true	cs_view_colon's result is never read: its three callers (base.lsrk:52, regions.lsrk:113, api.lsrk:68) bind it to an unused local and call cs_p_newline next, so only the colon it eats matters.
+base.lsrk	93	>	>=	At size==key.len the first disjunct size==key.len is already true, so `prefix and size>=key.len` adds no case that `prefix and size>key.len` lacks.
+color_profile.lsrk	15	0	1	Op 3 runs only through cs_view_packed_step, which replaces the value of every CS_TEXT_FULL with the next dst length (entry.lsrk:46); README: a low status from cs_view_step carries no value.
+keyframes.lsrk	15	>	>=	At at==rows.len the second disjunct rows.len-at<3 is 0<3 and refuses with the same status and value.
+keyframes.lsrk	62	f[0]==2	true	A keyframes frame suspends only at line 105, after f[0]=2 at line 102; every other phase change happens inside one call, so a resumed frame with f[0]!=0 always has f[0]==2.
+theme.lsrk	12	f[0]==1	true	A theme frame suspends only at line 33, after f[0]=1 at line 31; f[0]=2 at line 11 ends in the same call at line 36, so a resumed frame with f[0]!=0 always has f[0]==1.
+view.lsrk	89	<	<=	role and id are indexes of two different keys (role, aria-level) or both CS_NONE, so role==id only when both are CS_NONE, where assigning id=role changes nothing.

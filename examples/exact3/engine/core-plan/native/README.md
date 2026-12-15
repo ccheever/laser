@@ -38,7 +38,7 @@ releases those rows with the plan. On a trap discard unpublished results.
 | `NativeTables::UIKIT_TEST` | `CP_NATIVE_TABLES_UIKIT_TEST` | native |
 | `NativeTables::select` | `cp_native_tables_select` | native |
 | `NativeTables::mask` | `cp_native_tables_mask` | native |
-| `CommandTargets` | `CpCommandTargets` | native |
+| `CommandTargets` | `targets.lsrk` branch and leaf rows, plus key handles | native |
 | `CommandTargets::record` | `cp_command_targets_record` | native |
 | `CommandTargets::resolve` | `cp_command_targets_resolve` | native |
 | `CommandTargets::is_empty` | `cp_command_targets_is_empty` | native |
@@ -97,34 +97,35 @@ its ABI cost. It cannot establish integrated performance parity.
 
 ## Current ownership
 
-The eight implementation files contain 1,078 lines of K. K selects the
+The eight implementation files contain 1,104 lines of K. K selects the
 reader slots, requests the properties and domain facts, validates the
 values, formats public reader errors and directs scene insertion. It owns
-the packed command map, including the minimum node per name. It selects
+the compressed binary trie, including the minimum node per name. It selects
 declarations and builds ordered policies, including interaction, gesture
-stack, timing, layout, rotation and handle decisions. The map uses linear
-lookup. Building it with many distinct names takes quadratic time.
+stack, timing, layout, rotation and handle decisions. Each comparison follows
+the indexed path to one stored key. A second walk locates a split when
+inserting a distinct key.
 
 The adapter lends storage and projects typed data from the original
 plan, code, sites, core, scene and selection owners. It calls their
 accessors and converts K replies to the required Rust types, including
 enum tags, static diagnostic names, Admission counters, side-table
-insertions and boxed policies. It also grows the map buffers on a K
-capacity reply. No call goes back into either replaced module. The
+insertions and boxed policies. It reserves key handles and two rows before
+publishing a trie split. No call goes back into either replaced module. The
 session and scene retain their objects and release them at retirement.
-The K build consumes only the shared schema, this directory and its
-committed dependencies.
+The K build uses the shared schema and committed dependencies. Every
+mode checks the vendor tree against the checkout’s base snapshots.
 
 The Rust constructor and mask accessor remain const. Before compiling
 the adapter, oracle/config.rs runs the release K library for all 256
-masks. Its output supplies the masks and slot table. The adapter binds
+masks with and without scene admission. Its output supplies both tables. The adapter binds
 those slots to typed forwarding functions. The probe compares every
 mask and public callback presence with the original const constructor.
-The default and exact_native plus exact_scene_admission probes count
-calls through the generated bindings for each runtime observation.
-Both compare to unmodified crate modules. A separate run substitutes
-a fallback at each entry and must change just that answer. The const
-observation in each probe instead omits the generated table result.
+The default, exact_core_no_std and exact_native plus exact_scene_admission
+probes count calls through generated bindings for each runtime observation.
+All compare to unmodified crate modules. A separate run substitutes
+a fallback at each entry and must change just that answer. The two const
+controls omit the generated table result.
 
 ### Calling the fragments
 
@@ -149,10 +150,21 @@ committed join fragments omit providers listed in NOTES.md.
   cp_native_error returns the required byte count on a short buffer.
   The FieldHints bridge reproduces even writes made before an error.
   Publish scene rows only on success. An absent reader leaves the row alone.
-* Command storage starts with two zero words and a separate byte pool.
-  Reserve one end and node pair per unique target. Status 1 denotes
-  malformed input, 2 insufficient space. Retry with enlarged storage.
-  A lookup returns presence in bit 32 and a full-width node number.
+* The shared CpCommandTargets descriptor has two u32 fields. The
+  adapter passes the trie rows directly. No aggregate size goes into
+  that descriptor. Command storage starts with a zeroed four-u64 root
+  and a key store.
+  Each leaf holds a key handle and a node with a presence bit at 32.
+  Each branch names the first differing byte, a bit mask and two child
+  indices. Start at the root with a zeroed three-word split and call
+  cp_command_targets_next with the byte at the requested offset or an
+  empty view. At the leaf compare aligned chunks in order with
+  cp_command_targets_compare. A difference returns 1 and specifies a
+  split. Replay the walk with that split for insertion. Record status
+  0 updates a duplicate, 1 installs the initial leaf, 2 appends the
+  old row and the new leaf at the reserved indices, 3 rejects invalid
+  transport. A miss returns zero. The bridge lends at most 64 KiB of
+  a key at a time. Chunk boundaries may split a UTF-8 scalar.
 * Give cp_presentation_build 75 u32 words per node. It resets the rows. Apply styles in
   declaration order. The first 11 words follow CpPresentation, with
   2 for no selection and zero for absent rotation. Relative offsets
@@ -173,19 +185,19 @@ committed join fragments omit providers listed in NOTES.md.
 
 Use the pinned LASER and LASER_LEAN_CHECK, writable LASER_CACHE_DIR
 and CARGO_TARGET_DIR, and RUST_TREE pointing at the unchanged Exact3
-workspace. Supply KPORT with compiler-pin and exact3-pin or set the
-full LASER_COMMIT and EXACT3_PIN. Use rustc 1.100.1, Cargo with the
-offline dependencies, Python 3, Node, and GNU time for the benchmark.
+workspace. Supply K_PIN and EXACT3_PIN from the port environment. Use rustc 1.100.1, Cargo with the
+offline dependencies, Python 3.9+, Node and the system time tool for the benchmark.
 
 | Command | Work |
 |---|---|
 | `./check.sh build` | Release static library and bindings from K alone |
 | `./check.sh replay` | Three-way replay of stored vectors with private tests |
-| `./check.sh differential` | Regenerate and compare Rust answers, replay, verify with Lean, run wasm and targeted faults, write evidence |
-| `./check.sh` | All differential checks, release ABI comparisons and both complete Cargo suites, write evidence even on failure |
+| `./check.sh differential` | Regenerate and compare Rust answers, replay, verify with Lean, run wasm, targeted faults, math and release ABI comparisons, write evidence |
+| `./check.sh` | All differential checks and both complete Cargo suites, write evidence even on failure |
 | `./check.sh bench` | Warm up, alternate nine timed pairs and Rust controls, write baseline.json |
 | `MUTATIONS=40 oracle/mutate.sh words` | Sample scan mutations in disposable copies |
-| `oracle/mutate.sh targets tables readers scroll admit presentation nodes` | Sample six faults per remaining file |
+| `MUTATIONS=12 oracle/mutate.sh targets readers scroll presentation nodes` | Sample twelve faults per file |
+| `MUTATIONS=10 oracle/mutate.sh tables admit` | Sample ten faults per file |
 
 Integration uses the unmodified workspace and a private source copy in
 scratch. It replaces only the two implementations and adds the binding
@@ -193,9 +205,10 @@ include and library link. It compares binary and test names, outcomes
 and the emitted census SHA-256. A failure on both sides still fails
 the command. Logs survive in the reported build directory.
 
-The Rust scaffolding includes 610 lines for vector harvesting, 534
-for generation, 268 for the probe, 21 for dispatch, 134 for the
-release ABI and 32 for benchmarking. The adapters contain 287 lines
-for native tables, 319 for mounted calls and 319 for presentation.
-The K replay helpers have 487 lines before generated calls. None of
-these counts contributes to coverage. See research.md for limits.
+The Rust scaffolding includes 628 lines for vector harvesting, 598 for
+generation, 268 for the main probe, 48 for no-std, 30 for dispatch, 75
+for libm, 134 for the release ABI and 32 for benchmarking. The adapters
+contain 298 lines for native tables, 284 for mounted calls, 90 for the
+command store and 319 for presentation. The K replay helpers have 648
+lines before generated calls. These counts do not contribute to
+coverage. See research.md for limits.

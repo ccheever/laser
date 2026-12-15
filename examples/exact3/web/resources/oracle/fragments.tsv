@@ -1,0 +1,35 @@
+0	id{0}δ	{key:'nid{0}δ',keep:1}
+1	marker{0}δ	'data-exact-pointer':marker{0}δ
+2	mode{0}δ	,mode:mode{0}δ
+3	mode{0}δ	'data-exact-mode':mode{0}δ
+4	value{0}δ	,pins:value{0}δ
+5	ink{0}δ|fallback{0}δ	color:var(ink{0}δ,fallback{0}δ);
+6	value{0}δ	(value{0}δ==='modal'||value{0}δ==='sheet'||value{0}δ==='fullscreen')
+7	is_modal{0}δ	'data-route-modal':is_modal{0}δ?'':null
+8	is_modal{0}δ	role:is_modal{0}δ?'dialog':null
+9	is_modal{0}δ	'aria-modal':is_modal{0}δ?'true':null
+10	index{0}δ	,scrollFrame:items[index{0}δ][0]
+11	value{0}δ|outlet{0}δ	,inert:value{0}δ!==outlet{0}δ
+12	value{0}δ|outlet{0}δ	'data-route-top':value{0}δ===outlet{0}δ
+13	value{0}δ	'data-route-modal':value{0}δ
+14	width{0}δ	'data-route-list':splitActive?'width{0}δ':''
+15	value{0}δ|outlet{0}δ	value{0}δ!==outlet{0}δ
+16	id{0}δ	'data-exact-control':'id{0}δ'
+17	marker{0}δ	'data-exact-layout':'marker{0}δ'
+18	selection{0}δ	,selection:()=>selection{0}δ
+19	selection{0}δ	'data-selection':selection{0}δ
+20	id_expr{0}δ	'data-site':id_expr{0}δ
+21	action_idx{0}δ|pass{0}δ	$f[action_idx{0}δ](pass{0}δ);
+22	press{0}δ	(($ids)=>press{0}δ)($ids.slice())
+23	id{0}δ|children{0}δ	[{tag:'option',key:'bid{0}δ'+k,attrs:{'data-control-blank':'',role:'none',hidden:'',disabled:''},text:''},...children{0}δ]
+24	top{0}δ	'data-route-top':children.some(row=>top{0}δ)
+25	children{0}δ|enabled{0}δ|estimate{0}δ	viewportStyleRows(children{0}δ,(enabled{0}δ)?'content-visibility:auto;contain-intrinsic-size:auto '+(estimate{0}δ)+'px;flex-shrink:0;':'')
+26	children{0}δ|enabled{0}δ|estimate{0}δ	children{0}δ.map(row=>({...row,attrs:{...row.attrs,style:(row.attrs.style||'')+((enabled{0}δ)?'content-visibility:auto;contain-intrinsic-size:auto '+(estimate{0}δ)+'px;flex-shrink:0;':'')}}))
+27	id{0}δ|key{0}δ|outlet{0}δ|children{0}δ	...routeSplitView('sid{0}δ'+k,key{0}δ===outlet{0}δ||splitActive&&routeSplitMedia.matches,shown=>children{0}δ)
+28	children{0}δ	children:children{0}δ
+29	row{0}δ	return row{0}δ
+30	row{0}δ|children{0}δ	((children)=>(row{0}δ))(children{0}δ)
+31	id{0}δ|row{0}δ	{tag:'form',key:'fid{0}δ'+k,attrs:{novalidate:''},children:[row{0}δ]}
+32	v{0}δ	v{0}δ[0]
+33	subject{0}δ	subject{0}δ.map((v,i)=>[v,i])
+34	v{0}δ|x{0}δ	[v{0}δ,x{0}δ]

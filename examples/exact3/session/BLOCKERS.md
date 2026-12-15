@@ -42,12 +42,17 @@ The case names and captured output are in checks/evidence.json.
 
 ### Remaining owners
 
-The 15 open rows in GROUPS.tsv are reserved for the coordinator's
-writers. At 513a16a27 archive retains public projections, file operations
+The coordinator staffs the 15 open rows in GROUPS.tsv. At 7ed7c602af archive retains public projections, file operations
 and buffer loans in Rust. Waits needs the contract frontend and a dedicated
-iOS simulator. The carriers writer reports an answer timeout on both
-control and linked runs. See carriers/oracle/pipe-initial.txt. The other
-12 group directories are absent. The lead retains checks, sources and editing.
+iOS simulator. The isolated carriers answer timeout on both
+control and linked runs is in carriers/oracle/pipe-initial.txt. The case
+passed subsequently in both complete Linux session runs. The other
+12 group directories are absent. They cover transport, jobs, selection,
+history, resident, host_edits, hosting, origin, launch, driver, inspect
+and commands. Their 86 files remain at rung 0. The launch group owns
+session/src/lib.rs, including digest. The sources group still uses
+ses_src_digest for that operation pending publication.
+The lead retains checks, sources and editing.
 Projecting typed values and publishing errors, hits and carrier counts
 still involves the Rust driver and resident. The mutex and callback
 live on that side. The current portable ABI cannot represent more than
@@ -93,7 +98,9 @@ produces the following output.
 Lean certify gate failed on `loop` (3 residual site(s)): loop.scan (function 0), declared on K line 1: Lean cutpoint check failed. Function not proved. See loops on K lines 4, 6.
 ```
 
-Changing only `pos..<end` to `pos..<s.len` builds. In the actual
+Update 6 (335a4d45) built the original reduced loop with two Lean
+approvals and one residual check. On older pins, changing only
+`pos..<end` to `pos..<s.len` builds. In the actual
 session reader I used a digit-run helper and iterated over
 `s.tail(first).take(end-first)`. I would like an unproved bound to
 retain its dynamic check. The original graph reported the following
@@ -112,7 +119,7 @@ Lean certify gate failed on `session` (312 residual site(s)): ses_decimal (funct
 
   The diagnostic was `[LSR0107] Error line 2:2 (31..64): unsupported call target in K`.
   Binding `let raw=b"source/0/item"` and taking `raw.take(n)` works.
-  Update 5 still reports LSR0107 on the direct literal.
+  Updates 5 and 6 still report LSR0107 on the direct literal.
 
 ### Module boundaries on updates 4 and 5
 
@@ -121,7 +128,7 @@ conservative. The pinned compiler emitted Rust bindings for all 49
 shared records. The record experiment in oracle/records.py uses the
 generated signatures to decide which arguments to borrow.
 
-A declaration file may only publish flat numeric records. With
+Updates 4 and 5 accepted only flat numeric records. With
 `compound.lsrk` and `testnested.lsrk` as follows, a nested descriptor
 still requires either a private join or an index into a separate table.
 
@@ -153,7 +160,14 @@ pub fn read(row: Ready) -> bool:
 	return row.ok
 ```
 
-SesMounts and SesWaiting represent booleans with u8. Leave private
+On 335a4d45 testbool builds on native and wasm32. The nested case
+reports LSR0203 for a missing Inner type. Changing the first line to
+`from "compound.lsrk" import Inner, Outer` builds on both targets.
+The frozen SesMounts and SesWaiting still use u8 flags.
+
+### Private symbols
+
+Leave private
 parser cursors private. A private implementation helper in
 internals.lsrk cannot be imported from privatecall.lsrk.
 
@@ -171,13 +185,14 @@ pub fn read() -> u32:
 The build gives `[LSR0102] unknown K function \`private_helper\`` and
 `[LSR0203] module \`internals\` does not export public symbol \`private_helper\``.
 The checks formatter uses a scratch join for private syntax helpers.
-Public functions and the fixed descriptors need no such join.
+The same private import still fails on update 6. Public functions
+and the fixed descriptors need no such join.
 
 ### Certification through a public import
 
 Plan's plan_utf8 calls base_validate and certifies no_alloc. The
 session join with the imported validator failed on both plan_utf8
-and plan_reader_str. This reproduces the failure at 9d7587d8 and 91ed8193.
+and plan_reader_str. This reproduces the failure at 9d7587d8, 91ed8193 and 335a4d45.
 
 In provider.lsrk
 
@@ -223,3 +238,57 @@ removing the failed Cargo build. It used the same joined archive.
 The comparison still failed on the stock cases above. The lead now runs
 the mutation cases before the Cargo comparisons to avoid overlapping
 their workers.
+
+## Update 6 stock retry
+
+The first unmodified session test build on 335a4d45 stopped during the
+build_why link. No test ran in that attempt. The linker reported
+`collect2: fatal error: ld terminated with signal 7 [Bus error], core dumped`.
+See interrupted_stock in checks/evidence.json. The shared build volume
+was near capacity. The cause is unconfirmed. The full stock comparison
+passed the link on retry and returned the same 11 session and six
+verifier failure names as the K overlay.
+
+## Carrier comparison on Linux
+
+The carrier harness at 513a16a27 exports RUST_TEST_THREADS=1 to
+unmodified child processes. In the stock control this prints
+`... close write` after the test name. The assertion at
+session/src/close_tests.rs line 211 counts zero lines instead of one.
+The parent in session/tests/notebook.rs waits for a prefix on stdout
+and reports `the first launch said nothing saved: Timeout` in two tests.
+With only the parent flag `--test-threads=1`, both entire stock targets
+passed those five cases. The three unrelated unit failures remained.
+See [stock child output check](oracle/runs/stock_children.json) and
+[the requested harness change](LEAD-NOTES.md).
+
+## Provider refresh and JS carrier dependency
+
+At 7ed7c602af the host writer changed host_design in launch.lsrk.
+The first joined build stopped at the byte equality assertion in
+sources/oracle/stage.py line 9. The replacement is an unchanged copy
+from that merge. The prefix defining host_revision was identical.
+
+The initial JS carrier stock and linked controls both failed 40 of
+54 unfiltered cases while the default Exact tools directory lacked
+esbuild. See [the first result](oracle/runs/carriers_without_ts.json).
+The native Linux packages for esbuild 0.28.2 and TypeScript 7.0.2
+are in the local Bun cache. The lead exposes these through scratch
+links without installing packages. The stock collection launcher test
+also constructs ../../runner from engine/js-carrier. That directory
+and the exact-runner package are absent from this Rust pin.
+
+
+## Carrier reproduction on 335a4d45
+
+The current adapter and stock control each passed 53 of 54 unfiltered
+JavaScript carrier tests. The earlier mismatch in module-only symbols
+did not recur. Both still fail at hostless_ibex.rs line 1143 because
+the runner directory is missing. Both Caltrain runs passed six cases
+and failed the case at calls_tests.rs line 343. defaultLocation
+reported no app carrier. Both hourly runs failed at calls_cli.rs line
+145 with empty station-name text. The 16 session failures in each
+carrier run include the five child-output failures described above.
+[The fresh control](oracle/runs/stock_children.json) and
+[the linked check](oracle/runs/rung3_children.json) restored those
+five under the parent-only flag. The package check remains red.

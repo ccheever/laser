@@ -74,6 +74,8 @@ def desktop(s):
     s=region(s,'impl ChecksummedSlot {','/// Journaled','')
     s=replace(s,'struct ChecksummedSlot {','#[cfg(test)]\nstruct ChecksummedSlot {')
     s=replace(s,'use std::collections::BTreeMap;', '#[cfg(test)]\nuse std::collections::BTreeMap;')
+    i=s.index('    match rustix::fs::openat(',s.index('fn open_nofollow_read_in('))
+    s=s[:i]+(here/'open_read.rs').read_text()+s[s.index('\n}',i):]
     i=s.rindex('    fn read_slot_in(')
     s=s[:i]+s[s.index('    pub fn read_journal',i):]
     s=region(s,"        text.lines()","\n    }\n}",(here/"journal.rs").read_text())

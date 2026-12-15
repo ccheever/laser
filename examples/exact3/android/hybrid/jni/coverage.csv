@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+android/hybrid/src/jni.rs,1442,src,partial,2,strings.lsrk dispatch.lsrk,UTF-16 publication and aborted request frames and time clamping. Rust owns VM references and operation dispatch.
+android/hybrid/src/jni/clipboard.rs,58,src,untouched,0,,Platform ticket and string-array bridge into the clipboard owner. Needs live JNI and the clipboard-writer selection.
+android/hybrid/src/jni/dynamic_colours.rs,33,src,untouched,0,,JNI int-array access and exception bridge to Session.set_dynamic_palette.
+android/hybrid/src/jni/gestures.rs,501,src,partial,2,dispatch.lsrk strings.lsrk,Action bit packing and unsigned decimal identifiers. Rust retains gesture handles and payloads and object arrays.
+android/hybrid/src/jni/layout.rs,113,src,partial,2,dispatch.lsrk,Clock clamp and curve selection and layout sample capacity. Rust owns engine allocation and Java arrays.
+android/hybrid/src/jni/raw.rs,142,src,partial,2,strings.lsrk,Exception message encoding. Rust owns VM calls and local references and CString termination.
+android/hybrid/src/jni/tier2.rs,110,src,partial,2,dispatch.lsrk,SDK integer fallback. Rust retains lookup and exception checks and shaper references.
+android/hybrid/src/jni/window.rs,501,src,partial,2,dispatch.lsrk,Window intent field order and literals and hinge and time clamping. Rust owns VM wakeups and app handles.
+android/hybrid/tests/jvm_regressions.rs,483,test,untouched,0,,Kotlin-only full and stub hosts. No Rust JNI boundary call.
+android/hybrid/tests/defect_ime_composition.rs,598,test,partial,0,,Source guard runs separately. The live IME journey requires an APK and a device.
+android/hybrid/tests/defect_rtl_bidi_composition.rs,987,test,untouched,0,,Instrumented and shipping APK witnesses require an Android device.

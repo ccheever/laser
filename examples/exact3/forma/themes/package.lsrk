@@ -1,0 +1,131 @@
+// The shared JSON reader has already ordered the keys and pruned
+// overwritten values. The key end is also the value's starting offset.
+fn forma_tobject(s,key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.read_u32_le(4)!=3: return 0
+	var i: u32=12
+	for entry in 0..<s.len/16+1:
+		if i>=s.len: break
+		let at=s.read_u32_le(i+4)
+		if s.read_u32_le(at)==3 and forma_equal(a: s.tail(i+8).take(at-i-8),b: key): return at
+		i=s.read_u32_le(at+4)
+	return 0
+
+fn forma_tsource(msg: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let p=forma_write(edit dst:,pos: 0,v: 1)
+	let q=forma_diag_open(edit dst:,pos: p,line: 1,col: 1,id: b"forma-import-source")
+	return forma_string(edit dst:,pos: q,s: msg)
+
+fn forma_tbounds(s: Slice[u8],at: u32,edit work: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if at==0: return 0
+	let end=s.read_u32_le(at+4)
+	var i=at+8
+	var n: u32=0
+	while i<end:
+		let v=s.read_u32_le(i+4)
+		let next=s.read_u32_le(v+4)
+		if s.read_u32_le(v)==6:
+			let bad=forma_import_bound(mode: 0,tag: 0,line: 1,name: s.tail(i+8).take(v-i-8),value: s.tail(v+8).take(next-v-8),edit dst: work)
+			if bad!=0: return as_u64(bad)
+		i=next
+		n+=1
+	return as_u64(n)<<32
+
+fn forma_tjoin(s: Slice[u8],at,side,count,start: u32,edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let end=s.read_u32_le(at+4)
+	var i=at+8
+	var n=start
+	while i<end:
+		let v=s.read_u32_le(i+4)
+		let slot=forma_bucket(data: s,key: s.tail(i+8).take(v-i-8),table: tab,start: 0,count:)
+		var row=tab[slot+2]
+		if row==0:
+			row=forma_bucket_set(edit table: tab,p: slot,off: i+8,size: v-i-8,value: n)
+			tab[n]=i
+			tab[n+1]=0
+			tab[n+2]=0
+			n+=3
+		if s.read_u32_le(v)==6: tab[row+side]=v
+		i=s.read_u32_le(v+4)
+	return n
+
+fn forma_tjson(s: Slice[u8],at,pos: u32,edit dst: Slice[u8]) -> u32:
+	if at==0: return forma_write(edit dst:,pos:,v: 0)
+	let p=forma_write(edit dst:,pos:,v: 1)
+	return forma_string(edit dst:,pos: p,s: s.tail(at+8).take(s.read_u32_le(at+4)-at-8))
+
+fn forma_tshown(s: Slice[u8],l,r,pos: u32,edit dst: Slice[u8]) -> u32:
+	if l==0 and r==0: return forma_write(edit dst:,pos:,v: 0)
+	var at=l
+	if at==0: at=r
+	let v=s.tail(at+8).take(s.read_u32_le(at+4)-at-8)
+	if r==0 or at==r: return forma_string(edit dst:,pos:,s: v)
+	let w=s.tail(r+8).take(s.read_u32_le(r+4)-r-8)
+	if forma_equal(a: v,b: w): return forma_string(edit dst:,pos:,s: v)
+	let p=forma_write(edit dst:,pos:,v: v.len+3+w.len)
+	let q=forma_add(edit dst:,pos: p,s: v)
+	let h=forma_add(edit dst:,pos: q,s: b" | ")
+	return forma_add(edit dst:,pos: h,s: w)
+
+fn forma_tpackage(s,prefix: Slice[u8],tab: Slice[u32],key,l,r,other,mode,pos: u32,edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let name=s.tail(key+8).take(s.read_u32_le(key+4)-key-8)
+	var p=forma_write(edit dst:,pos:,v: mode)
+	p=forma_string(edit dst:,pos: p,s: name)
+	p=forma_tshown(s:,l:,r:,pos: p,edit dst:)
+	p=forma_tjson(s:,at: l,pos: p,edit dst:)
+	p=forma_tjson(s:,at: r,pos: p,edit dst:)
+	if other!=0 and (tab[other+1]!=0 or tab[other+2]!=0):
+		p=forma_write(edit dst:,pos: p,v: 1)
+		p=forma_tshown(s:,l: tab[other+1],r: tab[other+2],pos: p,edit dst:)
+	else: p=forma_write(edit dst:,pos: p,v: 0)
+	let n=forma_theme_name(mode:,s: name,prefix:,edit dst: tmp)
+	if n==FORMA_SHORT: return n
+	let m=tmp.read_u32_le(0)+4
+	p=forma_add(edit dst:,pos: p,s: tmp.take(m))
+	return forma_string(edit dst:,pos: p,s: tmp.tail(m).take(n-m))
+
+@export_abi
+pub fn forma_import_astryx_import(s,prefix: Slice[u8],edit tab: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.read_u32_le(0)!=0: return forma_tsource(msg: s.tail(4),edit dst:)
+	let light=forma_tobject(s:,key: b"light")
+	if light==0: return forma_tsource(msg: b"the resolved theme has no `light` object",edit dst:)
+	let dark=forma_tobject(s:,key: b"dark")
+	if dark==0: return forma_tsource(msg: b"the resolved theme has no `dark` object",edit dst:)
+	let local=forma_tobject(s:,key: b"local")
+	var n: u32=0
+	for i in 0..<3:
+		var at=light
+		if i==1: at=dark
+		if i==2: at=local
+		let size=forma_tbounds(s:,at:,edit work: tmp)
+		let bad=as_u32(size)
+		if bad==FORMA_SHORT: return bad
+		if bad!=0:
+			let q=forma_write(edit dst:,pos: 0,v: 1)
+			return forma_add(edit dst:,pos: q,s: tmp.take(bad))
+		if i!=2: n+=as_u32(size>>32)
+	if tab.len<3 or (tab.len-3)/9<n: return FORMA_SHORT
+	let count=2*n+1
+	for i in 0..<count: tab[i*3+2]=0
+	let after=forma_tjoin(s:,at: light,side: 1,count:,start: count*3,edit tab:)
+	let end=forma_tjoin(s:,at: dark,side: 2,count:,start: after,edit tab:)
+	var p=forma_write(edit dst:,pos: 0,v: 0)
+	var j=count*3
+	while j<end:
+		p=forma_tpackage(s:,prefix:,tab:,key: tab[j],l: tab[j+1],r: tab[j+2],other: 0,mode: 0,pos: p,edit tmp:,edit dst:)
+		if p==FORMA_SHORT: return p
+		j+=3
+	if local==0: return p
+	j=local+8
+	while j<s.read_u32_le(local+4):
+		let at=s.read_u32_le(j+4)
+		let row=forma_xlookup(s:,key: s.tail(j+8).take(at-j-8),tab:,start: 0,count:)
+		var l: u32=0
+		if s.read_u32_le(at)==6: l=at
+		p=forma_tpackage(s:,prefix:,tab:,key: j,l:,r: 0,other: row,mode: 1,pos: p,edit tmp:,edit dst:)
+		if p==FORMA_SHORT: return p
+		j=s.read_u32_le(at+4)
+	return p

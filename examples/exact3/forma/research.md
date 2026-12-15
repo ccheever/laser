@@ -738,3 +738,44 @@ charge before the adapter constructs the new design. Source groups
 are linked backwards by name so settlement emits entries in the
 original order without a scan per token. Derived sources are reported
 and excluded from the count.
+
+## Compiler update 6
+
+The identifier benchmark under 335a4d45 checks 1,466,368 names in
+each process. Across nine paired rounds the medians were 14.699 ms
+in K, 24.657 ms in stock Rust and 23.093 ms in the Rust control.
+The median of the paired ratios to stock was 0.551 in K and 0.968
+in the control. All three had median peak resident size 2,162,688
+bytes and checksum 3011914679949512704. The core benchmark library
+has 517 approved sites and 422 residual checks in 86 functions.
+These are shared-machine samples of one predicate.
+
+The root record check already constructs every published record and
+passes each by value to a reader in another file. The byte and word
+arrays at the host boundary encode variable-length data and offsets
+within borrowed packets. A host-callable export still uses those
+loans. The private K call graph owns the table contents and the
+decisions about their publication. The const constructor issue in
+tokens.rs concerns Rust constant evaluation across the ABI.
+
+## Exchange integration
+
+The exchange gate bypasses 38 production files including the five
+shared importer modules. Both Rust library combinations passed 279
+Forma tests and 205 contract-lower tests. The three ignored operand
+tests also passed in separate runs. All 65 calls in the 13 import_kinds
+cases matched on input, vocabulary and result. Skipping each of 47
+exchange bindings changed 35 answers and caused 12 assertions to fail.
+The CSS comparison used seed 9143 and the JSON comparison used seed
+7241, with one million documents per reader.
+
+Native and Wasm verification each approved 7,493 sites and retained
+7,587 checks in 1,066 functions on compiler 335a4d45. The Wasm
+library used 687,190 bytes. With replay it used 1,333,493 bytes.
+The 91 tests used 947 Rust rows and additional private-state cases.
+All passed on the three native arms and under Node. The gate detected
+136 targeted changes. The independent sample detected 950 out of
+960 changes. The ten equivalent changes are explained in
+[the exchange ledger](exchange/mutation-survivors.tsv). The independent
+sample finished while the gate was running and is recorded separately
+in the exchange oracle.

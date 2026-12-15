@@ -1,0 +1,290 @@
+from "state_rows.lsrk" import CtEntry, CtWindow, CtRun, CtGlyph, CtName
+
+// Each cache gets an independent owner. Reuse a span on replacement.
+// When it grows, leave the old span behind and double reserved space,
+// bounding abandoned storage by the sum of high-water capacities.
+owner CtSession:
+	names: Arena[CtName]=arena_new(0)
+	letters: Arena[u8]=arena_new(0)
+	windows: Arena[CtWindow]=arena_new(0)
+	runs: Arena[CtRun]=arena_new(0)
+	glyphs: Arena[CtGlyph]=arena_new(0)
+	octets: Arena[u8]=arena_new(0)
+	keys: Arena[CtEntry]=arena_new(0)
+	data: Arena[u32]=arena_new(0)
+
+	fn ct_reset_bank() -> bool:
+		facets no_gc
+		names.clear()
+		letters.clear()
+		windows.clear()
+		runs.clear()
+		glyphs.clear()
+		octets.clear()
+		keys.clear()
+		data.clear()
+		return true
+
+	fn ct_put(a,b,c: u64, scalar: bool, words: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if scalar and keys.len>=2048:
+			keys.clear()
+			data.clear()
+		return ct_store_words(edit keys:,edit data:,a:,b:,c:,words:)
+
+	// On short output return the required length without writing a prefix.
+	// Scalar records contain the glyph count, face, size and five lanes
+	// per glyph followed by optional safety bits.
+	fn ct_read(a,b,c: u64, scalar: bool, target: u32, edit dst: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		let i=ct_bank_lower(keys:,a:,b:,c:)
+		if i>=keys.len: return 0xffffffff
+		let r=keys.at(i)
+		if r.a!=a or r.b!=b or r.c!=c: return 0xffffffff
+		if scalar and (r.count<4 or data.at(r.first)>(r.count-4)/5): return 0xffffffff
+		if dst.len<r.count: return r.count
+		for j in 0..<r.count: dst[j]=data.at(r.first+j)
+		if scalar:
+			for j in 0..<data.at(r.first): dst[8+5*j]=target
+		return r.count
+
+	// ct_insert returns a one-based slot and append, upgrade or pressure.
+	// A duplicate insertion carries zero, which preserves the old packet.
+	fn ct_save_packet(event: u64, words: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if event==0: return true
+		let action=as_u32(event>>32)
+		let slot=as_u32(event)
+		if action==1:
+			if slot!=keys.len+1: return false
+		else if action==2:
+			if slot==0 or slot>keys.len: return false
+		else if action==3:
+			if slot!=1: return false
+			keys.clear()
+			data.clear()
+		else: return false
+		return ct_store_words(edit keys:,edit data:,a: as_u64(slot),b: 0,c: 0,words:)
+
+	// Name ids are stable after insertion. Sorted descriptors compare
+	// bytes in the owner, including embedded zeros, without a hash.
+	fn ct_name_id(name: Slice[u8], create: bool) -> u32:
+		facets no_gc, fuel
+		var lo: u32=0
+		var hi=names.len
+		while lo<hi:
+			let m=lo+(hi-lo)/2
+			let r=names.at(m)
+			var j: u32=0
+			while j<r.count and j<name.len and letters.at(r.first+j)==name[j]: j=j+1
+			if j==r.count and j==name.len: return r.id
+			if j==r.count or (j<name.len and letters.at(r.first+j)<name[j]):
+				lo=m+1
+			else:
+				hi=m
+		if not create or names.len==0xffffffff: return 0
+		let r=CtName(first: letters.len,count: name.len,id: names.len+1)
+		for i in 0..<name.len:
+			if not letters.push(name[i]):
+				while letters.len>r.first: letters.pop()
+				return 0
+		if not names.push(r):
+			while letters.len>r.first: letters.pop()
+			return 0
+		var j=names.len-1
+		while j>lo:
+			let prev=names.at(j-1)
+			names[j]=prev
+			j=j-1
+		names[lo]=r
+		return r.id
+
+	fn ct_recent() -> u32:
+		facets no_gc
+		return windows.len
+
+	// Validate all borrowed spans before publishing the new window.
+	fn ct_save_window(text: Slice[u8], lang,features: u32, rows,raw: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if rows.len==0: return true
+		if text.len>4096 or rows.len%8!=0 or raw.len%5!=0: return false
+		for i in 0..<rows.len/8:
+			let r=rows.tail(i*8)
+			if r[0]>r[1] or r[1]>text.len or r[6]>raw.len/5 or r[7]>raw.len/5-r[6]: return false
+		let w=CtWindow(lang:,features:,text: octets.len,first: runs.len,glyph: glyphs.len,count: rows.len/8,cursor: 0)
+		for j in 0..<text.len:
+			if not octets.push(text[j]): break
+		for i in 0..<raw.len/5:
+			let g=raw.tail(i*5)
+			if not glyphs.push(CtGlyph(id: g[0],advance: g[1],x: g[2],y: g[3],cluster: g[4])): break
+		for i in 0..<w.count:
+			let r=rows.tail(i*8)
+			if not runs.push(CtRun(start: r[0],end: r[1],font: r[2],size: r[3],rtl: r[4],clean: r[5],first: r[6],count: r[7],available: 1,offset: 0)): break
+		if octets.len-w.text!=text.len or glyphs.len-w.glyph!=raw.len/5 or runs.len-w.first!=w.count or not windows.push(w):
+			while octets.len>w.text: octets.pop()
+			while glyphs.len>w.glyph: glyphs.pop()
+			while runs.len>w.first: runs.pop()
+			return false
+		if windows.len>4:
+			return ct_compact_windows(edit windows:,edit runs:,edit glyphs:,edit octets:)
+		return true
+
+	// Exact consumption precedes substring reuse. Update the substring
+	// cursor before requesting overhang measurements, even on refusal.
+	fn ct_select_run(needle: Slice[u8], lang,features,font,size,rtl: u32, edit info: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if needle.len==0 or info.len<10: return false
+		for sub in 0..<2:
+			if sub==1 and rtl!=0: break
+			for age in 0..<windows.len:
+				let slot=windows.len-1-age
+				var w=windows.at(slot)
+				if w.lang!=lang or w.features!=features: continue
+				for step in 0..<w.count:
+					var i=step
+					if sub==0: i=(w.cursor+step)%w.count
+					var r=runs.at(w.first+i)
+					if r.available==0 or r.font!=font or r.size!=size: continue
+					let n=r.end-r.start
+					var a: u32=0
+					if sub==0:
+						if r.rtl!=rtl or needle.len!=n: continue
+					else:
+						if r.clean==0 or needle.len>=n: continue
+						a=r.offset
+					while a<=n-needle.len and not ct_bytes_match(octets:,pos: w.text+r.start+a,needle:): a=a+1
+					if a>n-needle.len: continue
+					let b=a+needle.len
+					var lo: u32=0
+					var hi=r.count
+					if sub==1:
+						let p=w.glyph+r.first
+						while lo<hi and glyphs.at(p+lo).cluster<a: lo=lo+1
+						hi=lo
+						while hi<r.count and glyphs.at(p+hi).cluster<b: hi=hi+1
+						if lo==hi: continue
+						r.offset=b
+					else:
+						r.available=0
+						w.cursor=(i+1)%w.count
+						windows[slot]=w
+					runs[w.first+i]=r
+					info[0]=i
+					info[1]=slot
+					info[2]=a
+					info[3]=b
+					info[4]=lo
+					info[5]=hi
+					info[6]=n
+					info[7]=r.count
+					info[8]=r.clean
+					info[9]=sub
+					return true
+		return false
+
+	fn ct_fetch_run(info: Slice[u32], target: u32, edit text: Slice[u8], edit triples: Slice[u32],edit dst: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if info.len<10 or info[1]>=windows.len: return false
+		let w=windows.at(info[1])
+		if info[0]>=w.count: return false
+		let r=runs.at(w.first+info[0])
+		let lo=info[4]
+		let hi=info[5]
+		if lo>hi or hi>r.count or hi-lo>dst.len/5: return false
+		if info[9]!=0:
+			if r.end-r.start>text.len or r.count>triples.len/3: return false
+			for j in 0..<r.end-r.start: text[j]=octets.at(w.text+r.start+j)
+			for j in 0..<r.count:
+				let g=glyphs.at(w.glyph+r.first+j)
+				triples[j*3]=g.cluster
+				triples[j*3+1]=g.id
+				triples[j*3+2]=g.x
+		for j in lo..<hi:
+			let g=glyphs.at(w.glyph+r.first+j)
+			let k=(j-lo)*5
+			dst[k]=g.id
+			dst[k+1]=g.advance
+			dst[k+2]=g.x
+			dst[k+3]=g.y
+			if g.cluster<info[2] or g.cluster-info[2]>0xffffffff-target: return false
+			dst[k+4]=g.cluster-info[2]+target
+		return true
+
+fn ct_bytes_match(octets: Arena[u8],pos: u32,needle: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for j in 0..<needle.len:
+		if octets.at(pos+j)!=needle[j]: return false
+	return true
+
+fn ct_bank_lower(keys: Arena[CtEntry],a,b,c: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=keys.len
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		let r=keys.at(m)
+		if r.a<a or (r.a==a and (r.b<b or (r.b==b and r.c<c))):
+			lo=m+1
+		else:
+			hi=m
+	return lo
+
+fn ct_store_words(edit keys: Arena[CtEntry],edit data: Arena[u32],a,b,c: u64,words: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let i=ct_bank_lower(keys:,a:,b:,c:)
+	var first=data.len
+	var room: u32=0
+	var exists=false
+	if i<keys.len:
+		let old=keys.at(i)
+		if old.a==a and old.b==b and old.c==c:
+			exists=true
+			first=old.first
+			room=old.room
+	let mark=data.len
+	if room<words.len:
+		first=mark
+		if room<=0x7fffffff: room=room*2
+		if room<words.len: room=words.len
+		if room>0xffffffff-mark: return false
+		for j in 0..<room:
+			if not data.push(0):
+				while data.len>mark: data.pop()
+				return false
+	let row=CtEntry(a:,b:,c:,first:,count: words.len,room:)
+	if not exists:
+		if not keys.push(row):
+			while data.len>mark: data.pop()
+			return false
+		var j=keys.len-1
+		while j>i:
+			let prev=keys.at(j-1)
+			keys[j]=prev
+			j=j-1
+	keys[i]=row
+	for j in 0..<words.len: data[first+j]=words[j]
+	return true
+
+fn ct_compact_windows(edit windows: Arena[CtWindow], edit runs: Arena[CtRun], edit glyphs: Arena[CtGlyph], edit octets: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let drop=windows.at(1)
+	for i in drop.text..<octets.len:
+		let x=octets.at(i)
+		octets[i-drop.text]=x
+	for i in 0..<drop.text: octets.pop()
+	for i in drop.glyph..<glyphs.len:
+		let x=glyphs.at(i)
+		glyphs[i-drop.glyph]=x
+	for i in 0..<drop.glyph: glyphs.pop()
+	for i in drop.first..<runs.len:
+		let x=runs.at(i)
+		runs[i-drop.first]=x
+	for i in 0..<drop.first: runs.pop()
+	for i in 0..<4:
+		var x=windows.at(i+1)
+		x.text=x.text-drop.text
+		x.first=x.first-drop.first
+		x.glyph=x.glyph-drop.glyph
+		windows[i]=x
+	windows.pop()
+	return true

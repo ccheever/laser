@@ -1,0 +1,66 @@
+pub fn test_ci_queue() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,6]=fixed_new()
+	var state: FixedArray[u32,32]=fixed_new()
+	for i in 0..<6: ends[i]=i+1
+	if at_catalogue_schedule(jobs: 5,names: b"abbcac",ends: ends.as_slice(),edit state: state.as_mut_slice())!=3: return false
+	if at_catalogue_share(jobs: 5,workers: 3,worker: 1)!=2: return false
+	if at_catalogue_share(jobs: 5,workers: 3,worker: 2)!=1: return false
+	if at_catalogue_next(worker: 0,failed: false,edit state: state.as_mut_slice())!=1: return false
+	if at_catalogue_next(worker: 1,failed: false,edit state: state.as_mut_slice())!=2: return false
+	if at_catalogue_next(worker: 0,failed: false,edit state: state.as_mut_slice())!=5: return false
+	if at_catalogue_next(worker: 0,failed: false,edit state: state.as_mut_slice())!=4: return false
+	if at_catalogue_next(worker: 1,failed: true,edit state: state.as_mut_slice())!=0: return false
+	return at_catalogue_next(worker: 0,failed: false,edit state: state.as_mut_slice())==0
+
+pub fn test_ci_refusal() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var state: FixedArray[u32,12]=fixed_new()
+	ends[0]=2
+	ends[1]=1
+	if at_catalogue_schedule(jobs: 4,names: b"ab",ends: ends.as_slice(),edit state: state.as_mut_slice())!=0xffffffff: return false
+	ends[1]=2
+	if at_catalogue_schedule(jobs: 4,names: b"ab",ends: ends.as_slice(),edit state: state.as_mut_slice().take_mut(11))!=0xffffffff: return false
+	if at_catalogue_schedule(jobs: 1,names: b"ab",ends: ends.as_slice(),edit state: state.as_mut_slice())!=1: return false
+	if at_catalogue_next(worker: 0,failed: false,edit state: state.as_mut_slice())!=1: return false
+	if at_catalogue_next(worker: 0,failed: false,edit state: state.as_mut_slice())!=2: return false
+	return at_catalogue_next(worker: 0,failed: false,edit state: state.as_mut_slice())==0
+
+pub fn test_ci_snapshot() -> bool:
+	facets fuel
+	var before: FixedArray[u64,12]=fixed_new()
+	var after: FixedArray[u64,12]=fixed_new()
+	if not at_catalogue_snapshot(before: before.as_slice(),after: after.as_slice()): return false
+	for i in 0..<12:
+		after[i]=1
+		if at_catalogue_snapshot(before: before.as_slice(),after: after.as_slice()): return false
+		after[i]=0
+	return not at_catalogue_snapshot(before: before.as_slice(),after: after.as_slice().take(11))
+
+pub fn test_ci_stable() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,6]=fixed_new()
+	var state: FixedArray[u32,32]=fixed_new()
+	for i in 0..<6: ends[i]=i+1
+	if at_catalogue_schedule(jobs: 2,names: b"abccbc",ends: ends.as_slice(),edit state: state.as_mut_slice())!=2: return false
+	if at_catalogue_next(worker: 0,failed: false,edit state: state.as_mut_slice())!=3: return false
+	if at_catalogue_next(worker: 1,failed: false,edit state: state.as_mut_slice())!=2: return false
+	if at_catalogue_next(worker: 1,failed: false,edit state: state.as_mut_slice())!=5: return false
+	if at_catalogue_next(worker: 1,failed: false,edit state: state.as_mut_slice())!=1: return false
+	if at_catalogue_share(jobs: 3,workers: 0,worker: 0)!=0: return false
+	if at_catalogue_limit(cores: 12,present: false,value: b"4")!=12: return false
+	if at_catalogue_limit(cores: 12,present: true,value: b"4")!=4: return false
+	return at_catalogue_limit(cores: 12,present: true,value: b"\xff")==0
+
+pub fn test_ci_path_boundary() -> bool:
+	if at_ci_prefix(a: b"same",b: b"some"): return false
+	if at_ci_prefix(a: b"sa",b: b"same"): return false
+	return at_ci_prefix(a: b"same",b: b"same")
+
+pub fn test_ci_error_bytes() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let msg=b"cargo a b refused (exit):\n\xef\xbf\xbd\n\n\xef\xbf\xbd!"
+	let n=at_catalogue_command(outcome: 2,program: b"cargo",args: b"a\x00b",detail: b"exit",stdout: b"\xff\n",stderr: b"\xc2!",edit dst: buf.as_mut_slice())
+	return n==as_i64(msg.len) and buf.as_slice().eq_at(0,msg)

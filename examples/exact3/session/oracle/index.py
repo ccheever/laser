@@ -110,6 +110,12 @@ def prepare(name,library):
     root=library/"exact3/session"
     root.mkdir(exist_ok=True,parents=True)
     shutil.copyfile("types.lsrk",root/"types.lsrk")
+    # Archive queries this sibling to report the browser already exposed
+    # by execute(). Stage just the helper beside the group in scratch.
+    if name=="archive":
+        helper=Path("checks/oracle/adapter/browser.py")
+        (root/helper.parent).mkdir(exist_ok=True,parents=True)
+        shutil.copyfile(helper,root/helper)
     for item in Path("..").iterdir():
         if item.name!="session" and not (root.parent/item.name).exists():
             (root.parent/item.name).symlink_to(item.resolve())
@@ -135,7 +141,9 @@ def execute(name,group,library,build):
     prev=path.stat().st_mtime_ns if path.exists() else None
     env=group_env(name)
     if name=="carriers":
+        from typescript import configure
         env.update(CARGO_PROFILE_DEV_DEBUG="0",CARGO_PROFILE_TEST_DEBUG="0")
+        configure(env,library)
     if name in ("archive","waits","carriers"):
         # Share an unmodified stock control with the same browser
         # dependency as the lead. Only the scratch tree gets a link.
@@ -154,6 +162,9 @@ def execute(name,group,library,build):
     status=subprocess.call([str((group/"check.sh").resolve())],env=env)
     if path.stat().st_mtime_ns==prev:
         raise RuntimeError("no new group evidence")
+    if name=="carriers":
+        from children import summaries
+        summaries(Path(env["CARGO_TARGET_DIR"]),path)
     return status
 
 
@@ -210,6 +221,18 @@ def check(rows,mode,library):
     assert build["groups"]==implementations and build["compiler_pin"]==os.environ["K_PIN"]
     summary["joined"]={k:v for k,v in build.items() if k not in ("commands","inputs","modules")}
     ok=build["ok"]
+    if ok and mode=="all":
+        from suite import replay
+        try:
+            suite=replay(implementations,True)
+            summary["joined_suite"]={k:suite[k] for k in ("cases","passed","arms","wasm")}
+        except (OSError,ValueError,AssertionError,KeyError,RuntimeError,subprocess.CalledProcessError) as error:
+            summary["joined_suite"]={"error":str(error) or "joined replay failed"}
+            print("Joined replay failed",repr(error),flush=True)
+            ok=False
+    elif mode=="--collect" and previous.get("joined")==summary["joined"] and "joined_suite" in previous:
+        summary["joined_suite"]=previous["joined_suite"]
+        ok=ok and "error" not in summary["joined_suite"]
     totals=Counter()
     lines=Counter()
     for name,row in rows.items():

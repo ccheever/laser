@@ -1,0 +1,19 @@
+fn xcli_w_revision_test(root,source: Slice[u8],installed,compiled: bool,data: Slice[u8],reply: u32,expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=xcli_revision(root:,source:,data:,installed:,compiled:,reply:,edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+fn xcli_w_route_test(subject: Slice[u8],host,property: bool,expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=xcli_why(subject:,host:,property:,edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+fn xcli_w_answer_test(subject,answer: Slice[u8],ok: bool,expected: Slice[u8]) -> bool:
+	facets fuel
+	var row: FixedArray[u8,2048]=fixed_new()
+	var text: FixedArray[u8,2048]=fixed_new()
+	var d: FixedArray[u8,4096]=fixed_new()
+	let n=xcli_why_result(subject:,answer:,ok:,edit packed: row.as_mut_slice(),edit text: text.as_mut_slice(),edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)

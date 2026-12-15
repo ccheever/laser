@@ -115,6 +115,9 @@ fn intl_valid_values(src: Slice[u8], t: IntlTables, default_at: u32) -> bool:
 		let p=t.parent_values+12*i
 		if not intl_valid_part(src:, pos: p, kind: 0): return false
 		if src[p+3]>1 or src[p+8]>1: return false
+		// Absent OptionULE values must have zero-filled payloads.
+		if src[p+3]==0 and src.read_u32_le(p+4)!=0: return false
+		if src[p+8]==0 and intl_part(src:, at: p+9, n: 3)!=0: return false
 		if src[p+3]==1 and not intl_valid_part(src:, pos: p+4, kind: 1): return false
 		if src[p+8]==1 and not intl_valid_part(src:, pos: p+9, kind: 2): return false
 	return true
@@ -164,44 +167,73 @@ fn intl_tables(src: Slice[u8], index: Slice[u32], edit t: IntlTables) -> bool:
 	if c.err!=0 or c.at>end or c.at-t.parent_values!=count*12: return false
 	return intl_valid_values(src:, t:, default_at:)
 
+// Zero is a missing row. Other spans pack the offset and end in u32s.
+fn intl_row(data: Slice[u8], i: u32) -> u64:
+	if data.len<2: return 0
+	let n=as_u32(data.read_u16_le(0))
+	let base=n*2
+	if i>=n or base>data.len: return 0
+	var start=base
+	if i>0: start+=as_u32(data.read_u16_le(i*2))
+	var end=data.len
+	if i+1<n: end=base+as_u32(data.read_u16_le(i*2+2))
+	if end<=start or end>data.len: return 0
+	return as_u64(start)|(as_u64(end)<<32)
+
+// Match ZeroMap's binary search even when unvalidated keys in a
+// damaged table are out of order. Each step retains the midpoint
+// in the upper half, including on an equal comparison.
+fn intl_fixed_key(src: Slice[u8], start, count, width: u32, key: u64) -> u32:
+	facets no_gc, fuel
+	if count==0: return INTL_NONE
+	var bytes: FixedArray[u8, 7]=fixed_new()
+	for i in 0..<width:
+		bytes[i]=as_u8(key>>(8*i))
+	var low: u32=0
+	var size=count
+	while size>1:
+		let half=size/2
+		let mid=low+half
+		if base_compare(a: src.tail(start+mid*width).take(width), b: bytes.as_slice().take(width))<=0: low=mid
+		size-=half
+	if intl_part(src:, at: start+low*width, n: width)==key: return low
+	return INTL_NONE
+
 fn intl_language(src: Slice[u8], t: IntlTables, language: u64) -> u64:
 	facets no_gc, fuel
-	let n=t.langs
-	for i in 0..<n:
-		if intl_part(src:, at: t.lang_keys+i*3, n: 3)==language:
-			return intl_part(src:, at: t.lang_values+i*7, n: 7)
-	return 0
+	let i=intl_fixed_key(src:, start: t.lang_keys, count: t.langs, width: 3, key: language)
+	if i==INTL_NONE: return 0
+	return intl_part(src:, at: t.lang_values+i*7, n: 7)
 
 fn intl_region(src: Slice[u8], t: IntlTables, tag: IntlTag, default_region: u64) -> u64:
 	facets no_gc, fuel
 	if tag.script==0: return default_region
 	let key=tag.lang|(tag.script<<24)
-	let n=t.scripts
-	for i in 0..<n:
-		if intl_part(src:, at: t.script_keys+i*7, n: 7)==key:
-			return intl_part(src:, at: t.script_values+i*3, n: 3)
-	return default_region
+	let i=intl_fixed_key(src:, start: t.script_keys, count: t.scripts, width: 7, key:)
+	if i==INTL_NONE: return default_region
+	return intl_part(src:, at: t.script_values+i*3, n: 3)
 
 fn intl_script(src: Slice[u8], t: IntlTables, tag: IntlTag, default_script: u64) -> u64:
 	facets no_gc, fuel
 	if tag.region==0: return default_script
 	let key=tag.lang|(tag.region<<24)
-	let n=t.regions
-	for i in 0..<n:
-		if intl_part(src:, at: t.region_keys+i*6, n: 6)==key:
-			return intl_part(src:, at: t.region_values+i*4, n: 4)
-	return default_script
+	let i=intl_fixed_key(src:, start: t.region_keys, count: t.regions, width: 6, key:)
+	if i==INTL_NONE: return default_script
+	return intl_part(src:, at: t.region_values+i*4, n: 4)
 
 fn intl_parent(src: Slice[u8], t: IntlTables, name: Slice[u8], edit tag: IntlTag) -> bool:
 	facets no_gc, fuel
-	let n=t.parents
-	let base=t.parent_keys+n*2
-	var first=base
-	for i in 0..<n:
-		var stop=t.parent_end
-		if i+1<n:
-			stop=base+as_u32(src.read_u16_le(t.parent_keys+i*2+2))
-		if base_compare(a: src.tail(first).take(stop-first), b: name)==0:
+	// VarZeroVec excludes the midpoint after each comparison.
+	var high=t.parents
+	var low: u32=0
+	let table=src.tail(t.parent_keys).take(t.parent_end-t.parent_keys)
+	while low<high:
+		let i=low+(high-low)/2
+		let row=intl_row(data: table, i:)
+		let first=as_u32(row)
+		let stop=as_u32(row>>32)
+		let cmp=base_compare(a: table.tail(first).take(stop-first), b: name)
+		if cmp==0:
 			let p=t.parent_values+i*12
 			tag.lang=intl_part(src:, at: p, n: 3)
 			tag.script=0
@@ -209,7 +241,10 @@ fn intl_parent(src: Slice[u8], t: IntlTables, name: Slice[u8], edit tag: IntlTag
 			if src[p+3]==1: tag.script=intl_part(src:, at: p+4, n: 4)
 			if src[p+8]==1: tag.region=intl_part(src:, at: p+9, n: 3)
 			return true
-		first=stop
+		if cmp<0:
+			low=i+1
+		else:
+			high=i
 	return false
 
 fn intl_normalize(src: Slice[u8], t: IntlTables, priority: u32, edit tag: IntlTag) -> u64:

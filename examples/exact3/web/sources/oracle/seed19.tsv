@@ -1,0 +1,18 @@
+file	line	class	was	became	result	seconds	source
+append.lsrk	86	1	<	<=	refused	23	if a<0: return err
+carrier.lsrk	11	1	dst.len<WEB_SOURCES_SECRET.len	false	refused	27	if dst.len<WEB_SOURCES_SECRET.len: return -1
+decode.lsrk	165	1	==	!=	refused	20	if strict==0 and structured==1:
+encode.lsrk	39	1	<	<=	refused	25	if n<0: return n
+errors.lsrk	8	1	==	!=	refused	18	if code==-16: return web_sources_put(edit dst:, n: 0, s: b"event attachment needs exactly one \"else if(r.enabled!==before[index]||forced.has(index))\" hook; restore the DOM attachment seam")
+expand.lsrk	4	1	not	(removed)	refused	29	if not web_sources_valid(text) or not web_sources_table(data: names, offsets:): return -2
+facts.lsrk	88	1	or	and	refused	20	if router or pages or not fetched: return false
+flow.lsrk	112	1	marks[i]!=0	false	refused	26	if marks[i]!=0:
+gates.lsrk	22	1	not web_sources_valid(runtime)	true	refused	32	if not web_sources_valid(runtime): return -2
+keyed.lsrk	40	1	not app	false	refused	23	if not app:
+page_flow.lsrk	27	1	true	false	refused	22	if order[i]!=i: return true
+pages.lsrk	61	1	hook.len==45	false	refused	27	if hook.len==45: return -23
+placeholder.lsrk	24	1	data[pc]!=0	false	refused	20	if data[pc]!=0: bits[n]=1
+replies.lsrk	97	1	keyed==1	false	refused	24	if keyed==1: k=web_sources_put(edit dst: tmp, n: k, s: b"row.family??")
+request.lsrk	23	1	count>0	false	refused	25	if count>0: n=web_sources_put(edit dst:, n:, s: b",")
+spent.lsrk	60	1	n<0	true	refused	27	if n<0: return n
+state.lsrk	86	1	!=	==	refused	23	if tags.len!=payload.len or tags.len==0: return -3

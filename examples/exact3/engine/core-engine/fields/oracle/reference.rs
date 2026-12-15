@@ -14,6 +14,14 @@ mod k {
     include!(env!("CE_BINDINGS"));
 }
 include!("adapter/video.rs");
+include!("adapter/sort.rs");
+mod paged {
+    use super::k as fields_k;
+    include!("adapter/wide.rs");
+    pub(super) fn read(bytes: &[u8],plan: &[u8]) -> Result<fields_wide::Index, u32> {
+        fields_wide::Index::read(bytes,plan,64)
+    }
+}
 mod original {
     include!(env!("CE_ORIGINAL"));
     pub fn flags(s: &dyn super::Set, bundled: bool) -> u32 {

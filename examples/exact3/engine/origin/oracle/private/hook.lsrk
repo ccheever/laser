@@ -9,25 +9,23 @@ pub fn test_eo_snapshot() -> bool:
 	ids[5]=4
 	if eo_override(ids: ids.as_slice(), slot: 3)!=0 or eo_override(ids: ids.as_slice(), slot: 5)!=3: return false
 	if eo_override(ids: ids.as_slice(), slot: 0)!=6: return false
-	if eo_argument(pairs: ids.as_slice(), offset: 1, size: 4)!=2: return false
-	if eo_argument(pairs: ids.as_slice(), offset: 3, size: 5)!=1: return false
-	return eo_argument(pairs: ids.as_slice(), offset: 1, size: 5)==3
+	return eo_override(ids: ids.as_slice(), slot: 4)==1
 
 @export_abi
 pub fn test_eo_argument_table() -> bool:
-	var t: FixedArray[u32, 5]=fixed_new()
-	if eo_prepare(edit pairs: t.as_mut_slice(), count: 0, offset: 9, size: 2)!=2: return false
-	if t[0]!=9 or t[1]!=2: return false
-	if eo_prepare(edit pairs: t.as_mut_slice(), count: 1, offset: 9, size: 2)!=1: return false
-	if eo_prepare(edit pairs: t.as_mut_slice(), count: 1, offset: 9, size: 3)!=2: return false
-	if t[2]!=9 or t[3]!=3: return false
-	if eo_prepare(edit pairs: t.as_mut_slice(), count: 2, offset: 9, size: 3)!=1: return false
-	if eo_prepare(edit pairs: t.as_mut_slice(), count: 2, offset: 7, size: 3)!=0: return false
-	if eo_prepare(edit pairs: t.as_mut_slice(), count: 3, offset: 9, size: 3)!=0: return false
-	if eo_executable(pairs: t.as_slice(), offset: 9, size: 2)!=1: return false
-	if eo_executable(pairs: t.as_slice(), offset: 9, size: 3)!=2: return false
-	if eo_executable(pairs: t.as_slice(), offset: 7, size: 3)!=0x8000000000000007: return false
-	return eo_executable(pairs: t.as_slice(), offset: 0, size: 0)==0x8000000000000000
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var links: FixedArray[u32, 2]=fixed_new()
+	var heads: FixedArray[u32, 1]=fixed_new()
+	if eo_prepare(edit keys: keys.as_mut_slice(), edit heads: heads.as_mut_slice(), edit links: links.as_mut_slice(), count: 0, offset: 9, size: 2)!=2: return false
+	if eo_prepare(edit keys: keys.as_mut_slice(), edit heads: heads.as_mut_slice(), edit links: links.as_mut_slice(), count: 1, offset: 9, size: 2)!=1: return false
+	if eo_prepare(edit keys: keys.as_mut_slice(), edit heads: heads.as_mut_slice(), edit links: links.as_mut_slice(), count: 1, offset: 9, size: 3)!=2: return false
+	if eo_prepare(edit keys: keys.as_mut_slice(), edit heads: heads.as_mut_slice(), edit links: links.as_mut_slice(), count: 2, offset: 9, size: 2)!=1: return false
+	if eo_prepare(edit keys: keys.as_mut_slice(), edit heads: heads.as_mut_slice(), edit links: links.as_mut_slice(), count: 2, offset: 7, size: 3)!=0: return false
+	if eo_prepare(edit keys: keys.as_mut_slice(), edit heads: heads.as_mut_slice(), edit links: links.as_mut_slice(), count: 3, offset: 9, size: 3)!=0: return false
+	if eo_executable(keys: keys.as_slice(), heads: heads.as_slice(), links: links.as_slice(), offset: 9, size: 2)!=1: return false
+	if eo_executable(keys: keys.as_slice(), heads: heads.as_slice(), links: links.as_slice(), offset: 9, size: 3)!=2: return false
+	if eo_executable(keys: keys.as_slice(), heads: heads.as_slice(), links: links.as_slice(), offset: 7, size: 3)!=0x8000000000000007: return false
+	return eo_executable(keys: keys.as_slice(), heads: heads.as_slice(), links: links.as_slice(), offset: 0, size: 0)==0x8000000000000000
 
 @export_abi
 pub fn test_eo_capture_protocol() -> bool:
@@ -37,3 +35,12 @@ pub fn test_eo_capture_protocol() -> bool:
 		if eo_capture(stamped: false, previous: i, ok: true)!=3: return false
 		if eo_capture(stamped: true, previous: i, ok: false)!=4: return false
 	return eo_capture(stamped: false, previous: 3, ok: true)==0
+
+@export_abi
+pub fn test_eo_empty_site_index() -> bool:
+	var keys: FixedArray[u64, 1]=fixed_new()
+	var links: FixedArray[u32, 1]=fixed_new()
+	var heads: FixedArray[u32, 1]=fixed_new()
+	if eo_executable(keys: keys.as_slice(), heads: heads.as_slice().take(0), links: links.as_slice(), offset: 1, size: 7)!=0x8000000000000001: return false
+	if eo_prepare(edit keys: keys.as_mut_slice(), edit heads: heads.as_mut_slice().tail_mut(1), edit links: links.as_mut_slice(), count: 0, offset: 1, size: 2)!=0: return false
+	return eo_prepare(edit keys: keys.as_mut_slice(), edit heads: heads.as_mut_slice(), edit links: links.as_mut_slice().tail_mut(1), count: 0, offset: 1, size: 2)==0

@@ -1,5 +1,5 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
@@ -22,6 +22,22 @@
     {
       "command": "$LASER test replay.lsrk --json --pilot-fuel 200000000",
       "status": 0
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
+    },
+    {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
     },
     {
       "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
@@ -145,6 +161,14 @@
     },
     {
       "command": "OMIT=at_binding ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_window ./skip control",
+      "status": 101
+    },
+    {
+      "command": "OMIT=at_fragment ./skip control",
       "status": 101
     },
     {
@@ -299,7 +323,7 @@
   "sources": {
     "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "bridge.lsrk": "c050a665ca16c17beb910b2b959b1f8d79fb4a3a2f7d31cdf729b9c6cfeb3f9a",
-    "build.lsrk": "fd05ffaca939fde994184c6eac797c0ff08081ec77b376acb51f5500d9bff3b1",
+    "build.lsrk": "3577de0921f70074c6d171342d5103c98f4d9bef0def470de09e9d3b2005c84f",
     "carrier.lsrk": "8d7b0595e49a95e4c7282175d6d806b0b8332652e9cf9622108aabf57d9e05a8",
     "links.lsrk": "3e60a0e50853e974e84777a5b630af3261b6f552cf0fefb18466d300ca230bbf",
     "transfer.lsrk": "68c39c6916a4360027b73d2a9903a5401917e2af8f7b6f45fe12b833dda326f1"
@@ -307,14 +331,14 @@
   "base": "006",
   "vectors": 7,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "lean": "166/249 CheckIr sites approved by Lean, 83 residual",
+  "lean": "167/250 CheckIr sites approved by Lean, 83 residual",
   "wasm": {
-    "tests": 32,
-    "lean": "486/578"
+    "tests": 33,
+    "lean": "501/593"
   },
   "laser_test": {
     "ok": true,
-    "passed": 32,
+    "passed": 33,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -324,7 +348,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 2326.275
+    "elapsed_ms": 4221.2
   },
   "generated": "bindings and carrier inputs each 1000000, archive traces 144",
   "timing": {
@@ -335,90 +359,90 @@
     ],
     "pairs": [
       [
-        794667,
-        7049208,
-        778458
+        563375,
+        3873125,
+        596417
       ],
       [
-        521042,
-        6175833,
-        542709
+        555000,
+        3936625,
+        545709
       ],
       [
-        550000,
-        3821375,
-        530208
+        549875,
+        3877375,
+        550292
       ],
       [
-        527208,
-        3819791,
-        521917
+        505291,
+        3958667,
+        541375
       ],
       [
-        511042,
-        3767542,
-        521417
+        537000,
+        3831083,
+        545583
       ],
       [
-        520542,
-        3729542,
-        510375
+        530625,
+        4926125,
+        532375
       ],
       [
-        512417,
-        5123125,
-        395125
+        12514417,
+        3844542,
+        539000
       ],
       [
-        423583,
-        5212000,
-        417209
+        538458,
+        3849625,
+        529500
       ],
       [
-        396000,
-        8323542,
-        402083
+        530958,
+        3831042,
+        532084
       ],
       [
-        391916,
-        6077834,
-        526875
+        523209,
+        3794334,
+        535375
       ],
       [
-        514167,
-        4749250,
-        513959
+        534916,
+        3820083,
+        494833
       ],
       [
-        525084,
-        3757166,
-        538333
+        4643500,
+        16930291,
+        537291
       ],
       [
-        516209,
-        3754083,
-        531209
+        529750,
+        3869250,
+        533417
       ],
       [
-        399666,
-        3757125,
-        399917
+        532541,
+        3831833,
+        536000
       ],
       [
-        439000,
-        4768125,
-        439416
+        528417,
+        3834625,
+        526583
       ]
     ],
-    "median_ratio": 9.236784935633754,
+    "median_ratio": 7.149350552875061,
     "range": [
-      6.947954545454546,
-      21.019045454545456
+      0.30720903738464206,
+      9.283627797408716
     ]
   },
   "bounded_abi": {
     "limit": 65536,
-    "guards": 41,
+    "guards": 43,
     "comparisons": 22
   },
   "skips_refused": [
@@ -426,6 +450,8 @@
     "at_transfer",
     "at_verdict",
     "at_binding",
+    "at_window",
+    "at_fragment",
     "at_span",
     "at_base",
     "at_piece",
@@ -451,17 +477,17 @@
   "test_processes": [
     {
       "binary": "exact_apple_transport-df277b6c734b8523",
-      "peak_rss_bytes": 6455296,
+      "peak_rss_bytes": 6438912,
       "ignored": 0
     },
     {
       "binary": "exact_apple_inputs-d308683daa5860ae",
-      "peak_rss_bytes": 25919488,
+      "peak_rss_bytes": 26132480,
       "ignored": 1
     },
     {
       "binary": "input_tests",
-      "peak_rss_bytes": 25837568,
+      "peak_rss_bytes": 26230784,
       "ignored": 1
     }
   ],
@@ -604,41 +630,41 @@
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "49b9b7f355fe2ee08c3b186e32294175fcab7046d5f118cd4b1ecd16471c72c2"
+      "sha256": "1256a9d60919502f3fa27e894f9622fe2778771a389ab9e2abd7b0f20e7f2455"
     },
     "build.lsrk": {
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "4fbb4e726741f1d4e7024ab4d2e47e793dbf88b7ba4bdcf955e493468841e3e6"
+      "sha256": "b0b566efb7af7501ae929e6b80a6c4769987bcae6f930fe9b7a6f76ae34119fa"
     },
     "carrier.lsrk": {
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "1dd36eb127f1de7da4a31a5bc4dd2401239bdf02059f60ba21df7510f74131e4"
+      "sha256": "b823f48630a3fe078894c3410d41da1eb4c1f50ef2856e358391bd4036209957"
     },
     "links.lsrk": {
       "seeded": 9,
       "refused": 9,
       "survived": 0,
-      "sha256": "0cfd0af7e6673cb11ff18345521950b4e56706fddecc1480964ef08763dbd6f9"
+      "sha256": "a0572e9c56d7fa58951ca7cc487d4bb32b31f42fd2f6961a884096f68efb3ebe"
     },
     "transfer.lsrk": {
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "4b322007d35e11d344cf5369b1fcbe7af8a300bdfb6d73bac1a7406187a48682"
+      "sha256": "a14f7d713b356f020bfa5097df9b8ae3e2612160a3adf4f5dc6fd42bcc1c527c"
     }
   },
-  "seeded_faults": 10,
+  "seeded_faults": 12,
   "lines": {
     "bridge.lsrk": 52,
-    "build.lsrk": 149,
+    "build.lsrk": 163,
     "carrier.lsrk": 93,
     "check.sh": 6,
     "links.lsrk": 6,
-    "oracle/adapter/build.rs": 165,
+    "oracle/adapter/build.rs": 172,
     "oracle/adapter/deliver.rs": 18,
     "oracle/adapter/overlay.py": 108,
     "oracle/adapter/poll.rs": 19,
@@ -648,7 +674,7 @@
     "oracle/integration.py": 58,
     "oracle/live.rs": 114,
     "oracle/probe.rs": 188,
-    "oracle/tests.lsrk": 405,
+    "oracle/tests.lsrk": 421,
     "oracle/wasm.js": 14,
     "transfer.lsrk": 57,
     "vendor/base/text.lsrk": 229

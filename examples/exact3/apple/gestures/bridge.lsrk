@@ -151,3 +151,34 @@ pub fn apple_gesture_height(nodes: Slice[u64], node: u64) -> bool:
 @export_abi
 pub fn apple_gesture_same_target(present: bool, x,y,tx,ty: f64) -> bool:
 	return present and x==tx and y==ty
+
+// A motion result cannot remove a node or publish events until its
+// request identity and status agree. A stale completion leaves the
+// ticket outstanding. On refusal the host forwards the original error.
+@export_abi
+pub fn apple_gesture_motion_reply(edit q: Slice[u64], op: u32, session,generation,ticket: u64, ok: bool) -> i32:
+	var status: i32=0
+	if not ok: status= -2
+	let done=apple_gesture_complete(edit q:, op:, session:, generation:, ticket:, status:)
+	if done!=0: return done
+	return as_i32(apple_gesture_dispatch(op:, success: true))
+
+// Frame sampling attempts both actions even when the clock refuses.
+@export_abi
+pub fn apple_gesture_frame_next(previous: u32) -> u32:
+	if previous==0: return 306
+	if previous==306: return 307
+	return 0
+
+// A nonempty result is needed before looking up the primary gesture.
+// Program zero is a valid slot, so empty must use a separate sentinel.
+@export_abi
+pub fn apple_gesture_registration(ids: Slice[u32]) -> i64:
+	if ids.len==0: return -1
+	return as_i64(apple_gesture_primary_gesture_id(ids))
+
+// Equality in the motion API includes both percentage components and
+// the colour-space bit, even when the style entry supplied only x/y.
+@export_abi
+pub fn apple_gesture_target_equal(present: bool, x,y,z,w: f64, lab: bool, tx,ty,tz,tw: f64, target_lab: bool) -> bool:
+	return apple_gesture_same_target(present:, x:, y:, tx:, ty:) and z==tz and w==tw and lab==target_lab

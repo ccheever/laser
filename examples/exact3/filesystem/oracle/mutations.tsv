@@ -24,3 +24,7 @@ token	150	code: 10025	code: 10026
 immutable	148	present=fs_cmp(b:, x: old, y: body)==0	present=fs_cmp(b:, x: old, y: body)!=0
 missing-head	160	io.err=10024	io.err=10023
 fatal	173	if not reads and (io.err==10048	if not reads and (io.err==10049
+mkdir-eexist	mkdir_race	if io.err==17: io.err=0	if io.err==18: io.err=0
+eintr-retry	interrupted	if io.err==4:	if io.err==5:
+size-sign	signed_size	if log[at+3]>9223372036854775807	if false
+join-wrap	join_overflow	as_u64(x)+as_u64(y)+as_u64(sep.len)>4294967290	x+y+sep.len>4294967290

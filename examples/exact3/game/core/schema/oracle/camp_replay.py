@@ -49,12 +49,19 @@ def generate(trace):
             f'\tif (bank[s{i}*12]==1)!={original}: return false']
         for row,data in pairs([700,0,1,698,699],samples):
             code.append(f'\tif not gc_schema_camp_same(bank: bank.as_slice(), slot: s{i}, row: {row}, want: {literal(data)}): return false')
+            if i == 0 and row == 700:
+                for pos in (0, -1):
+                    changed = bytearray.fromhex(data)
+                    changed[pos] ^= 1
+                    code.append(f'\tif gc_schema_camp_same(bank: bank.as_slice(), slot: s{i}, row: {row}, want: {literal(changed.hex())}): return false')
     return '\n'.join(code+['\treturn true',''])
 
 
 
 def mutations(laser, replay):
     changes = [
+        ('bytes[i]!=want[i]', 'false'),
+        ('src: b"pack "', 'src: b"pack!"'),
         ('row%2==0', 'row%2!=0'),
         ('bank[b+1]=bank[b+3]', 'bank[b+1]=0'),
         ('bank[b]=lifetime', 'bank[b]=1'),

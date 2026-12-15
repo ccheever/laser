@@ -1,6 +1,15 @@
 """Resolve only the reachable top-level definitions of vendored private modules."""
 from pathlib import Path as P
 import re
+def private_name(name):
+    if name.startswith(('Num','Motion')):
+        return 'WebStyles'+name
+    if name.startswith(('MOTION_','KS_')):
+        return 'WEB_STYLES_'+name
+    if name.startswith(('num_','motion_','ks_')):
+        return 'web_styles_'+name
+    return name
+
 def closure(roots,check=True):
     items={}
     for f in sorted(P('vendor').rglob('*.lsrk')):
@@ -14,10 +23,9 @@ def closure(roots,check=True):
         if not more-names:break
         names |= more
     body='\n'.join(s for n,s in items.items() if n in names)
-    # Modes and edits also join private number implementations. Qualify
-    # only declared symbols. The vendored source stays byte-identical.
-    aliases={k:('WebStyles'+k if k.startswith('Num') else 'web_styles_'+k)
-             for k in names if k.startswith(('Num','num_'))}
+    # Upstream motion calls the private number routines. Qualify the
+    # whole closure so the web join cannot select another copy by name.
+    aliases={k:private_name(k) for k in names}
     return re.sub(r'\b\w+\b',lambda m:aliases.get(m[0],m[0]),body)
 
 def support(write=False):

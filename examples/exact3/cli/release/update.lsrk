@@ -1,0 +1,120 @@
+// check, releases, all-pages, explicit root, nonempty environment
+// root, nonempty origin. Invalid flag pairings precede every effect.
+fn xcli_release_step(info: Slice[u32]) -> u32:
+	if info[1]==0:
+		if info[2]!=0: return 1
+		if info[3]!=0: return 2
+	else if info[0]==0: return 3
+	if info[5]==0: return 4
+	if info[1]==0:
+		if info[0]!=0: return 5
+		return 6
+	var anchor: u32=7
+	if info[3]!=0: anchor=9
+	else if info[4]!=0: anchor=8
+	if info[2]!=0: anchor+=3
+	return anchor
+
+fn xcli_u_fix(title,extra: Slice[u8], releases: bool,edit d: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	xcli_p_s(edit d:,edit p:,s: title)
+	var n: u32=3
+	if releases: n+=1
+	if extra.len!=0: n+=1
+	xcli_p_u(edit d:,edit p:,x: n)
+	xcli_p_s(edit d:,edit p:,s: b"exact")
+	xcli_p_s(edit d:,edit p:,s: b"update")
+	xcli_p_s(edit d:,edit p:,s: b"--check")
+	if releases: xcli_p_s(edit d:,edit p:,s: b"--releases")
+	if extra.len!=0: xcli_p_s(edit d:,edit p:,s: extra)
+
+fn xcli_u_flags(step: u32,edit d: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	if step==3:
+		xcli_p_s(edit d:,edit p:,s: b"cli.missing-argument")
+		xcli_p_s(edit d:,edit p:,s: b"--releases is read-only and requires --check")
+		xcli_p_s(edit d:,edit p:,s: b"No catalog was read and app.json was not changed.")
+		xcli_u_fix(title: b"List verified releases read-only",extra: b"--json",releases: true,edit d:,edit p:)
+	else:
+		xcli_p_s(edit d:,edit p:,s: b"cli.unexpected-argument")
+		if step==1: xcli_p_s(edit d:,edit p:,s: b"--all-pages requires --releases")
+		else: xcli_p_s(edit d:,edit p:,s: b"--trust-root requires --releases")
+		xcli_p_s(edit d:,edit p:,s: b"No catalog or pin was checked.")
+		if step==1:
+			xcli_u_fix(title: b"Pass --check --releases --all-pages",extra: b"--all-pages",releases: true,edit d:,edit p:)
+		else:
+			xcli_u_fix(title: b"Pass --check --releases --trust-root <path>",extra: b"",releases: true,edit d:,edit p:)
+	xcli_p_u(edit d:,edit p:,x: 0)
+
+// Walk the six-field immutable diagnostic table in place. No table
+// is materialized and only the selected id crosses the boundary.
+fn xcli_u_known(code: Slice[u8]) -> bool:
+	facets fuel
+	var r=dg_reader()
+	let budget=dg_part(s: DG_ROWS,edit r:)
+	while r.i<DG_ROWS.len and not r.bad:
+		let name=dg_part(s: DG_ROWS,edit r:)
+		if dg_eq(b: DG_ROWS,a: name,v: code): return true
+		for i in 0..<5:
+			let field=dg_part(s: DG_ROWS,edit r:)
+	return false
+
+fn xcli_u_error(code,reason,remedy: Slice[u8], has: bool,edit d: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	let known=xcli_u_known(code:)
+	if known: xcli_p_s(edit d:,edit p:,s: code)
+	else: xcli_p_s(edit d:,edit p:,s: b"cli.internal")
+	let msg=p
+	p+=4
+	if not known:
+		xcli_p_b(edit d:,edit p:,s: code)
+		xcli_p_b(edit d:,edit p:,s: b": ")
+	xcli_p_b(edit d:,edit p:,s: reason)
+	if has or not known:
+		xcli_p_b(edit d:,edit p:,s: b"; ")
+		if has: xcli_p_b(edit d:,edit p:,s: remedy)
+		else:
+			var w=tc_Writer(n: as_u64(p),escape: false)
+			var empty: FixedArray[u32,1]=fixed_new()
+			let wrote=tc_remedy(edit d:,edit w:,s: empty.as_slice(),why: 0,other: 0)
+			p=as_u32(w.n)
+	xcli_p_close(edit d:,p:,start: msg)
+	if base_compare(a: code,b: b"toolchain.durability-uncertain")==0:
+		xcli_p_s(edit d:,edit p:,s: b"The new pin is visible. Its survival across a restart is uncertain.")
+	else if base_compare(a: code,b: b"toolchain.app-cleanup-pending")==0:
+		xcli_p_s(edit d:,edit p:,s: b"Nothing: app.json holds the pin named above, durably; the next update removes the displaced copy and the exchange record.")
+	else if base_compare(a: code,b: b"toolchain.app-saved")==0:
+		xcli_p_s(edit d:,edit p:,s: b"Nothing was discarded: app.json and the saved file named above are both kept, and app.json may hold the new pin.")
+	else: xcli_p_s(edit d:,edit p:,s: b"The toolchain pin is unchanged.")
+	xcli_u_fix(title: b"Check the origin after repairing the reported input",extra: b"",releases: false,edit d:,edit p:)
+	if known: xcli_p_u(edit d:,edit p:,x: 0)
+	else:
+		xcli_p_u(edit d:,edit p:,x: 1)
+		xcli_p_s(edit d:,edit p:,s: code)
+
+// Completion 0 starts the request. Completion 1 loans a successful
+// provider result and 2 a refusal. A retry never repeats the provider.
+@export_abi
+pub fn xcli_update(info: Slice[u32],code,reason,remedy: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if info.len<9 or info[6]>2: return -2
+	let step=xcli_release_step(info:)
+	var p: u32=0
+	if step<5 or info[6]==2:
+		xcli_p_u(edit d:,edit p:,x: 0)
+		if step<4: xcli_u_flags(step:,edit d:,edit p:)
+		else if step==4:
+			xcli_u_error(code: b"toolchain.offline",reason: b"set EXACT_TOOLCHAIN_ORIGIN to an HTTPS URL, or run exact-bootstrap APP DIRECTORY CACHE --airgapped-origin -- update [--check]",remedy: b"",has: false,edit d:,edit p:)
+		else: xcli_u_error(code:,reason:,remedy:,has: info[8]!=0,edit d:,edit p:)
+	else if info[6]==0: xcli_p_u(edit d:,edit p:,x: step)
+	else if step==5 and info[7]!=0:
+		xcli_p_u(edit d:,edit p:,x: 14)
+		xcli_p_s(edit d:,edit p:,s: b"toolchain.head-old")
+		xcli_p_s(edit d:,edit p:,s: b"Confirm the current head with the release operator.")
+		xcli_p_s(edit d:,edit p:,s: b"The toolchain pin is unchanged.")
+		xcli_u_fix(title: b"Recheck after confirming the current head",extra: b"",releases: false,edit d:,edit p:)
+		xcli_p_u(edit d:,edit p:,x: 0)
+		xcli_p_s(edit d:,edit p:,s: b"LLP 1172.025.001")
+	else: xcli_p_u(edit d:,edit p:,x: 13)
+	if p>d.len: return -1
+	return as_i64(p)

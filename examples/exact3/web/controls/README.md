@@ -46,10 +46,15 @@ LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE, LASER_CACHE_DIR
 and CARGO_TARGET_DIR from the port environment. The K build needs no
 Rust source. The differential and integration harnesses need the pin.
 
-The full check samples up to 40 edits in each of the 16 implementation
-files with kmutate seed 1172. The shorter differential run samples up
-to six. Both use a copied K source tree and the committed vectors in
-wasm. Each unchanged copy must pass. The check also seeds eight specific
+The 16 implementation files each have a kmutate sample with seed 1172
+and a limit of 40. Under compiler update 6 the check retains results
+for unchanged files from oracle/sweep.json, including the original
+compiler pin. It checks the hashes of the K files, shared declarations,
+vectors, wasm harness and mutation trial first. A changed implementation
+gets a new sample. Changes to common inputs invalidate all samples.
+Use `CONTROL_RESWEEP=1 ./check.sh` to audit all files independently.
+A forced differential run uses up to six edits per file. Each unchanged
+control copy must pass in wasm. Every check also seeds eight specific
 semantic edits and replays the previously accepted token replacements
 in oracle/regress.tsv. If the same operator occurs twice on a line the
 replay tries both locations. It requires an assertion failure. A build
@@ -163,7 +168,7 @@ are recorded separately. The group remains experimental.
 
 The 1,740 production K lines exclude vendor files. Under oracle, adapter/
 contains 864 Rust and 70 Python lines. The harvesting and adapter paths
-share 288 Rust lines in plan.rs and inputs.rs. The remaining 2,938 top-level
+share 288 Rust lines in plan.rs and inputs.rs. The remaining 2,996 top-level
 Rust, Python, JavaScript, shell and private K test lines are harness code. No
 generated binding, test double, vector, dependency or harness contributes
 to the six source-file counts.
@@ -172,7 +177,10 @@ To repeat the combined build separately, set TMPDIR to a fresh scratch
 directory and run `python3 -B oracle/joined.py` from here. The default
 checks embed, events and controls. Four lowered event rows also exercise
 eight listener outcomes across ordinary and text fields. Append `all`
-for every currently landed web group. The latter currently stops on a
-duplicate NumWidth declaration. The dependent suite writes two
+for every landed web group or `available` for the roster that excludes
+the lead's held groups. Both broader attempts currently stop on conflicting
+motion declarations. To reproduce the separate 38-group diagnostic at
+7ed7c602a use `python3 -B oracle/joined.py available --without-css`.
+See NOTES.md for the CSS dependency and both failed larger runs. The dependent suite writes two
 JSON reports to target/ under the checkout. The runner prepares that
 directory in each disposable copy.

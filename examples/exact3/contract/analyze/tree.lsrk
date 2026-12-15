@@ -62,6 +62,12 @@ fn ca_byte(edit d: Slice[u8], p: u32, v: u8) -> u32:
 	d[p]=v
 	return p+1
 
+// Framed text reserves zero for field boundaries. 0xfe cannot occur
+// in valid UTF-8. Binary words and length-delimited Display stay raw.
+fn ca_encoded(ch: u8) -> u8:
+	if ch==0: return 254
+	return ch
+
 fn ca_text(edit d: Slice[u8], p: u32, s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if p>d.len or s.len>d.len-p: return CA_FULL

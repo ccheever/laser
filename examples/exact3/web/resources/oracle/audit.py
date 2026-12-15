@@ -1,5 +1,5 @@
 """Sample one deterministic independent kmutate fault per source, serially."""
-import os, subprocess, sys
+import os, subprocess, sys, json
 from pathlib import Path as P
 
 out=P('oracle/mutations')
@@ -13,4 +13,9 @@ for path in sorted(map(P,sys.argv[1:]) if sys.argv[1:] else P('.').glob('*.lsrk'
           '--out',str((out/(path.stem+'.tsv')).resolve()),'--run',command]
     task=subprocess.run(args,env=env)
     if task.returncode: failures.append(path.name)
+    else:
+        pins=out/'pins.json'
+        data=json.loads(pins.read_text()) if pins.exists() else {}
+        data[path.stem]=os.environ['K_PIN']
+        pins.write_text(json.dumps(data,sort_keys=True,indent=2)+'\n')
 if failures: raise SystemExit('inspect '+str(failures))

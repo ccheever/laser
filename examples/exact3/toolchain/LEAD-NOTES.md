@@ -2,10 +2,11 @@
 
 The shared file still has its original names, layouts and digest. Each
 group may import any of the 26 public declarations from the same
-types.lsrk. On 9d7587d8, contract-free read-only record arguments and
-returns worked in two modules, on all three test arms and Wasm. Keep
-mutable record calls local. The stable host ABI stays scalar and slice
-based. See PLAN.md for the joining contract.
+types.lsrk. On 335a4d45 the shared probe now checks
+mutable calls and read-only round trips for every field, plus the
+native copies and both empty-slice refusals for every row type. Keep host calls on scalar and slice
+loans. All 26 declarations remain in the original shared module.
+See PLAN.md for the joining contract.
 
 The lead owns payload and claimed storage in 4461f4920 after checking
 the coordinated tree. Other lanes keep their published paths and own
@@ -163,3 +164,55 @@ barrier through xtc_origin_scan. Modes 0 through 2 also handle
 root history and metadata probes. The original interruption matrix
 recorded 5,322 scan calls. After an interrupted cleanup, discard all
 work state and inspect the visible directory on retry.
+
+### Client
+
+The 18:09 and 18:27 UTC merges found no shared type requests or
+new group handoffs. The lead claimed client at ab637f8f0. Call
+xtc_trust_bridge_decode and xtc_trust_bridge_encode for the saved
+floors. xtc_trust_bridge_head checks all pinned fields. The case
+audit lists the exact calls in the eight original confined path
+and HTTP tests. The client still relies on Rust for the enclosing
+update and enrollment sequence.
+
+### Catalog
+
+Catalog was claimed at 35984e489. Publish can use xtc_catalog_step
+for withdrawals and xtc_catalog_validity for expiry checks. Both
+take borrowed inputs. The catalog group supplies read-only anchor
+selection and summaries. Rust still drives page construction,
+verification and installation.
+
+### Rotation and publish
+
+Rotation is complete as a test-only group. Each of the seven cases
+exercises both the marker and scan operations. This leaves the origin
+production ledger at partial. The lead claimed publish at b8c4aee66
+after checking the shared branch for a directory. All rows now have
+an owner. No group requested a shared declaration change.
+
+### Publisher integration
+
+All six publisher test cases reached the K command, qualification,
+ledger, bridge or signer operations in isolation. The ordinary Unix
+suite never opens a populated signing ledger, creates a publication
+stage through the publisher or calls binary main. Keep those missing
+calls in the aggregate audit. Windows startup remains a simulated path.
+
+### Archive retention
+
+The previously unreached hourly test now reaches both retention
+operations through the original Python suite. Keep the pack.py adapter
+inside the scratch tree. The shipping file and both test files stay
+unchanged. The integration harness verifies their test hashes and
+requires the two operation counts in the hourly case.
+
+### Recovery and catalog calls
+
+The signer and timestamp checks consume authenticated checkpoint
+metadata. Use the combined operation for repair to retain the targets
+merge if the timestamp conflicts. The install adapter invokes the K
+recovery writer before dropping stages. Catalog rows request bytes and
+then a parse from the caller. The publisher supplies command results
+to the per-host qualification check. No shared layout changed.
+There were no new group requests through b6a8643bd.

@@ -3,7 +3,7 @@ import os,re,shutil,subprocess,runpy
 from pathlib import Path
 from integrate import overlay,baseline,outcomes
 
-GROUPS=("algebra","events","routes","collections","data","checks","calls","patterns")
+GROUPS=("algebra","events","routes","collections","data","checks","calls","patterns","components","facts")
 
 def extern(library):
     return [item for owner in ("ct",*GROUPS)
@@ -52,7 +52,8 @@ def compare(ctx,tree,info):
         target=work/name
         shutil.copytree(src,target)
         shutil.copy(ctx.root/"oracle/exercise.rs",target)
-        with (target/"lib.rs").open("a") as f:f.write("\nmod exercise;\nfn main(){exercise::run()}\n")
+        shutil.copy(ctx.root/"oracle/refinement_inputs.rs",target)
+        with (target/"lib.rs").open("a") as f:f.write("\nmod exercise;\nfn main(){if let Some(path)=std::env::args_os().nth(1){exercise::refinement_examples(path.as_ref())}else{exercise::run()}}\n")
         # Observe the lazy index as well as the result. A linear scan gives
         # the same answers if preparation is suppressed.
         ready="self.index.get().is_some()" if name=="stock" else "self.words.lock().unwrap()[4]!=0"
@@ -66,6 +67,14 @@ def compare(ctx,tree,info):
     if stock!=candidate:
         import difflib
         raise AssertionError(list(difflib.unified_diff(stock.splitlines(),candidate.splitlines()))[:10])
+    examples=ctx.rust/"contract/cli/tests/vnext/llp1223_002.rs"
+    reference=ctx.run("./stock.bin",examples)
+    observed=ctx.run("./candidate.bin",examples)
+    assert observed==reference,(reference,observed)
+    info["refinement_programs"]={"sha256":ctx.sha(examples),
+        "ok":sum(x.startswith("ok ") for x in observed.splitlines()),
+        "refused":sum(x.startswith("refused ") for x in observed.splitlines())}
+    print("Refinement API",info["refinement_programs"])
     info["calls"]=[]
     missed=[]
     for name in sorted(names):

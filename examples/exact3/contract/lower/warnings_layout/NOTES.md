@@ -16,6 +16,14 @@ references expire with the original checked generation. A destination
 that receives `CL_NONE` must discard its partial bytes. Repeating the
 call is safe. `CL_NONE-1` means invalid input. This group does not suspend.
 
+Drag diagnostics use the same export twice. Pass direct and inherited
+attribute names to operation 16 and lend the returned order to grouping
+and box lowering. Preserve both the raw and available boxed sequences
+for operation 12. Each row carries the shorthand, state and tag service
+results. K selects the effective sequence and slots. Keep both calls
+on the same generation. The old flat list of selected properties can
+no longer supply this input.
+
 The producer still needs to supply syntax, checked scope and arm data,
 text-style lookup, action expression roots, tag and handler metadata,
 class, box, grouped and shorthand results and independent kernel style

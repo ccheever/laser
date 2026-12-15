@@ -1,0 +1,8 @@
+// Append to the staged split unit. An envelope check alone accepts the
+// broken declaration. Oxc must reject the reconstructed module.
+pub fn test_web_split_needs_parser() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let got=web_split_arm_source(library: b"function regionLibrary($c){const x=;}", edit dst: dst.as_mut_slice())
+	let text=b"export default function($c){const x=;}"
+	return got==as_i64(text.len) and dst.as_slice().eq_at(0,text)
