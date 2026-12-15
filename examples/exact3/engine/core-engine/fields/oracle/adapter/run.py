@@ -43,6 +43,8 @@ fn main() {
 #[cfg(any(test, exact_native))]
 '''+Path('oracle/adapter/video.rs').read_text()+code[b:]
     (package/'src/carried.rs').write_text(code)
+    sites=(source/'sites.rs').read_text()
+    (package/'src/sites.rs').write_text(Path('oracle/adapter/sites.rs').read_text()+'\n'+sites[sites.index('#[cfg(test)]'):])
     return root
 
 

@@ -18,3 +18,20 @@ The K video replay ran with the initial offline build's cached dependency
 paths while Cargo compiled stock integration tests. Clean verification
 rediscovers the artifacts via Cargo JSON. Multiple versions of serde in
 the same build require retaining all search paths including proc macros.
+
+## XST development sites
+
+The reader borrows one immutable byte buffer and owns two offset lists.
+The K index uses at most two u32 words per entry plus two counts.
+Paths share the backing bytes. Duplicate detection scans earlier entries,
+so construction is quadratic in the worst case. The Rust tree scales
+better. The adapter retains the full bundle and copies out source strings
+for the Rust interface. No native pointer is stored in the index.
+An unsuccessful fresh index is discarded. A lookup refused for space
+does not change the file list. The same offsets, error bytes and lookup
+order were checked in all three arms and Wasm. The initial refusal test
+picked a single-path input so it failed to exercise exhaustion. Selecting
+the multi-path trace fixed it. SHA-256 and UTF-8 use unchanged base 004
+digest and text. Only indentation is normalized for the scratch join.
+The shared record import facility cannot remove that join for Wasm.
+No independent timing comparison for this section.

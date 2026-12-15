@@ -1,5 +1,6 @@
 """Rebuild the Rust reference, compare committed vectors, verify and replay K."""
 from pathlib import Path
+import join, site_tests
 import csv, hashlib, json, os, platform, re, subprocess, sys
 
 scratch = Path(os.environ['TMPDIR'])
@@ -46,7 +47,10 @@ def compile_reference():
     cases = scratch/'cases.rs'
     cases.write_text((src/'carried/video_tests.rs').read_text().removeprefix('#[test]\n'))
     os.environ.update(CE_ORIGINAL=str(original), CE_CASES=str(cases), CE_BINDINGS=str(abi/'fields.rs'))
-    deps = ['exact_core_engine','exact_core','exact_core_plan']
+    sites = scratch/'sites.rs'
+    sites.write_text((src/'sites.rs').read_text().replace('//!','//'))
+    os.environ['CE_SITES']=str(sites)
+    deps = ['exact_core_engine','exact_core','exact_core_plan','exact_engine_api']
     run('rustc', '-O', '--edition=2021', '-Awarnings', 'oracle/reference.rs',
         '-L', abi, '-lstatic=fields',
         *[a for d in sorted(search) for a in ('-L',d)],
@@ -108,7 +112,7 @@ def replay(name, code, tests, count, faults, quick=False):
 def main(mode):
     video = read('video')
     if mode=='build':
-        build(read('../types')+video)
+        build(join.join(join.base+'digest',join.base+'text','../types','video','sites'))
         return
     vectors = Path('oracle/vectors.tsv')
     if mode!='quick':
@@ -123,7 +127,7 @@ def main(mode):
             digest.update(data)
         evidence['source_sha256'] = digest.hexdigest()
         assert digest.hexdigest()=='f8708af15f801729cc8c2d9367a8c78c2a60a9257f005c2c369670cd637474c3'
-        build(read('../types')+video)
+        build(join.join(join.base+'digest',join.base+'text','../types','video','sites'))
         compile_reference()
         if mode=='bench':
             print(run(scratch/'reference','bench'),end='')
@@ -132,6 +136,14 @@ def main(mode):
         (scratch/'vectors.tsv').write_text(actual)
         assert actual==vectors.read_text(), 'stale vectors'
     rows = list(csv.reader(vectors.open(), delimiter='\t'))
+    site_rows=[r for r in rows if r[0] in ('site','sha')]
+    if mode!='quick' or sys.argv[-1]=='sites':
+        replay('sites',join.sites,site_tests.generate(site_rows),len(site_rows),
+               [('s[0]>8','s[0]>7'),('end-pos!=33','end-pos!=32'),
+                ('if s[i]==92','if s[i]==93'),('file=j','file=used'),
+                ('return 3\n\tlet end=data.len','return 2\n\tlet end=data.len')],mode=='quick')
+    if mode=='quick' and sys.argv[-1]=='sites': return
+    rows = [r for r in rows if r[0]=='video']
     replay('video',video,video_tests(rows),len(rows),
            [('paused==2','paused==1'),(')!=8',')==8'),('==32','!=32'),('==128','!=128'),
             ('==512','!=512'),('if bundled','if not bundled'),('==2048','!=2048')],mode=='quick')

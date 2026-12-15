@@ -9,6 +9,14 @@
     "laser build $TMPDIR/fields.lsrk --lean --target=wasm32 --release -o $TMPDIR/fields.wasm",
     "rustc -O oracle/reference.rs (see compile_reference)",
     "$TMPDIR/reference",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser build $TMPDIR/sites_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/sites_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/sites_tests.wasm",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
     "laser test $TMPDIR/video_tests.lsrk",
     "laser build $TMPDIR/video_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/video_tests.wasm",
     "node oracle/wasm.js $TMPDIR/video_tests.wasm",
@@ -23,15 +31,42 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 0,
-        "residual": 0
+        "approved": 250,
+        "residual": 75
       },
       "wasm32": {
-        "approved": 0,
-        "residual": 0
+        "approved": 250,
+        "residual": 75
       }
     },
     "2": {
+      "sites": {
+        "tests": 57,
+        "wasm_tests": 57,
+        "vectors": 56,
+        "refused": [
+          [
+            "s[0]>8",
+            "s[0]>7"
+          ],
+          [
+            "end-pos!=33",
+            "end-pos!=32"
+          ],
+          [
+            "if s[i]==92",
+            "if s[i]==93"
+          ],
+          [
+            "file=j",
+            "file=used"
+          ],
+          [
+            "return 3\n\tlet end=data.len",
+            "return 2\n\tlet end=data.len"
+          ]
+        ]
+      },
       "video": {
         "tests": 11,
         "wasm_tests": 11,

@@ -1,4 +1,5 @@
 extern crate exact_core_engine;
+include!("sites.rs");
 use exact_core::scene_delta::columns::{link, Set, Value};
 use exact_core_plan::vocab::PropId;
 use std::{hint::black_box, time::Instant};
@@ -22,7 +23,7 @@ mod test_inputs {
 
 fn main() {
     let bench = std::env::args().nth(1).is_some();
-    if !bench { test_inputs::run(); }
+    if !bench { test_inputs::run(); sites(); }
     let ids = [PropId::Paused, PropId::Autoplay, PropId::Loop, PropId::Muted,
                PropId::Playsinline, PropId::Controls];
     let mut inputs = Vec::new();
