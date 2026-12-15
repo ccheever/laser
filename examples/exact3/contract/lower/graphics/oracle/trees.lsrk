@@ -1,0 +1,37 @@
+fn cl_graphics_load(raw: Slice[u8], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=raw.len/4
+  for i in 0..<n:
+    dst[i]=raw.read_u32_le(i*4)
+  return n
+
+fn cl_graphics_tree_case(text, rows, tags, answers, calls, expected: Slice[u8], hoist, success, plain: bool) -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32,768]=fixed_new()
+  var b: FixedArray[u32,128]=fixed_new()
+  var replies: FixedArray[u32,128]=fixed_new()
+  var stack: FixedArray[u32,256]=fixed_new()
+  var folded: FixedArray[u32,257]=fixed_new()
+  var dst: FixedArray[u32,644]=fixed_new()
+  let n=cl_graphics_load(raw: rows,edit dst: a.as_mut_slice())
+  let m=cl_graphics_load(raw: tags,edit dst: b.as_mut_slice())
+  let nodes=a.as_slice().take(n)
+  let owners=b.as_slice().take(m)
+  if cl_svg_plain(text:,nodes:,owners:)!=plain: return false
+  let total=calls.len/4
+  for i in 0..<total+1:
+    var code: u32=0
+    if hoist:
+      code=cl_svg_hoist(text:,nodes:,owners:,replies: replies.as_slice(),edit stack: stack.as_mut_slice(),edit folded: folded.as_mut_slice(),edit dst: dst.as_mut_slice())
+    else:
+      code=cl_svg_constant_children(text:,nodes:,owners:,replies: replies.as_slice(),edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())
+    if i<total:
+      let key=calls.read_u32_le(i*4)
+      if code!=3 or dst[0]!=key: return false
+      replies[key]=answers.read_u32_le(key*4)
+    else:
+      if not success: return code==0
+      if code!=1 or dst[0]!=expected.len/4: return false
+      for j in 0..<dst[0]:
+        if dst[j+1]!=expected.read_u32_le(j*4): return false
+  return true
