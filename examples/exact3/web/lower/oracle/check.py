@@ -96,11 +96,14 @@ def replay(source):
 
 
 try:
-    if mode not in ('k','check','seeds','bench','harvest','finite'):
+    if mode not in ('k','check','seeds','bench','harvest','finite','probe'):
         raise RuntimeError('Unknown check mode '+mode)
     source=build()
     stage=evidence['rung2']=dict(commands=[])
     if mode not in ('k','seeds','finite'): roster()
+    if mode in ('check','probe'):
+        from probe import probe
+        evidence['adapter_probe']=probe(work,rust)
     if mode in ('harvest','finite'):
         from fixture import fixture
         evidence['finite']=fixture(work,rust,work,clean,mode=='harvest')
@@ -109,7 +112,7 @@ try:
         verify(work,rust,stage,run,mode)
         from stress import native
         native(work,rust,stage,run)
-    if mode not in ('bench','finite'): replay(source)
+    if mode not in ('bench','finite','probe'): replay(source)
     if mode=="check": Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if mode=='check':
         from combined import combined

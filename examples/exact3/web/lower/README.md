@@ -43,7 +43,8 @@ group. No local Rust checkout is needed for the K-only paths.
 | `./check.sh k` | Lean builds and test replay with committed vectors |
 | `./check.sh joined` | Lead join, native and Wasm Lean builds and Wasm runtime checks |
 | `./check.sh seeds` | K replay and hand-selected faults |
-| `./check.sh mutations` | Sample each production source with kmutate |
+| `./check.sh probe` | Check call, helper and file adapters against Rust and disable each binding in turn |
+| `./check.sh mutations` | Check all sampled reports, resampling any changed inputs with kmutate |
 | `./check.sh stock` | Unmodified routes control |
 | `./check.sh finite` | Compare complete Rust and K-adapted finite-values HTML and verify the mapped input vectors |
 | `./check.sh stock web` | Selected publication digest, size and parser controls |
@@ -149,7 +150,7 @@ indentation while leaving the upstream sources unchanged.
 
 ## Scaffolding
 
-Outside the adapter, oracle has 302 lines of Rust, 770 of Python, 16
+Outside the adapter, oracle has 383 lines of Rust, 841 of Python, 16
 of Node and 571 of K tests and fixtures. The adapter adds 152 lines of
 Rust and 12 lines of Python. The Python integration driver includes
 the source substitution snippets for capture, reuse and choice evidence.

@@ -214,3 +214,24 @@ and stacks. The remaining joins use private implementation details,
 including the plan reader proof and streaming digest compression. There
 is no duplicate definition of the shared web records to remove. The
 timing table now uses this compiler.
+
+## Adapter and audit controls on 335a4d45
+
+The [adapter probe](oracle/probe.json) loads the actual patched call
+and helper modules and the file adapter, with the plan roster and
+a private helper cell. All 131 applicable Rust vectors agree. A
+scratch binding returns an error before calling K in one operation
+per run. All 13 variants hit the intended binding and failed. This
+checks dispatch for these adapters. It does not test an arbitrary
+replacement that computes the correct answer in Rust.
+
+The updated compiler guidance retains per-file kmutate reports for
+unchanged inputs. I compared the earlier source and test inputs with
+the current ones. The call roster used the same 63 rows. Only the
+finite renderer gained tests, so its eight mutations ran again under
+335a4d45. The other 13 reports are from 9d7587d8. The audit now
+records a hash of each implementation and its selected tests, the
+report hash and the compiler pin. A missing or changed report or input
+triggers a new sample. The two surviving comparisons for the renderer
+have the same equivalence arguments as before. Replaying the tests
+after appending the new cases at the end kept all 575 passes.
