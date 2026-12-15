@@ -1,0 +1,63 @@
+// The public pad standard reverses only vertical sticks. Flip the sign
+// bit directly, including on negative zero and NaN payloads.
+@export_abi
+pub fn gs_pad_standard_axis(vertical: bool, bits: u32) -> u32:
+	if vertical: return bits^2147483648
+	return bits
+
+@export_abi
+pub fn gs_units(bits: u64, away: bool) -> i32:
+	let scaled=f64_from_bits(bits)*64.0
+	if scaled!=scaled: return 0
+	if scaled>=2147483647.0: return 2147483647
+	if scaled<=-2147483648.0: return as_i32(2147483648)
+	let trunc=f64_to_i32_sat(scaled)
+	if away:
+		let tail=scaled-i32_to_f64(trunc)
+		if tail>=0.5: return trunc+1
+		if tail<=-0.5: return trunc-1
+		return trunc
+	var lower=i32_to_f64(trunc)
+	if scaled<lower: lower=lower-1.0
+	let fraction=scaled-lower
+	if fraction>=0.5:
+		return f64_to_i32_sat(lower+1.0)
+	return f64_to_i32_sat(lower)
+
+// Rows are tag, device or view, axis, and raw sample. Status carries
+// the offending index above the refusal number. No state changes on error.
+@export_abi
+pub fn gs_resume_check(rows: Slice[u32]) -> u64:
+	facets fuel
+	if rows.len%4!=0: return 188
+	let n=rows.len/4
+	for i in 0..<n:
+		let at=i*4
+		let tag=rows[at]
+		let id=rows[at+1]
+		let base=as_u64(i)<<32
+		if tag==1 and i!=0: return base|188
+		if tag<2 or tag>5: continue
+		var joined=false
+		var repeat=false
+		for j in 0..<i:
+			let prev=j*4
+			if rows[prev+1]!=id: continue
+			if rows[prev]==2: joined=true
+			if tag==5 and rows[prev]==5: return base|187
+			if tag==4 and rows[prev]==4 and rows[at+2]==rows[prev+2]: repeat=true
+		if tag==2 and joined: return base|181
+		if (tag==3 or tag==4) and not joined: return base|182
+		if tag==4:
+			let absbits=rows[at+3]&2147483647
+			if absbits==0 or absbits>=2139095040: return base|186
+			if repeat: return base|185
+	return 0
+
+// Host connection observations are idempotent. A first sample needs a
+// synthetic join before forwarding. Explicit scripts bypass this path.
+@export_abi
+pub fn gs_host_pad(joined: bool, event: u32) -> u32:
+	if (event==1 and joined) or (event==2 and not joined): return 0
+	if event==3 and not joined: return 2
+	return 1

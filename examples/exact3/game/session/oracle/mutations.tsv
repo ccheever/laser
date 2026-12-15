@@ -48,3 +48,22 @@ taped	if taped: return GS_TAPED_TIMED	if taped: return GS_SYNC_TIMED
 withdraw	if request==GS_WITHDRAW: return GS_DELIVER	if request==GS_WITHDRAW: return GS_DONE
 nudged	return nudged and ticks==0	return nudged
 split	if staged and not split	if staged and split
+vertical	if vertical: return bits^2147483648	if vertical: return bits
+away	if tail<=-0.5:	if tail< -0.5:
+floor	fraction>=0.5	fraction>0.5
+binding	tag==1 and i!=0	tag==1 and i>1
+double-pad	tag==2 and joined	tag==2 and not joined
+unjoined	return base|182	return base|181
+repeat-axis	if repeat: return base|185	if repeat: return base|186
+finite	absbits>=2139095040	absbits>2139095040
+zero-axis	absbits==0 or	absbits==1 or
+two-contacts	return base|187	return base|185
+pad-synthetic	event==3 and not joined	event==3 and joined
+pad-repeat	event==1 and joined	event==1 and not joined
+travel-limit	x<=bound and y>=-bound	x<bound and y>=-bound
+sum-low	low: y-(total-x)	low: 0.0
+compensated	n: m, value: product	n: m, value: err
+line	p.high==distance and p.low>=0.0	p.high==distance and p.low>0.0
+line-tail	p.high== -distance and p.low<=0.0	p.high== -distance and p.low>0.0
+grid-low	if p.low>=0.0 or	if p.low<=0.0 or
+modulo	let rem=gs_rem(x: terms[i], y: distance)	let rem=0.0

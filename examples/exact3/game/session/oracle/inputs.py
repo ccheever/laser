@@ -3,6 +3,7 @@ def harvest(r,w,compile_rust,run):
     src=r/'session/src'
     readers(src,w)
     step_sources(src,w)
+    devices(src,w)
     cases=(r/'session/tests/admit.rs').read_text()
     def span(a,b):
         return cases[cases.index(a):cases.index(b,cases.index(a))]
@@ -28,7 +29,35 @@ def replay(text):
         op,*args=line.split()
         code=f'pub fn test_gs_{op}_{i}() -> bool:\n'
         if op in ("queue","work"):continue
-        if op=="advance":
+        if op=="axis":
+            y,x,v=args
+            code+=f'\treturn gs_pad_standard_axis(vertical: {y}, bits: {x})=={v}\n'
+        elif op=="hostpad":
+            joined,event,v=args
+            code+=f'\treturn gs_host_pad(joined: {joined}, event: {event})=={v}\n'
+        elif op=="resume":
+            v,*rows=args
+            code+=f'\tvar held: FixedArray[u32, {max(1,len(rows))}]=fixed_new()\n'
+            for j,x in enumerate(rows):code+=f'\theld[{j}]={x}\n'
+            code+=f'\treturn gs_resume_check(held.as_slice().take({len(rows)}))=={v}\n'
+        elif op=="units":
+            x,a,b,valid=args
+            code+=f'\tif gs_units(bits: {x}, away: false)!=as_i32({int(a)%2**32}) or gs_units(bits: {x}, away: true)!=as_i32({int(b)%2**32}): return false\n'
+            code+=f'\treturn gs_travel_valid(x: f64_from_bits({x}), y: 0.0)=={valid} and gs_travel_valid(x: 0.0, y: f64_from_bits({x}))=={valid}\n'
+        elif op=="travel":
+            x,y,u,v,d,hi,lo,grid,step,*out=args
+            code+='\tvar t: FixedArray[f64, 8]=fixed_new()\n\tvar r: FixedArray[f64, 12]=fixed_new()\n\tvar n: u32=1\n'
+            for a in [x,y]:code+=f'\tn=gs_sum_add(edit terms: t.as_mut_slice(), n:, value: f64_from_bits({a}))\n'
+            code+=f'\tn=gs_product(edit terms: t.as_mut_slice(), n:, x: f64_from_bits({u}), y: f64_from_bits({v}))\n'
+            code+='\tlet terms=t.as_slice().take(n)\n'
+            for low,val in [('true',lo),('false',hi)]:code+=f'\tif f64_to_bits(gs_sum_part(terms:, low: {low}))!={val}: return false\n'
+            code+=f'\tif gs_grid(terms)!=as_i32({int(grid)%2**32}): return false\n'
+            code+=f'\tif gs_step(terms:, distance: f64_from_bits({d}), edit rest: r.as_mut_slice())!={int(step)*len(out)}: return false\n'
+            src='terms' if step=='0' else 'r'
+            if step=='0':code+=f'\tif n!={len(out)}: return false\n'
+            for j,val in enumerate(out):code+=f'\tif f64_to_bits({src}[{j}])!={val}: return false\n'
+            code+='\treturn true\n'
+        elif op=="advance":
             a,b,c,d,e,f=args
             code+=f"\treturn gs_steps(flags: {a}, failure: {b}, history: {c}, error: {d}, nudge: {e}, settled: {f})\n"
         elif op=="settings":
@@ -109,3 +138,19 @@ def step_sources(src,w):
         start=body.index('    fn '+fn+'(')
         steps+=body[start:body.index('\n    }',start)+6]+'\n'
     (w/'steps.rs').write_text(steps+'}\n')
+
+def devices(src,w):
+    data=(src/'devices/data.rs').read_text()
+    methods=(src/'devices.rs').read_text()
+    travel=(src/'devices/travel.rs').read_text()
+    def body(text,start):
+        a=text.index(start)
+        end='\n'+start[:len(start)-len(start.lstrip())]+'}'
+        return text[a:text.index(end,a)+len(end)]+'\n'
+    code=body(methods,'fn units(')+body(travel,'#[derive(Default, Clone)]')+body(travel,'impl Sum {')
+    code+=body(travel,'pub(super) fn checked(')
+    code+='#[derive(PartialEq,Clone)]\n'+body(data,'pub enum Held {')+'impl Held {\n'
+    code+=body(data,'    pub(super) fn same(')+body(data,'    pub(super) fn pad(')+'}\n'
+    code+=body(data,'pub(super) fn check(')+'impl Host {\n'+body(methods,'    pub fn host_pad(')+'}\n'
+    (w/'arithmetic.rs').write_text(code)
+    (w/'devices.rs').write_bytes(P('oracle/devices.rs').read_bytes())

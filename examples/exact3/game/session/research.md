@@ -126,3 +126,26 @@ effect, supplies its result and keeps ownership of the game and wall clock.
 The timed effects are available on the native Session specialization only.
 One scalar request per effect requires no queue allocation. Measure the cost
 of repeated crossings in the integrated driver before considering adoption.
+
+## Devices and wheel travel
+
+[observed] Held validation records the offending element and refusal, including
+priority of a missing join over invalid axis data. The adapter projects
+16 bytes per held item and leaves Hub and binding digest work with Rust.
+Original Rust check, same, pad, units, host_pad, checked and Sum bodies run
+against the provider types or a host that records pad sends and refusal ids.
+Vertical axis tests include raw NaN payloads. For wheel displacement K keeps
+a binary64 expansion in a borrowed vector with the high term last. It uses
+the local software remainder from the shared workaround, a split product,
+and a second unpublished expansion for digital steps. A sum needs its live
+terms plus up to two spare doubles. A step reserves the live length plus
+three doubles even for no movement. Source bucketing and callback lifetimes
+remain in Rust. This adapter may allocate more than scalar-high Rust.
+
+[observed] Initial replay failed test_gs_units_376 on all arms (548/549).
+A negative sample just smaller in magnitude than half a grid unit rounds
+to an apparent tie after subtracting floor. Compare with the truncation
+residue on the away-from-zero path. Replaying then gave 587/587. A mutant
+survived (31/31 passed) without an exact full line. Added both signs of
+that case. No expected outputs were edited by hand.
+Final device replay passed 589 checks and refused both exact-line mutants.

@@ -36,3 +36,7 @@ record GsDue:
 	ticks: u64
 	phase: u32
 	request: u32
+
+record GsPair:
+	high: f64
+	low: f64

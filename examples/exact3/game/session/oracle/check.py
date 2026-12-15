@@ -115,7 +115,7 @@ for line in P('oracle/mutations.tsv').read_text().splitlines():
     assert src.count(old)==1,(old,src.count(old))
     bad=w/'mutant.lsrk'
     module,=[f for f in P('join').read_text().split() if old in P(f).read_text()]
-    focus={'held.lsrk':'hold|take','lib.lsrk':'pixels','deliver.lsrk':'queue',
+    focus={'devices.lsrk':'units|hostpad|axis|resume','travel.lsrk':'units|travel','held.lsrk':'hold|take','lib.lsrk':'pixels','deliver.lsrk':'queue',
            'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|no_capacity'}
     if module=='clock.lsrk':
         focused=clock_tests

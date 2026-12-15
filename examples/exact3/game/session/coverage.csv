@@ -4,9 +4,9 @@ game/session/examples/elapsed_level.rs,184,example,untouched,0,,
 game/session/src/arrive.rs,387,src,untouched,0,,
 game/session/src/clock.rs,188,src,complete,3,types.lsrk clock.lsrk,Sampling credit rest and phase with development faults
 game/session/src/deliver.rs,270,src,partial,2,deliver.lsrk types.lsrk,K owns retention reader window loss and acknowledgement. Core delivers payloads and Rust owns lifetime and checkpoint.
-game/session/src/devices.rs,889,src,untouched,0,,
-game/session/src/devices/data.rs,223,src,untouched,0,,
-game/session/src/devices/travel.rs,347,src,untouched,0,,
+game/session/src/devices.rs,889,src,partial,2,devices.lsrk,K rounds points and decides host connection transitions. Rust owns Hub and event routing.
+game/session/src/devices/data.rs,223,src,partial,2,devices.lsrk,K checks contradictory holds and flips axes. Rust supplies tags bindings digest and control objects.
+game/session/src/devices/travel.rs,347,src,partial,2,types.lsrk travel.lsrk,K owns expansion arithmetic travel bounds and digital steps. Rust lends storage and groups sources.
 game/session/src/held.rs,54,src,partial,3,held.lsrk,K selects paired ranges and 65-bit distance. Sim owns events and adapter commits the splice
 game/session/src/hosted.rs,19,src,untouched,0,,
 game/session/src/hosted/native.rs,235,src,partial,2,advance.lsrk,K plans timed steps. Host owns wall times callbacks rebuild and renderer.

@@ -73,3 +73,22 @@ section('live.rs','            if s.arriving {','        })\n    }','''
             Ok((d.ticks,f32::from_bits(d.phase),d.request==1))
 ''')
 replace('hosted/native.rs','use crate::{devices, panicked,','use crate::{panicked,')
+section('devices.rs','fn units(', 'crate::refusal::refusals!', '''
+fn units(points:f64,away:bool)->i32{crate::ffi::gs_units(points.to_bits(),away).unwrap()}
+''')
+section('devices.rs','        match event {\n            Pad::Joined(_) if joined', '        self.device(DeviceEvent::Pad(index, event))','''
+        let tag=match event {Pad::Joined(_)=>1, Pad::Left=>2,_=>3};
+        match crate::ffi::gs_host_pad(joined,tag).unwrap(){
+            0=>return Ok(()),
+            2=>self.device(DeviceEvent::Pad(index, Pad::Joined(Player(0))))?,
+            1=>(),
+            _=>unreachable!()
+        }
+''')
+section('devices/data.rs','        let value = match axis {','        Self::Axis(axis, value)', '''
+        let vertical=matches!(axis,GamepadAxis::LeftY|GamepadAxis::RightY);
+        let value=f32::from_bits(crate::ffi::gs_pad_standard_axis(vertical,value.to_bits()).unwrap());
+''')
+section('devices/data.rs','pub(super) fn check(', '/// The digest',Path('oracle/adapter/resume.rs').read_text())
+section('devices/travel.rs','#[derive(Default, Clone)]','#[derive(Default)]',Path('oracle/adapter/travel.rs').read_text())
+replace('devices/travel.rs','delta.iter().all(|v| v.abs() <= (1u64 << 53) as f64)','crate::ffi::gs_travel_valid(delta[0],delta[1]).unwrap()')
