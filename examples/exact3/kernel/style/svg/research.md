@@ -59,3 +59,24 @@ typed arrays, a million typed origins and a million filter strings.
 Rust returned 545,697 nonempty patterns and accepted 535,506
 filters. All coordinates, pattern values and filter arguments
 matched by bits or NaN class, and the CSS comparisons matched.
+
+[observed] The svg group check on 9d7587d8 compared
+20,340 fixed records and 72,000,000 generated inputs across entries.
+All 850 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 66 seeded changes
+and distinguished all 172 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 4,410 approved and 1,826 residual
+sites. Wasm had 4,410 approved and 1,826 residual sites.
+
+[observed] All 19 SVG bindings were reached and individually
+distinguished. The million diagonal square roots agreed with the
+platform. For the arc calls, platform math differed from libm by
+at most one ULP on 8,361 sines, 2,652 cosines, 21 hypotenuses,
+5,634 tangents and 1,770 inverse cosines. Square roots and ceilings
+agreed. Only the libm comparison supplies expected values.
+
+[observed] The clean source-only build at 093c6e748 matched
+the joined source, archive and Wasm byte for byte. The repository
+checks passed including 22 issue format cases, 1,840 references
+and 299 LLPs.
