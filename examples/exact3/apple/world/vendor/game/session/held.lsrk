@@ -1,0 +1,80 @@
+// A loan projects the core's event vector into pairs of words. First is the
+// player, view and optional contact slot. Second packs the signed coordinates.
+// The returned splice is applied to the opaque core events in a single commit.
+fn gs_square_delta(a, b: u32) -> u64:
+	let d=as_i64(as_i32(a))-as_i64(as_i32(b))
+	if d<0:
+		let v=as_u64(0-d)
+		return v*%v
+	return as_u64(d)*%as_u64(d)
+
+fn gs_farther(old, pos, anchor: u64) -> bool:
+	// Each square fits u64. Only the addition needs a 65th bit.
+	let ax=gs_square_delta(a: as_u32(old), b: as_u32(anchor))
+	let ay=gs_square_delta(a: as_u32(old>>32), b: as_u32(anchor>>32))
+	let bx=gs_square_delta(a: as_u32(pos), b: as_u32(anchor))
+	let by=gs_square_delta(a: as_u32(pos>>32), b: as_u32(anchor>>32))
+	let a=ax+%ay
+	let b=bx+%by
+	if a<ax and b>=bx: return true
+	if a>=ax and b<bx: return false
+	return a>b
+
+// Return the replacement index in the low word and the number of retired
+// events in the high word. The caller supplies capacity for one insertion.
+@export_abi
+pub fn gs_hold(rows: Slice[u64], key, pos, anchor: u64, anchored, latest_only: u32) -> u64:
+	facets fuel
+	let n=rows.len/2
+	for i in 0..<n:
+		let j=i*%2
+		if rows[j]!=key: continue
+		let pair=i+1<n and rows[j+2]==key
+		if anchored!=0 and latest_only==0 and gs_farther(old: rows[j+1], pos:, anchor:):
+			if pair: return 4294967296+as_u64(i)+1
+			return as_u64(i)+1
+		if pair: return 8589934592+as_u64(i)
+		return 4294967296+as_u64(i)
+	return as_u64(n)
+
+@export_abi
+pub fn gs_take_moves(rows: Slice[u64], at: u32) -> u32:
+	let n=rows.len/2
+	if at>=n: return 0
+	let j=at*%2
+	if at+1<n and rows[j]==rows[j+2]: return 2
+	return 1
+
+// The opaque payloads stay borrowed until publication. K owns the complete
+// order of the live list and the order of released tokens. An incoming event
+// has token n. Missing tokens from a successful hold are retired. No token
+// is published on capacity failure. All input tokens fit below 2^31.
+const GS_MOVES_INVALID: u32=4294967295
+
+@export_abi
+pub fn gs_store_move(rows: Slice[u64], key, pos, anchor: u64, anchored, latest_only: u32, edit order: Slice[u32]) -> u32:
+	facets fuel
+	if rows.len%2!=0: return GS_MOVES_INVALID
+	let n=rows.len/2
+	let edit_plan=gs_hold(rows:, key:, pos:, anchor:, anchored:, latest_only:)
+	let at=as_u32(edit_plan)
+	let removed=as_u32(edit_plan>>32)
+	let count=n+1-removed
+	if count>order.len: return GS_MOVES_INVALID
+	for i in 0..<at: order[i]=i
+	order[at]=n
+	let after=at+1
+	for i in after..<count: order[i]=i-1+removed
+	return count
+
+@export_abi
+pub fn gs_release_move(rows: Slice[u64], at: u32, edit order: Slice[u32]) -> u32:
+	facets fuel
+	let n=rows.len/2
+	if rows.len%2!=0 or at>=n or n>order.len: return GS_MOVES_INVALID
+	let released=gs_take_moves(rows:, at:)
+	let kept=n-released
+	for i in 0..<at: order[i]=i
+	for i in at..<kept: order[i]=i+released
+	for i in 0..<released: order[kept+i]=at+i
+	return kept
