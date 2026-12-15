@@ -1,0 +1,127 @@
+// Local relation indices never refer to a relocated row. Each program stores
+// its declaration's first program ID and four 256-bit sets of peers.
+fn wm_decimal(t: Slice[u8]) -> u64:
+	if t.len==0: return WM_INVALID
+	var x: u64=0
+	for i in 0..<t.len:
+		if i==0 and t[i]==43 and t.len>1: continue
+		if t[i]<48 or t[i]>57 or x>255: return WM_INVALID
+		x=x*10+as_u64(t[i]-48)
+	return x
+
+fn wm_related(s: Slice[u64],g: u32,relation: u32,peer: u64) -> bool:
+	if peer<s[g+122] or peer-s[g+122]>=256: return false
+	let index=as_u32(peer-s[g+122])
+	return ((s[g+128+relation*4+index/64]>>(index&63))&1)!=0
+
+fn wm_relation(edit s: Slice[u64],base,count,kind: u32,t: Slice[u8]) -> bool:
+	if t.len<4 or t[t.len-1]!=41: return false
+	var p=0
+	while p<t.len and t[p]!=40: p+=1
+	if p==t.len: return false
+	var args: FixedArray[u64,3]=fixed_new()
+	var n=0
+	p+=1
+	while p<t.len:
+		var j=p
+		while j<t.len-1 and t[j]!=44: j+=1
+		let sub=t.tail(p).take(j-p)
+		let w=motion_parse_trim(sub)
+		let item=sub.tail(w.first).take(w.count)
+		if n==2 and kind==2:
+			var eq=0
+			while eq<item.len and item[eq]!=61: eq+=1
+			if eq==item.len or wm_right(item.take(eq))!=3 or not item.eq_at(0,b"gap"): return false
+			let gap=wm_trim_number(item.tail(eq+1))
+			if not gap.present or not motion_finite(gap.value) or gap.value<=0.0: return false
+			args[n]=f64_to_bits(gap.value)
+		else:
+			if n>=2: return false
+			args[n]=wm_decimal(item)
+			if args[n]>=as_u64(count): return false
+		n+=1
+		p=j+1
+	if n<2 or args[0]==args[1]: return false
+	var i=as_u32(args[0])
+	var j=as_u32(args[1])
+	if kind==3:
+		i=as_u32(args[1])
+		j=as_u32(args[0])
+	let a=wm_program(s:,i: base+i)
+	let b=wm_program(s:,i: base+j)
+	if kind==0 or kind==1:
+		if wm_related(s:,g: b,relation: 1,peer: s[a]): return false
+		if kind==0 and wm_related(s:,g: a,relation: 1,peer: s[b]): return false
+		if kind==1 and wm_related(s:,g: a,relation: 0,peer: s[b]): return false
+		if kind==0: s[b+128+i/64]=s[b+128+i/64]|(as_u64(1)<<(i&63))
+	if kind==2:
+		s[b+61]=s[a]
+		s[b+117]=args[2]
+	let at=a+128+kind*4+j/64
+	s[at]=s[at]|(as_u64(1)<<(j&63))
+	return true
+
+// Longest-path relaxation also rejects cycles. A ninth edge is illegal.
+fn wm_graph(s: Slice[u64],base,count: u32) -> bool:
+	var depths: FixedArray[u32,256]=fixed_new()
+	for pass in 0..<9:
+		var changed=false
+		for i in 0..<count:
+			let g=wm_program(s:,i: base+i)
+			for word in 0..<4:
+				var bits=s[g+136+word]|s[g+140+word]
+				var j=word*64
+				while bits!=0:
+					if (bits&1)!=0 and depths[j]<=depths[i]:
+						depths[j]=depths[i]+1
+						if depths[j]>8: return false
+						changed=true
+					bits=bits>>1
+					j+=1
+		if not changed: return true
+	return false
+
+fn wm_clauses(edit s: Slice[u64],node: u32,text: Slice[u8],edit b: Slice[u64]) -> u32:
+	if not num_utf8(text): return 0
+	let base=as_u32(s[58])
+	let first=s[56]+1
+	var count=0
+	var graph=false
+	for pass in 0..<2:
+		var pos=0
+		while pos<text.len:
+			let start=pos
+			var depth=0
+			while pos<text.len:
+				let c=text[pos]
+				if c==40: depth+=1
+				if c==41:
+					if depth==0: return 0
+					depth-=1
+				if depth==0 and (c==59 or c==44): break
+				pos+=1
+			if depth!=0: return 0
+			let raw=text.tail(start).take(pos-start)
+			let span=motion_parse_trim(raw)
+			let item=raw.tail(span.first).take(span.count)
+			var k=0
+			while k<item.len and item[k]!=40: k+=1
+			let name=item.take(wm_right(item.take(k)))
+			let rel=motion_word_lookup(word: name,table: b"\x0csimultaneous\x09exclusive\x08sequence\x0frequire-failure")
+			if rel!=MOTION_NONE:
+				graph=true
+				if pass==1 and not wm_relation(edit s:,base:,count:,kind: rel,t: item): return 0
+			else if pass==0:
+				var v: FixedArray[u64,32]=fixed_new()
+				if not wm_dsl(text: item,edit a: v.as_mut_slice()): return 0
+				let id=wm_register(edit s:,node:,a: v.as_slice())
+				if id==0 or count+1>=b.len: return 0
+				s[wm_program(s:,i: base+count)+122]=first
+				count+=1
+				b[count]=id
+			if pos<text.len:
+				pos+=1
+				if pos==text.len: return 0
+		if not graph: return count
+	if not wm_graph(s:,base:,count:): return 0
+	return count

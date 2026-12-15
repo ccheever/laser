@@ -21,15 +21,24 @@ The caller lends UTF-8 JSON bytes in `t` and three disjoint, exclusive buffers. 
 
 Pass a Certificate object directly. K checks its shape using `tmp` as a disposable encoding sink, then uses space after the tree for branch assumptions, coefficient accumulation and equality search. A valid proof yields the JSON pair `[obligation,steps_checked]`. A rejected proof yields the validation error text. For a wire round trip use a type and value, for example `{"wire":"ArithOp","value":"Add"}`. The integration adapter retains the Rust type declarations and converts the returned pair or text to the pinned Result type.
 
+## Text and typed certificates
+
+The reader uses the unchanged Base 004 snapshot in `vendor/base/004`. The join in `oracle/base.py` selects its UTF-8, escape, hex and number-scanning helpers. K keeps source order, duplicate names and the original integer lexemes in the flat tree. These are needed for derived record visitors and i128. The generic Value path would collapse repeated keys and convert large integers to floating point.
+
+Signed i128 fields accept `-0` and emit zero. Record visitors accept declaration-order sequences, including struct variants. Add and Sub also accept a one-key object with a null payload. Unknown values may contain unpaired surrogate escapes. A typed string or field name must decode. Known duplicate fields fail. A certificate with a root ignores an extra `wire` member. At the request boundary an object with `wire` and no root selects the round-trip operation. Its payload is decoded independently. The request map takes the last occurrence of each key and requires a literal, unescaped type name because the driver borrows it directly from the input. The payload can use escaped names.
+
+`cv_run` enforces the default serde_json text limit at the 128th open container for typed input. Ignored values may nest deeper. `cv_value` has the same signature and accepts transport for an already constructed Certificate. It skips that text limit and retains the schema and validator checks. The integration adapter uses this entry point. Indices in the K workspace are u32, and the portable test protocol uses the reference host's u64 range for Rust usize on both targets. A 32-bit Rust client would need to limit those fields before transmission.
+
 ## Reproduction
 
+Set `RUSTUP_TOOLCHAIN=1.100.1`, `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `RUST_TREE` and `CARGO_TARGET_DIR` in the environment. Use the pinned Rust toolchain and a populated offline Cargo cache. The check obtains the compiler revision from its checkout and records the binary hash and rustc version. Provide the reference pin via `KPORT/exact3-pin` or `EXACT3_PIN`. A standalone compiler also needs `KPORT/compiler-pin` or `K_PIN`. Wasm execution needs wasm-ld and Node.
+
 ```bash
-source /home/ccheever/k-port/lanes/api-small/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/contract/certify-validator"
+cd examples/exact3/contract/certify-validator
 ./check.sh
 ./check.sh bench
 ```
 
-The check joins K modules in the order in `oracle/check.py`, regenerates the Rust vectors offline, compares them with `oracle/vectors.jsonl` and writes `evidence.json`. Each vector stores the input object and the exact answer string or null. Use the generator in `oracle/cases.py` for examples. The native, Wasm, three-arm, mutation and integration runs use the lane scratch tree. The independent bench command times the first vector and leaves evidence unchanged.
+The check regenerates 284 stock input and answer pairs, compares their bytes to `oracle/vectors.jsonl`, joins the committed K, and writes [evidence.json](evidence.json). Build and integration outputs live under `CARGO_TARGET_DIR`. The independent bench command times the first vector without rewriting evidence. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for regression cases and the Rust-free K probe.
 
-The harness has 424 source lines directly in `oracle/`. The integration adapter has 87 in `oracle/adapter/`. These physical counts include Python, JavaScript and Rust, excluding manifests, lockfiles, generated bindings, data and the 7-line shell launcher. None count toward coverage. Rust and serde run in the test scaffolding. K implements the concrete wire formats used here.
+The harness has 658 source lines directly in `oracle/`. The integration adapter has 87 in `oracle/adapter/`. These physical counts include Python, JavaScript and Rust, excluding manifests, lockfiles, generated bindings, data and the 14-line shell launcher. None count toward coverage.

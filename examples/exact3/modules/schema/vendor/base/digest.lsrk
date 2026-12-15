@@ -3,201 +3,250 @@ const base_SHA256_K_ROM: Slice[u8] = b"\x98\x2f\x8a\x42\x91\x44\x37\x71\xcf\xfb\
 
 
 fn base_rotr32(x: u32, n: u32) -> u32:
-	facets no_gc
-	let s: u32 = n & 31
-	let inv: u32 = (32 -% s) & 31
-	return (x >> s) | (x << inv)
+  facets no_gc
+  let s: u32 = n & 31
+  let inv: u32 = (32 -% s) & 31
+  return (x >> s) | (x << inv)
 
 fn base_sha256_compress(edit h: FixedArray[u32, 8], block: FixedArray[u8, 64]) -> u32:
-	facets fuel, no_gc
-	var w: FixedArray[u32, 64] = fixed_new()
-	var i: u32 = 0
-	while i < 16:
-		let off: u32 = i *% 4
-		if off <= 60:
-			let b0: u32 = as_u32(block.at(off))
-			let b1: u32 = as_u32(block.at(off +% 1))
-			let b2: u32 = as_u32(block.at(off +% 2))
-			let b3: u32 = as_u32(block.at(off +% 3))
-			w[i]=(b0 << 24) | (b1 << 16) | (b2 << 8) | b3
-		i = i +% 1
-	while i < 64:
-		if (i >= 16) and (i < 64):
-			let i15: u32 = i - 15
-			let i2: u32 = i - 2
-			let i16: u32 = i - 16
-			let i7: u32 = i - 7
-			let w15: u32 = w.at(i15)
-			let w2: u32 = w.at(i2)
-			let s0: u32 = (base_rotr32(x: w15, n: 7) ^ base_rotr32(x: w15, n: 18)) ^ (w15 >> 3)
-			let s1: u32 = (base_rotr32(x: w2, n: 17) ^ base_rotr32(x: w2, n: 19)) ^ (w2 >> 10)
-			let sum: u32 = ((w.at(i16) +% s0) +% w.at(i7)) +% s1
-			w[i]=sum
-		i = i +% 1
+  facets fuel, no_gc
+  var w: FixedArray[u32, 64] = fixed_new()
+  var i: u32 = 0
+  while i < 16:
+    let off: u32 = i *% 4
+    if off <= 60:
+      let b0: u32 = as_u32(block.at(off))
+      let b1: u32 = as_u32(block.at(off +% 1))
+      let b2: u32 = as_u32(block.at(off +% 2))
+      let b3: u32 = as_u32(block.at(off +% 3))
+      w[i]=(b0 << 24) | (b1 << 16) | (b2 << 8) | b3
+    i = i +% 1
+  while i < 64:
+    if (i >= 16) and (i < 64):
+      let i15: u32 = i - 15
+      let i2: u32 = i - 2
+      let i16: u32 = i - 16
+      let i7: u32 = i - 7
+      let w15: u32 = w.at(i15)
+      let w2: u32 = w.at(i2)
+      let s0: u32 = (base_rotr32(x: w15, n: 7) ^ base_rotr32(x: w15, n: 18)) ^ (w15 >> 3)
+      let s1: u32 = (base_rotr32(x: w2, n: 17) ^ base_rotr32(x: w2, n: 19)) ^ (w2 >> 10)
+      let sum: u32 = ((w.at(i16) +% s0) +% w.at(i7)) +% s1
+      w[i]=sum
+    i = i +% 1
 
-	var a: u32 = h.at(0)
-	var b: u32 = h.at(1)
-	var c: u32 = h.at(2)
-	var d: u32 = h.at(3)
-	var e: u32 = h.at(4)
-	var f: u32 = h.at(5)
-	var g: u32 = h.at(6)
-	var hh: u32 = h.at(7)
+  var a: u32 = h.at(0)
+  var b: u32 = h.at(1)
+  var c: u32 = h.at(2)
+  var d: u32 = h.at(3)
+  var e: u32 = h.at(4)
+  var f: u32 = h.at(5)
+  var g: u32 = h.at(6)
+  var hh: u32 = h.at(7)
 
-	var r: u32 = 0
-	while r < 64:
-		let koff: u32 = r *% 4
-		var kr: u32 = 0
-		if koff <= 252:
-			kr = base_SHA256_K_ROM.read_u32_le(koff)
-		let s1: u32 = (base_rotr32(x: e, n: 6) ^ base_rotr32(x: e, n: 11)) ^ base_rotr32(x: e, n: 25)
-		let ch: u32 = (e & f) ^ ((~e) & g)
-		let temp1: u32 = (((hh +% s1) +% ch) +% kr) +% w.at(r)
-		let s0: u32 = (base_rotr32(x: a, n: 2) ^ base_rotr32(x: a, n: 13)) ^ base_rotr32(x: a, n: 22)
-		let maj: u32 = ((a & b) ^ (a & c)) ^ (b & c)
-		let temp2: u32 = s0 +% maj
+  var r: u32 = 0
+  while r < 64:
+    let koff: u32 = r *% 4
+    var kr: u32 = 0
+    if koff <= 252:
+      kr = base_SHA256_K_ROM.read_u32_le(koff)
+    let s1: u32 = (base_rotr32(x: e, n: 6) ^ base_rotr32(x: e, n: 11)) ^ base_rotr32(x: e, n: 25)
+    let ch: u32 = (e & f) ^ ((~e) & g)
+    let temp1: u32 = (((hh +% s1) +% ch) +% kr) +% w.at(r)
+    let s0: u32 = (base_rotr32(x: a, n: 2) ^ base_rotr32(x: a, n: 13)) ^ base_rotr32(x: a, n: 22)
+    let maj: u32 = ((a & b) ^ (a & c)) ^ (b & c)
+    let temp2: u32 = s0 +% maj
 
-		hh = g
-		g = f
-		f = e
-		e = d +% temp1
-		d = c
-		c = b
-		b = a
-		a = temp1 +% temp2
-		r = r +% 1
+    hh = g
+    g = f
+    f = e
+    e = d +% temp1
+    d = c
+    c = b
+    b = a
+    a = temp1 +% temp2
+    r = r +% 1
 
-	h[0]=h.at(0) +% a
-	h[1]=h.at(1) +% b
-	h[2]=h.at(2) +% c
-	h[3]=h.at(3) +% d
-	h[4]=h.at(4) +% e
-	h[5]=h.at(5) +% f
-	h[6]=h.at(6) +% g
-	h[7]=h.at(7) +% hh
-	return 0
+  h[0]=h.at(0) +% a
+  h[1]=h.at(1) +% b
+  h[2]=h.at(2) +% c
+  h[3]=h.at(3) +% d
+  h[4]=h.at(4) +% e
+  h[5]=h.at(5) +% f
+  h[6]=h.at(6) +% g
+  h[7]=h.at(7) +% hh
+  return 0
 
 fn base_sha256_init_state() -> FixedArray[u32, 8]:
-	facets no_gc
-	var h: FixedArray[u32, 8] = fixed_new()
-	h[0]=0x6A09_E667
-	h[1]=0xBB67_AE85
-	h[2]=0x3C6E_F372
-	h[3]=0xA54F_F53A
-	h[4]=0x510E_527F
-	h[5]=0x9B05_688C
-	h[6]=0x1F83_D9AB
-	h[7]=0x5BE0_CD19
-	return h
+  facets no_gc
+  var h: FixedArray[u32, 8] = fixed_new()
+  h[0]=0x6A09_E667
+  h[1]=0xBB67_AE85
+  h[2]=0x3C6E_F372
+  h[3]=0xA54F_F53A
+  h[4]=0x510E_527F
+  h[5]=0x9B05_688C
+  h[6]=0x1F83_D9AB
+  h[7]=0x5BE0_CD19
+  return h
+
+// K counterpart of the std entry used by data/crypto.
+fn sha256_digest(msg: Slice[u8]) -> FixedArray[u8, 32]:
+  facets no_gc, fuel
+  var dst: FixedArray[u8, 32]=fixed_new()
+  var h=base_sha256_init_state()
+  var block: FixedArray[u8, 64]=fixed_new()
+  let size=as_u64(msg.len)
+  let blocks=as_u32((size+72)>>6)
+  var at: u64=0
+  for i in 0..<blocks:
+    for j in 0..<64:
+      var b: u8=0
+      if at<size:
+        b=msg[as_u32(at)]
+      else if at==size:
+        b=128
+      block[j]=b
+      at+=1
+    if i+1==blocks:
+      for j in 0..<8:
+        block[63-j]=as_u8((size<<3)>>(j*8))
+    let done=base_sha256_compress(edit h:, block:)
+  for i in 0..<32:
+    dst[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+  return dst
+
+// Unmodified data/crypto/sha512.lsrk and data/crypto/digest.lsrk
+// FIPS 180-4, first 64 fractional bits of the cube roots of the first 80 primes.
+fn crypto_round_constant(i: u32) -> u64:
+  facets no_gc
+  let table: Slice[u8]=b"\x22\xae\x28\xd7\x98\x2f\x8a\x42\xcd\x65\xef\x23\x91\x44\x37\x71\x2f\x3b\x4d\xec\xcf\xfb\xc0\xb5\xbc\xdb\x89\x81\xa5\xdb\xb5\xe9\x38\xb5\x48\xf3\x5b\xc2\x56\x39\x19\xd0\x05\xb6\xf1\x11\xf1\x59\x9b\x4f\x19\xaf\xa4\x82\x3f\x92\x18\x81\x6d\xda\xd5\x5e\x1c\xab\x42\x02\x03\xa3\x98\xaa\x07\xd8\xbe\x6f\x70\x45\x01\x5b\x83\x12\x8c\xb2\xe4\x4e\xbe\x85\x31\x24\xe2\xb4\xff\xd5\xc3\x7d\x0c\x55\x6f\x89\x7b\xf2\x74\x5d\xbe\x72\xb1\x96\x16\x3b\xfe\xb1\xde\x80\x35\x12\xc7\x25\xa7\x06\xdc\x9b\x94\x26\x69\xcf\x74\xf1\x9b\xc1\xd2\x4a\xf1\x9e\xc1\x69\x9b\xe4\xe3\x25\x4f\x38\x86\x47\xbe\xef\xb5\xd5\x8c\x8b\xc6\x9d\xc1\x0f\x65\x9c\xac\x77\xcc\xa1\x0c\x24\x75\x02\x2b\x59\x6f\x2c\xe9\x2d\x83\xe4\xa6\x6e\xaa\x84\x74\x4a\xd4\xfb\x41\xbd\xdc\xa9\xb0\x5c\xb5\x53\x11\x83\xda\x88\xf9\x76\xab\xdf\x66\xee\x52\x51\x3e\x98\x10\x32\xb4\x2d\x6d\xc6\x31\xa8\x3f\x21\xfb\x98\xc8\x27\x03\xb0\xe4\x0e\xef\xbe\xc7\x7f\x59\xbf\xc2\x8f\xa8\x3d\xf3\x0b\xe0\xc6\x25\xa7\x0a\x93\x47\x91\xa7\xd5\x6f\x82\x03\xe0\x51\x63\xca\x06\x70\x6e\x0e\x0a\x67\x29\x29\x14\xfc\x2f\xd2\x46\x85\x0a\xb7\x27\x26\xc9\x26\x5c\x38\x21\x1b\x2e\xed\x2a\xc4\x5a\xfc\x6d\x2c\x4d\xdf\xb3\x95\x9d\x13\x0d\x38\x53\xde\x63\xaf\x8b\x54\x73\x0a\x65\xa8\xb2\x77\x3c\xbb\x0a\x6a\x76\xe6\xae\xed\x47\x2e\xc9\xc2\x81\x3b\x35\x82\x14\x85\x2c\x72\x92\x64\x03\xf1\x4c\xa1\xe8\xbf\xa2\x01\x30\x42\xbc\x4b\x66\x1a\xa8\x91\x97\xf8\xd0\x70\x8b\x4b\xc2\x30\xbe\x54\x06\xa3\x51\x6c\xc7\x18\x52\xef\xd6\x19\xe8\x92\xd1\x10\xa9\x65\x55\x24\x06\x99\xd6\x2a\x20\x71\x57\x85\x35\x0e\xf4\xb8\xd1\xbb\x32\x70\xa0\x6a\x10\xc8\xd0\xd2\xb8\x16\xc1\xa4\x19\x53\xab\x41\x51\x08\x6c\x37\x1e\x99\xeb\x8e\xdf\x4c\x77\x48\x27\xa8\x48\x9b\xe1\xb5\xbc\xb0\x34\x63\x5a\xc9\xc5\xb3\x0c\x1c\x39\xcb\x8a\x41\xe3\x4a\xaa\xd8\x4e\x73\xe3\x63\x77\x4f\xca\x9c\x5b\xa3\xb8\xb2\xd6\xf3\x6f\x2e\x68\xfc\xb2\xef\x5d\xee\x82\x8f\x74\x60\x2f\x17\x43\x6f\x63\xa5\x78\x72\xab\xf0\xa1\x14\x78\xc8\x84\xec\x39\x64\x1a\x08\x02\xc7\x8c\x28\x1e\x63\x23\xfa\xff\xbe\x90\xe9\xbd\x82\xde\xeb\x6c\x50\xa4\x15\x79\xc6\xb2\xf7\xa3\xf9\xbe\x2b\x53\x72\xe3\xf2\x78\x71\xc6\x9c\x61\x26\xea\xce\x3e\x27\xca\x07\xc2\xc0\x21\xc7\xb8\x86\xd1\x1e\xeb\xe0\xcd\xd6\x7d\xda\xea\x78\xd1\x6e\xee\x7f\x4f\x7d\xf5\xba\x6f\x17\x72\xaa\x67\xf0\x06\xa6\x98\xc8\xa2\xc5\x7d\x63\x0a\xae\x0d\xf9\xbe\x04\x98\x3f\x11\x1b\x47\x1c\x13\x35\x0b\x71\x1b\x84\x7d\x04\x23\xf5\x77\xdb\x28\x93\x24\xc7\x40\x7b\xab\xca\x32\xbc\xbe\xc9\x15\x0a\xbe\x9e\x3c\x4c\x0d\x10\x9c\xc4\x67\x1d\x43\xb6\x42\x3e\xcb\xbe\xd4\xc5\x4c\x2a\x7e\x65\xfc\x9c\x29\x7f\x59\xec\xfa\xd6\x3a\xab\x6f\xcb\x5f\x17\x58\x47\x4a\x8c\x19\x44\x6c"
+  return table.read_u64_le(i*8)
+
+fn crypto_ror(x: u64,n: u32) -> u64:
+  facets no_gc
+  return (x>>n)|(x<<(as_u32(64)-n))
+
+fn crypto_compress(edit h: FixedArray[u64,8], edit w: FixedArray[u64,80]) -> unit:
+  facets no_gc, fuel
+  for j in 16..<80:
+    let x=w[j-15]
+    let y=w[j-2]
+    let lo=crypto_ror(x:,n: 1)^crypto_ror(x:,n: 8)^(x>>7)
+    let hi=crypto_ror(x: y,n: 19)^crypto_ror(x: y,n: 61)^(y>>6)
+    w[j]=w[j-16]+%lo+%w[j-7]+%hi
+  var a=h[0]
+  var b=h[1]
+  var c=h[2]
+  var d=h[3]
+  var e=h[4]
+  var f=h[5]
+  var g=h[6]
+  var z=h[7]
+  for i in 0..<80:
+    let big1=crypto_ror(x: e,n: 14)^crypto_ror(x: e,n: 18)^crypto_ror(x: e,n: 41)
+    let big0=crypto_ror(x: a,n: 28)^crypto_ror(x: a,n: 34)^crypto_ror(x: a,n: 39)
+    let choose=(e&f)^((~e)&g)
+    let majority=(a&b)^(a&c)^(b&c)
+    let t=z+%big1+%choose+%crypto_round_constant(i:)+%w[i]
+    z=g
+    g=f
+    f=e
+    e=d+%t
+    d=c
+    c=b
+    b=a
+    a=t+%big0+%majority
+  h[0]=h[0]+%a
+  h[1]=h[1]+%b
+  h[2]=h[2]+%c
+  h[3]=h[3]+%d
+  h[4]=h[4]+%e
+  h[5]=h[5]+%f
+  h[6]=h[6]+%g
+  h[7]=h[7]+%z
+
+// A separate prefix permits Ed25519 to hash R || A || M without
+// allocating a combined message. Two u32 lengths fit a u64 bit count.
+fn crypto_sha512(prefix, data: Slice[u8], short: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var h: FixedArray[u64,8]=fixed_new()
+  var size: u32=64
+  if short:
+    size=48
+    h[0]=0xcbbb9d5dc1059ed8
+    h[1]=0x629a292a367cd507
+    h[2]=0x9159015a3070dd17
+    h[3]=0x152fecd8f70e5939
+    h[4]=0x67332667ffc00b31
+    h[5]=0x8eb44a8768581511
+    h[6]=0xdb0c2e0d64f98fa7
+    h[7]=0x47b5481dbefa4fa4
+  else:
+    h[0]=0x6a09e667f3bcc908
+    h[1]=0xbb67ae8584caa73b
+    h[2]=0x3c6ef372fe94f82b
+    h[3]=0xa54ff53a5f1d36f1
+    h[4]=0x510e527fade682d1
+    h[5]=0x9b05688c2b3e6c1f
+    h[6]=0x1f83d9abfb41bd6b
+    h[7]=0x5be0cd19137e2179
+  if dst.len<size: return 0
+  let lead=as_u64(prefix.len)
+  let total=lead+as_u64(data.len)
+  let blocks=as_u32((total+144)>>7)
+  var w: FixedArray[u64,80]=fixed_new()
+  var pos: u64=0
+  for block in 0..<blocks:
+    for i in 0..<16:
+      var word: u64=0
+      for j in 0..<8:
+        var byte: u8=0
+        if pos<lead:
+          byte=prefix[as_u32(pos)]
+        else if pos<total:
+          byte=data[as_u32(pos-lead)]
+        else if pos==total:
+          byte=128
+        word=(word<<8)|as_u64(byte)
+        pos+=1
+      w[i]=word
+    if block+1==blocks: w[15]=total<<3
+    let _=crypto_compress(edit h:, edit w:)
+  for i in 0..<size:
+    dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
+  return size
+
+const CRYPTO_SHA256: u32=256
+const CRYPTO_SHA384: u32=384
+const CRYPTO_SHA512: u32=512
+
+@export_abi
+pub fn crypto_digest(sha: u32,data: Slice[u8],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if sha==CRYPTO_SHA256:
+    if dst.len<32: return 0
+    let h=sha256_digest(msg: data)
+    for i in 0..<32:
+      dst[i]=h[i]
+    return 32
+  if sha!=CRYPTO_SHA384 and sha!=CRYPTO_SHA512: return 0
+  return crypto_sha512(prefix: b"", data:, short: sha==CRYPTO_SHA384,edit dst:)
 
 @export_abi
 pub fn base_sha256(s: Slice[u8], edit dst: Slice[u8]) -> u32:
-	facets no_gc, fuel
-	certify no_alloc
-	if dst.len<32: return 0
-	var h=base_sha256_init_state()
-	var block: FixedArray[u8, 64]=fixed_new()
-	let size=as_u64(s.len)
-	let blocks=as_u32((size+72)>>6)
-	var at: u64=0
-	for i in 0..<blocks:
-		for j in 0..<64:
-			var b: u8=0
-			if at<size:
-				b=s[as_u32(at)]
-			else if at==size:
-				b=128
-			block[j]=b
-			at+=1
-		if i+1==blocks:
-			for j in 0..<8:
-				block[63-j]=as_u8((size<<3)>>(j*8))
-		let done=base_sha256_compress(edit h:, block:)
-	for i in 0..<32:
-		dst[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
-	return 32
+  facets no_gc, fuel
+  certify no_alloc
+  return crypto_digest(sha: 256, data: s, edit dst:)
 
-// FIPS 180-4, first 64 fractional bits of the cube roots of the first 80 primes.
-fn base_sha512_round_constant(i: u32) -> u64:
-	facets no_gc
-	let table: Slice[u8]=b"\x22\xae\x28\xd7\x98\x2f\x8a\x42\xcd\x65\xef\x23\x91\x44\x37\x71\x2f\x3b\x4d\xec\xcf\xfb\xc0\xb5\xbc\xdb\x89\x81\xa5\xdb\xb5\xe9\x38\xb5\x48\xf3\x5b\xc2\x56\x39\x19\xd0\x05\xb6\xf1\x11\xf1\x59\x9b\x4f\x19\xaf\xa4\x82\x3f\x92\x18\x81\x6d\xda\xd5\x5e\x1c\xab\x42\x02\x03\xa3\x98\xaa\x07\xd8\xbe\x6f\x70\x45\x01\x5b\x83\x12\x8c\xb2\xe4\x4e\xbe\x85\x31\x24\xe2\xb4\xff\xd5\xc3\x7d\x0c\x55\x6f\x89\x7b\xf2\x74\x5d\xbe\x72\xb1\x96\x16\x3b\xfe\xb1\xde\x80\x35\x12\xc7\x25\xa7\x06\xdc\x9b\x94\x26\x69\xcf\x74\xf1\x9b\xc1\xd2\x4a\xf1\x9e\xc1\x69\x9b\xe4\xe3\x25\x4f\x38\x86\x47\xbe\xef\xb5\xd5\x8c\x8b\xc6\x9d\xc1\x0f\x65\x9c\xac\x77\xcc\xa1\x0c\x24\x75\x02\x2b\x59\x6f\x2c\xe9\x2d\x83\xe4\xa6\x6e\xaa\x84\x74\x4a\xd4\xfb\x41\xbd\xdc\xa9\xb0\x5c\xb5\x53\x11\x83\xda\x88\xf9\x76\xab\xdf\x66\xee\x52\x51\x3e\x98\x10\x32\xb4\x2d\x6d\xc6\x31\xa8\x3f\x21\xfb\x98\xc8\x27\x03\xb0\xe4\x0e\xef\xbe\xc7\x7f\x59\xbf\xc2\x8f\xa8\x3d\xf3\x0b\xe0\xc6\x25\xa7\x0a\x93\x47\x91\xa7\xd5\x6f\x82\x03\xe0\x51\x63\xca\x06\x70\x6e\x0e\x0a\x67\x29\x29\x14\xfc\x2f\xd2\x46\x85\x0a\xb7\x27\x26\xc9\x26\x5c\x38\x21\x1b\x2e\xed\x2a\xc4\x5a\xfc\x6d\x2c\x4d\xdf\xb3\x95\x9d\x13\x0d\x38\x53\xde\x63\xaf\x8b\x54\x73\x0a\x65\xa8\xb2\x77\x3c\xbb\x0a\x6a\x76\xe6\xae\xed\x47\x2e\xc9\xc2\x81\x3b\x35\x82\x14\x85\x2c\x72\x92\x64\x03\xf1\x4c\xa1\xe8\xbf\xa2\x01\x30\x42\xbc\x4b\x66\x1a\xa8\x91\x97\xf8\xd0\x70\x8b\x4b\xc2\x30\xbe\x54\x06\xa3\x51\x6c\xc7\x18\x52\xef\xd6\x19\xe8\x92\xd1\x10\xa9\x65\x55\x24\x06\x99\xd6\x2a\x20\x71\x57\x85\x35\x0e\xf4\xb8\xd1\xbb\x32\x70\xa0\x6a\x10\xc8\xd0\xd2\xb8\x16\xc1\xa4\x19\x53\xab\x41\x51\x08\x6c\x37\x1e\x99\xeb\x8e\xdf\x4c\x77\x48\x27\xa8\x48\x9b\xe1\xb5\xbc\xb0\x34\x63\x5a\xc9\xc5\xb3\x0c\x1c\x39\xcb\x8a\x41\xe3\x4a\xaa\xd8\x4e\x73\xe3\x63\x77\x4f\xca\x9c\x5b\xa3\xb8\xb2\xd6\xf3\x6f\x2e\x68\xfc\xb2\xef\x5d\xee\x82\x8f\x74\x60\x2f\x17\x43\x6f\x63\xa5\x78\x72\xab\xf0\xa1\x14\x78\xc8\x84\xec\x39\x64\x1a\x08\x02\xc7\x8c\x28\x1e\x63\x23\xfa\xff\xbe\x90\xe9\xbd\x82\xde\xeb\x6c\x50\xa4\x15\x79\xc6\xb2\xf7\xa3\xf9\xbe\x2b\x53\x72\xe3\xf2\x78\x71\xc6\x9c\x61\x26\xea\xce\x3e\x27\xca\x07\xc2\xc0\x21\xc7\xb8\x86\xd1\x1e\xeb\xe0\xcd\xd6\x7d\xda\xea\x78\xd1\x6e\xee\x7f\x4f\x7d\xf5\xba\x6f\x17\x72\xaa\x67\xf0\x06\xa6\x98\xc8\xa2\xc5\x7d\x63\x0a\xae\x0d\xf9\xbe\x04\x98\x3f\x11\x1b\x47\x1c\x13\x35\x0b\x71\x1b\x84\x7d\x04\x23\xf5\x77\xdb\x28\x93\x24\xc7\x40\x7b\xab\xca\x32\xbc\xbe\xc9\x15\x0a\xbe\x9e\x3c\x4c\x0d\x10\x9c\xc4\x67\x1d\x43\xb6\x42\x3e\xcb\xbe\xd4\xc5\x4c\x2a\x7e\x65\xfc\x9c\x29\x7f\x59\xec\xfa\xd6\x3a\xab\x6f\xcb\x5f\x17\x58\x47\x4a\x8c\x19\x44\x6c"
-	return table.read_u64_le(i*8)
-
-fn base_sha512_ror(x: u64,n: u32) -> u64:
-	facets no_gc
-	return (x>>n)|(x<<(as_u32(64)-n))
-
-fn base_sha512_compress(edit h: FixedArray[u64,8], edit w: FixedArray[u64,80]) -> unit:
-	facets no_gc, fuel
-	for j in 16..<80:
-		let x=w[j-15]
-		let y=w[j-2]
-		let lo=base_sha512_ror(x:,n: 1)^base_sha512_ror(x:,n: 8)^(x>>7)
-		let hi=base_sha512_ror(x: y,n: 19)^base_sha512_ror(x: y,n: 61)^(y>>6)
-		w[j]=w[j-16]+%lo+%w[j-7]+%hi
-	var a=h[0]
-	var b=h[1]
-	var c=h[2]
-	var d=h[3]
-	var e=h[4]
-	var f=h[5]
-	var g=h[6]
-	var z=h[7]
-	for i in 0..<80:
-		let big1=base_sha512_ror(x: e,n: 14)^base_sha512_ror(x: e,n: 18)^base_sha512_ror(x: e,n: 41)
-		let big0=base_sha512_ror(x: a,n: 28)^base_sha512_ror(x: a,n: 34)^base_sha512_ror(x: a,n: 39)
-		let choose=(e&f)^((~e)&g)
-		let majority=(a&b)^(a&c)^(b&c)
-		let t=z+%big1+%choose+%base_sha512_round_constant(i:)+%w[i]
-		z=g
-		g=f
-		f=e
-		e=d+%t
-		d=c
-		c=b
-		b=a
-		a=t+%big0+%majority
-	h[0]=h[0]+%a
-	h[1]=h[1]+%b
-	h[2]=h[2]+%c
-	h[3]=h[3]+%d
-	h[4]=h[4]+%e
-	h[5]=h[5]+%f
-	h[6]=h[6]+%g
-	h[7]=h[7]+%z
+@export_abi
+pub fn base_sha384(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  return crypto_digest(sha: 384, data: s, edit dst:)
 
 @export_abi
 pub fn base_sha512(s: Slice[u8], edit dst: Slice[u8]) -> u32:
-	facets no_gc, fuel
-	certify no_alloc
-	if dst.len<64: return 0
-	var h: FixedArray[u64,8]=fixed_new()
-	h[0]=0x6a09e667f3bcc908
-	h[1]=0xbb67ae8584caa73b
-	h[2]=0x3c6ef372fe94f82b
-	h[3]=0xa54ff53a5f1d36f1
-	h[4]=0x510e527fade682d1
-	h[5]=0x9b05688c2b3e6c1f
-	h[6]=0x1f83d9abfb41bd6b
-	h[7]=0x5be0cd19137e2179
-	let total=as_u64(s.len)
-	let blocks=as_u32((total+144)>>7)
-	var w: FixedArray[u64,80]=fixed_new()
-	var pos: u64=0
-	for block in 0..<blocks:
-		for i in 0..<16:
-			var word: u64=0
-			for j in 0..<8:
-				var byte: u8=0
-				if pos<total:
-					byte=s[as_u32(pos)]
-				else if pos==total:
-					byte=128
-				word=(word<<8)|as_u64(byte)
-				pos+=1
-			w[i]=word
-		if block+1==blocks: w[15]=total<<3
-		let _=base_sha512_compress(edit h:, edit w:)
-	for i in 0..<64:
-		dst[i]=as_u8(h[i>>3]>>((as_u32(7)-(i&7))*8))
-	return 64
+  facets no_gc, fuel
+  certify no_alloc
+  return crypto_digest(sha: 512, data: s, edit dst:)

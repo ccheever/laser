@@ -22,7 +22,7 @@ work = Path(tempfile.mkdtemp(prefix="plan.", dir=env['TMPDIR']))
 print("Output in", work, flush=True)
 evidence = dict(exact3_pin=(pins/'exact3-pin').read_text().strip(),
                 compiler_pin=(pins/'compiler-pin').read_text().strip(),
-                host=platform.platform(), rungs={str(i): [] for i in range(1, 4)},
+                host=platform.platform(), rustc=env['PLAN_TOOLCHAIN'], rungs={str(i): [] for i in range(1, 4)},
                 files={}, ok=False)
 receipt = src/'evidence.json'
 
@@ -170,8 +170,13 @@ def combined():
     evidence['groups']=results
     for g,r in results.items():
         if 'evidence' in r:
-            for pin in ('exact3_pin','compiler_pin'):
-                assert r['evidence'][pin]==evidence[pin],(g,pin)
+            assert r['evidence']['exact3_pin']==evidence['exact3_pin'],g
+            assert r['compiler_pin']==evidence['compiler_pin'],g
+            if 'compiler_sha256' in r['evidence']:
+                assert r['compiler_sha256']==r['evidence']['compiler_sha256'],g
+            if r['evidence']['compiler_pin']!=r['compiler_pin']:
+                r['writer_pin_stale']=True
+                assert g in ('schema','code','values','semantics'),g
     return results
 
 def fixtures():
@@ -187,6 +192,9 @@ def fixtures():
     assert extra['tests_with_calls']==32 and extra['extra_errors']==3127
     assert sum(extra[k] for k in ('finish','structure','validate','value','read_value',
                                   'conforms','jump','count','digest'))==3430
+    costs=json.loads((work/'format-inputs/costs.json').read_text())
+    assert costs==pinned['launch_work']
+    evidence['launch_work']=costs
     evidence['fixture_harvest']=rows
     report=run(2,'python3',oracle/'collection_blocks.py',output='blocks.json')
     blocks=json.loads(report)
@@ -198,6 +206,10 @@ def fixtures():
     for group in pinned['fixtures']:
         assert rows[group]==pinned['fixtures'][group],group
     assert pinned['declaration_blocks']==blocks
+    projected=json.loads((work/'projections.json').read_text())
+    assert projected==pinned['projections']
+    assert projected['counts']['matched']==blocks['total']
+    evidence['projections']=projected
     evidence['declaration_blocks']=blocks
     assert hashlib.sha256((work/'blocks.bin').read_bytes()).hexdigest()==blocks['sha256']
     build('blocks')

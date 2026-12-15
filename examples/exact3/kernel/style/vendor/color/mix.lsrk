@@ -46,7 +46,7 @@ fn color_fill(v,other: f64,missing,prior,bit: u32) -> f64:
 fn color_blend(x,y,aa,ba,alpha,t: f64,method: u32,written,hue: bool) -> f64:
 	facets no_gc
 	if hue:
-		let h=color_hue(h1: x,h2: y,method:,written:)
+		let h=color_adjust_hue(h1: x,h2: y,method:,written:)
 		return color_wrap(v: x+(h-x)*t,period: 360.0)
 	let p=x*aa
 	let v=p+(y*ba-p)*t
@@ -105,6 +105,7 @@ fn color_own(space: u32) -> u32:
 
 @export_abi
 fn color_interpolation_css(how: ColorInterpolation,edit output: Slice[u8]) -> u32:
+	if how.hue>COLOR_DECREASING: return 0
 	var buf: FixedArray[u8,32]=fixed_new()
 	let n=color_name(index: color_own(how.space),edit output: buf.as_mut_slice())
 	if n==0: return 0
@@ -124,8 +125,31 @@ fn color_endpoint(w: ColorWide,space: u32) -> ColorEndpoint:
 @export_abi
 fn color_mix(a,b: ColorWide,t: f64,how: ColorInterpolation) -> ColorMixedColor:
 	certify no_alloc
+	requires a.space<=17 and b.space<=17 and a.missing<=15 and b.missing<=15
+	requires (how.space<=12 or how.space==16 or how.space==17) and how.hue<=3
 	let left=color_endpoint(w: a,space: how.space)
 	let right=color_endpoint(w: b,space: how.space)
 	let c=color_blend_endpoints(a: left,b: right,t:,space: how.space,method: how.hue)
 	let v=color_to_linear_srgb(space: how.space,v: ColorTriple(x: c.x,y: c.y,z: c.z))
 	return ColorMixedColor(x: v.x,y: v.y,z: v.z,alpha: c.alpha)
+
+// Rust MixSpace discriminants differ from Space after Rec2020.
+// This is also the forward adapter mapping for MixSpace::own.
+@export_abi
+fn color_mix_tag(index: u32) -> u32:
+	if index<=6: return index
+	if index==7: return COLOR_LAB
+	if index==8: return COLOR_OKLAB
+	if index==9: return COLOR_XYZ50
+	if index==10: return COLOR_XYZ65
+	if index==11: return COLOR_HSL
+	if index==12: return COLOR_HWB
+	if index==13: return COLOR_LCH
+	if index==14: return COLOR_OKLCH
+	return COLOR_INVALID
+
+@export_abi
+fn color_mix_index(space: u32) -> u32:
+	for i in 0..<15:
+		if color_mix_tag(i)==space: return i
+	return COLOR_INVALID

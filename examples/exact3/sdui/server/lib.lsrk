@@ -1,0 +1,35 @@
+// Public module surface. The order file is the import list. Re-exported
+// functions keep their original ss_ names in the joined K unit.
+// Batch JSONL compilation resets the compiler and publishes concatenated
+// frame bytes plus pairs of frame end and cumulative degradation.
+// A nonzero low word discards the entire batch.
+@export_abi
+pub fn ss_jsonl_compile_document(doc: Slice[u8],edit d: Slice[u64],edit pool: Slice[u8],edit a: Slice[u64],edit links: Slice[u32],edit json: Slice[u8],edit t: Slice[u64],edit tmp: Slice[u64],edit dst: Slice[u8],edit frames: Slice[u32]) -> u64:
+	if d.len<1825 or frames.len==0: return 8
+	for j in 0..<1825:
+		d[j]=0
+	d[9]=1
+	frames[0]=0
+	var sizes: FixedArray[u32,2]=fixed_new()
+	var start: u32=0
+	var pos: u32=0
+	var n: u32=1
+	for i in 0..<doc.len:
+		if doc[i]!=10 and i+1!=doc.len: continue
+		var end=i
+		if doc[i]!=10:
+			end+=1
+		else if end>start and doc[end-1]==13:
+			end-=1
+		let r=ss_jsonl_feed_line_checked(line: doc.tail(start).take(end-start),edit state: d,edit pool:,edit a:,edit links:,edit json:,edit t:,edit tmp:,edit dst: dst.tail_mut(pos),edit sizes: sizes.as_mut_slice())
+		if r!=0: return r
+		for k in 0..<2:
+			if sizes[k]==0: continue
+			if frames.len-n<2: return 8
+			pos+=sizes[k]
+			frames[n]=pos
+			frames[n+1]=as_u32(d[11])
+			n+=2
+		start=i+1
+	frames[0]=(n-1)/2
+	return as_u64(pos)<<32

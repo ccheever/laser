@@ -193,7 +193,7 @@ owner LcSolver:
 		d[2]=c.start
 		d[3]=c.reach
 		if not c.more: return 0
-		return 28+c.next.length*12
+		return lc_record_bytes(c.next.length)
 
 	fn encode(i: u32,edit bytes: Slice[u8]) -> bool:
 		facets no_gc, fuel

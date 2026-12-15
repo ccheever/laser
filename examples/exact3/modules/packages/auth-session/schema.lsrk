@@ -17,7 +17,6 @@ pub fn au_schema(edit dst: Slice[u8]) -> u32:
 @export_abi
 pub fn au_text(tag: u32, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if tag==0: return au_copy(src: b"",edit dst:)
 	if tag==1: return au_copy(src: b"SessionDestroyed",edit dst:)
 	if tag==2: return au_copy(src: b"Busy",edit dst:)
 	if tag==3: return au_copy(src: b"GrantDenied",edit dst:)

@@ -216,12 +216,57 @@ impl Names {
         }
     }
     pub fn bytes(&mut self, to: &Path, b: &[u8]) -> io::Result<()> {
-        self.drive_publication(100, None, &to.with_extension("stage"), to, b)
+        use std::os::unix::ffi::{OsStrExt, OsStringExt};
+        let bytes = to.as_os_str().as_bytes();
+        let mut stage = vec![0; bytes.len() + 6];
+        let len = fh_k::fh_stage_path(bytes, &mut stage).unwrap();
+        stage.truncate(len as usize);
+        let tmp = PathBuf::from(std::ffi::OsString::from_vec(stage));
+        self.drive_publication(100, None, &tmp, to, b)
     }
     pub fn publish(&mut self, file: &File, from: &Path, to: &Path) -> io::Result<()> {
         self.drive_publication(101, Some(file), from, to, &[])
     }
     pub fn name_synced(&mut self, from: &Path, to: &Path) -> io::Result<()> {
         self.drive_publication(102, None, from, to, &[])
+    }
+}
+
+// One kernel call per K request. FileExt::write_all_at is bypassed.
+fn fh_positioned(file: &File, at: u64, bytes: &[u8]) -> io::Result<()> {
+    let r = fh_k::FhIo {
+        op: 13,
+        at,
+        b: bytes.len() as u64,
+        handle: 1,
+        ..Default::default()
+    };
+    let mut log = Vec::new();
+    let mut last = None;
+    loop {
+        let step = fh_k::fh_write_step(&r, &log, bytes).unwrap();
+        assert_eq!(step.index as usize, log.len() / 6);
+        match step.op {
+            0 if step.flags == 0 => return Ok(()),
+            0 if step.flags == 6 => return Err(io::ErrorKind::InvalidInput.into()),
+            0 => return Err(last.unwrap_or_else(|| io::ErrorKind::WriteZero.into())),
+            13 => {
+                let start = step.a as usize;
+                let chunk = &bytes[start..start + step.b as usize];
+                let (n, errno) = match file.write_at(chunk, step.at) {
+                    Ok(n) => {
+                        last = None;
+                        (n as u64, 0)
+                    }
+                    Err(e) => {
+                        let errno = e.raw_os_error().unwrap_or(5);
+                        last = Some(e);
+                        (u64::MAX, errno as u64)
+                    }
+                };
+                log.extend([n, errno, 0, 0, 0, 0]);
+            }
+            _ => unreachable!("bad positioned-write command"),
+        }
     }
 }

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+curves.lsrk	10	1	w.action==0	false	refused	7	if w.action==0:
+curves.lsrk	10	1	==	!=	refused	8	if w.action==0:
+curves.lsrk	11	1	at<=pos	true	refused	7	if at<=pos:
+curves.lsrk	15	1	<	<=	refused	7	if w.low<w.high:
+curves.lsrk	24	1	w.low>0 and w.low<n and at!=pos and interp!=0	true	refused	7	if w.low>0 and w.low<n and at!=pos and interp!=0:
+curves.lsrk	24	1	!=	==	refused	7	if w.low>0 and w.low<n and at!=pos and interp!=0:
+curves.lsrk	24	1	!=	==	refused	6	if w.low>0 and w.low<n and at!=pos and interp!=0:
+curves.lsrk	35	1	v.len<4	false	refused	7	if v.len<4: return gcx_empty()
+curves.lsrk	35	1	v.len<4	true	refused	8	if v.len<4: return gcx_empty()
+curves.lsrk	44	1	or	and	refused	7	if n==0 or keys.len%14!=0: return gcx_empty()
+curves.lsrk	44	1	n==0 or keys.len%14!=0	false	refused	7	if n==0 or keys.len%14!=0: return gcx_empty()
+curves.lsrk	51	1	w.action>=3	true	refused	8	if w.action>=3: break
+curves.lsrk	67	1	w.action!=3	false	SURVIVED	7	if w.action!=3: return gcx_empty()
+curves.lsrk	67	1	w.action!=3	true	refused	6	if w.action!=3: return gcx_empty()
+curves.lsrk	74	1	>	>=	refused	7	if gm_mag(q.w)>gm_mag(big): big=q.w
+curves.lsrk	86	1	!=	==	refused	6	if (f64_to_bits(theta)>>63)!=0: sign= -1.0
+curves.lsrk	90	1	<	<=	refused	0	for k in 0..<3:
+curves.lsrk	120	1	<	<=	refused	0	for i in 0..<n:
+curves.lsrk	129	1	==	!=	refused	7	if n==3:
+curves.lsrk	132	1	==	!=	refused	7	if seed==15: break
+curves.lsrk	135	1	b.at(i*4)>b.at(first*4)	false	refused	8	if b.at(i*4)>b.at(first*4): first=i
+curves.lsrk	135	1	b.at(i*4)>b.at(first*4)	true	refused	6	if b.at(i*4)>b.at(first*4): first=i
+curves.lsrk	137	1	<	<=	refused	0	for i in 0..<n:
+curves.lsrk	138	1	i!=first and b.at(i*4)>second	true	refused	7	if i!=first and b.at(i*4)>second: second=b.at(i*4)
+curves.lsrk	138	1	i!=first and b.at(i*4)>second	false	refused	7	if i!=first and b.at(i*4)>second: second=b.at(i*4)
+curves.lsrk	140	1	top-second<=0.001*top and seed!=16	true	refused	6	if top-second<=0.001*top and seed!=16:
+curves.lsrk	143	1	<	<=	refused	0	for k in 0..<4:
+curves.lsrk	154	1	n==0 or n>3	true	refused	6	if n==0 or n>3: return gcx_empty()
+curves.lsrk	154	1	or	and	refused	8	if n==0 or n>3: return gcx_empty()
+curves.lsrk	154	1	n==0 or n>3	false	refused	6	if n==0 or n>3: return gcx_empty()
+curves.lsrk	155	1	steps.len!=n or values.len!=n*4	false	refused	7	if steps.len!=n or values.len!=n*4: return gcx_empty()
+curves.lsrk	161	1	not gm_finite(weights[i]) or weights[i]<=zero	true	refused	8	if not gm_finite(weights[i]) or weights[i]<=zero: return gcx_empty()
+curves.lsrk	163	1	false	true	refused	8	if steps[i]==0: stepping=false
+curves.lsrk	165	1	n==1 or (stepping and (kind==5 or seed!=12))	false	refused	7	if n==1 or (stepping and (kind==5 or seed!=12)):
+curves.lsrk	165	1	and	or	refused	7	if n==1 or (stepping and (kind==5 or seed!=12)):
+curves.lsrk	165	1	or	and	refused	7	if n==1 or (stepping and (kind==5 or seed!=12)):
+curves.lsrk	167	1	kind==3 and seed!=9	false	refused	9	if kind==3 and seed!=9:
+curves.lsrk	167	1	!=	==	refused	9	if kind==3 and seed!=9:
+curves.lsrk	176	1	<	<=	refused	0	for k in 0..<4:
+curves.lsrk	180	1	kind==3 and gm_q_dot(a: first, b: gcx_quat(v: values, i: i*4))<zero	false	refused	6	if kind==3 and gm_q_dot(a: first, b: gcx_quat(v: values, i: i*4))<zero: side= -side

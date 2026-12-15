@@ -286,13 +286,20 @@ Erasure recycles key blocks and row offsets. The table stores fixed
 strides, so alignment applies to offsets. The K compiler cannot express
 the original borrow of a physically aligned row. See BLOCKERS.md.
 
-Ten storage tests passed on all three builds and 29 mutations failed
+Seventeen storage tests passed on all three builds and 37 mutations failed
 their designated tests. The emitted bindings matched 2,506,631 bytes
-across short and long traces. Lean approved 528 of 1,017 storage replay
+across short and long traces. Lean approved 564 of 1,054 storage replay
 sites. The current native production join of A and storage approved
 430 of 861 after the counter change. A first version of the row replay failed the Lean cutpoint
 check. Moving one row's probe to a separate helper passed with the
 same field, byte, offset and count comparisons.
+
+The byte budget change in 378c10b8 allowed targeted refusal tests for
+all six storage modules. One decoder case fills a two-element arena
+with a marker and the first of two new fields, then checks that the
+failed second append removes only the first new field. After removing
+the marker the same input fits. Both under-rollback and over-rollback
+edits fail that test.
 
 
 ## Integrated binary record slice
@@ -322,3 +329,62 @@ partial clone while a retry shrank the copied map. All 39 window2d,
 shipped_ir and layout_seam tests then passed together. Lean approved
 234 of 431 sites in this bridge. The earlier timing sample predates
 the counter exhaustion changes.
+
+## Additional mutation survey
+
+The new survey driver regenerates the same Rust input sets as the
+ordinary check. It uses each module's K tests and relevant replay
+subset. For the viewport, this is the range and exhaustion sets and
+the first trace chunk. For the pool it includes both retention cases.
+For table counters all 21 generated changes failed.
+
+The initial types survey rejected 39 of 40 changes. Replacing the
+conjunction in the fault decoder precondition with a disjunction
+admitted out-of-range values. The ordinary round trip covered only
+legal codes. The new negative harness passes 0 and 35 and checks for
+a specific precondition violation from Pilot and status 4 from both
+native executables. Both invalid values ran to completion with the
+weakened precondition. The normal check and the survey now enforce
+this boundary.
+
+The expanded slot survey initially accepted six changes. A two-record
+undo budget distinguishes failing to save the mount stack from failing
+to save the released row. The tests inspect heads before rewind, then
+check both rows after rewind. The new tests also check the membership
+predicates and precedence of saturation over an invalid mount stack.
+All 40 sampled faults were refused on the next run.
+
+The directory survey originally missed seven faults. The replay modified
+all leaves before releasing a snapshot. Sharing only a root, releasing
+the copy first and inspecting the exact payload and checkpoint on the
+next call covered the shared release branch. A directory with link
+storage for exactly one reservation exposes a refused removal. All 40
+sampled changes then failed.
+
+A column mutant dropped the only progress operation in a growth loop.
+Both native arms ran indefinitely. The same growth now uses the exact
+range of missing directory entries. Another edit made rollback pop
+an empty arena forever. A nonempty preceding page exposes the extra
+pop as a wrong length and checks that the old value survives. The
+original empty case remains. The keyed index now tests byte capacity
+at u32 saturation without allocating a four GiB arena. The collision
+tests cover an empty key and two prefixes, a middle removal and
+uncharged probes with counters disabled. See [the survivor list](mutation-survivors.tsv)
+for equivalent changes.
+
+## Slot state comparison
+
+The session oracle now also runs the operation sequence in the Rust
+debug build. It checks for byte identity with the release trace before
+replay. The [packer](oracle/slot_images.py) checks each public debug
+image against the format of the pinned implementation. The native K
+test compares all six heads, each allocated page's length and every
+row in slot order. It checks stack cells even when the slot is free.
+A waiting row carries the removal epoch and queue link. These fields
+stay observable across rollback when no create call follows the failed
+turn. No simulated Rust journal is involved.
+
+The focused replay passed eight tests on all three builds. The 39
+images have 3,328 rows. The tests still exercise a dedicated K undo
+log. They do not establish that a whole K session restores independent
+state in the right order across a failed turn.

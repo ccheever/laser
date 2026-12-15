@@ -23,6 +23,8 @@ fn call(op: u32, a: &str, z: &str, msg: &str, ret: &str, files: &str) -> Result<
             files.as_bytes(),
             &mut vec![0; cap * 2],
             &mut vec![0; cap],
+            &mut vec![0; cap * 13],
+            &mut vec![0; cap],
             &mut dst,
         )
         .unwrap();

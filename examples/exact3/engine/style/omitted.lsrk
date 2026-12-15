@@ -29,6 +29,7 @@ fn es_chain(b: Slice[u8], t: Slice[u32], a: u32, edit cells: Slice[u32]) -> u32:
 			j=t[j+6]
 	else if b[t[a]]!=91 or style_nth(t:, a:, i: 7)!=0:
 		return 2
+	else if style_nth(t:, a:, i: 6)==0: return 2
 	cells[0]=es_column(b:, t:, a:, column: 0, name: b"token")
 	cells[1]=es_column(b:, t:, a:, column: 3, name: b"dial")
 	cells[2]=es_column(b:, t:, a:, column: 5, name: b"kind")
@@ -107,3 +108,48 @@ fn es_omitted(index: Slice[u64], key: u64, scan: u32, edit visits: Slice[u64]) -
 	visits[0]+=as_u64(scan)
 	if as_u32(v)==0: visits[0]+=2
 	return v
+
+// Once installed, even an invalid chain has a stable tag and tape index.
+// The adapter copies the result string without interpreting the tag.
+fn es_missing_name(code: u32, edit dst: Slice[u8], p: u32) -> u32:
+	if code==3: return style_write(edit dst:, p:, s: b"alias")
+	if code==4: return style_write(edit dst:, p:, s: b"token")
+	if code==5: return style_write(edit dst:, p:, s: b"applying")
+	if code==6: return style_write(edit dst:, p:, s: b"dial")
+	if code==7: return style_write(edit dst:, p:, s: b"declaration")
+	if code==8: return style_write(edit dst:, p:, s: b"kind")
+	return style_write(edit dst:, p:, s: b"value")
+
+@export_abi
+fn es_omitted_error(b: Slice[u8], t: Slice[u32], verdict: u64, edit dst: Slice[u8]) -> u32:
+	let code=as_u32(verdict)
+	let a=as_u32(verdict>>32)
+	if a==0:
+		if code==1: return style_write(edit dst:, p: 0, s: b"invalid selection payload; rebuild development sites")
+		if code==2: return style_write(edit dst:, p: 0, s: b"invalid omitted table; rebuild development sites")
+		if code==3: return style_write(edit dst:, p: 0, s: b"invalid omitted key; rebuild development sites")
+		if code==4: return style_write(edit dst:, p: 0, s: b"invalid omitted refusal; rebuild development sites")
+		return STYLE_BAD
+	if code==1: return es_string(b:, t:, a:, edit dst:)
+	var p=style_write(edit dst:, p: 0, s: b"invalid omitted chain")
+	if code==2:
+		let pos=style_write(edit dst:, p:, s: b": ")
+		let end=es_chain_reason(b:, t:, a:, pos:, edit dst:)
+		if end!=pos: p=end
+	else if code>=3 and code<=9:
+		p=style_write(edit dst:, p:, s: b": missing field `")
+		p=es_missing_name(code:, edit dst:, p:)
+		p=style_write(edit dst:, p:, s: b"`")
+	else if code>32:
+		p=style_write(edit dst:, p:, s: b": unknown field `")
+		if p>=dst.len: return STYLE_BAD
+		let n=es_string(b:, t:, a: code-32, edit dst: dst.tail_mut(p))
+		if n==STYLE_BAD: return STYLE_BAD
+		p=style_write(edit dst:, p: p+n, s: b"`, expected one of `token`, `applying`, `alias`, `dial`, `declaration`, `kind`, `value`")
+	return style_write(edit dst:, p:, s: b"; rebuild development sites")
+
+@export_abi
+fn es_counted(index: Slice[u64], key: u64, seed: bool, count: u32, edit visits: Slice[u64]) -> u64:
+	var scan: u32=0
+	if seed: scan=count
+	return es_omitted(index:, key:, scan:, edit visits:)

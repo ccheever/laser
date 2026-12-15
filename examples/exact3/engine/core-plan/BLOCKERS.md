@@ -230,3 +230,29 @@ owner CpOwner:
 
 Supply the schema once inside the standalone build input for these two
 targets. Native helper builds read the one shared file directly.
+
+### Mutated loops and native integration
+
+An index preview saves tree ancestors before replacing a height.
+Changing `while p>0` to `while p>=0` in the preview fault set leads to
+unbounded undo allocation on the native arms. The initial run was
+stopped by PID. The fast mutation commands now set a process CPU
+limit. A bounded fuel budget honored across all three test arms would
+avoid this difference. The production loop halves a positive integer.
+
+A pair of standalone owner libraries both exported laser_base_scalar
+and laser_base_validate. Wanted to link unchanged independent owner
+archives. Passing `--symbol-prefix cp_CpSession_` and a different prefix
+for every owner permits an all-members native link.
+
+### Session dependencies
+
+The pinned upstream census still stops rung 3. At ff3c572c6 the only
+landed groups are index and session. No other writer's directories or
+requests are present. Admitted plans, route and column links, the
+mounted graph and layout turn, clocks, tabs, windows and data are
+needed to replace the remaining linked Rust paths. The native session
+experiment owns the independently testable operations described in
+session/README.md. K still needs a shared full-graph staging path to
+replace the integrated settlement. The local conversion of modal
+dimensions depends on exact-core Constraints::from_points.

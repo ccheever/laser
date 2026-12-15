@@ -1,0 +1,12 @@
+fn cp_native_word_mask(s: Slice[u8]) -> u32:
+	var mask: u32=0
+	if cp_native_tables_appkit_settings_shortcut(s): mask+=1
+	if cp_native_tables_appkit_window_name(s): mask+=2
+	if cp_native_tables_is_alertdialog_role(s): mask+=4
+	if cp_native_tables_is_popover_command(s): mask+=8
+	if cp_native_tables_is_popover_hide_action(s): mask+=16
+	return mask
+
+@export_abi
+pub fn test_cp_native_bad_text() -> bool:
+	return cp_native_word_mask(b"cmd+, \xff")==0 and cp_native_word_mask(b"\xc0-popover")==0

@@ -68,14 +68,12 @@ replace('content.rs','        let mut seen = crate::data::OrderedSet','\n    }\n
             return Err(content_limit());
         }
 """)
-sub('content.rs','let position = self.queued.partition_point(|(tick, _)| *tick <= at);',"""
-        let ticks=self.queued.iter().map(|(tick,_)|tick.0).collect::<Vec<_>>();
-        let position=k::gc_content_position(&ticks,at.0).unwrap() as usize;""")
 sub('content.rs','if !trust && encoded.as_bytes() != &*bytes {','if k::gc_content_canonical(&bytes,encoded.as_bytes(),trust).unwrap()!=0 {')
+sub('look_rows.rs','if data::encode(&value) != bytes {','if k::gc_content_canonical(bytes,&data::encode(&value),false).unwrap()!=0 {')
 replace('authoring.rs','            let mut h = Hasher::new();','\n        }',"""
-            crate::content_k::gc_authoring_description_digest(&data::encode(self)).unwrap()""")
+            crate::content_k::gc_authoring_description_digest(&self.content_encoding(true)).unwrap()""")
 replace('authoring.rs','            let mut bytes = data::encode(self);','\n        }',"""
-            let encoded=data::encode(self);
+            let encoded=self.content_encoding(true);
             let mut bytes=vec![0;encoded.len()+8];
             let n=crate::content_k::gc_authoring_description_export(&encoded,&mut bytes).unwrap();
             assert_eq!(n as usize,bytes.len());
@@ -83,8 +81,6 @@ replace('authoring.rs','            let mut bytes = data::encode(self);','\n    
 sub('authoring.rs','Field, Fields, Hasher, Shape','Field, Fields, Shape')
 (src/'authoring/projection.rs').write_text((here/'description.rs').read_text()+(here/'encode.rs').read_text())
 sub('authoring.rs','mod command_value;', 'mod command_value;\nmod projection;')
-sub('authoring.rs','&data::encode(self)).unwrap()', '&self.content_encoding(true)).unwrap()')
-sub('authoring.rs','let encoded=data::encode(self);','let encoded=self.content_encoding(true);')
 replace('authoring.rs','            let mut d = self.clone();','\n        }',"""
             crate::content_k::gc_authoring_description_digest(&self.content_encoding(false)).unwrap()""")
 
@@ -123,7 +119,7 @@ replace('authoring.rs','            let found = self.nodes.iter().position','\n 
 
 # Typed resources live in the host Rc table. The flattened handles let K
 # order edits and choose which payload can be reused across a restored log.
-replace('content.rs','        let ticks=self.queued','\n        self.queued.insert',"""
+replace('content.rs','        let position = self.queued.partition_point','\n        self.queued.insert',"""
         let mut table=Vec::with_capacity((self.queued.len()+1)*5);
         for (t,v) in &self.queued { table.extend([t.0,v.slot as u64,v.digest,v.slot as u64,0]); }
         table.resize(table.len()+5,0);
@@ -193,3 +189,56 @@ replace('look_read.rs','    if read.code != 0 {','\n}\nimpl GlobalOut',"""
     }
     value.unwrap()
 """)
+replace('content.rs','    let active = starts','\n}',"""
+    let Some(source)=source else {return Ok(())};
+    let plan=schema.registration.initialisers.iter()
+        .flat_map(|init|[init.id,0,init.supplied as u64,0,0,0]).collect::<Vec<_>>();
+    let starts=starts.iter().flat_map(|&(id,d)|[id,d]).collect::<Vec<_>>();
+    let events=pending.content().flat_map(|(t,id,d)|[t.0,id,d]).collect::<Vec<_>>();
+    let s=source.0.borrow();
+    let mut seen=vec![0;s.directory.len()/6];
+    if k::gc_content_check_source(&s.directory,&plan,&starts,&events,&mut seen).unwrap()!=0 {
+        return Err(content_limit());
+    }
+    Ok(())""")
+sub('content.rs','    let values = schema','''    let ids=starts.iter().flat_map(|&(id,d)|[id,d]).collect::<Vec<_>>();
+    let values = schema''')
+replace('content.rs','            let digest = starts','            (init.make)(args',"""
+            let index=k::gc_content_start(&ids,init.id).unwrap();
+            let digest=starts.get(index as usize).map(|p|p.1);
+""")
+sub('content.rs','if fault == crate::ContentFault::AdmitComputed {',
+    '''let state=k::gc_registration_content_seeded(fault as u32,self.supplied_ops.is_some()).unwrap();
+        if state.supplied {''')
+sub('content.rs','if actual != digest {','if k::gc_content_digest_matches(actual,digest).unwrap()==false {')
+
+# Record the first call from each test thread, including calls from the
+# saved-world tests. Record only this group's production bindings. The
+# trace is separate from the byte comparison against the native oracle.
+import re
+abi=Path(os.environ['CONTENT_ABI'])
+functions=set()
+for name in (group/'join').read_text().splitlines():
+    functions.update(re.findall(r'^pub fn (gc_\w+)\(', (group/name).read_text(), re.M))
+def observe(match):
+    if match[2] not in functions:
+        return match[1]
+    return match[1]+'\n    super::observe_content_call("'+match[2]+'");'
+bindings=re.sub(r'^(pub fn (gc_\w+)\(.*\{)$', observe, abi.read_text(), flags=re.M)
+assert 'observe_content_call("gc_content_hash")' in bindings
+(abi.parent/"traced.rs").write_text(bindings+r'''
+fn observe_content_call(name: &'static str) {
+    use std::io::Write;
+    thread_local! { static SEEN: std::cell::Cell<bool> = const {std::cell::Cell::new(false)}; }
+    if SEEN.with(|b| b.replace(true)) { return; }
+    if let Some(test) = std::thread::current().name() {
+        let mut f=std::fs::OpenOptions::new().append(true).create(true)
+            .open(concat!(env!("TMPDIR"),"/content.calls")).unwrap();
+        let mut line=[0u8;1024];
+        let mut cursor=std::io::Cursor::new(&mut line[..]);
+        writeln!(cursor,"{test} {name}").unwrap();
+        let n=cursor.position() as usize;
+        f.write_all(&line[..n]).unwrap();
+    }
+}
+''')

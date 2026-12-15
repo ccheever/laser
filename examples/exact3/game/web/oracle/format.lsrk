@@ -1,5 +1,5 @@
 // The float fixture exercises Rust formatting independently of Session.
-// Convert base 003's shortest Display digits to the Debug spelling.
+// Convert base 004's shortest Display digits to the Debug spelling.
 @export_abi
 pub fn gw_debug(bits: u64, single: bool, edit dst: Slice[u8]) -> u32:
 	facets fuel

@@ -98,7 +98,7 @@ fn plan_schema_rust_rows(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], ed
 		let v=PlanSchemaSlot(name:, field: 0, codec: 0, i: 0)
 		if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"#[derive(Debug,Clone,Copy,PartialEq,Eq,Hash,PartialOrd,Ord)] pub struct $PId(pub u32);\x0a"): return false
 		if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"#[derive(Debug,Clone,Copy,PartialEq,Eq,Hash,Default)] pub struct $PRange {pub start:u32,pub len:u32}\x0a"): return false
-		if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"impl $PRange {pub fn iter(self)->impl Iterator<Item=$PId>{(schema_rows::span(self.start,self.len,u32::MAX as usize)).map($PId)} pub fn is_empty(self)->bool{self.iter().next().is_none()}}\x0a"): return false
+		if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"impl $PRange {pub fn iter(self)->impl Iterator<Item=$PId>{(schema_rows::span(self.start,self.len,u32::MAX as usize)).map($PId)} pub fn is_empty(self)->bool{schema_rows::empty(self.len)}}\x0a"): return false
 		if plan_schema_lent(s:, name:):
 			if not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Copy)] "): return false
 		if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"#[derive(Debug,Clone,PartialEq)] pub struct $PRow {\x0a"): return false
@@ -152,11 +152,14 @@ fn plan_schema_rust_plan(s: Slice[u8], ends: Slice[u32], edit dst: Slice[u8], ed
 			let name=plan_schema_get(s:, ends:, obj: table, key: b"name")
 			let v=plan_schema_slot(s:, ends:, name:, field:, i: 0)
 			if j==0:
-				if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"for r in self.$n.iter(){f(r.$f);}\x0a"): return false
+				if plan_schema_lent(s:, name:):
+					if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"for r in self.$n.iter(){f(r.$f);}\x0a"): return false
+				else:
+					if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"for i in schema_rows::positions(self.$n.len()){f(self.$n[i].$f);}\x0a"): return false
 			else if plan_schema_lent(s:, name:):
-				if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"for r in self.$n.to_mut().iter_mut(){f(&mut r.$f);}\x0a"): return false
+				if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"for i in schema_rows::positions(self.$n.len()){f(&mut self.$n.to_mut()[i].$f);}\x0a"): return false
 			else:
-				if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"for r in self.$n.iter_mut(){f(&mut r.$f);}\x0a"): return false
+				if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"for i in schema_rows::positions(self.$n.len()){f(&mut self.$n[i].$f);}\x0a"): return false
 		if not plan_schema_put(edit dst:, edit w:, text: b"}\x0a"): return false
 	return true
 

@@ -1,0 +1,50 @@
+pub fn test_dg_invalid_builder() -> bool:
+	facets no_gc, fuel
+	if not dg_refusal(op: 38, s: b"[\"x\",\"none\",\"y\"]", aux: b"[]"): return false
+	if not dg_refusal(op: 38, s: b"[\"x\",\"wrong\"]", aux: b"[]"): return false
+	let d=b"{\"id\":\"x\",\"severity\":\"error\",\"class\":\"usage\",\"message\":\"x\",\"related\":[],\"fixes\":[],\"consequences\":[],\"doc\":\"x\"}"
+	if not dg_refusal(op: 40, s: d, aux: d): return false
+	if not dg_refusal(op: 31, s: d, aux: b"1"): return false
+	var p=dg_state()
+	var w=dg_writer()
+	var t: FixedArray[u64,96]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let args=b"[\"x\",\"none\"]"
+	if dg_fix(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s: args, aux: b"[]", command: true, edit w:, edit dst: dst.as_mut_slice()): return false
+	if p.err!=1 or p.used!=10: return false
+	p=dg_state()
+	var nodes: FixedArray[u64,512]=fixed_new()
+	var short_: FixedArray[u8,40]=fixed_new()
+	if dg_fix(edit p:, edit t: nodes.as_mut_slice(), edit b: short_.as_mut_slice(), s: args, aux: b"[]", command: true, edit w:, edit dst: dst.as_mut_slice()): return false
+	return p.err==1 and w.pos==0
+
+pub fn test_dg_single_errors() -> bool:
+	facets no_gc, fuel
+	let name=b"\x01\x00\x00\x00x"
+	let s=b"[{\"file\":\"x\",\"revision\":\"bad\",\"replacements\":[]}]"
+	if not dg_replay(op: 13, s:, aux: name, want: b"S\x01\x00\x00\x00x\x03\x00\x00\x00badG\x00\x00\x00sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"): return false
+	if dg_refusal(op: 13, s: b"[]", aux: name): return false
+	var t: FixedArray[u64,64]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var w=dg_writer()
+	t[19]=32
+	if not dg_metadata(t: t.as_slice(), b: b"", list: 16, edit w:, edit dst: dst.as_mut_slice()): return false
+	return w.pos==29
+
+pub fn test_dg_repair_refusal() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,1024]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var p=dg_state()
+	var w=dg_writer()
+	let input=b"\x01\x00\x00\x00x\x00\x00\x00\x00"
+	let bad=b"\x01\x00\x00\x00y\x00\x00\x00\x00"
+	if dg_repair(edit t: t.as_mut_slice(), b: b.as_slice(), root: 16, input:, repaired: bad, commands: b"", edit w:, edit dst: dst.as_mut_slice()): return false
+	if dg_repair(edit t: t.as_mut_slice(), b: b.as_slice(), root: 16, input:, repaired: b"", commands: b"", edit w:, edit dst: dst.as_mut_slice()): return false
+	let s=b"[{\"file\":\"x\",\"revision\":\"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"replacements\":[{\"start\":0,\"end\":0,\"text\":\"A\"}]}]"
+	let root=dg_parse(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s:, code: 26)
+	if root==0 or not dg_group(edit t: t.as_mut_slice(), b: b.as_slice(), head: root, files: root): return false
+	if dg_repair(edit t: t.as_mut_slice(), b: b.as_slice(), root:, input:, repaired: input, commands: b"", edit w:, edit dst: dst.as_mut_slice()): return false
+	return w.pos>0 and dst[0]==80
