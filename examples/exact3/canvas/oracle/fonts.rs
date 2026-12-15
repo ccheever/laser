@@ -15,6 +15,18 @@ fn font_case(s: &str) {
     emit("font", s.as_bytes(), &out);
 }
 fn fonts() {
+    for size in [-10.0, f64::NAN, f64::NEG_INFINITY, -0.0, f64::INFINITY, -f64::MAX, -f64::from_bits(1)] {
+        let f = font::Font { size, ..Default::default() };
+        let mut data = vec![f.style, f.caps];
+        data.extend(f.weight.to_le_bytes());
+        data.extend(f.stretch.to_le_bytes());
+        data.extend(size.to_le_bytes());
+        data.extend(u32::try_from(f.families.len()).unwrap().to_le_bytes());
+        for name in &f.families {
+            blob(&mut data, name.as_bytes());
+        }
+        emit("public_font", &data, f.serialize().as_bytes());
+    }
     for s in include!(env!("FONTS")) {
         font_case(s)
     }
@@ -134,6 +146,10 @@ fn text_settings() {
         "0",
         "0px",
         "1e2px",
+        &format!("1e{}px", "0".repeat(60)),
+        &format!("1e{}px", "0".repeat(61)),
+        &format!("1e{}px", "0".repeat(65)),
+        &format!("{}1em", "0".repeat(509)),
         "2%",
         "+1.5PX",
         " -3.5EM ",

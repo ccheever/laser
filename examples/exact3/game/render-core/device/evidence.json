@@ -337,6 +337,85 @@
         "blend",
         "lazy"
       ]
+    },
+    "3": {
+      "archive_sha256": "512d3926343ec845eb658923b78f33ebc36a8e21ffceedc546f8009600444695",
+      "programs": 38,
+      "packages": {
+        "exact_game_render_core": {
+          "passed": 500,
+          "ignored": 8
+        },
+        "exact_game_2d": {
+          "passed": 236,
+          "ignored": 2
+        }
+      },
+      "exact_game_post_selected": 1,
+      "cases": {
+        "gpu": [
+          "a_keyed_sprite_is_drawn_over_a_look_of_its_layer_that_sorts_before_it",
+          "a_recorded_frame_replays_on_a_fresh_device_to_the_same_bytes",
+          "a_look_instance_is_in_the_picture_and_gone_the_tick_it_is_not_declared",
+          "a_sprite_on_an_entity_with_no_transform_is_drawn_at_the_origin",
+          "a_turning_sprite_is_drawn_where_the_report_says_at_the_frames_phase",
+          "after_a_lost_device_a_rebuild_draws_the_same_picture",
+          "seeded_a_rebuild_that_keeps_its_handles_is_refused",
+          "seeded_a_replay_with_another_clear_colour_is_refused",
+          "seeded_an_overlay_in_the_other_views_picture_is_refused",
+          "seeded_records_drawn_in_the_order_they_were_made_are_refused",
+          "the_fixture_is_drawn_headless_and_its_pixels_are_the_reports",
+          "two_views_are_drawn_each_with_its_own_overlay",
+          "two_producers_draw_in_one_pass"
+        ],
+        "frame_buffers": [
+          "declarations_refuse_stage_overflow_and_aliases",
+          "first_capture_reads_current_upload",
+          "first_capture_uses_current_view",
+          "reporting_rejections_with_no_records_skips_draw",
+          "reports_and_submissions_follow_each_view_without_a_tick",
+          "scheduled_ranges_follow_resize_and_retry",
+          "seeded_frame_contract_is_refused",
+          "seeded_planning_from_previous_upload_misses_first_capture",
+          "synthetic_frame_contract"
+        ],
+        "lazy_pipelines": [
+          "a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
+          "hints_are_ordered_and_leave_unused_handles_pending",
+          "seeded_a_scan_of_waiting_lazy_pipelines_is_refused"
+        ],
+        "schedule2": [
+          "a_fixed_frame_refuses_linear_pipelines_before_uploads",
+          "a_multisampled_frame_examines_its_own_acquisitions_whatever_the_views",
+          "a_named_target_does_not_supply_the_views_depth",
+          "a_nonfinite_clear_refuses_before_uploads",
+          "an_aliased_depth_pass_can_read_its_unbound_target",
+          "an_empty_colour_reopen_keeps_the_camera_sampling_its_pixels",
+          "depth_read_uses_the_camera_of_the_last_writer_to_the_attachment",
+          "final_retirement_releases_a_multisampled_format_only_the_view_used",
+          "only_the_effect_draws_in_the_view_pass",
+          "redrawing_one_named_target_does_not_visit_its_peers",
+          "replacing_the_last_named_target_of_a_size_and_format_releases_its_multisampled_colour",
+          "resolved_depth_is_refused_as_a_read_before_uploads",
+          "retiring_a_multisampled_view_releases_its_colour_and_depth_beside_a_single_sampled_one",
+          "retiring_a_view_destroys_its_named_sampler_inputs_and_msaa_attachments",
+          "seeded_a_multisampled_format_kept_by_its_size_is_refused",
+          "seeded_a_retirement_that_keeps_named_targets_is_refused",
+          "seeded_a_search_of_every_views_acquisitions_is_refused",
+          "seeded_a_view_keeping_a_replaced_targets_multisampled_colour_is_refused",
+          "seeded_ignored_pass_names_are_refused",
+          "seeded_multisampled_attachments_kept_after_their_last_view_are_refused",
+          "seeded_shared_depth_is_refused_by_both_schedules",
+          "seeded_third_camera_matrix_omission_is_refused",
+          "three_cameras_supply_three_depth_footprints",
+          "three_passes_keep_each_named_targets_depth",
+          "final_retirement_releases_each_fresh_views_named_targets"
+        ],
+        "zero_base": [
+          "zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment"
+        ]
+      },
+      "command": "./check.sh at render-core root"
     }
   }
 }

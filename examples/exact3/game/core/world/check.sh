@@ -24,9 +24,12 @@ pin() {
 }
 pin > compiler-pin
 bash "$here/oracle/record.sh" "$out"
+bash "$here/oracle/generated/check.sh" "$out"
 bash "$here/oracle/transform/check.sh" "$out"
 bash "$here/oracle/dense/check.sh" "$out"
 bash "$here/oracle/order/check.sh" "$out"
+bash "$here/oracle/diagnostics/check.sh" "$out"
+bash "$here/oracle/emission/check.sh" "$out"
 bash "$here/oracle/interrupt/check.sh" "$out"
 bash "$here/oracle/readers/check.sh" "$out"
 bash "$here/oracle/checkpoints/check.sh" "$out"

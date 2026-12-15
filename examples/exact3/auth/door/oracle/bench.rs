@@ -16,7 +16,7 @@ fn sample(k: bool) -> (u128, u64) {
             dst[..name.len()].copy_from_slice(name.as_bytes());
             name.len()
         };
-        count += black_box(&dst[..n]).len() as u64;
+        count += u64::try_from(black_box(&dst[..n]).len()).unwrap();
     }
     (now.elapsed().as_nanos(), count)
 }

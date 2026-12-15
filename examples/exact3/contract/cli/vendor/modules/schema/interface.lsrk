@@ -96,13 +96,14 @@ fn ms_pack_local(s, id: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
 
 fn ms_read_local(id, text: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if id.len<6: return -2
 	let prefix=ms_prefix_check(s: text, edit dst:)
 	if prefix!=0: return prefix
 	var n: u32=0
 	var line: u32=0
 	let head=ms_head(s: text, edit line:, edit dst: work, edit n:)
 	if head<0: return ms_line_fail(msg: work, code: head, line:, edit dst:)
+	// The reference slices id[6..] only after parsing the header.
+	if id.len<6 or (id.len>6 and id[6]>=128 and id[6]<192): return -2
 	let body=ms_body(s: text, offset: as_u32(head), edit line:, edit dst: work, edit n:)
 	if body<0: return ms_line_fail(msg: work, code: body, line:, edit dst:)
 	var size: u32=0

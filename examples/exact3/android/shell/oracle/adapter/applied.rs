@@ -15,8 +15,9 @@ impl Default for AppliedLifecycle {
 }
 impl AppliedLifecycle {
     pub(super) fn push(&mut self, stamp: StampedLifecycle) {
-        let slot = ash::ash_history(&mut self.state, true, 0).unwrap() as usize;
-        self.slots[slot] = Some(Arc::new(stamp));
+        let slot = ash::ash_history(&mut self.state, true, 0).unwrap();
+        assert_ne!(slot, u32::MAX);
+        self.slots[slot as usize] = Some(Arc::new(stamp));
     }
     pub(super) fn len(&self) -> usize {
         self.state[1] as usize

@@ -4,7 +4,7 @@ import hashlib
 import re
 
 def scope(root, tree):
-    with (root/'coverage.csv').open(newline='') as f:
+    with (root/'oracle/inventory.csv').open(newline='') as f:
         rows=list(csv.DictReader(f))
     assigned={}
     groups={}
@@ -22,6 +22,26 @@ def scope(root, tree):
     actual={str(p.relative_to(tree)) for sub in ('src','tests')
             for p in (tree/'toolchain'/sub).rglob('*.rs')}
     assert actual==set(assigned)=={r['rust_path'] for r in rows}
+    # One ledger per writer. Unlanded groups still appear at zero in the
+    # aggregate totals so they cannot silently disappear from the crate.
+    by_path={row['rust_path']:row for row in rows}
+    levels={str(i):dict(files=0,lines=0) for i in range(5)}
+    claims={}
+    lead={'payload','storage'}
+    for owner in ['.']+sorted(set(groups)-lead):
+        file=root/owner/'coverage.csv'
+        if not file.exists() and owner!='.': continue
+        with file.open(newline='') as f:
+            for claim in csv.DictReader(f):
+                path=claim['rust_path']
+                assert path not in claims and path in assigned,path
+                assert assigned[path] in (lead if owner=='.' else {owner}),path
+                assert all(by_path[path][k]==claim[k] for k in ('kind','rust_lines')),path
+                assert claim['rung'] in levels,path
+                for k in claim['k_paths'].split():
+                    assert (root/owner/k).is_file() or (root/k).is_file(),k
+                claims[path]=claim['rung']
+    assert all(path in claims for path,g in assigned.items() if g in lead)
     nsrc=nlines=0
     inputs=hashlib.sha256()
     for row in rows:
@@ -33,8 +53,9 @@ def scope(root, tree):
         groups[assigned[path]]+=lines
         if row['kind']=='src': nsrc+=1
         nlines+=lines
-        for k in row['k_paths'].split():
-            assert (root/k).is_file(),k
+        level=levels[claims.get(path,'0')]
+        level['files']+=1
+        level['lines']+=lines
     assert len(rows)==46 and nsrc==28 and nlines==25967
     assert hashlib.sha256((root/'types.lsrk').read_bytes()).hexdigest() in (root/'PLAN.md').read_text()
-    return dict(files=len(rows),sources=nsrc,lines=nlines,groups=groups,sha256=inputs.hexdigest())
+    return dict(files=len(rows),sources=nsrc,lines=nlines,groups=groups,coverage=levels,ledger_rows=len(claims),sha256=inputs.hexdigest())

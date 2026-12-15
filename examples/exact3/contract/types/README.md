@@ -150,6 +150,8 @@ and src/records.rs.
 See [algebra](algebra/README.md) for type resolution, compatibility,
 enum, ID and list rules. See [events](events/README.md) for handler
 signatures, command checks, status queries and record publication.
+See [routes](routes/README.md) for registration, redirects, guards,
+queries, path expansion and page sources.
 Unported paths continue in Rust.
 The [research notes](research.md) include limits and measurements.
 
@@ -231,7 +233,7 @@ lends a byte range and retains the source spans. The edit distance row
 is an independent u32 loan. Syntax supplies cs_is_method and
 cs_argument. A sizing pass renders the fixed method or the generic
 form without its arbitrary name, then adds the name byte count.
-A short output loan stays untouched. Base snapshot 005 provides
+A short output loan stays untouched. Base snapshot 006 provides
 fields, number and text.
 
 ### Shadow declarations
@@ -330,6 +332,11 @@ reuse caches or let check.sh make private temporary directories.
 Use Python 3, Node, Rust 1.100.1, the offline Cargo cache and system
 ar with the compiler selected by K_PIN. Run the script from any directory.
 
+Every check verifies the SHA-256 of each base copy against snapshot
+006, including copies nested under route, num and engine/stdlib. In a
+repository checkout the runner also compares the files byte for byte
+against the published snapshot. Archives use the pinned digests.
+
 The oracle reads library paths from Cargo's compiler-artifact messages.
 The URL check compares the base whitespace predicate against char
 classification for all Unicode scalars. The numeric classifier tests
@@ -342,6 +349,11 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | `./check.sh audit` | Seed 40 changes per lead file with kmutate and check explanations for each equivalent survivor. |
 | `./check.sh bench-joined` | Measure the checker with the joined archive, including all installed adapters. |
 | `./check.sh bench` | Print paired release samples, repeat controls and separate allocator traces for URL admission, indexed lookup, diagnostics, literal batches, shadow lookups, strings, placeholders, check_all, wide records and field probes. |
+
+Before testing the leaf modules the combined check calls the joined
+Wasm library directly with algebra, events and routes vectors. It
+checks results and input bytes after each operation. It resolves
+event IDs using the library's own roster.
 
 The combined check installs the adapters together and links one joined
 K archive. It also checks the individual groups. The suppression test
@@ -367,6 +379,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust harvesters | 2066 |
 | Rust adapter including 37 lines for constant extraction | 1533 |
 | Rust benchmarks and allocator meter | 771 |
-| Python runners | 1407 |
+| Python runners | 1456 |
 | K replay helpers and private state tests | 836 |
-| Shell entry and Node Wasm runner | 23 + 11 |
+| Shell entry and Node Wasm runners | 23 + 158 |

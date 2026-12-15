@@ -371,3 +371,40 @@ impl<F: FileLayer + FileInventory, L> WebStore<F, L> {
         })
     }
 }
+
+pub(crate) fn opening_files(
+    files: &impl FileInventory,
+    present: &[u32],
+    state: crate::manifest::Manifest,
+    live: u32,
+) -> Vec<u32> {
+    let mut c = [0; 4];
+    let mut kept = false;
+    let manifest = crate::manifest::loan(state);
+    let mut finished = vec![];
+    loop {
+        match k::sw_open_inventory(
+            &mut c,
+            present,
+            &manifest,
+            live,
+            cfg!(unix),
+            kept,
+            &mut finished,
+        )
+        .unwrap()
+        {
+            0 => {
+                finished.truncate(c[3] as usize);
+                return finished;
+            }
+            1 => kept = files.kept(c[2]),
+            2 => {
+                let size = k::sw_job_storage(c[3], finished.len() as u32).unwrap();
+                assert_ne!(size, u32::MAX);
+                finished.resize(size as usize, 0);
+            }
+            _ => unreachable!(),
+        }
+    }
+}

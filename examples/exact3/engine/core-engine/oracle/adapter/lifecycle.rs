@@ -1,5 +1,5 @@
-    fn pending(&self) -> u32 {
-        self.engine.lifecycle_posted_len().try_into().unwrap()
+    fn pending(&self) -> u64 {
+        self.engine.lifecycle_posted_len() as u64
     }
 
     fn run_next(&mut self) -> Verdict {
@@ -25,11 +25,12 @@
 
     fn drain_before_direct(&mut self) -> Result<(), Verdict> {
         let mut token = 0;
+        let mut prior = [0; 2];
         let mut pending = 0;
         let mut verdict = None;
         loop {
-            token = k::ce_lifecycle_drain(&self.queue, P::SCOPED_INPUT, token, pending).unwrap();
-            match token & 7 {
+            token = k::ce_lifecycle_drain(&self.queue, P::SCOPED_INPUT, token, pending, &mut prior).unwrap();
+            match token {
                 0 => return Ok(()),
                 1 => verdict = Some(self.run_next()),
                 2 => pending = self.pending(),

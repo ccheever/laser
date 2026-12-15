@@ -72,25 +72,32 @@ impl Ledger {
         self.accepted = stamps.collect();
     }
     fn accept(&mut self, t: HostTime) {
-        gm_accept(&mut *self.s, t.0).unwrap();
+        assert_eq!(
+            gm_accept(&mut *self.s, t.0).unwrap(),
+            0,
+            "older measured input"
+        );
         self.project()
     }
     fn admitted(&mut self, n: usize) {
-        gm_admit(&mut *self.s, n as u64).unwrap();
+        assert_eq!(gm_admit(&mut *self.s, n as u64).unwrap(), 0);
         self.project()
     }
     fn picture(&mut self, id: SubmissionId, u: FrameTiming, c: Option<u32>, surface: SurfaceId) {
-        gm_picture(
-            &mut *self.s,
-            id.0,
-            u.clock.began.0,
-            u.clock.target.0,
-            u.clock.period,
-            u.kind as u64,
-            c.map_or(0, |v| v as u64 + 1),
-            surface.0.into(),
-        )
-        .unwrap();
+        assert_eq!(
+            gm_picture(
+                &mut *self.s,
+                id.0,
+                u.clock.began.0,
+                u.clock.target.0,
+                u.clock.period,
+                u.kind as u64,
+                c.map_or(0, |v| v as u64 + 1),
+                surface.0.into(),
+            )
+            .unwrap(),
+            0
+        );
         self.project()
     }
     fn commit(&mut self, id: SubmissionId, expires: impl FnOnce(u64) -> u64) {

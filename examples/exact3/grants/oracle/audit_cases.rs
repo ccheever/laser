@@ -178,4 +178,103 @@ pub(super) fn run() {
     ]
     .into();
     let _ = cycle.resolve(&cycle_graph);
+
+    // The local-domain rule applies to typed subdomain targets too.
+    for host in [
+        "local",
+        "local.",
+        "printer.local",
+        "printer.local.",
+        "notlocal.",
+        "local..",
+        ".local.",
+        "printer.local.test.",
+        "printer..local.",
+    ] {
+        let target = Grant::FetchSubdomains(crate::Origin::new("https", host, 443));
+        single(&Grant::FetchLocalNetwork { loopback: false }, &target);
+    }
+    for (i, policy) in r::Policy::ALL.into_iter().enumerate() {
+        yes(
+            "biometry",
+            policy.word(),
+            "",
+            i as u32 + 1,
+            policy.may_use_biometry(),
+        );
+    }
+    package_changes();
+}
+
+// Empty sets are expressible by typed callers even though the JSON
+// policy grammar disallows them. Send typed snapshots to gr_diff.
+fn package_changes() {
+    let mut graph = rp::ModuleGraphInput::default();
+    graph.packages.insert("b".into(), "h".into());
+    for (family, grant) in [
+        (
+            9,
+            r::Grant::NativeModule {
+                module: "m".into(),
+                ops: Some(Default::default()),
+            },
+        ),
+        (
+            1,
+            r::Grant::FetchMethods {
+                target: r::FetchTarget::Scheme("https".into()),
+                methods: Default::default(),
+            },
+        ),
+    ] {
+        let snapshot = |level: u32| {
+            let mut p = rp::AppGrantPolicy::empty();
+            let mut packages = json!({});
+            if level > 0 {
+                let mut config = rp::PackageGrantConfig::default();
+                config.allow_importers.clear();
+                if level == 2 {
+                    config.grants = r::GrantSet::none().with(grant.clone());
+                }
+                p.packages.insert("b".into(), config);
+                packages["b"] = json!({"grants":level-1, "allowImporters":[]});
+            }
+            let doc = json!({"version":1, "app":[], "count":0, "packages":packages});
+            (doc.to_string(), p.resolve(&graph).unwrap())
+        };
+        for (before, after) in [(0, 2), (2, 0), (1, 2), (2, 1)] {
+            let (left, old) = snapshot(before);
+            let (right, new) = snapshot(after);
+            let d = rp::diff_resolved(&old, &new);
+            let mut expected = vec![d.requires_human_approval() as u8, d.is_empty() as u8];
+            for (i, group) in [
+                &d.added,
+                &d.widened,
+                &d.content_changed,
+                &d.narrowed,
+                &d.removed,
+            ]
+            .iter()
+            .enumerate()
+            {
+                for row in group.iter() {
+                    if expected.len() > 2 {
+                        expected.push(255);
+                    }
+                    expected.push(b'0' + i as u8);
+                    expected.push(254);
+                    expected.extend(row.scope.as_bytes());
+                    expected.push(254);
+                    expected.extend(row.detail.as_bytes());
+                }
+            }
+            emit(
+                "package",
+                left.as_bytes(),
+                right.as_bytes(),
+                family,
+                &expected,
+            );
+        }
+    }
 }

@@ -938,3 +938,56 @@ decisions. Rust retains the process availability callback,
 declaration guards and public snapshots. The color visitor can
 classify all row codecs before the remaining row types have K
 owners. Traversing and settling those Rust types stays partial.
+
+[observed] The root run after 235f6b8b9 compared 13,904 fixed
+vectors and 34 million generated cases. Each native arm and Node
+Wasm passed 547 tests including the empty-name color probe. All
+331 seeded changes across storage and four group runs were
+refused. All 101 skipped calls failed or changed output. Both
+trees passed 153 style tests and 30 SVG tests. The two library
+targets each reported 3,261 approved and 1,295 residual sites.
+The pending roles directory had only its initial ledger during
+this run. Its sources enter the next check.
+
+## Roles integration
+
+[observed] The published schema ROM supplies the catalog. Selecting
+complete functions and the ROM constant from the unchanged vendor
+files kept a single sc_eq and a single copy of the catalog. No
+local replacement for the color or SVG parsers was needed. The
+Rust comparison uses the stock reference, and captures arguments
+at the scanner sink to distinguish repeated canonical names.
+
+[decision] Apply changes to a table of input indices before
+filtering unknown ids and direct self references. On duplicate
+keys only the first position is rewritten. The replacement may
+point at another role. Resolve one additional hop, including
+cycles, as in the reference. The host holds the Rc, maintains
+TLS visibility, obtains a wide Keep before releasing the previous
+one and reserves the session counter.
+
+[observed] All active base files already came from snapshot 006.
+Removed unused copies of 002, 003 and 004 and checked every file
+against the published bytes. The isolated build checks the same
+SHA-256 values even without a neighboring base directory.
+
+[observed] The combined root check on 2f0700f0 compared
+14,504 fixed records and 41,000,000 generated inputs across entries.
+All 575 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 368 seeded changes
+and distinguished all 113 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 3,439 approved and 1,397 residual
+sites. Wasm had 3,439 approved and 1,397 residual sites.
+
+## Gradients integration
+
+[observed] The schema line and color interpolation method are
+available from the providers already on disk. Their dependencies
+join the shapes provider before declaration selection. The
+gradient grammar also uses ASCII classification from roles.
+The fixed tests store each token sent to the color owner and
+compare its exact spelling. The cursor-based replay keeps color
+resolution failures ahead of position errors on the same stop.
+See gradients/research.md for the zero-box abort and early build
+diagnostics.

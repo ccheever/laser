@@ -94,3 +94,38 @@ Its test modules are loaded directly from the reference copy.
 * `./check.sh bench` compares two already-live copies and a refused third
   selection. It verifies each response, alternates order after warmup and
   runs a second Rust control each round. Times include the boundary.
+
+## Scope and test data
+
+The six implementation files contain 572 physical lines. The handwritten
+Rust carrier is 800 lines including build.rs. Other harness code comprises
+697 Rust lines, 475 Python lines, 44 JavaScript lines, eight shell lines
+and 266 K lines of helpers and private tests. These counts exclude
+generated bindings, vector data and unchanged vendor files. The two
+host interfaces use many different Rust variants. Their conversions make
+the carrier larger than the original source. The replacement keeps the
+entire original library out of the linked implementation.
+
+The script oracle stores public answers and effects in oracle/answers.txt.
+The original board tests produced oracle/board-cases.tsv. Tick and Read
+are observations of a particular schedule. The remaining rows must match
+both builds byte for byte. The two packed suites cases.lsrk and
+integrated.lsrk retain distinct private K transitions from those
+comparisons. The runner checks fresh integration traces in addition to
+the saved ones. The canvas vectors exercise four predicates over the
+actual static-web fixtures and observations. Those seven tests contain
+no Studio calls. Their coverage is separate from integration of Board.
+
+Use one writer per target directory. For Chrome, set CHROME to a local
+executable or expose chrome-headless-shell on PATH. The runner also
+looks for installed Playwright headless shells. A short target path
+leaves room for the session's temporary Unix socket suffix.
+
+## Evidence at this pin
+
+The library and board tests reached rung 3. The canvas row is rung 2.
+The [study](research.md) describes the earlier socket and browser
+failures, separate reruns, mutation sampling and timing limitations.
+The [evidence snapshot](evidence.json) combines those runs. On the
+corrected socket path, the adapter passed all nine original board
+tests together. All five dependent server tests passed.

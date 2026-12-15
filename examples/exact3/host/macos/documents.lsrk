@@ -1,0 +1,40 @@
+fn mac_mime(s, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=expected.len: return false
+	for i in 0..<s.len:
+		var c=s[i]
+		if c>=65 and c<=90: c+=32
+		if c!=expected[i]: return false
+	return true
+
+// -2 rejects a source. -1 is inline data. A nonnegative result
+// selects the exact suffix the host must canonicalize below the app.
+@export_abi
+pub fn mac_document(src: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(src)!=as_u64(src.len): return -2
+	let comma=base_find(s:src,needle:b",",start:0)
+	if comma>=0:
+		let header=src.take(as_u32(comma))
+		if mac_mime(s:header,expected:b"data:text/html"): return -1
+		if mac_mime(s:header,expected:b"data:text/html;charset=utf-8"): return -1
+		if mac_mime(s:header,expected:b"data:text/html;base64"): return -1
+		if mac_mime(s:header,expected:b"data:text/html;charset=utf-8;base64"): return -1
+	var start: u32=0
+	if src.eq_at(0,b"app:/"):
+		start=5
+	else if src.eq_at(0,b"/"):
+		start=1
+	if src.eq_at(start,b"./"): start+=2
+	var first=start
+	for i in start..<src.len:
+		let c=src[i]
+		if c==58 or c==63 or c==35 or c==92: return -2
+		if c==47:
+			let len=i-first
+			if len==0 or (len==1 and src[first]==46) or (len==2 and src.eq_at(first,b"..")): return -2
+			first=i+1
+	let leaf=src.tail(first)
+	if leaf.len>5 and mac_suffix(s:leaf,tail:b".html"): return as_i64(start)
+	if leaf.len>4 and mac_suffix(s:leaf,tail:b".htm"): return as_i64(start)
+	return -2

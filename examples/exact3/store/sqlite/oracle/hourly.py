@@ -23,5 +23,5 @@ try:
     evidence['rung3']['schema_cost']=suite('schema_cost',*schema)
 except SystemExit:
     evidence['rung3']['schema_cost']=dict(status='failed')
-    (here/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    (s/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     raise

@@ -58,9 +58,10 @@ result={
     "exact3_pin":os.environ["EXACT3_PIN"], "rustc":read("rustc").strip(),
     "module_sha256":sha("joined.lsrk"),"tests_sha256":sha("checks.lsrk"),
     "rungs":{
-        "3":{"commands":["python3 oracle/adapter/install.py","python3 oracle/adapter/trace.py","cargo test --offline --locked -p contract-syntax -p contract-validate","cargo test --offline --locked -p contract-analyze -p contract-types -p contract-lower","cargo test --offline --locked -p contract --no-default-features --test control_names --test declarative_routing_1209 --test llp1249_record_updates --test multi_window_1212 --test pages --test plan_bytes","cargo test --offline --locked -p contract-syntax --lib ast::tree_probe","python3 oracle/adapter/skip.py"],
+        "3":{"commands":["python3 oracle/adapter/install.py","python3 oracle/adapter/trace.py","cargo test --offline --locked -p contract-syntax -p contract-validate","cargo test --offline --locked -p contract-analyze -p contract-types -p contract-lower","cargo test --offline --locked -p contract --no-default-features --test control_names --test declarative_routing_1209 --test llp1249_record_updates --test multi_window_1212 --test plan_bytes --test tree_it","cargo test --offline --locked -p contract --no-default-features --no-fail-fast --test pages --test tree_miswiring --test tree_contextual (stock and adapter)","python3 oracle/adapter/compare.py","cargo test --offline --locked -p contract-syntax --lib ast::tree_probe","python3 oracle/adapter/skip.py"],
              "contract-syntax":syntax,"contract-validate":dependent,"supplemental_tests":passed_count("probe.log"),
              "analyze_types_lower":passed_count("dependent.log"),"driver":passed_count("driver.log"),
+             "separate_driver_comparison":json.loads(read("comparison.json")),
              "stock_behavior_probes":passed_count("stock.log"),"early_returns_rejected":dict(Counter(faults.values())),
              "exports":len(exports),"syntax_validate_calls":sorted(original),"additional_suite_calls":sorted(additional),
              "original_suite_calls":sorted(integrated),

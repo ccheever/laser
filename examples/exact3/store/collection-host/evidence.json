@@ -6,12 +6,12 @@
   "rung1": {
     "roots": {
       "canonical": {
-        "approved": 1165,
-        "residual": 1109
+        "approved": 1359,
+        "residual": 1278
       },
       "slab": {
-        "approved": 1166,
-        "residual": 1109
+        "approved": 1360,
+        "residual": 1278
       }
     },
     "packed": {
@@ -19,16 +19,16 @@
       "residual": 78
     },
     "admission": {
-      "approved": 805,
-      "residual": 874
+      "approved": 958,
+      "residual": 975
     },
     "worker": {
-      "approved": 276,
+      "approved": 277,
       "residual": 113
     },
     "source_and_view": {
-      "approved": 879,
-      "residual": 993
+      "approved": 1072,
+      "residual": 1162
     },
     "queue": {
       "approved": 73,
@@ -63,15 +63,15 @@
     "worker": {
       "rows": 64,
       "details": 38,
-      "mutations_rejected": 24,
+      "mutations_rejected": 25,
       "wasm": {
-        "worker": 10,
-        "messages": 10
+        "worker": 12,
+        "messages": 13
       }
     },
     "source_and_view": {
       "packet_rows": 42,
-      "mutations_rejected": 26
+      "mutations_rejected": 30
     },
     "queue": {
       "traces": 19,
@@ -79,21 +79,21 @@
       "commands": 1423,
       "mutations_rejected": 21
     },
-    "price_vectors": 24,
-    "price_mutations_rejected": 5,
+    "price_vectors": 29,
+    "price_mutations_rejected": 7,
     "arms": [
       "optimized",
       "forced ASan/UBSan",
       "Pilot"
     ],
-    "mutation_total": 91,
+    "mutation_total": 98,
     "laser_tests": {
       "gate": 2,
       "bad_binding": 1,
       "replay": 23,
-      "messages": 10,
+      "messages": 13,
       "portable_queue": 1,
-      "worker": 10,
+      "worker": 12,
       "canonical_test": 2,
       "slab_test": 2,
       "prices": 1
@@ -152,7 +152,7 @@
     "rustc -O --edition=2021 --crate-name adapted --crate-type rlib --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK -lstatic=q oracle/adapter/lib.rs -o $WORK/libadapted.rlib",
     "rustc -O --edition=2021 --test $RUST_TREE/store/collection-host/tests/queue.rs --extern exact_collection_host=$WORK/libadapted.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out -o $WORK/aq",
     "$WORK/aq",
-    "rustc -O --edition=2021 oracle/packets.rs -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -o $WORK/packets",
+    "rustc -O --edition=2021 oracle/packets.rs -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -o $WORK/packets",
     "$WORK/packets",
     "$LASER verify $WORK/source.lsrk --lean --json",
     "$LASER build $WORK/source.lsrk --lean --release --emit-abi $WORK/so --static-lib $WORK/libsource.a",
@@ -183,12 +183,16 @@
     "$LASER test $WORK/messages.lsrk",
     "$LASER test $WORK/messages.lsrk",
     "$LASER test $WORK/messages.lsrk",
-    "rustc -O --edition=2021 --test oracle/adapter/native.rs -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK -lstatic=q -lstatic=source -o $WORK/native",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "$LASER test $WORK/messages.lsrk",
+    "rustc -O --edition=2021 --test oracle/adapter/native.rs -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L $WORK -lstatic=q -lstatic=source -o $WORK/native",
     "$WORK/native",
     "cargo run --release --offline --locked --quiet -p exact-collection-host --example collection-browser-schedules",
-    "rustc -O --edition=2021 oracle/adapter/schedules.rs -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -o $WORK/schedule",
+    "rustc -O --edition=2021 oracle/adapter/schedules.rs -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -o $WORK/schedule",
     "$WORK/schedule $WORK/plan",
-    "rustc -O --edition=2021 oracle/adapter/schedules.rs -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib --cfg adapted -L $WORK -lstatic=q -lstatic=source -o $WORK/schedule",
+    "rustc -O --edition=2021 oracle/adapter/schedules.rs -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out --cfg adapted -L $WORK -lstatic=q -lstatic=source -o $WORK/schedule",
     "$WORK/schedule $WORK/plan",
     "$LASER verify $WORK/packed.lsrk --lean --json",
     "$LASER build $WORK/packed.lsrk --target=wasm32 --lean --release -o $WORK/packed.wasm",
@@ -205,6 +209,7 @@
     "node oracle/wasm.mjs $CARGO_TARGET_DIR/wasm32-unknown-unknown/release",
     "node oracle/wasm.mjs $CARGO_TARGET_DIR/wasm32-unknown-unknown/release details",
     "$LASER verify $WORK/worker.lsrk --lean --json",
+    "$LASER test $WORK/worker.lsrk",
     "$LASER test $WORK/worker.lsrk",
     "$LASER test $WORK/worker.lsrk",
     "$LASER test $WORK/worker.lsrk",
@@ -256,13 +261,24 @@
     "$LASER test $WORK/prices.lsrk",
     "$LASER test $WORK/prices.lsrk",
     "$LASER test $WORK/prices.lsrk",
+    "$LASER test $WORK/prices.lsrk",
+    "$LASER test $WORK/prices.lsrk",
     "rustc --version",
     "$LASER verify price.lsrk --lean --json",
-    "rustc -O --edition=2021 oracle/generated.rs -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -L $WORK -lstatic=q -lstatic=source -o $WORK/generated",
+    "rustc -O --edition=2021 oracle/generated.rs -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -L $WORK -lstatic=q -lstatic=source -o $WORK/generated",
+    "$WORK/generated --read-vectors",
+    "$WORK/generated --direct",
+    "$WORK/generated --pages",
+    "$WORK/generated --large",
     "$WORK/generated 1000000",
-    "rustc -O --edition=2021 --crate-name bypassed --crate-type rlib -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L $WORK -lstatic=q $WORK/bypass/adapter/lib.rs -o $WORK/bypass/libbypassed.rlib",
+    "$WORK/generated --stock-probe",
+    "$WORK/generated --probe",
+    "$LASER build $WORK/faulted/source.lsrk --lean --release --emit-abi $WORK/faulted/so --static-lib $WORK/faulted/libsource.a",
+    "rustc -O --edition=2021 oracle/generated.rs -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -L $WORK/faulted -lstatic=q -lstatic=source -o $WORK/faulted/generated",
+    "$WORK/faulted/generated --probe",
+    "rustc -O --edition=2021 --crate-name bypassed --crate-type rlib -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L $WORK -lstatic=q $WORK/bypass/adapter/lib.rs -o $WORK/bypass/libbypassed.rlib",
     "rustc -O --edition=2021 --test $WORK/bypass/original.rs --extern original=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib --extern exact_collection_host=$WORK/bypass/libbypassed.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out -o $WORK/bypass/queue",
-    "rustc -O --edition=2021 $WORK/bypass/generated.rs -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -L $WORK -lstatic=q -lstatic=source -o $WORK/bypass/messages",
+    "rustc -O --edition=2021 $WORK/bypass/generated.rs -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out --extern exact_collection=$CARGO_TARGET_DIR/release/build/exact-collection/8ad6e66c10511a8e/out/libexact_collection-8ad6e66c10511a8e.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out --extern exact_collection_api=$CARGO_TARGET_DIR/release/build/exact-collection-api/40032eb70df48c05/out/libexact_collection_api-40032eb70df48c05.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out --extern exact_collection_host=$CARGO_TARGET_DIR/release/build/exact-collection-host/bfca49bcd9c63f07/out/libexact_collection_host.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out --extern exact_store_api=$CARGO_TARGET_DIR/release/build/exact-store-api/49fb21bd27996a12/out/libexact_store_api-49fb21bd27996a12.rlib -L dependency=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out --extern exact_store_memory=$CARGO_TARGET_DIR/release/build/exact-store-memory/ff8336ae4d4b1260/out/libexact_store_memory-ff8336ae4d4b1260.rlib -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/b60f8656af701d43/out --cfg target_arch=\"wasm32\" -Aexplicit_builtin_cfgs_in_flags -L $WORK -lstatic=q -lstatic=source -o $WORK/bypass/messages",
     "$WORK/bypass/queue --test-threads=1",
     "$WORK/bypass/queue --test-threads=1",
     "$WORK/bypass/queue --test-threads=1",
@@ -306,6 +322,34 @@
       1000000,
       1000000
     ],
+    "unknown_source": 1000000,
+    "unknown_view": 1000000,
+    "direct": 8,
+    "pages": 12,
+    "page_sizes": [
+      250,
+      500,
+      1000,
+      2000,
+      4000
+    ],
+    "lookup_frame_bytes": 32781,
+    "adapter_faults": {
+      "calls": [
+        "resume",
+        "lookup",
+        "source read 4",
+        "open",
+        "view read 15"
+      ],
+      "errors": [
+        "supply a source or collection ID",
+        "supply a collection key",
+        "remove trailing lookup bytes",
+        "supply a window demand",
+        "supply a view request identity"
+      ]
+    },
     "rejected_bypasses": [
       "queue.price",
       "queue.push",

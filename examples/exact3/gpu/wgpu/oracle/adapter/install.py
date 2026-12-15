@@ -85,11 +85,76 @@ def install(src):
         4=>Err((Presented::Device,None)),
         _=>Err((Presented::Again,Some(format!("{got:?}"))))
     }''')
+    s=body(s,'acquire_window(','''
+        let w=self.windows.get(&id);
+        match k::wg_window_image(true,self.device_lost(),w.is_some(),w.is_some_and(|v|v.held.is_some())).unwrap(){
+            0=>Ok(()),1=>Err((Presented::Device,None)),
+            2=>{let image=self.acquire(id)?;self.windows.get_mut(&id).expect("a window just read").held=Some(image);Ok(())}
+            _=>unreachable!()
+        }''')
+    a=s.index('        let Some(window)',s.index('    pub(crate) fn present_window('))
+    b=s.index('        let window = self.windows.get_mut',a)
+    s=s[:a]+'''        let w=self.windows.get_mut(&id);
+        let current=match k::wg_window_image(false,false,w.is_some(),w.as_ref().is_some_and(|v|v.held.is_some())).unwrap(){
+            0=>return Presentation::NotReported,
+            2=>self.acquire(id),
+            3=>Ok(w.unwrap().held.take().unwrap()),
+            _=>unreachable!()
+        };
+'''+s[b:]
+    a=s.index('        let mut setups = vec![];',s.index('    pub(crate) fn hand_windows('))
+    b=s.index('        for (id, color) in &self.window_colors',a)
+    s=s[:a]+'''        let ids:Vec<_>=self.windows.keys().copied().collect();
+        let count=ids.len() as u32;
+        let mut cursor=[0;3];
+        let mut setups:Vec<(WindowColor,Setup)>=vec![];
+        let mut error=None;
+        loop {
+            match k::wg_handoff(&mut cursor,count,error.is_some()).unwrap(){
+                0=>break,
+                1=>{
+                    let id=ids[cursor[2] as usize];
+                    let window=self.windows.get_mut(&id).unwrap();
+                    window.held=None;
+                    let result=next.setup(&window.surface,window.color,window.setup.latency)
+                        .and_then(|setup|next.configure(&window.surface,setup,self.surfaces[&id].1).map(|()|setup));
+                    match result{Ok(setup)=>setups.push((window.color,setup)),Err(e)=>error=Some(e)}
+                }
+                2=>{
+                    let id=ids[cursor[2] as usize];
+                    let (color,setup)=setups[cursor[2] as usize];
+                    let surface=self.windows.remove(&id).expect("a window just configured").surface;
+                    let window=next.window(surface,color,setup);
+                    next.window_colors.insert(id,color);
+                    next.window_latencies.insert(id,setup.latency);
+                    next.windows.insert(id,window);
+                }
+                3=>return Err(error.unwrap()),
+                _=>unreachable!()
+            }
+        }
+'''+s[b:]
     p.write_text(s)
     p=src/'execute.rs'
     s=body(p.read_text(),'ticks_to_nanos(','''
     let call=|presence|crate::k::wg_ticks(start,end,period_ns.to_bits(),presence).unwrap();
     (call(true)!=0).then(||call(false))''')
+    a=s.index('        let count = pass_count.min')
+    b=s.index('        let set = raw.',a)
+    s=s[:a]+'''        let layout=crate::k::wg_query_layout(pass_count,MAX_TIMESTAMP_PASSES as u32).unwrap();
+        let bytes=layout as u32 as u64;
+        let count=bytes/16;
+'''+s[b:]
+    s=replace(s,'count: count * 2,','count: (layout>>32) as u32,')
+    s=replace(s,'let query_count = (self.passes.len() as u32) * 2;', '''let layout=crate::k::wg_query_layout(self.passes.len() as u32,MAX_TIMESTAMP_PASSES as u32).unwrap();
+        let query_count=(layout>>32) as u32;''')
+    s=replace(s,'u64::from(query_count) * 8,','layout as u32 as u64,')
+    a=s.index('                        let base = slot * 16;')
+    b=s.index('                        tx.send(',a)
+    s=s[:a]+'''                        let mut result=[0];
+                        let nanos=crate::k::wg_timestamp(&data,slot as u32,period_ns.to_bits(),&mut result).unwrap().then_some(result[0]);
+'''+s[b:]
+    s=replace(s,'nanos: ticks_to_nanos(start, end, period_ns),','nanos,')
     s=body(s,'position(','''
     let p=crate::k::wg_position(source.as_bytes(),at.offset,at.length,at.line_number,at.line_position).unwrap();
     (p!=0).then_some(((p>>32) as usize,p as u32 as usize))''')
@@ -105,6 +170,32 @@ def install(src):
         let mut dst=vec![0;write(&mut [])];
         assert_eq!(write(&mut dst),dst.len());
         Some(String::from_utf8(dst).unwrap())''')
+    s=replace(s,'''mip_level_count: match &frame.commands[index] {
+                        CreateMipTexture(_, _, levels) => *levels,
+                        _ => 1,
+                    },''','''mip_level_count: {
+                        let levels=match &frame.commands[index]{CreateMipTexture(_,_,n)=>Some(*n),_=>None};
+                        crate::k::wg_mip(levels.is_some(),true,levels.unwrap_or_default()).unwrap()
+                    },''')
+    s=replace(s,'''mip_level: match &frame.commands[index] {
+                            WriteTextureMip(_, _, _, _, _, mip) => *mip,
+                            _ => 0,
+                        },''','''mip_level: {
+                            let mip=match &frame.commands[index]{WriteTextureMip(_,_,_,_,_,n)=>Some(*n),_=>None};
+                            crate::k::wg_mip(mip.is_some(),false,mip.unwrap_or_default()).unwrap()
+                        },''')
+    s=replace(s,'let layer = if self.seed_layers == 1 { &0 } else { layer };','''let seed=self.seed_layers;
+                #[cfg(not(debug_assertions))] let seed=0;
+                let layer=&crate::k::wg_write_layer(*layer,seed).unwrap();''')
+    s=replace(s,'if d.format == Format::Depth32Float {','if crate::k::wg_depth_copy(d.format as u32).unwrap(){')
+    s=replace(s,'''bias: wgpu::DepthBiasState {
+                constant: if zero_bias { 0 } else { s.bias_constant },
+                slope_scale: if zero_bias { 0.0 } else { s.bias_slope.value() },
+                clamp: 0.0,
+            },''','''bias: {
+                let pair=crate::k::wg_bias(s.bias_constant as u32,s.bias_slope.value().to_bits(),zero_bias).unwrap();
+                wgpu::DepthBiasState{constant:(pair>>32) as i32,slope_scale:f32::from_bits(pair as u32),clamp:0.0}
+            },''')
     s=replace(s,'d.layers.max(1)','crate::k::wg_layers(d.layers).unwrap()')
     s=replace(s,'''let dimension = (d.layers > 0).then_some(wgpu::TextureViewDimension::D2Array);
                 #[cfg(debug_assertions)]
@@ -128,7 +219,9 @@ def install(src):
         s=p.read_text()
         for stat,slot in [('allocations',4),('encoders',5),('submissions',5),('written',6)]:
             s=s.replace('self.uploads.stats.'+stat,f'self.uploads.counter({slot})')
-        p.write_text(replace(s,'self.uploads.stats.','self.uploads.'))
+        for option,flag in enumerate(['excess','unpacked','keep_all']):
+            s=s.replace('self.uploads.stats.'+flag+' = enabled;',f'self.uploads.seed({option},enabled);')
+        p.write_text(s)
     from .session import session
     session(src)
     from .submit import submit
@@ -143,8 +236,8 @@ def install(src):
     p=src/'execute.rs'
     p.write_text(replace(p.read_text(),'std::collections::BTreeMap','crate::store::Store'))
     p=src/'window.rs'
-    s=replace(p.read_text(),'in &mut self.windows {','in self.windows.iter_mut() {')
+    s=p.read_text()
     for name,var in [('window_colors','color'),('window_latencies','latency')]:
         s=replace(s,'in &self.'+name+' {','in self.'+name+'.iter() {')
-        s=replace(s,f'next.{name}.entry(*id).or_insert(*{var});',f'if !next.{name}.contains_key(id){{next.{name}.insert(*id,*{var});}}')
+        s=replace(s,f'next.{name}.entry(*id).or_insert(*{var});',f'if k::wg_preference(next.{name}.contains_key(id)).unwrap(){{next.{name}.insert(*id,*{var});}}')
     p.write_text(s)

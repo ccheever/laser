@@ -1,7 +1,7 @@
 {
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rungs": {
     "1": [
       {
@@ -60,6 +60,38 @@
         ]
       },
       {
+        "command": "python3 ./oracle/overlay.py",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -C opt-level=2 -L dependency=$WORK/deps --extern contract=$CARGO_TARGET_DIR/debug/build/contract/7518cf63d7a05037/out/libcontract-7518cf63d7a05037.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/94abb092e01a76f8/out/libserde-94abb092e01a76f8.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/7f6bb391de2152a5/out/libserde_json-7f6bb391de2152a5.rlib --extern exact_operation=$CARGO_TARGET_DIR/debug/build/exact-operation/ab55a63eb5c82287/out/libexact_operation-ab55a63eb5c82287.rlib --crate-type=rlib --crate-name reference $RUST_TREE/agent/mcp/src/lib.rs -o $WORK/libreference.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -C opt-level=2 -L dependency=$WORK/deps --extern contract=$CARGO_TARGET_DIR/debug/build/contract/7518cf63d7a05037/out/libcontract-7518cf63d7a05037.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/94abb092e01a76f8/out/libserde-94abb092e01a76f8.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/7f6bb391de2152a5/out/libserde_json-7f6bb391de2152a5.rlib --extern exact_operation=$CARGO_TARGET_DIR/debug/build/exact-operation/ab55a63eb5c82287/out/libexact_operation-ab55a63eb5c82287.rlib --crate-type=rlib --crate-name ported $WORK/overlay/agent/mcp/src/without_derives.rs -o $WORK/libported.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -C opt-level=2 -L dependency=$WORK/deps --extern contract=$CARGO_TARGET_DIR/debug/build/contract/7518cf63d7a05037/out/libcontract-7518cf63d7a05037.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/94abb092e01a76f8/out/libserde-94abb092e01a76f8.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/7f6bb391de2152a5/out/libserde_json-7f6bb391de2152a5.rlib --extern exact_operation=$CARGO_TARGET_DIR/debug/build/exact-operation/ab55a63eb5c82287/out/libexact_operation-ab55a63eb5c82287.rlib --extern reference=$WORK/libreference.rlib --extern ported=$WORK/libported.rlib ./oracle/generated.rs -L $WORK -lstatic=mcp -o $WORK/generated",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "$WORK/generated",
+        "exit": 0,
+        "cwd": "$WORK/empty",
+        "counts": [
+          "matched 1000000 generated jsonrpc inputs seed=0xd69e249a3af570b1",
+          "matched 1000000 generated stdio inputs seed=0xd69e249a3af570b1",
+          "matched 1000000 generated argv inputs seed=0xd69e249a3af570b1",
+          "matched 1000000 generated context inputs seed=0xd69e249a3af570b1",
+          "matched 1000000 generated cursor inputs seed=0xd69e249a3af570b1"
+        ]
+      },
+      {
         "command": "rustc --edition=2021 ./oracle/ref.rs -L dependency=$WORK/deps --extern contract=$CARGO_TARGET_DIR/debug/build/contract/7518cf63d7a05037/out/libcontract-7518cf63d7a05037.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/7f6bb391de2152a5/out/libserde_json-7f6bb391de2152a5.rlib --extern exact_operation=$CARGO_TARGET_DIR/debug/build/exact-operation/ab55a63eb5c82287/out/libexact_operation-ab55a63eb5c82287.rlib --extern exact_agent_mcp=$CARGO_TARGET_DIR/debug/libexact_agent_mcp.rlib -o $WORK/ref",
         "exit": 0,
         "cwd": "$RUST_TREE",
@@ -68,6 +100,7 @@
       {
         "command": "$WORK/ref",
         "exit": 0,
+        "cwd": "$WORK/empty",
         "counts": []
       },
       {
@@ -79,6 +112,7 @@
       {
         "command": "$WORK/errors",
         "exit": 0,
+        "cwd": "$WORK/empty",
         "counts": []
       },
       {
@@ -90,6 +124,7 @@
       {
         "command": "$WORK/refusals",
         "exit": 0,
+        "cwd": "$WORK/empty",
         "counts": []
       },
       {
@@ -172,11 +207,11 @@
         "command": "laser test cases.lsrk",
         "exit": 0,
         "counts": [
-          "3-arm parity test cases.lsrk: 959/959 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test cases.lsrk: 976/976 passed (Native -O3 == ASan/UBSan == Pilot)"
         ]
       },
       {
-        "command": "laser build cases.lsrk --release --lean --target=wasm32 -o cases.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+        "command": "laser build cases.lsrk --release --lean --target=wasm32 -o cases.wasm --wasm-ld-arg -zstack-size=1048576",
         "exit": 0,
         "counts": []
       },
@@ -184,7 +219,7 @@
         "command": "node ./oracle/wasm.js",
         "exit": 0,
         "counts": [
-          "matched 959 Wasm tests"
+          "matched 976 Wasm tests"
         ]
       },
       {
@@ -192,7 +227,7 @@
         "exit": 0,
         "cwd": ".",
         "counts": [
-          "matched 102 MCP function entries"
+          "matched 104 MCP function entries"
         ]
       },
       {
@@ -278,12 +313,14 @@
           "parse",
           "context_display",
           "paths",
-          "invalid_receipt"
+          "invalid_receipt",
+          "publish_cap",
+          "publish_saturation"
         ],
         "counts": [
-          "3-arm parity test mut.lsrk: 5/37 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 7/41 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
-        "negative_tests": 32,
+        "negative_tests": 34,
         "refused": true,
         "failures": [
           "FAIL test_mut_entry: pilot=Ok(0) arm1=`test_mut_entry 0 0` arm2=`test_mut_entry 0 0`",
@@ -317,7 +354,9 @@
           "FAIL test_mut_parse: pilot=Ok(0) arm1=`test_mut_parse 0 0` arm2=`test_mut_parse 0 0`",
           "FAIL test_mut_context_display: pilot=Ok(0) arm1=`test_mut_context_display 0 0` arm2=`test_mut_c",
           "FAIL test_mut_paths: pilot=Ok(0) arm1=`test_mut_paths 0 0` arm2=`test_mut_paths 0 0`",
-          "FAIL test_mut_invalid_receipt: pilot=Ok(0) arm1=`test_mut_invalid_receipt 0 0` arm2=`test_mut_i"
+          "FAIL test_mut_invalid_receipt: pilot=Ok(0) arm1=`test_mut_invalid_receipt 0 0` arm2=`test_mut_i",
+          "FAIL test_mut_publish_cap: pilot=Ok(0) arm1=`test_mut_publish_cap 0 0` arm2=`test_mut_publish_c",
+          "FAIL test_mut_publish_saturation: pilot=Ok(0) arm1=`test_mut_publish_saturation 0 0` arm2=`test"
         ]
       }
     ],
@@ -362,12 +401,61 @@
         "counts": [
           "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished"
         ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-agent-mcp --test mcp --test dev_preflight -- --test-threads=1",
+        "exit": 101,
+        "cwd": "$WORK/overlay",
+        "counts": [
+          "test result: FAILED. 2 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished",
+          "test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished"
+        ],
+        "skip": "frame",
+        "failed_tests": [
+          "a_bounded_import_refusal_names_the_local_check_even_in_a_truncated_response",
+          "dev_preflight_check_and_check_source_canonical_schema",
+          "dev_preflight_complete_payload_fits_max_bytes_and_session_budget_holds",
+          "dev_preflight_normalizes_all_paths_including_related_and_messages",
+          "dev_preflight_refuses_dotdot_and_symlink_escape",
+          "dev_preflight_requires_initialize_before_notifications_initialized_and_rejects_huge_u64",
+          "seeded_constant_tool_surface_and_bounded_describe",
+          "seeded_handoff_url_and_bounded_audit_ring",
+          "seeded_invoke_refuses_drifted_receipt_and_preserves_store",
+          "seeded_malformed_and_oversized_frames_fail_closed"
+        ],
+        "refused": true
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-agent-mcp --test eval -- --test-threads=1",
+        "exit": 101,
+        "cwd": "$WORK/overlay",
+        "counts": [
+          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished"
+        ],
+        "skip": "cli",
+        "failed_tests": [
+          "seeded_eval_harness_verifies_workflow_and_byte_budgets"
+        ],
+        "refused": true
+      },
+      {
+        "command": "cargo build --offline --locked -p exact-agent-mcp --message-format=json",
+        "exit": 0,
+        "cwd": "$WORK/overlay",
+        "counts": []
+      },
+      {
+        "command": "python3 ./oracle/process.py matched",
+        "exit": 0,
+        "counts": [
+          "matched 21 process cases"
+        ]
       }
     ]
   },
   "audit": {
     "mcp": {
-      "declarations": 206,
+      "declarations": 208,
       "largest_local": 540,
       "stack": 65536
     },
@@ -377,32 +465,54 @@
       "stack": 65536
     },
     "cases": {
-      "declarations": 1172,
+      "declarations": 1191,
       "largest_local": 65538,
       "stack": 1048576
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_binary_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
-  "k_sha256": "cd34edc17054d258010b45e7baf4a91672d5a95cd09b9f4e0fadd6b19370975c",
+  "compiler_binary_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "k_sha256": "37df0acaa46dab3e161a4d0c80c8e2359f8222e03584973a8311d15218935d29",
   "lean": {
-    "approved": 2274,
-    "residual": 592,
-    "functions": 174,
+    "approved": 2302,
+    "residual": 600,
+    "functions": 176,
     "fully_verified": 75
+  },
+  "generated": {
+    "jsonrpc": {
+      "count": 1000000,
+      "seed": "0xd69e249a3af570b1"
+    },
+    "stdio": {
+      "count": 1000000,
+      "seed": "0xd69e249a3af570b1"
+    },
+    "argv": {
+      "count": 1000000,
+      "seed": "0xd69e249a3af570b1"
+    },
+    "context": {
+      "count": 1000000,
+      "seed": "0xd69e249a3af570b1"
+    },
+    "cursor": {
+      "count": 1000000,
+      "seed": "0xd69e249a3af570b1"
+    }
   },
   "refusal_cases": 67,
   "vectors": {
-    "limit_cases": 94,
-    "displays": 12,
-    "malformed": 21,
     "stock_calls": 672,
     "streams": 2,
     "stream_replies": 9,
     "supplemental": 69,
+    "limit_cases": 94,
+    "displays": 12,
+    "malformed": 21,
     "replayed": 750
   },
-  "mutations": 36,
+  "mutations": 38,
   "live": {
     "compared": 750,
     "step_calls": 1805

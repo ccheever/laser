@@ -29,6 +29,12 @@ mod tree_probe {
         assert_eq!(payload_control("textarea", &[]), Some("field"));
         assert!(edits_text(Some("field")));
         assert!(text_input_type(&Expr::Str("text".into(), p)));
+        assert!(unsupported_input_type(&Expr::Str("text".into(), p)).is_none());
+        assert_eq!(
+            OutcomeVariant::from_name("Idle"),
+            Some(OutcomeVariant::Idle)
+        );
+        assert_eq!(OutcomeVariant::from_name("IDLE"), None);
         assert_eq!(
             unsupported_input_type(&Expr::Str("RESET".into(), p)),
             Some("RESET")
@@ -152,6 +158,19 @@ mod tree_probe {
         assert_eq!(IdCarrier::Number.to_string(), "number");
         let t = TypeExpr::Infer(p);
         assert!(!t.contains_enum());
+        let choices = TypeExpr::Enum(vec!["A".into()], end);
+        assert!(choices.contains_enum());
+        assert_eq!(choices.span(), end);
+        assert_eq!(Expr::Str("abc".into(), end).span(), end);
+        assert_eq!(
+            UseName {
+                name: "x".into(),
+                alias: Some("y".into()),
+                span: p
+            }
+            .local(),
+            "y"
+        );
         assert_eq!(t.span(), p);
         let s = Stmt::More {
             target: "x".into(),

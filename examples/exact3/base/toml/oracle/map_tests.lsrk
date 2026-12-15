@@ -1,0 +1,77 @@
+pub fn test_map_changes() -> bool:
+	facets fuel
+	var e: FixedArray[u32, 512]=fixed_new()
+	var buf: FixedArray[u8, 64]=fixed_new()
+	var row: FixedArray[u32, 12]=fixed_new()
+	var ids: FixedArray[u32, 15]=fixed_new()
+	var keep: FixedArray[u8, 14]=fixed_new()
+	let t=b"hdbfljnacegikmo"
+	if base_toml_new(edit events: e.as_mut_slice(), text: t, node: 0, key: 0, size: 0, kind: 1, low: 0, high: 0, edit error: buf.as_mut_slice())!=16: return false
+	for j in 0..<15:
+		let n=(j+1)*16
+		ids[j]=n
+		if base_toml_new(edit events: e.as_mut_slice(), text: t, node: n, key: j, size: 1, kind: 7, low: j, high: j, edit error: buf.as_mut_slice())!=16: return false
+	if not base_toml_extend(edit events: e.as_mut_slice(), text: t, parent: 0, nodes: ids.as_slice()): return false
+	if e[8]!=15 or e[10]!=128 or e[12]!=240: return false
+	var child=e[10]
+	for j in 0..<15:
+		if not base_toml_view(events: e.as_slice(), node: child, kind: 7, edit dst: row.as_mut_slice()): return false
+		if row[0]!=7 or row[1]!=0 or row[2]!=row[8] or row[8]!=row[9] or as_u32(t[row[2]])!=97+j: return false
+		if base_toml_at(events: e.as_slice(), text: t, parent: 0, key: t.tail(row[2]).take(1), ordinal: false, index: 0, mode: 2, edit error: buf.as_mut_slice())!=as_i64(child): return false
+		child=row[11]
+	if child!=0: return false
+	if base_toml_remove(edit events: e.as_mut_slice(), text: t, parent: 0, key: b"h")!=16: return false
+	if base_toml_remove(edit events: e.as_mut_slice(), text: t, parent: 0, key: b"h")!=0: return false
+	if base_toml_insert(edit events: e.as_mut_slice(), text: t, parent: 0, node: 16)!=0: return false
+	if base_toml_new(edit events: e.as_mut_slice(), text: t, node: 256, key: 1, size: 1, kind: 9, low: 1, high: 0, edit error: buf.as_mut_slice())!=16: return false
+	if base_toml_insert(edit events: e.as_mut_slice(), text: t, parent: 0, node: 256)!=32: return false
+	if base_toml_insert(edit events: e.as_mut_slice(), text: t, parent: 0, node: 256)!=-1: return false
+	if base_toml_remove(edit events: e.as_mut_slice(), text: t, parent: 0, key: b"o")!=240: return false
+	keep[3]=1
+	keep[7]=1
+	if not base_toml_retain(edit events: e.as_mut_slice(), text: t, parent: 0, keep: keep.as_slice()): return false
+	if e[8]!=2 or e[10]!=256 or e[12]!=16 or e[267]!=16 or e[27]!=0: return false
+	if base_toml_get(events: e.as_slice(), text: t, parent: 0, key: b"d")!=256: return false
+	return base_toml_get(events: e.as_slice(), text: t, parent: 0, key: b"h")==16
+
+pub fn test_map_array() -> bool:
+	facets fuel
+	var e: FixedArray[u32, 64]=fixed_new()
+	var buf: FixedArray[u8, 64]=fixed_new()
+	var row: FixedArray[u32, 12]=fixed_new()
+	let t=b"keyvalue\xff"
+	if base_toml_new(edit events: e.as_mut_slice(), text: t, node: 16, key: 0, size: 3, kind: 5, low: 0, high: 0, edit error: buf.as_mut_slice())!=16: return false
+	if base_toml_insert(edit events: e.as_mut_slice(), text: t, parent: 16, node: 16)!=-1: return false
+	for j in 2..<4:
+		if base_toml_new(edit events: e.as_mut_slice(), text: t, node: j*16, key: 0, size: 0, kind: 14, low: 3, high: 5, edit error: buf.as_mut_slice())!=16: return false
+		if base_toml_insert(edit events: e.as_mut_slice(), text: t, parent: 16, node: j*16)!=0: return false
+		if base_toml_at(events: e.as_slice(), text: t, parent: 16, key: b"", ordinal: true, index: j-2, mode: 1, edit error: buf.as_mut_slice())!=as_i64(j*16): return false
+	if not base_toml_view(events: e.as_slice(), node: 48, kind: 14, edit dst: row.as_mut_slice()): return false
+	if row[5]!=3 or row[6]!=8 or row[7]!=5 or row[1]!=16: return false
+	if base_toml_view(events: e.as_slice(), node: 48, kind: 1, edit dst: row.as_mut_slice()): return false
+	if base_toml_at(events: e.as_slice(), text: t, parent: 16, key: b"", ordinal: true, index: 2, mode: 1, edit error: buf.as_mut_slice())!=-15: return false
+	if not buf.as_slice().eq_at(0,b"index not found"): return false
+	if base_toml_at(events: e.as_slice(), text: t, parent: 16, key: b"z", ordinal: false, index: 0, mode: 2, edit error: buf.as_mut_slice())!=-22: return false
+	if not buf.as_slice().eq_at(0,b"no entry found for key"): return false
+	if base_toml_new(edit events: e.as_mut_slice(), text: t, node: 0, key: 0, size: 3, kind: 14, low: 3, high: 6, edit error: buf.as_mut_slice())!=-38: return false
+	return buf.as_slice().eq_at(0,b"path contains invalid UTF-8 characters")
+
+pub fn test_map_bounds() -> bool:
+	facets fuel
+	var e: FixedArray[u32, 80]=fixed_new()
+	var row: FixedArray[u32, 12]=fixed_new()
+	var t: FixedArray[u8, 16]=fixed_new()
+	var msg: FixedArray[u8, 64]=fixed_new()
+	if base_toml_view(events: e.as_slice(), node: 0, kind: 0, edit dst: row.as_mut_slice()): return false
+	if base_toml_new(edit events: e.as_mut_slice(), text: t.as_slice(), node: 32, key: 16, size: 1, kind: 1, low: 0, high: 0, edit error: msg.as_mut_slice())!=0: return false
+	if base_toml_sorted(s: b"a={}", edit events: e.as_mut_slice(), edit text: t.as_mut_slice())!=32: return false
+	if base_toml_view(events: e.as_slice(), node: 16, kind: 0, edit dst: row.as_mut_slice().take_mut(11)): return false
+	if not base_toml_view(events: e.as_slice(), node: 0, kind: 1, edit dst: row.as_mut_slice()) or row[6]!=0: return false
+	if base_toml_new(edit events: e.as_mut_slice(), text: t.as_slice(), node: 32, key: 0, size: 1, kind: 14, low: 16, high: 0, edit error: msg.as_mut_slice())!=16: return false
+	if base_toml_insert(edit events: e.as_mut_slice(), text: t.as_slice(), parent: 48, node: 32)!=-1: return false
+	if base_toml_insert(edit events: e.as_mut_slice(), text: t.as_slice(), parent: 16, node: 32)!=0: return false
+	if e[1]!=0 or e[25]!=32: return false
+	if base_toml_retain(edit events: e.as_mut_slice(), text: t.as_slice(), parent: 16, keep: b""): return false
+	if base_toml_retain(edit events: e.as_mut_slice(), text: t.as_slice(), parent: 32, keep: b""): return false
+	if not base_toml_retain(edit events: e.as_mut_slice(), text: t.as_slice(), parent: 16, keep: b"\x00"): return false
+	return e[24]==0 and e[26]==0

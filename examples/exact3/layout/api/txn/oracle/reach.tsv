@@ -8,14 +8,20 @@ rollback.lsrk	la_txn_wide_credit	1
 rollback.lsrk	la_txn_close_request	1
 rollback.lsrk	la_txn_suspend	1
 rollback.lsrk	la_txn_restore_epoch	1
+rollback.lsrk	la_txn_end_reply	1
 incremental.lsrk	la_layout_job_begin_txn	1
 incremental.lsrk	la_txn_turn	1
 incremental.lsrk	la_txn_inserted	1
+incremental.lsrk	la_txn_seek	1
+incremental.lsrk	la_txn_link	1
+incremental.lsrk	la_txn_deferred	1
 incremental.lsrk	la_txn_saved	1
 incremental.lsrk	la_txn_new_node	1
+incremental.lsrk	la_txn_index	1
 incremental.lsrk	la_layout_job_mark_dirty	1
 incremental.lsrk	la_txn_crossed	1
 incremental.lsrk	la_txn_reserve	1
+incremental.lsrk	la_txn_link_saved	1
 incremental.lsrk	la_txn_push	1
 incremental.lsrk	la_txn_parent_epoch	1
 incremental.lsrk	la_txn_touch	1
@@ -27,6 +33,7 @@ incremental.lsrk	la_layout_job_txn_remove_begin	1
 incremental.lsrk	la_layout_job_txn_remove_step	1
 incremental.lsrk	la_txn_find_calc	1
 incremental.lsrk	la_layout_job_intern_calc	1
+incremental.lsrk	la_txn_calc_px	1
 incremental.lsrk	la_layout_job_intern_calc_value	1
 fields.lsrk	la_txn_before_fields	1
 fields.lsrk	la_txn_fields	1
@@ -83,6 +90,7 @@ retirement.lsrk	la_txn_retire_layout	1
 retirement.lsrk	la_txn_retire_one	1
 validate.lsrk	la_txn_validation	1
 validate.lsrk	la_txn_lookup	1
+validate.lsrk	la_txn_sorted	1
 validate.lsrk	la_txn_depth_begin	1
 validate.lsrk	la_txn_validation_close	1
 validate.lsrk	la_txn_validate_step	1
@@ -112,6 +120,7 @@ publication.lsrk	la_txn_review_poll	1
 publication.lsrk	la_txn_review_node	1
 publication.lsrk	la_txn_review_begin	1
 publication.lsrk	la_txn_review_answer	1
+publication.lsrk	la_txn_escalate	1
 publication.lsrk	la_txn_publication	1
 publication.lsrk	la_txn_review_drop	1
 publication.lsrk	la_txn_review_status	1
