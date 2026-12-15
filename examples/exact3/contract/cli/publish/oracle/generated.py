@@ -41,7 +41,7 @@ def generated(root,tree,rust,work,target,run,results):
         print(text)
         counts,bad=map(json.loads,re.search(r'generated (\[.*?\]) refused_or_skipped (\[.*?\])',text).groups())
         assert min(counts)>=1000000 and all(0<b<n for n,b in zip(counts,bad))
-        names=('catalog','face','substitute','journal','owned','decode','lock_index','surface_plan','manifest_steps')
+        names=('catalog','face','substitute','journal','owned','decode','lock_index','surface_plan','manifest_steps','lock_insert','tool_lookup')
         results['rungs']['2'][-1].update(seed='291f27c5',counts=dict(zip(names,counts)),refused_or_skipped=dict(zip(names,bad)))
     finally:
         for path in (ex/'generated.rs',cases/'decisions.rs',cases/'abi.rs'):

@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export CARGO_PROFILE_RELEASE_LTO=false
 here=$(cd "$(dirname "$0")" && pwd -P)
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}"
 : "${CARGO_TARGET_DIR:=$(mktemp -d)}"
@@ -15,6 +16,7 @@ work=$(mktemp -d "$CARGO_TARGET_DIR/saves.XXXXXXXX")
 export TMPDIR="$work"
 echo "Results in $work"
 cd "$here"
+python3 oracle/receipt.py tools > "$work/tools.json"
 python3 oracle/join.py "$work/saves.lsrk"
 cd "$work"
 for target in native64 wasm32; do
@@ -90,3 +92,6 @@ fi
 bash "$here/oracle/adapter/run.sh" "$work"
 cmp compiler <(pin compiler COMPILER_PIN)
 python3 "$here/oracle/evidence.py" "$here"
+if [[ ${1:-check} != refresh ]]; then
+    python3 "$here/oracle/receipt.py" "$here/evidence.json"
+fi

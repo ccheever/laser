@@ -1,0 +1,7 @@
+from "types.lsrk" import GsSpan
+from "ops.lsrk" import put
+pub fn test_put() -> bool:
+	var span=GsSpan(first: 0, count: 7)
+	var dst: FixedArray[u32, 1]=fixed_new()
+	if not put(edit span:, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==7 and span.count==0

@@ -3,10 +3,10 @@ from pathlib import Path
 import re
 
 names = """
-base/fields base/text base/number base/ascii
+base/fields base/radix base/text base/number base/ascii
 schema/types schema/common schema/numbers schema/rotation schema/detents
 num/records num/decimal num/writer num/lib num/digits num/text num/utf8
-color/common color/math color/trig
+base/libm/binary base/libm/cube base/libm/elementary base/libm/fused base/libm/integral base/libm/logarithm base/libm/power base/libm/remainder base/libm/roots base/libm/selection base/libm/single base/libm/trig
 motion/types motion/wasm_runtime motion/velocity motion/word motion/easing motion/math motion/spring
 motion/property motion/transition motion/parse
 """.split()
@@ -38,7 +38,10 @@ def dependencies(src):
 
 def join(files):
     src='\n'.join(Path(f+'.lsrk').read_text() for f in files)+'\n'
-    return Path('../types.lsrk').read_text()+'\n'+dependencies(src)+src
+    body=dependencies(src)
+    for key in ('exp','expm1','sin','cos'):
+        body=body.replace(f'pub fn base_{key}(',f'@export_abi\npub fn base_{key}(')
+    return Path('../types.lsrk').read_text()+'\n'+body+src
 
 
 def projection():
@@ -46,12 +49,17 @@ def projection():
     src='\n'.join(path.read_text() for path in sorted(Path('.').glob('*.lsrk')))
     text=dependencies(src)
     units=re.split(r'(?=^(?:pub )?(?:fn|record|const|sum) )',text,flags=re.M)
+    # The lead already joins integral and remainder for clocks.
+    math_names=set()
+    for path in Path('vendor/base/libm').glob('*.lsrk'):
+        if path.stem not in ('integral','remainder'):
+            math_names.update(re.findall(r'^(?:pub )?(?:fn|const|record) (\w+)',path.read_text(),re.M))
     blocks=['']
     for block in units:
         m=re.match(r'(?:pub )?(?:fn|record|const|sum) (\w+)',block)
         if not m: continue
         key=m[1]
-        if key.startswith('base_') and not key.startswith('base_ascii'): continue
+        if key.startswith(('base_', 'BASE_')) and key not in math_names and not key.startswith('base_ascii'): continue
         if key.startswith('Num'): continue
         if (blocks[-1]+block).count('\n')>1200: blocks.append('')
         blocks[-1]+=block

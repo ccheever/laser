@@ -4,6 +4,8 @@ cp -R "$dir/tests/spatial" spatial/tests/graph_abi
 trap 'mv spatial/tests/graph_abi "$dir/graph-driver-$$"' EXIT
 cargo test --offline --locked -p exact-game-spatial --test graph_abi capture::graph -- --exact --test-threads=1 2>&1 | tee "$dir/graph-integration.log"
 cmp spatial/capture-graph "$dir/vectors/capture-graph"
+cat "$here/oracle/sparse_ids.rs" >>spatial/tests/graph_abi/graph_edges.rs
+cargo test --offline --locked -p exact-game-spatial --test graph_abi graph_edges:: 2>&1 | tee "$dir/graph-edges.log"
 if PORT_SKIP_K=1 cargo test --offline --locked -p exact-game-spatial --test graph_abi capture::graph -- --exact --test-threads=1 >"$dir/skip.log" 2>&1; then exit 1; fi
 grep -q 'skipped game_space_graph_init' "$dir/skip.log"
 grep -q 'test result: FAILED' "$dir/skip.log"

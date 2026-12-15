@@ -27,3 +27,4 @@ examples.mkdir(exist_ok=True)
 shutil.copyfile("oracle/reference.rs", examples / "at_reference.rs")
 # The receiver uses the same typed bytecode columns as core-plan.
 shutil.copyfile("vendor/engine/core_plan/bytecode/oracle/adapter/tables.rs", examples / "at_core_tables.in")
+shutil.copyfile("oracle/app_inputs.rs", examples / "at_app_inputs.in")

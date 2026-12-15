@@ -1,9 +1,9 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "binary": "1f6ab31c7e745abf89d6b8d653bdbb8b99ff57018796332e3dfd0cdea9995c0a",
+  "binary": "c82d963c08cb60c75dfc8cb48b6f075ed29131ace46637c71ca8e2573a26e438",
   "rung1": {
     "commands": [
       "$LASER verify $WORK/native.lsrk --lean --json",
@@ -11,10 +11,10 @@
       "$LASER build $WORK/native.lsrk --release --lean --target=wasm32 -o $WORK/native.wasm",
       "rustc --version"
     ],
-    "approved": 1079,
-    "residual": 628,
+    "approved": 1081,
+    "residual": 626,
     "functions": 221,
-    "ir": "18046cec54ee92d643c96ba4ecf99d5c566bcc907b75a653c1c851aba009f9cb",
+    "ir": "4b3f970368a4a4a8a3056dce3adab1b9a2310741c43739f76f11cdb4e117a922",
     "source": "1af52f1dc1c15a35d9deaa757b4dcd87068dff17368bd798b2c7e468e80fb62f"
   },
   "stress": [
@@ -390,8 +390,8 @@
         "exit": 0
       },
       "exact-game-native-sound": {
-        "passed": 33,
-        "failed": 4,
+        "passed": 37,
+        "failed": 0,
         "ignored": 1,
         "entries": [
           "gn_acquire",
@@ -411,8 +411,7 @@
           "gn_world_deadline",
           "gn_world_nanos"
         ],
-        "exit": 101,
-        "output": "llowed_by_stretching ... ok\ntest four_a_device_a_tenth_off_resynchronizes_and_skips_unheard ... ok\ntest four_a_stalled_world_is_waited_for_by_whole_ticks ... ok\ntest master_volume_follows_one_session_across_suspend_and_reopen ... ok\ntest one_a_held_run_writes_the_digest_the_browser_pins ... ok\ntest one_the_output_is_handed_the_offline_mixers_samples ... ok\ntest seeded_five_a_batch_dropped_by_half_is_refused ... ok\ntest seeded_five_a_panic_on_a_lost_output_is_refused ... ok\ntest seeded_four_a_backlog_rendered_at_once_is_refused ... ok\ntest seeded_one_a_batch_pushed_a_tick_late_is_refused ... ok\ntest seeded_one_an_output_handed_silence_is_refused ... ok\ntest seeded_one_channels_swapped_are_refused ... ok\ntest seeded_stale_master_on_resume_is_refused ... ok\ntest seeded_two_delivery_before_confirmation_is_refused ... ok\ntest two_the_output_hears_each_confirmed_play_once_across_a_hold_a_rewind_and_a_load ... ok\n\ntest result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 97.73s\n\n     Running tests/output.rs ($CARGO_TARGET_DIR/debug/build/exact-game-native-sound/3bebc0494d96429f/out/output-3bebc0494d96429f)\n\nrunning 12 tests\ntest five_a_stream_that_cannot_pause_is_closed ... ok\ntest five_a_suspended_game_is_silent_whether_or_not_the_output_can_pause ... ok\ntest four_an_output_that_opens_or_is_lost_wakes_a_world_at_rest ... ok\ntest seeded_five_a_callback_that_plays_on_while_suspended_is_refused ... ok\ntest seeded_five_a_stream_that_cannot_pause_kept_is_refused ... ok\ntest seeded_four_an_output_that_wakes_nothing_is_refused ... ok\ntest seeded_seven_a_refusal_kept_on_the_audio_thread_is_refused ... ok\ntest seeded_six_teardown_that_joins_the_open_is_refused ... ok\ntest seeded_three_a_reply_taken_whatever_open_it_answers_is_refused ... ok\ntest seven_a_players_refusal_reaches_the_game_once ... ok\ntest six_teardown_does_not_wait_for_an_open_that_has_not_returned ... ok\ntest three_a_reply_to_an_earlier_open_is_dropped ... ok\n\ntest result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.54s\n\n     Running tests/quiet.rs ($CARGO_TARGET_DIR/debug/build/exact-game-native-sound/a097a179fa6ffb43/out/quiet-a097a179fa6ffb43)\n\nrunning 4 tests\ntest seeded_three_a_return_queue_dropped_early_is_refused ... FAILED\ntest seeded_three_a_vec_made_in_the_callback_is_refused ... FAILED\ntest seeded_three_storage_that_grows_in_a_burst_is_refused ... FAILED\ntest three_callbacks_neither_allocate_nor_free_through_a_burst_and_a_reopen ... FAILED\n\nfailures:\n\n---- seeded_three_a_return_queue_dropped_early_is_refused stdout ----\nError: \"the world's thread hangs\"\n\n---- seeded_three_a_vec_made_in_the_callback_is_refused stdout ----\nError: \"the world's thread hangs\"\n\n---- seeded_three_storage_that_grows_in_a_burst_is_refused stdout ----\nError: \"the world's thread hangs\"\n\n---- three_callbacks_neither_allocate_nor_free_through_a_burst_and_a_reopen stdout ----\nError: \"the world's thread hangs\"\n\n\nfailures:\n    seeded_three_a_return_queue_dropped_early_is_refused\n    seeded_three_a_vec_made_in_the_callback_is_refused\n    seeded_three_storage_that_grows_in_a_burst_is_refused\n    three_callbacks_neither_allocate_nor_free_through_a_burst_and_a_reopen\n\ntest result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 240.76s\n\nerror: test failed, to rerun pass `-p exact-game-native-sound --test quiet`\n     Running tests/ring.rs ($CARGO_TARGET_DIR/debug/build/exact-game-native-sound/9c5e5f727dd9323e/out/ring-9c5e5f727dd9323e)\n\nrunning 2 tests\ntest one_a_receive_returns_at_once_while_the_sender_is_inside_publication ... ok\ntest seeded_one_a_receive_that_waits_for_the_slot_is_refused ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s\n\n   Doc-tests exact_game_native_sound\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-native-sound --test quiet`\n"
+        "exit": 0
       },
       "exact-game-guide": {
         "passed": 22,
@@ -432,21 +431,21 @@
     "scope": "Only the installed bodies in oracle/scope.tsv, with native and guide as the required pair",
     "isolated_cases": {
       "default_store.rs/a_default_store_under_an_absolute_home_is_absolute": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/bd0892694f946dad/out/default_store-bd0892694f946dad --exact a_default_store_under_an_absolute_home_is_absolute",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/7e4b88f4d16063e8/out/default_store-7e4b88f4d16063e8 --exact a_default_store_under_an_absolute_home_is_absolute",
         "passed": 1,
         "entries": [
           "gn_default_store"
         ]
       },
       "default_store.rs/seeded_empty_or_relative_default_roots_are_refused_or_ignored": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/bd0892694f946dad/out/default_store-bd0892694f946dad --exact seeded_empty_or_relative_default_roots_are_refused_or_ignored",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/7e4b88f4d16063e8/out/default_store-7e4b88f4d16063e8 --exact seeded_empty_or_relative_default_roots_are_refused_or_ignored",
         "passed": 1,
         "entries": [
           "gn_default_store"
         ]
       },
       "hostless.rs/ten_the_example_continues_across_a_process_restart": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/578a58f5a97ce217/out/hostless-578a58f5a97ce217 --exact ten_the_example_continues_across_a_process_restart",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/7b68d26c3f34faa4/out/hostless-7b68d26c3f34faa4 --exact ten_the_example_continues_across_a_process_restart",
         "passed": 1,
         "entries": [
           "gn_admit",
@@ -467,34 +466,34 @@
         ]
       },
       "live.rs/seeded_a_load_that_replaces_the_world_before_the_queue_learns_it_is_refused": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/9ea706d68aff11ba/out/live-9ea706d68aff11ba --exact seeded_a_load_that_replaces_the_world_before_the_queue_learns_it_is_refused",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/9910a6bab69d7fa9/out/live-9910a6bab69d7fa9 --exact seeded_a_load_that_replaces_the_world_before_the_queue_learns_it_is_refused",
         "passed": 1,
         "entries": []
       },
       "live.rs/a_reader_made_before_the_world_is_told_of_the_first_load": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/9ea706d68aff11ba/out/live-9ea706d68aff11ba --exact a_reader_made_before_the_world_is_told_of_the_first_load",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/9910a6bab69d7fa9/out/live-9910a6bab69d7fa9 --exact a_reader_made_before_the_world_is_told_of_the_first_load",
         "passed": 1,
         "entries": []
       },
       "session.rs/seeded_four_the_identity_check_removed_in_the_session_is_refused": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/b0c36c8883a79de2/out/session-b0c36c8883a79de2 --exact seeded_four_the_identity_check_removed_in_the_session_is_refused",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/75787ced43b5f398/out/session-75787ced43b5f398 --exact seeded_four_the_identity_check_removed_in_the_session_is_refused",
         "passed": 1,
         "entries": []
       },
       "session.rs/seeded_five_a_call_that_clears_the_poison_is_refused": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/b0c36c8883a79de2/out/session-b0c36c8883a79de2 --exact seeded_five_a_call_that_clears_the_poison_is_refused",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/75787ced43b5f398/out/session-75787ced43b5f398 --exact seeded_five_a_call_that_clears_the_poison_is_refused",
         "passed": 1,
         "entries": []
       },
       "session.rs/argument_encoding_runs_inside_the_session_guard": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/b0c36c8883a79de2/out/session-b0c36c8883a79de2 --exact argument_encoding_runs_inside_the_session_guard",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/75787ced43b5f398/out/session-75787ced43b5f398 --exact argument_encoding_runs_inside_the_session_guard",
         "passed": 1,
         "entries": [
           "gn_start_session"
         ]
       },
       "session.rs/a_consumer_factory_runs_inside_the_session_guard": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/b0c36c8883a79de2/out/session-b0c36c8883a79de2 --exact a_consumer_factory_runs_inside_the_session_guard",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/75787ced43b5f398/out/session-75787ced43b5f398 --exact a_consumer_factory_runs_inside_the_session_guard",
         "passed": 1,
         "entries": [
           "gn_restore",
@@ -502,22 +501,22 @@
         ]
       },
       "session.rs/seeded_four_a_default_identity_is_refused": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/b0c36c8883a79de2/out/session-b0c36c8883a79de2 --exact seeded_four_a_default_identity_is_refused",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/75787ced43b5f398/out/session-75787ced43b5f398 --exact seeded_four_a_default_identity_is_refused",
         "passed": 1,
         "entries": []
       },
       "session.rs/every_device_pixel_count_at_every_ratio_makes_a_target_of_that_count": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/b0c36c8883a79de2/out/session-b0c36c8883a79de2 --exact every_device_pixel_count_at_every_ratio_makes_a_target_of_that_count",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/75787ced43b5f398/out/session-75787ced43b5f398 --exact every_device_pixel_count_at_every_ratio_makes_a_target_of_that_count",
         "passed": 1,
         "entries": []
       },
       "session.rs/seeded_a_product_left_unrounded_is_refused": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/b0c36c8883a79de2/out/session-b0c36c8883a79de2 --exact seeded_a_product_left_unrounded_is_refused",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/75787ced43b5f398/out/session-75787ced43b5f398 --exact seeded_a_product_left_unrounded_is_refused",
         "passed": 1,
         "entries": []
       },
       "turns.rs/a_panic_on_the_event_side_stops_and_joins_the_world_and_drops_the_surface_first": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/f554df5f999fa06b/out/turns-f554df5f999fa06b --exact a_panic_on_the_event_side_stops_and_joins_the_world_and_drops_the_surface_first",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/5e23cc439c5d3e3a/out/turns-5e23cc439c5d3e3a --exact a_panic_on_the_event_side_stops_and_joins_the_world_and_drops_the_surface_first",
         "passed": 1,
         "entries": [
           "gn_acquire",
@@ -528,12 +527,12 @@
         ]
       },
       "turns.rs/a_world_whose_display_was_not_made_gives_its_surface_back": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/f554df5f999fa06b/out/turns-f554df5f999fa06b --exact a_world_whose_display_was_not_made_gives_its_surface_back",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/5e23cc439c5d3e3a/out/turns-5e23cc439c5d3e3a --exact a_world_whose_display_was_not_made_gives_its_surface_back",
         "passed": 1,
         "entries": []
       },
       "turns.rs/a_surface_made_again_and_never_taken_is_dropped_before_the_window": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/f554df5f999fa06b/out/turns-f554df5f999fa06b --exact a_surface_made_again_and_never_taken_is_dropped_before_the_window",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/5e23cc439c5d3e3a/out/turns-5e23cc439c5d3e3a --exact a_surface_made_again_and_never_taken_is_dropped_before_the_window",
         "passed": 1,
         "entries": [
           "gn_acquire",
@@ -544,19 +543,19 @@
         ]
       },
       "turns.rs/seeded_an_event_side_that_does_not_join_is_refused": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/f554df5f999fa06b/out/turns-f554df5f999fa06b --exact seeded_an_event_side_that_does_not_join_is_refused",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/5e23cc439c5d3e3a/out/turns-5e23cc439c5d3e3a --exact seeded_an_event_side_that_does_not_join_is_refused",
         "passed": 1,
         "entries": [
           "gn_start_session"
         ]
       },
       "turns.rs/seeded_a_surface_dropped_where_its_display_was_not_made_is_refused": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/f554df5f999fa06b/out/turns-f554df5f999fa06b --exact seeded_a_surface_dropped_where_its_display_was_not_made_is_refused",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/5e23cc439c5d3e3a/out/turns-5e23cc439c5d3e3a --exact seeded_a_surface_dropped_where_its_display_was_not_made_is_refused",
         "passed": 1,
         "entries": []
       },
       "turns.rs/seeded_a_surface_never_taken_and_kept_past_the_window_is_refused": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/f554df5f999fa06b/out/turns-f554df5f999fa06b --exact seeded_a_surface_never_taken_and_kept_past_the_window_is_refused",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/5e23cc439c5d3e3a/out/turns-5e23cc439c5d3e3a --exact seeded_a_surface_never_taken_and_kept_past_the_window_is_refused",
         "passed": 1,
         "entries": [
           "gn_acquire",
@@ -567,22 +566,22 @@
         ]
       },
       "turns.rs/after_a_close_only_the_worlds_summary_ends_the_loop": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/f554df5f999fa06b/out/turns-f554df5f999fa06b --exact after_a_close_only_the_worlds_summary_ends_the_loop",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/5e23cc439c5d3e3a/out/turns-5e23cc439c5d3e3a --exact after_a_close_only_the_worlds_summary_ends_the_loop",
         "passed": 1,
         "entries": []
       },
       "turns.rs/seeded_a_loop_ended_by_a_note_before_the_summary_is_refused": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/f554df5f999fa06b/out/turns-f554df5f999fa06b --exact seeded_a_loop_ended_by_a_note_before_the_summary_is_refused",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/5e23cc439c5d3e3a/out/turns-5e23cc439c5d3e3a --exact seeded_a_loop_ended_by_a_note_before_the_summary_is_refused",
         "passed": 1,
         "entries": []
       },
       "turns.rs/early_size_refusal_in_spawn_drops_surface_on_main_thread_before_window": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/f554df5f999fa06b/out/turns-f554df5f999fa06b --exact early_size_refusal_in_spawn_drops_surface_on_main_thread_before_window",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/5e23cc439c5d3e3a/out/turns-5e23cc439c5d3e3a --exact early_size_refusal_in_spawn_drops_surface_on_main_thread_before_window",
         "passed": 1,
         "entries": []
       },
       "turns.rs/early_world_thread_failure_before_display_retires_surface_to_main_thread": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/f554df5f999fa06b/out/turns-f554df5f999fa06b --exact early_world_thread_failure_before_display_retires_surface_to_main_thread",
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-game-native/5e23cc439c5d3e3a/out/turns-5e23cc439c5d3e3a --exact early_world_thread_failure_before_display_retires_surface_to_main_thread",
         "passed": 1,
         "entries": [
           "gn_start_session"

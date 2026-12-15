@@ -1,3 +1,4 @@
-file	line	change	disposition	reason
-fixture.lsrk	36	event==2 to event!=2	removed redundant comparison	The initial root must be an array. After the EOF and parse-error checks only its closing bracket can have depth zero. There is no pending field then and falling through also skips it. The new guard tests depth alone.
-debug.lsrk	74	p<0 to p<=0	equivalent	This cursor follows the nonempty body and capability prefix and a closing bracket. A successful write has positive length and all errors are negative. Zero cannot reach this check.
+file	line	was	became	source	reason
+debug.lsrk	74	<	<=	if p<0: return p	The cursor follows a nonempty body and capability prefix and a closing bracket. A successful write has positive length and all failures are negative. Zero cannot reach this check.
+debug.lsrk	18	<	<=	if n<0: return n	base_digits initializes size to one and only increments it. It returns a positive digit count on success and -1 on shortage. Zero is impossible.
+fixture.lsrk	61	n<0	false	if n<0: return -2	Event 6 comes only from a string validated by base_jstring, including escapes and surrogate pairing. The next cell exists. The initial data loan covers the input and the cursor charges only previously decoded disjoint strings. Each string decodes to at most its source length, so base_unquote has room and cannot return a negative count here.

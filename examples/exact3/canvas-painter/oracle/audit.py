@@ -51,7 +51,7 @@ def probes(s,flags,run,e):
     del os.environ["CP_TRACE"]
     assert trace.read_bytes()==Path("oracle/scenes.bin").read_bytes()
     e["bound_scene_bytes"]=trace.stat().st_size
-    for probe in ('draw','roots','shaded'):
+    for probe in ('draw','roots','shaded','float','parameters'):
         run('rustc',*flags,'--extern',f"k_painter={s}/libk_painter.rlib",
             f'oracle/{probe}.rs','-o',s/probe)
     draws,error=run(s/'draw').strip().split(' ',1)
@@ -70,6 +70,20 @@ def probes(s,flags,run,e):
     assert sum(row['inputs'] for row in stats.values())>=1_000_000
     e['shader_cases']=dict(seed='9e3779b97f4a7c15',cases=stats)
     print('shaders',stats,flush=True)
+    seed,*counts=run(s/'float').split()
+    cases,slots,edges,calls,errors,commands,values,shaded,pixels=map(int,counts)
+    assert cases>=1_000_000 and calls==2*cases and 0<errors<calls
+    assert slots>0 and edges>=7 and values>=4*pixels>0 and commands>=shaded>0
+    e['float_recordings']=dict(seed=seed,inputs=cases,operand_slots=slots,edges_per_slot=edges,
+        callbacks=calls,refused=errors,commands=commands,values=values,shaded=shaded,pixels=pixels)
+    print('float recordings',e['float_recordings'],flush=True)
+    seed,*counts=run(s/'parameters').split()
+    linear,radial,conic,missing,angles,colors,samples=map(int,counts)
+    assert min(linear,radial,conic)>0 and linear+radial+conic==angles==colors>=1_000_000
+    assert 0<missing<colors and 0<samples<=colors
+    e['float_gradients']=dict(seed=seed,linear=linear,radial=radial,conic=conic,
+        absent_offsets=missing,angle_and_dither_pairs=angles,colors=colors,samples=samples)
+    print('float gradients',e['float_gradients'],flush=True)
     out=run(s/'generated')
     lists,bad_lists,callbacks,bad_callbacks,images,invalid=map(int,out.split())
     assert min(lists,callbacks,images)>=1_000_000
@@ -85,10 +99,35 @@ def skip(s,root,run,e,build):
     # explicit second command-line argument selects just one early return.
     copy=s/'bypasses'
     shutil.copytree(root,copy,dirs_exist_ok=True)
+    # Count completed ABI calls in this separate observer build only.
+    # A correct size obtained from the raw header must still fail the probe.
+    bindings=(s/'abi/engine.rs').read_text()
+    for name in ('size','collect'):
+        start=bindings.index(f'pub fn cp_{name}(')
+        at=bindings.index('Ok(out_ret)',start)
+        bindings=bindings[:at]+f'crate::{name.upper()}_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);\n    '+bindings[at:]
+    (copy/'observed.rs').write_text(bindings)
+    lib=copy/'lib.rs'
+    lib.write_text(lib.read_text().replace('include!(concat!(env!("S"),"/abi/engine.rs"))',
+                                          'include!("observed.rs")')+'''
+use std::sync::atomic::AtomicUsize;
+pub static SIZE_CALLS: AtomicUsize = AtomicUsize::new(0);
+pub static COLLECT_CALLS: AtomicUsize = AtomicUsize::new(0);
+''')
+    tr=copy/'translate.rs'
+    src=tr.read_text()
+    call='assert_eq!(cp_collect(&mut self.h).unwrap(), 0);'
+    tr.write_text(src.replace(call, 'if std::env::args().nth(2).as_deref()!=Some("collect") { '+call+' }')+'''
+impl Context {
+    pub fn store_probe(&self) -> (u64,u64,usize) {
+        (self.h[0],self.h[22],self.h.len())
+    }
+}
+''')
     faults={
         'new':('translate','Err(CanvasError::Malformed(String::new()))'),
         'with_dashes':('translate','self'),
-        'size':('translate','[0,0]'),
+        'size':('translate','[self.h[1] as u32,self.h[2] as u32]'),
         'add_image':('translate','Err(CanvasError::Malformed(String::new()))'),
         'translate':('translate','Ok(PaintList(vec![]))'),
         'canvas_list':('lib','Ok(exact_gpu_painter::PaintList(vec![]))'),
@@ -106,8 +145,13 @@ def skip(s,root,run,e,build):
         p.write_text(text[:start]+branch+text[start:])
     build('bypass',copy,'skip')
     e['bypass_rejected']=[]
-    for name in faults:
-        run(s/'skip',name)
+    for name in [*faults,'collect']:
+        out=run(s/'skip',name)
+        if name=='collect':
+            counts=list(map(int,out.split()))
+            assert len(counts)==5 and counts[0]==counts[1]>0 and counts[2]==counts[3]
+            e['compaction']=dict(zip(('callbacks','calls','initial_words','live_words','loan_words'),counts))
+            print('compaction',e['compaction'],flush=True)
         run(s/'skip',name,name,reject=True)
         e['runs'][-1]['expect_failure']=True
         e['bypass_rejected'].append(name)

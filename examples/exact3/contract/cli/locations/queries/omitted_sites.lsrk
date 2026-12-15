@@ -1,0 +1,70 @@
+@export_abi
+pub fn cli_source_map_omitted_style_record_count(counts: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	var total: u64=0
+	for i in 0..<counts.len: total+=as_u64(counts[i])
+	return total
+
+fn cli_loc_trim_eq(value, target: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	var first=value.len
+	var end=value.len
+	while p<value.len:
+		let ch=base_scalar(s: value,at: p)
+		if as_u32(ch)==CLI_LOC_NONE: return false
+		if not base_whitespace(as_u32(ch)):
+			if first==value.len: first=p
+			end=as_u32(ch>>32)
+		p=as_u32(ch>>32)
+	return end-first==target.len and value.eq_at(first,target)
+
+// Token and dial records are (source, name start/len, value start/len,
+// flag). The token flag denotes conditions and the dial flag denotes
+// colour. Return the token and dial indexes only on an inherited alias.
+// 1 skips an emitted binding, 2 refuses a chain, 3 a when, 4 a kind.
+@export_abi
+pub fn cli_omitted_site(row, app: u32, name,data: Slice[u8], emitted,tokens,dials: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	for i in 0..<emitted.len:
+		if emitted[i]==row: return 1
+	if tokens.len%6!=0 or dials.len%6!=0 or base_validate(name)!=as_u64(name.len): return -2
+	var winner=CLI_LOC_NONE
+	var ambiguous=false
+	let n=tokens.len/6
+	for i in 0..<n:
+		let t=i*6
+		let p=tokens[t+1]
+		let size=tokens[t+2]
+		if p>data.len or size>data.len-p: return -2
+		if size!=name.len or not data.eq_at(p,name): continue
+		if tokens[t]==app:
+			winner=t
+			ambiguous=false
+			break
+		if winner==CLI_LOC_NONE: winner=t
+		else if tokens[winner]!=tokens[t]: ambiguous=true
+	if winner==CLI_LOC_NONE or ambiguous: return 2
+	if tokens[winner+5]!=0: return 3
+	let start=tokens[winner+3]
+	let size=tokens[winner+4]
+	if start>data.len or size>data.len-start: return -2
+	let value=data.tail(start).take(size)
+	let count=dials.len/6
+	for i in 0..<count:
+		let d=6*i
+		if dials[d]!=tokens[winner]: continue
+		let p=dials[d+1]
+		let len=dials[d+2]
+		if p>data.len or len>data.len-p: return -2
+		if not cli_loc_trim_eq(value:,target: data.tail(p).take(len)): continue
+		let v=dials[d+3]
+		let m=dials[d+4]
+		if v>data.len or m>data.len-v: return -2
+		if not cli_loc_trim_eq(value: data.tail(v).take(m),target: b"inherit"): return 2
+		if dials[d+5]==0: return 4
+		if dst.len<2: return -1
+		dst[0]=winner/6
+		dst[1]=i
+		return 0
+	return 2

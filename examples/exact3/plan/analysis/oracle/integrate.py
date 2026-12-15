@@ -29,7 +29,9 @@ def devices(data,defs):
     rows=[]
     for row in data['DEVICES'].split('~'):
         values=[]
-        for (k,t),v in zip(fields,row.split('|'),strict=True):
+        parts=row.split('|')
+        assert len(parts)==len(fields)
+        for (k,t),v in zip(fields,parts):
             if t=='bool': expr=v
             elif t.startswith('Option'): expr='Some('+json.dumps(v)+')' if v else 'None'
             elif k=='ios_entitlement_values':
@@ -53,6 +55,21 @@ def enums(defs,src):
     out.append('const KEYWORDS:&[&str]=&'+json.dumps(words)+';')
     return '\n'.join(out)+'\n'
 
+def instrument(name,code,entries):
+    """Wrap public methods and Default before adding original test modules."""
+    pattern=r'\b(?:pub fn (\w+)|fn (default))\b[^{]*\{'
+    for i,m in reversed(list(enumerate(re.finditer(pattern,code)))):
+        label=f'{name}::{m[1] or m[2]}:{i}'
+        entries.append(label)
+        depth=1
+        end=m.end()
+        while depth:
+            depth+=(code[end]=='{')-(code[end]=='}')
+            end+=1
+        code=(code[:m.end()]+'crate::audited("'+label+'", || {'+
+              code[m.end():end-1]+'})'+code[end-1:])
+    return code
+
 def generate(root,src,work,evidence):
     adapter=src/'oracle/adapter'
     rust=root/'plan/analysis/src'
@@ -70,6 +87,7 @@ def generate(root,src,work,evidence):
         'page':('PAGE_','SOURCE FIELDS GPU_TIERS NAVIGATION_TYPES'),
         'delivery':('DELIVERY_','SOURCE FIELDS'),'viewport':('VIEWPORT_','SOURCE FIELDS')}
     evidence['inline_tests']={}
+    evidence['entries']=[]
     for path in sorted(rust.glob('*.rs')):
         name=path.stem
         original=path.read_text()
@@ -94,20 +112,28 @@ def generate(root,src,work,evidence):
         if name=='delivery':
             refusal=re.search(r'b"(this is a compatibility[^"]+)"',(src/'delivery.lsrk').read_text())[1]
             defs+='const REFUSAL:&str='+json.dumps(refusal)+';\n'
-        (work/path.name).write_text(defs+(adapter/path.name).read_text()+'\n'+tests)
+        code=defs+(adapter/path.name).read_text()
+        assert 'Deserialize' not in code and 'Serialize' not in code
+        code=instrument(name,code,evidence['entries'])
+        if name=='lib': code+='\n'+(src/'oracle/guard.rs').read_text()
+        (work/path.name).write_text(code+'\n'+tests)
 
-def integrate(root,src,work,libs,flags,run,evidence,rustc):
+def integrate(root,src,work,libs,flags,run,evidence,rustc,release):
     generate(root,src,work,evidence)
     deps='exact_plan exact_data_seam exact_js_value serde_json'
     args=[rustc,'--edition=2021','--crate-name','exact_plan_analysis','lib.rs','-L.','-lstatic=integrated',*flags(libs,deps)]
     run(3,*args,'--test','-o','analysis_tests')
-    run(3,*args,'--cfg','feature="dev-authority"','--crate-type=rlib','-o','libexact_plan_analysis.rlib')
+    rejected=set()
+    def probe(out):
+        rejected.update(re.findall(r'^REJECTED_BYPASS (\S+)$',out,re.M))
+        return re.sub(r'^REJECTED_BYPASS \S+\n','',out,flags=re.M)
+    run(3,*args,'--cfg','feature="dev-authority"','--cfg','pa_probe','--crate-type=rlib','-o','libexact_plan_analysis.rlib')
     def boundaries(name):
         run(3,rustc,'--edition=2021',src/'oracle/boundaries.rs','-L.',*flags(libs,'exact_plan exact_plan_analysis'),'-o',name)
         return run(3,'./'+name)
     expected=boundaries('stock_limits')
     libs['exact_plan_analysis']=str(work/'libexact_plan_analysis.rlib')
-    got=boundaries('adapted_limits')
+    got=probe(boundaries('adapted_limits'))
     assert got==expected,(got,expected)
     evidence['boundary_cases']=len(got.splitlines())
     helpers=root/'plan/kernel-helpers/src/lib.rs'
@@ -123,17 +149,32 @@ def integrate(root,src,work,libs,flags,run,evidence,rustc):
         actual+=got
         evidence[target]=len(got)
         print(target,len(got),flush=True)
-    assert sorted(actual)==cases(stock) and len(actual)==37
+    assert actual and sorted(actual)==cases(stock)
+    evidence['stock_tests']=len(cases(stock))
     run(3,*hargs,'--crate-type=rlib','-o','libexact_plan_kernel_helpers.rlib')
     libs['exact_plan_kernel_helpers']=str(work/'libexact_plan_kernel_helpers.rlib')
     run(3,rustc,'--edition=2021',src/'oracle/wake.rs','-L.',*flags(libs,'exact_plan exact_plan_analysis exact_plan_kernel_helpers'),'-o','wake')
-    run(3,'./wake')
+    probe(run(3,'./wake'))
     evidence['wake']=1
     # Replay every richer oracle case through the Rust-facing interfaces.
     adapted=work/'adapted'
     adapted.mkdir(exist_ok=True)
-    run(3,rustc,'--edition=2021',src/'oracle/main.rs','-L.',*flags(libs,deps+' exact_plan_analysis'),'-o','bridge')
-    run(3,work/'bridge',cwd=adapted)
+    opt=[rustc,'--edition=2021','-Copt-level=3','-Cpanic=abort','-L.']
+    rlib=[*opt,'lib.rs','-lstatic=integrated','--crate-type=rlib',
+          '--cfg','feature="dev-authority"',*flags(release,deps)]
+    run(3,*rlib,'--crate-name','adapted','--cfg','pa_probe','-o','libadapted.rlib')
+    linked=dict(release,exact_plan_analysis=str(work/'libadapted.rlib'))
+    run(3,*opt,src/'oracle/main.rs',*flags(linked,deps+' exact_plan_analysis'),'-o','bridge')
+    probe(run(3,work/'bridge',cwd=adapted))
+    run(3,*rlib,'--crate-name','const_api','--cfg','pa_const_authority','-o','libconst_api.rlib')
+    def constants(target,table):
+        run(3,*opt,src/'oracle/const.rs',*flags(table,'exact_plan_analysis'),'-o',target)
+        return run(3,'./'+target)
+    const_api=dict(release,exact_plan_analysis=str(work/'libconst_api.rlib'))
+    evidence['const_api']=constants('stock_const',release)
+    assert constants('adapted_const',const_api)==evidence['const_api']
+    evidence['bypass']=sorted(rejected)
+    assert rejected and rejected==set(evidence['entries']), set(evidence['entries'])^rejected
     run(3,rustc,'--edition=2021',src/'oracle/panics.rs','-L.',*flags(libs,'exact_plan exact_plan_analysis'),'-o','adapted_panics')
     run(3,work/'adapted_panics',cwd=adapted)
     for expected in sorted((src/'oracle').glob('*.panic')):
@@ -143,3 +184,9 @@ def integrate(root,src,work,libs,flags,run,evidence,rustc):
         got=adapted/expected.name
         assert got.read_bytes()==expected.read_bytes(),expected
         evidence.setdefault('integrated_replay',[]).append(expected.stem)
+    run(3,*opt,src/'oracle/generated.rs',*flags(release,deps+' exact_plan_analysis'),
+        '--extern','adapted=libadapted.rlib','-o','generated')
+    generated=probe(run(3,'./generated'))
+    print(generated,flush=True)
+    evidence['generator']=generated.splitlines()
+    assert int(re.search(r'^rounds (\d+)$',generated,re.M)[1])>=1_000_000

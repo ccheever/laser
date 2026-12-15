@@ -134,10 +134,11 @@ def oracle_counts():
     assert stage['stock']==stage['harvest']
     stage['vectors']=results.verify_vectors(work)
 
-def sample(limit):
+def sample(limit,reuse,prior):
     import mutate,regress
-    mutate.audit(work,limit)
-    sample=results.mutations(work,limit)
+    if set(reuse)!={p.name for p in Path('.').glob('*.lsrk')}:
+        mutate.audit(work,limit,reuse)
+    sample=results.mutations(work,limit,reuse,prior)
     replay=regress.regress(work,regress.load(Path('oracle/regress.tsv')))
     assert all(ok for row in replay for _,ok in row['columns'])
     return sample,mutate.directed(work),replay
@@ -226,15 +227,24 @@ if __name__=='__main__':
         regenerate()
     replay_all(k)
     if mode=='k':sys.exit()
-    limit=40 if mode=='check' else 6
-    stage['commands'].extend([f'python3 -B oracle/mutate.py {limit}',
-                              'python3 -B oracle/regress.py','mutate.directed()'])
-    from concurrent.futures import ThreadPoolExecutor
-    pool=ThreadPoolExecutor(max_workers=1)
-    mutations=pool.submit(sample,limit)
+    # The lead assembler changes the process working directory. Finish it
+    # before any worker reads relative paths or resolves the mutation root.
     import joined
     stage['commands'].append('python3 -B oracle/joined.py')
     stage['embed_join']=joined.test(work)
+    limit=40 if mode=='check' else 6
+    import sweep
+    reuse,prior=sweep.recorded()
+    if reuse:
+        limit=40
+        stage['commands'].append('sweep.recorded()')
+    changed=sorted(p.name for p in Path('.').glob('*.lsrk') if p.name not in reuse)
+    if changed:
+        stage['commands'].append(f'mutate.audit(work,{limit},skip={sorted(reuse)!r})')
+    stage['commands'].extend(['python3 -B oracle/regress.py','mutate.directed()'])
+    from concurrent.futures import ThreadPoolExecutor
+    pool=ThreadPoolExecutor(max_workers=1)
+    mutations=pool.submit(sample,limit,reuse,prior)
     record()
     if mode=='check':
         stage=ev['rung3']=dict(commands=[])

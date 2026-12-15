@@ -53,6 +53,62 @@ mod ports_client {
     }
 }
 
+fn primitive<T: Wire + std::fmt::Debug>(v: T) {
+    let mut bytes = vec![];
+    v.write(&mut bytes).unwrap();
+    let mut input = bytes.as_slice();
+    let value = T::read(&mut input);
+    println!("{bytes:?} {value:?} {}", input.len());
+}
+
+fn envelope() {
+    for s in [&[1, 2][..], &[1, 1], &[1, 8], &[1], &[0, 2]] {
+        println!(
+            "{:?} {:?}",
+            decode_structure::<Batch>(s),
+            decode_structure::<Receipt>(s)
+        );
+        println!(
+            "{:?} {:?}",
+            decode::<Batch>(&Descriptor::default(), s),
+            decode::<Receipt>(&Descriptor::default(), s)
+        );
+    }
+}
+
+fn session() {
+    use origin::OriginPort;
+    let c = Collection {
+        id: origin::collection_id("example", "123").unwrap(),
+        holding: Holding::Windowed,
+        shape: 1,
+        version: 1,
+        fields: &[Field {
+            number: 1,
+            scalar: Scalar::Text,
+            nullable: false,
+            apart: None,
+        }],
+        primary: &[1],
+        order: &[Projection {
+            field: 1,
+            descending: false,
+        }],
+        prefix_len: 0,
+    };
+    let schema = Descriptor {
+        sources: &[],
+        collections: &[c],
+    };
+    let mut session = origin::OriginInterim::admit(&schema, "example", "123").unwrap();
+    println!(
+        "{:?} {:?} {:?}",
+        session.head(),
+        session.open("example", "123"),
+        session.head()
+    );
+}
+
 fn main() {
     fn shared<T: Send + Sync>() {}
     shared::<origin::OriginInterim<'static>>();
@@ -71,7 +127,12 @@ fn main() {
         r.reads(2),
         FormatRange::check_rollback_compatible(r, FormatRange::new(1, 3))
     );
-    println!("{}", DurabilityClass::SoleCopyLocal.is_sole_copy());
+    for class in [
+        DurabilityClass::SoleCopyLocal,
+        DurabilityClass::Synced { source: 1 },
+    ] {
+        println!("{} {}", class.is_sole_copy(), class.is_sourced());
+    }
     println!(
         "{} {:?}",
         Refusal::Busy.remedy(),
@@ -86,7 +147,10 @@ fn main() {
         map.insert(x, x * 3);
     }
     for end in [64, 65] {
-        let bounds = (std::ops::Bound::Included(&63), std::ops::Bound::Excluded(&end));
+        let bounds = (
+            std::ops::Bound::Included(&63),
+            std::ops::Bound::Excluded(&end),
+        );
         println!("{:?}", map.range(bounds).collect::<Vec<_>>());
     }
     map.retain(|key, _| *key != 5);
@@ -105,6 +169,27 @@ fn main() {
         "{:?}",
         origin::check_catalog(&Descriptor::default(), "a", "b", false).map(|c| c.id)
     );
+    primitive(1u8);
+    primitive(2u32);
+    primitive(3u64);
+    primitive(-4i64);
+    primitive(5.5f64);
+    primitive(true);
+    primitive(String::from("typed"));
+    for coverage in [Coverage::Hole, Coverage::Loaded] {
+        let mark = Mark {
+            span: Span {
+                prefix: vec![],
+                lo: Cut::Low,
+                hi: Cut::High,
+            },
+            coverage,
+        };
+        primitive(mark.clone());
+        primitive(DeltaEdit::Mark(mark));
+    }
+    envelope();
+    session();
     limits::exercise();
     source_client::exercise();
     ports_client::exercise();

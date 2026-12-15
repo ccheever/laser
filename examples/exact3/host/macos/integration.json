@@ -1,11 +1,19 @@
 {
   "exact-macos": {
     "command": "cargo test --offline --locked --no-fail-fast -p exact-macos",
-    "status": 0,
+    "status": 101,
     "suites": 14,
-    "passed": 128,
-    "failed": 0,
+    "passed": 127,
+    "failed": 1,
     "ignored": 77,
+    "failures": [
+      "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
+    ],
+    "diagnostics": [
+      "main/main.swift:2895: Precondition failed: only the resting offset is due",
+      "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
+      "error: 1 target failed:"
+    ],
     "trace": {
       "cases": 200,
       "observed": 89,
@@ -76,11 +84,6 @@
           "caught_by": "supplemental Rust assertion",
           "stock_case": "package::tests::stalled_image_process_is_reaped"
         },
-        "mac_editor_excluded": {
-          "case": "answers",
-          "caught_by": "supplemental Rust assertion",
-          "stock_case": "fieldbook_app_declares_the_workspace_and_receives_storage_calls"
-        },
         "mac_executable": {
           "case": "answers",
           "caught_by": "supplemental Rust assertion",
@@ -147,9 +150,10 @@
           "case": "only_workspace_apps_declare_the_document_class",
           "caught_by": "libtest"
         },
-        "mac_menu_placement": {
-          "case": "menus::dock_callback_follows_the_placement_token",
-          "caught_by": "libtest"
+        "mac_node_features": {
+          "case": "answers",
+          "caught_by": "supplemental Rust assertion",
+          "stock_case": "mac_mounts_select_their_own_transition_gate"
         },
         "mac_opacity": {
           "case": "macos_plays_opacity_keyframes_only_when_selected",
@@ -214,11 +218,6 @@
           "caught_by": "supplemental Rust assertion",
           "stock_case": "resources::tests::only_declared_resources_ship_with_their_layout_and_execute_bits"
         },
-        "mac_segment_role": {
-          "case": "answers",
-          "caught_by": "supplemental Rust assertion",
-          "stock_case": "worker_mail_links_have_one_owner_and_no_direct_session_borrows"
-        },
         "mac_sha256": {
           "case": "build::prebuilt::tests::seeded_pack_refuses_changed_archive_links_and_store",
           "caught_by": "libtest"
@@ -238,7 +237,7 @@
         "mac_target": {
           "case": "answers",
           "caught_by": "supplemental Rust assertion",
-          "stock_case": "seeded_mac_uses_one_carrier_only_for_app_sources"
+          "stock_case": "caret_paint_links_only_for_mac_fields_with_a_scope"
         },
         "mac_web_bindings": {
           "case": "bundled_reader_admission_and_selected_hooks_agree",
@@ -261,11 +260,6 @@
           "case": "answers",
           "caught_by": "supplemental Rust assertion",
           "stock_case": "seeded_popup_is_linked_only_for_a_plan_with_choices"
-        },
-        "mac_window_link": {
-          "case": "answers",
-          "caught_by": "supplemental Rust assertion",
-          "stock_case": "mac_mounts_select_their_own_transition_gate"
         },
         "mac_worker": {
           "case": "answers",
@@ -303,7 +297,6 @@
         "mac_bundle_id",
         "mac_clipboard",
         "mac_disk_job",
-        "mac_editor_excluded",
         "mac_executable",
         "mac_font_weights",
         "mac_has_prop",
@@ -311,14 +304,13 @@
         "mac_image_pixels",
         "mac_input_piece",
         "mac_launch_order",
+        "mac_node_features",
         "mac_providers",
         "mac_reserve",
         "mac_reserved",
-        "mac_segment_role",
         "mac_target",
         "mac_web_find",
         "mac_window",
-        "mac_window_link",
         "mac_worker"
       ]
     }

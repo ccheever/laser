@@ -35,12 +35,20 @@ fn schedule<'a>(
 ) -> (Vec<&'a Diagnostic>, Vec<Asked<'a>>, Vec<u8>) {
     // One typed loan. Do not select fixes or flatten the forest here.
     let input = serde_json::to_vec(roots).unwrap();
+    schedule_bytes(roots, cwd, &input)
+}
+
+fn schedule_bytes<'a>(
+    roots: &'a [Diagnostic],
+    cwd: &Path,
+    input: &[u8],
+) -> (Vec<&'a Diagnostic>, Vec<Asked<'a>>, Vec<u8>) {
     let mut buf = vec![0; input.len()];
     let mut tape = vec![0; 4 * (input.len() + 1)];
     let mut order = vec![0; input.len() / 16 + 3];
     let mut out = vec![0; input.len() + 16];
     let n = loop {
-        let n = k::xcli_fix_schedule(&input, &mut buf, &mut tape, &mut order, &mut out).unwrap();
+        let n = k::xcli_fix_schedule(input, &mut buf, &mut tape, &mut order, &mut out).unwrap();
         if n != -1 {
             break usize::try_from(n).unwrap();
         }

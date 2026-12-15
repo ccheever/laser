@@ -26,3 +26,41 @@ pub fn test_gc_events_admit_streams() -> bool:
 	order[1]=0
 	if not gc_events_order(src: rows,edit order: order.as_mut_slice(),n: 2,edit state:): return false
 	return order[0]==0 and order[1]==18 and state.visits==1
+
+// K's admission work count mirrors two of Rust's visit sites exactly: a
+// tick that admits anything scans the whole queue once, and the seeded
+// FoldScansQueue fault scans it once per admitted event, only when folding.
+// Taken argument handles are counted once each and clamped to the queue.
+fn gc_events_test_visits(src: Slice[u8], fold: bool, fault, queued: u32) -> GcEventsAdmission:
+	var rows: FixedArray[u32, 64]=fixed_new()
+	var order: FixedArray[u32, 16]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	return gc_input_admit(src:, tick: 0, fold:, fault:, queued:, cleared: 7, edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+pub fn test_gc_events_admit_visits() -> bool:
+	let none3=gc_events_test_visits(src: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00", fold: false, fault: 0, queued: 0)
+	let none1=gc_events_test_visits(src: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00", fold: false, fault: 0, queued: 0)
+	if none3.status!=0 or none1.status!=0 or none3.visits!=none1.visits: return false
+	let one3=gc_events_test_visits(src: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00", fold: false, fault: 0, queued: 0)
+	let one1=gc_events_test_visits(src: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00", fold: false, fault: 0, queued: 0)
+	if one3.status!=0 or one1.status!=0 or one3.visits!=one1.visits+2: return false
+	let two=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00"
+	for f in 0..<2:
+		let fold=f==1
+		let plain=gc_events_test_visits(src: two, fold:, fault: 0, queued: 0)
+		let scans=gc_events_test_visits(src: two, fold:, fault: 6, queued: 0)
+		if plain.status!=0 or scans.status!=0: return false
+		if fold and scans.visits!=plain.visits+6: return false
+		if not fold and scans.visits!=plain.visits: return false
+	let due=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00"
+	let later=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00\x01\x04\x00\x00\x00\x00\x00\x00\x00"
+	// One due change of arguments takes one handle and scans the handles once.
+	let few=gc_events_test_visits(src: due, fold: false, fault: 0, queued: 1)
+	let many=gc_events_test_visits(src: due, fold: false, fault: 0, queued: 3)
+	if few.arguments!=1 or many.arguments!=1 or many.visits!=few.visits+2: return false
+	// Two due changes and one handle: Rust takes min(admitted, queued).
+	let clamp=gc_events_test_visits(src: two, fold: false, fault: 0, queued: 1)
+	if clamp.status!=0 or clamp.arguments!=1: return false
+	let idle=gc_events_test_visits(src: later, fold: false, fault: 0, queued: 3)
+	let idle1=gc_events_test_visits(src: later, fold: false, fault: 0, queued: 1)
+	return idle.arguments==0 and idle.visits==idle1.visits

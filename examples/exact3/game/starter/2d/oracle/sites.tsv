@@ -1,0 +1,22 @@
+file	entry	occurrence	variant	runner
+examples/drive.rs	st_drive	0	ret	@programs
+examples/schema.rs	st_schema	0	ret	@programs
+lib.rs	st_default	0	ret	@suite
+lib.rs	st_identity	0	ret	@webgame
+lib.rs	st_identity	1	ret	@webgame
+lib.rs	st_register	0	ret	@suite
+lib.rs	st_setup	0	ret	@suite
+lib.rs	st_tick	0	ret	@suite
+lib.rs	st_tick	0	out	@suite
+lib.rs	st_tick_release	0	ret	@profiles wrap
+lib.rs	st_tick_release	0	out	@profiles wrap
+lib.rs	st_camera	0	ret	@suite
+lib.rs	st_view	0	ret	@suite
+lib.rs	st_view	0	out	@suite
+lib.rs	st_binding	0	ret	@programs
+lib.rs	st_producers	0	ret	@programs
+lib.rs	st_list	0	ret	@suite
+lib.rs	st_paused	0	ret	@suite
+main.rs	st_window	0	ret	@programs
+main.rs	st_window	1	ret	@programs
+main.rs	st_schema	0	ret	@programs
