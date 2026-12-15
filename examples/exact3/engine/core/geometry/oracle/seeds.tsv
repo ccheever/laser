@@ -72,3 +72,11 @@ tree	if work[i]>128	if work[i]>=128
 tree	if own!=0: colour=own	if own==2: colour=own
 tree	if not role and work[n+i]!=2	if work[n+i]!=2
 tree	(flags&rows[at+10]&2)==0	(flags&rows[at+10]&2)!=0
+compiled	if kinds[i]>1: tag=0x3259414c	if kinds[i]>=1: tag=0x3259414c
+compiled	dst[4]=2	dst[4]=1
+compiled	if i==2: bits=as_u64(w)	if i==2: bits=as_u64(h)
+compiled	parent>=index or not core_kind_child	parent>=index and not core_kind_child
+compiled	index>=kinds.len or w<0	index>=kinds.len or w< -1
+pool	refs[i]>=as_u64(sizes.len)	refs[i]>as_u64(sizes.len)
+pool	width: 4, bits: refs[i]	width: 4, bits: as_u64(i)
+pool	if base_validate(text.tail(start).take(size))!=as_u64(size)	if false

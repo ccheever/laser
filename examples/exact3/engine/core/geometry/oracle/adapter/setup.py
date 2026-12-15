@@ -152,3 +152,7 @@ p.write_text(s)
 p=src/"layout_seam/eligibility.rs"
 s=section(p.read_text(),"/// Report the button", "#[cfg(test)]",(here/"gaps.rs").read_text())
 p.write_text(s)
+p=src/"vm/layout.rs"
+s=section(p.read_text(),"const fn field(", "pub struct LayoutDescriptor", "")
+s=s[:s.index("/// Bake a validated")]+(here/"compile.rs").read_text()
+p.write_text(s.replace("    codec::{BinaryCodec, FieldDesc, FieldValue, TypeDesc, WireKind},\n",""))

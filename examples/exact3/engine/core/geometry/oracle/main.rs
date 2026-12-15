@@ -197,6 +197,7 @@ fn plans() {
         space: Constraints::new(700, 300),
         style: &style,
     };
+    let mut compiled=Vec::new();
     for kind in LayoutKind::ALL {
         let bytes = compile_text_layout(
             &["Hello world"],
@@ -204,6 +205,7 @@ fn plans() {
             &[desc(LayoutKind::Container, None), desc(kind, Some(0))],
         )
         .unwrap();
+        compiled.extend(&bytes);
         plan(&mut data, &bytes, false, 4, 1, 0);
         if matches!(kind, LayoutKind::Text | LayoutKind::Image) {
             for n in 0..bytes.len() {
@@ -213,6 +215,7 @@ fn plans() {
             }
         }
     }
+    std::fs::write("compiled.bin",compiled).unwrap();
     std::fs::write("layouts.bin", &data).unwrap();
 }
 mod environment;

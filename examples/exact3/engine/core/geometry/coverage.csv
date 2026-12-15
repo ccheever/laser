@@ -8,7 +8,7 @@ engine/core/tests/layout_seam/font_range.rs,544,test,untouched,0,,J1 geometry
 engine/core/tests/layout_seam/limits.rs,149,test,untouched,0,,J1 geometry
 engine/core/src/vm.rs,95,src,partial,1,../types.lsrk loader.lsrk dispatch.lsrk oracle/plan_tests.lsrk,Step stack and mount budgets plus signed division. Admission counts pending.
 engine/core/src/vm/dispatch.rs,152,src,partial,1,dispatch.lsrk oracle/plan_tests.lsrk,Text and arithmetic VM plus yield and stack requests. Caller supplies storage.
-engine/core/src/vm/layout.rs,280,src,partial,1,../types.lsrk layout.lsrk oracle/plan_tests.lsrk,LAY1 and LAY2 decode with child acceptance and style validation. Compilation pending.
+engine/core/src/vm/layout.rs,280,src,partial,1,../types.lsrk layout.lsrk compile.lsrk oracle/plan_tests.lsrk oracle/compile_tests.lsrk,LAY1 and LAY2 decode and encode plus v1 constants and code. Builder interning and output backing still in Rust.
 engine/core/src/vm/loader.rs,100,src,partial,1,loader.lsrk layout.lsrk oracle/plan_tests.lsrk,Section validation and constant offsets with linked table decisions.
 engine/core/tests/support/interim_plan.rs,3,test,partial,1,oracle/plan_tests.lsrk,Interim text fixture loaded and executed from shipped bytes.
 engine/core/examples/text_plan_size.rs,18,example,untouched,0,,G vm
