@@ -1,3 +1,7 @@
 record AimName:
 	start: u32
 	count: u32
+
+record AimDimension:
+	node: u32
+	dims: u64

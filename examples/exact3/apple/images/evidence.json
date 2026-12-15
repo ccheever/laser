@@ -6,42 +6,78 @@
   "commands": {
     "1": [
       "$LASER verify $BUILD/images.lsrk --lean --json",
-      "$LASER build $BUILD/images.lsrk --release --lean --emit-abi $BUILD/abi --static-lib $BUILD/libimages.a"
+      "$LASER build $BUILD/images.lsrk --release --lean --emit-abi $BUILD/abi --static-lib $BUILD/libimages.a",
+      "$LASER build $BUILD/store.lsrk --owner AimStore --release --lean --emit-abi $BUILD/storeabi --static-lib $BUILD/libstore.a"
     ],
     "2": [
       "rustc --edition=2021 -O oracle/export.rs -L $BUILD -lstatic=images -o $BUILD/compare",
       "$BUILD/compare vectors",
-      "$LASER test $BUILD/cases.lsrk --pilot-fuel 200000000",
-      "$LASER build $BUILD/cases.lsrk --release --lean --target=wasm32 -o $BUILD/cases.wasm",
-      "node oracle/wasm.js $BUILD/cases.wasm",
       "rustc --edition=2021 $RUST_TREE/apple/images/build.rs -L $BUILD -lstatic=images -o $BUILD/stock",
       "$BUILD/stock",
       "rustc --edition=2021 oracle/adapter/build.rs -L $BUILD -lstatic=images -o $BUILD/adapter",
       "$BUILD/adapter",
+      "cargo test --offline --locked -p exact-apple-images --no-run --message-format=json",
+      "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --test --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> --extern contract=<artifact> --extern exact_core_engine=<artifact> $BUILD/stock_tree/apple/images/src/lib.rs -o $BUILD/observer",
+      "$BUILD/observer aim_oracle --nocapture --test-threads=1",
+      "$LASER test $BUILD/cases.lsrk --pilot-fuel 200000000",
+      "$LASER build $BUILD/cases.lsrk --release --lean --target=wasm32 -o $BUILD/cases.wasm",
+      "node oracle/wasm.js $BUILD/cases.wasm",
       "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (exact_images_ => wrong_images_)",
       "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (phase+1 => phase+2)",
-      "$BUILD/compare fuzz",
+      "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (if code>=6 => if code>6)",
+      "$LASER test $BUILD/fault.lsrk --pilot-fuel 200000000 (if count==cap => if count!=cap)",
+      "$BUILD/compare fuzz"
+    ],
+    "3": [
+      "cargo test --offline --locked -p exact-apple-images --no-run --message-format=json",
+      "cargo test --offline --locked -p exact-apple-images -- --test-threads=1",
+      "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> $BUILD/apple/images/src/lib.rs --test --extern contract=<artifact> --extern exact_core_engine=<artifact> -o $BUILD/default/suite",
+      "$BUILD/default/suite --test-threads=1",
+      "cargo test --offline --locked -p exact-apple-images -p exact-apple-development --features exact-apple-images/reports --no-run --message-format=json",
+      "cargo test --offline --locked -p exact-apple-images -p exact-apple-development --features exact-apple-images/reports -- --test-threads=1",
+      "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> $BUILD/apple/images/src/lib.rs --cfg feature=\"reports\" --test --extern contract=<artifact> --extern exact_core_engine=<artifact> -o $BUILD/native/suite",
+      "$BUILD/native/suite --test-threads=1",
+      "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> $BUILD/apple/images/src/lib.rs --cfg feature=\"reports\" --crate-type=rlib -o $BUILD/native/libexact_apple_images.rlib",
+      "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --test $BUILD/apple/images/tests/gesture_reorder_abi.rs --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> --extern exact_apple_images=<artifact> -L $BUILD -o $BUILD/native/gestures",
+      "$BUILD/native/gestures --test-threads=1",
+      "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --test $RUST_TREE/apple/development/src/lib.rs --extern exact_style=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_images=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_session_host=<artifact> --extern exact_loader=<artifact> --extern serde_json=<artifact> --extern exact_core_engine=<artifact> --extern exact_plan=<artifact> --extern exact_schema=<artifact> --extern sha2=<artifact> -L $BUILD -o $BUILD/native/development",
+      "$BUILD/native/development --test-threads=1",
       "rustc --version"
     ]
   },
   "counts": {
     "1": {
-      "verified_fns": 14,
-      "total_fns": 29,
-      "lean_approved_sites": 94,
-      "lean_total_sites": 164,
-      "residual": 70
+      "verified_fns": 43,
+      "total_fns": 66,
+      "lean_approved_sites": 180,
+      "lean_total_sites": 270,
+      "residual": 90
     },
     "2": {
-      "three_arm": 40,
-      "wasm": 40,
       "build_files": 3,
+      "three_arm": 47,
+      "wasm": 47,
+      "runtime": 202,
       "refused": [
         "exact_images_",
-        "phase+1"
+        "phase+1",
+        "if code>=6",
+        "if count==cap"
       ],
       "exports": 28,
       "generated": 1000000
+    },
+    "3": {
+      "default": {
+        "images": 14,
+        "ignored": 2
+      },
+      "native_reports": {
+        "images": 16,
+        "ignored": 2,
+        "gestures": 1,
+        "development": 14
+      }
     }
   }
 }

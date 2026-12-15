@@ -39,3 +39,31 @@ Rust file operations and propagates I/O failure immediately. A failed
 completion cannot advance. The adapter stages a string between read and
 write. The export measurements above cover the transformation only.
 Filesystem time and memory are unmeasured. No syntax change proposed.
+
+## Scene and queue
+
+[observed] The original scene_bridge.rs probe exercises both enum maps,
+accessible projection, a live first publication, a repeated take, wrong
+session, stale generation and revision, acknowledgment and reuse. See
+[the vectors](oracle/runtime.tsv). Private K tests cover refused
+completion, retained credit, pairing gates, inserted and removed sizes,
+wrap and failed growth. A dedicated native owner uses the same arena
+functions as the portable tests. Compiler-generated owner bindings
+allocate the session shell. K owns slot identifiers and the dimension
+index. A Rust Vec holds opaque engine events by slot until released.
+The K owner retains high-water capacity until destruction.
+
+[observed] The image projection uses typed field transfers between the
+two Rust scene variants. K selects accessible values and remaps the
+two ordinals around Image at 6. K rejects nonfinite floats where the
+original JSON conversion would fail. The adapter enumerates tables
+and builds typed Rust destinations. This remains a mixed projection.
+The separate consumer implementation in apple/src is still Rust.
+
+[inferred] A caller-lent state block permits explicit completion and
+rollback without moving an engine borrow across the ABI. The ten words
+cost 80 bytes per scene before native arena storage. This does not
+establish integrated allocation cost or a speed comparison. The
+sorted dimension map has linear movement on out-of-order insertion.
+Keep the reference. No syntax change proposed. See BLOCKERS.md in
+the lane workspace for the host import reproducer.

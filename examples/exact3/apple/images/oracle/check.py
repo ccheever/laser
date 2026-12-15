@@ -1,4 +1,5 @@
-import build
+import build, integration, runtime
+from adapter.install import install
 import json, os, platform, re, resource, statistics, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -12,11 +13,13 @@ def run(*args, cwd=None):
     args = [str(a) for a in args]
     label = ' '.join(args).replace(laser,'$LASER').replace(str(work),'$BUILD')
     label = label.replace(env.get('RUST_TREE','<absent>'),'$RUST_TREE')
+    label=re.sub(r"(-Ldependency=\S+ )+", "<cargo-dependency-dirs> ",label)
+    label=re.sub(r"(--extern \w+)=\S+",r"\1=<artifact>",label)
     commands.setdefault(stage,[]).append(label)
     print(label, flush=True)
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
     if p.returncode:
-        print(p.stdout[-2000:],p.stderr[-3000:])
+        print(p.stdout[-2000:],p.stderr[-12000:])
         p.check_returncode()
     return p.stdout.strip()
 
@@ -35,7 +38,7 @@ def seed(before,after):
 
 def replay():
     lines=Path('oracle/exports.tsv').read_text().splitlines()
-    tests=build.cases()
+    tests=build.cases()+runtime.cases()+[Path('oracle/private.lsrk').read_text()]
     for i,line in enumerate(lines):
         src,err,dst=line.split('\t')
         n=len(dst)//2
@@ -80,7 +83,23 @@ lean={k:proof[k] for k in ['verified_fns','total_fns','lean_approved_sites','lea
 lean['residual']=lean['lean_total_sites']-lean['lean_approved_sites']
 run(laser,'build',program,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'libimages.a')
 env['AIM_ABI']=str(work/'abi/images.rs')
-stage='2'
+store=work/'store.lsrk'
+store.write_text('\n'.join(Path(n+'.lsrk').read_text() for n in ['types','storage','owner']))
+run(laser,'build',store,'--owner','AimStore','--release','--lean','--emit-abi',work/'storeabi','--static-lib',work/'libstore.a')
+env['AIM_STORE']=str(work/'storeabi/store.rs')
+tree=Path(env['RUST_TREE']).resolve()
+def integrate():
+    site=integration.stage(tree,work)
+    install(site)
+    counts={}
+    for native in [False,True]:
+        counts['native_reports' if native else 'default']=integration.integrated(run,work,tree,site,native)
+    return counts
+if mode=='integrate':
+    build.compare(run,work,tree)
+    print(integrate())
+    sys.exit()
+stage='2' 
 exe=work/'compare'
 run('rustc','--edition=2021','-O','oracle/export.rs','-L',work,'-lstatic=images','-o',exe)
 if mode=='bench':
@@ -106,13 +125,23 @@ if mode=='harvest':
     saved.write_text(vectors)
     sys.exit()
 assert vectors==saved.read_text()
-results=replay()
+results={}
 results['build_files']=build.compare(run,work,Path(env['RUST_TREE']).resolve())
-results['refused']=[seed('exact_images_', 'wrong_images_'),seed('phase+1','phase+2')]
+data=runtime.harvest(run,work,tree)
+samples=Path('oracle/runtime.tsv')
+if mode=='runtime':
+    samples.write_text(data)
+    sys.exit()
+assert samples.read_text()==data
+results.update(replay())
+results['runtime']=len(data.splitlines())
+results['refused']=[seed('exact_images_', 'wrong_images_'),seed('phase+1','phase+2'),seed('if code>=6','if code>6'),seed('if count==cap','if count!=cap')]
 results['exports']=len(vectors.splitlines())
 results['generated']=int(run(exe,'fuzz'))
 assert results['generated']>=1000000
+stage='3'
+mixed=integrate()
 evidence=dict(compiler=env['K_PIN'],rust=env['EXACT3_PIN'],rustc=run('rustc','--version'),
-              host=platform.platform(),commands=commands,counts={'1':lean,'2':results})
+              host=platform.platform(),commands=commands,counts={'1':lean,'2':results,'3':mixed})
 print(evidence['counts'])
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

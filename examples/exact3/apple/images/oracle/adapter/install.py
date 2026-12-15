@@ -1,0 +1,25 @@
+"""Only assemble scratch modules. Test bodies and fixtures stay byte-identical."""
+from pathlib import Path
+import shutil
+root=Path(__file__).resolve().parent
+def fragment(name):
+    return (root/name).read_text()
+
+def install(site):
+    src=site/'src'
+    for module in ['store.rs','tables.rs']:
+        shutil.copyfile(root/module,src/module)
+    export=site/'export.rs'
+    export.write_text(fragment('export.rs')+'\n'+export.read_text()[export.read_text().index('#[cfg(test)]'):])
+    bridge=src/'scene_bridge.rs'
+    original=bridge.read_text()
+    impl=original[original.index('impl exact_apple_session::LifecyclePublisher'):original.index('fn map_kind')]
+    convert=original[original.index('fn convert_tables'):original.index('    let mut base = serde_json')]
+    rows=original[original.index('    for row in images {'):]
+    rows=rows[:rows.index('if row.kind == 2')]+'k::aim_tint(row.kind,row.tint_role.unwrap_or(0).into()).unwrap(),\n            '+rows[rows.index('row.symbol_rendering,'):]
+    bridge.write_text(fragment('bridge.rs')+impl+convert+fragment('project.rs')+rows)
+    lib=src/'lib.rs'
+    text=lib.read_text().replace('use std::collections::VecDeque;', '''mod k { include!(env!("AIM_ABI")); }
+mod store;
+mod tables;''').replace('VecDeque<Pending>', 'store::Queue').replace('VecDeque::new()', 'store::Queue::new()')
+    lib.write_text(text)

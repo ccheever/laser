@@ -1,0 +1,77 @@
+// Force split and wrapped growth before consuming another ticket.
+pub fn test_aim_owner() -> bool:
+	var q: Arena[u32]=arena_new(0)
+	var head: u32=0
+	var count: u32=0
+	if aim_consume(slots: q,edit head:,edit count:)!=4294967295: return false
+	for i in 0..<4:
+		if aim_enqueue(edit slots: q,edit head:,edit count:)!=i: return false
+	for i in 0..<2:
+		if aim_consume(slots: q,edit head:,edit count:)!=i: return false
+	for i in 0..<2:
+		if aim_enqueue(edit slots: q,edit head:,edit count:)!=i: return false
+	if aim_enqueue(edit slots: q,edit head:,edit count:)!=4: return false
+	if count!=5 or head!=3: return false
+	if aim_slot(slots: q,head:,count:,index: 5)!=4294967295: return false
+	for i in 0..<5:
+		var want=(i+2)%4
+		if i==4: want=4
+		if aim_slot(slots: q,head:,count:,index: 0)!=want: return false
+		if aim_consume(slots: q,edit head:,edit count:)!=want: return false
+	var tiny: Arena[u32]=arena_new(1)
+	head=0
+	return aim_enqueue(edit slots: tiny,edit head:,edit count:)==4294967295 and count==0 and head==0
+
+pub fn test_aim_dimensions() -> bool:
+	var rows: Arena[AimDimension]=arena_new(0)
+	for i in 0..<5:
+		if not aim_size_map(edit rows:,node: 4-i,dims: as_u64(i),clear: false): return false
+	if not aim_size_map(edit rows:,node: 2,dims: 4294967297,clear: false): return false
+	if not aim_size_map(edit rows:,node: 1,dims: 0,clear: true): return false
+	if not aim_size_map(edit rows:,node: 1,dims: 0,clear: true): return false
+	let second=rows.at(1)
+	if rows.len!=4 or second.node!=2 or second.dims!=4294967297: return false
+	if aim_find(rows:,node: 0)!=0 or aim_find(rows:,node: 5)!=4: return false
+	var tiny: Arena[AimDimension]=arena_new(1)
+	return not aim_size_map(edit rows: tiny,node: 1,dims: 0,clear: false) and tiny.len==0
+
+fn aim_test_take(edit s: Slice[u64], phase: u32, have, delta, pair, whole, removals, parents: bool) -> u32:
+	return aim_take_step(edit s:,phase:,outer: 7,have:,session: 5,rev: 11,gen: 9,delta:,paired: pair,whole:,removals:,parents:)
+
+fn aim_test_flight(edit s: Slice[u64], phase: u32, refuse, dialogs: bool, result: u32) -> u32:
+	return aim_flight_step(edit s:,phase:,outer: 7,generation: 8,session: 5,rev: 7,gen: 9,refuse:,dialogs:,result:)
+
+pub fn test_aim_retries() -> bool:
+	var buf: FixedArray[u64,10]=fixed_new()
+	let s=buf.as_mut_slice()
+	for i in 0..<10: s[i]=777
+	if aim_scene(edit s: s.take_mut(9),session: 5): return false
+	if not aim_scene(edit s:,session: 5): return false
+	if s[0]!=1 or s[9]!=5: return false
+	for i in 1..<9:
+		if s[i]!=0: return false
+	if aim_test_take(edit s: s.take_mut(9),phase: 0,have: true,delta: false,pair: false,whole: false,removals: false,parents: false)!=255: return false
+	for p in 0..<5:
+		if aim_test_take(edit s:,phase: 0,have: false,delta: false,pair: false,whole: false,removals: false,parents: false)!=1: return false
+		if aim_test_take(edit s:,phase: 1,have: false,delta: false,pair: false,whole: false,removals: false,parents: false)!=0: return false
+		if aim_take_step(edit s:,phase: 1,outer: 0,have: false,session: 5,rev: 0,gen: 0,delta: false,paired: false,whole: false,removals: false,parents: false)!=3: return false
+		if p==0:
+			if aim_test_take(edit s:,phase: 1,have: true,delta: false,pair: false,whole: false,removals: false,parents: false)!=2: return false
+			if aim_test_take(edit s:,phase: 2,have: true,delta: false,pair: false,whole: false,removals: false,parents: false)!=3: return false
+			if s[0]!=9 or s[9]!=5: return false
+		if aim_test_take(edit s:,phase: 1,have: true,delta: false,pair: false,whole: false,removals: false,parents: false)!=3: return false
+		if aim_test_take(edit s:,phase: 3,have: false,delta: false,pair: false,whole: false,removals: false,parents: false)!=0: return false
+		if aim_test_take(edit s:,phase: 3,have: true,delta: false,pair: false,whole: false,removals: false,parents: false)!=4: return false
+		if s[6]!=1 or s[7]!=7 or s[8]!=11: return false
+		if aim_test_take(edit s:,phase: 4,have: true,delta: true,pair: false,whole: false,removals: false,parents: false)!=255: return false
+		let op=aim_test_take(edit s:,phase: 3,have: true,delta: true,pair: p!=1,whole: p==2,removals: p!=3,parents: p!=4)
+		if (p==0 and op!=6) or (p!=0 and op!=5): return false
+		if s[1]!=1 or s[2]!=1 or s[3]!=5 or s[4]!=11 or s[5]!=9: return false
+		if aim_test_flight(edit s:,phase: 1,refuse: false,dialogs: false,result: 1)!=13: return false
+		if aim_test_flight(edit s:,phase: 1,refuse: false,dialogs: true,result: 0)!=35: return false
+		if aim_test_flight(edit s:,phase: 2,refuse: false,dialogs: true,result: 14)!=14: return false
+		if aim_test_flight(edit s:,phase: 0,refuse: true,dialogs: false,result: 0)!=33: return false
+		if aim_test_flight(edit s:,phase: 2,refuse: true,dialogs: false,result: 0)!=34: return false
+		if aim_test_flight(edit s:,phase: 3,refuse: true,dialogs: false,result: 0)!=0: return false
+		if s[1]!=0 or s[2]!=0: return false
+	return true
