@@ -2,7 +2,7 @@
 
 Experimental port of `exact-forma` at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The [plan](PLAN.md) assigns all 53 source and 23 test files. The lead
-implements the core group. [Coverage](coverage.csv) distinguishes working
+implements the core group, including grammar. [Coverage](coverage.csv) distinguishes working
 K from the interface below. All unimplemented logic and state remain Rust.
 The real reference stays unmodified.
 
@@ -218,6 +218,11 @@ denotes a function prefix. See coverage.csv for implementation status.
 From this directory run `./check.sh` with the lane environment, or
 `./check.sh bench` for nine paired samples and peak resident memory.
 The runner sources lane-env.sh and keeps artifacts under scratch.
+It validates [group assignments](GROUPS.tsv), probes the shared records,
+runs each landed check in a scratch copy in dependency order, and verifies
+and archives the combined production sources. Core integration evidence
+covers only the files listed in its bypass list. Group checks and the
+combined library have separate results in the combined section.
 It projects the pinned Cargo workspace to Forma and contract-lower
 and removes only other members' dev dependencies to avoid unrelated
 uncached Git sources. Cargo runs offline and locked. The timing and test
@@ -252,7 +257,7 @@ thread-local storage for the borrowed job cells, closure calls, and
 projection of existing serde trees. The byte buffers, iterator loan,
 typed Vec and String results at the Rust API remain caller allocations.
 K owns the scan, order, status, positions, continuation, accounting and
-publication decisions for these operations. The plan's other twelve
+publication decisions for these operations. The plan's other ten
 groups still run Rust, including the checker, real import and export
 paths, editor and file operations. Passing the suites exercises the three
 substitutions only. No standalone test file is claimed as replayed.
@@ -269,8 +274,8 @@ See [research](research.md) for the comparison and limitations.
 | Scaffolding | Handwritten lines |
 |---|---:|
 | Rust adapter including the 25-line shared JSON projection | 238 |
-| Other Rust examples, K replay and smoke entry, Python and Node runner | 935 |
-| Shell launcher | 7 |
+| Other Rust examples, K replay and smoke entry, Python and Node runner | 1104 |
+| Shell launcher | 8 |
 
 Counts exclude generated bindings, vector data, the Cargo lockfile and
 vendored dependencies. Scaffolding contributes zero ported rows.

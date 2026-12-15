@@ -144,3 +144,21 @@ The K call was faster in all nine rounds on this machine. The equal
 median RSS values include process startup and inputs. The loop omits
 line materialization, JSON projection and every other pipeline stage.
 It cannot measure their cost or predict whole-crate performance.
+
+## Sibling imports in the integrated build
+
+On compiler dc92ac9b the [combined runner](oracle/aggregate.py)
+generated two independent consumers of the same sibling types file.
+Each constructs 104 records, checks 377 fields and reports a scalar
+status. Both passed in one release graph. Importing names without using
+them first produced LSR0202 unused import diagnostics. Import exactly
+the needed names. The shared declarations and layouts are unchanged.
+
+A minimal two-module graph also emitted a static library and per-module
+Rust bindings. A separate three-module scalar call passed all three
+test arms including Pilot. Native imports therefore work for those
+uses. Record and arena parameters still fail at a module boundary.
+An explicit native64 or wasm32 target still requires one file. The
+combined build uses the same flattened providers for target verification,
+mutation replay and ABI generation. It checks for duplicate definitions
+and absent Forma helpers before invoking the compiler.

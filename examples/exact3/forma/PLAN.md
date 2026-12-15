@@ -1,6 +1,6 @@
 # Forma ownership and file assignments
 
-Revision 1, 2026-12-15. Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+Revision 2, 2026-12-15. Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 Layout erratum 1a renames ParamsIndex.short to short_id because C rejects
 the original spelling. Its position, width and meaning remain unchanged.
 The lead owns **core**, including grammar. The completed lexer, budget
@@ -56,9 +56,14 @@ an ABI. Export a status u32 and copy the remaining result fields to
 The core scans and iterators use the direct signatures in their K files.
 No references into an input or callback survive a return.
 
-Use native imports first. For record-valued calls, arena helpers, private
-sums, owner builds, single-file ABI, Wasm and Pilot replay, assemble only
-the needed closure in scratch. Put types once, then vendored dependencies
+Use native imports for regular builds. Two native consumers imported
+all 104 declarations and read all 377 fields in one graph. Import only
+the names actually used. A separate two-file experiment emitted a
+native static library and ABI, and a three-file test also passed Pilot.
+The combined runner retains a flat build to share the explicit target
+verification, single ABI, replay vectors and mutations. For calls taking
+records or arenas, single-file owner backends and explicit targets
+(including wasm32), assemble only the needed closure in scratch. Put types once, then vendored dependencies
 in their provider order, then the groups in the order below, then the
 entry or test. Remove resolved sibling import lines and lower visibility of
 shared rows for single-file builds as needed. Keep all Forma globals
@@ -115,7 +120,17 @@ helper. Do not join duplicate vendor trees. See LLP 0040.001.000
 
 ## Dependency order
 
-Each file is relative to rust/forma. Groups can develop against frozen
+Each file is relative to rust/forma. Run your group check from the
+group directory, using the caller's LANE_ROOT and sourcing its lane-env.sh.
+The lead runs it from a scratch mirror. Production .lsrk files under your
+group are included in lexical path order except oracle, tests, fixtures
+and vendor directories, test_* files and smoke.lsrk. For any other order
+or selection, list your production modules in JOIN.txt, one relative path
+per line. Do not list types.lsrk or a copy of core. Supply private helper
+files once, with group-specific prefixes. Put shared layout requests
+under `## For the lead` in your NOTES.md. See [lead answers](LEAD-NOTES.md).
+
+Each group can use the public names in the table. Groups can develop against frozen
 rows and Rust vectors immediately. Dependencies govern the integrated
 build. A runner invokes the appropriate Rust test binary unchanged, even
 when several writers cover different modules in that binary.
