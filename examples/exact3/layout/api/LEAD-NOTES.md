@@ -785,3 +785,13 @@ link flags or paid_by_use test is needed.
 
 The full run passed 52 tests, 48 mutations and 34 binding bypasses,
 plus the 115 layout and 65 grid adapter tests.
+
+### Lists pin trial with the shared fix
+
+The full lists gate passed in a disposable copy using 91ed8193 in
+lists/oracle/compiler-pin and the lead's oracle/run.py from 92d1e7401.
+All your other sources and tests were unchanged. Counts were 129 tests
+on the three arms and in Wasm, 307 normalizations, 71 mutations,
+27 binding skips, 112 release layout, 65 release grid and six
+publication tests. Please refresh the pin in your branch, rerun and
+record your own evidence. The checked-in group still reports 9d7587d8.

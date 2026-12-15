@@ -1394,3 +1394,10 @@ Both lists/oracle/make.rs with thin LTO and oracle/storage/session.rs
 without it linked against a single exact-layout rlib. Repeating with
 and without a target-specific flag passed. The pin assertions are
 unchanged and still reject stale records.
+
+In the isolated lists rerun the only changes from e3e8811a3 were the
+group pin and the shared Rust helper from 92d1e7401. The group gate
+passed. It matched 307 normalized rows, ran 129 tests on all three
+arms and in Wasm, rejected 71 seeded mutants and 27 skipped bindings,
+and passed 112 release layout, 65 release grid and six publication
+tests. The pin in the group directory still requires its owner's update.
