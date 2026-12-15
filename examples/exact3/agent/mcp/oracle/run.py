@@ -158,7 +158,7 @@ def replay(ref,raw):
     run(2,laser,'test','cases.lsrk')
     assert any(f'{expected}/{expected} passed' in s for s in e['rungs']['2'][-1]['counts'])
     run(2,laser,'build','cases.lsrk','--release','--lean','--target=wasm32','-o','cases.wasm',
-        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
+        '--wasm-ld-arg','-zstack-size=1048576')
     run(2,'node',root/'oracle/wasm.js')
     assert e['rungs']['2'][-1]['counts']==[f'matched {expected} Wasm tests']
     run(2,'python3','-B','oracle/fault.py','--coverage',cwd=root)
