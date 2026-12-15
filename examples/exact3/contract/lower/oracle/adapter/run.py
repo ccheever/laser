@@ -36,7 +36,7 @@ sys.path.insert(0,str(adapter.parents[1]/'tags/oracle/adapter'))
 from install import install, constant
 install(lower)
 sys.path.insert(0,str(adapter.parents[1]/'styles/oracle/adapter'))
-from install_styles import install_styles
+from install_styles import install_styles, state_probe
 install_styles(lower,constant('tables','TAGS_DATA'))
 runpy.run_path(str(adapter.parents[1]/'sites/oracle/adapter/run.py'))['install'](lower)
 # A class ID and its associated rows must use the same order. Sites'
@@ -249,6 +249,7 @@ if not all(checks.values()):
 with (lower/"lib.rs").open("a") as lib:
     for group in ("tags","styles"):
         lib.write("\n"+(adapter.parents[1]/group/"oracle/adapter/probe.rs").read_text())
+    lib.write(state_probe(tree/"contract/lower/src"))
     lib.write((adapter/"media_probe.inc").read_text())
     lib.write((adapter/"graphics_probe.inc").read_text())
 group_projections.collection_probes(lower,collection_modules)
@@ -297,6 +298,8 @@ checks["atom_faces"]=suite("atom_faces","lower_adapter_atom_faces_probe",binary=
 assert checks["atom_faces"] and {"atom_faces","atom_scoped","atom_publish"} <= set(checks["atom_faces"]["tag_traces"])
 checks["states"]=suite("states","lower_adapter_states_probe",binary=binary)
 assert checks["states"] and {"state_row_name","state_route","state_base","state_part","state_press","state_choose","state_slots","state_place","state_conditions","state_order","state_write","state_under","state_source","class_single"} <= set(checks["states"]["tag_traces"])
+checks["state_choices"]=suite("state_choices","state_oracle::choices",binary=binary)
+assert checks["state_choices"] and {"cl_styles_state_choose","cl_styles_state_slots"} <= set(checks["state_choices"]["bindings_called"])
 checks["style_values"]=suite("style_values","lower_adapter_style_values_probe",binary=binary)
 assert checks["style_values"] and {"style_values","component","component_error","component_width","border","border_hint","border_part","sides_literal","sides"} <= set(checks["style_values"]["tag_traces"])
 assert "cl_styles_border_part" in checks["style_values"]["bindings_called"]

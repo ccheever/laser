@@ -1360,3 +1360,17 @@ computes the peak number of live expressions in one pass. Rust
 retains the syntax objects and follows that schedule. Two isolated
 tests passed on three arms and on Wasm with 87 of 123 sites certified.
 All 12 changed copies failed named tests. Full replay is pending.
+
+The state storage plan at 300c041b84 passed 206 focused tests,
+including 750 choices, 180 order cases, 1,024 folds and 204 placements.
+Lean certified 5,302 of 8,381 library sites. One million generated
+command trees agreed with recursive assignments and each truncated
+tree failed. The complete generator rejected all 16 single-entry
+bypasses and checked 499,968 ill-formed byte cases.
+
+The private adapter probe compares the rebuilt syntax and errors with
+the original over, unset_in, cases and choose from the pinned states.rs.
+The test-only module is added after all stock tests. The isolated
+executable linked to the styles archive passed all 750 inputs and four
+deeper chains that force buffer growth. This does not count as a new
+run through the aggregate adapter.

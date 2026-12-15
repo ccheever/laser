@@ -423,3 +423,22 @@ def frame_bridge(text):
             _ => unreachable!(),
         };
     }''')
+
+
+def state_probe(rust):
+    """Build the private comparison only after the stock suites finish."""
+    reference = (rust/'states.rs').read_text()
+    cases = (here.parent/'state_choose_cases.rs').read_text()
+    def section(text, start, end):
+        a = text.index(start)
+        return text[a:text.index(end, a)]
+    # Keep the reference independent of the installed state projection.
+    return ''.join([
+        '\n#[cfg(test)]\nmod state_oracle {\nuse super::*;\nuse contract_syntax::BinOp;\n',
+        section(reference, 'fn over(', '/// Whether `e` names a metric'),
+        section(reference, 'fn unset_in(', '/// The CSS name of a row'),
+        section(cases, 'fn tree(', 'fn sample('),
+        cases[cases.index('pub fn run()'):],
+        (here/'state_probe.inc').read_text(),
+        '\n}\n',
+    ])

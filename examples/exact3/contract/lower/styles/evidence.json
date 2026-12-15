@@ -6607,5 +6607,63 @@
     ],
     "components_seed": "0x11212027",
     "indices_seed": "0x11212026"
+  },
+  "loans": {
+    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style -p exact-forma -p exact-num -p exact-plan -p serde_json",
+      "python3 -B styles/oracle/capture.py (scratch) and cmp answers.tsv styles/oracle/vectors.tsv",
+      "laser build styles.lsrk --release --lean --static-lib libstyles.a --emit-abi abi",
+      "oracle/bypass.py instrument, rustc -O styles/oracle/generate.rs, ./generate and ./generate NAME for each bypass"
+    ],
+    "source_sha256": "6c1ca9969ad3842d871281daf4bc0feb9e574cf275f6a98f16629ade7e6aaff2",
+    "vectors_sha256": "86989f4b0cf7fb27a8b92fa412fd70c956463403c0a3986102fd4aaf27540e57",
+    "approved": 5302,
+    "residual": 3079,
+    "tests": 206,
+    "vectors": {
+      "state_choose": 750,
+      "state_place": 204,
+      "state_fold": 1024,
+      "state_order": 180
+    },
+    "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+    "generated": 1000000,
+    "invalid_utf8": 499968,
+    "skipped_entries_refused": [
+      "cl_styles_absolute",
+      "cl_styles_bundled_faces",
+      "cl_styles_class_index",
+      "cl_styles_class_publish",
+      "cl_styles_class_read",
+      "cl_styles_class_store",
+      "cl_styles_component",
+      "cl_styles_computed_link",
+      "cl_styles_fold_grow",
+      "cl_styles_fold_link",
+      "cl_styles_line_width",
+      "cl_styles_px",
+      "cl_styles_px_or_em",
+      "cl_styles_state_slots",
+      "cl_styles_type_longhands",
+      "cl_styles_words"
+    ],
+    "state_seed": "0x11212028",
+    "components_seed": "0x11212027",
+    "indices_seed": "0x11212026",
+    "private_state_comparison": {
+      "scope": "Isolated scratch executable with the styles archive. Joined adapter test pending.",
+      "rust_choices": 750,
+      "extra_deep": 4,
+      "reference_sha256": "610008ad696f0b161b4d718a4fbccb6d68c904c55e1cad520e1afd22c623fe57",
+      "commands": [
+        "install_styles.state_probe on pinned states.rs",
+        "rustc -O choice.rs -L . -l static=styles with capture.py dependencies and a main calling the private test",
+        "./choice"
+      ]
+    }
   }
 }

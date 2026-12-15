@@ -494,11 +494,11 @@ Data, generated bindings and constant projections are excluded.
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
 | oracle | 824 | 921 | 220 | 36 | 26 |
-| oracle/adapter | 267 | 769 | 0 | 0 | 0 |
+| oracle/adapter | 267 | 772 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 356 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
 | styles/oracle | 8,319 | 1,758 | 2,371 | 13 | 27 |
-| styles/oracle/adapter | 3,993 | 425 | 0 | 0 | 0 |
+| styles/oracle/adapter | 4,015 | 444 | 0 | 0 | 0 |
 | values/oracle | 1,758 | 335 | 350 | 13 | 8 |
 | values/oracle/adapter | 2,077 | 240 | 0 | 0 | 0 |
 
