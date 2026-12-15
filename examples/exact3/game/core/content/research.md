@@ -17,3 +17,16 @@ borrowed bytes and process peak RSS. This is a shared-host baseline only.
 6.05 ms and K 7.71 ms, with identical checksums. Peak RSS 10752 KiB
 covers the whole paired process including launch overhead. Each side
 borrowed the same 1028 bytes and used scalar SipHash state. No parity claim.
+
+## Command shapes
+
+[Observed] 229 command byte cases and 44 shape roots matched the Rust
+decision categories on all three builds. Each of 16 independent edits to
+the command or extent walks made its original case fail on all three.
+The stack retains path steps on refusal. The ABI adapter translates the
+typed result to Rust strings. Rust still owns the public description
+projection and floating-point display. The iterative walker uses six u32
+words per active level. The extent traversal has another three u32 words
+per node and checks defaults before descending to siblings in reverse.
+The first shift count written as 8 *% i inferred u64 and failed LSR0105.
+Putting i first fixes the type.

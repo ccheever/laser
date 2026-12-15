@@ -32,4 +32,5 @@ fi
 rustc --edition 2021 "${libs[@]}" --extern "exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "$GROUP/oracle/reference.rs" -o "$TMPDIR/reference"
 cd "$TMPDIR"
 ./reference > vectors
+cmp vectors "$GROUP/oracle/vectors"
 python3 "$GROUP/oracle/replay.py"
