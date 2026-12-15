@@ -155,16 +155,28 @@ original 64 vendored files at the first refresh, including the base
 libm routines and license. No generated table is read from Rust at K
 build time.
 
-## First audit rerun
+## Final local run
 
-The full run recorded compiler 2f0700f0 and rustc 1.100.1. All 134
-tests passed on each of the three arms and on wasm32. All 91 deliberate
-faults failed tests. The automatic survey refused 371 edits and reported
-the four documented equivalents, with no timeout. All 52 early returns
-were observed and detected. The unmodified Cargo runs agreed on every
-named outcome, including the sole failure. This host has Bun 1.3.14 and
-registration requires 1.4.5. Both Cargo commands exited 101, and
-`./check.sh` exited 1. [Stock](oracle/stock-failures.txt) and
-[adapter](oracle/adapter-failures.txt) retain the diagnostics. The
-auditor's earlier run on a different host cannot establish rung 3
-for these changes.
+The full command used compiler 9d7587d8 and rustc 1.100.1. Lean
+verified 197 functions and retained 577 runtime checks. Regenerating
+the Rust vectors produced identical bytes. All 138 replay tests passed
+on optimized native, ASan/UBSan, Pilot and wasm32. The generated
+differential counts matched the first audit response.
+
+All 111 deliberate faults failed tests. The runner requires an
+unambiguous match in a local tile declaration. A short direction edit
+had also matched the collision module and caused a build error. That
+run was stopped, the edit was narrowed and the entire check was rerun.
+The automatic survey refused 371 of 375 edits with no timeout. The
+four equivalent survivors match the reviewed ledger. Both the full
+and library-only builds detected all 52 early returns.
+
+Stock and adapter agreed on all 180 named outcomes, with 179 passing
+in each run. Both suites failed every_test_file_is_registered because
+this host has Bun 1.3.14 and the workspace requires 1.4.5. Both Cargo
+commands exited 101 and `./check.sh` exited 1. The [stock](oracle/stock-failures.txt)
+and [adapter](oracle/adapter-failures.txt) diagnostics retain the error.
+A separate comparison of the native harness listings found identical
+names and source locations for 58 suite cases and four allocation
+cases across all 15 files containing tests. That diagnostic leaves
+the registration gate open. Coverage remains below rung 3.
