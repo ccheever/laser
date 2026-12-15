@@ -53,7 +53,7 @@ fn mcp_remaining(limit, used: u64) -> u64:
 // Caller delivers the completion exactly once after all scratch retries.
 @export_abi
 pub fn mcp_publish(edit st: Slice[u64], tag: u32, committed: bool, rows, fields: u64, entries: u32) -> u32:
-	if st.len<12 or ((tag&31)>9 and (tag&31)!=20): return 0
+	if st.len<12 or ((tag&31)>9 and (tag&31)!=20 and (tag&31)!=21): return 0
 	if tag==9: st[9]=1
 	if (tag&32)!=0 and st[4]<st[0]: st[4]+=1
 	st[11]=st[11]+%as_u64(entries)
@@ -99,7 +99,7 @@ pub fn mcp_reply(s: Slice[u8], tag: u32, payload: Slice[u8], edit dst: Slice[u8]
 	var id=mcp_get(s:, p: 1, key: b"id")
 	if mcp_tag(s:, p: id)==91 or mcp_tag(s:, p: id)==123 or mcp_tag(s:, p: id)==116 or mcp_tag(s:, p: id)==102: id=0
 	var n: u32=0
-	if kind>=4 and kind<=8:
+	if (kind>=4 and kind<=8) or kind==21:
 		n=mcp_put(edit dst:, at: n, text: b"{\"error\":{\"code\":-")
 		if kind==4:
 			n=mcp_put(edit dst:, at: n, text: b"32600")
@@ -109,6 +109,8 @@ pub fn mcp_reply(s: Slice[u8], tag: u32, payload: Slice[u8], edit dst: Slice[u8]
 			n=mcp_put(edit dst:, at: n, text: b"32602")
 		if kind==7:
 			n=mcp_put(edit dst:, at: n, text: b"32002")
+		if kind==21:
+			n=mcp_put(edit dst:, at: n, text: b"32603")
 		if kind==8:
 			n=mcp_put(edit dst:, at: n, text: b"32700")
 		n=mcp_put(edit dst:, at: n, text: b",\"message\":\"")

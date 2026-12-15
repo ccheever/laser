@@ -5,8 +5,23 @@ fn main() {
     let mut session = DevPreflightSession::new(".").unwrap();
     session.handle_line(r#"{"jsonrpc":"2.0","id":2,"method":"initialize","params":{}}"#);
     // dev_preflight.rs, requires_initialize_before_notifications_initialized_and_rejects_huge_u64
-    let mut inputs = vec![4294967297, 4294967807, 0, 1, 127, 128, 129, 255, 256, 257,
-                           8192, 32767, 32768, 32769, u64::MAX];
+    let mut inputs = vec![
+        4294967297,
+        4294967807,
+        0,
+        1,
+        127,
+        128,
+        129,
+        255,
+        256,
+        257,
+        8192,
+        32767,
+        32768,
+        32769,
+        u64::MAX,
+    ];
     let mut seed = 1216u64;
     for _ in 0..16 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -18,9 +33,12 @@ fn main() {
             let (name, arguments) = if listing {
                 ("list_contract_files", json!({"limit":n}))
             } else {
-                ("check_source", json!({"path":"app.contract","source":"component A\n  view\n    text \"x\"\n","max_bytes":n}))
+                (
+                    "check_source",
+                    json!({"path":"app.contract","source":"component A\n  view\n    text \"x\"\n","max_bytes":n}),
+                )
             };
-            let req=json!({"jsonrpc":"2.0","id":if listing {3} else {4},"method":"tools/call",
+            let req = json!({"jsonrpc":"2.0","id":if listing {3} else {4},"method":"tools/call",
                            "params":{"name":name,"arguments":arguments}});
             let raw = session.handle_line(&req.to_string()).unwrap();
             let reply: Value = serde_json::from_str(&raw).unwrap();

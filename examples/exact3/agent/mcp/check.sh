@@ -15,4 +15,4 @@ if ! command -v "wasm-ld-$major" >/dev/null; then
     ln -sf "$(command -v wasm-ld)" "$TMPDIR/wasm-ld-$major"
     export PATH="$TMPDIR:$PATH"
 fi
-exec python3 oracle/run.py "$@"
+exec python3 -B oracle/run.py "$@"
