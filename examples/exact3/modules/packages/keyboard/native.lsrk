@@ -47,8 +47,7 @@ pub fn kb_native(edit host: Slice[u64], event: u32, now: u64, flag: bool) -> u64
 
 // Insert once or consume by id. The leading cell is a length. Refusal
 // at capacity leaves all slots intact. Return a one-based payload slot.
-@export_abi
-pub fn kb_queue(edit ids: Slice[u64], id: u64, insert: bool) -> u32:
+fn kb_queue(edit ids: Slice[u64], id: u64, insert: bool) -> u32:
 	facets no_gc, fuel
 	if ids.len==0 or ids[0]>=as_u64(ids.len): return 0
 	let n=as_u32(ids[0])
@@ -84,3 +83,39 @@ pub fn kb_wake(edit queued: Slice[u64], ready: Slice[u64], edit cursor: Slice[u3
 		let slot=kb_queue(edit ids: queued,id: ready[pos],insert: false)
 		if slot!=0: return pos+1
 	return 0
+
+// Reply slots occupy the active prefix. The host lends capacity for the
+// typed payloads, while K decides the move needed to retire a slot.
+// move[0] is the previous last slot. move[1] is the replacement index.
+@export_abi
+pub fn kb_slots(edit ids: Slice[u64], id: u64, insert: bool, edit change: Slice[u32]) -> u32:
+	facets fuel
+	if change.len<2 or ids.len==0: return 0
+	let old=ids[0]
+	let slot=kb_queue(edit ids:,id:,insert:)
+	if slot==0: return 0
+	change[0]=as_u32(old)
+	change[1]=slot-1
+	if not insert: return 3
+	if old==ids[0]: return 2
+	return 1
+
+// Discard queued and resumed replies before requesting edge and door
+// destruction. Published observations remain visible to the caller.
+@export_abi
+pub fn kb_close(edit pending: Slice[u64], edit resumed: Slice[u64]) -> bool:
+	if pending.len==0 or resumed.len==0: return false
+	pending[0]=0
+	resumed[0]=0
+	return true
+
+@export_abi
+pub fn kb_fixture(edit metric: Slice[u32]) -> bool:
+	if metric.len<6: return false
+	metric[0]=10
+	metric[1]=1
+	metric[2]=312
+	metric[3]=250
+	metric[4]=2
+	metric[5]=8
+	return true

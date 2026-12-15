@@ -9,7 +9,10 @@ if [ "$#" = 0 ]; then set -- *.lsrk vendor/*.lsrk vendor/base/*.lsrk; fi
 rc=0
 for file in "$@"; do
     extra=""
-    case "$file" in vendor/*) extra=" --vendor" ;; esac
+    case "$file" in
+        vendor/*) extra=" --vendor" ;;
+        compact.lsrk) extra=" --compact" ;;
+    esac
     mkdir -p "$results/$(dirname "$file")"
     kmutate "$file" --root . --jobs "${INTL_JOBS:-2}" --out "$results/${file%.lsrk}.tsv" \
         --run "${INTL_ENV:-}python3 -B oracle/mutate.py$extra" || rc=1

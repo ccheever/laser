@@ -2,9 +2,9 @@
 from pathlib import Path
 import re
 
-def dependencies(body):
+def dependencies(body, extra=()):
     decls={}
-    for path in sorted(Path('vendor').rglob('*.lsrk')):
+    for path in sorted(Path('vendor').rglob('*.lsrk')) + sorted(extra):
         source=path.read_text()
         for match in re.finditer(r'(?m)^(?:pub )?(?:record|const|fn) (\w+).*\n(?:[ \t].*\n|\n)*',source+'\n'):
             name=match[1]

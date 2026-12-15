@@ -159,3 +159,20 @@ pub fn test_gd_byte_windows() -> bool:
 	if gd_match(src: b"ca", pat: needle, at: 1): return false
 	if gd_match(src: b"ca", pat: b"", at: 3): return false
 	return not gd_replaced_ok(src: b"cat", pat: b"a", to: b"u", want: b"cot", n: 1)
+
+@export_abi
+pub fn test_gd_shown() -> bool:
+	var bytes: FixedArray[u8, 4]=fixed_new()
+	if gd_shown(edit dst: bytes.as_mut_slice(), name: b"name", delivery: true)!=0: return false
+	if bytes.at(0)!=0: return false
+	if gd_shown(edit dst: bytes.as_mut_slice(), name: b"name", delivery: false)!=4: return false
+	return bytes.eq_at(0,b"name")
+
+@export_abi
+pub fn test_gd_replace_limits() -> bool:
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if gd_replacen(edit dst: dst.as_mut_slice(), src: b"a", pat: b"b", to: b"\xff", count: 0)!=GD_NONE: return false
+	if gd_replacen(edit dst: dst.as_mut_slice(), src: b"\x80", pat: b"a", to: b"b", count: 1)!=GD_NONE: return false
+	if gd_replacen(edit dst: dst.as_mut_slice(), src: b"a", pat: b"\xc0", to: b"b", count: 1)!=GD_NONE: return false
+	if gd_replace(edit dst: dst.as_mut_slice(), src: b"a", pat: b"b", to: b"c")!=1: return false
+	return gd_replace(edit dst: dst.as_mut_slice(), src: b"aa", pat: b"b", to: b"c")==GD_NONE

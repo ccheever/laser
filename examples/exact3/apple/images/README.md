@@ -12,6 +12,7 @@ for both the standalone harness and the Cargo build. Run from here.
 env -u RUST_TREE ./check.sh k
 ./check.sh
 ./check.sh bench
+./check.sh scale
 ./check.sh audit
 ```
 
@@ -25,7 +26,8 @@ Generated reports and vector captures go to
 `$CARGO_TARGET_DIR/aim/results`. The checked-in [evidence](evidence.json)
 is a copy of the successful run. No mode rewrites the source checkout.
 
-The bench command prints raw paired samples. The optional long audit
+The bench command prints raw paired samples. The scale command adds
+descending map inserts and export generation at the audit sizes. The optional long audit
 repeats the [mutation plan](oracle/mutation-plan.tsv) using kmutate on
 fresh copies. The normal check validates each archived edit against its
 source line and independently runs targeted source faults and bypasses.
@@ -39,7 +41,9 @@ trace excludes K-to-K calls. For example, aim_ack runs within
 aim_finish_entry. The build executable calls aim_build_step before
 the image library is compiled. The separate [entry probes](oracle/entries.txt)
 compare fresh stock and mixed builds. They are additional cases outside
-the stock test counts.
+the stock test counts. The integration driver also changes replies after
+successful calls and checks the resulting observable differences. See
+[the audit response](AUDIT-RESPONSE.md) for the limits of those controls.
 
 This is a mixed experimental port. K owns build scheduling, export rewriting and
 entry decisions. The Rust entry host implements the requested effects.
@@ -54,7 +58,7 @@ Rows with several suffixes identify every member of that family.
 
 | Rust | K target and owner |
 |---|---|
-| build.rs main, export::exports | build_step requests watch, read and write. exports owns normalization, duplicate detection, diagnostics and output. Cargo owns paths and files. |
+| build.rs main, export::exports | build_step requests watch, read and write. exports and the wide normalize, scan, candidate and finish_export calls own normalization, duplicate detection, diagnostics and output. Cargo owns paths and files. |
 | captured, inputs (entries), transport | apple/inputs reexports. Input owner lends the captured engine, callbacks and host records. |
 | Target | scene target revision, node and generation borrowed for a call |
 | resident_image_session | create chooses failure handling. Rust keeps turns on success. Resident owns the session until free. |
@@ -69,7 +73,7 @@ Rows with several suffixes identify every member of that family.
 | back_guards::{create, create_inputs, create_styled, create_styled_inputs} | constructor requests the guard carrier after successful creation |
 | exact_images_take, exact_images_take_accessible, exact_images_take_paired, exact_images_take_accessible_paired | publication, take_step and finish_take select the mode and transfer or record failure |
 | exact_images_free, exact_images_acknowledge, exact_images_refuse, acknowledge_dialogs, set_presented_dialogs | release, flight_step, finish_entry, dialog_list and presented. Host casts pointers and invokes validated callbacks. |
-| exact_images_sizes, exact_images_snapshot_source | size_start, size_source, size_result and source_slot validate and dispatch sizes. Rust lends the source row until apply. |
+| exact_images_sizes, exact_images_snapshot_source | size_start, size_range, size_source, size_result and source_slot validate and dispatch sizes. Rust lends the source row until apply. |
 | exact_images_run, run_shown, drain_input, exact_images_wake, deliver_alert | run_step, query_posted, ignore and flush order front, parked and later work. Drain before wake or live alert. |
 | scroll (scrolled) | scroll_step validates before draining, preserves dropped observations |
 | exact_images_shown_identity, exact_images_press, exact_images_text, exact_images_native | input_step, capture, identity, live, read, post, reserve and transfer. Rust stores the shown credential and event objects. |
@@ -90,12 +94,16 @@ selects `exact_images_` at link time for these unsafe exports. The safe
 
 Expected refusals return status and progress. A trap discards unpublished
 work with charge unknown. The host must supply live exclusive handles,
-disjoint writable outputs and readable ranges. Portable indices use u32,
-byte charges and revision identifiers use u64.
+disjoint writable outputs and readable ranges. Individual loans use u32
+indices. The text and export drivers advance by K-selected amounts over
+64-bit host spans. A text window with an unfinished scalar restarts at
+that scalar. Size records use a u64 end check before lending each source.
+The host withholds dialog callbacks and engine size submission until
+every window has passed validation.
 
 ## Boundary and evidence
 
-The native AimStore owns queue slots and the sorted map of dimensions.
+The native AimStore owns queue slots and an open-addressed index of dimensions.
 The host allocates the ten-word flight buffer and K alone mutates it.
 The Rust session owns the loader, credential, parked events and each
 opaque event value until transfer. The Rust producer accepts typed
@@ -114,9 +122,9 @@ The generated shared Apple consumer still uses Rust bodies for most
 operations. The two Rust source files covering that ownership and
 projection remain partial.
 
-Handwritten scaffolding in oracle includes 848 Rust lines for the harness
-and 1,495 Rust lines in adapter fragments, plus 176 Python lines assembling
+Handwritten scaffolding in oracle includes 1,014 Rust lines for the harness
+and 1,597 Rust lines in adapter fragments, plus 177 Python lines assembling
 the adapter. These counts exclude the original Rust fragments still in
 use and generated bindings. The test driver and supporting scripts add
-878 Python lines, 48 shell lines and 12 JavaScript lines. Another 506
+993 Python lines, 50 shell lines and 12 JavaScript lines. Another 694
 lines are K test cases. None of the scaffolding counts toward coverage.

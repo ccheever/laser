@@ -14,3 +14,37 @@ pub fn test_sr_crc() -> bool:
 		v[i]=as_u8(31-i)
 	if sr_checksum(b: v.as_slice(), polynomial: SR_C)!=0x113fdb5c: return false
 	return sr_checksum(b: b"123456789", polynomial: SR_C)==0xe3069283
+
+fn sr_test_selector(lo, hi: u64, edit b: FixedArray[u8, 64]) -> bool:
+	facets no_gc, fuel
+	let head=b"ExBS\r\n\x1a\x00\x02\x00\x04\x00"
+	for i in 0..<64:
+		b[i]=0
+	for i in 0..<12:
+		b[i]=head[i]
+	for i in 0..<8:
+		b[16+i]=as_u8((lo>>as_u64(8*i))&255)
+		b[24+i]=as_u8((hi>>as_u64(8*i))&255)
+		b[32+i]=as_u8(((lo^0xffffffffffffffff)>>as_u64(8*i))&255)
+		b[40+i]=as_u8(((hi^0xffffffffffffffff)>>as_u64(8*i))&255)
+	b[48]=2
+	let c=sr_checksum(b: b.as_slice().take(12), polynomial: SR_C)
+	for i in 0..<4:
+		b[12+i]=as_u8((c>>as_u32(8*i))&255)
+	let e=sr_checksum(b: b.as_slice().take(60), polynomial: SR_IEEE)
+	for i in 0..<4:
+		b[60+i]=as_u8((e>>as_u32(8*i))&255)
+	return true
+
+pub fn test_sr_directory_partition() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 64]=fixed_new()
+	var name: FixedArray[u8, 32]=fixed_new()
+	if not sr_test_selector(lo: 0x0123456789abcdef, hi: 0xfedcba9876543210, edit b: b): return false
+	if not sr_native_directory(lo: 0x0123456789abcdef, hi: 0xfedcba9876543210, b: b.as_slice(), edit name: name.as_mut_slice()): return false
+	let want=b"0123456789abcdeffedcba9876543210"
+	for i in 0..<32:
+		if name[i]!=want[i]: return false
+	if sr_native_directory(lo: 0x0123456789abcdee, hi: 0xfedcba9876543210, b: b.as_slice(), edit name: name.as_mut_slice()): return false
+	if sr_native_directory(lo: 0x0123456789abcdef, hi: 0xfedcba9876543211, b: b.as_slice(), edit name: name.as_mut_slice()): return false
+	return not sr_native_directory(lo: 0xfedcba9876543210, hi: 0x0123456789abcdef, b: b.as_slice(), edit name: name.as_mut_slice())

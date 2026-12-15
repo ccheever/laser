@@ -5,9 +5,12 @@ import shutil
 files=[Path(line).stem for line in (Path(__file__).resolve().parents[1]/'order').read_text().splitlines() if not line.startswith('vendor/')]
 
 def join(work):
+    latest=sorted(p.name for p in Path('../../base/snapshot').iterdir() if p.is_dir() and p.name.isdecimal())[-1]
+    assert latest=='006',f'Refresh base to snapshot {latest}'
     for src in Path('vendor/base/006').glob('*.lsrk'):
         assert src.read_bytes()==(Path('../../base/snapshot/006')/src.name).read_bytes()
         shutil.copyfile(src,work/src.name)
+    print('base snapshot',latest,'verified',flush=True)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
     parts=[]
     for name in ['records','decimal','writer','digits','text']:
@@ -33,6 +36,6 @@ def join(work):
     if 'dataset_map' in files:
         for name,src in [('base_emit',text),('base_encode_scalar',text),('base_unit',json),('base_unquote',json)]:
             parts.append(re.search(r"(?m)^(?:pub )?fn "+name+r"\([^\n]*(?:\n\t[^\n]*)*",src)[0])
-    lines="\n".join(parts+[Path(f+".lsrk").read_text() for f in files]).splitlines()
+    lines="\n".join(parts+[Path(f+".lsrk").read_text() for f in files if f!='paint']).splitlines()
     lines=[s for s in lines if not s.startswith('from "text.lsrk" import base_validate')]
     return "\n".join(sorted(lines,key=lambda line: not line.startswith("from ")))+"\n"

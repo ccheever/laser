@@ -1,0 +1,161 @@
+file	line	class	was	became	result
+door.lsrk	25	1	>	>=	refused
+door.lsrk	25	1	n>(m.len-at)/2	true	refused
+door.lsrk	27	1	<	<=	refused
+door.lsrk	37	1	true	false	refused
+door.lsrk	80	1	!=	==	refused
+door.lsrk	80	1	a[i]!=b[i]	false	refused
+door.lsrk	86	1	c!=0	false	refused
+door.lsrk	87	1	m[c+1]==as_u64(key.len)	false	refused
+door.lsrk	87	1	==	!=	refused
+door.lsrk	88	1	true	false	refused
+door.lsrk	90	1	m[c+3+i]!=as_u64(key[i])	true	refused
+door.lsrk	103	1	f!=0 and m[f+1]<as_u64(payload.len)	false	refused
+door.lsrk	132	1	q[15]==0	true	refused
+door.lsrk	136	1	as_u64(key.len)>q[5]	false	refused
+door.lsrk	141	1	p==0 or m[p+1]!=q[8] or m[p+2]!=q[9] or m[p+3]!=q[2]	true	refused
+door.lsrk	146	1	m[p+6]!=0 or m[p+5]>=3	true	refused
+door.lsrk	147	1	seq<=m[p+8]	true	refused
+door.lsrk	149	1	seq!=q[16]	false	refused
+door.lsrk	156	1	c==0 and m[5]>=q[7]	true	refused
+door.lsrk	156	1	>=	>	refused
+door.lsrk	160	1	>	>=	refused
+door.lsrk	240	1	not retiring and fence	true	refused
+door.lsrk	249	1	<	<=	refused
+door.lsrk	249	1	m.len<24 or q.len<22	true	refused
+door.lsrk	251	1	==	!=	refused
+door.lsrk	260	1	==	!=	refused
+door.lsrk	271	1	m[6]==0	false	refused
+door.lsrk	281	1	not	(removed)	refused
+door.lsrk	284	1	==	!=	refused
+door.lsrk	284	1	op==1 or op==4	false	refused
+door.lsrk	289	1	q[10]!=q[2]	false	refused
+door.lsrk	305	1	==	!=	refused
+door.lsrk	308	1	==	!=	refused
+door.lsrk	317	1	q[10]!=q[2]	false	refused
+door.lsrk	321	1	==	!=	refused
+door.lsrk	323	1	!=	==	refused
+door.lsrk	323	1	m[p+13]!=0	true	refused
+door.lsrk	332	1	not actor_fence(edit m:, p:)	true	refused
+door.lsrk	336	1	q[4]!=0 or q[10]!=q[2]	true	refused
+door.lsrk	341	1	m[p+13]!=0	true	refused
+errors.lsrk	5	1	<	<=	refused
+errors.lsrk	5	1	dst.len<3	false	refused
+errors.lsrk	5	1	dst.len<3	true	refused
+errors.lsrk	6	1	not wire_valid(s: field, start: 0, n: field.len)	false	refused
+errors.lsrk	6	1	not wire_valid(s: field, start: 0, n: field.len)	true	refused
+errors.lsrk	6	1	not	(removed)	refused
+errors.lsrk	15	1	code==1	false	refused
+errors.lsrk	15	1	==	!=	refused
+errors.lsrk	16	1	code==2	true	refused
+errors.lsrk	17	1	==	!=	refused
+errors.lsrk	17	1	code==3	false	refused
+errors.lsrk	18	1	==	!=	refused
+errors.lsrk	19	1	code==5	false	refused
+errors.lsrk	19	1	code==5	true	refused
+errors.lsrk	20	1	==	!=	refused
+errors.lsrk	20	1	code==6	false	refused
+errors.lsrk	20	1	code==6	true	refused
+errors.lsrk	21	1	code==7	false	refused
+errors.lsrk	22	1	code==8	false	refused
+errors.lsrk	22	1	code==8	true	refused
+errors.lsrk	23	1	code==9	true	refused
+errors.lsrk	24	1	==	!=	refused
+errors.lsrk	24	1	code==10	false	refused
+errors.lsrk	24	1	code==10	true	refused
+errors.lsrk	25	1	==	!=	refused
+errors.lsrk	25	1	code==11	false	refused
+errors.lsrk	25	1	code==11	true	refused
+errors.lsrk	26	1	code==30	false	refused
+errors.lsrk	26	1	==	!=	refused
+errors.lsrk	27	1	==	!=	refused
+errors.lsrk	27	1	code==31	false	refused
+errors.lsrk	28	1	code==32	true	refused
+errors.lsrk	29	1	code==33	true	refused
+errors.lsrk	29	1	code==33	false	refused
+errors.lsrk	29	1	==	!=	refused
+errors.lsrk	30	1	==	!=	refused
+errors.lsrk	31	1	code==35	false	refused
+errors.lsrk	32	1	code==36	false	refused
+errors.lsrk	32	1	code==36	true	refused
+errors.lsrk	32	1	==	!=	refused
+predicate.lsrk	7	1	i<data.len	false	refused
+predicate.lsrk	10	1	==	!=	refused
+predicate.lsrk	11	1	same	true	refused
+predicate.lsrk	11	1	same	false	refused
+predicate.lsrk	13	1	data[i+j]!=fields[offset+4+j]	false	refused
+predicate.lsrk	13	1	!=	==	refused
+predicate.lsrk	14	1	false	true	refused
+predicate.lsrk	17	1	same	true	refused
+predicate.lsrk	25	1	<	<=	refused
+predicate.lsrk	25	1	i<fields.len	false	refused
+predicate.lsrk	29	1	fields[i]!=0	false	refused
+predicate.lsrk	29	1	fields[i]!=0	true	refused
+predicate.lsrk	32	1	==	!=	refused
+predicate.lsrk	32	1	x==request.len or y==reply.len	true	refused
+predicate.lsrk	32	1	or	and	refused
+predicate.lsrk	32	1	==	!=	refused
+predicate.lsrk	34	1	n!=reply.read_u32_le(y)	true	refused
+predicate.lsrk	34	1	!=	==	refused
+predicate.lsrk	34	1	n!=reply.read_u32_le(y)	false	refused
+predicate.lsrk	35	1	<	<=	refused
+predicate.lsrk	36	1	request[x+4+j]!=reply[y+4+j]	true	refused
+predicate.lsrk	36	1	request[x+4+j]!=reply[y+4+j]	false	refused
+predicate.lsrk	36	1	!=	==	refused
+predicate.lsrk	42	1	or	and	refused
+predicate.lsrk	42	1	>	>=	refused
+predicate.lsrk	42	1	start>dst.len or text.len>dst.len-start	false	refused
+predicate.lsrk	42	1	start>dst.len or text.len>dst.len-start	true	refused
+predicate.lsrk	42	1	>	>=	refused
+predicate.lsrk	43	1	<	<=	refused
+predicate.lsrk	50	1	not wire_valid(s: name, start: 0, n: name.len) or not wire_valid(s: request, start: 0, n: request.len) or not wire_valid(s: reply, start: 0, n: reply.len)	true	refused
+predicate.lsrk	50	1	not wire_valid(s: name, start: 0, n: name.len) or not wire_valid(s: request, start: 0, n: request.len) or not wire_valid(s: reply, start: 0, n: reply.len)	false	refused
+predicate.lsrk	50	1	not	(removed)	refused
+predicate.lsrk	50	1	or	and	refused
+predicate.lsrk	50	1	not	(removed)	refused
+predicate.lsrk	50	1	not	(removed)	refused
+predicate.lsrk	51	1	not wire_valid(s: lhs, start: 0, n: lhs.len) or not wire_valid(s: rhs, start: 0, n: rhs.len)	true	refused
+predicate.lsrk	51	1	or	and	refused
+predicate.lsrk	51	1	not	(removed)	refused
+predicate.lsrk	51	1	not wire_valid(s: lhs, start: 0, n: lhs.len) or not wire_valid(s: rhs, start: 0, n: rhs.len)	false	refused
+predicate.lsrk	51	1	not	(removed)	refused
+strict.lsrk	14	1	<	<=	refused
+strict.lsrk	14	1	s.len<4	true	refused
+strict.lsrk	16	1	event==0	true	refused
+strict.lsrk	16	1	event==0	false	refused
+strict.lsrk	22	1	event==12	true	refused
+strict.lsrk	23	1	==	!=	refused
+strict.lsrk	23	1	stage==2	true	refused
+strict.lsrk	25	1	==	!=	refused
+strict.lsrk	25	1	==	!=	refused
+strict.lsrk	25	1	stage==0 and event==1	true	refused
+strict.lsrk	28	1	==	!=	refused
+strict.lsrk	28	1	==	!=	refused
+strict.lsrk	28	1	and	or	refused
+strict.lsrk	28	1	==	!=	refused
+strict.lsrk	28	1	or	and	refused
+strict.lsrk	28	1	(stage==0 and event==2) or (stage==4 and event==8) or (stage==5 and event==10)	true	refused
+strict.lsrk	28	1	(stage==0 and event==2) or (stage==4 and event==8) or (stage==5 and event==10)	false	refused
+strict.lsrk	33	1	==	!=	refused
+strict.lsrk	33	1	or	and	refused
+strict.lsrk	33	1	and	or	refused
+strict.lsrk	33	1	==	!=	refused
+strict.lsrk	33	1	==	!=	refused
+strict.lsrk	33	1	(stage==0 and event==3) or ((stage==4 or stage==5) and event==11)	false	refused
+strict.lsrk	38	1	stage==0 and event==4	true	refused
+strict.lsrk	38	1	and	or	refused
+strict.lsrk	42	1	==	!=	refused
+strict.lsrk	42	1	==	!=	refused
+strict.lsrk	42	1	stage==1 and event==5	true	refused
+strict.lsrk	42	1	and	or	refused
+strict.lsrk	45	1	==	!=	refused
+strict.lsrk	45	1	stage==2 and event==6	true	refused
+strict.lsrk	45	1	stage==2 and event==6	false	refused
+strict.lsrk	45	1	and	or	refused
+strict.lsrk	45	1	==	!=	refused
+strict.lsrk	48	1	and	or	refused
+strict.lsrk	48	1	(stage==2 and event==7) or (stage==5 and event==9)	true	refused
+strict.lsrk	48	1	==	!=	refused
+strict.lsrk	48	1	==	!=	refused
+strict.lsrk	48	1	or	and	refused
+strict.lsrk	48	1	==	!=	refused

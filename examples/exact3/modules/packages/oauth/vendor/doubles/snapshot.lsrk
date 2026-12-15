@@ -59,3 +59,32 @@ pub fn db_hash(payload: Slice[u8], edit work: Slice[u8], edit dst: Slice[u8]) ->
   p=db_append(edit dst: work, p:, value: b"]}")
   if p==DB_FULL or dst.len<32: return -1
   return as_i64(base_sha256(s: work.take(p), edit dst:))
+
+// Reducer snapshots are compact JSON. Value equality equates signed
+// floating zeros, but distinguishes an integer zero and all string bytes.
+// Hashing above still uses the original spelling.
+fn db_negative_zero(s: Slice[u8], at: u32) -> bool:
+  facets fuel
+  if s.len-at<4 or not s.eq_at(at, b"-0.0"): return false
+  if s.len-at==4: return true
+  let next=s[at+4]
+  return next==44 or next==93 or next==125
+
+@export_abi
+pub fn db_reducer_equal(a, b: Slice[u8]) -> bool:
+  facets fuel
+  var i: u32=0
+  var j: u32=0
+  var quoted=false
+  var escaped=false
+  while i<a.len and j<b.len:
+    if not quoted:
+      if a[i]==45 and db_negative_zero(s: a, at: i): i=i+1
+      if b[j]==45 and db_negative_zero(s: b, at: j): j=j+1
+    if a[i]!=b[j]: return false
+    if escaped: escaped=false
+    else if a[i]==34: quoted=not quoted
+    else if quoted and a[i]==92: escaped=true
+    i=i+1
+    j=j+1
+  return i==a.len and j==b.len

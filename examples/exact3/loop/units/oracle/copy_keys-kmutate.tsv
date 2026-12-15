@@ -1,0 +1,165 @@
+file	line	class	was	became	result	seconds	source
+copy_keys.lsrk	5	3	2166136261	2166136260	SURVIVED	8	var hash: u32=2166136261
+copy_keys.lsrk	5	3	2166136261	2166136262	SURVIVED	8	var hash: u32=2166136261
+copy_keys.lsrk	6	1	<	<=	refused	0	for j in 0..<3:
+copy_keys.lsrk	6	3	3	4	SURVIVED	8	for j in 0..<3:
+copy_keys.lsrk	6	3	3	2	SURVIVED	8	for j in 0..<3:
+copy_keys.lsrk	8	1	j==1	false	SURVIVED	10	if j==1: key=b
+copy_keys.lsrk	8	1	==	!=	SURVIVED	9	if j==1: key=b
+copy_keys.lsrk	8	1	j==1	true	SURVIVED	8	if j==1: key=b
+copy_keys.lsrk	8	3	1	0	SURVIVED	7	if j==1: key=b
+copy_keys.lsrk	8	3	1	2	SURVIVED	7	if j==1: key=b
+copy_keys.lsrk	9	1	==	!=	SURVIVED	9	if j==2: key=c
+copy_keys.lsrk	9	1	j==2	false	SURVIVED	8	if j==2: key=c
+copy_keys.lsrk	9	1	j==2	true	SURVIVED	8	if j==2: key=c
+copy_keys.lsrk	9	3	2	3	SURVIVED	8	if j==2: key=c
+copy_keys.lsrk	9	3	2	1	SURVIVED	8	if j==2: key=c
+copy_keys.lsrk	10	3	16777619	16777618	SURVIVED	7	hash=(hash^as_u32(key))*%16777619
+copy_keys.lsrk	10	3	16777619	16777620	SURVIVED	8	hash=(hash^as_u32(key))*%16777619
+copy_keys.lsrk	11	1	!=	==	refused	9	if key!=0xffffffffffffffff:
+copy_keys.lsrk	11	1	key!=0xffffffffffffffff	true	refused	8	if key!=0xffffffffffffffff:
+copy_keys.lsrk	11	1	key!=0xffffffffffffffff	false	SURVIVED	8	if key!=0xffffffffffffffff:
+copy_keys.lsrk	11	3	0xffffffffffffffff	0x10000000000000000	refused	0	if key!=0xffffffffffffffff:
+copy_keys.lsrk	11	3	0xffffffffffffffff	0xfffffffffffffffe	refused	8	if key!=0xffffffffffffffff:
+copy_keys.lsrk	12	2	>>	<<	SURVIVED	7	let start=as_u32(key>>32)
+copy_keys.lsrk	12	3	32	33	refused	7	let start=as_u32(key>>32)
+copy_keys.lsrk	12	3	32	31	refused	8	let start=as_u32(key>>32)
+copy_keys.lsrk	14	1	<	<=	refused	0	for i in 0..<n:
+copy_keys.lsrk	15	2	+	-	refused	8	hash=(hash^as_u32(text[start+i]))*%16777619
+copy_keys.lsrk	15	3	16777619	16777620	SURVIVED	7	hash=(hash^as_u32(text[start+i]))*%16777619
+copy_keys.lsrk	15	3	16777619	16777618	SURVIVED	8	hash=(hash^as_u32(text[start+i]))*%16777619
+copy_keys.lsrk	21	3	5	6	refused	8	let n=rows.len/5
+copy_keys.lsrk	21	3	5	4	refused	8	let n=rows.len/5
+copy_keys.lsrk	22	3	5	6	refused	7	let m=declarations.len/5
+copy_keys.lsrk	22	3	5	4	refused	8	let m=declarations.len/5
+copy_keys.lsrk	23	2	+	-	refused	7	let base=2+2*n
+copy_keys.lsrk	23	3	2	1	refused	7	let base=2+2*n
+copy_keys.lsrk	23	3	2	1	refused	7	let base=2+2*n
+copy_keys.lsrk	23	3	2	3	refused	8	let base=2+2*n
+copy_keys.lsrk	23	3	2	3	refused	7	let base=2+2*n
+copy_keys.lsrk	24	1	<	<=	refused	0	for i in 0..<n:
+copy_keys.lsrk	25	2	+	-	refused	7	cells[2+i]=0
+copy_keys.lsrk	25	3	0	1	refused	7	cells[2+i]=0
+copy_keys.lsrk	25	3	2	1	refused	7	cells[2+i]=0
+copy_keys.lsrk	25	3	2	3	refused	7	cells[2+i]=0
+copy_keys.lsrk	26	1	<	<=	refused	0	for j in 0..<m:
+copy_keys.lsrk	27	2	+	-	refused	7	cells[base+j]=0
+copy_keys.lsrk	27	3	0	1	refused	7	cells[base+j]=0
+copy_keys.lsrk	28	1	<	<=	refused	0	for i in 0..<n:
+copy_keys.lsrk	29	2	-	+	refused	8	let r=n-1-i
+copy_keys.lsrk	29	2	-	+	refused	7	let r=n-1-i
+copy_keys.lsrk	29	3	1	2	refused	7	let r=n-1-i
+copy_keys.lsrk	29	3	1	0	refused	8	let r=n-1-i
+copy_keys.lsrk	30	1	==	!=	refused	7	if units[4*r+3]==2:
+copy_keys.lsrk	30	1	units[4*r+3]==2	true	refused	7	if units[4*r+3]==2:
+copy_keys.lsrk	30	1	units[4*r+3]==2	false	refused	7	if units[4*r+3]==2:
+copy_keys.lsrk	30	2	+	-	refused	8	if units[4*r+3]==2:
+copy_keys.lsrk	30	3	4	5	refused	7	if units[4*r+3]==2:
+copy_keys.lsrk	30	3	3	2	refused	9	if units[4*r+3]==2:
+copy_keys.lsrk	30	3	2	1	refused	7	if units[4*r+3]==2:
+copy_keys.lsrk	30	3	2	3	refused	8	if units[4*r+3]==2:
+copy_keys.lsrk	30	3	3	4	refused	8	if units[4*r+3]==2:
+copy_keys.lsrk	30	3	4	3	refused	8	if units[4*r+3]==2:
+copy_keys.lsrk	31	2	+	-	refused	8	let hash=lo_units_copy_hash(text:, a: rows[5*r+1], b: units[4*r+2], c: rows[5*r])
+copy_keys.lsrk	31	2	+	-	refused	7	let hash=lo_units_copy_hash(text:, a: rows[5*r+1], b: units[4*r+2], c: rows[5*r])
+copy_keys.lsrk	31	3	5	6	refused	7	let hash=lo_units_copy_hash(text:, a: rows[5*r+1], b: units[4*r+2], c: rows[5*r])
+copy_keys.lsrk	31	3	4	5	refused	8	let hash=lo_units_copy_hash(text:, a: rows[5*r+1], b: units[4*r+2], c: rows[5*r])
+copy_keys.lsrk	31	3	4	3	refused	7	let hash=lo_units_copy_hash(text:, a: rows[5*r+1], b: units[4*r+2], c: rows[5*r])
+copy_keys.lsrk	31	3	2	1	refused	7	let hash=lo_units_copy_hash(text:, a: rows[5*r+1], b: units[4*r+2], c: rows[5*r])
+copy_keys.lsrk	31	3	5	4	refused	8	let hash=lo_units_copy_hash(text:, a: rows[5*r+1], b: units[4*r+2], c: rows[5*r])
+copy_keys.lsrk	31	3	5	4	refused	8	let hash=lo_units_copy_hash(text:, a: rows[5*r+1], b: units[4*r+2], c: rows[5*r])
+copy_keys.lsrk	31	3	1	0	refused	7	let hash=lo_units_copy_hash(text:, a: rows[5*r+1], b: units[4*r+2], c: rows[5*r])
+copy_keys.lsrk	31	3	5	6	refused	7	let hash=lo_units_copy_hash(text:, a: rows[5*r+1], b: units[4*r+2], c: rows[5*r])
+copy_keys.lsrk	31	3	1	2	refused	8	let hash=lo_units_copy_hash(text:, a: rows[5*r+1], b: units[4*r+2], c: rows[5*r])
+copy_keys.lsrk	31	3	2	3	refused	8	let hash=lo_units_copy_hash(text:, a: rows[5*r+1], b: units[4*r+2], c: rows[5*r])
+copy_keys.lsrk	32	2	+	-	refused	7	let head=2+hash%n
+copy_keys.lsrk	32	3	2	1	refused	7	let head=2+hash%n
+copy_keys.lsrk	32	3	2	3	refused	7	let head=2+hash%n
+copy_keys.lsrk	33	2	+	-	refused	8	cells[2+n+r]=cells[head]
+copy_keys.lsrk	33	2	+	-	refused	8	cells[2+n+r]=cells[head]
+copy_keys.lsrk	33	3	2	3	refused	7	cells[2+n+r]=cells[head]
+copy_keys.lsrk	33	3	2	1	refused	9	cells[2+n+r]=cells[head]
+copy_keys.lsrk	34	2	+	-	refused	8	cells[head]=as_u64(r)+1
+copy_keys.lsrk	34	3	1	0	refused	7	cells[head]=as_u64(r)+1
+copy_keys.lsrk	34	3	1	2	refused	7	cells[head]=as_u64(r)+1
+copy_keys.lsrk	35	1	<	<=	refused	0	for j in 0..<m:
+copy_keys.lsrk	36	2	-	+	refused	8	let r=m-1-j
+copy_keys.lsrk	36	2	-	+	refused	7	let r=m-1-j
+copy_keys.lsrk	36	3	1	2	refused	7	let r=m-1-j
+copy_keys.lsrk	36	3	1	0	refused	8	let r=m-1-j
+copy_keys.lsrk	37	2	+	-	refused	8	let hash=lo_units_copy_hash(text:, a: declarations[r*5], b: declarations[r*5+1], c: 0xffffffffffffffff)
+copy_keys.lsrk	37	3	5	4	refused	7	let hash=lo_units_copy_hash(text:, a: declarations[r*5], b: declarations[r*5+1], c: 0xffffffffffffffff)
+copy_keys.lsrk	37	3	1	0	refused	7	let hash=lo_units_copy_hash(text:, a: declarations[r*5], b: declarations[r*5+1], c: 0xffffffffffffffff)
+copy_keys.lsrk	37	3	1	2	refused	7	let hash=lo_units_copy_hash(text:, a: declarations[r*5], b: declarations[r*5+1], c: 0xffffffffffffffff)
+copy_keys.lsrk	37	3	5	4	refused	7	let hash=lo_units_copy_hash(text:, a: declarations[r*5], b: declarations[r*5+1], c: 0xffffffffffffffff)
+copy_keys.lsrk	37	3	0xffffffffffffffff	0x10000000000000000	refused	0	let hash=lo_units_copy_hash(text:, a: declarations[r*5], b: declarations[r*5+1], c: 0xffffffffffffffff)
+copy_keys.lsrk	37	3	5	6	refused	7	let hash=lo_units_copy_hash(text:, a: declarations[r*5], b: declarations[r*5+1], c: 0xffffffffffffffff)
+copy_keys.lsrk	37	3	0xffffffffffffffff	0xfffffffffffffffe	refused	7	let hash=lo_units_copy_hash(text:, a: declarations[r*5], b: declarations[r*5+1], c: 0xffffffffffffffff)
+copy_keys.lsrk	37	3	5	6	refused	8	let hash=lo_units_copy_hash(text:, a: declarations[r*5], b: declarations[r*5+1], c: 0xffffffffffffffff)
+copy_keys.lsrk	38	2	+	-	refused	7	let head=base+hash%m
+copy_keys.lsrk	39	2	+	-	refused	8	cells[base+m+r]=cells[head]
+copy_keys.lsrk	39	2	+	-	refused	8	cells[base+m+r]=cells[head]
+copy_keys.lsrk	40	2	+	-	refused	8	cells[head]=as_u64(r)+1
+copy_keys.lsrk	40	3	1	2	refused	8	cells[head]=as_u64(r)+1
+copy_keys.lsrk	40	3	1	0	refused	8	cells[head]=as_u64(r)+1
+copy_keys.lsrk	44	3	5	4	refused	7	let n=rows.len/5
+copy_keys.lsrk	44	3	5	6	refused	8	let n=rows.len/5
+copy_keys.lsrk	45	3	1	2	refused	8	let hash=lo_units_copy_hash(text:, a: signature[0], b: signature[1], c: signature[2])
+copy_keys.lsrk	45	3	2	3	refused	8	let hash=lo_units_copy_hash(text:, a: signature[0], b: signature[1], c: signature[2])
+copy_keys.lsrk	45	3	1	0	refused	7	let hash=lo_units_copy_hash(text:, a: signature[0], b: signature[1], c: signature[2])
+copy_keys.lsrk	45	3	0	1	refused	9	let hash=lo_units_copy_hash(text:, a: signature[0], b: signature[1], c: signature[2])
+copy_keys.lsrk	45	3	2	1	refused	8	let hash=lo_units_copy_hash(text:, a: signature[0], b: signature[1], c: signature[2])
+copy_keys.lsrk	46	2	+	-	refused	8	var cursor=cells[2+hash%n]
+copy_keys.lsrk	46	3	2	3	refused	8	var cursor=cells[2+hash%n]
+copy_keys.lsrk	46	3	2	1	refused	8	var cursor=cells[2+hash%n]
+copy_keys.lsrk	47	1	<	<=	refused	0	for step in 0..<n:
+copy_keys.lsrk	48	1	cursor==0	true	refused	9	if cursor==0: break
+copy_keys.lsrk	48	1	==	!=	refused	7	if cursor==0: break
+copy_keys.lsrk	48	1	cursor==0	false	refused	7	if cursor==0: break
+copy_keys.lsrk	48	3	0	1	refused	8	if cursor==0: break
+copy_keys.lsrk	49	2	-	+	refused	9	let i=as_u32(cursor)-1
+copy_keys.lsrk	49	3	1	2	refused	8	let i=as_u32(cursor)-1
+copy_keys.lsrk	49	3	1	0	refused	7	let i=as_u32(cursor)-1
+copy_keys.lsrk	50	2	+	-	refused	7	cursor=cells[2+n+i]
+copy_keys.lsrk	50	2	+	-	refused	7	cursor=cells[2+n+i]
+copy_keys.lsrk	50	3	2	3	refused	10	cursor=cells[2+n+i]
+copy_keys.lsrk	50	3	2	1	refused	8	cursor=cells[2+n+i]
+copy_keys.lsrk	51	1	and	or	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	1	lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1	true	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	1	==	!=	refused	9	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	1	==	!=	refused	9	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	1	and	or	refused	9	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	1	lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1	false	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	1	==	!=	refused	9	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	2	+	-	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	2	+	-	refused	7	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	2	3	refused	7	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	1	2	refused	7	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	1	0	refused	7	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	1	0	refused	7	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	5	6	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	2	1	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	2	1	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	5	4	refused	7	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	1	0	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	5	6	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	0	1	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	1	2	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	4	3	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	1	0	refused	7	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	5	4	refused	7	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	1	2	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	1	2	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	4	5	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	1	2	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	1	0	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	51	3	2	3	refused	8	if lo_units_span_cmp(text:, a: rows[5*i+1], b: signature[0])==1 and lo_units_span_cmp(text:, a: units[4*i+2], b: signature[1])==1 and lo_units_span_cmp(text:, a: rows[5*i], b: signature[2])==1:
+copy_keys.lsrk	52	3	0	1	SURVIVED	8	let status=lo_units_price_event(rows:, position: 0, index: i, entering:, checked:, edit cells: state)
+copy_keys.lsrk	53	1	status!=0	true	refused	8	if status!=0: return status
+copy_keys.lsrk	53	1	status!=0	false	SURVIVED	7	if status!=0: return status
+copy_keys.lsrk	53	1	!=	==	refused	7	if status!=0: return status
+copy_keys.lsrk	53	3	0	1	refused	7	if status!=0: return status
+copy_keys.lsrk	54	3	1	0	refused	8	cells[0]+=1
+copy_keys.lsrk	54	3	1	2	refused	7	cells[0]+=1
+copy_keys.lsrk	54	3	0	1	refused	7	cells[0]+=1
+copy_keys.lsrk	55	3	0	1	refused	7	return 0
