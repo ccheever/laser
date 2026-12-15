@@ -68,3 +68,22 @@ both adapter files. The first run rejected 22 early returns, including
 the poisoned empty line. The one default client sweep survivor changes
 an impossible zero midpoint in diagnostic formatting. See
 mutation-survivors.tsv and the raw sweep in oracle/client.tsv.
+
+## Observed calls
+
+An extra Cargo integration target imports the unchanged test files and
+client.rs. The API observer forwards to the stock session API, retaining
+only request and reply fields needed by the transport. A Cargo example
+could not see the support module's CARGO_TARGET_TMPDIR. A test target
+receives it and passes the original 35 enabled cases. The observation
+run stored in oracle/calls.jsonl has 443 calls, including a failed send.
+Each line gives the case or anonymous worker, sent sequence, operation
+ordinal and receive or failure status. Received rows also give the reply
+sequence, checkpoint, answer ordinal and refusal code. Cases on separate
+threads have no global ordering. The harness regenerates a fresh sample
+for each full check and replays each publication decision independently.
+Counts can vary when a descriptor check needs another poll. The dynamic
+replay checks sequence and publication. The 51 linked scripted exchanges
+also compare refusal history, diagnostic text and Engine return values.
+Full payloads and cross-call state are exercised by the unmodified
+integration tests.

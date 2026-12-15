@@ -70,5 +70,11 @@ def replay_capture(run,dest,laser):
     path.write_text(source+"\n"+"\n".join(funcs))
     outcome=json.loads(run(laser,"test",path,"--json","--pilot-fuel","200000000").stdout)
     assert outcome["ok"] and outcome["passed"]==path.read_text().count("pub fn test_")
-    print("Capture replay",outcome["passed"],flush=True)
-    return dict(passed=outcome["passed"],arms=outcome["arms"])
+    assert [entry["status"] for entry in outcome["entries"]]==["complete"]
+    assert set(outcome["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    wasm=dest/"capture.wasm"
+    run(laser,"build",path,"--release","--lean","--target=wasm32","-o",wasm)
+    n=int(run("node","oracle/wasm.js",wasm).stdout)
+    assert n==outcome["passed"]
+    print("Capture replay",n,flush=True)
+    return dict(passed=n,wasm=n,arms=outcome["arms"])
