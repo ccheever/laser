@@ -233,9 +233,18 @@ pub fn bake(p: &exact_plan::Plan) -> Result<Vec<u8>, String> {
         let mut pairs = vec![];
         for (name, i) in records {
             let rec = observe_template(i.view_box, i.path, i.even_odd).unwrap();
-            wire::frame(&mut pairs, name.as_bytes());
-            wire::frame(&mut pairs, &exact_vector::record::try_encode(&rec).unwrap());
+            frame(&mut pairs, name.as_bytes());
+            frame(&mut pairs, &exact_vector::record::try_encode(&rec).unwrap());
         }
+        vector(
+            "vectors",
+            format!(
+                "ast_bake_matches(sites: {},data: {},status: 0,expected: {})",
+                lit(exact_vector::bake(p).unwrap()),
+                lit(wire::candidates(p)),
+                lit(expected)
+            ),
+        );
         vector(
             "vectors",
             format!(
@@ -462,7 +471,7 @@ pub fn privacy_vectors() {
     let (d, slots, c) = wire::grants(&p);
     let mut expected = vec![];
     for g in plist::derive_plan_grants(&p) {
-        wire::frame(&mut expected, g.as_bytes());
+        frame(&mut expected, g.as_bytes());
     }
     vector(
         "privacy",
@@ -498,4 +507,9 @@ pub fn observe_template(
         ),
     );
     answer
+}
+
+fn frame(d: &mut Vec<u8>, s: &[u8]) {
+    d.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+    d.extend(s);
 }

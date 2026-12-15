@@ -92,3 +92,77 @@ pub fn ast_shape_error(result: u64, edit dst: Slice[u8]) -> u32:
 	let status=as_u32(result)
 	if status>=33 and status<=35: return vector_template_error(status:,edit dst:)
 	return vector_encode_error(result:,edit dst:)
+
+// Plan rows arrive as name, path, view box, SF symbol. The first three
+// fields of each retained row are also the complete equality key.
+@export_abi
+pub fn ast_choose(data: Slice[u8], edit selected: Slice[u8]) -> i64:
+	facets fuel
+	if not ast_fields(data): return -1
+	var at: u32=0
+	var w=AstWriter(n: 0)
+	while at<data.len:
+		let p=ast_after(data:,i: at)
+		if data[at]!=1 or p==data.len or data[p]!=2: return -1
+		let b=ast_after(data:,i: p)
+		if b==data.len or data[b]!=3: return -1
+		let f=ast_after(data:,i: b)
+		if f==data.len or data[f]!=4: return -1
+		let name=data.tail(at+5).take(p-at-5)
+		let path=data.tail(p+5).take(b-p-5)
+		let sf=data.tail(f+5).take(data.read_u32_le(f+1))
+		if ast_icon(sf:,svg: name,path:)!=0:
+			let _=ast_put(edit w:,edit dst: selected,s: data.tail(at).take(f-at))
+		at=ast_after(data:,i: f)
+	return as_i64(w.n)
+
+// High half is the valid output length. Status 23 retries without
+// publishing. A conflict (36) returns only the name. An invalid template
+// (37) returns a length-prefixed name and the dependency diagnostic.
+@export_abi
+pub fn ast_bake(sites,selected: Slice[u8],edit order: Slice[u32],edit rows: Slice[u32],edit cmds: Slice[u32],edit tape: Slice[u32],edit pairs: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let n=ast_order(data: selected,edit rows: order)
+	if n==-4294967296: return 38
+	if n<0:
+		var off: u32=0
+		let previous=as_u32(-1-n)
+		for i in 0..<previous:
+			off=ast_field(data: selected,tag: 1,start: ast_after(data: selected,i: off))
+		let name=selected.tail(off+5).take(selected.read_u32_le(off+1))
+		if name.len>dst.len: return 23
+		let _=vector_copy(edit dst:,pos: 0,s: name)
+		return (as_u64(name.len)<<32)|36
+	var pos: u32=0
+	let count=as_u32(n)
+	for i in 0..<count:
+		let at=order[2*i]
+		let p=ast_after(data: selected,i: at)
+		if selected[at]!=1 or p==selected.len or selected[p]!=2: return 38
+		let b=ast_after(data: selected,i: p)
+		if b==selected.len or selected[b]!=3: return 38
+		let name=selected.tail(at+5).take(p-at-5)
+		let path=selected.tail(p+5).take(b-p-5)
+		let bounds=selected.tail(b+5).take(selected.read_u32_le(b+1))
+		let rule=ast_icon(sf: b"",svg: name,path:)
+		if rule==0: return 38
+		var skip: u32=0
+		if rule==2: skip=8
+		if as_u64(pairs.len-pos)<as_u64(name.len)+8: return 23
+		let _=vector_store32(edit dst: pairs,p: pos,v: name.len)
+		pos=vector_copy(edit dst: pairs,pos: pos+4,s: name)
+		let r=ast_shape(bounds:,paths: path.tail(skip),even: rule==2,edit rows:,edit cmds:,edit tape:,edit dst: pairs.tail_mut(pos+4))
+		if as_u32(r)==23: return 23
+		if as_u32(r)!=0:
+			if as_u64(dst.len)<as_u64(name.len)+260: return 23
+			let _=vector_store32(edit dst:,p: 0,v: name.len)
+			let reason=vector_copy(edit dst:,pos: 4,s: name)
+			let size=ast_shape_error(result: r,edit dst: dst.tail_mut(reason))
+			return (as_u64(reason+size)<<32)|37
+		let size=as_u32(r>>32)
+		let _=vector_store32(edit dst: pairs,p: pos,v: size)
+		pos+=size+4
+	let bytes=ast_catalogue(sites:,pairs: pairs.take(pos),edit dst:)
+	if bytes<0 or as_u64(bytes)>4294967295: return 38
+	if as_u64(bytes)>as_u64(dst.len): return 23
+	return as_u64(bytes)<<32

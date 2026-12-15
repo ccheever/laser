@@ -8,6 +8,10 @@ work=Path(env['CARGO_TARGET_DIR']).resolve()/'ast_work'
 work.mkdir(parents=True,exist_ok=True)
 laser=env['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
+if mode not in ('check','harvest','replay','portable','differential','build','bench'):
+    raise SystemExit('unknown check mode')
+if mode!='replay':
+    env.pop('AST_ONLY',None)
 evidence=dict(compiler=env['K_PIN'],reference=env['EXACT3_PIN'],host=platform.platform(),
               rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),checks=[])
 def run(*args, cwd=root, capture=False, fail=False, log=None):
@@ -34,6 +38,7 @@ library=work/'ast.lsrk'
 join(library)
 run(laser,'build',library,'--release','--lean','--emit-abi',work,'--static-lib',work/'libast.a',log='build.log')
 run('rustc','--edition=2021','--crate-type=rlib',work/'ast.rs','-L',work,'-lstatic=ast','-o',work/'libast.rlib')
+evidence['checks'].append(dict(rung=1,command='laser build ast.lsrk --release --lean --emit-abi . --static-lib libast.a',libraries=1))
 if mode=='build':
     sys.exit()
 if mode!='portable':
@@ -122,10 +127,14 @@ evidence['checks'].append(dict(rung=2,command='laser build suite.lsrk --release 
 from seeds import seeded
 evidence['checks'].append(dict(rung=2,command='./check.sh seeds',refusals=seeded(root,work,laser)))
 if mode=='check':
+    # Serialize replacement of the disposable workspace with longer dependent runs.
+    import fcntl
+    lock=(work/"integration.lock").open("a")
+    fcntl.flock(lock,fcntl.LOCK_EX)
     from integration import integration
     checks=integration()
     assert all(row['exit']==0 for row in checks) and checks[0]['passed']==21 and checks[1]['passed']==13,checks
-    evidence['integration']=dict(scope='mixed K and Rust. Only replaced bodies are exercised through the ABI.',checks=checks)
+    evidence['integration']=dict(attempted_rung=3,claimed=False,scope='mixed K and Rust. Only replaced bodies are exercised through the ABI.',checks=checks)
     env['AST_LINK']=str(work)
     overlay=work/'overlay'
     cmd=['cargo','build','--offline','--locked','-p','exact-apple-stamp','--message-format=json']
@@ -135,9 +144,9 @@ if mode=='check':
     compared=Path(env['AST_TRACE'])
     compared.unlink(missing_ok=True)
     output=run(adapted,capture=True)
-    assert ''.join(row[2:] for row in output.splitlines(keepends=True) if row.startswith('V\\t'))==actual,'adapter vectors differ'
+    assert ''.join(row[2:] for row in output.splitlines(keepends=True) if row.startswith('V\t'))==actual,'adapter vectors differ'
     assert compared.read_bytes()==trace.read_bytes(),'adapter trace differs'
     evidence['integration'].update(differential_commands=[' '.join(cmd),'rustc oracle/harvest.rs','adapted (compare vectors and trace)'],trace=trace_rows,vectors=sum(counts.values()))
 dest=root/'evidence.json' if mode=='check' else work/(mode+'.json')
-dest.write_text(json.dumps(evidence,indent=2)+'\\n')
+dest.write_text(json.dumps(evidence,indent=2)+'\n')
 print(counts)

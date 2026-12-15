@@ -120,11 +120,6 @@ pub fn icons(p: &exact_plan::Plan) -> Vec<(&str, &str, &str, &str)> {
         .map(|r| (s(r.sf), s(r.svg), s(r.path.raw_for_icon()), s(r.view_box)))
         .collect()
 }
-pub fn frame(d: &mut Vec<u8>, s: &[u8]) {
-    d.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
-    d.extend(s);
-}
-
 pub fn privacy(
     grants: &[&str],
     host: &[exact_apple_stamp::host_manifest::RequiredPrivacyApi],
@@ -154,4 +149,15 @@ pub fn grants(p: &exact_plan::Plan) -> (Vec<u8>, Vec<u8>, bool) {
         p.slots.iter().map(|s| s.persist as u8).collect(),
         exact_core_plan::clipboard_writer_required(p),
     )
+}
+
+pub fn candidates(plan: &exact_plan::Plan) -> Vec<u8> {
+    let mut d = vec![];
+    for (sf, name, path, bounds) in icons(plan) {
+        field(&mut d, 1, name);
+        field(&mut d, 2, path);
+        field(&mut d, 3, bounds);
+        field(&mut d, 4, sf);
+    }
+    d
 }

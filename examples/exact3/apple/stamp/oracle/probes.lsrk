@@ -397,3 +397,48 @@ pub fn test_ast_host_manifest_tables() -> bool:
 	if not ast_surface(data:,pkg: b"a",symbol: b"b",ibex: false): return false
 	if ast_surface(data:,pkg: b"a",symbol: b"x",ibex: false): return false
 	return ast_surface(data:,pkg: b"",symbol: b"",ibex: true)
+
+@export_abi
+pub fn test_ast_build_pending() -> bool:
+	facets fuel
+	return ast_schema(s: b"{\"properties\":{\"apple\":{\"comment\":1}}}",apple: false)==4
+
+fn ast_bake_matches(sites,data: Slice[u8],status: u32,expected: Slice[u8]) -> bool:
+	facets fuel
+	var selected: FixedArray[u8,512]=fixed_new()
+	let n=ast_choose(data:,edit selected: selected.as_mut_slice())
+	if n<0 or n>512: return false
+	var order: FixedArray[u32,32]=fixed_new()
+	var rows: FixedArray[u32,512]=fixed_new()
+	var cmds: FixedArray[u32,512]=fixed_new()
+	var tape: FixedArray[u32,512]=fixed_new()
+	var pairs: FixedArray[u8,2048]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let r=ast_bake(sites:,selected: selected.as_slice().take(as_u32(n)),edit order: order.as_mut_slice(),edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice(),edit tape: tape.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if as_u32(r)!=status: return false
+	return ast_eq(a: dst.as_slice().take(as_u32(r>>32)),b: expected)
+
+@export_abi
+pub fn test_ast_vectors_collisions() -> bool:
+	facets fuel
+	let a=b"\x01\x01\x00\x00\x00x\x02\x01\x00\x00\x00p\x03\x00\x00\x00\x00\x04\x00\x00\x00\x00"
+	let both=b"\x01\x01\x00\x00\x00x\x02\x01\x00\x00\x00p\x03\x00\x00\x00\x00\x04\x00\x00\x00\x00\x01\x01\x00\x00\x00x\x02\x01\x00\x00\x00q\x03\x00\x00\x00\x00\x04\x00\x00\x00\x00"
+	if not ast_bake_matches(sites: b"",data: both,status: 36,expected: b"x"): return false
+	if not ast_bake_matches(sites: b"",data: a,status: 37,expected: b"\x01\x00\x00\x00xinvalid template viewBox"): return false
+	var d: FixedArray[u8,24]=fixed_new()
+	if ast_choose(data: a.take(18),edit selected: d.as_mut_slice())!=-1: return false
+	return ast_choose(data: a,edit selected: d.as_mut_slice())==17
+
+@export_abi
+pub fn test_ast_vectors_errors() -> bool:
+	facets fuel
+	var order: FixedArray[u32,2]=fixed_new()
+	var rows: FixedArray[u32,2]=fixed_new()
+	var cmds: FixedArray[u32,2]=fixed_new()
+	var tape: FixedArray[u32,2]=fixed_new()
+	var pairs: FixedArray[u8,16]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ast_shape_error(result: 31,edit dst: dst.as_mut_slice())==0: return false
+	let bad=b"\x01\x01\x00\x00\x00a\x02\x01\x00\x00\x00p\x05\x00\x00\x00\x00"
+	if ast_bake(sites: b"",selected: bad,edit order: order.as_mut_slice(),edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice(),edit tape: tape.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit dst: dst.as_mut_slice())!=38: return false
+	return ast_bake(sites: b"",selected: b"",edit order: order.as_mut_slice(),edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice(),edit tape: tape.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit dst: dst.as_mut_slice())==0
