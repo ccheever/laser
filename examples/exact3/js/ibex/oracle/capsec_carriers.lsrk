@@ -1,0 +1,13 @@
+@export_abi
+pub fn test_ibx_network() -> bool:
+	facets no_gc, fuel
+	for j in 0..<7:
+		if ibx_http_step(as_u32(j),false)!=as_u32(j)+1: return false
+	if ibx_http_step(2,true)!=3 or ibx_http_step(5,true)!=6: return false
+	if ibx_http_step(3,true)!=9 or ibx_http_step(6,true)!=9: return false
+	if ibx_follow(status: 301, hop: 10, post: false, location: false)!=3: return false
+	if ibx_follow(status: 302, hop: 9, post: true, location: true)!=2: return false
+	if ibx_follow(status: 303, hop: 0, post: false, location: true)!=2: return false
+	if ibx_follow(status: 307, hop: 0, post: true, location: true)!=1: return false
+	if ibx_follow(status: 302, hop: 0, post: false, location: true)!=1: return false
+	return ibx_follow(status: 308, hop: 0, post: true, location: false)==0

@@ -80,3 +80,7 @@ capsec	words[2]=1	words[2]=0
 capsec	words[1]=1	words[1]=0
 capsec	current==expected	current!=expected
 capsec	return app and package	return app or package
+capsec_carriers	done==3 and failed	done==2 and failed
+capsec_carriers	done==6 and failed	done==5 and failed
+capsec_carriers	hop>=10	hop>10
+capsec_carriers	post and status<=302	post and status<302

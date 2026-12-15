@@ -42,3 +42,27 @@ pub fn ibx_ipv6(hi, lo: u64) -> bool:
 	if a==0x2001 and (b==0xdb8 or b<32): return false
 	if a==0x2002 or (a==0x3fff and b<4096): return false
 	return (a&0xe000)==0x2000
+
+// A resolver or send completion (even an error) must pass a fresh lease
+// check before the result can be consumed. Redirects restart admission.
+@export_abi
+pub fn ibx_http_step(done: u32, failed: bool) -> u32:
+	if done==0: return 1
+	if done==1: return 2
+	if done==2: return 3
+	if done==3 and failed: return 9
+	if done==3: return 4
+	if done==4: return 5
+	if done==5: return 6
+	if done==6 and failed: return 9
+	if done==6: return 7
+	return 0
+
+// Finish, follow unchanged, rewrite to GET, or reject at the hop limit.
+@export_abi
+pub fn ibx_follow(status, hop: u32, post, location: bool) -> u32:
+	if not ibx_redirect(status): return 0
+	if hop>=10: return 3
+	if not location: return 0
+	if status==303 or (post and status<=302): return 2
+	return 1
