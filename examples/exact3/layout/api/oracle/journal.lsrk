@@ -97,3 +97,95 @@ fn test_la_session_tree_restore() -> u32:
 fn test_la_session_tree_discard() -> u32:
 	facets fuel
 	return la_test_tree_entry(true)
+
+fn la_test_tree_edits(commit: bool) -> u32:
+	facets fuel
+	var m: FixedArray[u64, 248]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var log: FixedArray[u64, 32]=fixed_new()
+	var owners: FixedArray[u64, 2]=fixed_new()
+	var crossed: FixedArray[u64, 8]=fixed_new()
+	var dirty: FixedArray[u64, 16]=fixed_new()
+	var job=la_layout_job_new(session: 55, generation: 7, tree: 8, arena: 9)
+	let _=la_layout_job_start(edit job:)
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 0x100000008): return 1
+	let first=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style: la_box_style_default(), edit crossed: crossed.as_mut_slice(), local: false)
+	let other=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style: la_box_style_default(), edit crossed: crossed.as_mut_slice(), local: false)
+	let left=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: first, style: la_box_style_default(), edit crossed: crossed.as_mut_slice(), local: false)
+	if not first.present or not other.present or not left.present: return 2
+	let old=la_layout_tree_epoch(m: m.as_slice(), node: first.node)
+	let fresh=la_layout_tree_epoch(m: m.as_slice(), node: other.node)
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	var sequence: u64=0x100000003
+	var add=la_session_tree_bind(job:, identity: m[4], slot: 2, node: first.node)
+	let turn=m[0]
+	if la_session_tree_insert(edit a: add, job:, slot: 2, edit sequence:, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice().take_mut(5), parent: first, style: la_box_style_default()): return 3
+	if la_session_tree_insert(edit a: add, job:, slot: 2, edit sequence:, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), parent: other, style: la_box_style_default()): return 4
+	if t.begun or m[0]!=turn or m[1]!=3 or t.undo!=0 or add.payload!=0: return 5
+	if not la_session_tree_insert(edit a: add, job:, slot: 2, edit sequence:, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), parent: first, style: la_box_style_default()): return 6
+	let key=add.node
+	if t.undo!=1 or log[0]!=LA_TXN_INSERT or log[4]!=1 or owners[0]!=0x100000004 or add.payload!=owners[0]: return 7
+	if key.index!=3 or la_simple_tree_child_index(m: m.as_slice(), child: key)!=1: return 8
+	let mid=la_layout_tree_epoch(m: m.as_slice(), node: first.node)
+	var shifted=la_session_tree_bind(job:, identity: m[4], slot: 3, node: key)
+	owners[1]=7
+	if la_session_tree_move(edit a: shifted, job:, slot: 3, edit sequence:, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), parent: other.node, index: 0): return 9
+	owners[1]=0
+	if t.undo!=1 or shifted.payload!=0 or sequence!=add.payload: return 10
+	if not la_session_tree_move(edit a: shifted, job:, slot: 3, edit sequence:, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), parent: other.node, index: 0): return 11
+	if t.undo!=2 or log[16]!=LA_TXN_MOVE or log[20]!=1 or owners[1]!=0x100000005 or shifted.payload!=owners[1]: return 12
+	if la_tree_pack(la_layout_tree_parent(m: m.as_slice(), node: key).node)!=la_tree_pack(other.node): return 13
+	var budget=la_budget_new(1)
+	if la_session_tree_finish_edit(a: add, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit budget:, commit:)!=LA_SESSION_TREE_BAD: return 14
+	if la_session_tree_finish_edit(a: shifted, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit budget:, commit:)!=LA_SESSION_TREE_BAD: return 15
+	if budget.spent!=0 or t.ending or owners[1]!=shifted.payload: return 16
+	budget=la_budget_new(0)
+	if la_session_tree_finish_edit(a: shifted, job:, slot: 3, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit budget:, commit:)!=0: return 17
+	if t.ending or t.undo!=2 or log[16]!=LA_TXN_MOVE: return 18
+	budget=la_budget_new(1)
+	if not commit:
+		// Exhaust the ancestor allowance at detach. Resume the
+		// same walk before reattaching at the original ordinal.
+		t.ending=true
+		var cursor=la_layout_job_rollback_txn(t.undo)
+		cursor.records=1
+		t.end=cursor
+		if la_session_tree_finish_edit(a: shifted, job:, slot: 3, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit budget:, commit:)!=2: return 19
+		if t.undo!=2 or log[16]!=LA_TXN_MOVE or owners[1]!=shifted.payload or budget.spent!=0: return 20
+		if la_layout_tree_parent(m: m.as_slice(), node: key).present or not la_ancestor_undo_pending(t.walk): return 21
+		if la_session_tree_finish_edit(a: shifted, job:, slot: 3, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit budget:, commit: true)!=LA_SESSION_TREE_BAD: return 22
+		if la_session_tree_finish_edit(a: shifted, job:, slot: 3, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit budget:, commit:)!=2: return 23
+		if la_ancestor_undo_pending(t.walk) or budget.spent!=1 or log[16]!=LA_TXN_MOVE: return 24
+	if la_session_tree_finish_edit(a: shifted, job:, slot: 3, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit budget:, commit:)!=1: return 25
+	if owners[1]!=0 or t.undo!=1 or log[16]!=0 or la_ancestor_undo_pending(t.walk): return 26
+	if la_session_tree_finish_edit(a: shifted, job:, slot: 3, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit budget:, commit:)!=LA_SESSION_TREE_BAD: return 27
+	if not commit:
+		if la_session_tree_finish_edit(a: add, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit budget:, commit: true)!=LA_SESSION_TREE_BAD: return 41
+		if la_simple_tree_child_index(m: m.as_slice(), child: key)!=1: return 28
+		if la_layout_tree_epoch(m: m.as_slice(), node: first.node)!=mid or la_layout_tree_epoch(m: m.as_slice(), node: other.node)!=fresh: return 29
+		var cursor=t.end
+		cursor.ancestors=0
+		t.end=cursor
+		if la_session_tree_finish_edit(a: add, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit budget:, commit:)!=2: return 30
+		if m[1]!=3 or not la_ancestor_undo_pending(t.walk) or owners[0]!=add.payload or t.undo!=1: return 31
+		if la_session_tree_finish_edit(a: add, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit budget:, commit:)!=0: return 32
+		budget=la_budget_new(1)
+	if la_session_tree_finish_edit(a: add, job:, slot: 2, edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit owners: owners.as_mut_slice(), edit budget:, commit:)!=1: return 33
+	if t.undo!=0 or owners[0]!=0 or log[0]!=0 or la_ancestor_undo_pending(t.walk): return 34
+	if la_simple_tree_child_index(m: m.as_slice(), child: left.node)!=0: return 35
+	if la_layout_tree_children(m: m.as_slice(), node: first.node).count!=1: return 36
+	if commit:
+		if m[1]!=4 or la_simple_tree_child_index(m: m.as_slice(), child: key)!=0: return 37
+		if la_tree_pack(la_layout_tree_parent(m: m.as_slice(), node: key).node)!=la_tree_pack(other.node): return 38
+	else:
+		if m[1]!=3 or la_simple_tree_contains(m: m.as_slice(), key:): return 39
+		if la_layout_tree_epoch(m: m.as_slice(), node: first.node)!=old: return 40
+	return 0
+
+fn test_la_session_tree_undo_edits() -> u32:
+	facets fuel
+	return la_test_tree_edits(commit: false)
+
+fn test_la_session_tree_keep_edits() -> u32:
+	facets fuel
+	return la_test_tree_edits(commit: true)
