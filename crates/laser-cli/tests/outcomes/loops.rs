@@ -349,3 +349,50 @@ fn misplaced_and_ill_typed_clauses_are_diagnosed() {
         assert!(log.contains(reason), "{clause}: {log}");
     }
 }
+
+// @ref LLP 0043.002#revision — keep one slot for the guarded index.
+// Reading a descriptor in another alias, or only in a clause, still counts.
+#[test]
+fn proof_slots_ignore_only_unread_descriptors() {
+    let t = Trial::new("proof-slots");
+    let mut prefix =
+        String::from("pub fn pick(s:Slice[u8],x:u32) -> u8:\n  facets no_gc, fuel\n  certify no_trap\n");
+    for i in 0..33 {
+        prefix.push_str(&format!("  let d{i}=s\n"));
+    }
+    let check = |body: &str, ok: bool| {
+        t.write("guard.lsrk", &format!("{prefix}{body}"));
+        t.run(LASER, &["verify", "guard.lsrk", "--lean", "--json"], ok)
+    };
+    let good = "  let i=x\n  if i>=s.len: return 0\n  return s[i]\n";
+    for op in ["i>=s.len", "s.len<=i"] {
+        let log = check(&good.replace("i>=s.len", op), true);
+        assert!(log.contains("\"lean_approved_sites\":1"), "{log}");
+    }
+    check(&good.replace("i>=", "i>"), false);
+    check(
+        "  var i=x\n  if i>=s.len: return 0\n  i=s.len\n  return s[i]\n",
+        false,
+    );
+    let mut live = String::new();
+    for i in 0..31 {
+        live.push_str(&format!("  let keep{i}=d{i}\n"));
+    }
+    let log = check(&format!("{live}{good}"), false);
+    assert!(log.contains("32-variable limit"), "{log}");
+
+    let src = format!(
+        "{prefix}  let q=d3\n  while false:\n    invariant d4.len==s.len\n    break\n{good}"
+    );
+    let beam = laser_syntax::compact::lower(&src).unwrap();
+    let m = laser_ir::elaborate_k("guard", &beam, &[], None).0;
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
+    let f = &m.functions[0];
+    let slots = laser_verify::build_module_trace_schedules(&m);
+    let tracked = &slots[&f.id].tracked_lens;
+    let names: Vec<_> = tracked
+        .iter()
+        .map(|id| f.locals[id.0 as usize].name.as_str())
+        .collect();
+    assert_eq!(names, ["s", "d3", "d4"]);
+}

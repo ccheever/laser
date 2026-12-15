@@ -28,6 +28,8 @@ pub(crate) struct VarMap {
     names: Vec<String>,
 }
 
+pub(crate) const MAX_PACK: usize = 32;
+
 impl VarMap {
     pub(crate) fn build(f: &IrFunction) -> Self {
         Self::pack(f, |_| false)
@@ -37,14 +39,40 @@ impl VarMap {
         let mut local_var = BTreeMap::new();
         let mut len_var = BTreeMap::new();
         let mut names = Vec::new();
-        // Prioritize slices/containers first, then integer locals actually referenced in bounds
-        // indices/guards (`index_priority`), then remaining user-named integer locals (`k <= 32`).
-        // This guarantees variables like `ji`, `tgt`, `try_start`, `handler_pc`, `jmp_tgt`, `next_pc`
-        // ALWAYS enter the octagon pack even in 40-local verifier functions (`LLP 0015.001 §1`)!
-        const MAX_PACK: usize = 32;
+        let mut hot_ints = BTreeSet::new();
+        let mut returns = Vec::new();
+        let mut spare = SpareSlots::default();
+        collect_bounds_indexed_locals(&f.body, &mut hot_ints, &mut spare, &mut |dst, callee| {
+            if callee.0 < f.id.0 && has_result(callee) {
+                returns.push(dst);
+            }
+        });
+        // @ref LLP 0043.002#revision — never spend a length slot on
+        // an unread alias. Keep the descriptor and its lexical loan in IR.
+        if !spare.aliases.is_empty() {
+            let reads = f.proof_reads();
+            spare.aliases.retain(|id| {
+                let l = &f.locals[id.0 as usize];
+                !l.is_mut
+                    && !l.is_param
+                    && !l.is_temp
+                    && !reads.contains(id)
+                    && matches!(
+                        l.ty,
+                        Ty::Slice {
+                            writable: false,
+                            ..
+                        }
+                    )
+            });
+        }
+        // Lengths first, then operands of checks, then other named integers.
         for l in &f.locals {
             if names.len() >= MAX_PACK {
                 break;
+            }
+            if spare.aliases.contains(&l.id) {
+                continue;
             }
             if matches!(
                 l.ty,
@@ -62,14 +90,6 @@ impl VarMap {
                 names.push(format!("{}.len", l.name));
             }
         }
-        let mut hot_ints = BTreeSet::new();
-        let mut returns = Vec::new();
-        let mut spare = SpareSlots::default();
-        collect_bounds_indexed_locals(&f.body, &mut hot_ints, &mut spare, &mut |dst, callee| {
-            if callee.0 < f.id.0 && has_result(callee) {
-                returns.push(dst);
-            }
-        });
         for l in &f.locals {
             if names.len() >= MAX_PACK {
                 break;
@@ -211,6 +231,7 @@ fn collect_expr_locals(e: &PureExpr, out: &mut BTreeSet<LocalId>) {
 
 #[derive(Default)]
 struct SpareSlots {
+    aliases: BTreeSet<LocalId>,
     ends: Vec<LocalId>,
     bindings: Vec<LocalId>,
 }
@@ -223,7 +244,22 @@ fn collect_bounds_indexed_locals(
 ) {
     for s in stmts {
         match s {
-            IrStmt::Let { dst, .. } => spare.bindings.push(*dst),
+            IrStmt::Let { dst, value, .. } => {
+                spare.bindings.push(*dst);
+                if matches!(
+                    value,
+                    PureExpr::Local(
+                        _,
+                        Ty::Slice {
+                            writable: false,
+                            ..
+                        },
+                        _
+                    )
+                ) {
+                    spare.aliases.insert(*dst);
+                }
+            }
             IrStmt::Call { dst: Some(dst), callee, .. } => call(*dst, *callee),
             IrStmt::SliceLoad { index, .. }
             | IrStmt::SliceStore { index, .. }
