@@ -20,4 +20,6 @@ Experimental K interface for js/api. K names below use the ja_ prefix. Enum tags
 | decode_arg_list | decode | K validates a single plan list and returns decoded nodes in caller storage |
 | StatelessDispatcher, new, answer, records, replacements, live_vm_count | JaDispatcher, init, step, records, replacements, live | K orders factory, probe, call and drop. Host performs requested effects and mirrors results into typed Rust views |
 
-Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE set. Run `./check.sh bench` for alternating release pairs with matched answers and process peak RSS. Discard all unpublished state on a trap. Oracle and adapter are scaffolding (initially zero lines).
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE set. Run `./check.sh bench` for alternating release pairs with matched answers and process peak RSS. Discard all unpublished state on a trap. Oracle and adapter are scaffolding (245 Rust oracle lines plus 26 benchmark lines and 250 adapter lines).
+
+The production entry uses JaSession in owner.lsrk. It owns the state machine, ordered record arena and signature keys. The adapter retains the immutable Rust module, VM, config, typed signature values and a typed view of records. Plan values are projected from the K tape. See research.md for verification scope. The shared runner is oracle/check.py and oracle/integration.py.

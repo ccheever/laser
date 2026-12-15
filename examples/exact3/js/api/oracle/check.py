@@ -22,7 +22,7 @@ def sha(b):
 e['compiler_sha256'] = sha(Path(laser).read_bytes())
 phase = 'setup'
 def run(*args, mutant=False, cwd=root, **kw):
-    cmd = shlex.join(map(str,args)).replace(str(work),'$WORK').replace(laser,'$LASER').replace(str(target),'$CARGO_TARGET_DIR')
+    cmd = shlex.join(map(str,args)).replace(str(work),'$WORK').replace(str(Path(__file__).parent),'$RUNNER').replace(laser,'$LASER').replace(str(target),'$CARGO_TARGET_DIR')
     e.setdefault(phase,[]).append(cmd)
     p = subprocess.run(args,cwd=cwd,text=True,capture_output=True,**kw)
     if bool(p.returncode) != mutant:
@@ -51,6 +51,13 @@ examples.mkdir(exist_ok=True)
 def example(kind):
     dest = examples/(short+'_'+kind+'.rs')
     shutil.copyfile('oracle/'+kind+'.rs',dest)
+    if short=="ja" and kind=="vectors":
+        case=(ref/"tests/seeded.rs").read_text()
+        (examples/"stub.inc").write_text("use exact_plan::Value;\n"+case[case.index("struct StubEngine"):case.index("#[test]")])
+    if kind=='bench':
+        (ref/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("K_LIB"));println!("cargo:rustc-link-lib=static='+short+'");}\n')
+    else:
+        (ref/'build.rs').unlink(missing_ok=True)
     return run('cargo','run',*flags,'--example',dest.stem,cwd=ref)
 
 phase = 'rung1'
@@ -71,10 +78,12 @@ os.environ['K_LIB']=str(work)
 os.environ['K_ABI']=str(work/(short+'.rs'))
 if sys.argv[1:]==['bench']:
     print(example('bench'))
+    print(run('python3','-c', 'import subprocess,sys,resource;subprocess.run([sys.argv[1]],stdout=subprocess.DEVNULL,check=True);print("peak RSS KiB",resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)',target/'release/examples'/(short+'_bench')))
     sys.exit()
 
 phase='rung2'
 vectors=example('vectors')
+if Path("oracle/helpers.lsrk").exists(): vectors=Path("oracle/helpers.lsrk").read_text()+vectors
 file=Path('oracle/vectors.txt')
 if file.exists() and file.read_text()!=vectors:
     raise RuntimeError('Rust oracle changed, inspect the difference')
@@ -104,4 +113,5 @@ for row in Path('oracle/mutations.tsv').read_text().splitlines():
     e['rejected'].append(row)
     print('refused',old,flush=True)
 assert e['rejected']
+if Path('oracle/adapter/install.py').exists(): exec(Path(__file__).with_name('integration.py').read_text())
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
