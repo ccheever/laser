@@ -80,3 +80,23 @@ these sources.
   the permanent controls are reported separately. The portable batch
   reports numeric errors. Full engine fault messages and the public
   delivery lifecycle remain partial.
+
+## Final verification
+
+The clean archive at `c0d97dae4` passed both the full and Rust-free
+builds on Darwin arm64. SHA-256 manifests of the source directory agreed
+before and after. The run passed 682 three-arm cases, 227 Wasm checks
+and 201 integration tests, with two upstream steering tests ignored.
+All 52 deliberate mutations were rejected. The separate seed 2 results,
+including the targeted replays and two equivalent edits, are in
+[research.md](research.md) and [the ledger](mutation-survivors.tsv).
+
+The geometry driver reported zero sign differences. Both trigonometric
+functions matched libm for 1,000,014 inputs each. The platform library
+differed 59 times for sine and 105 times for cosine by at most one ULP.
+All 400,000 square roots matched both references.
+
+Of 38 files, eight are complete and eight replayed at rung 3. The 22
+partial rows include two with integrated subsets, thirteen at rung 2
+and seven at rung 1. The [coverage table](coverage.csv) describes the
+remaining host work and evidence needed per file.
