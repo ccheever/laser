@@ -689,3 +689,23 @@ The new [benchmark](bench.csv) gave medians of 120.29 ms Rust and
 53.91 ms K for 2,000 overlapping orders across eight rounds. The
 combined child peaked at 24,472 KiB. As before, these figures describe
 the small ordering routine on the shared machine.
+
+## Clean archive result on Update 6
+
+Archive 6545f1f606 ran from a fresh Cargo and Laser cache with
+CARGO_PROFILE_DEV_DEBUG=0 on Linux x86-64. The 78 main, 51 additional,
+10 warm, 13 storage and 124 new game tests passed on all four paths.
+The receipt counts 886 vector records and 91 live refusals. Each
+key entry also matched one million generated inputs. All 18 linked
+bindings returned during tests and all 18 bypasses were detected.
+Core passed 887 cases with 19 ignored. Drift passed 16. The assigned
+files passed 98 cases by default and three measurements in release.
+
+The archived group files matched their initial hashes after the run.
+The receipt records both tool digests. In scratch, changing either
+tool hash, the compiler pin or one source or replay in each of the
+six graphs made the input check fail. Restoring those files made
+the check pass. The original Core test directories and Drift sources
+matched the overlay byte for byte. The macOS linker branch remains
+untested here. These are local results without a new independent
+audit.
