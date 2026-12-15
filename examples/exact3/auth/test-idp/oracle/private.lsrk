@@ -599,6 +599,13 @@ pub fn test_id_read_length_bound() -> bool:
 pub fn test_id_redirect_survivors() -> bool:
 	var d: FixedArray[u8, 128]=fixed_new()
 	if id_http_host(b"127.0.0.1%fz")!=0 or id_http_host(b"127.0.0.1%Fz")!=0 or id_http_host(b"127.0.0.1%2z")!=0: return false
+	if id_http_host(b"127.0.0.1%z1")!=0 or id_http_host(b"127.0.0.1%g0")!=0 or id_http_host(b"127.0.0.%z1")!=0: return false
+	if id_redirect(uri: b"no_tes:/cb", cfg: b"", edit dst: d.as_mut_slice())!=0 or id_redirect(uri: b"n!x:/cb", cfg: b"", edit dst: d.as_mut_slice())!=0: return false
+	if id_redirect(uri: b"notes://u@h/cb", cfg: b"", edit dst: d.as_mut_slice())!=0 or id_redirect(uri: b"notes://:p@h/cb", cfg: b"", edit dst: d.as_mut_slice())!=0: return false
+	if id_redirect(uri: b"notes://u:@h/cb", cfg: b"", edit dst: d.as_mut_slice())!=0: return false
+	let native=b"\x04\x06\x00\x00\x00no_tes\x04\x07\x00\x00\x00a-b.c+d"
+	if id_redirect(uri: b"no_tes:/cb", cfg: native, edit dst: d.as_mut_slice())!=0: return false
+	if id_redirect(uri: b"a-b.c+d:/cb", cfg: native, edit dst: d.as_mut_slice())!=12 or not d.as_slice().eq_at(0,b"a-b.c+d:/cb?"): return false
 	if id_redirect(uri: b"notes://[:11:2]/", cfg: b"", edit dst: d.as_mut_slice())!=0: return false
 	if id_redirect(uri: b"notes://[::11:2]/", cfg: b"", edit dst: d.as_mut_slice())!=18: return false
 	if not d.as_slice().eq_at(0,b"notes://[::11:2]/?"): return false
