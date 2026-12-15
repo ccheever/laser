@@ -43,9 +43,10 @@ if sys.argv[1:]==['harvest']:
     sys.exit()
 
 def source():
-    files=[root/'vendor/base'/f'{s}.lsrk' for s in ('radix','ascii')]
+    files=[root/'vendor/base'/f'{s}.lsrk' for s in ('radix','ascii','text','codec')]
+    admit=(root/'vendor/doubles/session.lsrk').read_text().split('@export_abi')[1].replace('  ','\t')
     files+=sorted(root.glob('*.lsrk'))
-    return '\n'.join(re.sub(r'^from .* import .*$', '', f.read_text(), flags=re.M) for f in files)
+    return admit+'\n'+'\n'.join(re.sub(r'^from .* import .*$', '', f.read_text(), flags=re.M) for f in files)
 def build():
     src=source()
     (work/'local.lsrk').write_text(src)
