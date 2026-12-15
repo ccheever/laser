@@ -95,7 +95,7 @@ def replay_cases():
         identity.tests(stage),Path('oracle/identity_bad.lsrk').read_text(),
         Path('oracle/needle.lsrk').read_text(),Path('oracle/effects.lsrk').read_text(),
         refusal.tests(stage),Path('oracle/no_copy.lsrk').read_text(),
-        Path('oracle/diagnostics.lsrk').read_text(),
+        Path('oracle/diagnostics.lsrk').read_text(),Path('oracle/sheet.lsrk').read_text(),
     ])
 
 
@@ -178,6 +178,7 @@ def main():
         ('entry','job.wasm=0','job.wasm=1'),
         ('diagnostics','b"; "','b", "'),
         ('preparation','if launch: flags=flags|256','if launch: flags=flags|512'),
+        ('sheet','covered and split.len==0','covered or split.len==0'),
         ('refusal','if order!=0: return order<0','if order!=0: return order>0'),
         ('effects','reply.count>=1000000000','reply.count>1000000000'),
         ('identity','exact-static-web-v1','exact-static-web-v2')]

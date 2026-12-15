@@ -15,9 +15,18 @@ def cargo(directory,package,log,flags=()):
         status=subprocess.run(cmd,cwd=directory,stdout=stream,stderr=subprocess.STDOUT)
     return log.read_text(),status.returncode
 
+def checkout(parent):
+    tree=Path(parent)
+    shutil.copytree(src,tree,symlinks=True,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','target'))
+    # The history and URL fixtures write to a workspace-relative target/
+    # even when Cargo builds in a separate CARGO_TARGET_DIR.
+    (tree/'target').mkdir(exist_ok=True)
+    return tree
+
 routes='exact-web-routes-check'
 print('unmodified Rust control',flush=True)
-control,code=cargo(src,routes,work/'control-routes.log')
+with tempfile.TemporaryDirectory(dir=work,prefix='stock-') as base:
+    control,code=cargo(checkout(base),routes,work/'control-routes.log')
 try:
     results.dependent(control,code)
 except AssertionError:
@@ -25,8 +34,7 @@ except AssertionError:
     raise
 # Isolate every run from previous source revisions and adapter rewrites.
 copy=tempfile.TemporaryDirectory(dir=work,prefix='web-')
-tree=Path(copy.name)
-shutil.copytree(src,tree,symlinks=True,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','target'))
+tree=checkout(copy.name)
 def install(name,body):
     dest=tree/'web/src'/name
     if dest.read_text()!=body:
@@ -77,6 +85,9 @@ b=s.index('    let mut control_needs',a)
 s=s[:a]+"""    let baked_stack=flags&128!=0;
     census.route_launch=flags&256!=0;
 """+s[b:]
+a=s.index('        let route_css = if page.covered')
+b=s.index('        let editable_sheet =',a)
+s=s[:a]+(here/'sheet.rs').read_text()+s[b:]
 install('lib.rs',s)
 s=(src/'web/src/build_entry.rs').read_text()
 a=s.index('    if outcome\n')

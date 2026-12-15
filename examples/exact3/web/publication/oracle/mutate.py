@@ -25,6 +25,8 @@ if unit in ('script','fragment'):
         s+=subset(vectors.tests({}),'web_fragment_document')
     else:
         s+=subset(vectors.tests({}).split('pub fn test_web_publication_invalid')[0],'web_publication_script')+read('oracle/no_copy.lsrk')
+elif unit=='sheet':
+    s=read('sheet.lsrk')+helpers+read('oracle/sheet.lsrk')
 elif unit=='refusal':
     import refusal
     s=read('refusal.lsrk')+refusal.tests({})

@@ -11,6 +11,14 @@ def prepare(work):
     for src in [web/'types.lsrk',web/'pages/root.lsrk',web/'embed/route_embed.lsrk',
                 web/'sanitize/sanitize.lsrk',*(web/'sanitize/vendor/contract').glob('*.lsrk')]:
         shutil.copyfile(src,work/src.name)
+    output=web/'output'
+    document=(output/'document.lsrk').read_text()
+    delivery=(output/'delivery.lsrk').read_text()
+    # Keep the output owner's private framing constants and byte writer
+    # with the exact two public helpers used by publication.
+    (work/'document.lsrk').write_text('from "text.lsrk" import base_validate\n'+
+        document[:document.index('@export_abi')]+delivery[:delivery.index('fn web_output_prefix')]+
+        ''.join(block for block in document.split('@export_abi') if block.lstrip().startswith(('pub fn web_covering_css(', 'pub fn web_append_scheme('))))
     history=((web/'history/bytes.lsrk').read_text()+'\n'+(web/'history/route_window.lsrk').read_text())
     use,history_body=history.split('// The first refusal',1)
     use_lines=[]

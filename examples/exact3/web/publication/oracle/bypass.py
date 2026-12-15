@@ -26,7 +26,7 @@ out=work/'skip_bindings.rs'
 env['BINDINGS']=str(out)
 units={
     'bypass':['cover','fallback','admit','warning','layout_warning'],
-    'scale':['regions','embed_start','embed_usage','module','summary','web_bundle_module'],
+    'scale':['route_css','regions','embed_start','embed_usage','module','summary','web_bundle_module'],
     'effect_compare':['effects','request','accept'],
     'strings':['script','web_fragment_document'],
     'refusal':['order'],
