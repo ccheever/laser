@@ -51,3 +51,25 @@ publication, a retained ID zero, the Space and Lines requests in order,
 then nine Items steps. The first Wasm driver had room for two large
 offers but kept three. The third refused as designed. Its storage now
 holds all three. No assertion was removed.
+
+## Runtime integration
+
+The stock exact-layout and exact-text-typeset debug suites pass on the
+reference and adapter, including ignored tests. The release vector driver
+also matches. The scratch workspace preserves test text. The adapter lends
+buffers and exposes Rc handles for Rust API callers. K owns lookup indexes,
+reference decisions, budget accounting and immutable line contents in the
+portable store. Rust mirrors typed Vec values for its separate graph, which
+keeps its own Steps and reader lifetimes. ABI copies are outside the K
+poll budget and add work to the adapter. The tests do not establish an
+integrated latency bound or pay-by-use parity for a whole K application.
+
+Paragraph Debug now escapes text in K using checked-in character visibility
+transitions, reproducible by oracle/debug.rs. The visibility snapshot
+belongs to the pinned Rust toolchain. The adapter still provides the
+formatter, Rust references, callback objects and conversion to Rust-owned
+strings. The extra stock exact-text engine suite had no Unicode 18 fixtures.
+Four ignored tests failed when explicitly enabled. The output was
+`set EXACT_UCD_DIR to the absolute path of the pinned Unicode 18.0.0 data directory`
+and `test result: FAILED. 6 passed; 4 failed; 0 ignored` in unicode_conformance.
+The typesetter dependent exercises actual shaping without those external files.

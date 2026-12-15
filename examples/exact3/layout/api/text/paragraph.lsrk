@@ -137,10 +137,6 @@ fn la_shape_paragraph_as_ref(p: LaShapeParagraph) -> LaSpan:
 fn la_shape_paragraph_deref(p: LaShapeParagraph) -> LaSpan:
 	return p.text
 
-// The formatting sink receives a borrowed str and requests Rust Debug quoting.
-fn la_shape_paragraph_debug_fmt(p: LaShapeParagraph) -> LaSpan:
-	return p.text
-
 fn la_shape_paragraph_partial_eq_ref_str_eq(p: LaShapeParagraph, store, text: Slice[u8]) -> bool:
 	if p.text.count!=text.len: return false
 	let bytes=store.tail(p.text.start)

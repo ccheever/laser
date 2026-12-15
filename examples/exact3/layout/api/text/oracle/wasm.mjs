@@ -22,8 +22,8 @@ for (const raw of rows) {
     bytes.set(text, 512)
     bytes.fill(1, 1200, 1232)
     assert.equal(api.laser_la_text_call(view(0,32,v.length), view(1,128,text.length),
-      view(2,192,64), view(3,300,32),result),0)
-    assert.deepEqual(Array.from(mem.slice(192,192+mem[16])),expected)
+      view(2,192,64), view(3,300,64),result),0)
+    assert.deepEqual(Array.from(v[0]===12 ? bytes.slice(1200,1200+mem[16]) : mem.slice(192,192+mem[16])),expected)
     if (v[0]===8) assert.ok(bytes.slice(1200,1200+2*expected[2]).every(x=>x===0))
   } else if (Array.isArray(d)) {
     mem.set(d.slice(0,4),32)

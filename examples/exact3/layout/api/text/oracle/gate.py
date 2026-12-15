@@ -129,6 +129,14 @@ def main():
     joined=join()+"".join((graph/p).read_text()+"\n" for p in (graph/"SOURCES").read_text().splitlines())
     e["rung2"]["graph"]=test(joined+Path("oracle/graph.lsrk").read_text())
     e["rung2"]["commands"].append("laser test replay.lsrk --json (text joined with graph/SOURCES)")
+    from adapter.integrate import integrated
+    e["rung3"]={
+        "commands":["rustc --edition=2024 --crate-type=rlib --crate-name=text_k -Copt-level=3 text.rs -Lnative=. -lstatic=text -o libtext_k.rlib",
+                    "oracle/adapter/integrate.py runs each listed suite in the stock workspace and in the scratch overlay with --extern=text_k",
+                    "relink oracle/check.rs against the release overlay and compare all public vectors"],
+        "suites":integrated(),
+        "scope":"K line and shaping bodies at runtime. Stock graph, external trait dispatch and Rust API representations remain in the overlay."}
+    assert pin.read_text().strip()==e["compiler_pin"]
     e["passed"]=True
 
 if __name__=="__main__":

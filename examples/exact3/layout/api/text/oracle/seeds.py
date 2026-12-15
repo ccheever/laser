@@ -44,6 +44,14 @@ SEEDS=[
     ("table.kind==kind","true","cache"),
     ("slot.present=false","slot.present=true","cache"),
     ("tree.len-p<6","tree.len-p<7","capacity"),
+    ("if c==10: escape=110","if c==10: escape=109","shape_467"),
+    ("return (lo&1)!=0","return false","shape_437"),
+    ("window: 0xffffffffffffffff","window: 4096","defaults"),
+    ("if not d.valid: return","if false: return","refusal"),
+    ("if not la_text_range(store:, p: LaSpan(start: 0, count: store.len), r: target)","if false","refusal"),
+    ("if not job.bound:","if job.bound:","cross_arena"),
+    ("if p.id>=slots.len or slots[p.id]==0: return false","if true: return false","detach"),
+    ("if batch.posting or batch.requests.start>capacity","if batch.requests.start>capacity","batch"),
 ]
 def mutate(source,suite,laser,out,selected):
     pattern=r'(?m)^(?:pub )?fn (\w+)\(.*(?:\n\t.*)*'

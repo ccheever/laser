@@ -243,3 +243,11 @@ fn la_shaper_word_boundaries(id: u32, bytes: u32) -> LaTextAction:
 	return LaTextAction(op: 4, id:, target: LaRange(start: 0, end: bytes))
 fn la_shaper_capabilities(id: u32) -> LaTextAction:
 	return LaTextAction(op: 5, id:, target: LaRange(start: 0, end: 0))
+
+fn la_shaper_default() -> LaShaper:
+	return LaShaper(collector: LaOptionalId(present: false, id: 0), window: 0xffffffffffffffff, local: false)
+
+// Foreign values have not undergone a floating-point operation. In
+// particular, the Rust constructor can receive a signalling NaN.
+fn la_font_instance_at_size_bits(font: LaFontInstance, bits: u32) -> LaFontInstance:
+	return LaFontInstance(index: font.index, size_bits: bits)

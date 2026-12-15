@@ -14,6 +14,9 @@ fn la_text_input(v: Slice[u32], p: LaShapeParagraph) -> LaShapeInput:
 pub fn la_text_call(v: Slice[u32], text: Slice[u8], edit dst: Slice[u32], edit flags: Slice[u8]) -> u32:
 	facets fuel
 	let op=v[0]
+	if op==12:
+		let debug=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: text.len), hash: 0)
+		return la_shape_paragraph_debug_fmt(p: debug, store: text, edit dst: flags)
 	if op==1:
 		let normal=la_font_id(v[1])
 		let gen=la_font_instance_generic(family: as_u8(v[1]), italic: v[2]!=0)
@@ -116,3 +119,42 @@ pub fn la_text_construct(text: Slice[u8], edit store: Slice[u8]) -> u64:
 	let h=a.value.hash
 	let released=la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p: a.value)
 	return h
+
+@export_abi
+pub fn la_text_append(edit store: Slice[u8], count: u32, hash: u64, shared: bool, scalar: u32, edit dst: Slice[u32]) -> bool:
+	var slots: FixedArray[u32, 6]=fixed_new()
+	let a=la_shape_paragraph_with_capacity(edit slots: slots.as_mut_slice(), limit: store.len, capacity: count)
+	if not a.ok: return false
+	var p=LaShapeParagraph(id: a.value.id, text: LaSpan(start: 0, count: count), hash:)
+	if shared:
+		let held=la_shape_paragraph_retain(edit slots: slots.as_mut_slice(), p:)
+	if not la_shape_paragraph_push(edit slots: slots.as_mut_slice(), edit store:, edit p:, ch: scalar): return false
+	dst[0]=p.text.start
+	dst[1]=p.text.count
+	dst[2]=as_u32(p.hash)
+	dst[3]=as_u32(p.hash>>32)
+	dst[4]=la_text_bit(la_shape_paragraph_ptr_eq(a: a.value, b: p))
+	return true
+
+@export_abi
+pub fn la_text_defaults(op: u32, a, b: u64) -> u64:
+	let host=la_shaper_default()
+	if op==0:
+		let collector=la_shaper_collector(host)
+		return as_u64(la_text_bit(collector.present))
+	if op==1: return la_shaper_fallback_window_limit(host)
+	if op==2: return as_u64(la_text_bit(la_shaper_fallback_is_edit_local(host)))
+	if op==3:
+		let p=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: 0), hash: a)
+		let polled=la_shaper_poll_text(p)
+		return as_u64(la_text_bit(polled.present))
+	if op==4:
+		let f=la_font_instance_at_size_bits(font: la_font_id(as_u32(a)), bits: as_u32(b))
+		return (as_u64(f.index)<<32)|as_u64(f.size_bits)
+	if op==5:
+		let p=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: 0), hash: a)
+		return la_shape_paragraph_write_hash(p)
+	if op==6:
+		let k=la_lines_id_page_key_slot(as_u32(a))
+		return k.lo
+	return 0
