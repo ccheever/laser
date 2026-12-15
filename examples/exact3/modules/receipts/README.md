@@ -47,11 +47,13 @@ Each logical row is a sequence of u32 length-prefixed UTF-8 fields. The projecti
 | 0 | rc_pin_message and rc_pin | Empty success or complete error |
 | 1 | rc_bar | Qualification bit |
 | 2 | rc_promote, rc_support and rc_receipt | Admission bit and ordered map inserts and failures |
-| 3 | rc_scan | Ordered kind, item and fix triples |
+| 3 | rc_scan and rc_unique | Ordered kind, item and fix triples |
 | 4 | rc_roster | Thirteen constant spec rows |
 | 5 | rc_verify_beta_roster | Qualification bit and tagged missing, extra and failure lists |
 
 The adapter retains Rust public type declarations, serde derives, the constant mirror and conversion into public collections. The BTreeMap constructor materializes the ordered status map from K insertions. K owns the verification decisions, sorted package differences, ordering of failures, duplicate suppression and error bytes.
+
+See AUDIT-RESPONSE.md for the reviewed boundaries, mutation results and compiler identity check.
 
 ## Reproduction details
 
@@ -63,7 +65,7 @@ The release example compares the adapter with a second package containing the un
 
 Run `./check.sh k` without RUST_TREE or EXACT3_BASE to build the committed K for native64 and wasm32. The full check uses RUST_TREE, falling back to EXACT3_BASE. Use an absolute CARGO_TARGET_DIR for persistent outputs. With no target directory the runner creates a temporary one. The scratch linker, generated vectors and evidence go under `$CARGO_TARGET_DIR/exact3-modules/receipts/`. The benchmark writes baseline.json there too. The check requires generated vectors to match oracle/vectors.txt byte for byte. It leaves the checkout unchanged.
 
-Scaffolding comprises 494 Rust oracle lines including the benchmark, 464 adapter lines, 419 Python lines, 11 JavaScript lines and 14 shell lines. These counts exclude generated bindings and test data.
+Scaffolding comprises 772 Rust oracle lines including the benchmark, 464 adapter lines, 453 Python lines, 14 JavaScript lines and 15 shell lines. These counts exclude generated bindings and test data.
 
 The additional fault trials are in oracle/kmutate.tsv. Run these commands from this directory after the main check using the same target directory. Each unchanged copy must pass. The default sample tries up to 40 faults per file. Timeouts are reported separately. Each surviving change has a test or an explanation in mutation-survivors.tsv.
 
@@ -72,6 +74,6 @@ export TMPDIR="$CARGO_TARGET_DIR/exact3-modules/receipts"
 export PATH="$TMPDIR/bin:$PATH"
 for file in *.lsrk
 do
-  kmutate "$file" --max 40 --seed 1 --timeout 28 --root . --run 'python3 -B oracle/replay.py' --out "$TMPDIR/$file.tsv"
+  kmutate "$file" --max 40 --seed 1 --timeout 28 --root . --run 'python3 -B oracle/replay.py --wasm' --out "$TMPDIR/$file.tsv"
 done
 ```
