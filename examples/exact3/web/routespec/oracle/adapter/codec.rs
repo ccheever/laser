@@ -3,7 +3,8 @@ impl CodecSpec {
         let p = pack_plan(plan, None);
         let bytes = output(|dst| k::web_route_codec_read(&p.0, dst));
         let mut spec = Self::default();
-        for (tag, x, y, z, a, b, c) in rows(&bytes) {
+        let mut stream = rows(&bytes).peekable();
+        while let Some((tag, x, y, z, a, b, _)) = stream.next() {
             match tag {
                 0 => {
                     spec.has_splits = x != 0;
@@ -27,7 +28,12 @@ impl CodecSpec {
                         1 => ParamType::SafeUint,
                         2 => ParamType::SafeInt,
                         3 => ParamType::Bool,
-                        4 => ParamType::Enum(c.split_terminator(',').map(String::from).collect()),
+                        4 => ParamType::Enum(
+                            std::iter::from_fn(|| {
+                                stream.next_if(|r| r.0 == 13).map(|r| r.4.into())
+                            })
+                            .collect(),
+                        ),
                         _ => unreachable!(),
                     };
                     let r = &mut spec.routes[x];

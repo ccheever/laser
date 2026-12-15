@@ -1,42 +1,3 @@
-#![allow(dead_code)]
-use serde_json::{json, Value as Json};
-mod exact_plan {
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub enum RoutePresentation {
-        Push,
-        Sheet,
-        FullScreen,
-        ModalOnCompact,
-    }
-}
-mod exact_location {
-    pub mod url {
-        include!("url_items.rs");
-    }
-}
-mod sanitize {
-    include!("escape.rs");
-}
-mod resource {
-    include!("quote.rs");
-}
-use resource::quote;
-include!("codec_items.rs");
-include!("rows.rs");
-include!("spec.rs");
-
-fn save(op: u8, packet: Packet, answer: impl AsRef<[u8]>) {
-    use std::io::Write;
-    let mut stdout = std::io::stdout().lock();
-    stdout.write_all(&[op]).unwrap();
-    for data in [&packet.0[..], answer.as_ref()] {
-        stdout
-            .write_all(&(data.len() as u32).to_le_bytes())
-            .unwrap();
-        stdout.write_all(data).unwrap();
-    }
-}
-
 fn sample(s: &CodecSpec) {
     save(0, pack_spec(s), emit_codec(s));
     save(
@@ -57,7 +18,8 @@ fn sample(s: &CodecSpec) {
             + 4 * s.has_typed_params() as u8],
     );
 }
-fn main() {
+#[test]
+fn routespec_samples() {
     use exact_plan::RoutePresentation::*;
     let mut s = rich_codec_spec();
     sample(&s);
@@ -82,6 +44,11 @@ fn main() {
     sample(&CodecSpec::default());
     s.routes[0].tab = true;
     s.routes[3].tab = true;
+    let mut unscoped = s.clone();
+    for r in &mut unscoped.routes {
+        r.query_params.clear();
+    }
+    sample(&unscoped);
     s.routes[1].query_params[0].required = true;
     s.routes[1].query_params[1].identity = true;
     s.routes[1].query_params[1].default_value = "edit".into();
@@ -94,6 +61,9 @@ fn main() {
     s.identity_queries.push("mode".into());
     s.shared_queries = vec!["q".into(), "tab".into(), "q".into()];
     s.has_splits = true;
+    s.redirects.push(s.redirects[0].clone());
+    s.routes[1].query_params[1].ty =
+        ParamType::Enum(vec!["edit".into(), "a,b".into(), String::new()]);
     sample(&s);
     s.routes[2].notfound = true;
     sample(&s);
@@ -110,4 +80,24 @@ fn main() {
     s.routes[0].pattern = "/plain".into();
     s.has_open_window = true;
     sample(&s);
+}
+
+#[test]
+fn routespec_settlement() {
+    let mut raw = contract::compile(GUARD_SOURCE).unwrap();
+    let resources = exact_plan::StrId(raw.strings.len() as u32);
+    raw.strings.push("0,13,4294967295");
+    raw.route_guards[0].resources = resources;
+    raw.route_guards[0].hold_slot = Some(exact_plan::SlotsId(2));
+    raw.route_guards.push(raw.route_guards[0].clone());
+    let mut invalid = raw.route_guards[0].clone();
+    invalid.redirect_to = exact_plan::RoutesId(u32::MAX);
+    raw.route_guards.push(invalid);
+    let mut other = raw.route_guards[0].clone();
+    other.route = exact_plan::RoutesId(0);
+    raw.route_guards.push(other);
+    let plan = Plan::new(&raw);
+    for ids in [&[0, 2, 5][..], &[0, 5][..]] {
+        emit_guards(&plan, ids).unwrap();
+    }
 }

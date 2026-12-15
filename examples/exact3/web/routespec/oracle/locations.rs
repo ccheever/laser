@@ -95,3 +95,23 @@ fn selected(
     }
     save(9, location_input(plan), dst.0)
 }
+
+#[test]
+fn routespec_static() {
+    let raw = contract::compile(
+        r#"routes nav
+  home "/" render=build
+  article "/articles/:slug" render=build pages=["intro", "guide"]
+  empty "/empty/:slug" render=build pages=[]
+  notfound render=build
+component App
+  view
+    text "Site"
+"#,
+    )
+    .unwrap();
+    let plan = Plan::new(&raw);
+    let _ = declared_rows(&plan);
+    let params = location_params(&raw);
+    let _ = location_rows(&raw, &params);
+}

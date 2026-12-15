@@ -1,10 +1,10 @@
 fn parameter(p: &ParamSpec, tag: u32, id: u32, packet: &mut Packet) {
-    let (kind, values) = match &p.ty {
-        ParamType::Text => (0, String::new()),
-        ParamType::SafeUint => (1, String::new()),
-        ParamType::SafeInt => (2, String::new()),
-        ParamType::Bool => (3, String::new()),
-        ParamType::Enum(items) => (4, items.join(",")),
+    let kind = match &p.ty {
+        ParamType::Text => 0,
+        ParamType::SafeUint => 1,
+        ParamType::SafeInt => 2,
+        ParamType::Bool => 3,
+        ParamType::Enum(_) => 4,
     };
     packet.row(
         tag,
@@ -13,8 +13,13 @@ fn parameter(p: &ParamSpec, tag: u32, id: u32, packet: &mut Packet) {
         p.required as u32 + 2 * p.identity as u32,
         &p.name,
         &p.default_value,
-        values.as_bytes(),
+        &[],
     );
+    if let ParamType::Enum(items) = &p.ty {
+        for item in items {
+            packet.named(13, id, item)
+        }
+    }
 }
 
 fn pack_spec(s: &CodecSpec) -> Packet {

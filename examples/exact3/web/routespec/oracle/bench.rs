@@ -1,5 +1,5 @@
 include!("split_item.rs");
-include!("abi/routespec.rs");
+include!("abi/webjoined.rs");
 
 use std::{hint::black_box, time::Instant};
 
@@ -34,6 +34,11 @@ fn main() {
         ("/fallback", true),
         ("", false),
     ];
+    if let Some(arm) = std::env::args().nth(1) {
+        let (_, hash) = measure(arm == "k", &inputs, 120000);
+        println!("{hash}");
+        return;
+    }
     println!("split_parts 120000 calls per arm, ns, alternating first arm");
     for i in 0..6 {
         let (a, x) = measure(i % 2 == 1, &inputs, 120000);

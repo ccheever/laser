@@ -42,9 +42,6 @@ def replay(path):
         result.extend(lines)
     return ('\n'.join(result)+'\n').expandtabs(2)
 
-if __name__=='__main__':
-    w=Path(sys.argv[1])
-    (w/'vectors.lsrk').write_text((w/'webjoined.lsrk').read_text()+replay(Path('oracle/codec.bin'))+replay(Path('oracle/plans.bin')))
 
 def unique(raw):
     ordered=sorted(set(cases(raw)))

@@ -22,6 +22,8 @@ def write(name,source):
     if source!=out.read_text():out.write_text(source)
 
 def capture():
+    bindings()
+    shutil.copyfile(original/'url_inputs.rs',dest/'reference_inputs.rs')
     rows=read('adapter/rows')+read('record')
     codec=(original/'route_codec.rs').read_text()
     for name,stmt in [
@@ -31,7 +33,11 @@ def capture():
         ('emit_guards','if let Ok(s)=&answer {save(6,pack_plan(plan,Some(reached)),s)}'),
         ('plan_needs_encoder','save(15,pack_plan(plan,None),[answer as u8])'),
     ]:codec=instrument(codec,name,stmt)
-    write('route_codec',codec+rows+read('adapter/plan')+read('adapter/spec'))
+    test=(original/'route_codec_tests.rs').read_text()
+    fixture=test[test.index('fn rich_codec_spec'):test.index('fn eval_js_codec')]
+    guard=test.split('fn web_session_boots_without_navigation_api')[1].split('let source = ')[1].split('"#;')[0]+'"#;'
+    extra='#[cfg(test)] mod samples {use super::*; const GUARD_SOURCE:&str='+guard+fixture+read('sample')+'}'
+    write('route_codec',codec+rows+read('adapter/plan')+read('adapter/spec')+extra)
     locations=(original/'route_locations.rs').read_text()
     for name,stmt in [
         ('declared_rows','declarations(plan,&answer.0,&answer.1,&answer.2)'),
@@ -43,13 +49,16 @@ def capture():
     inputs=instrument(inputs,'reads_in','save(11,inputs(plan,Some((code,arm)),false),[query_snapshot as u8,match answer { None=>0,Some("query")=>1,Some("fragment")=>2,Some("url")=>3,Some("query or fragment")=>4,_=>unreachable!()}])')
     inputs=instrument(inputs,'shared_hrefs','save(12,inputs(plan,None,true),answer.iter().flat_map(|id|id.0.to_le_bytes()).collect::<Vec<_>>())')
     inputs=instrument(inputs,'needed','save(16,inputs(plan,None,false),[answer as u8])')
-    write('url_inputs',inputs+rows+read('adapter/inputs')+read('probe'))
+    write('url_inputs',inputs+rows+read('adapter/inputs')+read('probe')+
+        '#[cfg(test)] #[allow(dead_code)] #[path="reference_inputs.rs"] mod original_inputs;\n'+read('generated'))
 
 def restore():
-    for name in ['route_codec','route_locations','url_inputs']:
+    for name in ['web/Cargo.toml','Cargo.lock']:
+        shutil.copyfile(original.parents[1]/name,tree/name)
+    for name in ['route_codec' ,'route_locations','url_inputs']:
         write(name,(original/(name+'.rs')).read_text())
 
-def adapt():
+def bindings():
     library=Path(os.environ['TMPDIR'])/'joined'
     ffi=tree/'web/routespec-ffi'
     ffi.mkdir(exist_ok=True)
@@ -68,6 +77,8 @@ def adapt():
     assert marker in lock
     (tree/'Cargo.lock').write_text(lock.replace(marker,marker+'\n "routespec-ffi",')+
         '\n[[package]]\nname = "routespec-ffi"\nversion = "0.1.0"\n')
+def adapt():
+    bindings()
     common='#![allow(dead_code)]\n'+read('adapter/transport')+read('adapter/rows')
     routes=read('adapter/plan')
     source=(original/'route_codec.rs').read_text()
