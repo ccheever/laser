@@ -1,0 +1,63 @@
+from "radix.lsrk" import base_nibble, base_hex_digit
+
+// Each set occupies 16 bytes, low bit first. All non-ASCII bytes
+// are percent-encoded. See oracle/ascii_sets.rs for the Rust sets.
+const BASE_ENCODE_SETS: Slice[u8]=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\xff\xff\xff\xff\xff\xff\x00\xfc\x01\x00\x00\xf8\x01\x00\x00\xf8\xff\xff\xff\xff\xff\x9f\x00\xfc\x01\x00\x00\x78\x01\x00\x00\xb8\xff\xff\xff\xff\x05\x00\x00\x50\x00\x00\x00\x00\x01\x00\x00\x80\xff\xff\xff\xff\x0d\x00\x00\x50\x00\x00\x00\x00\x00\x00\x00\x80\xff\xff\xff\xff\x8d\x00\x00\x50\x00\x00\x00\x00\x00\x00\x00\x80\xff\xff\xff\xff\x0d\x00\x00\xd0\x00\x00\x00\x40\x01\x00\x00\xa8\xff\xff\xff\xff\x0d\x80\x00\xfc\x01\x00\x00\x78\x01\x00\x00\xb8\xff\xff\xff\xff\x2d\x80\x00\xd0\x00\x00\x00\x40\x01\x00\x00\xa8\xff\xff\xff\xff\x2d\x80\x00\xd0\x00\x00\x00\x50\x01\x00\x00\xa8\xff\xff\xff\xff\x7d\x98\x00\xfc\x01\x00\x00\x78\x01\x00\x00\xb8\xff\xff\xff\xff\xff\x9b\x00\xfc\x01\x00\x00\x78\x01\x00\x00\xf8"
+
+@export_abi
+pub fn base_ascii_byte(c: u8, upper: bool) -> u8:
+	if upper and c>=97 and c<=122: return c-32
+	if not upper and c>=65 and c<=90: return c+32
+	return c
+
+@export_abi
+pub fn base_ascii_eq(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if base_ascii_byte(c: a[i], upper: false)!=base_ascii_byte(c: b[i], upper: false): return false
+	return true
+
+@export_abi
+pub fn base_percent_custom(s, mask: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mask.len!=16: return -2
+	var j: u32=0
+	for i in 0..<s.len:
+		let b=as_u32(s[i])
+		if b>=128 or (as_u32(mask[b>>3])&(1<<(b&7)))!=0:
+			if dst.len-j<3: return -1
+			dst[j]=37
+			dst[j+1]=base_hex_digit(n: b>>4, upper: true)
+			dst[j+2]=base_hex_digit(n: b&15, upper: true)
+			j+=3
+		else:
+			if j==dst.len: return -1
+			dst[j]=s[i]
+			j+=1
+	return as_i64(j)
+
+@export_abi
+pub fn base_percent(s: Slice[u8], set: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if set>=13: return -2
+	return base_percent_custom(s:, mask: BASE_ENCODE_SETS.tail(set*16).take(16), edit dst:)
+
+@export_abi
+pub fn base_percent_decode(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		if n==dst.len: return -1
+		var c=s[i]
+		if c==37 and s.len-i>=3:
+			let a=base_nibble(as_u32(s[i+1]))
+			let b=base_nibble(as_u32(s[i+2]))
+			if a<16 and b<16:
+				c=as_u8(a*16+b)
+				i+=2
+		dst[n]=c
+		n+=1
+		i+=1
+	return as_i64(n)

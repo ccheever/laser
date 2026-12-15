@@ -1,0 +1,49 @@
+pub fn test_gc_strings_compact() -> bool:
+	facets no_gc, fuel
+	var storage: FixedArray[u32, 108]=fixed_new()
+	var values: FixedArray[u32, 22]=fixed_new()
+	var data: FixedArray[u8, 6]=fixed_new()
+	var temp: FixedArray[u8, 6]=fixed_new()
+	var ids: FixedArray[u64, 3]=fixed_new()
+	let store=storage.as_mut_slice()
+	let cells=values.as_mut_slice()
+	let heap=data.as_mut_slice()
+	let scratch=temp.as_mut_slice()
+	let saved=ids.as_mut_slice()
+	saved[0]=27
+	saved[2]=1
+	let widths=b"\x09"
+	if not gc_world_new(edit store:): return false
+	if gc_strings_open(edit store:, edit cells: cells.take_mut(21), edit heap:, edit scratch:, slots: 1, n: 1): return false
+	if not gc_strings_open(edit store:, edit cells:, edit heap:, edit scratch:, slots: 1, n: 3): return false
+	let first=gc_staging_entity(store:, k: 0)
+	let middle=gc_staging_entity(store:, k: 1)
+	let last=gc_staging_entity(store:, k: 2)
+	if gc_strings_stage(edit store:, edit cells:, edit heap:, saved:, widths:, column: 27, k: 2, bytes: b"\x03\x00\x00\x00end").status!=0: return false
+	if gc_strings_stage(edit store:, edit cells:, edit heap:, saved:, widths:, column: 27, k: 3, bytes: b"").status!=5: return false
+	let short=gc_strings_stage(edit store:, edit cells:, edit heap:, saved:, widths:, column: 27, k: 1, bytes: b"\x04\x00\x00\x00many")
+	if short.status!=11 or short.at!=3 or short.column!=27 or cells[21]!=3: return false
+	if gc_strings_stage(edit store:, edit cells:, edit heap:, saved:, widths:, column: 27, k: 1, bytes: b"\x02\x00\x00\x00xy").status!=0: return false
+	if gc_strings_stage(edit store:, edit cells:, edit heap:, saved:, widths:, column: 27, k: 0, bytes: b"\x01\x00\x00\x00a").status!=0: return false
+	if not gc_fixed_commit(edit store:, edit cells:, slots: 1): return false
+	if not gc_world_despawn(edit store:, entity: middle): return false
+	if gc_strings_open(edit store:, edit cells:, edit heap:, edit scratch: scratch.take_mut(3), slots: 1, n: 1): return false
+	if store[3]!=0 or cells[21]!=6 or not heap.eq_at(0,b"endxya"): return false
+	if not gc_strings_open(edit store:, edit cells:, edit heap:, edit scratch:, slots: 1, n: 1): return false
+	if cells[21]!=4 or not heap.eq_at(0,b"aend"): return false
+	if gc_strings_open(edit store:, edit cells:, edit heap:, edit scratch:, slots: 1, n: 1): return false
+	if gc_strings_get(store:, cells:, heap:, slots: 1, slot: 0, entity: last, edit dst: scratch)!=3 or not scratch.eq_at(0,b"end"): return false
+	if gc_strings_get(store:, cells:, heap:, slots: 1, slot: 0, entity: first, edit dst: scratch)!=1 or scratch[0]!=97: return false
+	if gc_strings_get(store:, cells:, heap:, slots: 1, slot: 0, entity: middle, edit dst: scratch)!=GS_NONE: return false
+	if gc_strings_stage(edit store:, edit cells:, edit heap:, saved:, widths:, column: 27, k: 0, bytes: b"\x02\x00\x00\x00no").status!=0: return false
+	if not gc_staging_cancel(edit store:): return false
+	if gc_strings_stage(edit store:, edit cells:, edit heap:, saved:, widths:, column: 27, k: 0, bytes: b"").status!=6: return false
+	if not gc_strings_open(edit store:, edit cells:, edit heap:, edit scratch:, slots: 1, n: 1): return false
+	if cells[21]!=4: return false
+	let next=gc_staging_entity(store:, k: 0)
+	if next.index!=middle.index or next.generation==middle.generation: return false
+	if gc_strings_stage(edit store:, edit cells:, edit heap:, saved:, widths:, column: 27, k: 0, bytes: b"\x02\x00\x00\x00ok").status!=0: return false
+	if not gc_fixed_commit(edit store:, edit cells:, slots: 1): return false
+	if gc_strings_get(store:, cells:, heap:, slots: 1, slot: 0, entity: middle, edit dst: scratch)!=GS_NONE: return false
+	if gc_strings_get(store:, cells:, heap:, slots: 1, slot: 0, entity: next, edit dst: scratch.take_mut(1))!=GS_NONE: return false
+	return gc_strings_get(store:, cells:, heap:, slots: 1, slot: 0, entity: next, edit dst: scratch)==2 and scratch.eq_at(0,b"ok")

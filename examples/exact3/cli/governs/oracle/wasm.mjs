@@ -36,8 +36,11 @@ function host(files,op,path){
         return dir?[0,json([...entries].map(([n,k])=>[k,n]))]:err()
     }
     if(op===3)return [dir?2:file!==undefined?1:0,bytes("")]
-    if(op===4)return [128,bytes("")]
-    if(op===6)return [0,bytes(files[".git"])]
+    // git, as recorded from the real commands when a vector carries them
+    // (`git`); otherwise no work tree above, and ls-files in files[".git"].
+    if(op===4)return git?.prefix?[git.prefix[0],bytes(git.prefix[1])]:[128,bytes("")]
+    if(op===5)return [git.ignored,bytes("")]
+    if(op===6)return [0,bytes(git?.ls??files[".git"])]
     if(op===7)return [0,bytes("")]
     throw Error("unhandled request "+op)
 }
@@ -49,10 +52,12 @@ function step(cmd,rc,input) {
     assert(n<=65536)
     return [op,Buffer.from(mem.subarray(data(458752),data(458752)+n))]
 }
+let git
 const traces=[]
 let index=0,steps=0
 for(const line of fs.readFileSync("oracle/vectors.jsonl","utf8").trim().split("\n")){
     const [kind,arg,expected]=JSON.parse(line)
+    git=arg?.git
     const trace=[]
     try{
         mem.fill(0,data(65536),data(458752))

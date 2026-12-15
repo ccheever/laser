@@ -67,6 +67,10 @@ the original and adapted Rust suites. It records both pins, counts,
 commands and failures in [render/evidence.json](render/evidence.json).
 The root [evidence.json](evidence.json) indexes group checks and their exits.
 Render, paths, agent and grants share a single integration build.
+When CARGO_BUILD_JOBS is 1 or 2, the root runs up to two group
+drivers concurrently in their separate scratch directories. It then
+runs their shared integration and each independent group in sequence.
+The index rejects missing, stale or differently pinned group results.
 A failure in an independent group still fails the root check. It leaves
 the shared integration runnable so the report retains both results. Each sampled
 mutation uses the same three-arm vector check in an isolated copy.
@@ -96,10 +100,10 @@ The table counts harness source lines separately from ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,505 | 231 |
-| Paths | 4,304 | 1,622 |
+| Root and render | 1,564 | 231 |
+| Paths | 4,379 | 1,691 |
 | Agent | 2,160 | 792 |
-| Grants | 2,128 | 501 |
+| Grants | 2,246 | 522 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See

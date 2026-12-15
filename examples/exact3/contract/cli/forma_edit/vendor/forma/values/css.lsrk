@@ -1,0 +1,241 @@
+// CSS value reader. Each output begins with an id. On success the body is
+// a preorder item stream. A failure replaces the entire stream with text.
+const FORMA_VALUE_BYTES: u32=4096
+const FORMA_VALUE_DEPTH: u32=32
+const FORMA_DEEP: Slice[u8]=b"a value nests at most 32 functions deep"
+
+fn forma_vdigit(c: u8) -> bool:
+	return c>=48 and c<=57
+
+fn forma_valpha(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn forma_vstart(c: u8) -> bool:
+	return forma_name_start(c) or c>=128
+
+fn forma_vspace(c: u8) -> bool:
+	return c==32 or c==9 or c==10 or c==12 or c==13
+
+fn forma_vlower(c: u8) -> u8:
+	if c>=65 and c<=90: return as_u8(as_u32(c)+32)
+	return c
+
+fn forma_vword(s, word: Slice[u8]) -> bool:
+	if s.len!=word.len: return false
+	for i in 0..<s.len:
+		if forma_vlower(s[i])!=word[i]: return false
+	return true
+
+fn forma_vtext(edit dst: Slice[u8], pos: u32, s: Slice[u8], lower: bool) -> u32:
+	var p=forma_write(edit dst:, pos:, v: s.len)
+	if p>dst.len or s.len>dst.len-p: return FORMA_SHORT
+	for i in 0..<s.len:
+		var c=s[i]
+		if lower: c=forma_vlower(c)
+		dst[p+i]=c
+	return p+s.len
+
+fn forma_vfail(edit dst: Slice[u8], id: u32, a,b,c: Slice[u8]) -> u32:
+	let h=forma_write(edit dst:, pos: 0, v: id)
+	let p=forma_add(edit dst:, pos: h, s: a)
+	let q=forma_add(edit dst:, pos: p, s: b)
+	return forma_add(edit dst:, pos: q, s: c)
+
+fn forma_vcount(edit dst: Slice[u8], id: u32, a,b: Slice[u8], count: u32) -> u32:
+	var digits: FixedArray[u8,20]=fixed_new()
+	let size=as_u32(base_digits(bits: as_u64(count), is_signed: false, edit dst: digits.as_mut_slice()))
+	return forma_vfail(edit dst:, id:, a:, b:, c: digits.as_slice().take(size))
+
+fn forma_vdepth(s: Slice[u8]) -> u32:
+	var open: u8=0
+	var depth: u32=0
+	var deepest: u32=0
+	for i in 0..<s.len:
+		let c=s[i]
+		if open!=0:
+			if c==open: open=0
+		else if c==34 or c==39: open=c
+		else if c==40:
+			depth+=1
+			if depth>deepest: deepest=depth
+		else if c==41 and depth!=0: depth-=1
+	return deepest
+
+fn forma_vclose(s: Slice[u8], start: u32) -> u32:
+	var depth: u32=0
+	var quoted=false
+	for i in start..<s.len:
+		let c=s[i]
+		if c==34: quoted=not quoted
+		else if not quoted and c==40: depth+=1
+		else if not quoted and c==41:
+			if depth==0: return i
+			depth-=1
+	return s.len
+
+fn forma_vend(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<s.len and forma_vdigit(s[i]):
+		i+=1
+	if i+1<s.len and s[i]==46 and forma_vdigit(s[i+1]):
+		i+=1
+		while i<s.len and forma_vdigit(s[i]):
+			i+=1
+	if i<s.len and (s[i]==69 or s[i]==101):
+		var j=i+1
+		if j<s.len and (s[j]==43 or s[j]==45): j+=1
+		if j<s.len and forma_vdigit(s[j]):
+			i=j
+			while i<s.len and forma_vdigit(s[i]):
+				i+=1
+	return i
+
+// op 0 parses, 1 inspects both limits, 2 checks only the byte count
+// with a caller-supplied label, 3 identifies an existing parse error.
+@export_abi
+pub fn forma_css(op: u32, s, x: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if op>3 or base_validate(s)!=as_u64(s.len) or base_validate(x)!=as_u64(x.len): return FORMA_SHORT
+	if s.len>FORMA_VALUE_BYTES:
+		if op==3: return forma_write(edit dst:, pos: 0, v: 2)
+		if op==2: return forma_vcount(edit dst:, id: 2, a: x, b: b" is at most 4096 bytes; this one is ", count: s.len)
+		return forma_vcount(edit dst:, id: 2, a: b"a value is at most 4096 bytes; this one is ", b: b"", count: s.len)
+	var p=forma_write(edit dst:, pos: 0, v: 0)
+	if op==2: return p
+	let high=forma_vdepth(s)
+	if op==3:
+		if high>FORMA_VALUE_DEPTH or (x.len>=FORMA_DEEP.len and x.eq_at(0,FORMA_DEEP)):
+			return forma_write(edit dst:, pos: 0, v: 3)
+		return forma_write(edit dst:, pos: 0, v: 1)
+	if high>FORMA_VALUE_DEPTH:
+		return forma_vcount(edit dst:, id: 3, a: FORMA_DEEP, b: b"; this one nests ", count: high)
+	if op==1: return p
+	// Frame 0 is the root. A platform frame bounds the fallback to the
+	// trimmed last argument, and stores where to resume in the parent.
+	var begin: FixedArray[u32,33]=fixed_new()
+	var opening: FixedArray[u32,33]=fixed_new()
+	var ends: FixedArray[u32,33]=fixed_new()
+	var resume: FixedArray[u32,33]=fixed_new()
+	var first: FixedArray[u32,33]=fixed_new()
+	ends[0]=s.len
+	first[0]=4
+	var d: u32=0
+	var i: u32=0
+	while true:
+		if p==FORMA_SHORT: return p
+		let stop=ends[d]
+		let src=s.take(stop)
+		while i<stop and forma_vspace(s[i]):
+			i+=1
+		let platform=resume[d]!=0
+		if i==stop:
+			if d!=0 and not platform:
+				let name=s.tail(begin[d]).take(opening[d]-begin[d])
+				return forma_vfail(edit dst:, id: 1, a: b"`", b: name, c: b"(` has no closing `)`")
+			if p==first[d]:
+				return forma_vfail(edit dst:, id: 1, a: b"an empty value", b: b"", c: b"")
+			if d==0: return p
+		if i==stop or s[i]==41 or s[i]==44:
+			if i!=stop and (d==0 or platform):
+				return forma_vfail(edit dst:, id: 1, a: b"`", b: s.tail(i).take(1), c: b"` outside a function")
+			if i!=stop and s[i]==44:
+				p=forma_write(edit dst:, pos: p, v: 9)
+				i+=1
+				continue
+			var tag: u32=10
+			if p==first[d]: tag=11
+			p=forma_write(edit dst:, pos: p, v: tag)
+			if platform: i=resume[d]
+			else: i+=1
+			p=forma_string(edit dst:, pos: p, s: s.tail(begin[d]).take(i-begin[d]))
+			d-=1
+			continue
+		let start=i
+		let c=s[i]
+		i+=1
+		if c==47:
+			p=forma_write(edit dst:, pos: p, v: 7)
+			continue
+		if c==35:
+			while i<stop and (forma_valpha(s[i]) or forma_vdigit(s[i])):
+				i+=1
+			p=forma_write(edit dst:, pos: p, v: 1)
+			p=forma_vtext(edit dst:, pos: p, s: s.tail(start+1).take(i-start-1), lower: true)
+			continue
+		if c==34:
+			let end=forma_find(s: src, start: i, byte: 34)
+			if end==stop:
+				return forma_vfail(edit dst:, id: 1, a: b"a string with no closing `\"`", b: b"", c: b"")
+			p=forma_write(edit dst:, pos: p, v: 5)
+			p=forma_string(edit dst:, pos: p, s: s.tail(i).take(end-i))
+			i=end+1
+			continue
+		let signed=c==43 or c==45
+		if c==42 or (signed and (i==stop or forma_vspace(s[i]))):
+			p=forma_write(edit dst:, pos: p, v: 8)
+			p=forma_write(edit dst:, pos: p, v: as_u32(c))
+			continue
+		var j=start
+		if signed: j+=1
+		if j<stop and (forma_vdigit(s[j]) or (s[j]==46 and j+1<stop and forma_vdigit(s[j+1]))):
+			let unit=forma_vend(s: src, start: j)
+			let word=s.tail(start).take(unit-start)
+			let v=num_read_decimal(s: word, single: false)
+			if v.status!=0 or (v.bits&0x7ff0000000000000)==0x7ff0000000000000:
+				return forma_vfail(edit dst:, id: 1, a: b"`", b: word, c: b"` is not a number")
+			i=unit
+			var tag: u32=2
+			if i<stop and s[i]==37:
+				tag=3
+				i+=1
+			else:
+				while i<stop and forma_valpha(s[i]):
+					i+=1
+				if i>unit: tag=4
+			p=forma_write(edit dst:, pos: p, v: tag)
+			p=forma_write(edit dst:, pos: p, v: as_u32(v.bits))
+			p=forma_write(edit dst:, pos: p, v: as_u32(v.bits>>32))
+			if tag==4: p=forma_vtext(edit dst:, pos: p, s: s.tail(unit).take(i-unit), lower: true)
+			continue
+		if c==40: i=start
+		else if forma_vstart(c) or (c==45 and i<stop and (forma_vstart(s[i]) or s[i]==45)):
+			while i<stop:
+				if forma_name_rest(s[i]) or s[i]>=128: i+=1
+				else if s[i]==46 and i+1<stop and forma_vstart(s[i+1]): i+=1
+				else: break
+			if i==stop or s[i]!=40:
+				p=forma_write(edit dst:, pos: p, v: 0)
+				p=forma_string(edit dst:, pos: p, s: s.tail(start).take(i-start))
+				continue
+		else:
+			return forma_vfail(edit dst:, id: 1, a: b"`", b: src.tail(start), c: b"` is not CSS value text")
+		if d>=FORMA_VALUE_DEPTH:
+			return forma_vfail(edit dst:, id: 3, a: FORMA_DEEP, b: b"", c: b"")
+		d+=1
+		begin[d]=start
+		opening[d]=i
+		ends[d]=stop
+		resume[d]=0
+		let name=s.tail(start).take(i-start)
+		p=forma_write(edit dst:, pos: p, v: 6)
+		p=forma_vtext(edit dst:, pos: p, s: name, lower: true)
+		i+=1
+		if forma_vword(s: name, word: b"-exact-platform-color"):
+			let close=forma_vclose(s: src, start: i)
+			if close==stop:
+				return forma_vfail(edit dst:, id: 1, a: b"`", b: name, c: b"(` has no closing `)`")
+			while i<close:
+				let comma=forma_cut(s:, start: i, stop: close, mode: 2, sep: 44)
+				if comma==close: break
+				let a=forma_skip(s:, start: i, stop: comma)
+				let b=forma_trim(s:, start: a, end: comma)
+				p=forma_write(edit dst:, pos: p, v: 5)
+				p=forma_string(edit dst:, pos: p, s: s.tail(a).take(b-a))
+				p=forma_write(edit dst:, pos: p, v: 9)
+				i=comma+1
+			i=forma_skip(s:, start: i, stop: close)
+			ends[d]=forma_trim(s:, start: i, end: close)
+			resume[d]=close+1
+		first[d]=p
+	return FORMA_SHORT

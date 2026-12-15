@@ -153,6 +153,8 @@ fn fs_emit(edit io: FsIo, edit b: Slice[u8], js: Arena[FsNode], root: u32) -> bo
 			let value=fs_digits(edit io:, edit b:, num: item.num)
 		if item.tag==5:
 			let value=fs_raw(edit io:, edit b:, s: b"true")
+		if item.tag==6:
+			let value=fs_raw(edit io:, edit b:, s: b"false")
 		if at==root: return io.err==0
 		closing=item.next==0
 		if closing:

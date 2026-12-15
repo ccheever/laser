@@ -1,0 +1,12 @@
+// A mapped plan alone cannot determine the public check result. With the
+// same successful compilation, the publisher can select either branch.
+pub fn test_web_census_needs_prepared_result() -> bool:
+	var s: FixedArray[u64,5]=fixed_new()
+	for i in 0..<2:
+		if web_census_begin(epoch: 7,handle: 1,edit state: s.as_mut_slice())!=3: return false
+		if web_census_complete(epoch: 7,serial: 1,handle: 1,status: 0,edit state: s.as_mut_slice())!=3: return false
+		if web_census_complete(epoch: 7,serial: 2,handle: 1,status: 0,edit state: s.as_mut_slice())!=3: return false
+		if s[4]!=0x300000003: return false
+		let status=web_census_complete(epoch: 7,serial: 3,handle: 1,status: i*5,edit state: s.as_mut_slice())
+		if status!=i*5 or as_u32(s[4])!=5+i: return false
+	return true

@@ -3,12 +3,13 @@ import os,sys,pathlib
 s=pathlib.Path(os.environ['S'])
 stem=sys.argv[2] if len(sys.argv)>2 else 'images'
 prefix='image' if stem=='images' else stem
+limit=int(sys.argv[3]) if len(sys.argv)>3 else None
 def literal(b): return 'b"'+''.join('\\x%02x'%c for c in b)+'"'
 def sizes(f): return list(map(int,f.readline().split()))
 with (s/sys.argv[1]/'images.bin').open('rb') as f, (s/(stem+'.lsrk')).open('w') as k:
  k.write((s/'full.lsrk').read_text())
  i=0
- while row:=sizes(f):
+ while (row:=sizes(f)) and (limit is None or i<limit):
   mode,code,calls,n,length,count=row
   selector=f.read(64)
   answer=f.read(n)

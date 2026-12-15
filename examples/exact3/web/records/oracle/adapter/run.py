@@ -39,7 +39,7 @@ def observe(t):
     assert n==len(re.findall(r'pub fn web_',code)), n
     path.write_text(code)
 
-def integration(work,rust,run):
+def integration(work,rust,run,full=True):
     t=work/'reference'
     for f in ('build_record.rs','provenance.rs','diagnostic.rs'):
         shutil.copy(rust/'web/src'/f,t/'web/src'/f)
@@ -64,10 +64,34 @@ def integration(work,rust,run):
     test=['cargo','test','--offline','--locked','--no-fail-fast','-p']
     flags=['--','--test-threads=2']
     from . import live
+    diag=live.diagnostics(t,rust)
     original=live.add(t)
     vec=work/'live.json'
     vec.unlink(missing_ok=True)
-    invoke('carriers',test+['exact-static-web','--lib','web_records_live']+flags,dict(env,WEB_VECTORS=str(vec),WEB_STAGE_TRACE=str(work/'stage-live.json')))
+    invoke('carriers',test+['exact-static-web','--lib','web_records_live']+flags,dict(env,WEB_RECORDS_TRACE=str(trace),WEB_RECORDS_SKIP='',WEB_VECTORS=str(vec),WEB_STAGE_TRACE=str(work/'stage-live.json')))
+    carriers=summary['carriers']
+    assert carriers['exit']==0 and carriers['passed']==1+len(live.required),carriers
+    calls=live.diagnostic_calls(trace)
+    live.verify(calls)
+    carriers['diagnostic_calls']=calls
+    carriers['rejected_rust_bypasses']=[]
+    for name in live.required:
+        trace.write_text('')
+        tag='skip-'+name
+        invoke(tag,test+['exact-static-web','--lib','web_records_live_diag']+flags,
+               dict(env,WEB_RECORDS_TRACE=str(trace),WEB_RECORDS_SKIP=name))
+        check=summary.pop(tag)
+        assert check['exit']==0 and check['passed']==len(live.required),check
+        try:
+            live.verify(live.diagnostic_calls(trace))
+        except RuntimeError as err:
+            if err.args[1]!=[name]: raise
+            carriers['rejected_rust_bypasses'].append(name)
+        else:
+            raise AssertionError('Accepted Rust bypass for '+name)
+    print('Installed diagnostics',calls,carriers['rejected_rust_bypasses'],flush=True)
+    (t/'web/src/diagnostic.rs').write_text(diag)
+    trace.write_text('')
     summary['carriers']['matched']=live.finish(t,original,vec)
     expected=json.loads((work/'stage.json').read_text())
     assert json.loads((work/'stage-live.json').read_text())==expected
@@ -81,10 +105,21 @@ def integration(work,rust,run):
             tests.add(case)
         calls[entry]+=1
     summary['provenance'].update(calls=dict(sorted(calls.items())),observed=sorted(tests))
+    expected_cases={'provenance::tests::'+name for name in re.findall(
+        r'^#\[test\]\n(?:#\[.*?\]\n)*fn (\w+)\(', (rust/'web/src/provenance_tests.rs').read_text(),re.M)}
+    assert summary['provenance']['exit']==0 and len(tests)==summary['provenance']['passed']
+    assert expected_cases and tests==expected_cases,expected_cases^tests
     text=invoke('differential',['cargo','run','--offline','--locked','-p','exact-static-web','--example','web_records_diff'],env)
     matches=re.findall(r'^compared (\[.*?\])$',text,re.M)
-    summary['differential'].update(seed=0x5eed,each=1000000,matched=dict(zip(['key','why','build_record_why','compiler_refusal'],json.loads(matches[0]) if matches else [])))
+    diff=summary['differential']
+    fields=['key','why','build_record_why','compiler_refusal','refusal','usage']
+    assert diff['exit']==0 and len(matches)==1,diff
+    counts=json.loads(matches[0])
+    assert counts==[1000000]*len(fields) and re.findall(r'^grid (\d+)$',text,re.M)==['2800'],counts
+    diff.update(seed=0x5eed,each=1000000,matched=dict(zip(fields,counts)),diagnostic_grid=2800)
+    print('Differential',diff,flush=True)
     (t/'web/examples/web_records_diff.rs').unlink()
+    if not full: return summary
     for package in ['exact-static-web','exact-sdui-server']:
         text=invoke(package,test+[package]+flags,env)
         if 'error: doctest failed' in text:

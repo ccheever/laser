@@ -181,9 +181,9 @@ pub fn ses_wait_decode_error(path: Slice[u8], edit dst: Slice[u8]) -> u64:
 @export_abi
 pub fn ses_wait_execute(derives, name, lowered: Slice[u8], edit dst: Slice[u8]) -> u64:
 	let id=ses_wait_derive(derives:, name:)
-	if id==PLAN_CODE_BAD_ROW: return SES_WAIT_BAD
 	if id==SES_WAIT_MISSING: return ses_wait_missing(name:, edit dst:)
-	if id>=lowered.len or lowered[id]>1: return SES_WAIT_BAD
+	if ses_wait_invalid_loan(id:, count: lowered.len): return SES_WAIT_BAD
+	if lowered[id]>1: return SES_WAIT_BAD
 	if lowered[id]==0:
 		return ses_wait_error(edit dst:, before: b"cannot lower observation `", name:, after: b"`")
 	return as_u64(id)
@@ -195,3 +195,8 @@ pub fn ses_wait_result(index, kind: u32, is_bool: bool, edit dst: Slice[u8]) -> 
 	let pos=ses_wait_write(edit dst:, pos: 0, text: b"state expression must be boolean; has ")
 	let n=ses_wait_kind(kind:, lower: false, edit dst:, pos:)
 	return ses_wait_finish(cap: dst.len, n:, met: false)
+
+// Validate the scalar before indexing. A malformed table never yields a
+// loan, even for the largest representable backing length.
+fn ses_wait_invalid_loan(id, count: u32) -> bool:
+	return id==PLAN_CODE_BAD_ROW or id>=count

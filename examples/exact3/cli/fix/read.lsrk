@@ -1,0 +1,39 @@
+// Read at most one byte past the CLI limit. State holds request, count,
+// offered length, failure tag and input kind. The host lends a writer
+// for the reply at the requested start and length. It closes an opened
+// file exactly once and never closes stdin.
+@export_abi
+pub fn xcli_fix_read(path: Slice[u8], reply, count: u32, edit state: Slice[u32]) -> i64:
+	if state.len<5: return -1
+	let op=state[0]
+	let used=state[1]
+	if op>4 or reply>3 or used>16777217: return -2
+	if op!=3 and count!=0: return -2
+	if reply!=0 and count!=0: return -2
+	if op==0:
+		if reply!=0 or used!=0: return -2
+		state[0]=1
+		if path.len==1 and path[0]==45: state[0]=2
+		state[4]=state[0]
+		return as_i64(state[0])
+	if op==4:
+		state[0]=5
+		return 0
+	if op==3 and count>state[2]: return -2
+	if op==3 and reply==3: return 3
+	var end=used+count
+	state[1]=end
+	if reply!=0 or end>16777216 or (op==3 and count==0):
+		state[2]=0
+		state[3]=reply
+		if end>16777216: state[3]=4
+		if op==3 and state[4]==1:
+			state[0]=4
+			return 4
+		state[0]=5
+		return 0
+	let remain=16777217-end
+	state[2]=remain
+	if remain>65536: state[2]=65536
+	state[0]=3
+	return 3

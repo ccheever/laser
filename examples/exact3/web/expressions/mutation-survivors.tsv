@@ -1,3 +1,4 @@
 file	line	class	was	became	reason
 number_rows.lsrk	22	3	0	1	The only path reading found has exactly one hit and that hit assigns found before the read.
 dataset_turn.lsrk	75	1	<	<=	A successful second patch contains the nonempty recovery script and cannot have length zero.
+dataset_format.lsrk	15	3	0	1	Only frac changes. num_float reads frac only for fixed precision mode 3. The dataset always requests JavaScript mode 5.

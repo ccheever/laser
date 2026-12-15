@@ -193,6 +193,9 @@ fn lx_test_review(id: u32) -> u64:
   if id==24:
     s[1]=lo
     s[3]=0
+  if id==25:
+    s[0]=hi
+    s[1]=100
   var op: u32=0
   if id==1 or id==3 or id==5 or id==15: op=2
   if id==6 or id==16 or id==23: op=1

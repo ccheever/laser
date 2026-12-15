@@ -1,0 +1,77 @@
+// Handler facts are bit sets: input 1, change 2, press 4, route reader
+// 8, other 16. Binding pairs hold PropId and literal (0/1).
+// Result bits: supplies, bound, reads, needs, unread, textarea, written,
+// turned textarea, managed text. The last uses the final page decision.
+@export_abi
+pub fn web_nodes_control_flags(kind: u32, tag: Slice[u8], bindings: Slice[u32], events: u32, changes, descendants, turns, resources, controlled: bool) -> u32:
+	if bindings.len%2!=0 or events>31 or not web_nodes_valid(tag) or kind>=38: return 4294967295
+	var flags: u32=0
+	for b in 0..<bindings.len/2:
+		let id=bindings[b*2]
+		if not web_nodes_known(id) or bindings[b*2+1]>1: return 4294967295
+		if id==WEB_NODES_P_VALUE: flags=flags|1
+		if (id==WEB_NODES_P_VALUE or id==WEB_NODES_P_CHECKED) and bindings[b*2+1]==0: flags=flags|2
+	let bound=(flags&2)!=0
+	let reads=(events&11)!=0
+	if reads: flags=flags|4
+	let select=web_nodes_eq(a: tag, b: b"select")
+	if select or (kind==8 and web_nodes_eq(a: tag, b: b"input")):
+		if (events&7)!=0 or bound or (select and (changes or descendants)):
+			flags=flags|8
+			if not reads: flags=flags|16
+	if kind==5:
+		if reads or (bound and turns): flags=flags|64
+		if controlled and (bound or events!=0): flags=flags|256
+		if web_nodes_eq(a: tag, b: b"textarea"):
+			flags=flags|32
+			if bound or reads or resources or changes: flags=flags|128
+	return flags
+
+// Published flags in order are turns, discrete, controlled, scoped IDs.
+// Per-site facts are control flags, included, repeated, alert or scoped ID.
+@export_abi
+pub fn web_nodes_page_flags(rows: Slice[u32], split, handlers, resources, timers, mutations, routes, stateful: bool) -> u32:
+	if rows.len%4!=0: return 4294967295
+	var result_bits: u32=0
+	if handlers or resources or timers or mutations or (routes and stateful): result_bits=1
+	for i in 0..<rows.len/4:
+		let at=i*4
+		if rows[at]>511 or rows[at+1]>1 or rows[at+2]>1 or rows[at+3]>1: return 4294967295
+		if rows[at+2]!=0 and rows[at+3]!=0: result_bits=result_bits|8
+		if not split and rows[at+1]==0: continue
+		if (rows[at]&136)!=0: result_bits=result_bits|6
+		if (rows[at]&64)!=0: result_bits=result_bits|4
+	return result_bits
+
+// A row has a property ID and state-read, dependency and bool-only flags.
+// Return offsets, live, presence, image, media, href and scoped-ID facts.
+// Bit 3 of each row indicates lowering to a constant JSON string.
+@export_abi
+pub fn web_nodes_live(rows: Slice[u32], joined, modal, repeated, scoped: bool) -> u32:
+	if rows.len%2!=0: return 4294967295
+	var flags: u32=0
+	for i in 0..<rows.len/2:
+		let id=rows[2*i]
+		let reads=rows[2*i+1]
+		if reads>15 or not web_nodes_known(id): return 4294967295
+		if id==WEB_NODES_P_SCROLLTOP or id==WEB_NODES_P_SCROLLLEFT: flags=flags|3
+		if (id==WEB_NODES_P_EDITABLE or id==WEB_NODES_P_RETAINFOCUS) and (reads&1)!=0: flags=flags|2
+		if id==WEB_NODES_P_DATASET and (reads&2)!=0: flags=flags|2
+		if web_nodes_presence(id) and ((reads&4)==0 or (id==WEB_NODES_P_INERT and joined)): flags=flags|4
+		if id==WEB_NODES_P_NAVIGATIONPRESENTATION and modal: flags=flags|4
+		if (reads&8)==0:
+			if id==WEB_NODES_P_IMAGESOURCE or id==WEB_NODES_P_POSTER: flags=flags|8
+			if id==WEB_NODES_P_SRC: flags=flags|16
+			if id==WEB_NODES_P_HREF: flags=flags|32
+		if repeated and (id==WEB_NODES_P_ALERTPART or (id==WEB_NODES_P_ID and scoped)): flags=flags|64
+	return flags
+
+// A change can arrive from a resource, the router or a slot written by an action.
+@export_abi
+pub fn web_nodes_changing(resource: bool, router: u32, loads, stores: Slice[u32]) -> bool:
+	if resource: return true
+	for i in 0..<loads.len:
+		if router!=0 and router-1==loads[i]: return true
+		for j in 0..<stores.len:
+			if stores[j]==loads[i]: return true
+	return false
