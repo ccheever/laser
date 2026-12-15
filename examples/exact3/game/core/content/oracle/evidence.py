@@ -43,6 +43,12 @@ bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
 assert {"*",*bake_entries}<=set(skips) and len(skips)>=12
 receipt["rung2"]["release_bake_requests"]=int(Path("bake-probe.count").read_text())
 receipt["rung2"]["additional_commands"].append("python3 oracle/adapter/bake_probe.py")
+checked=Path("wasm-core.log").is_file()
+assert checked == (receipt["rung2"]["release_bake_requests"]==3)
+receipt["rung2"]["release_core_typechecked"]=checked
+if checked:
+    receipt["rung2"]["additional_commands"].append(
+        "cargo check --offline --locked --target wasm32-unknown-unknown --release -p exact-game-core --lib")
 
 totals={}
 for package in ['exact-game-core','exact-game-scene','scene-text']:

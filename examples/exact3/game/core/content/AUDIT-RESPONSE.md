@@ -1,7 +1,7 @@
 # Content audit response
 
 The independent review of f871cbfb9 confirmed the command-value port
-and found five gaps. The lane merged 2cd2451f3 for this pass. The
+and found five gaps. The lane merged 2cd2451f3 and 3b5476346. The
 group's coverage table uses wc -l counts. The coordinator owns rung 4.
 
 ## F1. Release Wasm bake validation
@@ -27,7 +27,13 @@ the production Wasm K request function. The native harness and
 `test_gc_content_asset_guard` test a successful description and a stale
 one that must return E0752. The K delivery tests exercise all three
 scope entry points. The release Rust probe isolates bake selection.
-The complete typed Rust presentation pipeline has only run natively.
+A separate release target check exposed an unconditional import of
+the development-only Description and Node types in authoring/projection.rs.
+The adapter now gates the projection module with the same configuration
+as command_value. With the Wasm standard library available, check.sh
+also runs cargo check for the complete adapted core library in that
+configuration. See `rung2.release_core_typechecked`. The complete
+typed Rust presentation pipeline has only run natively.
 The look_read.rs row is partial at rung 3.
 
 ## F2. Positional-record arity
@@ -64,10 +70,13 @@ engines. This check now runs at rung 2.
 ## F5. Evidence after integration
 
 The check took the pins from the environment, captured rustc --version
-in the game workspace and verified the merged 70-file join on native64
-and wasm32. Each target has 2,164 approved and 1,748 residual sites.
+in the game workspace and verified the merged 72-file join on native64
+and wasm32. Each target has 2,182 approved and 1,748 residual sites.
 The joined SHA-256 is
-`451274146a8a988160c91b339a41fb7753dbac8ea00844ba375aba791ad8f944`.
+`e5fffad6287d1c31242db6671d2e25a5fc5d089d69a2ed67d5128d35b8326387`.
+The current compiler pin is 9d7587d8. The update also removes the
+Python 3.10 requirement from the new fixture and disables Cargo's
+release LTO for the separate rustc benchmark link.
 The separate build with RUST_TREE unset reproduced the same K and Wasm
 bytes. No Content directory appears in STALE-BASE.tsv. The group has no
 private base copies. The shared provider files belong to their owners.

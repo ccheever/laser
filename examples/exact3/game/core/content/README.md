@@ -59,6 +59,9 @@ absent bakes and counts calls to describe. The adapter calls the actual
 Wasm K request through a module import. The check compares the Rust
 results and layout and verifies the request arguments. If the target
 library is absent, the check reports zero Rust release requests.
+With the target installed, Cargo also type checks the adapted core
+library in release mode for wasm32-unknown-unknown. The check records
+this separately from the runtime comparison in evidence.json.
 The K Wasm delivery checks always run. The Rust probe isolates the bake
 functions. It does not link a whole release game or the Rust presentation
 scopes on Wasm. This limits the look_read.rs row to partial.
@@ -210,7 +213,7 @@ whose generic implementation belongs to game data.
 ## Size accounting
 
 The six files in join total 1,901 lines of production K. The oracle
-harness is 2,611 lines across its top-level Rust, Python, shell, JavaScript
-and K test files. The adapter is another 1,263 lines including its overlay
+harness is 2,619 lines across its top-level Rust, Python, shell, JavaScript
+and K test files. The adapter is another 1,273 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.

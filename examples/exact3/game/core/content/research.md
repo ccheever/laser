@@ -476,3 +476,55 @@ followed by a zero byte and either the symlink target or the raw
 SHA-256 of regular file contents. The combined ledger and all nine
 local path and newline checks passed. The copied evidence.json
 matches the run's receipt byte for byte.
+
+## Independent review and Update 4
+
+[Observed] The independent review of f871cbfb9 identified a release
+Wasm difference, a stock Rust fallback that passed the gate, two
+untested boundaries and outdated join evidence. See AUDIT-RESPONSE.md
+for the exact reproductions. The first release probe had undefined
+symbols request and validate. Declaring the Wasm import module fixed
+the link. The pre-fix comparison then failed with `1752 !== 1`.
+The original Rust body substituted into the native adapter still
+returned the correct output but now failed the skip check with
+`AssertionError: ('gc_content_describe_request', b'')`.
+
+[Observed] The M8 and M9 changes applied together to a private K copy
+failed three tests in five. The single-field numeric record remained
+transparent and the two-field record incorrectly returned 3. The
+singleton and repeated-tick cases no longer admitted all due edits.
+The new targeted mutation checks reproduce these faults separately.
+The full text of every command extent error now comes from K and
+is compared with the unmodified Rust tool's output.
+
+[Observed] The new seed 19 samples contain two equivalent changes.
+See mutation-survivors.tsv and the copiable commands in the response.
+The previous rate of one equivalent survivor in 44 samples describes
+seed 1. Adding the command diagnostic writer changed the set of
+eligible mutations. Two new survivors involved different connectors
+in the projected description length guard. The last test supplies
+each malformed table alone, verifies no writes and checks the exact
+empty-table header. The five connector changes have explicit tests.
+
+[Observed] The lane environment advanced to compiler 9d7587d8 before
+the first full build of this pass. Its 70-source input at 0348adac4
+had 2,164 approved sites and 1,748 residual. The merge of 3b5476346
+added two provider files, so comparing the original build against
+the new source failed the expected join-hash check. I repeated the
+whole gate with a new archive, target and compiler cache. Both targets
+now have 2,182 approved sites and 1,748 residual. The six Content
+files account for 579 residual runtime checks. Compared with the
+previous receipt the 14 new checks are in gc_content_extent_text.
+Nine check arithmetic, three check indices and two check sub-slices.
+The function bounds depth by the trace length before computing the
+trace offsets, validates the parent and member indices before reading
+the name, and appends the inner error only after the prefix fits.
+The runtime checks stay enabled.
+
+[Observed] The first full adapter type check for wasm32-unknown-unknown
+failed with `error[E0432]: unresolved imports super::Description,
+super::Node` from authoring/projection.rs. The entire module is for
+description export. Gating it like command_value fixed the error.
+The repeat passed with the uninstrumented bindings. The gate includes
+this Cargo check when the target standard library is present. The
+check establishes type correctness, with no executable game linkage.

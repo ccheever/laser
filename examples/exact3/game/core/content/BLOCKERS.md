@@ -20,7 +20,7 @@
   `wasm-ld-18: error: ...: undefined symbol: __multi3`. I wanted a checked
   multiply. The known bounds allow `*%` and `+%` here. Resolved.
 
-## Partial files on 2f0700f0
+## Partial files
 
 These are inclusive source ranges that still need the host or a provider
 to finish the item, divided by the Rust newline counts. A mixed range
@@ -73,8 +73,9 @@ The game still supplies A::bake, its typed Data decoder and retained
 values, and the host records the dependency and raises the scope error.
 The native tests use the adapted presentation scopes. The release
 Wasm tests exercise the K scopes and the Rust bake functions separately.
-Exercising the complete typed release game through those scopes requires
-a release-compatible whole-core adapter outside Content. Keep this row
+The complete adapted core library passes the release Wasm type check.
+Running the typed game through all three scopes still requires a Wasm
+link between core and the generated K module with shared slice storage. Keep this row
 partial until that integration is demonstrated.
 
 ### src/look_rows.rs — heterogeneous typed storage
