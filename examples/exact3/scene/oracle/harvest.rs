@@ -34,6 +34,7 @@ fn parse_reorder_drop_payload(raw:&str)->Option<ReorderDropPayload> {
 }
 
 fn main() {
+    exgl::harvest();
     let mut seed=0x5ced;
     File::create("payload.bin").unwrap();
     payload_fixtures();
@@ -92,3 +93,4 @@ fn main() {
     }
 }
 mod producer;
+mod exgl;
