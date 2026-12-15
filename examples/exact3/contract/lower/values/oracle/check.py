@@ -279,14 +279,14 @@ if __name__=='__main__':
             refused=run('fault'+str(i),laser,'test','fault.lsrk',refuse=True)
             assert 'FAIL test_cl_values_' in refused,refused[:500]
         info=integrate(tree,work,run)
-        parser_counts=generate_cases(tree,work,run)
+        parser_counts,wide_bytes=generate_cases(tree,work,run)
         fault_counts=sweep.result()
     assert sha(compiler.read_bytes())==compiler_hash, 'compiler changed during check'
     evidence=dict(base=base,bindings_sha256=sha((here/'bindings.txt').read_bytes()),rung3=dict(commands=commands[3],suites=info),pins=dict(exact3=env['EXACT3_PIN'],laser=env['K_PIN']),
         compiler_sha256=compiler_hash,rust=subprocess.check_output(['rustc','--version'],text=True).strip(),
         host=platform.platform(),source_sha256=sha(code.encode()),vectors_sha256=sha(raw.encode()),
         rung1=dict(commands=commands[1],approved=approved,residual=total-approved),
-        rung2=dict(commands=commands[2],reachable_functions=len(owned),kmutate=fault_counts,generated_parsers=parser_counts,binding_witnesses=len((here/'bindings.txt').read_text().splitlines()),vectors={k:len(v) for k,v in groups.items()},generated_targets=generated,tests=n,wasm_tests=n,mutations_refused=len(seeds)))
+        rung2=dict(commands=commands[2],reachable_functions=len(owned),kmutate=fault_counts,generated_parsers=parser_counts,wide_stream_literal_bytes=wide_bytes,binding_witnesses=len((here/'bindings.txt').read_text().splitlines()),vectors={k:len(v) for k,v in groups.items()},generated_targets=generated,tests=n,wasm_tests=n,mutations_refused=len(seeds)))
     output=work/'evidence.json'
     output.write_text(json.dumps(evidence,indent=2)+'\n')
     # The parent stages a fresh directory, removing its old evidence first.
