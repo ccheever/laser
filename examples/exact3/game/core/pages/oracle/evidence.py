@@ -1,3 +1,4 @@
+import csv
 import json
 import os
 from pathlib import Path
@@ -18,7 +19,7 @@ def lean(target):
     return dict(approved=approved, residual=x["lean_total_sites"]-approved)
 
 a,b = re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed',Path("tests.log").read_text()).groups()
-assert int(a)==int(b)>0
+assert int(a)==int(b)==25
 receipt = dict(host=platform.platform(), compiler=pin("compiler","dc92ac9bdf9c69cb80b57c2959c232341494323a"),
                exact3=pin("exact3","fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
                binary=hashlib.sha256(Path(os.environ["LASER"]).read_bytes()).hexdigest(),
@@ -38,19 +39,41 @@ def results(name):
 
 core=Path("exact-game-core.log").read_text()
 names=re.findall(r"^test (paged\w*::\S+).* \.\.\. ok$",Path("cases.log").read_text(),re.M)
-assert len(names)==54 and all(("test "+name+" ") in core for name in names)
+linked=re.findall(r"^test (paged\w*::\S+).* \.\.\. ok$",core,re.M)
+assert len(names)==54 and set(names)<=set(linked)
 reg=re.findall(r"^test paged::registration_tests::(\w+) \.\.\. ok$",core,re.M)
 assert len(reg)==2
-receipt['rung2'].update(map_traces=8,wasm=Path('wasm.log').read_text().strip(),
+trace=Path('order.bin').read_bytes()
+assert trace.count(255)==101 and len(trace)==101+2*685
+assert len(set(receipt['rung2']['mutations']))==26
+assert all(m.startswith('refused ') for m in receipt['rung2']['mutations'])
+receipt['rung2'].update(comparisons=(len(trace)-101)//2,map_traces=8,wasm=Path('wasm.log').read_text().strip(),
                          oracle_cases=results('cases'),inputs=Path('inputs.txt').read_text().splitlines())
-receipt['rung2']['commands']+=['./index','./maps','./cases --test-threads=2','node oracle/wasm.mjs']
+receipt['rung2']['commands']+=['./index','./order','./maps','./cases --test-threads=2','node oracle/wasm.mjs']
 fixture=Path('fixture.log').read_text()
 assert '9/9 passed' in fixture and fixture.count('refused')==2
 assert Path('store.txt').read_bytes()==(group/'oracle/store.txt').read_bytes()
 receipt['rung2'].update(store_projection=dict(tests=9,mutations=['length','decimal'],lean=lean('fixture')))
 receipt['rung2']['commands']+=['./store','python3 oracle/store.py','laser test fixture_store.lsrk','laser verify fixture_store.lsrk --lean --json']
+receipt['rung2']['commands'].append('./numeric')
+receipt['rung2']['native_numeric']=Path('numeric.log').read_text().strip()
+assert receipt['rung2']['native_numeric']=='34815 numeric operations and signed boundary round trip matched'
+assert receipt['rung2']['wasm']=='672 wasm32 edits matched'
 packages=['exact-game-core','exact-game-physics-kinematic']
 receipt['rung3']=dict(commands=['python3 oracle/adapter/overlay.py WORK']+['cargo test --offline --locked -p '+p for p in packages],
                       packages={p:results(p) for p in packages},paged_tests=names+['paged::registration_tests::'+n for n in reg],
                       scope="Index and stream through K. Map policy and registration through K. Generic Data, PagedVec and external callbacks remain Rust.")
+with (group / 'coverage.csv').open() as stream:
+    ledger=list(csv.DictReader(stream))
+assert len(ledger)==len({r['rust_path'] for r in ledger})==13
+assert sum(int(r['rust_lines']) for r in ledger)==3101
+for row in ledger:
+    for source in row['k_paths'].split():
+        assert (group/source).is_file()
+receipt['coverage']={}
+for rung in [0,1,2,3]:
+    rows=[row for row in ledger if int(row['rung'])==rung]
+    receipt['coverage'][str(rung)]={'files':len(rows),'lines':sum(int(row['rust_lines']) for row in rows)}
+receipt['rung3']['adapter_sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+                                 for p in sorted((group/'oracle/adapter').iterdir()) if p.is_file()}
 (group/"evidence.json").write_text(json.dumps(receipt,indent=2)+"\n")

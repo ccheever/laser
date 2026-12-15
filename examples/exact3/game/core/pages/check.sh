@@ -42,6 +42,7 @@ python3 "$g/oracle/registration.py" "$RUST_TREE/game/core/tests/paged/registrati
 cd "$RUST_TREE/game"
 python3 "$g/oracle/cases.py" "$w"
 cmp "$w/inputs.txt" "$g/oracle/inputs.txt"
+rustc --edition 2021 "${libs[@]}" --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "$g/oracle/order.rs" -o "$w/order"
 cp "$g/oracle/index.rs" "$g/oracle/maps.rs" "$w"
 CARGO_PKG_NAME=exact-game-core rustc --test --edition 2021 -C opt-level=1 -C debug-assertions=yes -C overflow-checks=yes \
     "${libs[@]}" --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "$w/cases.rs" -o "$w/cases"
@@ -53,6 +54,8 @@ CARGO_PKG_NAME=exact-game-core rustc --edition 2021 "${libs[@]}" \
     --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "$w/registration.rs" -o "$w/record"
 cd "$w"
 ./record > registration.txt
+./order > order.bin
+cmp order.bin "$g/oracle/order.bin"
 ./index > index.bin
 ./maps > maps.bin
 cmp maps.bin "$g/oracle/maps.bin"
@@ -60,9 +63,10 @@ node "$g/oracle/wasm.mjs" | tee wasm.log
 cmp registration.txt "$g/oracle/registration.txt"
 cmp index.bin "$g/oracle/index.bin"
 python3 "$g/oracle/generate.py" > vectors.lsrk
-cat pages.lsrk "$g/oracle/replay.lsrk" "$g/oracle/map_replay.lsrk" "$g/oracle/edges.lsrk" vectors.lsrk > tests.lsrk
+cat pages.lsrk "$g/oracle/replay.lsrk" "$g/oracle/map_replay.lsrk" "$g/oracle/edges.lsrk" "$g/oracle/order.lsrk" vectors.lsrk > tests.lsrk
 "$LASER" test tests.lsrk | tee tests.log
 python3 "$g/oracle/mutate.py" "$g" | tee mutations.log
+( source "$g/oracle/numeric.sh" )
 ( source "$g/oracle/store.sh" )
 ( source "$g/oracle/adapter/check.sh" )
 python3 "$g/oracle/evidence.py" "$g"

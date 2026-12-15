@@ -27,7 +27,10 @@ fn gc_pages_advance(p: Slice[u64], edit path: Slice[u32], depth: u32) -> bool:
 	path[0]=d
 	return d>0
 
-// Modes: point, edit, first, inclusive range, strictly after.
+// Modes: point, edit, first, inclusive range, strictly after, pop.
+// An edit or point query charges one leaf. A range charges each node.
+// A comparison with slot 1 asks for target against stored (the tail
+// shortcut). Answers are normalized to stored against target.
 // The last-child shortcut and binary decisions run here. In the
 // generic ABI the game answers only the requested key comparison.
 @export_abi
@@ -51,14 +54,14 @@ pub fn gc_pages_seek(p: Slice[u64], h: u64, edit path: Slice[u32], mode, answer:
 		var pos: u32=0
 		var found=false
 		if path[35]==0:
-			visits=visits+1
+			if leaf or (mode>=2 and mode<=4): visits=visits+1
 			path[36]=0
 			path[37]=n
-			if mode!=2 and n>0:
+			if mode!=2 and mode!=5 and n>0:
 				path[35]=2
 				if not leaf or mode==1: path[35]=1
 		if path[35]==1:
-			if cmp==0: return GcPagesRead(key: p[node+4+2*n], slot: 0, kind: 2, visits:)
+			if cmp==0: return GcPagesRead(key: p[node+4+2*n], slot: 1, kind: 2, visits:)
 			if cmp==1 or (not leaf and cmp==2):
 				pos=n
 				path[35]=0
@@ -66,28 +69,31 @@ pub fn gc_pages_seek(p: Slice[u64], h: u64, edit path: Slice[u32], mode, answer:
 				path[35]=2
 			cmp=0
 		if path[35]==2:
-			let lo=path[36]
-			let hi=path[37]
-			let mid=lo+(hi-lo)/2
+			// Preserve the pinned slice search's comparison schedule.
+			// Equal midpoints still narrow the interval, including
+			// the final probe of the chosen base.
+			let base=path[36]
+			let size=path[37]
 			if cmp!=0:
-				if cmp==2:
-					pos=mid
-					found=true
+				if size==1:
+					pos=base
+					if cmp==1: pos=pos+1
+					found=cmp==2
 					path[35]=0
-				else if cmp==1: path[36]=mid+1
-				else: path[37]=mid
+				else:
+					let half=size/2
+					if cmp!=3: path[36]=base+half
+					path[37]=size-half
 				cmp=0
 			if path[35]==2:
-				if path[36]<path[37]:
-					let next=path[36]+(path[37]-path[36])/2
-					return GcPagesRead(key: p[node+6+2*next], slot: 0, kind: 2, visits:)
-				pos=path[36]
+				let next=path[36]+path[37]/2
+				return GcPagesRead(key: p[node+6+2*next], slot: 0, kind: 2, visits:)
 		path[35]=0
 		if leaf:
 			if mode==4 and found: pos=pos+1
 			path[2*d]=pos
 			path[38]=0
-			if found or (mode==2 and n>0): path[38]=1
+			if found or ((mode==2 or mode==5) and n>0): path[38]=1
 			if mode>=2 and pos==n:
 				let _=gc_pages_advance(p:, edit path:, depth: d-1)
 			if pos==n or (mode<2 and not found): return GcPagesRead(key: 0, slot: 0, kind: 0, visits:)

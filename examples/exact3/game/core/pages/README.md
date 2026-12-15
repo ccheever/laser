@@ -91,12 +91,12 @@ The overlay sends the validation, edit policy, poison state, comparisons,
 candidate ordering and stream decisions through K. See
 [the substitutions](oracle/adapter/map.py). The map source is partial.
 
-The oracle has 779 source lines including K replays and measurement
-code. The adapter has 474 lines including the scratch overlay scripts.
+The oracle has 1,013 source lines including K replays and measurement
+code. The adapter has 471 lines including the scratch overlay scripts.
 The overlay retains 532 lines in its mixed Rust map module, including
 declarations, documentation and unchanged code. Generated bindings and
 all of this scaffolding are excluded from port counts. Production K has
-1,192 lines before the lead's prelude.
+1,198 lines before the lead's prelude.
 
 ## Reproduction
 
@@ -107,7 +107,10 @@ the integration build. The harness fingerprints the ten source files
 and save fixture, runs the nine public test modules against stock Rust,
 collects scalar vectors, rejects runtime mutations and compares the test
 inventory with the original suite in the linked build. Internal
-registration tests run inside game core. The two store-only projections
+registration tests run inside game core. A native comparison of the
+standalone numeric map with stock Rust exercises 34,815 operations
+and a signed-key round trip. A separate three-arm trace checks the
+direction and sequence of 685 calls to the comparator. The two store-only projections
 use a separate three-arm replay. Read [evidence](evidence.json) and
 [research](research.md) for what each run establishes.
 

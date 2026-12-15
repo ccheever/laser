@@ -80,6 +80,36 @@ private state, record calls or explicit Wasm build. The directory
 and layout graph examples informed reservation and release. Neither
 example's native arena is used in the portable pool.
 
+## Where the original tests missed a mismatch
+
+The unwind sweep measures how many calls its current comparator sees
+and injects panic at each position. Two implementations can pass with
+different call sequences. A new [Rust trace](oracle/order.rs) recorded
+both operands across 66 insertions and 35 removals on snapshots,
+including the lookup to move the tail. The first K replay failed with
+`FAIL test_gc_pages_order` and returned 31. Rust compares the query
+to the last separator in the tail shortcut. During binary search it
+compares stored keys to the query and continues through a fixed set
+of probes even after a midpoint match. K now selects the direction and
+every probe. The driver supplies the ordering for the requested
+operands. All 685 pairs matched and separate mutations to direction
+and search order failed the replay.
+
+The [native numeric check](oracle/numeric.rs) compares stock Rust
+with K's own row store over 34,815 insertions and removals. It checks
+retained roots, cached and fresh hashes, canonical bytes, changed keys,
+sorted probes, deletion through empty, release balance and signed
+boundary keys. This extends the shorter three-arm traces. Only the
+native executable ran this larger sequence.
+
+The callback, generic record and unwind probes in the lane blocker
+log rule out a direct translation of open Rust methods with this pin.
+The comparison continuation handles keys lent by the driver. Arbitrary
+game Data and mutation closures still need specialized implementations
+and a typed store. The local four-byte formatter and ordering logic
+are specific to this experiment. Shared hashing and text support come
+from the core prelude's unchanged game/data files.
+
 ## Paired cost
 
 [Final samples](bench.csv) include two consecutive runs per arm for
@@ -91,10 +121,13 @@ including a call per edit and lookup. K preallocates its zeroed pool
 and verifies release balance. Timing covers that work. The initial
 samples are preserved in [initial.csv](oracle/initial.csv).
 
-First-run medians were 17.73 ms Rust and 79.78 ms K. The paired K to
-Rust ratios ranged from 2.66 to 6.58 with median 4.30. Second-run
-medians were 15.59 and 82.14 ms. Median process peak RSS after both
-runs, from Linux VmHWM inside the executable, was 3,860 KiB Rust and
-4,724 KiB K. These include the runtime. Neither allocator-only costs
-nor integrated frame timings were isolated. The large spread precludes
-a fine-grained speed estimate. K lost in every pair.
+[Before correcting comparison order](oracle/before_order.csv), the
+first-run medians were 17.73 ms Rust and 79.78 ms K. Machine load
+varied, so differences between batches cannot isolate a code change.
+
+In the final batch first-run medians were 9.25 ms Rust and 41.47 ms K.
+The paired K to Rust ratios ranged from 3.89 to 5.37 with median 4.49.
+Second-run medians were 7.37 and 42.54 ms. Median process peak RSS
+after both runs, from Linux VmHWM inside the executable, was 3,860 KiB
+Rust and 4,732 KiB K. These include the runtime. Neither allocator-only
+costs nor integrated frame timings were isolated. K lost in every pair.
