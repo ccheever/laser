@@ -7,6 +7,6 @@ contract/analyze/src/properties.rs,126,src,complete,2,properties.lsrk,Property r
 contract/analyze/src/rereads.rs,668,src,partial,3,rereads.lsrk guards.lsrk candidate.lsrk,All 38 fixtures. Uncached derive expansion and reconstructed branches
 contract/analyze/src/sends.rs,615,src,partial,3,sends.lsrk guards.lsrk,Pairwise branch guard reconstruction; divergent updates need review
 contract/analyze/src/shortcuts.rs,450,src,complete,2,chords.lsrk windows.lsrk shortcuts.lsrk,"ASCII keys, modifiers, reservations, warnings and prop substitution"
-contract/analyze/src/suggestions.rs,232,src,untouched,0,,Interface only
-contract/analyze/src/suggestions/values.rs,674,src,untouched,0,,Interface only
+contract/analyze/src/suggestions.rs,232,src,complete,2,suggestions.lsrk actions.lsrk sets.lsrk,"Frame walks, refusal, drop, keep and widening decisions"
+contract/analyze/src/suggestions/values.rs,674,src,complete,2,values.lsrk eval.lsrk facts.lsrk format.lsrk,"Two-phase slot and parameter joins, derive order, explicit evaluation stack"
 contract/analyze/src/vnext.rs,407,src,complete,3,vnext.lsrk url.lsrk,Declaration and command capabilities with K origin normalizer

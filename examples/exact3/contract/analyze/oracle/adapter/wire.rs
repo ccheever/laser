@@ -42,7 +42,10 @@ impl Doc {
             Expr::Ternary(..)=>self.open(T_TERNARY,"",at),
             Expr::List(..)=>self.open(T_LIST,"",at),
             Expr::Template(..)=>self.open(T_TEMPLATE,"",at),
-            Expr::Typed(..)=>self.open(T_TYPED,"",at),
+            Expr::Typed(_,ty,_)=>self.open(T_TYPED,&ty.to_string(),at),
+            Expr::Match{..}=>self.open(T_EXPR,"match",at),
+            Expr::None(_)=>self.open(T_EXPR,"None",at),
+            Expr::Some(..)=>self.open(T_EXPR,"Some",at),
             Expr::Binary(op,..)=>self.open(match op{
                 BinOp::And=>T_AND,BinOp::Or=>T_OR,BinOp::Eq=>T_EQ,BinOp::Add=>T_ADD,BinOp::Sub=>T_SUB,
                 BinOp::Mul=>T_MUL,BinOp::Div=>T_DIV,BinOp::Rem=>T_MOD,_=>T_BINARY},"",at),
@@ -207,6 +210,7 @@ impl Doc {
             for (n,e,_) in &q.options{self.field(T_OPTION,n,e)}
             self.close()
         }
+        for tool in &c.tools{self.leaf(T_TARGET,&tool.action.0,c.span)}
         for a in &c.actions{
             self.open(T_ACTION,&a.name,a.span);self.params(&a.params);
             self.stmts(&a.body);self.close()
@@ -234,6 +238,7 @@ impl Doc {
             }}d.close()
         }
         for m in &f.modules{d.open(T_MODULE,&m.name,m.span);
+            if let Some(n)=&m.handler{d.leaf(T_TARGET,n,m.span)}
             if m.kind==ModuleKind::Send{d.leaf(T_SEND,"",m.span)}d.close()}
         for c in f.collections(){d.leaf(T_COLLECTION,&c.name,c.span)}
         for source in &f.sources{
@@ -251,6 +256,9 @@ impl Doc {
     pub fn expanded(f:&File,e:&Expanded)->Self {
         let mut d=Self::start(f);
         d.component(T_ROOT,&e.root);
+        for (i,s) in e.root.states.iter().enumerate(){
+            if matches!(e.owners.get(i),None|Some(Owner::Arm{..})){d.leaf(T_SLOT,&s.name,e.root.span)}
+        }
         if !e.unexpanded.is_empty(){
             let (called,_)=contract_syntax::inline::calls::expand_file(f);
             for c in called.components.iter().skip(1){d.component(T_RETAINED,c)}

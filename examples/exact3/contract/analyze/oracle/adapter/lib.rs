@@ -82,3 +82,5 @@ pub fn check_shortcut_keys(f:&File,m:&wire::Bound)->Vec<AnalyzeError>{errors(16,
 pub mod footprint;
 pub use footprint::*;
 mod tables;
+mod suggestions;
+pub use suggestions::*;

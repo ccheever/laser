@@ -109,6 +109,7 @@ fn ca_action(x: Slice[u8], c,action: u32, suggest: bool, edit w: Slice[u32]) -> 
 	w[14]=0
 	w[15]=0
 	w[16]=x.len
+	if suggest: w[16]=w[23]
 	if action!=0: return ca_walk_action(x:, c:, action:, prefix: 0, suggest:, edit w:)
 	for k in 0..<2:
 		var i=ca_child(x:, i: c)

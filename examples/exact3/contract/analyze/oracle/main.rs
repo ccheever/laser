@@ -1,3 +1,4 @@
+mod suggestions;
 mod footprints;
 use ca::{ActionFootprint,ProgramFootprints,EffectFootprint};
 #[path="adapter/tables.rs"]mod tables;
@@ -28,6 +29,7 @@ fn emit(op:u32,d:&Doc,errors:Vec<ca::AnalyzeError>) {
 }
 fn main(){
     footprints::cases();
+    suggestions::cases();
     #[cfg(ca_bench)] if std::env::args().len()>1 {return bench::bench()}
     let app="component App:\n  view:\n    text \"ok\"\n";
     let mut state=7103u32;

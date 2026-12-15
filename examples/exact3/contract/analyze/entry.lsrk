@@ -16,6 +16,7 @@ pub fn ca_run(op: u32, x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u
 	if op==12: return ca_resource_clock_warnings(x:, edit w:, edit d:)
 	if op==13: return ca_chord_codes(x:, edit d:)
 	if op>=14 and op<=16: return ca_shortcuts(x:, op:, edit w:, edit d:)
+	if op==22: return ca_check_suggestions(x:, c:, edit w:, edit d:)
 	if op==17: return ca_compute_footprints(x:, c:, edit w:, edit d:)
 	if op==18: return ca_expr_read_slots(x:, c:, edit w:, edit d:)
 	if op==19: return ca_check_locality(x:, edit w:, edit d:)

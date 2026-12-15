@@ -36,6 +36,10 @@ original=p.read_text()
 records=original[original.index('/// Static effect footprint'):original.index('/// Compute static footprints')]
 records=records[:records.index('impl EffectFootprint')] + records[records.index('/// Static transitive'):]
 p.write_text((here/p.name).read_text()+'\n'+records)
+p=dest/'suggestions.rs'
+original=p.read_text()
+records=original[original.index('/// The code'):original.index('/// Check candidates')]
+p.write_text((here/p.name).read_text()+'\n'+records)
 p=dest/'lib.rs'
 orig=p.read_text()
 types=orig[orig.index('/// Another authored'):orig.index('fn err<T>')]
