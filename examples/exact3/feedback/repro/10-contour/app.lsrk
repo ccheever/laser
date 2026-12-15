@@ -1,0 +1,4 @@
+from "types.lsrk" import gp_Contour
+pub fn test_closed() -> bool:
+	let c=gp_Contour(start: 0, end: 1, closed: true)
+	return c.closed

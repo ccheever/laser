@@ -1,0 +1,132 @@
+from "types.lsrk" import G3Progress
+
+fn g3_joint_pose(v: Slice[f32]) -> GMPose:
+	let t=GMV3(x: v[0], y: v[1], z: v[2])
+	let q=GMQuat(x: v[3], y: v[4], z: v[5], w: v[6])
+	let s=GMV3(x: v[7], y: v[8], z: v[9])
+	return GMPose(t:, q:, s:)
+
+fn g3_joint_store(p: GMPose, edit dst: Slice[f32]) -> u32:
+	dst[0]=p.t.x
+	dst[1]=p.t.y
+	dst[2]=p.t.z
+	dst[3]=p.q.x
+	dst[4]=p.q.y
+	dst[5]=p.q.z
+	dst[6]=p.q.w
+	dst[7]=p.s.x
+	dst[8]=p.s.y
+	dst[9]=p.s.z
+	return 10
+
+// A drawn pair already contains admitted endpoints. A lone change
+// rolls the current pose forward only on the first event of a tick.
+@export_abi
+pub fn g3_socket_pose(revision, last, tick: u64, reset, pair: bool, current, input: Slice[f32], edit dst: Slice[f32]) -> G3Progress:
+	if current.len<20 or dst.len<20 or input.len<10 or (pair and input.len<20): return G3Progress(status: 827, detail: 0, completed: revision, remaining: last)
+	let old=g3_joint_pose(current)
+	let next=g3_joint_pose(current.tail(10))
+	var a=old
+	var b=g3_joint_pose(input)
+	var changed=false
+	if pair:
+		a=b
+		b=g3_joint_pose(input.tail(10))
+		changed=not gm_pose_eq(a:, b: old) or not gm_pose_eq(a: b, b: next)
+	else:
+		b=gm_admitted(p: b)
+		if reset or revision==0 or tick<last: a=b
+		else if tick>last: a=next
+		changed=not gm_pose_eq(a: next, b:) or reset or revision==0
+	var action: u32=0
+	var serial=revision
+	if changed:
+		serial=serial+%1
+		action=1
+	if not gm_pose_eq(a:, b:): action=action|2
+	let _=g3_joint_store(p: a, edit dst:)
+	let _=g3_joint_store(p: b, edit dst: dst.tail_mut(10))
+	return G3Progress(status: 0, detail: action, completed: serial, remaining: tick)
+
+// These codes index the stable diagnostics at the typed boundary. The
+// first failure wins, including when several owners are unavailable.
+@export_abi
+pub fn g3_socket_evaluate(offset: Slice[f32], scope, host_scope: u64, same, chained, found, refused, child, blended, arrived, stand: bool) -> u32:
+	if offset.len<10: return 1
+	var m: FixedArray[f32,12]=fixed_new()
+	let _=ga_matrix(pose: offset, edit dst: m.as_mut_slice())
+	for i in 0..<12:
+		if not gm_finite(m[i]): return 1
+	if host_scope!=0 and host_scope!=scope: return 2
+	if same: return 3
+	if chained: return 4
+	if not found: return 5
+	if refused: return 6
+	if child and (blended or (not arrived and stand)): return 7
+	return 0
+
+// Cache the first exact name, or a stable missing name / motion error.
+// A not-yet-arrived model leaves the cache unresolved.
+@export_abi
+pub fn g3_socket_node(b: Slice[u8], spans: Slice[u32], name: Slice[u8], arrived: bool) -> G3Progress:
+	facets fuel
+	if b.len==0:
+		if arrived: return G3Progress(status: 9, detail: 0, completed: 0, remaining: 0)
+		return G3Progress(status: 0, detail: 0, completed: 0, remaining: 0)
+	if not g3_animation_bounds(b:, spans:): return G3Progress(status: 827, detail: 0, completed: 0, remaining: 0)
+	let names=spans[13]
+	for i in 0..<b.read_u32_le(12):
+		let p=spans[6]+i*56
+		let first=b.read_u32_le(p+8)
+		let size=b.read_u32_le(p+12)
+		if first>b.len-names or size>b.len-names-first: return G3Progress(status: 827, detail: 0, completed: 0, remaining: 0)
+		if size!=name.len: continue
+		var equal=true
+		for j in 0..<size:
+			if b[names+first+j]!=name[j]:
+				equal=false
+				break
+		if equal: return G3Progress(status: 0, detail: 1, completed: as_u64(i), remaining: 0)
+	return G3Progress(status: 8, detail: 1, completed: 0, remaining: 0)
+
+fn g3_joint_mirror(s: GMV3) -> bool:
+	let zero: f32=0.0
+	return ((s.x<zero)!=(s.y<zero))!=(s.z<zero)
+
+// The palette and host clocks are independent. Reuse a matrix only
+// when both revision/phase pairs match, including stationary hosts.
+@export_abi
+pub fn g3_socket_sample(tick, at, pose_revision, revision: u64, key, fraction: u32, still: bool, cached: Slice[u64]) -> G3Progress:
+	var phase=fraction
+	if at!=tick: phase=0x3f800000
+	var stamp=phase
+	if still: stamp=0
+	var action: u32=1
+	if cached.len>=4 and cached[0]==revision and cached[1]==as_u64(key) and cached[2]==pose_revision and cached[3]==as_u64(stamp): action=0
+	return G3Progress(status: 0, detail: action, completed: as_u64(phase), remaining: as_u64(stamp))
+
+@export_abi
+pub fn g3_socket_matrix(pair, node, offset: Slice[f32], phase: u32, edit dst: Slice[f32]) -> u32:
+	if pair.len<20 or node.len<12 or offset.len<10 or dst.len<12: return 827
+	let a=g3_joint_pose(pair)
+	let b=g3_joint_pose(pair.tail(10))
+	var p=gm_pose_lerp(a:, b:, phase: f32_from_bits(phase))
+	if g3_joint_mirror(a.s)!=g3_joint_mirror(b.s): p.s=b.s
+	var pose: FixedArray[f32,10]=fixed_new()
+	var world: FixedArray[f32,12]=fixed_new()
+	var local: FixedArray[f32,12]=fixed_new()
+	var tmp: FixedArray[f32,12]=fixed_new()
+	let _=g3_joint_store(p:, edit dst: pose.as_mut_slice())
+	let _=ga_matrix(pose: pose.as_slice(), edit dst: world.as_mut_slice())
+	let _=ga_matrix(pose: offset, edit dst: local.as_mut_slice())
+	let _=ga_times(a: world.as_slice(), b: node, edit dst: tmp.as_mut_slice())
+	return ga_times(a: tmp.as_slice(), b: local.as_slice(), edit dst:)
+
+@export_abi
+pub fn g3_socket_changed(old, next: Slice[f32], before, after: u32) -> bool:
+	if before!=after or old.len!=next.len: return true
+	if old.len==0: return false
+	if old.len!=12: return true
+	for i in 0..<12:
+		if old[i]!=next[i]: return true
+	return false

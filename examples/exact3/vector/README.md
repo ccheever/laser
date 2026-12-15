@@ -206,7 +206,7 @@ a path leaves the count of the accepted prefix available.
 
 ## Scaffolding and remaining work
 
-Under oracle/ the harness has 2,648 text lines and the adapter has
+Under oracle/ the harness has 2,724 text lines and the adapter has
 547 more, counted recursively with wc -l. Counts exclude compressed
 vectors. The adapter also uses the tape conversion
 and status constants from the harness. Generated bindings, scratch copies,

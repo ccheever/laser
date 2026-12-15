@@ -76,6 +76,8 @@ def main():
         shutil.copy(path,work)
     for path in list(Path('vendor/contract').glob('*.lsrk'))+[Path('../sanitize/sanitize.lsrk'),Path('../types.lsrk')]:
         shutil.copy(path,work)
+    from stage import stage as stage_number
+    stage['number']=stage_number(work)
     src=work/'viewport.lsrk'
     paths=Path('order').read_text().splitlines()
     assert sorted(paths)==sorted(p.name for p in Path('.').glob('*.lsrk'))
@@ -152,6 +154,8 @@ def main():
     if set(counts)!={'refused'}: report['failures'].append('surviving mutation or timeout')
     from refusals import sweep as tag_sweep
     stage['tag_changes_refused']=tag_sweep(work,body)
+    from recheck import replay as audit_replay
+    stage['audit']=audit_replay(work/'recheck',[])
     stage=report['rung3']=integrated(work)
     stage['control']=ignored(work)
     stage['repeated']=repeated(work)
