@@ -40,6 +40,28 @@ def install_model(fix,target):
     assert target.read_text().endswith(tests)
 
 
+def install_fix(oracle,src):
+    install_model(oracle.parent/'fix/oracle/adapter',src/'ops/fix/model.rs')
+    for part in ['file.rs','edit.rs']:
+        shutil.copy(oracle.parent/'fix/oracle/adapter'/part,src/'ops/fix')
+    controller=src/'ops/fix.rs'
+    original=controller.read_text()
+    prefix=original[:original.index('fn malformed(')]
+    prefix+=(oracle.parent/'fix/oracle/adapter/input.rs').read_text()+'\n'
+    suffix=original[original.index('pub fn run('):]
+    start=suffix.index('    let records: Vec<&Diagnostic>')
+    end=suffix.index('    Envelope {',start)
+    suffix=suffix[:start]+"""    let (records, asked, loan) = schedule(&records, &request.cwd);
+    let items = decide(asked, &loan, dry_run);
+"""+suffix[end:]
+    controller.write_text(prefix+(oracle.parent/'fix/oracle/adapter/schedule.rs').read_text()+'\n'+suffix)
+    replacement=src/'ops/fix/replace.rs'
+    original=replacement.read_text()
+    tests=original[original.index('#[cfg(test)]'):]
+    replacement.write_text((oracle.parent/'fix/oracle/adapter/replace.rs').read_text()+'\n'+tests)
+    assert replacement.read_text().endswith(tests)
+
+
 def install(oracle, work, dest):
     src = dest / 'cli/src'
     impl = (src/'spec.rs').read_text()
@@ -79,24 +101,7 @@ def install(oracle, work, dest):
     for name in ['version','help','explain']:
         (src/'ops'/f'{name}.rs').write_text(f'pub use crate::catalog::{name} as run;\n')
     (src/'ops/operations.rs').write_text('pub use crate::catalog::{operations as run, row};\n')
-    install_model(oracle.parent/'fix/oracle/adapter',src/'ops/fix/model.rs')
-    for part in ['file.rs','edit.rs']:
-        shutil.copy(oracle.parent/'fix/oracle/adapter'/part,src/'ops/fix')
-    controller=src/'ops/fix.rs'
-    original=controller.read_text()
-    prefix=original[:original.index('/// What a path names:')]
-    suffix=original[original.index('pub fn run('):]
-    start=suffix.index('    let records: Vec<&Diagnostic>')
-    end=suffix.index('    Envelope {',start)
-    suffix=suffix[:start]+"""    let (records, asked, loan) = schedule(&records, &request.cwd);
-    let items = decide(asked, &loan, dry_run);
-"""+suffix[end:]
-    controller.write_text(prefix+(oracle.parent/'fix/oracle/adapter/schedule.rs').read_text()+'\n'+suffix)
-    replacement=src/'ops/fix/replace.rs'
-    original=replacement.read_text()
-    tests=original[original.index('#[cfg(test)]'):]
-    replacement.write_text((oracle.parent/'fix/oracle/adapter/replace.rs').read_text()+'\n'+tests)
-    assert replacement.read_text().endswith(tests)
+    install_fix(oracle,src)
     builder(oracle,work)
     (dest/'cli/build.rs').write_text("""fn main() {
     let root=std::path::PathBuf::from(std::env::var_os("XCLI_BUILD").unwrap());

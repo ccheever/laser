@@ -431,4 +431,78 @@ schedule('[{}]',-2)
 schedule('[{"fixes":{}}]',-2)
 schedule('[{"fixes":[{"action":{"kind":"edit","files":[]}}]}]',-2)
 grouping(word32(1),6,-2)
+
+const inputLines=fs.readFileSync(new URL('record-cases.jsonl',import.meta.url),'utf8').trim().split('\n')
+for(const line of inputLines){
+    const [s,result]=JSON.parse(line)
+    function select(b,t){
+        const rc=k.laser_xcli_fix_records(loan(0,s),slice(1,b),slice(2,t),base+80)
+        assert.equal(rc,0)
+        calls++
+        return Number(memory.readBigInt64LE(base+80))
+    }
+    assert.equal(select(1024,7),-1)
+    if(result[0]>=16&&s.length)assert.equal(select(0,8),-1)
+    assert.equal(select(1024,8),0)
+    assert.deepEqual(memory.subarray(address(2),address(2)+32),Buffer.concat(result.map(word32)))
+}
+const messages=JSON.parse(fs.readFileSync(new URL('messages.json',import.meta.url)))
+function malformed(path,tag,arg,detail,cap,want){
+    verify(()=>k.laser_xcli_fix_malformed(loan(0,Buffer.from(path)),loan(1,Buffer.from(detail)),tag,arg,
+        slice(7,cap),base+80),want,cap)
+}
+for(const [path,tag,arg,detail,payload] of messages){
+    malformed(path,tag,arg,detail,0,-1)
+    malformed(path,tag,arg,detail,payload.length-1,-1)
+    malformed(path,tag,arg,detail,payload.length,Buffer.from(payload))
+}
+for(const tag of [0,5,15,36])malformed('-',tag,0,'',512,-2)
+const standard=Buffer.from(messages[0][4])
+const offset=8+standard.readUInt32LE(4)
+const last=textField('there is no file at this path')
+const mid=standard.subarray(offset,-last.length)
+const stdinMessage=Buffer.concat([word32(1),textField('cannot read stdin'),mid,textField('denied')])
+malformed('-',4,2,'denied',stdinMessage.length,stdinMessage)
+function read(path,reply,count,words=5){
+    const status=k.laser_xcli_fix_read(loan(0,Buffer.from(path)),reply,count,slice(1,words),base+80)
+    calls++
+    assert.equal(status,0)
+    return Number(memory.readBigInt64LE(base+80))
+}
+for(const path of ['','-','--','x','-input']){
+    for(const length of [0,1,65535,65536,65537,16777215,16777216,16777217,16777218]){
+        const word=i=>memory.readUInt32LE(address(1)+4*i)
+        memory.fill(0,address(1),address(1)+20)
+        assert.equal(read(path,0,0,4),-1)
+        assert.equal(read(path,1,0),-2)
+        assert.equal(read(path,0,1),-2)
+        const kind=path==='-'?2:1
+        assert.equal(read(path,0,0),kind)
+        assert.equal(word(4),kind)
+        let op=read(path,0,0)
+        assert.equal(op,3)
+        assert.equal(read(path,0,65537),-2)
+        assert.equal(read(path,3,1),-2)
+        assert.equal(read(path,4,0),-2)
+        assert.equal(read(path,3,0),3)
+        let total=0
+        while(op===3){
+            const offered=Math.min(65536,16777217-total)
+            assert.equal(word(2),offered)
+            const n=Math.min(offered,length-total)
+            op=read(path,0,n)
+            total+=n
+            assert.equal(word(1),total)
+            assert.ok(total<=16777217)
+            if(!n||total===16777217)assert.notEqual(op,3)
+        }
+        assert.equal(total,Math.min(16777217,length))
+        if(kind===1){assert.equal(op,4);op=read(path,2,0)}
+        assert.equal(op,0)
+        assert.equal(word(0),5)
+        assert.equal(word(2),0)
+        assert.equal(word(3),length>16777216?4:0)
+        assert.equal(read(path,0,0),-2)
+    }
+}
 console.log(calls)

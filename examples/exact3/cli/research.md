@@ -403,3 +403,13 @@ unchanged modules in fix/vendor/op. The local base_emit forwards the
 private name to the same snapshot's exported base_encode_scalar.
 The adapter still reads and validates records and serializes the typed
 forest. The combined file benchmarks establish no parity.
+
+## Input comparison and integration
+
+[observed] The combined comparison on 91ed8193 matched all 200 named
+outcomes and returned failure on the same three tests. See
+[evidence.json](evidence.json) for the Cargo comparison through the
+file controllers. The newer schedule and input reader have separate
+[handler evidence](fix/input-comparison.json). The latter agreed on
+84 examples and on a million generated selections. The diagnostic
+record decoder still crosses the Rust boundary. Keep shipping Rust.

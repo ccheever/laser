@@ -189,3 +189,32 @@ testing the private emitter at every capacity for a four-byte scalar,
 a missing or non-array fixes field, a missing applicability on an edit
 with no files and a missing group header. Both completed sample tables
 are in the oracle directory.
+
+## Input controller
+
+[observed] The [comparison](input-comparison.json) used 1,000,000
+seeded inputs. The selector matched Rust on 187,546 complete arrays
+or envelopes, 86,276 objects without an array of findings, 17,449
+other values and 708,729 syntax errors. Every JSON error code occurred.
+The comparison checked the decoded contents of selected ranges and the
+start, line and column of syntax errors. The generator covers repeated
+and escaped keys, truncation, malformed UTF-8, deep containers, control
+bytes, invalid numbers and trailing data.
+
+[observed] Eighty-four complete handler comparisons include the missing
+file, all 41 syntax and shape examples, 20 decisions with both array
+and envelope inputs, and exactly 16 MiB and one byte more. Result, text,
+findings, commands, artifacts and both files agreed. Ninety additional
+tests passed on all three K execution arms, including forty-one selectors,
+thirty-nine messages and ten request traces. The Wasm suite made 11,214
+calls. All [17 directed faults](input-faults.json) were rejected.
+The first replay used a reserved parameter name. It compiled after
+renaming that parameter to failure. Adding an invalid-number example
+required refreshing the refusal table before the new case could pass.
+
+[inferred] Computing the selector before decoding the records avoids
+materializing unrelated parts of the envelope. It still scans selected
+values twice and serializes the forest again before enumeration. A future
+typed reader must match the Value visitor, including last-key wins,
+field order and exact errors. Returning just the first offending token
+would lose information. Keep the source file partial.

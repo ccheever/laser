@@ -102,8 +102,29 @@ every member of that list. A reader-only edit receives its own reason.
 K supplies both the group numbers and skipped details. The host carries
 out the ordered file calls and translates indices back to native fields.
 
-The adapter still reads and decodes the initial input and encodes typed
+The adapter still decodes individual typed records and encodes
 Diagnostic trees for the operation interface. The JSON input boundary
 and the final conversion of a K result to serde_json::Value remain
 partial. Run ./fix/check.sh bench at the CLI root for file and order
 measurements in addition to the projections.
+
+## Reading records
+
+xcli_fix_read controls selection of stdin or a file, read sizes, retry,
+the 16 MiB limit and closing the file on either success or failure.
+The five u32 words are request, accepted byte count, next read size,
+failure and input kind. Start zeroed. Feed back reply 0 with the
+read count, 1 for missing, 2 for other I/O errors, 3 for interruption.
+After a successful full-size input one additional byte distinguishes
+EOF from refusal. K never requests a close on stdin.
+
+xcli_fix_records runs the base pull reader to completion, including
+trailing whitespace. It selects the last matching findings and receipt
+keys after unescaping them. An argv must be an array of strings. The
+eight result words are status, two source ranges, a point offset and
+its line and column. Discard all eight on −1 and grow the byte loan.
+xcli_fix_malformed supplies the location choice, exact text, expected
+input, remedy and actual value. The host still materializes the
+producer arguments and the selected values using serde_json. It
+validates Diagnostic and supplies serde's field error if that fails.
+No file is scheduled before the entire records input succeeds.

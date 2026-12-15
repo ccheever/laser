@@ -2,7 +2,7 @@
 
 The CLI port remains experimental and incomplete. The lead group owns
 the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator, fix projections and file replacement in K. Shipping Rust
+explanation, part of the table generator and the fix controllers in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -10,9 +10,9 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 48 | 16,257 | 25 source files and 23 Rust test files |
+| 0 | 47 | 16,033 | 25 source files and 22 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 15 | 2,459 | Eleven complete sources, partial schema.rs, fix.rs and fix/model.rs and the replacement tests |
+| 2 | 16 | 2,683 | Eleven complete sources, three partial sources and two replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -23,7 +23,7 @@ below are relative to examples/exact3/cli. The coverage.csv ledger
 counts no scaffolding or foreign source. The 44 table tests passed
 on both builds. Two directly check this group's output. Other tests
 in table.rs require the remaining handlers, so that file is still at
-rung 0. The six original macOS replacement tests have replay credit.
+rung 0. The two model and six macOS replacement tests have replay credit.
 
 ## Checks
 
@@ -32,7 +32,11 @@ comparisons for each component. The compiler changed during one run
 at 09:18 Pacific. That run was discarded. The unchanged decimal
 module initially failed Lean with the new compiler during installation.
 It passed with the matching checker, as recorded in the lane blockers.
-Evidence from 9d7587d8 is historical until renewed on 91ed8193.
+The first full 91ed8193 comparison finished at 10:18 Pacific. Its
+Cargo adapter included both file controllers and the complete model.
+That joined library approved 3,816 sites with 2,277 residual. The
+group snapshot at the start of that run still contained just the model
+for fix. Subsequent sections have separate comparison records.
 The first 91ed8193 K-only run passed all 744 tests on three arms
 and 4,063 Wasm calls. Native and Wasm each approved 3,687 sites
 with 2,251 residual on the joined build. The following counts for
@@ -82,6 +86,13 @@ individual groups include the previously recorded runs.
   Rerunning the typed adapter matched all 4,007 cases. Grouping took
   216% longer and the five envelope projections took 15% longer at
   the paired median. See fix/research.md for controls and memory.
+* The records selector matched 1,000,000 generated inputs, including
+  all 20 JSON error classes. On 84 stock and K-backed runs the result,
+  text, findings, next steps, artifacts and final bytes matched. All
+  90 replay cases passed on three builds. The fix Wasm suite made
+  11,214 calls. All 17 directed reader faults were rejected.
+  Diagnostic field validation and producer value conversion still use
+  Rust. See fix/input-comparison.json and fix/input-faults.json.
 * The schedule matched 20 runs and 40 paths. Its 50 distinct vectors
   passed on all three builds. All twelve directed faults and 32 automatic
   samples were rejected after expanding the boundary checks.
@@ -111,9 +122,9 @@ individual groups include the previously recorded runs.
 
 No Cargo package depends directly on exact-cli. The real downstream
 client was exact-session-verify's cli suite, which invokes the CLI binary.
-The last repaired overlay replaced twelve implementations wholly
-or in part. It includes the initial five fix projections and adds
-module and build linkage. All 24 test files and the downstream test were
+The latest completed Cargo comparison bypassed fourteen implementations
+wholly or in part, including all fix projections, file decisions and
+replacement. It predates the scheduler and input adapter. All 24 test files and the downstream test were
 byte-identical to the originals. All 200 named outcomes agreed.
 
 | Suite | Stock passed / failed / ignored | Adapter passed / failed / ignored | Cargo exit on both |
@@ -192,7 +203,7 @@ a 95% interval of +31.8% to +69.7%. No other request establishes parity.
 See oracle/process.json for raw data and research.md for memory costs.
 
 Admission, dev, feedback, release, launch and process have frozen
-interfaces. None of those six directories was present at the 09:53
+interfaces. None of those six directories was present at the 10:13
 Pacific fetch of 513a16a27. No shared-type request was pending.
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.
