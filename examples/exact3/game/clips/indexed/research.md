@@ -22,3 +22,7 @@ The workload is 4,000 linear samples of 64 nodes, summing the last rotation w bi
 |---|---:|---:|---:|
 | Rust | 40.72 | 37.04–42.95 | 1536–2304 |
 | K | 117.80 | 101.78–145.57 | 1536–1536 |
+
+## Recorded checks
+
+[Evidence](evidence.json) records 117 Rust comparisons in 2 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 2 WebAssembly groups. The suite rejected 15 source mutations. Lean approved 736 sites with 494 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The package has no local tests. Clips passed 99 tests and ignored four. No ignored result counts toward parity.

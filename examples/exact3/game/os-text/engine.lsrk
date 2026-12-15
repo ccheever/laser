@@ -111,8 +111,13 @@ pub fn got_banner(edit line: Slice[u32], edit source: Slice[u8], at: u32, text: 
 	let n=line[3]
 	for i in 0..<n:
 		let p=13+i*10
-		line[p]+=start
-		line[p+1]+=start
+		var lo=line[p]
+		var hi=line[p+1]
+		if lo>text.len: lo=text.len
+		if hi>text.len: hi=text.len
+		if hi<lo: hi=lo
+		line[p]=start+lo
+		line[p+1]=start+hi
 	var delta: f32=4.0
 	if got_metric(gap): delta=f32_from_bits(gap)
 	return f32_to_bits(f32_from_bits(y)+(f32_from_bits(line[2])+delta))
@@ -165,3 +170,10 @@ pub fn got_store(edit s: Slice[u64], edit pool: Slice[u8], face, gid, bits: u32,
 	s[1]=as_u64(n+1)
 	s[3]=as_u64(at+len)
 	return 0
+
+// Supplied names and bridge references remain host handles. K chooses the
+// operation and the validated size passed with the synchronous text loan.
+@export_abi
+pub fn got_shape_request(s: Slice[u64], bits: u32, edit size: Slice[u32]) -> u32:
+	size[0]=got_size(bits)
+	return as_u32(s[0])

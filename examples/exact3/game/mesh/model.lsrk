@@ -113,7 +113,16 @@ pub fn gmsh_append(edit s: Slice[u32], edit models: Slice[u32], edit geometry: S
 pub fn gmsh_register(edit s: Slice[u32], edit descriptor: Slice[u32]) -> bool:
 	descriptor[0]=48
 	descriptor[1]=s[0]
+	// Name, look types, shader, shader part and payload precede admission.
+	for j in 0..<6: descriptor[2+j]=j+1
+	descriptor[8]=7
+	descriptor[9]=0
+	descriptor[10]=0
+	descriptor[11]=0
 	if s[5]==0: return false
+	descriptor[8]=8
+	descriptor[9]=9+s[0]
+	descriptor[10]=11
 	s[2]=1
 	return true
 
@@ -130,8 +139,9 @@ pub fn gmsh_draw(s, models, p: Slice[u32], model, part: u32, depth: bool, edit b
 	if (s[1]&1)!=0:
 		batch[0]=gmsh_key(model:, part: 0)
 		batch[1]=gmsh_key(model: model+1, part: 0)
-	batch[2]=as_u64(p[at])
-	batch[3]=as_u64(p[at+1])
-	batch[4]=as_u64(models[4*model])
+	let draw=RcIndexRange(first: p[at], count: p[at+1], base_vertex: as_i32(models[4*model]))
+	batch[2]=as_u64(draw.first)
+	batch[3]=as_u64(draw.count)
+	batch[4]=as_u64(draw.base_vertex)
 	if depth: return 1
 	return 0

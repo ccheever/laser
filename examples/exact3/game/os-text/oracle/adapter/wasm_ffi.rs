@@ -12,7 +12,10 @@ use std::sync::Mutex;
 
 /// Initial and maximum caller-owned FFI scratch buffer capacity (bytes).
 /// Covers up to a full `254 × 254 × 4 + 20 = 258,084` byte RGBA8 emoji glyph packet.
-fn initial() -> usize {crate::k::got_packet(0,0,false).unwrap() as usize}
+fn initial() -> usize {
+    crate::k::got_scratch(false).unwrap() as usize
+}
+#[cfg(test)]
 const MAX_SCRATCH_CAP: usize = 262_144;
 
 #[cfg(target_arch = "wasm32")]
@@ -57,22 +60,29 @@ impl WebOsTextBridge {
     }
 
     fn call_into_scratch(&self, call: impl FnMut(&mut [u8]) -> u32) -> Option<Vec<u8>> {
-        match self.scratch.try_lock() {
-            Ok(mut buf) => read_packet(&mut buf, call),
-            Err(_) => read_packet(&mut vec![0; initial()], call),
+        let mut loan = self.scratch.try_lock();
+        let size = crate::k::got_scratch(loan.is_ok()).unwrap();
+        if size == 0 {
+            read_packet(loan.as_mut().unwrap(), call)
+        } else {
+            read_packet(&mut vec![0; size as usize], call)
         }
     }
 }
 
-
-fn read_packet(buf:&mut Vec<u8>,mut call:impl FnMut(&mut[u8])->u32)->Option<Vec<u8>>{
-    let mut retry=false;
-    loop{
-        let written=call(buf);
-        let n=crate::k::got_packet(buf.len() as u32,written,retry).unwrap() as usize;
-        if n==0{return None}
-        if n<=buf.len(){return Some(buf[..n].to_vec())}
-        buf.resize(n,0);retry=true;
+fn read_packet(buf: &mut Vec<u8>, mut call: impl FnMut(&mut [u8]) -> u32) -> Option<Vec<u8>> {
+    let mut state = [0; 2];
+    let mut written = 0;
+    loop {
+        match crate::k::got_packet(&mut state, buf.len() as u32, written).unwrap() {
+            0 => return None,
+            1 => {
+                buf.resize(state[0] as usize, 0);
+                written = call(buf);
+            }
+            2 => return Some(buf[..state[0] as usize].to_vec()),
+            _ => unreachable!(),
+        }
     }
 }
 #[cfg(target_arch = "wasm32")]

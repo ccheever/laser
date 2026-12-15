@@ -10,6 +10,15 @@ fn emit(name: &str, n: usize, v: &[u8]) {
     );
 }
 fn main() {
+    let source = include_str!(concat!(env!("GAME_SRC"), "/mesh/src/lib.rs"));
+    let wgsl = source
+        .split_once("const WGSL: &str = r#\"")
+        .unwrap()
+        .1
+        .split_once("\"#;")
+        .unwrap()
+        .0;
+    emit("gmsh_shader", 1, wgsl.as_bytes());
     std::panic::set_hook(Box::new(|_| {}));
     let mut data = vec![];
     let mut n = 0;

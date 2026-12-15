@@ -7,6 +7,8 @@ vendor/math/turn.lsrk
 vendor/math/scalar.lsrk
 vendor/math/mix.lsrk
 vendor/math/vector.lsrk
+vendor/render-core/types.lsrk
+shader.lsrk
 model.lsrk
 owners.lsrk
 sync.lsrk
