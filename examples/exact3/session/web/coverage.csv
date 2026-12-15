@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 session/web/src/build.rs,61,build,complete,2,build.lsrk,K emits receipt bytes and ordered steps with input handles. Adapter projects host records.
 session/web/src/build_tests.rs,38,test,replayed,2,build.lsrk vendor/host/build.lsrk,Both input sets including the wrong file and all changed ranges. Rust owns the acceptance predicate.
-session/web/src/lib.rs,1368,src,untouched,0,,Interface only
-session/web/src/lookup_tests.rs,47,test,untouched,0,,Interface only
-session/web/src/undo.rs,138,src,untouched,0,,Interface only
-session/web/tests/cli.rs,666,test,untouched,0,,Interface only
-session/web/tests/conformance.rs,159,test,untouched,0,,Interface only
-session/web/tests/support/carrier.rs,1057,test,untouched,0,,Interface only
-session/web/tests/support/inspection.rs,444,test,untouched,0,,Interface only
-session/web/tests/support/replies.rs,312,test,untouched,0,,Interface only
-session/web/tests/support/tokens.rs,430,test,untouched,0,,Interface only
-session/web/tests/support/transactions.rs,1397,test,untouched,0,,Interface only
-session/web/tests/support/unrouted.rs,218,test,untouched,0,,Interface only
+session/web/src/lib.rs,1368,src,partial,2,lookup.lsrk carrier.lsrk session.lsrk,Launch and close control; lookup; journaling; offer ids; revisions; recovery and replay. Rust retains wire and typed object state.
+session/web/src/lookup_tests.rs,47,test,replayed,2,lookup.lsrk,Installed and checkout cases; full tests also run against the overlay.
+session/web/src/undo.rs,138,src,partial,2,undo.lsrk vendor/host/launch.lsrk,Splice and hash verification; undo and replacement control. Rust owns typed source overlays and design plan objects.
+session/web/tests/cli.rs,666,test,untouched,0,,Full browser input set not replayed. See research.md.
+session/web/tests/conformance.rs,159,test,untouched,0,,Full browser input set not replayed. See research.md.
+session/web/tests/support/carrier.rs,1057,test,untouched,0,,Full browser input set not replayed. See research.md.
+session/web/tests/support/inspection.rs,444,test,untouched,0,,Full browser input set not replayed. See research.md.
+session/web/tests/support/replies.rs,312,test,untouched,0,,Full browser input set not replayed. See research.md.
+session/web/tests/support/tokens.rs,430,test,untouched,0,,Full browser input set not replayed. See research.md.
+session/web/tests/support/transactions.rs,1397,test,untouched,0,,Full browser input set not replayed. See research.md.
+session/web/tests/support/unrouted.rs,218,test,untouched,0,,Full browser input set not replayed. See research.md.

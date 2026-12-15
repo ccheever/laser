@@ -32,3 +32,30 @@ writer and dependencies are vendored unchanged. The join selects only
 reachable declarations. The full host stage reader uses a retired
 base_json_number entry point. Unrelated host entry points stay out of
 this library. Base files come from snapshot 006.
+
+## Host and inverse checkpoints
+
+The oracle appends a probe to an unedited copy of the private Rust
+module. It sends the same fixture completions down Bun pipes for the
+reference and adapter. Results include every request and receipt, the
+sequence of offered IDs, erroneous acknowledgements, the build before
+and after adoption, replay cancellation and a retry of a refused reload.
+A regular browser remains necessary for DOM, navigation, event,
+concurrency and lease observations. The pipe fixture does no networking.
+It uses synthetic listener numbers in an isolated registry.
+
+A second path renders the reference vectors into K tests. It compares
+receipt bytes, ordered step projections, range outputs, manifest pin and
+lookup decisions, capture results, offer counters, splice bytes and
+parked revisions. The complete JSON traces are compared only at the
+native boundary. Coverage counts a browser test file only when every
+case runs against K. None of the eight files under tests meets that rule.
+
+An accepted inverse needs an authored graph, a selected design, overlays
+and a compiled plan. The vendored session/host splice and digest own
+the preimage checks. Session sources and editing and static web design
+are open groups in their respective plans. The controller requests these
+operations and retains handle indices or asks the driver to retain the
+typed result. The driver still constructs and stores these objects in
+Rust. It also projects diagnostics and the serde Record and Answer
+representations. These are limits on the two partial production rows.

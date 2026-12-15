@@ -2,7 +2,7 @@ import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from deps import join
 from mutations import mutations
-from replay import literal,build_cases
+from replay import literal,build_cases,lookup_cases,carrier_cases,undo_cases,transition_cases,session_cases
 
 root = Path.cwd()
 env = os.environ
@@ -58,25 +58,43 @@ def rust():
         report[phase].update(workload='100000 owned receipt results',string_capacity_bytes=json.loads(pairs[0]),rust_k_ns=list(map(json.loads,pairs[1:])))
         print(*pairs,sep='\n')
         return
+    shutil.copyfile('oracle/fuzz_extra.rs',work/'fuzz_extra.rs')
     shutil.copyfile('oracle/fuzz.rs',work/'fuzz.rs')
     run(*args,work/'fuzz.rs','-L',work,'-lstatic=sw','-o',work/'fuzz')
-    report[phase]['generated_receipts']=int(run(work/'fuzz').stdout)
+    report[phase]['generated_each_receipt_id_manifest']=int(run(work/'fuzz').stdout)
     shutil.copyfile('oracle/changes.rs',work/'changes.rs')
     shutil.copyfile('oracle/keys.rs',work/'keys.rs')
     run(*args,work/'keys.rs','-o',work/'reference')
-    return run(work/'reference').stdout
+    result=run(work/'reference').stdout
+    for lib in ('exact_session','exact_diag','exact_static_web','sha2'):
+        args.extend(['--extern',lib+'='+link[lib]])
+    src=tree/'session/web/src'
+    env['CARGO_MANIFEST_DIR']=str(src.parent)
+    env['RUSTUP_HOME']=env.get('RUSTUP_HOME',str(Path.home()/'.rustup'))
+    env['HOME']=str(work/'home')
+    Path(env['HOME']).mkdir(exist_ok=True)
+    env['SW_ORACLE']=str(root/'oracle')
+    for file in ('lookup.rs','stock.rs','pipe.rs','undo_cases.rs'):
+        shutil.copyfile('oracle/'+file,work/file)
+    shutil.copyfile(src/'undo.rs',work/'undo.rs')
+    (work/'stock_main.rs').write_text((src/'lib.rs').read_text()+'\n'+Path('oracle/stock.rs').read_text())
+    run(*args,work/'stock_main.rs','-o',work/'stock')
+    stock=run(work/'stock').stdout
+    from adapter.run import compare
+    report[phase]['adapter_rows']=compare(work,src,args,run,stock)
+    return result+stock
 
 
 def replay(vectors):
     rows=[json.loads(line) for line in vectors.splitlines()]
     lines=['pub fn test_sw_receipt() -> bool:', '\tfacets no_gc, fuel','\tvar dst: FixedArray[u8,96]=fixed_new()']
-    for v,res in (r for r in rows if len(r)==2):
+    for v,res in (r for r in rows if len(r)==2 and r[0]!="wire"):
         s=v if isinstance(v,str) else ''
         answer=next(iter(res.values()))
         n=len(answer) if 'Ok' in res else -len(answer)
         lines.append(f'\tif sw_receipt(value: {literal(s)}, edit dst: dst.as_mut_slice()) != {n}: return false')
         lines.append(f'\tif not dst.as_slice().eq_at(0,{literal(answer)}): return false')
-    return '\n'.join(lines+['\treturn true',''])+build_cases(rows)
+    return '\n'.join(lines+['\treturn true',''])+build_cases(rows)+lookup_cases(rows)+carrier_cases(rows)+undo_cases(rows)+transition_cases()+session_cases(rows)
 
 def test(src, tests, path):
     path.write_text(src+'\n'+tests)
@@ -101,9 +119,10 @@ def main():
     phase='rung2'
     vectors=rust()
     saved=Path('oracle/vectors.jsonl')
+    if sys.argv[1:]==['trace']: return
     if sys.argv[1:]==['harvest']: saved.write_text(vectors)
     assert saved.read_text()==vectors, 'reference vectors changed'
-    tests=replay(vectors)+Path('oracle/capacity.lsrk').read_text()
+    tests=replay(vectors)+Path('oracle/capacity.lsrk').read_text()+Path('oracle/invariants.lsrk').read_text()
     result=test(src,tests,work/'cases.lsrk')
     print(result.stdout[-1200:],result.stderr[-800:],flush=True)
     assert result.returncode==0
@@ -126,5 +145,5 @@ if __name__=='__main__':
     try:
         main()
     finally:
-        if sys.argv[1:]!=['k-only']:
+        if sys.argv[1:] not in (['k-only'],['trace']):
             Path('bench.json' if phase=='bench' else 'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

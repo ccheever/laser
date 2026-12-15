@@ -37,3 +37,151 @@ def build_cases(rows):
         checks.extend(f'steps[{i}]!={v}' for i,v in enumerate(words))
     return group('ranges',spans,['var span: FixedArray[u32,4]=fixed_new()'])+group(
         'steps',checks,['var keys: FixedArray[u8,128]=fixed_new()','var steps: FixedArray[u32,11]=fixed_new()','var dst: FixedArray[u8,16]=fixed_new()'])
+
+def lookup_cases(rows):
+    checks=[]
+    for row in rows:
+        if row[0]!='lookup': continue
+        _,doc,exists,result=row
+        error=result.get('Err','')
+        status=0
+        if doc is None: status=3
+        elif error.startswith('Read toolchain manifest'): status=2
+        elif 'no browser part pin' in error: status=1
+        if doc is not None:
+            checks.append(f'sw_manifest(s: {literal(doc)}, edit pin: pin.as_mut_slice())!={status}')
+        if status==0:
+            checks.append(f'not pin.as_slice().eq_at(0,{literal("a"*64)})')
+        op=[3,8,7,2][status]
+        checks.append(f'sw_lookup(last: 1, status: {status}, parent: true)!={op}')
+        if op in (2,3):
+            checks.append(f'sw_lookup(last: {op}, status: {int(not exists and op==3)}, parent: true)!={4 if "Ok" in result else 10}')
+    return group('lookup',checks,['var pin: FixedArray[u8,64]=fixed_new()'])
+
+def carrier_cases(rows):
+    checks=[]
+    for row in rows:
+        if row[0]=='capture':
+            _,secure,accepted,failed,record,answer,disposition=row
+            d=['Keep','SecureType','Omit'].index(disposition)
+            bad='Err' in answer['result']
+            cap=f'sw_capture(secure: {secure}, accepted: {accepted})'
+            if bad and 'invalid type capture' in answer['result']['Err']['message']:
+                checks.append(cap+'!=3')
+                cap='0'
+            checks.append(f'sw_journal(typing: true, failed: {flag(bad)}, disposition: {cap})!={d}')
+        if row[0]=='wire' and 'set_token' in row[1]:
+            i=row[1]['set_token']['offer']
+            checks.append(f'sw_next({i-1})!={i}')
+        if row[0]=='record' and isinstance(row[1],dict) and 'press' in row[1]:
+            miss=row[1]['press']=='missing'
+            stale=row[1]['press']=='stale'
+            code=['','session.no-selection','session.no-target','session.refused'].index(row[2]['result']['Err']['id'])
+            checks.append(f'sw_reply(stale: {flag(stale)}, refused: {flag(not stale)}, missing: {flag(miss)}, error: false, typing: false, capture: false)!={code}')
+    return group('journal',checks)
+
+def undo_cases(rows):
+    checks=[]
+    for row in rows:
+        if row[0]!='splice':continue
+        _,before,was,written,p,sha,res=row
+        expected=res.get('Ok')
+        n=len(expected.encode()) if expected is not None else -2
+        checks.append(f'sw_splice(before: {literal(before)}, was: {literal(was)}, written: {literal(written)}, sha: {literal(sha)}, start: {p}, edit dst: dst.as_mut_slice(), edit range: span.as_mut_slice()) != {n}')
+        if expected is not None:
+            checks.append(f'not dst.as_slice().eq_at(0,{literal(expected)}) or span[0]!={p} or span[1]!={p+len(was.encode())}')
+        else:
+            checks.append(f'sw_undo_reason(code: 9, file: b"app.contract", edit dst: dst.as_mut_slice())!={len(res["Err"])}')
+            checks.append(f'not dst.as_slice().eq_at(0,{literal(res["Err"])})')
+    return group('splices',checks,['var dst: FixedArray[u8,128]=fixed_new()','var span: FixedArray[u32,2]=fixed_new()'])
+
+def transition_cases():
+    checks=[]
+    def cases(name,labels,rows):
+        for *args,expected in rows:
+            text=', '.join(k+': '+(str(v) if type(v)==int else flag(v)) for k,v in zip(labels.split(),args))
+            checks.append(f'sw_{name}({text})!={expected}')
+    t,f=True,False
+    cases('inverse','last replay token ok',[
+        (0,f,f,t,1),(0,t,t,t,2),(0,t,f,f,3),(1,f,f,f,9),(1,f,t,t,2),(1,f,f,t,3),
+        (3,f,f,f,10),(3,f,f,t,4),(4,f,f,f,9),(4,f,f,t,5),(5,f,f,t,6),
+        (6,f,f,f,8),(6,f,f,t,7),(7,f,f,t,11)])
+    cases('design','last replay plain ok',[
+        (0,f,f,t,1),(1,t,f,t,2),(1,f,f,f,14),(2,f,f,f,15),(2,t,t,t,3),(2,f,t,t,4),
+        (3,t,t,f,15),(3,t,t,t,4),(4,f,f,f,13),(4,t,t,t,5),(5,t,t,f,13),(5,f,t,t,6),
+        (6,f,t,t,7),(6,f,f,t,12),(6,t,f,t,16),(11,t,t,t,17),(12,f,f,t,17),
+        *[(op,t,t,t,op+1) for op in range(7,11)],
+        *[(op,r,t,f,16 if r else 12) for op in range(7,11) for r in [f,t]]])
+    cases('replacement','last ok',[(0,t,1),(1,t,2),(2,t,3),(2,f,5),(3,t,4),(4,t,5)])
+    cases('close','drop_host closed expected last ok',[
+        (t,t,f,0,t,0),(t,f,t,0,t,1),(f,f,f,0,t,6),(f,f,t,0,t,3),(t,f,t,1,f,2),(t,f,f,1,t,3),
+        (t,f,f,2,f,3),(f,t,t,3,f,7),(t,t,t,3,f,4),(f,t,t,3,t,4),(t,t,t,4,f,0),(f,t,t,4,f,8),(f,t,t,4,t,5),(f,t,t,5,t,0)])
+    checks+=['sw_hold(true)','not sw_hold(false)']
+    return group('transitions',checks)
+
+def session_cases(rows):
+    checks=[]
+    def call(event,ident=0,a=0,b=0,want=1):
+        checks.append(f'sw_session(edit state: s.as_mut_slice(), event: {event}, id: {ident}, applied: {a}, presented: {b})!={want}')
+    checks.append('sw_session(edit state: s.as_mut_slice().take_mut(11),event: 0,id: 0,applied: 0,presented: 0)!=0')
+    call(0)
+    call(5,0,1,1)
+    call(6)
+    call(6,want=2)
+    for row in rows:
+        if row[0]=='checkpoint':
+            call(8)
+            call(8,want=0)
+            checks.append('s[7]!=1 or s[4]!=0 or s[5]!=0 or s[6]!=0')
+            call(9 if 'Ok' in row[2] else 10)
+            checks.append(f's[4]!={row[4]["applied"]} or s[5]!={row[4]["presented"]} or s[7]!=0')
+            checks.append('s[8]!=0 or s[9]!=0 or s[10]!=0')
+    call(10,want=0)
+    call(2,want=0)
+    call(3,want=0)
+    call(1)
+    call(2,2,want=0)
+    call(2,1,8,5)
+    call(2,1,want=0)
+    call(5,want=0)
+    call(4,2,want=0)
+    call(4,1)
+    checks.append('s[4]!=0 or s[5]!=0 or s[1]!=0 or s[2]!=0 or s[3]!=0')
+    call(1,want=2)
+    call(2,2,8,5,2)
+    call(3,2,want=2)
+    checks.append('s[4]!=8 or s[5]!=5 or s[1]!=0 or s[2]!=0 or s[3]!=0')
+    call(6)
+    call(7)
+    call(6)
+    call(12,want=0)
+    call(11)
+    call(1,want=0)
+    call(0)
+    checks.append('s[0]!=0 or s[4]!=0 or s[5]!=0 or s[6]!=0 or s[11]!=0')
+    checks.append('sw_holder()!=1')
+    for i,name in enumerate(['web','web','clock']):
+        checks.append(f'sw_about(field: {i},edit dst: dst.as_mut_slice())!={len(name)} or not dst.as_slice().eq_at(0,{literal(name)})')
+    checks.append('sw_about(field: 3,edit dst: dst.as_mut_slice()) != -2')
+    for last in range(14):
+        good=[1,2,3,5,5,6,7,8,9,10,11,12,0,14][last]
+        bad=[1,14,14,14,14,14,14,13,14,14,13,14,14,14][last]
+        for ok,expected in [(True,good),(False,bad)]:
+            checks.append(f'sw_start(last: {last},ok: {flag(ok)},reclaimed: false,exists: true)!={expected}')
+        if last==3:
+            checks.append('sw_start(last: 3,ok: true,reclaimed: true,exists: true)!=4')
+            checks.append('sw_start(last: 3,ok: true,reclaimed: true,exists: false)!=5')
+        for ok,expected in [(True,[1,2,3,4,5,6,7,8,9,10,0,12,13,13][last]),
+                            (False,[1,13,13,13,13,12,12,11,11,11,0,12,13,13][last])]:
+            checks.append(f'sw_replay(last: {last},ok: {flag(ok)})!={expected}')
+    for tag in [1,2,3]:
+        checks.append(f'sw_decide(prepared: {tag},accept: true)!={tag}')
+        checks.append(f'sw_decide(prepared: {tag},accept: false)!=0')
+    for a in [False,True]:
+        for b in [False,True]:
+            checks.append(f'sw_style(imports: {flag(a)},equal: {flag(b)})!={1 if not a else (0 if b else 2)}')
+            checks.append(f'sw_publish_position(offered: {flag(a)},selection: {flag(b)})!={flag(not a and not b)}')
+            for c in [False,True]:
+                tag=1 if not a else (2 if b else (3 if c else 4))
+                checks.append(f'sw_token(imports: {flag(a)},checked: {flag(b)},reopen: {flag(c)})!={tag}')
+    return group('session',checks,['var s: FixedArray[u64,12]=fixed_new()','var dst: FixedArray[u8,8]=fixed_new()'])

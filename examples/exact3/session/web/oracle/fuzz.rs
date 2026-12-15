@@ -6,6 +6,7 @@ mod k {
 }
 use serde_json::Value;
 
+include!("fuzz_extra.rs");
 fn main() {
     let mut seed = 0x51a5_0f33u32;
     let mut buf = [b'0'; 65];
@@ -36,5 +37,6 @@ fn main() {
         );
         count += 1;
     }
+    exercise(count);
     println!("{count}");
 }
