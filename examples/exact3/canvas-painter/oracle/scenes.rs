@@ -440,5 +440,22 @@ fn main() {
         (ImageOp, &[7., 115.]),
         (DrawImage, &[7., 0., 0., 1., 1., 0.5, 0., 2., 1.]),
     ]);
+    cp_trace::init([7, 9]);
+    draw(&mut Context::new([7, 9]).unwrap(), &[
+        (GlobalAlpha, &[0.25]),
+        (Composite, &[1.]),
+        (FillColor, &[255., -0., 215., -0.]),
+        (FillRect, &[0., 0., 9., 9.]),
+    ]);
+    for alpha in [-0., 0.] {
+        draw(&mut fresh(), &[
+            (GlobalAlpha, &[alpha]),
+            (Composite, &[2.]),
+            (LinearGradient, &[1., 0., 0., 4., 0.]),
+            (ColorStop, &[1., 0., 255., 0., 0., 1.]),
+            (FillGradient, &[1.]),
+            (FillRect, &[0., 0., 4., 2.]),
+        ]);
+    }
 }
 use Op::Image as ImageOp;
