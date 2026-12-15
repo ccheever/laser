@@ -63,3 +63,41 @@ pub fn environment(name:&str,read:impl Fn(&str)->Option<String>,cache:&mut Cache
         }
     }
 }
+
+pub fn summary(v:&crate::Outcome)->String{
+    use crate::{Outcome,SurfaceOutcome};
+    let (tag,a,n,text)=match v{
+        Outcome::Storage(b)=>(0,0,b.len(),""),
+        Outcome::Surface(SurfaceOutcome::Captured(b))=>(1,0,b.len(),""),
+        Outcome::Surface(SurfaceOutcome::Restored)=>(2,0,0,""),
+        Outcome::Response(r)=>(3,r.status as u64,r.body.len(),""),
+        Outcome::Message(m)=>(4,m.coalesced as u64,m.binary.as_ref().filter(|_|m.coalesced==0).map_or(m.data.len(),Vec::len),""),
+        Outcome::Messages(ms)=>(5,ms.len() as u64,ms.iter().map(|m|m.data.len()).sum(),""),
+        Outcome::Closed{code,reason,..}=>(6,*code as u64,0,reason.as_str()),
+        Outcome::Failed{kind,message}=>(7,*kind as u64,0,message.as_str())
+    };
+    self::text(128+text.len(),|dst|seam_k::seam_request_summary(tag,a,n as u64,text.as_bytes(),dst))
+}
+pub fn surface(q:&Request,admitted:&str)->Result<(),String>{
+    use crate::SurfaceRequest;
+    let (name,restore)=match q.surface.as_deref(){
+        None=>("",false),
+        Some(SurfaceRequest::Restore{name,..})=>(name.as_str(),true),
+        Some(SurfaceRequest::Capture{name})=>(name.as_str(),false),
+        Some(SurfaceRequest::Canvas{..})=>("",false)
+    };
+    let mut b=vec![0;name.len()+14];
+    let status=seam_k::seam_request_surface(flags(q),q.method.as_bytes(),q.url.as_bytes(),name.as_bytes(),admitted.as_bytes(),q.grants.as_deref().unwrap_or(admitted).as_bytes(),q.grants.is_some(),restore,&mut b).unwrap();
+    match status{
+        1=>Err("request is not surface work".into()),
+        2=>Err("surface request combines multiple host-work kinds".into()),
+        _ if matches!(q.surface.as_deref(),Some(SurfaceRequest::Canvas{..}))=>{
+            let Some(SurfaceRequest::Canvas{path,..})=q.surface.as_deref() else{unreachable!()};
+            crate::canvas_capture::path_refusal(path).map_or(Ok(()),Err)
+        }
+        0=>Ok(()),
+        3=>Err("surface request scope exceeds the app grants".into()),
+        4=>Err(format!("outside the app's grants ({})",String::from_utf8(b).unwrap().trim_end_matches('\0'))),
+        _=>unreachable!()
+    }
+}

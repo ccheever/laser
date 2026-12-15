@@ -72,9 +72,23 @@
     "$LASER test $TMPDIR/mutant42.lsrk --json",
     "$LASER test $TMPDIR/mutant43.lsrk --json",
     "$LASER test $TMPDIR/mutant44.lsrk --json",
-    "$LASER test $TMPDIR/mutant45.lsrk --json"
+    "$LASER test $TMPDIR/mutant45.lsrk --json",
+    "$LASER test $TMPDIR/mutant46.lsrk --json",
+    "$LASER test $TMPDIR/mutant47.lsrk --json",
+    "$LASER test $TMPDIR/mutant48.lsrk --json",
+    "$LASER test $TMPDIR/mutant49.lsrk --json",
+    "$LASER test $TMPDIR/mutant50.lsrk --json",
+    "$LASER test $TMPDIR/mutant51.lsrk --json",
+    "$LASER test $TMPDIR/mutant52.lsrk --json",
+    "$LASER test $TMPDIR/mutant53.lsrk --json",
+    "$LASER test $TMPDIR/mutant54.lsrk --json",
+    "$LASER test $TMPDIR/mutant55.lsrk --json",
+    "$LASER test $TMPDIR/mutant56.lsrk --json",
+    "$LASER test $TMPDIR/mutant57.lsrk --json",
+    "$LASER test $TMPDIR/mutant58.lsrk --json",
+    "$LASER test $TMPDIR/mutant59.lsrk --json"
   ],
-  "k_sha256": "7d8c310c7c5e8e4c501e3068cc80c731eb20f8075965ce912c48ec92d90eb1ab",
+  "k_sha256": "629a7f19a07dabd66ed317bd10153e69c6f68c75526b27bb4898ce9768e260f5",
   "rung3": {
     "scope": "Selected bodies only",
     "replacements": [
@@ -137,7 +151,22 @@
       "canvas_capture//media_type_of",
       "canvas_capture/impl Encoding {/new",
       "launch_env//given",
-      "launch_env//value"
+      "launch_env//value",
+      "request//check_surface_grant",
+      "request//summary",
+      "request//body_written",
+      "request/impl Reply {/message",
+      "request/impl Reply {/send",
+      "request/impl Reply {/drop",
+      "source//text",
+      "store//runner_owned",
+      "store/presence//has",
+      "store/presence//writes_locked",
+      "store/presence//settle_entries",
+      "store/presence//adopt_occupancy",
+      "store/socket//is_open",
+      "store/socket//buffered_amount",
+      "store/socket//send"
     ],
     "counts": [
       60,
@@ -149,25 +178,25 @@
   },
   "rung1": {
     "native64": {
-      "approved": 1745,
-      "residual": 897,
-      "functions": 276
+      "approved": 1965,
+      "residual": 1005,
+      "functions": 300
     },
     "wasm32": {
-      "approved": 1745,
-      "residual": 897,
-      "functions": 276
+      "approved": 1965,
+      "residual": 1005,
+      "functions": 300
     }
   },
   "rung2": {
-    "vectors": 662,
-    "tests": 56,
+    "vectors": 815,
+    "tests": 68,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 56,
+    "wasm": 68,
     "refused": [
       [
         "request_http",
@@ -277,7 +306,7 @@
       [
         "presence",
         "id==3 or id==4",
-        1
+        3
       ],
       [
         "presence",
@@ -397,6 +426,76 @@
       [
         "canvas_capture",
         "dst[i]=gr_lower(s[i])",
+        1
+      ],
+      [
+        "store/presence",
+        "if policy==1: return 3",
+        1
+      ],
+      [
+        "store/presence",
+        "occ==1 and policy==1",
+        2
+      ],
+      [
+        "store",
+        "if not capable: return 196608",
+        6
+      ],
+      [
+        "store",
+        "if policy==0: return 21",
+        3
+      ],
+      [
+        "store",
+        "state[3]=state[7]",
+        8
+      ],
+      [
+        "store",
+        "if durable: writes[entry+3]=1",
+        8
+      ],
+      [
+        "store/socket",
+        "if size>123",
+        2
+      ],
+      [
+        "store/socket",
+        "if call[0]==2: call[3]=as_u64(over)",
+        1
+      ],
+      [
+        "source",
+        "b\"Sent(\"",
+        2
+      ],
+      [
+        "retirement",
+        "slots[p]=refs+1",
+        1
+      ],
+      [
+        "request",
+        "if event==2: return 2",
+        1
+      ],
+      [
+        "request",
+        "if mode==2 and event==0: return 513",
+        1
+      ],
+      [
+        "request",
+        "if chars==200:",
+        1
+      ],
+      [
+        "request",
+        "b\"HTTP \"",
         1
       ]
     ]

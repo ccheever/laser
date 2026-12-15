@@ -29,7 +29,7 @@ def replace(file,name,body,scope=''):
     path=src/(file+'.rs')
     text=path.read_text()
     start=text.index(scope) if scope else 0
-    sig=re.search(r'(?m)^( *)(?:pub )?fn '+name+r'(?:<[^>]+>)?\(',text[start:])
+    sig=re.search(r'(?m)^( *)(?:pub(?:\(super\))? )?fn '+name+r'(?:<[^>]+>)?\(',text[start:])
     assert sig,(name,file)
     begin=text.index('{',start+sig.end())+1
     end=text.index('\n'+sig[1]+'}',begin)
@@ -72,6 +72,8 @@ replace('failure','seam_error','let reason=reason.unwrap_or("");match seam_k::se
 replace('failure','exposed_code','let word=crate::wire::text(8+self.reason.len(),|b|seam_k::seam_failure_exposed_code(self.code as u32+1,self.reason.as_bytes(),b));[self.reason.as_str(),self.code.name()].into_iter().find(|s|*s==word).unwrap()')
 import boundary
 boundary.install(replace)
+import state
+state.install(replace)
 # EXTENSIONS
 subprocess.run(['cargo','metadata','--offline','--format-version=1'],cwd=root,check=True,stdout=subprocess.DEVNULL)
 for f in (rust/'data/seam').rglob('*.rs'):

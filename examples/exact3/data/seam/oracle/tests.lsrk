@@ -66,3 +66,103 @@ fn seam_test_summary(s: Slice[u8],program: bool,present: bool,expected: Slice[u8
 	let n=seam_process_summary(body: s,program:,edit tmp: tmp.as_mut_slice(),edit dst: buf.as_mut_slice())
 	if not present: return n==SEAM_NONE
 	return n==expected.len and gr_eq(a: buf.as_slice().take(n),b: expected)
+
+fn seam_test_store(spec,name,value: Slice[u8],arg,op: u32,capable: bool,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,9]=fixed_new()
+	var slots: FixedArray[u32,4]=fixed_new()
+	var data: FixedArray[u8,256]=fixed_new()
+	var undo: FixedArray[u32,8]=fixed_new()
+	var writes: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var t: FixedArray[u8,256]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var error: FixedArray[u8,256]=fixed_new()
+	let policy=seam_store_grant(spec:,name:,mirror: false,edit t: t.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit error: error.as_mut_slice())
+	var actions: FixedArray[u32,6]=fixed_new()
+	actions[0]=0
+	actions[1]=5
+	actions[2]=op
+	actions[3]=op
+	actions[4]=6
+	actions[5]=7
+	for i in 0..<6:
+		if not seam_test_transaction(edit state: state.as_mut_slice(),edit slots: slots.as_mut_slice(),edit data: data.as_mut_slice(),edit undo: undo.as_mut_slice(),edit writes: writes.as_mut_slice(),edit dst: dst.as_mut_slice(),i:,policy:,name:,value:,arg:,action: actions[i],capable:,expected:): return false
+	return true
+
+fn seam_test_transaction(edit state: Slice[u64],edit slots: Slice[u32],edit data: Slice[u8],edit undo: Slice[u32],edit writes: Slice[u32],edit dst: Slice[u8],i,policy: u32,name,value: Slice[u8],arg,action: u32,capable: bool,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var status: u32=0
+	if i==0:
+		if policy==0: return false
+		status=seam_store_step(edit state: state,edit slots: slots,edit data: data,edit undo: undo,edit writes: writes,op: 0,key: 0,name:,value:,arg: arg+policy-1,capable:,edit dst: dst)
+	else:
+		status=seam_store_step(edit state: state,edit slots: slots,edit data: data,edit undo: undo,edit writes: writes,op: action,key: 0,name:,value: b"new",arg: policy,capable:,edit dst: dst)
+	let p=i*8
+	if status!=as_u32(expected[p]) or slots[2]!=as_u32(expected[p+1]) or state[1]!=as_u64(expected[p+2]) or state[3]!=as_u64(expected[p+3]): return false
+	if state[4]!=as_u64(expected[p+4]) or slots[1]!=as_u32(expected[p+5]): return false
+	if state[1]>0:
+		let last=(as_u32(state[1])-1)*4
+		if writes[last+3]!=as_u32(expected[p+6]) or writes[last+2]!=as_u32(expected[p+7]): return false
+		if writes[last+1]>0 and not gr_eq(a: data.tail(writes[last+1]-1).take(writes[last+2]),b: b"new"): return false
+	if slots[0]!=0:
+		let bytes=data.tail(slots[0]-1).take(slots[1])
+		if i==5 and not gr_eq(a: bytes,b: dst.take(slots[1])): return false
+		if i==4 and not gr_eq(a: bytes,b: value): return false
+	if seam_presence_locked(slots[2]) and slots[0]!=0: return false
+	return true
+
+fn seam_test_socket(code,mode,kind: u32,size,buffer,ticket: u64,answer: u32,sticky: bool) -> bool:
+	facets no_gc, fuel
+	var call: FixedArray[u64,5]=fixed_new()
+	var staged: FixedArray[u64,6]=fixed_new()
+	var opened: FixedArray[u64,2]=fixed_new()
+	var transport: FixedArray[u64,2]=fixed_new()
+	call[0]=as_u64(mode)
+	call[1]=3
+	call[2]=9
+	opened[0]=3
+	opened[1]=9
+	transport[0]=3
+	transport[1]=buffer
+	let status=seam_store_socket_send(opened: opened.as_slice(),transport: transport.as_slice(),edit staged: staged.as_mut_slice(),edit call: call.as_mut_slice(),resource: 3,ticket:,kind:,code:,size:)
+	if status!=answer or (call[3]!=0)!=sticky: return false
+	let result=seam_store_socket_end(edit call: call.as_mut_slice(),result: 0)
+	if (result!=0)!=sticky or call[0]!=0 or call[3]!=0: return false
+	return (call[4]==1)==(status==0)
+
+fn seam_test_retire(message: Slice[u8],before,after,fresh: u32) -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32,9]=fixed_new()
+	var data: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var actions: FixedArray[u32,9]=fixed_new()
+	actions[1]=1
+	actions[2]=6
+	actions[3]=3
+	actions[4]=6
+	actions[5]=5
+	actions[6]=1
+	actions[7]=6
+	actions[8]=4
+	var id: u32=1
+	for i in 0..<9:
+		if i==7: id=2
+		if i==8: id=1
+		let result=seam_retirement_step(edit slots: slots.as_mut_slice(),edit data: data.as_mut_slice(),op: actions[i],id:,message:,edit dst: dst.as_mut_slice())
+		if result==SEAM_NONE: return false
+		if i==2 and result!=before: return false
+		if i==4 and result!=after: return false
+		if i==5 and not gr_eq(a: dst.as_slice().take(result),b: message): return false
+		if i==7 and result!=fresh: return false
+		if i==8 and result!=0: return false
+	return true
+
+fn seam_test_reply(mode: u32,events,actions: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var current=mode
+	for i in 0..<events.len:
+		let next=seam_request_reply(mode: current,event: as_u32(events[i]))
+		if as_u8(next)!=actions[i]: return false
+		current=next>>8
+	return current==0

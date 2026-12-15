@@ -65,3 +65,16 @@ when a Rust signature requires static text. The launch shim holds one
 mutex across a K lookup and any requested environment read. K chooses
 the row, retention, miss caching, growth request and publication.
 The single-threaded oracle does not establish cross-thread scheduling.
+
+## State traces
+
+The store replay records occupancy, publication, durability, revision,
+copy charge and read outcome before and after two operations, restore
+and read. It covers a single pre-indexed key at a time. The K log uses
+offsets in an unpublished slab and restores the high water mark on
+rollback. Tests include refusal under a missing capability and plaintext
+discard on locked open. The socket traces compare sticky errors, code
+and byte limits, mapper identity and stale tickets. Full canonical
+projection, kept records, undo across other collections and host sharing
+are still outside this comparison. An initial WebAssembly Lean failure
+in the transaction replay cleared after extracting the iteration.

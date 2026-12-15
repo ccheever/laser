@@ -44,3 +44,17 @@ canvas_capture	if path.len>4096	if path.len>=4096
 canvas_capture	p: b"GIF8"	p: b"GIF9"
 canvas_capture	q<=1.0	q<1.0
 canvas_capture	dst[i]=gr_lower(s[i])	dst[i]=s[i]
+store/presence	if policy==1: return 3	if policy==1: return 2
+store/presence	occ==1 and policy==1	occ==1 and policy==2
+store	if not capable: return 196608	if not capable: return 0
+store	if policy==0: return 21	if policy==0: return 5
+store	state[3]=state[7]	state[3]=0+state[3]
+store	if durable: writes[entry+3]=1	if durable: writes[entry+3]=0
+store/socket	if size>123	if size>124
+store/socket	if call[0]==2: call[3]=as_u64(over)	if call[0]==1: call[3]=as_u64(over)
+source	b"Sent("	b"Sent["
+retirement	slots[p]=refs+1	slots[p]=refs
+request	if event==2: return 2	if event==2: return 1
+request	if mode==2 and event==0: return 513	if mode==2 and event==0: return 1
+request	if chars==200:	if chars==199:
+request	b"HTTP "	b"Http "
