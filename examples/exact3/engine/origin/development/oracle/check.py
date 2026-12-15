@@ -1,0 +1,190 @@
+"""Run the same checks in a fresh private overlay or replay only committed K."""
+import csv
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path.cwd()
+oracle = root / "oracle"
+env = os.environ
+work = Path(env["CARGO_TARGET_DIR"]).resolve() / "origin_dev"
+work.mkdir(parents=True, exist_ok=True)
+if sys.argv[1:] == ["replay"]:
+    # kmutate may run two copies concurrently.
+    scratch = tempfile.TemporaryDirectory(dir=work)
+    work = Path(scratch.name)
+env.update(TMPDIR=str(work), EOD_ABI=str(work), CARGO_NET_OFFLINE="true",
+           CARGO_PROFILE_DEV_DEBUG="0", CARGO_PROFILE_TEST_DEBUG="0")
+tree = work / "tree"
+crate = tree / "engine/origin/development"
+package = "exact-engine-origin-development"
+laser = env["LASER"]
+mode = sys.argv[1:]
+evidence = dict(host=platform.platform(), compiler_pin=env["K_PIN"], rungs={})
+
+
+def run(*args, cwd=work, reject=False):
+    label = " ".join(map(str, args)).replace(laser, "$LASER").replace(str(work), "$WORK").replace(str(root), ".")
+    print(label, flush=True)
+    result = subprocess.run(args, cwd=cwd, text=True, capture_output=True)
+    log = result.stdout + result.stderr
+    (work / "last.log").write_text(log)
+    if reject:
+        if result.returncode and '"failed"' in result.stdout:
+            report = json.loads(result.stdout)
+            if report["failed"] and len(report["arms"]) == 3:
+                return report
+        sys.exit("mutation survived or did not execute\n" + log[-1500:])
+    if result.returncode:
+        sys.exit(log[-4000:])
+    return result.stdout
+
+
+def prepare_wasm():
+    # Debian clang searches for wasm-ld-N. Rust ships lld with an unversioned driver.
+    major = re.search(r"clang version (\d+)", run("clang", "--version"))[1]
+    linker = "wasm-ld-" + major
+    if not shutil.which(linker):
+        tools = work / "link"
+        tools.mkdir(exist_ok=True)
+        shipped = Path(run("rustc", "--print", "target-libdir").strip()).parent / "bin/gcc-ld/wasm-ld"
+        for name in (linker, "wasm-ld"):
+            link = tools / name
+            link.unlink(missing_ok=True)
+            link.symlink_to(shutil.which("wasm-ld") or shipped)
+        env["PATH"] = str(tools) + os.pathsep + env["PATH"]
+
+
+def build():
+    prepare_wasm()
+    src = "development.lsrk"
+    (work / src).write_text(source())
+    results = {}
+    for target in ("native64", "wasm32"):
+        flags = ["--target=" + target, "--lean"]
+        v = json.loads(run(laser, "verify", src, *flags, "--json"))
+        assert v["ok"] and v["lean_certify_ok"]
+        n = v["lean_approved_sites"]
+        options = (["--emit-abi", ".", "--static-lib", "libeod.a"]
+                   if target == "native64" else ["-o", "development.wasm"])
+        run(laser, "build", src, *flags, "--release", *options)
+        results[target] = dict(approved=n, residual=v["lean_total_sites"]-n,
+                               commands=["laser verify development.lsrk " + " ".join(flags) + " --json",
+                                         "laser build development.lsrk " + " ".join(flags + ["--release"] + options)])
+    evidence["rungs"][1] = results
+
+
+def source():
+    return (root / "development.lsrk").read_text()
+
+
+def discover():
+    result = {}
+    for path in sorted(root.glob("*.lsrk")):
+        output = work / (path.stem + ".tsv")
+        cmd = ["kmutate", path.name, "--root", ".", "--max", "1000", "--jobs", "2",
+               "--run", "./check.sh replay", "--out", output]
+        print(run(*cmd, cwd=root))
+        with output.open() as f:
+            rows = list(csv.DictReader(f, delimiter="\t"))
+        assert rows and all(row["result"] == "refused" for row in rows), output
+        result[path.name] = dict(command=" ".join(map(str, cmd[:-1])) + " $WORK/" + output.name,
+                                 refused=len(rows))
+    return result
+
+
+def setup():
+    ref = Path(env["RUST_TREE"]).resolve()
+    version = run("rustc", "--version").strip()
+    pin = re.search(r'channel\s*=\s*"([^"]+)"', (ref / "rust-toolchain.toml").read_text())[1]
+    assert pin == version.split()[1]
+    evidence.update(rustc=version, rust_pin=env["EXACT3_PIN"])
+    if tree.exists():
+        shutil.rmtree(tree)
+    shutil.copytree(ref, tree, symlinks=True, ignore=shutil.ignore_patterns(".git", "target"))
+    tests = (crate / "tests/compiled.rs").read_text()
+    examples = crate / "examples"
+    examples.mkdir()
+    (examples / "fixtures.inc").write_text(re.search(r'const NOTES: .*?"#;', tests, re.S)[0])
+    shutil.copy(oracle / "vectors.rs", examples / "eod.rs")
+
+
+cargo = ["cargo", "run", "--offline", "--locked", "-p", package, "--example", "eod"]
+
+
+def replay(data):
+    tests = []
+    blobs = {}
+    def literal(value):
+        if value not in blobs:
+            blobs[value] = "EOD_BYTES_" + str(len(blobs))
+        return blobs[value]
+    for row in data.splitlines():
+        fields = row.split("\t")
+        if fields[0] == "pair":
+            _, name, a, b, ok = fields
+            tests.append(f"@export_abi\npub fn test_eod_{name}() -> bool:\n"
+                         f"\treturn eod_compare(running: {literal(a)}, again: {literal(b)})=={ok}\n")
+    constants = []
+    for value, key in blobs.items():
+        raw = "".join(f"\\x{b:02x}" for b in bytes.fromhex(value))
+        constants.append(f'const {key}: Slice[u8]=b"{raw}"')
+    return "\n".join(constants + tests)
+
+
+def check_vectors():
+    expected = (oracle / "vectors.tsv").read_text()
+    src = source() + "\n" + replay(expected)
+    (work / "replay.lsrk").write_text(src)
+    args = ["--target=native64", "--json"]
+    v = json.loads(run(laser, "test", "replay.lsrk", *args))
+    assert v["ok"] and v["passed"] == src.count("fn test_eod_") and len(v["arms"]) == 3
+    if mode == ["replay"]:
+        return
+    run(laser, "build", "replay.lsrk", "--target=wasm32", "--release", "--lean", "-o", "replay.wasm")
+    wasm = int(run("node", oracle / "wasm.js", "replay.wasm"))
+    assert wasm == v["passed"]
+    mutations = {}
+    for row in (oracle / "mutations.tsv").read_text().splitlines():
+        name, old, new = row.split("\t")
+        assert src.count(old) == 1, name
+        (work / "mutant.lsrk").write_text(src.replace(old, new))
+        result = run(laser, "test", "mutant.lsrk", *args, reject=True)
+        assert result["passed"] + result["failed"] == v["passed"]
+        mutations[name] = result["failed"]
+    evidence["rungs"][2] = dict(commands=[" ".join(cargo), "laser test replay.lsrk --target=native64 --json",
+                                         "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
+                                         "node oracle/wasm.js replay.wasm", "laser test mutant.lsrk --target=native64 --json"],
+                                tests=v["passed"], arms=v["arms"], wasm=wasm, failed_tests_by_mutation=mutations)
+
+
+if mode == ["replay"]:
+    check_vectors()
+elif mode == ["discover"]:
+    print(discover())
+elif mode == ["bench"]:
+    build()
+    subprocess.run([sys.executable, oracle / "bench.py"], check=True)
+elif mode == ["build"]:
+    build()
+elif mode in ([], ["record"]):
+    build()
+    setup()
+    data = run(*cargo, cwd=tree)
+    (work / "vectors.tsv").write_text(data)
+    if not mode:
+        assert data == (oracle / "vectors.tsv").read_text(), "stock oracle differs from committed vectors"
+        check_vectors()
+        evidence["rungs"][2]["kmutate"] = discover()
+        evidence.update(source_sha256=hashlib.sha256(source().encode()).hexdigest(),
+                        vectors_sha256=hashlib.sha256(data.encode()).hexdigest())
+        (root / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+else:
+    sys.exit("usage: check.sh [build|record|replay|discover|bench]")

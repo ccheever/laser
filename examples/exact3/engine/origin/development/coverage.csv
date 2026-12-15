@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/origin/development/src/lib.rs,108,src,untouched,0,,Interface mapped
+engine/origin/development/src/lib.rs,108,src,partial,2,development.lsrk,Running plan byte comparison only
 engine/origin/development/tests/compiled.rs,216,test,untouched,0,,Five cases

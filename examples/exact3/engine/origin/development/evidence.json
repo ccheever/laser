@@ -1,0 +1,54 @@
+{
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 1,
+        "residual": 0,
+        "commands": [
+          "laser verify development.lsrk --target=native64 --lean --json",
+          "laser build development.lsrk --target=native64 --lean --release --emit-abi . --static-lib libeod.a"
+        ]
+      },
+      "wasm32": {
+        "approved": 1,
+        "residual": 0,
+        "commands": [
+          "laser verify development.lsrk --target=wasm32 --lean --json",
+          "laser build development.lsrk --target=wasm32 --lean --release -o development.wasm"
+        ]
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo run --offline --locked -p exact-engine-origin-development --example eod",
+        "laser test replay.lsrk --target=native64 --json",
+        "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
+        "node oracle/wasm.js replay.wasm",
+        "laser test mutant.lsrk --target=native64 --json"
+      ],
+      "tests": 33,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 33,
+      "failed_tests_by_mutation": {
+        "length": 13,
+        "contents": 20
+      },
+      "kmutate": {
+        "development.lsrk": {
+          "command": "kmutate development.lsrk --root . --max 1000 --jobs 2 --run ./check.sh replay --out $WORK/development.tsv",
+          "refused": 5
+        }
+      }
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "774168f45bb5ffea2079ef60ff688b825ddaaa0832a847e0e452f30bf7ee15ba",
+  "vectors_sha256": "2eb881f7466a75b5f58a11df856d9f1264e01c50d74bb9a600ffb725eb1ca0e6"
+}

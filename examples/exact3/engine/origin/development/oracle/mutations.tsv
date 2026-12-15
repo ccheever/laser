@@ -1,0 +1,2 @@
+length	running.len!=again.len	running.len==again.len
+contents	running.eq_at(0, again)	true

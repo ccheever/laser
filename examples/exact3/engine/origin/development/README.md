@@ -23,3 +23,22 @@ The first differential slice compares the encoded plans, including empty,
 unequal-length and single-byte changes. The baseline workload will compare
 pairs of equal and changed encodings with optimized Rust and K, alternating
 order and retaining raw samples and process peak memory.
+
+## Reproduce
+
+Set `RUST_TREE` to the Exact3 checkout and use the pinned environment with
+`EXACT3_PIN`, `RUSTUP_TOOLCHAIN`, `K_PIN`, `LASER`, `LASER_LEAN_CHECK`,
+`LASER_CACHE_DIR` and `CARGO_TARGET_DIR`. Run `./check.sh` with offline
+Cargo dependencies, Python 3, Clang, Node and kmutate available. It rebuilds
+a private workspace under the target directory, leaving the reference
+untouched. It compares freshly harvested TSV with the checked-in oracle
+before replaying the inputs and writing `evidence.json`.
+
+* `./check.sh build` builds K alone on both targets.
+* `./check.sh replay` runs committed vectors on all three Laser test arms.
+* `./check.sh discover` checks single faults with kmutate.
+* `./check.sh record` leaves a candidate oracle under the target directory.
+* `./check.sh bench` prints paired timing samples and peak resident sizes.
+
+This checkpoint has 8 K lines, 92 Rust harness lines and no adapter.
+The 4 shell, 227 Python, 13 JS and 38 Rust benchmark lines are scaffolding.
