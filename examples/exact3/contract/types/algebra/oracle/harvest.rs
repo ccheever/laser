@@ -110,6 +110,7 @@ pub fn run() {
     holds();
     depths();
     lengths();
+    identities();
 }
 fn depths() {
     let span = Span::point(2, 3);
@@ -450,5 +451,329 @@ fn lengths() {
         for v in [3, 4] {
             sample(0, v, false, &ty, &x)
         }
+    }
+}
+#[path = "ty_input.rs"]
+mod tape;
+fn identities() {
+    use crate::{ids, Ref, Scope};
+    use contract_syntax::IdCarrier::{Number as Num, String as Str};
+    use tape::{id, Tape};
+    let key = Ty::Id("Note".into(), Num);
+    let text = Ty::Id("Note".into(), Str);
+    let other = Ty::Id("Tag".into(), Str);
+    let colors = Ty::Enum(vec!["red".into(), "red".into(), "blue".into()]);
+    let escapes = Ty::Enum(vec![
+        "\0\r\n'\\\"\t\u{7f}\u{1f}\u{301}\u{feff}\u{10ffff}❤️".into(),
+        "".into(),
+    ]);
+    let list = |t| Ty::List(Box::new(t));
+    let short = |n| Ty::BoundedList(Box::new(Ty::Number), n);
+    let opt = |t| Ty::Option(Box::new(t));
+    let act = |t| Ty::Action(Some(vec![opt(t), Ty::String]));
+    let record_ty = |s: &str| Ty::Record(s.into());
+    let types = [
+        Ty::Number,
+        Ty::String,
+        Ty::Bool,
+        Ty::Unit,
+        Ty::Unknown,
+        key.clone(),
+        text.clone(),
+        other.clone(),
+        colors.clone(),
+        escapes,
+        Ty::Enum(vec!["blue".into(), "green".into(), "green".into()]),
+        Ty::Enum(vec![]),
+        Ty::TaggedEnum("A".into()),
+        Ty::TaggedEnum("B".into()),
+        record_ty("A"),
+        record_ty("B"),
+        record_ty("Entry"),
+        list(Ty::String),
+        list(Ty::Unknown),
+        list(Ty::Number),
+        list(record_ty("Entry")),
+        list(record_ty("Router")),
+        short(0),
+        short(3),
+        short(4),
+        short(u32::MAX),
+        opt(Ty::Number),
+        opt(Ty::String),
+        opt(key.clone()),
+        opt(text.clone()),
+        Ty::Action(None),
+        Ty::Action(Some(vec![])),
+        act(key.clone()),
+        act(text.clone()),
+        act(Ty::Unknown),
+        act(colors.clone()),
+        Ty::Action(Some(vec![Ty::Number])),
+    ];
+    for (i, t) in types.iter().enumerate() {
+        let mut x = Tape::default();
+        x.put(t);
+        record(
+            "display",
+            &x.words,
+            &x.pool,
+            "",
+            "",
+            "",
+            0,
+            t.to_string().as_bytes(),
+        );
+        let mut p = vec![2];
+        p.extend(&x.words);
+        record(
+            "roster",
+            &p,
+            "",
+            &x.pool,
+            "",
+            "",
+            ids::contains(t) as u32,
+            &[],
+        );
+        for s in [
+            "number",
+            "number | string",
+            "string",
+            "any",
+            "bool",
+            "list<number>",
+            "list<string>",
+            "list<Entry>",
+            "option<number>",
+            "option<string>",
+            "Entry",
+            "A",
+            "?",
+        ] {
+            if t.matches_roster(s)
+                || i % 6 == 0
+                || matches!(s, "list<number>" | "any")
+                || i == 21
+                || i == 27
+            {
+                p[0] = 1;
+                record(
+                    "roster",
+                    &p,
+                    s,
+                    &x.pool,
+                    "",
+                    "",
+                    t.matches_roster(s) as u32,
+                    &[],
+                );
+            }
+        }
+    }
+    for s in [
+        "Router",
+        "Entry",
+        "Geometry",
+        "SharedFiles",
+        "unknown",
+        "any",
+        "bool",
+        "number",
+        "string",
+        "option<number>",
+        "option<string>",
+        "list<Entry>",
+        "list<number>",
+        "list<string>",
+    ] {
+        let t = ids::from_roster_ty(s);
+        let inner = match &t {
+            Ty::List(a) | Ty::Option(a) => tag(a),
+            _ => 0,
+        };
+        record("roster", &[0], s, "", "", "", tag(&t) + (inner << 8), &[]);
+    }
+    let mut seed = 0x8ff1ee75u32;
+    for (i, a) in types.iter().enumerate() {
+        for (j, b) in types.iter().enumerate() {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let r = a.unify(b);
+            if r.is_none()
+                && seed % 19 != 0
+                && !(i >= 30 && j >= 30)
+                && !(i >= 5 && i <= 7 && j <= 7)
+                && !(i >= 12 && i <= 15 && j >= 12 && j <= 15)
+            {
+                continue;
+            }
+            let mut x = Tape::default();
+            x.put(a);
+            let split = x.words.len();
+            x.put(b);
+            let mut p = vec![split as u32];
+            p.extend(&x.words);
+            let mut result = Tape::default();
+            if let Some(t) = r {
+                result.put(&t)
+            }
+            let bytes = result
+                .words
+                .iter()
+                .flat_map(|w| w.to_le_bytes())
+                .collect::<Vec<_>>();
+            record("unify", &p, &x.pool, &result.pool, "", "", 0, &bytes);
+        }
+    }
+    let span = Span::point(1, 3);
+    let left = Span::at(2, 3, 5, 7);
+    let right = Span::at(2, 3, 5, 8);
+    for a in [&key, &text, &other, &Ty::Number, &Ty::String, &colors] {
+        let (x, c) = id(a);
+        for b in [&key, &text, &other, &Ty::Number, &Ty::Bool] {
+            let (y, d) = id(b);
+            let s = Shapes::default();
+            let (status, msg) = match ids::check_eq(a, b, left, right, span, &s) {
+                Ok(()) => (
+                    s.prints_id_to_string(left) as u32 + 2 * s.prints_id_to_string(right) as u32,
+                    String::new(),
+                ),
+                Err(e) => (
+                    match e.id {
+                        "type-id-raw" => 4,
+                        "type-id-mismatch" => 3,
+                        _ => panic!(),
+                    },
+                    e.message,
+                ),
+            };
+            let ta = a.to_string();
+            let tb = b.to_string();
+            record(
+                "id",
+                &[0, tag(a), tag(b), c, d],
+                &ta,
+                &tb,
+                x,
+                y,
+                status,
+                msg.as_bytes(),
+            );
+            record(
+                "id",
+                &[1, tag(a), tag(b), c, d],
+                &ta,
+                &tb,
+                x,
+                y,
+                0,
+                ids::mismatch_hint(a, b).as_bytes(),
+            );
+            let e = ids::refuse_op("addition", a, b, span);
+            record(
+                "id",
+                &[2, tag(a), tag(b), c, d],
+                &ta,
+                &tb,
+                "addition",
+                y,
+                if e.is_some() { 5 } else { 0 },
+                e.map(|x| x.message).unwrap_or_default().as_bytes(),
+            );
+        }
+    }
+    let s = Shapes::default();
+    for t in [
+        &key,
+        &Ty::Unknown,
+        &Ty::String,
+        &Ty::Number,
+        &colors,
+        &Ty::Bool,
+    ] {
+        let mut scope = Scope::default();
+        scope.push(vec![("v".into(), Ref::Param(0), t.clone())]);
+        let expr = Expr::Ident("v".into(), span);
+        let have = crate::infer(&expr, &scope, &s).unwrap();
+        for carrier in [Num, Str] {
+            let r = ids::infer_parse_id("Key", carrier, &expr, &scope, &s);
+            let (status, msg) = refusal(r.map(drop), "type-id-parse");
+            record(
+                "id",
+                &[3, tag(&have), 0, (carrier == Num) as u32, 0],
+                &have.to_string(),
+                "",
+                "Key",
+                "",
+                8 * status,
+                msg.as_bytes(),
+            );
+        }
+        let r = ids::infer_format_id(&[expr], span, &scope, &s);
+        let (status, msg) = refusal(r.map(drop), "type-argument");
+        record(
+            "id",
+            &[5, tag(&have), 0, 0, 0],
+            &have.to_string(),
+            "",
+            "",
+            "",
+            7 * status,
+            msg.as_bytes(),
+        );
+    }
+    for count in [0, 1, 2, 10] {
+        let mut scope = Scope::default();
+        scope.push(vec![("v".into(), Ref::Param(0), key.clone())]);
+        let r = ids::infer_format_id(
+            &vec![Expr::Ident("v".into(), span); count],
+            span,
+            &scope,
+            &s,
+        );
+        let (status, msg) = refusal(r.map(drop), "type-arity");
+        record(
+            "id",
+            &[4, count as u32, 0, 0, 0],
+            "",
+            "",
+            "",
+            "",
+            6 * status,
+            msg.as_bytes(),
+        )
+    }
+    let mut marks = vec![];
+    for loc in [
+        left,
+        left,
+        right,
+        span,
+        Span::at(1, 3, 5, 7),
+        Span::at(2, 1, 5, 7),
+        Span::at(2, 3, 6, 7),
+        left,
+    ] {
+        let mut p = vec![loc.line, loc.col, loc.end_col, loc.source_id];
+        p.extend(&marks);
+        let before = s.prints_id_to_string(loc);
+        s.mark_id_print(loc);
+        assert!(s.prints_id_to_string(loc));
+        if !before {
+            marks.extend_from_slice(&p[..4]);
+        }
+        record(
+            "mark",
+            &p,
+            "",
+            "",
+            "",
+            "",
+            before as u32,
+            &marks
+                .iter()
+                .flat_map(|v| v.to_le_bytes())
+                .collect::<Vec<_>>(),
+        );
     }
 }

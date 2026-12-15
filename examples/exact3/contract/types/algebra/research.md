@@ -65,3 +65,27 @@ integrated pass should compare direct type indices and reuse of storage
 with the same oracle and refusal cases. The explicit frame form
 supports deep input, at the cost of separate storage for positions
 and results. No syntax change is necessary for these cases. Retain Rust.
+
+## Closed types and identifiers
+
+The tree tape keeps an explicit end for each open value, including
+empty enums and actions. K merges the two streams and publishes only
+a complete result. Unknown and wildcard branches advance over one
+subtree, leaving siblings in place. Replaying the structural answer
+compares the numeric tags, carriers, arities and text contents even
+when equal names came from different offsets. The first spelling
+of the result cursor, `out`, failed with LSR0002. `written` works.
+A four-word mark key follows the pinned Span coordinate equality.
+The mark store borrows a mutex from the driver. K controls the used
+prefix, insertion, deduplication and membership. Queries scan the
+prefix linearly. A persistent index may matter for large checkers.
+
+The Unicode escape table is local. The shared base text snapshot
+handles validation and scalar decoding. It lacks the str debug
+escape classifier. The check reconstructs the change points for all
+1,112,064 scalars using the pinned Rust formatter. Rust keeps no
+formatter in the adapter. The tests include grapheme extenders,
+private scalars and escaped punctuation. The original 78 type and two
+analyzer tests passed with the four replacements. Repeated builds
+copy a substantial amount of text at the boundary. The first baseline
+predates this section, so its timings cannot establish ID performance.

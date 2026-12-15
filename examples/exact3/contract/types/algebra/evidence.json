@@ -13,17 +13,22 @@
     "support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
     "held.lsrk": "53e5781fb1e220dea460e3604eb1746f948ab2d7f716a975e05d09143736f21f",
     "bounds.lsrk": "83ce5d7b1622dc8d7b1baa940bf5295031114dde1521d243f3ff969a5dbee322",
-    "list_maximum.lsrk": "31ca2e2c95eb060eced95dd784e948ce6a132e8bf292ddb55c70c3dd5e00825d"
+    "list_maximum.lsrk": "31ca2e2c95eb060eced95dd784e948ce6a132e8bf292ddb55c70c3dd5e00825d",
+    "escape.lsrk": "6e6aea758a835fe8d554b496da7f0f6197fc150d1ac8dc68b2f47962f4e73cfe",
+    "ids.lsrk": "2e9de74e9bd398aa6117acfda4828897a4cc12cee9a3fe52d9cea54c581aace7"
   },
   "reference": {
     "commands": [
       "(cd $RUST_TREE && rustc --version)",
+      "(cd $RUST_TREE && rustc -O ./algebra/oracle/debug.rs -o $WORK/debug)",
+      "(cd $WORK && ./debug)",
       "(cd $RUST_TREE && cargo build --release --offline --locked --message-format=json -p contract-types -p contract-syntax -p exact-plan -p exact-num -p exact-route -p exact-stdlib)",
       "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/reference/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib --extern exact_num=$CARGO_TARGET_DIR/release/libexact_num.rlib --extern exact_route=$CARGO_TARGET_DIR/release/libexact_route.rlib --extern exact_stdlib=$CARGO_TARGET_DIR/release/libexact_stdlib.rlib -o $WORK/harvest)",
       "(cd $WORK && ./harvest)"
     ]
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "debug_scalars": 1112064,
   "rung2": {
     "commands": [
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
@@ -45,10 +50,25 @@
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/cases.lsrk --json)"
     ],
-    "vectors": 367,
-    "tests": 66,
+    "vectors": 1058,
+    "tests": 182,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -73,9 +93,24 @@
       "slice",
       "writer",
       "fits",
-      "request"
+      "request",
+      "id_widen",
+      "enum_union",
+      "list_unify",
+      "action_unify",
+      "id_display",
+      "escape",
+      "roster",
+      "id_contains",
+      "print_mark",
+      "print_side",
+      "hint",
+      "parse_id",
+      "format_id",
+      "format_arity",
+      "refuse_op"
     ],
-    "sha256": "c677ffa0c14f6dc85c3e8d394b59b6dd080cc5773c2cc87b5a059823012a6c92"
+    "sha256": "21284b5002be83a22d87ced5062bff9db19789531a6f24b768689c18e7c62dff"
   },
   "target": {
     "commands": [
@@ -85,9 +120,9 @@
     ]
   },
   "wasm": {
-    "approved": 835,
-    "residual": 358,
-    "passed": 66
+    "approved": 1767,
+    "residual": 526,
+    "passed": 182
   },
   "rung1": {
     "commands": [
@@ -96,8 +131,8 @@
       "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name algebra_ffi -O $WORK/abi/algebra.rs -Lnative=$WORK -lstatic=algebra -o $WORK/libalgebra_ffi.rlib)"
     ],
     "native": {
-      "approved": 367,
-      "residual": 330
+      "approved": 530,
+      "residual": 454
     }
   },
   "rung3": {
@@ -108,12 +143,14 @@
     "bypassed": [
       "bounds.rs",
       "held.rs",
+      "ids.rs",
       "list_maximum.rs"
     ],
     "adapter": {
       "ag.rs": "fb072c8b13ab4686fba85c0edf1f457602d1ec82dc96532eee31947b31fa3ef1",
       "bounds.rs": "a4437225d50221a0407d039f8edae74d0ee5b0ec4f4245870e96ff282f116d72",
       "held.rs": "189b627c329350ab7138910809c2e584d726b7a67590bdb8bf85e9ded729ef12",
+      "ids.rs": "7c077b9f5d1e0030f782fdc7a6ad4248669acf182051259f31c2f8e7e63e4171",
       "list_maximum.rs": "d44de758eefd57bad1a31b554286d3a7e65f17808ffd11b590d57ebb0fd5695e"
     },
     "contract-types": 78,
