@@ -9,6 +9,9 @@ import re
 import subprocess
 import sys
 import linear
+import join
+import sides
+from adapter.run import integrated
 
 scratch = Path(os.environ["TMPDIR"])
 rust = Path(os.environ["RUST_TREE"]).resolve()
@@ -147,6 +150,9 @@ def main(bench):
         print(run(scratch / "inset", "bench"), end="")
         return
     inset(source)
+    build("sides", join.sides)
+    sides.test(sys.modules[__name__], join.sides)
+    integrated(sys.modules[__name__])
     report["passed"] = True
 
 

@@ -37,3 +37,40 @@ noise control. Keep production Rust.
 passed a three-arm probe at dc92ac9b. The same declaration is usable by
 other groups without copying the type. Passing a whole row to a helper
 across a file boundary still requires joining or scalar parameters.
+
+## Scene visitor
+
+[observed] The scene build request loop in paint/sides.lsrk chooses Cargo
+directives and paths. The adapter supplies the requested environment values
+and file operations. In scratch the stock build script and adapter produced
+identical stdout and identical 7,683-byte visitors on all eight flag settings.
+Twenty-two small catalogues exercise empty and missing tables, Unicode,
+duplicate keys, omitted fields, ordinary and sparse features, and invalid
+JSON. Unsupported features and malformed inputs refuse publication. The
+adapter reports the failed step, losing the original panic text. The schema
+compiler has a 64-level nesting bound. The oracle compares failure status
+and absence of output on these inputs. It does not assert equivalent stderr.
+
+[observed] The JSON image comes from the unchanged schema compiler,
+schema types, number and common helpers, and base snapshot 002 (text
+and number). Dynamic field lookup reads the image in K. The schema
+reader for immutable SC_ROM cannot take a runtime image. The lookup
+here accepts a slice instead. The working buffers are host loans. A
+failed generation discards them. K selects the size and checks lengths.
+The budget is 16 times the input plus 1,024 bytes each for two byte
+buffers, plus a u32 reference buffer. This is a build-time path.
+
+[observed] The adapter replaces bodies in scratch only. The first
+dependent run passed 41 exact-engine-worker tests. The unmodified engine
+suite failed at compilation, reproduced with stock Rust alone.
+
+```text
+error[E0063]: missing field `clipboard` in initializer of `Links`
+ --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1
+  |
+1 | exact_core_plan::Links {
+  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`
+```
+
+[observed] The pinned emitter supplies a fresh fixture in a separate
+diagnostic run. That run does not establish rung 3. No tests are edited.

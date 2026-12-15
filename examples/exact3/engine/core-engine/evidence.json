@@ -20,6 +20,22 @@
           "approved": 12,
           "residual": 2
         }
+      },
+      "sides": {
+        "commands": [
+          "laser verify sides.lsrk --lean --target=native64 --json",
+          "laser build sides.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libsides.a",
+          "laser verify sides.lsrk --lean --target=wasm32 --json",
+          "laser build sides.lsrk --lean --target=wasm32 --release -o sides.wasm"
+        ],
+        "native64": {
+          "approved": 361,
+          "residual": 259
+        },
+        "wasm32": {
+          "approved": 361,
+          "residual": 259
+        }
       }
     },
     "2": {
@@ -53,6 +69,31 @@
         "vectors": 264,
         "native_comparisons": 33554432,
         "wasm": 264
+      },
+      "sides": {
+        "commands": [
+          "laser test sides_test.lsrk",
+          "repeat for each source mutation",
+          "rustc build.rs and oracle/adapter/build.rs then compare effects in oracle/sides.py"
+        ],
+        "tests": 25,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "nodes",
+          "fence",
+          "sparse",
+          "feature",
+          "unknown",
+          "short buffer",
+          "cancel"
+        ],
+        "synthetic_catalogues": 22,
+        "full_catalogue_flag_combinations": 8,
+        "full_catalogue_output_bytes": 7683
       }
     }
   },

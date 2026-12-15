@@ -262,7 +262,10 @@ CARGO_TARGET_DIR and LASER_CACHE_DIR. Run `./check.sh` here for the
 differential and `./check.sh bench` for paired raw samples. See
 [research](research.md) for what each run covers.
 
-The first implemented portion is ce_inset_rgba in paint/inset.lsrk,
-with a private read-only transfer table. The other paths remain in Rust.
-The oracle has 296 lines of code, plus 11 lines in check.sh. There is no
-integrated adapter yet. Generated bindings never count toward coverage.
+K owns inset_rgba and the Cargo visitor request loop. The other paths
+remain in Rust. The stock contract fixture lacks Links.clipboard. The
+adapter records the compile failure, checks stock Rust and runs a separate
+diagnostic with only that external fixture regenerated in scratch. See
+research.md for limitations. Scaffolding includes 439 lines of oracle
+code, 165 adapter lines and 11 lines in check.sh. Data files and
+generated bindings are excluded.
