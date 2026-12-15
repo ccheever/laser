@@ -321,3 +321,13 @@ mutations.extend([
 mutations.append(('s[0]=value+1', 's[0]=value'))
 
 mutations.append(('if not enabled or tag>7', 'if not enabled or tag>=7'))
+
+mutations.extend([
+    ('row.len<28 or dst.len<22','row.len<=28 or dst.len<22'),
+    ('let e=(g3_cluster_extent(row)+g3_cluster_extent(row.tail(12))+r)/scale',
+     'let e=(g3_cluster_extent(row)+g3_cluster_extent(row.tail(12)))/scale'),
+    ('if e>=r: return 0','if e<r: return 0'),
+    ('if e>=r: return 0','if e>r: return 0'),
+    ('if short: window=g3_cluster_max','if not short: window=g3_cluster_max'),
+    ('if gap==1: s=r-e*half','if gap==1: s=r-e'),
+])

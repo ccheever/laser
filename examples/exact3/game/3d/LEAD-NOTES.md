@@ -3,10 +3,11 @@
 ## Shared interface
 
 The 91 shared records and 502 fields remain frozen. All 91 import
-unchanged. The read-only material and finish graph runs with native
-optimized, sanitizers, Pilot and Wasm. See oracle/modules.py for staging
-the files as siblings. Record calls with writable slices and float
-record fields still require a join. See BLOCKERS.md for diagnostics.
+unchanged on 335a4d45. The caller can pass an edited record and
+a mutable slice together. The native, sanitizer, Pilot and Wasm
+checks cover all 91 mutable loans and both material and override
+encoders. See oracle/modules.py for the staged sibling layout.
+Private provider types and functions stay with their callers.
 
 The root check reads GROUPS.tsv in dependency order. Put production K
 source paths relative to your directory in sources.order, one per line.
@@ -98,3 +99,12 @@ Commit f286ef856 reserved maps after the 10:30 fetch at 513a16a27.
 There was no group directory or separate 3D branch for maps. The
 [maps interface](maps/README.md) uses the existing attached, pool,
 report and batch rows. No layout or path changed.
+
+## Sky, atlas and producer
+
+The lead reserved sky in d4c817709, atlas in fcc08894d and producer
+in 5009ecd5c after checking the coordinator branch for each group.
+The 13:22 merge had no shared-type requests. All three use
+the frozen declarations. No group path moved. The 13:24 joined run checked
+renderer callbacks, the part table and view retirement together.
+All paths outside the two reference failures have passing evidence.

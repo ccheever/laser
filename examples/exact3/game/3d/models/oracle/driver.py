@@ -59,6 +59,9 @@ def cases(info,literal):
         for _ in range(steps):
             pos+=48*(1+struct.unpack_from('<I',data,pos+16)[0])
     assert pos==len(data)
+    # The maps harvest records a valid device command unavailable to web clients.
+    code+=literal('G3_MODEL_NATIVE',bytes.fromhex((base.parents[1]/'maps/oracle/native.hex').read_text()))
+    info['vectors']['native']=1
     return code+'\n'+(base/'sync.lsrk').read_text()+'\n'
 
 mutations=[]
@@ -298,4 +301,10 @@ mutations += [
  ('if parts[j]==parts[i]: return false','if parts[j]!=parts[i]: return false'),
  ('(info[1]!=0)!=colour or info[2]!=encoding','(info[1]!=0)!=colour and info[2]!=encoding'),
  ('detail: i, completed: q.offset','detail: i, completed: 0'),
+]
+
+mutations += [
+ ('src.len-pos<12: return g3_model_refuse(1)','src.len-pos<12: return g3_model_refuse(2)'),
+ ('src.len-pos<4: return g3_model_refuse(1)','src.len-pos<=4: return g3_model_refuse(1)'),
+ ('return gd_encode(edit w: arena, edit dst: buf, mode: 0, web: false)','return gd_encode(edit w: arena, edit dst: buf, mode: 0, web: true)'),
 ]

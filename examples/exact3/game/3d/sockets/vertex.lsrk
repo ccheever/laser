@@ -68,12 +68,17 @@ pub fn g3_socket_shader(src, library: Slice[u8], edit dst: Slice[u8], edit a: Sl
 
 // The carried lamp page uses the three frame phases from light_frames.
 // Recode every wire record with the same device owner as model pages.
+fn g3_socket_frame_size(a,b,c,space: u32) -> G3Progress:
+	let size=as_u64(a)+as_u64(b)+as_u64(c)+16
+	if size>4294967295: return g3_model_refuse(5)
+	if size>as_u64(space): return G3Progress(status: 10, detail: 0, completed: 0, remaining: size)
+	return G3Progress(status: 0, detail: as_u32(size), completed: 3, remaining: 0)
+
 @export_abi
 pub fn g3_socket_frames(first, second, third: Slice[u8], edit arena: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> G3Progress:
 	facets fuel
-	let size=as_u64(first.len)+as_u64(second.len)+as_u64(third.len)+16
-	if size>0xffffffff: return g3_model_refuse(5)
-	if size>as_u64(dst.len): return G3Progress(status: 10, detail: 0, completed: 0, remaining: size)
+	let capacity=g3_socket_frame_size(a: first.len, b: second.len, c: third.len, space: dst.len)
+	if capacity.status!=0: return capacity
 	let pair=g3_model_frames(first:, second:, edit arena:, edit buf:, edit dst:)
 	if pair.status!=0: return pair
 	let code=g3_model_recode(src: third, edit arena:, edit buf:)

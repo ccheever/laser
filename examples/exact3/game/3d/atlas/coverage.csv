@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/3d/src/local_shadows.rs,668,src,complete,3,config.lsrk sync.lsrk fit.lsrk,"K owns configuration, marker rows, transforms, ranking, tile records, upload decisions and shader assembly. The Rust adapter calls the const builders at run time."
+game/3d/tests/local_shadows.rs,1158,test,replayed,3,config.lsrk sync.lsrk fit.lsrk,"All three original suite tests ran through the native K hooks, including both diagnostic seeds and the socket case."

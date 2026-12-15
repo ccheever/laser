@@ -1,5 +1,5 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
@@ -3654,11 +3654,11 @@
     "1": {
       "native64": {
         "approved": 1071,
-        "residual": 1123
+        "residual": 1124
       },
       "wasm32": {
         "approved": 1071,
-        "residual": 1123
+        "residual": 1124
       }
     },
     "2": {

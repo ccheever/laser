@@ -1,0 +1,4 @@
+file	line	was	became	reason
+cloud.lsrk	21	>	>=	At 1.0 either branch returns 0x3f800000. Other inputs take identical paths.
+cloud.lsrk	25	>=	>	All lower limits are strictly positive and finite, so equality implies identical words. No signed zero is a limit.
+presets.lsrk	255	index==0	true	Every other admitted index immediately overwrites all day-specific fields and exposure. Shared fields are identical and written before dispatch.

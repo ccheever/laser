@@ -1,0 +1,201 @@
+@export_abi
+pub fn test_g3_sky_patches() -> bool:
+	facets fuel
+	var raw: FixedArray[u32,40]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	for i in 0..<48:
+		let b=G3_SKY_PATCHES.tail(260*i)
+		for j in 0..<32: raw[8+j]=b.read_u32_le(4*j)
+		for j in 0..<128: dst[j]=0
+		let code=g3_bounce_encode(light: G3DiffuseBounce(patch_first: 1), patches: raw.as_slice(), edit dst: dst.as_mut_slice())
+		if code!=b.read_u32_le(128) or not dst.as_slice().eq_at(0,b.tail(132).take(128)): return false
+	let light=G3DiffuseBounce(patch_first: 0)
+	let exact=g3_bounce_encode(light:, patches: raw.as_slice().tail(8), edit dst: dst.as_mut_slice())
+	if exact!=G3_SKY_PATCHES.read_u32_le(47*260+128): return false
+	if g3_bounce_encode(light:, patches: raw.as_slice().take(31), edit dst: dst.as_mut_slice())!=3: return false
+	if g3_bounce_encode(light:, patches: raw.as_slice(), edit dst: dst.as_mut_slice().take_mut(127))!=3: return false
+	return g3_bounce_encode(light: G3DiffuseBounce(patch_first: 2), patches: raw.as_slice(), edit dst: dst.as_mut_slice())==3
+
+@export_abi
+pub fn test_g3_sky_bounce_text() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	var work: FixedArray[u8,128]=fixed_new()
+	let b=G3_SKY_BOUNCE
+	var pos: u32=0
+	for i in 0..<8:
+		let slot=b.read_u32_le(pos)
+		let n=b.read_u32_le(pos+4)
+		let src=b.tail(pos+8).take(n)
+		let size=b.read_u32_le(pos+8+n)
+		let end=g3_bounce_text(src:, shader: b"", slot:, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())
+		if end!=size or not dst.as_slice().eq_at(0,b.tail(pos+12+n).take(size)): return false
+		pos+=12+n+size
+	let s=b"c += ambient * l[4].w;"
+	if g3_bounce_text(src: b"", shader: b"", slot: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())!=GD_NONE: return false
+	if g3_bounce_text(src: s, shader: b"end", slot: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice().take_mut(s.len))!=GD_NONE: return false
+	let end=g3_bounce_text(src: s, shader: b"end", slot: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())
+	if end==GD_NONE or end<3: return false
+	return dst.as_slice().eq_at(end-3,b"end")
+
+@export_abi
+pub fn test_g3_sky_bounce_state() -> bool:
+	facets fuel
+	var name: FixedArray[u8,64]=fixed_new()
+	let label=b"exact-game-3d::exact_game_3d::bounce"
+	if g3_bounce_list(0)!=G3_SKY_LISTS.read_u64_le(0) or g3_bounce_list(1)!=G3_SKY_LISTS.read_u64_le(8) or g3_bounce_list(2)!=0: return false
+	if g3_bounce_name(slot: 0, edit dst: name.as_mut_slice())!=label.len or not name.as_slice().eq_at(0,label): return false
+	if g3_bounce_name(slot: 1, edit dst: name.as_mut_slice())!=13 or not name.as_slice().eq_at(0,b"DiffuseBounce"): return false
+	if g3_bounce_name(slot: 2, edit dst: name.as_mut_slice())!=0: return false
+	let choices=b"\x00\x02\x01\x01\x00\x00\x00\x00"
+	for i in 0..<8:
+		if g3_bounce_sync(view: i>=4, present: (i&2)!=0, same: i%2==1)!=as_u32(choices[i]): return false
+	let q=g3_bounce_register(light: false, slot: 14)
+	if q.op!=21 or q.target!=14 or q.count!=128 or q.generation!=1 or q.first!=1: return false
+	return g3_bounce_register(light: true, slot: 4).first==0
+
+fn g3_sky_cloud_input(b: Slice[u8]) -> G3CloudShadow:
+	return G3CloudShadow(origin_x: b.read_u32_le(0), origin_z: b.read_u32_le(4), axis_x: b.read_u32_le(8), axis_z: b.read_u32_le(12), coverage: b.read_u32_le(16), scale: b.read_u32_le(20), speed: b.read_u32_le(24), min_transmittance: b.read_u32_le(28), storm_split: b.read_u32_le(32), cloud_base_m: b.read_u32_le(36), tick_hz: b.read_u32_le(40))
+
+@export_abi
+pub fn test_g3_sky_cloud_pack() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let d=g3_cloud_default()
+	let first=g3_sky_cloud_input(G3_SKY_CLOUD)
+	if d.origin_x!=first.origin_x or d.origin_z!=first.origin_z or d.axis_x!=first.axis_x or d.axis_z!=first.axis_z: return false
+	if d.coverage!=first.coverage or d.scale!=first.scale or d.speed!=first.speed or d.min_transmittance!=first.min_transmittance: return false
+	if d.storm_split!=first.storm_split or d.cloud_base_m!=first.cloud_base_m or d.tick_hz!=first.tick_hz: return false
+	for i in 0..<96:
+		let b=G3_SKY_CLOUD.tail(i*176)
+		let c=g3_sky_cloud_input(b)
+		if not g3_cloud_shadow_packed(c:, edit dst: dst.as_mut_slice()): return false
+		if not dst.as_slice().eq_at(0,b.tail(44).take(128)): return false
+		if (g3_cloud_until(held: true, c:)==0xffffffffffffffff)!=(b.read_u32_le(172)==1): return false
+		if g3_cloud_until(held: false, c:)!=0: return false
+	return not g3_cloud_shadow_packed(c: d, edit dst: dst.as_mut_slice().take_mut(127))
+
+@export_abi
+pub fn test_g3_sky_cloud_sources() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,8192]=fixed_new()
+	var work: FixedArray[u8,8192]=fixed_new()
+	let s=b"fn lit_shade(in: LitOut, front: bool, sun: f32) -> vec4f {\n}"
+	if g3_cloud_source(baked: true, edit dst: dst.as_mut_slice())!=0: return false
+	if g3_cloud_source(baked: false, edit dst: dst.as_mut_slice())!=G3_SKY_CLOUD_SOURCE.len: return false
+	if not dst.as_slice().eq_at(0,G3_SKY_CLOUD_SOURCE): return false
+	let b=G3_SKY_CLOUD_TEXT
+	var at: u32=0
+	for i in 0..<3:
+		let slot=b.read_u32_le(at)
+		let n=b.read_u32_le(at+4)
+		let size=g3_cloud_text(src: s, slot:, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())
+		if size!=n or not dst.as_slice().eq_at(0,b.tail(at+8).take(n)): return false
+		at+=8+n
+	if g3_cloud_text(src: b"", slot: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())!=GD_NONE: return false
+	return g3_cloud_text(src: s, slot: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice().take_mut(12))==GD_NONE
+
+@export_abi
+pub fn test_g3_sky_cloud_list() -> bool:
+	facets fuel
+	var name: FixedArray[u8,64]=fixed_new()
+	let label=b"exact-game-3d::exact_game_3d::cloud_shadow"
+	if g3_cloud_list(0)!=G3_SKY_LISTS.read_u64_le(16) or g3_cloud_list(1)!=G3_SKY_LISTS.read_u64_le(24) or g3_cloud_list(2)!=0: return false
+	if g3_cloud_name(slot: 0, edit dst: name.as_mut_slice())!=label.len or not name.as_slice().eq_at(0,label): return false
+	if g3_cloud_name(slot: 1, edit dst: name.as_mut_slice())!=11 or not name.as_slice().eq_at(0,b"CloudShadow"): return false
+	if g3_cloud_name(slot: 2, edit dst: name.as_mut_slice())!=0: return false
+	let choices=b"\x00\x02\x01\x01\x00\x00\x00\x00"
+	for i in 0..<8:
+		if g3_cloud_sync(view: i>=4, present: (i&2)!=0, same: i%2==1)!=as_u32(choices[i]): return false
+	let q=g3_cloud_register(light: false, slot: 7)
+	return q.op==17 and q.first==1 and q.target==7 and q.serial==3
+
+fn g3_sky_ibl_row(b: Slice[u8]) -> bool:
+	facets fuel
+	var f: FixedArray[u32,33]=fixed_new()
+	var bytes: FixedArray[u8,128]=fixed_new()
+	let expected=b.read_u32_le(0)
+	let n=b.read_u32_le(4)
+	let src=b.tail(8).take(n)
+	for i in 0..<33: f[i]=17
+	let code=g3_environment_map_from_bytes(b: src, edit fields: f.as_mut_slice())
+	if code!=expected: return false
+	if code!=0:
+		for j in 0..<33:
+			if f[j]!=17: return false
+		return true
+	for i in 0..<27:
+		if f[i]!=src.read_u32_le(20+4*i): return false
+	for j in 0..<4:
+		if f[27+j]!=src.read_u32_le(4+4*j): return false
+	if f[31]!=128 or f[32]!=n-128: return false
+	let m=G3EnvironmentMap(irradiance_first: 0, max_range: f[29], width: f[27], height: f[28], yaw: f[30], rgba_first: f[31], rgba_count: f[32])
+	if g3_ibl_validate(m:, sh: f.as_slice().take(26))!=5: return false
+	if g3_ibl_encode(m:, sh: f.as_slice().take(26), edit dst: bytes.as_mut_slice()): return false
+	if not g3_ibl_encode(m:, sh: f.as_slice().take(27), edit dst: bytes.as_mut_slice()): return false
+	if not bytes.as_slice().eq_at(0,b.tail(8+n).take(128)): return false
+	return g3_environment_map_from_bytes(b: src, edit fields: f.as_mut_slice().take_mut(32))==6
+
+@export_abi
+pub fn test_g3_sky_images() -> bool:
+	facets fuel
+	let b=G3_SKY_EIBL
+	var pos: u32=0
+	for i in 0..<42:
+		let row=b.tail(pos)
+		if not g3_sky_ibl_row(row): return false
+		pos+=8+row.read_u32_le(4)
+		if row.read_u32_le(0)==0: pos+=128
+	if pos!=b.len: return false
+	if g3_ibl_shape(width: 16384, height: 12288, size: 805306368, peak: 1, yaw: 0)!=0: return false
+	if g3_ibl_shape(width: 32, height: 24, size: 3072, peak: 0x7f800000, yaw: 0)!=4: return false
+	let q=g3_ibl_register(available: true, light: false, slot: 12)
+	if q.op!=13 or q.first!=1 or q.serial!=15 or q.target!=12: return false
+	return g3_ibl_register(available: false, light: true, slot: 13).op==0
+
+@export_abi
+pub fn test_g3_sky_ibl_shader() -> bool:
+	facets fuel
+	let b=G3_SKY_IBL
+	let n=b.read_u32_le(0)
+	let src=b.tail(4).take(n)
+	let size=b.read_u32_le(4+n)
+	let shader=b.tail(8+n).take(size)
+	let expected=b.tail(8+n+size)
+	var dst: FixedArray[u8,8192]=fixed_new()
+	var work: FixedArray[u8,8192]=fixed_new()
+	let used=g3_ibl_text(src:, shader:, slot: 2026, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())
+	if used!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+	if g3_ibl_text(src: b"var c = lit_sky(d);", shader: b"", slot: 0, edit dst: dst.as_mut_slice().take_mut(48), edit work: work.as_mut_slice())!=GD_NONE: return false
+	if g3_ibl_text(src:, shader:, slot: 2026, edit dst: dst.as_mut_slice().take_mut(1), edit work: work.as_mut_slice())!=GD_NONE: return false
+	return g3_ibl_text(src:, shader:, slot: 2026, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice().take_mut(1))==GD_NONE
+
+@export_abi
+pub fn test_g3_sky_presets() -> bool:
+	facets fuel
+	var w: FixedArray[u32,50]=fixed_new()
+	for j in 0..<5:
+		for i in 0..<50: w[i]=0xffffffff
+		let row=G3_SKY_LIGHTING.tail(208*j)
+		let l=g3_lighting_preset(index: j, edit w: w.as_mut_slice())
+		if l.sun!=0 or l.fill!=8 or l.environment!=15 or l.atmosphere!=29 or l.exposure!=row.read_u32_le(196): return false
+		for i in 0..<50:
+			if w[i]!=row.read_u32_le(i*4): return false
+		if g3_lighting_shadows(false)!=row.read_u32_le(200) or g3_lighting_shadows(true)!=row.read_u32_le(204): return false
+	if g3_lighting_preset(index: 5, edit w: w.as_mut_slice()).sun!=GD_NONE: return false
+	return g3_lighting_preset(index: 4, edit w: w.as_mut_slice().take_mut(49)).sun==GD_NONE
+
+@export_abi
+pub fn test_g3_sky_publication() -> bool:
+	facets fuel
+	var name: FixedArray[u8,10]=fixed_new()
+	for i in 0..<2:
+		let a=i==1
+		if g3_lighting_present(atmosphere: a, step: 0, edit name: name.as_mut_slice())!=3 or not name.as_slice().eq_at(0,b"sun"): return false
+		if g3_lighting_present(atmosphere: a, step: 1, edit name: name.as_mut_slice())!=4 or not name.as_slice().eq_at(0,b"fill"): return false
+		if g3_lighting_present(atmosphere: a, step: 2, edit name: name.as_mut_slice())!=3 or not name.as_slice().eq_at(0,b"sky"): return false
+		let end=g3_lighting_present(atmosphere: a, step: 3, edit name: name.as_mut_slice())
+		if i==0 and end!=0: return false
+		if i==1 and (end!=10 or not name.as_slice().eq_at(0,b"atmosphere")): return false
+		if g3_lighting_present(atmosphere: a, step: 4, edit name: name.as_mut_slice())!=0: return false
+	return true

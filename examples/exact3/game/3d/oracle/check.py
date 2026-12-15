@@ -8,11 +8,19 @@ work = Path(tempfile.mkdtemp(prefix='game3d_', dir=target))
 os.environ['TMPDIR'] = str(work)
 laser = os.environ['LASER']
 mode = (sys.argv[1:] or ['check'])[0]
-focus=next((g for g in ('sun','clusters','effects','geometry','visibility','models','animation','sockets') if mode.startswith(g+'-')),None)
+focus=next((g for g in ('sun','clusters','effects','geometry','visibility','models','maps','sky','atlas','producer','animation','sockets') if mode.startswith(g+'-')),None)
 if focus:
     mode=mode[len(focus)+1:]
     sys.path.insert(0,str(root))
-    if focus=='sockets':
+    if focus=='producer':
+        from producer.oracle import driver
+    elif focus=='atlas':
+        from atlas.oracle import driver
+    elif focus=='sky':
+        from sky.oracle import driver
+    elif focus=='maps':
+        from maps.oracle import driver
+    elif focus=='sockets':
         from sockets.oracle import driver
     elif focus=='animation':
         from animation.oracle import driver
@@ -62,7 +70,7 @@ def harvest():
     flags=['-Ldependency='+d for d in sorted({str(Path(f).parent) for f in libs.values()})]
     for name in ['exact_game_3d','exact_game_core']:
         flags.extend(['--extern',name+'='+libs[name]])
-    if focus in (None,'clusters','effects','geometry','visibility','models','animation','sockets'):
+    if focus in (None,'clusters','effects','geometry','visibility','models','maps','sky','atlas','producer','animation','sockets'):
         flags.extend(['--extern','exact_gpu_device='+libs['exact_gpu_device']])
         flags.extend(['--extern','exact_game_asset='+libs['exact_game_asset']])
         flags.extend(['--extern','exact_game_render_core='+libs['exact_game_render_core']])
@@ -179,6 +187,9 @@ def wasm(tests):
     run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm',
         '--wasm-ld-arg','-zstack-size=1048576')
     run('node',oracle/'wasm.mjs',*['laser_'+n for n in names])
+    if focus=='animation':
+        run('node',driver.base/'workload.mjs')
+        info['crowd_wasm']=dict(owners=64,matrices_per_owner=128,commands=65,bytes=200704,short_loans=6)
     return len(names)
 
 def replay(code,tests):

@@ -1,0 +1,34 @@
+fn check_sky(){
+    assert_ne!(k::g3_bounce_list(0).unwrap(),0);
+    assert_eq!(k::g3_bounce_name(1,&mut [0;42]).unwrap(),13);
+    let mut dst=[255;128];
+    assert_eq!(k::g3_bounce_encode(k::G3DiffuseBounce{patch_first:0},&[0;32],&mut dst).unwrap(),0);
+    assert_eq!(dst,[0;128]);
+    assert_eq!(k::g3_bounce_encode(k::G3DiffuseBounce{patch_first:1},&[0;32],&mut dst).unwrap(),3);
+    assert_eq!(k::g3_bounce_sync(false,false,true).unwrap(),2);
+    assert_eq!(k::g3_bounce_register(false,7).unwrap().op,21);
+    assert!(k::g3_bounce_text(b"c += ambient * l[4].w;",b"",3,&mut [0;128],&mut [0;128]).unwrap()>50);
+    let c=k::g3_cloud_default().unwrap();
+    assert_eq!(c.scale,0.008f32.to_bits());
+    let mut dst=[0;128];
+    assert!(k::g3_cloud_shadow_packed(&c,&mut dst).unwrap());
+    assert_eq!(k::g3_cloud_register(false,12).unwrap().op,17);
+    assert_eq!(k::g3_cloud_sync(false,true,false).unwrap(),1);
+    let mut moving=c;
+    moving.speed=1f32.to_bits();
+    moving.coverage=1f32.to_bits();
+    assert_eq!(k::g3_cloud_until(true,&moving).unwrap(),u64::MAX);
+    assert_eq!(k::g3_cloud_text(&[],0,&mut dst,&mut []).unwrap(),u32::MAX);
+    assert_ne!(k::g3_cloud_source(false,&mut [0;8192]).unwrap(),0);
+    assert_eq!(k::g3_cloud_name(1,&mut dst).unwrap(),11);
+    assert_ne!(k::g3_cloud_list(0).unwrap(),0);
+    let m=k::G3EnvironmentMap{width:32,height:24,rgba_count:3072,rgba_first:0,irradiance_first:0,max_range:0x3f800000,yaw:0};
+    assert_eq!(k::g3_ibl_validate(&m,&[]).unwrap(),5);
+    assert!(k::g3_ibl_encode(&m,&[0;27],&mut dst).unwrap());
+    assert_eq!(k::g3_ibl_register(true,false,10).unwrap().op,13);
+    assert_eq!(k::g3_environment_map_from_bytes(&[],&mut [0;33]).unwrap(),1);
+    assert!(k::g3_ibl_text(&[],&[],5,&mut dst,&mut [0;128]).unwrap()>0);
+    assert_eq!(k::g3_lighting_preset(2,&mut [0;50]).unwrap().fill,8);
+    assert_eq!(k::g3_lighting_shadows(true).unwrap(),1);
+    assert_eq!(k::g3_lighting_present(true,3,&mut dst).unwrap(),10);
+}

@@ -1,0 +1,78 @@
+from "types.lsrk" import G3BouncePatch, G3DiffuseBounce, G3Request
+
+@export_abi
+pub fn g3_bounce_list(slot: u32) -> u64:
+	if slot==0: return gd_fnv1a(b"exact-game-3d::exact_game_3d::bounce")
+	if slot==1: return gd_fnv1a(b"DiffuseBounce")
+	return 0
+
+@export_abi
+pub fn g3_bounce_name(slot: u32, edit dst: Slice[u8]) -> u32:
+	if slot==0: return g3_values_name(name: b"exact-game-3d::exact_game_3d::bounce", edit dst:)
+	if slot==1: return g3_values_name(name: b"DiffuseBounce", edit dst:)
+	return 0
+
+fn g3_bounce_patch(p: G3BouncePatch, i: u32, edit words: Slice[u32]) -> u32:
+	// Rust's first predicate admits positive infinity. The subsequent
+	// finite check rejects it after negative values and NaNs.
+	words[i]=p.x
+	words[i+1]=p.y
+	words[i+2]=p.z
+	words[i+3]=p.half_x
+	words[i+4]=p.red
+	words[i+5]=p.green
+	words[i+6]=p.blue
+	words[i+7]=p.half_z
+	for j in 3..<8:
+		let v=words[i+j]
+		if v>0x7f800000 and v!=0x80000000: return 1
+	for j in 0..<8:
+		if not g3_values_finite(words[i+j]): return 2
+	return 0
+
+// One loan may contain multiple lights. No destination byte is written
+// before every patch of the chosen light has passed both predicates.
+@export_abi
+pub fn g3_bounce_encode(light: G3DiffuseBounce, patches: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if patches.len/8<4 or light.patch_first>patches.len/8-4 or dst.len<128: return 3
+	var words: FixedArray[u32,32]=fixed_new()
+	for j in 0..<4:
+		let i=(light.patch_first+j)*8
+		let p=G3BouncePatch(x: patches[i], y: patches[i+1], z: patches[i+2], half_x: patches[i+3], half_z: patches[i+4], red: patches[i+5], green: patches[i+6], blue: patches[i+7])
+		let err=g3_bounce_patch(p:, i: j*8, edit words: words.as_mut_slice())
+		if err!=0: return err
+	if not g3_bytes(slots: words.as_slice(), edit dst:): return 3
+	return 0
+
+// 0 ignores a change. 1 replaces the owner and queues the encoded row.
+// 2 discards the owner and queues a zero row.
+@export_abi
+pub fn g3_bounce_sync(view, present, same: bool) -> u32:
+	if view: return 0
+	if present: return 1
+	if same: return 2
+	return 0
+
+// A missing light record is always allocated before the hook payload.
+@export_abi
+pub fn g3_bounce_register(light: bool, slot: u32) -> G3Request:
+	var first: u32=1
+	if light: first=0
+	return G3Request(serial: 0, generation: 1, op: 21, target: slot, offset: 0, first:, count: 128)
+
+@export_abi
+pub fn g3_bounce_text(src, shader: Slice[u8], slot: u32, edit dst: Slice[u8], edit work: Slice[u8]) -> u32:
+	facets fuel
+	let anchor=b"c += ambient * l[4].w"
+	if gd_find(src:, pat: anchor)==GD_NONE: return GD_NONE
+	var digits: FixedArray[u8,16]=fixed_new()
+	var light: FixedArray[u8,192]=fixed_new()
+	let width=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(slot))
+	let n=gd_copy(edit dst: light.as_mut_slice(), at: 0, src: b"c += (ambient * l[4].w + (1.0 - metallic) * (1.0 - ed) * base * lit_bounce(in.world, n, ")
+	let end=gd_copy(edit dst: light.as_mut_slice(), at: n, src: digits.as_slice().take(width))
+	let size=gd_copy(edit dst: light.as_mut_slice(), at: end, src: b"u))")
+	let pos=gd_copy(edit dst: work, at: 0, src:)
+	let used=gd_copy(edit dst: work, at: pos, src: shader)
+	if used==GD_NONE: return GD_NONE
+	return gd_replace(edit dst:, src: work.take(used), pat: anchor, to: light.as_slice().take(size))

@@ -1,0 +1,276 @@
+@export_abi
+pub fn test_g3_atlas_config() -> bool:
+	facets fuel
+	let c=g3_atlas_config()
+	if c.atlas_size!=1024 or c.tile_size!=256 or c.max_tiles!=16 or c.bias!=0x3ac49ba6 or c.normal_bias!=0x3cf5c28f: return false
+	if g3_atlas_validate(c:, lamps: false)!=5: return false
+	for i in 0..<64:
+		let b=G3_ATLAS_CONFIG.tail(i*24)
+		var x=c
+		for j in 0..<5: x=g3_atlas_set(c: x, field: j, word: b.read_u32_le(4*j))
+		if x.atlas_size!=b.read_u32_le(0) or x.tile_size!=b.read_u32_le(4) or x.max_tiles!=b.read_u32_le(8) or x.bias!=b.read_u32_le(12) or x.normal_bias!=b.read_u32_le(16): return false
+		if g3_atlas_validate(c: x, lamps: true)!=b.read_u32_le(20): return false
+	return true
+
+@export_abi
+pub fn test_g3_atlas_register() -> bool:
+	facets fuel
+	let l=G3_ATLAS_LISTING
+	var d: FixedArray[u8,64]=fixed_new()
+	if l.read_u64_le(0)!=g3_local_shadow_list(0) or l.read_u64_le(8)!=g3_local_shadow_list(1) or l.read_u32_le(16)!=g3_atlas_limit(): return false
+	if g3_local_shadow_list(2)!=0 or g3_atlas_name(i: 3, edit dst: d.as_mut_slice())!=0: return false
+	for i in 0..<3:
+		let n=g3_atlas_name(i:, edit dst: d.as_mut_slice())
+		if i<2 and gd_fnv1a(d.as_slice().take(n))!=g3_local_shadow_list(i): return false
+		if i==2 and (n!=11 or not d.as_slice().eq_at(0,b"local.atlas")): return false
+	let c=g3_atlas_config()
+	for count in 0..<5:
+		for index in 0..<5:
+			let q=g3_atlas_register(c:, count:, sun: 2048, index:)
+			if count>3 or index>count:
+				if q.op!=0: return false
+			else:
+				if q.op!=19 or q.count!=1536 or q.target!=index or q.generation!=16: return false
+				if (count==0)!=(q.serial==1): return false
+				if index==count and (q.first!=1 or q.offset!=1024): return false
+				if index!=count and (q.first!=0 or q.offset!=2048): return false
+	let bad=g3_atlas_set(c:, field: 1, word: 9)
+	return g3_atlas_register(c: bad, count: 0, sun: 0, index: 0).op==0
+
+@export_abi
+pub fn test_g3_atlas_text() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,8192]=fixed_new()
+	var work: FixedArray[u8,8192]=fixed_new()
+	var pos: u32=0
+	let src=b"part(weight, base, metallic, alpha);\n"
+	for i in 0..<12:
+		let b=G3_ATLAS_TEXT.tail(pos)
+		let n=b.read_u32_le(0)
+		let size=b.read_u32_le(4+n)
+		let shader=b.tail(4).take(n)
+		let got=g3_atlas_text(src:, shader:, cascades: i/3, seed: i%3, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())
+		if got!=size or not dst.as_slice().eq_at(0,b.tail(8+n).take(size)): return false
+		pos+=8+n+size
+	for i in 0..<4:
+		var c: u32=0
+		var s: u32=0
+		var limit: u32=512
+		var space: u32=512
+		if i==0: c=4
+		if i==1: s=3
+		if i==2: limit=20
+		if i==3: space=20
+		if g3_atlas_text(src:, shader: b"", cascades: c, seed: s, edit dst: dst.as_mut_slice().take_mut(limit), edit work: work.as_mut_slice().take_mut(space))!=GD_NONE: return false
+	return pos==G3_ATLAS_TEXT.len
+
+fn g3_atlas_scene(b: Slice[u8]) -> bool:
+	facets fuel
+	let cap=b.read_u32_le(0)
+	let c=g3_atlas_set(c: g3_atlas_config(), field: 2, word: cap)
+	var cam: FixedArray[u32,3]=fixed_new()
+	for j in 0..<3: cam[j]=b.read_u32_le(12+j*4)
+	var lights: FixedArray[u32,96]=fixed_new()
+	var work: FixedArray[u32,68]=fixed_new()
+	var pixels: FixedArray[u32,64]=fixed_new()
+	var data: FixedArray[u8,1536]=fixed_new()
+	let count=g3_atlas_candidates(b:, edit lights: lights.as_mut_slice())
+	if count>96: return false
+	let q=g3_local_shadows_fit(c:, cam: cam.as_slice(), lights: lights.as_slice().take(count), edit work: work.as_mut_slice(), edit pixels: pixels.as_mut_slice(), edit gpu: data.as_mut_slice())
+	if q.tiles_allocated!=b.read_u32_le(960) or q.dropped_shadowed_lights!=b.read_u32_le(964): return false
+	if work[0]!=b.read_u32_le(968): return false
+	for i in 0..<work[0]*3:
+		if work[1+i]!=b.read_u32_le(972+i*4): return false
+	for i in 0..<q.tiles_allocated*4:
+		if pixels[i]!=b.read_u32_le(1044+4*i): return false
+	let old=b.tail(1300).take(cap*96)
+	let pending=data.as_slice().take(cap*96)
+	if not pending.eq_at(0,old): return false
+	var mask: u32=0
+	if g3_atlas_frame(fresh: false, pending:, previous: b"")==16: mask+=1
+	if g3_atlas_frame(fresh: false, pending:, previous: old)==16: mask+=2
+	if g3_atlas_frame(fresh: true, pending:, previous: old)==16: mask+=4
+	return mask==b.read_u32_le(2836)
+
+@export_abi
+pub fn test_g3_atlas_scenes() -> bool:
+	facets fuel
+	for i in 0..<24:
+		if not g3_atlas_scene(G3_ATLAS_FIT.tail(2840*i)): return false
+	return g3_atlas_frame(fresh: false, pending: b"123", previous: b"124")==16
+
+fn g3_atlas_candidates(b: Slice[u8], edit lights: Slice[u32]) -> u32:
+	facets fuel
+	var row: FixedArray[u32,25]=fixed_new()
+	var matrix: FixedArray[f32,12]=fixed_new()
+	var count: u32=0
+	for i in 0..<6:
+		let t=b.tail(24+(5-i)*156)
+		for j in 0..<25: row[j]=t.read_u32_le(4*j)
+		let scope=t.read_u32_le(100)
+		if not g3_atlas_visit(row: row.as_slice(), scoped: scope!=0, owner_view: scope, view: b.read_u32_le(8)): continue
+		for j in 0..<12: matrix[j]=f32_from_bits(t.read_u32_le(108+4*j))
+		let op=g3_atlas_pose(row: row.as_slice(), slot: 5-i, phase: b.read_u32_le(4), response: t.read_u32_le(104), matrix: matrix.as_slice(), edit dst: lights.tail_mut(count))
+		if op==0: return GD_NONE
+		if op==1: count+=16
+	return count
+
+@export_abi
+pub fn test_g3_atlas_signals() -> bool:
+	let w=G3LocalShadowWork(tiles_allocated: 4, dropped_shadowed_lights: 5)
+	let yes=g3_atlas_work(enabled: true, current: w)
+	let no=g3_atlas_work(enabled: false, current: w)
+	if yes.tiles_allocated!=4 or yes.dropped_shadowed_lights!=5 or no.tiles_allocated!=0 or no.dropped_shadowed_lights!=0: return false
+	if g3_atlas_seed(enabled: true, tag: 0).tag!=1 or g3_atlas_seed(enabled: true, tag: 1).tag!=2: return false
+	return g3_atlas_seed(enabled: false, tag: 0).tag==0 and g3_atlas_seed(enabled: true, tag: 2).tag==0
+
+// First insert an unmarked spot, then its marker and a point light.
+// The stable token permutation must remain valid across pose-only
+// edits, tick rollover, replacement and explicit deletion.
+@export_abi
+pub fn test_g3_atlas_timeline() -> bool:
+	facets fuel
+	var keys: FixedArray[u32,32]=fixed_new()
+	var edits: FixedArray[u32,42]=fixed_new()
+	var bank: FixedArray[u32,104]=fixed_new()
+	keys[7]=65534
+	keys[23]=65533
+	edits[0]=2
+	edits[1]=1
+	edits[2]=0x40f00000
+	edits[3]=G3_MAX_SPOT_OUTER
+	edits[4]=8
+	edits[15]=1
+	edits[28]=1
+	edits[29]=1
+	edits[30]=0x40400000
+	edits[32]=7
+	if g3_atlas_sync(keys: keys.as_slice().take(24), bytes: b"", edits: edits.as_slice(), tick: 3, reset: false, forget: false, view: 0, edit bank: bank.as_mut_slice())!=0: return false
+	if bank[0]!=3 or bank[4]!=1 or bank[29]!=2 or bank[54]!=0: return false
+	if bank[33]!=1 or bank[58]!=1 or bank[34]!=7 or bank[59]!=8: return false
+	if bank[44]!=7 or bank[69]!=8 or bank[31]!=0x40400000 or bank[57]!=G3_MAX_SPOT_OUTER: return false
+	keys[7]=0
+	keys[15]=65533
+	keys[23]=65534
+	edits[0]=3
+	edits[4]=9
+	for i in 0..<4:
+		var t: u64=3
+		if i>=1: t=4294967299
+		if i>=2: t=4294967300
+		edits[4]=9+i
+		if g3_atlas_sync(keys: keys.as_slice(), bytes: b"", edits: edits.as_slice().take(14), tick: t, reset: i==3, forget: false, view: 0, edit bank: bank.as_mut_slice())!=0: return false
+		if bank[44]!=9+i or bank[69]!=9+i or bank[0]!=3: return false
+		if i==0:
+			if g3_atlas_sync(keys: keys.as_slice().take(24), bytes: b"", edits: edits.as_slice().take(0), tick: 3, reset: false, forget: false, view: 0, edit bank: bank.as_mut_slice())!=0: return false
+			if bank[34]!=7 or bank[59]!=8 or bank[44]!=9 or bank[69]!=9: return false
+		if (i==1 or i==2) and (bank[34]!=8+i or bank[59]!=8+i): return false
+		if i==3 and (bank[34]!=12 or bank[59]!=12): return false
+	edits[0]=0
+	edits[1]=0
+	if g3_atlas_sync(keys: keys.as_slice(), bytes: b"", edits: edits.as_slice().take(14), tick: 4294967300, reset: false, forget: false, view: 0, edit bank: bank.as_mut_slice())!=0: return false
+	if bank[0]!=2 or bank[4]!=1 or bank[29]!=2 or bank[8]!=0 or bank[33]!=0: return false
+	keys[0]=1
+	keys[1]=7
+	keys[8]=1
+	keys[9]=8
+	if g3_atlas_sync(keys: keys.as_slice().take(16), bytes: b"", edits: edits.as_slice().take(0), tick: 0, reset: false, forget: true, view: 7, edit bank: bank.as_mut_slice())!=0: return false
+	return bank[0]==1 and bank[4]==1 and bank[5]==2 and bank[2]==4 and bank[3]==1
+
+@export_abi
+pub fn test_g3_atlas_keys() -> bool:
+	facets fuel
+	var keys: FixedArray[u32,16]=fixed_new()
+	for i in 0..<5:
+		keys[i]=1
+		if g3_atlas_cmp(keys: keys.as_slice(), bytes: b"", i: 0, j: 1, part: true)!=2: return false
+		if g3_atlas_cmp(keys: keys.as_slice(), bytes: b"", i: 1, j: 0, part: false)!=0: return false
+		keys[i]=0
+	keys[6]=2
+	keys[13]=2
+	keys[14]=2
+	if g3_atlas_cmp(keys: keys.as_slice(), bytes: b"abaa", i: 0, j: 1, part: true)!=2: return false
+	if g3_atlas_cmp(keys: keys.as_slice(), bytes: b"abaa", i: 1, j: 0, part: true)!=0: return false
+	keys[6]=1
+	if g3_atlas_cmp(keys: keys.as_slice(), bytes: b"abaa", i: 0, j: 1, part: false)!=0: return false
+	if g3_atlas_cmp(keys: keys.as_slice(), bytes: b"abaa", i: 1, j: 0, part: false)!=2: return false
+	return g3_atlas_cmp(keys: keys.as_slice(), bytes: b"abaa", i: 1, j: 1, part: true)==1
+
+@export_abi
+pub fn test_g3_atlas_refusals() -> bool:
+	facets fuel
+	var bank: FixedArray[u32,54]=fixed_new()
+	var keys: FixedArray[u32,16]=fixed_new()
+	var e: FixedArray[u32,28]=fixed_new()
+	e[1]=1
+	e[14]=2
+	e[15]=1
+	keys[15]=65534
+	for i in 0..<6:
+		bank[0]=0
+		e[16]=0x3d4ccccd
+		e[17]=0
+		if i==1: e[16]=0x7f800000
+		if i>=2: e[16]+=1
+		if i==2: e[17]=G3_MAX_SPOT_OUTER+1
+		if i==3: e[17]=0xff800000
+		if i==4: keys[14]=1
+		if i==5: keys[13]=2
+		let q=g3_atlas_sync(keys: keys.as_slice(), bytes: b"", edits: e.as_slice(), tick: 0, reset: true, forget: false, view: 0, edit bank: bank.as_mut_slice())
+		if q!=1+i/2: return false
+	return true
+
+@export_abi
+pub fn test_g3_atlas_distance() -> bool:
+	let z=gm_v3_zero()
+	if g3_atlas_distance(point: z, camera: z)!=0: return false
+	if g3_atlas_distance(point: gm_v3_y(), camera: z)!=1000: return false
+	let p=GMV3(x: 65536.0, y: 0.0, z: 0.0)
+	if g3_atlas_distance(point: p, camera: z)!=4294967296000: return false
+	let huge=GMV3(x: 1.0e12, y: 0.0, z: 0.0)
+	if g3_atlas_distance(point: huge, camera: z)!=0xffffffffffffffff: return false
+	let invalid=GMV3(x: f32_from_bits(0x7fc00000), y: 1.0, z: 1.0)
+	return g3_atlas_distance(point: invalid, camera: z)==0
+
+@export_abi
+pub fn test_g3_atlas_edits() -> bool:
+	facets fuel
+	var keys: FixedArray[u32,8]=fixed_new()
+	var edits: FixedArray[u32,14]=fixed_new()
+	var b: FixedArray[u32,29]=fixed_new()
+	if g3_atlas_sync(keys: keys.as_slice().take(0), bytes: b"", edits: edits.as_slice().take(0), tick: 0, reset: false, forget: false, view: 0, edit bank: b.as_mut_slice().take_mut(4))!=0: return false
+	if g3_atlas_sync(keys: keys.as_slice().take(1), bytes: b"", edits: edits.as_slice().take(0), tick: 0, reset: false, forget: false, view: 0, edit bank: b.as_mut_slice())!=3: return false
+	if g3_atlas_sync(keys: keys.as_slice().take(0), bytes: b"", edits: edits.as_slice().take(1), tick: 0, reset: false, forget: false, view: 0, edit bank: b.as_mut_slice())!=3: return false
+	edits[0]=4
+	if g3_atlas_sync(keys: keys.as_slice(), bytes: b"", edits: edits.as_slice(), tick: 1, reset: false, forget: false, view: 0, edit bank: b.as_mut_slice())!=3: return false
+	edits[0]=1
+	if g3_atlas_sync(keys: keys.as_slice(), bytes: b"", edits: edits.as_slice(), tick: 1, reset: false, forget: false, view: 0, edit bank: b.as_mut_slice())!=0: return false
+	return b[0]==0
+
+@export_abi
+pub fn test_g3_atlas_boundaries() -> bool:
+	facets fuel
+	let z=gm_v3_zero()
+	if g3_atlas_distance(point: GMV3(x: 0.04, y: 0.0, z: 0.0), camera: z)!=1: return false
+	if g3_atlas_distance(point: GMV3(x: 150000000.0, y: 0.0, z: 0.0), camera: z)!=0xffffffffffffffff: return false
+	var work: FixedArray[u32,49]=fixed_new()
+	var pixels: FixedArray[u32,64]=fixed_new()
+	var gpu: FixedArray[u8,1536]=fixed_new()
+	var cam: FixedArray[u32,3]=fixed_new()
+	let bad=g3_atlas_set(c: g3_atlas_config(), field: 0, word: 0)
+	let q=g3_local_shadows_fit(c: bad, cam: cam.as_slice(), lights: cam.as_slice().take(0), edit work: work.as_mut_slice(), edit pixels: pixels.as_mut_slice(), edit gpu: gpu.as_mut_slice())
+	return q.tiles_allocated==GD_NONE
+
+@export_abi
+pub fn test_g3_atlas_incomplete_rows() -> bool:
+	facets fuel
+	let c=g3_atlas_config()
+	var work: FixedArray[u32,49]=fixed_new()
+	var pixels: FixedArray[u32,64]=fixed_new()
+	var gpu: FixedArray[u8,1536]=fixed_new()
+	var cam: FixedArray[u32,3]=fixed_new()
+	work[0]=19
+	let light=g3_local_shadows_fit(c:, cam: cam.as_slice(), lights: cam.as_slice().take(1), edit work: work.as_mut_slice(), edit pixels: pixels.as_mut_slice(), edit gpu: gpu.as_mut_slice())
+	if light.tiles_allocated!=GD_NONE or work[0]!=19: return false
+	let camera=g3_local_shadows_fit(c:, cam: cam.as_slice().take(2), lights: cam.as_slice().take(0), edit work: work.as_mut_slice(), edit pixels: pixels.as_mut_slice(), edit gpu: gpu.as_mut_slice())
+	return camera.tiles_allocated==GD_NONE and work[0]==19

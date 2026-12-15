@@ -7,7 +7,7 @@ def exercise(run,work,src,flags):
     bindings=(work/'abi/g3.rs').read_text()
     # Other writers own their fault suites. Limit this verifier to lead APIs.
     names=set()
-    for sub in ('values','sun','clusters','effects','geometry','visibility','models','animation','sockets'):
+    for sub in ('values','sun','clusters','effects','geometry','visibility','models','maps','sky','atlas','producer','animation','sockets'):
         for p in (here.parent/sub).glob('*.lsrk'):
             names.update(re.findall(r'(?m)^pub fn (g3_\w+)\(',p.read_text()))
     local='pub fn g3_lamp_illuminance(' in bindings
@@ -60,6 +60,18 @@ def exercise(run,work,src,flags):
     if 'g3_at_joint_new' in bindings:
         probe=probe.replace('fn main() {','fn main() {\n    check_sockets();')
         probe+='\n'+(here.parent/'sockets/oracle/bypass.rs').read_text()
+    if 'g3_model_draw_text' in bindings:
+        probe=probe.replace('fn main() {','fn main() {\n    check_maps();')
+        probe+='\n'+(here.parent/'maps/oracle/bypass.rs').read_text()
+    if 'g3_bounce_encode' in bindings:
+        probe=probe.replace('fn main() {','fn main() {\n    check_sky();')
+        probe+='\n'+(here.parent/'sky/oracle/bypass.rs').read_text()
+    if 'g3_atlas_config' in bindings:
+        probe=probe.replace('fn main() {','fn main() {\n    check_atlas();')
+        probe+='\n'+(here.parent/'atlas/oracle/bypass.rs').read_text()
+    if 'g3_solids_fault' in bindings:
+        probe=probe.replace('fn main() {','fn main() {\n    check_producer();')
+        probe+='\n'+(here.parent/'producer/oracle/bypass.rs').read_text()
     (work/'bypass.rs').write_text(probe)
     shutil.copy(src/'encode.rs',work)
     for name in ['fits','plans','strings']:

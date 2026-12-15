@@ -1,0 +1,119 @@
+// Double-precision witnesses for the input grids of the Rust lighting
+// tests. The renderer itself uses the single-precision shader text.
+// Coefficients are row-major in roughness and the transformed cosine.
+fn g3_solids_polynomial(r, t: f64, add: bool) -> f64:
+	facets fuel
+	var c: FixedArray[f64,16]=fixed_new()
+	if add:
+		c[0]=1.10273
+		c[1]= -0.58102
+		c[2]=0.50836
+		c[3]= -0.02915
+		c[4]= -3.00517
+		c[5]=4.84396
+		c[6]= -3.63988
+		c[7]=2.77407
+		c[8]=2.79416
+		c[9]= -9.30897
+		c[10]=3.88739
+		c[11]= -1.70233
+		c[12]= -0.83250
+		c[13]=5.02069
+		c[14]=0.19293
+		c[15]=0.31068
+	else:
+		c[0]=1.01113
+		c[1]= -0.63757
+		c[2]=1.07564
+		c[3]= -0.41998
+		c[4]= -0.05792
+		c[5]=3.07180
+		c[6]= -7.99081
+		c[7]=4.57494
+		c[8]=0.05971
+		c[9]= -5.74946
+		c[10]=13.19774
+		c[11]= -4.48335
+		c[12]= -0.01792
+		c[13]=0.67214
+		c[14]= -2.37705
+		c[15]= -2.54397
+	var value: f64=0.0
+	var rp: f64=1.0
+	for i in 0..<4:
+		var tp: f64=1.0
+		for j in 0..<4:
+			value=value+c[i*4+j]*rp*tp
+			tp=tp*t
+		rp=rp*r
+	return value
+
+fn g3_solids_fifth(x: f64) -> f64:
+	let y=x*x
+	return x*(y*y)
+
+fn g3_solids_rough(x: f64) -> f64:
+	if x<0.045: return 0.045
+	if x>1.0: return 1.0
+	return x
+
+@export_abi
+pub fn g3_solids_glossy(roughness, cosine: u64, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if dst.len<2: return false
+	let r=g3_solids_rough(f64_from_bits(roughness))
+	var n=f64_from_bits(cosine)
+	if n<0.0001: n=0.0001
+	let t=n/(n+r*r)
+	var e=g3_solids_polynomial(r:, t:, add: false)
+	if e<0.0: e=0.0
+	if e>1.0: e=1.0
+	var b=g3_solids_fifth(1.0-n)*g3_solids_polynomial(r:, t:, add: true)
+	if b<0.0: b=0.0
+	if b>e: b=e
+	dst[0]=f64_to_bits(e-b)
+	dst[1]=f64_to_bits(b)
+	return true
+
+fn g3_solids_transmit(x: f64) -> f64:
+	return 1.0-(0.04+0.96*g3_solids_fifth(1.0-x))
+
+// The two quadrature grids lend light and view directions, base,
+// metallic and roughness. Return separate specular and diffuse terms.
+@export_abi
+pub fn g3_solids_direct(row: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if row.len<9 or dst.len<2: return false
+	let nl=f64_from_bits(row[1])
+	if nl<=0.0:
+		dst[0]=0
+		dst[1]=0
+		return true
+	let vx=f64_from_bits(row[3])
+	let vy=f64_from_bits(row[4])
+	let vz=f64_from_bits(row[5])
+	let base=f64_from_bits(row[6])
+	let metal=f64_from_bits(row[7])
+	let r=g3_solids_rough(f64_from_bits(row[8]))
+	let x=f64_from_bits(row[0])+vx
+	let y=nl+vy
+	let z=f64_from_bits(row[2])+vz
+	let length=f64_sqrt(x*x+y*y+z*z)
+	var nv=vy
+	if nv<0.0001: nv=0.0001
+	var nh=y/length
+	let dot=vx*(x/length)+vy*nh+vz*(z/length)
+	if nh<0.0: nh=0.0
+	var k: f64=1.0
+	if dot>0.0: k=k-dot
+	let a=r*r
+	let a2=a*a
+	let dd=nh*nh*(a2-1.0)+1.0
+	let pi: f64=3.141592653589793
+	let distribution=a2/(pi*dd*dd)
+	let visible=0.5/(nl*f64_sqrt(nv*nv*(1.0-a2)+a2)+nv*f64_sqrt(nl*nl*(1.0-a2)+a2))
+	let f0=0.04+(base-0.04)*metal
+	let fresnel=f0+(1.0-f0)*g3_solids_fifth(k)
+	let diffuse=(1.0-metal)*g3_solids_transmit(nl)*g3_solids_transmit(nv)*base/pi
+	dst[0]=f64_to_bits(distribution*visible*fresnel*nl)
+	dst[1]=f64_to_bits(diffuse*nl)
+	return true

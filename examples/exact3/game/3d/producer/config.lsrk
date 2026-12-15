@@ -1,0 +1,271 @@
+from "types.lsrk" import G3Progress, G3Shadows, G3Material
+
+// Header words are closed, enabled hooks, shape and material counts,
+// original index and vertex totals, gradient scale, default anisotropy,
+// blended and timber presence, then the sky switch.
+@export_abi
+pub fn g3_solids_new(edit state: Slice[u32]) -> bool:
+	facets fuel
+	if state.len<11: return false
+	for i in 0..<11: state[i]=0
+	state[6]=0x3f800000
+	state[7]=1
+	state[10]=1
+	return true
+
+@export_abi
+pub fn g3_solids_open(registered: bool) -> bool:
+	return not registered
+
+// 1 panes, 2 glows, 3 effects, 4 no sky, 5 bounce, 6 clouds,
+// 7 translucency, 8 dither, 9 IBL, 10 mip bias. Return the requested
+// installation or zero for an already installed optional hook.
+@export_abi
+pub fn g3_solids_config(op, arg: u32, edit state: Slice[u32]) -> u32:
+	if state.len<11 or state[0]!=0 or op==0 or op>10: return GD_NONE
+	let bit=as_u32(1)<<op
+	let old=state[1]&bit
+	if op==10:
+		let bias=f32_from_bits(arg)
+		if not g3_values_finite(arg) or bias< -4.0 or bias>0.0: return GD_NONE
+		state[6]=f32_to_bits(gm_powf(x: 2.0, y: bias))
+	if op==4: state[10]=0
+	if op==7 or op==8: state[1]=state[1]|8
+	state[1]=state[1]|bit
+	if old!=0 and (op==3 or op==5 or op==6): return 0
+	return op
+
+@export_abi
+pub fn g3_solids_shadows(s: G3Shadows) -> u32:
+	if s.cascades<1 or s.cascades>3 or s.size<16: return 0
+	if not g3_values_finite(s.distance) or f32_from_bits(s.distance)<=0.0: return 0
+	if s.quality==0: return 1
+	let radius=f32_from_bits(s.filter_radius)
+	if not g3_values_finite(s.filter_radius) or radius<f32_from_bits(g3_sun_constant(1)) or radius>f32_from_bits(g3_sun_constant(2)): return 0
+	if 2.0*f32_from_bits(g3_cascade_room(s))>=g3_cluster_float(s.size): return 0
+	return 2
+
+fn g3_solids_bad(code, at: u32) -> G3Progress:
+	return G3Progress(status: code, detail: at, completed: 0, remaining: 0)
+
+// Validate complete rows before increasing either geometry cursor.
+@export_abi
+pub fn g3_solids_shape(v, ix: Slice[u32], edit state: Slice[u32]) -> G3Progress:
+	facets fuel
+	if state.len<11 or state[0]!=0: return g3_solids_bad(code: 6, at: 0)
+	if state[2]>=0x1000000: return g3_solids_bad(code: 1, at: state[2])
+	if ix.len==0 or ix.len%3!=0: return g3_solids_bad(code: 2, at: ix.len)
+	let n=v.len/7
+	if v.len%7!=0: return g3_solids_bad(code: 4, at: n)
+	for j in 0..<ix.len:
+		if ix[j]>=n: return g3_solids_bad(code: 3, at: j)
+	for i in 0..<n:
+		for j in 0..<6:
+			if not g3_values_finite(v[i*7+j]): return g3_solids_bad(code: 4, at: i)
+	let low: f32=1.0-0.001
+	let high: f32=1.0+0.001
+	for i in 0..<n:
+		let normal=g3_cluster_vec(data: v, at: i*7+3)
+		let length=gm_v3_length_squared(normal)
+		if length<low*low or length>high*high: return g3_solids_bad(code: 5, at: i)
+	let id=state[2]
+	let first=state[4]
+	let vertex=state[5]
+	if ix.len>0xffffffff-first or vertex>0x7fffffff or n>0x7fffffff-vertex: return g3_solids_bad(code: 7, at: id)
+	state[2]+=1
+	state[4]+=ix.len
+	state[5]+=n
+	return G3Progress(status: 0, detail: id, completed: as_u64(first), remaining: as_u64(vertex))
+
+@export_abi
+pub fn g3_solids_material(m: G3Material, edit state: Slice[u32]) -> u32:
+	if state.len<11 or state[0]!=0 or state[3]==GD_NONE: return GD_NONE
+	var cutoff: u32=0
+	if m.alpha==1: cutoff=m.cutoff
+	if not g3_check(m:, cutoff:): return GD_NONE
+	if m.alpha==2: state[8]=1
+	if m.pattern>=9 and m.pattern<=11: state[9]=1
+	let id=state[3]
+	state[3]+=1
+	return id
+
+// A retained fit uses the view id, 21 comparison words, a presence
+// word and 48 matrix words. The comparison includes both pixel counts
+// and all three camera scales in addition to the cascade camera.
+@export_abi
+pub fn g3_solids_fit(view: u32, key: Slice[u32], again: bool, edit fits: Slice[u32]) -> G3Progress:
+	facets fuel
+	if key.len<21 or fits.len<1 or fits[0]>(fits.len-1)/71: return g3_solids_bad(code: 1, at: 0)
+	var at: u32=1
+	var changed=true
+	var calls: u64=0
+	for i in 0..<fits[0]:
+		if fits[at]==view:
+			changed=false
+			for j in 0..<21:
+				if j==0 or j>=19:
+					if fits[at+1+j]!=key[j]: changed=true
+				else:
+					if f32_from_bits(fits[at+1+j])!=f32_from_bits(key[j]): changed=true
+			break
+		at+=71
+	if at==1+fits[0]*71:
+		if fits.len-at<71: return g3_solids_bad(code: 1, at:)
+		fits[0]+=1
+		fits[at]=view
+		calls=1
+		changed=false
+	if changed or again: calls+=1
+	for j in 0..<21: fits[at+1+j]=key[j]
+	return G3Progress(status: 0, detail: at+22, completed: calls, remaining: 0)
+
+@export_abi
+pub fn g3_solids_forget_view(view: u32, keep: bool, edit fits: Slice[u32]) -> u32:
+	facets fuel
+	if fits.len<1 or fits[0]>(fits.len-1)/71: return GD_NONE
+	let n=fits[0]
+	var used: u32=0
+	for i in 0..<n:
+		let at=1+i*71
+		if not keep and fits[at]==view: continue
+		if i!=used:
+			for j in 0..<71: fits[1+used*71+j]=fits[at+j]
+		used+=1
+	fits[0]=used
+	return used
+
+// Encode the three cascade fit switches and the high quality selector.
+@export_abi
+pub fn g3_solids_fit_flags(flags: u64, enabled, has_sun, casts: bool) -> u32:
+	if not enabled or not has_sun or not casts: return GD_NONE
+	return 7-as_u32((flags>>23)&7)
+
+@export_abi
+pub fn g3_solids_toward(direction: Slice[u32], edit dst: Slice[u32]) -> bool:
+	if direction.len<3 or dst.len<3: return false
+	let d=g3_cluster_vec(data: direction, at: 0)
+	return g3_cluster_store(v: gm_v3_unit(gm_v3_neg(d)), at: 0, edit dst:)
+
+@export_abi
+pub fn g3_solids_publish_fit(at, count: u32, replace, present: bool, matrices: Slice[f32], edit fits: Slice[u32]) -> u32:
+	facets fuel
+	if count>3 or at>fits.len or fits.len-at<49: return GD_NONE
+	if replace:
+		if present and matrices.len<48: return GD_NONE
+		fits[at]=0
+		if present:
+			for j in 0..<48: fits[at+1+j]=f32_to_bits(matrices[j])
+			fits[at]=1
+	if fits[at]==0: return 0
+	return count
+
+// Static producer vocabulary. The renderer names solid, stand-in,
+// lamp, spot and sky in this order. Entry 5 is the model part limit.
+const G3_MODEL_PARTS: u32=256
+
+@export_abi
+pub fn g3_solids_part(i: u32) -> u32:
+	if i==0: return 0
+	if i<=4: return 65531+i
+	if i==5: return G3_MODEL_PARTS
+	return GD_NONE
+
+// Two retained u64 counters. Op 0 records completed fits, 1 is the
+// number of rows scanned by the diagnostic, 2 records a solid visit.
+// Debug overflow refuses without modifying either counter.
+@export_abi
+pub fn g3_solids_work(op: u32, amount: u64, debug: bool, edit bank: Slice[u64]) -> bool:
+	if bank.len<2 or op>2: return false
+	var i: u32=0
+	var step=amount
+	if op!=0: i=1
+	if op==2: step=1
+	let next=bank[i]+%step
+	if debug and next<bank[i]: return false
+	bank[i]=next
+	return true
+
+// The caller lends three flat buffers with these exact live lengths.
+// Values are retained as raw words so editing a row does not round,
+// canonicalize NaNs or reapply the material defaults.
+@export_abi
+pub fn g3_solids_capacity(state: Slice[u32]) -> G3Progress:
+	if state.len<11 or state[3]>0xffffffff/26 or state[5]>0xffffffff/28: return g3_solids_bad(code: 1, at: 0)
+	return G3Progress(status: 0, detail: state[3]*26, completed: 28*as_u64(state[5]), remaining: as_u64(state[4]))
+
+@export_abi
+pub fn g3_solids_mesh(state, v, ix: Slice[u32], edit vertices: Slice[u8], edit indices: Slice[u32]) -> bool:
+	facets fuel
+	let q=g3_solids_capacity(state)
+	if q.status!=0 or q.completed>as_u64(vertices.len) or q.remaining>as_u64(indices.len): return false
+	if v.len%7!=0 or v.len/7>state[5] or ix.len>state[4]: return false
+	let first=state[4]-ix.len
+	let start=(state[5]-v.len/7)*28
+	if not g3_shape_bytes(v:, edit dst: vertices.tail_mut(start)): return false
+	for i in 0..<ix.len: indices[first+i]=ix[i]
+	return true
+
+@export_abi
+pub fn g3_solids_store(id: u32, m: G3Material, edit bank: Slice[u32]) -> bool:
+	if id>=bank.len/26: return false
+	let p=id*26
+	bank[p+0]=m.base_r
+	bank[p+1]=m.base_g
+	bank[p+2]=m.base_b
+	bank[p+3]=m.base_a
+	bank[p+4]=m.metallic
+	bank[p+5]=m.roughness
+	bank[p+6]=m.emissive_r
+	bank[p+7]=m.emissive_g
+	bank[p+8]=m.emissive_b
+	bank[p+9]=m.alpha
+	bank[p+10]=m.cutoff
+	bank[p+11]=m.double_sided
+	bank[p+12]=m.casts
+	bank[p+13]=m.receives
+	bank[p+14]=m.grid_cell
+	bank[p+15]=m.grid_width
+	bank[p+16]=m.grid_darken
+	bank[p+17]=m.clearcoat
+	bank[p+18]=m.rim
+	bank[p+19]=m.sway
+	bank[p+20]=m.opacity
+	bank[p+21]=m.surface_fx
+	bank[p+22]=m.pattern
+	bank[p+23]=m.pattern_scale
+	bank[p+24]=m.pattern_strength
+	bank[p+25]=m.translucency
+	return true
+
+@export_abi
+pub fn g3_solids_load(id: u32, bank: Slice[u32]) -> G3Material:
+	if id>=bank.len/26: return g3_material_new(r: 0, g: 0, b: 0)
+	let p=id*26
+	var m=g3_material_new(r: 0, g: 0, b: 0)
+	m.base_r=bank[p+0]
+	m.base_g=bank[p+1]
+	m.base_b=bank[p+2]
+	m.base_a=bank[p+3]
+	m.metallic=bank[p+4]
+	m.roughness=bank[p+5]
+	m.emissive_r=bank[p+6]
+	m.emissive_g=bank[p+7]
+	m.emissive_b=bank[p+8]
+	m.alpha=bank[p+9]
+	m.cutoff=bank[p+10]
+	m.double_sided=bank[p+11]
+	m.casts=bank[p+12]
+	m.receives=bank[p+13]
+	m.grid_cell=bank[p+14]
+	m.grid_width=bank[p+15]
+	m.grid_darken=bank[p+16]
+	m.clearcoat=bank[p+17]
+	m.rim=bank[p+18]
+	m.sway=bank[p+19]
+	m.opacity=bank[p+20]
+	m.surface_fx=bank[p+21]
+	m.pattern=bank[p+22]
+	m.pattern_scale=bank[p+23]
+	m.pattern_strength=bank[p+24]
+	m.translucency=bank[p+25]
+	return m

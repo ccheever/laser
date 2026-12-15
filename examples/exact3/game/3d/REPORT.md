@@ -1,18 +1,46 @@
 # Game 3D lead results
 
-The lead owns values, sun, clusters, effects, geometry, visibility, models, animation, sockets and maps. The 13 groups cover
-142 files and 37,373 physical Rust lines, with one writer per path.
-Values, sun, clusters, effects, geometry, visibility, models, animation and sockets have
-evidence on every row. Three groups are still open.
-Animation was reserved at 09:01, sockets at 09:59 and maps at 10:31.
+The 13 groups cover 142 files and 37,373 physical Rust lines. All 41
+source files and all eight examples have integrated K counterparts.
+Of 93 test files, 90 are replayed, one is partial and two are blocked.
+Each Rust path has exactly one writer and one coverage row.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 41 | 11,924 | 10 sources, 28 tests and three examples |
+| 0, blocked | 2 | 155 | The registration test and its shared helper |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 14 | 3,200 | Cluster slack, the model setup example and 12 socket files |
-| 3, integrated | 87 | 22,249 | 28 sources (8,438), 56 test files (13,730) and three examples (81). Includes the partial animation_states test file. |
+| 2 only | 0 | 0 | No rows only at this rung |
+| 3, integrated | 140 | 37,218 | 41 sources (13,400), 91 test files (23,633), 8 examples (185). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
+
+## Current result
+
+The 13:35 production join passed on compiler 335a4d45. It ran
+360 replay batches on optimized native, checked native,
+Pilot and Wasm. It rejected 1,495 directed changes and 438 native
+early returns. Both targets recorded 4,834 Lean approvals and 3,760
+residual checks. The [joined receipt](evidence.json) records each
+command and the hashes of the twelve child receipts. The extra animation, model and atlas tests are being checked in
+the follow-up runs. They change no production K or native adapter.
+
+The unmodified release programs passed 232 3D and five sky tests
+with 31 ignores. Terrain and foliage passed four each. The producer
+selection passed 70 cases, two also selected by other groups. The
+seven extra clients matched 14 frames, 6,520 glossy pairs, 288 energy
+totals, the setup digest and 3,844 loss values. The full development
+run used the same native archive and passed 354 cases with 44 ignored
+and one registration failure. These selections overlap. Their counts
+must not be summed.
+
+[Two blockers](BLOCKERS.md) remain. The registration check requires
+Bun 1.4.5 and the available runtime is 1.4.2. The lane forbids installs.
+No evidence rung is claimed for tests/suite.rs or its registration
+helper. The ignored paused-owner test in tests/animation_states.rs
+fails at line 299 in both the unchanged reference and the overlay.
+Twelve other cases from that file passed. This row is partial.
+
+The sections below retain earlier runs, exact failures and fixes.
+The coverage table and current result supersede interim totals.
 
 ## Carried-light frames and socket shader
 
@@ -352,7 +380,7 @@ Splitting admission, short loans and sample comparisons into three
 tests retained all assertions. This receipt is effects/evidence.json.
 Producer state and text remain in Rust in this first slice.
 
-## Remaining work
+## Earlier checkpoint before glow integration
 
 Eight ready groups remain open. Geometry has been claimed. The lead finished local lights
 and is verifying effects, glow and particle emitters (six paths, 3,017 lines). The other groups’ path lists, owners,
@@ -1032,3 +1060,576 @@ The scheduler harness records 96 traces from the Rust frame body with
 borrowed test doubles at palette evaluation and device output. The
 projection harness records 18 real camera answers, including hidden
 geometry. The vertex shader and carried-light export remain separate.
+
+## Model material shader
+
+At 10:34 both replay batches passed and all 17 targeted edits were
+caught. The first mutation driver selected two occurrences of the
+override mask. Its selector now includes the UV assignment unique to
+the model vertex. Both targets had 191 approvals and 74 residual
+checks. The complete 13,397-byte output matches the pinned Rust
+material_text body and three shader inputs.
+
+## Joined socket construction and motion
+
+The 10:17 run finished at 10:39 with 276 replay batches and 849
+directed faults detected across nine groups. The joined library had
+3,875 approvals and 2,862 residual checks per target. All 309 early
+returns were refused. The original release suites passed 232 3D and
+five sky cases with 31 ignored. All 32 socket cases reached K in the
+separate scene run, including ignored tests. This receipt precedes
+the complete list, projection, shader and carried-light frame work.
+
+The debug material overlay passed 19 tests. Sixteen used the K shader.
+Two sampling cases use GPU commands directly and the compressed
+sampling case was selected by a substring. Those three supplied no
+model shader evidence.
+
+## Model pipeline registration
+
+At 10:45 the isolated gate passed six batches and detected 53 edits.
+The native and wasm builds each recorded 321 approvals and 143
+residual checks. All 340 native early returns failed as required.
+The captured registrar used the original animated registration loops
+with shadow and socket options independently toggled. Its pipeline
+order, slots and flags matched. The six layer arrays and two samplers
+matched across eight encoding and layer combinations. The 216 words
+of cube data and 72 indices matched in both windings.
+
+All 19 selected native cases passed at 10:49. The same 16 shader
+cases reached the new registration calls and 12 requested capacity
+for a model. The first standalone compilation caught a read-only
+second slice. A replay-only call to the white block provider also
+fell outside the production dependency closure. White bytes remain
+covered by models, with the array choice and format covered here.
+
+## Socket boundary checks
+
+The first seeded 40-change runs detected 38 in flow, 36 in resolve,
+40 in joint and 32 in vertex. I added individual short slices, an
+empty name at the last byte, a bad node span with valid names,
+degenerate matrix lengths and short shader workspaces. The second
+runs detected 40, 40 and 35 in flow, resolve and vertex. There were
+no timeouts. The final five survivors on vertex remove a redundant
+failed append or absent span check, exceed the fixed internal entry
+name length, or distinguish three-frame sizes at or beyond 4 GiB.
+The last two sizes were not allocated.
+
+The new independent checks passed 18 batches and all 109 directed
+changes at 10:43. A short mutable slice initially lost write access
+through take. An additional local array in the projection test then
+failed the Lean cutpoint check. A separate length test with its own
+arrays passed. The malformed entry case initially trapped on a
+mutated search guard. The test now checks a valid append first and
+preserves both negative cases.
+
+## Rigid and animated draw commands
+
+The standalone run finished at 10:51. All eight batches passed and
+all 92 directed changes were detected. Each build recorded 371
+approvals and 222 residual checks. The native library refused all
+341 early returns. All 19 selected scene tests passed and 12 passed
+through g3_model_draw. Reference data uses the original two draw
+loops and captures command order, geometry choice, pipeline slots,
+index ranges, signed vertex offsets and sort intervals for 96 passes.
+The K planner takes the six registration offsets from the attached
+catalogue and stages each model in caller-owned output space. The
+producer still supplies its own stand-in batches and motion pipeline
+substitution through typed callbacks.
+
+## Reported bounds and socket size limits
+
+At 10:58 all ten maps replay batches and 117 directed faults passed,
+with 475 approvals and 244 residual checks per target. The projection
+observer captured 48 orthographic and perspective placements using
+the original pose and matrix loops. All 256 class bytes were tested.
+An initial guard mutation that admitted an 11-word matrix trapped
+on element 11. The negative case remains. The directed check now
+rejects an off-by-one that excludes a valid 12-word matrix. All 344
+early returns failed. Three of the 19 native scenes reached the K
+report owner, request and box projection paths.
+
+The socket length check now runs at 0xffffffff, a byte short and a
+byte over, with no large allocation. The expanded gate passed 19
+batches, detected all 110 changes and recorded 593 approvals and 446
+residual checks per target. The three equivalent shader changes are
+listed in sockets/mutation-survivors.tsv. The maps ledger has been
+restored after a scratch copy replaced its first partial source row.
+
+## Ten-group join at 11:04
+
+The check staged at 10:35 passed 293 replay batches, detected 962
+directed edits and refused all 334 early returns. Lean recorded
+4,032 approvals and 2,959 residual checks on both targets. The two
+release suites passed 237 cases with 31 ignored. All 32 socket
+cases and the separate three-frame client had direct K witnesses.
+This receipt covers the animation and socket lists, the full socket
+path and the first material shader slice. Later map registration and
+drawing work is in the next joined run. The stock debug animation
+failure remains separate.
+
+## Browser materials and sample acceptance
+
+At 11:03 the isolated maps check passed 12 batches and detected all
+131 directed changes. Both builds recorded 608 approvals and 409
+residual checks. The native check refused all 348 early returns. The
+18 selected cases passed, followed by five browser clients at 11:08.
+The client suite imports the original four sampling tests unchanged,
+checks each frame against its example, then submits K's output to the
+GPU. The baked material client compares every encoded byte with both
+the browser example and the first frame written by the material test.
+These are native example comparisons and Wasm wire replays. No
+browser execution is claimed. The placeholder material is now set
+and encoded by K.
+
+Following extraction of the maximum-size check, a fresh vertex
+mutation sample detected 36 changes out of 40. It hit three more
+workspace checks and the redundant used-offset check. The expanded
+socket gate passed 20 batches and all 110 directed changes at 11:06.
+
+## Diffuse sky lighting
+
+The first sky gate passed three batches and detected 27 directed edits.
+Lean recorded 212 approvals and 91 residual checks per target.
+The unmodified bounce tests both passed in the native overlay. The
+first early-return build passed a reference for a one-field ABI
+value. After correcting that, an all-zero patch and zero destination
+made a skipped writer indistinguishable from success. The test now
+poisons all 128 destination bytes and also asserts rejection of a
+short patch range. All 354 native early returns failed at 11:12.
+
+## Provider refresh and repository check
+
+The 11:14 merge brought four new world providers and five changes
+to asset, core and data. The manifest now has 336 unchanged copies.
+No new group directory or request appeared. The compiler remained
+91ed8193. The joined run at 11:14 includes the new manifest.
+
+At 11:14 npm run check timed out after 60.01 seconds during reference
+validation with “LLP references and metadata: spawnSync python3
+ETIMEDOUT” and “2 check(s) failed”. The four component commands
+finished at 11:15 with exit status zero for each. All seven budget
+categories passed, all 22 caps tests passed, issue format passed and
+ref-check reported 310 documents, 2,120 references in 49,120 files,
+zero errors and zero unchecked.
+
+The third vertex sweep refused 39 of 40 edits. The extra long normal
+and two individually short replacement destinations detected the
+three newly sampled guard changes. The surviving invalid append
+offset is rejected again by gd_copy.
+
+At 11:32 the join through material registration and the draw loops
+passed 301 replay batches and rejected 1,037 directed edits. Both
+targets had 4,131 Lean approvals and 3,067 residual checks. The K
+library refused 341 early returns. Release results remained 232
+3D and five sky passes with 31 ignored. The map trace included 19
+passes. Seven map test paths move to rung 3. The reporting and
+browser entry points and the direct sampling fixtures came later.
+
+## Sky lighting
+
+The standalone gate passed all 11 batches and rejected 99 directed
+changes. Each target had 313 Lean approvals and 328 residual checks.
+The native early-return check rejected all 371 replacements. The
+isolated overlay ran two original bounce tests, three preset tests,
+three cinematic cases and five IBL and surface cases. Each test
+recorded a K entry. Full-join coverage follows the aggregate receipt.
+
+The first cloud gate missed mutation 35 at the 1e-5 axis threshold.
+The initial vector lay on the fallback axis, so either branch gave
+the same result. A perpendicular threshold vector now distinguishes
+them. The next setup found two identical baked returns. Scoping the
+target fixed that ambiguity. Another setup rejected an edit to a
+constant outside the function graph. The fault now changes the copied
+slice by one byte and the observer still compares the entire source.
+
+At 11:32 the scheduled merge was already current, at 7ed7c602a.
+All 336 vendored K files matched. No group requests were waiting.
+The new aggregate run includes all seven sky files. Future runs also
+retain the isolated sky receipt after hashing it in the parent.
+
+At 11:34 the widened maps gate passed 15 batches and all 131 directed
+faults. The first independent sweep had refused 29, 38, 36, 36 and
+35 out of 40 edits in material, registration, draws, report and
+browser respectively. Added exact index and storage limits, partial
+rows and a native-only device command. The seven equivalent changes
+are listed with their reasons in maps/mutation-survivors.tsv.
+
+Of 40 independent changes per lighting file, bounce rejected 39,
+cloud 38, IBL 38 and presets 39. Three more tests now cover a
+four-patch slice with no prefix, a malformed coefficient count at the
+encoder and a short buffer for the sky colour replacement. The other
+three changes have equivalent results as recorded in the sky ledger.
+The widened gate passed at 11:37 with 11 batches and 99 refusals.
+
+## Local shadow checks
+
+The configuration and shader gate passed 64 configurations, the list
+identifiers, 12 shader variants and all 32 directed changes at 11:37.
+At 11:38 npm run check passed in 26.82 seconds, including 22 caps
+tests and 2,120 references in 49,145 files with zero unchecked.
+
+The initial fit replay reported “suite.g3_atlas_scene ... Lean cutpoint
+check failed. Function not proved.” Splitting candidate decoding from
+output checking preserved all 24 scenes and passed the Wasm replay.
+The initial native harness failed E0308 at local_shadows.rs:279:52
+in both generic implementations. The generated binding takes the
+two-word G3LocalShadowWork by value. Removed the extra borrow.
+
+At 11:48 the map and bounce join under 91ed8193 passed 310 replay batches and rejected
+1,104 directed changes. Each target recorded 4,224 Lean approvals and
+3,105 residual checks. All 354 early returns were refused. The release
+suite passed 232 3D tests and five sky tests, with 31 ignored. The
+additional traces contain 18 original map cases, five map clients
+and two bounce cases. The rerun of independent map edits rejected
+36, 39, 40, 38 and 40 of 40 respectively, leaving only the seven
+documented equivalent changes.
+
+At 11:49 the merge to b6a8643bd picked up 335a4d45. All 336 providers
+were unchanged. No outside group or request appeared. The current
+published aggregate still records 91ed8193. A complete rerun began
+at 11:49 under 335a4d45. The two receipts must stay distinct.
+
+At 11:51 the three-file writable import probe passed on 335a4d45
+with zero diagnostics. A new 91-record experiment edited all 502
+fields and wrote them to a second slice across a module boundary.
+All 91 passed on native optimized, native sanitizers, Pilot and
+Wasm. Both real encoders passed on all four as sibling imports.
+The source and test assignments remain unchanged.
+
+The 335a4d45 atlas gate passed nine batches and rejected 105 directed
+changes. Both targets recorded 386 Lean approvals and 309 residual
+checks. The first gate missed the inverted initialised flag, reported
+as test_g3_refuse_48. A second sync with no edits at the same tick
+now distinguishes the retained endpoints. The previous native build
+on 91ed8193 rejected all 386 early returns. With the corrected adapter,
+three unchanged local shadow cases passed including both negative
+shader seeds and the six-face illumination scene. The aggregate rerun
+will check that adapter again on the new compiler.
+
+At 11:53 the overlapping join refused to publish. The messages for
+maps, animation and sockets were “compiler pin
+335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 differs from joined pin
+91ed8193ec878057442a32463ff2c33e4a7b57be”. It earns no new coverage.
+The replacement started at 11:49 and a second with atlas at 11:54.
+
+## Producer diagnostics
+
+Two replay batches and 34 directed changes passed on 335a4d45.
+Both targets had 180 Lean approvals and 89 residual checks. The
+native bridge rejected 389 early returns and 43 unchanged cases
+passed across example, steady, overrides and light. This first pass
+covers the diagnostic flags and source edits only. The rest of the
+producer and its complete test surface remain under verification.
+
+## Producer configuration
+
+The second stage on 335a4d45 passed eight batches and refused 77
+directed edits. Both targets recorded 284 Lean approvals and 152
+residual checks. The native adapter rejected all 400 early returns.
+The new vectors include 96 shadow configurations, 16 mip biases and
+20 mesh admissions. The fit tests cover the view cache, signed zero,
+refitting, missing fits, publication and forgetting views.
+
+All 50 original example, steady, light, override and cascade cases
+selected in this stage passed the debug bridge. Their traces include
+the K fit operations. The aggregate began at 12:09.
+
+## Atlas mutation follow-up
+
+The independent seed-1 runs rejected 40 of 40 config changes, 34 of
+40 sync changes and 32 of 40 fit changes, with no timeouts. Seven
+equivalent changes are recorded in atlas/mutation-survivors.tsv.
+The additional checks exercise malformed edit streams, an empty
+bank, unknown operations, removal of an absent key, an invalid
+atlas and both exponent boundaries for squared distance. All 11
+batches and the 105 directed refusals passed after those additions
+with 386 approvals and 309 residual checks per target.
+
+## Producer scheduling and rendering
+
+The full producer adapter passed the same 50 unchanged cases in the
+development profile. The intermediate library through record and
+pipeline selection refused 414 bypasses. The first Rust compile of
+the schedule failed with E0597 at the stand-in loop in the adapter.
+An explicit borrowed Owner argument let that callback accept rows
+from distinct change feeds. The 50-case result is after the fix.
+
+The first directed run against the full schedule failed in batch
+81–90. The change from kind >= 2 to kind > 2 was missed, and a seeded
+extra mip operation exceeded the test buffer at slot 14. The replay
+now includes kind 2 with no seeded diagnostic and reserves scratch
+space for the erroneous extra operations. Both original fault edits
+are retained. The numeric harness adds 48 rows with separate direct
+terms and both glossy coefficients. The initial K replay passed.
+The coverage ledger still reflects the earlier published checks.
+
+## Compiler 335a4d45 through sky
+
+The joined check at 12:27 passed 320 batches across the root and ten
+child receipts. All 1,176 directed changes and 371 native early returns
+were rejected. Both targets recorded 4,325 Lean approvals and 3,342
+residual checks. The release run passed 232 3D and five sky tests,
+with 31 ignored. Terrain and foliage passed four tests apiece. The
+sky development trace includes 13 cases. This snapshot predates
+the atlas and producer adapters. All child pins and hashes matched.
+
+The standalone producer check on the same pin passed 21 batches on
+both native builds, Pilot and Wasm, rejecting 169 directed changes.
+Lean recorded 517 approvals and 216 residual checks on both targets.
+This supersedes the failed pipeline mutation run described above.
+The complete combined run began at 12:27.
+
+The joined library with the numeric witnesses passed a native build
+and rejected all 431 seeded early returns. Its producer adapter passed
+55 unchanged development cases, including five additional seeded
+shader checks. The release and ignored-case results are tracked
+separately.
+
+## Shared measurement filter
+
+The first complete producer selection stopped at the harness assertion
+`AssertionError: 70` after 55 development, ten release and five ignored
+cases passed. The filter `measure::` also selects
+`cluster_measure::frame_cpu` and
+`model_measure::rigid_models_sync_and_frame`. Both passed. The harness
+now requires both names and 68 other distinct passing cases, including
+the seven numerical cases. The two overlapping cases are also recorded
+by their original groups. The 12:27 aggregate snapshot predates this
+fix and retains the original assertion.
+
+## Producer retention
+
+On 335a4d45 the standalone gate with K material rows, vertex and
+index banks, diagnostic counters and reserved part values passed 23
+batches. The optimized build, checked build, Pilot and Wasm all agreed.
+All 179 directed edits were rejected. Both targets recorded 593 Lean
+approvals and 287 residual checks. The joined gate will additionally
+compare the native setup example and cluster loss law for the two
+earlier rows that still have only direct evidence.
+
+## Joined shadow atlas
+
+The 12:39 receipt on 335a4d45 covers the root and eleven child
+groups, with all pins and hashes checked. The check passed 329 batches,
+rejected 1,281 directed changes and rejected 386 native early returns.
+Lean recorded 4,476 approvals and 3,564 residual checks per target.
+All three original local-shadow cases included K traces. The unchanged
+release suites passed 232 3D tests and five sky tests, with 31 ignored.
+The later standalone atlas receipt includes two more boundary batches.
+
+## Producer boundary audit
+
+The first independent seed-1 sweep of config.lsrk refused 34 of 40
+edits. Two changed the maximum counters, one removed the fit guard,
+one reinterpreted integer keys as floats, one narrowed a capacity
+limit and one rejected an exact mesh loan. The added cases exercise
+both possible operand positions for equal limits. An invalid fit
+count with a matching first row detects a missing guard without
+depending on a trap. The complete native library rejected all 438
+early returns in the separate binding check.
+
+The initial core sweep caught 37 of 40. The new cases pass a short
+scale loan on each side independently, then vary one draw parameter
+at a time. Shape 0xffffff is the last accepted index. The following
+value, class 32, either pass selector 2, a short base table and a
+short index descriptor each have to issue no draw request.
+
+At the 12:45 merge origin still pointed at b6a8643bd. All 336 provider
+copies were unchanged. There were no group requests. The 55 selected
+development tests passed with the retained K mesh and material banks.
+
+## Combined producer clients
+
+At 12:49 the isolated joined library passed 55 development tests, ten
+release tests and five explicitly ignored cases. Of those 70, two are
+also selected by other measurement filters. A further seven native
+clients passed. The three page comparisons saw eight ordinary frames
+(399,673 bytes), four empty-cluster frames (300,243 bytes) and two
+linked-culling frames (89,176 bytes). The remaining clients matched
+6,520 pairs of glossy coefficients, 288 integrated energy values,
+the acceptance digest of the original setup example and 3,844 loss
+samples over 185 lights. These numbers describe the test inputs. They
+are not extra Cargo cases. Registration failed separately with
+`error: Bun 1.4.2 is older than the pinned Bun 1.4.5` and one failure,
+as in the original workspace.
+
+Schedule mutations initially rejected 29 of 40. The complete and
+failing registration fixtures had left optional commands in the
+successful minimal setup underconstrained. New cases check every
+command in that setup, selection with the default mip bias, short
+corner, index and selection buffers, and the individual retirement
+bits. The 12:49 combined run includes these cases and the earlier
+core and configuration changes.
+
+## Cluster replay syntax
+
+The independent loss sweep initially refused to start. The child
+check in the 12:49 snapshot reported the same failure in the new
+test harness. The direct command was `./clusters/check.sh replay`.
+
+```text
+suite.lsrk: K line 4359: [LSR0002] expected binding name; found `out`
+```
+
+Renaming the result buffer to samples in clusters/oracle/slack.lsrk
+allowed the unchanged Wasm replay to pass at 12:54. The production
+loss calculation was unchanged. The snapshot with the failed child
+cannot provide joined evidence.
+
+## Configuration and diagnostics in the joined renderer
+
+At 12:54 the 12:09 snapshot passed all 13 group checks on 335a4d45.
+The eight producer batches in this build cover configuration and
+diagnostics. All 337 batches passed across the root and children, and
+all 1,358 directed changes and 400 early returns were rejected. The
+library recorded 4,561 approvals and 3,640 residual checks per target.
+Release passed 232 tests for 3D, five for sky and four apiece for
+terrain and foliage. Thirty-one 3D tests were ignored. All 50 producer
+development cases in this build invoked K. The child checksums match
+the pinned receipts, including producer/oracle/receipts/step34.json.
+The two producer source rows now carry rung 3. Subsequent work on
+ownership and scheduling awaits the later aggregate.
+
+The 12:49 check was stopped after its cluster child failed, with
+exit 143. A fresh combined check began at 12:54 with the repaired
+cluster replay and 53 Rust lighting rows.
+
+## Extended producer differential
+
+The seed-1 diagnostic sweep rejected 39 of 40 changes. The remaining
+comparison is always true at the last reachable table slot. The first
+lighting sweep rejected 24 of 40. The ledger explains eight equal
+endpoint changes. Five new original Rust cases force the low clamps,
+a zero-length half vector at the horizon, a negative half-height and
+a negative view dot product. Short input and output cases check the
+two exports separately and retain a sentinel. The first 48 original
+lighting rows stayed byte-identical.
+
+The 12:56 standalone producer receipt on 335a4d45 includes these
+53 lighting rows, covers all 27 batches on optimized, checked, Pilot
+and Wasm paths, and refused all 208 directed mutations. Both targets
+recorded 593 Lean approvals and 287 residual checks.
+
+The second configuration sweep rejected 39 of 40. The remaining edit
+compares the existing vertex count to its maximum with an inclusive
+comparison. Valid meshes contain at least one vertex, so the adjacent
+remaining-capacity check always refuses that input. Changing either
+of the other two comparisons on the same line now fails by test.
+
+## Exact cluster tolerance
+
+The repaired cluster child passed 53 batches and rejected 80 directed
+changes on both native builds, Pilot and Wasm. The independent loss
+sweep rejected 39 of 40. The surviving `e >= r` to `e > r` change
+requires a positive range equal to the computed tolerance. An eye
+at (65535, 0, 0), a lamp at the origin and unit range produce that
+equality exactly. The added case checks the count, epsilon and a
+sentinel beyond the header. The 12:54 aggregate started before this
+additional test. The core sweep now rejects all 40 changes.
+
+## Update 6 measurement and independent checks
+
+The 13:03 merge had no new 3D work, requests or vendor changes.
+The compiler instructions now explicitly retain independent sweeps
+for unchanged code and tests. The fresh 335a4d45 producer sweeps
+refused 39, 40, 40, 32 and 39 changes in config, core, schedule,
+lighting and faults respectively. All 190 refusals returned before
+timeout. The ten equivalent edits are explained individually in
+producer/mutation-survivors.tsv. The cluster equality case is under
+separate verification.
+
+The four benchmarks on this pin each recorded two warmups, eleven
+alternating pairs and peak process RSS. K took 385.2% longer on shader
+preparation, 45.9% longer on cascade fitting and 56.5% longer on light
+samples. It took 29.0% less time on the boulders and used 409,600 fewer
+peak bytes there. The other process peaks were equal. See
+[the timing table](research.md#joined-library-on-compiler-335a4d45)
+for exact medians, Rust repeat noise and links to the raw pairs.
+
+At 13:05 the older 12:27 aggregate reached the predicted assertion.
+The three producer invocations passed 55, ten and five cases. The
+original output ended with
+
+```text
+  File "producer/oracle/adapter/overlay.py", line 57, in scenes
+    assert len(entries)==68,len(entries)
+AssertionError: 70
+```
+
+This run exited 1 and supplied no aggregate receipt. The two measured
+overlaps and the correction in e0dc1b6a2 are described above. The
+12:54 and 13:03 snapshots both contain the correction.
+
+## Full unfiltered development run
+
+At 13:08 the complete producer overlay ran the unfiltered 3D and sky
+development programs with no extra tests installed. The [record](oracle/development.json)
+names the archive, exact pins and invocation. Cargo exited 101 with
+354 passes, one failure, 44 ignores and no filters. The 293 distinct
+test names in the producer trace all matched passing test names.
+The failing suite reported
+
+```text
+test every_test_file_is_registered ... FAILED
+error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under “Pinned Bun”, then run this command again
+test result: FAILED. 317 passed; 1 failed; 42 ignored; 0 measured; 0 filtered out; finished in 36.68s
+```
+
+The 13:03 aggregate's cluster child passed 54 batches, including the
+new equality input, and rejected all 81 directed changes.
+
+## Independent replay audit
+
+The repeated cluster loss sweep rejected all 40 edits, including the
+exact equality case. Auditing the file list also identified three
+animation files with directed checks but no saved independent sweep.
+Session initially refused 37 of 40, slots 32 of 40 and workload
+13 of 40. New checks exercise the 40-byte header, last complete
+palette and weight rows, depleted searches, full and corrupt slot
+tables and invalid retirement scopes. Two slot conditions are
+equivalent and documented. The new workload client supplies all six
+full Wasm loans, compares the original crowd vectors and checks the
+65-command upload. Previously this full workload ran only through
+the native client.
+
+The second sweep of the refactored bundle reader caught 37 of 40.
+The added cases check a zero-length catalogue, a digest shorter
+than eight bytes and the original native-only device vector shared
+with the map tests. The latter exercises the native encoding policy.
+
+The cluster projection resweep matched its previous result at 37 of
+40 with the same three equivalent edits. The first full Wasm workload
+check increased the result from 13 to 38 of 40. The remaining changes
+skip one repeated composition and use world rows for both halves of
+a checksum. The amended client scales one inverse bind and also calls
+a test-only copy with stale output. Its ordinary call still checks
+all original matrices, bytes and commands. Both the amended animation
+and model bundle replays passed at 13:22. The 13:22 merge had no new
+requests, providers or compiler changes. The fresh aggregate includes
+both extended clients.
+
+## Mutation results on the extended clients
+
+On compiler 335a4d45, the final workload, session and bundle sweeps
+rejected 40 out of 40 each. Slots rejected 38 out of 40. The two
+equivalent changes check an already handled equality and assign the
+minimum allocation to itself. They are listed in
+animation/mutation-survivors.tsv.
+
+A second audit revisited the earlier atlas, model and sky findings
+after new fixtures landed. Testing all candidate positions for the
+reported operators caught 25 of 26. Changing the second disjunction
+in the atlas fit guard still escaped. The additional test independently
+shortens the camera and the light row and checks that the allocation
+count stays untouched. No production code changed.
+
+## Integrated cluster boundary
+
+The first full production run at 13:24 passed 359 batches and refused
+1,494 directed edits. The 13:35 run added the exact tolerance case.
+It passed 360 batches and refused 1,495 edits. Both rejected 438
+early returns, linked all 13 groups and ran the same original release
+programs and producer clients. The 13:29 repository check passed in
+19.89 seconds with 22 of 22 self-tests and 2,169 references across
+328 LLP documents, with no errors or unchecked references.

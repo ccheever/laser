@@ -42,7 +42,7 @@ def audit(tree,work,run,laser):
         for r in batch:
             at=inventory[r['rust_path']]
             assert all(r[k]==at[k] for k in ('rust_lines','kind')),(str(path),r)
-            if name in ('values','sun','clusters','effects','geometry','visibility','models'):
+            if r['k_paths']:
                 assert all((path.parent/p).is_file() for p in r['k_paths'].split()),r
         published[name]=dict(files=len(batch),lines=sum(int(r['rust_lines']) for r in batch))
     vendor=Path('vendor/sources.sha256').read_text().splitlines()
@@ -57,7 +57,7 @@ def audit(tree,work,run,laser):
     records=re.findall(r'(?m)^pub record (\w+):\n((?:\t[^\n]+\n)+)',text)
     tests=['from "types.lsrk" import '+', '.join(n for n,_ in records)]
     producer=tests.copy()
-    tests.append('from "records.lsrk" import '+', '.join('send_'+n for n,_ in records))
+    tests.append('from "records.lsrk" import '+', '.join('send_'+n+', put_'+n for n,_ in records))
     fields=0
     for name,body in records:
         names=re.findall(r'\t(\w+): \w+',body)
@@ -68,7 +68,10 @@ def audit(tree,work,run,laser):
         read=' and '.join(f'v.{k}=={i} and r.{k}=={i+1}' for i,k in enumerate(names,1))
         edits='\n'.join(f'\tcopy.{k}=copy.{k}+1' for k in names)
         producer.append(f'pub fn send_{name}(value: {name}) -> {name}:\n\tvar copy=value\n{edits}\n\treturn copy')
-        tests.append(f'@export_abi\npub fn test_g3_schema_{name}() -> bool:\n\tlet v={name}({init})\n\tlet r=send_{name}(v)\n\treturn {read}')
+        assign='\n'.join(f'\tdst[{i}]=as_u32(value.{k})\n\tvalue.{k}=value.{k}+1' for i,k in enumerate(names))
+        check=' and '.join(f'w[{i}]=={i+1} and t.{k}=={i+2}' for i,k in enumerate(names))
+        producer.append(f'pub fn put_{name}(edit value: {name}, edit dst: Slice[u32]) -> bool:\n\trequires dst.len>={len(names)}\n{assign}\n\treturn true')
+        tests.append(f'@export_abi\npub fn test_g3_schema_{name}() -> bool:\n\tlet v={name}({init})\n\tlet r=send_{name}(v)\n\tvar t=v\n\tvar w: FixedArray[u32,{len(names)}]=fixed_new()\n\tif not put_{name}(edit value: t, edit dst: w.as_mut_slice()): return false\n\treturn {read} and {check}')
     (work/'records.lsrk').write_text('\n'.join(producer)+'\n')
     assert fields==502 and len(records)==91
     (work/'schema.lsrk').write_text('\n'.join(tests)+'\n')
@@ -78,4 +81,4 @@ def audit(tree,work,run,laser):
     names=['laser_test_g3_schema_'+name for name,_ in records]
     run('node',Path('oracle/wasm.mjs').resolve(),*names)
     return dict(wasm_records=len(names),files=len(ledger),lines=lines,groups=len(groups),lead=len(owned["values"]),published=published,vendor_files=len(vendor),
-                sha256=digest,fields=fields,records_tested=r['passed'],cross_file_roundtrips=len(records),arms=r['arms'])
+                sha256=digest,fields=fields,records_tested=r['passed'],cross_file_roundtrips=len(records),cross_file_edits=len(records),arms=r['arms'])

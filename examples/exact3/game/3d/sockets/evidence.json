@@ -1,5 +1,5 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
@@ -44,7 +44,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_joint_looks laser_test_g3_socket_rows laser_test_g3_socket_registry laser_test_g3_joint_motion laser_test_g3_joint_names laser_test_g3_socket_refusals laser_test_g3_socket_phases laser_test_g3_joint_ends laser_test_g3_socket_winding laser_test_g3_socket_geometry laser_test_g3_socket_actions laser_test_g3_socket_bindings laser_test_g3_socket_dispatch laser_test_g3_socket_wgsl laser_test_g3_socket_bad_wgsl laser_test_g3_socket_page",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_joint_looks laser_test_g3_socket_rows laser_test_g3_socket_registry laser_test_g3_joint_motion laser_test_g3_joint_names laser_test_g3_socket_refusals laser_test_g3_socket_phases laser_test_g3_joint_ends laser_test_g3_socket_winding laser_test_g3_socket_geometry laser_test_g3_socket_actions laser_test_g3_socket_bindings laser_test_g3_socket_dispatch laser_test_g3_socket_wgsl laser_test_g3_socket_bad_wgsl laser_test_g3_socket_page laser_test_g3_socket_lengths laser_test_g3_socket_assembly_space laser_test_g3_socket_max_stream laser_test_g3_socket_replacement_space",
       "exit": 0
     },
     {
@@ -162,7 +162,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -287,7 +287,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -413,7 +413,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -535,7 +535,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -663,7 +663,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -785,7 +785,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -907,7 +907,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1033,7 +1033,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1074,7 +1074,8 @@
             "if part>b.read_u32_le(16): return 2"
           ],
           "cases": [
-            "test_g3_socket_geometry"
+            "test_g3_socket_geometry",
+            "test_g3_socket_lengths"
           ]
         },
         {
@@ -1085,7 +1086,8 @@
             "let pos=s[0]+(first+i)*32"
           ],
           "cases": [
-            "test_g3_socket_geometry"
+            "test_g3_socket_geometry",
+            "test_g3_socket_lengths"
           ]
         },
         {
@@ -1096,7 +1098,8 @@
             "local: xyz.as_slice(), view:, size: n, edit bounds:)==0"
           ],
           "cases": [
-            "test_g3_socket_geometry"
+            "test_g3_socket_geometry",
+            "test_g3_socket_lengths"
           ]
         },
         {
@@ -1107,6 +1110,7 @@
             "if first!=GD_NONE: return g3_model_refuse(1)"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
             "test_g3_socket_wgsl"
           ]
@@ -1119,6 +1123,7 @@
             "if end!=GD_NONE: return g3_model_refuse(1)"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
             "test_g3_socket_wgsl"
           ]
@@ -1131,6 +1136,7 @@
             "as_u64(end)+1, remaining: 0"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
             "test_g3_socket_wgsl"
           ]
@@ -1143,7 +1149,9 @@
             "let first=gd_find(src:, pat: b\"out.tangent = \")"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1155,12 +1163,14 @@
             "if kind!=3: pos=gd_copy"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1179,7 +1189,9 @@
             "src: expr.take(end).tail(12)"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1191,7 +1203,9 @@
             "socket_row(record.payload, (record.word1 & 0x10000000u)"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1203,7 +1217,9 @@
             "socket_point(socket, pose, ax)"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1215,7 +1231,9 @@
             "socket_point(socket, pose, deformation.normal)"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1227,7 +1245,9 @@
             "socket.flag.x > 0.0"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1239,7 +1259,9 @@
             "socket.flag.x < 0.0"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1251,7 +1273,9 @@
             "if kind!=2: return gd_replace"
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1263,7 +1287,9 @@
             "b\"socket_row(record.word1,\""
           ],
           "cases": [
+            "test_g3_socket_assembly_space",
             "test_g3_socket_bad_wgsl",
+            "test_g3_socket_replacement_space",
             "test_g3_socket_wgsl"
           ]
         },
@@ -1292,7 +1318,7 @@
           ]
         }
       ],
-      "passed": 26,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1329,23 +1355,25 @@
         },
         {
           "check": "test_g3_refuse_102",
-          "target": "g3_socket_frames",
+          "target": "g3_socket_frame_size",
           "mutation": [
-            "as_u64(third.len)+16",
-            "as_u64(third.len)+17"
+            "as_u64(c)+16",
+            "as_u64(c)+17"
           ],
           "cases": [
+            "test_g3_socket_max_stream",
             "test_g3_socket_page"
           ]
         },
         {
           "check": "test_g3_refuse_103",
-          "target": "g3_socket_frames",
+          "target": "g3_socket_frame_size",
           "mutation": [
-            "if size>as_u64(dst.len): return G3Progress(status: 10",
-            "if size>=as_u64(dst.len): return G3Progress(status: 10"
+            "if size>as_u64(space): return G3Progress(status: 10",
+            "if size>=as_u64(space): return G3Progress(status: 10"
           ],
           "cases": [
+            "test_g3_socket_max_stream",
             "test_g3_socket_page"
           ]
         },
@@ -1403,9 +1431,21 @@
           "cases": [
             "test_g3_socket_page"
           ]
+        },
+        {
+          "check": "test_g3_refuse_109",
+          "target": "g3_socket_frame_size",
+          "mutation": [
+            "if size>4294967295: return g3_model_refuse(5)",
+            "if size>=4294967295: return g3_model_refuse(5)"
+          ],
+          "cases": [
+            "test_g3_socket_max_stream",
+            "test_g3_socket_page"
+          ]
         }
       ],
-      "passed": 25,
+      "passed": 30,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -1416,18 +1456,18 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 591,
-        "residual": 447
+        "approved": 593,
+        "residual": 446
       },
       "wasm32": {
-        "approved": 591,
-        "residual": 447
+        "approved": 593,
+        "residual": 446
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 16,
+        "passed": 20,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -1437,9 +1477,9 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 16
+        "wasm": 20
       },
-      "mutations_refused": 109
+      "mutations_refused": 110
     }
   },
   "base_snapshots": {

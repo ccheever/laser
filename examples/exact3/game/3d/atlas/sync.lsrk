@@ -1,0 +1,128 @@
+// The token selects an opaque RowKey loan. A marker sorts immediately
+// before the lamps and spots of the same owner. Pose-only edits match
+// the owner prefix, independent of the part number.
+fn g3_atlas_cmp(keys: Slice[u32], bytes: Slice[u8], i, j: u32, part: bool) -> u32:
+	facets fuel
+	let a=i*8
+	let b=j*8
+	for k in 0..<5:
+		if keys[a+k]<keys[b+k]: return 0
+		if keys[a+k]>keys[b+k]: return 2
+	let na=keys[a+6]
+	let nb=keys[b+6]
+	var count=na
+	if nb<na: count=nb
+	for k in 0..<count:
+		let l=bytes[keys[a+5]+k]
+		let r=bytes[keys[b+5]+k]
+		if l<r: return 0
+		if l>r: return 2
+	if na<nb: return 0
+	if na>nb: return 2
+	if part:
+		if keys[a+7]<keys[b+7]: return 0
+		if keys[a+7]>keys[b+7]: return 2
+	return 1
+
+fn g3_atlas_move(edit bank: Slice[u32], dst, src: u32) -> bool:
+	facets fuel
+	for j in 0..<25: bank[4+dst*25+j]=bank[4+src*25+j]
+	return true
+
+fn g3_atlas_domain(spot: bool, radius, outer: u32) -> u32:
+	if not g3_values_finite(radius) or f32_from_bits(radius)<=0.05: return 1
+	if spot and (not g3_values_finite(outer) or f32_from_bits(outer)>f32_from_bits(G3_MAX_SPOT_OUTER)): return 2
+	return 0
+
+// Four header words (count, initialised, tick low and high). Each
+// 25-word row has a loan token, kind, range, angle, marker bit and
+// two ten-word poses. Supply upper-bound space for all incoming keys.
+// The caller republishes the selected typed loans in table order.
+@export_abi
+pub fn g3_atlas_sync(keys: Slice[u32], bytes: Slice[u8], edits: Slice[u32], tick: u64, reset, forget: bool, view: u32, edit bank: Slice[u32]) -> u32:
+	facets fuel
+	if bank.len<4 or edits.len%14!=0 or keys.len%8!=0: return 3
+	let old=bank[0]
+	let count=keys.len/8
+	if old>count or count-old!=edits.len/14 or count>(bank.len-4)/25: return 3
+	if forget and count!=old: return 3
+	for i in 0..<count:
+		let at=keys[8*i+5]
+		if at>bytes.len or keys[8*i+6]>bytes.len-at: return 3
+	let lo=as_u32(tick&0xffffffff)
+	let hi=as_u32(tick>>32)
+	let roll=bank[1]==0 or bank[2]!=lo or bank[3]!=hi
+	var total: u32=0
+	for i in 0..<old:
+		if forget and keys[8*i]!=0 and keys[8*i+1]==view: continue
+		let _=g3_atlas_move(edit bank:, dst: total, src: i)
+		let a=4+total*25
+		bank[a]=i
+		if not forget and roll:
+			for j in 0..<10: bank[a+5+j]=bank[a+15+j]
+		total+=1
+	if not forget:
+		bank[1]=1
+		bank[2]=lo
+		bank[3]=hi
+	for k in old..<count:
+		let row=(k-old)*14
+		let kind=edits[row]
+		if kind>3: return 3
+		var pos: u32=0
+		var found=false
+		for i in 0..<total:
+			let cmp=g3_atlas_cmp(keys:, bytes:, i: bank[4+i*25], j: k, part: kind!=3)
+			if cmp==0:
+				pos+=1
+				continue
+			if cmp==2: break
+			found=true
+			if kind!=3: break
+			let a=4+i*25
+			if bank[a+1]!=0:
+				for j in 0..<10:
+					bank[a+15+j]=edits[row+4+j]
+					if reset: bank[a+5+j]=edits[row+4+j]
+		if kind==3: continue
+		if edits[row+1]==0:
+			if found:
+				for i in pos+1..<total:
+					let _=g3_atlas_move(edit bank:, dst: i-1, src: i)
+				total-=1
+			continue
+		if not found:
+			for i in 0..<total-pos:
+				let _=g3_atlas_move(edit bank:, dst: total-i, src: total-i-1)
+			total+=1
+		let a=4+pos*25
+		bank[a]=k
+		bank[a+1]=kind
+		bank[a+2]=edits[row+2]
+		bank[a+3]=edits[row+3]
+		for j in 0..<10:
+			bank[a+15+j]=edits[row+4+j]
+			if reset or not found: bank[a+5+j]=edits[row+4+j]
+	var marker=count
+	for i in 0..<total:
+		let a=4+25*i
+		bank[a+4]=0
+		if bank[a+1]==0:
+			marker=bank[a]
+			continue
+		if marker<count and g3_atlas_cmp(keys:, bytes:, i: marker, j: bank[a], part: false)==1:
+			let err=g3_atlas_domain(spot: bank[a+1]==2, radius: bank[a+2], outer: bank[a+3])
+			if err!=0: return err
+			bank[a+4]=1
+	bank[0]=total
+	return 0
+
+@export_abi
+pub fn g3_atlas_visit(row: Slice[u32], scoped: bool, owner_view, view: u32) -> bool:
+	return row.len>=25 and row[4]!=0 and (not scoped or owner_view==view)
+
+@export_abi
+pub fn g3_atlas_frame(fresh: bool, pending, previous: Slice[u8]) -> u32:
+	facets fuel
+	if fresh or pending.len!=previous.len or not previous.eq_at(0,pending): return 16
+	return 0

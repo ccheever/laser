@@ -75,6 +75,8 @@ fn g3_joint_case(i: u32) -> bool:
 	if code!=0: return false
 	for j in 0..<12:
 		if f32_to_bits(matrix[j])!=data.read_u32_le(360+j*4): return false
+	if g3_socket_changed(old: matrix.as_slice().take(0), next: matrix.as_slice().take(0), before: 1, after: 1): return false
+	if not g3_socket_changed(old: matrix.as_slice().take(1), next: matrix.as_slice().take(1), before: 1, after: 1): return false
 	if g3_socket_changed(old: matrix.as_slice(), next: matrix.as_slice(), before: 0, after: 0): return false
 	if not g3_socket_changed(old: matrix.as_slice(), next: matrix.as_slice(), before: 0, after: 1): return false
 	return true
@@ -105,6 +107,11 @@ pub fn test_g3_joint_names() -> bool:
 	if g3_socket_node(b: G3_JOINT_ARM, spans: s.as_slice(), name: b"", arrived: true).completed!=2: return false
 	if g3_socket_node(b: b"", spans: s.as_slice(), name: b"", arrived: true).status!=9: return false
 	if g3_socket_node(b: b"", spans: s.as_slice(), name: b"", arrived: false).detail!=0: return false
+	s[7]=753
+	if g3_socket_node(b: G3_JOINT_ARM, spans: s.as_slice(), name: b"", arrived: true).status!=827: return false
+	s[7]=752
+	s[13]=1144
+	if g3_socket_node(b: G3_JOINT_ARM, spans: s.as_slice(), name: b"", arrived: true).completed!=2: return false
 	s[13]=1157
 	if g3_socket_node(b: G3_JOINT_ARM, spans: s.as_slice(), name: b"", arrived: true).status!=827: return false
 	s[7]=753
@@ -339,3 +346,56 @@ pub fn test_g3_socket_page() -> bool:
 	if g3_socket_frames(first:, second:, third: b"", edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice()).status!=1: return false
 	let q=g3_socket_frames(first:, second:, third:, edit arena: arena.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
 	return q.status==0 and q.detail==125 and q.completed==3 and dst.as_slice().eq_at(0,v)
+
+@export_abi
+pub fn test_g3_socket_lengths() -> bool:
+	facets fuel
+	let b=G3_JOINT_ARM.tail(40).take(544)
+	var world: FixedArray[f32,12]=fixed_new()
+	var camera: FixedArray[u32,26]=fixed_new()
+	var result: FixedArray[f32,5]=fixed_new()
+	if g3_socket_project(b:, part: 0, world: world.as_slice().take(11), view: camera.as_slice(), edit bounds: result.as_mut_slice())!=2: return false
+	if g3_socket_project(b:, part: 0, world: world.as_slice(), view: camera.as_slice().take(25), edit bounds: result.as_mut_slice())!=2: return false
+	var short_result: FixedArray[f32,4]=fixed_new()
+	if g3_socket_project(b:, part: 0, world: world.as_slice(), view: camera.as_slice(), edit bounds: short_result.as_mut_slice())!=2: return false
+	return true
+
+@export_abi
+pub fn test_g3_socket_assembly_space() -> bool:
+	facets fuel
+	var a: FixedArray[u8,256]=fixed_new()
+	var c: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var tiny: FixedArray[u8,2]=fixed_new()
+	let src=b"out.normal = ;"
+	if g3_socket_entry(src:, name: b"x", replace: b"y", kind: 0, edit a: a.as_mut_slice(), edit c: c.as_mut_slice())==GD_NONE: return false
+	if g3_socket_entry(src:, name: b"x", replace: b"y", kind: 0, edit a: tiny.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
+	if g3_socket_entry(src:, name: b"x", replace: b"y", kind: 0, edit a: a.as_mut_slice(), edit c: tiny.as_mut_slice())!=GD_NONE: return false
+	let entry=b"@vertex\nfn x() { out.normal = a;\n}"
+	if g3_socket_add(src: entry, name: b"x", replace: b"y", kind: 0, used: 0, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())==GD_NONE: return false
+	if g3_socket_add(src: entry, name: b"x", replace: b"y", kind: 0, used: GD_NONE, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
+	return g3_socket_add(src: entry, name: b"z", replace: b"y", kind: 0, used: 0, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())==GD_NONE
+
+@export_abi
+pub fn test_g3_socket_max_stream() -> bool:
+	let fit=g3_socket_frame_size(a: 0xffffffe0, b: 10, c: 5, space: 0xffffffff)
+	if fit.status!=0 or fit.detail!=0xffffffff or fit.completed!=3: return false
+	let need=g3_socket_frame_size(a: 0xffffffe0, b: 10, c: 5, space: 0xfffffffe)
+	if need.status!=10 or need.remaining!=0xffffffff: return false
+	return g3_socket_frame_size(a: 0xffffffe0, b: 10, c: 6, space: 0xffffffff).status==5
+
+@export_abi
+pub fn test_g3_socket_replacement_space() -> bool:
+	facets fuel
+	var a: FixedArray[u8,2304]=fixed_new()
+	var c: FixedArray[u8,2304]=fixed_new()
+	var src: FixedArray[u8,2070]=fixed_new()
+	let start=b"out.normal = "
+	for i in 0..<start.len: src[i]=start[i]
+	for i in start.len..<2069: src[i]=97
+	src[2069]=59
+	if g3_socket_entry(src: src.as_slice(), name: b"z", replace: b"y", kind: 0, edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
+	let rigid=b"out.normal = x;exact_world(pose, at)"
+	if g3_socket_entry(src: rigid, name: b"z", replace: b"y", kind: 0, edit a: a.as_mut_slice().take_mut(rigid.len), edit c: c.as_mut_slice())!=GD_NONE: return false
+	let deform=b"out.normal = x;exact_world(pose, deformation.position)"
+	return g3_socket_entry(src: deform, name: b"z", replace: b"y", kind: 0, edit a: a.as_mut_slice(), edit c: c.as_mut_slice().take_mut(deform.len))==GD_NONE

@@ -65,7 +65,14 @@ def cases(info,literal):
         if size: assert len(data)==n*size
         code+=literal('G3_ANIM_'+name.upper(),data)
         info['vectors'][name]=n
-    return code+'\n'+(base/'replay.lsrk').read_text()
+    # Only the test unit gets this second entry. The real stage is also
+    # exercised as-is. Dirty output before each repeat so skipping the
+    # second composition cannot silently reuse the warm-up matrices.
+    body=(base.parent/'workload.lsrk').read_text().split('pub fn g3_palette_work(',1)[1]
+    marker='else if stage==1:\n'
+    assert body.count(marker)==1
+    probe=body.replace(marker,marker+'\t\t\tworlds[0]=42.0\n\t\t\tpalette[0]=42.0\n')
+    return code+'\n'+(base/'replay.lsrk').read_text()+'\n@export_abi\npub fn g3_probe_recompose('+probe
 
 mutations=[]
 mutations += [
@@ -285,4 +292,21 @@ mutations += [
 mutations += [
  ('gd_fnv1a(b"Animate")','gd_fnv1a(b"animate")'),
  ('name: b"Animate", edit dst:', 'name: b"animate", edit dst:'),
+]
+
+mutations += [
+ ('if b.len<40: return g3_anim_refuse(820)','if b.len<=40: return g3_anim_refuse(820)'),
+ ('slots>134217728/48/as_u64(stride)','slots>=134217728/48/as_u64(stride)'),
+ ('as_u64(b.read_u32_le(48))>134217724/20','as_u64(b.read_u32_le(48))>=134217724/20'),
+]
+
+mutations += [
+ ('if lo<hi and row.len!=0:', 'if lo<=hi and row.len!=0:'),
+ ('if live>capacity or count>live or count>free.len:', 'if false:'),
+ ('if live>capacity or count>live or count>free.len:', 'if live>capacity and count>live or count>free.len:'),
+ ('if live>capacity or count>live or count>free.len:', 'if live>capacity or count>live and count>free.len:'),
+ ('count>live or count>free.len:', 'count>=live or count>free.len:'),
+ ('count>live or count>free.len:', 'count>live or count>=free.len:'),
+ ('n>playing.len or groups>deadlines.len/2', 'false'),
+ ('not known or deadlines[p*2+1]==0', 'false'),
 ]

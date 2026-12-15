@@ -1,0 +1,205 @@
+from "types.lsrk" import G3Request, G3Progress, G3Material, G3Sun, G3Fill, G3Environment
+
+// Scale triplets at the two ticks. On a winding change K tells the
+// pose loan which fields come from now (1 scale, 2 whole pose).
+@export_abi
+pub fn g3_solids_cross(before, now: Slice[u32], flags: u64) -> u32:
+	if before.len<3 or now.len<3: return GD_NONE
+	if g3_joint_mirror(g3_cluster_vec(data: before, at: 0))==g3_joint_mirror(g3_cluster_vec(data: now, at: 0)): return 0
+	if (flags&(as_u64(1)<<22))!=0: return 2
+	return 1
+
+@export_abi
+pub fn g3_solids_handed(key: u64, scale: Slice[u32], enabled: bool) -> u64:
+	let bit=as_u64(4)<<56
+	if enabled and scale.len>=3 and g3_joint_mirror(g3_cluster_vec(data: scale, at: 0)): return key|bit
+	return key&0xfbffffffffffffff
+
+@export_abi
+pub fn g3_solids_class(m: G3Material) -> u32:
+	var bits=m.double_sided
+	if m.alpha==1: bits=bits|2
+	if m.casts==0: bits=bits|8
+	if m.alpha==2: bits=bits|16
+	return bits
+
+// 1 depth fragment, 2 shadow reader, 4 lazy, 8 cull back.
+@export_abi
+pub fn g3_solids_pipeline(kind: u32, depth: bool, entry: Slice[u8], local: bool, flags: u64) -> u32:
+	var op: u32=0
+	if depth and kind>=2 and ((flags>>27)&1)==0: op=op|1
+	if not depth and local: op=op|2
+	let hot=not depth and kind==0 and entry.len==10 and entry.eq_at(0,b"lit_opaque")
+	if not hot and ((flags>>47)&1)==0: op=op|4
+	if (kind&1)==0 or ((flags>>5)&1)!=0: op=op|8
+	return op
+
+// Optional callback slots in shader composition order. The two
+// diagnostic passes follow host substitution.
+@export_abi
+pub fn g3_solids_text(features, mip: u32, host, debug, high: bool, edit ops: Slice[u32]) -> u32:
+	facets fuel
+	if ops.len<14: return GD_NONE
+	var n: u32=0
+	for i in 0..<10:
+		if (features&(1<<i))!=0:
+			ops[n]=i
+			n+=1
+			if i==2 and mip!=0x3f800000:
+				ops[n]=10
+				n+=1
+	if host:
+		ops[n]=11
+		n+=1
+	if debug:
+		ops[n]=12
+		n+=1
+		if high:
+			ops[n]=13
+			n+=1
+	return n
+
+@export_abi
+pub fn g3_solids_lights(mask, mip, radius: u32, sun: G3Sun, fill: G3Fill, env: G3Environment, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var w: FixedArray[u32,32]=fixed_new()
+	if (mask&1)!=0:
+		let beam=GMV3(x: f32_from_bits(sun.dx), y: f32_from_bits(sun.dy), z: f32_from_bits(sun.dz))
+		let _=g3_cluster_store(v: gm_v3_unit(gm_v3_neg(beam)), at: 0, edit dst: w.as_mut_slice())
+		w[3]=sun.illuminance
+		w[4]=sun.red
+		w[5]=sun.green
+		w[6]=sun.blue
+	if (mask&2)!=0:
+		let beam=GMV3(x: f32_from_bits(fill.dx), y: f32_from_bits(fill.dy), z: f32_from_bits(fill.dz))
+		let _=g3_cluster_store(v: gm_v3_unit(gm_v3_neg(beam)), at: 8, edit dst: w.as_mut_slice())
+		w[11]=fill.illuminance
+		w[12]=fill.red
+		w[13]=fill.green
+		w[14]=fill.blue
+	if (mask&4)!=0:
+		w[7]=env.sun_disc
+		w[16]=env.zenith_r
+		w[17]=env.zenith_g
+		w[18]=env.zenith_b
+		w[19]=env.ambient
+		w[20]=env.horizon_r
+		w[21]=env.horizon_g
+		w[22]=env.horizon_b
+		w[23]=env.density
+		w[24]=env.ground_r
+		w[25]=env.ground_g
+		w[26]=env.ground_b
+		w[27]=env.falloff
+		w[28]=env.base
+	w[29]=mip
+	if (mask&8)!=0:
+		w[30]=radius
+		w[31]=g3_sun_constant(3)
+	return g3_bytes(slots: w.as_slice(), edit dst:)
+
+@export_abi
+pub fn g3_solids_tint(second: u32, payload: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if payload.len<16 or dst.len<4: return GD_NONE
+	for j in 0..<4:
+		dst[j]=as_u8(g3_values_quantize(bits: payload.read_u32_le(j*4), scale: 255.0, low: 0.0, high: 255.0))
+	return second&0xffffff
+
+// The key interval and index run are returned independently of the
+// opaque renderer handles. at has the three base indices per pass.
+@export_abi
+pub fn g3_solids_batch(key, flags: u64, cls, shape, sun, lit: u32, colour, atlas: bool, at, held: Slice[u32]) -> G3Request:
+	var q=G3Request(serial: 0, generation: 0, op: 0, target: 0, offset: 0, first: 0, count: 0)
+	if sun>1 or lit>1 or cls>31 or shape>=0x1000000 or at.len<6 or held.len<4: return q
+	let blended=(cls&16)!=0
+	let declined=(cls&8)!=0 and ((flags>>34)&1)==0
+	if not colour and ((blended and ((flags>>28)&1)==0) or ((sun==1 or atlas) and declined)): return q
+	var kind=cls&3
+	if blended: kind=4|(cls&1)
+	var target=at[sun*3+1]+(kind&3)
+	if colour:
+		if kind>=4: target=at[lit*3+2]+(kind-4)
+		else: target=at[lit*3]+kind
+	q.op=1
+	q.target=target
+	q.serial=key|(as_u64(cls)<<56)|(as_u64(shape)<<32)
+	q.offset=q.serial+(as_u64(1)<<32)
+	q.first=held[0]
+	if (cls&4)!=0: q.first=held[1]
+	q.count=held[2]
+	q.generation=held[3]
+	return q
+
+// 1 retain the old private handle, 2 scan the shared bank for a
+// diagnostic, 4 remove the row, 8 notify the effect bank of removal.
+@export_abi
+pub fn g3_solids_previous(flags: u64, second: u32, row, payload, present, effects: bool) -> u32:
+	var op: u32=0
+	if payload:
+		if ((flags>>14)&1)!=0: op=2
+		else if (second&0x80000000)!=0: op=1
+	if not present:
+		if row: op=op|4
+		if effects: op=op|8
+	return op
+
+// Inspect borrowed handles by identity including renderer and generation.
+@export_abi
+pub fn g3_solids_scan(matches: Slice[u8]) -> G3Progress:
+	facets fuel
+	for i in 0..<matches.len:
+		if matches[i]!=0: return G3Progress(status: 0, detail: i+1, completed: 0, remaining: 0)
+	return G3Progress(status: 1, detail: matches.len, completed: 0, remaining: 0)
+
+// Payload command bits are allocate shared, use plain, write shared,
+// update private, allocate private, write glow and notify animation.
+@export_abi
+pub fn g3_solids_payload(flags: u64, mask: u32, glow, shared, own: bool) -> u32:
+	let plain=mask==0 and not glow
+	var op: u32=0
+	if not shared and (plain or ((flags>>15)&1)==0): op=1
+	if plain: return op|2
+	if glow: op=op|32
+	if ((flags>>4)&1)!=0: return op|4
+	if own: return op|8
+	return op|16
+
+@export_abi
+pub fn g3_solids_record(flags, key: u64, shape, material, index: u32, state: Slice[u32], m: G3Material, private, release: bool) -> G3Request:
+	var q=G3Request(serial: 0, generation: 0, op: 0, target: 0, offset: 0, first: 0, count: 0)
+	if state.len<4 or shape>=state[2] or material>=state[3]: return q
+	q.op=1
+	if m.pattern==8 or m.surface_fx!=0: q.op=q.op|2
+	if release: q.op=q.op|4
+	q.serial=key|(as_u64(g3_solids_class(m))<<56)|(as_u64(shape)<<32)|as_u64(index)
+	q.target=shape
+	if private: q.target=q.target|0x80000000
+	if ((flags>>13)&1)!=0: q.generation=GD_NONE
+	return q
+
+// First pass: scope and value validation precede identity conflicts.
+// Identity codes: 0 absent, 1 same, 2 other. A removal retires the
+// held identity before any incoming value can claim it.
+@export_abi
+pub fn g3_solids_check_light(view, removal: bool, held, incoming: u32) -> u32:
+	if view: return 1
+	if not removal and held!=0:
+		if held==2: return 2
+		return 0
+	if incoming==2: return 3
+	return 0
+
+// Two passes over the immutable change feed. Requests are clear (1),
+// delete sky (2), set (4), allocate sky (8), late check (16).
+@export_abi
+pub fn g3_solids_light(pass: u32, value, same, sky, found, late: bool) -> u32:
+	if pass==0 and not value and same:
+		if sky: return 3
+		return 1
+	if pass==1 and value:
+		var op: u32=4
+		if sky and not found: op=op|8
+		if late: op=op|16
+		return op
+	return 0

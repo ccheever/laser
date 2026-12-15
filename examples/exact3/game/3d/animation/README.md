@@ -108,3 +108,22 @@ The component registry uses `g3_animation_name` and `g3_animation_list`
 for the published label and the Animate look. Both IDs are compared
 with the original registration. The adapter emits the corresponding
 static Rust declarations in the disposable crate.
+
+## Browser workload
+
+The animation Wasm replay also runs oracle/workload.mjs. It lends
+the six output buffers directly in Wasm memory so an undersized
+buffer can be tested independently of the other five. It uses the
+committed crowd and arm vectors. The second crowd sample supplies
+the world and palette words at the half-time position. The client
+checks all 64 owners, socket transforms and all 65 upload commands,
+including the zero padding in each 64-byte socket write. These are
+supplementary comparisons. The native test still runs the original
+palette_work::run for up to 1,000 frames.
+
+The browser test calls the unmodified workload, then a separate
+test-only copy of stage one with stale output written before each
+compose. Otherwise a skipped call can return the correct warm-up
+values. Scaling the first inverse bind also makes a mistaken world
+read distinguishable from a palette read in the checksum. Both
+checks use the same matrices and count as the ordinary replay.
