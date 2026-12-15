@@ -1,6 +1,29 @@
 use exact_session_api::*;
 use std::io::{Cursor, ErrorKind};
 fn main() {
+    let deep = format!("{}0{}", "[".repeat(500), "]".repeat(500));
+    wire::<OpenVerdict>(
+        119,
+        41,
+        &format!(r#"{{"text":"a","result":0,"findings":[],"extra":{deep}}}"#),
+    );
+    wire::<OpenVerdict>(
+        120,
+        41,
+        &format!(r#"{{"text":"a","\u0072esult":{deep},"findings":[]}}"#),
+    );
+    wire::<OpenVerdict>(
+        121,
+        41,
+        &format!(r#"{{"text":"a","result":0,"findings":[],"extra":[{deep},]}}"#),
+    );
+    wire::<Request>(
+        122,
+        10,
+        &format!(r#"{{"ignored":{deep},"seq":1,"op":"url"}}"#),
+    );
+    wire::<Request>(123, 10, r#"{"seq":1,"op":"url","x":"\ud800"}"#);
+    audit_cases();
     more();
     records();
     constructor();
@@ -24,7 +47,12 @@ fn main() {
             }
             _ => panic!(),
         };
-        println!("pub fn test_frame{i}() -> bool:\n\tlet n=sa_next(held: {}, chunk: b\"true\\x0afalse\\x0a\")\n\tif n!={}: return false\n\tlet expected: i64={count}\n\tif n<0: return expected == -1\n\treturn n+{}==expected\n", n-5, count.min(5), n-5);
+        println!(
+            "pub fn test_frame{i}() -> bool:\n\tlet n=sa_next(held: {}, chunk: b\"true\\x0afalse\\x0a\")\n\tif n!={}: return false\n\tlet expected: i64={count}\n\tif n<0: return expected == -1\n\treturn n+{}==expected\n",
+            n - 5,
+            count.min(5),
+            n - 5
+        );
     }
 }
 fn lit(b: impl AsRef<[u8]>) -> String {
@@ -42,7 +70,11 @@ fn lit(b: impl AsRef<[u8]>) -> String {
 fn display(i: usize, k: u32, v: &impl Both) {
     let json = lit(serde_json::to_vec(v).unwrap());
     let expected = v.to_string();
-    println!("pub fn test_display{i}() -> bool:\n\tvar buf: FixedArray[u8, 2048]=fixed_new()\n\tlet n=sa_display(kind: {k}, s: {json}, edit dst: buf.as_mut_slice())\n\treturn n=={} and buf.as_slice().eq_at(0, {})\n",expected.len(),lit(expected));
+    println!(
+        "pub fn test_display{i}() -> bool:\n\tvar buf: FixedArray[u8, 2048]=fixed_new()\n\tlet n=sa_display(kind: {k}, s: {json}, edit dst: buf.as_mut_slice())\n\treturn n=={} and buf.as_slice().eq_at(0, {})\n",
+        expected.len(),
+        lit(expected)
+    );
 }
 trait Both: std::fmt::Display + serde::Serialize {}
 impl<T: std::fmt::Display + serde::Serialize> Both for T {}
@@ -105,13 +137,21 @@ fn more() {
             _ => seed.rotate_left(13),
         };
         let c = checkpoint(x, y);
-        println!("pub fn test_checkpoint{i}() -> bool:\n\tvar buf: FixedArray[u8, 37]=fixed_new()\n\tlet n=sa_checkpoint(turns: {x}, digest: {y}, edit dst: buf.as_mut_slice())\n\treturn n=={} and buf.as_slice().eq_at(0, {})\n",c.len(),lit(&c));
+        println!(
+            "pub fn test_checkpoint{i}() -> bool:\n\tvar buf: FixedArray[u8, 37]=fixed_new()\n\tlet n=sa_checkpoint(turns: {x}, digest: {y}, edit dst: buf.as_mut_slice())\n\treturn n=={} and buf.as_slice().eq_at(0, {})\n",
+            c.len(),
+            lit(&c)
+        );
         input.push(c);
     }
     for (i, s) in input.iter().enumerate() {
         let res = parse_checkpoint(s);
         let (a, b) = res.unwrap_or((0, 0));
-        println!("pub fn test_parse{i}() -> bool:\n\tvar pair: FixedArray[u64, 2]=fixed_new()\n\tlet ok=sa_parse(id: {}, edit pair: pair.as_mut_slice())\n\treturn ok=={} and pair[0]=={a} and pair[1]=={b}\n",lit(s),res.is_some());
+        println!(
+            "pub fn test_parse{i}() -> bool:\n\tvar pair: FixedArray[u64, 2]=fixed_new()\n\tlet ok=sa_parse(id: {}, edit pair: pair.as_mut_slice())\n\treturn ok=={} and pair[0]=={a} and pair[1]=={b}\n",
+            lit(s),
+            res.is_some()
+        );
     }
     for (i, s) in [
         r#"{"open":{"url":"/"}}"#,
@@ -256,7 +296,12 @@ fn more() {
     wire::<Why>(84, 74, &build.replace("1,2,3,4", "1,2,3,4294967296"));
     let by = Cited::of(&turn);
     display(42, 5, &by);
-    println!("pub fn test_cite() -> bool:\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=sa_cite(s: {}, edit dst: buf.as_mut_slice())\n\treturn n=={} and buf.as_slice().eq_at(0, {})\n",lit(serde_json::to_vec(&turn).unwrap()),serde_json::to_vec(&by).unwrap().len(),lit(serde_json::to_vec(&by).unwrap()));
+    println!(
+        "pub fn test_cite() -> bool:\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=sa_cite(s: {}, edit dst: buf.as_mut_slice())\n\treturn n=={} and buf.as_slice().eq_at(0, {})\n",
+        lit(serde_json::to_vec(&turn).unwrap()),
+        serde_json::to_vec(&by).unwrap().len(),
+        lit(serde_json::to_vec(&by).unwrap())
+    );
     turn.input = Input::Edit { token: "a".into() };
     display(43, 4, &turn);
     turn.input =
@@ -379,7 +424,9 @@ fn wire<T: serde::de::DeserializeOwned + serde::Serialize>(id: usize, k: u32, s:
         Ok(v) => format!("n=={} and buf.as_slice().eq_at(0, {})", v.len(), lit(v)),
         Err(_) => "n == -2".into(),
     };
-    println!("pub fn test_wire{id}() -> bool:\n\tvar buf: FixedArray[u8, 4096]=fixed_new()\n\tlet n=sa_wire(kind: {k}, s: {source}, edit dst: buf.as_mut_slice())\n\treturn {check}\n")
+    println!(
+        "pub fn test_wire{id}() -> bool:\n\tvar buf: FixedArray[u8, 4096]=fixed_new()\n\tlet n=sa_wire(kind: {k}, s: {source}, edit dst: buf.as_mut_slice())\n\treturn {check}\n"
+    )
 }
 fn records() {
     for (i, s) in [
@@ -518,9 +565,69 @@ fn records() {
     }
     let mut dst = vec![];
     send(&mut dst, &true).unwrap();
-    println!("pub fn test_send() -> bool:\n\tvar dst: FixedArray[u8, 5]=fixed_new()\n\treturn sa_send(value: b\"true\", edit line: dst.as_mut_slice())==5 and dst.as_slice().eq_at(0, {})\n",lit(dst));
+    println!(
+        "pub fn test_send() -> bool:\n\tvar dst: FixedArray[u8, 5]=fixed_new()\n\treturn sa_send(value: b\"true\", edit line: dst.as_mut_slice())==5 and dst.as_slice().eq_at(0, {})\n",
+        lit(dst)
+    );
 }
 fn constructor() {
     let r = Refused::new(Code::EditRefused, "reason");
-    println!("pub fn test_refused() -> bool:\n\tvar dst: FixedArray[u8, 6]=fixed_new()\n\treturn sa_refused(code: 8, message: b\"reason\", edit dst: dst.as_mut_slice())=={} and dst.as_slice().eq_at(0, {}) and SA_LONGEST_WAIT_MS=={LONGEST_WAIT_MS}\n",r.code as u32,lit(r.message));
+    println!(
+        "pub fn test_refused() -> bool:\n\tvar dst: FixedArray[u8, 6]=fixed_new()\n\treturn sa_refused(code: 8, message: b\"reason\", edit dst: dst.as_mut_slice())=={} and dst.as_slice().eq_at(0, {}) and SA_LONGEST_WAIT_MS=={LONGEST_WAIT_MS}\n",
+        r.code as u32,
+        lit(r.message)
+    );
+}
+
+fn audit_cases() {
+    wire::<Request>(100, 10, r#"{"seq":1,"op":{"wait":[{"settled":0},10]}}"#);
+    wire::<Request>(101, 10, r#"{"seq":1,"op":{"start_verify":[null,null]}}"#);
+    wire::<Ended>(102, 49, "[1,2,3,4]");
+    wire::<Ended>(103, 49, "[1,2,3,4,5]");
+    wire::<Noded>(104, 77, r#"["s",1,{"site":0,"keys":[]},null,null,null]"#);
+    wire::<DeliveryReport>(105, 39, r#"["Queued"]"#);
+    wire::<Op>(106, 11, r#"{"start_verify":[4294967295,null]}"#);
+    wire::<Op>(107, 11, r#"{"start_verify":[4294967296,null]}"#);
+    wire::<Op>(108, 11, r#"{"start_verify":[null]}"#);
+    wire::<Op>(109, 11, r#"{"start_verify":[null,null,null,null]}"#);
+    wire::<Op>(110, 11, r#"{"wait":[{"settled":0}]}"#);
+    wire::<Ended>(111, 49, "[1,2,3]");
+    wire::<Ended>(112, 49, r#"[1,2,3,4,0,"disk"]"#);
+    wire::<Noded>(113, 77, r#"["s",1,{"site":0,"keys":[]},null,null]"#);
+    wire::<DeliveryReport>(114, 39, r#"["Queued","bad",false]"#);
+    wire::<Until>(
+        115,
+        31,
+        r#"{"state":{"expression":"x","plan":[0,255],"names":[],"read":{"paths":[],"schema":"s"}}}"#,
+    );
+    wire::<Until>(
+        116,
+        31,
+        r#"{"state":{"expression":"x","plan":[256],"names":[],"read":{"paths":[],"schema":"s"}}}"#,
+    );
+    wire::<ProvenanceExpired>(117, 75, "[1,null,3]");
+    wire::<ProvenanceExpired>(118, 75, "[1,null]");
+    for (i, prefix) in [
+        r"\u006eode 7",
+        r"n\u006fde 7",
+        r"node\u00207",
+        r"\u006e\u006f\u0064\u0065\u0020",
+        r"node\u00a07",
+        r"node",
+        r"n\u006fdeX",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let src = format!(
+            r#"{{"node":{{"subject":"{prefix}","node":7,"mount":{{"site":1,"keys":[]}},"declared":null,"mounted":null,"handler":null}}}}"#
+        );
+        let expected = serde_json::from_str::<Why>(&src).unwrap().to_string();
+        println!(
+            "pub fn test_escaped_node_{i}() -> bool:\n\tvar buf: FixedArray[u8, 256]=fixed_new()\n\tlet n=sa_display(kind: 6, s: {}, edit dst: buf.as_mut_slice())\n\treturn n=={} and buf.as_slice().eq_at(0, {})\n",
+            lit(src),
+            expected.len(),
+            lit(expected)
+        );
+    }
 }
