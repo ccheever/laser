@@ -1,0 +1,29 @@
+// Syntax supplies the scoped operand stream. K tracks the stack of
+// lexical binders. Yield source indices to the caller in visit order,
+// so a predicate with side effects runs only at free occurrences.
+@export_abi
+pub fn ct_components_free(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	var pos: u32=0
+	var i: u32=0
+	var depth: u32=0
+	var index: u32=0
+	while i<p.len:
+		let form=p[i]
+		if form==4:
+			depth-=p[i+1]
+		else if form==3:
+			if depth==h.len: return 0xffffffffffffffff
+			h[depth]=i
+			depth+=1
+		else:
+			let key=a.tail(p[i+1]).take(p[i+2])
+			var hidden=false
+			for j in 0..<depth:
+				let at=h[j]
+				if ct_ag_eq(a: key,b: a.tail(p[at+1]).take(p[at+2])):
+					hidden=true
+					break
+			if not hidden: pos=ct_ca_selector(n: pos,k: index*2+form-1,edit dst:)
+			index+=1
+		i+=3
+	return ct_ag_result(code: 0,n: pos)

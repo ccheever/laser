@@ -1,0 +1,65 @@
+exact-session-verify
+error: linking with `cc` failed: exit status: 1
+= note: rust-lld: error: duplicate symbol: laser_base_compare
+rust-lld: error: duplicate symbol: laser_base_find
+rust-lld: error: duplicate symbol: laser_base_split
+rust-lld: error: duplicate symbol: laser_base_ascii
+rust-lld: error: duplicate symbol: laser_base_scalar
+rust-lld: error: duplicate symbol: laser_base_validate
+rust-lld: error: duplicate symbol: laser_base_case
+rust-lld: error: duplicate symbol: laser_base_encode_scalar
+rust-lld: error: duplicate symbol: laser_base_alphabetic
+rust-lld: error: duplicate symbol: laser_base_numeric
+rust-lld: error: duplicate symbol: laser_base_alphanumeric
+rust-lld: error: duplicate symbol: laser_base_whitespace
+rust-lld: error: duplicate symbol: laser_base_control
+rust-lld: error: duplicate symbol: laser_base_uppercase
+rust-lld: error: duplicate symbol: laser_base_lowercase
+rust-lld: error: duplicate symbol: laser_base_char_case
+rust-lld: error: duplicate symbol: laser_crypto_digest
+rust-lld: error: duplicate symbol: laser_base_sha256
+rust-lld: error: duplicate symbol: laser_base_sha384
+rust-lld: error: duplicate symbol: laser_base_sha512
+error: could not compile `exact-session-verify` (test "s4_protocol_validate_scene") due to 1 previous error
+exact-static-web
+error: linking with `cc` failed: exit status: 1
+= note: rust-lld: error: duplicate symbol: laser_base_compare
+rust-lld: error: duplicate symbol: laser_base_find
+rust-lld: error: duplicate symbol: laser_base_split
+rust-lld: error: duplicate symbol: laser_base_ascii
+rust-lld: error: duplicate symbol: laser_base_scalar
+rust-lld: error: duplicate symbol: laser_base_validate
+rust-lld: error: duplicate symbol: laser_base_case
+rust-lld: error: duplicate symbol: laser_base_encode_scalar
+rust-lld: error: duplicate symbol: laser_base_alphabetic
+rust-lld: error: duplicate symbol: laser_base_numeric
+rust-lld: error: duplicate symbol: laser_base_alphanumeric
+rust-lld: error: duplicate symbol: laser_base_whitespace
+rust-lld: error: duplicate symbol: laser_base_control
+rust-lld: error: duplicate symbol: laser_base_uppercase
+rust-lld: error: duplicate symbol: laser_base_lowercase
+rust-lld: error: duplicate symbol: laser_base_char_case
+rust-lld: error: duplicate symbol: laser_crypto_digest
+rust-lld: error: duplicate symbol: laser_base_sha256
+rust-lld: error: duplicate symbol: laser_base_sha384
+rust-lld: error: duplicate symbol: laser_base_sha512
+error: could not compile `exact-static-web` (test "browser_fixture") due to 1 previous error
+error: could not compile `exact-static-web` (test "control_differential") due to 1 previous error
+error: could not compile `exact-static-web` (test "clock") due to 1 previous error
+error: could not compile `exact-static-web` (test "dimensions") due to 1 previous error
+error: could not compile `exact-static-web` (test "draft") due to 1 previous error
+error: could not compile `exact-static-web` (test "feed") due to 1 previous error
+error: could not compile `exact-static-web` (test "headings") due to 1 previous error
+error: could not compile `exact-static-web` (test "modal_derive") due to 1 previous error
+error: could not compile `exact-static-web` (test "native_controls") due to 1 previous error
+error: could not compile `exact-static-web` (test "omitted") due to 1 previous error
+error: could not compile `exact-static-web` (test "pages") due to 1 previous error
+error: could not compile `exact-static-web` (test "resource_reuse") due to 1 previous error
+error: could not compile `exact-static-web` (test "root") due to 1 previous error
+error: could not compile `exact-static-web` (test "root-full") due to 1 previous error
+error: could not compile `exact-static-web` (test "root-multi") due to 1 previous error
+error: could not compile `exact-static-web` (test "root_height") due to 1 previous error
+error: could not compile `exact-static-web` (test "routed_turn_differential") due to 1 previous error
+error: could not compile `exact-static-web` (test "saves") due to 1 previous error
+error: could not compile `exact-static-web` (test "source_state") due to 1 previous error
+error: could not compile `exact-static-web` (test "sources-requests") due to 1 previous error

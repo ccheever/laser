@@ -1,0 +1,8 @@
+file	line	was	became	reason
+material.lsrk	7	<	<=	The vertex start begins with @ and the closing delimiter starts with a newline. Two successful finds cannot give the same offset.
+material.lsrk	16	at==GD_NONE	false	The final gd_copy checks the same failed append offset and returns GD_NONE before writing.
+material.lsrk	22	n==GD_NONE	false	The last replacement only shortens the result. It fits c because the preceding shortening in a already fit the previous c output.
+material.lsrk	39	n==GD_NONE	false	The next append receives GD_NONE as its offset and gd_copy refuses it even for an empty append.
+register.lsrk	42	false	true	The unit cube has exactly 24 vertices and 36 indices for all inputs. Neither count depends on the supplied buffers.
+report.lsrk	45	==	!=	Complementing all three corner bits reverses the eight-corner traversal. It leaves the extrema and centre unchanged and failure still aborts publication.
+report.lsrk	80	>	>=	An equal maximum stores the same float. Non-paired projection adds an unsigned viewport origin so either sign of a zero term yields positive zero. NaN compares false either way.

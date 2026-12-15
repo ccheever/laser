@@ -5,7 +5,7 @@ pub fn run() {
     let session =
         PlaytestSession::<CounterGame, _>::new(CounterArgs { start: 5 }, 7, id_v1(), CounterAdapter)
             .unwrap();
-    let (scene, _) = CounterAdapter
+    let (mut scene, table) = CounterAdapter
         .build_id_scene(&session.sim().world(), ViewId(0))
         .unwrap();
     let item = &scene.items[0];
@@ -31,6 +31,27 @@ pub fn run() {
         }
     }
     crate::emit("pixel", &row);
+    scene.width = 8;
+    scene.height = 8;
+    for (z, w_scale) in [(0.0, 3e38), (10.0, 3e38), (10.0, 0.)] {
+        let item = &mut scene.items[0];
+        item.vertices = [[0., 0.9, z], [-0.9, -0.9, 0.], [0.9, -0.9, 0.]]
+            .map(|position| IdVertex { position, uv: [0., 0.] }).to_vec();
+        item.indices = vec![0, 1, 2];
+        item.mvp[2][3] = w_scale;
+        let mut row = vec![];
+        for v in &item.vertices {
+            for x in v.position.into_iter().chain(v.uv) { row.extend(x.to_le_bytes()); }
+        }
+        for x in item.mvp.as_flattened() { row.extend(x.to_le_bytes()); }
+        let buf = exact_game_id_pass::rasterize_geometry_id(&scene).unwrap();
+        for y in 0..8 {
+            for x in 0..8 {
+                row.push(u8::try_from(buf.pick(x, y, &table).unwrap().map_or(0, |h| h.id)).unwrap());
+            }
+        }
+        crate::emit("projection", &row);
+    }
 }
 
 pub fn compare() {

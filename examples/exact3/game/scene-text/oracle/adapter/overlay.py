@@ -69,6 +69,8 @@ def integrate(here, out, root, run, env, timings=False):
     replace('scene','            self.infos[i].held = self.hold(i);', '    /// The chain of includes', 'held')
     replace('scene','fn chain(names:',None)
     replace('resident','pub(crate) fn no(', 'fn diagnostics(', 'response')
+    replace('resident','fn diagnostics(', '/// Answers each request', 'diagnostics')
+    replace('resident','    let hex: String = part.iter()', None, 'baked_fields')
     replace('resident','    let digest = format!', '        if let Some(message) = crate::edit::ambiguous_blocks','routing')
     replace('resident','    match op {','        _ => no(', 'checked')
     resident=src/'resident.rs'

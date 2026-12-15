@@ -27,7 +27,7 @@ pub fn cs_binds_contains(names, single, index: u32, ranges, edges: Slice[u32], t
   var i: u32=0
   while true:
     let id=cs_binds_at(names:, single:, index:, at: i, ranges:, edges:)
-    if id==CS_NONE: return false
+    if id==CS_NONE: break
     let pos=ranges[id*2]
     if ranges[id*2+1]-pos==needle.len:
       if text.eq_at(pos, needle): return true

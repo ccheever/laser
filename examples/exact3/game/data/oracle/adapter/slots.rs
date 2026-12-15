@@ -47,7 +47,7 @@ fn table<T, R>(items: &[T], word: impl Fn(&T) -> u64, f: impl FnOnce(&[u64]) -> 
     }
     f(&words[..items.len()])
 }
-fn walk(r: &mut Reader, ty: u64, saved: &[WireField], slots: &[Slot], at: &mut [u32]) -> Done {
+fn walk(r: &mut Reader, ty: u64, saved: &[WireField], slots: &[Slot], at: &mut [u64]) -> Done {
     table(
         saved,
         |s| s.tag as u64 | u64::from(s.skip.is_some()) << 32,
@@ -58,8 +58,7 @@ fn walk(r: &mut Reader, ty: u64, saved: &[WireField], slots: &[Slot], at: &mut [
                 |now| {
                     for i in 0.. {
                         let event =
-                            k::gd_slot_next(ty, old, now, at, i, crate::codec::index(r.position()))
-                                .unwrap();
+                            k::gd_slot_next(ty, old, now, at, i, r.position() as u64).unwrap();
                         crate::codec::status(event)?;
                         let index = event.reads as usize;
                         match event.written {
@@ -107,20 +106,20 @@ pub fn step_variant(r: &mut Reader, ty: u64, alts: &[Alt]) -> Done {
 }
 #[derive(Default)]
 pub struct Cursor {
-    plan: Option<(u64, &'static [Slot], Box<[u32]>, u32)>,
+    plan: Option<(u64, &'static [Slot], Box<[u64]>, u64)>,
     index: usize,
 }
 impl Cursor {
     pub fn plan(&mut self, r: &mut Reader, ty: u64, slots: &'static [Slot]) -> Done {
         if let Some(saved) = r.saved_fields(ty) {
-            let mut offsets = vec![u32::MAX; slots.len()].into_boxed_slice();
+            let mut offsets = vec![u64::MAX; slots.len()].into_boxed_slice();
             walk(r, ty, &saved, slots, &mut offsets)?;
-            self.plan = Some((ty, slots, offsets, crate::codec::index(r.position())));
+            self.plan = Some((ty, slots, offsets, r.position() as u64));
         }
         Ok(())
     }
     fn request(&mut self, r: &mut Reader, required: bool) -> Result<u32, DecodeError> {
-        let pos = crate::codec::index(r.position());
+        let pos = r.position() as u64;
         let (ty, tag, offset) = match &self.plan {
             None => (0, 0, pos),
             Some((ty, slots, at, _)) => {
@@ -131,7 +130,7 @@ impl Cursor {
         };
         let event = k::gd_cursor_read(ty, tag, offset, pos, r.fault() as u32, required).unwrap();
         crate::codec::status(event)?;
-        r.seek(event.pos as usize);
+        r.seek(usize::try_from(event.absolute).unwrap());
         Ok(event.written)
     }
     pub fn field<T: Data>(&mut self, r: &mut Reader) -> Result<T, DecodeError> {
@@ -153,10 +152,7 @@ impl Cursor {
         }
     }
     pub fn finish(&self, r: &mut Reader) {
-        let end = self.plan.as_ref().map_or(u32::MAX, |p| p.3);
-        r.seek(
-            k::gd_cursor_end(crate::codec::index(r.position()), end, r.fault() as u32).unwrap()
-                as usize,
-        );
+        let end = self.plan.as_ref().map_or(u64::MAX, |p| p.3);
+        r.seek(k::gd_cursor_end(r.position() as u64, end, r.fault() as u32).unwrap() as usize);
     }
 }

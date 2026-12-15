@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+nodes.lsrk	27	1	==	!=	refused	381	if turns==1 and (control==1 or reach_or_hover==1):

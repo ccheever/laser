@@ -8,7 +8,7 @@ cp *.lsrk ../types.lsrk vendor/base/*.lsrk "$base/src/"
 cp oracle/{mutate.py,private.lsrk,wasm.mjs,vectors.tsv,refusals.tsv} "$base/src/oracle/"
 status=0
 for src in "$@"; do
-    kmutate "$base/src/$src" --root "$base/src" --seed 41 --jobs 1 --timeout 45 \
+    kmutate "$base/src/$src" --root "$base/src" --seed 41 --jobs 2 --timeout 180 \
         --out "$base/$src.tsv" --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py' || { echo "Inspect $src"; status=1; }
 done
 exit "$status"

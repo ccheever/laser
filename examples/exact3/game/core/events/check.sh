@@ -53,6 +53,11 @@ compile_oracle --test --cfg exact_game_two_contacts "$TMPDIR/topics.rs" -o "$TMP
 python3 "$E/oracle/grammar.py"
 cp "$E/oracle/generated.rs" "$TMPDIR/"
 compile_oracle --cfg exact_game_two_contacts -Lnative="$TMPDIR" -lstatic=events "$TMPDIR/generated.rs" -o "$TMPDIR/generated"
+# The committed K corpus must be exactly what the pinned Rust answers now.
+cp "$E/oracle/corpus.rs" "$TMPDIR/"
+compile_oracle --cfg exact_game_two_contacts "$TMPDIR/corpus.rs" -o "$TMPDIR/corpus"
+"$TMPDIR/corpus" >"$TMPDIR/corpus.lsrk"
+cmp "$TMPDIR/corpus.lsrk" "$E/oracle/corpus.lsrk"
 cd "$TMPDIR"
 ./generated | tee generated.log
 ./topics --include-ignored --nocapture --test-threads=1 >topics.log

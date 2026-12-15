@@ -5,6 +5,10 @@ fn decode(data: &[u8]) -> Result<Sound, String> {
     let result = exact_game_asset_bake::wav::decode(data);
     match &result {
         Ok(sound) => {
+            for (packed,writer) in [(false,exact_game_asset::record::write_sound as fn(u32,u8,&[i16])->Vec<u8>),
+                (true,exact_game_asset::record::write_packed_sound)]{
+                println!("makepcm {packed} {} {}",hex(data),hex(&writer(sound.rate,sound.channels,&sound.samples)));
+            }
             let pcm: Vec<_> = sound.samples.iter().flat_map(|s| s.to_le_bytes()).collect();
             println!("wav {} {} {} {}", sound.rate, sound.channels, hex(data), hex(&pcm));
         }

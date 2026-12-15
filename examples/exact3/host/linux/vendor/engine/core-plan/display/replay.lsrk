@@ -1,6 +1,9 @@
 fn cp_display_private(op: u32, a: Slice[u32], text: Slice[u8], result: u32, edit work: Slice[u32], edit dst: Slice[u8]) -> bool:
 	facets fuel
 	// Direct helper probes use their own capacities and comparison spans.
+	if op==310:
+		work[0]=a[0]
+		return cp_display_offset_covers(a: a.tail(1), text:, root: false, edit w: work.take_mut(1))==result
 	if op==309: return cp_display_flag(cp_display_fits(limit: a[0], pos: a[1], size: a[2]))==result
 	if op==300: return cp_display_append(edit dst: dst.take_mut(a[0]), pos: a[1], s: text)==result
 	if op==301: return cp_display_number(edit dst: dst.take_mut(a[0]), pos: a[1], x: a[2])==result

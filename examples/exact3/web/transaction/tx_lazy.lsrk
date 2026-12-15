@@ -1,0 +1,194 @@
+const WEB_TRANSACTION_STARTUP: Slice[u8]=b"!startupBoundary(activate))activate();"
+
+@export_abi
+pub fn web_transaction_lazy_eligible(development, fragment, embed, edit_only, split, visit, timers_active, events, tools, sequences, drawings, media, modules, window, persisted, virtualized, platforms: bool) -> bool:
+	if development or fragment or embed or edit_only or split or visit or timers_active or events or tools: return false
+	return not (sequences or drawings or media or modules or window or persisted or virtualized or platforms)
+
+// Return the main body range and hash the script with the varying
+// navigation expression erased. Wrapped and plain initializers differ.
+@export_abi
+pub fn web_transaction_analyze(html: Slice[u8], resources: bool, edit hash: Slice[u8], edit info: Slice[u32], edit tmp: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(html)!=as_u64(html.len): return -2
+	let span=web_transaction_longest(html)
+	if span==0: return 0
+	let first=as_u32(span>>32)
+	let end=as_u32(span&4294967295)
+	let raw=html.tail(first).take(end-first)
+	if raw.len<24000 or not web_transaction_has(s: raw, key: b"coldPatch=true") or not web_transaction_has(s: raw, key: WEB_TRANSACTION_ROOT): return 0
+	if web_transaction_has(s: html, key: b"data-exact-height-target") or web_transaction_has(s: raw, key: b"r._focus") or web_transaction_has(s: html, key: b"data-exact-viewport"): return 0
+	let startup=web_transaction_has(s: raw, key: WEB_TRANSACTION_STARTUP)
+	if resources and (not startup or not web_transaction_has(s: html, key: b"data-exact-route-requests")): return 0
+	if info.len<3 or hash.len<32: return -1
+	let nav=web_transaction_nav_init(raw)
+	if nav==0:
+		let count=base_sha256(s: raw, edit dst: hash)
+	else:
+		let a=as_u32(nav>>32)
+		let b=as_u32(nav&4294967295)
+		var used: u32=0
+		if not web_transaction_append(edit dst: tmp, edit used:, part: raw.take(a)): return -1
+		if not web_transaction_append(edit dst: tmp, edit used:, part: b"\x00EXACT_NAV_INIT\x00"): return -1
+		if used>=tmp.len: return -1
+		tmp[used]=0
+		if raw[a]==114: tmp[used]=1
+		used+=1
+		if not web_transaction_append(edit dst: tmp, edit used:, part: raw.tail(b)): return -1
+		let count=base_sha256(s: tmp.take(used), edit dst: hash)
+	info[0]=first
+	info[1]=end
+	info[2]=0
+	if startup: info[2]=1
+	return 1
+
+// The first candidate in each group owns the shared boot payload.
+// A rejected group is not rebuilt for a later matching candidate.
+@export_abi
+pub fn web_transaction_maybe_wrap_documents(hashes: Slice[u8], info: Slice[u32], edit leaders: Slice[u32], edit external: Slice[u8]) -> i64:
+	facets fuel
+	let count=info.len/3
+	if info.len%3!=0 or hashes.len%32!=0 or hashes.len/32!=count: return -3
+	if leaders.len<count or external.len<count: return -1
+	for i in 0..<count:
+		let p=i*3
+		if info[p]>info[p+1] or info[p+2]>1: return -3
+		let hash=hashes.tail(i*32).take(32)
+		var copies: u32=0
+		if info[p+2]==0 and info[p+1]-info[p]>=48000:
+			for j in 0..<count:
+				if info[j*3+2]==0 and hashes.eq_at(j*32,hash): copies+=1
+				if copies>=4: break
+		external[i]=as_u8(info[p+2])
+		if copies>=4: external[i]=1
+		leaders[i]=i
+		for j in 0..<i:
+			if info[j*3+2]==info[p+2] and external[j]==external[i] and hashes.eq_at(j*32,hash):
+				leaders[i]=j
+				break
+	return as_i64(count)
+
+fn web_transaction_nav_address(edit dst: Slice[u8], edit n: u32, first, end: u32) -> bool:
+	facets fuel
+	let key=b"routeAddress()"
+	var limit=end
+	var at=first
+	while at<limit:
+		let pos=base_find(s: dst.take(limit), needle: key, start: at)
+		if pos<0: break
+		if not web_transaction_splice(edit dst:, edit n:, first: as_u32(pos), end: as_u32(pos)+key.len, value: b"initUrl"): return false
+		at=as_u32(pos)+7
+		limit-=key.len-7
+	return true
+
+fn web_transaction_settle(edit dst: Slice[u8], edit n: u32, startup: bool, kept: Slice[u8]) -> bool:
+	facets fuel
+	if not web_transaction_append(edit dst:, edit used: n, part: b"r._eac?.abort();const eq=r._eq?.splice(0)||[];delete r._eq;delete r._eac;const ed=r._ed;delete r._ed;if(ed)for(const n of ed)dirty.add(n);for(const it of eq)q.push(it);"): return false
+	if startup and kept.len!=0:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"let hk=false;try{const s=globalThis.localStorage;if(s)for(let i=0;i<s.length;i++)if(s.key(i)?.startsWith('"): return false
+		if not web_transaction_append(edit dst:, edit used: n, part: kept): return false
+		if not web_transaction_append(edit dst:, edit used: n, part: b"')){hk=true;break;}}catch{}if(hk||eq.length||dirty.size)wake();"): return false
+	else:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"if(eq.length||dirty.size)wake();"): return false
+	if startup:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"else r.exactLaunchScript?.exactLaunch?.onSettled?.(wake);"): return false
+	return true
+
+// Supply parameterize=false for the single-document test path. Its
+// external module retains the inline navigation literal.
+@export_abi
+pub fn web_transaction_build_wrap_payload(raw, kept: Slice[u8], startup, external, routed, parameterize: bool, edit dst: Slice[u8], edit path: Slice[u8], edit sri: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(raw)!=as_u64(raw.len) or base_validate(kept)!=as_u64(kept.len): return -2
+	var n: u32=0
+	if not web_transaction_append(edit dst:, edit used: n, part: raw): return -1
+	if external and parameterize:
+		let nav=web_transaction_nav_init(raw)
+		if nav!=0:
+			let a=as_u32(nav>>32)
+			let b=as_u32(nav&4294967295)
+			if raw[a]==114:
+				if not web_transaction_splice(edit dst:, edit n:, first: a, end: b, value: b"routeShape(r._ir(initUrl))"): return -1
+			else:
+				if not web_transaction_splice(edit dst:, edit n:, first: a, end: b, value: b"r._ir(initUrl)"): return -1
+	if not web_transaction_root(edit dst:, edit n:): return -1
+	if not web_transaction_first(edit dst:, edit n:, key: b"routeURL(routeAddress(),true)", value: b"routeURL(initUrl,true)"): return -1
+	if not web_transaction_first(edit dst:, edit n:, key: b"===routeAddress()", value: b"===initUrl"): return -1
+	let init=web_transaction_nav_init(dst.take(n))
+	if init!=0:
+		if not web_transaction_nav_address(edit dst:, edit n:, first: as_u32(init>>32), end: as_u32(init&4294967295)): return -1
+	if web_transaction_has(s: dst.take(n), key: b"document.currentScript"): return 0
+	if startup:
+		if not web_transaction_first(edit dst:, edit n:, key: WEB_TRANSACTION_STARTUP, value: b"_s||!startupBoundary(activate))activate();"): return -1
+	if web_transaction_has(s: dst.take(n), key: b"function regionRunLink(") and web_transaction_has(s: dst.take(n), key: b"function regionEntryChange("):
+		if not web_transaction_append(edit dst:, edit used: n, part: b"return {rl:regionRunLink,ec:regionEntryChange};"): return -1
+	else if web_transaction_has(s: dst.take(n), key: b"function routeInput("):
+		let link=web_transaction_replace(edit dst:, edit n:, key: b"navigation.addEventListener('navigate',event=>{", value: b"let firstLink;navigation.addEventListener('navigate',firstLink=event=>{", fault: -3)
+		if link==-1: return -1
+		if link!=0: return 0
+		let entry=web_transaction_replace(edit dst:, edit n:, key: b"navigation.addEventListener('currententrychange',({navigationType", value: b"let firstEntry;navigation.addEventListener('currententrychange',firstEntry=({navigationType", fault: -3)
+		if entry==-1: return -1
+		if entry!=0: return 0
+		if not web_transaction_append(edit dst:, edit used: n, part: b"return {nav(e){routeCapture(e);firstLink(e);},ec:firstEntry};"): return -1
+	else:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"return {};"): return -1
+	if external:
+		if not web_transaction_splice(edit dst:, edit n:, first: 0, end: 0, value: b"(()=>{const r=document.body,iu=location.pathname+location.search;function _boot(_s,initUrl){"): return -1
+	else:
+		if not web_transaction_splice(edit dst:, edit n:, first: 0, end: 0, value: b"const s=document.currentScript,r=s.parentElement,iu=location.pathname+location.search;s.remove();function _boot(_s,initUrl){"): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: WEB_TRANSACTION_LAZY_TAIL): return -1
+	if external and not web_transaction_settle(edit dst:, edit n:, startup:, kept:): return -1
+	if routed and not web_transaction_append(edit dst:, edit used: n, part: b"if(!aw&&(nv?nv.currentEntry?.getState()?.router:history.state?.router))wake();"): return -1
+	if external:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"})();"): return -1
+		if web_regions_chunk(source: dst.take(n), edit dst: path)!=54: return -1
+		if web_regions_sri(path: path.take(54), edit dst: sri)!=51: return -1
+	return as_i64(n)
+
+fn web_transaction_script_ref(edit dst: Slice[u8], edit n: u32, path, sri: Slice[u8]) -> bool:
+	facets fuel
+	if not web_transaction_append(edit dst:, edit used: n, part: path): return false
+	if not web_transaction_append(edit dst:, edit used: n, part: b"\" integrity=\""): return false
+	if not web_transaction_append(edit dst:, edit used: n, part: sri): return false
+	return web_transaction_append(edit dst:, edit used: n, part: b"\">")
+
+@export_abi
+pub fn web_transaction_wrap_document(html, payload, path, sri: Slice[u8], first, end: u32, parameterize: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(html)!=as_u64(html.len) or base_validate(payload)!=as_u64(payload.len) or base_validate(path)!=as_u64(path.len) or base_validate(sri)!=as_u64(sri.len): return -2
+	if first<14 or end<first or end>html.len or html.len-end<14: return -3
+	if not html.eq_at(first-14,b"<script>(()=>{") or not html.eq_at(end,b"})();</script>"): return -3
+	var n: u32=0
+	if path.len==0:
+		if not web_transaction_append(edit dst:, edit used: n, part: html.take(first)): return -1
+		if not web_transaction_append(edit dst:, edit used: n, part: payload): return -1
+		if not web_transaction_append(edit dst:, edit used: n, part: html.tail(end)): return -1
+		return as_i64(n)
+	let head=web_transaction_rfind(s: html, key: b"</head>", end: first)
+	if head>=0:
+		if not web_transaction_append(edit dst:, edit used: n, part: html.take(as_u32(head))): return -1
+		if not web_transaction_append(edit dst:, edit used: n, part: b"<link rel=\"preload\" as=\"script\" fetchpriority=\"high\" href=\"/"): return -1
+		if not web_transaction_script_ref(edit dst:, edit n:, path:, sri:): return -1
+		if not web_transaction_append(edit dst:, edit used: n, part: html.tail(as_u32(head)).take(first-as_u32(head))): return -1
+	else:
+		if not web_transaction_append(edit dst:, edit used: n, part: html.take(first)): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: WEB_TRANSACTION_CAPTURE): return -1
+	if parameterize:
+		let nav=web_transaction_nav_init(html.tail(first).take(end-first))
+		if nav!=0:
+			var a=first+as_u32(nav>>32)
+			var b=first+as_u32(nav&4294967295)
+			if html[a]==114:
+				a+=11
+				b-=1
+			if not web_transaction_append(edit dst:, edit used: n, part: b"r._ir=initUrl=>("): return -1
+			let at=n
+			if not web_transaction_append(edit dst:, edit used: n, part: html.tail(a).take(b-a)): return -1
+			let stop=n
+			if not web_transaction_nav_address(edit dst:, edit n:, first: at, end: stop): return -1
+			if not web_transaction_append(edit dst:, edit used: n, part: b");"): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"})();</script><script defer src=\"/"): return -1
+	if not web_transaction_script_ref(edit dst:, edit n:, path:, sri:): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: b"</script>"): return -1
+	if not web_transaction_append(edit dst:, edit used: n, part: html.tail(end+14)): return -1
+	return as_i64(n)

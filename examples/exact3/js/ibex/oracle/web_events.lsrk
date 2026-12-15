@@ -20,3 +20,13 @@ pub fn test_ibx_storage_limits() -> bool:
 	if ibx_stored(length: 4294967295, backing: 2)!=2: return false
 	if ibx_stored(length: 2, backing: 4294967295)!=2: return false
 	return ibx_propagate(budget: false, memory: true)
+
+@export_abi
+pub fn test_ibx_visit_roots() -> bool:
+	var c: FixedArray[u64,1]=fixed_new()
+	var bad: FixedArray[u64,2]=fixed_new()
+	if ibx_visit(edit cursor: bad.as_mut_slice(),base: 1,end: 2)!=18446744073709551615: return false
+	if ibx_visit(edit cursor: c.as_mut_slice(),base: 5,end: 5)!=18446744073709551615: return false
+	if ibx_visit(edit cursor: c.as_mut_slice(),base: 5,end: 4)!=18446744073709551615: return false
+	if ibx_visit(edit cursor: c.as_mut_slice(),base: 5,end: 6)!=5 or c[0]!=1: return false
+	return ibx_visit(edit cursor: c.as_mut_slice(),base: 5,end: 6)==18446744073709551615 and c[0]==1

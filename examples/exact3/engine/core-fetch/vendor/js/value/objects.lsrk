@@ -31,38 +31,26 @@ fn jv_equal_tree(x, y: Slice[u8]) -> bool:
 	if not jv_import(s: y, edit t: b, edit pool: right): return false
 	return jv_equal(a:, b:, left:, right:, x: 0, y: 0)
 
-// The low word is the native handle index. The high word directs the
-// host to borrow (1), insert (2), replace (3), remove (4) or do nothing.
+// A search step requests just one borrowed key (5), or directs the
+// native owner to borrow (1), insert (2), replace (3) or remove (4).
 @export_abi
-fn jv_member(op: u32, names, key: Slice[u8]) -> u64:
-	var at: u32=0
-	var i: u32=0
-	var found=false
-	for step in 0..<names.len:
-		if at==names.len: break
-		if names.len-at<4: return 0
-		let n=jv_word(s: names, at:)
-		at+=4
-		if n>names.len-at: return 0
-		var smaller=n<key.len
-		found=n==key.len
-		for j in 0..<n:
-			if j==key.len: break
-			if names[at+j]!=key[j]:
-				smaller=names[at+j]<key[j]
-				found=false
-				break
-		if not smaller: break
-		at+=n
-		i+=1
-	var action: u64=0
-	if found:
-		action=1
-		if op==1: action=3
-		if op==2: action=4
-	else:
+fn jv_seek(op, lo, hi: u32) -> JvSearch:
+	var action: u32=5
+	if lo==hi:
+		action=0
 		if op==1 or op==3: action=2
-	return (action<<32)|as_u64(i)
+	return JvSearch(lo:, hi:, slot: lo+(hi-lo)/2, action:)
+
+@export_abi
+fn jv_member(op, lo, hi: u32, name, key: Slice[u8]) -> JvSearch:
+	let slot=lo+(hi-lo)/2
+	let order=base_compare(a: name, b: key)
+	if order<0: return jv_seek(op:, lo: slot+1, hi:)
+	if order>0: return jv_seek(op:, lo:, hi: slot)
+	var action: u32=1
+	if op==1: action=3
+	if op==2: action=4
+	return JvSearch(lo:, hi:, slot:, action:)
 
 @export_abi
 fn jv_accessible(tag: u32, bits: u64, request: u32) -> bool:

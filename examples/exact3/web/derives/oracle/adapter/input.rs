@@ -91,3 +91,40 @@ pub(crate) fn validates(plan: &Plan, id: u32) -> bool {
     }
     web_derives_validates(flags).unwrap()
 }
+
+// Backing storage is borrowed by the K walk. Only K reads or mutates its
+// stack and visited table. Rust supplies the plan's maximum body count.
+struct BodyWalk {
+    buckets: u32,
+    words: Vec<u32>,
+}
+impl BodyWalk {
+    fn new(count: usize) -> Self {
+        let buckets = u32::try_from(count * 2 + 1).unwrap();
+        Self {
+            buckets,
+            words: vec![0; 5 + 3 * buckets as usize],
+        }
+    }
+    fn push(&mut self, body: Code) {
+        loop {
+            match web_derives_pending(0, self.buckets, body.offset, body.len, &mut self.words)
+                .unwrap()
+            {
+                0 => return,
+                -1 => self.words.resize(self.words.len() * 2, 0),
+                n => panic!("invalid body walk {n}"),
+            }
+        }
+    }
+    fn pop(&mut self) -> Option<Code> {
+        match web_derives_pending(1, self.buckets, 0, 0, &mut self.words).unwrap() {
+            0 => None,
+            1 => Some(Code {
+                offset: self.words[1],
+                len: self.words[2],
+            }),
+            n => panic!("invalid body walk {n}"),
+        }
+    }
+}

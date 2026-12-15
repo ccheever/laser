@@ -1,0 +1,8 @@
+// Same Height text via the dynamic binding API. The kernel must
+// either commit a typed row or return its generated WrongKind error.
+pub fn test_kh_bridge_request() -> bool:
+	facets no_gc, fuel
+	let p=b"\x01\x00\x00\x00\x03\x00\x00\x00abc"
+	var payload: FixedArray[u64,1]=fixed_new()
+	let tag=kh_set_style(id:1,p:,column:0,stacks:0,initial:0,named:false,edit payload:payload.as_mut_slice())
+	return tag==4 and payload[0]==3

@@ -89,3 +89,31 @@ For 50,000 refusals the [eight paired measurements](oracle/bench.csv)
 gave medians of 5.83 ms for Rust and 18.04 ms for K. K won zero pairs.
 The paired child peaked at 26,724 KiB including launch overhead. The
 benchmark excludes session traffic and the projection adapter.
+
+## Third audit round (compiler 91ed8193)
+
+Serialization now goes through K events (st_events) rather than a
+RawValue. Ignored members follow serde's IgnoredAny: the syntax is
+checked but there is no f64 conversion and no UTF-8 check of ignored
+strings. The delimiter stack is an unbounded byte arena.
+
+The [run](evidence.json) passed 104 cases (83 generated, 21 private)
+on the three test arms and Wasm. Lean approved 770 sites and kept 496
+checks. All 12 fixed mutations failed. 15,750,000 generated documents
+(1,050,000 per type id) matched the unmodified crate in canonical
+bytes, refusals and pretty bytes. One accepted document in four also
+matched on the positional round trip. Ignored-value depth is linear: 3,652 ns at
+512 levels and 230,817 ns at 40,000. The session test, 3 round trips
+and 3 document checks passed. Both bypasses failed the client as
+required.
+
+The [seed-17 sample](oracle/kmutate.tsv) seeded 450 changes. 12
+survive after the new tests, each with a reason in
+mutation-survivors.tsv.
+
+Eight [pairs of 50,000 refusals](oracle/bench.csv) gave medians of
+12.61 ms for Rust (8.04 to 17.94) and 28.30 ms for K (21.42 to 48.96).
+K won 0 of 8 pairs and the median ratio is 2.53. Rust stays the
+faster path on this workload. Peak RSS of the paired child was
+27,212 KiB including launch overhead. The row remains partial, so no
+replacement is proposed.

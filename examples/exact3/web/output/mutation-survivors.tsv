@@ -1,0 +1,3 @@
+file	line	change	reason
+delivery.lsrk	14	n<0 to n<=0	The three-byte append returns a positive position or a negative refusal. It never returns zero.
+delivery.lsrk	42	length<0 to length<=0	The nonempty key starts at zero. The result can only be 13 or -1.

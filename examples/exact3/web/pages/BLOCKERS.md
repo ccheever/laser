@@ -1,0 +1,104 @@
+# Web pages blockers
+
+## Three source files remain partial
+
+Each top-level K example under [repro](repro) runs the production K decision with
+two possible responses to the same request. Run
+`PYTHONPATH=oracle python3 -B repro/run.py` from pages with the lane
+environment. The compiler returned
+`"ok":true,"passed":3,"failed":0,"pilot_fuel":5000000,"fuel_exhausted":0,"arms":["native-o3","native-asan-ubsan","pilot"],"failures":[]`
+(elapsed time omitted). These are missing data providers at the web
+interface. There is no compiler rejection. The shares below count the
+inclusive source intervals directly affected at the Rust pin. Other
+Rust transport and ownership work remains outside those intervals.
+
+| Rust path | Essential missing capability | Directly affected Rust lines |
+|---|---|---|
+| web/src/head.rs | Boot an indexed document and enumerate effective view roots and children with activity and Href properties | 244–263, 20/517 (3.9%) |
+| web/src/native_route.rs | Execute a lowered navigation action against the settled evaluator Scope with slot, derive, route, send and command operations | 472–536 and 720–751, 97/902 (10.8%) |
+| web/src/static_pages.rs | Materialize site content or its deferred diagnostic from a plan, settled text and row bake | 98–146, 49/327 (15.0%) |
+
+* [Head boot](repro/head.lsrk) shows why a missing boot cannot be
+  acknowledged with an empty batch. The facts group's plan still needs
+  engine boot and snapshot.rs has no K implementation in its ledger.
+  Rust boots, walks the view and validates addresses. K advances the
+  queue, orders targets, commits admissions and composes the row prefix.
+  Rust still owns document storage and serde_json::Value table edits.
+* [Probe](repro/native_route.lsrk) requests lowering then evaluation.
+  Reading a handler body cannot determine which effects occurred.
+  Rust supplies the snapshot, opcode facts, source locations and Scope
+  execution. K owns the frame stack, cycle marks, target order, effect checks,
+  shell association and last-write selection. Rust retains proof phase sequencing, typed
+  payloads, map storage and Serialize for NodeLocation, SlotReason,
+  LinkEffect and Reason.
+* [Content](repro/static_pages.lsrk) separates content failure from a
+  deferred row refusal. The shapes group supplies K presentation and
+  row decisions, while its URL lowering, syntax cache and Value projection
+  remain partial. Rust still obtains content, applies census changes,
+  evaluates route guards and supplies writable slots. K decodes the
+  binary list of page segments, owns the ordering and merge tables and
+  constructs route requests. Rust lends
+  plan data, serializes the typed exact_route::Table, decodes manifest
+  fields and JSON rows and owns the output vectors and some diagnostics.
+
+## Integration gate
+
+All five assigned test files reach K. Four active pages.rs cases do so
+through the separate K location overlay. The ignored publication runs
+explicitly through pages. root-static.rs line 251 reports
+`index.html.brotli=3055/3054` in the stock and linked runs. The full stock web and
+dependent suites fail on missing bin/esbuild, local server startup
+under network denial, differing recorded keys, size and script
+assertions and other fixtures. The offline rule includes loopback.
+No fixtures, ceilings or tests were relaxed. See [assertion excerpts](oracle/failures).
+Matching failures still leave the integration gate red. One stock
+mechanism matrix assertion for head+design-mode failed during the full
+run and [passed on its own](oracle/stock-matrix-repeat.txt). The full
+failure remains in the totals. The cause is unknown.
+
+## Friction
+
+* Rust KnownUrls::insert couples set membership and credit. The shared
+  ABI provides synchronous scalar and slice calls. The implementation
+  uses `web_pages_admit(url:, edit bytes:, edit ends:, edit state:)`
+  with an uncommitted last offset. A fallible owned UTF-8 table with
+  atomic append and a retained handle across boots would replace the
+  host vectors. This is an interface and ownership gap.
+* K named arguments must follow declaration order. The attempted call
+  `web_pages_candidate(selected: true, router: true, build: true, pattern: b"/", pages: b"")`
+  produced `[LSR0109] named argument \`selected:\` does not match parameter \`router\` of \`web_pages_candidate\` (possible swapped arguments!)`.
+  Reordering router before selected works. Accepting reordered labels
+  would let the replay follow the Rust observer's field order.
+* I used offsets, two ordinal arrays, stable merge and a first-conflict
+  scan for BTreeSet and HashSet insertion. A fallible shared ordered set
+  over WebSpan rows with an insert result would simplify both the
+  publication and known-URL paths.
+* The nested timer frontier was slow to verify. Moving the gate and key
+  read checks to web_pages_timer_reachable kept the same fixed point
+  and reduced time spent on the combined verification run.
+* The first native test link reported `ld64.lld: error: could not load
+  TAPI file .../libSystem.tbd: malformed file` followed by
+  `error: unknown target` for arm64e.x1-macos. Selecting installed SDK
+  26 only for the test linker works without changing K. This was a host
+  tool mismatch. A bare library search path also allowed Cargo to reuse
+  an old bridge. A local path dependency now tracks four archives. Reusing
+  the build script across two scratch workspaces still selected an old
+  path and led to `Undefined symbols for architecture arm64`, including
+  `_laser_web_pages_answer`. The temporary package version now includes
+  a digest of its directory and libraries. The build script reads
+  CARGO_MANIFEST_DIR at execution.
+* For a route table I wanted a borrowed typed plan and a K list of text
+  spans. The implemented wire reader passes data and an edit slice of
+  u64 offset/length pairs. Pinned exact-plan checks both malformed input
+  and every returned span. The full table still crosses as JSON.
+
+* I tried to borrow `Arena[u32]` with `let parts=buf.as_mut_slice()`.
+  Run `laser check repro/arena/loan.lsrk` for that separate compiler
+  example. The output under Update 6 was
+
+      [LSR0107] Error line 5:2 (173..201): unknown Arena method `as_mut_slice`
+      [LSR0107] Error line 6:2 (203..218): unknown method `at` for this receiver
+
+  The merge writes directly to `ids[i]` and `tmp[k]` instead. Passing
+  a mutable numeric arena into a helper works. A borrowed mutable
+  numeric prefix, like the existing byte view, would simplify reuse.

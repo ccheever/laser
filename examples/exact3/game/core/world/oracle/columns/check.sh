@@ -9,3 +9,6 @@ python3 "$here/vectors.py"
 "$LASER" test columns_test.lsrk --target=native64 | tee columns-tests.log
 "$LASER" build columns_driver.lsrk --lean --release --target=wasm32 -o columns.wasm
 python3 "$here/../mutate.py" columns | tee columns-mutants.log
+mkdir column_owner
+cd column_owner
+python3 "$here/session.py"

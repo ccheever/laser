@@ -11,12 +11,18 @@ its required interfaces exist. The last group runs the whole pipeline.
 Cross-cutting integration tests stay with their owning group until all
 cases replay, including those needing entry. No credit for declarations.
 
+Attributes can start with scroll bounds using values/flex.lsrk and
+values/literals.lsrk, and with table projection using the tag catalog.
+The controls edge remains for the placeholder refusal in attrs.rs.
+Elements needs the attribute and component dispatch interfaces. Entry
+needs the element dispatcher. Those two groups remain downstream.
+
 ## Frozen interface
 
 [types.lsrk](types.lsrk) SHA-256
 `72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638`
 is the sole source of shared declarations. Bring layout changes to the lead.
-Native and Wasm consumers import individual names on 2f0700f0 and 9d7587d8.
+Native and Wasm consumers import individual names on 2f0700f0, 9d7587d8, 91ed8193 and 335a4d45.
 Stage the frozen sibling in scratch and use
 `from "types.lsrk" import ClOperand`. Record arguments and results
 can cross that boundary. The three-module probe calls a constructor

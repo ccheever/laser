@@ -1,0 +1,40 @@
+// Settings arrive in BTreeMap order. The returned ordinal is one
+// based so even an empty reason or resource list has a real entry.
+fn lo_units_settings_find(key: u64, pairs: Slice[u64], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=pairs.len/2
+	while low<high:
+		let mid=low+(high-low)/2
+		let order=lo_units_span_cmp(text:, a: pairs[2*mid], b: key)
+		if order==1: return mid+1
+		if order==0:
+			low=mid+1
+		else:
+			high=mid
+	return 0
+
+fn lo_units_settings_known(key: u64, checks: Slice[u64], text: Slice[u8], slots: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let name=text.tail(as_u32(key>>32)).take(as_u32(key))
+	let slot=lo_units_dir_slot(name:, text:, dirs: checks, slots:)
+	return slots[slot]!=0
+
+fn lo_units_reserved(span: u64, names: Slice[u64], text, reserved: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let list=names.tail(as_u32(span>>32)).take(as_u32(span))
+	for i in 0..<list.len:
+		let key=list[i]
+		let name=text.tail(as_u32(key>>32)).take(as_u32(key))
+		if lo_units_equal(text: name, word: reserved): return true
+	return false
+
+fn lo_units_apple(span: u64, names: Slice[u64], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let list=names.tail(as_u32(span>>32)).take(as_u32(span))
+	for i in 0..<list.len:
+		let key=list[i]
+		let name=text.tail(as_u32(key>>32)).take(as_u32(key))
+		if lo_units_equal(text: name, word: b"simulator"): return true
+		if lo_units_prefix(text: name, word: b"cache:apple-"): return true
+	return false

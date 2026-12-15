@@ -85,6 +85,8 @@ if __name__ == '__main__':
     print(scan(text), flush=True)
     text, count = focus(text,(root/sys.argv[1]).read_text())
     with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as temp:
+        from toolchain import linker
+        linker(Path(temp))
         Path(temp,'audit.lsrk').write_text(text)
         result = subprocess.run([os.environ['LASER'],'test','audit.lsrk','--target=native64'],
                                 cwd=temp,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
