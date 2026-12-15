@@ -88,7 +88,7 @@ fn run(
     whole: bool,
 ) -> Vec<String> {
     let mut r = vec![];
-    for v in reads {
+    for v in reads.iter().take(SIZES.len()) {
         r.extend([
             v.work.to_bits(),
             v.input.to_bits(),
@@ -103,6 +103,7 @@ fn run(
     }
     let mut d = vec![0; 5 * (20 + 5 * reads[0].attempts.len())];
     let len = cc_judge(l as u32, allowance, notes, whole, shown, true, &r, &mut d).unwrap();
+    assert_ne!(len, u32::MAX, "invalid judge readings or output capacity");
     let mut values = [0.; 4];
     d[..len as usize]
         .chunks_exact(5)
