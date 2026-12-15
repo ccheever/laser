@@ -231,6 +231,7 @@ def main():
     test(suite)
     wasm(suite)
     generated(tree)
+    audit.bypass(work,run,report)
     seeds.check(src,replay(rows),test,report)
     integration.run_matrix(tree,work,run,overlay,report)
     import csv

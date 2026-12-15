@@ -16,8 +16,18 @@ def trace(work,out):
         if 'LaserError::from_status(st)?;' in line:
             lines.append(f'#[cfg(test)] crate::observed("{symbol}");')
     observed.write_text('\n'.join(lines)+'\n')
+    original=work/'qabi/queue.rs'
+    traced=work/'observed_queue.rs'
+    lines=[]
+    for line in original.read_text().splitlines():
+        if 'pub fn r#' in line:
+            method=line.split('r#')[1].split('(')[0]
+        lines.append(line)
+        if line.strip().startswith('status(') and line.endswith('?;'):
+            lines.append(f'#[cfg(test)] crate::observed("queue_{method}");')
+    traced.write_text('\n'.join(lines)+'\n')
     lib=out/'src/lib.rs'
-    lib.write_text(lib.read_text().replace(str(binding),str(observed))+'''
+    lib.write_text(lib.read_text().replace(str(binding),str(observed)).replace(str(original),str(traced))+'''
 #[cfg(test)]
 fn observed(symbol:&str) {
     use std::io::Write;
@@ -91,6 +101,16 @@ def run_matrix(tree, work, run, overlay, report):
         results[key]=dict(stock=len(expected),through_adapter=len(passed),with_K_calls=len(passed & set(calls)),
                           stock_doc=sum(map(int,re.findall(r'ok\. (\d+) passed',stock)))-len(expected))
     native(tree,work,run,overlay,report,cases)
+    # A successful unrelated binding must not stand in for a missing subsystem.
+    required=set("""ao_accept ao_arrive ao_base ao_bind ao_boot ao_bracket ao_collection
+        ao_deadline ao_directory ao_directory_result ao_drain ao_due ao_elapsed
+        ao_entry ao_leeway ao_lend ao_live ao_offset ao_open ao_partition ao_read
+        ao_registry ao_route ao_scheme ao_session ao_start ao_style ao_time ao_view
+        ao_wall ao_zone ea_location_of queue_base queue_calibrate queue_count queue_pop
+        queue_push queue_size""".split())
+    observed={symbol for row in cases for symbol in row.split('\t')[2].split()}
+    assert required<=observed,required-observed
+    report['original_test_bindings']=sorted(observed)
     Path('oracle/cases.tsv').write_text('features\ttest\tobserved_K_calls\n'+'\n'.join(cases)+'\n')
 
 FLAGS='--cfg exact_typography --cfg exact_native --cfg exact_canvas_images'
