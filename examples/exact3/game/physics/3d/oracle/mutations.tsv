@@ -8,3 +8,4 @@ turn	dot)>tolerance	dot)>=tolerance
 turn	if not kept:	if kept:
 turn	0..<5:	0..<1:
 turn	result.held=turn.held	result.held=false
+turn	i.xx==i.yy and i.yy==i.zz and p3_diagonal(i)	false

@@ -23,8 +23,8 @@ laser = os.environ["LASER"]
 evidence = dict(exact3=os.environ["EXACT3_PIN"], compiler=os.getenv("K_PIN") or os.environ["LASER_PIN"],
                 rustc=subprocess.check_output(["rustc","--version"], text=True).strip(),
                 host=platform.platform(), commands=[])
-def run(*cmd, cwd=build, reject=False):
-    result = subprocess.run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+def run(*cmd, cwd=build, reject=False, binary=False):
+    result = subprocess.run(cmd, cwd=cwd, text=not binary, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     display = shlex.join(map(str,cmd))
     for path, var in [(laser,"$LASER"), (root,"$CRATE"), (build,"$BUILD"), (game,"$RUST_TREE/game")]:
         display = display.replace(str(path),var)
@@ -171,8 +171,11 @@ def main():
     evidence["header_tests"]=json.loads(run(laser,"test","headers.lsrk","--json"))["passed"]
     assert evidence["header_tests"]==1
     rows=harvest(cmd)
+    from capture import capture
+    rows.extend(capture(crate,build,rust(True),run,evidence))
     recorded=Path("oracle/vectors.txt")
     assert rows==recorded.read_text().splitlines()
+    evidence["vectors_sha256"]=hashlib.sha256(recorded.read_bytes()).hexdigest()
     evidence["vectors"]=Counter(r.split()[0] for r in rows)
     print("Rust vectors",evidence["vectors"],flush=True)
     evidence["three_arm_tests"]=parity(test_body,rows)["passed"]
@@ -199,6 +202,9 @@ def main():
     write(evidence)
     from integration import run_suite
     stock=run_suite(game,build,False)
+    from report import diagnose_saves
+    if stock["3d"]["failures"]:
+        evidence["save_diagnostics"]=diagnose_saves(stock,build,root,rust(True),run)
     adapted=run_suite(game,build,True)
     if not compare(evidence,stock,adapted):
         raise SystemExit(1)

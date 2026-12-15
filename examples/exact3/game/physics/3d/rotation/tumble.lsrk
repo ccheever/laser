@@ -137,6 +137,11 @@ fn p3_jac(axis: GMV3, mid, u, row: PcPoint, half: f64) -> PcPoint:
 	let d=pc_point_add(a: pc_point_cross(a: v, b: mid), b: pc_point_cross(a: u, b: row))
 	return pc_point_sub(a: v, b: pc_point_mul(a: d, k: half))
 
+// Keep equality at the acceptance boundary. Even one extra iteration
+// can replace the fallback rate on the last pass.
+fn p3_converged(error2, norm2: f64) -> bool:
+	return error2<=1.0e-26*norm2
+
 fn p3_turn_new(body: P3Spin, h: f32) -> P3Turn:
 	facets fuel
 	let zero: f32=0.0
@@ -196,8 +201,3 @@ pub fn p3_begin(q: GMQuat, i: P3Sym, tag: u32, state: P3Turn, h: f32) -> P3Turn:
 pub fn p3_finish(q: GMQuat, i: P3Sym, tag: u32, state, turn: P3Turn) -> P3Turn:
 	let body=p3_turn_finish(turn:, body: p3_angular(q:, i:, tag:, state:))
 	return P3Turn(rate: body.spin, held: body.held, momentum: body.momentum)
-
-// Keep equality at the acceptance boundary. Even one extra iteration
-// can replace the fallback rate on the last pass.
-fn p3_converged(error2, norm2: f64) -> bool:
-	return error2<=1.0e-26*norm2

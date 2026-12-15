@@ -1,65 +1,113 @@
-# 3D physics port findings
+# Rotation in the 3D solver
 
-## Friction solve
+## Ownership
 
-The Rust unit test runs verbatim as a child of a recording module.
-Six calls, 52 boundary inputs and 64 seeded inputs yielded 122 pairs.
-All matched on three arms and Wasm. Making the equal-diagonal fallback
-favor y failed the replay. Numerator-first division covers a determinant
-whose reciprocal would overflow. The step owns no scratch here. The
-native wrapper returns two floats by value through the generated ABI.
+K implements the five public spatial math functions, axis classification,
+constrained normal spin, speed bound, midpoint solve, fallback and finish.
+The body owner keeps the returned spin and the optional wide momentum.
+It can drop the momentum when an impulse invalidates it. These operations
+use values only. Refusal of an invalid rotation publishes no quaternion.
+No temporary collection, heap owner or host math service is involved.
 
-The initial [baseline](bench.json) had nine alternating samples of
-1,000,012 solves, equal checksums and median times of 10.72 ms for Rust
-and 13.84 ms for K. Both median process high-water readings were
-20,058,112 bytes including launch overhead. No heap allocation is needed
-per solve. Scheduling noise on this host exceeds the median difference.
-There is no evidence of production parity.
+The adapter maps a quaternion refusal to `Invalid("quaternion")` and
+projects fields. It keeps no alternative solver. The wide components
+stay in binary64 across a turn. The private native boundary uses the
+discriminant of P3Axes because a nested enum in a generated mirror gives
+`[LSR0105] nested outcome has no checked foreign mirror`. K does the
+classification. A span and a result import successfully from a separate
+declaration module. The nested float records still need the join in
+[oracle/join.py](oracle/join.py). Defining the convergence predicate
+before its caller removed the one forward-call residual in Lean.
 
-The K file uses typed local f32 literals. It shares pc_norm_zero from
-physics-core and GMV2 from game/math. Vendor includes the available
-production K of game/{math,data,core,collide,spatial,physics/core} at
-57ddbe47c. Only the reached dependencies are linked. No local provider
-replacements in rotation. Physics-sources is absent, needed by terrain.
-The native integer headers import from an assembled declaration sibling.
-The vector, tensor and spin calls use a join for nested or float records.
-Clang asked for wasm-ld-21 on this host. The check makes a private link
-to the pinned toolchain's rust-lld when that executable is missing.
+The vendor tree at 9a723f226 contains 242 unchanged K files from math,
+data, core, collide, spatial, physics/core and physics/sources, plus the
+math license. Only the math and physics/core dependencies reached by
+rotation are linked. No provider stand-in is needed. The source port
+has windows and types. Other terrain functions and the other groups'
+K implementations are still needed for the full step.
 
-## Spatial math
+## Differential evidence
 
-The six original Rust tests now record every spatial operation, plus
-calls to tangent_2d and canonical_quat. The replay includes 357 vectors
-in 26 tests. Both targets approved 72 sites with none left checked.
-All five seeded edits were rejected. The sum of the diagonal and
-off-diagonal matrix products retains the dot product's leading positive
-zero. The symmetry branch uses equality before averaging, exercised
-by a least-subnormal off-diagonal. We compare signed zeros by bits and
-normalize NaNs only at vector transport. The remaining host work here
-is type projection and mapping status 2 to Invalid("quaternion").
+The thin slice started with 122 friction pairs. Six original calls,
+52 boundary inputs and 64 seeded inputs exercised coupled and singular
+systems. Division of each numerator avoids overflow in the reciprocal
+of a tiny determinant. Equal diagonals choose x. A zero result is
+canonicalized. The matrix tests also need the positive zero that starts
+a dot product and the equality branch before averaging two equal
+least-subnormal entries.
 
-## Torque-free rotation
+The six Rust spatial tests plus two harness tests now yield 357 vectors,
+including six checks of directly used physics-core functions. The private
+oracle compiles the original tumble.rs against its five borrowed fields
+and links the original quaternion function. Its 246 vectors include
+held and stale momentum, a locked axis, diagonal and oblique inverse
+tensors, and large turns. The body with diagonal inverse (2, 3, 5)
+and spin (2, 3, 7) distinguishes accepting at the fifth iteration
+from taking a sixth. Steps of 0.68 and 0.70 straddle the cutoff.
+A sphere with spin (2³⁰, 1, −2³⁰) loses the middle addend in binary32.
+A wider general tensor projection gives a different normal spin.
 
-The private-module oracle compiles the byte-identical tumble.rs against
-its five input fields and calls the original crate for quaternion integration.
-Each vector includes the held flag, three unrounded components of world
-momentum, axis classification, bound, projection, rate and finished spin.
-No trajectory, inertia or Newton step is computed in the adapter.
-The K exchange carries a typed P3Axes. LSR0105 refuses a nested enum in
-a generated FFI mirror, so the private boundary transmits its discriminant
-as u32. The body owner keeps it between calls. The five-iteration cap and
-the distinction between a prior impulse and a carried momentum are observable.
+The recorder collected 31 more turns from the eight original tests in
+tests/tumble.rs, including architecture/free.rs. It wraps the two callers
+in a scratch build and leaves the original functions and tests intact.
+Each sample also probes a projection onto X. The three arms check sampled ticks from each test. The native integration
+run covers the complete scenarios. A separate internal test checks
+last-on-tie selection, equality at the Newton cutoff and stale payload
+bytes in an absent option. Such bytes cannot be supplied by Rust None.
 
-Stock Rust fails two saved byte assertions on this host. The lengths in
-the earlier hull comparison are 5318 and 5733, with the first differing
-byte at offset 1788. The generated-4 loaded boundary has lengths 5143 and
-5544 and first differs at offset 882. Each comparison reads 2 versus 0
-at that offset. These original fixtures remain unchanged.
+The 634 vectors cover exact result bits, including signed zeros. NaNs are
+compared by class. The explicit mutations exercise comparisons, equations,
+convergence, lock tolerance, projection precision and momentum ownership.
+The forwarding probe compares 628 inputs through the actual adapter.
+Returning early from any of its 11 K entry points causes a mismatch.
 
-After adding five cases for the first mutation sweep, 598 vectors passed
-42 three-arm tests and the Wasm replay. All ten explicit mutants failed.
-The header fixture imports the integer schemas in a second native module.
-Compiler update 3 permits native calls over those integer types. The
-rotation join still needs nested floating-point arguments. The new and
-earlier rotation builds gave identical compiled C objects and generated
-Rust bindings on this host.
+## Checks that exposed gaps
+
+In the initial 40-fault tumble sample, four edits survived. In the first
+full sweep, ten survived out of 115. Inputs for the yz plane, private
+state tests and the two step sizes above reduced this to two. The sphere
+cancellation then refused the missing fast path at vector 603. The
+remaining zero guard returns the same result after an otherwise invalid
+division. See [mutation-survivors.tsv](mutation-survivors.tsv) for this
+and the two zero-diagonal edits. An unchanged base must pass before
+kmutate can run. A timeout or an unexplained survivor fails the check.
+
+The first Wasm build failed when clang requested wasm-ld-21. The check
+now links the pinned Rust toolchain's rust-lld in scratch when needed.
+Rustdoc originally lacked the external bridge paths. Setting its flags
+to the same values as rustc fixed both documentation targets. Rustc
+also needs the Cargo package name for the capture library. One run
+during vector expansion stopped at `assert rows==recorded.read_text().splitlines()`
+because the committed inputs changed during the run. The check requires
+a fresh harvest to match. No fixture is generated during validation.
+
+## Integration
+
+The tests keep all unported bodies in Rust. The two rotation modules
+alone use the native K object. Across the 3D crate, both runs gave 459
+passed, 2 failed and 165 ignored. All 16 rotation cases passed. The
+physics-hulls dependent gave 4 passed, 0 failed and 1 ignored on both.
+The test names, targets, statuses and failure text match after removing
+thread IDs. The [evidence](evidence.json) retains the failed assertions
+and the actual split commands. The integrated native object was identical
+to the final build by SHA-256. Only the Lean approval count in the
+generated header and Rust binding comments changed.
+
+| Failed stock and adapted comparison | Actual bytes | Fixture bytes | First differing offset |
+|---|---:|---:|---:|
+| the_earlier_builds_hull_save_continues_each_tick, shared/durable_save.rs:132 | 5318 | 5733 | 1788 |
+| saved_worlds_continue_with_the_pinned_observations, observe.rs:553, generated-4 | 5143 | 5544 | 882 |
+
+At both offsets the actual tag is COMPACT (2) and the fixture tag is PACKED (0). The pinned
+`exact_game_core::compact_save` on each fixture yields exactly the
+actual bytes. The tests require byte equality and still fail. No
+reference, fixture or assertion was changed. No rung 3 is claimed.
+
+## Baseline
+
+The [nine paired samples](bench.json) each include 1,000,012 optimized
+friction solves after warmup. Checksums agree. The medians were 8.71 ms
+for Rust and 8.78 ms for K. Median process peak memory was 20,979,712
+bytes each, including startup. Rust samples ranged from 4.94 to 24.47 ms
+and K samples from 4.90 to 19.53 ms. The spread on the shared host is
+much larger than the median difference. This is a local baseline only.

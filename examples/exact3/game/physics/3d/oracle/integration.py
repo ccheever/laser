@@ -45,7 +45,7 @@ def summarize(text,commands):
     totals=[sum(map(int,re.findall(r"test result: .*? (\d+) "+label,text)))
             for label in ("passed","failed","ignored")]
     failures=[]
-    for name,block in re.findall(r"---- (.*?) stdout ----\n(.*?)(?=\n---- |\nfailures:|\ntest result:)",text,re.S):
+    for name,block in re.findall(r"^---- ([^\n]+) stdout ----\n(.*?)(?=\n---- |\nfailures:|\ntest result:)",text,re.S|re.M):
         block=re.sub(r"thread '([^']+)' \(\d+\)",r"thread '\1'",block.strip())
         failures.append((name,block))
     counted=[sum(test[2]==result for test in tests) for result in ("ok","FAILED","ignored")]

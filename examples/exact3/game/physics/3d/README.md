@@ -54,9 +54,12 @@ Compare optimized implementations with identical output checks, alternate
 order, report raw nanoseconds and memory per pair. These are baselines
 on a shared host. No production performance decision follows.
 
-The oracle contains 319 Rust lines in vectors.rs and turn.rs, with
-111 more in forward.rs and 35 in the timing driver. The two forwarding adapters contain 160
-lines. Generated bindings and the copied tests are excluded.
+The Rust oracle has 506 lines. This includes 325 in vectors.rs and
+turn.rs, 28 in capture.rs, 111 in forward.rs, 7 for the save diagnostic
+and 35 for timing. The two forwarding adapters contain 160 more lines.
+The harness also uses 115 lines of K, 26 of JavaScript and 538 of Python.
+Generated bindings, copied tests and all scaffolding are excluded from
+the port count.
 
 * `./check.sh differential` checks the partition and header import, verifies
   the library on native64 and Wasm32, harvests and compares the committed
@@ -76,5 +79,17 @@ lines. Generated bindings and the copied tests are excluded.
 Vectors are named, little-endian u32 words in hexadecimal. Float payloads
 match bit for bit including signed zero. NaN is compared by class. A
 quaternion refusal has numeric status 2 and publishes no quaternion.
+The eight original tests in tests/tumble.rs run twice in the comparison.
+For sampling, only the callers in a scratch build redirect Turn::new to
+a recorder. Each case contributes its first two calls and calls 7, 64,
+1,024 and 100,000 where reached. The original tumble.rs computes the
+answers. The independent integration run sends every rotation call to
+K, including those between samples. The unmodified architecture/free.rs
+family is shared by the scenario and inline tests.
+
+Two stock save assertions block rung 3. Both fail in the same way with
+K. The reported compact_save comparison is diagnostic only. It cannot
+turn a failed byte assertion into a pass. See [research](research.md).
+
 The runtime production join is independent of Rust. To print it, run
 `python3 -B oracle/join.py` from this directory.

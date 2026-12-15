@@ -166,4 +166,10 @@ fn main() {
     let box_spin = start([2., 3., 5., 0., 0., 0.], Quat::IDENTITY, rate);
     sample(box_spin, V::Z, 0.68);
     sample(box_spin, V::Z, 0.70);
+
+    // The middle addend disappears in the binary32 dot product. A generic
+    // tensor projection with binary64 intermediates would retain it.
+    let spin = V::new(1_073_741_824., 1., -1_073_741_824.);
+    let cancel = start([1., 1., 1., 0., 0., 0.], Quat::IDENTITY, spin);
+    sample(cancel, V::ONE.normalize_or_zero(), 0.);
 }
