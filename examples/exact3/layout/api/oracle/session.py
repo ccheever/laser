@@ -6,7 +6,7 @@ import subprocess
 from run import LASER, OUT, build, run
 
 def fixtures():
-    return "\n".join(Path(f"oracle/{name}.lsrk").read_text() for name in ("boundary","journal"))
+    return "\n".join(Path(f"oracle/{name}.lsrk").read_text() for name in ("boundary","journal","publication"))
 
 
 def private_names():
@@ -17,7 +17,8 @@ def private_names():
         intrinsic intrinsic_escalate commit_snapshot rollback_snapshot
         batch_capacity install_mixed compact_journal work_identity work_bookmark
         work_no_keep work_child work_refusal overlay_swap overlay_limits
-        invalid_batch tree_restore tree_discard
+        invalid_batch tree_restore tree_discard commit_root multiple_roots
+        rollback_root cancel_root
         """.split()
     assert len(set(names))==len(names)==source.count("fn test_")
     assert set("test_la_session_"+name for name in required)<=set(names)
@@ -25,6 +26,16 @@ def private_names():
 
 
 SEEDS=[
+    ("lost root lease","if not la_fragment_arena_release(edit slots:, edit fifo:, id: q.fresh): return false","if false: return false"),
+    ("published stale root","root.solver!=w.old.solver","false"),
+    ("root snapshot edges","if not save_legacy and old.present:","if false:"),
+    ("missing observation save","if la_txn_should_save(t:, log:, tag: LA_TXN_OBS, key: root.node): return false","if false: return false"),
+    ("root queue undo","let _=la_session_undo_space(edit spaces:, edit exclusions:, edit breaks:, id: w.key.space)","let _=true"),
+    ("missing legacy hold","edit ops: ops.as_mut_slice(), action: 2, id: as_u64(q.fresh)","edit ops: ops.as_mut_slice(), action: 2, id: as_u64(q.old)"),
+    ("root run serial","event[17]=q.serial","event[17]=0"),
+    ("legacy on multi","if w.single: legacy=held","if true: legacy=held"),
+    ("discard saved solver","root.solver=as_u32(log[at+5]>>32)","root.solver=0"),
+    ("root receipt","edit receipts:, receipt:, emitted: true, consumed: true","edit receipts:, receipt: 0, emitted: true, consumed: true"),
     ("six questions","if n>6 or index>=n or answers.len/2<n","if n>=6 or index>=n or answers.len/2<n"),
     ("release capacity","if q.answered>q.questions or answers.len/2<q.questions","if false"),
     ("absent rectangle","if o.has_static_rect:\n\t\tlet r=o.static_rect","if true:\n\t\tlet r=o.static_rect"),
@@ -70,11 +81,11 @@ SEEDS=[
     ("replace epoch","draft[at+2]=answers[n+i]","draft[at+2]=row[at+2]"),
     ("standing prefix","draft[11]=row[11]","draft[11]=0"),
     ("accepted serial","draft[4]=q.serial","draft[4]=0"),
-    ("accepted hold","action: 2, id: as_u64(q.fresh)","action: 2, id: as_u64(q.old)"),
+    ("accepted hold","edit ops:, action: 2, id: as_u64(q.fresh)","edit ops:, action: 2, id: as_u64(q.old)"),
     ("accept stale space","if answers[n+i]!=(LA_OBS_SOME|row[at+2])","if false"),
     ("accept saturated hold","if count==0xffffffff: return false","if false: return false"),
     ("undo space","if edges.token.present:\n\t\tlet _=la_break_interner_release","if false:\n\t\tlet _=la_break_interner_release"),
-    ("restore unused log","log[at+i]=prior[i]","log[at+i]=log[at+i]"),
+    ("restore unused log","for i in 0..<5: log[at+i]=prior[i]","for i in 0..<5: log[at+i]=log[at+i]"),
     ("restore unused snapshot","saved[start+i]=old[i]","saved[start+i]=saved[start+i]"),
     ("restore absent row","present=live\n\tlog[at+4]=0","present=true\n\tlog[at+4]=0"),
     ("restore used cursor","used=count\n\tt.undo=next.undo","used=used\n\tt.undo=next.undo"),
@@ -95,7 +106,7 @@ SEEDS=[
     ("discard mismatch","let equal=la_parent_summary_eq(style:, a: before, b: after)","let equal=true"),
     ("refuse exact FIFO","if not la_graph_room(fifo:, count: needed): return false","if not la_graph_room(fifo:, count: needed+1): return false"),
     ("drop last hold","if slots[p+3]==1: needed=1","if slots[p+3]==1: needed=0"),
-    ("duplicate install","q.action=0","q.action=LA_TXN_INSTALL"),
+    ("duplicate install","answers[n+i]=0\n\tq.answered=0\n\tq.action=0","answers[n+i]=0\n\tq.answered=0\n\tq.action=LA_TXN_INSTALL"),
     ("absent payload","dst[21]=la_session_present(f.exclusions_out)","dst[21]=la_graph_optional(f.exclusions_out)"),
     ("exact capacity","if words>as_u64(dst.len)","if words>=as_u64(dst.len)"),
     ("vertical position","flows[at+2]=la_session_raw(o.static_position.y)","flows[at+2]=la_session_raw(o.static_position.x)"),

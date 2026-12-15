@@ -1036,3 +1036,22 @@ six and two to keep literal sizes bounded. Add 162,337 distinct
 commands after accounting for the existing prefix. The generator
 now covers 992,149 operations and 1,625 full histories. Six prefixes
 remain. No new credit for generic storage.
+
+### Root publication across the session
+
+An answer held across a diff can be the same fragment as the legacy
+value, directory value or observed fragment. Each is a separate
+owner. K uses the jobs hold and txn question to acquire the answer,
+then the observation writer to stage its effects. A short queue must
+unwind the newly retained space and both dependent edges. The pending
+answer survives. Check the directory snapshot and the journal before
+publishing, then transfer the hold and emit the receipt together.
+
+Four new joined tests drive publication, rollback, multiple roots and
+cancellation. All 28 session tests passed on three arms and separately
+in Wasm. Each of ten changes to ownership, solver, serial, receipt or
+rollback failed at least one test. The first direct Wasm build failed
+a Lean cutpoint in la_test_root_publication after the three arms
+passed. Extracting the two-fragment setup loop into a helper preserved
+the checks and allowed the direct build. Live provider integration
+remains open. These controls supply a solver answer and receipt.

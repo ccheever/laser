@@ -175,7 +175,7 @@ the output slot. Bookmarks borrow fragments and never acquire a hold.
 
 The private tests use real K cursors and supplied solver replies. The
 Rust provider still owns recursive solver calls, typed shaping data,
-root installation and the loans that let one callback borrow the tree,
+the live directory and the loans that let one callback borrow the tree,
 graph, cache and journal together. No additional Rust row is claimed.
 
 ## Tree field journal
@@ -216,6 +216,41 @@ owner word per journal entry. Retain the returned token with the job.
 The Rust provider still owns simultaneous access to the live stores
 and the actual opaque leaf object. These tests exercise isolated K
 transfers. They add no coverage credit for the provider.
+
+## Publishing a root
+
+[roots.lsrk](roots.lsrk) installs one completed layout in the
+directory entry borrowed from the provider. LaSessionRoot owns the
+fragment and its interned space. A present fragment can have ID zero.
+Only single-root sessions also replace the separate legacy hold.
+
+1. Call la_session_root_begin with the old entry, legacy value, new
+   solver and fragment key. Supply a live answer to la_session_root_box.
+   It verifies the fragment, retains it and advances revalidation
+   counters. Keep the publication across the scene diff and patch
+   walk. To abort, call la_session_root_cancel once. Grow a short
+   release queue before retrying.
+2. During a transaction call la_session_root_save for the entry and
+   again with save_legacy for a single root. Call la_session_save for
+   the observation. Each returns 1 for a new snapshot, 0 when none
+   was needed and 2 for a failed save. A root snapshot retains the
+   space and both dependent edges as well as the fragment.
+3. After consuming the patches call la_session_root_publish. Lend
+   the cache's four words (bookmark, serial, isolated ID, serial),
+   the observation flag and 74 words, the live space and the receipt
+   output with two words available. IDs use bit 32 for presence.
+   Publication checks that the directory still matches the snapshot.
+   The answer transfers to the root. Legacy and observation holds
+   are independent. If the release queue cannot fit, K undoes its
+   new space and edge retains and leaves the answer ready for retry.
+4. Dispatch journal entries in reverse order. Use la_session_finish_save
+   for an observation and la_session_root_finish_save for a root or
+   legacy entry. Commit releases the snapshot. Rollback releases the
+   replacement and transfers the saved entry back.
+
+The provider still schedules the diff, walks roots, runs callbacks,
+selects the top journal entry and lends live stores. The joined
+tests exercise K publication with supplied answers and receipts.
 
 ## State and publication
 
@@ -1340,8 +1375,8 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 35 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1503 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench.lsrk | 1526 |
+| oracle/*.py excluding bench.py | 1514 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench.lsrk | 1666 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
 | oracle/storage sources | 1592 |

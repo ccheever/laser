@@ -515,3 +515,13 @@ passes on the three arms. Keep the dynamic transaction count
 and required guard from aa1a78cb3. That version's isolated limits
 check reported 10/10 on the three arms. No further edit requested.
 The earlier full run keeps its failure.
+
+## Jobs, txn and observe on root replacement
+
+The lead join now ends with roots.lsrk. Pass the live directory entry
+and optional legacy handle separately. The boundary retains a validated
+answer during the diff. Publish after consuming patches and saving the
+root, single-root legacy value and observation. See the README for
+rollback order. The provider selects directory entries and schedules
+solver callbacks and the patch walk. Keep these out of the saved
+fragment count. No shared type or group manifest changes are needed.
