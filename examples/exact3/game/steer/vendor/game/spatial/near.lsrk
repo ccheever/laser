@@ -22,7 +22,7 @@ fn game_space_choose(edit picks: Arena[SpacePick], pick: SpacePick, cap: u32, di
 	picks[at]=pick
 	return true
 
-fn game_space_far(edit far: Arena[f64], value: f64, k: u32) -> bool:
+fn game_space_far(edit far: Arena[f64], value: f64, k, credit: u32) -> bool:
 	facets no_gc, fuel
 	if k==0: return true
 	var at=far.len
@@ -30,7 +30,8 @@ fn game_space_far(edit far: Arena[f64], value: f64, k: u32) -> bool:
 		at-=1
 		if value>=far.at(at): return true
 	else:
-		if not far.push(value): return false
+		let stored=at<credit and far.push(value)
+		if not stored: return false
 	while at>0:
 		let previous=far.at(at-1)
 		if previous<=value: break

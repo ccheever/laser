@@ -12,6 +12,7 @@ import tempfile
 
 import replay
 import faults
+import joined
 import collections
 import hashlib
 
@@ -299,6 +300,7 @@ def main():
             evidence['rung2']['rejected'] = faults.check(run, laser, impl.read_text(), vectors)
             evidence['rung2']['mutation_command'] = 'lean wasm32 build then node oracle/wasm.js fault.wasm oracle/vectors.jsonl'
             evidence['rung3'] = integrate(directory, evidence['stock']['cases'])
+            joined.combined(run, evidence, work)
             evidence['passed'] = True
             print('All group checks passed.')
         except Exception as exc:

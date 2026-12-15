@@ -33,7 +33,7 @@ def library(extra="",groups=("rotation",)):
         parts=list(dict.fromkeys([Path("mesh/normal.lsrk"), *parts]))
     body = "\n".join(p.read_text() for p in parts)
     deps = {}
-    for module, files in [(math, ["turn", "scalar", "shader_fns", "mix", "vector"]), (core, ["math", "wide"]), (spatial, ["shape"]), (data, ["codec","digest","shape"])]:
+    for module, files in [(math, ["turn", "scalar", "shader_fns", "mix", "vector"]), (core, ["math", "wide", "lanes"]), (spatial, ["shape"]), (data, ["codec","digest","shape"])]:
         for name in files:
             source = (module / (name + ".lsrk")).read_text()
             for part in re.split(r"(?m)(?=^(?:pub )?fn )", source):

@@ -163,7 +163,7 @@ all_targets=['--all-targets','--no-fail-fast']
 full=cargo+all_targets+['--','--include-ignored','--test-threads=1']
 fresh()
 stock=suite('stock',cargo+all_targets)
-from gates import followthrough, bypasses
+from gates import followthrough, bypasses, pool_spike
 followthrough(gpu,run,cargo,suite,'stock',scratch)
 instrument(src)
 observed=suite('observed',full+['--nocapture'])
@@ -285,6 +285,7 @@ shutil.copy('oracle/fixture.rs',src.parent/'examples')
 for name in ['fixture','matched_wgpu']:
     run('cargo','run','--offline','--locked','-p','exact-gpu-wgpu','--example',name,'--',scratch,cwd=gpu)
 suites['matched_example']='passed'
+suites['pool_spike']=pool_spike(gpu,run,cargo,re.findall(r'POOL (\d+)',raw))
 p=src/'convert.rs'
 original=p.read_text()
 p.write_text(body(original,'features_inner(','Ok(wgpu::Features::empty())'))

@@ -1107,6 +1107,7 @@ dependencies = [
 name = "xtc-storage-oracle"
 version = "0.1.0"
 dependencies = [
+ "exact-grants",
  "exact-toolchain",
  "rustix",
  "serde",

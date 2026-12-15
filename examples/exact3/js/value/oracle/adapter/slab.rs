@@ -166,12 +166,20 @@ pub struct SlabView<'a> {
     units: u32,
     id: u64,
     unit: Unit,
+    table: Vec<u32>,
 }
 impl<'a> SlabView<'a> {
     pub fn open(b: &'a [u8], l: &'a SlabLayout) -> Result<Self, String> {
-        let buf = request(3, 0, 0, &l.spec, b)?;
+        let mut table = Vec::new();
+        let mut buf = call(|dst| k::jv_open_loan(&l.spec, b, &mut table, dst).unwrap())?;
+        let needed = word(&mut &buf[21..]);
+        if needed != 0 {
+            table.resize(needed, 0);
+            buf = call(|dst| k::jv_open_loan(&l.spec, b, &mut table, dst).unwrap())?;
+        }
         let mut s = &buf[..];
         Ok(Self {
+            table,
             b,
             l,
             id: long(&mut s),
@@ -207,7 +215,11 @@ impl<'a> SlabView<'a> {
         self.id
     }
     fn get(&self, op: u32, row: usize, col: usize) -> Result<Vec<u8>, String> {
-        request(op, row, col, &self.l.spec, self.b)
+        let index = |i| u32::try_from(i).unwrap_or(u32::MAX);
+        call(|dst| {
+            k::jv_read_loan(op, index(row), index(col), &self.l.spec, self.b, &self.table, dst)
+                .unwrap()
+        })
     }
     pub fn row_meta(&self, r: usize) -> Result<RowMeta, String> {
         let buf = self.get(4, r, 0)?;

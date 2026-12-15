@@ -107,3 +107,12 @@ pub fn la_txn_restore_epoch(live: bool, epoch: u64, edit value: Slice[u64]) -> b
 	if not live or value.len==0: return false
 	value[0]=epoch
 	return true
+
+// Apply a producer reply after the scheduler has debited this record.
+// An unfinished walk, exhausted saved source or wide reorder closes
+// the current charge. A completed walk preserves residual record credit.
+@export_abi
+pub fn la_txn_end_reply(action,records: u32, completed: bool) -> u32:
+	if action==LA_TXN_ADVANCE and completed: return records
+	if action==LA_TXN_SOURCE and not completed: return records
+	return 0

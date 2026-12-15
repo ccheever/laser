@@ -32,18 +32,23 @@ def route(s):
         d.finite.then_some(Tick(d.tick))''')
     i=s.index('        let words = |tick: Tick|')
     j=s.index('\n}',s.index('    /// What a seeded sample',i))
-    s=s[:i]+'''        let request=crate::gc::gc_looks_sample_request(self.start.0,tick.0,self.phase.bits() as u32,self.ticks,self.curve as u32,phase,PRECISE,_fault as u32).unwrap();
+    s=s[:i]+'''        let request=crate::gc::gc_looks_sample_request(self.start.0,tick.0,self.phase.bits() as u32,self.ticks,self.curve as u32,phase,PRECISE,if cfg!(debug_assertions) {_fault as u32} else {4}).unwrap();
         match request.action {
             0 => self.value,
             1 => self.target,
             2 => self.value.lerp(self.target,f32::from_bits(request.weight)),
+            3 => panic!("attempt to add with overflow"),
             _ => unreachable!(),
         }
     }'''+s[j:]
     i=s.index('        assert!(',s.index('    fn retarget_with('))
     j=s.index('        Track {',i)
-    s=s[:i]+'''        let finite=ticks==0 || _fault==3 || target.is_finite();
-        match crate::gc::gc_looks_retarget_check(ticks,finite,_fault as u32).unwrap() {
+    s=s[:i]+'''        let fault=if cfg!(debug_assertions) {_fault as u32} else {0};
+        let decision=crate::gc::gc_looks_retarget_check(ticks,false,fault).unwrap();
+        let decision=if decision==2 {
+            crate::gc::gc_looks_retarget_check(ticks,target.is_finite(),fault).unwrap()
+        } else {decision};
+        match decision {
             0 => (),
             1 => panic!("a track retarget needs at least one tick; pass a positive duration"),
             2 => panic!("a track retarget needs a finite target; pass a value with finite fields"),

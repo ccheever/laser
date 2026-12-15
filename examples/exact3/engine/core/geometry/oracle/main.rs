@@ -24,12 +24,14 @@ fn kinds() {
     std::fs::write("kinds.bin", bytes).unwrap();
 }
 fn main() {
+    intern::collect();
     bindings::collect();
     admission::collect();
     refusal::collect();
     gaps::collect();
     points::collect();
     environment::collect();
+    environment::regions();
     plans();
     kinds();
 }
@@ -218,6 +220,7 @@ fn plans() {
             }
         }
     }
+    std::fs::write("descriptor.bin",&compiled[8*270..9*270]).unwrap();
     std::fs::write("compiled.bin", compiled).unwrap();
     std::fs::write("layouts.bin", &data).unwrap();
 }
@@ -227,3 +230,4 @@ mod points;
 mod refusal;
 mod admission;
 mod bindings;
+mod intern;

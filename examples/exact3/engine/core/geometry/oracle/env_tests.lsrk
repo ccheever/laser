@@ -91,3 +91,27 @@ pub fn test_core_geometry_segment_edges() -> bool:
 	if core_env_segment(cols: 1, rows: 1, count: 4, x: 0, y: 1)!=4: return false
 	if core_env_segment(cols: 2, rows: 2, count: 4, x: 2, y: 0)!=4: return false
 	return core_env_segment(cols: 2, rows: 2, count: 4, x: 1, y: 1)==3
+
+fn core_geometry_regions(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len!=6*499: return false
+	var bands: FixedArray[u32, 20]=fixed_new()
+	var units: FixedArray[u32, 20]=fixed_new()
+	var safe: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4:
+		safe[i]=f32_to_bits(f64_to_f32(i32_to_f64(as_i32(i+1))))
+	for i in 0..<6:
+		let at=i*499
+		let present=data[at+1]!=0
+		if core_env_vertical(i)!=(data[at]!=0): return false
+		for j in 0..<20:
+			bands[j]=data.read_u32_le(at+3+j*4)
+			units[j]=0
+		if core_env_report(present:, bands: bands.as_slice(), edit dst: units.as_mut_slice())!=(data[at+2]!=0): return false
+		for j in 0..<20:
+			if units[j]!=data.read_u32_le(at+83+j*4): return false
+		for r in 0..<7:
+			for e in 0..<6:
+				let got=core_env_inset(present:, region: r, edge: e, safe: safe.as_slice(), bands: bands.as_slice())
+				if got!=data.read_u64_le(at+163+8*(r*6+e)): return false
+	return true

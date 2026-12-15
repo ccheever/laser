@@ -236,6 +236,27 @@ fn probe() {
     let public = reference::public_web_manifest(&m);
     for (name, ok) in [
         (
+            "json_AgentManifest",
+            bypass::json_AgentManifest(&m) == m.to_json(),
+        ),
+        (
+            "json_RouteEntry",
+            bypass::json_RouteEntry(&m.routes[0]) == m.routes[0].to_json(),
+        ),
+        (
+            "json_ShapeEntry",
+            bypass::json_ShapeEntry(&m.shapes[0]) == m.shapes[0].to_json(),
+        ),
+        (
+            "json_ToolAnnotations",
+            bypass::json_ToolAnnotations(&m.tools[0].annotations)
+                == m.tools[0].annotations.to_json(),
+        ),
+        (
+            "json_ToolEntry",
+            bypass::json_ToolEntry(&m.tools[0]) == m.tools[0].to_json(),
+        ),
+        (
             "compute_manifest_digest",
             bypass::compute_manifest_digest(&public) == public.manifest_digest,
         ),

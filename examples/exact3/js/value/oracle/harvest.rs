@@ -720,6 +720,22 @@ fn main() {
         let body=(0..20).map(|i|format!(r#"{{"id":"r{i} a row long enough to be kept, well past the 64 bytes","n":{}}}"#, i+n)).collect::<Vec<_>>().join(",");
         let _ = reuse(&format!(r#"{{"tag":0,"value":[{body}]}}"#), &sh, &cache).unwrap();
     }
+    // The prefix shared by these distinct records fills the 64-byte hash
+    // input. The second reply must retain the eighth hit for the third.
+    let payload = Shape::list(Shape::record(vec![("payload".into(), Shape::String)]));
+    for n in [7, 8, 9] {
+        case(&format!("bucket-{n}"));
+        let cache = fresh();
+        let body = (0..n)
+            .map(|i| format!(r#"{{"payload":"{}row-{i:04}"}}"#, "x".repeat(64)))
+            .collect::<Vec<_>>()
+            .join(",");
+        let reply = format!(r#"{{"value":[{body}]}}"#);
+        for _ in 0..3 {
+            reuse(&reply, &payload, &cache).unwrap().value.unwrap();
+            assert_eq!(cache.borrow().len(), n.min(8));
+        }
+    }
     case("cache-boundaries");
     let cache = fresh();
     let row = format!(r#"{{"id":"{}","n":-0}}"#, "x".repeat(64));
