@@ -30,6 +30,9 @@ fn main() {
     assert_eq!(k::cli_reach_catalog(b"[null]",&mut tape).unwrap(),1);
     assert_eq!(k::cli_reach_face(b"add",b"add",br#"{"parameters":[]}"#,b"{}",b"{}",&mut info,&mut dst).unwrap(),25);
     assert_eq!(k::cli_reach_substitute(3,b"null",b"[]",&mut tmp,&mut tape,&mut dst).unwrap(),14);
+    assert_eq!(k::cli_publish_lock_index(b"",&[],b"/x").unwrap(),1);
+    assert_eq!(k::cli_publish_recovery(&mut [0;2],&[0],true).unwrap(),1);
+    assert_eq!(k::cli_publish_decode(br#"[["p",false,true]]"#,&mut tape,&mut dst,&mut tmp).unwrap(),5);
     assert!(k::cli_publish_id(b"abc",&mut dst).unwrap());
     assert!(k::cli_publish_owned(b"ready",false,&[0]).unwrap());
     assert!(k::cli_publish_slot_valid(b".exact-publication-A").unwrap());

@@ -256,3 +256,112 @@ pub fn cli_publish_id(seed: Slice[u8], edit dst: Slice[u8]) -> bool:
 		dst[i*2]=base_hex_digit(n: as_u32(digest[i])>>4,upper: false)
 		dst[i*2+1]=base_hex_digit(n: as_u32(digest[i])&15,upper: false)
 	return true
+
+// Search an ordered table of (offset,length) pairs. The bytes are the
+// canonical names returned by the filesystem, in insertion order. Return
+// one plus the insertion point, negated for an existing lock.
+@export_abi
+pub fn cli_publish_lock_index(data: Slice[u8], rows: Slice[u32], path: Slice[u8]) -> i64:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len/2
+	if rows.len%2!=0: return 0
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let start=rows[2*mid]
+		let n=rows[2*mid+1]
+		if start>data.len or n>data.len-start: return 0
+		let key=data.tail(start).take(n)
+		if cli_pub_eq(a: key,b: path): return -1-as_i64(mid)
+		if cli_publish_before(a: key,b: path): lo=mid+1
+		else: hi=mid
+	return 1+as_i64(lo)
+
+// Validate all destinations before the first restore. Action 1 links
+// the old backup, 2 unlinks the new file. A second pass visits them in
+// reverse order. Carry the scan index and phase across filesystem calls.
+@export_abi
+pub fn cli_publish_recovery(edit state: Slice[u32], actions: Slice[u32], ready: bool) -> u64:
+	facets fuel
+	if state.len<2: return 0xffffffffffffffff
+	if state[0]==0:
+		if not ready: return 0
+		if actions.len==0: return 4
+		if state[1]<actions.len:
+			let i=state[1]
+			state[1]=i+1
+			return (as_u64(i)<<32)|1
+		state[0]=1
+	while state[1]>0:
+		state[1]-=1
+		let i=state[1]
+		if actions[i]!=0: return (as_u64(i)<<32)|as_u64(actions[i]+1)
+	return 5
+
+// A row has flags and two (start,length) pairs into decoded storage.
+// Deserialize from the event stream so that duplicate fields remain
+// observable. Structs can also arrive as positional arrays. Ignore
+// unknown fields with the same untyped scanner as the base reader.
+fn cli_publish_field(key: Slice[u8]) -> u32:
+	if cli_pub_eq(a: key,b: b"path"): return 1
+	if cli_pub_eq(a: key,b: b"had_file"): return 2
+	if cli_pub_eq(a: key,b: b"replace"): return 4
+	if cli_pub_eq(a: key,b: b"slot"): return 8
+	return 0
+
+@export_abi
+pub fn cli_publish_decode(s: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8], edit scratch: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<s.len or scratch.len<s.len: return -1
+	var st: FixedArray[u32, 135]=fixed_new()
+	var end: FixedArray[u32, 1]=fixed_new()
+	var pos: u32=0
+	var count: u32=0
+	if base_pull(s:,edit state: st.as_mut_slice())!=1: return -2
+	while true:
+		let start=base_pull(s:,edit state: st.as_mut_slice())
+		if start==2:
+			if base_pull(s:,edit state: st.as_mut_slice())!=0: return -2
+			return as_i64(count)
+		if start!=3 and start!=1: return -2
+		if rows.len-count<5: return -1
+		for i in 0..<5: rows[count+i]=0
+		var fields: u32=0
+		var ordinal: u32=1
+		while true:
+			var tag=base_pull(s:,edit state: st.as_mut_slice())
+			var field=ordinal
+			if start==3:
+				if tag==4: break
+				if tag!=5: return -2
+				let len=base_unquote(s:,start: st[3],edit next: end.as_mut_slice(),edit dst: scratch)
+				if len<0: return -2
+				field=cli_publish_field(key: scratch.take(as_u32(len)))
+				if field==0:
+					if base_skip_field(s:,edit state: st.as_mut_slice(),edit stack: scratch)<0: return -2
+					continue
+				if (fields&field)!=0: return -2
+				tag=base_pull(s:,edit state: st.as_mut_slice())
+			else:
+				if tag==2: break
+				if ordinal>8: return -2
+				ordinal=ordinal*2
+			fields=fields|field
+			if field==1 or field==8:
+				if field==8 and tag==7: continue
+				if tag!=6: return -2
+				let len=base_unquote(s:,start: st[3],edit next: end.as_mut_slice(),edit dst: dst.tail_mut(pos))
+				if len<0: return -2
+				var at=count+1
+				if field==8:
+					at=count+3
+					rows[count]=rows[count]|4
+				rows[at]=pos
+				rows[at+1]=as_u32(len)
+				pos+=as_u32(len)
+			else:
+				if tag!=8 and tag!=12: return -2
+				if tag==8: rows[count]=rows[count]|(field/2)
+		if (fields&7)!=7: return -2
+		count+=5
+	return -2

@@ -325,3 +325,40 @@ pub fn test_cli_publish_reach_stops() -> bool:
 	var msg: FixedArray[u8, 64]=fixed_new()
 	if cli_reach_catalog_error(code: -3,file: b"abc",doc: b"bad",edit dst: msg.as_mut_slice())!=29: return false
 	return cli_reach_next(edit state: state.as_mut_slice(),declared: true,current: b"",id: b"b",doc: b"{}",nav: true,extensions: ext.as_slice())==9
+
+pub fn test_cli_publish_decode() -> bool:
+	var rows: FixedArray[u32, 10]=fixed_new()
+	var dst: FixedArray[u8, 192]=fixed_new()
+	var tmp: FixedArray[u8, 192]=fixed_new()
+	let data=b"[{\"extra\":[{},1],\"slot\":\"s\",\"p\\u0061th\":\"p\",\"replace\":false,\"had_file\":true},[\"x\",false,true,null]]"
+	if cli_publish_decode(s: data,edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice())!=10: return false
+	if rows[0]!=5 or rows[1]!=1 or rows[2]!=1 or rows[3]!=0 or rows[4]!=1 or rows[5]!=2 or rows[6]!=2 or rows[7]!=1: return false
+	if not dst.as_slice().eq_at(0,b"spx"): return false
+	if cli_publish_decode(s: b"[{\"path\":\"x\",\"path\":\"y\",\"had_file\":false,\"replace\":true}]",edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice())!=-2: return false
+	if cli_publish_decode(s: b"[[\"x\",1,true]]",edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice())!=-2: return false
+	if cli_publish_decode(s: b"[{}]",edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice())!=-2: return false
+	return cli_publish_decode(s: b"[]",edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice(),edit scratch: tmp.as_mut_slice())==0
+
+pub fn test_cli_publish_lock_order() -> bool:
+	var rows: FixedArray[u32, 4]=fixed_new()
+	rows[0]=4
+	rows[1]=4
+	rows[3]=4
+	let data=b"/a.b/a/b"
+	if cli_publish_lock_index(data:,rows: rows.as_slice(),path: b"/a")!=1: return false
+	if cli_publish_lock_index(data:,rows: rows.as_slice(),path: b"/a/c")!=2: return false
+	if cli_publish_lock_index(data:,rows: rows.as_slice(),path: b"/a.b")!=-2: return false
+	return cli_publish_lock_index(data:,rows: rows.as_slice(),path: b"/z") == 3
+
+pub fn test_cli_publish_rollback_order() -> bool:
+	var state: FixedArray[u32, 2]=fixed_new()
+	var actions: FixedArray[u32, 3]=fixed_new()
+	actions[0]=1
+	actions[2]=2
+	if cli_publish_recovery(edit state: state.as_mut_slice(),actions: actions.as_slice(),ready: false)!=0: return false
+	if cli_publish_recovery(edit state: state.as_mut_slice(),actions: actions.as_slice().take(0),ready: true)!=4: return false
+	for j in 0..<3:
+		if cli_publish_recovery(edit state: state.as_mut_slice(),actions: actions.as_slice(),ready: true)!=((as_u64(j)<<32)|1): return false
+	if cli_publish_recovery(edit state: state.as_mut_slice(),actions: actions.as_slice(),ready: true)!=8589934595: return false
+	if cli_publish_recovery(edit state: state.as_mut_slice(),actions: actions.as_slice(),ready: true)!=2: return false
+	return cli_publish_recovery(edit state: state.as_mut_slice(),actions: actions.as_slice(),ready: true)==5

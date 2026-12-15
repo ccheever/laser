@@ -5,7 +5,9 @@ def decisions(rust):
     src=(rust/'contract/cli/src/reach.rs').read_text()
     checks=src[src.index('        let destroys ='):src.index('        let mut face = face.clone();')]
     items=src[src.index('        let id = item['):src.index('            return Err(format!("`purchases.catalog`: {file}: each item')]
-    return '''
+    pub=(rust/'contract/cli/src/publication.rs').read_text()
+    definition=pub[pub.index('#[derive(Serialize, Deserialize)]'):pub.index('struct Transaction {')]
+    return 'use serde::{Serialize,Deserialize}; use std::path::PathBuf;\n'+definition+'''
 const DOORS:[&str;3]=["apple","android","web"];
 fn check_face(name:&str,signature:&Value,face:&Value,entities:&Value)->Result<String,(&'static str,String)>{
     let kinds=entities.as_object();
@@ -39,7 +41,7 @@ def generated(root,tree,rust,work,target,run,results):
         print(text)
         counts,bad=map(json.loads,re.search(r'generated (\[.*?\]) refused_or_skipped (\[.*?\])',text).groups())
         assert min(counts)>=1000000 and all(0<b<n for n,b in zip(counts,bad))
-        names=('catalog','face','substitute','journal','owned')
+        names=('catalog','face','substitute','journal','owned','decode','lock_index')
         results['rungs']['2'][-1].update(seed='291f27c5',counts=dict(zip(names,counts)),refused_or_skipped=dict(zip(names,bad)))
     finally:
         for path in (ex/'generated.rs',cases/'decisions.rs',cases/'abi.rs'):

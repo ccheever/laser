@@ -6,8 +6,8 @@ include!("cases/decisions.rs");
 
 fn main() {
     let mut seed=0x291f27c5u32;
-    let mut counts=[0usize; 5];
-    let mut rejected=[0usize; 5];
+    let mut counts=[0usize; 7];
+    let mut rejected=[0usize; 7];
     let mut tmp=[0u8;4096];
     let mut dst=[0u8;4096];
     let mut tape=[0u32;4096];
@@ -103,6 +103,48 @@ fn main() {
         };
         assert_eq!(k::cli_publish_owned(file.as_bytes(),owner,&rows[..len]).unwrap(),known,"owned {i} {file:?}");
         counts[4]+=1; rejected[4]+=usize::from(!known);
+        // The derived type is extracted from the unmodified pin, only in
+        // this oracle. Exercise map and tuple forms and typed rejections.
+        let quoted=json!(format!("{}{}",seed,char::from(tag))).to_string();
+        let body=format!(r#"{{"path":{quoted},"had_file":true,"replace":false}}"#);
+        let mut input=match tag%16 {
+            0=>format!(r#"[[{quoted},false,true]]"#),
+            1=>format!(r#"[[{quoted},true,false,null],{body}]"#),
+            2=>format!(r#"[{{"slot":{quoted},"replace":true,"had_file":true,"p\u0061th":"q"}}]"#),
+            3=>format!(r#"[{{"path":"a","path":{quoted},"replace":true,"had_file":true}}]"#),
+            4=>format!(r#"[{{"path":{quoted},"had_file":false}}]"#),
+            5=>format!(r#"[[{quoted},false,true,5]]"#),
+            6=>format!(r#"[{body},[]]"#),
+            7=>format!(r#"[{body}]x"#),
+            8=>format!(r#"[{{"ignored":{}null{},"path":{quoted},"had_file":false,"replace":true}}]"#,"[".repeat(135),"]".repeat(135)),
+            9=>format!(r#"[[{quoted},true,false,null,true]]"#),
+            10=>format!(r#"[{{"path":{quoted},"replace":1,"had_file":false}}]"#),
+            11=>format!(r#"[[{quoted},true,true,""]]"#),
+            12=>format!(r#"[[{quoted},true,true,"q"],{body}]"#),
+            _=>format!("[\n {body} \n]")
+        }.into_bytes();
+        if i%23==0 {let len=input.len();input[seed as usize%len]=i as u8}
+        let want=serde_json::from_reader::<_,Vec<Artifact>>(input.as_slice());
+        let n=k::cli_publish_decode(&input,&mut tape,&mut dst,&mut tmp).unwrap();
+        match want {
+            Ok(rows)=>{
+                assert_eq!(n as usize,5*rows.len(),"decode {i} {input:?}");
+                for (r,a) in tape[..n as usize].chunks_exact(5).zip(rows){
+                    let field=|j:usize|&dst[r[j] as usize..(r[j]+r[j+1]) as usize];
+                    assert_eq!(r[0],a.had_file as u32 | (a.replace as u32)<<1 | (a.slot.is_some() as u32)<<2,"decode {i} {input:?}");
+                    assert_eq!(field(1),a.path.as_os_str().as_encoded_bytes(),"decode {i} {input:?}");
+                    if let Some(slot)=a.slot {assert_eq!(field(3),slot.as_bytes(),"decode {i} {input:?}")}
+                }
+            }
+            Err(e)=>{assert_eq!(n,-2,"decode {i} {input:?}: {e}");rejected[5]+=1;}
+        }
+        counts[5]+=1;
+        let path=match tag%5 {0=>"/a".into(),1=>"/a.b".into(),2=>"/a/b".into(),3=>format!("/a/{seed}"),_=>format!("/{}-{seed}",char::from(b'a'+tag%26))};
+        let paths=["/a","/a/b","/a.b","/a0","/b"].map(std::path::Path::new);
+        let want=match paths.binary_search(&std::path::Path::new(&path)){Ok(i)=>-1-i as i64,Err(i)=>1+i as i64};
+        let got=k::cli_publish_lock_index(b"/a/a/b/a.b/a0/b",&[0,2,2,4,6,4,10,3,13,2],path.as_bytes()).unwrap();
+        assert_eq!(got,want,"lock {i} {path:?}");
+        counts[6]+=1; rejected[6]+=usize::from(got<0);
     }
     println!("generated {counts:?} refused_or_skipped {rejected:?}");
 }
