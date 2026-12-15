@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 producer.lsrk	9	1	<	<=	refused	1	if step<12: return step+1
-producer.lsrk	9	1	step<12	true	refused	1	if step<12: return step+1
-producer.lsrk	27	1	<	<=	refused	0	for i in 0..<s.len: dst[at+i]=s[i]
-producer.lsrk	35	1	base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len)	true	refused	1	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
-producer.lsrk	35	1	!=	==	refused	1	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
-producer.lsrk	35	1	or	and	refused	1	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
-producer.lsrk	35	1	!=	==	refused	1	if base_validate(cloud)!=as_u64(cloud.len) or base_validate(road)!=as_u64(road.len): return false
-producer.lsrk	49	1	view or step>=2	true	refused	1	if view or step>=2: return 0
-producer.lsrk	49	1	or	and	refused	1	if view or step>=2: return 0
-producer.lsrk	56	1	phase==1	false	refused	1	if phase==1:
-producer.lsrk	56	1	phase==1	true	refused	1	if phase==1:
-producer.lsrk	57	1	and	or	refused	1	if not present and held and same: return 1
-producer.lsrk	57	1	not	(removed)	refused	1	if not present and held and same: return 1
-producer.lsrk	57	1	not present and held and same	true	refused	1	if not present and held and same: return 1
-producer.lsrk	59	1	!=	==	refused	1	if phase!=2 or not present: return 0
-producer.lsrk	60	1	not valid	false	refused	1	if not valid: return 4
-producer.lsrk	62	1	payload	false	refused	1	if payload: return 3
-producer.lsrk	62	1	payload	true	refused	1	if payload: return 3
-producer.lsrk	67	1	not seed	false	refused	1	if not seed: return 0
-producer.lsrk	68	1	count<1000	true	refused	1	if count<1000: return 1
-producer.lsrk	74	1	and	or	refused	1	if held and (wind>limit or wind< -limit or cloud>limit or cloud< -limit): return 0xffffffffffffffff
-producer.lsrk	74	1	held and (wind>limit or wind< -limit or cloud>limit or cloud< -limit)	true	refused	1	if held and (wind>limit or wind< -limit or cloud>limit or cloud< -limit): return 0xffffffffffffffff
-producer.lsrk	83	1	cascades==0 or cascades>3	true	refused	1	if cascades==0 or cascades>3: return 3
-producer.lsrk	88	1	not held or not dummy	false	refused	1	if not held or not dummy: return 0
-producer.lsrk	89	1	and	or	refused	1	if role==1 and post_depth: return 1
-producer.lsrk	91	1	and	or	refused	1	if cascades>0 and sampled: return 3
-producer.lsrk	91	1	>	>=	refused	1	if cascades>0 and sampled: return 3
-producer.lsrk	103	1	<	<=	refused	1	if state.len<5: return false
-producer.lsrk	105	1	true	false	refused	1	return true
-producer.lsrk	109	1	state.len<5	true	refused	1	if state.len<5: return false
-producer.lsrk	110	1	==	!=	refused	1	if action==1:
-producer.lsrk	110	1	action==1	false	refused	1	if action==1:
-producer.lsrk	113	1	row.len<80 or (action!=2 and action!=3)	false	refused	1	if row.len<80 or (action!=2 and action!=3): return false
-producer.lsrk	113	1	!=	==	refused	1	if row.len<80 or (action!=2 and action!=3): return false
-producer.lsrk	113	1	and	or	refused	1	if row.len<80 or (action!=2 and action!=3): return false
-producer.lsrk	113	1	row.len<80 or (action!=2 and action!=3)	true	refused	1	if row.len<80 or (action!=2 and action!=3): return false
-producer.lsrk	113	1	<	<=	refused	1	if row.len<80 or (action!=2 and action!=3): return false
-producer.lsrk	118	1	true	false	refused	1	return true
-producer.lsrk	122	1	<	<=	refused	1	return index<cascades and index<3
-producer.lsrk	122	1	<	<=	refused	1	return index<cascades and index<3
+producer.lsrk	10	1	cascades>0 and step<14	true	refused	1	if cascades>0 and step<14: return step+1
+producer.lsrk	10	1	>	>=	refused	1	if cascades>0 and step<14: return step+1
+producer.lsrk	10	1	and	or	refused	1	if cascades>0 and step<14: return step+1
+producer.lsrk	24	1	>=	>	refused	1	if view or step>=2: return 0
+producer.lsrk	24	1	view or step>=2	false	refused	1	if view or step>=2: return 0
+producer.lsrk	32	1	not present and held and same	false	refused	1	if not present and held and same: return 1
+producer.lsrk	32	1	not present and held and same	true	refused	1	if not present and held and same: return 1
+producer.lsrk	34	1	or	and	refused	1	if phase!=2 or not present: return 0
+producer.lsrk	34	1	!=	==	refused	1	if phase!=2 or not present: return 0
+producer.lsrk	34	1	not	(removed)	refused	1	if phase!=2 or not present: return 0
+producer.lsrk	34	1	phase!=2 or not present	true	refused	1	if phase!=2 or not present: return 0
+producer.lsrk	35	1	not	(removed)	refused	1	if not valid: return 4
+producer.lsrk	36	1	not	(removed)	refused	1	if held and not same: return 5
+producer.lsrk	42	1	not	(removed)	refused	1	if not seed: return 0
+producer.lsrk	43	1	count<1000	true	refused	1	if count<1000: return 1
+producer.lsrk	49	1	or	and	refused	1	if held and (wind>limit or wind< -limit or cloud>limit or cloud< -limit): return 0xffffffffffffffff
+producer.lsrk	49	1	held and (wind>limit or wind< -limit or cloud>limit or cloud< -limit)	true	refused	1	if held and (wind>limit or wind< -limit or cloud>limit or cloud< -limit): return 0xffffffffffffffff
+producer.lsrk	49	1	or	and	refused	1	if held and (wind>limit or wind< -limit or cloud>limit or cloud< -limit): return 0xffffffffffffffff
+producer.lsrk	49	1	or	and	refused	2	if held and (wind>limit or wind< -limit or cloud>limit or cloud< -limit): return 0xffffffffffffffff
+producer.lsrk	58	1	cascades==0 or cascades>3	true	refused	1	if cascades==0 or cascades>3: return 3
+producer.lsrk	58	1	>	>=	refused	1	if cascades==0 or cascades>3: return 3
+producer.lsrk	63	1	not held or not dummy	true	refused	1	if not held or not dummy: return 0
+producer.lsrk	64	1	and	or	refused	1	if role==1 and post_depth: return 1
+producer.lsrk	65	1	role==2 and linear	true	refused	1	if role==2 and linear:
+producer.lsrk	66	1	cascades>0 and sampled	false	refused	1	if cascades>0 and sampled: return 3
+producer.lsrk	66	1	>	>=	refused	1	if cascades>0 and sampled: return 3
+producer.lsrk	78	1	false	true	refused	1	if state.len<5: return false
+producer.lsrk	80	1	true	false	refused	1	return true
+producer.lsrk	84	1	state.len<5	false	refused	1	if state.len<5: return false
+producer.lsrk	84	1	<	<=	refused	1	if state.len<5: return false
+producer.lsrk	84	1	state.len<5	true	refused	1	if state.len<5: return false
+producer.lsrk	85	1	==	!=	refused	1	if action==1:
+producer.lsrk	85	1	action==1	false	refused	2	if action==1:
+producer.lsrk	87	1	true	false	refused	1	return true
+producer.lsrk	88	1	row.len<80 or (action!=2 and action!=3)	false	refused	1	if row.len<80 or (action!=2 and action!=3): return false
+producer.lsrk	88	1	or	and	refused	1	if row.len<80 or (action!=2 and action!=3): return false
+producer.lsrk	88	1	and	or	refused	1	if row.len<80 or (action!=2 and action!=3): return false
+producer.lsrk	88	1	row.len<80 or (action!=2 and action!=3)	true	refused	1	if row.len<80 or (action!=2 and action!=3): return false
+producer.lsrk	97	1	<	<=	refused	1	return index<cascades and index<3
