@@ -2,7 +2,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "entry": "./check.sh",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "baseline": {
     "commands": [
       "cargo test --offline --locked --release -p exact-fs --message-format=json"
@@ -14,8 +14,8 @@
       "$LASER verify $LANE_ROOT/scratch/efs.lsrk --target=native64 --lean --json",
       "$LASER build $LANE_ROOT/scratch/efs.lsrk --lean --release --emit-abi $LANE_ROOT/scratch --static-lib $LANE_ROOT/scratch/libefs.a"
     ],
-    "approved": 269,
-    "residual": 90
+    "approved": 382,
+    "residual": 130
   },
   "rung2": {
     "commands": [
@@ -29,15 +29,25 @@
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/mutant.lsrk --json"
     ],
-    "vectors": 138,
+    "vectors": 232,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 138,
+    "passed": 232,
     "refused": [
       "operation mask",
       "second operand",
@@ -46,7 +56,17 @@
       "leaf ending",
       "drive stack",
       "grant spelling",
-      "prefix count"
+      "prefix count",
+      "normalize parent",
+      "roles",
+      "io category",
+      "quota marker",
+      "guest redaction",
+      "lease validation",
+      "bundle policy",
+      "app root",
+      "grant matching",
+      "rename order"
     ]
   },
   "wasm": {
@@ -55,9 +75,9 @@
       "$LASER build $LANE_ROOT/scratch/replay.lsrk --target=wasm32 --lean --release -o $LANE_ROOT/scratch/efs.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/efs.wasm"
     ],
-    "approved": 269,
-    "residual": 90,
-    "passed": 138
+    "approved": 382,
+    "residual": 130,
+    "passed": 232
   },
   "integration": {
     "commands": [
@@ -66,5 +86,5 @@
     "tree": "exact-fs v0.1.0 ($LANE_ROOT/rust/fs)",
     "rung3": false
   },
-  "source_sha256": "7c7e7e35d5cdd6f3f1d0f9b5ad91a93617563a1a398e66cef966adf80a2c250a"
+  "source_sha256": "7294c9286a61000e9180560794caeef840fec0b926c11541a56fe378b1d8a5c9"
 }

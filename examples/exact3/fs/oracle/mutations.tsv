@@ -6,3 +6,13 @@ leaf ending	last==46 or last==32	last==46 or last==31
 drive stack	drive: true,edit dst:	drive: false,edit dst:
 grant spelling	b"win:"	b"win-"
 prefix count	return gr_windows_prefix(s:,count:)	return gr_windows_prefix(s:,count: 0)
+normalize parent	if n==1: return as_u64(6)	if n==1: return as_u64(8)
+roles	b"screenshots:/"	b"screen:/"
+io category	if kind==4: return 5	if kind==4: return 9
+quota marker	kind==10 and gr_eq	kind==11 and gr_eq
+guest redaction	b"document "	b"doc "
+lease validation	target==1: return relative.len==0	target==1: return relative.len==1
+bundle policy	if b==4 or (a==4	if b==4 or (a==3
+app root	if index==0 or not efs_parts	if index==0 and not efs_parts
+grant matching	mask=mask|family	mask=mask&family
+rename order	if op==8 and (rights&2)==0	if op==9 and (rights&2)==0

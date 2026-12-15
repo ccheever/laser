@@ -24,6 +24,7 @@ const OPS: [FsOp; 19] = [
 #[cfg(not(bench))]
 fn main() {
     windows::cases();
+    policy::cases();
     let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/seeded.rs"));
     let mut cases = Vec::new();
     for tail in source.split("FsOp::").skip(1) {
@@ -57,3 +58,5 @@ fn bytes(b: &[u8]) -> String {
     let text: String = b.iter().map(|x| format!("\\x{x:02x}")).collect();
     format!("b\"{text}\"")
 }
+#[cfg(not(bench))]
+mod policy;

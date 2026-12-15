@@ -41,3 +41,15 @@ Reopen is a request with the callback result forwarded by the host.
 Windows syscalls are untested. The initial Rust harness failed E0514
 (toolchain mismatch), then E0463 (missing transitive proc macros).
 Run rustc from Exact3 with Cargo's rlibs and shared objects in scope.
+
+## Admission and documents
+
+[observed] At compiler dc92ac9b the same ordered join retains access to
+private grant helpers. Shared record imports alone do not remove that
+dependency. The 232 cases include 94 new comparisons for namespace
+selection, operation admission, normalized paths, guest errors and
+lease constructors. All 18 mutants failed. Context presence and validated
+grant rows are input facts. The host still needs to perform the requested
+I/O. The serialization cost of an entire borrowed grant set is unmeasured.
+The path stack and guest text require output loans. The generic Rust
+admit function also takes non-filesystem operations outside this subset.

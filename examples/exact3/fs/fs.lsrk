@@ -10,3 +10,108 @@ pub fn efs_required(op: u32) -> u32:
 pub fn efs_second(op: u32) -> bool:
 	facets no_gc
 	return op==8 or op==9
+
+const efs_RESULT_BYTES: u64=16777216
+const efs_READ_BYTES: u64=12582900
+const efs_RESULT_LIMIT: Slice[u8]=b"storage result exceeds its byte limit"
+
+pub fn efs_limit(bytes: u64) -> u64:
+	facets no_gc
+	if bytes<16 or bytes>efs_RESULT_BYTES: return 18446744073709551615
+	return ((bytes-13)/4)*3
+
+// Pack a status in the upper word. Unpublished scratch can contain a
+// partial path. Capacity at least input length suffices including root.
+pub fn efs_normalize(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not gr_utf8(s) or s.len==0 or s[0]!=47: return as_u64(8)<<32
+	if dst.len<s.len: return as_u64(12)<<32
+	dst[0]=47
+	var n: u32=1
+	var p: u32=1
+	while p<s.len:
+		let start=p
+		while p<s.len and s[p]!=47: p+=1
+		let part=s.tail(start).take(p-start)
+		if p<s.len: p+=1
+		if part.len==0 or gr_eq(a: part,b: b"."): continue
+		if gr_eq(a: part,b: b".."):
+			if n==1: return as_u64(6)<<32
+			while n>1 and dst[n-1]!=47: n-=1
+			if n>1: n-=1
+			continue
+		if n>1:
+			dst[n]=47
+			n+=1
+		n=gr_put(edit dst:,p: n,s: part)
+	return as_u64(n)
+
+pub fn efs_admit(op,rights,other: u32,has: bool) -> u32:
+	facets no_gc
+	if efs_second(op):
+		if not has: return 8
+		if op==8 and (rights&2)==0: return 10
+		if (rights&1)==0: return 1
+		if (other&2)==0: return 10
+		return 0
+	if efs_required(op)==1:
+		if (rights&1)==0: return 1
+	else:
+		if (rights&2)==0: return 10
+	return 0
+
+// Context flags: directories, home, bundle, documents, locks, known folder.
+// Nonzero status short circuits before any file effect. Direct document
+// calls have distinct destination and grant ordering from dispatch.
+pub fn efs_dispatch(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u32,limit: u64,direct: bool) -> u32:
+	facets no_gc, fuel
+	if op>18 or limit<16 or limit>efs_RESULT_BYTES: return 8
+	let a=efs_namespace(path)
+	var b: u32=0
+	if has: b=efs_namespace(to)
+	if a==255 or b==255: return 8
+	let required=efs_required(op)
+	if not direct and (a==5 or b==5):
+		if (context&32)==0: return 7
+		if op==9 and a==1 and b==5:
+			if (other&2)==0: return 10
+			if (rights&1)==0: return 1
+			return 0
+		if a!=5 or has or not (op==1 or op==3 or op==5 or op==10): return 4
+		if (rights&2)==0: return 10
+		return 0
+	if direct or a==2 or b==2:
+		let copy=op==9 and a==2 and b==1
+		if has and not copy: return 7
+		if (required&1)!=0 and (rights&1)==0: return 1
+		if not copy and (required&2)!=0 and (rights&2)==0: return 10
+		if efs_doc_end(path)==0: return 102
+		if copy and (context&1)==0: return 7
+		if (context&8)==0 or (not copy and efs_second(op)): return 103
+		if copy:
+			if efs_app_root(s: to,win: false)==0: return 6
+			if (other&2)==0: return 10
+		return 0
+	if a==1 or b==1:
+		if (context&1)==0: return 7
+		if efs_app_root(s: path,win: false)==0: return 6
+		if (required&1)!=0 and (rights&1)==0: return 1
+		if efs_second(op):
+			if not has: return 9
+			if efs_app_root(s: to,win: false)==0: return 6
+			if (other&2)==0: return 10
+		if (required&2)!=0 and op!=9 and (rights&2)==0: return 10
+		if op==17 and (context&16)==0: return 7
+		return 0
+	if op==18:
+		if (context&16)==0: return 7
+		return 0
+	if a>=3 or b>=3:
+		if a<3 or (has and b<3): return 7
+		let left=efs_root_check(s: path,ns: a,context:)
+		if left!=0: return left
+		if has:
+			let right=efs_root_check(s: to,ns: b,context:)
+			if right!=0: return right
+		if b==4 or (a==4 and ((has and op==8) or (not has and required==2))): return 4
+	return efs_admit(op:,rights:,other:,has:)
