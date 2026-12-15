@@ -28,9 +28,13 @@ callbacks and Rust trait objects on the threads required by their APIs.
 See coverage.csv for behavior that has yet to move. No dependency
 stand-ins in the metric implementation.
 
-[Measured samples](oracle/bench.csv) give median 67.8 ms Rust and
-492.1 ms K per 100 images. The second Rust run ranges from 26 to
-174 ms. All 11 output comparisons agreed.
+The [initial samples](oracle/bench_initial.csv) gave median 67.8 ms
+Rust and 492.1 ms K per 100 images. The [update 4 samples](oracle/bench.csv)
+gave 156.6 ms Rust and 1,176.0 ms K. The second Rust measurement in
+the latter run ranged from 44.7 to 281.9 ms. Each run had 11 matching
+output pairs. The K implementation is substantially slower here.
+Different shared load prevents attributing the increase between runs
+to either compiler.
 
 ## Save and picture bytes
 
@@ -187,7 +191,9 @@ a final stored PNG block of exactly 65,535 bytes, the metric half-bin,
 and a false literal at the end of a reload field. The test now records
 all debug seed names, exercises the final block helper, adds an exact
 rounding case, and supplies unclosed object prefixes that end at the
-last field byte. The pacing timeout motivated a bounded deadline loop.
+last field byte. The pacing timeout motivated a bounded deadline loop. Replaying the
+guard with step.seconds!=0 instead of step.seconds==0 on update 4
+failed test_gn_pacing_24 in all three arms (61/62 passed).
 The mutation reports keep the original misses. The default check also
 plants the corresponding faults. These are sampled faults. This is
 not an exhaustive mutation audit.
