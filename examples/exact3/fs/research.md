@@ -487,3 +487,75 @@ required 950000 operations per sample, Rust_ns K_ns RSS_KiB
 589054 8323044 2328
 612970 8268442 2328
 ```
+
+## Compiler update 3 and the additional audit checks
+
+[observed] The first attempt to build the generated-input driver
+during rollout stopped with `AssertionError: compiler checkout and
+advertised pin differ`. The executable checkout had moved to 2f0700f0
+while the environment still named 378c10b8. The check stayed in place.
+A separate first pass used the already built 378c10b8 library and
+completed a million iterations with seed 11400714819323198485.
+The new environment then selected 2f0700f0. After merging 9a723f226,
+the compiler sources in this checkout match that commit's sources
+at the new compiler pin. The K-only build still passed. The compiler
+accepted the NT request probe but rejected the Windows target with
+`expected --target=wasm32, native32 or native64` and exit 2.
+
+[observed] The Rust test printer uses names like
+`tests::windows_leaf_names_cannot_address_devices_or_alternate_streams`.
+An initial counter accepted only unqualified names. I stopped that
+run during the first replay and restarted with support for qualified
+test names. The driver now compares the passing Rust names on both
+libraries, checks the complete fixture set against the original
+source and counts Windows cases from test output. The 1 MiB Wasm
+stack is passed with one aligned linker argument.
+
+[observed] The new negative control builds a separate adapter with
+early returns in every generated K wrapper and no K archive. With
+those substitutions the unmodified session isolation test failed.
+The negative control covers a complete disconnect. It cannot detect
+an isolated unused binding. The adapter has no serde derives. Rust
+still supplies the OS calls, receives the callbacks and holds the
+synchronization primitives and typed values described in coverage.csv.
+
+[inferred] The million-case comparison checks the text and byte
+interfaces listed in the README on optimized native K. Repeated
+boundary strings are intentional. The finite grammar cannot establish
+correctness for all possible paths, input lengths or operating-system
+interleavings. Only the smaller vector replay runs under every backend.
+
+[observed] At 2f0700f0 the pinned Rust library and the K adapter passed
+the same seven unchanged tests. The adapter matched 482 vectors,
+58 extra observations and nine private creates. The three portable
+Windows tests passed, as did the fixture replay with ten reads of
+seven files. The session isolation test failed as required with all
+125 bindings bypassed. The generated differential completed 1,000,000
+iterations with seed 11400714819323198485 and no mismatch.
+
+Native O3, ASan/UBSan, Pilot and Node Wasm32 each passed all 562
+cases. Lean approved 1,465 sites on each target, up two, leaving
+692 runtime checks. The 93 focused mutations again produced test
+failures. The additional 400-fault TSV matched the 378c10b8 run byte
+for byte, with 393 failed tests, two syntax errors and five explained
+survivors. The reverse dependency tree remains a single node. The
+coverage and platform limits remain unchanged.
+
+[observed] The median time over nine alternating pairs of 950,000 operation masks
+was 831,669 ns for Rust and 10,038,168 ns for K. K took 12.07 times as
+long. The shared process peaked at 2,360 KiB. This includes an ABI
+crossing per K mask on a shared machine and measures neither file
+throughput nor separate library memory.
+
+```
+required 950000 operations per sample, Rust_ns K_ns RSS_KiB
+988394 17628462 2360
+712670 14189029 2360
+831669 13405283 2360
+945419 9936766 2360
+995935 9776296 2360
+823726 9853351 2360
+747782 9567943 2360
+1201243 10206430 2360
+811138 10038168 2360
+```

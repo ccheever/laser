@@ -57,12 +57,45 @@ The full run regenerates vectors, oracle/kmutate.tsv and evidence.json.
 
 * `./check.sh k` audits the join and builds the native library with Lean.
   This mode works with the Rust tree absent.
-* `./check.sh adapter` compares the bridge with existing vectors.
+* `./check.sh adapter` compares the bridge with existing vectors and
+  runs the Linux bypass check.
+* `./check.sh generated` runs the seeded native differential and the
+  Linux bypass check. The full command includes both.
 * `./check.sh quick` also harvests and replays all three K test arms.
   Only the full invocation adds mutation testing and Wasm verification
   and replaces the evidence file.
 * `./check.sh bench` prints nine paired operation-mask samples and shared
   process peak RSS.
+
+## Generated inputs and bypass check
+
+Each iteration of oracle/generated.rs composes a path, a Windows
+drive spelling, a filename, document lease inputs, a byte argument
+and a digest choice. The native K library and pinned Rust process
+one million iterations. The seed and completed count come from the
+executable. The first failing comparison prints its index and inputs.
+No generated path reaches the host filesystem. A temporary file carries
+digest bytes. The oracle links exact-fs and includes the original
+private Windows module, Unix path parser and argument helper. It uses
+serde_json only on the Rust side to check the encoded length charge.
+
+The native generator checks drive parsing and grant components,
+Windows leaf validation and recall decisions, Unix normalization,
+known-folder detection and resolution, app directory selection and
+components, the four document lease constructors, JSON string cost,
+mode, access, timeout, lock number parsing and SHA digests. Its
+grammar includes repeated separators, long and empty components,
+nested paths, device spellings, control characters, UTF-16 limits,
+whitespace, integer limits and every possible byte in numeric input.
+Malformed UTF-8 is exercised on byte APIs. Rust string inputs are
+valid UTF-8. These comparisons do not run the OS effect sequences.
+
+The negative control compiles a separate Linux adapter. Every generated
+K binding returns a default result immediately. The test binary links
+without the K archive. The check requires the unchanged two-session
+isolation case to fail on that binary and pass on the real adapter.
+This detects wholesale bypass of K. It does not establish coverage
+of each wrapper taken individually.
 
 ## Mutation checks
 
@@ -123,9 +156,9 @@ at the pin. The seven unchanged crate tests alone cannot establish rung 3.
 
 The local port has 1,851 K lines plus 2,310 vendored lines. Only the
 integer API of base 002 number.lsrk enters the join. Scaffolding is
-excluded. The oracle has 1,939 Rust lines outside adapter/ and 2,800
+excluded. The oracle has 2,292 Rust lines outside adapter/ and 2,800
 inside, including 97 checked-in declaration lines. It also has 519 K
-trace and boundary test lines, 464 Python lines, 11 JavaScript lines,
+trace and boundary test lines, 529 Python lines, 11 JavaScript lines,
 10 shell lines, 93 focused mutation rows, 400 sweep rows and 2,644
 generated vector lines. The six-line host probe in repro/ is separate.
 Generated bindings stay in scratch.
