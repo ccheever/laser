@@ -22,8 +22,10 @@ print('\n'.join(rows))
 main=os.environ.get('EXACT_ROOT_HEIGHT_MAIN')
 if main and Path(main).is_file(): sys.exit('Historical control supplied. Run the ignored root_height comparison.')
 import json
-test=subprocess.run([os.environ['LASER'],'test','repro/root_height.lsrk','--json'],text=True,capture_output=True)
+test=subprocess.run([os.environ['LASER'],'test','repro/root_height.lsrk','--json','--native-timeout-ms','3600000'],text=True,capture_output=True)
 if test.returncode: sys.exit(test.stderr+test.stdout[-540:])
 result=json.loads(test.stdout)
-assert result['ok'] and result['passed']>0
+sys.path.insert(0,'oracle')
+from outcomes import require_complete
+require_complete(result,Path('repro/root_height.lsrk'))
 print('EXACT_ROOT_HEIGHT_MAIN absent, missing-digest case passed on',result['arms'])

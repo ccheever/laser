@@ -49,9 +49,15 @@ fn harvest_web_bindings_generated() {
     };
     let zero = crate::expr::Scope::default();
     let slot = crate::expr::lower(&Plan::new(&compiled), load, &zero).unwrap();
-    let mut writer_plan=stops::writer_fixture();
-    let writer_offset=writer_plan.code.len();
-    let specials=[-0.0f64,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(1)];
+    let mut writer_plan = stops::writer_fixture();
+    let writer_offset = writer_plan.code.len();
+    let specials = [
+        -0.0f64,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+    ];
     let prefix = compiled.code.len();
     let (p, mut rows) = constant_inputs(&Plan::new(&compiled), load);
     for start in (0..n).step_by(1000) {
@@ -62,9 +68,19 @@ fn harvest_web_bindings_generated() {
             seed ^= seed << 13;
             seed ^= seed >> 7;
             seed ^= seed << 17;
-            let x = if i<80 { specials[i/16].to_bits() } else { seed };
-            stops::writer_case(&mut writer_plan,writer_offset,seed,None);
-            stops::lookup_case(&mut writer_plan,writer_offset,if i<80 {3} else {seed},x,None);
+            let x = if i < 80 {
+                specials[i / 16].to_bits()
+            } else {
+                seed
+            };
+            stops::writer_case(&mut writer_plan, writer_offset, seed, None);
+            stops::lookup_case(
+                &mut writer_plan,
+                writer_offset,
+                if i < 80 { 3 } else { seed },
+                x,
+                None,
+            );
             let strings = [
                 "", "nav", "na", "navbar", "ß", "🐾", "s2", "s10", "d0()", "a", "b", "s", "β", "a",
                 "b", "z",
@@ -73,7 +89,7 @@ fn harvest_web_bindings_generated() {
             for (j, slot) in terms.iter_mut().enumerate() {
                 *slot = strings[((x >> (j * 4)) & 15) as usize];
             }
-            arm_case(&terms[..i%9],x,None);
+            arm_case(&terms[..i % 9], x, None);
             exclusion_case(x, terms[0], None);
             compare_versions(&terms[..i % 17], (x >> 32) & 1 != 0);
             let mut append = |bytes: &[u8]| {
@@ -194,20 +210,8 @@ fn harvest_web_bindings_generated() {
             .unwrap();
             assert_eq!(size, expected.len() as i64, "{i}: {:?}", plan.code(c));
             let actual = &dst[..size as usize];
-            if actual != expected {
-                let nan = |a: &[u8]| {
-                    a.len() >= 9
-                        && a[a.len() - 9] == 0
-                        && f64::from_le_bytes(a[a.len() - 8..].try_into().unwrap()).is_nan()
-                };
-                assert!(
-                    nan(actual)
-                        && nan(&expected)
-                        && actual[..actual.len() - 8] == expected[..actual.len() - 8],
-                    "{i}: {:?} {actual:?} {expected:?}",
-                    plan.code(c)
-                );
-            }
+            // Compare the entire wire value, including NaN signs and payloads.
+            assert_eq!(actual, expected.as_slice(), "{i}: {:?}", plan.code(c));
             let part = ["", "\n", "\u{0}", "β", "🐾", "\r\n", "{}", "'"][x as usize % 8];
             let noise = format!("{part}{x:x}{}", part.repeat((x >> 32) as usize % 8));
             let answer = members::generated_answer(&plan, g, i % 3, &noise);
@@ -252,7 +256,7 @@ fn harvest_web_bindings_generated() {
                 crate::binding_elide::passive_lists(&lp),
                 "{i} {x:x}"
             );
-            member_case(i,x as u32,&noise,None);
+            member_case(i, x as u32, &noise, None);
             let mut sc = scope0.clone();
             sc.enclosing_kept = Some(if i % 2 == 0 {
                 format!("[{noise}]")
@@ -261,8 +265,16 @@ fn harvest_web_bindings_generated() {
             });
             let deps = vec![noise.clone()];
             let mut varied = sc.clone();
-            varied.flat = x&1 != 0;
-            compare_plan_row(&lp,&varied,x as u32,deps.clone(),x&2 != 0,x&4 != 0,None);
+            varied.flat = x & 1 != 0;
+            compare_plan_row(
+                &lp,
+                &varied,
+                x as u32,
+                deps.clone(),
+                x & 2 != 0,
+                x & 4 != 0,
+                None,
+            );
             let rp = crate::binding_elide::RowPlan::new(&lp, &sc, deps.clone(), vec![], false);
             let normalized = rp.key.as_ref().unwrap();
             assert_eq!(
@@ -319,7 +331,14 @@ fn harvest_web_bindings_generated() {
                 css_flags(&css),
                 "{i} {css:?}"
             );
-            compare_parts(i,(x as u32)&63,&css,part,if x&512!=0 {&css}else{&noise},None);
+            compare_parts(
+                i,
+                (x as u32) & 63,
+                &css,
+                part,
+                if x & 512 != 0 { &css } else { &noise },
+                None,
+            );
             let cold = x & 1 != 0;
             let anchor = if cold {
                 "restore(saved);turn.error=error;"
@@ -359,8 +378,12 @@ fn harvest_web_bindings_generated() {
                 scope_runtime(&plan, &source, count as usize, false),
                 "{i}: {source:?}"
             );
-            let value = if i<5 { specials[i] } else { (x as i32) as f64 / 16. };
-            let last = if i<5 { specials[(i+1)%5] } else { -0. };
+            let value = if i < 5 {
+                specials[i]
+            } else {
+                (x as i32) as f64 / 16.
+            };
+            let last = if i < 5 { specials[(i + 1) % 5] } else { -0. };
             let stops = [value, last];
             let expected = stops::print(&plan, load, &zero, &stops, &mut |v| {
                 Ok(

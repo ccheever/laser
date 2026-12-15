@@ -2,13 +2,13 @@
 // original proof with an independent source cache.
 #[cfg(test)]
 pub(super) fn probe_proofs(out: &mut Vec<serde_json::Value>) {
-    let mut raw=writer_fixture();
-    let offset=raw.code.len();
-    for x in [0,1,2,3,4,16,1024,4097,1234567] {
-        writer_case(&mut raw,offset,x,Some(out));
+    let mut raw = writer_fixture();
+    let offset = raw.code.len();
+    for x in [0, 1, 2, 3, 4, 16, 1024, 4097, 1234567] {
+        writer_case(&mut raw, offset, x, Some(out));
     }
     for x in 0..14 {
-        lookup_case(&mut raw,offset,x,(-0.0f64).to_bits(),Some(out));
+        lookup_case(&mut raw, offset, x, (-0.0f64).to_bits(), Some(out));
     }
     const SHEET: &str = include_str!("../tests/dimensions/sheet-stop.contract");
     const ASSIGN: &str = "sheetPx = sheetStop(height + velocity * 0.15)";
@@ -39,7 +39,7 @@ pub(super) fn probe_proofs(out: &mut Vec<serde_json::Value>) {
         std::fs::write(&entry, source).unwrap();
         let (compiled, map) = contract::compile_path_mapped_with_omissions(&entry, false).unwrap();
         let plan = Plan::new(&compiled);
-        compare_writers(&plan,Some(out));
+        compare_writers(&plan, Some(out));
         let mut stores = Vec::new();
         for (i, action) in plan.actions.iter().enumerate() {
             for op in instructions(plan.code(action.body)).map(Result::unwrap) {
