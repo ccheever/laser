@@ -14,3 +14,18 @@ fn test_scene_boundary_codegen_layout() -> bool:
 	prior[0]=18446744073709551607
 	prior[1]=1
 	return not scene_layout(decl: decl.as_slice(), prior: prior.as_slice(), edit dst: dst.as_mut_slice())
+
+@export_abi
+fn test_scene_boundary_layout_source() -> bool:
+	facets no_gc, fuel
+	var prior: FixedArray[u64, 2]=fixed_new()
+	var locations: FixedArray[u32, 2]=fixed_new()
+	var layout: FixedArray[u64, 6]=fixed_new()
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var meta: FixedArray[u64, 3]=fixed_new()
+	let packet=b"\x01\x00\x00\x00c\x01\x00\x00\x00m\x01\x00\x00\x00r\x01\x00\x00\x00\x01\x00\x00\x00f\x01\x00\x00\x00t\x01\x00\x00\x00"
+	for j in 0..<2:
+		var n: u32=15
+		if j==1: n=packet.len
+		if scene_emit_layout(b: packet.take(n), prior: prior.as_slice(), first: true, last: true, edit locations: locations.as_mut_slice(), edit layout: layout.as_mut_slice(), edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice())!=-2: return false
+	return true
