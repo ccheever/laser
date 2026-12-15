@@ -43,10 +43,10 @@ toolchain and runs offline with the lockfile. Run from this directory.
 
 | Command | Result |
 |---|---|
-| `./check.sh` | Rebuild, compare with Rust, run the three test arms and Wasm, reject edits, run both Cargo suites including ignored tests, replace evidence.json on success |
+| `./check.sh` | Rebuild, compare with Rust, run the three test arms and Wasm, reject edits, run both Cargo suites including ignored tests, write evidence.json in scratch on success |
 | `./check.sh build` | Build and verify portable K, native owner and shader outputs without reading Rust |
 | `./check.sh reading` | Run the native example and compare the Wasm digest without reading Rust |
-| `./check.sh bench` | Ten paired samples per workload, elapsed nanoseconds and shared process peak KiB on Linux |
+| `./check.sh bench` | Ten paired samples per workload, elapsed nanoseconds and shared process peak KiB on Linux or macOS |
 | `./check.sh dev` | Differential checks without mutations or Cargo integration |
 | `./check.sh integration` | Both Cargo builds and comparison of all FX test verdicts |
 | `FX_JOBS=2 oracle/sweep.sh *.lsrk` | After the default build, join and test each kmutate copy using committed vectors |
@@ -55,8 +55,15 @@ toolchain and runs offline with the lockfile. Run from this directory.
 The full run takes several minutes. Its scratch directory defaults to
 `$CARGO_TARGET_DIR/fx-work`. Set FX_WORK to isolate another run and
 FX_SERIAL=1 to finish portable checks before starting Cargo integration.
-The mutation sweep uses the default work directory for the three math
-fragments, so run `./check.sh build` there before an isolated sweep.
+The full run writes `$FX_WORK/evidence.json` there. Copy that result to
+the crate to update the committed evidence after checking the run.
+No mode of check.sh writes to the checkout. The build and reading modes
+work with RUST_TREE unset.
+
+Run `./check.sh build` before an isolated mutation sweep. The sweep
+reads three math fragments from the same work directory and writes
+the reports under `$CARGO_TARGET_DIR/fx-mutations/reports/`. To recheck
+a fresh report, pass its path to `python3 oracle/recheck.py`.
 
 The default check generates a million shader and prefix inputs per
 entry point. A second Cargo pass replaces runtime K calls with neutral
@@ -84,6 +91,12 @@ four fragments produced by the vendored K shader expander.
   decodes references, imports private fault-injection edits under
   cfg(test) and forwards clone snapshots. Generated session drop handles
   cleanup. Wasm and the portable tests lend the same layout as a slice.
+* fx_trail_life computes the full u64 tick count even when the caller
+  constructs a trail outside a validated table. A deadline must pass
+  fx_deadline_valid before the host reads fx_last_tick. The adapter
+  turns an overflow refusal into the checked Rust panic. A frame run
+  must fit u32 before the cursor uses it. K checks the row offset
+  against the byte span before requesting a resolver call.
 * Inputs from the typed API satisfy the word counts in oracle/adapter/fields.rs.
   The low-level ABI expects well-formed spans and disjoint output loans.
   Content and look errors select refusals.tsv. Zero means success for
@@ -104,8 +117,8 @@ four fragments produced by the vendored K shader expander.
   nonfinite values are checked by refusal or transported as raw bits.
   No test depends on the payload of an arithmetic NaN.
 
-The differential harness has 2,052 source lines under oracle/ outside
-adapter (Rust, Python, K, JS and shell). The adapter has 1,573 lines including
-1,492 Rust lines of declarations, macros, conversions, views and forwarding
+The differential harness has 2,281 source lines under oracle/ outside
+adapter (Rust, Python, K, JS and shell). The adapter has 1,599 lines including
+1,518 Rust lines of declarations, macros, conversions, views and forwarding
 and 81 Python lines of const lowering. Counts exclude data, generated
 bindings and the two example hosts. None of these counts is port credit.
