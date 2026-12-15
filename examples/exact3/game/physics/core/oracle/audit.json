@@ -19,7 +19,7 @@
       "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/types.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: types.lsrk: 0 possible faults, trying 0; unchanged copy passed in 0 s\nkmutate: types.lsrk: 0 seeded, 0 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: types.lsrk: 0 possible faults, trying 0; unchanged copy passed in 1 s\nkmutate: types.lsrk: 0 seeded, 0 refused, 0 timed out, 0 SURVIVED\n",
     "rows": []
   },
   "math.lsrk": {
@@ -42,7 +42,7 @@
       "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/math.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: math.lsrk: 383 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: math.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED math.lsrk:13  `>` -> `>=`   if a>b: return pc_norm_zero(a)\n",
+    "output": "kmutate: math.lsrk: 383 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: math.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED math.lsrk:13  `>` -> `>=`   if a>b: return pc_norm_zero(a)\n",
     "rows": [
       {
         "file": "math.lsrk",
@@ -152,7 +152,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if not (hz>=PC_ZERO and hz<=quarter/h): return 3"
       },
       {
@@ -1745,7 +1745,7 @@
       "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/wide.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: wide.lsrk: 149 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: wide.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED wide.lsrk:100  `(bits&0x7fffffff)==0` -> `false`   if (bits&0x7fffffff)==0: return f32_from_bits(0x80000001)\n",
+    "output": "kmutate: wide.lsrk: 149 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: wide.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED wide.lsrk:100  `(bits&0x7fffffff)==0` -> `false`   if (bits&0x7fffffff)==0: return f32_from_bits(0x80000001)\n",
     "rows": [
       {
         "file": "wide.lsrk",
@@ -2317,7 +2317,7 @@
         "was": "q.kind==1 or q.kind==3",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if q.kind==1 or q.kind==3: return q.shape"
       },
       {
@@ -2327,7 +2327,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if q.kind==1 or q.kind==3: return q.shape"
       },
       {
@@ -2347,7 +2347,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if q.kind==1 or q.kind==3: return q.shape"
       },
       {
@@ -2357,7 +2357,7 @@
         "was": "3",
         "became": "4",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if q.kind==1 or q.kind==3: return q.shape"
       },
       {
@@ -2367,7 +2367,7 @@
         "was": "1",
         "became": "2",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if q.kind==1 or q.kind==3: return q.shape"
       },
       {
@@ -2377,7 +2377,7 @@
         "was": "1",
         "became": "0",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if q.kind==1 or q.kind==3: return q.shape"
       },
       {
@@ -2397,7 +2397,7 @@
         "was": "0xffffffff",
         "became": "0xfffffffe",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "return 0xffffffff"
       },
       {
@@ -2427,7 +2427,7 @@
         "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "return PcQueryFilter(layers: 0xffffffff, include_sensors: true, has_except: false, except: 0)"
       },
       {
@@ -2467,7 +2467,7 @@
         "was": "0",
         "became": "1",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "return PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)"
       },
       {
@@ -2477,7 +2477,7 @@
         "was": "0",
         "became": "1",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "return PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)"
       },
       {
@@ -2487,7 +2487,7 @@
         "was": "0",
         "became": "1",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "return PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)"
       },
       {
@@ -2497,7 +2497,7 @@
         "was": "0",
         "became": "1",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "1",
         "source": "return PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)"
       },
       {
@@ -3381,7 +3381,7 @@
       "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/work.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: work.lsrk: 10 possible faults, trying 10; unchanged copy passed in 1 s\nkmutate: work.lsrk: 10 seeded, 10 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: work.lsrk: 10 possible faults, trying 10; unchanged copy passed in 0 s\nkmutate: work.lsrk: 10 seeded, 10 refused, 0 timed out, 0 SURVIVED\n",
     "rows": [
       {
         "file": "work.lsrk",
@@ -3480,7 +3480,7 @@
         "was": "debug",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if debug: return prior"
       }
     ]
@@ -3544,7 +3544,7 @@
         "was": "(present&(1<<i))==0",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if (present&(1<<i))==0: return i"
       }
     ]
@@ -3960,7 +3960,7 @@
         "was": "index>=12",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if index>=12: return 255"
       },
       {
@@ -4185,7 +4185,7 @@
       "/Users/ccheever/k-port/lanes/game-physics-core/scratch/mutation-audit/tier_inputs.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: tier_inputs.lsrk: 115 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: tier_inputs.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: tier_inputs.lsrk: 115 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: tier_inputs.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
     "rows": [
       {
         "file": "tier_inputs.lsrk",
@@ -4244,7 +4244,7 @@
         "was": "true",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if gm_pose_eq(a: now, b: placed): return true"
       },
       {
@@ -4294,7 +4294,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false"
       },
       {
@@ -4628,7 +4628,7 @@
         "was": "joint",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if joint: return 1"
       },
       {
@@ -4692,7 +4692,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return gm_finite(density) and density>zero"
       },
       {
@@ -4702,7 +4702,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if not gm_finite(arm): return 2"
       },
       {
@@ -4820,7 +4820,7 @@
         "was": ">",
         "became": ">=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if group==3 and rows.len>0:"
       },
       {
@@ -5030,7 +5030,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if group<1 or group>2 or commands.len<6: return 0"
       },
       {
@@ -5162,7 +5162,7 @@
         "was": "count!=2",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if count!=2: return 0"
       },
       {
@@ -5789,7 +5789,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if endpoint<=0.0 and c.lo>c.clock+c.elapsed:"
       },
       {
@@ -5799,7 +5799,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if r.room>=c.error or c.clock==c.first:"
       },
       {
@@ -5809,7 +5809,7 @@
         "was": "gm_q_dot(a: goal, b: placed)<zero",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "if gm_q_dot(a: goal, b: placed)<zero: sign=-1.0"
       },
       {
@@ -5819,7 +5819,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "0",
         "source": "return ((a|b)&127)==PC_SWEPT"
       }
     ]

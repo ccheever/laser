@@ -1,0 +1,4 @@
+corpus.rs	count_ci	0
+corpus.rs	parse_llp_number	(String::new(),vec![])
+corpus.rs	scan_corpus	vec![]
+lib.rs	call	Err("early".into())

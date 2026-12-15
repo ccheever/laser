@@ -3,7 +3,7 @@ from index import s
 import hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 
-suites = ["replay", "packets", "traces", "expanded", "lexemes", "oversize", "pages", "limit", "retained"]
+suites = ["replay", "packets", "traces", "expanded", "lexemes", "oversize", "pages", "counted", "limit", "retained"]
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()

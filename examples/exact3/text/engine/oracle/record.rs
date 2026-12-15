@@ -67,6 +67,14 @@ fn random_cases(alphabet: &str, count: usize) -> Vec<String> {
         .collect()
 }
 
+#[cfg(generated)]
+mod generated;
+#[cfg(generated)]
+fn main() {
+    generated::compare();
+}
+
+#[cfg(not(generated))]
 fn main() {
     let mut rows = fixtures("GraphemeBreak");
     assert_eq!(rows.len(), 10);

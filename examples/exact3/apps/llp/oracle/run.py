@@ -90,6 +90,11 @@ if bench:
     compile_rs(root/'oracle/bench.rs','bench',deps,'-L','.','-lstatic=app')
     print(run(2,'./bench'))
     sys.exit()
+compile_rs(root/'oracle/generated.rs','generated',deps,'-L','.','-lstatic=app')
+generated=run(2,'./generated')
+e['generated']=generated.strip()
+if int(generated.split()[1])<1_000_000: raise SystemExit(generated)
+save()
 test='\npub fn test_vectors() -> bool:\n'
 for i,line in enumerate(vectors.splitlines()):
     if i<2: test+='\tif not ('+line+'): return false\n'
@@ -101,7 +106,7 @@ audit(src+test)
 (work/'tests.lsrk').write_text(src+test)
 result=run(2,laser,'test','tests.lsrk')
 e['parity_tests']=int(re.search(r'(\d+)/\d+ passed',result).group(1))
-run(2,laser,'build','tests.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
+run(2,laser,'build','tests.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576')
 wasm=run(2,'node',root/'oracle/wasm.js')
 if 'matched '+str(e['parity_tests'])+' Wasm tests' not in wasm: raise SystemExit(wasm)
 for line in Path('oracle/mutations').read_text().splitlines():
@@ -145,4 +150,36 @@ if actual!=vectors:
     import difflib
     raise SystemExit(''.join(difflib.unified_diff(vectors.splitlines(True),actual.splitlines(True)))[:1600])
 e['adapter_vectors']=len(actual.splitlines())
+save()
+
+# Compile one separate adapter with dormant early returns. The non-fault
+# replay must still agree. Activate one return at a time, before K runs.
+fault_dir=work/'early'
+if fault_dir.exists(): shutil.rmtree(fault_dir)
+shutil.copytree(root/'oracle/adapter', fault_dir)
+early=Path('oracle/early.tsv').read_text().splitlines()
+for spec in early:
+    file,method,value=spec.split('\t')
+    path=fault_dir/file
+    code=path.read_text()
+    pos=code.index('{', code.index('fn '+method+'('))+1
+    fault='if std::env::var("ORACLE_RETURN").as_deref()==Ok("'+method+'"){return '+value+';}'
+    path.write_text(code[:pos]+fault+code[pos:])
+crate=pkg.replace('-','_')
+actual_deps=['exact_data_seam'] if name=='data' else deps
+out=fault_dir/('lib'+crate+'.rlib')
+compile_rs(fault_dir/'lib.rs',out,actual_deps,'--crate-name',crate,'--crate-type=rlib',*link)
+libs[crate]=str(out)
+compile_rs(root/'oracle/ref.rs','early_replay',refdeps,'-L','.','--cfg','through_k')
+e['early_returns']=[]
+for spec in ['']+early:
+    env=os.environ.copy()
+    env.pop('ORACLE_RETURN',None)
+    if spec: env['ORACLE_RETURN']=spec.split('\t')[1]
+    result=subprocess.run(['./early_replay'],cwd=work,env=env,capture_output=True,text=True,timeout=120)
+    equal=result.returncode==0 and result.stdout==vectors
+    if equal==bool(spec):
+        raise SystemExit('unexpected adapter result '+spec+'\n'+result.stderr[-500:])
+    if spec: e['early_returns'].append(dict(method=env['ORACLE_RETURN'],exit=result.returncode,matched=equal))
+print('rejected',len(e['early_returns']),'adapter early returns')
 save()

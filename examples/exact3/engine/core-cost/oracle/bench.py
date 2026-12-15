@@ -1,7 +1,7 @@
 import os, subprocess, resource, sys
 from pathlib import Path
 w=Path(os.environ["CC_WORK"])
-print("grid 1640000 calls, ns and max RSS (KiB)")
+print("grid", len(Path("oracle/grid.tsv").read_text().splitlines()) * 10000, "calls, ns and max RSS (KiB)")
 for i in range(10):
     pair={}
     for name in (["rust","k"] if i%2==0 else ["k","rust"]):

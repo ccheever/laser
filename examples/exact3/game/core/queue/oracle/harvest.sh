@@ -1,4 +1,4 @@
-set -eu
+set -euo pipefail
 export QUEUE_LOG="$TMPDIR/observed" CARGO_TARGET_DIR="$TMPDIR/observer-target" CARGO_PROFILE_DEV_DEBUG=0
 export RUSTFLAGS="--cfg exact_game_two_contacts"
 python3 "$Q/oracle/tree.py" harvest

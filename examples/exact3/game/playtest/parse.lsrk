@@ -15,7 +15,7 @@ fn pt_hex4(s: Slice[u8], p: u32) -> u32:
 	var x: u32=0
 	for i in 0..<4:
 		if i==0 and rest[i]==43: continue
-		let v=base_nibble(rest[i])
+		let v=base_nibble(as_u32(rest[i]))
 		if v>15: return 65538
 		x=(x<<4)|v
 	return x

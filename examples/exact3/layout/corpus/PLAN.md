@@ -1,7 +1,7 @@
 # Layout corpus ownership and handoff
 
 The lead maintains the frozen [shared.lsrk](shared.lsrk), the group manifest,
-the crate index, the root checks and the frames group. Each other writer owns
+the crate index, the root checks, frames and inline. Each other writer owns
 only its named directory. [GROUPS.tsv](GROUPS.tsv) assigns each source and
 test once. [scope.tsv](scope.tsv) records physical lines and kinds, including
 tests embedded in source files in the source total. The root coverage table
@@ -52,15 +52,25 @@ observation in K before claiming any behavior.
 ## Frozen values and calls
 
 Use the one declaration file as a sibling, staged byte-for-byte in scratch.
-Import each public record by name for native code. LLP 0040.001.000
-(section “What can cross a file boundary”) permits public integer fields
-but excludes record arguments and results across modules. Use scalar and
-slice calls there. No shared sum declaration is needed. Every Rust enum is
-a u32 tag in declaration order, beginning at zero, with payload columns in
-the named record. Use the layout/api tags for its enums. Keep checked
-constructors, private state, record-valued helpers and their callers together.
-For those helpers, owner builds, Pilot and single-source Wasm join once in
-scratch in this order — used vendor definitions, shared.lsrk, selected
+Import each public record by name. The freeze followed the public integer
+field subset in LLP 0040.001.000. Compiler 2f0700f0 now also supports
+passing a record to another module, declaration-only files and multi-file
+target builds. Existing scalar and slice ABIs stay stable. A new group can
+pass an imported record inside K. No shared sum declaration is needed.
+Rust enums use u32 tags in declaration order, beginning at zero, with
+payload columns in the named record. Use layout/api tags for its enums.
+
+Keep checked constructors with private state. The lead joins the private
+layout/api constants with the selected overflow helpers, builds the owner
+separately, and joins its tests with the implementation for private access
+in Pilot and the Wasm replay. The public module probe in oracle/records.py
+stages shared.lsrk unchanged and passes every record to a second module
+and back. All 28 records and 159 fields were read correctly in native and
+Wasm executions on compiler 2f0700f0. A sibling-import test also passed
+on all three test arms. Prefer this form for group interfaces. Parent
+paths are rejected, so copy the declarations into the scratch build
+directory as a sibling. Plain record imports do not require joining.
+For a joined build use vendor definitions, shared.lsrk, selected
 groups in manifest order, replay last. Remove sibling imports only from the
 joined build copy. Never concatenate duplicate vendor definitions. Use lc_
 and Lc prefixes. Private helpers include the module name. Use the Rust
@@ -117,3 +127,16 @@ Use the original Exact3 reference and Cargo lockfile. The binary has no Cargo
 dependent. layout/parity directly includes box_page.rs and checks the resized
 grid digest. Use that real consumer for integration and record which code it
 actually reaches. Never infer that parity exercised a different module.
+
+## Combined checks
+
+The root check runs the lead suite, every landed group check in manifest
+order and a merged native and Wasm build. A failing suite does not skip
+the others. Run `./check.sh joined` for the aggregate build and record
+probe alone. List relative, ordered portable sources in each group's
+join.txt, including needed vendors. One path per line, # for comments.
+The root automatically drops byte-identical copies. Owner modules and
+tests use the group's separate check. LEAD-NOTES.md carries decisions
+and integration failures. A finished implementation in GROUPS.tsv keeps
+the rung shown by coverage and evidence. The full crate gate can still
+fail on the pinned upstream list.

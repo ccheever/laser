@@ -1,0 +1,109 @@
+// Each item is (raw node, start, count) in the child stream. The prefix
+// of history contains previous frames' raw ids in first-seen order.
+// Only the returned count publishes the new history. Scratch maps are
+// rebuilt each frame so caller growth never invalidates ordinal numbers.
+@export_abi
+pub fn cc_preorder(roots, items, children: Slice[u32], used: u32, edit history: Slice[u32], edit map: Slice[u64], edit index: Slice[u64], edit stack: Slice[u32], edit order: Slice[u32]) -> u64:
+	facets fuel
+	if items.len%3!=0 or roots.len>stack.len or used>history.len: return 0xffffffffffffffff
+	for j in 0..<map.len: map[j]=0
+	for j in 0..<index.len: index[j]=0
+	for j in 0..<used:
+		let old=base_map64(edit slots: map, key: as_u64(history[j]), op: 1, value: j+1)
+		if old!=0x200000000: return 0xffffffffffffffff
+	let size=items.len/3
+	for j in 0..<size:
+		let inserted=base_map64(edit slots: index, key: as_u64(items[j*3]), op: 1, value: j)
+		if inserted!=0x200000000: return 0xffffffffffffffff
+	var top=roots.len
+	for j in 0..<roots.len: stack[top-j-1]=roots[j]
+	var seen=used
+	var n: u32=0
+	while top>0:
+		if n>=size or n>=order.len: return 0xffffffffffffffff
+		top=top-1
+		let id=stack[top]
+		let slot=base_map64(edit slots: index, key: as_u64(id), op: 2, value: 0)
+		if (slot>>32)!=1: return 0xffffffffffffffff
+		let item=as_u32(slot)
+		let old=base_map64(edit slots: map, key: as_u64(id), op: 0, value: 0)
+		if old==0:
+			if seen>=history.len: return 0xffffffffffffffff
+			let put=base_map64(edit slots: map, key: as_u64(id), op: 1, value: seen+1)
+			if put!=0x200000000: return 0xffffffffffffffff
+			history[seen]=id
+			seen+=1
+		order[n]=id
+		n+=1
+		let at=items[3*item+1]
+		let len=items[3*item+2]
+		if at>children.len or len>children.len-at or len>stack.len-top: return 0xffffffffffffffff
+		for j in 0..<len:
+			stack[top]=children[at+len-j-1]
+			top+=1
+	return (as_u64(seen)<<32)|as_u64(n)
+
+fn cc_field(s: Slice[u8]) -> u32:
+	if s.len>=6 and s.eq_at(0,b"node: "): return 6
+	if s.len>=8:
+		if s.eq_at(0,b"outlet: ") or s.eq_at(0,b"header: ") or s.eq_at(0,b"scroll: "): return 8
+	return 0
+
+@export_abi
+pub fn cc_renumber(s: Slice[u8], edit map: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return EC_SHORT
+	var pos: u32=0
+	var i: u32=0
+	while i<s.len:
+		let rest=s.tail(i)
+		let field=cc_field(rest)
+		let start=i+field
+		var end=start
+		var raw: u64=0
+		if field!=0:
+			while end<s.len and s[end]>=48 and s[end]<=57:
+				raw=raw*%10+as_u64(s[end]-48)
+				if raw>0xffffffff: return EC_SHORT
+				end+=1
+		if end>start:
+			var id: u64=0
+			if raw!=0:
+				let got=base_map64(edit slots: map, key: raw, op: 0, value: 0)
+				id=got&0xffffffff
+				if got==0: id=0xffffffff
+			pos=ec_put(edit dst:, pos:, s: rest.take(field))
+			pos=ec_uint(edit dst:, pos:, x: id)
+			i=end
+		else:
+			if pos>=dst.len: return EC_SHORT
+			dst[pos]=s[i]
+			pos+=1
+			i+=1
+	return pos
+
+// The first coordinate attaining the worst class determines the diagnostic.
+@export_abi
+pub fn cc_compare(a, b: Slice[f32]) -> u64:
+	facets fuel
+	if a.len!=b.len: return 0xffffffffffffffff
+	var worst: u32=0
+	var at: u32=0
+	for i in 0..<a.len:
+		let k=cc_grid(core: f32_to_f64(b[i]), reference: f32_to_f64(a[i]))
+		if k>worst:
+			at=i
+			worst=k
+	return (as_u64(at)<<32)|as_u64(worst)
+
+@export_abi
+pub fn cc_point(x, w: f32, i: u32) -> f32:
+	let unit_size: f32=0.015625
+	let half: f32=0.5
+	if i==0: return x-unit_size
+	if i==1: return x
+	if i==2: return x+unit_size
+	if i==3: return x+w*half
+	if i==4: return x+w-unit_size
+	if i==5: return x+w
+	return x+w+unit_size

@@ -1,0 +1,6 @@
+file	line	was	became	reason
+native_store.lsrk	15	true	false	ch_set_node writes the row before returning. Both callers discard stored_lane or stored_slot. The return is private and cannot affect the queue.
+native_store.lsrk	19	true	false	ch_set_word writes before returning. The release and reuse paths discard stored_p and stored_spare after the write.
+native_store.lsrk	23	true	false	ch_next always installs the link. All three callers discard linked. Allocation refusal comes from ch_add_node or ch_add_word.
+build.lsrk	7	false	true	The local flag skips only the missing-source check for holding 0 in ca_schema. The fixed Windowed collection has holding 1. ch_build changes only the last source binding and cannot reach this exemption.
+link.lsrk	17	kind==7	false	All invalid kinds also fail the following guards. They cannot enter the kind 2 barrier branch, the kind 1 apply branch or the kind 0 read branch. All paths return 62 before reading data.

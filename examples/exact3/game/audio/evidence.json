@@ -1,11 +1,11 @@
 {
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "command": "./check.sh",
-  "source_sha256": "512a0662c6fe3d9e656428d001d5dc910ba630cbe9c31c9891d95aa4a9418c49",
+  "source_sha256": "5aa0102527b47c2be8d4918503ea5b7cfdf6f3cd3f8f3319036c7b88d191559d",
   "coverage": {
     "lines": {
       "example": 28,
@@ -26,15 +26,15 @@
       "commands": [
         "laser verify audio.lsrk --lean --json",
         "laser build audio.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libaudio.a",
-        "laser build suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=8388608 -o suite.wasm"
+        "laser build suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o suite.wasm"
       ],
-      "approved": 2205,
-      "total": 3703,
-      "residual": 1498,
+      "approved": 2210,
+      "total": 3709,
+      "residual": 1499,
       "ok": true,
       "verified_fns": 310,
-      "total_fns": 496,
-      "diagnostics": 1906,
+      "total_fns": 497,
+      "diagnostics": 1912,
       "counterexamples": 1
     },
     "2": {
@@ -45,9 +45,10 @@
         "node oracle/wasm.mjs",
         "python3 oracle/check.py",
         "laser test mutants.lsrk",
-        "bash oracle/harvest.sh"
+        "bash oracle/harvest.sh",
+        "bash oracle/generated.sh"
       ],
-      "vectors_sha256": "0c0a50c9ab7561eea42e2b57ef85033f0cdedc9c47d300df5421d78ac361a454",
+      "vectors_sha256": "2a98b684a2938ed0ebfa90cba3df340181f77f5f7ef6bc7b5c39498acfde1857",
       "tests": [
         "test_ga_domains",
         "test_ga_math",
@@ -150,26 +151,77 @@
         "test_ga_wire_labels",
         "test_ga_look_edges",
         "test_ga_shot_edges",
-        "test_ga_replay_edges"
+        "test_ga_replay_edges",
+        "test_ga_dc_zero",
+        "test_ga_crossing_window",
+        "test_ga_pan_threshold",
+        "test_ga_wrap_position",
+        "test_ga_level_thresholds",
+        "test_ga_nan_seam",
+        "test_ga_release_boundaries",
+        "test_ga_rate_floors",
+        "test_ga_signal_states",
+        "test_ga_ramp_sources",
+        "test_ga_rms_tie",
+        "test_ga_clock_limits",
+        "test_ga_live_prefix",
+        "test_ga_cursor_equal",
+        "test_ga_render_loans",
+        "test_ga_sum_order",
+        "test_ga_voice_controls",
+        "test_ga_envelope_read_order",
+        "test_ga_schedule_0",
+        "test_ga_schedule_1",
+        "test_ga_schedule_2",
+        "test_ga_schedule_3",
+        "test_ga_schedule_4",
+        "test_ga_schedule_5",
+        "test_ga_schedule_6",
+        "test_ga_schedule_7"
       ],
       "cases_by_file": {
         "reference.lsrk": 25,
         "storage.lsrk": 13,
         "reasons.lsrk": 33,
         "limits.lsrk": 6,
-        "challenges.lsrk": 25
+        "challenges.lsrk": 25,
+        "audit.lsrk": 18,
+        "schedules.lsrk": 8
       },
       "arms": {
-        "Native -O3": 102,
-        "ASan/UBSan": 102,
-        "Pilot": 102
+        "Native -O3": 128,
+        "ASan/UBSan": 128,
+        "Pilot": 128
       },
       "wasm": [
-        "wasm32 102 passed",
+        "wasm32 128 passed",
         "laser_ga_audio_digest 747643874a81c314",
         "laser_ga_audio_heard_digest 686a4f375328f7fb"
       ],
       "mutations": [
+        "audit_A",
+        "audit_B",
+        "audit_C",
+        "audit_D",
+        "audit_E",
+        "audit_F",
+        "audit_G",
+        "audit_H",
+        "audit_I",
+        "audit_J",
+        "audit_K",
+        "audit_M",
+        "audit_N",
+        "audit_O",
+        "audit_P",
+        "audit_Q",
+        "audit_T",
+        "audit_U",
+        "audit_V",
+        "audit_W",
+        "audit_X",
+        "audit_Y",
+        "audit_Z",
         "bad_rate",
         "bad_tag",
         "bus",
@@ -197,6 +249,7 @@
         "modal_limit",
         "mode_count",
         "name",
+        "negative_zero",
         "nested",
         "no_history",
         "normalize",
@@ -211,6 +264,7 @@
         "query_order",
         "queue",
         "ratio",
+        "release_counts",
         "render_publish",
         "render_size",
         "resonance",
@@ -230,14 +284,56 @@
         "undo",
         "undo_extent",
         "version",
+        "window",
         "wire_clear",
         "wrap",
         "zero_ceil",
         "zero_divisor",
         "zero_hz"
       ],
-      "refused": 65,
+      "refused": 91,
+      "overflow_mutations": [
+        "audit_F",
+        "audit_T"
+      ],
       "native_only": {
+        "generated": {
+          "decode": {
+            "inputs": 1000000,
+            "ok": 274773,
+            "refused": 725227
+          },
+          "decode_into": {
+            "inputs": 1000000,
+            "ok": 274773,
+            "refused": 725227
+          },
+          "decode_seeded": {
+            "inputs": 1000000,
+            "ok": 320764,
+            "refused": 679236
+          },
+          "Audio::decode": {
+            "inputs": 1000000,
+            "ok": 41222,
+            "refused": 958778
+          },
+          "Audio::decode_plain": {
+            "inputs": 1000000,
+            "ok": 34924,
+            "refused": 965076
+          },
+          "Audio::decode_seeded": {
+            "inputs": 1000000,
+            "ok": 79722,
+            "refused": 920278
+          },
+          "Commands::from_delivery": {
+            "inputs": 1000000,
+            "ok": 993292,
+            "refused": 6708
+          }
+        },
         "trace_counts": {
           "case": 114,
           "new": 556,
@@ -302,6 +398,8 @@
     "3": {
       "commands": [
         "bash oracle/adapter/run.sh",
+        "bash oracle/profile.sh",
+        "bash oracle/bypass.sh",
         "cargo test --offline --locked --no-fail-fast -p exact-game-audio -p exact-game-music",
         "cargo run --offline --locked -p exact-game-audio --example audio_digest",
         "example"
@@ -316,7 +414,28 @@
       },
       "dependent": "exact-game-music",
       "dependent_passed": 4,
+      "profiles": {
+        "debug": {
+          "facts": 6,
+          "rms": 1,
+          "cross": 204,
+          "counter": 3
+        },
+        "release": {
+          "facts": 6,
+          "rms": 1,
+          "cross": 204,
+          "counter": 3
+        }
+      },
       "dispatch_checked": true,
+      "skipped_abi_entries": 107,
+      "rejected_bypasses": [
+        "ga_facts",
+        "ga_crossings",
+        "ga_count",
+        "all"
+      ],
       "example": "0x747643874a81c314 0x686a4f375328f7fb",
       "limitations": [
         "Rust backs borrowed buffers and world views. The facade retains Rust const declarations.",

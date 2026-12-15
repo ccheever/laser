@@ -14,6 +14,15 @@ record PlanCode:
 	offset: u32
 	len: u32
 
+fn plan_code_fit(span: PlanCode, limit: u32) -> bool:
+	facets no_gc
+	if span.offset>limit: return false
+	return span.len<=limit-span.offset
+
+const PLAN_CODE_BAD_ROW: u32=4294967294
+
+// Synchronous projections, five u32s per derive in the order
+// offset, len, owner, unsettled, ty. No slice survives the call.
 pub fn plan_unsettled_body(rows: Slice[u32], index: u32) -> u32:
 	facets no_gc
 	if index<rows.len/5 and rows[index*5+3]!=0: return index
@@ -43,6 +52,7 @@ pub fn plan_read_code(rows: Slice[u32], pool, body: Slice[u8]) -> u32:
 	for i in 0..<64:
 		let next=plan_code_next_alias(rows:, pool:, body:, current:)
 		if next==PLAN_NONE: break
+		if not plan_code_fit(span: plan_code_derive(rows:, index: next), limit: pool.len): return PLAN_CODE_BAD_ROW
 		current=next
 	return current
 

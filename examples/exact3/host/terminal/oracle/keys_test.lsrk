@@ -1,0 +1,60 @@
+fn term_check_key(spec: Slice[u8],tag: u32,chord: Slice[u8]) -> bool:
+	facets fuel
+	if term_keys_key_parse(spec)!=tag: return false
+	// Ctrl from CSI must use the same canonical tag as the parsed ASCII chord.
+	if (tag>>24)==2 and (tag&0xffffff)<128:
+		if term_keys_modified(key: 0x1000000|(tag&0xffffff),mods: 5)!=tag: return false
+	var buf: FixedArray[u8,64]=fixed_new()
+	if tag>=1 and tag<=17:
+		if tag==2: return term_equal(a: chord,b: b"Escape")
+		return term_equal(a: spec,b: chord)
+	let n=term_keys_key_chord(key: tag,text: spec,edit dst: buf.as_mut_slice())
+	return n==chord.len and buf.as_slice().eq_at(0,chord)
+
+fn term_check_decode(edit st: Slice[u32],edit paste: Slice[u8],bytes: Slice[u8],expect,flush: bool,answer: Slice[u8],pending,interaction: bool) -> bool:
+	facets fuel
+	st[3]=0
+	if expect: st[3]=1
+	var pos: u32=0
+	var i: u32=0
+	var drain=flush
+	while i<bytes.len or drain:
+		var event: u32=0
+		if i==bytes.len:
+			event=term_keys_decoder_flush_escape(edit st:)
+			drain=false
+		else:
+			let step=term_keys_decoder_feed(edit st:,edit paste:,bytes:,start: i)
+			i=as_u32(step>>32)
+			event=as_u32(step)
+		if event==0: continue
+		if pos+4>answer.len: return false
+		let tag=answer.read_u32_le(pos)
+		pos+=4
+		if tag==19:
+			let n=as_u32(answer[pos])
+			pos+=1
+			var buf: FixedArray[u8,64]=fixed_new()
+			var count: u32=0
+			if event==0x82000010: count=term_keys_mod_chord(key: event,base: b"F3",edit dst: buf.as_mut_slice())
+			if event==0x84000001: count=term_keys_mod_chord(key: event,base: b"Enter",edit dst: buf.as_mut_slice())
+			if (event>>24)==0x85: count=term_keys_mod_chord(key: event,base: b"",edit dst: buf.as_mut_slice())
+			if event==0x8e000006: count=term_keys_mod_chord(key: event,base: b"ArrowUp",edit dst: buf.as_mut_slice())
+			if count!=n: return false
+			for j in 0..<n:
+				if buf[j]!=answer[pos+j]: return false
+			pos+=n
+		else:
+			if tag!=event: return false
+			if tag==30:
+				let size=as_u32(answer[pos])
+				pos+=1
+				if st[17]!=size: return false
+				for k in 0..<size:
+					if paste[k]!=answer[pos+k]: return false
+				pos+=size
+			if tag>=31 and tag<=36:
+				if st[18]!=as_u32(answer[pos]) or st[19]!=as_u32(answer[pos+1]): return false
+				pos+=2
+	if pending!=(st[0]!=0): return false
+	return pos==answer.len and interaction==(pending or st[1]!=0 or st[2]!=0)

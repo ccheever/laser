@@ -37,7 +37,7 @@ if __name__=='__main__':
     suite={'loan':'loan_|kind','wire':'wire_|kind|bad_|slot|anchor|stale','state':'state_|admit','contacts':'contact_|slot|anchor|trim','development':'topics|cap|dev','commands':'cap|dev'}[group]
     files=['replay','vectors']
     if group=='state': files.append('admissions')
-    files.append(('development' if group=='commands' else group)+'_limits')
+    files.append({'contacts':'contact','commands':'development'}.get(group,group)+'_limits')
     src=library()+''.join((root/'oracle'/(f+'.lsrk')).read_text() for f in files)
     with tempfile.TemporaryDirectory() as work:
         path=Path(work)/'probe.lsrk'

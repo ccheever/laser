@@ -1,0 +1,38 @@
+file	line	was	became	source
+decode.lsrk	8	true	false	if mode==9: return true
+decode.lsrk	17	true	false	let app=labi_read_span(edit r:, b:, text: true)
+decode.lsrk	42	<	<=	if fields.len<3: return as_u64(99)<<32
+dispatch.lsrk	31	true	false	let reason=labi_read_span(edit r:, b:, text: true)
+dispatch.lsrk	38	true	false	let message=labi_read_span(edit r:, b:, text: true)
+dispatch.lsrk	126	>=	>	if keys.len==0 or keys[0]>=as_u64(keys.len): return false
+dispatch.lsrk	167	true	false	let value=labi_read_span(edit r:, b:, text: true)
+draw.lsrk	8	==	!=	return r.error==0
+draw.lsrk	12	true	false	let surface=labi_read_span(edit r:, b:, text: true)
+draw.lsrk	18	false	true	if not labi_many(edit r:,b:,edit fields:,kind: 0): return false
+draw.lsrk	46	==	!=	return r.error==0
+draw.lsrk	58	true	false	if threw!=0: message=labi_read_span(edit r:, b:, text: true)
+draw.lsrk	60	==	!=	return r.error==0
+encode.lsrk	75	false	true	return false
+encode.lsrk	119	false	true	if w.error!=0: return false
+encode.lsrk	123	false	true	return false
+header.lsrk	25	data.len>LABI_MAX-9	false	if data.len>LABI_MAX-9: return 0
+header.lsrk	25	>	>=	if data.len>LABI_MAX-9: return 0
+owner.lsrk	11	33554432	33554431	return labi_publish(edit output:,limit: 33554432,data:)
+read.lsrk	73	n>0	true	if n>0:
+read.lsrk	152	false	true	if r.error!=0: return false
+read.lsrk	226	true	false	let name=labi_read_span(edit r:, b:, text: true)
+session.lsrk	5	data.len>LABI_MAX	false	if data.len>LABI_MAX: return false
+session.lsrk	5	>	>=	if data.len>LABI_MAX: return false
+session.lsrk	5	false	true	if data.len>LABI_MAX: return false
+session.lsrk	23	dst.len>=size	true	if dst.len>=size:
+session.lsrk	53	>=	>	return n>=1073741823
+snapshot.lsrk	7	labi_len(name)==15	true	if labi_len(name)==15: return true
+snapshot.lsrk	13	labi_equal(a: b,s: key,b:,t: grants[i])	true	if labi_equal(a: b,s: key,b:,t: grants[i]): return true
+snapshot.lsrk	14	false	true	return false
+snapshot.lsrk	19	false	true	if not labi_sequence(edit w:,edit dst:,f:,b:,kind: 0): return false
+snapshot.lsrk	24	w.error!=0	false	if w.error!=0: return false
+snapshot.lsrk	24	false	true	if w.error!=0: return false
+snapshot.lsrk	38	w.pos<=dst.len	true	if w.pos<=dst.len:
+write.lsrk	37	<=	<	if w.pos<=dst.len:
+write.lsrk	57	>	>=	if n>PLAN_NONE-p:
+write.lsrk	216	false	true	return false

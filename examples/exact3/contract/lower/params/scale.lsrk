@@ -91,3 +91,65 @@ pub fn cl_scale_px(bits: u32, edit dst: Slice[u8]) -> u32:
   let formatted=num_format(edit dst:, bits: as_u64(bits), mode: 1, frac: 0)
   if formatted.status!=0: return CL_NONE
   return cl_put(edit dst:, pos: formatted.end, part: b"px")
+
+// mode 0 length, 1 ranged, 2 shadow. The kernel receives the trimmed
+// expression, with a bare ranged name lifted into calc(). Zero means no
+// request. The length of an accepted request is always positive.
+@export_abi
+pub fn cl_scale_request(value: Slice[u8], mode: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if mode>2 or not cl_text(value): return CL_NONE
+  let r=cl_params_trim(value)
+  let s=value.tail(r.start).take(r.length)
+  if mode==1 and cl_params_scale_row(s)!=CL_NONE:
+    var n=cl_put(edit dst:, pos: 0, part: b"calc(")
+    n=cl_put(edit dst:, pos: n, part: s)
+    return cl_put(edit dst:, pos: n, part: b")")
+  if mode!=2 and base_find(s:, needle: b"(", start: 0)<0: return 0
+  var at: u32=0
+  while at<s.len:
+    if not cl_params_word(s[at]):
+      at=at+1
+      continue
+    let start=at
+    while at<s.len and cl_params_word(s[at]): at=at+1
+    if cl_params_scale_row(s.tail(start).take(at-start))!=CL_NONE:
+      return cl_put(edit dst:, pos: 0, part: s)
+  return 0
+
+// Kernel completions in column order. A fold failure precedes any codec
+// rejection in a later column. Return a one-based index or zero.
+@export_abi
+pub fn cl_scale_failed(status: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<status.len:
+    if status[i]>2: return CL_NONE
+    if status[i]!=0: return i+1
+  return 0
+
+// Kind 1 length, 2 box shadow, 3 text shadow. The original value appears
+// verbatim even when the evaluator was given a trimmed expression.
+@export_abi
+pub fn cl_scale_refusal(kind: u32, name, value, column, text, reason: Slice[u8], status: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if kind==0 or status==0: return 0
+  if kind>3 or status>2 or (kind==1 and status==2): return CL_NONE
+  if not cl_text(name) or not cl_text(value) or not cl_text(column) or not cl_text(text) or not cl_text(reason): return CL_NONE
+  var n=cl_put(edit dst:, pos: 0, part: b"`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` is `")
+  n=cl_put(edit dst:, pos: n, part: value)
+  if status==2:
+    n=cl_put(edit dst:, pos: n, part: b"`, the shadow `")
+    n=cl_put(edit dst:, pos: n, part: text)
+    n=cl_put(edit dst:, pos: n, part: b"` on ")
+    n=cl_put(edit dst:, pos: n, part: column)
+    n=cl_put(edit dst:, pos: n, part: b", which no host draws: ")
+    return cl_put(edit dst:, pos: n, part: reason)
+  if kind==1:
+    n=cl_put(edit dst:, pos: n, part: b"`, which doesn't fold to a length on ")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"`, whose lengths don't fold on ")
+  n=cl_put(edit dst:, pos: n, part: column)
+  n=cl_put(edit dst:, pos: n, part: b": ")
+  return cl_put(edit dst:, pos: n, part: CL_SCALE_UNFOLDED)

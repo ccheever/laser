@@ -1,22 +1,22 @@
 @export_abi
 pub fn jp_calendar(name: Slice[u8]) -> u32:
-	if jp_equal(a: name, b: b"gregory"): return 1
-	if jp_equal(a: name, b: b"buddhist"): return 2
-	if jp_equal(a: name, b: b"chinese"): return 4
-	if jp_equal(a: name, b: b"coptic"): return 8
-	if jp_equal(a: name, b: b"dangi"): return 16
-	if jp_equal(a: name, b: b"ethiopian"): return 32
-	if jp_equal(a: name, b: b"hebrew"): return 64
-	if jp_equal(a: name, b: b"indian"): return 128
-	if jp_equal(a: name, b: b"islamic") or jp_equal(a: name, b: b"hijri"): return 256
-	if jp_equal(a: name, b: b"japanese"): return 512
-	if jp_equal(a: name, b: b"persian"): return 1024
-	if jp_equal(a: name, b: b"roc"): return 2048
+	if base_ascii_eq(a: name, b: b"gregory"): return 1
+	if base_ascii_eq(a: name, b: b"buddhist"): return 2
+	if base_ascii_eq(a: name, b: b"chinese"): return 4
+	if base_ascii_eq(a: name, b: b"coptic"): return 8
+	if base_ascii_eq(a: name, b: b"dangi"): return 16
+	if base_ascii_eq(a: name, b: b"ethiopian"): return 32
+	if base_ascii_eq(a: name, b: b"hebrew"): return 64
+	if base_ascii_eq(a: name, b: b"indian"): return 128
+	if base_ascii_eq(a: name, b: b"islamic") or base_ascii_eq(a: name, b: b"hijri"): return 256
+	if base_ascii_eq(a: name, b: b"japanese"): return 512
+	if base_ascii_eq(a: name, b: b"persian"): return 1024
+	if base_ascii_eq(a: name, b: b"roc"): return 2048
 	return 0
 
 fn jp_matches(data: Slice[u8], at: u32, key: Slice[u8], n: u32) -> bool:
 	for i in 0..<n:
-		if jp_lower(data[at+i])!=jp_lower(key[i]): return false
+		if intl_lower(data[at+i])!=intl_lower(key[i]): return false
 	return true
 
 fn jp_mark(key: Slice[u8], n: u32, edit keep: Slice[u8]) -> bool:

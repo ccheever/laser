@@ -82,6 +82,12 @@ fn gc_pose_absent_edges() -> bool:
 	if gc_pose_stored_request(entity: false, parented: true)!=0: return false
 	if gc_pose_stored_request(entity: true, parented: false)!=1: return false
 	if gc_pose_stored_request(entity: true, parented: true)!=2: return false
+	var words: FixedArray[f32, 26]=fixed_new()
+	words[10]=f32_from_bits(0x3f800000)
+	let unloaded=gc_pose_load_frame(src: words.as_slice(), has_matrix: false)
+	if unloaded.has_matrix or f32_to_bits(unloaded.matrix.x.x)!=0: return false
+	let loaded=gc_pose_load_frame(src: words.as_slice(), has_matrix: true)
+	if not loaded.has_matrix or f32_to_bits(loaded.matrix.x.x)!=0x3f800000: return false
 	let root=gc_pose_frame_identity()
 	var other=gc_pose_math_pose_identity()
 	other.t=gc_pose_math_v3_one()

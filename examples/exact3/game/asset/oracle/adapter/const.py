@@ -3,7 +3,7 @@ def dispatch(src):
     # Rust constant evaluation cannot invoke native symbols. Only the const
     # arm evaluates the original expressions. The runtime arm always calls K.
     src=src.replace('#![forbid(unsafe_code)]','''#![forbid(unsafe_code)]
-#![feature(core_intrinsics,const_eval_select)]
+#![feature(core_intrinsics,const_eval_select,cfg_overflow_checks)]
 #![allow(internal_features)]''')
     src=src.replace('components, ', '').replace('pub use exact_game_derive::assets;', 'pub use ga_assets::assets;\nextern crate ga_assets;')
     src=src[:src.index('components! {')]+src[src.index('/// A picture: the hash'):]

@@ -13,16 +13,6 @@ pub fn jp_language(tag: Slice[u8]) -> bool:
 		n+=1
 	return n>=2
 
-fn jp_lower(x: u8) -> u8:
-	if x>=65 and x<=90: return x+32
-	return x
-
-fn jp_equal(a, b: Slice[u8]) -> bool:
-	if a.len!=b.len: return false
-	for i in 0..<a.len:
-		if jp_lower(a[i])!=jp_lower(b[i]): return false
-	return true
-
 fn jp_end(tag: Slice[u8], begin: u32) -> u32:
 	var at=begin
 	while at<tag.len:
@@ -33,7 +23,7 @@ fn jp_end(tag: Slice[u8], begin: u32) -> u32:
 fn jp_word(tag: Slice[u8], pos, n: u32) -> u64:
 	var x: u64=0
 	for i in 0..<n:
-		x=x|(as_u64(jp_lower(tag[pos+i]))<<(i*8))
+		x=x|(as_u64(intl_lower(tag[pos+i]))<<(i*8))
 	return x
 
 // Lexical comparison of two lower-case, zero-padded subtag words.
@@ -97,7 +87,7 @@ fn jp_parse(tag: Slice[u8], edit loc: IntlTag) -> u32:
 		if n==0 or n>8 or not valid:
 			if ext!=0 or n==1: return 3
 			return 2
-		let first=as_u32(jp_lower(tag[begin]))
+		let first=as_u32(intl_lower(tag[begin]))
 		let word=jp_word(tag:, pos: begin, n:)
 		if n==1 and ext!=120:
 			if pending: return 3

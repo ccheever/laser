@@ -1,0 +1,92 @@
+pub fn test_ps_rust_attempt_0() -> bool:
+	var s: FixedArray[u64, 9]=fixed_new()
+	var k: FixedArray[u64, 1]=fixed_new()
+	var t: FixedArray[u32, 1]=fixed_new()
+	t[0]=2
+	let start=ps_begin(limit: 255, inputs: 1, old: 0, edit state: s.as_mut_slice())
+	return start==2 and s[6]==256
+pub fn test_ps_rust_attempt_1() -> bool:
+	var s: FixedArray[u64, 9]=fixed_new()
+	var k: FixedArray[u64, 1]=fixed_new()
+	var t: FixedArray[u32, 1]=fixed_new()
+	t[0]=2
+	let start=ps_begin(limit: 256, inputs: 1, old: 0, edit state: s.as_mut_slice())
+	if start!=0: return false
+	if ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())!=3: return false
+	if ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())!=4: return false
+	if ps_stage(count: 0, edit state: s.as_mut_slice())!=0: return false
+	let flags=ps_revision(known: false, prior: false, same_root: true, same_binding: false, same_motion: true, before: 0, after: 64)
+	if ((flags&1)!=0)!=true or ((flags&2)!=0)!=false: return false
+	if ps_finish(flags:, edit state: s.as_mut_slice())!=true: return false
+	return ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())==0
+pub fn test_ps_rust_attempt_2() -> bool:
+	var s: FixedArray[u64, 9]=fixed_new()
+	var k: FixedArray[u64, 1]=fixed_new()
+	var t: FixedArray[u32, 1]=fixed_new()
+	t[0]=2
+	let start=ps_begin(limit: 1279, inputs: 1, old: 1, edit state: s.as_mut_slice())
+	if start!=0: return false
+	if ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())!=3: return false
+	if ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())!=4: return false
+	return ps_change(edit state: s.as_mut_slice())==2 and s[6]==1280
+pub fn test_ps_rust_attempt_3() -> bool:
+	var s: FixedArray[u64, 9]=fixed_new()
+	var k: FixedArray[u64, 1]=fixed_new()
+	var t: FixedArray[u32, 1]=fixed_new()
+	t[0]=2
+	let start=ps_begin(limit: 1280, inputs: 1, old: 1, edit state: s.as_mut_slice())
+	if start!=0: return false
+	if ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())!=3: return false
+	if ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())!=4: return false
+	if ps_change(edit state: s.as_mut_slice())!=0: return false
+	if ps_stage(count: 1, edit state: s.as_mut_slice())!=0: return false
+	let flags=ps_revision(known: true, prior: true, same_root: true, same_binding: true, same_motion: true, before: 64, after: 73)
+	if ((flags&1)!=0)!=false or ((flags&2)!=0)!=false: return false
+	if ps_finish(flags:, edit state: s.as_mut_slice())!=true: return false
+	return ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())==0
+pub fn test_ps_rust_attempt_4() -> bool:
+	var s: FixedArray[u64, 9]=fixed_new()
+	var k: FixedArray[u64, 1]=fixed_new()
+	var t: FixedArray[u32, 1]=fixed_new()
+	t[0]=2
+	let start=ps_begin(limit: 8192, inputs: 1, old: 1, edit state: s.as_mut_slice())
+	if start!=0: return false
+	if ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())!=3: return false
+	if ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())!=4: return false
+	if ps_stage(count: 0, edit state: s.as_mut_slice())!=0: return false
+	let flags=ps_revision(known: true, prior: true, same_root: true, same_binding: true, same_motion: true, before: 73, after: 73)
+	if ((flags&1)!=0)!=false or ((flags&2)!=0)!=false: return false
+	if ps_finish(flags:, edit state: s.as_mut_slice())!=false: return false
+	return ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())==0
+pub fn test_ps_rust_attempt_5() -> bool:
+	var s: FixedArray[u64, 9]=fixed_new()
+	var k: FixedArray[u64, 1]=fixed_new()
+	var t: FixedArray[u32, 1]=fixed_new()
+	t[0]=2
+	let start=ps_begin(limit: 8192, inputs: 1, old: 1, edit state: s.as_mut_slice())
+	if start!=0: return false
+	if ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())!=3: return false
+	if ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())!=4: return false
+	if ps_stage(count: 0, edit state: s.as_mut_slice())!=0: return false
+	let flags=ps_revision(known: true, prior: true, same_root: true, same_binding: false, same_motion: true, before: 73, after: 73)
+	if ((flags&1)!=0)!=false or ((flags&2)!=0)!=true: return false
+	if ps_finish(flags:, edit state: s.as_mut_slice())!=true: return false
+	return ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())==0
+pub fn test_ps_rust_attempt_6() -> bool:
+	var s: FixedArray[u64, 9]=fixed_new()
+	var k: FixedArray[u64, 1]=fixed_new()
+	var t: FixedArray[u32, 1]=fixed_new()
+	t[0]=2
+	let start=ps_begin(limit: 8192, inputs: 1, old: 1, edit state: s.as_mut_slice())
+	if start!=0: return false
+	if ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())!=3: return false
+	if ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())!=4: return false
+	if ps_stage(count: 0, edit state: s.as_mut_slice())!=0: return false
+	let flags=ps_revision(known: true, prior: true, same_root: true, same_binding: true, same_motion: true, before: 73, after: 73)
+	if ((flags&1)!=0)!=false or ((flags&2)!=0)!=false: return false
+	if ps_finish(flags:, edit state: s.as_mut_slice())!=false: return false
+	return ps_revise(keys: k.as_slice(), tags: t.as_slice(), planar: false, edit state: s.as_mut_slice())==0
+pub fn test_ps_rust_omitted() -> bool:
+	var s: FixedArray[u64, 9]=fixed_new()
+	if ps_begin(limit: 8192, inputs: 0, old: 1, edit state: s.as_mut_slice())!=0: return false
+	return (s[7]!=0)==true

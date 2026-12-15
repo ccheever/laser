@@ -1,1 +1,2 @@
 file	line	was	became	equivalence
+codec.lsrk	329	>=	>	The schema is acyclic. Even the longest path through Said, Board, Cards, Made, Preview, Seen and its fields needs fewer than 32 three-word rows. Ignored values use a separate scanner. The stack cannot reach 96 words.

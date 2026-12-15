@@ -1,0 +1,41 @@
+file	line	was	became	result
+layout/resume.lsrk	3	false	true	refused
+layout/resume.lsrk	3	d[33]!=LA_WRITING_MODE_HORIZONTAL_TB or d[34]!=LA_FLEX_DIRECTION_COLUMN or d[35]!=LA_FLEX_WRAP_NOWRAP	false	refused
+layout/resume.lsrk	3	d[33]!=LA_WRITING_MODE_HORIZONTAL_TB or d[34]!=LA_FLEX_DIRECTION_COLUMN or d[35]!=LA_FLEX_WRAP_NOWRAP	true	refused
+layout/resume.lsrk	3	or	and	refused
+layout/resume.lsrk	4	or	and	refused
+layout/resume.lsrk	4	or	and	refused
+layout/resume.lsrk	5	false	true	refused
+layout/resume.lsrk	5	!=	==	refused
+layout/resume.lsrk	10	or	and	refused
+layout/resume.lsrk	10	or	and	refused
+layout/resume.lsrk	10	false	true	refused
+layout/resume.lsrk	11	!=	==	refused
+layout/resume.lsrk	12	<	<=	refused
+layout/resume.lsrk	13	false	true	refused
+layout/resume.lsrk	13	!=	==	refused
+layout/resume.lsrk	13	or	and	refused
+layout/resume.lsrk	14	!=	==	refused
+layout/resume.lsrk	20	!=	==	refused
+layout/resume.lsrk	37	d[0]>d[2]	false	refused
+layout/resume.lsrk	37	d[0]>d[2]	true	refused
+layout/resume.lsrk	62	false	true	refused
+layout/resume.lsrk	76	<=	<	refused
+layout/resume.lsrk	76	and	or	refused
+layout/resume.lsrk	83	i>=d[1]	false	refused
+layout/resume.lsrk	84	==	!=	refused
+layout/resume.lsrk	85	==	!=	refused
+layout/resume.lsrk	85	y==fx_resume_raw(d:, at: 12)	false	refused
+layout/resume.lsrk	86	d[14]!=0	false	refused
+layout/resume.lsrk	91	not fx_resume_fits(y)	true	refused
+layout/resume.lsrk	91	not fx_resume_fits(y)	false	refused
+layout/resume.lsrk	107	d[3]==0	true	refused
+layout/resume.lsrk	112	or	and	refused
+layout/resume.lsrk	124	==	!=	refused
+layout/resume.lsrk	125	==	!=	refused
+layout/resume.lsrk	127	op==3	true	refused
+layout/resume.lsrk	128	==	!=	refused
+layout/resume.lsrk	129	op==4 or op==5	false	refused
+layout/resume.lsrk	129	==	!=	refused
+layout/resume.lsrk	131	op==4	false	refused
+layout/resume.lsrk	131	op==4	true	refused
