@@ -33,7 +33,7 @@ def check():
         text=run("nm","--defined-only",out/name,capture=True)
         (out/(name+".nm")).write_text(text)
         counts={label:sum(bool(re.search(pattern,line)) for line in text.splitlines())
-            for label,pattern in {"entry":"laser_la_txn_"+name+"$","leaf":"laser_la_(?:leaf_|measure_leaf|simple_tree_measured_leaf|txn_leaf_storage)",
+            for label,pattern in {"driver":"laser_la_txn_run$", "entry":"laser_la_txn_"+name+"$","leaf":"laser_la_(?:leaf_|measure_leaf|simple_tree_measured_leaf|txn_leaf_storage)",
              "unrelated":"laser_la_(?:resolve_comparison|lengths_text_refusal|line_record|line_glyph)"}.items()}
         print(name,counts)
         symbols[name]=counts
@@ -44,5 +44,5 @@ def check():
         for path in [bins[name],out/name]:
             assert run(path,*args,capture=True)==expected,(name,argc,path)
     for name,c in symbols.items():
-        assert c["entry"] and not c["unrelated"] and (c["leaf"]>0)==(name!="no_leaf"),symbols
+        assert c["entry"] and c["driver"] and not c["unrelated"] and (c["leaf"]>0)==(name!="no_leaf"),symbols
     return dict(commands=[" ".join(cmd),"clang -O3 -ffp-contract=off product.c libtxn.a (dead strip)","nm --defined-only on three products"],symbols=symbols,paired_outputs=len(cases()))

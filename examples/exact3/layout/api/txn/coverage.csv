@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/examples/common/mod.rs,43,example,partial,1,products.lsrk,Single Block registry and graph driver. Waiting for general jobs dispatcher.
-layout/api/examples/no_leaf.rs,8,example,partial,1,products.lsrk,K tree and fixed run. Local driver in place of jobs.
-layout/api/examples/seeded_leaf_storage.rs,22,example,partial,1,products.lsrk,Optional source and argc boundary. Local driver in place of jobs.
-layout/api/examples/with_leaf.rs,18,example,partial,1,products.lsrk,Tree plus source table and measured root. Local driver in place of jobs.
-layout/api/src/incremental.rs,1224,src,partial,1,incremental.lsrk fields.lsrk,Tree journal and local edits. Job holds not joined.
-layout/api/src/incremental/revalidate.rs,448,src,partial,2,revalidate.lsrk,Heap and root policy. Jobs and scene requests are external.
-layout/api/src/incremental/rollback.rs,622,src,partial,2,rollback.lsrk restore.lsrk,End scheduling and tree payloads. Job effects external.
-layout/api/tests/paid_by_use.rs,74,test,replayed,1,products.lsrk oracle/products.py,Three K binaries with analogous K symbol checks. Cargo assertions still use Rust products.
-layout/api/tests/style_forms.rs,354,test,replayed,1,oracle/style.py,All seven cases through lengths and admission. Jobs still Rust.
+layout/api/examples/common/mod.rs,43,example,partial,2,products.lsrk,Single Block registry and one-frame graph driver. General jobs dispatcher unavailable.
+layout/api/examples/no_leaf.rs,8,example,complete,2,products.lsrk,Tree and default root plus fixed driver. Host prints output.
+layout/api/examples/seeded_leaf_storage.rs,22,example,complete,2,products.lsrk,Independent source lookup and removal including argc 8 and 9. Host supplies argc and prints.
+layout/api/examples/with_leaf.rs,18,example,partial,2,products.lsrk,Leaf registration specialized to a measured root. General jobs dispatcher unavailable.
+layout/api/src/incremental.rs,1224,src,partial,3,incremental.lsrk fields.lsrk retirement.lsrk holds.lsrk isolated.lsrk,Adapter bypasses insertion classification and style targets and isolated frame decisions. Rust job owns cache effects and journal payloads there.
+layout/api/src/incremental/revalidate.rs,448,src,partial,3,revalidate.lsrk validate.lsrk,Adapter bypasses heap and root change and boundary predicates. Rust serves observation and publication.
+layout/api/src/incremental/rollback.rs,622,src,partial,3,rollback.lsrk restore.lsrk holds.lsrk,Adapter bypasses charge and ordering including wide credit. Rust executes generic undo effects.
+layout/api/tests/paid_by_use.rs,74,test,replayed,2,products.lsrk oracle/products.py,Three K binaries with analogous symbol checks. Original Rust nm assertions still use Cargo products.
+layout/api/tests/style_forms.rs,354,test,replayed,2,oracle/style.py,All seven cases through K lengths and admission. Job and Send plus Sync surface remains Rust.

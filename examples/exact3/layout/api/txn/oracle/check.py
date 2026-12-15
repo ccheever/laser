@@ -1,4 +1,4 @@
-import re
+import re, atexit
 import shutil, hashlib, json, os, platform, subprocess, sys
 from pathlib import Path
 
@@ -17,24 +17,18 @@ def joined(paths):
     return "\n".join(Path(p).read_text() for p in paths)
 
 def turns():
-    lines = []
-    case = 0
+    cases=[]
     for line in Path("oracle/turns.txt").read_text().splitlines():
-        commit,n,units,spent,remaining,result,value = map(int,line.split())
-        if units==0:
-            case+=1
-            start="commit_txn()" if commit else f"rollback_txn({n})"
-            lines.extend([f"pub fn test_la_txn_turn_{case}() -> bool:",
-                "\tfacets fuel", f"\tvar cursor=la_layout_job_{start}",
-                "\tvar prior: FixedArray[u32, 192]=fixed_new()",
-                "\tvar limit: u32=0",f"\tvar count: u32={n}",
-                "\tvar dirty=count!=0","\tfor i in 0..<count:",
-                "\t\tprior[i]=limit","\t\tlimit=i+2","\tvar b=la_budget_new(0)"])
-        lines.extend([f"\tb=la_budget_new({units})",
-            f"\tif la_txn_poll_limit(edit cursor:, edit budget: b, edit count:, edit dirty:, edit limit:, prior: prior.as_slice())!={str(result>=0).lower()}: return false",
-            f"\tif b.spent!={spent} or b.remaining!={remaining} or limit!={value}: return false"])
-        if result>=0:
-            lines.append(f"\treturn cursor.replayed=={result}")
+        commit,n,*poll=map(int,line.split())
+        if poll[0]==0: cases.append((commit,n,[]))
+        assert cases[-1][:2]==(commit,n)
+        cases[-1][2].extend(poll)
+    lines=[]
+    for case,(commit,n,polls) in enumerate(cases,1):
+        lines.extend([f"pub fn test_la_txn_turn_{case}() -> bool:", "\tfacets fuel",
+            f"\tvar data: FixedArray[u32, {len(polls)}]=fixed_new()"])
+        lines.extend(f"\tdata[{j}]={v&0xffffffff}" for j,v in enumerate(polls) if v)
+        lines.append(f"\treturn la_txn_replay_turn(count: {n}, commit: {str(bool(commit)).lower()}, polls: data.as_slice())")
     return "\n".join(lines)+"\n"
 
 def check_text(name):
@@ -70,11 +64,22 @@ import style
 code=joined(paths)+"\n"+style.probes()
 import products
 from root_cases import root_cases
-replay=code+"\n"+Path("oracle/tree.lsrk").read_text()+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"+turns()+root_cases()+products.replay()+"\n"+Path("oracle/policy.lsrk").read_text()+"\n"+Path("oracle/retirement.lsrk").read_text()
+test_sources=["oracle/tree.lsrk","oracle/replay.lsrk","oracle/policy.lsrk",
+              "oracle/retirement.lsrk","oracle/holds.lsrk","oracle/isolated.lsrk"]
+replay="\n".join([code,joined(test_sources),turns(),root_cases(),products.replay()])
+if mode=="replay":
+    test(replay,"fast")
+    sys.exit()
 if mode=="audit":
     (work/"audit.lsrk").write_text(replay)
     run(sys.executable,"-B","oracle/mutate.py",*sys.argv[2:],cwd=here)
     sys.exit()
+if mode not in ("check","bench","build"):
+    sys.exit("usage: ./check.sh [build|bench|replay|audit]")
+if mode=="check":
+    (work/"audit.lsrk").write_text(replay)
+    audit=subprocess.Popen([sys.executable,"-B","oracle/mutate.py"],cwd=here)
+    atexit.register(audit.wait)
 src.write_text(code)
 names([src])
 e={"host":platform.platform(),"source_sha256":hashlib.sha256(code.encode()).hexdigest()}
@@ -90,10 +95,11 @@ pins=Path(os.environ.get("KPORT",API/"oracle"))
 def pin(name,root):
     path=pins/(name+"-pin")
     if path.exists(): return path.read_text().strip()
+    if os.environ.get(name.upper()+"_PIN"): return os.environ[name.upper()+"_PIN"]
     return run("git","rev-parse","HEAD",cwd=root,capture=True).strip()
 def digest(tool):
     return hashlib.sha256(Path(shutil.which(tool) or tool).read_bytes()).hexdigest()
-e.update(exact3=pin("exact3",RUST),laser=pin("compiler",API),laser_sha256=digest(LASER),
+e.update(exact3=pin("exact3",RUST),laser=pin("compiler",Path(LASER).resolve().parent),laser_sha256=digest(LASER),
          lean_sha256=digest(os.environ["LASER_LEAN_CHECK"]),
          rustc=run("rustc","--version",cwd=RUST,capture=True).strip())
 flags=rust(env={**os.environ,"CARGO_PROFILE_RELEASE_LTO":"off"})
@@ -111,21 +117,39 @@ e["rung2"]={"commands":["cargo build --offline --locked --release -p exact-layou
     "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=... oracle/turns.rs -o turns",
     "turns and roots compared with oracle/{turns,roots}.txt","laser test styles.lsrk --json","laser test replay.lsrk --json","laser test seed.lsrk --json"],
     "vectors":vectors,"tests":result}
-cases=re.findall(r"^pub fn (test_la_\w+)\(",replay,re.M)
+style_cases,_=style.replay(sorted(set(style.vectors(here/"oracle/style.bin"))))
+wasm_replay=replay+"\n"+style_cases
+cases=re.findall(r"^pub fn (test_la_\w+)\(\) -> (bool|u32):",wasm_replay,re.M)
+assert len(cases)==wasm_replay.count("pub fn test_")
 driver="\n@export_abi\npub fn la_txn_replay(which: u32) -> bool:\n\tfacets fuel\n"
-for i,fn in enumerate(cases): driver+=f"\tif which=={i}: return {fn}()\n"
+for i,(fn,typ) in enumerate(cases):
+    suffix="==0" if typ=="u32" else ""
+    driver+=f"\tif which=={i}: return {fn}(){suffix}\n"
 wasm=work/"wasm.lsrk"
-wasm.write_text(replay+driver+"\treturn false\n")
+wasm.write_text(wasm_replay+driver+"\treturn false\n")
 build(wasm,"wasm32",["-o",work/"test.wasm","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576"])
 run("node",here/"oracle/wasm.mjs",work/"test.wasm",str(len(cases)))
 e["rung2"]["wasm_cases"]=len(cases)
 e["rung2"]["commands"]+=["laser build wasm.lsrk --target=wasm32 --release --lean -o test.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576","node oracle/wasm.mjs test.wasm <case-count>"]
-mut=work/"seed.lsrk"
-mut.write_text(replay.replace("cursor.records=32","cursor.records=31",1))
-p=subprocess.run([LASER,"test",mut,"--json"],text=True,capture_output=True)
-assert p.returncode and json.loads(p.stdout)["failed"]>0,p
-e["rung2"]["mutations_rejected"]=1
+def reject(source,stem,old,new):
+    assert source.count(old)==1,old
+    path=work/(stem+".lsrk")
+    path.write_text(source.replace(old,new))
+    p=subprocess.run([LASER,"test",path,"--json"],text=True,capture_output=True)
+    assert p.returncode and json.loads(p.stdout)["failed"]>0,stem
+    return dict(command="laser test "+path.name+" --json",original=old,mutated=new,
+                failed=json.loads(p.stdout)["failed"])
+
 e["style_forms"]=style.check(code,test,binding())
-e["rung3"]={"suites":integrate(),"scope":"K owns queue, admission gates, style targets and end scheduling. Rust services job and tree effects."}
+e["rung2"]["targeted"]=[
+    reject(replay,"seed","cursor.records=32","cursor.records=31"),
+    reject(code+"\n"+products.replay(),"seed_product","install: argc>8","install: argc>=8"),
+    reject(code+"\n"+style_cases,"seed_style","if property!=0: return property","if false: return property")]
+e["rung3"]={"suites":integrate(),"scope":"K owns heap operations, admission gates, style targets, frame decisions and end scheduling. Rust services job and tree effects."}
+status=audit.wait()
+mutations=json.loads((work/"mutation.json").read_text())
+e["rung2"]["audit"]={"command":"kmutate <each SOURCES file> --root . --seed 1 --max 6 --jobs 2 --run 'python3 -B oracle/mutate.py'",
+    "exit":status,"cases":mutations,"exceptions":"mutation-survivors.tsv"}
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+assert status==0
 assert all(x["exit"]==0 and x["passed"]>0 and x["ignored"]==0 for x in e["rung3"]["suites"])

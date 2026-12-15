@@ -3,7 +3,8 @@
 fn la_layout_job_accepted_fragment(observed: Slice[u64], node: LaNodeKey) -> LaOptionalId:
 	facets fuel
 	let key=la_tree_pack(node)
-	for i in 0..<observed.len/2:
+	let limit=observed.len/2
+	for i in 0..<limit:
 		if observed[i*2]==key: return LaOptionalId(present: true, id: as_u32(observed[i*2+1]))
 	return LaOptionalId(present: false, id: 0)
 
@@ -54,8 +55,9 @@ fn la_txn_retire_one(edit slots: Slice[u32], rows,lists,patches: Slice[u64], edi
 	var dest=pos
 	if first>0: dest=dest+1
 	if as_u64(dest)+as_u64(length-first)>as_u64(stack.len/2): return 2
+	let size=length-first
 	var batch: FixedArray[u32, 32]=fixed_new()
-	for j in 0..<length-first:
+	for j in 0..<size:
 		let item=la_child_list_get(a: lists, list: f.children, index: first+j)
 		if not item.ok: return 3
 		var child=item.value.fragment
@@ -74,7 +76,7 @@ fn la_txn_retire_one(edit slots: Slice[u32], rows,lists,patches: Slice[u64], edi
 	if first>0:
 		stack[pos*2]=la_graph_pair(hi: LA_TXN_CHILDREN, lo: id)
 		stack[pos*2+1]=as_u64(first)
-	for j in 0..<length-first:
+	for j in 0..<size:
 		stack[dest*2]=la_graph_pair(hi: LA_TXN_FRAGMENT, lo: batch[j])
 		dest=dest+1
 	n=dest

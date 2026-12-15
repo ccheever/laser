@@ -1,5 +1,5 @@
 """Audit individual production files with kmutate and the committed K replay."""
-import csv, os, re, signal, subprocess, sys, tempfile
+import csv, json, os, re, signal, subprocess, sys, tempfile
 from pathlib import Path
 here=Path.cwd()
 out=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"txn"
@@ -16,8 +16,11 @@ def focus(replay,file):
         if not name.startswith("test_la_txn_"): return False
         if "_product_" in name: return file=="products.lsrk"
         if "_retirement" in name: return file=="retirement.lsrk"
+        if "_holds" in name: return file=="holds.lsrk"
+        if "_isolated" in name or "_frame_policy" in name or "_borrowed_answer" in name: return file=="isolated.lsrk"
+        if "_validate_retry" in name: return file=="validate.lsrk"
         if "_turn_" in name: return name.endswith("_8") or file=="rollback.lsrk"
-        if "_roots_" in name: return name.endswith("_4") or file=="revalidate.lsrk"
+        if "_roots_" in name: return name.endswith("_4") or file in ("revalidate.lsrk","validate.lsrk")
         if name in ("test_la_txn_move","test_la_txn_reuse","test_la_txn_commit"):
             return file in ("rollback.lsrk","incremental.lsrk","fields.lsrk","restore.lsrk")
         return True
@@ -40,11 +43,11 @@ if os.environ.get("KMUTATE_ROOT"):
         assert replay.count(before)==1,path
         test.write_text(focus(replay.replace(before,path.read_text()),str(path)))
         p=subprocess.Popen([os.environ["LASER"],"test",test,"--json"],start_new_session=True)
-        try: sys.exit(p.wait(timeout=45))
+        try: sys.exit(p.wait(timeout=120))
         except subprocess.TimeoutExpired:
             os.killpg(p.pid,signal.SIGKILL)
             p.wait()
-            print("mutated test did not terminate",file=sys.stderr)
+            (out/"timeout.txt").write_text(str(path))
             sys.exit(124)
 
 os.environ["TXN_ORIGINAL"]=str(here)
@@ -55,15 +58,20 @@ exceptions=list(csv.DictReader(Path("mutation-survivors.tsv").open(),delimiter="
 def accepted(row):
     if row["result"]=="refused": return True
     return row["result"]=="SURVIVED" and any(all(row[k]==entry[k] for k in ["file","line","was","became"]) for entry in exceptions)
+(out/"timeout.txt").unlink(missing_ok=True)
+report={}
 ok=True
 for file in sys.argv[1:] or Path("SOURCES").read_text().split():
     os.environ["TXN_FILE"]=file
     path=out/(file+".tsv")
     path.unlink(missing_ok=True)
-    process=subprocess.run(["kmutate",file,"--root",".","--seed","1","--max","6",
+    process=subprocess.run(["kmutate",file,"--root",".","--jobs","2","--seed","1","--max","6",
         "--out",path,"--run",cmd])
     if process.returncode not in (0,1): process.check_returncode()
     if not path.exists(): raise RuntimeError("Unchanged replay failed for "+file)
     rows=list(csv.DictReader(path.open(),delimiter="\t"))
+    report[file]=[dict(line=int(r["line"]),was=r["was"],became=r["became"],result=r["result"]) for r in rows]
     ok=ok and len(rows)==6 and all(accepted(row) for row in rows)
+(out/"mutation.json").write_text(json.dumps(report,indent=2))
+assert not (out/"timeout.txt").exists(), "nonterminating mutation"
 sys.exit(0 if ok else 1)
