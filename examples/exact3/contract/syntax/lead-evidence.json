@@ -906,5 +906,38 @@
     "coordinate_pairs": 64,
     "typed_events": 48,
     "type_displays": 110
+  },
+  "block_requests": {
+    "revision": "92c45cabc",
+    "scope": "Focused lex and cursor replay. Includes the native block and public operation adapters together for the integrated suite. Only the listed mutations were rerun.",
+    "tests": 71,
+    "approved": 1635,
+    "sites": 2730,
+    "mutations": [
+      "legacy rejected",
+      "required rejected",
+      "slashdash rejected",
+      "body_status rejected",
+      "body_open rejected",
+      "body_emit rejected",
+      "body_pos rejected",
+      "body_order rejected",
+      "body_brace rejected",
+      "body_newline rejected",
+      "body_empty rejected",
+      "body_disabled rejected",
+      "body_child rejected",
+      "body_required rejected",
+      "body_capacity rejected",
+      "body_short rejected"
+    ],
+    "wasm_cases": 78,
+    "short_loans": 11,
+    "discarded": 56,
+    "integrations": 168,
+    "projections": "64 coordinate pairs, 48 event selections, 110 type displays matched",
+    "syntax_sha256": "f7ab69c592b3d1087892d7e781938191b1e3f615984464d2aa3e7f20e4b72cd2",
+    "blocks_sha256": "5608c3ef412375a8853ecfcdfea822165685a306cf65013b8d170bfec1603651",
+    "ffi_sha256": "64f86c8aa250e998985a0f32025f7b5a4ca2c4e5447c751c73911e76c4b03394"
   }
 }

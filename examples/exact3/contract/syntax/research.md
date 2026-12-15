@@ -1073,3 +1073,9 @@ all 78 cases with 11 short diagnostic loans and 56 discarded items.
 All 16 focused mutations were rejected. Both targets approved
 1,635 of 2,730 sites, with 1,095 residual. The native run passed 168
 integrations before combining with the latest public operations.
+
+With the public adapter included, the same native block code passed
+all 168 integrations and the 64 coordinate, 48 typed event and 110
+type display comparisons. The installer supplies the trailing blank
+line of the replacement. Both scratch installations contain the
+same block implementation.
