@@ -1,0 +1,308 @@
+// Postorder workspace. Completion rows contain (schema, imports, defaults).
+// Every completed node has a cache range of (shape, origin) pairs. Offsets
+// refer only to immutable input. The DFS pending names grow down from the end.
+fn ms_workspace_node(s: Slice[u8], nodes, id: u32) -> u32:
+	facets no_gc, fuel
+	var p=nodes+5
+	let end=ms_next(s:, p: nodes)
+	while p<end:
+		if ms_equal(s:, a: p+10, b: id): return p
+		p=ms_next(s:, p:)
+	return MS_NONE
+
+fn ms_workspace_path(s: Slice[u8], id: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_write(edit dst:, edit n:, s:, p: 5): return false
+	if not ms_put(edit dst:, edit n:, v: b"/modules/"): return false
+	if not ms_put(edit dst:, edit n:, v: s.tail(id+11).take(s.read_u32_le(id)-7)): return false
+	return ms_put(edit dst:, edit n:, v: b"/module.contract")
+
+fn ms_import_error(s: Slice[u8], id, name, source, kind: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not ms_workspace_path(s:, id:, edit dst:, edit n:): return -1
+	if kind==0:
+		if not ms_fmt(s:, fmt: b": $0 exports no type $1", a: source, b: name, c: 0, d: 0, edit dst:, edit n:): return -1
+	else if kind==1:
+		if not ms_fmt(s:, fmt: b": ambiguous type $0", a: name, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+	else:
+		if not ms_fmt(s:, fmt: b": use the original type name $0", a: name, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+	return -3-as_i64(n)
+
+fn ms_cache_search(s, cache: Slice[u8], first, end, key: u32) -> u32:
+	facets no_gc, fuel
+	var q=first
+	while q<end:
+		if ms_equal(s:, a: cache.read_u32_le(q)+5, b: key): return q
+		q+=8
+	return MS_NONE
+
+fn ms_cache_push(shape, origin: u32, edit cache: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if cache.len-n<8: return false
+	let a=ms_patch32(edit dst: cache, p: n, value: shape)
+	let b=ms_patch32(edit dst: cache, p: n+4, value: origin)
+	n+=8
+	return true
+
+fn ms_import_one(s: Slice[u8], node, other, name: u32, edit cache: Slice[u8], edit n: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let id=node+10
+	let first=cache.read_u32_le(node)
+	let a=cache.read_u32_le(other)
+	let b=cache.read_u32_le(other+4)
+	if cache.len-n<4: return -1
+	var sp=cache.len-4
+	let seed=ms_patch32(edit dst: cache, p: sp, value: name)
+	while sp<cache.len:
+		let key=cache.read_u32_le(sp)
+		sp+=4
+		let pos=ms_cache_search(s:, cache:, first: a, end: b, key:)
+		if pos==MS_NONE: return ms_import_error(s:, id:, name: key, source: other+10, kind: 0, edit dst:)
+		let shape=cache.read_u32_le(pos)
+		let origin=cache.read_u32_le(pos+4)
+		let old=ms_cache_search(s:, cache:, first:, end: n, key:)
+		if old!=MS_NONE:
+			if not ms_equal(s:, a: cache.read_u32_le(old), b: shape) or not ms_equal(s:, a: cache.read_u32_le(old+4), b: origin):
+				return ms_import_error(s:, id:, name: key, source: 0, kind: 1, edit dst:)
+			continue
+		if sp-n<8 or not ms_cache_push(shape:, origin:, edit cache:, edit n:): return -1
+		let fields=ms_next(s:, p: shape+5)
+		let end=ms_next(s:, p: fields)
+		var f=fields+5
+		while f<end:
+			var ty=ms_next(s:, p: f+5)
+			while ms_variant(s:, p: ty)==6 or ms_variant(s:, p: ty)==7:
+				ty=ms_at(s:, p: ty, i: 1)
+			if ms_variant(s:, p: ty)==9:
+				if sp-n<4: return -1
+				sp-=4
+				let push=ms_patch32(edit dst: cache, p: sp, value: ms_at(s:, p: ty, i: 1))
+			f=ms_next(s:, p: f)
+	return 0
+
+fn ms_import_group(s: Slice[u8], node, other, use_row: u32, edit cache: Slice[u8], edit n: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let names=ms_next(s:, p: use_row+5)
+	let end=ms_next(s:, p: names)
+	var p=names+5
+	while p<end:
+		let alias=ms_next(s:, p: p+5)
+		if s[alias+4]!=0: return ms_import_error(s:, id: node+10, name: p+5, source: 0, kind: 2, edit dst:)
+		let code=ms_import_one(s:, node:, other:, name: p+5, edit cache:, edit n:, edit dst:)
+		if code!=0: return code
+		p=ms_next(s:, p:)
+	return 0
+
+fn ms_listed(s: Slice[u8], list, id: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_tag(s:, p: list, k: 8): return ms_has_string(s:, list:, key: id)
+	return ms_get(s:, obj: list, key: s.tail(id+5).take(s.read_u32_le(id)-1))!=MS_NONE
+
+fn ms_visit_ready(s: Slice[u8], packages, id: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let slug=ms_slug(s: s.tail(id+5).take(s.read_u32_le(id)-1), edit dst:)
+	if slug<0: return slug
+	if ms_listed(s:, list: packages, id:): return 0
+	var n: u32=0
+	if not ms_fmt(s:, fmt: b"app.json: add $0 to packages", a: id, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+	return -3-as_i64(n)
+
+fn ms_cycle(s: Slice[u8], nodes: Slice[u32], depth, id: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: b"module import cycle: "): return -1
+	for i in 0..<depth:
+		if not ms_fmt(s:, fmt: b"$0 -> ", a: nodes[i]+10, b: 0, c: 0, d: 0, edit dst:, edit n:): return -1
+	if not ms_write(edit dst:, edit n:, s:, p: id): return -1
+	return -3-as_i64(n)
+
+fn ms_request_module(s: Slice[u8], id: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: b"read:"): return -1
+	if not ms_value(s:, p: id, edit dst:, edit n:): return -1
+	let start=n
+	if dst.len-n<8: return -1
+	n+=8
+	if not ms_workspace_path(s:, id:, edit dst:, edit n:): return -1
+	let done=ms_finish(edit dst:, start:, n:)
+	return -3-as_i64(n)
+
+fn ms_cache_unit(s: Slice[u8], nodes, node: u32, edit cache: Slice[u8], edit n: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let schema=node+5
+	let shapes=ms_at(s:, p: schema, i: 6)
+	let stop=ms_next(s:, p: shapes)
+	let pos=ms_patch32(edit dst: cache, p: node, value: n)
+	var p=shapes+5
+	while p<stop:
+		if not ms_cache_push(shape: p, origin: node+10, edit cache:, edit n:): return -1
+		p=ms_next(s:, p:)
+	let uses=ms_next(s:, p: schema)
+	let end=ms_next(s:, p: uses)
+	p=uses+5
+	while p<end:
+		let other=ms_workspace_node(s:, nodes:, id: p+5)
+		let code=ms_import_group(s:, node:, other:, use_row: p, edit cache:, edit n:, edit dst:)
+		if code!=0: return code
+		p=ms_next(s:, p:)
+	let finish=ms_patch32(edit dst: cache, p: node+4, value: n)
+	return 0
+
+fn ms_interface_provider(edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let providers=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	let provider=n
+	if not ms_open(tag: 26, edit dst:, edit n:): return false
+	if not ms_str(v: b"default", edit dst:, edit n:): return false
+	if not ms_defaults(kinds: b"l", edit dst:, edit n:): return false
+	let targets=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	for i in 0..<7:
+		let row=n
+		if not ms_open(tag: 23, edit dst:, edit n:): return false
+		if not ms_integer(tag: 101, value: i, edit dst:, edit n:): return false
+		if not ms_defaults(kinds: b"f0", edit dst:, edit n:): return false
+		if not ms_str(v: b"interface only", edit dst:, edit n:): return false
+		if not ms_defaults(kinds: b"0l", edit dst:, edit n:): return false
+		if not ms_integer(tag: 108, value: 0, edit dst:, edit n:): return false
+		let sealed=ms_close(edit dst:, start: row, n:)
+	let all=ms_close(edit dst:, start: targets, n:)
+	if not ms_defaults(kinds: b"ll", edit dst:, edit n:): return false
+	let declared=ms_close(edit dst:, start: provider, n:)
+	let done=ms_close(edit dst:, start: providers, n:)
+	return true
+
+fn ms_pack_unit(s, cache: Slice[u8], node: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let first=cache.read_u32_le(node)
+	let end=cache.read_u32_le(node+4)
+	let schema=node+5
+	let start=n
+	if not ms_open(tag: 7, edit dst:, edit n:): return false
+	let root=n
+	if not ms_open(tag: 27, edit dst:, edit n:): return false
+	for i in 0..<15:
+		if i==6:
+			let list=n
+			if not ms_open(tag: 6, edit dst:, edit n:): return false
+			var q=first
+			while q<end:
+				if not ms_copy_row(s:, p: cache.read_u32_le(q), edit dst:, edit n:): return false
+				q+=8
+			let done=ms_close(edit dst:, start: list, n:)
+		else if i==9:
+			if not ms_interface_provider(edit dst:, edit n:): return false
+		else:
+			if not ms_copy_row(s:, p: ms_at(s:, p: schema, i:), edit dst:, edit n:): return false
+	let ready=ms_close(edit dst:, start: root, n:)
+	let origins=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	var q=first
+	while q<end:
+		let origin=cache.read_u32_le(q+4)
+		if origin!=schema+5:
+			let pair=n
+			if not ms_open(tag: 7, edit dst:, edit n:): return false
+			if not ms_copy_row(s:, p: cache.read_u32_le(q)+5, edit dst:, edit n:): return false
+			if not ms_copy_row(s:, p: origin, edit dst:, edit n:): return false
+			let stored=ms_close(edit dst:, start: pair, n:)
+		q+=8
+	let ready_map=ms_close(edit dst:, start: origins, n:)
+	if not ms_copy_row(s:, p: ms_at(s:, p: node, i: 2), edit dst:, edit n:): return false
+	let complete=ms_close(edit dst:, start:, n:)
+	return true
+
+fn ms_first_error(s, issues: Slice[u8], id: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not ms_workspace_path(s:, id:, edit dst:, edit n:): return -1
+	var p: u32=0
+	for i in 0..<4:
+		if i==0:
+			if not ms_put(edit dst:, edit n:, v: b": ["): return -1
+		else if i==1:
+			if not ms_put(edit dst:, edit n:, v: b"] "): return -1
+		else if i==2:
+			if not ms_put(edit dst:, edit n:, v: b": "): return -1
+		else:
+			if not ms_put(edit dst:, edit n:, v: b" (fix: "): return -1
+		let len=ms_field_len(s: issues, p:)
+		if not ms_put(edit dst:, edit n:, v: issues.tail(p+8).take(len)): return -1
+		p+=8+len
+	if not ms_put(edit dst:, edit n:, v: b")"): return -1
+	return -3-as_i64(n)
+
+fn ms_finish_unit(s: Slice[u8], nodes, node: u32, root: bool, edit cache: Slice[u8], edit n: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let code=ms_cache_unit(s:, nodes:, node:, edit cache:, edit n:, edit dst:)
+	if code!=0: return code
+	var size: u32=0
+	if not ms_pack_unit(s:, cache:, node:, edit dst:, edit n: size): return -1
+	var written: u32=0
+	if not ms_validate(s: dst.take(size), schema: 5, edit dst: cache.tail_mut(n), edit n: written): return -1
+	if written!=0: return ms_first_error(s:, issues: cache.tail(n).take(written), id: node+10, edit dst:)
+	if not root: return 0
+	if not ms_json(s: dst.take(size), root: 0, edit dst: cache, edit n: written): return -1
+	size=0
+	if not ms_put(edit dst:, edit n: size, v: cache.take(written)): return -1
+	return as_i64(size)
+
+fn ms_visit(s: Slice[u8], id, packages, nodes: u32, edit cache: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let ready=ms_visit_ready(s:, packages:, id:, edit dst:)
+	if ready!=0: return ready
+	let root=ms_workspace_node(s:, nodes:, id:)
+	if root==MS_NONE: return ms_request_module(s:, id:, edit dst:)
+	var n=ms_next(s:, p: nodes)
+	if n>cache.len: return -1
+	var p=nodes+5
+	while p<n:
+		cache[p+8]=0
+		p=ms_next(s:, p:)
+	var stack: FixedArray[u32,64]=fixed_new()
+	var next: FixedArray[u32,64]=fixed_new()
+	var depth: u32=1
+	stack[0]=root
+	next[0]=ms_next(s:, p: root+5)+5
+	cache[root+8]=1
+	while depth>0:
+		let node=stack[depth-1]
+		let uses=ms_next(s:, p: node+5)
+		let item=next[depth-1]
+		if item==ms_next(s:, p: uses):
+			let code=ms_finish_unit(s:, nodes:, node:, root: depth==1, edit cache:, edit n:, edit dst:)
+			if code!=0 or depth==1: return code
+			cache[node+8]=2
+			depth-=1
+			continue
+		next[depth-1]=ms_next(s:, p: item)
+		let key=item+5
+		let valid=ms_visit_ready(s:, packages:, id: key, edit dst:)
+		if valid!=0: return valid
+		let other=ms_workspace_node(s:, nodes:, id: key)
+		if other!=MS_NONE:
+			if cache[other+8]==2: continue
+			if cache[other+8]==1: return ms_cycle(s:, nodes: stack.as_slice(), depth:, id: key, edit dst:)
+		if depth>=64: return ms_parse_fail(msg: b"module type import depth exceeds 64", edit dst:)
+		if other==MS_NONE: return ms_request_module(s:, id: key, edit dst:)
+		stack[depth]=other
+		next[depth]=ms_next(s:, p: other+5)+5
+		cache[other+8]=1
+		depth+=1
+	return -2
+
+@export_abi
+pub fn ms_interface(s: Slice[u8], edit work: Slice[u8], edit cache: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let id=ms_next(s:, p: 5)
+	let raw=ms_next(s:, p: id)
+	let nodes=ms_next(s:, p: raw)
+	let size=ms_document(s:, raw:, edit work:)
+	if size==-2: return ms_bad_doc(s:, raw: raw, prefix: b"app.json: ", edit dst:)
+	if size<0: return size
+	let doc=work.take(as_u32(size))
+	return ms_visit(s: doc, id:, packages: ms_get(s: doc, obj: s.len, key: b"packages"), nodes:, edit cache:, edit dst:)
