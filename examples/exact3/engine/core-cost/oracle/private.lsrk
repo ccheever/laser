@@ -490,3 +490,19 @@ pub fn test_cc_window_visibility() -> bool:
 	var d: FixedArray[u8, 128]=fixed_new()
 	if cc_body(n: 1, op: 5, at: 2, edit dst: d.as_mut_slice())!=EC_SHORT: return false
 	return cc_body(n: 1, op: 5, at: 1, edit dst: d.as_mut_slice())!=EC_SHORT
+
+pub fn test_cc_instrumentation() -> bool:
+	facets fuel
+	for i in 0..<16:
+		let dirty=(i&1)!=0
+		let active=(i&2)!=0
+		let root=(i&4)!=0
+		let counter=(i&8)!=0
+		for e in 0..<5:
+			var want: u32=0
+			if e<=1 and (i&5)==5: want=1
+			if e==2 and (i&7)==7: want=2
+			if e==3 and (i&10)==10: want=3
+			if e==4 and i>=8: want=4
+			if cc_instrument(event: e, dirty:, active:, root:, counter:, iteration: 8)!=want: return false
+	return cc_instrument(event: 4, dirty: false, active: false, root: false, counter: true, iteration: 9)==0
