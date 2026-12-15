@@ -122,3 +122,42 @@ invalid kind and held slot. The five equivalent changes are listed in
 path skips both flags in that file. Changing the other true flags
 would produce a missing-source, missing-start, missing-row or
 missing-content error instead of success.
+
+## Automatic mutation results
+
+The sweep used kmutate's default seed, one job, up to 40 faults per
+file and a Wasm replay built with Lean. The lease policy rejected 40
+of 40 and its state owner 24 of 24. These two runs predate the final
+test additions. The first log sweep rejected 39 of 40. Repeating the
+affected files with all 76 tests rejected 40 of 40 log mutations and
+35 of 40 input mutations. There were no timeouts. The inputs sweep
+exited nonzero with `40 seeded, 35 refused, 0 timed out, 5 SURVIVED`.
+All five matched the documented equivalent changes. Each implementation
+file was checked against its observed source lines. This sample leaves
+other possible mutations untested.
+
+The repository gate passed 22 tests, issue format, and reference checks.
+The separate combined source check passed. The aggregate receipt script
+failed on the Delivery compiler pin before reaching queue, as recorded
+in NOTES.md. The queue evidence script validates the assigned paths,
+line counts, local source links and rung independently.
+
+## Integrated results
+
+On the scratch overlay the unmodified core tests passed 887 with 19
+ignored. This includes 24 assigned cases, including the inline guard
+case. The extra configuration passed all seven held cases and adds
+the one case absent by default. The real replay dependent passed 142
+unit and five integration cases, including long confirmed-log retention
+and rollback. The overlay bypasses both assigned Rust implementations.
+The earlier registration failure occurred in both invocations that had
+already started with Bun 1.3.14. A fresh full invocation on Bun 1.4.5
+passed the registration check and every other enabled case.
+
+The final receipt combines separately run check.sh stages. The Rust
+tests used a cached Cargo target with the identical native archive,
+generated bindings and adapter source verified by byte comparison.
+The replay, stock comparison and observer were rerun, including the
+Wasm execution. A fresh invocation of check.sh creates a new scratch
+directory and runs all stages in sequence. The benchmark and automatic
+mutation sweep are separate commands.

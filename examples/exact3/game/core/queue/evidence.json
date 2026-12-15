@@ -99,5 +99,45 @@
       "test_gc_queue_mut34_gc_sim_inject_input_fault",
       "test_gc_queue_mut35_gc_queue_consume"
     ]
+  },
+  "rung3": {
+    "files": [
+      "game/core/src/sim/inputs.rs",
+      "game/core/src/input_recording.rs",
+      "game/core/src/queued_tests.rs",
+      "game/core/tests/held.rs",
+      "game/core/tests/queued.rs",
+      "game/core/tests/input_current.rs",
+      "game/core/tests/development.rs"
+    ],
+    "commands": [
+      "cargo test --offline --locked -p exact-game-core",
+      "cargo test --offline --locked -p exact-game-replay",
+      "RUSTFLAGS includes --cfg exact_game_two_contacts for cargo test --offline --locked -p exact-game-core --test suite held::"
+    ],
+    "core": {
+      "passed": 887,
+      "ignored": 19,
+      "failed": 0
+    },
+    "replay": {
+      "passed": 147,
+      "ignored": 0,
+      "failed": 0
+    },
+    "contacts": {
+      "passed": 7,
+      "ignored": 0,
+      "failed": 0
+    },
+    "bun": "1.4.5",
+    "assigned_default_cases": {
+      "sim::queued_tests": 2,
+      "sim::input_recording::tests": 1,
+      "held": 6,
+      "queued": 2,
+      "input_current": 8,
+      "development": 5
+    }
   }
 }

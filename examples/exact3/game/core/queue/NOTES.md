@@ -22,3 +22,13 @@ load start with zeroed GcQueueOwner. Actions 1 and 2 move the pin between
 guard and owner, action 3 drops the attached pin and action 0 leaves
 the live root alone. Action 4 means busy and 5 means exhausted. A
 detached guard owns its parked pin through drop.
+
+## Combined validation
+
+The lead join at 9a723f226 included the four queue paths among 140
+sources. `laser check joined.lsrk` passed with zero diagnostics.
+The separate `python3 ../oracle/ledger.py --groups` stopped before
+queue with `AssertionError: ('delivery', '378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe')`.
+The root evidence still names dc92ac9b and the current pin is 2f0700f0.
+Queue validates its own seven paths against GROUPS.tsv, the pinned Rust
+file lengths and the local K sources in oracle/evidence.py.

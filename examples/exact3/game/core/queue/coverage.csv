@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/input_recording.rs,137,src,complete,2,queue/input_recording.lsrk queue/owner.lsrk,K guard and capsule policy. History provides physical root pins.
-game/core/src/queued_tests.rs,95,test,replayed,2,queue/oracle/replay.lsrk,Recording and restore cursors including seeded faults
-game/core/src/sim/inputs.rs,196,src,partial,2,queue/inputs.lsrk queue/log.lsrk,Admission and log. Rust materializes opaque game values and pending events.
-game/core/tests/development.rs,192,test,replayed,2,queue/oracle/replay.lsrk,Development reservations and late replay
-game/core/tests/held.rs,215,test,replayed,2,queue/oracle/replay.lsrk,Move replacement including two contact slots
-game/core/tests/input_current.rs,277,test,replayed,2,queue/oracle/replay.lsrk,Argument bytes and pause including normalized and shape paths
-game/core/tests/queued.rs,95,test,replayed,2,queue/oracle/replay.lsrk,Queue order and recorder identity
+game/core/src/input_recording.rs,137,src,complete,3,queue/input_recording.lsrk queue/owner.lsrk,K guard and capsule policy. History provides physical root pins.
+game/core/src/queued_tests.rs,95,test,replayed,3,queue/oracle/replay.lsrk,Recording and restore cursors including seeded faults
+game/core/src/sim/inputs.rs,196,src,partial,3,queue/inputs.lsrk queue/log.lsrk,Admission and log. Rust materializes opaque game values and pending events.
+game/core/tests/development.rs,192,test,replayed,3,queue/oracle/replay.lsrk,Development reservations and late replay
+game/core/tests/held.rs,215,test,replayed,3,queue/oracle/replay.lsrk,Move replacement including two contact slots
+game/core/tests/input_current.rs,277,test,replayed,3,queue/oracle/replay.lsrk,Argument bytes and pause including normalized and shape paths
+game/core/tests/queued.rs,95,test,replayed,3,queue/oracle/replay.lsrk,Queue order and recorder identity

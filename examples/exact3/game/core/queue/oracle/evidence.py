@@ -1,4 +1,5 @@
 """Issue a receipt for the commands that ran in this scratch tree."""
+import csv
 import hashlib
 import json
 import os
@@ -38,6 +39,21 @@ def rust(file):
     return dict(passed=sum(int(a) for a, _ in results), ignored=sum(int(b) for _, b in results), failed=0)
 
 
+with (q.parent / "GROUPS.tsv").open() as plan:
+    owned = next(row["paths"].split(",") for row in csv.DictReader(plan, delimiter="\t")
+                 if row["group"] == "queue")
+with (q / "coverage.csv").open() as ledger:
+    claims = list(csv.DictReader(ledger))
+assert len(claims) == len(owned) == 7 and set(owned) == {c["rust_path"] for c in claims}
+for claim in claims:
+    reference = Path(os.environ["RUST_TREE"]) / claim["rust_path"]
+    assert reference.read_bytes().count(b"\n") == int(claim["rust_lines"])
+    assert int(claim["rung"]) <= stage and claim["k_paths"]
+    for entry in claim["k_paths"].split():
+        source = (q.parent / entry).resolve()
+        assert source.is_relative_to(q) and source.is_file()
+assert sum(int(c["rust_lines"]) for c in claims) == 1207
+
 tests = re.search(r"(\d+)/(\d+) passed", Path("tests.log").read_text())
 assert tests and tests[1] == tests[2]
 assert Path("wasm.log").read_text().strip() == "Wasm tests passed " + tests[1]
@@ -69,6 +85,7 @@ receipt = dict(
 )
 if stage == 3:
     receipt["rung3"] = dict(
+        files=owned,
         commands=["cargo test --offline --locked -p exact-game-core",
                   "cargo test --offline --locked -p exact-game-replay",
                   "RUSTFLAGS includes --cfg exact_game_two_contacts for cargo test --offline --locked -p exact-game-core --test suite held::"],
