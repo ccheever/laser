@@ -210,3 +210,7 @@ result, including after a successful rename.
 ## Target library inputs
 
 `shared/target_inputs.lsrk` exports `AtTargetInputs(hash, directory)`, `at_target_inputs_new`, `at_target_inputs_publish` and `at_target_inputs_find`. A host target takes the common host digest without adding another directory. A non-host target missing its directory yields an unpublished row. The map borrows the same byte arena as other input name maps.
+
+## Snapshot file map
+
+`shared/snapshot_files.lsrk` combines `AtWatchedInput` and `AtFileState` in two job-owned arenas. `at_snapshot_capture` retains only the first visit, including absence. `at_snapshot_observation` returns 0 for known absence, 12 or 16 for a present observation, −1 for a missing key or invalid state slot and −2 for a short buffer.

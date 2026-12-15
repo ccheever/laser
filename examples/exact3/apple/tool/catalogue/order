@@ -43,3 +43,4 @@ stream.lsrk
 ../shared/input_names.lsrk
 ../shared/covered_inputs.lsrk
 ../shared/target_inputs.lsrk
+../shared/snapshot_files.lsrk
