@@ -57,3 +57,13 @@ allocation before adoption. The adapter ran the original 18 pieces cases
 successfully and the four record cases with the same three stock failures.
 The Rust Workspace projection borrows a path from the published package
 map. K parses flags, resolves the packages and decides whether tests run.
+
+## Rendering and operation
+
+The K adapter runs 20 unit cases and all five exact-cli render cases,
+including the tenfold fixture. The dependent fixture suite reports one
+unrelated push.evolution-refused wording mismatch. It reports no governs
+mismatch. K constructs both the machine result and findings, including
+the diagnostic fixes. The local op projection supplies null on refusal.
+The adapter only converts the result fields to the Exact3 ABI. A fresh
+Wasm32 library build succeeded. Execution comparison is pending.

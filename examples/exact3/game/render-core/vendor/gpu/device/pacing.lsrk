@@ -1,0 +1,67 @@
+// Executor request opcodes follow FrameExecutor declaration order, 0..9.
+// Binding and device are session-local host tokens.
+record gd_Request:
+	op: u32
+	device: u32
+	surface: u32
+	hz: u32
+	enabled: bool
+	has_deadline: bool
+	deadline: u64
+	bound_ns: u64
+	submission: u64
+	began: u64
+	generation: u32
+
+record gd_Wait:
+	tag: u32
+	target: u64
+	period: u64
+	kind: u32
+	binding: u32
+
+record gd_Wake:
+	epoch: u64
+	feedback: bool
+	thread: u32
+	interrupt: bool
+
+fn gd_wake(interrupt: bool) -> gd_Wake:
+	facets no_gc, fuel
+	return gd_Wake(epoch: 0, feedback: false, thread: 0, interrupt: interrupt)
+
+fn gd_bind(edit wake: gd_Wake, thread: u32) -> bool:
+	facets no_gc, fuel
+	if thread==0 or wake.thread!=0: return false
+	wake.thread=thread
+	return true
+
+fn gd_arm(wake: gd_Wake) -> u64:
+	facets no_gc, fuel
+	return wake.epoch
+
+fn gd_interrupted(wake: gd_Wake, observed: u64) -> bool:
+	facets no_gc, fuel
+	return observed!=wake.epoch
+
+// Bit 0 requests the interrupt callback. Bit 1 requests unpark afterwards.
+fn gd_signal(edit wake: gd_Wake, ready: bool) -> u32:
+	facets no_gc, fuel
+	if ready: wake.feedback=true
+	wake.epoch=wake.epoch+%1
+	var actions: u32=0
+	if wake.interrupt: actions=1
+	if wake.thread!=0: actions+=2
+	return actions
+
+fn gd_take_feedback(edit wake: gd_Wake) -> bool:
+	facets no_gc, fuel
+	let had=wake.feedback
+	wake.feedback=false
+	return had
+
+pub fn gd_outcome(body, presentation: u32) -> u32:
+	facets no_gc, fuel
+	if body==7: return 1
+	if body==8: return presentation
+	return 3

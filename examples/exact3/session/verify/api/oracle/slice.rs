@@ -1,7 +1,6 @@
 use api::*;
-#[path = "sv.rs"]
-mod k;
-fn main() {
+use crate::driver::k;
+pub fn run() {
     let mut seed = 0x1196_u64;
     let mut count = 0;
     for (m, merge) in [Merge::Path, Merge::Key, Merge::ExactState]

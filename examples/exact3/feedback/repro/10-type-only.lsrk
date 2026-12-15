@@ -1,0 +1,4 @@
+// laser check 10-type-only.lsrk -> K: expected a nonempty function or block. A file that holds only declarations cannot be checked on its own.
+record ToPair:
+	left: u32
+	right: u32

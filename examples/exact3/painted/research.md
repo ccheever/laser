@@ -23,3 +23,10 @@ Report nine alternate-order pairs of nanoseconds, Rust first, with
 separate whole-process peak RSS. K had higher elapsed time in all nine
 initial pairs. Comparing compact tags to native drawings excludes
 packing and allocation, so this gives no integrated speed claim.
+
+[observed] Rebuilt on dc92ac9b. All 102 cases agreed under optimized
+native, ASan/UBSan, Pilot and Wasm. All 14 mutations were rejected.
+No dependent was found in the workspace manifests. The check returns
+failure after writing the evidence, preserving the pixel assertion.
+The browser file has no painted calls and its ignored test starts an
+external browser server. It remains outside the replay count.

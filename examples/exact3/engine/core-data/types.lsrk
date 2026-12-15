@@ -1,0 +1,24 @@
+// Tag zero is absent. Ordered tags 1..5 follow Rust Due declaration order.
+record CdDue:
+	at: u64
+	tag: u32
+	id: u32
+
+record CdRefresh:
+	count: u32
+	touched: bool
+
+record CdMember:
+	value: u64
+	failure: u32
+	active: bool
+	stale: bool
+	visited: bool
+
+record CdLand:
+	pending: u32
+	stale: u32
+	failed: u32
+	changed: bool
+	touched: u32
+	writes: u32

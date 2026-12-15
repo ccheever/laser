@@ -1,0 +1,27 @@
+owner GsHolds:
+	stack: Arena[GsHold]=arena_new(0)
+	terms: Arena[u32]=arena_new(0)
+
+	fn gs_acquire(row: u32, mutable, check: bool, columns: Slice[u32], excluded, fell: u32) -> u64:
+		facets no_gc, fuel
+		return gs_holds_acquire(edit stack:, edit terms:, row:, mutable:, check:, columns:, excluded:, fell:)
+
+	fn gs_resume(slot, phase, answer: u32) -> u64:
+		facets no_gc, fuel
+		return gs_scan(edit stack:, edit terms:, start: slot, phase:, answer:)
+
+	fn gs_release(slot: u32) -> u32:
+		facets no_gc, fuel
+		return gs_holds_release(edit stack:, edit terms:, slot:)
+
+	fn gs_empty() -> bool:
+		facets no_gc
+		return stack.len==0
+
+	fn gs_writer(row, before: u32) -> u64:
+		facets no_gc, fuel
+		return gs_holds_writer(stack:, row:, before:)
+
+	fn gs_next(n, excluded, fell, request, answer: u32) -> u32:
+		facets no_gc
+		return gs_shape_next(n:, excluded:, fell:, request:, answer:)

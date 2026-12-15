@@ -1,0 +1,57 @@
+
+fn gd_view_matches(v, text: Slice[u8], pos, len: u32) -> bool:
+	let data=v.tail(pos+4)
+	if v.read_u32_le(pos)!=len: return false
+	return gd_match(src: text, pat: data.take(len), at: 0)
+
+fn gd_check_views(nodes: Slice[u64], names, x, y, v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a=gd_reader()
+	var b=gd_reader()
+	var left: FixedArray[u8, 512]=fixed_new()
+	var right: FixedArray[u8, 512]=fixed_new()
+	var path: FixedArray[u32, 130]=fixed_new()
+	let done=gd_view(nodes:, names:, x:, y:, edit a:, edit b:, edit left: left.as_mut_slice(), edit right: right.as_mut_slice(), edit path: path.as_mut_slice(), diff: false)
+	if not gd_outcome(r: a, v:, p: 0): return false
+	if not gd_view_matches(v:, text: left.as_slice(), pos: 28, len: a.written): return false
+	let data=v.tail(32+a.written)
+	var l=gd_reader()
+	var r=gd_reader()
+	var lhs: FixedArray[u8, 512]=fixed_new()
+	let depth=gd_view(nodes:, names:, x:, y:, edit a: l, edit b: r, edit left: lhs.as_mut_slice(), edit right: right.as_mut_slice(), edit path: path.as_mut_slice(), diff: true)
+	var error=l
+	if r.code!=0:
+		error=r
+		error.pos=l.pos
+	if not gd_outcome(r: error, v: data, p: 0) or r.pos!=data.read_u32_le(28): return false
+	let n=data.read_u32_le(32)
+	if depth==GD_NONE:
+		if n!=0: return false
+	else:
+		if depth!=n: return false
+	for i in 0..<n:
+		if path.at(i)!=data.read_u32_le(36+4*i): return false
+	let tags=path.as_slice()
+	var label: FixedArray[u8, 256]=fixed_new()
+	let bytes=gd_path_names(nodes:, names:, path: tags.take(n), edit dst: label.as_mut_slice())
+	let start=36+4*n
+	if not gd_view_matches(v: data, text: label.as_slice(), pos: start, len: bytes): return false
+	let p=start+4+bytes
+	if (depth!=GD_NONE and error.code==0)!=(data[p]==1): return false
+	if data[p]==0: return true
+	return gd_view_matches(v: data, text: lhs.as_slice(), pos: p+1, len: l.written) and gd_view_matches(v: data, text: right.as_slice(), pos: p+5+l.written, len: r.written)
+
+fn gd_replay_view(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let a=v.read_u32_le(0)
+	let x=v.tail(4)
+	let b=x.read_u32_le(a)
+	let y=x.tail(a+4)
+	let c=y.read_u32_le(b)
+	let z=y.tail(b+4)
+	let d=z.read_u32_le(c)
+	let w=z.tail(c+4)
+	var tab: FixedArray[u64, 256]=fixed_new()
+	let s=gd_shape_decode(src: x.take(a), edit nodes: tab.as_mut_slice())
+	if s.code!=0: return false
+	return gd_check_views(nodes: tab.as_slice(), names: y.take(b), x: z.take(c), y: w.take(d), v: w.tail(d))
