@@ -4,16 +4,32 @@ import os
 from pathlib import Path
 import re
 
+def targets(output):
+    return re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',output)[1:]
+
 def totals(output):
-    parts=re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',output)[1:]
     counts=[]
-    for part in parts:
+    for part in targets(output):
         sums=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',part)
         if sums:counts.append(tuple(map(int,sums[-1])))
     return dict(zip(('passed','failed','ignored'),map(sum,zip(*counts)))) if counts else {}
 
 def names(log):
-    return sorted(set(re.findall(r'(?m)^test (.+) \.\.\. FAILED$',log)))
+    # Trace writes from a second test can split a progress line mid-name.
+    # The terminal failure lists are emitted after all workers have joined.
+    cases=set()
+    for part in targets(log) or [log]:
+        summaries=list(re.finditer(r'(?m)^test result: (\w+)\. \d+ passed; (\d+) failed;',part))
+        if summaries and int(summaries[-1][2])==0:
+            continue
+        if summaries:
+            part=part[:summaries[-1].start()]
+        block=re.search(r'(?m)^failures:\n((?:    [^\n]+\n)+)\n\Z',part)
+        if block:
+            cases.update(name.strip() for name in block[1].splitlines())
+        else:
+            cases.update(re.findall(r'(?m)^test (.+) \.\.\. FAILED$',part))
+    return sorted(cases)
 
 def collect(work):
     summary={}

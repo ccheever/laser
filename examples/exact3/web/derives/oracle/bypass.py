@@ -13,6 +13,7 @@ def require_call(output, case, name):
 
 def verify(results):
     choices = {}
+    edges = {}
     for group in ('focused','fixtures'):
         log = (suite.work/(group+'.log')).read_text()
         for block in re.split(r'(?m)(?=^ +Running )',log):
@@ -20,7 +21,8 @@ def verify(results):
             if not path:
                 continue
             for case,name in re.findall(r'DERIVES_CALL (\S+) (web_\w+)',block):
-                choices.setdefault(name,(case,path[1],block))
+                choices.setdefault(name,case)
+                edges[name,case]=(path[1],block)
     assert set(choices)=={name for group in ('focused','fixtures')
                           for row in results[group]['calls'].values() for name in row}
     # Expected edges are independent of the observed call set. Otherwise
@@ -31,20 +33,24 @@ def verify(results):
         assert any(results[group]['calls'].get(case,{}).get(name,0)>0
                    for group in ('focused','fixtures')), (name,case)
     refused={}
-    for name,(case,path,block) in sorted(choices.items()):
+    matrix={}
+    for (name,case),(path,block) in sorted(edges.items()):
         require_call(block,case,name)
         cmd=[path,'--exact',case,'--include-ignored','--nocapture']
         output=subprocess.run(cmd,cwd=suite.tree/'web',text=True,timeout=90,
                               stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                               env=dict(suite.env,DERIVES_TRACE='1',DERIVES_SKIP=name))
-        assert 'DERIVES_BYPASS '+name in output.stdout, (name,case,output.stdout[-500:])
+        assert name in re.findall(r'DERIVES_BYPASS (web_\w+)',output.stdout), (name,case,output.stdout[-500:])
         try:
             require_call(output.stdout,case,name)
         except AssertionError:
-            refused[name]={'case':case,'exit':output.returncode,
-                           'rejected_by':'libtest' if output.returncode else 'missing call'}
+            matrix.setdefault(name,{})[case]=output.returncode
+            if choices[name]==case:
+                refused[name]={'case':case,'exit':output.returncode,
+                               'rejected_by':'libtest' if output.returncode else 'missing call'}
         else:
             raise AssertionError('bypass accepted '+name)
-    assert refused
+    assert refused and set(refused)==set(choices)
+    Path('oracle/bypass-cases.json').write_text(json.dumps(matrix,indent=2)+'\n')
     (suite.work/'bypass.json').write_text(json.dumps(refused,indent=2)+'\n')
     return refused

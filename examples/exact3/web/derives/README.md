@@ -78,12 +78,13 @@ compare decoded facts against independent Rust collections. Both run
 during harvest. The generated cases test private operations in isolation.
 [Required calls](oracle/required-calls.tsv) pin specific edges from the
 original tests and probes. A skipped invocation must break the test or
-the check for its call. The adapter still contains Rust orchestration. None of the rows has
+the check for its call. [Bypass exits](oracle/bypass-cases.json)
+record what happened for each observed test and function pair. The adapter still contains Rust orchestration. None of the rows has
 passed the integrated gate.
 
 Line counts exclude generated code, data and logs. The nine K sources
 have 1,439 lines. The adapter directory has 787 lines of Rust and Python.
-The rest of the oracle has 2,844 lines of source, including test drivers
+The rest of the oracle has 2,866 lines of source, including test drivers
 and installation code. The shell entry point has nine lines. Only the K
 implementation contributes to the port.
 
