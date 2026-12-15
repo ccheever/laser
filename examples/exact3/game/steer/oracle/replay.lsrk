@@ -110,3 +110,7 @@ fn st_wire_case(args,wire: Slice[u8],expected: u32) -> bool:
 	for i in 0..<n:
 		if dst[i]!=wire[i]: return expected==2
 	return expected==0
+
+fn st_coincidence(a,b: u64,x,y,z: u32) -> bool:
+	let v=st_coincident(a:,b:,p: 0)
+	return f32_to_bits(v.x)==x and f32_to_bits(v.y)==y and f32_to_bits(v.z)==z
