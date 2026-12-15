@@ -24,9 +24,9 @@ built-in shape directory. The 1,024-word fixture preserves all 962 words
 of the largest case. The production API takes the actual slice length.
 Both variance directions, Unicode trimming, unknown types, records,
 lists, recursive shapes and the depth cutoff were replayed on three
-builds. Only declaration and shape projections cross the public ABI.
+builds. This early slice used declaration and shape projections.
 
-The schema, declaration and event probes now cover 199 vectors. A first
+The earlier schema, declaration and event probes covered 199 vectors. A first
 integration with typed bindings and module admission passed 205 default
 lowering cases and skipped the three ignored by Cargo. The new native
 adapter also projects maps and code builder operations. The checker
@@ -39,8 +39,8 @@ recursion. K allocates expression steps and edits, then the adapter
 materializes the syntax objects for Rust callers. Its calls to the
 external syntax producer resolve derives and substitute bindings.
 Chrome reads Overflow and routes projections supplied by those modules.
-Static name, display and template payload construction still has work
-at the adapter boundary. The standalone joined build verified the two
+K generates the names and display text. Rust constructs syntax objects
+from those bytes and the template recipe. The standalone joined build verified the two
 tree walkers with 1,663 approvals and 1,333 retained checks before the
 final message writer. Baselines still cover only tag admission.
 
@@ -133,3 +133,36 @@ CARGO_MANIFEST_DIR and only Cargo's syn and toml libraries. It produced
 the same six failures with no lowering library linked. All 17 lines
 identifying failed cases, missing mappings or the parse failure matched
 the adapter run.
+
+## Substituted accessibility labels
+
+Review of the template path found that an expression resolved by
+substitution could turn into a static or empty string. The first
+version treated every substituted label as dynamic. That could
+preserve an empty label or emit an unnecessary conditional expression.
+The syntax producer now resolves each template argument in its own
+generation and projects the optional literal pool ID. K checks its
+length, drops empty static operands and chooses the join form.
+Nine additional cases cover empty, literal and dynamic arguments
+with no children, literal children and dynamic children. An additional
+fault removes static recognition at exactly that boundary.
+
+The scratch name new-build.lsrk caused clang to reject a generated
+symbol. Naming the file newbuild.lsrk fixed the probe. Production
+uses transforms.lsrk. The compiler supplied no other unresolved
+capability limit.
+
+## Reproduction notes
+
+Two overlapping scratch runs used separate trees but shared Cargo's
+artifact directory. The earlier 484-vector run passed 176 executable
+dependent cases before rustdoc failed at engine/origin/src/lib.rs:25
+with `error[E0463]: can't find crate for exact_core_engine`. The
+other run was rebuilding the lowering crate at that point. The
+dependent's full test command includes the documentation test. Keep
+one Cargo target directory per concurrent run.
+
+I checked the stock tests before installing the supplementary probes.
+The two inline test sections with three tests each match the source
+suffixes byte for byte. The 20 files under contract/lower/tests and
+the 62 files under engine/origin also match the reference.

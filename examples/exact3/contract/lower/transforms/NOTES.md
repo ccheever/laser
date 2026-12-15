@@ -16,10 +16,10 @@ in words and the result expression. Keep the original attribute and
 expression tables alive until publication. See README.md for the recipe
 families and oracle/adapter for Rust publication examples.
 
-For assembly, bind the job's resolved derives and template substitutions
-at instructions 16 and 17 and when returning a component template.
+Supply the substituted expression and optional literal handle before
+op 17. Apply resolved derives when returning a component template.
 Supply route stack facts and vertical overflow on the last two tree
-words. Resolve grouped::row before cl_swipe_rows_swiped, and split and
+words for chrome. Resolve grouped::row before cl_swipe_rows_swiped, and split and
 resolve classes before cl_swipe_rows_order. Native props use the
 expression compiler and Plan builder. The K schema is already serialized.
 Use its bytes directly for the second member of a schema key.
@@ -27,3 +27,11 @@ Use its bytes directly for the second member of a schema key.
 The root check can continue to consume the K in isolation. The test
 adapter replaces the five assigned Rust modules together. It is local
 to this group's check. Avoid also injecting a second is_module_tag.
+
+## Accessibility template publication
+
+For a Use node, the syntax producer resolves arguments once. Put the
+resulting expression ordinal in tree word 10. For a literal string,
+put its pool ID in word 11, otherwise use CL_NONE. K uses that string
+to decide whether the join has a separator and whether to emit a
+static literal, then op 17 publishes the substituted expression.

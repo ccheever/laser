@@ -39,6 +39,7 @@ edits = [
     ('cl_expand_row_deletes','if kind!=0:', 'if false:', 'context'),
     ('cl_swipe_rows_erase','return typed and','return typed or','context'),
     ('cl_tx_render','b", "','b" "','render'),
+    ('cl_tx_close','if tree[p+11]!=CL_NONE:', 'if false:', 'template'),
 ]
 
 def generate(body,tests):

@@ -99,3 +99,21 @@ fn cl_tx_replay_grouped(data, rows, props: Slice[u8], mode, count: u32) -> bool:
   for i in 2..<size:
     if dst[i]==1: seen=seen+1
   return seen==count
+
+fn cl_tx_replay_template(data, rows, props: Slice[u8], mode: u32) -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32,128]=fixed_new()
+  var a: FixedArray[u32,32]=fixed_new()
+  var f: FixedArray[u32,64]=fixed_new()
+  var d: FixedArray[u32,160]=fixed_new()
+  let n=cl_tx_words(bytes: rows, edit dst: t.as_mut_slice())
+  let m=cl_tx_words(bytes: props, edit dst: a.as_mut_slice())
+  if cl_lower_a11y_merge_with_templates(data:, tree: t.as_slice().take(n), attrs: a.as_slice().take(m), edit frames: f.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+  let count=(d[0]-2)/6
+  for i in 0..<count:
+    let at=2+i*6
+    if d[at]==21: return mode==0 and d[at+2]==3
+    if d[at]==20:
+      if d[d[at+3]+5]==2: return mode==1
+      return mode==2
+  return false

@@ -51,10 +51,18 @@ fn run(
     let original = index(nodes);
     if let Some(map) = templates {
         for (i, n) in original.iter().enumerate() {
-            if let Some(Node::Use { name, .. }) = n {
+            if let Some(Node::Use { name, args, .. }) = n {
                 if let Some(Some(e)) = map.get(name) {
                     t.rows[i * 12 + 10] = u32::try_from(t.exprs.len()).unwrap();
-                    t.exprs.push(e.clone());
+                    let values = args
+                        .iter()
+                        .map(|a| (a.name.clone(), a.value.clone()))
+                        .collect();
+                    let value = contract_syntax::inline::subst_values(e, &values);
+                    if let Expr::Str(text, _) = &value {
+                        t.rows[i * 12 + 11] = crate::projection::add(&mut t.data, text.as_bytes());
+                    }
+                    t.exprs.push(value);
                 }
             }
         }
@@ -158,16 +166,7 @@ fn run(
                 },
                 _ => unreachable!(),
             },
-            17 => match original[i].unwrap() {
-                Node::Use { args, .. } => contract_syntax::inline::subst_values(
-                    &t.exprs[a as usize],
-                    &args
-                        .iter()
-                        .map(|a| (a.name.clone(), a.value.clone()))
-                        .collect(),
-                ),
-                _ => unreachable!(),
-            },
+            17 => t.exprs[a as usize].clone(),
             18..=20 => {
                 edits[i].push((op, a, b));
                 continue;

@@ -6,7 +6,7 @@ from join import root, body, joined
 env = os.environ
 oracle = root / 'oracle'
 tree = Path(env['RUST_TREE']).resolve()
-work = Path(env['CARGO_TARGET_DIR']).resolve() / 'transforms' / 'proof'
+work = Path(env['CARGO_TARGET_DIR']).resolve() / 'transforms' / 'final'
 work.mkdir(exist_ok=True, parents=True)
 env['TMPDIR'] = str(work)
 laser = env['LASER']
@@ -75,8 +75,8 @@ def replay(raw):
             test=f'cl_native_typed_names_case(decl: {lit(a[0])}, value: {lit(a[1])})=={a[2]}'
         elif tag=='schema':
             test=f'cl_tx_replay_schema(data: {lit(a[0])}, words: {lit(a[1])}, depth: {a[2]}, expected: {lit(a[3])})'
-        elif tag in ('event','prop','used','command','split','tags','grouped'):
-            labels,n={'grouped':('data rows props mode count',3),'split':('data rows tag props result',5),'tags':('data words expected',3),'command':('data json fields nodes attrs declared call expected',5),'prop':('data rows tag name index yes',4),'event':('data args params name action code expected',4),'used':('data rows tags expected',4)}[tag]
+        elif tag in ('event','prop','used','command','split','tags','grouped','template'):
+            labels,n={'template':('data rows props mode',3),'grouped':('data rows props mode count',3),'split':('data rows tag props result',5),'tags':('data words expected',3),'command':('data json fields nodes attrs declared call expected',5),'prop':('data rows tag name index yes',4),'event':('data args params name action code expected',4),'used':('data rows tags expected',4)}[tag]
             test='cl_tx_replay_'+tag+'('+', '.join(k+': '+(lit(x) if i<n or k=='expected' else x) for i,(k,x) in enumerate(zip(labels.split(),a)))+')'
         else:
             raise ValueError(line)

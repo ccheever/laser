@@ -22,8 +22,13 @@ The caller supplies disjoint storage and releases scratch on every return.
 A capacity refusal discards unpublished writes. Retry from the original
 projection with more space. A trap abandons the generation. No borrowed
 pointer escapes a call. Rust test adapters live under oracle/adapter.
-Run ./check.sh with the environment in ../../../PORTING.md
-and ./check.sh bench for module admission on the vector corpus.
+Run `./check.sh` with the environment in [PORTING.md](../../../PORTING.md).
+Use `./check.sh bench` for module admission on the vector corpus.
+The lane environment selects the pins and toolchain. Outside the lane
+set RUST_TREE to the Exact3 checkout and provide K_PIN and EXACT3_PIN
+when the KPORT pin files are absent. Give concurrent full checks
+separate CARGO_TARGET_DIR roots. Cargo can release the build lock
+while rustdoc is still loading dependencies.
 
 ## Joining and calling
 
@@ -98,10 +103,10 @@ fail a comparison on all three arms. A compiler failure earns no credit.
 
 ### Line accounting
 
-The six files in sources.txt contain 1,730 K lines. The adapter has
-1,759 Rust lines plus 119 Python lines for installation and comparison.
-The remaining harness has 1,250 lines, counting check.sh, 612 lines
-of Rust fixtures and benchmark code, 317 lines of K replay and private
+The six files in sources.txt contain 1,736 K lines. The adapter has
+1,758 Rust lines plus 119 Python lines for installation and comparison.
+The remaining harness has 1,289 lines, counting check.sh, 632 lines
+of Rust fixtures and benchmark code, 335 lines of K replay and private
 checks, and the Python, JavaScript and shell drivers. Counts exclude
 vectors, output logs and generated bindings. Scaffolding earns no
 coverage.

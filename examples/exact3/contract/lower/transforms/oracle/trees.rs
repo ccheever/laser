@@ -55,6 +55,26 @@ fn tree_cases(v:&mut String) {
         let msg=err.first().map_or(String::new(),|e|hex(e.message.as_bytes()));
         writeln!(v,"a11y\t{}\t{}\t{}\t{needs}\t{}\t{msg}",hex(&t.data),words(&t.rows),words(&t.attrs),words(&counts)).unwrap();
     }
+    for value in [s(""),s("static"),var("dynamic")] {
+        for children in [vec![],vec![a()],vec![b()]] {
+            let item=Node::Use{name:"Title".into(),args:vec![attr("value",value.clone())],children,span};
+            let mut view=vec![el("column",vec![merge()],vec![item])];
+            let mut t=tx_tree::Tree::from(&view,span);
+            let template=var("value");
+            let templates=[("Title".to_owned(),Some(template.clone()))].into();
+            let resolved=contract_syntax::inline::subst_values(&template,&[("value".to_owned(),value.clone())].into());
+            t.rows[3*12+10]=t.exprs.len() as u32;
+            if let Expr::Str(text,_)=&resolved{t.rows[3*12+11]=add(&mut t.data,text.as_bytes());}
+            let r=a11y_merge::lower_a11y_merge_with_templates(&mut view,Some(&templates));
+            writeln!(details,"{view:?} {r:?}").unwrap();
+            let Node::Element{attrs,..}=&view[0] else {unreachable!()};
+            let mode=match attrs.iter().find(|a|a.name=="aria-label").map(|a|&a.value) {
+                Some(Expr::Str(..))=>1,Some(_)=>2,None=>0,
+            };
+            assert_eq!(mode==0,r.is_err());
+            writeln!(v,"template\t{}\t{}\t{}\t{mode}",hex(&t.data),words(&t.rows),words(&t.attrs)).unwrap();
+        }
+    }
     for i in 0..12 {
         let routes=if i==0{String::new()}else{format!("routes nav\n  page \"/\" {}\n\n",if i==1{"Other"}else{"Page"})};
         let file=contract_syntax::parse(&format!("{routes}component Page:\n  chrome:\n    title = \"Hello\"\n    scroll-edge = primary\n    tab-bar = {}\n  view:\n    text(\"hi\")\n",if i==2{"visible"}else if i>=7{"false"}else{"true"})).unwrap();
