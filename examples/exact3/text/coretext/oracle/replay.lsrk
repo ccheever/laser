@@ -1222,3 +1222,12 @@ pub fn test_ct_source_short() -> bool:
 	var c: FixedArray[u32,1]=fixed_new()
 	var d: FixedArray[u32,1]=fixed_new()
 	return not ct_sources(cells: cells.as_slice(),edit starts: a.as_mut_slice(),clusters: b.as_slice(),visible: 1,edit ends: c.as_mut_slice(),edit spans: d.as_mut_slice())
+
+pub fn test_ct_interval_lengths() -> bool:
+	facets no_gc, fuel
+	var glyphs: FixedArray[u32,2]=fixed_new()
+	var ranges: FixedArray[u32,3]=fixed_new()
+	var short: FixedArray[u32,2]=fixed_new()
+	var full: FixedArray[u32,3]=fixed_new()
+	if ct_intervals(g: glyphs.as_slice(),ranges: ranges.as_slice().take(2),origin: 0,edit dst: full.as_mut_slice()): return false
+	return not ct_intervals(g: glyphs.as_slice(),ranges: ranges.as_slice(),origin: 0,edit dst: short.as_mut_slice())
