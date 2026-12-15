@@ -127,8 +127,9 @@ shared record import for integer-only fields cannot replace the join.
 K validates coordinates and scalar boundaries, finds the first nonempty
 error, strips the parser prefix, collects indented notes and translates
 authored coordinates. It escapes the label and a 160-scalar window of the
-source independently. The two escaping policies differ for combining
-characters. The transition table in escape_data.lsrk was generated once
+source independently. The two entry points follow the Rust scalar and string APIs.
+The pinned table contains no class 1 transitions. Consequently the
+standalone flag cannot change a result on this toolchain. The transition table in escape_data.lsrk was generated once
 using oracle/escape.rs with the pinned rustc. The full check compares
 its bytes, including the toolchain's Unicode classes. No Rust source is
 read in the K build. The native probe compares every Unicode scalar in
@@ -185,14 +186,39 @@ identifies the static archive by digest. Cleaning the local packages between
 overlays also fixes the separate stale render observer. The check rejects
 an empty capture, a mismatch against committed bytes or a leaked observer.
 
+## Changes after the independent audit
+
+The original harvest needed a device at vector 181. The revised portable
+test regenerates 2,546 of the 2,918 answers before a separate test asks
+for a device. The 372 remaining answers concern surface, upload, session
+and resource-limit behavior. A portable run retains these as saved answers
+and labels the live comparison unrun. Blend arithmetic is called directly
+twice and through the original expected-panic fixture. The five render
+refusal tests are selected by exact name.
+
+The scratch adapter now has a paired output test for every native
+binding in convert, surfaces and upload. Twenty-two controls run without
+a GPU and eleven use one. A change to a successful output must alter a
+named observation and leave the test process healthy. The initial feed
+control intentionally removed a write, then tried to flush the incomplete
+belt. The resulting bounds panic was insufficient evidence. The final
+control observes that request in a separate belt and discards it before
+flush. The negative controls operate in disposable processes.
+
+K now chooses the inter-stage variable limit, handles the fixture argument
+count and writes ten platform errors. The Rust harness evaluates the
+original formatting expressions with empty, ASCII and non-ASCII details
+where applicable. The driver still supplies typed platform errors and
+opaque file names. Both example paths use the original quad checker.
+
 ## Final measurements and exclusions
 
-At the pins in [evidence](evidence.json), 2,848 harvested answers, 21
+At the pins in [evidence](evidence.json), 2,918 harvested answers, 21
 distinct product checks from 1,153 observations and 172 dispatch spans
-give 3,041 replay expressions. Together with private and platform tests
-they passed 163/163 on the three arms and in freestanding Wasm. The ten
+give 3,111 replay expressions. Together with private and platform tests
+they passed 171/171 on the three arms and in freestanding Wasm. The ten
 direct device refusals passed separately on all four. Lean approved
-448/880 sites in the executor and 1,438/3,281 in the joint build for
+471/903 sites in the executor and 1,461/3,304 in the joint build for
 both native and Wasm. The respective residual counts are 432 and 1,843.
 The two fewer approvals after Update 4 are in the imported number
 module. It emits 132 checks, up from 130. The standalone executor
@@ -202,7 +228,7 @@ tails, division and call requirements. The standalone verification
 also visits functions outside the imported subset. The joint build
 now includes the refreshed radix helper. All residual checks stay
 enabled. With the Rust checkout path deliberately missing, the K build
-and all 163 three-arm replay tests also passed.
+and all 171 three-arm replay tests also passed.
 
 The seeded release run compares a million instances each of position,
 error span, diagnostic, duration, raw tick decoding, row unpadding, byte
@@ -211,14 +237,16 @@ spans and query counts. It produced 163,078 valid positions and 698,680
 nonempty diagnostics. It also compared 2,224,128 Unicode escapes. The
 generated command spans and query counts use independent Rust models.
 The full reference executor supplies the separate dispatch traces.
+The conversion probe compares 1,065,536 masks for each usage function
+and two million feature requests, including the exact refusal text.
 The other generators use the original functions or Rust operations on
 the same input. Cases print the differing bytes, tags or generation seed.
 
-The final eleven module sweeps refused 435 of 440 sampled faults.
-[Five equivalent changes](mutation-survivors.tsv) remain. Earlier
+Twelve seed 1 reports cover 480 sampled faults.
+[The survivor table](mutation-survivors.tsv) distinguishes the two seeds. Earlier
 survivors exposed an unchecked reverse dequeue, the worker count between
 the clamps and a terminal dispatch cursor that could be overwritten.
-Additional assertions reject all three. Each of eleven independent K
+Additional assertions reject all three. Each of twelve independent K
 controls failed a test assertion. Per-binding checks inject an early error
 and require both its marker and failure of the selected case. All 108
 were refused, across 88 executor and 20 device bindings. The upload
@@ -258,5 +286,6 @@ The Rust driver retains descriptor construction, table publication,
 some scheduling and error formatting, and frame and reply storage.
 The retained-source section in evidence.json measures unchanged lines
 within each host-facing region. The platform cases in repro exercise
-the decisions on either side of those effects. No independent review
-has been performed.
+the decisions on either side of those effects. An independent reviewer confirmed the three
+complete logic rows at rung 2 in the earlier revision. The new
+checks and expanded partial rows have not been independently reviewed.
