@@ -1,9 +1,9 @@
 # Game 3D lead results
 
-The lead owns values, sun, clusters, effects, geometry, visibility, models, animation, sockets, maps, sky and atlas. The 13 groups cover
+The lead owns values, sun, clusters, effects, geometry, visibility, models, animation, sockets, maps, sky, atlas and producer. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
 Values, sun, clusters, effects, geometry, visibility, models, animation, sockets, maps and sky have
-evidence on every row. Atlas was reserved at 11:32. Producer is still open.
+evidence on every row. Atlas was reserved at 11:32. Producer was reserved at 11:51. No open groups remain.
 Animation was reserved at 09:01, sockets at 09:59, maps at 10:31 and sky at 11:02.
 
 | Highest rung reached | Files | Rust lines | Scope |
@@ -1248,8 +1248,7 @@ The initial native harness failed E0308 at local_shadows.rs:279:52
 in both generic implementations. The generated binding takes the
 two-word G3LocalShadowWork by value. Removed the extra borrow.
 
-At 11:48 the final verification started and finished under 91ed8193
-for the map and bounce join passed 310 replay batches and rejected
+At 11:48 the map and bounce join under 91ed8193 passed 310 replay batches and rejected
 1,104 directed changes. Each target recorded 4,224 Lean approvals and
 3,105 residual checks. All 354 early returns were refused. The release
 suite passed 232 3D tests and five sky tests, with 31 ignored. The
@@ -1262,3 +1261,10 @@ At 11:49 the merge to b6a8643bd picked up 335a4d45. All 336 providers
 were unchanged. No outside group or request appeared. The current
 published aggregate still records 91ed8193. A complete rerun began
 at 11:49 under 335a4d45. The two receipts must stay distinct.
+
+At 11:51 the three-file writable import probe passed on 335a4d45
+with zero diagnostics. A new 91-record experiment edited all 502
+fields and wrote them to a second slice across a module boundary.
+All 91 passed on native optimized, native sanitizers, Pilot and
+Wasm. Both real encoders passed on all four as sibling imports.
+The source and test assignments remain unchanged.

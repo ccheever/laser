@@ -3,10 +3,11 @@
 ## Shared interface
 
 The 91 shared records and 502 fields remain frozen. All 91 import
-unchanged. The read-only material and finish graph runs with native
-optimized, sanitizers, Pilot and Wasm. See oracle/modules.py for staging
-the files as siblings. Record calls with writable slices and float
-record fields still require a join. See BLOCKERS.md for diagnostics.
+unchanged on 335a4d45. The caller can pass an edited record and
+a mutable slice together. The native, sanitizer, Pilot and Wasm
+checks cover all 91 mutable loans and both material and override
+encoders. See oracle/modules.py for the staged sibling layout.
+Private provider types and functions stay with their callers.
 
 The root check reads GROUPS.tsv in dependency order. Put production K
 source paths relative to your directory in sources.order, one per line.

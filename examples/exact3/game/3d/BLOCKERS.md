@@ -43,7 +43,7 @@ unfiltered run had 354 passes, one failure and 44 ignores. It recorded
 
 ## Friction
 
-### A record and writable output cannot cross the same module edge
+### Writable record calls through update 5, resolved in update 6
 
 The Rust signature `fn encode(m: &Material) -> [u8; PAYLOAD]` becomes
 `g3_encode(m: G3Material, edit dst: Slice[u8]) -> bool`. The same happens
@@ -94,6 +94,12 @@ the material constructor to a finish and then to validation. The writable
 callers and their definitions share one generated translation unit for
 the library and differential. I want the same imported emit call above,
 including the written bytes, on native and Wasm. No Rust fallback is used.
+
+On 335a4d45 this exact three-file check reported zero diagnostics.
+The 91 public rows all passed a further edit test, including all 502
+field readbacks and writes to an independent output slice under a
+length precondition. Both actual encoders now cross module boundaries
+in the graph. The original diagnostic above is retained for comparison.
 
 ### Float records and lossless word transport
 

@@ -42,14 +42,14 @@ translucency, pattern scale, pattern strength and emission. CutOut uses
 alpha tag 1 and cutoff. Other modes ignore cutoff. Rigid and animated
 modes are 0 and 1. Development seeds have no release effect.
 
-The current compiler accepts shared fixed-integer records in read-only,
-contract-free calls on both native and Wasm. See oracle/modules.py for a
-working graph. Import each type explicitly in the consumer. Calls that
-take both a record and an edited slice still give LSR0203. Keep those
-with their callers or join for the ABI build. Update 4 also accepts
-flat public float records in native modules. The math provider declares
-its float records privately. Stage those definitions with their callers
-and leave the frozen integer transport unchanged. Join only the required
+With 335a4d45, import the shared records directly from types.lsrk in
+each consumer. A sibling can edit a record and an output slice in the
+same call. The gate exercises all 502 fields in all 91 records with
+both a returned copy and a mutable loan. Stage the material and override
+encoders as siblings for direct K callers, as in oracle/modules.py.
+Keep private helper functions and private provider rows such as GMV3
+with their implementations. Keep the integer transport layout frozen.
+Join only the required
 vendor units in provider order, types.lsrk
 once, groups in table order, then test suffix. Strip resolved imports only
 in scratch. Reuse existing dependency schemas unchanged. Use indices
@@ -69,8 +69,8 @@ incremented its own copy of every field and returned the record. The
 caller checked all 502 original and returned fields on all four builds. The graph in oracle/modules.py shows a
 cross-module call with the imported records. The same graph constructs
 a G3Shadows in values/lib.lsrk, sets the high filter limit and sends
-both quality levels to sun/shadow_quality.lsrk using record imports. The aggregate ABI joins
-writable calls as described above. See LEAD-NOTES.md for coordination.
+both quality levels to sun/shadow_quality.lsrk using record imports. The graph imports both encoders and checks exact and short output spans.
+The aggregate library and its private test suffix share a generated unit. See LEAD-NOTES.md for coordination.
 
 ## Ownership and release
 

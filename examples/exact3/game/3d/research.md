@@ -12,11 +12,12 @@ The Rust crate remains the shipping reference.
 The 91 fixed-integer records declare 502 fields. Their imported constructor
 and readback tests catch provider drift. The one schema is frozen by digest.
 Raw binary32 words retain negative zero and NaN payloads across typed calls.
-They also let a record travel between native modules. The read-only graph
-passes a constructed material to another file for a finish and on to a
-third for validation. It runs in all three native test arms and Wasm.
-The record-plus-output limitation in BLOCKERS.md still requires the joined
-unit for publication of byte buffers, generated ABI and private tests.
+They also let a record travel between native modules. The module graph constructs a material, applies a finish and validates
+it in another file. On 335a4d45 both material and override encoders
+also fill caller-owned buffers across that boundary. The graph checks
+a short buffer and an exact fit for each encoder. All 91 records can
+be edited by a sibling with a separate destination slice. Private
+provider declarations and the tests that reach them still share a unit.
 
 ## Value ownership and dependencies
 
