@@ -307,10 +307,16 @@ pub(crate) mod mode {
             .unwrap(),
         )
     }
+    // The upper word is the kernel helper's overflow flag, never a length.
+    fn tuple_count(data: &[u8]) -> usize {
+        u32::try_from(k::kh_tuples(data).unwrap()).expect("validated tuple count") as usize
+    }
     pub(crate) fn control_tuples(p: &Plan, id: NodesId) -> Tuples {
         let data = axes(p);
-        let mut v = vec![0; k::kh_tuples(&data).unwrap() as usize];
-        let n = k::web_modes_control(&data, folded(p, id).unwrap_or(u32::MAX), &mut v).unwrap();
+        let fixed = folded(p, id);
+        let count = fixed.map_or_else(|| tuple_count(&data), |_| 1);
+        let mut v = vec![0; count];
+        let n = k::web_modes_control(&data, fixed.unwrap_or(u32::MAX), &mut v).unwrap();
         v[..n as usize].iter().copied().collect()
     }
     pub(crate) fn attached(p: &Plan, id: NodesId) -> bool {
@@ -382,7 +388,7 @@ pub(crate) mod mode {
         let mut values = Vec::new();
         let mut pool = Vec::new();
         let plan = axes(p);
-        let n = k::kh_tuples(&plan).unwrap() as usize;
+        let n = tuple_count(&plan);
         let mut digits = vec![0; 2 * p.axes.len()];
         let mut supplied = 0;
         let mut error = None;
