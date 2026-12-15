@@ -44,6 +44,6 @@ leaving-model	rows[at+1]!=model	rows[at+1]==model
 leaving-part	rows[at+2]!=part	rows[at+2]==part
 vertex-byte-maximum	size[1]=vertices	size[1]=vertices&0xfffffff
 vertex-window	count>geometry.len/16	count>=geometry.len/16
-skip-first-extreme	for j in start..<end:	for j in start+1..<end:
+skip-first-extreme	for vertex in start..<end:	for vertex in start+1..<end:
 first-colour	vertices[indices[start]].colour	vertices[indices[end-1]].colour
 tint-divisor	/130050	/130051

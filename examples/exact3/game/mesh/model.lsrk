@@ -89,8 +89,8 @@ fn gmsh_bounds(vertices: Slice[GmshVertex], indices: Slice[u32], start, end: u32
 	for axis in 0..<3:
 		var low=f32_from_bits(0x7f7fffff)
 		var high=f32_from_bits(0xff7fffff)
-		for j in start..<end:
-			let v=vertices[indices[j]]
+		for vertex in start..<end:
+			let v=vertices[indices[vertex]]
 			var bits=v.x
 			if axis==1: bits=v.y
 			if axis==2: bits=v.z
