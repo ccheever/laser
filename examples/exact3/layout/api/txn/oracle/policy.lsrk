@@ -180,3 +180,10 @@ pub fn test_la_txn_no_run_serial() -> bool:
 	var q=la_layout_job_txn_revalidate_roots(key: LaNodeKey(index: 0, generation: 1), root: false, questions: 1, inside: false)
 	if not la_txn_answer(edit q:, edit answers: answers.as_mut_slice(), edit counts: c, kind: 0, old: 7, fresh: 8, hold: 0, serial: 0, equal: false, has_children: true, refusal: 0): return false
 	return not q.isolated and q.action==6 and q.after==4 and q.answered==1
+
+pub fn test_la_txn_calc_bits() -> bool:
+	facets fuel
+	if la_txn_calc_px(px: 0x8000000000000000, fraction: 0x7fefffffffffffff)!=0x8000000000000000: return false
+	if la_txn_calc_px(px: 1, fraction: 0x7ff0000000000001)!=1: return false
+	let high=la_txn_calc_px(px: 0, fraction: 0xfff0000000000000)&0x7fffffffffffffff
+	return high>0x7ff0000000000000

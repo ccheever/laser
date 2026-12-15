@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 case "${1:-check}" in
     check|bench) : "${RUST_TREE:?set RUST_TREE to the pinned Rust checkout}" ;;
 esac
-unset TXN_TRACE TXN_SKIP
+unset TXN_TRACE TXN_SKIP TXN_CHANGE
 export TMPDIR="$CARGO_TARGET_DIR/txn" CARGO_NET_OFFLINE=true
 mkdir -p "$TMPDIR"
 if [[ $(uname -s) == Darwin ]]; then export CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld; fi

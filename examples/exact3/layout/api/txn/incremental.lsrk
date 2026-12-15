@@ -193,10 +193,24 @@ fn la_layout_job_intern_calc(edit table: LaCalcTable, edit rows: Slice[u32], exp
 	let id=la_txn_find_calc(rows:, expr:, count: table.count)
 	if id>=rows.len/7: return LaCalcResult(error: LA_CALC_FULL, id: 0)
 	if id==table.count:
-		for j in 0..<7:
-			rows[id*7+j]=expr[j]
-		table.count=id+1
+		let expression=la_lengths_read_expr(data: expr, at: 0)
+		let _=la_calc_table_insert(edit table:, edit rows:, expression:)
 	return LaCalcResult(error: 0, id:)
+
+// The adapter has already searched all chunks. Append a single typed
+// row using exactly the same insertion path as the standalone journal.
+@export_abi
+pub fn la_txn_calc_px(px,fraction: u64) -> u64:
+	facets fuel
+	var rows: FixedArray[u32, 7]=fixed_new()
+	var expr: FixedArray[u32, 7]=fixed_new()
+	expr[0]=as_u32(px)
+	expr[1]=as_u32(px>>32)
+	expr[2]=as_u32(fraction)
+	expr[3]=as_u32(fraction>>32)
+	var table=LaCalcTable(count: 0, compare: false)
+	let _=la_layout_job_intern_calc(edit table:, edit rows: rows.as_mut_slice(), expr: expr.as_slice())
+	return la_graph_pair(hi: rows[1], lo: rows[0])
 
 fn la_layout_job_intern_calc_value(edit table: LaCalcTable, edit rows: Slice[u32], program: Slice[u32]) -> LaCalcResult:
 	facets fuel
