@@ -26,7 +26,7 @@ fn ss_tex_lex(s: Slice[u8],edit tok: Slice[u32],edit spans: Slice[u64],edit pool
 		let x=as_u32(pair)
 		if x==0xffffffff: return 30
 		i=as_u32(pair>>32)
-		if ss_space(x): continue
+		if base_whitespace(x): continue
 		var kind: u32=3
 		var glyph: u32=255
 		if x==92:

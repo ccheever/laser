@@ -7,23 +7,24 @@ demo_payload.lsrk	18	1	k==3	false	refused	93	if k==3:
 demo_screen.lsrk	37	1	c.err!=0	false	refused	13	if c.err!=0: return 0
 demo_widgets.lsrk	16	1	doc[i]!=10	false	refused	84	if doc[i]!=10: continue
 diagnostics.lsrk	115	1	and	or	refused	4	if id==alias or (alias==255 and ss_edit(a: key,b: cand,fold: false)):
-diagram.lsrk	193	1	<	<=	refused	1	for i in 0..<n:
+diagram.lsrk	193	1	<	<=	refused	0	for i in 0..<n:
 example.lsrk	10	1	x==37 and s.len-i>=3	false	refused	4	if x==37 and s.len-i>=3:
 expr_parser.lsrk	72	1	==	!=	refused	10	if x==124: p.tag=21
 hints.lsrk	66	1	<	<=	SURVIVED	79	if code<3 or code==8 or spans.len<2 or t.len<3: return 0
 hub.lsrk	6	1	or	and	refused	5	if dir.len<2 or dir[0]>keys.len or dir[1]>dir.len-2: return 0
-jsonl.lsrk	107	1	<	<=	refused	13	if counts.len<7 or links.len<s.len: return 8
+jsonl.lsrk	107	1	<	<=	refused	14	if counts.len<7 or links.len<s.len: return 8
 lib.lsrk	27	1	sizes[k]==0	true	refused	71	if sizes[k]==0: continue
 lower.lsrk	97	1	>	>=	refused	8	if row[1]>4096 or row[2]>1 or (not branch and row[1]!=0): return 6
 manifest.lsrk	158	1	and	or	refused	7	if not ss_alpha(x) and not (k>0 and ss_digit(x)) and x!=95 and x!=36: ident=false
-math.lsrk	431	1	false	true	refused	15	let at=ss_shape(edit r: r.as_mut_slice(),edit scene:,rect: false,dash: false,width: thick)
+math.lsrk	431	1	false	true	refused	11	let at=ss_shape(edit r: r.as_mut_slice(),edit scene:,rect: false,dash: false,width: thick)
 messages.lsrk	101	1	==	!=	refused	5	if status==42: return ss_msg_put(edit b:,at:,s: b"document ended without sealing {\"op\":\"done\"}")
 node.lsrk	69	1	j==4 and t[i+1]==2	true	refused	0	if j==4 and t[i+1]==2:
 patch.lsrk	82	1	j==0	false	refused	79	if j==0:
 preview.lsrk	23	1	a[attr]!=0 or a[attr+1]>2	true	refused	92	if a[attr]!=0 or a[attr+1]>2: continue
 push.lsrk	25	1	or	and	refused	9	if present!=3 or epoch!=client_epoch or id!=client_id or last>latest: return 65
+request.lsrk	68	1	c==line.len	false	refused	11	if c==line.len: return 0
 scope.lsrk	50	1	pending==0 or kids[k+1]>as_u64(n) or kids[k+2]>1	true	refused	7	if pending==0 or kids[k+1]>as_u64(n) or kids[k+2]>1: return 1
-sdk.lsrk	21	1	host[i]==49	false	refused	4	if host[i]==49:
+sdk.lsrk	35	1	!=	==	refused	4	if (as_u32(host[j])|32)!=as_u32(name[j]): return false
 stream.lsrk	170	1	or	and	refused	73	if state.len<1825 or sizes.len<2: return 8
 template.lsrk	130	1	cnt>64	true	refused	10	if cnt>64: return (as_u64(cnt)<<32)|3
 transport.lsrk	98	1	data.len==0	true	refused	3	if data.len==0: return 0
