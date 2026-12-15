@@ -58,6 +58,21 @@ def harvest():
                    for i,line in enumerate(lines))
 
 
+def private_vectors():
+    # Keep every line of the inactive implementation, including its body.
+    src = (rust/"fs/src/app_fs.rs").read_text()
+    start = src.index("mod implementation {")
+    end = src.index("\n}",start)+2
+    modules = s/"modules.rs"
+    modules.write_text(f'#[path="{rust}/fs/src/lib.rs"] mod reference;\nuse reference::*;\n'+src[start:end])
+    os.environ["EFS_MODULES"] = str(modules)
+    compile_rs("oracle/private.rs","private_stock",deps=("exact_grants","tempfile","libc","sha2","getrandom","serde_json"))
+    cases = run(s/"private_stock")
+    Path("oracle/private.txt").write_text(cases)
+    phase["private_module_vectors"] = cases.count("pub fn test_efs_")
+    return cases
+
+
 def integrate():
     # Keep Rust value layouts and names, excluding all reference functions.
     specs = {"lib":"FsError", "fs":"ResultLimits FsOp FsResult Stat FsContext",
@@ -109,6 +124,11 @@ def integrate():
     (s/"extra.k").write_text(replay)
     assert replay == stock, "extra IO transcript mismatch"
     phase["extra_observations"] = len(stock.splitlines())
+    compile_rs("oracle/private.rs","k_create","--cfg","adapter","--extern","exact_fs="+str(bridge),
+               "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
+    creates=run(s/"k_create")
+    assert creates==Path("oracle/private.txt").read_text()[Path("oracle/private.txt").read_text().index("pub fn test_efs_create_0"):]
+    phase["private_creates"]=creates.count("pub fn test_efs_")
 
 
 def focused(program, roots):
@@ -171,6 +191,7 @@ def check():
     Path("oracle/vectors.txt").write_text(prefix.split("pub fn test_efs_op_0")[0])
     Path("oracle/operations.txt").write_text("pub fn test_efs_op_0"+prefix.split("pub fn test_efs_op_0")[1])
     Path("oracle/seeded.txt").write_text("pub fn test_efs_seed_0"+rest)
+    vectors += private_vectors()
     phase["vectors"] = vectors.count("pub fn test_efs_")
     replay = s/"replay.lsrk"
     replay.write_text(body+"\n"+vectors.expandtabs(2))

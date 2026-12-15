@@ -49,3 +49,6 @@ unlockmsg	missing lock	b"unlock: no lock "	b"unlock: missing lock "
 displaydoc	document display	b"document Io"	b"document IO"
 doc_action	document operation cutoff	if op>7 and op!=9: return 109	if op>11 and op!=9: return 109
 located	located suffix	if base[base.len-1]==47	if base[base.len-1]!=47
+fallback	fallback IO	if document: return 5	if document: return 7
+create	no replace	if exclusive: next=10	if exclusive: next=9
+create	regular source	if kind!=1: return 109	if kind==0: return 109

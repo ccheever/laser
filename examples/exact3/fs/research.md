@@ -143,3 +143,18 @@ and the unchanged Rust tests. The first handle build reported
 "K line 1408: invalid assignment target" for rest /= 10. Assigning the
 quotient explicitly works. The handle parser and decimal conversion are
 local until a numbered base snapshot includes number.lsrk.
+
+## Private entry points
+
+[observed] The grant parser at grants/src/lib.rs accepts app, doc,
+home and bundle virtual roots. A desktop or music grant cannot be
+constructed through the same parser. The reference executable imports
+the pinned lib.rs as a module to call create_below directly, leaving
+all functions unchanged. Nine paired cases cover mkdir, exclusive writes,
+copy, non-regular input and atomic no-replace. Both binaries check for
+temp leakage. The adapter executable has no module from the reference.
+The 18 other private comparisons execute the exact text of the inactive
+app_fs.rs implementation module in scratch. They check the common
+fallback error and that callbacks do not run. This says nothing about
+the Rust cfg selection or NT. The first 436-check pass rejected 54
+changes. It compared lengths and existence for the private create paths.
