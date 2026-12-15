@@ -25,13 +25,14 @@ def snapshot(name,data):
     assert data==path.read_text(),name
 
 def assemble():
-    files=sorted(Path().glob('*.lsrk'))
+    files=[Path(line) for line in Path("order").read_text().splitlines()]
     shutil.copy('../types.lsrk',work)
     for f in Path("vendor/base").glob("*.lsrk"): shutil.copy(f,work)
     imports=[]
     body=[]
     for path in files:
         for line in path.read_text().splitlines():
+            if line.startswith('from "text.lsrk"'): continue
             (imports if line.startswith('from "') else body).append(line)
     return '\n'.join(list(dict.fromkeys(imports))+body)+'\n'
 
@@ -87,13 +88,14 @@ def runtime():
 
 def tests():
     from replay import vectors
+    import grouped
     lines=Path('oracle/cold.tsv').read_text().splitlines()
     stage['cold_vectors']=len(lines)
     code='pub fn test_web_cold() -> bool:\n'
     for line in lines:
         p,h,n,expected=line.split()
         code+=f'\tif web_window_cold_count(pitch: f64_from_bits({p}), port: f64_from_bits({h}), count: {n})!={expected}: return false\n'
-    return code+'\treturn true\n'+vectors(stage)
+    return code+'\treturn true\n'+vectors(stage)+grouped.replay(stage)
 
 def replay(body):
     path=work/'replay.lsrk'

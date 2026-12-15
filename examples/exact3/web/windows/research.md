@@ -34,3 +34,22 @@ native comparisons matched, including nine cases replayed on all engines.
 A 25-bit selection and ten option bits avoid crossing the ABI with
 records. WebWindow and WebWindowSelection import directly for K callers.
 The shared definitions omit the mixed flags (see NOTES.md).
+
+[observed] The original grouped-list publisher produced 76 case records.
+Ten extracted CSS spans replay byte for byte. The constants 1.415rem
+and 0.5225rem are the neutral symbol width and gap at the 16px body,
+and 12.157% and 16.078% are the neutral ink alpha percentages. The
+selector admits two intervening hidden rows. The adjacency reducer
+uses an explicit K arena of frames as in the Directory example to
+avoid recursive K calls under Lean. The adapter still gathers plan
+facts, traverses child relationships and resolves expressions.
+
+[observed] Height curves use unchanged Exact3 motion spring, foundation
+and numeric sources with base snapshot 006 libm. The motion module
+requires the private math and numeric functions, so order includes
+these sources. The fixed-point writer uses num_float mode 3. The
+generated bindings and Rust test overlay are outside production K.
+The independent keyed-stack fixture failure is recorded in
+oracle/failures/keyed-stack.txt. Its PRESS anchor lacks the colons
+present in covered-request.contract, and fails while constructing the
+cases before publication.
