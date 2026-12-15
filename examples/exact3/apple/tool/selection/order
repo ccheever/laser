@@ -94,3 +94,5 @@ stamp.lsrk
 ../vendor/engine/core_plan/native/vendor/native1.lsrk
 ../vendor/engine/core_plan/native/vendor/num/records.lsrk
 presentation.lsrk
+../vendor/engine/origin/links.lsrk
+origin.lsrk

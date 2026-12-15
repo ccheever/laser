@@ -124,6 +124,8 @@ def harvest(work, root):
         end = canvas.index("\n}", start) + 2
         excerpts.append(canvas[start:end])
     (examples / "at_property.in").write_text("\n".join(excerpts) + "\n")
+    import origin_inputs
+    origin_inputs.generate(app,examples)
     scene_inputs(app, examples)
     draw_inputs(app, examples)
     worker_inputs(app, examples)

@@ -10,6 +10,8 @@ def selected(source, names):
 
 def declarations(path, source):
     name = path.as_posix()
+    if name.endswith("vendor/engine/origin/links.lsrk"):
+        return selected(source,"EO_FLAT EO_NOTEBOOK eo_select eo_with")
     if name.endswith("vendor/kernel/style/vendor/num/writer.lsrk"):
         return selected(source, "num_byte num_bytes num_char")
     if name.endswith("vendor/kernel/style/vendor/num/text.lsrk"):

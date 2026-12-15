@@ -336,3 +336,10 @@ with this change. The joined mode runs these group checks in scratch
 on each merge, alongside the controls and selection native and Wasm
 replays and the joined Rust adapter tests. Full mutation and generated
 comparisons continue in the default check.
+
+The origin slice imports the link constants and selectors unchanged
+from engine/origin/links.lsrk. The collection projection borrows seven
+facts from an admitted plan. K chooses an archive, checks compatibility,
+selects the constructor and feature set, formats refusals and appends
+the clock opener to the two registry strings. The adapter still relies
+on Rust to decode envelopes, supply plan facts and compute clock entries.

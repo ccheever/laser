@@ -17,6 +17,8 @@ def verify():
     from fixtures import scene_inputs, draw_inputs, worker_inputs, worker_calls, conflict_inputs
     with tempfile.TemporaryDirectory(dir=overlay.work) as tmp:
         scratch = Path(tmp)
+        import origin_inputs
+        origin_inputs.generate(overlay.tool,scratch,probe=True)
         scene_inputs(overlay.tool, scratch)
         draw_inputs(overlay.tool, scratch, probe=True)
         worker_inputs(overlay.tool, scratch, probe=True)
@@ -61,7 +63,7 @@ def verify():
         end = roster.index(".map(|rows| rows.into_iter()",start)
         roster = roster[:start] + "    let error = drawer_error(bytes);\n    let rows = drawer_roster(bytes)" + roster[end:]
         (scratch / "at_roster.in").write_text((parent / "adapter/roster.rs").read_text() + roster)
-        names = ["selection_canvas_entry", "selection_drawer_roster", "selection_drawer_error", "selection_canvas_selection", "selection_canvas_fetch", "selection_canvas"]
+        names = ["selection_origin_kind","selection_origin_recipe","selection_origin_check","selection_origin_suffix","selection_canvas_entry", "selection_drawer_roster", "selection_drawer_error", "selection_canvas_selection", "selection_canvas_fetch", "selection_canvas"]
         for unit in ["fields", "queries", "canvas"]:
             src = (parent / f"adapter/{unit}.rs").read_text()
             if unit == "queries":

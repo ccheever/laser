@@ -439,3 +439,24 @@ text. It takes one byte per route in order, the upstream foreground blur
 answer and the K press-haptic answer. The second tab root selects the
 catalogue independently of property hints. The query shares cl_layers
 with box transforms for the background-image decision.
+
+## Origin collections
+
+The caller keeps the admitted collection, name and clock entries alive
+until the last call returns. Pack the following facts into bits 0 through
+6 in order. They are mapped fields, composite key, served order, projected
+order, paging, notebook write stamps and presence of a served declaration.
+at_selection_origin_kind returns 0 for flat, 1 for projected and 2 for
+notebook. at_selection_origin_recipe returns the constructor ID in the low
+byte, feature set in the next byte and entry mask above them. The feature
+IDs 1, 2 and 3 select no additional features, projected-order and
+notebook-write-stamps. Constructor IDs follow the kind order.
+
+Pass the declared name bytes and candidate kind to at_selection_origin_check.
+Zero accepts. A positive length publishes the complete refusal. On -1
+discard the output and retry with a larger buffer. An unknown kind returns
+-2 here and PLAN_NONE from the recipe. at_selection_origin_suffix takes
+the wall and elapsed clock flags. A negative result requests that many
+bytes in absolute value. Success returns the total size of a little-endian
+u32 header length, the C declaration and the Swift binding. Append each
+piece to the corresponding string from the registry.

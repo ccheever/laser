@@ -3,6 +3,7 @@ import csv
 import os
 from pathlib import Path
 import link_tests
+import origin_tests
 import registry_tests
 import parent_tests
 import viewport_tests
@@ -129,7 +130,10 @@ def checker():
         if "registry_case" in r or "grid_fragment" in r:
             lines.extend(registry_tests.comparison(r))
             continue
-        if "link_case" in r or "opener" in r:
+        if "origin_fixture" in r or "opener" in r:
+            lines.extend(origin_tests.comparison(r))
+            continue
+        if "link_case" in r:
             lines.extend(link_tests.comparison(r))
             continue
         lines.append("{")

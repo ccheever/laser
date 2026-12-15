@@ -795,3 +795,12 @@ two scans preserves the order within both streams. Short loans discard
 the entire result before a retry. The two outstanding changes remove
 an early exit at a failed instruction or an early continue on a valid
 name in a diagnostic pass.
+
+The 119-source archive passed 3,758 selection cases on the three native
+arms and Wasm, 93 bypass checks and both library filters. The seven
+original contract fixtures give 21 plan and archive comparisons. Eight
+clock combinations compare the header and Swift bytes as well as the
+entry name. Each fresh comparison compiles the contracts once and
+retains the envelope bytes across the bypass runs. The application
+reader rejects two envelopes. Using the development reader to exercise
+all seven underlying plans preserves those distinct results.
