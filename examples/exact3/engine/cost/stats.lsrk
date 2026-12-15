@@ -1,0 +1,33 @@
+// The caller transfers a disposable vector. Keep the selection in place
+// so an adversarial order cannot consume the stack.
+fn ec_sift(edit xs: Slice[u64], start, end: u32) -> bool:
+	facets fuel
+	var p=start
+	while p<end/2:
+		var child=p*2+1
+		if child+1<end and xs[child+1]>xs[child]: child+=1
+		if xs[p]>=xs[child]: break
+		let v=xs[p]
+		xs[p]=xs[child]
+		xs[child]=v
+		p=child
+	return true
+
+@export_abi
+pub fn ec_median(edit xs: Slice[u64]) -> u64:
+	facets fuel
+	requires xs.len>0
+	certify no_alloc
+	let mid=xs.len/2
+	var p=mid
+	while p>0:
+		p-=1
+		let _=ec_sift(edit xs:, start: p, end: xs.len)
+	var end=xs.len-1
+	while end>mid:
+		let v=xs[0]
+		xs[0]=xs[end]
+		xs[end]=v
+		let _=ec_sift(edit xs:, start: 0, end:)
+		end-=1
+	return xs[0]

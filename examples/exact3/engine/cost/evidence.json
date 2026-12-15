@@ -1,0 +1,24 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser build cost.lsrk --lean --release --emit-abi abi"
+      ],
+      "approved": 13,
+      "residual": 12,
+      "wasm_replays": 12
+    },
+    "2": {
+      "commands": [
+        "rustc --edition=2021 ec_vectors.rs linked to the cargo test debug rlib",
+        "laser test replay.lsrk",
+        "laser test mutant.lsrk"
+      ],
+      "three_arm_tests": 12,
+      "mutants_rejected": 1
+    }
+  }
+}
