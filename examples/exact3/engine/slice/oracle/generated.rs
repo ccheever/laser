@@ -93,5 +93,20 @@ fn main() {
         );
         count += 1
     }
+    // Only an arithmetic NaN may vary in sign or payload.
+    for literal in ["nan", "-nan", "+nan", "-0.0", "+0.0", "inf", "-inf"] {
+        let s = format!("[[step]]\nroot_width={literal}\n");
+        let expected = oracle::reference(s.as_bytes()).unwrap();
+        let n = k::slice_document(s.as_bytes(), &mut events, &mut text, &mut dst).unwrap();
+        assert_eq!(n, 7);
+        assert_eq!(&expected[..3], &dst[..3]);
+        let val = |bytes: &[u8]| f32::from_le_bytes(bytes[3..7].try_into().unwrap());
+        let (a, b) = (val(&expected), val(&dst));
+        assert!(
+            (a.is_nan() && b.is_nan()) || a.to_bits() == b.to_bits(),
+            "{s}"
+        );
+        count += 1;
+    }
     println!("slice_document {count}");
 }

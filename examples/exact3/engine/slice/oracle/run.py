@@ -210,6 +210,8 @@ def main():
     assert count == cases
     report[phase]["passed"] = count
     print("Wasm", count, "mutations", len(group["rejected"]))
+    phase="generated_inputs"
+    generated()
     phase="integration"
     from adapter.integrate import integrate
     report[phase]={}

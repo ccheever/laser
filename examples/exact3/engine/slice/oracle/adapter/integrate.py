@@ -112,7 +112,7 @@ def overlay(src):
 
 def fault(src, entry, answer):
     """Enable an early return only in the copied adapter under test."""
-    start = src.index("{", src.index("fn "+entry+"(")) + 1
+    start = src.index("{", src.index("fn "+entry+("<" if entry.startswith("run_") else "("))) + 1
     hook = 'if std::env::var("LANE_SKIP_K").as_deref()==Ok("'+entry+'"){return '+answer+';}'
     return src[:start]+hook+src[start:]
 
@@ -139,6 +139,8 @@ def integrate(cargo,workspace,tree,crate,dest,report):
     try:
         code=overlay((orig/"src/lib.rs").read_text())
         code=fault(fault(code,"wrong","None"),"failures","Vec::new()")
+        for entry in ["run_delivered","run_presented"]:
+            code=fault(code,entry,'Err("skipped".into())')
         (target/"src/lib.rs").write_text(code)
         (target/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=native='+str(dest)+'");println!("cargo:rustc-link-lib=static=slice");println!("cargo:rerun-if-changed='+str(dest/'libslice.a')+'");}')
         for pkg in ["exact-engine-slice","exact-engine-worker"]:
@@ -154,6 +156,8 @@ def integrate(cargo,workspace,tree,crate,dest,report):
             (dest/"overlay-vectors.txt").write_text(replay.stdout)
             raise RuntimeError("adapter trace diverged from the unmodified oracle")
         report["overlay_vectors"]=expected.count("pub fn test_")
+        for name in ["run_delivered","run_presented"]:
+            negative(cargo,report,name,"test","-p","exact-engine-worker","--lib","--","slice::")
         for name in ["wrong","failures"]:
             negative(cargo,report,name,"run","-q","-p","exact-engine-slice","--example","lane_slice",expected=expected)
     finally:
