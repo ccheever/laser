@@ -191,3 +191,34 @@ pub fn test_efs_private_digest_boundary() -> bool:
 	if efs_stream(edit state: state.as_mut_slice(),event: 1,err: 0,bytes: b"abc",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
 	if efs_stream(edit state: state.as_mut_slice(),event: 1,err: 0,bytes: b"",edit small: small.as_mut_slice(),edit wide: wide.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
 	return gr_eq(a: dst.as_slice().take(state[2]),b: b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+
+pub fn test_efs_private_root_effects() -> bool:
+	facets no_gc, fuel
+	if efs_root_check(s: b"home://a/",ns: 3,context: 2)!=0: return false
+	if efs_protect(refused: 0,role: 8,links: 2,spelt: b"",real: b"",prefix: b"",actual: b"")!=0: return false
+	if efs_resolver_status(known: true,absolute: false,already_open: false)!=8: return false
+	if efs_resolver_status(known: true,absolute: true,already_open: true)!=0: return false
+	if efs_resolver_status(known: true,absolute: true,already_open: false)!=1: return false
+	var code: FixedArray[u32,1]=fixed_new()
+	if not efs_copy_error(has_errno: true,raw: 3,edit code: code.as_mut_slice()) or code[0]!=3: return false
+	if efs_root_target(s: b"/x",home: false)!=1: return false
+	if efs_root_target(s: b"home:/x",home: true)!=6: return false
+	if efs_root_target(s: b"bundle:/x",home: true)!=0: return false
+	if efs_guard_route(has: true,already_open: false,refusal: 1)!=1: return false
+	if efs_guard_route(has: true,already_open: true,refusal: 4)!=4: return false
+	return efs_known_effect(10)==1 and efs_known_effect(9)==2 and efs_known_effect(1)==3
+
+pub fn test_efs_private_root_storage() -> bool:
+	facets no_gc, fuel
+	var header: FixedArray[u32,2]=fixed_new()
+	var rows: FixedArray[u32,10]=fixed_new()
+	var text: FixedArray[u8,6]=fixed_new()
+	if efs_guard_insert(edit rows: header.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/a")!=0: return false
+	header[0]=1
+	if efs_guard_insert(edit rows: header.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/a")!=gr_NONE: return false
+	if efs_guard_lookup(rows: header.as_slice(),text: text.as_slice(),role: b"m")!=4: return false
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"\xff",path: b"/a")!=gr_NONE: return false
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"music",path: b"/a")!=0: return false
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/a")!=2: return false
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"m",path: b"/b")!=6: return false
+	return rows[0]==2 and rows[1]==6
