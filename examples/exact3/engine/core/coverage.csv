@@ -64,7 +64,7 @@ engine/core/src/vm/dispatch.rs,152,src,untouched,0,,G vm
 engine/core/src/vm/layout.rs,280,src,partial,1,types.lsrk,G layout descriptor. Operations remain in Rust.
 engine/core/src/vm/loader.rs,100,src,untouched,0,,G vm
 engine/core/src/window.rs,239,src,partial,1,types.lsrk,M window request tags. Operations remain in Rust.
-engine/core/src/window2d.rs,187,src,partial,3,types.lsrk lead/window2d.lsrk lead/window_storage.lsrk,"A K map, copies and ordered deltas. Atomic refusal differs at exhausted u64 counters. Wasm storage is bounded."
+engine/core/src/window2d.rs,187,src,partial,3,types.lsrk lead/window2d.lsrk lead/window_storage.lsrk,"A K map, copies and ordered deltas. Matches counter exhaustion. Native buffers use u32 word counts and Wasm storage is bounded."
 engine/core/tests/columns.rs,310,test,untouched,0,,I fields
 engine/core/tests/cost_controls.rs,59,test,untouched,0,,K scene
 engine/core/tests/demand_phases.rs,710,test,untouched,0,,H demand

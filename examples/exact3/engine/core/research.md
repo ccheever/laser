@@ -16,9 +16,15 @@ to the old dense index. Scanning the new and then old images gives
 ordered arrivals and departures without a tree. The owner grows its
 live and staging areas before publishing. K can copy a retained batch
 and clone the map independently. A logical copy limit is checked before
-allocation. On exhausted version or ID space K keeps the old image.
-Rust mutates before its checked increment can fail. The public Rust
-API cannot seed those counters. This difference keeps the row partial.
+allocation. Version exhaustion publishes the new ranges and cells
+before returning a resource fault. ID exhaustion leaves the prior
+visible ranges, removes departed cells and preserves arrivals only
+up to the failed increment. K stores that sparse result as ordered
+coordinate and ID pairs. The private oracle compiles the unchanged
+Rust module with a same-scope test driver to seed both counters. It
+compares 72 steps including clones, retries and later departures.
+Native staging has a u32 word-count limit and the Wasm trace uses
+fixed backing. This keeps the implementation partial.
 
 A sparse two-level column uses stable indices and an internal discarded
 page chain. The allocator's own meta pages are sequential. The slot undo
@@ -54,17 +60,18 @@ checksum.
 | Window construction and ranges | 4,104 |
 | Viewport steps in 68 traces | 4,109 |
 | Ordered viewport output words | 1,366,339 |
+| Private counter exhaustion steps | 72 |
 | Paged column commands | 2,064 |
 | Allocation, retirement, rollback and ack commands | 654 |
 | Table snapshots in each of debug and release | 105 |
 | Number bit patterns | 4,107 |
 | Action error and name cases | 240 |
 
-The native join passed 52 tests on each of optimized native, forced
+The native join passed 53 tests on each of optimized native, forced
 checks with ASan and UBSan, and Pilot. This includes the two tests
-in the copied base helper. All 30 edits compiled, then failed their
-named test. The verification counts are 298 approved and 144 residual
-on native and 68 approved and 60 residual on the portable join.
+in the copied base helper. All 33 edits compiled, then failed their
+named test. The verification counts are 575 approved and 476 residual
+on native and 81 approved and 82 residual on the portable join.
 Residual guards remain live. Lean acceptance does not prove equivalence.
 
 The generated native ABI and Node Wasm both matched the window and
@@ -72,7 +79,7 @@ number vectors. Wasm uses fixed 1,024-word live and 5,120-word staging
 buffers. Its slice kernel comes from the same functions by changing
 the backing parameter type and reserve operation. This scope excludes
 dynamic name ownership and slot arenas. Allocation, private marks,
-misuse and exhausted counters have separate K probes where the public
+and misuse have separate K probes where the public
 oracle cannot supply them. Session traces expose mount and host number
 through reader snapshots. The selected slot_identity subsequences do
 not exhaust that file or the unassigned test groups.
@@ -199,7 +206,7 @@ The full ordered differential uses exact values independently.
 | exact-core-layout | 122 | 2 | 1 |
 | exact-core-plan | 457 | 1 | 0 |
 
-The adapter join received 143 approved and 92 residual sites.
+The initial adapter join received 143 approved and 92 residual sites.
 The nonzero overall exit includes supplementary and stock failures.
 The full failing assertion text is in [evidence.json](evidence.json).
 
@@ -272,7 +279,7 @@ Ten storage tests passed on all three builds and 29 mutations failed
 their designated tests. The emitted bindings matched 2,506,631 bytes
 across short and long traces. Lean approved 528 of 1,017 storage replay
 sites. The current native production join of A and storage approved
-415 of 825. A first version of the row replay failed the Lean cutpoint
+430 of 861 after the counter change. A first version of the row replay failed the Lean cutpoint
 check. Moving one row's probe to a separate helper passed with the
 same field, byte, offset and count comparisons.
 
@@ -294,3 +301,13 @@ passed 25 of 25 with 15 K field reads, three validations and two encodes.
 The expanded bridge had 212 approved sites and 176 residual. Only the
 binary-record portion of codec.rs uses this adapter. The file-wide
 claim remains partial at rung 2.
+
+
+The codec-enabled adapter passed all 233 original core tests and all
+17 SDUI host tests in a separate run. The latter exercised the counter
+publisher 40,677 times and recorded zero codec hits. After adding sparse
+window restoration, the probe also preserved a coordinate zero and a
+partial clone while a retry shrank the copied map. All 39 window2d,
+shipped_ir and layout_seam tests then passed together. Lean approved
+234 of 431 sites in this bridge. The earlier timing sample predates
+the counter exhaustion changes.
