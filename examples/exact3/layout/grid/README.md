@@ -60,6 +60,7 @@ offline Cargo cache.
 | `./lane_updates/check.sh bench` | Compare append and resize against Rust with only the incremental module replaced. |
 | `./lanes/check.sh bench` | Compare waterfall picks with the original Rust helper. |
 | `./support/check.sh bench` | Measure the simple column decision against the Rust fast path. |
+| `./check.sh profile` | Count generated binding entries in a separate build of each joined workload. Require the original Rust checksum and write [call counts](oracle/binding-calls.csv). |
 | `./check.sh providers` | Replay tracks and sizing with private boundary checks and native owner transactions. Included in the combined check. |
 | `./check.sh stress` | Rerun native ownership, import and boundary checks plus 23,800 differential comparisons. Write oracle/stress.json. |
 | `./check.sh bench` | Print pairs and write raw CSV and summary JSON for the section and the dependent block edit. |
@@ -93,7 +94,7 @@ The shell launchers add 117 lines. No scaffolding counts as ported code.
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 865 | 1431 | 207 | 41 | 217 |
+| oracle | 865 | 1516 | 207 | 41 | 217 |
 | geometry/oracle | 692 | 254 | 451 | 35 | 729 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
 | place/oracle | 1175 | 272 | 174 | 27 | 413 |

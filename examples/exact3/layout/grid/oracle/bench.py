@@ -30,11 +30,14 @@ def measure(run,exe,mode):
     Path('oracle/'+mode+'.csv').write_text(data)
     Path('oracle/'+mode+'.json').write_text(json.dumps(summary,indent=2)+'\n')
 
-def joined_benchmark(run,root,rust,abi,work):
+def joined_benchmark(run,root,rust,abi,work,count_calls=False):
     """Both solver builds use a single layout API with the same two field readers."""
     import os
     from integration import overlay
     dst=overlay(rust,abi,work)
+    if count_calls:
+        from calls import add_counters,profile
+        names=add_counters(dst/'layout/grid/bindings')
     log=run('cargo','build','--offline','--locked','--release','--target-dir',work/'joined-release',
             '-p','exact-layout-grid','-p','exact-layout-block','--message-format=json',cwd=dst)
     libs={}
@@ -57,6 +60,8 @@ def joined_benchmark(run,root,rust,abi,work):
     fixture=(rust/'layout/grid/tests/grid_solver.rs').read_text().split('fn run_frame(')[0]
     (work/'fixture.rs').write_text(fixture)
     os.environ['GEOMETRY_WORK']=str(work)
+    if count_calls:
+        return profile(run,root,rust,work,flags,libs,names)
     exe=work/'timing'
     run('rustc',root/'geometry/oracle/bench.rs',*flags,'-o',exe,cwd=rust)
     measure(run,exe,'joined-solve')
