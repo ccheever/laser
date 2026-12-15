@@ -520,3 +520,15 @@ The assignment and record layout stay fixed.
 Under R6, the root coverage file now holds only names. Each other
 group owns its rows. The combined inventory checks uniqueness and
 all 22 paths, line counts and implementation files across the union.
+
+### Follow-up on the aggregate audit
+
+The geometry sample now covers all seven files with the supplied
+280 faults. The placement sample retains the 240 faults on unchanged
+files and adds 40 on the corrected owner. The parent accepts all
+eight faults already sampled in simple/scan.lsrk only when their
+original source lines still match. The audit accounts for 34
+equivalent survivors in 1,116 attempts across 72 files. The 23rd
+geometry helper test keeps the missing-root case in addition to
+the separate full guards. The placement scratch copy now includes
+both parent files needed for its 472-case arena replay.
