@@ -725,3 +725,12 @@ coverage.csv for each affected type and operation. The Plan slice
 projection is still used because of the standalone Wasm Arena failure.
 K computes SHA-256, including file contents supplied by the host.
 No compiler or pinned Rust source change was needed.
+
+### Sign lookback regression
+
+A clean-archive rerun of kmutate on toml.lsrk line 76 reported
+SURVIVED for changing tail > start to tail >= start. A single sign
+could then consult an exponent or decimal point outside the supplied
+atom range. The new test_ms_limit_toml checks both signs with that
+prefix inside and outside the span. The unmodified helper passed and
+the altered helper failed. The first archive is a failed gate.
