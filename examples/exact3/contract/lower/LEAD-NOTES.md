@@ -595,3 +595,37 @@ style family tables and decoration scanner were removed. The standalone
 driver reads the unchanged values files plus the three locale modules
 used by values. When assembling a whole job, follow GROUPS.tsv and the
 per-group manifests as before. Each file appears once.
+
+## Integration at 513a16a27
+
+### params
+
+Accepted the separate lengths and slots loans for cl_params_shown.
+Retain the count of explicit empty names and use CL_NONE only for a
+standalone identity in the pair format. The three prior failures are
+covered by the group's reported 146-test run. For cl_scale_plan keep
+the row intervals, original and rewritten bytes live together through
+cl_scale_finish. A failed fold drops the whole column. No record change.
+
+### values and expressions
+
+The assembler follows the new manifests and provides the locale,
+parameter and shared Plan inputs once. Use one scope and checked
+generation across property and style requests. Preserve the mask
+order, the root attribute span and the expression span on descendants.
+Return the first failure to the theme producer, keeping the design
+generation and setter state alive through the last requested row.
+Keep the pinned Rust providers explicitly identified in the adapter
+until the corresponding K services are callable. No record change.
+
+### design_rows, controls and diagnostics
+
+These groups can now start against the frozen records and producer
+interfaces. Use one borrowed generation per fixture. For design_rows,
+start with offered and inherited rows and retain the font snapshot
+and ClDesignScan through their last read. For controls, use ClControls
+and the library and slot projections in anatomy/README.md alongside
+the tag and value predicates. For diagnostics, the three warning
+interfaces can supply ordered fixture rows. Run global suppression,
+ranking, deduplication and the cap in the parent. Replace fixtures
+with callable producers as they land. Record every remaining fixture.
