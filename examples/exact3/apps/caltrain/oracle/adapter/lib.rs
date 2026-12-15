@@ -19,11 +19,22 @@ impl StyledPlatform for MonospacePlatform {
             MinContent => (1, 0.),
             MaxContent => (2, 0.),
         };
-        let bytes: Vec<u8> = r.runs.iter().flat_map(|x| x.text.bytes()).collect();
+        let mut joined = Vec::new();
+        let bytes = match r.runs {
+            [] => &[][..],
+            [one] => one.text.as_bytes(),
+            many => {
+                joined.reserve(many.iter().map(|x| x.text.len()).sum());
+                for r in many {
+                    joined.extend_from_slice(r.text.as_bytes());
+                }
+                joined.as_slice()
+            }
+        };
         let mut m = [0; 3];
         let size = r.runs.first().map(|x| x.style.font_size.to_bits());
         assert!(k::cal_measure(
-            &bytes,
+            bytes,
             tag,
             w.to_bits(),
             size.unwrap_or_default(),
