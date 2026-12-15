@@ -201,6 +201,9 @@ def bench(samples):
 if mode=='mutant':
     replay((oracle/'vectors.txt').read_text()+(oracle/'captured.txt').read_text())
     sys.exit()
+if mode=='check':
+    shutil.copytree(oracle/'adapter',work/'adapter')
+    sys.path.insert(0,str(work))
 build()
 if mode=='build': sys.exit()
 with (root/'coverage.csv').open() as f:

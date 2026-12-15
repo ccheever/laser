@@ -37,6 +37,7 @@ def patch(src,constants):
 
     atlas=src/'atlas.rs'
     a=atlas.read_text()
+    a=a[:a.index('impl Sprite {')]+(here/'sprite.rs').read_text()+a[a.index('/// A texture a game provides'):]
     atlas.write_text(a[:a.index('impl Atlas {')].replace('use crate::encode::uv;', '')+(here/'atlas.rs').read_text())
     shapes=src/'shapes.rs'
     s=shapes.read_text()

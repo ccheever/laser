@@ -26,6 +26,8 @@ fn hash_export() {
     assert_eq!(exported::text_layout_hash(),DIGEST);
 }
 ''')
+    pages=Path(__file__).with_name('pages.rs').read_text()
+    with probe.open('a') as f: f.write('#[path="."] mod pages {\n'+pages+'\n}\n')
     results={}
     try:
         for waiting in [False,True]:
@@ -33,16 +35,18 @@ fn hash_export() {
             trace=work/('trace-'+name)
             trace.mkdir()
             os.environ['G2_VISITS']=str(trace)
-            args=['--','--cfg','exact_picture_wait'] if waiting else []
+            args=['--','--cfg','exact_particles_small']
+            if waiting: args+=['--cfg','exact_picture_wait','--cfg','exact_particles_report']
             report=run('cargo','rustc','--offline','--locked','--message-format=json','-p',
                        'exact-game-2d','--test','g2_arrival',*args,cwd=game)
             artifacts=[json.loads(row) for row in report.splitlines() if row.startswith('{')]
             exe,=[a['executable'] for a in artifacts if a.get('executable') and a['target']['name']=='g2_arrival']
             output=run(exe)
-            assert '3 passed; 0 failed' in output
+            assert f'{3+pages.count("#[test]")} passed; 0 failed' in output
             visited=sorted({row.split('\t')[2] for path in trace.iterdir() for row in path.read_text().splitlines()})
             assert visited and ('g2_wait' in visited)==waiting and ('g2_arrived' in visited)==waiting,visited
             assert {'g2_hash_line','g2_text_layout_hash','g2_text_layout_digest'} <= set(visited)
+            assert {'g2_packet_size','g2_frame_packet','g2_lantern','g2_layered','g2_particle_page'} <= set(visited)
             results[name]=visited
     finally:
         probe.unlink()
