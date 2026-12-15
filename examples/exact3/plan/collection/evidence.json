@@ -9,6 +9,14 @@
         "approved": 72,
         "sites": 93,
         "residual": 21
+      },
+      {
+        "command": "$LASER verify pointers.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 257,
+        "sites": 385,
+        "residual": 128
       }
     ],
     "2": [
@@ -102,11 +110,130 @@
           "l.result!=r.result",
           "l.result!=l.result"
         ]
+      },
+      {
+        "command": "$PLAN_RUSTC --edition=2021 -O -Cpanic=abort pointers.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/d69638ae06f23070/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/0060a63918e6722c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/bf911b2e3e54e42a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/f5d1cf423c720f13/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/9db0796252916eff/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/0003a18424047cde/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/993a75cf3d76d363/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/4abe0f9c4c7e5155/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/89b79b8408d12a04/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/1430a492aa03d39f/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/4de49291ede15c8a/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/f8205336234bc4b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/89c8a7d77dd7b8a5/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/8bc6930209ffff38/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/8947ee94ce012daf/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/b4ffbb31518d1d94/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/db39a7b5adefb9d2/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/f0a11ceb1f87a5ce/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/833434dcbf158a6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/b5ca1b5f4efa0bd7/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/39e1fb58ee8c5d0f/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/38e86bbf69ccf8ba/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/bbae97a250608710/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/a56028fa40062f52/out -o pointers",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./pointers",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test pointers.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 2,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test pointers_root.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 1,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "b: b\"errors\"",
+          "b: b\"error\""
+        ]
+      },
+      {
+        "command": "$LASER test pointers_escape.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 1,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if p[i]==49: c=47",
+          "if p[i]==49: c=49"
+        ]
+      },
+      {
+        "command": "$LASER test pointers_depth.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 1,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "0..<PLAN_FIELD_POINTER_DEPTH:",
+          "0..<PLAN_FIELD_POINTER_DEPTH-1:"
+        ]
+      },
+      {
+        "command": "$LASER test pointers_kind.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 1,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "kinds.push(kind&255)",
+          "kinds.push(kind)"
+        ]
+      },
+      {
+        "command": "$LASER test pointers_prefix.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 1,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if cmp==-2 or",
+          "if cmp==2 or"
+        ]
+      },
+      {
+        "command": "$LASER test pointers_tie.lsrk --target=native64 --json",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 1,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation": [
+          "if pointers.at(first+y).len==0: return x",
+          "if pointers.at(first+y).len==0: return y"
+        ]
       }
     ]
   },
   "files": {
-    "plan/src/collection/write_sites.rs": 2
+    "plan/src/collection/write_sites.rs": 2,
+    "plan/src/collection.rs": 2
   },
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
@@ -115,6 +242,10 @@
   "sites": {
     "bytes": 700,
     "sha256": "44c7457c906338ee072b62306e2b69aca693508b16816c5a84a03cf08814fe51"
+  },
+  "pointers": {
+    "bytes": 19623,
+    "sha256": "ed4072b97cdca53225f924c9133d5085c83315509c4ef23cb051716f658050bd"
   },
   "ok": true
 }

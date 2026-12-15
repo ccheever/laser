@@ -94,6 +94,18 @@ test('sites',body,[
     ('_clone','len: part.len), work: sites.work','len: part.len), work: PLAN_NONE'),
     ('_compare','l.result!=r.result','l.result!=l.result')])
 evidence['files']['plan/src/collection/write_sites.rs']=2
+shutil.copyfile(oracle/'pointers.rs',work/'pointers.rs')
+trace=probe('pointers')
+body=source('const PLAN_POINTER_TRACE: Slice[u8]='+trace+'\n'+(oracle/'pointers.lsrk').read_text())
+verify('pointers',body)
+test('pointers',body,[
+    ('_root','b: b"errors"','b: b"error"'),
+    ('_escape','if p[i]==49: c=47','if p[i]==49: c=49'),
+    ('_depth','0..<PLAN_FIELD_POINTER_DEPTH:', '0..<PLAN_FIELD_POINTER_DEPTH-1:'),
+    ('_kind','kinds.push(kind&255)','kinds.push(kind)'),
+    ('_prefix','if cmp==-2 or','if cmp==2 or'),
+    ('_tie','if pointers.at(first+y).len==0: return x','if pointers.at(first+y).len==0: return y')])
+evidence['files']['plan/src/collection.rs']=2
 assert evidence['compiler_sha256']==sha(binary)
 assert evidence['compiler_pin']==(Path(env['KPORT'])/'compiler-pin').read_text().strip()
 evidence['ok']=True

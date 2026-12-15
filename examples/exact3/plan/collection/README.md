@@ -23,7 +23,16 @@ probe links exact-plan and includes the unmodified counter module
 under the same parent visibility to sample private encodes. The 35
 observations cover five row counts. Two tests run on all three arms,
 including private checks of invalid handles, wrap and disabled work.
-Four edited programs must fail. The oracle has 211 lines and the shell
+Four edited programs must fail. The oracle has 362 lines and the shell
 launcher has five. Rust can also share counters across threads with
 atomics. K serializes the charges in one session and represents row
 access as ranges. Growing a row vector requires detaching its range.
+
+The pointer probe supplies 228 paths and 314 sets of field pointers.
+It builds both record shapes with the Rust builder, passes their
+encoded tables to the K reader and compares each selected error slot.
+The parser preserves empty tokens, UTF-8 bytes and embedded zeroes.
+The path check sorts field IDs with a stable merge over token spans.
+A field's optionality may differ while its carrier is identical. Both
+the scalar and the optional scalar then compare as the same kind.
+Six edits target escaping, depth, root, kind, prefix and tie handling.
