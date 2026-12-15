@@ -388,7 +388,9 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             let [field, ":", ty @ ..] = t else {
                 return Err(fail("expected a field name and type"));
             };
-            if !expressions::name(field) || !expressions::named_type(ty) {
+            if !expressions::name(field)
+                || !(expressions::named_type(ty) || expressions::fixed_field_bytes(ty).is_some())
+            {
                 return Err(fail("expected one typed field per line"));
             }
             if let Some(fields) = &mut public_fields {

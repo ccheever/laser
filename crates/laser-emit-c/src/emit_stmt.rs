@@ -309,17 +309,25 @@ impl<'a> CEmitter<'a> {
                         dst.0, arena.0, arena.0
                     );
                 }
-                IrStmt::FixedAsSlice { dst, array, .. } => {
+                IrStmt::FixedAsSlice {
+                    dst, array, field, ..
+                } => {
+                    let Some(len) = s.fixed_view_len(&f.locals, &self.module.records) else {
+                        self.unbound = Some("invalid fixed storage projection".into());
+                        continue;
+                    };
                     let dty = c_ty(f.locals[dst.0 as usize].ty, self.module);
-                    let len = match f.locals[array.0 as usize].ty {
-                        Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => len,
-                        _ => 0,
-                    };
-                    let ptr_expr = if self.is_ptr_param(*array, f) {
-                        format!("l_{}->data", array.0)
+                    let op = if self.is_ptr_param(*array, f) {
+                        "->"
                     } else {
-                        format!("l_{}.data", array.0)
+                        "."
                     };
+                    let mut ptr_expr = format!("l_{}{op}", array.0);
+                    if let (Some(i), Ty::Record(id)) = (field, f.locals[array.0 as usize].ty) {
+                        ptr_expr.push_str(&c_field(self.module.record(id), *i as usize));
+                        ptr_expr.push('.');
+                    }
+                    ptr_expr.push_str("data");
                     let _ = writeln!(self.c, "{pad}l_{} = ({dty}){{ {ptr_expr}, {len}u }};", dst.0);
                 }
                 IrStmt::SliceEqAt {

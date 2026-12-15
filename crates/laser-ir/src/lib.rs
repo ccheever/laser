@@ -15,6 +15,7 @@ mod elaborate_calls;
 mod elaborate_expr;
 mod elaborate_stmt;
 mod field_reads;
+mod fixed_fields;
 pub mod ir;
 pub mod laws;
 mod laws_audit;

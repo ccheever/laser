@@ -11,7 +11,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
     // @ref LLP 0041#storage-read-indices — an expected type guides literals.
     // An identifier or call can still have a different type. Preserve a byte
     // index and its known range without an implicit narrowing conversion.
-    fn read_index(
+    pub(crate) fn read_index(
         &mut self,
         arg: Option<&laser_syntax::CallArg>,
         span: Span,
@@ -58,6 +58,25 @@ impl<'a, 'b> FnElab<'a, 'b> {
             }
 
             let base_p = self.storage_receiver(base, out);
+            if self.elab.k_imports
+                && matches!(
+                    base_p,
+                    PureExpr::FieldGet {
+                        ty: Ty::FixedArray { .. },
+                        ..
+                    }
+                )
+            {
+                if field == "len" {
+                    self.elab
+                        .err("LSR0106", span, "use .len without parentheses", None);
+                    return PureExpr::Hole {
+                        expected: Ty::Hole,
+                        span,
+                    };
+                }
+                return self.fixed_field_access(&base_p, field, args, span, out);
+            }
             if field == "eq_at" {
                 return self.lower_byte_window(base_p, args, span, out);
             }
@@ -175,6 +194,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         out.push(IrStmt::FixedAsSlice {
                             dst,
                             array: blid,
+                            field: None,
                             writable: req_mut,
                             span,
                         });
@@ -253,6 +273,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                         out.push(IrStmt::FixedAsSlice {
                             dst,
                             array: blid,
+                            field: None,
                             writable: false,
                             span,
                         });

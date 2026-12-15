@@ -615,8 +615,8 @@ fn serialize_module(
     spec_hash: &str,
     mut schedules: Option<&mut BTreeMap<FnId, FnTraceSchedule>>,
 ) -> (String, u32, WitnessDiagTable) {
-    if module.validate_k_matches().is_err() {
-        // No valid witness can be serialized for an ill-formed match.
+    if module.validate_k_statements().is_err() {
+        // No valid witness can be serialized for an ill-formed match or projection.
         return (String::new(), 0, WitnessDiagTable::default());
     }
     let mut callee_meta: BTreeMap<FnId, CalleeMeta> = module

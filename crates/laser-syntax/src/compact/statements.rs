@@ -258,6 +258,9 @@ impl<'a> Emitter<'a> {
                         self.push(&format!("{p}item.{field} = {rhs}"));
                         format!("{s}.set({p}index, {p}item)")
                     }
+                    [s, ".", field, "[", idx @ .., "]"] if name(s) && name(field) && op == "=" => {
+                        format!("{s}.{field}.set({}, {rhs})", expr(idx)?)
+                    }
                     [s, "[", idx @ .., "]"] if name(s) => {
                         let index = expr(idx)?;
                         if op == "=" {

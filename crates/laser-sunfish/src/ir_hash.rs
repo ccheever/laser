@@ -147,9 +147,13 @@ pub(crate) fn hash_stmt_canonical(st: &IrStmt, out: &mut String) {
         IrStmt::FixedAsSlice {
             dst,
             array,
+            field,
             writable,
             ..
         } => {
+            if let Some(i) = field {
+                let _ = write!(out, "field({i});");
+            }
             let _ = write!(out, "fas(l{},l{},w={writable});", dst.0, array.0);
         }
         IrStmt::If {

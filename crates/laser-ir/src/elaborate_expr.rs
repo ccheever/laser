@@ -577,6 +577,18 @@ impl<'a, 'b> FnElab<'a, 'b> {
                     }
                 }
                 let b = self.storage_receiver(base, out);
+                if self.elab.k_imports
+                    && field == "len"
+                    && matches!(
+                        b,
+                        PureExpr::FieldGet {
+                            ty: Ty::FixedArray { .. },
+                            ..
+                        }
+                    )
+                {
+                    return self.fixed_field_access(&b, "len", &[], *span, out);
+                }
                 match b.ty() {
                     Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_) if field == "len" => {
                         if let PureExpr::Local(lid, _, _) = b {

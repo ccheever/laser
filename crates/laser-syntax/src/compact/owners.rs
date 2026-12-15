@@ -532,9 +532,15 @@ fn expand(
     // @ref LLP 0043.012#scope — expansion would otherwise hide owner state
     // among ordinary private locals before elaboration. Include later sums.
     let mut payloads = BTreeSet::new();
+    let mut fixed_records = BTreeSet::new();
+    let mut record = None;
     let mut sum = None;
     for row in &rows {
         if row.depth == 0 {
+            record = match row.tokens.as_slice() {
+                ["record", id, ":"] => Some(*id),
+                _ => None,
+            };
             sum = match row.tokens.as_slice() {
                 ["sum", id, ":"] => Some(*id),
                 _ => None,
@@ -543,6 +549,10 @@ fn expand(
             && row.tokens.len() > 1
         {
             payloads.insert(id);
+        } else if let Some(id) = record
+            && matches!(row.tokens.as_slice(), [_, ":", "FixedArray", ..])
+        {
+            fixed_records.insert(id);
         }
     }
     let mut rest = rows.as_slice();
@@ -578,6 +588,12 @@ fn expand(
                         || def.records.contains(elem))
                 {
                     return Err(error(row, "owner array type or fixed_new is shadowed"));
+                }
+                if matches!(field.ty, [ty] if fixed_records.contains(ty)) {
+                    return Err(error(
+                        row,
+                        "a record with fixed arrays cannot be owner state",
+                    ));
                 }
                 if matches!(field.ty, [ty] if payloads.contains(ty)) {
                     return Err(format!(

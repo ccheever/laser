@@ -7,6 +7,8 @@ mod edits;
 mod answers;
 #[path = "outcomes/bundled.rs"]
 mod bundled;
+#[path = "outcomes/fields.rs"]
+mod fields;
 #[path = "outcomes/loans.rs"]
 mod loans;
 #[path = "outcomes/loops.rs"]

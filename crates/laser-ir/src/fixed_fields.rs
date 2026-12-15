@@ -1,0 +1,257 @@
+//! @ref LLP 0043.014#value-and-access — private, bounded, inline storage.
+use crate::elaborate::FnElab;
+use crate::ir::*;
+use crate::moves::reject;
+use crate::types::*;
+use laser_syntax::{CallArg, Span};
+
+impl RecordDef {
+    pub(crate) fn has_fixed_field(&self) -> bool {
+        self.fields
+            .iter()
+            .any(|f| matches!(f.ty, Ty::FixedArray { .. }))
+    }
+}
+
+// Inspect the complete layout including padding. Limit each record, without
+// claiming a bound on stack frames or on how often a record can be copied.
+pub(super) fn check(m: &IrModule, diags: &mut Vec<Diagnostic>) {
+    if !m.closed_calls || !m.records.iter().any(RecordDef::has_fixed_field) {
+        return;
+    }
+    let contains = |ty: Ty| match ty {
+        Ty::Record(id)
+        | Ty::Arena(id)
+        | Ty::Pool(id)
+        | Ty::Handle(id)
+        | Ty::FixedRows { row: id, .. }
+        | Ty::SlabView(id)
+        | Ty::RowEdit(id)
+        | Ty::View { target: id, .. } => m
+            .records
+            .get(id.0 as usize)
+            .is_some_and(RecordDef::has_fixed_field),
+        _ => false,
+    };
+    for r in &m.records {
+        if r.fields.iter().any(|f| contains(f.ty)) {
+            reject(
+                diags,
+                r.span,
+                "a record with fixed storage cannot be nested",
+            );
+        }
+        if !r.has_fixed_field() {
+            continue;
+        }
+        let mut names = std::collections::BTreeSet::new();
+        if r.fields.iter().any(|f| !names.insert(&f.name)) {
+            reject(
+                diags,
+                r.span,
+                "duplicate field in a record with fixed storage",
+            );
+        }
+        if r.is_pub
+            || r.export_abi
+            || r.defining_mod.is_some()
+            || r.layout_kind != LayoutKind::Default
+            || !(1..=4096).contains(&r.size)
+            || !r.fields.iter().all(|f| {
+                let (Ty::Scalar(s) | Ty::FixedArray { elem: s, .. }) = f.ty else {
+                    return false;
+                };
+                use ScalarTy::*;
+                matches!(s, U8 | U32 | U64 | I32 | I64 | F32 | F64)
+            })
+        {
+            reject(
+                diags,
+                r.span,
+                "fixed fields require a private numeric record of at most 4096 bytes including padding",
+            );
+        }
+    }
+    for f in &m.functions {
+        if contains(f.ret_ty) && (f.export_abi || !matches!(f.ret_ty, Ty::Record(_))) {
+            reject(
+                diags,
+                f.span,
+                "a record with fixed storage requires a private value result",
+            );
+        }
+        for l in &f.locals {
+            if contains(l.ty) && (!matches!(l.ty, Ty::Record(_)) || (l.is_param && f.export_abi)) {
+                reject(
+                    diags,
+                    l.span,
+                    "a record with fixed storage requires a private value or edit parameter",
+                );
+            }
+        }
+    }
+}
+
+impl IrStmt {
+    // @ref LLP 0043.014#execution-and-proof — derive the extent from
+    // the backing declaration and check the destination independently.
+    pub fn fixed_view_len(&self, locals: &[LocalDecl], records: &[RecordDef]) -> Option<u32> {
+        let Self::FixedAsSlice {
+            array,
+            field,
+            dst,
+            writable,
+            ..
+        } = *self
+        else {
+            return None;
+        };
+        let root = locals.get(array.0 as usize)?.ty;
+        let ty = match field {
+            None => root,
+            Some(i) => {
+                let Ty::Record(r) = root else { return None };
+                let rec = RecordDef::resolved(records, r)?;
+                let f = rec.fields.get(i as usize)?;
+                let (size, align) = ty_size_align(f.ty, records);
+                if size == 0
+                    || f.size != size
+                    || f.align != align
+                    || f.offset % align != 0
+                    || f.offset.checked_add(size)? > rec.size
+                {
+                    return None;
+                }
+                f.ty
+            }
+        };
+        let dest = locals.get(dst.0 as usize)?.ty;
+        match ty {
+            Ty::FixedArray { elem, len } if dest == (Ty::Slice { elem, writable }) => Some(len),
+            Ty::FixedRows { row, len }
+                if field.is_none() && !writable && dest == Ty::SlabView(row) =>
+            {
+                Some(len)
+            }
+            _ => None,
+        }
+    }
+}
+
+impl FnElab<'_, '_> {
+    fn save_operand(&mut self, value: PureExpr, out: &mut Vec<IrStmt>) -> PureExpr {
+        if matches!(
+            value,
+            PureExpr::Int(..) | PureExpr::Byte(..) | PureExpr::Local(..)
+        ) {
+            return value;
+        }
+        let ty = value.ty();
+        let span = value.span();
+        let dst = self.fresh_tmp(ty, span);
+        out.push(IrStmt::Let { dst, value, span });
+        PureExpr::Local(dst, ty, span)
+    }
+
+    // @ref LLP 0043.014#trial-revision — evaluate an index and then
+    // the replacement before taking a transient loan on the current root.
+    pub(crate) fn fixed_field_access(
+        &mut self,
+        base: &PureExpr,
+        op: &str,
+        args: &[CallArg],
+        span: Span,
+        out: &mut Vec<IrStmt>,
+    ) -> PureExpr {
+        let PureExpr::FieldGet {
+            base,
+            field_idx,
+            ty: Ty::FixedArray { elem, .. },
+            ..
+        } = base
+        else {
+            unreachable!()
+        };
+        let error = PureExpr::Hole {
+            expected: Ty::Hole,
+            span,
+        };
+        let PureExpr::Local(array, Ty::Record(_), _) = **base else {
+            self.elab.err(
+                "LSR0106",
+                span,
+                "fixed array field access requires a named record",
+                None,
+            );
+            return error;
+        };
+        let arity = match op {
+            "at" => 1,
+            "set" => 2,
+            "as_slice" | "as_mut_slice" | "len" => 0,
+            _ => usize::MAX,
+        };
+        if self.locals[array.0 as usize].is_temp
+            || args.len() != arity
+            || args.iter().any(|a| a.label.is_some() || a.mode.is_some())
+        {
+            self.elab.err(
+                "LSR0106",
+                span,
+                "expected a named record and positional arguments to a fixed field operation",
+                None,
+            );
+            return error;
+        }
+        let elem = *elem;
+        let mut index = args.first().map(|a| {
+            let v = self.read_index(Some(a), span, out);
+            self.save_operand(v, out)
+        });
+        let value = args.get(1).map(|a| {
+            let boundary = out.len();
+            let v = self.lower_expr_to_pure(&a.value, Some(Ty::Scalar(elem)), out);
+            self.sequence_before(index.iter_mut(), boundary, out);
+            let v = self.check_type(v, Ty::Scalar(elem));
+            self.save_operand(v, out)
+        });
+        let writable = matches!(op, "as_mut_slice" | "set");
+        let ty = Ty::Slice { elem, writable };
+        let slice = self.fresh_tmp(ty, span);
+        out.push(IrStmt::FixedAsSlice {
+            dst: slice,
+            array,
+            field: Some(*field_idx),
+            writable,
+            span,
+        });
+        match (index, value) {
+            (Some(index), Some(value)) => {
+                out.push(IrStmt::SliceStore {
+                    slice,
+                    index,
+                    value,
+                    unchecked: false,
+                    site_id: 0,
+                    span,
+                });
+                PureExpr::Bool(true, span)
+            }
+            (Some(index), None) => {
+                let ty = Ty::Scalar(elem);
+                let dst = self.fresh_tmp(ty, span);
+                out.push(IrStmt::SliceLoad {
+                    dst,
+                    slice,
+                    index,
+                    unchecked: false,
+                    site_id: 0,
+                    span,
+                });
+                PureExpr::Local(dst, ty, span)
+            }
+            _ if op == "len" => self.save_operand(PureExpr::SliceLen { slice, span }, out),
+            _ => PureExpr::Local(slice, ty, span),
+        }
+    }
+}
