@@ -312,3 +312,20 @@ pub fn test_la_lists_lane_pretty() -> bool:
 	if n<11 or not d.as_slice().eq_at(n-11, b"\x0a        ],"): return false
 	let end=la_lane_item_list_debug_fmt(a: a.as_slice(), list:, index: 65, pretty: true, edit dst: d.as_mut_slice())
 	return end>5 and d.as_slice().eq_at(0, b"\x0a    ],\x0a    len: 65,\x0a}")
+
+pub fn test_la_lists_lane_flags() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 544]=fixed_new()
+	let fill: u64=0x2a00000000
+	let a=la_lane_number(edit dst: dst.as_mut_slice(), at: 0, value: -3, flags: 16)
+	if a!=8 or not dst.as_slice().eq_at(0, b"fffffffd"): return false
+	let b=la_lane_number(edit dst: dst.as_mut_slice(), at: 0, value: 255, flags: fill+32+64+7*65536)
+	if b!=7 or not dst.as_slice().eq_at(0, b"FF*****"): return false
+	let c=la_lane_number(edit dst: dst.as_mut_slice(), at: 0, value: 42, flags: fill+128+1+8*65536)
+	if c!=8 or not dst.as_slice().eq_at(0, b"**+42***"): return false
+	let d=la_lane_number(edit dst: dst.as_mut_slice(), at: 0, value: 6699, flags: 16+4+8+10*65536)
+	if d!=10 or not dst.as_slice().eq_at(0, b"0x00001a2b"): return false
+	let e=la_lane_number(edit dst: dst.as_mut_slice(), at: 0, value: -16, flags: fill+1+5*65536)
+	if e!=5 or not dst.as_slice().eq_at(0, b"**-16"): return false
+	let f=la_lane_number(edit dst: dst.as_mut_slice(), at: 0, value: 0, flags: 0x809fa6f000030000)
+	return f==9 and dst.as_slice().eq_at(0, b"\xf0\xa6\x9f\x80\xf0\xa6\x9f\x800")

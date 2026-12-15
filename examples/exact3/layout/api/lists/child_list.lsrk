@@ -561,11 +561,18 @@ fn la_child_list_hash(a: Slice[u64], list: LaChildList, edit dst: Slice[u64]) ->
 fn la_child_list_debug_fmt(a: Slice[u64], edit it: LaChildIter) -> LaChildIterItem:
 	return la_child_iter_iterator_next(a:, edit it:)
 
-// Use the same bounded decimal and text writes as the lane formatter.
+// Use the same bounded numeric and text writes as the lane formatter.
 // A step writes one child including separators, or closes the list.
 fn la_child_list_debug_write(a: Slice[u64], list: LaChildList, index: u32, pretty: bool, edit dst: Slice[u8]) -> u32:
 	facets fuel
-	if dst.len<320 or index>list.count: return 0
+	var flags: u64=0
+	if pretty: flags=4
+	return la_child_list_debug_write_flags(a:, list:, index:, flags:, edit dst:)
+
+fn la_child_list_debug_write_flags(a: Slice[u64], list: LaChildList, index: u32, flags: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<320+16*(as_u32(flags)>>16) or index>list.count: return 0
+	let pretty=(flags&4)!=0
 	var at: u32=0
 	if index==0: at=la_lane_text(edit dst:, at:, text: b"[")
 	if index==list.count:
@@ -578,16 +585,16 @@ fn la_child_list_debug_write(a: Slice[u64], list: LaChildList, index: u32, prett
 		at=la_lane_text(edit dst:, at:, text: b"\x0a    PlacedChild {\x0a        offset: LayoutPoint {\x0a            x: LayoutUnit(\x0a                ")
 	else:
 		at=la_lane_text(edit dst:, at:, text: b"PlacedChild { offset: LayoutPoint { x: LayoutUnit(")
-	at=la_lane_number(edit dst:, at:, value: as_i64(item.offset.x))
+	at=la_lane_number(edit dst:, at:, value: as_i64(item.offset.x), flags:)
 	if pretty:
 		at=la_lane_text(edit dst:, at:, text: b",\x0a            ),\x0a            y: LayoutUnit(\x0a                ")
 	else:
 		at=la_lane_text(edit dst:, at:, text: b"), y: LayoutUnit(")
-	at=la_lane_number(edit dst:, at:, value: as_i64(item.offset.y))
+	at=la_lane_number(edit dst:, at:, value: as_i64(item.offset.y), flags:)
 	if pretty:
 		at=la_lane_text(edit dst:, at:, text: b",\x0a            ),\x0a        },\x0a        fragment: FragmentId(\x0a            ")
 	else:
 		at=la_lane_text(edit dst:, at:, text: b") }, fragment: FragmentId(")
-	at=la_lane_number(edit dst:, at:, value: as_i64(item.fragment))
+	at=la_lane_number(edit dst:, at:, value: as_i64(item.fragment), flags:)
 	if pretty: return la_lane_text(edit dst:, at:, text: b",\x0a        ),\x0a    },")
 	return la_lane_text(edit dst:, at:, text: b") }")

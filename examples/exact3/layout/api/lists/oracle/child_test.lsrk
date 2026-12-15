@@ -513,3 +513,14 @@ pub fn test_la_lists_child_empty_copy() -> bool:
 	if hint.directory==0 or hint.directory==LA_LISTS_NONE: return false
 	let second=la_child_list_clone(edit a: a.as_mut_slice(), list: hint)
 	return second.directory==0 and second.count==0 and a[0]==17
+
+pub fn test_la_lists_child_limits_published() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 40]=fixed_new()
+	var events: FixedArray[u64, 4]=fixed_new()
+	var list=la_child_list_default()
+	let item=LaPlacedChild(offset: LaLayoutPoint(x: 1, y: -2), fragment: 11)
+	let r=la_child_list_push(edit a: a.as_mut_slice(), edit list:, arena: 1, item:, edit events: events.as_mut_slice())
+	if r.status!=0 or not la_child_list_give(edit a: a.as_mut_slice(), list:): return false
+	if la_child_list_index_mut(edit a: a.as_mut_slice(), list:, index: 0, offset: LaLayoutPoint(x: 3, y: 4)): return false
+	return la_child_equal(x: item, y: la_child_list_get(a: a.as_slice(), list:, index: 0).value)

@@ -35,3 +35,21 @@ pub fn lists_private_check(saved: alloc::rc::Rc<LanesRecord>, expected_hash: u64
     assert_eq!(list.clone().get(0).unwrap().offset.x.raw(), -1);
     arena.release(id);
 }
+
+// The pinned stable formatter exposes x?/X? only through flags().
+// Pass the bits and the UTF-8 fill to K without rendering a scalar.
+#[allow(deprecated, dead_code)]
+pub fn debug_sink(f: &core::fmt::Formatter<'_>) -> (u64, Vec<u8>) {
+    use core::fmt::Alignment;
+    let align = match f.align() {
+        Some(Alignment::Left) => 64,
+        Some(Alignment::Center) => 128,
+        _ => 0,
+    };
+    let width = f.width().unwrap_or(0);
+    let mut fill = [0; 4];
+    f.fill().encode_utf8(&mut fill);
+    let flags = u64::from(f.flags() & 63) | align | ((width as u64) << 16)
+        | (u64::from(u32::from_le_bytes(fill)) << 32);
+    (flags, vec![0; 320 + 16 * width])
+}

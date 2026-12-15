@@ -99,13 +99,13 @@ impl PartialEq for LaneItemList {
 impl Eq for LaneItemList {}
 impl core::fmt::Debug for LaneItemList {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        let mut bytes = [0; 320];
+        let (flags, mut bytes) = crate::debug_sink(f);
         for i in 0..=self.len() {
             let n = la_lists_lane_debug(
                 &self.mem.borrow(),
                 &self.state,
                 i as u32,
-                f.alternate().into(),
+                flags,
                 &mut bytes,
             )
             .unwrap();

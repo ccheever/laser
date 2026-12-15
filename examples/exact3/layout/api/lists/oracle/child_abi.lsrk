@@ -122,6 +122,6 @@ pub fn la_lists_from_vec(edit a: Slice[u64], edit state: Slice[u64], words: Slic
 	return true
 
 @export_abi
-pub fn la_lists_child_debug(a, state: Slice[u64], index, pretty: u32, edit dst: Slice[u8]) -> u32:
+pub fn la_lists_child_debug(a, state: Slice[u64], index: u32, flags: u64, edit dst: Slice[u8]) -> u32:
 	facets fuel
-	return la_child_list_debug_write(a:, list: la_lists_children_handle(state), index:, pretty: pretty!=0, edit dst:)
+	return la_child_list_debug_write_flags(a:, list: la_lists_children_handle(state), index:, flags:, edit dst:)

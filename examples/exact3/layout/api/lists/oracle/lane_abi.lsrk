@@ -77,10 +77,10 @@ pub fn la_lists_lane_empty(state: Slice[u64]) -> bool:
 	return la_lane_item_list_is_empty(LaLaneItemList(directory: as_u32(state[0]), count: as_u32(state[1])))
 
 @export_abi
-pub fn la_lists_lane_debug(a, state: Slice[u64], index, pretty: u32, edit dst: Slice[u8]) -> u32:
+pub fn la_lists_lane_debug(a, state: Slice[u64], index: u32, flags: u64, edit dst: Slice[u8]) -> u32:
 	facets fuel
 	let list=LaLaneItemList(directory: as_u32(state[0]), count: as_u32(state[1]))
-	return la_lane_item_list_debug_fmt(a:, list:, index:, pretty: pretty!=0, edit dst:)
+	return la_lane_item_list_debug_fmt_flags(a:, list:, index:, flags:, edit dst:)
 
 // Decode through the same typed K projection used by the other groups.
 // Spans borrow words in a until the next mutation. The Rust sink copies

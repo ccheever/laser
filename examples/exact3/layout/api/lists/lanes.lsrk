@@ -354,35 +354,84 @@ fn la_lane_item_list_partial_eq(a: Slice[u64], left: LaLaneItemList, b: Slice[u6
 	return true
 
 // One formatting step emits the header (first step), a single item or
-// the footer. The sink needs at most 320 bytes regardless of list size.
+// the footer. The sink needs 320 bytes plus 16 bytes per column of width.
 fn la_lane_text(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
 	facets fuel
 	for i in 0..<text.len: dst[at+i]=text[i]
 	return at+text.len
 
-fn la_lane_number(edit dst: Slice[u8], at: u32, value: i64) -> u32:
+// Low bits follow the pinned Formatter flags (plus, alternate, zero,
+// lower/upper hex). Bits 6/7 select left/center, 16..31 hold the width,
+// and the high word stores the UTF-8 fill bytes in little endian order.
+fn la_lane_pad(edit dst: Slice[u8], at, count, fill: u32) -> u32:
 	facets fuel
 	var p=at
-	var n=as_u32(value)
-	if value<0:
-		dst[p]=45
+	for i in 0..<count:
+		dst[p]=as_u8(fill)
 		p=p+1
+		var tail=fill>>8
+		while tail!=0:
+			dst[p]=as_u8(tail)
+			p=p+1
+			tail=tail>>8
+	return p
+
+fn la_lane_number(edit dst: Slice[u8], at: u32, value: i64, flags: u64) -> u32:
+	facets fuel
+	var base: u32=10
+	if (flags&48)!=0: base=16
+	var n=as_u32(value)
+	var sign: u8=0
+	if (flags&1)!=0: sign=43
+	if base==10 and value<0:
+		sign=45
 		n=as_u32(0-value)
-	var end=p+1
+	var digits: u32=1
 	var x=n
-	while x>=10:
-		end=end+1
-		x=x/10
+	while x>=base:
+		digits=digits+1
+		x=x/base
+	var used=digits
+	if sign!=0: used=used+1
+	let prefix=base==16 and (flags&4)!=0
+	if prefix: used=used+2
+	let width=(as_u32(flags)>>16)
+	var pad: u32=0
+	if width>used: pad=width-used
+	let fill=as_u32(flags>>32)
+	var left=pad
+	if (flags&64)!=0: left=0
+	if (flags&128)!=0: left=pad/2
+	let zero=(flags&8)!=0
+	var p=at
+	if not zero: p=la_lane_pad(edit dst:, at:, count: left, fill:)
+	if sign!=0:
+		dst[p]=sign
+		p=p+1
+	if prefix: p=la_lane_text(edit dst:, at: p, text: b"0x")
+	if zero: p=la_lane_pad(edit dst:, at: p, count: pad, fill: 48)
+	let end=p+digits
 	var j=end
 	while j>p:
 		j=j-1
-		dst[j]=as_u8(48+n%10)
-		n=n/10
-	return end
+		let digit=n%base
+		if digit<10: dst[j]=as_u8(48+digit)
+		else if (flags&32)!=0: dst[j]=as_u8(55+digit)
+		else: dst[j]=as_u8(87+digit)
+		n=n/base
+	if zero: return end
+	return la_lane_pad(edit dst:, at: end, count: pad-left, fill:)
 
 fn la_lane_item_list_debug_fmt(a: Slice[u64], list: LaLaneItemList, index: u32, pretty: bool, edit dst: Slice[u8]) -> u32:
 	facets fuel
-	if dst.len<320 or index>list.count: return 0
+	var flags: u64=0
+	if pretty: flags=4
+	return la_lane_item_list_debug_fmt_flags(a:, list:, index:, flags:, edit dst:)
+
+fn la_lane_item_list_debug_fmt_flags(a: Slice[u64], list: LaLaneItemList, index: u32, flags: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<320+16*(as_u32(flags)>>16) or index>list.count: return 0
+	let pretty=(flags&4)!=0
 	var at: u32=0
 	if index==0:
 		at=la_lane_text(edit dst:, at:, text: b"LaneItemList {")
@@ -392,7 +441,7 @@ fn la_lane_item_list_debug_fmt(a: Slice[u64], list: LaLaneItemList, index: u32, 
 		if pretty and index!=0: at=la_lane_text(edit dst:, at:, text: b"\x0a    ")
 		if pretty: at=la_lane_text(edit dst:, at:, text: b"],\x0a    len: ")
 		else: at=la_lane_text(edit dst:, at:, text: b"], len: ")
-		at=la_lane_number(edit dst:, at:, value: as_i64(index))
+		at=la_lane_number(edit dst:, at:, value: as_i64(index), flags:)
 		if pretty: return la_lane_text(edit dst:, at:, text: b",\x0a}")
 		return la_lane_text(edit dst:, at:, text: b" }")
 	if index!=0 and not pretty: at=la_lane_text(edit dst:, at:, text: b", ")
@@ -402,16 +451,16 @@ fn la_lane_item_list_debug_fmt(a: Slice[u64], list: LaLaneItemList, index: u32, 
 	let item=la_lane_item_list_get(a:, list:, index:).value
 	if pretty: at=la_lane_text(edit dst:, at:, text: b"\x0a            LaneItemRecord {\x0a                start_lane: ")
 	else: at=la_lane_text(edit dst:, at:, text: b"LaneItemRecord { start_lane: ")
-	at=la_lane_number(edit dst:, at:, value: as_i64(item.start_lane))
+	at=la_lane_number(edit dst:, at:, value: as_i64(item.start_lane), flags:)
 	if pretty: at=la_lane_text(edit dst:, at:, text: b",\x0a                span: ")
 	else: at=la_lane_text(edit dst:, at:, text: b", span: ")
-	at=la_lane_number(edit dst:, at:, value: as_i64(item.span))
+	at=la_lane_number(edit dst:, at:, value: as_i64(item.span), flags:)
 	if pretty: at=la_lane_text(edit dst:, at:, text: b",\x0a                stack_start: ")
 	else: at=la_lane_text(edit dst:, at:, text: b", stack_start: ")
-	at=la_lane_number(edit dst:, at:, value: as_i64(item.stack_start))
+	at=la_lane_number(edit dst:, at:, value: as_i64(item.stack_start), flags:)
 	if pretty: at=la_lane_text(edit dst:, at:, text: b",\x0a                outer_stack: ")
 	else: at=la_lane_text(edit dst:, at:, text: b", outer_stack: ")
-	at=la_lane_number(edit dst:, at:, value: as_i64(item.outer_stack))
+	at=la_lane_number(edit dst:, at:, value: as_i64(item.outer_stack), flags:)
 	if pretty: at=la_lane_text(edit dst:, at:, text: b",\x0a            },")
 	else: at=la_lane_text(edit dst:, at:, text: b" }")
 	if index%64==63 or index+1==list.count:
