@@ -257,3 +257,11 @@ The first line-budget mutation failed test_cs_cursor_line_cache only
 (7/8 passed). The intended digit replay had been loaning spare lines.
 It now also checks the exact required capacity, after trying one
 word less, preserving the private test and mutation.
+
+[observed] The geometry comparison originally retained a shared raw
+view while asking the next pass to write the same loan. Verification
+reported 'LSR1003 aliasing conflict on raw: cannot acquire Exclusive
+access while Shared lock ... is active'. Using the view only for the
+duration of the call freed the loan. The CST suite then passed 19/19
+checks including 117 matched edit reports. The first 114 tree inputs
+remain present. The extra three cover CR endings and duplicate lines.

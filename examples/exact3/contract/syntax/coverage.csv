@@ -9,7 +9,7 @@ contract/syntax/src/ast/vnext.rs,521,src,untouched,0,shared.lsrk,tree group. Dec
 contract/syntax/src/ast_routes.rs,119,src,untouched,0,shared.lsrk,tree group. Declarations only. No behavior claimed.
 contract/syntax/src/clock.rs,221,src,untouched,0,,scope
 contract/syntax/src/colours.rs,55,src,untouched,0,shared.lsrk,tree group. Declarations only. No behavior claimed.
-contract/syntax/src/cst.rs,302,src,partial,1,shared.lsrk cursor/cst.lsrk,"Leaf scanning, subtree queries, text ranges and line comparison. Grammar event production and slip parse still Rust."
+contract/syntax/src/cst.rs,302,src,partial,1,shared.lsrk cursor/cst.lsrk,"Leaf scanning, subtree queries, text ranges and edit geometry. Grammar event production and slip parse still Rust."
 contract/syntax/src/cst_build.rs,193,src,complete,3,shared.lsrk cursor/cst_build.lsrk cursor/cst.lsrk,"K sorts and folds completed intervals, balances fallback delimiters and assigns ordered paths. Rust loans storage and decodes rows."
 contract/syntax/src/fmt.rs,1221,src,untouched,0,,format
 contract/syntax/src/fmt_slate.rs,1272,src,untouched,0,,format

@@ -27,6 +27,11 @@ seeds=[
     ('message','it is a literal','it is a symbol','hints'),
     ('section','id==6 or id==7:', 'id==6 or id==8:', 'hints'),
     ('stray','without a matching construct','without a matched construct','hints'),
+    ('wrap','same+=1','same+=0','green'),
+    ('slip','silent_reparent_on_slip: slip_ok','silent_reparent_on_slip: not slip_ok','green'),
+    ('roundtrip','cst_roundtrip_exact: exact','cst_roundtrip_exact: not exact','green'),
+    ('node_count','return nodes[id*9+7]-id','return nodes[id*9+7]-id+1','green'),
+    ('token_count','return nodes[id*9+2]-nodes[id*9+1]','return nodes[id*9+2]-nodes[id*9+1]+1','green'),
 ]
 for name,old,new,test in seeds:
     assert tests.count(old)==1,old

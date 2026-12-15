@@ -24,11 +24,11 @@ assert sites==approved+residual and approved and "LEAN CHECKED" in Path("verify.
 assert (approved,sites)==read("wasm.log",r"LEAN (\d+)/(\d+)")
 vectors,=read("vectors.log",r"(\d+) reference CST vectors")
 tests,total=read("parity.log",r"(\d+)/(\d+) passed")
-assert tests==total and tests>=17
+assert tests==total and tests>=19
 repairs={name:read("repairs.log",rf"(\d+) {name} vectors")[0] for name in ("method","number","hint")}
 assert repairs=={"method":36,"number":38,"hint":21}
 negative=Path("negative.log").read_text().splitlines()
-assert len(negative)>=23 and all(x.endswith(" rejected") for x in negative)
+assert len(negative)>=28 and all(x.endswith(" rejected") for x in negative)
 integrated=Path("integrated.log").read_text()
 assert 'allowlist_regressions.rs' in integrated
 assert sum(map(int,re.findall(r'test result: ok\. (\d+) passed; 0 failed;',integrated)))==168
@@ -43,10 +43,10 @@ result={
  "1":{"commands":["laser verify syntax.lsrk --lean --target=native64","laser build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a"],
       "sites":sites,"approved":approved,"residual":residual},
  "2":{"commands":["cargo build --offline --locked --release -p contract-syntax","./trees","./repairs","python3 oracle/pack.py","laser test cursor_tests.lsrk","python3 oracle/negative.py"],
-      "tests":tests,"cst_vectors":vectors,"repair_vectors":repairs,"mutations_rejected":len(negative)},
+      "tests":tests,"cst_vectors":vectors,"geometry_vectors":vectors,"repair_vectors":repairs,"mutations_rejected":len(negative)},
  "3":{"commands":["python3 ../oracle/adapter/install.py","cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate"],
       "contract-syntax":167,"contract-validate":1}},
- "wasm":{"commands":["laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_lex_cst --wasm-export laser_cs_scan_raw","node oracle/wasm.js"],
+ "wasm":{"commands":["laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_lex_cst --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw","node oracle/wasm.js"],
          "trees":wasm,"nodes":nodes}}
 (group/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
 print(f"{tests} parity checks, {vectors} trees, {len(negative)} mutations, {approved}/{sites} Lean sites, 168 integrated tests")
