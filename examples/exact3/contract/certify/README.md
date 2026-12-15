@@ -111,5 +111,5 @@ These counts exclude generated bindings, vectors and data.
 | Python adapter setup | 84 |
 | Python checks, replay and mutation audit | 335 |
 | Wasm replay | 27 |
-| Private K tests | 297 |
+| Private K tests | 550 |
 | Shell | 11 |

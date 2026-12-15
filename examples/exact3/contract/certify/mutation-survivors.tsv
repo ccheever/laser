@@ -3,3 +3,4 @@ key.lsrk	7	32	33	base_sha256 requires at least 32 bytes and writes exactly 32. T
 frame.lsrk	115	>	>=	The failure answer begins with byte zero. The scan starts above zero and cannot pass index 1 since answer[0] is zero. Every failure emitted by ca_check_only_writes includes a terminated message.
 entry.lsrk	193	and	or	The only affected expression is inside test_cc_publication. For the successful cache hit both predicates are true. This change cannot affect callers.
 exec.lsrk	139	h[2]!=0	false	After the clone fails, cc_alloc latches h[2]. Both cc_assume and cc_frame begin with allocations that now return zero without writing any payload. No assumption runs, the frame is zero and cc_exec still returns zero with the same refusal and credit.
+store.lsrk	74	<	<=	The return runs only under x != y. For unequal u32 values both comparisons give exactly the same Boolean.
