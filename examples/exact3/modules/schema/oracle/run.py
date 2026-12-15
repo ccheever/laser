@@ -112,6 +112,7 @@ if not bench:
     stage['unique_declarations']=len(names)
     (examples/'fixtures.inc').write_text(fixtures())
     local=(orig/'local.rs').read_text()
+    (examples/'scheme.inc').write_text(local[local.index('fn valid_scheme('):local.index('/// A Kotlin')])
     libsrc=(orig/'lib.rs').read_text()
     (examples/'private.inc').write_text(local[local.index('struct Interface {'):local.index('/// Map a local export')]+libsrc[libsrc.index('fn is_slug('):])
     fs=local[local.index("fn child("):local.index("struct Workspace {")]
@@ -164,6 +165,14 @@ if not bench:
         if extra[key(row)]:
             vectors.append(row)
             extra[key(row)]-=1
+    exports=set(re.findall(r'(?m)^pub fn ms_(\w+)\(',body))
+    assert exports==set(jobs(vectors)), exports.symmetric_difference(jobs(vectors))
+    # Enforce at least one tested entry for each private implementation.
+    definition=r'(?m)^(?:pub )?fn (ms_\w+)\('
+    own=set(re.findall(definition,body))
+    reachable=set().union(*(set(re.findall(definition,select(body,job))) for job in exports))
+    assert not own-reachable, sorted(own-reachable)
+    stage['reachable_functions']=len(reachable)
     tests=[replay(i,v) for i,v in enumerate(vectors)]
     limits=Path("oracle/boundaries.lsrk").read_text()
     count=limits.count("pub fn test_ms_limit_")
@@ -265,6 +274,19 @@ if not bench:
                 assert a==b,p
         (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");}\n')
         os.environ['CARGO_ENCODED_RUSTFLAGS']='\x1f'.join(['-Ldependency='+str(d),'--extern','schema_k='+str(d/'libschema_k.rlib')])
+        bindings=(d/'schema.rs').read_text()
+        dispatch=[]
+        for job, signature in re.findall(r'(?m)^pub fn ms_(\w+)\(([^)]*)\) -> Result<i64, LaserError>',bindings):
+            args=[arg.split(':')[0] for arg in signature.split(', ')]
+            assert args[0]=='s' and args[-1]=='dst' and job in exports
+            call=', '.join(['s']+['&mut '+arg for arg in args[1:]])
+            dispatch.append(f'                "{job}" => schema_k::ms_{job}({call}),')
+        assert len(dispatch)==len(exports)
+        (examples/'linked.rs').write_text(Path('oracle/linked.rs').read_text().replace('                // DISPATCH','\n'.join(dispatch)))
+        calls=json.loads(cargo('run','-q','-p','exact-module-schema','--example','linked','--',root/'oracle/vectors.jsonl'))
+        assert calls==jobs([json.loads(line) for line in recorded.splitlines()])
+        stage['linked_calls']=calls
+        print('Linked K entries',len(calls),'calls',sum(calls.values()),flush=True)
         observed=cargo('run','-q','-p','exact-module-schema','--example','surface')
         assert surface==observed and len(surface.splitlines())==16
         stage["surface_outputs"]=16

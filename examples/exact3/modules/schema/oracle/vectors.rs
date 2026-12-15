@@ -33,7 +33,12 @@ fn vector(job: &str, src: impl AsRef<[u8]>, answer: Result<String, String>) {
 
 include!("fixtures.inc");
 
+include!("scheme.inc");
+
 fn main() {
+    for scheme in ["","0","a","Z","A0","z+","A.","A-","A_","a:","x/y","é","aé","+a","a+b.c-9","http","https"] {
+        vector("valid_scheme",scheme,Ok(u8::from(valid_scheme(scheme)).to_string()));
+    }
     android_cases();
     digest_cases();
     lookups();
@@ -444,6 +449,13 @@ fn release_cases() {
             provisioning_entitlements:Default::default(),has_app_icon:false,has_arm64_required_device_cap:false,
             has_privacy_manifest:false,has_gradle_lockfile:false,signed_head_bytes:usize::MAX};
         let _=preflight_offline(&c,&i);
+        let mut boundary=i;
+        boundary.cert_valid=true;
+        boundary.cert_revoked_cached=false;
+        for size in [511,512,513] {
+            boundary.signed_head_bytes=size;
+            let _=preflight_offline(&c,&boundary);
+        }
     }
     let entry=SurfaceEntry{package_id:"local/mod".into(),provider:"default".into(),slice:"core".into(),symbol_kind:"view".into(),
         view_commands:vec!["draw".into()],symbol_name:"test".into(),target_schema_digest:"0".into()};
@@ -1130,6 +1142,14 @@ fn toml_cases() {
         let protocol=ProtocolSchema::from_toml(raw);
         vector("module_schema_from_toml",raw,schema.map(|v|serde_json::to_string(&v).unwrap()));
         vector("protocol_schema_from_toml",raw,protocol.map(|v|serde_json::to_string(&v).unwrap()));
+    }
+    for n in ["0","1","4294967294","4294967295","4294967296","-1","9223372036854775807",
+              "9223372036854775808","18446744073709551615","18446744073709551616"] {
+        for (kind,field) in [("string","max_bytes"),("list","item={kind='int'},max_len"),
+                             ("int","min"),("float","max")] {
+            check(&format!("package_id='local/demo'\nkind='app-local'\nslices=[]\nproviders=[]\n\
+                [[shapes]]\nname='Choice'\nfields=[{{name='amount',type={{kind='{kind}',{field}={n}}}}}]\n"));
+        }
     }
     // Exercise ModuleSchema directly, including serde error spans.
     let module_case=|raw:&str| vector("module_schema_from_toml",raw,
