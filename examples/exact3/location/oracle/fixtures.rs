@@ -247,3 +247,69 @@ fn alternatives(v:&mut Vectors){
         v.parse(40,&table,&nested::Nested,s);
     }
 }
+
+fn typed_cases(v:&mut Vectors){
+    let home=Declared{name:"home",pattern:"/",parent:None,tab:true,notfound:false,pages:None};
+    let note=Declared{name:"note",pattern:"/notes/:id",parent:Some(0),tab:false,..home.clone()};
+    let settings=Declared{name:"settings",pattern:"/settings",..home.clone()};
+    let compose=Declared{name:"compose",pattern:"/notes/new",..note.clone()};
+    let rows=[home.clone(),note,settings,compose];
+    let id=DeclaredParam{route_index:1,name:"id",kind:Kind::SafeUint,required:true,identity:true,default_value:None};
+    let view=DeclaredParam{name:"view",kind:Kind::Text,required:false,default_value:Some("overview"),..id};
+    let edit=DeclaredParam{name:"edit",kind:Kind::Bool,required:false,identity:false,default_value:Some("false"),..id};
+    let section=DeclaredParam{route_index:2,name:"section",kind:Kind::Text,required:false,..id};
+    let typed=[id,view,edit,section];
+    let redirects=[Redirect{from_pattern:"/n/:id",to_route:"note",param_map:&[("id","id")],status:308}];
+    use WindowPolicy::*;
+    let policies=[Current,Reuse,Single,New];
+    let cfg="!|id,section|\nhome|/|||||||||T|0\nnote|/notes/:id|id:3:1::1,view:0:0::1:overview,edit:2:0::0:false|||||0|||D|1\nsettings|/settings|section:0:0::1||||||||T|2\ncompose|/notes/new||||||0|||D|3\n>|/n/:id|note|id:id|308";
+    for (s,origin) in [
+        ("/notes/42?edit=true&view=overview&_context=%2Fsettings#sec2",""),
+        ("/n/42?edit=false",""),("/notes/42?view=history&edit=true#top","https://notes.example/"),
+        ("/settings?section=account",""),("/settings?section=billing",""),("/notes/new",""),
+        ("/notes/42?edit=true",""),("/notes/42?edit=false",""),("/n/7","\u{2003}https://a///\u{a0}"),("/n/01","")
+    ]{
+        for (op,policy) in [(31,None),(33,Some(Current)),(34,Some(Reuse)),(35,Some(Single)),(36,Some(New))]{
+            let origin_opt=(!origin.is_empty()).then_some(origin);
+            let r=match policy{
+                None=>canonical_entity_key(&rows,&["id","section"],&[],&typed,&redirects,&policies,origin_opt,s),
+                Some(p)=>canonical_entity_key_for_policy(&rows,&["id","section"],&[],&typed,&redirects,p,origin_opt,s)
+            };
+            match r {Ok(x)=>v.optional(op,s,origin,cfg,x),Err(e)=>v.text(op,s,origin,cfg,0,Err(e))}
+        }
+    }
+    let rows=[home.clone(),Declared{name:"product",pattern:"/product/:id",tab:false,parent:Some(0),..home.clone()},Declared{name:"search",pattern:"/search",..home.clone()}];
+    let rules=[Redirect{from_pattern:"/p/:id",to_route:"product",param_map:&[("id","id")],status:308}];
+    let cfg="!|id|q\nhome|/|||||||||T\nproduct|/product/:id|id:3:1::1|||||0|||D\nsearch|/search|||||||||T\n>|/p/:id|product|id:id|308";
+    for s in ["/product/42?_context=%2F","/product/42?_context=%2Fsearch%3Fq%3Dchair#specs","/p/42?_context=%2Fsearch#top","/product/42?_context=%2Fproduct%2F1","/p/01"]{
+        v.text(27,s,"",cfg,0,canonical_resolved(&rows,&["id"],&["q"],&[id],&rules,true,Some(s)));
+    }
+    let search=Declared{name:"search",pattern:"/search/:sort",tab:false,..home.clone()};
+    let sort=DeclaredParam{route_index:0,name:"sort",kind:Kind::Enum(&["relevance","price","newest"]),..id};
+    let page=DeclaredParam{route_index:0,name:"page",required:false,identity:false,..id};
+    let cfg="!|sort|\nsearch|/search/:sort|sort:5:1:relevance+price+newest:1,page:3:0||||||||D";
+    for s in ["/search/price?page=2#top","/search/newest?page=3#results","/search/newest?page=01","/search/unknown?page=3","/search/invalid"]{
+        v.text(27,s,"",cfg,0,canonical_typed(std::slice::from_ref(&search),&["sort"],&[],&[sort,page],true,Some(s)));
+    }
+    let home=Declared{tab:false,..home};
+    let bad=[Declared{parent:Some(1),..home.clone()}];
+    v.text(26,"","",&declaration(&bad,&[],&[]),0,canonical(&bad,&[],&[],None));
+    let missing=Declared{name:"notfound",notfound:true,..home.clone()};
+    for rows in [vec![home.clone(),missing.clone()],vec![home.clone(),Declared{name:"item",pattern:"/item/:id",..home.clone()},missing]] {
+        for s in ["/a/..//b","/a/../b","/b","/missing/../item/%2F","/item/%2F","/missing/../item/1"]{
+            v.text(25,s,"",&declaration(&rows,&["id"],&[]),0,canonical(&rows,&["id"],&[],Some(s)));
+        }
+    }
+    let closed=Declared{name:"static",pattern:"/articles/:slug",pages:Some(StaticPages::new(vec!["intro".into()])),..home.clone()};
+    let rest=Declared{name:"rest",pattern:"/articles/:slug",..home.clone()};
+    let literal=Declared{name:"intro",pattern:"/articles/intro",..home};
+    let rows=[closed.clone(),rest];
+    for s in ["/articles/intro","/articles/caf%C3%A9"]{
+        let r=match_route_names(&rows,&["slug"],&[],&[s.to_string()].into()).map(|set|set.into_iter().collect::<Vec<_>>().join("\n"));
+        v.text(29,s,"","!|slug|\nstatic|/articles/:slug||||||||+intro|D\nrest|/articles/:slug|||||||||D",0,r);
+    }
+    for rows in [[closed.clone(),literal.clone()],[literal,closed]]{
+        let cfg=declaration(&rows,&["slug"],&[]).replace("static|/articles/:slug|||||||||D","static|/articles/:slug||||||||+intro|D");
+        v.text(26,"","",&cfg,0,canonical(&rows,&["slug"],&[],None));
+    }
+}

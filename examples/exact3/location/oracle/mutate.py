@@ -1,5 +1,7 @@
 """Require a successful Lean build and an actual result mismatch on a real vector."""
 import os,subprocess,struct
+import sys
+sys.dont_write_bytecode=True
 from pathlib import Path
 from three import vectors
 s=Path(os.environ['S'])

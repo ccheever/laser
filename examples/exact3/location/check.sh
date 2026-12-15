@@ -3,6 +3,7 @@ set -euo pipefail
 source "${LANE_ROOT:-/Users/ccheever/k-port/lanes/location}/lane-env.sh"
 cd "$LANE_ROOT/laser/examples/exact3/location"
 export S="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch"
+export PYTHONDONTWRITEBYTECODE=1
 export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
 mkdir -p "$S"
 if [[ ${1:-} == bench ]]; then

@@ -57,6 +57,7 @@ fn main(){
     browsers(&mut v);
     fixtures(&mut v);
     declarations(&mut v);
+    typed_cases(&mut v);
     alternatives(&mut v);
     v.file.flush().unwrap();
     println!("{} vectors harvested",v.n);
