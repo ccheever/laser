@@ -1,0 +1,31 @@
+pub fn test_cd_due_limits() -> bool:
+	var tree: Arena[CdDue]=arena_new(0)
+	if cd_first(tree).tag!=0: return false
+	if cd_deadlines(edit tree:, rows: 2147483648): return false
+	if not cd_deadlines(edit tree:, rows: 0): return false
+	let key=CdDue(at: 18446744073709551615, tag: 5, id: 0)
+	if cd_set_due(edit tree:, index: 0, key: key): return false
+	if not cd_deadlines(edit tree:, rows: 1): return false
+	if tree.len!=2 or cd_deadlines(edit tree:, rows: 1): return false
+	if cd_set_due(edit tree:, index: 1, key: key): return false
+	if cd_set_due(edit tree:, index: 0, key: CdDue(at: 0, tag: 6, id: 0)): return false
+	if not cd_set_due(edit tree:, index: 0, key: key): return false
+	let first=cd_first(tree)
+	if first.tag!=5 or first.at!=key.at: return false
+	var tiny: Arena[CdDue]=arena_new(16)
+	if cd_deadlines(edit tree: tiny, rows: 1): return false
+	return tiny.len==0
+
+pub fn test_cd_due_ties() -> bool:
+	let a=CdDue(at: 9, tag: 1, id: 4)
+	let b=CdDue(at: 9, tag: 1, id: 5)
+	let c=CdDue(at: 9, tag: 2, id: 0)
+	if cd_earlier(a: a, b: b).id!=4 or cd_earlier(a: b, b: a).id!=4: return false
+	if cd_earlier(a: c, b: b).tag!=1: return false
+	var tree: Arena[CdDue]=arena_new(0)
+	if not cd_deadlines(edit tree:, rows: 2): return false
+	if not cd_set_due(edit tree:, index: 0, key: a): return false
+	if not cd_set_due(edit tree:, index: 0, key: b): return false
+	if cd_first(tree).id!=5 or tree.at(0).tag!=0: return false
+	if not cd_set_due(edit tree:, index: 0, key: CdDue(at: 10, tag: 1, id: 5)): return false
+	return cd_first(tree).at==10 and cd_rows_fit(2147483647) and not cd_rows_fit(2147483648)

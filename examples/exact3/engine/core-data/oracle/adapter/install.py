@@ -111,7 +111,12 @@ def install(src):
     let field=(packed as u32!=u32::MAX).then_some(packed as u32 as usize);
     ''')
 def integrated(run,work,crate,reference,scratch):
-    os.environ["CD_OWNER"]=str(scratch/"ownerabi/owner.rs")
+    owner=(scratch/"ownerabi/owner.rs").read_text()
+    traced=re.sub(r'(pub fn r#(\w+)\([^\n]+\{)',r'\1 eprintln!("CD_ENTER owner_\2");',owner)
+    assert traced!=owner
+    (scratch/"ownertrace.rs").write_text(traced)
+    os.environ["CD_OWNER"]=str(scratch/"ownertrace.rs")
+    os.environ["CD_LIBDIR"]=str(scratch)
     # Trace binding entry in a temporary build product. Test files stay untouched.
     generated=Path(os.environ["CD_ABI"]).read_text()
     trace=re.sub(r'(pub fn (cd_\w+)\([^\n]+\{)',r'\1 eprintln!("CD_ENTER \2");',generated)
@@ -130,13 +135,23 @@ def integrated(run,work,crate,reference,scratch):
         install(src)
         for f in (reference/"src").rglob("tests.rs"):
             assert f.read_bytes()==(src/f.relative_to(reference/"src")).read_bytes()
-        (crate/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=all={}/scratch",env!("LANE_ROOT"));}\n')
+        (crate/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=all={}",env!("CD_LIBDIR"));}\n')
         for package in ("exact-core-data","exact-core-fetch"):
             log=run("cargo","test","--offline","--locked","-p",package,"--","--show-output",cwd=work)
             (scratch/(package+".log")).write_text(log)
             counts[package]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',log)))
-            calls[package]=sorted(set(re.findall(r"CD_ENTER (cd_\w+)",log)))
+            calls[package]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
             assert counts[package]>0 and calls[package], (package,log[-300:])
+        # Compare internal probes separately. They do not count toward either suite.
+        for file,probe in [("mutations/due.rs","due"),("members/sweeps.rs","order"),("lib.rs","reload")]:
+            with (src/file).open("a") as f:
+                f.write(Path("oracle/"+probe+".rs").read_text())
+        log=run("cargo","test","--offline","--locked","-p","exact-core-data","--lib","cd_trace_","--","--nocapture","--test-threads=1",cwd=work)
+        probes=re.findall(r'CDV ([^\n]+)',log)
+        expected=[l for l in Path("oracle/state.txt").read_text().splitlines() if l.split()[0] in ("due","order","reload")]
+        assert sorted(probes)==sorted(expected) and expected,(probes,expected)
+        calls["additional_probes"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
+        assert {"owner_open","owner_first_kind","owner_first_at","owner_set"}<=set(calls["additional_probes"]),calls
     finally:
         (crate/"build.rs").unlink(missing_ok=True)
         shutil.copytree(reference/"src",src,dirs_exist_ok=True)

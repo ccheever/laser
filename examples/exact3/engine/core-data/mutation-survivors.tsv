@@ -1,0 +1,3 @@
+file	line	was	became	reason
+due.lsrk	8	<	<=	Equal ids reach this comparison only after equal time and tag, so both records have identical fields.
+due.lsrk	36	old.at==best.at and old.tag==best.tag and old.id==best.id	false	Recomputing unchanged ancestors up to the root writes each parent's existing minimum. Only the early exit is lost.

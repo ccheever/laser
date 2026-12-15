@@ -6,7 +6,7 @@ engine/core-data/src/lib.rs,1379,src,partial,2,lib.lsrk book.lsrk plan.lsrk tick
 engine/core-data/src/members.rs,693,src,partial,2,members.lsrk family.lsrk types.lsrk,Stable identity and position reconciliation plus sparse and eager delivery. Rust retains parameter scope and general values.
 engine/core-data/src/members/sweeps.rs,135,src,complete,2,sweeps.lsrk types.lsrk,Borrowed topological roots and candidate rows. K resolves producers and orders edits. One three-family oracle.
 engine/core-data/src/mutations.rs,477,src,partial,2,mutations.lsrk queue.lsrk tickets.lsrk types.lsrk,Send modes queues writer counts and active replies over work IDs. Rust owns fetch callbacks and combined turn installation.
-engine/core-data/src/mutations/due.rs,44,src,complete,2,due.lsrk owner.lsrk types.lsrk,Hosted K tournament tree and lifetime. Differential via internal calls.
+engine/core-data/src/mutations/due.rs,44,src,complete,3,due.lsrk owner.lsrk types.lsrk,Full K tree via Session. Suite opens owner. Separate Rust trace exercises updates and minima.
 engine/core-data/src/mutations/tests.rs,115,test,replayed,2,oracle/state.lsrk oracle/tickets.lsrk oracle/state.txt,Both original input sets at row and ticket boundaries. External Turn and Vec capacity assertions stay Rust.
 engine/core-data/src/pages.rs,501,src,partial,2,pages.lsrk page_store.lsrk,Numeric cursor lifecycle and size checks. Rust retains VM callbacks and general values.
 engine/core-data/src/pages/projection.rs,308,src,partial,2,projection.lsrk views.lsrk charges.lsrk page_store.lsrk vendor/plan/code/page.lsrk,Shared plan derive and draft extents plus ordered key charges. Rust retains borrowed projection views and general item storage.
