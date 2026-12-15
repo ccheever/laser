@@ -14,6 +14,7 @@ mod cl_ffi {
     include!(concat!(env!("CL_ADAPTER"), "/abi.rs"));
 }
 mod names {
+    include!(concat!(env!("CL_ADAPTER"),"/shown.rs"));
     use super::*;
     use contract_syntax::File;
     use params::{ParamToken, design_tokens};
@@ -211,6 +212,7 @@ fn main() {
         token("b#Row", "gap"),
     ];
     let ids = vec!["a#Card".into(), "b#Row".into()];
+    let shown=names::Shown::new(&ps);
     let rr = params::Resolver::new(&ps, &ids);
     let kr = names::Resolver::new(&ps, &ids);
     let outcome = |v: Result<&params::ParamToken, LowerError>| {
@@ -271,6 +273,7 @@ fn main() {
             r.pick(&[&ps[2].token, ""])
         );
         assert_eq!(names::shown(&msg, &ps), params::shown(&msg, &ps), "{msg:?}");
+        assert_eq!(shown.text(&msg),params::shown(&msg,&ps),"{msg:?}");
         let n = r.pick(&[
             "Card.x", "a#Card.x", "Card.xx", "Row.gap", "gap", "Card", &s,
         ]);
@@ -335,7 +338,7 @@ fn main() {
         count += 1;
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "found written motion_text row layout var_text whole_var reads_owner host_property completed values px token_name full_name shown resolve names_a_param number range byte_tag".split_whitespace(){
+    for entry in "found written motion_text row layout var_text whole_var reads_owner host_property completed values px token_name full_name shown shown_index resolve names_a_param number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
 }

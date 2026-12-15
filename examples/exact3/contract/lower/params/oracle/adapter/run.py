@@ -29,6 +29,11 @@ def replace(module,bindings):
 replace('params','names')
 path=lower/'params.rs'
 replace('params','entries')
+shown=(adapter/'shown.rs').read_text()
+text,n=re.subn(r"(?ms)^pub struct Shown .*?^impl Shown .*?^}",lambda _:shown,path.read_text())
+assert n==1
+path.write_text(text)
+replaced.extend(['params::Shown::new','params::Shown::local','params::Shown::text'])
 method=(adapter/'resolve.rs').read_text()
 text,n=re.subn(r"(?ms)^pub struct Resolver<'a> .*?^impl<'a> Resolver<'a> .*?^}",lambda _:method,path.read_text())
 assert n==1
