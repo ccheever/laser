@@ -3,13 +3,14 @@
 ## Friction
 
 The private JS patcher follows Rust bindings.rs hooks. A nested for loop
-within a while loop over an arena failed Lean verification on 9d7587d8.
+within a while loop over an arena failed the earlier Lean cutpoint
+check. The same reproducer passes on 91ed8193 with four runtime checks.
 The inner byte comparison now lives in web_bindings_at. A separate
 web_bindings_pad also isolates arena growth before moving a suffix.
 I would prefer to write the two loops directly and see the failed loop
 named in the diagnostic. Neither change requires a language extension.
 
-Reproduce with laser verify scan.lsrk --lean
+Reproduce with laser verify repro/scan.lsrk --lean
 
 ```text
 fn scan(buf: Arena[u8], anchor: Slice[u8], start: u32) -> u32:
@@ -26,21 +27,16 @@ fn scan(buf: Arena[u8], anchor: Slice[u8], start: u32) -> u32:
 	return buf.len
 ```
 ```text
-verify $TMPDIR/scan.lsrk: RESIDUALS (48.08 ms)
+verify repro/scan.lsrk: CHECKED (no entry certify claims or postconditions) (92.03 ms)
   Tier-1 verified 0/1 fns, score=-0.200
-  scan.scan (function 0), declared on K line 1: Lean cutpoint check failed. Function not proved. See loops on K lines 4, 6.
   Tier-1 fn scan: 3/5 checks deleted, 0 farkas certs, 2 residuals
-  LEAN CERTIFY_FAILED (17.73 ms, 0/5 sites Lean-certified, fail-closed mask applied)
-    [LEAN_CUTPOINT_FAIL] scan (line 1:1 (0..62)) [fn_cutpoint]: Lean Checker rejected function `scan` cutpoints or acyclicity check (entire function mask revoked fail-closed)
-      hint: Check loop `invariant` clauses (must hold at entry, back-edge, and continue) and ensure call graph is acyclic.
+  LEAN CHECKED (31.84 ms, 1/5 sites Lean-certified, fail-closed mask applied)
     [LEAN_CERT_MISSING] scan (line 4:2 (90..118)) site #0 [arith_overflow]: cannot prove `-buf.len + i <= 0` from cutpoint facts: buf.len >= 0, anchor.len >= 0, i >= 0, start >= 0
       hint: Add a `requires:`, `invariant`, or branch guard establishing `-buf.len + i <= 0`.
     [LEAN_CERT_MISSING] scan (line 7:4 (165..191)) site #1 [bounds_check]: cannot prove `-buf.len + i + j <= -1` from cutpoint facts: -anchor.len + j <= 0, -anchor.len + j <= -1, buf.len >= 0, anchor.len >= 0, i >= 0, j >= 0
       hint: Establish `-buf.len + i + j <= -1` via a `requires:`, loop `invariant`, or linear guard before this access.
     [LEAN_CERT_MISSING] scan (line 7:4 (165..191)) site #2 [arith_overflow]: cannot prove `i + j <= 4294967295` from cutpoint facts: -anchor.len + j <= 0, -anchor.len + j <= -1, buf.len >= 0, anchor.len >= 0, i >= 0, j >= 0
       hint: Add a `requires:`, `invariant`, or branch guard establishing `i + j <= 4294967295`.
-    [LEAN_CUTPOINT_FAIL] scan (line 7:4 (165..191)) site #3 [bounds_check]: site #3 (bounds_check) revoked because a loop/branch cutpoint in `scan` failed
-      hint: Strengthen the enclosing loop `invariant` so entry and back-edge Farkas certificates succeed.
     [LEAN_CERT_MISSING] scan (line 11:3 (239..243)) site #4 [arith_overflow]: cannot prove `i <= 4294967294` from cutpoint facts: -anchor.len + j <= 0, buf.len >= 0, anchor.len >= 0, i >= 0, j >= 0, start >= 0
       hint: Add a `requires:`, `invariant`, or branch guard establishing `i <= 4294967294`.
 ```
@@ -55,10 +51,10 @@ fn print_stop(value: f64, map: fn(f64) -> u32) -> u32:
 	return map(value)
 ```
 
-Running laser verify callback.lsrk --lean produced
+Running laser verify repro/callback.lsrk --lean produced
 
 ```text
-$TMPDIR/callback.lsrk: K line 1: [LSR0005] expected type; found `fn`
+repro/callback.lsrk: K line 1: [LSR0005] expected type; found `fn`
 ```
 
 The alternative is a scalar request index and immutable results for

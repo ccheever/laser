@@ -43,7 +43,7 @@
     "publication",
     "design"
   ],
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "failure": "edits/vendor/num/records.lsrk: duplicate NumWidth also defined in modes/vendor/modes_join.lsrk",
   "lead": {
     "groups": [
@@ -135,12 +135,12 @@
       "webjoined.lsrk": "40864c8577add73fc386523d98bab82962355b3e772c565c49da4e88af3dbfb4"
     },
     "native64": {
-      "approved": 4465,
-      "residual": 2595
+      "approved": 4469,
+      "residual": 2591
     },
     "wasm32": {
-      "approved": 4465,
-      "residual": 2595
+      "approved": 4469,
+      "residual": 2591
     },
     "public_functions": {
       "embed": 10,
@@ -451,12 +451,12 @@
       "webjoined.lsrk": "7349a2fb8f500c0a2ee23aa0767d3a997a2971c3e2ede98c6187e74a81e0ef87"
     },
     "native64": {
-      "approved": 8244,
-      "residual": 4232
+      "approved": 8248,
+      "residual": 4228
     },
     "wasm32": {
-      "approved": 8244,
-      "residual": 4232
+      "approved": 8248,
+      "residual": 4228
     },
     "public_functions": {
       "embed": 10,

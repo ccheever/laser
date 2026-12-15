@@ -20,7 +20,7 @@ UTF-8 validation, the safe generated ABI, a private arena and a copy to
 an owned result. The comparison includes those costs. Neither process
 peak nor result capacity measures transient allocator traffic.
 
-[observed] The first rollback run in rollback-baseline.json had a median paired
+[observed] The first rollback run at commit 72366ba27 had a median paired
 ratio of 0.542 with a central range of 0.172 to 2.362. Peak RSS medians
 were 2,588,672 K and 2,670,592 Rust bytes. The small batches and large
 Rust control spread leave parity unresolved. A private in-place shift
@@ -221,9 +221,9 @@ integrated comparison and no basis for replacing shipping Rust.
 ## Assembly and linked controls
 
 The current [assembly](combined.json) includes the lead's sanitize
-dependency. Four groups passed Lean on both targets with 4,465
-approved and 2,595 residual sites. Seven groups including derives,
-windows and shapes passed with 8,244 approved and 4,232 residual
+dependency. Four groups passed Lean on both targets with 4,469
+approved and 2,591 residual sites. Seven groups including derives,
+windows and shapes passed with 8,248 approved and 4,228 residual
 sites per target. Both checked 189 embed calls. The larger Wasm
 binary also checked 4 derive runtime outputs, 68 cold counts and
 9 normalized key handoffs. The complete tree and the expressions

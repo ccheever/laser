@@ -30,6 +30,7 @@ def tests(rows):
     from replay import query_cases
     cases.append(query_cases())
     cases.append(Path('oracle/private.lsrk').read_text())
+    cases.append(Path('oracle/boundaries.lsrk').read_text())
     for i,(op,flags,src,result,*args) in enumerate(rows):
         pins,placement=args if op==12 else ("","")
         nodes,slots=args if op==13 else (0,0)

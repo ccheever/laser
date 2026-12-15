@@ -60,8 +60,12 @@ installer replaces those bodies with calls to the generated static ABI
 and adds scope frame access to the disposable copy. The separate adapter
 crate houses the generated FFI. The Rust tests are unchanged. The
 lead's offline runner or the Darwin network sandbox applies to both
-test and control runs. The probe, integration and benchmark count as
-scaffolding. The original Rust oracle tree stays untouched.
+test and control runs. After the original suites, a separate
+Cargo test target republishes the owned-delayed-state and design-mode
+pair ten times, including five runs immediately after its predecessor
+in the mechanism matrix. It uses the original fixture builder from
+mechanism_matrix.rs. These checks have their own counts. The probe,
+integration and benchmark count as scaffolding. The original Rust oracle tree stays untouched.
 
 ### Implemented calls
 
@@ -163,8 +167,9 @@ signs. A rejected byte sequence sets neither bit.
 
 The actual build, current differential and full suite results are in
 [evidence.json](evidence.json). The earlier focused run, standalone
-differential and initial rollback timings in focused.json,
-differential.json and rollback-baseline.json are historical checkpoints.
+differential and initial rollback timings are available in the history
+at commit 72366ba27. The primary suite also runs the raw boundary cases.
+The separate limits run repeats them, so its count overlaps the suite.
 Each new direct test uses the original Rust body to produce its inputs
 and answers. Some policy probes compose original helper results in
 Rust. These test the decision table and do not establish full Site
@@ -175,8 +180,8 @@ decoder the generator supplies well-formed instructions.
 The Wasm harness replaces each public bindings export in turn with
 an early return that leaves the result untouched. A missing assertion
 fails the check. The additional mutation tests in oracle/boundaries.lsrk
-exercise internal representation limits separately from the main
-replay. The complete test suite, the test-only Rust probe and each
+exercise internal representation limits including invalid writer
+statuses, exact-fit values and unsettled derives. The complete test suite, the test-only Rust probe and each
 benchmark have separate scratch directories or run sequentially.
 
 See [coverage](coverage.csv) for the five partial sources and the
