@@ -126,6 +126,7 @@ not free the rest of a source file.
 | SurfaceListener | surface_listener.lsrk | tui_surface_listener | surface_js.rs |
 | SourceSignature | source_signature.lsrk | tui_source_signature | wire.rs |
 | SurfaceBytes | surface_bytes.lsrk | tui_surface_bytes | surface_js.rs |
+| ValueTraversal | value_traversal.lsrk | tui_value_traversal | wire.rs |
 
 ### serve
 
