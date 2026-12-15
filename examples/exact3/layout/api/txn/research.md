@@ -246,3 +246,17 @@ Independent invalid-state, short-loan and sentinel tests cover these
 points. The other changed constructor argument is overwritten before
 the answer call. The 64-item chain comparison has equal endpoints
 at equality. See mutation-survivors.tsv for the per-site arguments.
+
+[observed] A later sample changed cursor.done on completion and removed
+the non-tree guard in restore.lsrk. Both survived. The new tree test
+places an observation in the journal and demands refusal with the
+entry intact, then checks the empty cursor after the owner takes the
+entry. Both changes failed on replay. The separate restore and control
+runs refused all six changes each. Publication refused 39 of 40, with
+only the overwritten constructor input surviving.
+
+[observed] While switching the audit to use a second target directory,
+the earlier run stopped with `Unchanged replay failed for validate.lsrk`.
+The worker loaded the updated script without its parent's new directory
+setting. The new launcher passes that directory explicitly so sourcing
+the lane environment in the worker preserves the chosen audit inputs.
