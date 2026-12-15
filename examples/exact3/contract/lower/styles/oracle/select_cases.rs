@@ -114,7 +114,9 @@ fn sample(mut attrs: Vec<Attr>, class: Attr, found: [bool; 2], present: bool) {
     };
     emit("class_select", left, &input, status | (mask << 8), &out);
 }
+include!("single_cases.rs");
 pub fn run() {
+    singles();
     let attr = |name: &str, value| Attr {
         name: name.into(),
         value,

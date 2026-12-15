@@ -992,3 +992,60 @@ at crate level. Using the pinned helper in side_cases fixed the
 import. The 275 new answers exercise controls, native focus outlines,
 buttons, list rows, class boundaries and duplicate opacity. All
 63 focused native tests passed.
+The entire routing checkpoint passed 1,827 tests on the native
+three-arm run and in Wasm across 28,033 captured answers. Wasm
+certified 33,198 of 36,349 sites and kept the residual checks.
+All fourteen route mutations failed. The inherited boundary, border
+check and name split needed a second window of inputs.
+
+## Press placement
+
+All 204 placement answers come from the original final part of
+fold_states with a recording press service. Even overwritten presses
+are checked in source order. The plan retains the final destination
+of each survivor, early row indices, class flags and offsets across
+zero, one or two synthetic folds. The disabled look combines a state
+read with the separate disabled_look service. All 59 focused native
+tests passed. The adapter materializes Attr values at K positions.
+
+The initial 1,841 native tests passed before Wasm rejected the
+placement test helper at its pair of loop cutpoints. The new
+per-slot helper passes cursor state explicitly. The extra stock
+fixture uses both site modes, class and own state rows, dynamic
+aria-pressed, active opacity and a focus outline. Its two Rust plan
+encodings have SHA-256 eeb638a84c822eee09455ea08036a5813364ee1241d81f722313e6880d527d86.
+
+The helper with only its per-slot body extracted still failed Lean at
+both loops (33,246 of 36,703 sites approved). Checking the five words
+explicitly and passing the count to a separate traversal preserved the
+trace, class, destination and final cardinality assertions. All 1,841
+Wasm tests passed, with 33,471 of 36,712 sites approved.
+The identical revised helper passed the complete 1,841-test native
+three-arm replay. Both backends used the same 28,237 Rust answers.
+The first mutation window caught eleven placement changes. The
+second caught the disabled-look change. All twelve failed on a
+three-arm replay.
+
+## Conditions, visits and source selection
+
+The stock condition loop and the original prop syntax and ARIA
+literal functions supplied 433 answers. A typed service records the
+one requested expression or fails at its span. The row pass replayed
+180 traces from the original two loops with a one-longhand service,
+including class conjunction and interleaved host groups. Another
+1,024 answers exercise the original fold body with distinct choices
+and base handles. They cover metric bases, class choices, duplicate
+implicit longhands and missing values in both site modes.
+
+The 251 direct class samples compare ordered ordinals, including
+duplicate names, with rows_mapped. The first generator used an unset
+class before a valid identifier in some samples. The pinned lowerer
+rejected the first class. Supplying an identifier at each direct
+reference keeps the malformed and ternary tests independent.
+
+The 170 focused tests passed with 4,548 of 7,287 sites certified
+on the production library. Full replay and adapter counts follow
+separately. The adapter still calls the expression compiler, source
+selection and disabled-look services and materializes syntax nodes.
+Both full replays passed 1,965 tests with 30,125 captured answers.
+Wasm approved 35,534 of 38,849 sites and retained the other checks.
