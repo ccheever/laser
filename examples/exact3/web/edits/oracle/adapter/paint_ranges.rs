@@ -1,10 +1,6 @@
 pub(crate) struct Shift {
-    file: &'static str,
-    start: usize,
-    end: usize,
-    line: usize,
-    column: usize,
-    delta: isize,
+    tag: i32,
+    words: [i64; 5],
 }
 
 impl Shift {
@@ -27,37 +23,34 @@ impl Shift {
             match tag {
                 -1 => size = size.checked_mul(2).expect("lexer workspace"),
                 0 => return None,
-                1 | 2 => {
-                    return Some(Self {
-                        file: if tag == 1 {
-                            "app.contract"
-                        } else {
-                            "app.forma"
-                        },
-                        start: dst[0] as usize,
-                        end: dst[1] as usize,
-                        line: dst[2] as usize,
-                        column: dst[3] as usize,
-                        delta: dst[4] as isize,
-                    })
-                }
+                1 | 2 => return Some(Self { tag, words: dst }),
                 _ => panic!("invalid paint shift status {tag}"),
             }
         }
     }
 }
 
-// Forward the K descriptor into the design owner's existing serializer.
+// The parent serializer accepts the K map events without knowing the
+// field names, file choice or numeric order of a paint shift.
 impl serde::Serialize for Shift {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        use serde::ser::SerializeStruct;
-        let mut row = s.serialize_struct("Shift", 6)?;
-        row.serialize_field("file", self.file)?;
-        row.serialize_field("start", &self.start)?;
-        row.serialize_field("end", &self.end)?;
-        row.serialize_field("line", &self.line)?;
-        row.serialize_field("column", &self.column)?;
-        row.serialize_field("delta", &self.delta)?;
+        use serde::ser::SerializeMap;
+        let mut text = [0; 39];
+        let mut entries = [0; 24];
+        let len = web_edits::web_edits_shift_fields(self.tag, &self.words, &mut text, &mut entries)
+            .unwrap();
+        let bytes = std::str::from_utf8(&text[..usize::try_from(len).unwrap()]).unwrap();
+        let mut row = s.serialize_map(Some(entries.len() / 4))?;
+        for event in entries.chunks_exact(4) {
+            let at = event[0] as usize;
+            let key = &bytes[at..at + event[1] as usize];
+            match event[2] {
+                0 => row.serialize_entry(key, &bytes[event[3] as usize..])?,
+                1 => row.serialize_entry(key, &(event[3] as u64))?,
+                2 => row.serialize_entry(key, &event[3])?,
+                _ => unreachable!(),
+            }
+        }
         row.end()
     }
 }

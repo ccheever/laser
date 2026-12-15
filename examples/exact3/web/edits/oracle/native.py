@@ -33,3 +33,29 @@ def native(work,tree,lib,bench=False):
     print(output,flush=True)
     assert p.returncode==0
     return dict(output=output,peak_rss_bytes=usage.ru_maxrss*(1 if platform.system()=='Darwin' else 1024))
+
+
+def grammar(work, lib):
+    """Use the original dependency builds from the cargo harvest."""
+    names = {'contract_lower', 'exact_kernel_style', 'exact_motion'}
+    deps = {}
+    paths = set()
+    for entry in map(json.loads, (work/'artifacts.jsonl').read_text().splitlines()):
+        if entry['reason'] != 'compiler-artifact':
+            continue
+        name = entry['target']['name']
+        for artifact in entry['filenames']:
+            paths.add(Path(artifact).parent)
+            if name in names and artifact.endswith('.rlib'):
+                deps[name] = artifact
+    assert set(deps) == names
+    args = ['rustc', '--edition=2021', '-O', '--extern', 'web_edits='+str(lib)]
+    for name, path in sorted(deps.items()):
+        args += ['--extern', name+'='+path]
+    for path in sorted(paths):
+        args += ['-L', 'dependency='+str(path)]
+    subprocess.run([*args, root/'oracle/text.rs', '-o', 'text'], cwd=work, check=True)
+    output = subprocess.check_output(['./text'], cwd=work, text=True)
+    assert '1000000 each' in output
+    print(output, flush=True)
+    return dict(command='rustc -O oracle/text.rs && ./text', output=output)

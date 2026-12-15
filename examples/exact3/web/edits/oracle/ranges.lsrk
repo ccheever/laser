@@ -21,3 +21,26 @@ pub fn test_web_edits_shift_boundary() -> bool:
     let result=web_paint_shift(before: b"1", after: b"2", token: i==1, edit dst: small.as_mut_slice(), edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit stack: stack.as_mut_slice(), edit text: text.as_mut_slice())
     if result!=-1: return false
   return true
+
+pub fn test_web_edits_serialization() -> bool:
+  var shift: FixedArray[i64,5]=fixed_new()
+  var events: FixedArray[i64,24]=fixed_new()
+  var text: FixedArray[u8,39]=fixed_new()
+  for i in 0..<5:
+    shift[i]=as_i64(i)+10
+  shift[4]=-2
+  if web_edits_shift_fields(file: 0, shift: shift.as_slice(), edit text: text.as_mut_slice(), edit events: events.as_mut_slice())!=-3: return false
+  if web_edits_shift_fields(file: 1, shift: shift.as_slice(), edit text: text.as_mut_slice().take_mut(38), edit events: events.as_mut_slice())!=-1: return false
+  if web_edits_shift_fields(file: 1, shift: shift.as_slice(), edit text: text.as_mut_slice(), edit events: events.as_mut_slice())!=39: return false
+  if true:
+    let s=text.as_slice()
+    if not s.eq_at(0,b"filestartendlinecolumndeltaapp.contract"): return false
+  if web_edits_shift_fields(file: 2, shift: shift.as_slice(), edit text: text.as_mut_slice(), edit events: events.as_mut_slice())!=36: return false
+  let s=text.as_slice()
+  if not s.eq_at(27,b"app.forma"): return false
+  if events[0]!=0 or events[1]!=4 or events[2]!=0 or events[3]!=27: return false
+  if events[4]!=4 or events[5]!=5 or events[6]!=1 or events[7]!=10: return false
+  if events[8]!=9 or events[9]!=3 or events[10]!=1 or events[11]!=11: return false
+  if events[12]!=12 or events[13]!=4 or events[14]!=1 or events[15]!=12: return false
+  if events[16]!=16 or events[17]!=6 or events[18]!=1 or events[19]!=13: return false
+  return events[20]==22 and events[21]==5 and events[22]==2 and events[23]==-2

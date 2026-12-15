@@ -1,6 +1,8 @@
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
-from native import link,native
+from native import grammar,link,native
+from integration import integrate, negative
+from mutate import sample
 from stage import stage
 from join import joined, root
 from paint import generate
@@ -71,6 +73,8 @@ def main():
     print('Lean',a,n-a)
     run(laser,'build','web.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libweb.a')
     run(laser,'build','web.lsrk','--release','--lean','--target=wasm32','--wasm-export','laser_web_paint_shift')
+    wasm_rows=int(run('node',root/'oracle/wasm.mjs',work/'web.wasm',vector))
+    assert wasm_rows == len(vector.read_text().splitlines())
     lib=link(work)
     if 'build' in sys.argv: return
     tree=Path(env['RUST_TREE']).resolve()
@@ -81,10 +85,14 @@ def main():
         return
     if 'local' not in sys.argv:
         harvest(tree)
+        generated=grammar(work,lib)
         scratch=stage(tree,work)
         env['WEB_CAPTURE']=str(work/'paint.json')
         run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_edits_capture',cwd=scratch)
-        assert (work/'paint.json').read_bytes()==(root/'oracle/paint.json').read_bytes()
+        data=(work/'paint.json').read_bytes()
+        if 'record' in sys.argv:
+            (root/'oracle/paint.json').write_bytes(data)
+        assert data==(root/'oracle/paint.json').read_bytes()
     sweep=native(work,tree,lib)
     assert '1000000 cases' in sweep['output']
     result=tests(joined(True))
@@ -93,8 +101,28 @@ def main():
                   rung1=dict(command='laser verify web.lsrk --lean',approved=a,residual=n-a),
                   differential=result,range_sweep=sweep,
                   build='laser build web.lsrk --release --lean --emit-abi abi --static-lib libweb.a',
-                  wasm='laser build web.lsrk --release --lean --target=wasm32 --wasm-export laser_web_paint_shift')
-    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+                  wasm=dict(command='laser build web.lsrk --release --lean --target=wasm32 --wasm-export laser_web_paint_shift',
+                            replay='node oracle/wasm.mjs web.wasm oracle/shifts.jsonl', passed=wasm_rows))
+    if 'local' in sys.argv:
+        print(json.dumps(evidence,indent=2))
+        return
+    evidence['text_sweep']=generated
+    evidence['harvest'] = dict(shifts='cargo build --offline --locked -p exact-static-web + rustc -O shift.rs',
+                               paint='cargo test --offline --locked -p exact-static-web --lib web_edits_capture',
+                               range_vectors=wasm_rows, paint_vectors=result['vectors']-wasm_rows)
+    def write():
+        (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    write()
+    evidence['mutations']=sample(work)
+    write()
+    evidence['integration']=integrate(work,tree,lib)
+    write()
+    evidence['negative']=negative(work,work/'linked')
+    write()
+    if any(m['refused']!=m['tried'] for m in evidence['mutations'].values()):
+        raise SystemExit('surviving mutations')
+    if any(m['exit'] for k,m in evidence['integration'].items() if k.startswith('linked-')):
+        raise SystemExit('integration failed, see evidence.json and oracle/failures')
 
 if __name__=='__main__':
     main()
