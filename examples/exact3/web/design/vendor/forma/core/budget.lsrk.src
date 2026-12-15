@@ -1,0 +1,129 @@
+from "types.lsrk" import FormaWork
+from "number.lsrk" import base_digits
+
+const FORMA_IMPORT_WORK_LIMIT: u64=50331648
+const FORMA_REIMPORT_WORK_LIMIT: u64=25165824
+
+@export_abi
+pub fn forma_work_limit(reimport: bool) -> u64:
+	if reimport: return FORMA_REIMPORT_WORK_LIMIT
+	return FORMA_IMPORT_WORK_LIMIT
+
+// The four cells live with the current job. Entering a nested import
+// never extends its allowance. Leaving the final scope retires the loan.
+@export_abi
+pub fn forma_work_begin(edit state: Slice[u64], limit: u64) -> u32:
+	certify no_alloc
+	if state.len!=4 or state[2]>=4294967295: return 2
+	if state[2]==0:
+		state[0]=limit
+		state[1]=limit
+		state[3]=0
+	state[2]=state[2]+1
+	return 0
+
+@export_abi
+pub fn forma_work_end(edit state: Slice[u64]) -> u32:
+	certify no_alloc
+	if state.len!=4 or state[2]==0: return 2
+	state[2]=state[2]-1
+	if state[2]==0:
+		state[0]=0
+		state[1]=0
+		state[3]=0
+	return 0
+
+@export_abi
+pub fn forma_work_left(state: Slice[u64]) -> u64:
+	if state.len!=4: return 0
+	return state[1]
+
+@export_abi
+pub fn forma_import_measure_work(state: Slice[u64], before: u64) -> u64:
+	return before-forma_work_left(state)
+
+// Spending the last available unit succeeds. A subsequent zero charge
+// still succeeds even if an earlier overspend has latched a refusal.
+@export_abi
+pub fn forma_spend(edit state: Slice[u64], amount: u64) -> u32:
+	certify no_alloc
+	if state.len!=4: return 2
+	if state[2]==0: return 0
+	if amount>state[1]:
+		state[1]=0
+		state[3]=1
+		return 1
+	state[1]=state[1]-amount
+	return 0
+
+@export_abi
+pub fn forma_spent(state: Slice[u64]) -> bool:
+	return state.len==4 and state[2]>0 and state[3]!=0
+
+@export_abi
+pub fn forma_work_message(state: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if state.len!=4 or state[2]>4294967295 or state[3]>1: return 0
+	let snapshot=FormaWork(limit: state[0], left: state[1], depth: as_u32(state[2]), over: as_u32(state[3]))
+	if snapshot.depth==0 or snapshot.over==0: return 0
+	let a=b"the source expands past what one import may do ("
+	let b=b" steps): its references, groups or aliases multiply, or the design is larger than one import may take"
+	var digits: FixedArray[u8,20]=fixed_new()
+	let n=as_u32(base_digits(bits: snapshot.limit, is_signed: false, edit dst: digits.as_mut_slice()))
+	if dst.len<a.len+n+b.len: return 0xffffffff
+	for i in 0..<a.len:
+		dst[i]=a[i]
+	for i in 0..<n:
+		dst[a.len+i]=digits[i]
+	for i in 0..<b.len:
+		dst[a.len+n+i]=b[i]
+	return a.len+n+b.len
+
+// Preorder descriptions use three u64 words per node. The fields are
+// FormaJson tag, UTF-8 length or child count, and incoming key byte length.
+// A members charge omits only the enclosing object's eight bytes.
+@export_abi
+pub fn forma_size(nodes: Slice[u64], members: bool) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if nodes.len==0 or nodes.len%3!=0: return 0xffffffffffffffff
+	if members and nodes[0]!=5: return 0xffffffffffffffff
+	let count=nodes.len/3
+	var need: u64=1
+	var cost: u64=0
+	for i in 0..<count:
+		if need==0: return 0xffffffffffffffff
+		need-=1
+		let tag=nodes[3*i]
+		let n=nodes[3*i+1]
+		let key=nodes[3*i+2]
+		if tag>5 or key>4294967295 or n>4294967295: return 0xffffffffffffffff
+		if i!=0 or not members: cost+=8
+		cost+=key
+		if tag==3: cost+=n
+		if tag>=4: need+=n
+	if need!=0: return 0xffffffffffffffff
+	return cost
+
+@export_abi
+pub fn forma_copy_charge(edit state: Slice[u64], nodes: Slice[u64], members: bool) -> u32:
+	facets no_gc, fuel
+	let charge=forma_size(nodes:, members:)
+	if charge==0xffffffffffffffff: return 2
+	return forma_spend(edit state:, amount: charge)
+
+// The tree is published by its caller on 0 only. The failure is always
+// the export diagnostic at the start of the document.
+@export_abi
+pub fn forma_tree(edit state: Slice[u64], nodes: Slice[u64], edit error: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let code=b"forma-export"
+	if error.len<code.len+2 or nodes.len==0 or nodes[0]!=5: return 2
+	let result=forma_copy_charge(edit state:, nodes:, members: false)
+	if result==1:
+		for i in 0..<code.len:
+			error[i]=code[i]
+		error[code.len]=1
+		error[code.len+1]=1
+	return result

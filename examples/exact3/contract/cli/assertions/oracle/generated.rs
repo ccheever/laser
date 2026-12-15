@@ -100,6 +100,20 @@ fn check_chain(pair:&(String,String),words:&mut [u32],dst:&mut [u8]) {
     }
 }
 
+mod loaned {
+    use crate::{Value, prefix, k as cli_k};
+    include!("payload.rs");
+}
+
+// Every numeric position sees both zeros, both infinities, a NaN and
+// both signs of the smallest subnormal before taking arbitrary bits.
+fn special(i:usize, bits:u64)->f64 {
+    match i%16 {
+        0=>0.,1=>-0.,2=>f64::INFINITY,3=>f64::NEG_INFINITY,
+        4=>f64::from_bits(0x7ff8_0000_0000_0001),5=>f64::from_bits(1),
+        6=>-f64::from_bits(1),_=>f64::from_bits(bits)
+    }
+}
 fn generated(count:usize) {
     const SEED:u64=0x9d75_87d8_3e51_76c1;
     let mut g=Stream(SEED);
@@ -118,6 +132,7 @@ fn generated(count:usize) {
     let mut words=vec![0;65536];
     let mut key=vec![0;4096];
     let mut seen=vec![0;8192];
+    let mut reference=PureScenario::boot(fixture()).unwrap();
     let mut slot_state=[0u32;6];
     let pairs=colliding_slugs();
     let mut short=0;
@@ -187,6 +202,28 @@ fn generated(count:usize) {
             (_,2) if a.as_str()==Some("")=>2,_=>0
         }};
         assert_eq!(k::cli_assert_refinement(&encoded,kind,(-1f64).to_bits(),1f64.to_bits()).unwrap(),refine,"refinement {i} {a:?}");
+        let n=special(i,r);
+        let lo=special(i+5,r.rotate_left(21));
+        let hi=special(i+11,r.rotate_left(43));
+        let expected=if !n.is_finite() {1} else if n>=lo && n<=hi {0} else {2};
+        let raw=prefix(&Value::Number(n));
+        assert_eq!(k::cli_assert_refinement(&raw,1,lo.to_bits(),hi.to_bits()).unwrap(),expected,
+            "range {i} {:x?}",[n.to_bits(),lo.to_bits(),hi.to_bits()]);
+        let mut bank=loaned::Payloads::slots(2);
+        assert_eq!(bank.rows_count(),4);
+        assert_eq!(bank.get(1),Some(Value::Unit));
+        bank.put(0,&a);
+        assert_eq!(prefix(&bank.get(0).unwrap()),encoded,"payload {i} {a:?}");
+        assert!(bank.get(2).is_none());
+        let mut ids=[0;4];
+        let tags=[2,(r&3) as u8,1,3];
+        let len=k::cli_derive_order(&tags,&mut ids).unwrap();
+        let wanted:&[u32]=if tags[1]==2 {&[0,1]} else {&[0]};
+        assert_eq!(&ids[..len as usize],wanted,"order {tags:?}");
+        let mut scratch=[k::CliPayload::default();2];
+        let invalid=[i as u8,0,0,0,0];
+        let expected=if matches!(invalid[0],2|13|14) {1} else {0};
+        assert_eq!(k::cli_payload_put(0,&invalid,&mut scratch,&mut [0;5]).unwrap(),expected,"tag {invalid:?}");
         let value_text=format_value(&a);
         check_text(k::cli_format_value(&encoded,&mut stack,&mut dst).unwrap(),&dst,&value_text,"format",i,&encoded);
         let message=match code {
@@ -323,7 +360,20 @@ fn generated(count:usize) {
         assert!(k::cli_scenario_begin(2,&[0,1],&mut slot_state).unwrap());
         assert_eq!(k::cli_scenario_store(0,&mut slot_state).unwrap(),2);
         assert_eq!(k::cli_scenario_read(1,&slot_state).unwrap(),1);
+        let n=special(i,r); let old=if n.is_finite(){n}else{0.0};
+        reference.slots[0]=Value::Number(old);
+        reference.act("act",vec![]).unwrap();
+        bank.put(0,&Value::Number(old));
+        bank.put(1,&Value::Unit);
+        bank.put(2,&Value::Number(20.0));
+        bank.put(3,&bank.get(k::cli_scenario_read(0,&slot_state).unwrap()).unwrap());
+        assert_eq!(k::cli_scenario_store(1,&mut slot_state).unwrap(),3);
         assert_eq!(k::cli_scenario_resume(true,&mut slot_state).unwrap(),1);
+        let after=bank.snapshot(&slot_state);
+        for (j,key) in ["a","out"].iter().enumerate() {
+            assert_eq!(prefix(&after.get(j as u32).unwrap()),prefix(reference.slot(key).unwrap()),
+                "snapshot {i} {key} {:x}",old.to_bits());
+        }
         assert_eq!(k::cli_scenario_read(0,&slot_state).unwrap(),2);
         let ok=r&1==1;
         assert_eq!(k::cli_scenario_resume(ok,&mut slot_state).unwrap(),if ok {2} else {3});
@@ -331,7 +381,7 @@ fn generated(count:usize) {
         let p=&mut pv.names.vnext_mut().previews[0];
         p.name=s.clone();
         p.options[1].name=if r%3==0 {"width".into()} else {s.clone()};
-        p.options[0].value=Expr::Number(f64::from_bits(g.next()),span);
+        p.options[0].value=Expr::Number(special(i,g.next()),span);
         p.options[1].value=Expr::Str(s.clone(),span);
         p.options[2].value=Expr::Bool(ok,span);
         let (rows,text)=preview_input(&pv);
@@ -368,6 +418,15 @@ fn generated(count:usize) {
         };
         assert_eq!(k::cli_why_select(mode,owner.as_bytes(),s.as_bytes(),query.as_bytes()).unwrap(),
                    expected as u32,"select {mode} {owner:?} {s:?} {query:?}");
+        let list=[s.as_str(),"x","x","",query.as_str(),s.as_str(),"x","λ"];
+        let link_name=if i%2==0 {"x"} else {query.as_str()};
+        let (names,ends,order,span_ids)=links(&list[..(i%9)],link_name);
+        let mut ids=vec![u32::MAX;ends.len()];
+        assert!(k::cli_link_index(names.as_bytes(),&ends,&mut ids).unwrap());
+        assert_eq!(ids,order,"link order {i} {list:?}");
+        assert_eq!(k::cli_link_query(names.as_bytes(),&ends,&ids,link_name.as_bytes()).unwrap(),
+                    span_ids,"link range {i} {list:?} {link_name:?}");
+        assert!(!k::cli_link_index(&[0xff],&[1],&mut [0]).unwrap());
         let expr=Expr::Call(s.clone(),vec![Expr::Ident(owner,span),Expr::Number(1.,span),
                          Expr::Call(query,vec![Expr::Ident(s.clone(),span)],span)],span);
         let events=reference_events(&expr);

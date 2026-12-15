@@ -3,6 +3,7 @@ import json,hashlib,os,subprocess,sys,shutil,traceback
 from pathlib import Path
 from source import plan,groups
 from records import probe
+from preflight import validate
 
 root=Path.cwd()
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'xtc'
@@ -11,6 +12,16 @@ assert mode in ('full','joined')
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 out={'compiler':os.getenv('K_PIN') or os.environ['LASER_PIN'],'rust':os.environ['EXACT3_PIN'],
      'types_sha256':sha(root/'types.lsrk'),'base':{},'groups':{},'failures':[]}
+
+def tool_hashes():
+    # A coordinated deployment can change the binary behind a stable path
+    # while the group checks run. Never combine observations across builds.
+    return {key:sha(Path(shutil.which(os.environ[key])))
+            for key in ('LASER','LASER_LEAN_CHECK')}
+
+def check_tools():
+    if tool_hashes()!=out['tools_sha256']:
+        raise RuntimeError('compiler or Lean checker changed during check, rerun with the new pin')
 
 def check_base():
     snapshots=sorted((root.parent/'base/snapshot').glob('[0-9][0-9][0-9]'))
@@ -36,7 +47,15 @@ def invoke(label,argv,cwd,entry):
     print(label,result.returncode,tail[-600:],flush=True)
 
 def main():
+    out['tools_sha256']=tool_hashes()
     check_base()
+    try:
+        counts=validate(root)
+        print('Unambiguous mutation targets',sum(counts.values()),flush=True)
+    except (OSError,AssertionError,ValueError) as exc:
+        # Keep running each independent check so all failures are visible.
+        print('Mutation preflight failed',exc,flush=True)
+        out['failures'].append('mutation preflight')
     # On Darwin invoking the system python can supply a default SDKROOT
     # that the bundled linker cannot read. Use the same CLT stubs in each
     # child as in the direct check.
@@ -47,6 +66,7 @@ def main():
             os.environ['SDKROOT']=os.environ['XTC_SDK']=str(selected)
     out['records']=probe(root,work/'records')
     for row in groups(root):
+        check_tools()
         name=row['group']
         group=root/name
         item=out['groups'][name]={'state':row['state'],'landed':group.is_dir()}
@@ -66,7 +86,7 @@ def main():
             out['failures'].append(name+' missing check.sh')
             continue
         # Foreign group checks may rewrite their evidence. Use a disposable copy.
-        if row['state']=='open' or (name!='storage' and row['state']=='done'):
+        if row['state']=='open' or (name not in ('storage','rotation') and row['state']=='done'):
             mirror=work/'review'/name/'examples/exact3/toolchain'
             if mirror.exists():shutil.rmtree(mirror)
             shutil.copytree(root,mirror,symlinks=True)
@@ -79,11 +99,13 @@ def main():
         except OSError as exc:
             item['error']=str(exc)
             out['failures'].append('group-'+name)
+    check_tools()
     out['joint']={}
     # Avoid crediting a stale source or answer hash on preflight errors.
     before=(root/'evidence.json').stat().st_mtime_ns if (root/'evidence.json').is_file() else None
     (work/'xtc.lsrk').unlink(missing_ok=True)
     invoke('joined',[sys.executable,'-B','oracle/check.py','build' if mode=='joined' else 'full'],root,out['joint'])
+    check_tools()
     if (work/'xtc.lsrk').is_file():out['joint']['source_sha256']=sha(work/'xtc.lsrk')
     if mode=='full' and (root/'evidence.json').is_file() and (root/'evidence.json').stat().st_mtime_ns!=before:
         out['joint']['evidence_sha256']=sha(root/'evidence.json')

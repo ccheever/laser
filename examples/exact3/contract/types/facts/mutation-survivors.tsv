@@ -1,0 +1,7 @@
+file	line	was	became	reason
+interval.lsrk	71	!=	==	The bit selects the order of two corners within each pair. All four products or quotients still contribute to signed-zero-aware minimum and maximum. Nonfinite corners all force top.
+describe.lsrk	20	0	1	The final frac argument is used only in fixed decimal mode 3. This formatter selects 0 or 5.
+evaluate.lsrk	76	!=	==	The two operands are syntactically x and its negation. Absolute value gives identical bits on either interval, including zero signs, inverted bounds, infinities and top. This edit only changes the selected operand.
+store.lsrk	33	>	>=	The preceding order == 0 branch returns for both lookup and publication. Equality cannot reach this comparison.
+verdict.lsrk	10	>	>=	When the prefix fills dst exactly the mandatory nonempty suffix cannot fit. Both paths return the same grow sentinel and have written just the prefix.
+verdict.lsrk	22	>	>=	When the prefix fills dst exactly the mandatory nonempty suffix cannot fit. Both paths return the same grow sentinel and have written just the prefix.

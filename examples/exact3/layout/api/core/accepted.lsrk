@@ -1,0 +1,42 @@
+// The accepted-root table keeps the actual triple at the directory's
+// handle. No value, including the all-zero triple, means "absent".
+// Reads copy a snapshot. An iterator advances its own three-word cursor.
+@export_abi
+fn la_accepted_read(meta, pool: Slice[u64], rows: Slice[LaAcceptedRoot], key: u64, iterate: bool, edit cursor: Slice[u64], edit row: Slice[LaAcceptedRoot]) -> u32:
+	facets no_gc, fuel
+	if row.len==0: return 4
+	var entry: u64=0
+	if iterate: entry=la_pages_nodes(meta:, pool:, edit reply: cursor)
+	else: entry=la_table_read(meta:, pool:, op: 24, lo: key, hi: 0)
+	if entry==0: return 0
+	if (entry>>32)!=1 or as_u32(entry)>=rows.len: return 4
+	row[0]=rows[as_u32(entry)]
+	return 1
+
+// Put (20) takes row[0]. Put, remove (23) and pop (26) give back the
+// displaced row if reply[0] is one. Preserve the input on every retry.
+// reply[1] and reply[2] carry the directory trim and drain instructions.
+@export_abi
+fn la_accepted_change(edit meta: Slice[u64], edit pool: Slice[u64], edit spare: Slice[u32], edit rows: Slice[LaAcceptedRoot], op: u32, key: u64, edit row: Slice[LaAcceptedRoot], edit reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if reply.len<3 or row.len==0 or rows.len!=spare.len: return 4
+	if op!=20 and op!=23 and op!=26: return 4
+	// A short handle loan would strand an entry after removing its key.
+	if meta.len>=LA_PG_HEADER and as_u32(meta[LA_PG_HANDLES]>>32)>rows.len: return 4
+	let before=la_pages_len(meta)
+	let put=op==20
+	let code=la_table_change(edit meta:, edit pool:, edit spare:, op:, lo: key, hi: 0, edit reply:)
+	if code!=0: return code
+	reply[2]=0
+	if reply[0]==0: return 0
+	let slot=as_u32(reply[0])
+	let prior=rows[slot]
+	if put: rows[slot]=row[0]
+	else:
+		rows[slot]=LaAcceptedRoot(space: 0, solver: 0, fragment: 0)
+		reply[2]=la_table_drain(edit meta:, edit pool:)
+	if not put or la_pages_len(meta)==before:
+		row[0]=prior
+		reply[0]=1
+	else: reply[0]=0
+	return 0

@@ -152,7 +152,8 @@ fn wb_vpop(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], expected, at: u32, edit r
 fn wb_vpush(edit opds: Arena[WbOpd], edit tx: WbTx, o: WbOpd, edit r: WbRd) -> bool:
 	if r.code!=0: return false
 	if not opds.push(o): return wb_oom(edit r:)
-	if opds.len>tx.maxh: tx.maxh=opds.len
+	// wasmi allocates slots only while translating reachable code.
+	if tx.live and opds.len>tx.maxh: tx.maxh=opds.len
 	return true
 
 // Pops n operands of a frame's label (or parameter or result) types
@@ -330,6 +331,9 @@ fn wb_num_binary(op: u32) -> bool:
 fn wb_is_num(op: u32) -> bool:
 	return (op>=0x45 and op<=0xc4) or (op>=0x1100 and op<=0x1107)
 
+fn wb_float_arith(op: u32) -> bool:
+	return (op>=0x92 and op<=0x97) or (op>=0xa0 and op<=0xa5)
+
 fn wb_is_divrem(op: u32) -> bool:
 	return (op>=0x6d and op<=0x70) or (op>=0x7f and op<=0x82)
 
@@ -339,6 +343,7 @@ fn wb_v_num(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], ed
 	let tout=wb_num_out(op:)
 	var res=wb_opd(ty: tout, imm: false, v: 0)
 	var trap: u32=0
+	var form: u32=0
 	if wb_num_binary(op:):
 		let b=wb_vpop(edit opds:, ctl:, expected: tin, at:, edit r:)
 		let a=wb_vpop(edit opds:, ctl:, expected: tin, at:, edit r:)
@@ -349,10 +354,17 @@ fn wb_v_num(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], ed
 				if op<=0x70: zero=(b.v&0xffffffff)==0
 				if zero: trap=WT_DIV_ZERO
 			if trap==0 and a.imm and b.imm:
-				let v=wb_binary(op:, a: a.v, b: b.v, edit trap:)
+				let v=wb_binary(code: op|0x10000, a: a.v, b: b.v, edit trap:)
 				if trap==0:
 					res.imm=true
 					res.v=v
+			// The wasmi instruction form decides which NaN wins when both
+			// operands are NaN. The IR recomputes folded values at run
+			// time, so a fold keeps its form too.
+			if wb_float_arith(op:):
+				if a.imm and b.imm: form=1
+				if a.imm and not b.imm: form=2
+				if b.imm and not a.imm: form=3
 	else:
 		let a=wb_vpop(edit opds:, ctl:, expected: tin, at:, edit r:)
 		if r.code!=0: return false
@@ -363,7 +375,7 @@ fn wb_v_num(edit opds: Arena[WbOpd], ctl: Arena[WbCtl], edit idx: Slice[u32], ed
 				res.v=v
 	if not wb_vpush(edit opds:, edit tx:, o: res, edit r:): return false
 	if not tx.live: return true
-	if not wb_ir(edit idx:, edit tx:, w: op, edit r:): return false
+	if not wb_ir(edit idx:, edit tx:, w: op|(form<<16), edit r:): return false
 	if trap!=0: tx.live=false
 	return true
 
@@ -992,7 +1004,9 @@ fn wb_body(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit refs: Arena[u8
 	let end=r.end
 	if ctl.len>0: return wb_fail(edit r:, code: WE_FRAMES, at: end, x: 0, y: 0)
 	if end!=tx.emptied+1: return wb_fail(edit r:, code: WE_BEYOND, at: end, x: 0, y: 0)
-	let frame=tx.nlocals+tx.maxh
+	// wasmi's len_stack_slots: max_offset (local slots plus the highest
+	// operand) plus the number of locals again.
+	let frame=2*tx.nlocals+tx.maxh
 	idx[hdr+WB_C_FRAME]=frame
 	if frame>idx[WB_H_MAXFRAME]: idx[WB_H_MAXFRAME]=frame
 	idx[WB_H_HEAP]=tx.pc

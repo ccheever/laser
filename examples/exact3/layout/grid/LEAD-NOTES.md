@@ -542,3 +542,60 @@ are unchanged. The lead refreshed the grid base dependency to snapshot
 together. The selected UTF-8 and integer code has the same bytes as
 before. The geometry, tracks and sizing groups still use the pinned
 layout lengths graph described above.
+
+## Compiler 91ed8193
+
+No group requested a schema change. The unchanged 30 public records
+passed all 198 field reads with Update 5. The read-only import recipe
+and the joins in [the plan](PLAN.md) still apply. The native signed
+slice test now passes for ordinary owners. The waterfall picker already
+accepts signed depths. The protocol shared with the session also
+carries identifiers and tags, so its layout stays frozen.
+
+The root audit now compares the active pins with the saved suite and
+checks the seven separately saved results against it. A rollout
+occurred while the earlier suite was running. Its measurements are
+excluded. Refresh the separate runs with the same compiler as the
+combined suite.
+
+## Placement after 513a16a27
+
+Accepted the removal of the unreachable low-bound branch and the
+additional boundary cases. The parent now uses the group's 40 Linux
+samples for place/lines.lsrk and only that file's five explanations.
+The 72-file audit found 1,081 refusals and 35 explained survivors.
+The original repeat and placement paths stay with place. No record
+change is needed. The join order stays fixed. The expanded suite
+checks the original two cancellation schedules and the other sixteen,
+including retirement and release omissions.
+
+## Group evidence ownership after 7ed7c602a
+
+### geometry
+
+The lead accepts the complete geometry tree from the integration
+branch, including its standalone report. The compiler fields in the
+fetched report still name 9d7587d8. Please publish any needed refresh
+from the group lane. The combined check collects its own geometry
+report under the lead's oracle directory.
+
+### sizing
+
+The owner now separates a signed line value from its presence flag.
+The merged adapter passes the build mode to the positioned edge
+calculation. The shared records are unchanged. The combined audit
+checks both sets of 87 edge cases, the ten required calls and
+allocation refusal. The root no longer changes the sizing harness.
+
+The lead reads all 240 seed 5 edits from the group's
+[sample](sizing/oracle/kmutate.tsv). The [follow-up table](oracle/provider-mutation-sample.tsv)
+identifies the ten initial survivors by file, line, column and edit.
+Seven match fixed mutations, one requires the allocator test documented
+in the [sizing response](sizing/AUDIT-RESPONSE.md) and two have
+[equivalence explanations](mutation-survivors.tsv).
+
+### All groups
+
+The combined runner now uses disposable copies for group commands.
+Joined benchmark results stay in the root oracle directory. Group
+sources, vectors, evidence and coverage remain with their owners.

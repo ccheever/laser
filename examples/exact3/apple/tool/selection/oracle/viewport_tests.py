@@ -26,7 +26,23 @@ def test_lines(i,r,literal):
         lines.extend([f"\tif not {call}: return false",
                       f"\tif not bindings.eq_at(cursor[0]*12, {literal(row)}): return false",
                       f"\tif not at_selection_string_matches(spans:, text:, id: cursor[2], word: {literal(word)}, fold: false): return false"])
-    return "\n".join(lines+[f"\treturn not {call}\n"])
+    lines.append(f"\tif {call}: return false")
+    visit="at_selection_style_visit(bindings:, pool: code, accepted: false, edit cursor: step.as_mut_slice())"
+    accept=visit.replace("accepted: false","accepted: true")
+    lines.extend(["\tvar step: FixedArray[u32, 3]=fixed_new()",
+                  f"\tif {accept}!=3: return false"])
+    for row,word in expected(r):
+        lines.extend([f"\tif {visit}!=2: return false",
+                      f"\tif not bindings.eq_at(step[0]*12, {literal(row)}): return false",
+                      f"\tif not at_selection_string_matches(spans:, text:, id: step[2], word: {literal(word)}, fold: false): return false"])
+    lines.extend([f"\tif {visit}!=0: return false",
+                  "\tfor n in 0..<3: step[n]=0"])
+    if r["first"][0]:
+        lines.extend([f"\tif {visit}!=2: return false", f"\treturn {accept}==1\n"])
+    else:
+        lines.append(f"\treturn {visit}==0\n")
+    return "\n".join(lines)
+
 
 def comparison(r):
     def lit(v):
@@ -52,6 +68,17 @@ def comparison(r):
                     "{uint32_t a,n;memcpy(&a,spans.ptr+cur[2]*8,4);memcpy(&n,spans.ptr+cur[2]*8+4,4);",
                     f"if(n!={len(word)//2}||memcmp(text.ptr+a,{lit(word)},n))return 1;}}"])
     lines.append(f"if({call}||got||cur[3]!=99)return 1;")
+    lines.extend(["memset(cur,0,3*sizeof(uint32_t));",
+                  "if(laser_at_selection_style_visit(bindings,code,0,(LaserMutSliceU32){cur,2},&id)||id!=3)return 1;"])
+    visit="laser_at_selection_style_visit(bindings,code,0,out,&id)"
+    accept=visit.replace(",0,out",",1,out")
+    lines.append(f"if({accept}||id!=3)return 1;")
+    for row,word in expected(r):
+        lines.extend([f"if({visit}||id!=2||cur[3]!=99||cur[0]>=bindings.len/12||cur[2]>=spans.len/8)return 1;",
+                      f"if(memcmp(bindings.ptr+cur[0]*12,{lit(row)},11))return 1;",
+                      "{uint32_t saved[4];memcpy(saved,cur,sizeof cur);",
+                      f"if({accept}||id!=1||memcmp(saved,cur,sizeof cur))return 1;}}"])
+    lines.append(f"if({visit}||id!=0||cur[3]!=99)return 1;")
     # Prove termination before exercising the consuming fold loop.
     test("fold_env",args+f",events,bindings,code,{r['splits']}","fold")
     return lines+["}"]

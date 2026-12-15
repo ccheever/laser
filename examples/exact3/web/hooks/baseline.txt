@@ -1,13 +1,48 @@
-visit 10000 0 K 3458042 ns
-visit 10000 0 Rust 3588834 ns
-visit 10000 1 Rust 2426083 ns
-visit 10000 1 K 2854083 ns
-visit 10000 2 K 2496667 ns
-visit 10000 2 Rust 2737292 ns
-visit 10000 3 Rust 2793167 ns
-visit 10000 3 K 2931375 ns
-visit 10000 4 K 2782500 ns
-visit 10000 4 Rust 2544250 ns
-visit 10000 5 Rust 2540542 ns
-visit 10000 5 K 2926625 ns
-
+writers 1000 0 K 39460833 ns
+writers 1000 0 Rust 57159667 ns
+writers 1000 0 repeat 42731917 ns
+writers 1000 1 Rust 64125000 ns
+writers 1000 1 K 18124875 ns
+writers 1000 1 repeat 37365250 ns
+writers 1000 2 K 20694875 ns
+writers 1000 2 Rust 46273167 ns
+writers 1000 2 repeat 60536583 ns
+writers 1000 3 Rust 47659208 ns
+writers 1000 3 K 37510584 ns
+writers 1000 3 repeat 46306417 ns
+writers 1000 4 K 45355083 ns
+writers 1000 4 Rust 93036042 ns
+writers 1000 4 repeat 65669584 ns
+writers 1000 5 Rust 43957458 ns
+writers 1000 5 K 56655959 ns
+writers 1000 5 repeat 36988125 ns
+visit 10000 0 K 3473666 ns
+visit 10000 0 Rust 2554958 ns
+visit 10000 1 Rust 6324708 ns
+visit 10000 1 K 5604583 ns
+visit 10000 2 K 2436417 ns
+visit 10000 2 Rust 2547334 ns
+visit 10000 3 Rust 2556583 ns
+visit 10000 3 K 6587833 ns
+visit 10000 4 K 4564583 ns
+visit 10000 4 Rust 3543000 ns
+visit 10000 5 Rust 3716167 ns
+visit 10000 5 K 5471375 ns
+        1.11 real         0.56 user         0.01 sys
+             4456448  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 520  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                1197  involuntary context switches
+          8635743252  instructions retired
+          2477504644  cycles elapsed
+             3506632  peak memory footprint

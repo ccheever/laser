@@ -7,6 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 {
     bash oracle/join.sh
     cat oracle/replay.lsrk oracle/face_cases.lsrk
+    python3 oracle/pressure.py
     python3 oracle/embed.py oracle/utf.bin.gz
 } | sed '/^pub fn test_/i\
 @export_abi

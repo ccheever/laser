@@ -5,10 +5,33 @@ pub fn test_apple_shot_loan() -> bool:
 	facets fuel
 	var blank: FixedArray[u32, 1]=fixed_new()
 	let none=blank.as_slice().take(0)
-	if apple_snapshot_presentation(rects: blank.as_slice(), roles: none, desktop: false, canvas: false)!=1: return false
-	if apple_snapshot_presentation(rects: none, roles: blank.as_slice(), desktop: false, canvas: false)!=1: return false
+	if apple_snapshot_presentation(rects: blank.as_slice(), roles: none, desktop: false, canvas: false, canvas_kind: 19, native: false, admission: false)!=1: return false
+	if apple_snapshot_presentation(rects: none, roles: blank.as_slice(), desktop: false, canvas: false, canvas_kind: 19, native: false, admission: false)!=1: return false
 	if not apple_snapshot_presented(role: false, value: 19, desktop: false, canvas: true): return false
 	if apple_snapshot_presented(role: false, value: 19, desktop: true, canvas: false): return false
+	if apple_snapshot_ordinal(value: 5, canvas_kind: 20)!=5: return false
+	if apple_snapshot_ordinal(value: 6, canvas_kind: 20)!=5: return false
+	if apple_snapshot_ordinal(value: 7, canvas_kind: 20)!=6: return false
+	if apple_snapshot_ordinal(value: 8, canvas_kind: 20)!=7: return false
+	if apple_snapshot_ordinal(value: 6, canvas_kind: 19)!=6: return false
+	if apple_snapshot_ordinal(value: 7, canvas_kind: 19)!=7: return false
+	if apple_snapshot_ordinal(value: 4294967295, canvas_kind: 20)!=4294967294: return false
+	if apple_snapshot_profile(role: false, raw: 6, canvas_kind: 20, desktop: false, canvas: false, native: true, admission: false)!=true: return false
+	if apple_snapshot_profile(role: false, raw: 7, canvas_kind: 20, desktop: false, canvas: false, native: true, admission: false)!=false: return false
+	if apple_snapshot_profile(role: false, raw: 9, canvas_kind: 20, desktop: true, canvas: false, native: true, admission: false)!=true: return false
+	if apple_snapshot_profile(role: false, raw: 9, canvas_kind: 19, desktop: false, canvas: false, native: false, admission: false)!=false: return false
+	if apple_snapshot_profile(role: false, raw: 9, canvas_kind: 19, desktop: false, canvas: false, native: true, admission: false)!=true: return false
+	if apple_snapshot_profile(role: false, raw: 21, canvas_kind: 20, desktop: false, canvas: false, native: true, admission: false)!=false: return false
+	if apple_snapshot_profile(role: false, raw: 21, canvas_kind: 20, desktop: true, canvas: false, native: true, admission: false)!=true: return false
+	if apple_snapshot_profile(role: false, raw: 20, canvas_kind: 20, desktop: false, canvas: true, native: true, admission: false)!=true: return false
+	if apple_snapshot_profile(role: false, raw: 22, canvas_kind: 19, desktop: false, canvas: false, native: true, admission: true)!=true: return false
+	if apple_snapshot_profile(role: false, raw: 22, canvas_kind: 19, desktop: true, canvas: false, native: true, admission: false)!=false: return false
+	if apple_snapshot_profile(role: true, raw: 8, canvas_kind: 20, desktop: false, canvas: false, native: true, admission: false)!=true: return false
+	if apple_snapshot_profile(role: true, raw: 9, canvas_kind: 20, desktop: false, canvas: false, native: true, admission: false)!=false: return false
+	if apple_snapshot_profile(role: true, raw: 18, canvas_kind: 20, desktop: false, canvas: false, native: true, admission: false)!=true: return false
+	if apple_snapshot_profile(role: true, raw: 70, canvas_kind: 20, desktop: false, canvas: false, native: true, admission: false)!=true: return false
+	if apple_snapshot_profile(role: true, raw: 60, canvas_kind: 20, desktop: false, canvas: false, native: true, admission: false)!=false: return false
+	if apple_snapshot_profile(role: true, raw: 60, canvas_kind: 20, desktop: false, canvas: false, native: true, admission: true)!=true: return false
 	if apple_snapshot_base(actual: 17, supplied: 3, mode: 1)!=17: return false
 	if apple_snapshot_base(actual: 17, supplied: 3, mode: 2)!=4: return false
 	if apple_snapshot_base(actual: 17, supplied: 3, mode: 0)!=3: return false

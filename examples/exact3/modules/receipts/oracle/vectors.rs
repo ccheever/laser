@@ -200,6 +200,24 @@ fn main() {
         };
         let _ = record_verify_decentralized_digest_pin(&pin, &s);
     }
+    for last in [b'/', b'0', b'9', b':', 0x60, b'a', b'f', b'g'] {
+        let digest = format!(
+            "{}0123456789abcde{}",
+            "0123456789abcdef".repeat(3),
+            char::from(last)
+        );
+        let pin = ExternalPackagePin {
+            package_id: "pkg".into(),
+            source_registry: String::new(),
+            pinned_sha256: digest.clone(),
+            publisher_signature: None,
+        };
+        let _ = record_verify_decentralized_digest_pin(&pin, &digest);
+    }
+    let _ = record_scan_release_artifacts(
+        &["x.fixture.y", "AgentClip", "x.fixture.y", "AgentClip"],
+        &["AgentClip", "x.fixture.y", "x.fixture.y"],
+    );
     let _ = record_scan_release_artifacts(
         &[
             "L0InterpreterL1SessionHostAgentClip_fixture_edge",

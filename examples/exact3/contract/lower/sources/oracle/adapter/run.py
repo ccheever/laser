@@ -117,12 +117,16 @@ for name,marker in sorted(observed.items()):
     trace.mkdir()
     hit=trace/'skipped'
     fault=dict(env,CL_SOURCE_TRACE=str(trace),CL_SKIP=name,CL_SKIPPED=str(hit))
-    run=subprocess.run([exe,'--exact',test,'--test-threads=1'],cwd=cwd,env=fault,
-                       stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60)
+    # Run the entire traced binary. The first caller need not depend
+    # on the value (for example an unused module has no rewrite).
+    run=subprocess.run([exe,'--test-threads=1'],cwd=cwd,env=fault,
+                       stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=120)
     (work/(name+'.skip.log')).write_bytes(run.stdout)
     assert hit.is_file() and hit.read_text()==name, (name,test,run.stdout[-300:])
-    assert not (trace/name).exists(), name
-    skipped[name]=dict(test=test,refused_by='test' if run.returncode else 'missing runtime trace')
+    failed=re.findall(r'^test (.+?) \.\.\. FAILED$',run.stdout.decode(errors='replace'),re.M)
+    if run.returncode!=101 or not failed:
+        raise ValueError(f'{name} bypass did not fail a test: {run.returncode}, {run.stdout[-300:]}')
+    skipped[name]=dict(test=failed[0],refused_by='test')
 results['early_returns']=skipped
 print('Early returns refused',len(skipped),flush=True)
 (work/'integration.json').write_text(json.dumps(results))

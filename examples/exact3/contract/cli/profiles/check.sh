@@ -15,6 +15,7 @@ if [ "$#" -eq 0 ]; then
     python3 -u oracle/cases.py
     python3 -u oracle/negative.py
     python3 -u oracle/audit.py
+    python3 -u oracle/confirm.py
     python3 -u oracle/integrate.py stock
     python3 -u oracle/integrate.py adapter
     python3 -u oracle/report.py

@@ -1,0 +1,53 @@
+// state[0..4] is the outstanding storage request. The remaining
+// words hold the stage, mesh offsets, live node words, part count and
+// record bytes. The phases are monotone and never republish a record.
+@export_abi
+pub fn ab_model_open(t: Slice[u32], text,bin: Slice[u8], animated: bool, materials: Slice[u32], pictures: u32, edit state: Slice[u32], edit offsets: Slice[u32], edit desc: Slice[u32], edit positions: Slice[u32], edit stack: Slice[u32], edit rows: Slice[u32]) -> u32:
+	if state.len<9: return 255
+	if state[4]==0:
+		let status=ab_meshes(t:, text:, bin:, animated:, materials:, edit state:, edit offsets:, edit desc:)
+		if status!=0: return status
+		state[5]=state[0]
+		state[4]=1
+	if state[4]!=1: return 255
+	let result=ab_nodes(t:, text:, animated:, edit state:, edit positions:, edit stack:, edit rows:)
+	if result==252: return 253
+	if result!=0: return result
+	state[6]=state[1]*37
+	let n=state[6]
+	let m=state[5]
+	let code=ab_geometry_size(nodes:rows.take(n), offsets:offsets.take(m), desc:, animated:, materials:materials.len/23, pictures:, edit state:)
+	if code!=0: return code
+	state[4]=2
+	return 0
+
+fn ab_model_layout(nodes,offsets,desc: Slice[u32], bin: Slice[u8], animated: bool, edit state: Slice[u32], edit groups: Slice[u32], edit vertices: Slice[u8], edit indices: Slice[u32], edit parts: Slice[u32], edit bindings: Slice[u32]) -> u32:
+	if groups.len/8<state[2] or vertices.len<state[0] or indices.len<state[1]: return 254
+	let count=ab_groups(nodes:, offsets:, desc:, animated:, edit groups:)
+	state[7]=count
+	if parts.len/11<count or bindings.len<count: return 253
+	let rc=ab_vertices(nodes:, offsets:, desc:, bin:, animated:, edit groups:, edit vertices:, edit indices:)
+	if rc!=0: return rc
+	if ab_parts(groups:, vertices:, edit parts:, edit bindings:)!=count: return 42
+	return 0
+
+@export_abi
+pub fn ab_model_emit(rows,offsets,desc: Slice[u32], bin: Slice[u8], animated: bool, materials,table: Slice[u32], names: Slice[u8], edit state: Slice[u32], edit groups: Slice[u32], edit vertices: Slice[u8], edit indices: Slice[u32], edit parts: Slice[u32], edit bindings: Slice[u32], edit mats: Slice[u32], edit packed: Slice[u32], edit handles: Slice[u64], edit dst: Slice[u8]) -> u32:
+	if state.len<9: return 255
+	if state[4]==2:
+		if mats.len<materials.len or packed.len/20<state[3] or handles.len!=table.len/3: return 254
+		let nodes=rows.take(state[6])
+		let status=ab_model_layout(nodes:, offsets:offsets.take(state[5]), desc:, bin:, animated:, edit state:, edit groups:, edit vertices:, edit indices:, edit parts:, edit bindings:)
+		if status!=0: return status
+		let _=ab_model_tables(materials:, nodes:, table:, names:, edit mats:, edit packed:, edit handles:)
+		state[4]=3
+	if state[4]!=3: return 255
+	let v=state[0]
+	let n=state[1]
+	let p=state[7]
+	let m=state[3]
+	let error=ga_write_model(vertices:vertices.take(v), indices:indices.take(n), parts:parts.take(11*p), mats:mats.take(materials.len), nodes:packed.take(m*20), pics:handles, edit dst:, edit need:state.tail_mut(8))
+	if error!=0: return 42
+	if dst.len<state[8]: return 252
+	state[4]=4
+	return 0

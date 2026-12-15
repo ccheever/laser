@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/components.rs,1455,src,untouched,0,,Interface only
-contract/lower/src/components_frames.rs,772,src,untouched,0,,Interface only
-contract/lower/src/components_tests.rs,141,test,untouched,0,,Five admission cases
-contract/lower/src/sharing.rs,806,src,untouched,0,,Interface only
+contract/lower/src/components.rs,1455,src,partial,1,names.lsrk graph.lsrk admission.lsrk,Context names and specialization and checked candidate selection. Rust retains AST and builder.
+contract/lower/src/components_frames.rs,772,src,partial,1,graph.lsrk frames.lsrk projection.lsrk style.lsrk,All public helpers have K decisions. Rust projects syntax and type identities and provides classes and fonts.
+contract/lower/src/components_tests.rs,141,test,replayed,1,admission.lsrk names.lsrk,All five admission cases via checked inputs and the overlay.
+contract/lower/src/sharing.rs,806,src,partial,1,sharing.lsrk,Thunk index and cache and scope comparison and node dispatch. Region and SVG work remains.

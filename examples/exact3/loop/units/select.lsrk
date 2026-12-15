@@ -1,0 +1,82 @@
+// The callback codes are 1 owner, 2 undeclared, 3 reads, 4 closure.
+// Word 1 names the path, word 2 names the row. Supply the returned code
+// when resuming. Each owner and closure span addresses the common pool.
+@export_abi
+pub fn lo_units_select(reply: u32, answer: u64, all: bool, rows: Slice[u8], paths: Slice[u64], hits,text: Slice[u8], closure: Slice[u64], edit s: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	let m=paths.len/2
+	let n=rows.len
+	if 5+as_u64(m)+as_u64(n)>as_u64(s.len): return 0xffffffff
+	let base=5+m
+	if reply==0:
+		for i in 0..<5:
+			s[i]=0
+		for i in 0..<m:
+			s[5+i]=0xffffffffffffffff
+	else if as_u64(reply)!=s[0]:
+		return as_u32(s[0])
+	if reply==0 or reply==1:
+		if reply==1:
+			s[5+as_u32(s[1])]=answer
+			s[1]+=1
+		for i in as_u32(s[1])..<m:
+			let key=paths[2*i]
+			let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+			if lo_units_timing_bits(value: path, exact: true)==0:
+				s[0]=1
+				s[1]=as_u64(i)
+				return 1
+		lo_units_select_widen(all:, paths:, hits:, text:, edit s:)
+		s[1]=0
+	if reply==2:
+		if answer!=0:
+			s[3]=3
+			s[4]=s[1]
+		s[1]+=1
+	if reply<=2:
+		if s[3]==0 and s[1]<as_u64(m):
+			s[0]=2
+			return 2
+		s[1]=0
+	if reply==4:
+		let row=as_u32(s[2])
+		s[base+row]=0
+		for i in 0..<m:
+			let owner=s[5+i]
+			if lo_units_select_member(owner:, closure:, text:):
+				s[base+row]=3+as_u64(i)
+				break
+		s[2]+=1
+		s[1]=0
+	var hit=false
+	if reply==3:
+		hit=answer!=0
+		s[1]+=1
+	for r in as_u32(s[2])..<n:
+		s[2]=as_u64(r)
+		if not hit:
+			for i in as_u32(s[1])..<m:
+				let span=paths[2*i+1]
+				if span==0xffffffffffffffff:
+					s[0]=3
+					s[1]=as_u64(i)
+					return 3
+				if hits[as_u32(span>>32)+r]!=0:
+					hit=true
+					break
+		let tag=as_u32(rows[r])
+		if lo_units_gate(setting: tag&3) and (hit or s[3]!=0):
+			s[base+r]=1
+		else if hit or all:
+			s[base+r]=2
+		else if (tag&4)!=0:
+			s[0]=4
+			return 4
+		else:
+			s[base+r]=0
+		hit=false
+		s[1]=0
+	s[0]=0
+	s[2]=as_u64(n)
+	return 0

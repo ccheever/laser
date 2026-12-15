@@ -2,11 +2,17 @@
 
 This experimental group supplies K decision logic and a Unix driver in a disposable
 Rust overlay. See [coverage](coverage.csv) for the evidence boundary and
-[NOTES](NOTES.md) for request layouts. The pin has no dependent crate. The process check exits nonzero on this host.
+[NOTES](NOTES.md) for request layouts. The pin has no dependent crate. The Darwin wide ps assertion currently fails on this host.
 The stock and adapter runs both exercise seven process cases, four fixture
 environment cases and two queue lease cases. A stock failure remains a failed check.
-Build from this directory with `bash check.sh` in the port environment with RUST_TREE
-set to the pin and K_PIN set by the tool environment. Supply EXACT3_PIN for a Rust tree without git metadata. `bash check.sh bench` compares filtering the ordered override list.
+Use `bash check.sh build` to verify and compile native and Wasm K alone.
+Use `bash check.sh fault` to run the committed replay with no Rust tree.
+For the full check, run `bash check.sh` with RUST_TREE set to the pinned
+checkout and K_PIN from the compiler environment. EXACT3_BASE is the
+fallback for RUST_TREE. Supply EXACT3_PIN for a tree without git metadata.
+If the environment omits either cache directory the script provides
+temporary storage. The full check writes evidence.json in this directory.
+`bash check.sh bench` compares filtering the ordered override list.
 Use alternating paired wall times, check equal counts and report peak RSS separately.
 No speed claim or shipping substitution follows from this microbenchmark.
 
@@ -20,7 +26,8 @@ No speed claim or shipping substitution follows from this microbenchmark.
 | shell_command, shell, shell_until | lo_process_shell, lo_process_step 2 | K selects shell argv, caller supplies cwd and script |
 | capture, capture_lossy, capture_unless, capture_blocking | lo_process_step 1, lo_process_capture_text, lo_process_lossy | The driver uses the same run machine for split streams. K converts and formats the result |
 | reap_child_groups | lo_process_step 3 | Reaper holds verified group identities and deadline until drained or refused |
-| Lease, acquire, check, Drop | lo_process_step 4 | Lease owns open file, holder and expiry through unlink, unlock and close |
+| Lease, acquire, check, Drop | lo_process_step 4, lo_process_read_holder, lo_process_holder_error | K derives the holder path, computes saturated expiry and orders publication and release. Rust performs OS calls |
+| Fixed lease, interruption, deadline and UTF-8 errors | lo_process_failure_text | K selects the public text. The host lends a buffer and handles OS-specific failures |
 | BlockingEnvironment, resolve, shell | lo_process_channel, lo_process_resolve, lo_process_step 2 | Invocation owns toolchain and PATH while commands borrow them |
 | tail | lo_process_tail | K returns the start byte of the suffix. The caller retains UTF-8 text |
 | scrubbed | lo_process_scrubbed | Borrows one environment name without retaining it |
@@ -64,8 +71,11 @@ prints known diagnostic differences. The repro fragments and generated
 bindings never enter production order. See research.md for harness size,
 sample scope, benchmarks and remaining failures.
 
-The oracle harness has 1,106 lines in its Python, JavaScript and Rust
-sources, including the mutation recheck. There are 663 lines in adapter.py,
-commands.py and adapter/*.rs, 845 lines of K tests, 67 in the K fixture
-module, 13 in check.sh and 37 source lines in repro/. None of these
+The oracle harness has 1,242 lines in its Python, JavaScript and Rust
+sources, including the mutation recheck. There are 670 lines in adapter.py,
+commands.py and adapter/*.rs, 1,062 lines of K tests, 67 in the K fixture
+module, 22 in check.sh and 37 source lines in repro/. None of these
 counts enter the production totals. Generated bindings stay in scratch.
+
+See [the audit response](AUDIT-RESPONSE.md) for the lease regressions
+and how to reproduce the mutation checks.

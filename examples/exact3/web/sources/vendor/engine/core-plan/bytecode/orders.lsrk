@@ -1,0 +1,112 @@
+// Each vertex holds head, tail, outstanding reads and queue entry. Each
+// edge holds destination and next. Append in declaration order, retaining
+// duplicate reads. The last scratch word is the edge allocation cursor.
+fn cp_bytecode_edges(p: Slice[u32], pool: Slice[u8], expr, to, derives, count: u32, data: bool, edit w: Slice[u32]) -> u32:
+	facets fuel
+	let tail=pool.tail(p[expr])
+	let code=tail.take(p[expr+1])
+	var pc: u32=0
+	var ins=cp_bytecode_empty()
+	let limit=w.len-1
+	let start=w[limit]
+	while pc<code.len:
+		pc=cp_bytecode_step(code:, pc:, edit ins:)
+		if pc==CE_BAD: return 2
+		let op=ins.op
+		var src=as_u32(ins.operand)
+		if op!=7:
+			if not data: continue
+			if op!=8 and op!=43 and op!=45 and op!=50 and op!=53 and (op<56 or op>60): continue
+			if src>=count-derives: return 2
+			src+=derives
+		if src>=count: return 2
+		let edge=w[limit]
+		if limit-edge<2: return 3
+		w[limit]=edge+2
+		w[edge]=to
+		w[edge+1]=CP_BC_NONE
+		let prev=w[4*src+1]
+		if prev==CP_BC_NONE:
+			w[4*src]=edge
+		else:
+			w[prev+1]=edge
+		w[4*src+1]=edge
+		w[4*to+2]+=1
+	if start==w[limit]: return 0
+	return 1
+
+fn cp_orders(p: Slice[u32], pool: Slice[u8], mode, flags: u32, edit w: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	let d=(p[2]-p[1])/5
+	let r=(p[9]-p[8])/9
+	let data=mode!=0 or (flags&1)!=0
+	var count=d
+	if data: count+=r
+	if mode==1 and d<2: count=d
+	if count>(w.len-1)/4: return 3
+	for i in 0..<count:
+		w[4*i]=CP_BC_NONE
+		w[4*i+1]=CP_BC_NONE
+		w[4*i+2]=0
+	w[w.len-1]=4*count
+	if mode==0:
+		dst[0]=1
+		dst[1]=as_u64(count)
+	for i in 0..<count:
+		if mode==1 and d<2: break
+		if i<d:
+			let status=cp_bytecode_edges(p:, pool:, expr: p[1]+5*i, to: i, derives: d, count:, data:, edit w:)
+			if status>=2: return status
+			continue
+		let resource=i-d
+		let row=p[8]+resource*9
+		var dependent=false
+		for part in 0..<4:
+			if part==2:
+				if mode!=0 or (flags&524288)!=0:
+					var page=p[10]
+					while page<p[11]:
+						if p[page]==resource:
+							for j in 0..<2:
+								let status=cp_bytecode_edges(p:, pool:, expr: page+1+2*j, to: i, derives: d, count:, data:, edit w:)
+								if status>=2: return status
+							break
+						page+=5
+				continue
+			var at=row+7
+			if part==1: at=row+5
+			if part==3: at=row+3
+			let n=p[at+1]
+			for j in 0..<n:
+				let status=cp_bytecode_edges(p:, pool:, expr: p[9]+2*(p[at]+j), to: i, derives: d, count:, data:, edit w:)
+				if status>=2: return status
+				if part==3 and status!=0: dependent=true
+		if dependent and mode==0 and (flags&2)!=0:
+			if not cp_bytecode_append(edit dst:, value: as_u64(resource)): return 3
+	var ready: u32=0
+	for i in 0..<count:
+		if w[4*i+2]==0:
+			w[4*ready+3]=i
+			ready+=1
+	var head: u32=0
+	while head<ready:
+		let id=w[4*head+3]
+		head+=1
+		var edge=w[4*id]
+		while edge!=CP_BC_NONE:
+			let next=w[edge]
+			let at=4*next+2
+			w[at]-=1
+			if w[at]==0:
+				w[4*ready+3]=next
+				ready+=1
+			edge=w[edge+1]
+		if mode==1 and id>=d: continue
+		if mode==2 and id<d: continue
+		var value=id
+		if mode==2: value-=d
+		if not cp_bytecode_append(edit dst:, value: as_u64(value)): return 3
+	if head<count:
+		dst[0]=0
+		return 1
+	return 0

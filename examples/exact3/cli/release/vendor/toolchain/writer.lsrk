@@ -1,0 +1,142 @@
+// The cursor tracks required bytes even on refusal. Only a complete prefix
+// can be committed. A second call with a longer destination starts at zero.
+fn tc_byte(edit d: Slice[u8], edit w: tc_Writer, b: u32) -> bool:
+	facets no_gc, fuel
+	if w.n<as_u64(d.len): d[as_u32(w.n)]=as_u8(b)
+	w.n+=1
+	return true
+
+fn tc_hex(v: u32) -> u32:
+	facets no_gc, fuel
+	if v<10: return v+48
+	return v+87
+
+fn tc_char(edit d: Slice[u8], edit w: tc_Writer, b: u32) -> bool:
+	facets no_gc, fuel
+	if w.escape:
+		if b==34 or b==92:
+			let wrote18=tc_byte(edit d:, edit w:, b: 92)
+		if b<32:
+			let wrote20=tc_byte(edit d:, edit w:, b: 92)
+			if b==8: return tc_byte(edit d:, edit w:, b: 98)
+			if b==9: return tc_byte(edit d:, edit w:, b: 116)
+			if b==10: return tc_byte(edit d:, edit w:, b: 110)
+			if b==12: return tc_byte(edit d:, edit w:, b: 102)
+			if b==13: return tc_byte(edit d:, edit w:, b: 114)
+			let wrote26=tc_byte(edit d:, edit w:, b: 117)
+			let wrote27=tc_byte(edit d:, edit w:, b: 48)
+			let wrote28=tc_byte(edit d:, edit w:, b: 48)
+			let wrote29=tc_byte(edit d:, edit w:, b: tc_hex(b>>4))
+			return tc_byte(edit d:, edit w:, b: tc_hex(b&15))
+	return tc_byte(edit d:, edit w:, b:)
+
+fn tc_put(edit d: Slice[u8], edit w: tc_Writer, t: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<t.len:
+		let wrote35=tc_char(edit d:, edit w:, b: as_u32(t.at(i)))
+	return true
+
+fn tc_dec(edit d: Slice[u8], edit w: tc_Writer, v: u64) -> bool:
+	facets no_gc, fuel
+	var place: u64=1
+	while place<=v/10:
+		place=place*10
+	while place>0:
+		let wrote43=tc_byte(edit d:, edit w:, b: 48+as_u32((v/place)%10))
+		place=place/10
+	return true
+
+fn tc_text(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	let n=s.at(a+2)
+	for i in 0..<n:
+		let wrote50=tc_char(edit d:, edit w:, b: s.at(a+5+i))
+	return true
+
+fn tc_quote(edit d: Slice[u8], edit w: tc_Writer) -> bool:
+	facets no_gc, fuel
+	w.escape=not w.escape
+	return tc_byte(edit d:, edit w:, b: 34)
+
+fn tc_string(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	let wrote58=tc_quote(edit d:, edit w:)
+	let wrote59=tc_text(edit d:, edit w:, s:, a:)
+	return tc_quote(edit d:, edit w:)
+
+fn tc_atom(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	let k=s.at(a)
+	if k==5: return tc_string(edit d:, edit w:, s:, a:)
+	if k==4: return tc_text(edit d:, edit w:, s:, a:)
+	if k==3: return tc_put(edit d:, edit w:, t: b"true")
+	if k==2: return tc_put(edit d:, edit w:, t: b"false")
+	return tc_put(edit d:, edit w:, t: b"null")
+
+fn tc_json(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if a==0: return tc_put(edit d:, edit w:, t: b"null")
+	var j=a
+	while true:
+		if s.at(j)<6:
+			let wrote75=tc_atom(edit d:, edit w:, s:, a: j)
+		else:
+			if s.at(j)==6:
+				let wrote78=tc_put(edit d:, edit w:, t: b"[")
+			else:
+				let wrote80=tc_put(edit d:, edit w:, t: b"{")
+			if s.at(j+2)!=0:
+				j+=5
+				continue
+			if s.at(j)==6:
+				let wrote85=tc_put(edit d:, edit w:, t: b"]")
+			else:
+				let wrote87=tc_put(edit d:, edit w:, t: b"}")
+		while j!=a:
+			let parent=s.at(j+3)
+			if s.at(j+1)<s.at(parent+1):
+				if s.at(parent)==7 and s.at(j+4)==1:
+					let wrote92=tc_put(edit d:, edit w:, t: b":")
+				else:
+					let wrote94=tc_put(edit d:, edit w:, t: b",")
+				break
+			if s.at(parent)==6:
+				let wrote97=tc_put(edit d:, edit w:, t: b"]")
+			else:
+				let wrote99=tc_put(edit d:, edit w:, t: b"}")
+			j=parent
+		if j==a: break
+		j=s.at(j+1)
+	return true
+
+fn tc_uint(s: Slice[u32], a: u32, limit: u64) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=4: return false
+	var v: u64=0
+	let n=s.at(a+2)
+	for i in 0..<n:
+		let b=s.at(a+5+i)
+		if b<48 or b>57: return false
+		let digit=as_u64(b-48)
+		if digit>limit or v>(limit-digit)/10: return false
+		v=v*10+digit
+	return true
+
+fn tc_strings(s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=6: return false
+	var i=a+5
+	while i<s.at(a+1):
+		if s.at(i)!=5: return false
+		i=s.at(i+1)
+	return true
+
+fn tc_join(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a: u32, sep: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i=a+5
+	while i<s.at(a+1):
+		if i!=a+5:
+			let wrote129=tc_put(edit d:, edit w:, t: sep)
+		let wrote130=tc_text(edit d:, edit w:, s:, a: i)
+		i=s.at(i+1)
+	return true

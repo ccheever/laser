@@ -45,11 +45,13 @@ fn ce_product_loans(data, edits, routes, native, linked, router, viewport, uses_
 // A product's explicit style column wins. Route links receive checked
 // dispatch only when both the product and the plan link routing.
 @export_abi
-fn ce_product_selection(custom, routes, linked: bool) -> u32:
+fn ce_product_selection(host: u32, custom, routes, linked: bool) -> u32:
+	if host>=6: return SC_NONE
 	var actions: u32=0
 	if not custom: actions=1
 	if routes and linked: actions=actions|2
-	return actions
+	// Text measurement always uses the host, even with custom product metrics.
+	return actions|(sc_column_index(host)<<2)
 
 // A short loan receives no prefix. Return the required UTF-8 length,
 // reserving SC_NONE for an invalid selector, text or extent.
@@ -75,4 +77,43 @@ fn ce_engine_detail(tag: u32, url: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if not sc_utf8(url): return SC_NONE
 	if tag==4: return ce_detail_bytes(first:url,last:b"",edit dst:)
 	if tag==6: return ce_detail_bytes(first:url,last:b" launches at a location the table refuses",edit dst:)
+	return SC_NONE
+
+// Exclusive projection of host sizing, window root, back guards and
+// portable symbol selection. Commit the edited bytes before the effect,
+// including when the subsequent open refuses the requested location.
+fn ce_set_native_button_sizing(edit prefs: Slice[u8], value: u8, session: bool) -> u32:
+	prefs[0]=value
+	if session: return 1
+	return 0
+
+fn ce_set_rooted(edit prefs: Slice[u8], value: u8) -> u32:
+	prefs[1]=value
+	return 0
+
+fn ce_open_rooted(edit prefs: Slice[u8]) -> u32:
+	prefs[1]=1
+	return 2
+
+fn ce_select_back_guards(edit prefs: Slice[u8]) -> u32:
+	prefs[2]=1
+	return 0
+
+fn ce_set_portable_symbols(edit prefs: Slice[u8], value: u8, canvas: bool) -> u32:
+	if canvas: prefs[3]=value
+	return 0
+
+@export_abi
+fn ce_configure(edit prefs: Slice[u8], op: u32, enabled, session, canvas: bool) -> u32:
+	facets no_gc, fuel
+	if prefs.len<4: return SC_NONE
+	for i in 0..<4:
+		if prefs[i]>1: return SC_NONE
+	var value: u8=0
+	if enabled: value=1
+	if op==0: return ce_set_native_button_sizing(edit prefs:,value:,session:)
+	if op==1: return ce_set_rooted(edit prefs:,value:)
+	if op==2: return ce_open_rooted(edit prefs:)
+	if op==3: return ce_select_back_guards(edit prefs:)
+	if op==4: return ce_set_portable_symbols(edit prefs:,value:,canvas:)
 	return SC_NONE

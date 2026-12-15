@@ -159,3 +159,17 @@ pins:31	if next>4294967295:	if false:
 mode_limit	or as_u32(result)==KH_NO:	or false:
 scan:10	s.len>d.len or s.len+2>j.len/12	s.len>=d.len or s.len+2>j.len/12
 structure:8	var arg=at+1	var arg=at+5
+shape	num[0]>65535: break	num[0]>65534: break
+color,role	if accent and not web: continue	if false: continue
+inactive,covered	path=ck[20]	path=ck[19]
+tabs	used0=ck[25]	used0=0
+head	top=dst[19]	top=dst[20]
+private:13	or column>=6: return false	or column>6: return false
+private:14	if not named: return 1	if true: return 1
+unset	if sc_style(id)==SC_NONE or not gr_utf8(text) or not gr_utf8(metric): return false	if false: return false
+plan_style	if written and sc_named(s)!=SC_NONE: return 9	if false: return 9
+plan_style	if id==KH_StyleId_Mode:\n\t\tlet result	if true:\n\t\tlet result
+structure	if i==3 or i==4: at=kh_after	if i!=3 or i==4: at=kh_after
+structure	if (flags&64)!=0: at+=17	if false: at+=17
+structure	if (mask&4)!=0: at=kh_after(p:,a:at)	if false: at=kh_after(p:,a:at)
+structure	if used==KH_NO: return KH_NO\n\treturn kh_sha(s:tmp.take(used)	if false: return KH_NO\n\treturn kh_sha(s:tmp.take(used)

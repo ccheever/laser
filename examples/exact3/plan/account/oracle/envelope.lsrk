@@ -1,0 +1,214 @@
+// Replay one envelope.rs record (layout in envelopes.py). 0 is a match.
+// 100, 101 and 102 ask for more normalized, scratch or map room. Other
+// codes name the first difference.
+fn plan_envelope_take(edit r: PlanReader, data: Slice[u8]) -> PlanBytes:
+	facets no_gc
+	let n=plan_reader_u32(edit r:, data:)
+	return plan_reader_bytes(edit r:, data:, n: as_u64(n))
+
+fn plan_envelope_within(s: Slice[u8], offset, len: u32) -> bool:
+	facets no_gc
+	return offset<=s.len and len<=s.len-offset
+
+// Whether text t of s holds the bytes b of record.
+fn plan_envelope_is(s: Slice[u8], t: PlanText, record: Slice[u8], b: PlanBytes) -> bool:
+	facets no_gc, fuel
+	if not plan_envelope_within(s:, offset: t.offset, len: t.len): return false
+	return plan_account_same(a: s.tail(t.offset).take(t.len), b: record.tail(b.offset).take(b.len))
+
+fn plan_envelope_arena_is(a: Arena[u8], record: Slice[u8], b: PlanBytes) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	let n=a.len
+	for i in 0..<n:
+		if a.at(i)!=record[b.offset+i]: return false
+	return true
+
+fn plan_envelope_plan_error(e: PlanError, edit r: PlanReader, record: Slice[u8]) -> u32:
+	facets no_gc
+	let tag=plan_reader_u32(edit r:, data: record)
+	let x=plan_reader_u64(edit r:, data: record)
+	let y=plan_reader_u64(edit r:, data: record)
+	if e.tag!=tag: return 10
+	let counted=tag==PLAN_TRUNCATED or tag==PLAN_UNSUPPORTED_VERSION or tag==PLAN_FORMAT_DIGEST_MISMATCH or tag==PLAN_BAD_COUNT or tag==PLAN_TRAILING_BYTES
+	if counted and (e.x!=x or e.y!=y): return 11
+	return 0
+
+// A refusal or format error against Rust's. names backs the
+// declaration's name and plan the AccountFetch source.
+fn plan_envelope_error(e: PlanCollectionError, edit r: PlanReader, record, names, plan: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let status=as_u32(plan_reader_u8(edit r:, data: record))
+	if status==0: return 20
+	if e.tag!=status: return 21
+	if status==1: return plan_envelope_plan_error(e: e.refusal.error, edit r:, record:)
+	let name=plan_envelope_take(edit r:, data: record)
+	if not plan_envelope_is(s: names, t: e.name, record:, b: name): return 22
+	if status==3: return 0
+	let reason=plan_reader_u32(edit r:, data: record)
+	if e.refusal.reason!=reason: return 23
+	let source=plan_envelope_take(edit r:, data: record)
+	if reason==PLAN_REFUSE_ACCOUNT_FETCH and not plan_envelope_is(s: plan, t: e.refusal.source, record:, b: source): return 24
+	if reason==PLAN_REFUSE_DECLARATION: return plan_envelope_plan_error(e: e.refusal.error, edit r:, record:)
+	let _=plan_reader_bytes(edit r:, data: record, n: 20)
+	return 0
+
+// The opened plan against Rust's: image, name, policy, paging settings,
+// each unit and the classification, computed once.
+fn plan_envelope_opened(edit opened: PlanCollectionPlan, view: PlanCodecView, tables: Arena[PlanTable], cells: Arena[u64], data, names, input: Slice[u8], spans: Arena[PlanText], sites: Arena[PlanWriteSite], pagings: Arena[PlanPaging], edit r: PlanReader, record: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if as_u32(plan_reader_u8(edit r:, data: record))!=0: return 30
+	let image=plan_envelope_take(edit r:, data: record)
+	let name=plan_envelope_take(edit r:, data: record)
+	let policy=plan_reader_u8(edit r:, data: record)
+	let settings=plan_envelope_take(edit r:, data: record)
+	if plan_sticky_failed(r): return 31
+	let code=data.tail(view.code.offset).take(view.code.len)
+	let bytes=data.tail(view.bytes.offset).take(view.bytes.len)
+	var output: Arena[u8]=arena_new(0)
+	if not plan_encode(header: view.header, tables:, cells:, data:, spans:, text: data, bytes:, code:, edit dst: output): return 32
+	if not plan_envelope_arena_is(a: output, record:, b: image): return 33
+	let d=opened.declaration
+	if not plan_envelope_is(s: names, t: d.name, record:, b: name): return 34
+	var account: u32=255
+	if opened.account!=PLAN_NONE: account=opened.account
+	if account!=as_u32(policy): return 35
+	var written: Arena[u8]=arena_new(0)
+	if opened.paging!=PLAN_NONE:
+		if opened.paging>=pagings.len: return 36
+		if not plan_env_write_paging(edit dst: written, data: input, item: pagings.at(opened.paging)): return 37
+	if not plan_envelope_arena_is(a: written, record:, b: settings): return 38
+	var units: Arena[PlanCode]=arena_new(0)
+	if not plan_units_each_unit(tables:, cells:, data:, sites:, rows: d.sites.rows, edit dst: units): return 39
+	let n=plan_reader_u32(edit r:, data: record)
+	if n!=units.len: return 40
+	for i in 0..<n:
+		let u=units.at(i)
+		if u.offset!=plan_reader_u32(edit r:, data: record) or u.len!=plan_reader_u32(edit r:, data: record): return 41
+	let needs=plan_reader_u8(edit r:, data: record)!=0
+	if plan_collection_plan_needs_account_classification(edit opened:, tables:, cells:, data:, spans:, code:)!=needs: return 42
+	if plan_collection_plan_needs_account_classification(edit opened:, tables:, cells:, data:, spans:, code:)!=needs: return 43
+	if plan_collection_plan_classifications(opened)!=1: return 44
+	return 0
+
+// The body length of a collection envelope block: what the decoded
+// tables index in normalized.
+fn plan_envelope_body_len(block: Slice[u8]) -> u32:
+	facets no_gc
+	if block.len<16: return 0
+	let at=block.read_u32_le(12)
+	if at>block.len-16 or block.len-16-at<4: return 0
+	return block.read_u32_le(16+at)
+
+fn plan_envelope_room(e: PlanCollectionError) -> u32:
+	facets no_gc
+	let error=e.refusal.error
+	if e.tag==1 and error.tag==PLAN_CAPACITY and error.table<3: return 100+error.table
+	return 0
+
+fn plan_envelope_case(record: Slice[u8], edit normalized: Slice[u8], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	let _=plan_envelope_take(edit r:, data: record)
+	let op=as_u32(plan_reader_u8(edit r:, data: record))
+	let reader=as_u32(plan_reader_u8(edit r:, data: record))
+	let admission=as_u32(plan_reader_u8(edit r:, data: record))
+	let i=plan_envelope_take(edit r:, data: record)
+	let a=plan_envelope_take(edit r:, data: record)
+	if plan_sticky_failed(r): return 1
+	let input=record.tail(i.offset).take(i.len)
+	let aux=record.tail(a.offset).take(a.len)
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var work: Arena[u64]=arena_new(0)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var pagings: Arena[PlanPaging]=arena_new(0)
+	var opened=plan_collection_opened(d: plan_collection_empty(), source: b"")
+	var visits: u32=0
+	var instructions: u32=0
+	var block=PlanBytes(offset: 0, len: 0)
+	var e=plan_collection_status(name: plan_collection_empty_text(), reason: 0)
+	if op==1:
+		var partition=plan_account_keep_sealed()
+		e=plan_collection_plan_decode_account(source: input, admission:, reader:, charged: true, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:, edit partition:, edit origin: block)
+		if e.tag==0 and as_u32(partition.policy)!=opened.account: return 2
+	else if op==2:
+		e=plan_collection_plan_decode_with_account(source: input, admission:, reader:, charged: true, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:, edit origin: block)
+	else if op==4:
+		e=plan_collection_plan_decode_paged(source: input, admission:, charged: true, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:, edit pagings:, edit served: block)
+	else if op==5:
+		e=plan_collection_plan_decode_with_paging(source: input, admission:, reader:, charged: true, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:, edit pagings:, edit served: block)
+	else:
+		return plan_envelope_wrap(op:, reader:, input:, aux:, edit r:, record:, edit normalized:, edit body:, edit scratch:, edit map:)
+	let room=plan_envelope_room(e)
+	if room!=0: return room
+	if not plan_envelope_within(s: input, offset: block.offset, len: block.len): return 3
+	let names=input.tail(block.offset).take(block.len)
+	if e.tag!=0: return plan_envelope_error(e:, edit r:, record:, names:, plan: normalized.take(normalized.len))
+	let size=plan_envelope_body_len(names)
+	if size>normalized.len: return 9
+	let data=normalized.take(size)
+	return plan_envelope_opened(edit opened:, view:, tables:, cells:, data:, names:, input:, spans:, sites:, pagings:, edit r:, record:)
+
+// Ops 3 and 6: decode the unframed envelope Rust's from_plan wrote, then
+// wrap it as from_plan_account or from_plan_paged and compare the frame.
+fn plan_envelope_wrap(op, reader: u32, input, aux: Slice[u8], edit r: PlanReader, record: Slice[u8], edit normalized: Slice[u8], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var work: Arena[u64]=arena_new(0)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var pagings: Arena[PlanPaging]=arena_new(0)
+	var opened=plan_collection_opened(d: plan_collection_empty(), source: b"")
+	var visits: u32=0
+	var instructions: u32=0
+	let read=plan_collection_plan_read(reader:, source: input, admission: 0, charged: true, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+	let room=plan_envelope_room(read)
+	if room!=0: return room
+	if read.tag!=0: return 4
+	let size=plan_envelope_body_len(input)
+	if size>normalized.len: return 9
+	let data=normalized.take(size)
+	let code=data.tail(view.code.offset).take(view.code.len)
+	let bytes=data.tail(view.bytes.offset).take(view.bytes.len)
+	let d=opened.declaration
+	var inner: Arena[u8]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var block_work: FixedArray[u64,6]=fixed_new()
+	var e=read
+	if op==3:
+		e=plan_collection_plan_from_plan_account(header: view.header, tables:, cells:, data:, spans:, text: data, bytes:, code:, source: input, d:, sites:, edit work:, parts:, texts:, partition: plan_account_keep_sealed(), edit body:, edit scratch:, edit map:, edit origin: inner, edit dst:, edit opened:, edit frame_work: block_work.as_mut_slice())
+		if e.tag==0 and opened.account!=0: return 5
+	else if op==6:
+		var pr=plan_sticky_new(plan_reader_new())
+		let paging=plan_env_read_paging(edit r: pr, data: aux)
+		if plan_sticky_failed(pr) or plan_reader_remaining(r: pr, data: aux)!=0: return 6
+		e=plan_collection_plan_from_plan_paged(header: view.header, tables:, cells:, data:, spans:, text: data, bytes:, code:, source: input, d:, sites:, edit work:, parts:, texts:, paging:, paging_text: aux, edit body:, edit scratch:, edit map:, edit served: inner, edit dst:, edit pagings:, edit opened:)
+		if e.tag==0 and (opened.paging!=0 or pagings.len!=1): return 7
+	else:
+		return 8
+	let more=plan_envelope_room(e)
+	if more!=0: return more
+	if e.tag!=0: return plan_envelope_error(e:, edit r:, record:, names: input, plan: data)
+	if as_u32(plan_reader_u8(edit r:, data: record))!=0: return 50
+	let frame=plan_envelope_take(edit r:, data: record)
+	if plan_sticky_failed(r): return 51
+	if not plan_envelope_arena_is(a: dst, record:, b: frame): return 52
+	return 0
+
+// The three-arm replay's fixed workspace.
+fn plan_envelope_fixed(record: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var normalized: FixedArray[u8,16384]=fixed_new()
+	var body: FixedArray[u8,16384]=fixed_new()
+	var scratch: FixedArray[u32,4096]=fixed_new()
+	var map: FixedArray[u64,2048]=fixed_new()
+	return plan_envelope_case(record:, edit normalized: normalized.as_mut_slice(), edit body: body.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit map: map.as_mut_slice())

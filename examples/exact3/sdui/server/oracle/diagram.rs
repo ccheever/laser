@@ -93,13 +93,14 @@ fn diagrams() {
             "diagram",
             i,
             format!(
-                "ss_check_diagram(k: {},n: {},m: {},s: {},code: {code},wire: {},labels: {})",
+                "ss_check_diagram(k: {},n: {},m: {},s: {},code: {code},wire: {},labels: {},message: {})",
                 spec.kind as u8,
                 spec.nodes.len(),
                 spec.edges.len(),
                 bytes(&raw),
                 bytes(&wire),
-                bytes(&labels)
+                bytes(&labels),
+                lit(&layout_diagram(spec).err().unwrap_or_default())
             ),
         );
     }
