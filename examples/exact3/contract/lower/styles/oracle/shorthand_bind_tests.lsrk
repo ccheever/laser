@@ -1,0 +1,87 @@
+fn cl_bind_test_mark(row, value: u32, prop, written: bool, edit bytes: Slice[u8], edit state: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let at=state[3]
+  if at+5>bytes.len: return false
+  bytes[at]=0
+  if prop: bytes[at]=1
+  bytes[at+1]=as_u8(row&255)
+  bytes[at+2]=as_u8(row>>8)
+  bytes[at+3]=as_u8(value)
+  bytes[at+4]=0
+  if written: bytes[at+4]=1
+  state[3]+=5
+  return true
+
+fn cl_bind_test_step(op, first, count: u32, written: bool, ids, expected: Slice[u8], edit state: Slice[u32], edit bytes: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if op==1 or op==2:
+    state[2]=op
+    return true
+  if op==6:
+    for i in 0..<count:
+      if not cl_bind_test_mark(row: as_u32(ids[first+i]), value: state[2], prop: false, written:, edit bytes:, edit state:): return false
+    return true
+  var at=state[0]
+  if at>=expected.len or as_u32(expected[at])!=op: return false
+  at+=1
+  if op==7:
+    state[0]=at
+    return cl_bind_test_mark(row: first, value: 99, prop: true, written: false, edit bytes:, edit state:)
+  if op==3:
+    if at>=expected.len or as_u32(expected[at])!=first: return false
+    at+=1
+    state[2]=first+3
+  if op==4 or op==5:
+    if at>=expected.len or as_u32(expected[at])!=state[2]: return false
+    at+=1
+  if op==5:
+    if at>=expected.len or as_u32(expected[at])!=count: return false
+    at+=1
+    if count>expected.len-at or not cl_same(a: ids.tail(first).take(count), b: expected.tail(at).take(count)): return false
+    at+=count
+  state[0]=at
+  state[1]+=1
+  return true
+
+fn cl_bind_test_run(name, text: Slice[u8], nodes: Slice[u32], input, expected: Slice[u8], status: u32) -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,4]=fixed_new()
+  var plan: FixedArray[u32,160]=fixed_new()
+  var ids: FixedArray[u8,16]=fixed_new()
+  var bytes: FixedArray[u8,96]=fixed_new()
+  let stop=as_u32(input[2])
+  var result=cl_styles_bind_shorthand(name:, text:, nodes:, reply: 0, edit ids: ids.as_mut_slice(), edit plan: plan.as_mut_slice())
+  if (result>>32)==1:
+    if expected[0]!=0: return false
+    state[0]=1
+    state[1]=1
+    if stop==1: return status==1 and expected.len==2 and expected[1]==255
+    result=cl_styles_bind_shorthand(name:, text:, nodes:, reply: 2-as_u32(input[1]), edit ids: ids.as_mut_slice(), edit plan: plan.as_mut_slice())
+  if result>160: return false
+  let total=as_u32(result)/3
+  for i in 0..<total:
+    let p=3*i
+    if not cl_bind_test_step(op: plan[p], first: plan[p+1], count: plan[p+2], written: input[0]==1, ids: ids.as_slice(), expected:, edit state: state.as_mut_slice(), edit bytes: bytes.as_mut_slice()): return false
+    if stop!=0 and state[1]==stop: break
+  if (status==1)!=(stop!=0 and state[1]==stop): return false
+  let end=state[0]
+  if end>=expected.len or expected[end]!=255: return false
+  return cl_same(a: bytes.as_slice().take(state[3]), b: expected.tail(end+1))
+
+fn cl_styles_test_shorthand_bind(name, input, expected: Slice[u8], status: u32) -> bool:
+  facets no_gc, fuel
+  let count=as_u32(input[3])
+  var nodes: FixedArray[u32,12]=fixed_new()
+  for i in 0..<count:
+    nodes[i]=as_u32(input[i+4])
+  return cl_bind_test_run(name:, text: input.tail(count+4), nodes: nodes.as_slice().take(count), input:, expected:, status:)
+
+pub fn test_cl_styles_bind_shorthand_capacity() -> bool:
+  facets no_gc, fuel
+  var ids: FixedArray[u8,16]=fixed_new()
+  var nodes: FixedArray[u32,3]=fixed_new()
+  var plan: FixedArray[u32,12]=fixed_new()
+  if cl_styles_bind_shorthand(name: b"border", text: b"", nodes: nodes.as_slice(), reply: 0, edit ids: ids.as_mut_slice(), edit plan: plan.as_mut_slice())!=CL_TAGS_BAD: return false
+  nodes[0]=1
+  nodes[2]=7
+  return cl_styles_bind_shorthand(name: b"font", text: b"inherit", nodes: nodes.as_slice(), reply: 0, edit ids: ids.as_mut_slice().take_mut(8), edit plan: plan.as_mut_slice())==CL_TAGS_BAD

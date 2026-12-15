@@ -1,0 +1,821 @@
+// Module validation (wasmi 2.0.5 Module::new over wasmparser 0.228's
+// Validator) after admission succeeded. Sections are validated in byte
+// order; each item is read whole, then validated. The results go into
+// the program index, a u32 slice the host lends: a header, then tables
+// for types, functions, globals, tables, element and data segments, and
+// the translated code (body.lsrk).
+// @ref LLP 0041#parallel-handoff — K owns validation and the index.
+
+// Header words.
+const WB_HDR2: u32=32
+const WB_H_MAGIC: u32=0
+const WB_H_MEM_MIN: u32=1
+const WB_H_MEM_MAX: u32=2
+const WB_H_NTYPES: u32=3
+const WB_H_TYPES: u32=4
+const WB_H_NFUNCS: u32=5
+const WB_H_FUNCS: u32=6
+const WB_H_NGLOBALS: u32=7
+const WB_H_GLOBALS: u32=8
+const WB_H_NTABLES: u32=9
+const WB_H_TABLES: u32=10
+const WB_H_NELEMS: u32=11
+const WB_H_ELEMS: u32=12
+const WB_H_NDATAS: u32=13
+const WB_H_DATAS: u32=14
+// Exports named open, alloc, free, answer and memory: 0 when absent,
+// else (kind+1)<<28 | index.
+const WB_H_EXPORTS: u32=15
+const WB_H_HEAP: u32=22
+const WB_H_DATACOUNT: u32=23
+const WB_H_MAXFRAME: u32=24
+const WB_MAGIC2: u32=0x77620002
+
+// Record strides. A function is [type, code], code the offset of its
+// translation header (body.lsrk) or 0 before its body is validated.
+const WB_FN: u32=2
+const WB_FN_TYPE: u32=0
+const WB_FN_PC: u32=1
+const WB_GL: u32=5
+const WB_TB: u32=3
+const WB_EL: u32=6
+const WB_DT: u32=4
+
+// The module state wasmparser keeps while validating sections.
+record WbCx:
+	order: u32
+	ntypes: u32
+	nfuncs: u32
+	ntables: u32
+	nmems: u32
+	nglobals: u32
+	nelems: u32
+	ndatas: u32
+	data_count: u32
+	has_count: bool
+	expected: u32
+	has_expected: bool
+	code_index: u32
+	type_size: u32
+	data_seen: u32
+
+fn wb_cx0() -> WbCx:
+	return WbCx(order: 0, ntypes: 0, nfuncs: 0, ntables: 0, nmems: 0, nglobals: 0, nelems: 0, ndatas: 0, data_count: 0, has_count: false, expected: 0, has_expected: false, code_index: 0, type_size: 1, data_seen: 0)
+
+// Index words a module of n bytes can need (see research.md: every
+// table entry and translated instruction is paid for by input bytes).
+@export_abi
+pub fn wb_words(n: u32) -> u32:
+	if as_u64(n)>WB_VALUE: return WB_HDR2
+	return n*8+4096
+
+// Entries a section can hold: each item takes at least one byte, so an
+// item past the remaining bytes fails to read before it is stored.
+fn wb_room(r: WbRd, count: u32) -> u32:
+	if r.pos>=r.end: return 0
+	if count<r.end-r.pos: return count
+	return r.end-r.pos
+
+// Bump allocation in the index. Failure is WE_STORAGE.
+fn wb_alloc(edit idx: Slice[u32], n: u32, edit r: WbRd) -> u32:
+	if r.code!=0: return 0
+	let at=idx[WB_H_HEAP]
+	if at>idx.len or n>idx.len-at:
+		let _=wb_fail(edit r:, code: WE_STORAGE, at: 0, x: 0, y: 0)
+		return 0
+	idx[WB_H_HEAP]=at+n
+	return at
+
+// The type record of type t: [np, nr, canonical, params..., results...].
+fn wb_type_at(idx: Slice[u32], t: u32) -> u32:
+	return idx[idx[WB_H_TYPES]+t]
+
+// An arena that cannot grow: the host's storage is exhausted.
+fn wb_oom(edit r: WbRd) -> bool:
+	return wb_fail(edit r:, code: WE_STORAGE, at: 0, x: 0, y: 0)
+
+// check_max: cur + added must not exceed max.
+fn wb_check_max(edit r: WbRd, cur, added, max, entity, at: u32) -> bool:
+	if as_u64(cur)+as_u64(added)>as_u64(max): return wb_fail(edit r:, code: WE_COUNT_LIMIT, at:, x: as_u64(entity), y: as_u64(max))
+	return true
+
+// update_order.
+fn wb_order(edit r: WbRd, edit cx: WbCx, order, at: u32) -> bool:
+	if cx.order>=order: return wb_fail(edit r:, code: WE_ORDER, at:, x: 0, y: 0)
+	cx.order=order
+	return true
+
+// check_value_type / check_ref_type for a decoded type code.
+fn wb_check_type(edit r: WbRd, t, at: u32) -> bool:
+	if t>=WB_T_BAD: return wb_fail(edit r:, code: WE_FEATURE, at:, x: as_u64(t), y: 0)
+	return true
+
+// StorageType::from_reader.
+fn wb_storage_type(s: Slice[u8], edit r: WbRd) -> u32:
+	facets fuel
+	if not wb_has(edit r:, n: 1): return 0
+	let b=as_u32(s[r.pos])
+	if b==0x78 or b==0x77:
+		r.pos+=1
+		return 1
+	return wb_valtype(s:, edit r:)
+
+// FieldType::from_reader.
+fn wb_field(s: Slice[u8], edit r: WbRd) -> bool:
+	facets fuel
+	let t=wb_storage_type(s:, edit r:)
+	let m=wb_u8(s:, edit r:)
+	if r.code!=0: return false
+	if m>1: return wb_err(edit r:, code: WE_FIELD_MUT)
+	return true
+
+// One sub type of a rec group. Function types are stored at the heap;
+// kind reports 0 func, 1 array, 2 struct, 3 cont; flags bit 0 shared,
+// bit 1 a subtype declaration (non-final or with a supertype).
+fn wb_subtype(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit kind: u32, edit flags: u32) -> u32:
+	facets fuel
+	flags=0
+	kind=0
+	var op=wb_u8(s:, edit r:)
+	if r.code!=0: return 0
+	if op==0x4f or op==0x50:
+		let n=wb_size(s:, edit r:, limit: 1, desc: WB_DESC_SUPER)
+		var sup: u32=0
+		for i in 0..<n:
+			sup=wb_u32(s:, edit r:)
+		if r.code!=0: return 0
+		if n==1 and sup>=0x100000:
+			let _=wb_err(edit r:, code: WE_TYPE_LIMIT)
+			return 0
+		if op==0x50 or n==1: flags=2
+		op=wb_u8(s:, edit r:)
+		if r.code!=0: return 0
+	if op==0x65:
+		flags=flags|1
+		op=wb_u8(s:, edit r:)
+		if r.code!=0: return 0
+	if op==0x60:
+		let np=wb_size(s:, edit r:, limit: 1000, desc: WB_DESC_PARAMS)
+		if r.code!=0: return 0
+		let start=r.pos
+		for i in 0..<np:
+			let t=wb_valtype(s:, edit r:)
+			if r.code!=0: return 0
+		let nr=wb_size(s:, edit r:, limit: 1000, desc: WB_DESC_RESULTS)
+		for i in 0..<nr:
+			let t=wb_valtype(s:, edit r:)
+			if r.code!=0: return 0
+		if r.code!=0: return 0
+		// Store [np, nr, canonical, params..., results...].
+		let p=wb_alloc(edit idx:, n: 3+np+nr, edit r:)
+		if r.code!=0: return 0
+		idx[p]=np
+		idx[p+1]=nr
+		idx[p+2]=0
+		var again=wb_rd(start:, end: r.end)
+		let total=np+nr
+		for i in 0..<total:
+			if i==np:
+				let skip=wb_u32(s:, edit r: again)
+			idx[p+3+i]=wb_valtype(s:, edit r: again)
+		return p
+	if op==0x5e:
+		kind=1
+		let _=wb_field(s:, edit r:)
+		return 0
+	if op==0x5f:
+		kind=2
+		let n=wb_size(s:, edit r:, limit: 10000, desc: WB_DESC_FIELDS)
+		for i in 0..<n:
+			if not wb_field(s:, edit r:): return 0
+		return 0
+	if op==0x5d:
+		kind=3
+		let v=wb_signed(s:, edit r:, kind: 2)
+		if r.code!=0: return 0
+		if (v>>63)!=0:
+			let _=wb_err(edit r:, code: WE_CONT_INDEX)
+			return 0
+		if v>=0x100000:
+			let _=wb_err(edit r:, code: WE_TYPE_LIMIT)
+		return 0
+	let _=wb_fail(edit r:, code: WE_LEADING, at: r.pos-1, x: as_u64(op), y: as_u64(WB_DESC_TYPE))
+	return 0
+
+// Structural hash of a function type record.
+fn wb_type_hash(idx: Slice[u32], p: u32) -> u32:
+	facets fuel
+	var h: u32=0x811c9dc5
+	let n=3+idx[p]+idx[p+1]
+	for i in 0..<n:
+		if i!=2: h=(h^idx[p+i])*%0x01000193
+	return h
+
+fn wb_type_eq(idx: Slice[u32], p, q: u32) -> bool:
+	facets fuel
+	if idx[p]!=idx[q] or idx[p+1]!=idx[q+1]: return false
+	let n=idx[p]+idx[p+1]
+	for i in 0..<n:
+		if idx[p+3+i]!=idx[q+3+i]: return false
+	return true
+
+// The type section. canon is an open-addressing table of type indices
+// plus one, so structurally equal types share a canonical index (wasmi
+// deduplicates function types; call_indirect compares them).
+fn wb_types(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, count: u32) -> bool:
+	facets fuel
+	idx[WB_H_NTYPES]=0
+	let room=wb_room(r:, count:)
+	let table=wb_alloc(edit idx:, n: room, edit r:)
+	idx[WB_H_TYPES]=table
+	var cap: u32=16
+	while cap<room*2 and cap<0x40000000:
+		cap=cap*2
+	var canon: Arena[u32]=arena_new(0)
+	for i in 0..<cap:
+		if not canon.push(0): return wb_oom(edit r:)
+	for item in 0..<count:
+		let at=r.pos
+		var explicit=false
+		var n: u32=1
+		var kind: u32=0
+		var flags: u32=0
+		var p: u32=0
+		if wb_has(edit r:, n: 1) and s[r.pos]==0x4e:
+			r.pos+=1
+			explicit=true
+			n=wb_size(s:, edit r:, limit: 1000000, desc: WB_DESC_REC)
+			for k in 0..<n:
+				let q=wb_subtype(s:, edit r:, edit idx:, edit kind:, edit flags:)
+				if r.code!=0: return false
+		else:
+			p=wb_subtype(s:, edit r:, edit idx:, edit kind:, edit flags:)
+		if r.code!=0: return false
+		if not wb_check_max(edit r:, cur: cx.ntypes, added: n, max: 1000000, entity: 0, at:): return false
+		if explicit: return wb_fail(edit r:, code: WE_REC_GROUP, at:, x: 0, y: 0)
+		if (flags&2)!=0: return wb_fail(edit r:, code: WE_SUBTYPES, at:, x: 0, y: 0)
+		if (flags&1)!=0: return wb_fail(edit r:, code: WE_SHARED_COMPOSITE, at:, x: 0, y: 0)
+		if kind==1: return wb_fail(edit r:, code: WE_ARRAY_GC, at:, x: 0, y: 0)
+		if kind==2: return wb_fail(edit r:, code: WE_STRUCT_GC, at:, x: 0, y: 0)
+		if kind==3: return wb_fail(edit r:, code: WE_CONT_TYPES, at:, x: 0, y: 0)
+		let total=idx[p]+idx[p+1]
+		for k in 0..<total:
+			if not wb_check_type(edit r:, t: idx[p+3+k], at:): return false
+		// Canonical index.
+		let mask=cap-1
+		var slot=wb_type_hash(idx:, p:)&mask
+		var c=cx.ntypes
+		var probing=true
+		while probing:
+			let e=canon[slot]
+			if e==0:
+				canon[slot]=cx.ntypes+1
+				probing=false
+			else:
+				if wb_type_eq(idx:, p:, q: wb_type_at(idx:, t: e-1)):
+					c=e-1
+					probing=false
+				else:
+					slot=(slot+1)&mask
+		idx[p+2]=c
+		if cx.ntypes>=room: return wb_fail(edit r:, code: WE_STORAGE, at: 0, x: 0, y: 0)
+		idx[table+cx.ntypes]=p
+		cx.ntypes+=1
+		idx[WB_H_NTYPES]=cx.ntypes
+	return true
+
+// The function section.
+fn wb_functions(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, count: u32) -> bool:
+	facets fuel
+	let room=wb_room(r:, count:)
+	let base=wb_alloc(edit idx:, n: room*WB_FN, edit r:)
+	idx[WB_H_FUNCS]=base
+	for i in 0..<count:
+		let at=r.pos
+		let t=wb_u32(s:, edit r:)
+		if r.code!=0: return false
+		if t>=cx.ntypes: return wb_fail(edit r:, code: WE_TYPE_M, at:, x: as_u64(t), y: 0)
+		if i>=room: return wb_fail(edit r:, code: WE_STORAGE, at: 0, x: 0, y: 0)
+		let f=base+i*WB_FN
+		idx[f+WB_FN_TYPE]=t
+		idx[f+WB_FN_PC]=0
+		cx.nfuncs+=1
+		idx[WB_H_NFUNCS]=cx.nfuncs
+	return true
+
+// The table section. Admission already bounded every maximum.
+fn wb_tables(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, count: u32) -> bool:
+	facets fuel
+	let room=wb_room(r:, count:)
+	let base=wb_alloc(edit idx:, n: room*WB_TB, edit r:)
+	idx[WB_H_TABLES]=base
+	for i in 0..<count:
+		let at=r.pos
+		var init: u32=0
+		let t=wb_table(s:, edit r:, edit init:)
+		if r.code!=0: return false
+		if t.ty!=WB_T_FUNC and not wb_check_type(edit r:, t: t.ty, at:): return false
+		if t.has_max and t.min>t.max: return wb_fail(edit r:, code: WE_LIMITS, at:, x: 0, y: 0)
+		if init!=0: return wb_fail(edit r:, code: WE_TABLE_EXPR, at:, x: 0, y: 0)
+		if i>=room: return wb_fail(edit r:, code: WE_STORAGE, at: 0, x: 0, y: 0)
+		let e=base+i*WB_TB
+		idx[e]=t.ty
+		idx[e+1]=as_u32(t.min)
+		idx[e+2]=as_u32(t.max)
+		cx.ntables+=1
+		idx[WB_H_NTABLES]=cx.ntables
+	return true
+
+// The memory section. Admission accepted exactly one memory.
+fn wb_memories(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, count: u32) -> bool:
+	facets fuel
+	for i in 0..<count:
+		let m=wb_memtype(s:, edit r:)
+		if r.code!=0: return false
+		idx[WB_H_MEM_MIN]=as_u32(m.min)
+		idx[WB_H_MEM_MAX]=as_u32(m.max)
+		cx.nmems+=1
+	return true
+
+// Pops an operand of a constant expression.
+fn wb_cpop(edit tys: Arena[u32], edit vals: Arena[u64], want, at: u32, edit r: WbRd) -> u64:
+	if r.code!=0: return 0
+	if tys.len==0:
+		let _=wb_fail(edit r:, code: WE_NOTHING, at:, x: as_u64(want), y: 0)
+		return 0
+	let t=tys[tys.len-1]
+	let v=vals[vals.len-1]
+	let _=tys.pop()
+	let _=vals.pop()
+	if t!=want and not (t==8 and want==WB_T_FUNC):
+		let _=wb_fail(edit r:, code: WE_MISMATCH, at:, x: as_u64(want), y: as_u64(t))
+		return 0
+	return v
+
+// Names of the gc constant operators refused by name, not visit name.
+fn wb_gc_const(op: u32) -> bool:
+	return op==0x1000 or op==0x1001 or op==0x1006 or op==0x1007 or op==0x1008 or op==0x101c or op==0x1272
+
+// check_const_expr: validates the expression at r.pos (already read
+// once without error) against type ty and evaluates it. Function
+// references are values f+1, null is 0. In the data section ref.func
+// does not declare the function.
+fn wb_const(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, edit refs: Arena[u8], ty: u32, data: bool) -> u64:
+	facets fuel
+	var tys: Arena[u32]=arena_new(0)
+	var vals: Arena[u64]=arena_new(0)
+	var ins=wb_ins0()
+	while r.code==0:
+		if not wb_op(s:, edit r:, edit ins:): return 0
+		let op=ins.op
+		let at=ins.pos
+		if op==0x0b:
+			let v=wb_cpop(edit tys:, edit vals:, want: ty, at:, edit r:)
+			if r.code!=0: return 0
+			if tys.len!=0:
+				let _=wb_fail(edit r:, code: WE_REMAINING, at:, x: 0, y: 0)
+				return 0
+			return v
+		if op==0x41:
+			if not tys.push(WB_T_I32):
+				let _=wb_oom(edit r:)
+				return 0
+			if not vals.push(ins.a&0xffffffff):
+				let _=wb_oom(edit r:)
+				return 0
+		else:
+			if op==0x42 or op==0x43 or op==0x44:
+				if not tys.push(op-0x40):
+					let _=wb_oom(edit r:)
+					return 0
+				if not vals.push(ins.a):
+					let _=wb_oom(edit r:)
+					return 0
+			else:
+				if op==0xd0:
+					let t=as_u32(ins.a)
+					if not wb_check_type(edit r:, t:, at:): return 0
+					if not tys.push(t):
+						let _=wb_oom(edit r:)
+						return 0
+					if not vals.push(0):
+						let _=wb_oom(edit r:)
+						return 0
+				else:
+					if op==0xd2:
+						let f=as_u32(ins.a)
+						if not data and f<refs.len: refs[f]=1
+						if f>=cx.nfuncs:
+							let _=wb_fail(edit r:, code: WE_FUNC_OP, at:, x: ins.a, y: 0)
+							return 0
+						if refs[f]==0:
+							let _=wb_fail(edit r:, code: WE_UNDECLARED, at:, x: 0, y: 0)
+							return 0
+						if not tys.push(8):
+							let _=wb_oom(edit r:)
+							return 0
+						if not vals.push(ins.a+1):
+							let _=wb_oom(edit r:)
+							return 0
+					else:
+						if op==0x23:
+							if as_u32(ins.a)>=cx.nglobals:
+								let _=wb_fail(edit r:, code: WE_GLOBAL_M, at:, x: ins.a, y: 0)
+								return 0
+							let _=wb_fail(edit r:, code: WE_GLOBAL_LOCAL, at:, x: 0, y: 0)
+							return 0
+						if (op>=0x6a and op<=0x6c) or (op>=0x7c and op<=0x7e):
+							var t=WB_T_I32
+							if op>=0x7c: t=WB_T_I64
+							let b=wb_cpop(edit tys:, edit vals:, want: t, at:, edit r:)
+							let a=wb_cpop(edit tys:, edit vals:, want: t, at:, edit r:)
+							if r.code!=0: return 0
+							var v: u64=0
+							if op==0x6a or op==0x7c: v=a+%b
+							if op==0x6b or op==0x7d: v=a-%b
+							if op==0x6c or op==0x7e: v=a*%b
+							if t==WB_T_I32: v=v&0xffffffff
+							if not tys.push(t):
+								let _=wb_oom(edit r:)
+								return 0
+							if not vals.push(v):
+								let _=wb_oom(edit r:)
+								return 0
+						else:
+							var code=WE_NOT_CONST
+							if wb_gc_const(op:): code=WE_NOT_CONST_GC
+							let _=wb_fail(edit r:, code:, at:, x: as_u64(op), y: 0)
+							return 0
+	return 0
+
+// The global section: [type, mutable, low, high, immediate].
+fn wb_globals(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, edit refs: Arena[u8], count: u32) -> bool:
+	facets fuel
+	let room=wb_room(r:, count:)
+	let base=wb_alloc(edit idx:, n: room*WB_GL, edit r:)
+	idx[WB_H_GLOBALS]=base
+	for i in 0..<count:
+		let at=r.pos
+		var mutable=false
+		let t=wb_globaltype(s:, edit r:, shared: false, edit mutable:)
+		let expr=r.pos
+		let _=wb_skip_expr(s:, edit r:)
+		if r.code!=0: return false
+		let after=r.pos
+		if not wb_check_type(edit r:, t:, at:): return false
+		r.pos=expr
+		let v=wb_const(s:, edit r:, edit idx:, edit cx:, edit refs:, ty: t, data: false)
+		if r.code!=0: return false
+		r.pos=after
+		if i>=room: return wb_fail(edit r:, code: WE_STORAGE, at: 0, x: 0, y: 0)
+		let g=base+i*WB_GL
+		idx[g]=t
+		idx[g+1]=0
+		if mutable: idx[g+1]=1
+		idx[g+2]=as_u32(v&0xffffffff)
+		idx[g+3]=as_u32(v>>32)
+		idx[g+4]=0
+		cx.nglobals+=1
+		idx[WB_H_NGLOBALS]=cx.nglobals
+	return true
+
+// FNV-1a over an export name.
+fn wb_name_hash(s: Slice[u8], at, len: u32) -> u32:
+	facets fuel
+	var h: u32=0x811c9dc5
+	for i in 0..<len:
+		h=(h^as_u32(s[at+i]))*%0x01000193
+	return h
+
+fn wb_name_eq(s: Slice[u8], a, alen, b, blen: u32) -> bool:
+	if alen!=blen: return false
+	let x=s.tail(a).take(alen)
+	let y=s.tail(b).take(blen)
+	return x.len==y.len and x.eq_at(0,y)
+
+// Which of open, alloc, free, answer and memory a name is, or 5.
+fn wb_export_slot(s: Slice[u8], at, len: u32) -> u32:
+	let name=s.tail(at).take(len)
+	if name.len==4 and name.eq_at(0,b"open"): return 0
+	if name.len==5 and name.eq_at(0,b"alloc"): return 1
+	if name.len==4 and name.eq_at(0,b"free"): return 2
+	if name.len==6 and name.eq_at(0,b"answer"): return 3
+	if name.len==6 and name.eq_at(0,b"memory"): return 4
+	return 5
+
+// The export section.
+fn wb_exports(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, edit refs: Arena[u8], count: u32) -> bool:
+	facets fuel
+	let room=wb_room(r:, count:)
+	var cap: u32=16
+	while cap<room*2 and cap<0x40000000:
+		cap=cap*2
+	let mask=cap-1
+	var slots: Arena[u32]=arena_new(0)
+	for i in 0..<cap:
+		if not slots.push(0): return wb_oom(edit r:)
+	var names: Arena[u32]=arena_new(0)
+	for i in 0..<count:
+		let at=r.pos
+		var len: u32=0
+		let name=wb_rstr(s:, edit r:, edit len:)
+		let kat=r.pos
+		let kind=wb_u8(s:, edit r:)
+		if r.code!=0: return false
+		if kind>4: return wb_fail(edit r:, code: WE_LEADING, at: kat, x: as_u64(kind), y: as_u64(WB_DESC_KIND))
+		let index=wb_u32(s:, edit r:)
+		if r.code!=0: return false
+		var total=cx.nfuncs
+		if kind==1: total=cx.ntables
+		if kind==2: total=cx.nmems
+		if kind==3: total=cx.nglobals
+		if kind==4: total=0
+		if index>=total: return wb_fail(edit r:, code: WE_EXPORT_OOB, at:, x: as_u64(kind), y: as_u64(index))
+		var size: u32=1
+		if kind==0:
+			refs[index]=1
+			let t=idx[idx[WB_H_FUNCS]+index*WB_FN]
+			let p=wb_type_at(idx:, t:)
+			size=2+idx[p]+idx[p+1]
+		if cx.type_size+size>=1000000: return wb_fail(edit r:, code: WE_TYPE_SIZE, at:, x: 0, y: 0)
+		cx.type_size=cx.type_size+size
+		var slot=wb_name_hash(s:, at: name, len:)&mask
+		var probing=true
+		while probing:
+			let e=slots[slot]
+			if e==0:
+				slots[slot]=names.len/2+1
+				if not names.push(name): return wb_oom(edit r:)
+				if not names.push(len): return wb_oom(edit r:)
+				probing=false
+			else:
+				let k=(e-1)*2
+				if wb_name_eq(s:, a: names[k], alen: names[k+1], b: name, blen: len):
+					return wb_fail(edit r:, code: WE_DUP_EXPORT, at:, x: as_u64(name), y: as_u64(len))
+				slot=(slot+1)&mask
+		let which=wb_export_slot(s:, at: name, len:)
+		if which<5: idx[WB_H_EXPORTS+which]=((kind+1)<<28)|index
+	return true
+
+// The element section: [mode, table, offset, count, items, type] with
+// items as values (0 null, f+1 function f). Mode 0 active, 1 passive,
+// 2 declared.
+fn wb_elements(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, edit refs: Arena[u8], count: u32) -> bool:
+	facets fuel
+	let room=wb_room(r:, count:)
+	let base=wb_alloc(edit idx:, n: room*WB_EL, edit r:)
+	idx[WB_H_ELEMS]=base
+	for i in 0..<count:
+		let at=r.pos
+		let flags=wb_u32(s:, edit r:)
+		if r.code!=0: return false
+		if (flags&0xfffffff8)!=0: return wb_fail(edit r:, code: WE_ELEM_FLAGS, at: r.pos-1, x: 0, y: 0)
+		var mode: u32=0
+		var table: u32=0
+		var expr: u32=0
+		if (flags&1)!=0:
+			mode=1
+			if (flags&2)!=0: mode=2
+		else:
+			if (flags&2)!=0: table=wb_u32(s:, edit r:)
+			expr=r.pos
+			let _=wb_skip_expr(s:, edit r:)
+		if r.code!=0: return false
+		let exprs=(flags&4)!=0
+		var ty=WB_T_FUNC
+		if (flags&3)!=0:
+			if exprs:
+				ty=wb_reftype(s:, edit r:)
+			else:
+				let kat=r.pos
+				let kind=wb_u8(s:, edit r:)
+				if r.code!=0: return false
+				if kind>4: return wb_fail(edit r:, code: WE_LEADING, at: kat, x: as_u64(kind), y: as_u64(WB_DESC_KIND))
+				if kind!=0: return wb_fail(edit r:, code: WE_ELEM_KIND, at: r.pos-1, x: 0, y: 0)
+		if r.code!=0: return false
+		let n=wb_u32(s:, edit r:)
+		if r.code!=0: return false
+		let items=r.pos
+		for k in 0..<n:
+			if exprs: let _=wb_skip_expr(s:, edit r:)
+			else: let _=wb_u32(s:, edit r:)
+			if r.code!=0: return false
+		let after=r.pos
+		// add_element_segment.
+		if exprs and not wb_check_type(edit r:, t: ty, at:): return false
+		var offset: u64=0
+		if mode==0:
+			if table>=cx.ntables: return wb_fail(edit r:, code: WE_TABLE_M, at:, x: as_u64(table), y: 0)
+			let tt=idx[idx[WB_H_TABLES]+table*WB_TB]
+			if ty!=tt: return wb_fail(edit r:, code: WE_ELEM_TYPE, at:, x: as_u64(ty), y: as_u64(tt))
+			r.pos=expr
+			offset=wb_const(s:, edit r:, edit idx:, edit cx:, edit refs:, ty: WB_T_I32, data: false)
+			if r.code!=0: return false
+		if n>10000000: return wb_fail(edit r:, code: WE_ELEM_COUNT, at:, x: 0, y: 0)
+		let items_at=wb_alloc(edit idx:, n:, edit r:)
+		if r.code!=0: return false
+		r.pos=items
+		for k in 0..<n:
+			if exprs:
+				let v=wb_const(s:, edit r:, edit idx:, edit cx:, edit refs:, ty:, data: false)
+				if r.code!=0: return false
+				idx[items_at+k]=as_u32(v)
+			else:
+				let fat=r.pos
+				let f=wb_u32(s:, edit r:)
+				if f>=cx.nfuncs: return wb_fail(edit r:, code: WE_FUNC_M, at: fat, x: as_u64(f), y: 0)
+				refs[f]=1
+				idx[items_at+k]=f+1
+		r.pos=after
+		if i>=room: return wb_fail(edit r:, code: WE_STORAGE, at: 0, x: 0, y: 0)
+		let e=base+i*WB_EL
+		idx[e]=mode
+		idx[e+1]=table
+		idx[e+2]=as_u32(offset)
+		idx[e+3]=n
+		idx[e+4]=items_at
+		idx[e+5]=ty
+		cx.nelems+=1
+		idx[WB_H_NELEMS]=cx.nelems
+	return true
+
+// The data section: [mode, offset, start, length]; mode 0 active.
+fn wb_datas(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit cx: WbCx, edit refs: Arena[u8], count: u32) -> bool:
+	facets fuel
+	let room=wb_room(r:, count:)
+	let base=wb_alloc(edit idx:, n: room*WB_DT, edit r:)
+	idx[WB_H_DATAS]=base
+	for i in 0..<count:
+		let at=r.pos
+		let flags=wb_u32(s:, edit r:)
+		if r.code!=0: return false
+		var mode: u32=1
+		var mem: u32=0
+		var expr: u32=0
+		if flags==0 or flags==2:
+			mode=0
+			if flags==2: mem=wb_u32(s:, edit r:)
+			expr=r.pos
+			let _=wb_skip_expr(s:, edit r:)
+		else:
+			if flags!=1: return wb_fail(edit r:, code: WE_DATA_FLAGS, at:, x: 0, y: 0)
+		let len=wb_u32(s:, edit r:)
+		let start=wb_bytes(edit r:, n: len)
+		if r.code!=0: return false
+		let after=r.pos
+		var offset: u64=0
+		if mode==0:
+			if mem>=cx.nmems: return wb_fail(edit r:, code: WE_MEMORY_M, at:, x: as_u64(mem), y: 0)
+			r.pos=expr
+			offset=wb_const(s:, edit r:, edit idx:, edit cx:, edit refs:, ty: WB_T_I32, data: true)
+			if r.code!=0: return false
+			r.pos=after
+		if i>=room: return wb_fail(edit r:, code: WE_STORAGE, at: 0, x: 0, y: 0)
+		let d=base+i*WB_DT
+		idx[d]=mode
+		idx[d+1]=as_u32(offset)
+		idx[d+2]=start
+		idx[d+3]=len
+		cx.ndatas+=1
+		idx[WB_H_NDATAS]=cx.ndatas
+	return true
+
+// The sections after admission. Section framing was checked there.
+fn wb_validate(s: Slice[u8], edit r: WbRd, edit idx: Slice[u32], edit refs: Arena[u8]) -> bool:
+	facets fuel
+	var cx=wb_cx0()
+	r=wb_rd(start: 0, end: s.len)
+	r.pos=4
+	let v=wb_u32le(s:, edit r:)
+	if (v>>16)!=0: return wb_fail(edit r:, code: WE_COMPONENT, at: 0, x: as_u64(v&0xffff), y: 0)
+	if v!=1: return wb_fail(edit r:, code: WE_VERSION_NUM, at: 0, x: as_u64(v), y: 0)
+	while r.pos<s.len and r.code==0:
+		let id=wb_u8(s:, edit r:)
+		let len=wb_u32(s:, edit r:)
+		let start=r.pos
+		let end=start+len
+		r.end=end
+		if id==10:
+			// Code: the count, then delimited bodies.
+			if not wb_order(edit r:, edit cx:, order: 12, at: start): return false
+			let count=wb_u32(s:, edit r:)
+			if cx.has_expected:
+				if cx.expected!=count: return wb_fail(edit r:, code: WE_FUNC_CODE_MISMATCH, at: start, x: 0, y: 0)
+			else:
+				if count!=0: return wb_fail(edit r:, code: WE_CODE_NO_FUNC, at: start, x: 0, y: 0)
+			cx.has_expected=false
+			for i in 0..<count:
+				let size=wb_u32(s:, edit r:)
+				let body=r.pos
+				if cx.code_index>=cx.nfuncs: return wb_fail(edit r:, code: WE_CODE_EXCEEDS, at: body, x: 0, y: 0)
+				var b=wb_rd(start: body, end: body+size)
+				let func=cx.code_index
+				if not wb_body(s:, edit r: b, edit idx:, edit refs:, edit cx:, func:):
+					r=b
+					return false
+				cx.code_index+=1
+				r.pos=body+size
+		else:
+			if id==0:
+				r.pos=end
+			else:
+				if id==8 or id>13:
+					// Start sections were refused by admission.
+					return wb_fail(edit r:, code: WE_UNKNOWN_SECTION, at: start, x: as_u64(id), y: 0)
+				if id==13: return wb_fail(edit r:, code: WE_TAGS, at: start, x: 0, y: 0)
+				if id==12:
+					if not wb_order(edit r:, edit cx:, order: 11, at: start): return false
+					let n=wb_u32(s:, edit r:)
+					if n>100000: return wb_fail(edit r:, code: WE_DATA_COUNT_LIMIT, at: start, x: 0, y: 0)
+					cx.data_count=n
+					cx.has_count=true
+					idx[WB_H_DATACOUNT]=n+1
+				else:
+					// Order values: type 1, import 2, function 3, table 4,
+					// memory 5, global 7, export 8, element 10, data 13.
+					var order: u32=id
+					if id==6: order=7
+					if id==7: order=8
+					if id==9: order=10
+					if id==11: order=13
+					if not wb_order(edit r:, edit cx:, order:, at: start): return false
+					let count=wb_u32(s:, edit r:)
+					if r.code!=0: return false
+					var ok=true
+					// Imports: admission refused any import row.
+					if id==1:
+						ok=wb_check_max(edit r:, cur: 0, added: count, max: 1000000, entity: 0, at: start)
+						if ok: ok=wb_types(s:, edit r:, edit idx:, edit cx:, count:)
+					if id==3:
+						ok=wb_check_max(edit r:, cur: 0, added: count, max: 1000000, entity: 1, at: start)
+						if ok:
+							cx.expected=count
+							cx.has_expected=true
+							refs.clear()
+							for i in 0..<count:
+								if not refs.push(0): return wb_oom(edit r:)
+							ok=wb_functions(s:, edit r:, edit idx:, edit cx:, count:)
+					if id==4:
+						ok=wb_check_max(edit r:, cur: 0, added: count, max: 100, entity: 2, at: start)
+						if ok: ok=wb_tables(s:, edit r:, edit idx:, edit cx:, count:)
+					if id==5:
+						ok=wb_check_max(edit r:, cur: 0, added: count, max: 100, entity: 3, at: start)
+						if ok: ok=wb_memories(s:, edit r:, edit idx:, edit cx:, count:)
+					if id==6:
+						ok=wb_check_max(edit r:, cur: 0, added: count, max: 1000000, entity: 4, at: start)
+						if ok: ok=wb_globals(s:, edit r:, edit idx:, edit cx:, edit refs:, count:)
+					if id==7:
+						ok=wb_check_max(edit r:, cur: 0, added: count, max: 1000000, entity: 5, at: start)
+						if ok: ok=wb_exports(s:, edit r:, edit idx:, edit cx:, edit refs:, count:)
+					if id==9:
+						ok=wb_check_max(edit r:, cur: 0, added: count, max: 100000, entity: 6, at: start)
+						if ok: ok=wb_elements(s:, edit r:, edit idx:, edit cx:, edit refs:, count:)
+					if id==11:
+						cx.data_seen=count
+						ok=wb_check_max(edit r:, cur: 0, added: count, max: 100000, entity: 7, at: start)
+						if ok: ok=wb_datas(s:, edit r:, edit idx:, edit cx:, edit refs:, count:)
+					if not ok or r.code!=0: return false
+					if r.pos<end: return wb_err(edit r:, code: WE_SECTION_MISMATCH)
+		r.pos=end
+		r.end=s.len
+	if r.code!=0: return false
+	if cx.has_count and cx.data_count!=cx.data_seen: return wb_fail(edit r:, code: WE_DATA_COUNT_MISMATCH, at: s.len, x: 0, y: 0)
+	if cx.has_expected and cx.expected>0: return wb_fail(edit r:, code: WE_FUNC_CODE_MISMATCH, at: s.len, x: 0, y: 0)
+	return true
+
+// Stores v in the last four bytes of dst, little-endian.
+fn wb_le32(edit dst: Slice[u8], v: u32) -> bool:
+	if dst.len<4: return false
+	let at=dst.len-4
+	for i in 0..<4:
+		dst[at+i]=as_u8((v>>(8*i))&255)
+	return true
+
+// Compiles an artifact: admission, then validation and translation into
+// idx. Status 0 accepts; 1 is an invalid module whose detail is in msg
+// with its length in the last four bytes; 2 refuses the imports listed
+// the same way; 3 start, 4 memory, 5 table, 6 too large.
+@export_abi
+pub fn wb_compile(s: Slice[u8], edit idx: Slice[u32], edit msg: Slice[u8]) -> u32:
+	facets fuel
+	if msg.len<260 or idx.len<WB_HDR2: return 99
+	for i in 0..<WB_HDR2:
+		idx[i]=0
+	idx[WB_H_HEAP]=WB_HDR2
+	var r=wb_rd(start: 0, end: s.len)
+	var mlen: u32=0
+	let status=wb_admit(s:, edit r:, edit msg:, edit mlen:)
+	if status==WB_ADMIT_OK:
+		if idx.len<wb_words(s.len): return 99
+		var refs: Arena[u8]=arena_new(0)
+		if wb_validate(s:, edit r:, edit idx:, edit refs:):
+			idx[WB_H_MAGIC]=WB_MAGIC2
+			return 0
+	else:
+		if status!=WB_ADMIT_INVALID:
+			if status==WB_ADMIT_IMPORTS: let _=wb_le32(edit dst: msg, v: mlen)
+			return status
+	let n=wb_wmsg(s:, idx:, r:, edit dst: msg)
+	if n==WB_BAD or n>msg.len-4: return 99
+	let _=wb_le32(edit dst: msg, v: n)
+	return 1

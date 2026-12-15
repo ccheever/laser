@@ -3,20 +3,22 @@
 This supplement concerns only repeat.rs and placement.rs. The lead retained
 the lane's edge and repeat work and took ownership of place while this
 lane was stopped. The integrated group uses the lead's placement session.
-The independent implementation checkpoint is f3987b028. All measurements
-here use the production sources at b68355dfd with compiler 9d7587d8 and
-the Rust pin fa6a2bcc. The proposed retirement change is measured separately
-for correctness only.
+The independent implementation checkpoint is f3987b028. The lead
+integrated the retirement change in f33ada5af. These measurements
+use that production owner from 0b618a2e6 with this lane's audited
+extent change, compiler 91ed8193 and Rust reference fa6a2bcc.
 
 ## Native results
 
-I extracted git archive HEAD into an empty directory on Linux x86-64 and ran
-`./check.sh`, `./check.sh stress` and `./check.sh bench`. The [group
+I archived the merged grid sources into a clean directory on Linux
+x86-64 and ran `./check.sh`, `./check.sh stress` and `./check.sh bench`. The [group
 run](../../evidence.json) passed 472 tests in each of native release,
 ASan with UBSan, and Pilot. The regenerated oracle/vectors.txt matched
-the checked-in bytes. Lean approved 16 sites in the portable join with
-37 residual checks, and 204 in the owner with 112 residual. The suite also passed 243 owner
-sequences and rejected 36 targeted faults. The stock grid and block
+the checked-in bytes. Lean approved 15 sites in the portable join with
+37 residual checks, and 214 in the owner with 116 residual. Removing
+the impossible underflow branch removed one approval from each join.
+The runtime check counts match the integrated owner before that deletion.
+The suite passed 243 owner sequences and rejected 36 targeted faults. The stock grid and block
 tests ran with both Rust bodies bypassed. All 65 grid and 181 enabled
 block tests passed, with four block tests ignored.
 
@@ -28,9 +30,8 @@ No macOS arm64 host was available for independent verification.
 
 The [stress run](../stress.json) compared 478,914 steps, 3,637
 completions and 459 refusals. It checks final output and retires the
-session without checking the length of the release queue. That distinction
-explains why this run and the integration tests pass despite the finding
-below.
+session without checking the length of the release queue. The separate prefix
+test covers that behavior.
 
 ## Fixture coverage and Wasm
 
@@ -48,7 +49,7 @@ An earlier compiler copied large byte slices during word reads, so I
 tried splitting the three large traces out and inlining the reads.
 Update 4 runs all 78 in a single test with ordinary gd_word calls and
 no Pilot fuel exhaustion. It also removes the missing LaserArena
-diagnostic on Wasm. All 570 cases, including the 472 group checks,
+diagnostic on Wasm. All 578 cases, including the 472 group checks,
 passed on freestanding wasm32 under Node. This runs the actual K maps
 and phase algorithm within a call. Rust still provides child traversal,
 geometry and track breadth answers at the adapter boundary. The Wasm
@@ -64,37 +65,47 @@ repeat the K guard checks invalid insertion and empty tracks before
 checking space, and checks space before requesting gap resolution.
 
 In addition to the 78 harvested inputs the replay covers 11 Rust-derived
-limit cases and nine private K tests. Two tests of growth use extra
-instances of the same functions with a ceiling of eight slots. This
+repeat limit cases, three private geometry inputs around a zero
+minimum, five signed extent boundaries and nine private K tests.
+The growth tests use extra instances of both table functions with a
+ceiling of eight slots. This
 exercises the last successful doubling and the following refusal without
 allocating hundreds of millions of slots. Actual allocation at that
 scale was not measured.
 
-The adapter probe checked 59 cases and separately replaced each of 24
+The adapter probe checked 59 cases and separately replaced each of 26
 binding calls with an incorrect successful return before entering K.
 Every run reached its specific bypass and failed a comparison or assertion.
 The real integrated tests link unmodified bindings.
 
-## Release queue discrepancy
+## Release queue discrepancy and fix
 
 A cancellation during gathering leaves ordered keys. Later stops also
 exercise wide words, the active cursor map and two coverage maps.
 FragmentArena::retire_values drains lists of eight or fewer immediately.
-It queues each longer list separately. The current native adapter
-destroys all draft storage and queues only the published coverage maps.
-The release comparison on the current group failed with this output.
+It queues each longer list separately. The previous native adapter
+destroyed all draft storage and queued only the published coverage maps.
+The original two schedules disagreed at 370 of 440 stops.
+The expanded [comparison](retire.rs) also checks column flow, one or
+both coverage maps disabled, a track-limit refusal after gathering
+seven, eight or nine ordered entries, and 80 distinct wide rows.
+Before the fix, the comparison failed. Selected output follows.
 
 ```
-dense=false, after 10 steps, Rust=10, K=0
-dense=false, prefixes=225, mismatches=190, max=90
-dense=true, after 10 steps, Rust=10, K=0
-dense=true, prefixes=215, mismatches=180, max=90
+dense=false, column=false, mask=3, children=36, refused=false, prefixes=225, mismatches=190, max=90
+dense=true, column=false, mask=3, children=36, refused=false, prefixes=215, mismatches=180, max=90
+total=2924, mismatches=2412
 assertion `left == right` failed: unequal release queue lengths
-  left: 370
+  left: 2412
  right: 0
 ```
 
-The proposed owner counts coverage keys when first inserted. At retirement
+The frame drains lists of eight immediately. A list of nine takes
+ten drain operations, including the final iterator exhaustion. The
+first difference occurred after ten placement steps with nine queued
+keys, when Rust needed ten operations and the adapter needed zero.
+
+The integrated owner counts coverage keys when first inserted. At retirement
 it freezes the session and reports five separate lengths. The adapter
 passes iterators of those lengths to the frame, holding the K session
 until the last iterator drops. Each callback consumes one plain arena
@@ -103,21 +114,20 @@ transferred coverage after publication as before. K retains arena capacity
 until the last session reference drops. This checks work counts and
 does not establish the same per-step memory footprint as Rust.
 
-The [patched run](retirement.json) matched all 440 prefixes and passed
-the native owner and integration suites. The relevant files belong to
-the lead. The patch remains outside the production join. The local
-placement row is partial at rung 3. The parent still duplicates both
-rows and calls placement complete. See [the handoff](../../NOTES.md).
+The [production run](retirement.json) matched all 2,924 prefixes and
+passed the native owner and integration suites. Both group rows are
+complete at rung 3. The parent now reads them directly from this
+group. See [the handoff](../../NOTES.md).
 
 ## Baseline
 
 The [paired samples](linux/placement.csv) cover 512 placements per arm
 of the same 48-child fixture, alternating first arm. The [summary](linux/placement.json)
-shows K took 91.55% longer at the median, with sorted ranks 4 and 12 at
-88.33% and 92.87%. The median change between two Rust measurements
-was −0.07%. All three launches per arm reported 1,572,864 bytes peak
+shows K took 94.09% longer at the median, with sorted ranks 4 and 12 at
+91.62% and 97.53%. The median change between two Rust measurements
+was −0.22%. All three launches per arm reported 1,572,864 bytes peak
 RSS. That coarse measurement cannot isolate the cost of the arenas.
-The [line microbenchmark](linux/bench.csv) took 175.02% longer at the
+The [line microbenchmark](linux/bench.csv) took 166.46% longer at the
 median of ten pairs and peaked at 2,359,296 bytes in the mixed process.
 These shared-host results include boundary calls
 and result transfers. They do not isolate K code generation or justify
@@ -126,16 +136,20 @@ replacing the shipping Rust solver.
 ## Mutation checks
 
 The [sample](linux/kmutate.tsv) uses kmutate with seed 1 and 40 edits
-per implementation file. All seven unchanged copies passed. Of 280
-mutants the suite rejected 271. Each of the nine survivors has a
+per implementation file. It retains the six unchanged files from the
+audit response and samples the integrated owner again. All seven unchanged copies passed. Of 280
+mutants, 270 failed the combined replay. This includes A7, rejected
+solely for an inconsistent K presence flag. It cannot change a Rust
+adapter result. These are counts of test failures across both public
+and private inputs. Each of the ten survivors has a
 [reason](../../mutation-survivors.tsv) keyed by file, line and both
 expressions. Rechecking the line contents and the multiset of edits
 matched every entry. This sample is separate from the 36 targeted cases.
 
 Stage shared.lsrk and place under a temporary grid root. From that root
 run the following command for each file in place/SOURCES. Use the same
-command with place/owner.lsrk, three jobs and
-`cd place && ./check.sh owner` as the run command for the native owner.
+command with place/owner.lsrk, two jobs and
+`cd place && python3 oracle/stock/retire.py` as the run command for the native owner.
 Provide the pinned environment to the workers and put the output outside
 the copied tree.
 
@@ -146,9 +160,18 @@ kmutate "place/$file" --root . --jobs 2 --out "$CARGO_TARGET_DIR/$file.tsv" \
 
 The six non-owner checks build the joined mutant for Wasm and replay the
 committed targeted and limit vectors, plus private guard cases. The owner
-check binds a new native library to the recorded transactions.
+check binds a new native library to the recorded transactions and
+compares retirement with the Rust frame.
 
-The [five proposal mutations](mutations.tsv) independently omit the
+The [neighbor tests](survivors.lsrk) exercise equality and the adjacent
+values for signed extents, minimum starts, maximum spans, cursor locks,
+repeat capacity and negative gap clamping. The [driver](survivors.py)
+applies each documented survivor separately and checks that these private
+observations still agree. The [four probes](linux/neighbors.json) passed
+unchanged and with each of the ten edits. The explanations in the TSV
+cover the general case.
+
+The [five retirement mutations](mutations.tsv) independently omit the
 ordered batch, wide words, cursors, inline coverage and block coverage.
 The same prefix test rejected each one specifically on the queue length
 assertion. Run `python3 oracle/stock/mutations.py` from place.

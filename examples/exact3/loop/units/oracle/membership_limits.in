@@ -1,0 +1,5 @@
+
+@export_abi
+pub fn lo_test_manifest_size(root, manifest: u32) -> u64:
+	facets no_gc
+	return lo_units_manifest_size(root:, manifest:)

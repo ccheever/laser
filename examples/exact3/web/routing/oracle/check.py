@@ -15,21 +15,26 @@ def clean(s):
         s = s.replace(env[key], '$'+key)
     return re.sub(r'(?m)[ \t]+$', '', s)
 
-def run(*args, fail=False, **kw):
+def run(*args, fail=False, stderr_only=False, **kw):
     label = clean(shlex.join(list(map(str,args)))).replace(sys.executable,'python3')
     stage['commands'].append(label)
     print(label[:145],flush=True)
     r = subprocess.run(args,text=True,capture_output=True,**kw)
     if bool(r.returncode)!=fail:
         raise RuntimeError(clean(r.stdout[-2200:]+r.stderr[-2000:]))
-    return r.stdout
+    return r.stderr if stderr_only else r.stdout
 
 def stage_k():
     shutil.copy('../types.lsrk',w)
-    for f in Path('vendor/base/006').glob('*.lsrk'):
-        assert f.read_bytes()==(Path('../../base/snapshot/006')/f.name).read_bytes()
+    snapshots=sorted(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
+    stage['base']={}
+    for f in sorted(Path('vendor/base').rglob('*.lsrk')):
+        matches=[s.name for s in snapshots if (s/f.name).exists() and (s/f.name).read_bytes()==f.read_bytes()]
+        print(f,'matches',matches,flush=True)
+        assert snapshots[-1].name in matches, f
+        stage['base'][f.name]=matches[-1]
         shutil.copy(f,w)
-    imports, lines = [], []
+    imports, lines = [], [Path('../history/route_moves.lsrk').read_text()]
     for name in sorted(Path('.').glob('*.lsrk')):
         for line in name.read_text().splitlines():
             (imports if line.startswith('from ') else lines).append(line)
@@ -162,6 +167,11 @@ def main():
     if mode!='integration':
         from fixtures import collect
         collect(w,rust,run,mode)
+        from boundary import check
+        check(w,run,stage)
+        from generate import compare
+        compare(w,src,run,stage)
+        if mode=='generated': return
         replay(k)
         replay(k,True)
         stage['wasm']=int(run('node','oracle/wasm.mjs',w/'webrouting.wasm'))

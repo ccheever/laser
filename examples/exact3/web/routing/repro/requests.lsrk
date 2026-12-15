@@ -1,0 +1,8 @@
+from "routingproviders.lsrk" import web_mutation_request
+
+// First formatter for one selected fetch. The mutation group owns the name
+// and behavior. This is a proposed packet shape pending that implementation.
+@export_abi
+pub fn web_routing_probe_request(fetch: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return web_mutation_request(fetch: fetch, edit dst: dst)

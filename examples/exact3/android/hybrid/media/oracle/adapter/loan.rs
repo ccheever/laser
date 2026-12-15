@@ -1,0 +1,124 @@
+use exact_scene::{
+    ColourScope, Kind, Revision, Snapshot, Table, Transform, VectorPaint, VideoMedia,
+};
+use std::collections::BTreeSet;
+
+pub fn loan(
+    tag: u32,
+    whole: bool,
+    rev: Option<&Revision>,
+    s: &Snapshot,
+    entries: &[(u32, u8)],
+    dark: bool,
+    ignore: bool,
+    live: &BTreeSet<u32>,
+) -> (Vec<u32>, Vec<u8>) {
+    let (kind, table) = match tag {
+        1 => (Kind::Video as u32, Table::VideoMedia),
+        2 => (Kind::Svg as u32, Table::VectorPaint),
+        _ => (0, Table::Transform),
+    };
+    let mut changed = Vec::new();
+    let mut removed = Vec::new();
+    if let Some(r) = rev {
+        match tag {
+            1 => changed.extend(r.videos.iter().map(|x| x.node)),
+            2 => changed.extend(r.vectors.iter().map(|x| x.node)),
+            _ => changed.extend(r.transforms.iter().map(|x| x.node)),
+        }
+        removed.extend(r.removals.iter().map(|x| [x.table, x.key as u32]));
+    }
+    // Project all keyed loans onto one index. Keep repeated inputs and
+    // original order in each event stream.
+    let mut ids = live.clone();
+    ids.extend(changed.iter().copied());
+    ids.extend(removed.iter().map(|r| r[1]));
+    ids.extend(entries.iter().map(|e| e.0));
+    if tag == 2 {
+        ids.extend(s.all_reading_order());
+        ids.extend(s.rows::<VectorPaint>().keys().map(|x| *x as u32));
+    }
+    let mut x = vec![
+        whole as u32,
+        dark as u32,
+        ignore as u32,
+        kind,
+        table as u32,
+        Table::Node as u32,
+        ids.len() as u32,
+        live.len() as u32,
+        changed.len() as u32,
+        removed.len() as u32,
+        entries.len() as u32,
+        0,
+    ];
+    let mut edges = Vec::new();
+    let mut src = Vec::new();
+    for id in ids {
+        let mut r = [0; 18];
+        r[0] = id;
+        if let Some(item) = s.item(id) {
+            r[1] = item.node.kind;
+            if tag == 2 {
+                r[5] = edges.len() as u32;
+                r[6] = item.children.len() as u32;
+                edges.extend(item.children.iter().copied());
+            }
+        }
+        match tag {
+            1 => {
+                if let Some((v, text)) = s.row::<VideoMedia>(id) {
+                    r[7] = 1;
+                    r[8..12].copy_from_slice(&[
+                        v.flags,
+                        v.fit,
+                        src.len() as u32,
+                        text.len() as u32,
+                    ]);
+                    src.extend(text.as_bytes());
+                }
+            }
+            2 => {
+                if let Some(parent) = s.parent(id) {
+                    r[2] = 1;
+                    r[3] = parent;
+                }
+                if let Some((v, _)) = s.row::<ColourScope>(id) {
+                    r[4] = v.scheme;
+                }
+                if let Some((v, _)) = s.row::<VectorPaint>(id) {
+                    r[7] = 1;
+                    r[8..].copy_from_slice(&[
+                        v.site,
+                        v.fill,
+                        v.stroke,
+                        v.current,
+                        v.fill_light,
+                        v.fill_dark,
+                        v.stroke_light,
+                        v.stroke_dark,
+                        v.light,
+                        v.dark,
+                    ]);
+                }
+            }
+            _ => {
+                if let Some((v, _)) = s.row::<Transform>(id) {
+                    r[7] = 1;
+                    r[8..15].copy_from_slice(
+                        &[v.tx, v.ty, v.tx_pct, v.ty_pct, v.tz, v.angle, v.axis_z]
+                            .map(f32::to_bits),
+                    );
+                }
+            }
+        }
+        x.extend(r);
+    }
+    x[11] = edges.len() as u32;
+    x.extend(live);
+    x.extend(changed);
+    x.extend(removed.into_iter().flatten());
+    x.extend(entries.iter().flat_map(|&(id, m)| [id, m as u32]));
+    x.extend(edges);
+    (x, src)
+}

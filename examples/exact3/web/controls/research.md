@@ -264,3 +264,90 @@ per selected site plus 20 header bytes. Token transfer requires a
 Decoding K's own output to feed the Rust API is an integration cost.
 A consumer accepting JSON bytes could remove this pass. No K language
 change is needed for that handoff.
+
+## Cold evaluation service
+
+[observed] The previous dependency assessment was too broad. The
+core-eval installer exposes private redirect fields to cover every kind
+of scope. A cold control scope has no routes, no geometry and no clock.
+Its full set of providers is plan strings, initial slots and eligible
+derives. The independent K service therefore works without that
+installer. The adapter projects the first six plan lengths and the type
+widths, then supplies the unmodified instruction bytes. All 41 modules
+in the evaluator roster are unchanged. The base copies match 006.
+The service passed Lean on native and wasm with 3,073 approvals and
+1,561 residual checks per target.
+
+[observed] K controls the ancestry cursor, eligibility, source fallback,
+cache, wrapper handoff and verdict publication. A suspended ancestor walk
+uses 20 bytes, a node eight bytes and an arm 24. The slot and derive
+tables use four bytes per entry plus the evaluator bytes. The native
+bridge starts a frame with a 17-word state, a live and saved operand
+area and temporary buffers. It grows and rebases them on request.
+In the first service run the ten private admission cases passed. Their
+trace included 34 lowerings and 61 calls to ce_drive. A second pass
+moves the provenance of drawing arguments and the verdict cell decision
+into K. The original rule deserializer is now confined to the inline
+Rust test that reads admission.json. Only the test fixture needs it.
+
+[inferred] The per-instruction crossings, copying of borrowed wires
+and allocating buffers for each cold slot are likely expensive. A
+reusable frame store would need generation and nesting checks before
+reuse. The current ABI already supports the implementation. No
+language change or new sub-RFC is proposed.
+
+[observed] The focused retry used an isolated Cargo target after a
+second checkout sharing the earlier target replaced the link-search
+metadata. The compiler had reported E0463 for web_controls_adapter.
+The new run passed all 90 assigned cases and all 10 private cases with
+122,100 and 2,618 K returns. The complete bridge compiled without the
+exact_core_eval import. The tests of rule data still use their original
+serde fixture. The first attempt to restage a previously populated
+checkout failed on existing symlinks. Fresh copy staging now installs
+the pin marker only after all links have been copied.
+
+[observed] The final K unit has 97 declarations. The controls build
+approved 384 sites with 952 runtime checks per target. The additional
+36 checks cover new operations including indexing and cache updates.
+The standalone wasm replay made 5,377 comparisons. Joining with embed
+and events raised the approval count to 1,784 with 1,621 residual
+checks per target. That wasm run repeated the same comparisons, plus
+189 embed calls and four lowerings feeding eight listener checks.
+All 58 evaluator tests passed on all three arms and wasm.
+
+[observed] The updated 21 paired samples show reader +29.89%
+[29.41,31.05] and activation -89.68% [-90.79,-89.37]. Reader Rust
+repeat was -0.0001% [-0.78,0.34]. Activation Rust repeat was +1.81%
+[-3.24,13.08]. Sizes and capacities were unchanged. These comparisons
+omit the new cold service and report bridge.
+
+## Auditing the evaluator copy
+
+[observed] The merge of 0b618a2e6 advanced the evaluator while the full
+run was in progress. The new evaluator accepts an extra table of
+full-width positions for caller-edited public steps. This control
+path accepts bytecode and uses ce_lower, with no editable step input.
+It retains the 17-word interface. To keep the test reproducible, the
+snapshot identifies 74a884c05, the revision supplying the 41 modules.
+I compared the roster, each raw module and the eight-line wasm test
+driver with that Git revision. The check now verifies the raw hashes
+and still compares the embedded base files with the numbered snapshot.
+The evaluator changes at 0b618a2e6 are outside this measurement.
+
+## Compiler transition and joined build
+
+[observed] During the transition at 09:17 Pacific the wide and short
+mutation runs refused their unchanged copies. A direct rerun with
+the new compiler and previous checker reported a cutpoint failure
+in web_controls_description. One verify attempt reported the missing
+checker during replacement. With the 09:19 checker the same source
+passed its 5,405 wasm comparisons without an edit. I discarded samples
+spanning the replacement. The first runs also exposed missing tests
+of table ends, first causes, trigger marks, binding and reader guards,
+spent ancestor budgets, note spans and the initial quote offset.
+
+[observed] The 0b618a2e6 merge added event functions. On 91ed8193,
+joining controls, embed and events passed the listener, embed and
+controls checks. All-group assembly failed with duplicate NumWidth,
+including in a run that excluded controls. The two copies in edits
+and modes use the same fields. See NOTES.md.
