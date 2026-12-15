@@ -1,6 +1,7 @@
 product.lsrk
 lib.lsrk
 lifecycle.lsrk
+session.lsrk
 queue.lsrk
 launch.lsrk
 run.lsrk

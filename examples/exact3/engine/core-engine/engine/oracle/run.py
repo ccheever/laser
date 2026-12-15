@@ -43,6 +43,11 @@ def suite(text):
         elif kind == 'admit':
             width, height, font, expected = args
             samples.append((width, height, font, expected))
+        elif kind == 'wake':
+            session, turn, payload, expected, count = args
+            raw = literal(struct.pack('<7Q', *payload))
+            tests += (f'\tif not ce_test_wake(session:{session},turn:{turn},data:{raw},'
+                      f'verdict:{expected},count:{count}): return false\n')
         elif kind == 'life':
             data.extend(struct.pack('<12I', *args))
         elif kind == 'open':
@@ -81,6 +86,12 @@ def suite(text):
 
 def mutations():
     return [
+        ('session cursor', 'return cursor+size', 'return size'),
+        ('session turn', 'log[start]=turn', 'log[start]=turn+1'),
+        ('session verdict', 'if tag>=2: row[0]=2', 'if tag>2: row[0]=2'),
+        ('session payload', 'log[start+2+i]=payload[i]', 'log[start+2+i]=payload[0]'),
+        ('session short loan', 'if end>log.len:', 'if end>=log.len:'),
+        ('session growth', 'return log.len*2', 'return log.len*3'),
         ('missing links', 'if tabs!=0: return 2', 'if tabs!=0: return 0'),
         ('unlinked routes', 'if not routes or (selected', 'if routes or (selected'),
         ('inspect plan', 'if not scanned: return 1', 'if not scanned: return 2'),
@@ -169,7 +180,7 @@ def main():
     c.build('lifecycle', source)
     entry = c.replay('lifecycle', source, tests, mutations())
     counts = [json.loads(row)[0] for row in text.splitlines()]
-    entry.update(products=counts.count("product"), tabs=counts.count("tabs"), samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
+    entry.update(wakes=counts.count("wake"), products=counts.count("product"), tabs=counts.count("tabs"), samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
                  revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
     entry['commands'] += ['cargo test --offline --locked -p exact-core-engine --lib --no-run --message-format=json',
                           'rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts']

@@ -31,7 +31,7 @@ are listed in PLAN.md and GROUPS.tsv.
   remain outside the comparison. K decides requests, completion, capacity,
   configuration, emission and whether the file can be written.
 * border.rs needs the actual core-plan paint reader and lookup of parent
-  sites and plan literals. Those lookups and writes to the Rust scene
+  sites and strings. K reads plan literals. The remaining lookups and writes to the Rust scene
   container remain in the adapter. The vector side constructor is not
   selected in the default Cargo product. A compiled probe exercises
   resolution, raster tint and development diagnostics.
@@ -51,7 +51,7 @@ are listed in PLAN.md and GROUPS.tsv.
   The cold and repeated takes in the adapter also require its real store.
 * lifecycle.rs schedules approved event and resize operations. K now checks posted
   viewport dimensions and font size. The bridge supplies the concrete publisher, clock turn
-  scanning, SessionRecord storage and payloads. The state, viewport, input,
+  scanning, typed SessionRecord projection and reply stamps. The state, viewport, input,
   data and publication groups supply the missing interfaces.
 * Of the five engine test rows, initial_tests.rs still needs measurement
   and unnamed-control defaults, projection and command publication.

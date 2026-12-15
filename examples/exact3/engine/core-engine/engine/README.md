@@ -26,6 +26,14 @@ to time the posted event ring.
   u64 slice at first and grow it to the requested word count. Retry the
   same insertion with all words preserved. A zero response commits.
   Owner zero is valid. The wrapper retains the set across suspension.
+* Each wrapper owns one append-only session log. ce_session_append
+  returns the requested u64 capacity on shortage and commits on zero.
+  Keep the live words and retry after growth. ce_session_next takes
+  a cursor starting at zero and a ten-word output loan. It returns the
+  next cursor, zero at the end or SC_NONE for an invalid loan. Use only
+  cursors from the same log. Release the log with the wrapper. The Rust
+  projection caches typed SessionRecord rows so that session_records
+  can lend a contiguous slice and preserve each opaque reply stamp.
 * A launch requests decoding, a seeded attempt or a cold attempt.
   ce_open_kept returns the next action after each completion. Publish
   a decoded or fresh account image only on actions 6 and 7. A refusal

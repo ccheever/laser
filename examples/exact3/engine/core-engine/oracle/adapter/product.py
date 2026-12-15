@@ -2,6 +2,8 @@
 
 
 def install(text, replace, splice):
+    text = replace(text, 'use viewport::{after, layout_refusal, release_room, sample};',
+                   'use viewport::{after, layout_refusal, release_room};')
     text = replace(text, 'use exact_core_plan::{tabs, TABS};', 'use exact_core_plan::TABS;')
     text = replace(text, 'TABS, tabs(&plan)', 'TABS, ce_plan_tabs(&plan)')
     text = replace(text, 'const QUEUE_BOUND: usize = 16;', '''const QUEUE_BOUND: usize = 16;

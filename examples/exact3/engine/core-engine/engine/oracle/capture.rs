@@ -55,6 +55,7 @@ fn verdict(v: Verdict) -> u32 {
         Verdict::AppRefused => 5,
         Verdict::Idle => 6,
         Verdict::Ended => 7,
+        Verdict::WrongSession => 8,
         _ => panic!("unexpected {v:?}"),
     }
 }
@@ -238,6 +239,44 @@ fn main() {
                 turn
             ])
         );
+    }
+    // Keep the opaque stamp in this process. Session matching is checked
+    // even during suspension. No clock can be advanced by these refusals.
+    let _ = lifecycle.post_session_activity(SessionActivity::Suspended);
+    assert!(lifecycle.completions_held());
+    let session = lifecycle.engine().lifecycle_session();
+    let mut epoch = reply_authority::ReplyEpoch::default();
+    for (incoming, owner, reading) in [
+        (session + 1, 0, 7.5_f64),
+        (session, u64::MAX, -0.0),
+        (session, 0, 0.125),
+        (session + 1, 1, 100.0),
+        (session, 9, 9007199254740992.0),
+    ] {
+        let stamp = epoch.issue_for_owner(incoming, 1, owner).1;
+        let arm = ArmedDeadline {
+            time: Deadline { at_ms: 41.5, now_ms: 19., tolerance_ms: 2.25 },
+            owner,
+            construction: Construction { session: incoming, generation: 23, stamp },
+        };
+        let turn = lifecycle.next_turn_index();
+        let before = lifecycle.session_records().len();
+        let result = lifecycle.post_deadline(arm, reading);
+        let rows = &lifecycle.session_records()[before..];
+        if incoming == session {
+            assert_eq!(rows, [SessionRecord {
+                after_turns: turn,
+                input: SessionInput::Wake { arm, now_ms: reading },
+                verdict: Verdict::Suspended,
+            }]);
+            let SessionInput::Wake { now_ms, .. } = &rows[0].input else { unreachable!() };
+            assert_eq!(now_ms.to_bits(), reading.to_bits());
+        } else {
+            assert!(rows.is_empty());
+        }
+        let payload = [owner, incoming, arm.construction.generation, arm.time.at_ms.to_bits(),
+                       arm.time.now_ms.to_bits(), arm.time.tolerance_ms.to_bits(), reading.to_bits()];
+        println!("{}", json!(["wake", session, turn, payload, verdict(result), rows.len()]));
     }
     // The clock interval carries a unique id through wraparound and transfer.
     let mut queue = CoreEngine::new(&plan, 22, host(320., 240.)).unwrap();

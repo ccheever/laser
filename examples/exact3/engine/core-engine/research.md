@@ -581,3 +581,30 @@ types.lsrk. All 68 tests passed on three arms and as Wasm exports,
 including every one of the 323 fields. Native builds with and without
 an explicit target also passed. All builds used Lean. The check now
 requires both explicit target builds to succeed.
+
+## Activity and admission history
+
+[observed] The activity trace now consumes after_turns, the last word
+of each observed step. For each logged activity the K replay appends
+and reads the entry, comparing turn, tag and verdict. Five more inputs
+post armed deadlines to the suspended wrapper. Two mismatched sessions
+fail before recording. Three retained wakes cover owner zero and the
+largest u64, a negative zero reading and distinct tolerance and times.
+The Rust driver checks the actual SessionRecord including the issued
+stamp. The vector omits that process-local identity. The reply ticket
+case is a private test.
+
+[observed] In addition to the used-word count the K history needs
+16 bytes per activity, 24 per reply and 72 per wake before spare
+capacity. The record counter is a cursor in the prefix. Growth doubles
+when possible. Short output, invalid tags, truncated rows and exhausted
+space fail without publishing a partial row. The Rust cache adds one
+typed SessionRecord per entry. It preserves the stamp for each wake and
+serves the public borrowed slice. This extra memory is an adapter cost.
+The K comparison alone cannot establish stamp validity.
+
+[observed] The fresh 307-row run passed 17 tests per arm including Wasm.
+The narrower provider closure accounts for the changed site counts,
+200 approved and 167 residual on each target. The two removed provider
+tests remain covered by stacking. The joined and mutation runs are
+tracked separately.

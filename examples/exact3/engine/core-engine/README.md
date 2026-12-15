@@ -181,7 +181,7 @@ module has one implementation. Associated types describe handle domains.
 | `CoreEngine as Calls` | `take_calls` | `ce_take_calls` | engine · `lib.rs` |
 | `CoreEngine as Deadlines` | `live_clock`, `deadline`, `armed_deadline`, `post_deadline` | `ce_live_clock`, `ce_deadline`, `ce_armed_deadline`, `ce_post_deadline` | engine · `lib.rs` |
 | `CoreEngine as KeptAnswers` | `open_kept`, `take_kept` | `ce_open_kept`, `ce_take_kept` | engine · `lib.rs` |
-| `Lifecycle` | `select`, `with_publisher`, `session_records`, `engine` | `ce_lifecycle_select`, `ce_lifecycle_with_publisher`, `ce_lifecycle_session_records`, `ce_lifecycle_engine` | engine · `lifecycle.rs` |
+| `Lifecycle` | `select`, `with_publisher`, `session_records`, `engine` | `ce_lifecycle_select`, `ce_lifecycle_with_publisher`, `ce_session_next`, `ce_lifecycle_engine` | engine · `lifecycle.rs` |
 | `Lifecycle` | `engine_mut`, `take_publication` | `ce_lifecycle_engine_mut`, `ce_lifecycle_take_publication` | engine · `lifecycle.rs` |
 | `CoreLifecycle` | `lifecycle_session`, `lifecycle_posted_len`, `lifecycle_clock_selected`, `lifecycle_queued_wake_owner` | `ce_core_lifecycle_lifecycle_session`, `ce_core_lifecycle_lifecycle_posted_len`, `ce_core_lifecycle_lifecycle_clock_selected`, `ce_core_lifecycle_lifecycle_queued_wake_owner` | engine · `lifecycle.rs` |
 | `CoreLifecycle` | `lifecycle_turns_from_mut`, `apply_posted_viewport` | `ce_core_lifecycle_lifecycle_turns_from_mut`, `ce_core_lifecycle_apply_posted_viewport` | engine · `lifecycle.rs` |
