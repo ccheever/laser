@@ -83,3 +83,16 @@ non-finites, and list inputs from zero to four items. Twelve mutations
 failed. These checks isolate rendering from provider selection and
 cache ownership. The K readers implement the pinned binary formats
 locally. No external Rust formatter is linked into the adapter.
+
+## State and additional formatters
+
+K maintains FIFO ranges into the immutable blob and a compacting key
+pool. No host map or callbacks. A hit does not promote the key. The test
+generator emits Rust build count and occupancy after each request,
+including failed validation, private extensions, overflow and reuse.
+The public consumer in probe.rs exposed 33 mismatches on 2,417 lines.
+Four-digit compact significands needed a grouping minimum of two.
+The pinned locale parser rejects en_US. Two French failures remained.
+Adding 1000 and 1200 exposed an incorrect pattern change when consecutive
+powers share a divisor (66/68). A carry now compares the next power.
+The replay passed 68/68 and the consumer traces matched byte for byte.
