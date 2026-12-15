@@ -229,3 +229,24 @@ an allocation refusal the selected column is empty, including when
 the spare arena contains partially written cells. Retain the source
 and retry or discard the enclosing transaction. A frame index cannot
 outlive the computed pose data it names.
+
+## Presentation and view
+
+Use shared/presentation.lsrk with calls.lsrk and arguments.lsrk.
+The Field game spawns a dense prefix that never changes length.
+Keep the Seen arena private to that one Field instance. Each
+corresponding row has the same entity index for the entire game.
+
+| Name | Contract |
+|---|---|
+| GcFieldSeen | Current value, previous value on a change and a change flag. The flag distinguishes a previous zero from no previous value. |
+| GcFieldFrame, gc_field_empty | Live row count and counts of additions, changes and reads of retained rows during the last presentation. |
+| gc_calls_present | Present the active game. Requires counts inside their arenas. Status 1 success, 3 wrong game or state, 4 reservation failed. A failed reservation can only extend spare storage. |
+| GcResizeView, gc_resize_empty | Retained numeric overlay for instance zero and orthographic height for an identity camera. |
+| gc_calls_view | Run a view callback. Tag 4 is the Scene in view_resize.rs. Missing edge anchor or wrong edge or safe area returns 2 before publication. Unknown tag returns 3. Other successful callbacks return 1. |
+
+Tag 4 only selects the presentation and view callbacks. Do not pass
+it to setup, tick or registration. The four games in shared/calls.lsrk
+have empty view bodies. Only Field declares looks. Distinct slots for
+unrelated games, dynamic entities and arbitrary rigs need separate
+owners.

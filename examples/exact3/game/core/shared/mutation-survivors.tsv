@@ -16,3 +16,8 @@ registration.lsrk	69	8	9	The sole use of this root end is integer division by ei
 registration.lsrk	74	16	17	The unit root end is divided by eight. Both values select two nodes and encode identical bytes.
 registration.lsrk	81	16	17	The struct root end is divided by eight. Both values select two nodes and encode identical bytes.
 registration.lsrk	83	0	1	Moving the zero assignment from index 0 to index 1 leaves both fixed_new words zero. The Bool leaf reads kind 0.
+presentation.lsrk	28	<	<=	Tag 4 already returned Resize above this comparison. The only newly admitted tag cannot reach it.
+presentation.lsrk	28	4	5	The widened bound admits only tag 4, handled by the preceding return.
+presentation.lsrk	34	false	true	The reservation initializes a spare changed bit. The first publication overwrites the whole row. A failed reservation retains a zero active prefix.
+presentation.lsrk	34	0	1	The initial value of a spare row is never read. First publication assigns the active value from the simulation.
+presentation.lsrk	34	0	1	The initial before word of a spare row is overwritten with the first publication. A failed reservation exposes no row.

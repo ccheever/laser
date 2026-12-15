@@ -2171,3 +2171,41 @@ computed K frame pass. Keep tag 3 membership separate from tags 4
 and 5, which need a computed pose. In the adapter compare an
 inherited value or the real column. Counting all public WorldPose
 query rows would also count unparented local transforms.
+
+## Presentation and view callbacks
+
+### Frames
+
+For src/present.rs and tests/present_fixes.rs import
+shared/presentation.lsrk with calls and arguments. For Field route
+gc_calls_setup and gc_calls_tick into gc_calls_present. The dense
+row is the retained slot for that same entity throughout its life.
+Use seen.at(i).changed to gate before, including when it is zero.
+Keep shared/declaration.lsrk for changing membership and custom
+comparison. Never reuse the fixed prefix for a changing entity set.
+
+For tests/present_cost.rs the native and Wasm trace drivers use both
+original sizes. Measure the warmed call itself after the eight setup
+ticks, require no arena growth and one retained read per entity.
+Compare the original added and changed counts. Deliberately perform
+a second search, allocate a new run and scan for the retained slot
+in three independent control builds. Preserve the ignored 120-frame
+timing run and report its 100 measured samples. A nine-frame semantic
+comparison alone does not close this row.
+
+### History
+
+For src/sim.rs and src/sim/presentation.rs replace the Field present
+pointer with gc_calls_present from shared/presentation.lsrk. Pass
+the same active argument and world roots used by setup and tick.
+Keep view state per view. For tests/poison.rs preserve the callback
+failure path without poisoning the simulation. The Brittle and
+Touchy bodies remain separate work.
+
+### Views
+
+For src/view.rs bind the Scene from tests/view_resize.rs to tag 4
+of gc_calls_view. Supply anchor presence, x and safe area top.
+Retain GcResizeView across resize and publish its numeric instance
+zero overlay and identity camera only on status 1. An error keeps
+the old view. Check the original lens height by its f32 bits.

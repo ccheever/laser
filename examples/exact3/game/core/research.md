@@ -2140,3 +2140,31 @@ The production build in core.43kKiTUR approved 7,044/12,739 checks
 per target with 5,695 residual checks. It exported the same 825 public
 Wasm functions in 542,358 bytes. The affected five files account for
 4,422 lines already present in the union of waiting paths.
+
+## Closed presentation and view callbacks
+
+[observed] The Field game from tests/present_cost.rs has a fixed
+dense prefix with one Seen value per entity. Its retained row is
+directly addressable. Prepare the arena before writing any active
+values. In a combined loop the standalone native tests passed but
+Wasm reported a Lean cutpoint failure in gc_calls_present. Separating
+reservation from publication allowed both targets to verify at
+52/102 with 50 residual checks. The resize Scene in tests/view_resize.rs
+has one numeric overlay. A missing anchor or bad safe area leaves
+both the old overlay and the old camera intact.
+
+[observed] Three imported tests passed on native and Wasm. Six Field
+sizes including 1,000 and 64,000, nine presentation frames and three
+view callbacks produced 228 matching Rust words per target. The test
+counts actual reads of retained rows and checks no new rows appeared.
+It does not measure allocator calls or the ignored 120-frame timing
+test. Frames owns those checks. Both skip and replacement were refused.
+The sweep rejected 96/101 with no timeouts. Two changes affect a tag
+handled by an earlier return, and three alter the spare row fields
+overwritten on first publication. See shared/mutation-survivors.tsv.
+The joined module in core.2WLftmuY approved 7,051/12,750 on
+both targets with 5,699 residual checks per target. The Wasm
+module exposed 825 public entries in 542,358 bytes. The affected
+six rows total 4,157 lines. The fixed-prefix proof is limited to
+the Field game. Views with a rig and dynamic declarations retain
+their own validation and lifetime requirements.

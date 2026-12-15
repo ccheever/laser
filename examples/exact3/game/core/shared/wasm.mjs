@@ -141,3 +141,23 @@ if (name === 'rebuild') {
   }
   console.log('Wasm matched', values.length, 'Rust rebuild observations')
 }
+
+if (name === 'presentation') {
+  const values = readFileSync(new URL('../oracle/base/presentation.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 228)
+  for (const [i, n] of [1, 2, 7, 64, 1000, 64000, 0].entries()) {
+    const size = n === 0 ? 12 : 36
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 16, true)
+    view.setUint32(ret + 12, size, true)
+    new Uint8Array(k.memory.buffer, ret + 16, size * 8).fill(0xff)
+    const result = n === 0
+      ? k.laser_gc_present_resize_trace(ret + 8, ret)
+      : k.laser_gc_present_field_trace(n, ret + 8, ret)
+    assert.equal(result, 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, size)], values.slice(i * 36, i * 36 + size))
+  }
+  console.log('Wasm matched', values.length, 'Rust presentation observations')
+}
