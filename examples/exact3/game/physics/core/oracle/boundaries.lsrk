@@ -102,6 +102,10 @@ pub fn test_extra_tier_kinematic() -> bool:
 	return pc_pushes(movers: selected.take(1), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())==1
 
 pub fn test_extra_tier_sweep_paths() -> bool:
+	let e=pc_path_refusal(a: 10, b: 3, first: 10, second: 7)
+	if e.tag!=5 or e.low!=3 or e.high!=10 or e.left_source!=7 or e.right_source!=10: return false
+	if pc_path_source(own: 1, carrier: 7, fixed_by: 3)!=7: return false
+	if pc_path_refusal(a: 1, b: 2, first: 1, second: 2).tag!=4: return false
 	if pc_carry_component(x: 1.00000001, dir: 0.0)!=1.0: return false
 	let z=gm_v3_zero()
 	let x=gm_v3_x()
