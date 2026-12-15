@@ -135,6 +135,34 @@ call("m_gp_register_photo_transform",10,0,0,1,4)
 call("m_gp_register_photo_drag",11)
 call("m_gp_touch_action",10)
 call("m_gp_touch_action",11)
+for(const [node,clause] of [
+  [20,"photo-transform(min-scale=0.6, max-scale=3.0); tap(taps=2); simultaneous(0, 1)"],
+  [21,"long-press(duration=0.35); pan; sequence(0, 1)"],
+  [22,"height-drag(min=64, max=124, detents=64 124)"],
+  [23,"detents(translate, -220, -110, 0, resistance=0.2, scroll=handoff)"]
+]){
+  const t=node-19
+  obs(node,t)
+  if(node===22)call("m_height",node,64,t)
+  dsl(node,clause)
+  call("m_gp_touch_action",node)
+  call("m_in_f64",node)
+  pointer(node,0,40,40,t,1)
+  call("m_gp_next_deadline")
+  if(node===21){call("m_gp_advance",t+.35);events()}
+  const vertical=node>=22
+  pointer(node,1,vertical?40:120,vertical?0:40,t+.40)
+  pointer(node,1,vertical?40:150,vertical?-40:60,t+.42)
+  pointer(node,2,vertical?40:160,vertical?-40:40,t+.44)
+  if(node===20){
+    for(let i=0;i<2;i++){
+      pointer(100+i,0,40,40,t+.50+i*.10,1)
+      pointer(100+i,2,40,40,t+.51+i*.10)
+      call("m_gp_next_deadline")
+    }
+  }
+  call("m_gp_cancel_node",node);events()
+}
 const names=Object.keys(ref).filter(x=>x.startsWith('m_'))
 assert.deepEqual(names.sort(),[...seen].sort())
 console.log(JSON.stringify({exports:names.length,calls,words}))

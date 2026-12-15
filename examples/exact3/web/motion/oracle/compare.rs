@@ -12,7 +12,7 @@ fn main(){
         let t=(0..text.len()).step_by(2).map(|i|u8::from_str_radix(&text[i..i+2],16).unwrap()).collect::<Vec<_>>();
         let w=words.split_whitespace().map(|x|u64::from_str_radix(x,16).unwrap()).collect::<Vec<_>>();
         let (a,expected)=w.split_at(n);
-        let got=wm_call(&mut s,a,&t,&mut b).unwrap() as usize;
+        let got=wm_call(&mut s,a,&t,&mut b).unwrap_or_else(|e|panic!("row {} {e:?}",i+1)) as usize;
         if a[0]==0{s[1]=serial}
         serial=s[1];
         if &b[..got]!=expected{

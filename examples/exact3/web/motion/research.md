@@ -43,3 +43,12 @@ path are vendored but unused. The first pan baseline measured 4.37
 times Rust at the paired median, including the repeated slice boundary.
 The header, request and reply occupy 3,208 bytes versus 1,784 inline
 bytes for Rust Motion. No shipping speed inference follows.
+
+The first local program layout reserved three slots per node. A packed,
+growable table now admits the reference program ceiling across nodes.
+A migration probe failed at row 278 (BoundsTrap) because a longer DSL
+keyword was compared before checking length. Length-first guards fixed it.
+An expanded comparison against the earlier module reported m_gp_register_dsl
+0 versus 6 for the compound photo declaration. Rebuilding with compound
+registration now matches 317 calls including photo pan, timed long press,
+sequenced pan, double tap, height drag and detent handoff.
