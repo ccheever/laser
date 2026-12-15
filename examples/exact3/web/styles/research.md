@@ -151,3 +151,12 @@ each target. Residual operations retain their runtime checks. Joining
 the base text source with the reader preserves its no-allocation proof.
 The extra Wasm replay checks for the same number of exported tests,
 in addition to 4,170 direct host calls to the escape ABI.
+
+The final crate run covered 86 integration test executables plus the
+library and doc targets. It passed 1,034, failed 50 and ignored 250.
+The sets of failing names in the final crate and dependent logs match
+the corresponding stock logs in the lead's oracle/failures directory.
+The counts use the last test summary for each Cargo target, excluding
+nested subprocess summaries. All six scoped test files compared equal
+to the Rust pin after linking. These controls localize existing failures.
+They cannot establish rung 3 while either suite remains red.

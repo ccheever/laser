@@ -39,6 +39,8 @@
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json",
+      "$LASER build $TMPDIR/replay.lsrk --lean --release --target=wasm32 -o $TMPDIR/replay.wasm",
+      "node oracle/wasm.mjs $TMPDIR/replay.wasm",
       "kmutate escape.lsrk --root . --max 40 --seed 1055 --out escape.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
       "kmutate option_color.lsrk --root . --max 40 --seed 1055 --out option_color.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
       "kmutate keyframes.lsrk --root . --max 40 --seed 1055 --out keyframes.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
@@ -47,9 +49,7 @@
       "kmutate styles.lsrk --root . --max 40 --seed 1055 --out styles.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
       "kmutate projection.lsrk --root . --max 40 --seed 1055 --out projection.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
       "kmutate lengths.lsrk --root . --max 40 --seed 1055 --out lengths.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
-      "kmutate validation.lsrk --root . --max 40 --seed 1055 --out validation.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'",
-      "$LASER build $TMPDIR/replay.lsrk --lean --release --target=wasm32 -o $TMPDIR/replay.wasm",
-      "node oracle/wasm.mjs $TMPDIR/replay.wasm"
+      "kmutate validation.lsrk --root . --max 40 --seed 1055 --out validation.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$STYLE_MUTATE\"'"
     ],
     "generated": 3000000,
     "seeds.jsonl": {
@@ -170,5 +170,52 @@
       "bytes": 469655,
       "tests": 141
     }
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked -p exact-static-web --lib styles_cases_for_the_browser -- --include-ignored",
+      "rustc --edition=2021 -O --crate-name webstyles_k --crate-type=rlib $TMPDIR/webstyles.rs -L $TMPDIR -lstatic=webstyles -o $TMPDIR/libwebstyles_k.rlib",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib styles_tests:: -- --include-ignored",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test dimensions --test inherited_dials --test value_projections",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web"
+    ],
+    "stock_browser_sha256": "860329cb01e6b0d4c9eb7664bec6a9dc8b5eb2c818877d9e0ef3022055eac759",
+    "styles-tests": {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0
+    },
+    "browser_fixture": {
+      "sha256": "860329cb01e6b0d4c9eb7664bec6a9dc8b5eb2c818877d9e0ef3022055eac759",
+      "stock_match": true,
+      "cases": 1166,
+      "seeds": 13,
+      "unprinted": 53
+    },
+    "scoped": {
+      "passed": 23,
+      "failed": 2,
+      "ignored": 0,
+      "exit": 101,
+      "log": "oracle/failures/scoped.txt"
+    },
+    "stock_dimension_maps_equal": true,
+    "exact-web-routes-check": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "exit": 101,
+      "log": "oracle/failures/exact-web-routes-check.txt"
+    },
+    "exact-static-web": {
+      "passed": 1034,
+      "failed": 50,
+      "ignored": 250,
+      "exit": 101,
+      "log": "oracle/failures/exact-static-web.txt"
+    },
+    "passed": false
   }
 }
