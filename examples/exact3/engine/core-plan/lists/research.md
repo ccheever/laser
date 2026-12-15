@@ -69,7 +69,7 @@ access for storage proportional to all declarations, even with few
 cell rows. The benchmark excludes both costs.
 
 Seven alternating pairs of 370,000 calls each gave matching checksums.
-Median elapsed nanoseconds were 93,509,086 for Rust and 379,552,541
+Median elapsed nanoseconds were 97,177,462 for Rust and 243,369,510
 for K. Both median peak RSS values were 11,648 KiB on this Linux
 host. Each run includes process startup in the RSS high-water mark.
 The launcher's own memory can obscure small differences. The samples
