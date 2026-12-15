@@ -63,8 +63,11 @@ def build(source):
         run(laser,'build',src,*flags,'--release',*out)
     return info
 
+def source_code():
+    return '\n'.join(P(p).read_text() for p in P('join.list').read_text().splitlines())
+
 def main():
-    source='\n'.join(P(p).read_text() for p in P('join.list').read_text().splitlines())
+    source=source_code()
     import pairs, mutations, deltas
     info=build(source) if "k" not in sys.argv else {}
     vectors=P('oracle/receipts.txt')

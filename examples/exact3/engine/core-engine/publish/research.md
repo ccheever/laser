@@ -105,3 +105,21 @@ found one short covered-header loan. Added a dedicated guard probe.
 the language. The stored collector probe is documented in the lane
 blockers. Its intended public interface can use an opaque registry
 grant. No independent review has taken place.
+
+## Separate integrated performance pass
+
+[observed] In publication-before.txt, the 128-child workload used
+290 allocations and 177024 cumulative Rust bytes per Rust cycle versus
+140 and 145956 on the adapted path. Median time ratio 1.9024
+[1.7467, 2.5960]. Counts exclude native runtime bookkeeping.
+With a fixed preorder, the original K index examines 8385 key
+positions for each comparison. It also scans both 128-edge lists for
+128 equal items. Those 32768 edge reads per comparison do no useful
+work when all child lists are unchanged. These are operation counts
+from the loops on the benchmark input, not a sampling profiler.
+
+[inferred] Test the same position before scanning, preserving the
+general fallback for reordered items. Compute equality of the two
+edge lists once. A match means both parents of every item agree. Avoid
+materializing all snapshot tables to retrieve a few held generations.
+Rerun the same paired measurement and all affected checks.

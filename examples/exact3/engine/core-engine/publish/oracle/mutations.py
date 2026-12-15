@@ -1,6 +1,8 @@
 """Batch independent single-function edits into one three-arm build."""
 import re
 faults=[
+    ('same_edges','previous[i]!=current[i]','previous[i]==current[i]','order'),
+    ('compare','matches[j]=j+1','matches[j]=j','order'),
     ('covered','leaving.len<previous.len or entering.len<next.len or counts.len<2','false','covered'),
     ('parents','held[i]>=8589934592','false','parents'),
     ('encode','roots>4294967295','false','invalid_layout'),

@@ -10,7 +10,7 @@ def suite(tree,work,label,args):
         result=subprocess.run(cmd,cwd=tree,stdout=f,stderr=subprocess.STDOUT)
     out=log.read_text()
     counts=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',out)
-    info={'command':' '.join(cmd),'exit':result.returncode}
+    info={'command':' '.join(cmd).replace(str(work),'$TMPDIR'),'exit':result.returncode}
     for i,name in enumerate(['passed','failed','ignored']):
         info[name]=sum(int(r[i]) for r in counts)
     if result.returncode or not counts:

@@ -212,12 +212,24 @@ fn ce_publish_compare(node: bool, old, fresh: Slice[u64], edit matches: Slice[u3
 		gone[i]=1
 	for j in 0..<fresh.len:
 		let id=ce_publish_id(key:fresh[j],node:)
+		// Node ids and side keys are unique in a validated table.
+		if j<old.len and old[j]==fresh[j]:
+			matches[j]=j+1
+			gone[j]=0
+			continue
 		matches[j]=0
 		for i in 0..<old.len:
 			if ce_publish_id(key:old[i],node:)==id:
 				matches[j]=i+1
 				if old[i]==fresh[j]: gone[i]=0
 				break
+	return true
+
+@export_abi
+fn ce_publish_same_edges(previous, current: Slice[u64]) -> bool:
+	if previous.len!=current.len: return false
+	for i in 0..<previous.len:
+		if previous[i]!=current[i]: return false
 	return true
 
 // Child, parent pairs come from the original preorder. A high bit
@@ -230,8 +242,9 @@ fn ce_publish_parent(edges: Slice[u64], id: u64) -> u64:
 	return parent
 
 @export_abi
-fn ce_publish_item(key: u64, equal: bool, previous, current: Slice[u64]) -> bool:
+fn ce_publish_item(key: u64, equal, same_edges: bool, previous, current: Slice[u64]) -> bool:
 	if not equal: return true
+	if same_edges: return false
 	let id=ce_publish_id(key:,node:true)
 	return ce_publish_parent(edges:previous,id:)!=ce_publish_parent(edges:current,id:)
 

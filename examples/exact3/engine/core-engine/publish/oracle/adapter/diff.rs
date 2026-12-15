@@ -11,6 +11,7 @@ fn compare<'a>(held:&Tables,tables:&'a Tables)->Change<'a>{
     let keys=|t:&Tables| t.items.iter().map(|i|i.node.key()).collect::<Vec<_>>();
     let (old,new)=(keys(held),keys(tables));
     let (before,after)=(edges(held),edges(tables));
+    let same_edges=k::ce_publish_same_edges(&before,&after).unwrap();
     let (indices,gone)=matches(true,&old,&new);
     let mut wiped=Vec::new();
     let mut removals=Vec::new();
@@ -23,7 +24,7 @@ fn compare<'a>(held:&Tables,tables:&'a Tables)->Change<'a>{
     let mut items=Vec::new();
     for (item,i) in tables.items.iter().zip(indices){
         let same=i!=0 && held.items[i as usize-1]==*item;
-        if k::ce_publish_item(item.node.key(),same,&before,&after).unwrap(){items.push(item)}
+        if k::ce_publish_item(item.node.key(),same,same_edges,&before,&after).unwrap(){items.push(item)}
     }
     struct Diff<'a>(&'a Sides,&'a Sides,&'a [u64],Sides,Vec<Removal>);
     impl Visit for Diff<'_>{
