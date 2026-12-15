@@ -242,3 +242,14 @@ The adapter supplies space, moves opaque game/core objects into selected
 slots and drops the exact range K retired. Both keeper vector families
 now run in the portable suite. The former arena lowering failure no
 longer blocks the module.
+
+### Typed refusal output
+
+K chooses all 119 declarations and the type of each payload. gr_receipt
+measures first, then emits the same bytes as game/data Refusal::write into
+caller storage. Nested data replaces the child marker with tag 5. The bridge
+projects offsets back into Rust static, owned and nested values. The stock
+vectors now include every declaration's complete delivery bytes in addition
+to code, slot signature and development sentence. Each case also checks an
+undersized store. Both seeded writer defects failed the differential tests.
+The previous native smoke check only exercised the renderer and declaration.

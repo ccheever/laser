@@ -132,3 +132,11 @@ record GrAttempt:
 	steps: u64
 	failed_tick: u64
 	failed_end: u64
+
+record GrReceipt:
+	code: u32
+	args: u32
+	size: u32
+	first: u32
+	second: u32
+	third: u32

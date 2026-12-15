@@ -8,7 +8,7 @@ game/replay/src/history.rs,372,src,partial,2,history.lsrk,K spill charges and si
 game/replay/src/keeper.rs,61,src,complete,2,types.lsrk keeper.lsrk,K owns pins and storage requests. Host lends words and opaque objects
 game/replay/src/lib.rs,88,src,untouched,0,,Root reexports and fault-enabled Rust facade still required
 game/replay/src/recorder.rs,546,src,partial,2,recorder.lsrk,K growth and observe gates. Rust owns publication and queue
-game/replay/src/refusal.rs,142,src,partial,3,refusal.lsrk,K declares typed slots and renders 119 rows. Host transports Fragment
+game/replay/src/refusal.rs,142,src,complete,2,types.lsrk refusal.lsrk,K selects and writes 119 delivery records and renders development text. Host transports Fragment
 game/replay/src/replay.rs,621,src,partial,2,replay.lsrk,K request and boundary checks. Rust owns Sim and playback
 game/replay/src/rollback.rs,521,src,partial,2,rollback.lsrk,K admission and catch-up requests and rollback decisions. Rust owns staged objects
 game/replay/src/rule.rs,223,src,partial,2,rule.lsrk,K policy and pause shape walk and supply state. Rust carries arguments and Sim

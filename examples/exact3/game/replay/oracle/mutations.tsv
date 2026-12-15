@@ -48,3 +48,5 @@ attempt	a.frontier=a.old_frontier	a.frontier=a.original
 attempt	a.undo_frame=1	a.undo_frame=0
 attempt	a.steps=a.clock-a.begin	a.steps=0
 slots	state.need=(size+1)*3	state.need=(size+1)*2
+receipt	dst[pos]=5	dst[pos]=3
+receipt	if result.size>dst.len: return result	if result.size>=6: return result

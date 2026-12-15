@@ -224,3 +224,28 @@ fn gr_check_attempt(row: Slice[u8]) -> bool:
 	if a.clock!=row.read_u64_le(72) or a.frontier!=row.read_u64_le(80): return false
 	if a.code!=0: return a.request==3 and as_u64(a.undo_frame)+row.read_u64_le(88)==1
 	return a.request==4 and a.steps==row.read_u64_le(96)
+
+fn gr_check_receipt(row: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var empty: FixedArray[u8, 5]=fixed_new()
+	empty[0]=42
+	let a=row.read_u64_le(0)
+	let b=row.read_u64_le(8)
+	let c=row.read_u64_le(16)
+	let names=row.tail(28)
+	let nn=row.read_u32_le(24)
+	let name=names.take(nn)
+	let xs=names.tail(nn+4)
+	let nx=names.read_u32_le(nn)
+	let x=xs.take(nx)
+	let ys=xs.tail(nx+4)
+	let ny=xs.read_u32_le(nx)
+	let y=ys.take(ny)
+	let zs=ys.tail(ny+4)
+	let nz=ys.read_u32_le(ny)
+	let z=zs.take(nz)
+	let expected=zs.tail(nz)
+	let ask=gr_receipt(edit dst: empty.as_mut_slice(), name:, a:, b:, c:, x:, y:, z:)
+	if ask.size!=expected.len or empty[0]!=42: return false
+	let result=gr_receipt(edit dst: dst.as_mut_slice(), name:, a:, b:, c:, x:, y:, z:)
+	return result.size==expected.len and gd_match(src: dst.as_slice(), pat: expected, at: 0)

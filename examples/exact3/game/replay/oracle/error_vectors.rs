@@ -9,8 +9,15 @@ fn sample(name: &str, err: Error) {
     use exact_game_data::refusal::Argument;
     let mut numbers = [0u64; 3];
     let mut strings = [String::new(), String::new(), String::new()];
+    let mut payloads: [Vec<u8>; 3] = Default::default();
     let mut tags = 0u32;
     for (i, arg) in err.0.data.arguments.iter().enumerate() {
+        match arg {
+            Argument::Text(t) => payloads[i].extend(t.as_bytes()),
+            Argument::Owned(t) => payloads[i].extend(t.as_bytes()),
+            Argument::Nested(inner) => inner.write(|b| {payloads[i].extend(b); Ok::<_, ()>(())}).unwrap(),
+            _ => {}
+        }
         tags |= match arg {
             Argument::Unsigned(_) => 1,
             Argument::Text(_) => 2,
@@ -43,6 +50,12 @@ fn sample(name: &str, err: Error) {
     }
     w.raw(err.0.to_string().as_bytes());
     vector("refusal", w.as_bytes());
+    let mut w = exact_game_data::Writer::new();
+    for n in numbers { w.u64(n); }
+    w.str(name);
+    for payload in payloads { w.u32(payload.len() as u32); w.raw(&payload); }
+    err.0.data.write(|b| {w.raw(b); Ok::<_, ()>(())}).unwrap();
+    vector("receipt", w.as_bytes());
 }
 fn errors() {
     declarations();
