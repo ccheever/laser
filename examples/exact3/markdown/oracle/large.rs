@@ -61,3 +61,16 @@ fn large_structured() {
     assert!(stock::plain(&s) == port::plain(&s));
     assert_eq!(stock::wire::style(&s, None), port::wire::style(&s, None));
 }
+
+#[test]
+fn audit_paragraph() {
+    for n in [1_000_000, 16_000_000, 80_000_000, 256_000_000] {
+        let input = "*a*\n".repeat(n / 4);
+        let expected = stock::plain(&input);
+        assert_eq!(expected.len(), n / 2);
+        eprintln!("stock plain {n} -> {}", expected.len());
+        let actual = port::plain(&input);
+        assert!(actual == expected, "plain differs at {n} bytes");
+        eprintln!("matched plain {n} -> {}", actual.len());
+    }
+}

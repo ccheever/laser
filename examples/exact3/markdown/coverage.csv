@@ -4,7 +4,7 @@ markdown/src/atoms_tests.rs,353,test,replayed,3,atoms.lsrk;json.lsrk,All 91 in P
 markdown/src/block.rs,427,src,complete,3,block.lsrk;segment.lsrk;style.lsrk,Block iteration and fence endings including lone CR
 markdown/src/edit.rs,868,src,complete,3,edit.lsrk;newline.lsrk,All seventeen commands including unclamped heading comparisons
 markdown/src/inline.rs,1171,src,complete,3,inline.lsrk;dest.lsrk;url.lsrk;unicode.lsrk,Logical continuations and escaped destinations plus reader stress
-markdown/src/lib.rs,88,src,complete,3,base.lsrk;entry.lsrk,Range and request dispatch with checked operation-specific u32 word loans
+markdown/src/lib.rs,88,src,partial,3,base.lsrk;entry.lsrk,F1 dense parsing can exhaust u32 words on an 80 MB document
 markdown/src/offsets.rs,57,src,complete,3,offsets.lsrk;base.lsrk;vendor/base/text.lsrk,UTF-16 table and Unicode boundaries with snapshot 006 validation
 markdown/src/pieces.rs,497,src,complete,3,pieces.lsrk;values.lsrk,Presentation and materialized speech
 markdown/src/reply.rs,123,src,complete,3,reply.lsrk,Replies and limits
