@@ -42,7 +42,7 @@ impl LaneItemList {
     }
     pub fn with_capacity(cap: usize) -> Self {
         let mut list = Self::default();
-        list.call(0, cap, Default::default());
+        list.call(0, cap.min(4096), Default::default());
         list
     }
     pub fn len(&self) -> usize {
@@ -99,9 +99,20 @@ impl PartialEq for LaneItemList {
 impl Eq for LaneItemList {}
 impl core::fmt::Debug for LaneItemList {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.debug_list()
-            .entries((0..self.len()).map(|i| self.get(i).unwrap()))
-            .finish()
+        let mut bytes = [0; 320];
+        for i in 0..=self.len() {
+            let n = la_lists_lane_debug(
+                &self.mem.borrow(),
+                &self.state,
+                i as u32,
+                f.alternate().into(),
+                &mut bytes,
+            )
+            .unwrap();
+            assert_ne!(n, 0);
+            f.write_str(core::str::from_utf8(&bytes[..n as usize]).unwrap())?;
+        }
+        Ok(())
     }
 }
 
@@ -177,42 +188,136 @@ pub(crate) trait LanesTable {
 }
 #[derive(Default)]
 struct Table {
-    a: RefCell<Vec<u64>>,
-    views: Vec<Option<Rc<LanesRecord>>>,
+    a: Vec<u64>,
 }
-impl Table {
-    fn slot(&self, node: NodeKey) -> usize {
-        la_lists_table(&mut self.a.borrow_mut(), key(node), &[], 0).unwrap() as usize
-    }
+fn positions(row: &[u64], bits: u64) -> &[u64] {
+    let start = bits as u32 as usize;
+    &row[start..start + (bits >> 32) as usize]
 }
 impl LanesTable for Table {
     fn get(&self, node: NodeKey) -> Option<Rc<LanesRecord>> {
-        self.views.get(self.slot(node))?.clone()
+        use GridAlignment::*;
+        let mut d = [0; 35];
+        let slot = la_lists_snapshot(&self.a, key(node), &mut d).unwrap();
+        if slot == 0 {
+            return None;
+        }
+        let row = &self.a[slot as usize + 4..];
+        let signed = |span| {
+            positions(row, span)
+                .iter()
+                .map(|&x| x as i64)
+                .collect::<Vec<_>>()
+        };
+        let unit = |i: usize| LayoutUnit::from_raw(d[i] as i32);
+        let sides = |p| LayoutSides {
+            top: unit(p),
+            right: unit(p + 1),
+            bottom: unit(p + 2),
+            left: unit(p + 3),
+        };
+        let align = {
+            use crate::AlignSelf::*;
+            [
+                Auto,
+                Normal,
+                Stretch,
+                Start,
+                End,
+                FlexStart,
+                FlexEnd,
+                Center,
+                Baseline,
+                LastBaseline,
+            ][d[21] as usize]
+        };
+        let safe = d[22] != 0;
+        let justify_items = match d[20] {
+            0 => Standard(align),
+            1 => Safe(align),
+            2 => SelfStart { safe },
+            3 => SelfEnd { safe },
+            4 => Left { safe },
+            5 => Right { safe },
+            _ => unreachable!(),
+        };
+        let align_items = {
+            use AlignItems::*;
+            [
+                Normal,
+                Stretch,
+                Start,
+                End,
+                FlexStart,
+                FlexEnd,
+                Center,
+                Baseline,
+                LastBaseline,
+            ][d[23] as usize]
+        };
+        let checkpoints = (0..d[30] as u32)
+            .map(|i| {
+                let mut c = [0; 4];
+                assert!(la_lists_checkpoint(&self.a, slot, i, &mut c).unwrap());
+                Rc::new(LaneCheckpoint {
+                    item_idx: c[0] as usize,
+                    cursor: c[1] as u32,
+                    running_pos: signed(c[2]),
+                    has_item: c[3],
+                })
+            })
+            .collect();
+        let mut items = LaneItemList::with_capacity(d[34] as usize);
+        for i in 0..d[34] as u32 {
+            let mut v = [0; 4];
+            assert!(la_lists_saved_item(&self.a, slot, i, &mut v).unwrap());
+            items.push(LaneItemRecord {
+                start_lane: v[0] as u16,
+                span: v[1] as u16,
+                stack_start: v[2] as i32,
+                outer_stack: v[3] as i32,
+            });
+        }
+        Some(Rc::new(LanesRecord {
+            fragment: FragmentId(d[0] as u32),
+            space: SpaceId(d[1] as u32),
+            run_serial: d[2],
+            grid_axis: d[3] as u8,
+            track_starts: signed(d[28]),
+            track_sizes: positions(row, d[29])
+                .iter()
+                .map(|&x| LayoutUnit::from_raw(x as i32))
+                .collect(),
+            equal_tracks: d[4] != 0,
+            grid_gap: unit(5),
+            stack_gap: unit(6),
+            tolerance: d[7] as i64,
+            tolerance_infinite: d[8] != 0,
+            content_start: LayoutPoint {
+                x: unit(10),
+                y: unit(11),
+            },
+            padding: sides(12),
+            border: sides(16),
+            justify_items,
+            align_items,
+            checkpoints,
+            overflow_contained: d[24] != 0,
+            tail_cursor: d[25] as u32,
+            tail_has_item: d[26],
+            tail_running_pos: signed(d[31]),
+            items,
+        }))
     }
     fn put(&mut self, node: NodeKey, value: Option<Rc<LanesRecord>>) {
-        let old = self.slot(node);
         let row = value.as_deref().map(wire).unwrap_or_default();
-        let a = self.a.get_mut();
-        let p = loop {
-            let p = la_lists_table(a, key(node), &row, 1).unwrap();
-            if p != u32::MAX {
-                break p as usize;
-            }
-            grow(a);
-        };
-        if old != 0 {
-            self.views[old] = None
-        }
-        if p != 0 {
-            if self.views.len() <= p {
-                self.views.resize(p + 1, None);
-            }
-            self.views[p] = value
+        while la_lists_table(&mut self.a, key(node), &row, 1).unwrap() == u32::MAX {
+            grow(&mut self.a);
         }
     }
     fn containers(&self) -> Vec<NodeKey> {
-        let mut keys = vec![0; self.views.len()];
-        let n = la_lists_containers(&self.a.borrow(), &mut keys).unwrap();
+        let mut keys = vec![0; la_lists_containers(&self.a, &mut []).unwrap() as usize];
+        let n = la_lists_containers(&self.a, &mut keys).unwrap();
         keys[..n as usize]
             .iter()
             .map(|&x| NodeKey {
@@ -222,20 +327,10 @@ impl LanesTable for Table {
             .collect()
     }
     fn evict(&mut self, keys: &[u64]) {
-        for k in keys {
-            let p = la_lists_table(self.a.get_mut(), *k, &[], 0).unwrap();
-            if p != 0 {
-                self.views[p as usize] = None;
-            }
-        }
-        la_lists_table(self.a.get_mut(), 0, keys, 3).unwrap();
+        la_lists_table(&mut self.a, 0, keys, 3).unwrap();
     }
     fn pop_one(&mut self) -> bool {
-        let p = la_lists_table(self.a.get_mut(), 0, &[], 2).unwrap();
-        if p != 0 {
-            self.views[p as usize] = None;
-        }
-        p != 0
+        la_lists_table(&mut self.a, 0, &[], 2).unwrap() != 0
     }
 }
 impl FragmentArena {

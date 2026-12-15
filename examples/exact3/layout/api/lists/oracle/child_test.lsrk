@@ -392,3 +392,18 @@ pub fn test_la_lists_child_ownership() -> bool:
 	if gone.status!=0 or gone.events!=0: return false
 	let last=la_child_list_drop(edit a: a.as_mut_slice(), edit list: twin, live: false, edit events: events.as_mut_slice())
 	return last.status==0 and last.events==0 and a[0]==2
+
+pub fn test_la_lists_child_inline_cursor() -> bool:
+	facets fuel
+	var a: FixedArray[u64, 120]=fixed_new()
+	var list=la_child_list_default()
+	let item=LaPlacedChild(offset: LaLayoutPoint(x: 1000, y: 0), fragment: 7)
+	for i in 0..<5:
+		var cursor=la_child_list_clone(edit a: a.as_mut_slice(), list:)
+		if la_released_take_last_chunk(edit a: a.as_mut_slice(), edit cursor:)!=0: return false
+		if la_released_is_empty(cursor)!=(i==0) or cursor.count!=i: return false
+		let _=la_child_forget(edit a: a.as_mut_slice(), edit list: cursor)
+		if list.count!=i: return false
+		if i<4 and not la_child_list_from_iterator_from_iter(edit a: a.as_mut_slice(), edit list:, item:): return false
+	let _=la_child_forget(edit a: a.as_mut_slice(), edit list:)
+	return a[0]==2

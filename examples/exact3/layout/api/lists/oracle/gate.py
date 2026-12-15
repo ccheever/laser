@@ -212,13 +212,8 @@ def main(e):
 
 
 def compiler_commit():
-    # Laser currently has no version command. Resolve the checkout that
-    # built this executable. An installed tool can provide a pin file.
-    exe=Path(shutil.which(LASER)).resolve()
-    if 'LASER_COMMIT_FILE' in os.environ:
-        pin=Path(os.environ['LASER_COMMIT_FILE']).read_text().strip()
-    else:
-        pin=command('git','-C',exe.parent,'rev-parse','HEAD').strip()
+    pin=os.environ.get("K_PIN") or os.environ["LASER_PIN"]
+    core.check_pin({"compiler_pin":pin})
     assert re.fullmatch('[a-f0-9]{40}',pin), pin
     return pin
 
