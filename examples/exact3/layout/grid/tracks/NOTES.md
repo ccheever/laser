@@ -1,10 +1,8 @@
 ## For the lead
 
-Use SOURCES after grid shared.lsrk and the layout snapshot. Include
-vendor/layout/api/lengths/percentage.lsrk once after layout unit. It is
-unchanged from layout/api/lengths. The local resolver in lengths.lsrk
-accepts the seven-word calculation table and a comparisons flag.
-No shared schema changes requested.
+Use SOURCES after grid shared.lsrk and the layout snapshot. The bridge
+in lengths.lsrk borrows the seven-word calculation rows and comparisons
+flag for one call. No shared schema changes requested.
 
 gd_track_new takes index, explicit count, explicit GdTrackIndex, implicit
 LaSpan, basis LaOptionalUnit, calc Slice[u32], comparisons bool and sizes
@@ -60,3 +58,8 @@ This matches sizing/oracle/check.py and passed the declaration scan
 and GdSizing release build in scratch (376 of 525 sites approved).
 Keep the ordinary production join unchanged. Both provider_check.py
 tracks modes passed, with 232 replay tests and 124 owner traces.
+
+In scratch the corrected sizing archive also linked with the lead's
+names, tracks, session, geometry and place libraries. The lead's
+integration function passed 65 grid and 192 block tests, with 21 block
+tests ignored. The root checkout still needs the above join edit.

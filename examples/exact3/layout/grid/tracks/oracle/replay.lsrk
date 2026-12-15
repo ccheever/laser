@@ -388,6 +388,8 @@ pub fn test_gd_spread_guards() -> bool:
 	s.first=2
 	let backwards=gd_spread_step(edit s:, tracks:, edit plan:, edit cells:, edit entries:)
 	if backwards.status!=0 or s.cursor!=0: return false
+	let zero_tracks=gd_spread_new(range: GdRange(start: 1, end: 1), stage: GD_STAGE_MIN_LIMIT, target: 7, gap: 13, flexible: false, group: 3, slot: 7)
+	if zero_tracks.space!=7: return false
 	s.first=1
 	let empty=gd_spread_step(edit s:, tracks:, edit plan:, edit cells:, edit entries:)
 	return empty.status==2 and empty.visits==0 and entries.len==0
