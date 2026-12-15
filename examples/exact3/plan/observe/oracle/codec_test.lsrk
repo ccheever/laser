@@ -71,3 +71,9 @@ pub fn test_obs_depth_boundary() -> bool:
 			if n!=0 or meta[0]!=0: return false
 		else if n!=3*(34-i) or meta[0]!=5: return false
 	return true
+
+pub fn test_obs_sign_before_bad_digit() -> bool:
+	var at: u32=0
+	var bits: u64=0
+	if obs_number(s: b"-:", edit at:, edit bits:): return false
+	return at==0
