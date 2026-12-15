@@ -6,7 +6,7 @@ g="$LANE_ROOT/laser/examples/exact3/game/core"
 out=$(mktemp -d "$TMPDIR/base.XXXXXXXX")
 echo "Results in $out"
 cd "$g"
-cat types.lsrk base/{fnv,utf8,chance,world_chance}.lsrk oracle/base/growth.lsrk > "$out/gc.lsrk"
+cat types.lsrk vendor/game/data/{text,digest}.lsrk base/{chance,world_chance}.lsrk oracle/base/growth.lsrk > "$out/gc.lsrk"
 cat "$out/gc.lsrk" base/{roll_at,shared_tests,chance_tests}.lsrk > "$out/tests.lsrk"
 cd "$out"
 "$LASER" test tests.lsrk --target=native64
@@ -35,4 +35,3 @@ cd "$out"
 ./oracle > reference.txt
 node "$g/oracle/base/wasm.mjs"
 python3 "$g/oracle/base/mutate.py"
-python3 "$g/oracle/base/measure.py" roll

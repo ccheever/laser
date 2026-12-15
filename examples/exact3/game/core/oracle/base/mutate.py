@@ -13,7 +13,7 @@ edits = [
     ("text", "GcRollKey(kind: 3,", "GcRollKey(kind: 2,"),
     ("custom", "GcRollKey(kind:, value:)", "GcRollKey(kind: 3, value:)"),
     ("id", "0x14819e0325ef024d", "0x14819e0325ef024e"),
-    ("utf8", "high=159", "high=160"),
+    ("utf8", "hi=159", "hi=160"),
     ("selector", "selector!=0", "selector==0"),
     ("span", "span.count<=limit-first", "span.count<limit-first"),
     ("phase", "bits>65535", "bits>65536"),
