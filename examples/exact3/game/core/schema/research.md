@@ -330,3 +330,17 @@ timeouts. The [four remaining cases](mutation-survivors.tsv) include
 three equivalent layout truncations and one unreachable return.
 Both combined builds now pass on f871cbfb9, with 6,255 of 11,350
 sites approved by Lean and 5,095 residual for each target.
+
+The exported checkout finished the full check with KPORT and the lane
+root unset. Its runner, K and oracle inputs matched this checkout.
+The fresh [evidence](evidence.json) passed a separate comparison with
+the five artifact hashes, Lean results, generated inputs and Cargo logs.
+The two standalone targets each approved 586 of 995 sites. All 183
+main tests and one Camp replay passed on the three native arms and
+on Wasm. All six million generated comparisons agreed. Core passed
+887 with 19 ignored and Drift passed 16. The call checks detected
+early returns in all 18 distinct bindings. This includes the public
+probe for hooks beyond the default suites. The two typed test binaries
+recorded eight accepts and eight refusals on K and zero K calls when
+routed to the Rust answer. The separate Opt65 probe recorded one
+successful K call.
