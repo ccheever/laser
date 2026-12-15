@@ -111,3 +111,17 @@ all matching published snapshots and requires the newest. Isolated
 archives check the same files against committed SHA-256 digests. A
 local edit to the exported text file failed the build as expected.
 The plan layout remains the upstream code layout.
+
+## Post-fix mutation sample
+
+The full seed-1 run tested 503 faults across all 13 implementation
+files. It refused 499 with no timeouts. The [remaining four](mutation-survivors.tsv)
+change an unused letter-case flag in decimal output, remove an explicit
+sentinel return with the same cast result, repeat an existing length
+guard, or repeat an unchanged pass within the readiness bound.
+The readiness mutation can add work on a cycle. It does not change the
+published state. The sample changed when the guard moved and the
+caption header gained a word. A preflight exposed two more untested
+conditions. The replay now rejects an overlong percent request and
+checks the inclusive catalogue and string-span bounds. All 40 style
+mutations failed in the final sample.

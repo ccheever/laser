@@ -160,3 +160,33 @@ paired difference of 31,958 ns. Both predicates found six hits per scan.
 Combined RSS peaked at 2,048,000 bytes. The earlier standalone packet runners
 from a fresh archive checked 1,289 of 1,289 packets each, native and
 wasm32, without a Rust source directory.
+
+## Independent audit follow-up
+
+[Observed] The shared-range plan and absent-parent case both failed
+before their fixes. Plan validation permits repeated binding ranges.
+The projection already represents each visit separately. Its word count
+is a safe upper bound for output capacity. Parent presence must be
+preserved through both caption passes because the callback is observable.
+The new fourth header word is required on both calls.
+
+[Observed] The additional text differential tests one million inputs per
+path against Rust. An early offset experiment agreed everywhere while
+denying every parent. A closed slot made the positive path observable.
+The final sample accepted 638,814 offsets and exempted 6,919 positioned
+boxes. It also checks 62,500 malformed byte inputs per operation. A
+new probe counts ABI calls in scratch to catch an adapter substituting
+a Rust result. The scope comparison covers both component modes, both
+initial decisions and cached reads.
+
+[Observed] All eight independently chosen changes now fail. The original
+append guard could only be exercised through a real slice. Factoring its
+length check allows the same arithmetic to be tested at u32::MAX without
+allocating the backing memory. The production library has 719 approved
+sites. Replacing safe subtraction with addition traps on the large
+span. The dedicated native probe reports status 2.
+
+[Observed] Repeating the per-file sample rejected 499 of 503 faults.
+Both decimal and both scope survivors have explanations in the ledger.
+Changing source length changes the sampled sites, so the difference
+from the pre-audit count is not a measure of increased coverage.
