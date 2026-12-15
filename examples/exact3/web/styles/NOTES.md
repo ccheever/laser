@@ -23,6 +23,31 @@ declaration. The copies under vendor are unchanged. Calling the lead
 assembler on the 39 unheld groups plus styles originally reported nine
 conflicts with edits. The same 40-group assembly now has none.
 
+The native and Wasm join passed with 40 of 42 landed groups. It
+includes styles and omits the independently held windows and modules.
+Both artifacts export all 40 styles functions. The lead Wasm harness
+passed 189 embed calls. The held list is unchanged for the lead to
+update. The counts, source hashes and exact group order are in
+`oracle/lead-join.json`.
+
+Reproduce from the web root using the lead harness at 7ed7c602af with
+the styles fix b5d4773ae7 and its vendored sources.
+
+```bash
+python3 -B - <<'PYTHON'
+import json, os, sys, tempfile
+from pathlib import Path
+sys.path.insert(0, "oracle")
+import join
+saved = json.loads(Path("styles/oracle/lead-join.json").read_text())
+with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as work:
+    log = {}
+    join.build(saved["groups"], Path(work), log)
+    for key in ("sha256", "native64", "wasm32", "public_functions", "embed"):
+        assert log[key] == saved[key], key
+PYTHON
+```
+
 The css_sheet GROUPS initializer can use the generated constant table
 from oracle/constants.rs. The scratch adapter scopes an alias to the
 const fn edges alone. All other css_name calls use the native K export.
