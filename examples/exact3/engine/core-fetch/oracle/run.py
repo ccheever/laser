@@ -121,6 +121,10 @@ def full(src):
     import stage, harvest, replay, extra, mutations, compact
     ledger=coverage()
     copies=vendored()
+    # The committed kmutate reports must match these sources and this compiler.
+    import record
+    record.record(Path('oracle/km'))
+    sweep=json.loads(Path('oracle/km/summary.json').read_text())
     native=['--target=native64']
     diag=diagnostic()
     compiler=env['K_PIN']
@@ -194,7 +198,8 @@ def full(src):
             portable_probes=portable_tests.count('@export_abi'),native_probes=native_tests.count('@export_abi'),
             native=dict(command='rustc --edition=2021 -O oracle/native.rs -L . -lstatic=replay && ./native packed.bin',passed=n),
             wasm=dict(command='laser '+cmd+' && node oracle/wasm.js .',approved=ok,sites=sites,residual=sites-ok,passed=n),
-            mutations=dict(command='laser test mutants.lsrk && laser test diag_mutants.lsrk --target=native64 (both expect failures)',refused=len(refused),tests=refused)),
+            mutations=dict(command='laser test mutants.lsrk && laser test diag_mutants.lsrk --target=native64 (both expect failures)',refused=len(refused),tests=refused),
+            kmutate={k:sweep[k] for k in ('command','seed','compiler','sampled','refused','equivalent')}),
         rung3=integrated,
         limits=['Pilot covers compact distinct projections. Native and Wasm include oversized and duplicate projections.',
                 'The diagnostic library builds for wasm32; its message suite runs on the three native arms only.',

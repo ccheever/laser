@@ -1,10 +1,10 @@
 {
   "command": "oracle/mutate.sh",
   "seed": 1,
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "files": {
     "bound.lsrk": {
-      "sha256": "f4fae0752d2051d7c67a20dc560ac2b3f3746001f75ec930ff2a2119987e86c1",
+      "sha256": "18962e139cac3489c903cbe9fee202aa31a6c81e8474a689f3595aa35f1b4e1e",
       "sampled": 40,
       "refused": 37,
       "equivalent": 3
@@ -28,10 +28,10 @@
       "equivalent": 0
     },
     "link.lsrk": {
-      "sha256": "95df114b117113f0f5c773b18b6b6e1ceb2ae05c97f4d4ac2c9e24e32e63f573",
+      "sha256": "94689be716f684b9d2e0c72a765f12ddd698610c3fee90b60eaa0ff60531f6b7",
       "sampled": 40,
-      "refused": 39,
-      "equivalent": 1
+      "refused": 40,
+      "equivalent": 0
     },
     "listed.lsrk": {
       "sha256": "755421977ebea3b9aa9c2fa5555e3140ee188ec8e2a1a962394058622a63e972",
@@ -46,13 +46,13 @@
       "equivalent": 0
     },
     "request.lsrk": {
-      "sha256": "659f8757ac8a3ee77898fbe3355be53af6dcfd3ecf112a71d8c5368993db7730",
+      "sha256": "09c8884aafe9929a1846b0acd776d0edf52fbed48fbe8d45b3377968c968341a",
       "sampled": 40,
-      "refused": 39,
-      "equivalent": 1
+      "refused": 34,
+      "equivalent": 6
     },
     "select.lsrk": {
-      "sha256": "48ecaf826f474ba5df0bcdd85ae0bef60b807f00dcaec6fa6387716dd90e0c5a",
+      "sha256": "5b2eca00f638f00b1b9068d99afccc7b14e2bc8aac6d36c6eb90be3fbd17be86",
       "sampled": 40,
       "refused": 40,
       "equivalent": 0
@@ -64,13 +64,13 @@
       "equivalent": 0
     },
     "url.lsrk": {
-      "sha256": "c42b6e84ffa601c3205efc8eda51985308db5cac7896975c1164a8f58b87b4cf",
+      "sha256": "855bf6ec050f9f84d10815f8e6e93f1ef9fef3dc145fcf6d679dc59fc5b08912",
       "sampled": 40,
-      "refused": 40,
-      "equivalent": 0
+      "refused": 36,
+      "equivalent": 4
     }
   },
   "sampled": 440,
-  "refused": 432,
-  "equivalent": 8
+  "refused": 424,
+  "equivalent": 16
 }

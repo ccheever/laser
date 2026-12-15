@@ -217,6 +217,60 @@ page error precedence. The supported boundary is the upstream typed
 plan API. Invalid raw indices into unrelated host tables are outside
 the transport contract.
 
+## Audit repairs (compilers 91ed8193 and 335a4d45)
+
+Two audits refuted the port: AUDIT.md on 91ed8193 and AUDIT-2.md on
+2f0700f0. Each wrong answer they reported is now an input in
+`oracle/regressions.rs`, compared with unmodified Rust inside the check.
+I watched each input fail before its fix. AUDIT-RESPONSE.md lists each
+finding, its change and its covering check.
+
+The URL code was the largest miss. The earlier `url.lsrk` approximated
+WHATWG parsing for http(s) and failed on backslashes, on a special scheme
+without `//` before a later `://`, on userinfo, on `..` after a drive
+letter, and on an empty port before trailing C0. It now follows url
+2.5.9 state by state. The work splits into special, file and opaque
+URLs, with the userinfo, path, query and fragment encode sets, default
+ports, and the drive-letter rule. The raw `authority_ok` check runs
+before trimming, as in Rust. Every probe expectation was checked against
+url 2.5.9 output, and the grammar comparison found one more difference:
+the origin of a target whose path held `user@host`-like text kept its
+userinfo. `fetch_origin_copy` now drops it.
+
+Request bodies were validated and emitted in sorted key order. Rust
+validates parameters and record fields in declaration order and inserts
+them into a `serde_json::Map`, sorted, last duplicate wins. K now checks
+in declaration order with an explicit stack (`fetch_check`). It then
+emits from a stable bottom-up merge sort of field indices (`fetch_sort`)
+and skips earlier duplicates. The merge sort replaced repeated minimum
+selection, which was quadratic. On reverse-sorted numeric parameters
+(TIME=1 regressions, median of nine alternating calls per side, shared
+machine at load average about 100 on 96 cores, three runs):
+
+| N | Rust ms | K ms (now) | K ms (AUDIT-2) |
+|---:|---:|---:|---:|
+| 200 | 0.037–0.060 | 0.158–0.247 | 2.127 |
+| 500 | 0.090–0.119 | 0.376–0.500 | 9.964 |
+| 1000 | 0.181–0.282 | 0.835–1.225 | 36.142 |
+| 2000 | 0.355–0.527 | 1.703–2.536 | 135.220 |
+
+K now grows with N as Rust does, but takes 4–5 times as long. The K
+path includes encoding the arguments into words. The adapter also starts
+the body buffer at 256 bytes and doubles it, rerunning the whole build
+on each capacity status: about seven times at N=2000. An estimate from
+K of the needed size would remove those reruns. I have not measured that.
+
+`oracle/grammar.rs` is a seeded grammar for URLs, Link headers, request
+plans (cyclic and duplicated shapes, NaN and mismatched values) and typed
+GraphQL replies. It runs 1,000,000 inputs per entry against Rust. The
+kmutate sweep then found weak spots that no vector reached. These were a
+spelled number overflowing the byte arena, the 4,096-byte reply cursor,
+the bytes reported when a list frame does not fit, reason texts for
+codes 7 and 8, template parameter names, equal-length origins, a
+valueless Link parameter before a comma, and a missing comma between
+links. Each now has a probe, checked against Rust where Rust has an
+answer.
+
 ## Timing and memory
 
 Both trials use eight alternating pairs and compare every result.
@@ -251,13 +305,16 @@ The current pin rejects duplicate functions at the declaration.
 The generator also checks all top-level names.
 
 The separate kmutate sweep samples 40 changes in each of 11 modules.
-The final reports record 432 refusals and eight equivalent changes.
-The selector sweep after the charge-order repair first missed six
-changes. A held optional string and a cursor with an empty pointer
-exercised the missing paths. URL and Link probes cover authority
-spelling, first-byte hyphens, absent rel values, percent digits and
-termination. Each remaining equivalent change has an argument in
-mutation-survivors.tsv. All eleven samples were rerun with 2f0700f0.
+On 335a4d45 the reports record 424 refusals and 16 equivalent changes.
+After the URL, Link and request rewrites the first sample let 31 changes
+through: 11 in request.lsrk, 6 in url.lsrk, 5 in link.lsrk, 3 in
+select.lsrk, 3 in bound.lsrk, 2 in fields.lsrk and 1 in listed.lsrk. The
+six in bound, fields and listed were already recorded as equivalent. New
+probes refuse 15 of the rest. The other 10 are equivalent changes: FETCH_NONE propagating
+through appends that refuse it anyway, a digit count that is never
+zero, and URL shapes that cannot occur. Each remaining equivalent change
+has an argument in mutation-survivors.tsv. The check verifies the
+committed reports against the sources and the pin with oracle/record.py.
 The new diagnostic sample first let five changes through. Restricting
 the parser pool and diagnostic output in tests, comparing an exact
 33-byte write and checking one error object in both GraphQL and plain

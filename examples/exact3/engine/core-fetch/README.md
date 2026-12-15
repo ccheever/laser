@@ -159,6 +159,7 @@ results on all three arms. The full mutation script validates the reports
 against the source lines and equivalent-change ledger with oracle/record.py.
 Reports go to CARGO_TARGET_DIR/fetch/mutation. Run `python3 oracle/record.py`
 without arguments to verify the committed reports without writing to them.
+`./check.sh` runs that verification too, and records the totals in evidence.json.
 An individual module invocation returns the raw kmutate exit status.
 
 ## Size accounting

@@ -48,7 +48,14 @@ in `evidence.json` and in the summary at the end.
 | m6: `base+depth>=64` → `>=63` | `vendor/engine/core-http/json.lsrk:207` (`http_skip`) | As m5. |
 | m8: `base_subtract` borrow `-%` → `-` | `vendor/base/006` (`base_subtract`) | `oracle/probes/bound.lsrk` `test_fetch_base_borrow` (`[0,0,1] - [1]` borrows through two limbs). It traps under the checked `-` on every arm. |
 
-The sweep: `kmutate` ran once on each implementation file (`oracle/mutate.sh`, 40 faults per file). Its survivors are in `mutation-survivors.tsv` or are refused by tests added for them. See the summary.
+The auditor's mutations were samples, so `kmutate` ran on each of the 11 implementation files (`oracle/mutate.sh`, seed 1, 40 faults per file, compiler 335a4d45). The first pass let 31 faults through. Six were already recorded as equivalent. Fifteen are now refused by new probes:
+
+- `select.lsrk`: `test_fetch_cursor_token_limit`, `test_fetch_spelled_room` and `test_fetch_open_room`.
+- `request.lsrk`: `test_fetch_reason_texts`, `test_fetch_print_fit`, `test_fetch_template_names` and `test_fetch_header_room`.
+- `url.lsrk`: `test_fetch_url_edges`.
+- `link.lsrk`: `test_fetch_link_edges`.
+
+Each new probe was run against the mutant it targets, and it fails there. The link inputs were also added to the regressions and match Rust. The other ten are equivalent changes, with an argument in `mutation-survivors.tsv`. The final sweep: 440 sampled, 424 refused, 16 equivalent (`oracle/km/summary.json`). `./check.sh` verifies those reports against the sources, the ledger and the pin (`oracle/record.py`).
 
 ## Check, portability and rules
 
