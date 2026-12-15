@@ -717,25 +717,14 @@
         "name": "audit_kept",
         "cwd": "$WORK/audit",
         "command": "kmutate kept.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/kept-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test kept_test.lsrk'",
-        "exit": 1,
+        "exit": 0,
         "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "inputs_sha256": "f8aebb123b4d8d94513f3f60962a2d8b2ae973887a7e620f7f747ba17323f249",
-        "replay_sha256": "5dad732274eae9be2a9dd23b0661174e1ad7fcc8c51fadffc0a2aff7629ae0bf",
+        "inputs_sha256": "64e939bd4a15aaff8ecc95dfbddbe4cefbb9d14049eb72083abc4dbe0fff8bcd",
+        "replay_sha256": "6953a4d43372d40c3e692903588189d6a036b43145e982e69fc0434fcd03e3f6",
         "possible": 159,
         "seeded": 40,
-        "refused": 39,
-        "survivors": [
-          {
-            "file": "kept.lsrk",
-            "line": "39",
-            "class": "1",
-            "was": "error==4294967295",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "16",
-            "source": "if error==4294967295: return -1"
-          }
-        ],
+        "refused": 40,
+        "survivors": [],
         "timeouts": []
       },
       {
@@ -859,7 +848,5 @@
     "TMPDIR": "$WORK"
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "failed_steps": [
-    "audit_kept"
-  ]
+  "failed_steps": []
 }

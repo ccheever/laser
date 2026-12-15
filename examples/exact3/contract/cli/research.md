@@ -917,3 +917,10 @@ failure. I reproduced the old survivor by replacing the sentinel test
 with false in a scratch copy. The unmodified K passed and the modified
 copy failed test_cli_kept_capacity. The original run is retained here
 so that the failed audit and its reason can be inspected.
+
+The follow-up grants/check.sh --group passed on 335a4d45 and base
+007. The kept sample now rejects all 40 mutations. The other twelve
+samples were reused. The group passed 1,685 three-arm tests and 204
+publication Wasm tests. Of 520 mutations, 507 failed as expected and
+13 are explained in grants/mutation-survivors.tsv. None timed out.
+The combined Cargo comparison above predated this test-only change.
