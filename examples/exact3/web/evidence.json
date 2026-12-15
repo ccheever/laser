@@ -158,7 +158,7 @@
       "exit": 101,
       "failure_output": "oracle/failures/exact-static-web.txt"
     },
-    "lead_suite": "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s",
+    "lead_suite": "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s",
     "exact-web-routes-check": {
       "passed": 85,
       "failed": 6,
