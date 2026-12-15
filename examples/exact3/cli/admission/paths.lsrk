@@ -1,0 +1,90 @@
+// Compare Unix components. A successful strip returns a subslice of
+// the spelling the caller gave us. Only its ends are normalized.
+fn xcli_d_strip(path, cwd: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	let root=path.len>0 and path[0]==47
+	if cwd.len!=0 and (cwd[0]==47)!=root: return -3
+	var i: u32=0
+	var j: u32=0
+	while j<cwd.len:
+		let expected=xcli_f_component(s: cwd,start: j)
+		if expected==0: break
+		let got=xcli_f_component(s: path,start: i)
+		if got==0: return -3
+		let lo=as_u32(got>>32)
+		let start=as_u32(expected>>32)
+		i=as_u32(got)
+		j=as_u32(expected)
+		if i-lo!=j-start or not path.eq_at(lo,cwd.take(j).tail(start)): return -3
+	var begin=path.len
+	var end=path.len
+	if cwd.len==0:
+		begin=0
+		end=0
+		if root: end=1
+	while i<path.len:
+		let next=xcli_f_component(s: path,start: i)
+		if next==0: break
+		if begin==path.len: begin=as_u32(next>>32)
+		i=as_u32(next)
+		end=i
+	return xcli_ce_lossy(s: path.take(end).tail(begin),edit tmp: d)
+
+// On -3 canonicalize the file. On -4 canonicalize its directory base.
+// A failed lookup ends the attempt and keeps the original label.
+@export_abi
+pub fn xcli_admit_display(original,path,cwd: Slice[u8], phase: u32, edit d: Slice[u8]) -> i64:
+	facets fuel
+	if phase==0: return xcli_d_strip(path: original,cwd:,edit d:)
+	if phase==1: return -4
+	if phase==2:
+		let size=xcli_d_strip(path:,cwd:,edit d:)
+		if size!=-3: return size
+	else if phase!=3: return -2
+	if d.len<original.len: return -1
+	var p: u32=0
+	xcli_p_b(edit d:,edit p:,s: original)
+	return as_i64(original.len)
+
+fn xcli_d_kebab(name,word: Slice[u8]) -> bool:
+	facets fuel
+	if name.len!=word.len: return false
+	for i in 0..<name.len:
+		var c=name[i]
+		if c==95: c=45
+		if word[i]!=c: return false
+	return true
+
+fn xcli_d_style(name,word: Slice[u8]) -> bool:
+	facets fuel
+	if sc_eq(a: name,b: word) or xcli_d_kebab(name:,word:): return true
+	var start: u32=0
+	while start<word.len and word[start]==45: start+=1
+	return start!=0 and xcli_d_kebab(name:,word: word.tail(start))
+
+fn xcli_d_find(rows: u32, name: Slice[u8], style: bool) -> u32:
+	facets fuel
+	for i in 0..<sc_len(rows):
+		let row=sc_child(p: rows,i:)
+		let label=sc_spelling(row)
+		let word=SC_ROM.tail(label+5).take(sc_len(label))
+		if style:
+			if xcli_d_style(name:,word:): return sc_row_id(row:,i:)
+		else if sc_ci(a: name,b: word): return sc_row_id(row:,i:)
+	return SC_NONE
+
+@export_abi
+pub fn xcli_admit_lookup(name: Slice[u8], style: bool) -> u32:
+	facets fuel
+	if style: return xcli_d_find(rows: sc_group(b"styles"),name:,style:)
+	return xcli_d_find(rows: sc_group(b"props"),name:,style:)
+
+@export_abi
+pub fn xcli_admit_span(src: Slice[u8],line,col,last: u32,edit d: Slice[u8]) -> i64:
+	facets fuel
+	let span=xcli_a_span(s: src,line:,col:,end_col: last)
+	if span==~0: return 0
+	var p: u32=0
+	xcli_a_range(s: src,span:,edit d:,edit p:)
+	if p>d.len: return -1
+	return as_i64(p)

@@ -360,4 +360,38 @@ for(const [kind,...v] of JSON.parse(fs.readFileSync('report.json'))){
     default:assert.fail(kind)
     }
 }
+for(const [kind,...v] of JSON.parse(fs.readFileSync('paths.json'))){
+    const expected=v.pop()
+    switch(kind){
+    case 'path':{
+        const [cwd,path,relative]=v
+        const emit=dst=>k.laser_xcli_admit_display(loan(0,path),loan(1,''),loan(2,cwd),0,dst,base+128)
+        if(relative)verify(emit,Buffer.from(expected))
+        else assert.equal(call(emit(slice(9,512))),-3)
+        break
+    }
+    case 'reply':{
+        const [file,path,cwd,phase]=v
+        const emit=dst=>k.laser_xcli_admit_display(loan(0,file),loan(1,path),loan(2,cwd),phase,dst,base+128)
+        if(phase===1)assert.equal(call(emit(slice(9,512))),-4)
+        else verify(emit,Buffer.from(expected))
+        break
+    }
+    case 'key':{
+        const [key,style]=v
+        assert.equal(k.laser_xcli_admit_lookup(loan(0,key),Number(style),base+128),0)
+        assert.equal(mem.readUInt32LE(base+128),expected)
+        calls++
+        break
+    }
+    case 'span':{
+        const [src,line,col,last]=v
+        verify(dst=>k.laser_xcli_admit_span(loan(0,src),line,col,last,dst,base+128),expected)
+        break
+    }
+    default:assert.fail(kind)
+    }
+}
+assert.equal(call(k.laser_xcli_admit_display(loan(0,''),loan(1,''),loan(2,''),4,slice(9,0),base+128)),-2)
+verify(dst=>k.laser_xcli_admit_display(loan(0,''),loan(1,[47,255]),loan(2,'/'),2,dst,base+128),Buffer.from('�'))
 console.log(calls)

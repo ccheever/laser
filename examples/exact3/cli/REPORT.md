@@ -176,6 +176,13 @@ individual groups include the previously recorded runs.
   residual on both targets. The paired medians for one and 64
   diagnostics regressed 53.21% and 101.79%. Retain Rust.
   See admission/report-comparison.json and admission/research.md.
+* The Update 6 path and schema comparison matched 1,737 cases and
+  1,000,000 additional prefix comparisons. All 1,764 replays passed
+  on three builds and caught 20 directed changes. The expanded
+  admission Wasm suite passed 16,562 calls. Native and Wasm approved
+  5,006 sites with 2,839 residual. See admission/path-comparison.json
+  and admission/research.md. Relative paths and vocabulary lookup
+  regressed by 51.03% and 640.82% in paired handler samples.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
   299 documents and 1,842 references with zero errors or unchecked items.
@@ -302,8 +309,8 @@ admission/oracle/editor-timing.json for samples. Keep Rust in place.
 
 The lead took admission after the 10:33 Pacific fetch of 513a16a27.
 The 11:13 Pacific merge integrated 7ed7c602a. The remaining admission
-work includes source lookup, diagnostics, compilation and provider inspection. Dev, feedback,
-release, launch and process
+work includes source lookup, diagnostics, compilation and provider inspection. The lead took release after
+the 12:12 Pacific fetch of b6a8643bd. Dev, feedback, launch and process
 were absent. No shared-type request was pending.
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.

@@ -227,3 +227,39 @@ An arena of diagnostic spans could retain the source and message
 loans through assembly and remove one transfer per finding. The
 foreign source and edit lifetimes need to extend to final publication.
 Keep Rust for both workloads.
+
+## CLI path labels and schema names
+
+[observed] Rust keeps the interior spelling of a relative suffix,
+even repeated separators and dot components. It normalizes both ends
+and preserves an initial relative dot when the prefix is empty.
+Canonicalization of the file precedes the base only after lexical
+failure. A missing file preserves the input spelling. A symlink can
+produce a longer label. The first compiler attempt used a two-argument
+copy and failed with “copy takes 3 arguments”. Reusing the transfer
+writer fixed it. The Rust enum takes from_bit. The harness had first
+called from_wire and received E0599.
+
+[observed] The [path comparison](path-comparison.json) matched 300
+labels, 1,405 wire spellings and 32 source ranges. With 27 additional
+completion cases, all 1,764 replays passed on three builds. The first
+empty-base mutant survived on a relative input. An absolute input
+with an empty base distinguished the resulting leading slash. All
+20 directed faults were then rejected. A million raw path pairs
+included 84,481 successful prefix removals, 43,243 of which needed
+lossy conversion. The whole admission suite made 16,562 Wasm calls.
+
+[observed] The [timing samples](oracle/path-timing.json) rotate all
+three positions over 18 triples. They include output allocation, omit
+ThinLTO and exclude file lookup on the direct path workload. RSS is
+the whole process maximum. Intervals bootstrap paired median changes.
+
+| Work | Rust median ms | Adapter median ms | Change and 95% interval | Peak RSS bytes, Rust and adapter |
+|---|---:|---:|---|---|
+| 8,192 lexical labels | 0.561 | 0.872 | +51.03% [+24.37, +76.90] | 2,670,592 and 2,686,976 |
+| 256 pairs of wire names | 0.078 | 0.602 | +640.82% [+554.22, +709.83] | 2,686,976 and 2,752,512 |
+
+[inferred] The Rust schema exposes generated constants while the K
+reader traverses the serialized schema for each lookup. Measure the
+combined command before changing storage. A precomputed name index
+in the schema provider could remove repeated object scans. Keep Rust.

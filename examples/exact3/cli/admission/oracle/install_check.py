@@ -32,7 +32,9 @@ def install(oracle,target,with_sites=False):
     text=replace(text,'pub(super) fn host_finding(\n    ctx: &AdmissionContext', 'pub(super) fn refusal_ranges(', '')
     text=replace(text,'fn host_style(key: &str) ->','fn ranges_for_key(', '')
     text=replace(text,'/// A target may supply','/// Emit ranged', (adapter/'admit.rs').read_text()+'\n')
-    admit.write_text(text)
+    a=text.index('fn style_id_by_key(')
+    b=text.index('\n}',text.index('fn prop_id_by_key(',a))+2
+    admit.write_text(text[:a]+(adapter/'paths.rs').read_text()+text[b:])
     install_report(oracle,target)
 
 def install_report(oracle,target):

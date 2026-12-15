@@ -528,3 +528,13 @@ regressed by 53.21% for one diagnostic and 101.79% for 64 diagnostics.
 Peak RSS rose by 65,536 and 212,992 bytes. Keep the experimental
 version separate. Profile result conversion with the compiler and
 host policy before changing allocation or making an adoption claim.
+
+## Relative paths and schema vocabulary
+
+[observed] K now resolves label prefixes, requests canonicalization
+only on mismatch, and looks up the style and property ids in the
+unchanged [kernel schema](../kernel/schema/README.md). The original
+Rust plan still supplies node and binding sources. See the
+[path study](admission/research.md) for prefix edge cases, generated
+coverage and the 51.03% path and 640.82% lookup regressions. The
+separate command profiling pass should measure schema traversal.

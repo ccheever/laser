@@ -8,9 +8,9 @@ def measure(w,oracle,report,tasks=('check','write','stdin','buffers','invalid','
     median=statistics.median
     results={k:report[k] for k in ('compiler','exact3','rustc','host')}
     for task in tasks:
-        repeat={'check':128,'write':8,'stdin':64,'buffers':32,'invalid':32,'locations':128,'create':8,'inspect':8,'one':128,'many':128}[task]
+        repeat={'check':128,'write':8,'stdin':64,'buffers':32,'invalid':32,'locations':128,'create':8,'inspect':8,'one':128,'many':128,'paths':8192,'lookup':256}[task]
         samples=[]
-        rotate=task in ('one','many')
+        rotate=task in ('one','many','paths','lookup')
         positions=list(itertools.permutations(('rust','adapter','control')))
         for i in range(18 if rotate else 15):
             sample={}
@@ -18,7 +18,7 @@ def measure(w,oracle,report,tasks=('check','write','stdin','buffers','invalid','
             if i%2: order.reverse()
             if rotate: order=positions[i%len(positions)]
             for variant in order:
-                suite='reports' if rotate else 'module' if task in ('create','inspect') else 'fmt' if task in ('check','write') else 'sites' if task=='locations' else 'stream'
+                suite='paths' if task in ('paths','lookup') else 'reports' if rotate else 'module' if task in ('create','inspect') else 'fmt' if task in ('check','write') else 'sites' if task=='locations' else 'stream'
                 program=str(w/(('k' if variant=='adapter' else 'stock')+suite))
                 with (w/'time').open('w') as f:
                     child=os.posix_spawn(program,[program,task],os.environ,

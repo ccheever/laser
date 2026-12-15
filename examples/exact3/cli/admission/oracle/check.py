@@ -1,7 +1,7 @@
 import json,os,shutil,sys
 from pathlib import Path
 sys.path[:0]=[str(Path('oracle').resolve()),str(Path('admission/oracle').resolve()),str(Path('fix/oracle').resolve())]
-import run,join,reference,vectors_fmt,streams,vectors_stream,sites,vectors_site,modules,vectors_module,reports,vectors_report
+import run,join,reference,vectors_fmt,streams,vectors_stream,sites,vectors_site,modules,vectors_module,reports,vectors_report,locations,vectors_path
 
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 assert mode in ('all','k','bench','sample')
@@ -17,7 +17,8 @@ if mode!='sample':
     site_tests=vectors_site.replay(oracle)
     module_tests=vectors_module.replay(oracle)
     report_tests=vectors_report.replay(oracle)
-    report['tests']=run.replay(body,tests+stream_tests+site_tests+module_tests+report_tests)
+    path_tests=vectors_path.replay(oracle)
+    report['tests']=run.replay(body,tests+stream_tests+site_tests+module_tests+report_tests+path_tests)
     print(report['lean'],report['tests'],flush=True)
 if mode!='bench':
     vectors_fmt.wasm(oracle,w)
@@ -25,6 +26,7 @@ if mode!='bench':
     vectors_site.wasm(oracle,w)
     vectors_module.wasm(oracle,w)
     vectors_report.wasm(oracle,w)
+    vectors_path.wasm(oracle,w)
     (w/'manual.lsrk').write_text(body)
     data=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
@@ -40,7 +42,9 @@ if mode!='bench':
         '--wasm-export','laser_xcli_module_created','--wasm-export','laser_xcli_module_inspect',
         '--wasm-export','laser_xcli_admission_step','--wasm-export','laser_xcli_module_receipt',
         '--wasm-export','laser_xcli_check_issue','--wasm-export','laser_xcli_check_platform',
-        '--wasm-export','laser_xcli_check_target','--wasm-export','laser_xcli_check_report','--json'))
+        '--wasm-export','laser_xcli_check_target','--wasm-export','laser_xcli_check_report',
+        '--wasm-export','laser_xcli_admit_display','--wasm-export','laser_xcli_admit_lookup',
+        '--wasm-export','laser_xcli_admit_span','--json'))
     assert data['ok'] and data['verification_mode']=='lean4'
     report['wasm32']=dict(approved=data['lean_approved'],residual=data['lean_total']-data['lean_approved'],
         calls=int(run.run('node',oracle/'wasm.mjs')))
@@ -53,6 +57,7 @@ if mode in ('all','bench'):
     sites.compare(run,oracle,w)
     reports.compare(run,oracle,w)
     reports.generated(run,w)
+    locations.compare(run,oracle,w)
     modules.compare(run,oracle,w)
     modules.generated(run,oracle,w)
     reference.compare(run,oracle,w)
@@ -61,9 +66,10 @@ if mode=='bench':
     measure(w,oracle,report)
     measure(w,oracle,report,tasks=('create','inspect'),output='module-timing.json')
     measure(w,oracle,report,tasks=('one','many'),output='report-timing.json')
+    measure(w,oracle,report,tasks=('paths','lookup'),output='path-timing.json')
 if mode=='all':
     from faults_fmt import mutations
-    import faults_stream,faults_site,faults_module,faults_report
-    report['mutations']=mutations(run,body,tests)+faults_stream.mutations(run,body,stream_tests)+faults_site.mutations(run,body,site_tests)+faults_module.mutations(run,body,module_tests)+faults_report.mutations(run,body,report_tests)
+    import faults_stream,faults_site,faults_module,faults_report,faults_path
+    report['mutations']=mutations(run,body,tests)+faults_stream.mutations(run,body,stream_tests)+faults_site.mutations(run,body,site_tests)+faults_module.mutations(run,body,module_tests)+faults_report.mutations(run,body,report_tests)+faults_path.mutations(run,body,path_tests)
     (oracle.parent/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 shutil.rmtree(w)

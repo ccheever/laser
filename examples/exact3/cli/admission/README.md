@@ -158,3 +158,21 @@ the foreign diagnostic list live through publication. Contract supplies
 compilation, typed repairs and initial hole metadata. Platform providers
 still supply target findings. Rust resolves filenames and transfers
 the records to the foreign operation type.
+
+## Source locations and wire names
+
+xcli_admit_display starts in phase 0 with the original file and cwd.
+A nonnegative result is a complete label, even when it has zero bytes.
+On −3 canonicalize the file. On success use phase 1, where −4 requests
+the canonical base. Use phase 2 for the two resolved paths or phase 3
+for either lookup failure. Preserve all loans until the label is complete.
+On −1 grow the result and retry that phase. The canonical paths stay
+raw Unix bytes through prefix removal. K makes the result valid UTF-8.
+
+xcli_admit_lookup scans the kernel schema records in declaration order.
+The three files in vendor/keys are unchanged copies of common.lsrk,
+rom.lsrk and build/rows.lsrk from kernel/schema. A missing spelling
+returns the reserved all-ones word. The host converts a style bit to
+the Rust enum. xcli_admit_span converts the compiler coordinates to
+byte offsets, line and display column. The host still looks up the
+source text and resolves bindings and actions to compiler records.
