@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/control.rs,1445,src,untouched,0,,Interface planned
-web/src/control/emission.rs,219,src,untouched,0,,Interface planned
+web/src/control/emission.rs,219,src,partial,1,hooks/emission.lsrk,Ordered expansion and anchor refusal. Isolated module replay only
 web/src/control_hooks_tests.rs,1032,test,untouched,0,,Rust oracle
 web/tests/control_differential.rs,365,test,untouched,0,,Hourly exchange
 web/tests/form.rs,589,test,untouched,0,,Rust and browser oracle
