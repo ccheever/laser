@@ -328,6 +328,30 @@ fn original(inputs:&SessionInputs,space:Constraints,ios:bool,body:f32) -> ([f32;
 """)
     shutil.copy(pin / "apps/web-fixture/viewport-pointer/app.contract",work / "viewport.contract")
     shutil.copy(Path(__file__).with_name("adapter") / "viewport.rs",work / "viewport.rs.projection")
+    # Keep the capacity arithmetic, scheduling and join predicates
+    # from the pinned mount, substituting only their projected inputs.
+    tables = mount[mount.index("    let pages = if DATA"):mount.index("    let mutations = delivered::")]
+    first, = re.findall(r"^        mutation_start: (.*),$",mount,re.M)
+    capacity, = re.findall(r"^        graph: Bindings::new\((.*)\),$",mount,re.M)
+    joins, = re.findall(r"^        (DATA && links.data.is_some_and.*?resources.each.*?),$",mount,re.M|re.S)
+    schedule, = re.findall(r"^        schedule: (.*),$",mount,re.M)
+    graph = tables + f"    [{first}, {capacity}, ({joins}) as usize, ({schedule}) as usize]"
+    for old,new in [
+        ("p.resources.len()", "resources"), ("p.slots.len()", "slots"),
+        ("p.derives.len()", "derives"), ("p.resource_pages.len()", "page_count"),
+        ("failure_readers.len()", "readers"), ("links.data.is_some_and(|d| d.members)", "members"),
+        ("links.data.is_some_and(|d| d.schedule)", "linked"),
+        ('used.get("resources.each").is_some_and(|&n| n > 1)', "each > 1"),
+        ("crate::PAGINATED","exact_core_plan::PAGINATED"), ("crate::SCHEDULED","exact_core_plan::SCHEDULED"),
+    ]:
+        assert old in graph, old
+        graph=graph.replace(old,new)
+    (work / "graph_reference.rs").write_text("""
+#[allow(non_snake_case)]
+fn original_graph(facts: [u64;10]) -> [u64;5] {
+    let [slots,derives,resources,page_count,readers,mutations,each,data,selection,mask]=facts.map(|v|v as usize);
+    let (DATA,SELECT,members,linked)=(data!=0,selection as u32,mask&1!=0,mask&2!=0);
+""" + graph.replace("    [", "    [pages, ") + ".map(|v| v as u64)\n}\n")
     settings = (src / "src/state/settings_tests.rs").read_text()
     settings = settings[settings.index("use alloc::sync::Arc;"):]
     for old, new in [
@@ -354,7 +378,7 @@ fn original(inputs:&SessionInputs,space:Constraints,ios:bool,body:f32) -> ([f32;
 }
 """
     (work / "setting_test.rs").write_text(settings)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "window.rs", work)

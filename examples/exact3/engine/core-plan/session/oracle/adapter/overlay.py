@@ -242,6 +242,7 @@ def install(root):
     install_live_time(root, state, directory / "turns.rs")
     install_settings(directory)
     install_viewport(directory)
+    install_mount(mount)
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",
@@ -875,3 +876,43 @@ def install_viewport(directory):
             "                    super::port::resize(sample, &points.map(f32::to_bits), host.points())")
     replace(turns, "sample.resize(viewport_sample, host.points())", "\n",
             "super::port::resize(sample, &super::port::sample_words(&viewport_sample), host.points()))")
+
+
+def install_mount(path):
+    replace(path, "    let pages = if DATA && SELECT", "    let mut state = State {", """    let mutations = delivered::mutations::<DATA, SELECT>(p);
+    let links_mask = u64::from(links.data.is_some_and(|d| d.members))
+        | u64::from(links.data.is_some_and(|d| d.schedule)) << 1;
+    let [pages, first_mutation, capacity, joins, schedule, ..] = port::graph([
+        p.slots.len() as u64, p.derives.len() as u64, p.resources.len() as u64,
+        p.resource_pages.len() as u64, failure_readers.len() as u64, mutations as u64,
+        used.get("resources.each").copied().unwrap_or(0) as u64, DATA as u64,
+        u64::from(SELECT), links_mask,
+    ]);
+    let pages = usize::try_from(pages).unwrap();
+    let (root_order, dependent_joins) =
+        crate::code::derive_order::<DATA, SELECT>(p, joins != 0)?;
+    let checker = port::TypeCheck::default();
+""")
+    replace(path, "        mutation_start: p.slots.len()", "        order_members:",
+            """        mutation_start: usize::try_from(first_mutation).unwrap(),
+        graph: Bindings::new(usize::try_from(capacity).unwrap()),
+""")
+    replace(path, "        schedule: DATA && SELECT", "\n", "        schedule: schedule != 0,")
+    check = "checker.check(p, 2, row.ty, "
+    source = path.read_text()
+    for before, after in [
+        ("        if row.owner.is_some() {", """        let phase = port::initializer(p, i, false);
+        if phase == 1 {"""),
+        ("        if row.late {", "        if phase == 2 {"),
+        ("if Some(SlotsId(i as u32)) == p.router {", "if phase == 3 {"),
+        ("if !row.late {", "if port::initializer(p, i, true) == 0 {"),
+        ("if !init_value.conforms(p, row.ty) {", "if let code @ 1..=2 = " + check + "&init_value) {"),
+        ("if init_value.typed(p, row.ty) {", "if code == 2 {"),
+        ("&& live_val.conforms(p, row.ty)", "&& " + check + "live_val) == 0"),
+        ("if !value.conforms(p, row.ty) {\n                if value.typed(p, row.ty) {",
+         "if let code @ 1..=2 = " + check + "&value) {\n                if code == 2 {"),
+        ("if !value.conforms(p, row.ty) {", "if " + check + "&value) != 0 {"),
+    ]:
+        assert source.count(before) == 1, before
+        source = source.replace(before,after)
+    path.write_text(source)

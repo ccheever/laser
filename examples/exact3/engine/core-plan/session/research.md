@@ -1005,3 +1005,19 @@ signed extrema, f32 rounding, separate point and environment values,
 a fold, the accessibility threshold and NaN. All 1,000,000 seeded
 projections and resizes matched including 740,404 changes. The test
 checks saved samples on change and untouched storage on equality.
+
+## Graph sizing and initializer order
+
+The harness extracts the two capacity expressions, paginated cell
+count, schedule and join selection directly from pinned mount.rs.
+The test varies the selection bits independently and includes wide
+totals that exceed a u32. It covers 512 graph projections plus 96
+initializer combinations. The adapter now uses the same K shape and
+finite checks at boot as it uses during candidate settlement.
+
+The 5,711-operation stock and overlay streams matched with SHA-256
+2519cd1e3bb8b1cc93f9143a797bec57861cb3714cae01844b0a39a18cd4ed39.
+I checked 170 graph projections and 374 initializer choices in the
+mounted logs. Both K targets passed 268 cases. The new ownership
+branch duplicated the read-source mutation's original line. The
+read mutation now anchors on the following refusal as well.

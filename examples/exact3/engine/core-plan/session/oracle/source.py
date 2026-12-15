@@ -76,6 +76,7 @@ def data_declarations():
     import re
     vendor = Path(__file__).resolve().parents[2] / "vendor/engine/core-data"
     for module, names in [
+        ("lib", "CD_PAGE_CELLS cd_cell"),
         ("types", "CdField"),
         ("fields", "cd_eq cd_empty_field cd_field"),
         ("host_facts", "cd_host_reads_window"),
@@ -84,7 +85,7 @@ def data_declarations():
         path = vendor / (module + ".lsrk")
         source = path.read_text()
         for name in names.split():
-            block, = re.findall(r"^(?:pub )?(?:fn|record) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            block, = re.findall(r"^(?:pub )?(?:fn|record|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
             yield "vendor/engine/core-data/" + path.name, block
 
 
@@ -111,6 +112,10 @@ def implementation():
     chunks.append(evaluator())
     order = (root / "../vendor/base/order.lsrk").read_text()
     chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
+    links = (root.parent / "links/links.lsrk").read_text().splitlines()
+    for flag in ["CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED"]:
+        line, = [v for v in links if v.startswith("const " + flag + ":")]
+        chunks.append(line)
     chunks.extend(runner_declarations())
     chunks.extend(code for _, code in data_declarations())
     chunks.append((root / "../bytecode/scan.lsrk").read_text())

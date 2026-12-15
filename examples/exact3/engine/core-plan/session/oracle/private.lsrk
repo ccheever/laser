@@ -1092,3 +1092,18 @@ pub fn test_cp_viewport_lengths() -> bool:
 	if cp_session_resize(body: 0, next: dst.as_slice().take(1), edit current: row.as_mut_slice(), edit old: old.as_mut_slice())!=8: return false
 	if cp_session_resize(body: 0, next: dst.as_slice().take(2), edit current: row.as_mut_slice().take_mut(33), edit old: old.as_mut_slice())!=8: return false
 	return dst[0]==42 and row[0]==0 and old[0]==0
+
+pub fn test_cp_graph_shape() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=42
+	if cp_session_graph(edit msg: msg.as_mut_slice().take_mut(9))!=8: return false
+	msg[2]=0x100000000
+	if cp_session_graph(edit msg: msg.as_mut_slice())!=8: return false
+	msg[2]=0
+	msg[7]=2
+	if cp_session_graph(edit msg: msg.as_mut_slice())!=8: return false
+	msg[7]=1
+	msg[9]=4
+	if cp_session_graph(edit msg: msg.as_mut_slice())!=8: return false
+	return msg[0]==42

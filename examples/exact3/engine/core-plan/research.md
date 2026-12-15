@@ -1314,3 +1314,12 @@ among 60 sampled. It exercised 57 exports and ten additional callers.
 Sites updated four descriptions and the standalone fault tests.
 These are group results. The eleven-group combined run that started
 before this merge uses the frozen sources through settings.
+
+## Graph layout and initializer dispatch
+
+Ops 89 and 90 matched 608 graph and initialization inputs. The
+mounted adapter checked 170 graph layouts and 374 initialization
+visits. All 5,711 operations matched. The replay passed 268 cases
+on both targets. The graph still uses Rust storage and callback
+execution. The 513a16a27 provider refresh overlapped this replay.
+The next run will use a fresh graph for all stages.

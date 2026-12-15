@@ -498,7 +498,7 @@ EDITS.update({
 
 EDITS.update({
     "read_new_local": ("if local:\n\t\tif owned: return 1", "if not local:\n\t\tif owned: return 1"),
-    "read_new_owner": ("if owned: return 1", "if owned: return 2"),
+    "read_new_owner": ("if owned: return 1\n\t\treturn 19", "if owned: return 2\n\t\treturn 19"),
     "read_new_scope": ("return 19\n\tif not readable", "return 8\n\tif not readable"),
     "read_new_missing": ("if not readable: return 8", "if not readable: return 2"),
     "read_new_pending": ("if not changed and pending: return 3", "if pending: return 3"),
@@ -542,4 +542,16 @@ EDITS.update({
     'viewport_new_size': ('sample[0]=next[0]', 'sample[0]=next[1]'),
     'viewport_new_resize': ('if next.len!=34: return 8', 'if next.len!=34: return 0'),
     'viewport_new_rollback': ('if cd_viewport_resize(edit current:, next:, host: body, edit old:): return 1', 'if cd_viewport_resize(edit current:, next:, host: body, edit old:): return 0'),
+})
+
+EDITS.update({
+    'mount_new_shape': ('if msg[7]>1 or msg[9]>3:', 'if msg[7]>2 or msg[9]>3:'),
+    'mount_new_page': ('if (select_mask&CP_LINKS_PAGINATED)!=0:', 'if (select_mask&CP_LINKS_PAGINATED)==0:'),
+    'mount_new_readers': ('ordinal: pages, part: 4)+msg[4]', 'ordinal: pages, part: 4)+msg[3]'),
+    'mount_new_capacity': ('msg[2]=first+derives+msg[5]*2', 'msg[2]=first+derives+msg[5]'),
+    'mount_new_join': ('and msg[6]>1: joins=1', 'and msg[6]>0: joins=1'),
+    'mount_new_schedule': ('and (select_mask&CP_LINKS_SCHEDULED)!=0:', 'and (select_mask&CP_LINKS_SCHEDULED)==0:'),
+    'mount_new_late': ('if late: return 4', 'if late: return 0'),
+    'mount_new_owned': ('if owned: return 1\n\tif late:', 'if owned and not late: return 1\n\tif late:'),
+    'mount_new_router': ('if as_u64(slot)==router: return 3', 'if as_u64(slot)!=router: return 3'),
 })

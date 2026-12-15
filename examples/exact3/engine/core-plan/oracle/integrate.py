@@ -301,6 +301,24 @@ def adapted_session(work, dest, env, records):
     if ("1","1","71") not in starts or sizes != [("2","0"),("2","1"),("34","1"),("34","0")]:
         raise RuntimeError(f"missing mounted viewport transitions {len(starts)} {sizes}")
     item.update(viewport_boots=len(starts), viewport_resizes=len(sizes))
+    graphs = re.findall(r"^K graph (\[[0-9, ]+\]) (\[[0-9, ]+\])$", log, re.M)
+    stages = re.findall(r"^K init (\d) (\d) (\d) (\d+) (\d+) (\d)$", log, re.M)
+    if not graphs or not stages or {line[0] for line in stages} != {"0","1"}:
+        raise RuntimeError("no graph sizing or missing one of the mount passes")
+    for inputs, outputs in graphs:
+        slots, derives, resources, pages, readers, mutations, each, data, selection, mask = json.loads(inputs)
+        pages = pages if data and (selection & (1<<19)) else 0
+        first = slots + (4*resources + 5*pages + readers if data else 0)
+        if json.loads(outputs) != [pages, first, first + derives + 2*mutations,
+                                  bool(data and mask&1 and each > 1), bool(data and mask&2 and selection&2)]:
+            raise RuntimeError(f"graph sizes differ {inputs} {outputs}")
+    initializers = {tuple(r[4].split(",")): r[6] for r in
+                    (line.split("\t") for line in expected.splitlines()) if r[1]=="90"}
+    for second, owned, late, slot, router, phase in stages:
+        key = (second, owned, late, "0", "0" if slot == router else "7")
+        if initializers[key] != phase:
+            raise RuntimeError(f"wrong initializer phase {key} {phase}")
+    item.update(graph_sizes=len(graphs), initializers=len(stages))
     guards = {tuple(r[4].split(",")): r[6] for r in
               (line.split("\t") for line in expected.splitlines()) if r[1] == "79"}
     observed = re.findall(r"^K guard (\d) (\d) (\d) (\d) (\d) (\d+)$", log, re.M)

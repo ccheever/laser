@@ -690,3 +690,18 @@ it returns 1, fills the rollback loan and replaces the current sample.
 A return of zero preserves both loans. Status 8 rejects an incorrect
 length. Rust applies the sample to layout and restores the old value
 when the surrounding settlement fails.
+
+## Source graph and initialization
+
+Op 89 takes the slot, derive, resource, page, failure reader,
+mutation and each counts, followed by the data switch, executable
+selection and member/schedule link bits. It returns the page count,
+first mutation cell, total graph size and the join and schedule
+decisions. Use u64 for the combined sizes. The mounted adapter
+allocates Rust Bindings for that exact count.
+
+Op 90 selects an initializer. The first pass yields an owned
+placeholder, a late source, the router or the regular setting and
+evaluator path. The second pass visits late rows after guard
+enforcement. The mounted checker rejects invalid types and nonfinite
+values before installing initializers, carries or computed derives.

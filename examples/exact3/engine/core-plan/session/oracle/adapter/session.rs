@@ -1358,3 +1358,23 @@ pub(super) fn resize(
 }
 
 pub(super) use viewport::words as sample_words;
+
+pub(super) fn graph(mut facts: [u64;10]) -> [u64;10] {
+    let source = facts;
+    assert_eq!(native::ffi::cp_session_graph(&mut facts).unwrap(),0);
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K graph {:?} {:?}",source,&facts[..5]);
+    }
+    facts
+}
+
+pub(super) fn initializer(plan: &super::Plan, index: usize, second: bool) -> u32 {
+    let row = &plan.slots[index];
+    let router = plan.router.map_or(u64::MAX, |r|r.0.into());
+    let phase = native::ffi::cp_session_initializer(second,row.owner.is_some(),row.late,
+        u32::try_from(index).unwrap(),router).unwrap();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K init {} {} {} {} {router} {phase}",second as u8,row.owner.is_some() as u8,row.late as u8,index);
+    }
+    phase
+}
