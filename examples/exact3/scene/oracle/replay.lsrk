@@ -742,3 +742,30 @@ fn scene_replay_shadow_source(b: Slice[u8]) -> bool:
 			if dst[j]!=b[i+j]: return false
 		i+=expected
 	return i==b.len
+
+fn scene_replay_motion_source(b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32, 128]=fixed_new()
+	var altered: FixedArray[u32, 128]=fixed_new()
+	var dst: FixedArray[u8, 17000]=fixed_new()
+	var i: u32=0
+	while i<b.len:
+		let target=b.read_u32_le(i)
+		let n=b.read_u32_le(i+4)
+		i+=8
+		for j in 0..<n:
+			data[j]=b.read_u32_le(i)
+			altered[j]=data[j]
+			i+=4
+		let expected=b.read_u32_le(i)
+		i+=4
+		altered[0]=altered[0]^1
+		let bad=altered.as_slice()
+		if scene_generate_motion(spec: bad.take(n), target:, edit dst: dst.as_mut_slice())!=-2: return false
+		let all=data.as_slice()
+		let used=scene_generate_motion(spec: all.take(n), target:, edit dst: dst.as_mut_slice())
+		if used!=as_i64(expected): return false
+		for j in 0..<expected:
+			if dst[j]!=b[i+j]: return false
+		i+=expected
+	return i==b.len

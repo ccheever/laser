@@ -96,3 +96,4 @@ pub(super) fn generate(table:&serde_json::Value)->({tys}){{
 """)
 generator("exgl",0,3)
 generator("shadow",1,3)
+generator("motion",2,2)
