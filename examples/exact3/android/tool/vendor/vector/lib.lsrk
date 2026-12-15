@@ -1,0 +1,113 @@
+fn vector_store32(edit dst: Slice[u8],p,v: u32) -> unit:
+	for i in 0..<4:
+		dst[p+i]=as_u8(v>>(i*8))
+	return
+
+fn vector_copy(edit dst: Slice[u8],pos: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pos>dst.len or s.len>dst.len-pos: return 0
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+// Refusals remain in source order. Do not publish a catalogue prefix
+// if any SVG in the plan failed.
+@export_abi
+fn vector_refusals(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var at=0
+	var pos=0
+	while at<s.len:
+		if s.len-at<4: return 24
+		let site=s.read_u32_le(at)
+		at+=4
+		if pos!=0:
+			if pos==dst.len: return 23
+			dst[pos]=10
+			pos+=1
+		pos=vector_copy(edit dst:,pos:,s: b"svg plan node ")
+		if pos==0: return 23
+		pos=vector_decimal(edit dst:,pos:,v: site)
+		if pos==0: return 23
+		for k in 0..<2:
+			if s.len-at<4: return 24
+			let n=s.read_u32_le(at)
+			at+=4
+			if n>s.len-at or not vector_utf8(s.tail(at).take(n)): return 24
+			if dst.len-pos<2: return 23
+			dst[pos]=58
+			if k==1: dst[pos]=59
+			dst[pos+1]=32
+			pos=vector_copy(edit dst:,pos: pos+2,s: s.tail(at).take(n))
+			if pos==0: return 23
+			at+=n
+	return as_u64(pos)<<32
+
+// Each lowered record is preceded by the root site and tape word count.
+// Only compare complete entries, skipping the four-byte aliases. Temporary
+// space for a candidate is supplied separately from the published output.
+@export_abi
+fn vector_bake(records: Slice[u32],refusals: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if refusals.len!=0:
+		let result=vector_refusals(s: refusals,edit dst:)
+		if as_u32(result)!=0: return result
+		return result|32
+	if dst.len<4: return 23
+	var at=0
+	var pos=4
+	var count=0
+	while at<records.len:
+		if records.len-at<6: return 24
+		let root=records[at]
+		let words=records[at+1]
+		at+=2
+		if words<4 or words>records.len-at: return 24
+		let rows=records[at+3]
+		let result=vector_try_encode(r: records.tail(at).take(words),edit dst: tmp)
+		if as_u32(result)>=25 and as_u32(result)<=31:
+			var prefix=vector_copy(edit dst:,pos: 0,s: b"svg plan node ")
+			if prefix==0: return 23
+			prefix=vector_decimal(edit dst:,pos: prefix,v: root)
+			if prefix==0: return 23
+			prefix=vector_copy(edit dst:,pos: prefix,s: b": ")
+			if prefix==0: return 23
+			let size=vector_encode_error(result:,edit dst: tmp)
+			if size==0: return 23
+			let end=vector_copy(edit dst:,pos: prefix,s: tmp.take(size))
+			if end==0: return 23
+			return (as_u64(end)<<32)|32
+		if as_u32(result)!=0: return result
+		let n=as_u32(result>>32)
+		let row_start=n-5*rows
+		for j in 0..<rows:
+			let p=row_start+5*j
+			let site=tmp.read_u32_le(p)
+			if site<root: return 24
+			let _=vector_store32(edit dst: tmp,p:,v: site-root)
+		var prior=4
+		var shared=false
+		var target=0
+		while prior<pos:
+			let len=dst.read_u32_le(prior+4)
+			if len==n and base_compare(a: dst.tail(prior+8).take(n),b: tmp.take(n))==0:
+				shared=true
+				target=dst.read_u32_le(prior)
+				break
+			prior+=8+len
+			if len==0: prior+=4
+		if dst.len-pos<8: return 23
+		let _=vector_store32(edit dst:,p: pos,v: root)
+		if shared:
+			if dst.len-pos<12: return 23
+			let _=vector_store32(edit dst:,p: pos+4,v: 0)
+			let _=vector_store32(edit dst:,p: pos+8,v: target)
+			pos+=12
+		else:
+			let _=vector_store32(edit dst:,p: pos+4,v: n)
+			pos=vector_copy(edit dst:,pos: pos+8,s: tmp.take(n))
+			if pos==0: return 23
+		count+=1
+		at+=words
+	let _=vector_store32(edit dst:,p: 0,v: count)
+	return as_u64(pos)<<32

@@ -1,0 +1,401 @@
+file	line	was	became	result
+support/compact.lsrk	22	and	or	refused
+support/compact.lsrk	22	or	and	refused
+support/compact.lsrk	22	or	and	refused
+support/compact.lsrk	22	<	<=	refused
+support/compact.lsrk	25	==	!=	refused
+support/compact.lsrk	27	==	!=	refused
+support/compact.lsrk	41	<	<=	refused
+support/compact.lsrk	42	not fx_s_zero(d:, i: 4*i)	true	refused
+support/compact.lsrk	42	not fx_s_zero(d:, i: 4*i)	false	refused
+support/compact.lsrk	43	true	false	refused
+support/compact.lsrk	50	>=	>	refused
+support/compact.lsrk	52	==	!=	refused
+support/compact.lsrk	52	d[0]==0	true	refused
+support/compact.lsrk	54	==	!=	refused
+support/compact.lsrk	55	op==2	false	refused
+support/compact.lsrk	59	==	!=	refused
+support/compact.lsrk	59	op==4	false	refused
+support/compact.lsrk	61	==	!=	refused
+support/compact.lsrk	61	op==6	true	refused
+support/compact.lsrk	62	op==7	false	refused
+support/compact.lsrk	63	op==8	false	refused
+support/compact.lsrk	63	op==8	true	refused
+support/compact.lsrk	64	op==9	false	refused
+support/compact.lsrk	64	op==9	true	refused
+support/compact.lsrk	65	==	!=	refused
+support/compact.lsrk	65	op==10	true	refused
+support/compact.lsrk	65	!=	==	refused
+support/compact.lsrk	65	!=	==	refused
+support/compact.lsrk	66	op==11	true	refused
+support/compact.lsrk	68	==	!=	refused
+support/compact.lsrk	69	==	!=	refused
+support/compact.lsrk	70	!=	==	refused
+support/compact.lsrk	73	not v.ok	true	refused
+support/compact.lsrk	74	not	(removed)	refused
+support/compact.lsrk	76	==	!=	refused
+support/compact.lsrk	76	op==13	false	refused
+support/compact.lsrk	77	op==14	false	refused
+support/compact.lsrk	77	==	!=	refused
+support/compact.lsrk	80	d[2]!=0	true	refused
+support/compact.lsrk	80	d[2]!=0	false	refused
+support/admission.lsrk	18	d[0]!=LA_WRITING_MODE_HORIZONTAL_TB or d[1]!=LA_DIRECTION_LTR	true	refused
+support/admission.lsrk	18	d[0]!=LA_WRITING_MODE_HORIZONTAL_TB or d[1]!=LA_DIRECTION_LTR	false	refused
+support/admission.lsrk	19	and	or	refused
+support/admission.lsrk	27	and	or	refused
+support/admission.lsrk	31	or	and	refused
+support/admission.lsrk	32	d[64+4*a]!=0 or d[56+4*a]!=0 or not fx_s_visible(d[10+a])	false	refused
+support/admission.lsrk	36	true	false	refused
+support/admission.lsrk	36	==	!=	refused
+support/admission.lsrk	38	!=	==	refused
+support/admission.lsrk	41	not fx_s_visible(d[10]) or not fx_s_visible(d[11])	false	refused
+support/admission.lsrk	41	not	(removed)	refused
+support/admission.lsrk	43	or	and	refused
+support/admission.lsrk	44	(d[3]==LA_DISPLAY_BLOCK or d[3]==LA_DISPLAY_INLINE) and (d[120]&1)==0	false	refused
+support/admission.lsrk	44	==	!=	refused
+support/admission.lsrk	49	or	and	refused
+support/admission.lsrk	49	d[100]!=LA_POSITION_ABSOLUTE or not fx_s_plain(d) or d[6]!=0 or d[111]!=0	false	refused
+support/admission.lsrk	52	==	!=	refused
+support/admission.lsrk	54	not fx_s_solver(d) or d[105]!=0 or not fx_non_scrolling(d)	true	refused
+support/admission.lsrk	54	not	(removed)	refused
+support/admission.lsrk	54	not	(removed)	refused
+support/admission.lsrk	54	!=	==	refused
+support/admission.lsrk	55	d[64]==0 and (d[125]==0 or d[123]==0)	true	refused
+support/admission.lsrk	65	or	and	refused
+support/admission.lsrk	68	align==LA_ALIGN_ITEMS_BASELINE or align==LA_ALIGN_ITEMS_LAST_BASELINE	true	refused
+support/admission.lsrk	68	==	!=	refused
+support/admission.lsrk	72	and	or	refused
+support/admission.lsrk	72	!=	==	refused
+support/admission.lsrk	72	and	or	refused
+support/admission.lsrk	72	and	or	refused
+support/admission.lsrk	73	not	(removed)	refused
+support/admission.lsrk	73	and	or	refused
+support/admission.lsrk	73	!=	==	refused
+support/admission.lsrk	73	or	and	refused
+support/admission.lsrk	77	!=	==	refused
+support/admission.lsrk	78	==	!=	refused
+support/admission.lsrk	80	flex	false	refused
+support/admission.lsrk	81	d[121]==0	true	refused
+support/admission.lsrk	83	h>=255	false	refused
+support/admission.lsrk	87	!=	==	refused
+support/admission.lsrk	96	op==18	false	refused
+support/freeze.lsrk	18	>=	>	refused
+support/freeze.lsrk	18	and	or	refused
+support/freeze.lsrk	18	==	!=	refused
+support/freeze.lsrk	18	and	or	refused
+support/freeze.lsrk	21	not growing	false	refused
+support/freeze.lsrk	21	not	(removed)	refused
+support/freeze.lsrk	21	not growing	true	refused
+support/freeze.lsrk	22	<	<=	refused
+support/freeze.lsrk	23	false	true	refused
+support/freeze.lsrk	23	!=	==	refused
+support/freeze.lsrk	23	and	or	refused
+support/freeze.lsrk	23	>	>=	refused
+support/freeze.lsrk	23	(d[10+i*8]&128)!=0 and fx_factor(v: f32_from_bits(d[9+i*8]))>0.0	true	refused
+support/freeze.lsrk	23	(d[10+i*8]&128)!=0 and fx_factor(v: f32_from_bits(d[9+i*8]))>0.0	false	refused
+support/freeze.lsrk	25	<	<=	refused
+support/freeze.lsrk	28	growing	true	refused
+support/freeze.lsrk	28	growing	false	refused
+support/freeze.lsrk	31	==	!=	refused
+support/freeze.lsrk	31	or	and	refused
+support/freeze.lsrk	31	or	and	refused
+support/freeze.lsrk	31	not	(removed)	refused
+support/freeze.lsrk	31	and	or	refused
+support/freeze.lsrk	31	>	>=	refused
+support/freeze.lsrk	31	and	or	refused
+support/freeze.lsrk	31	<	<=	refused
+support/freeze.lsrk	34	frozen	false	refused
+support/freeze.lsrk	34	frozen	true	refused
+support/freeze.lsrk	38	!=	==	refused
+support/freeze.lsrk	39	==	!=	refused
+support/freeze.lsrk	39	s.index==n	false	refused
+support/freeze.lsrk	39	s.index==n	true	refused
+support/freeze.lsrk	41	status==0	false	SURVIVED
+support/freeze.lsrk	41	status==0	true	refused
+support/freeze.lsrk	41	==	!=	refused
+support/freeze.lsrk	41	false	true	SURVIVED
+support/freeze.lsrk	46	false	true	refused
+support/freeze.lsrk	46	step!=1	false	refused
+support/freeze.lsrk	46	step!=1	true	refused
+support/freeze.lsrk	46	!=	==	refused
+support/freeze.lsrk	52	true	false	refused
+support/scan.lsrk	12	and	or	refused
+support/scan.lsrk	12	reason==FX_S_NO and cache	false	refused
+support/scan.lsrk	15	d[9]==LA_DISPLAY_NONE	false	refused
+support/scan.lsrk	15	true	false	refused
+support/scan.lsrk	20	and	or	refused
+support/scan.lsrk	20	not abs and root and d[4]!=0	true	refused
+support/scan.lsrk	23	==	!=	refused
+support/scan.lsrk	23	not root or d[6]==0	false	refused
+support/scan.lsrk	25	==	!=	refused
+support/scan.lsrk	27	abs	false	refused
+support/scan.lsrk	29	answer>=FX_S_NO	true	refused
+support/scan.lsrk	29	>=	>	refused
+support/scan.lsrk	37	root and (f32_from_bits(d[11])>0.0 or f32_from_bits(d[12])>0.0)	true	refused
+support/scan.lsrk	37	root and (f32_from_bits(d[11])>0.0 or f32_from_bits(d[12])>0.0)	false	refused
+support/scan.lsrk	37	>	>=	refused
+support/scan.lsrk	37	>	>=	refused
+support/scan.lsrk	38	s[6]<255	false	refused
+support/scan.lsrk	40	s[6]==1	false	refused
+support/scan.lsrk	46	and	or	refused
+support/scan.lsrk	46	>=	>	refused
+support/scan.lsrk	46	>=	>	refused
+support/scan.lsrk	47	<=	<	refused
+support/scan.lsrk	47	or	and	refused
+support/scan.lsrk	47	and	or	refused
+support/scan.lsrk	48	==	!=	refused
+support/scan.lsrk	48	s[0]==FX_S_BEGIN	true	refused
+support/scan.lsrk	50	==	!=	refused
+support/scan.lsrk	50	cache and d[1]==1	false	refused
+support/scan.lsrk	50	cache and d[1]==1	true	refused
+support/scan.lsrk	53	and	or	refused
+support/scan.lsrk	53	not root and cache and d[1]==2 and d[2]>=28	false	refused
+support/scan.lsrk	53	>=	>	refused
+support/scan.lsrk	60	d[7]==0 or d[3]==0 or d[3]>64	true	refused
+support/scan.lsrk	60	or	and	refused
+support/scan.lsrk	60	==	!=	refused
+support/scan.lsrk	67	s[2]<d[3]	true	refused
+support/scan.lsrk	69	root	true	refused
+support/scan.lsrk	71	==	!=	refused
+support/scan.lsrk	75	cache and s[5]<=28	false	refused
+support/scan.lsrk	75	cache and s[5]<=28	true	refused
+support/loans.lsrk	4	op==25	true	refused
+support/loans.lsrk	4	op==25	false	refused
+support/loans.lsrk	4	==	!=	refused
+support/loans.lsrk	7	d[0]==0	true	refused
+support/loans.lsrk	7	==	!=	refused
+support/loans.lsrk	8	==	!=	refused
+support/loans.lsrk	8	op==26	true	refused
+support/loans.lsrk	18	==	!=	refused
+support/loans.lsrk	18	d[0]==1	false	refused
+support/loans.lsrk	20	d[0]==d[1]	true	refused
+support/loans.lsrk	20	d[0]==d[1]	false	refused
+support/loans.lsrk	33	<	<=	refused
+support/loans.lsrk	34	==	!=	refused
+support/loans.lsrk	39	<	<=	refused
+support/loans.lsrk	42	or	and	refused
+support/loans.lsrk	42	fx_has(mask: d[6], axis: a) or (d[7]&2)!=0	true	refused
+support/loans.lsrk	42	!=	==	refused
+support/loans.lsrk	46	d[8]!=0 or d[10]!=FX_OPT_NONE	false	refused
+support/loans.lsrk	46	!=	==	refused
+support/loans.lsrk	46	d[8]!=0 or d[10]!=FX_OPT_NONE	true	refused
+support/loans.lsrk	46	!=	==	refused
+support/loans.lsrk	48	d[8]!=0	true	refused
+support/loans.lsrk	48	d[8]!=0	false	refused
+support/loans.lsrk	55	b==0	false	refused
+support/loans.lsrk	56	fx_has(mask: d[11], axis: b)	true	refused
+support/loans.lsrk	56	fx_has(mask: d[11], axis: b)	false	refused
+support/loans.lsrk	64	>=	>	refused
+support/loans.lsrk	64	and	or	refused
+support/loans.lsrk	65	<	<=	refused
+support/loans.lsrk	66	and	or	refused
+support/loans.lsrk	66	<=	<	refused
+support/loans.lsrk	66	>=	>	refused
+support/loans.lsrk	66	op>=25 and op<=27	true	refused
+support/loans.lsrk	66	op>=25 and op<=27	false	refused
+support/loans.lsrk	67	op==28	true	refused
+support/loans.lsrk	68	op==29	true	refused
+support/loans.lsrk	68	op==29	false	refused
+support/loans.lsrk	69	==	!=	refused
+support/loans.lsrk	69	op==30	false	refused
+support/loans.lsrk	69	op==30	true	refused
+support/leaf.lsrk	10	!=	==	refused
+support/leaf.lsrk	10	d[9]!=FX_OPT_NONE	true	refused
+support/leaf.lsrk	16	>=	>	refused
+support/leaf.lsrk	16	>=	>	refused
+support/leaf.lsrk	18	<	<=	refused
+support/leaf.lsrk	19	<	<=	refused
+support/leaf.lsrk	20	==	!=	refused
+support/leaf.lsrk	22	not	(removed)	refused
+support/leaf.lsrk	22	not	(removed)	refused
+support/leaf.lsrk	22	and	or	refused
+support/leaf.lsrk	23	and	or	refused
+support/leaf.lsrk	23	max and d[1]==0	false	refused
+support/leaf.lsrk	26	!=	==	refused
+support/leaf.lsrk	27	row	false	refused
+support/leaf.lsrk	27	row	true	refused
+support/leaf.lsrk	28	fixed	true	SURVIVED
+support/leaf.lsrk	29	and	or	refused
+support/leaf.lsrk	29	>=	>	refused
+support/leaf.lsrk	30	fixed	true	refused
+support/leaf.lsrk	30	fixed	false	refused
+support/leaf.lsrk	33	or	and	refused
+support/leaf.lsrk	38	not	(removed)	refused
+support/leaf.lsrk	38	not reuse or not fx_s_baseline(present:, baseline: d[15], cap: d[13], has: known_h, req: as_u32(h))	true	refused
+support/leaf.lsrk	38	not reuse or not fx_s_baseline(present:, baseline: d[15], cap: d[13], has: known_h, req: as_u32(h))	false	refused
+support/leaf.lsrk	38	not	(removed)	refused
+support/leaf.lsrk	38	or	and	refused
+support/leaf.lsrk	39	==	!=	refused
+support/leaf.lsrk	39	d[21]==0	false	refused
+support/leaf.lsrk	41	not max	false	refused
+support/leaf.lsrk	41	not max	true	refused
+support/leaf.lsrk	41	not	(removed)	refused
+support/leaf.lsrk	44	known_h	false	refused
+support/leaf.lsrk	48	d[21]!=1	true	refused
+support/leaf.lsrk	51	!=	==	refused
+support/leaf.lsrk	53	max	true	refused
+support/leaf.lsrk	61	row	false	refused
+support/leaf.lsrk	62	not fixed	true	refused
+support/leaf.lsrk	65	fixed	true	refused
+support/leaf.lsrk	72	present	false	refused
+support/leaf.lsrk	72	present	true	refused
+support/probes.lsrk	21	!=	==	refused
+support/probes.lsrk	28	not low.ok	true	refused
+support/probes.lsrk	29	low.value.present	false	refused
+support/probes.lsrk	31	not high.ok	false	refused
+support/probes.lsrk	32	high.value.present	true	refused
+support/probes.lsrk	35	fixed.value.present	false	refused
+support/probes.lsrk	35	fixed.value.present	true	refused
+support/probes.lsrk	38	d[100]==0	false	refused
+support/probes.lsrk	39	d[101]!=0	true	refused
+support/probes.lsrk	44	!=	==	refused
+support/probes.lsrk	44	d[102]==0 or d[3]!=LA_DISPLAY_FLEX	true	refused
+support/probes.lsrk	55	row	true	refused
+support/probes.lsrk	56	q[3]!=0	false	refused
+support/probes.lsrk	58	outer>acc	false	refused
+support/probes.lsrk	58	outer>acc	true	refused
+support/probes.lsrk	58	>	>=	SURVIVED
+support/probes.lsrk	67	and	or	refused
+support/probes.lsrk	67	>=	>	refused
+support/probes.lsrk	67	>=	>	refused
+support/probes.lsrk	69	phase==0	true	refused
+support/probes.lsrk	73	==	!=	refused
+support/probes.lsrk	74	or	and	refused
+support/probes.lsrk	74	==	!=	refused
+support/probes.lsrk	74	==	!=	refused
+support/probes.lsrk	81	child[0]!=LA_DISPLAY_NONE and child[1]!=LA_POSITION_ABSOLUTE	false	refused
+support/probes.lsrk	81	child[0]!=LA_DISPLAY_NONE and child[1]!=LA_POSITION_ABSOLUTE	true	refused
+support/probes.lsrk	82	and	or	refused
+support/probes.lsrk	93	==	!=	refused
+support/probes.lsrk	102	>=	>	refused
+support/probes.lsrk	103	==	!=	refused
+support/probes.lsrk	103	==	!=	refused
+support/probes.lsrk	103	d[0]==0 or d[1]==LA_DISPLAY_NONE	true	refused
+support/probes.lsrk	104	d[2]!=0	true	refused
+support/probes.lsrk	105	==	!=	refused
+support/probes.lsrk	106	<	<=	refused
+support/probes.lsrk	106	==	!=	refused
+support/probes.lsrk	108	==	!=	refused
+support/probes.lsrk	108	box and d[3]==LA_WRITING_MODE_HORIZONTAL_TB and d[4]==0 and px and bounded and d[9]==0	true	refused
+support/probes.lsrk	108	and	or	refused
+support/probes.lsrk	109	d[10]==0	false	refused
+support/absolute.lsrk	21	<	<=	refused
+support/absolute.lsrk	22	true	false	refused
+support/absolute.lsrk	26	(m[6]&10)==0 or (m[6]&5)==0	false	refused
+support/absolute.lsrk	51	false	true	refused
+support/absolute.lsrk	53	min.value.present	false	refused
+support/absolute.lsrk	55	not max.ok	false	refused
+support/absolute.lsrk	55	not	(removed)	refused
+support/absolute.lsrk	59	not size.ok	true	refused
+support/absolute.lsrk	59	not size.ok	false	refused
+support/absolute.lsrk	83	result==0	true	refused
+support/absolute.lsrk	86	w!=FX_OPT_NONE	true	refused
+support/absolute.lsrk	99	m[18]!=FX_OPT_NONE	true	refused
+support/absolute.lsrk	99	!=	==	refused
+support/absolute.lsrk	109	!=	==	refused
+support/absolute.lsrk	109	w!=v[13]	true	refused
+support/absolute.lsrk	112	h==FX_OPT_NONE	false	refused
+support/absolute.lsrk	117	not fx_s_abs_read(v:, i:, w:, h:, edit q:)	true	refused
+support/absolute.lsrk	135	fx_has(mask: m[6], axis: lo)	true	refused
+support/absolute.lsrk	157	==	!=	refused
+support/absolute.lsrk	160	la_box_style_is_scroll_container(style)	false	refused
+support/absolute.lsrk	174	==	!=	refused
+support/absolute.lsrk	175	==	!=	refused
+support/absolute.lsrk	180	v[1]==0	false	refused
+support/absolute.lsrk	184	not	(removed)	refused
+support/absolute.lsrk	185	v[2]==0	false	refused
+support/absolute.lsrk	185	==	!=	refused
+support/absolute.lsrk	188	v[2]!=1	false	refused
+support/absolute.lsrk	189	==	!=	refused
+support/absolute.lsrk	195	!=	==	refused
+support/absolute.lsrk	204	>=	>	refused
+support/absolute.lsrk	204	and	or	refused
+support/absolute.lsrk	204	>=	>	refused
+support/absolute.lsrk	204	>=	>	refused
+support/absolute.lsrk	210	not fx_s_abs_start(d:, edit m: m.as_mut_slice(), edit q:)	false	refused
+support/absolute.lsrk	214	==	!=	refused
+support/absolute.lsrk	216	q[0]!=7	true	refused
+support/absolute.lsrk	216	!=	==	refused
+support/absolute.lsrk	222	==	!=	refused
+support/absolute.lsrk	224	==	!=	refused
+support/absolute.lsrk	225	d[125]!=0	true	refused
+support/root.lsrk	4	+	-	refused
+support/root.lsrk	5	+	-	refused
+support/root.lsrk	6	+	-	refused
+support/root.lsrk	11	and	or	refused
+support/root.lsrk	11	>=	>	refused
+support/root.lsrk	11	>=	>	refused
+support/root.lsrk	12	<	<=	refused
+support/root.lsrk	14	fx_container_new(d:, calc: d.tail(112), edit dst: c.as_mut_slice())!=0	false	refused
+support/root.lsrk	14	!=	==	refused
+support/root.lsrk	14	fx_container_new(d:, calc: d.tail(112), edit dst: c.as_mut_slice())!=0	true	refused
+support/root.lsrk	21	<	<=	refused
+support/root.lsrk	22	+	-	refused
+support/root.lsrk	22	+	-	refused
+support/root.lsrk	23	+	-	refused
+support/root.lsrk	23	7	8	refused
+support/root.lsrk	24	+	-	refused
+support/root.lsrk	24	+	-	refused
+support/root.lsrk	27	==	!=	refused
+support/root.lsrk	27	d[102]==0	false	refused
+support/root.lsrk	27	d[102]==0	true	refused
+support/root.lsrk	29	+	-	refused
+support/root.lsrk	32	(c[24]&2)!=0 and (c[25]!=2 or (c[24]&1)!=0) and (c[23]&2)!=0 and c[22]==as_u32(h)	false	refused
+support/root.lsrk	32	(c[24]&2)!=0 and (c[25]!=2 or (c[24]&1)!=0) and (c[23]&2)!=0 and c[22]==as_u32(h)	true	refused
+support/root.lsrk	32	==	!=	refused
+support/root.lsrk	32	!=	==	refused
+support/root.lsrk	32	and	or	refused
+support/root.lsrk	32	!=	==	refused
+support/root.lsrk	32	and	or	refused
+support/root.lsrk	32	and	or	refused
+support/root.lsrk	32	or	and	refused
+support/root.lsrk	32	!=	==	refused
+support/root.lsrk	32	!=	==	refused
+support/root.lsrk	32	&	|	refused
+support/root.lsrk	32	&	|	SURVIVED
+support/root.lsrk	32	&	|	SURVIVED
+support/root.lsrk	32	22	23	refused
+support/root.lsrk	35	false	true	refused
+support/root.lsrk	35	false	true	refused
+support/root.lsrk	37	scroll.present	true	refused
+support/root.lsrk	37	scroll.present	false	refused
+support/slots.lsrk	8	>=	>	refused
+support/slots.lsrk	8	60	61	refused
+support/slots.lsrk	9	<	<=	refused
+support/slots.lsrk	9	60	61	refused
+support/slots.lsrk	9	0	1	refused
+support/slots.lsrk	9	60	59	refused
+support/slots.lsrk	10	<	<=	refused
+support/slots.lsrk	10	22	23	SURVIVED
+support/slots.lsrk	10	22	21	refused
+support/slots.lsrk	11	22	23	refused
+support/slots.lsrk	11	22	21	refused
+support/slots.lsrk	12	23	24	refused
+support/slots.lsrk	12	23	22	refused
+support/slots.lsrk	13	24	25	refused
+support/slots.lsrk	14	0x3f800000	0x3f7fffff	refused
+support/slots.lsrk	14	0x3f800000	0x3f800001	refused
+support/slots.lsrk	14	33	32	refused
+support/slots.lsrk	15	40	41	refused
+support/slots.lsrk	15	40	39	refused
+support/slots.lsrk	16	55	54	refused
+support/slots.lsrk	16	55	56	refused
+support/slots.lsrk	21	>=	>	refused
+support/slots.lsrk	21	19	20	refused
+support/slots.lsrk	21	19	18	refused
+support/slots.lsrk	22	<	<=	refused
+support/slots.lsrk	22	19	20	refused
+support/slots.lsrk	22	0	1	refused
+support/slots.lsrk	22	19	18	refused
+support/slots.lsrk	24	1	2	refused
+support/slots.lsrk	29	!=	==	refused
+support/slots.lsrk	29	0	1	refused
+support/slots.lsrk	30	-	+	refused
+support/slots.lsrk	30	1	2	refused
+support/slots.lsrk	35	or	and	refused
+support/slots.lsrk	35	!=	==	refused
+support/slots.lsrk	35	not	(removed)	refused
+support/slots.lsrk	42	>	>=	refused
+support/slots.lsrk	42	display>LA_DISPLAY_INLINE_GRID_LANES	false	refused
+support/slots.lsrk	42	display>LA_DISPLAY_INLINE_GRID_LANES	true	refused
+support/slots.lsrk	42	0	1	refused

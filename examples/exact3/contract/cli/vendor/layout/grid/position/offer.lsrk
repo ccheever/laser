@@ -1,0 +1,45 @@
+// Child inline precedes block. A forwarded static offer belongs to the
+// containing block. Other rooms subtract each edge in logical order.
+// Requests are 1 static offer, 2 stretch, 3 preferred ratio, 4 done,
+// 5 transfer the block maximum through the preferred ratio.
+@export_abi
+fn gd_position_offer(axis: u32,a: Slice[i64],edit s: Slice[i64]) -> u32:
+	facets fuel
+	if axis>1 or s.len!=48 or a.len!=10: return 0
+	let grid=as_u32(s[34+axis])
+	if grid>1: return 0
+	let p=10+10*grid
+	var room=gd_pos_floor(gd_position_room(a: s,p:))
+	if s[40]!=0 and s[p+2]==GD_POS_AUTO and s[p+3]==GD_POS_AUTO:
+		if a[6]==0: return 1
+		let left=lu_sub(a: as_i32(a[7]),b: gd_pos_value(s[p+4]))
+		room=gd_pos_floor(lu_sub(a: left,b: gd_pos_value(s[p+5])))
+	s[36+axis]=as_i64(room)
+	if a[0]==0 or s[p+2]==GD_POS_AUTO or s[p+3]==GD_POS_AUTO: return 4
+	if a[1]!=0: return 2
+	let align=as_u32(s[p+8])
+	if a[2]!=0 or (align!=LA_ALIGN_SELF_NORMAL and align!=LA_ALIGN_SELF_STRETCH): return 4
+	if a[3]!=0 and a[4]!=0: return 4
+	if axis!=0: return 2
+	if a[8]==0: return 3
+	let q=30-p
+	if a[8]==2 and a[5]!=0 and (s[q+2]==GD_POS_AUTO or s[q+3]==GD_POS_AUTO):
+		if a[9]==GD_POS_AUTO: return 5
+		if a[9]<as_i64(room): s[36]=a[9]
+	return 4
+
+@export_abi
+fn gd_position_intrinsic(s: Slice[i64],auto_size,replaced: u32) -> u32:
+	if s.len<35 or auto_size==0 or replaced!=0 or s[34]<0 or s[34]>1: return 0
+	let p=10+10*as_u32(s[34])
+	if s[p+2]==GD_POS_AUTO or s[p+3]==GD_POS_AUTO: return 1
+	let align=as_u32(s[p+8])
+	if align==LA_ALIGN_SELF_NORMAL or align==LA_ALIGN_SELF_STRETCH: return 0
+	return 1
+
+@export_abi
+fn gd_position_shrink(offer,min,max: i32) -> i32:
+	var size=offer
+	if size>max: size=max
+	if size<min: size=min
+	return size

@@ -23,3 +23,38 @@ pub fn capture(){
     }
     fs::remove_dir_all(&root).unwrap();
 }
+
+pub fn capture_plan(){
+    let root=std::env::temp_dir().join(format!("ios-encode-{}",std::process::id()));
+    fs::create_dir_all(&root).unwrap();
+    let source=root.join("app.contract");
+    fs::write(&source,"component App\n  view\n    text \"a\" color=\"ink\"\n").unwrap();
+    for (i,(from,to)) in [("#1d4ed8","#b91c1c"),("#b91c1c","#1d4ed8")].into_iter().enumerate(){
+        let current=format!("forma t\n\ntheme\n  ink = {from}  scheme=fixed\n");
+        fs::write(source.with_extension("forma"),&current).unwrap();
+        let plan=contract::compile_path(&source).unwrap();
+        assert_eq!(plan.theme.len(),1);
+        let mut input=plan.encode();
+        let n=input.len();
+        fs::write(root.join("hello.plan"),&input).unwrap();
+        let (_,bytes,_)=prepare(&root,&source,None,"ink",to).unwrap();
+        let expected=bytes.unwrap();
+        let other=Plan::decode(&expected).unwrap();
+        let css=other.str(other.theme[0].value);
+        input.extend_from_slice(css.as_bytes());
+        println!("pub fn test_ios_plan_{i}() -> bool:\n\tfacets fuel");
+        println!("\tlet store=b\"{}\"",crate::literal(&input));
+        println!("\tvar dst: FixedArray[u8,{}]=fixed_new()\n\tvar scratch: FixedArray[u8,{n}]=fixed_new()",expected.len());
+        println!("\tvar rows: FixedArray[u32,5]=fixed_new()\n\tvar entries: FixedArray[u32,4]=fixed_new()\n\tvar order: FixedArray[u32,1]=fixed_new()");
+        for publish in [false,true] {
+            let count=if publish{expected.len()}else{1};
+            println!("\tif ios_plan(store:, original: {n}, publish: {publish}, edit rows: rows.as_mut_slice(), entries: entries.as_slice(), order: order.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!={count}: return false");
+            if !publish {
+                println!("\tif rows[1]!=3 or not store.eq_at(rows[0],b\"ink\") or rows[2]!=0 or rows[3]!=0 or rows[4]!={}: return false",plan.theme[0].value.0);
+                println!("\tentries[0]=rows[4]\n\tentries[2]={}",css.len());
+            }
+        }
+        println!("\treturn dst.as_slice().eq_at(0,b\"{}\")",crate::literal(&expected));
+    }
+    fs::remove_dir_all(root).unwrap();
+}

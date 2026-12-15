@@ -196,6 +196,13 @@ def install(root):
             f"            {handle}.set_change(key);")
     install_timers(directory / "timers.rs", handle)
     install_sites(state, hooks)
+    install_payload(state)
+    install_canonical(hooks)
+    install_observer(hooks)
+    replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
+            "    pub fn component_use_chain(&self, ")
+    replace(hooks, "        let digits = |text: &str|", "\n    }",
+            "        self.port.component_chain(&self.plan, address)")
     data = directory / "data.rs"
     replace(data, "                    let old_key = state.change_key;", "\n",
             f"                    let old_key = {handle}.change();")
@@ -342,3 +349,70 @@ def install_sites(state, hooks):
             self.core.repeated_row(id).and_then(|r| r.text_role()),
             self.state.as_ref().and_then(|s| s.live_times.as_deref()).is_some_and(|lt| lt.has_text(id)),
         )""")
+
+
+def install_payload(state):
+    end = "            s.invoke(action, &args, context, |_, _| Ok(()))"
+    replace(state, "            let pointer = matches!(", end, """            let take = s.port.payload(0, kind, args.len(), s.plan.action(action).params.len, extra_args.len());
+            args.extend_from_slice(&extra_args[..take]);
+""")
+    replace(state, "            args.push(item);\n            args.push(before);", end, """            let take = s.port.payload(2, EventKind::Reorderdrop, args.len(), s.plan.action(action).params.len, 3);
+            args.extend([item, before, record].into_iter().take(take));
+""")
+    replace(state, "            let declared = s.plan.action(action).params.len as usize;", end, """            let take = s.port.payload(1, kind, args.len(), s.plan.action(action).params.len, 2);
+            args.extend([payload, input_record].into_iter().take(take));
+""")
+
+
+def install_canonical(hooks):
+    replace(hooks, "        if options.force_opaque_seed {", "                if DATA {", """        self.port.canonical(&self.plan, self.state.as_ref(), options, out, opaque, work_items);
+        let mut visit_map = BTreeMap::new();
+        let mut ticket_map = BTreeMap::new();
+        match self.state.as_ref() {
+            None => (),
+            Some(state) => {
+                let p = &*self.plan;
+                let router = self.route().and_then(|(routes, value)| routes.router(value));
+                visit_map = self.port.canonical_routes(router, options.include_raw_epoch_seed, out);
+""")
+    replace(hooks, "                out.extend_from_slice(&(state.open_modals.len()", "\n            }\n        }\n        let reader = self.core.reader();",
+            "                self.port.canonical_tail(&state.timers, out);")
+    replace(hooks, "        let reader = self.core.reader();\n        let mut stack: Vec<(usize, SlotId)>", "        (visit_map, ticket_map)",
+            "        self.port.canonical_scene(roots, &self.core.reader(), |id| self.node_site(id), out, work_items);\n")
+    replace(hooks, "                if DATA {\n                    if let Some(data) = &state.data {\n                        out.push(1);",
+            "                self.port.canonical_tail", """                self.port.canonical_cells(p, state, DATA, options.omit_cached_resources_seed, out, work_items);
+                if let Some(data) = state.data.as_ref().filter(|_| DATA) {
+                    ticket_map = data.canonical_encode(options.omit_cached_resources_seed, out);
+                }
+""")
+
+
+def install_observer(hooks):
+    replace(hooks, "impl<S: Scope> Scope for FailureObserver", "    fn component_prop(",
+            """impl<S: Scope> FailureObserver<'_, S> {
+    fn observe(&mut self, event: u64, index: usize) {
+        let (target, wanted) = match self.target {
+            FailureTarget::Head(i) => (1, i),
+            FailureTarget::Tail(i) => (2, i),
+            FailureTarget::Mutation(i) => (3, i),
+        };
+        let before = self.hit;
+        self.hit = port::native::ffi::cp_session_observe(
+            target, wanted as u64, event, index as u64, before,
+        ).unwrap();
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K observe {target},{wanted},{event},{index},{} {}", before as u8, self.hit as u8);
+        }
+    }
+}
+
+impl<S: Scope> Scope for FailureObserver<'_, S> {
+""")
+    replace(hooks, "        use exact_core_eval::ResourcePart::{Failed, FailedMore, FailureMore};\n        self.hit",
+            "        self.inner.resource(", "        self.observe(part as u64, index as usize);\n")
+    for start, event in [
+        ("self.target == FailureTarget::Head(index)", "9"),
+        ("failed && self.target == FailureTarget::Mutation(index)", "10 + failed as u64"),
+        ("self.target == FailureTarget::Mutation(index)", "12"),
+    ]:
+        replace(hooks, "        self.hit |= " + start, "\n", f"        self.observe({event}, index);")

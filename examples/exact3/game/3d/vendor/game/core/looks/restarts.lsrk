@@ -24,7 +24,10 @@ fn gc_looks_restart_clear(edit s: Slice[u64], serial: u64, separate: bool) -> u3
 			if not separate and s[at]>s[2]:
 				slot=at
 				break
-	if slot==15: return 3
+	if slot==15:
+		s[4]=0
+		s[5]=0
+		return 3
 	s[4]=s[slot+1]
 	s[5]=s[slot+2]
 	s[slot]=serial
@@ -39,7 +42,12 @@ fn gc_looks_restored(edit s: Slice[u64], tick: u64) -> u32:
 		if s[at+1]!=0:
 			if last==15 or s[at]>=s[last]: last=at
 	if last==15: return 3
-	if s[4]==2: return 0
+	// A descending clear may coalesce into a different slot from
+	// the maximum serial. Always write the selected event.
+	if s[4]==2:
+		s[last+1]=2
+		s[last+2]=0
+		return 0
 	s[last+1]=1
 	s[last+2]=tick
 	if s[4]==1 and s[5]<tick: s[last+2]=s[5]

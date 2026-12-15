@@ -1,0 +1,37 @@
+from "uses.lsrk" import cli_grant_uses, cli_source_use
+
+fn cli_use_case(data, rs, ss, name: Slice[u8], commands: bool, want: u32) -> bool:
+	facets no_gc, fuel
+	var resources: FixedArray[u32, 32]=fixed_new()
+	var stmts: FixedArray[u32, 128]=fixed_new()
+	let nr=cli_unpack(data: rs, edit rows: resources.as_mut_slice())
+	let ns=cli_unpack(data: ss, edit rows: stmts.as_mut_slice())
+	return cli_source_use(data:, resources: resources.as_slice().take(nr), stmts: stmts.as_slice().take(ns), name:, commands:)==want
+
+fn cli_uses_case(data, rs, ss, types, fs, ms, ls, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var resources: FixedArray[u32, 32]=fixed_new()
+	var stmts: FixedArray[u32, 128]=fixed_new()
+	var shapes: FixedArray[u32, 32]=fixed_new()
+	var fields: FixedArray[u32, 32]=fixed_new()
+	var modules: FixedArray[u32, 64]=fixed_new()
+	var lines: FixedArray[u32, 32]=fixed_new()
+	var output: FixedArray[u32, 64]=fixed_new()
+	var expected: FixedArray[u32, 64]=fixed_new()
+	let nr=cli_unpack(data: rs, edit rows: resources.as_mut_slice())
+	let ns=cli_unpack(data: ss, edit rows: stmts.as_mut_slice())
+	let nh=cli_unpack(data: types, edit rows: shapes.as_mut_slice())
+	let nf=cli_unpack(data: fs, edit rows: fields.as_mut_slice())
+	let nm=cli_unpack(data: ms, edit rows: modules.as_mut_slice())
+	let nl=cli_unpack(data: ls, edit rows: lines.as_mut_slice())
+	let n=cli_unpack(data: want, edit rows: expected.as_mut_slice())
+	for less in 0..<2:
+		if less>n: break
+		let size=cli_grant_uses(data:, resources: resources.as_slice().take(nr), stmts: stmts.as_slice().take(ns), shapes: shapes.as_slice().take(nh), fields: fields.as_slice().take(nf), modules: modules.as_slice().take(nm), lines: lines.as_slice().take(nl), edit output: output.as_mut_slice().take_mut(n-less))
+		if less>0:
+			if size!=-1: return false
+		else:
+			if size!=as_i64(n): return false
+			for i in 0..<n:
+				if output[i]!=expected[i]: return false
+	return true

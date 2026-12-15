@@ -1,0 +1,95 @@
+const SW_HEX: Slice[u8]=b"0123456789abcdef"
+const SW_EVENT_MAX: u32=4096
+
+fn sw_escape(edit b: Slice[u8], edit c: SwIO, src: Slice[u8], s: u64) -> u32:
+	if not sw_utf8(b: src, s:): return sw_error(edit c:, code: 13)
+	let _=sw_byte(edit b:, edit c:, v: 34)
+	let n=sw_len(s)
+	for i in 0..<n:
+		if c.err!=0 or c.p>SW_EVENT_MAX: return sw_error(edit c:, code: 5)
+		var x=as_u32(src[as_u32(s)+i])
+		if x==34 or x==92 or x<32:
+			let _=sw_byte(edit b:, edit c:, v: 92)
+			if x==8: x=98
+			if x==9: x=116
+			if x==10: x=110
+			if x==12: x=102
+			if x==13: x=114
+			if x<32:
+				let _=sw_text(edit b:, edit c:, t: b"u00")
+				let _=sw_byte(edit b:, edit c:, v: as_u32(SW_HEX[x>>4]))
+				x=as_u32(SW_HEX[x&15])
+		let _=sw_byte(edit b:, edit c:, v: x)
+	return sw_byte(edit b:, edit c:, v: 34)
+
+fn sw_bool(edit b: Slice[u8], edit c: SwIO, flag: bool) -> u32:
+	if flag: return sw_text(edit b:, edit c:, t: b"true")
+	return sw_text(edit b:, edit c:, t: b"false")
+
+// Each field is [key span, scalar tag, scalar payload].
+@export_abi
+pub fn sw_event_json(src: Slice[u8], fields: Slice[u64], edit b: Slice[u8]) -> SwIO:
+	var c=sw_io()
+	let _=sw_byte(edit b:, edit c:, v: 123)
+	if fields.len%3!=0: c.err=4
+	let count=fields.len/3
+	for i in 0..<count:
+		let key=fields[i*3]
+		if not sw_fits(b: src, s: key): c.err=13
+		if c.err!=0: return c
+		for j in 0..<i:
+			if sw_same(b: src, a: fields[j*3], d: key):
+				c.err=4
+				return c
+		if i!=0:
+			let _=sw_byte(edit b:, edit c:, v: 44)
+		let _=sw_escape(edit b:, edit c:, src:, s: key)
+		let _=sw_byte(edit b:, edit c:, v: 58)
+		let tag=fields[i*3+1]
+		let v=fields[i*3+2]
+		if tag==0:
+			let _=sw_json_number(edit b:, edit c:, bits: v)
+		if tag==1:
+			let _=sw_bool(edit b:, edit c:, flag: v!=0)
+		if tag==2:
+			if sw_len(v)>1024:
+				let _=sw_error(edit c:, code: 5)
+			let _=sw_escape(edit b:, edit c:, src:, s: v)
+		if tag>2: c.err=4
+		if c.p>SW_EVENT_MAX: c.err=5
+		if c.err!=0: return c
+	let _=sw_byte(edit b:, edit c:, v: 125)
+	if c.p>SW_EVENT_MAX: c.err=5
+	return c
+
+@export_abi
+pub fn sw_event_encode(action, payload: Slice[u8], edit b: Slice[u8]) -> SwIO:
+	var c=sw_io()
+	if action.len>65535 or payload.len>SW_EVENT_MAX: return SwIO(p: 0, err: 5)
+	if not sw_utf8(b: action, s: sw_span(p: 0, n: action.len)): return SwIO(p: 0, err: 13)
+	if not sw_utf8(b: payload, s: sw_span(p: 0, n: payload.len)): return SwIO(p: 0, err: 13)
+	let _=sw_put(edit b:, edit c:, x: as_u64(action.len), n: 2)
+	let _=sw_text(edit b:, edit c:, t: action)
+	let _=sw_put(edit b:, edit c:, x: as_u64(payload.len), n: 4)
+	let _=sw_text(edit b:, edit c:, t: payload)
+	return c
+
+@export_abi
+pub fn sw_event_decode(b: Slice[u8], edit pair: Slice[u64]) -> u32:
+	if b.len<6: return 3
+	var c=sw_io()
+	let n=sw_get(b:, edit c:, n: 2)
+	if b.len<n+6: return 3
+	let action=sw_span(p: 2, n:)
+	if not sw_utf8(b:, s: action): return 13
+	c.p=n+2
+	let m=sw_get(b:, edit c:, n: 4)
+	if m>SW_EVENT_MAX: return 5
+	if b.len<n+6+m: return 3
+	if b.len!=n+6+m: return 14
+	let payload=sw_span(p: n+6, n: m)
+	if not sw_utf8(b:, s: payload): return 13
+	if pair.len<2: return 5
+	pair[0]=action
+	pair[1]=payload
+	return 0

@@ -19,22 +19,24 @@ An empty slice selects wire defaults. The schema loan uses eight u64
 words per node. Its parent links now support deep typed values. Use
 gc_delivery_row only with admitted records and offsets.
 
-## Audit handoff at aa1a78cb3
+## Second audit handoff
 
-R6 requires a single CSV row per Rust file. Keep the six authoritative
-rows under delivery, as oracle/ledger.py requires. The aggregate reads
-PLAN.md independently. Please rename the checked-in root aggregate
-to aggregate.csv or publish it only under the build directory. Leave
-only the lead's own rows in the root coverage.csv. The generated
-inventory must reflect the partial rung 2 outbox and include
-delivery/loan.lsrk in the LZ row. Only the lead may change that file.
+The aggregate ledger now leaves the six rows to Delivery. R6 is
+resolved. The combined join must include cursor.lsrk after the shared
+codec. Calling oracle/adapter/overlay.py also installs the opt-in
+Reader transport in the scratch data crate. The merged lead script
+oracle/adapter/delivery.sh invokes probe.py after its suites and
+counts the same per-case lines. Private operations are exposed only
+in that temporary example build.
 
-Delivery replaces the shared oracle/adapter/lz.rs in the disposable
-Rust tree with [this adapter](oracle/adapter/lz.rs). Please apply the
-same change in the lead's joined build. For a base-only build, move
-the [loan function](loan.lsrk) into base and remove the Delivery
-entry in coordination with this group. On a decode loan under 1 MiB
-or exactly 1 MiB, gc_section_append still checks the complete input.
-Only GC_BLOCK_FULL calls for another allocation. MIN_BYTES is 512.
+The lead and Delivery LZ adapters now match byte for byte. Keep
+loan.lsrk in Delivery as requested in the f871cbfb9 lead note.
+## Aggregate during Update 4
 
-The prior Tree and Pose mismatch was fixed upstream.
+At 3b5476346 the lead's oracle/ledger.py --groups --newlines
+accepts Delivery's 9d7587d8 receipt and stops at Schema's 2f0700f0
+receipt. During the transition please include 2f0700f0 among the
+previous compiler pins allowed in --groups, or rerun once the
+other receipts have advanced. Keep strict combined mode unchanged.
+The raw ledgers contain 166 distinct paths, including the six
+Delivery rows exactly once.

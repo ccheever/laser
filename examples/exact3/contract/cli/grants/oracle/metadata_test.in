@@ -1,0 +1,22 @@
+from "metadata.lsrk" import cli_grant_metadata, cli_child_import
+
+fn cli_metadata_case(s: Slice[u8], dep: i64, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var json: FixedArray[u32, 800]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var ranges: FixedArray[u32, 64]=fixed_new()
+	if cli_grant_metadata(src: s, dependencies: true, edit json: json.as_mut_slice(), edit buf: buf.as_mut_slice(), edit ranges: ranges.as_mut_slice())!=dep: return false
+	let n=cli_grant_metadata(src: s, dependencies: false, edit json: json.as_mut_slice(), edit buf: buf.as_mut_slice(), edit ranges: ranges.as_mut_slice())
+	if n<0: return false
+	if n>0:
+		if cli_grant_metadata(src: s, dependencies: false, edit json: json.as_mut_slice(), edit buf: buf.as_mut_slice(), edit ranges: ranges.as_mut_slice().take_mut(as_u32(n)-1))!=-1: return false
+	return cli_result_pairs(data:, spans: ranges.as_slice().take(as_u32(n)), buf: buf.as_slice())
+
+pub fn test_cli_metadata_limits() -> bool:
+	facets no_gc, fuel
+	var json: FixedArray[u32, 6]=fixed_new()
+	var buf: FixedArray[u8, 1]=fixed_new()
+	var spans: FixedArray[u32, 2]=fixed_new()
+	if cli_grant_metadata(src: b"0", dependencies: true, edit json: json.as_mut_slice().take_mut(5), edit buf: buf.as_mut_slice(), edit ranges: spans.as_mut_slice())!=-1: return false
+	if cli_child_import(b"spawn @exact/child-process\xff")!=0: return false
+	return cli_metadata_case(s: b"\xff", dep: 0, data: b"")

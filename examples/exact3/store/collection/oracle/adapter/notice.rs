@@ -14,6 +14,13 @@ fn starts(order: &[Value], prefix: &[Value]) -> bool {
     let mut h = vec![0; 64 + input.meta.len() * 4 + input.bytes.len() / 8];
     k::col_notice_position(&input.meta, &input.bytes, &mut h).unwrap()
 }
+pub(super) fn equal(order: &[Value], prefix: &[Value]) -> bool {
+    let mut input = RecordLoan::default();
+    input.values(order);
+    input.values(prefix);
+    let mut h = vec![0; 64 + input.meta.len() * 4 + input.bytes.len() / 8];
+    k::col_values_equal(&input.meta, &input.bytes, &mut h).unwrap()
+}
 impl ViewObserver for Lease {
     fn notice(&mut self, schema: &Descriptor<'_>, tickets: &Tickets, input: ViewNotice<'_>) {
         let id = self.selection.0;
@@ -52,31 +59,62 @@ impl ViewObserver for Lease {
             }
             _ => unreachable!(),
         };
-        if !spans.is_empty() {
-            self.edges(c, tickets)
+        let mut cur = [0; 2];
+        let mut overlap;
+        let mut action = k::col_notice_walk(
+            &mut cur,
+            spans.len() as u64,
+            false,
+            self.h[10] != 0,
+            batch.is_some(),
+        )
+        .unwrap();
+        if action == 1 {
+            self.edges(c, tickets);
+            action = k::col_notice_walk(
+                &mut cur,
+                spans.len() as u64,
+                false,
+                self.h[10] != 0,
+                batch.is_some(),
+            )
+            .unwrap();
         }
-        let cut = |v| projected(c, &self.selection_prefix, v);
-        let (Some(low), Some(high)) = (cut(&self.view.low.cut), cut(&self.view.high.cut)) else {
+        let (Some(low), Some(high)) = (
+            projected(c, &self.selection_prefix, &self.view.low.cut),
+            projected(c, &self.selection_prefix, &self.view.high.cut),
+        ) else {
             return;
         };
-        let affected = spans.iter().any(|s| {
-            let Ok(keys) = crate::coverage::SpanKeys::new(c, s) else {
-                return false;
-            };
-            k::col_notice_overlap(
-                &keys.prefix,
-                &self.selection.1,
-                &keys.lo,
-                &keys.hi,
-                &low,
-                &high,
+        loop {
+            match action {
+                0 => return,
+                2 => {
+                    let span = spans[cur[1] as usize];
+                    overlap = crate::coverage::SpanKeys::new(c, span).is_ok_and(|keys| {
+                        k::col_notice_overlap(
+                            &keys.prefix,
+                            &self.selection.1,
+                            &keys.lo,
+                            &keys.hi,
+                            &low,
+                            &high,
+                        )
+                        .unwrap()
+                    });
+                }
+                3 => return self.invalidate(),
+                4 => break,
+                _ => unreachable!(),
+            }
+            action = k::col_notice_walk(
+                &mut cur,
+                spans.len() as u64,
+                overlap,
+                self.h[10] != 0,
+                batch.is_some(),
             )
-            .unwrap()
-        });
-        match k::col_notice_actions(self.coverage, affected, batch.is_some()).unwrap() {
-            0 => return,
-            1 => return self.invalidate(),
-            _ => (),
+            .unwrap();
         }
         let batch = batch.unwrap();
         let tracked = match &self.demand.anchor {
@@ -84,7 +122,7 @@ impl ViewObserver for Lease {
                 if k::col_notice_track(
                     id,
                     self.demand.collection,
-                    self.demand.prefix == self.selection_prefix,
+                    equal(&self.demand.prefix, &self.selection_prefix),
                     true,
                 )
                 .unwrap() =>
@@ -95,24 +133,36 @@ impl ViewObserver for Lease {
         };
         let mut entering = Index::new();
         let mut fields = Index::new();
-        for (key, value) in batch.entries() {
-            let offset =
-                k::col_notice_enter(id, &self.selection.1, key, &low, &high, value.is_some())
-                    .unwrap();
-            if offset != 0 {
-                entering.insert(
-                    primary_from_position(c, &key[offset as usize..]).expect("staged position"),
-                    (),
-                )
-            }
-            if k::col_notice_field_put(id, key, value.is_some()).unwrap() {
-                fields.insert(key.to_vec(), value.unwrap());
-            }
-        }
         let spec = spec(c);
         h.resize(1024 + 4 * spec.len(), 0);
         let mut dst = [0; 1032];
-        for (key, value) in batch.entries() {
+        let mut index = batch.entries();
+        let mut points = batch.entries();
+        let mut pass = k::col_notice_visit(0, false).unwrap();
+        while pass != 0 {
+            let pair = match pass {
+                1 => index.next(),
+                2 => points.next(),
+                _ => unreachable!(),
+            };
+            let action = pass;
+            pass = k::col_notice_visit(pass, pair.is_some()).unwrap();
+            let Some((key, value)) = pair else { continue };
+            if action == 1 {
+                let offset =
+                    k::col_notice_enter(id, &self.selection.1, key, &low, &high, value.is_some())
+                        .unwrap();
+                if offset != 0 {
+                    entering.insert(
+                        primary_from_position(c, &key[offset as usize..]).expect("staged position"),
+                        (),
+                    )
+                }
+                if k::col_notice_field_put(id, key, value.is_some()).unwrap() {
+                    fields.insert(key.to_vec(), value.unwrap());
+                }
+                continue;
+            }
             let code = k::col_notice_key(
                 key,
                 tracked.as_deref().unwrap_or_default(),
@@ -185,13 +235,21 @@ impl Lease {
                 older = Some(f);
             }
         }
-        if let Some(bytes) = value {
-            let record = PrimaryRecord::decode(bytes, apart).expect("staged primary");
-            if starts(&record.position.order, &self.selection_prefix) {
-                position = Some(record.position)
-            }
+        let record =
+            value.map(|bytes| PrimaryRecord::decode(bytes, apart).expect("staged primary"));
+        let update = k::col_notice_update(
+            tracked,
+            matches!(self.demand.anchor, Anchor::At(_)),
+            position.is_some(),
+            record
+                .as_ref()
+                .is_some_and(|r| starts(&r.position.order, &self.selection_prefix)),
+        )
+        .unwrap();
+        if update & 1 != 0 {
+            position = Some(record.unwrap().position)
         }
-        if tracked {
+        if update & 2 != 0 {
             if let (Anchor::At(anchor), Some(p)) = (&mut self.demand.anchor, &position) {
                 anchor.position.clone_from(p)
             }

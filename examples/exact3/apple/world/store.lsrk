@@ -84,38 +84,90 @@ pub fn aw_suffix(slot: u32, lock_file, partial: bool, edit dst: Slice[u8]) -> u3
 	if partial: n=aw_put(edit dst:, pos: n, data: b".partial")
 	return n
 
+// Extra host effects. 20 builds the stem after mkdir, 21 reads the
+// latch, 22 sets it, 23 releases the current file on a failed transaction.
 @export_abi
-pub fn aw_failure(code: u32, dir, save, surface, why: Slice[u8], edit dst: Slice[u8]) -> u32:
+pub fn aw_transaction(op: u32) -> AwStore:
+	var s=aw_store_begin(op:, inhibited: false)
+	if op==3: s.request=21
+	return s
+
+@export_abi
+pub fn aw_complete(state: AwStore, code: u32, flag: bool) -> AwStore:
+	var s=state
+	if s.request==21: return aw_store_begin(op: 3, inhibited: flag)
+	if s.request==20:
+		s.request=2
+		return s
+	if s.request==22:
+		s.request=0
+		return s
+	if s.request==23:
+		s.request=0
+		if s.inhibit: s.request=22
+		return s
+	let prior=s.request
+	s=aw_store_step(state:, result_code: code, same: flag)
+	if s.inhibit: s.request=22
+	if s.failure!=0 and (prior==3 or prior==8 or prior==9 or prior==13): s.request=23
+	if prior==1 and code==0: s.request=20
+	return s
+
+// A validated Rust str is loaned as consecutive byte chunks. Percent
+// encoding acts independently on each byte, even inside a UTF-8 scalar.
+@export_abi
+pub fn aw_stem_chunk(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	let size=as_u64(dir.len)*2+as_u64(save.len)+as_u64(surface.len)*2+as_u64(why.len)+256
-	if size>as_u64(dst.len): return 0
-	var p: u32=0
+	return base_percent_custom(s: raw, mask: AW_MASK, edit dst:)
+
+@export_abi
+pub fn aw_chunk(remaining: u64) -> u32:
+	if remaining>65536: return 65536
+	return as_u32(remaining)
+
+// 0 different, 1 equal, 2 compare another pair of windows.
+@export_abi
+pub fn aw_compare(left, right: u64, same: bool) -> u32:
+	if not same or left!=right: return 0
+	if left==0: return 1
+	return 2
+
+// A positive result is a literal length. Negative results request the
+// directory, save path, surface or OS diagnostic from the host. Zero ends.
+@export_abi
+pub fn aw_failure_part(code, part: u32, edit dst: Slice[u8]) -> i32:
+	facets fuel
+	if dst.len<128: return -5
 	if code==15:
-		p=aw_put(edit dst:, pos: p, data: b"refused to replace ")
-		p=aw_put(edit dst:, pos: p, data: save)
-		p=aw_put(edit dst:, pos: p, data: b" because a previous refused save could not be set aside; fix: make ")
-		p=aw_put(edit dst:, pos: p, data: dir)
-		return aw_put(edit dst:, pos: p, data: b" writable and preserve the existing save")
+		if part==0: return as_i32(aw_put(edit dst:, pos: 0, data: b"refused to replace "))
+		if part==1: return -2
+		if part==2: return as_i32(aw_put(edit dst:, pos: 0, data: b" because a previous refused save could not be set aside; fix: make "))
+		if part==3: return -1
+		if part==4: return as_i32(aw_put(edit dst:, pos: 0, data: b" writable and preserve the existing save"))
+		return 0
 	if code==16:
-		p=aw_put(edit dst:, pos: p, data: b"too many set-aside saves in ")
-		p=aw_put(edit dst:, pos: p, data: dir)
-		return aw_put(edit dst:, pos: p, data: b"; fix: clear old set-aside files")
-	p=aw_put(edit dst:, pos: p, data: b"the world's save directory ")
-	p=aw_put(edit dst:, pos: p, data: dir)
+		if part==0: return as_i32(aw_put(edit dst:, pos: 0, data: b"too many set-aside saves in "))
+		if part==1: return -1
+		if part==2: return as_i32(aw_put(edit dst:, pos: 0, data: b"; fix: clear old set-aside files"))
+		return 0
+	if part==0: return as_i32(aw_put(edit dst:, pos: 0, data: b"the world's save directory "))
+	if part==1: return -1
 	if code==14:
-		p=aw_put(edit dst:, pos: p, data: b" is already locked by another session for ")
-		p=aw_put(edit dst:, pos: p, data: surface)
-		p=aw_put(edit dst:, pos: p, data: b"; fix: close the existing session before mounting ")
-		p=aw_put(edit dst:, pos: p, data: surface)
-		return aw_put(edit dst:, pos: p, data: b" again")
-	p=aw_put(edit dst:, pos: p, data: b" could not ")
-	if code==1: p=aw_put(edit dst:, pos: p, data: b"be made")
-	if code==2: p=aw_put(edit dst:, pos: p, data: b"open its lock")
-	if code==3: p=aw_put(edit dst:, pos: p, data: b"take its lock")
-	if code==4: p=aw_put(edit dst:, pos: p, data: b"read its save")
-	if code==5: p=aw_put(edit dst:, pos: p, data: b"look for its set-aside save")
-	if code==6: p=aw_put(edit dst:, pos: p, data: b"read its set-aside save")
-	if code>=7: p=aw_put(edit dst:, pos: p, data: b"write a save whole")
-	p=aw_put(edit dst:, pos: p, data: b" (")
-	p=aw_put(edit dst:, pos: p, data: why)
-	return aw_put(edit dst:, pos: p, data: b"); fix: give the world a writable directory of the app's")
+		if part==2: return as_i32(aw_put(edit dst:, pos: 0, data: b" is already locked by another session for "))
+		if part==3 or part==5: return -3
+		if part==4: return as_i32(aw_put(edit dst:, pos: 0, data: b"; fix: close the existing session before mounting "))
+		if part==6: return as_i32(aw_put(edit dst:, pos: 0, data: b" again"))
+		return 0
+	if part==2: return as_i32(aw_put(edit dst:, pos: 0, data: b" could not "))
+	if part==3:
+		if code==1: return as_i32(aw_put(edit dst:, pos: 0, data: b"be made"))
+		if code==2: return as_i32(aw_put(edit dst:, pos: 0, data: b"open its lock"))
+		if code==3: return as_i32(aw_put(edit dst:, pos: 0, data: b"take its lock"))
+		if code==4: return as_i32(aw_put(edit dst:, pos: 0, data: b"read its save"))
+		if code==5: return as_i32(aw_put(edit dst:, pos: 0, data: b"look for its set-aside save"))
+		if code==6: return as_i32(aw_put(edit dst:, pos: 0, data: b"read its set-aside save"))
+		return as_i32(aw_put(edit dst:, pos: 0, data: b"write a save whole"))
+	if part==4: return as_i32(aw_put(edit dst:, pos: 0, data: b" ("))
+	if part==5: return -4
+	if part==6: return as_i32(aw_put(edit dst:, pos: 0, data: b"); fix: give the world a writable directory of the app's"))
+	return 0
