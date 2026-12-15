@@ -29,3 +29,17 @@ probe('credit_edges',['if not sc_credit_edges(): return false'])
 probe('drive_boundaries',['if not sc_drive_boundaries(): return false'])
 probe('byte_keys',['if not sc_byte_keys(): return false'])
 probe('row_registry',['if not sc_row_registry(): return false'])
+probe('phase_edges', [
+    f'if sc_request(tag: 2, previous: {p}, failed: false, index: 0, length: 0, seed: 0)!={n}: return false'
+    for p,n in [(5,99),(6,7),(7,0),(8,99)]])
+probe('owed_limit', ['var m: FixedArray[u64, 3]=fixed_new()',
+    'if sc_maintenance(edit p: m.as_mut_slice(), op: 1, reclaim: 3, owed: false)!=2: return false']+[
+    f'if sc_maintenance(edit p: m.as_mut_slice(), op: {op}, reclaim: 3, owed: true)!={answer}: return false'
+    for i in range(10) for op,answer in [(2,3),(3,2 if i<9 else 5)]])
+probe('snapshot_shape', [
+    'var short: FixedArray[u8, 2]=fixed_new()',
+    'var exact: FixedArray[u8, 3]=fixed_new()',
+    'var long: FixedArray[u8, 4]=fixed_new()']+[
+    f'if sc_snapshot(after: false, data: b"{data}", edit dst: {dst}.as_mut_slice()): return false'
+    for data,dst in [('abcdef','exact'),('abcdefgh','exact'),('abcdefg','short'),('abcdefg','long')]])
+probe('empty_row',['if not sc_empty_row(): return false'])
