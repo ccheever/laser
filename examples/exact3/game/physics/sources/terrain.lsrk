@@ -173,3 +173,23 @@ pub fn ps_first(ids: Slice[u32], id: u32) -> u32:
 	for i in 0..<ids.len:
 		if ids[i]==id: return i
 	return ids.len
+
+// The first pair of ends is the only published support for a nonempty
+// meeting. Additional pieces remain addressable by subshape.
+@export_abi
+pub fn ps_supports(count: u64, low, high: u32, edit required: Slice[u32]) -> u32:
+	if count==0: return 0
+	required[0]=low
+	required[1]=high
+	return 2
+
+@export_abi
+pub fn ps_polygon(count: u64, low: bool, edit data: Slice[u32]) -> bool:
+	if count>0xffffffff: return false
+	data[0]=as_u32(count)
+	data[1]=0
+	data[2]=1
+	if not low:
+		data[1]=1
+		data[2]=0
+	return true

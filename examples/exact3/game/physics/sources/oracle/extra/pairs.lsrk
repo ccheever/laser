@@ -31,3 +31,11 @@ pub fn test_ps_retry_indices() -> bool:
 	if ps_first(ids: ids.as_slice(), id: 7)!=1 or ps_first(ids: ids.as_slice(), id: 12)!=3: return false
 	if not ps_retry(edit grew: ids.as_mut_slice()) or ids[0]!=0: return false
 	return not ps_retry(edit grew: ids.as_mut_slice())
+
+pub fn test_ps_polygon_limits() -> bool:
+	var dst: FixedArray[u32, 3]=fixed_new()
+	if ps_polygon(count: 4294967296, low: true, edit data: dst.as_mut_slice()): return false
+	if not ps_polygon(count: 4294967295, low: true, edit data: dst.as_mut_slice()) or dst[0]!=0xffffffff or dst[1]!=0 or dst[2]!=1: return false
+	if not ps_polygon(count: 0, low: false, edit data: dst.as_mut_slice()) or dst[1]!=1 or dst[2]!=0: return false
+	if ps_supports(count: 0, low: 3, high: 5, edit required: dst.as_mut_slice())!=0 or dst[0]!=0: return false
+	return ps_supports(count: 1, low: 3, high: 5, edit required: dst.as_mut_slice())==2 and dst[0]==3 and dst[1]==5

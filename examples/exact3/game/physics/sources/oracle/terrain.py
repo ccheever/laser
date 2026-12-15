@@ -138,3 +138,23 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
     replace(f,'let Ok(i) = p.regions.binary_search_by_key(&slot, |r| r.slot) else {','''let ids:Vec<_>=p.regions.iter().map(|r|r.slot).collect();
         let i=ps::ps_first(&ids,slot).unwrap() as usize;
         if i==ids.len(){''')
+    f='prescribed.rs'
+    body(f,'fn pair(&self,','self.0.get(pair_row(&self.0,p,|r|r.pair))')
+    body(f,'pub fn publish(','''order_rows(&mut self.0,|m|pair_keys(m.pair));
+        for m in &self.0{
+            let ids=m.parts[0].ends.each_ref().map(|p|p.body.id.index);
+            let mut row=[0;2];
+            let n=ps::ps_supports(m.parts.len() as u64,ids[0],ids[1],&mut row).unwrap();
+            tested.push(m.pair);
+            required.extend_from_slice(&row[..n as usize]);
+        }''')
+    span(f,'let n =\n            u32::try_from(self.parts.len())','let mut subshapes=', '''let low=a.id==self.pair.low;
+        let mut order=[0;3];
+        if !ps::ps_polygon(self.parts.len() as u64,low,&mut order).unwrap(){
+            return Err(StepError::Overflow("source polygons").into());
+        }
+        let n=order[0];
+        let ends=[a,b];
+        ''')
+    span(f,'ends: if low {','subshapes,','ends:[ends[order[1] as usize].clone(),ends[order[2] as usize].clone()],')
+    replace(f,'if !meeting.parts.is_empty() {','if ps::ps_supports(meeting.parts.len() as u64,0,0,&mut [0;2]).unwrap()!=0 {')

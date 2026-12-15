@@ -4,7 +4,7 @@ game/physics/sources/src/contact_world.rs,410,src,partial,1,terrain.lsrk,K pair 
 game/physics/sources/src/hooks.rs,101,src,complete,2,hooks.lsrk,Ordinary ground empty effects and handle projections with ordered shape requests
 game/physics/sources/src/kind.rs,152,src,complete,2,providers.lsrk interface.lsrk,Specialization and producer requests with prior selection and completion validation
 game/physics/sources/src/lib.rs,71,src,complete,2,types.lsrk interface.lsrk,Tagged inputs and refusals with loan table indices and foreign error payloads
-game/physics/sources/src/prescribed.rs,248,src,partial,1,terrain.lsrk,Rust shape and meeting storage and enumeration
+game/physics/sources/src/prescribed.rs,248,src,partial,1,terrain.lsrk,K orders meetings and publishes support indices. Rust owns geometry loans and enumeration
 game/physics/sources/src/revise.rs,308,src,partial,2,transaction.lsrk,K owns publication and staging. Rust captures provider changes and validation loans
 game/physics/sources/src/saved.rs,236,src,partial,2,transaction.lsrk,K orders field visits and short-circuits validation. Rust owns Data bytes and schema
 game/physics/sources/src/selection.rs,379,src,partial,2,selection.lsrk,scratch and tile topology and selection decisions. Rust callback traversal
