@@ -28,3 +28,4 @@ SurfaceListener	surface_listener	TuiSurfaceListenerRow
 VmRasterKernelOverride	vm_raster_kernel_override	TuiVmRasterKernelOverrideRow
 DevSupervisorOpts	dev_supervisor_opts	TuiDevSupervisorOptsRow
 ExportNames	export_names	TuiExportNamesRow
+WorkerConfig	worker_config	TuiWorkerConfigRow

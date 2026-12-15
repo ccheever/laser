@@ -180,6 +180,7 @@ not free the rest of a source file.
 | TimerHooks | timer_hooks.lsrk | tui_timer_hooks | worker.rs |
 | SurfaceJsContext | surface_js_context.lsrk | tui_surface_js_context | worker.rs |
 | SurfaceListener | surface_listener.lsrk | tui_surface_listener | worker.rs |
+| WorkerConfig | worker_config.lsrk | tui_worker_config | worker.rs |
 
 ### driver
 
@@ -197,3 +198,4 @@ not free the rest of a source file.
 | ControlMsg | control_msg.lsrk | tui_control_msg | dev_driver.rs |
 | GenerationRing | generation_ring.lsrk | tui_generation_ring | dev_driver.rs |
 | VmRasterKernelOverride | vm_raster_kernel_override.lsrk | tui_vm_raster_kernel_override | dev_driver.rs |
+| WorkerConfig | worker_config.lsrk | tui_worker_config | bin/exact_tui_stub.rs |
