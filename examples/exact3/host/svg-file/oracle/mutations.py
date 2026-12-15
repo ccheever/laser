@@ -46,8 +46,27 @@ seeds = [
     ("svg_inherit", "return 400", "return 100", "patch_state"),
     ("svg_relative", "bolder", "bold", "patch_state"),
     ("svg_display", "line ", "Line ", "patch_state"),
+    ("svg_publish", "weights[id]=value", "weights[id]=parent", "patch_state"),
+    ("svg_patch_reply", "state[4]=1", "state[4]=0", "patch_state"),
+    ("svg_start", "\n\treturn 7", "\n\treturn 5", "xml_11"),
+    ("svg_sheet", "s.len>m[6]", "s.len>=m[6]", "sheet_retry"),
+    ("svg_sheet", "count>=m[7]", "count>m[7]", "sheet_retry"),
+    ("svg_sheet", "depth>m[9]", "depth>m[9]+1", "sheet_retry"),
+    ("svg_decls", "n/4>=limit", "n/4>limit", "sheet_retry"),
     ("svg_warn", "count<256", "count<=256", "row_requests"),
 ]
+
+# The Rust error text, often with source spans, distinguishes the
+# numeric XML refusal paths. Cover the remaining malformed inputs.
+for function, status, vector in [
+    ("svg_decode", 3, 16), ("svg_decode", 4, 17), ("svg_start", 6, 40),
+    ("svg_start", 8, 12), ("svg_start", 9, 7),
+    ("svg_start", 10, 13), ("svg_start", 12, 15), ("svg_start", 13, 6),
+    ("svg_close", 14, 21), ("svg_close", 15, 22), ("svg_text", 17, 28),
+    ("svg_text", 19, 10), ("svg_step", 20, 26), ("svg_step", 21, 27),
+    ("svg_step", 22, 24), ("svg_step", 23, 25), ("svg_step", 25, 23),
+]:
+    seeds.append((function, f"return {status}", "return 5", f"xml_{vector}"))
 
 def mutants(code, cases):
     # Copy the path from the refusing test to the edit. The original

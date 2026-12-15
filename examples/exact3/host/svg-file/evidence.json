@@ -49,8 +49,8 @@
     ]
   ],
   "rung1": {
-    "approved": 1419,
-    "residual": 922
+    "approved": 1420,
+    "residual": 926
   },
   "vectors": {
     "VECTOR": 53,
@@ -64,17 +64,17 @@
   },
   "rung2": {
     "ok": true,
-    "passed": 327,
+    "passed": 328,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 17665.219
+    "elapsed_ms": 15592.042
   },
-  "wasm": 327,
-  "mutations": 44,
+  "wasm": 328,
+  "mutations": 68,
   "documents": {
     "compared": 88,
     "bytes": 72845161

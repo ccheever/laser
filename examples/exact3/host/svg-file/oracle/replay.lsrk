@@ -245,14 +245,15 @@ pub fn test_svg_row_requests() -> bool:
 	if svg_attribute(tag: b"rect",key: b"height",value: b"19",edit payload: v.as_mut_slice())!=6 or v[1]!=f64_to_bits(19.0): return false
 	if svg_attribute(tag: b"rect",key: b"stroke-width",value: b"2",edit payload: v.as_mut_slice())!=5 or v[2]!=1: return false
 	if svg_attribute(tag: b"rect",key: b"id",value: b"x",edit payload: v.as_mut_slice())!=1: return false
-	if svg_patch_reply(kind: 5,numeric: true,success: false)!=2: return false
-	if svg_patch_reply(kind: 5,numeric: false,success: false)!=3: return false
+	var state: FixedArray[u32,5]=fixed_new()
+	if svg_patch_reply(kind: 5,numeric: true,success: false,edit state: state.as_mut_slice())!=2: return false
+	if svg_patch_reply(kind: 5,numeric: false,success: false,edit state: state.as_mut_slice())!=3: return false
 	return svg_warn(255) and not svg_warn(256)
 
 @export_abi
 pub fn test_svg_patch_state() -> bool:
 	facets no_gc, fuel
-	var bits: FixedArray[u32,4]=fixed_new()
+	var bits: FixedArray[u32,5]=fixed_new()
 	var dst: FixedArray[u8,32]=fixed_new()
 	if svg_inherit(parent: 0,weights: bits.as_slice())!=400: return false
 	if svg_fixed(tag: b"symbol",edit bits: bits.as_mut_slice(),edit dst: dst.as_mut_slice())!=6: return false
@@ -260,6 +261,39 @@ pub fn test_svg_patch_state() -> bool:
 	if svg_fixed(tag: b"feBlur",edit bits: bits.as_mut_slice(),edit dst: dst.as_mut_slice())!=0 or bits[3]!=158: return false
 	if svg_relative(key: b"font-weight",raw: b" BOLDER ",edit dst: dst.as_mut_slice())!=6: return false
 	if not svg_at(s: dst.as_slice(),p: 0,t: b"bolder"): return false
-	if svg_next_weight(parent: 400,value: 950,written: true)!=950: return false
+	var weights: FixedArray[u32,3]=fixed_new()
+	if svg_publish(id: 1,parent: 400,value: 950,written: false,state: bits.as_slice(),edit weights: weights.as_mut_slice()): return false
+	if weights[1]!=400: return false
+	if svg_patch_reply(kind: 5,numeric: false,success: true,edit state: bits.as_mut_slice())!=1: return false
+	if not svg_publish(id: 2,parent: 400,value: 950,written: true,state: bits.as_slice(),edit weights: weights.as_mut_slice()): return false
+	if weights[2]!=950: return false
 	if svg_display(line: 321,message: b"missing",edit dst: dst.as_mut_slice())!=17: return false
 	return svg_at(s: dst.as_slice(),p: 0,t: b"line 321: missing")
+
+@export_abi
+pub fn test_svg_sheet_retry() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	var rules: FixedArray[u32,32]=fixed_new()
+	var decl: FixedArray[u32,32]=fixed_new()
+	var m: FixedArray[u32,10]=fixed_new()
+	m[6]=6
+	m[7]=1
+	m[8]=1
+	m[9]=1
+	let s=b"a{x:y}"
+	// An insufficient loan must preserve the committed prefix as well
+	// as every budget, including when a later block fails.
+	if svg_sheet(s:,edit buf: buf.as_mut_slice(),edit rules: rules.as_mut_slice(),edit decl: decl.as_mut_slice().take_mut(0),edit m: m.as_mut_slice())!=1: return false
+	if m[0]!=0 or m[2]!=0: return false
+	if svg_sheet(s:,edit buf: buf.as_mut_slice(),edit rules: rules.as_mut_slice(),edit decl: decl.as_mut_slice(),edit m: m.as_mut_slice())!=0: return false
+	if svg_sheet(s:,edit buf: buf.as_mut_slice(),edit rules: rules.as_mut_slice(),edit decl: decl.as_mut_slice(),edit m: m.as_mut_slice())!=2: return false
+	m[6]=64
+	if svg_sheet(s:,edit buf: buf.as_mut_slice(),edit rules: rules.as_mut_slice(),edit decl: decl.as_mut_slice(),edit m: m.as_mut_slice())!=3: return false
+	m[7]=2
+	if svg_sheet(s:,edit buf: buf.as_mut_slice(),edit rules: rules.as_mut_slice(),edit decl: decl.as_mut_slice(),edit m: m.as_mut_slice())!=4: return false
+	if svg_sheet(s: b"@a{b{}}",edit buf: buf.as_mut_slice(),edit rules: rules.as_mut_slice(),edit decl: decl.as_mut_slice(),edit m: m.as_mut_slice())!=6: return false
+	if m[0]!=6 or m[2]!=5 or m[3]!=4 or m[4]!=1: return false
+	m[8]=2
+	if svg_sheet(s:,edit buf: buf.as_mut_slice(),edit rules: rules.as_mut_slice(),edit decl: decl.as_mut_slice(),edit m: m.as_mut_slice())!=0: return false
+	return m[0]==12 and m[2]==10 and m[3]==8 and m[4]==2 and buf[0]==97 and decl[0]==2

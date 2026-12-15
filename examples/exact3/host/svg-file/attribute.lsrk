@@ -161,16 +161,22 @@ pub fn svg_font_id(text: Slice[u8],rows: Slice[u32],edit storage: Slice[u8],edit
 	state[1]+=1
 	return index
 
+// A fresh patch starts with five zero words. The first four encode
+// fixed requests, the last records whether to publish a SetStyle.
+// The dependency owns its typed patch and answers each request.
 @export_abi
-pub fn svg_patch_reply(kind: u32,numeric,success: bool) -> u32:
-	if success or kind==8: return 1
+pub fn svg_patch_reply(kind: u32,numeric,success: bool,edit state: Slice[u32]) -> u32:
+	if success or kind==8:
+		state[4]=1
+		return 1
 	if kind==5 and numeric: return 2
 	return 3
 
 @export_abi
-pub fn svg_next_weight(parent,value: u32,written: bool) -> u32:
-	if written: return value
-	return parent
+pub fn svg_publish(id,parent,value: u32,written: bool,state: Slice[u32],edit weights: Slice[u32]) -> bool:
+	weights[id]=parent
+	if written: weights[id]=value
+	return state[0]!=0 or state[4]!=0
 
 @export_abi
 pub fn svg_limits(edit sheet: Slice[u32],edit info: Slice[u32]) -> bool:

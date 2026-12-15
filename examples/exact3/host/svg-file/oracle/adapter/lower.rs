@@ -181,7 +181,7 @@ impl Loans {
     ) {
         let weight = ffi::svg_inherit(parent, &self.weights).unwrap();
         let mut patch = StyleProps::default();
-        let mut styled = false;
+        let mut state = [0; 5];
         for r in pairs.chunks_exact(4) {
             let name = text(buf, r[0], r[1]);
             let raw = text(buf, r[2], r[3]);
@@ -232,11 +232,8 @@ impl Loans {
                     let mut numeric = retry != 0;
                     loop {
                         let ok = patch.set_dynamic(row, &value).is_ok();
-                        match ffi::svg_patch_reply(kind, numeric, ok).unwrap() {
-                            1 => {
-                                styled = true;
-                                break;
-                            }
+                        match ffi::svg_patch_reply(kind, numeric, ok, &mut state).unwrap() {
+                            1 => break,
                             2 => {
                                 numeric = false;
                                 value = StyleValue::Number(f64::from_bits(bits));
@@ -254,32 +251,33 @@ impl Loans {
                 _ => warn(doc, kind, 0, tag, name, &v),
             }
         }
-        let mut bits = [0; 4];
         let mut dst = [0; 6];
-        let len = ffi::svg_fixed(tag.as_bytes(), &mut bits, &mut dst).unwrap();
-        for &bit in &bits[1..1 + bits[0] as usize] {
+        let len = ffi::svg_fixed(tag.as_bytes(), &mut state, &mut dst).unwrap();
+        for &bit in &state[1..1 + state[0] as usize] {
             let _ = patch.set_dynamic(
                 StyleId::from_bit(bit).unwrap(),
                 &StyleValue::Text(text(&dst, 0, len).into()),
             );
-            styled = true;
         }
-        self.weights[id as usize] = ffi::svg_next_weight(
+        if ffi::svg_publish(
+            id,
             weight,
             patch.font_weight.into(),
             patch.mask.has(StyleId::FontWeight),
+            &state,
+            &mut self.weights,
         )
-        .unwrap();
-        if styled {
+        .unwrap()
+        {
             doc.ops.push(Op::SetStyle {
                 id,
                 patch: Box::new(patch),
             });
         }
-        if bits[3] != 0 {
+        if state[3] != 0 {
             doc.ops.push(Op::SetProp {
                 id,
-                prop: PropId::from_wire(bits[3] as u16).unwrap(),
+                prop: PropId::from_wire(state[3] as u16).unwrap(),
                 value: PropValue::Str(tag.into()),
             });
         }
