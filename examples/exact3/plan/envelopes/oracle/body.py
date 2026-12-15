@@ -43,6 +43,7 @@ print(f'''pub fn test_plan_env_private_core() -> bool:
 	facets no_gc, fuel
 	var dst: Arena[u8]=arena_new(0)
 	if plan_env_core(s: {literal(absent)}, regions: 3, edit dst:): return false
+	if plan_env_core(s: {literal(dict(absent,magic=12345))}, regions: 3, edit dst:): return false
 	if plan_env_core(s: {bad_magic}, regions: 3, edit dst:): return false
 	if dst.len!=0: return false
 	if plan_env_core(s: {variable}, regions: 3, edit dst:): return false

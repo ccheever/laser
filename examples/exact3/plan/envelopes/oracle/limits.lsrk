@@ -129,3 +129,8 @@ pub fn test_plan_env_digest_limit() -> bool:
 	if plan_env_digest(s: full, mode: 0)!=0: return false
 	// SHA-256 of the domain including NUL and {"k":"<8184 x bytes>"}.
 	return plan_env_digest(s: full.take(8192), mode: 0)==2630355674319007907
+
+pub fn test_plan_env_order_length() -> bool:
+	facets no_gc, fuel
+	let frame=b"[\x22digest:u64\x22,\x22settings:bytes32\x22,\x22body:bytes32\x22,\x22extra\x22]"
+	return plan_env_order(s: frame, frame: 0, body: b"body:bytes32")==PLAN_NONE
