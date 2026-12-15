@@ -120,16 +120,14 @@
     },
     "3": {
       "exact-game-terrain": {
-        "passed": 3,
-        "failed": 1,
-        "ignored": 0,
-        "error": "               ^^^^^^^^^^^^^^^^^^^^^^\n   |\n   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `exact-game-terrain` (lib) generated 1 warning\n    Finished `test` profile [optimized] target(s) in 1m 06s\n     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-game-terrain/fe1387553148cd28/out/exact_game_terrain-fe1387553148cd28)\n\nrunning 1 test\ntest terrain_shader_version_pins_source_digest ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/terrain.rs ($CARGO_TARGET_DIR/debug/build/exact-game-terrain/7f39c20c211efb7c/out/terrain-7f39c20c211efb7c)\n\nrunning 3 tests\ntest road_profile_elevation_digest_is_deterministic ... ok\ntest seeded_invalid_terrain_configuration_is_refused ... ok\ntest terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road ... FAILED\n\nfailures:\n\n---- terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road stdout ----\n\nthread 'terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road' (3175741) panicked at terrain/tests/terrain.rs:173:83:\ncalled `Result::unwrap()` on an `Err` value: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\n\n\nfailures:\n    terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\nerror: test failed, to rerun pass `-p exact-game-terrain --test terrain`\n   Doc-tests exact_game_terrain\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-terrain --test terrain`\n"
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
       },
       "exact-game-foliage": {
-        "passed": 3,
-        "failed": 1,
-        "ignored": 0,
-        "error": "Compiling exact-game-foliage v0.1.0 ($OUT/copy/game/foliage)\n    Finished `test` profile [optimized] target(s) in 4.91s\n     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-game-foliage/5a85ae2f329b11b1/out/exact_game_foliage-5a85ae2f329b11b1)\n\nrunning 1 test\ntest foliage_shader_version_pins_source_digest ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/foliage.rs ($CARGO_TARGET_DIR/debug/build/exact-game-foliage/3ca1724376b63b33/out/foliage-3ca1724376b63b33)\n\nrunning 3 tests\ntest seeded_invalid_foliage_bounds_and_counts_are_refused ... ok\ntest seeded_excess_foliage_cpu_work_is_refused ... ok\ntest foliage_validates_zero_to_three_cascades_and_draws_golden_wheat ... FAILED\n\nfailures:\n\n---- foliage_validates_zero_to_three_cascades_and_draws_golden_wheat stdout ----\n\nthread 'foliage_validates_zero_to_three_cascades_and_draws_golden_wheat' (3176876) panicked at foliage/tests/foliage.rs:140:83:\ncalled `Result::unwrap()` on an `Err` value: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    foliage_validates_zero_to_three_cascades_and_draws_golden_wheat\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\nerror: test failed, to rerun pass `-p exact-game-foliage --test foliage`\n   Doc-tests exact_game_foliage\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-foliage --test foliage`\n"
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
       }
     }
   },
@@ -416,24 +414,39 @@
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-game-terrain",
-      "code": 101
-    },
-    {
-      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-terrain",
-      "code": 101
+      "code": 0
     },
     {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-game-foliage",
-      "code": 101
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-terrain",
+      "code": 0
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-foliage",
+      "code": 0
     }
   ],
+  "unique_declarations": 68,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "source_sha256": "b70f68d64cc0d9d1bc094d4179b2ffe82a69bfca9aac0cb8f4c4c103d3423cc6",
   "adapter_vectors_equal": true,
+  "unique_suite_declarations": 139,
+  "software_vulkan": {
+    "vk_swiftshader_icd.json": "c9eef28b6b984fec220ef0abfecc40b502d46946706e47bfe97707027cb818bd",
+    "libvulkan.so.1": "2e84cc9ef95f58e902649b39c5025a1b3a0e9618437f7414bac482c6e7a2093d",
+    "libvk_swiftshader.so": "cc554e99bb2096fcfcd6ed8fdb93daeb05503e3124116cfc0a7c0845ef194492"
+  },
   "stock": {
-    "passed": 3,
-    "failed": 1,
-    "ignored": 0,
-    "error": "    Blocking waiting for file lock on build directory\n    Finished `test` profile [optimized] target(s) in 2m 23s\n     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-game-terrain/a29b290dddf8e598/out/exact_game_terrain-a29b290dddf8e598)\n\nrunning 1 test\ntest terrain_shader_version_pins_source_digest ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/terrain.rs ($CARGO_TARGET_DIR/debug/build/exact-game-terrain/c2d4d70d26d7165f/out/terrain-c2d4d70d26d7165f)\n\nrunning 3 tests\ntest road_profile_elevation_digest_is_deterministic ... ok\ntest seeded_invalid_terrain_configuration_is_refused ... ok\ntest terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road ... FAILED\n\nfailures:\n\n---- terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road stdout ----\n\nthread 'terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road' (3164051) panicked at terrain/tests/terrain.rs:173:83:\ncalled `Result::unwrap()` on an `Err` value: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\"\n\n\nfailures:\n    terrain_validates_for_zero_to_three_cascades_and_renders_shadowed_road\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\nerror: test failed, to rerun pass `-p exact-game-terrain --test terrain`\n   Doc-tests exact_game_terrain\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-terrain --test terrain`\n"
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0
+  },
+  "stock_dependent": {
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0
   }
 }
