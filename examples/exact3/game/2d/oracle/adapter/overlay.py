@@ -53,7 +53,15 @@ def patch(src,constants):
 }
 ''' +(here/'project.rs').read_text())
     atlas=src/'atlas.rs'
-    a=atlas.read_text()
+    # The reference oracle checks that default order and blend equal
+    # the corresponding two fields from the default sprite constructor.
+    a=atlas.read_text().replace('        Order::Key(0)\n','        Sprite::cell(0, Vec2::new(0.,0.)).order\n',1)
+    a=a.replace('Debug, Default, PartialEq, Eq)]','Debug, PartialEq, Eq)]',1).replace('    #[default]\n','',1)
+    a=a.replace('impl Sprite {','''impl Default for Blend {
+    fn default() -> Self { Sprite::cell(0, Vec2::new(0.,0.)).blend }
+}
+
+impl Sprite {''',1)
     a=a[:a.index('impl Sprite {')]+(here/'sprite.rs').read_text()+a[a.index('/// A texture a game provides'):]
     atlas.write_text(a[:a.index('impl Atlas {')].replace('use crate::encode::uv;', '')+(here/'atlas.rs').read_text())
     shapes=src/'shapes.rs'

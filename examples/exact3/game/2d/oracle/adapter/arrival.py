@@ -21,7 +21,9 @@ fn hud_slots() {
 }
 #[test]
 fn atlas_pixels() {
-    use exact_game_2d::Atlas;
+    use exact_game_2d::{Atlas, Blend, Order};
+    assert_eq!(Order::default(), Order::Key(0));
+    assert_eq!(Blend::default(), Blend::Opaque);
     let err=std::panic::catch_unwind(|| Atlas::new([1<<31,1<<31],[0,0],vec![])).err().unwrap();
     assert_eq!(err.downcast_ref::<&str>(),Some(&"attempt to multiply with overflow"));
     let a=Atlas::new([2,2],[2,2],(0..16).collect());
@@ -74,7 +76,7 @@ fn hash_export() {
             totals[name]=int(re.search(r'test result: ok. (\d+) passed; 0 failed',output)[1])
             assert totals[name]==probe_tests
             visited=sorted({row.split('\t')[2] for path in trace.iterdir() for row in path.read_text().splitlines()})
-            assert {'g2_hud_base','g2_dimensions','g2_colour'}<=set(visited)
+            assert {'g2_hud_base','g2_dimensions','g2_colour','g2_sprite'}<=set(visited)
             assert visited and ('g2_wait' in visited)==waiting and ('g2_arrived' in visited)==waiting,visited
             assert {'g2_picture_page','g2_picture_next','g2_picture_result','g2_hash_line','g2_text_layout_hash','g2_text_layout_digest'} <= set(visited)
             assert {'g2_packet_size','g2_frame_packet','g2_lantern','g2_layered','g2_particle_page'} <= set(visited)

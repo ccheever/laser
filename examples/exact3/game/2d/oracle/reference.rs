@@ -679,6 +679,9 @@ fn examples() {
 fn sprite_cases() {
     use exact_game_render_core::Filter;
     let size = Vec2::new(-0.0, 7.5);
+    let base = Sprite::cell(0, size);
+    assert_eq!(base.order, Order::default());
+    assert_eq!(base.blend, Blend::default());
     let handle = Picture(0xaffeffff_13572468);
     for sprite in [
         Sprite::cell(0xffff, size),
