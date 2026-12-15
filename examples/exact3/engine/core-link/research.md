@@ -16,8 +16,8 @@ The twenty .expr fixtures all omit the required field. Building the two
 libraries directly allows a differential without changing fixtures.
 
 [observed] Nine alternating pairs of 30,000 image scans with 14,000
-hits each gave medians of 1,855,583 ns for Rust and 10,029,042 ns for
-K including ABI packing, a ratio of 5.40 ([timings](bench.csv)).
+hits each gave medians of 1,141,959 ns for Rust and 7,869,042 ns for
+K including ABI packing, a ratio of 6.89 ([timings](bench.csv)).
 Both callers used rustc -O on the same Cargo dependencies. Rust reads
 the original iterator. The K caller allocated and copied up to 420
 bytes per call. Neither measurement includes decoding the 15 plans.
@@ -26,8 +26,8 @@ should reuse a column of kind bytes on a retained plan.
 
 [observed] For five more alternating pairs on this Mac, each process
 ran just one arm. Median maximum resident set size from /usr/bin/time
--l was 3,997,696 bytes for Rust and 4,030,464 for K ([RSS](bench-memory.csv)).
-The ranges overlap. These are whole processes including common plan
+-l was 3,932,160 bytes for Rust and 4,128,768 for K ([RSS](bench-memory.csv)).
+The runs were on a shared host. These are whole processes including common plan
 storage, harness, linked code and allocator. The small median difference
 does not measure the cost of the loan. No whole-crate benchmark ran.
 
@@ -41,7 +41,7 @@ The first nested serializer failed the Lean cutpoint gate at function 56.
 Taking a group count as a helper argument made each loop verifiable.
 The Rust callback types cannot be expressed as K record fields. A fixed
 join reuses the unmodified core-plan display implementation, its types
-and plan instruction layout, and base snapshot 005 text and radix.
+and plan instruction layout, and base snapshot 006 text and radix.
 The projection in oracle/projection.rs extends the core-plan display
 test projection. It transports table rows and string bytes.
 
@@ -51,9 +51,11 @@ The vectors duplicate nodes under SVG roots and override the set with
 both empty and nonempty choices. Ordered node, property and reason IDs
 and dictionary bytes are compared. Layout vectors cover all 25 driver
 results by using the public layout query and the Tier-2 product emitter.
-The development mask uses tab rows. Source selectors still require the
-Rust function-pointer constants. The first unmodified subset passed
-61 tests with 18 ignored. No claim of integration for the complete crate.
+Development selects tabs, accounts and full theme at runtime. The two
+Rust constant expressions are emitted by cl_dev_catalogue before
+compiling the scratch library. The shim binds the returned selection
+to typed source descriptors. It still calls the mixed dynamic(column)
+constructor in lib.rs.
 
 [inferred] Layout and directory lifetime examples illustrate how to
 reserve and publish at one owner. These synchronous scans need no
@@ -68,35 +70,60 @@ u64 arity. The shared Rust table projection enumerates each_code
 spans. K follows aliases, decodes calls through cp_bytecode_step and
 ce_instruction, and checks clipboard modules, action reachability,
 shadowing and argument counts. Clipboard assignment and the
-grant check are separate decisions. Base 005 pull, ASCII and text let
+grant check are separate decisions. Base 006 pull, ASCII and text let
 K match escaped keys and values, including replacement by a duplicate
-key. The public Rust Value boundary serializes an already parsed value.
-Reading the file and reporting serde parse errors remain in Rust.
+key. The Rust Value entry lends keys and string spans of array members.
+It never reparses a serialized Value. The path entry reads only on
+request and returns bytes, missing or an OS error. K parses bytes,
+orders parse and arity failures and reports file, line and column.
+The already-decoded entry maps status codes to static Rust messages.
+The raw manifest path writes diagnostic bytes in K.
 The paint path reads binding code and the original string pool.
 cp_literal identifies literal kinds. K selects layers, keeps ordered
 animation and press indices and applies the shared opacity and scale
 tests to parsed numbers. The first wider fault
 runs exposed gaps at SVG and tag bounds, reversed and empty code spans,
-and the two-byte None encoding. The corrected sample refused 32/32.
+and the two-byte None encoding. Those cases are retained in the private suite.
 
 [observed] Grid input is the kernel's canonical CSS. K writes five
 words per track, in core-layout order. The grid solver and driver are
 outside this lowering. The style placement loan carries parsed lines.
-K uses base 005 fields and number for direct binary32 conversion. The
+K uses base 006 fields and number for direct binary32 conversion. The
 point and percent paths reject signed overflow and round-trip loss.
 A second reference rlib appends accessors to a scratch source copy to
 observe private units, placement and track results. No original body
 changes. Inputs without a kernel parse are distinguished from ordinary
-track vectors by probing the private lowerer separately. The Wasm test
-stack needed 131072 bytes to compare 4096 outputs. Only the test suite
-uses that override. The normal library takes the output as a loan.
+track vectors by probing the private lowerer separately. The release Wasm test stack uses 131,072 bytes for 4,096 outputs.
+The separate debug mutation build needs 262,144 bytes. The library
+takes the output as a loan. The installer loop uses indices into the
+original templates. After successful parsing K retains the last
+occurrence of every ID and installs in ascending ID order.
+
+[observed] The box lowerer uses the same kernel patch as Rust. The
+adapter projects the row and relative unit, carries raw float bits
+and returns the original dimension on an interning request. K chooses
+hairline, em, fractional points, exact CSS basis points, calc, inset,
+keyword or math fallback. The literal parser, signed length policy and
+schema are from core/fonts. The probe checks the original dimension
+behind returned IDs. The interner test compares the actual assigned IDs.
+The style entry still needs kernel parsing before these decisions.
+cl_returns decodes forward branches and local drops through the shared
+instruction reader. A backward jump, short operand or non-returning
+suffix refuses the template.
 
 ## Math and CLI
 
 [observed] K writes all 28 MathOp formats with raw float bits. It
 checks environment dependencies and appends live inputs, including
-the one-input partial change when a root would overflow u16. It leaves
-the interner, Dimension tree lowering and driver callbacks in Rust.
+the one-input partial change when a root would overflow u16. The interner
+issues lock, candidate, append, clone and unlock requests. K compares
+payloads with signed zero equal and NaNs unequal. The host supplies
+opaque Compare equality and keeps the typed objects under its mutex.
+The lowered leaves include all ten viewport units. The vendored
+core-layout font evaluator returns size and read flags over an explicit
+stack. Compare trees, fallback substitution, general eval_ops and
+driver callbacks still go through Rust. Math formatting compares raw
+bits because those bits are part of the emitted source.
 
 [observed] The binary adapter holds the files, plan and generated bytes.
 K owns a six-word continuation, options, output order, stderr text and
@@ -125,47 +152,64 @@ code pool. The K writer skips empty bodies and deduplicates identical
 bytes at different offsets. It checks development bodies with ce_lower,
 calls ce_linked_body for release output and returns the first failure
 in byte order. The 36 comparisons include malformed branches, common
-prefixes, session off and a short destination. The rest of the product
-template and native target configuration still live in Rust.
+prefixes, session off and a short destination. K also chooses all
+native, UIKit, AppKit and development flags, the common emitter
+profiles and terminal wrapper. Rust still performs the admission,
+style composition and final common template in emit_for.
 
 [observed] The node walk selects tab bars in multiple passes and checks
 the last dataset for unconditional gesture ownership. Refresh results
 retain handler and binding order. Rust copies the node, route and event
-columns and looks up the enclosing region parent. The 65 additional
+columns and looks up the enclosing region parent. The 67
 query vectors compare the combined command, href, dialog and clipboard
 flags. The core-plan word domain handles closed alternatives. An open
 href may be external. Single-slash paths stay local and double-slash
 paths do not. Malformed private descriptors and short loans have
 separate tests. Operand validity belongs to plan admission.
 
+[observed] cl_surface consults the schema image for material and
+button names and decodes safe-area and scroll-edge flags. The
+Android decision tests the shared whole-turn predicate on supplied
+angle bits. The host still asks Rust for the planar style projection.
+The two role probes in the lane report show why absence of accent
+is insufficient to establish the literal-colour policy.
+
 ## Sources and local helpers
 
-[observed] All 29 files under vendor compare byte for byte with the
-merged tree. The base files are from base/snapshot/005, plan/layout
-comes from engine/core-plan/display/vendor/plan and the engine paths
-mirror engine directly. The core-plan bytecode adapter's tables.rs is
-also unchanged. The join skips a duplicate base_compare from bytecode's
-selected helpers. The provider list imports only the referenced
-core-eval, native and paint declarations with local export annotations
-removed. The two shared types files are intact.
+[observed] All 46 vendored files compare byte for byte with the
+merged shared tree. Base comes from base/snapshot/006. The plan
+layout comes from engine/core-plan/display/vendor/plan. The engine
+and kernel paths mirror the corresponding lane directories. The
+join skips the second base_compare and strips schema self-tests.
+The provider list selects required declarations from core-eval,
+core-plan native and paint. Shared types remain unchanged. The
+updated plan alias reader checks the next span before following it.
+Neither a Rust build nor any transcription step is needed for
+`./check.sh build`.
 
-Local helpers replace these Rust operations at the projection boundary.
+Local work replacing standard library or host operations includes
+these helpers.
 
-* cl_trim and cl_eq implement trimmed byte spans and exact CSS token
-  comparison using base scalar, whitespace and comparison operations.
-* cl_json_word and cl_grant match the grant array using base_pull and
-  base_hex4. cl_quote writes the font serializer's specific escapes.
-  These helpers operate on UTF-8. They do not reproduce serde_json's
-  full manifest diagnostics.
-* cl_units implements exact scaling and round-trip refusal. cl_tracks
-  lowers canonical grid text. It has no substitute parser for arbitrary
-  kernel input. cl_body_order uses binary search and insertion over an
-  index loan in place of a BTreeSet of borrowed slices.
-* The adapter caches the K dictionary's strings to give Rust static
-  references. It also grows output buffers, decodes IDs and maps
-  selectors back to static Rust data. It still uses genuine Rust
-  constructors and callbacks for unported functions. No local stub
-  supplies an admission result, session, driver or synchronized ID.
+* cl_trim and cl_eq handle CSS spans with shared Unicode and byte
+  primitives. The byte comparisons with variable needles use
+  base_compare. The fixed probes use literal needles. The silent
+  result audit also checked duplicate and unresolved names, float
+  literals, signed 64-bit slices and Wasm frame size. Base 006
+  supplies strict escape validation. The current compiler checks
+  names and supports variable eq_at and f32 arithmetic.
+* cl_quote emits the exact font escapes. cl_json_word, cl_read_grant
+  and cl_app_manifest use base_pull and base_hex4_strict in place of
+  serde_json for file input. No derive or Rust JSON parser in the
+  adapter supplies that answer.
+* cl_units implements the round-trip test. cl_tracks implements
+  canonical grid lowering. cl_grid_configure replaces the ordered
+  map decision and cl_body_order uses sorted indices for distinct
+  borrowed slices. cl_table supplies the lock protocol. cl_step uses
+  a six-word continuation instead of retaining argv loans.
+* The Rust projection lends tables and output storage, binds tags to
+  Rust values and retains static dictionary strings. The mixed paths
+  call genuine Rust dependencies for the gaps in coverage.csv. No
+  fabricated session, tree, kernel patch or admitted plan was used.
 
 ## Evidence and misses
 
@@ -180,14 +224,6 @@ replayed. The separate private probe library exposes intermediate
 results by appending accessors to a scratch copy. It leaves production
 bodies intact. The ordinary reference library is built unmodified.
 
-[observed] The final three-arm native and Node Wasm runs each passed
-1,115 Rust vectors and ten private checks. Lean approved 1,662 sites
-on the native library with 1,407 residual checks. The Wasm test build
-had 7,213 approved and 2,432 residual. The explicit image tag change
-gave 1,090/1,125, exposing 35 disagreements. Seeded faults probe a
-sample of the implemented branches. The evidence does not certify
-every possible fault or path in a partial row.
-
 [observed] Early mutations survived in the tag bounds, SVG bounds and
 paint spans. Added tests distinguish an empty span at the end from a
 reversed span, and a truncated record from an exact boundary. A
@@ -200,31 +236,62 @@ original crate directory. The served variant initially saw the CLI's
 app.json and failed with manifest-required. It now has its own scratch
 directory. No checked-in application or expected output changed.
 
-[observed] As a separate study, `./check.sh cross` links the stock
-and mixed libraries into one process. All 36 public results on each
-of the 15 colour-admission apps agreed, including six product emitters.
-All eight collection strings also matched. An equal error is a match.
-Several paths call the same Rust dependencies on both sides, so the
-548 comparisons give no additional file or integration credit.
+[observed] A generated canonical grid case exposed a zero-count
+repeat that emitted a track. The fix validates the group and emits
+nothing. The incomplete `calc(` suffix also has a vector. Rust's
+private lowerer leaves that suffix unconsumed. These cases make no
+claim about GridTracks::parse on raw CSS.
 
-[observed] The stock and overlaid full Cargo gates both report
-``error[E0063]: missing field `clipboard` in initializer of `Links` ``.
-The pin needs a consistent set of generated expressions. That repair
-alone would not replace the remaining Rust paths. Typed const link
-records, callback-bearing drivers, a process-wide dimension interner,
-style parsing, colour and filter lowering, admission, session boot
-and the rest of source generation are still required. The retained
-Rust linker-map tests also check native section and symbol properties
-that the consolidated K test library cannot establish.
+[observed] The gate builds the reference with locked offline Cargo,
+uses the reported artifacts and links a separate ABI crate. It
+instruments successful calls in generated bindings in the scratch
+audit only. The stock and mixed libraries agreed on 813 results over
+15 apps, eight collections and file and error cases. All 55 observed
+entries recorded calls. Substituting the stock path produced 55
+missing entries and the required nonzero exit. Skipping the CLI and
+box lowerer separately was detected too. The CLI differential uses
+the real two main bodies with a controlled environment, streams,
+filesystem and exit operation. The separate process comparison uses
+real files. These controls detect bypass. A call by itself cannot
+establish ownership of every nested operation.
+
+[observed] The first mutation pass missed faulty short loans, an
+incorrect percentage fallback and the terminal data flag. New checks
+exercise these along with rejected interner requests. An unchanged
+debug grid copy first failed to compile because its stack frame was
+163,920 bytes. This was a harness error and earned no mutation credit.
+The corrected runner builds fresh joined groups from each copy, uses
+forced checks, and limits individual Node invocations to catch loops.
+The full release gate always tests the unfiltered join. The surviving
+equivalences and their justifications are in [the register](mutation-survivors.tsv).
 
 ## Final gate
 
-[observed] The full check exited 1 after recording both E0063 failures.
-The buildable mixed subset passed 61 tests with 18 ignored, the
-exact-core-products dependent passed 21 tests and the CLI matched
-43 comparisons. All 80 sampled mutations were refused, four per
-local implementation file, with zero timeouts. See [faults](mutation-results.tsv)
-for the individual edits. Rung 2 covers the named K behaviors in
-12 source rows. Only fonts.rs and tier2.rs are complete. Ten source
-files are partial and 53 test or example files remain at rung 0.
-No row reaches rung 3 or 4.
+[observed] The release library compared 1,837 frozen vectors and
+34 private cases on optimized native, ASan/UBSan with forced checks,
+Pilot and Node Wasm. The deliberate image-tag change failed. The
+separate deterministic generators compared these cases on the native
+ABI. Each row gives the measured number of calls to the tested entry
+or group. Generated cases are additional to the frozen corpus.
+
+| Workload | Cases | Observed result |
+|---|---:|---|
+| CLI argument lists | 1,000,000 | 874,170 errors, including option and I/O paths |
+| Authored percentage spellings | 1,000,000 | 592,418 refusals |
+| Generated plans | 1,000,000 | 17,000,000 binding comparisons and 148,382 press hits |
+| app.json bytes | 1,000,000 | 361,975 decoded, with public error text checked for malformed input |
+| Bytecode bodies | 1,000,000 | 975,074 errors |
+| Canonical grid tracks | 1,000,000 | 474,401 refusals |
+| Commands | 1,000,000 | All agreed |
+| Return instruction paths | 1,000,000 | 116,922 positive |
+| Scroll-edge words and safe-area sets | 1,000,000 each | 109,522 active cases in the generator |
+
+[observed] The overlay and the stock build both stopped before the
+whole suite with E0063, missing field `clipboard` in initializer of
+`Links`. The stock example included products/calls.expr and the mixed
+example included products/branch.expr. All twenty frozen expressions
+omit that required field. No fixture or assertion was changed.
+Ignored release tests also rely on native linker symbols and section
+retention that the combined library does not establish. Some other
+targets ran to completion through the mixed adapter. No row receives
+rung 3 and no test source is marked replayed.

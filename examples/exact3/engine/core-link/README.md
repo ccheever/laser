@@ -170,7 +170,7 @@ E0063 before the full tests can run. The independent targets run
 without edits to the tests or fixtures. See [research](research.md)
 for the mixed boundary, failure details and performance results.
 
-Scaffolding totals 5,513 physical lines, including 4,256 in the test
+Scaffolding totals 5,533 physical lines, including 4,276 in the test
 harness and check script, 332 in shared projections and 925 in
 `oracle/adapter`. Unchanged vendor Rust helpers add 289 lines. These
 counts exclude vectors, result tables, generated bindings and vendored

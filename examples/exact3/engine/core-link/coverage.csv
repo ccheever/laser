@@ -52,15 +52,15 @@ engine/core-link/tests/fixtures/products/run.rs,56,test,untouched,0,,Link-map an
 engine/core-link/tests/guards.rs,366,test,untouched,0,,E0063 in included Links expressions. Unmodified target cannot compile.
 engine/core-link/tests/link_map.rs,1368,test,untouched,0,,Link-map and release product checks depend on stale expressions and native Rust linker symbols. No full replay credit.
 engine/core-link/tests/link_map/engine.rs,274,test,untouched,0,,Link-map and release product checks depend on stale expressions and native Rust linker symbols. No full replay credit.
-engine/core-link/tests/link_map/guards.rs,49,test,untouched,0,,E0063 in included Links expressions. Unmodified target cannot compile.
+engine/core-link/tests/link_map/guards.rs,49,test,untouched,0,,Ignored release link-map case depends on native examples and their symbols. No full replay.
 engine/core-link/tests/link_map/reader.rs,308,test,untouched,0,,Link-map and release product checks depend on stale expressions and native Rust linker symbols. No full replay credit.
 engine/core-link/tests/link_map/resolved.rs,274,test,untouched,0,,Link-map and release product checks depend on stale expressions and native Rust linker symbols. No full replay credit.
 engine/core-link/tests/link_map/served.rs,410,test,untouched,0,,Link-map and release product checks depend on stale expressions and native Rust linker symbols. No full replay credit.
 engine/core-link/tests/link_map/steps.rs,112,test,untouched,0,,Link-map and release product checks depend on stale expressions and native Rust linker symbols. No full replay credit.
-engine/core-link/tests/link_map/unread.rs,37,test,untouched,0,,E0063 in included Links expressions. Unmodified target cannot compile.
+engine/core-link/tests/link_map/unread.rs,37,test,untouched,0,,Ignored release link-map case depends on native examples and their symbols. No full replay.
 engine/core-link/tests/product_native.rs,1487,test,untouched,0,,Captured compiler outputs for node scans. Mixed adapter ran this target. Other assertions depend on remaining Rust paths.
 engine/core-link/tests/product_native/filters.rs,72,test,untouched,0,,Captured compiler outputs for node scans. Mixed adapter ran this target. Other assertions depend on remaining Rust paths.
 engine/core-link/tests/selected.rs,1457,test,untouched,0,,E0063 in included Links expressions. Unmodified target cannot compile.
-engine/core-link/tests/selected/resources.rs,134,test,untouched,0,,E0063 in included Links expressions. Unmodified target cannot compile.
+engine/core-link/tests/selected/resources.rs,134,test,untouched,0,,Parent selected.rs includes stale Links expressions and fails with E0063.
 engine/core-link/tests/tier2_selected.rs,743,test,untouched,0,,Captured compiler outputs for node scans. Mixed adapter ran this target. Other assertions depend on remaining Rust paths.
 engine/core-link/tests/unread.rs,206,test,untouched,0,,E0063 in included Links expressions. Unmodified target cannot compile.
