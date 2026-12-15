@@ -33,3 +33,20 @@ pub fn test_dt_set() -> u32:
 	if dt_set_rank(rows:, data: data.as_slice(), value: b"\xce\xb2")!=3: return 9
 	if dt_set_rank(rows:, data: data.as_slice(), value: b"z")!=0xffffffff: return 10
 	return 0
+
+pub fn test_dt_ordered_malformed() -> u32:
+	var paths=DtPaths(rows: DtStrings(start: 0, end: 3), count: 1)
+	var data: FixedArray[u8,32]=fixed_new()
+	if dt_paths_next(edit paths:, data: data.as_slice()).start!=0xffffffff or paths.count!=1: return 1
+	var rows=paths.rows
+	if dt_set_insert(edit rows:, edit data: data.as_mut_slice(), value: b"a")!=0xffffffff: return 2
+	rows.end=0
+	if dt_set_insert(edit rows:, edit data: data.as_mut_slice(), value: b"b")!=0: return 3
+	if dt_set_insert(edit rows:, edit data: data.as_mut_slice(), value: b"ab")!=0: return 4
+	if dt_set_insert(edit rows:, edit data: data.as_mut_slice(), value: b"aa")!=0: return 5
+	if dt_set_insert(edit rows:, edit data: data.as_mut_slice(), value: b"z")!=3: return 6
+	if dt_set_rank(rows:, data: data.as_slice(), value: b"ab")!=1: return 7
+	paths.count=0
+	paths.rows=rows
+	if dt_paths_next(edit paths:, data: data.as_slice()).start!=0xffffffff: return 8
+	return 0

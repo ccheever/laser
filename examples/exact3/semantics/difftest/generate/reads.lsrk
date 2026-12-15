@@ -10,6 +10,10 @@ fn dt_gen_lookup(table: Slice[u8], name: Slice[u8]) -> DtStrings:
 		if key.end-key.start==name.len and table.eq_at(key.start,name): return value
 	return dt_strings_new(0)
 
+// Only the two reserved results interrupt nested-list publication.
+fn dt_gen_problem(end: u32) -> bool:
+	return end>=0xfffffffe
+
 fn dt_gen_union(src: Slice[u8], part: DtStrings, edit dst: Slice[u8], edit rows: DtStrings) -> u32:
 	requires part.start<=part.end and part.end<=src.len
 	requires rows.start<=rows.end and rows.end<=dst.len
@@ -48,7 +52,7 @@ pub fn dt_gen_note(table: Slice[u8], name: Slice[u8], text: Slice[u8], spans: Sl
 		if not dt_strings_include(edit data: dst, edit rows:, value: word): return 0xffffffff
 		let more=dt_gen_lookup(table:, name: word)
 		let end=dt_gen_union(src: table, part: more, edit dst:, edit rows:)
-		if end>=0xfffffffe: return end
+		if dt_gen_problem(end): return end
 	if not dt_strings_close(edit data: dst, edit rows: outer, inner: rows): return 0xfffffffe
 	return outer.end
 

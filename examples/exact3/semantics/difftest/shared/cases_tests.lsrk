@@ -12,6 +12,7 @@ pub fn test_dt_cases() -> u32:
 	if dt_case_variant(edit rows:, id: 1, name: 3, stored: true, fallback: 99, limit: 4)!=2: return 5
 	if dt_case_variant(edit rows:, id: 0, name: 6, stored: false, fallback: 13, limit: 4)!=3: return 6
 	if dt_case_variant(edit rows:, id: 3, name: 7, stored: false, fallback: 1, limit: 5)!=0xffffffff: return 7
+	if dt_case_variant(edit rows:, id: 2, name: 13, stored: true, fallback: 2, limit: 4)!=0xffffffff: return 18
 	if rows.len!=4 or dt_case_find(rows:, name: 3, start: 1)!=2: return 8
 	if dt_case_find(rows:, name: 6, start: 3)!=3 or dt_case_find(rows:, name: 9, start: 0)!=0xffffffff: return 9
 	dt_case_events(edit rows:, id: 1, events: 20)
