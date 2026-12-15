@@ -422,3 +422,16 @@ native overlay passed 16 original cases and two contracts. It recorded
 failed their intended cases. These counts overlap the standalone
 checks. The later game step, ordered refusal and route changes have
 separate unit evidence.
+
+## Linux joined run at 5fe8d5e08
+
+All 266 source and test inputs matched the staged revision. Game step
+and ordered refusal replay passed through both the separate group and
+the combined Wasm module. The latter compared another 237 steps and
+222 lists. The native and Wasm builds each reported 1,655 approvals
+and 1,426 residual sites. Scheduling passed 78 batches per mode with
+778 distinct inputs and 1,956 Wasm calls. Units passed 1,332 batches
+per mode. The joined adapter passed 16 original cases and two contracts,
+including 506 scheduler calls and 45 dependency lookups. Both bypasses
+failed the intended tests. This run predates the 17:11 UTC integration
+of the larger process buffers and the new typed piece-table source.
