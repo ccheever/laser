@@ -1,4 +1,4 @@
-source /Users/ccheever/k-port/lanes/route/lane-env.sh
+source "$LANE_ROOT/lane-env.sh"
 source oracle/join.sh
 "$LASER" verify "$S/route.lsrk" --lean > "$S/verify.txt"
 grep 'LEAN CHECKED' "$S/verify.txt"

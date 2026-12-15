@@ -1,3 +1,4 @@
+import struct
 import ctypes as ct
 import json
 import os
@@ -69,7 +70,7 @@ def compare():
         for src,ref in zip(requests,answers):
             vectors.write(json.dumps([src.decode(),ref.decode()])+"\n")
     if os.getenv("HARVEST_ONLY"): return
-    with (S/"pairs.jsonl").open("w") as pairs:
+    with (S/"pairs.jsonl").open("w") as pairs, (S/"replay.bin").open("wb") as binary:
         for i, ((q, fixture), src, ref) in enumerate(zip(cases, requests, answers)):
             raw = native(src)
             assert raw, (i, src[:200], heap[4:6])
@@ -81,6 +82,7 @@ def compare():
                 print("disagreement", i, str(q)[:600], str(k)[:600], str(rust)[:600])
                 (S/"diff.json").write_text(json.dumps([q,k,rust],indent=2))
                 raise AssertionError(i)
+            binary.write(struct.pack("<II",len(src),len(raw))+src+raw)
             pairs.write(json.dumps([src.decode(),raw.decode()])+"\n")
     print(len(cases), "native differential requests passed")
     for bad in [b'{"arg":"\xff"}', b'{"op":}', b'{"x":"\\ud800"}', b'{"x":18446744073709551616}']:

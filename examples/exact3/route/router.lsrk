@@ -268,7 +268,7 @@ fn rtNavigate(t, r, verb, url, frag, queries: u32, edit h: Slice[u32]) -> u32:
 fn rtPresentation(raw, width: u32) -> u32:
   facets no_gc, fuel
   if raw!=3: return raw
-  if width<600: return 1
+  if not route_regular(width): return 1
   return 0
 
 fn rtPop(t, s, step, verb: u32, edit h: Slice[u32]) -> u32:
