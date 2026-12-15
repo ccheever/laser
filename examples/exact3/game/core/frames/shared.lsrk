@@ -1,10 +1,25 @@
-// A read acquires the column even on a hit. Unpublished partial folds
-// must stay invisible when the producer rejects a row.
+// The opaque slot holds (publication code, Copy payload). An attempt
+// lives on the calling stack, so a failed callback cannot publish it.
+// Requests: 1 record column, 2 visit query, 3 apply caller's operation,
+// 4 reuse slot, 5 publish slot, 6 reentrant initialization, 7 invalid.
+// Completions: 0 begin/acknowledge, 1 row supplied, 2 query exhausted.
+// Only a successful publication changes the persistent slot code.
 @export_abi
-pub fn gc_frames_fold_action(ready: bool) -> u32:
-	if ready: return 1
-	return 3
+pub fn gc_frames_fold_step(state, event, slot: u32) -> u32:
+	if slot!=0 and slot!=5: return 7
+	if state==0 and event==0: return 1
+	if state==1 and event==0:
+		if slot==5: return 4
+		return 2
+	if state==2 or state==3:
+		if event==1: return 3
+		if event==2:
+			if slot==5: return 6
+			return 5
+	return 7
 
+// Closed Source(u32) game. The open form above transports typed
+// rows and results through the game without serializing their bytes.
 record GcFramesFold:
 	ready: bool
 	value: u32
@@ -12,14 +27,22 @@ record GcFramesFold:
 
 fn gc_read_shared_fold(edit summary: GcFramesFold, initial: u32, values: Slice[u32], edit deps: Slice[u64], count, column: u32) -> u32:
 	facets fuel
+	var slot: u32=0
+	if summary.ready: slot=5
+	let start=gc_frames_fold_step(state: 0, event: 0, slot:)
+	if start!=1: return GC_READ_FULL
 	let next=gc_read_record(edit entries: deps, count:, tag: GC_READ_COLUMN, a: as_u64(column), b: 0, earliest: false)
 	if next==GC_READ_FULL: return next
-	if gc_frames_fold_action(summary.ready)==1: return next
+	var state=gc_frames_fold_step(state: start, event: 0, slot:)
+	if state==4: return next
+	if state!=2: return GC_READ_FULL
 	summary.holds+=1
 	var total=initial
 	for i in 0..<values.len:
-		if values[i]>4294967295-total: return GC_READ_FULL
+		state=gc_frames_fold_step(state:, event: 1, slot:)
+		if state!=3 or values[i]>4294967295-total: return GC_READ_FULL
 		total+=values[i]
+	if gc_frames_fold_step(state:, event: 2, slot:)!=5: return GC_READ_FULL
 	summary.value=total
 	summary.ready=true
 	return next

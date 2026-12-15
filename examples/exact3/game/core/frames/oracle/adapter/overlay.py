@@ -101,9 +101,10 @@ section(t,'if force || !targets.windows', 'targets.dedup();',"""let result = k::
         targets.truncate(result.count as usize);
         """)
 change(t,'targets.dedup();','')
-change('present/shared','self.column::<C>();',"""let action = super::k::gc_frames_fold_action(summary.get().is_some()).unwrap();
-            if action & 1 != 0 { self.column::<C>(); }
-            if action & 2 == 0 { return *summary.get().unwrap(); }""")
+section('present/shared', '        let summary =', '\n    }\n}\n',
+        Path(__file__).with_name('shared.rs').read_text().rstrip())
+original=(tree/'game/core/src/present/shared.rs').read_text()
+assert (src/'present/shared.rs').read_text().split('mod tests {',1)[1]==original.split('mod tests {',1)[1]
 for p in (root/'game/core').rglob("*.rs"):
     if p.parent == src/'present' or p == src/'present.rs':
         continue

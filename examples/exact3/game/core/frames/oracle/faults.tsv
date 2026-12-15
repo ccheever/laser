@@ -14,8 +14,10 @@ present.lsrk	116	true	false
 publish.lsrk	140	or	and
 publish.lsrk	147	and	or
 publish.lsrk	150	not	(removed)
-shared.lsrk	16	==	!=
-shared.lsrk	17	gc_frames_fold_action(summary.ready)==1	true
-shared.lsrk	21	values[i]>4294967295-total	false
+shared.lsrk	35	==	!=
+shared.lsrk	37	state==4	true
+shared.lsrk	43	values[i]>4294967295-total	false
+shared.lsrk	17	==	!=
+shared.lsrk	14	or	and
 targets.lsrk	11	<	>
 targets.lsrk	48	!=	==
