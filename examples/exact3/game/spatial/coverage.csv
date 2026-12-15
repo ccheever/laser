@@ -11,7 +11,7 @@ game/spatial/src/members.rs,213,src,complete,3,member_ops.lsrk runs.lsrk members
 game/spatial/src/members_tests.rs,67,test,replayed,3,runs.lsrk oracle/run_trace.lsrk,All three private traces. Grouped parity and individual native replay
 game/spatial/src/near.rs,440,src,complete,3,front.lsrk near.lsrk rounds.lsrk,Live nearest frontiers and pruning. K controls picks and heap credit. Rust lends slices and forwards index callbacks.
 game/spatial/src/overlap.rs,86,src,complete,3,graph_store.lsrk overlap.lsrk batch.lsrk,Persistent table and adjacency loans. Public Rust adapter graph trace matched after integration
-game/spatial/src/query.rs,948,src,partial,2,query.lsrk batch.lsrk order.lsrk,Typed requests and packed output. Rust callbacks pending
+game/spatial/src/query.rs,948,src,partial,3,query.lsrk policy.lsrk batch.lsrk order.lsrk,Live filtering and result ordering plus packed queries. Rust lends typed request slices and retains callback and ray-first orchestration.
 game/spatial/src/search.rs,368,src,complete,3,rounds.lsrk search.lsrk shape.lsrk,Value cursors for keys and rays. K orders and dispatches jobs and controls budgets and fallback groups.
 game/spatial/src/shape.rs,358,src,complete,3,shape.lsrk points.lsrk roots.lsrk,Geometry forwarded to K in original spatial and steer tests
 game/spatial/tests/allocations.rs,270,test,partial,1,oracle/large.py batch.lsrk,Native mixed answers. Rust counts host allocations and warm storage
