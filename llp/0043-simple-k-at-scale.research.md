@@ -707,3 +707,19 @@ native checks and 1671 Lean sites count different things. Neither
 number measures how often a check executes. Do not promise that
 two new arithmetic rules can remove all those checks or permit
 stronger alias assumptions.
+
+## Everyday K trial decisions
+
+[observed] The [research RFC and seven decisions](0043.015-everyday-k.rfc.md#decisions-after-implementation)
+cover the December 15 lane reports. Independent panel reviews
+led to separate controls for target linking, proof acceptance,
+signed owner calls, nominal imports and private storage.
+The simplified renderer reached 13/13 Lean approvals. The
+unchanged 23-input set gained two approvals. Both candidate
+Dash files still need a source join. The [integrated grid comparison](0043.014-fixed-record-fields.rfc.md#integrated-grid)
+found the largest gap when solving with a one-step budget.
+
+[inferred] Keep the six bounded changes, withdraw the proposed
+one-level import and leave Rust in production. Profile the
+resume path against cold execution before making further
+representation decisions.
