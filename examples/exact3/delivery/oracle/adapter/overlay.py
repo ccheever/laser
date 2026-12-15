@@ -36,3 +36,15 @@ def install(rust, dst):
     for t in (rust/"delivery").rglob("*.rs"):
         if "tests" in t.parts or t.name.endswith("_tests.rs"):
             assert t.read_bytes()==(dst/t.relative_to(rust)).read_bytes()
+    s=read("lib").split("pub(crate) fn transfer_blob(")[0]
+    s=body(s,"    pub fn encode(",'''
+        let mut dst=[0;64];
+        assert_eq!(delivery_k::transfer::del_hex(&digest,&mut dst).unwrap(),64);
+        String::from_utf8(dst.to_vec()).unwrap()''')
+    s=body(s,"    pub fn decode(",'''
+        let mut dst=[0;32];
+        delivery_k::transfer::del_unhex(text.as_bytes(),&mut dst).unwrap().then_some(dst)''')
+    s=s.replace("if sha256_bytes(bytes) != digest", "if !delivery_k::transfer::del_hash_ok(bytes,&digest).unwrap()")
+    write("lib",s+(here/"transfer.rs").read_text()+"\nmod packet;\n")
+    write("assets",read("assets").replace("if exact_trust::sha256_bytes(&bytes) != blob.sha256",
+                      "if !delivery_k::transfer::del_hash_ok(&bytes,&blob.sha256).unwrap()"))

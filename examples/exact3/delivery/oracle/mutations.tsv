@@ -5,3 +5,8 @@ evolution	if beta and	if false and
 evolution	if r==0 or staged==0: return r	if r==0 or staged==0: return 0
 evolution	(~admitted[i])	(admitted[i])
 evolution	disk<=hi	disk<hi
+transfer	if status==1: return op	if status==1: return DEL_IO
+transfer	if offset>=56	if offset>56
+transfer	if left>16384: job[4]=16384	if left>16384: job[4]=16383
+transfer	if op==DEL_PROBE: return DEL_LENGTH	if op==DEL_PROBE: return DEL_DONE
+transfer	if s.len!=64 or dst.len!=32	if s.len==64 or dst.len!=32

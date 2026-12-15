@@ -40,3 +40,16 @@ The K range entry points cannot preserve Rust const evaluation. The trial
 uses runtime calls for those two queries. The updated compiler dc92ac9b
 supports shared scalar records. No shared nominal record was duplicated
 here, so that feature does not replace the packet ABI.
+
+## Blob streaming
+
+[observed] Read requests, lengths and end statuses from an instrumented
+Read against unmodified verify_blob matched on 18 traces. Nine further
+vectors cover the digest codec. The standard library adds one native test
+to those 27. An early harness expected exactly 27 and failed the count
+assertion. The corrected harness also checks the independent Wasm count.
+K keeps 64 pending bytes, eight chaining words and five u64 control words.
+The shim lends a 16 KiB buffer and forwards read and write completions.
+A complete transfer needs a one-byte probe. The Read oracle sees the
+sink's result but cannot inject a partial write into that private sink.
+The integrated adapter runs the same code against real files.

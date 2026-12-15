@@ -44,8 +44,16 @@ def check(name, sources):
     print(name, flush=True)
     commands = report["rung1"]["commands"]
     raw = "\n".join(Path(x+".lsrk").read_text() for x in sources)
-    src = work / (name+".lsrk")
-    src.write_text(raw)
+    def source(stem,text):
+        src = work / (stem+".lsrk")
+        src.write_text(text)
+        if name in ("transfer","trust"):
+            beam = run(laser,"lower-k",src)
+            src=src.with_suffix(".lsr")
+            std=root.parents[2]/"std"
+            src.write_text((std/"sha256.lsr").read_text()+"\n"+beam)
+        return src
+    src = source(name,raw)
     proof = json.loads(run(laser, "verify", src, "--lean", "--json"))
     assert proof["ok"] and proof["lean_certify_ok"]
     approved = proof["lean_approved_sites"]
@@ -62,20 +70,18 @@ def check(name, sources):
     helpers = root / "oracle" / (name+".lsrk")
     if helpers.exists():
         tests = "\n"+helpers.read_text()+tests
-    suite = work / (name+"_suite.lsrk")
-    suite.write_text(raw+tests)
+    suite = source(name+"_suite",raw+tests)
     verdict = json.loads(run(laser, "test", suite, "--json"))
-    assert verdict["ok"] and verdict["passed"] == len(checks) > 0
+    assert verdict["ok"] and verdict["passed"] == len(checks) + (name in ("transfer","trust")) and checks
     assert set(verdict["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
-    diff.update(tests=verdict["passed"], arms=verdict["arms"],
+    diff.update(vectors=len(checks),tests=verdict["passed"], arms=verdict["arms"],
                 vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest())
     for line in Path("oracle/mutations.tsv").read_text().splitlines():
         module, old, new = line.split("\t")
         if module != name:
             continue
         assert old in raw, old
-        mutated = work / "mutant.lsrk"
-        mutated.write_text(raw.replace(old,new,1)+tests)
+        mutated = source("mutant",raw.replace(old,new,1)+tests)
         answer = json.loads(run(laser, "test", mutated, "--json", mutant=True))
         assert answer["failed"]
         diff["rejected"].append([old,new,answer["failed"]])
@@ -88,7 +94,7 @@ def check(name, sources):
           "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
 
 
-modules = {"faults": ["faults"], "evolution":["wire","evolution"]}
+modules = {"faults": ["faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"]}
 artifacts = run("cargo", "build", "--release", "--offline", "--locked",
                 "--message-format=json", "-p", "exact-delivery", cwd=rust)
 deps = work / "deps"
@@ -110,7 +116,7 @@ else:
     calls = "".join(name+"();" for name in names)
     cases = cases.replace("#[test]", "").replace("check_beta_ota_evolution(", "super::beta(").replace("check_ga_ota_evolution(", "super::ga(").replace("SafeModeRefusal::check_embedded(", "super::safe(")
     (work / "evo.rs").write_text(cases+"\npub fn run_all(){"+calls+"}\n")
-    compile_rs("vectors",env=dict(os.environ,EVOLUTION_CASES=str(work / "evo.rs")))
+    compile_rs("vectors","--extern","exact_trust="+str(next(deps.glob("libexact_trust-*.rlib"))),env=dict(os.environ,EVOLUTION_CASES=str(work / "evo.rs")))
     for name in ([] if entry==["integrate"] else entry or modules):
         check(name,modules[name])
     if not entry or entry==["integrate"]:

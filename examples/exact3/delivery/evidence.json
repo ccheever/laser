@@ -34,6 +34,7 @@
             5
           ]
         ],
+        "vectors": 33,
         "tests": 33,
         "arms": [
           "native-o3",
@@ -93,6 +94,7 @@
             1
           ]
         ],
+        "vectors": 44,
         "tests": 44,
         "arms": [
           "native-o3",
@@ -102,11 +104,78 @@
         "vectors_sha256": "cca948e1ddd8f65e69c3992ae6d24397933d367fb118c9184c9034a3caee966d",
         "wasm32": 44
       }
+    },
+    "transfer": {
+      "rung1": {
+        "commands": [
+          "$LASER lower-k $LANE_ROOT/scratch/delivery/transfer.lsrk",
+          "$LASER verify $LANE_ROOT/scratch/delivery/transfer.lsr --lean --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/transfer.lsr --release --lean --emit-abi $LANE_ROOT/scratch/delivery --static-lib $LANE_ROOT/scratch/delivery/libtransfer.a"
+        ],
+        "approved": 184,
+        "residual": 40,
+        "sha256": "1409bf871f8ae66657c588043c9e8c225c11439a9da17b7eb06199cc22a5e34b"
+      },
+      "rung2": {
+        "commands": [
+          "$LANE_ROOT/scratch/delivery/vectors transfer",
+          "$LASER lower-k $LANE_ROOT/scratch/delivery/transfer_suite.lsrk",
+          "$LASER test $LANE_ROOT/scratch/delivery/transfer_suite.lsr --json",
+          "$LASER lower-k $LANE_ROOT/scratch/delivery/mutant.lsrk",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsr --json",
+          "$LASER lower-k $LANE_ROOT/scratch/delivery/mutant.lsrk",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsr --json",
+          "$LASER lower-k $LANE_ROOT/scratch/delivery/mutant.lsrk",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsr --json",
+          "$LASER lower-k $LANE_ROOT/scratch/delivery/mutant.lsrk",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsr --json",
+          "$LASER lower-k $LANE_ROOT/scratch/delivery/mutant.lsrk",
+          "$LASER test $LANE_ROOT/scratch/delivery/mutant.lsr --json",
+          "$LASER build $LANE_ROOT/scratch/delivery/transfer_suite.lsr --target=wasm32 --release --lean -o $LANE_ROOT/scratch/delivery/transfer.wasm",
+          "node oracle/wasm.js $LANE_ROOT/scratch/delivery/transfer.wasm"
+        ],
+        "rejected": [
+          [
+            "if status==1: return op",
+            "if status==1: return DEL_IO",
+            2
+          ],
+          [
+            "if offset>=56",
+            "if offset>56",
+            1
+          ],
+          [
+            "if left>16384: job[4]=16384",
+            "if left>16384: job[4]=16383",
+            1
+          ],
+          [
+            "if op==DEL_PROBE: return DEL_LENGTH",
+            "if op==DEL_PROBE: return DEL_DONE",
+            2
+          ],
+          [
+            "if s.len!=64 or dst.len!=32",
+            "if s.len==64 or dst.len!=32",
+            4
+          ]
+        ],
+        "vectors": 27,
+        "tests": 28,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "vectors_sha256": "b642507d0cceb4e57190c2701a86442e30f4feb7f13d6a4c3b160309d1566ecb",
+        "wasm32": 27
+      }
     }
   },
   "setup": [
     "cargo build --release --offline --locked --message-format=json -p exact-delivery",
-    "rustc --edition=2021 -Cpanic=abort -Copt-level=3 -Ldependency=$LANE_ROOT/scratch/delivery/deps --extern exact_delivery=$LANE_ROOT/scratch/target/release/libexact_delivery.rlib $LANE_ROOT/laser/examples/exact3/delivery/oracle/vectors.rs -o $LANE_ROOT/scratch/delivery/vectors"
+    "rustc --edition=2021 -Cpanic=abort -Copt-level=3 -Ldependency=$LANE_ROOT/scratch/delivery/deps --extern exact_delivery=$LANE_ROOT/scratch/target/release/libexact_delivery.rlib --extern exact_trust=$LANE_ROOT/scratch/delivery/deps/libexact_trust-d4fa8f01bfcaf6e9.rlib $LANE_ROOT/laser/examples/exact3/delivery/oracle/vectors.rs -o $LANE_ROOT/scratch/delivery/vectors"
   ],
   "rung3": {
     "commands": [
