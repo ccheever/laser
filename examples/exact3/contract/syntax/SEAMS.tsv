@@ -6,7 +6,7 @@ cli_file	object	contract/cli/src/assert_scenarios.rs,contract/cli/src/forma_cont
 parser_session	object	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs,contract/syntax/src/parser/migration.rs	2157	adopted
 name_spans	map	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs,contract/syntax/src/parser/migration.rs	2157	adopted
 expression_ranges	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs,contract/syntax/src/parser/migration.rs	2157	adopted
-syntax_errors	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs,contract/syntax/src/parser/migration.rs	2157	open
+syntax_errors	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs,contract/syntax/src/parser/migration.rs	2157	published
 migration_edits	storage	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs,contract/syntax/src/parser/migration.rs	2157	published
 child_results	payload	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open
 block_item	callback	contract/syntax/src/parser.rs,contract/syntax/src/parser/blocks.rs	1842	open

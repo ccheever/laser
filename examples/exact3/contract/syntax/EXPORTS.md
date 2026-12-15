@@ -215,3 +215,24 @@ an existing one-based ID. It returns zero on failure. cs_occurrence_read
 takes a live nonzero ID. cs_occurrence_close returns the count after
 keeping or discarding rows appended after the mark. An interpolation
 must only append or update its own new rows until it closes.
+
+## Writing parser and lexer diagnostics
+
+Vendor **shared/diagnostics.lsrk** alongside **shared/document.lsrk**.
+Call cs_error_record before publishing a File. Supply the live lease,
+its entry and link arenas, the same six buffers, a CsAstSpan, a
+nonempty UTF-8 code and the UTF-8 message. The two strings must be
+valid UTF-8 from the grammar or lexer. The operation retains their
+bytes in the document. Reserve eight row words, eight cells, four
+range words, two range kinds and room for both strings.
+
+A successful call returns a type-145 row ID for cs_file_collect,
+cs_file_finish or cs_file_publish. Read it with cs_file_diagnostic
+after publication. On 0xffffffff the old prefixes stay published.
+A short buffer can grow and retry. As with cs_ast_extend, retire
+scratch storage after a failed arena append. The cursor chooses
+the retained error set, including the special treatment for
+retired spellings. The File interface orders that set stably.
+
+Run bash shared/diagnostics-check.sh to replay the storage checks
+and the 69 ordinary statement refusals from the Rust capture.
