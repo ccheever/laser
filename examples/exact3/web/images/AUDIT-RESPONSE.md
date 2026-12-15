@@ -106,3 +106,10 @@ no dimensions when the width was zero. Both cases are now in
 test_web_images_window. Evidence assembly rebuilds the unchanged
 control and each surviving candidate against the final tests before
 counting a refusal.
+
+Two more sampled changes affected web_assets_advance. The job limit
+test now submits an otherwise valid eleven-word row and requires
+refusal without changing the serial or operation. On the full row it
+accepts the largest u32 metadata completion but requires the read
+counter to remain zero. The large-read test separately requires that
+counter to retain a 4 GiB read across restat and commit.

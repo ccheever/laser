@@ -118,6 +118,12 @@ images report the same counts and first diagnostics.
     edits/vendor/motion/linked.lsrk: motion_word_is_number differs from styles/support/printer.lsrk
     styles/support/printer.lsrk: motion_easing_validate differs from edits/vendor/motion/linked.lsrk
 
+With the updated image group and compiler 335a4d45, I also ran the
+lead's join.build on embed, chunks, sanitize, facts, images, styles and
+draw in scratch. Native and Wasm each had 5,085 approved and 2,571
+residual sites. Both exposed all 38 image functions. The 679,161-byte
+Wasm module passed 189 embed calls.
+
 ## Malformed SVG progress
 
 K returns where Rust does not terminate on an SVG header with `>` at

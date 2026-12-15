@@ -69,8 +69,11 @@ pub fn test_web_images_job_limits() -> u32:
 	if web_assets_begin(epoch: 7, handle: 2, name: b"other/a", edit job: job.as_mut_slice())!=2: return 20
 	if web_assets_begin(epoch: 7, handle: 2, name: b"assets/\xff", edit job: job.as_mut_slice())!=2: return 21
 	if web_assets_begin(epoch: 11, handle: 2, name: b"assets/a", edit job: job.as_mut_slice())!=3: return 22
+	if web_images_trial(edit job: job.as_mut_slice().take_mut(11), stamp:, prior: stamp, flags: 0, status: 0)!=2: return 25
+	if job[0]!=8589934593 or job[2]!=1: return 26
 	if web_assets_advance(serial: 8589934593, epoch: 11, handle: 2, status: 0, bytes: 4294967296, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=2: return 23
 	if web_assets_advance(serial: 8589934593, epoch: 11, handle: 2, status: 0, bytes: 4294967295, app: b"/app", path: b"/app/a", stamp:, prior: stamp, known: false, emitted: false, emit: true, edit job: job.as_mut_slice())!=3: return 24
+	if job[2]!=2 or job[5]!=0: return 27
 	return 0
 
 pub fn test_web_images_failure() -> u32:

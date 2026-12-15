@@ -13,3 +13,4 @@ index.lsrk	29	1	true	false	The sift result is discarded by both callers. The mut
 index.lsrk	42	1	true	false	Both callers consume only the permuted arena. Neither branches on the sort helper's return value.
 index.lsrk	55	1	>	>=	At start equal to text length a positive length exceeds the remaining zero bytes and length zero is independently refused. Both versions return -3.
 flow.lsrk	126	1	>	>=	A seven-byte local name can only be assets/ and the trailing slash guard refuses it in both versions.
+cache.lsrk	60	1	<	<=	A successful hashed path includes a dot and twelve bytes of the fixed 64-byte digest. Failures are negative, so the length can never be zero.
