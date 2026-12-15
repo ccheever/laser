@@ -40,6 +40,8 @@ def sample(adapter=None,skip=False):
     run("env","CARGO_PKG_NAME=exact-game-physics-3d",*cmd,"-Copt-level=0","-Cdebug-assertions=no","--crate-name=observed","--crate-type=rlib",src/"lib.rs","-o","libobserved.rlib")
     (build/"record.rs").write_text("fn main() { observed::run_observer() }\n")
     run(*cmd,"--extern","observed=libobserved.rlib","record.rs","-o","record")
+    if skip:
+        return {name:run("env","P3_FAULT="+name,"./record") for name in adapter.faults}
     return run("./record")
 
 def project():
@@ -51,12 +53,20 @@ def project():
         (build/"native.txt").write_text(actual)
         diff=next((i for i,(a,b) in enumerate(zip(actual.splitlines(),expected.splitlines())) if a!=b),None)
         raise AssertionError(("native mismatch",diff))
-    skipped=sample(adapter,True)
-    assert len(skipped.splitlines())==len(expected.splitlines())
-    caught=sum(a!=b for a,b in zip(skipped.splitlines(),expected.splitlines()))
-    assert caught>0
-    evidence["native_adapter"]=dict(rows=len(actual.splitlines()),bypass_differences=caught)
+    bypass={}
+    for label,skipped in sample(adapter,True).items():
+        lines=skipped.splitlines()
+        want=expected.splitlines()
+        if label=="seal": want=want[:next(i for i,l in enumerate(want) if l.startswith("sat "))]
+        assert len(lines)==len(want)
+        caught=sum(a!=b for a,b in zip(lines,want))
+        assert caught>0,label
+        bypass[label]=caught
+    evidence["native_adapter"]=dict(rows=len(actual.splitlines()),bypass_differences=bypass)
     print("native adapter",evidence["native_adapter"],flush=True)
+    if hasattr(adapter,"generated"):
+        evidence["generated"]=adapter.generated(build,rust,run)
+        print("generated",evidence["generated"],flush=True)
 
 def start():
     if sys.argv[2:]==["project"]:

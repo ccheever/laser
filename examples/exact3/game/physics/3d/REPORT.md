@@ -10,9 +10,9 @@ The files are under laser/examples/exact3/game/physics/3d.
 | 2, replayed tests | 3 | 555 |
 | 1, partial mesh and convex source | 4 | 2,186 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed mesh seal tests | 1 | 115 |
+| 1, replayed mesh seal and face preference tests | 2 | 327 |
 | Mesh tests under evaluation | 5 | 2,626 |
-| Convex test files and unclaimed groups | 96 | 29,637 |
+| Other convex tests and unclaimed groups | 95 | 29,425 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -61,7 +61,7 @@ statuses and assertion text matched after removing thread IDs.
    5143, expected 5544. Byte 882 is 2 versus 0.
 3. Whole-crate K ownership needs the convex, mesh, geometry, bodies,
    broad, terrain, rows, packs, search, drift, solver, commit and step
-   groups. The 274 vendored K files include six physics-sources files.
+   groups. The 288 vendored K files include ten physics-sources files.
    Neither rotation nor mesh uses a provider stand-in.
 
 For both assertions the pin's compact_save on the original fixture
@@ -87,9 +87,11 @@ selected unit tests and 10 integration cases with four ignored. The
 broader query mutation audit found four survivors and six timeouts.
 Additional boundary probes and a bounded walk are in progress.
 
-Convex sealing, clipping, contact reduction, segment queries, SAT,
-simplex distance and fallback have 426 cases and 40 refused mutations.
-The native projection reproduced all rows. A bypass changed 72 of them.
-Standalone clip helpers for mesh still use Rust in this adapter. Hull
-save support and terrain facets are outstanding. No whole-group
-convex or mesh pass is claimed.
+Convex sealing, saves, clipping, contact reduction, segment queries,
+SAT, simplex distance and fallback have 597 cases, 49 refused mutations
+and nine detected native adapter bypasses. A million generated hull
+streams agreed with Rust. The preceding adapter build passed eight
+face-preference tests, 22 geometry and authoring tests, five corpus
+tests and four dependent tests. The latter two suites respectively
+ignored 36 and one. The source material and mesh clipping adapters are
+being expanded. No whole-group convex or mesh pass is claimed.

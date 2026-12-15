@@ -1,3 +1,38 @@
+// A row holds the pinned Rust code, fault offset, reason and final cursor,
+// followed by the payload. Its three-byte prefix checks nonzero offsets.
+@export_abi
+pub fn p3_check_hull_codec(data: Slice[u8], header: u32) -> u32:
+	facets fuel
+	var encoded: FixedArray[u8, 520]=fixed_new()
+	if header!=0:
+		let total=p3_hull_shape_bytes(edit dst: encoded.as_mut_slice())
+		if total!=data.len: return 1
+		for k in 0..<total:
+			if encoded[k]!=data[k]: return 2
+		var small: FixedArray[u8, 52]=fixed_new()
+		if p3_hull_shape_bytes(edit dst: small.as_mut_slice())!=GD_NONE: return 3
+		return 0
+	let raw=data.tail(16)
+	var packed: FixedArray[u32, 512]=fixed_new()
+	var store: FixedArray[u32, 640]=fixed_new()
+	var tmp: FixedArray[u32, 512]=fixed_new()
+	let r=p3_hull_decode(src: raw, at: 3, edit packed: packed.as_mut_slice(), edit s: store.as_mut_slice(), edit tmp: tmp.as_mut_slice())
+	if r.code!=data.read_u32_le(0): return 4
+	if r.at!=data.read_u32_le(4): return 5
+	if r.why!=data.read_u32_le(8): return 6
+	if r.pos!=data.read_u32_le(12): return 7
+	if r.code!=0: return 0
+	encoded[2]=23
+	encoded[r.pos]=42
+	let end=p3_hull_encode(s: store.as_slice(), edit dst: encoded.as_mut_slice(), at: 3)
+	if end!=r.pos: return 8
+	if encoded[2]!=23 or encoded[end]!=42: return 9
+	for j in 3..<end:
+		if encoded[j]!=raw[j]: return 10
+	if p3_hull_encode(s: store.as_slice(), edit dst: encoded.as_mut_slice(), at: 523-end)!=520: return 12
+	if p3_hull_encode(s: store.as_slice(), edit dst: encoded.as_mut_slice(), at: 524-end)!=GD_NONE: return 11
+	return 0
+
 fn p3_ct_f(data: Slice[u8], i: u32) -> f32:
 	return f32_from_bits(data.read_u32_le(4*i))
 
@@ -112,6 +147,12 @@ fn p3_ct_sat(data: Slice[u8]) -> u32:
 pub fn p3_probe_convex(data: Slice[u8]) -> u32:
 	facets fuel
 	let tag=data.read_u32_le(0)
+	if tag==11 or tag==12: return p3_check_hull_codec(data: data.tail(4), header: tag-11)
+	if tag==10:
+		let seg=p3_convex_core(centre: p3_ct_vec(data:, i: 2), axis: p3_ct_vec(data:, i: 5), half: p3_ct_f(data:, i: 1))
+		if not p3_ct_xyz(data:, i: 8, p: seg.a) or not p3_ct_xyz(data:, i: 11, p: seg.b): return 31
+		if not p3_ct_eq(data:, i: 14, v: 0.25): return 32
+		return 0
 	if tag==8 or tag==9: return p3_ct_sat(data)
 	if tag==7: return p3_ct_hull(data)
 	if tag>=4: return p3_ct_clip(data:, tag:)

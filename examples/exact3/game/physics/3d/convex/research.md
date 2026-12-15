@@ -45,3 +45,30 @@ open terrain facets, constructs geometry, supplies Vec storage for K
 scratch, handles saves, and runs the original standalone mesh clip
 helpers. The projections are scaffolding. No memory or performance claim
 is made for this partial adapter.
+
+## Nested hull saves and adapter checks
+
+The hull shape has a list of lists of corner indices. Its header is
+53 bytes. The short-write test inherited a 56-byte buffer from the
+fixed-triple mesh format. Wasm reported codec result 429 with code 3
+because that buffer was large enough. The test now supplies 52 bytes.
+The 168 shape and codec records include every truncation of a valid
+tetrahedron, bad counts and indices, trailing data, and nonzero offsets.
+The 597-row replay and all 49 deliberate edits passed their checks.
+
+The native generated comparison uses a separate random seed for hulls.
+It compares both valid output bytes and the actual reason, error location
+and cursor on refusal. The 1,000,000 streams produced 172,815 accepted,
+159,027 end, 163,621 invalid-count and 504,537 invalid-topology results.
+The nine individual early returns in the adapter all changed observations.
+For the seal fault the comparison stops after the independent hull rows,
+before the later contact tests unwrap their hull constructors.
+
+The first integrated build, before adding the hull codec, passed all
+eight face-preference tests, seven geometry tests, seven point-hull tests
+and eight prism tests. Physics-hulls passed four with one ignored.
+The geometry corpus passed five with 36 ignored. Its snapshot hashes are
+in integration.json. Only the complete face-preference file exercises
+the integrated SAT implementation throughout. Geometry and authoring
+tests include operations whose Rust bodies still run. They do not get
+file credit from these counts.

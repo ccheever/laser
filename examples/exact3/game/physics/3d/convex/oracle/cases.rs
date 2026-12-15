@@ -191,6 +191,17 @@ pub(super) fn run() {
             }
         }
     }
+    for half in [0.,0.5,6.] {
+        let centre=V::new(0.,-1.,2.);
+        let axis=V::new(1.,1.,0.).normalize_or_zero();
+        let a=capsule(centre,axis,0.25,half);
+        let mut row=vec![10,half.to_bits()];
+        let ([p,q],r)=rounded::core(&a);
+        for v in [centre,axis,p,q] {put(&mut row,v);}
+        row.push(r.to_bits());
+        emit("core",row);
+    }
+    codec();
 }
 
 fn sat_row(mode:u32,a:Geometry,b:Geometry) {
@@ -235,4 +246,64 @@ fn hull(v:Vec<V>,faces:Vec<Vec<u32>>) {
         Err(e) => panic!("{e:?}"),
     }
     emit("hull",w);
+}
+
+use exact_game_data::{DecodeError, Reader, Writer};
+fn emit_bytes(tag:u32,data:&[u8]) {
+    print!("codec ");
+    for &b in tag.to_le_bytes().iter().chain(data) { print!("{b:02x}"); }
+    println!();
+}
+
+fn sample(bytes: &[u8]) {
+    let mut reader = Reader::new(bytes);
+    reader.take(3).unwrap();
+    let (code, loc, why) = match ConvexHull3D::decode(&mut reader) {
+        Ok(mesh) => {
+            let mut saved = Writer::new();
+            mesh.encode(&mut saved);
+            assert_eq!(saved.as_bytes(), &bytes[3..reader.position()]);
+            (0, 0, 0)
+        }
+        Err(DecodeError::End { at }) => (1, at, 0),
+        Err(DecodeError::Invalid { at, what }) => {
+            let reason = match what {
+                "a count within the bytes" => 3,
+                "invalid sealed topology" => 0x5033,
+                _ => panic!("unexpected invalid: {what}"),
+            };
+            (2, at, reason)
+        }
+        Err(other) => panic!("{other:?}"),
+    };
+    let mut record = Vec::new();
+    for word in [code, loc, why, reader.position()] {
+        record.extend((word as u32).to_le_bytes());
+    }
+    record.extend(bytes);
+    emit_bytes(11,&record);
+}
+
+
+fn codec() {
+    let mut w=Writer::new();
+    ConvexHull3D::shape().encode(&mut w);
+    emit_bytes(12,w.as_bytes());
+    let faces=vec![vec![0u32,2,1],vec![0,1,3],vec![0,3,2],vec![1,2,3]];
+    let vertices=vec![V::ZERO,V::X,V::Y,V::Z];
+    w.clear();
+    vertices.encode(&mut w);
+    faces.encode(&mut w);
+    let mut data=vec![1u8,2,3];
+    data.extend(w.as_bytes());
+    for k in 3..=data.len() { sample(&data[..k]); }
+    for i in [3,7,55,59,63,75,91,107,119] {
+        for value in [0u32,1,4,0x7fc00000,u32::MAX] {
+            let mut b=data.clone();
+            b[i..i+4].copy_from_slice(&value.to_le_bytes());
+            sample(&b);
+        }
+    }
+    data.extend([5,6,7]);
+    sample(&data);
 }

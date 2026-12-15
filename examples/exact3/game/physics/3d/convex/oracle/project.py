@@ -1,5 +1,17 @@
 from pathlib import Path
 
+faults={
+    "clip_interval":"()", "spans_face":"false","core":"([V::ZERO;2],0.)",
+    "closest":"V::ZERO","segments":"(V::ZERO,V::ZERO)","pair":"Patch::default()",
+    "against":"Patch::default()", "sat_preferring":"Patch::default()",
+    "seal":'Err(StepError::Invalid("closed hull"))',
+}
+
+def bypass(text,label):
+    i=text.index("{",text.index("fn "+label+"("))
+    seed='if std::env::var("P3_FAULT").as_deref()==Ok("'+label+'"){return '+faults[label]+';}'
+    return text[:i+1]+seed+text[i+1:]
+
 def install(src,skip=False):
     here=Path(__file__).resolve().parent/"adapter"
     d=src/"geometry"
@@ -8,11 +20,31 @@ def install(src,skip=False):
     poly=poly[:poly.index("impl ConvexHull3D {")]+(here/"seal.rs").read_text()+"\n"+poly[poly.index("const FACES:"):]
     poly=poly[:poly.index("/// Whether an edge axis")]+(here/"sat.rs").read_text()+"\n"+poly[poly.index('#[cfg(test)]\n#[path = "../../tests/unit/face_preference.rs"]'):]
     poly=poly.replace("let h = ConvexHull3D {","let h = ConvexHull3D {\n                    store: facet_store(&v,&faces,&normals,&edges,bb.min,bb.max),")
+    if skip:
+        poly=bypass(bypass(poly,"seal"),"sat_preferring")
     (d/"poly.rs").write_text(poly)
     mod=d/"mod.rs"
     mod.write_text(mod.read_text().replace("    clip: Vec<V>,","    k_poly: Vec<u32>,\n    k_buffer: Vec<u32>,\n    k_hits: Vec<u32>,\n    clip: Vec<V>,"))
     rounded=(here/"rounded.rs").read_text()
     if skip:
-        i=rounded.index("{",rounded.index("pub(super) fn against("))
-        rounded=rounded[:i+1]+"\n    return Patch::default();"+rounded[i+1:]
+        for name in faults:
+            if name not in ("seal","sat_preferring"):
+                rounded=bypass(rounded,name)
+        # Stop the seal fault after all independent seal cases. Later SAT
+        # constructors unwrap valid hulls before submitting their queries.
+        probe=d/"probe.rs"
+        anchor="    for (j,(a,b)) in resting_pairs()"
+        probe.write_text(probe.read_text().replace(anchor,
+            '    if std::env::var("P3_FAULT").as_deref()==Ok("seal"){return;}\n'+anchor))
     (d/"rounded.rs").write_text(rounded)
+
+def generated(build,rust,run):
+    import json
+    import shutil
+    args=rust()
+    data=next(dep for dep in rust(True) if str(dep).startswith("exact_game_data="))
+    shutil.copyfile("convex/oracle/generate.rs",build/"generate.rs")
+    run(*args,"--extern",data,"--extern","group_bridge=libgroup_bridge.rlib","generate.rs","-o","generate")
+    totals=json.loads(run("./generate"))
+    assert sum(totals)>=1_000_000 and min(totals)>0
+    return dict(zip(("accepted","end","invalid_count","invalid_hull"),totals))

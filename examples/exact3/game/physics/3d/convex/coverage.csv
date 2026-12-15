@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/physics/3d/src/geometry/poly.rs,447,src,partial,1,hull.lsrk poly.lsrk sat.lsrk,K seals hulls and computes support and separating axes. Rust retains source material and codecs.
+game/physics/3d/src/geometry/poly.rs,447,src,partial,1,hull.lsrk poly.lsrk sat.lsrk codec.lsrk,K seals and serializes hulls and computes support and separating axes. Rust retains source material and the public Data adapter.
 game/physics/3d/src/geometry/clip.rs,262,src,partial,1,clip.lsrk sat.lsrk,K clips and reduces box and hull manifolds. Rust still handles standalone mesh calls.
 game/physics/3d/src/geometry/rounded.rs,322,src,partial,1,rounded.lsrk gjk.lsrk against.lsrk,K segment contacts and simplex distance with bounded fallback and face spans. Rust projects frames and holds storage.
-game/physics/3d/tests/unit/face_preference.rs,212,test,untouched,0,,Rust
+game/physics/3d/tests/unit/face_preference.rs,212,test,replayed,1,sat.lsrk poly.lsrk,All eight tests including fault seeds and stepped queries passed with native K SAT.
 game/physics/3d/tests/unit/geometry_corpus.rs,758,test,untouched,0,,Rust
 game/physics/3d/tests/geometry.rs,256,test,untouched,0,,Rust
 game/physics/3d/tests/point_hull.rs,411,test,untouched,0,,Rust
