@@ -41,7 +41,7 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 3964 lines including bench and driver. Adapter 2325 lines.
+Harness 4334 lines including bench and driver. Adapter 2481 lines.
 
 ## Persistent state
 
@@ -72,3 +72,8 @@ performs get_many, the optional family probe, and a strict commit for
 a new origin. For ordered reads K retains positions, chooses the gather,
 checks completeness and supplies the output slots. Callers supply their
 product-specific links.
+
+The origin edit journal lives in origin_records.lsrk. K retains the
+first primary read per key, constructs and validates the locator
+gather, stages successive changes, checks collisions and emits the
+final write set. Rust submits the requested Store operations.

@@ -27,7 +27,7 @@ def check(wire, combined):
         words=row[:inputs]+row[65:65+outputs]
         cases[inputs,outputs].append(struct.pack(f"<{len(words)}I",*words))
     assert all(counts.values())
-    files=[OUT/"combined.lsrk",Path("oracle/probe.lsrk"),Path("oracle/peers.lsrk")]
+    files=[OUT/"combined.lsrk",Path("oracle/probe.lsrk"),Path("oracle/adapter/root.lsrk"),Path("oracle/peers.lsrk")]
     source=[p.read_text() for p in files]
     batches=0
     for (inputs,outputs),rows in cases.items():

@@ -25,7 +25,12 @@ fn kh_paint_color(p,key,saved,s: Slice[u8], tuple: u32, edit color: Slice[u32], 
 		if result!=0: return kh_face_color(raw:buf.take(as_u32(result)),edit dst:color)
 	return kh_face_color(raw:s,edit dst:color)
 
-fn kh_paint_wire(tag: u32, color: Slice[u32], edit d: Slice[u8], pos: u32) -> u32:
+fn kh_fallback(row, col: u32) -> u32:
+	facets no_gc, fuel
+	let v=sc_child(p:row,i:col)
+	return as_u32(svg_parse_srgb(SC_ROM.tail(v+5).take(sc_len(v))))
+
+fn kh_paint_wire(tag, column: u32, color: Slice[u32], edit d: Slice[u8], pos: u32) -> u32:
 	facets no_gc, fuel
 	if tag==1: return kh_hex_color(c:color[0],edit dst:d,pos:)
 	if tag==2:
@@ -38,8 +43,15 @@ fn kh_paint_wire(tag: u32, color: Slice[u32], edit d: Slice[u8], pos: u32) -> u3
 		let word=kh_word(s:KH_ROLES,id:color[0])
 		let name=KH_ROLES.tail(as_u32(word)).take(as_u32(word>>32))
 		if (KH_FLAGS[color[0]]&1)!=0: return gr_put(edit dst:d,p:pos,s:name)
-		let start=gr_put(edit dst:d,p:pos,s:b"-exact-")
-		return gr_put(edit dst:d,p:start,s:name)
+		let row=sc_role_of(color[0])
+		let col=4+2*column
+		var n=gr_put(edit dst:d,p:pos,s:b"var(--exact-")
+		n=gr_put(edit dst:d,p:n,s:name)
+		n=gr_put(edit dst:d,p:n,s:b", light-dark(")
+		n=kh_hex_color(c:kh_fallback(row:,col:),edit dst:d,pos:n)
+		n=gr_put(edit dst:d,p:n,s:b", ")
+		n=kh_hex_color(c:kh_fallback(row:,col:col+1),edit dst:d,pos:n)
+		return gr_put(edit dst:d,p:n,s:b"))")
 	return pos
 
 fn kh_json_value(j: Slice[u32], d: Slice[u8], i: u32, edit dst: Slice[u8], pos: u32) -> u32:
@@ -87,9 +99,9 @@ fn kh_render_json(j: Slice[u32], d: Slice[u8], root: u32, edit dst: Slice[u8]) -
 // The high word counts journal bytes, the low word counts JSON bytes.
 // A malformed or non-array document passes through unchanged.
 @export_abi
-pub fn kh_atom_face_paint(p,key,saved,s: Slice[u8], tuple: u32, edit j: Slice[u32], edit d: Slice[u8], edit buf: Slice[u8], edit bad: Slice[u8], edit dst: Slice[u8]) -> u64:
+pub fn kh_atom_face_paint(p,key,saved,s: Slice[u8], tuple, column: u32, edit j: Slice[u32], edit d: Slice[u8], edit buf: Slice[u8], edit bad: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	if not gr_utf8(s) or d.len<s.len or j.len/12<s.len+2: return 0xffffffffffffffff
+	if column>1 or not gr_utf8(s) or d.len<s.len or j.len/12<s.len+2: return 0xffffffffffffffff
 	var doc=gr_doc()
 	let root=gr_json(s:,edit j:,edit d:,edit doc:)
 	if root==0 or j[root]!=2 or not base_accept(s): return as_u64(gr_put(edit dst:,p:0,s:))
@@ -109,7 +121,7 @@ pub fn kh_atom_face_paint(p,key,saved,s: Slice[u8], tuple: u32, edit j: Slice[u3
 				if tag==KH_NO: return 0xffffffffffffffff
 				if tag==0 and gr_skip(s:d.tail(start).take(len),i:0)<len:
 					errors=kh_copy(edit dst:bad,pos:errors,s:d.tail(start).take(len))
-				let end=kh_paint_wire(tag:,color:color.as_slice(),edit d:,pos:next)
+				let end=kh_paint_wire(tag:,column:,color:color.as_slice(),edit d:,pos:next)
 				if end==KH_NO or errors==KH_NO: return 0xffffffffffffffff
 				j[entry+6]=next
 				j[entry+7]=end-next

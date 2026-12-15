@@ -44,6 +44,47 @@ and texts with lead dependencies passed Lean verification and a release
 static-library build. Lean certified 3036 of 4465 sites with 1429
 residual checks. The old texts failures are resolved.
 
+### Update 2 integration check
+
+The lead's unmodified groups.combine(groups.sources()) stopped on
+the 81-file set after semantics landed. The exact exception follows.
+
+```text
+joined definitions: duplicates set(), unresolved {'plan_families_read', 'plan_regions_read', 'plan_locales_read', 'plan_slots_read', 'plan_resource_pages_read', 'plan_surfaces_read', 'plan_routes_read', 'plan_list_maxima_read', 'plan_schema_optional_mask', 'plan_stack_members_read', 'plan_schema_frames_mask', 'plan_activity_slots_read', 'plan_route_inspectors_read', 'plan_schema_all_mask', 'plan_arms_read', 'plan_schema_paginated_mask', 'plan_fields_read', 'plan_texts_read', 'plan_component_use_frames_read', 'plan_stacks_read', 'plan_derives_read', 'plan_resources_read', 'plan_schema_base_mask', 'plan_nodes_read', 'plan_component_uses_read', 'plan_schema_component_mask', 'plan_mutations_read', 'plan_types_read', 'plan_looks_read', 'plan_faces_read', 'plan_component_def_frames_read', 'plan_component_slots_read', 'plan_surface_args_read', 'plan_component_defs_read', 'plan_timers_read', 'plan_schema_core_mask'}
+```
+
+Include semantics/oracle/typed.lsrk as in semantics/oracle/check.py
+until the generated readers land in a shared location. Exclude comments
+and byte literals when scanning for unresolved calls. The seven
+plan_schema_*_mask names above occur in emitted source strings in
+schema/constants.lsrk. They are not calls in the compiled program.
+
+In scratch I added the typed readers to the source list and left K
+source literals unchanged. This eliminated duplicate or missing symbols
+in the code. Lean verified it but clang refused the envelope call.
+
+```text
+clang failed (exit status: 1):
+<stdin>:21400:16: error: invalid operands to binary expression ('PlanSchemaDigest' and 'unsigned int')
+ 21400 |     if ((l_20) == (0u)) {
+       |         ~~~~~~ ^  ~~~~
+<stdin>:21406:20: error: operand of type 'PlanSchemaDigest' where arithmetic or pointer type is required
+ 21406 |     if (((uint64_t)(l_20) > (uint64_t)(l_22.len))) { return LASER_TRAP_BOUNDS; }
+       |                    ^~~~~~
+<stdin>:21407:48: error: operand of type 'PlanSchemaDigest' where arithmetic or pointer type is required
+ 21407 |     l_23 = (LaserSliceU8){ l_22.ptr, (uint32_t)(l_20) };
+       |                                                ^~~~~~
+```
+
+In envelopes/digest.lsrk line 34 the caller needs a message length.
+Use plan_schema_message from schema/digest.lsrk line 20 with the
+same arguments. The caller hashes the resulting bytes itself.
+plan_digest at line 27 returns a PlanSchemaDigest record. With only
+this change to the scratch join the 82-file diagnostic verified and
+built a native release static library. Lean approved 4528 of 6246
+sites, leaving 1718 residual checks. The lead and other groups' files
+are untouched. This diagnostic does not establish aggregate test passage.
+
 ### Historical aggregate failure
 
 At merge 4ee27804 the lead's sources() and combine() produced a wider

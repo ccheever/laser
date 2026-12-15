@@ -30,13 +30,14 @@ pub fn cl_snap_cell(tag, bits, side: u32) -> u32:
 pub fn cl_quantize_terminal_style(edit style: Slice[u32]) -> bool:
 	facets fuel
 	if style.len!=30: return false
+	let zero: f32=0.0
 	let uniform=as_i32(style[0])>0
 	style[0]=0
 	style[29]=1
 	for side in 0..<4:
 		let p=1+side*2
 		let code=style[p]
-		let painted=code>=2 and f32_from_bits(style[p+1])>0.0
+		let painted=code>=2 and f32_from_bits(style[p+1])>zero
 		if uniform or painted:
 			if code==0: style[p]=1
 			style[p+1]=1090519040

@@ -1,6 +1,4 @@
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -eu
-export RUSTUP_TOOLCHAIN=1.100.1
 d=$JV_OUT
 export TMPDIR="$d"
 (cd "$RUST_TREE"; cargo build -p exact-js-value --release --offline --locked --message-format=json) > "$d/art"

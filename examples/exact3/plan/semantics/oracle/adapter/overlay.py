@@ -71,5 +71,14 @@ def prepare(work,rust):
         'fetch_parts':'let pair=plan_semantics_k::ffi::plan_fetch_parts(range.start,range.len,self.fetch_parts.len() as u32).unwrap();self.fetch_parts[pair as u32 as usize..(pair>>32) as usize].iter().map(|p|(self.str(p.name),self.str(p.value)))',
     }.items():
         s=replace(s,name,body)
+    for filename in ('diagnostics.rs','labels.rs','ranges.rs'):
+        shutil.copy(here/filename,plan/'src')
+    s=s.replace('mod components;', 'mod components;\nmod diagnostics;')
+    s=replace(s,'raw_for_icon','StrId(plan_semantics_k::ffi::plan_semantics_icon(self.0).unwrap())')
+    s=replace(s,'at','diagnostics::at(self,table,row,field)')
+    for before,after in [('f.write_str("IconPathId(..)")','diagnostics::icon(f)'),
+                          ('write!(f, "{self:?}")','diagnostics::display(self,f)')]:
+        assert s.count(before)==1
+        s=s.replace(before,after)
     path.write_text(s)
     return tree

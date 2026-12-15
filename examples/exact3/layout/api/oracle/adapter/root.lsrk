@@ -1,0 +1,30 @@
+// Eleven header words include the comparison flag, axes, extent,
+// position, sizing and border. The next sixteen lengths have the same
+// five-word format used by lengths. Calculation rows follow separately.
+fn la_root_sides(src: Slice[u32], i: u32) -> LaLengthSides:
+	facets no_gc
+	return LaLengthSides(top: la_lengths_unpack(data: src, at: i), right: la_lengths_unpack(data: src, at: i+5), bottom: la_lengths_unpack(data: src, at: i+10), left: la_lengths_unpack(data: src, at: i+15))
+
+@export_abi
+fn la_joined_host(src, rows: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if src.len!=91 or rows.len%7!=0 or dst.len<23: return 0
+	let axes=LaIndexPair(first: src[1], second: src[2])
+	let extent=LaUnitPair(first: as_i32(src[3]), second: as_i32(src[4]))
+	let block=LaHostBlock(axes:, extent:)
+	let border=la_read_sides(src:, i: 7)
+	let padding=la_root_sides(src:, i: 11)
+	let inset=la_root_sides(src:, i: 31)
+	let margin=la_root_sides(src:, i: 51)
+	let size=LaLengthPair(first: la_lengths_unpack(data: src, at: 71), second: la_lengths_unpack(data: src, at: 76))
+	let max_size=LaLengthPair(first: la_lengths_unpack(data: src, at: 81), second: la_lengths_unpack(data: src, at: 86))
+	var style=LaHostStyle(position: src[5], box_sizing: src[6], size:, max_size:, margin:, padding:, border:, inset:)
+	let layer=la_host_block_top_layer_style(style)
+	dst[0]=layer.position
+	let table=LaCalcTable(count: rows.len/7, compare: src[0]!=0)
+	let action=la_lengths_host_root(block:, edit style:, table:, rows:)
+	if action.request!=0 and action.request!=9: return 0
+	if (action.request==0)!=(action.diagnostic==0): return 0
+	dst[1]=action.diagnostic
+	let _=la_store_style(edit dst:, style:)
+	return 23

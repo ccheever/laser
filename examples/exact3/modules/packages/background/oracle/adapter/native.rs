@@ -73,11 +73,11 @@ fn invoke(state: &[u8], cmd: &Json, completion: Option<Json>) -> (Vec<u8>, Json)
         }
         .unwrap();
         if pair == u64::MAX {
-            size *= 2;
+            size = super::next_capacity(size);
             continue;
         }
-        let n = (pair >> 32) as usize;
-        let m = pair as u32 as usize;
+        assert_ne!(pair, u64::MAX - 1, "invalid background transport");
+        let (n, m) = super::words(pair);
         assert!(n <= size && m <= size);
         dst.truncate(n);
         return (

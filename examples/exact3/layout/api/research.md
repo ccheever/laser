@@ -463,3 +463,50 @@ generator produces 130 batches with 1,617 entire histories and 14
 prefixes, 603,774 operations in total. The larger direct replays still
 process all 1,753,581 commands. Do not claim full Pilot coverage for
 the directory.
+
+## One writer per file and mutation audit
+
+The combined runner uses GROUPS.tsv to check the assignment of every
+coverage row. oracle/scope.tsv holds paths, file kinds and line counts
+only. Unlanded writers contribute untouched paths. At ff3c572c6 this
+moves job.rs from partial to untouched until that group lands. Core
+continues to test and supply Budget and LeafMetrics. The root ledger has
+three complete files and two partial files.
+
+The audit command for a single implementation file after the stock
+corpus has been regenerated is
+
+```bash
+kmutate core/budget.lsrk --root . --run 'python3 -B oracle/audit.py'
+```
+
+The script builds each temporary copy with Lean at wasm32. It reuses
+the four original binary streams and runs all the private cases through
+an extra exported function. The unchanged control matched 388,398
+scalar vectors, 83,218 mark operations, 1,753,581 page commands and
+44,314 map and set commands, plus all 18 private checks. The ordinary
+gate runs its own named faults and requires independent controls.
+
+## Joining the host with length resolution
+
+The old adapter asked Rust to resolve each requested length and returned
+the answer to the K host. The replacement copies authored lengths and
+the table rows, including the comparison flag and raw decimal fields.
+The scratch Rust overlay exposes those three private fields inside the
+crate. The K lengths service supplies all replies to the host. This
+copies the whole table per call, even if a style uses no calculations.
+That overhead belongs to the adapter. Production K takes a read loan.
+
+The public generator builds 1,320 cases. It varies the table mode,
+axis pair, extent, value and target field. Two regenerations against
+unmodified Rust agreed. The K replay matched all projected fields,
+including the original style on refusal. All 42 batches passed in the
+three arms. The Wasm ABI matched all records. Ignoring the comparison
+flag or taking padding from the margin fields failed one targeted
+test each with a passing control. The joined adapter module verified
+1,088 of 1,633 sites with Lean at each width.
+
+The relinked scratch adapter reproduced the new root records, all
+388,398 public vectors and the 44,314 map operations byte for byte.
+The public corpus still uses recorded tree queries. The independent
+all-group check passed 24 batches, including 480 forwarding cases.

@@ -1,0 +1,41 @@
+fn ce_snapshot_replay_dispatch(live, known, by_name, expected: u32) -> bool:
+	if by_name!=0: return ce_dispatch_test_id_event(session: live!=0, mounted: known!=0, verdict: 0, refused: false)==expected
+	return ce_dispatch_node_event(session: live!=0, mounted: known!=0, verdict: 0, refused: false)==expected
+
+fn ce_snapshot_replay_landing(live, due, expected: u32) -> bool:
+	var state: FixedArray[u32,10]=fixed_new()
+	let step=ce_land_due_now(edit state: state.as_mut_slice(), session: live!=0, due:, index: 0, deadline: 0.0, now: 0.0)
+	return step==0 and state[0]==2 and state[1]==0 and state[4]==expected and state[5]==0
+
+pub fn test_ce_snapshot_landing_retry() -> bool:
+	var state: FixedArray[u32,10]=fixed_new()
+	var small: FixedArray[u32,1]=fixed_new()
+	var pending: FixedArray[u32,2]=fixed_new()
+	var opened: FixedArray[u32,2]=fixed_new()
+	opened[0]=4
+	opened[1]=8
+	if ce_land_due_now(edit state: state.as_mut_slice(), session: true, due: 0, index: 9, deadline: 1.0, now: 1.0)!=3: return false
+	if ce_land_due_now(edit state: state.as_mut_slice(), session: true, due: 0, index: 5, deadline: 1.0, now: 1.0)!=2: return false
+	if ce_snapshot_landed(edit state: state.as_mut_slice(), attempt: 0, verdict: 0, routed: true, reset: true, opened: opened.as_slice(), edit pending: small.as_mut_slice())!=1: return false
+	if state[1]!=0 or state[9]!=0 or small[0]!=0: return false
+	if ce_snapshot_landed(edit state: state.as_mut_slice(), attempt: 0, verdict: 0, routed: true, reset: true, opened: opened.as_slice(), edit pending: pending.as_mut_slice())!=0: return false
+	if state[9]!=2 or pending[0]!=4 or pending[1]!=8: return false
+	if ce_land_due_now(edit state: state.as_mut_slice(), session: true, due: 1, index: 0, deadline: 0.0, now: 1.0)!=3: return false
+	if ce_snapshot_landed(edit state: state.as_mut_slice(), attempt: 0, verdict: 15, routed: false, reset: false, opened: opened.as_slice(), edit pending: pending.as_mut_slice())!=2: return false
+	if ce_snapshot_landed(edit state: state.as_mut_slice(), attempt: 1, verdict: 15, routed: false, reset: false, opened: opened.as_slice(), edit pending: pending.as_mut_slice())!=5: return false
+	return state[0]==2 and state[1]==2 and state[2]==1 and state[3]==1 and state[4]==15 and state[5]==1 and state[6]==0 and state[9]==2
+
+pub fn test_ce_snapshot_dispatch_phases() -> bool:
+	if ce_dispatch_node_event(session: true, mounted: true, verdict: 15, refused: true)!=4: return false
+	if ce_dispatch_test_id_event(session: true, mounted: true, verdict: 12, refused: false)!=5: return false
+	if ce_dispatch_node_event_args(session: true, mounted: true, sampled: true, dispatched: true, routes: true, router_changed: true)!=8: return false
+	return ce_host_navigate_go(7)==30064771072 and ce_set_committed_router(9)==38654705664 and ce_host_navigate_back()==1
+
+pub fn test_ce_snapshot_invalid_batch() -> bool:
+	var state: FixedArray[u32,10]=fixed_new()
+	var buf: FixedArray[u32,1]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	state[0]=1
+	state[9]=2
+	if ce_snapshot_landed(edit state: state.as_mut_slice(), attempt: 0, verdict: 1, routed: false, reset: false, opened: empty.as_slice().take(0), edit pending: buf.as_mut_slice())!=2: return false
+	return ce_dispatch_node_event_args(session: true, mounted: true, sampled: true, dispatched: true, routes: false, router_changed: true)==0

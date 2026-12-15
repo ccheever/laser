@@ -104,6 +104,15 @@ fn boundaries() {
         c.due(12_000_000_000);
         c.due(12_009_000_000);
     }
+    // This is the first cap whose product with SECOND wraps without clamping.
+    let mut edge = Clock::live(1, u64::MAX / 1_000_000_000 + 1);
+    edge.due(0);
+    edge.due(1_000_000_000);
+    // The high-half product is exactly u32::MAX. It still fits.
+    let mut upper = Clock::live(u32::MAX, 4);
+    upper.seed = Some(Seed::SumOverflows);
+    upper.due(0);
+    upper.due(1u64 << 32);
     let mut c = Clock::live(1, u64::MAX);
     c.due(0);
     c.due(1_000_000_000);

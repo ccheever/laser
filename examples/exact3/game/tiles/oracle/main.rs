@@ -1,3 +1,4 @@
+mod rounding;
 mod examples;
 mod layer;
 mod picture;
@@ -58,8 +59,10 @@ fn main() {
     if std::env::args().nth(1).is_some() {
         return bench();
     }
+    rounding::vectors();
     layer::vectors();
     layer::changes();
+    layer::saved();
     queries::vectors();
     picture::vectors();
     examples::vectors();

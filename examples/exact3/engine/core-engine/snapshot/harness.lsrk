@@ -1,0 +1,81 @@
+// The host supplies only the result of a live numbers/target lookup and
+// the delivery verdict. A zero verdict is Accepted. Before delivery the
+// caller asks with verdict zero. Nonzero results identify the exact error.
+@export_abi
+pub fn ce_dispatch_node_event(session, mounted: bool, verdict: u32, refused: bool) -> u32:
+	if not session: return 1
+	if not mounted: return 2
+	if verdict==0: return 0
+	if refused: return 4
+	return 5
+
+@export_abi
+pub fn ce_dispatch_test_id_event(session, mounted: bool, verdict: u32, refused: bool) -> u32:
+	if session and not mounted: return 3
+	return ce_dispatch_node_event(session:, mounted:, verdict:, refused:)
+
+@export_abi
+pub fn ce_dispatch_node_event_args(session, mounted, sampled, dispatched, routes, router_changed: bool) -> u32:
+	if not session: return 1
+	if not mounted: return 2
+	if not sampled: return 6
+	if not dispatched: return 7
+	if routes and router_changed: return 8
+	return 0
+
+// Navigation returns the journal cause to record after invoking the
+// selected route action. Back carries Event::Back, the others Open(url).
+@export_abi
+pub fn ce_host_navigate_go(url: u32) -> u64:
+	return as_u64(url)<<32
+
+@export_abi
+pub fn ce_host_navigate_back() -> u64:
+	return 1
+
+@export_abi
+pub fn ce_set_committed_router(url: u32) -> u64:
+	return as_u64(url)<<32
+
+// Phase, attempts, any routed, any reset, verdict, stalled?, stalled index,
+// due kind, due index, opened count. One invocation owns one landing batch.
+// Stop before timers and polls. Reserve the callback before issuing work.
+@export_abi
+pub fn ce_land_due_now(edit state: Slice[u32], session: bool, due: u32, index: u32, deadline, now: f64) -> u32:
+	if state.len<10: return 1
+	if state[0]==2: return 0
+	if state[0]!=0: return 2
+	if not session or due>1 or deadline>now:
+		state[0]=2
+		return 0
+	if state[1]==4294967295: return 1
+	state[7]=due
+	state[8]=index
+	state[0]=1
+	return 3
+
+// Ack only the current request. On an accepted turn append the opened
+// prefix once. Refusal preserves earlier effects for the final apply.
+@export_abi
+pub fn ce_snapshot_landed(edit state: Slice[u32], attempt, verdict: u32, routed, reset: bool, opened: Slice[u32], edit pending: Slice[u32]) -> u32:
+	facets fuel
+	if state.len<10: return 1
+	if state[0]!=1 or attempt!=state[1] or attempt==4294967295 or state[7]>1: return 2
+	let n=state[9]
+	if n>pending.len: return 2
+	if verdict!=0:
+		state[4]=verdict
+		if state[7]==1:
+			state[5]=1
+			state[6]=state[8]
+		state[0]=2
+		state[1]=attempt+1
+		return 5
+	if opened.len>pending.len-n: return 1
+	for i in 0..<opened.len: pending[n+i]=opened[i]
+	state[9]=n+opened.len
+	if routed: state[2]=1
+	if reset: state[3]=1
+	state[0]=0
+	state[1]=attempt+1
+	return 0

@@ -19,6 +19,7 @@ if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?}"
 (cd "$RUST_TREE" && cargo build --offline --locked --release -p contract-syntax)
 source "$src/../oracle/compile.sh"
+source "$src/oracle/link.sh"
 compile_driver vectors
 ./vectors > answers.tsv
 cmp answers.tsv "$src/oracle/vectors.tsv"

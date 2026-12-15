@@ -43,7 +43,7 @@ def run(rung,*cmd,cwd=work,refuse=False,**info):
 config=['--offline','--locked','--config','profile.dev.package."*".opt-level=0']
 def harness(log=None):
     if log is None:
-        log=run(2,'cargo','build',*config,'-p','exact-core-plan','--message-format=json',cwd=rust)
+        log=run(2,'cargo','build',*(['--offline','--locked','--release'] if sys.argv[1:]==['bench'] else config),'-p','exact-core-plan','--message-format=json',cwd=rust)
     libs={}
     paths=set()
     for line in log.splitlines():
@@ -62,8 +62,12 @@ def harness(log=None):
     imports=['exact_plan','exact_core_plan','exact_core_eval','exact_core']
     args=[f'--extern={name}={libs[name]}' for name in imports]+['-Ldependency='+p for p in sorted(paths)]
     if sys.argv[1:]==['bench']:
-        run(0,'rustc','--edition=2021','--cfg','test','--cfg','bench','-O','-Adead_code',*args,root/'oracle/main.rs','-Lnative=abi','-lstatic=cpbc','-o','bench')
-        print(run(0,'./bench'))
+        run(0,'rustc','--edition=2021','--cfg','test','--cfg','bench','-Cpanic=abort','-O','-Adead_code',*args,root/'oracle/main.rs','-Lnative=abi','-lstatic=cpbc','-o','bench')
+        proc=subprocess.Popen(['./bench'],cwd=work)
+        _,status,usage=os.wait4(proc.pid,0)
+        proc.returncode=os.waitstatus_to_exitcode(status)
+        if proc.returncode: raise RuntimeError('bench failed')
+        print('combined peak RSS bytes',usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024))
         return
     run(2,'rustc','--edition=2021','--cfg','test','-Adead_code',*args,root/'oracle/main.rs','-o','pinned')
     return run(2,'./pinned')

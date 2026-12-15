@@ -121,9 +121,9 @@ fn harvest() {
     for c in 0..4 {
         let text = FoliageFieldProducer::shader_source(c);
         let receiver = shadow_receiver_wgsl(c);
-        writeln!(v,"pub fn test_fl_combined{c}() -> bool:\n\tvar wgsl: FixedArray[u8, {}]=fixed_new()\n\tif fl_source_size(a: {}, b: {}, c: {})!=as_u64(wgsl.len): return false\n\tif not fl_source(cloud: {}, road: {}, shadow: {}, edit dst: wgsl.as_mut_slice()): return false\n\tvar hash: u64=0xcbf29ce484222325\n\tfor i in 0..<wgsl.len: hash=(hash^as_u64(wgsl[i]))*%0x100000001b3\n\treturn hash=={}",
-            text.len(),CLOUD_SHADOW_WGSL.len(),ROAD_PROFILE_WGSL.len(),receiver.len(),
-            literal(CLOUD_SHADOW_WGSL.as_bytes()),literal(ROAD_PROFILE_WGSL.as_bytes()),literal(receiver.as_bytes()),exact_game_core::data::fnv1a(text.as_bytes())).unwrap();
+        writeln!(v,"pub fn test_fl_combined{c}() -> bool:\n\tvar wgsl: FixedArray[u8, {}]=fixed_new()\n\tif fl_source_size(a: {}, c: {})!=as_u64(wgsl.len): return false\n\tif not fl_source(cloud: {}, shadow: {}, edit dst: wgsl.as_mut_slice()): return false\n\tvar hash: u64=0xcbf29ce484222325\n\tfor i in 0..<wgsl.len: hash=(hash^as_u64(wgsl[i]))*%0x100000001b3\n\treturn hash=={}",
+            text.len(),CLOUD_SHADOW_WGSL.len(),receiver.len(),
+            literal(CLOUD_SHADOW_WGSL.as_bytes()),literal(receiver.as_bytes()),exact_game_core::data::fnv1a(text.as_bytes())).unwrap();
         writeln!(v,"pub fn test_fl_shader{c}() -> bool:\n\tif not fl_new({c}): return false\n\tif fl_shader_size(a: {}, b: {}, c: {}, d: {})!={}: return false",CLOUD_SHADOW_WGSL.len(),ROAD_PROFILE_WGSL.len(),receiver.len(),FOLIAGE_WGSL.len(),text.len()).unwrap();
         let n = if c == 0 { 12 } else { 14 };
         writeln!(v,"\tfor i in 0..<{n}:\n\t\tif fl_register(cascades: {c}, step: i)!=i+1: return false\n\tif fl_register(cascades: {c}, step: {n})!=0: return false\n\tif fl_last({c})!={}: return false\n\treturn not fl_sample(cascades: {c}, index: {c})",if c==0{3}else{c-1}).unwrap();
