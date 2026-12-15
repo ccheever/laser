@@ -25,7 +25,8 @@ pub fn cc_work(count: u32, method, expected, url, suffix: Slice[u8]) -> u32:
 
 @export_abi
 pub fn cc_decoder_sample(i: u32, best, instructions: u64) -> u64:
-	if i>=2 and i<9 and instructions<best: return instructions
+	if i>=2 and i<9:
+		if instructions<best: return instructions
 	return best
 
 // During unmetered heap observations drain without a sample or a frame

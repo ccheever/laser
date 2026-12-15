@@ -66,7 +66,7 @@ print('''fn cc_replay_judge(law: u32, allowance: f64, shown: bool, words, expect
 	for i in 0..<count:
 		r[i]=as_u64(words.read_u32_le(i*8))|(as_u64(words.read_u32_le(i*8+4))<<32)
 	var dst: FixedArray[u64, 128]=fixed_new()
-	let n=cc_judge(law:, allowance:, notes: false, whole: false, shown:, r: r.as_slice().take(count), edit dst: dst.as_mut_slice())
+	let n=cc_judge(law:, allowance:, notes: false, whole: false, shown:, trace: false, r: r.as_slice().take(count), edit dst: dst.as_mut_slice())
 	if n!=expected.len/3*5: return false
 	let failures=n/5
 	for i in 0..<failures:
@@ -101,3 +101,19 @@ for f,seqs in [(5,['oglP']),(6,['oglP1!daPv']),(7,['oglsr','ogls1!dasv','oglsf']
     for op,seq in enumerate(seqs):
         print(f'\tif cc_drive(family: {f}, op: {op}, setup: true, odd: false, last: false, edit dst: d.as_mut_slice())!={len(seq)} or not d.as_slice().eq_at(0, b"{seq}"): return false')
     print('\treturn true')
+print("""fn cc_phase_replay(mask: u64, want: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u64, 7]=fixed_new()
+	var buf: FixedArray[u8, 160]=fixed_new()
+	for i in 0..<6: d[i]=as_u64(i)*12345
+	d[6]=mask
+	if cc_kinds(d: d.as_slice(), edit dst: buf.as_mut_slice().take_mut(want.len-1))!=EC_SHORT: return false
+	let n=cc_kinds(d: d.as_slice(), edit dst: buf.as_mut_slice().take_mut(want.len))
+	return n==want.len and buf.as_slice().eq_at(0, want)
+""")
+for line in Path('oracle/vectors.txt').read_text().splitlines():
+    if not line.startswith("phase "):continue
+    _,mask,want=line.split()
+    if int(mask)%8==0:print(f'pub fn test_cc_phase_mask{mask}() -> bool:\n\tfacets fuel')
+    print(f'\tif not cc_phase_replay(mask: {mask}, want: {lit(want.encode())}): return false')
+    if int(mask)%8==7: print('\treturn true')

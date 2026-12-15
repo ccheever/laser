@@ -1,2 +1,3 @@
 file	line	was	became	reason
 compare.lsrk	32	<	<=	When width equals n minus mid the assignment sets end to n which was its initial value
+accounting.lsrk	29	<	<=	The only changed branch returns instructions in place of best exactly when both u64 values are equal

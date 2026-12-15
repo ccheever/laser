@@ -76,3 +76,26 @@ pub fn cc_changed(ids: Slice[u32], edit slots: Slice[u64]) -> u32:
 			slots[p]=key
 			count+=1
 	return count
+
+// JSON object in BTreeMap order. The public Rust API consumes this as
+// a Value, and the same bytes are usable directly outside that API.
+fn cc_member(d: Slice[u64], key: Slice[u8], i, pos: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if (d[6]&(as_u64(1)<<i))==0: return pos
+	var p=pos
+	if p>1: p=ec_put(edit dst:, pos: p, s: b",")
+	p=ec_put(edit dst:, pos: p, s: key)
+	return ec_uint(edit dst:, pos: p, x: d[i])
+
+@export_abi
+pub fn cc_kinds(d: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if d.len<7 or d[6]>63: return EC_SHORT
+	var pos=ec_put(edit dst:, pos: 0, s: b"{")
+	pos=cc_member(d:, key: b"\x22acknowledge\x22:", i: 3, pos:, edit dst:)
+	pos=cc_member(d:, key: b"\x22application\x22:", i: 5, pos:, edit dst:)
+	pos=cc_member(d:, key: b"\x22blocked\x22:", i: 4, pos:, edit dst:)
+	pos=cc_member(d:, key: b"\x22input\x22:", i: 0, pos:, edit dst:)
+	pos=cc_member(d:, key: b"\x22layout\x22:", i: 1, pos:, edit dst:)
+	pos=cc_member(d:, key: b"\x22take\x22:", i: 2, pos:, edit dst:)
+	return ec_put(edit dst:, pos:, s: b"}")

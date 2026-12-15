@@ -137,3 +137,11 @@ save("lib",read("lib").replace('pub mod k { include!', '''#[cfg(feature="bypass"
 pub mod k { include!(concat!(env!("CC_WORK"),"/no_calls.rs")); }
 #[cfg(not(feature="bypass"))]
 pub mod k { include!'''))
+c=block(read('calibrate'),'let raw_diffs:', '    println!("CAL', '''let value=|field,i:usize|crate::k::cc_calibration_value(field,reads[0].input,envelopes[0],reads[i].input,envelopes[i],reads[i].bytes as u64).unwrap();
+    let raw_diffs:Vec<_>=(0..4).map(|i|value(0,i)).collect();
+    let rates:Vec<_>=(0..4).map(|i|value(1,i)).collect();''')
+c=c.replace('let base_res = raw_diffs[0].max(4.);','let base_res=value(2,0);')
+c=block(c,'let bound_gross =','if crate::k::cc_calibrate','let growth=value(3,i);')
+c=block(c,'let mut v: Vec<f64>', '    let judged', '''let v:Vec<_>=insns.iter().enumerate().map(|(i,&x)|crate::k::cc_calibration_value(if i==0{4}else{5},0.,0.,x,0.,0).unwrap()).collect();''')
+c=c.replace('use exact_engine_cost::law;', '').replace('if let Err(why) = law(growth, FLAT, None) {','{ let why=crate::judge::why(growth,FLAT);').replace('let why = law(growth,bound,None).unwrap_err();','let why=crate::judge::why(growth,bound);')
+save('calibrate',c)

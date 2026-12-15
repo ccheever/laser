@@ -37,12 +37,12 @@ data=dict(rust_pin=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],host=pl
                      lean=matches('build','CheckIr sites')[0].strip(),wasm=lines('wasm')[0]),
           rung2=dict(commands=["rustc --edition 2021 oracle/grid.rs","rustc --edition 2021 source.rs","bash oracle/generated.sh","bash oracle/observe.sh reference","laser test replay.lsrk","laser build wtests.lsrk --target=wasm32 --release --lean","node oracle/wasm.js tests.wasm","bash oracle/km.sh $(grep -v vendor modules)"],
                      grid=len(lines('grid.tsv')),source=len(lines('source.tsv')),generated=lines('gen'),
-                     vectors={key:sum(line.startswith(key+' ') for line in vectors) for key in ['row','result','schedule','marks','delta']},
-                     distinct_brackets=len(lines('reference.cases')),groups=len(lines('reference.events')),actions=len(lines('reference.cc_trace')),
+                     vectors={key:sum(line.startswith(key+' ') for line in vectors) for key in ['row','result','schedule','marks','delta','phase']},
+                     distinct_brackets=len(lines('reference.cases')),groups=len(lines('reference.events')),matched_law_traces=len(lines('reference.cc_harvest')),actions=len(lines('reference.cc_trace')),
                      kmutate=faults,grid_mutant=matches('fault','FAIL test_cc_grid')[0].strip(),
                      tests=matches('test','3-arm parity')[0].split(': ')[-1],wasm=lines('wasm-tests')[-1]),
           rung3=dict(commands=["cargo test --offline --locked --no-fail-fast -p exact-core-cost --tests -- --test-threads=1","bash oracle/observe.sh adapter","bash oracle/extra.sh {reference,adapter}","bash oracle/heap.sh","bash oracle/examples.sh {reference,adapter}","python3 oracle/bypass.py"],
-                     runs=log,matched_table_lines=len(table),negative_control=lines('control'),dependents=0,
+                     runs=log,cell_probes=lines('reference.cc_cells'),matched_table_lines=len(table),negative_control=lines('control'),dependents=0,
                      status="blocked: no dependent, partial Rust bodies and macOS-only cases"))
 Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
 if failed: sys.exit("Opt-in Rust tests failed. See evidence.json for both outcomes.")

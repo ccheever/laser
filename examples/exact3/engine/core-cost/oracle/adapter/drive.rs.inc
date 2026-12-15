@@ -70,23 +70,9 @@ pub fn total(v: &[(String, u64)]) -> u64 {
 }
 pub fn by_kind(v: &[(String, u64)]) -> serde_json::Value {
     let d = reading(v);
-    let mut obj = serde_json::Map::new();
-    for (i, key) in [
-        "input",
-        "layout",
-        "take",
-        "acknowledge",
-        "blocked",
-        "application",
-    ]
-    .iter()
-    .enumerate()
-    {
-        if d[6] & (1 << i) != 0 {
-            obj.insert(key.to_string(), json!(d[i]));
-        }
-    }
-    obj.into()
+    let mut out = [0; 256];
+    let len = cc_kinds(&d, &mut out).unwrap();
+    serde_json::from_slice(&out[..len as usize]).unwrap()
 }
 pub fn cheapest(v: &[Sample]) -> Vec<(String, u64)> {
     let mut p: Vec<Vec<_>> = v

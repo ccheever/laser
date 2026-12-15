@@ -1,5 +1,21 @@
 use exact_core_cost::{drive::*, judge::*, *};
 fn main() {
+    for mask in 0..64 {
+        let v: Vec<_> = [
+            "open",
+            "layout",
+            "layout+scene",
+            "acknowledge",
+            BLOCKED,
+            APPLICATION,
+        ]
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| mask & (1 << i) != 0)
+        .map(|(i, &s)| (s.to_owned(), i as u64 * 12345))
+        .collect();
+        println!("phase {mask} {}", by_kind(&v));
+    }
     schedules();
     measured_inputs();
     for n in [1, 2, 3, 10, 24, 60, 100, 1000, 10000] {

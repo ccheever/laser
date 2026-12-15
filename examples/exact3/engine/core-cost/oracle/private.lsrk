@@ -100,11 +100,11 @@ pub fn test_cc_guard() -> bool:
 	for i in 0..<4: r[i*9+5]=1
 	r[15]=f64_to_bits(5.0)
 	r[16]=1
-	if cc_judge(law: 0, allowance: 0.0, notes: false, whole: false, shown: true, r: r.as_slice(), edit dst: errors.as_mut_slice())!=5: return false
+	if cc_judge(law: 0, allowance: 0.0, notes: false, whole: false, shown: true, trace: false, r: r.as_slice(), edit dst: errors.as_mut_slice())!=5: return false
 	if errors[0]!=4 or errors[1]!=1: return false
-	if cc_judge(law: 0, allowance: 0.0, notes: false, whole: false, shown: true, r: r.as_slice(), edit dst: errors.as_mut_slice().take_mut(4))!=EC_SHORT: return false
-	if cc_judge(law: 0, allowance: 0.0, notes: false, whole: false, shown: true, r: r.as_slice().take(5), edit dst: errors.as_mut_slice())!=EC_SHORT: return false
-	if cc_judge(law: 0, allowance: 0.0, notes: false, whole: false, shown: true, r: r.as_slice().take(8), edit dst: errors.as_mut_slice())!=EC_SHORT: return false
+	if cc_judge(law: 0, allowance: 0.0, notes: false, whole: false, shown: true, trace: false, r: r.as_slice(), edit dst: errors.as_mut_slice().take_mut(4))!=EC_SHORT: return false
+	if cc_judge(law: 0, allowance: 0.0, notes: false, whole: false, shown: true, trace: false, r: r.as_slice().take(5), edit dst: errors.as_mut_slice())!=EC_SHORT: return false
+	if cc_judge(law: 0, allowance: 0.0, notes: false, whole: false, shown: true, trace: false, r: r.as_slice().take(8), edit dst: errors.as_mut_slice())!=EC_SHORT: return false
 	let inf=f64_from_bits(0x7ff0000000000000)
 	return cc_calibrate(base: inf, envelope0: 6.0, gross: 15.0, envelope: 10.0)==0
 
@@ -262,3 +262,35 @@ pub fn test_cc_drain() -> bool:
 	if cc_drain(step: 0, revision: false)!=1 or cc_drain(step: 3, revision: true)!=1: return false
 	if cc_drain(step: 1, revision: false)!=0 or cc_drain(step: 1, revision: true)!=2: return false
 	return cc_drain(step: 2, revision: true)==3
+
+pub fn test_cc_law_output() -> bool:
+	facets fuel
+	var r: FixedArray[u64, 24]=fixed_new()
+	var d: FixedArray[u64, 35]=fixed_new()
+	r[1]=f64_to_bits(9.0)
+	r[7]=f64_to_bits(10.0)
+	r[13]=f64_to_bits(11.0)
+	r[19]=f64_to_bits(12.0)
+	if cc_judge(law: 1, allowance: 122.0, notes: true, whole: true, shown: true, trace: true, r: r.as_slice(), edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	var full: FixedArray[u64, 40]=fixed_new()
+	if cc_judge(law: 1, allowance: 122.0, notes: true, whole: true, shown: true, trace: true, r: r.as_slice(), edit dst: full.as_mut_slice())!=40: return false
+	if full[0]!=10 or full[1]!=0 or full[5]!=10 or full[6]!=1 or full[10]!=0 or full[11]!=3: return false
+	if full[3]!=r[1] or full[4]!=r[7] or full[8]!=r[13] or full[9]!=r[19]: return false
+	return full[15]==11 and full[25]==1 and full[30]==12 and cc_ratio(a: 2.0, b: 5.0)==2.5
+
+pub fn test_cc_calibration_values() -> bool:
+	if cc_calibration_value(field: 0, base: 0.0, envelope0: 0.0, gross: 11.0, envelope: 14.0, bytes: 2)!=-3.0: return false
+	if cc_calibration_value(field: 1, base: 0.0, envelope0: 0.0, gross: 11.0, envelope: 14.0, bytes: 2)!=7.0: return false
+	if cc_calibration_value(field: 1, base: 0.0, envelope0: 0.0, gross: 11.0, envelope: 14.0, bytes: 0)!=0.0: return false
+	if cc_calibration_value(field: 2, base: 3.0, envelope0: 2.0, gross: 9.0, envelope: 1.0, bytes: 0)!=4.0: return false
+	if cc_calibration_value(field: 3, base: 12.0, envelope0: 4.0, gross: 5.0, envelope: 1.0, bytes: 0)!=0.5: return false
+	if cc_calibration_value(field: 4, base: 0.0, envelope0: 0.0, gross: 2.0, envelope: 0.0, bytes: 0)!=4.0: return false
+	return cc_calibration_value(field: 5, base: 0.0, envelope0: 0.0, gross: 2.0, envelope: 0.0, bytes: 0)==2.0
+
+pub fn test_cc_phase_object_refusal() -> bool:
+	facets fuel
+	var d: FixedArray[u64, 7]=fixed_new()
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if cc_kinds(d: d.as_slice().take(6), edit dst: buf.as_mut_slice())!=EC_SHORT: return false
+	d[6]=64
+	return cc_kinds(d: d.as_slice(), edit dst: buf.as_mut_slice())==EC_SHORT

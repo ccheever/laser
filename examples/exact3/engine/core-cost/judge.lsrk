@@ -34,8 +34,12 @@ pub fn cc_whole(op: u32, work: f64, bytes: u64) -> f64:
 	return work
 
 @export_abi
+pub fn cc_ratio(a, b: f64) -> f64:
+	return b/a
+
+@export_abi
 pub fn cc_growth(law: u32, a, b: f64) -> u32:
-	return ec_law(ratio: b/a, bound: cc_bound(law), awaited: false, old: 0.0)
+	return ec_law(ratio: cc_ratio(a:, b:), bound: cc_bound(law), awaited: false, old: 0.0)
 
 // Wire for four readings: work, input, acknowledgement, bytes, revisions,
 // attempt count, then (instructions, changed, blocked) per attempt.
@@ -89,9 +93,14 @@ fn cc_error(edit dst: Slice[u64], used, tag, i, index: u32, a, b: u64) -> u32:
 	dst[used+4]=b
 	return used+5
 
-fn cc_series(law, tag, index: u32, vals: Slice[f64], edit dst: Slice[u64], used: u32) -> u32:
+fn cc_series(law, tag, index: u32, trace: bool, vals: Slice[f64], edit dst: Slice[u64], used: u32) -> u32:
 	facets fuel
 	var p=used
+	// Optional diagnostic rows precede the failures. Keep all four values,
+	// including the base used to print the end-to-end ratio for a bulk law.
+	if trace:
+		p=cc_error(edit dst:, used: p, tag: 10+tag, i: 0, index:, a: f64_to_bits(vals[0]), b: f64_to_bits(vals[1]))
+		p=cc_error(edit dst:, used: p, tag: 10+tag, i: 1, index:, a: f64_to_bits(vals[2]), b: f64_to_bits(vals[3]))
 	for i in 1..<4:
 		let a=vals[cc_base(law:, i:)]
 		let b=vals[i]
@@ -100,7 +109,7 @@ fn cc_series(law, tag, index: u32, vals: Slice[f64], edit dst: Slice[u64], used:
 	return p
 
 @export_abi
-pub fn cc_judge(law: u32, allowance: f64, notes, whole, shown: bool, r: Slice[u64], edit dst: Slice[u64]) -> u32:
+pub fn cc_judge(law: u32, allowance: f64, notes, whole, shown, trace: bool, r: Slice[u64], edit dst: Slice[u64]) -> u32:
 	facets fuel
 	var offsets: FixedArray[u32, 4]=fixed_new()
 	var pos: u32=0
@@ -124,7 +133,7 @@ pub fn cc_judge(law: u32, allowance: f64, notes, whole, shown: bool, r: Slice[u6
 				v=v-allowance*ec_float(r[at+3])
 			if tag!=0 or law==1: v=cc_floor(x: v, first: i==0 and (tag!=0 or notes))
 			vals[i]=v
-		used=cc_series(law:, tag:, index: 0, vals: vals.as_slice(), edit dst:, used:)
+		used=cc_series(law:, tag:, index: 0, trace:, vals: vals.as_slice(), edit dst:, used:)
 	for i in 0..<4:
 		let at=offsets[i]
 		let blocked=cc_count(r:, pos: at, kind: 1, n: as_u32(r[at+5]))
@@ -147,5 +156,5 @@ pub fn cc_judge(law: u32, allowance: f64, notes, whole, shown: bool, r: Slice[u6
 				v=f64_from_bits(r[p])
 				if each!=2 and r[p+1]!=0: v=v/ec_float(r[p+1])
 			vals[i]=cc_floor(x: v, first: i==0)
-		used=cc_series(law: each, tag: 5+kind, index: j+1, vals: vals.as_slice(), edit dst:, used:)
+		used=cc_series(law: each, tag: 5+kind, index: j+1, trace:, vals: vals.as_slice(), edit dst:, used:)
 	return used

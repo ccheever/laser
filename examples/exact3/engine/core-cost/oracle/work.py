@@ -41,3 +41,8 @@ if sys.platform!='darwin':
     # Additional functional probe, separate from the unmodified suite.
     text=(root/"engine/core-cost/tests/classes.rs").read_text()
     write(crate/'tests/cc_portable.rs',text.replace('#![cfg(target_os = "macos")]','').encode())
+# Keep the release-only footprint command intact. Replay its actual child
+# operations separately, with no assertion about physical footprint on Linux.
+t=(root/'engine/core-cost/tests/peak.rs').read_text()
+cells=t[t.index('use exact_core_cost::drive'):t.index('/// The child\'s peak footprint')]
+write(crate/'examples/cc_cells.rs', (cells+Path('oracle/cells.rs').read_text()).encode())

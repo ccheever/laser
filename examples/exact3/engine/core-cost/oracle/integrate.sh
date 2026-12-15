@@ -19,5 +19,7 @@ for mode in reference adapter; do
     bash oracle/extra.sh "$mode"
 done
 cmp "$w/reference.events" "$w/adapter.events"
+cmp "$w/reference.cc_cells" "$w/adapter.cc_cells"
+cmp "$w/reference.cc_harvest" "$w/adapter.cc_harvest"
 python3 oracle/bypass.py > "$w/control"
 bash oracle/heap.sh

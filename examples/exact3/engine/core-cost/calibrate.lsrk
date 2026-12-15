@@ -19,3 +19,17 @@ pub fn cc_calibrate(base, envelope0, gross, envelope: f64) -> u32:
 @export_abi
 pub fn cc_layout(first, later: f64) -> u32:
 	return cc_growth(law: 0, a: cc_floor(x: first, first: true), b: cc_floor(x: later, first: false))
+
+// The two calibration reports use the same floors as the judge. Export
+// the unclamped difference as well, even for an input below the envelope.
+@export_abi
+pub fn cc_calibration_value(field: u32, base, envelope0, gross, envelope: f64, bytes: u64) -> f64:
+	if field==0: return gross-envelope
+	if field==1:
+		if bytes==0: return 0.0
+		return envelope/ec_float(bytes)
+	let first=cc_floor(x: base-envelope0, first: true)
+	if field==2: return first
+	if field==3: return cc_floor(x: gross-envelope, first: false)/first
+	if field==4: return cc_floor(x: gross, first: true)
+	return cc_floor(x: gross, first: false)

@@ -29,13 +29,13 @@ pub fn growths(law: Law, reads: &[f64]) -> Vec<(usize, usize, f64, f64)> {
             (
                 cc_size(a).unwrap() as usize,
                 cc_size(i).unwrap() as usize,
-                reads[i as usize] / reads[a as usize],
+                cc_ratio(reads[a as usize], reads[i as usize]).unwrap(),
                 cc_bound(law as u32).unwrap(),
             )
         })
         .collect()
 }
-fn why(x: f64, bound: f64) -> String {
+pub(crate) fn why(x: f64, bound: f64) -> String {
     let mut d = [0; 1024];
     let code = ec_law(x, bound, false, 0.).unwrap();
     let n = ec_error(code, x.to_bits(), bound.to_bits(), &mut d).unwrap();
@@ -43,7 +43,10 @@ fn why(x: f64, bound: f64) -> String {
 }
 pub fn judge(name: &str, law: Law, reads: &[f64]) -> Vec<String> {
     let g = growths(law, reads);
-    println!("LAW core {name} {} judged {g:?}", reads[3] / reads[0]);
+    println!(
+        "LAW core {name} {} judged {g:?}",
+        cc_ratio(reads[0], reads[3]).unwrap()
+    );
     g.into_iter()
         .filter_map(|(a, b, x, bound)| {
             let msg = why(x, bound);
@@ -74,35 +77,52 @@ fn run(
             r.extend([a.instructions.to_bits(), a.changed as u64, a.blocked as u64]);
         }
     }
-    let mut d = vec![0; 5 * (14 + 3 * reads[0].attempts.len())];
-    let len = cc_judge(l as u32, allowance, notes, whole, shown, &r, &mut d).unwrap();
+    let mut d = vec![0; 5 * (20 + 5 * reads[0].attempts.len())];
+    let len = cc_judge(l as u32, allowance, notes, whole, shown, true, &r, &mut d).unwrap();
+    let mut values = [0.; 4];
     d[..len as usize]
         .chunks_exact(5)
-        .map(|p| {
-            let i = p[1] as usize;
-            let b = SIZES[i];
-            let (x, y) = (p[3], p[4]);
-            let label = match p[0] {
+        .filter_map(|p| {
+            let tag = p[0] % 10;
+            let label = match tag {
                 0 => String::new(),
                 1 => " input".into(),
                 2 => " acknowledge".into(),
-                3 => return format!("{name} take at {b}: {x} blocked takes beside {y} revisions"),
-                4 => {
-                    return format!(
-                        "{name} take: {x} attempts at {} and {y} at {b}, or others",
-                        SIZES[0]
-                    )
-                }
                 6 => format!(" blocked take {}", p[2]),
                 _ => format!(" take {}", p[2]),
             };
-            let law = if p[0] >= 6 { 0 } else { l as u32 };
-            let a = SIZES[cc_base(law, i as u32).unwrap() as usize];
-            let msg = why(
-                f64::from_bits(y) / f64::from_bits(x),
-                cc_bound(law).unwrap(),
-            );
-            format!("{name}{label} from {a} to {b}: {msg}")
+            let law = if tag >= 6 { Law::Flat } else { l };
+            if p[0] >= 10 {
+                let j = 2 * p[1] as usize;
+                values[j] = f64::from_bits(p[3]);
+                values[j + 1] = f64::from_bits(p[4]);
+                if j == 2 {
+                    let g = growths(law, &values);
+                    println!(
+                        "LAW core {name}{label} {} judged {g:?}",
+                        cc_ratio(values[0], values[3]).unwrap()
+                    );
+                }
+                return None;
+            }
+            let i = p[1] as usize;
+            let b = SIZES[i];
+            let (x, y) = (p[3], p[4]);
+            Some(match tag {
+                3 => format!("{name} take at {b}: {x} blocked takes beside {y} revisions"),
+                4 => format!(
+                    "{name} take: {x} attempts at {} and {y} at {b}, or others",
+                    SIZES[0]
+                ),
+                _ => {
+                    let a = SIZES[cc_base(law as u32, i as u32).unwrap() as usize];
+                    let msg = why(
+                        cc_ratio(f64::from_bits(x), f64::from_bits(y)).unwrap(),
+                        cc_bound(law as u32).unwrap(),
+                    );
+                    format!("{name}{label} from {a} to {b}: {msg}")
+                }
+            })
         })
         .collect()
 }
