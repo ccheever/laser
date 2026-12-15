@@ -1,0 +1,27 @@
+from pathlib import Path
+import os, shutil, re
+
+def prepare(work):
+    web=Path(os.environ.get("PUBLICATION_WEB", "..")).resolve()
+    latest=sorted((web.parent/'base/snapshot').iterdir())[-1]
+    for src in Path('vendor/base').glob('*/*.lsrk'):
+        assert src.read_bytes()==(latest/src.name).read_bytes(), src
+        shutil.copyfile(src,work/src.name)
+    print('base snapshot',latest.name,flush=True)
+    for src in [web/'types.lsrk',web/'pages/root.lsrk',web/'embed/route_embed.lsrk',
+                web/'sanitize/sanitize.lsrk',*(web/'sanitize/vendor/contract').glob('*.lsrk')]:
+        shutil.copyfile(src,work/src.name)
+    imports={}
+    body=[]
+    for path in sorted(Path('.').glob('*.lsrk')):
+        for line in path.read_text().splitlines():
+            match=re.fullmatch(r'from "(.+)" import (.+)',line)
+            if match:
+                imports.setdefault(match[1],set()).update(match[2].split(', '))
+            else:
+                body.append(line)
+    return '\n'.join([f'from "{file}" import '+', '.join(sorted(names)) for file,names in imports.items()]+body)+'\n'
+
+if __name__=='__main__':
+    dest=Path(os.environ['TMPDIR'])
+    (dest/'publication.lsrk').write_text(prepare(dest))

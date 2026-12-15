@@ -1,0 +1,7 @@
+
+pub fn test_web_publication_invalid() -> bool:
+	var d: FixedArray[u8, 1]=fixed_new()
+	if web_publication_script(activation: b"", shape: b"", mode: 3, edit dst: d.as_mut_slice())!= -3: return false
+	if web_publication_script(activation: b"\xff", shape: b"", mode: 0, edit dst: d.as_mut_slice())!= -2: return false
+	if web_publication_script(activation: b"", shape: b"\xff", mode: 1, edit dst: d.as_mut_slice())!= -2: return false
+	return web_fragment_document(root: b"a", scheme: b"", has_scheme: false, mode_css: b"", layout: b"", html: b"\xff", edit dst: d.as_mut_slice())== -2

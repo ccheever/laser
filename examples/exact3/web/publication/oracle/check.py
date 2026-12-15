@@ -1,5 +1,7 @@
 import json, os, platform, shlex, shutil, subprocess, sys
 from pathlib import Path
+from stage import prepare
+import vectors
 
 env = os.environ
 work = Path(env['TMPDIR'])
@@ -33,9 +35,15 @@ def harvest():
     private=work/'tag.rs'
     private.write_text(source[source.index('pub fn valid_custom'):source.index('/// Build a self')])
     env['PRIVATE_TAG']=str(private)
+    vectors.extract(work)
+    run('rustc','oracle/bodies.rs','--edition=2021','-O','-o',work/'bodies')
+    bodies=run(work/'bodies')
+    if mode=='capture':
+        Path('oracle/bodies.tsv').write_text(bodies)
+    assert bodies==Path('oracle/bodies.tsv').read_text()
     libs=[]
     if mode not in ['slice','capture','bench']:
-        log=run('cargo','build','--offline','--locked','--release','--manifest-path',
+        log=run('cargo','build','--offline','--locked','--manifest-path',
                 root/'Cargo.toml','-p','exact-static-web','--message-format=json')
         paths=set()
         for row in map(json.loads,log.splitlines()):
@@ -83,10 +91,10 @@ def replay(code, reject=False):
 def main():
     global stage
     src=work/'publication.lsrk'
-    body=Path('tag.lsrk').read_text()
+    body=prepare(work)
     src.write_text(body)
     if mode=='mutation':
-        replay(body+tests())
+        replay(body+tests()+vectors.tests(stage))
         return
     report['rustc']=run('rustc','--version').strip()
     for target in ['native64','wasm32']:
@@ -112,7 +120,7 @@ def main():
             return
         stage['generated_tags']=int(run(work/'compare'))
         assert stage['generated_tags']==1000000
-    cases=tests()
+    cases=tests()+vectors.tests(stage)
     replay(body+cases)
     for good,bad in [('tag.len<3','tag.len<2'),('font-face-src','font-face-xyz')]:
         assert body.count(good)==1

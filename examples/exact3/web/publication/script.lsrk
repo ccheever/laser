@@ -65,11 +65,12 @@ fn web_publication_shape(src, shape: Slice[u8], edit dst: Arena[u8]) -> bool:
 	let sep=base_find(s: shape, needle: b">", start: 0)
 	if sep<0: return web_publication_push(edit buf: dst, text: src)
 	let start=as_u32(sep)+1
-	var end=shape.len
 	let close=b"</script>"
-	while end-start>=close.len:
+	if shape.len-start<close.len: return web_publication_push(edit buf: dst, text: src)
+	var end=shape.len-close.len+1
+	while end>start:
 		end-=1
-		if close.len<=shape.len-end and shape.eq_at(end,close):
+		if shape.eq_at(end,close):
 			var json: Arena[u8]=arena_new(0)
 			if not web_publication_push(edit buf: json, text: b"const shapeSites="): return false
 			if not web_publication_push(edit buf: json, text: shape.tail(start).take(end-start)): return false
@@ -90,7 +91,7 @@ fn web_publication_head(src: Slice[u8], edit dst: Arena[u8]) -> bool:
 			return web_publication_push(edit buf: dst, text: src.tail(as_u32(right)+close.len))
 	return web_publication_push(edit buf: dst, text: src)
 
-fn web_publication_pass(src, shape: Slice[u8], mode, step: u32, edit dst: Arena[u8]) -> bool:
+fn web_publication_pass(src, shape: Slice[u8], step: u32, edit dst: Arena[u8]) -> bool:
 	facets no_gc, fuel
 	while dst.len!=0:
 		dst.pop()
@@ -129,3 +130,30 @@ fn web_publication_pass(src, shape: Slice[u8], mode, step: u32, edit dst: Arena[
 	if step==32: return web_publication_replace(src:, needle: b"new MutationObserver(", replacement: b"new __MO(", edit dst:)
 	if step==33: return web_publication_replace(src:, needle: b"new BroadcastChannel(", replacement: b"new __BC(", edit dst:)
 	return false
+
+// A later replacement can match bytes introduced by an earlier pass.
+// Alternate the two stores so no view survives growth of its owner.
+@export_abi
+pub fn web_publication_script(activation, shape: Slice[u8], mode: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>2: return -3
+	if base_validate(activation)!=as_u64(activation.len) or base_validate(shape)!=as_u64(shape.len): return -2
+	let span=web_publication_unwrap(activation)
+	var a: Arena[u8]=arena_new(0)
+	var b: Arena[u8]=arena_new(0)
+	if not web_publication_push(edit buf: a, text: activation.tail(span.start).take(span.count)): return -1
+	var first=true
+	for step in 0..<34:
+		if step>=19 and step<=25 and mode!=1: continue
+		if step==26 and mode!=2: continue
+		if first:
+			if not web_publication_pass(src: a.as_slice(), shape:, step:, edit dst: b): return -1
+		else:
+			if not web_publication_pass(src: b.as_slice(), shape:, step:, edit dst: a): return -1
+		first=not first
+	var pos: u32=0
+	if first:
+		if not web_publication_put(edit dst:, edit pos:, text: a.as_slice()): return -1
+	else:
+		if not web_publication_put(edit dst:, edit pos:, text: b.as_slice()): return -1
+	return as_i64(pos)

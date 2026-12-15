@@ -1,0 +1,29 @@
+from "sanitize.lsrk" import web_escape_inline_style
+from "text.lsrk" import base_validate
+
+@export_abi
+pub fn web_fragment_document(root, scheme: Slice[u8], has_scheme: bool, mode_css, layout, html: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(root)!=as_u64(root.len) or base_validate(scheme)!=as_u64(scheme.len): return -2
+	if base_validate(mode_css)!=as_u64(mode_css.len) or base_validate(layout)!=as_u64(layout.len) or base_validate(html)!=as_u64(html.len): return -2
+	var css: Arena[u8]=arena_new(0)
+	if not web_publication_push(edit buf: css, text: b"@scope (#"): return -1
+	if not web_publication_push(edit buf: css, text: root): return -1
+	if not web_publication_push(edit buf: css, text: b"){:scope{font:1rem system-ui,sans-serif"): return -1
+	if has_scheme:
+		if not web_publication_push(edit buf: css, text: b";color-scheme:"): return -1
+		if not web_publication_push(edit buf: css, text: scheme): return -1
+	if not css.push(125): return -1
+	if not web_publication_push(edit buf: css, text: layout): return -1
+	if not css.push(125): return -1
+	var pos: u32=0
+	if not web_publication_put(edit dst:, edit pos:, text: b"<style"): return -1
+	if mode_css.len!=0:
+		if not web_publication_put(edit dst:, edit pos:, text: b" data-exact-mode-sheet"): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b">"): return -1
+	let n=web_escape_inline_style(raw: css.as_slice(), edit dst: dst.tail_mut(pos))
+	if n<0: return n
+	pos+=as_u32(n)
+	if not web_publication_put(edit dst:, edit pos:, text: b"</style>"): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: html): return -1
+	return as_i64(pos)
