@@ -141,3 +141,18 @@ def replay(rows):
         code=case(op,args)
         if 'buf.' in code: code='var buf: FixedArray[u8, 8192]=fixed_new()\n'+code
         yield f'pub fn test_clip_{op}_{i}() -> bool:\n  facets fuel\n  '+code.replace('\n','\n  ')+'\n'
+
+
+def check_entry(report, path, source):
+    """One complete Update 7 entry must account for every test in the file."""
+    import re
+    assert report["test_report_version"] == 2 and report["entry_errors"] == 0, path
+    entry, = report["entries"]
+    assert entry["path"] == path and entry["status"] == "complete", (path, entry["error"])
+    expected = re.findall(r"^(?:pub )?fn (test_\w+)\(", source, re.M)
+    tests = entry["tests"]
+    assert expected and sorted(expected) == sorted(t["name"] for t in tests), path
+    for status in ("passed", "failed"):
+        assert report[status] == sum(t["status"] == status for t in tests), path
+    assert report["passed"] + report["failed"] == len(expected), path
+    assert report["ok"] == (report["failed"] == 0), path

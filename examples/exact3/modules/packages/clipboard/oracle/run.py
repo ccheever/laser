@@ -1,6 +1,6 @@
 """Replay the unmodified package, then substitute only the clipboard implementation."""
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
-from replay import replay
+from replay import replay, check_entry
 from integration import integrate
 from pathlib import Path
 
@@ -28,8 +28,13 @@ def run(*args,cwd=work,fail=False):
     command=shlex.join(map(str,args)).replace(laser,"$LASER").replace(str(work),"$WORK").replace(str(target),"$CARGO_TARGET_DIR")
     data["commands"].append(command)
     r=subprocess.run(args,cwd=cwd,text=True,capture_output=True,env=env)
-    if fail and r.returncode and '"failed"' in r.stdout and json.loads(r.stdout)["failed"]:
-        return json.loads(r.stdout)["failed"]
+    if args[:2]==(laser,"test") and r.stdout.strip().startswith("{"):
+        report=json.loads(r.stdout)
+        if any(e["status"]=="invalidated" for e in report["entries"]) and "--native-timeout-ms" not in args:
+            return run(*args,"--native-timeout-ms","3600000",cwd=cwd,fail=fail)
+        check_entry(report,args[2],(cwd/args[2]).read_text())
+        if fail and r.returncode==1 and report["failed"]:
+            return report["failed"]
     if r.returncode or fail:
         sys.exit(command+"\n"+r.stderr[-4000:]+r.stdout[-3000:])
     return r.stdout
