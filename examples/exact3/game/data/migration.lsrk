@@ -129,3 +129,89 @@ pub fn gd_removed_fields(initial: GDReport, edit rows: Slice[u64], edit nodes: S
 		rows[p+4]+=1
 	report.work=report.work+t.comparisons
 	return report
+
+// The private descriptor indexes the input and output declaration table.
+// Modes 0 drop, 1 rename and 2 issue a typed callback.
+@export_abi
+pub fn gd_migration(mode: u32, source, destination: u64) -> GDMigration:
+	if mode==2: return gd_migrate(source:, destination:, old: 0, current: 1)
+	if mode==1: return gd_renamed(source:, destination:)
+	return gd_dropped(source)
+
+@export_abi
+pub fn gd_identity(kind: u32, id: u64) -> u64:
+	if kind==15 or kind==16: return id
+	return 0
+
+// Requests 1 decode, 2 transform and 3 encode. Terminals 4 removed,
+// 5 retained, 6 refused. An error completion never runs the next hook.
+@export_abi
+pub fn gd_apply(step: GDMigration, phase: u32, ok, present: bool) -> u32:
+	if not ok: return 6
+	if phase==0:
+		if step.typed: return 1
+		if step.keep: return 5
+		return 4
+	if not step.typed: return 6
+	if phase==1: return 2
+	if phase==2:
+		if present: return 3
+		return 4
+	if phase==3: return 5
+	return 6
+
+@export_abi
+pub fn gd_header(step: GDMigration, src: Slice[u8], edit dst: Slice[u8]) -> GDReader:
+	var r=gd_reader()
+	if step.typed:
+		r.code=7
+		return r
+	let n=gd_rewrite(step:, edit r:, src:, replacement: b"", keep: false, edit dst:, pos: 0)
+	if n==GD_NONE:
+		r.code=8
+		return r
+	r.written=n
+	r.tag=gd_apply(step:, phase: 0, ok: true, present: false)
+	return r
+
+@export_abi
+pub fn gd_change(edit rows: Slice[u64], count: u32, id: u64, flags: u32) -> u32:
+	if count>rows.len/6: return GD_NONE
+	var report=gd_report()
+	report.records=count
+	return gd_report_record(edit report:, edit rows:, id:, migrated: (flags&1)!=0, changed: (flags&2)!=0, removed: (flags&4)!=0)
+
+@export_abi
+pub fn gd_field_change(edit rows: Slice[u64], count: u32, id: u64, tag, flags: u32) -> GDReport:
+	var r=gd_report()
+	if count>rows.len/5:
+		r.code=8
+		return r
+	r.fields=count
+	let ok=gd_report_field(edit report: r, edit rows:, id:, tag:, changed: (flags&1)!=0, defaulted: (flags&2)!=0, removed: (flags&4)!=0)
+	return r
+
+@export_abi
+pub fn gd_added(edit rows: Slice[u64], count: u32, id: u64, old, supplied, current: Slice[u32], edit found: Slice[u32]) -> GDReport:
+	var r=gd_report()
+	if count>rows.len/5 or found.len==0:
+		r.code=8
+		return r
+	r.fields=count
+	let any=gd_defaults(edit report: r, edit rows:, id:, old:, supplied:, current:)
+	found[0]=0
+	if any: found[0]=1
+	return r
+
+// Debug selectors retain the discriminants used by callers of LoadReport.
+const GD_ALL_COLUMNS: u32=0
+const GD_AFTER_DECODE: u32=1
+const GD_SKIP_EVOLVED: u32=2
+const GD_KEEP_RUNS: u32=3
+const GD_SKIP_SEALED: u32=5
+const GD_SKIP_QUEUED: u32=6
+const GD_KEEP_DROPPED: u32=7
+const GD_SKIP_RENAME: u32=8
+const GD_ORDINARY_ONLY: u32=9
+const GD_KEEP_IDENTITY: u32=10
+const GD_SHAPE_ONLY_QUEUED: u32=11

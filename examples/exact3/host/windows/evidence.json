@@ -12,7 +12,15 @@
       0
     ],
     [
-      "laser build dispatch.lsrk --release --lean --emit-abi $TMPDIR --json",
+      "laser build $TMPDIR/win.lsrk --static-lib $TMPDIR/libwin.a --release --lean --emit-abi $TMPDIR --json",
+      0
+    ],
+    [
+      "laser build $TMPDIR/cases.lsrk --release --lean --target=wasm32 -o $TMPDIR/win.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js $TMPDIR/win.wasm",
       0
     ],
     [
@@ -38,23 +46,41 @@
     [
       "laser test $TMPDIR/cases.lsrk --json",
       1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "cargo test --offline --locked -p exact-windows",
+      0
     ]
   ],
   "vectors": 53,
   "rung2": {
     "ok": true,
-    "passed": 53,
+    "passed": 55,
     "failed": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 602.92
+    "elapsed_ms": 450.025
   },
   "rung1": {
-    "approved": 0,
-    "residual": 0
+    "approved": 5,
+    "residual": 2
   },
-  "mutations": 6
+  "wasm": 55,
+  "mutations": 9,
+  "integration": 4
 }

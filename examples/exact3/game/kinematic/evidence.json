@@ -4,7 +4,11 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
-      "command": "cargo build --offline --locked --release -p exact-game-physics-kinematic -p exact-game-core",
+      "command": "cargo build --offline --locked --release -p exact-game-physics-kinematic -p exact-game-core -p exact-game-collide -p exact-game-spatial",
+      "exit": 0
+    },
+    {
+      "command": "python3 oracle/expand.py",
       "exit": 0
     },
     {
@@ -24,7 +28,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes /Users/ccheever/k-port/lanes/game-kin-id-player/laser/examples/exact3/game/kinematic/oracle/vectors.rs -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/deps -o /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/kinematic/vectors -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/libm/ab0e9ab7e86efd08/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/libm/1cd494e18e871a5c/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/libm/5f366310a1b03a0b/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-gpu-manifest/568b5751d43c602f/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-host/bbc64f223cc11f71/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/unicode-ident/eac5082ca85cf63a/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/quote/77982e4f52efaa00/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/quote/2b60b84eead63e0e/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/quote/1b6a69ad02386021/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-math/9311b495a087c338/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-render-core/0c833ff7137085c8/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-physics-kinematic/92103dbd4acf012c/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/proc-macro2/c887f48275524516/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-audio-player/cbcbfd6b546c52e7/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-id-pass/e08afc015932eeeb/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/syn/ff4818cc1a0f3e56/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-gpu-device/db435cab135fcab9/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-audio/ada236f892c5e67b/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-data/7ff239ea2c6dc76b/out --extern exact_game_physics_kinematic=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/libexact_game_physics_kinematic.rlib --extern exact_game_core=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/libexact_game_core.rlib",
+      "command": "python3 oracle/harvest.py",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/kinematic/vectors.rs -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/deps -o /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/kinematic/vectors -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/libm/ab0e9ab7e86efd08/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/libm/1cd494e18e871a5c/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/libm/5f366310a1b03a0b/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-gpu-manifest/568b5751d43c602f/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-host/bbc64f223cc11f71/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/unicode-ident/eac5082ca85cf63a/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/quote/77982e4f52efaa00/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/quote/2b60b84eead63e0e/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/quote/1b6a69ad02386021/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-math/9311b495a087c338/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-render-core/0c833ff7137085c8/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-physics-kinematic/92103dbd4acf012c/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/proc-macro2/c887f48275524516/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-audio-player/cbcbfd6b546c52e7/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-id-pass/e08afc015932eeeb/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/syn/ff4818cc1a0f3e56/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-gpu-device/db435cab135fcab9/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-audio/ada236f892c5e67b/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/build/exact-game-data/7ff239ea2c6dc76b/out --extern exact_game_physics_kinematic=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/libexact_game_physics_kinematic.rlib --extern exact_game_core=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/libexact_game_core.rlib --extern exact_game_collide=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/libexact_game_collide.rlib --extern exact_game_spatial=/Users/ccheever/k-port/lanes/game-kin-id-player/scratch/target/release/libexact_game_spatial.rlib",
       "exit": 0
     },
     {
@@ -46,27 +54,79 @@
     {
       "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/kinematic/suite.lsrk --target=native64 --json",
       "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/kinematic/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/kinematic/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/kinematic/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-kin-id-player/scratch/kinematic/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "python3 oracle/adapter/run.py",
+      "exit": 0
     }
   ],
-  "source_sha256": "e48429f81c672c76c0adcc8736f133b8316018ed74ffe39274d820cc3b748122",
+  "source_sha256": "8fb89504e356fb7559c7642fd39b014bee3de93d62505fd0b01e69d4ee141447",
   "native64": {
-    "lean_approved_sites": 0,
-    "lean_total_sites": 0,
-    "residual": 0
+    "lean_approved_sites": 545,
+    "lean_total_sites": 673,
+    "residual": 128
   },
   "wasm32": {
-    "lean_approved_sites": 0,
-    "lean_total_sites": 0,
-    "residual": 0
+    "lean_approved_sites": 545,
+    "lean_total_sites": 673,
+    "residual": 128
   },
-  "vectors": 21,
-  "three_arm_passed": 21,
-  "wasm_passed": 21,
+  "vectors": 31,
+  "three_arm_passed": 31,
+  "wasm_passed": 31,
   "mutations": [
     [
       "a<b",
       "a>b",
       20
+    ],
+    [
+      "v_kin_steps, snap",
+      "v_kin_skin, snap",
+      3
+    ],
+    [
+      "sensor_a or sensor_b",
+      "sensor_a and sensor_b",
+      1
+    ],
+    [
+      "if s.iteration>=4",
+      "if s.iteration>=0",
+      5
+    ],
+    [
+      "word: world",
+      "word: script",
+      1
     ]
-  ]
+  ],
+  "integration": {
+    "physics-kinematic": {
+      "command": "cargo test --offline --locked -p exact-game-physics-kinematic",
+      "passed": 116,
+      "ignored": 0
+    },
+    "physics-core": {
+      "command": "cargo test --offline --locked -p exact-game-physics-core",
+      "passed": 37,
+      "ignored": 0
+    }
+  }
 }

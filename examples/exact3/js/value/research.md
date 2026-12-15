@@ -25,8 +25,9 @@ inputs, edge vectors, duplicates and both 50,000-member orders passed
 byte comparison against the unmodified crate. The Rust suite reported
 1,714 differing float reads in serde_json. K uses the local decimal port.
 The cursor tracks the error byte and a UTF-8 correction. A parent link
-replaces recursion. Object completion sorts integer handles by key and
-arrival, then keeps the last duplicate. Temporary nodes and erased
+replaces recursion. Strictly increasing keys are already linked. Strictly decreasing keys
+need one reversal. Mixed keys use heap sort on handles by key and arrival,
+then keep the last duplicate. Temporary nodes and erased
 members live to the end of the call. The current tree path materializes
 discarded subtrees, a memory cost relative to Rust's direct visitor.
 
@@ -37,7 +38,8 @@ generated batches and two retained K probes passed all three arms in
 99.15 s. Very wide objects were compared separately in native code.
 A postorder type table with numeric references admits the 1,024-deep
 hand-built option shape without permitting that depth in a plan.
-The native run matched 790 decode, 306 envelope and 2 plan vectors.
+The final native run matched 790 decode, 306 envelope, 12 plan and
+24 shape equality vectors.
 Local plan.lsrk and codec.lsrk implement the needed exact-plan subset.
 The shared base tree in the merge has no numbered snapshot yet.
 
@@ -76,21 +78,27 @@ The local exact-plan subset covers tagged value bytes, memoized shape
 construction, field access, shape equality, list maxima and string enums.
 Both height and construction count survive repeated queries. Tests now
 include unknown type IDs, cycles and missing element types. The compact
-spec carries field names and field ranges inline. A corrupt external
-string-table index or field-table range cannot be represented after that
-conversion. The native reader in native.lsrk accumulates a u64 and applies
+spec carries names and ranges inline. It uses sentinels for absent
+string-table entries and invalid field ranges. The K builder reports
+these failures on traversal. Four additional Rust queries cover both
+failures in each source mode. The native reader in native.lsrk accumulates a u64 and applies
 a rounded decimal power to match serde_json. Ordinary module text uses
-the exact reader. The 20 projection probes include both body modes,
+the exact reader. The 24 projection probes include both body modes,
 a numeric rounding difference, overflow, missing members, an enum miss
-and ordered GraphQL error handling. The K enum diagnostic quotes the
-string as JSON. Rust truncates to 40 Unicode scalar values and uses its
-debug printer. Long and nonprinting enum strings remain a gap.
+and ordered GraphQL error handling. Early diagnostics
+used JSON string escaping. K now renders the first 40 scalar values,
+an ellipsis for a longer input and Rust-style control and grapheme
+escapes. unicode.lsrk holds Unicode 17 category and Grapheme_Extend
+ranges, generated from the installed Node property data with
+`node oracle/unicode.js > unicode.lsrk`. The table is static. K performs
+all classification, truncation and formatting. Probes include combining
+marks, an astral character at the cut and nonprinting characters.
 
 The transfer module marshals a sorted tree into the public Rust return
 types. It leaves error choice, key resolution, scalar conversion, slab
-validation and offsets in K. Reopening a slab across adapter calls and
-round-tripping encoded JSON through the K parser are extra costs. The
-latter inherits the parser's nesting limit. The adapter retains Rust's
+validation and offsets in K. Reopening a slab across adapter calls
+is an extra cost. The final encoder sends the typed tree directly in
+preorder. This preserves tagged float values without another parse. The adapter retains Rust's
 native container traits and shared wrappers. The private Rust visitor
 still runs for reply_reusing. No attempt was made to emulate pointer
 identity by interning answers in Rust.
@@ -102,9 +110,8 @@ exchange records, arena loans, a target-sized value and booleans. The
 update removes no join here. A pop before child iteration led to a Lean
 cutpoint failure on both equality helpers. An append-only queue with a
 cursor passed, at a cost in peak live entries. The native build verified
-with 877 of 1,404 sites approved, 527 residual sites and 500 emitted
-checks. Forcing checks emitted 757. The transfer build approved 897 of
-1,433 sites. These are compiler reports under entry assumptions, with
+with 902 of 1,480 sites approved, 578 residual sites and 522 emitted
+checks. Forcing checks emitted 791. The transfer build approved 923 of 1,510 sites. These are compiler reports under entry assumptions, with
 no independent proof of termination or machine code. The full Wasm
 build failed on LaserArena. The small Wasm driver needed the address of
 the slice descriptor as the first argument. Four checks passed after
@@ -113,7 +120,8 @@ fixing the call.
 ## Single timing observation
 One invocation of ./check.sh bench on the shared host parsed a fixed
 mixed document and wrote compact JSON 10,000 times per sample. Each
-iteration checked against the same expected bytes. The order alternated.
+iteration checked against the same expected bytes. The order alternated. This run preceded the monotone-key fast path and
+expanded enum diagnostics. The requested single run was kept.
 The Rust path allocates the returned String. The K path stages output
 then copies it to a reusable 512-byte loan. These results have no
 statistical or release significance.

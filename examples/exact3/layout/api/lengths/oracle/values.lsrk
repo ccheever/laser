@@ -1,0 +1,43 @@
+fn la_lengths_bit(b: bool) -> u32:
+	if b: return 1
+	return 0
+
+fn la_lengths_u64(src: Slice[u32], i: u32) -> u64:
+	return as_u64(src[i])|(as_u64(src[i+1])<<32)
+
+fn la_lengths_percent(src: Slice[u32], i: u32) -> LaAuthoredPercentage:
+	return LaAuthoredPercentage(coeff_lo: src[i], coeff_hi: src[i+1], exponent: as_i32(src[i+2]))
+
+fn la_lengths_arithmetic(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	let p=la_lengths_percent(src:, i: 1)
+	let b=as_i32(src[4])
+	let v=la_authored_percentage_sum_against(p:, basis: b, count: as_i64(la_lengths_u64(src:, i: 5)))
+	let f=f64_to_bits(v.fraction)
+	let scale=f64_to_bits(la_authored_percentage_fraction(p))
+	let sum=la_authored_percentage_checked_add(a: p, b: la_lengths_percent(src:, i: 7))
+	let neg=la_authored_percentage_negated(p)
+	let points=la_authored_percentage_from_basis_points(b)
+	dst[0]=as_u32(v.whole.lo)
+	dst[1]=as_u32(v.whole.lo>>32)
+	dst[2]=as_u32(v.whole.hi)
+	dst[3]=as_u32(v.whole.hi>>32)
+	dst[4]=as_u32(f)
+	dst[5]=as_u32(f>>32)
+	dst[6]=as_u32(scale)
+	dst[7]=as_u32(scale>>32)
+	dst[8]=la_lengths_bit(la_authored_percentage_is_zero(p))
+	dst[9]=la_lengths_bit(sum.error==0)
+	dst[10]=sum.value.coeff_lo
+	dst[11]=sum.value.coeff_hi
+	dst[12]=as_u32(sum.value.exponent)
+	dst[13]=neg.coeff_lo
+	dst[14]=neg.coeff_hi
+	dst[15]=as_u32(neg.exponent)
+	dst[16]=points.coeff_lo
+	dst[17]=points.coeff_hi
+	dst[18]=as_u32(points.exponent)
+	dst[19]=as_u32(la_authored_percentage_against(p:, basis: b))
+	let raw=f64_to_bits(la_authored_percentage_raw_units(p:, basis: b))
+	dst[20]=as_u32(raw)
+	dst[21]=as_u32(raw>>32)
+	return 22

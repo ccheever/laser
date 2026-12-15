@@ -1,0 +1,93 @@
+const KH_Markdown: u64=1
+const KH_Motion: u64=2
+const KH_Collections: u64=4
+const KH_Drag: u64=8
+const KH_Surfaces: u64=16
+const KH_Router: u64=32
+const KH_Format: u64=64
+const KH_Materials: u64=128
+const KH_Backdrop: u64=256
+const KH_Share: u64=512
+const KH_Documents: u64=1024
+const KH_Picker: u64=2048
+const KH_Timelines: u64=4096
+const KH_TextTransform: u64=8192
+const KH_Effects: u64=16384
+const KH_Animations: u64=32768
+const KH_Gradients: u64=65536
+const KH_Grid: u64=131072
+const KH_Geometry: u64=262144
+const KH_Segments: u64=524288
+const KH_Dataset: u64=1048576
+const KH_Tabs: u64=2097152
+const KH_GroupedLists: u64=4194304
+const KH_Io: u64=8388608
+const KH_Transitions: u64=16777216
+const KH_MediaPicker: u64=33554432
+const KH_AuthSession: u64=67108864
+const KH_Numerals: u64=134217728
+const KH_Dates: u64=268435456
+const KH_Sqlite: u64=536870912
+const KH_Tips: u64=1073741824
+const KH_Shadows: u64=2147483648
+const KH_Corners: u64=4294967296
+const KH_Rotate: u64=8589934592
+const KH_TextStroke: u64=17179869184
+const KH_SymbolPalette: u64=34359738368
+const KH_Presence: u64=68719476736
+const KH_ALL: Slice[u8]=b"markdown,motion,collections,drag,surfaces,router,format,materials,backdrop,share,documents,picker,timelines,text_transform,effects,animations,gradients,grid,geometry,segments,dataset,tabs,grouped_lists,io,transitions,media_picker,auth_session,numerals,dates,sqlite,tips,shadows,corners,rotate,text_stroke,symbol_palette,presence"
+
+@export_abi
+pub fn kh_with_cap(bits: u64, cap: u32) -> u64:
+	if cap>=37: return bits
+	return bits|(as_u64(1)<<cap)
+
+@export_abi
+pub fn kh_has(bits: u64, cap: u32) -> bool:
+	return cap<37 and (bits&(as_u64(1)<<cap))!=0
+
+@export_abi
+pub fn kh_beyond(bits, linked: u64) -> u64:
+	return bits&(~linked)
+
+@export_abi
+pub fn kh_is_empty(bits: u64) -> bool:
+	return bits==0
+
+@export_abi
+pub fn kh_next(bits: u64, start: u32) -> u32:
+	facets no_gc, fuel
+	for i in start..<37:
+		if kh_has(bits:,cap:i): return i
+	return KH_NO
+
+@export_abi
+pub fn kh_from_name(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos: u32=0
+	for i in 0..<37:
+		let rest=KH_ALL.tail(pos)
+		let n=gr_find(s:rest,c:44)
+		if gr_eq(a:rest.take(n),b:s): return i
+		pos+=n+1
+	return KH_NO
+
+@export_abi
+pub fn kh_display(bits: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos: u32=0
+	var used: u32=0
+	for i in 0..<37:
+		let rest=KH_ALL.tail(pos)
+		let n=gr_find(s:rest,c:44)
+		if kh_has(bits:,cap:i):
+			if used>0: used=gr_put(edit dst:,p:used,s:b", ")
+			used=gr_put(edit dst:,p:used,s:rest.take(n))
+		pos+=n+1
+	return used
+
+@export_abi
+pub fn kh_name(cap: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if cap>=37: return KH_NO
+	return kh_display(bits:as_u64(1)<<cap,edit dst:)

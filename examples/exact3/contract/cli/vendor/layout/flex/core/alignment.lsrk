@@ -1,0 +1,26 @@
+// @ref LLP 0040#flex-axes — quotient and residue keep the signed
+// numerator out of i128. Evenly can use 2^32 buckets. Both residue
+// and index are below 2^32, so their product fits u64.
+fn fx_prefix(free: i64, index: u32, buckets: u64) -> i64:
+	facets no_gc
+	requires buckets>0
+	var magnitude=as_u64(free)
+	if free<0: magnitude=as_u64(0)-%magnitude
+	let part=(magnitude%buckets)*%as_u64(index)
+	var whole=(magnitude/buckets)*%as_u64(index)+%part/buckets
+	let remainder=part%buckets
+	let half=buckets-%(buckets>>1)
+	// Rust truncates after adding 1/2 even for negative free space.
+	if free<0:
+		if whole!=0 and remainder<half: whole=whole-%1
+		return as_i64(as_u64(0)-%whole)
+	if remainder>=half: whole=whole+%1
+	return as_i64(whole)
+
+@export_abi
+fn fx_share_prefix(free: i64, index, count: u32, reverse: bool) -> i64:
+	facets no_gc
+	requires count>0 and index<=count
+	certify no_alloc
+	if reverse: return free-%fx_prefix(free:, index: count-index, buckets: as_u64(count))
+	return fx_prefix(free:, index:, buckets: as_u64(count))

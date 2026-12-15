@@ -292,6 +292,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "exact-collection"
+version = "0.1.0"
+dependencies = [
+ "exact-collection-api",
+ "exact-store-api",
+ "sha2",
+]
+
+[[package]]
 name = "exact-collection-api"
 version = "0.1.0"
 dependencies = [
@@ -675,6 +684,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "exact-partition-writer"
+version = "0.1.0"
+dependencies = [
+ "exact-collection",
+ "exact-collection-api",
+ "exact-collection-door",
+ "exact-store-api",
+]
+
+[[package]]
 name = "exact-plan"
 version = "0.1.0"
 dependencies = [
@@ -762,6 +781,13 @@ dependencies = [
 [[package]]
 name = "exact-store-api"
 version = "0.1.0"
+
+[[package]]
+name = "exact-store-memory"
+version = "0.1.0"
+dependencies = [
+ "exact-store-api",
+]
 
 [[package]]
 name = "exact-style"
@@ -1167,14 +1193,28 @@ name = "origin-integration"
 version = "0.1.0"
 dependencies = [
  "contract",
+ "contract-analyze",
+ "contract-lower",
+ "contract-syntax",
+ "contract-types",
+ "exact-collection-api",
+ "exact-collection-door",
+ "exact-core",
  "exact-core-engine",
+ "exact-core-eval",
+ "exact-core-link",
  "exact-core-plan",
  "exact-engine-api",
  "exact-engine-origin",
  "exact-engine-origin-development",
  "exact-origin-state",
+ "exact-partition-writer",
  "exact-plan",
+ "exact-store-api",
+ "exact-store-memory",
+ "serde_json",
  "tempfile",
+ "toml",
 ]
 
 [[package]]

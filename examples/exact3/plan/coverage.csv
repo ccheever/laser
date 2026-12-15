@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 plan/build.rs,937,build,untouched,0,,schema group
-plan/build/account_origin.rs,44,src,untouched,0,,envelopes group
+plan/build/account_origin.rs,44,src,complete,3,envelopes/account.lsrk envelopes/codec.lsrk envelopes/digest.lsrk envelopes/generate.lsrk,Generates frame order policy digest and AccountPartition read/write fields in K.
 plan/build/check_code.rs,82,src,untouched,0,,code group
 plan/build/codec.rs,906,src,untouched,0,,codec group
-plan/build/collection.rs,336,src,untouched,0,,envelopes group
+plan/build/collection.rs,336,src,complete,3,envelopes/json.lsrk envelopes/digest.lsrk envelopes/codec.lsrk envelopes/collection.lsrk envelopes/body.lsrk envelopes/generate.lsrk,Generates collection and paging digests operations fields and body projections. Native build job.
 plan/build/digest.rs,75,src,partial,2,schema/hash.lsrk,domain hash only
 plan/build/rows.rs,139,src,untouched,0,,schema group
 plan/src/asm.rs,299,src,untouched,0,,code group

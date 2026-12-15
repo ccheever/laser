@@ -54,3 +54,75 @@ path="lib.rs"
     replace(p/'storage.rs','named_record_key','let mut dst=[0;1024];let n=col_boundary::col_record_key(source,name,true,&mut dst).unwrap(); if n==0{return Err(Refusal::WrongKey)} Ok(dst[..n as usize].to_vec())')
     for f in (manifest.parent/'tests').rglob('*.rs'):
         assert f.read_bytes()==(root.parent.parent/'rust'/f.relative_to(root)).read_bytes()
+    cov=p/'coverage.rs'
+    replace(cov,'decode','''let mut v=[0];
+        match col_boundary::col_cover_read(bytes,&mut v).unwrap() {
+            0=>Err(Refusal::DamagedStore),
+            code=>Ok(Self{generation:v[0],loaded:code==2})
+        }''')
+    replace(cov,'encode','let mut d=vec![0;9]; assert!(col_boundary::col_cover_write(self.generation,self.loaded,&mut d).unwrap()); d')
+    replace(cov,'number','let mut v=[0];col_boundary::col_version(bytes,false,&mut v).unwrap().then_some(v[0]).ok_or(Refusal::DamagedStore)')
+    replace(cov,'split_version','let mut v=[0];col_boundary::col_version(bytes,true,&mut v).unwrap().then(||(&bytes[..bytes.len()-8],v[0])).ok_or(Refusal::DamagedStore)')
+    replace(cov,'covers','col_boundary::col_covers(&self.prefix,&self.lo,&self.hi,prefix,cut,before).unwrap()')
+    orig=p/'origin/records.rs'
+    replace(orig,'shape_reads_whole','col_boundary::col_shape_whole(bytes,projected).unwrap()')
+    replace(orig,'check_primary','col_boundary::col_primary_valid(row.generation,row.stamp,seq,row.identity.key==row.position.key).unwrap().then_some(()).ok_or(OriginRefusal::Damaged)')
+    replace(orig,'encode_head','''let mut d=vec![0;24];
+        let n=col_boundary::col_origin_encode(head.seq,head.last_op.is_some(),head.last_op.map_or(0,|o|o.epoch),head.last_op.map_or(0,|o|o.counter),&mut d).unwrap();
+        d.truncate(n as usize); d''')
+    replace(orig,'decode_head','''let mut v=[0;3];
+        let code=col_boundary::col_origin_decode(bytes.unwrap_or_default(),&mut v).unwrap();
+        if code==0{return Err(OriginRefusal::Damaged)}
+        Ok(OriginHead{seq:v[0],last_op:(code==2).then_some(OperationId{epoch:v[1],counter:v[2]})})''')
+    page=p/'served_page.rs'
+    replace(page,'paged_head','''let mut v=[0;3];
+        match col_boundary::col_paged_head(head,&mut v).unwrap(){
+            1=>Ok(None),
+            2=>{let n=v[1] as usize;let end=v[2] as usize;
+            Ok(Some((v[0],[&head[13..13+n],&head[17+n..end]],&head[end..])))},
+            _=>Err(Refusal::DamagedStore)
+        }''')
+    replace(page,'encode_head','''let (app,name)=self.names;
+        let mut dst=vec![0;49+app.len()+name.len()];
+        let n=col_boundary::col_paged_encode(seq,app.as_bytes(),name.as_bytes(),&self.declaration,&mut dst).unwrap();
+        (n!=0).then_some(dst).ok_or(Refusal::WrongKey)''')
+    win=p/'window/run.rs'
+    win.write_text(win.read_text().split('fn largest(')[0])
+    replace(win,'trim','''let mut dst=[0;4];
+        let [a,b]=sizes.each_ref().map(|s|s.iter().map(|&v|v as u64).collect::<Vec<_>>());
+        match col_boundary::col_trim(&a,&b,visible[0] as u32,visible[1] as u32,center as u64,forward,&mut dst).unwrap(){
+            1=>Ok([dst[0] as usize,dst[1] as usize]),
+            2=>Err(Refusal::OversizeDemand(DemandSize{size:Size{actual:dst[2],limit:dst[3]},before:dst[0] as u32,after:dst[1] as u32})),
+            _=>unreachable!()
+        }''')
+    spaces=p/'served_page/space.rs'
+    replace(spaces,'rename','''let space=self.space.get();
+        col_boundary::col_rename(&self.prefix,space,key,end).unwrap().then(||Cow::Owned(named(self.prefix,space,&key[6..])))''')
+    replace(spaces,'named','''let mut dst=vec![0;11+rest.len()];
+        assert!(col_boundary::col_named(&prefix,space,rest,&mut dst).unwrap());
+        dst''')
+    replace(spaces,'bounds','''fn key(b:Bound<&[u8]>)->Option<&[u8]>{
+            match b{Bound::Included(k)|Bound::Excluded(k)=>Some(k),_=>None}
+        }
+        let (lo,hi)=(key(range.lo),key(range.hi));
+        let code=col_boundary::col_bounds(&self.prefix,self.space.get(),lo.unwrap_or_default(),hi.unwrap_or_default(),lo.is_some(),hi.is_some()).unwrap();
+        if code==0{return Err(crossing())}
+        let each=|b:Bound<&'k [u8]>|b.map(|k|self.rename(k,true).unwrap_or(Cow::Borrowed(k)));
+        Ok(([each(range.lo),each(range.hi)],code==2))''')
+    original=spaces.read_text()
+    spaces.write_text(original[:original.index('pub(super) fn job_key')]+Path('oracle/adapter/space.rs').read_text()+original[original.index('#[cfg(test)]'):])
+    shutil.copyfile(root.parent/'native/writes.rs',boundary/'writes.rs')
+    with open(boundary/'lib.rs','a') as f: print('pub mod writes;',file=f)
+    build=boundary/'build.rs'
+    build.write_text(build.read_text().replace(' println!("cargo:rustc-link-lib=static=spans");',''' println!("cargo:rustc-link-lib=static=spans");
+ println!("cargo:rerun-if-changed={d}/native/libwrites.a");
+ println!("cargo:rustc-link-lib=static=writes");'''))
+    point=p/'point.rs'
+    original=point.read_text()
+    point.write_text(original[:original.index('pub(crate) struct Writes')]+Path('oracle/adapter/writes.rs').read_text()+
+        'impl Writes {\n'+original[original.index('    pub(crate) fn row_payload'):original.index('    pub(crate) fn forget_mark')]+
+        original[original.index('    pub(crate) fn source_records'):original.index('    pub(crate) fn orders')]+'}\n'+original[original.index('fn oversize'):])
+    job=p/'reclaim/job.rs'
+    original=job.read_text()
+    job.write_text(original[:original.index('    pub(crate) fn encode')]+'}\n'+
+        original[original.index('pub(crate) fn load'):original.index('impl Cursor {')]+Path('oracle/adapter/job.rs').read_text())
