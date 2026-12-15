@@ -1,17 +1,17 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "$LASER build $WORK/geo.lsrk --lean --release --static-lib $WORK/abi/libgeo.a --emit-abi $WORK/abi --json",
     "rustc --version",
     "printenv K_PIN",
     "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/a8945992fa76cb27/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/673cf93bb31d8365/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/523ccdff1643f801/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/c388ab27a0fac8af/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/a8945992fa76cb27/out/libexact_layout-a8945992fa76cb27.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
+    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/00b39817dfb3a2c5/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/115308595002353a/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6c8d7bdcde6aa710/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/41cd1c7c884bc4bd/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/00b39817dfb3a2c5/out/libexact_layout-00b39817dfb3a2c5.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
     "$WORK/harvest",
     "rustc --edition=2021 -O -Cpanic=abort --crate-type=rlib --crate-name=gd_native $WORK/abi/entry.rs -Lnative=$WORK/abi -lstatic=geo -o $WORK/libgd_native.rlib",
-    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/a8945992fa76cb27/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/673cf93bb31d8365/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/523ccdff1643f801/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/c388ab27a0fac8af/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/a8945992fa76cb27/out/libexact_layout-a8945992fa76cb27.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --extern=gd_native=$WORK/libgd_native.rlib -Ldependency=$WORK -o $WORK/forwarded",
+    "rustc $WORK/src/lib.rs --edition=2021 -O -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/00b39817dfb3a2c5/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/115308595002353a/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6c8d7bdcde6aa710/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/41cd1c7c884bc4bd/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/00b39817dfb3a2c5/out/libexact_layout-00b39817dfb3a2c5.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --extern=gd_native=$WORK/libgd_native.rlib -Ldependency=$WORK -o $WORK/forwarded",
     "$WORK/forwarded",
     "$LASER test $WORK/cases.lsrk --json",
     "$LASER build $WORK/geo.lsrk --target=wasm32 --release --lean -o $WORK/geo.wasm",
@@ -69,9 +69,9 @@
       "ignored": 0
     },
     "block": {
-      "passed": 181,
+      "passed": 192,
       "failed": 0,
-      "ignored": 4
+      "ignored": 21
     },
     "bypassed": [
       "layout/grid/src/style.rs",
@@ -92,7 +92,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 22,
+    "tests": 23,
     "wasm": 10372,
     "rejected": [
       "as_self\tvalue==LA_ALIGN_ITEMS_FLEX_START\tvalue==LA_ALIGN_ITEMS_FLEX_END",
@@ -144,7 +144,7 @@
     "vector_sha256": "7e06c4e7c44a19729dd1c486b922dd6871c223dd93ca83a6eb28d9b7048e6677"
   },
   "full": {
-    "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "host": "macOS-27.2.1-arm64-arm-64bit",
     "commands": [
       "printenv K_PIN",
       "printenv EXACT3_PIN",
@@ -190,34 +190,34 @@
       "(cd $WORK/overlay && cargo test --offline --locked --target-dir $WORK/integrated-target -p exact-layout-grid -- --test-threads=1 --include-ignored)",
       "(cd $WORK/overlay && cargo test --offline --locked --target-dir $WORK/integrated-target -p exact-layout-block -- --test-threads=1)",
       "(cd $WORK/overlay && cargo test --offline --locked --target-dir $WORK/integrated-target -p exact-layout-grid --lib --no-run --message-format=json)",
-      "(cd $WORK/overlay && GD_SKIP=0 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=1 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=2 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=3 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=4 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=5 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=6 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=7 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=8 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=9 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=10 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=11 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=12 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=13 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=14 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=15 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=16 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=17 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=18 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=19 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=20 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=21 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=22 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=23 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=24 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=25 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=26 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)",
-      "(cd $WORK/overlay && GD_SKIP=27 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/78609bdcd6d8b646/out/exact_layout_grid-78609bdcd6d8b646 --exact fixtures::gd_observed)"
+      "(cd $WORK/overlay && GD_SKIP=0 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=1 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=2 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=3 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=4 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=5 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=6 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=7 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=8 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=9 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=10 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=11 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=12 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=13 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=14 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=15 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=16 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=17 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=18 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=19 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=20 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=21 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=22 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=23 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=24 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=25 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=26 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)",
+      "(cd $WORK/overlay && GD_SKIP=27 GD_VECTORS=$WORK/vectors.bin $WORK/integrated-target/debug/build/exact-layout-grid/fb0111d1402bbe8c/out/exact_layout_grid-fb0111d1402bbe8c --exact fixtures::gd_observed)"
     ],
     "passed": true,
     "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
@@ -358,9 +358,9 @@
         "ignored": 0
       },
       "block": {
-        "passed": 181,
+        "passed": 192,
         "failed": 0,
-        "ignored": 4
+        "ignored": 21
       }
     },
     "bypassed": [

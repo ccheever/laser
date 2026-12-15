@@ -66,9 +66,9 @@
   ],
   "rung3": "See ../evidence.json for the combined overlay",
   "rung1": {
-    "approved": 1229,
-    "residual": 471,
-    "source_sha256": "6c169617fc162edc34ad19ec2e73f2d44efb8e182c03984a676174576f3e5923"
+    "approved": 1319,
+    "residual": 476,
+    "source_sha256": "b15a915cb893964e01a51c727343a8d2ce700e87f2412bca2b633549e8e95ad7"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "harvest": {

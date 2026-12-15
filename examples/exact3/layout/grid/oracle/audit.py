@@ -3,6 +3,7 @@ import csv
 import gzip
 import hashlib
 import json
+import re
 import struct
 from collections import Counter
 from pathlib import Path
@@ -126,6 +127,18 @@ def placement_checks(group, run):
     return extra['passed'], len(seeds)
 
 
+def placement_snapshot(result):
+    # A clean run stages the placement group outside its source tree.
+    # Keep all command arguments and outcomes, allowing only the scratch
+    # directory identifier and the elapsed time to change across reruns.
+    encoded = json.dumps(result)
+    normalized = re.sub(r'\$CARGO_TARGET_DIR/grid-place-[a-z0-9_]{8}/',
+                        '$CARGO_TARGET_DIR/grid-place-$ID/', encoded)
+    snapshot = json.loads(normalized)
+    assert snapshot['fixtures']['stock'].pop('elapsed_ms') > 0
+    return snapshot
+
+
 def validate(rust, names):
     landed = groups.inventory(rust)
     data = json.loads(Path('evidence.json').read_text())
@@ -146,7 +159,10 @@ def validate(rust, names):
         total+=replay_checks(group,run['rung2'])
         for key in ('rust', 'compiler', 'rustc'):
             assert run[key] == data[key], (group, key, run[key], data[key])
-        if group.name in ('geometry','place','lanes','support','lane_updates','patch','position','simple','frame'):
+        if group.name == 'place':
+            recorded = groups.summary(group,group/'evidence.json',False)
+            assert placement_snapshot(run) == placement_snapshot(recorded)
+        elif group.name in ('geometry','lanes','support','lane_updates','patch','position','simple','frame'):
             assert run == groups.summary(group,group/'evidence.json',False)
         if group.name=='frame':
             code=groups.production([Path('geometry')],groups.schema.read_text(),distribution=False)
@@ -250,8 +266,8 @@ def validate(rust, names):
     for path, methods in integration['partial'].items():
         assert methods and len(methods)==len(set(methods)),path
     for crate in ('exact-layout-grid','exact-layout-block'):
-        tests = integration[crate]
-        assert tests['passed'] > 0 and not tests['failed']
+        suite = integration[crate]
+        assert suite['passed'] > 0 and not suite['failed']
     print('Group paths, source manifests, compiler pins and coverage agree')
     print('Rung 3 modules',len(complete),'of',sum(r['kind']=='src' for r in coverage))
     print('Replay tests per native, sanitized and Pilot build',tests)
