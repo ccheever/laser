@@ -134,5 +134,6 @@ fn main() {
         kept += got;
         total += 1;
     }
-    println!("{total} {recognized} {kept}");
+    let (changes, whole) = deltas();
+    println!("{total} {recognized} {kept} {changes} {whole}");
 }

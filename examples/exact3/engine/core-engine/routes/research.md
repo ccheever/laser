@@ -58,6 +58,14 @@ checks supplement the three-arm vectors. They exercise typed UTF-8
 inputs after conversion. They do not test raw URL decoding independently
 of the core-route provider.
 
+Another million seeded deltas vary created, updated and removed slots,
+generation, parent changes, duplicate keys and back controls. A typed
+fixture supplies the scene properties to the original Rust movement
+block, including the published key map. The ordered K changes matched
+Rust on every case. There were 234,217 epoch-only results. The same
+run checks the sorted slot cache at exact capacity, then changes one
+word of each nonempty delta and requires a miss.
+
 ## Ownership and costs
 
 The route provider owns navigation transitions, identity changes,

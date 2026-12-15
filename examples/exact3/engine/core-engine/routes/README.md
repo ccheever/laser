@@ -86,7 +86,7 @@ submodule and nine in declarative_scene_1209.rs. The brief treats
 heading.rs as kind src even though it contains only tests.
 
 Scaffolding counts use newline counts. The top-level files in oracle
-with extensions py, rs, lsrk, js or sh contain 1,532 lines, plus nine
+with extensions py, rs, lsrk, js or sh contain 1,678 lines, plus nine
 in check.sh. Direct files in oracle/adapter contain 874 lines. The route
 adapter source copies contribute another 539 and the two copied core-route
 adapter files 540. These counts exclude vectors, measurements, mutation
