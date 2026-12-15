@@ -7,14 +7,14 @@
     "cargo run --offline --locked --release --manifest-path $WORK/ref/Cargo.toml --example vectors"
   ],
   "blob": {
-    "source_sha256": "c70ab211b617bccf08d69861677ef1763c148ba26e19c2e5c33c2da05fdfbbf9",
+    "source_sha256": "1759e336f6deedeef5fc48cd17013ef5680a030a77bfe3e9110a1618ef5992fa",
     "rung1": [
       "$LASER verify $WORK/blob.lsrk --lean --target=native64 --json",
       "$LASER build $WORK/blob.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libblob_k.a"
     ],
     "native64": {
-      "approved": 155,
-      "residual": 116
+      "approved": 217,
+      "residual": 183
     },
     "rung2": [
       "$LASER test $WORK/blob_test.lsrk --json",
@@ -30,16 +30,21 @@
       "$LASER test $WORK/blob_bad.lsrk --json",
       "$LASER test $WORK/blob_bad.lsrk --json",
       "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
+      "$LASER test $WORK/blob_bad.lsrk --json",
       "$LASER test $WORK/blob_bad.lsrk --json"
     ],
-    "tests": 12,
+    "tests": 13,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "ff2522743f85674eb2d5209627cf72c8c4dbd4c6bb756c451df467c16315bef4",
-    "assertions": 75,
+    "vectors_sha256": "90934bd5b007f77bc14b0058b441f0c2bd1d04d8d645b6fa9b0d83f8261f24e6",
+    "assertions": 119,
     "rejected": [
       [
         "if src.len<8",
@@ -58,8 +63,8 @@
         "if false and base_validate"
       ],
       [
-        "count+=1",
-        "count+=0"
+        "if slot==count: count+=1",
+        "if slot==count: count+=0"
       ],
       [
         "not found and prefix",
@@ -70,8 +75,8 @@
         "if (m.flags&2)==4: return e.id"
       ],
       [
-        "locale: b\"und\"",
-        "locale: b\"de\""
+        "locale: b\"und\", attr:, prefix:)",
+        "locale: b\"de\", attr:, prefix:)"
       ],
       [
         "seen[e.id]=i+1",
@@ -92,6 +97,26 @@
       [
         "if c.at-pos==data.len",
         "if false and c.at-pos==data.len"
+      ],
+      [
+        "if priority==2:",
+        "if priority==4:"
+      ],
+      [
+        "if priority==1 and tag.lang",
+        "if priority==4 and tag.lang"
+      ],
+      [
+        "tag.lang=intl_part(src:, at: p, n: 3)",
+        "tag.lang=INTL_UND"
+      ],
+      [
+        "let n=t.regions",
+        "let n: u32=0"
+      ],
+      [
+        "chain.variant=tag.variant",
+        "chain.variant=0"
       ]
     ],
     "wasm_commands": [
@@ -100,9 +125,9 @@
       "node oracle/wasm.js $WORK/blob.wasm"
     ],
     "wasm32": {
-      "approved": 301,
-      "residual": 122,
-      "passed": 12
+      "approved": 421,
+      "residual": 203,
+      "passed": 13
     }
   },
   "catalogue": {

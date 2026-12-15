@@ -121,6 +121,7 @@ impl DynamicDataProvider<BufferMarker> for PostcardBlobProvider {
         req: DataRequest,
     ) -> Result<DataResponse<BufferMarker>, DataError> {
         let mut m = [0; 4];
+        let mut resolved=[0;64];
         match intl_load(
             &self.bytes,
             &self.index,
@@ -128,6 +129,8 @@ impl DynamicDataProvider<BufferMarker> for PostcardBlobProvider {
             req.id.locale.to_string().as_bytes(),
             req.id.marker_attributes.as_str().as_bytes(),
             req.metadata.attributes_prefix_match,
+            marker.fallback_config.priority as u32,
+            &mut resolved,
             &mut m,
         )
         .unwrap()
@@ -138,6 +141,10 @@ impl DynamicDataProvider<BufferMarker> for PostcardBlobProvider {
             status => panic!("ABI status {status}"),
         }
         let mut metadata = DataResponseMetadata::default();
+        if resolved[0]!=0 {
+            let tag=std::ffi::CStr::from_bytes_until_nul(&resolved).unwrap();
+            metadata.locale=Some(tag.to_str().unwrap().parse().unwrap());
+        }
         metadata.buffer_format = Some(BufferFormat::Postcard1);
         metadata.checksum = (m[2] & 1 != 0).then_some(m[3]);
         let bytes = &self.bytes[m[0] as usize..(m[0] + m[1]) as usize];

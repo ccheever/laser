@@ -39,6 +39,7 @@ fn load(bytes:&[u8],m:DataMarkerInfo,loc:&str,attr:&str,prefix:bool) {
     let mut req=DataRequest::default();
     req.id=DataIdentifierBorrowed::for_marker_attributes_and_locale(DataMarkerAttributes::try_from_str(attr).unwrap(),&locale);
     req.metadata.attributes_prefix_match=prefix;
+    let priority=m.fallback_config.priority as u32;
     let result=DynamicDataProvider::<BufferMarker>::load_data(&p,m,req);
     let status=match &result {
         Ok(_)=>0,
@@ -46,8 +47,11 @@ fn load(bytes:&[u8],m:DataMarkerInfo,loc:&str,attr:&str,prefix:bool) {
         Err(e) if e.kind==DataErrorKind::IdentifierNotFound=>2,
         Err(e)=>panic!("{e}"),
     };
-    println!("\tif intl_load(src: wire, index: idx.as_slice(), hash: {}, locale: {}, attr: {}, prefix: {prefix}, edit meta: meta.as_mut_slice())!={status}: return false",hash(m),lit(loc.as_bytes()),lit(attr.as_bytes()));
+    println!("\tif intl_load(src: wire, index: idx.as_slice(), hash: {}, locale: {}, attr: {}, prefix: {prefix}, priority: {priority}, edit resolved: resolved.as_mut_slice(), edit meta: meta.as_mut_slice())!={status}: return false",hash(m),lit(loc.as_bytes()),lit(attr.as_bytes()));
     if let Ok(r)=result {
+        let mut tag=r.metadata.locale.map(|l|l.to_string()).unwrap_or_default().into_bytes();
+        tag.push(0);
+        println!("\tif true:\n\t\tif not resolved.as_slice().eq_at(0, {}): return false",lit(&tag));
         let data=r.payload.get();
         println!("\tif meta[1]!={} or not wire.eq_at(as_u32(meta[0]), {}): return false",data.len(),lit(data));
         println!("\tif (meta[2]&1)!={} or meta[3]!={}: return false",u8::from(r.metadata.checksum.is_some()),r.metadata.checksum.unwrap_or_default());
@@ -112,7 +116,7 @@ fn blobs() {
     begin("provider");
     let bytes=make(ops.len());
     println!("\tlet wire: Slice[u8]={}",lit(&bytes));
-    println!("\tvar idx: FixedArray[u32, 128]=fixed_new()\n\tvar seen: FixedArray[u32, 128]=fixed_new()\n\tvar rows: FixedArray[u64, 10]=fixed_new()\n\tvar meta: FixedArray[u64, 4]=fixed_new()");
+    println!("\tvar idx: FixedArray[u32, 128]=fixed_new()\n\tvar seen: FixedArray[u32, 128]=fixed_new()\n\tvar rows: FixedArray[u64, 10]=fixed_new()\n\tvar resolved: FixedArray[u8, 64]=fixed_new()\n\tvar meta: FixedArray[u64, 4]=fixed_new()");
     decode(&bytes);
     let p=PostcardBlobProvider::from_bytes(&bytes).unwrap();
     println!("\tif not intl_breakdown(src: wire, index: idx.as_slice(), edit seen: seen.as_mut_slice(), edit rows: rows.as_mut_slice()): return false");
@@ -124,6 +128,33 @@ fn blobs() {
          (a,"fr","abb",false),(a,"en","",false),(a,"es","",false),(b,"fr","bb",false),
          (c,"en","",true),(d,"en","",false)] {
         load(&bytes,m,l,t,prefix);
+    }
+    println!("\treturn true");
+}
+
+fn fallback() {
+    use icu_locale_fallback::provider::{LocaleLikelySubtagsLanguageV1,LocaleParentsV1};
+    use icu_provider::fallback::LocaleFallbackPriority::*;
+    let mut b=BlobBuilder::new();
+    // Fixed-width ZeroMaps followed by the default (en,Latn,US) tuple.
+    let tables=b"\x07en\0Shaw\x03GB\0\x06zh\0TW\0\x04Hant\x06en\0zh\0\x0eLatnUS\0HansCN\0en\0LatnUS\0";
+    let parents=b"\x07\x01\x00en-AU\x0cen\0\0\0\0\0\0\x01001";
+    b.insert_entry(LocaleLikelySubtagsLanguageV1::INFO,None,"","",tables.to_vec());
+    b.insert_entry(LocaleParentsV1::INFO,None,"","",parents.to_vec());
+    let mut m=marker("FallbackV1",false);
+    for locale in ["en","en-001","und-US","und-GB","und-Latn","zh-Hant","und","en-fonipa"] {
+        b.insert_entry(m,None,locale,"",locale.as_bytes().to_vec());
+    }
+    let bytes=b.finish().unwrap();
+    begin("fallback");
+    println!("\tlet wire: Slice[u8]={}",lit(&bytes));
+    println!("\tvar idx: FixedArray[u32, 128]=fixed_new()\n\tvar resolved: FixedArray[u8, 64]=fixed_new()\n\tvar meta: FixedArray[u64, 4]=fixed_new()");
+    decode(&bytes);
+    for (priority,locale) in [(Language,"en-AU"),(Language,"en-Latn-US"),(Language,"zh-TW"),
+        (Language,"en-US-fonipa-u-sd-usca"),(Region,"en-US"),(Region,"en-Shaw"),
+        (Script,"zh-Latn"),(Script,"en-US"),(Language,"ja")] {
+        m.fallback_config.priority=priority;
+        load(&bytes,m,locale,"",false);
     }
     println!("\treturn true");
 }

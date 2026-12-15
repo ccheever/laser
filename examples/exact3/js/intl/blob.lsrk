@@ -155,29 +155,6 @@ fn intl_lookup(src: Slice[u8], start: u32, locale, attr: Slice[u8], prefix: bool
 			found=true
 	return result
 
-// Output metadata words are offset, length, flag bits and checksum.
-// Caller takes the owned response copy from this exact range.
-@export_abi
-pub fn intl_load(src: Slice[u8], index: Slice[u32], hash: u32, locale, attr: Slice[u8], prefix: bool, edit meta: Slice[u64]) -> u32:
-	facets no_gc, fuel
-	if meta.len<4 or index.len<2: return 3
-	if base_validate(locale)!=as_u64(locale.len) or base_validate(attr)!=as_u64(attr.len): return 4
-	let start=intl_find(src:, index:, hash:)
-	if start==INTL_NONE: return 1
-	var c=IntlCursor(at: start, err: 0)
-	let m=intl_marker(src:, edit c:)
-	var id=intl_lookup(src:, start:, locale:, attr:, prefix:)
-	if id>=index[0] and (m.flags&2)==0:
-		id=intl_lookup(src:, start:, locale: b"und", attr:, prefix:)
-	if id>=index[0]: return 2
-	c.at=index[2+id]
-	let at=intl_span(src:, edit c:, text: false)
-	meta[0]=as_u64(at)
-	meta[1]=as_u64(c.at-at)
-	meta[2]=as_u64(m.flags)
-	meta[3]=m.checksum
-	return 0
-
 // Two words per row. The high half of the first word is the big-endian
 // marker hash, the low half is entry count. Equal byte totals may tie.
 @export_abi
@@ -339,3 +316,31 @@ pub fn intl_insert(src: Slice[u8], hash: u32, singleton, insert, has: bool, chec
 			m.flags=m.flags|1
 			m.checksum=checksum
 	return intl_emit(src:, hash:, insert:, locale:, attr:, data:, n:, id:, first:, last:, markers:, header:, where:, entries:, before:, after:, existing:, m:, edit dst:)
+record IntlTag:
+	lang: u64
+	script: u64
+	region: u64
+	variant: u64
+	sd: u64
+
+record IntlChain:
+	preferred: u64
+	region: u64
+	variant: u64
+	sd: u64
+
+record IntlTables:
+	script_keys: u32
+	script_values: u32
+	scripts: u32
+	region_keys: u32
+	region_values: u32
+	regions: u32
+	lang_keys: u32
+	lang_values: u32
+	langs: u32
+	parent_keys: u32
+	parent_end: u32
+	parent_values: u32
+	parents: u32
+

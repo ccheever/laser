@@ -111,4 +111,5 @@ fn main() {
     scaled();
     println!("// blob");
     blobs();
+    fallback();
 }

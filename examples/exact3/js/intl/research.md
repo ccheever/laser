@@ -55,3 +55,16 @@ The generated bindings have their own crate so the original ban on
 unsafe code still applies. The adapter owns Vec storage and conversion
 to Rust return types. The collator test only asks for bad magic. The
 catalogue tests do not construct any successful locale formatter.
+
+## Embedded fallback
+
+The K reader uses the two singleton marker hashes from the pinned ICU
+marker IDs. It reads the three fixed-width likely-subtag maps and
+VarZeroVec16 parents from the blob. It normalizes and steps language,
+region and script priority with saved variants, subdivision and region.
+Nine additional queries compare response bytes and resolved metadata
+against a Rust provider constructed with small synthetic maps. This also
+caught a mutation targeting the wrong occurrence of the root key. The
+runner now requires unique mutation sites. Each repeated output check
+uses a scoped view to release the shared loan before the next query.
+Malformed cyclic parents terminate with a bounded search.

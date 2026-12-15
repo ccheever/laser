@@ -73,7 +73,7 @@ def replay(name, code, vectors):
     for line in Path('oracle/mutations.tsv').read_text().splitlines():
         module,old,new = line.split('\t')
         if module!=name: continue
-        assert old in code, old
+        assert code.count(old)==1, (line,code.count(old))
         path = work/(name+'_bad.lsrk')
         path.write_text(code.replace(old,new,1)+vectors)
         result = json.loads(run(laser,'test',path,'--json',mutant=True))
@@ -108,7 +108,7 @@ if sys.argv[1:]==['bench']:
 vectors = run('cargo','run',*cargo,'--manifest-path',ref/'Cargo.toml','--example','vectors')
 Path('oracle/vectors.txt').write_text(vectors)
 vectors,blobs=vectors.split('// blob\n')
-replay('blob',Path('vendor/base/text.lsrk').read_text()+Path('blob.lsrk').read_text(),blobs)
+replay('blob',Path('vendor/base/text.lsrk').read_text()+Path('blob.lsrk').read_text()+Path('fallback.lsrk').read_text()+Path('load.lsrk').read_text(),blobs)
 replay('catalogue',Path('vendor/base/number.lsrk').read_text()+Path('catalogue.lsrk').read_text(),vectors)
 log=evidence['rung3']=[]
 integrated=work/'integrated'
