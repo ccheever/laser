@@ -4,7 +4,12 @@ use exact_plan::{builder::PlanBuilder, TypeKind};
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|x| format!("{x:02x}")).collect()
 }
+#[allow(dead_code)]
+#[path = "../src/shared.rs"]
+mod original_store;
+mod store;
 fn main() {
+    store::cases();
     headers();
     let mut seed = 0x975ab31u32;
     let names = [

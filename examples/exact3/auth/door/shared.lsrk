@@ -1,0 +1,43 @@
+// Five words protected by the store's mutex. A failed reserve is read-only.
+@export_abi
+pub fn ad_reserve(edit slot: Slice[u64], hi, lo, attempt, revision: u64) -> bool:
+	if slot.len!=5: return false
+	if slot[0]!=0 and (slot[1]!=hi or slot[2]!=lo) and slot[4]>=revision: return false
+	slot[0]=1
+	slot[1]=hi
+	slot[2]=lo
+	slot[3]=attempt
+	slot[4]=revision
+	return true
+
+@export_abi
+pub fn ad_release(edit slot: Slice[u64], hi, lo: u64) -> bool:
+	if slot.len!=5 or slot[0]==0 or slot[1]!=hi or slot[2]!=lo: return false
+	for i in 0..<5:
+		slot[i]=0
+	return true
+
+@export_abi
+pub fn ad_admits(slot: Slice[u64], hi, lo, attempt: u64) -> bool:
+	return slot.len==5 and slot[0]!=0 and slot[1]==hi and slot[2]==lo and slot[3]==attempt
+
+// Host completion tags 0 success, 1 busy, 2 unreadable. Successful holds
+// are released by the host immediately after running the requested callback.
+@export_abi
+pub fn ad_hold(lease: u32, readable: bool, expected, committed: u64) -> u32:
+	if lease==1: return 1
+	if lease!=0 or not readable: return 2
+	if expected!=committed: return 3
+	return 0
+
+// Pending rotations must all commit in order before any fresh exchange.
+// 1 exchange, 2 commit pending[index], 0 publish last result.
+@export_abi
+pub fn ad_rotation(count, index: u32) -> u32:
+	if count==0 and index==0: return 1
+	if index<count: return 2
+	return 0
+
+@export_abi
+pub fn ad_unstored(code: Slice[u8]) -> bool:
+	return (code.len==12 and code.eq_at(0, b"storage_busy")) or (code.len==7 and code.eq_at(0, b"storage")) or (code.len==19 and code.eq_at(0, b"storage_unavailable")) or (code.len==21 and code.eq_at(0, b"storage_indeterminate")) or (code.len==6 and code.eq_at(0, b"locked"))

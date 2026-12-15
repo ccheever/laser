@@ -52,3 +52,14 @@ and order as well as the precise error text. The native generator compares
 one million two-header lists and one million projections of each record kind
 against stock Rust. Rust still owns the outer Vec, allocation and callback
 objects. It receives the size request and discards the draft on refusal.
+
+## Store and fence
+
+The five-word reservation lives under the original mutex. Its reserve,
+release and admission body is K. The worker asks K whether to drain another
+pending rotation or request a fresh one. Rust retains the completion Vec,
+backend, lease acquisition and callback lifetimes. The oracle imports
+the unchanged private reservation module for its sequence and links the
+public Fence. A double callback first failed test_ad_25 on all three arms.
+The action runs once but a second invocation under the same generation
+clears the result. The corrected three-way K decision preserves this detail.

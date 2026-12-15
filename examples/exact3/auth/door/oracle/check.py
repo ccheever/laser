@@ -48,6 +48,8 @@ def overlay():
     if door.exists(): shutil.rmtree(door)
     shutil.copytree(src/'auth/door',door)
     (door/'examples').mkdir(exist_ok=True)
+    (door/'examples/store').mkdir()
+    shutil.copy('oracle/store.rs',door/'examples/store/mod.rs')
     shutil.copy('oracle/vectors.rs',door/'examples/door_vectors.rs')
 
 def lit(h):
@@ -55,8 +57,17 @@ def lit(h):
 
 def replay(vectors):
     tests=[]
+    slots=''
     for i,line in enumerate(vectors.splitlines()):
         kind,*args=line.split('\t')
+        if kind=='slot':
+            from store import reservation
+            slots+=reservation(args)
+            continue
+        if kind=='fence':
+            from store import fence
+            tests.append(fence(i,args))
+            continue
         if kind=='header':
             from headers import header
             tests.append(header(i,args,lit))
@@ -83,6 +94,7 @@ def replay(vectors):
 	if ad_state_name(state: 3, edit dst: dst.as_mut_slice())!=0: return false
 	return dst[0]==42 and ad_state_name(state: 0, edit dst: dst.as_mut_slice())==10
 ''')
+    tests.append('pub fn test_ad_slots() -> bool:\n\tvar slot: FixedArray[u64, 5]=fixed_new()\n'+slots+'\treturn true\n')
     return '\n'.join(tests)
 
 from join import join

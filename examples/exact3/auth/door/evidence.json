@@ -46,20 +46,20 @@
     }
   ],
   "rung1": {
-    "approved": 145,
-    "residual": 65
+    "approved": 163,
+    "residual": 70
   },
   "rung2": {
-    "tests": 139,
+    "tests": 156,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors": 137,
+    "vectors": 169,
     "refused": 1
   },
-  "wasm": 139,
+  "wasm": 156,
   "generated": {
     "fill": 1000000,
     "account_value": 1000000,
@@ -70,19 +70,36 @@
       "passed": 65,
       "ignored": 0,
       "functions": [
+        "ad_admits",
+        "ad_fence",
         "ad_fill",
-        "ad_record"
+        "ad_hold",
+        "ad_passed",
+        "ad_publish",
+        "ad_record",
+        "ad_release",
+        "ad_reserve",
+        "ad_rotation",
+        "ad_unstored"
       ],
-      "threads": 59
+      "threads": 61
     },
     "exact-apple-account-origin": {
       "passed": 43,
       "ignored": 3,
       "functions": [
+        "ad_admits",
+        "ad_fence",
         "ad_fill",
-        "ad_record"
+        "ad_hold",
+        "ad_passed",
+        "ad_publish",
+        "ad_record",
+        "ad_release",
+        "ad_reserve",
+        "ad_rotation"
       ],
-      "threads": 32
+      "threads": 34
     }
   }
 }

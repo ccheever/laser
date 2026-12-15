@@ -1,0 +1,15 @@
+// Read live again under the revision lease. The post check alone never
+// authorizes a later commit. Action 1 invokes the callback at most once.
+@export_abi
+pub fn ad_passed(opened, live: u64) -> bool:
+	return opened!=live
+
+@export_abi
+pub fn ad_fence(opened, live: u64, available: bool) -> u32:
+	if ad_passed(opened:, live:): return 0
+	if available: return 1
+	return 2
+
+@export_abi
+pub fn ad_publish(held, called: bool) -> bool:
+	return held and called
