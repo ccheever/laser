@@ -27,6 +27,9 @@ def sync(src_dir,dst_dir):
                 shutil.copy2(a,b)
 sync(tree,work)
 base=work/'contract'/p
+# The public comparison is generated into examples/ by compare_public after
+# the crate tests; a copy left by an earlier run must not reach them.
+(base/'examples'/('forward_'+p+'.rs')).unlink(missing_ok=True)
 src=base/'src'
 original=tree/'contract'/p
 lib=(original/'src/lib.rs').read_text()
