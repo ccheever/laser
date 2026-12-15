@@ -868,3 +868,16 @@ writes, 52,772 duplicate reservation attempts and seven growths.
 Of 157 edits, 154 were rejected. Changing the growth comparison on
 equality assigns the same value. Two weakened private preconditions
 have no effect after their callers reject headers under three words.
+
+### Joined verification for frame
+
+The full check passed all 14 groups. All standalone groups ran afresh.
+Native and wasm32 each approved 3,598 of 6,332 sites with 2,734 residual.
+The joined Rust adapter passed 178 with 12 ignored. The alternate tab
+suite passed 12 with 1 ignored. The lead refused 15 bypasses and the
+groups refused 198. The groups covered 156 three-arm tests, 6,881 wasm32
+vectors, 32,000,000 primary native comparisons and 224 directed edits.
+Their archives contain 2,022 refusals in 2,053 trials. Shared stores and
+callbacks added 12 three-arm and wasm32 tests, 2,000,000 comparisons
+and 344 refusals in 355 trials.
+No additional file changed status or rung.
