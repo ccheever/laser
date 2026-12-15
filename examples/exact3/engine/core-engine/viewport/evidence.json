@@ -1,0 +1,51 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "laser_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify viewport.lsrk --lean --target=native64 --json",
+        "laser build viewport.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libviewport.a",
+        "laser verify viewport.lsrk --lean --target=wasm32 --json",
+        "laser build viewport.lsrk --lean --target=wasm32 --release -o viewport.wasm"
+      ],
+      "native64": {
+        "approved": 79,
+        "residual": 19
+      },
+      "wasm32": {
+        "approved": 79,
+        "residual": 19
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p exact-core -p exact-engine-api --message-format=json",
+        "rustc --edition=2021 -O -Cpanic=abort sample.rs -L abi -lstatic=viewport -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/block-buffer/5f31f383e62714b7/out -L dependency=$CARGO_TARGET_DIR/release/build/cfg-if/0ec0214b33ad56ae/out -L dependency=$CARGO_TARGET_DIR/release/build/cpufeatures/c7c8e347c62fbbc6/out -L dependency=$CARGO_TARGET_DIR/release/build/crypto-common/3e808061153672bc/out -L dependency=$CARGO_TARGET_DIR/release/build/digest/149639c8384022b1/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-location/bf2d9a71881af301/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-model/e31cfee305e1e877/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-scene/69bb27da7cd16bb6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-schema/bf2383e5f2a349d1/out -L dependency=$CARGO_TARGET_DIR/release/build/generic-array/d9aa64a177a340e6/out -L dependency=$CARGO_TARGET_DIR/release/build/itoa/4279c9daf1ed534b/out -L dependency=$CARGO_TARGET_DIR/release/build/memchr/e15f39ebb6bc5688/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/633ed8aa4201256f/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/6111edd72d7a5f32/out -L dependency=$CARGO_TARGET_DIR/release/build/serde/6769b52c3d758acb/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_core/d074e1d1420f60f1/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_derive/1b9f8ece2a2b15d8/out -L dependency=$CARGO_TARGET_DIR/release/build/serde_json/68ab83d8ec2d75d9/out -L dependency=$CARGO_TARGET_DIR/release/build/sha2/131ce983bdf77fa8/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/784c7b9fbdd2da20/out -L dependency=$CARGO_TARGET_DIR/release/build/typenum/ba47803d355b4883/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -L dependency=$CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -L dependency=$CARGO_TARGET_DIR/release/build/zmij/69655f405f77c876/out --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/release/libexact_engine_api.rlib",
+        "sample",
+        "laser test test.lsrk",
+        "laser build test.lsrk --lean --target=wasm32 --release -o test.wasm",
+        "node ../oracle/wasm_test.js test.wasm",
+        "laser test test.lsrk",
+        "laser test test.lsrk"
+      ],
+      "sample_vectors": 189,
+      "tests": 11,
+      "arms": [
+        "native -O3",
+        "forced checks ASan/UBSan",
+        "Pilot"
+      ],
+      "wasm": 11,
+      "refused": [
+        "dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points -> dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points",
+        "return CE_VIEWPORT_FONT_RANGE -> return CE_VIEWPORT_INVALID"
+      ]
+    }
+  },
+  "passed": true,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "ebc4ad9fcc831d7fcc5a839049292e633e5e5af3d645fc3ec7ef479c1a8b9f1d"
+}

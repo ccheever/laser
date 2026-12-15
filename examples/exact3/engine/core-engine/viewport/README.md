@@ -34,3 +34,4 @@ set to the pinned checkout. Use `bash check.sh bench` for paired samples.
 The sample benchmark times batches of identical binary32 viewport triples,
 including refusal, with an output checksum. Alternate the order and retain
 raw nanoseconds and peak memory. This is a baseline only.
+The initial sample harness has 73 Rust lines. No integrated adapter yet.

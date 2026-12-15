@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/viewport.rs,1452,src,untouched,0,,Interface only
+engine/core-engine/src/viewport.rs,1452,src,partial,2,sample.lsrk,Constraint conversion and font refusal only
 engine/core-engine/tests/layout_env_1245/container_units.rs,345,test,untouched,0,,Pending
 engine/core-engine/tests/layout_env_1245/root_lengths.rs,44,test,untouched,0,,Pending
 engine/core-engine/tests/layout_env_1245/text_size.rs,94,test,untouched,0,,Pending
