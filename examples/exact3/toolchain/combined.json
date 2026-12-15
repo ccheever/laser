@@ -109,11 +109,14 @@
       "landed": true,
       "sources": {
         "transport/wire.lsrk": "e4fa958a3347ce8698dc9785b92719e5dc20946d0bbd7a665e94ed32102736c6",
-        "transport/protocol.lsrk": "fe61ba81b3ba78803ab0535b5b08ab0f49873a8c42444302fb66190ad8298270",
-        "transport/read.lsrk": "f9f9e1618882d192db60e983377516d527d4c45397a73a6d6dd753068ae130df",
+        "transport/protocol.lsrk": "138b63aafe4abb529b9350c7564b3fb989fd7ce08e5a6d50decc8eebff141f24",
+        "transport/read.lsrk": "086aabd8b914179a5fbf832228d9e8ea89740492fc44ee5a9a0cd719d7240977",
         "transport/head.lsrk": "cf70fb082aa3eee0b289159a4dc52984bdcf58215d1e52a1a7f3269c4af3554b",
         "transport/record.lsrk": "7294fe827605e7ed889b39beae6317db905d8f3e3fa2b577ba834e0c4fcc395f",
-        "transport/deadline.lsrk": "8a0e2088ca51949f12e1b49408667d464b4f16b49647c5e25c0ec662db65feea"
+        "transport/deadline.lsrk": "8a0e2088ca51949f12e1b49408667d464b4f16b49647c5e25c0ec662db65feea",
+        "transport/stage.lsrk": "a38e41b2c2ec93f268e10bfdc58d2815e52f2805909e759a303ebe003edea206",
+        "transport/archives.lsrk": "939b18fe8b7ccf63313a44babe8475b6c05a49945164d669e6ce92a0d47f1bfa",
+        "transport/route.lsrk": "bdd89fad6d488704475bdbc2e6efbf0918ca6c20cdd178820cd155198642e642"
       },
       "command": "./check.sh",
       "exit": 0
@@ -206,9 +209,9 @@
   "joint": {
     "command": "python3 -B oracle/check.py full",
     "exit": 1,
-    "tail": "Lean 3769 1788 residual\n519 native adapter comparisons and 6 live host pairs\n11000000 generated payload comparisons\n519 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\n26 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3792 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 205, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 202, in check\n    if mode==['full']: integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 109, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
-    "source_sha256": "cfddc7cc3b21f9c4be36272ef2f1dfd23728cf6fa1152dba4ad39d565f86238a",
-    "evidence_sha256": "90d5aabc14b8a55c84486e5ed492cababd02a2bf77e3ce9c7adda264e7a9511e"
+    "tail": "Lean 3881 1798 residual\n519 native adapter comparisons and 6 live host pairs\n11000000 generated payload comparisons\n519 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\n26 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3792 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 205, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 202, in check\n    if mode==['full']: integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 109, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
+    "source_sha256": "478b789d5c148854a4c9081592d77e908746fd3d645a7083087d9b39f01e272a",
+    "evidence_sha256": "70cb0c7dcd819e2030c34c38107f7c898661ca0fb0cff6bb28f9a76988ac8362"
   },
   "passed": false
 }
