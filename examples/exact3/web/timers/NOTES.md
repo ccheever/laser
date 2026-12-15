@@ -1,0 +1,17 @@
+# Timers integration
+
+Join writer.lsrk, turn_work.lsrk, clock.lsrk and wall_time.lsrk after
+base text and the shared declarations. The sole import is from text.lsrk.
+The three public writers take borrowed scalars and slices. Scalar flags in
+the ABI use u8. In packed u32 tables each flag occupies one word, zero or one.
+The arguments and ownership are documented in README.md and the declaration
+comments. The browser helpers are data in K. No host clock reads are needed.
+
+## For the lead
+
+No changes requested to the shared types. The adapter dereferences the selected
+timer view for the current plan. Supply the active walk and the decoded opcode
+and operand pairs to web_clock_reads before lowering the body. Supply the
+result as the timer_clock scope flag. Preflight before invoking fallible
+lowering. Hand off each result once. The wall sampler takes locale tokens
+already quoted by the resource owner.

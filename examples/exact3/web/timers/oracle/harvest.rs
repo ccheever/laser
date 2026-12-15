@@ -100,5 +100,97 @@ fn harvest() {
         let src=include_str!("clock.js").replace(hook,&rep);
         save(&mut out,"interval",0,&[],&src,clock::oracle_interval(&src));
     }
+    wall(&mut out);
     std::fs::write(std::env::var("VECTORS").unwrap(),out).unwrap();
+}
+
+fn wall_vectors(out:&mut String,p:&Plan) {
+    let mut data=inputs::all(p);
+    let count=data.len() as u32;
+    let mut text=String::new();
+    inputs::declarations(p,&mut data,&mut text);
+    let names=wall_time::reads(p).iter().cloned().collect::<Vec<_>>();
+    save(out,"reads",count,&data,&text,Ok(names.join("\0")));
+    for r in &p.resources {
+        if p.str(r.source)!=wall_time::SOURCE {continue;}
+        let (data,text)=inputs::admit(p,r);
+        save(out,"admit",0,&data,&text,wall_time::admit(p,r).map(|_|String::new()));
+        for offset in [0,13] {
+            let (data,text)=inputs::row(p,r,offset).unwrap();
+            save(out,"row",0,&data,&text,wall_time::row(p,r,offset));
+        }
+    }
+    for events in [false,true] {
+        let (data,text)=inputs::sample(p,events);
+        let (name,value)=if events {("events",wall_time::events(p).unwrap_or_default())}else{("sample",wall_time::sample(p))};
+        save(out,name,p.facts.development as u32,&data,&text,Ok(value));
+    }
+}
+
+fn wall(out:&mut String) {
+    use exact_plan::{Opcode, TypeKind, ResourcesId, StrId, LocalesRow, TextsRange, ArgsRow, ArgsRange, asm, Code, Value};
+    let mut raw=contract::compile(include_str!("../tests/fixtures/wall-clock.contract")).unwrap();
+    wall_vectors(out,&Plan::new(&raw));
+    let index=raw.resources.iter().position(|r|raw.str(r.source)=="exactTime").unwrap();
+    let r=raw.resources[index].clone();
+    let ty=raw.types[r.ty.0 as usize].clone();
+    for i in 0..9 {
+        let mut bad=raw.clone();
+        let row=&mut bad.resources[index];
+        let field=&mut bad.fields[ty.fields.start as usize];
+        match i {
+            0=>row.args.len=1,
+            1=>bad.types[r.ty.0 as usize].kind=TypeKind::Number,
+            2=>row.each.len=1,
+            3=>row.keep=true,
+            4=>row.placeholder=Some(ResourcesId(0)),
+            5=>row.placeholder_value.len=1,
+            6=>bad.strings.set(field.name.0 as usize,"unknown🌙"),
+            7=>bad.types[field.ty.0 as usize].kind=TypeKind::Bool,
+            _=>{
+                let field=bad.fields[ty.fields.start as usize..][..ty.fields.len as usize].iter()
+                    .find(|f|bad.types[f.ty.0 as usize].kind==TypeKind::String).unwrap();
+                bad.types[field.ty.0 as usize].kind=TypeKind::Bool;
+            }
+        }
+        let p=Plan::new(&bad);
+        let row=&p.resources[index];
+        let (data,text)=inputs::admit(&p,row);
+        save(out,"admit",0,&data,&text,wall_time::admit(&p,row).map(|_|String::new()));
+        save(out,"row",0,&data,&text,wall_time::row(&p,row,0));
+    }
+    for name in ["fr-CA","en-US"] {
+        let id=StrId(raw.strings.len() as u32);
+        raw.strings.push(name);
+        raw.locales.push(LocalesRow{name:id,rtl:false,format:id,texts:TextsRange{start:0,len:0}});
+    }
+    for gates in 0..=3 {
+        if gates>0 {
+            let mut a=asm::Asm::new();
+            a.bool(gates==1);
+            let code=a.finish();
+            let offset=raw.code.len() as u32;
+            raw.code.to_mut().extend_from_slice(&code);
+            raw.args.push(ArgsRow{expr:Code{offset,len:code.len() as u32}});
+        }
+        raw.resources[index].gate=ArgsRange{start:raw.args.len() as u32-gates,len:gates};
+        let mut p=Plan::new(&raw);
+        p.facts.development=true;
+        p.facts.viewport_bake.insert(r.name.0,(Value::Record(vec![Value::Bool(true),Value::Number(9.)].into()),gates==1));
+        wall_vectors(out,&p);
+    }
+    raw.resources[index].gate.len=0;
+    for selected in (0..ty.fields.len).chain([u32::MAX,65535,65536]) {
+        let mut bytes=vec![];
+        if selected!=65536 {
+            bytes.push(Opcode::LoadResource as u8);
+            bytes.extend((index as u32).to_le_bytes());
+            if selected!=u32::MAX {
+                bytes.push(Opcode::Field as u8);
+                bytes.extend((selected as u16).to_le_bytes());
+            }
+        }
+        raw.code=bytes.into();
+        wall_vectors(out,&Plan::new(&raw));
+    }
 }

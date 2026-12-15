@@ -2,7 +2,7 @@ def literal(data):
     return 'b"' + ''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in data) + '"'
 
 def replay(cases):
-    tests = []
+    tests = [open('oracle/reads.lsrk').read()]
     for i, line in enumerate(cases.splitlines()):
         entry, kind, words, src, status, answer = line.split("\t")
         src = literal(bytes.fromhex(src))
@@ -25,6 +25,11 @@ def replay(cases):
         d='edit dst: dst.as_mut_slice()'
         ds=d+', edit status: state.as_mut_slice()'
         calls={
+            'reads':f'web_timers_read_names(words: w, split: {kind}, text: {src}, {d})',
+            'admit':f'web_wall_time_admit(data: w, text: {src}, {ds})',
+            'row':f'web_wall_time_emit(data: w, text: {src}, {ds})',
+            'events':f'web_wall_time_events(dev: {kind}, ends: w, text: {src}, {d})',
+            'sample':f'web_wall_time_sample(dev: {kind}, data: w, text: {src}, {d})',
             'turn':f'web_turn_work_emit(kind: {kind}, src: {src}, {ds})',
             'preflight':f'web_clock_preflight(src: {src}, action: as_u8(w[0]), delivery: as_u8(w[1]), count: w[2], {ds})',
             'clock':f'web_clock_emit(data: w, text: {src}, {ds})',
