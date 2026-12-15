@@ -61,6 +61,8 @@ write progress, the final revision check and cleanup. [Admission](admission/READ
 owns formatter decisions, diagnostic ranges, atomic file effects,
 check input selection, bounded reads, the editor buffer decoder,
 admission guidance, host finding order, module creation and inspection.
+It also projects compiler diagnostic messages, ranges and typed holes
+and constructs the final check result.
 Contract still supplies the actual formatting pass. Rust supplies
 dispatch, OS access and the unported handlers. The manual
 group does not claim the entire
@@ -111,6 +113,6 @@ under oracle/ plus 319 in oracle/adapter/ including its probes.
 The parser adds 1,495 lines in parse/oracle/ plus 350 lines in
 parse/oracle/adapter/. Catalog has 1,193 lines of harness
 and 276 lines of adapter. Fix adds 2,903 harness lines and 1,089 adapter
-lines. Admission adds 2,622 harness lines and 897 adapter lines.
+lines. Admission adds 3,202 harness lines and 1,045 adapter lines.
 These counts exclude generated bindings and
 vectors. None of this scaffolding earns source credit.

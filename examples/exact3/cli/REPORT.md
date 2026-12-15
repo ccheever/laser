@@ -168,6 +168,14 @@ individual groups include the previously recorded runs.
   changes remain experimental. The paired creation and inspection
   medians fell 32.09% and 75.78%, but control variation precludes
   adoption. See admission/research.md for memory costs and intervals.
+* The 335a4d45 report projection matched 336 cases, including the
+  original Rust loops for diagnostic, target and final results. A
+  further 1,000,000 generated reports agreed. All 432 tests passed
+  three arms and rejected 24 directed faults. The admission Wasm
+  probe passed 14,496 calls, with 4,941 approved sites and 2,807
+  residual on both targets. The paired medians for one and 64
+  diagnostics regressed 53.21% and 101.79%. Retain Rust.
+  See admission/report-comparison.json and admission/research.md.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
   299 documents and 1,842 references with zero errors or unchecked items.
@@ -175,7 +183,10 @@ individual groups include the previously recorded runs.
   then reported “LLP references and metadata: spawnSync python3 ETIMEDOUT”
   and “Gate exceeded its 60-second budget.” Running the same reference
   checker alone passed 310 documents and 2,089 references in 47,056 files
-  with zero errors or unchecked items. The full gate remains unresolved.
+  with zero errors or unchecked items. On the first Update 6 rerun
+  the seven budget categories passed. Caps tests, issues and references
+  then timed out under the shared 60-second limit. See scratch/gate-1201.log.
+  The full gate remains unresolved.
 * The integrated command ./check.sh exits 1. It retains the evidence
   and fails if either Cargo suite fails. See evidence.json for pins,
   actual commands and outcomes. Full Cargo logs are in the lane's

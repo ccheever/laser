@@ -1,5 +1,5 @@
 """Measure formatter, editor and module commands in alternating Rust/K/Rust triples."""
-import json,os,random,statistics,sys
+import itertools,json,os,random,statistics,sys
 
 def measure(w,oracle,report,tasks=('check','write','stdin','buffers','invalid','locations'),output='editor-timing.json'):
     previous=os.getcwd()
@@ -8,14 +8,17 @@ def measure(w,oracle,report,tasks=('check','write','stdin','buffers','invalid','
     median=statistics.median
     results={k:report[k] for k in ('compiler','exact3','rustc','host')}
     for task in tasks:
-        repeat={'check':128,'write':8,'stdin':64,'buffers':32,'invalid':32,'locations':128,'create':8,'inspect':8}[task]
+        repeat={'check':128,'write':8,'stdin':64,'buffers':32,'invalid':32,'locations':128,'create':8,'inspect':8,'one':128,'many':128}[task]
         samples=[]
-        for i in range(15):
+        rotate=task in ('one','many')
+        positions=list(itertools.permutations(('rust','adapter','control')))
+        for i in range(18 if rotate else 15):
             sample={}
             order=['rust','adapter','control']
             if i%2: order.reverse()
+            if rotate: order=positions[i%len(positions)]
             for variant in order:
-                suite='module' if task in ('create','inspect') else 'fmt' if task in ('check','write') else 'sites' if task=='locations' else 'stream'
+                suite='reports' if rotate else 'module' if task in ('create','inspect') else 'fmt' if task in ('check','write') else 'sites' if task=='locations' else 'stream'
                 program=str(w/(('k' if variant=='adapter' else 'stock')+suite))
                 with (w/'time').open('w') as f:
                     child=os.posix_spawn(program,[program,task],os.environ,

@@ -186,3 +186,44 @@ inspection. Creation's control interval was −46.59% to +42.11%.
 The adapter always ran in the middle. Cache state and storage latency
 could explain the gains. Rotate every position and measure complete
 release processes before drawing a speed conclusion. Keep Rust.
+
+## Compiler report projection
+
+[observed] The harness copies the original Rust loops for compiler
+diagnostics, target findings and the final outcome. The [comparison](report-comparison.json)
+matched 256 compiler cases and 80 final outcomes. All 432 replays
+passed native, ASan/UBSan and Pilot and rejected 24 directed changes.
+These include 64 target messages and 32 platform decisions. The
+admission Wasm run reached 14,496 calls. All 126 editor and 308 site
+cases also agreed through the changed adapter. The harness initially
+failed E0277 for a boxed Path built from a string. It now converts a
+borrowed Path to the compiler type.
+
+[observed] A seeded generator compared 1,000,000 reports in process,
+including text, sorted JSON object keys and the serialized findings
+in order. The six feature totals in the evidence count 500,263
+compiler diagnostics, 249,696 holes, 250,045 edit sets, 499,431
+target findings, 249,820 ranged target findings and 250,043 empty
+reports. Coordinates include zero, columns within multibyte scalars
+and end columns beyond the file. A present empty file and an absent
+file have different range behavior. A typed hole overrides generic
+actual text even if the expected type is empty.
+
+[observed] In the [paired projection runs](oracle/report-timing.json)
+each of six possible orders of Rust, adapter and Rust control ran
+three times. Each sample sums 128 calls on fresh typed reports.
+Generation precedes the timer. The two implementations both consume
+the input and return a Rust outcome. Neither includes compilation or
+ThinLTO. Peak RSS covers the full process.
+
+| Diagnostics | Rust median ms | Adapter median ms | Paired change, 95% bootstrap interval | Peak RSS bytes, Rust and adapter | Rust repeat |
+|---|---:|---:|---|---|---:|
+| 1 | 0.145 | 0.227 | +53.21% [+30.40, +294.49] | 6,946,816 and 7,012,352 | +4.29% |
+| 64 | 20.738 | 36.599 | +101.79% [+5.13, +226.40] | 7,454,720 and 7,667,712 | +2.33% |
+
+[inferred] Rebuilding the strings and parsing the compact value may
+explain part of the cost. Profile the combined process before tuning.
+An arena of diagnostic spans could retain the source and message
+loans through assembly and remove one transfer per finding. The
+foreign source and edit lifetimes need to extend to final publication.
+Keep Rust for both workloads.

@@ -518,3 +518,13 @@ through an import while their original values remained in a borrowed
 arena. A direct slice view of that record arena still fails with
 LSR0107. Indexed reads work. The existing scalar status interface
 lets the caller retain a request across independent host invocations.
+
+## Check result costs
+
+[observed] The [report comparison](admission/research.md) matched
+the original Rust result assembly, ranges, repairs and messages on
+a million generated inputs. The paired 128-call projection samples
+regressed by 53.21% for one diagnostic and 101.79% for 64 diagnostics.
+Peak RSS rose by 65,536 and 212,992 bytes. Keep the experimental
+version separate. Profile result conversion with the compiler and
+host policy before changing allocation or making an adoption claim.

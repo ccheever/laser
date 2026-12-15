@@ -137,3 +137,24 @@ The join selects the dependencies of five functions without copying
 the provider's unrelated handlers. Rust still supplies Contract
 compilation, provider inspection, release projection, serde diagnostics,
 temporary file primitives and conversion to the foreign outcome type.
+
+## Check reports
+
+xcli_check_platform chooses the target after the first compilation.
+It distinguishes a strict hostless request from an explicitly named
+preview host. xcli_check_issue borrows compiler id, message, relative
+file, source, expected type and compact hole metadata. The six words
+are line, column, end column, warning, source present and edits present.
+A successful packet contains the finding id index, message, optional
+actual and expected values, located hole, optional range, repair
+selection and display line. K requests the existing edit records or
+supplies the explanation command. A missing source produces no range.
+
+xcli_check_target returns an error increment followed by a line.
+xcli_check_report accepts the ordered holes and lines as two lists
+of length-prefixed strings and returns a length-prefixed JSON result
+followed by the text. A short result stays private. The adapter keeps
+the foreign diagnostic list live through publication. Contract supplies
+compilation, typed repairs and initial hole metadata. Platform providers
+still supply target findings. Rust resolves filenames and transfers
+the records to the foreign operation type.

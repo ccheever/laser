@@ -3,7 +3,7 @@ from pathlib import Path
 import install_check
 
 CRATES=('contract','contract_syntax','contract_lower','serde','exact_apple_tool','exact_core_link',
-        'exact_core_plan','exact_macos','exact_plan','exact_schema','exact_static_web','exact_module_schema','tempfile')
+        'exact_core_plan','exact_macos','exact_plan','exact_schema','exact_static_web','exact_module_schema','tempfile','contract_types')
 
 def compare(run,oracle,w,capture=False):
     src=run.tree/'cli/src/ops'

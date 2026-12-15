@@ -320,4 +320,44 @@ for(const [kind,...v] of JSON.parse(fs.readFileSync('module.json'))){
     default:assert.fail(kind)
     }
 }
+for(const [kind,...v] of JSON.parse(fs.readFileSync('report.json'))){
+    const expected=v.pop()
+    switch(kind){
+    case 'issue':{
+        const args=v.slice(0,6).map((s,i)=>loan(i,s))
+        v.slice(6).forEach((n,i)=>mem.writeUInt32LE(n,at(6)+4*i))
+        const issue=(dst,n=6)=>k.laser_xcli_check_issue(...args,slice(6,n),dst,base+128)
+        verify(dst=>issue(dst),expected)
+        assert.equal(call(issue(slice(9,1024),5)),-2)
+        if(v[5]){
+            mem[at(5)]=0
+            assert.equal(call(issue(slice(9,1024))),-2)
+        }
+        break
+    }
+    case 'platform':{
+        const [host,present,strict,ok]=v
+        assert.equal(k.laser_xcli_check_platform(loan(0,host),Number(present),Number(strict),Number(ok),base+128),0)
+        assert.equal(mem.readUInt32LE(base+128),expected)
+        calls++
+        break
+    }
+    case 'target':{
+        const [target,host,file,msg,r,e,line]=v
+        verify(dst=>k.laser_xcli_check_target(loan(0,target),loan(1,host),loan(2,file),loan(3,msg),
+            Number(r),Number(e),BigInt(line),dst,base+128),expected)
+        break
+    }
+    case 'final':{
+        const [target,host,holes,lines,p,ok,f,errors]=v
+        const emit=(dst,h,l)=>k.laser_xcli_check_report(loan(0,target),loan(1,host),loan(2,h),loan(3,l),
+            Number(p),Number(ok),Number(f),BigInt(errors),dst,base+128)
+        verify(dst=>emit(dst,holes,lines),expected)
+        if(holes.length)assert.equal(call(emit(slice(9,1024),holes.slice(0,-1),lines)),-2)
+        if(lines.length)assert.equal(call(emit(slice(9,1024),holes,lines.slice(0,-1))),-2)
+        break
+    }
+    default:assert.fail(kind)
+    }
+}
 console.log(calls)
