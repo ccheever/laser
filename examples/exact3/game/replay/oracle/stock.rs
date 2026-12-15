@@ -6,6 +6,7 @@ include!("error_vectors.rs");
 include!("state.rs");
 include!("capsule.rs");
 include!("codec.rs");
+include!("archive.rs");
 include!("search.rs");
 include!("keeper.rs");
 #[allow(dead_code)]
@@ -87,6 +88,7 @@ fn main() {
     }
     view_vectors();
     codec_rows();
+    archive::sample();
     pins();
     slots();
     claim::sample();

@@ -410,3 +410,36 @@ def apply(src):
             Ok(headers[field as usize].take().unwrap())
         };
 ''')
+    swap('history','use exact_game_core::data::{Data, Reader, Writer};','use exact_game_core::data::Writer;')
+    swap('history','chunks: Vec<(Tick, u64, u64, u64)>,','chunks: Vec<u64>,')
+    region('history','        let len = w.as_bytes().len() as u64;', '        records.clear();','''        let mut entry=[0;4];
+        assert!(k::gr_publish_chunk(&mut entry,records[0].tick.0,at,w.as_bytes()).unwrap());
+        self.chunks.extend(entry);
+''')
+    region('history','        let ends = self.chunks.iter()', '            let mut bytes = vec!', '''        let mut index=0;
+        loop {
+            let request=k::gr_chunk(&self.chunks,index,memory.first().map_or(u64::MAX,|r|r.tick.0),from.0,to.0).unwrap();
+            if request.request==0 {break;}
+            index=request.index;
+            let (at,len,digest)=(request.offset,request.length,request.digest);
+''')
+    swap('history','out.retain(|r| r.tick >= from && r.tick < to);','out.retain(|r| k::gr_in_span(r.tick.0,from.0,to.0).unwrap());')
+    swap('history','if tick < start || tick > self.recorder.capsule.end_tick() {','if k::gr_history_at(start.0,self.recorder.capsule.end_tick().0,tick.0).unwrap()!=0 {')
+    history=src/'history.rs'
+    history.write_text(history.read_text().split('/// Plays `records`')[0]+shim('archive'))
+    swap('history','self.extend_from_slice(bytes);','''let at=self.len();
+        self.resize(at+bytes.len(),0);
+        assert_eq!(k::gr_sink_write(&mut self[at..],bytes).unwrap() as usize,bytes.len());''')
+    swap('history','capsule.checkpoints.retain(|(at, _)| *at > from);',
+        'capsule.checkpoints.retain(|(at, _)| k::gr_history_retain(at.0,from.0).unwrap());')
+    region('history','            if read.ok() != Some(bytes.len())', '            out.extend(decoded', '''            let ok=read.is_ok();
+            let count=read.unwrap_or_default() as u64;
+            if k::gr_history_completed(&bytes,count,digest,ok,fault!(self,SpillDigestUnchecked)).unwrap()!=0 {
+                return Err(refusal::sink_read(at));
+            }
+''')
+    swap('history','if h.over==0 && due {\n            if next.over!=0 {','''let action=k::gr_history_keep(h.over!=0,due,next.over!=0,self.keeper.find(tick).is_ok()).unwrap();
+        if action!=0 {
+            if action==1 {''')
+    swap('history','self.records(capsule.header.start_tick, capsule.end_tick())?', 'self.records(Tick(k::gr_history_export(capsule.header.start_tick.0,self.keeper.last().0.0,false).unwrap()),capsule.end_tick())?')
+    swap('history','let (from, save) = (from, checkpoint.open().save());','let (from,save)=(Tick(k::gr_history_export(self.recorder.capsule.header.start_tick.0,from.0,true).unwrap()),checkpoint.open().save());')

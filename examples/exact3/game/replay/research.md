@@ -346,3 +346,14 @@ exercise descending and duplicate saves. Four original encode traces
 exercise the part writer. An invalid generator setup first hit the Rust
 assertion "checkpoint spacing must be a multiple of the hash interval".
 The spacing for the valid round trip now equals the hash interval.
+
+### Archive and history
+
+K publishes a four-word entry per committed chunk and requests overlapping
+reads, rejects short or corrupt reads, encodes and reads the archive facts,
+and drives sparse history playback. Keeper owns retained checkpoints. The
+bridge supplies Sink, opaque objects, Recorder, game/data FrameData and
+simulator effects. Six chunk vectors reuse the original round test's chunk
+constructors and private decoder. Eight stock at() calls cover sparse
+steps and out-of-range requests. Short reads are terminal even under the
+digest fault. The integration still needs the real recorder and Sim.

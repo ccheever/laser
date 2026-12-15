@@ -108,6 +108,9 @@ fn gr_check_sink(row: Slice[u8]) -> bool:
 	var dst: FixedArray[u8, 8]=fixed_new()
 	for i in 0..<8:
 		dst[i]=99
+	var appended: FixedArray[u8, 17]=fixed_new()
+	if gr_sink_write(edit suffix: appended.as_mut_slice(), data: src)!=17: return false
+	if not gd_match(src: appended.as_slice(), pat: src, at: 0): return false
 	let n=gr_sink_read(src: src.take(as_u32(row.read_u64_le(0))), offset: row.read_u64_le(8), edit dst: dst.as_mut_slice())
 	let got=dst.as_slice()
 	return as_u64(n)==row.read_u64_le(16) and got.read_u64_le(0)==row.read_u64_le(24)
@@ -498,3 +501,43 @@ fn gr_check_checkpoint(row: Slice[u8]) -> bool:
 	for i in 1..<n:
 		if ticks[order[i-1]]>ticks[order[i]]: return false
 	return q.comparisons<=as_u64(n)*3
+
+fn gr_check_archive(row: Slice[u8]) -> bool:
+	let data=row.tail(1)
+	let count=gr_archive_span(src: data, pos: 0, request: 0)
+	if count.code!=0 or count.tag!=1: return false
+	let part=gr_archive_span(src: data, pos: count.pos, request: 1)
+	let body=data.tail(part.pos-part.tag).take(part.tag)
+	let record=gr_archive_open(body)
+	if record.code!=0 or record.frames!=1: return false
+	let frame=gr_archive_span(src: body, pos: record.pos, request: 2)
+	let a=gr_archive_end(pos: part.pos, size: data.len, previous: 0, tick: 0, ordered: false)
+	let b=gr_archive_end(pos: frame.pos, size: body.len, previous: 0, tick: 0, ordered: false)
+	let valid=a==0 and b==0 and gr_archive_tag(frame.ty)!=0
+	if valid!=(row[0]!=0): return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=gr_archive_write(edit dst: dst.as_mut_slice(), tick: record.tick, hash: record.hash, emitted: record.emitted, chain: record.chain, hashed: record.hashed!=0, digest: record.digest!=0, frames: record.frames, data: body.tail(record.pos))
+	if n!=body.len or not gd_match(src: dst.as_slice(), pat: body, at: 0): return false
+	var dir: FixedArray[u64, 4]=fixed_new()
+	if not gr_publish_chunk(edit chunks: dir.as_mut_slice(), tick: record.tick, offset: 17, data:): return false
+	let selected=gr_chunk(chunks: dir.as_slice(), start: 0, memory: 7, from_tick: 3, to_tick: 5)
+	if selected.request!=1 or selected.offset!=17 or selected.length!=as_u64(data.len): return false
+	if gr_history_completed(data:, read: selected.length-1, digest: selected.digest, success: true, unchecked: true)!=517: return false
+	if gr_history_completed(data:, read: selected.length, digest: ~selected.digest, success: true, unchecked: false)!=517: return false
+	return gr_read_chunk(data:, read: selected.length, digest: selected.digest)==0
+
+fn gr_check_play(row: Slice[u8]) -> bool:
+	let tick=row.read_u64_le(0)
+	let code=gr_history_at(start: 0, end: 13, tick:)
+	if gr_history_export(start: 0, last: tick, crashed: true)!=tick: return false
+	if gr_history_keep(already_over: false, due: true, over: true, present: false)!=1: return false
+	if code!=row.read_u32_le(8): return false
+	if code!=0: return true
+	let count=(row.len-24)/8
+	var q=gr_play(tick: 0, to: tick)
+	for i in 0..<64:
+		if q.request==0: return q.steps==row.read_u64_le(16)
+		var value=q.tick+1
+		if q.request==1 and q.next<count: value=row.read_u64_le(24+8*q.next)
+		q=gr_play_result(state: q, present: q.next<count, value:)
+	return false

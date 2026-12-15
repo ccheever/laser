@@ -70,3 +70,7 @@ identity	if base_compare(a: version, b: b"exact3-capsule-4")!=0	if base_compare(
 emit	q.tag=41	q.tag=40
 checkpoint	q.code=910	q.code=909
 checkpoint	take=ticks[order[a]]<=ticks[order[b]]	take=ticks[order[a]]>=ticks[order[b]]
+archive	if tag==22: return 2	if tag==22: return 0
+archive	chunks[1]=offset	chunks[1]=offset+1
+play	q.steps=state.steps+1	q.steps=state.steps+2
+archive	if not success or read!=as_u64(data.len)	if not success or read==as_u64(data.len)

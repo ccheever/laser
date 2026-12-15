@@ -32,3 +32,8 @@ def prepare(r,s):
     original=rule[rule.index('#[derive'):rule.index('impl Recorder {')]
     take=rule[rule.index('    pub(crate) fn take('):rule.index('/// A capsule that supplies')]
     (s/'original_rule.rs').write_text(original+'\nimpl Cursor {\n'+take)
+    history=(r/'src/history.rs').read_text()
+    (s/'original_archive.rs').write_text(history[history.index('fn invalid('):])
+    test=(r/'tests/round.rs').read_text()
+    stem=test[test.index('    let record = |extra:'):test.index('    assert!(crate::history::decoded')]
+    (s/'round_chunk.rs').write_text('fn fixture(extra:&[u8],tail:&[u8],tag:u16)->Vec<u8>{\n'+stem+'chunk(record(extra,tag),tail)\n}\n')
