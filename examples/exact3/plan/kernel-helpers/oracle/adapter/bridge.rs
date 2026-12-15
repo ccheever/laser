@@ -222,14 +222,9 @@ pub fn prop_value(id: u16, value: &Value) -> Result<(PropId, PropValue), BridgeE
 }
 use exact_kernel_style::style::{metrics, theme};
 pub fn unsets(id: u16, value: &Value) -> bool {
-    value.as_str().is_some_and(|s| {
-        k::kh_unsets(
-            id.into(),
-            s.as_bytes(),
-            metrics::text(s).unwrap_or(s).as_bytes(),
-        )
-        .unwrap()
-    })
+    value
+        .as_str()
+        .is_some_and(|s| k::kh_unsets(id.into(), s.as_bytes(), metrics::column() as u32).unwrap())
 }
 pub fn set_style(
     patch: &mut StyleProps,
@@ -244,7 +239,7 @@ pub fn set_style(
     let code = k::kh_set_style(
         id.into(),
         &w.0,
-        metrics::text(s).unwrap_or(s).as_bytes(),
+        metrics::column() as u32,
         stacks as u64,
         StyleProps::default().font_family.into(),
         theme::names(s.trim()),
@@ -303,7 +298,7 @@ fn plan_write(
         id.into(),
         tuple(),
         pack::word(p.profiles.len()),
-        written && v.as_str().is_some_and(|s| metrics::named(s).is_some()),
+        written,
         &mut vec![0; p.axes.len() * 2],
     )
     .unwrap();
@@ -605,6 +600,7 @@ pub fn atom_face_paint(
             &state.edits,
             text,
             tuple(),
+            exact_kernel_style::style::roles::column() as u32,
             &mut j,
             &mut d,
             &mut buf,

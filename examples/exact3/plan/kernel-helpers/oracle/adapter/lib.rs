@@ -45,3 +45,10 @@ impl Read<'_> {
         String::from_utf8(self.0.split_off(..n as usize).unwrap().to_vec()).unwrap()
     }
 }
+
+#[allow(dead_code)]
+mod analysis;
+fn put(b: &mut Vec<u8>, s: &str) {
+    b.extend(pack::word(s.len()).to_le_bytes());
+    b.extend(s.as_bytes());
+}

@@ -8,11 +8,10 @@ work = Path(os.environ["TMPDIR"]).resolve()
 rust = Path(os.environ["RUST_TREE"]).resolve()
 laser = os.environ["LASER"]
 evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
                 host=platform.platform(), runs=[])
 def run(*args, cwd=work, reject=False):
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
-    label = " ".join(str(a) for a in args).replace(laser,"$LASER").replace(str(work),"$WORK")
+    label = " ".join(str(a) for a in args).replace(laser,"$LASER").replace(str(work),"$WORK").replace(str(root),"$CRATE")
     evidence["runs"].append(dict(command=label, exit=p.returncode))
     if (p.returncode != 0) != reject or (reject and "FAIL test_kh_" not in (p.stdout+p.stderr)):
         print(p.stdout[-3000:],p.stderr[-3000:])
@@ -26,7 +25,7 @@ def corpus():
         shutil.copytree(rust,ref,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     examples=ref/"plan/kernel-helpers/examples"
     examples.mkdir(exist_ok=True)
-    for f in [*Path("oracle").glob("*.rs"),Path("oracle/adapter/pack.rs"),Path("oracle/adapter/edit.rs"),Path("oracle/adapter/views.rs")]:
+    for f in [*Path("oracle").glob("*.rs"),Path("oracle/adapter/pack.rs"),Path("oracle/adapter/edit.rs"),Path("oracle/adapter/views.rs"),Path("oracle/adapter/analysis.rs")]:
         shutil.copyfile(f,examples/f.name)
     data=run("cargo","run","--offline","--locked","-q","-p","exact-plan-kernel-helpers","--example","vectors",cwd=ref)
     (work/"vectors.tsv").write_text(data)
@@ -43,7 +42,14 @@ def replay(rows):
         pre=""
         scratch="var j: FixedArray[u32,1536]=fixed_new()\n\tvar d: FixedArray[u8,256]=fixed_new()\n\t"
         dst="var dst: FixedArray[u8,512]=fixed_new()\n\t"
-        if tag=="syntax":
+        if tag=="field":
+            pre=dst+f"let n=kh_field(index:{value},edit dst:dst.as_mut_slice())\n\t"
+            call=f"gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})"
+            value="true"
+        elif tag=="events":
+            call=f"(gr_eq(a:KH_REPLAYED,b:{literal(data)}) and gr_eq(a:KH_WAITS,b:{literal(expected)}) and KH_WOKEN.len==1 and KH_WOKEN[0]=={value})"
+            value="true"
+        elif tag=="syntax":
             pre=dst+scratch+f'let n=kh_syntax(s:{literal(data)},edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit dst:dst.as_mut_slice())\n\t'
             call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
             value="true"
@@ -52,24 +58,23 @@ def replay(rows):
 	var bad: FixedArray[u8,256]=fixed_new()
 	let s=wire.tail(4).take(wire.read_u32_le(0))
 	let p=wire.tail(4+s.len)
-	let r=kh_atom_face_paint(p:,key:p.take(24),saved:b"",s:,tuple:0,edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit buf:buf.as_mut_slice(),edit bad:bad.as_mut_slice(),edit dst:dst.as_mut_slice())
+	let r=kh_atom_face_paint(p:,key:p.take(24),saved:b"",s:,tuple:0,column:0,edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit buf:buf.as_mut_slice(),edit bad:bad.as_mut_slice(),edit dst:dst.as_mut_slice())
 	if as_u32(r)!=exp.read_u32_le(0) or not kh_is(p:exp,a:0,text:dst.as_slice().take(as_u32(r))): return false
 	"""
             call='gr_eq(a:bad.as_slice().take(as_u32(r>>32)),b:exp.tail(4+as_u32(r)))'
             value="true"
         elif tag=="unset":
-            call=f'kh_unsets(id:{value},text:{literal(data)},metric:{literal(data)})'
+            call=f'kh_unsets(id:{value},text:{literal(data)},column:0)'
             value=str(expected=="01").lower()
         elif tag=="style":
             pre=f'let p={literal(data)}\n\tvar v: FixedArray[u64,1]=fixed_new()\n\t'
-            metric='p.tail(16)' if len(data)>=32 else 'b""'
-            pre+='let tag=kh_set_style(id:p.read_u32_le(0),p:p.tail(8),metric:'+metric+',stacks:2,initial:p.read_u32_le(4),named:false,edit payload:v.as_mut_slice())\n\t'
+            pre+='let tag=kh_set_style(id:p.read_u32_le(0),p:p.tail(8),column:0,stacks:2,initial:p.read_u32_le(4),named:false,edit payload:v.as_mut_slice())\n\t'
             if int(value) in (2,3,6): pre+=f'if v[0]!={int.from_bytes(bytes.fromhex(expected),"little")}: return false\n\t'
             call="tag"
         elif tag=="mode":
             pre=f'let w={literal(data)}\n\t'+"""let p=w.tail(12+w.read_u32_le(8))
 	var digits: FixedArray[u32,2]=fixed_new()
-	let r=kh_set_plan_style(p:,value:w.tail(4),id:211,tuple:0,profiles:0,authored_metric:false,edit digits:digits.as_mut_slice())
+	let r=kh_set_plan_style(p:,value:w.tail(4),id:211,tuple:0,profiles:0,written:w.read_u32_le(0)!=0,edit digits:digits.as_mut_slice())
 	var bits: u64=0
 	if r!=9: bits=kh_written(bits:,id:211,written:w.read_u32_le(0)!=0)
 	"""
@@ -146,41 +151,10 @@ def replay(rows):
             call="j"
             value="exp.len"
         elif tag=="wake":
-            pre=f'let p={literal(data)}\n\tlet exp={literal(expected)}\n\t'+"""var q: FixedArray[u32,2048]=fixed_new()
-	var rows: FixedArray[u32,64]=fixed_new()
-	var dst: FixedArray[u8,512]=fixed_new()
-	let n=kh_wake(p:,edit q:q.as_mut_slice(),edit rows:rows.as_mut_slice())
-	var j: u32=0
-	"""
-            if int(value)==4294967295:
-                pre+="""if n==KH_NO: return true
-	for i in 0..<n:
-		if kh_query(p:,fact:rows[3*i],op:rows[3*i+1],at:rows[3*i+2],edit dst:dst.as_mut_slice())==KH_NO: return true
-	"""
-                call="false"
-                value="true"
-            else:
-                pre+=f'if n!={value}: return false\n\t'+"""for i in 0..<n:
-		let fact=rows[3*i]
-		let op=rows[3*i+1]
-		let at=rows[3*i+2]
-		if fact!=exp.read_u32_le(j) or op!=exp.read_u32_le(j+4) or as_u32(p[at])!=exp.read_u32_le(j+8): return false
-		j+=12
-		if p[at]==0:
-			if p.read_u64_le(at+1)!=exp.read_u64_le(j): return false
-			j+=8
-		else if p[at]==1:
-			if as_u32(p[at+1])!=exp.read_u32_le(j): return false
-			j+=4
-		else:
-			if not kh_same_blob(p:,a:kh_str(p:,id:p.read_u32_le(at+1)),q:exp,b:j): return false
-			j+=4+exp.read_u32_le(j)
-		let used=kh_query(p:,fact:,op:,at:,edit dst:dst.as_mut_slice())
-		if used==KH_NO or not kh_is(p:exp,a:j,text:dst.as_slice().take(used)): return false
-		j+=4+used
-	"""
-                call="j"
-                value="exp.len"
+            pre=dst+f'let p={literal(data)}\n\tvar q: FixedArray[u32,2048]=fixed_new()\n\tvar reads: FixedArray[u8,1024]=fixed_new()\n\t'
+            pre+='let n=kh_wake(p:,edit q:q.as_mut_slice(),edit reads:reads.as_mut_slice(),edit dst:dst.as_mut_slice())\n\t'
+            call=f'gr_eq(a:dst.as_slice().take(n),b:{literal(expected)})'
+            value="true"
         elif tag=="prop":
             pre=dst+f'let p={literal(data)}\n\tlet r=kh_prop_value(id:p.read_u32_le(0),p:p.tail(4),edit dst:dst.as_mut_slice())\n\t'
             if expected: pre+=f'if not gr_eq(a:dst.as_slice().take({len(expected)//2}),b:{literal(expected)}): return false\n\t'
@@ -376,6 +350,18 @@ def replay(rows):
     return '\n'.join(tests)
 
 def check():
+    evidence["rustc"]=run("rustc","--version").strip()
+    pinfile=Path(os.environ.get("KPORT","."))/"compiler-pin"
+    if "LASER_COMMIT" in os.environ:
+        pin=os.environ["LASER_COMMIT"]
+    elif pinfile.is_file():
+        pin=run("cat",str(pinfile)).strip()
+        evidence["runs"][-1]["command"]="cat $KPORT/compiler-pin"
+    else:
+        pin=run("git","-C",str(Path(shutil.which(laser)).resolve().parent),"rev-parse","HEAD").strip()
+    assert re.fullmatch("[0-9a-f]{40}",pin)
+    evidence["compiler"]=pin
+    evidence["binary_sha256"]=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     rows=corpus()
     src=library()
     (work/"kh.lsrk").write_text(src)

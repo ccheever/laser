@@ -25,6 +25,10 @@ pub fn all() {
         (S::Rotate, "none"),
         (S::RotateAxis, "none"),
         (S::Height, "none"),
+        (S::Height, "-exact-grouped-section-width"),
+        (S::Height, "-exact-heading-small-title-weight"),
+        (S::Height, "-exact-list-row-inset"),
+        (S::Height, "-exact-not-a-metric"),
     ] {
         emit(
             "unset",
@@ -214,6 +218,7 @@ pub fn paints() {
         r##"[{"backgroundColor":"light-dark(black, white)","color":"CanvasText"}]"##,
         r##"[{"color":"red","color":"blue","x":{"name":1},"z":[]},{"color":15}]"##,
         r##"[{"color":"ink","backgroundColor":"-exact-platform-color(ios:foo)"}]"##,
+        r##"[{"color":"-exact-label","backgroundColor":"-apple-system-secondary-label"}]"##,
     ] {
         let mut refused = vec![];
         let text = atom_face_paint(&p, P::AtomFaces, PropValue::Str(s.into()), &mut refused);

@@ -60,3 +60,24 @@ pub fn inactive_of<'a>(
 ) -> bool {
     walk(1, &[id], node, parent, block).2 != 0
 }
+
+impl Head {
+    pub fn fields(&self) -> [(&'static str, Option<&str>); 5] {
+        static NAMES: std::sync::OnceLock<[String; 5]> = std::sync::OnceLock::new();
+        let names = NAMES.get_or_init(|| {
+            std::array::from_fn(|i| {
+                let mut s = vec![0; 32];
+                let n = k::kh_field(i as u32, &mut s).unwrap();
+                crate::text(s, n)
+            })
+        });
+        let fields = [
+            &self.title,
+            &self.description,
+            &self.image,
+            &self.canonical,
+            &self.robots,
+        ];
+        std::array::from_fn(|i| (names[i].as_str(), fields[i].as_deref()))
+    }
+}

@@ -203,3 +203,33 @@ and bad escapes. Ten paint cases check field order, unchanged malformed
 input, nonobject children, deduplication and theme colors. Four private
 tests cover request order, short buffers, invalid UTF-8, rollback, tuple
 replacement and mismatched completions.
+
+## Shared dependency refresh
+
+The 816-row checkpoint matched the integrated output and passed the nine
+inline tests and 21 apple-stamp tests. Its 820 Native, sanitizer and Pilot
+tests passed. The compiler advanced around this run. The old hardcoded
+pin in the harness was unreliable, so I discarded that evidence for the
+final claim and switched to recording the installed pin, executable hash
+and rustc version at run time.
+
+After merge 4390c1673, base 004 replaced base 003. Deleted the local
+viewport scan and copied the analysis lane's packer and read analysis.
+The same 49 cases passed. Removed ordinals.lsrk and its private flag
+table. K now reads the schema ROM through sc_prop and sc_style, and
+resolves text metrics by the host's column. The 133 prop and style cases
+passed before the additional metric probes. K now writes the schema
+fallback pair for a non-system role. The old output for -exact-label
+was just the bare token. The added paint fixture expects the complete
+var expression, with the column's two colors. The 40 paint, metric,
+style and event comparisons passed together. One earlier generated
+events probe gave "chained comparisons need and". Parenthesized the
+predicate before comparing its result.
+
+The latest compiler rejects missing names. The shared findings about
+sc_child affected unused excerpts when linked without the schema node
+reader. The current join includes that reader and has no unresolved
+calls. Joined sources normalize two-space indentation to tabs and
+rename only the private base codec nibble helper in memory. Vendored
+files retain the upstream bytes. Motion animation schedule tables are
+now present but its keyframe CSS parser is still missing.

@@ -50,8 +50,3 @@ record KhWalk:
 	id: u32
 	width: u32
 
-// Width of each transient column, number of comparisons, failure.
-record KhReads:
-	w: u32
-	n: u32
-	err: u32

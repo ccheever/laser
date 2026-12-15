@@ -111,14 +111,15 @@ fn kh_prop_text(id: u32, s: Slice[u8]) -> u32:
 @export_abi
 pub fn kh_prop_value(id: u32, p: Slice[u8], edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	if id>=KH_PROP_KIND.len or KH_PROP_KIND[id]==48: return 0x100000000
+	let flags=sc_prop(id)
+	if flags==SC_NONE: return 0x100000000
 	var a: u32=0
 	while id==KH_PropId_Popover and p.read_u32_le(a)==6:
 		if p.read_u32_le(a+4)==0: return 0x300000000
 		a+=8
 	let bad=0x200000000+as_u64(a)
 	let tag=p.read_u32_le(a)
-	let kind=KH_PROP_KIND[id]-48
+	let kind=(flags&3)+1
 	if id==KH_PropId_Decorations or id==KH_PropId_AtomFaces:
 		var r: u64=0
 		if id==KH_PropId_Decorations: r=kh_from_value(p:,a:,edit dst:)
