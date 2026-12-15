@@ -157,3 +157,19 @@ plus one in the high word and the ID, NUL and message size in the low
 word. An absent arm offends here. Both functions return CL_TAGS_BAD
 for a malformed tree or short output. Discard provisional indices
 unless enumeration succeeds.
+
+## Text box components
+
+cl_styles_text_box takes the authored property and its UTF-8 literal.
+Lend a u32 offset buffer of text length plus two, a lowercase buffer
+as long as the input and result space of name plus text length plus
+192 bytes. On success the high word is zero and the result holds the
+trim name, NUL and edge name. On error the high word is one, identifying
+the literal span, and the result holds the diagnostic ID, NUL and message.
+The low word is the byte count. Invalid UTF-8 or insufficient storage
+returns CL_TAGS_BAD. The job drops all unpublished data.
+
+At this checkpoint the oracle directory contains 1,401 Rust, 426 Python,
+340 K, 13 JavaScript and 16 shell lines, excluding the adapter.
+The driver adds seven shell lines. The adapter has 611 Rust and 172
+Python lines. All of these counts exclude data and generated bindings.

@@ -61,6 +61,7 @@ def shorthand_bridge(text, tag_data):
     text=text.replace('use exact_kernel_style::style::sides as box_sides;', '')
     text=replace(text,'fn literals(', '    crate::lower_style_k::literals(e)')
     text=replace(text,'fn portable_literal(', '    crate::lower_style_k::portable_literal(value, name)')
+    text=replace(text,'fn text_box(', '    crate::lower_style_k::text_box(name, text, span)')
     choices=[]
     while tag_data:
         family,k=tag_data[:2]

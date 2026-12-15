@@ -272,5 +272,21 @@
       "literals": 114,
       "portable": 114
     }
+  },
+  "box": {
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "e214063744203004891b1fa4585c6f4c194881a71f4a544a2fc38f81160a91fa",
+    "vectors_sha256": "a75e62d72b89144795811f648158ea0a0fd4402a527a9ad2a3c35b2b332229df",
+    "approved": 1508,
+    "residual": 959,
+    "tests": 69,
+    "vectors": {
+      "text_box": 669,
+      "literals": 114,
+      "portable": 114
+    }
   }
 }

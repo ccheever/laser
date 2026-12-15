@@ -180,3 +180,18 @@ strings. The 228 vectors and private probes passed 26 tests across the
 three engines. The Rust suites have yet to demonstrate this adapter.
 The word microbenchmark remains the group baseline. No separate timing
 or allocation comparison for the tree projection.
+
+## Text box grammar
+
+The 669 reference calls exercise text-box, text-box-edge and another
+property name. K resolves unsupported ideographic edges before checking
+trim placement, preserves case outside ASCII, normalizes edge spelling
+and emits the full paired value or diagnostic. An in-place compaction
+of the lowercase bytes reconstructs invalid edges in order. The first
+three-loop implementation failed the Lean cutpoint check in
+cl_styles_text_box. Splitting the special cases and trim parser retained
+the same input and output buffers and passed 1,508 of 2,467 sites.
+The text box and literal choice replay passed 69 tests on three arms.
+The adapter supplies disjoint scratch for each call. There is no separate
+performance comparison of the parser or its overhead. Rust still checks
+the interaction of effective trim with parent text, columns and display.

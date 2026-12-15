@@ -46,6 +46,8 @@ def prepare(work):
         section('shorthands','pub(crate) fn portable_literal(', '/// CSS `text-box-trim`')+
         section('shorthands','pub(super) fn literals(', "/// CSS's two-value"))
     shutil.copyfile(here/'adapter/choices.rs',work/'choice_input.rs')
+    (work/'text_box.rs').write_text(section('shorthands','fn text_box(', 'fn decoration('))
+    shutil.copyfile(here/'box_cases.rs',work/'box_cases.rs')
     shutil.copyfile(here/'choices.rs',work/'choices.rs')
     shutil.copyfile(here/'computed_cases.rs',work/'computed_cases.rs')
     shutil.copyfile(here/'adapter/computed.rs',work/'computed.rs')

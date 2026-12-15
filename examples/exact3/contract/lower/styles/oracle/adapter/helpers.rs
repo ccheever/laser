@@ -442,3 +442,36 @@ pub(crate) fn portable_literal(value: &Expr, name: &str) -> Result<(), crate::Lo
         span: rows.nodes[(code >> 32) as usize - 1].span(),
     })
 }
+
+pub(crate) fn text_box(
+    name: &str,
+    text: &str,
+    span: Span,
+) -> Result<[String; 2], crate::LowerError> {
+    let mut lower = vec![0; text.len()];
+    let mut offsets = vec![0; text.len() + 2];
+    let mut dst = vec![0; text.len() + name.len() + 192];
+    let code = cl_ffi::cl_styles_text_box(
+        name.as_bytes(),
+        text.as_bytes(),
+        &mut offsets,
+        &mut lower,
+        &mut dst,
+    )
+    .unwrap();
+    assert_ne!(code, u64::MAX);
+    record("text_box");
+    let (a, b) = std::str::from_utf8(&dst[..code as u32 as usize])
+        .unwrap()
+        .split_once('\0')
+        .unwrap();
+    if code >> 32 == 0 {
+        return Ok([a.into(), b.into()]);
+    }
+    assert_eq!(a, "lower-css-shorthand");
+    Err(crate::LowerError {
+        id: "lower-css-shorthand",
+        message: b.into(),
+        span,
+    })
+}

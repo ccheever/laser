@@ -15,6 +15,7 @@ families = {
     'shorthands': ['rows', 'long', 'trim'],
     'branches': ['branches'],
     'computed': ['computed','possibilities'],
+    'text_box': ['text_box'],
     'literals': ['literals','portable'],
     'template': ['template'],
     'sides': ['sides', 'side_arm'],

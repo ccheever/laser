@@ -130,3 +130,17 @@ seeds += [
     ('portable','bad==CL_NONE and (portable', 'bad!=CL_NONE and (portable'),
     ('portable','a choice of literals so native','a choice of literals for native'),
 ]
+seeds += [
+    ('text_box','if word.len>=11 and word.eq_at(0,b"ideographic"):', 'if word.len>11 and word.eq_at(0,b"ideographic"):'),
+    ('text_box','if box and count==1 and cl_same', 'if count==1 and cl_same'),
+    ('text_box','if box: trim=4', 'if box: trim=1'),
+    ('text_box','if skip!=CL_NONE or (edges!=0', 'if skip!=CL_NONE and (edges!=0'),
+    ('text_box','if i==skip: continue', 'if i==count: continue'),
+    ('text_box','if under==8: n=', 'if under==5: n='),
+    ('text_box','edges==2 and over>=5', 'edges==2 and over>5'),
+    ('text_box','if edges==1 and (over==6', 'if edges==1 and (over==5'),
+    ('text_box','if edges==0 or (edges==1', 'if edges==0 and (edges==1'),
+    ('text_box','lower[i]=cl_style_lower(text[i])', 'lower[i]=text[i]'),
+    ('text_box','if reason==1:', 'if reason==5:'),
+    ('text_box','is not a text-box value here','is not a text-box value'),
+]

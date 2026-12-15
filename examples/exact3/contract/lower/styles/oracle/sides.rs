@@ -3,6 +3,8 @@ use contract_syntax::TemplatePart;
 use exact_kernel_style::style::sides as box_sides;
 include!("side_split.rs");
 include!("literal_functions.rs");
+include!("text_box.rs");
+mod box_cases { include!("box_cases.rs"); }
 mod choice_input { include!("choice_input.rs"); }
 mod choices { include!("choices.rs"); }
 mod computed { include!("computed.rs"); }
@@ -11,6 +13,7 @@ mod branches { include!("branches.rs"); }
 mod templates { include!("templates.rs"); }
 
 pub fn run() {
+    box_cases::run();
     choices::run();
     computed_cases::run();
     branches::run();
