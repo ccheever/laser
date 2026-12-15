@@ -21,7 +21,8 @@ def integrated(original,build,evidence):
     workspace=target/"carrier_oracle"
     temp=target.parent/"ct"
     temp.mkdir(parents=True,exist_ok=True)
-    os.environ.update(TMPDIR=str(temp),CARGO_NET_OFFLINE="true",EXACT_SESSION_TEST_PREBUILT="1",RUST_TEST_THREADS="1")
+    os.environ.update(TMPDIR=str(temp),CARGO_NET_OFFLINE="true",EXACT_SESSION_TEST_PREBUILT="1")
+    os.environ.pop("RUST_TEST_THREADS",None)
     if workspace.exists():
         shutil.rmtree(workspace)
     shutil.copytree(original,workspace,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
@@ -90,7 +91,7 @@ exec /usr/bin/sandbox-exec -f "$CARRIER_PROFILE" "$@"
         cli=execute(phase,"cli","build","-p","exact-cli","--bins")
         success &= cli["exit"]==0
         for package in ("exact-session","exact-engine-js-carrier"):
-            result=execute(phase,package,"test","--no-fail-fast","-p",package)
+            result=execute(phase,package,"test","--no-fail-fast","-p",package,"--","--test-threads=1")
             success &= result["exit"]==0 and result.get("passed",0)>0
             if phase=="rung3":
                 original_cases=set(evidence["stock"][package]["failed_names"])
