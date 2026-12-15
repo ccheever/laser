@@ -20,16 +20,22 @@ for dep in core audio; do
   files=("$CARGO_TARGET_DIR"/release/build/exact-game-"$dep"/*/out/libexact_game_"$dep"-*.rlib)
   deps+=(--extern "exact_game_$dep=${files[0]}")
 done
-driver="$PWD/oracle/main.rs"
+cp oracle/{main,vectors}.rs "$S/"
+mkdir -p "$S/adapter"
+cp oracle/adapter/reverse.rs "$S/adapter/"
+cp "$R/tests/common/stream.rs" "$S/stream.rs"
+driver="$S/main.rs"
 (cd "$R"; rustc --edition 2021 -O -C overflow-checks=yes "${deps[@]}" "$driver" -L "native=$S" -l static=audio -o "$S/oracle")
 if [[ ${1-} == bench ]]; then
   "$S/oracle" bench
   exit
 fi
 "$S/oracle" > "$S/vectors.lsrk"
-cat "$S/audio.lsrk" "$S/vectors.lsrk" >"$S/suite.lsrk"
+cat "$S/audio.lsrk" oracle/replay.lsrk "$S/vectors.lsrk" >"$S/suite.lsrk"
 "$LASER" test "$S/suite.lsrk" | tee "$S/test.log"
-"$LASER" build "$S/suite.lsrk" --lean --release --target=wasm32 -o "$S/suite.wasm"
+cat "$S/suite.lsrk" "$S/fixed.lsrk" oracle/digest.lsrk >"$S/examples.lsrk"
+"$LASER" build "$S/examples.lsrk" --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=8388608 -o "$S/suite.wasm"
 node oracle/wasm.mjs | tee "$S/wasm.log"
 bash oracle/adapter/run.sh
+bash oracle/harvest.sh
 python3 oracle/check.py

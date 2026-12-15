@@ -354,7 +354,12 @@ Images methods operate on the image table, TextEngine.measure on a run.
 
 ## Replay
 
-Run `./check.sh` here after sourcing the lane environment. It builds
+Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR and RUST_TREE set. Point RUST_TREE at Exact3 fa6a2bcc.
+Set COMPILER_PIN outside the lane to record the compiler commit, otherwise
+the script records the executable hash. The lane environment supplies
+both pins and tree locations. Use `./check.sh build` for native and
+Wasm libraries without the Rust tree. It builds
 the pinned crate offline and harvests Rust vectors into scratch. The joined
 test module includes the vendored base snapshot, local files in sorted order,
 replay helpers and generated tests. Each Rust answer is compared on all
@@ -412,3 +417,21 @@ a matrix or computes its inverse with browser rounding. The scratch adapter
 replaces the entire outline module, the seam cursor and both entry points,
 the list writer's header and append operations, and draws_text. The
 original tests and exact-canvas-painter-dash run against these replacements.
+
+## Curves and strings
+
+The matrix adapter calls canvas_matrix for concatenation, point mapping,
+determinant, invertibility and inversion. canvas_angles writes the normalized
+pair. canvas_curve selects ellipse (0), tangent arc (1) or rounded rectangle
+(2) with packed f64 operands in Rust argument order, flattened coordinate
+pairs and a numeric boolean. Supply 58 output words. A zero return means
+no curve or insufficient storage. Otherwise read the initial point and
+seven words per segment, consisting of tag 1 or 2, four control coordinates
+and the final point. Lines skip the controls.
+
+canvas_path_string parses UTF-8 SVG path data into EC2D segments. It keeps
+the valid prefix on a parse error, returns zero for insufficient storage,
+and writes the outline and subpath endpoints separately. The adapter
+converts the segments to PathData. The Rust path object still owns the
+subsequent method calls. The matrix, curve, SVG and font adapters run at
+call time in the same scratch overlay as the list, seam and outline code.

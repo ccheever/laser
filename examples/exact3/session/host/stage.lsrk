@@ -1,18 +1,19 @@
 // Operations write, read, remove, advance. Requests 1..6 are exists,
 // create parent, write temporary, rename, read, best-effort unlink.
-// 0 completes and 7 propagates the last error. Stop after either result.
+// 0 completes and 7 propagates the last error. 8 samples the clock.
 pub fn host_stage(op, previous: u32, ok: bool) -> u32:
 	if previous==0:
-		if op==0: return 2
+		if op==0: return 8
 		if op==1: return 5
 		if op==2: return 6
 		if op==3: return 1
 		return 7
 	if previous==1:
-		if ok: return 2
+		if ok: return 8
 		return 0
 	if previous==6: return 0
 	if not ok: return 7
+	if previous==8: return 2
 	if previous==2: return 3
 	if previous==3: return 4
 	if previous==4 or previous==5: return 0

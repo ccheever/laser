@@ -28,3 +28,39 @@ Use the native admission workload over identical occupied and empty
 logs. Compare every answer before timing and both checksums per sample.
 Alternate release Rust and K order, report raw nanoseconds including the
 binding, a Rust repeat for noise and memory. No replacement claim.
+
+## Admission and service
+
+The first full worker replay passed 34,226 rows on three arms and
+44 mutations. A scratch observer inserts only reads of arguments and
+service state into a disposable copy. It never supplies expected answers.
+A separate example links the original crate and includes its unchanged
+private modules, computes answers for distinct inputs, then restores the
+original case order and multiplicity. The gzip capture includes the
+24,000-row hourly case. Replaying one saved state per transition checks
+outputs independently. The adapter tests exercise transitions together.
+
+The first mutation run accepted three changes. The text for each was
+`{"ok":true,"passed":20,"failed":0}` with native-o3, native-asan-ubsan
+and pilot. Seeded NoNeed and UnlimitedJumps needed explicit inputs.
+Raising the payload ceiling to 5,000,000 left the record ceiling intact.
+That change is redundant on the ordinary input range. Test the error
+returned at the first check as well as the exact combined limit.
+
+The original Rust suites passed 1,007 file-host and 56 SQLite tests with
+117 and 7 ignored. Replacing pool and debt in scratch passed those same
+counts and the additional hourly service test. The first adapter attempt
+reported E0463 for fh_k in the integration targets. Add the rlib directory
+to the dependency search path as well as passing --extern.
+
+The first timing on 549 admission vectors times 1,024 gave median
+1,661,708 ns Rust and 2,126,208 ns K. Both process peaks were
+2,277,376 bytes. Input validation calls both implementations before timing.
+The full library, runtime and any allocations in startup contribute to peak.
+A K replay has no per-request heap allocation.
+
+Private arithmetic helpers took a positive denominator by convention.
+Pilot's scalar probes reached division by zero with (4294967295,0)
+and (2147483647,4294967295,0). The actual denominators are constants,
+nonempty flush totals or a positive runway. Make that precondition explicit
+in the next revision.

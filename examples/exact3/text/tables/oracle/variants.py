@@ -36,6 +36,10 @@ def cases():
     yield "bad-kind", amended("BidiBrackets", b"0041 ; 0042 ; x\n"), 0x110005
     yield "bad-utf8", amended("LineBreak", b"#\xff\n"), 0x110008
     yield "empty-file", {"LineBreak": b""}, 0x110002
+    yield "bad-default", amended("EastAsianWidth", b"# @missing: 110000; W\n"), 0x110004
+    yield "extra-extension", amended("ScriptExtensions", b"0041 ; Latin Latin\n"), 0x41
+    yield "short-extension", amended("ScriptExtensions", b"30FC ; Hiragana\n"), 0x30fc
+    yield "unknown-extension", amended("ScriptExtensions", b"0041 ; xyz\n"), 0x41
     yield "padded-InCB", amended("DerivedCoreProperties",
                                  b"# @missing: 0000..10FFFF  ; InCB ; None\n"), 0
 
@@ -65,7 +69,7 @@ for name, edits, status in cases():
         for arm, cmd in [("native", ["./read-ucd"]), ("wasm", ["node", here / "ucd.mjs"])]:
             rc, output = check(cmd, env, work / f"{name}.{arm}.log")
             ok = (rc == 0 and "matched 13 properties" in output) if not status else (
-                rc != 0 and (f"returned {status:#x}" if arm == "native" else f"actual: {status},") in output)
+                rc != 0 and f"returned {status:#x}" in output)
             if not ok:
                 failures.append((name, arm, output[-400:]))
         print("UCD variant", name, "expected", hex(status), flush=True)

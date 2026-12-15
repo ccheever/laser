@@ -8,7 +8,7 @@ reported `invalid linker name in argument '-fuse-ld=lld'` and then
 for the versioned Wasm linker. The script supplies that alias under scratch.
 
 Baseline rule chosen before measurement. Compare repeated matched calls on
-resident input, alternating optimized implementations, retaining all samples
+resident input, one optimized pair, retaining both samples
 and checking output. Report process peak RSS and elapsed time without a
 production parity claim. No host callbacks in this comparison.
 The header-only text scan matched 4096 inputs. Lean approved 13 of 16 sites on both widths. Baseline workload is scanning to the last record for text.
@@ -19,7 +19,7 @@ The vendored base text snapshot is identified by its original commit
 in vendor/base/snapshot. It replaces local UTF-8 validation. Its Unicode
 tables increase the Wasm size, and its two tests contribute to the totals.
 The harvest includes only operations listed in evidence.json. Rust test
-helpers run against the stock implementation. No integration claim.
+helpers run against the stock implementation. This initial run predates the integration adapter.
 Harness bring-up failures included `expected item after doc comment`,
 `cannot find struct, variant or union type Row`, `use of undeclared type Dynamic`
 and `requires panic strategy abort`. Trimming at a declaration boundary,
@@ -78,3 +78,25 @@ The first font adapter build failed with "unresolved import
 crate::font::TextEngine". The script matched a method in the adapter
 it had just inserted. Removing the original bodies first preserved all
 trait declarations. The rerun passed all 58 tests across both packages.
+
+## Angles, curves and SVG paths
+
+The geometry port uses the exact remainder algorithm from WORKAROUNDS
+section 24, the SVG double-double arithmetic from d24040ac, and an
+extended local range reduction for binary64. The original SVG reducer
+lost low bits near a quarter turn. The isolated comparisons for entries
+14, 15 and 19 showed one-bit differences. Retaining three 53-bit blocks
+and extending 2/pi to 1280 bits fixed those inputs. At entry 23 the
+host cosine bits were bca72cece675d1fc and the extended reduction gave
+bca72cece675d1fd. Using split pi/2 subtraction in the first quadrant
+transition recovers the host rounding. No tolerance is applied.
+
+Integration then exposed a missing vector with the message
+“arcTo outside the collinear tolerance keeps the arc: record 1”.
+The initial scaled hypotenuse was 100.00000300124996 for (100, 0.0245).
+The stock value was 100.00000300124995. The difference propagated
+through acos into the tangent distance. The revised algorithm corrects
+the square root by the residual from a double-double sum of squares.
+The five tolerance cases now run in the differential check. These tests
+cannot establish all-input agreement with platform libm, especially for
+atan2 and values near cancellation. No Rust math shim is linked into K.

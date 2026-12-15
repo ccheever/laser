@@ -12,3 +12,24 @@ record PcWork:
 	constraint_rows: u64
 	written_rows: u64
 	published_events: u64
+
+record PcPoint:
+	x: f64
+	y: f64
+	z: f64
+
+record PcSupportAxis:
+	direction: PcPoint
+	offset: f64
+	length: f64
+
+record PcAnchor:
+	offset: PcPoint
+	translating: bool
+	rotation: GMQuat
+	owner_rotation: GMQuat
+	at: f32
+	round: bool
+	normal: PcPoint
+	gap: f64
+	depth: f32

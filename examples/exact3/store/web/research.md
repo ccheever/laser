@@ -109,3 +109,46 @@ the IEEE form. No AArch64 instruction was executed on this machine.
 455 checks passed on three arms and Wasm, 82 source edits rejected.
 Both targets approved 611 sites of 963. The integrated suites passed
 456 tests with 141 ignored, including all three active allocation tests.
+
+## Replay reader
+
+[observed] The adapter no longer compiles the original Reader, Record or
+Prefix implementation. The K reader selects an aligned candidate first,
+then an adjacent one, then looks for a broken chain. It checks continuation
+padding, checksums the record, copies each edit directly to a row loan,
+computes keep and probes later units for evidence of missing flushed
+data. It bounds untrusted large records to a moving window. The adapter
+implements K's resize, carry, read, table and row requests. Ordering
+gathered rows remains a separate provider. Three window traces exercise
+the 256 KiB span, retained suffix, growth and a short extent.
+
+[observed] The first comparison of row bytes reported
+`{"ok":false,"passed":506,"failed":3}`. The failing names on all arms
+were test_sw_scan_41, test_sw_scan_43 and test_sw_scan_46. These three
+upgrade fixtures all reused an earlier buffer after a large edit had
+received its own. Flattening buffers in allocation order permuted the
+edits. The oracle now records calls at the Rows::gather boundary before
+delegating each to the original Rows implementation. It compares count
+and a CRC-32C over delivered entries, including headers, in order.
+This digest can miss collisions. The original integrated tests check
+the recovered values and order independently. After correction all
+512 cases passed on three arms and Wasm. Each target approved 783 of
+1,306 sites, with 523 residual. All 98 seeded K changes were refused.
+
+## Observation
+
+[observed] The first integrations counted public CRC calls but omitted
+the work inside a K codec. The new read-prefix predicates are shared
+with the byte meter. The original host thread-local cell supplies its
+previous count and stores the result. A corrupt checksum costs the full
+enclosing scan. An invalid version or dirty padding costs none. These
+counts are tested on 49 header, unit and slots inputs, plus totals by
+read form, corrupted table entries and checksum finalization. Accounting
+rechecks the small prefix in observation builds. No time comparison was
+made on this path. Portable checksumming is used by K. Processor
+instructions in format/native.rs, span timing and thread-local storage
+remain platform concerns. The native adapter was tested on x86-64 only.
+
+[observed] The observation join passed all 568 three-arm tests and
+568 Wasm tests. It rejected 106 seeded changes. Both targets approved
+799 of 1,330 sites. Integrated counts stayed at 456 passed, 141 ignored.

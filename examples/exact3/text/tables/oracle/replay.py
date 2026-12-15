@@ -51,7 +51,7 @@ def read(count):
 
 
 pos = 36
-fixtures = list(read(71))
+fixtures = list(read(91))
 meta = f"\n@export_abi\nfn test_tt_metadata() -> bool:\n\treturn tt_metadata({blob(raw[:36])})\n"
 extras = (d / "tests.lsrk").read_text()
 (d / "fixtures.lsrk").write_text(extras + (here / "replay.lsrk").read_text() + meta + test(0, fixtures))
