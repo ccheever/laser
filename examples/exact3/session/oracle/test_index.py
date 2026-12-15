@@ -84,6 +84,23 @@ def waits_inputs():
     print("Changing waits source, vendor, records, replay or sample invalidates the digest")
 
 
+def replay_entries():
+    from replay_result import complete
+    success=dict(path="a.lsrk",status="complete",tests=[dict(name="test_one",status="passed")])
+    data=dict(test_report_version=2,entry_errors=0,passed=1,failed=0,ok=True,entries=[success])
+    assert complete(data,"a.lsrk")["passed"]==1
+    for changes in (dict(entries=[]),dict(entries=[success,success]),dict(entry_errors=1),
+                    dict(entries=[dict(success,path="other.lsrk")]),
+                    dict(entries=[dict(success,status="invalidated")]),
+                    dict(entries=[dict(success,tests=[dict(status="not_run")])])):
+        try:
+            complete({**data,**changes},"a.lsrk")
+        except ValueError:
+            continue
+        raise AssertionError(changes)
+    print("Missing, additional, rejected and invalidated test entries refused")
+
+
 def matched_replay():
     build=dict(ok=True,compiler_pin="pin",sha256="src",modules={"a":[]},inputs={"base":"digest"},groups=["a"])
     suite=dict(build,group_wasm=2,group_passed=2,shared="digest",replay_sha256="hash",cases={"shared":1,"a":2},wasm=3,passed=3,arms=["native-o3","native-asan-ubsan","pilot"])
@@ -107,5 +124,6 @@ if __name__=="__main__":
             archive_helper()
             matched_replay()
             waits_inputs()
+            replay_entries()
         finally:
             os.chdir(root)
