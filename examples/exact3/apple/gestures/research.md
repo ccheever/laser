@@ -89,3 +89,24 @@ bindings at this pin. For unsigned x and positive n, floor(x/n) times n
 cannot exceed x. Subtracting that product returns exactly x modulo n.
 The release build passed the same Lean gate. The committed vendor copy
 was left intact.
+
+## Timing and memory
+
+The stock and adapted executables register a detent DSL, perform down,
+move, move and up, drain both queues, and drop the session 1,000 times.
+Every pair produced checksum 27,000. Both builds use the pinned rustc.
+The stock motion crate is built in release mode and the adapted side
+links both Lean release archives. The Rust drivers use optimization,
+abort-on-panic and one codegen unit. The measured interval covers the
+transactions. Peak RSS comes from the whole process.
+
+| Median of seven on 91ed8193 | Time, ns | Peak RSS, bytes |
+|---|---:|---:|
+| Stock | 533930250 | 2818048 |
+| K with typed adapters | 1320521541 | 2965504 |
+
+One warmup pair preceded seven alternating pairs. The shared host was
+heavily loaded. The K path took about 2.47 times as long and used 147,456
+additional bytes at the median. The driver includes facade construction
+and temporary event copies. The experiment cannot attribute their cost
+separately. The raw observations are in baseline.json.

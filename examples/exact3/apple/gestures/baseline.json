@@ -4,105 +4,105 @@
   "raw": [
     {
       "k": {
-        "ns": 2424221791,
-        "peak_rss_bytes": 2949120,
+        "ns": 844372458,
+        "peak_rss_bytes": 3014656,
         "checksum": 27000
       },
       "rust": {
-        "ns": 615844292,
+        "ns": 533930250,
         "peak_rss_bytes": 2801664,
         "checksum": 27000
       }
     },
     {
       "rust": {
-        "ns": 912878250,
-        "peak_rss_bytes": 2785280,
+        "ns": 343779333,
+        "peak_rss_bytes": 2818048,
         "checksum": 27000
       },
       "k": {
-        "ns": 1272977041,
-        "peak_rss_bytes": 2899968,
+        "ns": 695791334,
+        "peak_rss_bytes": 2981888,
         "checksum": 27000
       }
     },
     {
       "k": {
-        "ns": 1554262167,
-        "peak_rss_bytes": 2916352,
+        "ns": 1440141875,
+        "peak_rss_bytes": 2965504,
         "checksum": 27000
       },
       "rust": {
-        "ns": 669210584,
+        "ns": 553958833,
+        "peak_rss_bytes": 2785280,
+        "checksum": 27000
+      }
+    },
+    {
+      "rust": {
+        "ns": 394758542,
+        "peak_rss_bytes": 2801664,
+        "checksum": 27000
+      },
+      "k": {
+        "ns": 1327567500,
+        "peak_rss_bytes": 2965504,
+        "checksum": 27000
+      }
+    },
+    {
+      "k": {
+        "ns": 1476299459,
+        "peak_rss_bytes": 2949120,
+        "checksum": 27000
+      },
+      "rust": {
+        "ns": 215385917,
         "peak_rss_bytes": 2818048,
         "checksum": 27000
       }
     },
     {
       "rust": {
-        "ns": 430852459,
-        "peak_rss_bytes": 2801664,
+        "ns": 582526459,
+        "peak_rss_bytes": 2818048,
         "checksum": 27000
       },
       "k": {
-        "ns": 1353803000,
-        "peak_rss_bytes": 2949120,
+        "ns": 853101416,
+        "peak_rss_bytes": 2965504,
         "checksum": 27000
       }
     },
     {
       "k": {
-        "ns": 1176281875,
-        "peak_rss_bytes": 2916352,
+        "ns": 1320521541,
+        "peak_rss_bytes": 2981888,
         "checksum": 27000
       },
       "rust": {
-        "ns": 1241152417,
-        "peak_rss_bytes": 2834432,
-        "checksum": 27000
-      }
-    },
-    {
-      "rust": {
-        "ns": 563862958,
-        "peak_rss_bytes": 2752512,
-        "checksum": 27000
-      },
-      "k": {
-        "ns": 1342139458,
-        "peak_rss_bytes": 2949120,
-        "checksum": 27000
-      }
-    },
-    {
-      "k": {
-        "ns": 1039669250,
-        "peak_rss_bytes": 2949120,
-        "checksum": 27000
-      },
-      "rust": {
-        "ns": 290461333,
+        "ns": 740336167,
         "peak_rss_bytes": 2818048,
         "checksum": 27000
       }
     }
   ],
   "commands": [
-    "cargo build --release --locked --offline --target-dir $TMPDIR/bench-target -p exact-motion --message-format=json",
-    "rustc -O --edition=2021 -Cpanic=abort -Ccodegen-units=1 --crate-type=rlib --crate-name=exact_motion $TMPDIR/motion/facade/motion/src/lib.rs --extern laser_motion=$TMPDIR/motion/abi/liblaser_motion.rlib --out-dir $TMPDIR/bench-target",
-    "rustc -O --edition=2021 -Cpanic=abort -Ccodegen-units=1 --cfg feature=\"gestures\" $TMPDIR/bench-target/rust/main.rs --extern exact_motion=$TMPDIR/bench-target/release/libexact_motion.rlib -Ldependency=$TMPDIR/bench-target/release -Ldependency=$TMPDIR/bench-target/release/build/exact-color/bf5bf351ca0de9b3/out -Ldependency=$TMPDIR/bench-target/release/build/exact-num/4197636e3c67b9c6/out -Ldependency=$TMPDIR/bench-target/release/build/libm/ea0ef893ed433190/out -o $TMPDIR/bench-target/rust/bench",
-    "rustc -O --edition=2021 -Cpanic=abort -Ccodegen-units=1 --cfg feature=\"gestures\" $TMPDIR/bench-target/k/main.rs --extern exact_motion=$TMPDIR/bench-target/libexact_motion.rlib -Ldependency=$TMPDIR/motion/abi -Lnative=$TMPDIR -lstatic=gestures -o $TMPDIR/bench-target/k/bench",
+    "cargo build --release --locked --offline --target-dir $CARGO_TARGET_DIR/apple-gestures/bench-target -p exact-motion --message-format=json",
+    "rustc -O --edition=2021 -Cpanic=abort -Ccodegen-units=1 --crate-type=rlib --crate-name=exact_motion $TMPDIR/motion/facade/motion/src/lib.rs --extern laser_motion=$TMPDIR/motion/abi/liblaser_motion.rlib --out-dir $CARGO_TARGET_DIR/apple-gestures/bench-target",
+    "rustc -O --edition=2021 -Cpanic=abort -Ccodegen-units=1 --cfg feature=\"gestures\" $CARGO_TARGET_DIR/apple-gestures/bench-target/rust/main.rs --extern exact_motion=$CARGO_TARGET_DIR/apple-gestures/bench-target/release/libexact_motion.rlib -Ldependency=$CARGO_TARGET_DIR/apple-gestures/bench-target/release -Ldependency=$CARGO_TARGET_DIR/apple-gestures/bench-target/release/build/exact-color/bf5bf351ca0de9b3/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/bench-target/release/build/exact-num/4197636e3c67b9c6/out -Ldependency=$CARGO_TARGET_DIR/apple-gestures/bench-target/release/build/libm/ea0ef893ed433190/out -o $CARGO_TARGET_DIR/apple-gestures/bench-target/rust/bench",
+    "rustc -O --edition=2021 -Cpanic=abort -Ccodegen-units=1 --cfg feature=\"gestures\" $CARGO_TARGET_DIR/apple-gestures/bench-target/k/main.rs --extern exact_motion=$CARGO_TARGET_DIR/apple-gestures/bench-target/libexact_motion.rlib -Ldependency=$TMPDIR/motion/abi -Lnative=$TMPDIR -lstatic=gestures -o $CARGO_TARGET_DIR/apple-gestures/bench-target/k/bench",
     "rustc --version"
   ],
   "rust": {
-    "ns": 615844292,
-    "peak_rss_bytes": 2801664
+    "ns": 533930250,
+    "peak_rss_bytes": 2818048
   },
   "k": {
-    "ns": 1342139458,
-    "peak_rss_bytes": 2949120
+    "ns": 1320521541,
+    "peak_rss_bytes": 2965504
   },
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }
