@@ -770,3 +770,10 @@ pub fn test_lx_pointer_overflow() -> bool:
   if lx_scroller(x:,y: 0.5,ports: p.as_slice(),fallback: false)!=0: return false
   p[9]=128
   return lx_scroller(x:,y: 0.5,ports: p.as_slice(),fallback: false)==8589934592
+
+pub fn test_lx_scaled_limit() -> bool:
+  // A scaled frame is one portable loan: n*k*k pixels up to u32::MAX.
+  if lx_scaled_count(n: 1073741823,scale: 2)!=4294967292: return false
+  if lx_scaled_count(n: 1073741824,scale: 2)!=4294967296: return false
+  if lx_scaled_count(n: 0,scale: 65535)!=0: return false
+  return lx_scaled_count(n: 0,scale: 65536)==4294967296

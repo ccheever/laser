@@ -769,7 +769,7 @@ fn review_cases() {
     use std::panic::{catch_unwind, set_hook, take_hook};
     let hook = take_hook();
     set_hook(Box::new(|_| {}));
-    for id in 0..=25 {
+    for id in 0..=29 {
         let result = catch_unwind(|| {
             let mut f = Frame::new(16, 12, 0x10203040);
             let mut r = Rect {
@@ -858,12 +858,26 @@ fn review_cases() {
                     r.x = i32::MAX;
                     r.y = 100;
                 }
+                // A corner whose radii multiply to the largest product
+                // the squared ellipse test fits in i64, and one past it.
+                26 | 27 => {
+                    r = Rect {
+                        x: 0,
+                        y: -1518,
+                        w: 1_000_000,
+                        h: 3000,
+                    };
+                    radii[0] = (if id == 26 { 999_671 } else { 999_672 }, 1519);
+                }
+                // The inset fits, but the bottom edge passes i32 on row 1.
+                28 => widths = [1, 1, -2_147_483_645, 1],
+                29 => r.x = 100,
                 _ => unreachable!(),
             }
             match id {
                 1 | 3 | 5 | 15 => f.invert(r, radii, clip),
-                6 | 16 | 23 => f.border(r, radii, widths, [255; 4], clip),
-                7 | 17 => f.picture(
+                6 | 16 | 23 | 28 => f.border(r, radii, widths, [255; 4], clip),
+                7 | 17 | 29 => f.picture(
                     &Picture {
                         width: 1,
                         height: 1,

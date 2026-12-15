@@ -3,6 +3,10 @@ import re
 
 # Select one existing oracle result (or private transition check) per fault.
 seeds = [
+    ("cut span raster test_review","if x*y>1518500249","if x*y>=1518500249","review 26 "),
+    ("raster test_review","as_i64(r.h)-as_i64(s[14])): return false","as_i64(r.h)-as_i64(s[14])): return true","review 28 "),
+    ("picture test_review","if lx_empty(w: seen.w,h: seen.h): return true","if lx_empty(w: seen.w,h: seen.h): return false","review 29 "),
+    ("scaled_count","k*k>4294967295/as_u64(n)","k*k>=4294967295/as_u64(n)","test_lx_scaled_limit"),
     ("weight better nearest test_review","bias: f32=13.0","bias: f32=12.0","review 13 "),
     ("pixels test_review","bits>=0x4f800000","bits>=0x4f000000","review 19 "),
     ("channel blend test_review","+127","+128","review 20 "),
