@@ -1074,3 +1074,15 @@ audit of the same reports after the driver correction also exited
 zero. See oracle/audit-247617322.json. I stopped the obsolete
 40d7075f5 check at the state lock before its first group (exit 241).
 The full runner at that snapshot still had the shadowed module.
+
+The windows check at 083fae14e passed 144 K tests on each native
+arm and Wasm, 41 worker tests and 248 selected engine tests with
+six ignored. The contract still failed with E0063. After state and
+windows finished, I stopped this superseded run during fields
+generation (exit 241). It held the group lock and contained both
+the old fields bridge and the driver error. No fields result from
+that run counts. The replacement full check started at bc72548b7.
+
+At bc72548b7 npm run check exited zero with 22 of 22 tests,
+issue format checks and 2,089 references across 310 LLP documents
+and 47,011 files. There were no reference errors or unchecked links.
