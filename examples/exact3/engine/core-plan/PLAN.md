@@ -210,3 +210,16 @@ to print the 115-file view. The build reads sizes from inventory.tsv.
 Under WORKAROUNDS R6, keep exactly one claim per Rust path. The lead
 index check uses the root CSV. Each remaining group keeps its own CSV.
 A group without a claim contributes untouched paths from the inventory.
+
+## Current base and group builds
+
+The lead now vendors snapshot 006 under vendor/base, including libm
+and its license. Keep its published sibling paths. Use the complete
+base_flags, BASE_PAGES and BASE_FLAGS definitions when projecting
+base_whitespace. The parent copies the numbered snapshots and
+refresh.py into the temporary tree next to engine/core-plan so that
+relative group checks see the same inputs throughout the run.
+CP_BASE_DIR points to the published base directory in a checkout
+and to that frozen copy in a child runner. PAINT_SNAPSHOTS points
+to its snapshot directory. Each group remains the sole writer of
+the files it vendors.

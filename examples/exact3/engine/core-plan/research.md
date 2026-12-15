@@ -992,3 +992,21 @@ cr_next and plan_utf8. The mounted adapter and the reference agree
 on 2,764 operations. The 14 component queries include three from
 failure_read_target. The overlay passed routes 5/5, state 2/2 and
 regions 34/34. See session/research.md for the E0609 harness fix.
+
+## Base 006
+
+The lead moved its mixed 004 and 005 directory to vendor/base
+and ran the published refresh.py with the 006 snapshot. It copied
+18 dependencies and verified 27 files on the next pass. The library
+and both owners now link with the new Unicode page classification
+for base_whitespace. The unmodified index and session harvests
+reproduced the checked-in inputs and outputs. The joined check passed
+all ten stages with 4,971/9,828 approved helper sites. Both targets
+passed 34/34 index and 197/197 session tests. The standalone projection
+now covers 205 launches and modal queries.
+
+All 21 group K copies matched at least one published snapshot.
+Ten are older than 006, listed by writer in LEAD-NOTES.md. A scratch
+copy with an appended newline was refused. The complete runner now
+copies the published snapshots into the same relative position
+beside engine/core-plan so group checks can resolve them there.

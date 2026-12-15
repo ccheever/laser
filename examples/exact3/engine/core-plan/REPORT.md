@@ -14,7 +14,8 @@ and session, 1,650 and 1,694 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Eight collaborator directories have landed through 3b5476346. The
 lead answered their notes without changing the shared layout. All
-423 vendored K files match upstream.
+433 vendored K files match upstream. The lead uses base 006. Ten
+group dependency files still match older snapshots. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
@@ -46,14 +47,14 @@ layout turns still use Rust. See the two group READMEs.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 34/34 native and wasm32 | 2,171 operations in 29 traces plus five private tests |
 | Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 194/194 native and wasm32 | 2,748 operations in 165 traces plus 29 private tests |
-| Session portable subset | Node passed | 203 launch and modal cases |
+| Session owner | 197/197 native and wasm32 | 2,764 operations in 167 traces plus 30 private tests |
+| Session portable subset | Node passed | 205 launch and modal cases |
 | Native session adapter | 2,764/2,764 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
-| Joined graph | 10/10 | Through op 63 with the upstream static site archive |
-| Repository gate | Passed | 22/22 budget tests, issue checks and 1,731 references in 271 LLP documents |
+| Joined graph | 10/10 | Through op 64 on base 006 with the upstream static site archive |
+| Repository gate | Passed | 22/22 budget tests, issue checks and 1,841 references in 299 LLP documents |
 
-Lean certified 615/1,229 sites on the index trace, 1,613/2,404 on the
-session trace and 4,943/9,764 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 615/1,229 sites on the index trace, 1,666/2,489 on the
+session trace and 4,971/9,828 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice

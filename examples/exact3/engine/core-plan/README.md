@@ -45,6 +45,14 @@ and integration also set RUST_TREE to the pinned Exact3 workspace.
 Run `./check.sh` for evidence or `./check.sh bench` for paired samples.
 Oracle scaffolding and adapter are excluded from coverage.
 
+The root and session checks use the published refresh.py to verify
+the lead's dependencies against base snapshot 006. An isolated
+copy of this directory needs CP_BASE_DIR set to the absolute path
+of examples/exact3/base. The parent also compares group copies to
+every published snapshot, reports older matches and rejects edited
+copies. The complete run freezes the snapshots and group sources
+in one temporary tree.
+
 Use `./check.sh replay` for a fresh Rust harvest and comparison on
 both lead owners. The index and session runs write replay-evidence.json
 in the root and session directories. Both include the full standalone wasm32 traces and the earlier scalar probes.
@@ -161,7 +169,7 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,597 lines and the index Rust adapter has 598. The
+root oracle has 3,643 lines and the index Rust adapter has 598. The
 session oracle has 4,206 lines and its adapter has 1,034 lines of Rust
 and 386 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. Shell launchers are separate. These counts

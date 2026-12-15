@@ -35,7 +35,7 @@ def clock_helpers(root):
     """Use the same clock declarations as the whole-plan join."""
     import re
     source = (root / "../clocks/timers.lsrk").read_text()
-    integral = (root / "../vendor/base/005/libm/integral.lsrk").read_text()
+    integral = (root / "../vendor/base/libm/integral.lsrk").read_text()
     blocks = re.split(r"(?=^(?:pub )?fn )", integral, flags=re.M)
     selected = []
     for name in ("base_m_integral", "base_floor"):
@@ -79,7 +79,7 @@ def region_declarations():
 def implementation():
     root = Path(__file__).resolve().parents[1]
     fragments = (root / "join.txt").read_text().splitlines()
-    base = (root / "../vendor/base/004/text.lsrk").read_text()
+    base = (root / "../vendor/base/text.lsrk").read_text()
     chunks = [(root / "../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
     chunks.append(base.split("@export_abi")[1])
     chunks.append(evaluator())
