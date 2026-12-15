@@ -7,7 +7,7 @@ kernel/schema/build/schema_types.rs,409,untouched,,,Rust reference
 kernel/schema/build/tables.rs,543,untouched,,,Rust reference
 kernel/schema/build/validate.rs,339,untouched,,,Rust reference
 kernel/schema/src/bars.rs,410,untouched,,,Rust reference
-kernel/schema/src/confirmation.rs,67,untouched,,,Rust reference
+kernel/schema/src/confirmation.rs,67,partial,confirmation.lsrk,test_sc_alert and 4096 oracle cases,Rust retains alert_text
 kernel/schema/src/control.rs,62,untouched,,,Rust reference
 kernel/schema/src/detents.rs,82,untouched,,,Rust reference
 kernel/schema/src/enums.rs,291,untouched,,,Rust reference

@@ -1,0 +1,7 @@
+@export_abi
+fn sc_is_alert(texts, actions, cancels: u32) -> bool:
+	return texts>0 and cancels==1 and actions<=2
+
+@export_abi
+fn test_sc_alert() -> bool:
+	return sc_is_alert(texts: 1, actions: 1, cancels: 1) and sc_is_alert(texts: 2, actions: 2, cancels: 1) and not sc_is_alert(texts: 0, actions: 1, cancels: 1) and not sc_is_alert(texts: 1, actions: 1, cancels: 0) and not sc_is_alert(texts: 1, actions: 1, cancels: 2) and not sc_is_alert(texts: 1, actions: 3, cancels: 1) and sc_is_alert(texts: 1, actions: 0, cancels: 1)
