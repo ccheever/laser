@@ -36,16 +36,20 @@ pub fn test_web_viewport_pointer_admission() -> bool:
 	if web_viewport_declared(flags: 3,fields: fields.as_slice(),evaluate: false)!=1: return false
 	fields[0]=2
 	var code: FixedArray[u32,4]=fixed_new()
-	code[0]=1
-	code[2]=2
+	code[0]=8
+	code[2]=12
 	code[3]=1
 	if not web_viewport_accept(code: code.as_slice(),fields: fields.as_slice(),derives: b""): return false
 	code[3]=0
 	if web_viewport_accept(code: code.as_slice(),fields: fields.as_slice(),derives: b""): return false
-	code[0]=3
+	code[0]=7
 	code[2]=0
 	if web_viewport_accept(code: code.as_slice(),fields: fields.as_slice(),derives: b""): return false
 	if not web_viewport_accept(code: code.as_slice(),fields: fields.as_slice(),derives: b"\x01"): return false
+	for i in 0..<43:
+		code[2]=i
+		let allowed=i<=2 or i==21 or i==22 or i==27 or i==29 or i==30 or i==40 or (i==7 and code[3]==0)
+		if web_viewport_accept(code: code.as_slice(),fields: fields.as_slice(),derives: b"\x01")!=allowed: return false
 	var keys: FixedArray[u64,3]=fixed_new()
 	keys[1]=4
 	keys[2]=8
@@ -135,3 +139,27 @@ pub fn test_web_viewport_plan_tables() -> bool:
 	if web_viewport_gated(platforms: b"\x00\x01\x00",gates: b"\x00\x00\x00",refreshes: moves.as_slice()): return false
 	if not web_viewport_isolate(name: 1,alternate: 77,names: arms.as_slice(),platforms: b"\x00\x01\x01",edit sources: orders.as_mut_slice()): return false
 	return orders[0]==0 and orders[1]==77 and orders[2]==24
+
+pub fn test_web_viewport_bytecode() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8,10]=fixed_new()
+	if web_viewport_literal(tag: 0,bits: 0x3ff0000000000000,edit body: bytes.as_mut_slice())!=10: return false
+	if bytes[0]!=0 or bytes[7]!=240 or bytes[8]!=63 or bytes[9]!=40: return false
+	if web_viewport_literal(tag: 1,bits: 1,edit body: bytes.as_mut_slice())!=3: return false
+	if bytes[0]!=1 or bytes[1]!=1 or bytes[2]!=40: return false
+	if web_viewport_literal(tag: 1,bits: 2,edit body: bytes.as_mut_slice())!=-3: return false
+	if web_viewport_literal(tag: 2,bits: 0x12345678,edit body: bytes.as_mut_slice())!=6: return false
+	if bytes[0]!=2 or bytes[1]!=120 or bytes[4]!=18 or bytes[5]!=40: return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=4
+	ends[1]=10
+	if web_viewport_intern(name: b"coarse",text: b"finecoarse",ends: ends.as_slice())!=1: return false
+	if web_viewport_intern(name: b"none",text: b"finecoarse",ends: ends.as_slice())!=2: return false
+	if web_viewport_keywords(whole: false,text: b"nonecoarse",ends: ends.as_slice())!=6: return false
+	if web_viewport_keywords(whole: true,text: b"nonecoarse",ends: ends.as_slice())!=7: return false
+	ends[0]=0
+	ends[1]=4
+	if web_viewport_keywords(whole: false,text: b"none",ends: ends.as_slice())!=4: return false
+	ends[0]=5
+	if web_viewport_keywords(whole: false,text: b"fine!",ends: ends.as_slice())!=-3: return false
+	return web_viewport_style_candidate(7) and not web_viewport_style_candidate(31)

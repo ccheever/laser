@@ -24,7 +24,15 @@ def record(log,work):
         for var in ['CARGO_TARGET_DIR','RUST_TREE','LANE_ROOT','HOME']:
             if os.environ.get(var): msg=msg.replace(os.environ[var],'$'+var)
         out=Path('oracle/failures')/(log.stem+'.txt')
-        out.write_text('\n'.join(x.rstrip() for x in msg.splitlines())+'\n')
+        lines=[x.rstrip() for x in msg.splitlines()]
+        # Keep every diagnostic in the repository with bounded file lengths.
+        import gzip
+        raw='\n'.join(lines)+'\n'
+        if len(lines)>1400 or len(raw)>250000:
+            out=out.with_suffix('.txt.gz')
+            out.write_bytes(gzip.compress(raw.encode(),mtime=0))
+        else:
+            out.write_text(raw)
         data['output']=str(out)
     return data
 
@@ -66,7 +74,7 @@ def integrated(work):
     calls=work/'full.calls'
     calls.write_text('')
     stage={}
-    for pkg in ['exact-web-routes-check','exact-static-web']:
+    for pkg in ['exact-session-web','exact-web-routes-check','exact-static-web']:
         stage[pkg]=run_suite(tree,work,pkg,[pkg],VP_CALLS=str(calls))
     stage['observed']=observed(calls)
     return stage
@@ -98,3 +106,23 @@ def ignored(work):
 if __name__=='__main__':
     work=Path(os.environ['CARGO_TARGET_DIR'])/'viewport'
     (work/'stock.json').write_text(json.dumps(stock(work),indent=2))
+
+def repeated(work):
+    tree=work/'linked'
+    examples=tree/'web/examples'
+    examples.mkdir(exist_ok=True)
+    shutil.copy('oracle/repeated.rs',examples/'vp_repeated.rs')
+    calls=work/'repeated.calls'
+    calls.write_text('')
+    env=dict(os.environ,VP_DIR=str(work),VP_CALLS=str(calls),EXACT_VIEWPORT_CONTROL=str(work/'vp_control'))
+    cmd=['cargo','run','--locked','--offline','-p','exact-static-web','--example','vp_repeated']
+    proc=subprocess.run(cmd,cwd=tree,env=env,capture_output=True,text=True)
+    log=work/'repeated.log'
+    log.write_text(proc.stderr+proc.stdout)
+    result=dict(command=' '.join(cmd),exit=proc.returncode,observed=observed(calls))
+    if proc.returncode:
+        result.update(record(log,work))
+    else:
+        result.update(json.loads(proc.stdout.splitlines()[-1]))
+        result['passed']=int(bool(result['observed']) and len(result['frames'])==5)
+    return result

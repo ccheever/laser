@@ -69,3 +69,14 @@ def extra(root,work,run):
         result.append([int(op),int(f),int(id),bytes.fromhex(s).decode(),bytes.fromhex(x).decode(),[],
             {'Err' if int(err) else 'Ok':bytes.fromhex(value).decode()}])
     return ''.join(json.dumps(row,ensure_ascii=False,separators=(',',':'))+'\n' for row in result)
+
+def generated(work,run):
+    import os
+    src=(work/'extra.rs').read_text().split('fn main(){')[0]
+    path=work/'generated.rs'
+    path.write_text(src+Path('oracle/generated.rs').read_text())
+    run('rustc','--edition=2021','-O',path,'-L',work,'-lstatic=viewport','-o',work/'generated',
+        env=dict(os.environ,ABI=str(work/'viewport.rs')))
+    cases,refused=map(int,run(work/'generated').split())
+    assert cases>=1_000_000
+    return dict(seed=1879,cases_each=cases,operations=['field','compute','region call','pointer style','valid','dom'],refused=refused)

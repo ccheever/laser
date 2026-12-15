@@ -107,3 +107,53 @@ pub fn web_viewport_relocate(old_count: u32, moves: Slice[u32], edit arms: Slice
 		for j in 0..<moves.len:
 			if arms[i]==moves[j]: arms[i]=siblings[j]
 	return 0
+
+// Return a canonical two-instruction body in Exact format 7.
+@export_abi
+pub fn web_viewport_literal(tag: u32, bits: u64, edit body: Slice[u8]) -> i64:
+	facets fuel
+	var size: u32=8
+	if tag==1:
+		if bits>1: return -3
+		size=1
+	else if tag==2:
+		if bits>4294967295: return -3
+		size=4
+	else if tag!=0: return -3
+	if body.len<size+2: return -1
+	body[0]=as_u8(tag)
+	for i in 0..<size:
+		body[i+1]=as_u8((bits>>(i*8))&255)
+	body[size+1]=40
+	return as_i64(size+2)
+
+@export_abi
+pub fn web_viewport_intern(name, text: Slice[u8], ends: Slice[u32]) -> i64:
+	facets fuel
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>text.len: return -3
+		if end-start==name.len and text.eq_at(start,name): return as_i64(i)
+		start=end
+	return as_i64(ends.len)
+
+@export_abi
+pub fn web_viewport_keywords(whole: bool, text: Slice[u8], ends: Slice[u32]) -> i64:
+	facets fuel
+	if whole: return 7
+	var selected: u32=0
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>text.len: return -3
+		let name=text.tail(start).take(end-start)
+		if web_viewport_same(a: name,b: b"fine"): selected=selected|1
+		if web_viewport_same(a: name,b: b"coarse"): selected=selected|2
+		if web_viewport_same(a: name,b: b"none"): selected=selected|4
+		start=end
+	return as_i64(selected)
+
+@export_abi
+pub fn web_viewport_style_candidate(flags: u32) -> bool:
+	return (flags&7)==7 and (flags&24)!=24

@@ -112,7 +112,7 @@ pub fn web_viewport_declared(flags: u32, fields: Slice[u32], evaluate: bool) -> 
 	return found
 
 // The external evaluator runs admitted expressions. Zero denotes a
-// missing derive or field. Each instruction supplies tag and operand.
+// missing derive or field. Each lowered step supplies a format 7 opcode and low operand.
 @export_abi
 pub fn web_viewport_accept(code, fields: Slice[u32], derives: Slice[u8]) -> bool:
 	facets fuel
@@ -123,15 +123,15 @@ pub fn web_viewport_accept(code, fields: Slice[u32], derives: Slice[u8]) -> bool
 		let op=code[i]
 		let id=code[i+1]
 		i+=2
-		if op==1:
-			if i==code.len or code[i]!=2 or id>=fields.len: return false
+		if op==8:
+			if i==code.len or code[i]!=12 or id>=fields.len: return false
 			if fields[id]==0 or fields[id]-1!=code[i+1]: return false
 			i+=2
 			pointer=true
-		else if op==3:
+		else if op==7:
 			if id>=derives.len or derives[id]==0: return false
 			pointer=true
-		else if op!=0: return false
+		else if op>2 and op!=21 and op!=22 and op!=27 and op!=29 and op!=30 and op!=40: return false
 	return pointer
 
 @export_abi

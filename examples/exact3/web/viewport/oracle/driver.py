@@ -1,22 +1,28 @@
-"""Run the committed independent byte oracle through the generated Rust ABI."""
+"""Run each writer branch, then seed a skipped call independently."""
 import os
 from pathlib import Path
+
+def string(text):
+    return 'r#####"'+text+'"#####'
+
 def native(work,run,rows):
-    data=work/'adopt.txt'
-    answer=next(r[-1]['Ok'] for r in rows if r[:3]==[0,0,0])
-    data.write_text(answer)
-    # The generated ABI is sealed in an rlib, separate from forbid(unsafe_code).
-    # A second build bypasses the generated function before the actual call.
-    path=work/'viewport.rs'
-    env=dict(os.environ,ABI=str(path),ADOPTION=str(data))
-    src=Path('oracle/adapter/bypass.rs').read_text()
-    for bypass in [False,True]:
-        current=work/'bypass.rs'
-        code=src
-        if bypass:
-            start=src.index('    let size=')
-            code=src[:start]+'    status[0]=0; let size=0;\n'+src[src.index('    assert_eq!'):]
-        current.write_text(code)
-        run('rustc','--edition=2021',current,'-L',work,'-lstatic=viewport','-o',work/'bypass',env=env)
-        run(work/'bypass',reject=bypass)
-    return 'adopt_rows early success refused'
+    cases=[]
+    for op in range(22):
+        # A vacuous empty success would accept the seeded change.
+        _,flags,id,s,x,m,result=min((r for r in rows if r[0]==op and next(iter(r[-1].values()))),
+            key=lambda r:len(str(r)))
+        expected=next(iter(result.values()))
+        s,x,answer=map(string,(s,x,expected))
+        err=str('Err' in result).lower()
+        cases.append(f'({op},{flags},{id},{s},{x},&{m},{err},{answer}),')
+    bridge=Path('oracle/adapter/bridge.rs').read_text()
+    bridge=bridge.replace('pub(crate) extern crate viewport_abi as k;', 'mod k {include!("viewport.rs");}')
+    bridge=bridge.replace(', oracle:impl FnOnce()->Result<String,String>','')
+    src=work/'bypass.rs'
+    src.write_text(bridge+'\nconst CASES:&[(u32,u32,u32,&str,&str,&[u32],bool,&str)]=&[\n'+
+        '\n'.join(cases)+'\n];\n'+Path('oracle/adapter/bypass.rs').read_text())
+    run('rustc','--edition=2021',src,'-L',work,'-lstatic=viewport','-o',work/'bypass')
+    run(work/'bypass')
+    for op in range(len(cases)):
+        run(work/'bypass',str(op),reject=True)
+    return dict(checked=len(cases),early_success_refused=len(cases))

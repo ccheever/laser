@@ -1,0 +1,70 @@
+# Viewport integration
+
+## For the lead
+
+No shared type change requested. WebViewport can retain the field mask and
+indices into the publication owner's row and sheet tables. The group's
+order file is authoritative. Import WebSpan from types.lsrk, keep one copy
+of the base 006 modules, and resolve web_escape_inline_script from sanitize.
+The analysis and evaluation orders in vendor are separate libraries for
+the Cargo experiment. Do not append them to the web module.
+
+Windows needs to supply one contains_region bit per original region
+and one containment bit for the plan. Use the former as bit 1 of each
+byte passed to web_viewport_enabled, with bit 0 set for Each. Set bit
+2 of operation 3 for containment. List selection must precede this call.
+A windowed Each never enters the retained viewport journal.
+
+The integrated publisher still needs the bindings owner's ordered child
+codes and pane bit per arm, the shapes input renderer, census interning,
+expression and time code, and projection's style patch and declaration.
+The Rust bridge supplies these in the experiment. Keep it out of a K-only
+publication path until those owners can supply the same inputs. Preserve
+the order of the two region calls around census interning. Restore row
+declarations after a successful specialization only. Apply visibility
+and bake deltas to the same private plan generation in that order.
+
+## Calling convention
+
+Enter through web_viewport_emit. It validates the two UTF-8 buffers before
+dispatching to the joined implementations, including the PLAN entry points
+web_viewport_list_emit and web_viewport_pointer_emit. All scalar flags are
+packed from bit 0 upward. For a nonnegative byte count, status[0] is 0 for
+bytes or 5 for a domain diagnostic. Discard the private buffer on a negative
+count. Grow it on -1, reject malformed UTF-8 on -2 and invalid tags on -3.
+A hook replacement may briefly use more bytes than the final program.
+
+| Operation | Inputs and output |
+|---|---|
+| 0 | development, startup, enabled, split transaction select adoption text |
+| 1 and 2 | development, route split, flat scope and region ID select computation then call |
+| 3 | development, flat view, containment, enabled and retirement text select DOM hooks |
+| 4 | development, platform, enabled, window and retirement text preserve rows |
+| 5 | drawings in bit 0 and enabled in bit 3 select transaction hooks |
+| 6 and 7 | top predicate and stable cursor literals |
+| 8 and 9 | topology field tag and optional value expression select read or validation |
+| 10 to 12 | mask and callback select install, close or refresh |
+| 13 | one comparison, input expression and constant bytes |
+| 14 | mask with document in bit 10, whole-read mask and comparisons give the paint guard |
+| 15 and 16 | declaration flags, source kind, field descriptors and decisions give admission or row |
+| 17 and 18 | lifecycle flags, read mask, runtime and clock and pointer fragments give wire or helpers |
+| 19 | pointer read, declaration and three selected keyword bits give subscriber |
+| 20 | hide mask and site give visibility CSS |
+| 21 | site, fine text, coarse length and concatenated coarse and none text give style CSS |
+
+Comparison records hold six u32 words for field, operator, constant kind,
+two payload words and the truth mask. Numbers use low then high IEEE bits.
+Strings borrow a byte offset and length. A row header holds field count,
+global, local and whole masks and gate length, then four words per field
+for tag, type, name offset and byte count. The remaining words are comparisons.
+See oracle/adapter for the positional flags for wire and admission.
+
+## Evidence boundary
+
+Every reached differential writer compares bytes or a diagnostic before
+returning. All 194 copy publications and all 13 viewport cases run through
+the bypass when the explicit control test is included. The byte ceiling is
+still a failure. The repeated fixture is exercised independently of the
+browser runner. The missing browser package blocks the end-to-end comparison.
+The retained byte corpus is a selection, and the mutation sample is bounded.
+Shipping Rust stays until the integrated tests and performance gate pass.
