@@ -11,5 +11,5 @@ web/src/web_persist.rs,136,src,complete,2,web_persist.lsrk bytes.lsrk web_settin
 web/src/web_settings.rs,127,src,complete,2,web_settings.lsrk settings_shape.lsrk bytes.lsrk,Value tree shape decode diagnostics domain validation and runtime. Owned persisted slots rejected in Rust and K
 web/src/tab_keys.rs,156,src,complete,2,tab_keys.lsrk bytes.lsrk,K requests constant facts and selects arms roles key ancestry and scripts
 web/tests/back_hint.rs,200,test,replayed,0,,three adapter cases passed. integrated suites red
-web/tests/support/window_keys.rs,200,test,replayed,0,,matrix and omitted checked K outputs. archive comparison failed after the window checks
-web/tests/routed_turn_differential.rs,477,test,untouched,0,,26 publications for 13 fixtures through K. 648 journey answers in Rust only. Missing rolldown and playwright-core block browser comparison
+web/tests/support/window_keys.rs,200,test,replayed,0,,matrix and omitted checked K outputs. Full matrix lost one publication to BadColor. Isolated replay reached 6486 documents
+web/tests/routed_turn_differential.rs,477,test,untouched,0,,26 publications through K matched 313 stock files. 648 journey answers in Rust only. Missing rolldown and playwright-core block browser comparison

@@ -143,8 +143,29 @@ appends counts on thread exit. The reader totals the records in one
 pass. I checked those counts against each of the vector rows using
 the real dispatcher. The split policy uses the width, ownership and
 literal modal flag from one K site response per node. The oracle still
-calls the three original Rust predicates. The comparison keeps the raw diagnostics and ignores
+calls the original Rust predicates. The comparison keeps the raw
+diagnostics and ignores
 only panic thread numbers, temporary path names, loopback ports and
 test-runner times when comparing failure text. The dependent counts
 lines directly in Rust files replaced in the adapter tree. That metric
 is expected to change even if the generated JavaScript is identical.
+
+## Integration on compiler 335a4d45
+
+The two full suites shared 51 failures. One normalized failure message
+differed in the size of the Rust routes source after adapter substitution.
+The additional linked failure was a TextColor refusal on a design-mode
+pair in the mechanism matrix. Each invocation visits the same 2,701
+inputs and rewrites the same temporary app. The test writes app.forma
+for the design pairs. On separate invocations the failing companion
+mechanism changed, and a successful linked invocation checked 6,486
+documents. The original failure remains in evidence.json. The repetitions
+are diagnostic only. The cause is unresolved.
+
+A successful publication is weaker evidence than identical bytes. The
+stock control now repeats both ignored routed batches and compares
+relative paths and file hashes, including provenance and page assets,
+then compares the batch, home actions and journey answers byte for byte.
+All 313 published files matched. The phase answering journeys exercises
+the Rust engine. Browser-observed history, focus and accepted DOM state
+remain unverified.
