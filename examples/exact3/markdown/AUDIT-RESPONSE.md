@@ -1,5 +1,83 @@
 # Response to the independent Markdown audit
 
+## Third review, December 15
+
+The third reviewer refuted the lib.rs row on an 80 MB paragraph. I
+reopened the row in 0917df90f. It remains **partial** after the fixes
+below. The other eleven source rows and six test rows are unchanged.
+
+### F1. The plain request exhausted the addressable region
+
+I committed the original input in [large.rs](oracle/large.rs) before
+changing K and replayed it on the old adapter. For `"*a*\n"` repeated
+20,000,000 times, Rust returned 40,000,000 bytes. K failed with
+`Markdown exhausted the addressable word region`. Its initial estimate
+was 4,400,004,096 words. This exceeds the u32 element count even on
+native64. The document is a single paragraph, so breaking only on
+blank lines would not help this example.
+
+[stream.lsrk](stream.lsrk) now reuses the parser tables for unconfigured
+plain text, including plain ranges. It reads complete lines, defers
+unfinished blocks and retains open fences and tables. It can also
+release a prefix of a multiline paragraph when the emphasis pairs have
+resolved and neither inline lookahead nor block classification needs
+the suffix. Otherwise it increases the window until it can decide.
+It tracks consumed UTF-16 units, copies only selected output into the
+far end of the loan and publishes it in document order. All boundary
+decisions and text conversion stay in K. The Rust caller still lends
+the buffer and handles retries.
+
+* The original paragraph shape matched Rust byte for byte at 1, 16,
+  80 and 256 million input bytes. The results contained 500,000,
+  8,000,000, 40,000,000 and 128,000,000 bytes.
+* A separate 8 MB regression supplies five million words for four
+  million output bytes plus parser storage. A near-EOF range succeeds
+  with one million words. The pre-fix request needed over 440 million.
+* Tests place links, code, fences, quotes, Unicode, list markers, tables,
+  figures and footnotes around the 16 KiB boundary. Private K tests
+  also force small windows and retries. An exploratory native probe
+  compared 400,000 generated documents and ranges using windows of
+  one to 25 bytes. It matched stock Rust. That probe was separate
+  from the committed gate.
+* **Remaining size limit.** A window that cannot be released can grow
+  as large as a block. Configured plain text and the other full-parse
+  requests still allocate dense document-wide storage. The minimum
+  is 4,096 + 51 times bytes + 16 times LF count + argument bytes in
+  words, before configuration and result expansion. An unresolved
+  80 MB block with 20 million LFs can still exceed the limit. See
+  [README](README.md#size-limits-and-partial-coverage) for bounds.
+
+### F2. Audit host linker
+
+The reviewer reported ld64.lld 21 rejecting the selected SDK stubs
+and wasm-ld missing. This stopped that rerun before three-arm parity.
+The lane host supplies ld64.lld and wasm-ld 22.1.8 on PATH. The README
+lists these prerequisites. I left every arm enabled. I could not verify
+the reviewer's machine or repair its toolchain from this lane.
+
+### Third mutation sweep
+
+The [third sweep](oracle/mutation-counts-3.tsv) used archive 9918cc38c,
+seed 6, the joined K program and the committed Wasm corpus in each
+copy. I ran kmutate on every implementation file, including the new
+streaming module and shared text. Of 153 faults, 135 failed immediately.
+There were no timeouts. Five equivalent edits have explanations in
+[the ledger](mutation-survivors.tsv), including one repeat from round
+one. The [regression list](oracle/mutation-tests.tsv) includes the
+other 13. The new checks cover the following cases.
+
+* Headings, rules and blank lines terminate ordinary text. A possible
+  figure at the start of a continuation needs the surrounding block.
+* The last temporary result must fit below all accumulated bytes.
+  One word short fails and the exact fit preserves every byte.
+* Bold and italic pairs create delimiter events before the style pass.
+  The updated test refuses a change back to repainting interiors.
+* A high surrogate requires a backslash and u before its low surrogate.
+  A prefix ending at the last case-ignorable character has no following
+  cased character. A cached URL candidate needs room for a host.
+* A blank line or a less indented item stops ordered renumbering.
+  A plain range beginning after a replaced marker omits that marker.
+
 ## Second review, December 15
 
 The second reviewer confirmed ten implementation rows and found no
@@ -236,7 +314,7 @@ verification.
   3,329 µs for large style and 13,722 µs for nested emphasis at
   99,996 bytes. Rust took 836, 42,559 and 192,933 µs respectively.
 
-The two reopened rows return to complete at rung 3. All source items
+At the end of round two the two reopened rows returned to complete at rung 3. All source items
 have K implementations. The host supplies the region and converts
 values, with no Rust fallback. The slice, host memory and Pilot limits
-above still apply. The next independent verdict is pending.
+above still apply. The third review above supersedes that lib.rs result.
