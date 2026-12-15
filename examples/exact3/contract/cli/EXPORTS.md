@@ -244,3 +244,16 @@ and a `CliNameSource` pair of u32 generated and authored span IDs.
 | `cli_map_create` | Append a map. Keep a snapshot for a nonempty widgets, live_activities or watch member, including a non-array. Encode a missing or empty array as zero and a non-array as the u32 maximum. |
 | `cli_map_find` | Find the first map for sites and graph base. |
 | `cli_map_relocate` | Replace only the named map's source table after a successful relocation on the expected original. |
+
+## Active workspace policy
+
+[active_policy.lsrk](shared/active_policy.lsrk) uses `CliWorkspacePolicy`
+and `CliActivePolicy` from shared.lsrk. `CliReadAllowance` holds u32
+index and root, u64 used and limit, and a pending flag.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_policy_activate` | Append a fresh policy with zero usage and return its index. |
+| `cli_policy_remaining` | Return the remaining aggregate byte allowance, saturating at zero. |
+| `cli_policy_request` | Resolve pinned and static-data root selection. Compute the cap before the handle-relative read. |
+| `cli_policy_charge` | Settle once on the same live policy. Reject stale, unsuccessful or over-budget replies. Charge before checking text encoding. |

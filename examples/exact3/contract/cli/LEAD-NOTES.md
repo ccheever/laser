@@ -212,6 +212,13 @@ original order. Keep warning and fatal lists separate when calling
 
 ## session
 
+For src/session.rs and src/cx.rs use `shared/active_policy.lsrk` for
+policy-backed source and data reads. Select the active row at cx.policy
+from `cli_session_enter`. Replace per-read budget calculation and
+total_read_bytes writes with `cli_policy_request` and
+`cli_policy_charge` on the same row. Keep the active arena live through
+the nested call. Start a fresh allowance for the next compilation.
+
 For src/retained.rs and src/session.rs use `shared/retention.lsrk`.
 Replace the optional Kept storage with `Arena[CliKept]`. Pass the
 offered index to `cli_retention_begin`, then use `cli_retention_try`
@@ -352,6 +359,15 @@ batch above for the first three paths.
 
 ## paths
 
+For src/resolve.rs and src/workspace_policy.rs import
+`shared/active_policy.lsrk`. Use `cli_policy_activate` for
+ActivePolicy::from_policy. Pass the session's active index to
+`cli_policy_request` before the existing paths/read.lsrk containment
+walk. Feed the returned root and cap to the directory read.
+Return its byte count to `cli_policy_charge` even for a successful
+read that later fails UTF-8 conversion. Read the remaining budget
+with `cli_policy_remaining`. The no-policy fallback remains distinct.
+
 For src/resolve.rs use `cli_held_contract_text` from shared/context.lsrk
 for a single overlay lookup or `cli_contract_text` for canonical and
 raw keys. Keep the table in the same store as the session.
@@ -458,3 +474,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `source_map.lsrk` join on 335a4d45 passed 37 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `active_policy.lsrk` join on 335a4d45 passed 39 cases on each target.
+The audit rejected 36 of 40 changes with no timeouts. See the shared ledger.

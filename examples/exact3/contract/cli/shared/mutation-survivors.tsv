@@ -2,3 +2,7 @@ file	line	was	became	reason
 source_table.lsrk	38	<=	<	The next two preconditions require id below count and count at most the remaining length. A nonempty suffix has first strictly below units.len.
 layout_frames.lsrk	29	<	<=	Every admitted index is strictly below the length. The only extra index is the length itself, which still fails the immediate arena read before any write.
 source_map.lsrk	46	<	<=	At index equal to the arena length, maps.at(index) still fails before any write. Every valid map index satisfies both checks.
+active_policy.lsrk	20	>=	>	At equality the subtraction yields zero, exactly the value of the early return. The greater case still saturates.
+active_policy.lsrk	26	<	<=	The additional index equal to the arena length fails the immediate policies.at before a charge can be issued.
+active_policy.lsrk	29	<	<=	At equal per-file and remaining limits, assigning the file limit writes the same byte count.
+active_policy.lsrk	30	<	<=	At equal requested and available byte counts, the additional assignment preserves the same limit.
