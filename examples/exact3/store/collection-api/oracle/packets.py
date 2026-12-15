@@ -19,7 +19,7 @@ for op,b in rows():
     stream.extend(b)
 if stream:groups.append(bytes(stream))
 with (s/'packets.lsrk').open('w') as f:
-    f.write((s/'collection.lsrk').read_text())
+    f.write((s/'packet-base.lsrk').read_text())
     for i,b in enumerate(groups):
         f.write(f'\npub fn test_ca_packet_{i}() -> bool:\n\treturn ca_vector_test({literal(b)})\n')
 print('Packet and layout vectors',dict(counts))
