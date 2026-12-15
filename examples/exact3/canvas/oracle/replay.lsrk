@@ -546,8 +546,9 @@ fn test_canvas_private_write() -> bool:
 
 fn canvas_replay_trig(s,want: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	let result=canvas_sincos(canvas_at(s:,at: 0))
-	return f64_to_bits(result.s.h)==canvas_bits(s: want,at: 0) and f64_to_bits(result.c.h)==canvas_bits(s: want,at: 8)
+	var values: FixedArray[f64,2]=fixed_new()
+	if not canvas_rotation(angle: canvas_at(s:,at: 0),edit dst: values.as_mut_slice()): return false
+	return canvas_doubles(v: values.as_slice(),want:)
 
 @export_abi
 fn test_canvas_private_trig() -> bool:
@@ -639,3 +640,37 @@ fn canvas_detached_args(s: Slice[u8],count: u32,edit a: Slice[f64]) -> unit:
 	for i in 0..<count:
 		a[i]=canvas_at(s:,at: 2+i*8)
 	return
+
+fn canvas_replay_pattern(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let rep=canvas_repetition(s)
+	if rep!=as_u32(want[0]): return false
+	if rep==4: return want.len==1
+	var m: FixedArray[f64,6]=fixed_new()
+	var cmd: FixedArray[f64,7]=fixed_new()
+	for i in 0..<6:
+		m[i]=u32_to_f64(i+1)
+	if not canvas_pattern_matrix(id: as_u32(canvas_next_id(0)),m: m.as_slice(),edit dst: cmd.as_mut_slice()): return false
+	if not canvas_doubles(v: cmd.as_slice(),want: want.tail(1).take(56)): return false
+	return canvas_paint_code(fill: true,tag: 2)==as_u32(want[57]) and canvas_paint_code(fill: false,tag: 2)==as_u32(want[58])
+
+fn canvas_replay_gradient(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let r=canvas_at(s:,at: 0)
+	if canvas_stop_check(r)!=as_u32(want[0]): return false
+	var a: FixedArray[f64,6]=fixed_new()
+	a[2]=r
+	a[5]=1.0
+	if canvas_gradient_check(op: 31,a: a.as_slice())!=as_u32(want[1]): return false
+	a[2]=1.0
+	a[5]=r
+	return canvas_gradient_check(op: 31,a: a.as_slice())==as_u32(want[2])
+
+@export_abi
+fn test_canvas_private_pattern() -> bool:
+	if canvas_same_object(source_id: 1,other: 2,id: 1,other_id: 1): return false
+	if canvas_same_object(source_id: 1,other: 1,id: 2,other_id: 1): return false
+	if not canvas_same_object(source_id: 1,other: 1,id: 1,other_id: 1): return false
+	if canvas_seal_before(bytes: 8,operands: 131072): return false
+	if canvas_seal_before(bytes: 1048560,operands: 1): return false
+	return canvas_seal_before(bytes: 1048560,operands: 2) and canvas_seal_before(bytes: 1048577,operands: 0)

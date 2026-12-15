@@ -147,3 +147,40 @@ s=s[:s.index("impl std::fmt::Display for DrawError")]+Path(__file__).with_name("
 p.write_text(s)
 p=p.with_name("context.rs")
 p.write_text(p.read_text().replace("c.serialize()", "color::serialize(c)"))
+s=p.read_text()
+s=s.replace("self.writer.len() + 8 + operands.len() * 8 > SEAL_BYTES && !self.writer.is_empty()", "port_canvas::ffi::canvas_seal_before(self.writer.len() as u64,operands.len() as u32).unwrap()")
+s=s.replace("self.next_id += 1;", "self.next_id=port_canvas::ffi::canvas_next_id(id).unwrap().try_into().unwrap();")
+s=s.replace("self.id == other.id && Arc::ptr_eq(&self.inner, &other.inner)", "port_canvas::ffi::canvas_same_object(Arc::as_ptr(&self.inner) as u64,Arc::as_ptr(&other.inner) as u64,self.id,other.id).unwrap()")
+s=s.replace("!Arc::ptr_eq(&gradient.inner, &self.inner)","!port_canvas::ffi::canvas_same_object(Arc::as_ptr(&gradient.inner) as u64,Arc::as_ptr(&self.inner) as u64,0,0).unwrap()")
+replace("        match (fill, paint) {", "    /// A new id for a gradient", """        let (tag,values)=match paint {
+            Paint::Color(c,text)=>(0,self.env.operands(*c,text.as_deref()).to_vec()),
+            Paint::Gradient(id)=>(1,vec![*id as f64]),
+            Paint::Pattern(id)=>(2,vec![*id as f64]),
+        };
+        self.op(Op::from_code(port_canvas::ffi::canvas_paint_code(fill,tag).unwrap()).unwrap(),&values);
+    }
+
+""")
+s=s.replace("if !offset.is_finite() {","let check=port_canvas::ffi::canvas_stop_check(offset).unwrap(); if check==1 {",1).replace("if !(0.0..=1.0).contains(&offset) {","if check==2 {",1)
+s=s.replace("if ![x0, y0, x1, y1].iter().all(|v| v.is_finite()) {","if port_canvas::ffi::canvas_gradient_check(30,&[x0,y0,x1,y1]).unwrap()!=0 {")
+s=s.replace("if ![start_angle, x, y].iter().all(|v| v.is_finite()) {","if port_canvas::ffi::canvas_gradient_check(33,&[start_angle,x,y]).unwrap()!=0 {")
+s=s.replace("if ![x0, y0, r0, x1, y1, r1].iter().all(|v| v.is_finite()) {","let status=port_canvas::ffi::canvas_gradient_check(31,&[x0,y0,r0,x1,y1,r1]).unwrap(); if status==1 {")
+s=s.replace("if r0 < 0.0 || r1 < 0.0 {","if status>1 {").replace('if r0 < 0.0 { "r0" }','if status==2 { "r0" }')
+s=s.replace("let (s, c) = angle.sin_cos();","let mut pair=[0.;2]; assert!(port_canvas::ffi::canvas_rotation(angle,&mut pair).unwrap()); let [s,c]=pair;")
+s=s.replace("let (s, c) = (-angle).sin_cos();","assert!(port_canvas::ffi::canvas_rotation(-angle,&mut pair).unwrap()); let [s,c]=pair;")
+p.write_text(s)
+p=p.with_name("context")/"image.rs"
+s=p.read_text()
+s=s.replace("self.id == other.id && Arc::ptr_eq(&self.inner, &other.inner)", "ffi::canvas_same_object(Arc::as_ptr(&self.inner) as u64,Arc::as_ptr(&other.inner) as u64,self.id,other.id).unwrap()")
+s=s.replace("!Arc::ptr_eq(&pattern.inner, &self.inner)","!ffi::canvas_same_object(Arc::as_ptr(&pattern.inner) as u64,Arc::as_ptr(&self.inner) as u64,0,0).unwrap()")
+replace("        if !m.operands().iter()", "        lock(&self.inner).op(Op::PatternTransform", """        let mut ops=[0.;7];
+        if !ffi::canvas_pattern_matrix(self.id,&m.operands(),&mut ops).unwrap() {
+            return throw("TypeError", "The matrix has non-finite entries.");
+        }
+""")
+replace("        let rep = match repetition {", "        let mut g = self.g();", """        let rep=ffi::canvas_repetition(repetition.as_bytes()).unwrap();
+        if rep==4 {
+            return throw("SyntaxError",format!("The provided type ('{repetition}') is not one of 'repeat', 'no-repeat', 'repeat-x', or 'repeat-y'."));
+        }
+""")
+p.write_text(s)

@@ -31,6 +31,8 @@ families = {
     'font': 'units family bold font-size',
     'angle': 'sweep-angles',
     'detached': 'path-append path-radius',
+    'gradient': 'gradient',
+    'pattern': 'pattern seal',
     'trig': 'limb',
     'curve': 'radius-sign tangent collinear corner mirror',
     'svg': 'reflect arc-end svg-number',

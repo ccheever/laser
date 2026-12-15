@@ -36,6 +36,7 @@ fn main() {
     image_traces();
     record_cases();
     detached_paths();
+    objects();
     outlines();
     values();
     pixels();

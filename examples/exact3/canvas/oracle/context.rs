@@ -223,3 +223,45 @@ fn detached_paths() {
         }
     }
 }
+
+fn objects() {
+    for name in ["", "repeat", "repeat-x", "repeat-y", "no-repeat", "Repeat", "repeat-z", " "] {
+        let ctx=Context2d::new();
+        exact_canvas::images_in(&ctx.env().images).answer("src",Ok((5,7)),&[]);
+        let result=ctx.create_pattern_with_image_handle("src",name);
+        let mut answer=vec![];
+        match result {
+            Ok(Some(pattern)) => {
+                pattern.set_transform(&Matrix::new(1.,2.,3.,4.,5.,6.)).unwrap();
+                ctx.set_fill_style_canvas_pattern(&pattern);
+                ctx.set_stroke_style_canvas_pattern(&pattern);
+                for b in ctx.take_lists(){
+                    for r in records(&b).unwrap(){
+                        if r.op==Op::Pattern { answer.push(r.at(2) as u8); }
+                        if r.op==Op::PatternTransform { answer.extend(doubles(&r.operands().collect::<Vec<_>>())); }
+                        if matches!(r.op,Op::FillPattern|Op::StrokePattern){answer.push(r.op as u8);}
+                    }
+                }
+            },
+            Err(e)=>{assert_eq!(e.name,"SyntaxError"); answer.push(4);},
+            _=>unreachable!()
+        }
+        emit("pattern",name.as_bytes(),&answer);
+    }
+    for r in [0., -1., f64::INFINITY, f64::NAN, 0.5, 1., 2.] {
+        let ctx=Context2d::new();
+        let grad=ctx.create_linear_gradient(0.,0.,1.,1.).unwrap();
+        let mut status=vec![];
+        for v in [grad.add_color_stop_f64(r,"red"),
+                ctx.create_radial_gradient(0.,0.,r,0.,0.,1.).map(drop),
+                ctx.create_radial_gradient(0.,0.,1.,0.,0.,r).map(drop)] {
+            status.push(match v {
+                Ok(())=>0,
+                Err(e) if e.name=="TypeError"=>1,
+                Err(e) if e.name=="IndexSizeError"=>if e.message.contains("r1"){3}else{2},
+                _=>unreachable!()
+            });
+        }
+        emit("gradient",&r.to_le_bytes(),&status);
+    }
+}
