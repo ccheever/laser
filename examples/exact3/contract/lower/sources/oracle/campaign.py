@@ -1,4 +1,4 @@
-"""Validate the separate, reproducible kmutate sample against this checkout."""
+"""Validate committed and newly executed kmutate samples."""
 import csv
 from collections import Counter
 from join import parts, src
@@ -12,8 +12,11 @@ def key(row):
 
 def check(rows, stems, exact=True):
     reasons=read_rows(src/'mutation-survivors.tsv')
-    known={key(r) for r in reasons if r['reason'].strip()}
-    assert len(known)==len(reasons)
+    assert len({key(r) for r in reasons if r['reason'].strip()})==len(reasons)
+    for r in reasons:
+        line=(src/r['file']).read_text().splitlines()[int(r['line'])-1]
+        assert r['was'] in line, r
+    known={key(r) for r in reasons if r['campaign']=='kmutate'}
     files={stem+'.lsrk':(src/(stem+'.lsrk')).read_text().splitlines() for stem in stems}
     assert set(r['file'] for r in rows)==set(files)
     for r in rows:
@@ -28,5 +31,13 @@ def check(rows, stems, exact=True):
     counts=Counter(r['result'] for r in rows)
     return dict(files=len(files),seeded=len(rows),refused=counts['refused'],equivalent=counts['SURVIVED'])
 
-def committed():
-    return check(read_rows(src/'oracle/kmutate.tsv'),parts)
+def sample(fresh=None):
+    rows=read_rows(src/'oracle/kmutate.tsv')
+    if fresh is not None:
+        actual=read_rows(fresh)
+        # Elapsed seconds depend on the machine. Seeds and outcomes must match.
+        def outcomes(items):
+            return Counter((key(r),r['class'],r['result'],r['source']) for r in items)
+        assert outcomes(actual)==outcomes(rows), 'kmutate results differ from the committed sample'
+        rows=actual
+    return check(rows,parts)

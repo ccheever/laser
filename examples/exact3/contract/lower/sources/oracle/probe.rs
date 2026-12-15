@@ -51,6 +51,7 @@ fn sequence() {
         "component App:\n  state ready = true\n  sequence melody when ready:\n    play([], bpm=120)\n  view:\n    text \"ok\"\n",
     );
     assert_eq!(plan.sequences.len(), 1);
+    assert!(plan.sequences[0].gated && !plan.sequences[0].keyed);
 }
 
 #[test]
@@ -87,8 +88,10 @@ api g:
   source readGql(query: string) -> Item:
     pointer "/data"
 
+fn q() -> string = "query Q { item { id } }"
+
 component App:
-  resource item = g.readGql("query Q { item { id } }") else empty() keep
+  resource item = g.readGql(q()) else empty() keep
   view:
     text "ok"
 "#,
@@ -235,4 +238,113 @@ fn missing_signature() {
         },
         "lower-surface-signature",
     );
+}
+
+// Exercise the exact private module used by the crate. The baseline uses
+// the unmodified copy next to the standalone driver.
+#[cfg(test)]
+#[path = "../src/root_names.rs"]
+mod audit_names;
+#[cfg(not(test))]
+#[path = "root_names.rs"]
+mod audit_names;
+
+#[test]
+fn first_and_slots() {
+    let names = audit_names::first(["x", "x", "y"].into_iter());
+    assert_eq!(names.len(), 2);
+    assert_eq!((names["x"], names["y"]), (0, 2));
+    let file = contract_syntax::parse(
+        "component App:\n  state a = 0\n  mutation m as shape string\n  view:\n    text \"root\"\n",
+    )
+    .unwrap();
+    let mut root = file.components[0].clone();
+    let mut shadowed = root.mutations[0].clone();
+    shadowed.name = "a".into();
+    root.mutations.push(shadowed);
+    let slots = audit_names::slots(&root);
+    assert_eq!(slots.len(), 2);
+    assert_eq!(slots["a"], Ok(0));
+    assert_eq!(slots["m"], Err(0));
+}
+
+#[test]
+fn compiled_effect() {
+    let mut file = module_file();
+    let values = vec!["1e20"; 500].join(",");
+    file.modules[0].substitute = format!(r#"{{"effect":true,"x":[{values}]}}"#);
+    let mut checked =
+        contract_types::check_all(&file, true, contract_lower::tags::style, None).unwrap();
+    let analysis = contract_analyze::check(&checked).unwrap();
+    checked.types.components[0]
+        .sources
+        .insert("ping".into(), (vec![], contract_types::Ty::Unit));
+    let (p, _) = contract_lower::lower_all(
+        &checked,
+        &analysis,
+        None,
+        CaptureSites::Publication { omissions: false },
+        Profile::Web,
+        None,
+    )
+    .unwrap();
+    let expanded = vec!["1e+20"; 500].join(",");
+    assert_eq!(
+        p.str(p.modules[0].substitute),
+        format!(r#"{{"compiledEffect":true,"effect":true,"x":[{expanded}]}}"#)
+    );
+}
+
+#[test]
+fn bad_method() {
+    let src = "source products() -> string:\n  url \"https://products.example/items\"\n  method \"get\"\ncomponent App:\n  view:\n    text \"ok\"\n";
+    refusal(&contract_syntax::parse(src).unwrap(), |_| {}, "source-line");
+}
+
+#[test]
+fn state_dependent_keep() {
+    let src = r#"source note(id: string) -> string:
+  url "https://notes.example/notes/{id}"
+component App:
+  state draft = ""
+  resource list = note(draft) else empty() keep
+  view:
+    text "Notes"
+"#;
+    refusal(
+        &contract_syntax::parse(src).unwrap(),
+        |_| {},
+        "lower-resource-keep-identity",
+    );
+}
+
+#[test]
+fn module_options() {
+    let mut file = contract_syntax::parse(
+        "type Ping__options = {\n  title: string,\n}\ncomponent App:\n  view:\n    text \"ok\"\n",
+    )
+    .unwrap();
+    let mut module = module_file().modules.remove(0);
+    module.name = "Ping".into();
+    module.declared = "Ping".into();
+    file.modules.push(module);
+    let (plan, _) = lower_file(&file);
+    assert_eq!(
+        plan.sources[plan.modules[0].source.0 as usize].params.len,
+        1
+    );
+}
+
+#[test]
+fn empty_and_absent_schemes() {
+    let mut file = module_file();
+    file.modules[0].substitute = r#"{"images":{"scheme":""}}"#.into();
+    let mut other = file.modules[0].clone();
+    other.name = "pong".into();
+    other.declared = "pong".into();
+    other.package = "other".into();
+    other.substitute = r#"{"images":{"scheme":"\u+000"}}"#.into();
+    file.modules.push(other);
+    let (plan, _) = lower_file(&file);
+    assert_eq!(plan.modules.len(), 2);
 }

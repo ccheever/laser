@@ -88,10 +88,51 @@ The diagnostics included these calls.
 The missing definitions are in vendor/num/writer.lsrk, digits.lsrk
 and text.lsrk alongside the aggregate's existing numerical modules.
 The parent manifest and parent coverage table belong to the lead.
-See NOTES.md for the requested changes. These issues are outside the
-eight assigned files.
+The affected calls came from outside the eight assigned files.
 
 Appending the three unchanged vendor modules in scratch before record
 imports fixed the aggregate build. Lean approved 9,395 of 15,986 sites.
 The existing cl_native_typed_prop_schema loop invariant in transforms
-kept its runtime check. The parent still needs the import change.
+kept its runtime check. The lead has since added those
+imports and removed the duplicate coverage rows. I reran the aggregate
+verification with 283 files on 91ed8193. It passed with 15,376 of
+24,667 sites certified. There is no open dependency request.
+
+## Independent audits
+
+The private snapshot mismatch and weak early-return controls were
+group defects and are addressed here. The earlier reviewer reported
+an Apple linker failure with release LLVM bitcode. The check now
+uses Cargo release LTO disabled, the configuration that reviewer
+verified on macOS. This lane reran Linux x86-64 only. No compiler
+or integration blocker remains for the eight assigned files.
+
+## Friction with a fixed four-case Wasm test
+
+Compiler 91ed8193 accepted the three-arm suite in 8993107a2 and
+rejected the same test as an exported Wasm function. This test
+exercises the image scheme conflict check in module_sources.rs.
+The smallest confirmed failing context is the module admission test in
+the joined Wasm suite. The diagnostic points to this loop.
+
+~~~lsrk
+for i in 0..<4:
+  rows[12]=144+((i&1)<<1)
+  rows[25]=144+(i&2)
+  let status=cl_declare_module_sources(data: b"ab", seeds: empty, modules: rows.as_slice(), views: empty, edit work: tape.as_mut_slice(), edit dst: result.as_mut_slice())
+  if i==3:
+    if status!=1 or result[0]!=0 or result[1]!=1: return false
+  else if status!=0 or result[0]!=2: return false
+~~~
+
+~~~text
+error: wasm32 Lean certify gate failed (2984/4393 sites Lean-certified)
+wasm.test_cl_sources_audit_module_sources (function 294), declared on K line 7286: Lean cutpoint check failed. Function not proved. See the loop on K line 7310.
+wasm unexpected status 1
+~~~
+
+Reproduce with the full check at 8993107a2. I kept its generated source
+as scratch/failure-006.lsrk. I wanted to keep the four-iteration form
+with a diagnostic naming the unproved obligation. Spelling out the four
+calls passed the Wasm gate and all 101 Node tests. The production library
+and adapter are unchanged by this test edit.

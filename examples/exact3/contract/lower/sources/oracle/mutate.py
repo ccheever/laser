@@ -6,7 +6,7 @@ from join import src, parts
 
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'sources-mutation'
 target.mkdir(exist_ok=True, parents=True)
-env = dict(os.environ, CARGO_TARGET_DIR=str(target), TMPDIR=str(target))
+env = dict(os.environ, CARGO_PROFILE_RELEASE_LTO="false", CARGO_TARGET_DIR=str(target), TMPDIR=str(target))
 manifest = src.parents[4] / 'Cargo.toml'
 cmd = ['cargo','build','--manifest-path',str(manifest),'--release','--offline','--locked',
        '--message-format=json','-p','laser-pilot','-p','laser-ir','-p','laser-syntax']

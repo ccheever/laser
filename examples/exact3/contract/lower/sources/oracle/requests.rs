@@ -22,6 +22,16 @@ pub fn vectors() {
             vec![],
         ));
     }
+    for name in ["�", "x", "��"] {
+        let text = include_str!("products.contract").replace(
+            "https://products.example/items\"",
+            &format!("https://example.com/?%E2%82=1\"\n  pointer \"/items\"\n  next from \"/cursor\" query \"{name}\""),
+        );
+        cases.push((
+            contract_syntax::parse(&text).unwrap().sources[0].clone(),
+            vec![],
+        ));
+    }
     for (depth, width) in [(0, 1), (127, 256), (128, 256), (1, 257), (1, 0)] {
         let cursor = "/".repeat(depth);
         let key = "x".repeat(width);
