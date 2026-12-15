@@ -136,6 +136,23 @@ pub fn cam_private() -> u32:
 	old.sticky=true
 	let _=cam_pull(edit s:, shared: old)
 	if s.vel.x!=1.0 or not s.sticky: return 47
+	// Changing distance on a running rig sweeps the requested segment on
+	// step. A projection still has to clear the whole displayed arm.
+	var arm=cam_script_rig(kind: 2, ortho: false, hl: 0.0)
+	arm.ready=true
+	arm.clearance=true
+	arm.dist=12.0
+	arm.requested=6.0
+	arm.phase=2
+	a[14]=0
+	a[15]=0
+	if cam_orbit(edit s: arm, op: 1, a: a.as_slice(), t:)!=12 or arm.tmp.z!=6.0: return 48
+	arm.phase=2
+	arm.tmp=gm_v3_zero()
+	if cam_orbit(edit s: arm, op: 2, a: a.as_slice(), t:)!=12 or arm.tmp.z!=12.0: return 49
+	a[16]=f32_to_bits(f64_to_f32(0.25))
+	if cam_orbit(edit s: arm, op: 2, a: a.as_slice(), t:)!=12 or arm.tmp.z!=6.0 or arm.arm!=3.0: return 50
+	if cam_orbit(edit s: arm, op: 2, a: a.as_slice(), t:)!=0 or arm.goal!=1.5: return 51
 	return 0
 
 pub fn test_cam_private() -> u32:
