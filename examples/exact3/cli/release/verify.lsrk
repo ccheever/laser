@@ -1,0 +1,154 @@
+// A session supplies typed UTF-8 or a compact serde Value. One bad
+// input cancels the entire claim, including previously written commands.
+fn xcli_v_position(s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len>1 and s[0]==45: return false
+	let hosts=XCLI_GRAMMAR.read_u32_le(8)
+	for i in 0..<XCLI_GRAMMAR.read_u32_le(hosts):
+		let ref=xcli_elem(data: XCLI_GRAMMAR,list: hosts,i:)
+		if xcli_p_equal(g: XCLI_GRAMMAR,ref:,text: s): return false
+	return true
+
+fn xcli_v_clock(s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len<2 or s[0]!=43: return false
+	var bits: FixedArray[u64,1]=fixed_new()
+	if base_float(s: s.tail(1),single: false,edit dst: bits.as_mut_slice())!=0: return false
+	return bits[0]<0x7ff0000000000000 or bits[0]==0x8000000000000000
+
+fn xcli_v_type(s: Slice[u8], edit tmp: Slice[u8], edit d: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	var next: FixedArray[u32,1]=fixed_new()
+	for i in 0..<s.len:
+		if s[i]!=32 or i+1>=s.len or s[i+1]!=34: continue
+		let n=base_unquote(s:,start: i+1,edit next: next.as_mut_slice(),edit dst: tmp)
+		if n<0: continue
+		var end=next[0]
+		while end<s.len and (s[end]==32 or s[end]==9 or s[end]==10 or s[end]==13): end+=1
+		if end!=s.len: continue
+		if not xcli_v_position(s: s.take(i)): return false
+		for j in 0..<as_u32(n):
+			if tmp[j]==0: return false
+		xcli_p_s(edit d:, edit p:, s: s.take(i))
+		let value=p
+		p+=4
+		xcli_p_b(edit d:,edit p:,s: b"--text=")
+		xcli_p_b(edit d:,edit p:,s: tmp.take(as_u32(n)))
+		xcli_p_close(edit d:,p:,start: value)
+		return true
+	return false
+
+fn xcli_v_argv(s: Slice[u8],edit tmp: Slice[u8],edit d: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	var first=s.len
+	for i in 0..<s.len:
+		if s[i]==0: return false
+		if s[i]==32 and first==s.len: first=i
+	if base_compare(a: s,b: b"back")==0:
+		xcli_p_u(edit d:,edit p:,x: 2)
+		xcli_p_s(edit d:,edit p:,s: b"exact")
+		xcli_p_s(edit d:,edit p:,s: s)
+		return true
+	if first==s.len: return false
+	let op=s.take(first)
+	let arg=s.tail(first+1)
+	let typing=base_compare(a: op,b: b"type")==0
+	if typing: xcli_p_u(edit d:,edit p:,x: 4)
+	else: xcli_p_u(edit d:,edit p:,x: 3)
+	xcli_p_s(edit d:,edit p:,s: b"exact")
+	xcli_p_s(edit d:,edit p:,s: op)
+	if typing: return xcli_v_type(s: arg,edit tmp:,edit d:,edit p:)
+	if base_compare(a: op,b: b"clock")==0:
+		if not xcli_v_clock(s: arg): return false
+	else:
+		if base_compare(a: op,b: b"press")==0:
+			if arg.len>=5 and arg.eq_at(0,b"node "): return false
+		else if base_compare(a: op,b: b"open")!=0: return false
+		if not xcli_v_position(s: arg): return false
+	xcli_p_s(edit d:,edit p:,s: arg)
+	return true
+
+@export_abi
+pub fn xcli_replay(input: Slice[u8],edit tmp: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if tmp.len<input.len: return -1
+	var p: u32=0
+	if not xcli_v_argv(s: input,edit tmp:,edit d:,edit p:): return 0
+	if p>d.len: return -1
+	return as_i64(p)
+
+// The packet stores one shared explanation per claim followed by a
+// count and its commands. Roll back the cursor on a rejected input.
+fn xcli_v_claim(s: Slice[u8],edit tmp: Slice[u8],edit unquoted: Slice[u8],edit d: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	let verdict=xcli_co_find(s:,key: b"verdict")
+	let lo=as_u32(verdict>>32)
+	if as_u32(verdict)-lo!=7 or not s.eq_at(lo,b"\x22false\x22"): return false
+	let example=xcli_co_find(s:,key: b"counterexample")
+	let inputs=xcli_co_child(s:,parent: example,key: b"inputs")
+	let a=as_u32(inputs>>32)
+	if inputs==0 or s[a]!=91: return false
+	let list=s.take(as_u32(inputs)).tail(a)
+	var next: FixedArray[u32,1]=fixed_new()
+	let fact=xcli_co_find(s:,key: b"fact")
+	let why=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: b"replays the ")
+	let start=as_u32(fact>>32)
+	if fact!=0 and s[start]==34:
+		let n=base_unquote(s:,start:,edit next: next.as_mut_slice(),edit dst: tmp)
+		if n<0: return false
+		xcli_p_b(edit d:,edit p:,s: tmp.take(as_u32(n)))
+	xcli_p_b(edit d:,edit p:,s: b" counterexample from launch, in a session with no other journal")
+	xcli_p_close(edit d:,p:,start: why)
+	let item=p
+	p+=4
+	var count: u32=0
+	var st: FixedArray[u32,135]=fixed_new()
+	while true:
+		let event=base_pull(s: list,edit state: st.as_mut_slice())
+		if event==1 and st[1]==1: continue
+		if event==2 and st[1]==0: break
+		if event!=6: return false
+		let n=base_unquote(s: list,start: st[3],edit next: next.as_mut_slice(),edit dst: unquoted)
+		if n<0: return false
+		if not xcli_v_argv(s: unquoted.take(as_u32(n)),edit tmp:,edit d:,edit p:): return false
+		count+=1
+	if count==0: return false
+	if p<=d.len: xcli_p_set(edit dst: d,i: item,x: count)
+	return true
+
+fn xcli_v_list(doc,key: Slice[u8],edit tmp: Slice[u8],edit unquoted: Slice[u8],edit d: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	let part=xcli_co_find(s: doc,key:)
+	let a=as_u32(part>>32)
+	if part==0 or doc[a]!=91: return
+	let s=doc.take(as_u32(part)).tail(a)
+	var st: FixedArray[u32,135]=fixed_new()
+	var start: u32=0
+	while true:
+		let event=base_pull(s:,edit state: st.as_mut_slice())
+		if event==0 or event>=16: break
+		if event==3 and st[1]==2: start=st[3]
+		if event==4 and st[1]==1:
+			let keep=p
+			if not xcli_v_claim(s: s.take(st[4]).tail(start),edit tmp:,edit unquoted:,edit d:,edit p:): p=keep
+
+fn xcli_v_replays(doc: Slice[u8],edit tmp: Slice[u8],edit unquoted: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if tmp.len<doc.len or unquoted.len<doc.len: return -1
+	var p: u32=0
+	xcli_v_list(doc:,key: b"claims",edit tmp:,edit unquoted:,edit d:,edit p:)
+	xcli_v_list(doc:,key: b"properties",edit tmp:,edit unquoted:,edit d:,edit p:)
+	if p>d.len: return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_verify(doc: Slice[u8],edit tmp: Slice[u8],edit unquoted: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	return xcli_v_replays(doc:,edit tmp:,edit unquoted:,edit d:)
+
+@export_abi
+pub fn xcli_wait(doc: Slice[u8],edit tmp: Slice[u8],edit unquoted: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	return xcli_v_replays(doc:,edit tmp:,edit unquoted:,edit d:)

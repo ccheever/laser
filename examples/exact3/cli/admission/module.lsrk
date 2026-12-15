@@ -1,0 +1,156 @@
+// Module arguments are typed UTF-8. Errors and successful results stay
+// private until the caller has the whole message and the effect is final.
+fn xcli_m_refuse(inspect: bool, reason: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	xcli_p_u(edit d:, edit p:, x: 0)
+	xcli_p_s(edit d:, edit p:, s: reason)
+	if inspect:
+		xcli_p_s(edit d:, edit p:, s: b"No module receipt was written.")
+		xcli_p_s(edit d:, edit p:, s: b"a checked app and one of ios, macos, android or web")
+		xcli_p_s(edit d:, edit p:, s: b"Check module arguments")
+	else:
+		xcli_p_s(edit d:, edit p:, s: b"No package was added to app.json.")
+		xcli_p_s(edit d:, edit p:, s: b"an unused lowercase slug in an app directory")
+		xcli_p_s(edit d:, edit p:, s: b"Check module creation arguments")
+	xcli_p_s(edit d:, edit p:, s: b"exact")
+	xcli_p_s(edit d:, edit p:, s: b"help")
+	xcli_p_s(edit d:, edit p:, s: b"module")
+	if p>d.len: return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_module(target, name, app: Slice[u8], specified, receipt: bool, edit tmp: Slice[u8], edit scratch: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	if base_compare(a: target,b: b"inspect")==0:
+		var mode: u32=0
+		if base_compare(a: name,b: b"ios")==0: mode=2
+		else if base_compare(a: name,b: b"macos")==0: mode=3
+		else if base_compare(a: name,b: b"android")==0: mode=4
+		else if base_compare(a: name,b: b"web")==0: mode=5
+		else:
+			if not ms_put(edit dst: tmp,edit n: p,v: b"No app-owned provider host for "): return -1
+			if not ms_debug(edit dst: tmp,edit n: p,v: name): return -1
+			return xcli_m_refuse(inspect: true,reason: tmp.take(p),edit d:)
+		xcli_p_u(edit d:,edit p:,x: mode)
+	else:
+		if receipt or base_compare(a: target,b: b"new")!=0:
+			return xcli_m_refuse(inspect: false,reason: b"Use module new <slug> or module inspect <host> [--receipt <file>].",edit d:)
+		var size: u32=0
+		if not ms_put(edit dst: tmp,edit n: size,v: b"local/"): return -1
+		if not ms_put(edit dst: tmp,edit n: size,v: name): return -1
+		let n=ms_slug(s: tmp.take(size),edit dst: scratch)
+		if n>=-2 and n<0: return n
+		if n<0: return xcli_m_refuse(inspect: false,reason: scratch.take(as_u32(-3-n)),edit d:)
+		xcli_p_u(edit d:,edit p:,x: 1)
+		xcli_p_s(edit d:,edit p:,s: tmp.take(size))
+		xcli_p_s(edit d:,edit p:,s: scratch.take(as_u32(n)))
+	if specified: xcli_p_s(edit d:,edit p:,s: app)
+	else: xcli_p_s(edit d:,edit p:,s: b".")
+	if p>d.len: return -1
+	return as_i64(p)
+
+// The advice is determined by the failed operation. Preserve the first
+// failure even when releasing a tentative directory or closing a file.
+@export_abi
+pub fn xcli_module_failure(inspect: bool, kind: u32, subject, detail: Slice[u8], edit tmp: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	if kind==1:
+		xcli_p_b(edit d: tmp,edit p:,s: b"app.json: ")
+	else if kind==2:
+		xcli_p_b(edit d: tmp,edit p:,s: b"modules/")
+		xcli_p_b(edit d: tmp,edit p:,s: subject)
+		xcli_p_b(edit d: tmp,edit p:,s: b": ")
+	else if kind==3:
+		xcli_p_b(edit d: tmp,edit p:,s: subject)
+		xcli_p_b(edit d: tmp,edit p:,s: b": ")
+	else if kind>3: return -2
+	xcli_p_b(edit d: tmp,edit p:,s: detail)
+	if p>tmp.len: return -1
+	return xcli_m_refuse(inspect:,reason: tmp.take(p),edit d:)
+
+fn xcli_m_platform(edit d: Slice[u8], edit p: u32, sub, class, suffix: Slice[u8]) -> unit:
+	let path=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: sub)
+	xcli_p_b(edit d:,edit p:,s: class)
+	xcli_p_b(edit d:,edit p:,s: suffix)
+	xcli_p_close(edit d:,p:,start: path)
+
+fn xcli_m_swift(edit d: Slice[u8], edit p: u32, class: Slice[u8]) -> unit:
+	let start=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: b"import ExactAppModules\nimport struct ExactModules.CallContext\n\nfinal class ")
+	xcli_p_b(edit d:,edit p:,s: class)
+	xcli_p_b(edit d:,edit p:,s: b"Module: ExactModule {\n    func read(context: CallContext, args: Local")
+	xcli_p_b(edit d:,edit p:,s: class)
+	xcli_p_b(edit d:,edit p:,s: b"_ReadArgs) async throws -> String {\n        \x22ready\x22\n    }\n}\n")
+	xcli_p_close(edit d:,p:,start:)
+
+@export_abi
+pub fn xcli_module_files(slug: Slice[u8], edit tmp: Slice[u8], edit pkg: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	let n=ms_pascal_slug(s: slug,edit dst: tmp)
+	if n<0: return n
+	let m=ms_kotlin_package(s: slug,edit dst: pkg)
+	if m<0: return m
+	var p: u32=0
+	xcli_p_u(edit d:,edit p:,x: 5)
+	xcli_p_s(edit d:,edit p:,s: b"module.contract")
+	xcli_p_s(edit d:,edit p:,s: b"module:\n  async read() -> string\n")
+	xcli_p_s(edit d:,edit p:,s: b"web/index.mjs")
+	xcli_p_s(edit d:,edit p:,s: b"export async function read() { return \x22ready\x22 }\n")
+	xcli_m_platform(edit d:,edit p:,sub: b"ios/",class: tmp.take(as_u32(n)),suffix: b".swift")
+	xcli_m_swift(edit d:,edit p:,class: tmp.take(as_u32(n)))
+	xcli_m_platform(edit d:,edit p:,sub: b"macos/",class: tmp.take(as_u32(n)),suffix: b".swift")
+	xcli_m_swift(edit d:,edit p:,class: tmp.take(as_u32(n)))
+	xcli_m_platform(edit d:,edit p:,sub: b"android/",class: tmp.take(as_u32(n)),suffix: b".kt")
+	let start=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: b"package ")
+	xcli_p_b(edit d:,edit p:,s: pkg.take(as_u32(m)))
+	xcli_p_b(edit d:,edit p:,s: b"\n\nimport exact.android.ExactModule\nimport exact.android.ExactModuleContext\n\nfun exactModule(context: ExactModuleContext): ExactModule = object : ExactModule(context) {}\n\nsuspend fun read(context: ExactModuleContext): String = \x22ready\x22\n")
+	xcli_p_close(edit d:,p:,start:)
+	if p>d.len: return -1
+	return as_i64(p)
+
+// The caller returns the unchanged, validated package loan. Its five
+// relative names are ASCII by construction. Bodies are length-delimited.
+@export_abi
+pub fn xcli_module_created(slug, files: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if files.len<4 or files.read_u32_le(0)!=5 or not ms_slug_valid(v: slug,segments: true): return -2
+	var start: u32=4
+	var p: u32=0
+	xcli_p_u(edit d:,edit p:,x: 1)
+	let value=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: b"{\x22files\x22:[")
+	for i in 0..<5:
+		let end=ms_end(s: files,p: start)
+		if end==0: return -2
+		if i!=0: xcli_p_b(edit d:,edit p:,s: b",")
+		xcli_p_b(edit d:,edit p:,s: b"\x22modules/")
+		xcli_p_b(edit d:,edit p:,s: slug)
+		xcli_p_b(edit d:,edit p:,s: b"/")
+		xcli_p_b(edit d:,edit p:,s: files.take(end).tail(start+4))
+		xcli_p_b(edit d:,edit p:,s: b"\x22")
+		start=ms_end(s: files,p: end)
+		if start==0: return -2
+	if start!=files.len: return -2
+	xcli_p_b(edit d:,edit p:,s: b"],\x22package\x22:\x22local/")
+	xcli_p_b(edit d:,edit p:,s: slug)
+	xcli_p_b(edit d:,edit p:,s: b"\x22}")
+	xcli_p_close(edit d:,p:,start: value)
+	let text=p
+	p+=4
+	xcli_p_b(edit d:,edit p:,s: b"Created local/")
+	xcli_p_b(edit d:,edit p:,s: slug)
+	xcli_p_b(edit d:,edit p:,s: b" in modules/")
+	xcli_p_b(edit d:,edit p:,s: slug)
+	xcli_p_b(edit d:,edit p:,s: b"/.\n")
+	xcli_p_close(edit d:,p:,start: text)
+	if p>d.len: return -1
+	return as_i64(p)

@@ -2,7 +2,7 @@
 
 The CLI port remains experimental and incomplete. The lead group owns
 the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator and the fix controllers in K. Shipping Rust
+explanation, part of the table generator, fix and formatter controllers and parts of check, module, update, verification, setup, push and build explanation in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -10,9 +10,9 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 46 | 15,916 | 25 source files and 21 Rust test files |
+| 0 | 34 | 12,556 | 16 source files and 18 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 17 | 2,800 | Eleven complete sources, three partial sources and three replayed test files |
+| 2 | 29 | 6,160 | Eleven complete sources, twelve partial sources and six replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -26,11 +26,34 @@ in table.rs require the remaining handlers, so that file is still at
 rung 0. The two model and six macOS replacement tests have replay credit.
 All three hosts.rs tests run against the K parser and table generator.
 The parser replay includes the five synthetic and three real commands.
-Session dispatch remains Rust.
+Session dispatch remains Rust. All ten tests in fix.rs and the single
+fix_scenario.rs case passed through the K file and input controllers.
 
 ## Checks
 
-Update 5 is now active. This section uses the last completed
+Update 6 is active. The 11:49 Pacific merge incorporated b6a8643bd.
+The compiler changed at 11:44 Pacific. Three ongoing runs with mixed
+pins were stopped and retained as scratch/combined12.log through
+combined14.log. The fresh comparison started at 11:50. The shared
+record trial passed all 13 cases with edits and borrowed arenas.
+The 12:32, 12:52 and 13:12 Pacific merges were current. No other CLI group
+landed. At 12:52 the old combined15 group runner reached release,
+which had appeared after its private copy. The first exception was
+FileNotFoundError for tree/examples/exact3/cli/release. See the full
+scratch/combined15.log. Admissions through module passed before the
+exception, with 789 three-arm tests, 12,400 Wasm calls and 108
+directed faults. The separate release driver completed all 352
+three-arm cases, 2,278 Wasm calls and 64 directed faults. The new
+driver checks and joins the same private tree. A simulated late
+arrival and changed driver passed. The 12:53 copy still lacked a private
+test helper in its mutation batch. Stopped that run and the earlier
+one missing release after their active children exited. Their logs
+are scratch/combined18.log and scratch/combined16.log. The corrected
+combined19 run started at 13:01 Pacific.
+The independent Update 6 run through setup and inspection with
+RUST_TREE unset passed 5,090 tests on each of three arms, 13 shared
+layout cases and 39,304 Wasm calls. Both joined builds approved
+5,563 and retained 3,160 checks. See k-only.json. The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed
 comparisons for each component. The compiler changed during one run
 at 09:18 Pacific. That run was discarded. The unchanged decimal
 module initially failed Lean with the new compiler during installation.
@@ -39,7 +62,12 @@ The first full 91ed8193 comparison finished at 10:18 Pacific. Its
 Cargo adapter included both file controllers and the complete model.
 That joined library approved 3,816 sites with 2,277 residual. The
 group snapshot at the start of that run still contained just the model
-for fix. Subsequent sections have separate comparison records.
+for fix. The 10:41 Pacific
+comparison included the scheduler and input selector. The linked K
+library approved 4,118 sites and kept 2,556 residual checks. That
+run began with the group snapshot through file decisions, which passed
+121 tests, 4,713 Wasm calls and 40 directed faults. The typed decoder
+has separate comparison records.
 The first 91ed8193 K-only run passed all 744 tests on three arms
 and 4,063 Wasm calls. Native and Wasm each approved 3,687 sites
 with 2,251 residual on the joined build. The following counts for
@@ -98,8 +126,14 @@ individual groups include the previously recorded runs.
   with an unrelated array after findings. The other preserves the
   requested length. The handler timings in fix/research.md leave
   parity unresolved on all three workloads.
-  Diagnostic field validation and producer value conversion still use
-  Rust. See fix/input-comparison.json and fix/input-faults.json.
+  A second generated million matched the Rust typed decoder with
+  499,996 accepted forests and 500,004 refusals. The 100 new replay
+  cases passed on all three arms and caught twelve directed faults.
+  There were 11,668 Wasm calls across fix. The automatic decoder
+  sample rejected 23 of 24 after refinement. The changed root exit
+  timed out after 600 seconds. Rust still supplies exact
+  field errors and alternate representations. See fix/decode-comparison.json
+  and fix/research.md. Malformed inputs regressed 41.41% at the median.
 * The schedule matched 20 runs and 40 paths. Its 50 distinct vectors
   passed on all three builds. All twelve directed faults and 32 automatic
   samples were rejected after expanding the boundary checks.
@@ -117,6 +151,62 @@ individual groups include the previously recorded runs.
   The suite rejected all ten directed faults after adding an exact
   check for the collision count. See fix/replacement-faults.json. Rename and rehearsal showed
   paired changes of +15.31% and +2.91% with wide intervals.
+* The formatter matched 96 real runs and 1,000,000 span decisions.
+  All 119 cases passed on native, sanitized native and Pilot. Wasm
+  checked 9,097 calls. All 24 directed changes were detected. Neither
+  checking nor replacing established parity. The automatic sample
+  rejected all 24 changes to the atomic writer. Contract still supplies
+  the formatter itself. See admission/research.md.
+* The editor input checks reproduced 126 Rust answers and one million
+  generated buffer and path cases. All 156 replays passed on three arms
+  and caught 24 directed changes. The formatter and editor suite passed
+  all 275 tests and 9,775 Wasm calls, with 4,329 sites approved and
+  2,615 residual on native and Wasm. All 48 directed faults were refused.
+  See admission/evidence.json and admission/editor-comparison.json.
+  The first harness splice reported E0425 for check::run. Narrowing the
+  source match restored the entry point. The adapter still uses Rust for
+  serde errors, compilation and the Contract session.
+* Admission diagnostics matched 308 Rust cases. These include four full
+  handlers from table/authored.rs, the 32 list repairs, target overrides,
+  root drawings, iOS key parsing and range ordering. All 304 lower-level
+  replays passed on three arms and caught 24 directed changes. The joined
+  admission Wasm suite passed 10,928 calls. Native and Wasm approved
+  4,497 sites with 2,680 residual. See admission/site-comparison.json.
+  A short key first trapped in eq_at and the longest list hint ran out
+  of space. Explicit length checks and a larger hint buffer corrected both.
+* All 78 module comparisons and 1,000,000 generated manifest cases
+  matched. The module suite passed 210 tests on three builds, detected
+  all 36 directed faults and brought the admission Wasm probe to 12,400
+  calls. Native and Wasm approved 4,841 sites with 2,795 residual. See
+  admission/module-comparison.json. Receipt publication and manifest
+  changes remain experimental. The paired creation and inspection
+  medians fell 32.09% and 75.78%, but control variation precludes
+  adoption. See admission/research.md for memory costs and intervals.
+* The 335a4d45 report projection matched 336 cases, including the
+  original Rust loops for diagnostic, target and final results. A
+  further 1,000,000 generated reports agreed. All 432 tests passed
+  three arms and rejected 24 directed faults. The admission Wasm
+  probe passed 14,496 calls, with 4,941 approved sites and 2,807
+  residual on both targets. The paired medians for one and 64
+  diagnostics regressed 53.21% and 101.79%. Retain Rust.
+  See admission/report-comparison.json and admission/research.md.
+* The Update 6 path and schema comparison matched 1,737 cases and
+  1,000,000 additional prefix comparisons. All 1,764 replays passed
+  on three builds and caught 20 directed changes. The expanded
+  admission Wasm suite passed 16,562 calls. Native and Wasm approved
+  5,006 sites with 2,839 residual. See admission/path-comparison.json
+  and admission/research.md. Relative paths and vocabulary lookup
+  regressed by 51.03% and 640.82% in paired handler samples.
+* Inspection on 335a4d45 passed 217 module tests per arm, 17,477
+  admission Wasm calls and four new directed faults. The automatic
+  sample recorded 18 rejections, five survivors and one 120 second
+  timeout in scratch/inspect-6.tsv. The first harness build stopped
+  on LSR0002 for the reserved name out. See admission/research.md.
+* The module and admission samples caught 14 and 21 changes out of
+  24 respectively. The revised packet and duplicate probes passed
+  526 tests per arm, eight directed mutations and 17,488 Wasm calls.
+  See scratch/module-6.tsv, scratch/admit-6.tsv, the survivor ledger
+  and admission/research.md for the remaining equivalences.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
   299 documents and 1,842 references with zero errors or unchecked items.
@@ -124,7 +214,13 @@ individual groups include the previously recorded runs.
   then reported “LLP references and metadata: spawnSync python3 ETIMEDOUT”
   and “Gate exceeded its 60-second budget.” Running the same reference
   checker alone passed 310 documents and 2,089 references in 47,056 files
-  with zero errors or unchecked items. The full gate remains unresolved.
+  with zero errors or unchecked items. On the first Update 6 rerun
+  the seven budget categories passed. Caps tests, issues and references
+  then timed out under the shared 60-second limit. See scratch/gate-1201.log.
+  Separate runs of the identical three commands then passed all 22 caps
+  tests, issue format and 328 documents with 2,169 references across
+  49,181 files, zero errors and zero unchecked. See scratch/caps6.log,
+  scratch/issues6.log and scratch/refs6.log. The timed gate remains unresolved.
 * The integrated command ./check.sh exits 1. It retains the evidence
   and fails if either Cargo suite fails. See evidence.json for pins,
   actual commands and outcomes. Full Cargo logs are in the lane's
@@ -134,9 +230,9 @@ individual groups include the previously recorded runs.
 
 No Cargo package depends directly on exact-cli. The real downstream
 client was exact-session-verify's cli suite, which invokes the CLI binary.
-The latest completed Cargo comparison bypassed fourteen implementations
+The 10:41 Pacific Cargo comparison bypassed fourteen implementations
 wholly or in part, including all fix projections, file decisions and
-replacement. It predates the scheduler and input adapter. All 24 test files and the downstream test were
+replacement, scheduling and input selection. It predates the typed decoder. All 24 test files and the downstream test were
 byte-identical to the originals. All 200 named outcomes agreed.
 
 | Suite | Stock passed / failed / ignored | Adapter passed / failed / ignored | Cargo exit on both |
@@ -165,7 +261,23 @@ byte-identical to the originals. All 200 named outcomes agreed.
        left: String("incomplete (hostless): 9 held, 0 false, 1 unknown")
        right: "incomplete (hostless): 8 held, 0 false, 2 unknown"
 
-Two intermediate failures occurred while extending the integration.
+The 12:00 Pacific comparison linked the editor input and overlays as
+well as the decoder and formatter. The library was built before the
+compiler switched, on 91ed8193, with 4,329 approved and 2,615 residual.
+This run matched all 200 named outcomes, including the three failures
+above. See evidence.json and scratch/adapter11. The full driver exited
+1. It does not count as an Update 6 comparison.
+
+At 11:25 Pacific, after adding the typed decoder and formatter,
+stock passed 166 and failed one. The adapter passed 165 and failed two.
+Both verifier runs passed 24, failed two and ignored seven. Logs for the
+four commands are in scratch/adapter10. The adapter timed out in cli/tests/fix_scenario.rs
+at line 80. The test reported “exact fix records.json --dry-run --json”
+was still running after 5 s. A direct repeat of the same test binary
+passed the complete scenario in 5.41 s with the original per-command
+limit. See scratch/reprobe10.log. The timeout remains a failed run. Of the 200 named outcomes, 199 matched.
+
+Two earlier failures occurred while extending the integration.
 The joined Wasm build failed with “stack frame size (65808) exceeds
 limit (65536) in 'laser_xcli_explain'”. It passed with the catalog
 stack setting and the updated diagnostic reader. The first model
@@ -174,8 +286,7 @@ outer doc comment”. The overlay now preserves inner docs at the
 beginning of the module. The verification client in that failed
 run used the previously built binary and gets no integration credit.
 The repaired run matched all 167 CLI and 33 verification outcomes.
-Logs for this rerun are in scratch/adapter6. The new pin and remaining
-projections need another full check.
+Logs for this rerun are in scratch/adapter6. The newer checks use the matching compiler and all seven projections.
 
 An earlier adapter attempt used a longer temporary path. Its output
 included “path must be shorter than SUN_LEN”. It passed 152 CLI cases
@@ -214,8 +325,59 @@ and fix model linked. Single-id explanation regressed by 45.6% with
 a 95% interval of +31.8% to +69.7%. No other request establishes parity.
 See oracle/process.json for raw data and research.md for memory costs.
 
-Admission, dev, feedback, release, launch and process have frozen
-interfaces. None of those six directories was present at the 10:13
-Pacific fetch of 513a16a27. No shared-type request was pending.
+The six-workload admission comparison found +982.38% for stdin and
++398.08% for malformed buffer sets. Their peak RSS increased by
+393,216 and 835,584 bytes. The other four comparisons remain unresolved.
+See admission/research.md for paired intervals and memory, and
+admission/oracle/editor-timing.json for samples. Keep Rust in place.
+
+The lead took admission after the 10:33 Pacific fetch of 513a16a27.
+The 11:13 Pacific merge integrated 7ed7c602a. The remaining admission
+work includes source lookup, diagnostics, compilation and provider inspection. The lead took release after
+the 12:12 Pacific fetch of b6a8643bd. Dev, feedback, launch and process
+were absent. No shared-type request was pending.
+The verification study on 335a4d45 matched all 196 replay cases on
+three arms, 1,342 Wasm calls, 1,000,000 generated commands and 32,259
+mixed result documents. It rejected all 32 directed faults. Paired
+median times rose 23.48% per argument batch and 323.29% per result
+batch. Peak RSS was unchanged and up 245,760 bytes respectively.
+See release/research.md for uncertainty and the typed session boundary.
+Update matched 104 provider cases, 156 K request and completion
+checks on each arm, the four original commands against an empty local
+origin and 1,000,000 generated offline requests. The release Wasm
+run passed 2,278 calls and the update probes caught 32 mutations.
+Median time rose 87.38% on flag handling and 87.65% with providers.
+Build explanation matched 152 Rust cases, 162 tests per K arm, 12
+direct calls and one million generated paths on 335a4d45. It caught
+24 directed mutations. The release group now has 2,886 Wasm calls.
+The first empty-subject probe trapped in eq_at. Explicit length guards
+fixed it. Time increased 110.94% for revision queries, 493.96% for
+routing and 314.79% for results. Costs and intervals are in the
+release study.
+The host comparison on 335a4d45 matched 256 setup renders, eight
+signing diagnostics and two unmodified setup calls. The 256 probe
+traces check request order against the model. All 520 three-arm tests
+passed and the expanded release suite passed 7,270 Wasm calls. The
+first fault run stopped at an ambiguous match for unavailable. The
+narrowed selection rejected all 32 directed mutations. Setup took
+47.84% longer and signing took 30.93% longer on paired medians.
+See release/research.md for intervals, memory and provider assumptions.
+
+The 335a4d45 push comparison matched 196 calls and 1,000,000
+seeded requests. The first pass reported an untagged enum named
+PushReceipt instead of Receipt. The generated pass then exposed
+incorrect escaping of U+3DC77 by the toolchain table. The CLI uses
+the unmodified module schema escape table matching the pinned
+Rust compiler. After both fixes the suite passed 456 tests per arm,
+33 directed faults and 11,642 Wasm calls across release. The profile
+batch took 181.53% longer. The receipt interval includes a 14.14%
+slowdown. See release/research.md. A whitespace check found a blank
+line at EOF in the unchanged copy of modules/schema/fields.lsrk.
+Kept it to preserve the provider byte for byte.
+
+The 13:30 timed repository gate reported ETIMEDOUT on budgets,
+caps tests, issues and references, then “Gate exceeded its 60-second
+budget.” See scratch/gate-1330.log.
+
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.

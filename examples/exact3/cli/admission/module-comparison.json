@@ -1,0 +1,131 @@
+{
+  "commands": [
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/module_cases.rs @flags -o stockmodule",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockmodule",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/module_cases.rs @flags --cfg typed -L . -lstatic=manual -o kmodule",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kmodule",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/generated_module.rs @flags -L . -lstatic=manual -o manifests",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/manifests",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    }
+  ],
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "tests": {
+    "ok": true,
+    "passed": 210,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 34881.506
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "module_calls": 78,
+  "generated_manifest": {
+    "counts": [
+      171596,
+      482580,
+      345824
+    ],
+    "retries": 63710
+  },
+  "mutations": [
+    "inspect host",
+    "inspect refusal",
+    "new with receipt",
+    "manifest prefix",
+    "module path",
+    "web filename",
+    "swift template",
+    "android template",
+    "creation message",
+    "top level",
+    "escaped duplicate",
+    "nested duplicate",
+    "object duplicate",
+    "null packages",
+    "bad packages",
+    "array separator",
+    "object insertion",
+    "line ending",
+    "existing directory",
+    "manifest short write",
+    "starter interrupt",
+    "file close",
+    "guard reread",
+    "cleanup failure",
+    "symlink error",
+    "reserve failure",
+    "final file",
+    "empty selection",
+    "web receipt",
+    "absent directory",
+    "receipt output",
+    "link prefix",
+    "link message",
+    "retry receipt",
+    "unpublished receipt",
+    "receipt zero write"
+  ],
+  "lean": {
+    "approved": 4841,
+    "residual": 2795,
+    "modules": 10
+  },
+  "wasm32": {
+    "approved": 4841,
+    "residual": 2795,
+    "calls": 12400
+  }
+}

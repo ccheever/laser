@@ -14,7 +14,9 @@ case "${1:-all}" in
         python3 -B oracle/run.py bench
         ./parse/check.sh bench
         ./catalog/check.sh bench
-        exec ./fix/check.sh bench ;;
+        ./fix/check.sh bench
+        ./admission/check.sh bench
+        exec ./release/check.sh bench ;;
     join) exec python3 -B oracle/join.py join ;;
     all|k)
         rc=0

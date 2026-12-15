@@ -1,0 +1,96 @@
+{
+  "commands": [
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/path_cases.rs @flags -o stockpaths",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockpaths",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/path_cases.rs @flags --cfg typed -L . -lstatic=manual -o kpaths",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kpaths",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kpaths generated",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    }
+  ],
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "tests": {
+    "ok": true,
+    "passed": 1764,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 106218.094
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "location_cases": 1737,
+  "generated_paths": {
+    "cases": 1000000,
+    "lossy": 43243,
+    "relative": 84481
+  },
+  "mutations": [
+    "absolute prefix",
+    "root alone",
+    "current directory",
+    "mismatched path",
+    "component separator",
+    "consume prefix",
+    "first remaining",
+    "unchanged interior",
+    "lookup base",
+    "canonical file",
+    "failed lookup",
+    "preserve label",
+    "style vocabulary",
+    "property vocabulary",
+    "fold case",
+    "exact style",
+    "missing property",
+    "missing line",
+    "end bound",
+    "exact destination"
+  ],
+  "lean": {
+    "approved": 5006,
+    "residual": 2839,
+    "modules": 10
+  },
+  "wasm32": {
+    "approved": 5006,
+    "residual": 2839,
+    "calls": 16562
+  }
+}

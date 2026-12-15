@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 cli/build.rs,343,build,partial,1,catalog/build.lsrk catalog/revision.lsrk,Table validation and generation plus ordered Git queries and Cargo directives. Some invalid parser messages and debug escapes differ. Host performs effects.
-cli/src/build_why.rs,52,src,untouched,0,,release
+cli/src/build_why.rs,52,src,partial,2,release/why.lsrk,K selects and computes Unix revisions and routes and formats build outcomes. Rust supplies the session and typed receipt lookup and file effects.
 cli/src/dev_preflight.rs,57,src,untouched,0,,launch
 cli/src/help.rs,118,src,complete,2,manual/help.lsrk manual/grammar.lsrk,All operation rows and global projections.
 cli/src/lib.rs,293,src,untouched,0,,process
 cli/src/main.rs,139,src,untouched,0,,launch
-cli/src/ops/check.rs,417,src,untouched,0,,admission
-cli/src/ops/check_admit.rs,426,src,untouched,0,,admission
-cli/src/ops/check_overlays.rs,37,src,untouched,0,,admission
+cli/src/ops/check.rs,417,src,partial,2,admission/check.lsrk admission/report.lsrk,K selects input and platform and formats diagnostics and holes and totals. Rust compiles and supplies edit records and provider results.
+cli/src/ops/check_admit.rs,426,src,partial,2,admission/admit.lsrk admission/paths.lsrk,K chooses repairs and schema keys and relative paths and ranges. Rust locates source records within the plan.
+cli/src/ops/check_overlays.rs,37,src,partial,2,admission/overlays.lsrk admission/check.lsrk,K validates buffers and decides duplicate handling. Rust supplies serde errors and Contract owns canonicalization and the map.
 cli/src/ops/dev.rs,1227,src,untouched,0,,dev
 cli/src/ops/dev/server.rs,891,src,untouched,0,,dev
 cli/src/ops/dev/terminal.rs,130,src,untouched,0,,dev
@@ -19,21 +19,21 @@ cli/src/ops/feedback/mod.rs,1178,src,untouched,0,,feedback
 cli/src/ops/feedback/redact.rs,545,src,untouched,0,,feedback
 cli/src/ops/feedback/session.rs,664,src,untouched,0,,feedback
 cli/src/ops/feedback/surface.rs,83,src,untouched,0,,feedback
-cli/src/ops/fix.rs,227,src,partial,2,fix/read.lsrk fix/records.lsrk fix/schedule.lsrk fix/file.lsrk fix/replace.lsrk,Bounded input and syntax and order through file completion. Rust still materializes and validates typed Diagnostic and argv values and repacks the forest.
+cli/src/ops/fix.rs,227,src,partial,2,fix/read.lsrk fix/records.lsrk fix/decode.lsrk fix/schedule.lsrk fix/file.lsrk fix/replace.lsrk,Bounded input and typed arrays through grouped file completion. Rust supplies serde field errors and alternate forms including duplicate keys.
 cli/src/ops/fix/file.rs,130,src,complete,2,fix/file.lsrk fix/replace.lsrk,Metadata gate and edit decisions plus revision and replacement. Only requested effects and native handles stay in host. Twelve faults refused.
 cli/src/ops/fix/model.rs,364,src,partial,2,fix/model.lsrk fix/findings.lsrk,All seven projections plus outcome names and reasons. Rust materializes K result bytes as a Value and typed item fields through the adapter.
 cli/src/ops/fix/model_tests.rs,224,test,replayed,2,fix/model.lsrk fix/findings.lsrk,Both original tests through K. Includes the two thousand lists in each order and command deduplication.
 cli/src/ops/fix/replace.rs,134,src,complete,2,fix/replace.lsrk,Request sequencing and failure in K. Host executes requested native operations and the supplied finish action. Ten faults refused.
 cli/src/ops/fix/replace_tests.rs,164,test,replayed,2,fix/replace.lsrk,All six original macOS tests passed through the adapter.
-cli/src/ops/fmt.rs,168,src,untouched,0,,admission
+cli/src/ops/fmt.rs,168,src,partial,2,admission/fmt.lsrk admission/atomic.lsrk,Mode and diagnostics and atomic write sequencing in K. Contract formatting and JSON materialization still use Rust.
 cli/src/ops/help.rs,25,src,complete,2,catalog/help.lsrk,Top and per-verb outcomes and unknown verb refusals in K. The Rust adapter decodes the foreign types.
 cli/src/ops/mod.rs,44,src,complete,2,parse/line.lsrk parse/output.lsrk,K selects target and emits typed platform refusal. Both private bodies harvested unchanged including the non-Unix helper.
-cli/src/ops/module.rs,223,src,untouched,0,,admission
+cli/src/ops/module.rs,223,src,partial,2,admission/module.lsrk,K owns starter files and manifest changes and inspection output and both publication protocols. Rust supplies Contract and local inspection and release projection and serde errors.
 cli/src/ops/operations.rs,77,src,complete,2,catalog/operations.lsrk,52 row projections and 60 handler outcomes matched. Six directed faults refused.
-cli/src/ops/release.rs,1156,src,untouched,0,,release
+cli/src/ops/release.rs,1156,src,partial,2,release/setup.lsrk release/push.lsrk,K owns setup and signing guidance and push admission with both compatibility providers. Rust supplies Android SDK detection and receipt decoding and the other handlers.
 cli/src/ops/release/tests.rs,30,test,untouched,0,,release
-cli/src/ops/update.rs,130,src,untouched,0,,release
-cli/src/ops/verify.rs,91,src,untouched,0,,release
+cli/src/ops/update.rs,130,src,partial,2,release/update.lsrk,K selects anchor and provider call and all refusals and age warnings. Rust supplies typed success serialization and toolchain operations.
+cli/src/ops/verify.rs,91,src,partial,2,release/verify.lsrk,K validates hostless commands and assembles atomic replay groups for verify and wait. Rust supplies the session and typed result.
 cli/src/ops/version.rs,19,src,complete,2,catalog/version.lsrk,Typed version result and text in K. Caller lends version and foreign metadata.
 cli/src/parse.rs,749,src,complete,2,parse/line.lsrk parse/tokens.lsrk parse/parse.lsrk parse/refusals.lsrk parse/output.lsrk,K owns parsing and ordered diagnoses. K reads current fields after edits and retains original starts. Stat is a host effect.
 cli/src/reference.rs,38,src,complete,2,manual/reference.lsrk,Full page. Base 006 owns JSON pretty printing.
@@ -47,8 +47,8 @@ cli/tests/arguments.rs,233,test,untouched,0,,parse. Argument vectors exercise pa
 cli/tests/build_ios.rs,246,test,untouched,0,,release
 cli/tests/dev_preflight.rs,102,test,untouched,0,,launch
 cli/tests/feedback_v2.rs,886,test,untouched,0,,feedback
-cli/tests/fix.rs,362,test,untouched,0,,fix
-cli/tests/fix_scenario.rs,230,test,untouched,0,,fix
+cli/tests/fix.rs,362,test,replayed,2,fix/read.lsrk fix/records.lsrk fix/schedule.lsrk fix/file.lsrk fix/replace.lsrk fix/model.lsrk fix/findings.lsrk,All ten unmodified cases reach the K input controller including byte limits and truncated UTF-8 plus grouping and replacement.
+cli/tests/fix_scenario.rs,230,test,replayed,2,fix/read.lsrk fix/records.lsrk fix/schedule.lsrk fix/file.lsrk fix/replace.lsrk fix/model.lsrk fix/findings.lsrk,The complete cross-file scenario passed through order and independent file decisions and all result projections.
 cli/tests/fixtures.rs,238,test,untouched,0,,catalog
 cli/tests/hosts.rs,117,test,replayed,2,parse/parse.lsrk catalog/build.lsrk,All eight input lines hit K plus 23 engine rows from the K table builder. The last two session dispatch results still come from Rust.
 cli/tests/module.rs,140,test,untouched,0,,admission
@@ -61,5 +61,5 @@ cli/tests/studio.rs,480,test,untouched,0,,dev
 cli/tests/support/mod.rs,204,test,untouched,0,,process
 cli/tests/table.rs,1481,test,untouched,0,,manual. Budget and page replayed. Unrelated handlers still Rust.
 cli/tests/table/authored.rs,306,test,untouched,0,,admission
-cli/tests/update_releases.rs,68,test,untouched,0,,release
+cli/tests/update_releases.rs,68,test,replayed,2,release/update.lsrk,All four original requests ran through the K controller with the real local provider. Both handlers left the directory unchanged.
 cli/tests/web_author_commands.rs,120,test,untouched,0,,launch

@@ -1,0 +1,38 @@
+from batch import refuse
+
+def mutations(run,body,tests):
+    seeds=[
+      ('non-Apple sequence','last==0 and not apple','last==0 and apple','probe_0'),
+      ('remote variable','EXACT_REMOTE_IOS_HOST','REMOTE_IOS_HOST','probe_2'),
+      ('skip macOS','last==2 and not apple','last==2 and apple','probe_0'),
+      ('ios application','Xcode.app")','Other.app")','probe_128'),
+      ('developer path','DEVELOPER_DIR','DEVELOPER_DIRECTORY','probe_128'),
+      ('explicit selection','root=2','root=1','probe_132'),
+      ('symlink selection','found: root=1','found: root=0','probe_136'),
+      ('preferred directory','last==5 and found','last==5 and not found','probe_144'),
+      ('secondary path','Contents/Developer/','Developer/','probe_128'),
+      ('SDK test','SDKs/MacOSX.sdk','SDKs/Apple.sdk','probe_128'),
+      ('ios presence','st[2]=1','st[2]=0','probe_129'),
+      ('remote presence','st[5]=1','st[5]=0','probe_2'),
+      ('macos presence','last==5 or last==6','last==5','probe_160'),
+      ('android presence','st[4]=1','st[4]=0','probe_64'),
+      ('host fallback','var h: u32=2','var h: u32=3','setup_128'),
+      ('host parse','tag)==0: h=i','tag)!=0: h=i','setup_0'),
+      ('check mode','if check:','if not check:','setup_1'),
+      ('ios target','t==1 and available[0]','t==1 and available[1]','setup_66'),
+      ('macos target','t==3 and available[1]','t==3 and available[0]','setup_68'),
+      ('android sdk','sdk: available[2]','sdk: available[0]','setup_8'),
+      ('remote host','remote: available[3]','remote: available[0]','setup_16'),
+      ('platform order','if i==2: t=3','if i==2: t=2','setup_2'),
+      ('ready mode',' ready (',' enabled (','setup_31'),
+      ('reason','s: b" unavailable ','s: b" disabled ','setup_0'),
+      ('remedy','remedy\\x22:null','remedy\\x22:true','setup_0'),
+      ('separator','if i!=0:','if i==0:','setup_12'),
+      ('bundle error','Apple codesign','codesign','signing_7'),
+      ('lost','No iOS app','No app','signing_4'),
+      ('repair','Stamp an unsigned','Stamp a signed','signing_1'),
+      ('command arity','x: 4)','x: 3)','signing_2'),
+      ('executable','s: b"exact"','s: b"tool"','signing_0'),
+      ('unsigned','s: b"--unsigned"','s: b"--signed"','signing_3'),
+    ]
+    return refuse(run,body,tests,['setup'],[(k,a,b,'setup_'+case) for k,a,b,case in seeds],8,'release')

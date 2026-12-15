@@ -1,0 +1,28 @@
+fn xcli_a_missing_test(key, guidance: Slice[u8], present: bool, count: u64, ranged, explicit, requested: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,1024]=fixed_new()
+	if xcli_admit_guidance(key:,ranged:,explicit:)!=requested: return false
+	let n=xcli_admit(host: b"ios",key:,guidance:,count:,ranged:,explicit:,present:,edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+fn xcli_a_style_test(key: Slice[u8], name: u32, want: u64) -> bool:
+	facets fuel
+	var index: FixedArray[u64,1]=fixed_new()
+	let n=xcli_admit_style(key:,edit index: index.as_mut_slice())
+	return n==name and index[0]==want
+
+fn xcli_a_finding_test(files, raw, key: Slice[u8], present: bool, expected, ids: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[u64,60]=fixed_new()
+	for i in 0..<raw.len: rows[i]=as_u64(raw[i])
+	var order: FixedArray[u32,10]=fixed_new()
+	var d: FixedArray[u8,2048]=fixed_new()
+	let n=xcli_admit_finding(files:, rows: rows.as_slice().take(raw.len), target: b"app.contract", host: b"ios", message: b"message", key:, present:, edit order: order.as_mut_slice(), edit d: d.as_mut_slice())
+	if n!=as_i64(expected.len) or not d.as_slice().eq_at(0,expected): return false
+	for i in 0..<ids.len:
+		if order[i]!=as_u32(ids[i]): return false
+	return true
+
+pub fn test_xcli_site_missing_host() -> bool:
+	facets fuel
+	return not xcli_admit_duplicate(key: b"color",previous: b"style.color",wanted: b"x",other: b"x",count: 1)

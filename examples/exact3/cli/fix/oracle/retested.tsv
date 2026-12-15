@@ -18,3 +18,4 @@ fix/schedule.lsrk	11	fixes==0 or buf[tape[fixes]]!=91	false	refused	4.8
 fix/schedule.lsrk	22	or	and	refused	5.9
 fix/schedule.lsrk	114	g.len-a<8	false	refused	6.0
 fix/records.lsrk	79	false	true	refused	4.5
+fix/decode.lsrk	54	not dg_init(edit t:)	false	refused	13.3

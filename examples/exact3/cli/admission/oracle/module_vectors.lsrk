@@ -1,0 +1,181 @@
+fn xcli_m_arg_test(target,name: Slice[u8],receipt: bool,expected: Slice[u8]) -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var aux: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=xcli_module(target:,name:,app: b"",specified: false,receipt:,edit tmp: tmp.as_mut_slice(),edit scratch: aux.as_mut_slice(),edit d: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn xcli_m_files_test(name,expected,created: Slice[u8]) -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var aux: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let n=xcli_module_files(slug: name,edit tmp: tmp.as_mut_slice(),edit pkg: aux.as_mut_slice(),edit d: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	let m=xcli_module_created(slug: name,files: expected,edit d: dst.as_mut_slice())
+	return m==as_i64(created.len) and dst.as_slice().eq_at(0,created)
+
+fn xcli_m_manifest_test(s,package,expected: Slice[u8]) -> bool:
+	facets fuel
+	var tape: FixedArray[u32,512]=fixed_new()
+	var canon: FixedArray[u8,512]=fixed_new()
+	var stage: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=xcli_module_manifest(s:,package:,edit tape: tape.as_mut_slice(),edit canon: canon.as_mut_slice(),edit stage: stage.as_mut_slice(),edit d: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn xcli_m_failure_test(inspect: bool,kind: u32,subject,detail,expected: Slice[u8]) -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var d: FixedArray[u8,1024]=fixed_new()
+	let n=xcli_module_failure(inspect:,kind:,subject:,detail:,edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+fn xcli_m_inspect_test(manifest,release,row,host,output: Slice[u8],receipt,parent: bool,expected: Slice[u8]) -> bool:
+	facets fuel
+	var tape: FixedArray[u32,512]=fixed_new()
+	var canon: FixedArray[u8,512]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var d: FixedArray[u8,8192]=fixed_new()
+	let n=xcli_module_inspect(manifest:,release:,row:,host:,output:,receipt:,parent:,edit tape: tape.as_mut_slice(),edit canon: canon.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice())
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+// Traces are triples of the requested operation, reply and byte count.
+// The terminal call checks the surviving first error and file index.
+fn xcli_m_steps_test(steps: Slice[u8], changed: bool, failure, reason, prefix, file: u64, expected: Slice[u8]) -> bool:
+	facets fuel
+	var st: FixedArray[u64,8]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	var sizes: FixedArray[u64,6]=fixed_new()
+	for i in 0..<6: sizes[i]=as_u64(i+4)
+	var reply: u32=0
+	var count: u64=0
+	var i: u32=0
+	while i<steps.len:
+		var op: i64=0
+		if changed: op=xcli_admission_step(original: b"a",observed: b"b",lengths: sizes.as_slice(),reply:,count:,edit st: st.as_mut_slice(),edit d: d.as_mut_slice())
+		else: op=xcli_admission_step(original: b"a",observed: b"a",lengths: sizes.as_slice(),reply:,count:,edit st: st.as_mut_slice(),edit d: d.as_mut_slice())
+		if op!=as_i64(steps[i]): return false
+		if op==0:
+			return i+3==steps.len and st[0]==22 and st[1]==file and st[3]==as_u64(expected.len) and st[4]==failure and st[5]==reason and st[6]==prefix and st[7]==0 and d.as_slice().eq_at(0,expected)
+		if op==11 and st[2]+st[3]!=4: return false
+		if op==15 and st[2]+st[3]!=4+st[1]+1: return false
+		reply=as_u32(steps[i+1])
+		count=as_u64(steps[i+2])
+		i+=3
+	return false
+
+fn xcli_m_receipt_test(steps: Slice[u8],written,error: u64) -> bool:
+	facets fuel
+	var st: FixedArray[u64,3]=fixed_new()
+	var reply: u32=0
+	var count: u64=0
+	var i: u32=0
+	while i<steps.len:
+		let op=xcli_module_receipt(size: 7,reply:,count:,edit st: st.as_mut_slice())
+		if op!=as_i64(steps[i]): return false
+		if op==0: return i+3==steps.len and st[0]==5 and st[1]==written and st[2]==error
+		reply=as_u32(steps[i+1])
+		count=as_u64(steps[i+2])
+		i+=3
+	return false
+
+fn xcli_m_guard(s,package: Slice[u8],cap: u32) -> i64:
+	facets fuel
+	var tape: FixedArray[u32,128]=fixed_new()
+	var canon: FixedArray[u8,128]=fixed_new()
+	var stage: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	return xcli_module_manifest(s:,package:,edit tape: tape.as_mut_slice(),edit canon: canon.as_mut_slice(),edit stage: stage.as_mut_slice(),edit d: dst.as_mut_slice().take_mut(cap))
+
+fn xcli_m_bad_reply(op: u64,reply: u32,count: u64) -> bool:
+	facets fuel
+	var lengths: FixedArray[u64,6]=fixed_new()
+	var st: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	st[0]=op
+	st[2]=1
+	st[3]=4
+	let r=xcli_admission_step(original: b"a",observed: b"a",lengths: lengths.as_slice(),reply:,count:,edit st: st.as_mut_slice(),edit d: dst.as_mut_slice())
+	return r==-2 and st[0]==op and st[1]==0 and st[2]==1 and st[3]==4 and st[4]==0 and st[5]==0 and st[6]==0 and st[7]==0
+
+pub fn test_xcli_module_header() -> bool:
+	facets fuel
+	return xcli_m_guard(s: b"{",package: b"local/a",cap: 3)==-1 and xcli_m_guard(s: b"{",package: b"local/a",cap: 4)==0
+
+pub fn test_xcli_module_segment() -> bool:
+	facets fuel
+	return xcli_m_guard(s: b"{}",package: b"local/a-",cap: 128)==-2 and xcli_m_guard(s: b"{}",package: b"local/a-1",cap: 128)==-2
+
+pub fn test_xcli_module_pretty_space() -> bool:
+	facets fuel
+	return xcli_m_guard(s: b"{}",package: b"local/a",cap: 4)==-1
+
+pub fn test_xcli_module_bad_count() -> bool:
+	facets fuel
+	return xcli_m_bad_reply(op: 1,reply: 0,count: 1) and xcli_m_bad_reply(op: 11,reply: 1,count: 1) and xcli_m_bad_reply(op: 15,reply: 0,count: 5) and xcli_m_bad_reply(op: 11,reply: 3,count: 1)
+
+pub fn test_xcli_module_route() -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var p: u32=0
+	let row=b"\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00A\x01\x00\x00\x00B\x00\x00\x00\x00"
+	let expected=b"  No local packages selected.\n  A opens B\n"
+	return xcli_m_entries(row:,start: 0,edit d: d.as_mut_slice(),edit p:) and p==expected.len and d.as_slice().eq_at(0,expected)
+
+pub fn test_xcli_module_links() -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var p: u32=0
+	let doc=b"{\x22link\x22:[\x22local/\x22,\x22local/a\x22]}"
+	let names=b"\x22local/\x22,\x22local/a\x22"
+	if not xcli_m_links(doc:,text: false,edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice(),edit p:): return false
+	if p!=names.len or not d.as_slice().eq_at(0,names): return false
+	p=0
+	let lines=b"  local/ selected by app.json link\n  local/a selected by app.json link\n"
+	return xcli_m_links(doc:,text: true,edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice(),edit p:) and p==lines.len and d.as_slice().eq_at(0,lines)
+
+pub fn test_xcli_module_empty_receipt() -> bool:
+	facets fuel
+	var st: FixedArray[u64,3]=fixed_new()
+	if xcli_module_receipt(size: 0,reply: 0,count: 0,edit st: st.as_mut_slice())!=1: return false
+	if xcli_module_receipt(size: 0,reply: 0,count: 0,edit st: st.as_mut_slice())!=3: return false
+	return xcli_module_receipt(size: 0,reply: 0,count: 0,edit st: st.as_mut_slice())==0 and st[0]==5 and st[1]==0 and st[2]==0
+
+pub fn test_xcli_module_explicit() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,32]=fixed_new()
+	var aux: FixedArray[u8,32]=fixed_new()
+	var d: FixedArray[u8,32]=fixed_new()
+	let n=xcli_module(target: b"inspect",name: b"web",app: b"./p",specified: true,receipt: false,edit tmp: tmp.as_mut_slice(),edit scratch: aux.as_mut_slice(),edit d: d.as_mut_slice())
+	return n==11 and d.as_slice().eq_at(0,b"\x05\x00\x00\x00\x03\x00\x00\x00./p")
+
+pub fn test_xcli_module_short_reason() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,3]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	return xcli_module_failure(inspect: true,kind: 3,subject: b"f",detail: b"!",edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice())==-1
+
+pub fn test_xcli_module_short_names() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,16]=fixed_new()
+	var pkg: FixedArray[u8,16]=fixed_new()
+	var d: FixedArray[u8,2048]=fixed_new()
+	if xcli_module_files(slug: b"a",edit tmp: tmp.as_mut_slice().take_mut(0),edit pkg: pkg.as_mut_slice(),edit d: d.as_mut_slice())!=-1: return false
+	return xcli_module_files(slug: b"a",edit tmp: tmp.as_mut_slice(),edit pkg: pkg.as_mut_slice().take_mut(12),edit d: d.as_mut_slice())==-1
+
+pub fn test_xcli_module_packet() -> bool:
+	facets fuel
+	var files: FixedArray[u8,44]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	files[0]=4
+	if xcli_module_created(slug: b"a",files: files.as_slice(),edit d: d.as_mut_slice())!=-2: return false
+	files[0]=5
+	if xcli_module_created(slug: b"a",files: files.as_slice(),edit d: d.as_mut_slice())<=0: return false
+	files[8]=255
+	files[9]=255
+	files[10]=255
+	files[11]=255
+	return xcli_module_created(slug: b"a",files: files.as_slice(),edit d: d.as_mut_slice())==-2

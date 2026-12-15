@@ -179,7 +179,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 11676.292
+    "elapsed_ms": 12477.387
   },
   "wasm32": {
     "approved": 619,
@@ -198,8 +198,8 @@
     "seed": "4938004218644201785"
   },
   "integrated_lean": {
-    "approved": 3816,
-    "residual": 2277,
+    "approved": 4329,
+    "residual": 2615,
     "sources": [
       "manual/grammar.lsrk",
       "manual/words.lsrk",
@@ -243,7 +243,18 @@
       "fix/model.lsrk",
       "fix/findings.lsrk",
       "fix/replace.lsrk",
-      "fix/file.lsrk"
+      "fix/file.lsrk",
+      "fix/vendor/op/json.lsrk",
+      "fix/vendor/op/diag.lsrk",
+      "fix/vendor/op/records.lsrk",
+      "fix/schedule.lsrk",
+      "fix/read.lsrk",
+      "fix/records.lsrk",
+      "fix/decode.lsrk",
+      "admission/atomic.lsrk",
+      "admission/fmt.lsrk",
+      "admission/check.lsrk",
+      "admission/overlays.lsrk"
     ],
     "pending": []
   },

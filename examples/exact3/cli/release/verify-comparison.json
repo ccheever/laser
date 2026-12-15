@@ -1,0 +1,125 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/verify_cases.rs @flags -o stockverify",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockverify",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/verify_cases.rs @flags --cfg typed -L . -lstatic=manual -o kverify",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kverify",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/generated_verify.rs @flags --cfg typed -L . -lstatic=manual -o generated_verify",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/generated_verify",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    }
+  ],
+  "tests": {
+    "ok": true,
+    "passed": 196,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 26967.923
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "verify_cases": 196,
+  "generated_verify": {
+    "total": 1000000,
+    "accepted": 359447,
+    "documents": 32259
+  },
+  "mutations": [
+    "bare dash",
+    "dash option",
+    "host name",
+    "duration prefix",
+    "negative zero",
+    "finite",
+    "duration sign",
+    "float parse",
+    "JSON delimiter",
+    "JSON suffix",
+    "JSON whitespace",
+    "type option",
+    "decoded NUL",
+    "text flag",
+    "input NUL",
+    "first space",
+    "history",
+    "node prefix",
+    "unknown operation",
+    "type arity",
+    "verdict",
+    "counterexample",
+    "inputs",
+    "fact text",
+    "explanation",
+    "nonstring",
+    "empty inputs",
+    "count",
+    "rollback",
+    "claims",
+    "properties",
+    "item depth"
+  ],
+  "lean": {
+    "approved": 4208,
+    "residual": 2595,
+    "modules": 10
+  },
+  "wasm32": {
+    "approved": 4208,
+    "residual": 2595,
+    "calls": 1342
+  },
+  "scope": "Separate release runs on the same sources. Earlier release Cargo dependencies reused from the same pin. The command list covers Rust probes and K tests."
+}

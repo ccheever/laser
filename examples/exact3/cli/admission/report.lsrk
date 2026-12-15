@@ -1,0 +1,159 @@
+// The typed compiler loan contains an optional JSON object with the
+// candidates, context, expected type and scope. Add the source coordinates
+// in the CLI. An absent hole is distinct from an empty expected type.
+fn xcli_r_hole(hole, file: Slice[u8], pos: Slice[u32], edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	let start=p
+	p+=4
+	xcli_p_b(edit d:, edit p:, s: hole.take(hole.len-1))
+	xcli_p_b(edit d:, edit p:, s: b",\x22file\x22:")
+	if not xcli_c_quoted(edit d:,edit p:,s: file): return false
+	xcli_p_b(edit d:, edit p:, s: b",\x22line\x22:")
+	xcli_c_num(edit d:,edit p:,x: pos[0])
+	xcli_p_b(edit d:, edit p:, s: b",\x22col\x22:")
+	xcli_c_num(edit d:,edit p:,x: pos[1])
+	xcli_p_b(edit d:, edit p:, s: b",\x22end_col\x22:")
+	xcli_c_num(edit d:,edit p:,x: pos[2])
+	xcli_p_b(edit d:,edit p:,s: b"}")
+	xcli_p_close(edit d:,p:,start:)
+	return true
+
+fn xcli_r_bracket(id: Slice[u8],edit d: Slice[u8],edit p: u32) -> unit:
+	xcli_p_b(edit d:, edit p:, s: b"[")
+	xcli_p_b(edit d:, edit p:, s: id)
+	xcli_p_b(edit d:, edit p:, s: b"]")
+
+fn xcli_r_detail(id,msg: Slice[u8],generic: bool,edit d: Slice[u8],edit p: u32) -> unit:
+	if generic:
+		xcli_r_bracket(id:,edit d:,edit p:)
+		xcli_p_b(edit d:, edit p:, s: b" ")
+	xcli_p_b(edit d:, edit p:, s: msg)
+
+fn xcli_r_location(file: Slice[u8],line: u64,edit d: Slice[u8],edit p: u32) -> unit:
+	xcli_p_b(edit d:,edit p:,s: file)
+	xcli_p_b(edit d:,edit p:,s: b":")
+	xcli_a_unsigned(edit d:,edit p:,value: line)
+	xcli_p_b(edit d:,edit p:,s: b": ")
+
+@export_abi
+pub fn xcli_check_issue(id, msg, file, src, expected, hole: Slice[u8], info: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if info.len<6: return -2
+	let tag=xcli_check_id(id:,warning: info[3]!=0)
+	let generic=tag==0 or tag==2
+	var p: u32=0
+	xcli_p_u(edit d:,edit p:,x: tag)
+	let detail=p
+	p+=4
+	xcli_r_detail(id:,msg:,generic:,edit d:,edit p:)
+	xcli_p_close(edit d:,p:,start: detail)
+	if hole.len!=0:
+		xcli_p_u(edit d:,edit p:,x: 2)
+		xcli_p_s(edit d:,edit p:,s: expected)
+		xcli_p_s(edit d:,edit p:,s: b"?")
+		// The smallest object with a field has six bytes, e.g. {"":0}.
+		if hole.len<6 or hole[0]!=123 or hole[hole.len-1]!=125: return -2
+		if not xcli_r_hole(hole:,file:,pos: info,edit d:,edit p:): return -1
+	else if generic:
+		xcli_p_u(edit d:,edit p:,x: 1)
+		let actual=p
+		p+=4
+		xcli_r_bracket(id:,edit d:,edit p:)
+		xcli_p_close(edit d:,p:,start: actual)
+	else: xcli_p_u(edit d:,edit p:,x: 0)
+	var span: u64=~0
+	if info[4]!=0: span=xcli_a_span(s: src,line: info[0],col: info[1],end_col: info[2])
+	if span==~0: xcli_p_u(edit d:,edit p:,x: 0)
+	else:
+		xcli_p_u(edit d:,edit p:,x: 1)
+		xcli_a_range(s: src,span:,edit d:,edit p:)
+	if info[5]!=0: xcli_p_u(edit d:,edit p:,x: 2)
+	else if generic: xcli_p_u(edit d:,edit p:,x: 0)
+	else:
+		xcli_p_u(edit d:,edit p:,x: 1)
+		let title=p
+		p+=4
+		xcli_p_b(edit d:,edit p:,s: b"Explain \x60")
+		xcli_p_b(edit d:,edit p:,s: id)
+		xcli_p_b(edit d:,edit p:,s: b"\x60")
+		xcli_p_close(edit d:,p:,start: title)
+		xcli_p_s(edit d:,edit p:,s: b"exact")
+		xcli_p_s(edit d:,edit p:,s: b"explain")
+		xcli_p_s(edit d:,edit p:,s: id)
+	let line=p
+	p+=4
+	xcli_r_location(file:,line: as_u64(info[0]),edit d:,edit p:)
+	xcli_r_detail(id:,msg:,generic:,edit d:,edit p:)
+	xcli_p_close(edit d:,p:,start: line)
+	if p>d.len: return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_check_platform(host: Slice[u8],present,strict,ok: bool) -> u32:
+	if not ok: return 0
+	if not present:
+		if strict: return 1
+		return 0
+	if base_compare(a: host,b: b"ios")==0: return 2
+	if base_compare(a: host,b: b"macos")==0: return 3
+	if base_compare(a: host,b: b"android")==0: return 4
+	if base_compare(a: host,b: b"preview")==0: return 5
+	if base_compare(a: host,b: b"web")==0: return 6
+	return 0
+
+fn xcli_r_target(target, host: Slice[u8],present: bool,edit d: Slice[u8],edit p: u32) -> unit:
+	xcli_p_b(edit d:,edit p:,s: target)
+	if present:
+		xcli_p_b(edit d:,edit p:,s: b" (")
+		xcli_p_b(edit d:,edit p:,s: host)
+		xcli_p_b(edit d:,edit p:,s: b")")
+
+@export_abi
+pub fn xcli_check_target(target, host, file, msg: Slice[u8],ranged, error: bool,line: u64,edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	if error: xcli_p_u(edit d:,edit p:,x: 1)
+	else: xcli_p_u(edit d:,edit p:,x: 0)
+	if ranged: xcli_r_location(file:,line:,edit d:,edit p:)
+	else:
+		xcli_r_target(target:,host:,present: true,edit d:,edit p:)
+		xcli_p_b(edit d:,edit p:,s: b": ")
+	xcli_p_b(edit d:, edit p:, s: msg)
+	if p>d.len: return -1
+	return as_i64(p)
+
+// Compact JSON holes and rendered findings are framed separately.
+// Preserve compiler order, including empty and multi-line messages.
+fn xcli_r_join(items: Slice[u8],separator: u8,edit d: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<items.len:
+		let end=ms_text(s: items,p: at)
+		if end==0: return false
+		if at!=0:
+			if p<d.len: d[p]=separator
+			p+=1
+		xcli_p_b(edit d:,edit p:,s: items.take(end).tail(at+4))
+		at=end
+	return true
+
+@export_abi
+pub fn xcli_check_report(target,host,holes,lines: Slice[u8],present,ok,findings: bool,errors: u64,edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=4
+	xcli_p_b(edit d:,edit p:,s: b"{\x22errors\x22:")
+	xcli_a_unsigned(edit d:,edit p:,value: errors)
+	xcli_p_b(edit d:,edit p:,s: b",\x22file\x22:")
+	if not xcli_c_quoted(edit d:,edit p:,s: target): return -1
+	xcli_p_b(edit d:,edit p:,s: b",\x22grammar\x22:null,\x22holes\x22:[")
+	if not xcli_r_join(items: holes,separator: 44,edit d:,edit p:): return -2
+	xcli_p_b(edit d:,edit p:,s: b"],\x22ok\x22:")
+	if ok: xcli_p_b(edit d:,edit p:,s: b"true}")
+	else: xcli_p_b(edit d:,edit p:,s: b"false}")
+	xcli_p_close(edit d:,p:,start: 0)
+	if ok and not findings:
+		xcli_r_target(target:,host:,present:,edit d:,edit p:)
+		xcli_p_b(edit d:,edit p:,s: b": ok")
+	else if not xcli_r_join(items: lines,separator: 10,edit d:,edit p:): return -2
+	if p>d.len: return -1
+	return as_i64(p)

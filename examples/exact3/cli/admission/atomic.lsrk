@@ -1,0 +1,70 @@
+// Keep the requested action in state[0] until a completion is accepted.
+// State holds action, candidate number, committed bytes, result, operand
+// and the operation whose error survives closing and removing the file.
+@export_abi
+pub fn xcli_fmt_write(name: Slice[u8], pid: u32, length: u64, reply: u32, count: u64, edit state: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<6: return -1
+	let prior=state[0]
+	if prior>8 or reply>3 or state[2]>length or state[1]>=1000: return -2
+	if (prior==0 or prior==6) and reply!=0: return -2
+	if count!=0 and (prior!=3 or reply!=0): return -2
+	var op=prior+1
+	var attempt=state[1]
+	var written=state[2]
+	var result=state[3]
+	var operand: u64=0
+	var failure=state[5]
+	if prior==8 or (prior==7 and reply==0): op=0
+	else if prior==2 and reply==1:
+		if attempt==999:
+			op=0
+			result=2
+		else:
+			op=2
+			attempt+=1
+	else if prior==3 and reply==2: op=3
+	else if reply!=0:
+		result=1
+		failure=prior
+		if prior<3: op=0
+		else if prior==7: op=8
+		else: op=6
+	else if prior==3:
+		if count>length-written: return -2
+		if count==0:
+			result=3
+			op=6
+		else:
+			written+=count
+			if written<length: op=3
+	else if prior==6 and result!=0: op=8
+	if op==2:
+		if dst.len==0: return -1
+		dst[0]=46
+		let used=xcli_ce_lossy(s: name, edit tmp: dst.tail_mut(1))
+		if used<0: return -1
+		var p=1+as_u32(used)
+		xcli_p_b(edit d: dst, edit p:, s: b".exact-fmt.")
+		xcli_p_decimal(edit d: dst, edit p:, bits: as_u64(pid))
+		xcli_p_b(edit d: dst, edit p:, s: b".")
+		xcli_p_decimal(edit d: dst, edit p:, bits: attempt)
+		if p>dst.len: return -1
+		operand=as_u64(p)
+	if op==3:
+		if written==length: op=4
+		else: operand=length-written
+	if op==0 and result>=2:
+		var p: u32=0
+		if result==2: xcli_p_b(edit d: dst, edit p:, s: b"every temporary name beside target is taken")
+		else: xcli_p_b(edit d: dst, edit p:, s: b"failed to write whole buffer")
+		if p>dst.len: return -1
+		operand=as_u64(p)
+	state[0]=op
+	if op==0: state[0]=9
+	state[1]=attempt
+	state[2]=written
+	state[3]=result
+	state[4]=operand
+	state[5]=failure
+	return as_i64(op)

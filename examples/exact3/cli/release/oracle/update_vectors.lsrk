@@ -1,0 +1,11 @@
+fn xcli_update_test(bits,phase,age,has: u32,code,reason,remedy,expected: Slice[u8]) -> bool:
+	facets fuel
+	var info: FixedArray[u32,9]=fixed_new()
+	for i in 0..<6:
+		info[i]=(bits>>i)&1
+	info[6]=phase
+	info[7]=age
+	info[8]=has
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let n=xcli_update(info: info.as_slice(),code:,reason:,remedy:,edit d: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)

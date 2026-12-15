@@ -1,0 +1,83 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "rustc $WORK/decode_cases.rs @flags -L . -lstatic=manual -o decode",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/decode",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc ./fix/oracle/reader.rs @flags -L . -lstatic=manual -o reader",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/reader",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/input/ops/input_cases.rs @flags -o stockinput",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/stockinput",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/input/ops/input_cases.rs @flags --cfg typed -L . -lstatic=manual -o kinput",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/kinput",
+      "exit": 0
+    }
+  ],
+  "decoder": {
+    "accepted": 499996,
+    "refused": 500004
+  },
+  "lean": {
+    "approved": 4145,
+    "residual": 2567,
+    "modules": 10
+  },
+  "wasm32": {
+    "approved": 4156,
+    "residual": 2569,
+    "calls": 11668
+  },
+  "tests": {
+    "ok": true,
+    "passed": 100,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 20674.863
+  },
+  "mutations": [
+    "diagnostic schema",
+    "high word",
+    "low word",
+    "class",
+    "severity tag",
+    "applicability",
+    "edit variant",
+    "command variant",
+    "array length",
+    "optional",
+    "arguments",
+    "children"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "handler_cases": 84
+}

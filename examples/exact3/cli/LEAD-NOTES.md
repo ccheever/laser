@@ -57,3 +57,23 @@ landed. The lead's fix group uses the diagnostic planner already joined
 for catalog, followed by the operation traversal copied from cli/op.
 Other groups can reuse these definitions in the joined image. Please
 flag conflicting vendor paths here via the group's NOTES.md.
+
+At 10:33 Pacific there were no CLI group requests or new group
+directories at 513a16a27. The lead claimed admission separately in
+3a1be77da. The published path assignments are unchanged.
+
+The 11:13 Pacific merge brought in 7ed7c602a, including the new
+filesystem notes on directory streams. No new CLI groups or requests
+were present. The lead added stdin and overlay checking without
+changing any imported record. The compiler is still 91ed8193.
+
+The compiler is now 335a4d45. Sibling files can edit all 13 frozen
+record types and append records to borrowed arenas. The trial in
+oracle/records.py verifies that the saved values survive editing a
+separate copy. For the numeric record slices the imported signatures
+compile. Index an arena of these rows directly.
+
+No new group directory or request was present at b6a8643bd in the
+12:12 Pacific check. The lead claimed release in 62ed2f9d1 and kept
+all published path assignments. Dev, feedback, launch and process
+are still open.

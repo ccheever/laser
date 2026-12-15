@@ -1,0 +1,340 @@
+# CLI admission and formatting study
+
+## Formatter boundary
+
+[observed] The merged Contract CLI has no K format_source_at or
+span_byte_range. The former remains the external Rust call, including
+its source loading. The latter has a local K stand-in, xcli_a_span,
+in fmt.lsrk. Reuse Contract's version when it lands. The span starts
+and ends are one-based byte columns. The diagnostic reader computes
+the displayed column after clamping them to UTF-8 boundaries.
+
+[observed] On 1,000,000 deterministic source, path and coordinate
+combinations the K range agreed with the two Rust functions. The path
+matcher from fix preserves an initial relative dot and parent components.
+There were 268,055 present and 731,945 absent ranges. All 96 command
+comparisons agreed on the complete result, text, findings, next steps,
+artifacts and final file contents. They check mode 0640 and directory
+contents after each real run. This includes the table's example, the
+missing file, non-ASCII inputs, CRLF and all eight flag combinations.
+The 119 replays include 13 synthetic write sequences. They cover a short
+write, interruption, zero progress, a failure in each fallible phase,
+cleanup failure after the first error, the last available name and all
+1,000 collisions. Wasm checked 9,097 calls including short destinations.
+The [24 automatic faults](oracle/atomic-mutations.tsv) in the atomic
+writer all failed the Wasm replay, with no timeouts.
+
+## Cost of a real command
+
+[observed] The [samples](oracle/bench.json) alternate optimized Rust,
+K and a second invocation of Rust in forward and reverse order. Each
+program uses the same Contract library, arguments, source file and
+postconditions. It times the handler from the first target choice through
+the complete result. Restoring the fixture and checking the result are
+outside the clock. Each row has 15 paired samples, median times and
+paired changes with a 95% interval from 10,000 bootstrap samples. Peak
+RSS is the maximum across child processes.
+
+| Work | Rust / K ms | Paired change in % | Rust control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| 128 checks | 93.784 / 59.647 | −22.78 [−47.39, +15.12] | −22.92 [−58.71, −9.44] | 4,407,296 / 4,407,296 / 4,407,296 |
+| 8 replacements | 209.841 / 211.308 | +3.96 [−19.28, +46.56] | +12.08 [−16.61, +101.67] | 3,997,696 / 4,046,848 / 4,014,080 |
+
+[inferred] The first Rust check took over two seconds. The repeated
+Rust control was as far ahead as the K arm across the paired samples.
+Neither result establishes parity. Preserve fsync, link semantics and
+the original read-only mode when revisiting performance. An integrated
+profile should separate file latency from the cost of copying a large
+formatted string into both JSON and text.
+
+## Language considerations
+
+[inferred] Explicit phases keep an I/O failure stable through cleanup
+and let the test driver inject short writes without a second policy
+implementation. A separate tag for the location policy would make the
+nine argument words easier to audit. Shared value records work inside
+K. This boundary still has to cross the generated host ABI. No new
+language feature is necessary for this slice. The lane brief excludes
+external reviewers. The design panel seats remain open.
+
+## Input from editors
+
+[observed] The stock and adapted check handler agreed on 17 requests
+including malformed flag combinations and the two grammar outputs.
+The comparison hashes the serialized result, text, findings, next steps
+and artifacts together. The remaining 109 cases compare warning and
+error names, bounded reads, UTF-8 errors, five large read sizes and
+54 buffer sets, including duplicate paths through a symlink. The
+three-arm suite has 156 editor cases. The two suites together reach
+9,775 Wasm calls. All 24 seeded editor changes were refused.
+
+[observed] The generated comparison agreed on one million typed buffer
+decodes and path checks, with 560,891 accepted sets and 500,345 paths
+with the required extension. Keeping the path relative until the
+extension check matters for empty names and dot components. A serde
+struct may be a sequence with fields in declaration order. The K
+decoder accepts these in addition to explicit keys. Rust still formats
+errors for rejected input. Producing exact diagnostics for malformed
+JSON and all rejected shapes remains open.
+
+[observed] The first adapter installation replaced an expression inside
+its own newly added input function. Rust reported E0425 for check::run.
+Matching the original multiline target binding fixed the splice. A fresh
+stock and adapter run reproduced all 126 saved answers. Cargo emitted
+build dependencies after the release versions of serde and exact_schema.
+The harness selects the optimized artifacts to keep the ABI consistent.
+
+## Host guidance and range ordering
+
+[observed] All 308 [stock answers](oracle/sites.jsonl) agreed with the
+adapter. The four full calls use the source literals from the authored
+binding and conditional drawing tests. They compare the full result,
+text, findings, next steps and artifacts. The other 304 cases include
+all 32 list hints and four CLI overrides, supplied and empty host
+guidance, a root drawing with and without explicit sites, the full
+unsigned count range, related sites, emoji, equal file prefixes and
+ties in byte position. The three K builds agreed on all 304. The
+[comparison](site-comparison.json) records the 24 seeded faults and
+the aggregate Wasm count. No Rust test file is covered by these four
+calls alone.
+
+[observed] An initial scratch link overlapped a Cargo rebuild and lacked
+the exact_js_ts_build rlib. The next stock run caught an undeclared
+overlays-stdin flag in the synthetic request. Filling the same flag and
+argument slots as the parser made the stock handlers run. A short
+style key then produced BoundsTrap in the adapter. A prefix probe with
+eq_at requires enough bytes, including after the decimal digits.
+The first list hint buffer also rejected a valid 296-byte hint. It now
+has room for 512 bytes, checked against the complete provider list.
+
+[inferred] The explicit range loan makes publication easy to audit,
+but the current adapter copies each earlier range on each duplicate
+probe. A packed table for the whole admission result and a single pass
+would reduce allocation. The sort uses an in-place heap of ordinals.
+It orders by display path before offsets. Equal offsets within a file
+derive the same source location. Investigate the cost of copying files
+and sorting separately before drawing a conclusion about speed.
+
+## Editor and admission baseline on 91ed8193
+
+[observed] The [six-workload rerun](oracle/editor-timing.json) uses
+the 15 triples and 95% paired median bootstrap intervals described
+above. Each row includes the maximum resident bytes per program.
+The stdin case validates 4,096 repetitions of a UTF-8 source fragment
+through the real bounded reader. The buffer cases parse eight files,
+or reject the same input with a trailing period. Valid calls populate
+the Contract session and check each lookup. The location case renders
+128 unsorted uses across 17 files. Its timer starts after cloning the
+inputs and stops before verifying the text and related site order.
+The timer includes adapter setup and scratch inside each handler.
+Session and output destruction follow validation outside the timer.
+
+| Work | Rust / K ms | Paired change in % | Rust control in % | Peak bytes, Rust / K / control |
+|---|---:|---:|---:|---:|
+| 128 formatter checks | 58.540 / 46.305 | +4.42 [−45.45, +42.45] | +10.87 [−29.30, +92.75] | 4,407,296 / 4,390,912 / 4,407,296 |
+| 8 replacements | 901.217 / 693.274 | −16.48 [−28.74, +51.09] | −15.53 [−48.73, +9.19] | 3,981,312 / 4,014,080 / 3,997,696 |
+| 64 stdin reads | 3.464 / 37.811 | +982.38 [+520.16, +1693.47] | −17.17 [−48.40, +49.02] | 9,076,736 / 9,469,952 / 9,175,040 |
+| 32 buffer sets | 113.801 / 136.566 | +20.00 [−2.65, +38.43] | −16.17 [−45.56, +4.15] | 9,617,408 / 10,092,544 / 9,617,408 |
+| 32 invalid sets | 5.286 / 26.844 | +398.08 [+332.72, +491.82] | +4.44 [−22.74, +76.08] | 9,142,272 / 9,977,856 / 9,224,192 |
+| 128 finding lists | 4.407 / 4.762 | +38.64 [−32.79, +58.51] | −22.46 [−48.72, +19.76] | 15,007,744 / 15,253,504 / 15,024,128 |
+
+[inferred] The shared host shows substantial variance. Ratios of
+marginal medians can even reverse the paired direction. Stdin and
+invalid inputs show clear regressions and all other cases remain
+unresolved. The adapter performs an additional UTF-8 validation to
+construct a safe Rust String. The rejected buffer path also pays for
+serde to supply the exact error after K walks the document. Profile
+these passes separately, including the foreign allocation and transfer
+costs. These are optimized handler comparisons with ThinLTO disabled.
+A shipping process comparison with these bodies is still needed.
+
+## Module operations
+
+[observed] On compiler 335a4d45 the [module comparison](module-comparison.json)
+matched all 78 calls to the original Rust handler. It compares the
+complete outcome and directory bytes and modes before normalizing a
+temporary directory in the saved diagnostic. All 210 replays passed
+on three builds, including 29 creation traces and six receipt traces.
+The combined admission Wasm probe made 12,400 calls. All 36 directed
+changes failed. In 1,000,000 generated documents the extracted Rust
+manifest code and K agreed on 482,580 changes, 345,824 refusals and
+171,596 parse errors. The 63,710 one-byte-short probes all requested
+a retry. The generator initially hit E0382 when it moved a JSON object
+key before reusing it. Cloning that key repaired the harness.
+
+[observed] An interrupted write repeats at the previous offset. A
+zero write aborts. A later directory cleanup failure cannot replace
+a manifest mismatch. The original inode stays locked across rename.
+The stock receipt preserves typed field order, unlike a generic JSON
+value. The unchanged module provider's ms_release_json preserves this
+order while the CLI controls when the temporary file can be published.
+Its published inspection projection does not run the complete local
+provider. Keep Rust at that boundary and keep the file partial.
+
+[observed] The [timings](oracle/module-timing.json) measure eight real
+calls per process in 15 paired triples. Setup, postconditions and
+teardown are outside each timer. RSS covers the whole process. These
+optimized handler runs omit ThinLTO and run with shared-machine load.
+
+| Task | Rust median ms | Adapter median ms | Median paired change, 95% bootstrap interval | Rust and adapter peak RSS bytes | Rust repeat change |
+|---|---:|---:|---|---|---:|
+| Create five files | 321.43 | 233.53 | −32.09% [−45.54, −14.12] | 3,702,784 and 3,686,400 | −7.92% |
+| Inspect iOS and publish receipt | 430.78 | 126.99 | −75.78% [−92.57, −58.59] | 10,895,360 and 10,977,280 | −58.22% |
+
+[inferred] The Rust control changed by −73.84% to −31.48% on
+inspection. Creation's control interval was −46.59% to +42.11%.
+The adapter always ran in the middle. Cache state and storage latency
+could explain the gains. Rotate every position and measure complete
+release processes before drawing a speed conclusion. Keep Rust.
+
+## Compiler report projection
+
+[observed] The harness copies the original Rust loops for compiler
+diagnostics, target findings and the final outcome. The [comparison](report-comparison.json)
+matched 256 compiler cases and 80 final outcomes. All 432 replays
+passed native, ASan/UBSan and Pilot and rejected 24 directed changes.
+These include 64 target messages and 32 platform decisions. The
+admission Wasm run reached 14,496 calls. All 126 editor and 308 site
+cases also agreed through the changed adapter. The harness initially
+failed E0277 for a boxed Path built from a string. It now converts a
+borrowed Path to the compiler type.
+
+[observed] A seeded generator compared 1,000,000 reports in process,
+including text, sorted JSON object keys and the serialized findings
+in order. The six feature totals in the evidence count 500,263
+compiler diagnostics, 249,696 holes, 250,045 edit sets, 499,431
+target findings, 249,820 ranged target findings and 250,043 empty
+reports. Coordinates include zero, columns within multibyte scalars
+and end columns beyond the file. A present empty file and an absent
+file have different range behavior. A typed hole overrides generic
+actual text even if the expected type is empty.
+
+[observed] In the [paired projection runs](oracle/report-timing.json)
+each of six possible orders of Rust, adapter and Rust control ran
+three times. Each sample sums 128 calls on fresh typed reports.
+Generation precedes the timer. The two implementations both consume
+the input and return a Rust outcome. Neither includes compilation or
+ThinLTO. Peak RSS covers the full process.
+
+| Diagnostics | Rust median ms | Adapter median ms | Paired change, 95% bootstrap interval | Peak RSS bytes, Rust and adapter | Rust repeat |
+|---|---:|---:|---|---|---:|
+| 1 | 0.145 | 0.227 | +53.21% [+30.40, +294.49] | 6,946,816 and 7,012,352 | +4.29% |
+| 64 | 20.738 | 36.599 | +101.79% [+5.13, +226.40] | 7,454,720 and 7,667,712 | +2.33% |
+
+[inferred] Rebuilding the strings and parsing the compact value may
+explain part of the cost. Profile the combined process before tuning.
+An arena of diagnostic spans could retain the source and message
+loans through assembly and remove one transfer per finding. The
+foreign source and edit lifetimes need to extend to final publication.
+Keep Rust for both workloads.
+
+## CLI path labels and schema names
+
+[observed] Rust keeps the interior spelling of a relative suffix,
+even repeated separators and dot components. It normalizes both ends
+and preserves an initial relative dot when the prefix is empty.
+Canonicalization of the file precedes the base only after lexical
+failure. A missing file preserves the input spelling. A symlink can
+produce a longer label. The first compiler attempt used a two-argument
+copy and failed with “copy takes 3 arguments”. Reusing the transfer
+writer fixed it. The Rust enum takes from_bit. The harness had first
+called from_wire and received E0599.
+
+[observed] The [path comparison](path-comparison.json) matched 300
+labels, 1,405 wire spellings and 32 source ranges. With 27 additional
+completion cases, all 1,764 replays passed on three builds. The first
+empty-base mutant survived on a relative input. An absolute input
+with an empty base distinguished the resulting leading slash. All
+20 directed faults were then rejected. A million raw path pairs
+included 84,481 successful prefix removals, 43,243 of which needed
+lossy conversion. The whole admission suite made 16,562 Wasm calls.
+
+[observed] The [timing samples](oracle/path-timing.json) rotate all
+three positions over 18 triples. They include output allocation, omit
+ThinLTO and exclude file lookup on the direct path workload. RSS is
+the whole process maximum. Intervals bootstrap paired median changes.
+
+| Work | Rust median ms | Adapter median ms | Change and 95% interval | Peak RSS bytes, Rust and adapter |
+|---|---:|---:|---|---|
+| 8,192 lexical labels | 0.561 | 0.872 | +51.03% [+24.37, +76.90] | 2,670,592 and 2,686,976 |
+| 256 pairs of wire names | 0.078 | 0.602 | +640.82% [+554.22, +709.83] | 2,686,976 and 2,752,512 |
+
+[inferred] The Rust schema exposes generated constants while the K
+reader traverses the serialized schema for each lookup. Measure the
+combined command before changing storage. A precomputed name index
+in the schema provider could remove repeated object scans. Keep Rust.
+
+## Hole object boundary
+
+[observed] The independent report sample on 335a4d45 rejected 22 of
+24 faults. A duplicate guard masked the first survivor. The public
+entry point already checked the same bytes before calling the private
+writer. The second survivor changed acceptance of a three-byte object.
+No nonempty object fits in three bytes. Removed the duplicate and
+required at least six bytes, the size of {"":0}. The accepted loan
+still comes from the typed compiler. This check only guards its shape.
+
+[observed] Replaying the 434 report tests on all three arms passed.
+Two new probes refused both an off-by-one minimum and a short-object
+fault. The expanded admission Wasm run passed 17,458 calls including
+bad opening and closing delimiters. The earlier random sample used
+the old guard and remains recorded as 22 of 24.
+
+## Manifest audit
+
+[observed] The first independent sample rejected 21 of 24 changes
+to manifest.lsrk, with no timeout. The tests missed a four-byte
+header before a malformed document and a trailing hyphen or segment
+beginning in a digit after a valid local prefix. Both are possible
+at the raw ABI. Added both tests and a check for short pretty output.
+All three new directed faults were refused. The 213 module replays
+passed on all three arms and admission passed 17,466 Wasm calls.
+The signed status check at line 78 also survived. The equivalent
+space result and its preconditions are in the root survivor ledger.
+
+## Completion counts
+
+[observed] An independent sample on starter.lsrk caught 23 of 24
+changes. Removing the guard on completed byte counts survived. The
+K and Wasm probes now reject a count on a non-write, a failed write
+or an interruption, and a count beyond the outstanding bytes. The
+full state must be unchanged on rejection. The first directed rerun
+omitted the private helper in the extracted test, so it emitted no
+test JSON. Moved the helper above the public test declarations. The
+rerun passed all 214 tests on each arm and rejected all three directed
+changes. Admission now passes 17,470 Wasm calls.
+
+## Inspection audit
+
+[observed] The sample on inspect.lsrk refused 18 faults, accepted
+five and timed out on one. Removing the end-of-array break at line
+58 ran past 120 seconds in scratch/inspect-6.tsv. It receives no
+rejection credit. The repeated syntax check is in the root survivor
+ledger. Added the shortest local prefix with a second link, a
+protocol route without entries, and an empty receipt. The first
+test build reported LSR0002 on the reserved binding out. Renaming
+that local fixed the harness. All 217 module tests passed on the
+three arms, the four new directed probes failed as intended and the
+admission Wasm run passed 17,477 calls.
+
+## Module packet and duplicate diagnostics
+
+[observed] The module sample on 335a4d45 caught 14 of 24 changes.
+Three have unreachable equality cases. The others concerned explicit
+app selection, short error or package buffers, a mismatched file
+count, the final empty body and the body length. The first expansion
+passed 221 cases per arm, rejected seven directed probes and passed
+17,487 admission Wasm calls. The name and body readers duplicated
+bounds checks from the module provider. Both now use ms_end on the
+immutable packet. The final empty body remains a valid four-byte
+frame. A length beyond the loan fails before cursor advancement.
+
+[observed] The independent admission sample caught 21 of 24
+changes. The host prefix test now rejects an unqualified key whose
+whole name matches a previous style suffix at the same site. One
+remaining comparison operates only on unequal offsets. The other
+is a size limit above the largest possible repair. See the root
+survivor ledger. The revised module and site suites passed 526
+cases per arm, rejected eight directed changes and passed 17,488
+Wasm calls. These are separate reruns. The initial automatic
+samples still describe the earlier revision.
