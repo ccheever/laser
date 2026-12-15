@@ -214,3 +214,43 @@ The fourth edit bypasses the equal-parent shortcut and falls back to the
 same charged visit. The focused runner retains every selected test that
 can reach the changed function. It runs the whole selection for unchanged
 copies and when it cannot identify any affected test.
+
+## Compiler update 3 mutation results
+
+The sweep used seed 1 and 40 sites per production file. The last two
+files were also run separately so their initial results were available
+while the sequential driver was still working. Each count below uses
+one sample per file. Replays ran the unchanged selection before applying
+each surviving edit in scratch. For ambiguous operators the replay tried
+each matching location.
+
+| File | Initial rejections | Additional rejections on replay | Equivalent |
+|---|---:|---:|---:|
+| receipt.lsrk | 36 | 3 | 1 |
+| walk.lsrk | 35 | 5 | 0 |
+| interim.lsrk | 36 | 1 | 3 |
+| canonical_bytes.lsrk | 37 | 3 | 0 |
+| canonical.lsrk | 39 | 1 | 0 |
+| Total | 183 | 13 | 4 |
+
+There were no timeouts in these samples. The walk tests now distinguish
+an absent insert target from an absent update target, reject a removed
+key before updating it and check exact capacity. A vacant ID must fail
+before the index changes. The interim test asks for work after the last
+installation. An empty break-token payload can start in the last two
+header words. The byte checks verify minimum header lengths, untouched
+output after a short tree header and the absence and presence of a static
+position rectangle. [Four edits](mutation-survivors.tsv) preserve the
+result. They change a shortcut or one side of a pair of strict overflow
+comparisons. The results describe the sampled faults only.
+
+## Merged providers
+
+At 8bececa37 the shared mark reserve helper changed the joined source.
+The standalone scene library built in a new archive with RUST_TREE unset
+for native64 and wasm32. SHA-256 manifests agreed for 30,218 files before
+and after. Lean approved 2,182 of 4,100 sites on each target with 1,918
+residual checks. The combined build joined 107 sources defining 2,485
+symbols. Lean approved 6,828 of 11,859 sites per target. The 754,318-byte
+Wasm module had 1,671 exports and no imports. All 61 layout API paths
+occurred once across the group ledgers, including these seven.
