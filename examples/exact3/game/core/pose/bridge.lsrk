@@ -56,13 +56,20 @@ fn gc_pose_affine_columns(edit dst: Slice[f32], m: GcPoseAffine) -> bool:
 	return true
 
 @export_abi
-pub fn gc_pose_admit(src: Slice[f32], pages, own, copy_raw, debug: bool, count: u64, edit dst: Slice[f32]) -> u64:
+pub fn gc_pose_columns(src: Slice[f32], edit dst: Slice[f32]) -> bool:
+	requires src.len==16
+	requires dst.len==16
+	return gc_pose_affine_columns(edit dst:, m: gc_pose_affine_read(src))
+
+@export_abi
+pub fn gc_pose_admit(src: Slice[f32], pages, own, copy_raw, debug: bool, count: u64, edit dst: Slice[f32]) -> GcPoseCount:
 	requires src.len==10
 	requires dst.len==10
 	let row=GcWorldPose(pose: gc_pose_unpack(src))
 	let got=gc_world_admit_world_pose(row:, pages:, own:, copy_raw:, debug:, count:)
-	let _=gc_pose_pack(edit dst:, p: got.pose)
-	return gc_world_pose_admissions(got.count)
+	if not got.overflow:
+		let _=gc_pose_pack(edit dst:, p: got.pose)
+	return GcPoseCount(count: gc_world_pose_admissions(got.count), overflow: got.overflow)
 
 @export_abi
 pub fn gc_pose_is_finite(src: Slice[f32]) -> bool:

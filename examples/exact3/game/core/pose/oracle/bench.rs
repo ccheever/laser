@@ -20,7 +20,9 @@ fn rust(a: &Row, dst: &mut Row) {
 }
 fn laser(a: &Row, dst: &mut Row) {
     assert_eq!(
-        gc_pose_admit(a, false, false, false, false, 0, dst).unwrap(),
+        gc_pose_admit(a, false, false, false, false, 0, dst)
+            .unwrap()
+            .count,
         0
     );
 }

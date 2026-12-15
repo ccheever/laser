@@ -63,7 +63,7 @@ fn main() {
             sim.edit(|w| {
                 let n = w.pose_admissions();
                 let answer = w.admit_world_pose(root.index, &WorldPose(p));
-                for word in [kind, (w.pose_admissions() - n) as u32]
+                for word in [kind, u32::try_from(w.pose_admissions() - n).unwrap()]
                     .into_iter()
                     .chain(bits(p))
                     .chain(bits(answer))
@@ -114,7 +114,7 @@ fn data_vectors(values: &[(String, Pose)]) {
             write((id >> 32) as u32);
         }
         write(r.fields[0].tag);
-        write(r.fields.len() as u32);
+        write(u32::try_from(r.fields.len()).unwrap());
         write((a.form == Form::Positional) as u32);
         write(inline as u32);
         write(r.fields[0].default.is_some() as u32);
@@ -131,10 +131,10 @@ fn data_vectors(values: &[(String, Pose)]) {
         let mut r = Reader::new(&buf[..i]);
         let result = Transform::decode(&mut r);
         assert_eq!(result.is_ok(), i == 40);
-        write(r.position() as u32);
+        write(u32::try_from(r.position()).unwrap());
         let mut r = Reader::new(&buf[..i]);
         assert_eq!(WorldPose::skip(&mut r).is_ok(), i == 40);
-        write(r.position() as u32);
+        write(u32::try_from(r.position()).unwrap());
     }
     for (i, (_, p)) in values.iter().enumerate() {
         let mut words = bits(*p);

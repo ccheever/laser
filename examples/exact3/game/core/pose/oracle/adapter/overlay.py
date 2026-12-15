@@ -15,10 +15,15 @@ for index,line in enumerate(Path('columns').read_text().splitlines()):
     assert name in ['Transform','Links','WorldPose','WorldMatrix','InHierarchy']
     groups[int(group)].append(name)
 assert sum(map(len,groups.values()))==5
-code+='\ncomponents! {\n'
+code+='''
+
+#[allow(non_local_definitions)]
+const TYPED_LIST: fn() -> &'static crate::List = {
+components! {
+'''
 for i,name in enumerate(['saved','engine_saved','engine'],1):
     code+=f"    {name}: [{', '.join(groups[i])}],\n"
-(src/'pose.rs').write_text(code+'}\n')
+(src/'pose.rs').write_text(code+'}\nlist\n};\n')
 with (src/'lib.rs').open('a') as f:
     f.write('''
 #[allow(unsafe_code, unused_imports, dead_code)]

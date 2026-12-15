@@ -53,7 +53,7 @@ pub(crate) mod capture {
 
     pub fn emit(op: u32, flags: u32, faults: u32, inputs: &[&[f32]], result: u32, output: &[f32]) {
         TRACE.with_borrow_mut(|t| {
-            let i = &mut t.counts[op as usize];
+            let i = &mut t.counts[usize::try_from(op).unwrap()];
             *i += 1;
             let mut packet = [0u32; 66];
             packet[..4].copy_from_slice(&[op, flags, faults, result]);
@@ -91,7 +91,7 @@ pub(crate) mod capture {
         before: u64,
     ) {
         let flags = f.matrix.is_some() as u32 + 2 * local.is_some() as u32 + 4 * root as u32;
-        let count = (h.work().compositions - before) as u32;
+        let count = u32::try_from(h.work().compositions - before).unwrap();
         emit(
             0,
             flags,

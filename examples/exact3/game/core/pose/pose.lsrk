@@ -14,9 +14,14 @@ fn gc_pose_value(p: GcPoseMathPose) -> GcPose:
 	let rotation=GcQuat(x: q.x, y: q.y, z: q.z, w: q.w)
 	return GcPose(translation: gc_pose_back(p.t), rotation:, scale: gc_pose_back(p.s))
 
+record GcPoseCount:
+	count: u64
+	overflow: bool
+
 record GcPoseAdmission:
 	pose: GcPose
 	count: u64
+	overflow: bool
 
 @export_abi
 pub fn gc_world_pose_admissions(count: u64) -> u64:
@@ -26,11 +31,13 @@ pub fn gc_world_pose_admissions(count: u64) -> u64:
 fn gc_world_admit_world_pose(row: GcWorldPose, pages, own, copy_raw, debug: bool, count: u64) -> GcPoseAdmission:
 	certify no_alloc
 	if (debug and copy_raw) or (pages and own):
-		return GcPoseAdmission(pose: row.pose, count:)
+		return GcPoseAdmission(pose: row.pose, count:, overflow: false)
 	var next=count
+	if debug and count==0xffffffffffffffff:
+		return GcPoseAdmission(pose: row.pose, count:, overflow: true)
 	if debug: next=count+1
 	let pose=gc_pose_value(gc_pose_math_admitted(gc_pose_math(row.pose)))
-	return GcPoseAdmission(pose:, count: next)
+	return GcPoseAdmission(pose:, count: next, overflow: false)
 
 // Read issues the observation before asking World about the row's storage.
 @export_abi

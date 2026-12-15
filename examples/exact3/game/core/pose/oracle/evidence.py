@@ -1,6 +1,7 @@
 """Publish a receipt only for a complete, matching run at the pinned sources."""
 from pathlib import Path
 import csv
+import gzip
 import hashlib
 import json
 import os
@@ -61,9 +62,13 @@ for line in read(here/'source.sha256').splitlines():
 ledger = list(csv.DictReader((root/'coverage.csv').open()))
 assert {row['rust_path'] for row in ledger} == inputs.keys() and len(ledger) == 5
 for row in ledger:
+    assert int(row['rust_lines']) == (rust/row['rust_path']).read_bytes().count(b'\n')
+    assert row['status'] == ('complete' if row['kind']=='src' else 'replayed')
     assert all((root/f).is_file() for f in row['k_paths'].split())
 
 vectors = {name: Path(name+'.bin').read_bytes() for name in ['roots','packets','data']}
+for name, data in vectors.items():
+    assert gzip.decompress((here/(name+'.bin.gz')).read_bytes()) == data, name
 for line in read(here/'samples.hex').splitlines():
     name, i, hexdata = line.split()
     sample = bytes.fromhex(hexdata)
@@ -80,7 +85,7 @@ assert wasm == ['data_vectors 1', f"roots {replay['roots']}", f"packets {replay[
 world = load('world.json')
 assert world['ok'] and world['passed']==1 and world['failed']==0
 mutations = load('mutations.json')
-assert len(mutations) == len(read('mutations.log').splitlines()) >= 50
+assert len(mutations) == len(read('mutations.log').splitlines()) >= 54
 complete = {line.split()[0].split('/')[-1]: int(line.split()[1])
             for line in read('complete.log').splitlines()}
 total = complete.pop('total')

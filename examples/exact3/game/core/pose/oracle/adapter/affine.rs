@@ -5,7 +5,7 @@ use crate::{gc, Entity, World};
 
 fn faults(_h: &Hier) -> u32 {
     #[cfg(debug_assertions)]
-    return _h.faults.get() as u32;
+    return u32::try_from(_h.faults.get() & u64::from(u32::MAX)).unwrap();
     #[cfg(not(debug_assertions))]
     0
 }
@@ -19,7 +19,9 @@ pub(super) struct Affine([[f32; 4]; 4]);
 
 impl Affine {
     pub(super) fn columns(self) -> [[f32; 4]; 4] {
-        self.0
+        let mut dst = [[0.; 4]; 4];
+        gc::gc_pose_columns(self.0.as_flattened(), dst.as_flattened_mut()).unwrap();
+        dst
     }
     pub(super) fn mul(self, other: Self) -> Self {
         let mut dst = [[0.; 4]; 4];
@@ -85,8 +87,9 @@ impl Frame {
     pub(super) fn child(self, local: Option<Pose>, h: &Hier, root: bool) -> Self {
         let mask = faults(h);
         h.count(|c| {
-            c.compositions =
-                gc::gc_pose_compositions(c.compositions, local.is_some(), mask).unwrap()
+            let next = gc::gc_pose_compositions(c.compositions, local.is_some(), mask).unwrap();
+            assert!(!next.overflow, "attempt to add with overflow");
+            c.compositions = next.count;
         });
         let mut dst = [0.; 26];
         let has = gc::gc_pose_child(
@@ -123,7 +126,16 @@ impl Frame {
             2 => {
                 let e = e.unwrap();
                 src.matrix = w.store.get::<WorldMatrix>(e).map(|m| Affine(m.0));
-                src.pose = w.store.require::<WorldPose>(e).0;
+                let row = w.store.get::<WorldPose>(e);
+                let why =
+                    gc::gc_pose_stored_refusal(request, row.is_some(), w.store.alive(e)).unwrap();
+                let name = std::any::type_name::<WorldPose>();
+                match why {
+                    0 => src.pose = row.unwrap().0,
+                    1 => panic!("entity {e} has no `{name}`"),
+                    2 => panic!("entity {e} is not alive, so it has no `{name}`"),
+                    _ => unreachable!(),
+                }
             }
             _ => unreachable!(),
         }

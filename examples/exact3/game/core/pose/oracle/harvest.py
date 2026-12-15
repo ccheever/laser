@@ -39,6 +39,6 @@ wrap('fn admit_world_pose(&self, index:', '''
     let raw=self.hier.fault(crate::HierFault::CopyAsGiven);
     let bits=pages as u32+2*own as u32+4*raw as u32;
     use crate::hier::capture;
-    capture::emit(10,bits,0,&[&capture::pose(row.0)],(self.pose_admissions()-before) as u32,&capture::pose(answer))''',
+    capture::emit(10,bits,0,&[&capture::pose(row.0)],u32::try_from(self.pose_admissions()-before).unwrap(),&capture::pose(answer))''',
     'let before=self.pose_admissions();')
 path.write_text(code)
