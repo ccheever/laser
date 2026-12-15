@@ -182,9 +182,9 @@ test files remain untouched.
 
 ## Audit notes
 
-The ten paired samples for this checkout have medians of 16.74 ms for Rust
-and 30.93 ms for K. Process maxima for the two separate runs are 1,933,312
-bytes each. The native microbenchmark includes the ABI crossing.
+The ten paired samples for this checkout have medians of 6.43 ms for Rust
+and 27.51 ms for K. Process maxima for the two separate runs are 1,949,696
+and 1,933,312 bytes respectively. The native microbenchmark includes the ABI crossing.
 Machine contention and the small workload make these poor predictors for
 a device session.
 
@@ -390,3 +390,11 @@ before integrated tests so that the shared command could replace the
 stand-in in the tested archive. Its original, unmodified navigation test
 failed with exactly the seed anchor diagnostic above, 0 passed, 1 failed
 and 9 filtered. That control runs again on the final revision.
+
+The replacement main.lsrk has a separate kmutate sample in
+oracle/main-device.tsv, also on 335a4d45. Six mutations were refused
+and none timed out. This replaces main-current.tsv for the final tally
+of 59 refused out of 60, with only the equivalent PlanText mutation
+remaining in the current samples. The older rows and misses stay for
+comparison. The final linked witnesses include a new command failure
+test and check the count on the successful path.
