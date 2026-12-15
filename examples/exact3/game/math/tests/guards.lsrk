@@ -1,0 +1,92 @@
+// Regression inputs from kmutate. These focus on private state and on
+// refused calls that Rust's fixed array types make impossible to express.
+pub fn test_gm_guard_rows() -> bool:
+	var a: FixedArray[u8, 2]=fixed_new()
+	var b: FixedArray[u8, 1]=fixed_new()
+	a[0]=42
+	if gm_array_u8(edit a: a.as_mut_slice(), b: b.as_slice(), t: 0.5): return false
+	if a[0]!=42: return false
+	var q: FixedArray[f32, 4]=fixed_new()
+	var h: FixedArray[f32, 4]=fixed_new()
+	q[3]=1.0
+	h[2]=1.0
+	if not gm_array_q(edit a: q.as_mut_slice(), b: h.as_slice(), t: 1.0): return false
+	return q[0]==0.0 and q[1]==0.0 and q[2]==1.0 and q[3]==0.0
+
+pub fn test_gm_guard_angle_digits() -> bool:
+	// The low base-2^24 digits may not affect a given rounded f32.
+	if gm_limb(0)!=0xa2f983 or gm_limb(1)!=0x6e4e44 or gm_limb(2)!=0x1529fc: return false
+	if gm_limb(3)!=0x2757d1 or gm_limb(4)!=0xf534dd or gm_limb(5)!=0xc0db62: return false
+	if gm_limb(6)!=0x95993c or gm_limb(7)!=0x439041 or gm_limb(8)!=0xfe5163: return false
+	return gm_limb(9)==0xabdebb and gm_limb(10)==0xc561b7
+
+pub fn test_gm_guard_record_bounds() -> bool:
+	var words: FixedArray[u32, 10]=fixed_new()
+	var raw: FixedArray[u8, 40]=fixed_new()
+	var short: FixedArray[u32, 1]=fixed_new()
+	for kind in 0..<12:
+		let valid=kind==2 or kind==3 or kind==4 or kind==10
+		let shape=gm_shape(kind)
+		if shape.valid!=valid or gm_kind(kind)!=valid: return false
+		let w=gm_encode(kind:, words: words.as_slice(), edit dst: raw.as_mut_slice())
+		let r=gm_decode(kind:, src: raw.as_slice(), edit words: words.as_mut_slice())
+		if w.end!=40 or r.end!=40: return false
+		if not valid:
+			if w.status!=2 or r.status!=2 or w.at!=0 or r.at!=0: return false
+			continue
+		if w.status!=0 or r.status!=0 or w.at!=kind*%4 or r.at!=w.at: return false
+		let field=gm_field(kind:, tag: shape.fields)
+		if field.length!=0: return false
+		let about=gm_about(kind:, tag: 0)
+		if kind==10:
+			if shape.name!=12 or shape.fields!=3 or not about.named or about.told!=3: return false
+		else:
+			if shape.name!=(kind-%2)*%4 or shape.fields!=kind or about.named or about.told!=0: return false
+			for i in 0..<kind:
+				let item=gm_field(kind:, tag: i)
+				if item.name!=16+%i or item.length!=1 or item.tag!=i or item.child!=0: return false
+	let invalid=gm_default_bytes(tag: 0, edit dst: raw.as_mut_slice())
+	if invalid.status!=2: return false
+	raw[0]=38
+	short[0]=91
+	let a=gm_encode(kind: 2, words: short.as_slice(), edit dst: raw.as_mut_slice())
+	let b=gm_decode(kind: 2, src: raw.as_slice(), edit words: short.as_mut_slice())
+	if a.status!=2 or b.status!=2 or raw[0]!=38 or short[0]!=91: return false
+	var pair: FixedArray[u32, 2]=fixed_new()
+	var eight: FixedArray[u8, 8]=fixed_new()
+	pair[0]=0x80000000
+	pair[1]=0x3f800000
+	let full=gm_encode(kind: 2, words: pair.as_slice(), edit dst: eight.as_mut_slice())
+	if full.status!=0 or full.at!=8 or eight[3]!=128 or eight[7]!=63: return false
+	pair[0]=77
+	pair[1]=88
+	let complete=gm_decode(kind: 2, src: eight.as_slice(), edit words: pair.as_mut_slice())
+	if complete.status!=0 or complete.at!=8 or pair[0]!=0x80000000 or pair[1]!=0x3f800000: return false
+	for n in 0..<8:
+		let src=eight.as_slice()
+		let refusal=gm_decode(kind: 2, src: src.take(n), edit words: pair.as_mut_slice())
+		if refusal.status!=1 or refusal.at!=n/4*%4 or refusal.end!=n: return false
+	return true
+
+pub fn test_gm_guard_fields() -> bool:
+	if not GM_INLINE: return false
+	let t=gm_field(kind: 10, tag: 0)
+	let q=gm_field(kind: 10, tag: 1)
+	let s=gm_field(kind: 10, tag: 2)
+	if t.name!=20 or t.child!=3 or t.length!=11: return false
+	if q.name!=31 or q.child!=4 or q.length!=8: return false
+	if s.name!=39 or s.child!=3 or s.length!=5: return false
+	var words: FixedArray[u32, 10]=fixed_new()
+	for j in 0..<10:
+		words[j]=0x3f800000
+	let src=words.as_slice()
+	let a=gm_v2_value(src.take(2))
+	let b=gm_v3_value(src.take(3))
+	let c=gm_q_value(src.take(4))
+	let d=gm_pose_value(src.take(10))
+	if a.x!=1.0 or b.z!=1.0 or c.w!=1.0 or d.s.z!=1.0: return false
+	let short2=gm_v2_value(src.take(1))
+	let short3=gm_v3_value(src.take(2))
+	let short4=gm_q_value(src.take(3))
+	let short10=gm_pose_value(src.take(9))
+	return short2.x==0.0 and short3.x==0.0 and short4.x==0.0 and short10.t.x==0.0

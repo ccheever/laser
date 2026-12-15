@@ -48,4 +48,6 @@ bash "$here/oracle/adapter/run.sh" 2>&1 | tee integrated.log
 if [[ -n ${KPORT:-} && -f "$KPORT/compiler-pin" ]]; then
     test "$GM_PIN" = "$(cat "$KPORT/compiler-pin")"
 fi
+cat core.lsrk "$here/tests/guards.lsrk" > guards.lsrk
+"$LASER" test guards.lsrk --target=native64 --json | tee guards.log
 python3 "$here/oracle/evidence.py"

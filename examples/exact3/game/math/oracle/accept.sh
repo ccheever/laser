@@ -5,8 +5,8 @@ set -euo pipefail
 v="${GM_VECTORS:-$CARGO_TARGET_DIR/game-math-check}"
 cat vendor/game-data/{text,digest,codec}.lsrk types.lsrk shader_fns.lsrk shaders/{expand,definitions}.lsrk \
     turn.lsrk scalar.lsrk power.lsrk mix.lsrk vector.lsrk array.lsrk data.lsrk oracle/probe.lsrk \
-    tests/{lib,ends,bits}.lsrk oracle/{replay,small,shader,audit,fixtures}.lsrk > joined.lsrk
-"$LASER" build joined.lsrk --target=wasm32 --lean -o expand.wasm
+    tests/{lib,ends,bits}.lsrk oracle/{replay,small,shader,audit,fixtures}.lsrk tests/guards.lsrk > joined.lsrk
+"$LASER" build joined.lsrk --target=wasm32 --lean --release -o expand.wasm
 node shaders/build.mjs
 cmp definitions.lsrk shaders/definitions.lsrk
 for name in cases scalars mix norm roots; do ln -s "$v/$name.bin" "$name.bin"; done
