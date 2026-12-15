@@ -1,0 +1,94 @@
+fn motion_color_text_match(data: Slice[u8], at: u32, buf: Slice[u8], n: u32) -> bool:
+	if data.read_u32_le(at)!=n or n>buf.len: return false
+	for i in 0..<n:
+		if data[at+4+i]!=buf[i]: return false
+	return true
+
+fn motion_color_verify_canvas(s,data: Slice[u8], at,links: u32, exact: bool) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 256]=fixed_new()
+	var v: FixedArray[f64, 4]=fixed_new()
+	var code=0
+	if exact: code=motion_color_css_parse_exact(s:, links:, edit rgba: v.as_mut_slice(), edit dst: buf.as_mut_slice())
+	else: code=motion_color_css_parse(s:, links:, edit rgba: v.as_mut_slice(), edit dst: buf.as_mut_slice())
+	let tag=code&255
+	if tag!=as_u32(data[at]): return 0
+	var c=motion_rgba_black()
+	if tag==1 or tag==2:
+		c=MotionRgba(r: as_u8(f64_to_i32_sat(v[0])), g: as_u8(f64_to_i32_sat(v[1])), b: as_u8(f64_to_i32_sat(v[2])), a: v[3])
+	let o=motion_rgba_operands(c)
+	if f64_to_bits(o.x)!=data.read_u64_le(at+1) or f64_to_bits(o.y)!=data.read_u64_le(at+9): return 0
+	if f64_to_bits(o.z)!=data.read_u64_le(at+17) or f64_to_bits(o.w)!=data.read_u64_le(at+25): return 0
+	if not motion_color_text_match(data:, at: at+33, buf: buf.as_slice(), n: code>>8): return 0
+	let p=at+37+(code>>8)
+	let w=motion_rgba_serialize(c:, edit dst: buf.as_mut_slice())
+	if w.status!=0 or not motion_color_text_match(data:, at: p, buf: buf.as_slice(), n: w.end): return 0
+	return p+4+w.end
+
+fn motion_color_verify_value(s,data: Slice[u8], at,links: u32) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 1400]=fixed_new()
+	var v: FixedArray[f64, 4]=fixed_new()
+	let tag=motion_color_parse(s:, links:, edit dst: v.as_mut_slice())
+	if tag!=as_u32(data[at]): return 0
+	if tag==0: return at+1
+	for i in 0..<4:
+		if f64_to_bits(v[i])!=data.read_u64_le(at+1+i*8): return 0
+	let value=MotionValue(x: v[0], y: v[1], z: v[2], w: v[3], oklab: tag==2)
+	let w=motion_color_css(v: value, edit dst: buf.as_mut_slice())
+	if w.status!=0 or not motion_color_text_match(data:, at: at+33, buf: buf.as_slice(), n: w.end): return 0
+	return at+37+w.end
+
+fn motion_color_verify_alpha(data: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 400]=fixed_new()
+	let a=f64_from_bits(data.read_u64_le(at))
+	let w=motion_color_css_alpha_text(a:, edit dst: buf.as_mut_slice())
+	if w.status!=0 or not motion_color_text_match(data:, at: at+8, buf: buf.as_slice(), n: w.end): return 0
+	let p=at+12+w.end
+	let c=MotionRgba(r: 17, g: 99, b: 130, a:)
+	let r=motion_rgba_serialize(c:, edit dst: buf.as_mut_slice())
+	if r.status!=0 or not motion_color_text_match(data:, at: p, buf: buf.as_slice(), n: r.end): return 0
+	return p+4+r.end
+
+fn motion_color_diff() -> u32:
+	facets no_gc, fuel
+	let data=MOTION_COLOR_VECTORS
+	var links=0
+	var p=0
+	var line=0
+	while p<data.len:
+		line+=1
+		if data[p]==0:
+			if data[p+1]!=0:
+				links=motion_color_css_link_wide(motion_color_css_link_wide(links))
+			let n=data.read_u32_le(p+2)
+			let s=data.tail(p+6).take(n)
+			let exact=motion_color_verify_canvas(s:, data:, at: p+6+n, links:, exact: true)
+			if exact==0: return 10*line+1
+			let pixel=motion_color_verify_canvas(s:, data:, at: exact, links:, exact: false)
+			if pixel==0: return 10*line+2
+			p=motion_color_verify_value(s:, data:, at: pixel, links:)
+			if p==0: return 10*line+3
+		else:
+			p=motion_color_verify_alpha(data:, at: p+1)
+			if p==0: return 10*line+4
+	if p!=data.len or links!=3: return 1
+	return 0
+
+@export_abi
+pub fn test_motion_color() -> bool:
+	facets no_gc, fuel
+	return motion_color_diff()==0
+
+@export_abi
+pub fn test_motion_color_refuse() -> bool:
+	facets no_gc, fuel
+	var rgba: FixedArray[f64, 4]=fixed_new()
+	var text: FixedArray[u8, 1]=fixed_new()
+	rgba[0]=987.0
+	let code=motion_color_css_parse(s: b"lab(50 40 60)", links: 3, edit rgba: rgba.as_mut_slice(), edit dst: text.as_mut_slice())
+	if code!=MOTION_NONE or rgba[0]!=987.0: return false
+	let w=motion_rgba_serialize(c: motion_rgba_black(), edit dst: text.as_mut_slice())
+	if w.status!=1 or w.end!=0 or w.needed!=7: return false
+	return motion_color_css_link_wide(0)==1 and motion_color_css_link_wide(1)==3 and motion_color_css_link_wide(3)==3

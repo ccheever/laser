@@ -16,5 +16,5 @@ fn lc_load_frame(d: Slice[i32]) -> LcFrame:
 fn lc_load_flow(d: Slice[i32]) -> LcFlow:
 	facets no_gc
 	requires d.len>=10
-	return LcFlow(source: as_u32(d[0]), entry: as_u32(d[1]), x: d[2], y: d[3], cb: d[4]!=0, simple: d[5]!=0, block_parent: d[6]!=0, parent_columns: d[7]!=0, nested: d[8]!=0, direct: d[9]!=0, anchor: LC_NONE, exported: false)
+	return LcFlow(source: as_u32(d[0]), entry: as_u32(d[1]), x: d[2], y: d[3], cb: d[4]!=0, simple: d[5]!=0, block_parent: d[6]!=0, parent_columns: d[7]!=0, nested: d[8]!=0, direct: d[9]!=0, local_x: 0,local_y: 0,local: false,anchor: LC_NONE, exported: false)
 

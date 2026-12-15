@@ -54,6 +54,14 @@ pub fn cases() {
     }
     let mut w = Writer::new();
     w.raw(&DESCRIBED);
+    for i in 0..=DESCRIBED.len() {
+        let mut changed = DESCRIBED;
+        if i < changed.len() { changed[i] ^= 1; }
+        let mut row = Writer::new();
+        row.raw(&changed);
+        row.bool(changed == DESCRIBED);
+        emit("marker", row);
+    }
     w.bool(matches!(About::plain(), About::Plain));
     w.bool(<u8 as SavedField>::INLINE);
     w.bool(<Shared<u8> as SavedField>::INLINE);
@@ -412,4 +420,115 @@ pub fn views() {
         view(&en, &[2, 0, 0, 0, 3, 5], &b)
     }
     view(&Shape::Array(Box::new(rec(&[])), 100), &[], &[]);
+}
+
+pub fn migrations() {
+    let step = migrate::<u8, u16>(|x| (x != 0).then_some(x as u16 + 256));
+    for bytes in [&[][..], &[0], &[1, 2], &[255]] {
+        let mut r = Reader::new(bytes);
+        let mut dst = Writer::new();
+        let result = step.rewrite(&mut r, &mut dst);
+        let mut w = Writer::new();
+        w.bytes(bytes);
+        w.bool(step.is_typed());
+        w.u64(step.source());
+        w.u64(step.destination().unwrap());
+        outcome(&mut w, result.clone().err(), r.position());
+        w.bool(result.unwrap_or(false));
+        w.bytes(dst.as_bytes());
+        emit("typed", w);
+    }
+    let mut report = LoadReport::default();
+    let mut w = Writer::new();
+    for (id, flags) in [(7, 0), (5, 7), (7, 3), (5, 4)] {
+        w.u64(id);
+        w.u32(flags);
+        w.len(report.record(id, flags & 1 != 0, flags & 2 != 0, flags & 4 != 0));
+        w.len(report.records.len());
+        for r in &report.records {
+            for n in [r.id, r.visited, r.migrated, r.changed, r.defaulted, r.removed] {
+                w.u64(n);
+            }
+        }
+    }
+    emit("records", w);
+    for (old, supplied, now) in [
+        (vec![9], vec![3], vec![9, 2, 3]),
+        (vec![], vec![2, 3], vec![2, 3]),
+        (vec![3], vec![], vec![3]),
+    ] {
+        let mut w = Writer::new();
+        let mut shape = |tags: Vec<u32>| {
+            w.len(tags.len());
+            let mut fields = vec![];
+            for t in tags { w.u32(t); fields.push((t, Shape::U8)); }
+            let Shape::Record(r) = rec(&fields) else { unreachable!() };
+            r
+        };
+        let (a,b,c) = (shape(old),shape(supplied),shape(now));
+        let mut report = LoadReport::default();
+        w.bool(report.defaults(99, &a, &b, &c));
+        w.len(report.fields.len());
+        for x in report.fields { w.u32(x.tag); w.u64(x.changed); w.u64(x.defaulted); }
+        emit("defaults",w);
+    }
+}
+
+static TEST_FIELDS: &[Slot] = &[
+    Slot{tag:7,name:"x",shape:u8::shape,skip:skip::<u8>,default:None},
+    Slot{tag:2,name:"z",shape:u8::shape,skip:skip::<u8>,default:Some(|w|w.u8(88))}
+];
+pub fn plans(){
+    for tags in [&[7u32][..], &[2,7], &[7,9], &[2], &[7,2], &[9,7], &[77], &[]] {
+        for fault in [CodecFault::None,CodecFault::RawDefault,CodecFault::SavedOrder,CodecFault::NoFinish] {
+            let data=[1u8,2,3,4,5];
+            let mut wire=Wire::default();
+            let fields:Vec<_>=tags.iter().map(|&tag|WireField{tag,skip:(tag==9).then_some(Shape::U16)}).collect();
+            wire.record_fields(31,&fields).unwrap();
+            let mut r=Reader::evolving(&data,&wire);
+            r.set_fault(fault);
+            let mut cursor=Cursor::default();
+            let v:Result<(u8,u8),DecodeError>=(||{
+                cursor.plan(&mut r,31,TEST_FIELDS)?;
+                let a=cursor.field(&mut r)?;
+                let b=cursor.or_default(&mut r)?;
+                cursor.finish(&mut r);
+                Ok((a,b))
+            })();
+            let mut w=Writer::new();w.u32(fault as u32);w.raw(&data);w.len(tags.len());
+            for &tag in tags{w.u32(tag)}
+            outcome(&mut w,v.clone().err(),r.position());
+            if let Ok((a,b))=v{w.u8(a);w.u8(b);}
+            emit("plans",w);
+        }
+    }
+}
+
+pub fn boundaries(){
+    for op in 0..=6 {
+        for data in [&[][..],&[1],&[0,0,0,0],&[1,0,0,0,255],&[2,0,0,0,1],&[2,0,0,0,0xc3,0xa9],&[255,255,255,255],&[2,0,0,0,5,0,4]]{
+            let mut r=Reader::new(data);
+            let v:Result<u64,_>=match op{
+                0=>r.take(2).map(|x|x.len() as u64),
+                1=>r.len().map(|n|n as u64),
+                2=>r.count().map(|n|n as u64),
+                3=>r.bytes().map(|s|s.len() as u64),
+                4=>r.str().map(|s|s.len() as u64),
+                5=>r.section().map(|c|c.rest().len() as u64),
+                _=>r.finish().map(|_|0),
+            };
+            let mut w=Writer::new();w.u32(op);w.bytes(data);
+            outcome(&mut w,v.clone().err(),r.position());w.u64(v.unwrap_or(0));emit("boundary",w);
+        }
+    }
+}
+
+pub fn lists() {
+    for data in [&[][..],&[0,0,0,0], &[1,0,0,0,0], &[2,0,0,0,1], &[3,0,0,0,0,0,1]]{
+        let mut r=Reader::new(data);
+        let value=Vec::<()>::decode(&mut r);
+        let mut w=Writer::new();w.bytes(data);
+        outcome(&mut w,value.err(),r.position());
+        emit("grown",w);
+    }
 }

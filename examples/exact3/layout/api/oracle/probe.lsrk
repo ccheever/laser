@@ -190,11 +190,56 @@ fn la_probe_leaf(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	return 1
 
 @export_abi
+fn la_hash_seed(use_default: u32) -> u64:
+	facets no_gc
+	if use_default!=0: return la_default_hasher_hasher_finish(la_default_hasher_default())
+	return la_default_hasher_hasher_finish(la_default_hasher_new())
+
+@export_abi
+fn la_hash_extend(state: u64, bytes: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var hasher=LaDefaultHasher(state:)
+	let _=la_default_hasher_hasher_write(edit hasher:, bytes:)
+	return la_default_hasher_hasher_finish(hasher)
+
+@export_abi
+fn la_hash_finish(state: u64) -> u64:
+	facets no_gc
+	return la_default_hasher_hasher_finish(LaDefaultHasher(state:))
+
+fn la_probe_key(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc
+	let node=LaNodeKey(index: src[2], generation: src[3])
+	var key=la_u32_page_key_slot(src[2])
+	if src[1]==2: key=la_fragment_id_page_key_slot(src[2])
+	if src[1]==3: key=la_node_key_page_key_slot(node)
+	if src[1]==4: key=la_scene_key_page_key_slot(LaSceneKey(node:, index: src[4]))
+	let _=la_write_pair(edit dst:, i: 0, n: key.lo)
+	let _=la_write_pair(edit dst:, i: 2, n: key.hi)
+	return 4
+
+fn la_probe_hash(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=src[3]
+	if n>240: return 0
+	var bytes: FixedArray[u8, 240]=fixed_new()
+	for i in 0..<n:
+		let shift=(i&3)*8
+		bytes[i]=as_u8(src[4+(i/4)]>>shift)
+	let hash=la_hash_extend(state: la_read_pair(src:, i: 1), bytes: bytes.as_slice().take(n))
+	let _=la_write_pair(edit dst:, i: 0, n: la_hash_finish(hash))
+	let _=la_write_pair(edit dst:, i: 2, n: la_hash_seed(0))
+	let _=la_write_pair(edit dst:, i: 4, n: la_hash_seed(1))
+	return 6
+
+@export_abi
 fn la_probe(src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	certify no_alloc
 	if src.len<64 or dst.len<64: return 0
 	let tag=src[0]
+	if tag==22: return la_probe_key(src:, edit dst:)
+	if tag==23: return la_probe_hash(src:, edit dst:)
 	if tag==19:
 		let known=la_host_measure_request()
 		dst[0]=la_bit(known.first.present)

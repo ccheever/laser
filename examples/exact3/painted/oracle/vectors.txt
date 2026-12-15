@@ -257,51 +257,163 @@ pub fn test_painted_81() -> bool:
 pub fn test_painted_clip_0() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"")==true
+pub fn test_painted_refusal_0() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(0), b: b"")==0
 pub fn test_painted_clip_1() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x01")==true
+pub fn test_painted_refusal_1() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x01", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(0), b: b"")==0
 pub fn test_painted_clip_2() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x02\x02")==true
+pub fn test_painted_refusal_2() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x02\x02", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(0), b: b"")==0
 pub fn test_painted_clip_3() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x02\x02\x02")==true
+pub fn test_painted_refusal_3() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x02\x02\x02", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(0), b: b"")==0
 pub fn test_painted_clip_4() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x01\x01\x01\x01")==true
+pub fn test_painted_refusal_4() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x01\x01\x01\x01", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(0), b: b"")==0
 pub fn test_painted_clip_5() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x02\x02\x02\x02\x02")==true
+pub fn test_painted_refusal_5() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x02\x02\x02\x02\x02", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(0), b: b"")==0
 pub fn test_painted_clip_6() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x01\x01\x01\x01\x01\x01")==true
+pub fn test_painted_refusal_6() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x01\x01\x01\x01\x01\x01", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(0), b: b"")==0
 pub fn test_painted_clip_7() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x00\x00\x00\x00\x00\x00\x00")==false
+pub fn test_painted_refusal_7() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())
+	if n!=79: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(79), b: b"\x63\x6c\x69\x70\x20\x66\x61\x63\x74\x73\x20\x61\x72\x65\x20\x75\x6e\x73\x70\x65\x63\x69\x66\x69\x65\x64\x3b\x20\x70\x75\x62\x6c\x69\x73\x68\x20\x63\x6c\x69\x70\x20\x61\x6e\x64\x20\x73\x70\x61\x74\x69\x61\x6c\x20\x72\x65\x63\x6f\x72\x64\x73\x20\x62\x65\x66\x6f\x72\x65\x20\x72\x61\x73\x74\x65\x72\x69\x7a\x69\x6e\x67")==0
 pub fn test_painted_clip_8() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x00\x00\x00\x00\x00\x00\x00\x00")==false
+pub fn test_painted_refusal_8() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x00\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())
+	if n!=79: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(79), b: b"\x63\x6c\x69\x70\x20\x66\x61\x63\x74\x73\x20\x61\x72\x65\x20\x75\x6e\x73\x70\x65\x63\x69\x66\x69\x65\x64\x3b\x20\x70\x75\x62\x6c\x69\x73\x68\x20\x63\x6c\x69\x70\x20\x61\x6e\x64\x20\x73\x70\x61\x74\x69\x61\x6c\x20\x72\x65\x63\x6f\x72\x64\x73\x20\x62\x65\x66\x6f\x72\x65\x20\x72\x61\x73\x74\x65\x72\x69\x7a\x69\x6e\x67")==0
 pub fn test_painted_clip_9() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x01\x01\x01\x01\x01\x01\x01\x01\x01")==true
+pub fn test_painted_refusal_9() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x01\x01\x01\x01\x01\x01\x01\x01\x01", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(0), b: b"")==0
 pub fn test_painted_clip_10() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01")==true
+pub fn test_painted_refusal_10() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(0), b: b"")==0
 pub fn test_painted_clip_11() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02")==true
+pub fn test_painted_refusal_11() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(0), b: b"")==0
 pub fn test_painted_clip_12() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==false
+pub fn test_painted_refusal_12() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())
+	if n!=79: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(79), b: b"\x63\x6c\x69\x70\x20\x66\x61\x63\x74\x73\x20\x61\x72\x65\x20\x75\x6e\x73\x70\x65\x63\x69\x66\x69\x65\x64\x3b\x20\x70\x75\x62\x6c\x69\x73\x68\x20\x63\x6c\x69\x70\x20\x61\x6e\x64\x20\x73\x70\x61\x74\x69\x61\x6c\x20\x72\x65\x63\x6f\x72\x64\x73\x20\x62\x65\x66\x6f\x72\x65\x20\x72\x61\x73\x74\x65\x72\x69\x7a\x69\x6e\x67")==0
 pub fn test_painted_clip_13() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==false
+pub fn test_painted_refusal_13() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())
+	if n!=79: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(79), b: b"\x63\x6c\x69\x70\x20\x66\x61\x63\x74\x73\x20\x61\x72\x65\x20\x75\x6e\x73\x70\x65\x63\x69\x66\x69\x65\x64\x3b\x20\x70\x75\x62\x6c\x69\x73\x68\x20\x63\x6c\x69\x70\x20\x61\x6e\x64\x20\x73\x70\x61\x74\x69\x61\x6c\x20\x72\x65\x63\x6f\x72\x64\x73\x20\x62\x65\x66\x6f\x72\x65\x20\x72\x61\x73\x74\x65\x72\x69\x7a\x69\x6e\x67")==0
 pub fn test_painted_clip_14() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01")==true
+pub fn test_painted_refusal_14() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(0), b: b"")==0
 pub fn test_painted_clip_15() -> bool:
 	facets no_gc, fuel
 	return painted_clips(b"\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02")==true
+pub fn test_painted_refusal_15() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=painted_require(tags: b"\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02", edit dst: dst.as_mut_slice())
+	if n!=0: return false
+	let s=dst.as_slice()
+	return base_compare(a: s.take(0), b: b"")==0
 pub fn test_painted_line_0() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8, 1024]=fixed_new()
@@ -319,14 +431,14 @@ pub fn test_painted_line_1() -> bool:
 pub fn test_painted_line_2() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8, 1024]=fixed_new()
-	let n=painted_line(kind: 2, depth: 0, platform: false, fields: b"\x03\x00\x00\x00\x5b\x36\x5d", edit dst: buf.as_mut_slice())
-	if n!=12: return false
+	let n=painted_line(kind: 2, depth: 0, platform: false, fields: b"\x06\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff", edit dst: buf.as_mut_slice())
+	if n!=27: return false
 	let s=buf.as_slice()
-	return base_compare(a: s.take(12), b: b"\x63\x6f\x76\x65\x72\x65\x64\x3d\x5b\x36\x5d\x0a")==0
+	return base_compare(a: s.take(27), b: b"\x63\x6f\x76\x65\x72\x65\x64\x3d\x5b\x36\x2c\x20\x30\x2c\x20\x34\x32\x39\x34\x39\x36\x37\x32\x39\x35\x5d\x0a")==0
 pub fn test_painted_line_3() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8, 1024]=fixed_new()
-	let n=painted_line(kind: 3, depth: 0, platform: false, fields: b"\x08\x00\x00\x00\x5b\x28\x35\x2c\x20\x31\x29\x5d", edit dst: buf.as_mut_slice())
-	if n!=15: return false
+	let n=painted_line(kind: 3, depth: 0, platform: false, fields: b"\x05\x00\x00\x00\x01\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00", edit dst: buf.as_mut_slice())
+	if n!=32: return false
 	let s=buf.as_slice()
-	return base_compare(a: s.take(15), b: b"\x6f\x77\x6e\x65\x64\x3d\x5b\x28\x35\x2c\x20\x31\x29\x5d\x0a")==0
+	return base_compare(a: s.take(32), b: b"\x6f\x77\x6e\x65\x64\x3d\x5b\x28\x35\x2c\x20\x31\x29\x2c\x20\x28\x34\x32\x39\x34\x39\x36\x37\x32\x39\x35\x2c\x20\x30\x29\x5d\x0a")==0

@@ -1,0 +1,49 @@
+{
+  "pins": {
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a"
+  },
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "ddef24e657dbf2970001b005b56405d3cd0f0c5c413f0555f4c23b70be188639",
+  "vectors_sha256": "bc5316512b0b465a2f7785c4606b3b59702154339be9f4f861e57b63a8f2ab4e",
+  "rung1": {
+    "commands": [
+      "laser verify lower.lsrk --lean",
+      "laser build lower.lsrk --release --lean --static-lib liblower.a --emit-abi abi",
+      "laser build operand.lsrk --release --lean --static-lib liboperand.a",
+      "laser build lower.lsrk --release --lean --target=wasm32 --wasm-export laser_cl_compiler_identity --wasm-export laser_cl_next_local",
+      "node oracle/wasm.js"
+    ],
+    "approved": 242,
+    "residual": 130,
+    "wasm_calls": 3
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style",
+      "rustc -O vectors.rs (see oracle/check.py)",
+      "./vectors",
+      "laser test parity.lsrk",
+      "laser test mutN.lsrk"
+    ],
+    "tests": 93,
+    "vectors": {
+      "identity": 1,
+      "display": 4,
+      "limit": 1,
+      "merge": 16,
+      "rank": 77,
+      "keep": 7,
+      "line": 31,
+      "lookup": 371,
+      "rename": 19,
+      "token": 291,
+      "press": 50,
+      "operand": 92,
+      "local": 8
+    },
+    "mutations_refused": 39
+  },
+  "rung3": null
+}

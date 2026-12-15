@@ -81,3 +81,54 @@ fn gs_replay_header(data: Slice[u8]) -> bool:
 		if gs_header(format: d.read_u32_le(0), hz: d.read_u32_le(4), rate: d.read_u32_le(8))!=d.read_u32_le(12): return false
 		at+=16
 	return true
+
+fn gs_replay_index(data: Slice[u8]) -> bool:
+	facets fuel
+	var state=gs_index()
+	var forward: FixedArray[u64, 60]=fixed_new()
+	var reverse: FixedArray[u64, 60]=fixed_new()
+	var marked: FixedArray[u32, 1]=fixed_new()
+	var ids: FixedArray[u64, 1]=fixed_new()
+	var keys: FixedArray[u64, 1]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let d=data.tail(at)
+		let op=d[0]
+		ids[0]=d.read_u64_le(1)
+		keys[0]=d.read_u64_le(9)
+		marked[0]=as_u32(ids[0])
+		var changes: u32=0
+		var remove: u32=0
+		if op==1: changes=1
+		if op==2: remove=1
+		let rebuild=gs_rebuild(valid: op!=0, force: false)
+		state=gs_refresh(state:, edit by_key: forward.as_mut_slice(), edit by_index: reverse.as_mut_slice(), rebuild:, marked: marked.as_slice().take(remove), ids: ids.as_slice().take(changes), keys: keys.as_slice().take(changes))
+		if state.status!=0 or state.count!=d.read_u32_le(17) or state.mapped!=state.count: return false
+		var p: u32=21
+		for i in 0..<9:
+			let e=gs_key(state:, by_key: forward.as_slice(), key: d.read_u64_le(p))
+			if e.found!=(d[p+8]!=0): return false
+			if e.index!=d.read_u32_le(p+9) or e.generation!=d.read_u32_le(p+13): return false
+			p+=17
+		at+=174
+	return state.rebuilds==1
+
+fn gs_replay_receipts(data: Slice[u8]) -> bool:
+	facets fuel
+	var fields: FixedArray[u64, 8]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var at: u32=0
+	while at<data.len:
+		let d=data.tail(at)
+		let n=d.read_u32_le(4)
+		let span=d.read_u32_le(8)
+		let size=d.read_u32_le(12)
+		let base=16+n*8
+		for i in 0..<n:
+			fields[i]=d.read_u64_le(16+i*8)
+		let m=gs_receipt(code: d.read_u32_le(0), fields: fields.as_slice().take(n), payload: d.tail(base).take(span), edit dst: dst.as_mut_slice())
+		if m!=size: return false
+		for i in 0..<size:
+			if dst[i]!=d[base+span+i]: return false
+		at+=base+span+size
+	return at==data.len

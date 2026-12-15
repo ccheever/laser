@@ -187,3 +187,33 @@ fn canvas_replay_font(s,want: Slice[u8]) -> bool:
 		if base_compare(a: dst.as_slice().take(n),b: want.tail(pos).take(n))!=0: return false
 		pos+=n
 	return pos==want.len
+
+fn canvas_replay_angle(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[f64,2]=fixed_new()
+	if not canvas_angles(start: canvas_at(s:,at: 1),end: canvas_at(s:,at: 9),anticlockwise: s[0]==1,edit dst: dst.as_mut_slice()): return false
+	return canvas_doubles(v: dst.as_slice(),want:)
+
+fn canvas_replay_curve(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[f64,12]=fixed_new()
+	var dst: FixedArray[f64,58]=fixed_new()
+	let count=s.len/8
+	for i in 0..<count:
+		a[i]=canvas_at(s:,at: 1+i*8)
+	let size=canvas_curve(op: as_u32(s[0]),a: a.as_slice().take(count),edit dst: dst.as_mut_slice())
+	return canvas_doubles(v: dst.as_slice().take(size),want:)
+
+fn canvas_replay_svg(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var state: FixedArray[u32,12]=fixed_new()
+	var args: FixedArray[u64,1]=fixed_new()
+	var cursor: FixedArray[f64,4]=fixed_new()
+	let used=canvas_path_string(s:,edit dst: raw.as_mut_slice(),edit outline: state.as_mut_slice(),edit cursor: cursor.as_mut_slice())
+	if used==0: return false
+	let start=canvas_writer_new(edit dst: dst.as_mut_slice())
+	let end=canvas_paint_path(edit dst: dst.as_mut_slice(),pos: start,m: canvas_identity(),segments: raw.as_slice().take(used))
+	let pos=canvas_writer_op(edit dst: dst.as_mut_slice(),pos: end,code: 86,values: args.as_slice().take(0))
+	return pos==want.len and base_compare(a: dst.as_slice().take(pos),b: want)==0

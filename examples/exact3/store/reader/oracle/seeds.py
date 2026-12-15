@@ -50,3 +50,10 @@ for name in names:
  k=k.replace(name+'(',name+'_seeded(seed: seed, ').replace('fn '+name+'_seeded(seed: seed,','fn '+name+'_seeded(seed: u32,')
 change('let status=sr_log_seeded(seed: seed,','var logseed=seed\n\t\tif seed==10 and (state.epoch!=1 or sr64(b: b,p: p+16)!=2): logseed=0\n\t\tlet status=sr_log_seeded(seed: logseed,')
 (s/'seeded.lsrk').write_text(text+'\n'+k)
+def body(name):
+ return re.search(r'^fn '+name+r'\(.*?\n(?=\S|\Z)',text,re.M|re.S)[0]
+unchecked=body('sr_apart').replace('sr_apart(', 'sr_without_overlap(').replace('if a.id==d.id and','if false and')
+walk=body('sr_walk').replace('fn sr_walk(', 'fn sr_test_walk(any: bool, ').replace('let found=sr_group(', 'var allowed=s\n\t\tif any: allowed.fresh=true\n\t\tlet found=sr_group(').replace('place: s, edit frames:','place: allowed, edit frames:')
+unpack=body('sr_unpack').replace('fn sr_unpack(', 'fn sr_test_unpack(any: bool, ').replace('return sr_walk(', 'return sr_test_walk(any: any, ')
+with (s/'seeded.lsrk').open('a') as out:
+ out.write(unchecked+walk+unpack+pathlib.Path('oracle/private.lsrk').read_text())

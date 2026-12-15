@@ -52,10 +52,15 @@ pub fn display(r: &Read, emit: &mut impl FnMut(u32, u32, bool, &[u8])) {
             emit,
         );
     }
-    if !r.covered.is_empty() {
-        row(2, 0, false, &[format!("{:?}", r.covered)], emit)
+    let mut ids = vec![];
+    for id in &r.covered {
+        ids.extend(id.to_le_bytes());
     }
-    if !r.owned.is_empty() {
-        row(3, 0, false, &[format!("{:?}", r.owned)], emit)
+    emit(2, 0, false, &ids);
+    ids.clear();
+    for (id, owner) in &r.owned {
+        ids.extend(id.to_le_bytes());
+        ids.extend(owner.to_le_bytes());
     }
+    emit(3, 0, false, &ids);
 }

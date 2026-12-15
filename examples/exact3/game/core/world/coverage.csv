@@ -1,0 +1,15 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/world.rs,388,src,partial,2,world.lsrk staged.lsrk,"Empty and Transform bundles, leaf removal, alive, has, len and breaks. General columns, hierarchy, resources, hooks, scratch and query integration remain. Separate lead evidence covers four roll methods at rung 3."
+game/core/src/resources.rs,433,src,untouched,0,,World group.
+game/core/src/scratch.rs,173,src,partial,2,scratch.lsrk,"K handles epochs, nested loans, unwind retry, retained vector storage and comparison of proof hashes. Full history creation, game-specific callbacks and hashing remain."
+game/core/src/staged.rs,109,src,partial,2,staged.lsrk world.lsrk,"K owns reservation, validation, abort and ordered commit for the built-in Transform schema. Arbitrary registered saved columns still require dispatch."
+game/core/tests/boundary.rs,173,test,untouched,0,,World group.
+game/core/tests/lending.rs,86,test,untouched,0,,World group.
+game/core/tests/miri.rs,234,test,untouched,0,,World group.
+game/core/tests/scratch.rs,177,test,untouched,0,,World group.
+game/core/tests/scratch_boundaries.rs,126,test,untouched,0,,World group.
+game/core/tests/staged.rs,127,test,replayed,2,oracle/replay.lsrk oracle/staging.txt,"All four staged transactions recorded including the panic, all handles and row bits. Sim hash comparisons remain in the Rust fixtures."
+game/core/tests/dense.rs,530,test,untouched,0,,World group.
+game/core/tests/dense/twins.rs,173,test,untouched,0,,World group.
+game/core/tests/cow_paging_020.rs,303,test,untouched,0,,World group.
+game/core/examples/dense_digest.rs,12,example,untouched,0,,World group.

@@ -89,3 +89,111 @@ partitions stack, local and callback words and yields scope requests.
 Predicate calls are observed across two runs. A rejected attempt loses
 unpublished storage. The frame needs more memory than Rust for large
 temporary values because the backing buffer keeps all intermediates.
+
+## Final differential and integration
+
+The final joined unit contains 4,142 local K lines including tests.
+The base Unicode table and case mapper came from 3303f80b. The shared
+route value, codec and URL files came from c26088e8. Each vendor directory
+pins its unmodified copies by commit because this checkout has no numbered
+release manifest. Local additions cover Exact3's plan type and opcode
+projections, core value budgets and NaN policy, core-route positional
+records, route matching and transitions, stdlib text, number and calendar
+helpers, exact-num decimal conversion and motion's pinned libm sine and
+cosine. trig.lsrk uses the fdlibm kernels with a local large argument
+reduction over the 1,584-bit 2/pi table. The 214 trig traces are a sample.
+Bit equality on every large input remains unproved.
+
+The reference produces 26,824 rows across 46 files, 7,749,884 bytes
+excluding the locale data files. Of these, 615 exercise calls, mapping
+and arithmetic, 82 exercise routes and 160 exercise error messages.
+The 896 link comparisons include 880 successful Rust literals, each
+also type-checked against the adapter. There are 411 passing three-arm
+tests in the replay unit, including its ten embedded tests. Testing the
+core alone passed those ten, also run as Wasm exports in Node. The final
+Wasm file occupied 320,396 bytes. Lean approved 2,256 of 3,547 sites
+with 1,291 residual checks. The verify result applies to the declared
+portable claims. It does not establish functional equivalence.
+
+The depth fault on the inner walk survived (11/11 passed) because the
+outer container rejected that same depth. The replacement at parent
+aggregation failed at row 64. All 34 retained faults fail their targeted
+tests. The focused compiler input removes unreachable helper functions
+and unrelated cases of the test interpreter. The unmodified run always
+executes the complete interpreter. Earlier strings tests predate the
+change in replay policy. Later K tests target private bookkeeping.
+
+The isolated workspace uses the original integration tests by path and
+the inline test modules verbatim. The reference's host trait declarations
+and enum layouts come from the pinned file. The first adapter build
+failed with E0425 for escape_html. Adding its K forwarding function
+restored all six assertions. The final adapter run passed 12 inline
+tests, 13 integration tests, ten core-data tests and three additional
+ABI tests for handle retention, marker and projected reads, and
+capture versus state validation. Actual scope implementations and
+host effects remain external. No Rust fallback evaluates an opcode.
+
+The shared workaround catalogue clarified the f64_floor failure.
+An unresolved call can return zero even in a successful build. A scan
+of the joined unit found only declared functions, constructors and
+the expected primitive conversions, bit, array and slice operations.
+No dynamic eq_at calls or duplicate top-level names appeared. The
+route copy uses the same explicit scratch discipline. Scoping a view
+inside an if true block ends its read loan before buffer reuse.
+
+## Limits observed
+
+The adapter passes actual public table fields and identity query keys.
+A projection probe on the unmodified dependency failed with E0616
+for rooted, redirects and typed_params. Only ordinary launches are
+projected. Redirect resolution, rooted seating, typed URL policy and
+unusual route precedence remain weak or missing. The Rust interface
+can now compile the existing linked literals via generated symbol
+tokens. Generic function parameters still fail with LSR0005. External
+Step overrides can signal failure or effects, but cannot directly
+compose K stack operations in a Rust callback. The error descriptor
+retains one question and reader and uses JSON quoting for names.
+Deep wrapper chains, unusual debug escapes and extended request
+causes can differ. The unmodified untrusted test covers the three
+panics from the injected invalid handler.
+
+The wire expands repeated children. The bridge reuses returned input
+handles and preserves unchanged branches during in-place NaN repair.
+It cannot preserve every interior alias of a newly built aggregate.
+The adapter reserves 26 MiB of buffer capacity per active frame
+(16 MiB values, 4 MiB result scratch, 4 MiB indices, 2 MiB schema and
+text), plus state and wire inputs. A large valid evaluation can exhaust
+those buffers before hitting Exact3's limits. A retry after effects
+would require a scope transaction. The Wasm Arena failure is reproduced
+in the lane report. These constraints keep lib.rs and calls.rs partial.
+
+## One baseline run
+
+UTF-16 order over 1,024 fixed pairs, repeated 64 times per sample.
+The alternating order and repeat control are in oracle/main.rs. The
+optimized binaries used the same seed and all checksums agreed. This
+run was at the evaluator checkpoint before route and call expansion.
+The comparator did not change afterward. Times are nanoseconds.
+
+| Rust | K | Rust repeat |
+|---:|---:|---:|
+| 2085480 | 4645903 | 2100168 |
+| 4342813 | 6756700 | 4386445 |
+| 4354715 | 6502643 | 2171181 |
+| 2181971 | 4610757 | 2326994 |
+| 2128781 | 4514295 | 2136807 |
+
+K was slower on every pair of samples. It checks UTF-8 on both inputs
+and crosses the generated ABI for each comparison. Both comparison
+bodies use scalar or iterator state and allocate zero heap bytes per
+operation. Input strings total 44,012 payload bytes before capacity
+slack, with 49,152 bytes of String headers on this host. This is a
+storage accounting baseline, without allocator overhead or process
+RSS. Timing noise is visible in the repeat control.
+
+The lane inventory counts newline-separated fields, including the final
+empty field of each file. A splitlines audit first failed on bounds.rs
+(76 versus the assigned 77). All 14 entries agree with the brief using
+split on newline, yielding 5,199 assigned lines versus wc -l's 5,185.
+The Rust reference is a source snapshot without .git. The reference pin
+in evidence.json comes from the lane manifest.
