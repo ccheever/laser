@@ -26,3 +26,7 @@ fork and worker interfaces are unavailable in the vendored modules.
 No local substitute for simulation is used. Window metadata is duplicated
 alongside the checkpoint handles. K's raw byte operations replace Rust's
 chunk assembly, endian read/write, CRC, Adler and stored-deflate helpers.
+
+The provider refresh replaces the initial offset insertion sort with
+base snapshot 002 base_sort32. It sorts the indices with original-position
+tie breaking. The entity/tick result table still uses insertion.
