@@ -1,0 +1,11 @@
+// Exclusive session loan. Words hold session, generation, sequence,
+// acknowledged revision, flight (zero if absent), development stamp.
+@export_abi
+fn ce_publish_ack(edit state: Slice[u64], session: u64, generation: u32, revision: u64) -> u32:
+	if state.len!=6: return 3
+	if state[0]!=session or state[1]!=as_u64(generation): return 1
+	if revision!=0 and state[3]==revision: return 0
+	if revision==0 or state[4]!=revision: return 2
+	state[3]=revision
+	state[4]=0
+	return 0

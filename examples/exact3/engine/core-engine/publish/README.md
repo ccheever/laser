@@ -21,3 +21,22 @@ six files. Publisher and its public methods are crate-internal.
 
 Use the pinned environment with RUST_TREE set to the Exact3 tree and
 run ./check.sh here. Use ./check.sh bench for paired measurements.
+
+## Receipt loan
+
+Pass six u64 words in order. Session and generation identify the owner,
+sequence is the last committed revision, then come the acknowledged
+revision, optional flight, and development stamp. Revisions start at
+one. A zero acknowledgement means the next revision must be whole.
+ce_publish_ack returns 0 on acceptance, 1 for the wrong identity, 2
+for bad ordering and 3 for the wrong loan size. A failure leaves every
+word unchanged. A duplicate is accepted only for a nonzero base.
+
+The small oracle compiles the exact acknowledge method from publisher.rs
+against its live fields and replays the fixture's receipt sequence with
+additional invalid and seeded inputs. This isolates the method and
+excludes the engine. The larger Cargo oracle imports the unmodified
+module and links the engine in a disposable checkout.
+
+The first receipt gate uses 48 lines of Rust oracle, 97 lines of Python
+runner and 64 lines of benchmark scaffolding. None count as K.
