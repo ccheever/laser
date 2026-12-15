@@ -186,12 +186,11 @@ fn web_modules_loader(ext, path: Slice[u8], routed: bool, edit dst: Slice[u8]) -
 		if not web_modules_put(edit dst:, edit pos:, s: b"\"./"): return -1
 	else:
 		if not web_modules_put(edit dst:, edit pos:, s: b"\"/"): return -1
-	// Quote the relative path in place, then remove the redundant opening quote.
-	let at=pos
-	if not web_modules_quote(edit dst:, edit pos:, s: path): return -1
-	for i in at..<pos:
-		dst[i-1]=dst[i]
+	// Reuse the slash slot for the opening quote, then restore the slash.
 	pos-=1
+	let slash=pos
+	if not web_modules_quote(edit dst:, edit pos:, s: path): return -1
+	dst[slash]=47
 	if pinned:
 		if path.len<69 or not path.eq_at(path.len-4,b".mjs") or path[path.len-69]!=47: return -3
 		var bytes: FixedArray[u8, 32]=fixed_new()

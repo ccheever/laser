@@ -1,0 +1,37 @@
+// Invalid byte strings cannot be passed from a Rust &str.
+pub fn test_web_modules_invalid_text() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if web_world_wire(enabled: 0, runtime: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_world_wire(enabled: 2, runtime: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	return web_preview_origin(source: b"http://\xc0\x80", edit dst: dst.as_mut_slice())== -2
+
+pub fn test_web_modules_offsets() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	if web_modules_table(data: b"x", ends: ends.as_slice()): return false
+	ends[1]=2
+	if web_modules_table(data: b"x", ends: ends.as_slice()): return false
+	if web_modules_table(data: b"\xc3\xa9", ends: ends.as_slice()): return false
+	return web_modules_table(data: b"ab", ends: ends.as_slice())
+
+pub fn test_web_modules_loader_prefix() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let path=b"exact-pkg/keyboard/keyboard.mjs"
+	let relative=b"\"keyboard\":()=>import(\"./exact-pkg/keyboard/keyboard.mjs\")"
+	let absolute=b"\"keyboard\":()=>import(\"/exact-pkg/keyboard/keyboard.mjs\")"
+	let first=web_modules_loader(ext: b"keyboard", path:, routed: false, edit dst: dst.as_mut_slice().take_mut(relative.len))
+	if first!=as_i64(relative.len) or not dst.as_slice().eq_at(0,relative): return false
+	let second=web_modules_loader(ext: b"keyboard", path:, routed: true, edit dst: dst.as_mut_slice().take_mut(absolute.len))
+	return second==as_i64(absolute.len) and dst.as_slice().eq_at(0,absolute)
+
+pub fn test_web_modules_event_capacity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let expected=b"Object.assign(f,{moduleEvent:\"changed\",moduleArgs:[\"string\"]})"
+	let small=web_modules_local_handler(present: 1, press: b"f", name: b"changed", schema: b"[\"string\"]", edit dst: dst.as_mut_slice().take_mut(expected.len-1))
+	if small!= -1: return false
+	let full=web_modules_local_handler(present: 1, press: b"f", name: b"changed", schema: b"[\"string\"]", edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return full==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)

@@ -45,3 +45,23 @@ URL normalization and wire hooks. It does not establish integrated parity.
 [inferred] Repeated scans and 66 frame pushes per message merit profiling
 on real game builds. Prefer lazy pushes or a stored bridge index to
 a language change. The wire benchmark measures neither cost.
+
+## Adapter and type walk
+
+[observed] In a private tree the first adapter run passed 473 selected
+tests and failed seven. The stock run passed 478 and failed two. The K
+writer copied a quoted path over the separator and generated
+`import("."exact-pkg/keyboard/keyboard.mjs")`. A second problem arose
+because routes_tests.rs reads the Rust module as text. The fixed writer
+overwrites the opening quote with the slash. The scratch crate keeps the
+original source beside a redirected Rust module so that the unmodified
+source check still runs. The adapter also calls K for type-dependent
+surface rows and local handler schemas. Both runs now pass 478 and fail
+the same two products cases. See oracle/linked-failures.txt.
+
+[inferred] A source check alone cannot protect the new emitter. Keep
+exact relative and absolute loader byte tests, the linked consumer and
+the unchanged source check. The type walk uses an explicit depth cap,
+retains caller-owned scratch for a bounded list path, and publishes
+list-maximum demand only with successful output. This still needs a
+matched integrated measurement. No new language proposal.
