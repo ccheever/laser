@@ -17,9 +17,9 @@ pub fn test_cli_fe_diagnostics() -> bool:
 	if cli_fe_diagnostics(data:,input: rows.as_slice(),ours: ours.as_slice(),edit dst: d.as_mut_slice())!=11: return false
 	if d[0]!=1 or d[1]!=54 or d[2]!=38 or d[3]!=22 or d[4]!=9 or d[5]!=7: return false
 	if d[6]!=46 or d[7]!=0 or d[8]!=22 or d[9]!=1 or d[10]!=2: return false
-tif cli_fe_diagnostics(data:,input: rows.as_slice().take(7),ours: ours.as_slice(),edit dst: d.as_mut_slice())!=6 or d[0]!=0: return false
-tvar short: FixedArray[u32,10]=fixed_new()
-tif cli_fe_diagnostics(data:,input: rows.as_slice(),ours: ours.as_slice(),edit dst: short.as_mut_slice())!=-1: return false
+	if cli_fe_diagnostics(data:,input: rows.as_slice().take(7),ours: ours.as_slice(),edit dst: d.as_mut_slice())!=6 or d[0]!=0: return false
+	var short: FixedArray[u32,10]=fixed_new()
+	if cli_fe_diagnostics(data:,input: rows.as_slice(),ours: ours.as_slice(),edit dst: short.as_mut_slice())!=-1: return false
 	ours[0]=46
 	if cli_fe_diagnostics(data:,input: rows.as_slice(),ours: ours.as_slice(),edit dst: d.as_mut_slice())!=11 or d[0]!=0: return false
 	if not cli_fe_named(message: b"\x60Card\x60",name: b"Card",component: true): return false
