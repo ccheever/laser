@@ -555,3 +555,27 @@ armed clone charge each lost at least one test. All nine mutated
 sources compiled. The missing duplicate check trapped on the malformed
 map and the three arms agreed on refusal. The other eight failed
 value or status comparisons.
+
+## Group handoff at aa1a78cb3
+
+The last pre-merge build passed all nine stages with inherited change
+times in the ten-group graph. The provider arrangement changed again
+when the two consumers of the schema both dropped SC_NONE and sc_flag.
+The lead selects them from the immutable common schema. The display and
+links manifests now include all four missing files. I removed the lead
+projections of those files and checked the joined declaration inventory.
+There are 91 source fragments before the separate owner builds.
+
+The previous aggregate copied the group ledgers to keep every Rust path
+visible. The new text of WORKAROUNDS R6 explicitly covers split groups.
+The root CSV now belongs to the lead index harness. The other writers,
+including session, retain their own tables. The independent inventory
+has only path, line count and kind. It keeps the join usable without a
+Rust checkout. The ledger tool verifies the inventory against Rust and
+materializes the 115-file view on stdout. It reproduced all 115 rows of
+the updated aggregate exactly, including the 77 untouched paths. No
+writer's claim was promoted by this change.
+
+Of the new vendor files, 14 core, 14 plan and five scene snapshots
+changed or arrived. All 361 K files compare byte for byte with their
+sources, using base snapshots 004 and 005 where specified.

@@ -1,7 +1,7 @@
 # exact-core-plan in Laser K
 
 This is an experimental interface inventory for Exact3 fa6a2bcc. See
-[coverage.csv](coverage.csv) for what actually runs, [PLAN.md](PLAN.md)
+[the report](REPORT.md) for what runs, [PLAN.md](PLAN.md)
 for store lifetimes and [GROUPS.tsv](GROUPS.tsv) for writer assignments.
 The table specifies destinations, including unported items. The definition
 row also covers unchanged re-exports. Aliases name the defining item.
@@ -18,9 +18,10 @@ K code selected by links. External modules retain their own storage.
 Host driver results, settings I/O and external completions enter through
 tagged requests. Rust remains the reference and owns all untouched rows.
 
-The lead owns index and session. The aggregate includes landed group
-rows and preserves each writer's claim. The lead checks the original
-paths against the pinned files. The brief reports 57,513 lines by
+The lead owns index and session. The [root ledger](coverage.csv) covers
+index. Each other landed group has its own ledger. With RUST_TREE set,
+run `python3 -B oracle/ledger.py --all` for the whole crate. This checks
+each claim and reports files without a claim as untouched. The brief reports 57,513 lines by
 including a final empty split in each of 115 files. The ledger uses
 57,398 physical lines. Links replays columns_tests.rs. The other 42 test files remain untouched.
 
@@ -135,7 +136,7 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 2,325 lines and the index Rust adapter has 357. The
+root oracle has 2,315 lines and the index Rust adapter has 357. The
 session oracle has 2,195 lines and its adapter has 422 lines of Rust
 and 221 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.

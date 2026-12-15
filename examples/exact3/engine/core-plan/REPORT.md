@@ -12,20 +12,20 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 All 115 paths remain in their original groups. The lead owns index
 and session, 1,383 and 1,054 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
-Eight collaborator directories have landed through 9a723f226. The
+Eight collaborator directories have landed through aa1a78cb3. The
 lead answered their notes without changing the shared layout. All
-347 vendored K files match upstream.
+361 vendored K files match upstream.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 80 | 42,275 | 77 untouched including 42 tests, three partial |
-| 1 | 13 | 3,820 | Three complete, ten partial |
-| 2 | 22 | 11,303 | Eight complete, 13 partial, one replayed test file |
+| 0 | 77 | 39,994 | All untouched including 42 tests |
+| 1 | 5 | 1,688 | Two complete, three partial |
+| 2 | 33 | 15,716 | Fifteen complete, 17 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | Eleven complete files |
+| Total | 115 | 57,398 | Seventeen complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
-The group and aggregate ledgers now count physical lines at the pin.
+Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
 The Rust line totals include the unported portions of every partial
 file. The K index owns its tree, keys, generations, edit journal,
 window calculations, previews, anchors and work counts. The caller can interleave sparse preview loans over a
@@ -58,7 +58,8 @@ A new Cargo harvest matched all 1,081 operations after linking the
 pinned artifacts directly for the first probe. The separate session
 evidence file is older than these focused runs.
 
-All nine stages of the ten-group joined build passed at 9a723f226.
+All nine stages of the ten-group joined build passed at 9a723f226,
+including the later change-time slice with 4,249/8,494 sites certified.
 With indexed maps and root name lookups, Lean certified 4,218 sites
 in the joined helpers and retained 4,229 checks. The new index tests
 rejected all nine targeted mutations. The repository gate passed
