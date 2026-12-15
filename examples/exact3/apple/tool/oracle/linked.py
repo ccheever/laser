@@ -66,6 +66,8 @@ def check():
         results = [
             overlay.test("exact-apple-tool", ["selection::", "build::swift_hooks::"], "joined/tool.log"),
             overlay.test("exact-macos", [], "joined/macos.log"),
+            overlay.test("exact-apple-tool", ["build::account_origin::tests::"], "joined/accounts.log"),
+            overlay.test("exact-apple-tool", ["--exact", "tests::plain_label_styles_agree_in_per_app_and_stamped_hosts"], "joined/label.log"),
         ]
     finally:
         os.environ["AT_WORK"] = previous

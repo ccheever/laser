@@ -13,7 +13,9 @@ The [diagnostics](diagnostics/README.md) and [symbols](symbols/README.md)
 slices join controls and selection. The latest successful
 [merge check](merge-check.json) records all four commands. The joined source normalizes pairs
 of leading spaces to tabs in scratch. The original imports, vendor files
-and the shared record layout stay with their owners.
+and the shared record layout stay with their owners. New group failures
+stay nonzero. When the group writes fresh integration evidence the
+aggregate keeps the failing commands, counts and diagnostic text.
 
 The controls group implements all items in control_hooks.rs and
 gesture_hooks.rs. The caller lends a destination and a u32 start offset.
@@ -87,7 +89,7 @@ forwards collection decisions and the two registration suffixes. Its
 caller retains the plan and resolves static names by ID.
 
 The controls and shared harness has 216 Rust lines, 69 Rust adapter
-lines and 1,191 Python, shell and JavaScript lines including adapter
+lines and 1,224 Python, shell and JavaScript lines including adapter
 tools. The selection harness has 2,840 Rust lines, 1,263 Rust adapter
 lines and 2,609 Python lines including adapter tools. Counts cover both
 oracle directories and exclude generated bindings, evidence and vectors.

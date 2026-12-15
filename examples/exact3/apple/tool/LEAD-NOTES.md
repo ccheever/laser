@@ -98,6 +98,20 @@ leading pair of spaces to a tab in scratch. All 100 production sources
 built together. The shared layouts and vendor bytes remain unchanged.
 The AtFailure tag remains the input to at_failure_class.
 
+On merge 74a884c05 the new sources joined on both sides of the shared
+interfaces. The aggregate retains a failing group exit. It also collects
+the failed control and overlay tests from newly written group evidence.
+Keep both Swift source-limit failures. No ceiling change is requested.
+
+The plain-label adapter is ready. selection/oracle/adapter/rulings.rs
+implements style_refusals_for_product via at_selection_style_requests,
+at_selection_presentation_flags, at_selection_stamp_answers and
+at_selection_style_rows. The original style_refusals(plan) calls this
+with tier and canvas both false. Use oracle/linked.py install_selection
+on the combined archive. The joined check now runs the six original
+label inputs in tests::plain_label_styles_agree_in_per_app_and_stamped_hosts
+separately. The stamp side of that assertion remains the Rust reference.
+
 ## distribution
 
 The diagnostics slice has landed. This group can start with the frozen
@@ -106,6 +120,9 @@ missing command or receipt operation in NOTES.md.
 
 ## symbols
 
+Accepted the indentation request on merge 74a884c05. The earlier
+normalization also covers the new group sources. The combined
+136-source archive built with 5,115 approvals and 2,996 residual checks.
 The names, I/O and v0 sources built with the other three groups.
 The reader can keep importing the frozen declarations by name.
 

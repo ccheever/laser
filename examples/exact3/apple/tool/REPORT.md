@@ -20,13 +20,28 @@ is partial at rung 2. Counting the full file length does not imply all its code 
 moved. The lead has 17 paths and 5,775 lines across two tables. The
 other 257 paths and 111,891 lines are assigned to 32 open groups, 13
 ready to start. The first diagnostics and symbols slices have landed.
-Counting their coverage, the crate has 260 paths at rung 0, two at rung 1
-and 12 at rung 2. All six cases of image_hit_selection_tests.rs and both
+With the expanded diagnostics and symbols ledgers at 74a884c05,
+the crate has 255 paths and 113,122 lines at rung 0. The 19 paths at
+rung 2 cover 4,544 lines, including eight complete files, nine replayed
+test files and two partial files. No other rung has a claim. All six cases of image_hit_selection_tests.rs and both
 cases of registry_selection_tests.rs are replayed. Both account tests
 and the six border inputs ran through K in the joined archive. All six
 suspension inputs were replayed with the baseline failure below.
 
 ## Checks
+
+Merge 74a884c05 built all 136 production sources with 5,115 of
+8,111 check sites approved. Diagnostics reports the same Swift ratchet
+failure in its Rust control and linked suite. The latter passed 424,
+failed one and ignored 43. It checks the TERM arguments and uses
+signal zero to query permissions and existence in the process test.
+The earlier lead run excluded that test. Neither run establishes rung 3.
+
+The scratch runner for targeted comparisons printed the current test
+results but reused an earlier JSON summary. A direct comparison with
+the printed records matched all fields in both summaries for each of
+18 runs from box through origins. The runner now writes and checks
+fresh summaries on each run.
 
 The first four-group join failed at line 3029 with “mixed indentation”.
 The scratch join now converts leading pairs of spaces to tabs. The
