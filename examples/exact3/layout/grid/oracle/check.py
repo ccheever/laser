@@ -1,6 +1,8 @@
 import shutil, hashlib, json, os, platform, re, shlex, subprocess, sys, tempfile
 from pathlib import Path
 
+import base_snapshot
+
 root = Path.cwd()
 target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
@@ -48,7 +50,7 @@ def harness(bench=False):
 from replay import fixtures, replay
 
 def source():
-    base=Path('vendor/base/002')
+    base=base_snapshot.directory
     text=(base/'text.lsrk').read_text().split('// Case data')[0]
     num=(base/'number.lsrk').read_text()
     text+='\n@export_abi\npub fn base_integer'+num.split('pub fn base_integer')[1].split('@export_abi')[0]
@@ -257,9 +259,10 @@ def provider_checks():
     return counts
 
 def main():
+    evidence["base"]=base_snapshot.verify()
     if sys.argv[1:] == ["audit"]:
         import audit
-        audit.validate(rust, source())
+        audit.validate(rust, source(), evidence["base"])
         return
     if sys.argv[1:] == ["providers"]:
         provider_checks()

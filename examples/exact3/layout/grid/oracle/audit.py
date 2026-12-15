@@ -139,9 +139,10 @@ def placement_snapshot(result):
     return snapshot
 
 
-def validate(rust, names):
+def validate(rust, names, base):
     landed = groups.inventory(rust)
     data = json.loads(Path('evidence.json').read_text())
+    assert data['base'] == base
     assert data['schema']['sha256'] == hashlib.sha256(groups.schema.read_bytes()).hexdigest()
     assert data['groups'] == {p.name: 0 for p in landed}
     assert data['joined']['sources'] == list(map(str, groups.sources(landed)))
