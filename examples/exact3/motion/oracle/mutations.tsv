@@ -13,3 +13,9 @@ word	keyword	b: part): result=i	b: part): result=0
 word	call	if word[i]==40:	if word[i]==41:
 word	easing	table: MOTION_WORD_EASING_KEYWORDS	table: MOTION_PARSE_EASING_FUNCTIONS
 word	unit	at=word.len-suffix.len	at=word.len
+math	exp	r*c/(2.0-c)	r*c/(2.0+c)
+math	expm1	r-(r*e-h)	r-(r*e+h)
+math	sin	return pair.y	return pair.x
+math	cos	return pair.x	return pair.y
+math	log	return color_log(x)	return x
+math	sqrt	return f64_sqrt(x)	return x

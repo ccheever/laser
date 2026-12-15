@@ -21,7 +21,8 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity", "word"]
+entries = ["velocity", "word", "math"]
+color = ["vendor/color/"+f for f in ("common","math","trig")]
 num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","utf8")]
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 bench = sys.argv[1:] == ["bench"]
@@ -124,7 +125,7 @@ def verify(src, arch):
     v = json.loads(call(laser,"verify",src,"--target="+arch,"--lean","--json"))
     assert v["ok"] and v["lean_certify_ok"] and v["verification_mode"]=="lean4",v
     a, n = v["lean_approved_sites"],v["lean_total_sites"]
-    stage[arch] = dict(approved=a, residual=n-a, functions=v["verified_fns"])
+    stage[arch] = dict(approved=a, residual=n-a, functions=v["total_fns"], fully_verified=v["verified_fns"])
 
 
 
@@ -135,7 +136,7 @@ def source(files):
 
 def build():
     src = d/"motion.lsrk"
-    body = source(num+["types"]+entries)
+    body = source(num+color+["types","wasm_runtime"]+entries)
     src.write_text(body)
     stage["sha256"] = hashlib.sha256(body.encode()).hexdigest()
     verify(src,"native64")
@@ -157,7 +158,7 @@ def replay(body):
     assert result["ok"] and result["arms"]==arms and result["passed"]>0
     stage.update(arms=arms,passed=result["passed"],refused=[])
     for entry, label, before, after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
-        deps = [] if entry=="velocity" else num
+        deps = {"velocity":[], "word":num, "math":color}[entry]
         original=source([entry])
         assert original.count(before)==1 and before!=after, (entry,label)
         mutant = d/("mutant_"+entry+"_"+label+".lsrk")
@@ -170,9 +171,10 @@ def replay(body):
     verify(d/"motion.lsrk","wasm32")
     for module in ("motion","replay"):
         meta = json.loads(call(laser,"build",d/(module+".lsrk"),"--release","--lean",
-                               "--target=wasm32","-o",d/(module+".wasm"),"--json"))
+                               "--target=wasm32","--wasm-shim",oracle/"wasm_abi.c","-o",d/(module+".wasm"),"--json"))
         stage[module+"_bytes"]=meta["wasm_bytes"]
     stage["tests"]=json.loads(call("node",oracle/"wasm.mjs",d/"replay.wasm"))
+    stage["wide_products"]=1024
     assert len(stage["tests"])==result["passed"]
 
 

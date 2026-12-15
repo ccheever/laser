@@ -21,3 +21,11 @@
 [observed] 132 vectors cover all the original word test literals, all keywords and function names, Unicode, signed zeros, subnormal values and seeded decimal inputs. The joined three-arm and wasm32 replays and both integrated Rust suites passed. Eight additional mutations failed. Native and wasm32 verification retained runtime checks in numeric and slice operations. There is no timing comparison for the keyword packing path.
 
 [observed] The dependency sources in vendor/num and vendor/color are unchanged copies of the K implementations at the starting Laser tree, including the libm license. Base snapshot 001 supplies text helpers. The word group uses num_utf8 already present in the number dependency.
+
+## Deterministic math
+
+[observed] K now computes all six functions of the motion math profile. The vendored color trig kernels supply sine and cosine. The color transfer functions restrict their input range, so math.lsrk extends the exponential reduction to negative scales, handles subnormal and exceptional logarithms and ports expm1 from libm 0.2.16. The libm source notice is in vendor/color/LIBM-LICENSE.txt. No host math answers enter the K call.
+
+[observed] 509 inputs including the inline Rust fixtures, neighboring threshold values, subnormals and seeded full-width patterns matched all six outputs. NaNs compare canonically. Each kernel has a refused mutation. These probes do not exhaust the binary64 domain or test floating exception flags. Debug builds of both Rust suites still pass with all math bodies replaced. The velocity baseline predates this join.
+
+[observed] The initial freestanding build [failed to link](oracle/missing-runtime.log) with `undefined symbol: __multi3` for checked u64 multiplication. Local wasm_runtime.lsrk computes both halves from wrapping limbs. The C shim implements only the compiler calling convention. Node checked 1,024 full products modulo 2¹²⁸. The rebuilt Wasm library and joined replay succeeded.

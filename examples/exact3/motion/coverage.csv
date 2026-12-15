@@ -30,7 +30,7 @@ motion/src/gesture/runtime.rs,1465,src,untouched,0,,Group 17 runtime
 motion/src/gesture/script.rs,266,src,untouched,0,,Group 15 arena
 motion/src/gesture/types.rs,784,src,untouched,0,,Group 14 programs
 motion/src/lib.rs,76,src,untouched,0,,Group 18 integration
-motion/src/math.rs,74,src,untouched,0,,Group 04 math
+motion/src/math.rs,74,src,complete,3,math.lsrk vendor/color/common.lsrk vendor/color/math.lsrk vendor/color/trig.lsrk wasm_runtime.lsrk,All six kernels bypassed. wasm32 uses K wide multiplication
 motion/src/parse.rs,705,src,untouched,0,,Group 08 transitions
 motion/src/path.rs,151,src,untouched,0,,Group 07 paths
 motion/src/property.rs,527,src,untouched,0,,Group 06 paint
