@@ -52,7 +52,7 @@ tables, retired resources, ignored views, absent snapshots, wide byte
 counts and independent device totals. K folds raw observations into a
 borrowed eight-word result, without retaining a device or allocating a map.
 Only the integrated test can exercise the real native object union.
-The table walks and per-flight byte subtotals remain with the Rust owners.
+The first adapter enumerated tables in Rust. The traversal update below moves the request order to K.
 The feedback adapter also passed all six unmodified presentation tests.
 
 ## Sampling and integration
@@ -143,3 +143,60 @@ including Unicode and an embedded NUL. K calculates the output length
 and writes the message only when the loan is large enough. SDK descriptor
 writes, NSError localization and encoder attachment remain native.
 No shipping error is synthesized by the fixtures.
+
+## Check history
+
+After the change to paged storage, one unmodified timing test failed in
+the four-library run. The seeded driver asks for 4 ms waits during a
+200 ms interval and expects at least 20 iterations. The same test binary
+passed on an immediate isolated rerun. This is consistent with scheduling
+noise on the shared host. The cause was not established. No budget, test
+filter or threshold changed in the full run.
+
+```text
+thread 'm3_seeded_poll_deadline_that_moves_with_the_clock_never_polls' (16470099) panicked at metal/tests/m3_m4.rs:491:5:
+18 waits
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+error: test failed, to rerun pass `-p exact-gpu-metal --test m3_m4`
+```
+
+A later full run passed the wait assertion. In boundaries.rs the immediate
+poll returned a skipped presentation alongside the commit. The test expects
+the presentation later on a device. Ten alternating pairs of isolated
+runs of the same test against stock Rust and the adapter all passed. The
+exact timing of the SDK handler is outside the deterministic traces.
+This observed failure remains unexplained.
+
+```text
+thread 'nil_required_drawable_objects_refuse_then_real_drawable_commits_on_same_handles' (16643055) panicked at metal/tests/boundaries.rs:380:9:
+[Reply { submission: SubmissionId(2), generation: 1, body: Committed }, Reply { submission: SubmissionId(2), generation: 1, body: Presentation(PresentSkipped) }]
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+error: test failed, to rerun pass `-p exact-gpu-metal --test boundaries`
+```
+
+The five release libraries also built from a Git archive of just this
+directory with RUST_TREE pointing at a nonexistent directory. The same
+archive passed all 126 K tests on all three builds using saved vectors.
+
+## Reproducing the fault sweeps
+
+The default check runs targeted substitutions and requires failing K
+tests plus separate negative controls in the original Rust suite. For
+the broader audit, run this from the crate directory for each source
+stem in reports/join.txt. Set GM_FOCUS to the stem without its suffix.
+The unchanged copy must pass before mutations begin. Use scratch space
+for TMPDIR and a separate Cargo output path per concurrent sweep.
+
+```sh
+export GM_FOCUS=memory
+kmutate "reports/$GM_FOCUS.lsrk" --root . --max 1000 --timeout 25 \
+  --run './check.sh replay' --out "$CARGO_TARGET_DIR/km-$GM_FOCUS.tsv"
+```
+
+The original sampling audit timed out after 25 seconds when the fault
+changed `needed=needed*2` to `needed=needed*1`. The bounded page update
+above replaces that loop. The first feedback audit missed six changes
+to provisional slot defaults, repeated callbacks and reservation limits.
+Private tests now check those fields and failed operations directly.
+See [mutation-survivors.tsv](mutation-survivors.tsv) for equivalent
+programs that still pass.
