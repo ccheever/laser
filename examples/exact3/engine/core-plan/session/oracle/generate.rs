@@ -69,6 +69,7 @@ impl Seed {
 }
 
 fn main() {
+    differential_answers();
     differential_urls();
     differential_writes();
     differential_forward();
@@ -839,4 +840,56 @@ fn differential_urls() {
     }
     print!("{accepted} {changed} {redirects} ");
     for n in windows { print!("{n} "); }
+}
+
+include!("answer_pages.rs");
+
+fn differential_answers() {
+    use exact_plan::{ResourcesId,StrId};
+    use exact_core_plan::{PAGINATED,WorkTarget};
+    mod original_order {
+        use exact_plan::Plan;
+        use exact_core_plan::{PAGINATED,WorkTarget};
+        include!("reply_order.rs");
+        pub fn order(p: &Plan, mask:u32, input:&[(WorkTarget,u64,usize)], live:bool)->Vec<u64> {
+            reference(p,mask,input,live)
+        }
+    }
+    let mut rng=Seed(0xda7a55c014fb);
+    let mut plan=contract::compile(include_str!("page.contract")).unwrap();
+    let page=plan.resource_pages[0].clone();
+    let mut commands=[0u64;4];
+    let mut pages=0;
+    for trial in 0..1_000_000 {
+        let mask=rng.next() as u32;
+        plan.resource_pages.clear();
+        let stride=1+(rng.next()%4) as u32;
+        for i in 0..rng.next()%7 {
+            let mut row=page.clone();
+            row.resource=ResourcesId(i as u32*stride);
+            plan.resource_pages.push(row);
+        }
+        let mut input=Vec::new();
+        let mut targets=Vec::new();
+        for pos in 0..rng.next() as usize%17 {
+            let id=rng.next() as usize%12;
+            let (kind,target) = match rng.next()%5 {
+                0=>(0,WorkTarget::Mutation{index:id,source:StrId(0),fetch:None}),
+                1=>(2,WorkTarget::Member{family:id,id:pos}),
+                _=>(1,WorkTarget::Resource(id)),
+            };
+            targets.push((kind<<32)|id as u64);
+            input.push((target,0u64,pos));
+        }
+        let live=!input.is_empty() && rng.next()%2==0;
+        let expected=original_order::order(&plan,mask,&input,live);
+        let mut result=vec![u64::MAX;targets.len()];
+        let n=ffi::cp_session_answers(mask,live,&page_bytes(&plan),&targets,&mut result).unwrap();
+        assert_eq!(n as usize, expected.len(),"answer count {trial} {targets:?} {mask} {live}");
+        assert_eq!(&result[..n as usize],expected,"answer order {trial} {targets:?} {mask} {live}");
+        for call in expected { commands[(call>>32) as usize-1]+=1; }
+        if mask & PAGINATED!=0 && !plan.resource_pages.is_empty() { pages+=1; }
+    }
+    print!("1000000 {pages} ");
+    for n in commands { print!("{n} "); }
 }

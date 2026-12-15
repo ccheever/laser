@@ -189,6 +189,16 @@ def adapted_session(work, dest, env, records):
             or observed_urls[-1:] != [("/i/7",1)]):
         raise RuntimeError(f"window URLs differ from Rust {observed_urls}")
     item.update(window_urls=len(observed_urls))
+    for case, indices, stage in [("resource_views", [0,1,2], 2), ("resource_page_views", [0,0,0], 3)]:
+        body = re.findall(rf"^{case} start\n(.*?)^{case} end$", log, re.M | re.S)
+        if len(body) != 1:
+            raise RuntimeError(f"missing mounted {case}")
+        answers = re.findall(r"^K answer (\d+) (\[.*?\]) (\[.*?\])$", body[0], re.M)
+        observed = [(int(live), json.loads(targets), json.loads(order)) for live, targets, order in answers]
+        wanted_answers = [(1, [(1 << 32) + i], [stage << 32]) for i in indices]
+        if observed != wanted_answers:
+            raise RuntimeError(f"{case} answer order {observed} != {wanted_answers}")
+        item[case + "_answers"] = len(observed)
     parents = re.findall(r"^K parent (\d+) (\d+) ([01])$", log, re.M)
     direct = [answer for mask, _, answer in parents if mask == str(1 << 16)]
     expected_parent = [row.split("\t")[6] for row in expected.splitlines()

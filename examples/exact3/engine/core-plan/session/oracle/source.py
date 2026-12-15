@@ -97,13 +97,15 @@ def frame_declarations():
     import re
     vendor = Path(__file__).resolve().parents[2] / "vendor/plan"
     for module, names in [
-        ("types", "PlanBytes PlanRange PlanTable PlanComponentDefFramesRow PlanComponentUseFramesRow PlanComponentUseActionsRow"),
+        ("types", "PlanBytes PlanRange PlanTable PlanCode PlanResourcePagesRow PlanComponentDefFramesRow PlanComponentUseFramesRow PlanComponentUseActionsRow"),
         ("schema/wire", "plan_schema_wire_size plan_rows_new plan_rows_lent plan_schema_little plan_schema_wire_row"),
         ("schema/rows", "plan_rows_fits plan_rows_get"),
         ("generated/typed", "PLAN_TABLE_COMPONENT_DEF_FRAMES PLAN_LAYOUT_COMPONENT_DEF_FRAMES "
                             "PLAN_TABLE_COMPONENT_USE_FRAMES PLAN_LAYOUT_COMPONENT_USE_FRAMES "
                             "PLAN_LAYOUT_COMPONENT_USE_ACTIONS plan_component_def_frames_read "
                             "plan_component_use_frames_read plan_component_use_actions_read"),
+        ("generated/typed", "PLAN_TABLE_RESOURCE_PAGES PLAN_LAYOUT_RESOURCE_PAGES plan_resource_pages_read"),
+        ("semantics/topology", "plan_pagination"),
         ("semantics/components", "plan_component_action_prop plan_use_frame"),
     ]:
         source = (vendor / (module + ".lsrk")).read_text()

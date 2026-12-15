@@ -160,6 +160,7 @@ include!("marked.rs");
 include!("forward_cases.rs");
 include!("changes.rs");
 include!("urls.rs");
+include!("answers.rs");
 fn main() {
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
@@ -170,6 +171,7 @@ fn main() {
     forward_cases();
     changed_slots();
     window_commands();
+    reply_order::cases();
     named_root_turns();
     timer_views();
     inherited_timers();
@@ -195,10 +197,14 @@ fn main() {
     callback_drains(&stateful);
     command_batches();
     geometry_turns();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() { eprintln!("resource_views start"); }
     resource_views();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() { eprintln!("resource_views end"); }
     resource_refresh_views();
     structural_cases();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() { eprintln!("resource_page_views start"); }
     resource_page_views();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() { eprintln!("resource_page_views end"); }
     component_cases();
     component_failures();
     visible_reads();

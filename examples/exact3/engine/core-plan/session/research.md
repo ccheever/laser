@@ -1195,3 +1195,23 @@ It now counts the imported test_loc_policy separately. The retry passed
 301/301 native and wasm32. Seed da7a55c014fa produced a million
 selectors and a million URLs. Of 375,520 accepted inputs, 178,896
 changed spelling, including 122,464 redirects.
+
+## Reply order
+
+The resource and member loops in settlement consume the same
+failure list. A live answer comes last within its class. Only
+live, non-paginated resources may use the retained list decoder.
+K now builds the callback order and uses the upstream plan page
+reader. The adapter supplies the selected loan and calls the
+existing data, delivery and question callbacks. They still own
+the resource payloads and ticket state.
+
+The stock oracle extracts the two target filters and page test
+from settlement.rs. It replaces payloads with source positions.
+The 1,024 observations cover all four-position permutations with
+and without a live tail or pagination. Seed da7a55c014fb compared
+a million batches with varying table sizes, strides and empty
+inputs. The resulting callbacks included 4,009,160 ordinary
+failures, 250,802 live deliveries, 536,558 pages and 1,601,197
+members. The mounted check also requires the three live replies
+and three pages in the original resource scenarios.

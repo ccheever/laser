@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,741 and 2,484 production K lines respectively. All twenty
+and session, 1,741 and 2,517 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 513a16a27. The
 lead answered their notes without changing the shared layout. All
@@ -50,13 +50,13 @@ comparison and clock faults ran before the pin change.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 36/36 native and wasm32 | 2,198 operations in 31 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 301/301 native and wasm32 | 6,485 operations in 244 traces, 56 private tests and one provider test |
+| Session owner | 304/304 native and wasm32 | 7,509 operations in 246 traces, 57 private tests and one provider test |
 | Session portable subset | Node passed | 229 launch and modal cases |
-| Native session adapter | 6,485/6,485 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Native session adapter | 7,509/7,509 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 10/10 | Eleven groups through op 98 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,089 references in 310 LLP documents |
 
-Lean certified 662/1,323 sites on the index trace, 4,592/7,419 on the
+Lean certified 662/1,323 sites on the index trace, 4,635/7,469 on the
 session trace and 7,484/14,657 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
@@ -616,3 +616,15 @@ mounted replay matched all 6,485 operations including 31 URL
 calls. Both dependent component tests and the million-row test
 passed. The joined check passed all ten steps. Lean certified
 7,484 of 14,657 joined sites.
+
+## Resource and member callbacks
+
+Op 99 passed 304/304 native and wasm32 and matched the original
+ordering on one million generated batches. The mounted comparison
+initially reported "unexpected K name lookups 589" because I reused
+the name expectation variable for the answer sequence. The adapter
+TSV matched byte for byte. After separating the variables I reran
+all the assertions on the saved trace. All 7,509 operations, 589
+names, three live ordinary answers and three page answers matched.
+The separate recheck script first needed its missing Counter import.
+The component and allocation tests were skipped by that early exit.

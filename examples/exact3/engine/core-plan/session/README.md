@@ -761,3 +761,13 @@ keeps the command, one requests canonicalization, two refuses the
 argument and three drops the command. Op 98 takes the core-route
 table image and a UTF-8 argument. K returns the canonical string
 handle, zero on refusal or u32::MAX to retry with more space.
+
+Op 99 calls cp_session_answers with pending targets followed by
+an optional live target. The high word identifies mutation (0),
+resource (1) or member (2). The low word holds the resource or
+family id. Pass the page table and a request buffer at least as
+long as the target array. K schedules all resource callbacks before
+member callbacks. The high word selects ordinary failure (1),
+live delivery (2), page (3) or member (4). The low word gives the
+position of the loan. The return value is the number of requests
+or u32::MAX on a malformed loan or insufficient space.

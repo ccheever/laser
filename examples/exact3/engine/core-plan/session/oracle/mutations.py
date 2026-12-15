@@ -640,3 +640,14 @@ EDITS.update({
     'open_retry': ('if arena[1]!=0: return 0xffffffff','if arena[1]!=0: return 0'),
     'open_handle': ('if arena[2]!=0 or arena[27]!=0: return 0','if arena[2]!=0 or arena[27]!=0: return 1'),
 })
+
+EDITS.update({
+    'answers_order': ('if kind!=1: continue\n\t\tvar stage','if kind!=2: continue\n\t\tvar stage'),
+    'answers_last': ('else if live and i+1==targets.len:', 'else if live or i+1==targets.len:'),
+    'answers_page': ('stage=3\n\t\telse if live','stage=1\n\t\telse if live'),
+    'answers_member': ('if (targets[i]>>32)!=2:', 'if (targets[i]>>32)==2:'),
+    'answers_paged': ('(selection&CP_LINKS_PAGINATED)!=0 and data.len>0','(selection&CP_LINKS_PAGINATED)==0 and data.len>0'),
+    'answers_kind': ('if kind>2: return 0xffffffff','if kind>3: return 0xffffffff'),
+    'answers_live': ('(live and targets.len==0)', '(live and targets.len==1)'),
+    'answers_capacity': ('if targets.len>requests.len', 'if targets.len>=requests.len'),
+})

@@ -245,6 +245,7 @@ def install(root):
     install_spend(directory / "settlement.rs")
     install_guard(directory / "settlement.rs")
     install_urls(state, directory)
+    install_answers(directory)
     install_intents(state, directory / "actions.rs")
     install_live_time(root, state, directory / "turns.rs")
     install_settings(directory)
@@ -1050,4 +1051,59 @@ impl Session {
         Ok(port::retain_window(name, reset, guards))
     }
 }
+""")
+
+
+def install_answers(directory):
+    shutil.copyfile(Path(__file__).with_name("answer_pages.rs"), directory / "answer_pages.rs")
+    path = directory / "settlement.rs"
+    replace(path, "                let owed = data\n                    .pending_failures()\n                    .iter()\n                    .filter_map(|(target, _, cause)| match *target {\n                        crate::WorkTarget::Resource", "            for (id, value) in final_writes", """                let owed = data.pending_failures();
+                let mut live_reply = reply;
+                let mut live_member = member_reply;
+                let live = live_reply.as_ref().map(|r|crate::WorkTarget::Resource(r.0))
+                    .or_else(|| live_member.as_ref().map(|r|crate::WorkTarget::Member{family:r.0,id:r.1}));
+                for request in port::answer_order(SELECT, &self.plan, owed, live) {
+                    let i = request as u32 as usize;
+                    let kind = request >> 32;
+                    if kind == 4 {
+                        let (family, id, answer) = if i == owed.len() {
+                            live_member.take().unwrap()
+                        } else {
+                            let (crate::WorkTarget::Member{family, id}, _, cause) = &owed[i] else { unreachable!() };
+                            (*family,*id,Err(cause.clone()))
+                        };
+                        let question = data.member_answer(family, id, answer, questions.remove(&family));
+                        data::stage_question::<SELECT>(
+                            &self.plan, state, turn, &mut candidate, &mut affected, family, &question,
+                        )?;
+                        questions.insert(family, question);
+                        continue;
+                    }
+                    let (resource, answer) = if i == owed.len() {
+                        live_reply.take().unwrap()
+                    } else {
+                        let (crate::WorkTarget::Resource(id), _, cause) = &owed[i] else { unreachable!() };
+                        (*id,Err(cause.clone()))
+                    };
+                    settled_view.insert(resource);
+                    if kind == 3 {
+                        let mut scope = Image::<DATA>::new(state, &candidate.changes);
+                        scope.questions = Some(&questions);
+                        let run = state.run.ok_or(CoreFault::InvalidPlan)?;
+                        let question = data.page_answer(resource, &self.plan, run, &mut scope, answer)
+                            .map_err(|e| refuse(ActionError::Trap(e.at(ReadSite::Resource(resource))), CoreFault::InvalidPlan))?;
+                        data::stage_question::<SELECT>(
+                            &self.plan, state, turn, &mut candidate, &mut affected, resource, &question,
+                        )?;
+                        questions.insert(resource, question);
+                    } else {
+                        let stage = match kind {
+                            1 => data::stage_reply,
+                            2 => delivered::staged::<SELECT>(),
+                            _ => unreachable!(),
+                        };
+                        stage(&self.plan, state, turn, &mut candidate, &mut affected, resource, answer)?;
+                    }
+                }
+            }
 """)

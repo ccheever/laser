@@ -8,6 +8,46 @@ import shutil
 
 def fixtures(rust, work):
     src = rust / "engine/core-plan"
+    # Keep both pending-failure filters and the live position in their
+    # original order. Integer tokens stand in for the borrowed payloads.
+    original = (Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/settlement.rs").read_text()
+    filters = original.split("                let owed = data\n")[1:]
+    assert len(filters)==2
+    resources, members = [block[:block.index("});")+3].replace(".pending_failures()", "")
+                          .replace("crate::WorkTarget", "WorkTarget") for block in filters]
+    page = original[original.index("                    if SELECT & crate::PAGINATED", original.index("owed.chain(live)")):]
+    page = page[:page.index("let mut scope")].replace("crate::PAGINATED", "PAGINATED").replace(
+        "self\n                            .plan","plan").replace("SELECT","select")
+    (work / "reply_order.rs").write_text("""
+fn reference(plan:&Plan, select:u32, input:&[(WorkTarget,u64,usize)], has:bool) -> Vec<u64> {
+    let (data, tail)=input.split_at(input.len()-has as usize);
+    let mut result=Vec::new();
+    let owed = data
+""" + resources + """
+    let live=tail.first().and_then(|&(target,_,pos)|match target {
+        WorkTarget::Resource(r)=>Some((r,Err::<(),usize>(pos),true)),
+        _=>None,
+    });
+    for (resource, answer, is_live) in owed.chain(live) {
+        let kind:u64 =
+""" + page + """
+            3
+        } else if is_live { 2 } else { 1 };
+        result.push((kind<<32) | answer.unwrap_err() as u64);
+    }
+    let owed = data
+""" + members + """
+    let member_reply=tail.first().and_then(|&(target,_,pos)|match target {
+        WorkTarget::Member{family,id}=>Some((family,id,Err::<(),usize>(pos))),
+        _=>None,
+    });
+    for (_,_,answer) in owed.chain(member_reply) {
+        result.push((4<<32)|answer.unwrap_err() as u64);
+    }
+    result
+}
+""")
+    shutil.copy(Path(__file__).with_name("adapter") / "answer_pages.rs",work)
     route_input=(src/"src/tests.rs").read_text().split('let route_src = r#"',1)[1].split('"#;',1)[0]
     (work / "urls.contract").write_text(route_input)
     shutil.copy(Path(__file__).resolve().parents[2] / "vendor/engine/core-route/oracle/adapter/wire.rs", work)
@@ -66,7 +106,6 @@ def fixtures(rust, work):
     (work / "chain.rs").write_text(chain + "\n")
     # Exercise the actual guard prefix independently of the lowered
     # evaluator. Even in the overlay, take this oracle from the pin.
-    import os
     # Extract the pinned disposition policy without constructing an
     # artificial ticket or modifying the product's private interface.
     settlement = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state/settlement.rs").read_text()
@@ -436,7 +475,7 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
 }
 """
     (work / "setting_test.rs").write_text(settings)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)

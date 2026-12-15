@@ -204,6 +204,12 @@ def joined(landed):
                 continue
             if group in {"sites", "native"} and path.parts[1] == "vendor":
                 text = schema_projection(path, text)
+            if "session" in landed and path == Path("bytecode/vendor/selected.lsrk"):
+                # The frame and page readers supply the original declaration.
+                code = provider("plan/types", "PlanCode")[1].rstrip()
+                if text.count(code) != 1:
+                    raise ValueError(f"{path}: different PlanCode projection")
+                text = text.replace(code, "")
             text = inline(path, text)
             owner = re.findall(r"^owner (\w+):", text, re.M)
             if owner:

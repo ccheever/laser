@@ -1513,3 +1513,26 @@ pub(super) fn window_url(
 pub(super) fn retain_window(name:&str, reset:bool, guards:bool) -> bool {
     native::ffi::cp_session_open(name.as_bytes(),false,false,true,reset,guards).unwrap()!=3
 }
+
+include!("answer_pages.rs");
+
+pub(super) fn answer_order(
+    select: u32, plan: &super::Plan, owed: &[(crate::WorkTarget,u64,exact_core_data::Failure)],
+    live: Option<crate::WorkTarget>,
+) -> Vec<u64> {
+    use crate::WorkTarget;
+    let targets:Vec<u64>=owed.iter().map(|row|&row.0).chain(live.as_ref()).map(|target| match *target {
+        WorkTarget::Resource(i) => (1u64<<32) | u64::from(u32::try_from(i).unwrap()),
+        WorkTarget::Member { family, .. } => (2u64<<32) | u64::from(u32::try_from(family).unwrap()),
+        WorkTarget::Mutation { .. } => 0,
+    }).collect();
+    if targets.is_empty() { return Vec::new(); }
+    let mut order=vec![0;targets.len()];
+    let n=native::ffi::cp_session_answers(select,live.is_some(),&page_bytes(plan),&targets,&mut order).unwrap();
+    assert!(n as usize<=targets.len());
+    order.truncate(n as usize);
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K answer {} {:?} {:?}", live.is_some() as u8, targets,order);
+    }
+    order
+}
