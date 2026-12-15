@@ -24,9 +24,10 @@ function next() {
 }
 while (cursor < corpus.length) {
   const n = next()
+  const line = next(), col = next(), sid = next()
+  const rows = next(), t = next(), e = next(), b = next()
   const src = corpus.subarray(cursor, cursor + n)
   cursor += n
-  const rows = next()
   const buf = heap + 128
   const raw = buf + Math.ceil(n / 4) * 4
   const stack = raw + rows * 20
@@ -39,7 +40,7 @@ while (cursor < corpus.length) {
   assert.equal(mem.readUInt32LE(heap + 32), 0)
   assert.equal(mem.readUInt32LE(heap + 40), rows)
   assert(mem.subarray(raw, stack).equals(corpus.subarray(cursor, cursor + rows*20)))
-  cursor += rows*20
+  cursor += rows*20 + t*40 + e*28 + b
   count += rows
   cases++
 }

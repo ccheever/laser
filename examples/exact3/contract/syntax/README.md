@@ -692,7 +692,7 @@ export TMPDIR="$LANE_ROOT/scratch"
 cd "$LANE_ROOT/rust"
 cargo test --locked --offline -p contract-syntax
 cd "$LANE_ROOT/laser/examples/exact3/contract/syntax"
-bash oracle/check.sh
+./check.sh
 ```
 
 The check prints its scratch directory first. The seeded negative test

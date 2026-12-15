@@ -22,9 +22,8 @@ fn units() {
     println!("{} matched unit queries", cases.len());
 }
 
-use contract_syntax::{lex_raw, HOST_COMMANDS};
-use std::io::{BufWriter, Write};
-use std::path::Path;
+use contract_syntax::HOST_COMMANDS;
+
 
 fn tables() {
     let tables = [
@@ -55,78 +54,35 @@ fn tables() {
     println!("8 ordered tables, 102 split queries matched");
 }
 
-fn collect(dir:&Path, sources:&mut Vec<String>) {
-    let mut paths: Vec<_> = std::fs::read_dir(dir).unwrap().map(|p|p.unwrap().path()).collect();
-    paths.sort();
-    for path in paths {
-        if path.is_symlink() { continue; }
-        if path.is_dir() { collect(&path,sources); }
-        else if path.extension().is_some_and(|s| s=="contract") {
-            if let Ok(s)=std::fs::read_to_string(path) { sources.push(s); }
-        }
-    }
-}
-
-fn inputs() -> Vec<String> {
-    let mut v=vec![
-        "", "\r", "\r\n", "α\r\n🙂", "rows.1.0", "rows. 1.0", "1.1e-x 2E+0px 3s- 0.1.2",
-        "-webkit-a= --foo == --x = -apple-b= -exact-c = a-b --y=1 #ffa",
-        "\u{feff}component App\n  view\n    text \"x\"\n",
-        "component App {\n  state n: number = 1\n  view {\n    column(gap=14px, width=100%, margin-top=-8px) {\n      /- text(\"off\")\n      text(\"ok\")\n    }\n  }\n}\n",
-        "assert a?.b ?? 1 === 1\n", "test \"x\"\n  size 1200x800\n  tap midi \"k\" 90 3c 40\n",
-        "a\x00x //🙂\r\n", "\"\\\r\n", "\"\\é\"", "button#save #fx\n", "\t\t// x\n",
-    ].into_iter().map(String::from).collect::<Vec<_>>();
-    v.push(gt::OPERATORS.join(" "));
-    v.push("\x60a$\x7b {\"}\":\x60$\x7bx}\x60} } b\x60x".to_string());
-    v.push(format!("{}{}", "\x60$\x7b".repeat(200),"}\x60".repeat(200)));
-    let chunks = ["a","1","9","0","_", "px"," .","ms","\"","\\","\x60","$\x7b","}","{","[","]","(",")","//","/-","--",
-        "-webkit-","-","=","==","===","!","??","\r","\t","\n","\r\n","\0","😀","é"," ","  ","#",";","e","/","component","\"text\"","+",".","?","\\u","<","!=","\u{feff}"];
-    let mut seed=0xa9d11223u32;
-    for _ in 0..3000 {
-        let mut s=String::new();
-        for _ in 0..seed%61 {
-            seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
-            s.push_str(chunks[(seed>>8) as usize%chunks.len()]);
-        }
-        seed=seed.rotate_left(11).wrapping_add(59);
-        v.push(s);
-    }
-    let before=v.len();
-    collect(&Path::new(&std::env::var("LANE_ROOT").unwrap()).join("rust"),&mut v);
-    println!("{} UTF-8 repository files plus {} constructed cases",v.len()-before,before);
-    v
-}
-
-fn raw(src:&str, dst:&mut impl Write) -> usize {
-    let rows=lex_raw::scan_raw(src);
-    let mut words=vec![0xa5a5a5a5;5*rows.len()+1];
-    let mut stack=vec![0;src.len()+1];
-    let res=k::cs_scan_raw(src.as_bytes(),&mut words,&mut stack).unwrap();
-    assert_eq!((res.status,res.progress as usize,res.count as usize,res.lines as usize,res.remaining),(0,src.len(),rows.len(),src.lines().count(),0),"{src:?}");
-    assert_eq!(words.pop(),Some(0xa5a5a5a5));
-    let mut end=0;
-    for (tok,got) in rows.iter().zip(words.chunks_exact(5)) {
-        assert_eq!(got,[tok.kind as u32,tok.start,tok.end,tok.line,tok.col],"{src:?} {tok:?}");
-        assert_eq!(end,tok.start);
-        assert_eq!(&src[got[1] as usize..got[2] as usize],tok.text(src));
-        assert_eq!(tok.is_trivia(),matches!(got[0],1..=3));
-        end=tok.end;
-    }
-    assert_eq!(src.len(),end as usize);
-    dst.write_all(&(src.len() as u32).to_le_bytes()).unwrap();
-    dst.write_all(src.as_bytes()).unwrap();
-    dst.write_all(&(rows.len() as u32).to_le_bytes()).unwrap();
-    for w in words { dst.write_all(&w.to_le_bytes()).unwrap(); }
-    rows.len()
-}
-
-fn main() {
+fn main(){
     units();
     tables();
-    let mut dst=BufWriter::new(std::fs::File::create("cases.bin").unwrap());
+    let data=std::fs::read("cases.bin").unwrap();
+    let mut bytes=data.as_slice();
     let mut count=0;
-    for src in inputs() {
-        count+=raw(&src,&mut dst);
+    while !bytes.is_empty(){
+        let mut h=[0;8];
+        for w in &mut h {
+            *w=u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize;
+            bytes=&bytes[4..];
+        }
+        let [len,line,col,sid,n,t,e,b]=h;
+        let s=&bytes[..len];
+        let raw_end=len+n*20;
+        let expected=&bytes[len..raw_end];
+        let end=raw_end+t*40+e*28+b;
+        let mut raw=vec![0xa5a5a5a5;5*n+1];
+        let mut stack=vec![0;len+1];
+        let r=k::cs_scan_raw(s,&mut raw,&mut stack).unwrap();
+        assert_eq!((r.status,r.count as usize,r.progress as usize,r.remaining),(0,n,len,0));
+        assert_eq!(r.lines as usize,std::str::from_utf8(s).unwrap().lines().count());
+        assert_eq!(raw[5*n],0xa5a5a5a5);
+        for (i,w) in expected.chunks_exact(4).enumerate() {
+            assert_eq!(raw[i],u32::from_le_bytes(w.try_into().unwrap()),"vector {count} word {i}");
+        }
+        let _=(line,col,sid);
+        count+=1;
+        bytes=&bytes[end..];
     }
-    println!("{count} raw tokens matched");
+    println!("{count} native vectors matched");
 }
