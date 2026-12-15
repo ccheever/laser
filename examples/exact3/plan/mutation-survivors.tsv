@@ -7,3 +7,5 @@ debug.lsrk	8	2	3	For lo < hi either pivot lies in [lo, hi). The comparison prese
 envelopes/json.lsrk	105	false	true	The u32 decimal input is zero-extended to u64. Its sign bit is zero, so base_digits emits identical unsigned digits even with is_signed set.
 envelopes/json.lsrk	106	false	true	The changed return is unreachable. Every u32 takes one to ten decimal digits and the fixed output has 24 bytes. base_digits fails only for insufficient space.
 envelopes/json.lsrk	106	size<0	false	The size is always positive. The only error from base_digits is a short output, impossible with a 24-byte buffer and the zero-extended u32 input.
+reader.lsrk	22	>	>=	At equality remaining bytes are zero with both the early return and subtraction. All other comparisons coincide.
+reader.lsrk	120	plan_sticky_failed(r)	false	A refused u32 read yields zero with its error intact. Zero fits every remaining size, so the next guard is false and the function returns zero without altering the error.

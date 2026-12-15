@@ -789,7 +789,7 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding totals 3,184 lines of oracle and gate code outside
+timings. Scaffolding totals 3,196 lines of oracle and gate code outside
 the adapter, plus 10 in check.sh. oracle/adapter/ has 464 Rust, 220 K
 and 40 Python lines. Counts exclude raw samples and generated bindings.
 These files earn no port coverage.
