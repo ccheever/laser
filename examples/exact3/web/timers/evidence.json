@@ -11,12 +11,12 @@
       "$LASER build $TMPDIR/timers.lsrk --release --lean --target=wasm32 -o $TMPDIR/timers.wasm"
     ],
     "native64": {
-      "approved": 14,
-      "residual": 10
+      "approved": 296,
+      "residual": 93
     },
     "wasm32": {
-      "approved": 14,
-      "residual": 10
+      "approved": 296,
+      "residual": 93
     }
   },
   "rung2": {
@@ -24,6 +24,7 @@
       "rustc --version",
       "rustc --edition=2021 $TMPDIR/turn.rs -o $TMPDIR/turn",
       "$TMPDIR/turn",
+      "cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- --exact timer_oracle::harvest",
       "$LASER test $TMPDIR/replay.lsrk --json"
     ],
     "arms": [
@@ -31,7 +32,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 36
+    "passed": 230
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

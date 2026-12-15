@@ -12,4 +12,5 @@ if ! command -v "wasm-ld-$major" >/dev/null; then
     ln -sf "$(command -v wasm-ld)" "$TMPDIR/wasm-ld-$major"
     export PATH="$TMPDIR:$PATH"
 fi
+export CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 RUST_TEST_THREADS=2
 python3 -B oracle/check.py "$@"
