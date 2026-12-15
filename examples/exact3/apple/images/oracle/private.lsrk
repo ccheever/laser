@@ -415,9 +415,44 @@ pub fn test_aim_field_and_dialog_views() -> bool:
 	a[0]=3
 	return aim_dialog_list(actions: a.as_slice(),edit flags: f.as_mut_slice(),edit error: e.as_mut_slice())==0 and f[0]==1
 
+pub fn test_aim_projection() -> bool:
+	if aim_projection(live: false,projected: false)!=0: return false
+	if aim_projection(live: true,projected: false)!=0: return false
+	if aim_projection(live: true,projected: true)!=1: return false
+	if aim_projection(live: false,projected: true)!=2: return false
+	if aim_pair_source(held: false) or not aim_pair_source(held: true): return false
+	if aim_scroll_cursor(remaining: 0,node: 2,root: 3)!=0: return false
+	if aim_scroll_cursor(remaining: 0,node: 3,root: 3)!=1: return false
+	if aim_scroll_cursor(remaining: 1,node: 2,root: 3)!=1: return false
+	return aim_scroll_cursor(remaining: 3,node: 3,root: 3)==3
+
+pub fn test_aim_payload_transfer() -> bool:
+	if aim_shown_input(native: true,submit: false,text: false,key: true)!=6: return false
+	if aim_shown_input(native: true,submit: false,text: false,key: false)!=4: return false
+	if aim_shown_input(native: false,submit: true,text: false,key: false)!=4: return false
+	if aim_shown_input(native: false,submit: false,text: true,key: false)!=1: return false
+	return aim_shown_input(native: false,submit: false,text: false,key: false)==0
+
 pub fn test_aim_finish_take() -> bool:
 	if aim_finish_take(ok: false,published: false)!=2: return false
 	if aim_finish_take(ok: true,published: false)!=0: return false
 	if aim_finish_take(ok: true,published: true)!=1: return false
 	if aim_source_slot(present: false)!=0 or aim_source_slot(present: true)!=1: return false
 	return aim_query_posted(pending: 0) and not aim_query_posted(pending: 1)
+
+pub fn test_aim_short_flight() -> bool:
+	var small: FixedArray[u64,9]=fixed_new()
+	return aim_test_flight(edit s: small.as_mut_slice(),phase: 0,refuse: false,dialogs: false,result: 0)==EA_OUT_OF_ORDER
+
+pub fn test_aim_missing_image() -> bool:
+	var keys: FixedArray[u32,1]=fixed_new()
+	var nodes: FixedArray[u32,3]=fixed_new()
+	var tiny: Arena[AimDimension]=arena_new(1)
+	keys[0]=2
+	nodes[0]=3
+	nodes[1]=6
+	nodes[2]=9
+	if aim_index_images(edit index: tiny,keys: keys.as_slice(),lazy: b"a",edit nodes: nodes.as_mut_slice()): return false
+	if tiny.len!=0 or nodes[1]!=6 or nodes[2]!=9: return false
+	if not aim_images(keys: keys.as_slice(),lazy: b"a",edit nodes: nodes.as_mut_slice()): return false
+	return nodes[1]==7 and nodes[2]==9

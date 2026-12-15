@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/images/build.rs,11,build,complete,3,build.lsrk,watch read and publish schedule with host filesystem calls
 apple/images/export.rs,48,src,complete,3,export.lsrk types.lsrk,normalized source and exact errors
-apple/images/src/entries.rs,589,src,complete,3,entries.lsrk admission.lsrk session.lsrk entry_flow.lsrk events.lsrk,K drives constructors and publication and typed input and callback requests. Rust binds raw ABI and executes requested effects. Native without reports blocked upstream.
-apple/images/src/input_order_tests.rs,564,test,partial,0,session.lsrk entries.lsrk,original native tests fail to compile. Supplemental fixtures only. See oracle/compatibility.txt
-apple/images/src/lib.rs,570,src,partial,3,session.lsrk admission.lsrk entries.lsrk entry_flow.lsrk events.lsrk storage.lsrk owner.lsrk,K identity and queue and scroll controls. Rust holds captured engine and opaque Event payloads and generates shared consumer modules.
-apple/images/src/navigation_tests.rs,205,test,partial,0,session.lsrk entries.lsrk,original native tests fail to compile. Supplemental fixtures only. See oracle/compatibility.txt
-apple/images/src/report_identity_tests.rs,171,test,replayed,3,scene_bridge.lsrk,real replacement fixture and size state
-apple/images/src/scene_bridge.rs,676,src,partial,3,scene_bridge.lsrk storage.lsrk owner.lsrk vendor/scene/row_pairs.lsrk,K publication state and mapping and scene row pairing. Typed scene and engine effects remain Rust.
+apple/images/src/entries.rs,589,src,complete,3,entries.lsrk admission.lsrk session.lsrk entry_flow.lsrk events.lsrk vendor/apple/inputs/captured.lsrk,K drives constructors and publication and typed input and callback requests. Rust binds raw ABI and executes requested effects. Native without reports blocked upstream.
+apple/images/src/input_order_tests.rs,564,test,partial,0,session.lsrk entries.lsrk entry_flow.lsrk events.lsrk,original native tests fail to compile. Supplemental fixtures only. See oracle/compatibility.txt
+apple/images/src/lib.rs,570,src,partial,3,session.lsrk admission.lsrk entries.lsrk entry_flow.lsrk events.lsrk storage.lsrk owner.lsrk,K identity and queue and scroll controls. Rust holds the typed captured owner and opaque Event payloads and most shared consumer logic.
+apple/images/src/navigation_tests.rs,205,test,partial,0,session.lsrk entries.lsrk entry_flow.lsrk events.lsrk,original native tests fail to compile. Supplemental fixtures only. See oracle/compatibility.txt
+apple/images/src/report_identity_tests.rs,171,test,replayed,3,scene_bridge.lsrk entry_flow.lsrk session.lsrk owner.lsrk,real replacement fixture and size state
+apple/images/src/scene_bridge.rs,676,src,partial,3,scene_bridge.lsrk storage.lsrk owner.lsrk vendor/scene/row_pairs.lsrk vendor/scene/symbol.lsrk,K publication and shown dispatch and preorder cursor and image styles and row pairing. Typed scene and engine effects remain Rust.
 apple/images/tests/gesture_reorder_abi.rs,528,test,replayed,3,entries.lsrk,K reorder geometry in shared visitor. Rust owns gesture engine.
-apple/images/tests/scroll/check.rs,795,test,partial,3,session.lsrk storage.lsrk scene_bridge.lsrk,12 active tests including core-only control. Two upstream ignores fail when run explicitly in both arms.
+apple/images/tests/scroll/check.rs,795,test,partial,3,session.lsrk storage.lsrk scene_bridge.lsrk events.lsrk entry_flow.lsrk,12 active tests including core-only control. Two upstream ignores fail when run explicitly in both arms.

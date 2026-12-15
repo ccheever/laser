@@ -14,8 +14,7 @@ def install(site):
     original=bridge.read_text()
     impl=original[original.index('impl exact_apple_session::LifecyclePublisher'):original.index('fn map_kind')]
     convert=original[original.index('fn convert_tables'):original.index('    let mut base = serde_json')]
-    rows=original[original.index('    for row in images {'):]
-    rows=rows[:rows.index('if row.kind == 2')]+'k::aim_tint(row.kind,row.tint_role.unwrap_or(0).into()).unwrap(),\n            '+rows[rows.index('row.symbol_rendering,'):]
+    rows=original[original.index('    #[cfg(exact_vectors)]\n    for row in vectors'):]
     bridge.write_text(fragment('bridge.rs')+impl+convert+fragment('project.rs')+rows)
     lib=src/'lib.rs'
     text=lib.read_text().replace('use std::collections::VecDeque;', '''mod k { include!(env!("AIM_ABI")); }

@@ -104,6 +104,10 @@ def bypass(run,work,site,tree,commands):
          'report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number'),
         ('publication','src/entry_host.rs','match k::aim_publication','ptr::null_mut()',
          'report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number'),
+        ('finish_take','src/lib.rs','match k::aim_finish_take','ptr::null_mut()',
+         'report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number'),
+        ('projection','src/scene_bridge.rs','assert!(k::aim_images','Err("skipped".into())',
+         'report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number'),
         ('ack','src/entry_host.rs','match k::aim_finish_entry(tag','false',
          'report_identity_tests::replacement_refuses_image_reports_from_a_different_session_number'),
         ('input','src/input.rs','last = k::aim_input_step','false',
@@ -145,7 +149,7 @@ def ignored(tree,work,commands):
         cmd+=['--ignored','--test-threads=1']
         commands.append(' '.join(cmd).replace(str(work),'$BUILD'))
         p=subprocess.run(cmd,cwd=tree/'apple/images',capture_output=True,text=True)
-        report=p.stdout[p.stdout.index('running 2 tests'):].split('test result:')[0].strip()
+        report=p.stdout[p.stdout.index('running '):].split('test result:')[0].strip()
         report=re.sub(r' \(\d+\) panicked',' panicked',report.replace(str(work)+'/',''))
         assert p.returncode==101 and report==saved.strip(),p.stdout[-2000:]
         failures[arm]=len(re.findall(r'^test .* \.\.\. FAILED$',report,re.M))

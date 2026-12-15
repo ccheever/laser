@@ -102,7 +102,7 @@ program.write_text(source)
 proof=json.loads(run(laser,'verify',program,'--lean','--json'))
 assert proof['ok'] and proof['lean_certify_ok']
 lean={k:proof[k] for k in ['verified_fns','total_fns','lean_approved_sites','lean_total_sites']}
-lean['owner_smoke']=1
+lean['owner_smoke']=sum(c=='$BUILD/owner_test' for c in commands[stage])
 lean['residual']=lean['lean_total_sites']-lean['lean_approved_sites']
 run(laser,'build',program,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'libimages.a')
 env['AIM_ABI']=str(work/'abi/images.rs')
@@ -180,6 +180,12 @@ if mode=='compare':
 results.update(replay())
 results['runtime']=len(data.splitlines())
 results['refused']=[seed('if code==as_u64(data.len): return 0','if code!=as_u64(data.len): return 0'),seed('exact_images_', 'wrong_images_'),seed('phase+1','phase+2'),seed('if code>=6','if code>6'),seed('if count==cap','if count!=cap'),seed('not aim_finite(offset)','aim_finite(offset)'),seed('if role!=1: return as_u64(first)','if role==1: return as_u64(first)')]
+results['refused'].extend([
+    seed('if s.len!=10: return EA_OUT_OF_ORDER','if false: return EA_OUT_OF_ORDER'),
+    seed('as_u64(lazy[i]),clear: false): return false','as_u64(lazy[i]),clear: false): return true'),
+    seed('as_u64(lazy[i]),clear: false','as_u64(lazy[i]),clear: true'),
+    seed('var found=false\n\t\tvar deferred','var found=true\n\t\tvar deferred'),
+])
 results['exports']=len(vectors.splitlines())
 results['generated'],results['source_spans'],results['entry_text']=map(int,run(exe,'fuzz').split())
 assert min(results['generated'],results['source_spans'],results['entry_text'])>=1000000
