@@ -1,0 +1,3 @@
+file	line	change	reason
+diagnostics.lsrk	167	n==CL_NONE to false	The next cl_decimal calls base_padded at CL_NONE. No u32 slice has room there for one digit. It returns -1 before writing and cl_decimal maps that to CL_NONE. cl_put propagates the same refusal.
+inherit.lsrk	56	dials.len==0 and mode==0 to false	With no dials, drop stays false and no lookup or output write is possible in scanning mode. Work lengths are already zero. Scanning stays true and the loop exits with status 3 for every count. The early return saves a linear walk, with identical buffers and counters.
