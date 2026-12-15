@@ -90,7 +90,7 @@ That diagnostic cannot qualify the group for rung 3.
 
 There are 902 implementation lines in the four K modules. The dependency
 selection in `support/prerequisites.lsrk` is checked against unchanged
-vendor files by the joiner. Scaffolding totals 959 lines of harness code
+vendor files by the joiner. Scaffolding totals 958 lines of harness code
 (433 Rust), 814 adapter lines (466 Rust) and 560 lines of K tests. These
 counts exclude generated bindings, data, vendor code and the shell entry
 point. Only paths in coverage.csv contribute to the port total.
