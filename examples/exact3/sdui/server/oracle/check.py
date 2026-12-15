@@ -45,8 +45,11 @@ for item in map(json.loads,artifacts.splitlines()):
             flag="-Ldependency="+str(Path(path).parent)
             if flag not in deps: deps.append(flag)
             if item["target"]["name"] in ["exact_sdui_server","exact_sdui_wire","serde_json","exact_vector"]:
+                if any(x.startswith(item["target"]["name"]+"=") for x in deps): continue
                 deps+=["--extern",item["target"]["name"]+"="+path]
+os.environ.update(WIDGETS=str(rust/"tests/widgets.rs"),CTX=str(work/"ctx.lsrk"))
 vectors=rustc("vectors")
+vectors=(work/"ctx.lsrk").read_text()+vectors
 saved=Path("oracle/vectors.txt")
 if "record" in sys.argv: saved.write_text(vectors)
 assert saved.read_text()==vectors, "reference drift"
@@ -92,7 +95,7 @@ table=[line.split("\t") for line in Path("oracle/mutations.tsv").read_text().spl
 for i in range(0,len(table),10):
     batch=table[i:i+10]
     mutant=work/f"mutant{i}.lsrk"
-    base=join()+"\n"+Path("oracle/replay.lsrk").read_text()+"\n"
+    base=join()+"\n"+(work/"ctx.lsrk").read_text()+Path("oracle/replay.lsrk").read_text()+"\n"
     mutant.write_text(base+mutations(base+vectors,batch))
     result=json.loads(run(laser,"test",mutant,"--json",negative=True))
     assert result["failed"]==len(batch) and result["passed"]==join().count("pub fn test_"),(i,result)

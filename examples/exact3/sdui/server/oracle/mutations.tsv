@@ -16,9 +16,9 @@ diagnostics	op|id|cols|	op|id|rows|	fields_2
 diagnostics	style.tone:	style.tones:	schema_0
 diagnostics	did you mean	did we mean	fix_0
 math	s.len>SS_MAX_TEX_INPUT_BYTES	s.len>8192	tex_4
-math	n>1024	n>4096	tex_35
+math	n>1024	n>4096	tex_36
 math	f[i+1]>12	f[i+1]>60	tex_3
-math	p.nodes>256	p.nodes>260	tex_34
+math	p.nodes>256	p.nodes>260	tex_35
 math	t[p.used]=5	t[p.used]=8	tex_0
 math	t[p.used]=6	t[p.used]=5	tex_0
 math	tag: 6+flags	tag: 5+flags	tex_1
@@ -41,3 +41,14 @@ push	if ring[1]==64:	if ring[1]==63:	ring_0
 push	tape[2]==seq	tape[2]!=seq	publish_3
 push	queued<SS_MAX_SUBSCRIBER_QUEUE	queued<=SS_MAX_SUBSCRIBER_QUEUE	ring_0
 template	return c.p	return c.p+1	session_0
+expr_parser	if tag>=12: return 6	if tag>=12: return 4	formula_0
+expr_parser	if p.tag==33: t[a+1]=1	if p.tag==33: t[a+1]=0	formula_2
+expr_parser	t[start]=6	t[start]=3	formula_3
+expr_parser	t[a+1]=as_u64(fmt)	t[a+1]=0	formula_4
+expr_parser	t[a+3]=as_u64(p.tag-10)	t[a+3]=0	formula_5
+expr_parser	5+t[a+1]	5	formula_6
+expr_parser	t[a+2]+=1	t[a+2]+=2	formula_7
+expr_parser	if d>=16: return 3	if d>=17: return 3	formula_13
+expr_parser	if e==6: t[0]=p.word	if e==6: return 5	formula_22
+expr_parser	t[p.n]=1	t[p.n]=0	formula_30
+expr_parser	if c==110: c=10	if c==110: c=11	formula_27

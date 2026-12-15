@@ -79,10 +79,12 @@ include!("diagram.rs");
 include!("diagnostics.rs");
 include!("math.rs");
 include!("state.rs");
+include!("formula.rs");
 fn main() {
     urls();
     diagrams();
     diag();
     math();
     state_cases();
+    formula_cases();
 }

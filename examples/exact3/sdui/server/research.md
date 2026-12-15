@@ -100,3 +100,29 @@ through 200 publications. The 259 server vectors and five dependency
 tests passed all arms and the server vectors also passed on Wasm. 43
 mutations failed. Both Lean runs reported 1955 approved and 1122 residual.
 The 40 original tests still pass with the additional adapter replacements.
+
+## Formula expressions
+
+The parser consumes bytes in place. Its binding power stack preserves
+Rust's grammar depth accounting separately from operator precedence.
+It uses base snapshot 002 for numbers and the wire vocabulary for math
+functions and formats. Cells, calcs, tables, columns and the loop variable
+are input spans. K owns lexing, precedence, lookup, refusal and tape
+construction. The adapter materializes the public enum from the tape.
+Only unknown identifier messages retain their original spelling. Other
+failures use numeric classes. No full parser equivalence claim.
+
+48 comparisons include widget fixture expressions, escaped Unicode and
+invalid names and depth boundaries. The comparison checks the full tape
+and all string bytes or a mapped error class. A TeX delimiter regression
+case led to keeping command tags distinct from operator literals. The
+buffer now holds the worst case run of double backslashes after 1024
+single-byte tokens. Both Lean runs approved 2237 sites with 1440 residual,
+and 313 tests passed the three builds, including five dependency tests.
+
+A first build reported E0464 for serde_json. Cargo produced two artifacts
+so the harness now selects one. Insertion of a TeX vector shifted two
+indexed mutation witnesses, giving 9 failures out of 10 in batch 10.
+After correcting the indices, batch 40 had 9 failures out of 10. A
+column mutation hit count() instead of lookup. It now targets the column
+scope lookup expression. These runs do not establish rung 2.

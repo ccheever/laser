@@ -13,6 +13,8 @@ def replace(m,a,b):
     raw=ref(m)
     code=raw[:raw.index(a)]+(base/(m+".rs")).read_text()+raw[raw.index(b,raw.index(a)):]
     (src/(m+".rs")).write_text(code)
+raw=ref("expr_parser")
+(src/"expr_parser.rs").write_text(raw.split("#[derive(Clone, Debug, PartialEq)]")[0].replace("MAX_EXPR_DEPTH,","")+(base/"expr_parser.rs").read_text())
 raw=ref("diagram")
 (src/"diagram.rs").write_text(raw[raw.index("pub const MAX"):raw.index("impl DiagramKind")]+raw[raw.index("#[derive",raw.index("impl DiagramKind")):raw.index("impl DiagramLowering")]+(base/"diagram.rs").read_text())
 replace("sdk","fn parse_authority_host","/// Typed Rust builder")
