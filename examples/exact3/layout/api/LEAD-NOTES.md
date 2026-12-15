@@ -1086,3 +1086,22 @@ displaced references. On removing an inserted key take the entire
 row, then release it before recycling the slot. The older version
 cannot write over a reused key. See oracle/storage/cache_tests.lsrk
 for actual graph lookup and observation release calls.
+
+### observe rehearsal on eeaba6925e
+
+The temporary adapter built both targets (561/976 sites, 415 residual
+on each). The unmodified layout and grid suites passed before and after
+the change, 115 and 65 tests with zero ignored. Six adapted fixture
+tests matched all 387 private vectors. The 52 K tests passed on
+optimized native, sanitizer, Pilot and Wasm. All 48 seeded faults
+and 35 binding bypasses failed, including the new ordered view.
+The consumer at layout/grid/src/lanes/incremental.rs needed no edit.
+The remaining work for children.rs is the live storage move above.
+Do not promote the row on this trial alone.
+
+### lists, tree and graph whole-run status
+
+The 335a4d45 full check of f107c5fcb5 passed lengths and text, then
+reproduced the lists and tree pin assertions and graph E0425 for
+`crate::debug_sink`. The same fixes and isolated diagnostics above
+apply. The checks in the combined driver still run unmodified.

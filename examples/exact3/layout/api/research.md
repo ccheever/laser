@@ -1679,3 +1679,15 @@ four bypasses and verified 921/1,552 sites on both targets. The first
 sweep found a weakened size check. The new mixed-length boundary
 cases refused it, and kmutate with oracle/seam-sweep.sh cache rejected
 40/40. Writers still need to replace their live Rust cache allocations.
+
+## Ordered-view experiment with the grid consumer
+
+Run `python3 -B oracle/adapter/bookmark.py` under the check environment
+with a separate CARGO_TARGET_DIR. On eeaba6925e the original and
+adapted layout and grid suites passed 115 and 65 cases respectively,
+with zero ignored. The six adapted fixtures matched all 387 private
+vectors. Both targets verified 561/976 sites. The observe tests passed
+52 cases on three arms and Wasm. All 48 faults and 35 bypasses were
+rejected. The experiment uses an ordered slice and retains the Rust
+vector of marks between calls. It does not certify the ownership of
+that vector or change the group's checked-in coverage.
