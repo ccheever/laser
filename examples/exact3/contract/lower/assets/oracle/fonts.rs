@@ -12,6 +12,10 @@ pub fn observe(){
         println!("family\t{}\t{}\t{}\t{}",hex(name.as_bytes()),status,hex(bytes.as_bytes()),words(&ends));
     }
     for data in [
+        vec![(0,900,900,false,true),(0,100,100,false,true)],
+        vec![(0,100,100,false,true),(0,900,900,false,false)],
+        vec![(0,100,100,false,true),(0,800,900,false,true)],
+        vec![(0,900,900,false,true),(0,100,100,false,true),(0,400,400,false,true)],
         vec![],vec![(0,100,100,false,true),(0,900,900,false,true)],
         vec![(0,100,100,false,true),(0,900,900,false,true),(1,500,500,false,false)],
         vec![(0,100,100,false,true),(0,700,700,false,true),(0,900,900,false,true),(1,500,500,false,false)],

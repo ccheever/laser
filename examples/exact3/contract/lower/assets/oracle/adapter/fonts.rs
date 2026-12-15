@@ -337,6 +337,12 @@ impl Lowerer<'_> {
         )
     }
     pub(super) fn replace_family(&mut self, e: &mut Expr) -> Result<(), LowerError> {
+        // Rust's replace_arms is unreachable for a dynamic arm. Ask K
+        // before mutating the expression, including folded templates.
+        assert!(
+            k::cl_literal_arms(&projection(e), false).unwrap(),
+            "family_arms admitted only these"
+        );
         for x in arms(e) {
             let Expr::Str(name, span) = x else { continue };
             let (cached, key) = self.entry(name, true);

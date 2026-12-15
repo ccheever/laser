@@ -70,7 +70,7 @@ pub fn test_cl_assets_visits() -> bool:
   let warning=cl_bundled_check(s: b"x",native: false,refused: true,detail: b"bad",edit dst: dst.as_mut_slice())
   if not dst.as_slice().eq_at(0,b"image source `x` on native hosts: the SVG parser refuses this file: bad."): return false
   if cl_bundled_check(s: b"x",native: true,refused: true,detail: b"bad",edit dst: dst.as_mut_slice())!=warning+2147483648: return false
-  return cl_bundled_check(s: b"x",native: true,refused: false,detail: b"bad",edit dst: dst.as_mut_slice())<2147483648 and dst.as_slice().eq_at(0,b"image source `x` on native hosts: bad.")
+  return cl_bundled_check(s: b"x",native: true,refused: false,detail: b"bad",edit dst: dst.as_mut_slice())<2147483648 and dst.as_slice().eq_at(0,b"image source `x` on native hosts: bad. To fix it, rewrite the named construct as static SVG shapes or use a raster image; use inline SVG for animation")
 
 @export_abi
 pub fn test_cl_assets_icon_names() -> bool:
@@ -154,3 +154,67 @@ pub fn test_cl_assets_priorities() -> bool:
   if cl_assets_sound_step(phase: 3,root: b"/x",real: b"/xy",text: b"ab",ends: e,index: 1,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"sound source `b` is unreadable: io"): return false
   if cl_assets_sound_step(phase: 1,root: b"",real: b"",text: b"ab",ends: e,index: 2,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=9: return false
   return cl_assets_sound_step(phase: 4,root: b"",real: b"",text: b"ab",ends: e,index: 2,present: true,error: b"io",data: b"",edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_image_ranges() -> bool:
+  facets no_gc, fuel
+  var w: FixedArray[u32,3]=fixed_new()
+  var e: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  e[0]=1
+  e[1]=0
+  if cl_images_check_tag(tag: b"x",names: b"a",ends: e.as_slice(),edit work: w.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_images_check_tag(tag: b"image",names: b"a",ends: e.as_slice(),edit work: w.as_mut_slice(),edit dst: dst.as_mut_slice())!=0 or w[0]!=0: return false
+  e[1]=2
+  if cl_images_check_tag(tag: b"x",names: b"a",ends: e.as_slice(),edit work: w.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_images_check_value(prop: b"p",allowed: b"a",ends: e.as_slice(),expr: b"",edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  e[1]=1
+  if cl_images_check_value(prop: b"p",allowed: b"a",ends: e.as_slice(),expr: b"\x00\x00\x00\x00\x00",edit dst: dst.as_mut_slice())!=0: return false
+  e[0]=0
+  if cl_images_check_value(prop: b"p",allowed: b"a",ends: e.as_slice(),expr: b"\x00\x01\x00\x00\x00A",edit dst: dst.as_mut_slice())!=0: return false
+  if cl_images_check_value(prop: b"p",allowed: b"a",ends: e.as_slice(),expr: b"\x00\x02\x00\x00\x00A",edit dst: dst.as_mut_slice())==0: return false
+  return cl_images_check_value(prop: b"p",allowed: b"\xff",ends: e.as_slice(),expr: b"\x05",edit dst: dst.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_profile_ranges() -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[u32,4]=fixed_new()
+  var short: FixedArray[u32,3]=fixed_new()
+  var a: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  a[0]=3
+  a[1]=3
+  a[2]=1
+  if cl_declare_color_profiles(text: b"src",attrs: a.as_slice(),edit result: r.as_mut_slice())!=2 or r[2]!=0 or r[3]!=CL_NONE: return false
+  if cl_declare_color_profiles(text: b"src",attrs: a.as_slice(),edit result: short.as_mut_slice())!=CL_NONE: return false
+  if cl_declare_color_profiles(text: b"src",attrs: a.as_slice().take(2),edit result: r.as_mut_slice())!=CL_NONE: return false
+  if cl_declare_color_profiles(text: b"sr\xff",attrs: a.as_slice(),edit result: r.as_mut_slice())!=CL_NONE: return false
+  if cl_color_profile_error(profile: b"\xff",attr: b"src",missing: true,edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_color_profile_error(profile: b"p",attr: b"\xff",missing: false,edit dst: dst.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_distinct_notes() -> bool:
+  facets no_gc, fuel
+  var q=ClAssetsNotes(count: 0,used: 0,fixes: 0,mask: 0)
+  var ranges: FixedArray[u64,2]=fixed_new()
+  var why: FixedArray[u8,16]=fixed_new()
+  var fix: FixedArray[u8,256]=fixed_new()
+  if not cl_assets_note(edit q:,edit ranges: ranges.as_mut_slice(),edit why: why.as_mut_slice(),edit fix: fix.as_mut_slice(),id: 8,reason: b"aa"): return false
+  let once=q.fixes
+  if not cl_assets_note(edit q:,edit ranges: ranges.as_mut_slice(),edit why: why.as_mut_slice(),edit fix: fix.as_mut_slice(),id: 8,reason: b"bb"): return false
+  if q.count!=2 or q.used!=6 or once!=q.fixes or not why.as_slice().eq_at(0,b"aa; bb"): return false
+  if not cl_assets_note(edit q:,edit ranges: ranges.as_mut_slice(),edit why: why.as_mut_slice(),edit fix: fix.as_mut_slice(),id: 8,reason: b"aa"): return false
+  if cl_assets_note(edit q:,edit ranges: ranges.as_mut_slice(),edit why: why.as_mut_slice(),edit fix: fix.as_mut_slice(),id: 8,reason: b"a"): return false
+  return q.count==2 and q.used==6 and q.fixes==once
+
+@export_abi
+pub fn test_cl_assets_home_actions() -> bool:
+  facets no_gc, fuel
+  if cl_assets_home_action(root: false,package: false)!=0 or cl_assets_home_action(root: false,package: true)!=0: return false
+  if cl_assets_home_action(root: true,package: false)!=1 or cl_assets_home_action(root: true,package: true)!=2: return false
+  var dst: FixedArray[u8,512]=fixed_new()
+  if cl_assets_svg_message(code: 1,name: b"\xff",package: false,owner: b"",file: b"",why: b"",fix: b"",edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_svg_message(code: 2,name: b"",package: false,owner: b"\xff",file: b"",why: b"",fix: b"",edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_svg_message(code: 4,name: b"",package: false,owner: b"",file: b"\xff",why: b"",fix: b"",edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_svg_message(code: 5,name: b"",package: false,owner: b"",file: b"",why: b"\xff",fix: b"",edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_assets_svg_message(code: 7,name: b"",package: false,owner: b"",file: b"",why: b"",fix: b"\xff",edit dst: dst.as_mut_slice())==CL_NONE

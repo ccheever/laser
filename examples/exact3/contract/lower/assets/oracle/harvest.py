@@ -102,7 +102,7 @@ pub fn observe(s:&str){
     run('rustc','--edition=2024','--test','svg.rs',*deps,log='svg_compile')
     output=run('./svg','--nocapture','--test-threads=1',log='svg_harvest')
     rows=re.findall(r'svg\t[^\n]+',output)
-    assert len(rows)==97
+    assert len(rows)==101
     body,tests=(lower/'icons/confined.rs').read_text().split('#[cfg(all(test, unix))]',1)
     (work/'reference.rs').write_text(body)
     (work/'confined.rs').write_text((oracle/'confined.rs').read_text()+tests)

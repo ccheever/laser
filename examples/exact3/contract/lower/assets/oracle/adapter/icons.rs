@@ -97,10 +97,16 @@ impl<'a> Home<'a> {
     ) -> Self {
         resolve(icon, app, packages, params)
     }
+    fn action(&self) -> u32 {
+        k::cl_assets_home_action(self.root.is_some(), self.package.is_some()).unwrap()
+    }
     /// Absolute or app-relative SVG path.
     pub fn svg(&self, file: &str) -> Option<PathBuf> {
         use std::os::unix::ffi::OsStringExt;
-        let root = self.root?.as_os_str().as_encoded_bytes();
+        if self.action() == 0 {
+            return None;
+        }
+        let root = self.root.unwrap().as_os_str().as_encoded_bytes();
         let mut data = vec![0; root.len() + file.len() + 10];
         let n = k::cl_icons_home_svg(root, file.as_bytes(), &mut data).unwrap();
         data.truncate(n as usize);
@@ -109,7 +115,8 @@ impl<'a> Home<'a> {
     /// Test confinement using the same read protocol.
     pub fn leaves(&self, path: &Path) -> bool {
         let mut reason = 0;
-        if let (Some(_), Some(root)) = (self.package, self.root) {
+        if self.action() == 2 {
+            let root = self.root.unwrap();
             if let Err(Unread::Leaves) = read_confined(path, root) {
                 reason = 2
             }
@@ -131,7 +138,7 @@ impl<'a> Home<'a> {
             })
         };
         let path = self.svg(file).ok_or_else(|| fail(4, ""))?;
-        if let Some(_) = self.package {
+        if self.action() == 2 {
             read_confined(&path, self.root.unwrap()).map_err(|e| match e {
                 Unread::Leaves => fail(2, ""),
                 Unread::Missing(e) => fail(1, &e.to_string()),
