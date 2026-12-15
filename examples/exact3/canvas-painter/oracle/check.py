@@ -35,7 +35,15 @@ for row in map(json.loads,artifacts.splitlines()):
         if f.endswith('.rlib'): libs[row['target']['name']]=Path(f)
 flags=['--edition=2024','-O','-Cpanic=abort','-L',s,'-lstatic=solid']
 for name,f in libs.items(): flags+=['-L','dependency='+str(f.parent),'--extern',name+'='+str(f)]
-run('rustc','oracle/main.rs',*flags,'-o',s/'vectors')
+if sys.argv[1:]==['bench']:
+    body=(r/'canvas-painter/src/translate.rs').read_text()
+    (s/'reference.rs').write_text(body[body.index("pub(crate) fn solid("):body.index("/// Clears ignore")])
+    run("rustc","oracle/bench.rs",*flags,"-o",s/"bench")
+    data=run(s/"bench")
+    Path("oracle/bench.csv").write_text(data)
+    print(data)
+    sys.exit()
+run('rustc','oracle/main.rs' ,*flags,'-o',s/'vectors')
 data=run(s/'vectors')
 Path('oracle/solid.txt').write_text(data)
 tests=''
@@ -55,4 +63,8 @@ for i,(src,dst) in enumerate(seeds):
     assert solid.count(src)==1
     test('seed'+str(i),solid.replace(src,dst)+tests,True)
 e['rung2']=dict(solid=len(data.splitlines()),mutations=len(seeds),arms=3)
+Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+files='vendor/base/002/text vendor/canvas/types vendor/canvas/codes vendor/canvas/list vendor/canvas/geom vendor/gpu/painter/types vendor/gpu/painter/lib vendor/gpu/painter/destination vendor/gpu/painter/path vendor/turn solid types store records image'
+engine=join(files)
+build('engine',engine)
 Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')

@@ -42,12 +42,24 @@
     {
       "command": "$LASER test $LANE_ROOT/scratch/seed3.lsrk",
       "exit": 1
+    },
+    {
+      "command": "$LASER verify $LANE_ROOT/scratch/engine.lsrk --lean",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/engine.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/abi --static-lib $LANE_ROOT/scratch/libengine.a",
+      "exit": 0
     }
   ],
   "rung1": {
     "solid": {
       "approved": 6,
       "residual": 6
+    },
+    "engine": {
+      "approved": 444,
+      "residual": 295
     }
   },
   "rung2": {

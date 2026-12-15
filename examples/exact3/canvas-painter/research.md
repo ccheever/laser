@@ -10,3 +10,18 @@ K handles conversion and premultiplication without allocation. The Rust
 harness owns the recording and draws. The first standalone link failed
 with "requires panic strategy abort" until the harness matched the workspace
 release profile. See evidence.json and oracle/solid.txt.
+
+## Records and images
+
+K preflights framing, validates operands, charges image bytes, holds scalar
+source keys, and samples premultiplied RGBA. The host retains the immutable
+pixel allocation. Vendor copies are from canvas, gpu/painter and base 002.
+Their float record fields require the joined build. Arena lengths in a
+loop needed bindings for Lean. No integration claim yet.
+
+The nine paired batches in oracle/bench.csv each cover 65,536 inks. Median
+Rust 1,935,648 ns and K 1,271,971 ns on this shared host. Each loop has
+zero heap allocations by construction, with a 16-byte output array and
+a scalar mode. This excludes stack spills, total RSS and recording costs.
+The Rust function is extracted verbatim for private visibility. The values
+include the native K call and a common checksum. No parity conclusion.
