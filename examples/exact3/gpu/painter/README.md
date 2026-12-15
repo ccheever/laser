@@ -13,12 +13,12 @@ u32, byte and credit totals u64. No borrowed view survives a call.
 | CompositeOp, unbounded, reads_destination | op, unbounded, reads_destination | Pure tag predicates |
 | PainterCommand (Save, Restore, Draw, Clip, Blurred, Fill, Stroke, GlyphRuns, BlurRect), PaintList, default, save, restore, clip, glyph_doc, blur_rect | command tags, list_init, append, list_next, request | List owns ordered descriptors and referenced path and document storage |
 | Point, Allowance, unlimited, take, Exhausted | point, remaining credit, MAX, take, failure status | Geometry caller lends credit, each producer charges before append and keeps prior charges on failure |
-| Transform, identity, translate, scale, rotate, multiply, map_point, clip_to_device | matrix modes, map and clipping helpers | Pure affine math, temporary polygon storage belongs to clipper |
+| Transform, identity, translate, scale, rotate, multiply, map_point, clip_to_device | matrix, map_point, device_points | Pure affine math, temporary polygon storage belongs to clipper |
 | PathVerb (Move, Line, Quad, Cubic, QuarterArc, Close), Path, default, new, verbs, move_to, line_to, quad_to, cubic_to, close, rect, round_rect | verb stream, append_verb, box_path | Path owns finite input stream, readers borrow it |
 | Contour, Path::flatten, flatten_within, user_contours_within, stroke_within | contour ranges, path with space and credit, stroke | Job releases pending work and publishes points only on success |
-| STRIP_HEIGHT, RasterStats, RowSpan, at, SparseStripMask, coverage, rasterize | STRIP_HEIGHT, stats, span, at, mask, coverage, raster | Rasterizer owns active edges, events and coalesced spans |
+| STRIP_HEIGHT, RasterStats, RowSpan, at, SparseStripMask, coverage, rasterize | STRIP_HEIGHT, stats, span, row_at, lookup_step, lookup_byte, raster | Rasterizer owns active edges, events and coalesced spans |
 | ClipState (Unclipped, ScissorRect, Mask), ClipStack, new, current, save, restore, clip, apply | clip tag, saved words, save, restore, push_clip, clip | Stack retains saved masks until popped, new result owns spans |
-| BLUR_SAMPLES, blur_samples | BLUR_SAMPLES, blur_samples | Replay charges before rasterizing, blur owns temporary image |
+| BLUR_SAMPLES, blur_samples | BLUR_SAMPLES, blur_samples, box_pass | A status bit separates refusal from any u64 charge. Replay charges before rasterizing, blur owns temporary image |
 | SCRATCH, COPY_BUDGET, Budget, CompositeOp::reads_destination | SCRATCH, copy limits, budget, reads_destination | Copy planner charges regions and breaks, closes groups before conflicting draws |
 | EXGL_MAGIC, EXGL_MIN_VERSION, EXGL_MAX_VERSION, EXGL_FLAG_RTL, EXGL_DECO_UNDERLINE, EXGL_DECO_LINE_THROUGH | same constants | Immutable |
 | ExglDoc, ExglLine, ExglRun, ExglGlyph, decode_exgl, encode_exgl_v3 | flat text, line, run, glyph ranges, decode_exgl, encode_exgl_v3 | Decoder validates before publication, document owns UTF-8 and ordered rows |
@@ -45,13 +45,14 @@ and slice arguments. The join order and exported ABI are in
   discard unpublished buffers.
 * K owns shelf placement and eviction, raster request indices, glyph
   positions, palette conversion, frame resource descriptors and pass
-  order. The device implements the requests. Base 001 supplies UTF-8
-  checking. The copied device schema supplies the descriptor tags.
+  order. The device implements the requests. Base 006 supplies UTF-8
+  checking and shared libm functions. The copied device schema supplies
+  the descriptor tags.
 * K controls list admission, batch selection, staging limits, uniform
   pairs, uploads, draw merging, flight slots, retries, resets and trim.
   The host lends slabs, forwards status codes, polls and submits to the
   device and supplies shader or raster results by key.
-* The four partial rows retain Rust state. Public commands and Arc objects
+* Three rows retain Rust state. Public commands and Arc objects
   live alongside the packed list. Rust assembles replay batches, holds
   the backing loans and command buffers, dispatches requests, mirrors
   session fields and keeps error strings and unrelated replies. The
@@ -60,30 +61,52 @@ and slice arguments. The join order and exported ABI are in
 
 ## Reproduction
 
-Run these commands from the crate in this lane.
+Run from this crate with the pinned Laser tools on the host. Export
+`LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` as
+absolute paths. The two directories must be writable. For the Rust
+comparisons set `RUST_TREE` to the root of the pinned Exact3 checkout,
+`RUSTUP_TOOLCHAIN` to 1.100.1 and `K_PIN` to the actual compiler commit.
+For a source archive without Git metadata also export `EXACT3_PIN`.
+Cargo uses its offline registry with locked dependencies. Python 3.10+,
+a C compiler, Node and the Wasm linker are used by the harness.
 
 ```bash
-source /home/ccheever/k-port/lanes/gpu-painter/lane-env.sh
+python3 oracle/build.py
 ./check.sh bench
 ./check.sh
 ```
 
-The benchmark alternates two optimized Rust controls and K on the same
-composite operator sweep and records separate process peaks. The check
-uses the pinned toolchain and offline Cargo. It builds and verifies the
-libraries, harvests vectors from the pin, runs all three test arms and
-negative controls, and exercises the portable subset under Node. It
-creates a disposable copy under lane scratch, installs the adapter, runs
-the painter and exact-canvas-painter suites and compares encoded frames.
-See [evidence.json](evidence.json) for commands, results and pins.
+The first command needs only the K tools and Python. It builds the five
+archives under `CARGO_TARGET_DIR/painter-standalone` from local K and
+committed shader data. The benchmark alternates two optimized Rust controls
+and K on the same operator sweep and measures process peaks separately.
+The full check also checks the vendored base files against the sibling
+base snapshots, builds the Rust oracles, refreshes the vectors and runs
+native, sanitizer, Pilot and portable Wasm cases. It creates a disposable
+Rust copy under `CARGO_TARGET_DIR/gp-oracle`, runs the painter and
+exact-canvas-painter suites, checks runtime calls and compares encoded frames.
 
-On this Linux host the command writes evidence then exits 1 because six
-unmodified tests cannot open a graphics adapter. Stock Rust fails the
-same six. The Metal examples and platform-only tests require macOS.
-Arena-based geometry cannot target the current freestanding Wasm runtime.
-See [research.md](research.md) for what each comparison establishes.
+[Evidence](evidence.json) records commands, pins, counts, generated
+differentials and diagnostics. The [audit response](AUDIT-RESPONSE.md)
+maps the findings to tests. To rerun the independent mutation sample
+with `kmutate` installed, use the same tool environment and run the
+following loop from here. Each command tests the temporary copy.
 
-Scaffolding totals by physical line count are 3,666 lines of Rust,
-Python, K and JavaScript in the top level of oracle, 2,127 Rust and
-Python lines under oracle/adapter and 10 lines in check.sh. All are
-excluded from port credit, as are generated bindings and vector data.
+```bash
+mkdir -p "$CARGO_TARGET_DIR/painter-mutations"
+for file in *.lsrk; do
+    kmutate "$file" --root . --run "python3 oracle/mutations.py ${file%.lsrk}" \
+        --out "$CARGO_TARGET_DIR/painter-mutations/${file%.lsrk}.tsv"
+done
+```
+
+The full check exits 1 on this Linux host after writing evidence. Six
+unmodified GPU tests cannot open a graphics adapter in either stock or
+adapted Rust. Metal examples and platform-only tests require macOS.
+Geometry uses native arenas that the freestanding Wasm runtime lacks.
+[Research notes](research.md) give the measurement limits.
+
+The harness has 7,962 physical source lines across the Python, Rust, K,
+JavaScript and C files in oracle, including adapter, boundaries and the
+math reference, plus the shell entry point in that count. The harness,
+generated bindings, shared snapshots and vector data earn no port credit.

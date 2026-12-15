@@ -8,8 +8,8 @@ All 26 tags including the operators in gpu_tests.rs agreed on both predicates.
 The oracle uses the entire Rust enumeration in declaration order. The two
 threshold mutations fail the same replay. No bounds or overflow obligations.
 [Paired times](oracle/bench.csv) for 1.3 million unbounded calls after one warmup
-give medians near 1.99 ms Rust and 3.10 ms K. The second Rust control
-takes about 1.92 ms. Both predicates have zero heap and retained bytes and a
+give medians of 2.44 ms for Rust and 3.12 ms for K. The second Rust control
+takes 2.47 ms. Both predicates have zero heap and retained bytes and a
 one-byte result. K includes a foreign call per tag. This microbenchmark
 does not estimate frame cost or demonstrate replacement parity.
 
@@ -43,8 +43,11 @@ ramps, sorts events with a stable merge, and coalesces solid and masked
 spans. The 30 Rust raster calls in coverage_oracle.rs matched every span
 field and byte in all three arms. Release counters are zero, with debug
 counters exercised separately by Cargo in the adapter. The adapter still
-materializes Rust masks for later consumers. Sorting new edges by insertion
-may be quadratic on descending inputs. This needs a separate timing study.
+materializes Rust masks for later consumers. The audit exposed
+quadratic insertion on descending edges. K now merge-sorts edges, row
+cuts, sweep positions and events. It removes duplicate cuts after sorting.
+Intersecting edges still require the same pair checks as the Rust sweep.
+The generated benchmark compares the complete mask at each input size.
 
 ## Mask composition
 
@@ -61,29 +64,30 @@ the shifted contour and filters the image. Private reference functions are
 compiled directly from the pinned Rust modules in the harness, alongside
 the linked public API. The mask oracle compares small shadows at eight
 deviations and the integration tests check edges and filter counts on
-larger canvases. Sixteen charge comparisons include nonfinite inputs and
-the two step-law sizes. A maximum u64 is the ABI refusal sentinel. Inputs
-larger than a job's approved budget must never enter the filtering path.
-The adapter still owns list-level admission.
+larger canvases. The additional charge vectors at the u64
+limit distinguish a successful maximum area from overflow via a separate
+status bit. A job must pass the charge check before filtering. The
+adapter presents the original box-pass interface and transfers the
+scratch line and step count as well as the filtered samples.
 
 ## GPU blur
 
 The tile planner writes ordered canvas, row, column and stripe copies and
 saves. Tests compare all fields for the four private halo cases plus two
-boundary cases, eleven weight arrays and two packed uniforms. The exponential
-uses local range reduction and a polynomial. Matching the sampled f32 bits
-does not establish rounding parity for every sigma. Rust still converts
-straight tint and owns pipeline and frame commands. The six integration
-failures precede GPU execution.
+boundary cases, twelve weight arrays and two packed uniforms.
+The weights call the base 006 binary64 exponential before rounding.
+A private copy of the Rust tile functions substitutes libm::exp at the
+single exponential call. The native integration suites use stock Rust
+fixtures. The six remaining failures precede GPU execution.
 
 ## EXGL
 
 The harness intercepts both EXGL fixture functions and adds a v2 document,
 invalid UTF-8 and 80 deterministic byte changes. All 318 calls matched on
-optimized native, forced checks, Pilot and Wasm. Six seeded mistakes were
+optimized native, forced checks, Pilot and Wasm. Seven seeded mistakes were
 caught. Decoder scratch is unpublished on negative status. K handles
 little-endian fields, versions, lengths, finite bits, source ranges and error
-order. Base snapshot 001 supplies UTF-8 validation. The adapter converts
+order. Base snapshot 006 supplies UTF-8 validation. The adapter converts
 Rust strings and vectors. Whole documents are bounded by u32 loan lengths.
 
 ## Frames and replies
@@ -140,14 +144,14 @@ runs all seven ignored hourly tests serially.
 
 The path trial grew to 336 geometry comparisons. Rounded corners include
 reflected boxes, signed zeros, invalid radii and common scaling. The
-antipodal arc uses a direct private Rust oracle. The reduction in turn.lsrk
-comes from examples/exact3/game/math/turn.lsrk with local names and shared
-records moved to types.lsrk. The old polynomials disagreed on 1,324 of
-100,000 generated bit patterns. Host sincosf coefficients brought the
-mismatch count to zero on the finite values in five million generated
-patterns on this Linux host. The smaller committed suite retains sample
-misses. Other libm implementations may differ. The workaround note about
-constant promotion led to binding f32 factors locally before arithmetic.
+antipodal arc uses a direct private Rust oracle. The original rotation approximation
+agreed closely with the Linux host and disagreed with the required libm
+reference. The two audited bit patterns are permanent tests. Rotation,
+radii and weights use the shared sincosf, hypotf and exp implementations
+from snapshot 006. The math reference links libm 0.2.16. An independent
+comparison records platform differences separately in evidence.json.
+The ABI also exercises an infinite/NaN radius on a synthetic quarter arc
+which public round_rect cannot construct.
 
 K appends owned variable-length command records, walks them and checks
 command admission. Rust still retains the public Vec and dynamic shader
@@ -171,9 +175,9 @@ tests from this run. Keep those rows below replayed. Device absence says
 nothing about pixel parity or about the remaining Rust orchestration.
 
 [Process peaks](oracle/memory.csv) from separate Linux runs of the paired
-binary were 2,772 KiB for the Rust sweep and 2,776 KiB for K. These include
-runtime, shared code and page rounding. A four-KiB difference here is not
-evidence of an extra allocation in the K predicate.
+binary were 2,304 KiB for each sweep. The small launcher measures each
+child with wait4 so the Python runner's high-water mark cannot dominate
+the sample. The numbers include runtime, shared code and page rounding.
 
 ## Resources, passes and positioned glyphs
 
@@ -251,7 +255,7 @@ backing capacity. The adapter still makes a temporary padded bitmap and
 copies bytes out to the public Vec. Ten stock traces include repeated
 keys, both formats, callback misses, empty drain and clear before drain.
 
-The four partial rows all exchange Rust-owned objects. The unmodified
+The three partial rows all exchange Rust-owned objects. The unmodified
 API exposes the PaintList Vec and the clients pass Arc shader objects.
 The replay keeps typed batch objects across calls, including the shader
 and shared rasterizer outputs. The encoder has to present a device Frame
@@ -263,37 +267,12 @@ in the lane's BLOCKERS.md. The callback diagnostic concerns direct calls.
 A broader change to lifetime management across calls would be needed to
 remove the rest of the Rust data structures.
 
-Local helpers include stable event sorting and edge insertion in raster,
-f64 residual products in path, turn reduction and sincos polynomials in
-turn, range reduction for exp in gpu_blur, pixel rounding in positions,
-packed little-endian fields in glyph, and checked wide charging in atlas.
+Local helpers include stable merge sorts in raster, f64 residual
+products in path, pixel rounding in positions, packed little-endian
+fields in glyph and checked wide charging in atlas.
 The K device snapshot provides schema tags. The wire comparison uses
 the original device crate for serialization on both sides. No device
 implementation or shader execution is counted as painter work.
-
-## Verification at handoff
-
-| Library or replay | Vectors | Mutations refused | Wasm cases | Lean approved | Residual |
-|---|---:|---:|---:|---:|---:|
-| Predicates and geometry | 410 | 29 | 26 | 775 | 344 |
-| EXGL | 318 | 6 | 318 | 188 | 69 |
-| Engine | 511 | 46 | 511 | 478 | 340 |
-| Copies | 28 | 8 | 28 | 93 | 118 |
-| Driver and producer | 156 | 26 | 156 | 249 | 82 |
-| Total | 1,423 | 115 | 1,039 | 1,783 | 953 |
-
-Lean totals count each archive build, including repeated helpers. The
-first Wasm build of the queue observer failed with
-`error: wasm32 Lean certify gate failed (481/662 sites Lean-certified)`.
-Binding three loop bounds before the loops let the same tests compile.
-The three arms, seeded changes, Wasm and native integration were rerun
-for the final driver against the earlier verified archives and the same
-pins. The command in check.sh runs all groups in sequence.
-
-The final adapter passed 46 regular tests plus seven ignored tests run
-explicitly and 51 dependent tests. All six remaining failures have the
-stock adapter discovery diagnostic above. The wire comparison matched
-763,664 bytes across 72 frames. No rung 3 claim.
 
 ## Compiler update 2
 
@@ -316,7 +295,7 @@ I also disambiguated four names that appeared in separate archives.
 Every arena in production uses zero for the unlimited budget. There are
 no signed i64 slice arguments. The Wasm linker gets an explicit 1 MiB
 stack for local fixture arrays. The 32,768-word geometry destination
-runs on native targets. Base snapshot 004 supplies the UTF-8 validator.
+runs on native targets. The UTF-8 validator is now from snapshot 006.
 
 ## Compiler 378c10b8
 
