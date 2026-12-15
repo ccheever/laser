@@ -85,3 +85,29 @@ the lead's convention. There are no partial or untouched rows. All six
 vendored files match base snapshot 005. The lead's aspect-ratio transfer
 operation is outside the lengths call graph. This lane claims no
 independent-review rung or whole-crate replacement.
+
+## Verified rerun
+
+The first clean run reached the new bypass check and failed because
+Python resolved the lead's same-named module. The local package marker
+isolates the two adapters. The complete rerun from a fresh archive of
+374d95bea exited successfully with compiler 2f0700f0 and rustc 1.100.1
+on macOS arm64. The evidence records the full pin and executable hash.
+
+| Check | Observed result |
+|---|---|
+| Native64 and wasm32 Lean release builds | 1,075 approved and 607 residual per target |
+| Stock and traced Rust suites | 112 passed each, 1,277 calls recorded |
+| Three-arm replay and Wasm | 2,123 vectors matched, 111 batches and 16 private tests passed on all three arms |
+| Parser | 1,000,128 comparisons, zero mismatches, 128 additional malformed byte sequences rejected |
+| Selected mutations | 82 vector mismatches and 9 private-test failures, all 91 refused |
+| Seed 3 exploration | 190 of 196 refused, including two bounded execution checks. All six survivors equivalent |
+| Adapted Rust suites | 112 exact-layout and 67 exact-layout-flex passed, zero ignored |
+| Bypass controls | Intact result matched Rust, both early returns detected |
+
+The parser accepted 373,154 strings. It matched Rust's 336,464 exponent,
+144,176 number and 146,334 precision errors. Of the comparisons, 160,673
+used inputs longer than 256 bytes. A scratch exponent-limit mutation
+caused the sweep to print its first difference at case 5. The script's
+provenance, the comparison results and the four new mutation witnesses
+are in [evidence.json](evidence.json).

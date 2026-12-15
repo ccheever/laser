@@ -211,3 +211,12 @@ target. The Wasm module had no imports. Optimized native, ASan/UBSan
 and Pilot agreed on 1,024 host cases, 480 forwarding cases, 205
 projection pairs and 20 private session tests. The combined production
 join now includes the lead's four session modules after txn.
+
+The complete rerun from the fixed package at 374d95bea passed with
+compiler 2f0700f0. Each lengths target now certifies 1,075 of 1,682
+sites and retains 607 runtime checks. All 2,123 vectors matched, 127
+three-arm tests passed and 91 selected mutations failed their checks.
+The parser recorded 1,000,128 comparisons without disagreement.
+The 112 crate tests and 67 dependent tests passed through K. The
+updated [audit response](AUDIT-RESPONSE.md) lists observed counts
+and [evidence.json](evidence.json) identifies both toolchains.
