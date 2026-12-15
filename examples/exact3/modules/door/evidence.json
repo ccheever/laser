@@ -26,9 +26,9 @@
     "approved": 0,
     "residual": 0,
     "store": {
-      "approved": 1023,
-      "residual": 624,
-      "sha256": "8c3082fc73137bd16d4ed37a328973d04ecb85f3792a5e2760b8ce2dd75bb47c",
+      "approved": 1031,
+      "residual": 627,
+      "sha256": "62cec6271cb2ac6dbfedfe4aabf7da621b3e3511362d30337ab6b076e78edd72",
       "abi_checks": true
     },
     "schema": {
@@ -39,7 +39,7 @@
     },
     "audit": {
       "owner": {
-        "unique_declarations": 143,
+        "unique_declarations": 144,
         "max_local_array_bytes": 1920
       },
       "schema": {
@@ -52,6 +52,8 @@
   "rung2": {
     "commands": [
       "cargo test --offline --locked -p exact-module-door -p exact-module-doubles --lib",
+      "cargo rustc --offline --locked -p exact-module-door --release --example generated -- -Lnative=$WORK -lstatic=store -lstatic=dependency",
+      "$CARGO_TARGET_DIR/release/examples/generated",
       "cargo run --offline --locked -p exact-module-door -q --example vectors",
       "$LASER build $WORK/portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
       "node $DOOR/oracle/wasm.js portable.wasm",
@@ -61,8 +63,14 @@
     ],
     "reference_door": 15,
     "reference_doubles": 4,
+    "generated": {
+      "paths": 1000000,
+      "urls": 1000000,
+      "invalid_utf8": 1000000,
+      "debug_scalars": 1112064
+    },
     "audit": {
-      "unique_declarations": 157,
+      "unique_declarations": 158,
       "max_local_array_bytes": 1920
     },
     "wasm_passed": 73,
@@ -160,6 +168,27 @@
       "tests::three_stream_contracts_honor_idle_zero_ticks_e11_e12_and_gap_retention",
       "tests::two_gate_view_commands_honor_commit_mount_retire_and_closed_replay"
     ],
+    "skipped_dispatch": {
+      "command": "cargo test --offline --locked --lib --no-fail-fast -p exact-module-door -p exact-module-doubles",
+      "edit": "self.session.borrow_mut().step(0, op, &msg).unwrap() -> 0",
+      "failed": [
+        "bytes::tests::a_byte_length_object_is_refused_as_a_json_argument_or_reply",
+        "bytes::tests::a_typed_buffer_is_admitted_on_the_length_of_the_buffer",
+        "tests::cancelling_a_granted_waiter_before_it_runs_releases_its_lease",
+        "tests::cancelling_a_granted_waiter_returns_the_successor_it_wakes",
+        "tests::door_enforces_path_url_scopes_activation_foreground_sync_main_and_ranges",
+        "tests::four_way_reentrant_dispatch_stale_lease_and_lease_free_cancellation",
+        "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent",
+        "tests::non_reentrant_suspension_detects_stale_lease_after_intervening_mutation",
+        "tests::prewarm_deferral_stale_callback_cross_binding_handles_and_two_session_isolation",
+        "tests::retiring_a_stale_generation_call_releases_its_lease",
+        "tests::retiring_a_stale_queued_call_leaves_the_lease_queue",
+        "tests::seeded_double_cannot_widen_declared_support_and_real_refuses_fallback",
+        "tests::seeded_non_user_origins_cannot_open_interactive_auth_even_with_spoofed_flags",
+        "tests::three_stream_contracts_honor_idle_zero_ticks_e11_e12_and_gap_retention",
+        "tests::two_gate_view_commands_honor_commit_mount_retire_and_closed_replay"
+      ]
+    },
     "matched_lines": 1932,
     "full_values": 117,
     "vector_sha256": "fb44870153f4cc97ee8501bec15765b8fd90bb53e504bbf384c088ddfb3cef55"

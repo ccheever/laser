@@ -131,7 +131,7 @@ and [survivors](mutation-survivors.tsv).
 A surviving edit can give kmutate a nonzero exit even when equivalent.
 
 The committed adapter has 2,474 Rust lines, including 165 unchanged schema
-loan lines. The harness has 1,835 Rust lines and 1,053 lines of Python, K
+loan lines. The harness has 1,835 Rust lines and 1,064 lines of Python, K
 replay and JavaScript. The two shell launchers, 37 mutation entries,
 generated ABI files, extracted declarations, vector data and vendored K are
 separate. No scaffolding counts toward port coverage.

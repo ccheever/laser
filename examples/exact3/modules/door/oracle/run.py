@@ -115,8 +115,19 @@ shutil.copyfile('oracle/calls.rs',examples/'calls.rs')
 shutil.copyfile('oracle/extra.rs',examples/'extra.rs')
 shutil.copytree(examples,work/'inputs',dirs_exist_ok=True)
 baseline=cargo('test','-p','exact-module-doubles','--lib')
-assert re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',baseline)==[('15','0'),('4','0')],baseline
-stage.update(reference_door=15,reference_doubles=4)
+def suite_counts(log):
+    return [(int(n),int(ignored)) for n,ignored in re.findall(
+        r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)]
+def passed_tests(log):
+    return sorted(re.findall(r'^test (.+?) \.\.\. ok$',log,re.M))
+reference=suite_counts(baseline)
+assert len(reference)==2 and all(n>0 and ignored==0 for n,ignored in reference),baseline
+reference_names=passed_tests(baseline)
+for index,package in enumerate(('door','doubles')):
+    sources=(rust/'modules'/package/'src').rglob('*.rs')
+    names=[m for f in sources for m in re.findall(r'#\[test\]\s+fn (\w+)',f.read_text())]
+    assert len(names)==reference[index][0] and all(any(t.split('::')[-1]==n for t in reference_names) for n in names),names
+stage.update(reference_door=reference[0][0],reference_doubles=reference[1][0])
 generated=examples/'generated.rs'
 generated.write_text(''.join(f'#[allow(dead_code)] #[path="{work}/{file}.rs"] mod {module};\n'
                             for file,module in [('store','native'),('dependency','dependency')])
@@ -193,10 +204,10 @@ print('negative control',len(failed),'tests rejected the inverted session gate',
 shutil.copyfile(work/'store.rs',crate/'src/native.rs')
 build.write_text(positive)
 log=cargo('test','-p','exact-module-doubles')
-results=re.findall(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',log)
-assert results[:2]==[('15','0'),('4','0')],log
-stage.update(door=15,doubles=4,ignored=0,passed=re.findall(r'^test (.+?) \.\.\. ok$',log,re.M))
-stage['passed'].sort()
+results=suite_counts(log)
+assert results[:2]==reference and passed_tests(log)==reference_names,log
+stage.update(door=results[0][0],doubles=results[1][0],ignored=sum(i for _,i in results),passed=passed_tests(log))
+stage['skipped_dispatch']=json.loads(Path('oracle/skip.json').read_text())
 shutil.copytree(work/'inputs',examples)
 overlay = cargo('run','-q','--example','vectors')
 if overlay!=raw:
