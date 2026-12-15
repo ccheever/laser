@@ -27,4 +27,4 @@ for label, before, after in mutants:
     run = subprocess.run([os.environ['LASER'], 'test', path, '--target=native64'],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     print(label, run.stdout[:350])
-    assert run.returncode and 'test_ea_' in run.stdout, label
+    assert run.returncode and 'FAIL test_ea_' in run.stdout, label

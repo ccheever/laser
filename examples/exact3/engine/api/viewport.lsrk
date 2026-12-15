@@ -1,40 +1,10 @@
-record EaViewport:
-	width: f32
-	height: f32
-	font: f32
-
 fn ea_default_viewport() -> EaViewport:
 	facets no_gc
 	return EaViewport(width: 390.0, height: 844.0, font: 17.0)
 
-record EaSafeAreaInsets:
-	top: f32
-	right: f32
-	bottom: f32
-	left: f32
-
 fn ea_zero_edges() -> EaSafeAreaInsets:
 	facets no_gc
 	return EaSafeAreaInsets(top: 0.0, right: 0.0, bottom: 0.0, left: 0.0)
-
-record EaContentOwnerId:
-	node: u32
-	generation: u32
-
-record EaOwnerSample:
-	width: f32
-	height: f32
-	safe_area: EaSafeAreaInsets
-	cover: u32
-
-record EaScrollTerms:
-	reach: EaSafeAreaInsets
-	overlap: EaSafeAreaInsets
-	keyboard: EaSafeAreaInsets
-
-record EaScrollClearance:
-	padding: EaSafeAreaInsets
-	credit: EaSafeAreaInsets
 
 fn ea_owner_sample() -> EaOwnerSample:
 	facets no_gc
@@ -49,12 +19,6 @@ fn ea_scroll_clearance() -> EaScrollClearance:
 	facets no_gc
 	let z=ea_zero_edges()
 	return EaScrollClearance(padding: z, credit: z)
-
-record EaSegmentRect:
-	x: f32
-	y: f32
-	width: f32
-	height: f32
 
 fn ea_rect(x, y, width, height: f32) -> EaSegmentRect:
 	facets no_gc
@@ -75,21 +39,6 @@ fn ea_nonnegative(v: f32) -> bool:
 fn ea_valid_rect(rect: EaSegmentRect) -> bool:
 	facets no_gc
 	return ea_finite(rect.x) and ea_finite(rect.y) and ea_nonnegative(rect.width) and ea_nonnegative(rect.height)
-
-record EaViewportFold:
-	posture: u8
-	cols: u8
-	rows: u8
-	separating: bool
-	hinge_x: f32
-	hinge_w: f32
-	hinge_y: f32
-	hinge_h: f32
-	segment_count: u8
-	a: EaSegmentRect
-	b: EaSegmentRect
-	c: EaSegmentRect
-	d: EaSegmentRect
 
 fn ea_continuous() -> EaViewportFold:
 	facets no_gc
@@ -124,14 +73,6 @@ fn ea_segment(f: EaViewportFold, x, y: u8, edit rect: EaSegmentRect) -> bool:
 	if i==3: rect=f.d
 	return true
 
-record EaLayoutRegions:
-	present: bool
-	a: EaSafeAreaInsets
-	b: EaSafeAreaInsets
-	c: EaSafeAreaInsets
-	d: EaSafeAreaInsets
-	e: EaSafeAreaInsets
-
 fn ea_no_regions() -> EaLayoutRegions:
 	facets no_gc
 	let z=ea_zero_edges()
@@ -160,24 +101,6 @@ fn ea_validate_regions(r: EaLayoutRegions) -> u32:
 	if not r.present: return 0
 	if ea_finite_edges(r.a) and ea_finite_edges(r.b) and ea_finite_edges(r.c) and ea_finite_edges(r.d) and ea_finite_edges(r.e): return 0
 	return 4
-
-record EaLayoutEnv:
-	safe_area: EaSafeAreaInsets
-	width: f32
-	height: f32
-	regions: EaLayoutRegions
-	fold: EaViewportFold
-	keyboard_height: f32
-
-record EaViewportSample:
-	width: f32
-	height: f32
-	font: f32
-	safe_area: EaSafeAreaInsets
-	regions: EaLayoutRegions
-	keyboard_height: f32
-	fold: EaViewportFold
-	preferences: u32
 
 fn ea_sample(v: EaViewport) -> EaViewportSample:
 	facets no_gc
