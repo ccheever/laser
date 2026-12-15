@@ -57,7 +57,7 @@ the macOS 26 SDK selection on a host with newer TAPI stubs.
 
 The build joins the private functions listed in order. Import the unchanged
 AtHumanSimulator and AtSpan declarations from the lead's types.lsrk. Seven modules
-under vendor/base match snapshot 006. Nothing is generated from Rust for
+under vendor/base match snapshot 007. Nothing is generated from Rust for
 the K build. The harness adds examples to a separate scratch copy. Linked
 tests use another copy and Cargo target, with only production bodies
 spliced. The original module tests and integration tests remain Rust.
@@ -147,7 +147,7 @@ This leaves rung 3 unclaimed independently of the two stock failures.
 The scripted commands run only against the local xcrun fixture.
 
 The 18 production K sources total 1,817 lines excluding vendor. Under
-oracle there are 1,249 Rust adapter lines, 934 other Rust lines, 1,103
+oracle there are 1,249 Rust adapter lines, 934 other Rust lines, 1,105
 Python lines, 11 JavaScript lines and 917 K test lines. Ten minimal
 probes under repro add 49 K lines. The launcher, generated bindings,
 vectors and vendor copies are excluded. Scaffolding earns no credit.

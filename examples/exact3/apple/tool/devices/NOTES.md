@@ -1,7 +1,7 @@
 # Devices
 
 Join the files in order. They import the lead's AtHumanSimulator and AtSpan plus
-seven unchanged base 006 modules. No dependency group is needed.
+seven unchanged base 007 modules. No dependency group is needed.
 Keep the raw inventory and framed sets alive for the whole call. Output
 indices refer to original candidates. See README.md for the result tags.
 

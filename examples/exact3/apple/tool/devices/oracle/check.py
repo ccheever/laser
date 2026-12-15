@@ -57,10 +57,12 @@ def workspace(tree=tree):
 
 
 def join():
+    # Mutation clones have their own types file and no sibling snapshot tree.
+    base=Path(os.getenv("AT_BASE_SNAPSHOTS","../../../base/snapshot"))
+    release=max((p for p in base.iterdir() if p.name.isdigit() and p.is_dir()),key=lambda p:int(p.name)) if Path("../types.lsrk").exists() else None
     for path in Path("vendor/base").glob("*.lsrk"):
-        snapshot=Path("../../../base/snapshot/006")/path.name
-        if Path("../types.lsrk").exists() and snapshot.read_bytes()!=path.read_bytes():
-            raise ValueError(f"vendor drift from base 006 in {path.name}")
+        if release and (release/path.name).read_bytes()!=path.read_bytes():
+            raise ValueError(f"vendor drift from base {release.name} in {path.name}")
         shutil.copyfile(path, work / path.name)
     shared = Path("../types.lsrk")
     if not shared.exists(): shared=Path("types.lsrk")
