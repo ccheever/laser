@@ -407,5 +407,7 @@ def install(lane,work):
     change_plan(src)
     change_table(src)
     change_group(src)
+    from adapter.index import change_run
+    change_run(src,forward,replace)
     shutil.copyfile(here/"rows.rs",src/"rows.rs")
     return tree

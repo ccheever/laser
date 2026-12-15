@@ -22,7 +22,7 @@ bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
 rust = lane / "rust/store/web"
 sources = ["vendor/api/" + n for n in ["utf8", "bytes", "api", "batch"]]
-sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay", "E/plan", "E/cut", "E/table", "E/parts", "E/tree", "E/edit", "F/segment", "F/group", "F/packet", "F/chain"]
+sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay", "D/index", "D/open", "D/points", "D/cache", "D/build", "D/pointers", "E/plan", "E/cut", "E/table", "E/parts", "E/tree", "E/edit", "F/segment", "F/group", "F/packet", "F/chain"]
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in sources)
 src = d / "web.lsrk"
 src.write_text(raw)
@@ -53,13 +53,20 @@ layout=(rust/"tests/native_parts/layout.rs").read_text()
 env.update(SW_PRIVATE=str(d/"private.rs"), SW_HEADS=str(d/"heads.rs"), SW_LAYOUT=str(d/"layout.rs"))
 
 
-# The private manifest source refers to two run declarations. Take both
-# verbatim instead of creating a second Rust oracle.
-run_module=(rust/"src/run.rs").read_text()
-declarations=run_module[run_module.index("pub(crate) const HEADER"):run_module.index("/// A block's filter")]
-file_decl=run_module[run_module.index("#[derive(Clone, Copy, Debug, Eq, PartialEq)]\npub(crate) struct File"):run_module.index("pub(crate) struct Run {")]
+# Original run code, with access to private items for vector collection.
+module=d/"run"
+module.mkdir(exist_ok=True)
+for path in (rust/"src/run").glob("*.rs"):
+    link=module/path.name
+    link.unlink(missing_ok=True)
+    link.symlink_to(path)
+pointer=(rust/"tests/checks/pointer_hits.rs").read_text()
+(module/"pointer_fixture.rs").write_text(pointer[:pointer.index("#[test]")]+
+    pointer[pointer.index("pub(crate) fn run()"):pointer.index("pub(crate) fn wrong_sum")])
+(module/"mod.rs").write_text((rust/"src/run.rs").read_text()+
+    '\nmod pointer_fixture;\ninclude!("'+str(Path("oracle/index.rs").resolve())+'");\n')
 with (d/"private.rs").open("a") as f:
-    f.write('mod run { use exact_store_files::FileNumber;\n'+declarations+file_decl+'}\n')
+    f.write(f'#[path="{module}/mod.rs"] mod run;\n')
     f.write(f'#[path="{rust}/src/rows.rs"] mod rows;\nuse replay::Rows;\n')
     f.write('mod log { include!("'+str(rust/'src/log.rs')+'"); pub fn previous(h:&Head)->u32{h.previous} include!("'+str(Path("oracle/window.rs").resolve())+'"); }\nuse exact_store_web::OpenFailure;\n')
     f.write(f'#[path="{rust}/src/manifest.rs"] mod manifest;\n')
@@ -202,6 +209,15 @@ def check():
                           for name in sorted(set(re.findall(r"pub fn test_sw_(\w+)_\d+",vectors)))}
     info.update(tests=count,arms=result["arms"],vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest(),rejected=[])
     print("Three arms",count,flush=True)
+    verify("native64","rung1")
+    build()
+    verify("wasm32","wasm32")
+    run("wasm32",laser,"build",tests,"--target=wasm32","--release","--lean",
+        "--wasm-ld-arg","-zstack-size=1048576","-o",d/"web.wasm")
+    wasm=int(run("wasm32","node","oracle/wasm.js",d/"web.wasm"))
+    assert wasm==count
+    proof["wasm32"]["passed"]=wasm
+    print("Wasm",wasm,flush=True)
     seeds=list(csv.reader(Path("oracle/mutations.tsv").read_text().splitlines(),delimiter="\t"))
     assert len({name for _,name,_,_ in seeds})==len(seeds)
     def mutation(seed):
@@ -228,15 +244,6 @@ def check():
             info["rejected"].append({"name":name,"failed":failed})
             print("Rejected",name,failed,flush=True)
     assert src.read_text()==raw and tests.read_text()==raw+"\n"+vectors
-    verify("native64","rung1")
-    build()
-    verify("wasm32","wasm32")
-    run("wasm32",laser,"build",tests,"--target=wasm32","--release","--lean",
-        "--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",d/"web.wasm")
-    wasm=int(run("wasm32","node","oracle/wasm.js",d/"web.wasm"))
-    assert wasm==count
-    proof["wasm32"]["passed"]=wasm
-    print("Wasm",wasm,flush=True)
     env.update(SW_LIB=str(d))
     tree=install(lane,d)
     for path in list(rust.glob("tests/**/*.rs"))+list(rust.glob("src/**/*tests.rs")):
@@ -246,7 +253,7 @@ def check():
         assert path.read_bytes()==(tree/"store/web-host"/path.relative_to(dependent)).read_bytes()
     info=proof["rung3"]
     info.update(workspace="$LANE_ROOT/scratch/web/overlay",adapter="oracle/adapter",
-                scope="Native group framing, copies, settlement, packet and chain replay, part planning, cutting, queued output, page traversal and rewrite, family storage, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
+                scope="Run index decoding, filters, open, cache, index builder, point batches and native pointer rows, native group framing, copies, settlement, packet and chain replay, part planning, cutting, queued output, page traversal and rewrite, family storage, rows, manifest I/O loop, log validation, head, initialization, repair, framing, codecs, options and native slot selection. Other paths remain Rust.")
     log=run("rung3","cargo","test","--offline","--locked","--release","-p",
             "exact-store-web","-p","exact-store-web-host","--","--test-threads=2",cwd=tree)
     (d/"integrated.log").write_text(log)

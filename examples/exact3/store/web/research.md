@@ -348,3 +348,32 @@ the mutations. The run ended with
 `assert proof["compiler_pin"]==pin.read_text().strip()`,
 `AssertionError` in oracle/run.py line 273. The evidence file stays
 at the earlier checkpoint pending a clean join.
+
+## Run index, cache and pointer rows
+
+[observed] The first 182 focused page, point and open cases passed on
+378c10b8. Its scratch integration passed 347, three and 106 cases.
+After the pin changed the compiler diagnosed
+`[LSR0102] duplicate constant SW_RUN_HEADER`. The open error originally
+shared the header length's name. Renaming that error to
+SW_RUN_DAMAGED_HEADER removed the collision. The aggregate check also
+rejects a repeated definition before running any vector.
+
+[observed] With the cache and writer the first 211 cases passed natively.
+The Wasm build reported `error: wasm32 Lean certify gate failed
+(3639/5537 sites Lean-certified)` and `dtest.sw_test_index (function
+357), declared on K line 5649: Lean cutpoint check failed. Function
+not proved. See the loop on K line 5658.` Moving the same leaf loop to
+sw_test_leaves allowed the build and all 211 cases ran on Wasm. With
+the pointer cases the three arms passed 279 focused cases. Logs include
+scratch/dprobe5.log, scratch/dwasm1.log and scratch/dwasm2.log.
+
+[observed] K regained the reference-bit array and hand used by the
+cache. It directs insertions and removals of Rust page pins. The
+focused cache trace compares every bit, offset, charge and hand
+after each operation, including trim to zero and failed admission.
+The run opening vectors compare requested offsets, lengths, fields
+and exact refusals from the pinned Rust module. The pointer replay
+extracts the original two-row block fixture. The split writer cases
+compare all emitted bytes. They use repeated keys to stress placement
+alone. The original integrated writer tests supply ordered rows.
