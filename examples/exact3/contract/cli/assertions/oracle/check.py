@@ -52,7 +52,7 @@ def prepare():
     run(1,'vendor',['python3','../../../base/refresh.py','vendor/base'],root)
     for p in (root/'vendor/base').glob('*.lsrk'):
         shutil.copyfile(p,work/p.name)
-    for p in ('join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
+    for p in ('join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
         shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)
@@ -95,6 +95,12 @@ use contract::CompileError;
     template=pv.split('let with_assert_preview_app = format!(',1)[1].split('r#"',1)[1].split('"#',1)[0]
     (work/'preview.contract').write_text(template.replace('{base}',base))
     cases=(cli/'tests/it/static_data_pages.rs').read_text()
+    for name,fragment in [('element','({raw:?}): {msg}'),('redirect','collides with a declared'),('encode','is not a valid URL segment')]:
+        line=next(x.strip().rstrip(',') for x in page.splitlines() if fragment in x)
+        (work/(name+'.fmt')).write_text(json.loads(line))
+    for name,marker in [('duplicate','// 4. Case-folded'),('literal','// 5. Collision with literal'),
+                        ('badtype','// 6. Typed param'),('crossing','let crossing =')]:
+        (work/(name+'.contract')).write_text(cases.split(marker,1)[1].split('r#"',1)[1].split('"#',1)[0])
     bad,fmt=re.search(r'for bad in (\[.*\]) \{\s+let src = format!\(\s+(".*")',cases).groups()
     (work/'original.rs').write_text(original+'\nconst BAD: &[&str] = &'+bad+';\n')
     (work/'route.txt').write_text(json.loads(fmt))
@@ -159,6 +165,8 @@ def differential(source):
     count=run(2,'wasm_cases',['node','wasm.js'])
     if count.endswith(' wasm comparisons\n'):
         report['rungs']['2'][-1]['passed']=int(count.split()[0])
+    if report['rungs']['2'][-1].get('passed')!=report['vectors']:
+        report['failed_steps'].append('missing wasm vectors')
     from values_mutations import mutations
     for name,before,after in mutations:
         match=[m for m in modules if '/' not in m and before in (root/m).read_text()]

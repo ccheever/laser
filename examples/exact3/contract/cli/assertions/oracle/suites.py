@@ -6,7 +6,7 @@ def counts(s):
     rows=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',s,re.M)
     return dict(zip(('passed','failed','ignored'),[sum(map(int,col)) for col in zip(*rows)]))
 
-def suites(root,work,rust,run,report,reuse=False):
+def suites(root,work,rust,run,report):
     helper=root.parent/'oracle/adapter'
     tree=work/'tree'
     env=os.environ.copy()
@@ -20,7 +20,6 @@ def suites(root,work,rust,run,report,reuse=False):
     results={}
     for stage in ['stock','adapted']:
         if stage=='stock':
-            if reuse: continue
             run(3,'copy',[sys.executable,helper/'integrate.py','stock','assertions'])
             for module in ['route_pages','vnext','assert_scenarios']:
                 (tree/'contract/cli/src'/(module+'.rs')).touch()

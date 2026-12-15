@@ -119,3 +119,34 @@ The first Wasm probe exercised segment validation. The expanded probe
 runs all vector families including side effects on the page and slot
 stores. The host writes little-endian descriptors in newly grown Wasm
 memory. No test assumes the location of the compiler stack.
+
+## Page diagnostic text
+
+page_errors.lsrk writes the exact element and collision message. The
+adapter still converts a numeric classification to a public error ID
+and attaches its span. The differential uses 24 cases. Five call the
+unmodified compiler on duplicate, literal and crossing-route collisions
+and a typed mismatch. Other cases compare the private segment and type
+reasons with the original Rust message templates. Redirect and encoding
+failures exercise the pinned templates directly. This checks exact text
+independently of whether a compiler input can reach the branch.
+
+## Inputs and remaining gaps
+
+The linked oracle is built from the unmodified workspace. For private
+functions the harness also extracts exact definitions into the scratch
+Rust consumer. It reads the assigned raw Rust fixtures and tests the
+selected boundaries. It does not harvest every driver API call. A
+credit and claim model, template-only messages, projected syntax events
+and prepared values are weaker evidence than driving the corresponding
+whole compiler passes. The adapted full suite retains the original
+tests, and the stock comparison runs the same command without the
+adapter. Neither a matching failure list nor a passing dependent
+establishes rung 3 while bodies remain in Rust.
+
+The shared record update did not remove the need for the join. The
+private writer and the value helpers share their mutable context.
+Only scalars and slices cross the ABI. Remaining integrations need
+the upstream checked-file and plan producers described in NOTES.md.
+No local duplicate schema or fallback implementation was installed.
+No separate reviewer or performance panel ran in this lane.

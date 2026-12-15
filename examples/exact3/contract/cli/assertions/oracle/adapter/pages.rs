@@ -45,25 +45,3 @@ fn param(ty: Option<&RouteParamKindAst>, file: &File) -> (u32, Vec<u8>) {
     };
     (tag, variants)
 }
-
-fn page_reason(status: u32, ty: Option<&RouteParamKindAst>, variants: &[u8]) -> String {
-    match status {
-        1 => "path segment cannot be empty",
-        2 => "path segment cannot be `.` or `..`",
-        3 => "path segment cannot contain `/`, `\\`, `?`, `#`, or NUL",
-        4 => "path segment cannot contain ASCII control characters",
-        5 => "path segment cannot be a dot segment",
-        7 => "expected non-negative safe integer (`uint`)",
-        8 => "`uint` parameter cannot have leading zeroes",
-        9 => "exceeds JavaScript safe integer maximum (`2^53 - 1`)",
-        10 => "expected canonical safe integer (`int`)",
-        11 => "exceeds JavaScript safe integer range (`-(2^53-1)..=(2^53-1)`)",
-        12 => "expected `true` or `false` (`bool`)",
-        13 => {
-            let Some(RouteParamKindAst::Enum(name)) = ty else { unreachable!() };
-            let allowed = std::str::from_utf8(variants).unwrap().split_terminator('\0').collect::<Vec<_>>();
-            return format!("not a variant of enum `{name}` (expected one of: {})", allowed.join(", "));
-        }
-        code => panic!("segment ABI {code}"),
-    }.into()
-}

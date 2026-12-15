@@ -5,10 +5,11 @@ def lit(s):
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
 
 def generate(subject=None):
-    families={'snapshots.lsrk':['message'],'why.lsrk':['blast'],'previews.lsrk':['preview'],'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
+    families={'page_errors.lsrk':['pageerr'],'snapshots.lsrk':['message'],'why.lsrk':['blast'],'previews.lsrk':['preview'],'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
               'vnext.lsrk':['assert','compare','format','derive','slot'],
               'assert_scenarios.lsrk':['finite','effect','turn','lift','snapshot']}
     lines=[]
+    if subject in (None,'page_errors.lsrk'): lines.append(Path('errors_test.lsrk').read_text())
     if subject in (None,'snapshots.lsrk'): lines.append(Path('messages_test.lsrk').read_text())
     if subject in (None,'why.lsrk'): lines.append(Path('why_test.lsrk').read_text())
     if subject in (None,'previews.lsrk'): lines.append(Path('preview_test.lsrk').read_text())
@@ -26,6 +27,9 @@ def generate(subject=None):
             paths.append(f'\tif not cli_check_page(mode: {mode},owner: {owner},pattern: {lit(pattern)},raw: {lit(raw)},url: {lit(url)},key: {lit(key)},other: {other},status: {want},edit h: words.as_mut_slice()): return false')
             continue
         lines += [f'pub fn test_cli_{kind}_{i}() -> bool:', '\tfacets no_gc, fuel']
+        if kind=='pageerr':
+            lines.append(f'\treturn cli_check_page_error(code: {args[0]},index: {args[1]},name: {lit(args[2])},raw: {lit(args[3])},url: {lit(args[4])},owner: {lit(args[5])},expected: {lit(want)})')
+            continue
         if kind=='message':
             lines.append(f'\treturn cli_check_message(a: {lit(args[0])},b: {lit(args[1])},diff: {args[2]},expected: {lit(want)})')
             continue

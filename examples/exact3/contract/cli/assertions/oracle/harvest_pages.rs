@@ -81,3 +81,50 @@ const CLAIMS: &[(u32,u32,&str,&str)] = &[
     (2,12,"/a/:slug?query","2"),
     (2,13,"/a/:slug","_%."),
 ];
+
+fn page_error_vectors() {
+    use RouteParamKindAst::*;
+    let mut file=contract_syntax::parse("component App:\n  view:\n    text(\"ok\")").unwrap();
+    let span=file.components[0].span;
+    file.enums.push(contract_syntax::EnumDecl {
+        name:"Choice".into(), span,
+        variants:["Red","blue"].iter().map(|name|contract_syntax::VariantDecl{
+            name:name.to_string(), fields:vec![], span
+        }).collect()
+    });
+    let emit=|code:u32, idx:usize, name:&str, raw:&str, url:&str, owner:&str, msg:&str| {
+        println!("pageerr\t{code}\t{idx}\t{}\t{}\t{}\t{}\t{}",hex(name.as_bytes()),hex(raw.as_bytes()),hex(url.as_bytes()),hex(owner.as_bytes()),hex(msg.as_bytes()));
+    };
+    let name="article";
+    for (idx,raw) in ["","a/b","..","a?b",".","%2E%2e","\u{7f}","\t\n","\"\\🙂","\0"].into_iter().enumerate() {
+        let msg=validate_segment(raw).unwrap_err();
+        let body=format!(include_str!("element.fmt"), name,idx=idx,raw=raw,msg=msg);
+        emit(segment(raw.as_bytes()),idx,name,raw,"","",&body);
+    }
+    for (kind,raw) in [(1,"01"),(1,"-2"),(1,"9007199254740992"),(2,"-0"),(2,"-9007199254740992"),(3,"True"),(4,"red")] {
+        let tags=[Text,SafeUint,SafeInt,Bool,Enum("Choice".into())];
+        let msg=validate_typed_param(raw,&tags[kind as usize],&file).unwrap_err();
+        let idx=4095;
+        let body=format!(include_str!("element.fmt"), name,idx=idx,raw=raw,msg=msg);
+        emit(typed(raw,kind,&file),idx,name,raw,"","",&body);
+    }
+    for (source,code,route,raw,url,owner) in [
+        (include_str!("duplicate.contract"),16,"article","guide","/articles/guide","article"),
+        (include_str!("literal.contract"),14,"article","featured","/articles/featured","featured"),
+        (include_str!("badtype.contract"),7,"item","abc","",""),
+    ] {
+        let err=contract::compile(source).unwrap_err();
+        emit(code,1,route,raw,url,owner,&err.message);
+    }
+    let crossing=include_str!("crossing.contract");
+    for raw in ["a","A"] {
+        let source=crossing.replace(r#"["b"]"#,&format!(r#"["{raw}"]"#));
+        let err=contract::compile(&source).unwrap_err();
+        emit(17,0,"second",raw,&format!("/{raw}/x"),"first",&err.message);
+    }
+    let canon_url="/articles/old";
+    emit(15,0,name,"old",canon_url,"",&format!(include_str!("redirect.fmt"),name,canon_url=canon_url));
+    let idx=17;
+    let raw="invalid";
+    emit(19,idx,name,raw,"","",&format!(include_str!("encode.fmt"),name,idx=idx,raw=raw));
+}

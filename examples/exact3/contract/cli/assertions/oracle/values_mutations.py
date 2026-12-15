@@ -24,3 +24,4 @@ mutations += [
     ('reader','tag!=4 and role<=2','tag!=4 and role<2'),
     ('message','b" -> "','b" <- "'),
 ]
+mutations.append(('pageerror','a page of route','a Page of route'))
