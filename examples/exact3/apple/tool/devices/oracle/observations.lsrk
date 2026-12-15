@@ -1,0 +1,18 @@
+// Qualifier failures arrive as a JSON array. A control must be clean.
+// A seeded observation must contain its own diagnostic in a single line.
+fn at_devices_diagnostic(s,seed,diagnostic: Slice[u8]) -> bool:
+	facets fuel
+	var text: Arena[u8]=arena_new(0)
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	if not at_devices_allocate(n: s.len, edit storage: text): return false
+	var cursor: u32=0
+	if at_devices_parse(s:, edit text: text.as_mut_slice(), edit t:, edit cursor:)!=0: return false
+	if t.at(1).tag!=1: return false
+	if seed.len==0: return t.at(1).end==2
+	let b=text.as_slice()
+	var i: u32=2
+	while i<t.at(1).end:
+		let line=t.at(i)
+		if line.tag==6 and base_find(s: b.take(line.hi).tail(line.lo), needle: diagnostic, start: 0)>=0: return true
+		i=line.end
+	return false

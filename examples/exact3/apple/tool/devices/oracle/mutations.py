@@ -45,6 +45,7 @@ seeds = [
     ("runtime order","return a.inventory and","return not a.inventory and"),
     ("source range","start.bits==as_u64(offset)","start.bits!=as_u64(offset)"),
     ("launch pairing","value-=samples[10+i]","value+=samples[10+i]"),
+    ("ruling control","if seed.len==0: return t.at(1).end==2","if seed.len==0: return t.at(1).end!=2"),
     ("URL entry","connected.tag!=8","connected.tag==8"),
     ("URL result","the app logged no open result","missing open"),
     ("reader","if not at_devices_same(a: left, b: right):","if at_devices_same(a: left, b: right):"),

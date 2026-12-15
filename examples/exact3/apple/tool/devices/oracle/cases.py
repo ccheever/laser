@@ -11,6 +11,9 @@ def output(call, expected, lit, status=None):
 
 
 def case(kind, row, lit):
+    if kind == "rulings":
+        s,seed,diagnostic,expected=row
+        return f"return at_devices_diagnostic(s: {lit(s)}, seed: {lit(seed)}, diagnostic: {lit(diagnostic)})=={flag(expected)}"
     if kind == "url":
         s,live,start,url,expected=row
         return output(f"at_devices_url_trace(s: {lit(s)}, live: {flag(live)}, start: {lit(start)}, url: {lit(url)}",expected,lit)

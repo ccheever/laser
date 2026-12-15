@@ -55,3 +55,5 @@ def include_private(rust, examples):
         body=part[part.index("    let result = (|| {"):part.index("    let screenshot = finish")]
         data+="fn "+signature+" -> Result<()> {\n"+body+"    result\n}\n"
     (examples/"url.inc").write_text(data+Path("oracle/url.rs").read_text())
+    from observations import observations
+    observations(tests,examples)
