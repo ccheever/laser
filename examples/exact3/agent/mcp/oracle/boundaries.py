@@ -131,4 +131,6 @@ def controls():
         limit=len(expected.encode())+margin
         call=f'mcp_report(s: {arg(event)}, event: 1, limit: {limit}, buffer: true, {edit})'
         out.append(test(f'report_fit_{i}',f'mcp_check_action(value: {call}, expected: {vectors.literal(expected)}, code: 2, buf: dst.as_slice())'))
+    invalid=f'mcp_process(s: b"", action: 26, yes: true, io_error: false, path: b"", error: b"", {edit})'
+    result('cli_invalid_completion',invalid,2)
     return ''.join(out)
