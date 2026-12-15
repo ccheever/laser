@@ -109,3 +109,15 @@ pub fn test_gc_read_exact_spill() -> bool:
 	let too_far=gc_read_mark(first: 5, edit spill: spill.as_mut_slice(), used: 2, slot: 192)
 	if too_far.words!=GC_READ_FULL or too_far.first!=5: return false
 	return spill[0]==0 and spill[1]==9223372036854775808
+
+pub fn test_gc_read_access() -> bool:
+	for op in 0..<18:
+		if gc_read_access(op:, recording: false)!=0: return false
+		let phase=gc_read_access(op:, recording: true)
+		if op==3:
+			if phase!=3: return false
+		else if op==4:
+			if phase!=2: return false
+		else:
+			if phase!=1: return false
+	return gc_read_access(op: 18, recording: true)==GC_READ_FULL

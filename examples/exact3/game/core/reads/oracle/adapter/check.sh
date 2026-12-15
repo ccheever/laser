@@ -24,4 +24,4 @@ test_package core -p exact-game-core
 test_package drift -p exact-game-drift
 test_package assigned-lib -p exact-game-core --lib -- --test-threads=1 --nocapture read::
 test_package assigned-suite -p exact-game-core --test suite -- --test-threads=1 --nocapture before:: marks:: present_reads::
-test_package timings -p exact-game-core --test suite -- --ignored --test-threads=1 --nocapture marks::measure present_reads::scope_timing_bars
+test_package timings --release -p exact-game-core --test suite -- --ignored --test-threads=1 --nocapture marks::measure present_reads::scope_timing_bars

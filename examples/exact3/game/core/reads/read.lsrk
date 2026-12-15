@@ -56,10 +56,6 @@ pub fn gc_read_lookup(ids: Slice[u64], id: u64) -> u32:
 		if ids[i]==id: return i
 	return GC_READ_FULL
 
-@export_abi
-pub fn gc_read_query(recording: bool) -> bool:
-	return recording
-
 fn gc_read_get(slot, index: u32) -> GcDependency:
 	return gc_read_dep(tag: GC_READ_ROW, a: as_u64(slot), b: as_u64(index))
 

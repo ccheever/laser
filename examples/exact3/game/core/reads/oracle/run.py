@@ -96,7 +96,7 @@ def replay(rows):
     assemble(sources(), rows)
     result = run([laser, 'test', 'tests.lsrk', '--target=native64'], 2, log='tests.log')
     count, total = re.search(r'(\d+)/(\d+) passed', result).groups()
-    assert count == total and int(count) >= 33
+    assert count == total and int(count) >= 34
     print(result, flush=True)
     run([laser, 'build', 'driver.lsrk', '--target=wasm32', '--release', '--lean',
          '-o', 'driver.wasm'], 2, log='driver.log')

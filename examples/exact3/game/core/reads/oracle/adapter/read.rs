@@ -254,18 +254,36 @@ impl Drop for Recording<'_, '_> {
 }
 
 impl<'w> Read<'w> {
-    fn observer(&self) -> Option<&'w Recorder<'w>> {
-        k::gc_read_query(self.recorder.is_some())
-            .unwrap()
-            .then(|| self.recorder.unwrap())
-    }
-    fn event(&self, op: u32, x: u64, y: u64) {
-        if let Some(r) = self.observer() {
-            r.event(op, x, y, 0, 0);
+    // All typed loans stay borrowed from the original provider. K chooses
+    // the order, including whether a failed acquisition can be observed.
+    fn access<T>(
+        &self,
+        op: u32,
+        issue: impl FnOnce() -> T,
+        note: impl FnOnce(&'w Recorder<'w>),
+    ) -> T {
+        match k::gc_read_access(op, self.recorder.is_some()).unwrap() {
+            0 => issue(),
+            1 => {
+                note(self.recorder.unwrap());
+                issue()
+            }
+            2 => {
+                let v = issue();
+                note(self.recorder.unwrap());
+                v
+            }
+            _ => unreachable!(),
         }
     }
-    fn component<C: Stored>(&self, op: u32, entity: Option<Entity>) {
-        if let Some(r) = self.observer() {
+
+    fn component<C: Stored, T>(
+        &self,
+        op: u32,
+        entity: Option<Entity>,
+        issue: impl FnOnce() -> T,
+    ) -> T {
+        self.access(op, issue, |r| {
             let e = entity.unwrap_or(Entity {
                 index: 0,
                 generation: 0,
@@ -277,54 +295,86 @@ impl<'w> Read<'w> {
                 e.generation.into(),
                 0,
             );
-        }
+        })
     }
+
     pub(crate) fn record(&self, dep: Dependency) {
-        if let Some(r) = self.observer() {
-            r.record(dep);
-        }
+        self.access(16, || (), |r| r.record(dep))
     }
     pub(crate) fn column<C: Stored>(&self) {
-        self.component::<C>(14, None);
+        self.component::<C, _>(14, None, || ());
     }
     pub(crate) fn row<C: Stored>(&self, e: Entity) {
-        self.component::<C>(17, Some(e));
+        self.component::<C, _>(17, Some(e), || ());
+    }
+
+    // Keep track_caller provider calls directly in their public methods.
+    fn notice(self, op: u32, note: impl Fn(&'w Recorder<'w>) + 'w) -> impl Fn(u32) + 'w {
+        let when = k::gc_read_access(op, self.recorder.is_some()).unwrap();
+        move |phase| {
+            if when == phase {
+                note(self.recorder.unwrap());
+            }
+        }
+    }
+    fn row_notice<C: Stored>(self, op: u32, e: Entity) -> impl Fn(u32) + 'w {
+        self.notice(op, move |r| {
+            r.event(
+                op,
+                self.world.store.slot::<C>() as u64,
+                e.index.into(),
+                e.generation.into(),
+                0,
+            )
+        })
     }
 
     #[track_caller]
     pub fn get<C: Stored>(&self, e: Entity) -> Option<Ref<'w, C>> {
-        self.component::<C>(0, Some(e));
-        self.world.store.get(e)
+        let note = self.row_notice::<C>(0, e);
+        note(1);
+        let value = self.world.store.get(e);
+        note(2);
+        value
     }
     #[track_caller]
     pub fn require<C: Stored>(&self, e: Entity) -> Ref<'w, C> {
-        self.component::<C>(1, Some(e));
-        self.world.store.require(e)
+        let note = self.row_notice::<C>(1, e);
+        note(1);
+        let value = self.world.store.require(e);
+        note(2);
+        value
     }
     #[track_caller]
     pub fn query<Q: Reads>(&self) -> Query<'w, Q> {
-        match self.observer() {
-            Some(r) => self.world.store.observed_query(r),
-            None => self.world.store.query(),
+        if k::gc_read_query(self.recorder.is_some()).unwrap() {
+            self.world.store.observed_query(self.recorder.unwrap())
+        } else {
+            self.world.store.query()
         }
     }
     #[track_caller]
     pub fn resource<R: Resource>(&self) -> Res<'w, R> {
-        let v = self.world.resources.get();
-        if let Some(r) = self.observer() {
-            let slot = lookup(self.world.schema.resources.iter().map(|r| r.id), R::ID);
+        let this = *self;
+        let note = self.notice(4, move |r| {
+            let slot = lookup(this.world.schema.resources.iter().map(|r| r.id), R::ID);
             r.event(4, slot, 0, 0, 0);
-        }
-        v
+        });
+        note(1);
+        let value = self.world.resources.get();
+        note(2);
+        value
     }
     pub fn tick(&self) -> Tick {
-        self.event(5, 0, 0);
-        self.world.tick()
+        self.access(5, || self.world.tick(), |r| r.event(5, 0, 0, 0, 0))
     }
     pub fn before(&self, t: Tick) -> bool {
         let now = self.world.tick().0;
-        self.event(6, now, t.0);
-        k::gc_read_before(now, t.0).unwrap()
+        self.access(
+            6,
+            || k::gc_read_before(now, t.0).unwrap(),
+            |r| r.event(6, now, t.0, 0, 0),
+        )
     }
     pub fn world_instance(&self) -> &'w WorldInstance {
         let cell = &self.world.instance;
@@ -340,58 +390,68 @@ impl<'w> Read<'w> {
         k::gc_read_dt(self.world.hz()).unwrap()
     }
     pub fn alive(&self, e: Entity) -> bool {
-        self.event(7, e.index.into(), e.generation.into());
-        self.world.alive(e)
+        self.access(
+            7,
+            || self.world.alive(e),
+            |r| r.event(7, e.index.into(), e.generation.into(), 0, 0),
+        )
     }
     pub fn has<C: Stored>(&self, e: Entity) -> bool {
-        self.component::<C>(2, Some(e));
-        self.world.has::<C>(e)
+        self.component::<C, _>(2, Some(e), || self.world.has::<C>(e))
     }
     pub fn len(&self) -> usize {
-        self.event(8, 0, 0);
-        self.world.len()
+        self.access(8, || self.world.len(), |r| r.event(8, 0, 0, 0, 0))
     }
     pub fn is_empty(&self) -> bool {
-        self.event(9, 0, 0);
-        self.world.is_empty()
+        self.access(9, || self.world.is_empty(), |r| r.event(9, 0, 0, 0, 0))
     }
     pub fn revision(&self) -> Revision {
-        self.event(10, 0, 0);
-        marks(self.world, &self.world.key).revision()
+        self.access(
+            10,
+            || marks(self.world, &self.world.key).revision(),
+            |r| r.event(10, 0, 0, 0, 0),
+        )
     }
     pub fn changed<C: Stored>(&self, since: Revision) -> impl Iterator<Item = Entity> + 'w {
-        self.component::<C>(11, None);
-        marks(self.world, &self.world.key).changed::<C>(since)
+        self.component::<C, _>(11, None, || {
+            marks(self.world, &self.world.key).changed::<C>(since)
+        })
     }
     pub fn marked<C: Stored>(&self, since: Revision) -> impl Iterator<Item = (u32, bool)> + 'w {
-        self.component::<C>(12, None);
-        self.world.store.marked_presence::<C>(since)
+        self.component::<C, _>(12, None, || self.world.store.marked_presence::<C>(since))
     }
     pub fn changed_pages<C: Stored>(
         &self,
         since: Revision,
     ) -> impl Iterator<Item = (usize, Range<usize>)> + 'w {
-        self.component::<C>(13, None);
-        marks(self.world, &self.world.key).changed_pages::<C>(since)
+        self.component::<C, _>(13, None, || {
+            marks(self.world, &self.world.key).changed_pages::<C>(since)
+        })
     }
     pub fn changed_subtrees(&self, since: Revision) -> Vec<Entity> {
-        if let Some(r) = self.observer() {
-            let s = &self.world.store;
-            for step in 0..k::gc_read_steps(15).unwrap() {
-                r.event(
-                    15,
-                    s.slot::<crate::WorldPose>() as u64,
-                    s.slot::<crate::hier::InHierarchy>() as u64,
-                    s.slot::<crate::hier::Links>() as u64,
-                    step,
-                );
-            }
-        }
-        marks(self.world, &self.world.key).changed_subtrees(since)
+        self.access(
+            15,
+            || marks(self.world, &self.world.key).changed_subtrees(since),
+            |r| {
+                let s = &self.world.store;
+                let pose = s.slot::<crate::WorldPose>() as u64;
+                let member = s.slot::<crate::hier::InHierarchy>() as u64;
+                let links = s.slot::<crate::hier::Links>() as u64;
+                for step in 0..k::gc_read_steps(15).unwrap() {
+                    r.event(15, pose, member, links, step);
+                }
+            },
+        )
     }
     #[track_caller]
     pub fn pages<C: Stored>(&self) -> Pages<'w, C> {
-        self.component::<C>(14, None);
-        marks(self.world, &self.world.key).pages()
+        let this = *self;
+        let note = self.notice(14, move |r| {
+            r.event(14, this.world.store.slot::<C>() as u64, 0, 0, 0)
+        });
+        note(1);
+        let value = marks(self.world, &self.world.key).pages();
+        note(2);
+        value
     }
 }

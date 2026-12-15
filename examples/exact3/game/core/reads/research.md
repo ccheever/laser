@@ -36,3 +36,21 @@ The first integration run passed 186 unit tests but the suite returned
 `558 passed; 1 failed; 17 ignored`. The registration test printed
 `error: Bun 1.3.14 is older than the pinned Bun 1.4.5`. The adapter check
 now selects the installed packageManager pin from the Exact3 checkout.
+
+## Loan sequencing
+
+[observed] The first complete adapter trial passed 887 core tests and
+16 Drift tests. The two ignored measurements also ran in development
+mode. The 64,000 owner rerun median of 39,197,244 ns missed the 7,680,000
+ns release bar. Rest and unread medians were 411 and 1,663 ns. This run
+used debug assertions. The final adapter check runs these two cases in
+release mode separately.
+
+[inferred] The first adapter still selected when to observe a resource
+relative to the borrowed value. Moving acquisition order to gc_read_access
+makes that choice testable in K. The callback-free K interface gives the
+provider an operation and a phase. A failed resource loan never reaches
+the success phase. Direct track_caller calls retain the original Rust
+caller's diagnostics. The first attempt to return an observer closure
+failed with E0700. Capturing a copy of the lightweight Read handle fixes
+the lifetime without changing the guard's lifetime.

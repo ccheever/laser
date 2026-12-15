@@ -52,4 +52,4 @@ def integration():
                           'cargo test --offline --locked -p exact-game-drift',
                           'cargo test --offline --locked -p exact-game-core --lib -- --test-threads=1 --nocapture read::',
                           'cargo test --offline --locked -p exact-game-core --test suite -- --test-threads=1 --nocapture before:: marks:: present_reads::',
-                          'cargo test --offline --locked -p exact-game-core --test suite -- --ignored --test-threads=1 --nocapture marks::measure present_reads::scope_timing_bars'])
+                          'cargo test --offline --locked --release -p exact-game-core --test suite -- --ignored --test-threads=1 --nocapture marks::measure present_reads::scope_timing_bars'])
