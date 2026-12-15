@@ -139,6 +139,7 @@ not free the rest of a source file.
 | ServeEvent | serve_event.lsrk | tui_serve_event | serve_js/net_rt.rs, serve_js.rs |
 | UpgradeConfig | upgrade_config.lsrk | tui_upgrade_config | serve_js/net_rt.rs, serve_js.rs |
 | WsOutbound | ws_outbound.lsrk | tui_ws_outbound | serve_js/net_rt.rs, serve_js.rs |
+| ActiveServer | active_server.lsrk | tui_active_server | serve_js.rs |
 
 ### kernel
 
