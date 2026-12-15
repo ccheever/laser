@@ -11,7 +11,7 @@ def source(out=None):
         src+=f"const gp_{tag}: Slice[u8]="+literal(data.hex())+"\n"
     for name in ('shaders','resources','encode','gpu','atlas','color','list','bindings','passes'):
         src+=Path(name+".lsrk").read_text()+"\n"
-    return shared(src, ['inbox','cache'],out)
+    return shared(src, ['inbox','cache','journal'],out)
 
 def shared(src,modules,out):
     # The published ABI compiles the record graph. Isolated replay copies
@@ -48,7 +48,7 @@ def cases(s,r,target,run):
     # Exercise the unchanged render loop on independently constructed step streams.
     encode=(src/'encode.rs').read_text()
     with (src/'encode.rs').open('a') as f:
-        f.write('\n'+Path('oracle/adapter/steps.rs').read_text())
+        f.write('\n'+Path('oracle/steps.rs').read_text())
         f.write('\n'+Path('oracle/passes.rs').read_text())
         f.write("""fn render_fixture(state:&mut EncodeState<'_>,replay:&Replay,steps:Vec<Step>,blur_tiles:Vec<(BlurTile,Option<u32>)>)->bool {
             let f=&mut *state.frame;

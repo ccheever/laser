@@ -11,6 +11,8 @@ def check(s,r,target,run,test,e,laser,math_deps):
         totals[name]=e['runs'][-1]['passed']
     e['boundaries']=totals
     for index,(name,before,after) in enumerate([
+                              ('journal','dst[base+2]=src[at+12]','dst[base+2]=src[at+1]'),
+                              ('journal','alpha: src[at+11]','alpha: src[at+10]'),
                               ('cache','if resident: return 0','if false: return 0'),
                               ('cache','let charge=gp_staging(w: g.w,h: g.h','let charge=gp_staging(w: g.w,h: g.w'),
                               ('inbox','q.count=index+1','q.count=index'),

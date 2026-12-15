@@ -1,0 +1,88 @@
+from "payload.lsrk" import gp_TileInfo, gp_Draw, gp_Halo
+
+// The producer merges a 13-word row per step. Only the planner needs
+// the compact 11-word form. The original rows stay live through issue.
+@export_abi
+pub fn gp_compile_steps(src: Slice[u32],tiles: Slice[gp_TileInfo],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if src.len%13!=0 or dst.len!=src.len/13*11: return false
+	for i in 0..<src.len/13:
+		let at=i*13
+		let base=i*11
+		let tag=src[at]
+		for k in 0..<11:
+			dst[base+k]=0
+		dst[base]=tag
+		if tag==0:
+			dst[base+1]=src[at+3]
+			dst[base+2]=src[at+4]
+		if tag==1:
+			dst[base+1]=src[at+1]
+			dst[base+2]=src[at+12]
+			dst[base+3]=src[at+2]
+			for j in 0..<5:
+				dst[base+4+j]=src[at+7+j]
+		if tag==2:
+			let tile=src[at+1]
+			if tile>=tiles.len: return false
+			let t=tiles[tile]
+			dst[base+1]=tile
+			dst[base+2]=t.masked
+			dst[base+3]=t.assemble
+			dst[base+4]=t.saves
+		if tag>2: return false
+	return true
+
+@export_abi
+pub fn gp_view(src: Slice[u32],index: u32,edit row: gp_Draw) -> bool:
+	if index>=src.len/13: return false
+	let at=13*index
+	row=gp_Draw(tile: src[at+1],x: src[at+3],y: src[at+4],width: src[at+5],height: src[at+6],red: src[at+8],green: src[at+9],blue: src[at+10],alpha: src[at+11])
+	return true
+
+// A tile is retired as soon as its uniforms and the two sequences of
+// copies have been staged. The slab cursor counts words, not bytes.
+@export_abi
+pub fn gp_stage_tile(edit row: gp_TileInfo,copies: Slice[gp_Halo],edit slab: Slice[u32],edit cursor: u32) -> bool:
+	facets no_gc, fuel
+	if row.assemble>copies.len or row.saves!=copies.len-row.assemble: return false
+	if cursor>slab.len or copies.len>(slab.len-cursor)/7: return false
+	let start=cursor
+	for i in 0..<copies.len:
+		let c=copies[i]
+		let at=start+i*7
+		slab[at]=c.texture
+		slab[at+1]=c.x
+		slab[at+2]=c.y
+		slab[at+3]=c.width
+		slab[at+4]=c.height
+		slab[at+5]=c.dx
+		slab[at+6]=c.dy
+	row.start=start
+	cursor=start+copies.len*7
+	return true
+
+@export_abi
+pub fn gp_region(tiles: Slice[gp_TileInfo],slab: Slice[u32],tile,op,index: u32,edit region: gp_Halo) -> bool:
+	if tile>=tiles.len: return false
+	let t=tiles[tile]
+	if op==9:
+		if index==1:
+			region=gp_Halo(texture: 0,x: 0,y: 0,width: t.halo_w,height: t.halo_h,dx: 0,dy: 0)
+			return true
+		if index!=2: return false
+		region=gp_Halo(texture: 0,x: t.x,y: t.y,width: t.width,height: t.height,dx: 0,dy: 0)
+		return true
+	let start=t.start
+	if start>slab.len: return false
+	let room=(slab.len-start)/7
+	if t.assemble>room or t.saves>room-t.assemble: return false
+	var i=index
+	if op==6:
+		if i>=t.assemble: return false
+	else:
+		if op!=14 or i>=t.saves: return false
+		i+=t.assemble
+	let at=start+i*7
+	region=gp_Halo(texture: slab[at],x: slab[at+1],y: slab[at+2],width: slab[at+3],height: slab[at+4],dx: slab[at+5],dy: slab[at+6])
+	return true

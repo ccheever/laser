@@ -157,7 +157,7 @@ def install(src,replace):
     replace(file,'pub fn destroy(', 'self.releases(pipelines,scratch as u32|((glyph as u32)<<1)|((blur as u32)<<2))')
     file=src/'encode.rs'
     with file.open('a') as f:
-        f.write((here/'steps.rs').read_text()+(here/'passes.rs').read_text())
+        f.write((here/'passes.rs').read_text())
     file=src/'glyph.rs'
     with file.open('a') as f:
         f.write((here/'positions.rs').read_text())
