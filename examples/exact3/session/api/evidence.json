@@ -3,7 +3,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "tools": [
     "rustc --version",
-    "cat $KPORT/compiler-pin"
+    "printenv K_PIN"
   ],
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
@@ -23,6 +23,10 @@
       "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api --example vectors_api",
       "$CARGO_TARGET_DIR/debug/examples/vectors_api",
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/test.lsrk --json",
+      "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api --example probe_api",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api --example generated_api -- -Copt-level=3 -L $CARGO_TARGET_DIR/exact-session-api/abi -lstatic=port",
+      "$CARGO_TARGET_DIR/debug/examples/generated_api",
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_00.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_01.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_02.lsrk --json",
@@ -62,10 +66,10 @@
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_36.lsrk --json"
     ],
     "corpus_sha256": "be9df3c92a1212303043f1cfb3452d2b700349012ea4e209470e7392f2d2e970",
-    "vectors_sha256": "a0e71f87eb693d019110a55858c34e001b082e8fb64e5663d20f0a728ad31a8d",
-    "vectors": 214,
-    "private_tests": 9,
-    "tests": 214,
+    "vectors_sha256": "44d13b9638361b1385f3e4a06b3f39c8dd2f3d42c0dfa7034f9b0766f882ab31",
+    "vectors": 216,
+    "private_tests": 11,
+    "tests": 216,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -210,12 +214,12 @@
       [
         "if at+count==total",
         "if at+count!=total",
-        1
+        2
       ],
       [
         "if count==0 or count>total-at",
         "if count==1 or count>total-at",
-        1
+        2
       ],
       [
         "if not dg_init(edit t: nodes): return -3",
@@ -258,6 +262,14 @@
         1
       ]
     ],
+    "probe_lines": 8,
+    "probe_sha256": "3cdee03e7c67f582cef7484b30bba1d3a32322bd1ffa6dcffdd81885c2978ace",
+    "generated": {
+      "cases": 1000000,
+      "accepted": 623117,
+      "parsed": 469367
+    },
+    "generator_sha256": "8d325443836c250da4f0032c4090ca321e089f82fa76cbf825f16323b051e911",
     "mutation_jobs": 2
   },
   "rung3": {
@@ -266,7 +278,9 @@
       "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api",
       "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-engine",
       "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api --example vectors_api",
-      "$CARGO_TARGET_DIR/debug/examples/vectors_api"
+      "$CARGO_TARGET_DIR/debug/examples/vectors_api",
+      "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api --example probe_api",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api"
     ],
     "exact-session-api": {
       "passed": 1,
@@ -276,13 +290,67 @@
       "passed": 14,
       "ignored": 0
     },
-    "matching_oracle_answers": 205
+    "matching_oracle_answers": 205,
+    "probe_lines": 8,
+    "probe_sha256": "3cdee03e7c67f582cef7484b30bba1d3a32322bd1ffa6dcffdd81885c2978ace",
+    "runtime_calls": {
+      "vectors": [
+        "sa_checkpoint",
+        "sa_cite",
+        "sa_encode",
+        "sa_fill",
+        "sa_is_zero",
+        "sa_parse",
+        "sa_problem",
+        "sa_receive",
+        "sa_refused",
+        "sa_render",
+        "sa_send",
+        "sa_write"
+      ],
+      "probe": [
+        "sa_encode",
+        "sa_fill",
+        "sa_receive",
+        "sa_send",
+        "sa_write"
+      ],
+      "exact-session-api": [
+        "sa_encode",
+        "sa_fill",
+        "sa_problem",
+        "sa_receive"
+      ],
+      "exact-session-host-engine": [
+        "sa_checkpoint",
+        "sa_encode",
+        "sa_fill",
+        "sa_parse",
+        "sa_receive",
+        "sa_send",
+        "sa_write"
+      ]
+    },
+    "skip_rejected": {
+      "sa_checkpoint": "vectors",
+      "sa_cite": "vectors",
+      "sa_encode": "vectors",
+      "sa_fill": "vectors",
+      "sa_is_zero": "vectors",
+      "sa_parse": "vectors",
+      "sa_problem": "vectors",
+      "sa_receive": "vectors",
+      "sa_refused": "vectors",
+      "sa_render": "vectors",
+      "sa_send": "vectors",
+      "sa_write": "vectors"
+    }
   },
   "wasm32": {
     "commands": [
       "$LASER build $CARGO_TARGET_DIR/exact-session-api/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-api/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-api/port.wasm"
     ],
-    "passed": 214
+    "passed": 216
   }
 }
