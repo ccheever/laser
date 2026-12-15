@@ -554,3 +554,29 @@ Seed 106 step 59 returned new-27 at 348.75, expected None.
 Seed 135 step 47 returned new-7 at 0.25, expected 0256 at 256.
 Neither test nor oracle has been adjusted. The failures prevent a green
 all-ignored run. Enabled window cases pass on the previous evidence.
+
+## Integrated gate at 2f0700f0
+
+The complete probe gate passed 5,676 Rust vectors, 113 portable parity
+cases including the vendor self-test, two native owner cases, 112 Wasm
+exports and 570 deliberate faults. The extra kmutate pass rejected 56
+of 56 sampled faults across 28 files. The sampling limit was two per
+file. It does not measure exhaustive mutation coverage. One small
+reproducer isolates the remaining __multi3 error to a guarded variable
+product. An unguarded product by a billion linked successfully.
+
+The integrated result was 313 collection, 16 collection-host, 322
+file-host collection, 14 probe and three native mark cases. The CLI
+help check passed. These 668 results include repeated imports of
+acceptance.rs. The declaration inventory instead counts 351 enabled
+and 40 ignored test functions across 78 test and support files. The
+enabled runs leave 64 ignored instances, including a dependent browser
+fixture. All 78 source files were unchanged in the scratch adapter.
+The two release scratch variants had identical engine sources. Their
+only difference was the probe driver slice counter, outside the
+extended storage workloads.
+
+[Fresh paired samples](oracle/pinned-baseline.txt) for one million
+prefixes gave median Rust 3.623 ms, K 4.177 ms, combined peak RSS
+2,064,384 bytes. Ten pairs agreed on checksum 14936260241543366146.
+The workstation was shared. This is a narrow boundary benchmark.
