@@ -26,7 +26,8 @@ editing in order under 335a4d45. It returned 1. Sources and editing
 passed. Each of the other four groups has failing unfiltered Rust
 tests. The aggregate includes the completed stock retry documented
 below. No group was skipped and no file reached rung 3.
-The full seven-group run with the jobs adapter is in progress.
+The seven-group replay and the updated stock and adapter comparison
+have finished. The other group checks are in progress.
 
 ## Results
 
@@ -128,16 +129,19 @@ The full seven-group run with the jobs adapter is in progress.
 
 ## Open integration gate
 
-The Cargo comparison exits 1. Stock linking initially failed with
+The Cargo comparison exits 1. In the previous run, stock linking failed with
 a bus error for build_why. checks/oracle/interrupted-stock.json retains
 that initial attempt. The same stock command succeeded in linking
-on retry. Stock Rust and the K overlay each
+on retry. In this run the first link succeeded. Stock Rust and the
+K overlay each
 reported 432 passes, 11 failures and 73 ignored for exact-session.
 The dependent exact-session-verify had 114 passes, six failures and
 16 ignored. The failure names match on both paths. The passing and
 failing filtered child summaries are recorded separately.
 All 31 edit and six archive tests, four test_faults tests and pinned_sources passed on
-both paths. The shared library serves checks, archive, sources and editing.
+both paths. The six default jobs cases and the separate hourly browser
+case passed on both. The shared library serves checks, archive, sources,
+jobs and editing.
 A pinned playwright-core 1.65.2 cache cleared the five web failures
 from the earlier control. No package was installed.
 
