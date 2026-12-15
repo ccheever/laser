@@ -47,7 +47,8 @@ selects the system linker for native tests.
   and [evidence](inline/evidence.json). Run `inline/check.sh` to regenerate
   and replay its independent Rust recordings. Root `build` and `replay`
   exercise frames within the integrated K library.
-* Run `styles/check.sh`, `generator/check.sh` or `engine/check.sh` for
+* Run `styles/check.sh`, `generator/check.sh` `engine/check.sh` or
+  `captures/check.sh` for
   the standalone behavior, native differential, Wasm and mutation checks.
   Each group keeps its local coverage, evidence and research beside the
   launcher. Optional `replay` uses the committed inputs only.
@@ -96,6 +97,11 @@ selects continuation, reconstructs legacy ranges, rounds font and scroll
 measurements, validates piece indices and publishes frames. Rust retains
 the live solver, tree traversal, shaping and line attribution.
 
+The capture bridge passes frame fields, JSON, sample requests and pairs of
+files to K. It retains the outer browser message and filesystem access.
+The generation check returns two body offsets or the recomputed key for
+the first bad header. See [capture research](captures/research.md).
+
 ## Scaffolding
 
 Physical lines under each oracle directory and its launcher follow. The
@@ -106,11 +112,12 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 370 | 1,152 |
-| styles | 312 | 182 | 62 | 67 |
-| generator | 516 | 200 | 59 | 58 |
-| engine | 261 | 332 | 143 | 186 |
-| inline | 652 | 286 | 263 | 569 |
+| frames | 579 | 752 | 370 | 1,154 |
+| styles | 312 | 182 | 62 | 68 |
+| generator | 516 | 200 | 59 | 59 |
+| engine | 261 | 332 | 143 | 187 |
+| captures | 98 | 488 | 98 | 122 |
+| inline | 652 | 286 | 263 | 570 |
 
 The full command also runs the debug-only
 `scrollbar_measurement_observes_each_scroller_once_per_round` test after
@@ -405,15 +412,15 @@ return ordered names and roots. Constants with data are immutable K tables.
 | `captures::data_path` | `lc_captures_data_path` | captures |
 | `captures::path` | `lc_captures_path` | captures |
 | `captures::hex` | `lc_captures_hex` | captures |
-| `captures::document_digest` | `lc_captures_document_digest` | captures |
-| `captures::frames_digest` | `lc_captures_frames_digest` | captures |
+| `captures::document_digest` | `lc_captures_digest` | captures |
+| `captures::frames_digest` | `lc_captures_digest or lc_captures_hex` | captures |
 | `captures::is_digest` | `lc_captures_is_digest` | captures |
 | `captures::load_both` | `lc_captures_load_both` | captures |
 | `captures::load` | `lc_captures_load` | captures |
-| `captures::parse_both` | `lc_captures_parse_both` | captures |
+| `captures::parse_both` | `lc_captures_pair plus Rust row loop` | captures |
 | `captures::parse_frames` | `lc_captures_parse_frames` | captures |
 | `captures::render_frames` | `lc_captures_render_frames` | captures |
-| `captures::compared` | `lc_captures_compared` | captures |
+| `captures::compared` | `lc_captures_render_frames (compared)` | captures |
 | `captures::atomic_write` | `lc_captures_atomic_write` | captures |
 | `captures::record` | `lc_captures_record` | captures |
 | `captures::SAMPLE_PER_FAMILY` | `LC_CAPTURES_SAMPLE_PER_FAMILY` | captures |

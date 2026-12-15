@@ -1,7 +1,7 @@
 # Layout corpus lead report
 
 The coordinator assigned the remaining open groups to the lead, one at
-a time in dependency order. Frames, inline, styles, generator and engine have differential
+a time in dependency order. Frames, inline, styles, generator, engine and captures have differential
 coverage. Remaining groups will be taken after the preceding merge and
 root check. The upstream corpus failure prevents rung 3.
 The record declarations were frozen in 5f1f9f83f before the plan in
@@ -9,20 +9,31 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 75 | 20,538 |
+| 0 | 72 | 19,418 |
 | 1 | 0 | 0 |
-| 2 | 27 | 9,404 |
+| 2 | 30 | 10,524 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 16 complete (3,780 lines), 10 partial (5,337 lines), 1 replayed (287 lines), 75 untouched (20,538 lines).
+Coverage by status includes 16 complete (3,780 lines), 13 partial (6,457 lines), 1 replayed (287 lines), 72 untouched (19,418 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2
 on a partial row applies to the described behavior only.
 
 ## Group results
+
+### Captures
+
+The native differential checked 19,000 document digests, 9,500 development
+frame sequences and 952 sample rotations. One million inputs each covered
+stored frame fields, browser JSON, digest validation and pairs of stamped
+files. All six offline capture tests passed against the adapter. The
+seventh case calls the pinned browser. K decodes the frame itself. The
+outer message, file and child operations still use Rust. The supplemental
+sample refused 15 of 16 mutations. The unchanged-behavior case is listed
+in mutation-survivors.tsv.
 
 ### Engine
 
@@ -135,7 +146,7 @@ at handoff.
 2. The live probe reports `error: Set EXACT_CORPUS_CHROME to the pinned browser`.
    No browser was installed. Stored digests and local child traces do not
    establish live Chrome parity.
-3. Eleven groups remain. Captures still supplies Rust frame parsing. The live external layout job, solver and style trees still use
+3. Ten groups remain. The outer browser transport and row loop still use Rust. The live external layout job, solver and style trees still use
    Rust. This limits inline.rs, paragraph_edges.rs, seeds.rs,
    paragraph_runs.rs and text_properties.rs. Keep the inline reservation
    at lead until those dependencies and the live checks are resolved.

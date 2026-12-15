@@ -207,3 +207,13 @@ The 05:07 read of WORKAROUNDS.md added R13. The integration scan had listed
 old number, pull and radix files for corpus. Every one of the eight local
 copies already matches snapshot 006, including those three. oracle/vendor.py
 now prints every matching snapshot and rejects missing or stale copies.
+
+## Integrated groups
+
+The [style writer](styles/research.md) and [seeded generator](generator/research.md)
+now run before [fragment projection](engine/research.md) and
+[capture comparison](captures/research.md) in the scratch suite.
+K uses one frame representation across the three groups that read it.
+The Rust ABI adapters make temporary copies of that representation. The
+original benchmark measures frame comparison, so it does not establish
+the cost of rendering and generating a complete capture set.
