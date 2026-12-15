@@ -68,7 +68,13 @@ if mode!='replay':
     if mode!='bench':
         wasm=json.loads(run(laser,'build',k,'--lean','--release','--target=wasm32','-o','st.wasm','--json'))
         assert wasm['ok']
-        wasm_paths=int(run('node',here/'oracle/wasm.mjs'))
+        paths=(here/'oracle/paths.hex').read_text()
+        results=json.loads(run('node',here/'oracle/wasm.mjs'))
+        wasm_paths=results['total']
+        assert wasm_paths==len(paths.splitlines()) and wasm_paths>0
+        assert results['answers_sha256']==sha(bytes.fromhex(paths))
+        wasm_artifact=dict(host=platform.platform(),sha256=sha((out/'st.wasm').read_bytes()),
+                           paths_sha256=results['answers_sha256'])
     if mode=='k': sys.exit(0)
     assert 'RUST_TREE' in env
     if mode=='measurements':
@@ -310,7 +316,7 @@ from audit import inventory
 integrated['inventory']=inventory(root,out/'tree',integrated)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
-    rungs={3:integrated,1:dict(wasm_paths=wasm_paths,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
+    rungs={3:integrated,1:dict(wasm_paths=wasm_paths,wasm_artifact=wasm_artifact,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
            2:dict(colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
 (out/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])
