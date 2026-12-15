@@ -1,0 +1,7 @@
+velocity	window	MOTION_VELOCITY_WINDOW: f64=0.1	MOTION_VELOCITY_WINDOW: f64=0.09
+velocity	order	time<last.time	time>last.time
+velocity	ties	replace=true	replace=false
+velocity	eviction	next.head=(r.head+%1)	next.head=(r.head+%2)
+velocity	nonfinite	not motion_finite(value.w)	false
+velocity	fit	weight*dt*(p.y-my)	weight*dt*(p.x-my)
+velocity	reset	return motion_velocity_tracker_new()	return r

@@ -37,7 +37,7 @@ motion/src/property.rs,527,src,untouched,0,,Group 06 paint
 motion/src/spring.rs,363,src,untouched,0,,Group 05 springs
 motion/src/transition.rs,529,src,untouched,0,,Group 08 transitions
 motion/src/uikit.rs,374,src,untouched,0,,Group 05 springs
-motion/src/velocity.rs,88,src,untouched,0,,Group 01 velocity
+motion/src/velocity.rs,88,src,complete,3,types.lsrk velocity.lsrk,Inline K ring and fit. Both Rust suites pass via adapter
 motion/src/word.rs,132,src,untouched,0,,Group 02 words
 motion/tests/bounded_motion_1209.rs,38,test,untouched,0,,Group 08 transitions
 motion/tests/it/animation.rs,805,test,untouched,0,,Group 09 animation
@@ -46,7 +46,7 @@ motion/tests/it/clock.rs,310,test,untouched,0,,Group 11 playback
 motion/tests/it/culling_and_cause.rs,366,test,untouched,0,,Group 10 engine
 motion/tests/it/descriptor.rs,146,test,untouched,0,,Group 12 tracks
 motion/tests/it/easing.rs,315,test,untouched,0,,Group 03 curves
-motion/tests/it/engine.rs,635,test,untouched,0,,Group 01 velocity
+motion/tests/it/engine.rs,635,test,untouched,0,,Tracker calls harvested. Other engine logic still Rust
 motion/tests/it/first_frame.rs,514,test,untouched,0,,Group 11 playback
 motion/tests/it/gesture/commit.rs,484,test,untouched,0,,Group 14 programs
 motion/tests/it/gesture/dsl.rs,125,test,untouched,0,,Group 14 programs

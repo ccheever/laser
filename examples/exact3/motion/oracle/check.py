@@ -1,0 +1,217 @@
+"""Only exercise isolated copies of the two Rust packages and their closure."""
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shlex
+import shutil
+import struct
+import subprocess
+import sys
+
+lane = Path(os.environ["LANE_ROOT"])
+rust = lane / "rust"
+d = lane / "scratch" / "motion"
+target = Path(os.environ["CARGO_TARGET_DIR"]) / "motion"
+laser = os.environ["LASER"]
+pin = Path(os.environ["KPORT"]) / "compiler-pin"
+abi = d / "abi"
+oracle = Path("oracle")
+adapt = oracle / "adapter"
+entries = ["velocity"]
+arms = ["native-o3", "native-asan-ubsan", "pilot"]
+bench = sys.argv[1:] == ["bench"]
+assert bench or not sys.argv[1:]
+report = {
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "compiler_pin": pin.read_text().strip(),
+    "host": platform.platform(), "command": "./check.sh" + (" bench" if bench else ""),
+    "rung1": {}, "rung2": {}, "rung3": {}, "wasm32": {}, "setup": {},
+    "crate_rung3": False, "failures": []
+}
+stage = report["setup"]
+
+
+def call(*args, env=None, reject=False):
+    cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
+    if env:
+        cmd = " ".join(k+"="+v.replace(str(lane), "$LANE_ROOT") for k, v in env.items())+" "+cmd
+    stage.setdefault("commands", []).append(cmd)
+    p = subprocess.run(args, env=dict(os.environ, **(env or {})), text=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if bool(p.returncode) != reject:
+        raise RuntimeError(f"{cmd} exited {p.returncode}\n{p.stdout}")
+    return p.stdout
+
+
+def cargo(folder, action, *args, env=None):
+    return call("cargo", action, "--locked", "--offline", "--manifest-path",
+                d/folder/"Cargo.toml", "--target-dir", target/folder, *args, env=env)
+
+
+def workspace(name):
+    # Exclude unrelated workspace members with uncached Git dependencies.
+    base = d / name
+    if base.exists():
+        shutil.rmtree(base)
+    manifest = (rust / "Cargo.toml").read_text()
+    members = ["motion", "color", "num", "web/motion"]
+    for member in members:
+        shutil.copytree(rust / member, base / member)
+    toml = '[workspace]\nresolver="2"\nmembers='+json.dumps(members)+'\n'
+    for section in ["workspace.package", "profile.release"]:
+        toml += "["+section+"]"+manifest.split("["+section+"]")[1].split("\n\n")[0]+"\n"
+    (base/"Cargo.toml").write_text(toml)
+    shutil.copy(oracle/"Cargo.lock", base)
+    return base
+
+
+def totals(log):
+    groups = re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored; .*? (\d+) filtered out", log)
+    assert groups and all(a == "0" and b == "0" for _,a,b in groups), log
+    return sum(int(x) for x,_,_ in groups)
+
+
+def suites(folder, env=None):
+    results = {}
+    for package, expected in (("exact-motion",273),("exact-web-motion",13)):
+        log = cargo(folder, "test", "-p", package, "--", "--test-threads=4", env=env)
+        (d/(folder+"-"+package+".log")).write_text(log)
+        results[package] = totals(log)
+        assert results[package] == expected, log
+    print(folder, results, flush=True)
+    return results
+
+
+def harvest():
+    cargo("stock", "build", "-p", "exact-motion")
+    lib = target/"stock/debug"
+    shutil.copy(oracle/"velocity.rs", d)
+    shutil.copy(rust/"motion/tests/it/engine.rs", d)
+    call("rustc","--edition=2021","--test",d/"velocity.rs","--extern",
+         "stock="+str(lib/"libexact_motion.rlib"), "-L", "dependency="+str(lib/"deps"),
+         "-o",d/"harvest")
+    log = call(d/"harvest","--nocapture","--test-threads=1")
+    assert totals(log) == 22
+    rows = re.findall(r"VECTOR (.*)",log)
+    assert len(rows)==171 and "\n".join(rows)+"\n" == (oracle/"velocity.txt").read_text()
+    raw = b"".join(struct.pack("<9Q",*(int(s,16) for s in row.split())) for row in rows)
+    data = "".join("\\x%02x"%b for b in raw)
+    stage["harvest_tests"] = 22
+    stage["vectors"] = {"velocity":len(rows)}
+    return 'const MOTION_VELOCITY_VECTORS: Slice[u8]=b"'+data+'"\n'+(oracle/"velocity.lsrk").read_text()
+
+
+def verify(src, arch):
+    v = json.loads(call(laser,"verify",src,"--target="+arch,"--lean","--json"))
+    assert v["ok"] and v["lean_certify_ok"] and v["verification_mode"]=="lean4",v
+    a, n = v["lean_approved_sites"],v["lean_total_sites"]
+    stage[arch] = dict(approved=a, residual=n-a, functions=v["verified_fns"])
+
+
+def build():
+    src = d/"motion.lsrk"
+    body = "\n".join(Path(f+".lsrk").read_text() for f in ["types"]+entries)
+    src.write_text(body)
+    stage["sha256"] = hashlib.sha256(body.encode()).hexdigest()
+    verify(src,"native64")
+    call(laser,"build",src,"--release","--lean","--emit-abi",abi,
+         "--static-lib",abi/"libmotion.a","--json")
+    call("rustc","-O","--edition=2021","--crate-name","laser_motion","--crate-type","rlib",
+         abi/"motion.rs","-Lnative="+str(abi),"-lstatic=motion","--out-dir",abi)
+    return body
+
+
+def replay(body):
+    global stage
+    stage = report["rung2"]
+    tests = body + "\n" + harvest()
+    src = d/"replay.lsrk"
+    src.write_text(tests)
+    result = json.loads(call(laser,"test",src,"--json"))
+    assert result["ok"] and result["arms"]==arms and result["passed"]>0
+    stage.update(arms=arms,passed=result["passed"],refused=[])
+    for entry, label, before, after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
+        assert tests.count(before)==1 and before!=after, label
+        mutant = d/("mutant_"+entry+"_"+label+".lsrk")
+        mutant.write_text(tests.replace(before,after))
+        v = json.loads(call(laser,"test",mutant,"--json",reject=True))
+        assert v["failed"]>0 and v["arms"]==arms and not v["ok"]
+        stage["refused"].append(entry+"/"+label)
+    print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
+    stage = report["wasm32"]
+    verify(d/"motion.lsrk","wasm32")
+    for module in ("motion","replay"):
+        meta = json.loads(call(laser,"build",d/(module+".lsrk"),"--release","--lean",
+                               "--target=wasm32","-o",d/(module+".wasm"),"--json"))
+        stage[module+"_bytes"]=meta["wasm_bytes"]
+    stage["tests"]=json.loads(call("node",oracle/"wasm.mjs",d/"replay.wasm"))
+    assert len(stage["tests"])==result["passed"]
+
+
+def timings(env):
+    programs = {}
+    for folder in ("stock","integrated"):
+        examples = d/folder/"motion/examples"
+        examples.mkdir(exist_ok=True)
+        shutil.copy(oracle/"bench.rs",examples)
+        cargo(folder,"build","--release","-p","exact-motion","--example","bench",
+              env=env if folder=="integrated" else None)
+        programs[folder] = target/folder/"release/examples/bench"
+    samples = []
+    check = None
+    for n in range(9):
+        order = ["stock","integrated","control"]
+        order = order[n%3:] + order[:n%3]
+        if n%2: order.reverse()
+        sample = {}
+        for key in order:
+            binary = programs.get(key, programs["stock"])
+            # Darwin time reports bytes of peak resident memory for the whole process.
+            raw = call("/usr/bin/time","-l",binary)
+            ns,digest,bits,size = map(int,raw.splitlines()[0].split())
+            if check is None: check = (digest,bits)
+            assert check == (digest,bits)
+            rss = int(re.search(r"(\d+)\s+maximum resident set size",raw)[1])
+            sample[key]=dict(ns=ns,rss_bytes=rss,tracker_bytes=size)
+        samples.append(sample)
+        print(json.dumps(sample),flush=True)
+    stage.update(workload="drag_60hz",operations=100000,checksum=check,samples=samples)
+
+
+def main():
+    global stage
+    abi.mkdir(exist_ok=True,parents=True)
+    tools = d/"bin"
+    tools.mkdir(exist_ok=True)
+    if not (tools/"ar").exists(): (tools/"ar").symlink_to(shutil.which("llvm-ar"))
+    os.environ["PATH"]=str(tools)+":"+os.environ["PATH"]
+    workspace("stock")
+    if not bench: stage["stock"]=suites("stock")
+    stage=report["rung1"]
+    body=build()
+    if not bench: replay(body)
+    stage=report["rung3"]
+    base=workspace("integrated")
+    shutil.copy(adapt/"velocity.rs",base/"motion/src/velocity.rs")
+    flags=f"-Ldependency={abi} --extern=laser_motion={abi}/liblaser_motion.rlib"
+    env={"RUSTFLAGS":flags,"RUSTDOCFLAGS":flags}
+    if bench:
+        stage = report["bench"]={}
+        timings(env)
+    else:
+        stage["bypassed"]=["motion/src/velocity.rs"]
+        stage["passed"]=suites("integrated",env)
+    assert pin.read_text().strip()==report["compiler_pin"], "compiler changed, repeat the run"
+
+
+try:
+    main()
+except Exception as e:
+    report["failures"].append(str(e))
+    raise
+finally:
+    Path("baseline.json" if bench else "evidence.json").write_text(json.dumps(report,indent=2)+"\n")

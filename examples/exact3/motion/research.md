@@ -1,0 +1,15 @@
+# Motion port findings
+
+## Pointer velocity
+
+[observed] The earlier [spring experiment](../../spring/README.md) borrowed a Rust history. This port keeps the oldest index, length and sixteen time/x/y triples inside a K value. Nonfinite z or w still refuses a push. After validation those components and the color flag cannot affect estimation. The next K value publishes the entire change. Reset forgets every slot. The adapter holds a generated record and performs only conversions and forwarding. All six K functions have no heap use. The four exported functions certify no allocation and no trap. Lean approved 9 of 9 sites on each target in the tracker-only build.
+
+[observed] The original engine test module ran through a recording public tracker in 21 cases, one of which uses it directly. A further seeded and boundary test covers time ties, invalid values, full-ring replacement and eviction, reset, old and future samples and degenerate weights. [171 operations](oracle/velocity.txt) agreed across three Laser arms and wasm32, including both signs of zero and canonical NaNs. Seven mutations failed. Both the 273 motion tests and 13 web-motion tests passed with the Rust tracker bypassed. Other owners still ran in Rust. This gives no full engine replay credit.
+
+[observed] The [measurement rule](PLAN.md#acceptance) preceded the [raw nine rounds](baseline.json). Median ns per seven-sample drag were 110.09 in stock, 100.36 in the duplicate stock control and 171.95 through the K adapter. Paired median change was +59.3%, with ranks 3 and 7 at +49.5% and +80.0%. Control was +0.6% with ranks −11.4% and +4.8%. All output checks matched. The inline record takes 392 bytes against a 24-byte Rust vector header excluding heap storage. Process median peak RSS was 2,015,232 bytes with K and 2,146,304 in both Rust controls. Process peaks include the runtime. There is no measured heap delta or whole-engine memory result.
+
+[inferred] Returning a large record across the foreign boundary on each event could explain some of the loss. Inline arrays would simplify index selection. A bulk call inside the eventual K engine needs separate measurement. Keep shipping Rust. This result does not justify dropping the ownership checks.
+
+## Reproduction limits
+
+[observed] The full workspace command `cargo test --offline --locked -p exact-motion` failed before compiling with `failed to get ibex-bc as a dependency of package exact-js-ibex` and `can't checkout from 'https://github.com/expo/ibex3': you are in the offline mode (--offline)`. The isolated package closure avoids unrelated Git resolution. The per-file line counts follow the assignment, which counts the empty segment after a final newline. The compiler update to dc92ac9 accepts fixed-width integer record imports. MotionValue and the tracker need floating fields and cross-file record signatures, so the checker joins sources.

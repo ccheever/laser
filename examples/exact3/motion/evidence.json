@@ -1,0 +1,96 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "command": "./check.sh",
+  "rung1": {
+    "sha256": "347d707c60fa9d924995d0545ee44c2a45a098d6085189944682d5f6eb2878f0",
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/motion/motion.lsrk --target=native64 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/motion/motion.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/motion/abi --static-lib $LANE_ROOT/scratch/motion/abi/libmotion.a --json",
+      "rustc -O --edition=2021 --crate-name laser_motion --crate-type rlib $LANE_ROOT/scratch/motion/abi/motion.rs -Lnative=$LANE_ROOT/scratch/motion/abi -lstatic=motion --out-dir $LANE_ROOT/scratch/motion/abi"
+    ],
+    "native64": {
+      "approved": 9,
+      "residual": 0,
+      "functions": 6
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --locked --offline --manifest-path $LANE_ROOT/scratch/motion/stock/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/stock -p exact-motion",
+      "rustc --edition=2021 --test $LANE_ROOT/scratch/motion/velocity.rs --extern stock=$LANE_ROOT/scratch/target/motion/stock/debug/libexact_motion.rlib -L dependency=$LANE_ROOT/scratch/target/motion/stock/debug/deps -o $LANE_ROOT/scratch/motion/harvest",
+      "$LANE_ROOT/scratch/motion/harvest --nocapture --test-threads=1",
+      "$LASER test $LANE_ROOT/scratch/motion/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_velocity_window.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_velocity_order.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_velocity_ties.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_velocity_eviction.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_velocity_nonfinite.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_velocity_fit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/motion/mutant_velocity_reset.lsrk --json"
+    ],
+    "harvest_tests": 22,
+    "vectors": {
+      "velocity": 171
+    },
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 1,
+    "refused": [
+      "velocity/window",
+      "velocity/order",
+      "velocity/ties",
+      "velocity/eviction",
+      "velocity/nonfinite",
+      "velocity/fit",
+      "velocity/reset"
+    ]
+  },
+  "rung3": {
+    "bypassed": [
+      "motion/src/velocity.rs"
+    ],
+    "commands": [
+      "RUSTFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib RUSTDOCFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/integrated/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/integrated -p exact-motion -- --test-threads=4",
+      "RUSTFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib RUSTDOCFLAGS=-Ldependency=$LANE_ROOT/scratch/motion/abi --extern=laser_motion=$LANE_ROOT/scratch/motion/abi/liblaser_motion.rlib cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/integrated/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/integrated -p exact-web-motion -- --test-threads=4"
+    ],
+    "passed": {
+      "exact-motion": 273,
+      "exact-web-motion": 13
+    }
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/motion/motion.lsrk --target=wasm32 --lean --json",
+      "$LASER build $LANE_ROOT/scratch/motion/motion.lsrk --release --lean --target=wasm32 -o $LANE_ROOT/scratch/motion/motion.wasm --json",
+      "$LASER build $LANE_ROOT/scratch/motion/replay.lsrk --release --lean --target=wasm32 -o $LANE_ROOT/scratch/motion/replay.wasm --json",
+      "node oracle/wasm.mjs $LANE_ROOT/scratch/motion/replay.wasm"
+    ],
+    "wasm32": {
+      "approved": 9,
+      "residual": 0,
+      "functions": 6
+    },
+    "motion_bytes": 4210,
+    "replay_bytes": 13913,
+    "tests": [
+      "laser_test_motion_velocity"
+    ]
+  },
+  "setup": {
+    "commands": [
+      "cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/stock/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/stock -p exact-motion -- --test-threads=4",
+      "cargo test --locked --offline --manifest-path $LANE_ROOT/scratch/motion/stock/Cargo.toml --target-dir $LANE_ROOT/scratch/target/motion/stock -p exact-web-motion -- --test-threads=4"
+    ],
+    "stock": {
+      "exact-motion": 273,
+      "exact-web-motion": 13
+    }
+  },
+  "crate_rung3": false,
+  "failures": []
+}
