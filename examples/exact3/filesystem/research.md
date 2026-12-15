@@ -11,3 +11,16 @@ Time paired warm resident get batches including transport, alternate
 order and compare every response. Report median ratio, range, an
 identical-binary noise control and peak process RSS. Keep startup and
 transport visible. No adoption claim on this baseline.
+
+[observed] The local codec uses the SHA round constants from Laser
+std/sha256.lsr. Base64, SHA compression, padding, UTF-8, unsigned
+conversion and the JSON parser are K. A contiguous byte loan with
+length-prefixed spans permits embedded zero bytes. JSON retains linked
+sorted object slots and replaces duplicate keys. An Arena[u8] probe
+failed with "[LSR0107] unknown Arena method `as_slice`". The node
+arena needs no byte view. Three tests passed. First verification said
+"Lean cutpoint check failed. Function not proved." for fs_decode,
+fs_sha and the codec test. Binding division and cast results before
+the loops cleared all three (253/478 sites approved). These checks
+do not establish codec correctness. The CLI comparison will cover
+larger buffers.

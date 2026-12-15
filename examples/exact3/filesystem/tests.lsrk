@@ -1,0 +1,28 @@
+pub fn test_fs_codecs() -> bool:
+	facets no_gc, fuel
+	var io=fs_init(1)
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	let b=buf.as_mut_slice()
+	let p=fs_text(edit io:, edit b:, s: b"abc")
+	let digest=fs_sha(edit io:, edit b:, p:)
+	if not fs_eq(b:, p: digest, s: b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"): return false
+	let enc=fs_encode(edit io:, edit b:, p:)
+	if not fs_eq(b:, p: enc, s: b"YWJj"): return false
+	let dec=fs_decode(edit io:, edit b:, p: enc)
+	if fs_cmp(b:, x: dec, y: p)!=0: return false
+	let bad=fs_text(edit io:, edit b:, s: b"YR==")
+	let refused=fs_decode(edit io:, edit b:, p: bad)
+	return refused==0 and io.err==10003
+
+pub fn test_fs_json() -> bool:
+	facets no_gc, fuel
+	var io=fs_init(1)
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	let b=buf.as_mut_slice()
+	var js: Arena[FsNode]=arena_new(0)
+	let p=fs_text(edit io:, edit b:, s: b"{\"a\":0,\"b\":[null,true,false],\"a\":\"\\uD83D\\uDE00\",\"c\":18446744073709551615}")
+	let obj=fs_parse(edit io:, edit b:, edit js:, p:)
+	if io.err!=0: return false
+	let v=fs_str(b:, js:, obj:, key: b"a")
+	let c=js.at(fs_get(b:, js:, obj:, key: b"c"))
+	return c.num==FS_MAX and fs_eq(b:, p: v, s: b"\xf0\x9f\x98\x80")
