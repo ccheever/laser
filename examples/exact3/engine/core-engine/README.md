@@ -296,13 +296,17 @@ accounting and conversion into the Rust scene container. See
 
 ## Checks
 
-Set KPORT to the pin directory, RUST_TREE to the Exact3 checkout and provide LASER, LASER_LEAN_CHECK,
+Set RUST_TREE to the Exact3 checkout. Provide EXACT3_PIN, K_PIN or
+LASER_PIN for the compiler, LASER, LASER_LEAN_CHECK,
 CARGO_TARGET_DIR and LASER_CACHE_DIR. Run `./check.sh` here for all checks,
 `./check.sh differential` for the vector suite or `./check.sh bench` for
 paired raw samples. The full command exits unsuccessfully on the pinned
 contract fixture's missing Links.clipboard. It verifies the stock failure
 and separately runs a diagnostic with the external fixture regenerated
 in scratch. Each non-benchmark mode writes its own results to evidence.json.
+The root runner snapshots all inputs in scratch to isolate the archive
+and Rust bridges from coordinator merges. If the checkout changes during
+the run, evidence remains in TMPDIR and the check exits unsuccessfully.
 The full check copies each landed group to scratch, runs its check, probes
 the shared declarations and builds the production join in manifest
 order. The lead runs paint directly. Group evidence is embedded under
@@ -311,8 +315,8 @@ mode runs the paint vectors and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
-Scaffolding includes 2,273 lines of lead oracle code, 867 lines under
-engine/oracle and 1,676 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
+Scaffolding includes 2,373 lines of lead oracle code, 968 lines under
+engine/oracle and 1,760 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
 Data files and generated bindings are excluded.
 
 The combined graph uses each group's join.list and shares identical
