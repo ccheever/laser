@@ -1,0 +1,19 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+game/data/src/about.rs,121,untouched,,,Awaiting implementation
+game/data/src/codec.rs,612,untouched,,,Awaiting implementation
+game/data/src/fixed.rs,221,untouched,,,Awaiting implementation
+game/data/src/index.rs,662,untouched,,,Awaiting implementation
+game/data/src/lib.rs,428,untouched,,,Awaiting implementation
+game/data/src/migration.rs,268,untouched,,,Awaiting implementation
+game/data/src/refusal.rs,286,untouched,,,Awaiting implementation
+game/data/src/shape.rs,1134,untouched,,,Awaiting implementation
+game/data/src/slots.rs,227,untouched,,,Awaiting implementation
+game/data/tests/ambiguous_shapes.rs,29,untouched,,,Awaiting implementation
+game/data/tests/byte_list.rs,50,untouched,,,Awaiting implementation
+game/data/tests/hash.rs,174,untouched,,,Awaiting implementation
+game/data/tests/index.rs,800,untouched,,,Awaiting implementation
+game/data/tests/migration/work.rs,40,untouched,,,Awaiting implementation
+game/data/tests/nested.rs,214,untouched,,,Awaiting implementation
+game/data/tests/skip.rs,36,untouched,,,Awaiting implementation
+game/data/tests/slots.rs,270,untouched,,,Awaiting implementation
+game/data/tests/text.rs,211,untouched,,,Awaiting implementation
