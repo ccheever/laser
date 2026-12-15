@@ -623,3 +623,17 @@ enabled Rust suites again passed 668 cases. The separate automatic
 sample now covers 29 implementations, excluding only types.lsrk.
 [Sampled changes](oracle/sampled.tsv) records the two refused mutations
 per file. The probe pair was sampled again after the arithmetic changes.
+
+## Isolated hourly seeds
+
+The combined ignored schedule stops on the first panic. The independent
+driver in oracle/schedules.py includes the original test sources in a
+separate scratch Cargo test and calls each map and SQLite seed in its
+own test. The ranges and count come from generated_window_hourly.
+Neither the unmodified reference tests nor their adapter copies are
+edited. The temporary test is removed on exit. Every seed compares
+its accepted input and publication counts or its exact anchor failure,
+action and step. Both sides had 190 successes and two failures across
+128 map and 64 SQLite seeds. There were no differences. The result and
+failure text are in [hourly.json](oracle/hourly.json). Neither failing
+seed ran past the failed assertion.

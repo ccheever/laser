@@ -41,11 +41,23 @@ def anchors(out):
     return re.findall(r'assertion .*? failed: settled window anchor\n  left: (.*)\n right: (.*)', out)
 
 
-def report():
+# The first lane run split three long series from the main binary.
+# A clean rerun needs only the single Cargo command above.
+parts = {
+    'release-series':'sync_reading::first_sync_readings',
+    'hour-series':'sync_parts::parts_first_sync_readings sync_reading::first_sync_hourly',
+    'extra-parts':'sync_parts::seeded_ sync_reading::counted_ sync_reading::native_',
+}
+
+
+def report(split=False):
     base = json.loads(Path('evidence.json').read_text())
     data = {k: base[k] for k in ['compiler_pin', 'rust_pin', 'rustc', 'host']}
     data['suites'] = suites = {}
-    for name, cmd in commands.items():
+    jobs = commands.copy()
+    if split:
+        jobs.update({k:'$COLLECTION_TEST --ignored --test-threads=1 '+v for k,v in parts.items()})
+    for name, cmd in jobs.items():
         log = (s/(name+'.log')).read_text()
         record = dict(command=cmd, workspace='stock' if name == 'reference' else 'adapter')
         suites[name] = record
@@ -61,8 +73,20 @@ def report():
             record['phases'] = phases
         else:
             pairs = re.findall(r'^test result: \S+ (\d+) passed; (\d+) failed;', log, re.M)
-            assert len(pairs) == (2 if name in ['more-core','more'] else 1), name
-            assert sum(int(p) for p,_ in pairs) == len(passed), name
+            individual = []
+            if split and name=='more':
+                record['split'] = ('Stopped the first binary with SIGTERM after ten successes as it entered '
+                                   'parts_first_sync_readings, already running separately. Native marks '
+                                   'completed under Cargo. The other three invocations use the same '
+                                   'unmodified release collection test binary ($COLLECTION_TEST).')
+                assert len(pairs)==1 and 'signal: 15' in log
+                assert 'test sync_parts::parts_first_sync_readings ... error:' in log
+                individual = [t for t in passed if t.startswith('sync_parts::')]
+                assert individual[-1]=='sync_parts::parts_first_sync_reading_once'
+                assert all(not t.startswith('sync_parts::') for t in failed)
+            else:
+                assert len(pairs) == (2 if name in ['more-core','more'] else 1), name
+            assert sum(int(p) for p,_ in pairs) + len(individual) == len(passed), name
             assert sum(int(f) for _,f in pairs) == len(failed), name
         if failed:
             record.update(assertions=anchors(log), schedules=re.findall(r'window schedule seed .*', log))
@@ -71,10 +95,18 @@ def report():
     a,b = suites['more-core'], suites['reference']
     data['matching_anchor_failures'] = bool(b['failed']) and all(
         a.get(k) == b.get(k) for k in ['failed','assertions','schedules','panics'])
+    listed = {t for m in base['rungs']['3']['declared_tests'].values() for t in m['ignored']}
+    observed = [test.split('::')[-1] for name,group in suites.items()
+                if name not in ('reference','compare') for k in ('passed','failed') for test in group[k]]
+    assert sorted(observed)==sorted(listed), (listed-set(observed),set(observed)-listed)
+    data['declared_ignored_run'] = len(observed)
     Path('oracle/extended.json').write_text(json.dumps(data, indent=2)+'\n')
     return any(test['failed'] for test in suites.values())
 
 
 if __name__ == '__main__':
     run()
-    sys.exit(report())
+    failed = report()
+    from schedules import replay
+    replay()
+    sys.exit(failed)

@@ -216,3 +216,8 @@ The full audit writes `oracle/sampled.tsv` with the exact sites checked.
 The automatic sample is separate from the 588 deterministic seeded
 changes in the default check. The latter count includes the 18
 freestanding storage faults in `rungs.2.portable_buffers`.
+
+The extended check also writes `oracle/hourly.json`. It isolates the
+192 hourly seeds so the first assertion failure cannot hide the next
+seed. The pinned stock implementation and adapter both fail the two
+ignored window regressions. The command retains a failing exit status.
