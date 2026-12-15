@@ -15,7 +15,13 @@ Allocation accounting covers no dynamic storage, the four-byte word,
 boolean and K status. It excludes RSS, call frames and compiler temporaries.
 The vector harness lends 4,096 bytes of output and 16,384 bytes of work
 for each call. The native adapter starts with 128 bytes and 128 u32s.
-Neither harness measures an application peak.
+For an independent process measurement, I ran the same optimized
+binary again in the benchmark output directory with
+`LC_ALL=C /usr/bin/time -v ./bench`. The process peaked at 1,536 KiB
+(oracle/bench-memory.txt and oracle/bench-memory.csv). That includes
+both implementations, the loop, runtime and printing. It cannot
+attribute resident pages to either implementation or predict application
+peak memory.
 
 The oracle includes the crate's inline page inputs plus seeded words and
 invalid names. The retry convention discards all output beyond the returned
