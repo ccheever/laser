@@ -542,3 +542,21 @@ closing delimiter at generated hooks.rs:906. The script had stopped
 inside a match arm that contained the same constructor as the result.
 It now matches the complete first line of the returned tuple and
 its pending field.
+
+## Rescheduling live completions
+
+The probe extracts the original phase-changing contract from
+state/timers.rs. Its first timer fires late at 1,950 ms, increments
+phase and rekeys the timer. The deadline must remain 2,950 ms after
+completion. The other four contracts use a fixed period, a virtual
+frame, a one-shot and an inactive gate. Each trace queries completion
+at four sample pairs and tries two nonexistent timer indices and
+three other kinds of due work. The original book still schedules polls.
+The private test covers poll delegation, absent mounts and rejected
+metadata. The clocks source supplies the deadline logic, with
+base_floor from the unchanged integral helper in snapshot 005.
+The 49 traces contain 1,824 calls. Together with 20 private cases
+they passed 69/69 with 1,111 of 1,761 sites approved, plus 87 portable
+vectors. Including the base integral helper made the old overload
+mutation ambiguous. The seed now identifies the original row arity
+branch and was caught again.

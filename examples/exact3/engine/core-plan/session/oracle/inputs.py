@@ -20,10 +20,14 @@ def fixtures(rust, work):
     numeric = source.split("fn division_is_ieee_and_a_non_finite_quotient_refuses_the_turn()", 1)[1]
     contract, = re.findall(r'let source = r#"(.*?)"#;', numeric, re.S)
     (work / "division.contract").write_text(contract)
+    timers = (src / "src/state/timers.rs").read_text()
+    rekey = timers.split("fn reschedule_live_due_preserves_rekeyed_repeating_timer_phase()", 1)[1]
+    contract = re.search(r'contract::compile\(\s*r#"(.*?)"#', rekey, re.S)
+    (work / "rekey.contract").write_text(contract[1])
     pages = (src / "src/state/list/work_tests/page_tests.rs").read_text()
     feed, = re.findall(r'const FEED: &str = r#"(.*?)"#;', pages, re.S)
     (work / "page.contract").write_text(feed)
-    for name in ["harvest.rs", "queues.rs", "turns.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
 
 

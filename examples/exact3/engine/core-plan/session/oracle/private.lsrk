@@ -557,3 +557,26 @@ pub fn test_cp_session_failure_targets() -> bool:
 		if cp_session_failure_target(mounted: true, edit msg: msg.as_mut_slice())!=8: return false
 		msg[i]=0
 	return true
+
+pub fn test_cp_session_completion_targets() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=2
+	msg[2]=1
+	if cp_session_reschedule(mounted: false, edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
+	msg[0]=2
+	if cp_session_reschedule(mounted: true, edit msg: msg.as_mut_slice())!=0 or msg[0]!=2: return false
+	msg[2]=0
+	if cp_session_reschedule(mounted: true, edit msg: msg.as_mut_slice())!=0 or msg[0]!=0: return false
+	msg[0]=2
+	msg[2]=2
+	if cp_session_reschedule(mounted: true, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=3
+	if cp_session_reschedule(mounted: true, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=1
+	msg[3]=32
+	if cp_session_reschedule(mounted: true, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=1
+	msg[3]=0
+	msg[5]=2
+	return cp_session_reschedule(mounted: true, edit msg: msg.as_mut_slice())==8

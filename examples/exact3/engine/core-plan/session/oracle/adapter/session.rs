@@ -471,12 +471,16 @@ impl Port {
     }
 }
 
-pub(super) fn timer_initial(row: &exact_plan::TimersRow, now: f64) -> [u64; 7] {
-    let flags = u32::from(row.frame)
+fn timer_flags(row: &exact_plan::TimersRow) -> u32 {
+    u32::from(row.frame)
         | (u32::from(row.once) << 1)
         | (u32::from(row.change) << 2)
         | (u32::from(row.gated) << 3)
-        | (u32::from(row.keyed) << 4);
+        | (u32::from(row.keyed) << 4)
+}
+
+pub(super) fn timer_initial(row: &exact_plan::TimersRow, now: f64) -> [u64; 7] {
+    let flags = timer_flags(row);
     let mut slot = [0; 7];
     let status = native::ffi::cp_clocks_init(flags, row.interval_ms, now, &mut slot).unwrap();
     assert_eq!(status, 0);
@@ -672,5 +676,55 @@ impl Port {
             );
         }
         msg[0]
+    }
+}
+
+impl Port {
+    pub(super) fn reschedule(
+        &self,
+        plan: &super::Plan,
+        timers: &mut [super::timers::TimerSlot],
+        has_book: bool,
+        due: crate::Due,
+        nominal: f64,
+        done: f64,
+        cutoff: f64,
+    ) -> bool {
+        let mut msg = [0; 10];
+        match due {
+            crate::Due::Timer(i) => {
+                msg[0] = 1;
+                msg[1] = i as u64;
+                msg[2] = timers.len() as u64;
+                if let Some(slot) = timers.get(i) {
+                    let row = &plan.timers[i];
+                    msg[3] = timer_flags(row) as u64 | (row.interval_ms as u64) << 32;
+                    msg[4] = slot.armed as u64;
+                    msg[5] = slot.rearmed_live as u64;
+                    msg[6] = slot.next_ms.to_bits();
+                }
+            }
+            crate::Due::Poll(i) => {
+                msg[0] = 2;
+                msg[1] = i as u64;
+                msg[2] = has_book as u64;
+            }
+            _ => {}
+        }
+        msg[7..].copy_from_slice(&[nominal, done, cutoff].map(f64::to_bits));
+        let index = msg[1] as usize;
+        assert_eq!(self.call(53, &mut msg), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K reschedule {} deadline {}", msg[0], msg[1]);
+        }
+        match msg[0] {
+            0 => false,
+            1 => {
+                timers[index].next_ms = f64::from_bits(msg[1]);
+                false
+            }
+            2 => true,
+            code => panic!("reschedule result {code}"),
+        }
     }
 }

@@ -862,3 +862,8 @@ a negative viewport and a NaN offset. A private test also rejects
 malformed UTF-8 or tags without changing the last segment list.
 The expanded 2,171 operations pass 34/34 with 615 approvals in
 1,229 sites. Native now matches 505 measurement and geometry calls.
+
+The seven pin mutations and both re-anchored counter seeds were
+detected. The live completion projection now delegates deadline
+selection to the current clocks functions. See session/research.md
+for the keyed phase and the remaining data-book boundary.

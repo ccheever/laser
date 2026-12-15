@@ -14,7 +14,7 @@ EDITS.update({
     "pack_tail": ("<<(j*8)", "<<(j*7)"),
     "modal_order": ("if i<n:\n\t\tlet erased", "if i>n:\n\t\tlet erased"),
     "prepend": ("if at<size:", "if at>size:"),
-    "overload": ("mode==2 and", "mode==1 and"),
+    "overload": ("mode==2 and as_u32(rows.at(start))", "mode==1 and as_u32(rows.at(start))"),
     "keep": ("if not cp_session_selected", "if cp_session_selected"),
     "journal": ("args:, at: s.journal_end", "args:, at: 0"),
     "geometry": ("if msg[0]!=0 or msg[1]!=0", "if msg[0]!=0 and msg[1]!=0"),
@@ -215,4 +215,16 @@ EDITS.update({
     "page_snapshot": (" and msg[4]==0: msg[0]=2", ": msg[0]=2"),
     "page_tail": ("and msg[3]!=0 and msg[4]==0: msg[0]=2", "and msg[4]==0: msg[0]=2"),
     "page_malformed": ("for i in 0..<5:\n\t\tif msg[i]>1: return 8", "for i in 0..<4:\n\t\tif msg[i]>1: return 8"),
+})
+
+EDITS.update({
+    "live_book": ("if msg[2]==1: msg[0]=2", "if msg[2]==0: msg[0]=2"),
+    "live_target": ("if kind!=1: return 8", "if kind!=1: return 0"),
+    "live_armed": ("if msg[4]==0: return 0\n\tvar slot", "if msg[4]==1: return 0\n\tvar slot"),
+    "live_flags": ("if flags>31 or msg[4]>1 or msg[5]>1", "if flags>32 or msg[4]>1 or msg[5]>1"),
+    "live_guard": ("if not mounted or kind==0: return 0", "if kind==0: return 0"),
+    "live_rearm": ("slot[6]=msg[5]", "slot[6]=0"),
+    "live_phase": ("nominal: f64_from_bits(msg[7]), done:", "nominal: f64_from_bits(msg[8]), done:"),
+    "live_cutoff": ("cutoff: f64_from_bits(msg[9]), edit slot:", "cutoff: f64_from_bits(msg[8]), edit slot:"),
+    "live_timer": ("slot[3]=msg[6]", "slot[3]=0"),
 })

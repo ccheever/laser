@@ -311,3 +311,9 @@ def install(root):
                 message(data.cell(index, FailureMore)).unwrap_or("failed"))),
             code => panic!("failure target {code}"),
         }""")
+    replace(state, "        match due {\n            crate::Due::Poll(index) if DATA", "\n    }",
+            """        if self.port.reschedule(&self.plan, &mut state.timers,
+            DATA && state.data.is_some(), due, nominal, done, cutoff) {
+            let crate::Due::Poll(index) = due else { unreachable!() };
+            state.data.as_mut().unwrap().reschedule_poll(index, nominal, done, cutoff);
+        }""")

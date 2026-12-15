@@ -127,6 +127,7 @@ fn anchors(trace: &str, s: &mut Session) {
 }
 include!("queues.rs");
 include!("turns.rs");
+include!("live.rs");
 fn main() {
     scalar_turns();
     write_sites();
@@ -135,6 +136,7 @@ fn main() {
     named_root_turns();
     timer_views();
     inherited_timers();
+    live_completions();
     arithmetic_turns();
     division_turns();
     sample_turns();

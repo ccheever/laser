@@ -76,8 +76,9 @@ def adapted_session(work, dest, env, records):
     item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
     # Unknown ids, bad arity and nonfinite parameters fail before evaluation.
     # Division by zero and overflow still send their intents to settlement.
-    if len(calls) != 17 or item["numeric_stores"] != 30:
-        raise RuntimeError("expected seventeen numeric actions and thirty stores in K")
+    # The live timer increments its key in one additional numeric action.
+    if len(calls) != 18 or item["numeric_stores"] != 31:
+        raise RuntimeError(f"expected eighteen numeric actions and thirty-one stores in K, got {calls}")
     batches = re.findall(r"^K journal (\d+) lines (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item["journal_batches"] = [[int(before), int(after)] for before, after in batches]
     # The refused turn and empty batch do not submit any lines.
@@ -149,6 +150,12 @@ def adapted_session(work, dest, env, records):
                  if line.startswith("change_key\t38\t")]
     if len(inherited) != 12 or item["timer_views"] != [[6, 5], [6, 6]] + inherited:
         raise RuntimeError(f"unexpected K timer snapshots {item['timer_views']}")
+    deadlines = re.findall(r"^K reschedule (\d+) deadline (\d+)$", log, re.M)
+    due = [tuple(row[6].split(",")) for row in (line.split("\t") for line in expected.splitlines())
+           if row[1] == "53"]
+    if not due or deadlines != due:
+        raise RuntimeError(f"unexpected K completion decisions {deadlines}")
+    item.update(live_completions=len(deadlines))
     sites = re.findall(r"^K write site (\d+) present (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     requested = []
     for line in expected.splitlines():

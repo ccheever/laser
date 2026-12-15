@@ -35,10 +35,12 @@ def clock_helpers(root):
     """Use the same clock declarations as the whole-plan join."""
     import re
     source = (root / "../clocks/timers.lsrk").read_text()
-    blocks = re.split(r"(?=^(?:pub )?(?:fn|const) )", source, flags=re.M)
+    integral = (root / "../vendor/base/005/libm/integral.lsrk").read_text()
+    blocks = re.split(r"(?=^(?:pub )?(?:fn|const) )", integral + "\n" + source, flags=re.M)
     names = ("CP_CLOCKS_INF CP_CLOCKS_FRAME CP_CLOCKS_CHANGE CP_CLOCKS_GATE CP_CLOCKS_KEY "
              "cp_clocks_finite cp_clocks_interval cp_clocks_valid cp_clocks_set cp_clocks_init "
-             "cp_clocks_key cp_clocks_same_key cp_gate_step")
+             "cp_clocks_key cp_clocks_same_key cp_gate_step base_m_integral base_floor "
+             "cp_clocks_later cp_clocks_beat_after cp_reschedule_live")
     selected = []
     for name in names.split():
         block, = [b for b in blocks if re.match(r"(?:pub )?(?:fn|const) " + name + r"\b", b)]

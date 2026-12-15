@@ -343,3 +343,20 @@ tail and a head-only snapshot. Word 0 returns 0 for no visible failure,
 failed next page is visible to the failure list and read-target
 queries only when paging is enabled for that resource. The host still
 reads the graph cells and lends the selected message.
+
+## Live completion
+
+Op 53 takes ten input words. Word 0 selects ignored work (0), timer
+(1) or poll (2). Word 1 is its index. Word 2 is the number of timers
+or a bit indicating that the data book is present for polling.
+For timers, pack the five clock flags and the interval in word 3,
+interval in the upper half. Words 4 and 5 are armed and rearmed
+bits. Word 6 is the previous deadline. The final three words carry
+the nominal, done and cutoff timestamps. Use binary64 bits for times.
+
+Result 0 leaves state alone. Result 1 publishes the timer deadline
+from word 1. Result 2 forwards the completion to the mounted data
+book, which owns the polling schedule. The operation reads the
+currently committed timer slot after the action, including a change
+of key. The clocks group supplies cp_reschedule_live and the exact
+beat calculation.
