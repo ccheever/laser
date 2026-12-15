@@ -1,0 +1,320 @@
+// A forest shares a node arena and a free list. A link is one-based,
+// zero for an empty tree. Keys are ordered by their unsigned word.
+record CoreOrdered:
+	root: u32
+	len: u32
+
+record CoreOrderedStore:
+	free: u32
+	available: u32
+
+record CoreOrderedNode:
+	key: u64
+	value: u64
+	refs: u64
+	height: u32
+	left: u32
+	right: u32
+
+record CoreOrderedChange:
+	ok: bool
+	changed: bool
+
+fn core_ordered_default() -> CoreOrdered:
+	facets no_gc
+	return CoreOrdered(root: 0, len: 0)
+
+fn core_ordered_len(tree: CoreOrdered) -> u32:
+	facets no_gc
+	return tree.len
+
+fn core_ordered_is_empty(tree: CoreOrdered) -> bool:
+	facets no_gc
+	return tree.len==0
+
+fn core_ordered_ptr_eq(a, b: CoreOrdered) -> bool:
+	facets no_gc
+	return a.root==b.root
+
+fn core_ordered_get_key_value(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], key: u64) -> u32:
+	facets no_gc, fuel
+	var id=tree.root
+	while id!=0:
+		let node=nodes.at(id-1)
+		if key==node.key: return id
+		if key<node.key:
+			id=node.left
+		else:
+			id=node.right
+	return 0
+
+fn core_ordered_get(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], key: u64) -> CoreColumnRead:
+	facets no_gc, fuel
+	let id=core_ordered_get_key_value(tree:, nodes:, key:)
+	if id==0: return CoreColumnRead(value: 0, present: false)
+	let node=nodes.at(id-1)
+	return CoreColumnRead(value: node.value, present: true)
+
+fn core_ordered_contains_key(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], key: u64) -> bool:
+	facets no_gc, fuel
+	return core_ordered_get_key_value(tree:, nodes:, key:)!=0
+
+fn core_ordered_height(nodes: Arena[CoreOrderedNode], id: u32) -> u32:
+	facets no_gc
+	if id==0: return 0
+	let node=nodes.at(id-1)
+	return node.height
+
+fn core_ordered_fix(edit nodes: Arena[CoreOrderedNode], id: u32) -> unit:
+	facets no_gc
+	var node=nodes.at(id-1)
+	let l=core_ordered_height(nodes:, id: node.left)
+	let r=core_ordered_height(nodes:, id: node.right)
+	node.height=l+1
+	if r>l: node.height=r+1
+	nodes[id-1]=node
+
+fn core_ordered_retain(edit nodes: Arena[CoreOrderedNode], id: u32) -> unit:
+	facets no_gc
+	if id!=0:
+		var node=nodes.at(id-1)
+		node.refs+=1
+		nodes[id-1]=node
+
+fn core_ordered_clone(tree: CoreOrdered, edit nodes: Arena[CoreOrderedNode]) -> CoreOrdered:
+	facets no_gc
+	let held=core_ordered_retain(edit nodes:, id: tree.root)
+	return tree
+
+// Each level can copy its path node and two pivots for a double rotation.
+// Acquire the full bound before changing any reference count.
+fn core_ordered_reserve(edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], height: u32) -> bool:
+	facets no_gc, fuel
+	let need=3*height+1
+	while store.available<need:
+		let blank=CoreOrderedNode(key: 0, value: 0, refs: 0, height: 0, left: store.free, right: 0)
+		if not nodes.push(blank): return false
+		store.free=nodes.len
+		store.available+=1
+	return true
+
+fn core_ordered_alloc(edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], node: CoreOrderedNode) -> u32:
+	facets no_gc
+	let id=store.free
+	let blank=nodes.at(id-1)
+	store.free=blank.left
+	store.available-=1
+	nodes[id-1]=node
+	return id
+
+fn core_ordered_recycle(edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], id: u32) -> unit:
+	facets no_gc
+	nodes[id-1]=CoreOrderedNode(key: 0, value: 0, refs: 0, height: 0, left: store.free, right: 0)
+	store.free=id
+	store.available+=1
+
+fn core_ordered_own(edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], id: u32) -> u32:
+	facets no_gc
+	var node=nodes.at(id-1)
+	if node.refs==1: return id
+	node.refs-=1
+	nodes[id-1]=node
+	node.refs=1
+	let hold_left=core_ordered_retain(edit nodes:, id: node.left)
+	let hold_right=core_ordered_retain(edit nodes:, id: node.right)
+	return core_ordered_alloc(edit store:, edit nodes:, node:)
+
+fn core_ordered_rotate(edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], id: u32, right: bool) -> u32:
+	facets no_gc
+	var root=nodes.at(id-1)
+	var child=root.right
+	if right: child=root.left
+	let pivot=core_ordered_own(edit store:, edit nodes:, id: child)
+	var next=nodes.at(pivot-1)
+	if right:
+		root.left=next.right
+		next.right=id
+	else:
+		root.right=next.left
+		next.left=id
+	nodes[id-1]=root
+	nodes[pivot-1]=next
+	let fixed=core_ordered_fix(edit nodes:, id:)
+	let done=core_ordered_fix(edit nodes:, id: pivot)
+	return pivot
+
+fn core_ordered_balance(edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], id: u32) -> u32:
+	facets no_gc
+	let fixed=core_ordered_fix(edit nodes:, id:)
+	var node=nodes.at(id-1)
+	let l=core_ordered_height(nodes:, id: node.left)
+	let r=core_ordered_height(nodes:, id: node.right)
+	if l>r+1:
+		let left=nodes.at(node.left-1)
+		if core_ordered_height(nodes:, id: left.left)<core_ordered_height(nodes:, id: left.right):
+			let child=core_ordered_own(edit store:, edit nodes:, id: node.left)
+			node.left=core_ordered_rotate(edit store:, edit nodes:, id: child, right: false)
+			nodes[id-1]=node
+		return core_ordered_rotate(edit store:, edit nodes:, id:, right: true)
+	if r>l+1:
+		let right=nodes.at(node.right-1)
+		if core_ordered_height(nodes:, id: right.right)<core_ordered_height(nodes:, id: right.left):
+			let child=core_ordered_own(edit store:, edit nodes:, id: node.right)
+			node.right=core_ordered_rotate(edit store:, edit nodes:, id: child, right: true)
+			nodes[id-1]=node
+		return core_ordered_rotate(edit store:, edit nodes:, id:, right: false)
+	return id
+
+// An AVL tree with u32-addressable nodes has height below 48. Delay
+// relinking owned ancestors until the bottom-up pass. An absent erase
+// returns before reserving spare nodes or splitting a shared root.
+fn core_ordered_change(edit tree: CoreOrdered, edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], key, value: u64, erase: bool) -> CoreOrderedChange:
+	facets no_gc, fuel
+	if erase and not core_ordered_contains_key(tree:, nodes:, key:):
+		return CoreOrderedChange(ok: true, changed: false)
+	let height=core_ordered_height(nodes:, id: tree.root)
+	if not core_ordered_reserve(edit store:, edit nodes:, height:):
+		return CoreOrderedChange(ok: false, changed: false)
+	var path: FixedArray[u32,64]=fixed_new()
+	var sides: FixedArray[u32,64]=fixed_new()
+	var depth: u32=0
+	var id=tree.root
+	var changed=true
+	var successor: u32=0
+	var child: u32=0
+	while id!=0:
+		let owned=core_ordered_own(edit store:, edit nodes:, id:)
+		var node=nodes.at(owned-1)
+		if successor!=0 and node.left==0:
+			var replaced=nodes.at(successor-1)
+			replaced.key=node.key
+			replaced.value=node.value
+			nodes[successor-1]=replaced
+			child=node.right
+			let gone=core_ordered_recycle(edit store:, edit nodes:, id: owned)
+			break
+		if successor==0 and key==node.key:
+			if not erase:
+				node.value=value
+				nodes[owned-1]=node
+				child=owned
+				changed=false
+				break
+			if node.left==0 or node.right==0:
+				child=node.left
+				if child==0: child=node.right
+				let gone=core_ordered_recycle(edit store:, edit nodes:, id: owned)
+				break
+			successor=owned
+		path[depth]=owned
+		if owned==successor or (successor==0 and key>node.key):
+			sides[depth]=1
+			id=node.right
+		else:
+			sides[depth]=0
+			id=node.left
+		depth+=1
+	if erase:
+		tree.len-=1
+	else:
+		if changed:
+			let leaf=CoreOrderedNode(key:, value:, refs: 1, height: 1, left: 0, right: 0)
+			child=core_ordered_alloc(edit store:, edit nodes:, node: leaf)
+			tree.len+=1
+	while depth>0:
+		depth-=1
+		let parent=path[depth]
+		var node=nodes.at(parent-1)
+		if sides[depth]==1:
+			node.right=child
+		else:
+			node.left=child
+		nodes[parent-1]=node
+		child=parent
+		if changed:
+			child=core_ordered_balance(edit store:, edit nodes:, id: parent)
+	tree.root=child
+	return CoreOrderedChange(ok: true, changed:)
+
+fn core_ordered_insert(edit tree: CoreOrdered, edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], key, value: u64) -> CoreOrderedChange:
+	facets no_gc, fuel
+	return core_ordered_change(edit tree:, edit store:, edit nodes:, key:, value:, erase: false)
+
+fn core_ordered_remove(edit tree: CoreOrdered, edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], key: u64) -> CoreOrderedChange:
+	facets no_gc, fuel
+	return core_ordered_change(edit tree:, edit store:, edit nodes:, key:, value: 0, erase: true)
+
+record CoreIter:
+	top: u32
+
+fn core_ordered_range_from(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], edit stack: Slice[u32], start: u64) -> CoreIter:
+	facets no_gc, fuel
+	var id=tree.root
+	var top: u32=0
+	while id!=0:
+		let node=nodes.at(id-1)
+		if node.key>=start:
+			stack[top]=id
+			top+=1
+			id=node.left
+		else:
+			id=node.right
+	return CoreIter(top:)
+
+fn core_ordered_iter(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], edit stack: Slice[u32]) -> CoreIter:
+	facets no_gc, fuel
+	return core_ordered_range_from(tree:, nodes:, edit stack:, start: 0)
+
+fn core_ordered_keys(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], edit stack: Slice[u32]) -> CoreIter:
+	facets no_gc, fuel
+	return core_ordered_iter(tree:, nodes:, edit stack:)
+
+fn core_iter_next(nodes: Arena[CoreOrderedNode], edit stack: Slice[u32], edit state: CoreIter) -> u32:
+	facets no_gc, fuel
+	if state.top==0: return 0
+	state.top-=1
+	let id=stack[state.top]
+	let node=nodes.at(id-1)
+	var next=node.right
+	while next!=0:
+		stack[state.top]=next
+		state.top+=1
+		let child=nodes.at(next-1)
+		next=child.left
+	return id
+
+fn core_ordered_copied_from(tree, before: CoreOrdered, nodes: Arena[CoreOrderedNode]) -> u32:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,64]=fixed_new()
+	var state=core_ordered_iter(tree:, nodes:, edit stack: stack.as_mut_slice())
+	var count: u32=0
+	while state.top!=0:
+		let id=core_iter_next(nodes:, edit stack: stack.as_mut_slice(), edit state:)
+		let node=nodes.at(id-1)
+		if core_ordered_get_key_value(tree: before, nodes:, key: node.key)!=id: count+=1
+	return count
+
+fn core_ordered_drop(edit tree: CoreOrdered, edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode]) -> unit:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,64]=fixed_new()
+	var top: u32=0
+	if tree.root!=0:
+		stack[0]=tree.root
+		top=1
+	tree.root=0
+	tree.len=0
+	while top>0:
+		top-=1
+		let id=stack[top]
+		var node=nodes.at(id-1)
+		if node.refs>1:
+			node.refs-=1
+			nodes[id-1]=node
+		else:
+			let freed=core_ordered_recycle(edit store:, edit nodes:, id:)
+			if node.left!=0:
+				stack[top]=node.left
+				top+=1
+			if node.right!=0:
+				stack[top]=node.right
+				top+=1

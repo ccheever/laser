@@ -112,6 +112,7 @@ fn gd_frame(edit stack: Slice[u32], sp, p, q: u32) -> u32:
 @export_abi
 pub fn gd_decode(old, now: Slice[u64], src, defaults: Slice[u8], edit dst: Slice[u8], edit offsets: Slice[u32], fault, read_limit: u32) -> GDReader:
 	facets no_gc, fuel
+	certify no_alloc
 	var r=gd_reader()
 	r.fault=fault
 	if offsets.len<as_u32(old[4])/8:
@@ -215,3 +216,84 @@ pub fn gd_decode(old, now: Slice[u64], src, defaults: Slice[u8], edit dst: Slice
 			if r.code!=0: return r
 		sp=gd_frame(edit stack: frames.as_mut_slice(), sp:, p: saved, q: at)
 	return r
+
+// The caller presents a declaration as (tag | has_default<<32) words
+// and wire fields as (tag | is_retired<<32). A successful event returns
+// a callback index in reads and a request in written. A zero request
+// finishes planning. No callback runs after a failed completion.
+fn gd_select(rows: Slice[u64], tag: u32, active: bool) -> u32:
+	for i in 0..<rows.len:
+		if as_u32(rows[i])!=tag: continue
+		if active and (rows[i]>>32)!=0: continue
+		return i
+	return GD_NONE
+
+@export_abi
+pub fn gd_slot_next(ty: u64, saved, declared: Slice[u64], edit offsets: Slice[u32], index, pos: u32) -> GDReader:
+	var r=gd_reader()
+	r.pos=pos
+	if index<saved.len:
+		let item=saved[index]
+		if (item>>32)!=0:
+			r.written=2
+			r.reads=index
+			return r
+		let tag=as_u32(item)
+		let slot=gd_select(rows: declared, tag:, active: false)
+		if slot==GD_NONE:
+			let bad=gd_schema_error(edit r:, code: 3, ty:, tag:)
+			return r
+		if offsets.len!=0:
+			if slot>=offsets.len:
+				r.code=8
+				return r
+			offsets[slot]=pos
+		r.reads=slot
+		r.written=1
+		return r
+	for i in 0..<declared.len:
+		if (declared[i]>>32)!=0: continue
+		let tag=as_u32(declared[i])
+		if gd_select(rows: saved, tag:, active: true)==GD_NONE:
+			let bad=gd_schema_error(edit r:, code: 4, ty:, tag:)
+			return r
+	return r
+
+// 1 read, 2 decode canonical default, 3 use raw default. The caller
+// supplies a view of the same input at the returned absolute position.
+@export_abi
+pub fn gd_cursor_read(ty: u64, tag, offset, pos, fault: u32, required: bool) -> GDReader:
+	var r=gd_reader()
+	r.pos=pos
+	r.fault=fault
+	let found=gd_seek(edit r:, ty:, tag:, offset:, required:)
+	if r.code!=0: return r
+	r.written=1
+	if not found and not required:
+		r.written=2
+		if fault==5: r.written=3
+	return r
+
+@export_abi
+pub fn gd_cursor_end(pos, end, fault: u32) -> u32:
+	var r=gd_reader()
+	r.pos=pos
+	r.fault=fault
+	let finished=gd_cursor_finish(edit r:, end:)
+	return r.pos
+
+@export_abi
+pub fn gd_alt(ty: u64, tag: u32, variants: Slice[u64]) -> GDReader:
+	var r=gd_reader()
+	r.reads=gd_select(rows: variants, tag:, active: false)
+	if r.reads==GD_NONE:
+		let bad=gd_schema_error(edit r:, code: 5, ty:, tag:)
+	return r
+
+// Repeat a user-supplied step or request its decode for the debug fault.
+// The same iterator projects fields and alternatives in declaration order.
+@export_abi
+pub fn gd_repeat(index, count, fault: u32) -> u32:
+	if index>=count: return 0
+	if fault==1: return 2
+	return 1

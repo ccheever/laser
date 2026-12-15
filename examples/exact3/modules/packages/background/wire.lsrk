@@ -1,0 +1,154 @@
+// Inputs are compact serde value projections, with a unique spelling for
+// strings and no insignificant whitespace. Offsets are relative to s.
+// A missing child points just past s. Untouched values retain their bytes.
+fn bg_end(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var depth: u32=0
+	var quoted=false
+	var escape=false
+	for i in start..<s.len:
+		let c=s[i]
+		if escape:
+			escape=false
+			continue
+		if quoted:
+			if c==92: escape=true
+			if c==34:
+				quoted=false
+				if depth==0: return i+1
+			continue
+		if c==34: quoted=true
+		if c==91 or c==123: depth+=1
+		if c==93 or c==125:
+			if depth==0: return i
+			depth-=1
+			if depth==0: return i+1
+		if depth==0 and (c==44 or c==58): return i
+	return s.len
+
+fn bg_after(s: Slice[u8], at: u32) -> u32:
+	facets fuel
+	let e=bg_end(s:, start: at)
+	if e<s.len and s[e]==44: return e+1
+	return s.len
+
+fn bg_nth(s: Slice[u8], at, n: u32) -> u32:
+	facets fuel
+	if at>=s.len or s[at]!=91: return s.len
+	var i=at+1
+	for j in 0..<n:
+		if i>=s.len or s[i]==93: return s.len
+		i=bg_after(s:, at: i)
+	if i>=s.len or s[i]==93: return s.len
+	return i
+
+fn bg_is(s: Slice[u8], at: u32, text: Slice[u8]) -> bool:
+	facets fuel
+	if at>=s.len: return false
+	let end=bg_end(s:, start: at)
+	return gr_eq(a: s.tail(at).take(end-at), b: text)
+
+fn bg_get(s: Slice[u8], at: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	if at>=s.len or s[at]!=123: return s.len
+	var i=at+1
+	while i<s.len and s[i]==34:
+		let e=bg_end(s:, start: i)
+		if e>=s.len or e-i<2: return s.len
+		if gr_eq(a: s.tail(i+1).take(e-i-2), b: key): return e+1
+		i=bg_after(s:, at: e+1)
+	return s.len
+
+fn bg_copy(edit dst: Slice[u8], p: u32, s: Slice[u8], at: u32) -> u32:
+	facets fuel
+	if at>=s.len: return BG_FULL
+	let end=bg_end(s:, start: at)
+	return bg_put(edit dst:, p:, s: s.tail(at).take(end-at))
+
+fn bg_text(edit dst: Slice[u8], p: u32, s: Slice[u8], at: u32) -> u32:
+	facets fuel
+	if at>=s.len or s[at]!=34: return bg_put(edit dst:, p:, s: b"\"\"")
+	return bg_copy(edit dst:, p:, s:, at:)
+
+fn bg_number(s: Slice[u8], at: u32, neg: bool, fallback: u64) -> u64:
+	facets fuel
+	if at>=s.len: return fallback
+	let e=bg_end(s:, start: at)
+	var num: FixedArray[u64, 1]=fixed_new()
+	let code=base_integer(s: s.tail(at).take(e-at), is_signed: neg, edit dst: num.as_mut_slice())
+	if code!=0: return fallback
+	return num[0]
+
+fn bg_bool(edit dst: Slice[u8], p: u32, yes: bool) -> u32:
+	facets fuel
+	if yes: return bg_put(edit dst:, p:, s: b"true")
+	return bg_put(edit dst:, p:, s: b"false")
+
+// Order decoded keys like BTreeMap. serde only escapes ASCII control
+// characters, double quotes and backslashes on this wire.
+fn bg_unit(s: Slice[u8], i: u32) -> u64:
+	if i>=s.len: return 0
+	if s[i]!=92: return (as_u64(i+1)<<32)|as_u64(s[i])
+	if s.len-i<2: return 0
+	var c=as_u32(s[i+1])
+	if c==117:
+		if s.len-i<6: return 0
+		return (as_u64(i+6)<<32)|as_u64(base_hex4(s:, at: i+2))
+	if c==98: c=8
+	if c==102: c=12
+	if c==110: c=10
+	if c==114: c=13
+	if c==116: c=9
+	return (as_u64(i+2)<<32)|as_u64(c)
+
+fn bg_order(a,b: Slice[u8]) -> i32:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	while i<a.len and j<b.len:
+		let x=bg_unit(s: a, i:)
+		let y=bg_unit(s: b, i: j)
+		if as_u32(x)<as_u32(y): return -1
+		if as_u32(x)>as_u32(y): return 1
+		if x==0 or y==0: return 0
+		i=as_u32(x>>32)
+		j=as_u32(y>>32)
+	if i<a.len: return 1
+	if j<b.len: return -1
+	return 0
+
+// key is the inside of a quoted key. Empty value removes a member.
+// A replacement takes the original slot, so the traversal stays sorted.
+fn bg_change(edit dst: Slice[u8], p: u32, s: Slice[u8], at: u32, key, value: Slice[u8]) -> u32:
+	facets fuel
+	var w=bg_put(edit dst:, p:, s: b"{")
+	var pending=value.len!=0
+	var comma=false
+	if at<s.len and s[at]==123:
+		var i=at+1
+		while i<s.len and s[i]==34:
+			let e=bg_end(s:, start: i)
+			if e>=s.len or e-i<2: return BG_FULL
+			let cmp=bg_order(a: key, b: s.tail(i+1).take(e-i-2))
+			if pending and cmp<=0:
+				if comma: w=bg_put(edit dst:, p: w, s: b",")
+				w=bg_member(edit dst:, p: w, key:, value:)
+				comma=true
+				pending=false
+			if cmp!=0:
+				if comma: w=bg_put(edit dst:, p: w, s: b",")
+				let stop=bg_end(s:, start: e+1)
+				w=bg_put(edit dst:, p: w, s: s.tail(i).take(stop-i))
+				comma=true
+			i=bg_after(s:, at: e+1)
+	if pending:
+		if comma: w=bg_put(edit dst:, p: w, s: b",")
+		w=bg_member(edit dst:, p: w, key:, value:)
+	return bg_put(edit dst:, p: w, s: b"}")
+
+fn bg_member(edit dst: Slice[u8], p: u32, key, value: Slice[u8]) -> u32:
+	facets fuel
+	var w=bg_put(edit dst:, p:, s: b"\"")
+	w=bg_put(edit dst:, p: w, s: key)
+	w=bg_put(edit dst:, p: w, s: b"\":")
+	return bg_put(edit dst:, p: w, s: value)

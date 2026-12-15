@@ -1,0 +1,7 @@
+fn plan_values_accept(s: Slice[u8]) -> u32:
+	facets no_gc
+	return s.len
+
+fn plan_values_read_loan(data: Arena[u8]) -> u32:
+	facets no_gc
+	return plan_values_accept(data.as_slice())

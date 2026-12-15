@@ -1,0 +1,267 @@
+// The packet holds list parents, two node arrays, removed IDs, optional
+// sorted positions and one child arena. All offsets are u32 word indices.
+// Node words are id, generation, kind, flags, role, child offset, count.
+const SCENE_SHAPE_FLAGS: u32=557065
+
+fn scene_row(data: Slice[u32], start, stop, id: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<stop:
+		if data[i]==id: return i
+		i+=7
+	return 0
+
+fn scene_contains_id(data: Slice[u32], start, stop, id: u32) -> bool:
+	facets no_gc, fuel
+	var i=start
+	while i<stop:
+		if data[i]==id: return true
+		i+=1
+	return false
+
+fn scene_window(data: Slice[u32], edit w: SceneWindow) -> bool:
+	facets no_gc, fuel
+	if data.len<7 or data[0]!=0 or data[1]==0 or data[3]==0 or data[4]==0: return false
+	if data[1]>data.len-7: return false
+	w.old=7+data[1]
+	if data[2]>(data.len-w.old)/7: return false
+	w.new=w.old+7*data[2]
+	if data[3]>(data.len-w.new)/7: return false
+	w.removed=w.new+7*data[3]
+	if data[4]>data.len-w.removed: return false
+	w.positions=w.removed+data[4]
+	w.kids=w.positions
+	if data[5]>0:
+		if data[5]-1>(data.len-w.positions)/2: return false
+		w.kids=w.positions+2*(data[5]-1)
+	if data.len-w.kids!=data[6]: return false
+	var i=w.new
+	while i<w.removed:
+		if scene_row(data:, start: w.new, stop: i, id: data[i])!=0: return false
+		if scene_contains_id(data:, start: w.removed, stop: w.positions, id: data[i]): w.replaced=true
+		i+=7
+	return true
+
+fn scene_indexed_row(data: Slice[u32], w: SceneWindow, id: u32, edit work: ScenePairWork) -> u32:
+	facets no_gc, fuel
+	work.reads+=1
+	if data[5]==0: return scene_row(data:, start: w.old, stop: w.new, id:)
+	var lo: u32=0
+	var hi=data[5]-1
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let at=w.positions+mid*2
+		if data[at]==id:
+			let n=data[at+1]
+			if n>=data[2]: return 0
+			return w.old+n*7
+		if data[at]<id: lo=mid+1
+		else: hi=mid
+	return 0
+
+fn scene_children_fit(data: Slice[u32], at: u32) -> bool:
+	return data[at+5]<=data[6] and data[at+6]<=data[6]-data[at+5]
+
+// Use high bits for kind and branch marker, low bits for flags and the
+// UIKit focus promotion of kinds whose tier would otherwise be Nothing.
+fn scene_shape_key(kind, flags, children: u32) -> u32:
+	if kind>22 or kind==4 or (kind>=18 and kind<=21): return 0
+	var key=((kind+1)<<20)|(flags&SCENE_SHAPE_FLAGS)
+	if kind==0 or kind==7 or kind==22: key=key|(flags&4)
+	if children!=0: key=key|0x80000000
+	return key
+
+// Number non-leaf nodes in preorder. Each item carries the number of
+// its direct parent. A leaf insertion leaves all branch numbers stable.
+fn scene_shape(data: Slice[u32], w: SceneWindow, at: u32, held: bool, edit shape: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var stack: FixedArray[u32, 1024]=fixed_new()
+	stack[0]=data[at]
+	var depth: u32=1
+	var branches: u32=0
+	var n: u32=0
+	while depth!=0:
+		if n>=512: return 0
+		depth-=1
+		let id=stack[depth*2]
+		var pos: u32=0
+		if held:
+			pos=at+n*7
+			if pos>=w.new or data[pos]!=id: return 0
+		else:
+			pos=scene_row(data:, start: w.new, stop: w.removed, id:)
+			if pos==0: return 0
+		if not scene_children_fit(data:, at: pos): return 0
+		let count=data[pos+6]
+		let key=scene_shape_key(kind: data[pos+2], flags: data[pos+3], children: count)
+		if key==0 or count>511-n-depth: return 0
+		shape[2*n]=key
+		shape[2*n+1]=stack[depth*2+1]
+		n+=1
+		if count==0: continue
+		branches+=1
+		let start=w.kids+data[pos+5]
+		for k in 0..<count:
+			stack[depth*2]=data[start+(count-1-k)]
+			stack[depth*2+1]=branches
+			depth+=1
+	return n
+
+fn scene_sibling(shape: Slice[u32], n, parent, start: u32) -> u32:
+	facets no_gc, fuel
+	var pos=start
+	while pos<n and shape[pos*2+1]!=parent:
+		pos+=1
+	return pos
+
+// Direct child keys must match with at most one extra leaf. Comparing
+// each non-leaf's child sequence also checks the entire ordered skeleton.
+fn scene_one_edit(a, b: Slice[u32], na, nb, parent: u32) -> u32:
+	facets no_gc, fuel
+	var x=scene_sibling(shape: a, n: na, parent:, start: 1)
+	var y=scene_sibling(shape: b, n: nb, parent:, start: 1)
+	var left: u32=0
+	var right: u32=0
+	for i in 0..<na:
+		if a[i*2+1]==parent: left+=1
+	for i in 0..<nb:
+		if b[i*2+1]==parent: right+=1
+	var edited: u32=0
+	while x<na or y<nb:
+		var ka: u32=0
+		var kb: u32=0
+		if x<na: ka=a[x*2]
+		if y<nb: kb=b[y*2]
+		if ka==kb:
+			x=scene_sibling(shape: a, n: na, parent:, start: x+1)
+			y=scene_sibling(shape: b, n: nb, parent:, start: y+1)
+			continue
+		if edited!=0: return 3
+		edited=1
+		var nx=na
+		var ny=nb
+		if x<na: nx=scene_sibling(shape: a, n: na, parent:, start: x+1)
+		if y<nb: ny=scene_sibling(shape: b, n: nb, parent:, start: y+1)
+		if left>right and ka!=0 and ka<0x80000000:
+			x=nx
+		else if right>left and kb!=0 and kb<0x80000000:
+			y=ny
+		else: return 3
+	return edited
+
+fn scene_pair_fits(a, b: Slice[u32], na, nb: u32, exact: bool) -> bool:
+	facets no_gc, fuel
+	if na==0 or nb==0 or a[0]!=b[0]: return false
+	if exact:
+		if na!=nb: return false
+		let words=na*2
+		for i in 0..<words:
+			if a[i]!=b[i]: return false
+		return true
+	var branches: u32=0
+	var edits: u32=0
+	for j in 0..<na:
+		if a[2*j]>=0x80000000:
+			branches+=1
+			edits+=scene_one_edit(a:, b:, na:, nb:, parent: branches)
+			if edits>2: return false
+	return branches>=2
+
+fn scene_pair_used(pairs: Slice[u32], count, id, col: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<count:
+		if pairs[i*2+col]==id: return true
+	return false
+
+fn scene_candidates(data: Slice[u32], w: SceneWindow, old, new: u32, pairs: Slice[u32], edit scratch: Slice[u32], edit work: ScenePairWork) -> bool:
+	facets no_gc, fuel
+	let previous=data[old+6]
+	let incoming=data[new+6]
+	let start=w.kids+data[old+5]
+	let next=w.kids+data[new+5]
+	work.left=0
+	work.right=0
+	for j in 0..<previous:
+		let id=data[start+j]
+		if not scene_contains_id(data:, start: w.removed, stop: w.positions, id:): continue
+		if scene_pair_used(pairs:, count: work.count, id:, col: 1): continue
+		let at=scene_row(data:, start: w.old, stop: w.new, id:)
+		if at==0 or data[at+4]!=40: continue
+		if work.left>=scratch.len: return false
+		scratch[work.left]=id
+		work.left+=1
+	if work.left==0: return true
+	for j in 0..<incoming:
+		let id=data[next+j]
+		if scene_pair_used(pairs:, count: work.count, id:, col: 0): continue
+		let row=scene_row(data:, start: w.new, stop: w.removed, id:)
+		if row==0: continue
+		let at=scene_indexed_row(data:, w:, id:, edit work:)
+		let gone=scene_contains_id(data:, start: w.removed, stop: w.positions, id:)
+		if at!=0:
+			if not gone or data[at]!=id or data[at+1]==data[row+1]: continue
+		else:
+			if data[5]!=0 and old!=new and not gone and scene_contains_id(data:, start:, stop: start+previous, id:): continue
+		if data[row+4]!=40: continue
+		if work.right>=scratch.len-work.left: return false
+		scratch[work.left+work.right]=row
+		work.right+=1
+	if work.right==0: return true
+	let n=work.left
+	for j in 0..<n:
+		let id=scratch[j]
+		let row=scene_indexed_row(data:, w:, id:, edit work:)
+		scratch[j]=row
+		if row!=0 and data[row]!=id: scratch[j]=0
+	return true
+
+fn scene_match(data: Slice[u32], w: SceneWindow, edit scratch: Slice[u32], edit pairs: Slice[u32], edit work: ScenePairWork) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 1024]=fixed_new()
+	var b: FixedArray[u32, 1024]=fixed_new()
+	let left=work.left
+	let right=work.right
+	for pass in 0..<2:
+		for j in 0..<right:
+			let new=scratch[left+j]
+			if new==0: continue
+			let nb=scene_shape(data:, w:, at: new, held: false, edit shape: b.as_mut_slice())
+			if nb==0: continue
+			for i in 0..<left:
+				let old=scratch[i]
+				if old==0: continue
+				let na=scene_shape(data:, w:, at: old, held: true, edit shape: a.as_mut_slice())
+				if scene_pair_fits(a: a.as_slice(), b: b.as_slice(), na:, nb:, exact: pass==0):
+					if work.count>=pairs.len/2: return false
+					pairs[work.count*2]=data[new]
+					pairs[work.count*2+1]=data[old]
+					work.count+=1
+					scratch[i]=0
+					scratch[left+j]=0
+					break
+	return true
+
+@export_abi
+fn scene_collect_from_revision(data: Slice[u32], edit scratch: Slice[u32], edit pairs: Slice[u32], edit lookups: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if lookups.len==0: return -1
+	lookups[0]=0
+	var w=SceneWindow(old: 0, new: 0, removed: 0, positions: 0, kids: 0, replaced: false)
+	if not scene_window(data:, edit w:): return 0
+	var work=ScenePairWork(reads: 0, count: 0, left: 0, right: 0)
+	let parents=data[1]
+	for j in 0..<parents:
+		let id=data[7+j]
+		if scene_contains_id(data:, start: 7, stop: 7+j, id:): continue
+		if scene_contains_id(data:, start: w.removed, stop: w.positions, id:): continue
+		var new=scene_row(data:, start: w.new, stop: w.removed, id:)
+		if new==0 and not w.replaced: continue
+		let old=scene_indexed_row(data:, w:, id:, edit work:)
+		if old==0 or data[old]!=id: continue
+		if new==0: new=old
+		if not scene_children_fit(data:, at: old) or not scene_children_fit(data:, at: new): continue
+		if not scene_candidates(data:, w:, old:, new:, pairs:, edit scratch:, edit work:): return -1
+		if work.right==0: continue
+		if not scene_match(data:, w:, edit scratch:, edit pairs:, edit work:): return -1
+	lookups[0]=work.reads
+	return as_i64(work.count)

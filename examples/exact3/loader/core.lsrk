@@ -119,14 +119,14 @@ fn loader_unindex(edit book: Slice[u64], p, key: u32) -> bool:
 	return true
 
 // Return the public verdict, or request 304 synthesis (22) before
-// publication, or more queue space (23). Failure responses use code 0.
+// publication, or more queue space (23). Failure responses use a non-HTTP sentinel.
 @export_abi
 pub fn loader_complete(edit g, edit q, edit book: Slice[u64], id: u64, same: bool, life, code: u32, size, now: u64, merged: bool, seed: u32, edit result: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if not same: return 5
+	if not same: return EA_WRONG_SESSION
 	let p=loader_group(g:, id:)
 	if p==0: return life
-	if g[p+3]!=0: return 12
+	if g[p+3]!=0: return EA_CONSUMED
 	result[0]=as_u64(p)
 	if code==304 and g[p+9]!=0 and not merged: return 22
 	if q[0]>=as_u64(q.len-2): return 23
@@ -135,7 +135,7 @@ pub fn loader_complete(edit g, edit q, edit book: Slice[u64], id: u64, same: boo
 	if code>=200 and code<400 and (flags&4)!=0 and not (oversize and seed==9): g[p+6]=1
 	result[1]=0
 	if oversize: result[1]=1
-	if not oversize and code!=0 and (code!=304 or (flags&8)==0): g[p+11]=1
+	if not oversize and code!=4294967295 and (code!=304 or (flags&8)==0): g[p+11]=1
 	g[p+3]=1
 	g[p+5]=now
 	let changed=loader_unindex(edit book:, p:, key: as_u32(g[p+1]))
@@ -245,7 +245,7 @@ pub fn loader_waiter(edit g, edit w: Slice[u64], p: u32, edit result: Slice[u64]
 
 @export_abi
 pub fn loader_primary(prior, verdict: u32) -> u32:
-	if prior==22 or verdict==0: return verdict
+	if prior==22 or verdict==EA_ACCEPTED: return verdict
 	return prior
 
 @export_abi
@@ -269,4 +269,133 @@ pub fn loader_close(edit g, edit q, edit w, edit book: Slice[u64]) -> u32:
 	q[1]=0
 	for i in 0..<book.len:
 		book[i]=0
-	return 17
+	return EA_ENDED
+
+// A cancelled, unsuccessful or unshareable flight must not pin its key.
+// Published generations outlive entries, as in the reference cache.
+@export_abi
+pub fn loader_release_key(g: Slice[u64], edit book: Slice[u64], edit keys: Slice[u8], key: u32) -> bool:
+	facets no_gc, fuel
+	if book[key+2]!=0 or book[key+11]!=0: return false
+	let groups=(g.len-8)/12
+	for i in 0..<groups:
+		let p=8+12*i
+		if g[p]!=0 and g[p+1]==as_u64(key): return false
+	let at=book[key]
+	let count=book[key+1]
+	let start=as_u32(at+count)
+	let end=as_u32(book[7])
+	for i in start..<end:
+		keys[i-as_u32(count)]=keys[i]
+	book[7]-=count
+	let rows=as_u32(book[0])
+	for i in 0..<rows:
+		let p=8+12*i
+		if book[p]>at: book[p]-=count
+	book[key]=0
+	book[key+1]=0
+	while book[0]>0:
+		let last=8+12*as_u32(book[0]-1)
+		if book[last+1]!=0: break
+		book[0]-=1
+	return true
+
+@export_abi
+pub fn loader_valid(g, q, w, book: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if g.len<8 or q.len<2 or w.len%3!=0 or q[1]>q[0] or q[0]>as_u64(q.len-2): return false
+	let n=as_u32(q[0])
+	for i in 0..<n:
+		let p=loader_group(g:, id: q[i+2])
+		if p!=0 and g[p+3]==0: return false
+		for j in 0..<i:
+			if q[j+2]==q[i+2]: return false
+	let groups=(g.len-8)/12
+	let waiters=w.len/3
+	var total: u64=0
+	for i in 0..<groups:
+		let p=8+12*i
+		var seen: u64=0
+		for j in 0..<waiters:
+			if w[3*j]==as_u64(p): seen+=1
+		if g[p]==0:
+			if seen!=0: return false
+			continue
+		if g[p+10]!=seen: return false
+		if g[p+7]==0 and seen==0: return false
+		if g[p+8]!=0 and (g[p+3]==0 or g[p+4]==0): return false
+		total+=1
+	if total!=g[4]: return false
+	if book.len==0: return total==0
+	let rows=as_u32(book[0])
+	for i in 0..<rows:
+		let k=8+12*i
+		let p=as_u32(book[k+11])
+		if p!=0:
+			if g[p]==0 or g[p+1]!=as_u64(k) or g[p+3]!=0 or g[p+8]!=0: return false
+	return loader_cache_ok(book:)
+
+@export_abi
+pub fn loader_announced(verdict, seed: u32) -> bool:
+	return seed==10 or verdict!=EA_SUSPENDED
+
+// A pump is a resumable request loop. The host supplies only the named
+// operation's result. The driver owns the progress bit, cancellation
+// snapshot lifetime, held prefix, waiter order and stop condition.
+// Commands 1 and 3 read suspension, 2 takes cancellations, 4 holds a
+// packet, 5 delivers it, 6 takes new work and 7 starts the supplied batch.
+@export_abi
+pub fn loader_dispatch(g: Slice[u64], edit q: Slice[u64], seed: u32, event: bool, edit drive: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if g[3]!=0: return 0
+	let stage=drive[0]
+	if stage==0 and drive[1]!=0:
+		drive[0]=1
+		return 1
+	if stage==1:
+		let _=loader_begin(edit q:, already: drive[1], held: event)
+	if stage<=1 or stage==7:
+		drive[0]=2
+		return 2
+	if stage==2:
+		drive[2]=0
+		drive[3]=0
+		if event: drive[2]=1
+		if q[0]==q[1]:
+			drive[0]=6
+			return 6
+		drive[0]=3
+		return 3
+	if stage==3 or stage==4:
+		let held=stage==4 or event
+		var tmp: FixedArray[u64, 1]=fixed_new()
+		while q[0]>q[1]:
+			let op=loader_ready(g:, edit q:, held:, seed:, edit result: tmp.as_mut_slice())
+			if op==4:
+				drive[0]=2
+				return 2
+			if op==1 and held: continue
+			drive[4]=tmp[0]
+			if op==2:
+				drive[0]=4
+				return 4
+			drive[3]=1
+			if op==3:
+				drive[0]=5
+				return 5
+			break
+	if stage==6:
+		var result: FixedArray[u64, 1]=fixed_new()
+		if not loader_pump(edit q:, cancelled: drive[2]!=0, work: event, ready: drive[3]!=0, prior: drive[1], edit result: result.as_mut_slice()):
+			drive[1]=result[0]
+			return 0
+		drive[0]=7
+		return 7
+	drive[0]=6
+	return 6
+
+@export_abi
+pub fn loader_life(verdict: u32) -> u32:
+	if verdict==EA_QUEUED: return 1
+	if verdict==EA_ENDED: return 2
+	return 0

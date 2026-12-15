@@ -1,0 +1,60 @@
+fn kh_binding(p: Slice[u8], node, kind, id: u32) -> u32:
+	facets no_gc, fuel
+	let start=kh_get(p:,t:3,i:node*7+3)
+	let n=kh_get(p:,t:3,i:node*7+4)
+	for k in 0..<n:
+		let at=kh_at(p:,t:2,i:(start+k)*4)
+		if p.read_u32_le(at)==kind and p.read_u32_le(at+4)==id: return at+8
+	return KH_NO
+
+@export_abi
+pub fn kh_bound_prop(p: Slice[u8], prop: u32) -> bool:
+	facets no_gc, fuel
+	let n=kh_count(p:,t:3)
+	for node in 0..<n:
+		if kh_binding(p:,node:,kind:0,id:prop)!=KH_NO: return true
+	return false
+
+@export_abi
+pub fn kh_wakelock_bound(p: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return kh_bound_prop(p:,prop:KH_PropId_Wakelock)
+
+fn kh_parent(p: Slice[u8], node: u32) -> u32:
+	facets no_gc, fuel
+	let parent=kh_get(p:,t:3,i:node*7+1)
+	if parent!=KH_NO: return parent
+	var arm=kh_get(p:,t:3,i:node*7+2)
+	let limit=kh_count(p:,t:4)
+	for i in 0..<limit:
+		if arm==KH_NO: break
+		let r=kh_get(p:,t:4,i:arm)
+		let outer=kh_get(p:,t:5,i:r*2)
+		if outer!=KH_NO: return outer
+		arm=kh_get(p:,t:5,i:r*2+1)
+	return KH_NO
+
+fn kh_panel(p: Slice[u8], node: u32) -> bool:
+	facets no_gc, fuel
+	let role=kh_binding(p:,node:,kind:0,id:KH_PropId_AccessibilityRole)
+	if role==KH_NO or not kh_is(p:,a:kh_literal(p:,at:role),text:b"tabpanel"): return false
+	var at=node
+	let limit=kh_count(p:,t:3)
+	for i in 0..<limit:
+		at=kh_parent(p:,node:at)
+		if at==KH_NO: break
+		if kh_binding(p:,node:at,kind:0,id:KH_PropId_NavigationKey)!=KH_NO:
+			return kh_binding(p:,node:at,kind:0,id:KH_PropId_NavigationBack)!=KH_NO
+	return false
+
+@export_abi
+pub fn kh_panel_sites(p: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	let n=kh_count(p:,t:3)
+	for node in 0..<n:
+		if kh_panel(p:,node:):
+			if count==dst.len: return KH_NO
+			dst[count]=node
+			count+=1
+	return count

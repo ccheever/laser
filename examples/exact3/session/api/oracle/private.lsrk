@@ -1,0 +1,21 @@
+pub fn test_sa_capacity() -> bool:
+	var dst: FixedArray[u8, 18]=fixed_new()
+	if sa_checkpoint(turns: 10, digest: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if sa_checkpoint(turns: 1, digest: 0, edit dst: dst.as_mut_slice())!=18: return false
+	if sa_checkpoint(turns: 1, digest: 0, edit dst: dst.as_mut_slice().take_mut(17))!=0: return false
+	if sa_wire(kind: 10, s: b"{\x22seq\x22:1,\x22op\x22:\x22run\x22}", edit dst: dst.as_mut_slice())!=-1: return false
+	if sa_send(value: b"0", edit line: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if sa_send(value: b"[", edit line: dst.as_mut_slice())!=-2: return false
+	if sa_display(kind: 0, s: b"\x22back\x22", edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
+	return sa_next(held: 16777216, chunk: b"")==0 and sa_next(held: 16777216, chunk: b"\n")==-1
+
+pub fn test_sa_rejection() -> bool:
+	var dst: FixedArray[u8, 6]=fixed_new()
+	if sa_refused(code: 0, message: b"\xff", edit dst: dst.as_mut_slice())!=9: return false
+	if sa_refused(code: 9, message: b"", edit dst: dst.as_mut_slice())!=9: return false
+	if sa_refused(code: 0, message: b"abcdefg", edit dst: dst.as_mut_slice())!=9: return false
+	var result: FixedArray[u64, 2]=fixed_new()
+	result[0]=53
+	result[1]=91
+	if sa_parse(id: b"1.!", edit pair: result.as_mut_slice()): return false
+	return result[0]==53 and result[1]==91

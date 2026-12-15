@@ -15,7 +15,7 @@ impl ViewFacts {
         let px = if ROUNDING_BIAS == crate::ROUNDING_BIAS {
             k::gh_pixels(&v)
         } else {
-            k::gh_seed_pixels(&v)
+            k::gh_pixels_biased(&v, ROUNDING_BIAS)
         }
         .unwrap();
         crate::dimensions(px)

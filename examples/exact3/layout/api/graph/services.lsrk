@@ -1,0 +1,119 @@
+// Service boundary for lists and text. A response is usable only in the
+// session that issued the request. The graph plans all holds before commit.
+// One space hold implies one hold on *each* edge even on a repeated intern.
+record LaGraphSpace:
+	session: u64
+	id: LaOptionalId
+	value: LaConstraintSpace
+
+record LaGraphResource:
+	session: u64
+	id: LaOptionalId
+	span: LaSpan
+
+record LaGraphLookup:
+	begun: bool
+	session: u64
+	finished: bool
+
+fn la_graph_deferred(known: bool, upper: u64) -> bool:
+	return not known or upper>8
+
+fn la_graph_holds(edit holds: Slice[u64], space: u32, transferred: bool, exclusions, token, explicit_ex, lines, explicit_token: LaOptionalId) -> u32:
+	var n=la_graph_edge_count(exclusions:, token:)+la_graph_edge_count(exclusions: explicit_ex, token: explicit_token)
+	if not transferred: n+=1
+	if lines.present: n+=1
+	if n>holds.len: return LA_GRAPH_NONE
+	var i: u32=0
+	if not transferred:
+		holds[i]=la_graph_pair(hi: LA_GRAPH_SPACE, lo: space)
+		i+=1
+	if exclusions.present:
+		holds[i]=la_graph_pair(hi: LA_GRAPH_EXCLUSION, lo: exclusions.id)
+		i+=1
+	if token.present:
+		holds[i]=la_graph_pair(hi: LA_GRAPH_TOKEN, lo: token.id)
+		i+=1
+	if explicit_ex.present:
+		holds[i]=la_graph_pair(hi: LA_GRAPH_EXCLUSION, lo: explicit_ex.id)
+		i+=1
+	if lines.present:
+		holds[i]=la_graph_pair(hi: LA_GRAPH_LINES, lo: lines.id)
+		i+=1
+	if explicit_token.present:
+		holds[i]=la_graph_pair(hi: LA_GRAPH_TOKEN, lo: explicit_token.id)
+	return n
+
+fn la_fragment_arena_space(arena: LaFragmentArena, id: u32, reply: LaGraphSpace) -> LaGraphSpace:
+	var answer=reply
+	if arena.session!=reply.session or id!=reply.id.id:
+		answer.id=LaOptionalId(present: false, id: 0)
+	return answer
+
+fn la_fragment_arena_intern_space_hashed(arena: LaFragmentArena, reply: LaGraphSpace, edit holds: Slice[u64]) -> u32:
+	if not reply.id.present or reply.session!=arena.session: return LA_GRAPH_NONE
+	let none=LaOptionalId(present: false, id: 0)
+	return la_graph_holds(edit holds:, space: reply.id.id, transferred: true, exclusions: reply.value.exclusions, token: reply.value.incoming_break, explicit_ex: none, lines: none, explicit_token: none)
+
+// Normalize with lists, then request hashing and interning of that value.
+// Its response goes to intern_space_hashed to prepare the edge batch.
+record LaGraphIntern:
+	session: u64
+	value: LaConstraintSpace
+	deps: LaSubtreeDeps
+	hints: LaSubtreeHints
+
+fn la_fragment_arena_intern_space_for(arena: LaFragmentArena, value: LaConstraintSpace, deps: LaSubtreeDeps, hints: LaSubtreeHints) -> LaGraphIntern:
+	let normalized=la_constraint_space_normalize_for(value:, deps:, hints:)
+	return LaGraphIntern(session: arena.session, value: normalized, deps:, hints:)
+
+fn la_fragment_arena_intern_space(arena: LaFragmentArena, value: LaConstraintSpace, deps: LaSubtreeDeps) -> LaGraphIntern:
+	return la_fragment_arena_intern_space_for(arena:, value:, deps:, hints: la_subtree_hints_unproven())
+
+fn la_graph_resource(arena: LaFragmentArena, id: u32, reply: LaGraphResource) -> LaGraphResource:
+	if arena.session==reply.session and reply.id.present and id==reply.id.id: return reply
+	return LaGraphResource(session: arena.session, id: LaOptionalId(present: false, id: 0), span: LaSpan(start: 0, count: 0))
+
+fn la_fragment_arena_intern_exclusions(arena: LaFragmentArena, value: LaExclusionSpace, reply: LaGraphResource) -> LaOptionalId:
+	if value.rects.count==0 or arena.session!=reply.session or reply.span.count!=value.rects.count:
+		return LaOptionalId(present: false, id: 0)
+	return reply.id
+
+fn la_fragment_arena_exclusions(arena: LaFragmentArena, id: u32, reply: LaGraphResource) -> LaGraphResource:
+	return la_graph_resource(arena:, id:, reply:)
+
+fn la_fragment_arena_release_exclusions(arena: LaFragmentArena, id: u32, reply: LaGraphResource) -> bool:
+	let entry=la_graph_resource(arena:, id:, reply:)
+	return entry.id.present
+
+fn la_fragment_arena_intern_break(arena: LaFragmentArena, bytes: Slice[u8], reply: LaGraphResource) -> LaOptionalId:
+	if arena.session!=reply.session or reply.span.count!=bytes.len:
+		return LaOptionalId(present: false, id: 0)
+	return reply.id
+
+fn la_fragment_arena_break_token(arena: LaFragmentArena, id: u32, reply: LaGraphResource) -> LaGraphResource:
+	return la_graph_resource(arena:, id:, reply:)
+
+fn la_fragment_arena_lines(arena: LaFragmentArena, id: u32, reply: LaGraphResource) -> LaGraphResource:
+	return la_graph_resource(arena:, id:, reply:)
+
+fn la_fragment_arena_with_lines(arena: LaFragmentArena, id: u32, reply: LaGraphResource) -> LaGraphResource:
+	return la_fragment_arena_lines(arena:, id:, reply:)
+
+// Reserve one cell for the unused offer before calling text. Text edits
+// the budget itself, including on pending. No second charge here.
+fn la_graph_begin_poll(arena: LaFragmentArena, edit lookup: LaGraphLookup, fifo: Slice[u64]) -> bool:
+	if lookup.finished or (lookup.begun and lookup.session!=arena.session): return false
+	if not la_graph_room(fifo:, count: 1): return false
+	lookup.begun=true
+	lookup.session=arena.session
+	return true
+
+fn la_fragment_arena_poll_lines(arena: LaFragmentArena, edit lookup: LaGraphLookup, edit fifo: Slice[u64], reply: LaGraphResource, offered: LaOptionalSpan) -> LaOptionalId:
+	let none=LaOptionalId(present: false, id: 0)
+	if not lookup.begun or lookup.finished or lookup.session!=arena.session: return none
+	if reply.session!=arena.session or not reply.id.present: return none
+	if offered.present:
+		if not la_fragment_arena_retire_list(edit fifo:, handle: offered.value.start, length: offered.value.count): return none
+	lookup.finished=true
+	return reply.id

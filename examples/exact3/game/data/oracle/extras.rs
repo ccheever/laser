@@ -56,7 +56,9 @@ pub fn cases() {
     w.raw(&DESCRIBED);
     for i in 0..=DESCRIBED.len() {
         let mut changed = DESCRIBED;
-        if i < changed.len() { changed[i] ^= 1; }
+        if i < changed.len() {
+            changed[i] ^= 1;
+        }
         let mut row = Writer::new();
         row.raw(&changed);
         row.bool(changed == DESCRIBED);
@@ -446,7 +448,14 @@ pub fn migrations() {
         w.len(report.record(id, flags & 1 != 0, flags & 2 != 0, flags & 4 != 0));
         w.len(report.records.len());
         for r in &report.records {
-            for n in [r.id, r.visited, r.migrated, r.changed, r.defaulted, r.removed] {
+            for n in [
+                r.id,
+                r.visited,
+                r.migrated,
+                r.changed,
+                r.defaulted,
+                r.removed,
+            ] {
                 w.u64(n);
             }
         }
@@ -461,74 +470,361 @@ pub fn migrations() {
         let mut shape = |tags: Vec<u32>| {
             w.len(tags.len());
             let mut fields = vec![];
-            for t in tags { w.u32(t); fields.push((t, Shape::U8)); }
-            let Shape::Record(r) = rec(&fields) else { unreachable!() };
+            for t in tags {
+                w.u32(t);
+                fields.push((t, Shape::U8));
+            }
+            let Shape::Record(r) = rec(&fields) else {
+                unreachable!()
+            };
             r
         };
-        let (a,b,c) = (shape(old),shape(supplied),shape(now));
+        let (a, b, c) = (shape(old), shape(supplied), shape(now));
         let mut report = LoadReport::default();
         w.bool(report.defaults(99, &a, &b, &c));
         w.len(report.fields.len());
-        for x in report.fields { w.u32(x.tag); w.u64(x.changed); w.u64(x.defaulted); }
-        emit("defaults",w);
+        for x in report.fields {
+            w.u32(x.tag);
+            w.u64(x.changed);
+            w.u64(x.defaulted);
+        }
+        emit("defaults", w);
     }
 }
 
 static TEST_FIELDS: &[Slot] = &[
-    Slot{tag:7,name:"x",shape:u8::shape,skip:skip::<u8>,default:None},
-    Slot{tag:2,name:"z",shape:u8::shape,skip:skip::<u8>,default:Some(|w|w.u8(88))}
+    Slot {
+        tag: 7,
+        name: "x",
+        shape: u8::shape,
+        skip: skip::<u8>,
+        default: None,
+    },
+    Slot {
+        tag: 2,
+        name: "z",
+        shape: u8::shape,
+        skip: skip::<u8>,
+        default: Some(|w| w.u8(88)),
+    },
 ];
-pub fn plans(){
-    for tags in [&[7u32][..], &[2,7], &[7,9], &[2], &[7,2], &[9,7], &[77], &[]] {
-        for fault in [CodecFault::None,CodecFault::RawDefault,CodecFault::SavedOrder,CodecFault::NoFinish] {
-            let data=[1u8,2,3,4,5];
-            let mut wire=Wire::default();
-            let fields:Vec<_>=tags.iter().map(|&tag|WireField{tag,skip:(tag==9).then_some(Shape::U16)}).collect();
-            wire.record_fields(31,&fields).unwrap();
-            let mut r=Reader::evolving(&data,&wire);
+pub fn plans() {
+    for tags in [
+        &[7u32][..],
+        &[2, 7],
+        &[7, 9],
+        &[2],
+        &[7, 2],
+        &[9, 7],
+        &[77],
+        &[],
+    ] {
+        for fault in [
+            CodecFault::None,
+            CodecFault::RawDefault,
+            CodecFault::SavedOrder,
+            CodecFault::NoFinish,
+        ] {
+            let data = [1u8, 2, 3, 4, 5];
+            let mut wire = Wire::default();
+            let fields: Vec<_> = tags
+                .iter()
+                .map(|&tag| WireField {
+                    tag,
+                    skip: (tag == 9).then_some(Shape::U16),
+                })
+                .collect();
+            wire.record_fields(31, &fields).unwrap();
+            let mut r = Reader::evolving(&data, &wire);
             r.set_fault(fault);
-            let mut cursor=Cursor::default();
-            let v:Result<(u8,u8),DecodeError>=(||{
-                cursor.plan(&mut r,31,TEST_FIELDS)?;
-                let a=cursor.field(&mut r)?;
-                let b=cursor.or_default(&mut r)?;
+            let mut cursor = Cursor::default();
+            let v: Result<(u8, u8), DecodeError> = (|| {
+                cursor.plan(&mut r, 31, TEST_FIELDS)?;
+                let a = cursor.field(&mut r)?;
+                let b = cursor.or_default(&mut r)?;
                 cursor.finish(&mut r);
-                Ok((a,b))
+                Ok((a, b))
             })();
-            let mut w=Writer::new();w.u32(fault as u32);w.raw(&data);w.len(tags.len());
-            for &tag in tags{w.u32(tag)}
-            outcome(&mut w,v.clone().err(),r.position());
-            if let Ok((a,b))=v{w.u8(a);w.u8(b);}
-            emit("plans",w);
+            let mut w = Writer::new();
+            w.u32(fault as u32);
+            w.raw(&data);
+            w.len(tags.len());
+            for &tag in tags {
+                w.u32(tag)
+            }
+            outcome(&mut w, v.clone().err(), r.position());
+            if let Ok((a, b)) = v {
+                w.u8(a);
+                w.u8(b);
+            }
+            emit("plans", w);
         }
     }
 }
 
-pub fn boundaries(){
+pub fn boundaries() {
     for op in 0..=6 {
-        for data in [&[][..],&[1],&[0,0,0,0],&[1,0,0,0,255],&[2,0,0,0,1],&[2,0,0,0,0xc3,0xa9],&[255,255,255,255],&[2,0,0,0,5,0,4]]{
-            let mut r=Reader::new(data);
-            let v:Result<u64,_>=match op{
-                0=>r.take(2).map(|x|x.len() as u64),
-                1=>r.len().map(|n|n as u64),
-                2=>r.count().map(|n|n as u64),
-                3=>r.bytes().map(|s|s.len() as u64),
-                4=>r.str().map(|s|s.len() as u64),
-                5=>r.section().map(|c|c.rest().len() as u64),
-                _=>r.finish().map(|_|0),
+        for data in [
+            &[][..],
+            &[1],
+            &[0, 0, 0, 0],
+            &[1, 0, 0, 0, 255],
+            &[2, 0, 0, 0, 1],
+            &[2, 0, 0, 0, 0xc3, 0xa9],
+            &[255, 255, 255, 255],
+            &[2, 0, 0, 0, 5, 0, 4],
+        ] {
+            let mut r = Reader::new(data);
+            let v: Result<u64, _> = match op {
+                0 => r.take(2).map(|x| x.len() as u64),
+                1 => r.len().map(|n| n as u64),
+                2 => r.count().map(|n| n as u64),
+                3 => r.bytes().map(|s| s.len() as u64),
+                4 => r.str().map(|s| s.len() as u64),
+                5 => r.section().map(|c| c.rest().len() as u64),
+                _ => r.finish().map(|_| 0),
             };
-            let mut w=Writer::new();w.u32(op);w.bytes(data);
-            outcome(&mut w,v.clone().err(),r.position());w.u64(v.unwrap_or(0));emit("boundary",w);
+            let mut w = Writer::new();
+            w.u32(op);
+            w.bytes(data);
+            outcome(&mut w, v.clone().err(), r.position());
+            w.u64(v.unwrap_or(0));
+            emit("boundary", w);
         }
     }
 }
 
 pub fn lists() {
-    for data in [&[][..],&[0,0,0,0], &[1,0,0,0,0], &[2,0,0,0,1], &[3,0,0,0,0,0,1]]{
-        let mut r=Reader::new(data);
-        let value=Vec::<()>::decode(&mut r);
-        let mut w=Writer::new();w.bytes(data);
-        outcome(&mut w,value.err(),r.position());
-        emit("grown",w);
+    for data in [
+        &[][..],
+        &[0, 0, 0, 0],
+        &[1, 0, 0, 0, 0],
+        &[2, 0, 0, 0, 1],
+        &[3, 0, 0, 0, 0, 0, 1],
+    ] {
+        let mut r = Reader::new(data);
+        let value = Vec::<()>::decode(&mut r);
+        let mut w = Writer::new();
+        w.bytes(data);
+        outcome(&mut w, value.err(), r.position());
+        emit("grown", w);
     }
+}
+
+pub fn debug_cases() {
+    use Shape::*;
+    for a in [
+        "á😀",
+        "\u{301}",
+        "\u{7f}\u{1}\u{a0}\u{200d}",
+        "x\u{301}y",
+        "\u{10ffff}",
+        "\\\"'\t\r\n\0",
+    ] {
+        view(
+            &Str(Cap::NONE),
+            &encode(&a.to_owned()),
+            &encode(&"hello".to_owned()),
+        );
+    }
+    for bits in [
+        0,
+        1,
+        0x7fffff,
+        0x800000,
+        0x7f7fffff,
+        0x80000000u32,
+        0x7fc01234,
+        0xff800000,
+        1e-5f32.to_bits(),
+        1e-4f32.to_bits(),
+        1e15f32.to_bits(),
+        1e16f32.to_bits(),
+        1.25f32.to_bits(),
+    ] {
+        view(&F32, &bits.to_le_bytes(), &1f32.to_le_bytes());
+    }
+    for bits in [
+        0,
+        1,
+        0xfffffffffffff,
+        0x10000000000000,
+        0x7fefffffffffffff,
+        0x8000000000000000u64,
+        0xfff8000000000001,
+        0xfff0000000000000,
+        1e-5f64.to_bits(),
+        1e-4f64.to_bits(),
+        1e15f64.to_bits(),
+        1e16f64.to_bits(),
+        (-0.125f64).to_bits(),
+    ] {
+        view(&F64, &bits.to_le_bytes(), &1f64.to_le_bytes());
+    }
+}
+
+pub fn evolution() {
+    let variant = |planned: bool, tags: &[u32]| {
+        Shape::Enum(Enum {
+            id: 34,
+            name: "",
+            variants: vec![Variant {
+                tag: 7,
+                name: "V",
+                fields: tags
+                    .iter()
+                    .map(|&tag| Field {
+                        tag,
+                        name: "",
+                        shape: Shape::U8,
+                        default: None,
+                    })
+                    .collect(),
+                retired: Retired::default(),
+                planned: Planned(planned),
+            }],
+        })
+    };
+    for planned in [false, true] {
+        let a = variant(true, &[1, 2]);
+        for b in [
+            variant(planned, &[1, 2]),
+            variant(planned, &[2, 1]),
+            variant(planned, &[2]),
+        ] {
+            let mut wire = Wire::default();
+            let result = a.evolved(&b, 0, &mut wire);
+            let mut w = Writer::new();
+            w.bool(planned);
+            w.bytes(&shape_bytes(&a));
+            w.bytes(&shape_bytes(&b));
+            outcome(&mut w, result.err(), 0);
+            w.bool(!wire.is_empty());
+            emit("evolve", w)
+        }
+    }
+}
+
+pub fn containers() {
+    let mut seq = Seq::<u32, 2>::new();
+    let mut w = Writer::new();
+    for op in [0, 1, 1, 1, 0, 1, 2, 0] {
+        w.u32(op);
+        let mut ret = None;
+        let err = match op {
+            0 => {
+                ret = seq.pop();
+                None
+            }
+            1 => seq.push(12).err(),
+            _ => {
+                seq.clear();
+                None
+            }
+        };
+        outcome(&mut w, err, seq.len());
+        w.u32(ret.unwrap_or(u32::MAX));
+        w.bytes(&encode(&seq));
+    }
+    emit("seq", w);
+    for bytes in [
+        &[][..],
+        &[2, 0, 0, 0],
+        &[1, 0, 0, 0, 1],
+        &[3, 0, 0, 0, 1, 2, 3],
+        &[2, 0, 0, 0, 1, 0],
+    ] {
+        let mut r = Reader::new(bytes);
+        let result = Seq::<bool, 2>::skip(&mut r);
+        let mut w = Writer::new();
+        w.bytes(bytes);
+        outcome(&mut w, result.err(), r.position());
+        emit("seqskip", w);
+    }
+    for storage in 0..5 {
+        let about = match storage {
+            0 => u8::about(),
+            1 => Str::<13>::about(),
+            2 => Seq::<bool, 7>::about(),
+            3 => Option::<u16>::about(),
+            _ => Shared::<Str<6>>::about(),
+        };
+        let (tag, cap) = match about {
+            About::Plain => (0, u32::MAX),
+            About::Capped(n, _) => (2, n),
+            About::Items(_) => (3, u32::MAX),
+            _ => unreachable!(),
+        };
+        let mut w = Writer::new();
+        w.u32(storage);
+        w.u32(tag);
+        w.u32(cap);
+        emit("about", w)
+    }
+}
+pub fn chunks() {
+    use refusal::{Argument::*, Refusal};
+    let body = Refusal {
+        code: "E0007",
+        arguments: vec![
+            Signed(-7),
+            Unsigned(77),
+            Float(1),
+            Float64(2),
+            Text("é"),
+            Owned("abc".into()),
+            Nested(Box::new(Refusal {
+                code: "E1000",
+                arguments: vec![Formats(vec![0, 255])],
+            })),
+        ],
+    };
+    for stop in 0..=22 {
+        let mut w = Writer::new();
+        w.u32(stop);
+        let mut index = 0;
+        let result = body.write(|chunk| {
+            w.bytes(chunk);
+            if index == stop {
+                return Err(());
+            }
+            index += 1;
+            Ok(())
+        });
+        w.bool(result.is_ok());
+        w.u32(index);
+        emit("chunks", w)
+    }
+}
+
+pub fn messages() {
+    use refusal::*;
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    for id in [10, 11, 1201, 1202, 1203, 1204, 1205] {
+        let err = std::panic::catch_unwind(|| match id {
+            10 => {
+                clamp_f32(0., 1., -1.);
+            }
+            11 => {
+                clamp_f64(0., f64::NAN, 1.);
+            }
+            1201 => column_mismatch(42),
+            1202 => column_missing(42),
+            1203 => fallback_captured("é"),
+            1204 => fallback_populated("é"),
+            _ => mixed_page(),
+        })
+        .unwrap_err();
+        let msg = err
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| err.downcast_ref::<&str>().copied())
+            .unwrap();
+        let mut w = Writer::new();
+        w.u32(id);
+        w.str(msg);
+        emit("messages", w)
+    }
+    std::panic::set_hook(hook);
 }

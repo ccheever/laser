@@ -1,0 +1,143 @@
+// Fixed-width plan projection. Each route lends name, pattern, parent,
+// tab, fallback and optional domain. Both dependency owners allocate
+// their own rows. No host routing, percent decoding or string sorting.
+fn loader_rt_text(s: Slice[u8], v: Slice[u32], p: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return rtStr(s: s.take(v[p+1]).tail(v[p]), edit h:)
+
+fn loader_loc_text(s: Slice[u8], v: Slice[u32], p: u32, edit a: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return loc_lit(edit a:, b: s.take(v[p+1]).tail(v[p]))
+
+fn loader_table(s: Slice[u8], v: Slice[u32], edit h, edit a: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let rows=rtNew(kind: RT_LIST, edit h:)
+	let table=rtNew(kind: RT_MAP, edit h:)
+	let _=rtPut(a: table, key: b"routes", v: rows, edit h:)
+	let declared=loc_list(edit a:)
+	a[5]=declared
+	a[6]=loc_list(edit a:)
+	a[11]=1
+	let n=v[0]
+	let blank=loc_lit(edit a:, b: b"")
+	for i in 0..<n:
+		let p=4+i*9
+		let r=rtNew(kind: RT_MAP, edit h:)
+		let _=rtAdd(a: rows, v: r, edit h:)
+		let name=loader_rt_text(s:, v:, p:, edit h:)
+		let pattern=loader_rt_text(s:, v:, p: p+2, edit h:)
+		let _=rtPut(a: r, key: b"name", v: name, edit h:)
+		let _=rtPut(a: r, key: b"pattern", v: pattern, edit h:)
+		let fields=loc_list(edit a:)
+		let lname=loader_loc_text(s:, v:, p:, edit a:)
+		let lpat=loader_loc_text(s:, v:, p: p+2, edit a:)
+		let _=loc_push(edit a:, xs: fields, k: lname, v: 0)
+		let _=loc_push(edit a:, xs: fields, k: lpat, v: 0)
+		for j in 2..<7:
+			let _=loc_push(edit a:, xs: fields, k: blank, v: 0)
+		var parent=blank
+		if v[p+4]!=4294967295:
+			let id=rtN(n: v[p+4], edit h:)
+			let _=rtPut(a: r, key: b"parent", v: id, edit h:)
+			let str=rtDecimal(dst: rtNew(kind: RT_TEXT, edit h:), n: as_u64(v[p+4]), edit h:)
+			parent=loc_buf(edit a:, n: 10)
+			let len=rtLen(a: str, h:)
+			for j in 0..<len:
+				let _=loc_add(edit a:, s: parent, c: rtAt(a: str, i: j, h:))
+		let _=loc_push(edit a:, xs: fields, k: parent, v: 0)
+		let _=loc_push(edit a:, xs: fields, k: blank, v: 0)
+		let _=loc_push(edit a:, xs: fields, k: blank, v: 0)
+		var flag=blank
+		if v[p+5]!=0: flag=loc_lit(edit a:, b: b"T")
+		if v[p+6]!=0: flag=loc_lit(edit a:, b: b"N")
+		let _=loc_push(edit a:, xs: fields, k: flag, v: 0)
+		let _=rtPut(a: r, key: b"tab", v: rtBool(v: v[p+5]!=0, edit h:), edit h:)
+		let _=rtPut(a: r, key: b"notfound", v: rtBool(v: v[p+6]!=0, edit h:), edit h:)
+		let row=loc_route(edit a:, fields:)
+		let _=loc_push(edit a:, xs: declared, k: lname, v: row)
+		let count=v[p+8]
+		if count!=4294967295:
+			let pages=loc_list(edit a:)
+			let domain=rtNew(kind: RT_LIST, edit h:)
+			let _=loc_set(edit a:, p: row, i: 9, v: pages)
+			a[9]=1
+			let _=rtPut(a: r, key: b"allowed_values", v: domain, edit h:)
+			for j in 0..<count:
+				let at=v[p+7]+j*2
+				let _=rtAdd(a: domain, v: loader_rt_text(s:, v:, p: at, edit h:), edit h:)
+				let _=loc_push(edit a:, xs: pages, k: loader_loc_text(s:, v:, p: at, edit a:), v: 0)
+		if a[1]!=0 or h[5]!=0: return 0
+	let t=rtTable(table:, edit h:)
+	let names=rtAt(a: t, i: 2, h:)
+	let params=loc_list(edit a:)
+	a[14]=params
+	let bound=rtLen(a: names, h:)
+	for i in 0..<bound:
+		let k=rtAt(a: names, i:, h:)
+		let size=rtLen(a: k, h:)
+		let key=loc_buf(edit a:, n: size)
+		for j in 0..<size:
+			let _=loc_add(edit a:, s: key, c: rtAt(a: k, i: j, h:))
+		let _=loc_push(edit a:, xs: params, k: key, v: 0)
+	let queries=loc_list(edit a:)
+	a[15]=queries
+	let total=v[2]
+	for i in 0..<total:
+		let _=loc_push(edit a:, xs: queries, k: loader_loc_text(s:, v:, p: v[1]+2*i, edit a:), v: 0)
+	let _=loc_declared(edit a:, rows: declared)
+	if loc_check_table(edit a:)==0: return 0
+	if loc_check_redirects(edit a:, checked: true)==0: return 0
+	return t
+
+@export_abi
+pub fn loader_path_offset(url: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<url.len:
+		if url.len-i>=3 and url[i]==58 and url[i+1]==47 and url[i+2]==47:
+			for j in i+3..<url.len:
+				if url[j]==47: return j
+			return 4294967295
+	return 0
+
+@export_abi
+pub fn loader_top(s, url: Slice[u8], v: Slice[u32], edit h, edit a: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not rtInit(edit h:) or a.len<32: return 2
+	for i in 0..<32:
+		a[i]=0
+	a[0]=32
+	h[10]=4294967295
+	if v[3]==0:
+		if url.len==1 and url[0]==47: return 1
+		return 0
+	let t=loader_table(s:, v:, edit h:, edit a:)
+	if h[5]!=0 or a[1]!=0: return 2
+	if t==0: return 0
+	let path=loc_lit(edit a:, b: url)
+	if not loc_valid(a:, s: path): return 0
+	let canon=loc_canonical(edit a:, s: path, frag: false, legacy: true)
+	if a[1]!=0: return 2
+	if a[2]!=0 or canon==0: return 0
+	let incoming=rtNew(kind: RT_TEXT, edit h:)
+	let len=loc_len(a:, s: canon)
+	for i in 0..<len:
+		let _=rtAdd(a: incoming, v: loc_byte(a:, s: canon, i:), edit h:)
+	var router=rtFresh(next: 0, edit h:)
+	let normalized=rtCanonical(a: incoming, edit h:)
+	let fragment=rtFragment(a: incoming, edit h:)
+	if rtOpen(t:, r: router, url: normalized, frag: fragment, rooted: false, checked: false, edit h:)!=0:
+		router=rtFresh(next: 0, edit h:)
+		let _=rtOpen(t:, r: router, url: rtStr(s: b"/", edit h:), frag: 0, rooted: false, checked: false, edit h:)
+	if h[5]!=0: return 2
+	let entry=rtLast(a: rtSelected(r: router, h:), h:)
+	if entry==0: return 0
+	h[8]=t
+	h[9]=entry
+	let name=rtName(row: entry, h:)
+	let count=v[0]
+	for i in 0..<count:
+		let row=rtRow(t:, i:, h:)
+		if not rtFlag(a: row, key: b"notfound", h:) and rtEq(a: name, b: rtName(row:, h:), h:):
+			h[10]=i
+			break
+	return 1

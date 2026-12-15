@@ -1,0 +1,91 @@
+// Positions count the bytes required even after the destination fills.
+// Callers publish only on success. A short buffer can be retried exactly.
+record NumWrite:
+	end: u32
+	left: u32
+	needed: u64
+	status: u32
+
+fn num_reject(cap, at: u32) -> NumWrite:
+	if at>cap: return NumWrite(end: 0, left: cap, needed: 0, status: 2)
+	return NumWrite(end: at, left: cap-at, needed: 0, status: 2)
+
+fn num_finish(cap, at: u32, pos: u64) -> NumWrite:
+	if at>cap: return num_reject(cap:, at:)
+	if pos>as_u64(cap): return NumWrite(end: at, left: cap-at, needed: pos, status: 1)
+	return NumWrite(end: as_u32(pos), left: cap-as_u32(pos), needed: pos, status: 0)
+
+fn num_byte(edit dst: Slice[u8], pos: u64, c: u32) -> u64:
+	if pos<as_u64(dst.len): dst[as_u32(pos)]=as_u8(c)
+	return pos+1
+
+fn num_bytes(edit dst: Slice[u8], pos: u64, s: Slice[u8]) -> u64:
+	let end=pos+as_u64(s.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<s.len:
+			dst[as_u32(pos)+i]=s[i]
+	return end
+
+fn num_repeat(edit dst: Slice[u8], pos: u64, c, count: u32) -> u64:
+	let end=pos+as_u64(count)
+	if end<=as_u64(dst.len):
+		let stop=as_u32(end)
+		for i in as_u32(pos)..<stop:
+			dst[i]=as_u8(c)
+	return end
+
+fn num_scalar_valid(c: u32) -> bool:
+	return c<=1114111 and (c<55296 or c>=57344)
+
+fn num_char(edit dst: Slice[u8], pos: u64, c: u32) -> u64:
+	if c<128: return num_byte(edit dst:, pos:, c:)
+	var p=pos
+	if c<2048:
+		p=num_byte(edit dst:, pos: p, c: 192|(c>>6))
+	else:
+		if c<65536:
+			p=num_byte(edit dst:, pos: p, c: 224|(c>>12))
+		else:
+			p=num_byte(edit dst:, pos: p, c: 240|(c>>18))
+			p=num_byte(edit dst:, pos: p, c: 128|((c>>12)&63))
+		p=num_byte(edit dst:, pos: p, c: 128|((c>>6)&63))
+	return num_byte(edit dst:, pos: p, c: 128|(c&63))
+
+fn num_pad(edit dst: Slice[u8], pos: u64, c, n: u32) -> u64:
+	if c<128: return num_repeat(edit dst:, pos:, c:, count: n)
+	var width: u64=2
+	if c>=2048: width=3
+	if c>=65536: width=4
+	let end=pos+width*as_u64(n)
+	if end>as_u64(dst.len): return end
+	var p=pos
+	for i in 0..<n:
+		p=num_char(edit dst:, pos: p, c:)
+	return p
+
+fn num_message(edit dst: Slice[u8], text: Slice[u8], width, precision, align, fill: u32) -> NumWrite:
+	var n=text.len
+	if precision<n: n=precision
+	var extra: u32=0
+	if width>n: extra=width-n
+	var left: u32=0
+	if align==1: left=extra
+	if align==2: left=extra/2
+	var pos=num_pad(edit dst:, pos: 0, c: fill, n: left)
+	let s=text.take(n)
+	pos=num_bytes(edit dst:, pos:, s:)
+	pos=num_pad(edit dst:, pos:, c: fill, n: extra-left)
+	return num_finish(cap: dst.len, at: 0, pos:)
+
+@export_abi
+fn num_error(edit dst: Slice[u8], status, style, width, precision, align, fill: u32) -> NumWrite:
+	if status<1 or status>2 or style>2 or align>2 or not num_scalar_valid(fill):
+		return num_reject(cap: dst.len, at: 0)
+	if style==1:
+		if status==1: return num_message(edit dst:, text: b"ParseFloatError { kind: Empty }", width: 0, precision: 100, align:, fill:)
+		return num_message(edit dst:, text: b"ParseFloatError { kind: Invalid }", width: 0, precision: 100, align:, fill:)
+	if style==2:
+		if status==1: return num_message(edit dst:, text: b"ParseFloatError {\n    kind: Empty,\n}", width: 0, precision: 100, align:, fill:)
+		return num_message(edit dst:, text: b"ParseFloatError {\n    kind: Invalid,\n}", width: 0, precision: 100, align:, fill:)
+	if status==1: return num_message(edit dst:, text: b"cannot parse float from empty string", width:, precision:, align:, fill:)
+	return num_message(edit dst:, text: b"invalid float literal", width:, precision:, align:, fill:)

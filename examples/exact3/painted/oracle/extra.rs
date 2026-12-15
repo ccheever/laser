@@ -90,4 +90,48 @@ fn main() {
     };
     lines::access(&r.accessibility, 0, &mut emit);
     lines::display(&r, &mut emit);
+
+    for i in 0..3 {
+        r.covered.clear();
+        r.owned.clear();
+        let d = &mut r.display[0];
+        d.clip = [
+            Clip::Unspecified,
+            Clip::Unclipped,
+            Clip::Rectangle((-0., 0.5, 1.0, 2.0)),
+        ][i];
+        d.rectangle = [
+            (1e-5, 1e-4, 1e16, 1e15),
+            (f32::MIN_POSITIVE, f32::MAX, -0., 1.25),
+            (0., 1., 2., 3.),
+        ][i];
+        d.text = [None, Some("".into()), Some("a\n\u{301}\0\"é".into())][i].clone();
+        if i == 2 {
+            d.font = Some(exact_scene::Font::new(9, 13.5));
+            d.paint = Some(exact_scene::Paint {
+                node: 9,
+                background_light: 2,
+                top: 1.0,
+                bottom_left_y: 3.25,
+                ..Default::default()
+            });
+            d.colour = Some(exact_scene::TextColour::new(9, 12, 0xffffffff));
+            d.drawn_by_role = Some(exact_painted::RoleDrawing {
+                role: exact_scene::Role::GraphicsObject,
+                flags: 33,
+            });
+        }
+        let want = r.display_text();
+        lines::display(&r, &mut |kind, _, _, fields| {
+            if kind == 1 {
+                println!(
+                    "pub fn test_painted_typed_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8, 2048]=fixed_new()\n\tlet n=painted_line(kind: 1, depth: 0, platform: false, fields: {}, edit dst: buf.as_mut_slice())\n\tif n!={}: return false\n\tlet view=buf.as_slice()\n\treturn base_compare(a: view.take({}), b: {})==0",
+                    lit(fields),
+                    want.len(),
+                    want.len(),
+                    lit(want.as_bytes())
+                );
+            }
+        });
+    }
 }

@@ -96,7 +96,20 @@ own:
   in for K only where the Rust original is a constant.
 - **Every failure branch and every boundary has a vector or test that
   refuses its mutation.** The auditor seeds mutations the lane did not,
-  and each one the check accepts is a finding.
+  and each one the check accepts is a finding. `kmutate FILE.lsrk
+  --root DIR --run 'COMMAND'` (on every lane's `PATH`) seeds one
+  small fault at a time (a flipped comparison, a swapped operator, a
+  constant one off) into a copy of the crate's K and lists the faults
+  the command accepts. Run it on each implementation file with a
+  command that tests the K and compares it with the committed vectors.
+  A survivor gets a vector or test, or a line in
+  `mutation-survivors.tsv` giving the reason the changed program is
+  the same program.
+- **The Rust reference is built with the toolchain it pins** (1.100.1
+  in its `rust-toolchain.toml`). The environment selects it with
+  `RUSTUP_TOOLCHAIN`, so a crate copied outside the tree builds with it
+  too. Evidence records `rustc --version` and the compiler commit from
+  the commands that ran, never as literals.
 
 In this repository `@ref LLP NNNN` names one of Laser's own LLPs and
 the repository check resolves it. Cite an Exact3 design in plain words

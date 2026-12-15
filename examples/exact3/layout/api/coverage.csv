@@ -24,9 +24,9 @@ layout/api/src/job/shaping.rs,429,src,untouched,0,,jobs group. Rust owns the fil
 layout/api/src/job_tree.rs,30,src,untouched,0,,tree group. Rust owns the file.
 layout/api/src/lanes.rs,224,src,untouched,0,shared.lsrk,lists group. Shared declarations only. Rust owns behavior.
 layout/api/src/leaf.rs,1257,src,partial,3,shared.lsrk core/host.lsrk,"LeafMetrics fixed and valid including known axes. Rust owns constrained measurement and leaf solver, storage, memoization and lifecycle."
-layout/api/src/lib.rs,109,src,partial,3,shared.lsrk core/lib.lsrk,K owns DefaultHasher initialization and streaming FNV writes. Map and set reexports remain Rust.
+layout/api/src/lib.rs,109,src,partial,3,shared.lsrk core/lib.lsrk core/map.lsrk vendor/base/table.lsrk,Rung 3 for DefaultHasher initialization and streaming FNV writes. K map and set operations under evaluation.
 layout/api/src/lines.rs,579,src,untouched,0,shared.lsrk,text group. Shared declarations only. Rust owns behavior.
-layout/api/src/pages.rs,1237,src,partial,3,shared.lsrk core/pages.lsrk core/marks.lsrk core/radix.lsrk core/dense.lsrk core/slots.lsrk,Rung 3 for PageKey and NodeMarks. Pages directory and slots under evaluation. Rust still owns retirement.
+layout/api/src/pages.rs,1237,src,partial,3,shared.lsrk core/pages.lsrk core/marks.lsrk core/radix.lsrk core/dense.lsrk core/slots.lsrk core/retire.lsrk core/loans.lsrk,Rung 3 for PageKey and NodeMarks. K controls directory and handle loans and retirement. Long Pilot replays pending. Adapter stores generic V and backs contiguous loans.
 layout/api/src/paint.rs,269,src,untouched,0,shared.lsrk,views group. Shared declarations only. Rust owns behavior.
 layout/api/src/percentage.rs,165,src,untouched,0,shared.lsrk,lengths group. Shared declarations only. Rust owns behavior.
 layout/api/src/positioned.rs,46,src,untouched,0,,lengths group. Rust owns the file.

@@ -1,0 +1,13 @@
+pub fn test_gc_looks_limit_malformed() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	var stack: FixedArray[u32, 4]=fixed_new()
+	a[2]=3
+	let bad=gc_publish_limit(schema: a.as_slice(), bytes: b"\x02", edit stack: stack.as_mut_slice())
+	let extra=gc_publish_limit(schema: a.as_slice(), bytes: b"\x01\x00", edit stack: stack.as_mut_slice())
+	a[0]=16
+	let missing=gc_publish_limit(schema: a.as_slice(), bytes: b"\x00\x00\x00\x00", edit stack: stack.as_mut_slice())
+	a[0]=11
+	a[1]=7
+	let truncated=gc_publish_limit(schema: a.as_slice(), bytes: b"\x03\x00\x00\x00xy", edit stack: stack.as_mut_slice())
+	let capped=gc_publish_limit(schema: a.as_slice(), bytes: b"\x08\x00\x00\x00", edit stack: stack.as_mut_slice())
+	return bad.unit_code==2 and extra.unit_code==2 and missing.unit_code==2 and truncated.unit_code==2 and capped.unit_code==0 and capped.actual==8 and capped.limit==7

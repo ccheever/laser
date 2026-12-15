@@ -1,0 +1,23 @@
+// Compact fixture rows. The live adapter lends one Plan row at a time.
+fn ibx_fixture(bytes, params, types, fields, pool: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var cursor: FixedArray[u32, 203]=fixed_new()
+	var row: FixedArray[u32, 5]=fixed_new()
+	var start: u32=0
+	var n: u32=0
+	while true:
+		let code=ibx_typed(bytes:, arity: params.len/4, edit cursor: cursor.as_mut_slice(), row: row.as_slice(), name: pool.tail(start).take(n))
+		if code==0: return 0
+		if code==1: return 4294967295
+		if code==2: return cursor[2]
+		let key=cursor[4]
+		if code==6:
+			start=fields.read_u32_le(key*12+4)
+			n=fields.read_u32_le(key*12+8)
+			continue
+		var id=key
+		if code==3: id=params.read_u32_le(key*4)
+		if code==5: id=fields.read_u32_le(key*12)
+		for j in 0..<5:
+			row[j]=types.read_u32_le(id*20+j*4)
+	return 0
