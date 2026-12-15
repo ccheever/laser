@@ -11,7 +11,7 @@ here=Path(__file__).parent
 manifest=src/'Cargo.toml'
 (repo/'cli/governs/Cargo.toml').write_text(manifest.read_text().replace('[package]',f'[package]\nbuild = "{out}/build.rs"')+f'\n[lib]\npath = "{out}/lib.rs"\n')
 (out/'build.rs').write_text(f'fn main() {{println!("cargo:rustc-link-search=native={s}");println!("cargo:rerun-if-changed={s}/liball.a");println!("cargo:rustc-env=WORK_DIR={s}");}}')
-host=(here/'host.rs').read_text()
+host=(here/'host.rs').read_text()+(here/'kjson.rs').read_text()
 r9=bool(os.environ.get('GV_R9'))
 if r9:
     # R9 variant: GV_SKIP=<entry> makes that K entry return early without
@@ -24,7 +24,7 @@ if r9:
 lib='#![allow(unused,dead_code)]\nmod host;\n'
 for file in sorted(here.glob('*.rs')):
     mod=file.stem
-    if mod=='host':continue
+    if mod in ('host','r9','kjson'):continue
     lib+=f'pub mod {mod};\n'
     stock=(src/'src'/file.name).read_text()
     decls=''

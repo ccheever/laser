@@ -9,21 +9,28 @@ pub fn targets(dir: &Path) -> Result<Vec<Target>, String> {
     Ok(from_value(x).unwrap())
 }
 #[cfg(test)]
-#[derive(PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 enum Token {
+    Ident(String),
+    Attr(String),
     Open,
     Close,
+    Semi,
     Other,
 }
 #[cfg(test)]
 fn lex(text: &str) -> Vec<Token> {
-    let codes: Vec<u32> = from_value(call(Path::new(""), 13, json!(text))).unwrap();
-    codes
+    let pairs: Vec<(u32, String)> = from_value(call(Path::new(""), 13, json!(text))).unwrap();
+    pairs
         .into_iter()
-        .map(|n| match n {
+        .map(|(kind, text)| match kind {
+            1 => Token::Ident(text),
+            2 => Token::Attr(text),
             3 => Token::Open,
             4 => Token::Close,
-            _ => Token::Other,
+            5 => Token::Semi,
+            6 => Token::Other,
+            _ => panic!("K token kind {kind}"),
         })
         .collect()
 }
