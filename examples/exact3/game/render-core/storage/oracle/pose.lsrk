@@ -338,6 +338,8 @@ pub fn test_rc_index_retry() -> bool:
 	if t.code!=12 or t.len!=0: return false
 	t=rc_index_edit(t:,edit nodes: nodes.as_mut_slice(),key: 7,insert: true)
 	if t.code!=0 or t.len!=1 or t.old!=0: return false
+	let denied=rc_index_edit(t:,edit nodes: nodes.as_mut_slice().take_mut(6),key: 8,insert: true)
+	if denied.code!=12 or denied.old!=t.old or denied.comparisons!=t.comparisons: return false
 	t=rc_index_edit(t:,edit nodes: nodes.as_mut_slice(),key: 8,insert: true)
 	if t.len!=2 or t.old!=1: return false
 	t=rc_index_edit(t:,edit nodes: nodes.as_mut_slice(),key: 8,insert: false)
@@ -364,3 +366,31 @@ pub fn test_rc_index_bounds() -> bool:
 	t.free=5
 	let bad=rc_index_edit(t:,edit nodes: nodes.as_mut_slice(),key: 3,insert: true)
 	return bad.code==12 and bad.len==1
+
+pub fn test_rc_owner_alias() -> bool:
+	facets no_gc, fuel
+	let left=b"\x3a\x11\xbd\x1c\xe0\x50\x0d\x57"
+	let right=b"\x14\xdf\x5d\xa7\xbf\xbd\x72\xf5"
+	if rc_owner_bucket(scope: 0,kind: 1,a: 2,b: 3,key: left)!=2736510987: return false
+	if rc_owner_bucket(scope: 0,kind: 1,a: 2,b: 3,key: right)!=2736510987: return false
+	if rc_owner_bucket(scope: 4294967296,kind: 1,a: 2,b: 3,key: left)==2736510987: return false
+	if rc_owner_bucket(scope: 1,kind: 1,a: 2,b: 3,key: left)==2736510987: return false
+	if rc_owner_bucket(scope: 0,kind: 0,a: 2,b: 3,key: left)!=rc_owner_bucket(scope: 0,kind: 0,a: 2,b: 3,key: right): return false
+	let cmp=rc_order_cmp(a_sort: 0,a_kind: 1,a_first: 2,a_second: 3,a_key: left,a_part: 0,b_sort: 0,b_kind: 1,b_first: 2,b_second: 3,b_key: right,b_part: 0)
+	if cmp!=1 or rc_owner_probe(count: 2,at: 0,cmp:)!=1: return false
+	if rc_owner_probe(count: 2,at: 1,cmp: 0)!=0x100000001: return false
+	if rc_owner_probe(count: 2,at: 1,cmp: -1)!=0x200000002: return false
+	if rc_owner_probe(count: 0,at: 0,cmp: 2)!=0x200000000: return false
+	if rc_owner_probe(count: 2,at: 0,cmp: 2)!=0: return false
+	if rc_owner_forget(count: 2,at: 0)!=1: return false
+	return rc_owner_forget(count: 1,at: 0)==0x100000000
+
+pub fn test_rc_owner_limits() -> bool:
+	facets no_gc
+	if rc_owner_probe(count: 2,at: 1,cmp: 2)!=0xffffffffffffffff: return false
+	if rc_owner_probe(count: 2,at: 2,cmp: 0)!=0xffffffffffffffff: return false
+	if rc_owner_probe(count: 2,at: 0,cmp: -2)!=0xffffffffffffffff: return false
+	if rc_owner_probe(count: 2,at: 0,cmp: 3)!=0xffffffffffffffff: return false
+	if rc_owner_probe(count: 4294967295,at: 4294967294,cmp: -1)!=0xffffffffffffffff: return false
+	if rc_owner_forget(count: 2,at: 2)!=0xffffffffffffffff: return false
+	return rc_owner_forget(count: 2,at: 1)==1

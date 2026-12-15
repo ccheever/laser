@@ -13,7 +13,9 @@ def order_module(original):
 def poses_module(original):
     adapter=Path(__file__).resolve().parent/'adapter'
     original=original.replace('pages: KeyMap<u32, ', 'pages: Index<').replace('held: KeyMap<u32, ', 'held: Index<')
-    original=original.replace('KeyMap, KeySet, OrderedMap', 'OrderedMap')+(adapter/'index.rs').read_text()
+    original=original.replace('slots: OrderedMap<(Scope, Owner), (u32, u32)>','slots: Owners')
+    original=original.replace('{KeyMap, KeySet, OrderedMap, PackKey}', 'PackKey')
+    original+=(adapter/'index.rs').read_text()+(adapter/'owners.rs').read_text()
     original=(original[:original.index('impl Generations {')]+
               (adapter/'generations.rs').read_text().rstrip()[:-1]+original[original.index('    fn len(&self) -> u32 {'):])
     original=(original[:original.index('impl Instances {')]+(adapter/'instances.rs').read_text()+

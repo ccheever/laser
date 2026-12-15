@@ -150,3 +150,11 @@ edits.extend([
     ('side_cut','b=(at+1)<<9','b=at<<9'),
     ('side_previous','a=((at-1)<<9)|(previous-1)','a=((at-1)<<9)|previous'),
 ])
+edits.extend([
+    ('owner_view','h=(h^as_u32(scope>>32))*%16777619','h=h*%16777619'),
+    ('owner_key','h=(h^as_u32(key[i]))*%16777619','h=h*%16777619'),
+    ('owner_entity','if kind==1:\n\t\tfor i in 0..<key.len:', 'if kind==0:\n\t\tfor i in 0..<key.len:'),
+    ('owner_probe','if at+1<count: return as_u64(at+1)','if at+1<count: return as_u64(at)'),
+    ('owner_hit','if cmp==0: return 0x100000000|as_u64(at)', 'if cmp==0: return 0x100000000'),
+    ('owner_swap','if count==1: return 0x100000000','if count!=1: return 0x100000000'),
+])

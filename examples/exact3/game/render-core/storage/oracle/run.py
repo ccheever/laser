@@ -124,6 +124,8 @@ def check():
         stock=(game/'render-core/src/poses.rs').read_text()
         compact=(stock[:stock.index('/// The free runs of the second range')]+(oracle/'compact_runs.inc').read_text()+
                  stock[stock.index('/// One slot range, with its pending'):])
+        compact=compact.replace('slots: OrderedMap<(Scope, Owner), (u32, u32)>','slots: Buckets')
+        compact+=(oracle/'compact_owners.inc').read_text()
         section=poses_module(stock)
         for name,body in [('stock',stock),('compact',compact),('pose_k',section),('pose_all',section.replace('crate::mirror','crate::adapted'))]:
             (work/(name+'.rs')).write_text(body+(oracle/'pose_work.inc').read_text())
