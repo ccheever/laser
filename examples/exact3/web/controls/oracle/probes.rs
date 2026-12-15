@@ -73,6 +73,8 @@ fn main() {
             emit(0, &h, &h.ordinary_activation().unwrap());
             emit(1, &h, &h.ordinary_bootstrap(arg).unwrap());
             let rows = h.ordinary_rows("", arg);
+            emit(11, &h, &rows.record);
+            emit(14, &h, &rows.listeners);
             emit(17, &h, &rows.retire);
         }
         if !AUDIT {
@@ -141,6 +143,7 @@ fn main() {
                 row.attrs.push_str("if(name==='value'&&row.tag==='textarea'){if(fresh)node.defaultValue=value;continue;}");
             }
             h.text_rows(&mut row);
+            emit(25, &h, row.press);
             for (j, s) in [
                 &row.attrs,
                 &row.record,

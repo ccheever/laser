@@ -40,3 +40,6 @@ ordinary.lsrk	68	1	h.text	true
 ordinary.lsrk	88	1	h.text	true
 report.lsrk	4	1	false	true
 report.lsrk	4	1	p<0	false
+rows.lsrk	71	1	(web_control_flags(bits)&512)!=0	false
+rows.lsrk	116	1	h.textarea	false
+rows.lsrk	156	1	h.editable	false
