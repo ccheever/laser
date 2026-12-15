@@ -376,3 +376,10 @@ pub fn test_walk_previous_at_live_end() -> bool:
 	if se_walk(rows: rows.as_slice(), previous: 4294967298, actual: 5)!=SE_NONE: return false
 	rows[0]=2
 	return se_walk(rows: rows.as_slice(), previous: 4294967298, actual: 5)==4294967299
+
+pub fn test_preimage_short_digest() -> bool:
+	var digest: FixedArray[u8, 16]=fixed_new()
+	digest[0]=33
+	if se_preimage(source: b"app 2808820584", wanted: b"440d82854abfc601", edit held: digest.as_mut_slice().take_mut(15)): return false
+	if digest[0]!=33: return false
+	return se_preimage(source: b"app 2808820584", wanted: b"440d82854abfc601", edit held: digest.as_mut_slice())
