@@ -59,6 +59,14 @@ native adapter replays the same full requests and checks the resulting
 vectors. Fixtures cover missing and unreadable pages, the 120-item limit
 and column padding. They do not prove all rich-text segment combinations.
 
+## Markdown integration
+
+After the dependency refresh, all three original reader tests failed
+with ParseIntError InvalidDigit at the piece decoder. The new word stream
+uses one minus sign for an absent source range. Consume that marker or
+the two range words, then read the optional atom payload separately.
+The original terminal tests exercise the absent-source path.
+
 ## Additional checks
 
 The generated Rust oracle compares one million numeric prefix parses

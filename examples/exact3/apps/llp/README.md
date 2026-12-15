@@ -5,7 +5,7 @@ Target interface at the Exact3 pin. See coverage.csv for what is implemented and
 | Rust surface | K counterpart and owner |
 |---|---|
 | corpus::Entry (id, number, number_lower, sort_key, title, title_lower, path, kind, status, depth, body, body_lower) | llp_entry owns header ranges, numeric sort components and folded fields |
-| corpus::discover_default_root, parse_llp_number, scan_corpus, count_ci | llp_directory, llp_append, llp_directory, llp_append, llp_directory, llp_append, llp_root, llp_number, llp_scan, llp_count. Host supplies directory and file completions |
+| corpus::discover_default_root, parse_llp_number, scan_corpus, count_ci | llp_directory, llp_append, llp_directory, llp_append, llp_directory, llp_append, llp_directory, llp_append, llp_root, llp_number, llp_scan, llp_count. Host supplies directory and file completions |
 | LlpReader::starting_at, CallHandler::call | llp_reader, llp_start, llp_request, llp_probe, llp_locate, llp_index and llp_page own dispatch tags, cache slots, index, page, marks, outline and links. Host stores start path and scan results |
 | terminal_contract_path, terminal_links | host path and generated module. Cargo build and interactive main are host boundaries |
 
@@ -25,7 +25,7 @@ The adapter stores directory scan results and supplies path components,
 filesystem operations and Markdown segment conversion. K assigns corpus
 slots and orders the entries. See research.md for the remaining host work.
 
-The Rust reference and benchmark total 375 lines. The adapter totals 628 Rust
+The Rust reference and benchmark total 375 lines. The adapter totals 639 Rust
 lines. The shell, Python, Node and K test helpers total 422 lines. All of
 these counts exclude generated vectors and bindings.
 
