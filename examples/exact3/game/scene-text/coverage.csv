@@ -11,12 +11,12 @@ game/scene-text/src/inspect.rs,117,src,untouched,0,,Reference only
 game/scene-text/src/lex.rs,295,src,partial,2,lex.lsrk,K lexes the full grammar with decoded strings and diagnostics. Rust adapter integration pending.
 game/scene-text/src/lib.rs,405,src,partial,1,types.lsrk,Numeric limits only. Rust owns verdicts and faults.
 game/scene-text/src/main.rs,10,src,untouched,0,,Reference only
-game/scene-text/src/near.rs,151,src,untouched,0,,Reference only
+game/scene-text/src/near.rs,151,src,partial,2,near.lsrk,"K budget and hold counters, UTF-8 distance, candidate selection and suggestion formatting. Rust drives the lazy iterator and retains the winning string."
 game/scene-text/src/parse.rs,588,src,partial,2,parse.lsrk,Identifier and key grammar only. Rust owns syntax trees and recovery.
 game/scene-text/src/resident.rs,365,src,untouched,0,,Reference only
 game/scene-text/src/scene.rs,1163,src,untouched,0,,Reference only
 game/scene-text/src/shape_tests.rs,369,test,untouched,0,,Rust oracle only
-game/scene-text/src/value.rs,906,src,untouched,0,,Reference only
+game/scene-text/src/value.rs,906,src,partial,2,value.lsrk,K owns u128 digit and decimal grammar. Rust owns the shape walk and canonical encoding.
 game/scene-text/tests/acceptance.rs,590,test,untouched,0,,Rust oracle only
 game/scene-text/tests/assets.rs,750,test,untouched,0,,Rust oracle only
 game/scene-text/tests/bake.rs,146,test,untouched,0,,Rust oracle only

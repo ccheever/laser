@@ -31,3 +31,18 @@ encoding, hexadecimal digits and decimal padding. The unchanged private Rust
 lexer is compiled with the matching reference types for differential testing.
 Fixtures, generated lexical fragments and both development seeds compare
 token order, positions, spans, string contents, fault positions and text.
+
+## Comparison budgets and numbers
+
+The near-name interface is incremental. K charges the candidate even if the
+remaining budget is insufficient. The adapter stops pulling when K refuses
+and holds the last winning string by reference. This matters for path
+iterators that can contain a million entries. Rust still supplies the
+iterator and the Cell containing the six state words between calls. The
+distance row lives in a K arena. The Rust oracle exposes the remaining
+credit for comparison after each query.
+
+The number reader uses four u32 limbs. A later syntax error overrides an
+earlier overflow. Decimal syntax accepts an arbitrarily large valid digit
+sequence without converting its magnitude. These two helpers are local
+because base_integer has a different width and separator grammar.
