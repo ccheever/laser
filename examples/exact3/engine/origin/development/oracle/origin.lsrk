@@ -1,0 +1,75 @@
+// Check each field separately against the callback requirements in
+// CollectionLinks::check. Synthetic masks include impossible declarations.
+fn eod_compatible(f, m: u32) -> bool:
+	if (m&1)!=(f&1): return false
+	if ((m&2)!=0)!=((f&6)!=0): return false
+	if (m&4)!=(f&4): return false
+	if (m&8)!=(f&8): return false
+	if (m&16)!=(f&16): return false
+	if (f&8)!=0 and (f&32)!=(m&32): return false
+	if (f&16)==0: return true
+	return f>=64 and ((m&64)==0)==((f&1)==0)
+
+@export_abi
+pub fn test_eod_selection() -> bool:
+	for f in 0..<128:
+		var basic=f&3
+		if (f&4)!=0: basic=(f&1)+6
+		if (f&8)!=0: basic=8
+		if eo_for_plan(f)!=basic: return false
+		var admitted=basic+(f&16)
+		if (admitted&17)==17: admitted=admitted+64
+		if (f&32)!=0: admitted=40
+		if eo_for_admitted_plan(f)!=admitted: return false
+		for m in 0..<128:
+			if eo_select(facts: f, links: m)!=eod_compatible(f:, m:): return false
+	return EO_FLAT==0 and EO_NOTEBOOK==40
+
+@export_abi
+pub fn test_eod_builders() -> bool:
+	for m in 0..<256:
+		let c=eo_from_bits(m)
+		let wall=m%2==1
+		let elapsed=(m/2)%2==1
+		let wake=(m/4)%2==1
+		if c.wall!=wall or c.elapsed!=elapsed or c.wake!=wake: return false
+		if eo_bits(wall:, elapsed:, wake:)!=m%8 or eo_unbits(m)!=m%8: return false
+		var reader: u32=0
+		if m%4!=0: reader=1
+		if m<128 and (m&8)!=0: reader=2
+		if (m&16)!=0: reader=3
+		if eo_reader(m)!=reader: return false
+		var ext=m
+		if (m&8)!=0 and m<128: ext=m+128
+		var paged=(m&175)+16
+		if wall: paged=paged+64
+		if eo_with(links: m, operation: 0)!=m: return false
+		if eo_with(links: m, operation: 1)!=(ext|1): return false
+		if eo_with(links: m, operation: 2)!=paged: return false
+		if eo_with(links: m, operation: 3)!=(ext|2): return false
+		if eo_with(links: m, operation: 4)!=(ext|6): return false
+		if eo_with(links: m, operation: 5)!=(m&87)+8: return false
+		if eo_with(links: m, operation: 6)!=m: return false
+	return true
+
+@export_abi
+pub fn test_eod_prefix() -> bool:
+	if eo_envelope(b"abcd\x0c\xdd\x76\xd4\xe2\x0e\xad")!=0: return false
+	if eo_envelope(b"abcd\x0c\xdd\x76\xd4\xe2\x0e\xad\xf6")!=1: return false
+	if eo_envelope(b"abcd\x4b\x96\x3e\x02\xbb\x7d\xf7\xe9")!=2: return false
+	if eo_envelope(b"abcd\x4b\x96\x3e\x02\xbb\x7d\xf7\xe9x")!=2: return false
+	return eo_envelope(b"abcd\x4b\x96\x3e\x02\xbb\x7d\xf7\xe8")==0
+
+@export_abi
+pub fn test_eod_opening_guards() -> bool:
+	if not eo_bound(list: true, has_elem: true, elem: 8, shape: 8): return false
+	if eo_bound(list: false, has_elem: true, elem: 8, shape: 8): return false
+	if eo_bound(list: true, has_elem: false, elem: 8, shape: 8): return false
+	if eo_bound(list: true, has_elem: true, elem: 9, shape: 8): return false
+	if not eo_prohibited(b"authorization") or not eo_prohibited(b"AUTHORIZATION"): return false
+	if eo_prohibited(b"authorizatio") or eo_prohibited(b"authorization "): return false
+	if eo_prohibited(b"AuthorizatioM") or eo_prohibited(b"@uthorization"): return false
+	if not eo_web(dynamic: true, configured: true): return false
+	if not eo_web(dynamic: true, configured: false): return false
+	if not eo_web(dynamic: false, configured: false): return false
+	return not eo_web(dynamic: false, configured: true)

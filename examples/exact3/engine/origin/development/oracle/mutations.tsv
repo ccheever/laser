@@ -24,3 +24,8 @@ trace_error	if not ok: return EOD_REFUSED\n\tif request==EOD_READ	if not ok: ret
 remaining	 not equal or running!=again	 not equal and running!=again
 window_end	if running==0: return eod_trace_next	if running==1: return eod_trace_next
 unknown_text	if request==EOD_CHANGED: return eod_copy	if request>=EOD_CHANGED: return eod_copy
+width	width: 390.0	width: 391.0
+height	height: 844.0	height: 845.0
+font	font: 17.0	font: 18.0
+font_slot	words[2]=f32_to_bits(view.font)	words[2]=f32_to_bits(view.height)
+mapped_paging	links=links|64	links=links|0
