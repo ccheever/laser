@@ -6,8 +6,37 @@ pub fn compile(app: &Path, expression: &str) -> Result<Until, String> {
     compile_checked(app, expression, true)
 }
 fn compile_checked(app: &Path, expression: &str, boolean: bool) -> Result<Until, String> {
-    let path = app.join("app.contract");
-    let source = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    // A fresh caller id disambiguates simultaneous synchronous probes.
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    let id = NEXT
+        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+        .map_err(|_| "wait identifier exhausted")?;
+    let mut path_bytes = [0; 32];
+    let mut ticket = [0; 3];
+    let request = k::ses_wait_read(id, 1, &mut ticket, &mut path_bytes).unwrap();
+    if request.op != 1 {
+        return Err("invalid snapshot request".into());
+    }
+    let path = app.join(std::str::from_utf8(&path_bytes[..request.payload as usize]).unwrap());
+    let (status, source) = match std::fs::read_to_string(&path) {
+        Ok(bytes) => (0, bytes),
+        Err(e) => (5, e.to_string()),
+    };
+    let done = k::SesCompletion {
+        session: request.session,
+        epoch: request.epoch,
+        serial: request.serial,
+        resource: request.resource,
+        payload: 0,
+        status,
+        count: source.len() as u64,
+    };
+    match k::ses_wait_receive(&done, &mut ticket, source.as_bytes()).unwrap() {
+        0 => (),
+        5 => return Err(source),
+        _ => return Err("invalid snapshot completion".into()),
+    }
     let x = expression.as_bytes();
     let probe = text(|dst| k::ses_wait_probe(x, dst))?;
     let file = contract_syntax::parse(&probe).map_err(|e| e.to_string())?;
@@ -50,11 +79,31 @@ fn compile_checked(app: &Path, expression: &str, boolean: bool) -> Result<Until,
     let schema = exact_plan_observe::state_schema(&plan)?;
     let plan = plan.encode();
     let paths = crate::observed::paths(&plan, &names)?;
+    let names = strings(&names);
+    let paths = strings(&paths);
+    let mut region = vec![0; plan.len() + schema.len() + names.len() + paths.len() + x.len()];
+    let published = k::ses_wait_freeze(&plan, schema.as_bytes(), &paths, &names, x, &mut region)
+        .map_err(|e| format!("wait publication trapped {e:?}"))?;
+    if published.expression == 0 {
+        return Err("invalid wait publication".into());
+    }
+    let piece = |from: u32, to: u32| &region[from as usize..to as usize];
+    let string = |b: &[u8]| std::str::from_utf8(b).unwrap().to_owned();
+    let decode = |raw: &[u8]| {
+        let at = |i: usize| u32::from_le_bytes(raw[i..i + 4].try_into().unwrap()) as usize;
+        (4..at(0))
+            .step_by(4)
+            .map(|i| string(&raw[at(i - 4)..at(i)]))
+            .collect::<Vec<_>>()
+    };
     Ok(Until::State {
-        expression: expression.into(),
-        plan,
-        names,
-        read: exact_session_host::StateRead { paths, schema },
+        plan: piece(published.plan, published.schema).to_vec(),
+        expression: string(&region[published.expression as usize..]),
+        names: decode(piece(published.names, published.expression)),
+        read: exact_session_host::StateRead {
+            schema: string(piece(published.schema, published.paths)),
+            paths: decode(piece(published.paths, published.names)),
+        },
     })
 }
 
@@ -62,18 +111,23 @@ fn answer_for(
     until: &Until,
     answer: Result<Vec<String>, String>,
 ) -> (bool, &str, Result<Vec<String>, String>) {
-    match until {
-        Until::State {
-            expression,
-            plan,
-            names,
-            read,
-        } => (
-            true,
-            expression,
-            answer.and_then(|v| crate::observed::observed(plan, names, &read.paths, &v)),
-        ),
-        _ => (false, "", answer),
+    let state = matches!(until, Until::State { .. });
+    let evaluate = k::ses_wait_dispatch(state, answer.is_err()).unwrap();
+    if let Until::State {
+        expression,
+        plan,
+        names,
+        read,
+    } = until
+    {
+        let result = if evaluate {
+            crate::observed::observed(plan, names, &read.paths, &answer.unwrap())
+        } else {
+            answer
+        };
+        (state, expression, result)
+    } else {
+        (state, "", answer)
     }
 }
 pub fn values(until: &Until, answer: Result<Vec<String>, String>) -> Result<Vec<String>, String> {

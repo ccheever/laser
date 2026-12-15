@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/condition.rs,182,src,partial,2,condition.lsrk compile.lsrk,K admission and decisions. Rust reads the app and calls the Contract parser and compiler and retains Until
-session/src/condition_tests.rs,69,test,replayed,2,condition.lsrk compile.lsrk,All four cases through K including stale state and applied without presentation
+session/src/condition.rs,182,src,partial,2,condition.lsrk compile.lsrk snapshot.lsrk,K issues and checks reads and freezes the observation. Rust supplies Contract parse and compile
+session/src/condition_tests.rs,69,test,replayed,2,condition.lsrk compile.lsrk snapshot.lsrk,All four cases through K including stale state and applied without presentation
 session/src/observed.rs,167,src,partial,2,observed.lsrk schedule.lsrk,K traversal bindings order and refusals. Rust Plan codec and route construction and typed scope handles remain
 session/src/observed_tests.rs,153,test,replayed,2,observed.lsrk schedule.lsrk vendor/observe/codec.lsrk,Six cases including native cursor limits and read counts through K. Large decoder limits only run natively
 session/tests/wait_conditions.rs,238,test,partial,0,condition.lsrk compile.lsrk observed.lsrk schedule.lsrk,Three engine and two hourly browser cases exercised. Dedicated iOS simulator unavailable
