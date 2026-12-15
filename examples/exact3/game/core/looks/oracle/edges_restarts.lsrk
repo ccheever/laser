@@ -53,3 +53,9 @@ pub fn test_gc_looks_observer_floor_capacity() -> bool:
 	if gc_looks_history_event(edit s: a.as_mut_slice(), op: 1, arg: 7)!=0: return false
 	if gc_looks_history_event(edit s: a.as_mut_slice(), op: 1, arg: 7)!=3: return false
 	return a[3]==5 and a[6]==7 and a[9]==6 and a[12]==7
+
+pub fn test_gc_looks_observer_absent() -> bool:
+	var a: FixedArray[u64, 16]=fixed_new()
+	let absent=gc_looks_restart(edit s: a.as_mut_slice(), since: 0, serial: 0, present: false)
+	let present=gc_looks_restart(edit s: a.as_mut_slice(), since: 0, serial: 0, present: true)
+	return absent.tag==2 and present.tag==0

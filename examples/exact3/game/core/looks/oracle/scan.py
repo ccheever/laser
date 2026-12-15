@@ -1,5 +1,5 @@
 """Re-use a checked replay directory for the independent kmutate pass."""
-import csv, os, re, subprocess, sys
+import csv, hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 import fixtures
 group=Path(__file__).resolve().parent.parent
@@ -47,7 +47,9 @@ def join(file):
 with (group/'mutation-survivors.tsv').open() as f:
     equivalents=list(csv.DictReader(f,delimiter='\t'))
 unexpected=[]
-for file in sys.argv[2:] or modules:
+report_only=sys.argv[2:]==['--report']
+assert set(modules)=={Path(name).stem for name in (group/'join').read_text().splitlines()}
+for file in ([] if report_only else sys.argv[2:] or modules):
     root=work/('scan-'+file)
     root.mkdir(exist_ok=True)
     name=file+'.lsrk'
@@ -57,7 +59,7 @@ for file in sys.argv[2:] or modules:
     if os.getenv('K_CHECK_ENV'): command='. "$K_CHECK_ENV" && '+command
     print('scanning',file,flush=True)
     (work/(file+'.tsv')).unlink(missing_ok=True)
-    p=subprocess.run(['kmutate',name,'--root','.', '--out',str(work/(file+'.tsv')),'--run',command],
+    p=subprocess.run(['kmutate',name,'--root','.','--seed','1','--max','40', '--out',str(work/(file+'.tsv')),'--run',command],
          cwd=root,env=dict(os.environ,TMPDIR=str(work)))
     with (work/(file+'.tsv')).open() as f:
         rows=list(csv.DictReader(f,delimiter='\t'))
@@ -68,3 +70,36 @@ for file in sys.argv[2:] or modules:
                                              for item in equivalents): continue
         unexpected.append(row)
 if unexpected: raise SystemExit(f'Unresolved mutations: {unexpected}')
+
+# Allow parallel per-file runs to be collected only if they used exactly
+# the current source, dependencies, tests and vectors. Exclude durations.
+if report_only or not sys.argv[2:]:
+    def digest(data):
+        return hashlib.sha256(data).hexdigest()
+    files={}
+    for file in sorted(modules):
+        name=file+'.lsrk'
+        root=work/('scan-'+file)
+        source=(root/name).read_bytes()
+        checks=(root/'check.txt').read_bytes()
+        assert source==(group/name).read_bytes() and checks==join(file).encode(),name
+        with (work/(file+'.tsv')).open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        assert len(rows)==40
+        sample=[]
+        survived=[]
+        for row in rows:
+            assert row['file']==name and row['result'] in ('refused','SURVIVED'),row
+            edit=[row[k] for k in ('line','was','became')]
+            sample.append(edit+[row['result']])
+            if row['result']=='SURVIVED':
+                assert any(all(row[k]==item[k] for k in ('file','line','was','became'))
+                           for item in equivalents),row
+                survived.append(edit)
+        files[name]=dict(source_sha256=digest(source),tests_sha256=digest(checks),
+                         sample_sha256=digest(json.dumps(sample).encode()),
+                         seeded=len(rows),refused=len(rows)-len(survived),survived=survived)
+    report=dict(seed=1,vectors_sha256=digest((work/'vectors.txt').read_bytes()),files=files)
+    (work/'mutation-scan.json').write_text(json.dumps(report,indent=2)+'\n')
+    print('kmutate:',sum(f['refused'] for f in files.values()),'refused of',
+          sum(f['seeded'] for f in files.values()),'across',len(files),'files')
