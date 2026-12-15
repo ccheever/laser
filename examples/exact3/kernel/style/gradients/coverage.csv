@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/style/src/gradient.rs,1180,src,untouched,0,,Group gradients
+kernel/style/src/gradient/placed.rs,146,src,untouched,0,,Group gradients
+kernel/style/src/gradient/tests.rs,675,test,untouched,0,,Group gradients
