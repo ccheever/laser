@@ -231,3 +231,24 @@ storage and cleanup to a live Rust owner. An engine handoff also needs
 to preserve private source and edge classifications, paragraph lifetime,
 budget and refusal. The tests in this port cannot establish those
 properties for a K owner. Keep shipping Rust.
+
+## Final file audit
+
+[observed] The ledger matches 26 Rust paths and their 13,164 physical
+lines. The mixed suite, release measurements and selected product
+sessions together exercised 77 distinct K exports on 55 named threads.
+All 47 named inputs in the seven replayed test files called K. The
+remaining threads come from five judge cases, the private library test
+and two Apple sessions. The 49 required exports are a subset of the
+exports observed. The omission check removes each required symbol from
+the recorded set to verify that the audit would fail. It does not
+modify the executable or replace the separate K mutation tests.
+
+[observed] The stock and adapted suites each reported 57 Core Text
+passes and one failure, plus 73 Apple passes and two failures. The
+six ignored Core Text cases passed separately in release, including
+the product selection test. The foreign source audit counts 55 unsafe
+blocks where it expects 53. Apple reports 23,066 Swift lines against
+a 23,000 ceiling and a static variable in ModuleCarrier.swift. All
+three are present before installing the adapter. The full gate stays
+red even though runtime comparisons agree.

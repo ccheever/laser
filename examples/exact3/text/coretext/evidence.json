@@ -1,41 +1,556 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "coverage": {
+    "0": 12,
+    "1": 12,
+    "2": 2,
+    "3": 0,
+    "4": 0
+  },
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
     "command": "laser build ct.lsrk --release --lean --emit-abi . --static-lib libct.a",
-    "approved": 536,
-    "residual": 352
+    "approved": 1027,
+    "residual": 903
   },
   "replay": {
-    "command": "laser test replay.lsrk --json",
+    "command": "bash oracle/replay.sh mutations",
+    "ordinary": 58,
+    "refused": 14,
+    "mutations": [
+      {
+        "file": "fonts.lsrk",
+        "function": "ct_invalidate",
+        "was": "65535)!=stack",
+        "mutant": "65535)==stack",
+        "replay": "test_ct_stack"
+      },
+      {
+        "file": "shaper.lsrk",
+        "function": "ct_visual",
+        "was": "hi-lo+1!=p-first",
+        "mutant": "hi-lo+1==p-first",
+        "replay": "test_ct_visual_group"
+      },
+      {
+        "file": "utf16.lsrk",
+        "function": "ct_fill",
+        "was": "0xd800+",
+        "mutant": "0xd801+",
+        "replay": "test_ct_refusal_and_retry"
+      },
+      {
+        "file": "tables.lsrk",
+        "function": "ct_layout",
+        "was": "if base==0:",
+        "mutant": "if base!=0:",
+        "replay": "test_ct_tables"
+      },
+      {
+        "file": "certify.lsrk",
+        "function": "ct_proof",
+        "was": "if op==5: no=65536",
+        "mutant": "if op==5: no=65535",
+        "replay": "test_ct_proof_publication"
+      },
+      {
+        "file": "cmap.lsrk",
+        "function": "ct_lookup",
+        "was": "else if fmt==12:",
+        "mutant": "else if fmt==13:",
+        "replay": "test_ct_cmap"
+      },
+      {
+        "file": "shaper.lsrk",
+        "function": "ct_boundaries",
+        "was": "values[j-1]==x",
+        "mutant": "values[j-1]!=x",
+        "replay": "test_ct_known_bounds"
+      },
+      {
+        "file": "shaper.lsrk",
+        "function": "ct_ltr",
+        "was": "if flag==0:",
+        "mutant": "if flag!=2:",
+        "replay": "test_ct_known_bounds"
+      },
+      {
+        "file": "word_cache.lsrk",
+        "function": "ct_get",
+        "was": "return a[ct_slot(a:, key:, word:)]",
+        "mutant": "return 0",
+        "replay": "test_ct_cache"
+      },
+      {
+        "file": "fonts.lsrk",
+        "function": "ct_family",
+        "was": "if i==name.len and j==ps.len: break",
+        "mutant": "if i!=name.len and j==ps.len: break",
+        "replay": "test_ct_known_bounds"
+      },
+      {
+        "file": "word_cache.lsrk",
+        "function": "ct_word_ok",
+        "was": "word.len==0 or word.len>64",
+        "mutant": "word.len==0 and word.len>64",
+        "replay": "test_ct_cache_limits"
+      },
+      {
+        "file": "word_cache.lsrk",
+        "function": "ct_batch",
+        "was": "text.len>4096",
+        "mutant": "text.len>=4096",
+        "replay": "test_ct_cache_limits"
+      },
+      {
+        "file": "word_cache.lsrk",
+        "function": "ct_edges",
+        "was": "g[end-8]==g[end-4]",
+        "mutant": "g[end-8]!=g[end-4]",
+        "replay": "test_ct_cache_limits"
+      },
+      {
+        "file": "typesetter.lsrk",
+        "function": "ct_wrap",
+        "was": "if s[1]==2: return 4",
+        "mutant": "if s[1]==2: return 5",
+        "replay": "test_ct_styles"
+      }
+    ],
     "ok": true,
-    "passed": 40,
+    "passed": 72,
     "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "elapsed_ms": 15264.329
+    "failures": [],
+    "elapsed_ms": 37701.74
   },
   "oracle": {
-    "command": "cargo build --offline --locked --release -p exact-text-coretext && python3 oracle/link.py oracle/record.rs record && ./record",
-    "utf16": 419
+    "command": "cargo build --offline --locked --release -p exact-text-coretext and oracle/{record.rs,tables.sh,scalars.sh}",
+    "text": {
+      "utf": 419,
+      "maximum_bytes": 6264,
+      "valid": 566095,
+      "rejected": 433905
+    },
+    "tables": {
+      "table_vectors": 58,
+      "cmap_vectors": 247,
+      "font_tables": 14,
+      "generated": 1000000
+    },
+    "shaping": {
+      "fonts": 40,
+      "styles": 380,
+      "units": 52,
+      "cache_operations": 8213,
+      "scalars": 1112064,
+      "transitions": 84,
+      "runs": 80
+    }
   },
-  "integration": "not run",
-  "tables": {
-    "command": "bash oracle/tables.sh",
-    "table_vectors": 58,
-    "cmap_vectors": 247,
-    "font_tables": 14,
-    "generated": 1000000
+  "integration": {
+    "command": "bash oracle/suites.sh",
+    "stock": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-text-coretext -p exact-apple-session --features exact-apple-session/tier2-text",
+      "exit": 101,
+      "results": {
+        "exact-apple-session": {
+          "passed": 73,
+          "failed": 2,
+          "ignored": 0
+        },
+        "exact-text-coretext": {
+          "passed": 57,
+          "failed": 1,
+          "ignored": 6
+        }
+      },
+      "failures": [
+        "applier_and_swift_stay_within_their_ceilings",
+        "every_unsafe_block_states_its_fact_and_their_number_is_held",
+        "source_limits_and_session_ownership_hold"
+      ],
+      "diagnostics": [
+        "Swift has 23066 lines, ceiling 23000",
+        "apple/native-views/ModuleCarrier.swift contains process state: static var",
+        "left: [(\"src/ffi.rs\", 55), (\"tests/cost.rs\", 1), (\"tests/spike.rs\", 5), (\"tests/support/textkit.rs\", 3)]",
+        "right: [(\"src/ffi.rs\", 53), (\"tests/cost.rs\", 1), (\"tests/spike.rs\", 5), (\"tests/support/textkit.rs\", 3)]"
+      ]
+    },
+    "mixed": {
+      "command": "bash oracle/integrate.sh",
+      "exit": 101,
+      "results": {
+        "exact-apple-session": {
+          "passed": 73,
+          "failed": 2,
+          "ignored": 0
+        },
+        "exact-text-coretext": {
+          "passed": 57,
+          "failed": 1,
+          "ignored": 6
+        }
+      },
+      "failures": [
+        "applier_and_swift_stay_within_their_ceilings",
+        "every_unsafe_block_states_its_fact_and_their_number_is_held",
+        "source_limits_and_session_ownership_hold"
+      ],
+      "diagnostics": [
+        "Swift has 23066 lines, ceiling 23000",
+        "apple/native-views/ModuleCarrier.swift contains process state: static var",
+        "left: [(\"src/ffi.rs\", 55), (\"tests/cost.rs\", 1), (\"tests/spike.rs\", 5), (\"tests/support/textkit.rs\", 3)]",
+        "right: [(\"src/ffi.rs\", 53), (\"tests/cost.rs\", 1), (\"tests/spike.rs\", 5), (\"tests/support/textkit.rs\", 3)]"
+      ]
+    },
+    "measurements": {
+      "command": "cargo test --offline --locked --no-fail-fast --release -p exact-text-coretext --test audit_s0 --test cost --test spike -- --ignored --nocapture",
+      "exit": 0,
+      "results": {
+        "exact-text-coretext": {
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        }
+      },
+      "failures": [],
+      "diagnostics": []
+    },
+    "products": {
+      "command": "bash oracle/products.sh",
+      "exit": 0,
+      "results": {
+        "exact-text-coretext": {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        }
+      },
+      "failures": [],
+      "diagnostics": []
+    },
+    "same_as_stock": true,
+    "calls": {
+      "replayed": {
+        "adapter": 25,
+        "audit_s0": 3,
+        "certify": 2,
+        "cost": 1,
+        "fast_path": 3,
+        "law": 6,
+        "spike": 7
+      },
+      "incomplete": [],
+      "named_threads": 55,
+      "completed": [
+        "ct_analyze",
+        "ct_ascii",
+        "ct_assembly",
+        "ct_band",
+        "ct_batch",
+        "ct_begin",
+        "ct_boundaries",
+        "ct_bounds_commit",
+        "ct_bounds_query",
+        "ct_bounds_size",
+        "ct_box",
+        "ct_break",
+        "ct_bucket",
+        "ct_byte",
+        "ct_cache_len",
+        "ct_cache_need",
+        "ct_cascade",
+        "ct_char",
+        "ct_clear",
+        "ct_count_clusters",
+        "ct_covers",
+        "ct_face_plan",
+        "ct_face_request",
+        "ct_face_slots",
+        "ct_fallback",
+        "ct_fill",
+        "ct_find_slot",
+        "ct_generic",
+        "ct_get",
+        "ct_gid",
+        "ct_harvest",
+        "ct_hyphen",
+        "ct_hyphen_unit",
+        "ct_insert",
+        "ct_interior",
+        "ct_intervals",
+        "ct_join_bits",
+        "ct_learn",
+        "ct_ltr",
+        "ct_member",
+        "ct_metrics",
+        "ct_misses",
+        "ct_monotone",
+        "ct_named",
+        "ct_origin",
+        "ct_partition",
+        "ct_pens",
+        "ct_place",
+        "ct_prepare",
+        "ct_pressure",
+        "ct_proof",
+        "ct_rebase",
+        "ct_register",
+        "ct_reserve",
+        "ct_resume",
+        "ct_retention",
+        "ct_retry",
+        "ct_safety",
+        "ct_script",
+        "ct_separators",
+        "ct_shape",
+        "ct_size_request",
+        "ct_snap",
+        "ct_soft",
+        "ct_sources",
+        "ct_space",
+        "ct_space_valid",
+        "ct_subslice",
+        "ct_tab",
+        "ct_tail",
+        "ct_train",
+        "ct_unit",
+        "ct_unit_px",
+        "ct_visual",
+        "ct_window",
+        "ct_word_ok",
+        "ct_wrap"
+      ],
+      "missing": [],
+      "stock_refused": true,
+      "omission_controls": 49,
+      "passed": true
+    }
   },
-  "shaper": {
-    "command": "bash oracle/scalars.sh",
-    "scalars": 1112064,
-    "transitions": 84,
-    "runs": 80
-  }
+  "wasm": {
+    "command": "bash oracle/wasm.sh",
+    "passed": 72,
+    "approved": 1755,
+    "residual": 1196
+  },
+  "catalogue": {
+    "command": "python3 oracle/catalogue.py",
+    "custom_fallback": 480,
+    "calls": [
+      "ct_analyze",
+      "ct_ascii",
+      "ct_best",
+      "ct_byte",
+      "ct_cache_len",
+      "ct_cache_need",
+      "ct_candidate",
+      "ct_cascade",
+      "ct_char",
+      "ct_clear",
+      "ct_count_clusters",
+      "ct_covers",
+      "ct_face_plan",
+      "ct_face_request",
+      "ct_face_slots",
+      "ct_fallback",
+      "ct_family",
+      "ct_family_possible",
+      "ct_fill",
+      "ct_find_slot",
+      "ct_generic",
+      "ct_gid",
+      "ct_insert",
+      "ct_interior",
+      "ct_invalidate",
+      "ct_learn",
+      "ct_metrics",
+      "ct_misses",
+      "ct_monotone",
+      "ct_named",
+      "ct_partition",
+      "ct_pens",
+      "ct_pressure",
+      "ct_proof",
+      "ct_rebase",
+      "ct_register",
+      "ct_reserve",
+      "ct_resolved",
+      "ct_resource",
+      "ct_retention",
+      "ct_script",
+      "ct_separators",
+      "ct_size_request",
+      "ct_snap",
+      "ct_stack",
+      "ct_train",
+      "ct_visual"
+    ],
+    "missing": []
+  },
+  "dynamic_product": {
+    "dynamic": {
+      "command": "bash oracle/dependent.sh dynamic",
+      "exit": 101,
+      "results": {
+        "exact-apple-session": {
+          "passed": 11,
+          "failed": 2,
+          "ignored": 0
+        }
+      },
+      "failures": [
+        "exact_app_c_abi_raii_wake_drop_runs_exactly_once_on_success_and_error_1212_003",
+        "exact_session_set_modal_bounds_relayouts_sheet_over_real_c_abi"
+      ],
+      "diagnostics": [
+        "assertion `left == right` failed: session creation in app must succeed, got: Refusal { reason: Table, detail: \"attach_shaper requires a Tier-2 driver constructor (driver_*_tier2)\", fix: \"repair the plan or launch URL, or regenerate its evaluator links\" }",
+        "assertion failed: exact_session_open(session, b\"/edit\".as_ptr(), 5)"
+      ]
+    },
+    "reference": {
+      "command": "bash oracle/dependent.sh reference",
+      "exit": 101,
+      "results": {
+        "exact-apple-session": {
+          "passed": 11,
+          "failed": 2,
+          "ignored": 0
+        }
+      },
+      "failures": [
+        "exact_app_c_abi_raii_wake_drop_runs_exactly_once_on_success_and_error_1212_003",
+        "exact_session_set_modal_bounds_relayouts_sheet_over_real_c_abi"
+      ],
+      "diagnostics": [
+        "assertion failed: exact_session_open(session, b\"/edit\".as_ptr(), 5)",
+        "assertion `left == right` failed: session creation in app must succeed, got: Refusal { reason: Table, detail: \"attach_shaper requires a Tier-2 driver constructor (driver_*_tier2)\", fix: \"repair the plan or launch URL, or regenerate its evaluator links\" }"
+      ]
+    },
+    "dynamic-boot": {
+      "command": "bash oracle/dependent.sh dynamic-boot",
+      "exit": 101,
+      "results": {},
+      "failures": [],
+      "diagnostics": [
+        "error[E0425]: cannot find function `on_interim` in this scope"
+      ]
+    },
+    "reference-boot": {
+      "command": "bash oracle/dependent.sh reference-boot",
+      "exit": 101,
+      "results": {},
+      "failures": [],
+      "diagnostics": [
+        "error[E0425]: cannot find function `on_interim` in this scope"
+      ]
+    },
+    "completed_calls": []
+  },
+  "plan_specific_product": {
+    "selected-stock": {
+      "command": "bash oracle/selected.sh selected-stock",
+      "exit": 0,
+      "results": {
+        "exact-apple-session": {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      },
+      "failures": [],
+      "diagnostics": []
+    },
+    "selected": {
+      "command": "bash oracle/selected.sh selected",
+      "exit": 0,
+      "results": {
+        "exact-apple-session": {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      },
+      "failures": [],
+      "diagnostics": []
+    },
+    "calls": {
+      "exact_app_c_abi_raii_wake_drop_runs_exactly_once_on_success_and_error_1212_003": [
+        "ct_analyze",
+        "ct_ascii",
+        "ct_bounds_commit",
+        "ct_bounds_size",
+        "ct_bucket",
+        "ct_byte",
+        "ct_cache_len",
+        "ct_cache_need",
+        "ct_covers",
+        "ct_face_plan",
+        "ct_face_request",
+        "ct_face_slots",
+        "ct_fill",
+        "ct_find_slot",
+        "ct_gid",
+        "ct_harvest",
+        "ct_insert",
+        "ct_interior",
+        "ct_ltr",
+        "ct_metrics",
+        "ct_monotone",
+        "ct_pens",
+        "ct_proof",
+        "ct_rebase",
+        "ct_register",
+        "ct_reserve",
+        "ct_resume",
+        "ct_retention",
+        "ct_shape",
+        "ct_size_request",
+        "ct_snap",
+        "ct_unit",
+        "ct_word_ok"
+      ],
+      "exact_session_set_modal_bounds_relayouts_sheet_over_real_c_abi": [
+        "ct_analyze",
+        "ct_ascii",
+        "ct_byte",
+        "ct_cache_len",
+        "ct_cache_need",
+        "ct_count_clusters",
+        "ct_covers",
+        "ct_face_plan",
+        "ct_face_request",
+        "ct_face_slots",
+        "ct_fill",
+        "ct_find_slot",
+        "ct_get",
+        "ct_gid",
+        "ct_insert",
+        "ct_interior",
+        "ct_ltr",
+        "ct_metrics",
+        "ct_monotone",
+        "ct_pens",
+        "ct_rebase",
+        "ct_register",
+        "ct_reserve",
+        "ct_retention",
+        "ct_shape",
+        "ct_size_request",
+        "ct_snap",
+        "ct_unit",
+        "ct_word_ok"
+      ]
+    },
+    "passed": true
+  },
+  "passed": false
 }
