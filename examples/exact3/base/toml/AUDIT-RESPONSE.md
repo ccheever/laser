@@ -1,10 +1,102 @@
-# Independent TOML audit, second response
+# TOML audit response for compiler update 6
 
-[Coverage](coverage.csv) tracks Exact3's uses of toml 1.2.3+spec-1.1.0.
-[The report](REPORT.md) gives the verified counts and the remaining Rust
-work. [The evidence](evidence.json) records the commands and source hashes.
+The independent check reproduced the previous results on Linux and
+found no mismatch on its additional 1,250,000 documents. Its accepted
+lookup mutation and its coverage correction are addressed below.
+[Report](REPORT.md) lists the remaining Rust responsibilities and
+[evidence](evidence.json) records the current check on macOS arm64.
 
-## Findings
+## F1. Table conversion and the adapter
+
+`toml::Table::from_str` is **partial at rung 3**. K builds the sorted
+index and supplies numeric payloads and errors. Rust serde still builds
+the owned BTreeMap and Vec values required by the Rust API.
+
+Previously, the bridge formatted each number in Rust and the visitor
+parsed that string again. [The scratch overlay](oracle/adapter/run.py)
+now carries the K payload in DeInteger and DeFloat. For document
+numbers the accessors return the i64 or f64 bits directly. Only values
+created by the standalone Rust literal path have no K payload. K renders
+the text for the string accessors separately. The
+[numeric_payloads test](oracle/adapter/bridge.rs) empties those strings
+and confirms conversion still works for i64 limits, a subnormal, negative
+zero and NaN. The adapter also uses K's diagnostic context writer. Rust
+retains the final message and key-path assembly. Skipping either new K
+call fails the two-package test suite.
+
+## F2. Lookup beyond eight levels
+
+With the reviewer's `N3-get-depth` change, the old three-arm reader
+replay passed all 216 tests. [The Rust inputs](oracle/cases.rs) now
+include ascending, zero-padded tables of 255 and 256 keys and the
+reviewer's unpadded `k0=0` through `k299=299` document. An AVL tree with
+eight levels holds at most 255 keys. The first table succeeds under the
+mutant. Both larger tables fail to find a key. The mutant also failed
+the native comparison at `edge216` on the 256-key table. The unmodified
+reader matched Rust for all keys in both modes.
+
+[The K replay](oracle/replay.lsrk) follows every Rust key through
+`base_toml_get`, compares the node and spans and checks sorted links.
+The replay has 301 event slots, enough for the root and all 300 values.
+Enlarging the event buffer initially exhausted the Wasm debug stack.
+Matching each lookup array to the event count fixed that test-harness
+failure. Production storage and the 48-step limit are unchanged.
+The permanent [seed list](oracle/mutations.tsv) includes the exact
+eight-step substitution.
+
+## F3. Publication and consumer verification
+
+[Snapshot 007](../snapshot/007/INDEX.md) publishes the fixed reader and
+position module. Consumers migrating from 006 must use **16 words per
+event** in both allocation and indexing. All non-TOML sources remain
+byte-identical to 006. The refresh tests retained all 154 old signatures.
+The check compares the two published files with the tested implementation
+when the snapshot is present. The three vendor modules match 007.
+
+I ran a [focused test](oracle/audit6/governs.lsrk) in a scratch copy
+of `cli/governs`. I appended it to the output of the consumer's
+`oracle/join.py` and ran `laser test` with JSON output. The
+[two results](oracle/audit6/governs.json) identify the reader bytes for
+each run. The test calls `gv_toml` with `lazy: false`. For
+`a=1e999\na.b=1` the assertion requires a zero result, error 2, and
+`cannot extend value of type float with a dotted key` at the byte view in
+`t[18]`. It failed on native, sanitizer and Pilot with the consumer's
+vendored reader. Replacing only that reader with 007 passed all three.
+The consumer checkout remains untouched. Its owner still needs to adopt
+007. The [matching formatter](diagnostic.lsrk) is in this crate.
+
+## F4. Scope and evidence
+
+The lane brief calls for one row per external API used in Exact3.
+[Coverage](coverage.csv) lists 42 APIs and one packaged test group.
+No Exact3 Rust source file is counted here. The previous evidence is
+superseded by the clean run on compiler `335a4d45`.
+
+## Mutation sampling
+
+The [reader and diagnostic samples](oracle/audit6/) use compiler
+`335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`, seed 1, 40 trials per file
+and the updated shared document replay. Each used
+`kmutate FILE.lsrk --root . --run 'python3 -B oracle/recheck.py --wasm reader' --timeout 100`.
+The two samples produced 74 nonzero exits, two timeouts and four initial
+passes. The timeouts changed scalar scanning and parent traversal.
+They receive no refusal credit. The redundant conflict branch and
+discarded calendar flag are explained in
+[mutation-survivors.tsv](mutation-survivors.tsv). The other two passes
+led to six more generated inputs. They cover quote boundaries in header
+recovery and the difference between a missing inline comma and a missing
+key. Both mutations failed the new Wasm tests and are now named seeds.
+
+The [other five file samples](oracle/audit4/) remain on compiler
+`9d7587d8ff26367b49c573e7b913cfbdd79e2d64` per the update 6 instructions.
+Their implementation and replay groups were unchanged in this update.
+The separate named runtime suite runs in full on the current compiler.
+
+## Historical findings on 9d7587d8
+
+The following is the previous response. Its snapshot, adapter and test counts apply to that earlier revision.
+
+### Findings
 
 1. **Incorrect numeric type in a refusal.** Commit `7dc43a80e` added the
    inputs to [the Rust generator](oracle/cases.rs) before the reader changed.
@@ -67,7 +159,7 @@ work. [The evidence](evidence.json) records the commands and source hashes.
    This correction affects the local 16-word reader only. No published
    files changed and no snapshot was issued.
 
-## Earlier audit
+### Earlier audit
 
 The earlier fixes remain covered by the conversion-order regression,
 the committed 783-file corpus with its license, scratch-only evidence,
@@ -77,7 +169,7 @@ The tree index and performance measurements are described in
 [research.md](research.md). The checked-multiplication reproducer and
 its subsequent resolution are in [BLOCKERS.md](BLOCKERS.md).
 
-## Additional mutation sampling
+### Additional mutation sampling
 
 [The seven raw samples](oracle/audit4/) use kmutate seed 1, 40 changes
 per implementation. The command joined the K sources and committed
