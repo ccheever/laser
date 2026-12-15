@@ -14,3 +14,8 @@ The route, fragment and href writers accept custom: Slice[u8], ends:
 Slice[u32], edit dst: Slice[u8]. The image and media writers take only
 edit dst. The direct wrapper accepts source and edit dst. On −10 use
 web_sanitize_hook_error to obtain the exact diagnostic.
+
+The sanitizer and P1 tests reached rung 2. The source lint in the unit
+suite and the regression that evaluates host-dev.js never call K.
+The full web run and the stock control failed the same 50 cases
+at the same panic locations. The evidence includes their diagnostics.

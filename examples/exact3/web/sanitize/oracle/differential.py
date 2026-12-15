@@ -15,7 +15,7 @@ def compare(stage,run,args):
     run('rustc',src,*flags,'-o',driver,env=env)
     count,bad = map(int, run(driver,'1000000').split())
     assert count>=1000000 and bad>0
-    stage['generated'] = dict(seed='119112101184',valid_per_entry=count,
+    stage['generated'] = dict(seed='0x119112101184',valid_per_entry=count,
                               entries=[name for name in OPS[:18] if name not in OPS[2:4]],
                               invalid_utf8_batches=bad)
     source = adapter()

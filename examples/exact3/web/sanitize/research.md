@@ -146,3 +146,16 @@ failed all 74. The sets of names and the file, line and column of
 each panic matched the linked runs. This isolates existing failures
 in this environment. It gives no evidence about code after a panic
 or skipped tests.
+
+## Generated native comparison
+
+A fresh Cargo target isolated the baseline rlib from the package
+build. The native driver used xorshift seed `0x119112101184`. Each
+of 16 parameterized operations matched Rust on one million valid
+UTF-8 requests. Samples include repeated values. The driver also
+compared the two fixed JavaScript writers and all four constants.
+Each of 15,625 batches checked 13 malformed UTF-8 loans for −2.
+A second binary returned early from one selected adapter function.
+The intact binary passed and all 18 bypasses produced an assertion
+mismatch in 256 iterations or fewer. These checks complement the
+three-arm replay. Only native runs the million-iteration stream.
