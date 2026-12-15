@@ -160,3 +160,22 @@ pub fn test_zero_lighting() -> bool:
 	a[23]=0x80000000
 	if tr_encode(r: tr_default(),a: a.as_slice(),edit bytes: b.as_mut_slice())!=0: return false
 	return b.as_slice().read_u32_le(12)==0 and b.as_slice().read_u32_le(44)==0 and b.as_slice().read_u32_le(76)==0
+
+@export_abi
+pub fn test_normal_both_axes() -> bool:
+	// Hold heights constant to isolate the floor from terrain sampling.
+	var h: FixedArray[f32,4]=fixed_new()
+	let floor: f32=0.00001
+	let above=f32_from_bits(f32_to_bits(floor)+1)
+	let below=f32_from_bits(f32_to_bits(floor)-1)
+	h[1]=floor
+	h[2]=floor
+	let at=tr_normal(h: h.as_slice(),x: 0,z: 0,nx: 2,nz: 2,dx: floor,dz: floor)
+	if at.x!= -at.y or at.z!= -at.y: return false
+	let low=tr_normal(h: h.as_slice(),x: 0,z: 0,nx: 2,nz: 2,dx: below,dz: below)
+	if low.x!=at.x or low.z!=at.z: return false
+	let high=tr_normal(h: h.as_slice(),x: 0,z: 0,nx: 2,nz: 2,dx: above,dz: above)
+	if not (high.x> -high.y and high.z> -high.y): return false
+	let larger: f32=0.00005
+	let last=tr_normal(h: h.as_slice(),x: 0,z: 0,nx: 2,nz: 2,dx: larger,dz: larger)
+	return last.x< -0.18 and last.z< -0.18
