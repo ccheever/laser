@@ -40,4 +40,72 @@ pub fn test_cli_profiles_orientation_limits() -> bool:
             double=call(row(8,'Root',item,item)(0))
             tests+=f'\tlet len{idx}={single}\n\tif len{idx}<=0 or {double}!=len{idx}*2: return false\n'
         tests+='\treturn true\n'
+    if module=='watch':
+        local=row(14,'',row(15,'assets/'),row(10,'id'))
+        uri=row(9,'https://example.org')
+        bind=row(13,'',row(9,'calc(100%)'))
+        action=row(1,'button',row(2,'press',row(9,'calc(100%)'),row(30,'press')))
+        tab=row(6,'/',row(27))
+        routes=row(7,'',tab)
+        # Isolate one routes loan with a sentinel tab immediately beyond
+        # its declared end. The helper must never visit that adjacent row.
+        sentinel=routes(0)+tab(len(routes(0)))
+        tests+=rf"""
+pub fn test_cli_profiles_watch_expr_limits() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	if cli_watch_expression(s: {lit(local(0))}, value: 0, image: true): return false
+	if cli_watch_expression(s: {lit(uri(0))}, value: 0, image: false): return false
+	if cli_watch_expression(s: {lit(bind(0))}, value: 0, image: false): return false
+	if cli_watch_check(s: {lit(action(0))}, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_watch_tabs(s: {lit(sentinel)}, routes: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_watch_check(s: {lit(routes(0))}, edit dst: dst.as_mut_slice())!=0: return false
+	return cli_watch_check(s: {lit(row(40)(0))}, edit dst: dst.as_mut_slice())==-2
+"""
+    if module=='terminal':
+        tag=row(1,'text')
+        attr=row(2,'shadow')
+        name=row(34,'box_shadow')
+        source=tag(0)+attr(17)+name(36)
+        # The prefix fits exactly, but the row name itself does not.
+        limit=8+len('terminal-refused')+1+len('`shadow` on `text`: a terminal entry cannot draw `')
+        value=row(9,'plain')
+        missing=row(1,'text',row(2,'class',value))
+        bare=row(1,'text',row(2,'class'))
+        other=row(1,'text',row(2,'class',value,row(35,'',row(36,'overflow_x'))))
+        tests+=rf"""
+pub fn test_cli_profiles_terminal_boundaries() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	let bad=cli_terminal_bad(b"auto  ")
+	if bad.end!=0: return false
+	if cli_terminal_check(s: {lit(row(40)(0))}, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_terminal_check(s: {lit(other(0))}, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_terminal_check(s: {lit(missing(0))}, edit dst: dst.as_mut_slice())!=0: return false
+	if cli_terminal_check(s: {lit(bare(0))}, edit dst: dst.as_mut_slice())!=0: return false
+	return cli_terminal_refuse(s: {lit(source)}, tag: 0, attr: 17, row: 36, edit dst: dst.as_mut_slice().take_mut({limit}), p: 0)==CLI_PR_FULL
+"""
+    if module=='compile_watch':
+        root=row(8,'A')
+        denied=row(8,'A',row(1,'canvas'))
+        styled=row(4,'Card')
+        order=styled(0)+root(len(styled(0)))
+        tests+=rf"""
+pub fn test_cli_profiles_driver_limits() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	var req: FixedArray[u32,10]=fixed_new()
+	var log: FixedArray[u32,20]=fixed_new()
+	let ops=b"\x18\x16\x19\x19"
+	for i in 0..<4:
+		log[i*5+2]=i
+		log[i*5+3]=as_u32(ops[i])
+	if cli_compile_watch_with_sites(session: 0, generation: 0, capture: 0, loaded: 1, history: log.as_slice(), edit request: req.as_mut_slice())!=6: return false
+	if cli_watch_paths(app: b"", source: b"x", edit dst: dst.as_mut_slice().take_mut(13))!=13: return false
+	if cli_watch_paths(app: b"a/", source: b"x", edit dst: dst.as_mut_slice().take_mut(17))!=17: return false
+	if cli_compile_loaded_watch(s: {lit(root(0))}, component: b"A", source: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_compile_loaded_watch(s: {lit(root(0))}, component: b"\xff", source: b"a", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_compile_loaded_watch(s: {lit(denied(0))}, component: b"A", source: b"a", edit dst: dst.as_mut_slice())<=0: return false
+	return cli_compile_loaded_watch(s: {lit(order)}, component: b"A", source: b"a", edit dst: dst.as_mut_slice())==0
+"""
     return tests

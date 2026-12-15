@@ -29,9 +29,15 @@ def mutations():
         steps['2'].append(entry)
         if entry['exit'] not in [0,1] or not entry['seeded']:
             failures.append(entry['name'])
+        checked=read(module+'-confirmation')
+        if checked:
+            entry['confirmation']={'command':'python3 oracle/confirm.py '+module,'cwd':'$PROFILES','results':checked}
         for row in entry['survivors']:
             key=tuple(row[k] for k in ('file','line','was','became'))
-            if key not in allowed or row['result']!='SURVIVED':
+            result=next((v for v in checked if all(v[k]==val for k,val in row.items())),None)
+            if result and result['checks'] and all(t['witness'] for t in result['checks']):
+                row['retested']='refused'
+            elif key not in allowed or row['result']!='SURVIVED':
                 failures.append(entry['name'])
             else:
                 row['reason']=allowed[key]
