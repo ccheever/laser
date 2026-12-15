@@ -99,3 +99,12 @@ the emitted JSON to the caller's serde_json::Value and projected plan
 fields into bytes. K now chooses revisions, stores measurement rows,
 formats the publication and IO errors and controls stage cleanup. This
 is a host integration gap. Stored callbacks alone would not close it.
+
+### web/src/output_tests.rs, 258 lines
+
+The missing capability is access to the upstream bake rejection in the
+publication group. All six tests pass. The bounded list rejection stops
+before any output work. The two paths in repro/bake.lsrk run on all
+three arms. This is a call-order example. It reproduces no compiler
+failure and is not evidence for the original case. The trace of that test
+remains absent. Forcing an output call would change the test subject.
