@@ -13,13 +13,13 @@ def provenance():
     # The binary can live in a separate compiler checkout or be distributed
     # with a manifest. Never use the revision of the checkout under test.
     binary=Path(shutil.which(laser)).resolve()
-    rev=os.environ.get("K_PIN") or os.environ.get("LASER_PIN")
-    if not rev:
-        rev=run("git","rev-parse","HEAD",cwd=binary.parent).strip()
+    key="K_PIN" if os.environ.get("K_PIN") else "LASER_PIN"
+    rev=run("printenv",key).strip() if os.environ.get(key) else run("git","rev-parse","HEAD",cwd=binary.parent).strip()
     assert re.fullmatch(r"[a-f0-9]{8,40}",rev)
     evidence.update(compiler=rev,compiler_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
                     rustc=run("rustc","--version",cwd=rust).strip(),
-                    rust=os.environ.get("EXACT3_PIN"),rust_lines=(rust/"layout/grid/src/tracks.rs").read_bytes().count(b"\n"))
+                    rust=run("printenv","EXACT3_PIN").strip(),
+                    rust_lines=(rust/"layout/grid/src/tracks.rs").read_bytes().count(b"\n"))
     assert evidence["rust_lines"]==int(Path("coverage.csv").read_text().splitlines()[1].split(",")[1])
     print("Toolchain",rev,evidence["rustc"],flush=True)
 
@@ -171,6 +171,7 @@ def replay(prod,rows):
     file=work/"replay.lsrk"
     file.write_text(prod+"\n"+"\n".join(t for _,t in tests))
     data=json.loads(run(laser,"test",file,"--json"))
+    assert set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     assert data["ok"] and data["passed"]==len(tests)+private_tests()+arena.count("pub fn test_gd_")
     print(data,flush=True)
     rejected=[]
@@ -196,7 +197,7 @@ if __name__=="__main__":
     provenance()
     if sys.argv[1:]==["bench"]:
         from bench import benchmark
-        benchmark(run,root,rust,work,abi,rust_flags())
+        benchmark(run,root,rust,work,abi,rust_flags(),evidence)
         sys.exit()
     if sys.argv[1:]:
         raise SystemExit("./check.sh [build|bench]")

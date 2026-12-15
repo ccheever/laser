@@ -48,11 +48,12 @@ fn replay(row: &[u32]) {
         i += 2;
     }
     loop {
-        let at = s.requested(0, end).unwrap();
+        let at = s.requested_in(0, end).unwrap();
+        assert_eq!(s.requested(0).unwrap(), at);
         let mut t = [0; 9];
         if at != u32::MAX {
             assert!((first..end).contains(&at));
-            assert_eq!(s.requested(0, at).unwrap(), u32::MAX - 1);
+            assert_eq!(s.requested_in(0, at).unwrap(), u32::MAX - 1);
             let j = 7 + (at - first) as usize * 12;
             let v = &row[j..j + 12];
             t = [
@@ -92,7 +93,7 @@ fn main() {
     assert!(!s.begin(0, 2, 1, 0, 8, 1, false, 0).unwrap());
     assert!(!s.begin(0, 0, 4097, 0, 8, 1, false, 0).unwrap());
     assert!(s.begin(0, 4096, 4096, 0, 8, 1, false, 0).unwrap());
-    assert_eq!(s.requested(0, 0).unwrap(), u32::MAX);
+    assert_eq!(s.requested_in(0, 0).unwrap(), u32::MAX);
     assert!(s.advance(0, &[0; 9], &mut [0; 5]).unwrap());
     let mut p = fresh();
     assert!(p.init_plan(0).unwrap());

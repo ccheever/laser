@@ -33,3 +33,16 @@ percentage, calculation and resolve. gd_track_calc_op forwards the combined
 NaN probe to la_calc_scalar. The grid length bridge checks missing slots and
 records basis use alongside la_resolve_length. The harvest uses ThinLTO
 and collects K_PIN and rustc --version. The lead can omit both staging fixes.
+
+GdTrackSession.requested() is retained for your track_session.rs probe.
+The Rust adapter calls requested_in(count) to detect a short tracks
+loan before indexing. Both use gd_track_request. The return values are
+the row index, 4294967295 if no row is needed, or 4294967294 for a short
+loan. For signed operands outside the grid sizing invariants, check
+gd_share_refusal before gd_share. Code 1 is checked multiplication overflow,
+2 is wide division by zero and 3 is signed division overflow.
+
+The pin has 679 newline-terminated lines in layout/grid/src/tracks.rs.
+The original assignment and the grid inventory say 680. This group's row
+uses the count from the file. Please reconcile the duplicate row when
+assembling coverage.
