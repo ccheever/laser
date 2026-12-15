@@ -549,6 +549,14 @@
       "exit": 0
     },
     {
+      "command": "cargo test --offline --locked -p exact-game-3d --test suite -- effects_and_particles:: --test-threads=2",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-3d --lib -- effects::tests:: --test-threads=2",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked --release --no-fail-fast -p exact-game-terrain -- --test-threads=2",
       "exit": 0
     },
@@ -591,6 +599,14 @@
     {
       "command": "./bypass",
       "exit": 0
+    },
+    {
+      "command": "env G3_BYPASS=g3_atmosphere_default ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_atmosphere_words ./bypass",
+      "exit": 101
     },
     {
       "command": "env G3_BYPASS=g3_bytes ./bypass",
@@ -646,6 +662,54 @@
     },
     {
       "command": "env G3_BYPASS=g3_cluster_score ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_effects_forget ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_effects_list ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_effects_models ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_effects_name ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_effects_note ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_effects_options ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_effects_register ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_effects_room ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_effects_space ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_effects_sync ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_effects_text ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_effects_until ./bypass",
       "exit": 101
     },
     {
@@ -746,6 +810,14 @@
     },
     {
       "command": "env G3_BYPASS=g3_grid_words ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_grow_end ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_grow_new ./bypass",
       "exit": 101
     },
     {
@@ -1081,6 +1153,14 @@
       "exit": 101
     },
     {
+      "command": "env G3_BYPASS=g3_surface_effect ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_surface_pattern ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_values_name ./bypass",
       "exit": 101
     }
@@ -1088,12 +1168,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 1115,
-        "residual": 746
+        "approved": 1258,
+        "residual": 829
       },
       "wasm32": {
-        "approved": 1115,
-        "residual": 746
+        "approved": 1258,
+        "residual": 829
       }
     },
     "2": {
@@ -2503,6 +2583,206 @@
           "g3_glow_words"
         ]
       },
+      "surface_entries": {
+        "effects::tests::pack_fx_and_pattern_round_trips_and_preserves_legacy_surface_fx": [
+          "g3_material_new",
+          "g3_material_pattern",
+          "g3_material_surface_fx",
+          "g3_material_translucency",
+          "g3_pack_fx_and_pattern"
+        ],
+        "effects::tests::seeded_out_of_range_translucency_is_refused": [
+          "g3_check",
+          "g3_material_new",
+          "g3_material_translucency"
+        ],
+        "effects::tests::seeded_zero_pattern_scale_is_refused": [
+          "g3_check",
+          "g3_material_new",
+          "g3_material_pattern"
+        ],
+        "effects_and_particles::cone_ring_torus_have_unit_normals_and_valid_indices": [],
+        "effects_and_particles::dither_discard_false_omits_discard_from_opaque_lit_shade_and_renders": [
+          "g3_atmosphere_default",
+          "g3_atmosphere_words",
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_environment",
+          "g3_check_fill",
+          "g3_check_sun",
+          "g3_cluster_light",
+          "g3_effects_list",
+          "g3_effects_note",
+          "g3_effects_options",
+          "g3_effects_register",
+          "g3_effects_room",
+          "g3_effects_space",
+          "g3_effects_sync",
+          "g3_effects_text",
+          "g3_encode",
+          "g3_environment_day",
+          "g3_fill_new",
+          "g3_grid_update",
+          "g3_grid_words",
+          "g3_lamp_batch",
+          "g3_lamp_capacity",
+          "g3_lamp_hooks",
+          "g3_lamp_limit",
+          "g3_lamp_list",
+          "g3_lamp_new",
+          "g3_lamp_plan",
+          "g3_lamp_pose",
+          "g3_lamp_registration",
+          "g3_lamp_sync",
+          "g3_lamp_text",
+          "g3_lamp_tile",
+          "g3_lamp_view",
+          "g3_lamp_visit",
+          "g3_lamp_words",
+          "g3_lamp_work",
+          "g3_list",
+          "g3_material_clearcoat",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_rim",
+          "g3_material_roughness",
+          "g3_material_surface_fx",
+          "g3_material_sway",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_splits",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "effects_and_particles::full_pipeline_msaa_ssao_bloom_effects_and_particles_renders": [
+          "g3_atmosphere_default",
+          "g3_atmosphere_words",
+          "g3_bytes",
+          "g3_cascade_fit",
+          "g3_cascade_room",
+          "g3_check",
+          "g3_check_environment",
+          "g3_check_fill",
+          "g3_check_sun",
+          "g3_cluster_light",
+          "g3_effects_list",
+          "g3_effects_note",
+          "g3_effects_options",
+          "g3_effects_register",
+          "g3_effects_room",
+          "g3_effects_space",
+          "g3_effects_sync",
+          "g3_effects_text",
+          "g3_encode",
+          "g3_environment_day",
+          "g3_fill_new",
+          "g3_grid_update",
+          "g3_grid_words",
+          "g3_lamp_batch",
+          "g3_lamp_capacity",
+          "g3_lamp_hooks",
+          "g3_lamp_limit",
+          "g3_lamp_list",
+          "g3_lamp_new",
+          "g3_lamp_plan",
+          "g3_lamp_pose",
+          "g3_lamp_registration",
+          "g3_lamp_sync",
+          "g3_lamp_text",
+          "g3_lamp_tile",
+          "g3_lamp_view",
+          "g3_lamp_visit",
+          "g3_lamp_words",
+          "g3_lamp_work",
+          "g3_list",
+          "g3_material_clearcoat",
+          "g3_material_grid",
+          "g3_material_metallic",
+          "g3_material_new",
+          "g3_material_rim",
+          "g3_material_roughness",
+          "g3_material_surface_fx",
+          "g3_material_sway",
+          "g3_override_default",
+          "g3_shadows_cascades",
+          "g3_shadows_distance",
+          "g3_shadows_new",
+          "g3_shadows_size",
+          "g3_solid_new",
+          "g3_splits",
+          "g3_sun_new",
+          "g3_sun_plan",
+          "g3_sun_reads",
+          "g3_sun_shadows",
+          "g3_sun_text"
+        ],
+        "effects_and_particles::procedural_patterns_water_and_clouds_render_distinct_pixels_on_gpu": [
+          "g3_atmosphere_default",
+          "g3_atmosphere_words",
+          "g3_bytes",
+          "g3_check",
+          "g3_check_environment",
+          "g3_check_fill",
+          "g3_check_sun",
+          "g3_effects_list",
+          "g3_effects_note",
+          "g3_effects_options",
+          "g3_effects_register",
+          "g3_effects_room",
+          "g3_effects_space",
+          "g3_effects_sync",
+          "g3_effects_text",
+          "g3_encode",
+          "g3_environment_day",
+          "g3_fill_colour",
+          "g3_fill_new",
+          "g3_list",
+          "g3_material_new",
+          "g3_material_pattern",
+          "g3_material_roughness",
+          "g3_override_default",
+          "g3_solid_new",
+          "g3_sun_colour",
+          "g3_sun_new",
+          "g3_sun_shadows"
+        ],
+        "wave0_effects_and_particles::alpha_particle_emitters_render_back_to_front_on_gpu": [],
+        "wave0_effects_and_particles::calm_atmosphere_water_and_view_surface_fx_drive_wants_frame_and_forget_view": [
+          "g3_atmosphere_default",
+          "g3_atmosphere_words",
+          "g3_bytes",
+          "g3_check",
+          "g3_effects_forget",
+          "g3_effects_list",
+          "g3_effects_note",
+          "g3_effects_options",
+          "g3_effects_register",
+          "g3_effects_room",
+          "g3_effects_space",
+          "g3_effects_sync",
+          "g3_effects_text",
+          "g3_effects_until",
+          "g3_encode",
+          "g3_list",
+          "g3_material_new",
+          "g3_material_pattern",
+          "g3_material_surface_fx",
+          "g3_override_default",
+          "g3_solid_new"
+        ],
+        "wave0_effects_and_particles::particles_effective_durations_recompute_per_view_and_forget_view": [],
+        "wave0_effects_and_particles::particles_refuse_invalid_emitter_before_mutating_prior_state": [],
+        "wave0_effects_and_particles::particles_refuse_non_finite_kinematics_colours_sizes_and_spawn": []
+      },
       "sun_tests": 17,
       "sun_entries": {
         "cascades::a_still_shadowed_view_writes_and_fits_nothing": [
@@ -3446,9 +3726,9 @@
       "passed": 237,
       "ignored": 31,
       "programs": 8,
-      "archive_sha256": "ce9b7b50e4515868c32619f76492437e9bfbc89a379ede26871cc95b3ad35c03",
+      "archive_sha256": "cc01ea0be2f954443ff89cb3b60e64fa89d8a94e46d87bfcf0b77eb90e24844f",
       "live_fits": 161,
-      "early_returns_refused": 123
+      "early_returns_refused": 141
     }
   },
   "base_snapshots": {
@@ -3502,22 +3782,22 @@
     },
     "effects": {
       "command": 1,
-      "sha256": "52d6cebc1af73cc113b000ef533095dc7a805300f1a64ea7fb4ad532c6a51738",
+      "sha256": "d888396e97c6d5abe62c856a1b9ac253ad3e7637328d14237828463494763c5e",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 298,
-            "residual": 192
+            "approved": 441,
+            "residual": 275
           },
           "wasm32": {
-            "approved": 298,
-            "residual": 192
+            "approved": 441,
+            "residual": 275
           }
         },
         "2": {
           "test": {
             "ok": true,
-            "passed": 8,
+            "passed": 29,
             "failed": 0,
             "pilot_fuel": 5000000,
             "fuel_exhausted": 0,
@@ -3527,9 +3807,9 @@
               "pilot"
             ],
             "failures": [],
-            "wasm": 8
+            "wasm": 29
           },
-          "mutations_refused": 30
+          "mutations_refused": 56
         }
       }
     },
@@ -3627,6 +3907,9 @@
       "effects/glow.lsrk",
       "effects/glows.lsrk",
       "effects/glow_shader.lsrk",
+      "effects/effects.lsrk",
+      "effects/deadlines.lsrk",
+      "effects/surface_shader.lsrk",
       "sun/shadow_quality.lsrk",
       "sun/cascade.lsrk",
       "sun/templates.lsrk",

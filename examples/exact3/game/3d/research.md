@@ -1,11 +1,11 @@
-# Game 3D values and directional shadows
+# Game 3D values, lights and effects
 
 ## Scope
 
 The shared contract is a design for the whole crate. The implementation
-and test claims cover values and sun. The other owners can start
-from the checked layout and GROUPS.tsv. None of the 129 other paths earns
-credit from running the mixed overlay. The Rust implementation remains
+and test claims cover values, sun, clusters and parts of effects. The
+other owners can start from the checked layout and GROUPS.tsv. The
+mixed overlay does not establish coverage for the 101 other paths. The Rust implementation remains
 the shipping reference.
 
 The 91 fixed-integer records declare 502 fields. Their imported constructor
@@ -252,10 +252,16 @@ and GPU performance are outside the measurement.
 The 141 independent inputs are prepacked once for both sides. The
 benchmark repeats that stream 1,024 times. Each pass checks all three
 output words after timing. A separate typed Rust path returns f32s.
-The median of the paired K changes was +92.7%, with considerable
-machine load and a wide spread. The medians of the two Rust output
-word runs differed by 1.632 ms. The observed 16 KiB peak RSS difference
-is a process reading. It does not isolate the lamp owner.
+On compiler 9d7587d8, median Rust and K times were 1.300 and 2.525 ms.
+The paired median change was +68.6%. Repeating the Rust word output
+alone showed a +86.1% paired change. This is a noisy shared-machine
+baseline. Peak process RSS was 2,113,536 bytes on all three paths.
+
+The three-cascade benchmark on the same pin measured 1.234 ms for Rust
+and 2.014 ms for K. The paired change was +62.0% with +34.8% for the
+repeat Rust comparison. All three peak RSS readings were 2,097,152
+bytes. Neither workload isolates memory owned by the K implementation.
+The sun and cluster oracle directories contain all 11 timing pairs.
 
 ## Glow tracks
 

@@ -4,14 +4,14 @@ The lead owns values, sun, clusters and effects. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
 The first three groups now have evidence on every row. Nine other
 groups have no landed work in this checkout. The effects group has
-integrated glow, standalone surface verification and particle work in progress.
+integrated glow and surface effects. Particle integration is in progress.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
 | Awaiting evidence | 103 | 29,340 | 29 sources, 67 tests and seven examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 3 | 1,263 | Surface, particles and standalone cluster slack calculations |
-| 3, integrated | 36 | 6,770 | Ten sources (2,496), 25 test files (4,235) and one example (39) |
+| 2 only | 2 | 767 | Particles and standalone cluster slack calculations |
+| 3, integrated | 37 | 7,266 | Eleven sources (2,992), 25 test files (4,235) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
 ## Verification
@@ -330,3 +330,21 @@ independent surface sweep rejected 39 of 40 changes. Its equality edit
 writes the positive-one bits already present in the payload. The effects
 survivor ledger also records three checks implied by the exact glow
 reservation and the equality branch in the sorted owner lookup.
+
+## Joined surface result
+
+The December 15 run completed at 07:05 Pacific on 9d7587d8. The parent
+and all child pins and hashes matched. The surface receipt is preserved
+in `effects/oracle/receipts/surface.json` while its group moves on to
+particles. Compared with the previous joined run, the effects suite
+grew to 29 batches and 56 directed refusals. The parent recorded 1,258
+approvals and 829 residual sites per target, 141 early-return refusals,
+161 live fits, 232 3D and five sky passes with 31 ignored, and four
+passes each for terrain and foliage. The public growth methods execute
+through K at runtime. The adapter cannot evaluate them in a Rust const
+expression. This is a limitation of the mixed build.
+
+The repository gate passed in 42.01 seconds including 22 cap tests,
+issue format and 1,842 references in 36,170 files with no unchecked
+references. The refreshed sun and cluster timing medians are in
+research.md with the measured noise and peak process memory.
