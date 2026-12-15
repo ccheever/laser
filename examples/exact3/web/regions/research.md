@@ -147,9 +147,12 @@ boundary. Rust str cannot represent those inputs.
 The isolated build uses the unchanged sanitize snapshot from
 74a884c05. The later integration merge changes a token comparison
 outside web_escape_inline_script. The separate combined check used
-the merged sibling and the extended frozen declarations. The count
-of approved sites remained 3,373 and residual checks fell by one to
-1,598. All 66 region exports were present on both targets.
+the merged sibling and the extended frozen declarations. The six groups at merge 513a16a27
+expose 66 region functions, 38 pages functions and 53 routing functions.
+Both targets recorded 3,646 approvals and 1,735 residual checks on
+91ed8193. The embed smoke test made 189 calls. The isolated production
+build moved from 2,150 approvals and 1,005 residual checks on 9d7587d8
+to 2,151 and 1,004 on 91ed8193. Its wasm size stayed at 294,852 bytes.
 
 The initial kmutate pass used seed 41 and two sites per mutable source.
 The JS constant file had no candidate operators. Nine surviving sites
@@ -180,18 +183,19 @@ One batch contains 10,000 calls. Both paths construct and return an
 owned UTF-8 string from the same five-slot input. Verify equality before
 measuring. Drop the first pair, alternate which path goes first, repeat
 Rust as a noise control and retain every measured pair in
-[baseline.csv](baseline.csv). The rerun used the expanded production library.
+[baseline.csv](baseline.csv). The rerun used the expanded production library
+on update 5. The previous update 4 median paired ratio was 1.611.
 Rust uses the shipping loader body compiled with rustc -O. K uses the
 release static library with a caller-owned zeroed vector and checked
 UTF-8 conversion. The latter adds initialization, ABI and validation
 work. The comparison measures that boundary together with the algorithm.
 
-Across eleven pairs the median batch was 10.094 ms in Rust, 18.567 ms
-in K and 11.218 ms for the Rust control. Median paired K/Rust was
-1.611. The second and tenth ordered ratios were 1.268 and 2.560.
+Across eleven pairs the median batch was 10.108 ms in Rust, 17.181 ms
+in K and 10.110 ms for the Rust control. Median paired K/Rust was
+1.676. The second and tenth ordered ratios were 1.573 and 1.794.
 That interval has 98.8% nominal coverage for an independent continuous
 median. Shared-machine contention and serial dependence weaken that
-interpretation. K took longer in ten pairs. Output length was 293
+interpretation. K took longer in all eleven pairs. Output length was 293
 bytes with retained capacity 377 for K and 512 for Rust. These capacities
 exclude peak allocation, stack, code and allocator overhead. No
 integrated timing or memory parity claim is available.
@@ -234,10 +238,8 @@ data slot. Restoring the original library restored the passing test.
 The first broad Rust runs failed to link documentation tests. Passing
 both the library search path and the regions_k extern to rustdoc fixed
 the separate reruns. The full crate and session-dependent test results
-remain failures. Those recorded full runs used the earlier partial
-adapter. The narrower reruns cover the final loader, region unit tests,
-reference harvest and routes dependent. The all-in-one command rebuilds
-from the present sources.
+remain failures. The figures in integration.json precede the expanded adapter.
+See the later records for the two compiler reruns.
 
 The adapter skip probe returned a default result before one K call at
 a time. Of 42 referenced bindings, 23 changed an observed result and
