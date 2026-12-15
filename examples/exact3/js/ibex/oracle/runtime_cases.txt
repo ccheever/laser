@@ -30,3 +30,28 @@ pub fn test_ibx_signature_6() -> bool:
 pub fn test_ibx_signature_7() -> bool:
 	facets no_gc, fuel
 	return ibx_signature(b"startActivity")==true
+@export_abi
+pub fn test_ibx_plan_rows() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64, 2]=fixed_new()
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 2,done: 0,include_row: false,ok: true)!=1 or c[0]!=0: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 2,done: 1,include_row: true,ok: true)!=2 or c[0]!=0: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 2,done: 2,include_row: true,ok: true)!=2 or c[0]!=0: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 2,done: 2,include_row: true,ok: true)!=3 or c[0]!=0: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 2,done: 3,include_row: true,ok: true)!=4 or c[0]!=0: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 4,include_row: false,ok: true)!=1 or c[0]!=1: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 1,include_row: true,ok: true)!=3 or c[0]!=1: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 3,include_row: true,ok: true)!=4 or c[0]!=1: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 4,include_row: false,ok: true)!=1 or c[0]!=2: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 1,include_row: false,ok: true)!=1 or c[0]!=3: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 1,include_row: false,ok: true)!=1 or c[0]!=4: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 1,include_row: false,ok: true)!=1 or c[0]!=5: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 1,include_row: true,ok: true)!=3 or c[0]!=5: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 3,include_row: true,ok: true)!=4 or c[0]!=5: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 4,include_row: false,ok: true)!=1 or c[0]!=6: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 1,include_row: true,ok: true)!=3 or c[0]!=6: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 3,include_row: true,ok: true)!=4 or c[0]!=6: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 4,include_row: false,ok: true)!=1 or c[0]!=7: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 1,include_row: true,ok: true)!=3 or c[0]!=7: return false
+	if ibx_row(edit cursor: c.as_mut_slice(),rows: 8,params: 0,done: 3,include_row: true,ok: true)!=4 or c[0]!=7: return false
+	return ibx_row(edit cursor: c.as_mut_slice(), rows: 8, params: 0, done: 4, include_row: true, ok: true)==5

@@ -22,7 +22,7 @@ pub fn harvest() {
         staged: true,
         ..selected.clone()
     };
-    let mut cases = include!(concat!(env!("TMPDIR"), "/analysis/delivery_cases.rs")).to_vec();
+    let mut cases = include!(concat!(env!("PA_WORK"), "/delivery_cases.rs")).to_vec();
     cases.extend([
         "",
         "not json at all",

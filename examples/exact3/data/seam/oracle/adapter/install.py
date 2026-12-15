@@ -4,7 +4,7 @@ import shutil,os,subprocess,re
 
 d=Path(os.environ['TMPDIR'])
 root=d/'integrated'
-rust=Path(os.environ['LANE_ROOT'])/'rust'
+rust=Path(os.environ['RUST_TREE'])
 stock=d/'stock'
 src=root/'data/seam/src'
 root.mkdir(exist_ok=True)
@@ -55,8 +55,11 @@ req('check_protocols','crate::wire::protocols(self)','request_socket')
 req('upload_progress_refusal','crate::wire::reason(crate::wire::UP,seam_k::seam_upload_refusal(crate::wire::flags(self),self.method.as_bytes(),self.url.as_bytes(),self.redirect as u32).unwrap())','upload')
 req('upload_started','seam_k::seam_upload_started(self.event.as_bytes(),self.id.as_bytes()).unwrap()','upload')
 req('sent','let mut v=[0;2];seam_k::seam_upload_sent(self.event.as_bytes(),self.id.as_bytes(),self.data.as_bytes(),&mut v).unwrap().then_some((v[0],v[1]))','upload')
-req('upload_progress','Message{event:UPLOAD_PROGRESS.into(),id:PROGRESS_ID.into(),data:crate::wire::text(64,|b|seam_k::seam_upload_progress(loaded,total,b)),..Message::default()}','upload','impl Message {')
-
+req('upload_progress','crate::wire::upload(false,loaded,total)','upload','impl Message {')
+req('upload_start','crate::wire::upload(true,0,0)','upload','impl Message {')
+req('upload_progress','self.upload_progress=seam_k::seam_upload_enable(crate::wire::flags(&self)).unwrap()&128!=0; self','upload','impl Request {')
+req('prefetch','self.prefetch=seam_k::seam_request_http_set_prefetch(crate::wire::flags(&self)).unwrap()&8192!=0; self','request_http')
+req('preload','self.preload=Some(crate::wire::optional(name.len(),|dst|seam_k::seam_request_http_set_preload(name.as_bytes(),dst)).ok_or("exactPreload must match ^[a-z][a-z0-9-]*$")?.into()); Ok(self)','request_http')
 for cache,kind,variants,names in [('true','CacheMode','Unspecified Default NoStore Reload NoCache ForceCache OnlyIfCached','default no-store reload no-cache force-cache only-if-cached'),('false','Redirect','Follow Manual Error','follow manual error')]:
     family='cache' if cache=='true' else 'redirect'
     table=','.join('Self::'+v for v in variants.split())
@@ -78,6 +81,12 @@ import auth
 auth.install(replace)
 import fetch
 fetch.install(replace)
+import drawing
+drawing.install(replace)
+path=src/'store.rs'
+text=path.read_text()
+pos=text.index("impl Store {")
+path.write_text(text[:pos]+(adapter/'store.rs').read_text()+text[pos:])
 # EXTENSIONS
 subprocess.run(['cargo','metadata','--offline','--format-version=1'],cwd=root,check=True,stdout=subprocess.DEVNULL)
 for f in (rust/'data/seam').rglob('*.rs'):

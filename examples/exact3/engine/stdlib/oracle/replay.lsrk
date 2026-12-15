@@ -6,3 +6,36 @@ fn stdlib_date_test(r: StdlibDate, y,m,d: i64) -> bool:
 
 fn stdlib_slice(r: StdlibTrim, lo,hi: u32) -> bool:
 	return r.status==0 and r.start==lo and r.end==hi
+
+pub fn test_stdlib_storage() -> bool:
+	var bits: FixedArray[u8, 7]=fixed_new()
+	var six: FixedArray[u8, 6]=fixed_new()
+	if stdlib_format_time(epoch: 0, offset: 0, two: true, edit dst: bits.as_mut_slice())!=9: return false
+	if stdlib_format_time(epoch: 0x414b774000000000, offset: 0, two: false, edit dst: six.as_mut_slice())!=9: return false
+	if stdlib_case(s: b"abcdefg", upper: false, max_bytes: 7, edit dst: bits.as_mut_slice()).status!=0: return false
+	if stdlib_case(s: b"abcdefgh", upper: false, max_bytes: 8, edit dst: bits.as_mut_slice()).status!=2: return false
+	if stdlib_trim(b"\xff").status!=1 or stdlib_length(b"\xff").status!=1: return false
+	if stdlib_case(s: b"\xff", upper: true, max_bytes: 3, edit dst: bits.as_mut_slice()).status!=1: return false
+	return stdlib_parse_number(b"\xff").status==1
+
+fn stdlib_target_count(n: u64) -> u64:
+	if n>as_u64(STDLIB_MAX): return as_u64(STDLIB_MAX)
+	return n
+
+pub fn test_stdlib_internal_edges() -> bool:
+	if stdlib_long(b"1e-325").status==0: return false
+	return stdlib_round(0x7ff0000000000001)==0x7ff0000000000001
+
+pub fn test_stdlib_limits() -> bool:
+	if stdlib_long(b"+").status==0 or stdlib_long(b".").status==0: return false
+	if stdlib_long(b"1e2").bits!=0x4059000000000000: return false
+	if stdlib_decimal(b"1e-325").status!=0: return false
+	if stdlib_max(a: STDLIB_INF, b: 0)!=STDLIB_INF or stdlib_max(a: 0, b: STDLIB_INF)!=STDLIB_INF: return false
+	if stdlib_max(a: 0, b: STDLIB_NAN+1)!=STDLIB_NAN: return false
+	if stdlib_parse_number(b"9e-9999").status==0: return false
+	if stdlib_wall_ms(epoch: STDLIB_NAN+1, offset: 0)!=STDLIB_NAN: return false
+	if as_u64(STDLIB_MAX)>=STDLIB_SIGN:
+		if stdlib_at_index(length: STDLIB_MAX/2+1, bits: 0).status!=0: return false
+	var buf: FixedArray[u8, 4]=fixed_new()
+	if stdlib_case(s: b"\xc2\x80", upper: true, max_bytes: 2, edit dst: buf.as_mut_slice()).status!=0: return false
+	return stdlib_case(s: b"\xe2\x98\x83", upper: true, max_bytes: 3, edit dst: buf.as_mut_slice()).status==0

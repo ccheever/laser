@@ -1,0 +1,184 @@
+fn la_sticky_axis(lo,hi,low_limit,high_limit,port_start,port_end,scroll: i32, start,end: LaOptionalUnit, reversed: bool) -> i32:
+	let room=lu_sub(a: lu_sub(a: port_end, b: port_start), b: lu_sub(a: hi, b: lo))
+	var s=start.raw
+	var e=end.raw
+	if start.present and end.present:
+		if reversed: s=la_views_min(a: s, b: lu_sub(a: room, b: e))
+		else: e=la_views_min(a: e, b: lu_sub(a: room, b: s))
+	var pull: i32=0
+	var push: i32=0
+	if end.present:
+		let edge=lu_sub(a: lu_add(a: port_end, b: scroll), b: e)
+		let floor=la_views_min(a: lu_sub(a: low_limit, b: lo), b: 0)
+		pull=la_views_min(a: la_views_max(a: lu_sub(a: edge, b: hi), b: floor), b: 0)
+	if start.present:
+		let edge=lu_add(a: lu_add(a: port_start, b: scroll), b: s)
+		let ceiling=la_views_max(a: lu_sub(a: high_limit, b: hi), b: 0)
+		push=la_views_max(a: la_views_min(a: lu_sub(a: edge, b: lo), b: ceiling), b: 0)
+	return lu_add(a: pull, b: push)
+
+fn la_sticky_constraint_offset(c: LaStickyConstraint, scroll: LaLayoutPoint) -> LaLayoutPoint:
+	let n=c.natural
+	let l=c.limits
+	let p=c.port
+	let i=c.insets
+	let rev=la_writing_reversed_physical_axes(c.writing)
+	let x=la_sticky_axis(lo: n.x0, hi: n.x1, low_limit: l.x0, high_limit: l.x1, port_start: p.x0, port_end: p.x1, scroll: scroll.x, start: i.left, end: i.right, reversed: rev.x)
+	let y=la_sticky_axis(lo: n.y0, hi: n.y1, low_limit: l.y0, high_limit: l.y1, port_start: p.y0, port_end: p.y1, scroll: scroll.y, start: i.top, end: i.bottom, reversed: rev.y)
+	return LaLayoutPoint(x:, y:)
+
+fn la_layout_job_sticky_constraints(edit a: Slice[u32], revision: u64, root: LaOptionalId, viewport: LaLayoutSize, origin: LaLayoutPoint) -> u32:
+	facets fuel
+	return la_views_begin(edit a:, revision:, root:, sticky: true, viewport:, origin:)
+
+fn la_sticky_accepted(edit a: Slice[u32], s: Slice[u32]) -> u32:
+	if s.len<7: return LA_V_INVALID
+	if not la_views_current(s): return LA_V_SPACE
+	if s.len!=9: return LA_V_INVALID
+	a[14]=s[0]
+	a[15]=s[1]
+	a[16]=s[2]
+	a[17]=s[3]
+	let p=a[7]
+	a[p+15]=s[7]
+	a[p+16]=s[8]
+	let root=a[6]
+	return la_views_request(edit a:, action: LA_V_STICKY, x: root, y: 0)
+
+fn la_sticky_store(edit a: Slice[u32], i: u32, e: LaEdges) -> bool:
+	a[i]=as_u32(e.x0)
+	a[i+1]=as_u32(e.y0)
+	a[i+2]=as_u32(e.x1)
+	a[i+3]=as_u32(e.y1)
+	return true
+
+fn la_sticky_inset(e: LaEdges, b: LaLayoutSides) -> LaEdges:
+	return LaEdges(x0: lu_add(a: e.x0, b: b.left), y0: lu_add(a: e.y0, b: b.top), x1: lu_sub(a: e.x1, b: b.right), y1: lu_sub(a: e.y1, b: b.bottom))
+
+fn la_sticky_edges(x,y,w,h: i32) -> LaEdges:
+	return LaEdges(x0: x, y0: y, x1: lu_add(a: x, b: w), y1: lu_add(a: y, b: h))
+
+// The result keeps its parent's writing and constraints. Only after the
+// copy may this frame become the containing block for the next depth.
+fn la_sticky_record(edit a: Slice[u32], s: Slice[u32], frame: u32, natural: LaEdges) -> u32:
+	facets fuel
+	let bucket=la_views_bucket(index: s[0], generation: s[1])
+	var prev=a[bucket]
+	while prev!=0:
+		if a[prev+2]==s[0] and a[prev+3]==s[1]: return LA_V_NESTED
+		prev=a[prev+1]
+	let room=la_views_room(a:, fixed: 33, count: 0, stride: 0)
+	if room!=0: return room
+	let row=a[0]
+	a[0]=row+33
+	a[row+1]=a[bucket]
+	a[bucket]=row
+	a[row+2]=s[0]
+	a[row+3]=s[1]
+	for j in 0..<4:
+		a[row+4+j]=a[14+j]
+	for j in 0..<3:
+		a[row+8+j]=a[frame+4+j]
+	let _=la_sticky_store(edit a:, i: row+11, e: natural)
+	let limits=la_views_edges(s: a, i: frame+11)
+	let port=la_views_edges(s: a, i: frame+7)
+	let _=la_sticky_store(edit a:, i: row+15, e: limits)
+	let _=la_sticky_store(edit a:, i: row+19, e: port)
+	a[row+31]=a[frame+15]
+	a[row+32]=a[frame+16]
+	a[18]=as_u32(lu_sub(a: port.y1, b: port.y0))
+	a[19]=as_u32(lu_sub(a: port.x1, b: port.x0))
+	a[20]=s[26]
+	a[22]=row
+	a[frame+17]=1
+	return LA_V_INSETS
+
+fn la_sticky_fragment(edit a: Slice[u32], s: Slice[u32]) -> u32:
+	facets fuel
+	if s.len!=27: return LA_V_INVALID
+	let p=a[7]
+	let natural=la_sticky_edges(x: as_i32(a[p+2]), y: as_i32(a[p+3]), w: as_i32(s[2]), h: as_i32(s[3]))
+	let display=s[4]
+	var excluded=a[p+18]
+	if display==LA_DISPLAY_TABLE or display==LA_DISPLAY_TABLE_CELL or display==LA_DISPLAY_TABLE_ROW: excluded=LA_V_TABLE
+	var action=LA_V_PUBLISHED_CHILDREN
+	if s[5]==LA_POSITION_STICKY:
+		if excluded!=0: return excluded
+		if a[p+17]!=0 or display==LA_DISPLAY_INLINE: return LA_V_NESTED
+		action=la_sticky_record(edit a:, s:, frame: p, natural:)
+		if action!=LA_V_INSETS: return action
+	a[p+15]=s[6]
+	a[p+16]=s[7]
+	if s[8]!=0: excluded=LA_V_COLUMNS
+	a[p+18]=excluded
+	let padding=la_views_sides(s:, i: 9)
+	var limits=natural
+	if s[17]!=0:
+		let r=la_views_rect(s:, i: 18)
+		let area=la_views_rect(s:, i: 22)
+		let port=la_sticky_edges(x: r.x, y: r.y, w: r.width, h: r.height)
+		let _=la_sticky_store(edit a:, i: p+7, e: la_sticky_inset(e: port, b: padding))
+		limits=la_sticky_edges(x: lu_add(a: r.x, b: area.x), y: lu_add(a: r.y, b: area.y), w: area.width, h: area.height)
+		a[p+2]=0
+		a[p+3]=0
+		a[p+4]=1
+		a[p+5]=s[0]
+		a[p+6]=s[1]
+		a[p+17]=0
+	else:
+		limits=la_sticky_inset(e: natural, b: la_views_sides(s:, i: 13))
+	let _=la_sticky_store(edit a:, i: p+11, e: la_sticky_inset(e: limits, b: padding))
+	if action==LA_V_INSETS: return la_views_request(edit a:, action:, x: s[0], y: s[1])
+	let id=a[p+1]
+	return la_views_request(edit a:, action:, x: id, y: 0)
+
+// The lengths service returns its first diagnostic (one-based) or four
+// optional raw values. No margin request before successful inset resolution.
+fn la_sticky_lengths(edit a: Slice[u32], s: Slice[u32]) -> u32:
+	facets fuel
+	if s.len==0: return LA_V_INVALID
+	if s[0]!=0:
+		a[2]=s[0]-1
+		return LA_V_LENGTH
+	if s.len!=9: return LA_V_INVALID
+	let row=a[22]
+	if a[1]==LA_V_INSETS:
+		for j in 0..<8:
+			a[row+23+j]=s[1+j]
+		a[1]=LA_V_MARGINS
+		return LA_V_MARGINS
+	var widths: FixedArray[u32, 4]=fixed_new()
+	for j in 0..<4:
+		if s[1+2*j]!=0: widths[j]=s[2+2*j]
+	let limits=la_views_edges(s: a, i: row+15)
+	let margin=la_views_sides(s: widths.as_slice(), i: 0)
+	let _=la_sticky_store(edit a:, i: row+15, e: la_sticky_inset(e: limits, b: margin))
+	let _=la_views_publish(edit a:, row:)
+	let frame=a[7]
+	let id=a[frame+1]
+	return la_views_request(edit a:, action: LA_V_PUBLISHED_CHILDREN, x: id, y: 0)
+
+fn la_sticky_children(edit a: Slice[u32], s: Slice[u32]) -> u32:
+	facets fuel
+	if s.len%3!=0: return LA_V_INVALID
+	let n=s.len/3
+	let room=la_views_room(a:, fixed: 0, count: n, stride: 19)
+	if room!=0: return room
+	let frame=a[7]
+	var p=a[0]
+	var stack=a[frame]
+	for j in 0..<n:
+		let i=j*3
+		a[p]=stack
+		a[p+1]=s[i]
+		a[p+2]=as_u32(lu_add(a: as_i32(a[frame+2]), b: as_i32(s[i+1])))
+		a[p+3]=as_u32(lu_add(a: as_i32(a[frame+3]), b: as_i32(s[i+2])))
+		for k in 0..<15:
+			a[p+4+k]=a[frame+4+k]
+		stack=p
+		p+=19
+	a[0]=p
+	a[7]=stack
+	if stack==0: return LA_V_DONE
+	let id=a[stack+1]
+	return la_views_request(edit a:, action: LA_V_STICKY, x: id, y: 0)

@@ -172,3 +172,31 @@ test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; 
 The durable reducer in exact-module-doubles caught the changed guard.
 The driver then restores both the library and bindings and requires
 the entire positive suite to pass.
+
+## Compiler update 2
+
+After the coordinator merge I checked the native owner, schema join and
+portable unit on 378c10b8. No live door hit appeared in SILENT-FINDINGS.
+All three units resolved names. No duplicate top-level names, nonliteral
+eq_at needles, f32 arithmetic, exported Arena parameters, Slice[i64] or
+nonzero arena budgets appeared. The largest explicit array total in one
+function was 1,920 bytes, including in the portable unit. oracle/audit.py
+rechecks these constraints. The build obtains both pins from the pin
+files and the Rust version from rustc. The shell's older K_PIN is stale.
+
+The first new-toolchain integration matched 1,838 lines. The handle
+reference cache now projects every field from the stable K slot. The
+identity, kind, binding, owner, counts and release order are all K data.
+The cache supplies only the Rust address required by a borrowed return.
+A private test seeds the count at u32::MAX minus one to exercise overflow.
+
+The view projection now reads the matched key and payload from K,
+including frozen maps after a second freeze without any writes. The
+new view_targets trace varies each part of the incarnation tuple and
+interleaves multiple coalescing keys, Once and ReplaySafe.
+
+Lease resume imports the public token into proposal rows. K checks its
+epoch table before admission. This preserves manual changes to a token's
+keys, stale status and the order of checks. The adapter only transports
+the ordered key/value pairs and the coordinator registry. Both suites
+passed and 1,924 lines matched at this checkpoint.

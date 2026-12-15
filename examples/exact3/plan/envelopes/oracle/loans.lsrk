@@ -68,3 +68,96 @@ pub fn test_plan_env_decl_bounds() -> bool:
 	if dst.len!=1 or dst.at(0)!=22: return false
 	item.entities=none
 	return plan_env_write_declaration(edit dst:, data: data.as_slice(), sites:, texts:, item:)
+
+pub fn test_plan_env_empty() -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	var texts: Arena[PlanText]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	let data=b"\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00q\x00\x00\x00\x00"
+	let span=plan_env_read_texts(edit r:, data:, edit texts:)
+	if plan_sticky_failed(r) or r.pos!=17 or texts.len!=3 or span.len!=3: return false
+	let first=texts.at(0)
+	let middle=texts.at(1)
+	let last=texts.at(2)
+	if first.offset!=8 or first.len!=0 or not first.lent: return false
+	if middle.offset!=12 or middle.len!=1: return false
+	if last.offset!=17 or last.len!=0 or not last.lent: return false
+	if not plan_env_write_texts(edit dst:, data:, texts:, span:): return false
+	if dst.len!=data.len: return false
+	for i in 0..<data.len:
+		if dst.at(i)!=data[i]: return false
+	return true
+
+// Every short prefix in each family must leave the previous publication intact.
+pub fn test_plan_env_capacity() -> bool:
+	facets no_gc, fuel
+	var dst: Arena[u8]=arena_new(64)
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	let data=b"x"
+	let name=PlanText(offset: 1, len: 0, lent: true)
+	let none=PlanRange(start: 0, len: 0)
+	let empty=PlanWriteSites(rows: none, work: 0)
+	let order=PlanBytes(offset: 0, len: 0)
+	let item=PlanDeclaration(name:, shape: 1, key: 0, authority: 0, order:, region: 0, pitch: 0, pending: 0, current: 1, failure: 2, sites: empty, entities: none, served: PLAN_NONE)
+	let page=PlanPaging(next_kind: 0, cursor_pointer: name, query_param: name, max_pages: 1)
+	let part=PlanServedPart(source: 0, second_key: 1, field_pointers: none)
+	let site=PlanWriteSite(action: 1, statement_offset: 2, operation: 0, argument: PlanCode(offset: 0, len: 0), result: PLAN_NONE, pending: PLAN_NONE)
+	for i in 0..<64:
+		if not dst.push(91): return false
+	for slack in 0..<42:
+		let mark=64-slack
+		if plan_env_write_declaration(edit dst:, data:, sites:, texts:, item:): return false
+		if dst.len!=mark: return false
+		if slack<25:
+			if plan_env_write_site(edit dst:, site:): return false
+			if dst.len!=mark: return false
+		if slack<12:
+			if plan_env_write_served(edit dst:, data:, texts:, item: part, extended: true): return false
+			if dst.len!=mark: return false
+		if slack<11:
+			if plan_env_write_paging(edit dst:, data:, item: page): return false
+			if dst.len!=mark: return false
+		if slack<5:
+			if plan_env_write_projected(edit dst:, field: 7, descending: true): return false
+			if dst.len!=mark: return false
+		if slack<4:
+			if plan_env_write_texts(edit dst:, data:, texts:, span: none): return false
+			if dst.len!=mark: return false
+		if dst.at(mark-1)!=91: return false
+		dst.pop()
+	if not plan_env_write_declaration(edit dst:, data:, sites:, texts:, item:): return false
+	if dst.len!=64: return false
+	dst.clear()
+	if not plan_env_write_text(edit dst:, data:, text: name): return false
+	return dst.len==4
+
+pub fn test_plan_env_pointer_retry() -> bool:
+	facets no_gc, fuel
+	var short: Arena[PlanText]=arena_new(1)
+	var enough: Arena[PlanText]=arena_new(0)
+	var r=plan_reader_new()
+	let data=b"x\x01\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+	r.pos=1
+	let refused=plan_env_read_served(edit r:, data:, edit texts: short, extended: true)
+	let err=r.error
+	if err.tag!=PLAN_CAPACITY or r.pos!=1 or short.len!=0 or refused.field_pointers.len!=0: return false
+	let item=plan_env_read_served(edit r:, data:, edit texts: enough, extended: true)
+	if plan_sticky_failed(r) or r.pos!=data.len or enough.len!=1: return false
+	return item.source==1 and item.second_key==2 and item.field_pointers.len==1
+
+// An invalid operation must stop before reading the next full site.
+pub fn test_plan_env_first_site_error() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8, 92]=fixed_new()
+	data[34]=2
+	data[46]=4
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	let name=PlanText(offset: 0, len: 0, lent: true)
+	var r=plan_reader_new()
+	let item=plan_env_read_declaration(edit r:, data: data.as_slice(), name:, served: PLAN_NONE, edit sites:, edit texts:)
+	let err=r.error
+	if err.tag!=PLAN_UNKNOWN_ENUM or err.x!=4 or r.pos!=47: return false
+	return sites.len==0 and texts.len==0 and item.sites.rows.len==0

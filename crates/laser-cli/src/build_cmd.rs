@@ -7,9 +7,8 @@ use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 use std::time::Instant;
 
-use laser_emit_c::{emit_module, is_valid_symbol_prefix, EmitOptions};
+use laser_emit_c::{cc_driver::native_archive, is_valid_symbol_prefix, try_emit_module, EmitOptions};
 use crate::target::{self, Target};
-use laser_ir::elaborate_for_width;
 use crate::project;
 use laser_sunfish::{BuildPolicy, SunfishCache};
 use laser_verify::{
@@ -274,7 +273,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             return 2;
         }
     };
-    let mut m = elaborate_for_width(&name, &src, target.width());
+    let mut m = crate::elaborate_input(path, &name, &src, target);
     let size = target::label(&m, json);
     if m.has_errors() {
         for d in &m.diagnostics {
@@ -381,7 +380,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             eprintln!("error: `--symbol-prefix` cannot be combined with `--wasm-export`");
             return 2;
         }
-        let bundle = emit_module(
+        let bundle = match try_emit_module(
             &m,
             EmitOptions {
                 force_all_checks,
@@ -390,7 +389,13 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
                 symbol_prefix: symbol_prefix.clone(),
                 ..EmitOptions::default()
             },
-        );
+        ) {
+            Ok(bundle) => bundle,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return 1;
+            }
+        };
         let mut combined_c = bundle.c_source.clone();
         if let Some(ref sp) = wasm_shim_path {
             match fs::read_to_string(sp) {
@@ -508,15 +513,11 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             }
         }
         let _ = fs::remove_file(lib_path);
-        let status = Command::new("ar")
-            .arg("rcsD")
-            .arg(lib_path)
-            .arg(&art.obj_path)
-            .status();
+        let status = native_archive(lib_path).arg(&art.obj_path).status();
         match status {
             Ok(st) if st.success() => {}
             Ok(st) => {
-                eprintln!("ar rcsD failed ({st})");
+                eprintln!("ar failed ({st})");
                 return 1;
             }
             Err(e) => {
@@ -529,7 +530,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         if art.cache_hit && lean_info.is_none() {
             let _ = verify_module(&mut m);
         }
-        let bundle = emit_module(
+        let bundle = match try_emit_module(
             &m,
             EmitOptions {
                 force_all_checks,
@@ -538,7 +539,13 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
                 symbol_prefix: symbol_prefix.clone(),
                 ..EmitOptions::default()
             },
-        );
+        ) {
+            Ok(bundle) => bundle,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return 1;
+            }
+        };
         if let Some(parent) = hdr_path.parent() {
             if !parent.as_os_str().is_empty() {
                 let _ = fs::create_dir_all(parent);
@@ -556,7 +563,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         if art.cache_hit && lean_info.is_none() {
             let _ = verify_module(&mut m);
         }
-        let bundle = emit_module(
+        let bundle = match try_emit_module(
             &m,
             EmitOptions {
                 force_all_checks,
@@ -564,7 +571,13 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
                 symbol_prefix: symbol_prefix.clone(),
                 ..EmitOptions::default()
             },
-        );
+        ) {
+            Ok(bundle) => bundle,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return 1;
+            }
+        };
         let _ = fs::create_dir_all(&dir);
         let cmd_s = format!(
             "laser build {path}{width_flag} {mode_cmd_flag}{ver_cmd_flag}{pfx_cmd_flag} --emit-abi"
@@ -704,15 +717,14 @@ fn cmd_build_program(
             }
         }
         let _ = fs::remove_file(lib_path);
-        let mut cmd = Command::new("ar");
-        cmd.arg("rcsD").arg(lib_path);
+        let mut cmd = native_archive(lib_path);
         for a in &arts {
             cmd.arg(&a.obj_path);
         }
         match cmd.status() {
             Ok(st) if st.success() => {}
             Ok(st) => {
-                eprintln!("ar rcsD failed ({st})");
+                eprintln!("ar failed ({st})");
                 return 1;
             }
             Err(e) => {
@@ -728,7 +740,7 @@ fn cmd_build_program(
             if a.cache_hit && lean_bin.is_none() {
                 let _ = verify_module(m);
             }
-            let bundle = emit_module(
+            let bundle = match try_emit_module(
                 m,
                 EmitOptions {
                     force_all_checks: policy.force_all_checks,
@@ -736,7 +748,13 @@ fn cmd_build_program(
                     symbol_prefix: symbol_prefix.to_string(),
                     ..EmitOptions::default()
                 },
-            );
+            ) {
+                Ok(bundle) => bundle,
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    return 1;
+                }
+            };
             let roots = if k_dir { " --k-modules" } else { "" };
             let batch_flag = batch.map_or_else(String::new, |b| format!(" {}", b.flag));
             let cmd_s = format!(

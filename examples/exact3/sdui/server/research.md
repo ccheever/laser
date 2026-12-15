@@ -191,3 +191,80 @@ The resulting run passed 423 server vectors on all four runtimes and
 five extra dependency tests on the three laser test arms. 85 mutations
 failed, 40 original server tests passed under partial replacement, and
 both Lean targets had 2798 approved and 1844 residual.
+
+## Contract and push
+
+Six agent_eval.rs contracts are compiled by the reference contract
+compiler. A borrowed Plan projection carries raw code, ids, order and
+bindings into K. It stands in for direct Plan access until the full K
+reader is available. K assigns arms, roots, sibling order, slots, styles
+and handlers. One complete sealed skeleton and five refusal codes agree.
+The adapter uses codes in place of full TemplateError messages. The
+initial harness link reported E0433 for contract. Adding its build and
+using .iter() on the node column resolved that and E0277.
+
+The demo manifest, template, cold and warm stream choices now execute in
+K. The push adapter retains locks, subscriber delivery, blocking queues,
+epoch entropy and opaque frame backing storage. K indexes history, selects
+frames, orders last writes by slot and batches a cold checkpoint. Four
+demo and three checkpoint cases brought the replay to 436 server cases.
+The epoch mutation escaped at u64::MAX because wrapping plus one and plus
+two both normalize to one. Batch 80 reported 6 passed and 19 failed.
+Adding the ordinary collision at 41 refused the same mutation. All nine
+cases from mutation 94 onward failed in the targeted rerun.
+
+Current URL timing on Rust 1.100.1 ranged from 17.82 to 28.46 ms for K,
+9.67 to 20.43 ms for Rust and 9.66 to 20.28 ms for the control. Process
+peaks were 2508 KiB and 2528 KiB respectively. The earlier figures above
+precede the toolchain change. Raw files hold the latest run.
+
+## Capability extraction
+
+The projection for EnvelopeManifest carries node wire ids, theme strings,
+type rows, component names and raw fields, and action names and parameters.
+K owns case folding via a table of 38 lowercase node names, stable sorted
+insertion, set membership, prefix stripping, nested type rendering, schema
+hashes and output layout. The local names stand in for kernel/schema's
+SC_ROM, which is absent from the vendored build sources. No Rust tree is
+read to construct this table at build time. Six full generated SDK and
+digest comparisons passed on the three arms. The replay initially failed
+with LSR0010 over sizes>>32==0. Parenthesizing the shift fixed it.
+
+## Streaming widget compiler
+
+The K compiler keeps a directory of high-water marks and spans over two
+caller-provided growable heaps. Cell, calc, table, row, series and node
+allocation, styles, formulas and node attributes, actions, chart references,
+media leaves and patch edits run in K. Only the active directory publishes
+committed objects. K stages new records, checks the vendored graph and
+codec, then swaps the directory. A failed patch retains the line number
+and releases unpublished suffixes. Superseded successful versions consume
+space until compiler destruction. The adapter allocates excess capacity
+on every call and converts result prefixes. Public getters and Rust
+str::lines iteration remain there. Code-to-message translation, full
+paths and fixes are incomplete. For example the adapter repeats the code
+as the message. The K error span is valid only until the next line.
+
+A first build reported LSR0002 for out, a reserved name. Another reported
+LSR0102 for offset after a mistaken lexer change. Lean refused functions
+388 and 389 until relocation and backfill had separate scalar loop bounds.
+The first integration without the original compiler body passed 37 tests
+and failed three in agent_eval.rs. The reported mismatches were an empty
+field instead of onClick, UNKNOWN_REF instead of NON_TEXT_SINK on a patch,
+and a missing budget_tbl[i].amount suggestion. After correcting these in
+K, 40 passed. All 17 multi-line traces passed the three arms. They compare
+every emitted frame, progress, error code, selected hints, version and
+degraded count. All 25 new mutations were refused. The traces include
+widget, chart, media and agent fixtures and both demo documents.
+
+## ScreenBuilder
+
+K returns a typed node and optional deferred slot for each operation.
+The adapter materializes public fields and reads them back at seal time
+so the caller can edit a node, including attributes outside the DSL.
+The first integration reported 39 passed and 1 failed in agent_eval.rs.
+Sealing reported BudgetExceeded for column(0). Propagating the vendored
+decoder's CyclicParent made all 40 pass. The original template caller
+still maps wire refusal to a template error. Four targeted mutants were
+rejected. The first Lean build reported function 399 failed Lean cutpoint
+check. Binding the last word index solved it.

@@ -16,3 +16,18 @@ d.day-719469 => d.day-719468
 rest<0 => rest<1
 minutes>1080.0 => minutes>1081.0
 hour>=12 => hour>12
+or (b&~STDLIB_SIGN)>STDLIB_INF => or false
+if n>=STDLIB_SIGN => if n>STDLIB_SIGN
+cp<=8202 => cp<=8203
+if n>as_u64(dst.len) => if n>=as_u64(dst.len)
+month==11 => month==10
+s[7]!=45 => false
+and rest>0 => and rest>=0
+minutes< -1080.0 => minutes< -1081.0
+wall< -62135596800000.0 => wall<= -62135596800000.0
+wall>253402300799999.0 => wall>=253402300799999.0
+two or h>=10 => two or h>10
+rem>=86400000.0 => rem>=86400001.0
+dst.len<7+p => dst.len<6+p
+s[i]>57 => s[i]>58
+length!=0 and k<=f.min_k => length!=0 and k<f.min_k

@@ -77,6 +77,8 @@ def cases(c):
                                               'sdui', 'tier2_text', 'unknown'], [False, True]):
         row = dict(rows='rows', name='Cell', feature=feature, sparse_extension=sparse)
         samples.append(json.dumps(dict(tables=[row]), separators=(',', ':')).encode())
+    samples += [b'{"tables":[{"rows":"only"}]}', b'{"tables":[{"name":"only"}]}',
+                b'{"tables":[{"rows":8,"name":"X"},{"name":6,"rows":"x"}]}']
     answers = []
     for src in samples:
         path.write_bytes(src)
@@ -90,7 +92,25 @@ def test(c, src):
     build_oracles(c)
     rows = cases(c)
     assert json.dumps(rows, indent=1) + '\n' == Path('oracle/sides.json').read_text()
+    replay(c, src, rows)
+
+
+def replay(c, src, rows):
     tests = """
+@export_abi
+fn test_ce_build_messages() -> bool:
+	var a: FixedArray[u8,128]=fixed_new()
+	let n=ce_build_request(cursor:2,edit msg:a.as_mut_slice())
+	if as_u32(n)!=2 or not sc_eq(a:a.as_slice().take(as_u32(n>>32)),b:b"CARGO_CFG_EXACT_CORE_NO_STD"): return false
+	let b=ce_build_request(cursor:3,edit msg:a.as_mut_slice())
+	if as_u32(b)!=2 or not sc_eq(a:a.as_slice().take(as_u32(b>>32)),b:b"CARGO_CFG_EXACT_BACK_FENCE"): return false
+	let d=ce_build_request(cursor:4,edit msg:a.as_mut_slice())
+	if as_u32(d)!=2 or not sc_eq(a:a.as_slice().take(as_u32(d>>32)),b:b"CARGO_CFG_EXACT_DIALOGS"): return false
+	let p=ce_build_request(cursor:8,edit msg:a.as_mut_slice())
+	if as_u32(p)!=3 or not sc_eq(a:a.as_slice().take(as_u32(p>>32)),b:b"../../scene/tables/scene.json"): return false
+	let f=ce_build_request(cursor:9,edit msg:a.as_mut_slice())
+	return as_u32(f)==4 and sc_eq(a:a.as_slice().take(as_u32(f>>32)),b:b"sides_visit.rs")
+
 @export_abi
 fn test_ce_build_cursor() -> bool:
 	var a: FixedArray[u8,128]=fixed_new()
@@ -125,6 +145,7 @@ fn ce_example(src, expected: Slice[u8], status: i64) -> bool:
 	var db: FixedArray[u8,512]=fixed_new()
 	var refs: FixedArray[u32,64]=fixed_new()
 	var dst: FixedArray[u8,512]=fixed_new()
+	db[0]=34
 	let n=ce_sides(src:,edit db:db.as_mut_slice(),edit refs:refs.as_mut_slice(),edit dst:dst.as_mut_slice())
 	if n!=status: return false
 	if n<0: return true

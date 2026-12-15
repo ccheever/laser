@@ -5,8 +5,9 @@ use plan_code_k as k;
 fn arms(p: &Plan) -> Vec<u32> {
     p.arms.iter().map(|a| a.region.0).collect()
 }
-fn index(id: Option<ArmsId>) -> u32 {
-    id.map_or(u32::MAX, |x| x.0)
+pub(crate) fn index(id: Option<ArmsId>) -> u32 {
+    // The pin caps all row counts below both reserved values.
+    id.map_or(u32::MAX, |x| x.0.min(u32::MAX - 1))
 }
 
 impl Plan {
@@ -16,6 +17,7 @@ impl Plan {
     }
     pub fn read_code<'a>(&'a self, code: &'a [u8]) -> (&'a [u8], Option<Option<ArmsId>>) {
         let i = k::plan_read_code(&rows(self), &self.code, code).unwrap();
+        assert_ne!(i, u32::MAX - 1, "invalid alias body");
         self.derives
             .get(i as usize)
             .map_or((code, None), |d| (self.code(d.body), Some(d.owner)))
@@ -52,13 +54,19 @@ impl Plan {
     }
     pub fn frame_cut(&self, reader: Option<ArmsId>, owner: Option<ArmsId>) -> Option<u32> {
         let parents: Vec<_> = self.regions.iter().map(|r| index(r.arm)).collect();
-        let n = k::plan_frame_cut(&arms(self), &parents, index(reader), index(owner)).unwrap();
+        let wire = |id: Option<ArmsId>| id.map_or(u64::MAX, |x| u64::from(x.0));
+        let n = k::plan_code_cut(&arms(self), &parents, wire(reader), wire(owner)).unwrap();
+        assert_ne!(n, u32::MAX - 1, "invalid frame reference");
         (n != u32::MAX).then_some(n)
     }
     pub(crate) fn validate_unsettled(&self) -> Result<(), PlanError> {
         let mut dst = [0; 2];
         match k::plan_code_order(&rows(self), &self.code, &mut dst).unwrap() {
             0 => Ok(()),
+            1 => Err(PlanError::Truncated {
+                needed: dst[0] as usize,
+                available: dst[1] as usize,
+            }),
             3 => Err(PlanError::DeriveOrder {
                 row: dst[0],
                 dependency: dst[1],
@@ -75,16 +83,16 @@ impl Plan {
 fn frames_in<T>(
     frames: &[T],
     region: impl Fn(&T) -> Option<u32>,
-    step: impl Fn(u32, &mut [u32]) -> u32,
+    step: impl Fn(u64, &mut [u32]) -> u32,
 ) -> Option<(u32, &[T])> {
     let mut cursor = [u32::MAX, frames.len().try_into().ok()?, 0, 0, 0];
-    let mut answer = u32::MAX;
+    let mut answer = u64::MAX;
     loop {
         match step(answer, &mut cursor) {
             0 => return Some((cursor[0], &frames[..cursor[1] as usize])),
-            1 => answer = region(&frames[cursor[4] as usize]).unwrap_or(u32::MAX),
+            1 => answer = region(&frames[cursor[4] as usize]).map_or(u64::MAX, u64::from),
             2 => return None,
-            _ => unreachable!(),
+            _ => panic!("invalid alias or frame reference"),
         }
     }
 }

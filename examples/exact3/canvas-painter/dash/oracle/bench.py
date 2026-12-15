@@ -1,4 +1,4 @@
-import os,shutil,statistics
+import os,statistics,subprocess,sys
 
 def bench(run,src,work,target,rust):
     names=['exact-canvas-painter','exact-canvas-painter-dash','exact-gpu-painter']
@@ -18,8 +18,14 @@ def bench(run,src,work,target,rust):
     os.environ.pop('DASH_TRACE',None)
     def sample(mode):
         nonlocal baseline
-        output=run(0,shutil.which('time'),'-f','%M','./bench',mode)
-        ns,digest,rss=map(int,output.split())
+        # wait4 returns the peak of this child only. Darwin reports bytes.
+        with subprocess.Popen(['./bench',mode],cwd=work,stdout=subprocess.PIPE,text=True) as child:
+            output=child.stdout.read()
+            _,status,usage=os.wait4(child.pid,0)
+            child.returncode=os.waitstatus_to_exitcode(status)
+            assert child.returncode==0
+        rss=usage.ru_maxrss//1024 if sys.platform=='darwin' else usage.ru_maxrss
+        ns,digest=map(int,output.split())
         if baseline is None: baseline=digest
         assert baseline==digest
         return ns,rss

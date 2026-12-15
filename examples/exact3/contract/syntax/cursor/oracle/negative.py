@@ -32,12 +32,47 @@ seeds=[
     ('roundtrip','cst_roundtrip_exact: exact','cst_roundtrip_exact: not exact','green'),
     ('node_count','return nodes[id*9+7]-id','return nodes[id*9+7]-id+1','green'),
     ('token_count','return nodes[id*9+2]-nodes[id*9+1]','return nodes[id*9+2]-nodes[id*9+1]+1','green'),
+    ('legacy','return CS_P_BRACE','return CS_P_NEWLINE','blocks'),
+    ('required','if required and frame[1]==0:', 'if required and frame[1]==1:', 'blocks'),
+    ('slashdash','mark: frame[3], kind: 8','mark: frame[3], kind: 7','blocks'),
+    ('list','items[count]=item.value','items[count]=item.value+1','blocks'),
+    ('suppress','if line==rows[j*3]:','if line!=rows[j*3]:','errors'),
+    ('sort','if l<line or (l==line','if l>line or (l==line','errors'),
+    ('budget','n=CS_MAX_REFUSALS','n=CS_MAX_REFUSALS-1','errors'),
+    ('retired','and not retired and n>CS_MAX_REFUSALS','and n>CS_MAX_REFUSALS','errors'),
+    ('path','ext: b".contract"','ext: b".contractx"','uses'),
+    ('import','ext: b".mjs"','ext: b".mjsx"','uses'),
+    ('alias','alias=local.value','alias=name.value','uses'),
+    ('retry','p.pos=head.value','p.pos=head.value+1','uses'),
+    ('timer','if id<4:', 'if id<2:', 'names'),
+    ('gate','if gate!=CS_NONE:', 'if gate==CS_NONE:', 'names'),
+    ('default_ms','fallback: b"1000"', 'fallback: b"100"', 'names'),
+    ('typename','if form.len==7 and','if form.len==8 and','names'),
+    ('printed_type','single: false, json: false, edit dst: dst.tail_mut(pos)', 'single: false, json: true, edit dst: dst.tail_mut(pos)', 'names'),
+    ('persist','a derive is recomputed','a derive is transformed','names'),
+    ('platform','p.pos=p.pos+4','p.pos=p.pos+3','names'),
+    ('continue','above, and a declaration','above, and each declaration','names'),
+    ('same_line','parentheses opened there','parentheses nearby','names'),
+    ('option_case','if option_case and cs_p_case_value','if not option_case and cs_p_case_value','expected'),
+    ('unit_text','at=cs_p_unit_text(id: t.unit_id','at=cs_p_unit_text(id: 1','expected'),
+    ('newline','an action prop is declared','an action is declared','expected'),
+    ('binder','expected a name, found','expected a symbol, found','expected'),
+    ('duplicate_attr','ranges[j*2+1]-at==width','ranges[j*2+1]-at!=width','dups'),
+    ('duplicate_location','first declared at','also declared at','dups'),
+    ('decl_skip','if p.pos==start:', 'if p.pos!=start:', 'declarations'),
+    ('decl_limit','not p.recover or n>=CS_MAX_REFUSALS','not p.recover or n>CS_MAX_REFUSALS','declarations'),
+    ('decl_restore','if disabled:\n    let restored=cs_p_discard_end(edit p:, saved:)\n  if child.status', 'if not disabled:\n    let restored=cs_p_discard_end(edit p:, saved:)\n  if child.status', 'cursor_decl_capacity'),
+    ('decl_mark','mark: raw, kind: 8','mark: raw, kind: 7','declarations'),
+    ('timeline','idx: prior[i]+1','idx: prior[i]','declarations'),
+    ('legacy_shape','shape Name','shape Identifier','declarations'),
+    ('import_message','only a \\x60.contract','only the \\x60.contract','declarations'),
+    ('route_duplicate','start==p.pos and has_routes','start!=p.pos and has_routes','cursor_decl_capacity'),
 ]
 for name,old,new,test in seeds:
     assert tests.count(old)==1,old
     source=tests.replace(old,new)
     if test in ['credit','hidden','reserved','crossing']:
-        source=source.split('fn cs_check_span(')[0]
+        source=source.split('fn cs_verify_blocks(')[0]
     elif test!='green':
         source=source.split('fn cs_verify_tree(')[0]
     else:

@@ -1,0 +1,74 @@
+// A preorder loan from a native tree. Each node has a key blob, a tag,
+// then its scalar payload, string blob or child count. The node number is
+// also the index in the caller's parallel array of borrowed references.
+fn jv_import(s: Slice[u8], edit t: Arena[JvNode], edit pool: Arena[u8]) -> bool:
+	var at: u32=0
+	var parent=JV_END
+	for step in 0..<s.len:
+		if at==s.len: break
+		if parent==JV_END and step!=0: return false
+		if s.len-at<5: return false
+		let size=jv_word(s:, at:)
+		at+=4
+		if size>=s.len-at or not jv_valid(s:, start: at, n: size): return false
+		var v=jv_node(as_u32(s[at+size]))
+		v.key=pool.len
+		v.size=size
+		if not jv_part(edit buf: pool, s:, at:, n: size): return false
+		at+=size+1
+		if v.tag==JV_ARRAY or v.tag==JV_OBJECT or v.tag==JV_STR:
+			if s.len-at<4: return false
+			let n=jv_word(s:, at:)
+			at+=4
+			if v.tag==JV_STR:
+				if n>s.len-at or not jv_valid(s:, start: at, n:): return false
+				v.count=n
+				v.off=pool.len
+				if not jv_part(edit buf: pool, s:, at:, n:): return false
+				at+=n
+			else:
+				v.bits=as_u64(n)
+		else:
+			if v.tag>JV_NEG or s.len-at<8: return false
+			v.bits=jv_read(s:, at:, width: 8)
+			at+=8
+		let id=jv_add(edit t:, parent:, v:)
+		if id==JV_END: return false
+		if v.tag==JV_ARRAY or v.tag==JV_OBJECT: parent=id
+		for i in 0..<t.len:
+			if parent==JV_END: break
+			let p=t[parent]
+			if as_u64(p.count)!=p.bits: break
+			t[parent].bits=0
+			parent=p.parent
+	return at==s.len and t.len!=0 and parent==JV_END
+
+@export_abi
+fn jv_lookup(tree, path: Slice[u8]) -> u32:
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	if not jv_import(s: tree, edit t:, edit pool:): return JV_END
+	return jv_pointer(t:, pool:, root: 0, path:)
+
+@export_abi
+fn jv_graphql(tree: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	if not jv_import(s: tree, edit t:, edit pool:): return JV_END
+	let errors=jv_get(t:, pool:, id: 0, key: b"errors")
+	if jv_item(t:, id: errors, index: 0)==JV_END: return 0
+	var message: Arena[u8]=arena_new(0)
+	var code: Arena[u8]=arena_new(0)
+	if not jv_graphql_error(t:, pool:, edit message:, edit code:): return JV_END
+	var buf: Arena[u8]=arena_new(0)
+	if not jv_put(edit buf:, x: message.len): return JV_END
+	if not jv_copy(edit buf:, pool: message, at: 0, n: message.len): return JV_END
+	if not jv_copy(edit buf:, pool: code, at: 0, n: code.len): return JV_END
+	return jv_flush(buf:, edit dst:)
+
+@export_abi
+fn jv_project_source(spec, body: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var buf: Arena[u8]=arena_new(0)
+	if not jv_source(a: spec, b: body, edit dst: buf): return JV_END
+	if buf.len>dst.len: return buf.len
+	return jv_flush(buf:, edit dst:)

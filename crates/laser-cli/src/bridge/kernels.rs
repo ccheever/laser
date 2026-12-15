@@ -5,11 +5,11 @@ use super::{
     program::{self, Scratch},
     signatures,
 };
-use laser_emit_c::{emit::emit_linked_kernel, emit_module};
+use laser_emit_c::{emit::emit_linked_kernel, try_emit_module};
 use laser_ir::IrModule;
 use laser_sunfish::bridge::{self, Counts, Unit};
 use laser_sunfish::SunfishCache;
-use std::{collections::BTreeMap, env, fs, path::Path, process::Command};
+use std::{collections::BTreeMap, env, fs, path::Path};
 
 pub(super) struct Root {
     pub stem: String,
@@ -187,8 +187,8 @@ impl Kernels {
         // error order (caller first) and archive order (caller last).
         let has_caller = caller.is_some();
         let mut units = Vec::new();
-        let mut archive = Command::new("ar");
-        archive.current_dir(out).args(["rcs", "liblaser_bridge.a"]);
+        let mut archive = laser_emit_c::cc_driver::native_archive(Path::new("liblaser_bridge.a"));
+        archive.current_dir(out);
         let mut scratch = None;
         let mut exports = Vec::new();
         let prepared = (|| -> Result<()> {
@@ -214,7 +214,7 @@ impl Kernels {
                 let mut bundle = if module.imported_fns.is_empty() {
                     let mut opts = kernel_options(guard_sums);
                     opts.symbol_prefix.push_str(&tag);
-                    emit_module(&module, opts)
+                    try_emit_module(&module, opts)?
                 } else {
                     emit_linked_kernel(&module, prefixes)?
                 };

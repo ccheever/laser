@@ -18,9 +18,14 @@ pub(crate) fn find<E: Engine>(e: &mut E, id: &str) -> u32 {
     }
 }
 pub(crate) fn event<E: Engine>(e: &mut E, v: Event) {
-    verdict(1, e.post(v));
-    accepted(e.run());
-    verdict(2, e.run());
+    let mut event = Some(v);
+    for i in 0.. {
+        match ffi::ec_event(i).unwrap() {
+            u32::MAX => break,
+            1 => verdict(1, e.post(event.take().unwrap())),
+            stage => verdict(stage, e.run()),
+        }
+    }
 }
 pub(crate) fn work<E: Engine>(e: &mut E, method: &str, suffix: &str) -> E::Capability {
     let mut ws = e.take_work();
@@ -103,27 +108,38 @@ pub(crate) fn present<E: Engine>(e: &mut E, s: &mut Snapshot, sample: &mut Sampl
         )
         .unwrap();
         [sample.bytes, sample.changed, sample.revisions] = totals.map(|x| x as usize);
+        let mut ops = [0; 6];
+        let n = ffi::ec_publication(op, &mut ops).unwrap();
+        for step in &ops[..n as usize] {
+            match step {
+                b'0' => sample.publications.push(0),
+                b'a' => s.apply(result.as_ref().unwrap()).unwrap(),
+                b'p' => sample.publications.push(k as usize),
+                b'k' => {
+                    let again = sample.phase(&label(b'K'), || e.take_revision().unwrap());
+                    assert_eq!(
+                        ffi::ec_batch(again.is_some(), true, true, 0, 0, &mut totals).unwrap(),
+                        0,
+                        "a take before its acknowledgement"
+                    );
+                }
+                b'c' => {
+                    let h = &result.as_ref().unwrap().header;
+                    sample.phase(&label(b'A'), || {
+                        accepted(e.acknowledge(Acknowledgement::new(
+                            h.session,
+                            h.revision,
+                            h.generation,
+                        )))
+                    });
+                }
+                b'f' => sample.frames.push((s.tables(), e.url())),
+                _ => unreachable!(),
+            }
+        }
         if op == 0 {
-            sample.publications.push(0);
             return;
         }
-        let r = result.unwrap();
-        s.apply(&r).unwrap();
-        sample.publications.push(k as usize);
-        if op == 2 {
-            let again = sample.phase(&label(b'K'), || e.take_revision().unwrap());
-            assert_eq!(
-                ffi::ec_batch(again.is_some(), true, true, 0, 0, &mut totals).unwrap(),
-                0,
-                "a take before its acknowledgement"
-            );
-            sample.publications.push(0);
-        }
-        let h = r.header;
-        sample.phase(&label(b'A'), || {
-            accepted(e.acknowledge(Acknowledgement::new(h.session, h.revision, h.generation)))
-        });
-        sample.frames.push((s.tables(), e.url()));
         completed += 1;
     }
     panic!("publication never settles; bound the fill");
@@ -213,24 +229,28 @@ fn drive<E: Engine>(mut e: E, n: usize, turn: usize, blocked: bool, ops: &[u8]) 
     let mut from = 0;
     let mut replies: Vec<_> = ops
         .iter()
-        .map(|op| match op {
-            b'l' => Some(response(&list(n, 0))),
-            b'x' => Some(response(&list(n, 1))),
-            b'y' => Some(response(&list(n, 2))),
-            b'i' | b'j' => Some(response(argument(*op).as_bytes())),
-            _ => None,
+        .map(|op| match ffi::ec_reply_kind(*op).unwrap() {
+            0 => None,
+            4 => Some(response(argument(*op).as_bytes())),
+            kind => Some(response(&list(n, kind - 1))),
         })
         .collect();
-    let mut pc = 0;
-    while pc < ops.len() {
-        let step = ops[pc];
+    let mut cursor = [0; 4];
+    loop {
+        match ffi::ec_next(ops, &mut cursor).unwrap() {
+            0 => break,
+            1 => (),
+            _ => panic!("invalid cost phase"),
+        }
+        let [_, start, end, phase] = cursor;
+        let requests = &ops[start as usize..end as usize];
+        let step = requests[0];
         if step == b'z' || step == b'v' {
             if step == b'z' {
                 present(&mut e, &mut s, &mut Sample::default())
             } else {
                 present(&mut e, &mut s, &mut sample)
             }
-            pc += 1;
             continue;
         }
         if step == b'n' || step == b'w' {
@@ -255,48 +275,44 @@ fn drive<E: Engine>(mut e: E, n: usize, turn: usize, blocked: bool, ops: &[u8]) 
                     0
                 );
             }
-            pc += 1;
             continue;
         }
-        let bracket = step.is_ascii_uppercase();
-        if bracket {
-            pc += 1;
-        }
-        let mut invoke = || loop {
-            let op = ops[pc];
-            match op {
-                b'o' => {
-                    e.open(&argument(op)).unwrap();
+        let mut invoke = || {
+            for (offset, &op) in requests.iter().enumerate() {
+                match op {
+                    b'o' => {
+                        e.open(&argument(op)).unwrap();
+                    }
+                    b'g' | b'd' | b'h' | b'm' => {
+                        let mut d = [0; 5];
+                        let len = ffi::ec_method(op, &mut d).unwrap();
+                        ticket = Some(work(
+                            &mut e,
+                            std::str::from_utf8(&d[..len as usize]).unwrap(),
+                            &argument(op),
+                        ));
+                    }
+                    b'l' | b'x' | b'y' | b'i' | b'j' => accepted(e.deliver(
+                        &ticket.take().unwrap(),
+                        replies[start as usize + offset].take().unwrap(),
+                    )),
+                    b'r' | b's' | b't' | b'f' => node = find(&mut e, &argument(op)),
+                    b'p' => event(&mut e, Event::Press { node }),
+                    b'e' => event(
+                        &mut e,
+                        Event::Text {
+                            node,
+                            text: argument(op),
+                        },
+                    ),
+                    b'b' => event(&mut e, Event::Back),
+                    b'a' => from = e.next_turn_index(),
+                    _ => unreachable!(),
                 }
-                b'g' | b'd' => ticket = Some(work(&mut e, "GET", &argument(op))),
-                b'h' | b'm' => ticket = Some(work(&mut e, "PATCH", &argument(op))),
-                b'l' | b'x' | b'y' | b'i' | b'j' => {
-                    accepted(e.deliver(&ticket.take().unwrap(), replies[pc].take().unwrap()))
-                }
-                b'r' | b's' | b't' | b'f' => node = find(&mut e, &argument(op)),
-                b'p' => event(&mut e, Event::Press { node }),
-                b'e' => event(
-                    &mut e,
-                    Event::Text {
-                        node,
-                        text: argument(op),
-                    },
-                ),
-                b'b' => event(&mut e, Event::Back),
-                b'a' => from = e.next_turn_index(),
-                _ => unreachable!(),
-            }
-            pc += 1;
-            if !bracket {
-                break;
-            }
-            if ops[pc] == b'.' {
-                pc += 1;
-                break;
             }
         };
-        if bracket {
-            sample.phase(&label(step), invoke)
+        if phase != 0 {
+            sample.phase(&label(phase as u8), invoke)
         } else {
             invoke()
         }

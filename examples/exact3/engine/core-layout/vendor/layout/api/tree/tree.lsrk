@@ -1,0 +1,160 @@
+// Lookups except contains and check_subtree require a resolved live key.
+// All optional ids and spans borrow the same session through the next edit.
+fn la_layout_tree_contains(m: Slice[u64], node: LaNodeKey) -> bool:
+	return la_simple_tree_contains(m:, key: node)
+
+fn la_layout_tree_has_unread_keywords(m: Slice[u64], node: LaNodeKey) -> bool:
+	if la_node_key_is_anonymous_text(node): return false
+	let uses=la_tree_uses(m:, r: la_tree_row(node.index))
+	return uses.first!=0 or uses.second!=0
+
+fn la_layout_tree_check_subtree(m, h: Slice[u64], node: LaNodeKey) -> u32:
+	facets fuel
+	if not la_simple_tree_contains(m:, key: node): return 12
+	let r=la_tree_row(node.index)
+	let request=la_tree_check_request(generation: node.generation, unsupported: as_u32(m[r+16]), nan: m[r+37])
+	if request==0: return 0
+	if request==1:
+		let refusal=la_tree_subtree_refusal(m:, h:, key: node)
+		if refusal!=0: return refusal
+	if not la_node_key_is_anonymous_text(node) and m[r+37]!=0: return 2
+	return 0
+
+fn la_layout_tree_has_leaf_storage(m: Slice[u64]) -> bool:
+	return m[8]!=0
+
+fn la_layout_tree_mutations(m: Slice[u64]) -> bool:
+	return m.len>=LA_TREE_HEADER
+
+fn la_layout_tree_has_measured_leaf(m: Slice[u64], node: LaNodeKey) -> bool:
+	return not la_node_key_is_anonymous_text(node) and m[la_tree_row(node.index)+12]!=0
+
+record LaTreeLeaf:
+	member: bool
+	ready: bool
+	source: u32
+	final_height: bool
+
+fn la_layout_tree_leaf_source(m: Slice[u64], node: LaNodeKey) -> LaTreeLeaf:
+	let r=la_tree_row(node.index)
+	let member=la_layout_tree_has_measured_leaf(m:, node:) and la_layout_tree_has_leaf_storage(m)
+	return LaTreeLeaf(member:, ready: member and m[r+12]==2, source: as_u32(m[r+13]), final_height: member and m[r+14]!=0)
+
+fn la_layout_tree_children(m: Slice[u64], node: LaNodeKey) -> LaSpan:
+	if la_node_key_is_anonymous_text(node): return LaSpan(start: 0, count: 0)
+	let r=la_tree_row(node.index)
+	return LaSpan(start: as_u32(m[r+17]), count: as_u32(m[r+18]))
+
+fn la_layout_tree_parent(m: Slice[u64], node: LaNodeKey) -> LaOptionalNode:
+	if la_node_key_is_anonymous_text(node): return LaOptionalNode(present: true, node: la_node_key_owner(node))
+	let p=as_u32(m[la_tree_row(node.index)+2])
+	if p==0: return LaOptionalNode(present: false, node: LaNodeKey(index: 0, generation: 0))
+	return LaOptionalNode(present: true, node: la_tree_key(m:, i: p-1))
+
+fn la_tree_anonymous(s: LaBoxStyle) -> LaBoxStyle:
+	var a=la_box_style_default()
+	a.display=LA_DISPLAY_BLOCK
+	a.writing=s.writing
+	return a
+
+fn la_layout_tree_style(m, h: Slice[u64], node: LaNodeKey) -> LaBoxStyle:
+	let s=la_tree_read_box_style(m: h, at: as_u32(m[la_tree_row(node.index)+5]))
+	if la_node_key_is_anonymous_text(node): return la_tree_anonymous(s)
+	return s
+
+fn la_layout_tree_text_style(m, h: Slice[u64], node: LaNodeKey) -> LaTextStyle:
+	let id=as_u32(m[la_tree_row(node.index)+6])
+	if id==0: return la_tree_init_text_style()
+	return la_tree_read_text_style(m: h, at: id)
+
+fn la_layout_tree_paragraph_limit(m: Slice[u64], node: LaNodeKey) -> u32:
+	return as_u32(m[la_tree_row(node.index)+11])
+
+fn la_layout_tree_text(m: Slice[u64], node: LaNodeKey) -> LaSpan:
+	let r=la_tree_row(node.index)
+	return LaSpan(start: as_u32(m[r+7]), count: as_u32(m[r+8]))
+
+record LaTreeTextSource:
+	bytes: LaSpan
+	identity: u64
+	version: LaOptionalRevision
+
+fn la_layout_tree_text_source(m: Slice[u64], node: LaNodeKey) -> LaTreeTextSource:
+	let bytes=la_layout_tree_text(m:, node:)
+	return LaTreeTextSource(bytes:, identity: m[4], version: LaOptionalRevision(present: bytes.count!=0, value: m[la_tree_row(node.index)+9]))
+
+fn la_layout_tree_epoch(m: Slice[u64], node: LaNodeKey) -> u64:
+	return m[la_tree_row(node.index)+3]
+
+fn la_layout_tree_style_epoch(m: Slice[u64], node: LaNodeKey) -> u64:
+	return m[la_tree_row(node.index)+4]
+
+fn la_layout_tree_natural_gen(m: Slice[u64]) -> u64:
+	return m[3]
+
+fn la_layout_tree_deps(m: Slice[u64], node: LaNodeKey) -> LaSubtreeDeps:
+	if la_node_key_is_anonymous_text(node): return la_tree_init_subtree_deps()
+	return la_tree_read_subtree_deps(m:, at: la_tree_row(node.index)+30)
+
+fn la_layout_tree_hints(m: Slice[u64], node: LaNodeKey) -> LaSubtreeHints:
+	if la_node_key_is_anonymous_text(node): return la_subtree_hints_unproven()
+	return la_tree_read_subtree_hints(m:, at: la_tree_row(node.index)+38)
+
+fn la_tree_calc_span(m: Slice[u64]) -> LaSpan:
+	return LaSpan(start: as_u32(m[15]), count: as_u32(m[14]))
+
+// Style handle in a node-info projection is the node index plus the
+// anonymous bit. Use node and epoch to resolve via la_layout_tree_style.
+fn la_layout_tree_node_info(m: Slice[u64], node: LaNodeKey) -> LaNodeInfo:
+	let r=la_tree_row(node.index)
+	let style=node.index|(node.generation&LA_NODE_KEY_ANONYMOUS_TEXT)
+	return LaNodeInfo(style:, children: la_layout_tree_children(m:, node:), deps: la_layout_tree_deps(m:, node:), hints: la_layout_tree_hints(m:, node:), epoch: m[r+3], style_epoch: m[r+4], has_text: m[r+8]!=0, has_leaf: la_layout_tree_has_measured_leaf(m:, node:))
+
+fn la_tree_drop_fields(edit h: Slice[u64], m: Slice[u64], r: u32) -> void:
+	let _=la_tree_drop(edit h:, id: as_u32(m[r+5]))
+	let _=la_tree_drop(edit h:, id: as_u32(m[r+6]))
+	let _=la_tree_drop(edit h:, id: as_u32(m[r+7]))
+
+// After close, the leaf owner drains saved measurement sources separately.
+fn la_layout_tree_retire_slot(edit m: Slice[u64], edit h: Slice[u64]) -> bool:
+	if m[1]==0: return false
+	m[1]=m[1]-1
+	let r=la_tree_row(as_u32(m[1]))
+	if m[r+1]!=0:
+		let _=la_tree_drop_fields(edit h:, m:, r:)
+		let _=la_tree_drop(edit h:, id: as_u32(m[r+17]))
+		m[r+1]=0
+	return true
+
+// Closing is a request protocol. The owner releases the indicated
+// source before advancing the slot. After the last slot it drains one
+// saved source per call and reports completion with drained=true.
+const LA_TREE_CLOSE_DONE: u32=0
+const LA_TREE_CLOSE_SLOT: u32=1
+const LA_TREE_CLOSE_SOURCE: u32=2
+const LA_TREE_CLOSE_SAVED: u32=3
+
+@export_abi
+pub fn la_tree_close_action(count: u32, occupied, storage, drained: bool) -> u32:
+	if count!=0:
+		if occupied and storage: return LA_TREE_CLOSE_SOURCE
+		return LA_TREE_CLOSE_SLOT
+	if storage and not drained: return LA_TREE_CLOSE_SAVED
+	return LA_TREE_CLOSE_DONE
+
+fn la_layout_tree_retire_request(m: Slice[u64], drained: bool) -> u32:
+	let n=as_u32(m[1])
+	var occupied=false
+	if n!=0: occupied=m[la_tree_row(n-1)+1]!=0
+	return la_tree_close_action(count: n, occupied:, storage: la_layout_tree_has_leaf_storage(m), drained:)
+
+// The slow path asks for the first refusing descendant before reporting
+// an invalid length. Anonymous boxes have an independent admission.
+@export_abi
+pub fn la_tree_check_request(generation, unsupported: u32, nan: u64) -> u32:
+	if (generation&LA_NODE_KEY_ANONYMOUS_TEXT)!=0 or unsupported!=0: return 1
+	if nan!=0: return 2
+	return 0
+
+fn la_layout_tree_calc_table(m: Slice[u64]) -> LaCalcTable:
+	return LaCalcTable(count: as_u32(m[14]), compare: m[17]!=0)

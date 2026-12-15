@@ -42,3 +42,22 @@ fn diagnostic(name:&str,arity:usize)->&'static str {
         _=>unreachable!()
     }
 }
+
+fn render(name:&str, args:&[(&dyn std::fmt::Display, &dyn std::fmt::Debug)])->String {
+    let code=diagnostic(name,args.len())[1..].parse().unwrap();
+    let debug=port_ffi::co_debug_mask(code).unwrap();
+    let mut bytes=String::new();
+    let mut ends=Vec::new();
+    use std::fmt::Write;
+    for (i,(display,repr)) in args.iter().enumerate(){
+        if debug & (1<<i)==0 {write!(bytes,"{display}").unwrap();}
+        else {write!(bytes,"{repr:?}").unwrap();}
+        ends.push(bytes.len().try_into().unwrap());
+    }
+    // The longest fixed template fits in 512 bytes. A field occurs at most three times.
+    let mut dest=vec![0;512+3*bytes.len()];
+    let n=port_ffi::co_message(code,bytes.as_bytes(),&ends,&mut dest).unwrap() as usize;
+    assert!(n<=dest.len());
+    dest.truncate(n);
+    String::from_utf8(dest).unwrap()
+}

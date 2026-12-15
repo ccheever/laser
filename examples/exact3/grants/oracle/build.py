@@ -6,7 +6,7 @@ S=Path(os.environ['GR_WORK'])
 names=Path('order').read_text().split()
 lib='\n'.join(Path(n+'.lsrk').read_text() for n in names)
 (S/'grants.lsrk').write_text(lib)
-tags='service local metadata name component windows path cover sha line validate spawn admit spawns process twice presence presence_line under origin single sub permit parse fixture map policy resolve binding load ota diff projection'.split()
+tags='service local metadata name component windows path cover sha line validate spawn admit spawns process twice presence presence_line under origin single sub permit parse fixture map policy resolve binding load ota diff projection typed rawop executor ceiling diffhas position publicwords prefix target'.split()
 def raw(x):return x.encode() if isinstance(x,str) else bytes.fromhex(x['hex'])
 def lit(data):return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else '\\x%02x'%c for c in data)+'"'
 groups=collections.defaultdict(list)
@@ -27,6 +27,10 @@ for i,line in enumerate(open('oracle/vectors.jsonl')):
         block=rows(labels)
         b={'hex':(struct.pack('<I',len(block))+block+json.dumps(store).encode()).hex()}
     a,b,z=map(raw,(a,b,z))
+    # Structural bytes are outside UTF-8. The reference vectors have no
+    # embedded delimiters. The typed adapter also exercises those strings.
+    if tag=='diff': z=z.replace(b'\t',b'\xfe').replace(b'\n',b'\xff')
+    if tag=='ota' or (tag=='resolve' and not z[0]): z=z.replace(b'\n',b'\xff')
     if tag=='resolve' and z[0]:
         c,r,allowed=z[1:].split(b'\n',2)
         z=z[:1]+bytes.fromhex((c+r).decode())+b''.join((x+'\0'+y+'\0').encode() for x,ys in json.loads(allowed).items() for y in ys)

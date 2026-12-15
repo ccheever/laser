@@ -8,14 +8,28 @@ import replay
 import json, os, platform, re, subprocess, sys
 from pathlib import Path
 
-s, r, target, root = [Path(os.environ[k]) for k in ("S","R","CARGO_TARGET_DIR","KPORT")]
+import collections, shutil
+import mutations
+s,r,target=[Path(os.environ[k]).resolve() for k in ("S","R","CARGO_TARGET_DIR")]
 laser = os.environ["LASER"]
-e = dict(host=platform.platform(), rust=(root/"exact3-pin").read_text().strip(),
-         compiler=(root/"compiler-pin").read_text().strip(), runs=[])
+compiler_dir=Path(shutil.which(laser)).resolve().parent
+def head(tree):
+    return subprocess.check_output(["git","-C",tree,"rev-parse","HEAD"],text=True).strip()
+pin=head(r.parents[1]) if (r.parents[1]/".git").exists() else os.environ["EXACT3_PIN"]
+e=dict(host=platform.platform(),rust=pin,compiler=head(compiler_dir),runs=[])
+
+def check_join(body):
+    names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) (\w+)",body,re.M)
+    duplicates=[n for n,k in collections.Counter(names).items() if k>1]
+    if duplicates: sys.exit("Duplicate declarations "+str(duplicates))
 
 def run(*args, reject=False):
     args = list(map(str,args))
-    cmd = " ".join(args).replace(laser,"$LASER").replace(os.environ["LANE_ROOT"],"$LANE_ROOT")
+    if args[0]==laser and args[1] in ("build","verify","test"):
+        check_join(Path(args[2]).read_text())
+    if "--target=wasm32" in args:
+        args+=["--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576"]
+    cmd = " ".join(args).replace(laser,"$LASER").replace(str(s),"$S").replace(str(r.parents[1]),"$RUST_TREE")
     p = subprocess.run(args,capture_output=True,text=True)
     out = p.stdout + p.stderr
     e["runs"].append(dict(command=cmd,exit=p.returncode))
@@ -24,6 +38,11 @@ def run(*args, reject=False):
     if reject and "FAIL" not in out:
         sys.exit("Unexpected rejection "+out[:500])
     return p.stdout
+
+e["rustc"]=run("rustc","--version").strip()
+if e["rustc"].split()[1]!="1.100.1":
+    sys.exit("Use the toolchain pinned in rust-toolchain.toml")
+e["compiler_command"]="git -C $(dirname $(realpath $LASER)) rev-parse HEAD"
 
 def test(body, name, reject=False):
     file = s/(name+".lsrk")
@@ -94,11 +113,12 @@ e["wasm"] = len(vectors.splitlines())
 data=run(s/"oracle","geometry").replace(" \n"," []\n")
 Path("oracle/geometry.txt").write_text(data)
 lines=data.splitlines()
-lines.sort(key=lambda x:0 if int(x.split()[0])<3 else 1 if int(x.split()[0])<8 else 2)
+lines.sort(key=lambda x:3 if x.startswith("2 99 ") else 0 if int(x.split()[0])<3 else 1 if int(x.split()[0])<8 else 2)
 cases=list(replay.generate("\n".join(lines)))
 body=src+"\n"+Path("oracle/replay.lsrk").read_text()
 test(body+"\n".join(cases),"geometry")
 e["rung2"]["geometry"]=len(cases)
+assert lines[384].startswith("18 ") and lines[386].startswith("2 99 ")
 for j,(old,new,idx) in enumerate([
     ("left=left-n","left=left",0),
     ("gp_tol2: f32=0.000244140625","gp_tol2: f32=0.25",7),
@@ -127,9 +147,15 @@ for j,(old,new,idx) in enumerate([
     ("keys[at+1]==gid","true",336),
     ("a*as_u32(coverage)+127","a*as_u32(coverage)+0",358),
     ("if not nonzero: continue","if nonzero: continue",375),
+    ("return total/(hi-lo)","return area/(hi-lo)",384),
+    ("return sign*rest","return sign",385),
+    ("k: square/denom","k: square",386),
 ]):
     assert body.count(old)==1,old
-    test(body.replace(old,new)+cases[idx],f"geom_seed{j}",True)
+    mode=int(lines[idx].split()[0])
+    focused=mutations.geometry({mode},[lines[idx]])
+    assert old in focused
+    test(mutations.focus(focused.replace(old,new))[0],f"geom_seed{j}",True)
     e["rung2"]["mutations"]+=1
 exgl.check(s,r,target,run,test,e,laser)
 engine.check(s,r,target,run,test,e,laser)

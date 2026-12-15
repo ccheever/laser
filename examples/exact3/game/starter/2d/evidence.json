@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
     {
@@ -24,8 +24,15 @@
       "exit": 0
     },
     {
+      "command": "node $ROOT/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked -p exact-game-starter-2d --lib port_oracle::harvest",
       "exit": 0,
+      "cases": [
+        "port_oracle::harvest"
+      ],
       "passed": 1,
       "failed": 0
     },
@@ -35,13 +42,394 @@
     },
     {
       "command": "$LASER test mutant0.lsrk",
-      "exit": 1
+      "exit": 1,
+      "detected_by": [
+        "test_st_config"
+      ]
+    },
+    {
+      "command": "$LASER test mutant1.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_trace0",
+        "test_st_trace1",
+        "test_st_trace2",
+        "test_st_trace3",
+        "test_st_trace10"
+      ]
+    },
+    {
+      "command": "$LASER test mutant2.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_trace3",
+        "test_st_trace5",
+        "test_st_trace8",
+        "test_st_trace9"
+      ]
+    },
+    {
+      "command": "$LASER test mutant3.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_trace0",
+        "test_st_trace1",
+        "test_st_trace2",
+        "test_st_trace3",
+        "test_st_trace6",
+        "test_st_trace8",
+        "test_st_trace9",
+        "test_st_trace10"
+      ]
+    },
+    {
+      "command": "$LASER test mutant4.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_trace0",
+        "test_st_trace1",
+        "test_st_trace2",
+        "test_st_trace3",
+        "test_st_trace5",
+        "test_st_trace6",
+        "test_st_trace8",
+        "test_st_trace9",
+        "test_st_trace10"
+      ]
+    },
+    {
+      "command": "$LASER test mutant5.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_trace3",
+        "test_st_trace5",
+        "test_st_trace6",
+        "test_st_trace8"
+      ]
+    },
+    {
+      "command": "$LASER test mutant6.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_trace0",
+        "test_st_trace2",
+        "test_st_trace3",
+        "test_st_trace5",
+        "test_st_trace6",
+        "test_st_trace9",
+        "test_st_trace10"
+      ]
+    },
+    {
+      "command": "$LASER test mutant7.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_trace1",
+        "test_st_trace2",
+        "test_st_trace3",
+        "test_st_trace8",
+        "test_st_trace9"
+      ]
+    },
+    {
+      "command": "$LASER test mutant8.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_trace0",
+        "test_st_trace1",
+        "test_st_trace2",
+        "test_st_trace3",
+        "test_st_trace5",
+        "test_st_trace6",
+        "test_st_trace8",
+        "test_st_trace9",
+        "test_st_trace10"
+      ]
+    },
+    {
+      "command": "$LASER test mutant9.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_view390",
+        "test_st_zero_pixels"
+      ]
+    },
+    {
+      "command": "$LASER test mutant10.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_view640",
+        "test_st_view960",
+        "test_st_view390",
+        "test_st_view10"
+      ]
+    },
+    {
+      "command": "$LASER test mutant11.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_view640",
+        "test_st_view960",
+        "test_st_view390",
+        "test_st_view10"
+      ]
+    },
+    {
+      "command": "$LASER test mutant12.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_view640",
+        "test_st_view960",
+        "test_st_view390",
+        "test_st_view10"
+      ]
+    },
+    {
+      "command": "$LASER test mutant13.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_config"
+      ]
+    },
+    {
+      "command": "$LASER test mutant14.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_config"
+      ]
+    },
+    {
+      "command": "$LASER test mutant15.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_config"
+      ]
+    },
+    {
+      "command": "$LASER test mutant16.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_config"
+      ]
+    },
+    {
+      "command": "$LASER test mutant17.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_config"
+      ]
+    },
+    {
+      "command": "$LASER test mutant18.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_short"
+      ]
+    },
+    {
+      "command": "$LASER test mutant19.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_short"
+      ]
+    },
+    {
+      "command": "$LASER test mutant20.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_zero_pixels"
+      ]
+    },
+    {
+      "command": "$LASER test mutant21.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_config"
+      ]
+    },
+    {
+      "command": "$LASER test mutant22.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_config"
+      ]
+    },
+    {
+      "command": "$LASER test mutant23.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_trace9"
+      ]
+    },
+    {
+      "command": "$LASER test mutant24.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_trace2",
+        "test_st_trace3",
+        "test_st_trace8",
+        "test_st_trace9"
+      ]
+    },
+    {
+      "command": "$LASER test mutant25.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_config"
+      ]
+    },
+    {
+      "command": "$LASER test mutant26.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_config"
+      ]
+    },
+    {
+      "command": "$LASER test mutant27.lsrk",
+      "exit": 1,
+      "detected_by": [
+        "test_st_config"
+      ]
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-starter-2d --no-fail-fast",
+      "exit": 0,
+      "cases": [
+        "a_save_loads_back_to_an_equal_hash",
+        "seeded_a_far_stride_tells_nothing_in_the_first_tick",
+        "the_first_tick_moves_the_marker_and_tells_its_host",
+        "seeded_moved_pin_is_refused",
+        "a_press_sends_the_marker_one_stride",
+        "seeded_missing_message_is_refused",
+        "the_track_frames_the_marker_at_the_start_and_both_stops",
+        "the_drive_plays_to_its_pins"
+      ],
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- write $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- run $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- loaded $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- restarted $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example schema",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 60 --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-starter-2d --no-fail-fast",
+      "exit": 0,
+      "cases": [
+        "a_save_loads_back_to_an_equal_hash",
+        "seeded_a_far_stride_tells_nothing_in_the_first_tick",
+        "the_first_tick_moves_the_marker_and_tells_its_host",
+        "a_press_sends_the_marker_one_stride",
+        "seeded_missing_message_is_refused",
+        "seeded_moved_pin_is_refused",
+        "the_track_frames_the_marker_at_the_start_and_both_stops",
+        "the_drive_plays_to_its_pins"
+      ],
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- write $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- run $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- loaded $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example drive -- restarted $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --example schema",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-2d --quiet --bin exact-game-starter-2d -- --held --ticks 60 --hash",
+      "exit": 0
+    },
+    {
+      "command": "clang -O3 -std=c11 -ffp-contract=off --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -c native/port.c -o web.o",
+      "exit": 0
+    },
+    {
+      "command": "llvm-ar rcs libweb.a web.o",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-game-starter-2d --release --target wasm32-unknown-unknown --lib",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-game-starter-2d --release --target wasm32-unknown-unknown --lib",
+      "exit": 0
+    },
+    {
+      "command": "node $ROOT/oracle/shell.mjs",
+      "exit": 0
     }
   ],
+  "k_sha256": "69003839c120c68adcaec37b4872abeaa03db2badf1308393369728e13cac405",
   "lean": {
-    "approved": 0,
-    "residual": 0
+    "approved": 62,
+    "residual": 6
   },
-  "three_arm_tests": 1,
-  "refused_mutations": 1
+  "vectors_sha256": "2b66e7ca9ba6cebfeed5cad74dc28281e15b57c4d2bc2e3159a0242e0541790e",
+  "three_arm_tests": 18,
+  "refused_mutations": 28,
+  "integrated": {
+    "dependent": null,
+    "reference": 8,
+    "passed": 8
+  },
+  "matching_program_outputs": {
+    "pins": [
+      "11 0x25cc586d945b8e6f 0xe78ffa6bc917e2cd",
+      "77 0x95f39fcf72440ada 0x522d47a17c3d196f"
+    ],
+    "held": "8b209bc286c50245",
+    "schema_sha256": "8d6577cda20bec20a9ec1b22c133ed99a84610b67b0ddc708716d511dc8d0203",
+    "drive_sha256": "5ce292072ad5981a88137c089da8948bffbc05697d9e86b014871ab4de78f1cf"
+  },
+  "web": [
+    {
+      "tick": "0",
+      "hash": "a08d5903cf8fbcc5432ad153a988cb9380c99ce42b5514564137d66d901ed251",
+      "frame": "a9c5a8c19ade634c17d5a5050c69433dc6a9d534e6aabfb4da1d24763c0f866a"
+    },
+    {
+      "tick": "1",
+      "hash": "d9530d533450fbfe5ca9b5b1a578cec08bbc17e8cf83cbe77ba5c30eecbfc171",
+      "frame": "b9711b4741ae7b2a5a23d160d8fb3bd5bd5015ba68495e9b190a164ddc9e7b88"
+    },
+    {
+      "tick": "60",
+      "hash": "29236c2655d9dd7816675252f52183a4ac6ad27c451ed288563d6adbcdf3b4ce",
+      "frame": "b9711b4741ae7b2a5a23d160d8fb3bd5bd5015ba68495e9b190a164ddc9e7b88"
+    }
+  ]
 }

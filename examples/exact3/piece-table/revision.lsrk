@@ -172,12 +172,12 @@ fn pt_retiring(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], r: PtRevi
 		if pos<files.len: pos+=1
 	return true
 
-fn pt_revision(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], before, after, message, retired, files: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+fn pt_revision(edit p: PtState, edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], before, after, message, retired, files: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if not pt_utf(message) or not pt_utf(retired) or not pt_utf(files): return false
-	let old=pt_validate(edit p:, edit t:, edit b:, s: before, edit w:, edit dst:)
+	let old=pt_validate(edit p:, edit t:, edit b:, edit events:, edit raw:, s: before, edit w:, edit dst:)
 	if old==0: return false
-	let new=pt_validate(edit p:, edit t:, edit b:, s: after, edit w:, edit dst:)
+	let new=pt_validate(edit p:, edit t:, edit b:, edit events:, edit raw:, s: after, edit w:, edit dst:)
 	if new==0: return false
 	let r=PtRevision(old:, new:, reason: pt_reason(message))
 	return pt_retiring(edit p:, edit t:, edit b:, r:, retired:, files:, edit w:, edit dst:)

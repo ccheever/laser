@@ -3,10 +3,37 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "passed": true,
   "combined": {
-    "groups": {},
+    "groups": {
+      "lengths": {
+        "files": 1,
+        "command": "lengths/check.sh",
+        "status": 0
+      },
+      "text": {
+        "files": 1,
+        "command": "text/check.sh",
+        "status": 0
+      },
+      "lists": {
+        "files": 1,
+        "command": "lists/check.sh",
+        "status": 0
+      },
+      "tree": {
+        "files": 1,
+        "command": "tree/check.sh",
+        "status": 0
+      },
+      "graph": {
+        "files": 4,
+        "command": "graph/check.sh",
+        "status": 0
+      }
+    },
     "sources": [
       "shared.lsrk",
       "vendor/layout/unit/lib.lsrk",
+      "vendor/base/table.lsrk",
       "core/budget.lsrk",
       "core/ratio.lsrk",
       "core/types.lsrk",
@@ -16,22 +43,32 @@
       "core/marks.lsrk",
       "core/radix.lsrk",
       "core/dense.lsrk",
-      "core/slots.lsrk"
+      "core/slots.lsrk",
+      "core/retire.lsrk",
+      "core/loans.lsrk",
+      "lengths/percentage.lsrk",
+      "text/lines.lsrk",
+      "lists/space.lsrk",
+      "tree/scan.lsrk",
+      "graph/lifetime.lsrk",
+      "graph/values.lsrk",
+      "graph/payload.lsrk",
+      "graph/drain.lsrk"
     ],
     "targets": {
       "native64": {
-        "approved": 355,
-        "total": 585,
-        "residual": 230
+        "approved": 875,
+        "total": 1453,
+        "residual": 578
       },
       "wasm32": {
-        "approved": 355,
-        "total": 585,
-        "residual": 230
+        "approved": 875,
+        "total": 1453,
+        "residual": 578
       }
     },
-    "symbols": 599,
-    "sha256": "832bfdf12ce40ba838ce06cde3912740850f90b6e2afe7e8b9e40e88dffdcb06",
+    "symbols": 726,
+    "sha256": "a4c773ea07b0df44adeba1d088cb1664b45124ea2622bbbc356d09c4e540d825",
     "commands": [
       "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
       "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",
@@ -86,6 +123,7 @@
   "joined_sources": [
     "shared.lsrk",
     "vendor/layout/unit/lib.lsrk",
+    "vendor/base/table.lsrk",
     "core/budget.lsrk",
     "core/ratio.lsrk",
     "core/types.lsrk",
@@ -95,15 +133,17 @@
     "core/marks.lsrk",
     "core/radix.lsrk",
     "core/dense.lsrk",
-    "core/slots.lsrk"
+    "core/slots.lsrk",
+    "core/retire.lsrk",
+    "core/loans.lsrk"
   ],
-  "joined_sha256": "832bfdf12ce40ba838ce06cde3912740850f90b6e2afe7e8b9e40e88dffdcb06",
+  "joined_sha256": "5c587eea1aa1c24e3b126dc93a8cca32654a03ac813f08a1ad19cdbc0cb55d3b",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "node": "v24.13.1",
-    "jobs": 4
+    "jobs": 2
   },
   "rung2": {
     "commands": [
@@ -116,8 +156,9 @@
       "rustc --edition=2024 -Copt-level=3 -Lnative=. -lstatic=layout oracle/read.rs -o read",
       "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/storage/session.rs -o session",
       "./session .",
-      "./read cases.bin marks.bin",
-      "node oracle/check.mjs layout.wasm cases.bin marks.bin"
+      "./read cases.bin marks.bin pages.bin",
+      "node oracle/check.mjs layout.wasm cases.bin marks.bin pages.bin",
+      "oracle/storage/sanitize.py compiles the forced-check C with clang -O1 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all and runs the same native reader on the entire corpus"
     ],
     "stock": {
       "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",
@@ -186,6 +227,17 @@
     "vectors_sha256": "025b1a129f891fac36a098b0014599dbe93deb4902628551715af3b823f9bee8",
     "marks": 83218,
     "mark_sha256": "7258457d0e44ddf893f71a27b7f0289fdf425b30419cec3b6104117c8e2e61ff",
+    "directory": {
+      "tables": 1631,
+      "operations": 1753581,
+      "three_arm_operations": 526622,
+      "three_arm_complete_tables": 1596,
+      "three_arm_prefixes": 35,
+      "prefix_limit": 1536,
+      "three_arm_batches": 130
+    },
+    "directory_sha256": "51ea0f8b4943debbdae12285ae8f535266652c09156400ba9deef0cd86ad4c98",
+    "directory_scope": "All tables in both ABI builds and sanitizer. Long Pilot replays are prefixes. No full directory rung 2 claim.",
     "lookup_trace": "Scratch cargo build plus rustc --cfg observed captures resolver queries. Stock lib supplies public results.",
     "laser_test": {
       "arms": [
@@ -193,31 +245,41 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 776,
+      "passed": 909,
       "failed": 0,
       "vector_batches": 729,
-      "private_tests": 6,
-      "mark_batches": 41
+      "private_tests": 9,
+      "mark_batches": 41,
+      "directory_batches": 130
     },
     "cross_target": {
       "native64_forced": {
         "vectors": 388398,
-        "marks": 83218
+        "marks": 83218,
+        "pages": 1753581
       },
       "native64_release": {
         "vectors": 388398,
-        "marks": 83218
+        "marks": 83218,
+        "pages": 1753581
       },
       "wasm32_forced": {
         "vectors": 388398,
-        "marks": 83218
+        "marks": 83218,
+        "pages": 1753581
       },
       "wasm32_release": {
         "vectors": 388398,
-        "marks": 83218
+        "marks": 83218,
+        "pages": 1753581
       }
     },
-    "mutations_rejected": 65,
+    "sanitizer": {
+      "vectors": 388398,
+      "marks": 83218,
+      "pages": 1753581
+    },
+    "mutations_rejected": 89,
     "mutations": {
       "node key generation": {
         "first_mark_batch": 77801
@@ -396,6 +458,78 @@
       "transfer clamp": {
         "first_mismatch": 151206
       },
+      "page presence": {
+        "first_page_batch": 0
+      },
+      "page lengths": {
+        "first_page_batch": 0
+      },
+      "replacement": {
+        "first_page_batch": 0
+      },
+      "insert callback": {
+        "first_page_batch": 824579
+      },
+      "page removal": {
+        "first_page_batch": 0
+      },
+      "page pop": {
+        "first_page_batch": 0
+      },
+      "page iteration": {
+        "first_page_batch": 1727910
+      },
+      "slot growth": {
+        "first_page_batch": 0
+      },
+      "sparse high key": {
+        "first_page_batch": 1728020
+      },
+      "sparse lookup": {
+        "first_page_batch": 0
+      },
+      "dense lookup": {
+        "first_page_batch": 0
+      },
+      "release plain": {
+        "first_page_batch": 1727998
+      },
+      "retire handles": {
+        "first_page_batch": 1727998
+      },
+      "retire payload": {
+        "first_page_batch": 1727998
+      },
+      "retire tail": {
+        "trap": "OverflowTrap"
+      },
+      "sparse retirement threshold": {
+        "first_page_batch": 1638507
+      },
+      "dense retirement threshold": {
+        "first_page_batch": 1732151
+      },
+      "page descriptor refusal": {
+        "failed_private_tests": 2
+      },
+      "pool refusal": {
+        "failed_private_tests": 1
+      },
+      "payload reserve": {
+        "failed_private_tests": 1
+      },
+      "handle reuse": {
+        "failed_private_tests": 1
+      },
+      "live limit": {
+        "failed_private_tests": 1
+      },
+      "metadata limit": {
+        "failed_private_tests": 1
+      },
+      "storage limit": {
+        "failed_private_tests": 1
+      },
       "mark reserve": {
         "failed_private_tests": 1
       },
@@ -425,26 +559,26 @@
     ],
     "native64": {
       "core": {
-        "approved": 355,
-        "total": 585,
-        "residual": 230
+        "approved": 451,
+        "total": 730,
+        "residual": 279
       },
       "layout": {
-        "approved": 647,
-        "total": 1016,
-        "residual": 369
+        "approved": 805,
+        "total": 1229,
+        "residual": 424
       }
     },
     "wasm32": {
       "core": {
-        "approved": 355,
-        "total": 585,
-        "residual": 230
+        "approved": 451,
+        "total": 730,
+        "residual": 279
       },
       "layout": {
-        "approved": 647,
-        "total": 1016,
-        "residual": 369
+        "approved": 805,
+        "total": 1229,
+        "residual": 424
       }
     }
   },
@@ -455,9 +589,11 @@
       "llvm-ar rcs wasm/liblayout.a wasm/layout.o",
       "repeat binding build for --target wasm32-unknown-unknown with the wasm archive",
       "oracle/adapter/integrate.py sets per-target Cargo rustflags to --extern=layout_k=<rlib>",
-      "relink oracle/check.rs against the adapter and compare adapted.bin to cases.bin"
+      "relink oracle/check.rs against the adapter and compare adapted.bin to cases.bin",
+      "relink oracle/storage/session.rs against the adapter and compare both output streams to stock"
     ],
     "public_generator_matched": true,
+    "storage_generator_matched": true,
     "suites": [
       {
         "command": "cargo test --offline --locked --release -p exact-layout -- --include-ignored",

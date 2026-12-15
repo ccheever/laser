@@ -7,10 +7,15 @@ vendor/style_api/style.lsrk
 vendor/plan/types.lsrk
 vendor/plan/entry.lsrk
 vendor/plan/reader.lsrk
-layout.lsrk
+vendor/plan/layout.lsrk
 vendor/plan/decode.lsrk
+vendor/schema/types.lsrk
+vendor/schema/rom.lsrk
+vendor/schema/common.lsrk
+vendor/schema/rows.lsrk
 property.lsrk
 trace.lsrk
 table.lsrk
+diagnostics.lsrk
 omitted.lsrk
 selection.lsrk

@@ -1,0 +1,111 @@
+@export_abi
+pub fn gs_travel_valid(x, y: f64) -> bool:
+	let bound: f64=9007199254740992.0
+	return x>=-bound and x<=bound and y>=-bound and y<=bound
+
+fn gs_pair(a, b: f64) -> GsPair:
+	var x=a
+	var y=b
+	if (f64_to_bits(a)&9223372036854775807)<(f64_to_bits(b)&9223372036854775807):
+		x=b
+		y=a
+	let total=x+y
+	return GsPair(high: total, low: y-(total-x))
+
+// The last slot contains the high term. A push requires one spare word.
+// Keep every nonzero rounding error in increasing magnitude.
+@export_abi
+pub fn gs_sum_add(edit terms: Slice[f64], n: u32, value: f64) -> u32:
+	facets fuel
+	if n==0 or n>=terms.len: return 0
+	if value==0.0: return n
+	var v=value
+	var end: u32=0
+	for i in 0..<n:
+		let p=gs_pair(a: v, b: terms[i])
+		v=p.high
+		if p.low!=0.0:
+			terms[end]=p.low
+			end=end+1
+	terms[end]=v
+	return end+1
+
+fn gs_leading(terms: Slice[f64]) -> GsPair:
+	facets fuel
+	var high: f64=0.0
+	var i=terms.len
+	while i>0:
+		i=i-1
+		let p=gs_pair(a: high, b: terms[i])
+		if p.low!=0.0: return p
+		high=p.high
+	return GsPair(high:, low: 0.0)
+
+@export_abi
+pub fn gs_grid(terms: Slice[f64]) -> i32:
+	facets fuel
+	let p=gs_leading(terms)
+	return gs_units(bits: f64_to_bits(p.high), away: false) - gs_tie(p)
+
+fn gs_tie(p: GsPair) -> i32:
+	let value=p.high*64.0
+	if p.low>=0.0 or value<=-2147483648.0 or value>=2147483647.0: return 0
+	var floor=i32_to_f64(f64_to_i32_sat(value))
+	if value<floor: floor=floor-1.0
+	if value-floor==0.5: return 1
+	return 0
+
+fn gs_rem(x, y: f64) -> f64:
+	return f64_from_bits(base_fmod(x: f64_to_bits(x), y: f64_to_bits(y)))
+
+@export_abi
+pub fn gs_sum_part(terms: Slice[f64], low: bool) -> f64:
+	facets fuel
+	let p=gs_leading(terms)
+	if low: return p.low
+	return p.high
+
+@export_abi
+pub fn gs_product(edit terms: Slice[f64], n: u32, x, y: f64) -> u32:
+	facets fuel
+	if n==0 or n>terms.len or terms.len-n<2: return 0
+	let sx=134217729.0*x
+	let sy=134217729.0*y
+	let a=sx-(sx-x)
+	let c=sy-(sy-y)
+	let b=x-a
+	let d=y-c
+	let product=x*y
+	let err=(((a*c-product)+a*d)+b*c)+b*d
+	let m=gs_sum_add(edit terms:, n:, value: err)
+	return gs_sum_add(edit terms:, n: m, value: product)
+
+fn gs_line(p: GsPair, distance: f64) -> i32:
+	if p.high>distance or (p.high==distance and p.low>=0.0): return 1
+	if p.high< -distance or (p.high== -distance and p.low<=0.0): return -1
+	return 0
+
+// The old travel remains live until the caller publishes the returned prefix.
+// Zero is no step. A signed nonzero prefix length also gives the wheel sign.
+@export_abi
+pub fn gs_step(terms: Slice[f64], distance: f64, edit rest: Slice[f64]) -> i64:
+	facets fuel
+	if not (distance>0.0) or rest.len<3 or terms.len>rest.len-3: return 4294967296
+	let sign=gs_line(p: gs_leading(terms), distance:)
+	if sign==0: return 0
+	rest[0]=0.0
+	var n: u32=1
+	for i in 0..<terms.len:
+		let rem=gs_rem(x: terms[i], y: distance)
+		n=gs_sum_add(edit terms: rest, n:, value: rem)
+	while true:
+		let lead=gs_leading(rest.take(n))
+		let side=gs_line(p: lead, distance:)
+		if side==0:
+			if lead.high*i32_to_f64(sign)<0.0:
+				n=gs_sum_add(edit terms: rest, n:, value: i32_to_f64(sign)*distance)
+			if n==0: return 4294967296
+			return as_i64(n)*as_i64(sign)
+		n=gs_sum_add(edit terms: rest, n:, value: (0.0-i32_to_f64(side))*distance)
+		if n==0: return 4294967296
+	return 4294967296
