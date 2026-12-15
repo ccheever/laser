@@ -1,0 +1,24 @@
+pub fn test_seed_paths() -> bool:
+	var job: FixedArray[u64,24]=fixed_new()
+	var bytes: FixedArray[u8,8]=fixed_new()
+	var target: FixedArray[u8,8]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	job[7]=3
+	if at_stage_development_sources(development: false, path: b"apple/swift/Head.swift", dir: b"", clean: b"", done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!=0 or job[6]!=0: return false
+	if at_stage_sources(path: b"other/swift/Head.swift", dir: b"", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!=0 or job[6]!=1: return false
+	if at_stage_file(path: b"dir/\xff", dir: b"", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!=0 or job[6]!=2: return false
+	if at_stage_file(path: b"dir/Head.swift", dir: b"", clean: b"", seed: b"", only: false, done: done.as_slice(), edit job: job.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit target: target.as_mut_slice())!=2: return false
+	return job[6]==2 and job[7]==1 and job[8]==0
+
+pub fn test_seed_invalid() -> bool:
+	var dst: FixedArray[u8,12]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	if at_seed_registry_files(data: b"", edit indices: ids.as_mut_slice())!=at_seeds_bad: return false
+	if at_seeds_checked(b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff")!=0: return false
+	if at_seeds_checked(b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\xff")!=0: return false
+	if at_seeds_checked(b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")!=0: return false
+	if at_seeds_checked(dst.as_slice())!=12: return false
+	if at_apply_to_source(file: b"", source: b"\xff", seed: b"", only: false, edit dst: dst.as_mut_slice())!=at_seeds_bad: return false
+	if at_apply_to_source(file: b"", source: b"1234567890123", seed: b"", only: false, edit dst: dst.as_mut_slice())!= -13: return false
+	if at_apply_to_source(file: b"", source: b"123456789012", seed: b"", only: false, edit dst: dst.as_mut_slice())!=12: return false
+	return at_apply_to_source(file: b"", source: b"", seed: b"", only: true, edit dst: dst.as_mut_slice())== -30

@@ -9,11 +9,15 @@ pub fn wire(reg: &super::SeedRegistry) -> Vec<u8> {
     let mut dst = reg.schema_version.to_le_bytes().to_vec();
     put(&mut dst, reg.retired_seeds.len());
     put(&mut dst, reg.patches.len());
-    for s in &reg.retired_seeds { text(&mut dst, s); }
+    for s in &reg.retired_seeds {
+        text(&mut dst, s);
+    }
     for p in &reg.patches {
         text(&mut dst, &p.file);
         put(&mut dst, p.seeds.len());
-        for s in &p.seeds { text(&mut dst, s); }
+        for s in &p.seeds {
+            text(&mut dst, s);
+        }
         put(&mut dst, p.infrastructure as usize);
         text(&mut dst, &p.find);
         text(&mut dst, &p.replace);

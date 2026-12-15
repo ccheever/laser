@@ -8,18 +8,28 @@ fn main() {
     let dir = exact_apple_tool::root().join("apple/swift");
     let name = "Head.swift";
     let source = std::fs::read_to_string(dir.join(name)).unwrap();
-    let expected = reg.apply_to_source(name, &source, SeedSelection::All).unwrap();
+    let expected = reg
+        .apply_to_source(name, &source, SeedSelection::All)
+        .unwrap();
     let capacity = source.len().max(expected.len()) + 4096;
     let trial = |mode| {
         let start = Instant::now();
         for _ in 0..40 {
             let value = if mode == 0 {
                 let mut data = vec![0; capacity];
-                let n = k::ffi::at_apply_to_source(name.as_bytes(), black_box(source.as_bytes()), &[], false, &mut data).unwrap();
+                let n = k::ffi::at_apply_to_source(
+                    name.as_bytes(),
+                    black_box(source.as_bytes()),
+                    &[],
+                    false,
+                    &mut data,
+                )
+                .unwrap();
                 data.truncate(n.try_into().unwrap());
                 String::from_utf8(data).unwrap()
             } else if mode == 1 {
-                reg.apply_to_source(name, black_box(&source), SeedSelection::All).unwrap()
+                reg.apply_to_source(name, black_box(&source), SeedSelection::All)
+                    .unwrap()
             } else {
                 apply_to_source(name, black_box(&source), SeedSelection::All).unwrap()
             };
@@ -27,13 +37,15 @@ fn main() {
         }
         start.elapsed().as_nanos()
     };
-    println!("{} {} {}",source.len(),expected.len(),capacity);
+    println!("{} {} {}", source.len(), expected.len(), capacity);
     for i in 0..13 {
-        let mut sample=[0;4];
+        let mut sample = [0; 4];
         for j in 0..4 {
-            let index = (j+i)%4;
-            sample[index]=trial([0,1,1,2][index]);
+            let index = (j + i) % 4;
+            sample[index] = trial([0, 1, 1, 2][index]);
         }
-        if i>=2 { println!("{} {} {} {}",sample[0],sample[1],sample[2],sample[3]); }
+        if i >= 2 {
+            println!("{} {} {} {}", sample[0], sample[1], sample[2], sample[3]);
+        }
     }
 }

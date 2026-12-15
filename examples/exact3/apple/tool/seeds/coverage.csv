@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/seed_patches.rs,189,src,partial,1,hooks.lsrk,Release Swift appenders verified
-apple/tool/src/build/seed_patches_tests.rs,81,test,untouched,0,,Pending registry replay
-apple/tool/tests/wave1_host_fixes.rs,1428,test,untouched,0,,Independent Swift probes
-apple/tool/tests/wave2_host_fixes.rs,1242,test,untouched,0,,Independent Swift probes
+apple/tool/src/build/seed_patches.rs,189,src,partial,1,table.lsrk hooks.lsrk registry.lsrk patch.lsrk stage.lsrk,All named operations implemented. Integrated checks in progress
+apple/tool/src/build/seed_patches_tests.rs,81,test,replayed,1,registry.lsrk patch.lsrk,All and Only targets plus three refusal cases
+apple/tool/tests/wave1_host_fixes.rs,1428,test,untouched,0,,Swift compiler input replay in progress
+apple/tool/tests/wave2_host_fixes.rs,1242,test,untouched,0,,Swift compiler input replay in progress
