@@ -7,40 +7,34 @@ Saves retains pending streams separately from the emitted digest.
 
 ## For the lead
 
-The data dependencies now include game/data/{codec,shape}.lsrk unchanged
-and the GDReader declaration projected into reader.lsrk (GDSip is already
-in the base digest). If another group also needs these, please move those
-three join entries into base once. No changes requested to types.lsrk.
+The combined prelude still uses base/data.join. Delivery keeps
+reader.lsrk and the refreshed codec and shape files in the standalone
+manifest. Append the GDSeq projection and fixed.lsrk once, as before.
+The new gc_delivery_loan calls gc_section_capacity from the base.
+No change to types.lsrk is requested.
 
-The integrated prelude now uses base/data.join. Keep the three paths in
-the standalone join as requested. The scratch adapter calls the lead's
-standalone overlay without --joined. The lane's six-row coverage.csv
-includes the base entries as directed by PLAN.md. Please count each once
-when merging the root ledger.
-
-Delivery now also joins sequence.lsrk (the GDSeq projection) and
-vendor/game/data/fixed.lsrk for fixed sequence counts. These are only
-in the delivery join. The value calls take caps after payload. Pass
-an empty slice for a wire-only shape or supply every Str and Seq cap
-as an LE32 word in declaration preorder, including u32::MAX for
-uncapped declarations. No change requested to types.lsrk.
-
-At integration d45a2a5d3 the 113-source root build stopped with LSR0105
-at joined.lsrk:11357 (tree/batch.lsrk:114). It assigns the result of
-gc_pose_compositions to r.compositions, a u64. pose/frame.lsrk:43
-returns GcPoseCount. Tree needs to consume the count and handle overflow
-before publishing the frame. This falls outside delivery. No shared
-declaration change requested.
+Typed value calls take caps after payload, as LE32 words in declaration
+preorder for each Str or Seq, including u32::MAX for uncapped fields.
+An empty slice selects wire defaults. The schema loan uses eight u64
+words per node. Its parent links now support deep typed values. Use
+gc_delivery_row only with admitted records and offsets.
 
 ## Audit handoff at aa1a78cb3
 
 R6 requires a single CSV row per Rust file. Keep the six authoritative
-rows under delivery, as oracle/ledger.py requires. Please publish the
-combined inventory under a name other than coverage.csv and remove
-the six repeated paths from the lead ledger. Only the lead may change
-that file. The previous Tree and Pose build issue is resolved upstream.
+rows under delivery, as oracle/ledger.py requires. The aggregate reads
+PLAN.md independently. Please rename the checked-in root aggregate
+to aggregate.csv or publish it only under the build directory. Leave
+only the lead's own rows in the root coverage.csv. The generated
+inventory must reflect the partial rung 2 outbox and include
+delivery/loan.lsrk in the LZ row. Only the lead may change that file.
 
-The shared oracle/adapter/lz.rs makes a four-byte header allocate up
-to 256 MiB. Delivery will override that file in the scratch integration.
-Please adopt the same capped first allocation and retry in the base
-adapter and restore pub(crate) const MIN_BYTES.
+Delivery replaces the shared oracle/adapter/lz.rs in the disposable
+Rust tree with [this adapter](oracle/adapter/lz.rs). Please apply the
+same change in the lead's joined build. For a base-only build, move
+the [loan function](loan.lsrk) into base and remove the Delivery
+entry in coordination with this group. On a decode loan under 1 MiB
+or exactly 1 MiB, gc_section_append still checks the complete input.
+Only GC_BLOCK_FULL calls for another allocation. MIN_BYTES is 512.
+
+The prior Tree and Pose mismatch was fixed upstream.
