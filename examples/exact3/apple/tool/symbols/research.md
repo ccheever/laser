@@ -145,3 +145,12 @@ rows before publication. The malformed-input probes keep a canary in the
 destination. The initial replay after this change passed 573 checks on
 each native arm and Wasm. The production build retained 342 runtime checks,
 four more than before.
+
+The first sweep of the revised ledger reported two unexpected survivors.
+Line 47 returned true on a failed key append. Line 137 returned true
+when writing the ceiling number failed. Neither fault is equivalent.
+A one-byte key arena now covers a failed insertion and a successful edit
+of the previous key. A separate one-byte row arena checks the next
+allocation. For each ceiling diagnostic, a budget probe checks every
+short capacity up to the exact fit. These probe the private arena, where
+failure differs from an undersized public destination.
