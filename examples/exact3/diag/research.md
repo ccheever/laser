@@ -54,8 +54,9 @@ and rendering. The larger optimized native check adds 1,000 digests and
 in surrogate recognition. Malformed fixture messages beyond the empty
 record seed are only classified. The test-only command buffer is 4 KiB.
 
-Compiler 378c10b8 approved 1,215 of 2,454 sites on both targets with
-1,239 residual. The Rust compiler was 1.100.1. The integration adapter
+Compilers 378c10b8 and 2f0700f0 both approved 1,215 of 2,454 sites on each target with
+1,239 residual. The Rust compiler was 1.100.1. The archived checks produced
+identical evidence apart from the compiler commit. The integration adapter
 passed the original 16 tests plus four exact-op tests. All 27 named
 mutations triggered assertion failures. The final joined replay includes
 240 vectors and 34 K tests. All 274 passed on native optimization,
