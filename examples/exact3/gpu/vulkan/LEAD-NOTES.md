@@ -74,19 +74,27 @@ coverage. See EXPORTS.md for lifetimes and NEEDS.md for other owners.
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/pipelines.rs`, `src/resources/warm.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
+Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi/pipelines.rs`, `src/resources/warm.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
+
 ### access
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/timestamps.rs`, `src/transfer.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
+Import [shared/context.lsrk](shared/context.lsrk) for `src/timestamps.rs`, `src/transfer.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
+
 ### adapter
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi.rs`, `src/ffi/submit.rs`, `src/native_result.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
+
+Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi.rs`, `src/ffi/provider.rs`, `src/ffi/submit.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
 
 The native_result.rs replacement uses gv_native_render for failure, reason, loss, submission diagnostics and point names. The real and both damaged bindings are checked in adapter/oracle/native.py. This frees the 118-line row. Other consumers still need their device and queue adapters.
 
 ### objects
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/transient.rs`, `src/legacy.rs`, `src/resources.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
+
+Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi/transient.rs`, `src/legacy.rs`, `src/resources.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
 
 ### commands
 
@@ -96,10 +104,20 @@ Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/encode.rs
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/present_draw.rs`, `src/ffi/swapchain.rs`, `src/ffi/swapchain/chain.rs`, `src/ffi/swapchain/surface.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
+Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi/present_draw.rs`, `src/ffi/swapchain.rs`, `src/ffi/swapchain/surface.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
+
 ### present
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/present.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
+Import [shared/context.lsrk](shared/context.lsrk) for `src/present.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
+
 ### queue
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/generation.rs`, `src/lib.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
+
+Import [shared/context.lsrk](shared/context.lsrk) for `src/lib.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
+
+### admission
+
+Import [shared/context.lsrk](shared/context.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.

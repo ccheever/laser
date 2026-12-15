@@ -5,6 +5,10 @@
     "native_result": {
       "source": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
       "test": "2595b01b6783969c7d07a5cf1348878608ab54a619d3031366d591caa0ed1e84"
+    },
+    "context": {
+      "source": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
+      "test": "0bbf18846ade15843967c09b5c3378e772a3252daf30bc7f0cd24f3261591209"
     }
   },
   "commands": [
@@ -21,17 +25,17 @@
       "exit": 0
     }
   ],
-  "tests": 2,
+  "tests": 3,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 2,
-  "contracts": 5,
+  "wasm": 3,
+  "contracts": 6,
   "wasm_lean": [
-    11,
-    15
+    18,
+    23
   ],
-  "sweeps_sha256": "95fb2841b13fb65cebd69c79607dacd227237dee9700e97c66301244c7bdc315"
+  "sweeps_sha256": "e357963e31e2cf88d4bb549002c702993b2869281ffee08e5add9993d8eb2076"
 }

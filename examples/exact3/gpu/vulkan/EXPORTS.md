@@ -18,3 +18,9 @@ A pending call retains its injection site and the entire error union.
 `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`
 
 The frozen schema supplies GvError and GvSubmitError. The joined `gv_native_render` in adapter/reason.lsrk also uses the worker formatter. Tags 0 through 3 render Error, 4 renders failure, 5 and 6 render SubmitError, and 7 names a Point. Bit 33 marks success, bit 32 reports loss, and the low word is the length.
+
+## [context](shared/context.lsrk)
+
+Replace the Context loss cell and retain the device while an idle wait is pending.
+
+`GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`
