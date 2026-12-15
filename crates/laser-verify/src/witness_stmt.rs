@@ -642,6 +642,8 @@ impl<'a> FnWitnessBuilder<'a> {
                     let joined_oct = o_t.join(&o_e);
                     let mut join_invs = self.cut_candidates(&joined_oct);
                     crate::stride::propose_bounds(&mut join_invs, hyps);
+                    let then_exits = h_t.iter().any(|h| h.coeffs.is_empty() && h.rhs < 0);
+                    self.propose_capacity(&mut join_invs, if then_exits { &h_e } else { &h_t });
                     let mut kept = Vec::new();
                     let mut ct = Vec::new();
                     let mut ce = Vec::new();
@@ -661,7 +663,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     self.cut_certs.push(((jcut, 1), ce));
                     // If one branch unconditionally terminates (early-return / break / continue guard!),
                     // preserve any non-linear guard hint for subsequent statements that depended on the guard!
-                    let one_branch_exits = h_t.iter().any(|h| h.coeffs.is_empty() && h.rhs < 0)
+                    let one_branch_exits = then_exits
                         || h_e.iter().any(|h| h.coeffs.is_empty() && h.rhs < 0);
                     if !one_branch_exits {
                         self.nonlinear_guard_hint = prev_guard_hint;

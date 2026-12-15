@@ -160,7 +160,8 @@ impl IrStmt {
         match ty {
             Ty::FixedArray { elem, len } if dest == (Ty::Slice { elem, writable }) => Some(len),
             Ty::FixedRows { row, len }
-                if field.is_none() && !writable && dest == Ty::SlabView(row) =>
+                if field.is_none()
+                    && dest == if writable { Ty::RowEdit(row) } else { Ty::SlabView(row) } =>
             {
                 Some(len)
             }
