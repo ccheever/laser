@@ -98,7 +98,7 @@ the caller and its Rust comparison use it.
 
 | Group | Modules in shared/ |
 | --- | --- |
-| calls | calls, hooks, notices, revisions, sessions, wakes |
+| calls | calls, completions, hooks, notices, revisions, sessions, wakes |
 | canvas | frames, hooks, labels, revisions, sessions, wakes |
 | gestures | hooks, queues, reorder |
 | lead | hooks, revisions |
@@ -410,6 +410,16 @@ Import from [shared/calls.lsrk](shared/calls.lsrk). Keep tickets sorted. Propose
 - `apple/src/mac_calls.rs` (382) — `Pending.live`
 - `apple/src/mac_calls/modules.rs` (106) — `Pending.live`
 - `apple/tests/ibex_carrier.rs` (580) — `Pending.live`
+
+### completions
+
+Import from [shared/completions.lsrk](shared/completions.lsrk). Bind a ticket, inner ID and worker handle once. Consume before sending success, failure or cancellation to the worker.
+
+`apple_shared_nested_bind`, `apple_shared_nested_finish`.
+
+- `apple/src/app_modules.rs` (411) — `Nested.complete`
+- `apple/src/mac_calls/modules.rs` (106) — `Nested.complete`
+- `apple/tests/ibex_carrier.rs` (580) — `Nested.complete`
 
 ### hooks
 

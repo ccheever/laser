@@ -23,6 +23,23 @@ pub pub fn apple_shared_call_commit(edit rows: Arena[AppleLiveCall], ticket, seq
 pub pub fn apple_shared_call_take(edit owner: ApplePending, edit rows: Arena[AppleLiveCall], ticket: u64, edit result: AppleCall) -> bool:
 ```
 
+## completions
+
+[shared/completions.lsrk](shared/completions.lsrk) · [Client](shared/tests/completions.lsrk)
+
+Bind a ticket, inner ID and worker handle once. Consume before sending success, failure or cancellation to the worker.
+
+```text
+pub pub record AppleNestedCompletion:
+	worker: u64
+	ticket: u64
+	id: u64
+	kind: u32
+	payload: u64
+pub pub fn apple_shared_nested_bind(worker, ticket, id: u64) -> AppleNestedCompletion:
+pub pub fn apple_shared_nested_finish(edit slot: AppleNestedCompletion, ticket, id: u64, kind: u32, payload: u64, edit send: AppleNestedCompletion) -> bool:
+```
+
 ## exchanges
 
 [shared/exchanges.lsrk](shared/exchanges.lsrk) · [Client](shared/tests/exchanges.lsrk)

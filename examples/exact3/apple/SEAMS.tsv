@@ -27,7 +27,7 @@ AppleGestureSession.queues	storage	apple/src/gestures.rs	1500	published
 Notice	payload	apple/src/app_modules.rs,apple/src/mac_calls.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	1479	published
 Cancel	callback	apple/src/app_modules.rs,apple/src/mac_calls.rs,apple/tests/ibex_carrier.rs	1373	published
 Receive	callback	apple/src/app_modules.rs,apple/src/mac_calls.rs,apple/tests/ibex_carrier.rs	1373	published
-Nested.complete	callback	apple/src/app_modules.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	1097	open
+Nested.complete	callback	apple/src/app_modules.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	1097	published
 Jobs.live	map	apple/src/mac_calls.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	1068	open
 Worker.requests	storage	apple/src/mac_calls.rs,apple/src/mac_calls/modules.rs,apple/tests/ibex_carrier.rs	1068	open
 SessionDrawing.retirements	storage	apple/canvas/session.rs,apple/canvas/session_inputs_tests.rs	972	open

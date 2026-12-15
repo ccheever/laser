@@ -13,7 +13,7 @@ HapticEmit	hooks
 Held	revisions
 Jobs.live	calls
 Labels.entries	labels
-Nested.complete	hooks
+Nested.complete	completions
 Notice	notices
 Pending.live	calls
 PlatformMeasure	hooks
