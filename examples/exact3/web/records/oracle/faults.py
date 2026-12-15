@@ -20,3 +20,11 @@ faults += [
     ('if display:', 'if not display:', 'path'),
     ('b".forma"', 'b".formb"', 'consult'),
 ]
+faults += [
+    ('bit==166', 'bit==165','css'),
+    ('JSON.stringify({', 'JSAN.stringify({','expression'),
+    ('component_default','component_DEFAULT','origin'),
+    ('if session:', 'if not session:', 'site'),
+    ('is outside the app directory', 'is Outside the app directory','input_error'),
+    ('if timed:', 'if not timed:', 'stage_bounds'),
+]

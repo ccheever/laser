@@ -62,14 +62,14 @@ pub(crate) fn vectors(cases: &mut Vec<Value>) {
             &Default::default(),
             wasm,
             &plan,
-            vec!["/one".into()],
+            vec!["/one".into(), "/two".into()],
         )
         .unwrap();
         let mut actual = serde_json::to_value(next).unwrap();
         actual["app"] = json!("app");
         cases.push(json!(["inputs", new_inputs, first, wasm, actual]));
     }
-    for variant in 0..15 {
+    for variant in 0..31 {
         let mut obj = serde_json::to_value(&previous).unwrap();
         match variant {
             1 => obj["toolchain"] = json!("old"),
@@ -86,6 +86,28 @@ pub(crate) fn vectors(cases: &mut Vec<Value>) {
             12 => obj["build"]["steps"][0]["inputs"] = json!([{"file":"hello","range":[1,2,3]}]),
             13 => obj["enumerated_urls"] = json!([false]),
             14 => obj["build"]["key"] = json!(123),
+            15 => obj["build"]["steps"][0]["inputs"] = json!([{"file":"hello"}]),
+            16 => obj["build"]["steps"][0]["inputs"] = json!([{"file":"hello","range":null}]),
+            17 => {
+                obj["build"]["steps"][0]["inputs"] = json!([{"file":"hello","range":[1,2,3,4,5]}])
+            }
+            18 => obj["build"]["steps"][0]["reason"] = json!("reason"),
+            19 => obj["inputs"] = json!([]),
+            20 => obj["inputs"]["b"] = json!({"text":"x","binary":"y"}),
+            21 => obj["app_data_wasm_sha256"] = json!("abc"),
+            22 => obj["enumerated_urls"] = json!(["/one"]),
+            23 => obj["directory"] = json!([1, 2, 3, 4, 5]),
+            24 => obj["directory"] = json!([1, 2, u64::MAX, 4]),
+            25..=28 => {
+                let i = variant - 25;
+                obj["directory"][i] = json!(if obj["directory"][i] == json!(7) {
+                    8
+                } else {
+                    7
+                });
+            }
+            29 => obj["app_data_wasm_sha256"] = json!(null),
+            30 => obj["build"]["steps"][0]["inputs"] = json!([{"file":"hello","range":[1,2,3,4]}]),
             _ => {}
         }
         fs::write(&path, serde_json::to_vec(&obj).unwrap()).unwrap();
@@ -93,7 +115,10 @@ pub(crate) fn vectors(cases: &mut Vec<Value>) {
         if variant != 2 {
             obj["app"] = json!("app");
         }
-        if variant != 3 {
+        if (25..=28).contains(&variant) {
+            obj["directory"] = json!([0, 1, -1, 2]);
+            obj["directory"][variant - 25] = json!(7);
+        } else if !matches!(variant, 3 | 23 | 24) {
             obj["directory"] = json!([0, 1, -1, 2]);
         }
         if variant != 4 {

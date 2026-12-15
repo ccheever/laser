@@ -12,12 +12,14 @@ src = join(files) + tests(json.loads(Path('oracle/vectors.json').read_text()))
 import re
 which=Path(sys.argv[1]).stem
 groups={
+    'selections':'origin site css expression bounds_selection',
+    'input_error':'input_error bounds_error',
     'ranges':'binding lines bounds bad_index',
     'diagnostic':'diagnostic usage compiler bad_index bounds',
     'paths':'key limits',
     'names':'path consult bad_index',
     'build_record':'sidecar receipt missing refusal bounds',
-    'stage':'inputs',
+    'stage':'inputs stage',
     'inputs':'inputs bad_inputs',
     'reader':'receipt why',
     'provenance':'why',

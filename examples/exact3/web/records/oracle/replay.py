@@ -13,7 +13,7 @@ def literal(data):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else '\\x%02x'%x for x in data)+'"'
 
 def tests(rows):
-    parts = [Path('oracle/replay.lsrk').read_text()]
+    parts = [Path('oracle/replay.lsrk').read_text(),stage_bounds()]
     for i, (tag,*args) in enumerate(rows):
         lines = ['@export_abi', f'pub fn test_web_records_{tag}_{i}() -> bool:', '\tfacets no_gc, fuel']
         def check(condition):
@@ -66,6 +66,29 @@ def tests(rows):
         elif tag=='consult':
             name,result=args
             check(f'web_records_consulted(name: {q(name)},absent: true)!={bool_literal(result)}')
+        elif tag=='input_error':
+            op,name,error,expected=args
+            lines.append('\tvar m: FixedArray[u8,256]=fixed_new()')
+            compare(f'web_records_input_error(op: {op},name: {q(name)},error: {q(error)},edit msg: m.as_mut_slice(),'+dst,expected)
+        elif tag=='css':
+            bit,expected=args
+            check(f'web_records_site_css(bit: {bit})!={bool_literal(expected)}')
+        elif tag=='expression':
+            data,expected=args
+            compare(f'web_records_expression(src: {q(data)},'+dst,expected)
+        elif tag=='origin':
+            value=args[0]
+            role=value['kind']
+            a=compact(value['range']) if role=='authored' else ''
+            shared=compact(value['declaration']) if role=='shared' else ''
+            applying=compact(value['applying']) if role=='shared' else ''
+            fallback=compact(value['range']) if role=='component_default' else ''
+            compare(f'web_records_origin(authored: {q(a)},shared: {q(shared)},applying: {q(applying)},fallback: {q(fallback)},'+dst,compact(value))
+        elif tag=='site':
+            session,ordinal,value=args
+            site=value or {}
+            source=site.get('site',{}).get('source',{})
+            compare(f'web_records_sites(baked: {bool_literal(bool(site))},session: {bool_literal(session)},id: {ordinal},file: {q(site.get("file",""))},position: {q(compact(site.get("position",[])))},origins: {q(compact(site.get("origins",{})))},css: {q(compact(site.get("style_css",{})))},start: {source.get("start",0)},end: {source.get("end",0)},'+dst,compact(value))
         elif tag=='sidecar':
             (dev,ino,s,n),expected=args
             if s==-2**63: s='as_i64(as_u64(1)<<63)'
@@ -119,3 +142,17 @@ def tests(rows):
         lines.append('\treturn true')
         parts.append('\n'.join(lines))
     return '\n'.join(parts)+'\n'
+
+def stage_bounds():
+    lines=['@export_abi','pub fn test_web_records_stage_bounds() -> bool:', '\tfacets no_gc, fuel','\tvar buf: FixedArray[u8,1024]=fixed_new()']
+    def call(bad=None,urls=b''):
+        fields=['tool','app','target','key','previous','changes','inputs','wasm']
+        args=','.join(f'{k}: '+literal(b'\xff' if k==bad else b'') for k in fields)
+        return 'web_records_stage('+args.replace('changes:', 'has_prev: false,changes:')+',has_wasm: false,urls: '+literal(urls)+',dev: 0,ino: 1,seconds: -2,nanos: -3,timed: true,elapsed: 17,edit dst: buf.as_mut_slice())'
+    for k in ['tool','app','target','key','previous','changes','inputs','wasm']:
+        lines.append('\tif '+call(k)+'!=-2: return false')
+    lines.append('\tif '+call(urls=b'\1')+'!=-3: return false')
+    lines.append('\tif '+call(urls=b'\1\0\0\0\xff')+'!=-2: return false')
+    lines.append('\tif '+call()+'<=0: return false')
+    lines.append('\treturn buf.as_slice().eq_at(0,'+literal('{"toolchain":"","app":"","directory":[0,1,-2,-3]')+') and base_find(s: buf.as_slice(),needle: '+literal('"elapsed_ms":17')+',start: 0)>=0')
+    return '\n'.join(lines)

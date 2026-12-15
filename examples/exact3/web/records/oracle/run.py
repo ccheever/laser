@@ -23,6 +23,7 @@ def harvest():
     shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
     src = tree/'web/src'
     shutil.copy('oracle/harvest.rs', src/'web_records_harvest.rs')
+    shutil.copy("oracle/fields.rs", src/"web_records_fields.rs")
     with (src/'provenance.rs').open('a') as f:
         f.write('\n#[cfg(test)] #[path="web_records_harvest.rs"] mod web_records_harvest;\n')
     shutil.copy('oracle/receipt.rs', src/'web_records_receipt.rs')

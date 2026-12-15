@@ -50,3 +50,48 @@ path = "lib.rs"
     replace('pub fn why(', 'pub(crate) fn range(', (directory/'why.rs').read_text())
     path.write_text(p)
     shutil.copy(directory/'receipt.rs',src/'build_record.rs')
+    replace('    use exact_kernel_style::StyleId::{BoxShadow','pub(crate) fn sites(', '''    k::web_records_site_css(id as u32).unwrap()
+}
+''')
+    replace('            let mut site = serde_json::json!', '            let css =','')
+    replace('            if !css.is_empty()', '        })\n        .collect::<Result<Vec<_>', '''            let position = serde_json::to_vec(&at.position).unwrap();
+            let origins = serde_json::to_vec(&style_origins(&table,plan,map,id)).unwrap();
+            let css = serde_json::to_vec(&css).unwrap();
+            let data = crate::diagnostic::bytes(|dst| k::web_records_sites(
+                true,session_selection,id as u32,at.path.as_bytes(),&position,&origins,&css,
+                at.range[0].into(),at.range[1].into(),dst));
+            Ok(serde_json::from_slice::<serde_json::Value>(&data).unwrap())
+''')
+    replace('        let origin = if let Some(s)', '    }\n    let mut tokens', '''        let value = |tag| table.get(tag,key).map(|s|range(s).to_string()).unwrap_or_default();
+        let data = crate::diagnostic::bytes(|dst| k::web_records_origin(
+            value(3).as_bytes(),value(4).as_bytes(),value(7).as_bytes(),value(5).as_bytes(),dst));
+        if !data.is_empty(){
+            origins.insert(row.name().into(),serde_json::from_slice(&data).unwrap());
+        }
+''')
+    p=p[:p.index('    let Some(records) = selections.rows')] + '''
+    let Some(data)=fields(selections,id,scope)? else {return Ok(None)};
+    let bytes=crate::diagnostic::bytes(|dst| k::web_records_expression(&data,dst));
+    Ok(Some(String::from_utf8(bytes).unwrap()))
+}
+''' + (directory.parent/'fields.rs').read_text()
+    replace('    path.strip_prefix(app).map_err', '/// Required inputs', '''    let n=k::web_records_path(raw(app),raw(path),false).unwrap();
+    if n<0 {
+        return Err(input_error(0,&path.to_string_lossy(),""));
+    }
+    Ok(Path::new(std::ffi::OsStr::from_bytes(&raw(path)[n as usize..])))
+}
+''')
+    replace('    if name.extension()', '#[cfg(test)]','''    let keep=|absent|k::web_records_consulted(raw(name),absent).unwrap();
+    if keep(true) || keep(matches!(path.try_exists(),Ok(false))) {Ok(Some(name))} else {Ok(None)}
+}
+fn input_error(op:u32,name:&str,error:&str)->Box<Diagnostic>{
+    let mut msg=vec![0;name.len()+error.len()+128];
+    let json=crate::diagnostic::bytes(|dst| k::web_records_input_error(op,name.as_bytes(),error.as_bytes(),&mut msg,dst));
+    serde_json::from_slice(&json).unwrap()
+}
+pub(crate) fn read_input(path:&Path,name:&str)->Result<Vec<u8>,Box<Diagnostic>>{
+    std::fs::read(path).map_err(|e|input_error(1,name,&e.to_string()))
+}
+''')
+    path.write_text(p)

@@ -3,3 +3,6 @@ ranges.lsrk	50	< to <=	Equality subtracts equal offsets and yields zero in eithe
 diagnostic.lsrk	104	< to <=	Every accepted catalogue name is nonempty.
 diagnostic.lsrk	118	< to <=	The rendered diagnostic is always a nonempty JSON object.
 diagnostic.lsrk	160	>= to >	The branch already requires a leading slash so the colon cannot have offset zero.
+inputs.lsrk	158	w.failed to false	HostWriter keeps its failure flag through the output pass. Line 173 checks the same flag again before length is published.
+names.lsrk	45	p==path.len to false	End at the length yields a zero length component. No component of the app in the loop can have zero length. Line 48 rejects the mismatch.
+build_record.lsrk	166	>= to >	Successful step validation requires a nonempty build object. No success can copy zero bytes.

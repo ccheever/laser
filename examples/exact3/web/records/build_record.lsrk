@@ -162,7 +162,21 @@ pub fn web_build_record_why(s, toolchain, app, target: Slice[u8], app_mode: u32,
 	if result==5: return host_copy(s: b"The build record belongs to a different output directory",edit dst:)
 	if result==6: return host_copy(s: b"The build record must mark the standalone publication step rebuilt",edit dst:)
 	let build=t.at(web_records_get(s:,t:,obj: 1,key: b"build"))
-	let n=web_records_raw(s: s.tail(build.start).take(build.end-build.start),edit dst:)
+	let steps=web_records_get(s:,t:,obj: web_records_get(s:,t:,obj: 1,key: b"build"),key: b"steps")
+	let inputs=web_records_get(s:,t:,obj: steps+1,key: b"inputs")
+	let list=t.at(inputs)
+	var w=HostWriter(at: 0,failed: false)
+	var begin=build.start
+	var i=inputs+1
+	while i<list.next:
+		let row=t.at(i)
+		if web_records_get(s:,t:,obj: i,key: b"range")==0:
+			web_records_put(edit w:,edit dst:,s: s.tail(begin).take(row.end-1-begin))
+			web_records_put(edit w:,edit dst:,s: b",\"range\":null")
+			begin=row.end-1
+		i=row.next
+	web_records_put(edit w:,edit dst:,s: s.tail(begin).take(build.end-begin))
+	let n=host_result(w)
 	if n>=0: status[0]=0
 	return n
 

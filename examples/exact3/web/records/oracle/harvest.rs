@@ -148,6 +148,9 @@ fn web_records_harvest() {
     for (app, file) in [
         ("apps/shop", "apps/shop/views/cart.contract"),
         ("a", "exact:x"),
+        ("a/b", "exact:x"),
+        ("a", "a/.x"),
+        ("a/b", "a"),
         ("/", "/a"),
         ("apps/a", "apps/ab"),
         ("a/b/", "a//./b//file"),
@@ -223,10 +226,77 @@ fn web_records_harvest() {
             why(dir.path(), "x").unwrap_err()
         ]));
     }
+    projections(&mut cases);
     crate::build_record::web_records_receipt::vectors(&mut cases);
     std::fs::write(
         std::env::var("WEB_VECTORS").unwrap(),
         serde_json::to_vec(&cases).unwrap(),
     )
     .unwrap();
+}
+
+include!("web_records_fields.rs");
+
+fn projections(cases: &mut Vec<Value>) {
+    let out = input(Path::new("root"), Path::new("other")).unwrap_err();
+    let missing = read_input(Path::new("missing-input-4d7b"), "x").unwrap_err();
+    cases.push(json!([
+        "input_error",
+        0,
+        "other",
+        "",
+        serde_json::to_string(&out).unwrap()
+    ]));
+    cases.push(json!([
+        "input_error",
+        1,
+        "x",
+        "No such file or directory (os error 2)",
+        serde_json::to_string(&missing).unwrap()
+    ]));
+    use contract_lower::CaptureSites;
+    for bit in 0..256 {
+        if let Some(style) = exact_kernel_style::StyleId::from_bit(bit) {
+            if site_css(style) || bit % 40 == 0 {
+                cases.push(json!(["css", bit, site_css(style)]));
+            }
+        }
+    }
+    let (_dir,app)=crate::regressions_tests::fixture(
+        "component App\n  state busy = true\n  view\n    column\n      button \"Pick\" appearance=\"none\" disabled=busy\n        :disabled\n          opacity=0.5\n      text \"Child\"\n",
+    );
+    for capture in [
+        CaptureSites::Publication { omissions: true },
+        CaptureSites::Selection,
+    ] {
+        let session = matches!(capture, CaptureSites::Selection);
+        let (plan, map) =
+            contract::SourceMap::compile_path_capturing(&app.app.join("app.contract"), capture)
+                .unwrap();
+        let projected = crate::plan::Plan::new(&plan);
+        let (sites, choices) = sites(&projected, &map.unwrap(), &app.app, session).unwrap();
+        for (i, node) in sites.into_iter().enumerate() {
+            if i >= projected.nodes.len() {
+                break;
+            }
+            let mut site = node;
+            if let Some(m) = site.as_object_mut() {
+                m.remove("selections");
+            }
+            if let Some(m) = site["origins"]["bindings"].as_object() {
+                for o in m.values() {
+                    cases.push(json!(["origin", o]));
+                }
+            }
+            cases.push(json!(["site", session, i, site]));
+            let scope = crate::expr::Scope::default();
+            if let Some(s) = selection_expression(&choices, i, &scope).unwrap() {
+                cases.push(json!([
+                    "expression",
+                    fields(&choices, i, &scope).unwrap().unwrap(),
+                    s
+                ]));
+            }
+        }
+    }
 }
