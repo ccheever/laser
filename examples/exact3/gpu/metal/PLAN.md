@@ -1,0 +1,77 @@
+# Metal ownership and lane interfaces
+
+[GROUPS.tsv](GROUPS.tsv) partitions 62 Rust files and 25,119 lines. The
+lead writes the crate root, reports/, oracle/ and vendor/. Every open group
+has one writer under its named directory only, including its coverage.csv,
+oracle, checks, evidence and research. The lead table covers reports only.
+A test row belongs to its listed group even if several groups feed it.
+Leave the Rust tests intact. The lead combines adapter fragments in scratch
+and runs the crate and exact-gpu-painter against the resulting library.
+
+## Frozen schema
+
+[shared.lsrk](shared.lsrk) is the only declaration site for shared records
+and tagged sums. Stage it unchanged beside a consumer in scratch and use
+`from "shared.lsrk" import GmCalibration`. Plain integer records can cross
+sibling K modules with the current compiler. Keep opaque invariants and
+checked constructors private to the owner. Pass copies, scalar IDs and
+call-local slices between modules. The host ABI takes scalars and slices.
+Owner builds and code sharing private arena types or editing one owner's
+fields still need a single source. Give each group a join.txt of production
+paths relative to that group in dependency order. For that build concatenate
+the necessary vendor units, shared.lsrk once and group paths in table order,
+omitting imports already satisfied by the join. No vendor tests or duplicate
+shader providers. Keep the two vendor graphs separate when linking via
+their byte interfaces. Use Gm, gm_, GM_ and test_gm_ prefixes and put the
+group name in private symbols. Use tabs and keep each source under 1,501 lines.
+
+Rows reference a private table by u32 index, with 0xffffffff absent.
+A span covers count rows beginning at start. Actual IDs retain their full
+domain, including zero. A surface's optional read references a row with
+a u64 readback ID. Native u64 tokens are opaque, zero for nil. The registry
+retains only on explicit request. Flags are 0/1. Use device wire tags for
+kinds, commands, replies and presentation outcomes (shown 0, skipped 1,
+unreported 2). A pending receipt has answer 3. Other variants are numbered
+from zero in Rust source order, including gated variants. Keep raw float
+bits, u64 byte totals and ns, and validate UTF-8 at ingress. A GmError
+points at owned exact diagnostic text. GmResult.status is 0 done, 1 request,
+2 refused, 3 needs capacity or 4 stale. Charge attempted work, preserve
+progress and remaining credit on ordinary return. On trap abandon unpublished
+changes and report unknown charge. Never retry an already committed effect.
+
+## Link order and transfers
+
+Needs describes final links. All groups can start against frozen rows and
+recorded host or upstream inputs. Keep doubles in the oracle. The interface
+names below designate operations, with private storage supplied by the
+owning group. Each step takes its current state, immutable inputs and an
+optional completion. It publishes a result or one request. Output lists
+are ordered spans in storage owned by the writer until accepted.
+
+| Group | Lines | K operations, ownership and release |
+|---|---:|---|
+| reports | 1,351 | gm_feedback_ticket, callback, cancel, commit and collect manage GmReceipt rows. Only commit associates a submission. Collect releases each answered or expired row once. gm_timestamp_begin, attach and finish loan GmSample pairs to flights, emit GmPassTime then recycle buffers. gm_memory returns a GmMemory copy from size completions. |
+| archive | 1,884 | gm_archive_install, extend, registration_changed and save own GmArchive, seals, origins and unique GmArchiveEntry descriptors. Publish only committed entries and locked staged files. Release stale entries and scratch on failure. gm_archive_fixture drives the three example inputs. |
+| validation | 2,142 | gm_validation_begin and gm_validation_command read device views, GmLimits and GmVariant. Own command-local bindings, cache invalidation, minimum tables and first refusal. Publish GmMinimum spans to staging on success. Discard all overlays on abort. |
+| native | 2,297 | gm_native_step, gm_encoding_open and gm_encoding_close own request sequencing, exception classification and GmEncoding lifetime. Close failed encoders before command buffers. Preserve failed pairs through loss. Platform bindings and SDK compilation may stay host-only. |
+| pacing | 2,695 | gm_link_step, gm_link_deliver, gm_link_take and gm_link_retire own GmLink, GmUpdate and one GmPending per run. Release superseded drawables and stale callbacks. Hold claim through invalidation and join, report failed detach. Publish GmPacing and optional GmPresented records. |
+| surfaces | 3,749 | gm_surface_attach, resize, acquire, submitted and detach own GmLayer claim, GmSurfaceConfig and GmSurface. Host retains its view. Snapshot sink replaces complete GmCapturedFrame values. Return drawables before layer release, defer retained layers until serial completion. |
+| resources | 2,092 | gm_resources_stage, commit and abort own GmObject, GmBound, GmPipeline and GmView tables. Stage descriptors beside objects. Hold destroyed resources through GmRetired. gm_indirect_acquire and recycle lend GmIndirect scratch to a flight until completion. |
+| passes | 2,387 | gm_compute_prepare, gm_compute and gm_render take GmPass, staged-first resource lookups and sample indices. Own pass bindings, dirty masks, sizes and encoder state. End each encoder before its parent closes. Return failure and retained pair if close fails. |
+| transfers | 2,221 | gm_transfer_encode, submitted, abort and finish own GmChunk, GmReadback, discard overlays and GmTransfers. Preserve command-position snapshots. Commit transfers chunks and reports to a flight. Abort cancels tickets and private changes. Finish publishes reads in order before reuse. |
+| queue | 2,388 | gm_device_new, submit, poll, lose_device and recover_device own GmDevice, limits, GmCounters, GmFrameRecord, shader registry, GmScan, flight and retirement queues. Publish table, resources, serial and GmReply only at acceptance. Drain completed prefix before fault, close receipts on loss and release each retained generation exactly once. |
+| executor | 1,913 | gm_executor_wait, updates, bind_surface, unbind and recover own GmExecutor, forecasts, deadlines, retiring links and single GmBinding. Binding release drops its unused update. Wait for old sources before reattachment. Preserve a failed invalidation. |
+
+## Host effects
+
+Use GmRequest.operation = 256 times the one-based group number plus
+a local opcode from 0 to 255. Document opcodes with each provider.
+The owner reserves capacity and records its generation and fresh ticket
+before yielding. The shim executes that effect once and returns GmCompletion
+with matching identity, raw status, value and count. Reject stale completions,
+release unclaimed results and retain the first fault through cleanup.
+A lock or weak reference may guard a synchronous transition. No host pointer
+or borrowed bytes survive it. K determines allocation sizes, native operation
+order, error policy, retry, cancellation and release. Host primitives include
+Objective-C calls, clock reads, synchronization, file operations and thread
+handoff. Report pure platform files as untouched per PORTING.md.
