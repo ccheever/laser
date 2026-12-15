@@ -1,6 +1,6 @@
 {
   "scope": "21 geometry and logical operations plus Metrics construction, 13 dimension and margin operations and margin trimming plus vertical placement, overflow, intrinsic runs and empty answers",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",

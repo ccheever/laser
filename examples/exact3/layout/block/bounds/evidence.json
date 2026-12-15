@@ -64,12 +64,12 @@
     "node oracle/packets.mjs $TMPDIR/negative.wasm $TMPDIR/negative.bin bounds 16",
     "laser build $TMPDIR/combined.lsrk --release --lean --owner LbBands --emit-abi $TMPDIR/combined --static-lib $TMPDIR/libcombined.a --json",
     "rustc --version",
-    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/3f911422bca4584f",
+    "rustc --edition=2021 -O --crate-type rlib --crate-name lb_native $TMPDIR/combined/combined.rs -L native=$TMPDIR -l static=combined --out-dir $TMPDIR/owner/3a7e271363567812",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-parity --no-fail-fast -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test bounded_runs -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test bounded_runs -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py reference",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test bounded_runs a_paragraph_posts_all_its_missing_runs_together -- --nocapture --test-threads=1)",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test bounded_runs a_paragraph_posts_all_its_missing_runs_together -- --nocapture --test-threads=1)",
@@ -78,24 +78,28 @@
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test bounded_runs a_run_is_judged_on_every_reading -- --nocapture --test-threads=1)",
     "(cd \"$TMPDIR/reference\" && cargo test --offline --locked --target-dir $TMPDIR/target-reference -p exact-layout-block --no-fail-fast --test bounded_runs a_run_is_judged_on_every_reading -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test bounded_runs a_paragraph_posts_all_its_missing_runs_together -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test bounded_runs a_paragraph_posts_all_its_missing_runs_together -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test bounded_runs lines_of_several_chunks_are_published_as_one_list -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test bounded_runs lines_of_several_chunks_are_published_as_one_list -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test bounded_runs a_run_is_judged_on_every_reading -- --nocapture --test-threads=1)",
-    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test bounded_runs a_run_is_judged_on_every_reading -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test bounded_runs a_paragraph_posts_all_its_missing_runs_together -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test bounded_runs a_paragraph_posts_all_its_missing_runs_together -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test bounded_runs lines_of_several_chunks_are_published_as_one_list -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test bounded_runs lines_of_several_chunks_are_published_as_one_list -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test bounded_runs a_run_is_judged_on_every_reading -- --nocapture --test-threads=1)",
+    "(cd \"$TMPDIR/parity\" && RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" RUSTDOCFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" cargo test --offline --locked --target-dir $TMPDIR/target-parity -p exact-layout-block --no-fail-fast --test bounded_runs a_run_is_judged_on_every_reading -- --nocapture --test-threads=1)",
     "python3 oracle/workspace.py reference",
     "(cd \"$TMPDIR/reference\" && BLOCK_CHECKPOINTS=\"$TMPDIR/reference-checkpoints\" cargo test --offline --locked --release --target-dir $TMPDIR/target-reference -p exact-layout-block --test bounded_runs -- --exact compare_checkpoint_sequences --test-threads=1 --nocapture)",
     "python3 oracle/workspace.py parity",
-    "(cd \"$TMPDIR/parity\" && BLOCK_CHECKPOINTS=\"$TMPDIR/parity-checkpoints\" RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3f911422bca4584f/liblb_native.rlib -L dependency=$TMPDIR/owner/3f911422bca4584f\" cargo test --offline --locked --release --target-dir $TMPDIR/target-parity -p exact-layout-block --test bounded_runs -- --exact compare_checkpoint_sequences --test-threads=1 --nocapture)"
+    "(cd \"$TMPDIR/parity\" && BLOCK_CHECKPOINTS=\"$TMPDIR/parity-checkpoints\" RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" cargo test --offline --locked --release --target-dir $TMPDIR/target-parity -p exact-layout-block --test bounded_runs -- --exact compare_checkpoint_sequences --test-threads=1 --nocapture)",
+    "python3 oracle/workspace.py reference",
+    "(cd \"$TMPDIR/reference\" && BLOCK_ACCEPTANCES=\"$TMPDIR/reference-acceptances\" cargo test --offline --locked --release --target-dir $TMPDIR/target-reference -p exact-layout-block --test bounded_runs -- --exact checks::compare_acceptances --test-threads=1 --nocapture)",
+    "python3 oracle/workspace.py parity",
+    "(cd \"$TMPDIR/parity\" && BLOCK_ACCEPTANCES=\"$TMPDIR/parity-acceptances\" RUSTFLAGS=\"--extern lb_native=$TMPDIR/owner/3a7e271363567812/liblb_native.rlib -L dependency=$TMPDIR/owner/3a7e271363567812\" cargo test --offline --locked --release --target-dir $TMPDIR/target-parity -p exact-layout-block --test bounded_runs -- --exact checks::compare_acceptances --test-threads=1 --nocapture)"
   ],
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "lean": {
-      "approved": 11770,
-      "total": 20931
+      "approved": 11802,
+      "total": 20987
     },
     "production": {
       "alignment": [
@@ -180,7 +184,7 @@
         "shaping/index.lsrk"
       ]
     },
-    "sha256": "51026c1bd76d779c0c4748fe12fd5f7a6d4ee7c6cae769285340c1cd2da6c44e"
+    "sha256": "85f7b4e5749133bcd54c73b88929c37081eb0b2b144e369b76fe2c21b5d09d6b"
   },
   "rung2": {
     "by_case": {
@@ -385,6 +389,28 @@
     }
   },
   "rung3": {
+    "acceptances": {
+      "accepted": 100,
+      "drives": 50,
+      "files": 250,
+      "sha256": "b8a651124b1536d79709461d72e87580b88920fc61be879524a0d8494b78727d",
+      "stock_budget_differences": {
+        "removal-0-step.1.receipt": {
+          "first_difference": 5,
+          "step": 550048,
+          "step_sha256": "f4a272205d4642d65aab600bf35ee96d76609aba3bf88af4e7d4e005b51e9f86",
+          "whole": 550048,
+          "whole_sha256": "834fdba8de8881e8a9d1b9e7e53a71319d3abe43623c27d2a34bf881e78a5464"
+        },
+        "removal-1-step.1.receipt": {
+          "first_difference": 5,
+          "step": 550048,
+          "step_sha256": "40dd8b63d6e13c884217c1233ddaa39ea54157c11767c095ab90e058c0fa0087",
+          "whole": 550048,
+          "whole_sha256": "2717398e768fee1c1d3e0b96b382782e6663c802804aed9c91eaa1d6033cc329"
+        }
+      }
+    },
     "block": {
       "calls": {
         "add": 17215,
