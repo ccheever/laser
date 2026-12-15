@@ -24,6 +24,7 @@ impl ImageObservations for Images {
 fn main() {
     use std::io::BufRead;
     image_reads();
+    #[cfg(exact_canvas_draw)] draw_wires();
     for line in std::io::stdin().lock().lines() {
         let line=line.unwrap();
         let (words,hex_bytes)=line.split_once(" x").unwrap();

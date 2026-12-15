@@ -24,5 +24,6 @@ unset RUSTFLAGS
 cargo run --offline --locked -p exact-collection-door --example ea_calls > "$s/door.adapter"
 diff -u <(grep -E '^(collection|collection_id|reason|origin) ' "$s/answers") "$s/door.adapter"
 grep '^batch ' "$s/answers" > "$s/batches"
+export RUSTFLAGS='--cfg exact_native --cfg exact_typography --cfg exact_canvas_draw'
 cargo run --offline --locked -p exact-engine-api --example ea_wire < "$s/batches" > "$s/wire.adapter"
-diff -u <(grep '^image_read ' "$s/answers") "$s/wire.adapter"
+diff -u <(grep -E '^(image_read|draw_wire) ' "$s/answers") "$s/wire.adapter"

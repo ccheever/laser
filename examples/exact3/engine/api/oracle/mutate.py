@@ -7,6 +7,11 @@ scratch = Path(os.environ['EA_BUILD'])
 source = (scratch / 'api.lsrk').read_text()
 source += Path('oracle/replay.lsrk').read_text() + (scratch/'small.lsrk').read_text()
 mutants = [
+    ("draw list flag", "if frame: n=gm_add", "if not frame: n=gm_add"),
+    ("draw list offset", "ends[count]=n", "ends[count]=0"),
+    ("draw box", "f32_from_bits(words[i])", "f32_from_bits(words[0])"),
+    ("drawing failure", "EaFailureTag.Drawer: return 1", "EaFailureTag.Drawer: return 0"),
+
     ("image duplicate", "if (seen&bit)!=0: return 256", "if (seen&bit)!=0: return seen"),
     ("image source", "words[4]=as_u64(n)<<32", "words[4]=as_u64(n)"),
     ("image caption", "captions[index]==0", "captions[index]!=0"),

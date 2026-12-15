@@ -118,11 +118,20 @@ draw=(stock/'drawing.rs').read_text()
 draw=draw.replace('DrawStamp(std::sync::Arc<()>)','DrawStamp(u64)')
 draw=splice(draw,'pub fn advance(', """
     static SERIAL: std::sync::Mutex<u64>=std::sync::Mutex::new(0);
-    let mut serial=SERIAL.lock().unwrap();
-    let next=ea_k::ea_draw_stamp(self.0,*serial).unwrap();
-    assert_ne!(next,0,"drawing identity space exhausted");
-    *serial=next;
-    DrawIncarnation{session:self.0,stamp:DrawStamp(next)}
+    let mut guard=None;
+    let mut words=[0;2];
+    let mut done=0;
+    loop {
+        done=ea_k::ea_draw_step(self.0,done,&mut words).unwrap();
+        match done {
+            0=>break,
+            1=>{let serial=SERIAL.lock().unwrap();words[0]=*serial;guard=Some(serial);}
+            3=>{*guard.take().unwrap()=words[0];}
+            4=>drop(guard.take()),
+            _=>panic!("drawing identity space exhausted")
+        }
+    }
+    DrawIncarnation{session:self.0,stamp:DrawStamp(words[1])}
 """)
 draw=splice(draw,'fn eq(', 'ea_k::ea_stamp_equal(self.0,other.0).unwrap()')
 draw=splice(draw,'pub fn for_incarnation(', """
@@ -134,6 +143,8 @@ draw=splice(draw,'pub fn for_incarnation(', """
         6=>Err(exact_model::Verdict::StaleGeneration), other=>panic!("unexpected canvas code {other}")
     }
 """)
+draw=draw.replace(', Serialize, Deserialize)]',')]')
+draw+=Path('oracle/adapter/record.rs').read_text()+Path('oracle/adapter/drawing.rs').read_text()
 (api/'drawing.rs').write_text(draw)
 
 # Public re-export in the overlay lets the split image and collection
@@ -168,4 +179,4 @@ ea_record!(ImageSize,0,0=>session,1=>revision,2=>node,3=>generation,4=>source,5=
 ''')
 example=api.parent/'examples/ea_wire.rs'
 example.parent.mkdir(exist_ok=True)
-example.write_text(Path('oracle/adapter/wire.rs').read_text()+Path('oracle/images.rs').read_text())
+example.write_text(Path('oracle/adapter/wire.rs').read_text()+Path('oracle/images.rs').read_text()+'\n#[cfg(exact_canvas_draw)]\n'+Path('oracle/draw.rs').read_text())

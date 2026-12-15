@@ -9,7 +9,7 @@ import struct
 
 scratch = Path(os.environ['EA_BUILD'])
 codes = ['arrival','mint','check','admit','scene','view','text','scroll','draw',
-         'collection','reason','image','wire','shown','issue','mapping','defaults','location','collection_id','batch','sip','origin','image_read']
+         'collection','reason','image','wire','shown','issue','mapping','defaults','location','collection_id','batch','sip','origin','image_read','draw_wire']
 totals = Counter()
 chunks = [bytearray()]
 small = "--small" in sys.argv

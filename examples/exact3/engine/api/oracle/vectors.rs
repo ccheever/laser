@@ -94,6 +94,7 @@ fn viewport(v:&[u64]) {
 
 include!("collection.rs");
 include!("images.rs");
+include!("draw.rs");
 
 fn main() {
     for line in io::stdin().lock().lines() {
@@ -134,6 +135,7 @@ fn main() {
 
     collection();
     image_reads();
+    draw_wires();
     wire();
     protocol::vectors();
     for n in [1,2,4294967294,4294967295,u64::MAX] {
