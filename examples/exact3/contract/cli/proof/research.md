@@ -80,9 +80,9 @@ before emission, twice for an app-relative sound and twice for a missing
 design axis. These four calls do not count as successful comparisons.
 The public probe separately tests the driver path and compares successes
 and errors together. It exercises eight APIs on 324 inputs plus four
-missing-path calls. The last run before linking the three dependency
-queries matched 2,494 successes and 102 errors. The updated comparison
-is recorded in the evidence. The compiler-suite failures are recorded separately
+missing-path calls. The final comparison with all three K dependency queries linked
+matched 2,494 successes and 102 errors. The corresponding stock and
+adapted output digests are recorded in the evidence. The compiler-suite failures are recorded separately
 from the emitter comparisons.
 
 The first mutation sample exposed untested conditions in type row

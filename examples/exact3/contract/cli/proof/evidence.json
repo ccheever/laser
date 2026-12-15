@@ -38,6 +38,14 @@
       "code": 0
     },
     {
+      "rung": 1,
+      "name": "queries",
+      "command": "$LASER build queries.lsrk --release --lean --emit-abi abi --static-lib libqueries.a",
+      "code": 0,
+      "approved": 585,
+      "residual": 362
+    },
+    {
       "rung": 2,
       "name": "link",
       "command": "rustc --edition=2024 -O -Cpanic=abort <cargo-artifact-paths> harvest.rs",
@@ -67,7 +75,7 @@
     {
       "rung": 2,
       "name": "link_compare",
-      "command": "rustc --edition=2024 -O -Cpanic=abort <cargo-artifact-paths> compare.rs -L . -lstatic=proof",
+      "command": "rustc --edition=2024 -O -Cpanic=abort <cargo-artifact-paths> compare.rs -L . -lstatic=queries -lstatic=proof",
       "code": 0
     },
     {
