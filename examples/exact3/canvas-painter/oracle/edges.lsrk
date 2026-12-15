@@ -69,6 +69,11 @@ fn cp_prefix(code: u32,expected: Slice[u8]) -> bool:
 pub fn test_cp_prefixes() -> bool:
 	facets no_gc, fuel
 	if not cp_prefix(code: 1,expected: b"empty backing store"): return false
+	if not cp_prefix(code: 2,expected: b"record at byte 0 counts 0 operands; 0 remain"): return false
+	if not cp_prefix(code: 5,expected: b"version 0, this host reads 1"): return false
+	if not cp_prefix(code: 6,expected: b"record at byte 0 is truncated"): return false
+	if not cp_prefix(code: 7,expected: b"unknown opcode 0 at byte 0"): return false
+	if not cp_prefix(code: 8,expected: b"OP with 0 operands at byte 0"): return false
 	if not cp_prefix(code: 9,expected: b"OP: non-finite operand"): return false
 	if not cp_prefix(code: 30,expected: b"OP: expected 32-bit pixels"): return false
 	if not cp_prefix(code: 34,expected: b"OP: rectangle exceeds the painter's finite range"): return false
