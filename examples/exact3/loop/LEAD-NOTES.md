@@ -38,7 +38,8 @@ record default for rerunning the lead overlay once the dispatch group lands.
 ## Units
 
 The lead owns this group. See units/README.md for the nine queries,
-active budget sweep, path ranking, package dependencies and declared
+active budget sweep, path ranking, package dependencies, directory
+lookup, file reads and declared
 trigger paths. The flag parser now checks Cargo, harness and Bun arguments
 and returns ordered positional indices. Product checks use an artifacts check-key presence flag.
 Discovery, selection and the rest of the report remain in progress.

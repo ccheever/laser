@@ -28,3 +28,8 @@ budget.lsrk	100	&	|	OR with one makes the low bit test unconditional. For even a
 budget.lsrk	102	1	2	The increment runs only at odd a. The next operation halves a with truncation so adding one or two reaches the same parent.
 diagnostic.lsrk	6	0	1	The first boundary is U+0001. NUL uses a short escape before this search, so every search key already includes that boundary.
 flags.lsrk	71	0	1	The scan only runs on words whose first byte is a hyphen. Skipping that byte cannot skip the equals sign being sought.
+lookup.lsrk	5	2166136261	2166136262	Changing the hash redistributes entries. Insert and lookup use the same hash and resolve collisions by full equality. The table is private.
+lookup.lsrk	5	2166136261	2166136260	Changing the hash redistributes entries. Insert and lookup use the same hash and resolve collisions by full equality. The table is private.
+lookup.lsrk	7	16777619	16777618	Changing the hash redistributes entries. Insert and lookup use the same hash and resolve collisions by full equality. The table is private.
+lookup.lsrk	7	16777619	16777620	Changing the hash redistributes entries. Insert and lookup use the same hash and resolve collisions by full equality. The table is private.
+lookup.lsrk	15	0	1	Both walks skip slot zero on wrap. With at most n entries and at least 2n+1 slots there is always room in 1..2n for n positive. Empty tables never wrap.

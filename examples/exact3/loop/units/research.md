@@ -367,3 +367,30 @@ across the entire group. Wasm passed all 2,164 argument calls.
 The optimized adapter compared a million generated lists. All
 seven original cases and the contract passed. Each of the 19
 disabled adapter entries caused the contract to fail.
+
+## Directory ownership and declaration reads
+
+The stock owner method and the test counter supply both the answer and
+the number of attempted prefixes. The catalog projection uses a stable
+directory order to log row numbers. It copies the pre-existing Rust map
+for the overlay. K handles insertion, collisions, key equality and
+ancestor order. Full catalog discovery still belongs to Rust.
+
+The six additional catalogs exercise missing and supplied roots, slash
+runs, overlapping package names, Unicode paths and declaration sources.
+The standalone replay passed 486 inputs in 31 batches per arm. Wasm also
+checks short loans, oversized tables, duplicate keys and untouched bytes
+beyond the loan. The ten named changes failed comparisons. The automatic
+sweep exited 1 after rejecting 93 of 98 mutations with zero timeouts.
+Four survivors changed a hash constant. The fifth skipped slot zero on
+wrap. Both operations still visit the same chain for a given key and
+there is room for every key even when slot zero is unused. Only the
+matched index and work count are observable. The caller treats table
+positions as private.
+
+The full group replay passed 1,127 batches per arm. The 976 Wasm
+lookups included four calls from the original policy test. There were
+487 distinct inputs. The release driver compared one million package
+lookups and one million file queries. The seven original adapter cases
+and the contract passed. Each of the 22 disabled entries failed the
+contract.

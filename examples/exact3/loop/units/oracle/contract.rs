@@ -3,6 +3,7 @@ fn lo_contract() {
     budget::lo_budget_contract();
     budget::lo_rank_contract();
     lo_graph_contract();
+    lo_lookup_contract();
     lo_trigger_contract();
     lo_product_contract();
     blocking_policy::lo_flag_contract();

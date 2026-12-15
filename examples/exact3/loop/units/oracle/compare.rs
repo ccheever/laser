@@ -140,5 +140,6 @@ pub fn lo_compare(bench: bool) {
     let triggers = lo_trigger_compare();
     let resources = lo_product_compare();
     let flags = blocking_policy::lo_flags_compare();
-    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags}");
+    let lookups = lo_lookup_compare();
+    println!("{tested} {events} {ranks} {closures} {triggers} {resources} {flags} {lookups}");
 }

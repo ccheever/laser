@@ -60,9 +60,9 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 1,366 Rust lines of capture and
-measurement, 349 lines of adapters and their local contracts, 23 lines
-of query contract, 1,257 Python lines, 634 JavaScript lines and 72 Bash
+Scaffolding outside the K port totals 1,536 Rust lines of capture and
+measurement, 406 lines of adapters and their local contracts, 24 lines
+of query contract, 1,383 Python lines, 695 JavaScript lines and 80 Bash
 lines. Shared projection code is included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
 
@@ -221,3 +221,22 @@ the required size. Unknown kinds return 3 from the scanner. A short
 state loan returns 4. Both leave the loan unchanged. The caller still
 splits commands and harness sections and validates filesystem coverage.
 Use flags in the automatic mutation command with one worker.
+
+## Package and file lookups
+
+Lend n directory spans to lo_units_dirs with their text bytes. Use an
+offset in the high 32 bits and byte count in the low half. K returns
+the minimum slot count, 2n+1. A shorter loan stays unchanged. K builds
+an open-addressed index and the last of any repeated keys wins. Keep
+the slots opaque and pair them with the same spans and text for the
+lifetime of the catalog. The current test adapter projects the pinned
+catalog and rebuilds the index per call.
+
+lo_units_owner takes a UTF-8 path of at most 4,294,967,293 bytes. It
+tries the full name, then prefixes at slashes from right to left,
+then the empty name. The high half of the result counts attempts.
+The low half is the directory row plus one, or zero for no match.
+The adapter supplies names in the same row order. lo_units_reads_file
+borrows the whole-table flag, optional source, path spans and text.
+Only the exact directory loop/tables/units has wildcard meaning.
+Use lookup in the automatic mutation command with one worker.

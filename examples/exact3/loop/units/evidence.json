@@ -4,8 +4,9 @@
   "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "06d060a351035c39011d4a4750f7c908f9b3b8f6565d78ad35aea019ca0feb97",
+  "source_sha256": "83dc6c51a71d62aabe470f2f09c29814c18fb873f2907433ced38c184cb7c9f3",
   "base_text_sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+  "lookup_sha256": "334f0961c802da95fc430e262e060d61f689ed5780bf84ed7efd137afab50ddc",
   "flags_sha256": "8b2c4050a4bf0d26e6df2c06ec2c8e28e3e15944993fdbc219af59d0a2240dbc",
   "products_sha256": "852b2dc3a8c51eb7903bebf5e63f4a10e1224e42c38dc7816027a9b7b7761d19",
   "trigger_sha256": "a93874f7e85ec213369b8894e70f4a2e4f643c79254f08c8305e5ec93e90238e",
@@ -16,13 +17,13 @@
   "rung1": {
     "native": {
       "command": "laser build units.lsrk --release --lean --static-lib libunits.a --emit-abi abi --json",
-      "approved": 326,
-      "residual": 348
+      "approved": 341,
+      "residual": 367
     },
     "wasm32": {
       "command": "laser build units.lsrk --release --lean --target=wasm32 -o units.wasm --json",
-      "approved": 326,
-      "residual": 348
+      "approved": 341,
+      "residual": 367
     }
   },
   "unicode": {
@@ -30,8 +31,8 @@
     "scalars": 1112064
   },
   "oracle": {
-    "command": "cargo test --offline --locked -p exact-loop --lib -- units::blocking_policy::lo_flag_cases units::lo_resource_cases units::lo_trigger_cases units::lo_graph_cases units::budget::lo_rank_cases units::budget::lo_price_cases units::lo_boundaries units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands hourly::schedule::checks::resource_tests:: --test-threads=1",
-    "passed": 14,
+    "command": "cargo test --offline --locked -p exact-loop --lib -- units::lo_lookup_cases units::blocking_policy::lo_flag_cases units::lo_resource_cases units::lo_trigger_cases units::lo_graph_cases units::budget::lo_rank_cases units::budget::lo_price_cases units::lo_boundaries units::table_checks::blocking_policy_refuses_each_invariant units::table_checks::blocking_trigger_paths:: units::table_checks::blocking_selection_margin_refuses_a_seeded_overlap_and_deduplicates_commands hourly::schedule::checks::resource_tests:: --test-threads=1",
+    "passed": 15,
     "cases": [
       "hourly::schedule::checks::resource_tests::a_prebuilt_cache_is_published_once_and_failure_refuses_its_readers",
       "hourly::schedule::checks::resource_tests::a_ready_publisher_precedes_a_reader_of_its_write_resource",
@@ -42,6 +43,7 @@
       "units::budget::lo_rank_cases",
       "units::lo_boundaries",
       "units::lo_graph_cases",
+      "units::lo_lookup_cases",
       "units::lo_resource_cases",
       "units::lo_trigger_cases",
       "units::table_checks::blocking_policy_refuses_each_invariant",
@@ -51,6 +53,11 @@
     "recorded": 4920
   },
   "comparison": {
+    "lookups": {
+      "distinct": 487,
+      "wasm": 976,
+      "command": "node oracle/lookup.js units.wasm oracle/lookup.jsonl lookup.jsonl"
+    },
     "arguments": {
       "distinct": 1096,
       "wasm": 2164,
@@ -74,7 +81,7 @@
       "command": "node oracle/graph.js units.wasm oracle/graph.jsonl graph.jsonl"
     },
     "command": "laser test replay.lsrk --json",
-    "passed": 1096,
+    "passed": 1127,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -92,6 +99,28 @@
     "distinct": 4920,
     "wasm": 9817,
     "wasm_command": "node oracle/wasm.js units.wasm vectors.jsonl live.jsonl"
+  },
+  "lookup_sweep": {
+    "command": "kmutate $FILE --root . --run 'bash check.sh lookup' --max 500 --jobs 1 --timeout 40",
+    "seeded": 98,
+    "refused": 93,
+    "explained": 5,
+    "timeout": 0
+  },
+  "lookup_faults": {
+    "command": "laser build fault.lsrk --dev --lean --target=wasm32 -o fault.wasm && node oracle/lookup.js fault.wasm oracle/lookup.jsonl",
+    "refused": [
+      "exact",
+      "probe",
+      "root",
+      "prefix",
+      "write",
+      "short",
+      "whole",
+      "source",
+      "directory",
+      "declared"
+    ]
   },
   "argument_sweep": {
     "command": "kmutate $FILE --root . --run 'bash check.sh flags' --max 500 --jobs 1 --timeout 40",
@@ -273,6 +302,7 @@
     "triggers": 1000000,
     "resources": 1000000,
     "flags": 1000000,
+    "lookups": 1000000,
     "entries": [
       "gate",
       "hourly_host",
@@ -319,7 +349,10 @@
       "resources",
       "resource_message",
       "flags",
-      "flag_message"
+      "flag_message",
+      "dirs",
+      "owner",
+      "reads_file"
     ],
     "trigger_probe": {
       "command": "LOOP_UNIT_BYPASS=$ENTRY exact_loop_tests --exact units::table_checks::blocking_trigger_paths::seeded_dead_triggers_are_each_refused_and_live_ones_kept",
