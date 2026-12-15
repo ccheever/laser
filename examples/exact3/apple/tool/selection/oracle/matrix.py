@@ -143,9 +143,13 @@ def once():
         path = Path(tmp)
         link_tests.install_types(path)
         (path / "selection.lsrk").write_text(source())
+        # A one-off fault never needs its emitted IR after this trial.
+        # Bound the sweep's disk use even on a large joined library.
+        (path / "cache").mkdir()
+        env = dict(os.environ, LASER_CACHE_DIR=str(path / "cache"))
         result = subprocess.run([os.environ["LASER"],"build","selection.lsrk","--release","--lean",
                                  "--static-lib","libmutant.a","--emit-abi","abi"],cwd=path,
-                                stdout=subprocess.DEVNULL)
+                                env=env, stdout=subprocess.DEVNULL)
         if result.returncode:
             return result.returncode
         subprocess.run(["cc",work / "expected.o","libmutant.a","-o","mutant","-lm"],cwd=path,check=True)
