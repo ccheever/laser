@@ -67,7 +67,7 @@ bindings are separate.
 
 Run `./session/check.sh` for the capture, differential comparison,
 replacement and mutation review. Add `audit` for fresh edits or
-`bench` for the three timing arms. On compiler 91ed8193 all 255
+`bench` for the three timing arms. All 255
 distinct observations matched in the three native and Pilot paths
 and in Wasm. One million generated target decisions matched Rust.
 All ten bypasses and 18 directed edits were refused. There were

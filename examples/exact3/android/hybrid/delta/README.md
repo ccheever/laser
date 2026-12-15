@@ -68,7 +68,7 @@ generator add 178 Rust lines. Setup and scratch-package substitutions
 use 170 Python lines and the launcher uses ten shell lines. The
 common driver and generated bindings are separate.
 
-The 91ed8193 run captured 14,363 observations and replayed 2,579
+The group check captured 14,363 observations and replayed 2,579
 distinct inputs in 16 cases on all three builds and in the Wasm
 trace. The seeded comparison passed a million strings including
 27,040 empty and 785,574 containing a zero byte, plus a million

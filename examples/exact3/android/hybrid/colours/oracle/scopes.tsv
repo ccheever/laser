@@ -1,0 +1,45 @@
+file	line	class	was	became	result	seconds	source
+colours/scopes.lsrk	7	1	bank[2]!=0	true	refused	5	if bank[2]!=0:
+colours/scopes.lsrk	7	1	bank[2]!=0	false	refused	4	if bank[2]!=0:
+colours/scopes.lsrk	12	1	==	!=	refused	3	if p==0: p=4
+colours/scopes.lsrk	12	1	p==0	true	refused	40	if p==0: p=4
+colours/scopes.lsrk	25	1	!=	==	refused	4	if (id&mask)!=0: return 2
+colours/scopes.lsrk	25	1	(id&mask)!=0	true	refused	5	if (id&mask)!=0: return 2
+colours/scopes.lsrk	33	1	<	<=	refused	5	if bank.len<4: return 0xffffffff
+colours/scopes.lsrk	33	1	bank.len<4	false	refused	5	if bank.len<4: return 0xffffffff
+colours/scopes.lsrk	34	1	op==3	false	refused	5	if op==3:
+colours/scopes.lsrk	34	1	op==3	true	refused	5	if op==3:
+colours/scopes.lsrk	34	1	==	!=	refused	6	if op==3:
+colours/scopes.lsrk	37	1	==	!=	refused	3	if op==4: return bank[0]
+colours/scopes.lsrk	37	1	op==4	true	refused	5	if op==4: return bank[0]
+colours/scopes.lsrk	38	1	op>2 or data.len<4	false	refused	3	if op>2 or data.len<4: return 0xffffffff
+colours/scopes.lsrk	38	1	or	and	refused	4	if op>2 or data.len<4: return 0xffffffff
+colours/scopes.lsrk	38	1	>	>=	refused	4	if op>2 or data.len<4: return 0xffffffff
+colours/scopes.lsrk	38	1	op>2 or data.len<4	true	refused	6	if op>2 or data.len<4: return 0xffffffff
+colours/scopes.lsrk	38	1	<	<=	refused	3	if op>2 or data.len<4: return 0xffffffff
+colours/scopes.lsrk	42	1	p!=0 and bank[p]!=0	false	refused	3	while p!=0 and bank[p]!=0:
+colours/scopes.lsrk	42	1	!=	==	refused	3	while p!=0 and bank[p]!=0:
+colours/scopes.lsrk	42	1	!=	==	refused	4	while p!=0 and bank[p]!=0:
+colours/scopes.lsrk	42	1	and	or	refused	48	while p!=0 and bank[p]!=0:
+colours/scopes.lsrk	46	1	and	or	refused	4	let found=p!=0 and bank[p+1]==id
+colours/scopes.lsrk	46	1	==	!=	refused	3	let found=p!=0 and bank[p+1]==id
+colours/scopes.lsrk	46	1	!=	==	refused	3	let found=p!=0 and bank[p+1]==id
+colours/scopes.lsrk	47	1	op!=1	true	refused	4	if op!=1:
+colours/scopes.lsrk	47	1	!=	==	refused	5	if op!=1:
+colours/scopes.lsrk	48	1	not found	false	refused	5	if not found: return 0
+colours/scopes.lsrk	48	1	not found	true	refused	5	if not found: return 0
+colours/scopes.lsrk	49	1	<	<=	refused	1	for i in 0..<4: data[i]=bank[p+2+i]
+colours/scopes.lsrk	50	1	op==2	false	refused	4	if op==2:
+colours/scopes.lsrk	50	1	op==2	true	refused	4	if op==2:
+colours/scopes.lsrk	51	1	==	!=	refused	5	if link==3: bank[3]=0
+colours/scopes.lsrk	51	1	link==3	true	refused	5	if link==3: bank[3]=0
+colours/scopes.lsrk	51	1	link==3	false	refused	4	if link==3: bank[3]=0
+colours/scopes.lsrk	63	1	found	false	refused	3	if found:
+colours/scopes.lsrk	66	1	(bank.len-4)/6<=2*bank[0]	true	refused	4	if (bank.len-4)/6<=2*bank[0]: return 0xffffffff
+colours/scopes.lsrk	66	1	<=	<	refused	4	if (bank.len-4)/6<=2*bank[0]: return 0xffffffff
+colours/scopes.lsrk	69	1	p==0	false	refused	4	if p==0: bank[3]=leaf
+colours/scopes.lsrk	69	1	p==0	true	refused	4	if p==0: bank[3]=leaf
+colours/scopes.lsrk	69	1	==	!=	refused	5	if p==0: bank[3]=leaf
+colours/scopes.lsrk	73	1	(changed&bit)==0	false	refused	4	while (changed&bit)==0: bit=bit>>1
+colours/scopes.lsrk	76	1	bank[p]>bit	false	refused	4	while bank[p]>bit:
+colours/scopes.lsrk	76	1	>	>=	SURVIVED	5	while bank[p]>bit:

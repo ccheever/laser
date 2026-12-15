@@ -1,4 +1,5 @@
 """Release graph and checks, in the order of the published group manifest."""
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
 import os
@@ -167,6 +168,33 @@ def group_copy(group):
     return parent / group
 
 
+def execute_groups(landed, mode):
+    # Every reader sees the same source revision, before any evidence
+    # is collected. Two groups can overlap K replay with a Rust build.
+    # The package lease still serializes all access to the Cargo tree.
+    jobs = []
+    for group in landed:
+        if group == "lead":
+            cmd = [sys.executable, "oracle/check.py", mode]
+            cwd = ROOT
+        else:
+            cwd = group_copy(group)
+            cmd = ["bash", "./check.sh"]
+            if mode == "audit" and (group == "navigation" or "oracle/group.py" in (cwd/"check.sh").read_text()):
+                cmd.append("audit")
+        if group != "lead":
+            (cwd / "evidence.json").unlink(missing_ok=True)
+        jobs.append((group,cmd,cwd))
+
+    def execute(job):
+        group,cmd,cwd=job
+        print("+", group, *cmd, flush=True)
+        return group,cmd,cwd,subprocess.run(cmd,cwd=cwd).returncode
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        yield from pool.map(execute,jobs)
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv)>1 else "check"
     landed = groups()
@@ -177,19 +205,7 @@ def main():
         info["shared"] = probe()
     except Exception as error:
         failures.append(f"shared declarations {error}")
-    for group in landed:
-        if group == "lead":
-            cmd = [sys.executable, "oracle/check.py", mode]
-            cwd = ROOT
-        else:
-            cwd = group_copy(group)
-            cmd = ["bash", "./check.sh"]
-            if mode == "audit" and (group == "navigation" or "oracle/group.py" in (cwd/"check.sh").read_text()):
-                cmd.append("audit")
-        print("+", group, *cmd, flush=True)
-        if group != "lead":
-            (cwd / "evidence.json").unlink(missing_ok=True)
-        status = subprocess.run(cmd, cwd=cwd).returncode
+    for group,cmd,cwd,status in execute_groups(landed,mode):
         report = dict(command=" ".join(cmd[1:]), exit=status)
         info["checks"][group] = report
         if status:

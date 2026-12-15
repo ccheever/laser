@@ -82,7 +82,7 @@ Rust lines plus the original platform cache clearing routine and
 add 231 Rust lines. The group setup has 94 Python lines and its
 launcher ten shell lines. The K replay uses 157 lines.
 
-The run on compiler 91ed8193 captured 483 calls. The 293 distinct
+The group check captured 483 calls. The 293 distinct
 inputs matched on optimized native, ASan/UBSan, Pilot and wasm32.
 All seven replay cases passed. The integrated suite passed 58
 cases and refused one general and 20 operation-specific bypasses.

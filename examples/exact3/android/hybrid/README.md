@@ -402,7 +402,9 @@ check recreates its scratch package under CARGO_TARGET_DIR, verifies the
 Rust vectors and writes [evidence.json](evidence.json) on success.
 Run one mode at a time per target directory. The combined check
 probes the shared declarations, builds the groups in manifest order
-and runs each landed group's check in a scratch copy. Group evidence
+and runs each landed group's check in a scratch copy. Two checks
+can overlap. The Cargo workspace is locked throughout its use and
+results are collected in manifest order. Group evidence
 belongs to the group's writer. Type requests and integration failures
 are tracked in [LEAD-NOTES.md](LEAD-NOTES.md).
 
@@ -436,7 +438,7 @@ exact-android, so the hostless adapter alone cannot establish rung 3.
 
 By physical lines the Rust oracle uses 371 for harvest and 341 for
 stress and timing. The test adapter uses 169 plus 13 for its build
-script. Replay tests use 226 K lines. The parent driver uses 1,153 Python,
+script. Replay tests use 226 K lines. The parent driver uses 1,169 Python,
 95 JavaScript and 18 shell lines. These counts exclude vectors, reports,
 generated bindings and the unchanged vendor files. None earn port
 credit. The four field implementation files total 222 K lines.

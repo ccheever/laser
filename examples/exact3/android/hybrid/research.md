@@ -637,3 +637,37 @@ most 128 KiB per chunk in addition to the owned result. The sample
 includes embedded NUL, supplementary scalars and bidirectional text.
 It excludes calls to ART. No whole-session speed gain follows from
 these measurements.
+
+## Compiler update 6 and retained storage
+
+Each of the 14 groups now has a standalone coverage ledger and
+a check. The compiler changed during two overlapping comparisons
+on 2026-12-15. The partial aggregate logs and the two queued runs
+from update 5 are excluded from the final counts. A later launch
+overlapped the installation of the scope table and stopped before
+the adapter phase. The new aggregate copies all group sources before
+starting workers. Two checks may overlap the K-only phases. The
+existing package lease keeps the Rust captures and replacements
+exclusive through the end of each suite.
+
+The shared AhScopeKey record now crosses the K module boundary
+for a session-owned table. A binary radix tree replaces the
+material adapter's persistent HashMap. K owns lookup, insertion,
+overwrite, deletion, recycling and reset, plus the sets used when
+walking a changed scope. A four-word header and two six-word slots
+per key suffice, with the last internal slot unused. The caller
+retains a zero-extended bank and grows it only after an unsuccessful
+insert. There is no scan of prior scene IDs on insertion. On one
+million generated operations K matched the reference, including
+106,223 successful removals and ten growths. The table carries
+IDs 0 and u32::MAX as ordinary keys. A separate three-arm sequence
+covers shared prefixes, overwrites, reuse and reset. The tests
+also exercise exact and one-word-short banks.
+
+The compiler's borrowed arenas end at the invocation boundary.
+The native owner ABI needs one root and fixed initial storage.
+Neither makes Android VM pointers, Plan or a Rust Snapshot usable
+as K values. The session lends compact data to the existing K
+owners. Retained values are represented by offsets or IDs. Keeping
+the host's objects and effects outside the K release remains a
+limitation of these partial rows.
