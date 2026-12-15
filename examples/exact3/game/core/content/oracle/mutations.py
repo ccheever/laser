@@ -167,3 +167,7 @@ faults.extend([
     ([command],'nodes[p+2]>0xffffffff','false',440),
     (['gc_content_word'],'(x>>(n*%8))!=0','false',441),
 ])
+faults.extend([
+    ([command],'tag!=5 or flags==0','tag!=5 and flags==0',442),
+    ([command],'flags==0 or b!=1','flags==0 and b!=1',442),
+])

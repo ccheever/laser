@@ -299,3 +299,24 @@ pub fn test_gc_content_private_wide_handles() -> bool:
 	if not gc_content_word(edit w:, edit dst: dst.as_mut_slice(), x: 4294967295, n: 4): return false
 	if gc_content_word(edit w:, edit dst: dst.as_mut_slice(), x: 4294967296, n: 4): return false
 	return w.code==1 and w.pos==4 and dst[4]==0
+
+// An extent can see the number inside a one-field positional record.
+// A named record and a two-field positional record both erase it.
+pub fn test_gc_content_private_record_number() -> bool:
+	var nodes: FixedArray[u64, 18]=fixed_new()
+	var members: FixedArray[u64, 4]=fixed_new()
+	var stack: FixedArray[u32, 18]=fixed_new()
+	nodes[1]=1
+	nodes[6]=5
+	nodes[8]=1
+	nodes[12]=7
+	nodes[13]=1
+	nodes[15]=1
+	let named=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 2, bytes: b"\x00", edit stack: stack.as_mut_slice())
+	if named.code!=1 or named.at!=1: return false
+	nodes[9]=1
+	let single=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 2, bytes: b"\x00", edit stack: stack.as_mut_slice())
+	if single.code!=0 or single.kind!=1: return false
+	nodes[8]=2
+	let pair=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 2, bytes: b"\x00\x00", edit stack: stack.as_mut_slice())
+	return pair.code==1 and pair.at==2
