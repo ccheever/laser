@@ -47,3 +47,12 @@ pub fn test_ee_controller_order() -> bool:
 		if ee_prepare(app: 9, completed: i, failed: false)!=i+1: return false
 		if ee_prepare(app: 0, completed: i+1, failed: true)!=129+i: return false
 	return ee_prepare(app: 9, completed: 4, failed: false)==0
+
+pub fn test_ee_dispatch_after_end() -> bool:
+	var obs: FixedArray[u64, 14]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	obs[2]=1
+	cmd[0]=1
+	let a=ee_drive(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: obs.as_slice().take(0), app: 0, verdict: 17, host: false)
+	let b=ee_drive(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: obs.as_slice().take(0), app: 0, verdict: 0, host: false)
+	return a==32 and b==33

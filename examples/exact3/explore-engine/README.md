@@ -57,6 +57,6 @@ not skip failing tests. Use `python3 oracle/sample.py run` for the separate
 kmutate sample with the same environment. Use `./check.sh bench` for ten
 alternating pairs of 400,000 policy parses and combined peak RSS.
 
-Oracle code totals 1,145 lines excluding committed vector data and the
+Oracle code totals 1,173 lines excluding committed vector data and the
 18-line check.sh. Adapter scaffolding adds 1,675 lines including the packer
 shared with the oracle. Neither counts as ported behavior.

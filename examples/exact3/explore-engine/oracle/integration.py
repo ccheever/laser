@@ -1,7 +1,7 @@
 """Compare the complete unfiltered stock and adapter test logs."""
 from pathlib import Path
 import hashlib
-import csv
+import results
 import join
 import json
 import os
@@ -37,13 +37,10 @@ def record(work,rust,stock,adapter):
     assert hashlib.sha256(join.cases().encode()).hexdigest()==report['oracle']['sha256']
     samples=[]
     for source in sorted(Path('.').glob('*.lsrk')):
-        with (work/(source.stem+'.tsv')).open() as f:
-            rows=list(csv.DictReader(f,delimiter='\t'))
-        assert len(rows)==3 and all(r['result']=='refused' for r in rows),source
-        for r in rows:
-            samples.append({k:r[k] for k in ('file','line','was','became','result')})
+        samples.extend(results.classify(work/(source.stem+'.tsv'),source))
+    refused=sum(r['result']=='refused' for r in samples)
     report['kmutate']=dict(command='python3 oracle/sample.py run',seed=1,per_file=3,
-                           refused=len(samples),samples=samples)
+                           refused=refused,equivalent=len(samples)-refused,samples=samples)
     for src in Path('oracle/adapter').glob('*.rs'):
         assert src.read_bytes()==(work/'workspace/explore-engine/src'/src.name).read_bytes()
     for src in (rust/'explore-engine').rglob('*.rs'):

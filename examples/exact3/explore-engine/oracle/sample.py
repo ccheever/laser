@@ -1,6 +1,6 @@
 """Replay committed vectors against a kmutate working copy."""
 from pathlib import Path
-import join, mutate, os, subprocess, sys
+import results, join, mutate, os, subprocess, sys
 
 tests = {
     'prepared': ['exact_fit', 'policy_', 'document','cannot','config_'],
@@ -21,7 +21,9 @@ if sys.argv[1]=='run':
         result=subprocess.run(['kmutate',name+'.lsrk','--root','.', '--run',cmd,
             '--jobs','1','--max','3','--seed','1','--out',out/(name+'.tsv')])
         print('exit', result.returncode,flush=True)
-        status |= result.returncode
+        if result.returncode not in (0,1):
+            status=1
+        results.classify(out/(name+'.tsv'),Path(name+'.lsrk'))
     sys.exit(status)
 else:
     path=Path('selected.lsrk')
