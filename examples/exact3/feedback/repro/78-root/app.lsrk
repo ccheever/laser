@@ -1,0 +1,3 @@
+from "provider.lsrk" import test_one
+pub fn test_root() -> bool:
+	return true

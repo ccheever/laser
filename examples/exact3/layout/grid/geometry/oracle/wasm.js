@@ -9,7 +9,7 @@ function check(name, args, expected) {
     throw Error([name, ...args, expected])
   count++
 }
-for (const row of fs.readFileSync('geometry/oracle/vectors.tsv', 'utf8').trim().split('\n')) {
+for (const row of fs.readFileSync(require('node:path').join(__dirname, 'vectors.tsv'), 'utf8').trim().split('\n')) {
   const [op, ...args] = row.split('\t')
   const expected = args.pop()
   if (op === 'alignment') {

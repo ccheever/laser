@@ -1,0 +1,54 @@
+from pathlib import Path
+import os
+import re
+import subprocess as sp
+import shutil
+
+adapter=Path("oracle/adapter").resolve()
+
+def types(src):
+    policy=(src/"chunk_policy.rs").read_text()
+    return policy[policy.index("pub(crate) type ImportMap"):policy.index("/// Each scripted")] + policy[policy.index("#[derive"):policy.index("fn is_strict_sha256")]
+
+def install(src,dest):
+    api=(src/"chunk_api.rs").read_text()
+    body=api[:api.index("    let mut nested_total")] + (adapter/"ratchets.rs").read_text()
+    (dest/"chunk_api.rs").write_text(body)
+    (dest/"chunk_policy.rs").write_text(types(src)+(adapter/"policy.rs").read_text())
+
+def link(d):
+    sp.run(["rustc","--edition=2021","--crate-type=rlib","--crate-name=chunks","-O",d/"abi/chunks.rs",
+           "-L",d,"-lstatic=chunks","-o",d/"libchunks.rlib"],check=True)
+
+def suite(d,tree,opts,log):
+    cmd=["cargo","test","--offline","--locked","--no-fail-fast",*opts]
+    env=dict(os.environ, RUSTC_WRAPPER=str(adapter/"wrapper.py"),WEB_CHUNKS_LIB=str(d),RUST_TEST_THREADS="2")
+    with log.open("w") as stream:
+        r=sp.run(cmd,cwd=tree,env=env,stdout=stream,stderr=sp.STDOUT)
+    result=log.read_text()
+    counts=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",result)
+    return dict(command=" ".join(cmd),code=r.returncode,suites=len(counts),
+                **{k:sum(int(x[i]) for x in counts) for i,k in enumerate(("passed","failed","ignored"))})
+
+def generate(d,tree,libs):
+    from link import compile_rs
+    src=tree/"web/src"
+    text=f'#[path="{src}/chunk_policy.rs"] mod policy;\n'
+    text+='mod adapted {use super::policy::{DocumentCspPolicy,ChunkCapabilities,CspError,ImportMap};\n'
+    text+=(adapter/"policy.rs").read_text()+"}\n"+Path("oracle/generate.rs").read_text()
+    binary=compile_rs(d,tree,libs,"generate",text,["--extern",f"chunks={d}/libchunks.rlib"])
+    return int(sp.check_output([binary]))
+
+def integrated(d,tree,work):
+    # The disposable copy keeps every test, fixture, dependency and manifest.
+    target=d/"exact3"
+    shutil.copytree(tree,target,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+    install(tree/"web/src", target/"web/src")
+    results={}
+    for package in ["exact-session-web","exact-web-routes-check","exact-static-web"]:
+        log=work/(package+".log")
+        results[package]=suite(d,target,["-p",package],log)
+        print(results[package],flush=True)
+        if results[package]["code"]:
+            print(log.read_text()[-1600:])
+    return results

@@ -1,0 +1,216 @@
+// NodeKind tags follow exact-sdui-wire. Zero denotes an unknown role.
+pub fn sh_role(kind: u32) -> u32:
+	if kind<4: return 1
+	if kind<6: return 2
+	if kind<13: return kind-3
+	if kind==13: return 1
+	if kind<=16: return 10
+	if kind==17 or kind==128 or kind==129: return 1
+	return 0
+
+const SH_TAGS: Slice[u8]=b"column|row|card|grid|text|kpi|button|slider|switch|input|select|tabs|table|each|chart|math|diagram|preview-card|component-island|deferred-slot|"
+pub fn sh_tag(kind: u32,edit dst: Slice[u8]) -> u32:
+	if sw_kind_tag(kind)==255: return 0
+	var k=kind
+	if k>=128: k-=110
+	var start: u32=0
+	for i in 0..<SH_TAGS.len:
+		if SH_TAGS[i]==124:
+			if k==0:
+				let n=i-start
+				if dst.len<n: return 0
+				for j in 0..<n:
+					dst[j]=SH_TAGS[start+j]
+				return n
+			k-=1
+			start=i+1
+	return 0
+
+pub fn sh_limit(profile: Slice[u8]) -> u32:
+	if profile.len==11 and profile.eq_at(0,b"first_party"): return 4096
+	return 512
+
+fn sh_match(a,b: u64, data: Slice[u8]) -> bool:
+	if a==SH_ABSENT or b==SH_ABSENT: return a==b
+	return sw_same(b: data,a:,d: b)
+
+pub fn sh_visible(t: Slice[u64],data: Slice[u8],edit spans: Slice[u64]) -> u32:
+	let n=t.len/SH_STRIDE
+	var pos: u32=0
+	for i in 0..<n:
+		let p=i*SH_STRIDE+7
+		for j in 0..<3:
+			let s=t[p+j]
+			if s==SH_ABSENT or sw_len(s)==0: continue
+			if j>0 and sh_match(a: s,b: t[p],data:): continue
+			if j>1 and sh_match(a: s,b: t[p+1],data:): continue
+			if pos>=spans.len: return 0xffffffff
+			spans[pos]=s
+			pos+=1
+	return pos
+
+pub fn sh_series(raw: Slice[u64], present: bool) -> u64:
+	if not present: return 0
+	var h: u64=0xcbf29ce484222325
+	let len=raw.len+1
+	for i in 0..<len:
+		var word=as_u64(raw.len/2)
+		if i>0:
+			word=raw[i-1]
+			if word==0x8000000000000000: word=0
+		for j in 0..<8:
+			h=(h^((word>>(j*8))&255))*%0x100000001b3
+	return h
+
+// The fallback flags are accumulated before traversal. An unregistered
+// owner makes its fallback active even if a second owner is registered.
+pub fn sh_fallback(kind,idx: u32,known: bool,edit flags: Slice[u8]) -> unit:
+	if kind!=128 or idx>=flags.len: return
+	if not known: flags[idx]=2
+	else if flags[idx]==0: flags[idx]=1
+	return
+
+pub fn sh_parent(remote: bool,idx,parent: u32,flags: Slice[u8]) -> bool:
+	if remote and flags[idx]==1: return false
+	if parent==65535: return true
+	if parent>=idx: return remote
+	return flags[parent]==3
+
+pub fn sh_show(parent: bool,conditions: Slice[u8],edit flag: Slice[u8]) -> bool:
+	flag[0]=4
+	if not parent: return false
+	if conditions.len!=0 and conditions[conditions.len-1]==0: return false
+	flag[0]=3
+	return true
+
+// Evaluate the attribute tape only for visible nodes. Each entry consists
+// of a wire variant, key and three payload words (bits or UTF-8 spans).
+pub fn sh_node(remote: bool,idx,parent,kind,style: u32,slot: u64,attrs,action: Slice[u64],edit count: Slice[u32],edit a: Slice[u64]) -> unit:
+	for i in 0..<SH_STRIDE:
+		a[i]=SH_ABSENT
+	a[0]=as_u64(idx&65535)
+	if parent!=65535: a[1]=as_u64(parent)
+	a[2]=0
+	a[3]=0
+	a[4]=as_u64(kind)
+	a[6]=as_u64(style)
+	a[7]=0
+	a[25]=action[0]
+	if action[0]==1: a[26]=action[1]
+	if action[0]!=0: a[27]=action[2]
+	a[28]=0
+	let override=remote and slot!=SH_ABSENT and sh_patchable(kind)==0
+	if override:
+		if kind==6: a[8]=slot
+		else: a[7]=slot
+	var fmt: u64=0
+	for i in 0..<attrs.len/5:
+		let p=i*5
+		let op=attrs[p]
+		let key=as_u32(attrs[p+1])
+		let x=attrs[p+2]
+		if op==1:
+			if key==0 and (not remote or (sw_len(a[7])==0 and not (override and kind!=6))): a[7]=x
+			if key==1 and (not remote or a[8]==SH_ABSENT): a[8]=x
+			if key==2: a[9]=x
+			if key==3: a[12]=x
+			if key==4: a[13]=x
+			if key==5 and not remote and sw_len(a[7])==0: a[7]=x
+		else if remote:
+			if op==6 and key!=0:
+				a[18]=x
+				a[19]=attrs[p+3]
+		else if op==2 and key<3:
+			a[15+key]=x
+			a[28]=a[28]|(2<<key)
+		else if op==3:
+			a[14]=as_u64(key)
+			if a[9]==SH_ABSENT: a[9]=x
+			let v=attrs[p+4]
+			if attrs[p+3]==1 and (v&0x7fffffffffffffff)<0x7ff0000000000000:
+				a[10]=v
+				a[28]=a[28]|1
+			if attrs[p+3]==2: a[11]=v
+		else if op==4: fmt=as_u64(key)
+		else if op==5:
+			a[20]=as_u64(key)
+			a[21]=x
+	if a[20]!=SH_ABSENT:
+		a[22]=fmt
+		a[24]=as_u64(count[0])
+		if count[0]!=0xffffffff: count[0]+=1
+	return
+
+fn sh_primary(a: Slice[u64]) -> u64:
+	if sw_len(a[7])!=0: return a[7]
+	if a[8]!=SH_ABSENT: return a[8]
+	if a[9]!=SH_ABSENT: return a[9]
+	return 0
+
+fn sh_label(a: Slice[u64]) -> u64:
+	if a[8]!=SH_ABSENT: return a[8]
+	return a[13]
+
+// Core requests. The high word is a row index, low word the operation.
+// Old slots and prior projection rows are independent keyed collections.
+// Direct maps are scratch, bounded by the u16 node-index domain.
+fn sh_request(edit ops: Slice[u64],edit n: SwIO,i,op: u32) -> unit:
+	ops[n.p]=(as_u64(i)<<32)|as_u64(op)
+	n.p+=1
+	return
+
+pub fn sh_commit(cur,prev,old: Slice[u64],data: Slice[u8],edit map: Slice[u64],edit ops: Slice[u64],edit values: Slice[u64]) -> u32:
+	for i in 0..<prev.len/SH_STRIDE:
+		map[as_u32(prev[i*SH_STRIDE])]=as_u64(1+i*SH_STRIDE)
+	for i in 0..<cur.len/SH_STRIDE:
+		let idx=as_u32(cur[i*SH_STRIDE])
+		map[idx]=map[idx]|0x8000000000000000
+	var n=sw_io()
+	for i in 0..<old.len:
+		let idx=as_u32(old[i])
+		if (map[idx]>>63)==0: sh_request(edit ops:,edit n:,i:,op: 1)
+		else: map[idx]=map[idx]|(as_u64(i+1)<<32)
+	sh_request(edit ops:,edit n:,i: 0,op: 2)
+	for i in 0..<cur.len/SH_STRIDE:
+		let a=cur.tail(i*SH_STRIDE)
+		let found=map[as_u32(a[0])]
+		let slot=as_u32(found>>32)&0x7fffffff
+		let last=as_u32(found)
+		let text=sh_primary(a)
+		let label=sh_label(a)
+		values[i*3]=as_u64(slot)
+		values[i*3+1]=text
+		values[i*3+2]=label
+		var kind=false
+		var changed=true
+		var old_label=SH_ABSENT
+		var value=SH_ABSENT
+		var hint=SH_ABSENT
+		if last!=0 and slot!=0:
+			let r=prev.tail(last-1)
+			kind=r[4]==a[4]
+			changed=not sh_match(a: text,b: sh_primary(r),data:)
+			old_label=sh_label(r)
+			value=r[9]
+			hint=r[12]
+		if slot==0: sh_request(edit ops:,edit n:,i:,op: 3)
+		else:
+			sh_request(edit ops:,edit n:,i:,op: 4)
+			if changed: sh_request(edit ops:,edit n:,i:,op: 5)
+		if not kind:
+			sh_request(edit ops:,edit n:,i:,op: 6)
+			if slot!=0: sh_request(edit ops:,edit n:,i:,op: 7)
+		if not sh_match(a: label,b: old_label,data:): sh_request(edit ops:,edit n:,i:,op: 8)
+		if not sh_match(a: a[9],b: value,data:): sh_request(edit ops:,edit n:,i:,op: 9)
+		if not sh_match(a: a[12],b: hint,data:): sh_request(edit ops:,edit n:,i:,op: 10)
+		if slot==0: sh_request(edit ops:,edit n:,i:,op: 7)
+	return n.p
+
+pub fn sh_arena(actual,want: u32,done,ok: bool) -> u32:
+	if done:
+		if ok: return 0
+		if actual==0: return 18
+		return 5
+	if actual==0: return 17
+	if actual!=want: return 1
+	return 0

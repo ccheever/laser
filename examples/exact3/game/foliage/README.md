@@ -16,7 +16,7 @@ Benchmark validation of a lit default field with changing counts.
 
 A trap discards unpublished work.
 
-The state loan contains held and payload flags, wind and cloud speed bits, and a development seed. The adapter keeps opaque IDs, names and owner equality in the engine. `fl_phase` orders two visits to the changes, and `fl_commit` updates the flags after the renderer accepts each change. A validation or duplicate-owner refusal prevents a new publication. The registrar owns cleanup. The baked-shader path uses the engine macro and has no source concatenation. Only the normal configuration was run.
+The state loan contains held and payload flags, wind and cloud speed bits, and a development seed. The adapter keeps opaque IDs, names and owner equality in the engine. `fl_phase` orders two visits to the changes, and `fl_commit` updates the flags after the renderer accepts each change. A validation or duplicate-owner refusal prevents a new publication. The registrar owns cleanup. The baked-shader path uses the engine macro and has no source concatenation. Both the normal and `exact_baked_shaders` configurations are tested.
 
 ## Reproduction and scaffolding
 
@@ -33,7 +33,9 @@ Compare arithmetic NaNs by class. No test treats a computed NaN payload as a bit
 
 The adapter checks each shader length and the assembled output length before allocation. In K the field loan must fit before road checks, blade count, bounds and blade dimensions, in that order. The replay repairs one invalid input at a time and covers signed zero, subnormals, adjacent values around the motion threshold, field padding, loan sizes and payload clamps. The K admission and sync results select the original Rust panic paths.
 
-The Rust oracle has 164 lines and the Rust adapter has 411 lines including declarations and comments. The benchmark adds 20 Rust lines. The shell, Python and Node drivers use 300 lines. Handwritten K test helpers use 167 lines. All scaffolding, bindings, generated vectors and vendor files are excluded from coverage.
+The Rust oracle and auxiliary tests use 297 lines. The Rust adapter uses 411 lines. The benchmark adds 20 Rust lines. The shell, Python and Node drivers use 354 lines. Handwritten K test helpers use 175 lines. Scaffolding, bindings, generated vectors and vendor files are excluded from coverage.
+
+The Wasm build needs wasm-ld on PATH or in the active Rust toolchain’s gcc-ld directory. The full check also compares `fl_shader` and `fl_source` on one million generated inputs each, tests `exact_baked_shaders` registration, and bypasses a K call in a separate scratch test after the normal runs. A compilation error cannot satisfy that negative control. The failing test names are recorded in evidence.json under skip_k. See [the audit response](AUDIT-RESPONSE.md) for the new checks.
 
 ## Mutation audit
 

@@ -1,0 +1,84 @@
+// Access continuations occupy words 8..18, including the first changed
+// collection and already issued writes. Failed probes never reissue reads.
+fn ca_save_access(edit h: Slice[u64], a: CaAccess) -> u32:
+	h[8]=as_u64(a.phase)
+	h[9]=as_u64(a.d)
+	h[10]=as_u64(a.allow_local)
+	h[11]=as_u64(a.keys)
+	h[12]=as_u64(a.stored)
+	h[13]=as_u64(a.index)
+	h[14]=as_u64(a.lo)
+	h[15]=as_u64(a.hi)
+	h[16]=as_u64(a.wanted)
+	h[17]=a.first
+	h[18]=as_u64(a.writes)
+	return a.phase
+
+fn ca_load_access(h: Slice[u64]) -> CaAccess:
+	return CaAccess(phase: as_u32(h[8]), d: as_u32(h[9]), allow_local: h[10]!=0, keys: as_u32(h[11]), stored: as_u32(h[12]), index: as_u32(h[13]), lo: as_u32(h[14]), hi: as_u32(h[15]), wanted: as_u32(h[16]), first: h[17], writes: as_u32(h[18]))
+
+@export_abi
+fn ca_storage(op, top: u32, spec, args: Slice[u32], edit h: Slice[u64]) -> u32:
+	if not ca_init(edit h:) or top<19 or top>h.len: return 0
+	h[0]=as_u64(top)
+	if op==2: return as_u32(ca_is_paged(h:, bytes: args[0]))
+	if op==4: return as_u32(ca_unmarked(edit h:, layout: CaLayout(fields: args[0], local: false, adopt: false), id: args[1]))
+	if op==5: return as_u32(ca_same(h:, old: args[0], held: args[1], row: args[2], sums: args[3]))
+	if op==6: return ca_fill(edit h:, scalar: args[0], sum: args[1], bytes: args[2])
+	if op==7:
+		let index=ca_field_puts(edit h:, batch: args[0], prefix: args[1])
+		h[8]=as_u64(index.dir)
+		h[9]=as_u64(index.leaves)
+		h[10]=as_u64(index.count)
+		return index.count
+	if op==15: return ca_rows_complete(h:, keys: args[0], values: args[1], failure: args[2])
+	if op==21:
+		var state=ca_load_access(h:)
+		let phase=ca_access_step(edit h:, edit a: state, values: args[0], failure: args[1], found: args[2]!=0)
+		if h[1]==13: return 0
+		return ca_save_access(edit h:, a: state)
+	let d=ca_catalog(edit h:, spec:)
+	if d==0: return 0
+	let cs=as_u32(h[d+1])
+	if op==1:
+		let n=as_u32(h[cs])
+		for i in 0..<n:
+			if ca_validate_apart(edit h:, c: as_u32(h[cs+1+i]))==0: return 0
+		return 1
+	if op==3:
+		let id=ca_pair(edit h:, a: as_u64(args[0]), b: 0)
+		if id==0: return 0
+		let layout=ca_layout_read(edit h:, d:, c: id, stored: args[1], allow_local: args[2]!=0)
+		if h[1]!=0: return 0
+		h[5]=as_u64(layout.local)
+		h[6]=as_u64(layout.adopt)
+		return as_u32(h[layout.fields])
+	if op==20:
+		let state=ca_open_layouts(edit h:, d:, keys: args[0], allow_local: args[1]!=0)
+		return ca_save_access(edit h:, a: state)
+	if h[cs]==0: return ca_fail(edit h:, code: CA_COLLECTION)
+	let c=as_u32(h[cs+1])
+	if op==22:
+		var state=ca_open_layouts(edit h:, d:, keys: args[0], allow_local: args[1]!=0)
+		if h[1]!=0: return 0
+		let layout=CaLayout(fields: args[2], local: args[1]!=0, adopt: args[3]!=0)
+		state.phase=0
+		let phase=ca_layout_edit(edit h:, edit a: state, layout:, key: as_u32(h[args[0]+1]), id: as_u32(h[c]), wanted: args[4])
+		return ca_save_access(edit h:, a: state)
+	if op==8:
+		var index=ca_map(bytes: true)
+		index.dir=as_u32(h[8])
+		index.leaves=as_u32(h[9])
+		index.count=as_u32(h[10])
+		return ca_apart_puts(edit h:, c:, record: args[0], puts: index)
+	if op==9: return ca_apart_keys(edit h:, c:, record: args[0])
+	if op==10: return ca_stored(edit h:, c:, key: args[0], row: args[1], old: args[2])
+	if op==11: return ca_apart_position(edit h:, c:, row: args[0], sums: args[1])
+	if op==12:
+		var cursor: u32=0
+		let ok=ca_fill_row(edit h:, c:, body: args[0], sums: args[1], values: args[2], edit cursor:)
+		h[5]=as_u64(cursor)
+		return as_u32(ok)
+	if op==13: return ca_complete(edit h:, c:, body: args[0], sums: args[1], puts: args[2], old: args[3], held: args[4])
+	if op==14: return ca_apart_rows(edit h:, c:, records: args[0])
+	return ca_fail(edit h:, code: CA_TAG)

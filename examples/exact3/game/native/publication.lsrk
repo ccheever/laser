@@ -1,0 +1,95 @@
+// The public digest includes the length of the encoded frame. The raw
+// digest in game/data hashes a different stream.
+@export_abi
+pub fn gn_frame_hash(bytes: Slice[u8]) -> u64:
+	let s=gd_keyed(lo: 0x61672e7463617865, hi: 0x31687361682e656d)
+	let h=gd_hash_bytes(v: s, data: bytes, rounds: 1)
+	return gd_finish(v: h, rounds: 1, final_rounds: 3)
+
+@export_abi
+pub fn gn_report_float(bits: u32, edit dst: Slice[u8]) -> i64:
+	if (bits&0x7f800000)!=0x7f800000:
+		return base_display(bits: as_u64(bits), single: true, json: false, edit dst:)
+	if dst.len<3: return -1
+	dst[0]=48
+	dst[1]=46
+	dst[2]=48
+	return 3
+
+// Entity index and generation, or instance scope and canonical key.
+// A short output span has no visible writes. Invalid strings are printed
+// as bytes, including the four length bytes if present.
+@export_abi
+pub fn gn_owner(instance: bool, a, b: u32, key: Slice[u8], edit dst: Slice[u8]) -> u64:
+	var name=false
+	var scratch: FixedArray[u8, 40]=fixed_new()
+	var n: u32=7
+	if instance: n=9
+	let prefix=b"entity:"
+	let longer=b"instance:"
+	for i in 0..<n:
+		if instance: scratch[i]=longer[i]
+		else: scratch[i]=prefix[i]
+	n=n+gd_decimal(edit dst: scratch.as_mut_slice().tail_mut(n), n: as_u64(a))
+	scratch[n]=58
+	n=n+1
+	n=n+gd_decimal(edit dst: scratch.as_mut_slice().tail_mut(n), n: as_u64(b))
+	var extra: u64=0
+	if instance:
+		scratch[n]=58
+		n=n+1
+		if key.len>=4 and key.read_u32_le(0)==key.len-4 and gd_utf8(key.tail(4)):
+			name=true
+			extra=as_u64(key.len-4)
+		else:
+			scratch[n]=48
+			scratch[n+1]=120
+			n=n+2
+			extra=as_u64(key.len)*2
+	let size=as_u64(n)+extra
+	if size>as_u64(dst.len): return size
+	for i in 0..<n: dst[i]=scratch[i]
+	if instance:
+		if name:
+			for i in 4..<key.len: dst[n+(i-4)]=key[i]
+		else:
+			let wrote=base_hex(s: key, edit dst: dst.tail_mut(n))
+			if wrote<0: return 0
+	return size
+
+@export_abi
+pub fn gn_report_limit(entries: u64) -> u32:
+	if entries>4096: return 4096
+	return as_u32(entries)
+
+@export_abi
+pub fn gn_visible(width, height: u32, rect: Slice[u32]) -> bool:
+	if rect.len!=4: return false
+	for i in 0..<4:
+		if (rect[i]&0x7f800000)==0x7f800000: return false
+	let l=f32_from_bits(rect[0])
+	let t=f32_from_bits(rect[1])
+	let r=f32_from_bits(rect[2])
+	let b=f32_from_bits(rect[3])
+	return r>l and b>t and r>0.0 and b>0.0 and l<f64_to_f32(u32_to_f64(width)) and t<f64_to_f32(u32_to_f64(height))
+
+// Request order for write_capture and write_with. The flags are
+// screenshot, picture, report, frames path, frames bytes, save, hash,
+// sound, flip and capture-only. A failure ends the operation immediately.
+// 1 png, 2 report, 3 frame bytes, 4 save, 5 replace, 6 persist,
+// 7 done, 8 hash, 9 hash with sound, 10 failure, 11 flipped png.
+@export_abi
+pub fn gn_publish(previous: u32, ok: bool, flags: u32) -> u32:
+	if not ok: return 10
+	if previous==0 and (flags&3)==3:
+		if (flags&256)!=0: return 11
+		return 1
+	if (previous<2 or previous==11) and (flags&4)!=0: return 2
+	if (flags&512)!=0: return 7
+	if (previous<3 or previous==11) and (flags&24)==24: return 3
+	if (previous<4 or previous==11) and (flags&32)!=0: return 4
+	if previous==4: return 5
+	if previous!=6: return 6
+	if (flags&64)==0: return 7
+	if (flags&128)!=0: return 9
+	return 8

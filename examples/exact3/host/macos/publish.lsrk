@@ -40,3 +40,100 @@ pub fn mac_publish(swapped: Slice[u8], completion: u32, edit state: Slice[u32]) 
 pub fn mac_pack_entry(regular: bool, name: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	return regular and (base_compare(a:name,b:b"host.json")==0 or base_compare(a:name,b:b"host.a")==0)
+
+// K owns traversal, including the second is_dir check on descent.
+// Host frame handles carry paths and an open ReadDir at each depth.
+// Replies 1 ok/true, 2 false/end, 3 I/O error. State is request,
+// depth and byte total. Return 10 for done and 11 for the current error.
+@export_abi
+pub fn mac_tree(copy: bool, reply: u32, size: u64, edit state: Slice[u64]) -> u32:
+	facets no_gc
+	if state.len<3: return 0
+	let op=state[0]
+	if op==0:
+		state[0]=3
+		if copy: state[0]=1
+	else if reply==3 and op!=7:
+		return 11
+	else if op==1:
+		if reply==1: state[0]=2
+		else: state[0]=9
+	else if op==2:
+		state[0]=3
+	else if op==3:
+		state[0]=4
+	else if op==4:
+		state[0]=5
+		if reply==2: state[0]=9
+	else if op==5:
+		if reply==1:
+			state[1]+=1
+			state[0]=3
+			if copy: state[0]=1
+		else if copy:
+			state[0]=6
+		else:
+			state[2]+=size
+			state[0]=4
+	else if op==6:
+		state[0]=8
+		if reply==1: state[0]=7
+	else if op==7:
+		state[0]=8
+	else if op==8:
+		state[0]=4
+	else if op==9:
+		if state[1]==0: return 10
+		state[1]-=1
+		state[0]=4
+	else:
+		return 0
+	return as_u32(state[0])
+
+// Inspect siblings in order before the first install. The host supplies
+// parent/name facts and raw metadata observations, and retains path handles.
+// 1 check parent, 2 form destination, 3 stat source, 4 stat destination,
+// 5 open pack, 6 read member, 7 check member, 8 retain pair, 9 start commit.
+@export_abi
+pub fn mac_preflight(reply: u32, same_kind, symlink: bool, name: Slice[u8], edit flags: Slice[u8], edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if state.len<2: return 0
+	let op=state[0]
+	let i=state[1]
+	if i>=flags.len: return 9
+	if op==0:
+		state[0]=1
+	else if op==1:
+		if reply!=1: return 10
+		state[0]=2
+	else if op==2:
+		if reply!=1: return 11
+		state[0]=3
+	else if op==3:
+		if reply!=1: return 12
+		state[0]=4
+	else if op==4:
+		flags[i]=0
+		state[0]=8
+		if reply!=2:
+			if reply!=1 or not same_kind or symlink: return 13
+			flags[i]=1
+			if base_compare(a:name,b:b"MacHostPack")==0: state[0]=5
+	else if op==5:
+		if reply!=1: return 12
+		state[0]=6
+	else if op==6:
+		if reply==3: return 12
+		state[0]=7
+		if reply==2: state[0]=8
+	else if op==7:
+		if reply==3: return 12
+		if not mac_pack_entry(regular:reply==1,name:): return 14
+		state[0]=6
+	else if op==8:
+		state[1]+=1
+		if state[1]==flags.len: return 9
+		state[0]=1
+	else:
+		return 0
+	return state[0]

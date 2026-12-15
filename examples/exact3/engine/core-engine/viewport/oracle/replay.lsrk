@@ -1,0 +1,61 @@
+fn ce_viewport_test_row(src:Slice[u8],edit dst:Slice[u32]) -> unit:
+	for i in 0..<src.len/4: dst[i]=src.read_u32_le(i*4)
+
+fn ce_viewport_test_trace(op:u32,input,old,expected:Slice[u8],before,after:u64,expected_code,error:u32,boxed,tracked:bool) -> bool:
+	var w:FixedArray[u32,64]=fixed_new()
+	var s:FixedArray[u32,55]=fixed_new()
+	var draft:FixedArray[u32,68]=fixed_new()
+	var got:FixedArray[u32,55]=fixed_new()
+	ce_viewport_test_row(src:input,edit dst:s.as_mut_slice())
+	if op==0:
+		ce_viewport_test_row(src:input,edit dst:w.as_mut_slice())
+	else:
+		ce_viewport_test_row(src:old,edit dst:w.as_mut_slice())
+	if boxed: w[56]=1
+	if tracked: w[57]=1
+	var initial:FixedArray[u32,3]=fixed_new()
+	if ce_sample(width:w[7],height:w[8],font:w[9],edit dst:initial.as_mut_slice())!=0: return false
+	w[58]=initial[0]
+	w[59]=initial[1]
+	w[9]=initial[2]
+	for i in 0..<4: w[60+i]=core_env_units(w[10+i])
+	var verdict:u32=0
+	if op==4:
+		if ce_update_controller_regions(s:s.as_slice(),edit dst:draft.as_mut_slice())!=32: return false
+		verdict=ce_viewport_owner_finish(success:true,changed:true,before:,after:)
+	else if op!=0:
+		var status:u32=0
+		if op==1: status=ce_resize_with_sample(old:w.as_slice(),s:s.as_slice(),edit draft:draft.as_mut_slice())
+		if op==2: status=ce_resize_viewport(old:w.as_slice(),s:s.as_slice(),edit draft:draft.as_mut_slice())
+		if op==3: status=ce_resize_with_insets(old:w.as_slice(),s:s.as_slice(),edit draft:draft.as_mut_slice())
+		verdict=status
+		if status==32:
+			let turn=ce_viewport_turn(d:draft.as_slice(),linked:true,split:false,recorded:false)
+			verdict=2
+			if turn!=0:
+				let action=ce_viewport_finish(d:draft.as_slice(),opened:before!=0,published:before!=after,split:false,recorded:false,data:true,error:)
+				verdict=action&255
+				if (action&256)!=0:
+					if not ce_viewport_commit(d:draft.as_slice(),action:,edit w:w.as_mut_slice()): return false
+		if op==2: verdict=ce_resize_viewport_posted(verdict)
+	if verdict!=expected_code: return false
+	if not ce_viewport_sample(w:w.as_slice(),edit dst:got.as_mut_slice()): return false
+	for i in 0..<55:
+		if got[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+@export_abi
+pub fn test_ce_viewport_lifetime() -> bool:
+	if not ce_viewport_drain(op:0,staged:false) or not ce_viewport_drain(op:5,staged:false): return false
+	if ce_viewport_drain(op:4,staged:false) or ce_viewport_drain(op:4,staged:true): return false
+	for i in 1..<4:
+		if ce_viewport_drain(op:i,staged:false) or not ce_viewport_drain(op:i,staged:true): return false
+	if not ce_viewport_split(full:true,routes:true,geometry:true,width:false,threshold:false): return false
+	if ce_viewport_split(full:false,routes:true,geometry:true,width:false,threshold:false): return false
+	if ce_viewport_split(full:true,routes:false,geometry:true,width:true,threshold:true): return false
+	if not ce_viewport_split(full:false,routes:true,geometry:false,width:true,threshold:false): return false
+	if not ce_viewport_split(full:false,routes:true,geometry:false,width:false,threshold:true): return false
+	if ce_resize_recorded_viewport(present:true,ms:0.0)!=32 or ce_resize_recorded_viewport(present:true,ms:-1.0)!=16: return false
+	if ce_resize_recorded_viewport(present:true,ms:9007199254740991.0)!=32 or ce_resize_recorded_viewport(present:true,ms:9007199254740992.0)!=16: return false
+	if ce_resize_recorded_viewport(present:false,ms:-1.0)!=32: return false
+	return ce_viewport_advance(now:2.0,session:3.0)==0.0 and ce_viewport_advance(now:3.0,session:1.0)==2.0

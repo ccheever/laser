@@ -1,0 +1,141 @@
+from "types.lsrk" import G3Atmosphere, G3Progress, G3Span
+
+// Atmosphere storage is separate from per-view rows. Words 0..31 are the
+// payload, then owner length, presence and a change pending publication.
+// Changes 0 remove, 1 set, 2 seal with a payload id, 3 seal without one.
+// Result 0 refuses, 1 consumes a change, 2 requests one payload update.
+@export_abi
+pub fn g3_effects_sync(overlay: bool, op: u32, key: Slice[u8], a: G3Atmosphere, edit held: Slice[u32], edit owner: Slice[u8]) -> u32:
+	facets fuel
+	if held.len<35 or op>3 or held[32]>owner.len: return 0
+	if overlay: return 1
+	if op>=2:
+		let changed=held[34]
+		held[34]=0
+		if changed==0 or op==3: return 1
+		if held[33]==0:
+			if not g3_atmosphere_words(a: g3_atmosphere_default(), edit dst: held): return 0
+		return 2
+	if key.len==0: return 0
+	if op==0:
+		if held[33]==0 or held[32]!=key.len: return 1
+		for i in 0..<key.len:
+			if owner[i]!=key[i]: return 1
+		held[32]=0
+		held[33]=0
+	else:
+		if owner.len<key.len: return 0
+		if not g3_atmosphere_words(a:, edit dst: held): return 0
+		for i in 0..<key.len:
+			owner[i]=key[i]
+		held[32]=key.len
+		held[33]=1
+	held[34]=1
+	return 1
+
+// Linear key table for growth deadlines and animated parts. A model
+// changes one row of each kind. A material record changes only its part.
+// The pair of counts bounds both loans. Compaction releases key bytes.
+@export_abi
+pub fn g3_effects_space(rows, used, bytes: u32, model: bool) -> G3Span:
+	var n: u32=1
+	if model: n=2
+	if rows>536870911-n or bytes>(0xffffffff-used)/n: return G3Span(first: 0, count: 0)
+	return G3Span(first: 2+8*(rows+n), count: used+bytes*n)
+
+fn g3_effects_erase(slot: u32, edit bank: Slice[u32], edit pool: Slice[u8]) -> bool:
+	facets fuel
+	let at=2+slot*8
+	let first=bank[at]
+	let n=bank[at+1]
+	let end=bank[1]
+	let rows=bank[0]
+	for i in 0..<(end-first-n):
+		pool[first+i]=pool[first+n+i]
+	for i in 0..<(rows-slot-1):
+		let row=at+i*8
+		bank[row]=bank[row+8]-n
+		for j in 1..<8:
+			bank[row+j]=bank[row+8+j]
+	bank[0]=rows-1
+	bank[1]=end-n
+	return true
+
+fn g3_effects_change(scope, view, part, kind: u32, key: Slice[u8], active: bool, end: u64, edit bank: Slice[u32], edit pool: Slice[u8]) -> bool:
+	facets fuel
+	if bank.len<2 or key.len==0 or scope>1 or (scope==0 and view!=0): return false
+	let rows=bank[0]
+	let used=bank[1]
+	if rows>(bank.len-2)/8 or used>pool.len: return false
+	for i in 0..<rows:
+		let at=2+8*i
+		if bank[at+2]!=scope or bank[at+3]!=view or bank[at+4]!=part or bank[at+5]!=kind: continue
+		if bank[at+1]!=key.len: continue
+		let first=bank[at]
+		if first>used or key.len>used-first: return false
+		var same=true
+		for j in 0..<key.len:
+			if pool[first+j]!=key[j]: same=false
+		if not same: continue
+		if active:
+			bank[at+6]=as_u32(end)
+			bank[at+7]=as_u32(end>>32)
+		else: return g3_effects_erase(slot: i, edit bank:, edit pool:)
+		return true
+	if not active: return true
+	let at=2+8*rows
+	if bank.len-at<8 or pool.len-used<key.len: return false
+	for i in 0..<key.len:
+		pool[used+i]=key[i]
+	bank[at]=used
+	bank[at+1]=key.len
+	bank[at+2]=scope
+	bank[at+3]=view
+	bank[at+4]=part
+	bank[at+5]=kind
+	bank[at+6]=as_u32(end)
+	bank[at+7]=as_u32(end>>32)
+	bank[0]=rows+1
+	bank[1]=used+key.len
+	return true
+
+@export_abi
+pub fn g3_effects_note(scope, view, part: u32, key: Slice[u8], animated: bool, edit bank: Slice[u32], edit pool: Slice[u8]) -> bool:
+	return g3_effects_change(scope:, view:, part:, kind: 1, key:, active: animated, end: 0xffffffffffffffff, edit bank:, edit pool:)
+
+@export_abi
+pub fn g3_effects_models(scope, view: u32, key: Slice[u8], growing: bool, end: u64, animated: bool, edit bank: Slice[u32], edit pool: Slice[u8]) -> bool:
+	if bank.len<2: return false
+	let space=g3_effects_space(rows: bank[0], used: bank[1], bytes: key.len, model: true)
+	if space.first==0 or space.first>bank.len or space.count>pool.len: return false
+	if not g3_effects_change(scope:, view:, part: 0, kind: 0, key:, active: growing, end:, edit bank:, edit pool:): return false
+	return g3_effects_note(scope:, view:, part: 0xffffffff, key:, animated:, edit bank:, edit pool:)
+
+@export_abi
+pub fn g3_effects_forget(view: u32, edit bank: Slice[u32], edit pool: Slice[u8]) -> bool:
+	facets fuel
+	if bank.len<2 or bank[0]>(bank.len-2)/8 or bank[1]>pool.len: return false
+	let count=bank[0]
+	for i in 0..<count:
+		let slot=count-1-i
+		let at=2+slot*8
+		if bank[at+2]==1 and bank[at+3]==view:
+			if not g3_effects_erase(slot:, edit bank:, edit pool:): return false
+	return true
+
+@export_abi
+pub fn g3_effects_until(view: u32, held, bank: Slice[u32]) -> G3Progress:
+	facets fuel
+	if held.len<35 or bank.len<2 or bank[0]>(bank.len-2)/8: return G3Progress(status: 2, detail: 0, completed: 0, remaining: 0)
+	if held[33]!=0 and (f32_from_bits(held[2])>0.0 or (f32_from_bits(held[16])>0.0 and f32_from_bits(held[18])>0.0)):
+		return G3Progress(status: 1, detail: 0, completed: 0xffffffffffffffff, remaining: 0)
+	var status: u32=0
+	var maximum: u64=0
+	let n=bank[0]
+	for i in 0..<n:
+		let at=2+i*8
+		if bank[at+2]==0 or bank[at+3]==view:
+			let end=as_u64(bank[at+6])|(as_u64(bank[at+7])<<32)
+			if end>maximum: maximum=end
+			status=1
+	return G3Progress(status:, detail: 0, completed: maximum, remaining: 0)

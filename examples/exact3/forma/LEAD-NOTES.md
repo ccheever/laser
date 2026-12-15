@@ -23,7 +23,7 @@ for joined consumers.
 
 ```text
 types.lsrk
-base_scalar, base_validate and base_whitespace with its two flag tables from vendor/base/text.lsrk (005)
+base_scalar, base_validate and base_whitespace with its two flag tables from vendor/base/text.lsrk (006)
 base_digits from vendor/base/number.lsrk
 core/name.lsrk
 core/selectors.lsrk

@@ -1,4 +1,4 @@
-import os,shutil
+import os,shutil,hashlib
 from pathlib import Path
 base=Path(__file__).resolve().parent
 root=Path('text/coretext')
@@ -16,13 +16,19 @@ def replace(file,start,stop,body):
 replace('ffi.rs','    pub fn fill(&mut self, s: &str)',None,read('utf.rs'))
 replace('certify.rs','//! Fail-closed','#[cfg(test)]\nmod tests',read('certify.rs'))
 (src/'certify/tables.rs').unlink()
-(root/'build.rs').write_text('''fn main() {
+abi=Path(os.environ['CT_ABI'])
+lib='ct_'+hashlib.sha256((abi/'libct.a').read_bytes()).hexdigest()[:16]
+shutil.copyfile(abi/'libct.a',abi/('lib'+lib+'.a'))
+build=lib+'.rs'
+(root/'Cargo.toml').write_text((original/'Cargo.toml').read_text().replace('[package]',f'[package]\nbuild = "{build}"'))
+(root/build).write_text('''fn main() {
+    println!("cargo:rerun-if-env-changed=CT_ABI");
     if std::env::var("CARGO_CFG_TARGET_VENDOR").as_deref()!=Ok("apple"){return;}
     let dir=std::env::var("CT_ABI").unwrap();
     println!("cargo:rustc-link-search=native={dir}");
-    println!("cargo:rustc-link-lib=static=ct");
-    println!("cargo:rerun-if-changed={dir}/libct.a");
-}''')
+    println!("cargo:rustc-link-lib=static=CT_LIBRARY");
+    println!("cargo:rerun-if-changed={dir}/libCT_LIBRARY.a");
+}'''.replace('CT_LIBRARY',lib))
 def shape(a,b,body): replace('shaper.rs',a,b,body)
 shape('pub(super) fn coalesce_script_core','#[derive(Default)]\npub struct CoreTextShaper','''
 pub(super) fn coalesce_script_core(c:char)->Option<CoalesceScript>{
@@ -43,7 +49,6 @@ shape('        if req.target.is_empty()', '        if let Some(ch) = single_char
         let Ok([a,b,c,d])= <[u32;4]>::try_from([req.target.start,req.target.end,req.context.start,req.context.end].map(u32::try_from).into_iter().collect::<Result<Vec<_>,_>>().unwrap_or_default()) else {return empty(req.font);};
         let flags=k::ct_shape(req.paragraph.as_bytes(),a,b,c,d,req.font.size().to_bits(),req.level.0.into()).unwrap();
         if flags==0{return empty(req.font);}
-        let is_isolated=flags&2!=0;
         let single_char=(flags&8!=0).then(||char::from_u32(flags>>4).unwrap());
 ''')
 shape('        let rtl = req.level.0 & 1 == 1;', '        if is_isolated && single_char', '        let rtl=flags&4!=0;')
@@ -196,8 +201,11 @@ types('        let free = (width - used', '        // Core Text places the white
 types('        let mut probe = unit(strut', '        Ok(Some(line))',read('bands.rs'))
 word('        // Pass 2: assemble exact glyphs', '        Some(ShapedRun {',read('assemble.rs'))
 word('        if glyphs.is_empty() || slice.is_empty()', '    /// Caches an exact isolated',read('harvest.rs'))
-word('        let mut glyphs = Vec::with_capacity(cached.glyphs.len());', '        let safety_bits = single_word_safety', '''
-        let glyphs=rebased(&cached.glyphs,target_start,false);
+word('        let mut glyphs = Vec::with_capacity(cached.glyphs.len());', '        Some(ShapedRun {', '''
+        let mut glyphs=vec![];
+        let mut flags=vec![];
+        let any=emit_packet(cached,target_start,false,&mut glyphs,&mut flags)?;
+        let safety_bits=k::ct_publish_flags(flags.len() as u32,any).unwrap().then(||flags.into_iter().map(|x|x!=0).collect::<Vec<_>>());
 ''')
 word('        let mut copy = Vec::with_capacity(shaped.glyphs.len());','        let safe_interior = extract_safe_interior', '''
         let copy=rebased(&shaped.glyphs,target_start,true);
@@ -213,6 +221,9 @@ def observe(m):
     symbols.append(name)
     return m[1]+f'    super::completed("{name}",{len(symbols)-1});\n'
 bindings=re.sub(r'(?ms)(^pub fn (ct_\w+)\([^}]*?\n.*?^    LaserError::from_status\(st\)\?;\n)',observe,bindings)
+bindings, inserted = re.subn(r'(?m)^pub fn (ct_\w+)\([^\n]*\{\n',
+    lambda m:m[0]+f'    if super::skip("{m[1]}") {{ return Err(LaserError::ContractViolation); }}\n',bindings)
+assert inserted == len(symbols)
 assert len(symbols)==len(re.findall(r'^pub fn ct_',bindings,re.M))<=128
 (abi/'observed.rs').write_text(bindings+'\n'+read('trace.rs'))
 swap('ffi.rs','"/ct.rs"','"/observed.rs"')
@@ -374,3 +385,162 @@ types('/// The platform\'s own fit allowance:', 'fn unit(px:', '')
 swap('typesetter.rs','LayoutUnit, LineBreak, LineTextRange','LayoutUnit, LineTextRange')
 swap('typesetter.rs','TextStyle, TextWrap, UnicodeBidi, WhiteSpace, WordBreak, Writing,','TextStyle, Writing,')
 swap('typesetter.rs','    shaping::hidden,','')
+# Retain typed family records on the host and ask K which to query.
+swap('ffi.rs','slots::{find_name, Slots}', 'slots::{find_name, Slots, Named}')
+swap('fonts.rs','use std::collections::HashMap;', '')
+for field in ['bundled_families','bundled_face_ids']:
+    swap('fonts.rs',field+': HashMap<String, ',field+': Named<')
+    swap('fonts.rs',field+': HashMap::new()',field+': Named::default()')
+swap('fonts.rs','custom_resolved: HashMap<(u16, bool, bool), u32>', 'custom_resolved: Vec<u64>')
+swap('fonts.rs','custom_resolved: HashMap::new()', 'custom_resolved: Vec::new()')
+swap('fonts.rs','self.custom_resolved.retain(|&(s, _, _), _| s != stack);', '''
+        let n=k::ct_invalidate(&mut self.custom_resolved,stack.into()).unwrap();
+        self.custom_resolved.truncate(n as usize);''')
+fonts('            let key = (stack, italic, bold);','        if plan>>24==1',read('stack.rs'))
+swap('fonts.rs','if let Some(i)=self.faces.iter().position(|f|f.name==ps)', 'let i=find_name(&ps,self.faces.iter().map(|f|f.name.as_str())); if i<self.faces.len()')
+swap('fonts.rs','let idx = if let Some(i) = self.faces.iter().position(|f| f.name == name)', 'let i=find_name(&name,self.faces.iter().map(|f|f.name.as_str())); let idx = if i<self.faces.len()')
+# Keep visual runs borrowed from Core Text until K accepts a slice.
+shape('        if text.len() <= MAX_FALLBACK_WINDOW_BYTES', '                let mut gs = Vec::new();', '''
+        let retention=k::ct_retention(text.len() as u32,self.fallback_windows.len() as u32).unwrap();
+        if retention!=0{
+            let mut cached_runs = Vec::new();
+            let directions:Vec<_>=glyph_runs.iter().map(|r|u8::from(r.rtl())).collect();
+            let mut state=[0;4];
+            for ((out_range, out_font),range) in out.iter().zip(reply.chunks_exact(2)){
+                if !k::ct_visual(text.as_bytes(),&raw,&directions,range[0],range[1],&mut state).unwrap(){continue;}
+                let (os,oe)=(out_range.start,out_range.end);
+                let [_,min_r,max_r,rtl]=state.map(|x|x as usize);
+                let group_len=max_r-min_r+1;
+                let first_rtl=rtl!=0;
+''')
+swap('shaper.rs','self.fallback_windows.len() >= MAX_FALLBACK_WINDOWS', 'retention==2')
+swap(w,'self.fallback_windows.len() >= MAX_FALLBACK_WINDOWS', 'k::ct_retention(0,self.fallback_windows.len() as u32).unwrap()==2')
+swap(w,'slice.len() > MAX_FALLBACK_WINDOW_BYTES', 'k::ct_retention(slice.len() as u32,0).unwrap()==0')
+shape('/// Maximum number of recent `fallback()` windows', '#[derive(Default)]\nstruct ShapeScratch','')
+shape('fn is_safe_ltr_space_edge_neighbor(', 'impl CoreTextShaper {', '')
+shape('        if out.iter().any(|(_, f)| *f != requested)', '            for (range,font) in &out{', '''
+        if k::ct_train(text.as_bytes(),&reply[..2*count],encode(requested)).unwrap(){
+''')
+word('        if k::ct_retention(slice.len()', '        let key = WordCacheKey {','')
+swap(w,'if !self.word_cache.has_bucket(&key) {','if !k::ct_try_batch(slice.as_bytes(),&key.raw(),&self.word_cache.index).unwrap(){')
+word('            if cache_eligible {','                        self.certify_ltr_boundaries(fb_font, word_str','''
+            let n=count_clusters(&gs);
+            let policy=k::ct_word_policy(word_str.as_bytes(),cache_eligible,rtl,gs.len() as u32,n as u32).unwrap();
+            if policy!=0 {
+                let cluster_count=n as u16;
+                {
+                    let safety_bits=if policy==2 {
+''')
+for limit in ['self.units()', 'self.1']:
+    replace('ffi.rs','        let inside = range.location >= 0',';'+'\n',f'''
+        let inside=k::ct_cf_range(range.location as i64,range.length as i64,{limit} as i64,false).unwrap()'''.rstrip())
+swap('ffi.rs','if !(0..self.1).contains(&start) {','if !k::ct_cf_range(start as i64,0,self.1 as i64,true).unwrap() {',2)
+fonts('        let loaded = CtFont::main_bundle_resources_dir()', '        self.bundled_face_ids.insert', '''
+        let (mut root,mut data,mut font,mut name)=(None,None,None,None);
+        let (mut done,mut ok)=(0,true);
+        let loaded=loop {
+            let op=k::ct_bundle(done,ok,source.as_bytes(),name.as_ref().is_some_and(|s:&String|!s.is_empty())).unwrap();
+            done=op as u32;
+            ok=match done {
+                0=>break None,
+                1=>{root=CtFont::main_bundle_resources_dir();root.is_some()},
+                2=>{data=std::fs::read(root.as_ref().unwrap().join(&source[(op>>32) as usize..])).ok();data.is_some()},
+                3=>{font=CtFont::from_bytes(data.as_ref().unwrap(),16.);font.is_some()},
+                4=>{name=Some(font.as_ref().unwrap().postscript_name());true},
+                5|6=>break Some(self.push(if done==5{name.unwrap()}else{source.clone()},font.unwrap()).0),
+                _=>unreachable!(),
+            }
+        };
+''')
+fonts('        self.sized.clear();','    /// Resolves a generic or custom-stack','''
+        let mut done=0;
+        loop {
+            let op=k::ct_refresh(done,self.faces.len() as u32,self.emphasized_face.unwrap_or(u32::MAX)).unwrap();
+            done=op as u32;
+            match done {
+                0=>break,
+                1=>self.sized.clear(),
+                2=>self.attrs_cache.clear(),
+                3=>self.metrics_cache.clear(),
+                4=>self.met.clear(),
+                5=>self.generic_faces=[None;16],
+                6=>self.custom_resolved.clear(),
+                7|8=>{
+                    let face=&mut self.faces[(op>>32) as usize];
+                    let font=if done==7{CtFont::system(16.)}else{CtFont::system_emphasized(16.)};
+                    face.name=font.postscript_name();
+                    face.font=font;
+                    face.cert=None;
+                    face.cmap=None;
+                    face.ascii_cmap=None;
+                }
+                _=>unreachable!()
+            }
+        }
+    }
+''')
+swap('shaper.rs','collections::{HashMap, VecDeque}','collections::VecDeque')
+swap('shaper.rs','extra_opts: HashMap<u8,','extra_opts: Slots<u16,')
+swap('shaper.rs','tokenizers: HashMap<Lang,','tokenizers: Slots<Lang,')
+shape('        self.single_char_cache.clear();','    /// Attempts to serve an isolated','''
+        let mut done=0;
+        loop {
+            done=k::ct_reset_step(done).unwrap();
+            match done {
+                0=>break,
+                1=>self.single_char_cache.clear(),
+                2=>self.word_cache.clear(),
+                3=>self.fallback_windows.clear(),
+                4=>self.cascade_chars.clear(),
+                5=>self.cascade_scripts.clear(),
+                6=>self.tokenizers.clear(),
+                7=>self.fonts.clear_environment_caches(),
+                _=>unreachable!()
+            }
+        }
+    }
+    fn options_for(&mut self,level:Option<u8>)->&CfDictionary {
+        let slot=k::ct_option_slot(level.map_or(256,u32::from)).unwrap();
+        if slot<3{return self.typesetter_opts[slot as usize].get_or_insert_with(||CtTypesetter::options(level));}
+        let key=u16::from(level.unwrap());
+        if !self.extra_opts.contains_key(&key){self.extra_opts.insert(key,CtTypesetter::options(level));}
+        &self.extra_opts[&key]
+    }
+''')
+shape('        let tokenizer = self.tokenizers.entry','        let tokens = tokenizer.words','''
+        if !self.tokenizers.contains_key(&lang){
+            let locale=self.fonts.lang_tag(lang).and_then(CfLocale::new);
+            self.tokenizers.insert(lang,CfTokenizer::new(empty,locale.as_ref()));
+        }
+        let tokenizer=self.tokenizers.get_mut(&lang)?.as_mut()?;
+''')
+swap('shaper.rs',"if is_isolated && single_char != Some(' ') {",'''let slice=&req.paragraph[req.target.clone()];
+        let route=k::ct_route(flags,slice.as_bytes(),false,false).unwrap();
+        if route&1!=0 {''')
+swap('shaper.rs','if is_isolated && single_char.is_none() {','if route&2!=0 {')
+swap('shaper.rs','if !rtl {\n                if let Some(assembled) = self.try_shape_ltr_words(req)', 'if route&4!=0 {\n                if let Some(assembled) = self.try_shape_ltr_words(req)')
+shape('        } else if is_isolated && resolved_font == req.font {','                let sp_gid = self','''
+        } else {
+            let store=k::ct_route(flags,slice.as_bytes(),resolved_font==req.font,single_clean_run).unwrap();
+            if store&16!=0 {
+''')
+swap('shaper.rs',"} else if !slice.as_bytes().contains(&b' ') {","} else if store&8!=0 {")
+types('        // One glyphless interval for each preserved tab','        // Each interval is anchored', '''
+        let descriptors:Vec<_>=cells.clone().flat_map(|i|{
+            let c=flow.cells[i];
+            [c.byte() as u32,(!flow.source(i).is_empty()) as u32|((c.is_tab() as u32)<<1)|((c.is_glyphless_interval() as u32)<<2)]
+        }).collect();
+        let blank:Vec<_>=glyphless.iter().flat_map(|&(b,x,a)|[b as u64,x.to_bits(),a.to_bits()]).collect();
+        let ink:Vec<_>=glyphs.iter().flat_map(|g|[g.glyph.cluster as u64,g.inline.to_f64().to_bits(),f64::from(g.glyph.advance).to_bits()]).collect();
+        let mut gaps=vec![0;2+3*cells.len()];
+        let n=k::ct_gaps(&descriptors,&blank,&ink,origin,used,retained,trailing,rtl,&mut gaps).unwrap();
+        assert_ne!(n,u32::MAX);
+        let text_ranges:Vec<_>=gaps[2..n as usize].chunks_exact(3).map(|row|{
+            let i=cells.start+row[0] as usize;
+            let cell=flow.cells[i];
+            let pos=LayoutPoint{x:LayoutUnit::from_raw(row[1] as i32),y:baseline};
+            (cell.byte(),interval(cell.ch(),flow.source(i),pos,LayoutUnit::from_raw(row[2] as i32)))
+        }).collect();
+''')
+for i,edge in enumerate(['start','end']):
+    swap('typesetter.rs',f'unit(hang_{edge}, Rounding::Trunc)',f'LayoutUnit::from_raw(gaps[{i}] as i32)')
