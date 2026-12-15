@@ -202,6 +202,8 @@ pub fn read(rows:Arena[Pair]) -> u32:
   return rows.at(rows.len-1).key.n
 pub fn push(edit nums:Arena[u32]) -> bool:
   return nums.push(7)
+pub fn unused(nums:Arena[u32]) -> u32:
+  return nums.len
 "#;
 const CLIENT: &str = r#"from "types.lsrk" import Pair, Part
 from "ops.lsrk" import fill, read, push
@@ -249,7 +251,10 @@ int main(void) {
         &CLIENT.replace("types.lsrk", "other.lsrk"),
     );
     assert_ne!(first, key());
-    assert!(!t.run(LASER, BUILD, true).contains("3/3 CAS hits"));
+    let moved = t.run(LASER, BUILD, true);
+    assert!(moved.contains("app: compiled"), "{moved}");
+    t.run("cc", &["growth.c", "libapp.a", "-o", "moved"], true);
+    t.run("./moved", &[], true);
     t.run(
         LASER,
         &[
@@ -309,6 +314,20 @@ for(let i=0;i<5;i++){
 #[test]
 fn reject_aliases_missing_labels_and_unjustified_resource_claims() {
     let t = Trial::new("borrow-import");
+    let unsupported = STORE.replace(
+        "  return nums.len",
+        "  ensures result>=0\n  return nums.len",
+    );
+    graph(&t, &unsupported, CLIENT);
+    let log = t.run(
+        LASER,
+        &["build", "app.lsrk", "--target=wasm32", "-o", "app.wasm"],
+        false,
+    );
+    assert!(
+        log.contains("ops.unused") && log.contains("must stay inside a call"),
+        "{log}"
+    );
     let twice = "pub fn twice(edit left:Arena[u32], edit right:Arena[u32]) -> bool:
   return left.push(right.len)
 ";

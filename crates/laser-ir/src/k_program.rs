@@ -331,6 +331,12 @@ pub fn k_interface(module: &IrModule) -> ModuleInterface {
     interface(module, false)
 }
 
+/// @ref LLP 0043.021#selecting-part-of-a-provider — the same eligibility
+/// rule applies to a sibling even when the root only imports its peers.
+pub fn native_k_interface(module: &IrModule) -> ModuleInterface {
+    interface(module, true)
+}
+
 // @ref LLP 0043.017#nominal-closure — validate the whole graph first.
 // @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration — the
 // slots identify types in signatures, independently of which names this
@@ -355,8 +361,12 @@ pub(crate) fn interface(module: &IrModule, native_records: bool) -> ModuleInterf
     }
     iface.sums.clear();
     iface.consts.clear();
+    let public: BTreeMap<_, _> = module.functions.iter()
+        .filter(|def| def.is_pub)
+        .map(|def| (def.name.as_str(), def))
+        .collect();
     iface.functions.retain(|name, f| {
-        let Some(def) = module.functions.iter().find(|def| def.is_pub && &def.name == name) else {
+        let Some(def) = public.get(name.as_str()) else {
             return false;
         };
         excluded(f.ret_ty, f.params.iter().map(|p| (p.2, p.3))).is_none()

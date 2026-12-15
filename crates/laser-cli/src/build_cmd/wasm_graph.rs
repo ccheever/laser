@@ -136,6 +136,7 @@ pub(super) fn storage(
             continue;
         }
         uses_storage = true;
+        let mut interface = None;
         let mut seen = HashSet::new();
         for f in module.functions.iter().filter(|f| f.export_abi) {
             let mut loan = false;
@@ -152,12 +153,10 @@ pub(super) fn storage(
             });
             if forbidden
                 || (loan
-                    && !modules().any(|caller| {
-                        caller
-                            .imported_fns
-                            .iter()
-                            .any(|i| i.module == module.name && i.name == f.name)
-                    }))
+                    && !interface
+                        .get_or_insert_with(|| laser_ir::native_k_interface(module))
+                        .functions
+                        .contains_key(&f.name))
             {
                 return Err(format!(
                     "{}.{}: Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.",
@@ -165,7 +164,7 @@ pub(super) fn storage(
                 ));
             }
             if loan {
-                borrowed.insert(&f.name);
+                borrowed.insert((&module.name, &f.name));
             }
         }
     }
@@ -173,9 +172,9 @@ pub(super) fn storage(
         None
     } else {
         let names: Vec<_> = modules()
-            .flat_map(|module| &module.functions)
-            .filter(|f| f.export_abi && !borrowed.contains(&f.name))
-            .map(|f| format!("{prefix}{}", f.name))
+            .flat_map(|module| module.functions.iter().map(move |f| (&module.name, f)))
+            .filter(|(module, f)| f.export_abi && !borrowed.contains(&(*module, &f.name)))
+            .map(|(_, f)| format!("{prefix}{}", f.name))
             .collect();
         if names.is_empty() {
             return Err("Wasm needs a public function without arena parameters".into());
