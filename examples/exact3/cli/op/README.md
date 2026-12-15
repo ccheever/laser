@@ -3,7 +3,7 @@
 | Rust interface | K counterpart | State and owner |
 |---|---|---|
 | ENVELOPE_VERSION | OP_VERSION | Constant 1 |
-| Handler | K function from request to outcome | Operation implementation belongs to the calling crate |
+| Handler | Static calling convention only. Rust owns the function pointer | Operation implementation belongs to the calling crate |
 | Arg, Request | op request schema | K stores verb, nullable host and target, flag and argument maps, argv and cwd. Arguments have string, path or integer tags |
 | flag, arg, string, path, integer | op_lookup, op_path | K checks declaration and type and joins paths. Missing values differ from undeclared keys |
 | input | op_input | K orders maps, unwraps arguments and writes JSON |
@@ -19,14 +19,22 @@ and publishes only successful results. The oracle directory is test scaffolding.
 
 ## Reproduction
 
-Run `./check.sh` in this directory after sourcing lane-env.sh. The driver
-in ../../engine/wire/oracle uses the populated scratch Cargo registry.
-It writes evidence.json through the last passing rung and exits nonzero
-on integration failure. See research.md for the repository audit control.
-Use `./check.sh bench` for the one verdict workload. Generated answers,
-builds and control logs live under scratch/op. This crate has 466 local
-oracle lines and 309 adapter lines, including its audit runner and smoke
-test. Neither contributes to coverage.
+Run `./check.sh k` here to verify and build committed K without a Rust
+tree. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR
+to absolute paths. Use clang and Node on PATH. Wasm linking and execution
+require wasm-ld. Both targets undergo Lean verification even if it is absent.
+
+For `./check.sh` also set RUST_TREE to the Exact3 pin and provide Rust
+1.100.1, Cargo with a populated offline cache, Python 3, Git and llvm-ar.
+The driver honors CARGO_HOME or uses Cargo's default. It creates private
+workspaces under CARGO_TARGET_DIR/exact3-check, resolves the package
+subset offline and builds with --offline --locked. It rewrites evidence.json.
+Run `./check.sh bench` for paired samples. Shared drivers live under
+engine/wire/oracle relative to examples/exact3.
+
+The integration step runs governance tests in a private inventory
+and exits nonzero on failure. Its Rust control and adapter logs live
+under CARGO_TARGET_DIR/exact3-check/op. See AUDIT-RESPONSE.md.
 
 ## Calling convention
 
@@ -62,3 +70,10 @@ and recovers references by K's ordinals, maps refusal codes to panics, and
 projects between Rust declarations and JSON. The contract covers serde_json,
 including exact field order in compact output. Other serializers, formatting
 of pretty output and Rust trait implementations are outside the K ABI.
+
+## Scaffolding
+
+The local oracle has 643 lines including vectors, manifests and test
+drivers. A further 305 lines under oracle/adapter provide integration
+scaffolding. Both counts exclude ported code. Shared drivers are counted
+once under wire. See [the audit response](AUDIT-RESPONSE.md) for limits.

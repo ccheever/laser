@@ -55,6 +55,7 @@ fn batch(file: &mut impl Write, mask: u32, operations: &[(u32, u32, u32)]) {
                 map.extend([(key, input)]);
                 map.get(&key).copied()
             }
+            14 => Some(map.len() as u32),
             _ => unreachable!(),
         };
         output.extend([
@@ -78,6 +79,22 @@ fn batch(file: &mut impl Write, mask: u32, operations: &[(u32, u32, u32)]) {
 fn main() {
     let path = std::env::args().nth(1).unwrap();
     let mut file = BufWriter::new(std::fs::File::create(path).unwrap());
+    if let Some(input) = std::env::args().nth(2) {
+        let bytes = std::fs::read(input).unwrap();
+        let mut rest = bytes.as_slice();
+        while !rest.is_empty() {
+            let count = u32::from_le_bytes(rest[..4].try_into().unwrap()) as usize;
+            rest = &rest[4..];
+            let mut cases = Vec::with_capacity(count);
+            for (i, pair) in rest[..count * 8].chunks_exact(8).enumerate() {
+                let op = u32::from_le_bytes(pair[..4].try_into().unwrap());
+                let key = u32::from_le_bytes(pair[4..].try_into().unwrap());
+                cases.push((op, key, i as u32 + 1));
+            }
+            batch(&mut file, u32::MAX, &cases);
+            rest = &rest[count * 8..];
+        }
+    }
     for mask in [u32::MAX, 0, 3, 255] {
         let mut ops = vec![(7, 0, 0), (2, 0, 0), (3, u32::MAX, 0), (4, 1, 0), (8, 0, 0)];
         for key in [0, 1, 2, 3, 255, 256, 1 << 31, u32::MAX] {

@@ -8,9 +8,9 @@ pub(crate) fn flatten(headers: &Headers) -> (Vec<u8>, Vec<u32>) {
     let mut fields = vec![];
     for (a, b) in headers {
         for s in [a, b] {
-            fields.push(blob.len() as u32);
+            fields.push(u32::try_from(blob.len()).expect("length exceeds K slice width"));
             blob.extend(s.as_bytes());
-            fields.push(blob.len() as u32);
+            fields.push(u32::try_from(blob.len()).expect("length exceeds K slice width"));
         }
     }
     (blob, fields)
@@ -89,7 +89,7 @@ impl Store {
                 .to_owned()
         };
         Reply::Response {
-            status: spans[0] as u16,
+            status: u16::try_from(spans[0]).expect("invalid HTTP status"),
             headers: spans[2..]
                 .chunks_exact(4)
                 .map(|p| (text(p[0], p[1]), text(p[2], p[3])))

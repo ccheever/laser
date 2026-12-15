@@ -10,7 +10,17 @@ fn seam_test_protocol(url,s: Slice[u8],a,b,c,count: u32) -> u64:
 	ends[0]=a
 	ends[1]=b
 	ends[2]=c
-	return seam_request_socket_check(url:,names: s,ends: ends.as_slice().take(count))
+	var offsets: FixedArray[u32,3]=fixed_new()
+	var data: FixedArray[u8,128]=fixed_new()
+	let given=ends.as_slice().take(count)
+	let checked=seam_request_socket_check(url:,names: s,ends: given)
+	let result=seam_request_socket_offer(url:,names: s,ends: given,edit bytes: data.as_mut_slice(),edit offsets: offsets.as_mut_slice())
+	if checked!=result: return 99
+	if result==0:
+		if not gr_eq(a: data.as_slice().take(s.len),b: s): return 98
+		for i in 0..<count:
+			if offsets[i]!=given[i]: return 97
+	return result
 
 fn seam_test_launch(name,value: Slice[u8],present: bool) -> bool:
 	facets no_gc, fuel
@@ -356,3 +366,89 @@ fn seam_test_preload(index: u32,missing: bool,trace: Slice[u8],terminal: u32) ->
 			ok=not missing
 		i+=1
 	return false
+
+fn seam_test_upload(start: bool,loaded,total: u64,event,id,data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var sizes: FixedArray[u32,3]=fixed_new()
+	var dest: FixedArray[u8,96]=fixed_new()
+	if not seam_upload_message(start:,loaded:,total:,edit dst: dest.as_mut_slice(),edit sizes: sizes.as_mut_slice()): return false
+	if event.len!=sizes[0] or id.len!=sizes[1] or data.len!=sizes[2]: return false
+	let b=dest.as_slice()
+	if not gr_eq(a: b.take(event.len),b: event): return false
+	if not gr_eq(a: b.tail(event.len).take(id.len),b: id): return false
+	return gr_eq(a: b.tail(event.len+id.len).take(data.len),b: data)
+
+fn seam_test_network(op,value,prior: u32,ask: bool,result,state: u32,prompts: bool) -> bool:
+	facets no_gc, fuel
+	var fact=prior-1
+	var enabled: u32=0
+	var arg=value
+	var seen: u32=0
+	var asked=false
+	for phase in 0..<4:
+		let cmd=seam_local_network_step(op:,phase:,value: arg,observed: seen)
+		let x=cmd&255
+		let action=cmd>>8
+		if action==0: return x==result and fact+1==state and (enabled!=0)==prompts and asked==(op==1)
+		if action==1:
+			if asked: return false
+			asked=true
+			if ask: seen=1
+		else if action==2:
+			enabled=x
+			arg=x
+			seen=0
+		else if action==3:
+			seen=fact
+			fact=x
+		else if action==4: seen=enabled
+		else if action==5: seen=fact
+		else: return false
+	return false
+
+fn seam_test_generation(message,published: Slice[u8],held,rest: u32,same,different: bool) -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32,9]=fixed_new()
+	var data: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	let steps=b"\x00\x01\x02\x06\x08\x03\x02\x07\x06\x08\x07\x07"
+	for i in 0..<steps.len:
+		let result=seam_retirement_step(edit slots: slots.as_mut_slice(),edit data: data.as_mut_slice(),op: as_u32(steps[i]),id: 1,message:,edit dst: dst.as_mut_slice())
+		if i==3 and result!=held: return false
+		if i==4:
+			if result!=SEAM_NONE: return false
+			continue
+		if result==SEAM_NONE: return false
+		if i==8 and result!=rest: return false
+		if i==9 and not gr_eq(a: data.as_slice().take(result),b: published): return false
+		if i==11 and result!=0: return false
+	return seam_retirement_same(left: 1,right: 1)==same and seam_retirement_same(left: 1,right: 2)==different
+
+fn seam_test_process(body: Slice[u8],stream: bool,limit,flags,bound: u32,method,url,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32,4]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	let n=seam_process_request(body:,stream:,limit:,edit fields: f.as_mut_slice(),edit dst: b.as_mut_slice())
+	if n!=method.len+url.len+want.len or f[0]!=method.len or f[1]!=method.len+url.len or f[2]!=flags or f[3]!=bound: return false
+	if not gr_eq(a: b.as_slice().take(f[0]),b: method): return false
+	if not gr_eq(a: b.as_slice().take(f[1]).tail(f[0]),b: url): return false
+	return gr_eq(a: b.as_slice().take(n).tail(f[1]),b: want)
+
+fn seam_test_listener(takeover,timed: bool,timeout,lines,connections: u32) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u32,5]=fixed_new()
+	if not seam_listen_defaults(edit fields: d.as_mut_slice()): return false
+	return (d[0]!=0)==takeover and (d[1]!=0)==timed and d[2]==timeout and d[3]==lines and d[4]==connections
+
+fn seam_test_listener_view(ticket: u64,present: bool,address: Slice[u8],id,received,sent: u64) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,3]=fixed_new()
+	var result: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	rows[0]=id
+	rows[1]=received
+	rows[2]=sent
+	let v=seam_listen_view(ticket:,reply: ticket,found: present,address:,rows: rows.as_slice(),edit dst: dst.as_mut_slice(),edit counts: result.as_mut_slice())
+	if not present: return v==0
+	if as_u32(v)!=2 or not gr_eq(a: dst.as_slice().take(as_u32(v>>32)),b: address): return false
+	return id==result[0] and received==result[1] and sent==result[2]

@@ -7,10 +7,6 @@ import os
 import platform
 import re
 
-def pin(name, fallback):
-    if 'KPORT' in os.environ:
-        return (Path(os.environ['KPORT'])/name).read_text().strip()
-    return os.environ.get(name.replace('-', '_').upper(),fallback)
 reference = Path(os.environ['RUST_TREE'])
 scratch = Path(os.environ['EA_BUILD'])
 
@@ -70,7 +66,8 @@ matrix_n=int(re.search(r'3-arm parity test [^\n]+: (\d+)/', matrix)[1])
 assert matrix_n==int(re.search(r'(\d+) Wasm tests passed',matrix)[1])
 assert matrix_n==read('matrix.lsrk').count('pub fn test_ea_')
 choices = {cfg:int(re.search('^'+cfg+r' (\d+) rows and one drawing selection',matrix,re.M)[1]) for cfg in cfgs}
-assert matrix_n==sum(choices.values())+len(cfgs)
+matrix_vectors=sum(choices.values())+len(cfgs)
+assert matrix_n==matrix_vectors+Path('oracle/matrix-limits.lsrk').read_text().count('pub fn test_ea_')
 matrix_mutations=matrix.count('FAIL test_ea_')
 assert matrix_mutations==3
 matrix_lean=re.search(r'LEAN (\d+)/(\d+)',matrix)
@@ -85,6 +82,7 @@ for cfg in cfgs:
 rows = list(csv.DictReader(Path('coverage.csv').open()))
 assert len(rows)==len(set(row['rust_path'] for row in rows))==22
 for row in rows:
+    assert int(row['rust_lines'])==(reference/row['rust_path']).read_bytes().count(b'\n'),row
     assert all(Path(path).is_file() for path in row['k_paths'].split())
     if row['status']=='replayed':
         module = Path(row['rust_path']).stem
@@ -104,7 +102,7 @@ rungs = {
     '2':dict(commands=['bash oracle/matrix.sh','bash oracle/check-matrix.sh','bash oracle/harvest.sh','bash oracle/vectors.sh','python3 oracle/pack.py',
                        'python3 oracle/pack.py --small','bash oracle/check.sh','python3 oracle/mutate.py'],
              harvest={cfg:tests(cfg+'.harvest') for cfg in cfgs},
-             harvested_calls=call_count, vectors=dict(answers), total=sum(answers.values())+matrix_n,
+             harvested_calls=call_count, vectors=dict(answers), total=sum(answers.values())+matrix_vectors,
              receiver_completions_by_method=methods,
              matrix=dict(rows=choices,drawing_selections=len(choices),passed=matrix_n,mutations_refused=matrix_mutations),
              supplementary=sum(answers.values())-call_count, chunks=chunks,
@@ -118,10 +116,11 @@ rungs = {
              wire_cases=len(read('wire.adapter').splitlines()), image_batches=len(read('batches').splitlines()),
              dependent={'exact-engine-worker':tests('worker.adapter')})
 }
-results = dict(rust=pin('exact3-pin','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),compiler=pin('compiler-pin','unreported'),
+versions=json.loads(read('versions.json'))
+results = dict(**versions,
                host=platform.platform(), command='bash check.sh',rungs=rungs,
                upstream_ignored=dict(commands=['bash oracle/ignored.sh '+phase for phase in failures],failed=failures,
                    observed=re.findall(r'^\[\(.*$',read('ignored.stock'),re.M)),
                rows_by_rung=dict(Counter(r['rung'] for r in rows)))
-Path('evidence.json').write_text(json.dumps(results,indent=2)+'\n')
-print('K checks',passed+matrix_n,'vectors',sum(answers.values())+matrix_n,'mutations refused',mutations+matrix_mutations,'Lean',proofs)
+(scratch/'evidence.json').write_text(json.dumps(results,indent=2)+'\n')
+print('K checks',passed+matrix_n,'vectors',sum(answers.values())+matrix_vectors,'mutations refused',mutations+matrix_mutations,'Lean',proofs)

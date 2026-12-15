@@ -15,11 +15,15 @@ fn run(op: u32, doc: &Doc) -> Vec<u8> {
         let mut d = vec![0; n.max(512)];
         let result = generated::ffi::ca_run(op, &doc.data, &mut w, &mut d).expect("analysis trap");
         if result == u32::MAX {
-            n = n.checked_mul(2).unwrap();
+            n = n.checked_mul(2).filter(|v|*v<=0xffff_fffc).expect("analysis workspace exceeds ABI limit");
             continue;
         }
+        if result == u32::MAX-2 {panic!("analysis document exceeds ABI limit")}
         assert!(result as usize <= d.len(), "invalid analysis input");
         d.truncate(result as usize);
+        if matches!(op,7|8) && d.first()==Some(&255) {
+            panic!("{}",std::str::from_utf8(&d[1..]).unwrap());
+        }
         return d;
     }
 }

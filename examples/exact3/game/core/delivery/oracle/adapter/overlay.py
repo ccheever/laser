@@ -32,13 +32,20 @@ for package in ['game/core', 'game/fixtures/drift']:
 with file.open('a') as f:
     f.write(Path(__file__).with_name('order.rs').read_text())
 sim = src / 'sim.rs'
-s = sim.read_text()
+s = sim.read_text().replace(
+    'if policy == Policy::Staged || (sealed && !work.fault(Fault::ForkTakes)) {',
+    'if sealed && !work.fault(Fault::ForkTakes) {',
+)
+assert 'if policy == Policy::Staged ||' not in s
 begin = s.index('let (messages, cues) = self.world.outbox.get_mut().take(confirmed);')
 end = s.index('        Ok(out)', begin) + len('        Ok(out)')
 sim.write_text(s[:begin] + '''let through = if seeded { 0 } else { delivery.through };
-        let order = self.world.outbox.get_mut().order(confirmed, through, policy);
+        let (plan, order) = self.world.outbox.get_mut().order(confirmed, through, policy);
+        if plan.retain != 0 {
+            return Ok(Vec::new());
+        }
         let (messages, cues) = self.world.outbox.get_mut().take(confirmed);
-        delivery.through = delivery.through.max(confirmed);
+        delivery.through = if seeded { delivery.through.max(plan.through) } else { plan.through };
         if sealed {
             return Ok(Vec::new());
         }

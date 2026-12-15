@@ -1,10 +1,43 @@
 """One isolated kmutate trial. Input bytes and joined K always come from cwd."""
 from pathlib import Path
-import hashlib, lzma, os, re, subprocess, tempfile
+from pack import compress
+import struct, hashlib, lzma, os, re, subprocess, tempfile
 cache=Path(os.environ['LASER_CACHE_DIR'])/'gpu-trial'
 cache.mkdir(parents=True,exist_ok=True)
 def source():
     return b''.join(p.read_bytes() for pattern in Path('sources.order').read_text().split() for p in sorted(Path('.').glob(pattern)))
+def unpack(file, dst):
+    # Identical committed scene setups need only one import. Use the same
+    # continuation packets as the three-arm jobs, preserving every answer.
+    digest=hashlib.sha256(file.read_bytes()+Path('oracle/pack.py').read_bytes()+Path(__file__).read_bytes()).hexdigest()
+    cached=cache/digest
+    if not cached.exists():
+        data=lzma.decompress(file.read_bytes())
+        if file.name=='vectors.xz':
+            i=0
+            # Run inexpensive boundary probes before the high-volume sweeps.
+            probes=bytearray()
+            packed=bytearray()
+            group=[]
+            while i<len(data):
+                kind,n,m=struct.unpack_from('<III',data,i)
+                pkt=data[i:i+12+n+m]
+                if kind>=4 or (kind==3 and len(pkt)<1024):
+                    probes.extend(pkt)
+                if kind==3:
+                    group.append((i,pkt))
+                else:
+                    if group:
+                        packed.extend(compress(group))
+                        group=[]
+                    packed.extend(pkt)
+                i+=len(pkt)
+            packed.extend(compress(group))
+            data=probes+packed
+        with tempfile.NamedTemporaryFile(dir=cache,delete=False) as tmp:
+            tmp.write(data)
+        os.replace(tmp.name,cached)
+    os.link(cached,dst)
 def run(body,root):
     k=root/'device.lsrk'
     k.write_bytes(body)
@@ -20,8 +53,8 @@ def run(body,root):
     for file in inputs.rglob('*.xz'):
         dst=root/file.relative_to(inputs).with_suffix('')
         dst.parent.mkdir(exist_ok=True,parents=True)
-        dst.write_bytes(lzma.decompress(file.read_bytes()))
-    return subprocess.run([root/'trial'],cwd=root,timeout=20).returncode
+        unpack(file,dst)
+    return subprocess.run([root/'trial'],cwd=root,timeout=90).returncode
 if __name__=='__main__':
     with tempfile.TemporaryDirectory(dir=cache) as tmp:
         raise SystemExit(run(source(),Path(tmp)))

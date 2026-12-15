@@ -35,6 +35,7 @@ fn main() {
     let a = vec![("c".into(),"b".into()),("x".into(),"9".into()),("c".into(),"b".into())];
     let b = vec![a[1].clone(),a[1].clone(),a[0].clone()];
     emit("A.x", &a, &b);
+    emit("A.x", &a[..2], &[a[1].clone(),a[1].clone()]);
     emit("x", &a, &a[..2]);
     emit("a.b", &a[..1], &a[1..2]);
     let mut seed=118u32;

@@ -4,10 +4,7 @@ import os, platform, json, subprocess, re, collections, csv
 S=Path(os.environ['S'])
 report=Path('evidence.json')
 def compiler_pin():
-    root=os.environ.get('KPORT')
-    if root and (Path(root)/'compiler-pin').is_file():
-        return (Path(root)/'compiler-pin').read_text().strip()
-    return os.environ['K_PIN']
+    return os.environ.get('K_PIN') or os.environ['LASER_PIN']
 result=dict(compiler=compiler_pin(),
             exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
             host=platform.platform(),passed=False,rungs={})
@@ -35,6 +32,8 @@ def collect():
         subprocess.run(['bash','check.sh','k-only'],env=clean,check=True,stdout=log,stderr=subprocess.STDOUT)
     text=run(['bash','oracle/run.sh'],'checks.log')
     r1=result['rungs'][1]=dict(commands=['check.sh k-only (no Rust tree)','python3 build/generate.py','cmp rom.lsrk $S/rom.lsrk','python3 join.py --replay'])
+    assert 'C11 header passed' in text and 'C11 header passed' in (S/'standalone.log').read_text()
+    r1['commands'].append('clang -std=c11 -fsyntax-only including schema.h (standalone and replay)')
     assert 'schema validation passed' in text
     r1['digest']=re.search(r'digest (0x[0-9a-f]+)',text)[1]
     r1['indexed_bytes']=int(re.search(r'indexed bytes (\d+)',text)[1])

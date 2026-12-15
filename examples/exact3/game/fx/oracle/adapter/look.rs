@@ -65,20 +65,23 @@ impl Emit {
     pub const fn burst(id: Id) -> Self {
         Self::new(id, true)
     }
-    pub const fn at(mut self, tick: Tick) -> Self {
-        self.now.since = tick;
+    const fn edit(mut self, op: u32, x: u32, y: u32) -> Self {
+        let mut g = generation(&self.now, None);
+        assert!(ct::fx_generation_edit(&mut g, op, x, y));
+        self.now = unpack(g);
         self
+    }
+    pub const fn at(self, tick: Tick) -> Self {
+        self.edit(1, tick.0 as u32, (tick.0 >> 32) as u32)
     }
     pub const fn since(self, tick: Tick) -> Self {
         self.at(tick)
     }
-    pub const fn until(mut self, tick: Tick) -> Self {
-        self.now.until = Some(tick);
-        self
+    pub const fn until(self, tick: Tick) -> Self {
+        self.edit(2, tick.0 as u32, (tick.0 >> 32) as u32)
     }
-    pub const fn seed(mut self, seed: u32) -> Self {
-        self.now.seed = Some(seed);
-        self
+    pub const fn seed(self, seed: u32) -> Self {
+        self.edit(3, seed, 0)
     }
     pub const fn earlier(mut self, earlier: Self) -> Self {
         let mut prev = [0; 19];
@@ -86,37 +89,29 @@ impl Emit {
         self.earlier = Some(unpack(prev));
         self
     }
-    pub const fn phase(mut self, phase: u8) -> Self {
-        self.now.phase = phase;
-        self
+    pub const fn phase(self, v: u8) -> Self {
+        self.edit(4, v as u32, 0)
     }
-    pub const fn density(mut self, density: f32) -> Self {
-        self.now.density = density;
-        self
+    pub const fn density(self, v: f32) -> Self {
+        self.edit(5, v.to_bits(), 0)
     }
-    pub const fn extent(mut self, extent: f32) -> Self {
-        self.now.extent = extent;
-        self
+    pub const fn extent(self, v: f32) -> Self {
+        self.edit(6, v.to_bits(), 0)
     }
-    pub const fn scale(mut self, scale: f32) -> Self {
-        self.now.scale = scale;
-        self
+    pub const fn scale(self, v: f32) -> Self {
+        self.edit(7, v.to_bits(), 0)
     }
-    pub const fn tint(mut self, tint: [u8; 4]) -> Self {
-        self.now.tint = tint;
-        self
+    pub const fn tint(self, v: [u8; 4]) -> Self {
+        self.edit(8, u32::from_le_bytes(v), 0)
     }
-    pub const fn layer(mut self, layer: i32) -> Self {
-        self.now.layer = layer;
-        self
+    pub const fn layer(self, v: i32) -> Self {
+        self.edit(9, v as u32, 0)
     }
-    pub const fn key(mut self, key: i32) -> Self {
-        self.now.key = key;
-        self
+    pub const fn key(self, v: i32) -> Self {
+        self.edit(10, v as u32, 0)
     }
-    pub const fn order_y(mut self) -> Self {
-        self.now.order_y = true;
-        self
+    pub const fn order_y(self) -> Self {
+        self.edit(11, 0, 0)
     }
 }
 /// A trail declaration. Its points and deadline belong to presentation history.
@@ -128,10 +123,12 @@ pub struct Trail {
 }
 impl Trail {
     pub const fn of(effect: Id) -> Self {
+        let mut words = [0; 3];
+        assert!(ct::fx_trail_of(effect.0, &mut words));
         Self {
-            effect,
-            layer: 0,
-            key: 0,
+            effect: Id(words[0]),
+            layer: words[1] as i32,
+            key: words[2] as i32,
         }
     }
     pub fn payload(&self) -> [u8; 48] {
@@ -142,7 +139,7 @@ impl Trail {
         dst
     }
 }
-components! { looks: [Emit, Trail], }
+include!("components.rs");
 /// Hostless report. A CPU upload of these numeric fields is 64 bytes a particle.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Particle {

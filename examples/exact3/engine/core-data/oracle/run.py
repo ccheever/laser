@@ -1,28 +1,33 @@
 from adapter.install import integrated
 from harvest import harvest
+from focus import focused
+from join import join
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
-lane = Path(os.environ["LANE_ROOT"])
-scratch = lane/"scratch"
-work = scratch/"work"
-if not work.exists():
-    shutil.copytree(lane/"rust", work, symlinks=True)
-crate = work/"engine/core-data"
-examples = crate/"examples"
-examples.mkdir(exist_ok=True)
+scratch=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"core-data-oracle"
+work=scratch/"work"
+crate=work/"engine/core-data"
+examples=crate/"examples"
 laser = os.environ["LASER"]
 abi = scratch/"bindings"
 lib = scratch/"libcd.a"
 os.environ["CD_HARNESS"]=str(Path("oracle").resolve())
 os.environ["CD_ABI"] = str(abi/"data.rs")
 cargo = ["--offline","--locked","-p","exact-core-data"]
-report = dict(host=platform.platform(), rust_pin=os.environ["EXACT3_PIN"],
-              compiler_pin=os.environ["K_PIN"])
+report = dict(host=platform.platform(), rust_pin=os.getenv("EXACT3_PIN"),
+              compiler_pin_env=os.getenv("K_PIN"),
+              compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 commands = []
+if "KPORT" in os.environ:
+    notes=Path(os.environ["KPORT"])/"COMPILER.md"
+    pins=re.findall(r"(?m)^Pin: ([0-9a-f]+)",notes.read_text()) if notes.exists() else []
+    if pins:
+        commit=subprocess.run(["git","rev-parse","--verify",pins[-1]+"^{commit}"],capture_output=True,text=True)
+        report["compiler_announced"]=commit.stdout.strip() or pins[-1]
 def run(*args, reject=False, cwd=None):
-    cmd = shlex.join(map(str,args)).replace(laser,"$LASER").replace(str(lane),"$LANE_ROOT")
-    if cwd: cmd = "cd $LANE_ROOT/scratch/"+cwd.name+" && "+cmd
+    cmd = shlex.join(map(str,args)).replace(laser,"$LASER").replace(str(scratch),"$CARGO_TARGET_DIR/core-data-oracle").replace(str(Path.cwd()),".")
+    if cwd: cmd = 'ROOT="$PWD" && cd "$CARGO_TARGET_DIR/core-data-oracle/'+cwd.name+'" && '+cmd.replace("./oracle/","$ROOT/oracle/")
     commands.append(cmd)
     print(cmd, flush=True)
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd)
@@ -43,17 +48,26 @@ def build():
     run(laser,"build",src,"--release","--lean","--static-lib",lib,"--emit-abi",abi)
     owner=scratch/"owner.lsrk"
     owner.write_text(Path("types.lsrk").read_text()+Path("due.lsrk").read_text()+Path("tickets.lsrk").read_text()+Path("charges.lsrk").read_text()+Path("owner.lsrk").read_text())
+    audit(owner.read_text())
     own=json.loads(run(laser,"verify",owner,"--lean","--json"))
     assert own["ok"] and own["lean_certify_ok"]
     report["owner"]=dict(source_sha256=digest(owner.read_text()),approved=own["lean_approved_sites"],
                          residual=own["lean_total_sites"]-own["lean_approved_sites"])
     run(laser,"build",owner,"--owner","CdBook","--release","--lean","--emit-abi",scratch/"ownerabi","--static-lib",scratch/"libowner.a")
     os.environ["CD_OWNER"]=str(scratch/"ownerabi/owner.rs")
+    if sys.argv[1:]==["build"]: return
     run("rustc","--edition=2021",Path("oracle/session.rs").resolve(),"-L",scratch,"-lstatic=owner","-o",scratch/"session",cwd=work)
     run(scratch/"session")
     report["rung1"]=dict(commands=commands.copy(),owner_sessions=2,approved=approved,
                          residual=proof["lean_total_sites"]-approved)
     commands.clear()
+
+def record(path,data):
+    if sys.argv[1:]==["refresh"]:
+        Path(path).write_text(data)
+    elif Path(path).read_text()!=data:
+        (scratch/Path(path).name).write_text(data)
+        raise ValueError(f"{path} differs from Rust, see {scratch}")
 
 def check():
     example("vectors","core_vectors")
@@ -61,8 +75,8 @@ def check():
     at=vectors.index("pub fn test_cd_surface_0")
     for file,data in [("vectors",vectors[:at]),("schemas",vectors[at:])]:
         assert len(data.splitlines())<=1500
-        Path("oracle/"+file+".lsrk").write_text(data)
-    hosted_vectors=harvest(run,work,crate,lane/"rust/engine/core-data")
+        record("oracle/"+file+".lsrk",data)
+    hosted_vectors=harvest(run,work,crate,reference,record)
     portable_vectors,question_vectors=vectors.split("pub fn test_cd_question_0",1)
     vectors+=hosted_vectors
     test=scratch/"replay.lsrk"
@@ -76,11 +90,17 @@ def check():
         assert old in raw,old
         print("Rejecting",old,"=>",new,flush=True)
         mutant=scratch/"mutant.lsrk"
-        mutant.write_text(raw.replace(old,new,1)+vectors)
+        # The full test above covers every vector. For each fault run
+        # every case reachable from the changed declaration on all arms.
+        offset=raw.index(old)
+        target=re.findall(r"(?m)^(?:pub )?fn (\w+)",raw[:offset])[-1]
+        subset=focused(raw+vectors,{target})
+        assert old in subset
+        mutant.write_text(subset.replace(old,new,1))
         output=run(laser,"test",mutant,"--json",reject=True)
         result=json.loads(output)
         assert result["failed"]>0,output
-        refused.append([old,new,result["failed"]])
+        refused.append([old,new,result["failed"],target])
     report["rung2"]=dict(commands=commands.copy(),vectors_sha256=digest(vectors),
                           passed=verdict["passed"],arms=verdict["arms"],mutations=refused)
     commands.clear()
@@ -92,7 +112,7 @@ def check():
     assert n==portable_vectors.count("pub fn test_cd_")
     report["wasm32"]=dict(commands=commands.copy(),passed=n)
     commands.clear()
-    counts,calls=integrated(run,work,crate,lane/"rust/engine/core-data",scratch)
+    counts,calls=integrated(run,work,crate,reference,scratch)
     report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,bindings_exercised=calls,complete=False)
     report["rung2"]["dependency_tests"]=raw.count("pub fn test_")
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
@@ -116,15 +136,36 @@ def bench():
     finally:
         (examples/"core_tree.rs").unlink(missing_ok=True)
 
-raw="".join(Path(path).read_text()+"\n" for path in Path("order").read_text().split())
-portable=raw
-raw+="".join(Path(path).read_text()+"\n" for path in Path("hosted").read_text().split())
-declared=set(re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)",raw))
+portable=join(Path("order").read_text().split())
+raw=portable+join(Path("hosted").read_text().split())
+def audit(program):
+    names=re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const) (\w+)",program)
+    assert len(set(names))==len(names)
+    assert "Slice[i64]" not in program
+    for line in program.splitlines():
+        if ".eq_at(" in line: assert re.search(r'\.eq_at\([^,]+,\s*b"',line),line
+        assert not re.search(r'\bf32\b.*\d+\.\d+\s*[-+*/]',line),line
+    assert max(map(int,re.findall(r'FixedArray\[\w+, *(\d+)',program)),default=0)<=16384
+    return set(names)
+declared=audit(raw)
 called=set(re.findall(r"\b((?:cd_|ce_|base_|plan_|num_)\w+)\(",raw))
 assert not called-declared, sorted(called-declared)
 src=scratch/"data.lsrk"
 src.write_text(raw)
 report["source_sha256"]=digest(raw)
+if sys.argv[1:]==["build"]:
+    build()
+    sys.exit()
+assert sys.argv[1:] in ([],["refresh"],["bench"],["all"])
+tree=Path(os.environ["RUST_TREE"]).resolve()
+reference=tree/"engine/core-data"
+assert (reference/"src/lib.rs").exists()
+if work.exists(): shutil.rmtree(work)
+shutil.copytree(tree,work,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+examples.mkdir(exist_ok=True)
+report["rustc"]=run("rustc","--version",cwd=work).strip()
 build()
-if sys.argv[1:]==["bench"]: bench()
-else: check()
+if sys.argv[1:] in (["bench"],["all"]):
+    bench()
+    commands.clear()
+if sys.argv[1:]!=["bench"]: check()

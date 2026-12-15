@@ -1,0 +1,7 @@
+file	line	was	became	equivalence
+motion.lsrk	128	>	>=	At zero speed the scaled finite direction has zero length. The second conjunct still requires length strictly above the nonnegative cap.
+motion.lsrk	195	ab2>0.0	true	For a zero displacement both numerator and denominator are zero. st_bound maps their NaN quotient to zero through st_max, the initial t. Positive squared distances take the original path.
+motion.lsrk	203	gm_v3_eq(a: v,b: gm_v3_zero())	false	With zero velocity and finite inputs the predicted position is unchanged. Overshoot and outside entry are false. Inside, the dot is zero. All three paths return the original v.
+blend.lsrk	99	l.fault==8	true	The only consumer st_motion immediately clamps the nonnegative speed to the same f32 limit. Fault 8 returns the projected raw vector with the same facing.
+blend.lsrk	99	==	!=	The branch changes only the speed before the same clamp in st_motion. The returned fault-8 vector bypasses that speed and facing is independent of it.
+school.lsrk	144	>	>=	At equality the extra assignment copies movers into lists, already initialized to the equal retained count.

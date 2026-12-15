@@ -13,3 +13,15 @@
 [inferred] Profile only after independent security review. The implementation has variable-time secret-dependent table reads, branches and multiplication, no guaranteed erasure and no assurance against side channels. The RSA upper bound and comprehensive malformed SEC1, DER and low-order point sets lack differential coverage. The signing retry limit is 128 and slice lengths must fit u32. A working arithmetic port is not a shipping recommendation.
 
 [observed] Vendor copies are unchanged from Exact3 K grants/sha256.lsrk, trust/{field,ed25519}.lsrk, data/crypto/sha512.lsrk and base text snapshot 001. The local segmented SHA-512 routine avoids allocating concatenated inputs. Update 1 imports only declarations of integer records. Here the joined private helpers share fixed arrays and the standalone Wasm entry, so the update removed no join.
+
+## Clean checkout audit
+
+[observed] The first kmutate sample tried 347 edits in the nine implementation files and 50 in the vendor copies. Ninety-nine survived. Exact-width HMAC keys, the Ed25519 compressed sign bit, low-order field reductions, exceptional P-256 point additions, out-of-range scalars and RSA encoded messages needed more coverage. The new RSA vectors include trailing exponent bytes, a signature increased by the modulus and a unit exponent with a matching encoded message. Rust refuses all three. The internal padding tests exercise rejection paths that an earlier signature mismatch can hide. The 21 selected mutations in check.sh remain separate.
+
+[observed] The signing loop and verifier share the scalar range predicate. The new tests check rejection before publication, the retry bound, the loaded coordinate width and both halves of the signature. The final P-256 sweep rejected all 40 sampled faults. mutation-survivors.tsv records equivalent edits across the sweeps. The tests provide no assurance of constant-time behavior or resistance to fault injection.
+
+[observed] A combined key creation, signing and verification replay exhausted Pilot fuel in test_sc_seed_limits and test_sc_seed_pair. Both native arms returned true. The Rust oracle now harvests each stage on the same inputs, so each comparison has its own Pilot budget. The native runtime tests also exercise the combined path. K owns the opaque key loan, public span, compact and alternate Debug strings and signing calls. The host supplies system entropy and ties the borrowed result to its Rust owner.
+
+[observed] With RUST_TREE unset the archived K build passed 105 committed Rust comparisons and 26 supplemental tests on optimized native, ASan/UBSan, Pilot and Wasm. The digest in evidence.json covers the combined suite. The initial compiler and benchmark figures above are historical.
+
+[observed] The archive run also passed six unchanged crate tests, ten registry tests and three additional runtime exercises. The latest seven pairs for 10,000 AES-256-GCM operations gave median Rust and K times of 2.189 and 11.364 ms, and peak RSS medians of 2,080,768 and 2,064,384 bytes. The hosts were shared and the benchmark includes native loan and allocation overhead. Keep the production implementation.

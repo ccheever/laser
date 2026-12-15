@@ -7,9 +7,9 @@
         "command": "$LASER verify gen.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 61,
-        "sites": 106,
-        "residual": 45
+        "approved": 103,
+        "sites": 174,
+        "residual": 71
       },
       {
         "command": "$LASER build gen.lsrk --target=native64 --release --lean --emit-abi genabi --static-lib libgen.a",
@@ -30,9 +30,9 @@
         "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 87,
-        "sites": 109,
-        "residual": 22
+        "approved": 129,
+        "sites": 177,
+        "residual": 48
       },
       {
         "command": "$LASER build portable.lsrk --target=wasm32 --release --lean -o portable.wasm",
@@ -43,9 +43,9 @@
         "command": "$LASER verify code.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 373,
-        "sites": 519,
-        "residual": 146
+        "approved": 437,
+        "sites": 611,
+        "residual": 174
       },
       {
         "command": "$LASER build code.lsrk --release --lean --emit-abi codeabi --static-lib libcode.a",
@@ -69,9 +69,9 @@
         "command": "$LASER verify owner.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 605,
-        "sites": 931,
-        "residual": 326
+        "approved": 671,
+        "sites": 1026,
+        "residual": 355
       },
       {
         "command": "$LASER build owner.lsrk --owner PlanCodeAssembler --release --lean --emit-abi ownerabi --static-lib libowner.a",
@@ -81,12 +81,17 @@
     ],
     "2": [
       {
+        "command": "$PLAN_RUSTC --version",
+        "cwd": "$RUST_TREE",
+        "exit": 0
+      },
+      {
         "command": "cargo build --offline --locked --release -p exact-plan",
         "cwd": "$RUST_TREE",
         "exit": 0
       },
       {
-        "command": "$PLAN_RUSTC --edition=2021 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 -Clto=thin $CODE/oracle/vectors.rs --extern exact_plan=$RELEASE/libexact_plan.rlib -Ldependency=$RELEASE -Ldependency=$RELEASE/build/arcstr/61d6d8a240b0636e/out -Ldependency=$RELEASE/build/arcstr/c4eb76d8dd133997/out -Ldependency=$RELEASE/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$RELEASE/build/block-buffer/c8aa81f479170f78/out -Ldependency=$RELEASE/build/cfg-if/25f556624600c58a/out -Ldependency=$RELEASE/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$RELEASE/build/cpufeatures/45382c5b98f846be/out -Ldependency=$RELEASE/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$RELEASE/build/crypto-common/1cef7c1f7e6666b2/out -Ldependency=$RELEASE/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$RELEASE/build/digest/4877efe74a4b343d/out -Ldependency=$RELEASE/build/digest/bac7ab6c92df9dd5/out -Ldependency=$RELEASE/build/exact-canvas/594823618b779d30/out -Ldependency=$RELEASE/build/exact-color/596b1c31c9b5a0e6/out -Ldependency=$RELEASE/build/exact-data-seam/74e5a67274d718d8/out -Ldependency=$RELEASE/build/exact-data-seam/aba8fd4d771c2f5b/out -Ldependency=$RELEASE/build/exact-grants/5d3f608b745ad631/out -Ldependency=$RELEASE/build/exact-js-value/563ebf8562fa2e98/out -Ldependency=$RELEASE/build/exact-js-value/b96869076ab70162/out -Ldependency=$RELEASE/build/exact-motion/613697d89a154af3/out -Ldependency=$RELEASE/build/exact-num/352f0a224b7a148d/out -Ldependency=$RELEASE/build/exact-num/89ba67ce928593a3/out -Ldependency=$RELEASE/build/exact-plan/1691adce896d29af/out -Ldependency=$RELEASE/build/exact-plan/223157661b4a7c75/out -Ldependency=$RELEASE/build/exact-plan/2c9c98b62125188d/out -Ldependency=$RELEASE/build/exact-plan/926bb78d1fe7ed44/out -Ldependency=$RELEASE/build/exact-plan/bb4a447ac7b8ec0b/out -Ldependency=$RELEASE/build/exact-plan-analysis/4eb33134ebb768e5/out -Ldependency=$RELEASE/build/exact-plan-analysis/fe8764a18a2dea31/out -Ldependency=$RELEASE/build/form_urlencoded/8824f0d4ca04d952/out -Ldependency=$RELEASE/build/form_urlencoded/c187150573766aee/out -Ldependency=$RELEASE/build/form_urlencoded/e26474d7483f3c0e/out -Ldependency=$RELEASE/build/generic-array/0b6cb1dfe05592ac/out -Ldependency=$RELEASE/build/generic-array/27df5956f3cf0a40/out -Ldependency=$RELEASE/build/icu_collections/6c24179fffd93642/out -Ldependency=$RELEASE/build/icu_locale_core/068062c9e1f47439/out -Ldependency=$RELEASE/build/icu_normalizer/34fdbfcec833fdec/out -Ldependency=$RELEASE/build/icu_normalizer_data/242b1f64badc7293/out -Ldependency=$RELEASE/build/icu_properties/4f277ed98c9c0569/out -Ldependency=$RELEASE/build/icu_properties_data/38b4f0752904a586/out -Ldependency=$RELEASE/build/icu_provider/15d2e81543ffa547/out -Ldependency=$RELEASE/build/idna/79eec169ebafb0bf/out -Ldependency=$RELEASE/build/idna_adapter/b7e99771fad2cda4/out -Ldependency=$RELEASE/build/itoa/109d90c86aaeb853/out -Ldependency=$RELEASE/build/itoa/fe353c8d31272459/out -Ldependency=$RELEASE/build/libc/70bc89a0fe2cf917/out -Ldependency=$RELEASE/build/libc/9d4ae7f53e226637/out -Ldependency=$RELEASE/build/libm/bab7a22e09df95f3/out -Ldependency=$RELEASE/build/litemap/c919b2d5cc45bda4/out -Ldependency=$RELEASE/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$RELEASE/build/memchr/fcd4112265cd1d11/out -Ldependency=$RELEASE/build/percent-encoding/240ba74a4cbe747b/out -Ldependency=$RELEASE/build/percent-encoding/8fdf44c5c7191077/out -Ldependency=$RELEASE/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$RELEASE/build/plan-code-k/8f1db6f3ab544ab5/out -Ldependency=$RELEASE/build/potential_utf/ce406ad5aba54a7b/out -Ldependency=$RELEASE/build/proc-macro2/103c0a3beaa8a98e/out -Ldependency=$RELEASE/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$RELEASE/build/quote/6629ff850b6c2a59/out -Ldependency=$RELEASE/build/quote/bd97687625d79199/out -Ldependency=$RELEASE/build/serde/8d237488e650b860/out -Ldependency=$RELEASE/build/serde/9efbb1dee3d9a58b/out -Ldependency=$RELEASE/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$RELEASE/build/serde_core/a6824e85c8184c26/out -Ldependency=$RELEASE/build/serde_json/223592f098bbfc4c/out -Ldependency=$RELEASE/build/serde_json/b50c80a2e938698e/out -Ldependency=$RELEASE/build/sha2/0c2a2f5423b2e445/out -Ldependency=$RELEASE/build/sha2/ff82d2b63a24e671/out -Ldependency=$RELEASE/build/smallvec/97ba155d1a3478db/out -Ldependency=$RELEASE/build/stable_deref_trait/f606bd79f6e78a37/out -Ldependency=$RELEASE/build/syn/13b89fbe77a1037a/out -Ldependency=$RELEASE/build/syn/1c6930c2aa440fc5/out -Ldependency=$RELEASE/build/synstructure/40e8c376a9306ef1/out -Ldependency=$RELEASE/build/tinystr/2eb1319a6921c4bb/out -Ldependency=$RELEASE/build/triomphe/2de55fd08ba65a69/out -Ldependency=$RELEASE/build/triomphe/78161c7fd2044745/out -Ldependency=$RELEASE/build/typenum/07bf689b89602535/out -Ldependency=$RELEASE/build/typenum/fb45370b37f5e131/out -Ldependency=$RELEASE/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$RELEASE/build/url/f848c2e4a570fad8/out -Ldependency=$RELEASE/build/utf8_iter/3bef09e5ea58121d/out -Ldependency=$RELEASE/build/utf_types/0ed31f50696f1e89/out -Ldependency=$RELEASE/build/version_check/4902ca3d525390fc/out -Ldependency=$RELEASE/build/writeable/3f001c598c9dffd6/out -Ldependency=$RELEASE/build/yoke/4077fad8069cb779/out -Ldependency=$RELEASE/build/zerofrom/e3d0b9e33f3c6949/out -Ldependency=$RELEASE/build/zerotrie/ee5966f94ba65ad3/out -Ldependency=$RELEASE/build/zerovec/9665749289660fcd/out -Ldependency=$RELEASE/build/zmij/0efd358014760404/out -Ldependency=$RELEASE/build/zmij/71004e2288cc996a/out -o vectors",
+        "command": "$PLAN_RUSTC --edition=2021 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 -Clto=thin $CODE/oracle/vectors.rs --extern exact_plan=$RELEASE/libexact_plan.rlib -Ldependency=$RELEASE -Ldependency=$RELEASE/build/arcstr/61d6d8a240b0636e/out -Ldependency=$RELEASE/build/arcstr/c4eb76d8dd133997/out -Ldependency=$RELEASE/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$RELEASE/build/block-buffer/c8aa81f479170f78/out -Ldependency=$RELEASE/build/cfg-if/25f556624600c58a/out -Ldependency=$RELEASE/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$RELEASE/build/cpufeatures/45382c5b98f846be/out -Ldependency=$RELEASE/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$RELEASE/build/crypto-common/1cef7c1f7e6666b2/out -Ldependency=$RELEASE/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$RELEASE/build/digest/4877efe74a4b343d/out -Ldependency=$RELEASE/build/digest/bac7ab6c92df9dd5/out -Ldependency=$RELEASE/build/exact-canvas/594823618b779d30/out -Ldependency=$RELEASE/build/exact-color/596b1c31c9b5a0e6/out -Ldependency=$RELEASE/build/exact-data-seam/7066e1c495f828fc/out -Ldependency=$RELEASE/build/exact-data-seam/74e5a67274d718d8/out -Ldependency=$RELEASE/build/exact-data-seam/aba8fd4d771c2f5b/out -Ldependency=$RELEASE/build/exact-grants/5d3f608b745ad631/out -Ldependency=$RELEASE/build/exact-js-value/563ebf8562fa2e98/out -Ldependency=$RELEASE/build/exact-js-value/b96869076ab70162/out -Ldependency=$RELEASE/build/exact-js-value/bf7815fd88071763/out -Ldependency=$RELEASE/build/exact-motion/613697d89a154af3/out -Ldependency=$RELEASE/build/exact-num/352f0a224b7a148d/out -Ldependency=$RELEASE/build/exact-num/89ba67ce928593a3/out -Ldependency=$RELEASE/build/exact-plan/1691adce896d29af/out -Ldependency=$RELEASE/build/exact-plan/223157661b4a7c75/out -Ldependency=$RELEASE/build/exact-plan/2c9c98b62125188d/out -Ldependency=$RELEASE/build/exact-plan/50eb36ba81379c76/out -Ldependency=$RELEASE/build/exact-plan/926bb78d1fe7ed44/out -Ldependency=$RELEASE/build/exact-plan/92cbe03aeac6ba25/out -Ldependency=$RELEASE/build/exact-plan/bb4a447ac7b8ec0b/out -Ldependency=$RELEASE/build/exact-plan-analysis/4eb33134ebb768e5/out -Ldependency=$RELEASE/build/exact-plan-analysis/f1ad778ffe8f41cb/out -Ldependency=$RELEASE/build/exact-plan-analysis/fe8764a18a2dea31/out -Ldependency=$RELEASE/build/form_urlencoded/8824f0d4ca04d952/out -Ldependency=$RELEASE/build/form_urlencoded/c187150573766aee/out -Ldependency=$RELEASE/build/form_urlencoded/e26474d7483f3c0e/out -Ldependency=$RELEASE/build/generic-array/0b6cb1dfe05592ac/out -Ldependency=$RELEASE/build/generic-array/27df5956f3cf0a40/out -Ldependency=$RELEASE/build/icu_collections/6c24179fffd93642/out -Ldependency=$RELEASE/build/icu_locale_core/068062c9e1f47439/out -Ldependency=$RELEASE/build/icu_normalizer/34fdbfcec833fdec/out -Ldependency=$RELEASE/build/icu_normalizer_data/242b1f64badc7293/out -Ldependency=$RELEASE/build/icu_properties/4f277ed98c9c0569/out -Ldependency=$RELEASE/build/icu_properties_data/38b4f0752904a586/out -Ldependency=$RELEASE/build/icu_provider/15d2e81543ffa547/out -Ldependency=$RELEASE/build/idna/79eec169ebafb0bf/out -Ldependency=$RELEASE/build/idna_adapter/b7e99771fad2cda4/out -Ldependency=$RELEASE/build/itoa/109d90c86aaeb853/out -Ldependency=$RELEASE/build/itoa/fe353c8d31272459/out -Ldependency=$RELEASE/build/libc/70bc89a0fe2cf917/out -Ldependency=$RELEASE/build/libc/9d4ae7f53e226637/out -Ldependency=$RELEASE/build/libm/bab7a22e09df95f3/out -Ldependency=$RELEASE/build/litemap/c919b2d5cc45bda4/out -Ldependency=$RELEASE/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$RELEASE/build/memchr/fcd4112265cd1d11/out -Ldependency=$RELEASE/build/percent-encoding/240ba74a4cbe747b/out -Ldependency=$RELEASE/build/percent-encoding/8fdf44c5c7191077/out -Ldependency=$RELEASE/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$RELEASE/build/plan-code-k/24203afafe171064/out -Ldependency=$RELEASE/build/plan-code-k/8f1db6f3ab544ab5/out -Ldependency=$RELEASE/build/potential_utf/ce406ad5aba54a7b/out -Ldependency=$RELEASE/build/proc-macro2/103c0a3beaa8a98e/out -Ldependency=$RELEASE/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$RELEASE/build/quote/6629ff850b6c2a59/out -Ldependency=$RELEASE/build/quote/bd97687625d79199/out -Ldependency=$RELEASE/build/serde/8d237488e650b860/out -Ldependency=$RELEASE/build/serde/9efbb1dee3d9a58b/out -Ldependency=$RELEASE/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$RELEASE/build/serde_core/a6824e85c8184c26/out -Ldependency=$RELEASE/build/serde_json/223592f098bbfc4c/out -Ldependency=$RELEASE/build/serde_json/b50c80a2e938698e/out -Ldependency=$RELEASE/build/sha2/0c2a2f5423b2e445/out -Ldependency=$RELEASE/build/sha2/ff82d2b63a24e671/out -Ldependency=$RELEASE/build/smallvec/97ba155d1a3478db/out -Ldependency=$RELEASE/build/stable_deref_trait/f606bd79f6e78a37/out -Ldependency=$RELEASE/build/syn/13b89fbe77a1037a/out -Ldependency=$RELEASE/build/syn/1c6930c2aa440fc5/out -Ldependency=$RELEASE/build/synstructure/40e8c376a9306ef1/out -Ldependency=$RELEASE/build/tinystr/2eb1319a6921c4bb/out -Ldependency=$RELEASE/build/triomphe/2de55fd08ba65a69/out -Ldependency=$RELEASE/build/triomphe/78161c7fd2044745/out -Ldependency=$RELEASE/build/typenum/07bf689b89602535/out -Ldependency=$RELEASE/build/typenum/fb45370b37f5e131/out -Ldependency=$RELEASE/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$RELEASE/build/url/f848c2e4a570fad8/out -Ldependency=$RELEASE/build/utf8_iter/3bef09e5ea58121d/out -Ldependency=$RELEASE/build/utf_types/0ed31f50696f1e89/out -Ldependency=$RELEASE/build/version_check/4902ca3d525390fc/out -Ldependency=$RELEASE/build/writeable/3f001c598c9dffd6/out -Ldependency=$RELEASE/build/yoke/4077fad8069cb779/out -Ldependency=$RELEASE/build/zerofrom/e3d0b9e33f3c6949/out -Ldependency=$RELEASE/build/zerotrie/ee5966f94ba65ad3/out -Ldependency=$RELEASE/build/zerovec/9665749289660fcd/out -Ldependency=$RELEASE/build/zmij/0efd358014760404/out -Ldependency=$RELEASE/build/zmij/71004e2288cc996a/out -o vectors",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -101,10 +106,20 @@
         "exit": 0
       },
       {
+        "command": "$PLAN_RUSTC --edition=2021 $CODE/oracle/owner.rs -L. -lstatic=owner -o test_owner",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./test_owner",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
         "command": "$LASER test test.lsrk --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 16,
+        "passed": 21,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -115,7 +130,7 @@
         "command": "$LASER test numbers.lsrk --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 1,
+        "passed": 2,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -344,7 +359,7 @@
         "exit": 1,
         "rejected": "FAIL test_plan_code_reads:",
         "output": "FAIL test_plan_code_reads: pilot=Ok(0) arm1=`test_plan_code_reads 0 0` arm2=`test_plan_code_reads 0 0`",
-        "mutation": "reads\tregion==arms[owner]\tregion!=arms[owner]"
+        "mutation": "reads\tregion==as_u64(arms[owner])\tregion!=as_u64(arms[owner])"
       },
       {
         "command": "$LASER test mut28.lsrk",
@@ -553,10 +568,154 @@
         "rejected": "FAIL test_plan_code_retry:",
         "output": "FAIL test_plan_code_retry: pilot=Ok(0) arm1=`test_plan_code_retry 0 0` arm2=`test_plan_code_retry 0 0`",
         "mutation": "retry\tif label.index>=state.labels:\tif label.index<=state.labels:"
+      },
+      {
+        "command": "$LASER test mut54.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_schema:",
+        "output": "FAIL test_plan_code_schema: pilot=Ok(0) arm1=`test_plan_code_schema 0 0` arm2=`test_plan_code_schema 0 0`",
+        "mutation": "schema\tif n==3:\tif true:"
+      },
+      {
+        "command": "$LASER test mut55.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_schema:",
+        "output": "FAIL test_plan_code_schema: pilot=Ok(0) arm1=`test_plan_code_schema 0 0` arm2=`test_plan_code_schema 0 0`",
+        "mutation": "schema\tif n>4 and data.eq_at(at,b\"idx:\")\tif n>=4 and data.eq_at(at,b\"idx:\")"
+      },
+      {
+        "command": "$LASER test mut56.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_pages:",
+        "output": "FAIL test_plan_code_pages: pilot=Err(\"Trap(Bounds { detail: \\\"slice.at(12) out of bounds (len=12)\\\" })\") arm1=`test_plan_code_pages 1 0` arm2=`test_plan_code_pages 1 0`",
+        "mutation": "pages\tif list>=limit:\tif list>limit:"
+      },
+      {
+        "command": "$LASER test mut57.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_pages:",
+        "output": "FAIL test_plan_code_pages: pilot=Ok(0) arm1=`test_plan_code_pages 0 0` arm2=`test_plan_code_pages 0 0`",
+        "mutation": "pages\tif types[page*4]!=6 or types[list*4]!=5:\tif types[page*4]!=6 and types[list*4]!=5:"
+      },
+      {
+        "command": "$LASER test mut58.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_pages:",
+        "output": "FAIL test_plan_code_pages: pilot=Ok(0) arm1=`test_plan_code_pages 0 0` arm2=`test_plan_code_pages 0 0`",
+        "mutation": "pages\tif view.item==PLAN_NONE: return view\tif false: return view"
+      },
+      {
+        "command": "$LASER test mut59.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_pages:",
+        "output": "FAIL test_plan_code_pages: pilot=Ok(0) arm1=`test_plan_code_pages 0 0` arm2=`test_plan_code_pages 0 0`",
+        "mutation": "pages\tif f>=63 or f==0\tif f>63 or f==0"
+      },
+      {
+        "command": "$LASER test mut60.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_pages:",
+        "output": "FAIL test_plan_code_pages: pilot=Err(\"Trap(Bounds { detail: \\\"slice.at(0) out of bounds (len=0)\\\" })\") arm1=`test_plan_code_pages 1 0` arm2=`test_plan_code_pages 1 0`",
+        "mutation": "pages\tif first>=available or j>=available-first:\tif false:"
+      },
+      {
+        "command": "$LASER test mut61.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_writer:",
+        "output": "FAIL test_plan_code_writer: pilot=Ok(0) arm1=`test_plan_code_writer 0 0` arm2=`test_plan_code_writer 0 0`",
+        "mutation": "writer\tif not plan_code_one(state:, edit dst:, op:, kind: 3, bits: 0): return false\tif not plan_code_one(state:, edit dst:, op:, kind: 3, bits: 0): return true"
+      },
+      {
+        "command": "$LASER test mut62.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_writer:",
+        "output": "FAIL test_plan_code_writer: pilot=Ok(0) arm1=`test_plan_code_writer 0 0` arm2=`test_plan_code_writer 0 0`",
+        "mutation": "writer\tif state.finished or state.labels!=labels.len or state.patches!=patches.len:\tif false:"
+      },
+      {
+        "command": "$LASER test mut63.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\tbody.pc<branch.target\tbody.pc<=branch.target"
+      },
+      {
+        "command": "$LASER test mut64.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "output": "FAIL test_plan_code_checks: pilot=Ok(0) arm1=`test_plan_code_checks 0 0` arm2=`test_plan_code_checks 0 0`",
+        "mutation": "checks\tbranch.pc<body.target\tbranch.pc<=body.target"
+      },
+      {
+        "command": "$LASER test mut65.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_numeric:",
+        "output": "FAIL test_plan_code_numeric: pilot=Ok(0) arm1=`test_plan_code_numeric 0 0` arm2=`test_plan_code_numeric 0 0`",
+        "mutation": "numeric\tif a[i]!=b[i]:\tif true:"
+      },
+      {
+        "command": "$LASER test mut66.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_numeric:",
+        "output": "FAIL test_plan_code_numeric: pilot=Ok(0) arm1=`test_plan_code_numeric 0 0` arm2=`test_plan_code_numeric 0 0`",
+        "mutation": "numeric\tlet inclusive=(m&1)==0\tlet inclusive=(m&1)!=0"
+      },
+      {
+        "command": "$LASER test mut67.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_frames:",
+        "output": "FAIL test_plan_code_frames: pilot=Ok(0) arm1=`test_plan_code_frames 0 0` arm2=`test_plan_code_frames 0 0`",
+        "mutation": "frames\tif reader>=as_u64(arms.len):\tif true:"
+      },
+      {
+        "command": "$LASER test mut68.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_frames:",
+        "output": "FAIL test_plan_code_frames: pilot=Ok(0) arm1=`test_plan_code_frames 0 0` arm2=`test_plan_code_frames 0 0`",
+        "mutation": "frames\tif owner<=as_u64(PLAN_NONE):\tif owner<as_u64(PLAN_NONE):"
+      },
+      {
+        "command": "$LASER test mut69.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_orders:",
+        "output": "FAIL test_plan_code_orders: pilot=Ok(0) arm1=`test_plan_code_orders 0 0` arm2=`test_plan_code_orders 0 0`",
+        "mutation": "orders\tif e.tag==PLAN_TRUNCATED:\tif true:"
+      },
+      {
+        "command": "$LASER test mut70.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_frames:",
+        "output": "FAIL test_plan_code_frames: pilot=Ok(0) arm1=`test_plan_code_frames 0 0` arm2=`test_plan_code_frames 0 0`",
+        "mutation": "frames\tif visit==2: return PLAN_CAPACITY\tif false: return PLAN_CAPACITY"
       }
     ],
     "3": [
       {
+        "command": "cargo test --offline --locked --release -p exact-plan --test plan_code_audit",
+        "cwd": "$WORK/overlay",
+        "exit": 0,
+        "passed": 2,
+        "ignored": 0,
+        "streams": 15
+      },
+      {
         "command": "cargo test --offline --locked --release -p exact-plan",
         "cwd": "$RUST_TREE",
         "exit": 0,
@@ -583,11 +742,21 @@
         "exit": 0,
         "passed": 28,
         "ignored": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release -p exact-plan --test plan_code_audit",
+        "cwd": "$WORK/overlay",
+        "exit": 0,
+        "passed": 2,
+        "ignored": 0,
+        "streams": 15
       }
     ]
   },
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "wasm_steps": 721,
   "vectors": {
     "checks": {
@@ -676,7 +845,9 @@
       "sha256": "764a4b4882e50c56f9b4368a0f0ef94298c603e5bf07287f5ded7952a505288e"
     }
   },
-  "mutations_rejected": 54,
+  "mutations_rejected": 71,
+  "stock_streams": 15,
+  "overlay_streams": 15,
   "files": {
     "plan/build/check_code.rs": 3,
     "plan/src/asm.rs": 3,

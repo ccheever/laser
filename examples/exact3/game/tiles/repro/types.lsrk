@@ -1,0 +1,3 @@
+pub record GtHit:
+	x: i32
+	distance: f32

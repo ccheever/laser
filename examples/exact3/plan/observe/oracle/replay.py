@@ -1,9 +1,16 @@
 def lit(h):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(h))+'"'
 def replay(lines):
+    yield open("oracle/schema_test.lsrk").read()
+    yield open("oracle/codec_test.lsrk").read()
     for i,row in enumerate(lines):
-        op,*args=row.split(' ')
-        if op=='quote':
+        op,*args=row.split()
+        args=['' if arg=='.' else arg for arg in args]
+        if op=='limits':
+            yield f"""pub fn test_obs_limits() -> bool:
+	return OBS_PERSIST_LIMIT=={args[0]} and OBS_MAX_BYTES=={args[1]} and OBS_MAX_VALUES=={args[2]}
+"""
+        elif op=='quote':
             a,b=args
             yield f"""pub fn test_obs_{i}() -> bool:
 	var dst: FixedArray[u8, 256]=fixed_new()

@@ -11,7 +11,7 @@ fn rust(reg: &SyncRegistration) -> String {
 fn k(reg: &SyncRegistration) -> String {
     let mut buf = [0; 96];
     let n = bg::bg_validate(reg.task_id.as_bytes(), reg.min_interval_ms, &mut buf).unwrap();
-    String::from_utf8(buf[..n as usize].to_vec()).unwrap()
+    String::from_utf8(buf[..usize::try_from(n).unwrap()].to_vec()).unwrap()
 }
 fn main() {
     let inputs = [

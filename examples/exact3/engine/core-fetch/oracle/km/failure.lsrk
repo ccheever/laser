@@ -1,0 +1,77 @@
+@export_abi
+pub fn test_fetch_diagnostic_171() -> bool:
+	var output: FixedArray[u8,256]=fixed_new()
+	let n=fetch_failure(spec: b"", name: b"Page", source: b"read", path: b"/data", body: b"{\x22data\x22:{\x22rows\x22:[{},{}]}}", ty: 0, graphql: true, page: true, maximum: 1, edit dst: output.as_mut_slice())
+	return output[0]==1 and n-1==41 and output.as_slice().eq_at(1,b"read: list exceeds the declared maximum 1")
+
+@export_abi
+pub fn test_fetch_diagnostic_172() -> bool:
+	var output: FixedArray[u8,256]=fixed_new()
+	let n=fetch_failure(spec: b"", name: b"Page", source: b"read", path: b"/data", body: b"{\x22data\x22:{\x22rows\x22:[false,{}]}}", ty: 0, graphql: true, page: true, maximum: 0, edit dst: output.as_mut_slice())
+	return output[0]==1 and n-1==35 and output.as_slice().eq_at(1,b"read: the reply does not match Page")
+
+@export_abi
+pub fn test_fetch_diagnostic_174() -> bool:
+	var output: FixedArray[u8,256]=fixed_new()
+	let n=fetch_failure(spec: b"", name: b"Page", source: b"read", path: b"/data", body: b"{\x22errors\x22:[{\x22message\x22:\x22offline\x22}],\x22data\x22:{}}", ty: 0, graphql: true, page: true, maximum: 0, edit dst: output.as_mut_slice())
+	return output[0]==2 and n-5==13 and output.as_slice().eq_at(5,b"read: offline")
+
+@export_abi
+pub fn test_fetch_diagnostic_175() -> bool:
+	var output: FixedArray[u8,256]=fixed_new()
+	let n=fetch_failure(spec: b"", name: b"Page", source: b"read", path: b"/data", body: b"{}", ty: 0, graphql: true, page: true, maximum: 0, edit dst: output.as_mut_slice())
+	return output[0]==1 and n-1==38 and output.as_slice().eq_at(1,b"read: the reply has nothing at `/data`")
+
+@export_abi
+pub fn test_fetch_diagnostic_176() -> bool:
+	var output: FixedArray[u8,256]=fixed_new()
+	let n=fetch_failure(spec: b"", name: b"Page", source: b"read", path: b"/data", body: b"{", ty: 0, graphql: true, page: true, maximum: 0, edit dst: output.as_mut_slice())
+	return output[0]==2 and n-5==75 and output.as_slice().eq_at(5,b"read: the reply is not JSON: EOF while parsing an object at line 1 column 1")
+
+@export_abi
+pub fn test_fetch_failure_0() -> bool:
+	var output: FixedArray[u8,256]=fixed_new()
+	let n=fetch_failure(spec: b"\x03", name: b"string", source: b"load", path: b"", body: b"false", ty: 0, graphql: false, page: false, maximum: 0, edit dst: output.as_mut_slice())
+	return n==36 and output.as_slice().eq_at(0,b"\x01load: expected a string, got a bool")
+
+@export_abi
+pub fn test_fetch_failure_1() -> bool:
+	var output: FixedArray[u8,256]=fixed_new()
+	let n=fetch_failure(spec: b"\x03", name: b"string", source: b"load", path: b"", body: b"null", ty: 0, graphql: false, page: false, maximum: 0, edit dst: output.as_mut_slice())
+	return n==34 and output.as_slice().eq_at(0,b"\x01load: expected a string, got null")
+
+@export_abi
+pub fn test_fetch_failure_2() -> bool:
+	var output: FixedArray[u8,256]=fixed_new()
+	let n=fetch_failure(spec: b"\x03", name: b"string", source: b"load", path: b"", body: b"1", ty: 0, graphql: false, page: false, maximum: 0, edit dst: output.as_mut_slice())
+	return n==38 and output.as_slice().eq_at(0,b"\x01load: expected a string, got a number")
+
+@export_abi
+pub fn test_fetch_failure_3() -> bool:
+	var output: FixedArray[u8,256]=fixed_new()
+	let n=fetch_failure(spec: b"\x03", name: b"string", source: b"load", path: b"", body: b"{}", ty: 0, graphql: false, page: false, maximum: 0, edit dst: output.as_mut_slice())
+	return n==39 and output.as_slice().eq_at(0,b"\x01load: expected a string, got an object")
+
+@export_abi
+pub fn test_fetch_failure_4() -> bool:
+	var output: FixedArray[u8,256]=fixed_new()
+	let n=fetch_failure(spec: b"\x03", name: b"string", source: b"load", path: b"", body: b"[]", ty: 0, graphql: false, page: false, maximum: 0, edit dst: output.as_mut_slice())
+	return n==38 and output.as_slice().eq_at(0,b"\x01load: expected a string, got an array")
+
+@export_abi
+pub fn test_fetch_failure_5() -> bool:
+	var output: FixedArray[u8,256]=fixed_new()
+	let n=fetch_failure(spec: b"\x03", name: b"string", source: b"load", path: b"", body: b"{", ty: 0, graphql: false, page: false, maximum: 0, edit dst: output.as_mut_slice())
+	return n==80 and output.as_slice().eq_at(0,b"\x02\x00\x00\x00\x00load: the reply is not JSON: EOF while parsing an object at line 1 column 1")
+
+@export_abi
+pub fn test_fetch_failure_6() -> bool:
+	var output: FixedArray[u8,256]=fixed_new()
+	let n=fetch_failure(spec: b"\x03", name: b"string", source: b"load", path: b"", body: b"{}}", ty: 0, graphql: false, page: false, maximum: 0, edit dst: output.as_mut_slice())
+	return n==72 and output.as_slice().eq_at(0,b"\x02\x00\x00\x00\x00load: the reply is not JSON: trailing characters at line 1 column 3")
+
+@export_abi
+pub fn test_fetch_failure_7() -> bool:
+	var output: FixedArray[u8,256]=fixed_new()
+	let n=fetch_failure(spec: b"\x03", name: b"string", source: b"load", path: b"", body: b"\x22ok\x22", ty: 0, graphql: false, page: false, maximum: 0, edit dst: output.as_mut_slice())
+	return n>0 and output[0]==0

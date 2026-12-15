@@ -143,3 +143,43 @@ derive.write_text(tokens[:start] + '''
             (quote!(#tag), quote!(#tag))
         };
 ''' + arms + tokens[end:])
+
+# The generic Rust Data trait visits fields through its concrete Writer.
+# Only the command adapter selects a K field sink. Other writers and the
+# unmodified oracle use the original encoding. No callback enters K.
+codec = root/'game/data/src/codec.rs'
+writer = codec.read_text()
+prefix, body = writer.split('pub struct Writer {', 1)
+writer = prefix + '''pub struct Writer {
+    event_sink: Option<fn(u32, u64, &mut [u8]) -> usize>,''' + body
+writer = writer.replace('impl Writer {', '''impl Writer {
+    pub fn event_fields(sink: fn(u32, u64, &mut [u8]) -> usize) -> Self {
+        Self { event_sink: Some(sink), bytes: Vec::new() }
+    }
+    fn event_word(&mut self, kind: u32, bits: u64) -> bool {
+        let Some(sink) = self.event_sink else { return false };
+        let mut dst = [0; 8];
+        let n = sink(kind, bits, &mut dst);
+        self.bytes.extend_from_slice(&dst[..n]);
+        true
+    }
+''', 1)
+writer = writer.replace('self.bytes.extend_from_slice(&v.to_le_bytes());', '''
+            let kind = match stringify!($name) {
+                "u8"=>1, "u16"=>2, "u32"=>3, "u64"=>4,
+                "i8"=>5, "i16"=>6, "i32"=>7, "i64"=>8, _=>unreachable!(),
+            };
+            if !self.event_word(kind, v as u64) {
+                self.bytes.extend_from_slice(&v.to_le_bytes());
+            }''', 1)
+for ty, kind, value in [('bool',0,'v'), ('f32',9,'v.to_bits()'), ('f64',10,'v.to_bits()')]:
+    signature = f'pub fn {ty}(&mut self, v: {ty}) {{'
+    assert writer.count(signature) == 1
+    writer = writer.replace(signature, signature + f'\n        if self.event_word({kind}, {value} as u64) {{ return }}')
+writer = writer.replace('self.bytes[at..at + 4].copy_from_slice(&len.to_le_bytes());', '''
+        if let Some(sink) = self.event_sink {
+            assert_eq!(sink(3, len as u64, &mut self.bytes[at..at+4]), 4);
+        } else {
+            self.bytes[at..at + 4].copy_from_slice(&len.to_le_bytes());
+        }''', 1)
+codec.write_text(writer)

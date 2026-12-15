@@ -305,6 +305,17 @@ fn extra() {
 #[path = "../audit.rs"]
 mod audit;
 fn main() {
+    audit::missing_styles(|v, f, panic| {
+        event(0);
+        blob(f.text.as_bytes());
+        let packet = wire::pack(v, f, &[], Direction::Ltr).unwrap();
+        put(packet.len() as u32);
+        for word in packet {
+            put(word);
+        }
+        // Reserved result for a bounds panic. No diagnostic bytes follow.
+        put(if panic.is_some() { 0xfffffffd } else { 0 });
+    });
     audit::cases(|v, f, t| {
         let _ = law(v, f, t, Direction::Ltr);
     });

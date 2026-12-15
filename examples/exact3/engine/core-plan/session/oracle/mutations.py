@@ -1,0 +1,58 @@
+EDITS = {
+    "clock_limit": ("now>9007199254740991.0", "now>=9007199254740991.0"),
+    "negative_delta": ("step<=0.0: step=0.0", "step==0.0: step=0.0"),
+    "finite": ("if not cp_session_finite(delta): return 3", "if not cp_session_finite(delta): return 4"),
+    "launch": ("now>=0.0 and now<=", "now>0.0 and now<="),
+    "column": ("if not column: return 2", "if not column: return 1"),
+    "mount": ("(selection&4)!=0 and needs", "(selection&4)!=0 or needs"),
+    "generation": ("if pair.parent==parent:", "if as_u32(pair.parent)==as_u32(parent):"),
+    "detach": ("anchors[i]=last", "anchors[i]=pair"),
+    "replace": ("if i<n: anchors[i]=updated", "if i<n: anchors[i]=anchors.at(i)"),
+}
+
+EDITS.update({
+    "pack_tail": ("<<(j*8)", "<<(j*7)"),
+    "modal_order": ("if i<n:\n\t\tlet erased", "if i>n:\n\t\tlet erased"),
+    "prepend": ("if at<size:", "if at>size:"),
+    "overload": ("mode==2 and", "mode==1 and"),
+    "keep": ("if not cp_session_selected", "if cp_session_selected"),
+    "journal": ("args:, at: s.journal_end", "args:, at: 0"),
+    "geometry": ("if msg[0]!=0 or msg[1]!=0", "if msg[0]!=0 and msg[1]!=0"),
+    "drop_prior": ("while drained.len>result:", "while drained.len>result+1:"),
+    "retry": ("while drained.len>mark:", "while drained.len>0:"),
+    "refusal": ("while rows.len>size:", "while rows.len>0:"),
+    "mount_gate": ("if s.mounted:\n\t\t\tif not cp_session_insert", "if not s.mounted:\n\t\t\tif not cp_session_insert"),
+    "offset": ("pos+start+i", "pos+i"),
+})
+
+EDITS.update({
+    "sample_rollback": ("if msg[1]!=0: s.clock=s.sample", "if msg[1]==0: s.clock=s.sample"),
+    "sample_backwards": ("now>=f64_from_bits(s.clock)", "now<=f64_from_bits(s.clock)"),
+    "sample_limit": ("and now<=9007199254740991.0:\n\t\t\ts.sample", "and now<9007199254740991.0:\n\t\t\ts.sample"),
+})
+
+EDITS.update({
+    "unknown": ("if action>=total:", "if action>total:"),
+    "arity": ("if actual!=expected:", "if actual>expected:"),
+    "snapshot": ("value=cp_session_snapshot(roots.at(as_u32(arg)))", "value=roots.at(as_u32(arg)).value"),
+    "declared": ("if not declared:", "if false:"),
+    "pc": ("(action<<32)|as_u64(pc)", "(action<<32)|as_u64(next)"),
+    "literal": ("if op==0: value=arg", "if op==0: value=0"),
+    "direct": ("slot.pending=value", "slot.pending=0"),
+    "clear": ("slot.has_pending=false", "slot.has_pending=true"),
+    "signed_zero": ("f64_from_bits(slot.candidate)!=f64_from_bits(slot.value)", "slot.candidate!=slot.value"),
+    "validate_write": ("if not cp_session_finite(value):\n\t\t\t\tmsg[0]=as_u64(id)", "if false:\n\t\t\t\tmsg[0]=as_u64(id)"),
+    "reserve": ("if msg[0]==0: return 7", "if msg[0]==0: return 6"),
+    "bound_limit": ("rounded>=1.0", "rounded>1.0"),
+    "bound_height": ("if w==0 or h==0:", "if w==0:"),
+    "bound_noop": ("or next==msg[6]", "or next==0"),
+    "bound_group": ("if group==0 or msg[1]==0:", "if msg[1]==0:"),
+    "bound_reserve": ("if msg[5]==0: return 7", "if msg[5]==0: return 6"),
+})
+
+
+EDITS.update({
+    "drain_boundary": ("edit drained:, first: s.modal_end", "edit drained:, first: 0"),
+    "modal_boundary": ("s.modal_end=rows.len-commands", "s.modal_end=rows.len"),
+    "journal_boundary": ("s.modal_end+=width", "s.modal_end+=0"),
+})

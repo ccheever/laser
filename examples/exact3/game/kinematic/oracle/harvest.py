@@ -16,3 +16,5 @@ turn=bench[bench.index('        let turn ='):bench.index('        std::hint::bla
 motion=bench[bench.index('Vec3::new(turn,'):].split(')')[0]+')'
 with (s/'fixture.rs').open('a') as f:
     f.write('fn bench_motion(i:u32)->Vec3 {\n'+turn+motion+'\n}\n')
+ride=(root/'kinematic/riding.rs').read_text()
+(s/'riding.rs').write_text(ride[ride.index('pub struct Riders;'):ride.index('/// What the platform')])

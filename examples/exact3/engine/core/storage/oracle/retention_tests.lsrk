@@ -6,6 +6,7 @@ fn core_test_retention(data: Slice[u8], p: u32) -> bool:
 	for i in 0..<n:
 		let h=core_pool_put(edit pool:, edit cells:, value: as_u64(i))
 		if h.slot!=i: return false
+		if cells.len!=16*(i/16+1): return false
 	let keep=core_pool_give_back(edit pool:, edit cells:)
 	if as_u64(pool.issued)!=data.read_u64_le(p+8): return false
 	for i in 0..<n:

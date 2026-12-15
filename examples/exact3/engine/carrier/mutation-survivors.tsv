@@ -1,0 +1,6 @@
+file	line	was	became	equivalence
+value.lsrk	21	>=	>	At p equal to capacity the empty tail is valid. base_digits requires at least one byte and returns -1, yielding the same STYLE_BAD without writing.
+value.lsrk	23	<	<=	base_digits initializes size to 1 and returns only a positive width or -1. Zero is unreachable.
+value.lsrk	58	>=	>	At equality the empty tail cannot hold a formatted number. base_digits returns -1 or num_finish reports status 1. Both paths return 9 without a write.
+graph.lsrk	41	<	<=	The equal case returns immediately on the preceding branch. Only strictly negative or positive comparisons reach this test.
+walk.lsrk	47	false	true	The preceding tag update succeeded using the very same state, tail and digest buffers. ec_hash refuses only on short buffers, which cannot change length between those two calls.

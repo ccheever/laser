@@ -266,3 +266,20 @@ pub fn ga_fix(code: u32, edit dst: Slice[u8]) -> u32:
 @export_abi
 pub fn ga_pixel_bytes(width, height: u32) -> u64:
 	return as_u64(width)*as_u64(height)*4
+
+@export_abi
+pub fn ga_picture_frames(info: Slice[u32]) -> u32:
+	if info[9]==1: return info[10]
+	let count=as_u64(info[10])*as_u64(info[11])
+	if count>4294967295: return GA_NONE
+	return as_u32(count)
+
+@export_abi
+pub fn ga_samples(b: Slice[u8], frames: bool) -> u32:
+	let samples=(b.len-16)/2
+	if frames: return samples/as_u32(b[6])
+	return samples
+
+@export_abi
+pub fn ga_sound_empty(b: Slice[u8]) -> bool:
+	return b.len==16

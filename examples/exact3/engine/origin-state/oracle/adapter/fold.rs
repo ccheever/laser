@@ -6,9 +6,12 @@ use exact_plan::Items;
 // fixture into a fresh owner, preserving row identities and Made links.
 impl Vm {
     fn shape(&self, s: Shape) {
-        self.set(OS_KEY, s.key as u32);
-        self.set(OS_LIMIT, s.limit as u32);
-        self.set(OS_ORDER, s.projected.map_or(u32::MAX, |p| p.0.index as u32));
+        self.set(OS_KEY, self.index(s.key));
+        self.set(OS_LIMIT, self.size(s.limit));
+        self.set(
+            OS_ORDER,
+            s.projected.map_or(u32::MAX, |p| self.index(p.0.index)),
+        );
         self.set(OS_DESC, s.projected.is_some_and(|p| p.0.descending) as u32);
     }
     fn import(&self, r: &Run) -> u32 {
@@ -28,7 +31,7 @@ impl Vm {
                         .as_ref()
                         .map_or(0, |f| self.put_value(&Value::Record(f.clone()))),
                 );
-                self.set(p + 4, *known as u32);
+                self.set(p + 4, self.size(*known));
             }
         }
         p
@@ -114,7 +117,7 @@ impl Run {
             v.set(OS_ORDER, 1)
         }
         let p = v.import(self);
-        &self.rows[..v.call(32, &[p, limit as u32]) as usize]
+        &self.rows[..v.call(32, &[p, v.size(limit)]) as usize]
     }
 }
 impl Shape {
@@ -134,7 +137,7 @@ impl Shape {
         let v = Vm::new();
         v.shape(self);
         let src = v.vec(0, rows.iter().map(|x| v.put_value(x)));
-        v.export(v.call(30, &[src, asked as u32]))
+        v.export(v.call(30, &[src, v.size(asked)]))
     }
     fn projected_base(rows: Vec<Value>, asked: usize) -> Run {
         Self {
@@ -227,7 +230,7 @@ impl OriginState {
             0,
             points.iter().map(|p| {
                 let (Point::Add(f) | Point::Put(f)) = p else {
-                    unreachable!()
+                    return v.call(39, &[3, 0, 0]);
                 };
                 let row = v.vec(
                     4,
@@ -246,9 +249,10 @@ impl OriginState {
         let r = v.vec(0, rows.iter().map(|x| v.put_value(x)));
         let status = v.wide(
             35,
-            &[steps, r, rows.len() as u32, field as u32],
+            &[steps, r, v.size(rows.len()), v.index(field)],
             floor.to_bits(),
         );
+        Vm::stamp_status(status);
         for (p, x) in v.items(steps).zip(points) {
             *x = v.point(p)
         }
