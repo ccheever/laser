@@ -5,11 +5,13 @@ fn cp_line_to(edit verbs: Arena[gp_Verb],tag: u32,p: gp_P) -> bool:
 	if not gp_valid(p) and tag!=5: return true
 	return verbs.push(gp_Verb(tag:,a: p,b: p,c: p))
 
-fn cp_rect(edit verbs: Arena[gp_Verb],box: cp_Box) -> bool:
+// Only strokeRect turns a collapsed box into a single segment.
+// Path::rect keeps all four points even if narrowing merged vertices.
+fn cp_rect(edit verbs: Arena[gp_Verb],box: cp_Box,stroke: bool) -> bool:
 	let a=cp_p(x: box.x,y: box.y)
 	let b=cp_p(x: box.x+box.w,y: box.y+box.h)
 	if not cp_line_to(edit verbs:,tag: 0,p: a): return false
-	if box.w==gp_zero or box.h==gp_zero:
+	if stroke and (box.w==gp_zero or box.h==gp_zero):
 		if not cp_line_to(edit verbs:,tag: 1,p: b): return false
 	else:
 		if not cp_line_to(edit verbs:,tag: 1,p: cp_p(x: b.x,y: a.y)): return false
@@ -49,7 +51,7 @@ fn cp_dot(p: gp_P,style: cp_Style,t: gp_T,edit pts: Arena[gp_P],edit cs: Arena[g
 		if not cp_circle(edit verbs:,x: p.x-r,y: p.y-r,r:): return false
 	else:
 		let box=cp_Box(x: p.x-r,y: p.y-r,w: gp_two*r,h: gp_two*r)
-		if not cp_rect(edit verbs:,box:): return false
+		if not cp_rect(edit verbs:,box:,stroke: false): return false
 	return gp_device(verbs:,t:,edit left:,edit pts:,edit cs:)
 
 fn cp_putpoint(edit h: Slice[u64],at,tag: u32,x,y: f32) -> unit:
@@ -188,7 +190,7 @@ pub fn cp_clear(edit h: Slice[u64],q: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	var verbs: Arena[gp_Verb]=arena_new(0)
 	let box=cp_Box(x: cp_f(h: q,i: 0),y: cp_f(h: q,i: 1),w: cp_f(h: q,i: 2),h: cp_f(h: q,i: 3))
-	if not cp_rect(edit verbs:,box:): return 90
+	if not cp_rect(edit verbs:,box:,stroke: false): return 90
 	return cp_flat(edit h:,verbs:,t: cp_transform(cp_matrix(h: q,i: 4)),clear: true,err: 56)
 
 fn cp_down(x,k: i64) -> i64:

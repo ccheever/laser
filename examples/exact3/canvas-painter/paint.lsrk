@@ -164,7 +164,7 @@ fn cp_image_draw(edit h: Slice[u64],s: Slice[u8]) -> u32:
 	let box=cp_Box(x: f64_to_f32(dx),y: f64_to_f32(dy),w: f64_to_f32((x1-x0)*kx),h: f64_to_f32((y1-y0)*ky))
 	if not gp_finite(box.x+box.w) or not gp_finite(box.y+box.h): return 27
 	var verbs: Arena[gp_Verb]=arena_new(0)
-	if not cp_rect(edit verbs:,box:): return 90
+	if not cp_rect(edit verbs:,box:,stroke: false): return 90
 	let t=cp_transform(matrix)
 	if not cp_valid(t): return 26
 	let status=cp_flat(edit h:,verbs:,t:,clear: false,err: 63)

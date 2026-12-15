@@ -319,7 +319,7 @@ pub fn test_cp_verb_limits() -> bool:
 	let bad=cp_p(x: f32_from_bits(2139095040),y: gp_one)
 	if not cp_line_to(edit verbs:,tag: 0,p: bad) or verbs.len!=0: return false
 	let box=cp_Box(x: gp_zero,y: gp_zero,w: gp_one,h: gp_one)
-	if cp_rect(edit verbs:,box:): return false
+	if cp_rect(edit verbs:,box:,stroke: true): return false
 	return not cp_circle(edit verbs:,x: gp_one,y: gp_one,r: gp_one)
 
 pub fn test_cp_run_limits() -> bool:
@@ -486,10 +486,10 @@ pub fn test_cp_degenerate_rectangle() -> bool:
 	facets no_gc, fuel
 	var verbs: Arena[gp_Verb]=arena_new(0)
 	let box=cp_Box(x: gp_zero,y: gp_zero,w: gp_zero,h: gp_one)
-	if not cp_rect(edit verbs:,box:) or verbs.len!=3: return false
+	if not cp_rect(edit verbs:,box:,stroke: true) or verbs.len!=3: return false
 	if verbs.at(1).tag!=1 or verbs.at(1).a.y!=gp_one or verbs.at(2).tag!=5: return false
 	var one: Arena[gp_Verb]=arena_new(32)
-	if cp_rect(edit verbs: one,box:): return false
+	if cp_rect(edit verbs: one,box:,stroke: true): return false
 	return one.len==1
 
 pub fn test_cp_cut_storage() -> bool:

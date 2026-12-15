@@ -184,7 +184,7 @@ fn cp_rectangle(edit h: Slice[u64],op: u32,s: Slice[u8],reply: Slice[u64]) -> u3
 	let t=cp_transform(m)
 	if not cp_valid(t): return 26
 	var verbs: Arena[gp_Verb]=arena_new(0)
-	if not cp_rect(edit verbs:,box: cp_Box(x:,y:,w:,h: height)): return 90
+	if not cp_rect(edit verbs:,box: cp_Box(x:,y:,w:,h: height),stroke:): return 90
 	if op==55:
 		let status=cp_flat(edit h:,verbs:,t:,clear: true,err: 56)
 		if status!=0: return status

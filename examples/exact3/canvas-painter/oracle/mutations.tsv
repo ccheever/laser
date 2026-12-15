@@ -24,3 +24,9 @@ pixel	invalid16	if not cp_id(cp_x(s:,i:)): return 30	if not cp_id(cp_x(s:,i:)): 
 angle_nan	extra42	if phi!=phi: return gp_zero	if false: return gp_zero
 repeat_inf	extra39	if v!=v: return n-1	if false: return n-1
 large_linear	extra38	1.0/f64_from_bits(base_hypot(x: f64_to_bits(du),y: f64_to_bits(dv)))	1.0/f64_sqrt(du*du+dv*dv)
+draw_collapse	extra43	if not cp_rect(edit verbs:,box:,stroke: false): return 90	if not cp_rect(edit verbs:,box:,stroke: true): return 90
+draw_credit	tiny_draw	if stroke and (box.w==gp_zero or box.h==gp_zero):	if box.w==gp_zero or box.h==gp_zero:
+utf8_length	image_lengths	else if c<2048: bytes+=2	else if c<2047: bytes+=2
+exact_tap	exact_tap	if v>=size: return n-1	if v>size: return n-1
+root_total	radial_sign	let later=u>t or (u==t and f64_to_bits(u)<f64_to_bits(t))	let later=u>t
+root_tie	radial_sign	let later=u>t or	let later=u>=t or
