@@ -1,3 +1,4 @@
+#[cfg(ca_bench)] mod bench;
 #[path="adapter/wire.rs"] mod wire;
 use wire::Doc;
 use contract_analyze as ca;
@@ -23,6 +24,7 @@ fn emit(op:u32,d:&Doc,errors:Vec<ca::AnalyzeError>) {
     println!("{op}:{}:{}",hex(&d.data),hex(&out));
 }
 fn main(){
+    #[cfg(ca_bench)] if std::env::args().len()>1 {return bench::bench()}
     let app="component App:\n  view:\n    text \"ok\"\n";
     let mut state=7103u32;
     for flags in (0..16).chain((0..8).map(|_|{state=state.wrapping_mul(1664525).wrapping_add(1013904223);state>>28})){
@@ -33,6 +35,16 @@ fn main(){
         if flags&8!=0 {f.theme=Some(contract_syntax::ThemeDecl{entries:vec![],span:contract_syntax::Span::point(20,1)})}
         let d=Doc::file(&f);
         for root in [false,true] {emit(root as u32,&d,ca::check_routes_root(&f,root).err().into_iter().collect())}
+    }
+    let dir=std::path::PathBuf::from(std::env::var("LANE_ROOT").unwrap()).join("rust/contract/cli/tests/fixtures/read-after-write");
+    let mut paths:Vec<_>=dir.read_dir().unwrap().map(|x|x.unwrap().path()).collect();
+    paths.sort();
+    for path in paths{
+        let s=std::fs::read_to_string(&path).unwrap();
+        let f=contract_syntax::parse(&s).unwrap();
+        let checked=contract_types::check(&f, |_|false).unwrap();
+        let d=Doc::expanded(&f,&checked.expanded);
+        emit(3,&d,ca::read_after_assign(&checked))
     }
     for s in feeds(){
         let f=contract_syntax::parse(&s).unwrap();

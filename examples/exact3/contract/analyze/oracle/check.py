@@ -25,7 +25,7 @@ def run(rung,*args,cwd=d,log=None,refuse=False):
         raise SystemExit(1)
     if refuse:entry['refused']=(s+error)[-400:]
     return s
-files='vendor/base/text tags tree walk gates lib'.split()
+files='vendor/base/text tags tree walk guards gates candidate rereads lib'.split()
 src='\n'.join((root/(n+'.lsrk')).read_text() for n in files)
 (d/'ca.lsrk').write_text(src)
 report['source']=hashlib.sha256(src.encode()).hexdigest()
@@ -44,6 +44,9 @@ for t in ['native64','wasm32']:
     one[t]=dict(approved=n,residual=total-n)
 build=[laser,'build','ca.lsrk','--release','--lean']
 run(1,*build,'--target=native64','--emit-abi','abi','--static-lib','libca.a',log='build.log')
+if sys.argv[1:]==["bench"]:
+    subprocess.run(["python3","oracle/bench.py"],check=True)
+    sys.exit()
 wasm=['--target=wasm32','--wasm-export','laser_ca_run','-o','ca.wasm']
 run(1,*build,*wasm,log='wasm.log')
 run(2,'node',root/'oracle/wasm.js')
@@ -69,6 +72,9 @@ msg=run(2,laser,'test','tests.lsrk','--target=native64',log='test.log')
 assert f'{len(cases)}/{len(cases)} passed' in msg
 two['three_arm']=len(cases)
 mutations=[('routes!=0','routes==0'),('if i==task: return true','if i==task: return false'),('return w[root]!=0','return false'),('b"performanceNow"','b"clock"')]
+from seeds import mutate
+rereads=Path('rereads.lsrk').read_text()
+mutations.extend((rereads,mutate(rereads,i)) for i in range(4))
 for index,(a,b) in enumerate(mutations):
     assert a in src
     (d/'mutant.lsrk').write_text(src.replace(a,b,1))

@@ -20,3 +20,10 @@ The analysis uses parent offsets and per-row visited words in place of
 maps and recursive calls. Sequence options and multi-hop sends need
 additional vectors. The local scoped operand projection and free-name
 walk stand in for syntax walk and request_reads.
+
+[observed] All 38 read-after-write fixtures agree on ordered IDs, authored
+span indices, complete messages and related locations. Tests reject the four
+source faults. K reconstructs prior writes from the preorder stream, uses
+explicit expression frames and scans authored declarations for provenance.
+The unoptimized scan can revisit a derive exponentially. Branch invalidation
+after a join and overlapping component provenance need stronger tests.
