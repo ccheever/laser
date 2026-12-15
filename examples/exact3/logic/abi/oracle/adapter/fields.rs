@@ -3,6 +3,7 @@ use super::*;
 use exact_data_seam::{DrawRequest, Drawn};
 #[derive(Default)]
 pub(super) struct Fields {
+    pub oversized: bool,
     pub f: Vec<u64>,
     pub b: Vec<u8>,
 }
@@ -15,7 +16,17 @@ impl Fields {
     }
     pub fn bytes(&mut self, b: impl AsRef<[u8]>) {
         let s = b.as_ref();
-        self.word((s.len() as u64) << 32 | self.b.len() as u64);
+        let Some(end) = self
+            .b
+            .len()
+            .checked_add(s.len())
+            .and_then(|n| u32::try_from(n).ok())
+        else {
+            self.oversized = true;
+            return;
+        };
+        let start = u32::try_from(self.b.len()).unwrap();
+        self.word(u64::from(end - start) << 32 | u64::from(start));
         self.b.extend_from_slice(s);
     }
     pub fn optional(&mut self, s: Option<impl AsRef<[u8]>>) {

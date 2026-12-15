@@ -1,0 +1,16 @@
+file	line	column	was	became	result
+effects.lsrk	23	5	tag==1	true	refused
+effects.lsrk	26	5	tag==2 and scene_finite(raw)	false	refused
+effects.lsrk	132	5	(present&4)!=0 and f32_from_bits(policy[0])!=0.0	false	refused
+effects.lsrk	197	11	<	<=	accepted
+effects.lsrk	213	5	stop[1]!=0	false	refused
+effects.lsrk	213	5	stop[1]!=0	true	refused
+effects.lsrk	216	6	stop[6+j]>1	false	refused
+effects.lsrk	241	11	i==5	false	refused
+effects.lsrk	241	12	==	!=	refused
+effects.lsrk	242	12	==	!=	refused
+effects.lsrk	280	6	used<0	false	refused
+effects.lsrk	288	18	or	and	refused
+effects.lsrk	288	29	or	and	refused
+effects.lsrk	288	50	or	and	refused
+effects.lsrk	312	5	src.len%8!=0	false	refused

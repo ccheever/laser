@@ -10,13 +10,78 @@ fn wide(d: &[u32]) -> u64 {
 fn font_cmd(index: u32, italic: bool) -> [u32; 16] {
     call(&[1, index, italic as u32], "")
 }
-fn digest(text: &str) -> u64 {
-    let d = call(&[2], text);
-    assert_eq!(d[0], 1);
-    wide(&d[1..])
+fn reserve_paragraph(n: usize, default: bool) -> ShapeParagraph {
+    let count = text_k::la_text_defaults(9, n.try_into().unwrap(), default.into()).unwrap();
+    let capacity = count.checked_sub(1).expect("paragraph exceeds K capacity");
+    ShapeParagraph(alloc::rc::Rc::new(ParagraphBytes {
+        text: String::with_capacity(capacity.try_into().unwrap()),
+        hash: 0,
+    }))
+}
+fn paragraph(text: &str, owned: bool) -> ShapeParagraph {
+    index(text.len());
+    let mut store = vec![0; text.len()];
+    let mut dst = [0; 3];
+    assert!(text_k::la_text_from(text.as_bytes(), &mut store, owned, &mut dst).unwrap());
+    store.truncate(dst[2] as usize);
+    ShapeParagraph(alloc::rc::Rc::new(ParagraphBytes {
+        text: String::from_utf8(store).unwrap(),
+        hash: wide(&dst),
+    }))
+}
+fn paragraph_view(p: &ShapeParagraph, op: u32) -> &str {
+    let n = text_k::la_text_defaults(op, index(p.0.text.len()).into(), 0).unwrap();
+    &p.0.text[..usize::try_from(n).unwrap()]
+}
+fn fits(r: &ShapeRequest<'_>) -> bool {
+    [
+        r.target.start,
+        r.target.end,
+        r.context.start,
+        r.context.end,
+        r.paragraph.len(),
+    ]
+    .into_iter()
+    .all(|n| text_k::la_text_defaults(15, n.try_into().unwrap(), 0).unwrap() != 0)
 }
 fn index(n: usize) -> u32 {
-    n.try_into().unwrap_or(u32::MAX)
+    assert_ne!(
+        text_k::la_text_defaults(15, n.try_into().unwrap(), 0).unwrap(),
+        0,
+        "index exceeds K range"
+    );
+    n.try_into().unwrap()
+}
+fn request_view(i: &ShapeInput) -> ShapeRequest<'_> {
+    let d = call(
+        &[
+            13,
+            index(i.target.start),
+            index(i.target.end),
+            index(i.context.start),
+            index(i.context.end),
+            i.font.0,
+            i.font.1,
+            i.features.0,
+            i.level.0.into(),
+            i.script.0,
+            i.lang.0,
+            0,
+            0,
+        ],
+        &i.paragraph,
+    );
+    ShapeRequest {
+        paragraph: &i.paragraph[d[11] as usize..][..d[12] as usize],
+        shared: (d[10] != 0).then_some(&i.paragraph),
+        target: d[0] as usize..d[1] as usize,
+        context: d[2] as usize..d[3] as usize,
+        font: FontInstance(d[4], d[5]),
+        features: FeatureSetId(d[6]),
+        level: BidiLevel(d[7].try_into().unwrap()),
+        script: Script(d[8]),
+        lang: Lang(d[9]),
+    }
 }
 fn key(r: &ShapeRequest<'_>, revision: u64) -> [u32; 12] {
     [
@@ -48,8 +113,8 @@ fn glyph_words(g: &Glyph) -> [u32; 5] {
         g.cluster,
     ]
 }
-fn compare(a: &ShapeInput, b: &ShapeInput) -> core::cmp::Ordering {
-    let mut v = vec![9];
+fn compare(a: &ShapeInput, b: &ShapeInput, op: u32) -> core::cmp::Ordering {
+    let mut v = vec![op];
     v.extend(key(&a.request(), a.metric_revision));
     v.extend(key(&b.request(), b.metric_revision));
     let mut text = a.paragraph.as_str().to_owned();

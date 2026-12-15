@@ -1,0 +1,309 @@
+from "types.lsrk" import CpColumnLink
+from "text.lsrk" import base_scalar, base_validate, base_whitespace
+from "integral.lsrk" import base_trunc, base_round
+from "number.lsrk" import base_float
+
+// The catalogue, terminal and optional column callbacks are separate.
+// Return a dispatch decision before invoking a lower-priority operation.
+@export_abi
+pub fn cp_column(prop: bool, linked: bool, kind: u32) -> bool:
+	return prop and linked and kind<4
+
+@export_abi
+pub fn cp_links_rule_of(supported, terminal: bool) -> u32:
+	if supported: return 0
+	if terminal: return 1
+	return 2
+
+@export_abi
+pub fn cp_links_authored(has_rule, carried, dynamic: bool) -> bool:
+	return has_rule and (carried or dynamic)
+
+@export_abi
+pub fn cp_links_needs_columns(windowed, authored, range_control: bool) -> bool:
+	return windowed or authored or range_control
+
+// Counts for the two admission keys. A tabbed link also removes the
+// panel from missing after charging it to used.
+@export_abi
+pub fn cp_links_admit(tabbed, authored: bool, deferred, unwrapped: u32) -> u64:
+	var n: u64=0
+	if authored: n=as_u64(deferred)
+	if tabbed: n=n|(as_u64(unwrapped)<<32)
+	return n
+
+fn cp_links_columns(tabbed: bool) -> CpColumnLink:
+	var admit: u32=0
+	if tabbed: admit=1
+	return CpColumnLink(store: 0, kind: 0, flags: 0, state: 0, admit:, publish: 0)
+
+fn cp_links_view_number(s: Slice[u8]) -> u32:
+	var pair: FixedArray[u64, 1]=fixed_new()
+	if base_float(s:, single: true, edit dst: pair.as_mut_slice())!=0: return 0xffffffff
+	let bits=as_u32(pair[0])
+	if (bits&0x7fffffff)>=0x7f800000: return 0xffffffff
+	return bits
+
+fn cp_links_sep(c: u8) -> bool:
+	return c==44 or c==32 or c==9 or c==10 or c==12 or c==13
+
+// Packed width and height in IEEE binary32. Zero means no view box.
+@export_abi
+pub fn cp_links_view_box(s: Slice[u8]) -> u64:
+	var n: u32=0
+	var at: u32=0
+	var size: u64=0
+	while at<s.len:
+		if cp_links_sep(s[at]):
+			at+=1
+			continue
+		if n==4: return 0
+		let start=at
+		while at<s.len and not cp_links_sep(s[at]):
+			at+=1
+		let bits=cp_links_view_number(s.tail(start).take(at-start))
+		if bits==0xffffffff: return 0
+		if n>=2:
+			if bits==0 or bits>=0x80000000: return 0
+			size=(size<<32)|as_u64(bits)
+		n+=1
+	if n!=4: return 0
+	return size
+
+// Option and operand tags are independent. Unwrap exactly one level.
+// Output tags 0..4 are clear, boolean, number, text and other.
+@export_abi
+pub fn cp_links_operand(outer, inner: u32) -> u32:
+	if outer==5: return 0
+	if outer==6:
+		if inner==0 or inner>6: return 255
+		if inner>=5: return 4
+		return inner
+	if outer>6: return 255
+	return outer
+
+// After set_column succeeds, command 1 sets SVG intrinsic size, 2 rows,
+// 3 column span and 4 row span. An absent value clears the corresponding
+// property even on a type mismatch. The turn owns both staged writes.
+@export_abi
+pub fn cp_publish(column, operand: u32, accepted: bool, bits: u64, text: Slice[u8], edit dst: Slice[u32]) -> u32:
+	if dst.len<4 or operand>4 or column>65535: return 1
+	var command: u32=0
+	var present: u32=0
+	var a: u32=0
+	var b: u32=0
+	if operand==3 and base_validate(text)!=as_u64(text.len): return 1
+	if column==122:
+		command=1
+		if accepted and operand==3:
+			let size=cp_links_view_box(text)
+			if size!=0:
+				present=1
+				a=as_u32(size>>32)
+				b=as_u32(size)
+	if column==227: command=2
+	if column==295: command=3
+	if column==296: command=4
+	if command>=2 and accepted and operand==2 and (bits&0x7ff0000000000000)!=0x7ff0000000000000:
+		let value=f64_from_bits(bits)
+		let integer=f64_to_i64_sat(value)
+		if command==2:
+			if value>=1.0 and base_trunc(bits)==bits:
+				present=1
+				a=1024
+				if integer<1024: a=as_u32(integer)
+		else:
+			present=1
+			a=1
+			if command==4 and integer>=0:
+				a=65534
+				if integer<65534: a=as_u32(integer)
+			if command==3 and integer>0:
+				a=1000
+				if integer<1000: a=as_u32(integer)
+	dst[0]=command
+	dst[1]=present
+	dst[2]=a
+	dst[3]=b
+	return 0
+
+fn cp_links_word(text, word: Slice[u8]) -> bool:
+	return text.len==word.len and text.eq_at(0,word)
+
+fn cp_links_bit(prop, tag: u32, text: Slice[u8]) -> u32:
+	if tag==1:
+		if prop==25: return 1
+		if prop==24: return 2
+		if prop==29: return 8
+		if prop==31: return 16
+		if prop==26: return 64
+	if tag==2 and prop==26: return 4096
+	if tag==3:
+		if prop==224 and cp_links_word(text:, word: b"true"): return 4
+		if prop==231 and cp_links_word(text:, word: b"true"): return 512
+		if prop==26 and cp_links_word(text:, word: b"false"): return 4096
+		if prop==73 and cp_links_word(text:, word: b"vertical"): return 8192
+		if prop==28:
+			if cp_links_word(text:, word: b"polite"): return 128
+			if cp_links_word(text:, word: b"assertive"): return 256
+			if cp_links_word(text:, word: b"off"): return 2048
+	return 0
+
+fn cp_links_trim(text: Slice[u8]) -> u32:
+	var lo=text.len
+	var hi: u32=0
+	var at: u32=0
+	while at<text.len:
+		let scalar=base_scalar(s: text, at:)
+		if as_u32(scalar)==0xffffffff: return 0xffffffff
+		if not base_whitespace(as_u32(scalar)):
+			if lo==text.len: lo=at
+			hi=as_u32(scalar>>32)
+		at=as_u32(scalar>>32)
+	if hi<=lo: return 0xffffffff
+	return cp_links_view_number(text.tail(lo).take(hi-lo))
+
+fn cp_links_range(now, minimum, maximum: u32) -> u32:
+	var low: f32=0.0
+	var high: f32=100.0
+	if minimum!=0xffffffff: low=f32_from_bits(minimum)
+	if maximum!=0xffffffff: high=f32_from_bits(maximum)
+	if high<=low or now==0xffffffff: return 0
+	var value=f32_from_bits(now)
+	if value<low: value=low
+	if value>high: value=high
+	let scale: f32=1000000.0
+	let fraction=(value-low)/(high-low)
+	return as_u32(f64_to_i32_sat(f64_from_bits(base_round(f64_to_bits(f32_to_f64(fraction*scale))))))
+
+@export_abi
+pub fn cp_links_flags(flags, focusable, disabled, focus, off, index_tag: u32) -> u32:
+	var result_flags=flags
+	if focus==1 or (focus==0 and index_tag==4): result_flags=result_flags|focusable
+	if focus==2: result_flags=result_flags&(~focusable)
+	if off==1: result_flags=result_flags|disabled
+	return result_flags
+
+// Consume Core's Set::encode wire order. The scratch accumulator never
+// escapes on refusal, including a truncated final row or duplicate key.
+@export_abi
+pub fn cp_links_state(data: Slice[u8], flags, focusable, disabled: u32, edit dst: Slice[u32]) -> u32:
+	if dst.len<3 or data.len<2: return 1
+	let count=as_u32(data.read_u16_le(0))
+	var at: u32=2
+	var prior: u32=0
+	var focus: u32=0
+	var off: u32=0
+	var index_tag: u32=0
+	var bits: u32=0
+	var now: u32=0xffffffff
+	var minimum: u32=0xffffffff
+	var maximum: u32=0xffffffff
+	for i in 0..<count:
+		if data.len-at<3: return 1
+		let prop=as_u32(data.read_u16_le(at))
+		if i!=0 and prop<=prior: return 1
+		prior=prop
+		let kind=data[at+2]
+		at+=3
+		var tag: u32=5
+		var n: u32=0
+		if kind==0:
+			if data.len-at<4: return 1
+			n=data.read_u32_le(at)
+			at+=4
+			if n>data.len-at: return 1
+			tag=3
+		else if kind==1:
+			if at>=data.len or data[at]>1: return 1
+			tag=2-as_u32(data[at])
+			at+=1
+		else:
+			if kind>3 or data.len-at<8: return 1
+			if kind==2: tag=4
+			at+=8
+		let text=data.tail(at).take(n)
+		if base_validate(text)!=as_u64(n): return 1
+		if prop==10: focus=tag
+		if prop==5: off=tag
+		if prop==13: index_tag=tag
+		bits=bits|cp_links_bit(prop:, tag:, text:)
+		if tag==3:
+			if prop==256:
+				now=cp_links_trim(text)
+				bits=bits|32
+			if prop==257: minimum=cp_links_trim(text)
+			if prop==258: maximum=cp_links_trim(text)
+		at+=n
+	if at!=data.len: return 1
+	dst[0]=cp_links_flags(flags:, focusable:, disabled:, focus:, off:, index_tag:)
+	dst[1]=bits
+	dst[2]=cp_links_range(now:, minimum:, maximum:)
+	return 0
+
+// Lazy plan scan. The two-word cursor is private to a scan. Start with
+// [0,0] and reply 0. Stop at the first success. A binding reply is
+// 0 absent, 1 carried, 2 another rule. All other replies are 0 or 1.
+// Result 0 no, 1 yes, 2 window, 3 binding, 4 dynamic type, 5 range,
+// 6 invalid cursor or reply. cursor[1] identifies the requested row.
+@export_abi
+pub fn cp_links_scan(authored_only: bool, bindings, nodes, reply: u32, edit cursor: Slice[u32]) -> u32:
+	if cursor.len<2: return 6
+	let step=cursor[0]
+	var i=cursor[1]
+	if step>5 or (reply>1 and (step!=3 or reply!=2)): return 6
+	if step<2:
+		if step==1 or i!=0 or reply!=0: return 6
+		if not authored_only:
+			cursor[0]=2
+			return 2
+	if step==2:
+		if authored_only or i!=0: return 6
+		if cp_links_needs_columns(windowed: reply==1, authored: false, range_control: false): return 1
+	if step==3 or step==4:
+		if i>=bindings: return 6
+		if step==3 and reply==2:
+			cursor[0]=4
+			return 4
+		if cp_links_authored(has_rule: reply!=0 or step==4, carried: step==3 and reply==1, dynamic: step==4 and reply==1): return 1
+		i+=1
+	if step!=5:
+		if i<bindings:
+			cursor[0]=3
+			cursor[1]=i
+			return 3
+		if authored_only: return 0
+		i=0
+	else:
+		if authored_only or i>=nodes: return 6
+		if cp_links_needs_columns(windowed: false, authored: false, range_control: reply==1): return 1
+		i+=1
+	if i>=nodes: return 0
+	cursor[0]=5
+	cursor[1]=i
+	return 5
+
+// A request occupies the low word. The high word is the count to
+// charge. Resume with the last request and its reply. A normal link
+// stops after charging deferred panels. A tab link keeps that charge
+// in used, removes it from missing, then counts unwrapped panels.
+@export_abi
+pub fn cp_links_admission(tabbed: bool, last, reply: u32) -> u64:
+	if last==0 and reply==0: return 1
+	if last==1 and reply==0: return 2
+	if last==2:
+		if reply==1: return 3
+		if reply==0: return 4
+	if last==3:
+		let n=cp_links_admit(tabbed:, authored: true, deferred: reply, unwrapped: 0)
+		return (n<<32)|4
+	if last==4 and reply==0:
+		if tabbed: return 5
+		return 0
+	if tabbed:
+		if last==5 and reply==0: return 6
+		if last==6:
+			let n=cp_links_admit(tabbed:, authored: false, deferred: 0, unwrapped: reply)
+			return n|7
+		if last==7 and reply==0: return 0
+	return 8

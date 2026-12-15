@@ -209,28 +209,36 @@ impl<K: Borrow<Q>, Q: Hash + Eq + ?Sized, V, S: BuildHasher> Index<&Q> for HashM
 
 impl<K: Hash + Eq, V: PartialEq, S: BuildHasher> PartialEq for HashMap<K, V, S> {
     fn eq(&self, other: &Self) -> bool {
-        self.len() == other.len() && self.iter().all(|(k, v)| other.get(k) == Some(v))
+        let n = other.len() as u32;
+        let (mut after, mut matched) = (0, 0);
+        loop {
+            let code = layout_k::la_map_equal(&self.meta, n, after, matched).unwrap();
+            if code <= 1 {
+                return code == 1;
+            }
+            assert_eq!(code >> 32, 2);
+            after = code as u32;
+            let (k, v) = self.entries[after as usize].as_ref().unwrap();
+            matched = (other.get(k) == Some(v)) as u32;
+        }
     }
 }
 impl<K: Eq + Hash, V: Eq, S: BuildHasher> Eq for HashMap<K, V, S> {}
 
 pub struct Pairs<K, V, S> {
     table: HashMap<K, V, S>,
-    cursor: u32,
-    left: usize,
+    cursor: u64,
 }
 impl<K, V, S> Iterator for Pairs<K, V, S> {
     type Item = (K, V);
     fn next(&mut self) -> Option<Self::Item> {
-        if self.left == 0 {
-            return None;
-        }
-        self.cursor = layout_k::la_map_next(&self.table.meta, self.cursor).unwrap();
-        self.left -= 1;
-        self.table.entries[self.cursor as usize].take()
+        self.cursor = layout_k::la_map_pairs_next(&self.table.meta, self.cursor).unwrap();
+        let id = self.cursor as u32;
+        (id != 0).then(|| self.table.entries[id as usize].take().unwrap())
     }
     fn size_hint(&self) -> (usize, Option<usize>) {
-        (self.left, Some(self.left))
+        let left = (self.cursor >> 32) as usize;
+        (left, Some(left))
     }
 }
 impl<K, V, S> IntoIterator for HashMap<K, V, S> {
@@ -238,9 +246,8 @@ impl<K, V, S> IntoIterator for HashMap<K, V, S> {
     type IntoIter = Pairs<K, V, S>;
     fn into_iter(self) -> Self::IntoIter {
         Pairs {
-            left: self.len(),
+            cursor: layout_k::la_map_pairs_start(&self.meta).unwrap(),
             table: self,
-            cursor: 0,
         }
     }
 }

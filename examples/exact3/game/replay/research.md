@@ -622,3 +622,44 @@ rustc metadata trial with release libraries reported E0432 and E0433 for
 exact_game_drift and E0599 for debug input_log_usage. Linking the debug
 test dependencies together fixed that trial. The full integration runs
 through Cargo with the pinned lock file.
+
+## Clean build of 3e730c25b
+
+The check used a Git archive with fresh target and compiler cache
+directories. RUST_TREE pointed at the pinned disposable copy, and the
+lane variables were unset. A second build in another empty directory
+pointed RUST_TREE at a nonexistent path. Its production join matched
+the first one byte for byte. Lean approved 1,446 sites and retained
+846 on each of native64 and wasm32. The largest local array totals
+were 1,920 bytes in production and 8,064 in tests. The declaration scan
+and its negative controls passed. Every copied K dependency matched its
+provider in the merged checkout.
+
+The regenerated 1,643 rows in 57 families matched the committed bytes.
+All 69 batches passed on optimized native, ASan/UBSan, Pilot and Node
+Wasm. All 109 seeded changes failed the intended batch. The example
+matched the ten malformed cases, legacy, three growth limits and the
+starting limit. All 1,112,064 scalar whitespace comparisons passed.
+
+The release overlay passed 101 replay and 61 scenario tests. Among
+the replay cases, 18 observed both gr_timeline_find and
+gr_timeline_change, 44 observed gr_recovery, 49 observed gr_input_gate,
+64 observed gr_inspect_slot and 80 observed gr_fingerprint. The counts
+refer to test names that reached an operation at least once. They
+overlap and do not measure the fraction of work performed in K.
+
+Debug passed 147 replay and 68 scenario tests. The extra release build
+with exact_game_two_contacts passed 99 replay library tests. The
+integrated check recorded all three profiles and compared 21 original
+test and fixture files. In debug, 29 replay cases reached the new
+rollback directory and the development input case exercised gr_log.
+The acceptance row no longer includes history.lsrk because speculative
+retirement now runs in the rollback directory.
+
+Across profiles, 140 of the 142 named cases under tests/ reached a K
+operation beyond the fault switch. The two Rust-only cases and three
+support files remain at rung zero. The nine implemented units and 14
+replayed rows have integrated evidence. Six partial source rows depend
+on a real simulator. All six provider name checks still reported
+LSR0102 at the merged revision. The offline repository checks passed
+22 tests, issue format and 1,522 references in 271 LLP documents.

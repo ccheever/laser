@@ -32,7 +32,7 @@ work is excluded from the ported behavior.
 |---|---|---|
 | authoring | Listing eligibility, numeric wrapper classification, extent and default validation, duplicate command checks, column sort selection, node equality and interning index, canonical writer, export and digests with or without names | Game declarations, reflection, derive, construction of the public object graph, outer command tool iteration and extent error prefix |
 | authoring/command_value | Complete byte walk, path and offset, integer bounds, real comparison, shortest decimal output and exact error text | Adapter packs borrowed descriptions and returns the UTF-8 bytes as a String |
-| content | Source add, digest, collision, lookup and enumeration, distinct start and pending byte limits, start selection, digest and canonical checks, edit eligibility, order, reuse and due prefix, seeded registration flag | Rust retains Rc roots, callbacks, typed decoders, load and setup closures, session publication, world, debug work counters, fault effects and queue payloads |
+| content | Computed and supplied registration descriptors, initialization gates, source add, digest, collision, lookup and enumeration, distinct start and pending byte limits, start selection, digest and canonical checks, edit eligibility, order, reuse and due prefix, seeded registration flag | Rust retains Rc roots, callbacks, typed decoders, load and setup closures, session publication, world, debug work counters, fault effects and queue payloads |
 | look_read | Bake validation, provider choice, declaration and identity, lookup, dependency flags and read result | Listing constants, type-specific decode, actual dependency recorder and scope error delivery |
 | look_rows | Directory insertion, replacement and spelling collisions, change comparison, transport validation, digest, header, duplicate readers, row order, key, reader lookup and canonical comparison | Generic materialization and serialization, typed Rc table, decoder functions, counters and publication in the simulation |
 
@@ -129,8 +129,8 @@ whose generic implementation belongs to game data.
 
 ## Size accounting
 
-The six files in join total 1,657 lines of production K. The oracle
-harness is 1,404 lines across its top-level Rust, Python, shell, JavaScript
-and K test files. The adapter is another 854 lines including its overlay
+The six files in join total 1,659 lines of production K. The oracle
+harness is 1,449 lines across its top-level Rust, Python, shell, JavaScript
+and K test files. The adapter is another 907 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.

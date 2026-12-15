@@ -34,6 +34,7 @@ pub(crate) fn interfaces(program: &ProgramIr) -> Result<Vec<ModuleInputs>, Strin
     let mut known = BTreeMap::<String, String>::new();
     let mut inputs = Vec::with_capacity(program.modules.len());
     for (m, imports) in program.modules.iter().zip(&program.direct_deps) {
+        m.validate_record_slots()?;
         let mut deps = Vec::with_capacity(imports.len());
         for name in imports {
             let hash = known
@@ -277,6 +278,7 @@ impl SunfishCache {
                     false,
                     symbol_prefix,
                     k,
+                    None,
                 )
             },
         )

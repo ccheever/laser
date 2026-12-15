@@ -1,0 +1,41 @@
+// Node count, then 17 words per frame, then the ordered rectangle lists.
+fn lc_geometry_valid(rows: Slice[i32]) -> bool:
+	facets fuel
+	if rows.len==0: return false
+	let n=as_u32(rows[0])
+	if n>(rows.len-1)/17: return false
+	let end=1+n*17
+	for i in 0..<n:
+		let p=1+i*17
+		let flags=as_u32(rows[p])
+		if flags!=0 and ((flags&1)==0 or flags>31): return false
+		for j in 0..<3:
+			if (flags&(4<<j))!=0:
+				let a=p+11+j*2
+				let at=as_u32(rows[a])
+				let count=as_u32(rows[a+1])
+				if at<end or at>rows.len: return false
+				if count>(rows.len-at)/4: return false
+	return true
+
+@export_abi
+pub fn lc_geometry_inline(flags: u32) -> bool:
+	return (flags&8)!=0
+
+fn lc_geometry_unpublished(want, got: Slice[i32], p: u32) -> bool:
+	if not lc_geometry_inline(as_u32(want[p])) or want[p+14]==0: return false
+	return got[p]!=0 and (not lc_geometry_inline(as_u32(got[p])) or got[p+14]==0)
+
+@export_abi
+pub fn lc_geometry_unpublished_in(want, got: Slice[i32], edit nodes: Slice[u32]) -> i64:
+	facets fuel
+	if not lc_geometry_valid(want) or not lc_geometry_valid(got): return -2
+	var n=as_u32(want[0])
+	if as_u32(got[0])<n: n=as_u32(got[0])
+	var used: u32=0
+	for i in 0..<n:
+		if lc_geometry_unpublished(want:, got:, p: 1+i*17):
+			if used>=nodes.len: return -1
+			nodes[used]=i
+			used+=1
+	return as_i64(used)

@@ -29,8 +29,8 @@ def install(s):
 ''')
     s=method(s,"truncate_obs",body="""
         if let Some(s)=self.obs.as_deref_mut() {
-            let mut counts=[s.records.len().try_into().unwrap(),s.bookmarks.len().try_into().unwrap()];
-            jobs_k::ffi::la_jobs_truncate(&mut counts,mark.0.try_into().unwrap(),mark.1.try_into().unwrap()).unwrap();
+            let mut counts=[crate::job::job_count(s.records.len()),crate::job::job_count(s.bookmarks.len())];
+            jobs_k::ffi::la_jobs_truncate(&mut counts,crate::job::job_count(mark.0),crate::job::job_count(mark.1)).unwrap();
             s.records.truncate(counts[0] as usize);
             s.bookmarks.truncate(counts[1] as usize);
         }
@@ -61,7 +61,7 @@ def install(s):
 """.replace("STATES",states))
     s=s.replace("self.probe_builtin(solver, slot)","self.probe_builtin(solver,Work::pool_slot(solver).unwrap())")
     s=s.replace("self.builtin[slot] = if ok { 2 } else { 1 };","jobs_k::ffi::la_jobs_probe(solver as u32,ok,false,self.builtin).unwrap();")
-    s=s.replace("self.pool[slot].len() < MAX_POOLED_FRAMES", "jobs_k::ffi::la_jobs_can_pool(solver as u32,self.pool[slot].len() as u32).unwrap()")
+    s=s.replace("self.pool[slot].len() < MAX_POOLED_FRAMES", "jobs_k::ffi::la_jobs_can_pool(solver as u32,crate::job::job_count(self.pool[slot].len())).unwrap()")
     s=span(s,"        if ctx.provisional.is_some()", "        let saved_prev", """
         let mut a=0;
         let mut reply=ctx.provisional.is_some();
@@ -90,7 +90,7 @@ def install(s):
     s=span(s,"                if !self.tree.contains(cnode)", "                let cs = self.tree.style(cnode);", """
                 let present=self.tree.contains(cnode);
                 let same=present && !cprov.is_some() && cspace!=SpaceId::default() && self.tree.epoch(cnode)==cepoch;
-                match jobs_k::ffi::la_jobs_dirty(present,cprov.is_some(),cspace!=SpaceId::default(),same,has_children,seed_caches,dirty_prev.len().try_into().unwrap()).unwrap(){
+                match jobs_k::ffi::la_jobs_dirty(present,cprov.is_some(),cspace!=SpaceId::default(),same,has_children,seed_caches,crate::job::job_count(dirty_prev.len())).unwrap(){
                     0=>continue,
                     1=>{dirty_prev.push((cnode,cid));stack.push(cid);continue},
                     2=>{stack.push(cid);continue},

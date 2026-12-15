@@ -1,6 +1,6 @@
 impl Capsule {
     fn index(&self, tick: Tick) -> Option<usize> {
-        let mut q = k::gr_lookup(self.records.len() as u32).unwrap();
+        let mut q = k::gr_lookup(grbindings::width(self.records.len())).unwrap();
         while q.more != 0 {
             let found = self.records[q.index as usize].tick;
             q = k::gr_lookup_answer(q, tick.0, found.0).unwrap();
@@ -52,7 +52,7 @@ impl Capsule {
         for i in 0.. {
             let slot = k::gr_inspect_slot(
                 self.starting_save.is_some(),
-                self.checkpoints.len() as u32,
+                grbindings::width(self.checkpoints.len()),
                 i,
             )
             .unwrap();

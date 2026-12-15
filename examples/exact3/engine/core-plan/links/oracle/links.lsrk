@@ -57,3 +57,7 @@ pub fn test_cp_links_whole_value() -> bool:
 	if cp_links_held(shape_a: b"x", shape_b: b"y", a: a.as_slice(), b: a.as_slice()): return false
 	if cp_links_held(shape_a: b"x", shape_b: b"xy", a: a.as_slice(), b: a.as_slice()): return false
 	return not cp_links_held(shape_a: b"x", shape_b: b"x", a: a.as_slice(), b: a.as_slice().take(1))
+
+fn cp_links_text_test(left, right: Slice[u8]) -> bool:
+	var numbers: FixedArray[u64, 1]=fixed_new()
+	return cp_links_held(shape_a: left, shape_b: right, a: numbers.as_slice().take(0), b: numbers.as_slice().take(0))

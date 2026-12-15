@@ -1,0 +1,19 @@
+@export_abi
+pub fn col_probe_ns(seconds: u64,nanos: u32) -> u64:
+	return seconds*%1000000000+as_u64(nanos)
+
+@export_abi
+pub fn col_probe_totals(edit totals: Slice[u64],given: Slice[u64]) -> bool:
+	if totals.len<5 or given.len<5: return false
+	for i in 0..<5:
+		totals[i]=totals[i]+given[i]
+	return true
+
+// Keep at least one worker call associated with the arriving batch.
+@export_abi
+pub fn col_probe_first(first: u32,worker: Slice[u64],arrival: u64) -> u32:
+	facets no_gc, fuel
+	var i=first
+	while i+1<worker.len and worker[i]<=arrival:
+		i+=1
+	return i

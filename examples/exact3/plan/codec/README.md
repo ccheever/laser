@@ -1,0 +1,42 @@
+# Format-7 codec
+
+The build owner reads the same format.json as schema. Its validated tape
+lives only for generation. The codec keeps each table's UTF-8 name,
+digest and field descriptors as immutable K data. The generator writes
+only to unpublished scratch. A zero result discards the whole attempt.
+A caller can retry with a larger buffer. Schema supplies the typed
+accessors, fixed prefix, table IDs and mask constants.
+
+| Rust build/codec.rs product | K interface | Owner |
+|---|---|---|
+| write_table_ids | plan_write_table_ids, PLAN_TABLE_COUNT, plan_table_name, plan_codec_table_digest, plan_schema_*_mask | Build owner publishes the descriptor bytes. One read-only image serves all decoders. |
+| populated_tables_mask, uses_components_format, uses_frames_format, optional_table_digests | plan_populated_tables_mask, plan_uses_components_format, plan_uses_frames_format, plan_optional_table_digests | Plan owner lends tables. Optional digest traversal keeps ascending ID order. |
+| write_decode_and_validate | plan_codec_header, plan_codec_directory, plan_decode_admitted, plan_validate_admitted | Caller lends the immutable input. The decode job owns a candidate header, pools, tables and cells. It discards the candidate on the first failure. |
+| write_encode_and_structure | plan_encode, plan_structure | The output owner appends a private suffix and publishes the new length only on success. Temporary ID maps and code marks belong to the job. |
+
+The name of the runtime digest lookup distinguishes it from the schema
+compiler's plan_table_digest. The root ledger records the implemented
+subset. Builder, semantics and collection should use the root join.
+
+## Joining the reader
+
+Call plan_decode_admitted with the immutable data, a PlanMask, GUI
+(0), terminal (1) or snapshot (2) mode, snapshot name, static row
+flag and fresh staging. Pass a PlanCodecView from plan_codec_view,
+Arena[PlanText], Arena[PlanTable], Arena[u64] and u32 scratch. On
+ordinary failure the arenas are empty again and the view is unchanged.
+The projection needs one word per page and slot, five per derive and
+resource, and two per argument. Capacity refusal carries required and
+available counts. Keep the input alive through the last read. A
+non-static row decode materializes all rows. Static decoding lends
+nodes and bindings, including empty tables. Both forms currently
+borrow text and byte pools. plan_codec_scan stops at the body start.
+Use plan_validate_admitted for a separately assembled plan. Only pass
+descriptors constructed by the row owner. Validation assumes one
+contiguous text loan, with header strings in that loan as well.
+
+The root check includes codec/check.sh. It compares all 1,949 captured
+decoder calls from format, list_maxima and query including 40 exact
+re-encodings. It runs 1,948 on the three test arms. The damaged
+20,000-component graph runs natively. This does not cover every test
+in those files or replace the production Rust codec.
