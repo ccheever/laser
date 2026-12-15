@@ -91,7 +91,7 @@ control on the shared host limits inference. These are whole-process
 RSS measurements. The benchmark excludes building the packets and
 editing or checking a document. It establishes no end-to-end speedup.
 
-## Final combined gate
+## Earlier combined gate (before the audit preparation)
 
 [The joined run](evidence.json) assembled core, values, color, check
 and edit. Both native64 and wasm32 verified 704 functions, with 4,618
@@ -152,8 +152,22 @@ Rust-answered rows for role-table lookups, every malformed field of
 every operation kind, checked mode-0 batches, stepped edits on
 targeted designs and ambiguity messages long enough to be cut, and
 the replay has K tests for the conditions only the adapter can create.
-The remaining survivors are listed with reasons in
-[mutation-survivors.tsv](mutation-survivors.tsv).
+The final audit seeded 400 faults (40 per file) and refused 384. Each
+of the 16 it accepted has a reason in
+[mutation-survivors.tsv](mutation-survivors.tsv): two run only when
+the allocator fails; four differ only on inputs Rust's grammar never
+produces (an empty source, the name `dial:`, uneven params indents, a
+non-ASCII cut point); seven compute the same result because a later
+check or the data itself already decides it; two are unreachable
+defences; and one changes text that the host's rename comparison
+refuses before publication. Three more reasons cover
+survivors of an earlier sample: kmutate's sample moves when the replay
+changes, so the audit checks only that every survivor of the run has a
+reason and that every reason still names its line. Two audits along the
+way found survivors that were real gaps rather than equivalents:
+single-step retry, list counts that end the packet, mixed runs whose
+order decides a `when` indent, pair lists a rename must requote, and the
+1,024-byte message limit. Each now has a vector or test.
 
 Two compiler limits cost time; both are in BLOCKERS.md. `laser run
 --release` (the mutation command) refused a replay loop that `laser
