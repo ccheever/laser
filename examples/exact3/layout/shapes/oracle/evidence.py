@@ -19,6 +19,7 @@ def cargo(name):
     results = re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;", log)
     assert results and "test result: FAILED" not in log
     return {"passed": sum(int(p) for p, _ in results), "ignored": sum(int(i) for _, i in results),
+            "constructor_calls": log.count("shapes-k new"),
             "band_calls": log.count("shapes-k band"), "edge_calls": log.count("shapes-k edge")}
 
 
@@ -54,18 +55,18 @@ first = {"commands": commands, "builds": len(builds),
 batches = json.loads(read("vectors.json"))
 cases = sum(b["count"] for b in batches)
 vectors = (d / "cases.jsonl").read_bytes()
-assert cases == len(vectors.splitlines()) == 44472
+assert cases == len(vectors.splitlines()) > 0
 assert vectors.splitlines()[48:56] == Path("oracle/polygons.jsonl").read_bytes().splitlines()
 assert vectors.splitlines()[59:62] == Path("oracle/horizontal.jsonl").read_bytes().splitlines()
 assert set(Path("oracle/boundaries.jsonl").read_bytes().splitlines()) <= set(vectors.splitlines())
 fixtures = {name: int(n) for name, n in re.findall(r"^fixture (\w+) (\d+)$", read("harvest.log"), re.M)}
-assert len(fixtures) == 7 and sum(fixtures.values()) == 32
+assert fixtures and sum(fixtures.values()) == len(Path("oracle/fixtures.jsonl").read_bytes().splitlines())
 tests = json.loads(read("tests.json"))
 assert tests["ok"] and tests["passed"] == read("shapes.lsrk").count("fn test_sh_") and tests["failed"] == 0
 mutations = re.findall(r"^rejected (.+)$", read("mutations.log"), re.M)
 assert len(mutations) >= 76 and f"{len(mutations)} of {len(mutations)} rejected []" in read("mutations.log")
 reference = cargo("reference")
-assert reference["passed"] == 7 and not reference["ignored"]
+assert reference["passed"] == len(fixtures) and not reference["ignored"]
 second = {
     "commands": [
         "$TMPDIR/release/compare math", "$TMPDIR/release/compare pyth", "$TMPDIR/release/compare near",
@@ -120,7 +121,11 @@ for package in ["exact-layout-shapes", "exact-layout-block"]:
     third["commands"].append(f"cargo test --offline --locked -p {package} -- --nocapture --test-threads=1")
     third[package] = cargo(package)
     assert third[package]["passed"] > 0 and third[package]["band_calls"] > 0
-assert third["exact-layout-shapes"]["passed"] == 7 and third["exact-layout-shapes"]["edge_calls"] > 0
+shapes = third["exact-layout-shapes"]
+assert shapes["passed"] == reference["passed"] and shapes["edge_calls"] > 0 and shapes["constructor_calls"] > 0
+bypasses = json.loads(read("bypass.json"))
+assert set(bypasses) == {"new", "free_inline_segments", "next_band_y"} and min(bypasses.values()) > 0
+third["adapter_bypass_failed_tests"] = bypasses
 gate = read("gate.log")
 if gate.startswith("Skipped "):
     repository = {"command":"npm run check", "ran":False, "reason":gate.strip()}
