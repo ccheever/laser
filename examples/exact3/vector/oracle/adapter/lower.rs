@@ -44,3 +44,53 @@ fn dashes(s: &str) -> Option<Vec<f32>> {
             .collect()
     })
 }
+
+pub fn template(bounds: &str, paths: &str, even_odd: bool) -> Result<Record, String> {
+    let mut size = 128;
+    loop {
+        let mut dest = vec![0; size];
+        let result = ffi::vector_template(
+            bounds.as_bytes(),
+            paths.as_bytes(),
+            even_odd,
+            &mut vec![0; size],
+            &mut vec![0; size],
+            &mut dest,
+        )
+        .unwrap();
+        match result as u32 {
+            23 => size *= 2,
+            0 => return Ok(crate::record::from_tape(&dest[..(result >> 32) as usize])),
+            code => {
+                let mut error = [0; 96];
+                let n = ffi::vector_template_error(code, &mut error).unwrap();
+                assert!(n != 0);
+                return Err(String::from_utf8(error[..n as usize].to_vec()).unwrap());
+            }
+        }
+    }
+}
+fn path_data(d: &str) -> (Option<Vec<Seg>>, usize) {
+    let mut size = 128;
+    loop {
+        let mut dest = vec![0; size];
+        let result = ffi::vector_path_data(
+            d.as_bytes(),
+            &mut vec![0; size],
+            &mut vec![0; size],
+            &mut dest,
+        )
+        .unwrap();
+        match result as u32 {
+            23 => size *= 2,
+            0 => {
+                return (
+                    Some(crate::record::path_tape(&dest[..(result >> 32) as usize])),
+                    dest[0] as usize,
+                )
+            }
+            34 => return (None, dest[0] as usize),
+            _ => unreachable!(),
+        }
+    }
+}
