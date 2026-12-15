@@ -535,3 +535,52 @@ with stock and K dependencies. The matched comparison overlaps parity.
 Shipping Rust wins on the diagnostic workload and on share_edges. The
 cursor is the shared layout API implementation. There is no local tree
 stand-in in this group. The public static names are checked against K.
+
+## Measuring child contributions
+
+[observed] The [measurement experiment](measure/research.md) compares
+the frame under the real Rust API. It spends less time than the original
+frame linked with K item and geometry operations. The shipping stack
+still wins overall. The frame uses a packed view of the API column
+predicate. It checks the display range, replacement flag and raw presence
+of count or width. This is the projection of
+la_box_style_establishes_columns needed by this driver. The job's BoxChildren cursor remains
+an API service. The adapter does not implement a second traversal.
+
+[observed] Compiler update 3 accepts the full native and Wasm production
+joins with 124 shared sources. The API supplied projection, boundary,
+observation and two more transaction modules. They are copied unchanged.
+The full check rebuilds the groups with the pin from the environment.
+
+## Compiler 2f0700f0 paired reruns
+
+[observed] These are ratios of elapsed nanoseconds from the same
+round. Values show the median and the middle ten of 20 rounds.
+The control repeats shipping Rust. The matched denominator uses
+the comparison implementation for the workload described above.
+A dash means only the shipping comparator applies. Peak RSS values
+are process medians in bytes in shipping and linked order.
+
+| Workload and raw pairs | K / shipping | K / matched | Control / shipping | Peak RSS |
+|---|---|---|---|---|
+| [edges](oracle/pin2f0700f0-edges.csv) | 0.847 (0.677–1.056) | 0.747 (0.606–0.961) | 0.830 (0.696–1.082) | 4,120,576 / 4,096,000 |
+| [geo_edge](oracle/pin2f0700f0-geo-edges.csv) | 1.205 (1.094–1.308) | — | 1.040 (0.966–1.102) | 4,128,768 / 4,087,808 |
+| [construct_place](oracle/pin2f0700f0-geo-samples.csv) | 4.447 (4.431–4.810) | — | 0.997 (0.990–0.999) | — |
+| [cross](oracle/pin2f0700f0-geo-samples.csv) | 2.552 (2.332–2.972) | — | 1.001 (0.996–1.446) | — |
+| [source_order](oracle/pin2f0700f0-geo-samples.csv) | 3.471 (3.442–3.762) | — | 1.005 (0.991–1.012) | — |
+| [before](oracle/pin2f0700f0-samples.csv) | 1.547 (1.546–1.549) | 1.566 (1.564–1.568) | 1.001 (1.000–1.004) | — |
+| [freeze](oracle/pin2f0700f0-samples.csv) | 6.945 (6.829–8.808) | 2.046 (2.016–2.235) | 0.997 (0.988–1.001) | — |
+| [freeze64](oracle/pin2f0700f0-samples.csv) | 5.414 (5.077–11.897) | 2.953 (2.894–5.189) | 0.999 (0.993–1.001) | — |
+| [prefix](oracle/pin2f0700f0-samples.csv) | 0.772 (0.757–0.786) | 1.638 (1.637–1.645) | 1.000 (0.998–1.000) | — |
+| [item_edge](item/oracle/pin2f0700f0-item-edges.csv) | 1.533 (1.077–1.784) | — | 0.944 (0.638–1.204) | 4,112,384 / 4,136,960 |
+| [item](item/oracle/pin2f0700f0-item-samples.csv) | 12.182 (12.011–12.231) | 2.694 (2.171–2.775) | 0.995 (0.989–0.999) | — |
+| [fast_edge](fast/oracle/pin2f0700f0-fast-edges.csv) | 1.394 (1.069–1.883) | — | 0.912 (0.774–1.174) | 4,112,384 / 4,186,112 |
+| [diagnose](fast/oracle/pin2f0700f0-fast-samples.csv) | 5.165 (4.698–6.201) | 0.982 (0.936–1.046) | 0.987 (0.960–1.000) | — |
+| [measure_edge](measure/oracle/pin2f0700f0-measure-edges.csv) | 1.759 (1.650–1.916) | — | 0.940 (0.870–1.110) | 4,112,384 / 4,161,536 |
+| [intrinsic](measure/oracle/pin2f0700f0-measure-samples.csv) | 6.272 (6.038–8.533) | 0.703 (0.635–0.828) | 0.986 (0.977–0.998) | — |
+
+[observed] The matched intrinsic driver improves on the control with K
+dependencies. The shipping measurements for item, admission and intrinsic
+still show large gaps. The prefix kernel wins against shipping and loses
+against the matched control. The core example has a large duplicate-Rust
+shift and cannot establish parity. Keep shipping Rust in all cases.

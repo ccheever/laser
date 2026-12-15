@@ -12,7 +12,7 @@ from workspace import FLEX, HERE, OUT, RUST, mirror, run
 
 
 def build(work, env):
-    data = run("cargo", "build", "--release", "--offline", "--locked", "-p",
+    data = run("cargo", "build", "--jobs", "1", "--release", "--offline", "--locked", "-p",
                "exact-layout-flex", "--example", "share_edges", "--message-format=json",
                cwd=work, env=env)
     results = [json.loads(x) for x in data.stdout.splitlines() if x.startswith("{")]

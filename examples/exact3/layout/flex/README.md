@@ -4,7 +4,8 @@ The [plan](PLAN.md) fixes the interfaces and sole writer of each source file.
 The [core table](coverage.csv) and the per-group tables named by
 [GROUPS.tsv](GROUPS.tsv) partition the 22 original files. See the
 [item mapping](item/README.md), its [comparison](item/research.md),
-the [fast-path mapping](fast/README.md) and [timings](fast/research.md).
+the [fast-path mapping](fast/README.md) and [timings](fast/research.md),
+and the [intrinsic frame](measure/README.md) and [study](measure/research.md).
 The table below specifies
 the target API, including unfinished calls. Paths are relative to layout/flex.
 
@@ -98,6 +99,6 @@ Clang, llvm-ar, Node and Bun.
   [the study](research.md) for workloads, uncertainty and limitations.
 
 Scratch outputs live under CARGO_TARGET_DIR/layout-flex. The oracle,
-including replay, mutation and timing drivers, has 3,597 source lines
+including replay, mutation and timing drivers, has 3,631 source lines
 directly under oracle/ and 697 lines in oracle/adapter/. Counts exclude
 generated bindings, inputs, samples and the shell entry point.

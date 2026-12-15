@@ -24,6 +24,37 @@ for (const arg of process.argv.slice(2)) {
         words[1] = 3
         assert.equal(instance.exports.laser_fx_sides_contract(start, start+8), 4, 'four-word precondition')
     }
+    if (kind === 'measure' && instance.exports.laser_fx_intrinsic_new) {
+        const e = instance.exports
+        const w = new Uint32Array(memory.buffer,start,512)
+        const frame = start+8, out = start+16, result = start+24
+        const init = (length,slots,room) => {
+            w.fill(0)
+            w.set([start+32,length,start+640,slots,start+1152,room])
+        }
+        for (const [n,s] of [[117,117],[118,116],[118,117]]) {
+            init(n,s,0)
+            assert.equal(e.laser_fx_intrinsic_new(start,frame,result),n===118 && s===117 ? 0 : 4,'new capacity')
+        }
+        for (const [n,s,k] of [[142,117,21],[143,116,21],[143,117,20]]) {
+            init(n,s,k)
+            assert.equal(e.laser_fx_intrinsic_step(start,frame,out,result),4,'step capacity')
+        }
+        // A stale or unexpected answer must leave pending state intact.
+        for (const [tag,columns,pending,index,gen,status] of [
+            [1,0,0,0,0,0], [3,0,0,0,0,13], [4,0,0,0,0,13],
+            [3,1,0,0,0,13], [0,0,1,0,0,13], [3,0,1,1,0,13], [4,0,1,0,1,13]
+        ]) {
+            init(143,117,21)
+            w.set([tag,index,gen],8)
+            w[165]=columns
+            w[168]=pending
+            const prior=w.slice(160,277)
+            assert.equal(e.laser_fx_intrinsic_step(start,frame,out,result),0)
+            assert.equal(w[6],status,'intrinsic protocol')
+            assert.deepEqual(w.slice(160,277),prior)
+        }
+    }
     if (kind === 'fast' && instance.exports.laser_fx_admit_parent) {
         const e = instance.exports
         const d = new Uint32Array(memory.buffer,start,512)
