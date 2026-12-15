@@ -4,9 +4,11 @@ This is an experimental, split port. The interface below includes planned
 operations. [PLAN.md](PLAN.md) defines publication and release, and
 [GROUPS.tsv](GROUPS.tsv) assigns the whole crate. Root [coverage.csv](coverage.csv)
 lists six values files. The lead also owns [sun](sun/README.md), with its
-own [seven rows](sun/coverage.csv), and the active [clusters group](clusters/README.md)
+own [seven rows](sun/coverage.csv), and the [clusters group](clusters/README.md)
 with [22 rows](clusters/coverage.csv). The lead also owns [effects](effects/README.md)
-with [six rows](effects/coverage.csv). Every path has one writer.
+with [six rows](effects/coverage.csv), and [geometry](geometry/README.md)
+with [seven rows](geometry/coverage.csv). [Visibility](visibility/README.md)
+adds [nine rows](visibility/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
 
 ## Current scope
@@ -19,7 +21,9 @@ opaque buffers of K's requested sizes. K also owns lamp
 registration, sorted rows, cache relocation, pose interpolation, socket
 and shadow placement, view lifetime, work totals and local shader edits.
 The adapter transports the renderer's socket matrices, pose caches,
-buffers and typed callbacks. The effects group covers six files. Nine other groups cover 101 files. The renderer, GPU, scene, animation, streaming and
+buffers and typed callbacks. K generates primitive, architectural and
+organic meshes from validated dimensions, profiles or sample callbacks.
+Seven other groups cover 85 files. The renderer, GPU, scene, animation, streaming and
 asset owners still execute their original bodies in the integration.
 
 The directional shadow port fits up to three cascades, emits depth and
@@ -122,6 +126,9 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 | `./check.sh harvest` | Deliberately refresh vectors from stock Rust and rerun the differential |
 | `./check.sh integrate` | Run just the build and disposable integration |
 | `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
+| `./geometry/check.sh` | Compare vertex words, bounds, winding, sampled heights and ordered geometry |
+| `./visibility/check.sh` | Compare culling and placement decisions, pane pipelines and both shader variants |
+| `./geometry/check.sh bench` | Time and measure memory for 96 boulders at three subdivision levels |
 | `./clusters/check.sh` | Compare light samples, projection, membership, ranking, writes and per-view callbacks |
 | `./effects/check.sh` | Compare glow owners, timelines, atmosphere values, shader edits, particle payloads and render requests |
 | `./clusters/check.sh bench` | Measure the pinned 141 point and spot cases repeated 1,024 times |
@@ -135,7 +142,7 @@ command index in [evidence.json](evidence.json). The overlay adds a local
 FFI dependency and a lock entry to a disposable copy. The release run
 includes all tests for 3D, sky, terrain and foliage
 with two test threads. The additional development run selects the five
-sun modules, the cluster cases and the glow and surface suites. It feeds observed light rows,
+sun modules, the cluster cases, glow, surfaces, particles and geometry. It feeds observed light rows,
 cameras and exact GPU submissions into a second process that runs the
 unchanged private Rust grid and compares every write. The combined evidence
 records each successful K entry seen on their test threads. A second
@@ -159,10 +166,12 @@ Use `G3_BATCHED_FAULTS=0 ./check.sh` for a separate compiler invocation per muta
 
 The shared schema has 705 lines. The values implementation has 586
 and the sun implementation has 348. Local lights currently add 1,088.
-Effects currently add 919.
-The root, sun, cluster and effects oracles outside the adapters contain 4,490
-Rust, 1,364 Python, 1,799 K and 14 JavaScript lines. The adapters contain
-2,703 Rust and 618 Python lines including templates and observers.
-The four shell drivers have 38 lines. Scaffolding,
+Effects currently add 922.
+Geometry currently adds 1,423.
+Visibility currently adds 101.
+The root, sun, cluster, effects, geometry and visibility oracles outside the adapters contain 5,620
+Rust, 1,694 Python, 2,552 K and 14 JavaScript lines. The adapters contain
+3,418 Rust and 715 Python lines including templates and observers.
+The six shell drivers have 52 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

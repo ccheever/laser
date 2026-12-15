@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+child.lsrk	9	1	and	or	refused	3	while at<s.len and s[at]!=delimiter: at+=1
+child.lsrk	13	1	stop<s.len and stop>start and s[stop-1]==13	false	refused	2	if stop<s.len and stop>start and s[stop-1]==13: return stop-1
+child.lsrk	13	1	and	or	refused	2	if stop<s.len and stop>start and s[stop-1]==13: return stop-1
+child.lsrk	18	1	row.len<10 or cursor>text.len	true	refused	2	if row.len<10 or cursor>text.len: return 5
+child.lsrk	48	1	!=	==	refused	2	if base_integer(s: s.take(j).tail(k),is_signed: false,edit dst: key.as_mut_slice())!=0: return 4
+child.lsrk	48	1	base_integer(s: s.take(j).tail(k),is_signed: false,edit dst: key.as_mut_slice())!=0	true	refused	2	if base_integer(s: s.take(j).tail(k),is_signed: false,edit dst: key.as_mut_slice())!=0: return 4
+child.lsrk	72	1	end<=as_u64(dst.len)	true	refused	2	if end<=as_u64(dst.len):
+child.lsrk	83	1	==	!=	refused	3	if kind==2: return vfy_append(edit dst:,at: 0,data: b"done")
+child.lsrk	92	1	==	!=	refused	2	if kind==1:
+child.lsrk	112	1	==	!=	refused	2	if cursor==0: return 0
+child.lsrk	114	1	cursor==printed.len	true	refused	2	if cursor==printed.len: return 0
+child.lsrk	114	1	==	!=	refused	3	if cursor==printed.len: return 0
+child.lsrk	118	1	cursor<printed.len	false	refused	2	while cursor<printed.len:
+child.lsrk	118	1	<	<=	refused	3	while cursor<printed.len:
+child.lsrk	119	1	and	or	refused	2	if printed.len-cursor>=5 and printed.eq_at(cursor,b"note:"): break
+child.lsrk	129	1	==	!=	refused	2	if stop==printed.len: break
+child.lsrk	140	1	text.len==0	true	refused	2	if text.len==0: return 0
+child.lsrk	140	1	==	!=	refused	2	if text.len==0: return 0
+child.lsrk	144	1	>	>=	refused	3	if end>0 and text[end-1]==13: end=end-1
+child.lsrk	158	1	>=	>	refused	2	if left>=right: return vfy_append(edit dst:,at: pos,data: b"a panic without a message")
+child.lsrk	172	1	step==0	false	refused	2	if step==0:
+child.lsrk	175	1	step==1	true	refused	2	if step==1:
+child.lsrk	176	1	not	(removed)	refused	2	if not ok: return 30
+child.lsrk	182	1	step==3 or step==4	true	refused	2	if step==3 or step==4:
+child.lsrk	182	1	step==3 or step==4	false	refused	2	if step==3 or step==4:
+child.lsrk	183	1	not ok	true	refused	2	if not ok: return 31
+child.lsrk	189	1	not ok	false	refused	2	if not ok: return 33
+child.lsrk	194	1	left>=right	true	refused	2	if left>=right: return 20
+child.lsrk	194	1	left>=right	false	refused	2	if left>=right: return 20
+child.lsrk	201	1	not	(removed)	refused	2	if not ok: return 22
+child.lsrk	201	1	not ok	false	refused	2	if not ok: return 22
+child.lsrk	206	1	step==11	false	refused	2	if step==11: return 12
+child.lsrk	207	1	==	!=	refused	2	if step==12: return 16
+child.lsrk	209	1	step==13	true	refused	2	if step==13:
+child.lsrk	210	1	not	(removed)	refused	2	if not ok: return 31
+child.lsrk	212	1	==	!=	refused	2	if step==14:
+child.lsrk	220	1	kind==3 or kind==4	false	refused	3	if kind==3 or kind==4:
+child.lsrk	230	1	kind==21 or kind==31	false	refused	2	if kind==21 or kind==31: return vfy_append(edit dst:,at: 0,data: a)
+child.lsrk	233	1	kind==30	false	refused	2	else if kind==30: n=vfy_append(edit dst:,at: 0,data: b"this process's binary: ")
+child.lsrk	236	1	==	!=	refused	2	else if kind==35: n=vfy_append(edit dst:,at: 0,data: b"the walk's journal: ")

@@ -1,0 +1,120 @@
+// A rejected request never asks for undeclared flags or enters a build.
+fn at_diagnostics_target(b: Slice[u8], t: Slice[u32], host,target: u32, verb: Slice[u8], edit d: Slice[u8]) -> u32:
+	let ios=op_is(b:, t:, a: host, key: b"\"ios\"")
+	if ios and (op_is(b:, t:, a: target, key: b"null") or op_is(b:, t:, a: target, key: b"\"hello\"")): return 0
+	var p: u32=0
+	if ios: p=op_write(edit dst: d, p:, s: AT_DIAGNOSTICS_BAD)
+	else: p=op_write(edit dst: d, p:, s: b"[\"cli.host-unsupported\",\"")
+	p=op_write(edit dst: d, p:, s: b"the M0 Apple ")
+	p=op_write(edit dst: d, p:, s: verb)
+	if ios:
+		p=op_write(edit dst: d, p:, s: b" target is hello, not ")
+		p=at_diagnostics_inner(b:, t:, a: target, p:, edit d:)
+	else: p=op_write(edit dst: d, p:, s: b" runs on ios")
+	p=op_write(edit dst: d, p:, s: b"; use exact ")
+	p=op_write(edit dst: d, p:, s: verb)
+	return op_write(edit dst: d, p:, s: b" ios hello\"]")
+
+fn at_build_request(b: Slice[u8], t: Slice[u32], host,target: u32, edit d: Slice[u8]) -> u32:
+	let refusal=at_diagnostics_target(b:, t:, host:, target:, verb: b"build", edit d:)
+	if refusal!=0: return refusal
+	let map=op_nth(t:, a: 4, i: 2)
+	let sim=op_member(b:, t:, a: map, key: b"simulator")
+	let dev=op_member(b:, t:, a: map, key: b"development")
+	let reference=op_member(b:, t:, a: map, key: b"reference")
+	if sim==0 or dev==0 or reference==0: return 0
+	var p=op_write(edit dst: d, p: 0, s: b"[\"build_preparing\",")
+	p=op_emit(edit dst: d, p:, b:, t:, a: sim)
+	p=op_write(edit dst: d, p:, s: b",")
+	p=op_emit(edit dst: d, p:, b:, t:, a: dev)
+	p=op_write(edit dst: d, p:, s: b",")
+	p=op_emit(edit dst: d, p:, b:, t:, a: reference)
+	return op_write(edit dst: d, p:, s: b"]")
+
+fn at_test_request(b: Slice[u8], t: Slice[u32], host,target: u32, edit d: Slice[u8]) -> u32:
+	let refusal=at_diagnostics_target(b:, t:, host:, target:, verb: b"test", edit d:)
+	if refusal!=0: return refusal
+	return op_write(edit dst: d, p: 0, s: b"[\"qualify\"]")
+
+// Qualification retains the failed child envelope. Request each file
+// in order before interpreting the process status.
+fn at_qualify(b: Slice[u8], t: Slice[u32], doc,status: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	let findings=op_member(b:, t:, a: doc, key: b"findings")
+	if findings==0 or b[t[findings]]!=91: return op_write(edit dst: d, p: 0, s: b"[\"invalid_findings\"]")
+	let artifacts=op_member(b:, t:, a: doc, key: b"artifacts")
+	var p=op_write(edit dst: d, p: 0, s: b"[\"artifacts\",[")
+	if artifacts!=0 and b[t[artifacts]]==91:
+		var i=artifacts+4
+		while i<t[artifacts+2]:
+			if i!=artifacts+4: p=op_write(edit dst: d, p:, s: b",")
+			let path=op_member(b:, t:, a: i, key: b"path")
+			if path==0 or b[t[path]]!=34:
+				p=op_write(edit dst: d, p:, s: b"null")
+				break
+			p=op_emit(edit dst: d, p:, b:, t:, a: path)
+			i=t[i+2]
+	p=op_write(edit dst: d, p:, s: b"],")
+	if b[t[status]]!=110 and t[findings+2]==findings+4:
+		p=op_write(edit dst: d, p:, s: b"\"simulator test exited ")
+		p=at_diagnostics_inner(b:, t:, a: status, p:, edit d:)
+		return op_write(edit dst: d, p:, s: b" without findings; inspect its test output\"]")
+	p=op_write(edit dst: d, p:, s: b"null,")
+	let result=op_member(b:, t:, a: doc, key: b"result")
+	if result==0: p=op_write(edit dst: d, p:, s: b"null")
+	else: p=op_emit(edit dst: d, p:, b:, t:, a: result)
+	p=op_write(edit dst: d, p:, s: b",\"The Apple simulator qualification ran.\",")
+	p=op_emit(edit dst: d, p:, b:, t:, a: findings)
+	return op_write(edit dst: d, p:, s: b"]")
+
+fn at_main(b: Slice[u8], t: Slice[u32], args,argv: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var i=args+4
+	while i<t[args+2]:
+		let stage=op_is(b:, t:, a: i, key: b"\"stage\"")
+		if stage or op_is(b:, t:, a: i, key: b"\"launch\""):
+			var p=op_write(edit dst: d, p: 0, s: b"[")
+			p=op_emit(edit dst: d, p:, b:, t:, a: i)
+			p=op_write(edit dst: d, p:, s: b",[\"cargo\",\"run\",\"--quiet\",\"-p\",\"exact-apple-tool\",\"--\",")
+			p=op_emit(edit dst: d, p:, b:, t:, a: i)
+			if stage: return op_write(edit dst: d, p:, s: b",\"device\",\"core\",\"<directory>\"]]")
+			return op_write(edit dst: d, p:, s: b",\"device\",\"core\",\"<core-identifier>\",\"<core-seed-identifier>\"]]")
+		i=t[i+2]
+	var p=op_write(edit dst: d, p: 0, s: b"[")
+	if args+4==t[args+2]: p=op_write(edit dst: d, p:, s: b"\"build\"")
+	else: p=op_emit(edit dst: d, p:, b:, t:, a: args+4)
+	p=op_write(edit dst: d, p:, s: b",")
+	p=op_emit(edit dst: d, p:, b:, t:, a: argv)
+	return op_write(edit dst: d, p:, s: b"]")
+
+fn at_diagnostics_lines(b: Slice[u8], t: Slice[u32], result: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	let lines=op_member(b:, t:, a: result, key: b"lines")
+	var p=op_write(edit dst: d, p: 0, s: b"[")
+	if lines!=0 and b[t[lines]]==91:
+		var i=lines+4
+		var first=true
+		while i<t[lines+2]:
+			if b[t[i]]==34:
+				if not first: p=op_write(edit dst: d, p:, s: b",")
+				first=false
+				p=op_emit(edit dst: d, p:, b:, t:, a: i)
+			i=t[i+2]
+	return op_write(edit dst: d, p:, s: b"]")
+
+fn at_diagnostics_finished(b: Slice[u8], t: Slice[u32], kind,value: u32, edit d: Slice[u8]) -> u32:
+	if op_is(b:, t:, a: kind, key: b"\"prebuild_host\""): return op_write(edit dst: d, p: 0, s: b"[{\"prebuilt\":true},\"The optimized host inputs are prebuilt.\"]")
+	if op_is(b:, t:, a: kind, key: b"\"test_host\""): return op_write(edit dst: d, p: 0, s: b"[{\"checked\":true},\"The optimized host inputs pass input-check.\"]")
+	if op_is(b:, t:, a: kind, key: b"\"prebuild\""): return op_write(edit dst: d, p: 0, s: b"[{\"prebuilt\":true},\"The Rust catalogue is prebuilt.\"]")
+	if op_is(b:, t:, a: kind, key: b"\"prebuild_ibex_carrier\""): return op_write(edit dst: d, p: 0, s: b"[{\"ibexCarrier\":true,\"prebuilt\":true},\"The opt-in ibex-carrier archives are prebuilt.\"]")
+	let commit=op_nth(t:, a: 4, i: 2)
+	if commit==0 or t[kind+1]-t[kind]<7: return 0
+	var p=op_write(edit dst: d, p: 0, s: b"[{\"commit\":")
+	p=op_emit(edit dst: d, p:, b:, t:, a: commit)
+	p=op_write(edit dst: d, p:, s: b",\"manifest\":")
+	p=op_emit(edit dst: d, p:, b:, t:, a: value)
+	p=op_write(edit dst: d, p:, s: b"},\"Packed unsigned ")
+	p=op_copy(edit dst: d, p:, s: b, lo: t[kind]+6, hi: t[kind+1]-1)
+	p=op_write(edit dst: d, p:, s: b" host at ")
+	p=at_diagnostics_inner(b:, t:, a: value, p:, edit d:)
+	return op_write(edit dst: d, p:, s: b"\"]")

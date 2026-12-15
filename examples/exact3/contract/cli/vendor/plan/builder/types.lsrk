@@ -39,17 +39,20 @@ fn plan_builder_push_type(edit b: PlanBuilder, edit tables: Arena[PlanTable], ed
 	let t=tables.at(PLAN_TABLE_TYPES)
 	var link=keys.at(plan_builder_bucket(index: keys, hash:))
 	var best=PLAN_NONE
+	let invalid=row.elem==PLAN_NONE and (row.kind.wire==4 or row.kind.wire==5)
 	while link!=0:
 		let i=link-1
 		let r=plan_types_read(t:, cells:, data: b"", id: i)
 		if i<best and r.kind.wire==row.kind.wire and r.elem==row.elem and r.name.index==row.name.index:
-			if r.fields.start==row.fields.start and r.fields.len==row.fields.len and maximum==plan_list_maximum(tables:, cells:, data: b"", ty: i):
+			let tagged=cells.at(t.first+i*t.width+1)==PLAN_BUILDER_INVALID_ID
+			if invalid==tagged and r.fields.start==row.fields.start and r.fields.len==row.fields.len and maximum==plan_list_maximum(tables:, cells:, data: b"", ty: i):
 				best=i
 		link=keys.at(i*2+1)
 	if best!=PLAN_NONE: return best
 	let packed=plan_schema_types_pack(row)
 	let id=plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_TYPES, row: packed.as_slice())
 	if id==PLAN_NONE: return PLAN_NONE
+	if invalid and not plan_builder_present(tables:, edit cells:, id: PLAN_TABLE_TYPES, row: id, field: 1): return PLAN_NONE
 	if maximum!=0 or tables.at(PLAN_TABLE_LIST_MAXIMA).rows!=0:
 		if not plan_builder_resize_maxima(edit tables:, edit cells:, edit capacity:, n: id+1): return PLAN_NONE
 		if not plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_LIST_MAXIMA, row: id, field: 0, value: as_u64(maximum)): return PLAN_NONE

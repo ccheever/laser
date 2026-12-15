@@ -1,2 +1,335 @@
 pub fn test_at_diagnostics_invalid_tag() -> bool:
 	return at_failure_class(6)==0
+
+pub fn test_at_diagnostics_cancel() -> bool:
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	job[0]=97
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0), mac: true)!=0: return false
+	if job[3]!=27 or job[1]!=1: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	for i in 0..<4:
+		done[i]+=1
+		if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=3: return false
+		done[i]-=1
+	if job[1]!=1 or job[6]!=0: return false
+	done[4]=256
+	done[7]=20000
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=0: return false
+	if job[2]!=2 or job[15]!=10240: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	job[5]=1
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=4: return false
+	return job[3]==0 and job[8]==1 and at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)==2
+
+pub fn test_at_diagnostics_normal() -> bool:
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0), mac: false)!=0: return false
+	if job[3]!=21 or job[16]!=3: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	done[5]=15
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: false)!=0: return false
+	return job[4]==15 and job[8]==1 and job[6]==1 and job[3]==0
+
+pub fn test_at_diagnostics_limits() -> bool:
+	if at_limit(soft: 256, hard: 257)!=257 or at_limit(soft: 257, hard: 257)!=0: return false
+	if at_limit(soft: 10240, hard: 10241)!=0 or at_limit(soft: 10239, hard: 10240)!=10240: return false
+	var d: FixedArray[u8,32]=fixed_new()
+	if at_swift_module_cache(dir: b"path", override_path: b"", present: true, edit d: d.as_mut_slice())!=0: return false
+	if at_root(manifest: b"/workspace/apple/tool", edit d: d.as_mut_slice())!=27: return false
+	return d.as_slice().eq_at(0,b"/workspace/apple/tool/../..")
+
+// These are intermediate requests. The Rust entry points synchronously
+// run the children, so the outer oracle cannot observe these frames.
+fn at_diagnostics_expect(m: u32, s,want: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,512]=fixed_new()
+	var t: FixedArray[u32,2052]=fixed_new()
+	var seen: FixedArray[u32,516]=fixed_new()
+	var d: FixedArray[u8,2048]=fixed_new()
+	let n=at_diagnostics(mode: m, s:, edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())
+	return n==want.len and d.as_slice().eq_at(0,want)
+
+pub fn test_at_diagnostics_refuse() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,100]=fixed_new()
+	var t: FixedArray[u32,404]=fixed_new()
+	var seen: FixedArray[u32,104]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	if at_diagnostics(mode: 6, s: b"[false,[]]", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())!=OP_BAD: return false
+	if at_diagnostics(mode: 22, s: b"[null,null,\"\",[],[],[]]", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+	if at_diagnostics(mode: 31, s: b"[3]", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+	if at_diagnostics(mode: 31, s: b"[\"a\"]", edit buf: buf.as_mut_slice().take_mut(4), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())!=OP_BAD: return false
+	if at_diagnostics(mode: 31, s: b"[\"a\"]", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice().take_mut(23), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice())!=OP_BAD: return false
+	if at_diagnostics(mode: 31, s: b"[\"a\"]", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice(), edit seen: seen.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(9))!=OP_BAD: return false
+	if not at_diagnostics_expect(m: 31, s: b"[{\"x\":1}]", want: b""): return false
+	if not at_diagnostics_expect(m: 31, s: b"[", want: b""): return false
+	if not at_diagnostics_expect(m: 30, s: b"null", want: b""): return false
+	if not at_diagnostics_expect(m: 40, s: b"[]", want: b""): return false
+	if not at_diagnostics_expect(m: 30, s: b"[\"\xff\"]", want: b""): return false
+	return at_diagnostics_expect(m: 99, s: b"[1,2]", want: b"")
+
+pub fn test_at_diagnostics_failed_limit() -> bool:
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0), mac: true)!=0: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	done[4]=20
+	done[5]=1
+	done[7]=999
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(7), mac: true)!=3: return false
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=0: return false
+	return job[2]==3 and job[3]==21
+
+pub fn test_at_diagnostics_sufficient_limit() -> bool:
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0), mac: true)!=0: return false
+	for i in 0..<4:
+		done[i]=job[9+i]
+	done[4]=10240
+	done[7]=20000
+	if at_command_step(edit job: job.as_mut_slice(), done: done.as_slice(), mac: true)!=0: return false
+	return job[2]==3 and job[3]==21 and job[15]==0
+
+pub fn test_at_diagnostics_artifact_boundary() -> bool:
+	facets fuel
+	var d: FixedArray[u8,64]=fixed_new()
+	var r: FixedArray[u8,71]=fixed_new()
+	var size: FixedArray[u64,1]=fixed_new()
+	if at_artifact(root: b"/x", path: b"/y", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=2: return false
+	if not d.as_slice().eq_at(0,b"/y"): return false
+	if at_artifact(root: b"/xx", path: b"/x", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=2: return false
+	if at_artifact(root: b"/x", path: b"/x", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=0: return false
+	if at_artifact(root: b"/x", path: b"/x//./abc", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=3: return false
+	if not d.as_slice().eq_at(0,b"abc"): return false
+	if at_artifact(root: b"/x", path: b"/x/.", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=0: return false
+	if at_artifact(root: b"/x", path: b"/x/.log", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=4: return false
+	if not d.as_slice().eq_at(0,b".log"): return false
+	if at_artifact(root: b"/x", path: b"/xy", data: b"", edit display: d.as_mut_slice(), edit revision: r.as_mut_slice(), edit size: size.as_mut_slice())!=3: return false
+	return d.as_slice().eq_at(0,b"/xy")
+
+pub fn test_at_diagnostics_constructor() -> bool:
+	var d: FixedArray[u8,2]=fixed_new()
+	if at_failure_new(tag: 1, text: b"abc", edit d: d.as_mut_slice())!=OP_BAD: return false
+	if at_failure_new(tag: 2, text: b"x", edit d: d.as_mut_slice())!=OP_BAD: return false
+	if at_failure_new(tag: 4, text: b"\xff", edit d: d.as_mut_slice())!=OP_BAD: return false
+	if d[0]!=0 or d[1]!=0: return false
+	if at_failure_new(tag: 0, text: b"", edit d: d.as_mut_slice())!=0: return false
+	if at_failure_new(tag: 1, text: b"x", edit d: d.as_mut_slice())!=1 or d[0]!=120: return false
+	return at_failure_new(tag: 4, text: b"ok", edit d: d.as_mut_slice())==2 and d.as_slice().eq_at(0,b"ok")
+
+pub fn test_at_diagnostics_qualification() -> bool:
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	job[0]=72
+	if at_qualification_step(edit job: job.as_mut_slice().take_mut(16), done: done.as_slice().take(0))!=1: return false
+	if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())!=3: return false
+	if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=0: return false
+	if job[3]!=4 or job[10]!=1: return false
+	for i in 0..<4:
+		for j in 0..<4:
+			done[j]=job[9+j]
+		if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice().take(7))!=3: return false
+		done[1]+=1
+		if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())!=3: return false
+		done[1]-=1
+		done[4]=1
+		if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+		if i==0 and job[3]!=9: return false
+		if i==1 and (job[3]!=21 or job[13]!=1): return false
+		if i==2 and job[3]!=8: return false
+	if job[6]!=4 or job[8]!=1 or job[3]!=0: return false
+	return at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())==2
+
+pub fn test_at_diagnostics_qualify_refusal() -> bool:
+	for trial in 0..<4:
+		var job: FixedArray[u64,17]=fixed_new()
+		var done: FixedArray[u64,8]=fixed_new()
+		if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=0: return false
+		for i in 0..<4:
+			done[i]=job[9+i]
+		if trial==0: job[5]=1
+		if trial==1: done[4]=1
+		if trial==2:
+			done[4]=1
+			done[5]=2
+		let status=at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())
+		if trial==0:
+			if status!=4 or job[8]!=1: return false
+			continue
+		if status!=0: return false
+		if trial==1 and job[3]!=9: return false
+		if trial!=1 and job[3]!=21: return false
+		for i in 0..<4:
+			done[i]=job[9+i]
+		done[5]=13
+		if at_qualification_step(edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+		if job[8]!=1 or job[4]!=13 or job[3]!=0: return false
+	return true
+
+pub fn test_at_diagnostics_incomplete_pack() -> bool:
+	facets fuel
+	if not at_diagnostics_expect(m: 34, s: b"[\"pack-dev-sim\",\"out\"]", want: b""): return false
+	return at_diagnostics_expect(m: 34, s: b"[\"x\",\"out\",\"abc\"]", want: b"")
+
+pub fn test_at_diagnostics_packet_bounds() -> bool:
+	facets fuel
+	var f: FixedArray[u32,8]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	if at_failure_packet(tag: 0, id: b"i", text: b"", class_id: 0, severity: 0, edit fields: f.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_failure_packet(tag: 0, id: b"i", text: b"", class_id: 5, severity: 0, edit fields: f.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_failure_packet(tag: 0, id: b"i", text: b"", class_id: 4, severity: 2, edit fields: f.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_failure_packet(tag: 0, id: b"\xff", text: b"", class_id: 1, severity: 1, edit fields: f.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_failure_packet(tag: 1, id: b"", text: b"\xff", class_id: 0, severity: 0, edit fields: f.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_failure_packet(tag: 4, id: b"", text: b"", class_id: 0, severity: 0, edit fields: f.as_mut_slice().take_mut(7), edit d: d.as_mut_slice())!=0: return false
+	for i in 0..<9:
+		if i==2 or i==3 or i==8:
+			if at_failure_packet(tag: i, id: b"", text: b"", class_id: 0, severity: 0, edit fields: f.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	let n=at_failure_packet(tag: 1, id: b"", text: b"", class_id: 0, severity: 0, edit fields: f.as_mut_slice(), edit d: d.as_mut_slice())
+	if n==0 or n==OP_BAD: return false
+	for j in 0..<n:
+		f[7]=10
+		if at_failure_packet(tag: 1, id: b"", text: b"", class_id: 0, severity: 0, edit fields: f.as_mut_slice(), edit d: d.as_mut_slice().take_mut(j))!=OP_BAD or f[7]!=10: return false
+	return true
+
+pub fn test_at_diagnostics_field_bounds() -> bool:
+	facets fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	var w: FixedArray[u32,10]=fixed_new()
+	if at_compile_format(s: b"", words: w.as_slice().take(8), debug: true, edit d: d.as_mut_slice())!=OP_BAD: return false
+	if at_compile_format(s: b"", words: w.as_slice(), debug: false, edit d: d.as_mut_slice())!=OP_BAD: return false
+	for i in 0..<9:
+		if i<3 or i>=7:
+			w[i]=1
+			if at_compile_format(s: b"", words: w.as_slice().take(9), debug: true, edit d: d.as_mut_slice())!=OP_BAD: return false
+			w[i]=0
+	w[2]=1
+	w[8]=1
+	if at_compile_format(s: b"x", words: w.as_slice().take(9), debug: false, edit d: d.as_mut_slice())!=OP_BAD: return false
+	w[7]=1
+	w[8]=0
+	if at_compile_format(s: b"x", words: w.as_slice().take(9), debug: true, edit d: d.as_mut_slice())!=OP_BAD: return false
+	w[8]=1
+	if at_compile_format(s: b"x", words: w.as_slice().take(9), debug: true, edit d: d.as_mut_slice().take_mut(1))!=OP_BAD: return false
+	var r: FixedArray[u64,4]=fixed_new()
+	if at_failure_list(tag: 1, bytes: b"", rows: r.as_slice(), render: true, edit d: d.as_mut_slice())!=OP_BAD: return false
+	if at_failure_list(tag: 2, bytes: b"", rows: r.as_slice().take(3), render: true, edit d: d.as_mut_slice())!=OP_BAD: return false
+	r[0]=1
+	if at_failure_list(tag: 2, bytes: b"", rows: r.as_slice(), render: true, edit d: d.as_mut_slice())!=OP_BAD: return false
+	r[0]=0
+	r[3]=1
+	return at_failure_list(tag: 3, bytes: b"", rows: r.as_slice(), render: true, edit d: d.as_mut_slice())==OP_BAD
+
+fn at_diagnostics_steps(task: u32, expect: Slice[u8], lines: u64, failed: bool) -> bool:
+	facets fuel
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	job[0]=53
+	job[7]=lines
+	if at_effect_step(task:, edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=0: return false
+	for i in 0..<expect.len:
+		if job[3]!=as_u64(expect[i]) or job[13]!=as_u64(i) or job[16]!=as_u64(task): return false
+		if job[9]!=53 or job[10]!=as_u64(i+1) or job[11]!=job[3]: return false
+		if job[3]==29:
+			if i==0 and job[12]!=1: return false
+			if i!=0 and job[12]!=2: return false
+		for k in 0..<4:
+			done[k]=job[9+k]
+		for k in 0..<4:
+			done[k]+=1
+			if at_effect_step(task:, edit job: job.as_mut_slice(), done: done.as_slice())!=3: return false
+			done[k]-=1
+		if at_effect_step(task:, edit job: job.as_mut_slice(), done: done.as_slice().take(7))!=3: return false
+		if at_effect_step(task: 13-task, edit job: job.as_mut_slice(), done: done.as_slice())!=3: return false
+		if failed and i+1==expect.len: done[5]=9
+		if at_effect_step(task:, edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+	if job[8]!=1 or job[3]!=0 or job[6]!=as_u64(expect.len) or job[4]!=done[5]: return false
+	return at_effect_step(task:, edit job: job.as_mut_slice(), done: done.as_slice())==2
+
+pub fn test_at_diagnostics_effects() -> bool:
+	facets fuel
+	let ops=b"\x14\x18\x08\x19\x18\x1d\x1c\x1c\x15\x1c\x1c\x19"
+	for i in 0..<12:
+		let op=ops.tail(i).take(1)
+		if not at_diagnostics_steps(task: i+1, expect: op, lines: 0, failed: true): return false
+		if i!=5 and i!=6 and i!=8:
+			if not at_diagnostics_steps(task: i+1, expect: op, lines: 0, failed: false): return false
+	if not at_diagnostics_steps(task: 6, expect: b"\x1d\x1e", lines: 0, failed: false): return false
+	if not at_diagnostics_steps(task: 6, expect: b"\x1d\x1d\x1d\x1e", lines: 2, failed: false): return false
+	if not at_diagnostics_steps(task: 7, expect: b"\x1c\x15", lines: 0, failed: false): return false
+	return at_diagnostics_steps(task: 9, expect: b"\x15\x1c", lines: 0, failed: false)
+
+pub fn test_at_diagnostics_effect_bounds() -> bool:
+	var job: FixedArray[u64,17]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	if at_effect_step(task: 0, edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=1: return false
+	if at_effect_step(task: 13, edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=1: return false
+	if at_effect_step(task: 7, edit job: job.as_mut_slice().take_mut(16), done: done.as_slice().take(0))!=1: return false
+	if at_effect_step(task: 7, edit job: job.as_mut_slice(), done: done.as_slice())!=3: return false
+	if at_effect_step(task: 7, edit job: job.as_mut_slice(), done: done.as_slice().take(0))!=0: return false
+	for k in 0..<4:
+		done[k]=job[9+k]
+	if at_effect_step(task: 7, edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+	for k in 0..<4:
+		done[k]=job[9+k]
+	done[4]=1
+	if at_effect_step(task: 7, edit job: job.as_mut_slice(), done: done.as_slice())!=0: return false
+	if job[4]!=1 or job[8]!=1: return false
+	job[8]=0
+	job[5]=1
+	return at_effect_step(task: 1, edit job: job.as_mut_slice(), done: done.as_slice().take(0))==4 and job[8]==1
+
+pub fn test_at_diagnostics_cli_fields() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[0]=1
+	ends[1]=1
+	ends[2]=4
+	ends[3]=6
+	var d: FixedArray[u8,128]=fixed_new()
+	let raw=b"x\"\x00\n\xc3\xa9"
+	let args=b"[\"x\",\"\",\"\\\"\\u0000\\n\",\"\xc3\xa9\"]"
+	let receipt=b"[[\"\",\"\\\"\\u0000\\n\",\"\xc3\xa9\"],[\"x\",\"\",\"\\\"\\u0000\\n\",\"\xc3\xa9\"]]"
+	let n=at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: true, edit d: d.as_mut_slice())
+	if n!=receipt.len or not d.as_slice().eq_at(0,receipt): return false
+	if at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: false, edit d: d.as_mut_slice().take_mut(args.len))!=args.len: return false
+	if not d.as_slice().eq_at(0,args): return false
+	if at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: false, edit d: d.as_mut_slice().take_mut(args.len-1))!=OP_BAD: return false
+	ends[3]=7
+	if at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: false, edit d: d.as_mut_slice())!=0: return false
+	ends[3]=5
+	if at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: true, edit d: d.as_mut_slice())!=0: return false
+	ends[3]=3
+	if at_cli_args(bytes: raw, ends: ends.as_slice(), receipt: false, edit d: d.as_mut_slice())!=0: return false
+	return at_cli_args(bytes: raw, ends: ends.as_slice().take(3), receipt: false, edit d: d.as_mut_slice())==0
+
+pub fn test_at_diagnostics_cli_read() -> bool:
+	facets fuel
+	var b: FixedArray[u8,128]=fixed_new()
+	var t: FixedArray[u32,516]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	let s=b"{\"exit_code\":4,\"result\":{\"lines\":[4,[\"hidden\"],\"\\n\\\"\",null,\"\xc3\xa9\",\"\"]}}"
+	let n=at_cli_read(s:, terminal: true, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())
+	if n!=4 or not d.as_slice().eq_at(0,b"\x04\n\"\xc3\xa9"): return false
+	if r[0]!=0x300000001 or r[1]!=0x100000003 or r[2]!=0x100000005 or r[3]!=r[2]: return false
+	if at_cli_read(s:, terminal: true, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice().take_mut(3), edit d: d.as_mut_slice())!=OP_BAD: return false
+	let flat=b"[{\"x\":true,\"y\":false},null,7,[\"\\u0000\"]]"
+	if at_cli_read(s: flat, terminal: false, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=7: return false
+	if not d.as_slice().eq_at(0,b"xy\x07\x00") or r[1]!=0x400000001 or r[3]!=0x500000002 or r[4]!=0x200000002: return false
+	if at_cli_read(s: b"{\"exit_code\":0}", terminal: true, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=1: return false
+	if at_cli_read(s: b"{\"exit_code\":null}", terminal: true, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_cli_read(s: b"{}", terminal: true, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_cli_read(s: b"[10]", terminal: false, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_cli_read(s: b"[", terminal: false, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=0: return false
+	if at_cli_read(s: b"0", terminal: false, edit buf: b.as_mut_slice().take_mut(0), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=OP_BAD: return false
+	if at_cli_read(s: b"0", terminal: false, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice().take_mut(7), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice())!=OP_BAD: return false
+	if at_cli_read(s: b"0", terminal: false, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice(), edit d: d.as_mut_slice().take_mut(0))!=OP_BAD: return false
+	if at_cli_read(s: b"0", terminal: false, edit buf: b.as_mut_slice(), edit tape: t.as_mut_slice(), edit spans: r.as_mut_slice().take_mut(0), edit d: d.as_mut_slice())!=OP_BAD: return false
+	return at_cli_read(s: b"0", terminal: false, edit buf: b.as_mut_slice().take_mut(1), edit tape: t.as_mut_slice().take_mut(8), edit spans: r.as_mut_slice().take_mut(1), edit d: d.as_mut_slice().take_mut(1))==1 and d[0]==0

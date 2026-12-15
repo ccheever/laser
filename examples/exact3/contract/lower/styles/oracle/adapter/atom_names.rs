@@ -1,12 +1,13 @@
-        let (data, aliases, mode) = atom_inputs(&self.atoms, &self.atom_scopes, attr.span.source_id);
+        let data=self.atoms.keys();
+        let scopes=atom_scopes(&self.atom_scopes);
         let syntax = matches!(values::prop_syntax(&attr.name, PropId::Atoms), values::PropSyntax::Atoms);
         let text = if let Expr::Str(s, _) = &attr.value { Some(s.as_str()) } else { None };
         let names = text.unwrap_or_default();
-        let size = data.len() + aliases.len() + names.len();
+        let size = data.len() + scopes.len() + names.len();
         let mut plan = vec![0; (4 * names.len()).max(size / 8)];
         let mut message = vec![0; size * 2 + 256];
-        let result=cl_ffi::cl_styles_atom_names(names.as_bytes(), &data, &aliases, mode, syntax, text.is_some(), &mut plan, &mut message).unwrap();
-        crate::tags::record("atom_names");
+        let result=cl_ffi::cl_styles_atom_scoped(names.as_bytes(), &data, &scopes, attr.span.source_id, syntax, text.is_some(), &mut plan, &mut message).unwrap();
+        crate::tags::record("atom_scoped");
         let count = result as u32 as usize;
         match result >> 32 {
             1 => (),
@@ -22,12 +23,4 @@
             }
             _ => panic!("invalid atom list projection"),
         }
-        let declarations: Vec<_> = self.atoms.values().collect();
-        let mut rows = Vec::new();
-        let mut paint = Map::new();
-        for entry in plan[..4 * count].chunks_exact(4) {
-            let at = entry[0] as usize;
-            let name = &names[at..at + entry[1] as usize];
-            let declared = declarations[entry[2] as usize];
-            let mut row = declared.row.clone();
-            row.insert("name".into(), json!(name));
+        let (rows,paint)=self.atoms.gather(names,&plan[..4*count]);

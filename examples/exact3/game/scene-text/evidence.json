@@ -3,7 +3,7 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "source_sha256": "f4fa8a74c25e08a0ca0ead9ee227031ba7005bd0cf2d49c28f1fd554600dbcc9",
+  "source_sha256": "e363b13aa8b8fedc385ce33dfd8131b8153bffab38014d2737dbe55fda166b43",
   "commands": [
     {
       "command": "python3 $HERE/../../base/refresh.py $HERE/vendor/base",
@@ -18,11 +18,15 @@
       "exit": 0
     },
     {
+      "command": "node $HERE/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
       "command": "cargo build --offline --locked --release --message-format=json -p exact-game-scene-text",
       "exit": 0
     },
     {
-      "command": "rustc -Cdebug-assertions=yes --edition=2021 -O -Coverflow-checks=yes $HERE/oracle/probe.rs --extern exact_game_scene_text=$TARGET/release/libexact_game_scene_text.rlib -Ldependency=$TARGET/release -Ldependency=$TARGET/release/build/exact-game-asset/77cff94dbcd3a48c/out -Ldependency=$TARGET/release/build/exact-game-asset-bake/04393c4644cf586c/out -Ldependency=$TARGET/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$TARGET/release/build/exact-game-scene/faaabae62cf6be10/out -Ldependency=$TARGET/release/build/exact-game-scene-text/a562bc71476278d7/out -Ldependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$TARGET/release/build/exact-gpu-device/fa1a4e4cafdaf16d/out -Ldependency=$TARGET/release/build/libm/1cd494e18e871a5c/out -Ldependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -Ldependency=$TARGET/release/build/proc-macro2/c887f48275524516/out -Ldependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$TARGET/release/build/quote/1b6a69ad02386021/out -Ldependency=$TARGET/release/build/quote/2b60b84eead63e0e/out -Ldependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out -Lnative=. -lstatic=st -o probe",
+      "command": "rustc --extern exact_game_core=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib -Cdebug-assertions=yes --edition=2021 -O -Coverflow-checks=yes $HERE/oracle/probe.rs --extern exact_game_scene_text=$TARGET/release/libexact_game_scene_text.rlib -Ldependency=$TARGET/release -Ldependency=$TARGET/release/build/exact-game-asset/77cff94dbcd3a48c/out -Ldependency=$TARGET/release/build/exact-game-asset-bake/04393c4644cf586c/out -Ldependency=$TARGET/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$TARGET/release/build/exact-game-scene/faaabae62cf6be10/out -Ldependency=$TARGET/release/build/exact-game-scene-text/a562bc71476278d7/out -Ldependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$TARGET/release/build/exact-gpu-device/fa1a4e4cafdaf16d/out -Ldependency=$TARGET/release/build/libm/1cd494e18e871a5c/out -Ldependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -Ldependency=$TARGET/release/build/proc-macro2/c887f48275524516/out -Ldependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$TARGET/release/build/quote/1b6a69ad02386021/out -Ldependency=$TARGET/release/build/quote/2b60b84eead63e0e/out -Ldependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out -Lnative=. -lstatic=st -o probe",
       "exit": 0
     },
     {
@@ -30,7 +34,59 @@
       "exit": 0
     },
     {
+      "command": "./probe genexact",
+      "exit": 0
+    },
+    {
+      "command": "./probe genstructure",
+      "exit": 0
+    },
+    {
+      "command": "./probe gengrammar",
+      "exit": 0
+    },
+    {
       "command": "./probe genlex",
+      "exit": 0
+    },
+    {
+      "command": "./probe exact",
+      "exit": 0
+    },
+    {
+      "command": "./probe cycles",
+      "exit": 0
+    },
+    {
+      "command": "./probe shapes",
+      "exit": 0
+    },
+    {
+      "command": "./probe edits",
+      "exit": 0
+    },
+    {
+      "command": "./probe grammar",
+      "exit": 0
+    },
+    {
+      "command": "./probe transport",
+      "exit": 0
+    },
+    {
+      "command": "./probe near",
+      "exit": 0
+    },
+    {
+      "command": "./probe numbers",
+      "exit": 0
+    },
+    {
+      "command": "./probe gentransport",
+      "exit": 0
+    },
+    {
+      "command": "./probe gennumbers",
       "exit": 0
     },
     {
@@ -62,27 +118,1322 @@
       "exit": 1
     },
     {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "laser test $OUT/replay.lsrk --pilot-fuel 100000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "rustc --edition=2021 --crate-name=st_k --crate-type=rlib -O abi/st.rs -Lnative=. -lstatic=st",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-scene-text -- --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-lantern-isle -- --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/b098049624163593/out/fuzz-b098049624163593 --list",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-fuzz-a_nul_byte_is_refused_plain $OUT/integrated/debug/build/exact-game-scene-text/b098049624163593/out/fuzz-b098049624163593 --exact a_nul_byte_is_refused_plain",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-fuzz-mutations_end_in_a_verdict $OUT/integrated/debug/build/exact-game-scene-text/b098049624163593/out/fuzz-b098049624163593 --exact mutations_end_in_a_verdict",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-fuzz-seeded_8_nul_ignored_is_refused $OUT/integrated/debug/build/exact-game-scene-text/b098049624163593/out/fuzz-b098049624163593 --exact seeded_8_nul_ignored_is_refused",
+      "exit": 0
+    },
+    {
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --list",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-limits-a_part_expands_within_its_ceiling_plain $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact a_part_expands_within_its_ceiling_plain",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-limits-a_value_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact a_value_far_past_its_ceiling_is_refused",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-limits-a_value_nests_within_its_ceiling_plain $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact a_value_nests_within_its_ceiling_plain",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-limits-an_entity_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact an_entity_far_past_its_ceiling_is_refused",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-limits-an_entity_nests_within_its_ceiling_plain $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact an_entity_nests_within_its_ceiling_plain",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-limits-includes_far_past_their_ceiling_are_refused $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact includes_far_past_their_ceiling_are_refused",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-limits-includes_nest_within_their_ceiling_plain $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact includes_nest_within_their_ceiling_plain",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-limits-seeded_r2_1_entity_nesting_unchecked_is_refused $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact seeded_r2_1_entity_nesting_unchecked_is_refused",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-limits-seeded_r2_1_include_depth_unchecked_is_refused $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact seeded_r2_1_include_depth_unchecked_is_refused",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-limits-seeded_r2_2_expansion_unchecked_is_refused $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact seeded_r2_2_expansion_unchecked_is_refused",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-limits-sixty_doublings_are_refused_in_time $OUT/integrated/debug/build/exact-game-scene-text/0276ae33e5a19fae/out/limits-0276ae33e5a19fae --exact sixty_doublings_are_refused_in_time",
+      "exit": 0
+    },
+    {
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/b58921df8a23482c/out/linear-b58921df8a23482c --list",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-linear-a_chain_of_cycles_far_is_refused $OUT/integrated/debug/build/exact-game-scene-text/b58921df8a23482c/out/linear-b58921df8a23482c --exact a_chain_of_cycles_far_is_refused",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-linear-a_word_far_past_its_ceiling_is_refused $OUT/integrated/debug/build/exact-game-scene-text/b58921df8a23482c/out/linear-b58921df8a23482c --exact a_word_far_past_its_ceiling_is_refused",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-linear-paths_far_past_their_ceiling_are_refused $OUT/integrated/debug/build/exact-game-scene-text/b58921df8a23482c/out/linear-b58921df8a23482c --exact paths_far_past_their_ceiling_are_refused",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-linear-rows_are_held_within_their_ceiling_plain $OUT/integrated/debug/build/exact-game-scene-text/b58921df8a23482c/out/linear-b58921df8a23482c --exact rows_are_held_within_their_ceiling_plain",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-linear-seeded_r4_1_rows_unbounded_is_refused $OUT/integrated/debug/build/exact-game-scene-text/b58921df8a23482c/out/linear-b58921df8a23482c --exact seeded_r4_1_rows_unbounded_is_refused",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-linear-the_widest_chain_far_is_named $OUT/integrated/debug/build/exact-game-scene-text/b58921df8a23482c/out/linear-b58921df8a23482c --exact the_widest_chain_far_is_named",
+      "exit": 0
+    },
+    {
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/2fff4d6168913668/out/publication-2fff4d6168913668 --list",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-publication-a_bare_output_name_uses_the_current_directory $OUT/integrated/debug/build/exact-game-scene-text/2fff4d6168913668/out/publication-2fff4d6168913668 --exact a_bare_output_name_uses_the_current_directory",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-publication-seeded_empty_parent_read_as_it_is_is_refused $OUT/integrated/debug/build/exact-game-scene-text/2fff4d6168913668/out/publication-2fff4d6168913668 --exact seeded_empty_parent_read_as_it_is_is_refused",
+      "exit": 0
+    },
+    {
+      "command": "$OUT/integrated/debug/build/exact-game-scene-text/4f69753892dabe64/out/resident-4f69753892dabe64 --list",
+      "exit": 0
+    },
+    {
+      "command": "env ST_TRACE=$OUT/worker-resident-the_binary_answers_on_its_standard_input_until_it_ends $OUT/integrated/debug/build/exact-game-scene-text/4f69753892dabe64/out/resident-4f69753892dabe64 --exact the_binary_answers_on_its_standard_input_until_it_ends",
+      "exit": 0
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
   ],
   "rungs": {
+    "3": {
+      "exact-game-scene-text": {
+        "passed": 211,
+        "failed": 0,
+        "ignored": 2,
+        "runtime_entries": [
+          "gc_authoring_description_check_command_extents",
+          "gc_authoring_description_check_command_value",
+          "gc_content_command_text",
+          "st_account",
+          "st_alone",
+          "st_args",
+          "st_candidate",
+          "st_canonical",
+          "st_canonical_path",
+          "st_chain",
+          "st_command_reply",
+          "st_command_split",
+          "st_cycles",
+          "st_decimal",
+          "st_diagnostic",
+          "st_digest",
+          "st_digits",
+          "st_emitting",
+          "st_end_mark",
+          "st_envelope",
+          "st_field_start",
+          "st_float",
+          "st_grammar_fault",
+          "st_header",
+          "st_inline",
+          "st_is_key",
+          "st_key_fix",
+          "st_lex",
+          "st_listed_path",
+          "st_locate",
+          "st_names",
+          "st_near_init",
+          "st_offer_limit",
+          "st_parse",
+          "st_payload",
+          "st_publish",
+          "st_quote",
+          "st_refresh",
+          "st_session",
+          "st_shape_size",
+          "st_some_of",
+          "st_span",
+          "st_splice",
+          "st_structure",
+          "st_ticks",
+          "st_trim"
+        ]
+      },
+      "exact-game-lantern-isle": {
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "runtime_entries": [
+          "st_account",
+          "st_cycles",
+          "st_digits",
+          "st_emitting",
+          "st_envelope",
+          "st_float",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_shape_size",
+          "st_span",
+          "st_structure"
+        ]
+      },
+      "reached": {
+        "acceptance": [
+          "case_1_lantern_field_passes",
+          "case_3_defaults_from_the_description",
+          "case_3_engine_columns_and_looks_are_not_writable",
+          "case_3_nested_options",
+          "case_4_capacity_at_every_depth",
+          "case_4_parameter_wider_than_its_place",
+          "case_5_keys_and_references",
+          "case_5_paths_by_include",
+          "case_6_durations",
+          "case_6_floats_keep_their_bits",
+          "seeded_4_capacity_at_the_field_alone_is_refused",
+          "seeded_5_keys_unique_per_level_are_refused",
+          "seeded_5_parent_in_path_is_refused",
+          "seeded_6_f32_through_f64_is_refused",
+          "the_description_names_writers_short_names_and_module_paths"
+        ],
+        "assets": [
+          "",
+          "a_combined_bake_keeps_its_own_staged_scene",
+          "a_directory_entry_error_refuses_the_command",
+          "a_handle_is_written_as_its_paths_hash_and_listed_with_its_line",
+          "a_handle_that_names_no_file_is_refused_at_its_line",
+          "a_handle_written_as_a_number_is_refused",
+          "a_next_bake_removes_a_killed_bakes_staging_file",
+          "a_page_without_assets_cannot_publish_a_file_handle",
+          "an_asset_lock_refusal_leaves_the_previous_scene_outputs",
+          "an_impossible_scene_destination_refuses_before_assets_are_published",
+          "an_interrupted_bundle_write_leaves_the_previous_pair",
+          "concurrent_bundle_publication_leaves_one_complete_pair",
+          "every_bundle_publication_boundary_loads_one_safe_pair",
+          "key_texts_name_only_the_bundle_they_were_baked_with",
+          "one_bundle_does_not_remove_anothers_staging",
+          "seeded_assets_published_before_scene_staging_are_refused",
+          "seeded_broad_staging_cleanup_is_refused",
+          "seeded_direct_bundle_write_is_refused",
+          "seeded_each_pass_written_as_it_passes_is_refused",
+          "seeded_staging_beside_the_destination_is_refused",
+          "seeded_unlocked_bundle_publication_is_refused",
+          "the_command_writes_nothing_unless_both_passes_pass"
+        ],
+        "bake": [
+          "a_bake_charges_each_copy_an_include_makes_before_it_writes_it",
+          "a_prefab_of_a_mebibyte_included_a_thousand_times_is_refused_at_bake",
+          "a_scene_bakes_to_the_bytes_its_law_counts",
+          "seeded_a_bake_that_charges_only_its_source_is_refused",
+          "seeded_a_bake_that_keeps_scene_key_texts_is_refused"
+        ],
+        "delivery": [
+          "one_list_gives_the_export_its_types_and_a_resolve_its_decoders_and_probes"
+        ],
+        "development": [
+          "a_numeric_wrapper_keeps_its_command_extent",
+          "declaration_generates_controls_and_checker_encodes_or_refuses_fields"
+        ],
+        "exact_game_scene_text": [
+          "development::command_defaults::a_nested_default_outside_its_command_extent_refuses_an_import",
+          "development::command_defaults::defaulted_command_payload_is_checked_before_it_is_queued",
+          "edit::tests::a_field_left_out_of_a_written_record_is_inserted_with_its_separator",
+          "edit::tests::every_node_of_the_corpus_spans_its_value",
+          "edit::tests::every_row_node_rewrites_exactly_its_span",
+          "edit::tests::panel_descriptions_round_trip",
+          "edit::tests::paths_validate_before_lookup_and_indices_have_one_spelling",
+          "edit::tests::seeded_a_rewrite_into_the_wrong_record_is_refused",
+          "edit::tests::seeded_a_span_a_byte_short_is_refused",
+          "edit::tests::seeded_an_insertion_without_its_separator_is_refused",
+          "edit::tests::seeded_an_off_by_one_span_is_refused_by_the_rewrite_property",
+          "edit::tests::what_has_no_characters_is_refused_by_its_reason",
+          "shape_tests::empty_defaults_round_trip",
+          "shape_tests::generated_row_descriptions",
+          "shape_tests::model_walk_descriptions"
+        ],
+        "fuzz": [
+          ""
+        ],
+        "hints": [
+          "fields_carry_each_hint_once_without_constraining_their_values",
+          "seeded_dropped_and_duplicated_hints_are_refused"
+        ],
+        "hostile_bake": [
+          "empty_include_expansion_is_bounded_before_it_is_built",
+          "expanded_schema_bytes_are_bounded_before_shape_construction",
+          "schema_admission_visits_each_description_node_once",
+          "seeded_empty_include_trees_expanded_are_refused",
+          "seeded_schema_ceiling_skipped_is_refused",
+          "seeded_shared_variant_records_scanned_each_time_are_refused",
+          "shared_variant_records_are_taken_from_the_shape_memo"
+        ],
+        "limits": [
+          "",
+          "a_description_deeper_than_a_value_is_refused",
+          "cycles_are_found_visiting_each_part_once_plain",
+          "seeded_r2_1_value_nesting_unchecked_is_refused",
+          "seeded_r2_2_cycles_by_path_is_refused",
+          "ten_doublings_are_every_path",
+          "two_files_that_include_each_other_are_a_cycle"
+        ],
+        "linear": [
+          "",
+          "a_chain_of_cycles_costs_in_proportion",
+          "a_description_name_past_a_word_is_refused",
+          "a_description_path_past_its_ceiling_is_refused",
+          "a_key_past_its_segments_is_refused",
+          "a_listed_path_past_its_ceiling_is_refused",
+          "a_long_listed_path_costs_in_proportion",
+          "a_long_reference_costs_in_proportion",
+          "a_long_type_path_costs_in_proportion",
+          "a_long_word_costs_in_proportion",
+          "a_reference_far_past_its_ceiling_is_refused",
+          "a_type_path_far_past_its_ceiling_is_refused",
+          "paths_are_held_within_their_ceiling_plain",
+          "rows_at_their_ceiling_check",
+          "seeded_r3_1_key_segments_unbounded_is_refused",
+          "seeded_r3_1_segments_unbounded_is_refused",
+          "seeded_r3_2_chain_collected_is_refused",
+          "seeded_r3_3_endings_copied_is_refused",
+          "seeded_r3_4_long_names_read_is_refused",
+          "seeded_r3_4_paths_unbounded_is_refused",
+          "seeded_r3_4_widest_scanned_is_refused",
+          "seeded_r3_4_words_unbounded_is_refused",
+          "the_widest_chain_costs_in_proportion"
+        ],
+        "look_build": [
+          "game_owned_bakes_track_cargo_inputs_and_refuse_foreign_missing_and_stale_files"
+        ],
+        "look_constants": [
+          "generated_constants_equal_the_parts_canonical_rows",
+          "seeded_changed_constant_is_refused"
+        ],
+        "look_part": [
+          "a_bare_declaration_refuses_a_key_even_when_the_text_bakes_it",
+          "a_host_replaces_the_key_it_decoded",
+          "every_declared_look_identity_is_checked_even_without_written_rows",
+          "every_row_decodes_once_at_eight_and_sixty_four_rows",
+          "looks_bake_apart_and_decode_without_a_world_or_resolve",
+          "seeded_malformed_parts_are_refused_before_installation",
+          "seeded_world_bundle_with_a_look_rows_bytes_is_refused",
+          "the_text_refuses_a_row_in_the_other_role_and_names_its_listing"
+        ],
+        "names": [
+          "a_reference_to_a_scene_include_is_refused_plain",
+          "seeded_2_ids_in_scenes_alone_in_two_parts_is_refused",
+          "seeded_2_ids_in_scenes_alone_in_two_row_is_refused",
+          "seeded_3_scene_include_root_in_a_reference_is_refused",
+          "seeded_9_first_listed_in_two_listed_is_refused",
+          "seeded_r2_3_ending_before_path_is_refused",
+          "seeded_r2_3_listed_by_node_is_refused",
+          "two_listed_types_of_one_shape_are_two_plain",
+          "two_listed_types_with_one_short_name_are_ambiguous_plain",
+          "two_parts_with_one_id_are_refused_plain",
+          "two_row_keys_with_one_id_are_refused_plain"
+        ],
+        "publication": [
+          "a_partial_publication_names_what_is_on_disk_and_says_to_bake_again",
+          "bare_output_helper",
+          "partial_publication_helper"
+        ],
+        "refusals": [
+          "every_refusal_id_has_its_record",
+          "far_names_are_offered_no_nearest",
+          "k_schema_has_its_record",
+          "reviewed_inputs_have_their_records",
+          "seeded_2_nearest_past_two_edits_is_refused",
+          "seeded_2_report_cut_at_the_first_is_refused",
+          "several_faults_are_all_reported_in_order"
+        ],
+        "required_looks": [
+          "a_colliding_spelling_does_not_supply_the_declared_key",
+          "a_missing_key_leaves_every_build_output_unwritten",
+          "both_bakes_refuse_a_missing_declared_read_by_type_and_key",
+          "seeded_omitted_key_requirements_are_refused"
+        ],
+        "resident": [
+          "a_description_is_read_again_when_its_bytes_change",
+          "a_text_with_quotes_escapes_and_wide_characters_comes_back_as_it_went",
+          "each_answer_is_the_one_shot_answer",
+          "seeded_a_description_kept_after_its_bytes_change_is_refused"
+        ],
+        "resident_looks": [
+          "a_removed_declared_key_refuses_without_ending_the_checker",
+          "look_and_table_paths_rewrite_insert_and_project",
+          "resident_describes_hints_from_the_description",
+          "resident_publishes_the_look_part_and_its_digest",
+          "seeded_world_bundle_is_refused_as_a_look_part"
+        ],
+        "scene": [
+          "main"
+        ],
+        "values": [
+          "a_colour_is_as_wide_as_its_field_plain",
+          "a_duration_is_a_value_or_a_refusal_plain",
+          "a_duration_is_refused_by_its_count_plain",
+          "a_hole_is_placed_by_path_plain",
+          "a_sign_only_on_a_signed_field_plain",
+          "a_turn_is_the_math_crates_plain",
+          "a_variant_takes_its_declared_form_plain",
+          "a_word_is_checked_where_it_is_used_plain",
+          "seeded_10_path_by_fields_alone_is_refused",
+          "seeded_13_seq_without_count_is_refused",
+          "seeded_1_duration_unchecked_is_refused",
+          "seeded_1_sign_on_unsigned_is_refused",
+          "seeded_4_colour_of_four_is_refused",
+          "seeded_5_turn_not_finite_is_refused",
+          "seeded_5_turn_through_f64_is_refused",
+          "seeded_6_variant_transparent_is_refused",
+          "seeded_7_names_unchecked_is_refused",
+          "seeded_7_underscore_anywhere_is_refused",
+          "seeded_r2_4_duration_product_is_refused",
+          "seeded_r2_4_suggestion_unsigned_is_refused",
+          "seeded_r2_5_param_tag_of_place_is_refused",
+          "shapes_at_their_edges_are_rusts_bytes_plain"
+        ],
+        "work": [
+          "diamonds_of_includes_cost_in_proportion",
+          "failed_references_cost_in_proportion",
+          "listed_types_cost_in_proportion",
+          "nesting_at_the_ceiling_costs_in_proportion",
+          "seeded_12_linear_key_scan_is_refused",
+          "seeded_r2_8_list_rebuilt_is_refused",
+          "seeded_r2_8_near_unbounded_is_refused",
+          "work_grows_in_proportion_to_the_text"
+        ]
+      },
+      "bypass_refused": {
+        "gc_authoring_description_check_command_extents": [
+          "development",
+          "a_numeric_wrapper_keeps_its_command_extent"
+        ],
+        "gc_authoring_description_check_command_value": [
+          "development",
+          "a_numeric_wrapper_keeps_its_command_extent"
+        ],
+        "gc_content_command_text": [
+          "development",
+          "a_numeric_wrapper_keeps_its_command_extent"
+        ],
+        "st_account": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "st_alone": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_args": [
+          "assets",
+          "a_combined_bake_keeps_its_own_staged_scene"
+        ],
+        "st_candidate": [
+          "acceptance",
+          "case_5_keys_and_references"
+        ],
+        "st_canonical": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_canonical_path": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_chain": [
+          "refusals",
+          "reviewed_inputs_have_their_records"
+        ],
+        "st_command_reply": [
+          "development",
+          "declaration_generates_controls_and_checker_encodes_or_refuses_fields"
+        ],
+        "st_command_split": [
+          "development",
+          "a_numeric_wrapper_keeps_its_command_extent"
+        ],
+        "st_cycles": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "st_decimal": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "st_diagnostic": [
+          "refusals",
+          "k_schema_has_its_record"
+        ],
+        "st_digest": [
+          "look_part",
+          "a_host_replaces_the_key_it_decoded"
+        ],
+        "st_digits": [
+          "acceptance",
+          "case_1_lantern_field_passes"
+        ],
+        "st_emitting": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_end_mark": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_envelope": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "st_field_start": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_float": [
+          "acceptance",
+          "case_1_lantern_field_passes"
+        ],
+        "st_grammar_fault": [
+          "refusals",
+          "every_refusal_id_has_its_record"
+        ],
+        "st_header": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_inline": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_is_key": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "st_key_fix": [
+          "linear",
+          "a_key_past_its_segments_is_refused"
+        ],
+        "st_lex": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "st_listed_path": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "st_locate": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_names": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "st_near_init": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "st_offer_limit": [
+          "acceptance",
+          "case_5_keys_and_references"
+        ],
+        "st_parse": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "st_payload": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_publish": [
+          "assets",
+          "a_combined_bake_keeps_its_own_staged_scene"
+        ],
+        "st_quote": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_refresh": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_session": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_shape_size": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_some_of": [
+          "acceptance",
+          "case_5_keys_and_references"
+        ],
+        "st_span": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "st_splice": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ],
+        "st_structure": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "st_ticks": [
+          "acceptance",
+          "case_6_durations"
+        ],
+        "st_trim": [
+          "resident",
+          "each_answer_is_the_one_shot_answer"
+        ]
+      },
+      "isolated": {
+        "fuzz/a_nul_byte_is_refused_plain": [
+          "st_account",
+          "st_cycles",
+          "st_envelope",
+          "st_grammar_fault",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_span",
+          "st_structure"
+        ],
+        "fuzz/mutations_end_in_a_verdict": [
+          "st_account",
+          "st_candidate",
+          "st_chain",
+          "st_cycles",
+          "st_decimal",
+          "st_digits",
+          "st_envelope",
+          "st_float",
+          "st_grammar_fault",
+          "st_is_key",
+          "st_key_fix",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_offer_limit",
+          "st_parse",
+          "st_some_of",
+          "st_span",
+          "st_structure",
+          "st_ticks"
+        ],
+        "fuzz/seeded_8_nul_ignored_is_refused": [
+          "st_account",
+          "st_cycles",
+          "st_envelope",
+          "st_grammar_fault",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_span",
+          "st_structure"
+        ],
+        "limits/a_part_expands_within_its_ceiling_plain": [
+          "st_account",
+          "st_chain",
+          "st_cycles",
+          "st_envelope",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "limits/a_value_far_past_its_ceiling_is_refused": [
+          "st_account",
+          "st_cycles",
+          "st_envelope",
+          "st_grammar_fault",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "limits/a_value_nests_within_its_ceiling_plain": [
+          "st_account",
+          "st_cycles",
+          "st_digits",
+          "st_envelope",
+          "st_grammar_fault",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_span",
+          "st_structure"
+        ],
+        "limits/an_entity_far_past_its_ceiling_is_refused": [
+          "st_account",
+          "st_cycles",
+          "st_envelope",
+          "st_grammar_fault",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "limits/an_entity_nests_within_its_ceiling_plain": [
+          "st_account",
+          "st_cycles",
+          "st_envelope",
+          "st_grammar_fault",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "limits/includes_far_past_their_ceiling_are_refused": [
+          "st_account",
+          "st_cycles",
+          "st_envelope",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "limits/includes_nest_within_their_ceiling_plain": [
+          "st_account",
+          "st_cycles",
+          "st_envelope",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "limits/seeded_r2_1_entity_nesting_unchecked_is_refused": [
+          "st_account",
+          "st_cycles",
+          "st_envelope",
+          "st_grammar_fault",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "limits/seeded_r2_1_include_depth_unchecked_is_refused": [
+          "st_account",
+          "st_cycles",
+          "st_envelope",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "limits/seeded_r2_2_expansion_unchecked_is_refused": [
+          "st_account",
+          "st_chain",
+          "st_cycles",
+          "st_envelope",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "limits/sixty_doublings_are_refused_in_time": [
+          "st_account",
+          "st_chain",
+          "st_cycles",
+          "st_envelope",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "linear/a_chain_of_cycles_far_is_refused": [
+          "st_account",
+          "st_chain",
+          "st_cycles",
+          "st_envelope",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "linear/a_word_far_past_its_ceiling_is_refused": [
+          "st_account",
+          "st_cycles",
+          "st_envelope",
+          "st_grammar_fault",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "linear/paths_far_past_their_ceiling_are_refused": [
+          "st_account",
+          "st_cycles",
+          "st_envelope",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "linear/rows_are_held_within_their_ceiling_plain": [
+          "st_account",
+          "st_cycles",
+          "st_envelope",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "linear/seeded_r4_1_rows_unbounded_is_refused": [
+          "st_account",
+          "st_cycles",
+          "st_envelope",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "linear/the_widest_chain_far_is_named": [
+          "st_account",
+          "st_chain",
+          "st_cycles",
+          "st_envelope",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_structure"
+        ],
+        "publication/a_bare_output_name_uses_the_current_directory": [
+          "st_account",
+          "st_args",
+          "st_cycles",
+          "st_emitting",
+          "st_envelope",
+          "st_is_key",
+          "st_lex",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_publish",
+          "st_shape_size",
+          "st_span",
+          "st_structure"
+        ],
+        "publication/seeded_empty_parent_read_as_it_is_is_refused": [
+          "st_account",
+          "st_args",
+          "st_cycles",
+          "st_emitting",
+          "st_envelope",
+          "st_is_key",
+          "st_lex",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_publish",
+          "st_shape_size",
+          "st_span",
+          "st_structure"
+        ],
+        "resident/the_binary_answers_on_its_standard_input_until_it_ends": [
+          "st_account",
+          "st_args",
+          "st_cycles",
+          "st_decimal",
+          "st_digits",
+          "st_end_mark",
+          "st_envelope",
+          "st_float",
+          "st_header",
+          "st_inline",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_payload",
+          "st_refresh",
+          "st_session",
+          "st_span",
+          "st_structure",
+          "st_ticks"
+        ]
+      },
+      "separate_release_measurements": {
+        "source_sha256": "e363b13aa8b8fedc385ce33dfd8131b8153bffab38014d2737dbe55fda166b43",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "passed": 2,
+        "output": [
+          "test checker_bars ... description: 7351 bytes, exported in 153.5\u00b5s, read in 30.709\u00b5s",
+          "Lantern Field's file: 55.417\u00b5s (bar 50 ms)",
+          "10,000 entities (527616 bytes): 18.647834ms (bar 150 ms); 1,250: 2.233875ms",
+          "test resident_times ... check of 5290 bytes, 40 rows: cold 227.913208ms, warm median 200.708\u00b5s, warm 95th 396.833\u00b5s",
+          "bake of 5290 bytes, 40 rows: cold 57.166542ms, warm median 851.625\u00b5s, warm 95th 1.454ms"
+        ],
+        "runtime_entries": [
+          "st_account",
+          "st_alone",
+          "st_args",
+          "st_canonical",
+          "st_cycles",
+          "st_decimal",
+          "st_digits",
+          "st_emitting",
+          "st_end_mark",
+          "st_envelope",
+          "st_field_start",
+          "st_float",
+          "st_header",
+          "st_inline",
+          "st_is_key",
+          "st_lex",
+          "st_listed_path",
+          "st_names",
+          "st_near_init",
+          "st_parse",
+          "st_payload",
+          "st_quote",
+          "st_refresh",
+          "st_session",
+          "st_shape_size",
+          "st_span",
+          "st_structure",
+          "st_ticks"
+        ]
+      }
+    },
     "1": {
-      "approved": 222,
-      "residual": 116,
-      "wasm_bytes": 133648
+      "wasm_paths": 903,
+      "approved": 1205,
+      "residual": 920,
+      "wasm_bytes": 239779
     },
     "2": {
+      "durations_and_floats": 1000000,
+      "generated_structures": 1000000,
+      "generated_grammar": 1000000,
+      "header_and_args": 1000000,
+      "generated_numbers": 1000000,
+      "additional": {
+        "exact": 1200,
+        "cycles": 105,
+        "shapes": 259,
+        "edits": 256,
+        "grammar": 3150,
+        "transport": 730,
+        "near": 90,
+        "numbers": 1400
+      },
       "lex_vectors": 593,
       "generated_lex": 1000000,
       "path_vectors": 903,
       "random_paths": 1000000,
-      "three_arm_tests": 4,
+      "three_arm_tests": 22,
       "rejected": {
-        "width%2!=0": 1,
-        "segments==ST_KEY_SEGMENTS": 1,
-        "digit>5": 1,
-        "return as_i64(written)": 1
+        "not faults and start==0": {
+          "family": "grammar",
+          "change": "faults and start==0",
+          "failures": 1
+        },
+        "if unit==2: skip=3": {
+          "family": "exact",
+          "change": "if unit==2: skip=2",
+          "failures": 1
+        },
+        "single: single and not through": {
+          "family": "exact",
+          "change": "single: false",
+          "failures": 1
+        },
+        "if total>=8: shown=6": {
+          "family": "cycles",
+          "change": "if total>8: shown=6",
+          "failures": 1
+        },
+        "if tag==3: size=5": {
+          "family": "shapes",
+          "change": "if tag==3: size=4",
+          "failures": 1
+        },
+        "if base_control(x):": {
+          "family": "shapes",
+          "change": "if x==0:",
+          "failures": 1
+        },
+        "if ok: return base_hex": {
+          "family": "shapes",
+          "change": "if not ok: return base_hex",
+          "failures": 1
+        },
+        "if key==path.len: return key": {
+          "family": "shapes",
+          "change": "if key==path.len: return 0",
+          "failures": 1
+        },
+        "if paths[i]>ST_TYPE_PATH": {
+          "family": "shapes",
+          "change": "if paths[i]>=ST_TYPE_PATH",
+          "failures": 1
+        },
+        "if tag==5: d+=1": {
+          "family": "shapes",
+          "change": "if tag==6: d+=1",
+          "failures": 1
+        },
+        "v: tag)\n\tif base_hex": {
+          "family": "shapes",
+          "change": "v: 0)\n\tif base_hex",
+          "failures": 1
+        },
+        "if not bare: sep=2": {
+          "family": "edits",
+          "change": "if bare: sep=2",
+          "failures": 1
+        },
+        "if tag==17: return 4": {
+          "family": "edits",
+          "change": "if tag==17: return 6",
+          "failures": 1
+        },
+        "depth>ST_ENTITY_NESTING": {
+          "family": "grammar",
+          "change": "depth>=ST_ENTITY_NESTING",
+          "failures": 1
+        },
+        "if code==17:": {
+          "family": "grammar",
+          "change": "if code==70:",
+          "failures": 1
+        },
+        "if whole>8 and i==4": {
+          "family": "transport",
+          "change": "if whole>9 and i==4",
+          "failures": 1
+        },
+        "count==ST_TYPE_SEGMENTS": {
+          "family": "transport",
+          "change": "count>ST_TYPE_SEGMENTS",
+          "failures": 1
+        },
+        "digest(data.take(split))!=": {
+          "family": "transport",
+          "change": "digest(data.take(split))==",
+          "failures": 1
+        },
+        "if memo[child]==2": {
+          "family": "transport",
+          "change": "if memo[child]==1",
+          "failures": 1
+        },
+        "word: description, rounds: 1": {
+          "family": "transport",
+          "change": "word: description, rounds: 2",
+          "failures": 1
+        },
+        "if suggested:": {
+          "family": "transport",
+          "change": "if not suggested:",
+          "failures": 1
+        },
+        "total>67108864": {
+          "family": "transport",
+          "change": "total>=67108864",
+          "failures": 1
+        },
+        "if c<32:": {
+          "family": "transport",
+          "change": "if c<=32:",
+          "failures": 1
+        },
+        "if not held: return true": {
+          "family": "transport",
+          "change": "if held: return true",
+          "failures": 1
+        },
+        "flag==0 or flag==7": {
+          "family": "transport",
+          "change": "flag==0 and flag==7",
+          "failures": 1
+        },
+        "if job[1]==3": {
+          "family": "transport",
+          "change": "if job[1]==0",
+          "failures": 1
+        },
+        "if s.len/2>dst.len: return -3": {
+          "family": "transport",
+          "change": "if s.len/2>=dst.len: return -3",
+          "failures": 1
+        },
+        "if failed or last>6": {
+          "family": "transport",
+          "change": "if failed and last>6",
+          "failures": 1
+        },
+        "state[2]<cost": {
+          "family": "near",
+          "change": "state[2]>cost",
+          "failures": 2
+        },
+        "next>ST_ROWS_HELD": {
+          "family": "near",
+          "change": "next>=ST_ROWS_HELD",
+          "failures": 1
+        },
+        "carry!=0": {
+          "family": "numbers",
+          "change": "carry==0",
+          "failures": 1
+        },
+        "not point and not exp": {
+          "family": "numbers",
+          "change": "not point or not exp",
+          "failures": 1
+        },
+        "width%2!=0": {
+          "family": "lex",
+          "change": "width%2==0",
+          "failures": 1
+        },
+        "segments==ST_KEY_SEGMENTS": {
+          "family": "paths",
+          "change": "segments>ST_KEY_SEGMENTS",
+          "failures": 1
+        },
+        "and digit>5": {
+          "family": "paths",
+          "change": "and digit>=5",
+          "failures": 1
+        },
+        "return as_i64(written)\n\t\tdst": {
+          "family": "paths",
+          "change": "return -1\n\t\tdst",
+          "failures": 1
+        }
       }
     }
   }

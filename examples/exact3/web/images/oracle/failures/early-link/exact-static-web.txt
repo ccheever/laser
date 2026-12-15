@@ -1,0 +1,158 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib test) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+   Compiling exact-static-web v0.1.0 ($TMPDIR/checkout/web)
+error[E0463]: can't find crate for `image_k`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate image_k;
+     | ^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error

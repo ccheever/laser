@@ -33,7 +33,7 @@ pub fn ai_fixture(s: Slice[u8], edit rows: Slice[u32], edit data: Slice[u8]) -> 
 			return as_i64(pos/6)
 		if error!=0: continue
 		let depth=state[1]
-		if event==2 and depth==0: continue
+		if depth==0: continue
 		if event==3 and depth==2:
 			if rows.len-pos<6: return -1
 			for j in 0..<3: rows[pos+(j*2)]=0xffffffff

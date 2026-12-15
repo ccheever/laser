@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+sdk.lsrk	5	1	==	!=	refused	4	if request==0: return 1
+sdk.lsrk	6	1	request>4	false	refused	5	if request>4: return 6
+sdk.lsrk	8	1	request==4	false	refused	4	if request==4: return 0

@@ -50,18 +50,22 @@ pub fn gc_paged_map_insert_hinted(state: GcPagesStream, present, rows, valid: bo
 fn gc_pages_peek(p: Slice[u64], edit path: Slice[u32]) -> GcPagesRead:
 	facets fuel
 	var r=gc_pages_head(p:, path:)
+	var visits: u32=0
 	while r.kind==4:
+		visits=visits+1
 		let _=gc_pages_step(p:, edit path:, action: 1, reseek: false)
 		r=gc_pages_head(p:, path:)
+	r.visits=visits
 	return r
 
 @export_abi
 pub fn gc_pages_probe(p: Slice[u64], m: GcPagedMap, edit path: Slice[u32], start: bool, key: u64) -> GcPagesRead:
 	facets fuel
-	let miss=GcPagesRead(key: 0, slot: 0, kind: 0, visits: 0)
+	var miss=GcPagesRead(key: 0, slot: 0, kind: 0, visits: 0)
 	if start:
 		let init=gc_paged_map_iter(p:, m:, edit path:)
 		if init.kind==3: return init
+		miss.visits=init.visits
 	var s=GcPagesStream(command: 0, offset: 0)
 	var item=miss
 	while true:
@@ -69,13 +73,15 @@ pub fn gc_pages_probe(p: Slice[u64], m: GcPagedMap, edit path: Slice[u32], start
 		if s.command==4:
 			let _=gc_pages_step(p:, edit path:, action: 0, reseek: false)
 		else if s.command==5:
-			let _=gc_paged_map_range(p:, m:, start: key, edit path:)
+			let seek=gc_paged_map_range(p:, m:, start: key, edit path:)
+			miss.visits=miss.visits+seek.visits
 		else if s.command==6:
 			let r=gc_pages_step(p:, edit path:, action: 0, reseek: false)
 			let row=gc_pages_at(p:, m:, r:)
-			return GcPagesRead(key: as_u64(row.slot), slot: r.slot, kind: 1, visits: 0)
+			return GcPagesRead(key: as_u64(row.slot), slot: r.slot, kind: 1, visits: miss.visits)
 		else if s.command!=0:
 			item=gc_pages_peek(p:, edit path:)
+			miss.visits=miss.visits+item.visits
 			if s.command==1: reply=item.key>=key
 			if s.command==2: reply=item.key<key
 			if s.command==3: reply=item.key==key

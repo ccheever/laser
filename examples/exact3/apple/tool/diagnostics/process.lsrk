@@ -1,0 +1,154 @@
+// A request remains pending until all four identity cells match. The
+// host may inspect a request repeatedly but must execute it only once.
+// State and request share a loan, in AtJob then AtRequest field order.
+@export_abi
+pub fn at_command_step(edit job: Slice[u64], done: Slice[u64], mac: bool) -> u32:
+	if job.len<17: return 1
+	if job[8]!=0: return 2
+	if job[3]!=0:
+		if done.len!=8: return 3
+		for i in 0..<4:
+			if done[i]!=job[9+i]: return 3
+		job[3]=0
+		job[6]+=1
+		if job[2]==3:
+			job[8]=1
+			job[4]=done[5]
+			return 0
+		if job[2]==1 and done[5]==0:
+			let target=at_limit(soft: done[4], hard: done[7])
+			if target!=0:
+				job[2]=2
+				job[15]=target
+			else: job[2]=3
+		else: job[2]=3
+	else:
+		if done.len!=0: return 3
+		job[2]=3
+		if mac: job[2]=1
+	if job[5]!=0:
+		job[8]=1
+		return 4
+	job[1]+=1
+	job[3]=21
+	if job[2]!=3: job[3]=27
+	job[9]=job[0]
+	job[10]=job[1]
+	job[11]=job[3]
+	job[12]=0
+	job[13]=0
+	job[14]=0
+	if job[2]!=2: job[15]=0
+	job[16]=job[2]
+	return 0
+
+@export_abi
+pub fn at_limit(soft,hard: u64) -> u64:
+	var target=hard
+	if target>10240: target=10240
+	if soft<target: return target
+	return 0
+
+@export_abi
+pub fn at_lossy(raw: Slice[u8], edit d: Slice[u8]) -> u32:
+	return op_path(cwd: b"", path: raw, display: true, edit dst: d)
+
+@export_abi
+pub fn at_root(manifest: Slice[u8], edit d: Slice[u8]) -> u32:
+	return op_path(cwd: manifest, path: b"../..", display: false, edit dst: d)
+
+@export_abi
+pub fn at_swift_module_cache(dir,override_path: Slice[u8], present: bool, edit d: Slice[u8]) -> u32:
+	if present: return op_write(edit dst: d, p: 0, s: override_path)
+	return op_path(cwd: dir, path: b"swift-cache", display: false, edit dst: d)
+
+fn at_strings(b: Slice[u8], t: Slice[u32], a: u32, edit d: Slice[u8]) -> u32:
+	return op_emit(edit dst: d, p: 0, b:, t:, a:)
+
+fn at_run_swift(b: Slice[u8], t: Slice[u32], a,cache: u32, edit d: Slice[u8]) -> u32:
+	var p=op_copy(edit dst: d, p: 0, s: b, lo: t[a], hi: t[a+1]-1)
+	if t[a+2]!=a+4: p=op_write(edit dst: d, p:, s: b",")
+	p=op_write(edit dst: d, p:, s: b"\"-module-cache-path\",")
+	p=op_emit(edit dst: d, p:, b:, t:, a: cache)
+	return op_write(edit dst: d, p:, s: b"]")
+
+fn at_diagnostics_trim(b: Slice[u8], t: Slice[u32], a: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var j=t[a]+1
+	var start=j
+	var end=j
+	while j<t[a+1]-1:
+		let i=j
+		var pair=base_scalar(s: b, at: i)
+		if b[i]==92: pair=op_key_byte(b:, i:)
+		j=as_u32(pair>>32)
+		if base_whitespace(as_u32(pair)): continue
+		if start==end: start=i
+		end=j
+	var p=op_write(edit dst: d, p: 0, s: b"[0,\"")
+	p=op_copy(edit dst: d, p:, s: b, lo: start, hi: end)
+	return op_write(edit dst: d, p:, s: b"\"]")
+
+fn at_terminate(b: Slice[u8], t: Slice[u32], pid: u32, edit d: Slice[u8]) -> u32:
+	var p=op_write(edit dst: d, p: 0, s: b"[\"/bin/kill\",[\"-TERM\",\"")
+	p=op_emit(edit dst: d, p:, b:, t:, a: pid)
+	return op_write(edit dst: d, p:, s: b"\"]]")
+
+fn at_sdk_tool(sdk: bool, edit d: Slice[u8]) -> u32:
+	if sdk: return op_write(edit dst: d, p: 0, s: b"[3,\"")
+	return op_write(edit dst: d, p: 0, s: b"[4,\"")
+
+// [program, argv, status display, stdout, stderr, launch error or null, success]
+fn at_run(b: Slice[u8], t: Slice[u32], program,args,mode: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	let err=op_nth(t:, a: 4, i: 5)
+	let stdout=op_nth(t:, a: 4, i: 3)
+	if err==0 or stdout==0: return 0
+	if b[t[err]]==34:
+		var p=op_write(edit dst: d, p: 0, s: b"[3,\"cannot start ")
+		p=at_diagnostics_inner(b:, t:, a: program, p:, edit d:)
+		p=op_write(edit dst: d, p:, s: b": ")
+		p=at_diagnostics_inner(b:, t:, a: err, p:, edit d:)
+		return op_write(edit dst: d, p:, s: b"; install the pinned toolchain and the Xcode SDK\"]")
+	if op_is(b:, t:, a: op_nth(t:, a: 4, i: 6), key: b"true"):
+		if mode==42: return op_write(edit dst: d, p: 0, s: b"[0,\"\"]")
+		return at_diagnostics_trim(b:, t:, a: stdout, edit d:)
+	var p=at_sdk_tool(sdk: mode==41, edit d:)
+	p=at_diagnostics_inner(b:, t:, a: program, p:, edit d:)
+	p=op_write(edit dst: d, p:, s: b" ")
+	var j=args+4
+	while j<t[args+2]:
+		if j!=args+4: p=op_write(edit dst: d, p:, s: b" ")
+		p=at_diagnostics_inner(b:, t:, a: j, p:, edit d:)
+		j=t[j+2]
+	p=op_write(edit dst: d, p:, s: b" refused (")
+	p=at_diagnostics_inner(b:, t:, a: op_nth(t:, a: 4, i: 2), p:, edit d:)
+	p=op_write(edit dst: d, p:, s: b"):\\n")
+	p=at_diagnostics_inner(b:, t:, a: stdout, p:, edit d:)
+	p=op_write(edit dst: d, p:, s: b"\\n")
+	p=at_diagnostics_inner(b:, t:, a: op_nth(t:, a: 4, i: 4), p:, edit d:)
+	var gone=false
+	if mode==42 and p!=OP_BAD:
+		let msg=d.take(p)
+		gone=base_find(s: msg, needle: b"No such process", start: 0)>=0
+	if gone: return op_write(edit dst: d, p: 0, s: b"[0,\"\"]")
+	return op_write(edit dst: d, p:, s: b"\"]")
+
+// Relative display after a component boundary. Raw paths and file
+// contents stay separate, even when path bytes need replacement.
+@export_abi
+pub fn at_artifact(root,path,data: Slice[u8], edit display: Slice[u8], edit revision: Slice[u8], edit size: Slice[u64]) -> u32:
+	facets fuel
+	if size.len==0 or dg_revision(bytes: data, edit dst: revision)!=71: return OP_BAD
+	var i: u32=0
+	if root.len!=0 and path.len>=root.len and path.eq_at(0,root):
+		if path.len==root.len or root[root.len-1]==47 or path[root.len]==47:
+			i=root.len
+			while i<path.len:
+				if path[i]==47: i+=1
+				else if path[i]==46 and (i+1==path.len or path[i+1]==47): i+=1
+				else: break
+	let rest=path.tail(i)
+	let n=at_lossy(raw: rest, edit d: display)
+	if n!=OP_BAD: size[0]=as_u64(data.len)
+	return n

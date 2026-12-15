@@ -85,7 +85,6 @@ fn cv_read(s: Slice[u32], a: u32, unsigned: bool) -> cv_Wide:
 		if v.bad: return v
 		i+=1
 	if unsigned: return v
-	if negative and cv_zero(v): return cv_bad()
 	return cv_signed(m: v, negative:)
 
 fn cv_integer(s: Slice[u32], a: u32) -> cv_Wide:
