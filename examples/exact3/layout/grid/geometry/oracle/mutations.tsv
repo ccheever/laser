@@ -36,3 +36,9 @@ child_bits	fixed_block=LaFixed(present: false, raw: 0, definite: false)	fixed_bl
 child_bits	space.fixed_inline.present or space.available.second.tag	space.fixed_block.present or space.available.second.tag
 child_bits	result=gd_smaller(a: result, b: gd_transfer_to_inline	result=gd_larger(a: result, b: gd_transfer_to_inline
 child_bits	if reply.value.present: return 1	if not reply.value.present: return 1
+natural	if tag==LA_GRID_TRACK_SIZE_FR: return false	if tag==LA_GRID_TRACK_SIZE_FR: return true
+natural	if children>left: return left<<1	if children>=left: return left<<1
+natural	if level==0 or (display!=LA_DISPLAY_BLOCK	if level==1 or (display!=LA_DISPLAY_BLOCK
+natural	if (parent&2)==0 or not independent	if (parent&2)!=0 or not independent
+natural	if final_leaf: return (left<<1)|1	if not final_leaf: return (left<<1)|1
+natural	if column and nodes[base+28]	if not column and nodes[base+28]

@@ -64,6 +64,7 @@ fn main() {
     limits_cases();
     container_cases();
     child_cases();
+    natural_cases();
 }
 
 fn pack(a: LayoutUnit, b: LayoutUnit) -> u64 {

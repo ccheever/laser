@@ -202,3 +202,17 @@ fn gd_child_bits(part, pm, pd, cm, ai, ab, flags, ma, low, high, block_size: u32
 	if space.new_formatting_context: bits=bits|2048
 	if item.origin_inline!=-109 or item.origin_block!=57 or item.space!=170: return 99
 	return as_u64(bits|(space.available.first.tag<<12)|(space.available.second.tag<<14))|(space.env<<16)
+
+@export_abi
+fn gd_natural_bytes(depth, budget, words: u32, data: Slice[u8]) -> u32:
+	facets fuel
+	var nodes: FixedArray[u32, 2508]=fixed_new()
+	var rows: FixedArray[u32, 128]=fixed_new()
+	if data.len%4!=0 or words>data.len/4 or words>2508: return 0xffffffff
+	let n=data.len/4-words
+	if n>128: return 0xffffffff
+	for i in 0..<words: nodes[i]=data.read_u32_le(i*4)
+	for j in 0..<n: rows[j]=data.read_u32_le((words+j)*4)
+	let result=gd_natural_walk(nodes: nodes.as_slice().take(words), rows: rows.as_slice().take(n), root: 0, depth:, budget:, check_hint: false)
+	if gd_natural_grid_item(nodes: nodes.as_slice().take(words), rows: rows.as_slice().take(n), root: 0): return result|65536
+	return result

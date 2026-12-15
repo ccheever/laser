@@ -42,6 +42,14 @@ def harvest():
     shutil.copytree(rust/'layout/grid/src',tree)
     with (tree/'lib.rs').open('a') as out:
         out.write('\n'+(oracle/'harvest.rs').read_text())
+    with (tree/'lib.rs').open('a') as out:
+        out.write('\n'+(oracle/'natural.rs').read_text())
+    with (tree/'geometry.rs').open('a') as out:
+        out.write("""
+pub(crate) fn probe_box(tree:&dyn LayoutTree,node:NodeKey,depth:u8,left:&mut u16)->bool {
+    natural_box(tree,node,tree.style(node),depth,left)
+}
+""")
     exe=work/'harvest'
     run('rustc',tree/'lib.rs',*flags,'-o',exe,cwd=rust)
     rows=run(exe)
@@ -60,6 +68,10 @@ def replay(rows):
             params=', '.join(f'{k}: {v}' for k,v in zip(labels,args))
             call=f'gd_replay_alignment({params}, expected: {literal(expected)})'
             count+=100
+        elif op=='natural':
+            depth,budget,words,data=args
+            call=f'gd_natural_bytes(depth: {depth}, budget: {budget}, words: {words}, data: {literal(data)})=={expected}'
+            count+=1
         elif op.endswith('_bits'):
             import re
             params=re.search(r'fn gd_'+op+r'\(([^)]+)\)',(oracle/'boundary.lsrk').read_text())[1]
