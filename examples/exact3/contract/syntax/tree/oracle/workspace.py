@@ -40,3 +40,14 @@ subprocess.run(["cargo","metadata","--offline","--format-version","1"],cwd=work,
 def packages(folder):
     return set(re.findall(r'\[\[package\]\]\nname = .*\nversion = .*\n(?:source = .*\nchecksum = .*\n)?',(folder/"Cargo.lock").read_text()))
 assert packages(work)<=packages(root)
+
+# These unmodified driver modules are independent of the engine test runner.
+tests = work/"contract/cli/tests"
+modules = ["library_rules","scope_review","control_roles","refusal_remedies","diagnostic_edits","declared_source"]
+# This one stand-alone case in the vocab module only calls compile(). Other
+# cases in that module launch a TypeScript-enabled binary.
+vocab=(tests/"it/vocab.rs").read_text()
+start=vocab.index("#[test]\nfn contextual_attributes_are_refused_elsewhere()")
+case=vocab[start:vocab.index("\n}\n",start)+3]
+(tests/"tree_it.rs").write_text("".join(f'#[path = "it/{m}.rs"] mod {m};\n' for m in modules)+case)
+(tests/"tree_miswiring.rs").write_text('#[path = "it/miswiring.rs"] mod miswiring;\n')
