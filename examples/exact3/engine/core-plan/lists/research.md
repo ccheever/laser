@@ -20,3 +20,15 @@ The cell program indexes masks by dense declaration id. The arm walk
 processes seeds in reverse order to preserve nested list precedence.
 Its current edge scans can cost more than Rust's adjacency list.
 The stock census fails at line one. No expected ledger was edited.
+
+The geometry pass imports complete definitions for core_basis_points,
+num_is_css_number and num_roundtrip_basis_points from the core and num
+snapshots. The margin, fixed and CSS readers share base_read_decimal.
+For an eager percentage, K checks the f32 round trip and every basis
+product. Scanning each occurrence instead of sorting the basis set is
+safe because the consumer asks whether every product is exact.
+The first 640 distinct input plans supplied 13,022 replies. All matched
+in the native replay and the three-arm suite. These are distinct
+snapshots, not a count of all calls. The public oracle needs the Cargo
+artifact directories of procedural macro libraries as well as rlibs.
+Omitting them caused E0463 for exact_core_plan on the first attempt.

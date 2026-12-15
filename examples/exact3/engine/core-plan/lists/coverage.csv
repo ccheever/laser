@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/lists.rs,1018,src,partial,0,keys.lsrk;advice.lsrk;options.lsrk;arms.lsrk,inspection pending
-engine/core-plan/src/lists/cells.rs,186,src,partial,0,cells.lsrk,renderer adapter pending
+engine/core-plan/src/lists.rs,1018,src,partial,0,keys.lsrk;advice.lsrk;options.lsrk;arms.lsrk;geometry.lsrk;inspect.lsrk;values.lsrk;query.lsrk,mutation audit pending
+engine/core-plan/src/lists/cells.rs,186,src,partial,0,cells.lsrk;query.lsrk,dispatch audit pending
 engine/core-plan/src/lists/margin.rs,51,src,complete,2,margin.lsrk,parse default and resolve

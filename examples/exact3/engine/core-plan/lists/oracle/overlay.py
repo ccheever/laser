@@ -30,6 +30,30 @@ def execute(mode,rust,work):
         r=subprocess.run(cmd,cwd=dest,env=env,stdout=stream,stderr=subprocess.STDOUT)
     (work/(mode+'.exit')).write_text(str(r.returncode))
     return r.returncode
+def adapt(src,work):
+    import re,ast,json
+    for name in ['cells','margin','facts','lists']:
+        shutil.copyfile('oracle/adapter/'+name+'.rs',(src if name=='lists' else src/'lists')/(name+'.rs'))
+    advice=Path('advice.lsrk').read_text()
+    keys=['list.window-slot']+re.findall(r't:b"([^"]+)"',advice.split('pub fn cp_lists_repair_for')[1])
+    messages=[ast.literal_eval(m).decode() for m in re.findall(r's:(b".*")\)',advice)]
+    assert len(keys)==len(messages)==33
+    extent=re.search(r'CP_LISTS_EXTENT:Slice\[u8\]=b(".*")',advice)[1]
+    view=re.search(r'CP_LISTS_VIEW:u32=(\d+)',advice)[1]
+    (src/'lists/constants.rs').write_text(f"""
+pub const EXTENT:&str={extent};
+pub const VIEW:u32={view};
+const KEYS:[&str;33]={json.dumps(keys)};
+const ADVICE:[&str;32]={json.dumps([m[2:] for m in messages[1:]],ensure_ascii=False)};
+const ADVICE_BYTES:usize={sum(len(m.encode()) for m in messages)};
+""")
+    build=src.parent/'build.rs'
+    build.write_text(build.read_text().replace('fn main() {','''fn main() {
+    println!("cargo:rustc-link-search=native={}",env!("CP_LIST_ABI"));
+    println!("cargo:rustc-link-lib=static=cplists");
+    println!("cargo:rerun-if-changed={}/libcplists.a",env!("CP_LIST_ABI"));
+    std::fs::copy(concat!(env!("CP_LIST_ABI"),"/lists.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("lists_ffi.rs")).unwrap();'''))
+
 if __name__=='__main__':
     import sys
     sys.exit(execute(sys.argv[1],Path(os.environ['RUST_TREE']),Path(os.environ['CARGO_TARGET_DIR'])/'lists'))

@@ -75,20 +75,30 @@ pub fn cp_cells_dispatch(program:Slice[u32],request:u32) -> u32:
 	if request==0 or request==3: return 2
 	return 1
 
-// Each preorder node receives four ordered property slots and its padding
-// bits. A zero property leaves the corresponding authored field alone.
+// Each preorder node receives four ordered slots. Value tag zero leaves
+// the authored field alone, one is a number, two is the border-box keyword.
 @export_abi
 pub fn cp_cells_apply(program:Slice[u32],nodes:Slice[u32],edit dst:Slice[u32]) -> u32:
 	if not cp_cells_authored(program): return 1
-	if nodes.len>dst.len/5: return 2
+	if nodes.len>dst.len/16: return 2
 	for i in 0..<nodes.len:
 		let id=nodes[i]
 		var mask:u32=0
 		if id<program[3]: mask=program[4+id]
 		if mask>15 or ((mask&6)!=0 and program[2]==CP_LISTS_VIEW): return 1
 		for j in 0..<4:
-			let at=i*5+j
+			let at=i*16+j*4
 			dst[at]=0
-			if (mask&(1<<j))!=0: dst[at]=cp_lists_field(j)
-		dst[i*5+4]=program[2]
+			dst[at+1]=0
+			dst[at+2]=0
+			dst[at+3]=0
+			if (mask&(1<<j))==0: continue
+			dst[at]=cp_lists_field(j)
+			dst[at+1]=1
+			if j==3:
+				dst[at+1]=2
+			else if j!=0:
+				let bits=f64_to_bits(f32_to_f64(f32_from_bits(program[2])))
+				dst[at+2]=as_u32(bits)
+				dst[at+3]=as_u32(bits>>32)
 	return 0

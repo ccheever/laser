@@ -5,3 +5,7 @@ options.lsrk
 cells.lsrk
 arms.lsrk
 vendor/geometry.lsrk
+values.lsrk
+geometry.lsrk
+inspect.lsrk
+query.lsrk
