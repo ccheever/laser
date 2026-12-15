@@ -328,3 +328,33 @@ pub fn test_md_snapshot_width() -> bool:
 	if base_emit(edit dst: buf.as_mut_slice(), at: 2, x: 2048)!=5: return false
 	if base_emit(edit dst: buf.as_mut_slice(), at: 5, x: 65536)!=9: return false
 	return buf[2]==224 and buf[3]==160 and buf[4]==128
+
+pub fn test_md_short_scan() -> bool:
+	facets no_gc, fuel
+	if not md_text_line(s: b"a   b  "): return false
+	if not md_text_line(s: b"a   b   "): return false
+	if not md_text_line(s: b"a   b    "): return false
+	if not md_text_line(s: b"hollow  \x7f"): return false
+	if md_text_line(s: b"httptest"): return false
+	if md_text_line(s: b"abcde\rgh"): return false
+	if md_text_line(s: b"abcde\x1fgh"): return false
+	if md_text_line(s: b"abcdefgh\n"): return false
+	if md_text_line(s: b"abcdefgh\x80"): return false
+	if md_text_line(s: b"ab\xffdefgh"): return false
+	if md_text_line(s: b"\x80bcdefgh"): return false
+	if md_text_line(s: b"abcdefgh1234567\n"): return false
+	if not md_unconfigured(data: b"[]"): return false
+	if md_unconfigured(data: b"[ "): return false
+	return not md_unconfigured(data: b" ]")
+
+pub fn test_md_small_loan() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u32,8]=fixed_new()
+	if md_simple(op: 3, a: 1, b: 7, s: b"Ab09ZzY", edit w: buf.as_mut_slice())!=1 or buf[0]!=9: return false
+	if md_simple(op: 3, a: 6, b: 1, s: b"Ab09ZzY", edit w: buf.as_mut_slice())!=0: return false
+	if buf[0]!=8 or buf[3]!=98 or buf[7]!=122: return false
+	if md_simple(op: 2, a: 0, b: 1, s: b"A*", edit w: buf.as_mut_slice())!=4: return false
+	if md_simple(op: 2, a: 0, b: 1, s: b"A", edit w: buf.as_mut_slice())!=1: return false
+	if md_request(op: 6, a: 1, b: 0, s: b"1234567\xff", arg: b"", kinds: b"", faces: b"", spoken: 0, edit w: buf.as_mut_slice())!=2: return false
+	if md_request(op: 5, a: 1, b: 0, s: b"12345678", arg: b"", kinds: b"", faces: b"", spoken: 0, edit w: buf.as_mut_slice())!=0: return false
+	return buf[0]==8 and buf[1]==0 and buf[2]==3 and buf[6]==56

@@ -23,3 +23,41 @@ fn large_json() {
     port::wire::json_string(&mut b, &s);
     assert!(a == b, "JSON escaping at 12 MB");
 }
+
+mod raw {
+    include!(concat!(env!("D"), "/k/md.rs"));
+}
+
+// A regression to allocating per-byte parser tables on ordinary lines must
+// fail even on fast hardware. A caller can reuse dirty scratch.
+#[test]
+fn small_loan() {
+    let s = "Alpha 9 | beta ".repeat(600_000);
+    let mut w = [u32::MAX; 64];
+    for op in [1, 2, 3, 5, 6, 13, 14] {
+        assert_eq!(
+            raw::md_request(op, 1, 5, s.as_bytes(), b"", b"[]", b"[]", 0, &mut w),
+            Ok(0)
+        );
+        let out =
+            String::from_utf8(w[3..w[0] as usize].iter().map(|&v| v as u8).collect()).unwrap();
+        match op {
+            3 => assert_eq!(out, "lpha"),
+            5 | 6 => assert_eq!(out, "T0:9000000:"),
+            _ => assert_eq!(
+                out,
+                format!(
+                    "{{\"p\":[[0,9000000,0,0,0,0]],\"s\":[],\"h\":[],\"r\":[]}}{}",
+                    if op <= 2 { "0:;;;;" } else { "" }
+                )
+            ),
+        }
+    }
+}
+
+#[test]
+fn large_structured() {
+    let s = "# title\n\n".to_owned() + &"π word ".repeat(1_500_000) + " **b**\n\n> c";
+    assert!(stock::plain(&s) == port::plain(&s));
+    assert_eq!(stock::wire::style(&s, None), port::wire::style(&s, None));
+}

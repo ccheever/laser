@@ -5,7 +5,7 @@
 "block.lsrk"	"208"	"70"	"<"	"<="	"When z+1 equals b the byte following the closing bracket is CR, LF or the zero pad at EOF from md_line and md_init. It cannot satisfy the colon test."
 "block.lsrk"	"226"	"11"	"<"	"<="	"The extra EOF iteration uses md_line(end) == end. An empty search for a pipe returns end and breaks before updating the table."
 "edit.lsrk"	"292"	"21"	"and"	"or"	"A fence starts at MD_TEXT or immediately after LF by md_fenced. At MD_TEXT the preceding directory word is zero and last already clips to MD_TEXT. Otherwise both operands are true."
-"entry.lsrk"	"70"	"80"	">="	">"	"Only op 20 distinguishes these predicates. md_request already returned md_materialized for op 20 on line 18."
+"entry.lsrk"	"73"	"80"	">="	">"	"Only op 20 distinguishes these predicates. md_request already returned md_materialized for op 20 on line 18."
 "json.lsrk"	"54"	"21"	"<"	"<="	"The preceding guard rejects every low surrogate, including 56320, before testing the high-surrogate interval."
 "json.lsrk"	"94"	"23"	">"	">="	"Equal lengths have already returned 1 in the previous guard. For unequal lengths > and >= agree."
 "json.lsrk"	"209"	"7"	"i==0"	"false"	"A failed string leaves i at 0 in state 2. Word 0 holds MD_TOP above 1200, so it is neither whitespace nor a close nor a comma. The next iteration returns false at line 177."

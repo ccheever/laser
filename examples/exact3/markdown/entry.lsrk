@@ -10,6 +10,9 @@ pub fn md_request(op: u32, a: u32, b: u32, s: Slice[u8], arg: Slice[u8], kinds: 
 		let _=md_store(i: MD_RESULT, x: 3, edit w:)
 		let _=md_store(i: MD_ERR, x: 0, edit w:)
 		return 0
+	if s.len>0 and arg.len==0 and md_unconfigured(data: kinds) and md_unconfigured(data: faces):
+		let quick=md_simple(op:, a:, b:, s:, edit w:)
+		if quick!=4: return quick
 	let error=md_init(op:, s:, arg:, edit w:)
 	if error!=0: return error
 	if not md_valid(s: kinds) or not md_valid(s: faces): return 2
@@ -92,3 +95,62 @@ pub fn md_request(op: u32, a: u32, b: u32, s: Slice[u8], arg: Slice[u8], kinds: 
 		return md_facts(raw: op==15, edit w:)
 	if op==9 or op>=21: return md_edit(a: x, b: md_max(a: x, b: y), edit w:)
 	return 3
+
+// A non-indented ASCII line cannot contain a table or another block.
+// Leave possible figures, quotes and fences to the general scanner.
+fn md_text_line(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let c=s[0]
+	if c==32 or c==33 or c==60 or c==62 or c==91 or c==96 or c==126: return false
+	if c==104 and s.len>=7 and s[1]==116 and s[2]==116 and s[3]==112: return false
+	var i: u32=0
+	let high: u64=0x8080808080808080
+	while s.len-i>=8:
+		let v=s.read_u64_le(i)
+		// With high bits clear, the first byte below space sets its
+		// high bit on subtraction, independent of any later borrows.
+		if (v&high)!=0 or ((v-%0x2020202020202020)&high)!=0: return false
+		i+=8
+	while i<s.len:
+		if s[i]<32 or s[i]>=128: return false
+		i+=1
+	return true
+
+fn md_unconfigured(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return data.len==0 or (data.len==2 and data[0]==91 and data[1]==93)
+
+// A more restrictive alphabet excludes every block and inline marker.
+// In this subset byte and UTF-16 coordinates agree, including for ranges
+// clipped at the end. Status 4 is private and requests general parsing.
+fn md_simple(op: u32, a: u32, b: u32, s: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let seg=op==5 or op==6
+	if seg:
+		if not md_text_line(s:): return 4
+	else:
+		if op!=1 and op!=2 and op!=3 and op!=13 and op!=14: return 4
+		if s[0]==32: return 4
+		for i in 0..<s.len:
+			let c=as_u32(s[i])
+			if c!=32 and c!=124 and not md_digit(c:) and (c<65 or c>90) and (c<97 or c>122): return 4
+	if w.len<3: return 1
+	w[MD_TOP]=3
+	w[MD_RESULT]=3
+	w[MD_ERR]=0
+	if seg:
+		let _=md_put(c: 84, edit w:)
+		let _=md_val(n: 0, edit w:)
+		let _=md_val(n: s.len, edit w:)
+	else if op==3:
+		let x=md_min(a: md_min(a:, b:), b: s.len)
+		let y=md_min(a: md_max(a:, b:), b: s.len)
+		if md_need(words: as_u64(y-x)+3, edit w:)!=0: return 1
+		for i in x..<y: w[3+(i-x)]=as_u32(s[i])
+		w[MD_TOP]=3+(y-x)
+	else:
+		let _=md_lit(s: b"{\"p\":[[0,", edit w:)
+		let _=md_num(n: s.len, edit w:)
+		let _=md_lit(s: b",0,0,0,0]],\"s\":[],\"h\":[],\"r\":[]}", edit w:)
+		if op<=2: let _=md_lit(s: b"0:;;;;", edit w:)
+	return w[MD_ERR]
