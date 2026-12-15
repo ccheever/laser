@@ -985,3 +985,12 @@ native run passed 2,317 cases. The new merge at 513a16a27 brings code
 from expressions, params and values. The published design, anatomy
 and warning visitor interfaces and the frozen records permit borrowed
 fixtures for design_rows, controls and diagnostics. See LEAD-NOTES.md.
+
+The run against the 278-file library passed 205 lower tests, 177 origin
+tests, three ignored widths, both seeded sessions and all nine probes.
+The last probe reached fold_link, fold_grow and fold_reuse. It checked
+a first definition in the presence of a duplicate, a missing function
+twice, six calls across five distinct names and a cycle. The trace
+and the callback counts both matched the single lookup per name rule.
+The inventory includes the newer 513a16a27 ledgers, whose groups keep
+their own results and pins.
