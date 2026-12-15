@@ -1,4 +1,6 @@
 {
+  "source_sha256": "0be6beaa92ea501c19038b3937b5c44c28542da9c9e8387fd249dba7c8563cf2",
+  "oracle_sha256": "b6ee25d63bb1c083c90a7439735d89c72ee2ff568c370192bd7c595977cfd8de",
   "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "compiler_sha256": "b60f32518b880c0c35fc139b16fff07f96496210f53885143ad7d2071732113f",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -7,27 +9,37 @@
   "rung1": [
     {
       "command": "laser build world.lsrk --release --lean --static-lib libworld.a --emit-abi abi",
-      "approved": 2158,
-      "residual": 1239
+      "approved": 2256,
+      "residual": 1336
     },
     {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o world.wasm",
-      "approved": 2723,
-      "residual": 1241
+      "approved": 3170,
+      "residual": 1347
     }
   ],
   "rung2": {
     "commands": [
       "cargo build --release --offline --locked -p tempfile -p toml -p serde_json --message-format=json",
       "rustc --edition=2021 -O --test reference.rs (Cargo dependencies)",
-      "./reference",
+      "rustc -O oracle/escape.rs and compare transitions",
+      "rustc -O oracle/tools.rs -o recorders/cargo (copy as xcrun)",
+      "./reference harvest --nocapture --test-threads=1",
       "laser test test.lsrk",
       "node oracle/wasm.js world.wasm",
       "laser test test.lsrk for each mutant"
     ],
-    "vectors": 265,
-    "private_cases": 3,
-    "passed_per_arm": 268,
+    "harvested_tests": 14,
+    "vectors": 363,
+    "mutants_rejected": 35,
+    "generated_native": {
+      "command": "./reference generated:: --nocapture --test-threads=1",
+      "iterations": 1000000,
+      "checks_per_iteration": 8,
+      "seed": "0x5e1ec7"
+    },
+    "private_cases": 11,
+    "passed_per_arm": 374,
     "arms": [
       "optimized",
       "sanitized",
@@ -134,10 +146,84 @@
       [
         "if path.len<4",
         "if path.len<5"
+      ],
+      [
+        "if j[2]==1 and j[16]==0",
+        "if j[2]==1 and j[16]==1"
+      ],
+      [
+        "if phase==8 and c[4]!=0:",
+        "if phase==8 and c[4]==0:"
+      ],
+      [
+        "if j[6]==as_u64(members.len):",
+        "if j[6]!=as_u64(members.len):"
+      ],
+      [
+        "if status!=0: continue",
+        "if status==0: continue"
+      ],
+      [
+        "assets: true,selected: tag==3",
+        "assets: true,selected: tag==1"
+      ],
+      [
+        "b\"baking Metal shaders for \"",
+        "b\"shader failure for \""
+      ],
+      [
+        "if kind==3:",
+        "if kind==0:"
+      ],
+      [
+        "if n>d.len: return -as_i64(n)\n\t\tj[4]=1",
+        "if false: return -as_i64(n)\n\t\tj[4]=1"
+      ],
+      [
+        "state[0]=end\n\tstate[1]+=1",
+        "state[0]=end\n\tstate[1]+=0"
+      ],
+      [
+        "if n>d.len: return -as_i64(n)\n\t\tn+=base_toml_diagnostic",
+        "if n>=d.len: return -as_i64(n)\n\t\tn+=base_toml_diagnostic"
       ]
     ]
   },
   "rung3": {
-    "claimed": false
+    "claimed": false,
+    "tests": [
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib build::world:: -- --test-threads=1",
+        "status": 0,
+        "suites": 1,
+        "passed": 23,
+        "failed": 0,
+        "ignored": 0,
+        "nested_reports": 2
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test plant_life_world -- --test-threads=1 --ignored",
+        "status": 101,
+        "suites": 1,
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "nested_reports": 0,
+        "refusal": "error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\n---- plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world stdout ----\n\nthread 'plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world' (206102587) panicked at apple/tool/tests/plant_life_world.rs:17:50:\nbuild apps/plant-life for iOS Simulator: Internal(\"baking multi-family assets for exact-game-plant-life failed\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nre/tree/game/web/bun-pin.mjs:11:60)\n      at $TREE/game/web/bun-pin.mjs:15:1\n\nBun v1.4.2 (macOS arm64)\n\nFAILED\n\nfailures:\n\n---- plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world stdout ----\n\nthread 'plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world' (206102587) panicked at apple/tool/tests/plant_life_world.rs:17:50:\nbuild apps/plant-life for iOS Simulator: Internal(\"baking multi-family assets for exact-game-plant-life failed\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 217.33s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test plant_life_world`\n",
+        "failures": [
+          "plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+        "status": 0,
+        "suites": 14,
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "nested_reports": 0
+      }
+    ],
+    "remaining": "Full crate test is running"
   }
 }

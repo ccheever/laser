@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/world.rs,858,src,partial,2,archive.lsrk staging.lsrk storage.lsrk emit.lsrk headers.lsrk recipes.lsrk manifest.lsrk table.lsrk refusal.lsrk,Verified archive stages and commands. New K directory and bundle storage under final differential check
+apple/tool/src/build/world.rs,858,src,complete,2,archive.lsrk staging.lsrk storage.lsrk emit.lsrk headers.lsrk recipes.lsrk manifest.lsrk table.lsrk refusal.lsrk,K drives workspace resolution and compiler requests and owns the ordered directory and verified bundle stores
 apple/tool/src/build/world_audit.rs,592,src,complete,2,admission.lsrk audit.lsrk sets.lsrk policy.lsrk bytes.lsrk escape.lsrk walk.lsrk storage.lsrk,K owns metadata requests and all release checks. Host lends file and directory bytes
 apple/tool/src/build/world_audit_tests.rs,330,test,replayed,2,oracle/harvest.rs oracle/adapter/world_audit.rs,All seven cases observed and run unchanged through the native library
 apple/tool/src/build/world_target.rs,58,src,complete,2,target.lsrk manifest.lsrk,K owns optional manifest selection and the checked archive continuation

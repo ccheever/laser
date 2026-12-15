@@ -98,3 +98,25 @@ The separate ignored simulator test reached asset baking. The game's own
 version check rejected the installed Bun 1.4.2 because the pin is 1.4.5.
 It stopped before binary and framework assertions, including the Hello
 control. No successful simulator build or rung 3 is claimed.
+
+## Measurements
+
+Nine alternating release pairs each ran 100,000 asset admissions on the
+same four frames. Median elapsed time was 3.811 ms for Rust and 0.795 ms
+for K. Separate processes reached peak RSS of 2,998,272 bytes for Rust
+and 2,834,432 bytes for K, including the test runner in each. See
+[bench.json](bench.json) for every pair. The initial measurement mistakenly
+included compiler children. The final measurement launches an isolated
+child per arm and samples its maximum resident set alone.
+
+Both paths count error bytes. The Rust path constructs its original
+error and converts the error to a String. K writes to a reused 128-byte
+destination. That boundary and the shared machine limit what the timing
+can establish. It gives no estimate of full build performance. No
+build-time or memory threshold was relaxed.
+
+The native linked driver reproduced all 193 observations from four
+world builder fixtures. The separate join with controls, diagnostics,
+symbols, selection and seeds built 222 source files, with 8,986 approved
+and 5,267 residual sites. The group alone built with 2,256 approvals and
+1,336 residuals. Residual checks still execute at run time.
