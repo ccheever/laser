@@ -49,7 +49,12 @@ pub fn view(view: &mut [Node]) -> Vec<crate::anatomy::Mark> {
             .position(|a| a.span == m.span && a.name == "part")
             .unwrap();
         let node = v.spans.iter().position(|s| *s == m.node).unwrap();
-        result.extend([v.attrs[3 * a + 2], a as u32, node as u32, m.own as u32]);
+        result.extend([
+            v.attrs[3 * a + 2],
+            u32::try_from(a).unwrap(),
+            u32::try_from(node).unwrap(),
+            u32::from(m.own),
+        ]);
     }
     emit(format!(
         "view\t{}\t{}\t{}\t{}\t{}",

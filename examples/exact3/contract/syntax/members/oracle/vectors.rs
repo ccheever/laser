@@ -16,7 +16,7 @@ fn strings<'a>(xs: impl Iterator<Item = &'a str>) -> (String, String) {
     let ends = xs
         .map(|s| {
             text.push_str(s);
-            text.len() as u32
+            u32::try_from(text.len()).unwrap()
         })
         .collect::<Vec<_>>();
     (hex(&text), words(&ends))
@@ -127,10 +127,10 @@ fn diagnostic(input: &str) {
     println!("{input}\t{answer}");
 }
 
+include!(env!("CS_LAYOUTS"));
+
 fn failures(inputs: &mut BTreeSet<String>) {
-    for (i, kind) in Step::KINDS.iter().enumerate() {
-        println!("kind\t{i}\t{}", hex(kind));
-    }
+    layouts();
     let fetch = [
         FetchFailure::Timeout,
         FetchFailure::Refused,
@@ -271,13 +271,17 @@ fn params() {
                 p.attrs
                     .iter()
                     .position(|a| std::ptr::eq(&a.value, v))
-                    .unwrap() as u32
+                    .unwrap()
+                    .try_into()
+                    .unwrap()
             });
             let option = seq.option(name).map(|v| {
                 seq.options
                     .iter()
                     .position(|a| std::ptr::eq(&a.1, v))
-                    .unwrap() as u32
+                    .unwrap()
+                    .try_into()
+                    .unwrap()
             });
             println!(
                 "lookup\t{}\t{text}\t{ends}\t{}\t{}",
@@ -290,6 +294,22 @@ fn params() {
 }
 
 fn main() {
+    if let Some(probe) = std::env::args().nth(1) {
+        match probe.as_str() {
+            "bad-cut" => {
+                let cut = members::Splice {
+                    states: 1,
+                    ..Default::default()
+                };
+                members::splice(&mut Component::default(), cut, Component::default());
+            }
+            "oversize" => {
+                let _ = argument("trim", (u32::MAX as usize) + 1);
+            }
+            _ => unreachable!(),
+        }
+        return;
+    }
     let mut inputs = std::fs::read_to_string("inputs.tsv")
         .unwrap()
         .lines()

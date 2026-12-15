@@ -11,10 +11,10 @@ def variant(name, v, style, args):
 
 def generate(capture):
     result = ['''use crate::{*, anatomy::*, members::*, params::*, tool::*};
-pub(crate) trait Transfer {
+pub trait Transfer {
     fn transfer(self) -> Self;
 }
-pub(crate) fn through<T: Transfer>(value:T) -> T {value.transfer()}
+pub fn through<T: Transfer>(value:T) -> T {value.transfer()}
 ''']
     if capture:
         result.append(r'''
@@ -31,7 +31,7 @@ fn put(t:u32,v:u32,f:&[u64])->Vec<u64> {
     let mut cells=vec![0;f.len()];
     let id=members_ffi::cs_member_put(t,v,f,&mut cursor,&mut row,&mut cells).unwrap();
     assert_eq!(id,0,"type {t} variant {v}");
-    assert_eq!(row,[t,v,0,f.len() as u32]);
+    assert_eq!(row,[t,v,0,u32::try_from(f.len()).unwrap()]);
     assert_eq!(cursor,[1,row[3]]);
     cells
 }
@@ -56,8 +56,12 @@ fn put(t:u32,v:u32,f:&[u64])->Vec<u64> {
                     field,back=f"{key}.to_bits()",f"f64::from_bits({cell})"
                 elif ty == "bool":
                     field,back=f"u64::from({key})",f"{cell}!=0"
-                elif ty in ("u32","u16","usize","i32"):
-                    field,back=f"{key} as u32 as u64",f"{cell} as {ty}"
+                elif ty == "i32":
+                    field=f"u64::from(u32::from_ne_bytes({key}.to_ne_bytes()))"
+                    back=f"i32::from_ne_bytes(u32::try_from({cell}).unwrap().to_ne_bytes())"
+                elif ty in ("u32","u16","usize"):
+                    field=f"u64::from(u32::try_from({key}).unwrap())"
+                    back=f"{ty}::try_from({cell}).unwrap()"
                 else:
                     if ty in nested:
                         result.append(f"let {key}=through({key});")
@@ -81,7 +85,7 @@ fn put(t:u32,v:u32,f:&[u64])->Vec<u64> {
 def project(src, capture):
     (src/"transfer.rs").write_text(generate(capture))
     with (src/"lib.rs").open('a') as f:
-        f.write("\nmod transfer;\n")
+        f.write("\nmod transfer;\n" if capture else "\n#[doc(hidden)] pub mod transfer;\n")
     def change(path,old,new):
         f=src/(path+".rs")
         s=f.read_text()

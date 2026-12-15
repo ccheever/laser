@@ -7,7 +7,7 @@ fn element(i: u32, names: &[&str], children: Vec<Node>) -> Node {
         .enumerate()
         .map(|(j, n)| Attr {
             name: n.to_string(),
-            span: Span::point(i, j as u32 + 2),
+            span: Span::point(i, u32::try_from(j).unwrap() + 2),
             written: true,
             value: if j == 2 {
                 Expr::None(span)
@@ -60,9 +60,14 @@ fn view() {
         let literal = if m.part.is_empty() {
             u32::MAX
         } else {
-            a as u32
+            u32::try_from(a).unwrap()
         };
-        result.extend([literal, a as u32, node as u32, m.own as u32]);
+        result.extend([
+            literal,
+            u32::try_from(a).unwrap(),
+            u32::try_from(node).unwrap(),
+            u32::from(m.own),
+        ]);
     }
     println!(
         "view\t{}\t{}\t{}\t{}\t{}",
@@ -170,12 +175,12 @@ fn groups(c: &Component) -> Vec<Vec<u32>> {
     )
 }
 fn ends(lists: &[Vec<u32>]) -> String {
-    let mut n = 0;
+    let mut n = 0u32;
     words(
         &lists
             .iter()
             .map(|v| {
-                n += v.len() as u32;
+                n = n.checked_add(u32::try_from(v.len()).unwrap()).unwrap();
                 n
             })
             .collect::<Vec<_>>(),
@@ -208,7 +213,7 @@ pub fn examples() {
         let result = members::declared(c)
             .flat_map(|(s, b, span)| {
                 assert_eq!(s, span.line.to_string());
-                [span.line, b as u32]
+                [span.line, u32::from(b)]
             })
             .collect::<Vec<_>>();
         println!(
@@ -226,7 +231,10 @@ pub fn examples() {
     .into_iter()
     .enumerate()
     {
-        let block = component(100 + 100 * i as u32, [1, 2, 0, 2, 1, 1, 3, 2]);
+        let block = component(
+            100 + 100 * u32::try_from(i).unwrap(),
+            [1, 2, 0, 2, 1, 1, 3, 2],
+        );
         let h = groups(&host);
         let b = groups(&block);
         let cuts = [
@@ -239,7 +247,7 @@ pub fn examples() {
             at.tasks,
             at.sequences,
         ]
-        .map(|x| x as u32);
+        .map(|x| u32::try_from(x).unwrap());
         if i == 0 {
             println!("after\t{}\t{}", ends(&h[3..]), words(&cuts));
         }
