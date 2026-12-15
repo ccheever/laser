@@ -36,11 +36,17 @@ request and subsequent request and overwrites the final answer separately.
 
 ## resources
 
+| Rust rows | Rust owner | Import from shared/ | Replacement |
+|---|---|---|---|
+
 In resources.rs import gm_object_resolve from gm_objects.lsrk to replace
 staged.get().unwrap_or_else(live). Use gm_object_write and
 gm_object_read on the frozen GmObject arena for K-only batches. Move
 retains with their rows. The adapter still projects device and manifest
 types.
+| resources.rs | resources::TextureData | gm_owners.lsrk | gm_texture_open and gm_texture_end replace level and view-end arithmetic. |
+| indirect.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
+| resources.rs, indirect.rs | MetalCounters | gm_counts.lsrk | gm_counts_add and gm_counts_since update GmCounters and compute frame deltas. |
 
 Replace the resources.rs Map alias with the loans in
 shared/adapter/directory.rs. Import GmDirectory and the six gm_directory_*
@@ -60,9 +66,14 @@ does this. The typed validation view is still requested in NEEDS.md.
 
 ## passes
 
+| Rust rows | Rust owner | Import from shared/ | Replacement |
+|---|---|---|---|
+
 Render.rs and compute.rs now obtain the staged or live slot from
 gm_object_resolve in gm_objects.lsrk. The projected view and pipeline
 data remain host borrows.
+| render.rs, compute.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
+| render.rs, compute.rs | MetalCounters | gm_counts.lsrk | gm_counts_add and gm_counts_since update GmCounters and compute frame deltas. |
 
 Render.rs and compute.rs use the staged map first and the live map on
 a miss. Both resource accessors use gm_directory_find from
@@ -71,8 +82,15 @@ encoder boundary. Bind-group payloads still need a separate owner.
 
 ## transfers
 
+| Rust rows | Rust owner | Import from shared/ | Replacement |
+|---|---|---|---|
+
 Use gm_object_resolve in gm_objects.lsrk for transfer.rs texture, buffer
 and snapshot reads, including staged uploads.
+| transfer.rs | resources::TextureData | gm_owners.lsrk | gm_texture_open and gm_texture_end replace level and view-end arithmetic. |
+| transfer.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
+| transfer.rs | MetalCounters | gm_counts.lsrk | gm_counts_add and gm_counts_since update GmCounters and compute frame deltas. |
+| transfer.rs | ffi::FailedEncoding | gm_owners.lsrk | gm_scope_event continues the same GmEncoding through retry and quarantine. |
 
 Transfer.rs calls gm_surface_missing before snapshot allocation and
 gm_surface_drawable on acquisition. Both are in gm_surface.lsrk.
@@ -86,8 +104,16 @@ gm_layers.lsrk. It still borrows a surface for drawable acquisition.
 
 ## queue
 
+| Rust rows | Rust owner | Import from shared/ | Replacement |
+|---|---|---|---|
+
 Use gm_object_write in gm_objects.lsrk before publishing a live payload
 in lib.rs. Release the old retain after taking the old row.
+| lib.rs | ffi::Layer | gm_owners.lsrk | gm_layer_open, gm_layer_raw and gm_layer_drop replace layer lifetime and thread routing. |
+| lib.rs | resources::TextureData | gm_owners.lsrk | gm_texture_open and gm_texture_end replace level and view-end arithmetic. |
+| lib.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
+| lib.rs | MetalCounters | gm_counts.lsrk | gm_counts_add and gm_counts_since update GmCounters and compute frame deltas. |
+| lib.rs | ffi::FailedEncoding | gm_owners.lsrk | gm_scope_event continues the same GmEncoding through retry and quarantine. |
 
 Lib.rs keeps the native retains at the slot gm_layers_find selects. Do
 not move a borrowed frame over an edit to GmSurfaceState in
@@ -106,8 +132,14 @@ the retained layers after detach.
 
 ## surfaces
 
+| Rust rows | Rust owner | Import from shared/ | Replacement |
+|---|---|---|---|
+
 Surface.rs uses the resolved texture from gm_object_resolve in
 gm_objects.lsrk before the extent and format test.
+| surface.rs, window.rs, host.rs | ffi::Layer | gm_owners.lsrk | gm_layer_open, gm_layer_raw and gm_layer_drop replace layer lifetime and thread routing. |
+| surface.rs | resources::TextureData | gm_owners.lsrk | gm_texture_open and gm_texture_end replace level and view-end arithmetic. |
+| surface.rs | ffi::Claim | gm_owners.lsrk | gm_layer_claim reserves or releases a matching token under the shared layer monitor. |
 
 In surface.rs import GmSurfaceState and the gm_surface_* operations from
 gm_surface.lsrk. Replace the private config fields with the typed state
@@ -126,9 +158,16 @@ loan. Window size, display ownership and drawable lifetimes remain.
 
 ## native
 
+| Rust rows | Rust owner | Import from shared/ | Replacement |
+|---|---|---|---|
+
 Ffi/encode.rs indirect draw lookup already reaches gm_directory_find
 in gm_directory.lsrk through Resources::buffer. The SDK receives the
 retained buffer in the returned slot. The encoder lifetime remains native.
+| ffi.rs | ffi::Layer | gm_owners.lsrk | gm_layer_open, gm_layer_raw and gm_layer_drop replace layer lifetime and thread routing. |
+| ffi.rs | ffi::EncoderScope | gm_owners.lsrk | gm_scope_open and gm_scope_event replace the per-encoder close state. |
+| ffi.rs | ffi::FailedEncoding | gm_owners.lsrk | gm_scope_event continues the same GmEncoding through retry and quarantine. |
+| ffi.rs | ffi::Claim | gm_owners.lsrk | gm_layer_claim reserves or releases a matching token under the shared layer monitor. |
 
 ## archive
 
@@ -138,9 +177,14 @@ resource directory's two-word key.
 
 ## pacing
 
+| Rust rows | Rust owner | Import from shared/ | Replacement |
+|---|---|---|---|
+
 For pacing.rs use gm_surface_visible and gm_surface_timeout in
 gm_surface.lsrk. The held update has priority over both the display and
 the layer.
+| pacing.rs | ffi::Layer | gm_owners.lsrk | gm_layer_open, gm_layer_raw and gm_layer_drop replace layer lifetime and thread routing. |
+| pacing.rs, ffi/link.rs | ffi::Claim | gm_owners.lsrk | gm_layer_claim reserves or releases a matching token under the shared layer monitor. |
 
 Pacing.rs now uses gm_layers_find in gm_layers.lsrk before borrowing a
 pending update slot. The mutex and delivery protocol still belong to Rust. The

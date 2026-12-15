@@ -56,9 +56,13 @@ def memory(row):
 
 
 def generate(work, focus=''):
-    for p in [*Path('shared').glob('gm_*.lsrk'), Path('shared.lsrk'),Path('resources/gm_resources.lsrk'),Path('surfaces/gm_surfaces.lsrk'),Path('reports/memory.lsrk')]:
+    for p in [*Path('shared').glob('gm_*.lsrk'), Path('shared.lsrk'),Path('native/native_encoding.lsrk'),Path('resources/gm_resources.lsrk'),Path('surfaces/gm_surfaces.lsrk'),Path('reports/memory.lsrk')]:
         shutil.copyfile(p,work/p.name)
     parts=[]
+    if focus in ('','counts'):
+        parts.append(Path('shared/count_tests.lsrk').read_text())
+    if focus in ('','owners'):
+        parts.append(Path('shared/owner_tests.lsrk').read_text())
     if focus in ('','objects'):
         parts.append(Path('shared/object_tests.lsrk').read_text())
     if focus in ('','surface'):

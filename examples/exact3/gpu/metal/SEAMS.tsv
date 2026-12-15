@@ -3,10 +3,10 @@ MetalDevice.layers	map	gpu/metal/src/lib.rs,gpu/metal/src/surface.rs,gpu/metal/s
 surface::MetalSurface	object	gpu/metal/src/surface.rs,gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs,gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/memory.rs,gpu/metal/src/window.rs	5435	published
 resources::Map	map	gpu/metal/src/resources.rs,gpu/metal/src/validate.rs,gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs,gpu/metal/src/surface.rs,gpu/metal/src/indirect.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs,gpu/metal/src/ffi/encode.rs,gpu/metal/src/memory.rs	5315	adopted
 resources::Object	payload	gpu/metal/src/resources.rs,gpu/metal/src/validate.rs,gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs,gpu/metal/src/surface.rs,gpu/metal/src/indirect.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs,gpu/metal/src/memory.rs	4938	published
-ffi::Layer	object	gpu/metal/src/ffi.rs,gpu/metal/src/surface.rs,gpu/metal/src/window.rs,gpu/metal/src/host.rs,gpu/metal/src/pacing.rs,gpu/metal/src/lib.rs	3800	open
-resources::TextureData	payload	gpu/metal/src/resources.rs,gpu/metal/src/lib.rs,gpu/metal/src/surface.rs,gpu/metal/src/transfer.rs	3698	open
-ffi::EncoderScope	object	gpu/metal/src/ffi.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs,gpu/metal/src/transfer.rs,gpu/metal/src/indirect.rs,gpu/metal/src/lib.rs	3644	open
-MetalCounters	storage	gpu/metal/src/lib.rs,gpu/metal/src/resources.rs,gpu/metal/src/indirect.rs,gpu/metal/src/transfer.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs	3591	open
+ffi::Layer	object	gpu/metal/src/ffi.rs,gpu/metal/src/surface.rs,gpu/metal/src/window.rs,gpu/metal/src/host.rs,gpu/metal/src/pacing.rs,gpu/metal/src/lib.rs	3800	adopted
+resources::TextureData	payload	gpu/metal/src/resources.rs,gpu/metal/src/lib.rs,gpu/metal/src/surface.rs,gpu/metal/src/transfer.rs	3698	adopted
+ffi::EncoderScope	object	gpu/metal/src/ffi.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs,gpu/metal/src/transfer.rs,gpu/metal/src/indirect.rs,gpu/metal/src/lib.rs	3644	adopted
+MetalCounters	storage	gpu/metal/src/lib.rs,gpu/metal/src/resources.rs,gpu/metal/src/indirect.rs,gpu/metal/src/transfer.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs	3591	adopted
 transfer::Transfers	storage	gpu/metal/src/transfer.rs,gpu/metal/src/lib.rs,gpu/metal/src/indirect.rs,gpu/metal/src/surface.rs,gpu/metal/src/memory.rs	3391	open
 pacing::Pending	payload	gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/surface.rs,gpu/metal/src/ffi/link.rs	3228	open
 pacing::Shared	object	gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/surface.rs,gpu/metal/src/ffi/link.rs	3228	open
@@ -15,13 +15,13 @@ transfer::PresentSnapshotReadback	payload	gpu/metal/src/transfer.rs,gpu/metal/sr
 surface::SnapshotSink	object	gpu/metal/src/surface.rs,gpu/metal/src/transfer.rs,gpu/metal/src/frame_executor.rs	3105	open
 ffi::CommandBufferFailure classifier	callback	gpu/metal/src/ffi.rs,gpu/metal/src/lib.rs,gpu/metal/src/frame_executor.rs	3072	open
 Libraries	map	gpu/metal/src/lib.rs,gpu/metal/src/validate.rs,gpu/metal/src/resources.rs,gpu/metal/src/compute.rs,gpu/metal/src/archive.rs	3057	open
-ffi::FailedEncoding	payload	gpu/metal/src/ffi.rs,gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs	3007	open
+ffi::FailedEncoding	payload	gpu/metal/src/ffi.rs,gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs	3007	adopted
 resources::StagedResources	storage	gpu/metal/src/resources.rs,gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs	2954	open
 ffi::PresentedHandler	callback	gpu/metal/src/ffi/present.rs,gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs,gpu/metal/src/transfer.rs	2914	open
 pacing::Paced	payload	gpu/metal/src/pacing.rs,gpu/metal/src/surface.rs,gpu/metal/src/frame_executor.rs	2656	open
 surface::ExecutorSlot	storage	gpu/metal/src/surface.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/pacing.rs	2656	open
 indirect::IndirectClamp	storage	gpu/metal/src/indirect.rs,gpu/metal/src/lib.rs,gpu/metal/src/memory.rs,gpu/metal/src/transfer.rs	2647	open
-ffi::Claim	object	gpu/metal/src/ffi.rs,gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs,gpu/metal/src/ffi/link.rs	2638	open
+ffi::Claim	object	gpu/metal/src/ffi.rs,gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs,gpu/metal/src/ffi/link.rs	2638	published
 surface::NextDrawable	payload	gpu/metal/src/surface.rs,gpu/metal/src/transfer.rs,gpu/metal/src/pacing.rs	2591	published
 validate::BindingSizes	map	gpu/metal/src/validate.rs,gpu/metal/src/resources.rs,gpu/metal/src/compute.rs,gpu/metal/src/lib.rs	2500	open
 ffi::LinkControl	object	gpu/metal/src/ffi/link.rs,gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs	2484	open

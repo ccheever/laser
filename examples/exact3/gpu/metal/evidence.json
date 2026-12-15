@@ -67,9 +67,11 @@
     ],
     "modules": [
       "gm_accounting",
+      "gm_counts",
       "gm_directory",
       "gm_layers",
       "gm_objects",
+      "gm_owners",
       "gm_surface",
       "ticks",
       "duration",
@@ -94,9 +96,9 @@
       "gm_queue",
       "gm_executor"
     ],
-    "exports": 147,
-    "approved": 372,
-    "residual": 392,
+    "exports": 157,
+    "approved": 373,
+    "residual": 430,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -109,9 +111,9 @@
       ]
     },
     "wasm32": {
-      "approved": 372,
-      "residual": 392,
-      "size": 36860,
+      "approved": 373,
+      "residual": 430,
+      "size": 39181,
       "joined": true,
       "thread_products": 17
     },
@@ -119,13 +121,13 @@
       "map_operations": 1152,
       "layer_operations": 384,
       "memory_snapshots": 40,
-      "passed": 67,
+      "passed": 71,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm32": 67
+      "wasm32": 71
     },
     "tests": 1,
     "arms": [
@@ -823,7 +825,7 @@
       "exit": 101
     },
     {
-      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --no-fail-fast --lib --test parity --test indexed_indirect -- seeded_pipeline_callback_delivers_one_error_when_error_description_throws a_failed_presenting_buffer_sets_no_first_picture an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read seeded_two_close_failures_end_the_session_without_repeated_retains texture_upload_spans_two_staging_runs_with_padding steady_indexed_indirect_frames_make_zero_allocations",
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --no-fail-fast --test surface --lib --test parity --test indexed_indirect -- layer_presents_on_the_frame_command_buffer seeded_pipeline_callback_delivers_one_error_when_error_description_throws a_failed_presenting_buffer_sets_no_first_picture an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read seeded_two_close_failures_end_the_session_without_repeated_retains texture_upload_spans_two_staging_runs_with_padding steady_indexed_indirect_frames_make_zero_allocations",
       "exit": 101
     },
     {
@@ -943,6 +945,10 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test parity parity_texture_arrays_mips_and_samplers",
+      "exit": 101
+    },
+    {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
       "exit": 101
     },
@@ -984,6 +990,14 @@
     },
     {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test parity texture_upload_spans_two_staging_runs_with_padding",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test parity repeated_native_binds_cost_one_pass_state_change",
       "exit": 101
     },
     {
@@ -1133,6 +1147,7 @@
       "parity_indexed_and_strip_draws",
       "parity_texture_arrays_mips_and_samplers",
       "parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base",
+      "layer_presents_on_the_frame_command_buffer",
       "seeded_pipeline_callback_delivers_one_error_when_error_description_throws",
       "a_failed_presenting_buffer_sets_no_first_picture",
       "an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read",
@@ -1165,6 +1180,7 @@
       "accounting: steady_indexed_indirect_frames_make_zero_allocations",
       "accounting: steady_indexed_indirect_frames_make_zero_allocations",
       "accounting: steady_indexed_indirect_frames_make_zero_allocations",
+      "texture-state: parity_texture_arrays_mips_and_samplers",
       "objects: layer_presents_on_the_frame_command_buffer",
       "pipeline: archive_does_not_publish_a_pipeline_from_an_aborted_batch",
       "resources: steady_indexed_indirect_frames_make_zero_allocations",
@@ -1176,6 +1192,8 @@
       "transfers: larger_steady_uploads_reuse_completed_chunks",
       "transfers: parity_packed_buffer_uploads_and_steady_belt",
       "transfers: texture_upload_spans_two_staging_runs_with_padding",
+      "counts: layer_presents_on_the_frame_command_buffer",
+      "counts: repeated_native_binds_cost_one_pass_state_change",
       "queue: double_present_and_detached_surface_are_refused",
       "queue: fourth_frame_refuses_without_publishing_until_completion_is_observed",
       "queue: a_direct_client_keeps_no_poll_deadline",

@@ -103,3 +103,22 @@ or staged (1).
 The arena is internal to a K invocation. Only the resolution operation
 has a host ABI. The Rust overlay still retains the actual SDK objects,
 device descriptors and manifest payloads.
+
+## Native loans and counters
+
+[gm_owners.lsrk](shared/gm_owners.lsrk) uses GmLayer and GmEncoding from
+[shared.lsrk](shared.lsrk) and the [encoding state machine](native/native_encoding.lsrk).
+GmTextureData holds native token, descriptor index and mip count.
+
+| Operations | Use |
+|---|---|
+| gm_layer_open, gm_layer_raw, gm_layer_drop | Create one local retain, authorize raw access on the right thread, then select direct release or a post to main. Zero represents no retain. |
+| gm_layer_claim | Exchange a nonzero claim token only when unclaimed, or release a matching token. Serialize all clones on the same owner. The Objective-C association remains authoritative for foreign owners. |
+| gm_texture_open, gm_texture_end | Set the stored level count and calculate the exclusive mip bound without wrapping. |
+| gm_scope_open, gm_scope_event | Retain both encoding tokens through retry and recovery. A successful close clears both. Terminal quarantine preserves both. Kind identifies the encoding family. The existing close state is in failed. |
+
+[gm_counts.lsrk](shared/gm_counts.lsrk) uses the unchanged GmCounters
+layout. gm_counts_add accepts a zero-based field in declaration order
+and a u64 increment. gm_counts_since subtracts an earlier snapshot from
+a later one into a distinct result row. The host keeps the release
+build's zero-sized counter type.

@@ -24,3 +24,5 @@ shared/gm_accounting.lsrk	40	2	3	Both present sources add bytes to belt_idle. Th
 shared/gm_accounting.lsrk	41	3	2	Both present sources add bytes to belt_idle. This path discards the accumulator's source code and advances its own nested cursor.
 shared/gm_layers.lsrk	29	2	3	Choosing a pivot a third of the way into the nonempty interval instead of halfway still shrinks the sorted search to the identical lower bound.
 shared/gm_surface.lsrk	49	1	2	The acquire function reads and writes only misses[0]. No caller observes the unused second element.
+shared/gm_owners.lsrk	58	>=	>	At base equal to levels the remaining count is zero. The second guard still returns levels.
+shared/gm_owners.lsrk	59	>=	>	At equality base plus count exactly equals the level count, without overflow.

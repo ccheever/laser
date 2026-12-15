@@ -92,3 +92,11 @@ if (api.laser_gm_object_resolve) {
   word(48, 2) // A staged hit must not hide a malformed live loan.
   fails(resolve)
 }
+if (api.laser_gm_layer_raw) {
+  word(24, 2)
+  fails(() => api.laser_gm_layer_raw(p, 1, p + 152))
+  fails(() => api.laser_gm_layer_drop(p, p + 152))
+}
+if (api.laser_gm_counts_add) {
+  fails(() => api.laser_gm_counts_add(p, 18, 1n, p + 152))
+}

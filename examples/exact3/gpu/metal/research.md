@@ -567,3 +567,18 @@ tests per native arm and wasm32, 247 Metal tests, 60 painter tests and
 A staged hit with a malformed live loan caught it. All 30 seeds failed
 on the repeat. This publishes the typed payload protocol. Host object
 variants and device-owned descriptors remain under resources.rs.
+
+## Native lifetime records and counters
+
+The integrated host keeps local retain slots for each layer and encoder
+pair. K decides raw access, release routing, close retries, quarantine,
+texture levels, mip clipping, counter increments and snapshot deltas.
+Layer claims across clones still require the SDK association and monitor.
+The K claim protocol is available to a shared owner under that monitor.
+The release build keeps the original empty counters. This check exercised
+the debug path. It passed 29 modules, 71 shared tests on each native arm
+and wasm32, 247 Metal tests, 60 painter tests and 73 bypasses. The two
+mip equality mutations were equivalent, with 74 of 76 faults refused.
+The counter sweep rejected all 130 faults. These interfaces remove owner
+dependencies in multi-purpose source files but leave their other duties
+partial.
