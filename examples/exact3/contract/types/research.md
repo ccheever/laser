@@ -423,3 +423,24 @@ three warmups, 21 rotating triples, a same-binary Rust repeat and
 separate requested-byte samples. Rerun the integrated checker after
 adding the provider. The host remains responsible for unported
 declaration storage and Ty display.
+
+## Mutation audit
+
+[observed] Ran kmutate on each of the first four files below with its
+default 40 faults and seed 1. The command in the copied root sources
+lane-env.sh and runs python3 oracle/mutant.py MODULE. That entry joins
+the changed code and replays committed Rust rows on native, sanitizer
+and Pilot. Keep the directed mutations in the main check as well.
+
+| File | First survivors | After extra tests |
+|---|---:|---:|
+| sink | 2 | 0 |
+| surface_arguments | 11 | 1 |
+| frame | 7 | 1 |
+| frames | 3 | 3 |
+
+[observed] Added cases for both text ranges, invalid stored offsets,
+empty values at capacity, disagreement on both sides, frame metadata,
+an unreadable key and equal text at different addresses sharing one
+index slot. See mutation-survivors.tsv for each equivalent change.
+Rebuilding an index unnecessarily is equivalent in result only.
