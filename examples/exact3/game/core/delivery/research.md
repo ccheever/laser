@@ -270,3 +270,16 @@ a separate example build, after the ordinary and traced fixtures.
 The example runner saves and restores its three source files in a
 finally block. The original Rust tests and their API expectations
 remain unchanged.
+
+The final [receipt](evidence.json) records the current compiler,
+toolchain and hashes. The integrated run passed 887 core tests
+including 74 doctests, with 19 ignored, and all 16 Drift tests.
+Both builds passed 15 assigned fixtures when the ignored measurement
+was enabled. Twelve traces matched across 149,976 cues, 852 messages
+and 316 takes. The two Garden cases and the pre-emission capability
+refusal have no outbox trace. The example made 41 public comparisons
+and detected every one of 24 suppressed K calls. A second run from
+an exported core tree, resumed at the adapter after isolating the
+probe, produced the same production join hash, generated counts,
+vectors, digest inputs and integration results. The final run also
+included the additional enum and clock tests.
