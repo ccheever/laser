@@ -185,56 +185,28 @@ pub(super) fn newer_rust_than(root: &Path, decl: &str) -> Option<PathBuf> {
     }
 }
 
+#[path = "publish_plan_loan.rs"]
+mod loan;
+
 pub(super) fn shape(plan: &Plan) -> Result<(), BakeError> {
-    for row in &plan.resources {
-        let mut step = 0;
-        let mut ok = false;
-        let mut literal = "";
-        let mut value = String::new();
-        let mut surfaces = plan.surfaces.iter();
-        let source = plan.str(row.source);
-        let resource = plan.str(row.name);
-        loop {
-            let mut dst = vec![0; source.len() + resource.len() + literal.len() + value.len() + 96];
-            let n = cli_k::cli_surface_resource(
-                step,
-                ok,
-                source.as_bytes(),
-                resource.as_bytes(),
-                literal.as_bytes(),
-                value.as_bytes(),
-                &mut dst,
-            )
-            .unwrap();
-            match n {
-                0 => break,
-                1 => {
-                    let name = exact_plan_analysis::surface_record::surface_name(plan, row);
-                    ok = name.is_some();
-                    literal = name.unwrap_or("");
-                }
-                2 => ok = plan.type_(row.ty).kind == exact_plan::TypeKind::Record,
-                3 => {
-                    let result = exact_plan_analysis::canvas_performance::validate(plan, row.ty);
-                    ok = result.is_ok();
-                    value = result.err().unwrap_or_default();
-                }
-                4 => {
-                    let next = surfaces.next();
-                    ok = next.is_some();
-                    value = next.map(|s| plan.str(s.name)).unwrap_or("").to_owned();
-                }
-                _ => {
-                    return Err(BakeError::Lint {
-                        site: None,
-                        id: "bake-surface-record",
-                        message: String::from_utf8(dst[..usize::try_from(n - 4).unwrap()].to_vec())
-                            .unwrap(),
-                    });
-                }
+    let doc = loan::surface_loan(plan);
+    let mut dst = vec![0; 256];
+    let mut detail = vec![0; 256];
+    loop {
+        match cli_k::cli_surface_plan(&doc, &mut detail, &mut dst).unwrap() {
+            0 => return Ok(()),
+            -1 => {
+                detail.resize(detail.len() * 2, 0);
+                dst.resize(dst.len() * 2, 0);
             }
-            step = n as u32;
+            n => {
+                return Err(BakeError::Lint {
+                    site: None,
+                    id: "bake-surface-record",
+                    message: String::from_utf8(dst[..usize::try_from(n).unwrap()].to_vec())
+                        .unwrap(),
+                });
+            }
         }
     }
-    Ok(())
 }

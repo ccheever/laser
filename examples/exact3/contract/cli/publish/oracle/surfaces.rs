@@ -1,3 +1,4 @@
+#[path="plan_loan.rs"] mod plan_loan;
 fn surfaces(root: &Path) {
     fs::create_dir_all(root.join(".shells")).unwrap();
     for doc in [
@@ -68,7 +69,7 @@ fn shapes(){
                 Err(BakeError::Lint{message,..}) if message.contains("has no field")=>3,
                 other=>panic!("{other:?}"),
             };
-            println!("{}",json!(["shape",p.str(row.source),name.is_some(),p.type_(row.ty).kind==TypeKind::Record,valid,used,got,p.str(row.name),name.unwrap_or(""),detail,error]));
+            println!("{}",json!(["shape",p.str(row.source),name.is_some(),p.type_(row.ty).kind==TypeKind::Record,valid,used,got,p.str(row.name),name.unwrap_or(""),detail,error,plan_loan::surface_loan(&p)]));
         }
     }
 }

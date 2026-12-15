@@ -59,6 +59,7 @@ def harvest():
     rows=['vec!['+','.join('('+file+',110,0)' for file in order.split(', '))+',("logic/z.rs",120,0)]' for order in orders]
     (ex/'cases').mkdir(exist_ok=True)
     for name in ('surfaces.rs','publication.rs','reach.rs'): shutil.copyfile(root/'oracle'/name,ex/'cases'/name)
+    shutil.copyfile(root/'oracle/adapter/plan.rs',ex/'cases/plan_loan.rs')
     stage(rust/'contract/cli',ex/'cases')
     run(2,'cli',['cargo','build','--offline','--locked','-p','contract','--bin','contract'],tree)
     env['PUBLISH_CLI']=str(target/'debug/contract')
@@ -124,7 +125,12 @@ def replay():
             body=f'return cli_publish_owner_first(refused: {str(v[0]).lower()},regular: {str(v[1]).lower()},size: {v[2]})'
         elif kind=='shape':
             src,literal,shaped,valid,used,want=v[:6]
-            body=shape(v,lit)+f'return cli_surface_shape(source: {lit(src)},literal: {str(literal).lower()},shaped: {str(shaped).lower()},valid: {str(valid).lower()},used: {str(used).lower()})=={want}'
+            loan=bytes(v[-1])
+            raw='b"'+''.join('\\x%02x'%b for b in loan)+'"'
+            msg=v[-2]
+            body=shape(v[:-1],lit)+'var detail: FixedArray[u8, 256]=fixed_new()\n\t'
+            body+=f'if cli_surface_plan(s: {raw},edit detail: detail.as_mut_slice(),edit dst: msg.as_mut_slice())!={len(msg.encode())} or not msg.as_slice().eq_at(0,{lit(msg)}): return false\n\t'
+            body+=f'return cli_surface_shape(source: {lit(src)},literal: {str(literal).lower()},shaped: {str(shaped).lower()},valid: {str(valid).lower()},used: {str(used).lower()})=={want}'
         elif kind=='catalog':
             doc,ans,msg=v
             body=f'var ids: FixedArray[u32, {len(doc.encode())//32+1}]=fixed_new()\n\tlet code=cli_reach_catalog(doc: {lit(doc)},edit ids: ids.as_mut_slice())\n\t'
@@ -150,6 +156,10 @@ def replay():
 
 def build():
     run(1,'snapshot',['python3',root/'../../../base/refresh.py','vendor/base'],root)
+    analysis=root/'../../../plan/analysis'
+    for local in (root/'vendor/analysis').glob('*.lsrk'):
+        ref=analysis/('vendor/plan' if local.stem=='types' else '.')/local.name
+        assert ref.read_bytes()==local.read_bytes(),local
     code=source(root)
     declarations=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',code,re.M)
     assert len(declarations)==len(set(declarations)), 'duplicate name in joined K'

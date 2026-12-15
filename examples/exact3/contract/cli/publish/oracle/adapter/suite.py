@@ -7,7 +7,7 @@ def suites(root,work,tree,rust,run,results,clean):
     env=os.environ
     env['CARGO_TARGET_DIR']=str(tree/'target')
     ex=tree/'contract/cli/examples'
-    for file in ('harvest.rs','cases/mtime.rs','cases/surfaces.rs','cases/publication.rs','cases/reach.rs','cases/launch.rs','cases/abi.rs','cases/plans.rs','cases/tools.contract','sweep.rs'):
+    for file in ('harvest.rs','cases/mtime.rs','cases/plan_loan.rs','cases/surfaces.rs','cases/publication.rs','cases/reach.rs','cases/launch.rs','cases/abi.rs','cases/plans.rs','cases/tools.contract','sweep.rs'):
         (ex/file).unlink(missing_ok=True)
     cargo=['cargo','test','--offline','--locked','--no-fail-fast','-p','contract','-p','exact-agent-mcp','--','--test-threads=2']
     def one(name,args):

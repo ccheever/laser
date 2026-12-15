@@ -9,6 +9,7 @@ def install(root,work,tree,rust,run):
     shutil.copyfile(adapters/'path.rs',work/'path.rs')
     run(3,'path_constant',['rustc','--edition=2024','-O','path.rs',*link,'-o','path'])
     run(3,'emit_constant',['./path'])
+    shutil.copyfile(adapters/'plan.rs',tree/'contract/cli/src/publish_plan_loan.rs')
     for module in ['surface','reach','publication']:
         rel='contract/cli/src/'+module+'.rs'
         ref=(rust/rel).read_text()
