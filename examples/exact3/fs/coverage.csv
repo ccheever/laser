@@ -1,16 +1,16 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 fs/src/app_fs.rs,180,src,complete,2,app_fs.lsrk,Platform selector and stateless fallback including identity. Compared verbatim inactive module separately
 fs/src/app_fs_create.rs,112,src,complete,2,app_fs_create.lsrk,K owns indexed component walk exclusive open copy request atomic publication and cleanup. Host opens copies renames syncs and removes entries
-fs/src/app_fs_publish.rs,57,src,complete,2,app_fs_publish.lsrk,Indexed source bytes and separate open stat sync rename recovery and diagnostic transitions. Host performs each requested file operation
-fs/src/app_fs_unix.rs,1131,src,complete,2,app_fs_unix.lsrk + app_fs_create.lsrk,K requests descriptor operations and manages names and removal stack. Linux host performs syscalls and holds opaque handles and IO loans
+fs/src/app_fs_publish.rs,57,src,partial,1,app_fs_publish.lsrk,Indexed source bytes and separate open stat sync rename recovery and diagnostic transitions. Host performs each requested file operation. F2 parent split at leading dot
+fs/src/app_fs_unix.rs,1131,src,partial,1,app_fs_unix.lsrk + app_fs_create.lsrk,K requests descriptor operations and manages names and removal stack. Linux host performs syscalls and holds opaque handles and IO loans. F4 Rust performs lossy decoding
 fs/src/app_fs_windows.rs,509,src,untouched,0,,Platform-specific Windows handles. No NT test host
-fs/src/documents.rs,417,src,complete,2,documents.lsrk,Indexed lease storage provider access target actions guest errors and location requests. Linux host calls providers and performs IO with retained guards and descriptors
-fs/src/fs.rs,1023,src,complete,2,fs.lsrk + app_fs_unix.lsrk,K dispatches native walk and link actions and manages reentrant result limits. Host provides paths and handles and performs file IO
+fs/src/documents.rs,417,src,partial,1,documents.lsrk,Indexed lease storage provider access target actions guest errors and location requests. Linux host calls providers and performs IO with retained guards and descriptors. F1 and F5 direct copy and platform paths
+fs/src/fs.rs,1023,src,partial,1,fs.lsrk + app_fs_unix.lsrk,K dispatches native walk and link actions and manages reentrant result limits. Host provides paths and handles and performs file IO. F1 and F4 direct copy and lossy arguments
 fs/src/fs_known_windows.rs,160,src,untouched,0,,Platform-specific Windows handles. No NT test host
-fs/src/fs_more.rs,244,src,complete,2,fs_more.lsrk + fs.lsrk + vendor/base/002/number.lsrk,K directs flock clock sleep slot growth streaming SHA and extended operation requests. Host supplies mutex and file storage and performs flock sleep clock and IO calls
-fs/src/fs_roots.rs,466,src,complete,2,fs_roots.lsrk + fs.lsrk,Indexed guard sets resolver effects and namespace policy. Host invokes resolver and reads metadata. Public known-folder grant unreachable at pin
-fs/src/lib.rs,144,src,complete,2,lib.lsrk + vendor/grants/subsumes.lsrk,Tagged failure views and capability decisions. Host marshals grant values and supplies requested entropy
+fs/src/fs_more.rs,244,src,partial,1,fs_more.lsrk + fs.lsrk + vendor/base/002/number.lsrk,K directs flock clock sleep slot growth streaming SHA and extended operation requests. Host supplies mutex and file storage and performs flock sleep clock and IO calls. F4 and F6 lossy arguments and linear lock scans
+fs/src/fs_roots.rs,466,src,partial,1,fs_roots.lsrk + fs.lsrk,Indexed guard sets resolver effects and namespace policy. Host invokes resolver and reads metadata. Public known-folder grant unreachable at pin. F3 and F6 prefix decisions and sorted insertion
+fs/src/lib.rs,144,src,partial,1,lib.lsrk + vendor/grants/subsumes.lsrk,Tagged failure views and capability decisions. Host marshals grant values and supplies requested entropy. F7 control cost replay missing
 fs/src/windows_directory.rs,693,src,untouched,0,,Platform-specific Windows handles. No NT test host
 fs/src/windows_fs.rs,318,src,untouched,0,,Platform-specific Windows handles. No NT test host
-fs/src/windows_path.rs,196,src,complete,2,windows_path.lsrk + vendor/grants/paths.lsrk,K drive and grant components and recall request. Host only invokes supplied callback
+fs/src/windows_path.rs,196,src,partial,1,windows_path.lsrk + vendor/grants/paths.lsrk,K drive and grant components and recall request. Host only invokes supplied callback. F7 dirty output missing
 fs/tests/seeded.rs,450,test,replayed,2,oracle/seeded.txt + oracle/operations.txt,Six functional cases via K adapter. Seventh uses byte-checked K reads of seven Rust fixtures and unchanged source assertions
