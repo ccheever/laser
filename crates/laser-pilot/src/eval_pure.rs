@@ -162,6 +162,7 @@ pub(crate) fn eval_pure_expr_with_site(
         PureExpr::Local(lid, _, _) => Ok(env[lid.0 as usize].clone()),
         PureExpr::ResultVal(_, _) => Ok(result_val.cloned().unwrap_or(Val::Unit)),
         PureExpr::SliceLen { slice, .. } => match &env[slice.0 as usize] {
+            Val::View(v) => Ok(Val::Int(v.len() as i128)),
             Val::Slice(v) => Ok(Val::Int(v.len() as i128)),
             Val::Bytes(b) => Ok(Val::Int(b.len() as i128)),
             _ => Ok(Val::Int(0)),

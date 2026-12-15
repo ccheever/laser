@@ -9,6 +9,8 @@ mod loops;
 mod native;
 #[path = "outcomes/operators.rs"]
 mod operators;
+#[path = "outcomes/pilot.rs"]
+mod pilot;
 #[path = "outcomes/reports.rs"]
 mod reports;
 #[path = "outcomes/targets.rs"]

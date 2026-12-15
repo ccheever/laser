@@ -49,7 +49,7 @@ fn cross_record(
 /// Evaluate a pure typed `IrStmt::BuiltinCall` on already-evaluated operand values.
 pub(crate) fn eval_pure_builtin(name: &str, vals: &[Val]) -> Option<Val> {
     match (name, vals) {
-        ("$equal_bytes", [Val::Bytes(a), Val::Bytes(b)]) => Some(Val::Bool(a == b)),
+        ("$equal_bytes", [a, b]) => Some(Val::Bool(a.bytes()? == b.bytes()?)),
         ("ctz32", [Val::Int(n)]) => Some(Val::Int((*n as u32).trailing_zeros() as i128)),
         ("ctz64", [Val::Int(n)]) => Some(Val::Int((*n as u64).trailing_zeros() as i128)),
         ("clz32", [Val::Int(n)]) => Some(Val::Int((*n as u32).leading_zeros() as i128)),
@@ -253,6 +253,7 @@ impl<'a> PilotState<'a> {
         env: &mut [Val],
         aliases: &ViewAliasMap,
     ) -> Result<Flow, PilotTrap> {
+        crate::slice_views::share_inputs(args, env);
         if let Some(target_name) = name.strip_prefix("__modcall_") {
             self.charge_fuel()?;
             let Some(mods) = self.program_modules else {
@@ -317,7 +318,7 @@ impl<'a> PilotState<'a> {
                             laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
                         ) {
                             if let PureExpr::Local(lid, _, _) = a {
-                                env[lid.0 as usize] = cvals[i].clone();
+                                env[lid.0 as usize] = std::mem::replace(&mut cvals[i], Val::Unit);
                                 Self::sync_view_to_root(*lid, env, aliases);
                             }
                         }
@@ -333,7 +334,7 @@ impl<'a> PilotState<'a> {
                             laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
                         ) {
                             if let PureExpr::Local(lid, _, _) = a {
-                                env[lid.0 as usize] = cvals[i].clone();
+                                env[lid.0 as usize] = std::mem::replace(&mut cvals[i], Val::Unit);
                                 Self::sync_view_to_root(*lid, env, aliases);
                             }
                         }
@@ -415,8 +416,29 @@ impl<'a> PilotState<'a> {
         aliases: &ViewAliasMap,
     ) -> Result<Flow, PilotTrap> {
         self.charge_fuel()?;
+        crate::slice_views::share_inputs(args, env);
         let mut cvals = Vec::with_capacity(args.len());
-        for (_, a) in args {
+        let mut borrowed = Vec::new();
+        for (i, (mode, a)) in args.iter().enumerate() {
+            // No side effect or trace entry is due for a plain owner
+            // argument. Leave it in place until later arguments (such
+            // as a.len) have been evaluated. Copy repeated occurrences.
+            if let PureExpr::Local(id, ty, _) = a {
+                use laser_syntax::ParamMode::{In, InOut};
+                let container = matches!(
+                    ty,
+                    Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_)
+                );
+                let editable = matches!(ty, Ty::Slice { .. } | Ty::RowEdit(_)) && *mode == InOut;
+                if ((container && matches!(mode, In | InOut)) || editable)
+                    && !borrowed.iter().any(|&(_, prior)| prior == *id)
+                    && (self.trace.is_none() || self.is_tracked_len(f, *id))
+                {
+                    borrowed.push((i, *id));
+                    cvals.push(Val::Unit);
+                    continue;
+                }
+            }
             // In `witness_stmt.rs`, a slice/container arg lowers to `(var lv u32)` (no opaque),
             // while other args lower through `ser_cexpr`!
             let is_tracked_len_arg =
@@ -428,7 +450,16 @@ impl<'a> PilotState<'a> {
             }
         }
         let prev_site = self.last_trap_site;
-        match self.eval_fn_id(callee, &mut cvals) {
+        for &(i, id) in &borrowed {
+            std::mem::swap(&mut cvals[i], &mut env[id.0 as usize]);
+        }
+        let outcome = self.run_frame(self.module, callee, &mut cvals, &borrowed);
+        for &(i, id) in &borrowed {
+            if args[i].0 == laser_syntax::ParamMode::In {
+                std::mem::swap(&mut cvals[i], &mut env[id.0 as usize]);
+            }
+        }
+        match outcome {
             ExecOutcome::Return(rv) => {
                 // Propagate mutated `out`/`inout` args back into caller locals & view roots.
                 for (i, (m, a)) in args.iter().enumerate() {
@@ -439,13 +470,6 @@ impl<'a> PilotState<'a> {
                             | laser_syntax::ParamMode::Move
                     ) {
                         if let PureExpr::Local(lid, _, _) = a {
-                            if matches!(
-                                m,
-                                laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
-                            ) {
-                                env[lid.0 as usize] = cvals[i].clone();
-                                Self::sync_view_to_root(*lid, env, aliases);
-                            }
                             if self.is_tracked_local(f, *lid) {
                                 if let Val::Int(n) = &cvals[i] {
                                     self.record_int(*n);
@@ -453,6 +477,7 @@ impl<'a> PilotState<'a> {
                             }
                             if self.is_tracked_len(f, *lid) {
                                 match &cvals[i] {
+                                    Val::View(v) => self.record_int(v.len() as i128),
                                     Val::Bytes(b) => self.record_int(b.len() as i128),
                                     Val::Slice(s) => self.record_int(s.len() as i128),
                                     Val::Arena { items, .. } => {
@@ -462,12 +487,20 @@ impl<'a> PilotState<'a> {
                                     _ => self.record_int(0),
                                 }
                             }
+                            if matches!(
+                                m,
+                                laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
+                            ) {
+                                env[lid.0 as usize] = std::mem::replace(&mut cvals[i], Val::Unit);
+                                Self::sync_view_to_root(*lid, env, aliases);
+                            }
                         }
                     }
                 }
                 if let Some(d) = dst {
                     if !self.is_tracked_local(f, *d) && self.is_tracked_len(f, *d) {
                         match &rv {
+                            Val::View(v) => self.record_int(v.len() as i128),
                             Val::Bytes(b) => self.record_int(b.len() as i128),
                             Val::Slice(s) => self.record_int(s.len() as i128),
                             Val::Arena { items, .. } => self.record_int(items.len() as i128),
@@ -485,7 +518,7 @@ impl<'a> PilotState<'a> {
                         laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
                     ) {
                         if let PureExpr::Local(lid, _, _) = a {
-                            env[lid.0 as usize] = cvals[i].clone();
+                            env[lid.0 as usize] = std::mem::replace(&mut cvals[i], Val::Unit);
                             Self::sync_view_to_root(*lid, env, aliases);
                         }
                     }

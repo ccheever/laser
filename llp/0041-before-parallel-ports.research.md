@@ -576,3 +576,42 @@ two u32 bounds. The [tests](../crates/laser-cli/tests/outcomes/operators.rs)
 cover u8, u32, u64, a proved zero guard, the reversed guard, native
 and Wasm overflow and preservation of the result on error. All 23
 assembled Exact3 inputs from the edit check still pass.
+
+## Pilot test costs
+
+[observed] [Request 13](https://github.com/ccheever/laser/blob/ff3c572c6e5741613aaaebf9c3cf221f6aa1b16e/examples/exact3/feedback/COMPILER-REQUESTS.md)
+reports twelve lanes splitting tests or reducing Pilot coverage. The
+[test command](../crates/laser-cli/src/main.rs) now accepts
+--pilot-fuel N or --pilot-fuel=N. Each case receives that many steps.
+The default remains 5,000,000. JSON includes pilot_fuel and the number
+of cases with fuel_exhausted. Native arms and proof checks are unchanged.
+
+[observed] [Slice views](../crates/laser-pilot/src/slice_views.rs)
+hold a range in a shared buffer. They detach before writes. Direct
+stores propagate a single element along the existing mutable alias
+chain. An edit call can write any part of its view. The caller-facing
+Pilot API still takes and returns owned values. The interpreter's new
+Val::View variant needs a case in exhaustive Rust matches on Val.
+
+[observed] For local calls the [interpreter](../crates/laser-pilot/src/eval_builtins.rs)
+lends a whole container or edited slice to a nested frame after all
+argument expressions have run. The caller waits. A repeated argument
+gets a separate value. The interpreter restores the loan after checking
+postconditions. It never lends caller-owned inputs at the outermost
+entry. An ensures failure previously wrote edit parameters back before
+reporting a trap. The interpreter now withholds those edits as for
+other traps. A host calling native code must still discard its job
+on a checked error. No native rollback guarantee follows from this.
+
+[observed] The reported 2 MiB array and 2,048 calls passed in all
+three arms in 0.81 seconds versus 46.05 before. Peak RSS fell from
+173 MB to 73 MB. The 33,554,432 increment case exhausts the default
+and passes with --pilot-fuel 40000000. The Rust-derived game/spatial
+replay from [the Wasm trial](0041.006-wasm-container-storage.rfc.md)
+passed its two groups of 76 and 75 tests including the graph case
+in both. Wall times were 58 and 29 seconds versus 334 and 381.
+Peak RSS on the new runs was 280 and 273 MB. These are individual
+three-arm runs under varying host load. They include compiler and
+native costs. They measure test turnaround only. Regression coverage
+includes [fuel limits and aliases](../crates/laser-cli/tests/outcomes/pilot.rs),
+a pointer identity check, postcondition refusal and traced edits.

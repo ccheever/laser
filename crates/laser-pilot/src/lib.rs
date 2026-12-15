@@ -11,7 +11,10 @@
 mod eval_builtins;
 mod eval_pure;
 mod exec_containers;
+mod slice_views;
 mod trace_sched;
+use slice_views::SliceRef;
+pub use slice_views::SliceView;
 
 use std::collections::BTreeMap;
 
@@ -30,6 +33,8 @@ pub enum Val {
     Sum(SumId, u32, Vec<Val>),
     Slice(Vec<Val>),
     Bytes(Vec<u8>),
+    /// Internal shared backing for checked slices.
+    View(SliceView),
     /// Tier-2 `Arena[T]` model (`items`, `budget_bytes`, `elem_bytes`).
     Arena {
         items: Vec<Val>,
@@ -164,7 +169,14 @@ impl<'a> PilotState<'a> {
         let Some(f) = self.module.functions.iter().find(|f| f.name == fn_name) else {
             return ExecOutcome::Trap(PilotTrap::Unsupported(format!("unknown fn `{fn_name}`")));
         };
-        self.eval_fn_in_module(self.module, f.id, args)
+        let mut outcome = self.eval_fn_in_module(self.module, f.id, args);
+        for arg in args {
+            arg.make_owned();
+        }
+        if let ExecOutcome::Return(v) | ExecOutcome::Fail(v) = &mut outcome {
+            v.make_owned();
+        }
+        outcome
     }
 
     pub(crate) fn eval_fn_id(&mut self, fn_id: FnId, args: &mut [Val]) -> ExecOutcome {
@@ -177,6 +189,19 @@ impl<'a> PilotState<'a> {
         fn_id: FnId,
         args: &mut [Val],
     ) -> ExecOutcome {
+        self.run_frame(cur_mod, fn_id, args, &[])
+    }
+
+    // @ref LLP 0041#pilot-test-costs — the caller is suspended while
+    // these whole locals occupy their parameter slots. A trap unwinds
+    // the entire chain. The public entry always uses private copies.
+    fn run_frame(
+        &mut self,
+        cur_mod: &'a IrModule,
+        fn_id: FnId,
+        args: &mut [Val],
+        borrowed: &[(usize, LocalId)],
+    ) -> ExecOutcome {
         let prev_mod = self.module;
         self.module = cur_mod;
         let f = &cur_mod.functions[fn_id.0 as usize];
@@ -188,6 +213,8 @@ impl<'a> PilotState<'a> {
                 && !matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_))
             {
                 env[pid.0 as usize] = self.default_val_for_ty(l.ty);
+            } else if borrowed.iter().any(|&(slot, _)| slot == i) {
+                env[pid.0 as usize] = std::mem::replace(&mut args[i], Val::Unit);
             } else if let Some(a) = args.get(i) {
                 env[pid.0 as usize] = a.clone();
             }
@@ -220,19 +247,6 @@ impl<'a> PilotState<'a> {
             Err(t) => ExecOutcome::Trap(t),
         };
 
-        // Write back ONLY `out`/`inout` params on non-trap exits (step-terminal trap semantics,
-        // `LLP 0017.000 §1.1`).
-        if !matches!(res, ExecOutcome::Trap(_)) {
-            for (i, &pid) in f.params.iter().enumerate() {
-                let mode = f.locals[pid.0 as usize].mode;
-                if matches!(mode, laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out)
-                    && i < args.len()
-                {
-                    args[i] = env[pid.0 as usize].clone();
-                }
-            }
-        }
-
         // Check every `ensures:` postcondition unconditionally on normal returns!
         if let ExecOutcome::Return(ref rv) = res {
             for ens in &f.ensures {
@@ -253,28 +267,27 @@ impl<'a> PilotState<'a> {
                 }
             }
         }
+        // Postcondition failure also counts as a trap. Delay all
+        // writeback until the postconditions have succeeded.
+        if !matches!(res, ExecOutcome::Trap(_)) {
+            for (i, &pid) in f.params.iter().enumerate() {
+                let mode = f.locals[pid.0 as usize].mode;
+                if i < args.len()
+                    && (matches!(
+                        mode,
+                        laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
+                    ) || borrowed.iter().any(|&(slot, _)| slot == i))
+                {
+                    args[i] = std::mem::replace(&mut env[pid.0 as usize], Val::Unit);
+                }
+            }
+        }
         self.module = prev_mod;
         res
     }
 
-    /// Write back mutations from a derived mutable view `view_lid` into its ancestor chain in `env`.
-    pub(crate) fn sync_view_to_root(view_lid: LocalId, env: &mut [Val], aliases: &ViewAliasMap) {
-        let mut cur = view_lid;
-        while let Some(&(parent, off, len)) = aliases.get(&cur) {
-            let child_val = env[cur.0 as usize].clone();
-            match (&mut env[parent.0 as usize], child_val) {
-                (Val::Bytes(pb), Val::Bytes(cb)) if off + len <= pb.len() && cb.len() == len => {
-                    pb[off..off + len].copy_from_slice(&cb);
-                }
-                (Val::Slice(pv), Val::Slice(cv)) if off + len <= pv.len() && cv.len() == len => {
-                    for (i, item) in cv.into_iter().enumerate() {
-                        pv[off + i] = item;
-                    }
-                }
-                _ => break,
-            }
-            cur = parent;
-        }
+    fn sync_view_to_root(view: LocalId, env: &mut [Val], aliases: &ViewAliasMap) {
+        slice_views::writeback(view, env, aliases, None);
     }
 
     pub(crate) fn charge_fuel(&mut self) -> Result<(), PilotTrap> {
@@ -295,6 +308,9 @@ impl<'a> PilotState<'a> {
         for s in stmts {
             match s {
                 IrStmt::Let { dst, value, .. } | IrStmt::Assign { dst, value, .. } => {
+                    if let PureExpr::Local(id, Ty::Slice { .. }, _) = value {
+                        env[id.0 as usize].share();
+                    }
                     let tracked_dst = self.is_tracked_local(f, *dst);
                     let tracked_len_dst = self.is_tracked_len(f, *dst);
                     let val = if self.trace.is_some()
@@ -317,6 +333,7 @@ impl<'a> PilotState<'a> {
                         };
                         if emits_havoc {
                             let n = match &val {
+                                Val::View(v) => v.len() as i128,
                                 Val::Bytes(b) => b.len() as i128,
                                 Val::Slice(v) => v.len() as i128,
                                 Val::Arena { items, .. } => items.len() as i128,
@@ -332,6 +349,7 @@ impl<'a> PilotState<'a> {
                             aliases.insert(*dst, alias);
                         } else {
                             let slen = match &env[dst.0 as usize] {
+                                Val::View(v) => v.len(),
                                 Val::Bytes(b) => b.len(),
                                 Val::Slice(v) => v.len(),
                                 _ => 0,
@@ -368,9 +386,9 @@ impl<'a> PilotState<'a> {
                 } => {
                     // ALWAYS check bounds regardless of `unchecked` flag!
                     let idx = self.eval_int_traced(index, f, env)?;
-                    let val = match &env[slice.0 as usize] {
-                        Val::Slice(v) => {
-                            if idx < 0 || (idx as usize) >= v.len() {
+                    let val = match env[slice.0 as usize].slice() {
+                        Some(SliceRef::Values(v)) => {
+                            if idx < 0 || idx >= v.len() as i128 {
                                 self.last_trap_site = Some(*site_id);
                                 return Err(PilotTrap::Bounds {
                                     detail: format!("slice.at({idx}) out of bounds (len={})", v.len()),
@@ -378,8 +396,8 @@ impl<'a> PilotState<'a> {
                             }
                             v[idx as usize].clone()
                         }
-                        Val::Bytes(b) => {
-                            if idx < 0 || (idx as usize) >= b.len() {
+                        Some(SliceRef::Bytes(b)) => {
+                            if idx < 0 || idx >= b.len() as i128 {
                                 self.last_trap_site = Some(*site_id);
                                 return Err(PilotTrap::Bounds {
                                     detail: format!("bytes.at({idx}) out of bounds (len={})", b.len()),
@@ -387,8 +405,8 @@ impl<'a> PilotState<'a> {
                             }
                             Val::Int(b[idx as usize] as i128)
                         }
-                        other => {
-                            return Err(PilotTrap::Unsupported(format!("slice load on {other:?}")));
+                        None => {
+                            return Err(PilotTrap::Unsupported("slice load on a non-slice".into()));
                         }
                     };
                     if self.is_tracked_local(f, *dst) {
@@ -406,14 +424,15 @@ impl<'a> PilotState<'a> {
                     ..
                 } => {
                     let idx = self.eval_int_traced(index, f, env)?;
+                    env[slice.0 as usize].make_owned();
                     match &env[slice.0 as usize] {
-                        Val::Slice(arr) if idx < 0 || (idx as usize) >= arr.len() => {
+                        Val::Slice(arr) if idx < 0 || idx >= arr.len() as i128 => {
                             self.last_trap_site = Some(*site_id);
                             return Err(PilotTrap::Bounds {
                                 detail: format!("slice.set({idx}) out of bounds (len={})", arr.len()),
                             });
                         }
-                        Val::Bytes(arr) if idx < 0 || (idx as usize) >= arr.len() => {
+                        Val::Bytes(arr) if idx < 0 || idx >= arr.len() as i128 => {
                             self.last_trap_site = Some(*site_id);
                             return Err(PilotTrap::Bounds {
                                 detail: format!("bytes.set({idx}) out of bounds (len={})", arr.len()),
@@ -438,7 +457,7 @@ impl<'a> PilotState<'a> {
                         }
                         _ => unreachable!(),
                     }
-                    Self::sync_view_to_root(*slice, env, aliases);
+                    slice_views::writeback(*slice, env, aliases, Some(idx as usize));
                 }
                 IrStmt::SliceTail {
                     dst,
@@ -447,76 +466,28 @@ impl<'a> PilotState<'a> {
                     writable,
                     site_id,
                     ..
-                } => {
-                    let o = self.eval_int_traced(off, f, env)?;
-                    let (sub, new_len) = match &env[slice.0 as usize] {
-                        Val::Bytes(b) => {
-                            if o < 0 || (o as usize) > b.len() {
-                                self.last_trap_site = Some(*site_id);
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!("slice.tail({o}) out of bounds (len={})", b.len()),
-                                });
-                            }
-                            let sl = b[o as usize..].to_vec();
-                            let nl = sl.len();
-                            (Val::Bytes(sl), nl)
-                        }
-                        Val::Slice(v) => {
-                            if o < 0 || (o as usize) > v.len() {
-                                self.last_trap_site = Some(*site_id);
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!("slice.tail({o}) out of bounds (len={})", v.len()),
-                                });
-                            }
-                            let sl = v[o as usize..].to_vec();
-                            let nl = sl.len();
-                            (Val::Slice(sl), nl)
-                        }
-                        other => return Err(PilotTrap::Unsupported(format!("slice.tail on {other:?}"))),
-                    };
-                    env[dst.0 as usize] = sub;
-                    if *writable {
-                        aliases.insert(*dst, (*slice, o as usize, new_len));
-                    } else {
-                        aliases.remove(dst);
-                    }
                 }
-                IrStmt::SliceTake {
+                | IrStmt::SliceTake {
                     dst,
                     slice,
-                    len,
+                    len: off,
                     writable,
                     site_id,
                     ..
                 } => {
-                    let l = self.eval_int_traced(len, f, env)?;
-                    let sub = match &env[slice.0 as usize] {
-                        Val::Bytes(b) => {
-                            if l < 0 || (l as usize) > b.len() {
-                                self.last_trap_site = Some(*site_id);
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!("slice.take({l}) out of bounds (len={})", b.len()),
-                                });
-                            }
-                            Val::Bytes(b[..l as usize].to_vec())
-                        }
-                        Val::Slice(v) => {
-                            if l < 0 || (l as usize) > v.len() {
-                                self.last_trap_site = Some(*site_id);
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!("slice.take({l}) out of bounds (len={})", v.len()),
-                                });
-                            }
-                            Val::Slice(v[..l as usize].to_vec())
-                        }
-                        other => return Err(PilotTrap::Unsupported(format!("slice.take on {other:?}"))),
-                    };
-                    env[dst.0 as usize] = sub;
+                    let at = self.eval_int_traced(off, f, env)?;
+                    let tail = matches!(s, IrStmt::SliceTail { .. });
+                    let value = env[slice.0 as usize].window(at, tail).map_err(|t| {
+                        self.last_trap_site = Some(*site_id);
+                        t
+                    })?;
                     if *writable {
-                        aliases.insert(*dst, (*slice, 0, l as usize));
+                        let len = value.slice().unwrap().len();
+                        aliases.insert(*dst, (*slice, if tail { at as usize } else { 0 }, len));
                     } else {
                         aliases.remove(dst);
                     }
+                    env[dst.0 as usize] = value;
                 }
                 IrStmt::FixedAsSlice {
                     dst,
@@ -524,13 +495,12 @@ impl<'a> PilotState<'a> {
                     writable,
                     ..
                 } => {
-                    let v = env[array.0 as usize].clone();
-                    let len = match &v {
-                        Val::Bytes(b) => b.len(),
-                        Val::Slice(s) => s.len(),
-                        _ => 0,
-                    };
-                    env[dst.0 as usize] = v;
+                    env[array.0 as usize].share();
+                    let len = env[array.0 as usize]
+                        .slice()
+                        .ok_or_else(|| PilotTrap::Unsupported("expected a fixed array".into()))?
+                        .len();
+                    env[dst.0 as usize] = env[array.0 as usize].clone();
                     if *writable {
                         aliases.insert(*dst, (*array, 0, len));
                     } else {
@@ -546,8 +516,8 @@ impl<'a> PilotState<'a> {
                     ..
                 } => {
                     let idx = self.eval_int_traced(index, f, env)?;
-                    let eq = match &env[slice.0 as usize] {
-                        Val::Bytes(b) => {
+                    let eq = match env[slice.0 as usize].bytes() {
+                        Some(b) => {
                             let end = idx.checked_add(needle.len() as i128).unwrap_or(i128::MAX);
                             if idx < 0 || end > b.len() as i128 {
                                 self.last_trap_site = Some(*site_id);
@@ -794,8 +764,8 @@ impl<'a> PilotState<'a> {
                 } => {
                     let idx = self.eval_int_traced(index, f, env)?;
                     let w = *width as i128;
-                    let val = match &env[slice.0 as usize] {
-                        Val::Bytes(b) => {
+                    let val = match env[slice.0 as usize].bytes() {
+                        Some(b) => {
                             let end = idx.checked_add(w).unwrap_or(i128::MAX);
                             if idx < 0 || end > b.len() as i128 {
                                 self.last_trap_site = Some(*site_id);
