@@ -7,7 +7,13 @@ from pathlib import Path
 import re
 
 faults = [
-    ('gc_view_id', 'return view.id', 'return GcViewId(value: 0)', 'ids_0'),
+    ("gc_views_readers", "last or not only_last", "last and not only_last", "around_readers"),
+    ("gc_views_same_save", "saved.eq_at(0,other)", "true", "bytes"),
+    ("gc_views_anchor_find", "names.eq_at(first,name)", "true", "bytes"),
+    ("gc_views_visit", "if plan==0:", "if plan==1:", "visit"),
+    ("gc_views_look_name", "dst.len<18", "dst.len<=18", "lookup_name"),
+    ("gc_views_findings", "findings[pos+1]=1", "findings[pos+1]=2", "findings_0"),
+    ('gc_views_identity_slot', 'return id', 'return 0', 'ids_0'),
     ('gc_view_tick_ordered_instance', 'not gd_utf8(channel) or first>bytes.len', 'false', 'channel_utf8'),
     ('gc_view_tick_ordered_instance', 'not gd_utf8(channel) or', 'not gd_utf8(channel) and', 'channel_utf8'),
     ('gc_views_same_key', 'a.at.size.height!=b.at.size.height: return false', 'a.at.size.height!=b.at.size.height: return true', 'key_fields'),
@@ -23,7 +29,7 @@ faults = [
     ('gc_views_projection', 'if collapsed:', 'if false:', 'hold'),
     ('gc_views_restore', 'published>now', 'published>=now', 'private_rig'),
     ('gc_views_transfer', 'or not configured', 'and not configured', 'private_rig'),
-    ('gc_view_with_anchor', 'name.len>names.len', 'name.len>=names.len', 'anchor_admission'),
+    ('gc_views_anchor_store', 'name.len>names.len', 'name.len>=names.len', 'anchor_admission'),
     ('gc_view_resize', 'view.scale=scale', 'view.scale=1.0', 'resize_0'),
     ('gc_views_show', 'kept.before=kept.camera', 'kept.before=shot.camera', 'retry_0'),
     ('gc_views_apply', 'delta.kept+1', 'delta.kept+2', 'overlay_0'),

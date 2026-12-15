@@ -137,7 +137,9 @@ pub fn test_gc_views_key_fields() -> bool:
 
 pub fn test_gc_views_initial() -> bool:
 	var v=gc_views_fixture_view()
-	let k=gc_view_presentation_generation(v)
+	let k=gc_view_keep(v)
+	let g=gc_view_presentation_generation(v)
+	if g.present: return false
 	let s=gc_views_settings()
 	if s.reduced_motion or s.increased_contrast or s.dark or s.prove_present or s.prove_scratch: return false
 	if k.attached or k.configured or k.published or k.stepped or k.showing or k.predecessor or k.moving or k.cut: return false
@@ -151,3 +153,47 @@ pub fn test_gc_views_channel_utf8() -> bool:
 	if gc_view_tick_ordered_instance(edit run:, edit bytes: bytes.as_mut_slice(), first: 0, channel: b"\xff")!=0: return false
 	if run.ordered!=0: return false
 	return gc_view_tick_ordered_instance(edit run:, edit bytes: bytes.as_mut_slice(), first: 0, channel: b"\xc2\xa0")==10
+
+pub fn test_gc_views_bytes() -> bool:
+	if not gc_views_same_save(saved: b"", other: b""): return false
+	if not gc_views_same_save(saved: b"abc", other: b"abc"): return false
+	if gc_views_same_save(saved: b"abc", other: b"abd"): return false
+	if gc_views_same_save(saved: b"ab", other: b"abc"): return false
+	if gc_views_same_save(saved: b"abc", other: b"ab"): return false
+	var t: FixedArray[u32, 12]=fixed_new()
+	var b: FixedArray[u8, 6]=fixed_new()
+	if gc_views_anchor_store(edit table: t.as_mut_slice(), edit names: b.as_mut_slice(), count: 0, used: 0, name: b"abc", x: 0.0, y: 1.0, width: 2.0, height: 3.0)!=0: return false
+	if gc_views_anchor_store(edit table: t.as_mut_slice(), edit names: b.as_mut_slice(), count: 1, used: 3, name: b"abd", x: 3.0, y: 2.0, width: 1.0, height: 0.0)!=0: return false
+	if gc_views_anchor_find(table: t.as_slice(), names: b.as_slice(), count: 2, used: 6, name: b"abd")!=6: return false
+	if gc_views_anchor_find(table: t.as_slice(), names: b.as_slice(), count: 2, used: 6, name: b"abe")!=4294967295: return false
+	t[6]=7
+	return gc_views_anchor_find(table: t.as_slice(), names: b.as_slice(), count: 2, used: 6, name: b"abd")==4294967295
+
+pub fn test_gc_views_visit() -> bool:
+	facets fuel
+	for i in 0..<4:
+		let prepare=(i&1)!=0
+		let attached=(i&2)!=0
+		var stage: u32=0
+		for j in 0..<8:
+			if gc_views_visit(phase: stage, prepare:, attached:, interrupted: true)!=9: return false
+			let next=gc_views_visit(phase: stage, prepare:, attached:, interrupted: false)
+			var want=stage+1
+			if stage==2 and not prepare: want=4
+			if stage==2 and prepare and not attached: want=8
+			if stage==3: want=5
+			if next!=want: return false
+			stage=next
+			if stage==8: break
+		if stage!=8: return false
+	return gc_views_visit(phase: 8, prepare: false, attached: true, interrupted: false)==9
+
+pub fn test_gc_views_lookup_name() -> bool:
+	var dst: FixedArray[u8, 18]=fixed_new()
+	if gc_views_look_name(known: false, name: b"", id: 1, edit dst: dst.as_mut_slice().take_mut(17))!=4294967295: return false
+	if gc_views_look_name(known: false, name: b"", id: 255, edit dst: dst.as_mut_slice())!=18: return false
+	if not dst.as_slice().eq_at(0,b"0x00000000000000ff"): return false
+	if gc_views_look_name(known: true, name: b"abc", id: 0, edit dst: dst.as_mut_slice().take_mut(2))!=4294967295: return false
+	if gc_views_look_name(known: true, name: b"\xff", id: 0, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gc_views_look_name(known: true, name: b"abc", id: 0, edit dst: dst.as_mut_slice().take_mut(3))!=3: return false
+	return dst.as_slice().eq_at(0,b"abc")
