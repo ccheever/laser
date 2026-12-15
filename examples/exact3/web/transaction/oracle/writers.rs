@@ -1,0 +1,68 @@
+#[derive(Default)]
+struct Switch(bool);
+impl Switch { fn enabled(&self)->bool {self.0} }
+#[derive(Default)]
+struct Facts {
+    drawings:Switch,media:Switch,modules:Switch,tx_split:bool,release_single_session:bool
+}
+mod exact_plan {
+    #[derive(PartialEq)]
+    pub enum MutationMode {Newest, Queue}
+}
+struct Mutation {mode:exact_plan::MutationMode}
+#[derive(Default)]
+struct Plan {
+    facts:Facts, visit:bool,nodes:Vec<()>,mutations:Vec<Mutation>,timers:Vec<()>,
+    resources:Vec<()>,module_events:Vec<()>,tools:Vec<()>,sequences:Vec<()>
+}
+mod routes {pub(super) fn visit_state(p:&super::Plan)->bool{p.visit}}
+mod window_mode {pub(super) fn enabled(_:&super::Plan)->bool{false}}
+fn writer_vectors(){
+    for s in ["","<p data-k=\"n0\">","<p data-k=\"n9\" data-k=\"n12\" data-k=\"n\" data-k=\"n2",
+        "é<div title=' data-k=\"n12\"' data-k=\"n1\"> data-k=\"n2\"",
+        "<x data-k=\"n123x\" data-k=\"n09\"><i data-k=\"n12\">","<x data-k=\"n3",
+        &format!("a{EARLY_RECORDER_HEAD}x{EARLY_RECORDER_TAIL}b"),EARLY_RECORDER_HEAD]{
+        println!("{}",serde_json::json!(["prefix",s,[],strip_cold_data_k(&strip_early_recorder(s)),"","",""]));
+    }
+    let plan=Plan::default();
+    let raw=format!("const regionViews=new Map();const r=document.currentScript.parentElement;document.currentScript.remove();coldPatch=true;{LOAD_REGION_ORIG}function regionRunLink(){{}}function regionEntryChange(){{}}routeURL(routeAddress(),true),routeAddress(),x===routeAddress()");
+    for (i,f) in [[1,0,0,0],[1,1,0,0],[1,0,1,0],[1,0,0,1],[0,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,1],[1,0,0,1]].into_iter().enumerate(){
+        let body=match i{
+            5=>raw.replace("regionRunLink","x"),6=>format!("{raw}document.currentScript"),
+            7=>format!("{raw}r._focus"),8|9=>format!("{raw}{}"," ".repeat(15991+i-raw.len())),
+            _=>raw.clone()
+        };
+        let html=format!("<head></head><p data-k=\"n42\"><script>(()=>{{{body}}})();</script>tail");
+        let doc=TxDoc{url:String::new(),file:String::new(),route_name:String::new(),
+            has_inline_tabs:f[1]!=0,has_reactive_each:f[2]!=0,has_cold_handlers:f[3]!=0};
+        let mut files=BTreeMap::new();
+        let answer=maybe_defer_boot(&plan,f[0]!=0,&doc,&html,&BTreeMap::from([("/x".into(),"sri".into())]),&mut files).unwrap();
+        let (out,path,sri,boot)=match answer{
+            None=>("", "", "", ""),
+            Some(ref v)=>(v.html.as_str(),v.boot_path.as_str(),v.integrity.values().next().unwrap().as_str(),std::str::from_utf8(&files[&v.boot_path]).unwrap())
+        };
+        println!("{}",serde_json::json!(["wake",html,f,out,path,sri,boot]));
+    }
+    let listeners="function routeInput(raw){}navigation.addEventListener('navigate',event=>{});navigation.addEventListener('currententrychange',({navigationType})=>{});";
+    for (i,s) in ["","document.currentScript","let nav={a:routeAddress()};if(start.router","!startupBoundary(activate))activate();",&raw,"function routeInput(",listeners,&listeners.repeat(2),"!startupBoundary(activate))activate();"].into_iter().enumerate(){
+        let f=[i==3||i==8,i==3||i==4||i==8,i%2==1];
+        let kept=if i==8{Some("abc")}else{None};
+        let (out,path,sri)=match build_wrap_payload(s,f[0],f[1],kept,f[2]){
+            None=>Default::default(),
+            Some(BuiltWrap::Inline{door_body})=>(door_body,String::new(),String::new()),
+            Some(BuiltWrap::External{boot_path,sri,js_bytes})=>(String::from_utf8(js_bytes).unwrap(),boot_path,sri)
+        };
+        println!("{}",serde_json::json!(["lazy",s,f,out,path,sri,kept.unwrap_or("")]));
+    }
+    let all=include_str!(env!("RUNTIME"));
+    for (i,s) in [all,all,all,"function adopt(parent,rows){const a='}';if(x){z()}}const saved=snapshot();putBack(saved);","function adopt(parent,rows){x='\\\'';","scan(true);scan(false);","",all].into_iter().enumerate(){
+        let f:[usize;9]=[usize::from(i==2),usize::from(i!=7),1,usize::from(i!=7),1,0,0,if i==1{2}else{1},if i==7{48}else{47}];
+        let mut p=Plan::default();
+        p.facts.tx_split=f[3]!=0;p.facts.release_single_session=true;
+        p.nodes.resize(f[8],());
+        p.mutations.push(Mutation{mode:exact_plan::MutationMode::Newest});
+        if f[7]==2{p.mutations.push(Mutation{mode:exact_plan::MutationMode::Queue})}
+        let out=prune_dead_mutation_runtime(&p,f[0]!=0,f[1]!=0,true,s.into());
+        println!("{}",serde_json::json!(["runtime",s,f,out,"","",""]));
+    }
+}

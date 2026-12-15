@@ -47,6 +47,11 @@ fn reference(kind: u32, raw: &[u8]) -> u64 {
 fn actual(kind: u32, s: &[u8]) -> u64 {
     k::web_transaction_span(kind, s).unwrap()
 }
+fn shipping(_:u32, bytes:&[u8])->u64 {
+    // The workload is the same fixed valid literal for all samples.
+    let s=unsafe{std::str::from_utf8_unchecked(bytes)};
+    find_main_iife_span(s).map_or(0, |(_, i, j, _)| span(i, j))
+}
 fn sample(f: fn(u32, &[u8]) -> u64, s: &[u8]) -> u128 {
     let t = Instant::now();
     for _ in 0..2000 {
@@ -54,8 +59,12 @@ fn sample(f: fn(u32, &[u8]) -> u64, s: &[u8]) -> u128 {
     }
     t.elapsed().as_nanos()
 }
+#[cfg(linked)]
+include!("writers.rs");
 fn main() {
     let mode = std::env::args().nth(1).unwrap();
+    #[cfg(linked)]
+    if mode=="writers" {writer_vectors();return;}
     if mode == "patch" {
         for line in include_str!(env!("PATCH")).lines() {
             let f: Vec<_> = line.split('\t').collect();
@@ -77,13 +86,15 @@ fn main() {
         let b = s.as_bytes();
         assert_eq!(actual(2, b), reference(2, b));
         println!("longest-iife 2000 scans of {} bytes, borrowed input and 8-byte output, no heap workspace",b.len());
-        println!("first rust_ns k_ns");
+        assert_eq!(shipping(2,b),reference(2,b));
+        for f in [reference,actual,shipping]{black_box(sample(f,b));}
+        println!("first rust_ns k_ns noise_rust_ns shipping_ns");
         for i in 0..8 {
             if i % 2 == 0 {
-                println!("rust {} {}", sample(reference, b), sample(actual, b));
+                println!("rust {} {} {} {}", sample(reference, b), sample(actual, b),sample(reference,b),sample(shipping,b));
             } else {
                 let a = sample(actual, b);
-                println!("k {} {}", sample(reference, b), a);
+                println!("k {} {} {} {}", sample(reference, b), a,sample(reference,b),sample(shipping,b));
             }
         }
         return;

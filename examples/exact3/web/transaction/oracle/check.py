@@ -1,5 +1,5 @@
 from pathlib import Path
-import patch
+import patch, writers, guards
 import os, platform, re, subprocess, json, sys, shutil, shlex
 
 env=os.environ
@@ -17,7 +17,7 @@ def run(*args, **kw):
     print(label[:120],flush=True)
     p=subprocess.run(args,capture_output=True,text=True,**kw)
     if p.returncode:
-        raise SystemExit((p.stdout+p.stderr)[-4000:])
+        raise SystemExit((p.stdout+p.stderr)[:4000])
     return p.stdout
 
 def oracle():
@@ -28,6 +28,7 @@ def oracle():
         text=(src/(name+'.rs')).read_text()
         for item in items: parts.append(re.search('(?ms)^'+item+r'\b.*?^}',text)[0])
     patch.harvest(src,work,parts)
+    if mode not in ('dev','bench'):parts.append(writers.harvest(src,work))
     (work/'ref.rs').write_text('\n'.join(parts))
     cases=['','/*tx.region.boot*/','<script>(()=>{/*tx.region.boot*/','<script>(()=>{/*tx.region.boot*/})();</script>','<script>(()=>{const regionViews=new Map(})();</script>', 'let nav={};if(start.router','let nav=routeShape({});if(start.router','let nav=routeShape({});if(start.routerlet nav=', 'let nav=;if(start.router','let nav={;if(start.router','let nav=routeShape({});if(start.router','const scopeKey=', 'const scopeKey=;', 'xconst scopeKey="abc";y', '<script>(()=>{x})();</script><script>(()=>{y})();</script>','<script>(()=>{})();</script><script>(()=>{zz})();</script>','<script>(()=>{})();</script>','<script>(()=>{<script>(()=>{/*tx.region.boot*/})();</script>','const regionViews=new Map(','<script>(()=>{const regionViews=new Map(']
     for file in ['tx_opt_tests','tx_lazy','region_tx','tx_patch']:
@@ -37,22 +38,30 @@ def oracle():
     (work/'fixtures.rs').write_text('vec!['+','.join('b'+json.dumps(s)+'.to_vec()' for s in cases)+']')
     args=[]
     if mode not in ('dev','bench'):
-        logs=run('cargo','build','--release','--locked','--offline','--manifest-path',rust/'Cargo.toml','-p','exact-static-web','--message-format=json')
+        logs=Path(env['TX_LOG']).read_text() if mode=='trial' else run('cargo','build','--release','--locked','--offline','--manifest-path',rust/'Cargo.toml','-p','exact-static-web','--message-format=json')
         dirs=set()
+        libraries={}
         for line in logs.splitlines():
             row=json.loads(line)
             for f in row.get('filenames',[]):
                 if f.endswith(('.rlib','.so','.dylib')):
                     dirs.add(Path(f).parent)
-                    if row['target']['name']=='exact_static_web': lib=f
+                    name=row['target']['name']
+                    if name in ('exact_static_web','sha2','base64','serde_json') and row['profile']['opt_level']=='3':
+                        libraries[name]=f
         for d in sorted(dirs):args+=['-L',d]
-        args+=['--extern','exact_static_web='+lib,'--cfg','linked']
-    run('rustc','--edition=2021','-Cpanic=abort','-O','oracle/harvest.rs','-L',work,'-lstatic=transaction',*args,'-o',work/'oracle',env=dict(env,PATCH=str(work/"patch.in"),REFERENCE=str(work/'ref.rs'),BINDINGS=str(work/'transaction.rs'),FIXTURES=str(work/'fixtures.rs')))
+        for name,f in libraries.items():args+=['--extern',name+'='+f]
+        args+=['--cfg','linked']
+    run('rustc','--edition=2021','-Cpanic=abort','-O','oracle/harvest.rs','-L',work,'-lstatic=transaction',*args,'-o',work/'oracle',env=dict(env,RUNTIME=str(work/'runtime.in'),PATCH=str(work/"patch.in"),REFERENCE=str(work/'ref.rs'),BINDINGS=str(work/'transaction.rs'),FIXTURES=str(work/'fixtures.rs')))
     if mode=='bench':
         samples=run(work/'oracle','bench')
         print(samples)
         Path('baseline.txt').write_text(samples)
         sys.exit()
+    if mode!='dev':
+        records=run(work/'oracle','writers')
+        if mode in ('trial','harvest'):Path('oracle/writers.jsonl').write_text(records)
+        assert records==Path('oracle/writers.jsonl').read_text()
     patches=run(work/'oracle','patch')
     if mode in ('dev','harvest'):Path('oracle/patch.tsv').write_text(patches)
     assert patches==Path('oracle/patch.tsv').read_text()
@@ -63,7 +72,12 @@ def oracle():
 def replay():
     rows=Path('oracle/vectors.tsv').read_text().splitlines()
     tests=list(patch.tests())
-    stage['patch_vectors']=len(tests)
+    tests.extend(guards.gates())
+    stage["patch_vectors"]=len(list(patch.tests()))
+    if Path('oracle/writers.jsonl').is_file():
+        extra=list(writers.tests())
+        stage['writer_vectors']=len(extra)
+        tests.extend(extra)
     tests.append(Path('oracle/ownership.lsrk').read_text())
     checks='\n'.join(tests).count('pub fn test_web_')
     for i,row in enumerate(rows):
@@ -75,6 +89,27 @@ def replay():
         tests.append('\treturn true')
     p=work/'replay.lsrk'
     p.write_text(source+'\n'+'\n'.join(tests)+'\n')
+    if mode in ('probe','wasm'):
+        program=p.read_text()
+        names=re.findall(r'^pub fn (test_web_transaction_\w+)\(',program,re.M)
+        assert len(names)==len(rows)+checks
+        program=program.replace('pub fn test_web_transaction_', 'fn web_transaction_case_')
+        entry='\n@export_abi\npub fn web_transaction_run() -> u32:\n\tfacets fuel\n'
+        for start in range(0,len(names),10):
+            program+=f'\nfn web_transaction_batch_{start}() -> u32:\n\tfacets fuel\n'
+            entry+=f'\tlet r{start}=web_transaction_batch_{start}()\n\tif r{start}!=0: return r{start}\n'
+            for i,name in enumerate(names[start:start+10],start):
+                program+='\tif not '+name.replace('test_web_transaction_', 'web_transaction_case_')+'(): return '+str(i+1)+'\n'
+            program+='\treturn 0\n'
+        p.write_text(program+entry+'\treturn 0\n')
+        if mode=='probe':
+            run(laser,'build',p,'--lean','--release','--static-lib',work/'libprobe.a')
+            run('cc','-ffp-contract=off','oracle/runner.c',work/'libprobe.a','-lm','-o',work/'probe')
+            print(run(work/'probe'))
+        else:
+            run(laser,'build',p,'--lean','--release','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o',work/'probe.wasm')
+            print(run('node','oracle/run.mjs',work/'probe.wasm'))
+        return
     result=json.loads(run(laser,'test',p,'--pilot-fuel','200000000','--json'))
     print(result)
     assert result['ok'] and result['passed']==len(rows)+checks
@@ -95,7 +130,7 @@ from "codec.lsrk" import base_decode64, base_encode64
 source='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
 src=work/'transaction.lsrk'
 src.write_text(source)
-if mode=='replay':
+if mode in ('probe','wasm','replay'):
     replay()
     sys.exit()
 print(run('python3','../../base/refresh.py','vendor/base'))
@@ -111,5 +146,6 @@ oracle()
 replay()
 stage['generated_comparisons']=int(run(work/'oracle','fuzz'))
 data['rung3']=dict(commands=[],tests=0)
+if mode=='trial':sys.exit()
 data['mode']=mode
 Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
