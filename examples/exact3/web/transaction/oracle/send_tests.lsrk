@@ -1,0 +1,31 @@
+pub fn test_web_transaction_send_cycle() -> bool:
+	facets fuel
+	var roots: FixedArray[u32,2]=fixed_new()
+	var actions: FixedArray[u32,4]=fixed_new()
+	var bounds: FixedArray[u32,4]=fixed_new()
+	var names: FixedArray[u32,3]=fixed_new()
+	var m: FixedArray[u8,2]=fixed_new()
+	var f: FixedArray[u8,3]=fixed_new()
+	var pairs: FixedArray[u32,2]=fixed_new()
+	roots[1]=11
+	actions[0]=11
+	actions[1]=11
+	actions[2]=22
+	actions[3]=11
+	bounds[1]=1
+	bounds[2]=2
+	bounds[3]=3
+	names[1]=1
+	names[2]=2
+	let empty=roots.as_slice().take(0)
+	let pool=b"\x29\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x29\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x29\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00"
+	if web_transaction_mutation_closure(pool:, text: b"aba", derives: empty, inputs: empty, ends: empty, roots: roots.as_slice(), actions: actions.as_slice(), bounds: bounds.as_slice(), names: names.as_slice(), edit mutations: m.as_mut_slice(), edit fetches: f.as_mut_slice(), edit pairs: pairs.as_mut_slice())!=0: return false
+	if m[0]!=1 or m[1]!=1 or f[0]!=1 or f[1]!=1 or f[2]!=0: return false
+	if pairs[0]!=2 or pairs[1]!=1: return false
+	if web_transaction_mutation_closure(pool:, text: b"abc", derives: empty, inputs: empty, ends: empty, roots: roots.as_slice(), actions: actions.as_slice(), bounds: bounds.as_slice(), names: names.as_slice().take(1), edit mutations: m.as_mut_slice(), edit fetches: f.as_mut_slice(), edit pairs: pairs.as_mut_slice())!=0: return false
+	if m[0]!=1 or m[1]!=1 or pairs[0]!=0 or pairs[1]!=0 or f[0]!=0: return false
+	var words: FixedArray[u64,6]=fixed_new()
+	if web_transaction_body_ops(bytes: pool, edit dst: words.as_mut_slice())!=6: return false
+	if words[0]!=41 or words[3]!=1: return false
+	if web_transaction_body_ops(bytes: pool, edit dst: words.as_mut_slice().take_mut(5))!=-1: return false
+	return web_transaction_body_ops(bytes: pool.take(10), edit dst: words.as_mut_slice())==-3

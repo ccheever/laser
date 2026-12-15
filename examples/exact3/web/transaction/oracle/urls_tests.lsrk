@@ -1,0 +1,26 @@
+pub fn test_web_transaction_map_duplicates() -> bool:
+	facets fuel
+	if web_transaction_url_kind(pattern: b"/:id", missing: true)!=0: return false
+	if web_transaction_url_kind(pattern: b"/", missing: false)!=1: return false
+	if web_transaction_url_kind(pattern: b"/:id", missing: false)!=2: return false
+	var rows: FixedArray[u32,20]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	for i in 0..<4:
+		rows[5*i+1]=1
+		rows[5*i+3]=1
+	rows[2]=2
+	rows[5]=1
+	rows[7]=3
+	rows[9]=32
+	rows[12]=4
+	rows[15]=4
+	rows[19]=33
+	let expected=b"{\"a\":\"\\u003c\",\"z\":\"y\"}"
+	let text=b"zax<y"
+	if web_transaction_url_map(text:, rows: rows.as_slice(),edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if web_transaction_url_map(text:, rows: rows.as_slice(),edit tmp: tmp.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_transaction_url_map(text:, rows: rows.as_slice(),edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=-1: return false
+	rows[0]=5
+	return web_transaction_url_map(text:, rows: rows.as_slice(),edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())==-3

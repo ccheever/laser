@@ -1,0 +1,57 @@
+// Route expansion is a static_pages service. Decide here whether to call it,
+// then merge its returned rows in route order. The last owner of a URL wins.
+@export_abi
+pub fn web_transaction_url_kind(pattern: Slice[u8], missing: bool) -> u32:
+	facets fuel
+	if missing: return 0
+	if web_transaction_has(s: pattern, key: b":"): return 2
+	return 1
+
+// Each row stores the start and length of the URL, the start and length
+// of the route name, and the size of the original expansion group.
+fn web_transaction_url_insert(text: Slice[u8], rows: Slice[u32], i: u32, edit sorted: Arena[u32]) -> bool:
+	facets fuel
+	let key=text.tail(rows[i]).take(rows[i+1])
+	var lo: u32=0
+	var hi=sorted.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let p=sorted[mid]
+		let cmp=base_compare(a: text.tail(rows[p]).take(rows[p+1]), b: key)
+		if cmp==0:
+			sorted[mid]=i
+			return true
+		if cmp<0:
+			lo=mid+1
+		else:
+			hi=mid
+	let end=sorted.len
+	if not sorted.push(i): return false
+	var j=end
+	while j>lo:
+		sorted[j]=sorted[j-1]
+		j-=1
+	sorted[lo]=i
+	return true
+
+@export_abi
+pub fn web_transaction_url_map(text: Slice[u8], rows: Slice[u32], edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%5!=0 or base_validate(text)!=as_u64(text.len): return -3
+	var sorted: Arena[u32]=arena_new(0)
+	for i in 0..<rows.len/5:
+		let p=i*5
+		if rows[p+4]>32: continue
+		if rows[p]>text.len or rows[p+1]>text.len-rows[p]: return -3
+		if rows[p+2]>text.len or rows[p+3]>text.len-rows[p+2]: return -3
+		if not web_transaction_url_insert(text:, rows:, i: p, edit sorted:): return -1
+	var n: u32=0
+	if not web_transaction_append(edit dst: tmp, edit used: n, part: b"{"): return -1
+	for i in 0..<sorted.len:
+		if i!=0 and not web_transaction_append(edit dst: tmp, edit used: n, part: b","): return -1
+		let p=sorted[i]
+		if not web_transaction_quote(edit dst: tmp, edit n:, text: text.tail(rows[p]).take(rows[p+1])): return -1
+		if not web_transaction_append(edit dst: tmp, edit used: n, part: b":"): return -1
+		if not web_transaction_quote(edit dst: tmp, edit n:, text: text.tail(rows[p+2]).take(rows[p+3])): return -1
+	if not web_transaction_append(edit dst: tmp, edit used: n, part: b"}"): return -1
+	return web_escape_inline_script(raw: tmp.take(n), edit dst:)

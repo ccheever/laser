@@ -24,8 +24,10 @@ pub(crate) fn tx_ops(plan:&Plan,code:exact_plan::Code)->Vec<u64>{
     }
 }
 pub(crate) fn tx_body(plan:&Plan,code:exact_plan::Code)->Option<Vec<u64>>{
-    Some(exact_plan::bytecode::instructions(plan.code(code)).collect::<Result<Vec<_>,_>>().ok()?
-        .into_iter().flat_map(|i|[i.op as u64,i.args[0]]).collect())
+    let mut out=vec![0;2*code.len as usize];
+    let n=transaction_k::web_transaction_body_ops(plan.code(code),&mut out).unwrap();
+    out.truncate(usize::try_from(n).ok()?);
+    Some(out)
 }
 fn tx_request(plan:&Plan,f:&exact_plan::FetchesRow)->Result<String,String>{
     if crate::resource::sources::carried(plan,f){return crate::resource::sources::request(plan,f)}

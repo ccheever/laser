@@ -67,6 +67,8 @@ fn main() {
     #[cfg(linked)]
     if mode=="literal-fuzz" {literals::compare();return;}
     #[cfg(linked)]
+    if mode=="route-fuzz" {route_compare::compare();return;}
+    #[cfg(linked)]
     if mode=="graph" {graph::cases();return;}
     #[cfg(linked)]
     if mode=="graph-fuzz" {graph::compare();return;}

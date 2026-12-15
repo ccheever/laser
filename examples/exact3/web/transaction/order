@@ -17,13 +17,16 @@ plan_ops.lsrk
 region_graph.lsrk
 region_tx.lsrk
 scripts.lsrk
+send.lsrk
 session.lsrk
 spans.lsrk
 tx_lazy.lsrk
 tx_opt.lsrk
 tx_patch.lsrk
 tx_wake.lsrk
+urls.lsrk
 walk.lsrk
 literal.lsrk
 eligibility.lsrk
 folding.lsrk
+pruning.lsrk

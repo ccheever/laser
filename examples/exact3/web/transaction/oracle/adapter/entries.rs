@@ -164,24 +164,24 @@
     }
     transaction_k::web_transaction_route_name(&words,&ends,router).unwrap()==1
 // tx_opt route_mutations
-    let mut queue=crate::regions::codes(plan);
-    queue.extend(plan.timers.iter().map(|t|plan.action(t.action).body));
-    let mut intern=std::collections::BTreeMap::new();
-    let mut text=|id|{let slot=intern.len() as u32; *intern.entry(plan.str(id)).or_insert(slot)};
-    let names=plan.fetches.iter().map(|f|text(plan.sources[f.source.0 as usize].name)).collect::<Vec<_>>();
+    let view=TxBodies::new(plan);
+    let roots=crate::regions::codes(plan).into_iter().chain(plan.timers.iter().map(|t|plan.action(t.action).body))
+        .flat_map(|c|[c.offset,c.len]).collect::<Vec<_>>();
+    let actions=plan.mutations.iter().flat_map(|m|m.then.map_or([0,0],|id|{
+        let c=plan.action(id).body; [c.offset,c.len]
+    })).collect::<Vec<_>>();
+    let names=plan.fetches.iter().map(|f|plan.sources[f.source.0 as usize].name.0).collect::<Vec<_>>();
+    let mut bounds=vec![0];
+    let mut text=Vec::new();
+    for s in &plan.strings{
+        text.extend_from_slice(s.as_bytes());
+        bounds.push(text.len().try_into().unwrap());
+    }
     let mut mutations=vec![0;plan.mutations.len()];
     let mut pairs=vec![0;mutations.len()];
-    let mut pending=vec![0;mutations.len()];
     let mut fetches=vec![0;names.len()];
-    while !queue.is_empty(){
-        let sends=crate::active::walk(plan,std::mem::take(&mut queue)).into_iter()
-            .filter(|i|i.op==exact_plan::Opcode::Send)
-            .flat_map(|i|[i.args[0] as u32,text(exact_plan::StrId(i.args[1] as u32))]).collect::<Vec<_>>();
-        let count=transaction_k::web_transaction_route_mutations(&sends,&names,&mut mutations,&mut fetches,&mut pairs,&mut pending).unwrap();
-        for &id in &pending[..usize::try_from(count).unwrap()]{
-            if let Some(action)=plan.mutations[id as usize].then {queue.push(plan.action(action).body)}
-        }
-    }
+    assert_eq!(0,transaction_k::web_transaction_mutation_closure(&plan.code,&text,&view.derives,
+        &view.inputs,&view.ends,&roots,&actions,&bounds,&names,&mut mutations,&mut fetches,&mut pairs).unwrap());
     (mutations.iter().enumerate().filter_map(|(i,&v)|(v!=0).then_some(i)).collect(),
      fetches.iter().enumerate().filter_map(|(i,&v)|(v!=0).then_some(i)).collect(),
      pairs.iter().enumerate().filter_map(|(i,&v)|v.checked_sub(1).map(|j|(i,j as usize))).collect())
@@ -249,6 +249,31 @@
         &view.derives,&view.inputs,&view.ends,&strings).unwrap();
     assert!(result>=0);
     result==1
+// tx_opt literal_url_map_json
+    let mut text=Vec::new();
+    let mut rows=Vec::new();
+    let mut push=|url:&str,name:&str,count:usize|{
+        for s in [url,name]{
+            rows.extend([u32::try_from(text.len()).unwrap(),u32::try_from(s.len()).unwrap()]);
+            text.extend_from_slice(s.as_bytes());
+        }
+        rows.push(count.try_into().unwrap());
+    };
+    for row in &plan.routes{
+        let pat=plan.str(row.pattern);
+        let name=plan.str(row.name);
+        match transaction_k::web_transaction_url_kind(pat.as_bytes(),row.notfound).unwrap(){
+            0=>(),
+            1=>push(pat,name,1),
+            2=>if let Ok(docs)=crate::static_pages::expand_route_documents(plan,row){
+                for (url,_) in &docs{push(url,name,docs.len());}
+            },
+            _=>unreachable!()
+        }
+    }
+    crate::tx_patch::write_tx(text.len(),|dst|{
+        transaction_k::web_transaction_url_map(&text,&rows,&mut vec![0;dst.len()],dst)
+    }).unwrap()
 // region_tx js_value
     let mut words=Vec::new();
     let mut text=Vec::new();
@@ -319,3 +344,49 @@
     }).collect();
     crate::tx_opt::prune_constant_record_fields(plan,runner,&mut folded,js_value);
     crate::plan::ConstantDerives::new(folded)
+// tx_opt prune_constant_record_fields
+    if !transaction_k::web_transaction_prune_enabled(plan.facts.tx_split,
+        plan.facts.route_arms.is_some(),!folded.is_empty()).unwrap(){return}
+    let view=TxBodies::new(plan);
+    let mut roots=crate::regions::codes(plan);
+    roots.extend(plan.slots.iter().map(|s|s.init));
+    roots.extend(plan.mutations.iter().filter_map(|m|m.then).map(|id|plan.action(id).body));
+    for r in &plan.resources{roots.extend(crate::active::resource_inputs(plan,r));}
+    for t in &plan.timers{roots.extend([t.gate,t.key,plan.action(t.action).body]);}
+    for d in &plan.derives{
+        if d.owner.is_none() && crate::derive::validation_candidate(plan,d.body){roots.push(d.body)}
+    }
+    let roots=roots.into_iter().flat_map(|c|[c.offset,c.len]).collect::<Vec<_>>();
+    let (mut words,mut text,mut ends,mut records)=(Vec::new(),Vec::new(),Vec::new(),Vec::new());
+    for (i,derive) in plan.derives.iter().enumerate(){
+        let previous=folded.get(&(i as u32));
+        if previous.is_some(){
+            if let Some(exact_plan::Value::Record(fields))=runner.derive(plan.str(derive.name)){
+                for v in fields.iter(){
+                    crate::region_tx::tx_marshal(v,&mut words,&mut text);
+                    ends.extend([u32::try_from(words.len()).unwrap(),u32::try_from(text.len()).unwrap()]);
+                }
+            }
+        }
+        records.extend([previous.map_or(0,|s|u32::try_from(s.len()).unwrap()),
+            u32::try_from(ends.len()/2).unwrap()]);
+    }
+    let mut sizes=vec![0;plan.derives.len()];
+    let mut cap=4096+text.len();
+    loop{
+        let mut dst=vec![0;cap];
+        let n=transaction_k::web_transaction_prune(&plan.code,&roots,&view.derives,&records,
+            &words,&text,&ends,&mut sizes,&mut vec![0;cap],&mut dst).unwrap();
+        if n == -1 {cap=cap.checked_mul(2).unwrap();continue}
+        if n==0{return}
+        let mut cursor=0usize;
+        for (i,len) in sizes.into_iter().enumerate(){
+            if len!=0{
+                let end=cursor+len as usize;
+                folded.insert(i as u32,String::from_utf8(dst[cursor..end].to_vec()).unwrap());
+                cursor=end;
+            }
+        }
+        assert_eq!(cursor,usize::try_from(n).unwrap());
+        return
+    }

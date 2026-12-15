@@ -32,6 +32,8 @@ def oracle():
     if mode!='bench':
         body=re.search(r'(?ms)^fn js_value\(.*?^}',(src/'region_tx.rs').read_text())[0]
         parts+=['mod literals {',Path('oracle/literal_fuzz.rs').read_text(),body,'}']
+        route_name=re.search(r'(?ms)^fn only_reads_route_name\(.*?^}',(src/'tx_opt.rs').read_text())[0]
+        parts+=['mod route_compare {',Path('oracle/route_compare.rs').read_text(),route_name,'}']
     (work/'ref.rs').write_text('\n'.join(parts))
     cases=['','/*tx.region.boot*/','<script>(()=>{/*tx.region.boot*/','<script>(()=>{/*tx.region.boot*/})();</script>','<script>(()=>{const regionViews=new Map(})();</script>', 'let nav={};if(start.router','let nav=routeShape({});if(start.router','let nav=routeShape({});if(start.routerlet nav=', 'let nav=;if(start.router','let nav={;if(start.router','let nav=routeShape({});if(start.router','const scopeKey=', 'const scopeKey=;', 'xconst scopeKey="abc";y', '<script>(()=>{x})();</script><script>(()=>{y})();</script>','<script>(()=>{})();</script><script>(()=>{zz})();</script>','<script>(()=>{})();</script>','<script>(()=>{<script>(()=>{/*tx.region.boot*/})();</script>','const regionViews=new Map(','<script>(()=>{const regionViews=new Map(']
     for file in ['tx_opt_tests','tx_lazy','region_tx','tx_patch']:
@@ -190,6 +192,7 @@ replay()
 stage['generated_comparisons']=int(run(work/'oracle','fuzz'))
 if mode=='harvest':sys.exit()
 stage['literal_comparisons']=json.loads(run(work/'oracle','literal-fuzz'))
+stage['route_comparisons']=json.loads(run(work/'oracle','route-fuzz'))
 stage['graph_comparisons']=json.loads(run(work/'oracle','graph-fuzz'))
 replay('probe')
 replay('wasm')
