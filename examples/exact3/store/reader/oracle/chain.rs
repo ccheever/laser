@@ -57,4 +57,24 @@ fn harvest_native_chain(){
             emit(4,&b,&view.iter().copied().map(u64::from).collect::<Vec<_>>());
         }
     }
+    // Offsets on each side of the file's end and of 2^32 (AUDIT finding 3).
+    let one=first_unit(&ids);
+    let mut torn=one.clone();
+    torn[40]^=1;
+    let long=sessions(false);
+    let n=long.len() as u64;
+    for (b,froms) in [
+        (&one,alloc::vec![0u64,1,4095,4096,4097,8192,4294836224,4294836225,4294967295,4294967296,1u64<<40]),
+        (&torn,alloc::vec![4096,4294967296]),
+        (&long,alloc::vec![n-4096,n-1,n,n+1,4294836224,4294963200,4294967295,4294967296]),
+    ]{
+        for from in froms{
+            let mut want=alloc::vec![from];
+            match native_log_end(STORE,9,from as usize,b){
+                Ok((end,clean))=>want.extend([0,end as u64,clean.into()]),
+                Err(o)=>want.push(crate::kcheck::expected(&o).0.into())
+            }
+            emit(5,b,&want);
+        }
+    }
 }

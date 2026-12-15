@@ -1,0 +1,373 @@
+const WEB_TIMERS_ENTRY: Slice[u8]=b"/*clock.entry*/"
+const WEB_TIMERS_SAMPLE: Slice[u8]=b"/*clock.sample*/()=>performance.now()"
+const WEB_TIMERS_PREPARE: Slice[u8]=b"/*clock.prepare*/"
+const WEB_TIMERS_RELEASE: Slice[u8]=b"/*clock.release*/"
+const WEB_TIMERS_RETIRE: Slice[u8]=b"/*clock.retire*/"
+const WEB_TIMERS_START: Slice[u8]=b"if(document.prerendering)document.addEventListener('prerenderingchange',startClock,{once:true});else startClock();"
+const WEB_TIMERS_FIRE: Slice[u8]=b"t.at=Infinity;turn(t.f);"
+const WEB_TIMERS_INTERVAL: Slice[u8]=b"const at=t.at,key=t.k;t.at=t.repeat?at+t.d:Infinity;turn(t.f);if(t.repeat&&t.k===key&&t.at===at+t.d&&!globalThis.exactClock)t.at=at+(Math.floor((c.now()-at)/t.d)+1)*t.d;"
+const WEB_TIMERS_HELPER: Slice[u8]=b"const c=globalThis.exactClock||{now:()=>performance.now(),set:setTimeout.bind(),clear:clearTimeout.bind()};\nlet h,z=0;\nfunction tick(K){c.clear(h);const n=c.now();K?.forEach((k,i)=>{const t=T[i];if(k!==t.k){t.k=k;t.at=k===null?Infinity:n+t.d;}});const t=T.reduce((a,b)=>b.at<a.at?b:a),s=++z;if(t.at<Infinity)h=c.set(()=>{if(s!==z||hidden||!r.isConnected)return;if(c.now()>=t.at){t.at=Infinity;turn(t.f);}tick();},Math.min(2147483647,Math.ceil(t.at-n)));}\n"
+const WEB_TIMERS_FRAME: Slice[u8]=b"const frameTasks = T.filter(task => task.frame);\nlet frameRequest = null, frameNow;\nfunction syncFrames() {\n  if (hidden || !r.isConnected || document.hidden || !frameTasks.some(task => task.k !== null)) {\n    if (frameRequest !== null) cancelAnimationFrame(frameRequest);\n    frameRequest = null;\n    return;\n  }\n  if (frameRequest !== null) return;\n  const request = requestAnimationFrame(() => {\n    if (frameRequest !== request) return;\n    frameRequest = null;\n    if (hidden || !r.isConnected || document.hidden) return;\n    frameNow = c.now();\n    const due = frameTasks.filter(task => task.k !== null).map(task => [task, task.epoch]);\n    for (const [task, epoch] of due) {\n      if (task.epoch === epoch && !hidden && r.isConnected) turn(task.f);\n    }\n    syncFrames();\n  });\n  frameRequest = request;\n}\ndocument.addEventListener('visibilitychange', syncFrames);\nfunction retireFrames() {\n  document.removeEventListener('visibilitychange', syncFrames);\n  if (frameRequest !== null) cancelAnimationFrame(frameRequest);\n  frameRequest = null;\n}\n"
+
+@export_abi
+pub fn web_clock_enabled(count: u32) -> bool:
+	return count!=0
+
+// Triples of change, wait policy, wake tolerance.
+@export_abi
+pub fn web_clock_requirement(snapshot: u8, rows: Slice[u32]) -> u32:
+	facets fuel
+	if snapshot>1 or rows.len%3!=0: return 5
+	if snapshot==1 and web_clock_enabled(rows.len): return 1
+	for i in 0..<rows.len/3:
+		let a=i*3
+		if rows[a]!=0: return 2
+		if rows[a+1]!=0: return 3
+		if rows[a+2]!=0: return 4
+	return 0
+
+// Opcode and first argument pairs from plan instructions or an active walk.
+// The plan's Call opcode is 33 and PerformanceNow is stdlib index zero.
+@export_abi
+pub fn web_clock_reads(ops: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<ops.len/2:
+		if ops[2*i]==33 and ops[2*i+1]==0: return true
+	return false
+
+@export_abi
+pub fn web_clock_action(all_ops, reached: Slice[u32]) -> bool:
+	facets fuel
+	return web_clock_reads(all_ops) and web_clock_reads(reached)
+
+@export_abi
+pub fn web_clock_cold_origin(reads, selected: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var any_read=false
+	for i in 0..<reads.len:
+		if reads[i]>1: return -3
+		if reads[i]==1: any_read=true
+	for i in 0..<selected.len:
+		if selected[i]>=reads.len: return -3
+		if reads[selected[i]]==1: any_read=false
+	var p: i64=0
+	if any_read:
+		web_timers_put(edit dst:, edit p:, s: b"{function startClock(){if(r._exactClockOrigin===undefined)r._exactClockOrigin=globalThis.exactClock?.now()??performance.now();}")
+		web_timers_put(edit dst:, edit p:, s: WEB_TIMERS_START)
+		web_timers_put(edit dst:, edit p:, s: b"}")
+	return p
+
+@export_abi
+pub fn web_clock_handoff(indices: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: i64=0
+	web_timers_put(edit dst:, edit p:, s: b"regionState.clock=(A,K,n)=>{const from=c.now();[")
+	for i in 0..<indices.len:
+		if i!=0: web_timers_put(edit dst:, edit p:, s: b",")
+		web_timers_decimal(edit dst:, edit p:, n: as_u64(indices[i]))
+	web_timers_put(edit dst:, edit p:, s: b"].forEach((j,i)=>{A[j].k=T[i].k===null?null:K[j];A[j].at=n+Math.max(0,T[i].at-from)});};")
+	return p
+
+@export_abi
+pub fn web_clock_retire(frames: u8, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if frames>1: return -3
+	var p: i64=0
+	web_timers_put(edit dst:, edit p:, s: b"c.clear(h);")
+	if frames==1: web_timers_put(edit dst:, edit p:, s: b"retireFrames();")
+	return p
+
+@export_abi
+pub fn web_clock_interval(src: Slice[u8], edit dst, edit status: Slice[u8]) -> i64:
+	facets fuel
+	if status.len==0: return -1
+	if base_validate(src)!=as_u64(src.len): return -2
+	return web_timers_once(src:, hook: WEB_TIMERS_FIRE, replacement: WEB_TIMERS_INTERVAL, edit dst:, edit status:)
+
+// Preserve Rust's successive, non-overlapping replacements. Removing an entry
+// can expose a hook spanning the removed bytes.
+fn web_timers_replace(src, hook, replacement: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<src.len:
+		if hook.len<=src.len-at and src.eq_at(at,hook):
+			for j in 0..<replacement.len:
+				if not buf.push(replacement[j]): return false
+			at+=hook.len
+		else:
+			if not buf.push(src[at]): return false
+			at+=1
+	return true
+
+fn web_timers_count(src, hook: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	var at: u32=0
+	while true:
+		let hit=base_find(s: src, needle: hook, start: at)
+		if hit<0: break
+		at=as_u32(hit)+hook.len
+		n+=1
+	return n
+
+fn web_timers_check(src, hook: Slice[u8], edit dst, edit status: Slice[u8]) -> i64:
+	facets fuel
+	let n=web_timers_count(src:, hook:)
+	if n==1: return 0
+	var p: i64=0
+	web_timers_put(edit dst:, edit p:, s: b"Timer hook ")
+	web_timers_put(edit dst:, edit p:, s: hook)
+	web_timers_put(edit dst:, edit p:, s: b" occurs ")
+	web_timers_decimal(edit dst:, edit p:, n: as_u64(n))
+	web_timers_put(edit dst:, edit p:, s: b" times; restore exactly one hook in the emitted runtime")
+	if p>=0: status[0]=5
+	return p
+
+fn web_timers_helper(repeats, frames: bool, edit dst: Slice[u8], edit p: i64) -> unit:
+	facets fuel
+	// Check the anchors before modifying the template, even on a frame-only plan.
+	var a: Arena[u8]=arena_new(0)
+	if repeats:
+		if web_timers_count(src: WEB_TIMERS_HELPER, hook: WEB_TIMERS_FIRE)!=1:
+			p=-3
+			return
+		if not web_timers_replace(src: WEB_TIMERS_HELPER, hook: WEB_TIMERS_FIRE, replacement: WEB_TIMERS_INTERVAL, edit buf: a):
+			p=-1
+			return
+	else:
+		for i in 0..<WEB_TIMERS_HELPER.len:
+			if not a.push(WEB_TIMERS_HELPER[i]):
+				p=-1
+				return
+	if not frames:
+		web_timers_put(edit dst:, edit p:, s: a.as_slice())
+		return
+	var b: Arena[u8]=arena_new(0)
+	var c: Arena[u8]=arena_new(0)
+	if web_timers_count(src: a.as_slice(), hook: b"t.k=k;")!=1:
+		p=-3
+		return
+	if not web_timers_replace(src: a.as_slice(), hook: b"t.k=k;", replacement: b"if(t.frame)t.epoch++;t.k=k;", edit buf: b):
+		p=-1
+		return
+	if web_timers_count(src: b.as_slice(), hook: b"const t=T.reduce")!=1:
+		p=-3
+		return
+	if not web_timers_replace(src: b.as_slice(), hook: b"const t=T.reduce", replacement: b"syncFrames();const t=T.reduce", edit buf: c):
+		p=-1
+		return
+	web_timers_put(edit dst:, edit p:, s: c.as_slice())
+	web_timers_put(edit dst:, edit p:, s: WEB_TIMERS_FRAME)
+
+fn web_timers_keys(rows: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit p: i64) -> unit:
+	facets fuel
+	web_timers_put(edit dst:, edit p:, s: b"[")
+	for i in 0..<rows.len/8:
+		let a=i*8
+		if i!=0: web_timers_put(edit dst:, edit p:, s: b",")
+		web_timers_put(edit dst:, edit p:, s: b"(")
+		web_timers_range(edit dst:, edit p:, text:, start: rows[a+5], end: rows[a+6])
+		if rows[a+4]==1:
+			web_timers_put(edit dst:, edit p:, s: b")?(")
+			web_timers_range(edit dst:, edit p:, text:, start: rows[a+6], end: rows[a+7])
+			web_timers_put(edit dst:, edit p:, s: b"):null")
+		else:
+			web_timers_put(edit dst:, edit p:, s: b")||null")
+	web_timers_put(edit dst:, edit p:, s: b"]")
+
+record WebTimersFlags:
+	frames: bool
+	repeats: bool
+	reads: bool
+
+fn web_timers_table(rows: Slice[u32], text: Slice[u8], start: u32, mode: bool, edit dst: Slice[u8], edit p: i64) -> WebTimersFlags:
+	facets fuel
+	var flags=WebTimersFlags(frames: false, repeats: false, reads: false)
+	var at=start
+	web_timers_put(edit dst:, edit p:, s: b"const T=[")
+	for i in 0..<rows.len/8:
+		let a=i*8
+		if i!=0: web_timers_put(edit dst:, edit p:, s: b",")
+		web_timers_put(edit dst:, edit p:, s: b"{d:")
+		if rows[a+2]==1:
+			flags.frames=true
+			web_timers_put(edit dst:, edit p:, s: b"Infinity,frame:true,epoch:0,")
+		else:
+			web_timers_decimal(edit dst:, edit p:, n: as_u64(rows[a]))
+			web_timers_put(edit dst:, edit p:, s: b",")
+			if rows[a+1]==0:
+				flags.repeats=true
+				web_timers_put(edit dst:, edit p:, s: b"repeat:true,")
+		web_timers_put(edit dst:, edit p:, s: b"k:null,at:Infinity,f:(")
+		if mode: web_timers_put(edit dst:, edit p:, s: b"mode")
+		web_timers_put(edit dst:, edit p:, s: b")=>{")
+		if rows[a+3]==1:
+			flags.reads=true
+			if rows[a+2]==1:
+				web_timers_put(edit dst:, edit p:, s: b"const $clockAt=frameNow-$clockOrigin;")
+			else:
+				web_timers_put(edit dst:, edit p:, s: b"const $clockAt=c.now()-$clockOrigin;")
+		web_timers_range(edit dst:, edit p:, text:, start: at, end: rows[a+5])
+		web_timers_put(edit dst:, edit p:, s: b"}}")
+		at=rows[a+7]
+	web_timers_put(edit dst:, edit p:, s: b"];")
+	return flags
+
+fn web_timers_elapsed(action, epoch, dev: bool, edit dst: Slice[u8], edit p: i64) -> unit:
+	facets fuel
+	if action:
+		web_timers_put(edit dst:, edit p:, s: b"let $turnElapsed;function actionElapsed(){return $turnElapsed??=sessionElapsed();}\n")
+	if action or epoch:
+		web_timers_put(edit dst:, edit p:, s: b"function sessionElapsed(){const now=globalThis.exactClock?.now()??")
+		if dev: web_timers_put(edit dst:, edit p:, s: b"(globalThis.exactSessionCold?0:performance.now())")
+		else: web_timers_put(edit dst:, edit p:, s: b"performance.now()")
+		web_timers_put(edit dst:, edit p:, s: b";return document.prerendering?0:now-(r._exactClockOrigin??=now);}if(document.prerendering)document.addEventListener('prerenderingchange',sessionElapsed,{once:true});else sessionElapsed();\n")
+
+fn web_timers_hooks(src: Slice[u8], delivery: bool, edit dst, edit status: Slice[u8]) -> i64:
+	facets fuel
+	if delivery:
+		let sample=web_timers_check(src:, hook: WEB_TIMERS_SAMPLE, edit dst:, edit status:)
+		if sample!=0: return sample
+	let prepare=web_timers_check(src:, hook: WEB_TIMERS_PREPARE, edit dst:, edit status:)
+	if prepare!=0: return prepare
+	let release=web_timers_check(src:, hook: WEB_TIMERS_RELEASE, edit dst:, edit status:)
+	if release!=0: return release
+	return web_timers_check(src:, hook: WEB_TIMERS_RETIRE, edit dst:, edit status:)
+
+// Both the adapter preflight and emission inspect the post-entry runtime.
+fn web_timers_entry(src: Slice[u8], action: bool, edit buf: Arena[u8], edit dst, edit status: Slice[u8]) -> i64:
+	facets fuel
+	if action:
+		if web_timers_count(src:, hook: WEB_TIMERS_ENTRY)!=1:
+			return web_timers_once(src:, hook: WEB_TIMERS_ENTRY, replacement: b"", edit dst:, edit status:)
+		if not web_timers_replace(src:, hook: WEB_TIMERS_ENTRY, replacement: b"$turnElapsed=undefined;", edit buf:): return -1
+	else:
+		if not web_timers_replace(src:, hook: WEB_TIMERS_ENTRY, replacement: b"", edit buf:): return -1
+	return 0
+
+@export_abi
+pub fn web_clock_preflight(src: Slice[u8], action, delivery: u8, count: u32, edit dst, edit status: Slice[u8]) -> i64:
+	facets fuel
+	if status.len==0: return -1
+	if base_validate(src)!=as_u64(src.len): return -2
+	if action>1 or delivery>1: return -3
+	var a: Arena[u8]=arena_new(0)
+	let r=web_timers_entry(src:, action: action==1, edit buf: a, edit dst:, edit status:)
+	if r!=0: return r
+	if web_clock_enabled(count):
+		let check=web_timers_hooks(src: a.as_slice(), delivery: delivery==1, edit dst:, edit status:)
+		if check!=0: return check
+	status[0]=0
+	return 0
+
+fn web_timers_strip(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var a: Arena[u8]=arena_new(0)
+	var b: Arena[u8]=arena_new(0)
+	var c: Arena[u8]=arena_new(0)
+	var d: Arena[u8]=arena_new(0)
+	if not web_timers_replace(src:, hook: b"/*clock.sample*/", replacement: b"", edit buf: a): return -1
+	if not web_timers_replace(src: a.as_slice(), hook: WEB_TIMERS_PREPARE, replacement: b"", edit buf: b): return -1
+	if not web_timers_replace(src: b.as_slice(), hook: WEB_TIMERS_RELEASE, replacement: b"", edit buf: c): return -1
+	if not web_timers_replace(src: c.as_slice(), hook: WEB_TIMERS_RETIRE, replacement: b"", edit buf: d): return -1
+	var p: i64=0
+	web_timers_put(edit dst:, edit p:, s: d.as_slice())
+	return p
+
+fn web_timers_wire(src: Slice[u8], delivery, handoff: bool, flags: WebTimersFlags, rows: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit p: i64) -> unit:
+	facets fuel
+	var a: Arena[u8]=arena_new(0)
+	var b: Arena[u8]=arena_new(0)
+	var c: Arena[u8]=arena_new(0)
+	if delivery:
+		if not web_timers_replace(src:, hook: WEB_TIMERS_SAMPLE, replacement: b"c.now", edit buf: a):
+			p=-1
+			return
+	else:
+		for i in 0..<src.len:
+			if not a.push(src[i]):
+				p=-1
+				return
+	var ok=false
+	if flags.reads:
+		ok=web_timers_replace(src: a.as_slice(), hook: WEB_TIMERS_RELEASE, replacement: b"armClock(timing);", edit buf: b)
+	else:
+		ok=web_timers_replace(src: a.as_slice(), hook: WEB_TIMERS_RELEASE, replacement: b"tick(timing);", edit buf: b)
+	if not ok:
+		p=-1
+		return
+	var retire: FixedArray[u8, 32]=fixed_new()
+	let n=web_clock_retire(frames: as_u8(flags.frames), edit dst: retire.as_mut_slice())
+	if not web_timers_replace(src: b.as_slice(), hook: WEB_TIMERS_RETIRE, replacement: retire.as_slice().take(as_u32(n)), edit buf: c):
+		p=-1
+		return
+	let rest=c.as_slice()
+	var at: u32=0
+	while true:
+		let hit=base_find(s: rest, needle: WEB_TIMERS_PREPARE, start: at)
+		if hit<0: break
+		web_timers_range(edit dst:, edit p:, text: rest, start: at, end: as_u32(hit))
+		web_timers_put(edit dst:, edit p:, s: b"const timing=")
+		if handoff: web_timers_put(edit dst:, edit p:, s: b"clockKeys()")
+		else: web_timers_keys(rows:, text:, edit dst:, edit p:)
+		web_timers_put(edit dst:, edit p:, s: b";")
+		at=as_u32(hit)+WEB_TIMERS_PREPARE.len
+	web_timers_put(edit dst:, edit p:, s: rest.tail(at))
+
+// Header contains delivery, handoff, action, epoch, development, window, runtime end.
+// Each row contains interval, once, frame, reads, keyed and three exclusive ends.
+@export_abi
+pub fn web_clock_emit(data: Slice[u32], text: Slice[u8], edit dst, edit status: Slice[u8]) -> i64:
+	facets fuel
+	if status.len==0: return -1
+	if base_validate(text)!=as_u64(text.len): return -2
+	if data.len<7 or (data.len-7)%8!=0: return -3
+	for i in 0..<6:
+		if data[i]>1: return -3
+	let rows=data.tail(7)
+	var at=data[6]
+	if not web_timers_span(text:, start: 0, end: at): return -3
+	for i in 0..<rows.len/8:
+		let a=i*8
+		for j in 1..<5:
+			if rows[a+j]>1: return -3
+		for j in 5..<8:
+			if not web_timers_span(text:, start: at, end: rows[a+j]): return -3
+			at=rows[a+j]
+	if at!=text.len: return -3
+	var runtime: Arena[u8]=arena_new(0)
+	let action=data[2]==1
+	let r=web_timers_entry(src: text.take(data[6]), action:, edit buf: runtime, edit dst:, edit status:)
+	if r!=0: return r
+	var p: i64=0
+	if not web_clock_enabled(rows.len):
+		p=web_timers_strip(src: runtime.as_slice(), edit dst:)
+	else:
+		let delivery=data[0]==1
+		let handoff=data[1]==1
+		let check=web_timers_hooks(src: runtime.as_slice(), delivery:, edit dst:, edit status:)
+		if check!=0: return check
+		let flags=web_timers_table(rows:, text:, start: data[6], mode: data[5]==1, edit dst:, edit p:)
+		web_timers_helper(repeats: flags.repeats, frames: flags.frames, edit dst:, edit p:)
+		if flags.reads:
+			web_timers_put(edit dst:, edit p:, s: b"let $clockOrigin,prerenderTiming;function startClock(){if(prerenderTiming&&(hidden||!r.isConnected))return;$clockOrigin=r._exactClockOrigin??=c.now();if(prerenderTiming)tick(prerenderTiming);prerenderTiming=undefined;}function armClock(timing){if(document.prerendering)prerenderTiming=timing;else tick(timing);}")
+			web_timers_put(edit dst:, edit p:, s: WEB_TIMERS_START)
+		if handoff:
+			web_timers_put(edit dst:, edit p:, s: b"const clockKeys=()=>")
+			web_timers_keys(rows:, text:, edit dst:, edit p:)
+			web_timers_put(edit dst:, edit p:, s: b";")
+		web_timers_wire(src: runtime.as_slice(), delivery:, handoff:, flags:, rows:, text:, edit dst:, edit p:)
+	web_timers_elapsed(action:, epoch: data[3]==1, dev: data[4]==1, edit dst:, edit p:)
+	if p>=0: status[0]=0
+	return p
+
+@export_abi
+pub fn web_clock_reason(code: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: i64=0
+	if code==1: web_timers_put(edit dst:, edit p:, s: b"a timer in a build-time snapshot")
+	if code==2: web_timers_put(edit dst:, edit p:, s: b"a change task")
+	if code==3: web_timers_put(edit dst:, edit p:, s: b"a timer with a wait policy")
+	if code==4: web_timers_put(edit dst:, edit p:, s: b"a timer with wake tolerance")
+	if code>4: return -3
+	return p

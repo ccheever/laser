@@ -58,6 +58,22 @@ def setup_env(build):
     os.environ['DIFFTEST_JOBS']='2'
     os.environ['RUST_TEST_THREADS']='2'
 
+def fresh_gate(run, build, arm):
+    """Derive in memory, compare with the committed record and never refresh it."""
+    track=build/('calls-'+arm+'-derive')
+    track.mkdir()
+    os.environ['DT_HITS']=str(track)
+    print('Running',arm,'gate --record',flush=True)
+    job=run('cargo','run','--offline','--locked','--profile','host-dev','-p','contract-difftest',
+            '--bin','difftest','--','gate','--record',cwd=overlay.work,suite=True)
+    result=dict(exit=job.returncode,output=job.stdout.decode(errors='replace').strip())
+    if arm=='adapter':
+        result['calls']=sorted(p.name for p in track.iterdir())
+    if job.returncode:
+        result['error']=job.stderr.decode(errors='replace')[-2500:]
+    print(arm,'gate --record',result,flush=True)
+    return result
+
 def integrated(run,build):
     overlay.install(build,True)
     setup_env(build)
@@ -127,12 +143,17 @@ def integrated(run,build):
     scheduler={'dt_batch_plan','dt_batch_claim','dt_batch_range','dt_batch_slots','dt_batch_result'}
     live=results['adapter'][packages[0]+'-lean-paths']['calls']
     results['missing_calls']+=sorted(scheduler.difference(live))
+    derivation=fresh_gate(run,build,'adapter')
+    results['fresh_gate']={'adapter':derivation}
+    results['missing_calls']+=sorted({'dt_record','dt_gate_hash','dt_gate_checksum','dt_gate_same'}.difference(derivation['calls']))
     if results['missing_calls'] or 'dt_rng_new' not in results['adapter'][packages[1]]['calls']:
         results['ok']=False
-    if failed:
+    if failed or derivation['exit']:
         # Keep every failure visible and return a failing exit even on parity.
         results['ok']=False
         overlay.stock()
         for p,args in failed:
             suite(p,'stock',args)
+        if derivation['exit']:
+            results['fresh_gate']['stock']=fresh_gate(run,build,'stock')
     return results

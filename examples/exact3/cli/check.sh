@@ -8,4 +8,17 @@ if [ -n "${LANE_ROOT:-}" ]; then
     export XCLI_TEST_TMPDIR="${XCLI_TEST_TMPDIR:-$LANE_ROOT/scratch/tmp}"
 fi
 mkdir -p "$TMPDIR"
-exec python3 -B oracle/run.py "$@"
+case "${1:-all}" in
+    process-bench) exec python3 -B oracle/process_bench.py ;;
+    bench)
+        python3 -B oracle/run.py bench
+        ./parse/check.sh bench
+        exec ./catalog/check.sh bench ;;
+    join) exec python3 -B oracle/join.py join ;;
+    all|k)
+        rc=0
+        python3 -B oracle/join.py "${1:-all}" || rc=$?
+        python3 -B oracle/run.py "$@" || rc=$?
+        exit "$rc" ;;
+    *) exec python3 -B oracle/run.py "$@" ;;
+esac

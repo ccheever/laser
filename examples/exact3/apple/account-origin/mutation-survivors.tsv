@@ -1,2 +1,3 @@
 file	line	was	became	reason
 wait.lsrk	8	<	<=	At equality both paths return zero since at minus now is zero. All other inputs follow the same path.
+ffi.lsrk	36	n==gr_NONE	false	After a failed write every later gr_put receives gr_NONE and a nonempty slice. It returns gr_NONE without writing. Only the number of remaining loop iterations changes.

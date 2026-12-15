@@ -1,32 +1,46 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "failures": [],
+  "failures": [
+    "Initial linked web run failed. See integration.json for counts, commands and output paths. The current file protocol was checked on the focused suite and dependent. No rung 3."
+  ],
   "rung1": {
     "commands": [
       "$LASER build $TMPDIR/webdraw.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebdraw.a",
       "$LASER build $TMPDIR/webdraw.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdraw.wasm"
     ],
-    "sha256": "4c9b12452eb6c6a2168afab0956108fc2c41ad845b381edba03d0ec9acefd4ac",
+    "sha256": "0a1c03532e8b115bb7a7c8d9b5b9f9b92e27e9c220b9c30e8a7c46cb887406b7",
     "native": {
-      "approved": 1006,
-      "residual": 475
+      "approved": 1417,
+      "residual": 627
     },
     "wasm32": {
-      "approved": 1006,
-      "residual": 475
-    }
+      "approved": 1417,
+      "residual": 627
+    },
+    "binding_sha256": "68dcd08d4dcda4a888cad8b77415d3886d7fd2f7c64c9d2f8c9eaf26208b2ce7"
   },
   "rung2": {
     "commands": [
       "rustc --version",
-      "cargo build --offline --locked -p exact-static-web --message-format=json",
+      "cargo test --no-run --test commit-window-drawing --offline --locked -p exact-static-web --message-format=json",
       "rustc --edition=2021 -O oracle/harvest.rs @$TMPDIR/flags -o $TMPDIR/oracle",
       "$TMPDIR/oracle",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "node oracle/wasm.mjs $TMPDIR/webdraw.wasm",
       "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=webdraw -o $TMPDIR/compare",
       "$TMPDIR/compare",
+      "rustc --edition=2021 -O oracle/bulk.rs @$TMPDIR/flags -L $TMPDIR -lstatic=webdraw -o $TMPDIR/bulk",
+      "$TMPDIR/bulk",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
@@ -35,31 +49,671 @@
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json"
     ],
-    "oracle_rows": 325,
-    "passed": 327,
+    "oracle_rows": 403,
+    "passed": 416,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "wasm": {
-      "calls": 56,
-      "bytes": 227305
+      "counts": {
+        "turn": 56,
+        "layout": 180,
+        "pack": 64,
+        "diff": 327,
+        "module": 124,
+        "emit": 12,
+        "runtime": 16,
+        "children": 4
+      },
+      "calls": 783,
+      "bytes": 299553
     },
     "turn_generated": {
       "success": 272400,
       "refused": 727600
     },
+    "layout_generated": {
+      "success": 1000000,
+      "refused": 400670
+    },
+    "signature_generated": {
+      "success": 499998,
+      "refused": 500002
+    },
+    "module_generated": {
+      "success": 144511,
+      "refused": 1256159
+    },
+    "cases": {
+      "commands": [
+        "rustc --version",
+        "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test caltrain-home --test commit-window-drawing -- drawing_regressions:: seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor publish_pixel_drawer publish_commit_window_drawing typed_map_body_matches_the_native_door --include-ignored",
+        "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+        "node oracle/wasm.mjs $TMPDIR/webdraw.wasm $TMPDIR/test-cases.tsv"
+      ],
+      "observed": {
+        "drawing::seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor": {
+          "turn": 10
+        },
+        "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field": {
+          "layout": 4
+        },
+        "drawing_regressions::a_drawer_reads_the_list_count_even_above_the_declared_maximum": {
+          "layout": 3,
+          "module": 2,
+          "turn": 2
+        },
+        "drawing_regressions::a_style_edit_refuses_a_changed_drawer_until_the_page_reopens": {
+          "layout": 7,
+          "module": 5,
+          "turn": 4
+        },
+        "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes": {
+          "layout": 2,
+          "module": 2,
+          "turn": 2
+        },
+        "drawing_regressions::drawer_fields_keep_authored_names_and_compile_as_rust_fields": {
+          "layout": 10,
+          "module": 4,
+          "turn": 2
+        },
+        "drawing_regressions::drawing_regression_publications": {
+          "layout": 149,
+          "module": 8,
+          "turn": 8
+        },
+        "drawing_regressions::drawing_route_keeps_plain_documents_byte_identical": {
+          "layout": 2,
+          "module": 1,
+          "turn": 1
+        },
+        "drawing_regressions::loop_drawer_uses_the_element_type_at_each_checked_list_maximum": {
+          "layout": 4
+        },
+        "drawing_regressions::one_drawer_layout_serves_calls_with_different_list_maxima": {
+          "layout": 10,
+          "module": 4,
+          "turn": 4
+        },
+        "drawing_regressions::publication_refuses_a_stale_drawer_at_the_changed_field": {
+          "layout": 25,
+          "module": 14,
+          "turn": 2
+        },
+        "drawing_regressions::publication_refuses_heap_base_below_active_data": {
+          "layout": 8,
+          "module": 8,
+          "turn": 4
+        },
+        "drawing_regressions::publication_refuses_the_drawer_start_section": {
+          "layout": 4,
+          "module": 4,
+          "turn": 2
+        },
+        "drawing_regressions::publication_requires_memory_for_one_complete_drawer_call": {
+          "layout": 10,
+          "module": 10,
+          "turn": 4
+        },
+        "drawing_regressions::publication_requires_the_declared_fixed_memory": {
+          "layout": 5,
+          "module": 4,
+          "turn": 1
+        },
+        "drawing_regressions::publication_requires_the_worker_exports_and_their_types": {
+          "layout": 15,
+          "module": 12,
+          "turn": 2
+        },
+        "drawing_regressions::publication_strips_every_custom_section_from_a_drawer_with_debug_fields": {
+          "layout": 3,
+          "module": 2,
+          "turn": 2
+        },
+        "drawing_regressions::published_carriers_link_only_the_writers_their_layouts_use": {
+          "layout": 12,
+          "module": 8,
+          "turn": 8
+        },
+        "publish_commit_window_drawing": {
+          "layout": 4,
+          "module": 2,
+          "turn": 2
+        },
+        "publish_pixel_drawer": {
+          "layout": 4,
+          "module": 2,
+          "turn": 2
+        }
+      },
+      "calls": 435,
+      "unique": 113,
+      "rust_passed": 21,
+      "passed": 126,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": {
+        "counts": {
+          "layout": 46,
+          "module": 86,
+          "turn": 94
+        },
+        "calls": 226,
+        "bytes": 299553
+      }
+    },
     "mutations": [
-      "if mode==2:\n\t\trc=",
-      "if at<0:",
-      "if b==45: b=95",
-      "var offset: u32=24",
-      "if (mask&10)!=0:",
-      "let tuple=open==1",
-      "if expected!=as_u64(id):"
-    ]
+      {
+        "group": "turn",
+        "original": "if mode==2:\n\t\trc=",
+        "mutated": "if mode==1:\n\t\trc="
+      },
+      {
+        "group": "turn",
+        "original": "if at<0:",
+        "mutated": "if at<=0:"
+      },
+      {
+        "group": "layout",
+        "original": "if b==45: b=95",
+        "mutated": "if b==44: b=95"
+      },
+      {
+        "group": "layout",
+        "original": "var offset: u32=24",
+        "mutated": "var offset: u32=25"
+      },
+      {
+        "group": "pack",
+        "original": "if (mask&10)!=0:",
+        "mutated": "if (mask&2)!=0:"
+      },
+      {
+        "group": "diff",
+        "original": "let tuple=open==1",
+        "mutated": "let tuple=open==2"
+      },
+      {
+        "group": "diff",
+        "original": "if expected!=as_u64(id):",
+        "mutated": "if expected==as_u64(id):"
+      },
+      {
+        "group": "module",
+        "original": "if base<abi.data_end:",
+        "mutated": "if base>abi.data_end:"
+      },
+      {
+        "group": "module",
+        "original": "if available<needed:",
+        "mutated": "if available<=needed:"
+      },
+      {
+        "group": "module",
+        "original": "value=x*%y",
+        "mutated": "value=x+%y"
+      },
+      {
+        "group": "emit",
+        "original": "if rgba==1: pixels=true",
+        "mutated": "if rgba==0: pixels=true"
+      },
+      {
+        "group": "runtime",
+        "original": "if text[i]==60:",
+        "mutated": "if text[i]==61:"
+      },
+      {
+        "group": "children",
+        "original": "if ordinal==n and scale:",
+        "mutated": "if ordinal!=n and scale:"
+      },
+      {
+        "group": "children",
+        "original": "pages<=65536: return 0",
+        "mutated": "pages<65536: return 0"
+      },
+      {
+        "group": "diff",
+        "original": "if order==0: first=prev.args",
+        "mutated": "if order!=0: first=prev.args"
+      },
+      {
+        "group": "children",
+        "original": "c.epoch!=epoch",
+        "mutated": "c.epoch==epoch"
+      }
+    ],
+    "sweep": {
+      "command": "DRAW_SUBSET=$group DRAW_TYPES=../types.lsrk kmutate $file.lsrk --root . --run './check.sh replay' --max 3 --out $TMPDIR/$file.tsv",
+      "groups": {
+        "selection": "diff",
+        "wasm": "module",
+        "module": "module",
+        "assets": "emit,runtime",
+        "carrier": "emit",
+        "projection": "children",
+        "effects": "children",
+        "bytes": "turn",
+        "turn": "turn",
+        "form": "layout",
+        "layout": "layout",
+        "writers": "pack",
+        "signature": "diff",
+        "difference": "diff"
+      },
+      "seeded": 42,
+      "refused": 42,
+      "output": "mutation-results.tsv"
+    }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung3": {
+    "commands": [
+      "rustc --version",
+      "rustc --crate-name draw_ffi --edition=2021 -O --crate-type=rlib $TMPDIR/observed.rs -L native=$TMPDIR -l static=webdraw -o $TMPDIR/libdraw_ffi.rlib",
+      "rustc --edition=2021 -O oracle/wrapper.rs -L $TMPDIR -lstatic=webdraw -o $TMPDIR/wrapper",
+      "$TMPDIR/wrapper",
+      "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test caltrain-home --test commit-window-drawing -- drawing_regressions:: drawing::hooks:: publish_pixel_drawer publish_commit_window_drawing typed_map_body_matches_the_native_door --include-ignored",
+      "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-web-bake"
+    ],
+    "binding_sha256": "68dcd08d4dcda4a888cad8b77415d3886d7fd2f7c64c9d2f8c9eaf26208b2ce7",
+    "results": {
+      "draw": {
+        "exit": 0,
+        "passed": 21,
+        "failed": 0,
+        "ignored": 0
+      },
+      "dependent": {
+        "exit": 0,
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    "observed": {
+      "drawing::hooks::seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor": {
+        "web_draw_turn": 18
+      },
+      "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field": {
+        "web_draw_request": 4,
+        "web_draw_select_calls": 4
+      },
+      "drawing_regressions::a_drawer_reads_the_list_count_even_above_the_declared_maximum": {
+        "web_draw_select_calls": 3,
+        "web_layout_rust": 1,
+        "web_draw_request": 2,
+        "web_draw_file": 8,
+        "web_draw_module": 2,
+        "web_drawing_emit": 10,
+        "web_draw_admits": 34,
+        "web_draw_enabled": 20,
+        "web_draw_any_surface": 8,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 2,
+        "web_draw_codes": 8,
+        "web_draw_children": 2,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10
+      },
+      "drawing_regressions::a_style_edit_refuses_a_changed_drawer_until_the_page_reopens": {
+        "web_draw_select_calls": 7,
+        "web_layout_rust": 2,
+        "web_draw_request": 5,
+        "web_draw_file": 20,
+        "web_draw_module": 5,
+        "web_drawing_emit": 25,
+        "web_draw_admits": 68,
+        "web_draw_enabled": 34,
+        "web_draw_any_surface": 14,
+        "web_draw_can_share_data": 4,
+        "web_draw_on_route": 4,
+        "web_draw_codes": 16,
+        "web_draw_children": 4,
+        "web_draw_runtime": 4,
+        "web_draw_turn": 20
+      },
+      "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes": {
+        "web_draw_request": 2,
+        "web_draw_select_calls": 2,
+        "web_draw_file": 8,
+        "web_draw_module": 2,
+        "web_drawing_emit": 10,
+        "web_draw_admits": 34,
+        "web_draw_enabled": 20,
+        "web_draw_any_surface": 8,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 2,
+        "web_draw_codes": 8,
+        "web_draw_children": 2,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10
+      },
+      "drawing_regressions::drawer_fields_keep_authored_names_and_compile_as_rust_fields": {
+        "web_draw_select_calls": 10,
+        "web_layout_rust": 2,
+        "web_draw_request": 8,
+        "web_draw_file": 16,
+        "web_draw_module": 4,
+        "web_drawing_emit": 10,
+        "web_draw_admits": 34,
+        "web_draw_enabled": 20,
+        "web_draw_any_surface": 8,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 2,
+        "web_draw_codes": 8,
+        "web_draw_children": 2,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10,
+        "web_draw_selected": 2
+      },
+      "drawing_regressions::drawing_regression_publications": {
+        "web_draw_select_calls": 9,
+        "web_layout_rust": 2,
+        "web_draw_request": 8,
+        "web_draw_file": 32,
+        "web_draw_module": 24,
+        "web_drawing_emit": 48,
+        "web_draw_admits": 9992,
+        "web_draw_enabled": 97,
+        "web_draw_any_surface": 48,
+        "web_draw_codes": 6242,
+        "web_draw_can_share_data": 8,
+        "web_draw_on_route": 160,
+        "web_draw_children": 148,
+        "web_draw_runtime": 8,
+        "web_draw_turn": 38
+      },
+      "drawing_regressions::drawing_route_keeps_plain_documents_byte_identical": {
+        "web_draw_select_calls": 3,
+        "web_layout_rust": 2,
+        "web_draw_request": 2,
+        "web_draw_file": 4,
+        "web_draw_module": 3,
+        "web_drawing_emit": 7,
+        "web_draw_admits": 340,
+        "web_draw_enabled": 36,
+        "web_draw_any_surface": 19,
+        "web_draw_codes": 68,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 14,
+        "web_draw_children": 1,
+        "web_draw_runtime": 1,
+        "web_draw_turn": 5
+      },
+      "drawing_regressions::loop_drawer_uses_the_element_type_at_each_checked_list_maximum": {
+        "web_draw_select_calls": 4,
+        "web_layout_rust": 4
+      },
+      "drawing_regressions::one_drawer_layout_serves_calls_with_different_list_maxima": {
+        "web_draw_select_calls": 5,
+        "web_layout_rust": 1,
+        "web_draw_request": 4,
+        "web_draw_file": 16,
+        "web_draw_module": 4,
+        "web_drawing_emit": 20,
+        "web_draw_admits": 186,
+        "web_draw_enabled": 38,
+        "web_draw_any_surface": 14,
+        "web_draw_can_share_data": 4,
+        "web_draw_on_route": 8,
+        "web_draw_codes": 36,
+        "web_draw_children": 8,
+        "web_draw_runtime": 4,
+        "web_draw_turn": 20
+      },
+      "drawing_regressions::publication_refuses_a_stale_drawer_at_the_changed_field": {
+        "web_draw_select_calls": 25,
+        "web_layout_rust": 2,
+        "web_draw_request": 24,
+        "web_draw_file": 56,
+        "web_draw_module": 18,
+        "web_drawing_emit": 12,
+        "web_draw_admits": 968,
+        "web_draw_enabled": 24,
+        "web_draw_any_surface": 12,
+        "web_draw_codes": 278,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 40,
+        "web_draw_children": 2,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10,
+        "web_draw_selected": 12
+      },
+      "drawing_regressions::publication_refuses_heap_base_below_active_data": {
+        "web_draw_request": 8,
+        "web_draw_select_calls": 8,
+        "web_draw_file": 32,
+        "web_draw_module": 8,
+        "web_drawing_emit": 20,
+        "web_draw_admits": 66,
+        "web_draw_enabled": 38,
+        "web_draw_any_surface": 14,
+        "web_draw_can_share_data": 4,
+        "web_draw_on_route": 4,
+        "web_draw_codes": 16,
+        "web_draw_children": 4,
+        "web_draw_runtime": 4,
+        "web_draw_turn": 20,
+        "web_draw_selected": 4
+      },
+      "drawing_regressions::publication_refuses_the_drawer_start_section": {
+        "web_draw_request": 4,
+        "web_draw_select_calls": 4,
+        "web_draw_file": 16,
+        "web_draw_module": 4,
+        "web_drawing_emit": 10,
+        "web_draw_admits": 33,
+        "web_draw_enabled": 19,
+        "web_draw_any_surface": 7,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 2,
+        "web_draw_codes": 8,
+        "web_draw_children": 2,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10,
+        "web_draw_selected": 2
+      },
+      "drawing_regressions::publication_requires_memory_for_one_complete_drawer_call": {
+        "web_draw_request": 10,
+        "web_draw_select_calls": 10,
+        "web_draw_file": 40,
+        "web_draw_module": 10,
+        "web_drawing_emit": 20,
+        "web_draw_admits": 66,
+        "web_draw_enabled": 38,
+        "web_draw_any_surface": 14,
+        "web_draw_can_share_data": 4,
+        "web_draw_on_route": 4,
+        "web_draw_codes": 12,
+        "web_draw_children": 4,
+        "web_draw_runtime": 4,
+        "web_draw_turn": 20,
+        "web_draw_selected": 6
+      },
+      "drawing_regressions::publication_requires_the_declared_fixed_memory": {
+        "web_draw_select_calls": 5,
+        "web_layout_rust": 2,
+        "web_draw_request": 4,
+        "web_draw_file": 16,
+        "web_draw_module": 6,
+        "web_drawing_emit": 6,
+        "web_draw_admits": 484,
+        "web_draw_enabled": 13,
+        "web_draw_any_surface": 6,
+        "web_draw_codes": 139,
+        "web_draw_can_share_data": 1,
+        "web_draw_on_route": 20,
+        "web_draw_children": 1,
+        "web_draw_runtime": 1,
+        "web_draw_turn": 5,
+        "web_draw_selected": 3
+      },
+      "drawing_regressions::publication_requires_the_worker_exports_and_their_types": {
+        "web_draw_select_calls": 15,
+        "web_layout_rust": 3,
+        "web_draw_request": 12,
+        "web_draw_file": 48,
+        "web_draw_module": 12,
+        "web_drawing_emit": 10,
+        "web_draw_admits": 33,
+        "web_draw_enabled": 19,
+        "web_draw_any_surface": 7,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 2,
+        "web_draw_codes": 8,
+        "web_draw_children": 2,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10,
+        "web_draw_selected": 10
+      },
+      "drawing_regressions::publication_strips_every_custom_section_from_a_drawer_with_debug_fields": {
+        "web_draw_select_calls": 3,
+        "web_layout_rust": 1,
+        "web_draw_request": 2,
+        "web_draw_file": 8,
+        "web_draw_module": 2,
+        "web_drawing_emit": 10,
+        "web_draw_admits": 34,
+        "web_draw_enabled": 20,
+        "web_draw_any_surface": 8,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 2,
+        "web_draw_codes": 8,
+        "web_draw_children": 2,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10
+      },
+      "drawing_regressions::published_carriers_link_only_the_writers_their_layouts_use": {
+        "web_draw_select_calls": 12,
+        "web_layout_rust": 4,
+        "web_draw_request": 8,
+        "web_draw_file": 32,
+        "web_draw_module": 8,
+        "web_drawing_emit": 40,
+        "web_draw_admits": 133,
+        "web_draw_enabled": 77,
+        "web_draw_any_surface": 29,
+        "web_draw_can_share_data": 8,
+        "web_draw_on_route": 8,
+        "web_draw_codes": 32,
+        "web_draw_children": 8,
+        "web_draw_runtime": 8,
+        "web_draw_turn": 40
+      },
+      "publish_commit_window_drawing": {
+        "web_draw_request": 2,
+        "web_draw_select_calls": 2,
+        "web_draw_file": 8,
+        "web_draw_module": 2,
+        "web_drawing_emit": 10,
+        "web_draw_admits": 396,
+        "web_draw_enabled": 14,
+        "web_draw_codes": 56,
+        "web_draw_any_surface": 2,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 20,
+        "web_draw_children": 4,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10
+      },
+      "publish_pixel_drawer": {
+        "web_draw_request": 2,
+        "web_draw_select_calls": 2,
+        "web_draw_file": 8,
+        "web_draw_module": 2,
+        "web_drawing_emit": 12,
+        "web_draw_admits": 360,
+        "web_draw_enabled": 24,
+        "web_draw_any_surface": 12,
+        "web_draw_codes": 48,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 16,
+        "web_draw_children": 4,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10
+      }
+    },
+    "complete": false,
+    "trace_check": {
+      "cases": 20,
+      "entries": 16,
+      "missing_entry_traces_refused": 16
+    },
+    "initial_full_run": {
+      "file": "integration.json",
+      "source_sha256": "0d8e5c7a1d25f8f9943c09deee1c5e59f675c45524b5fc959177f4864454b230",
+      "totals": {
+        "passed": 1033,
+        "failed": 51,
+        "ignored": 250
+      },
+      "comparison": {
+        "reference": "../oracle/failures/stock-exact-static-web.txt",
+        "common": 50,
+        "only_linked": [
+          "world::bundle::tests::listed_game_files_share_an_address_and_remain_inside_the_bundle"
+        ],
+        "only_stock": []
+      },
+      "test_targets": 86
+    }
+  },
+  "reproduction": "Stages run separately with oracle/check.py. Use ./check.sh to rebuild and run all checks, including the complete web suite on the current adapter.",
+  "benchmark": {
+    "command": "./check.sh bench",
+    "output": "bench.json"
+  },
+  "coverage": [
+    {
+      "path": "web/src/drawing.rs",
+      "lines": 280,
+      "status": "partial",
+      "rung": 2
+    },
+    {
+      "path": "web/src/drawing_layout.rs",
+      "lines": 524,
+      "status": "partial",
+      "rung": 2
+    },
+    {
+      "path": "web/src/drawing_module.rs",
+      "lines": 260,
+      "status": "partial",
+      "rung": 2
+    },
+    {
+      "path": "web/tests/caltrain-home/drawer.rs",
+      "lines": 128,
+      "status": "replayed",
+      "rung": 2
+    },
+    {
+      "path": "web/tests/caltrain-home/drawing_regressions.rs",
+      "lines": 1125,
+      "status": "replayed",
+      "rung": 2
+    },
+    {
+      "path": "web/tests/caltrain-home/map-body.rs",
+      "lines": 33,
+      "status": "replayed",
+      "rung": 2
+    },
+    {
+      "path": "web/tests/commit-window-drawing.rs",
+      "lines": 75,
+      "status": "replayed",
+      "rung": 2
+    }
+  ]
 }

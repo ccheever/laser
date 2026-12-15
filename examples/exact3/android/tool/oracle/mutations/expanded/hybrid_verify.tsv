@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+hybrid_verify.lsrk	69	1	or	and	refused	9	if opts.len<10 or starts[0]!=0 or starts[starts.len-1]!=data.len: return 10
+hybrid_verify.lsrk	80	1	at_eq(a: flag,b: b"--package")	false	refused	10	else if at_eq(a: flag,b: b"--package"): slot=2
+hybrid_verify.lsrk	120	1	==	!=	refused	10	if k==slots.len: k=0

@@ -133,3 +133,219 @@ pub fn g2_refuse(id: u32, raw: Slice[u64], edit dst: Slice[u64]) -> u32:
 		dst[i*2]=as_u64(tag)
 		dst[i*2+1]=raw[i]
 	return code
+// Exact decimal expansion of m * 2^(exp-152). Ten base-10000 limbs
+// before the point, 38 after. Even the half-ulp of the least subnormal
+// terminates inside this window. This is used only on the debug path.
+fn g2_expand(m, exp: u32, edit digits: Slice[u8]) -> bool:
+	facets fuel
+	if digits.len!=192 or exp<1 or exp>254 or m>0x4000000: return false
+	var a: FixedArray[u32, 48]=fixed_new()
+	a[9]=m%10000
+	a[8]=m/10000
+	if exp<152:
+		let steps=152-exp
+		for k in 0..<steps:
+			var carry: u32=0
+			for i in 0..<48:
+				let u=a[i]+carry
+				a[i]=u/2
+				carry=(u%2)*10000
+	else:
+		let steps=exp-152
+		for k in 0..<steps:
+			var carry: u32=0
+			for i in 0..<48:
+				let u=a[47-i]*2+carry
+				a[47-i]=u%10000
+				carry=u/10000
+	for i in 0..<48:
+		let v=a[i]
+		digits[4*i]=as_u8(v/1000)
+		digits[4*i+1]=as_u8(v/100%10)
+		digits[4*i+2]=as_u8(v/10%10)
+		digits[4*i+3]=as_u8(v%10)
+	return true
+
+// Compare the candidate to the lower or upper rounding boundary.
+fn g2_round_decimal(mid, limit: Slice[u8], end: u32, up, even: bool, edit candidate: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<192:
+		candidate[i]=0
+		if i<=end: candidate[i]=mid[i]
+	if up:
+		let count=end+1
+		for j in 0..<count:
+			let i=end-j
+			if candidate[i]<9:
+				candidate[i]=as_u8(as_u32(candidate[i])+1)
+				break
+			candidate[i]=0
+	for i in 0..<192:
+		if candidate[i]!=limit[i]: return (candidate[i]<limit[i])==up
+	return even
+
+fn g2_print_digits(negative: bool, digits: Slice[u8], edit buf: Slice[u8]) -> u32:
+	facets fuel
+	var start: u32=39
+	for i in 0..<39:
+		if digits[i]!=0:
+			start=i
+			break
+	var end: u32=40
+	for i in 40..<192:
+		if digits[i]!=0: end=i+1
+	var n: u32=0
+	if negative:
+		buf[0]=45
+		n=1
+	for i in start..<end:
+		if i==40:
+			buf[n]=46
+			n=n+1
+		buf[n]=as_u8(48+as_u32(digits[i]))
+		n=n+1
+	return n
+
+// Rust Display uses the shortest round-tripping decimal and rounds
+// decimal halfway cases away from zero. At an exact power of two the
+// preceding normal float is half a step away.
+fn g2_print_float(bits: u32, edit buf: Slice[u8]) -> u32:
+	facets fuel
+	let negative=(bits>>31)!=0
+	let mag=bits&0x7fffffff
+	if mag>0x7f800000: return g2_emit(at: 0, part: b"NaN", edit dst: buf)
+	if mag==0x7f800000:
+		if negative: return g2_emit(at: 0, part: b"-inf", edit dst: buf)
+		return g2_emit(at: 0, part: b"inf", edit dst: buf)
+	if mag==0:
+		if negative: return g2_emit(at: 0, part: b"-0", edit dst: buf)
+		return g2_emit(at: 0, part: b"0", edit dst: buf)
+	var exp=mag>>23
+	var m=mag&0x7fffff
+	var delta: u32=2
+	if exp>1 and m==0: delta=1
+	if exp==0: exp=1
+	else: m=m|0x800000
+	let even=(m&1)==0
+	var mid: FixedArray[u8, 192]=fixed_new()
+	var lo: FixedArray[u8, 192]=fixed_new()
+	var hi: FixedArray[u8, 192]=fixed_new()
+	var v: FixedArray[u8, 192]=fixed_new()
+	if not g2_expand(m: 4*m, exp:, edit digits: mid.as_mut_slice()): return 0
+	if not g2_expand(m: 4*m-delta, exp:, edit digits: lo.as_mut_slice()): return 0
+	if not g2_expand(m: 4*m+2, exp:, edit digits: hi.as_mut_slice()): return 0
+	var begun=false
+	for i in 0..<191:
+		if mid[i]!=0: begun=true
+		if begun:
+			let up=mid[i+1]>=5
+			for attempt in 0..<2:
+				let higher=up==(attempt==0)
+				var fits=false
+				if higher:
+					fits=g2_round_decimal(mid: mid.as_slice(), limit: hi.as_slice(), end: i, up: true, even:, edit candidate: v.as_mut_slice())
+				else:
+					fits=g2_round_decimal(mid: mid.as_slice(), limit: lo.as_slice(), end: i, up: false, even:, edit candidate: v.as_mut_slice())
+				if fits: return g2_print_digits(negative:, digits: v.as_slice(), edit buf:)
+	return 0
+
+fn g2_print_integer(bits: u64, signed: bool, edit buf: Slice[u8]) -> u32:
+	facets fuel
+	var value=bits
+	var n: u32=0
+	if signed and bits>=0x8000000000000000:
+		buf[0]=45
+		n=1
+		value=as_u64(0)-%bits
+	var rev: FixedArray[u8, 20]=fixed_new()
+	var used: u32=0
+	for i in 0..<20:
+		rev[i]=as_u8(value%10+48)
+		value=value/10
+		used=used+1
+		if value==0: break
+	for j in 0..<used: buf[n+j]=rev[used-1-j]
+	return n+used
+
+// Templates encode ordered parameter references as bytes 1 through 6.
+// The caller lends one contiguous UTF-8 window. Text arguments carry a
+// byte offset in the low half and a byte count in the high half.
+fn g2_render_message(schema: u32, pattern: Slice[u8], raw: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var buf: FixedArray[u8, 196]=fixed_new()
+	var at: u32=0
+	var start: u32=0
+	for i in 0..<pattern.len:
+		let b=as_u32(pattern[i])
+		if b>=1 and b<=6:
+			at=g2_emit(at:, part: pattern.tail(start).take(i-start), edit dst:)
+			start=i+1
+			let j=b-1
+			if j>=raw.len: return 0xffffffff
+			let bits=raw[j]
+			let kind=(schema>>(4*j))&15
+			if kind==4:
+				let pos=as_u32(bits&0xffffffff)
+				let len=as_u32(bits>>32)
+				if pos>text.len or len>text.len-pos: return 0xffffffff
+				at=g2_emit(at:, part: text.tail(pos).take(len), edit dst:)
+			else:
+				var size: u32=0
+				if kind==3:
+					size=g2_print_float(bits: as_u32(bits&0xffffffff), edit buf: buf.as_mut_slice())
+				else:
+					size=g2_print_integer(bits:, signed: kind==2, edit buf: buf.as_mut_slice())
+				if size==0: return 0xffffffff
+				at=g2_emit(at:, part: buf.as_slice().take(size), edit dst:)
+	return g2_emit(at:, part: pattern.tail(start), edit dst:)
+
+@export_abi
+pub fn g2_message(id: u32, raw: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var checked: FixedArray[u64, 12]=fixed_new()
+	if g2_refuse(id:, raw:, edit dst: checked.as_mut_slice())==0: return 0xffffffff
+	let schema=g2_schema(id:)
+	if id==0: return g2_render_message(schema:, pattern: b"E0217: a sprite picture is not ready: use pictures_with::<true> or kept_with::<true>, or write its shelf before the first look", raw:, text:, edit dst:)
+	if id==1: return g2_render_message(schema:, pattern: b"FX00: effect \x01 declares \x02 ticks per second; installation uses \x03: declare effects at the installation tick rate", raw:, text:, edit dst:)
+	if id==2: return g2_render_message(schema:, pattern: b"\x01: effect \x02, field \x03: \x04", raw:, text:, edit dst:)
+	if id==3: return g2_render_message(schema:, pattern: b"an atlas of \x01 by \x02 pixels is \x03 bytes, and \x04 were given: pass four bytes a pixel", raw:, text:, edit dst:)
+	if id==4: return g2_render_message(schema:, pattern: b"a grid of \x01 by \x02 cells does not divide an atlas of \x03 by \x04 pixels: make each cell a whole number of pixels", raw:, text:, edit dst:)
+	if id==5: return g2_render_message(schema:, pattern: b"a sprite shows cell \x01 of an atlas of \x02 cells: name a cell the atlas has", raw:, text:, edit dst:)
+	if id==6: return g2_render_message(schema:, pattern: b"a sprite pixel region (\x01, \x02, \x03x\x04) is empty or outside the \x05x\x06 atlas: give a non-empty rectangle inside the atlas", raw:, text:, edit dst:)
+	if id==7: return g2_render_message(schema:, pattern: b"\x01 has alpha below 255 with Blend::Opaque: choose Blend::Alpha", raw:, text:, edit dst:)
+	if id==8: return g2_render_message(schema:, pattern: b"Shape::Circle radius (\x01) must be positive", raw:, text:, edit dst:)
+	if id==9: return g2_render_message(schema:, pattern: b"Shape::Ring radius and width must be positive", raw:, text:, edit dst:)
+	if id==10: return g2_render_message(schema:, pattern: b"Shape::Arc requires positive radius and width and finite angles", raw:, text:, edit dst:)
+	if id==11: return g2_render_message(schema:, pattern: b"Shape::Box corner exceeds its half extent or is invalid: use a corner within the smaller positive half extent", raw:, text:, edit dst:)
+	if id==12: return g2_render_message(schema:, pattern: b"Shape::Line requires finite `to` and positive `width`", raw:, text:, edit dst:)
+	if id==13: return g2_render_message(schema:, pattern: b"Shape::Capsule requires finite `to` and positive `radius`", raw:, text:, edit dst:)
+	if id==14: return g2_render_message(schema:, pattern: b"outline width must be >= 0", raw:, text:, edit dst:)
+	if id==15: return g2_render_message(schema:, pattern: b"Number size (\x01) must be positive", raw:, text:, edit dst:)
+	if id==16: return g2_render_message(schema:, pattern: b"Order::Y received non-finite y (\x01): keep world positions finite", raw:, text:, edit dst:)
+	if id==17: return g2_render_message(schema:, pattern: b"Text is \x01 UTF-8 bytes, past its inline bound of \x02: use a pinned app node for longer text", raw:, text:, edit dst:)
+	if id==18: return g2_render_message(schema:, pattern: b"Text size (\x01) must be positive and finite", raw:, text:, edit dst:)
+	if id==19: return g2_render_message(schema:, pattern: b"Text line gap (\x01) must be finite and at least zero", raw:, text:, edit dst:)
+	if id==20: return g2_render_message(schema:, pattern: b"Text names glyph set \x01, which was not registered: add that set through Sprites::glyph_set", raw:, text:, edit dst:)
+	if id==21: return g2_render_message(schema:, pattern: b"glyph set \x01's \x02 by \x03 RGBA image has \x04 bytes: pass four bytes per non-empty pixel", raw:, text:, edit dst:)
+	if id==22: return g2_render_message(schema:, pattern: b"glyph set \x01's line height must be positive and finite and its baseline finite", raw:, text:, edit dst:)
+	if id==23: return g2_render_message(schema:, pattern: b"a character appears twice in glyph set \x01: keep one table row per character", raw:, text:, edit dst:)
+	if id==24: return g2_render_message(schema:, pattern: b"glyph set \x01's cell for character code \x02 is empty or outside the glyph image: put the cell inside the glyph image", raw:, text:, edit dst:)
+	if id==25: return g2_render_message(schema:, pattern: b"glyph set \x01's character code \x02 advance must be finite and at least zero", raw:, text:, edit dst:)
+	if id==26: return g2_render_message(schema:, pattern: b"glyph set \x01's character code \x02 pen offset must be finite", raw:, text:, edit dst:)
+	if id==27: return g2_render_message(schema:, pattern: b"glyph set \x01's kerning must be finite, sorted by pair and contain each pair once", raw:, text:, edit dst:)
+	if id==28: return g2_render_message(schema:, pattern: b"glyph set \x01's replacement character code \x02 has no cell: add it to the glyph table", raw:, text:, edit dst:)
+	if id==29: return g2_render_message(schema:, pattern: b"glyph set id \x01 was registered twice: give each set one id", raw:, text:, edit dst:)
+	if id==30: return g2_render_message(schema:, pattern: b"pixel-art rules were stated twice: state them once on Sprites", raw:, text:, edit dst:)
+	if id==31: return g2_render_message(schema:, pattern: b"layer \x01's parallax factor (\x02) must be finite", raw:, text:, edit dst:)
+	if id==32: return g2_render_message(schema:, pattern: b"layer \x01's parallax factor was stated twice: state it once", raw:, text:, edit dst:)
+	if id==33: return g2_render_message(schema:, pattern: b"glyph set id 0 is the built-in set: give the game's set a nonzero id", raw:, text:, edit dst:)
+	if id==34: return g2_render_message(schema:, pattern: b"glyph set \x01's \x02 by \x03 image exceeds the device's \x04-pixel texture limit: use a smaller image", raw:, text:, edit dst:)
+	if id==35: return g2_render_message(schema:, pattern: b"the combined glyph atlas exceeds the device's \x01-pixel texture limit: use smaller glyph images", raw:, text:, edit dst:)
+	if id==36: return g2_render_message(schema:, pattern: b"sprites asked for \x01 layers of \x03 by \x04 pixels: ask for 1 to \x02 layers of a positive size", raw:, text:, edit dst:)
+	if id==37: return g2_render_message(schema:, pattern: b"a sprite shows layer \x01 of \x02 layers of \x03 by \x04 pixels, or a rectangle outside it: ask for layers of its kind (`Sprites::layers`), and name a layer below their count and a non-empty rectangle inside it", raw:, text:, edit dst:)
+	return 0xffffffff
+
+@export_abi
+pub fn g2_delivery_count(count: u32, seed: bool) -> u32:
+	if seed: return 0
+	return count

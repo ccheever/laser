@@ -1,0 +1,6 @@
+// The same visible worker inputs have opposite answers depending on
+// uses_no_std from the Apple archive recipe. K consumes that external bit.
+pub fn test_repro_select() -> bool:
+	let a=mac_worker(enabled:true,release:true,scroll:true,no_std:true,lists:true,workspace:false)
+	let b=mac_worker(enabled:true,release:true,scroll:true,no_std:false,lists:true,workspace:false)
+	return not a and b

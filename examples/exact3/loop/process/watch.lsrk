@@ -1,0 +1,81 @@
+// A watcher is a nested operation 2. Its private job lives as long as the
+// pipe writer. The candidate cannot join until phase 159 is published.
+fn lo_process_watch_start(input: Slice[u8], edit s: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if b.len<128 or input.read_u64_le(0)>1 or input.read_u64_le(8)>1 or input.read_u64_le(16)>4294967295:
+		return lo_process_reap_error(edit s:, code: 150)
+	if input.read_u64_le(0)==0: return lo_process_done(edit s:)
+	s[20]=input.read_u64_le(8)
+	var n=lo_process_put(edit dst: b, at: 0, src: b"exact-watch-")
+	n=lo_process_dec(edit dst: b, at: n, value: input.read_u64_le(16))
+	b[n]=45
+	n=lo_process_dec(edit dst: b, at: n+1, value: input.read_u64_le(24))
+	s[21]=as_u64(n)
+	let cmd=b"sh\x00-c\x00exec >&-; read -r _ || :; kill -KILL 0"
+	s[22]=as_u64(lo_process_put(edit dst: b, at: n, src: cmd))
+	return lo_process_request(edit s:, op: 11, stage: 150, slot: 0)
+
+fn lo_process_watch_close(edit s: Slice[u64]) -> u32:
+	if s[23]!=0: return lo_process_request(edit s:, op: 5, stage: 160, slot: 1)
+	return lo_process_done(edit s:)
+
+fn lo_process_watch(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let p=s[4]
+	if p==159: return lo_process_watch_close(edit s:)
+	if p==153 and r[2]==0: s[23]=r[1]
+	if p==158 and r[2]==0: s[24]=1
+	if p<159:
+		if p==154 and r[2]==4: return lo_process_request(edit s:, op: 3, stage: 154, slot: 2)
+		if r[2]!=0 and p!=154 and p!=156 and p!=157:
+			lo_process_error(edit s:, code: r[2])
+			return lo_process_watch_close(edit s:)
+		if s[17]!=0: return lo_process_watch_close(edit s:)
+	if p==150: return lo_process_request(edit s:, op: 38, stage: 151, slot: 1)
+	if p==151: return lo_process_request(edit s:, op: 38, stage: 152, slot: 2)
+	if p==152:
+		let op=lo_process_request(edit s:, op: 12, stage: 153, slot: 3)
+		s[7]=s[21]
+		s[8]=s[22]-s[21]
+		return op
+	if p==153: return lo_process_request(edit s:, op: 3, stage: 154, slot: 2)
+	if p==154: return lo_process_request(edit s:, op: 13, stage: 155, slot: 3)
+	if p==155:
+		if r[1]!=0:
+			lo_process_error(edit s:, code: 155)
+			return lo_process_watch_close(edit s:)
+		if s[20]!=0: return lo_process_request(edit s:, op: 18, stage: 156, slot: 0)
+	if p==156:
+		let op=lo_process_request(edit s:, op: 36, stage: 157, slot: 3)
+		s[9]=s[21]+1
+		s[10]=as_u64(b.len)-s[9]-1
+		return op
+	if p==157:
+		let i=as_u32(s[21])
+		b[i]=9
+		var n: u32=0
+		if r[2]==0 and r[5]<=s[10]:
+			let start=lo_process_trim(b.tail(i+1).take(as_u32(r[5])))
+			n=as_u32(start)
+			lo_process_copy_range(edit b:, dst: i+1, src: i+1+as_u32(start>>32), count: n)
+		b[i+1+n]=10
+		let op=lo_process_request(edit s:, op: 4, stage: 158, slot: 3)
+		s[8]=as_u64(i+2+n)
+		return op
+	if p==155 or p==158:
+		s[4]=159
+		return lo_process_done(edit s:)
+	if p==160: return lo_process_request(edit s:, op: 15, stage: 161, slot: 3)
+	if p==161: return lo_process_request(edit s:, op: 14, stage: 162, slot: 3)
+	if p==162: return lo_process_request(edit s:, op: 16, stage: 163, slot: 0)
+	if p==163 or p==167: return lo_process_request(edit s:, op: 15, stage: 164, slot: 3)
+	if p==164 and r[2]==0: return lo_process_request(edit s:, op: 16, stage: 165, slot: 0)
+	if p==165 and r[1]<5000000000: return lo_process_request(edit s:, op: 15, stage: 166, slot: 3)
+	if p==164 or p==165: return lo_process_request(edit s:, op: 15, stage: 168, slot: 3)
+	if p==166:
+		let op=lo_process_request(edit s:, op: 33, stage: 167, slot: 0)
+		s[6]=5
+		return op
+	if p==168 and r[2]!=0 and s[24]!=0: return lo_process_request(edit s:, op: 9, stage: 169, slot: 0)
+	s[23]=0
+	return lo_process_done(edit s:)

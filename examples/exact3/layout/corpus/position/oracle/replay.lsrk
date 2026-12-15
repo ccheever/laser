@@ -1,0 +1,29 @@
+fn lcp_check(s: Slice[u8], mode: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var w: FixedArray[i32,640]=fixed_new()
+	var dst: FixedArray[i32,256]=fixed_new()
+	let n=expected.len/4
+	if lc_position_draw(s:, mode:, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n-1))!= -1: return false
+	if lc_position_draw(s:, mode:, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	for i in 0..<n:
+		if dst[i]!=as_i32(expected.read_u32_le(4*i)): return false
+	return true
+
+pub fn test_lc_position_limits() -> bool:
+	facets fuel
+	var w: FixedArray[i32,64]=fixed_new()
+	var dst: FixedArray[i32,128]=fixed_new()
+	if lc_position_draw(s: b"", mode: 6, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_position_draw(s: b"", mode: 0, edit w: w.as_mut_slice().take_mut(25), edit dst: dst.as_mut_slice())!= -1: return false
+	if lc_position_draw(s: b"WW", mode: 1, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	return lc_position_draw(s: b"|", mode: 0, edit w: w.as_mut_slice().take_mut(28), edit dst: dst.as_mut_slice())== -1
+
+fn lcp_expanded(index: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if lc_position_pattern(index: 138, edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_position_pattern(index:, edit dst: dst.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	if lc_position_pattern(index:, edit dst: dst.as_mut_slice().take_mut(expected.len))!=as_i32(expected.len): return false
+	for j in 0..<expected.len:
+		if dst[j]!=expected[j]: return false
+	return true
