@@ -15,7 +15,7 @@ def lead(name):
         keys=["bounds","traces_0","exhaustion"]
     elif name in ("column","types"):
         files=["lead/column","oracle/column_replay","lead/types_tests"]
-        keys=["columns"]
+        keys=["columns","pages"]
     elif name=="slot":
         files=["lead/slot","oracle/slot_replay","lead/slot_tests"]
         keys=["slots","slot_images"]

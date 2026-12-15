@@ -52,7 +52,9 @@ the importable subset, group manifests and integration procedure.
   records. See [the protocol notes](LEAD-NOTES.md#protocol).
   Column payloads are u64 words or indices into typed pools. Directory
   lookups return stable indices for the life of each page. K updates
-  rows through exclusive edits. Rust still provides generic typed
+  rows through exclusive edits. For the debug equivalent of `Pages::rows`,
+  call `core_pages_next` with zero and resume at each returned slot plus
+  one until `CORE_NO_SLOT`. This includes empty cells of a present page. Rust still provides generic typed
   borrows, stable addresses and the connection to the full journal.
 - Debug counter sites edit a private copy and publish once with
   `core_table_work_count`. A release site omits the work field and skips
@@ -93,7 +95,8 @@ test scope, seeding exhausted counters for 72 steps across eight traces.
 The debug and release traces agree for 654 allocator operations.
 At 39 checkpoints the K replay compares all six heads and all 3,328
 rows against the public debug slot image, including unoccupied rows.
-Only the relevant column and lifetime subsequences from slot_identity
+A separate debug iterator replay compares 1,344 rows across sparse page
+insertion, stale writes, discard and reuse. Only the relevant column and lifetime subsequences from slot_identity
 are exercised. That multi-topic test file stays with the session group.
 No crate-wide test harvesting or integrated slot replacement is claimed.
 A `replayed` row requires every input in the file.
@@ -108,9 +111,9 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 2,150 lines of harness and measurement
+`oracle/` and `check.sh` contain 2,268 lines of harness and measurement
 code outside `oracle/adapter/`, which has 681 lines of adapter scaffolding.
-The storage check and its oracle contribute another 1,820 lines.
+The storage check and its oracle contribute another 1,798 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.
 
 ## Interface contract

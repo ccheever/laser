@@ -477,3 +477,16 @@ pair,rust_ns,k_ns,control_ns
 11,4155477,779961,1027562
 12,1067002,781573,4150450
 ~~~
+
+## Sparse debug rows
+
+The private debug iterator visits every row of a reserved page, even
+when the cell is empty. It skips a discarded page. The K iterator
+resumes at a logical slot, skips absent pages and maps each result
+through the directory. Thirteen operations produced 1,344 Rust row
+observations, including the last slot, a hole spanning over a thousand
+pages, a stale write, two discards of the same page and reuse of its
+backing cells. The seven focused column tests passed on each arm. The
+private Rust module is compiled directly from its original path. Its
+journal parameter has an uninhabited type shared with the storage
+harness. Public session vectors still come from the actual Rust crate.

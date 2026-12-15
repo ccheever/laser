@@ -49,7 +49,9 @@ check("window",["lead/window2d","lead/window_storage","lead/window2d_tests","ora
     ("window_counters","w.next_id=next_id","w.next_id=1"),
     ("window_counters","next.left=0\n\t\tw=next","next.left=0\n\t\tnext.r0=w.r0\n\t\tw=next"),
 ])
-check("column",["lead/column","oracle/column_replay"],["columns"],[
+check("column",["lead/column","oracle/column_replay"],["columns","pages"],[
+    ("page_rows","slot=(page+1)*CORE_PAGE_SIZE","slot=(page+2)*CORE_PAGE_SIZE"),
+    ("page_rows","if directory.at(page+1)!=CORE_NO_SLOT: return slot","if directory.at(page+1)==CORE_NO_SLOT: return slot"),
     ("column_vectors","old.generation!=id.generation","old.generation==id.generation"),
     ("column_vectors","cell.generation==id.generation","cell.generation!=id.generation"),
     ("column_vectors","cells[i]=core_paged_column_default()","cells[i]=cells.at(i)"),
