@@ -34,3 +34,10 @@ The lead claimed catalog at 08:02 Pacific after fetching the integration
 branch and finding no catalog directory. Its version and help entry
 points now use the runtime grammar and the parser's diagnostic transfer.
 No shared declaration changed.
+
+At the 08:13 and 08:33 Pacific merges no other CLI group check or type
+request had landed. The latter merge brought in 74a884c05. The parser
+now preserves public edits to command text and words. The last completed
+integration ran version and help as well. All 200 test outcomes still
+matched, including the same three stock failures. The next check includes
+the schema and operations adapters.
