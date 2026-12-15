@@ -26,7 +26,7 @@ def fixtures(rust, work):
 
 def harvest(run, rust, work):
     fixtures(rust, work)
-    log = run(2, "cargo", "build", "--locked", "--offline", "--message-format=json",
+    log = run(2, "cargo", "build", "--locked", "--offline", "--message-format=json-render-diagnostics",
               "-p", "exact-core-link", "-p", "contract", cwd=rust)
     files = [Path(f) for line in log.splitlines() if line.startswith("{")
              for f in json.loads(line).get("filenames", []) if f.endswith((".rlib", ".so", ".dylib"))]

@@ -254,7 +254,8 @@ fn cp_index_pack(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit byte
 	for i in 0..<count:
 		let byte=scratch.at(i)
 		bytes[i]=byte
-	s.entries+=as_u64(n)*2
+	// Relocation is K-only storage work. It does not read a
+	// logical Rust Entries slice, even when it copies every key.
 	s.text_end=count
 	while bytes.len>count: bytes.pop()
 	return true
