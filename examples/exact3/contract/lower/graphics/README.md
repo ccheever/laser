@@ -32,3 +32,18 @@ and LASER_CACHE_DIR set. The intended benchmark is repeated SVG element
 classification over the same ordered tag corpus, with alternating paired
 wall times and process peak RSS. No shipping performance claim.
 The initial oracle contains 32 Rust lines plus the Python replay driver. No adapter in this checkpoint.
+
+## Conditional projection
+
+`cl_svg_plain`, `cl_svg_constant_children` and `cl_svg_hoist` share
+a preorder of six u32 words per node (kind, exclusive end, else start,
+tag start, tag length, when tag). An element is 1, a when 2, other
+nodes 0. The caller lends a complete tree, tag bytes and owner tags.
+K visits only eligible conditions and requests one missing decision
+by occurrence. The caller supplies dynamic, yes, no, visits, depth or
+bytes (1–6) and retains that reply for the walk. A request never
+consumes a second charge for a known occurrence. Results use a count
+of following words, then node/limit pairs for folding, or prefix
+instructions for hoisting. A branch (1, node) has two subtrees. A leaf
+(0, count, nodes…) wraps a nonempty list in the source SVG. A zero
+count omits the wrapper. Discard scratch on any incomplete result.
