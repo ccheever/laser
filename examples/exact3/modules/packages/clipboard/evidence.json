@@ -1,0 +1,38 @@
+{
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "compiler_sha256": "2c6b0d6a8e11d7635e9d881d4c8535c324725a8dd305ec9841af6dc0c93f2e9a",
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "$LASER build clipboard.lsrk --lean --release --emit-abi $WORK --static-lib libclipboard.a",
+      "$LASER verify clipboard.lsrk --lean --json"
+    ],
+    "source_sha256": "dedbc4a024ada8f131ccc684fc895409dc7b0e1dd1a20585d87050d3da3cbf89",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "approved": 5,
+    "residual": 2
+  },
+  "rung2": {
+    "commands": [
+      "cargo run --offline --locked -p exact-pkg-clipboard -q --example vectors",
+      "$LASER test replay.lsrk --json",
+      "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o test.wasm",
+      "node wasm.js",
+      "$LASER test mutant.lsrk --json"
+    ],
+    "vectors": 21,
+    "vectors_sha256": "01883ee265595982e142c250519a6b7f5e5fe90d91a8235e22a58e8eaf6ae6e3",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 21,
+    "refused": {
+      "castagnoli: false": 20
+    },
+    "wasm_passed": 21
+  }
+}
