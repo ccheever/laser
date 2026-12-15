@@ -1,6 +1,8 @@
 # Publish integration
 
-Stage base 006 once, then json_view, surface, publication and reach.
+Stage base 006 once and share the Plan types, common helpers, plan
+projection, canvas validator and pa_surface_name with bake. Stage
+json_view, surface, publication, reach and scan in that order.
 [The join](oracle/join.py) handles the base indentation and declaration
 imports. Each call borrows fresh slices. Paths use raw Unix bytes until
 a textual journal is written. The request and completion loans have nine
@@ -26,3 +28,12 @@ operation. Use globally unique generation numbers for a shared channel.
 The separate joined face run uses ../agent/faces.lsrk and values.lsrk
 with the lead's base files and matching transport. No shared file changes
 are needed. The publish-only comparison keeps the other groups fixed.
+
+
+The Plan loan uses bake's 96-byte directory, then the bake name table,
+then one u32 string ID per canvas. The byte extent at offset 88 begins
+the resource name table. Use the shared analysis declarations only once.
+The manifest callback cursor holds its phase, module index and two byte
+offsets. It needs the native and manifest groups for hatch and auth
+completions. The private recovery cursor retains an index and phase.
+No new shared row kind is needed.

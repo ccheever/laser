@@ -4,10 +4,17 @@ use serde_json::{json, Value};
 use std::collections::BTreeSet;
 include!("cases/decisions.rs");
 
+use contract::{BakeError,CompileError};
+#[path="../src/surface.rs"] mod surface;
+#[path="cases/plan_loan.rs"] mod plan_loan;
 fn main() {
+    let source=include_str!("../../corpus/surface.contract");
+    let mut plans=[contract::compile(source).unwrap(),contract::compile(&source.replace("exactSurface","exactCanvasPerformance")).unwrap()];
+    for p in &mut plans {p.resources.truncate(1);}
+    let canvas=[plans[0].surfaces[0].name,plans[0].surfaces[1].name];
     let mut seed=0x291f27c5u32;
-    let mut counts=[0usize; 5];
-    let mut rejected=[0usize; 5];
+    let mut counts=[0usize; 9];
+    let mut rejected=[0usize; 9];
     let mut tmp=[0u8;4096];
     let mut dst=[0u8;4096];
     let mut tape=[0u32;4096];
@@ -49,7 +56,10 @@ fn main() {
         let mut info=[0;2];
         let got=k::cli_reach_face(name.as_bytes(),desc.as_bytes(),sig.to_string().as_bytes(),face.to_string().as_bytes(),kinds.to_string().as_bytes(),&mut info,&mut dst).unwrap();
         match want {
-            Ok(doors)=>{assert!(got>=0,"face {i} {sig} {face} {got}");assert_eq!(&dst[..got as usize],doors.as_bytes(),"face {i} {sig} {face}")},
+            Ok(doors)=>{assert!(got>=0,"face {i} {sig} {face} {got}");assert_eq!(&dst[..got as usize],doors.as_bytes(),"face {i} {sig} {face}");
+                let n=k::cli_reach_doors(&dst[..got as usize],&mut tape).unwrap();
+                let observed:Vec<_>=tape[..n as usize].iter().map(|&tag|DOORS[tag as usize-1]).collect();
+                assert_eq!(json!(observed).to_string(),doors);},
             Err((id,msg))=>{
                 let code=match id{
                     "intents-door"=>-4,"intents-destroys-door"=>-5,"intents-web-description"=>-6,
@@ -59,6 +69,8 @@ fn main() {
                     _ if msg.contains("returns")=>-13,_=>panic!("{msg}")
                 };
                 assert_eq!(got,code,"face {i} {sig} {face} {msg}");
+                let n=k::cli_reach_error(got,name.as_bytes(),sig.to_string().as_bytes(),face.to_string().as_bytes(),&info,&mut dst).unwrap();
+                assert_eq!(&dst[..n as usize],format!("{id}: {msg}").as_bytes(),"face error {i}");
                 rejected[1]+=1;
             }
         }
@@ -98,6 +110,109 @@ fn main() {
         };
         assert_eq!(k::cli_publish_owned(file.as_bytes(),owner,&rows[..len]).unwrap(),known,"owned {i} {file:?}");
         counts[4]+=1; rejected[4]+=usize::from(!known);
+        // The derived type is extracted from the unmodified pin, only in
+        // this oracle. Exercise map and tuple forms and typed rejections.
+        let quoted=json!(format!("{}{}",seed,char::from(tag))).to_string();
+        let body=format!(r#"{{"path":{quoted},"had_file":true,"replace":false}}"#);
+        let mut input=match tag%16 {
+            0=>format!(r#"[[{quoted},false,true]]"#),
+            1=>format!(r#"[[{quoted},true,false,null],{body}]"#),
+            2=>format!(r#"[{{"slot":{quoted},"replace":true,"had_file":true,"p\u0061th":"q"}}]"#),
+            3=>format!(r#"[{{"path":"a","path":{quoted},"replace":true,"had_file":true}}]"#),
+            4=>format!(r#"[{{"path":{quoted},"had_file":false}}]"#),
+            5=>format!(r#"[[{quoted},false,true,5]]"#),
+            6=>format!(r#"[{body},[]]"#),
+            7=>format!(r#"[{body}]x"#),
+            8=>format!(r#"[{{"ignored":{}null{},"path":{quoted},"had_file":false,"replace":true}}]"#,"[".repeat(135),"]".repeat(135)),
+            9=>format!(r#"[[{quoted},true,false,null,true]]"#),
+            10=>format!(r#"[{{"path":{quoted},"replace":1,"had_file":false}}]"#),
+            11=>format!(r#"[[{quoted},true,true,""]]"#),
+            12=>format!(r#"[[{quoted},true,true,"q"],{body}]"#),
+            _=>format!("[\n {body} \n]")
+        }.into_bytes();
+        if i%23==0 {let len=input.len();input[seed as usize%len]=i as u8}
+        let want=serde_json::from_reader::<_,Vec<Artifact>>(input.as_slice());
+        let n=k::cli_publish_decode(&input,&mut tape,&mut dst,&mut tmp).unwrap();
+        match want {
+            Ok(rows)=>{
+                assert_eq!(n as usize,5*rows.len(),"decode {i} {input:?}");
+                for (r,a) in tape[..n as usize].chunks_exact(5).zip(rows){
+                    let field=|j:usize|&dst[r[j] as usize..(r[j]+r[j+1]) as usize];
+                    assert_eq!(r[0],a.had_file as u32 | (a.replace as u32)<<1 | (a.slot.is_some() as u32)<<2,"decode {i} {input:?}");
+                    assert_eq!(field(1),a.path.as_os_str().as_encoded_bytes(),"decode {i} {input:?}");
+                    if let Some(slot)=a.slot {assert_eq!(field(3),slot.as_bytes(),"decode {i} {input:?}")}
+                }
+            }
+            Err(e)=>{assert_eq!(n,-2,"decode {i} {input:?}: {e}");rejected[5]+=1;}
+        }
+        counts[5]+=1;
+        let path=match tag%5 {0=>"/a".into(),1=>"/a.b".into(),2=>"/a/b".into(),3=>format!("/a/{seed}"),_=>format!("/{}-{seed}",char::from(b'a'+tag%26))};
+        let paths=["/a","/a/b","/a.b","/a0","/b"].map(std::path::Path::new);
+        let want=match paths.binary_search(&std::path::Path::new(&path)){Ok(i)=>-1-i as i64,Err(i)=>1+i as i64};
+        let got=k::cli_publish_lock_index(b"/a/a/b/a.b/a0/b",&[0,2,2,4,6,4,10,3,13,2],path.as_bytes()).unwrap();
+        assert_eq!(got,want,"lock {i} {path:?}");
+        counts[6]+=1; rejected[6]+=usize::from(got<0);
+        let p=&mut plans[usize::from(seed&4!=0)];
+        let ty=p.resources[0].ty.0 as usize;
+        p.resources[0].args.len=if tag%7==0{0}else{1};
+        p.resources[0].args.start=(seed>>12)%3;
+        p.types[ty].kind=if tag%9==0{exact_plan::TypeKind::Number}else{exact_plan::TypeKind::Record};
+        p.types[ty].fields.len=(seed>>9)&1;
+        p.surfaces[0].name=canvas[usize::from(seed&8!=0)];
+        p.surfaces[1].name=canvas[usize::from(seed&16!=0)];
+        let loan=plan_loan::surface_loan(p);
+        let n=k::cli_surface_plan(&loan,&mut tmp,&mut dst).unwrap();
+        match surface::shape(p){
+            Ok(())=>assert_eq!(n,0,"plan {i} {seed} {loan:?}"),
+            Err(BakeError::Lint{message,..})=>{
+                assert!(n>0,"plan {i} {seed} {loan:?}");
+                assert_eq!(&dst[..n as usize],message.as_bytes(),"plan {i} {seed} {loan:?}");
+                rejected[7]+=1;
+            }
+            e=>panic!("plan {i} {seed} {e:?}")
+        }
+        counts[7]+=1;
+
+        let extensions=[seed&3,(seed>>6)&3,(seed>>8)&3];
+        let declared=tag%13!=0;
+        let current=if tag%17==0{"other"}else{""};
+        let nav=seed&256!=0;
+        let mut manifest=json!({"unrelated":[true,{"shortcuts":["ignore"]}]});
+        if seed&8!=0 {manifest["shortcuts"]=match tag%3 {0=>json!([]),1=>json!(true),_=>json!([seed,path])}}
+        if seed&16!=0 {manifest["purchases"]=json!({"catalog":if tag%5==0{Value::Null}else{json!(path)}})}
+        if seed&32!=0 {manifest["intents"]=json!({})}
+        let doc=manifest.to_string();
+        let mut steps=vec![];
+        let mut state=[0;4];
+        for _ in 0..18 {
+            let op=k::cli_reach_next(&mut state,declared,current.as_bytes(),b"id",doc.as_bytes(),nav,&extensions).unwrap();
+            if op==5 {assert_eq!(&doc[state[2] as usize..state[3] as usize],manifest["shortcuts"].to_string(),"manifest {i} {doc}")}
+            if op==6 {assert!(doc[state[2] as usize..].starts_with(&json!(path).to_string()),"manifest {i} {doc}")}
+            steps.push((op,if op==5 || op==7{state[1]}else{0}));
+            if op==0 || op>=9 {break}
+        }
+        let want=manifest_steps(&manifest,declared,current,nav,&extensions);
+        assert_eq!(steps,want,"manifest {i} {doc} {extensions:?} {declared} {current} {nav}");
+        counts[8]+=1;rejected[8]+=usize::from(steps.last().unwrap().0>=10);
     }
     println!("generated {counts:?} refused_or_skipped {rejected:?}");
+}
+
+// Expected effect order on Value observations. All requested host calls succeed.
+fn manifest_steps(doc:&Value,declared:bool,current:&str,nav:bool,extensions:&[u32])->Vec<(u32,u32)>{
+    if !declared{return vec![(2,0),(0,0)]}
+    if !current.is_empty() && current!="id" {return vec![(1,0),(10,0)]}
+    let mut steps=vec![(1,0),(3,0),(4,0)];
+    let shortcuts=doc.get("shortcuts").and_then(Value::as_array).is_some_and(|a|!a.is_empty());
+    if !nav && (shortcuts || extensions.contains(&1)){steps.push((11,0));return steps}
+    if !nav && extensions.contains(&2){steps.push((12,0));return steps}
+    let modules=|kind,op|extensions.iter().enumerate().filter_map(move |(i,&ext)|(ext==kind).then_some((op,1+i as u32)));
+    if shortcuts{steps.extend(modules(1,5))}
+    if let Some(at)=doc.pointer("/purchases/catalog"){
+        if !at.is_string(){steps.push((13,0));return steps}
+        steps.push((6,0));steps.extend(modules(3,7))
+    }
+    if doc.get("intents").is_some(){steps.push((8,0))}
+    steps.push((9,0));
+    steps
 }
