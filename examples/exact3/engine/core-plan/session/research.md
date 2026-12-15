@@ -219,3 +219,15 @@ The additional unmodified expressions integration suite passed 4/4.
 The 29/29 three-arm replay covered 25 public traces and four private
 checks. Lean certified 474 sites and retained 411. The existing core
 loop handles graph dependencies and mounted text in the overlay.
+
+### Checking invalid frames
+
+A four-change sample on each of actions, dispatch and settlement
+found two missing checks in replay. Dropping the single-result guard
+on a derive and allowing a load of slot roots.len both survived.
+The new private trace checks the empty and two-value stacks, wrong
+type, invalid operands and illegal operations in a derive. It verifies
+that the roots retain their previous contents. The 30 tests passed
+on all arms with 492 certified and 413 residual sites. Both new manual
+mutations failed the new case, 29/30. All twelve sampled changes
+were refused on rerun. The session sample now contains 32 refusals.
