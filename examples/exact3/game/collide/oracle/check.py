@@ -192,6 +192,8 @@ for line in Path('oracle/mutations.tsv').read_text().splitlines():
     e['mutations'].append([before,after,r['failed']])
 tests.write_text(body+'\n'+suite)
 if Path('oracle/adapter/run.py').exists():
+    rust('consumer')
+    (s/'consumer.txt').write_text(run(s/'consumer'))
     result=run('python3','oracle/adapter/run.py')
     print(result[-1000:])
     e['integration']=json.loads(result.splitlines()[-1])

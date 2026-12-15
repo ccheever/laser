@@ -1,0 +1,104 @@
+{
+  "workload": "publish_route_requests",
+  "profile": "Cargo test, debug=0, release K with history and expressions",
+  "machine": "macOS-27.2.1-arm64-arm-64bit",
+  "pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "stock_build": [
+    "sandbox-exec",
+    "-p",
+    "(version 1)(allow default)(deny network*)",
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "--no-run",
+    "-p",
+    "exact-static-web",
+    "--test",
+    "route_requests"
+  ],
+  "matched_files": 505,
+  "failed_ceilings": 10,
+  "pairs": [
+    {
+      "order": [
+        "stock",
+        "providers"
+      ],
+      "stock": {
+        "elapsed_ns": 11280668000,
+        "cpu_s": 9.641766,
+        "peak_rss_bytes": 211501056
+      },
+      "providers": {
+        "elapsed_ns": 20668345667,
+        "cpu_s": 11.793999,
+        "peak_rss_bytes": 213893120
+      }
+    },
+    {
+      "order": [
+        "providers",
+        "stock"
+      ],
+      "providers": {
+        "elapsed_ns": 14274535667,
+        "cpu_s": 12.021852,
+        "peak_rss_bytes": 223035392
+      },
+      "stock": {
+        "elapsed_ns": 10257574792,
+        "cpu_s": 9.579799,
+        "peak_rss_bytes": 226099200
+      }
+    },
+    {
+      "order": [
+        "stock",
+        "providers"
+      ],
+      "stock": {
+        "elapsed_ns": 12499068042,
+        "cpu_s": 9.673383000000001,
+        "peak_rss_bytes": 219430912
+      },
+      "providers": {
+        "elapsed_ns": 14433451584,
+        "cpu_s": 11.765524,
+        "peak_rss_bytes": 208519168
+      }
+    },
+    {
+      "order": [
+        "providers",
+        "stock"
+      ],
+      "providers": {
+        "elapsed_ns": 10968318583,
+        "cpu_s": 11.469827,
+        "peak_rss_bytes": 212369408
+      },
+      "stock": {
+        "elapsed_ns": 9871987416,
+        "cpu_s": 9.582029,
+        "peak_rss_bytes": 223428608
+      }
+    }
+  ],
+  "elapsed_ns_ratio": {
+    "minimum": 1.1110547573453269,
+    "median": 1.2731857215217124,
+    "maximum": 1.8321916456543177
+  },
+  "cpu_s_ratio": {
+    "minimum": 1.1970144319120721,
+    "median": 1.219748951331725,
+    "maximum": 1.2549169351047973
+  },
+  "peak_rss_bytes_ratio": {
+    "minimum": 0.9502725304263421,
+    "median": 0.968475792627262,
+    "maximum": 1.0113099388023858
+  }
+}

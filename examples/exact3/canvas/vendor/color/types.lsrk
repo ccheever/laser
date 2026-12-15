@@ -97,3 +97,14 @@ record ColorMixedColor:
 record ColorInterpolation:
 	space: u32
 	hue: u32
+
+record ColorMatrix:
+	a: f64
+	b: f64
+	c: f64
+	d: f64
+	e: f64
+	f: f64
+	g: f64
+	h: f64
+	i: f64

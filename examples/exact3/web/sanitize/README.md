@@ -92,17 +92,22 @@ the refusal payload and order of each rendered list.
 
 ## Test scaffolding
 
-The Rust oracle and benchmark total 727 lines. The Rust adapter adds
+The Rust oracle and benchmark total 746 lines. The Rust adapter adds
 262 lines including constant extraction and binding imports. The K
-replay is 119 lines before generating batches. The Wasm runner is 24
-lines of JavaScript. Python orchestration uses 682 lines and the shell
-entry point uses eight. None counts toward the port. The production
+replay is 135 lines before generating batches. The Wasm runner is 24
+lines of JavaScript. Python orchestration uses 689 lines and the shell
+entry point uses nine. None counts toward the port. The production
 module builds from K and committed data alone. The scripts use the
 web lead's Linux socket restrictions and temporary-directory setup,
 log reader and failure comparison helpers.
 
 `./check.sh native` rebuilds the two targets, regenerates and checks the
-oracle rows and runs the generated input and adapter checks alone.
+oracle rows and runs the generated input and adapter checks alone. It compares the shared whitespace and control
+predicates with the pinned Rust toolchain on every Unicode scalar.
+The generated inputs and early returns have separate checks for each
+parameterized operation. The two fixed writers also have early-return
+checks. Each vector has eight tab-separated fields. The final field
+is empty for a result that publishes no bytes.
 `./check.sh` preserves package failures in [oracle/failures](oracle/failures)
 and repeats failing cases against a clean copy of the Rust checkout.
 Stock results never override the original exits. The Linux runner
@@ -110,3 +115,9 @@ disables Internet sockets including loopback. Several upstream browser
 and session tests require them. Both session packages use the Cargo
 target directory for temporary IPC paths because the broker appends
 a digest, process ID and timestamp to the socket name.
+
+For the two tests with no adapter calls, [the reproducer](repro/trace.py)
+builds a diagnostic using the 14-line K reader in [trace.lsrk](repro/trace.lsrk).
+The 25-line Python driver accepts the name of a trace under the check
+scratch directory. See [BLOCKERS.md](BLOCKERS.md) for the commands
+and the interpretation of the two failed reachability tests.

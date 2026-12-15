@@ -62,7 +62,16 @@ def integrated(work,root):
     install(work,root)
     tests={}
     tests["ledger"]=suite(work,root,"exact-apple-tool","ledger",["--lib"],["ledger::tests::"])
-    if tests["ledger"]["exit"]: return tests
+    count=(root/"apple/tool/src/ledger_tests.rs").read_text().count("#[test]")
+    if not tests["ledger"]["exit"] and tests["ledger"]["passed"]!=count:
+        raise RuntimeError("ledger tests were not run in full")
+    # Exercise the public scanner and classifier from the crate's own
+    # test binaries, including live, dead-stripped and non-UTF-8 names.
+    targets=["account_origin","native_input_links","ratchets","sign_in"]
+    opts=["--no-fail-fast"]
+    for target in targets:
+        opts.extend(["--test",target])
+    tests["consumers"]=suite(work,root,"exact-apple-tool","consumers",opts,[])
     tests["library"]=suite(work,root,"exact-apple-tool","library",["--lib"],["--skip","terminating_an_exited_process_is_done_and_a_refused_signal_is_not"])
     if sys.platform=="darwin":
         tests["dependent"]=suite(work,root,"exact-macos","dependent",["--no-fail-fast"],[])
@@ -76,6 +85,7 @@ def run_integration(work,tree,identity):
     baseline=suite(work,root,"exact-apple-tool","baseline",["--lib"],spec)
     tests=integrated(work,root)
     assert (tree/"apple/tool/src/ledger_tests.rs").read_bytes()==(root/"apple/tool/src/ledger_tests.rs").read_bytes()
-    result=dict(identity=identity,baseline=baseline,overlay=tests,claimed=False)
+    result=dict(identity=identity,baseline=baseline,overlay=tests,claimed=False,
+                skipped="The termination test targets PID 1, outside the permitted process set.")
     Path("integration.json").write_text(json.dumps(result,indent=2)+"\n")
     return result

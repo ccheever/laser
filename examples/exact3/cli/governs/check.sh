@@ -17,4 +17,6 @@ export RUST_TREE WORK_DIR TMPDIR="$WORK_DIR" CARGO_NET_OFFLINE=true
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$WORK_DIR/target}"
 export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$WORK_DIR/laser-cache}"
 export PYTHONDONTWRITEBYTECODE=1
+# R2: a bare rustc cannot link thin-LTO rlibs on macOS; build them without LTO.
+export CARGO_PROFILE_RELEASE_LTO=false
 exec python3 oracle/check.py "$@"

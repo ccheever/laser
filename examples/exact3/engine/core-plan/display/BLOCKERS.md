@@ -198,3 +198,24 @@ control with a modified snapshot file exited 1 with
 `ValueError: vendor/base/text.lsrk differs from pinned snapshot digest`.
 The early-return controls exited 1 at `./audit unread` and
 `./audit scope`. See AUDIT-RESPONSE.md for the full reproductions.
+
+## Second audit regressions resolved
+
+Running the mixed-mode vector before changing the cache exited 1.
+
+    first false mode true expected true got false
+    first true mode false expected false got true
+    RuntimeError: ./audit mixed
+
+The adapter now invalidates its projection and workspace together.
+A solver fixture initially tried to write a private field and failed
+with `error[E0616]: field style of struct BoxStyle is private`. It now
+uses BoxStyle::apply. The twelve new named faults all fail a packet.
+See [the second-round response](AUDIT-RESPONSE.md) for the controls.
+
+A direct call of oracle/mutation.py with CARGO_TARGET_DIR unset produced
+`KeyError: 'CARGO_TARGET_DIR'`. The standalone launcher sets it for its
+own process. For direct Python invocations set the target directory
+explicitly. With that variable set and no Rust tree, both packet probes
+passed all 1,356 cases. The K-only launcher built successfully with the
+variable unset.

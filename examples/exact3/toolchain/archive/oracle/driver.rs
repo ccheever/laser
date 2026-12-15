@@ -1,0 +1,70 @@
+use crate::{xtc, Component, Refusal, Result, Use, ALLOWED_PARTS};
+use std::sync::OnceLock;
+
+pub(crate) fn parts(usage: Use) -> &'static [&'static str] {
+    static SLOTS: [OnceLock<[&'static str; 2]>; 7] = [const { OnceLock::new() }; 7];
+    let mut ids = [0; 2];
+    let n = xtc::xtc_parts_for(usage as u32, &mut ids).unwrap() as usize;
+    let mut row = [""; 2];
+    for i in 0..n {
+        row[i] = ALLOWED_PARTS[ids[i] as usize - 1];
+    }
+    let stored = SLOTS[usage as usize].get_or_init(|| row);
+    assert_eq!(stored, &row);
+    &stored[..n]
+}
+pub(crate) fn entry(component: Component, target: &str) -> &'static str {
+    static SLOTS: [OnceLock<String>; 16] = [const { OnceLock::new() }; 16];
+    let mut text = [0; 32];
+    let r = xtc::xtc_archive_entry(component as u32, target.as_bytes(), &mut text).unwrap();
+    let value = std::str::from_utf8(&text[..r as u32 as usize]).unwrap();
+    let stored = SLOTS[(r >> 32) as usize].get_or_init(|| value.to_owned());
+    assert_eq!(stored, value);
+    stored
+}
+pub(crate) fn digest(bytes: &[u8]) -> String {
+    let mut dst = [0; 64];
+    assert!(xtc::xtc_archive_digest(bytes, &mut dst).unwrap());
+    String::from_utf8(dst.to_vec()).unwrap()
+}
+pub(crate) fn compress(
+    raw: &[u8],
+    limit: u64,
+    gzip: impl FnOnce(&[u8]) -> Result<Vec<u8>>,
+) -> Result<Vec<u8>> {
+    let mut reason = [0; 128];
+    let mut bytes: Option<Vec<u8>> = None;
+    let mut run = Some(gzip);
+    loop {
+        let tag = xtc::xtc_archive_compress(
+            bytes.as_deref().unwrap_or(raw),
+            bytes.is_some(),
+            limit,
+            &mut reason,
+        )
+        .unwrap();
+        match tag {
+            0 => return Ok(bytes.unwrap()),
+            1 => bytes = Some(run.take().unwrap()(raw)?),
+            n => {
+                return Err(Refusal::new(
+                    "toolchain.archive-size",
+                    String::from_utf8(reason[..n as usize].to_vec()).unwrap(),
+                ))
+            }
+        }
+    }
+}
+pub(crate) fn show(name: &str, mut present: impl FnMut(u32) -> bool) -> bool {
+    let mut op = 0;
+    let mut observed = false;
+    loop {
+        op = xtc::xtc_parts_directory(name.as_bytes(), op, observed).unwrap();
+        match op {
+            0 => return false,
+            1 | 2 => observed = present(op),
+            3 => return true,
+            _ => panic!("invalid directory step"),
+        }
+    }
+}

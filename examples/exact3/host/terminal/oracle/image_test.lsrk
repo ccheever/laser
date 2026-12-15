@@ -28,7 +28,7 @@ fn term_check_protocol(protocol,len: u32,expected: Slice[u8]) -> bool:
 	for i in 0..<len: data[i]=as_u8(i)
 	var bytes: FixedArray[u8,4400]=fixed_new()
 	let n=term_image_write(protocol:,png: data.as_slice().take(len),cols: 23,rows: 10,edit dst: bytes.as_mut_slice())
-	return n==expected.len and bytes.as_slice().eq_at(0,expected)
+	return n==expected.len and term_match(s: bytes.as_slice(),at: 0,word: expected)
 
 pub fn test_term_protocol_capacity() -> bool:
 	facets fuel

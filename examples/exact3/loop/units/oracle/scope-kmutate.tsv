@@ -1,0 +1,212 @@
+file	line	class	was	became	result	seconds	source
+scope.lsrk	5	1	<	<=	refused	0	for i in 0..<word.len:
+scope.lsrk	6	1	word[i]==61	true	refused	0	if word[i]==61:
+scope.lsrk	6	1	word[i]==61	false	refused	1	if word[i]==61:
+scope.lsrk	6	1	==	!=	refused	1	if word[i]==61:
+scope.lsrk	6	3	61	60	refused	1	if word[i]==61:
+scope.lsrk	6	3	61	62	refused	1	if word[i]==61:
+scope.lsrk	8	2	+	-	refused	1	let value=word.tail(i+1)
+scope.lsrk	8	3	1	2	refused	1	let value=word.tail(i+1)
+scope.lsrk	8	3	1	0	refused	1	let value=word.tail(i+1)
+scope.lsrk	9	1	lo_units_equal(text: key, word: b"CARGO_PROFILE_DEV_DEBUG")	false	refused	1	if lo_units_equal(text: key, word: b"CARGO_PROFILE_DEV_DEBUG"): return lo_units_numeric(value:)
+scope.lsrk	9	1	lo_units_equal(text: key, word: b"CARGO_PROFILE_DEV_DEBUG")	true	refused	1	if lo_units_equal(text: key, word: b"CARGO_PROFILE_DEV_DEBUG"): return lo_units_numeric(value:)
+scope.lsrk	11	1	false	true	refused	1	return false
+scope.lsrk	15	1	arg.len==0 or arg[0]!=45	false	refused	1	if arg.len==0 or arg[0]!=45: return true
+scope.lsrk	15	1	true	false	refused	1	if arg.len==0 or arg[0]!=45: return true
+scope.lsrk	15	1	or	and	refused	1	if arg.len==0 or arg[0]!=45: return true
+scope.lsrk	15	1	==	!=	refused	1	if arg.len==0 or arg[0]!=45: return true
+scope.lsrk	15	1	arg.len==0 or arg[0]!=45	true	refused	1	if arg.len==0 or arg[0]!=45: return true
+scope.lsrk	15	1	!=	==	refused	1	if arg.len==0 or arg[0]!=45: return true
+scope.lsrk	15	3	45	46	refused	1	if arg.len==0 or arg[0]!=45: return true
+scope.lsrk	15	3	0	1	refused	1	if arg.len==0 or arg[0]!=45: return true
+scope.lsrk	15	3	0	1	refused	1	if arg.len==0 or arg[0]!=45: return true
+scope.lsrk	15	3	45	44	refused	1	if arg.len==0 or arg[0]!=45: return true
+scope.lsrk	16	1	false	true	refused	1	if arg.len<2: return false
+scope.lsrk	16	1	arg.len<2	true	refused	0	if arg.len<2: return false
+scope.lsrk	16	1	arg.len<2	false	refused	1	if arg.len<2: return false
+scope.lsrk	16	1	<	<=	refused	1	if arg.len<2: return false
+scope.lsrk	16	3	2	3	refused	1	if arg.len<2: return false
+scope.lsrk	16	3	2	1	refused	1	if arg.len<2: return false
+scope.lsrk	17	3	1	2	refused	1	let c=arg[1]
+scope.lsrk	17	3	1	0	refused	1	let c=arg[1]
+scope.lsrk	18	1	c==45 or c==112	true	refused	1	if c==45 or c==112: return true
+scope.lsrk	18	1	true	false	refused	1	if c==45 or c==112: return true
+scope.lsrk	18	1	==	!=	refused	1	if c==45 or c==112: return true
+scope.lsrk	18	1	or	and	refused	1	if c==45 or c==112: return true
+scope.lsrk	18	1	==	!=	refused	1	if c==45 or c==112: return true
+scope.lsrk	18	1	c==45 or c==112	false	refused	1	if c==45 or c==112: return true
+scope.lsrk	18	3	45	44	refused	1	if c==45 or c==112: return true
+scope.lsrk	18	3	45	46	refused	1	if c==45 or c==112: return true
+scope.lsrk	18	3	112	113	refused	1	if c==45 or c==112: return true
+scope.lsrk	18	3	112	111	refused	1	if c==45 or c==112: return true
+scope.lsrk	19	1	and	or	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	1	==	!=	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	1	==	!=	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	1	or	and	refused	2	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	1	==	!=	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	1	or	and	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	1	or	and	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	1	==	!=	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	1	==	!=	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	1	or	and	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	1	==	!=	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	3	106	105	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	3	118	117	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	3	70	69	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	3	113	112	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	3	114	115	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	3	70	71	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	3	106	107	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	3	2	1	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	3	113	114	refused	0	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	3	114	113	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	3	118	119	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	19	3	2	3	refused	1	return arg.len==2 and (c==106 or c==70 or c==113 or c==114 or c==118)
+scope.lsrk	24	1	<	<=	refused	0	for i in 0..<words.len:
+scope.lsrk	26	2	>>	<<	refused	1	let arg=text.tail(as_u32(key>>32)).take(as_u32(key))
+scope.lsrk	26	3	32	33	refused	1	let arg=text.tail(as_u32(key>>32)).take(as_u32(key))
+scope.lsrk	26	3	32	31	refused	1	let arg=text.tail(as_u32(key>>32)).take(as_u32(key))
+scope.lsrk	27	1	not	(removed)	refused	1	if not lo_units_literal(word: arg): return 0
+scope.lsrk	27	1	not lo_units_literal(word: arg)	false	refused	1	if not lo_units_literal(word: arg): return 0
+scope.lsrk	27	1	not lo_units_literal(word: arg)	true	refused	1	if not lo_units_literal(word: arg): return 0
+scope.lsrk	27	3	0	1	refused	1	if not lo_units_literal(word: arg): return 0
+scope.lsrk	28	1	<	<=	SURVIVED	1	if i<end:
+scope.lsrk	28	1	i<end	true	refused	1	if i<end:
+scope.lsrk	28	1	i<end	false	refused	1	if i<end:
+scope.lsrk	29	1	lo_units_equal(text: arg, word: b"--")	false	refused	1	if lo_units_equal(text: arg, word: b"--"):
+scope.lsrk	29	1	lo_units_equal(text: arg, word: b"--")	true	refused	1	if lo_units_equal(text: arg, word: b"--"):
+scope.lsrk	31	1	not	(removed)	refused	1	else if not lo_units_short_arg(arg:): return 0
+scope.lsrk	31	1	not lo_units_short_arg(arg:)	false	refused	1	else if not lo_units_short_arg(arg:): return 0
+scope.lsrk	31	1	not lo_units_short_arg(arg:)	true	refused	1	else if not lo_units_short_arg(arg:): return 0
+scope.lsrk	31	3	0	1	refused	1	else if not lo_units_short_arg(arg:): return 0
+scope.lsrk	32	2	<<	>>	refused	1	return (as_u64(end)<<32)|2
+scope.lsrk	32	2	|	&	refused	1	return (as_u64(end)<<32)|2
+scope.lsrk	32	3	32	31	refused	1	return (as_u64(end)<<32)|2
+scope.lsrk	32	3	32	33	refused	1	return (as_u64(end)<<32)|2
+scope.lsrk	32	3	2	1	refused	1	return (as_u64(end)<<32)|2
+scope.lsrk	32	3	2	3	refused	1	return (as_u64(end)<<32)|2
+scope.lsrk	36	1	==	!=	refused	2	if words.len==0: return false
+scope.lsrk	36	1	false	true	refused	1	if words.len==0: return false
+scope.lsrk	36	1	words.len==0	true	refused	1	if words.len==0: return false
+scope.lsrk	36	1	words.len==0	false	refused	1	if words.len==0: return false
+scope.lsrk	36	3	0	1	refused	1	if words.len==0: return false
+scope.lsrk	37	1	<	<=	refused	0	for i in 0..<words.len:
+scope.lsrk	39	2	>>	<<	refused	1	let file=text.tail(as_u32(key>>32)).take(as_u32(key))
+scope.lsrk	39	3	32	31	refused	1	let file=text.tail(as_u32(key>>32)).take(as_u32(key))
+scope.lsrk	39	3	32	33	refused	1	let file=text.tail(as_u32(key>>32)).take(as_u32(key))
+scope.lsrk	40	1	false	true	refused	1	if not lo_units_literal(word: file) or not lo_units_game_path(path: file): return false
+scope.lsrk	40	1	not lo_units_literal(word: file) or not lo_units_game_path(path: file)	true	refused	1	if not lo_units_literal(word: file) or not lo_units_game_path(path: file): return false
+scope.lsrk	40	1	not	(removed)	refused	1	if not lo_units_literal(word: file) or not lo_units_game_path(path: file): return false
+scope.lsrk	40	1	not lo_units_literal(word: file) or not lo_units_game_path(path: file)	false	refused	1	if not lo_units_literal(word: file) or not lo_units_game_path(path: file): return false
+scope.lsrk	40	1	not	(removed)	refused	1	if not lo_units_literal(word: file) or not lo_units_game_path(path: file): return false
+scope.lsrk	40	1	or	and	refused	1	if not lo_units_literal(word: file) or not lo_units_game_path(path: file): return false
+scope.lsrk	41	1	true	false	refused	1	return true
+scope.lsrk	46	1	and	or	refused	1	return as_u32(key)==name.len and text.eq_at(as_u32(key>>32),name)
+scope.lsrk	46	1	==	!=	refused	1	return as_u32(key)==name.len and text.eq_at(as_u32(key>>32),name)
+scope.lsrk	46	2	>>	<<	refused	1	return as_u32(key)==name.len and text.eq_at(as_u32(key>>32),name)
+scope.lsrk	46	3	32	31	refused	1	return as_u32(key)==name.len and text.eq_at(as_u32(key>>32),name)
+scope.lsrk	46	3	32	33	refused	1	return as_u32(key)==name.len and text.eq_at(as_u32(key>>32),name)
+scope.lsrk	52	1	<	<=	refused	0	for i in 0..<assignments.len:
+scope.lsrk	54	2	>>	<<	refused	1	let word=text.tail(as_u32(key>>32)).take(as_u32(key))
+scope.lsrk	54	3	32	33	refused	1	let word=text.tail(as_u32(key>>32)).take(as_u32(key))
+scope.lsrk	54	3	32	31	refused	1	let word=text.tail(as_u32(key>>32)).take(as_u32(key))
+scope.lsrk	55	1	not	(removed)	refused	1	if not lo_units_game_assignment(word:): return 0
+scope.lsrk	55	1	not lo_units_game_assignment(word:)	false	refused	1	if not lo_units_game_assignment(word:): return 0
+scope.lsrk	55	1	not lo_units_game_assignment(word:)	true	refused	1	if not lo_units_game_assignment(word:): return 0
+scope.lsrk	55	3	0	1	refused	1	if not lo_units_game_assignment(word:): return 0
+scope.lsrk	56	1	<	<=	refused	1	if words.len<2: return 0
+scope.lsrk	56	1	words.len<2	false	refused	1	if words.len<2: return 0
+scope.lsrk	56	1	words.len<2	true	refused	1	if words.len<2: return 0
+scope.lsrk	56	3	2	3	refused	1	if words.len<2: return 0
+scope.lsrk	56	3	0	1	refused	1	if words.len<2: return 0
+scope.lsrk	56	3	2	1	refused	1	if words.len<2: return 0
+scope.lsrk	57	1	lo_units_arg_is(words:, text:, i: 0, name: b"cargo")	false	refused	1	if lo_units_arg_is(words:, text:, i: 0, name: b"cargo"):
+scope.lsrk	57	1	lo_units_arg_is(words:, text:, i: 0, name: b"cargo")	true	refused	1	if lo_units_arg_is(words:, text:, i: 0, name: b"cargo"):
+scope.lsrk	57	3	0	1	refused	1	if lo_units_arg_is(words:, text:, i: 0, name: b"cargo"):
+scope.lsrk	58	1	lo_units_arg_is(words:, text:, i: 1, name: b"test") or lo_units_arg_is(words:, text:, i: 1, name: b"build")	true	refused	1	if lo_units_arg_is(words:, text:, i: 1, name: b"test") or lo_units_arg_is(words:, text:, i: 1, name: b"build"):
+scope.lsrk	58	1	or	and	refused	1	if lo_units_arg_is(words:, text:, i: 1, name: b"test") or lo_units_arg_is(words:, text:, i: 1, name: b"build"):
+scope.lsrk	58	1	lo_units_arg_is(words:, text:, i: 1, name: b"test") or lo_units_arg_is(words:, text:, i: 1, name: b"build")	false	refused	1	if lo_units_arg_is(words:, text:, i: 1, name: b"test") or lo_units_arg_is(words:, text:, i: 1, name: b"build"):
+scope.lsrk	58	3	1	2	refused	1	if lo_units_arg_is(words:, text:, i: 1, name: b"test") or lo_units_arg_is(words:, text:, i: 1, name: b"build"):
+scope.lsrk	58	3	1	2	refused	1	if lo_units_arg_is(words:, text:, i: 1, name: b"test") or lo_units_arg_is(words:, text:, i: 1, name: b"build"):
+scope.lsrk	58	3	1	0	refused	1	if lo_units_arg_is(words:, text:, i: 1, name: b"test") or lo_units_arg_is(words:, text:, i: 1, name: b"build"):
+scope.lsrk	58	3	1	0	refused	1	if lo_units_arg_is(words:, text:, i: 1, name: b"test") or lo_units_arg_is(words:, text:, i: 1, name: b"build"):
+scope.lsrk	59	3	2	1	refused	1	return lo_units_game_cargo(words: words.tail(2), text:)
+scope.lsrk	59	3	2	3	refused	1	return lo_units_game_cargo(words: words.tail(2), text:)
+scope.lsrk	60	1	lo_units_arg_is(words:, text:, i: 0, name: b"bun")	false	refused	1	if lo_units_arg_is(words:, text:, i: 0, name: b"bun"):
+scope.lsrk	60	1	lo_units_arg_is(words:, text:, i: 0, name: b"bun")	true	refused	1	if lo_units_arg_is(words:, text:, i: 0, name: b"bun"):
+scope.lsrk	60	3	0	1	refused	1	if lo_units_arg_is(words:, text:, i: 0, name: b"bun"):
+scope.lsrk	61	1	lo_units_arg_is(words:, text:, i: 1, name: b"test")	false	refused	1	if lo_units_arg_is(words:, text:, i: 1, name: b"test"):
+scope.lsrk	61	1	lo_units_arg_is(words:, text:, i: 1, name: b"test")	true	refused	1	if lo_units_arg_is(words:, text:, i: 1, name: b"test"):
+scope.lsrk	61	3	1	0	refused	1	if lo_units_arg_is(words:, text:, i: 1, name: b"test"):
+scope.lsrk	61	3	1	2	refused	1	if lo_units_arg_is(words:, text:, i: 1, name: b"test"):
+scope.lsrk	62	1	lo_units_game_bun(words: words.tail(2), text:)	false	refused	1	if lo_units_game_bun(words: words.tail(2), text:): return 1
+scope.lsrk	62	1	lo_units_game_bun(words: words.tail(2), text:)	true	refused	1	if lo_units_game_bun(words: words.tail(2), text:): return 1
+scope.lsrk	62	3	1	2	refused	1	if lo_units_game_bun(words: words.tail(2), text:): return 1
+scope.lsrk	62	3	1	0	refused	1	if lo_units_game_bun(words: words.tail(2), text:): return 1
+scope.lsrk	62	3	2	3	refused	1	if lo_units_game_bun(words: words.tail(2), text:): return 1
+scope.lsrk	62	3	2	1	refused	1	if lo_units_game_bun(words: words.tail(2), text:): return 1
+scope.lsrk	63	1	and	or	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 1, name: b"game/fixtures/arena-shooter/tests/wasm-pins.mjs"):
+scope.lsrk	63	1	words.len==3 and lo_units_arg_is(words:, text:, i: 1, name: b"game/fixtures/arena-shooter/tests/wasm-pins.mjs")	true	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 1, name: b"game/fixtures/arena-shooter/tests/wasm-pins.mjs"):
+scope.lsrk	63	1	words.len==3 and lo_units_arg_is(words:, text:, i: 1, name: b"game/fixtures/arena-shooter/tests/wasm-pins.mjs")	false	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 1, name: b"game/fixtures/arena-shooter/tests/wasm-pins.mjs"):
+scope.lsrk	63	1	==	!=	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 1, name: b"game/fixtures/arena-shooter/tests/wasm-pins.mjs"):
+scope.lsrk	63	3	1	2	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 1, name: b"game/fixtures/arena-shooter/tests/wasm-pins.mjs"):
+scope.lsrk	63	3	3	2	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 1, name: b"game/fixtures/arena-shooter/tests/wasm-pins.mjs"):
+scope.lsrk	63	3	1	0	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 1, name: b"game/fixtures/arena-shooter/tests/wasm-pins.mjs"):
+scope.lsrk	63	3	3	4	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 1, name: b"game/fixtures/arena-shooter/tests/wasm-pins.mjs"):
+scope.lsrk	64	1	lo_units_arg_is(words:, text:, i: 2, name: b"${CARGO_TARGET_DIR:-game/target}/wasm32-unknown-unknown/release/examples/arena_pins_wasm.wasm")	true	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"${CARGO_TARGET_DIR:-game/target}/wasm32-unknown-unknown/release/examples/arena_pins_wasm.wasm"): return 1
+scope.lsrk	64	1	lo_units_arg_is(words:, text:, i: 2, name: b"${CARGO_TARGET_DIR:-game/target}/wasm32-unknown-unknown/release/examples/arena_pins_wasm.wasm")	false	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"${CARGO_TARGET_DIR:-game/target}/wasm32-unknown-unknown/release/examples/arena_pins_wasm.wasm"): return 1
+scope.lsrk	64	3	1	2	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"${CARGO_TARGET_DIR:-game/target}/wasm32-unknown-unknown/release/examples/arena_pins_wasm.wasm"): return 1
+scope.lsrk	64	3	1	0	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"${CARGO_TARGET_DIR:-game/target}/wasm32-unknown-unknown/release/examples/arena_pins_wasm.wasm"): return 1
+scope.lsrk	64	3	2	1	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"${CARGO_TARGET_DIR:-game/target}/wasm32-unknown-unknown/release/examples/arena_pins_wasm.wasm"): return 1
+scope.lsrk	64	3	2	3	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"${CARGO_TARGET_DIR:-game/target}/wasm32-unknown-unknown/release/examples/arena_pins_wasm.wasm"): return 1
+scope.lsrk	65	1	words.len==4 and lo_units_arg_is(words:, text:, i: 0, name: b"command")	true	refused	1	if words.len==4 and lo_units_arg_is(words:, text:, i: 0, name: b"command"):
+scope.lsrk	65	1	words.len==4 and lo_units_arg_is(words:, text:, i: 0, name: b"command")	false	refused	1	if words.len==4 and lo_units_arg_is(words:, text:, i: 0, name: b"command"):
+scope.lsrk	65	1	==	!=	refused	1	if words.len==4 and lo_units_arg_is(words:, text:, i: 0, name: b"command"):
+scope.lsrk	65	1	and	or	refused	1	if words.len==4 and lo_units_arg_is(words:, text:, i: 0, name: b"command"):
+scope.lsrk	65	3	4	5	refused	1	if words.len==4 and lo_units_arg_is(words:, text:, i: 0, name: b"command"):
+scope.lsrk	65	3	0	1	refused	1	if words.len==4 and lo_units_arg_is(words:, text:, i: 0, name: b"command"):
+scope.lsrk	65	3	4	3	refused	1	if words.len==4 and lo_units_arg_is(words:, text:, i: 0, name: b"command"):
+scope.lsrk	66	1	not	(removed)	refused	1	if not lo_units_arg_is(words:, text:, i: 1, name: b"-v"): return 0
+scope.lsrk	66	1	not lo_units_arg_is(words:, text:, i: 1, name: b"-v")	false	refused	1	if not lo_units_arg_is(words:, text:, i: 1, name: b"-v"): return 0
+scope.lsrk	66	1	not lo_units_arg_is(words:, text:, i: 1, name: b"-v")	true	refused	1	if not lo_units_arg_is(words:, text:, i: 1, name: b"-v"): return 0
+scope.lsrk	66	3	0	1	refused	1	if not lo_units_arg_is(words:, text:, i: 1, name: b"-v"): return 0
+scope.lsrk	66	3	1	2	refused	1	if not lo_units_arg_is(words:, text:, i: 1, name: b"-v"): return 0
+scope.lsrk	66	3	1	0	refused	1	if not lo_units_arg_is(words:, text:, i: 1, name: b"-v"): return 0
+scope.lsrk	67	1	not	(removed)	refused	1	if not lo_units_arg_is(words:, text:, i: 3, name: b">/dev/null"): return 0
+scope.lsrk	67	1	not lo_units_arg_is(words:, text:, i: 3, name: b">/dev/null")	false	refused	1	if not lo_units_arg_is(words:, text:, i: 3, name: b">/dev/null"): return 0
+scope.lsrk	67	1	not lo_units_arg_is(words:, text:, i: 3, name: b">/dev/null")	true	refused	1	if not lo_units_arg_is(words:, text:, i: 3, name: b">/dev/null"): return 0
+scope.lsrk	67	3	3	2	refused	1	if not lo_units_arg_is(words:, text:, i: 3, name: b">/dev/null"): return 0
+scope.lsrk	67	3	3	4	refused	1	if not lo_units_arg_is(words:, text:, i: 3, name: b">/dev/null"): return 0
+scope.lsrk	67	3	0	1	refused	1	if not lo_units_arg_is(words:, text:, i: 3, name: b">/dev/null"): return 0
+scope.lsrk	68	1	or	and	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"python3") or lo_units_arg_is(words:, text:, i: 2, name: b"c++"): return 1
+scope.lsrk	68	1	lo_units_arg_is(words:, text:, i: 2, name: b"python3") or lo_units_arg_is(words:, text:, i: 2, name: b"c++")	false	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"python3") or lo_units_arg_is(words:, text:, i: 2, name: b"c++"): return 1
+scope.lsrk	68	1	lo_units_arg_is(words:, text:, i: 2, name: b"python3") or lo_units_arg_is(words:, text:, i: 2, name: b"c++")	true	refused	0	if lo_units_arg_is(words:, text:, i: 2, name: b"python3") or lo_units_arg_is(words:, text:, i: 2, name: b"c++"): return 1
+scope.lsrk	68	3	2	3	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"python3") or lo_units_arg_is(words:, text:, i: 2, name: b"c++"): return 1
+scope.lsrk	68	3	1	0	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"python3") or lo_units_arg_is(words:, text:, i: 2, name: b"c++"): return 1
+scope.lsrk	68	3	2	1	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"python3") or lo_units_arg_is(words:, text:, i: 2, name: b"c++"): return 1
+scope.lsrk	68	3	2	3	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"python3") or lo_units_arg_is(words:, text:, i: 2, name: b"c++"): return 1
+scope.lsrk	68	3	2	1	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"python3") or lo_units_arg_is(words:, text:, i: 2, name: b"c++"): return 1
+scope.lsrk	68	3	1	2	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"python3") or lo_units_arg_is(words:, text:, i: 2, name: b"c++"): return 1
+scope.lsrk	69	1	==	!=	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 0, name: b"python3"):
+scope.lsrk	69	1	words.len==3 and lo_units_arg_is(words:, text:, i: 0, name: b"python3")	true	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 0, name: b"python3"):
+scope.lsrk	69	1	and	or	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 0, name: b"python3"):
+scope.lsrk	69	1	words.len==3 and lo_units_arg_is(words:, text:, i: 0, name: b"python3")	false	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 0, name: b"python3"):
+scope.lsrk	69	3	3	2	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 0, name: b"python3"):
+scope.lsrk	69	3	0	1	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 0, name: b"python3"):
+scope.lsrk	69	3	3	4	refused	1	if words.len==3 and lo_units_arg_is(words:, text:, i: 0, name: b"python3"):
+scope.lsrk	70	1	not lo_units_arg_is(words:, text:, i: 1, name: b"game/physics/core/tests/sweep/replay.py")	false	refused	1	if not lo_units_arg_is(words:, text:, i: 1, name: b"game/physics/core/tests/sweep/replay.py"): return 0
+scope.lsrk	70	1	not	(removed)	refused	1	if not lo_units_arg_is(words:, text:, i: 1, name: b"game/physics/core/tests/sweep/replay.py"): return 0
+scope.lsrk	70	1	not lo_units_arg_is(words:, text:, i: 1, name: b"game/physics/core/tests/sweep/replay.py")	true	refused	1	if not lo_units_arg_is(words:, text:, i: 1, name: b"game/physics/core/tests/sweep/replay.py"): return 0
+scope.lsrk	70	3	1	2	refused	1	if not lo_units_arg_is(words:, text:, i: 1, name: b"game/physics/core/tests/sweep/replay.py"): return 0
+scope.lsrk	70	3	1	0	refused	1	if not lo_units_arg_is(words:, text:, i: 1, name: b"game/physics/core/tests/sweep/replay.py"): return 0
+scope.lsrk	70	3	0	1	refused	1	if not lo_units_arg_is(words:, text:, i: 1, name: b"game/physics/core/tests/sweep/replay.py"): return 0
+scope.lsrk	71	1	lo_units_arg_is(words:, text:, i: 2, name: b"--gate") or lo_units_arg_is(words:, text:, i: 2, name: b"--prepare")	true	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"--gate") or lo_units_arg_is(words:, text:, i: 2, name: b"--prepare"): return 1
+scope.lsrk	71	1	lo_units_arg_is(words:, text:, i: 2, name: b"--gate") or lo_units_arg_is(words:, text:, i: 2, name: b"--prepare")	false	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"--gate") or lo_units_arg_is(words:, text:, i: 2, name: b"--prepare"): return 1
+scope.lsrk	71	1	or	and	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"--gate") or lo_units_arg_is(words:, text:, i: 2, name: b"--prepare"): return 1
+scope.lsrk	71	3	2	1	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"--gate") or lo_units_arg_is(words:, text:, i: 2, name: b"--prepare"): return 1
+scope.lsrk	71	3	2	3	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"--gate") or lo_units_arg_is(words:, text:, i: 2, name: b"--prepare"): return 1
+scope.lsrk	71	3	2	3	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"--gate") or lo_units_arg_is(words:, text:, i: 2, name: b"--prepare"): return 1
+scope.lsrk	71	3	1	2	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"--gate") or lo_units_arg_is(words:, text:, i: 2, name: b"--prepare"): return 1
+scope.lsrk	71	3	1	0	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"--gate") or lo_units_arg_is(words:, text:, i: 2, name: b"--prepare"): return 1
+scope.lsrk	71	3	2	1	refused	1	if lo_units_arg_is(words:, text:, i: 2, name: b"--gate") or lo_units_arg_is(words:, text:, i: 2, name: b"--prepare"): return 1
+scope.lsrk	72	3	0	1	refused	1	return 0

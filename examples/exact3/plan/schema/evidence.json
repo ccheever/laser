@@ -12,9 +12,9 @@
       "command": "$LASER verify schema.lsrk --target=native64 --lean --json",
       "cwd": "$WORK",
       "exit": 0,
-      "approved": 1305,
-      "sites": 2118,
-      "residual": 813
+      "approved": 1348,
+      "sites": 2188,
+      "residual": 840
     },
     {
       "rung": 1,
@@ -27,9 +27,9 @@
       "command": "$LASER verify schema.lsrk --target=wasm32 --lean --json",
       "cwd": "$WORK",
       "exit": 0,
-      "approved": 1305,
-      "sites": 2118,
-      "residual": 813
+      "approved": 1348,
+      "sites": 2188,
+      "residual": 840
     },
     {
       "rung": 1,
@@ -96,13 +96,28 @@
       "command": "$LASER verify rows.lsrk --target=native64 --lean --json",
       "cwd": "$WORK",
       "exit": 0,
-      "approved": 2327,
-      "sites": 3222,
-      "residual": 895
+      "approved": 2371,
+      "sites": 3294,
+      "residual": 923
     },
     {
       "rung": 1,
       "command": "$LASER build rows.lsrk --target=native64 --lean --release --emit-abi rowsabi --static-lib librows.a",
+      "cwd": "$WORK",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "command": "$LASER verify rows.lsrk --target=wasm32 --lean --json",
+      "cwd": "$WORK",
+      "exit": 0,
+      "approved": 2371,
+      "sites": 3294,
+      "residual": 923
+    },
+    {
+      "rung": 1,
+      "command": "$LASER build rows.lsrk --target=wasm32 --lean --release -o rows.wasm",
       "cwd": "$WORK",
       "exit": 0
     },
@@ -114,13 +129,9 @@
     },
     {
       "rung": 1,
-      "command": "$LASER build rows.lsrk --target=wasm32 --lean --release -o rows.wasm",
+      "command": "node $SRC/oracle/store.js",
       "cwd": "$WORK",
-      "exit": 1,
-      "unsupported": [
-        "wasm32 clang failed (exit status: 1):",
-        "<stdin>:2811:38: error: unknown type name 'LaserArena'"
-      ]
+      "exit": 0
     },
     {
       "rung": 2,
@@ -180,7 +191,7 @@
     },
     {
       "rung": 2,
-      "command": "./emit validate 75",
+      "command": "./emit validate 86",
       "cwd": "$WORK",
       "exit": 0
     },
@@ -210,7 +221,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 14,
+      "passed": 16,
       "failed": 0
     },
     {
@@ -223,7 +234,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 12,
+      "passed": 14,
       "failed": 2,
       "mutation": [
         "s[version]!=55",
@@ -240,7 +251,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 13,
+      "passed": 15,
       "failed": 1,
       "mutation": [
         "48+plan_schema_width(tag)",
@@ -257,7 +268,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 13,
+      "passed": 15,
       "failed": 1,
       "mutation": [
         "Operand::Idx(",
@@ -274,7 +285,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 13,
+      "passed": 15,
       "failed": 1,
       "mutation": [
         "StdlibDefault::Number(f64::MAX)",
@@ -291,7 +302,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 13,
+      "passed": 15,
       "failed": 1,
       "mutation": [
         "group==5 and ext",
@@ -308,11 +319,45 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 12,
+      "passed": 14,
       "failed": 2,
       "mutation": [
         "wire==index",
         "wire!=index"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test generation6.lsrk --json",
+      "cwd": "$WORK",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 15,
+      "failed": 1,
+      "mutation": [
+        "byte<=122",
+        "byte<=121"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test generation7.lsrk --json",
+      "cwd": "$WORK",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 15,
+      "failed": 1,
+      "mutation": [
+        "s[a+1]==92 and s[a+2]==34",
+        "s[a+1]==92"
       ]
     },
     {
@@ -339,11 +384,11 @@
       "cwd": "$WORK",
       "exit": 0,
       "mutation": [
-        ">128",
-        ">129"
+        "plan_schema_count(s:, ends:, arr: tables)>128",
+        "plan_schema_count(s:, ends:, arr: tables)>129"
       ],
       "reviewer_mutant": "n4",
-      "failed_probe": "test_plan_limit_72"
+      "failed_probe": "test_plan_limit_83"
     },
     {
       "rung": 2,
@@ -357,11 +402,47 @@
       "cwd": "$WORK",
       "exit": 0,
       "mutation": [
-        ">128",
-        ">=128"
+        "plan_schema_count(s:, ends:, arr: tables)>128",
+        "plan_schema_count(s:, ends:, arr: tables)>=128"
       ],
       "reviewer_mutant": "n4b",
-      "failed_probe": "test_plan_limit_71"
+      "failed_probe": "test_plan_limit_82"
+    },
+    {
+      "rung": 2,
+      "command": "$LASER build M7.lsrk --exe M7",
+      "cwd": "$WORK",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "./M7",
+      "cwd": "$WORK",
+      "exit": 0,
+      "mutation": [
+        "return x<=y and y<=4294967295",
+        "return x<y and y<=4294967295"
+      ],
+      "reviewer_mutant": "M7",
+      "failed_probe": "test_plan_validation_8"
+    },
+    {
+      "rung": 2,
+      "command": "$LASER build M8.lsrk --exe M8",
+      "cwd": "$WORK",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "./M8",
+      "cwd": "$WORK",
+      "exit": 0,
+      "mutation": [
+        "if op and base_compare(a: text, b: b\"Stdlib\")",
+        "if base_compare(a: text, b: b\"Stdlib\")"
+      ],
+      "reviewer_mutant": "M8",
+      "failed_probe": "test_plan_validation_12"
     },
     {
       "rung": 2,
@@ -399,7 +480,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 11,
+      "passed": 13,
       "failed": 0
     },
     {
@@ -412,8 +493,8 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 6,
-      "failed": 5,
+      "passed": 7,
+      "failed": 6,
       "mutation": [
         "as_u64(data[pos+j])<<(j*8)",
         "as_u64(data[pos+j])<<(j*7)"
@@ -429,7 +510,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 7,
+      "passed": 9,
       "failed": 4,
       "mutation": [
         "it.back-=1",
@@ -446,8 +527,8 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 4,
-      "failed": 7,
+      "passed": 5,
+      "failed": 8,
       "mutation": [
         "fresh.rows+=1",
         "fresh.rows+=2"
@@ -463,7 +544,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 7,
+      "passed": 9,
       "failed": 4,
       "mutation": [
         "cells[p+j]=row[j]",
@@ -480,7 +561,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 48,
+      "passed": 54,
       "failed": 0
     },
     {
@@ -493,7 +574,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 42,
+      "passed": 48,
       "failed": 0
     },
     {
@@ -506,7 +587,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 32,
+      "passed": 38,
       "failed": 10,
       "mutation": [
         "s[i+1]==95",
@@ -523,7 +604,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 32,
+      "passed": 38,
       "failed": 10,
       "mutation": [
         "s[ext]!=116",
@@ -540,7 +621,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 27,
+      "passed": 33,
       "failed": 15,
       "mutation": [
         "n: as_u64(i)",
@@ -557,7 +638,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 31,
+      "passed": 37,
       "failed": 11,
       "mutation": [
         "FORMAT.SHA256",
@@ -574,8 +655,8 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 13,
-      "failed": 29,
+      "passed": 18,
+      "failed": 30,
       "mutation": [
         "hash.read_u32_le(4)",
         "hash.read_u32_le(3)"
@@ -591,7 +672,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 41,
+      "passed": 47,
       "failed": 1,
       "mutation": [
         "not ops and s[ext]!=116",
@@ -609,7 +690,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 41,
+      "passed": 47,
       "failed": 1,
       "mutation": [
         "ops and s[ext]==110",
@@ -627,7 +708,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 41,
+      "passed": 47,
       "failed": 1,
       "mutation": [
         "else if n>0 and s[n-1]==44:",
@@ -645,7 +726,7 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 39,
+      "passed": 45,
       "failed": 3,
       "mutation": [
         "if name==s.len or s[name]==110:",
@@ -663,13 +744,31 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 41,
+      "passed": 47,
       "failed": 1,
       "mutation": [
         "w.pos>0 and dst[w.pos-1]==44:",
         "w.pos>0 and dst[w.pos-1]==45:"
       ],
       "reviewer_mutant": "s4b"
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test short10.lsrk --json",
+      "cwd": "$WORK",
+      "exit": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 47,
+      "failed": 1,
+      "mutation": [
+        "if ext==s.len or s[ext]==110: return 2",
+        "if ext==s.len: return 2"
+      ],
+      "reviewer_mutant": "M16"
     },
     {
       "rung": 3,
@@ -763,6 +862,18 @@
     },
     {
       "rung": 3,
+      "command": "$RUSTC --edition=2021 bypass.rs -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/aac8fcf3b3d57303/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/8b791123e6c59498/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/df78f9fa07959017/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/74076bdf57a649d3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/610fe189ef6bc6f2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/64d62fec3dee5a9e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/34a8851e61e82a40/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/949cf9ea06e19310/out -Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/46e6e27f9ef14869/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/80163a1c3698df67/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/9488ac72b5d12ead/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libc/90c53ae6089c77a8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/4b45b639063e5505/out -Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/0cde3ba97df619c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/fe568764dec53c0e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/7bb08c7e85718523/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/44cdfa50b601a5a5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/b1296ec107e6590e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/c5a12bf7e61eb18f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/8f345ae159f83a63/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/e7a1709611b12b64/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/a772f3951965a145/out -Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/1f75fb2c228b51f0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/7d6811f85215f68b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/43ab554fa15d8522/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/72827fcd33267501/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/1215132328bc3bb6/out --extern serde=$CARGO_TARGET_DIR/debug/build/serde/44cdfa50b601a5a5/out/libserde-44cdfa50b601a5a5.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/e7a1709611b12b64/out/libserde_json-e7a1709611b12b64.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib -L. --extern=schema_rows=$WORK/libtraced.rlib -o discard",
+      "cwd": "$WORK",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "command": "./discard",
+      "cwd": "$WORK",
+      "exit": 101
+    },
+    {
+      "rung": 3,
       "command": "cargo test --offline --locked -p exact-plan",
       "cwd": "$WORK/workspace",
       "exit": 0,
@@ -794,19 +905,29 @@
   ],
   "files": {
     "plan/build.rs": 2,
-    "plan/build/digest.rs": 2,
+    "plan/build/digest.rs": 3,
     "plan/build/rows.rs": 2,
-    "plan/tests/digest.rs": 2
+    "plan/tests/digest.rs": 3
   },
   "ok": true,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "base_snapshot": "006",
+  "base_sha256": {
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a"
+  },
   "source_sha256": {
-    "schema": "211e7411fc7d114f0732530808623739455dc948f32f1148d4e3a0417acc269c",
+    "schema": "3821f0e969a173718d6afe29449abbb51e3c881d8571751c8b5e7321ad3ea49f",
     "wire": "c7a5b03f95df8f5a4991ff4af02b46983824d7a3949124ba8b0e3efab72219c9",
-    "rows": "59d2e571cb2e3ce744a846a7e6d178dba752408be9dfdaafb36656be9a17f769"
+    "rows": "08e20b872bbf8d94981f98f959d5362f9dac6eb61151f77ba2e71fc6ac0e660b"
   },
   "wasm_matched_bytes": {
     "typed.lsrk": "87165",
@@ -834,37 +955,49 @@
     "plan_schema_digest": 1,
     "plan_schema_rows_unpack": 1
   },
+  "wasm_store_cases": 30,
   "test_cases": 5,
   "sorted_object_ns": [
     {
       "keys": 200,
       "bytes": 3091,
-      "rust": 49375,
-      "k": 57083
+      "rust": 54958,
+      "k": 61583
     },
     {
       "keys": 1000,
       "bytes": 15891,
-      "rust": 170334,
-      "k": 226250
+      "rust": 226417,
+      "k": 238708
     },
     {
       "keys": 4000,
       "bytes": 66891,
-      "rust": 783166,
-      "k": 930250
+      "rust": 767083,
+      "k": 894292
     },
     {
       "keys": 10000,
       "bytes": 168891,
-      "rust": 2137084,
-      "k": 2322125
+      "rust": 2160625,
+      "k": 2778875
     }
   ],
   "digest_comparisons": 10800,
   "schema_variants": [
     "valid",
+    "table_type_component_extension",
+    "table_type_component_frames_extension",
+    "table_type_omit_empty_tail",
+    "default_literal_bad",
+    "default_literal_\"x\"",
+    "default_literal_0",
     "private_enum",
+    "equal_range",
+    "ascending_range",
+    "param_descending",
+    "op_stdlib",
+    "field_stdlib",
     "private_type",
     "private_empty",
     "max_tables",
@@ -940,7 +1073,7 @@
     "number_default"
   ],
   "reference_command": "$CARGO_TARGET_DIR/.../build_script_build in $WORK/reference for each schema variant",
-  "vectors_sha256": "ce81cd93783a0448e263ea98f158af38a0b54340bfc43757f1badb585ca8cded",
+  "vectors_sha256": "391a2cdc83a30c0ead216a350a9dfa0a404e73ae1d7eca6cdeba70fdf2074490",
   "stock_suites": {
     "exact-plan": {
       "passed": 164,
@@ -951,7 +1084,7 @@
       "ignored": 0
     }
   },
-  "native_limit_tests": 99,
+  "native_limit_tests": 110,
   "adapter_probes": {
     "edges": [
       "scalars 1112064 differences 0",
@@ -986,6 +1119,18 @@
         "accepted": 705617,
         "refused": 294383
       },
+      "cells_full": {
+        "accepted": 1000000,
+        "refused": 0
+      },
+      "cells_core": {
+        "accepted": 881620,
+        "refused": 118380
+      },
+      "cells_table": {
+        "accepted": 706631,
+        "refused": 293369
+      },
       "codec": {
         "accepted": 941268,
         "refused": 58732
@@ -999,19 +1144,22 @@
         "refused": 499993
       },
       "wire_row": {
-        "accepted": 399632,
-        "refused": 600368
+        "accepted": 307901,
+        "refused": 692099
       },
       "rows_unpack": {
-        "accepted": 886057,
-        "refused": 113943
+        "accepted": 892403,
+        "refused": 107597
       }
     },
+    "projected": 10,
     "bypasses_rejected": [
       "bridge::digest(v.clone())",
       "bridge::core_abi_digest(v.clone())",
       "bridge::table_digest(&v[\"tables\"][0], &v[\"opcodes\"])",
-      "generate_source(include_bytes!(\"format.json\"))",
+      "generate_source(include_bytes!(\"format.json\")).0",
+      "table_digest(input, 0)",
+      "generate_source(input).1.tables[0].name.clone()",
       "pascal(\"\u0277_x\")",
       "icon_path(\"icons\", \"path\")",
       "matches!(parse_codec(\"idx:nodes\"),Codec::Idx(n) if n==\"nodes\")",
@@ -1034,15 +1182,45 @@
       "rows.clone().to_mut().clone()",
       "owned.get(1)"
     ],
-    "stock_replacement": "value_digest in bridge::digest(v.clone())"
+    "altered_results_rejected": [
+      "bridge::digest(v.clone())",
+      "bridge::core_abi_digest(v.clone())",
+      "bridge::table_digest(&v[\"tables\"][0], &v[\"opcodes\"])",
+      "generate_source(include_bytes!(\"format.json\")).0",
+      "table_digest(input, 0)",
+      "generate_source(input).1.tables[0].name.clone()",
+      "pascal(\"\u0277_x\")",
+      "icon_path(\"icons\", \"path\")",
+      "matches!(parse_codec(\"idx:nodes\"),Codec::Idx(n) if n==\"nodes\")",
+      "codec_width(&Codec::U16)",
+      "row_width(&table)",
+      "host::wire(2, 3)",
+      "host::span(1, 2, 3)",
+      "host::indices(1, 2, 3)",
+      "host::ordinal(\"aa\\0bb\\0\", \"bb\")",
+      "host::name(\"aa\\0bb\\0\", 1)",
+      "host::call(3, 1, 2, false, 0)",
+      "host::bit(b\"01\", 1)",
+      "host::empty(2)",
+      "host::positions(3).take(4).collect::<Vec<_>>()",
+      "rows.len()",
+      "rows.get(1)",
+      "rows.iter().next_back()",
+      "rows.iter().next()",
+      "rows.iter().size_hint()",
+      "rows.clone().to_mut().clone()",
+      "owned.get(1)"
+    ],
+    "discarded_result": "pascal in pascal(\"\u0277_x\")",
+    "stock_replacement": "cells_digest in bridge::digest(v.clone())"
   },
-  "integration_scope": "Rust owns Vec<R> and its mutable loans, serializes Value and bridges declarations to companion generators. See coverage.csv.",
-  "adapter_vectors_sha256": "ce81cd93783a0448e263ea98f158af38a0b54340bfc43757f1badb585ca8cded",
-  "mutations_rejected": 22,
-  "three_arm_tests": 176,
+  "integration_scope": "Rust owns Vec<R> and its mutable loans, lends Value nodes and bridges declarations to companion generators. See coverage.csv.",
+  "adapter_vectors_sha256": "391a2cdc83a30c0ead216a350a9dfa0a404e73ae1d7eca6cdeba70fdf2074490",
+  "mutations_rejected": 27,
+  "three_arm_tests": 192,
   "schema_inputs": {
-    "accepted": 7,
-    "rejected": 68
+    "accepted": 10,
+    "rejected": 76
   },
   "adapter": "oracle/integrate.py replaces build.rs and build/digest.rs, removes build/rows.rs and verifies byte-identical tests",
   "pins_sha256": {
@@ -1057,7 +1235,7 @@
     "plan/build/rows.rs": 138,
     "plan/tests/digest.rs": 116
   },
-  "compiler_sha256": "307adbd227b0d0beaa71e55591a4cd07883f00e5edfd584f63e4453dca9b60b1",
+  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
   "separate_kmutate_runs": {
     "run": "preflight",
     "files": {
@@ -1081,6 +1259,11 @@
         "seeded": 40,
         "survived": 3
       },
+      "digest.lsrk": {
+        "exit": 1,
+        "seeded": 40,
+        "survived": 1
+      },
       "emit.lsrk": {
         "exit": 0,
         "seeded": 40,
@@ -1091,10 +1274,15 @@
         "seeded": 40,
         "survived": 1
       },
-      "rows.lsrk": {
-        "exit": 0,
+      "hash.lsrk": {
+        "exit": 1,
+        "seeded": 9,
+        "survived": 1
+      },
+      "json.lsrk": {
+        "exit": 1,
         "seeded": 40,
-        "survived": 0
+        "survived": 3
       },
       "runtime.lsrk": {
         "exit": 1,
@@ -1111,35 +1299,30 @@
         "seeded": 40,
         "survived": 0
       },
-      "validate.lsrk": {
+      "value.lsrk": {
         "exit": 1,
         "seeded": 40,
-        "survived": 1
+        "survived": 2
       },
       "vocab.lsrk": {
         "exit": 0,
         "seeded": 40,
         "survived": 0
       },
+      "rows.lsrk": {
+        "exit": 1,
+        "seeded": 40,
+        "survived": 1
+      },
       "wire.lsrk": {
         "exit": 1,
         "seeded": 40,
         "survived": 1
       },
-      "digest.lsrk": {
+      "validate.lsrk": {
         "exit": 1,
         "seeded": 40,
         "survived": 1
-      },
-      "hash.lsrk": {
-        "exit": 1,
-        "seeded": 9,
-        "survived": 1
-      },
-      "json.lsrk": {
-        "exit": 1,
-        "seeded": 40,
-        "survived": 3
       }
     },
     "run_index": {
@@ -1147,24 +1330,25 @@
       "constants.lsrk": 0,
       "cursor.lsrk": 0,
       "descriptors.lsrk": 0,
+      "digest.lsrk": 0,
       "emit.lsrk": 0,
       "generate.lsrk": 0,
-      "rows.lsrk": 0,
+      "hash.lsrk": 0,
+      "json.lsrk": 0,
       "runtime.lsrk": 0,
       "rust.lsrk": 0,
       "typed.lsrk": 0,
-      "validate.lsrk": 0,
+      "value.lsrk": 0,
       "vocab.lsrk": 0,
-      "wire.lsrk": 0,
-      "digest.lsrk": 1,
-      "hash.lsrk": 1,
-      "json.lsrk": 1
+      "rows.lsrk": 1,
+      "wire.lsrk": 1,
+      "validate.lsrk": 2
     },
     "command": "kmutate FILE --root . --run \"python3 -B oracle/mutate.py FILE\" --out $WORK/mutations/STEM.tsv",
     "inputs": {
       "schema/wire.lsrk": "d340a6d9d0631a1a8fb8e8d9988ac050ed9e32138c58bd2b720acf5143965e78",
-      "schema/digest.lsrk": "5bc55bb9d5d8ec54860dd9d21f37b9487920c60a94a1f9557c919177c694059c",
-      "schema/rows.lsrk": "3635f7eb1fc335f9209a8c878122dad0763b7d4c77bb04176dfd5ee753bb3d25",
+      "schema/digest.lsrk": "1517f134c5f2772da7d1e14151084e8ec1ebc6204d2b8a25210af6e865b73a3f",
+      "schema/rows.lsrk": "489b3714618daf6c57355b8620fedecf1a906bbbb67ddcb274f5f29c86088d7c",
       "schema/vocab.lsrk": "98f636a97ee79497a341efe59039f81efa39d7adfe5607d6e7a9a11f5bea97f7",
       "schema/hash.lsrk": "b0b62cfd5cac07df8435472edce2d7aa8746851eb159ce4caea84479d66ae8c6",
       "schema/rust.lsrk": "b7a397058a1ac0d457e635e6d89185b41bfc47a85902102d92fee4dcd2aa6e54",
@@ -1173,8 +1357,9 @@
       "schema/typed.lsrk": "0524cd8fb4fb8656ce29f3b8b24578f870adf7eba7189aa3213ce69d377d9d57",
       "schema/emit.lsrk": "611aa898545e70e649623900b64b353ab54c722cf6498b233b9b132d812616dd",
       "schema/descriptors.lsrk": "8db49ba4e68999955ae93e1b2e9490e9f04650727b0c592655e3c44692bf0ed9",
-      "schema/validate.lsrk": "100b24f835f4bf9dc4f4dead54475c4b98170972ad7ef843febdbd8c44d77885",
+      "schema/validate.lsrk": "09314b74a0807afbdecc77fcf72c5756fbffe92a1a96f7484239e638dbcbafd5",
       "schema/codec.lsrk": "23ca92dc8bc98bc9cb35f42df68cc4d5961b733daf7ea3dbcb2e6b51a2734c39",
+      "schema/value.lsrk": "468ca97a9c2aa15b0fa8a905996943647cb1e022ae4fc835e31392be85f16aee",
       "schema/cursor.lsrk": "43a93909f73dabc87ddf6bd1d5398144a45189742a1a17b57e40c2669ccc6f3f",
       "schema/constants.lsrk": "60582b1b90b391a91d98689094b77f7210cf66800ee3d8c6da8ecba959f06188",
       "schema/runtime.lsrk": "8f19fcea9c04112f1ebf4ef31a55b2ae5219e3234aa6d6cfd562a4561ac55b27",
@@ -1190,17 +1375,17 @@
       "schema/inputs/format.json.gz": "390b5366583bee38313d855ef1643d4f2bee04f80e07664080a02353ee520937",
       "generated/typed.lsrk": "f12f384b44545dc0f623beecd69584da8d08018bcfb3bd26f0e92c340762fc7d",
       "generated/constants.lsrk": "8adb3dcc770dc0168e1409ac52b1e37e9443e3210ed3e3ee4fe2c7399a1c88fb",
-      "schema/oracle/mutate.py": "242d825d841d2872b24137d4311e5fbeb094f2bef0ae91303f472146c2cf7d3f",
+      "schema/oracle/mutate.py": "900c4e1567e2f4b8698c381f06b38129564ed2a9deaecc3bec201f85de7b5f04",
       "schema/oracle/capacity.py": "36e91414fb641fb67d476af1abab80d5cb668f482cf46d02ba2a37ea1bee474d",
       "schema/oracle/refusals.py": "2e4777954ef6183b80f0aa6d6054d0cb924f65670246f3a2d78383f91b0e6619",
-      "schema/oracle/validate.py": "f6e64d7392f070643bdf8ee3ed329408c79b26dd2aacbbe746b21215ee6927c3",
-      "schema/oracle/vectors.gz": "c7873159fb8cbee8e9247039742c98049821c9a68c3d877721b12dc437a7ee09",
+      "schema/oracle/validate.py": "853d642798e27b18a2583f8ca2f3a6ce1bd5fbd4c48fbf532c23b36699878782",
+      "schema/oracle/vectors.gz": "0e3d985cfd7285bf4df503480ad3f391a640b919bb9dde2f6969ccfa4f446db5",
       "schema/oracle/outputs.json": "5d67a4d2fa9e6b26ad8edb102b3cc766d0182dd68b87cddfb26e4b39f5da70ff",
-      "schema/oracle/digest_test.lsrk": "a60bf49d4d598216b22054b0f0ab9f945e567241eedad24674758cff4263014e",
+      "schema/oracle/digest_test.lsrk": "da0abe0340055bc939eea0dbb8bc1331c3eb7e2c0d2bc3c1a8f8b53805ed3230",
       "schema/oracle/descriptor_limits.lsrk": "ae1d559a26c1d702a32c00a272642ae175d7f26f78e00b4ded091a3e6b972218",
       "schema/oracle/arena_probe.lsrk": "471fe93a54b7393f81c1a1276b70ace8aa81d83239b10bb81080f6f0db036f87",
-      "schema/oracle/rows_test.lsrk": "ce2463edd624036d087e48bde9d40ff7ef91fc3abacf462cf380a9be0c410840",
-      "schema/oracle/small.lsrk": "e1b817b66cd74f82b796e7ff2945db2cdd1724740bc3760b3dbe2f0c32b72854"
+      "schema/oracle/rows_test.lsrk": "8037bc281011e9b87d2ae3d0ba5b5a728d403ff968e7ae15f3ce18f6562e0e35",
+      "schema/oracle/small.lsrk": "0be6ccb6d41be0ed8fdf8c224771bbc162490e80002cd064b62230aee88bd887"
     },
     "seeded": {
       "wire.lsrk": 40,
@@ -1216,12 +1401,13 @@
       "descriptors.lsrk": 40,
       "validate.lsrk": 40,
       "codec.lsrk": 40,
+      "value.lsrk": 40,
       "cursor.lsrk": 0,
       "constants.lsrk": 40,
       "runtime.lsrk": 40
     },
-    "refused": 557,
-    "equivalent": 12,
-    "sha256": "531b2f3b5d0a39bf3375415333110c36929829b81c4b30bd3f863937b6cea102"
+    "refused": 594,
+    "equivalent": 15,
+    "sha256": "38082f8bd4ca984d487e5df3182e292fb0bbfc003f96d5a85bd6493be752255c"
   }
 }

@@ -1,0 +1,76 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    "rustc --version",
+    "rustc --edition=2021 -O $TMPDIR/harvest.rs -o $TMPDIR/harvest",
+    "$TMPDIR/harvest",
+    "$LASER build $TMPDIR/webmutation.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebmutation.a",
+    "$LASER build $TMPDIR/webmutation.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmutation.wasm",
+    "rustc --edition=2021 -O $TMPDIR/compare.rs -L $TMPDIR -lstatic=webmutation -o $TMPDIR/compare",
+    "$TMPDIR/compare"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "oracle_rows": 12,
+  "native64": {
+    "approved": 82,
+    "residual": 46
+  },
+  "wasm32": {
+    "approved": 82,
+    "residual": 46
+  },
+  "pairs": [
+    [
+      235427667,
+      627616958,
+      125884083,
+      5066512,
+      13466660
+    ],
+    [
+      252960625,
+      387537625,
+      339504709,
+      5066512,
+      13466660
+    ],
+    [
+      430973167,
+      162789125,
+      185449209,
+      5066512,
+      13466660
+    ],
+    [
+      403862041,
+      863098083,
+      181720333,
+      5066512,
+      13466660
+    ],
+    [
+      645803125,
+      226414292,
+      182033125,
+      5066512,
+      13466660
+    ],
+    [
+      361411333,
+      533302750,
+      336472166,
+      5066512,
+      13466660
+    ],
+    [
+      309727208,
+      593528667,
+      420064625,
+      5066512,
+      13466660
+    ]
+  ],
+  "children_maxrss": 120504320
+}

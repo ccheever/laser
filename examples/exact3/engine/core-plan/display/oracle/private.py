@@ -387,3 +387,33 @@ def cases():
     yield case(59,[0,0,1,0,1],6,b'x',dst=b'prop.x')
     for row in [[0,0,2,0,0],[0,0,0,2,0],[0,0,0,0,1],[2,0,0,0,0],[1,65536,0,0,0]]:
         yield case(59,row)
+    # A3. Query a valid relative child against each state of the parent loan.
+    for state,answer in [(0,2),(1,0),(2,1),(3,NONE),(NONE,NONE)]:
+        yield case(310,[state]+simple,answer,b'relative')
+    # A6. The first overflowing arm count used to be indistinguishable
+    # from an ordinary truncated table. Multiplying it by five traps.
+    for count in (1,NONE//5,NONE//5+1,NONE):
+        yield case(12,[0,0,count,0,0,0,0,0,NONE,0,0])
+    # A7. A slot read at the count must not read the following words
+    # as the row of an available root slot.
+    for count in (0,1):
+        for arg in (0,1,2):
+            pc=8+count*4+2
+            yield case(10,[0,0,0,0,0,count,0,0]+[NONE,0,0,pc]*count+
+                       [NONE,0,1,1,6,arg,NONE,pc,0],int(arg<count))
+    # A9. A fill jumps to its caller unless the fill is itself a body.
+    for body in (0,1):
+        yield case(12,[1,1,2,1,0,0,0,0,NONE,0,0,0,body,NONE,0,1,0,0,
+                       1,1,0,1,0,1,0],1-body)
+    # A10. Derive 0 can be read only by its caller. Passing it as the
+    # argument of prop 1 makes the prop late. Settled derive 2 reads
+    # that prop, making its own result unavailable at the final guard.
+    for captured in (0,1):
+        graph=[1,1,1,1,3,0,1,0,NONE,0,0,0,1,0,captured,NONE,0,
+               0,0,0,33, 0,0,1,33, 0,0,0,39, 1,0,35,0,
+               1,0, 1,1,7,0, 1,1,7,1, 1,1,7,2, 0,43,0]
+        for op in (10,11):
+            yield case(op,graph,captured,words=[0,0,0] if captured else [2,1,4])
+    # A11. The TextInput exception applies to overflow wrap only.
+    for kind in (1,5):
+        yield case(1,[0,1,0,kind,0,1,1,204,0,0],3,words=[0,204,460])

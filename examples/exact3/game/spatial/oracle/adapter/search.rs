@@ -94,7 +94,8 @@ impl<'a> View<'a>{
         let (mut owner,mut prior,mut count)=(0,0,0);
         for [x,y,z,r] in jobs.list.drain(..){
             let q=[x as i32,y as i32,z as i32];
-            let op=k::game_space_dispatch(last!=Some(q),apart,first,r,prior,owner).unwrap();
+            let fresh=last.is_none_or(|p|!k::game_space_same_key(grid(p),grid(q)).unwrap());
+            let op=k::game_space_dispatch(fresh,apart,first,r,prior,owner).unwrap();
             if op.fresh{count+=1;owner=r;}
             if op.read{held=self.held(&q);}
             if op.visit{if let Some(h)=held{each(&q,op.owner,h);}}
