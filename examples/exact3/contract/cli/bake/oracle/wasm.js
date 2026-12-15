@@ -286,6 +286,20 @@ for(let i=1;i<=4;i++){
   b[i]=2
   malformed("layout_leaf",b)
 }
+// A preceding Jump equal to the conditional target has no effect.
+// The store at pc 16 is covered only by a strictly later branch end.
+const selfJump="07000000001d280000001e0a000000242200000000"
+const branch=Buffer.from(vectors.find(x=>x.startsWith("clock\t")&&x.split("\t")[1].endsWith(selfJump)).split("\t")[1],"hex")
+for(const end of [9,10,11,16,17]){
+  branch.writeUInt32LE(end,branch.length-21+6)
+  pos=start+8
+  const a=slice(branch),d=slice(Buffer.alloc(2,0xaa))
+  assert.equal(w.laser_cli_resources_reading_clock(a,d,start),0)
+  assert.equal(data.getBigInt64(start,true),2n)
+  assert.deepEqual(Buffer.from(w.memory.buffer,d+8,2),Buffer.of(0,Number(end>16)))
+}
+resultCode("tree_frames",words(0,0xffffffff,0,1,0,0),0)
+resultCode("tree_frames",words(0,0xffffffff,1,1,0,0),-3)
 const loanFrames=words(2,0,1,5,32,1)
 const loanScope=words(6,1,1,3,0,0,1,1,0,1)
 // A slot and a component argument need not have the same ID.
