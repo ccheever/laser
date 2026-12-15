@@ -220,3 +220,29 @@ u64 product on Wasm. The earlier bounded limb operations remain valid.
 nine matched samples of the same workload. Median Rust time was 24.51 ms
 and median K time was 25.83 ms. The combined process peak RSS was
 10752 KiB. No per-language RSS inference is possible from this harness.
+
+## Final integration result
+
+[Observed] On 2f0700f0 the complete group check exited successfully.
+For each target Lean approved 1890 of 3421 sites and retained 1531
+checks. The three builds agreed on 430 tests. A second isolated run
+passed two bounds checks, one also exercised by the main run. All
+77 targeted mutations and both isolated guard removals were refused.
+Rust Display matched the 16384 native decimal results. Node checked
+108 Wasm calls. The native reference and the runtime-adapted library
+emitted identical 418-line streams. These streams include shape inputs
+and several results on one line. They are not a count of Rust tests.
+
+Cargo passed 887 core tests with 19 ignored and 127 scene tests with
+2 ignored. No tests failed. The four assigned files contributed 55
+passing tests and 54 distinct named test threads that reached this
+group's K. The remaining no-content checkpoint does not invoke a
+content initializer, a look reader or a description. It stays partial
+pending integration with the checkpoint owner. Two allocation tests
+included from game/store are outside these 55.
+
+[Limit] The additional aggregate ledger command stops before reaching
+this group. At 9a723f226, python3 ../oracle/ledger.py --groups reports
+`AssertionError: ('delivery', '378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe')`.
+The assigned group ledger and local receipt agree. The cross-group
+compiler transition remains with the lead and Delivery.
