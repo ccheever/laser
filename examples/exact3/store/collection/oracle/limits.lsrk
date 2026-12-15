@@ -966,3 +966,14 @@ pub fn test_col_origin_short() -> bool:
 	if col_recover(edit h: h.as_mut_slice().take_mut(13),expected: b"",catalog: b"",head: b"",has_catalog: false,has_head: false,layout_size: 0,count: 3,failure: 0,edit result: dst.as_mut_slice())!=307: return false
 	if col_origin_finish(edit h: h.as_mut_slice().take_mut(13),creating: true,failure: 0)!=307: return false
 	return not col_origin_checked(edit h: h.as_mut_slice().take_mut(13),damaged: true)
+
+@export_abi
+pub fn test_col_locator_edges() -> bool:
+	var h: FixedArray[u32,9]=fixed_new()
+	var cur: FixedArray[u32,3]=fixed_new()
+	var data: FixedArray[u8,1]=fixed_new()
+	if col_project_next(h: h.as_slice().take(8),edit cursor: cur.as_mut_slice(),completed: 4,ok: true)!=5: return false
+	if col_project_slot(edit h: h.as_mut_slice(),data: b"",position: b"")!=0: return false
+	if col_locator(edit h: h.as_mut_slice(),edit data: data.as_mut_slice(),key: b"1234567890123456789",length: 0)!=0: return false
+	if col_project_slot(edit h: h.as_mut_slice(),data: b"",position: b"")!=1: return false
+	return col_locator(edit h: h.as_mut_slice(),edit data: data.as_mut_slice(),key: b"123456789012345678",length: 0)==17
