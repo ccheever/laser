@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 toml::from_str,,api,partial,3,reader.lsrk diagnostic.lsrk projection.lsrk,K parses and validates the documented shapes. Rust reboxes and owns additional serde types such as engine/slice Slice
 toml::to_string,,api,partial,2,render.lsrk encode.lsrk,K renders Value and Table trees and ordered scalar records including SDK Ledger. Rust supplies other Serialize field mappings
 toml::toml!,,api,partial,2,reader.lsrk encode.lsrk,K expands string slots and builds the Apple manifest. Rust compiler still evaluates arbitrary expressions and macro tokens
-toml::Table::from_str,,api,complete,3,reader.lsrk diagnostic.lsrk,K table and errors. Rust adapter reboxes owned values for integration
+toml::Table::from_str,,api,partial,3,reader.lsrk diagnostic.lsrk,Audit regression pending for extension of overflowing floats. Rust reboxes owned values
 toml::Table::index,,api,complete,2,reader.lsrk map.lsrk,K resolves the handle and returns the Rust indexing panic text on miss. Caller controls raising
 toml::Table::get,,api,complete,2,reader.lsrk map.lsrk,K returns the key or array element handle or zero for absence. Caller retains the loan. No Rust algorithm
 toml::Table::contains_key,,api,complete,2,reader.lsrk map.lsrk,K returns the key or array element handle or zero for absence. Caller retains the loan. No Rust algorithm
