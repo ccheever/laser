@@ -21,8 +21,17 @@ laser = env['LASER']
 wasm_rel = 'wasm32-unknown-unknown/release/exact_web_motion.wasm'
 wasm = work/'k'/wasm_rel
 arms = ['native-o3','native-asan-ubsan','pilot']
-evidence = dict(rust_pin=env.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),
-                compiler_pin=env.get('K_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
+def identify():
+    try:
+        return subprocess.check_output(
+            ['git', '-C', Path(laser).resolve().parent, 'rev-parse', 'HEAD'],
+            text=True, stderr=subprocess.DEVNULL).strip()
+    except subprocess.CalledProcessError:
+        return (Path(env['KPORT'])/'compiler-pin').read_text().strip()
+
+
+evidence = dict(rust_pin=env['EXACT3_PIN'], compiler_pin=identify(),
+                rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
                 host=platform.platform(), failures=[])
 stage = evidence['rung1'] = {'commands': []}
 
@@ -121,7 +130,7 @@ def replay(body):
     # Build two independent Wasm mutations while the replay runs.
     with ThreadPoolExecutor(max_workers=1) as tests_pool:
         builds=tests_pool.submit(mutants,work,laser,ref)
-        three_arm(work/'replay.lsrk',body+tests+trace(rows)+abi+Path('oracle/private.lsrk').read_text())
+        three_arm(work/'replay.lsrk',body+tests+trace(rows)+abi+Path('oracle/private.lsrk').read_text()+Path('oracle/codec_private.lsrk').read_text())
         codec=Path('codec.lsrk').read_text()
         for line in Path('oracle/mutations.tsv').read_text().splitlines():
             label,before,after=line.split('\t')
