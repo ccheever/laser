@@ -28,7 +28,7 @@ fn encode<T:Encode>(rows:&[T])->Vec<u8>{
     for row in rows{
         let mut fields=vec![];
         row.push_fields(&mut fields);
-        bytes.extend((fields.len() as u32).to_le_bytes());
+        bytes.extend((u32::try_from(fields.len()).unwrap()).to_le_bytes());
         bytes.extend(fields);
     }
     bytes
@@ -47,7 +47,7 @@ pub fn compare<T:Encode>(a:&[T],b:&[T],first:Option<usize>,cost:Option<(u64,u64)
     let mut f=trace();
     f.write_all(&[u8::from(cost.is_some())]).unwrap();
     for x in [alone,batch]{f.write_all(&x.to_le_bytes()).unwrap();}
-    for x in [result,a.len() as u32,b.len() as u32]{f.write_all(&x.to_le_bytes()).unwrap();}
+    for x in [result,u32::try_from(a.len()).unwrap(),u32::try_from(b.len()).unwrap()]{f.write_all(&x.to_le_bytes()).unwrap();}
     f.write_all(&a).unwrap();f.write_all(&b).unwrap();
 }
 pub fn fallback(sparse:bool,cells:u64){

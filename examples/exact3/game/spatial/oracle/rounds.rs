@@ -28,7 +28,7 @@ pub fn capture(){
             while walk.step(&view,0,&mut budget,&mut jobs,&mut fallback){}
             assert!(fallback.is_empty());
         }
-        emit(jobs.len() as u32);
+        emit(u32::try_from(jobs.len()).unwrap());
         for (lo,hi) in jobs{for v in lo.into_iter().chain(hi){emit(v as u32);}}
     }
 }

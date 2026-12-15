@@ -24,9 +24,9 @@ pub fn trace() {
         let lo=*table.iter().map(|r|&r.0).min().unwrap();
         let hi=*table.iter().map(|r|&r.0).max().unwrap();
         let written=table.settle(Some((lo,hi)),|_|false);
-        for v in [add as u32,key[0] as u32,mask,table.slots.len() as u32,
+        for v in [add as u32,key[0] as u32,mask,u32::try_from(table.slots.len()).unwrap(),
             table.place(&key).map_or(u32::MAX,|v|v as u32),lo[0] as u32,hi[0] as u32,written as u32,
-            table.order(&key).unwrap() as u32,table.len() as u32] {emit(v);}
+            table.order(&key).unwrap() as u32,u32::try_from(table.len()).unwrap()] {emit(v);}
     }
     let lo=[-30,0,0];let hi=[29,0,0];
     let read=table.rows((lo,hi),|key,slot|{emit(key[0] as u32);emit(slot.place);emit(slot.layers);});

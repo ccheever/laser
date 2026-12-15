@@ -43,13 +43,13 @@ impl Narrow<'_> {
     pub fn nearest(&self,a:Vec3,d:Option<f32>,k:usize,f:Filter)->Vec<Near>{
         let _call=self.begin(2,a,Vec3::ZERO,d,k);
         let out=self.0.nearest(a,d,k,f);
-        emit(&[out.len() as u32]);for hit in &out{hit.save();}
+        emit(&u32::try_from([out.len()).unwrap()]);for hit in &out{hit.save();}
         out
     }
     pub fn ray(&self,a:Vec3,b:Vec3,d:Option<f32>,f:Filter)->Vec<Hit>{
         let _call=self.begin(3,a,b,d,0);
         let out=self.0.ray(a,b,d,f);
-        emit(&[out.len() as u32]);for hit in &out{hit.save();}
+        emit(&u32::try_from([out.len()).unwrap()]);for hit in &out{hit.save();}
         out
     }
     pub fn ray_first(&self,a:Vec3,b:Vec3,d:Option<f32>,f:Filter)->Option<Hit>{

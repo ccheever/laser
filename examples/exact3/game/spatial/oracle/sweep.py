@@ -1,17 +1,20 @@
 """Run after check.sh. Use the full unmodified input for each selected test."""
-import os, subprocess, sys
+import os, shutil, subprocess, sys
 from pathlib import Path
 from shlex import quote
 
+os.environ.setdefault('HOST_CLANG', shutil.which('clang') or 'clang')
 out = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'spatial-run'
 cases = {
+    'vendor/data/text': 'examples', 'vendor/data/digest': 'swarm_check',
+    'vendor/math/types': 'swarm_check', 'vendor/math/turn': 'swarm_check',
     'examples': 'examples', 'points': 'examples', 'readings': 'examples',
     'digest': 'swarm_check', 'swarm': 'swarm_check', 'exact': 'exact_check',
     'front': 'front_check', 'graph_store': 'persistent', 'member_ops': 'run-sample',
     'runs': 'run-sample', 'laws': 'law_check', 'meter': 'meter_check',
     'policy': 'policy_check', 'rounds': 'rounds_check', 'table': 'table_check',
 }
-files = sys.argv[1:] or sorted(p.stem for p in Path('.').glob('*.lsrk') if not p.stem.endswith('_tests'))
+files = sys.argv[1:] or sorted(str(p.with_suffix('')) for p in [*Path('.').glob('*.lsrk'), *Path('vendor').glob('*/*.lsrk')] if not p.stem.endswith('_tests'))
 status = 0
 for name in files:
     module = Path(name + '.lsrk')
@@ -28,7 +31,7 @@ for name in files:
     cmd = ('export PATH="$PWD/oracle:$PATH"; '
            'cat $(cat modules) laws.lsrk roots.lsrk oracle/boundaries.lsrk >bounds.lsrk && '
            '"$LASER" test bounds.lsrk --target=native64 >bounds.log 2>&1 && '
-           f'cat {quote(str(folder / "before"))} {quote(module.name)} {quote(str(folder / "after"))} >probe.lsrk && '
+           f'cat {quote(str(folder / "before"))} {quote(str(module))} {quote(str(folder / "after"))} >probe.lsrk && '
            '"$LASER" test probe.lsrk --target=native64 >probe.log 2>&1')
     result = subprocess.run(['kmutate',module,'--root','.', '--max','3','--seed','1',
                              '--run',cmd,'--out',folder / 'result.tsv'])
