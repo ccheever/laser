@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtDriver, DtControl, DtCoreRunner
-from "runner.lsrk" import dt_driver_row_add, dt_driver_row_find, dt_driver_row_set, dt_live_control_add, dt_live_control_find, dt_live_control_set, DtPersistedSlot, dt_persisted_slot_put, dt_persisted_slot_find, dt_core_runner_add, dt_core_runner_find, dt_core_runner_set, DtDeliveryError, dt_delivery_error_add, dt_delivery_error_find, dt_delivery_error_set
+from "runner.lsrk" import dt_driver_row_add, dt_driver_row_find, dt_driver_row_set, dt_live_control_add, dt_live_control_find, dt_live_control_set, DtPersistedSlot, dt_persisted_slot_put, dt_persisted_slot_find, dt_core_runner_add, dt_core_runner_find, dt_core_runner_set, DtDeliveryError, dt_delivery_error_add, dt_delivery_error_find, dt_delivery_error_set, DtHeldInput, dt_held_input_add, dt_held_input_find, dt_held_input_set
 
 pub fn test_dt_driver_row_rows() -> u32:
 	facets no_gc, fuel
@@ -101,4 +101,24 @@ pub fn test_dt_delivery_error_rows() -> u32:
 	bad0.tag=2
 	if dt_delivery_error_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
 	if dt_delivery_error_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_held_input_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtHeldInput]=arena_new(0)
+	let item=DtHeldInput(slot: 5, generation: 6, event_kind: 7, payload: 8, target_bits: 9, action_name: 10, remaining_fires: 11)
+	if dt_held_input_find(rows:, slot: item.slot, start: 0)!=0xffffffff: return 1
+	if dt_held_input_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_held_input_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.slot=103
+	if dt_held_input_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_held_input_find(rows:, slot: item.slot, start: 1)!=0xffffffff: return 5
+	if dt_held_input_find(rows:, slot: other.slot, start: 0)!=1: return 6
+	if dt_held_input_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_held_input_set(edit rows:, id: 1, value: item): return 8
+	if dt_held_input_find(rows:, slot: item.slot, start: 1)!=1: return 9
+	if dt_held_input_find(rows:, slot: item.slot, start: 0)!=0: return 10
+	if rows.at(1).remaining_fires!=item.remaining_fires: return 11
+
 	return 0

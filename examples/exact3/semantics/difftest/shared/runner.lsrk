@@ -122,3 +122,33 @@ pub fn dt_delivery_error_set(edit rows: Arena[DtDeliveryError], id: u32, value: 
 	if value.tag>=2: return false
 	rows[id]=value
 	return true
+
+// observe::HeldInput. Retain the target generation, optional value, clock bits and remaining fire budget across calls.
+pub record DtHeldInput:
+	slot: u32
+	generation: u32
+	event_kind: u32
+	payload: u32
+	target_bits: u64
+	action_name: u32
+	remaining_fires: u64
+
+pub fn dt_held_input_find(rows: Arena[DtHeldInput], slot: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.slot==slot: return i
+	return 0xffffffff
+
+pub fn dt_held_input_add(edit rows: Arena[DtHeldInput], value: DtHeldInput, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_held_input_set(edit rows: Arena[DtHeldInput], id: u32, value: DtHeldInput) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
