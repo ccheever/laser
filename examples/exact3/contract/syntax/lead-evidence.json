@@ -405,5 +405,48 @@
       "report_sha256": "32d6f3909db758614a51c31ec2259cbfba29b5b07def97b9b46353a915589d06",
       "source": "walk/evidence.json"
     }
+  },
+  "invocations": {
+    "revision": "4ead3fc15",
+    "scope": "Ten additional mutants and one repeated selector. Focused aggregate test, before ABI export.",
+    "tests": 10,
+    "assembly_sha256": "a8ed09ccabe8493f19fb38748428ffdc23aafc36c55b73524617fb191ec361a6",
+    "mutations": [
+      "value_failure rejected",
+      "command_dotted rejected",
+      "command_order rejected",
+      "command_key rejected",
+      "send_alias rejected",
+      "send_source rejected",
+      "send_retry rejected",
+      "verb_span rejected",
+      "verb_bind rejected",
+      "send_bind_error rejected",
+      "command_colon rejected"
+    ],
+    "commands": [
+      "laser test assembled.lsrk",
+      "python3 -B oracle/assembly.py"
+    ]
+  },
+  "action_abi": {
+    "revision": "ac77f264c",
+    "scope": "Focused imported graph builds and statement replay only.",
+    "graph_sha256": "2ace2f2943cf4489d7876154d25f68a363fdaf878c9bddef011ea54b9d63cc8a",
+    "trace_sha256": "5bd71f7cc458c3d8f4ac77b9a809377ff440c8f5d174d746cc61d762c7cd8920",
+    "native": 115,
+    "wasm_rows": 44,
+    "wasm_refusals": 69,
+    "wasm_requests": 2,
+    "approved": 6465,
+    "sites": 10295,
+    "residual": 3830,
+    "commands": [
+      "laser build graph.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libgraph.a",
+      "laser build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line",
+      "node oracle/actions.js actions.bin",
+      "K_ACTION_ABI=$PWD/abi/graph.rs rustc --edition 2024 -O -L $PWD -l static=graph oracle/actions.rs -o actions",
+      "./actions"
+    ]
   }
 }
