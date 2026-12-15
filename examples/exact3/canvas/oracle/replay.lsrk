@@ -97,18 +97,35 @@ fn canvas_doubles(v: Slice[f64],want: Slice[u8]) -> bool:
 
 fn canvas_replay_matrix(s,want: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	let m=canvas_matrix_then(t: canvas_matrix_read(s:,at: 0),m: canvas_matrix_read(s:,at: 48))
+	var a: FixedArray[f64,6]=fixed_new()
+	var b: FixedArray[f64,6]=fixed_new()
+	var m: FixedArray[f64,6]=fixed_new()
 	var v: FixedArray[f64,15]=fixed_new()
-	let _=canvas_matrix_operands(m:,edit dst: v.as_mut_slice())
-	v[6]=canvas_matrix_det(m)
-	let point=canvas_matrix_apply(m:,x: 1.0,y: 1.0)
-	v[7]=point.x
-	v[8]=point.y
-	var inv=canvas_identity()
-	if canvas_matrix_invert(m:,edit dst: inv):
-		let _=canvas_matrix_operands(m: inv,edit dst: v.as_mut_slice().tail_mut(9))
-		return canvas_doubles(v: v.as_slice(),want:)
-	return canvas_doubles(v: v.as_slice().take(9),want:)
+	let _=canvas_matrix_operands(m: canvas_matrix_read(s:,at: 0),edit dst: a.as_mut_slice())
+	let _=canvas_matrix_operands(m: canvas_matrix_read(s:,at: 48),edit dst: b.as_mut_slice())
+	if canvas_matrix(op: 1,a: a.as_slice(),b: b.as_slice(),edit dst: m.as_mut_slice())!=6: return false
+	if canvas_matrix(op: 6,a: m.as_slice(),b: b.as_slice(),edit dst: v.as_mut_slice())!=6: return false
+	if canvas_matrix(op: 3,a: m.as_slice(),b: b.as_slice(),edit dst: v.as_mut_slice().tail_mut(6))!=1: return false
+	a[0]=1.0
+	a[1]=1.0
+	if canvas_matrix(op: 2,a: m.as_slice(),b: a.as_slice().take(2),edit dst: v.as_mut_slice().tail_mut(7))!=2: return false
+	let inv=canvas_matrix(op: 4,a: m.as_slice(),b: b.as_slice(),edit dst: v.as_mut_slice().tail_mut(9))
+	let n=canvas_matrix(op: 5,a: m.as_slice(),b: b.as_slice(),edit dst: v.as_mut_slice().tail_mut(9))
+	return n==inv*6 and canvas_doubles(v: v.as_slice().take(9+n),want:)
+
+@export_abi
+fn test_canvas_private_matrix() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[f64,6]=fixed_new()
+	var r: FixedArray[f64,6]=fixed_new()
+	if canvas_matrix(op: 0,a: m.as_slice(),b: m.as_slice(),edit dst: r.as_mut_slice())!=6: return false
+	if r[0]!=1.0 or r[3]!=1.0 or r[1]!=0.0 or r[2]!=0.0 or r[4]!=0.0 or r[5]!=0.0: return false
+	if canvas_matrix(op: 0,a: m.as_slice(),b: m.as_slice(),edit dst: r.as_mut_slice().take_mut(5))!=0: return false
+	if canvas_matrix(op: 6,a: m.as_slice().take(5),b: m.as_slice(),edit dst: r.as_mut_slice())!=0: return false
+	if canvas_matrix(op: 1,a: m.as_slice(),b: m.as_slice().take(5),edit dst: r.as_mut_slice())!=0: return false
+	if canvas_matrix(op: 2,a: m.as_slice(),b: m.as_slice().take(1),edit dst: r.as_mut_slice())!=0: return false
+	if canvas_matrix(op: 7,a: m.as_slice(),b: m.as_slice(),edit dst: r.as_mut_slice())!=0: return false
+	return r[0]==1.0 and r[3]==1.0
 
 fn canvas_replay_metrics(s,want: Slice[u8]) -> bool:
 	facets no_gc, fuel

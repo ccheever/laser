@@ -37,7 +37,8 @@ replace("impl Font {","/// One run to measure:",Path(__file__).with_name("font.r
 p.write_text(s)
 p=p.with_name("geom.rs")
 s=p.read_text().replace("use std::f64::consts::{FRAC_PI_2, TAU};", "#[cfg(test)] use std::f64::consts::{FRAC_PI_2, TAU};")
-replace("    /// "+chr(96)+"self × m", "    /// The six list operands.", "")
+replace("impl Default for Matrix", "impl Matrix {", "")
+replace("    /// From six numbers.", "\n}", "")
 replace("/// The end angle Chrome", "/// One "+chr(96)+"roundRect", "")
 # Preserve the radius type and the complete cfg(test) section.
 start=s.index("pub struct Radius")

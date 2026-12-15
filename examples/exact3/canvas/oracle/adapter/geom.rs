@@ -1,8 +1,23 @@
 use port_canvas::ffi;
+impl Default for Matrix {
+    fn default() -> Self {
+        let mut dst = [0.; 6];
+        assert_eq!(ffi::canvas_matrix(0, &[], &[], &mut dst).unwrap(), 6);
+        Self::unpack(dst)
+    }
+}
 impl Matrix {
+    /// From six numbers.
+    pub fn new(a: f64, b: f64, c: f64, d: f64, e: f64, f: f64) -> Matrix {
+        Self::unpack(Self { a, b, c, d, e, f }.operands())
+    }
+    /// The six list operands.
+    pub fn operands(self) -> [f64; 6] {
+        self.call(6, &[]).unwrap()
+    }
     fn call(self, code: u32, b: &[f64]) -> Option<[f64; 6]> {
         let mut dst = [0.; 6];
-        let n = ffi::canvas_matrix(code, &self.operands(), b, &mut dst).unwrap();
+        let n = ffi::canvas_matrix(code, &[self.a, self.b, self.c, self.d, self.e, self.f], b, &mut dst).unwrap();
         (n != 0).then_some(dst)
     }
     fn unpack([a, b, c, d, e, f]: [f64; 6]) -> Self {

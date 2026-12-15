@@ -1,3 +1,6 @@
+fn canvas_transform(frame: Slice[f64]) -> canvas_Matrix:
+	return canvas_Matrix(a: frame[0],b: frame[1],c: frame[2],d: frame[3],e: frame[4],f: frame[5])
+
 fn canvas_identity() -> canvas_Matrix:
 	return canvas_Matrix(a: 1.0,b: 0.0,c: 0.0,d: 1.0,e: 0.0,f: 0.0)
 
@@ -35,8 +38,15 @@ fn canvas_matrix_operands(m: canvas_Matrix,edit dst: Slice[f64]) -> unit:
 // One ABI for the detached Matrix methods. Failures publish no words.
 @export_abi
 fn canvas_matrix(op: u32,a,b: Slice[f64],edit dst: Slice[f64]) -> u32:
-	if a.len!=6 or dst.len<6: return 0
+	if dst.len<6: return 0
+	if op==0:
+		let _=canvas_matrix_operands(m: canvas_identity(),edit dst:)
+		return 6
+	if a.len!=6: return 0
 	let m=canvas_transform(a)
+	if op==6:
+		let _=canvas_matrix_operands(m:,edit dst:)
+		return 6
 	if op==1:
 		if b.len!=6: return 0
 		let _=canvas_matrix_operands(m: canvas_matrix_then(t: m,m: canvas_transform(b)),edit dst:)

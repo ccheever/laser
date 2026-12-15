@@ -11,9 +11,6 @@ fn canvas_reset(edit frame: Slice[f64]) -> unit:
 	frame[9]=1.0
 	return
 
-fn canvas_transform(frame: Slice[f64]) -> canvas_Matrix:
-	return canvas_Matrix(a: frame[0],b: frame[1],c: frame[2],d: frame[3],e: frame[4],f: frame[5])
-
 fn canvas_change(op: u32,a: Slice[f64],was: canvas_Matrix,edit frame: Slice[f64],edit outline: Slice[u32]) -> bool:
 	var step=canvas_identity()
 	if op==91:
