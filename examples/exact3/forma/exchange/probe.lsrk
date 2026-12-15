@@ -1,0 +1,167 @@
+fn forma_xmentions_axis(s: Slice[u8],tab: Slice[u32],axis: u32) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 48)
+	for i in 0..<n:
+		if tab[8+8*i]!=1: continue
+		let row=forma_entry(s:,field: 48,i:)
+		let m=forma_count(s:,field: row+28)
+		for j in 0..<m:
+			let w=forma_entry(s:,field: row+28,i: j)
+			let size=forma_count(s:,field: w+20)
+			for k in 0..<size:
+				let pair=forma_entry(s:,field: w+20,i: k)
+				if forma_xeq(s:,a: pair,b: axis): return true
+	return false
+
+fn forma_xheader(s: Slice[u8],tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 52)
+	var p=forma_add(edit dst:,pos: 0,s: b"forma probe\n\n")
+	var first=true
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 52,i:)
+		if not forma_xmentions_axis(s:,tab:,axis: row): continue
+		if first:
+			first=false
+			p=forma_add(edit dst:,pos: p,s: b"axes\n")
+		p=forma_add(edit dst:,pos: p,s: b"  ")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+		p=forma_add(edit dst:,pos: p,s: b" = ")
+		let m=forma_count(s:,field: row+16)
+		for j in 0..<m:
+			let field=forma_xfield(s:,field: row+16,i: j)
+			if j!=0: p=forma_add(edit dst:,pos: p,s: b" | ")
+			p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)))
+		p=forma_add(edit dst:,pos: p,s: b"\n")
+	if not first: p=forma_add(edit dst:,pos: p,s: b"\n")
+	return forma_add(edit dst:,pos: p,s: b"theme\n")
+
+fn forma_xprobe_row(s: Slice[u8],row: u32,infer: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=forma_add(edit dst:,pos:,s: b"  ")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)))
+	if not infer and s.read_u32_le(row+24)!=0:
+		p=forma_add(edit dst:,pos: p,s: b": ")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24)))
+	p=forma_add(edit dst:,pos: p,s: b" = ")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)))
+	p=forma_add(edit dst:,pos: p,s: b"\n")
+	let n=forma_count(s:,field: row+28)
+	for j in 0..<n:
+		let w=forma_entry(s:,field: row+28,i: j)
+		p=forma_add(edit dst:,pos: p,s: b"    when ")
+		let m=forma_count(s:,field: w+20)
+		for i in 0..<m:
+			let pair=forma_entry(s:,field: w+20,i:)
+			if i!=0: p=forma_add(edit dst:,pos: p,s: b" ")
+			p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(pair)+4).take(forma_count(s:,field: pair)))
+			p=forma_add(edit dst:,pos: p,s: b"=")
+			p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(pair+4)+4).take(forma_count(s:,field: pair+4)))
+		p=forma_add(edit dst:,pos: p,s: b": ")
+		p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(w)+4).take(forma_count(s:,field: w)))
+		p=forma_add(edit dst:,pos: p,s: b"\n")
+	return p
+
+fn forma_xlines(s: Slice[u8],start,stop: u32) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	for i in start..<stop:
+		if s[i]==10: count+=1
+	return count
+
+// The byte length doubles as the budget charge. Zero ends probing.
+@export_abi
+pub fn forma_import_probe(s: Slice[u8],edit tab: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 48)
+	var any=false
+	for i in 0..<n:
+		let row=forma_entry(s:,field: 48,i:)
+		if tab[8+8*i]==1 and s.read_u32_le(row+24)!=0:
+			any=true
+			break
+	if not any: return 0
+	var p=forma_xheader(s:,tab:,edit dst:)
+	if p==FORMA_SHORT: return p
+	var count=forma_xlines(s: dst,start: 0,stop: p)
+	var used: u32=0
+	let queue=8+8*n
+	for i in 0..<n:
+		let k=8+8*i
+		if tab[k]!=1: continue
+		let row=forma_entry(s:,field: 48,i:)
+		let end=forma_xprobe_row(s:,row:,infer: tab[k+1]!=0,edit dst:,pos: p)
+		if end==FORMA_SHORT: return end
+		tab[k+2]=count+1
+		count+=forma_xlines(s: dst,start: p,stop: end)
+		tab[k+3]=count
+		tab[queue+used]=i
+		used+=1
+		p=end
+	tab[2]=used
+	return p
+
+fn forma_xline_at(tab: Slice[u32],queue,line: u32) -> u32:
+	facets no_gc, fuel
+	var a: u32=0
+	var b=tab[2]
+	while a<b:
+		let mid=a+(b-a)/2
+		if tab[8+8*tab[queue+mid]+3]<line: a=mid+1
+		else: b=mid
+	if a==tab[2]: return 0
+	let k=8+8*tab[queue+a]
+	if line<tab[k+2]: return 0
+	return k
+
+fn forma_xinferred(s,q: Slice[u8],edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let start=tab[1]
+	let count=forma_xindex(s: q,field: 4,start:,last: false,edit tab:)
+	if count==0: return FORMA_SHORT
+	let n=forma_count(s:,field: 48)
+	for i in 0..<n:
+		let k=8+8*i
+		if tab[k+1]==0: continue
+		let row=forma_entry(s:,field: 48,i:)
+		let id=forma_xlookup(s: q,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:,start:,count:)
+		if id==0: continue
+		let field=forma_entry(s: q,field: 4,i: id-1)+4
+		let kind=q.tail(q.read_u32_le(field)+4).take(forma_count(s: q,field:))
+		if forma_equal(a: kind,b: s.tail(s.read_u32_le(row+24)+4).take(forma_count(s:,field: row+24))): continue
+		tab[k+5]=4
+		tab[k+6]=field
+	return 0
+
+// q is a checker reply. Diagnostic rows contain line, column, id and
+// message. A successful reply contains name / inferred kind pairs.
+@export_abi
+pub fn forma_import_review(s,q: Slice[u8],edit tab: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: 48)
+	for i in 0..<n: tab[8+8*i+5]=0
+	if q.read_u32_le(8)!=0: return forma_xinferred(s:,q:,edit tab:)
+	let queue=8+8*n
+	let m=forma_count(s: q,field: 0)
+	var refused=false
+	for i in 0..<m:
+		let d=forma_entry(s: q,field: 0,i:)
+		let k=forma_xline_at(tab:,queue:,line: q.read_u32_le(d))
+		if k==0 or tab[k]!=1: continue
+		let row=forma_entry(s:,field: 48,i: k/8-1)
+		tab[k]=2
+		if s.read_u32_le(row+24)!=0:
+			tab[k+5]=2
+			tab[k+6]=d+12
+		refused=true
+	if refused: return 1
+	for i in 0..<n:
+		let k=8+8*i
+		if tab[k]!=1: continue
+		let row=forma_entry(s:,field: 48,i:)
+		if s.read_u32_le(row+24)==0: continue
+		tab[k+5]=3
+		if m!=0:
+			tab[k+5]=2
+			tab[k+6]=forma_entry(s: q,field: 0,i: 0)+12
+	return 0

@@ -1,0 +1,108 @@
+fn forma_xfate(s: Slice[u8],tab,g: Slice[u32],i: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let row=forma_entry(s:,field: 0,i:)
+	if s.read_u32_le(row+12)!=0:
+		let p=forma_write(edit dst:,pos:,v: 1)
+		return forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+12)+4).take(forma_count(s:,field: row+12)))
+	if s.read_u32_le(row+20)!=0: return forma_write(edit dst:,pos:,v: 4)
+	let id=forma_xvar(s:,key: s.tail(s.read_u32_le(row)+4).take(forma_count(s:,field: row)),tab:)
+	let targets=forma_count(s:,field: row+16)
+	var tag: u32=2
+	for j in 0..<targets:
+		let t=forma_entry(s:,field: row+16,i: j)
+		var side=s.read_u32_le(t+4)
+		if s.read_u32_le(t)!=0: side+=forma_xid(s:,key: s.tail(s.read_u32_le(t)+4).take(forma_count(s:,field: t)),tab:)
+		let p=forma_xwinner(s:,tab:,id:,side:)
+		if p==0 or tab[p+2]!=i+1: continue
+		if tab[p+5]>256: return forma_write(edit dst:,pos:,v: 5)
+		if tab[p+3]!=0: tag=0
+		else if tag!=0: tag=3
+	let failed=g[id*10+7]
+	if tag!=0 or failed==0: return forma_write(edit dst:,pos:,v: tag)
+	let field=tab[failed+6]
+	var p=forma_write(edit dst:,pos:,v: 6)
+	p=forma_write(edit dst:,pos: p,v: s.read_u32_le(field+4))
+	if s.read_u32_le(field)==0: return forma_write(edit dst:,pos: p,v: FORMA_SHORT)
+	return forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)))
+
+fn forma_xside(s: Slice[u8],tab: Slice[u32],id,side: u32) -> u32:
+	let p=forma_xwinner(s:,tab:,id:,side:)
+	if p==0 or tab[p+3]==0 or tab[p+5]>256: return 0
+	let r=tab[p+4]
+	if r==0: return forma_xfield(s:,field: 12,i: tab[p+3]-1)
+	return forma_entry(s:,field: 0,i: r-1)+8
+
+fn forma_xpair(s: Slice[u8],a,b: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if a==0: return forma_string(edit dst:,pos:,s: s.tail(s.read_u32_le(b)+4).take(forma_count(s:,field: b)))
+	if b==0 or forma_xeq(s:,a:,b:): return forma_string(edit dst:,pos:,s: s.tail(s.read_u32_le(a)+4).take(forma_count(s:,field: a)))
+	var p=forma_write(edit dst:,pos:,v: 0)
+	p=forma_add(edit dst:,pos: p,s: b"light-dark(")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(a)+4).take(forma_count(s:,field: a)))
+	p=forma_add(edit dst:,pos: p,s: b", ")
+	p=forma_add(edit dst:,pos: p,s: s.tail(s.read_u32_le(b)+4).take(forma_count(s:,field: b)))
+	p=forma_add(edit dst:,pos: p,s: b")")
+	return forma_diag_close(edit dst:,size: pos,pos: p)
+
+// Emit the default as soon as it is known. A token with only themed
+// declarations takes its first resolved override as the default.
+fn forma_xmapped(s: Slice[u8],tab: Slice[u32],id: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let row=forma_entry(s:,field: 0,i: id-1)
+	let light=forma_xside(s:,tab:,id:,side: 0)
+	let dark=forma_xside(s:,tab:,id:,side: 1)
+	var default_at: u32=0
+	var size: u32=0
+	var p=pos
+	var n: u32=0
+	let themes=forma_count(s:,field: 8)
+	for j in 0..<themes+1:
+		var a=light
+		var b=dark
+		var field: u32=0
+		if j!=0:
+			field=forma_xfield(s:,field: 8,i: j-1)
+			let side=forma_xid(s:,key: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),tab:)
+			if side==0: continue
+			a=forma_xside(s:,tab:,id:,side:)
+			b=forma_xside(s:,tab:,id:,side: side+1)
+			if b==0: b=a
+			if a==0 and b==0: continue
+			if a==0: a=light
+		if a==0 and b==0: continue
+		if p==pos:
+			default_at=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(row+8)+4).take(forma_count(s:,field: row+8)))
+			size=forma_xpair(s:,a:,b:,edit dst:,pos: default_at)
+			p=forma_write(edit dst:,pos: size,v: 0)
+		else:
+			let at=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)))
+			let end=forma_xpair(s:,a:,b:,edit dst:,pos: at)
+			if end==FORMA_SHORT: return end
+			if not forma_hsame(s: dst,x: default_at,y: at):
+				p=end
+				n+=1
+		if p==FORMA_SHORT: return p
+	if p!=pos:
+		let filled=forma_write(edit dst:,pos: size,v: n)
+	return p
+
+@export_abi
+pub fn forma_import_assemble(s: Slice[u8],tab,g: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=forma_write(edit dst:,pos: 0,v: 0)
+	var n: u32=0
+	let total=forma_count(s:,field: 4)
+	for i in 0..<total:
+		let field=forma_xfield(s:,field: 4,i:)
+		let id=forma_xvar(s:,key: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)),tab:)
+		if id==0 or g[id*10+7]!=0: continue
+		let end=forma_xmapped(s:,tab:,id:,edit dst:,pos: p)
+		if end==FORMA_SHORT: return end
+		if end!=p: n+=1
+		p=end
+	let filled=forma_write(edit dst:,pos: 0,v: n)
+	let count=forma_count(s:,field: 0)
+	p=forma_write(edit dst:,pos: p,v: count)
+	for i in 0..<count:
+		p=forma_xfate(s:,tab:,g:,i:,edit dst:,pos: p)
+		if p==FORMA_SHORT: return p
+	return p

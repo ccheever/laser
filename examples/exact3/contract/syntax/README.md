@@ -943,3 +943,11 @@ rustc drivers that link ordinary object code. Tree and members request
 thin LTO explicitly and build their dependencies with the same setting.
 The exact-motion dependency comes from
 the Cargo artifact record of this build.
+
+The cursor group also checks one million generated sources through
+the installed tree and parser interfaces and suppresses each of 64
+cursor calls in turn. Its geometry comparison borrows the raw token
+rows to distinguish a delimiter leaf from the end of a comment.
+Set CS_MUTATION_JOBS to 1, 2 or 3 for independent joint and cursor
+mutation processes. The default is one. All jobs use separate
+filenames and require failure in the selected test family.

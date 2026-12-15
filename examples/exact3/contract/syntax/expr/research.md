@@ -149,7 +149,7 @@ does not measure whole-parser throughput. K was slower on this workload.
 ## Reproducibility
 
 The supplementary Wasm corpus uses seed 1196. The primary check uses
-28 batched edits with distinct failure witnesses. Isolation comes
+33 edits in two batches with distinct failure witnesses. Isolation comes
 from a separate kmutate sweep, two sampled faults per production
 file. This sample leaves substantial untested mutation space. A
 surviving fault is a coverage gap even when whole-file suites pass.
@@ -240,3 +240,25 @@ Cargo passed 167 syntax tests and one contract-validate test. The ten
 test files and the inline module matched the pinned checkout. The
 sweep rejected both sampled mutations in each of 16 files, with no
 timeouts. See oracle/mutations.tsv for the individual changes.
+
+## Third audit
+
+The reviewer reran the previous check on macOS arm64 at 0b618a2e6
+with compiler 9d7587d8. All rung-2 and rung-3 counts matched. The
+review found no discrepancies in the unmodified parser. It identified
+three behaviour changes that the old tests missed.
+
+The clean Linux x86-64 archive at e9fb341e2 uses compiler 91ed8193.
+The new cases include both sides of the retired operator, indented
+colon and final dollar boundaries. An additional semicolon case moves
+the percent follower check into the fixed replay. Separate runs of
+the reviewer's four edits failed 3, 1, 4 and 1 cases respectively.
+The main check requires a failure at a named case for each of the
+33 seeded faults, including the duplicate-name comparison.
+
+Both targets certified 3,855 of 5,846 sites. The 1,991 residual
+checks match the audited checkout. Shared sources have changed since
+the second archive. The native and Wasm build without RUST_TREE
+produced identical joined source and Wasm bytes to the full check.
+All 382 three-arm tests passed. Wasm matched 2,165 observations,
+215 grammar cases, 88 surface cases and 1,016 seeded cases.

@@ -102,3 +102,32 @@ pub fn test_ses_carrier_capacity() -> bool:
 	if ses_carrier_put(edit h:, epoch: 1, tag: 0, key: 0)!=0: return false
 	if ses_carrier_cancel(edit h:, key: 0)!=((as_u64(20)<<32)|16): return false
 	return h[6]==0 and h[12]==1
+
+@export_abi
+pub fn test_ses_carrier_module() -> bool:
+	var buf: FixedArray[u64, 32]=fixed_new()
+	let h=buf.as_mut_slice()
+	if not ses_carrier_new(edit h:, module: true): return false
+	if ses_carrier_ask(edit h:, key: 7, available: false)!=16: return false
+	if ses_carrier_heard(edit h:, tag: 0, key: 8)!=0: return false
+	if ses_carrier_heard(edit h:, tag: 3, key: 7)!=0: return false
+	if ses_carrier_heard(edit h:, tag: 1, key: 7)!=1: return false
+	if ses_carrier_heard(edit h:, tag: 2, key: 0)!=6: return false
+	if ses_carrier_loss(edit h:)!=16: return false
+	if ses_carrier_heard(edit h:, tag: 2, key: 0)!=0: return false
+	return ses_carrier_ask(edit h:, key: 9, available: false)==2
+
+// The actor can dequeue an answer before handling it. Its cell already
+// belongs to the free list. A cancellation must free only the ticket.
+@export_abi
+pub fn test_ses_carrier_cancel_dequeued() -> bool:
+	var buf: FixedArray[u64, 24]=fixed_new()
+	let h=buf.as_mut_slice()
+	if not ses_carrier_new(edit h:, module: true): return false
+	if ses_carrier_ask(edit h:, key: 42, available: false)!=16: return false
+	if ses_carrier_put(edit h:, epoch: 0, tag: 0, key: 42)!=20: return false
+	if ses_carrier_receive(edit h:, within: true)!=20: return false
+	if ses_carrier_put(edit h:, epoch: 0, tag: 0, key: 42)!=0: return false
+	if ses_carrier_cancel(edit h:, key: 42)!=16: return false
+	if ses_carrier_heard(edit h:, tag: 0, key: 42)!=0: return false
+	return h[6]==0 and h[3]==0

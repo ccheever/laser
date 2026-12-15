@@ -38,7 +38,7 @@ else:
   cmd=sys.argv[2:]
   p=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
   log=p.stdout
-  checks=re.findall(r'^.*(?:passed \(Native|test result:|sites approved by Lean|wasm vectors passed|built .*wasm32|vectors matched|selectors matched|families matched|mutation refused|Pilot unique|traces matched|cases matched|numbered vectors|generated vectors).*$',
+  checks=re.findall(r'^.*(?:passed \(Native|test result:|sites approved by Lean|wasm vectors passed|built .*wasm32|vectors matched|selectors matched|families matched|mutation refused|Pilot unique|traces matched|cases matched|numbered vectors|generated vectors|generated native images matched|generated numbered stores matched|claimed log of|committed vectors matched|K tests passed|seeded faults refused|cases written).*$',
                     log,re.M)
   print(*checks,sep='\n')
   record={'rung':rung,'command':portable(' '.join(cmd)),'exit':p.returncode,'counts':[portable(x) for x in checks]}

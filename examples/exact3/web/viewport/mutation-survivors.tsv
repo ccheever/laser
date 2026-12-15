@@ -1,0 +1,16 @@
+file	line	was	became	reason
+topology.lsrk	126	<	<=	base_quote returns a negative status or emits at least two double quotes, so n cannot be zero.
+rows.lsrk	172	<	<=	The nonempty row prefix precedes the key. Each append or comparison advances or preserves the cursor or returns a negative status. Zero is unreachable.
+common.lsrk	22	>	>=	A u32 has at most ten decimal digits. The tenth division necessarily breaks before the test could observe i equal to zero.
+common.lsrk	37	>=	>	At start equal to end the only added path runs an empty half-open loop then returns the same minus one.
+common.lsrk	49	>=	>	The second search starts after a nonempty anchor, so a successful match cannot be at offset zero.
+common.lsrk	58	>	>=	For equal lengths the shift copies each byte onto itself in either direction with identical bounds and result.
+list.lsrk	13	not platforms	false	Every call to retained requires platforms. When it is false the extra scan cannot select any region.
+list.lsrk	73	true	true	This seed rewrites the literal to itself.
+list.lsrk	80	!=	==	This local is unused. Runtime generation receives the original flags and decodes them independently.
+list.lsrk	116	<=	<	At result equal to -4 the copy has zero iterations and the next line returns the same error.
+list.lsrk	147	>=	>	The runtime has a permanent nonempty journal prefix before every edited anchor. Success cannot leave cursor zero.
+list.lsrk	164	>=	>	The second search starts past an existing nonempty match. Zero is outside its range.
+wire.lsrk	66	<	<=	The first three successful hooks each leave nonempty text and failures are negative. Zero is impossible.
+api.lsrk	9	op<=7	true	For every op above seven the list dispatcher immediately returns -3 without writing. This is the initial result, overwritten by the correct dispatcher for every valid op.
+api.lsrk	14	<=	<	The sole difference would be -4, an empty diagnostic. Every diagnostic writer emits a nonempty fixed message or returns a capacity failure.

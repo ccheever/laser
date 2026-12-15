@@ -9,3 +9,5 @@ table.lsrk
 native.lsrk
 schema.lsrk
 lib.lsrk
+vendor/door/types.lsrk
+vendor/door/streams.lsrk

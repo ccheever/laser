@@ -15,6 +15,7 @@ fn cl_styles_test_border(name, input, expected: Slice[u8], status: u64) -> bool:
   var dst: FixedArray[u8,1024]=fixed_new()
   let text=input.tail(5).take(input.read_u32_le(1))
   let answers=input.tail(5+text.len)
+  var hint: FixedArray[u8,1024]=fixed_new()
   var start: u32=0
   var size: u32=0
   for turn in 0..<40:
@@ -33,12 +34,18 @@ fn cl_styles_test_border(name, input, expected: Slice[u8], status: u64) -> bool:
       if reply==1: replies[i]=1
     else if op==3:
       if replies[i]!=2: return false
+      let atWord=dst.as_slice().read_u32_le(0)
+      let word=text.take(offsets[2*i+1]).tail(offsets[2*i])
+      let made=cl_styles_border_hint(name:, text:, word:, start: atWord, edit dst: hint.as_mut_slice())
+      if made==CL_NONE: return false
       replies[i]=4
       if reply==3:
-        if dst.as_slice().read_u32_le(0)!=answers.read_u32_le(at+1): return false
+        if atWord!=answers.read_u32_le(at+1): return false
         start=at+9
         size=answers.read_u32_le(at+5)
+        if made!=size or not cl_same(a: hint.as_slice().take(made), b: answers.tail(start).take(size)): return false
         replies[i]=3
+      else if made!=0: return false
     else:
       if op!=4 or replies[i]!=4 or reply<8: return false
       replies[i]=reply
@@ -51,3 +58,12 @@ pub fn test_cl_styles_border_capacity() -> bool:
   if cl_styles_border(name: b"border", text: b"x", replies: b"", lead: b"", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
   if cl_styles_border(name: b"border", text: b"solid", replies: b"0", lead: b"", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_styles_border(name: b"border", text: b"red blue", replies: b"00", lead: b"", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_TAGS_BAD
+
+
+pub fn test_cl_styles_border_hint_ranges() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,32]=fixed_new()
+  if cl_styles_border_hint(name: b"border", text: b"x fill", word: b"fill", start: 5, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_border_hint(name: b"border", text: b"x fill", word: b"fill", start: 1, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_border_hint(name: b"border", text: b"x fill", word: b"fill", start: 2, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_styles_border_hint(name: b"border", text: b"x red", word: b"red", start: 2, edit dst: dst.as_mut_slice())==0

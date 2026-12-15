@@ -4,6 +4,9 @@ cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 export CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
 export BUN_CONFIG_NO_INSTALL=1 CARGO_NET_OFFLINE=true
+# The session owner appends a socket name plus pid and a clock reading.
+# Keep that path independent of the nested integration workspace.
+export REGIONS_TEST_TMP="${REGIONS_TEST_TMP:-$CARGO_TARGET_DIR}"
 export TMPDIR="$CARGO_TARGET_DIR/regions-tmp"
 mkdir -p "$TMPDIR"
 if [[ ${1:-} == combined ]]; then

@@ -29,7 +29,7 @@ def install(work, rust, run):
         (src/f).write_text(text)
     (src/'web_settings.rs').write_text(changed['web_settings.rs']+'\n'+Path('oracle/adapter/settings.rs').read_text())
     with (src/'route_scroll.rs').open('a') as f: f.write('\n'+Path('oracle/adapter/scroll.rs').read_text()+Path('oracle/adapter/svg.rs').read_text())
-    with (src/'route_split.rs').open('a') as f: f.write('\n'+Path('oracle/adapter/split.rs').read_text())
+    with (src/'route_split.rs').open('a') as f: f.write('\n'+Path('oracle/adapter/split.rs').read_text()+Path('oracle/adapter/flags.rs').read_text())
     glue='\n'.join(Path('oracle/adapter',s+'.rs').read_text() for s in ['input','forward'])
     (src/'lib.rs').write_text((original/'lib.rs').read_text()+'\nextern crate history_ffi;\nmod history_input {\n'+glue+'\n}\n')
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name','history_ffi','-O','-L','native='+str(work),'-l','static=history',work/'history.rs','-o',work/'libhistory_ffi.rlib')
@@ -43,9 +43,9 @@ def count_calls(path):
     calls,threads=Counter(),Counter()
     with path.open() as stream:
         for line in stream:
-            thread,entry=line.rstrip('\n').rsplit('\t',1)
-            calls[entry]+=1
-            threads[thread]+=1
+            thread,entry,count=line.rstrip('\n').rsplit('\t',2)
+            calls[entry]+=int(count)
+            threads[thread]+=int(count)
     return calls,threads
 
 def integrate(work,rust,run,phase,clean,focused=False):
