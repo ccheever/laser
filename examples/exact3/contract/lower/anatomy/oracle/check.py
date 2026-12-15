@@ -30,7 +30,7 @@ def literal(data):
     return 'b"' + ''.join('\\x%02x'%b for b in data) + '"'
 
 def replay(raw):
-    tests = (here/'replay.lsrk').read_text()
+    tests = (here/'replay.lsrk').read_text()+(here/'read_test.lsrk').read_text()
     bodies=[]
     for index,line in enumerate(raw.splitlines()):
         kind,*xs = line.split('\t')
@@ -43,6 +43,9 @@ def replay(raw):
         elif kind=='snapshot':
             mask,want=xs
             body=f'cl_anatomy_test_snapshot(mask: {mask},want: {literal(bytes(json.loads(want)))})'
+        elif kind=='reads':
+            nodes,scope,inside,want=map(json.loads,xs)
+            body=f'cl_anatomy_test_reads(data: {literal(nodes)},scope: {literal(scope)},inside: {str(inside).lower()},want: {literal(want)})'
         elif kind=='style':
             i,g,k,native,normal,button=xs
             body=(f'cl_anatomy_groups_for({i})=={g} and cl_anatomy_library_knob({i})=={k}'

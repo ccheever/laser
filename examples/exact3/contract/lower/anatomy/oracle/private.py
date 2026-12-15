@@ -19,12 +19,12 @@ def stage(tree, work, here):
         'mod controls {use exact_kernel_style::StyleId;\n'
         +array(controls,'const NATIVE_ROWS:')+item(controls,'pub(crate) fn native_row(')+'}\n'
         +item(a,'fn holds(')+item(a,'fn control_rows(')+item(a,'fn word(')
-        +item(a,'fn holds_children(')+item(lib,'fn knob(')
+        +item(a,'fn reads(')+item(a,'fn holds_children(')+item(lib,'fn knob(')
         +item(lib,'fn unquoted(')+item(lib,'fn word_spans(')
         +item(slot,'fn placement<')
         +array(lib,'const ROLES:')+item(lib,'fn text<')+item(lib,'fn has(')
         +item(lib,'pub(crate) struct Controls {')+item(lib,'fn check_control(')
-        +(here/'private.rs').read_text())
+        +(here/'private.rs').read_text()+(here/'reads.rs').read_text())
     (work/'vectors.rs').write_text((here/'vectors.rs').read_text())
     (work/'denied.rs').write_bytes((here/'denied.rs').read_bytes())
     (work/'snapshot.rs').write_bytes((here/'snapshot.rs').read_bytes())

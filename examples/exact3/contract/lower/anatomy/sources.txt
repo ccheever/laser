@@ -5,3 +5,4 @@ library.lsrk
 platform.lsrk
 deny.lsrk
 snapshot.lsrk
+component.lsrk

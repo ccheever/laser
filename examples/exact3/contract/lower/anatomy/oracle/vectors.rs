@@ -75,6 +75,7 @@ fn main() {
     private_cases();
     denied_cases();
     snapshot_cases();
+    read_cases();
     #[cfg(bench_run)]
     bench(&f);
 }

@@ -91,6 +91,19 @@ chain. Its span and reason helpers receive ordered diagnostics with
 canonical IDs. JSON field extraction, candidate folds and generation
 of the old and new location candidates remain outside these functions.
 
-The oracle's Rust scaffolding has 517 lines including benchmark code.
+The oracle's Rust scaffolding has 592 lines including benchmark code.
 The adapter has 59 Rust and 83 Python lines. Neither is part of the
 ported line count.
+
+## Component inputs
+
+The component plan in cl_check_anatomy uses interned package IDs.
+CL_NONE denotes absence. A valid empty identity has an ordinary ID.
+Button publication uses refusal spans plus part IDs for control errors.
+cl_anatomy_button_decision consumes the delayed rows in insertion order.
+cl_anatomy_reads walks a preorder occurrence table with lexical bindings
+on incoming edges. A synthetic root carries outer bindings. Repeated
+free names retain their first qualifying position. The variant selector
+consumes this set and declaration-order prop kinds. The library state
+closure uses first-declaration derive edges and keeps plain and
+conditional visits distinct, including revisits through cycles.
