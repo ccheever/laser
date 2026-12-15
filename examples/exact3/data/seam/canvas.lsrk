@@ -1,0 +1,169 @@
+@export_abi
+pub fn seam_canvas_limits(physical: u64,ios,web: bool,edit fields: Slice[u64]) -> bool:
+	if fields.len<3: return false
+	fields[0]=65535
+	fields[1]=268435456
+	fields[2]=18446744073709551615
+	if not web:
+		if ios: fields[1]=67108864
+		fields[2]=physical/4
+	return true
+
+// Preserve the canvas wire layout. A decode fault becomes a draw
+// error with no lists, no frame request and no notes.
+@export_abi
+pub fn seam_canvas_reply(s: Slice[u8],edit tmp: Slice[u8],edit wire: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=canvas_reply(s:,edit tmp:,edit dst: wire)
+	if n==0: return SEAM_NONE
+	if wire[0]==0: return gr_put(edit dst:,p: 0,s: wire.take(n))
+	if dst.len<14 or n-1>dst.len-14: return SEAM_NONE
+	dst[0]=0
+	dst[1]=0
+	let _=canvas_le(edit dst:,at: 2,v: n-1)
+	let end=gr_put(edit dst:,p: 6,s: wire.take(n).tail(1))
+	return gr_put(edit dst:,p: end,s: b"\x00\x00\x00\x00\x00\x00\x00\x00")
+
+// A frame loan carries time, mounted, width, height, pixel width,
+// pixel height, scale and causes. Floating values cross as LE64 bits.
+// A nonempty color loan carries r, g, b and alpha.
+@export_abi
+pub fn seam_canvas_draw(canvas: u64,generation: u32,seq: u64,surface,args: Slice[u8],frame,color: Slice[u64],p3,rtl: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if frame.len<8 or (color.len!=0 and color.len<4) or not base_accept(args): return SEAM_NONE
+	var n=gr_put(edit dst:,p: 0,s: b"{\x22canvas\x22:")
+	n=seam_decimal(edit dst:,p: n,n: canvas)
+	n=gr_put(edit dst:,p: n,s: b",\x22generation\x22:")
+	n=seam_decimal(edit dst:,p: n,n: as_u64(generation))
+	n=gr_put(edit dst:,p: n,s: b",\x22seq\x22:")
+	n=seam_decimal(edit dst:,p: n,n: seq)
+	n=gr_put(edit dst:,p: n,s: b",\x22surface\x22:")
+	n=seam_quote(s: surface,js: false,edit dst:,at: n)
+	n=gr_format(edit dst:,p: n,fmt: b",\x22args\x22:$,\x22frame\x22:{\x22time\x22:",a: args,b: b"")
+	n=seam_fetch_number(bits: frame[0],mode: 2,at: n,edit dst:)
+	n=gr_put(edit dst:,p: n,s: b",\x22mounted\x22:")
+	n=seam_fetch_number(bits: frame[1],mode: 2,at: n,edit dst:)
+	var names: FixedArray[u8,64]=fixed_new()
+	let cause=as_u8(frame[7])
+	let first=canvas_causes_names(c: cause,primary: true,edit dst: names.as_mut_slice())
+	n=gr_format(edit dst:,p: n,fmt: b",\x22cause\x22:\x22$\x22,\x22causes\x22:[",a: names.as_slice().take(first),b: b"")
+	let size=canvas_causes_names(c: cause,primary: false,edit dst: names.as_mut_slice())
+	var pos: u32=0
+	while pos<size:
+		if pos!=0: n=gr_put(edit dst:,p: n,s: b",")
+		let rest=names.as_slice().take(size).tail(pos)
+		let length=gr_find(s: rest,c: 44)
+		n=seam_quote(s: rest.take(length),js: false,edit dst:,at: n)
+		pos+=length+1
+	n=gr_put(edit dst:,p: n,s: b"],\x22width\x22:")
+	n=seam_fetch_number(bits: frame[2],mode: 2,at: n,edit dst:)
+	n=gr_put(edit dst:,p: n,s: b",\x22height\x22:")
+	n=seam_fetch_number(bits: frame[3],mode: 2,at: n,edit dst:)
+	n=gr_put(edit dst:,p: n,s: b",\x22pixelWidth\x22:")
+	n=seam_decimal(edit dst:,p: n,n: frame[4])
+	n=gr_put(edit dst:,p: n,s: b",\x22pixelHeight\x22:")
+	n=seam_decimal(edit dst:,p: n,n: frame[5])
+	n=gr_put(edit dst:,p: n,s: b",\x22scale\x22:")
+	n=seam_fetch_number(bits: frame[6],mode: 2,at: n,edit dst:)
+	n=gr_put(edit dst:,p: n,s: b"}")
+	if color.len!=0:
+		n=gr_put(edit dst:,p: n,s: b",\x22currentColor\x22:[")
+		for i in 0..<3:
+			n=seam_decimal(edit dst:,p: n,n: color[i])
+			n=gr_put(edit dst:,p: n,s: b",")
+		n=seam_fetch_number(bits: color[3],mode: 2,at: n,edit dst:)
+		n=gr_put(edit dst:,p: n,s: b"]")
+	if p3: n=gr_put(edit dst:,p: n,s: b",\x22colorSpace\x22:\x22display-p3\x22")
+	if rtl: return gr_put(edit dst:,p: n,s: b",\x22rtl\x22:true}")
+	return gr_put(edit dst:,p: n,s: b",\x22rtl\x22:false}")
+
+@export_abi
+pub fn seam_canvas_image(path,media: Slice[u8],width,height: u32,scale: u64,refused: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	if refused:
+		n=gr_put(edit dst:,p: 0,s: b"{\x22name\x22:")
+		n=seam_quote(s: path,js: false,edit dst:,at: n)
+		n=gr_put(edit dst:,p: n,s: b",\x22message\x22:")
+	else:
+		n=gr_put(edit dst:,p: 0,s: b"{\x22path\x22:")
+		n=seam_quote(s: path,js: false,edit dst:,at: n)
+		n=gr_put(edit dst:,p: n,s: b",\x22width\x22:")
+		n=seam_decimal(edit dst:,p: n,n: as_u64(width))
+		n=gr_put(edit dst:,p: n,s: b",\x22height\x22:")
+		n=seam_decimal(edit dst:,p: n,n: as_u64(height))
+		n=gr_put(edit dst:,p: n,s: b",\x22scale\x22:")
+		n=seam_fetch_number(bits: scale,mode: 2,at: n,edit dst:)
+		n=gr_put(edit dst:,p: n,s: b",\x22type\x22:")
+	n=seam_quote(s: media,js: false,edit dst:,at: n)
+	return gr_put(edit dst:,p: n,s: b"}")
+
+// Flags identify other kinds of work. A matching fetch retains its
+// grants, fetch id, due and wake fields in the enclosing request.
+@export_abi
+pub fn seam_canvas_fetch(url,body: Slice[u8],flags: u32,edit tmp: Slice[u8],edit name: Slice[u8],edit path: Slice[u8],edit media: Slice[u8],edit fields: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if (flags&(SEAM_SURFACE|SEAM_STORAGE|SEAM_CONT))!=0 or not gr_eq(a: url,b: SEAM_CANVAS_URL): return 0
+	if fields.len<5 or tmp.len<body.len or name.len<body.len or path.len<body.len or media.len<body.len or media.len<9: return SEAM_NONE
+	fields[0]=0
+	fields[1]=0
+	fields[2]=0
+	fields[3]=0
+	fields[4]=0
+	if base_accept(body) and gr_skip(s: body,i: 0)<body.len and body[gr_skip(s: body,i: 0)]==123:
+		let a=seam_json_string(s: body,key: b"surface",edit tmp:,edit dst: name)
+		let b=seam_json_string(s: body,key: b"path",edit tmp:,edit dst: path)
+		let c=seam_json_string(s: body,key: b"type",edit tmp:,edit dst: media)
+		if a!=SEAM_NONE: fields[0]=as_u64(a)
+		if b!=SEAM_NONE: fields[1]=as_u64(b)
+		if c!=SEAM_NONE: fields[2]=as_u64(c)
+		let at=seam_json_key(s: body,key: b"quality",edit tmp:)
+		var bits: FixedArray[u64,1]=fixed_new()
+		if at<body.len and seam_numeric(s: body.tail(at),edit bits: bits.as_mut_slice()) and seam_canvas_capture_quality(f64_from_bits(bits[0])):
+			fields[3]=1
+			fields[4]=bits[0]
+	if fields[2]==0: fields[2]=as_u64(gr_put(edit dst: media,p: 0,s: b"image/png"))
+	else:
+		let n=as_u32(fields[2])
+		for i in 0..<n: media[i]=gr_lower(media[i])
+	return 1
+
+fn seam_canvas_size(s,key: Slice[u8],edit tmp: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let i=seam_json_key(s:,key:,edit tmp:)
+	if i>=s.len: return 4294967296
+	var end=i
+	while end<s.len and gr_digit(s[end]): end+=1
+	if end<s.len and (s[end]==46 or s[end]==69 or s[end]==101): return 4294967296
+	var n: u64=0
+	if not seam_uint(s: s.take(end).tail(i),edit v: n): return 4294967296
+	return n
+
+@export_abi
+pub fn seam_canvas_read(status: u32,s: Slice[u8],edit tmp: Slice[u8],edit path: Slice[u8],edit media: Slice[u8],edit fields: Slice[u64],edit error: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if fields.len<5 or tmp.len<s.len or path.len<s.len or media.len<s.len: return SEAM_NONE
+	let valid=base_accept(s)
+	if status!=200:
+		if not valid: return gr_put(edit dst: error,p: 0,s: b"EncodingError: ")
+		let name=seam_json_string(s:,key: b"name",edit tmp:,edit dst: path)
+		let message=seam_json_string(s:,key: b"message",edit tmp:,edit dst: media)
+		var p: u32=0
+		if name==SEAM_NONE: p=gr_put(edit dst: error,p:,s: b"EncodingError")
+		else: p=gr_put(edit dst: error,p:,s: path.take(name))
+		p=gr_put(edit dst: error,p:,s: b": ")
+		if message==SEAM_NONE: return p
+		return gr_put(edit dst: error,p:,s: media.take(message))
+	if valid:
+		let a=seam_json_string(s:,key: b"path",edit tmp:,edit dst: path)
+		let b=seam_json_string(s:,key: b"type",edit tmp:,edit dst: media)
+		let w=seam_canvas_size(s:,key: b"width",edit tmp:)
+		let h=seam_canvas_size(s:,key: b"height",edit tmp:)
+		let at=seam_json_key(s:,key: b"scale",edit tmp:)
+		if a!=SEAM_NONE and b!=SEAM_NONE and w<=4294967295 and h<=4294967295 and at<s.len and seam_numeric(s: s.tail(at),edit bits: fields.tail_mut(4)):
+			fields[0]=as_u64(a)
+			fields[1]=as_u64(b)
+			fields[2]=w
+			fields[3]=h
+			return 0
+	return gr_put(edit dst: error,p: 0,s: b"EncodingError: the host's answer is not {path, width, height, scale, type}")

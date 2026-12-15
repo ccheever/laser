@@ -92,7 +92,10 @@ pub fn harvest() {
             if mode == 1 {
                 encoding::value_json(&v, &mut out)
             } else {
-                encoding::untyped_json(&v, &mut out)
+                encoding::untyped_json(&v, &mut out);
+                let mut wire = vec![];
+                plan_value(&mut wire, &v);
+                println!("seam_test_untyped(data: {},want: {})", lit(wire), lit(&out))
             }
             println!(
                 "seam_test_json(tape: {},mode: {mode},repeat: false,visits: 0,want: {})",
@@ -240,5 +243,44 @@ pub fn project() {
             got.is_some(),
             lit(want)
         )
+    }
+}
+
+pub fn preload() {
+    use request::{Preload, PreloadFillError, PreloadPart::*, PreloadWhen};
+    const SAFE: &[request::PreloadPart] = &[Literal("https://x.test/"), Secret("key")];
+    const BAD: &[request::PreloadPart] = &[Literal("https://"), Secret("key"), Literal("/x")];
+    const PLAIN: &[request::PreloadPart] = &[Literal("https://x.test/p")];
+    const INVALID: &[request::PreloadPart] = &[Literal("bad")];
+    for (index, url) in [SAFE, BAD, PLAIN, INVALID].into_iter().enumerate() {
+        for missing in [false, true] {
+            let request = Preload {
+                name: "p",
+                method: "GET",
+                url,
+                headers: &[("x", &[Secret("key")])],
+                body: None,
+                timeout_ms: None,
+                when: PreloadWhen::Start,
+                secrets: &["key"],
+            };
+            let trace = std::cell::RefCell::new(vec![]);
+            let r = request.fill(
+                |_| {
+                    trace.borrow_mut().push(3);
+                    (!missing).then(|| "x".into())
+                },
+                |s| {
+                    trace.borrow_mut().push(1);
+                    auth::Url::parse(s)?.origin()
+                },
+            );
+            let terminal = match r {
+                Ok(_) => 0,
+                Err(PreloadFillError::InvalidUrl) => 4,
+                Err(PreloadFillError::MissingSecret(_)) => 5,
+            };
+            println!("seam_test_preload(index: {index},missing: {missing},trace: {},terminal: {terminal})",lit(trace.into_inner()))
+        }
     }
 }
