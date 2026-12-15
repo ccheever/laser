@@ -48,6 +48,15 @@ def delivered(fields,expected):
     got=[text_part(fields,2)]+[text_part(fields,1 if kind==1 else 3) for kind,_,_ in entries if kind in (1,4)]
     assert got==texts,(got,texts)
 assert not k.laser_cam_private(c.byref(status)) and status.value==0,status.value
+# The example exports: the 600-tick digest and its printed line.
+final=[line.split() for line in Path('oracle/digest.tsv').read_text().splitlines()][-1]
+assert final[0]=='600'
+whole=c.c_uint64()
+assert not k.laser_cam_camera_digest(c.byref(whole)) and whole.value==int(final[1],16)
+line=(c.c_uint8*19)()
+assert not k.laser_cam_print(MutSlice(line),c.byref(status)) and status.value==19
+assert bytes(line)==('0x'+final[1]+'\n').encode()
+assert not k.laser_cam_print(MutSlice((c.c_uint8*18)()),c.byref(status)) and status.value==0
 for line in Path("oracle/digest.tsv").read_text().splitlines():
     n,expected=line.split()
     digest=c.c_uint64()

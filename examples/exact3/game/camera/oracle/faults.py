@@ -46,6 +46,8 @@ faults=[
     ('room_size','t.size.width==0.0 or t.size.height==0.0 or','t.size.width==0.0 and t.size.height==0.0 or'),
     ('tame_min','square>=f32_from_bits(0x00800000)): return v','square>f32_from_bits(0x00800000)): return v'),
     ('rotation_min','or square<f32_from_bits(0x00800000):','or square<=f32_from_bits(0x00800000):'),
+    ('high_tick','as_u32(s.sample_tick>>32)','as_u32(s.sample_tick<<32)'),
+    ('high_revision','as_u32(s.rev>>32)','as_u32(s.rev<<32)'),
     ('saturation','if s.elapsed!=0xffffffff: s.elapsed=s.elapsed+1','s.elapsed=s.elapsed+%1'),
     ('state','if status>=100:\n\t\tlet _=cam_refusal', 'if status>400:\n\t\tlet _=cam_refusal'),
     ('debug_small','mag!=0 and mag<0x38d1b717','mag!=0 and mag<=0x38d1b717'),

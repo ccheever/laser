@@ -1690,6 +1690,25 @@ pub fn math_edges() {
     row(1, &a, 16, 3, &[0]);
     row(1, &[&a[..], &shot(to)].concat(), 16, 3, &[1]);
     answer(1, &[&a[..], &shot(from)].concat(), r.step(&sim.world(), &at));
+    // Ticks and revisions past 2^32 keep their high words in the sample:
+    // a projection at the same tick and revision reuses it, asking nothing.
+    println!();
+    let mut late = view((1u64 << 32) + 5);
+    late.safe = at.safe;
+    let mut q = args(late);
+    // Revision and world tick high words; Rust's answer does not depend on them.
+    q[10] = 1;
+    q[12] = 1;
+    let mut f = Frame::new::<Focus>(lens);
+    new(3, lens);
+    row(1, &q, 13, 0, &[]);
+    let mut done = q.clone();
+    done.resize(50, 0);
+    done.extend(v(pos(&sim)));
+    answer(1, &done, f.step(&sim.world(), &late));
+    let c = f.reframe(&sim.world(), &late).unwrap();
+    // The host lends the stored sample with every call.
+    row(2, &done, 0, 183, &shot(Shot::new(c, false, false))[..15]);
     // A zero view size with a non-empty safe rectangle holds, and the
     // reverse too: each dimension alone decides.
     for (w, h, sw, sh) in [(0., 600., 100., 100.), (800., 0., 100., 100.), (800., 600., 0., 100.), (800., 600., 100., 0.)] {
