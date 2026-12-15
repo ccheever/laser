@@ -61,12 +61,12 @@
     "webjoined.lsrk": "621bc76ed77d6c491f69815f544d09891a6b7d03481492f7d3163dc46dcc6371"
   },
   "native64": {
-    "approved": 3373,
-    "residual": 1598
+    "approved": 3375,
+    "residual": 1596
   },
   "wasm32": {
-    "approved": 3373,
-    "residual": 1598
+    "approved": 3375,
+    "residual": 1596
   },
   "public_functions": {
     "embed": 10,
