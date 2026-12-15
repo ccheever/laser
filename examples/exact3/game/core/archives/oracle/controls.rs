@@ -44,6 +44,16 @@ fn main() {
         Default::default()
     });
     println!("{}", opened.is_ok());
+    for e in [
+        core_game::AutosaveError::InvalidPrefix,
+        core_game::AutosaveError::NoCommittedRoot,
+        core_game::AutosaveError::StaleHistory,
+        core_game::AutosaveError::Store(Refusal::Name),
+        core_game::AutosaveError::Decode(core_game::data::DecodeError::End { at: 4 }),
+        core_game::AutosaveError::Corrupt("bad"),
+    ] {
+        println!("{e}");
+    }
     let mut store = FaultStore::default();
     println!("{:?}", AutosaveTracker::new("!").err());
     let mut t = AutosaveTracker::new("x").unwrap();

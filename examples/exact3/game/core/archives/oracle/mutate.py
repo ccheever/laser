@@ -10,6 +10,7 @@ faults += [('if d.history!=t.history:', 'if d.history==t.history:', 'tracker'),
            ('let cols=as_u32(meta[8])','let cols=as_u32(meta[8])-1','writer'),
            ('if count<16: return GD_NONE','if count<=16: return GD_NONE','sparse'),
            ('let key=root.read_u64_le(at)','let key=root.read_u64_le(at)+1','rewrite')]
+faults += [("if s.slot==1: return gc_archives_choose(s)","if s.slot==0: return gc_archives_choose(s)","requests")]
 for i,(old,new,case) in enumerate(faults):
     assert src.count(old)==1,old
     p=Path(f'fault{i}.lsrk')

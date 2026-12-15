@@ -50,12 +50,9 @@ impl AutosaveTracker {
                 t = gc::gc_archives_observe(&t, value.value).unwrap();
             }
         }
-        let mut seen = [0; 2];
-        let slots = reader::load(store, &self.prefix, &mut seen)?;
-        for a in seen {
-            t = gc::gc_archives_observe(&t, a).unwrap();
-        }
-        let slot = reader::select(&slots);
+        let (request, slots) = reader::load(store, &self.prefix)?;
+        t = gc::gc_archives_observe(&t, request.seen).unwrap();
+        let slot = request.slot;
         let (b, p) = slots
             .get(slot as usize)
             .and_then(Option::as_ref)
@@ -231,7 +228,7 @@ impl AutosaveTracker {
             .roots
             .each_ref()
             .map(|r| r.as_ref().map_or(&[][..], |r| r.live.as_slice()));
-        let mut reclaimed_blobs = 0;
+        let mut s = s;
         match store.names() {
             Ok(names) => {
                 for key in names {
@@ -239,7 +236,7 @@ impl AutosaveTracker {
                         .unwrap()
                     {
                         match store.drop(&key) {
-                            Ok(()) => reclaimed_blobs += 1,
+                            Ok(()) => s = gc::gc_archives_reclaimed(&s).unwrap(),
                             Err(_) => self.state = gc::gc_archives_debt(&self.state).unwrap(),
                         }
                     }
@@ -256,7 +253,24 @@ impl AutosaveTracker {
             delta_bytes: s.delta_bytes as usize,
             root_bytes: s.root_bytes as usize,
             puts: s.puts,
-            reclaimed_blobs,
+            reclaimed_blobs: s.reclaimed_blobs as usize,
         })
+    }
+}
+
+impl fmt::Display for AutosaveError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (status, detail) = match self {
+            Self::Store(e) => (1, e.to_string()),
+            Self::Decode(e) => (2, e.to_string()),
+            Self::Corrupt(m) => (3, m.to_string()),
+            Self::NoCommittedRoot => (4, String::new()),
+            Self::InvalidPrefix => (5, String::new()),
+            Self::StaleHistory => (6, String::new()),
+        };
+        let mut dst = vec![0; detail.len() + 64];
+        let err = gc::GcAutosaveError { status, detail: 0 };
+        let n = gc::gc_autosave_error_message(&err, detail.as_bytes(), &mut dst).unwrap();
+        f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())
     }
 }

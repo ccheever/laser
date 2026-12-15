@@ -44,7 +44,7 @@ if len(sys.argv)==1:
     sys.exit(0)
 expected=Path('exact_game_core.log').read_bytes()
 skips=[
-    'archives_prefix','archives_name','archives_small','archives_write',
+    'archives_prefix','archives_name','archives_start','archives_loaded','autosave_error_message','archives_small','archives_write',
     'archives_decode','assemble_autosave','compact_save','sim_freeze',
     'sim_freeze_with_content','frozen_snapshot_identity','frozen_snapshot_tick',
     'frozen_snapshot_uncompressed_bytes','frozen_snapshot_supplied_content',

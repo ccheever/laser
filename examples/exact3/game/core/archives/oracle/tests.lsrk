@@ -290,3 +290,33 @@ pub fn test_gc_archives_capacity() -> bool:
 	var short: FixedArray[u8, 512]=fixed_new()
 	let r=gc_compact_save(src: GC_AR_TEST_SAVE, edit nodes: nodes.as_mut_slice(), edit tags: tags.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: short.as_mut_slice().take_mut(GC_AR_TEST_COMPACT.len-1))
 	return r.code==8
+
+pub fn test_gc_archives_requests() -> bool:
+	let a=gc_archives_start()
+	if a.request!=1 or a.slot!=0: return false
+	let b=gc_archives_loaded(state: a, root: GC_AR_TEST_ROOT, verified: true)
+	if b.request!=1 or b.slot!=1 or b.seen!=1 or b.valid!=1: return false
+	let c=gc_archives_loaded(state: b, root: GC_AR_TEST_ROOT, verified: true)
+	if c.request!=2 or c.slot!=1 or c.valid!=3: return false
+	var premature=c
+	premature.request=1
+	let ignored=gc_archives_fallback(premature)
+	if ignored.request!=1 or ignored.valid!=3: return false
+	let d=gc_archives_fallback(c)
+	if d.request!=2 or d.slot!=0 or d.valid!=1: return false
+	let e=gc_archives_fallback(d)
+	if e.request!=4 or e.valid!=0: return false
+	let bad=gc_archives_loaded(state: a, root: GC_AR_TEST_ROOT, verified: false)
+	if bad.seen!=1 or bad.valid!=0: return false
+	let empty=gc_archives_loaded(state: bad, root: b"", verified: false)
+	if empty.request!=4 or empty.seen!=1: return false
+	let t=gc_autosave_tracker_new()
+	let delta=gc_autosave_tracker_capture_delta(t:, revision: 1, page_rows: 64)
+	let stats=gc_archives_begin(t:, d: delta)
+	let ack=gc_archives_reclaimed(stats)
+	if ack.reclaimed_blobs!=1: return false
+	var dst: FixedArray[u8, 80]=fixed_new()
+	let err=GcAutosaveError(status: 3, detail: 0)
+	let n=gc_autosave_error_message(err:, detail: b"bad", edit dst: dst.as_mut_slice())
+	let msg=dst.as_slice()
+	return n==27 and msg.eq_at(0, b"corrupt autosave image: bad")

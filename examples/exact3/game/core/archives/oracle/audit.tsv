@@ -11,6 +11,8 @@ names.lsrk	36	1	slot==1	false	refused	if slot==1: return gd_copy(edit dst:, at: 
 names.lsrk	48	1	or	and	refused	if prefix.len>name.len or name.len-prefix.len!=19: return none
 saver.lsrk	61	1	false	true	refused	return gc_archives_enqueue(edit q:, kind: GC_AR_PUT, has: 0, tick: 0, replace: false)
 saver.lsrk	110	1	true	false	refused	return true
+session.lsrk	39	1	==	!=	refused	if s.slot==1: return gc_archives_choose(s)
+session.lsrk	47	1	s.request!=2	false	refused	if s.request!=2: return s
 tracker.lsrk	70	1	or	and	refused	if root.read_u64_le(32)!=logic or root.read_u64_le(40)!=content or root.read_u32_le(48)!=hz: return false
 tracker.lsrk	127	1	<=	<	refused	if n<=raw.len-4:
 writer.lsrk	196	1	not	(removed)	refused	if not content: continue

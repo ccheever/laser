@@ -8,7 +8,7 @@ mod gc {
 #[path = "auto.rs"]
 mod auto;
 mod reader {
-    include!(concat!(env!("AR_DIR"), "/oracle/adapter/reader.rs"));
+    include!(env!("READER_ADAPTER"));
 }
 type Log = Vec<(String, Result<Option<Vec<u8>>, Refusal>)>;
 struct Probe<'a, S>(&'a S, RefCell<Log>);
@@ -106,7 +106,7 @@ mod data {
     pub use exact_game_core::data::DecodeError;
 }
 mod compact {
-    include!(concat!(env!("AR_DIR"), "/oracle/adapter/compact.rs"));
+    include!(env!("COMPACT_ADAPTER"));
 }
 fn compact_case(b: &[u8]) {
     let want = exact_game_core::compact_save(b);
