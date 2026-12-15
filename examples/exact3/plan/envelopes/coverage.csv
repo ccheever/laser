@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/build/account_origin.rs,44,src,complete,2,account.lsrk codec.lsrk digest.lsrk generate.lsrk,Generates frame order policy digest and AccountPartition read/write fields in K.
-plan/build/collection.rs,336,src,complete,2,json.lsrk digest.lsrk codec.lsrk collection.lsrk body.lsrk generate.lsrk,Generates collection and paging digests operations fields and body projections. Native build job.
+plan/build/collection.rs,335,src,complete,2,json.lsrk digest.lsrk codec.lsrk collection.lsrk body.lsrk generate.lsrk,Generates collection and paging digests operations fields and body projections. Native build job.
+plan/build/account_origin.rs,43,src,complete,2,account.lsrk codec.lsrk digest.lsrk generate.lsrk,Generates frame order policy digest and AccountPartition read/write fields in K.

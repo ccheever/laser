@@ -2,7 +2,13 @@
 fn md_skip(a: u32, b: u32, w: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var i=a
-	while i<b and md_space(c: w.read_u32_le(4*i)): i+=1
+	// The inline stream has one newline between successive content
+	// ranges. Keep the source offsets for fallback target extraction.
+	while i<b and md_space(c: w.read_u32_le(4*i)):
+		let join=w.read_u32_le(4*i)==10
+		i+=1
+		if join:
+			while i<b and w.read_u32_le(4*(w.read_u32_le(4*MD_COL_CONTENT)+i))==0: i+=1
 	return i
 
 fn md_title(a: u32, b: u32, w: Slice[u8]) -> u32:

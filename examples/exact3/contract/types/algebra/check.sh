@@ -20,4 +20,5 @@ export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
 export TMPDIR="$CARGO_TARGET_DIR/contract-types-algebra" PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$TMPDIR"
 export CT_PARENT="$(cd .. && pwd)"
+if [[ ${1:-} == audit ]]; then exec python3 -u oracle/audit.py; fi
 exec python3 -u oracle/check.py "$@"

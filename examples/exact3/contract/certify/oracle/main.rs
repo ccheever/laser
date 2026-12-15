@@ -77,7 +77,67 @@ fn case(src: &str, limit: usize, cached: bool) {
         }
     }
 }
+fn boundary_cases() {
+    let source = "component A\n  state x = 0\n  derive z = x\n  action help\n    x = 1\n  action go\n    help()\n  always \"check\"\n    expect x >= 0\n  view\n    text \"a\"\n";
+    let mut f = contract_syntax::parse(source).unwrap();
+    let span = f.components[0].states[0].span;
+    f.components[0].persist.push(contract_syntax::Persist {
+        name: "x".into(),
+        span,
+    });
+    let e = contract_syntax::inline::expand(&f).unwrap();
+    let c = &f.components[0];
+    let send = |p: &PropertyDecl| {
+        let caps = Default::default();
+        record(
+            request(&e, c, p, &caps, 50000, 0),
+            answer(certify_property(&f, &e, c, p, &caps)),
+        );
+    };
+    let mut p = c.properties[0].clone();
+    send(&p);
+    p.lines[0].form = PropertyForm::Expr(Expr::Ident("z".into(), span));
+    send(&p);
+    p.lines[0].form = PropertyForm::Expr(Expr::Match {
+        subject: Box::new(Expr::None(span)),
+        var: "x".into(),
+        some: Box::new(Expr::Ident("x".into(), span)),
+        none: Box::new(Expr::Bool(false, span)),
+        span,
+    });
+    send(&p);
+    for name in [
+        "cos", "tan", "asin", "acos", "atan", "atan2", "sqrt", "pow", "exp", "log", "log10",
+        "floor", "ceil", "round", "sum", "map", "filter", "every", "reduce", "flatMap", "other",
+    ] {
+        p.lines[0].form = PropertyForm::Expr(Expr::Call(name.into(), vec![], span));
+        send(&p);
+    }
+    for kind in [
+        PropertyKind::After("nowhere".into()),
+        PropertyKind::Clock,
+        PropertyKind::NeverRefuses,
+        PropertyKind::Always,
+        PropertyKind::After("go".into()),
+    ] {
+        p.kind = kind;
+        for allowed in [vec![], vec!["x".into()], vec!["z".into(), "x".into()]] {
+            p.lines[0].form = PropertyForm::OnlyWrites(allowed);
+            send(&p);
+        }
+    }
+    for pred in ["a == b", "a == a", "a != a", "a == true", "a != b"] {
+        case(&format!("component A\n  state a = true\n  state b = true\n  action go\n    a = b\n  always \"check\"\n    expect {pred}\n  view\n    text \"a\"\n"),50000,false);
+    }
+    for pred in ["x == x", "x != x", "x == y", "x == \"a\"", "x != \"b\""] {
+        case(&format!("component A\n  state x = \"a\"\n  state y = \"a\"\n  action go\n    x = y\n  always \"check\"\n    expect {pred}\n  view\n    text \"a\"\n"),50000,false);
+    }
+    for pred in ["-x", "old()", "unknown(x)", "none", "x == 0 && !(x > 0)"] {
+        case(&format!("component A\n  state x = 0\n  action go\n    x = x\n  after \"go\" \"check\"\n    expect {pred}\n  view\n    text \"a\"\n"),50000,false);
+    }
+}
 fn main() {
+    boundary_cases();
     extra();
     for s in [
         include_str!("fixture0.txt"),

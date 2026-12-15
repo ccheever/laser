@@ -1,0 +1,180 @@
+// Plan projection in oracle/adapter/tables.rs. Header slots 0..27 point
+// to the start of each table. Code spans are pool byte offsets and lengths.
+const CP_BC_WIDTHS: Slice[u8]=b"\x02\x05\x06\x04\x02\x05\x04\x01\x09\x02\x05\x03\x05\x02\x01\x01\x01\x01\x01\x04\x01\x07\x01\x01\x02\x01\x02"
+
+fn cp_bytecode_span(start, count, size: u32) -> bool:
+	return start<=size and count<=size-start
+
+fn cp_bytecode_valid(p: Slice[u32], text, pool: Slice[u8]) -> bool:
+	facets fuel
+	if p.len<64 or p[0]!=64 or p[27]>p.len or (p.len-p[27])%2!=0: return false
+	for i in 0..<27:
+		if p[i]>p[i+1]: return false
+		if (p[i+1]-p[i])%as_u32(CP_BC_WIDTHS[i])!=0: return false
+	if p[38]>text.len or not cp_bytecode_span(start: p[56], count: p[57], size: text.len): return false
+	if base_validate(text)!=as_u64(text.len): return false
+	let start=p[0]
+	let stop=p[1]
+	for i in start..<stop:
+		if i%2!=0: continue
+		if not cp_bytecode_span(start: p[i], count: p[i+1], size: text.len): return false
+		if p[i]<text.len and (text[p[i]]&192)==128: return false
+		let end=p[i]+p[i+1]
+		if end<text.len and (text[end]&192)==128: return false
+	var at=p[26]
+	while at<p.len:
+		if not cp_bytecode_span(start: p[at], count: p[at+1], size: pool.len): return false
+		at+=2
+	at=p[1]
+	while at<p[2]:
+		if p[at+3]>1 or not cp_bytecode_span(start: p[at], count: p[at+1], size: pool.len): return false
+		at+=5
+	at=p[5]
+	while at<p[6]:
+		if p[at]>1 or p[at+4]>1: return false
+		at+=5
+	return true
+
+fn cp_bytecode_word(p: Slice[u32], text: Slice[u8], id: u32, word: Slice[u8]) -> bool:
+	if id>=(p[1]-p[0])/2: return false
+	let at=p[0]+id*2
+	return p[at+1]==word.len and text.eq_at(p[at],word)
+
+fn cp_bytecode_same(p: Slice[u32], text: Slice[u8], a, b: u32) -> bool:
+	if b>=(p[1]-p[0])/2: return false
+	let at=p[0]+b*2
+	let tail=text.tail(p[at])
+	return cp_bytecode_word(p:, text:, id: a, word: tail.take(p[at+1]))
+
+fn cp_bytecode_direct(p: Slice[u32], pool: Slice[u8], expr: u32, op: u8) -> u32:
+	let at=p[expr]
+	if p[expr+1]!=6 or pool[at]!=op or pool[at+5]!=40: return CP_BC_NONE
+	return pool.read_u32_le(at+1)
+
+fn cp_bytecode_read(p: Slice[u32], pool: Slice[u8], expr: u32) -> u32:
+	facets fuel
+	let rows=p.tail(p[1])
+	let code=pool.tail(p[expr])
+	let alias=plan_read_code(rows: rows.take(p[2]-p[1]), pool:, body: code.take(p[expr+1]))
+	if alias==PLAN_NONE: return expr
+	return p[1]+alias*5
+
+fn cp_bytecode_terminal(p: Slice[u32], text: Slice[u8]) -> bool:
+	return p[38]==8 and text.eq_at(0,b"terminal")
+
+fn cp_bytecode_source(p: Slice[u32], text: Slice[u8], id: u32, modules: bool) -> u32:
+	facets fuel
+	var at=p[22]
+	var end=p[23]
+	var step: u32=1
+	if modules:
+		at=p[21]
+		end=p[22]
+		step=7
+	while at<end:
+		if cp_bytecode_same(p:, text:, a: id, b: p[p[19]+4*p[at]]): return at
+		at+=step
+	return CP_BC_NONE
+
+fn cp_bytecode_append(edit dst: Slice[u64], value: u64) -> bool:
+	if dst[0]>=as_u64(dst.len-1): return false
+	dst[0]+=1
+	dst[as_u32(dst[0])]=value
+	return true
+
+// The plan validator owns bytecode typing. Recheck every range and
+// indirect table reference introduced by the projection before following
+// it. Independent binding and module arguments use the same row checks.
+fn cp_bytecode_range(p: Slice[u32], at, n: u32) -> bool:
+	return cp_bytecode_span(start: p[at], count: p[at+1], size: n)
+
+fn cp_bytecode_module_row(p: Slice[u32], at, strings, sources: u32) -> bool:
+	return p[at]<sources and p[at+1]<strings and p[at+2]<strings and p[at+3]<strings and p[at+4]<=1 and p[at+5]<=1 and p[at+6]<strings
+
+fn cp_bytecode_refs(p: Slice[u32], text, pool: Slice[u8], op, flags: u32) -> bool:
+	facets fuel
+	let strings=(p[1]-p[0])/2
+	let types=(p[4]-p[3])/4
+	let slots=(p[3]-p[2])/6
+	let fields=(p[5]-p[4])/2
+	let bindings=(p[6]-p[5])/5
+	let writes=p[8]-p[7]
+	let args=(p[10]-p[9])/2
+	let handlers=(p[14]-p[13])/2
+	let sources=(p[20]-p[19])/4
+	if p[38]<text.len and (text[p[38]]&192)==128: return false
+	if p[56]<text.len and (text[p[56]]&192)==128: return false
+	let end=p[56]+p[57]
+	if end<text.len and (text[end]&192)==128: return false
+	if op==1 or (op==4 and (flags&4)==0):
+		if not cp_bytecode_module_row(p:, at: 45, strings:, sources:): return false
+	if op==16:
+		if not cp_bytecode_range(p:, at: 52, n: bindings) or not cp_bytecode_range(p:, at: 54, n: handlers): return false
+	var at=p[1]
+	while at<p[2]:
+		if p[at+4]>=types: return false
+		at+=5
+	while at<p[3]:
+		if not cp_bytecode_range(p:, at:, n: pool.len) or p[at+3]>1 or p[at+4]>1 or p[at+5]>=types: return false
+		at+=6
+	while at<p[4]:
+		if p[at]>6 or (p[at+1]!=CP_BC_NONE and p[at+1]>=types): return false
+		if not cp_bytecode_range(p:, at: at+2, n: fields): return false
+		at+=4
+	while at<p[5]:
+		if p[at]>=strings or p[at+1]>=types: return false
+		at+=2
+	while at<p[6]:
+		if not cp_bytecode_range(p:, at: at+2, n: pool.len): return false
+		at+=5
+	while at<p[7]:
+		if not cp_bytecode_range(p:, at:, n: pool.len) or not cp_bytecode_range(p:, at: at+2, n: writes): return false
+		at+=4
+	while at<p[8]:
+		if p[at]>=slots: return false
+		at+=1
+	while at<p[9]:
+		if p[at]>=strings or p[at+1]>=strings or p[at+2]>1: return false
+		for j in 0..<3:
+			if not cp_bytecode_range(p:, at: at+3+2*j, n: args): return false
+		at+=9
+	while at<p[10]:
+		if not cp_bytecode_range(p:, at:, n: pool.len): return false
+		at+=2
+	while at<p[11]:
+		if not cp_bytecode_range(p:, at: at+1, n: pool.len) or not cp_bytecode_range(p:, at: at+3, n: pool.len): return false
+		at+=5
+	while at<p[12]:
+		if p[at+2]>2: return false
+		at+=3
+	while at<p[13]:
+		if not cp_bytecode_range(p:, at: at+1, n: bindings) or not cp_bytecode_range(p:, at: at+3, n: handlers): return false
+		at+=5
+	while at<p[14]:
+		if p[at+1]>=92: return false
+		at+=2
+	at=p[19]
+	while at<p[20]:
+		if p[at]>=strings or not cp_bytecode_range(p:, at: at+1, n: p[21]-p[20]) or p[at+3]>=types: return false
+		at+=4
+	while at<p[21]:
+		if p[at]>=types: return false
+		at+=1
+	while at<p[22]:
+		if not cp_bytecode_module_row(p:, at:, strings:, sources:): return false
+		at+=7
+	while at<p[23]:
+		if p[at]>=sources: return false
+		at+=1
+	return true
+
+// A shared action span may be referenced by many writers. Each observed
+// store uses at least five bytes, and yields one tag and one payload.
+fn cp_bytecode_room(p: Slice[u32], size, capacity: u32) -> bool:
+	facets fuel
+	var needed=as_u64(size)*2+5
+	var at=p[6]
+	while at<p[7]:
+		needed+=as_u64(p[at+1]/5)*2
+		at+=4
+	return needed<=as_u64(capacity)

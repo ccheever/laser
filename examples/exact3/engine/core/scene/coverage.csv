@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core/src/scene_delta.rs,1411,src,partial,1,../types.lsrk,"K Text identity and child splice fields. Text ownership, projections, deltas and publication remain in Rust."
+engine/core/src/scene_delta_host.rs,95,src,untouched,0,,K scene
+engine/core/src/scene_names.rs,540,src,untouched,0,,K scene
+engine/core/src/scene_names/navigation.rs,273,src,untouched,0,,K scene
+engine/core/src/scene_names/navigation/tests.rs,69,test,untouched,0,,K scene
+engine/core/tests/scene_delta.rs,768,test,untouched,0,,K scene
+engine/core/tests/cost_controls.rs,59,test,untouched,0,,K scene

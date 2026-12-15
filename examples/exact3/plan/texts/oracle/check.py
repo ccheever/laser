@@ -2,7 +2,7 @@
 from pathlib import Path
 import os, json, subprocess, platform, tempfile, struct, shlex, sys, hashlib, re
 import shutil
-from replay import joined, replay, src
+from replay import joined, replay, src, parts
 env=os.environ
 oracle=src/'oracle'
 only_k=sys.argv[1:]==['k-only']
@@ -14,7 +14,7 @@ for key in ['LASER_CACHE_DIR','CARGO_TARGET_DIR','LASER','LASER_LEAN_CHECK']:
         env[key]=str(Path(shutil.which(env[key]) or env[key]).absolute())
     else:
         env[key]=str(Path(env[key]).resolve())
-release=Path(env['CARGO_TARGET_DIR'])/'release'
+libraries=[]
 laser=env['LASER']
 env['PLAN_RUSTC']=env.get('RUSTC','rustc')
 report=dict(host=platform.platform(),rungs={'1':[],'2':[],'3':[]},ok=False)
@@ -63,24 +63,31 @@ def run(rung,*cmd,cwd=work,binary=False,negative=False):
         if match:
             record['matched']=int(match[2])
             assert record['matched']==(report['vectors'][1] if match[1]=='wasm' else sum(report['vectors'].values()))
+        if match and match[1]=='native':
+            record['unicode_scalars']=int(re.search(r'whitespace matched (\d+)',log)[1])
+            assert record['unicode_scalars']==0x110000-0x800
+        if 'plan_texts_const' in cmd:
+            record['fill_44x20000_us']=int(re.search(r'44 fills of 20000 placeholders in (\d+) us',log)[1])
         return result.stdout if binary else log
     record['failure']=log[-3000:]
     print(log[-3000:])
     raise RuntimeError(name)
 
 def driver(name,*extra):
-    dirs=sorted({p.parent for p in release.rglob('*.rlib')})
+    dirs=sorted({p.parent for p in libraries})
+    exact, = [p for p in libraries if p.name=='libexact_plan.rlib' or p.name.startswith('libexact_plan-')]
     run(2,env['PLAN_RUSTC'],'--edition=2021','-Copt-level=3','-Cpanic=abort','-Clto=fat',
-        oracle/(name+'.rs'),'--extern',f'exact_plan={release}/libexact_plan.rlib',
+        oracle/(name+'.rs'),'--extern',f'exact_plan={exact}',
         *['-Ldependency='+str(p) for p in dirs],*extra,'-o',name)
 
 def provenance():
     # The distributed compiler's ABI banners say "git unknown". Record the
     # release's companion pin and identify the executable itself by digest.
-    if 'LASER_PIN_FILE' in env or 'KPORT' in env:
+    commit=env.get('K_PIN') or env.get('LASER_PIN')
+    if not commit and ('LASER_PIN_FILE' in env or 'KPORT' in env):
         pin=Path(env['LASER_PIN_FILE']) if 'LASER_PIN_FILE' in env else Path(env['KPORT'])/'compiler-pin'
         commit=run(1,'cat',pin.resolve()).strip()
-    else:
+    elif not commit:
         commit=run(1,'git','rev-parse','HEAD',cwd=Path(laser).resolve().parent).strip()
     assert re.fullmatch('[0-9a-f]{40}',commit),commit
     report.update(compiler_pin=commit,compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest())
@@ -102,6 +109,10 @@ def main():
     assert len(sys.argv)==1 or only_k or bench
     provenance()
     source=(src/'hour.lsrk').read_text() if bench else joined()
+    report['source_sha256']=hashlib.sha256(source.encode()).hexdigest()
+    if not bench:
+        report['shared_sha256']={p:hashlib.sha256((src/(p+'.lsrk')).read_bytes()).hexdigest()
+                                 for p in parts if p.startswith('../')}
     build('texts',source)
     from adapter.decode import decode
     run(1,laser,'verify',src/'requests.lsrk','--lean','--target=wasm32','--json')
@@ -110,7 +121,11 @@ def main():
     shutil.copy(oracle/'adapter/wasm.rs',work)
     env['PLAN_WASM']=str(work/'wasm.rs')
     if not only_k:
-        run(2,'cargo','build','--release','--offline','--locked','-p','exact-plan',cwd=rust)
+        artifacts=run(2,'cargo','build','--release','--offline','--locked','--message-format=json',
+                      '-p','exact-plan',cwd=rust,binary=True)
+        for item in map(json.loads, artifacts.splitlines()):
+            if item['reason']=='compiler-artifact':
+                libraries.extend(Path(p) for p in item['filenames'] if p.endswith('.rlib'))
     if bench:
         env['PLAN_BINDINGS']=str(work/'textsabi/texts.rs')
         driver('bench','-L.','-lstatic=texts')
@@ -166,6 +181,8 @@ def main():
     measured=re.fullmatch(r'(\d+) cases, (\d+) append refusals, (\d+) functions\s*',coverage)
     report['capacity_cases'],report['forced_refusals'],report['functions_exercised']=map(int,measured.groups())
     assert report['capacity_cases']==sum(report['vectors'].values())
+    from campaign import verify
+    report['kmutate_table']=verify()
     from mutations import changes
     for label,old,new in changes:
         path=work/(label+'.lsrk')

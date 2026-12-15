@@ -1,0 +1,189 @@
+// Convert the upper half with a sticky low bit for nearest-even rounding.
+fn cp_clocks_count(k: u64) -> f64:
+	if k<0x8000000000000000: return i64_to_f64(as_i64(k))
+	return i64_to_f64(as_i64((k>>1)|(k&1)))*2.0
+
+@export_abi
+pub fn cp_clocks_virtual_frame(base: f64, k: u64) -> f64:
+	return base+cp_clocks_count(k)*1000.0/60.0
+
+const CP_CLOCKS_FIRE_LIMIT: u32=4096
+const CP_CLOCKS_INF: u64=0x7ff0000000000000
+const CP_CLOCKS_FRAME: u32=1
+const CP_CLOCKS_ONCE: u32=2
+const CP_CLOCKS_CHANGE: u32=4
+const CP_CLOCKS_GATE: u32=8
+const CP_CLOCKS_KEY: u32=16
+
+fn cp_clocks_finite(x: u64) -> bool:
+	return (x&0x7fffffffffffffff)<CP_CLOCKS_INF
+
+@export_abi
+pub fn cp_clocks_interval(flags, ms: u32) -> f64:
+	if (flags&CP_CLOCKS_FRAME)!=0: return 1000.0/60.0
+	return u32_to_f64(ms)
+
+fn cp_clocks_later(a, b: f64) -> f64:
+	if a<b or a!=a: return b
+	return a
+
+@export_abi
+pub fn cp_clocks_beat_after(beat, interval, t: f64) -> f64:
+	facets fuel
+	let q=(t-beat)/interval
+	var k=cp_clocks_later(a: f64_from_bits(base_floor(f64_to_bits(q)))+1.0, b: 1.0)
+	// Refuse a stalled clock instead of spinning after loss of unit precision.
+	while k>1.0 and beat+(k-1.0)*interval>t:
+		if k-1.0==k: return f64_from_bits(CP_CLOCKS_INF)
+		k=k-1.0
+	while beat+k*interval<=t:
+		if k+1.0==k or interval<=0.0: return f64_from_bits(CP_CLOCKS_INF)
+		k=k+1.0
+	return beat+k*interval
+
+// Wire slot = armed, key tag, key payload, next, base, k, rearmed.
+// Lowered code and string loans travel alongside the fixed words.
+fn cp_clocks_valid(s: Slice[u64]) -> bool:
+	return s.len==7 and s[0]<=1 and s[1]<=3 and s[5]!=0 and s[6]<=1
+
+@export_abi
+pub fn cp_clocks_requests(flags: u32, on: bool) -> u32:
+	if flags>31: return 4
+	var req: u32=0
+	if (flags&CP_CLOCKS_GATE)!=0: req=1
+	if (flags&CP_CLOCKS_KEY)!=0 and (req==0 or on): req=req+2
+	return req
+
+fn cp_clocks_set(edit dst: Slice[u64], armed, tag, payload: u64, next, now: f64) -> u32:
+	if dst.len!=7: return 1
+	dst[0]=armed
+	dst[1]=tag
+	dst[2]=payload
+	dst[3]=f64_to_bits(next)
+	dst[4]=f64_to_bits(now)
+	dst[5]=1
+	dst[6]=0
+	return 0
+
+@export_abi
+pub fn cp_clocks_init(flags, ms: u32, now: f64, edit dst: Slice[u64]) -> u32:
+	if flags>31: return 1
+	if (flags&28)!=0:
+		return cp_clocks_set(edit dst:, armed: 0, tag: 0, payload: 0, next: f64_from_bits(CP_CLOCKS_INF), now:)
+	let next=now+cp_clocks_interval(flags:, ms:)
+	return cp_clocks_set(edit dst:, armed: 1, tag: 0, payload: 0, next:, now:)
+
+// 0 absent, 1 string, 2 number, 3 boolean. Invalid values map to
+// Return type mismatch (3) or NonFiniteKey (2) at the evaluator boundary.
+fn cp_clocks_key(tag, bits: u64, text: Slice[u8]) -> u32:
+	if tag==1 and base_validate(text)==as_u64(text.len): return 0
+	if tag==2:
+		if not cp_clocks_finite(bits): return 2
+		return 0
+	if tag==3 and bits<=1: return 0
+	return 3
+
+fn cp_clocks_same_key(a, b, x, y: u64, left, right: Slice[u8]) -> bool:
+	if a!=b: return false
+	if a==1: return left.len==right.len and left.eq_at(0, right)
+	return x==y
+
+// One completed gate/key pair. 4 means unchanged, 0 publishes one
+// candidate update. Disabled gates never inspect the key completion.
+@export_abi
+pub fn cp_gate_step(flags, ms: u32, now: f64, inherited: bool, change: f64, gate: bool, tag, bits: u64, text, prior: Slice[u8], slot: Slice[u64], edit dst: Slice[u64]) -> u32:
+	if flags>31 or not cp_clocks_valid(slot): return 1
+	if (flags&24)==0: return 4
+	let on=(flags&CP_CLOCKS_GATE)==0 or gate
+	var kind: u64=0
+	var payload: u64=0
+	var armed: u64=0
+	if on:
+		armed=1
+		if (flags&CP_CLOCKS_KEY)!=0:
+			let status=cp_clocks_key(tag:, bits:, text:)
+			if status!=0: return status
+			kind=tag
+			payload=bits
+			if tag==2 and f64_from_bits(bits)==0.0: payload=0
+	if slot[0]==armed and cp_clocks_same_key(a: kind, b: slot[1], x: payload, y: slot[2], left: text, right: prior): return 4
+	var next=f64_from_bits(CP_CLOCKS_INF)
+	if on:
+		next=now+cp_clocks_interval(flags:, ms:)
+		if (flags&CP_CLOCKS_CHANGE)!=0 and ms==0:
+			next=now
+			if inherited: next=change
+	return cp_clocks_set(edit dst:, armed:, tag: kind, payload:, next:, now:)
+
+@export_abi
+pub fn cp_clocks_apply(update: Slice[u64], text: Slice[u8], edit dst: Slice[u64], edit key: Slice[u8]) -> u32:
+	if not cp_clocks_valid(update) or dst.len!=7 or key.len!=text.len: return 1
+	if update[1]!=0 and cp_clocks_key(tag: update[1], bits: update[2], text:)!=0: return 1
+	for i in 0..<7: dst[i]=update[i]
+	for i in 0..<text.len: key[i]=text[i]
+	return 0
+
+// Fold (armed, next, wait) triples. Smaller index wins an exact tie.
+// total_cmp distinguishes -0 from +0 before the wait-class test.
+@export_abi
+pub fn cp_clocks_due(rows: Slice[u64]) -> u32:
+	facets fuel
+	var best: u32=0xffffffff
+	var at=f64_from_bits(CP_CLOCKS_INF)
+	var low=false
+	if rows.len%3!=0: return best
+	let n=rows.len/3
+	for i in 0..<n:
+		let p=i*3
+		if rows[p]>1: return 0xffffffff
+		let raw=rows[p+1]
+		if rows[p]==0 or not cp_clocks_finite(raw): continue
+		let value=f64_from_bits(raw)
+		let same=raw==f64_to_bits(at)
+		if value<at or (value==at and raw>f64_to_bits(at)) or (same and low and rows[p+2]!=4):
+			best=i
+			at=value
+			low=rows[p+2]==4
+	return best
+
+// Preserve the nominal and old key in the caller's continuation. The
+// admitted slot advances even if the subsequent invoke returns an error.
+@export_abi
+pub fn cp_clocks_step(flags, ms: u32, live: bool, now, cutoff: f64, edit slot: Slice[u64]) -> u32:
+	if flags>31 or not cp_clocks_valid(slot): return 1
+	let nominal=f64_from_bits(slot[3])
+	let interval=cp_clocks_interval(flags:, ms:)
+	let frame=(flags&CP_CLOCKS_FRAME)!=0
+	var k=slot[5]
+	if k!=0xffffffffffffffff: k=k+1
+	var next=f64_from_bits(CP_CLOCKS_INF)
+	if (flags&6)==0:
+		next=nominal+interval
+		if live:
+			next=cp_clocks_beat_after(beat: nominal, interval:, t: cp_clocks_later(a: now, b: cutoff))
+		else:
+			if frame: next=cp_clocks_virtual_frame(base: f64_from_bits(slot[4]), k:)
+		if not cp_clocks_finite(f64_to_bits(next)) or next<=nominal: return 5
+	slot[3]=f64_to_bits(next)
+	if frame and not live: slot[5]=k
+	slot[6]=0
+	return 0
+
+@export_abi
+pub fn cp_reschedule_live(flags, ms: u32, nominal, done, cutoff: f64, edit slot: Slice[u64]) -> u32:
+	if flags>31 or not cp_clocks_valid(slot): return 1
+	if (flags&6)!=0 or slot[0]==0: return 0
+	let interval=cp_clocks_interval(flags:, ms:)
+	var next=done+interval
+	if slot[6]==0:
+		next=cp_clocks_beat_after(beat: nominal, interval:, t: cp_clocks_later(a: done, b: cutoff))
+	slot[3]=f64_to_bits(next)
+	return 0
+
+@export_abi
+pub fn cp_clocks_finish(flags, ms: u32, live, ok: bool, nominal, done, cutoff: f64, advanced: Slice[u64], old, current: Slice[u8], edit slot: Slice[u64]) -> u32:
+	if not cp_clocks_valid(advanced) or not cp_clocks_valid(slot) or flags>31: return 1
+	if not live or not ok or (flags&6)!=0 or slot[0]==0: return 0
+	let same=cp_clocks_same_key(a: advanced[1], b: slot[1], x: advanced[2], y: slot[2], left: old, right: current)
+	if not same or f64_from_bits(slot[3])!=f64_from_bits(advanced[3]): slot[6]=1
+	return cp_reschedule_live(flags:, ms:, nominal:, done:, cutoff:, edit slot:)

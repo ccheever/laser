@@ -1,1 +1,2 @@
 binds.lsrk
+walk.lsrk

@@ -224,3 +224,7 @@ pub fn gr_timeline_change(tree: GDTree, edit nodes: Slice[u64], tick: u64, op: u
 	let removed=gd_remove(edit t:, edit nodes:, key:)
 	if t.found: nodes[t.free+1]=t.old
 	return t
+
+@export_abi
+pub fn gr_window_valid(window: u64) -> bool:
+	return window!=0
