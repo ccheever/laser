@@ -630,3 +630,12 @@ SesBodyError, ses_body_error_empty, ses_body_error_store and
 ses_body_error_display from shared/body_error.lsrk. Only store error
 statuses. Retry an insufficient storage request before exposing an
 error. Keep the published prefix verbatim for Display.
+
+## sources
+
+For Provenance in provenance.rs use SesReader, ses_reader_new,
+ses_reader_ask and ses_reader_result from shared/provenance.lsrk.
+Keep SesLocations from types.lsrk with the matching engine snapshot.
+Use ses_provenance_request to distinguish missing column from column
+zero and ses_provenance_callers before returning an enclosing chain.
+The engine must lend the snapshot and actual result objects.

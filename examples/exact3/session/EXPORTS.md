@@ -359,3 +359,15 @@ from `shared/body_error.lsrk`. ses_body_error_empty creates an
 unpublished result. ses_body_error_store reads the status and byte
 count from ses_body_parse. ses_body_error_display copies only the
 published bytes. Invalid and unsupported use tags 1 and 2.
+
+## Provenance readers
+
+Import SesLocations from `types.lsrk` and SesReader(snapshot, engine,
+locations, serial, method, argument, answer) from
+`shared/provenance.lsrk`. ses_reader_new binds one scene.
+ses_reader_ask selects a read (1) or location-cache query (2) and
+returns zero for no request. ses_reader_result accepts one matching
+snapshot and serial, including an absent answer. Methods 1 through 12
+follow the trait in order. They are detail, declared, place, mounted,
+mounted_at, enclosing_callers, development_locations, plain_mounts,
+scene, selection_scene, located and excluded.
