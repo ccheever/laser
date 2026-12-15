@@ -955,3 +955,15 @@ the public function. The replay tried to assign a different slice
 to a local and got “[LSR1013] cannot rebind slice/view”. Pass
 immutable words to the replay helper. Both diagnostics are retained
 in scratch/names-abi under missing-docs.log and slice.log.
+
+## Name audit follow-up
+
+With seed 1 and max 5, kmutate sampled five of 456 possible faults in
+cursor/names.lsrk. Three were refused. Two survived. The first changed
+the empty-write boundary in cs_p_print_atom from > to >=. Added a
+zero-width token at the exact end and one byte past it. The second
+accepted any punctuation after a timer key in place of equals. Added
+two Rust projections of a timer with minus, plus and dot separators.
+Both exact mutations were rejected on replay. The 68-test run included
+the new source repair exports. Wasm matched 120 name cases and 65 short
+loans. The full cursor sweep now includes both regression seeds.

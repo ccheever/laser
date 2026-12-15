@@ -576,3 +576,14 @@ pub fn test_cs_cursor_key_commit() -> bool:
   if limit.status!=CS_OVERFLOW or cells[0]!=0: return false
   let row=cs_p_named_row(last: 8, name: 7, value: 4, span: 3, edit cells: cells.as_mut_slice())
   return row.status==0 and row.value==11 and cells[0]==7 and cells[1]==4 and cells[2]==3 and cells[3]==9
+
+// Empty token text is an empty write at the end of the loan.
+pub fn test_cs_cursor_atom_edge() -> bool:
+  var rows: FixedArray[u32, 11]=fixed_new()
+  rows[0]=CS_T_EOF
+  let t=cs_token_at(tokens: rows.as_slice(), idx: 0)
+  var dst: FixedArray[u8, 1]=fixed_new()
+  dst[0]=97
+  let edge=cs_p_print_atom(t:, text: b"", edit dst: dst.as_mut_slice(), pos: 1)
+  let past=cs_p_print_atom(t:, text: b"", edit dst: dst.as_mut_slice(), pos: 2)
+  return edge==1 and past==CS_NONE and dst[0]==97

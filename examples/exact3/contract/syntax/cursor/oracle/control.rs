@@ -275,6 +275,7 @@ fn names() {
     for s in [
         "",
         "t interval=1000 running=on tick=step",
+        "tick - 3 every + 4 when . active",
         "t every 1.50 when on then step",
         "tick",
         "every=0.25 every=2",

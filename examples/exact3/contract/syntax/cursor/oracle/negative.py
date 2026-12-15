@@ -236,5 +236,7 @@ seeds=[
     ('policy_state', 'if key.status==CS_OK:\n    state[0]=p.pos', 'if key.status!=CS_OK:\n    state[0]=p.pos', 'cursor_key_commit'),
     ('policy_depth', 'cells[3]=as_u64(p.last)', 'cells[3]=as_u64(last)', 'cursor_key_commit'),
     ('policy_key', 'if cells.len<4: return CsResult(status: CS_TOKEN_FULL, value: last)', 'if cells.len<=4: return CsResult(status: CS_TOKEN_FULL, value: last)', 'cursor_key_commit'),
+    ('edge', 'if pos>dst.len: return CS_NONE\n  if t.kind==CS_T_NUMBER:', 'if pos>=dst.len: return CS_NONE\n  if t.kind==CS_T_NUMBER:', 'cursor_atom_edge'),
+    ('tick', 'if value.kind==CS_T_PUNCT and cs_token_word(t: value, text:, word: b"="): next+=1', 'if value.kind==CS_T_PUNCT or cs_token_word(t: value, text:, word: b"="): next+=1', 'names'),
 ]
 run(tests,seeds)
