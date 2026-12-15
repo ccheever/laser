@@ -89,6 +89,9 @@ LASER_CACHE_DIR may also be supplied separately.
   Copy the result to the group only after reviewing it. The command takes
   its library paths from Cargo artifact messages. Its disposable integrated
   checkout retains the original test files and runs them under Cargo.
+  After those suites, a separate integration test exercises the render
+  switch and admission predicate through the Rust API. The evidence
+  lists its count separately under `supplemental`.
 * `unset RUST_TREE` and run `./check.sh library` for native and Wasm
   builds, Lean verification and Wasm replay of committed plans and
   limits without any Exact3 checkout. `python3 -B oracle/join.py` emits
@@ -115,5 +118,5 @@ termination body from the Rust tree runs there.
 
 The 2,380 production K lines exclude scaffolding. The adapter has 787
 lines (458 in bridge.rs, 329 in plan.rs). The remaining harness has
-1,367 lines across check.sh and top-level oracle Rust, Python, K and JS
+1,407 lines across check.sh and top-level oracle Rust, Python, K and JS
 sources. Counts use wc -l and omit data and generated bindings.
