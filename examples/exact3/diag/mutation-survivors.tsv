@@ -8,3 +8,4 @@ api_dg.lsrk	48	list==0	false	The compiled DG_TABLE always validates with suffici
 api_dg.lsrk	66	as_u64(dg_count(t:, n: list))>t[list+7]	false	The committed constant table has 61 rows within its fixed budget. This operation accepts no external table.
 api_dg.lsrk	48	false	true	The embedded list can only fail on storage refusal. The outer dispatcher checks p.err before using the returned boolean.
 walk.lsrk	51	false	true	dg_patch can only fail when the writer is already full. All preceding writes returned success, so patching a four-byte reserved slot cannot fail.
+ingest.lsrk	32	>	>=	The preceding branch consumes integer tag 7. Equality is impossible at this comparison.
