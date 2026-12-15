@@ -22,7 +22,7 @@ argument names, timer repairs, duplicate attribute checks, pending method
 resolution and stable file diagnostic ordering. The [cursor notes](cursor/README.md)
 describe the representation. Grammar entry and exit, most parsing,
 expansion, rewriting and source formatting still use Rust.
-The shared base helpers in vendor/base come from snapshot 004. The
+The shared base helpers in vendor/base come from snapshot 006. The
 production graph imports flat integer records from a generated sibling
 module on native64 and Wasm. PLAN.md describes the remaining local
 declarations and the single-file build used for focused tests.
