@@ -33,7 +33,7 @@ Report.judged	map	semantics/difftest/src/property.rs,semantics/difftest/src/veri
 property::Failure	payload	semantics/difftest/src/property.rs,semantics/difftest/src/verify.rs	1682	published
 suggest::Suggestions	object	semantics/difftest/src/suggest.rs,semantics/difftest/src/verify.rs	1524	published
 gen::Shape	payload	semantics/difftest/src/gen/expr.rs,semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/ty.rs	1509	published
-leanrun::memo	callback	semantics/difftest/src/leanrun.rs,semantics/difftest/src/verify.rs	1469	open
+leanrun::memo	callback	semantics/difftest/src/leanrun.rs,semantics/difftest/src/verify.rs	1469	published
 gen::ActionSig	payload	semantics/difftest/src/gen/action.rs,semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/root.rs,semantics/difftest/src/gen/view.rs	1459	open
 property::Step	payload	semantics/difftest/src/property.rs,semantics/difftest/src/suggest.rs,semantics/difftest/src/walk.rs	1369	open
 CoreRunner.persisted	map	semantics/difftest/src/observe.rs	1268	open

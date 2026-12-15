@@ -73,3 +73,4 @@ beside each source shows exact call labels and imports.
 | `property::Failure` | [property_rows](shared/property_rows.lsrk) | `DtFailure` | `dt_property_failure_` | add, find, set | Retain the failing step, observed text and optional prior text. |
 | `suggest::Suggestions` | [property_rows](shared/property_rows.lsrk) | `DtSuggestions` | `dt_suggestions_` | add, find, set | Retain independent value and writer maps with script and step counts. |
 | `gen::Shape` | [generator](shared/generator.lsrk) | `DtGenShape` | `dt_gen_shape_` | add, find, set | Resolve the ordered field list of a declared shape. |
+| `leanrun::memo` | [jobs](shared/jobs.lsrk) | `DtMemo` | `dt_memo_` | start, finish | Reuse cache hits, request the module only on miss or bypass, and write successful misses exactly once. |

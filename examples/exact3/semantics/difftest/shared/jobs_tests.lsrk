@@ -1,0 +1,15 @@
+from "jobs.lsrk" import DtMemo, dt_memo_start, dt_memo_finish
+
+pub fn test_dt_memo() -> u32:
+	for mode in 0..<4:
+		var s: DtMemo=dt_memo_start(module_id: 23, enabled: mode!=0, cached: 0xffffffff)
+		if s.request!=23 or s.phase!=1 or s.result!=0xffffffff: return 1
+		if not dt_memo_finish(edit state: s, success: mode<2, result: 8): return 2
+		if (s.cache==1)!=(mode==1) or s.result!=8 or s.request!=0xffffffff: return 3
+		if (s.phase==3)!=(mode>=2): return 4
+		if dt_memo_finish(edit state: s, success: true, result: 2) or s.result!=8: return 5
+	var got=dt_memo_start(module_id: 9, enabled: true, cached: 0)
+	if got.request!=0xffffffff or got.result!=0 or got.phase!=2 or got.cache!=0: return 6
+	if dt_memo_finish(edit state: got, success: true, result: 2): return 7
+	if dt_memo_start(module_id: 9, enabled: false, cached: 0).request!=9: return 8
+	return 0

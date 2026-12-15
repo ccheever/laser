@@ -102,6 +102,7 @@ Import `shared/strings.lsrk` for `leanrun.rs`, `arith.rs`, `types.rs`. Use push 
 * For `leanrun.rs`, replace `leanrun::LeanCase` with `DtLeanCase` via `shared/outcomes.lsrk`. Use `dt_lean_case_row_` with add, find, set. Retain the program, oracle text and ordered event strings for each Lean job.
 * For `leanrun.rs`, replace `Oracle.transcript` with `DtTranscriptEntry` via `shared/oracles.lsrk`. Use `dt_transcript_` with add, find, set. Append calls without coalescing repeated source names. Find subsequent calls by offset.
 * For `leanrun.rs`, replace `oracle::Call` with `DtCall` via `shared/oracles.lsrk`. Use `dt_oracle_call_` with add, find, set. Point to the ordered typed argument list and a single typed answer.
+* For `leanrun.rs`, replace `leanrun::memo` with `DtMemo` via `shared/jobs.lsrk`. Use `dt_memo_` with start, finish. Reuse cache hits, request the module only on miss or bypass, and write successful misses exactly once.
 
 ### compare
 
@@ -152,6 +153,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `verify.rs`, replace `Report.judged` with `DtJudgment` via `shared/property_rows.lsrk`. Use `dt_judged_` with put, find. Insert or replace a property, line and step result in tuple order.
 * For `verify.rs`, replace `property::Failure` with `DtFailure` via `shared/property_rows.lsrk`. Use `dt_property_failure_` with add, find, set. Retain the failing step, observed text and optional prior text.
 * For `verify.rs`, replace `suggest::Suggestions` with `DtSuggestions` via `shared/property_rows.lsrk`. Use `dt_suggestions_` with add, find, set. Retain independent value and writer maps with script and step counts.
+* For `verify.rs`, replace `leanrun::memo` with `DtMemo` via `shared/jobs.lsrk`. Use `dt_memo_` with start, finish. Reuse cache hits, request the module only on miss or bypass, and write successful misses exactly once.
 
 ### commands
 

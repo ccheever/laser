@@ -1,0 +1,34 @@
+// Disabled and missed jobs call the selected operation exactly once.
+// A cache hit reuses the saved line list. Only a successful miss writes.
+pub record DtMemo:
+	request: u32
+	result: u32
+	phase: u32
+	cache: u32
+
+fn dt_memo_reuse(cached: u32) -> bool:
+	return cached!=0xffffffff
+
+fn dt_memo_disabled(cached: u32) -> bool:
+	return false
+
+fn dt_memo_once(module_id: u32, enabled: bool, cached: u32, accept: fn(u32) -> bool) -> DtMemo:
+	if accept(cached):
+		return DtMemo(request: 0xffffffff, result: cached, phase: 2, cache: 0)
+	if enabled: return DtMemo(request: module_id, result: 0xffffffff, phase: 1, cache: 1)
+	return DtMemo(request: module_id, result: 0xffffffff, phase: 1, cache: 0)
+
+pub fn dt_memo_start(module_id: u32, enabled: bool, cached: u32) -> DtMemo:
+	if enabled: return dt_memo_once(module_id:, enabled:, cached:, accept: dt_memo_reuse)
+	return dt_memo_once(module_id:, enabled:, cached:, accept: dt_memo_disabled)
+
+pub fn dt_memo_finish(edit state: DtMemo, success: bool, result: u32) -> bool:
+	requires state.phase<=3
+	if state.phase!=1: return false
+	state.result=result
+	state.request=0xffffffff
+	state.phase=2
+	if not success:
+		state.phase=3
+		state.cache=0
+	return true
