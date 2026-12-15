@@ -143,7 +143,13 @@ def main():
         ('let zero=(bits&0x7fffffffffffffff)==0','let zero=bits==0'),
         ('count-ready-1','count-ready-0'),('if depth>=64: return 0','if depth>=63: return 0'),
         ('if status==106 and id<slots','if status==105 and id<slots'),
-        ('if status==107 and id<plan','if status==105 and id<plan')]:
+        ('if status==107 and id<plan','if status==105 and id<plan'),
+        ('if id!=depth: return 0','if id==depth: return 0'),
+        ('if facts.len==0: return -10','if facts.len==0: return -11'),
+        ('kept(\'n','made(\'n'),('if b==37: return flags','if b==38: return flags'),
+        ('if id==47: bits+=8','if id==48: bits+=8'),
+        ('if kind==1: return tag==2 and payload==0','if kind==1: return true'),
+        ('if retained or (flags&4)!=0','if not retained or (flags&4)!=0')]:
         assert old in body
         mutated=body.replace(old,new,1)
         source=work/'mutated.lsrk'

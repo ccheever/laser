@@ -86,6 +86,8 @@ for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/quer
     }
     if (op===3) query('binding_members_read',[bytes(a),bytes(b)],value)
     if (op===4) query('bindings_fixed_slot',[a,arg,...b.map(words)],value)
+    if (op===18) query('bindings_selection',[arg,...a.map(words)],value,'u32')
+    if (op===19) query('bindings_dead_arm',[arg,...a,b],value)
     if (op===16) query('bindings_style_action',[arg,a],value,'u32')
     if (op===17) query('bindings_css',[bytes(Buffer.from(a))],value,'u32')
     if (op===13) query('bindings_passive',[arg,...a.map(bytes),...b.map(words)],value)
