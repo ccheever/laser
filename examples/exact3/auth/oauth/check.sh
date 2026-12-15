@@ -2,17 +2,15 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 if [[ -z "${CARGO_TARGET_DIR:-}" || -z "${LASER_CACHE_DIR:-}" ]]; then
-    work=$(mktemp -d "${TMPDIR:-/tmp}/oauth.XXXXXXXX")
-    trap 'rm -rf "$work"' EXIT
-    export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$work/target}"
-    export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$work/cache}"
+    scratch=$(mktemp -d)
+    export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$scratch/target}"
+    export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$scratch/cache}"
 fi
-if [[ -z "${RUST_TREE:-}" ]]; then
-    sibling="$(git rev-parse --show-toplevel)/../rust"
-    if [[ -f "$sibling/auth/oauth/Cargo.toml" ]]; then
-        export RUST_TREE="$sibling"
+if [[ "${1:-}" != build && "${1:-}" != replay && -z "${RUST_TREE:-}" ]]; then
+    if [[ -f ../../../../../rust/auth/oauth/Cargo.toml ]]; then
+        export RUST_TREE=../../../../../rust
     else
-        export RUST_TREE="${EXACT3_BASE:-}"
+        export RUST_TREE="${EXACT3_BASE:?provide RUST_TREE or EXACT3_BASE}"
     fi
 fi
 python3 -B oracle/run.py "$@"

@@ -1,6 +1,6 @@
 // Additional public-interface probe, run in both scratch workspaces.
 use exact_auth_oauth::*;
-use exact_secrets::OAuthMemoryStore;
+use exact_secrets::{LeasedBackend, OAuthMemoryStore};
 struct Transport;
 impl TokenTransport for Transport {
     fn exchange(&self, url: &url::Url, form: &str) -> Result<TokenResponse, AuthError> {
@@ -23,6 +23,14 @@ fn main() {
         scopes: vec!["a".into(), "b".into()],
         access_secret: "auth.access".into(),
     };
+    assert_eq!(callback_scheme(&cfg.callback_uri).unwrap(), "notes");
+    assert_eq!(
+        callback_scheme("https://example.org"),
+        Err(AuthError::InvalidConfig(
+            "Use a custom callback scheme and omit OAuth parameters from its query."
+        ))
+    );
+    assert_eq!(AuthOutcome::from(AuthError::Locked).code, "locked");
     let mut live = AuthSessionController::new(cfg, &store, Transport).unwrap();
     let p = live.begin_sign_in().unwrap();
     assert!(p
@@ -34,6 +42,8 @@ fn main() {
         &format!("NOTES:/a/%2E./login?from=home&state={}&code=%ff", p.state),
     )
     .unwrap();
+    assert_eq!(committed_revision(&store.lease().unwrap()), Ok(1));
+    assert_eq!(live.snapshot().subject, "alice");
     let old = live.refresh().unwrap();
     let p = live.begin_sign_in().unwrap();
     assert_eq!(old, live.refresh().unwrap());

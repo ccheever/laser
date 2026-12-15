@@ -53,9 +53,14 @@ def run(*args, reject=False, cwd=None):
 def build():
     stage("rung1")
     if not mode:
-        pin=run("git","rev-parse","--verify",(report["compiler_pin"] or "HEAD")+"^{commit}").strip()
-        run("git","diff","--exit-code",pin,"HEAD","--",":/crates",":/lean",":/std")
-        report["compiler_pin"]=pin
+        pin=report["compiler_pin"]
+        assert pin and re.fullmatch("[0-9a-f]{40}",pin), "source the pinned compiler environment"
+        if P("../../../../.git").exists():
+            assert run("git","rev-parse","--verify",pin+"^{commit}").strip()==pin
+            run("git","diff","--exit-code",pin,"HEAD","--",":/crates",":/lean",":/std")
+            section["compiler_tree"]="matched pin"
+        else:
+            section["compiler_tree"]="archive without Git metadata"
         report["compiler_sha256"]=hashlib.sha256(P(shutil.which(laser)).read_bytes()).hexdigest()
     r=json.loads(run(laser,"verify",src,"--lean","--json"))
     assert r["ok"] and r["lean_certify_ok"]
@@ -68,6 +73,8 @@ def workspace():
     rust=P(env["RUST_TREE"]).resolve()
     report["rust_pin"]=env.get("EXACT3_PIN") or subprocess.check_output(["git","rev-parse","HEAD"],cwd=rust,text=True).strip()
     report["rustc"]=run("rustc","--version").strip()
+    from platform_cases import excluded
+    report["file_store_tests"]=excluded(rust)
     # Keep only the five reachable path packages. Check all locked registry versions.
     pins=(rust/"Cargo.lock").read_text()
     lock=P("oracle/Cargo.lock").read_text()
@@ -82,11 +89,13 @@ def workspace():
     (crate/"examples").mkdir(exist_ok=True)
 
 def vectors():
-    return (P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
+    return (P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
 
 def test():
     stage("rung2")
     for f in P("oracle").glob("*.rs"): shutil.copyfile(f,crate/"examples"/f.name)
+    shutil.copyfile("repro/file_store.rs",crate/"examples/file_store.rs")
+    section["file_store_probe"]=run("cargo","run",*cargo,"--quiet","--example","file_store",cwd=ws).strip()
     oracle = run("cargo","run",*cargo,"--quiet","--example","vectors",cwd=ws)
     (work/"vectors.lsrk").write_text(oracle)
     assert oracle == P("oracle/vectors.lsrk").read_text(), "Rust oracle changed"
@@ -98,6 +107,7 @@ def test():
     assert traces==P("oracle/traces.lsrk").read_text()
     section["traces"]=traces.count("pub fn test_")
     section["trace_sha256"]=hashlib.sha256(traces.encode()).hexdigest()
+    section["boundaries"]=P("oracle/boundaries.lsrk").read_text().count("pub fn test_")
     section["private"]=P("oracle/private.lsrk").read_text().count("pub fn test_")
     tests=work/"cases.lsrk"
     tests.write_text(raw+vectors())
@@ -116,8 +126,8 @@ def test():
     stage("grammar")
     run("cargo","rustc",*cargo,"--release","--example","grammar","--","-Lnative="+str(abi),"-lstatic=port",cwd=ws)
     amounts=json.loads(run(target/"release/examples/grammar"))
-    assert len(amounts)==5 and min(amounts)>=1000000
-    section["compared"]=dict(zip(["token","refusal","callback_scheme","endpoint","record"],amounts))
+    assert len(amounts)==6 and min(amounts)>=1000000
+    section["compared"]=dict(zip(["token","refusal","callback_scheme","endpoint","record","complete_callback"],amounts))
     stage("wasm32")
     version=run("clang","-dumpversion").strip().split(".")[0]
     host=re.search(r"(?m)^host: (.+)$",run("rustc","-vV"))[1]
@@ -143,6 +153,9 @@ def suites(name):
             flags=["--test-threads=1","--include-ignored"]
         log=run("cargo","test","--offline","--locked","-p",pkg,"--no-fail-fast","--",*flags,cwd=ws)
         (work/(name+"-"+pkg+".log")).write_text(log)
+        if pkg=="exact-apple-auth" and sys.platform!="darwin":
+            counts["swift_not_run"]=["the_swift_host_refuses_a_foreign_redirect_ends_once_and_keeps_one_sheet",
+                                     "seeded_swift_host_mutations_are_refused"]
         totals=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",log)
         assert totals
         names=sorted(re.findall(r"^test (\S+) \.\.\. ok$",log,re.M))
@@ -167,17 +180,12 @@ def integrate():
         if f.stem!="tests" and "tests" not in f.parts:
             assert f.read_bytes()==(P("oracle/adapter")/f.name).read_bytes()
     assert suites("rung3")==original
-    source=crate/"src/session.rs"
-    normal=source.read_text()
-    old="ffi::oa_step(&mut self.m, &mut self.d, &mut work).unwrap()"
-    assert normal.count(old)==1
-    try:
-        source.write_text(normal.replace(old,"0u32"))
-        failed=run("cargo","test",*cargo,"--lib","seeded_skips_state_check",cwd=ws,reject=True)
-        assert "test result: FAILED" in failed and "1 failed" in failed
-        section["bypass_rejected"]=True
-    finally:
-        source.write_text(normal)
+    seen={case.split("::")[-1] for case in original["exact-auth-oauth"]["cases"]}
+    for entry in report["file_store_tests"].values():
+        entry["not_run"]=[name for name,_,_ in entry["cases"] if name not in seen]
+        if sys.platform=="linux": assert not entry["not_run"]
+    import bypass
+    bypass.check(abi,crate,ws,cargo,run,section)
 
 def bench():
     shutil.copyfile("oracle/bench.rs",crate/"examples/bench.rs")
@@ -214,4 +222,7 @@ if __name__=="__main__":
         section["failure"]=str(exc)
         raise
     finally:
-        if not mode: P("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        if not mode:
+            evidence=work/"evidence.json"
+            evidence.write_text(json.dumps(report,indent=2)+"\n")
+            print("Evidence",evidence)

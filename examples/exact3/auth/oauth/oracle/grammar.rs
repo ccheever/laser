@@ -43,7 +43,7 @@ fn main() {
         callback_uri: "abc:/x".into(),
         access_secret: "secret".into(),
     };
-    let mut done = [0u32; 5];
+    let mut done = [0u32; 6];
     for i in 0..1_000_000 {
         let val = r.word();
         let key = r.one(&[
@@ -276,5 +276,119 @@ fn main() {
         assert_eq!(rust, k, "record {i} {raw}");
         done[4] += 1;
     }
+    done[5] = callbacks(&mut r, cfg);
     println!("{done:?}");
+}
+
+// Compare the real callback entry through the point of exchange. A fixed
+// refusal lets each successful parse finish without installing a login.
+fn callbacks(r: &mut Rng, mut cfg: AuthConfig) -> u32 {
+    use exact_auth_oauth::{AuthSessionController, TokenTransport};
+    use std::cell::RefCell;
+    struct Capture<'a>(&'a RefCell<Option<String>>);
+    impl TokenTransport for Capture<'_> {
+        fn exchange(&self, _: &url::Url, form: &str) -> Result<TokenResponse, AuthError> {
+            *self.0.borrow_mut() = url::form_urlencoded::parse(form.as_bytes())
+                .find(|(k, _)| k == "code")
+                .map(|(_, v)| v.into_owned());
+            Err(AuthError::InvalidGrant)
+        }
+    }
+    let store = OAuthMemoryStore::new();
+    let observed = RefCell::new(None);
+    cfg.callback_uri = "abc:/x?k=a".into();
+    let mut live = AuthSessionController::new(cfg.clone(), &store, Capture(&observed)).unwrap();
+    let mut d = vec![0; 4096];
+    let mut w = vec![0; 4096];
+    let mut n = 0;
+    for i in 0..1_000_000 {
+        let pending = live.begin_sign_in().unwrap();
+        let target = r.one(&[
+            "abc:/x",
+            "ABC:/a/../x",
+            "abc:///x",
+            "abc:/x",
+            "xyz:/x",
+            "abc:/x",
+            "abc://host/x",
+            "abc:/x",
+            "abc:/z",
+        ]);
+        let code = r.one(&[
+            "",
+            "abc",
+            "abc+123",
+            "%ff",
+            "%fe",
+            "x%00z",
+            "%e2%80",
+            "%2B",
+            "%25",
+            "%26",
+            "x&code=y",
+            "%E2%9D%A4",
+        ]);
+        let extra = r.one(&[
+            "",
+            "&iss=https://example.test",
+            "&iss=other",
+            "&k=a",
+            "&error=access_denied",
+            "&error=other",
+            "&%73tate=z",
+            "&a&b",
+            "&z=1",
+            "&a+a&a%20a",
+            "#",
+        ]);
+        let k = r.one(&["k=a", "k=a", "k=b", "k=%61", "x=a"]);
+        let correct = r.word() % 3 != 0;
+        let state = if correct {
+            pending.state.as_str()
+        } else {
+            "different"
+        };
+        let raw = format!("{target}?{k}&state={state}&code={code}{extra}");
+        let rust = live
+            .complete_callback(pending.nonce_generation, &raw)
+            .unwrap_err();
+        let mut m = [0; 135];
+        m[1] = 73;
+        m[9] = 1;
+        m[14] = 5;
+        for (slot, s) in [
+            (108, &cfg.issuer),
+            (112, &cfg.callback_uri),
+            (115, &pending.state),
+            (122, &raw),
+        ] {
+            assert!(ffi::oa_save(&mut m, &mut d, slot, s.as_bytes()).unwrap());
+        }
+        let op = ffi::oa_step(&mut m, &mut d, &mut w).unwrap();
+        assert!(matches!(op, 1 | 16));
+        m[3] = u64::from(op == 16);
+        let op = ffi::oa_step(&mut m, &mut d, &mut w).unwrap();
+        let expected = match (op, m[2]) {
+            (2, 0) => AuthError::InvalidGrant,
+            (0, 15) => AuthError::InvalidCallback,
+            (0, 16) => AuthError::StateMismatch,
+            (0, 17) => AuthError::IssuerMismatch,
+            (0, 18) => AuthError::AccessDenied,
+            (0, 19) => AuthError::AuthorizationRefused,
+            pair => panic!("unexpected callback {i} {pair:?} {raw:?}"),
+        };
+        assert_eq!(rust, expected, "callback {i} {raw:?}");
+        let received = observed.take();
+        let k = (op == 2).then(|| {
+            let pos = m[117] as u32 as usize - 1;
+            &d[pos..pos + (m[117] >> 32) as usize]
+        });
+        assert_eq!(
+            received.as_deref().map(str::as_bytes),
+            k,
+            "code {i} {raw:?}"
+        );
+        n += 1;
+    }
+    n
 }
