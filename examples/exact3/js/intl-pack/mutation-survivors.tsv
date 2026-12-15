@@ -1,7 +1,6 @@
 file	line	was	became	reason
-tags.lsrk	69	false	true	jp_language already proved the first subtag contains two or three letters. At ext=0 and stage=0 that subtag clears pending at line 144 before any read of it.
 locale.lsrk	36	false	true	The input is the immutable two-marker JP_FALLBACK and the six-word array is local. Decoding always returns six before reading any caller-controlled data.
 locale.lsrk	38	false	true	intl_tables always accepts the same four lookup spans in the fixed JP_FALLBACK and its freshly decoded index. No locale input participates in this test.
-pack.lsrk	74	extra>0	true	If there is no prefix growth, each destination byte is copied to itself. Length and contents are unchanged.
-pack.lsrk	85	<	<=	This comparison runs only under a!=b. The equality case uses the attribute ID comparison.
-pack.lsrk	172	ids[slot]==0	true	An already interned slot resolves to its existing representative in the unchanged probe table. Repeating that lookup assigns the same ID and does not advance unique.
+pack.lsrk	12	>	>=	At pos equal to dst.len even a zero varint needs one byte. The first intl_put refuses without writing and jp_var returns the same sentinel.
+pack.lsrk	74	>	>=	The only extra case has zero prefix growth. The reverse loop copies each byte onto itself within the payload.
+pack.lsrk	183	ids[slot]==0	true	An already interned slot resolves to its existing representative in the unchanged probe table. Repeating that lookup assigns the same ID and does not advance unique.
