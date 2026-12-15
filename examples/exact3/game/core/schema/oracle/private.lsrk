@@ -402,3 +402,13 @@ fn gc_schema_depth(depth: u32) -> bool:
 
 pub fn test_gc_schema_declared_depth() -> bool:
 	return gc_schema_depth(64) and gc_schema_depth(65) and gc_schema_depth(200)
+
+// Do not let a later invalid tag overwrite the first error in a run.
+pub fn test_gc_schema_stop_bad_row() -> bool:
+	var nodes: FixedArray[u64, 16]=fixed_new()
+	var caps: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 2]=fixed_new()
+	let flag=gc_registration_read_rows(shape: b"\x00", caps: caps.as_slice(), count: 2, src: b"\x02\x03", store_run: true, payload: 64, offset: 64, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	if flag.code!=2 or flag.at!=12 or flag.why!=1 or flag.written!=0: return false
+	let opt=gc_registration_read_rows(shape: b"\x0e\x01", caps: caps.as_slice(), count: 2, src: b"\x02\x03", store_run: true, payload: 128, offset: 64, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	return opt.code==2 and opt.at==12 and opt.why==1 and opt.written==0

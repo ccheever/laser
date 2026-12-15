@@ -23,7 +23,11 @@ from audit import join, fixtures, scan
 
 def pin(name):
     f = Path(env.get('KPORT', '.'))/name
-    return f.read_text().strip() if f.exists() else env[name.replace('-','_').upper()]
+    if f.is_file():
+        return f.read_text().strip()
+    if name=='compiler-pin':
+        return env.get('K_PIN') or env.get('LASER_PIN') or env['COMPILER_PIN']
+    return env[name.replace('-','_').upper()]
 
 library = join(root.parent,root)
 Path('schema.lsrk').write_text(library)
