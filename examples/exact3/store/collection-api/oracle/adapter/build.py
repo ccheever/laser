@@ -46,7 +46,7 @@ shutil.copyfile(s/"native/collection.rs",boundary/"lib.rs")
 }
 ''')
 p=work/"collection-api/src"
-shutil.copyfile(here/"number.rs",p/"source/number.rs")
+(p/"source/number.rs").unlink()
 digest=p/"digest.rs"
 digest.write_text((here/"digest.rs").read_text()+'\n#[cfg(test)]'+digest.read_text().split('#[cfg(test)]',1)[1])
 schema=p/"schema.rs"
@@ -86,6 +86,10 @@ replace_records(p,here)
 
 apart=p/'apart.rs'
 apart.write_text(apart.read_text().split('fn validate(schema:')[0].replace('use crate::wire::Wire;', '').replace('store_refusal, ','').replace('const SUMMARY_TAG: u8 = 7;', '')+(here/'apart.rs').read_text())
+
+source=p/'source.rs'
+raw=source.read_text()
+source.write_text(raw[raw.index('/// A borrowed view'):raw.index('/// Owns the field layout')]+(here/'source.rs').read_text()+raw[raw.index('#[cfg(test)]\nmod tests'):])
 
 # Instrument the generated ABI only in the scratch adapter. A selected
 # entry returns a neutral result without touching K or the output lease.

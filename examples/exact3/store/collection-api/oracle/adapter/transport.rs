@@ -26,6 +26,7 @@ impl<T: Copy + Default, const N: usize> Inline<T, N> {
     pub fn resize(&mut self, n: usize, value: T) {
         if n > N || !self.spill.is_empty() {
             if self.spill.is_empty() {
+                self.spill.reserve(n);
                 self.spill.extend_from_slice(&self.small[..self.len]);
             }
             self.spill.resize(n, value);

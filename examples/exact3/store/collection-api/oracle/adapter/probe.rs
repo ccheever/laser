@@ -2,6 +2,7 @@
 use exact_collection_api::*;
 #[allow(dead_code, unused_imports)]
 mod source_client {
+    include!("views.rs");
     include!(concat!(
         env!("RUST_TREE"),
         "/store/collection-api/tests/source.rs"
@@ -52,6 +53,9 @@ mod ports_client {
 }
 
 fn main() {
+    if std::env::args().nth(1).is_some() {
+        return source_client::generated();
+    }
     println!("{:?}", digest_id(["example", "123"]));
     println!("{:?}", origin::collection_id("example", "123"));
     println!("{:?}", field_key(b"abcdefg", 0x11223344));

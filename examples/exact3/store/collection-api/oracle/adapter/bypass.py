@@ -22,3 +22,19 @@ for call in json.loads((s/'entries.json').read_text()):
     print(call,results[call],flush=True)
 (s/'bypass.json').write_text(json.dumps(results))
 assert results and 'survived' not in results.values()
+# Keep only the first differing row. The line includes the iteration and
+# the state of the reproducible generator before assembling its input.
+count=0
+with subprocess.Popen([s/'stock-probe','views'],stdout=subprocess.PIPE) as rust, \
+     subprocess.Popen([adapter,'views'],stdout=subprocess.PIPE) as k:
+    for line in rust.stdout:
+        actual=k.stdout.readline()
+        if line!=actual:
+            rust.kill()
+            k.kill()
+            raise AssertionError((line,actual))
+        count+=1
+    assert not k.stdout.readline()
+assert rust.returncode==k.returncode==0 and count>=1000000
+print(count,'generated inputs for each source traversal')
+(s/'views.count').write_text(str(count))

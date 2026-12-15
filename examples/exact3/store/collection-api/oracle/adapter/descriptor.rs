@@ -141,17 +141,3 @@ pub fn order_component(value: &Value) -> Result<Vec<u8>, Invalid> {
     let v = call(&mut h, &[], 1, a, 0)?;
     Ok(Vec::lift(&h, v))
 }
-pub(super) fn escape(mut bytes: &[u8], mut push: impl FnMut(u8) -> Option<()>) -> Option<()> {
-    let mut buf = [0; 514];
-    loop {
-        let (part, rest) = bytes.split_at(bytes.len().min(256));
-        let n = ca_boundary::ffi::ca_escape_chunk(part, rest.is_empty(), &mut buf).unwrap();
-        for &b in &buf[..n as usize] {
-            push(b)?;
-        }
-        if rest.is_empty() {
-            return Some(());
-        }
-        bytes = rest;
-    }
-}
