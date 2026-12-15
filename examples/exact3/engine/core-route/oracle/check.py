@@ -174,9 +174,13 @@ Path('oracle/vectors.txt').write_text(vectors)
 if "harvest" in sys.argv: sys.exit()
 tests='\n'.join(replay.replay(vectors.splitlines()))
 test=d/'suite.lsrk'
-test.write_text(code+'\n'+tests)
-audit(test.read_text())
+suite=code+'\n'+tests
+test.write_text(suite)
+audit(suite)
+# The vendored location and route modules also contribute tests.
+test_count=suite.count('pub fn test_')
 log=run(laser,'test',test)
+assert f'{test_count}/{test_count} passed' in log,log[-400:]
 print(log[-400:])
 if 'trial' in sys.argv: sys.exit()
 lean={}
@@ -195,10 +199,11 @@ for seed in seeds:
     result=run(laser,'test',mutant,expect=False)
     killed.append(dict(seed=before,failures=result.count('FAIL test_')))
     print(result[-230:])
-evidence=dict(reference=reference,compiler=pin,rustc=rustc,compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=tests.count('pub fn test_'),seeds=len(seeds),killed=killed),commands=commands)
+evidence=dict(reference=reference,compiler=pin,rustc=rustc,compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=test_count,seeds=len(seeds),killed=killed),commands=commands)
 integrate.link(d,run)
 run(laser,'build',test,'--release','--lean','--target=wasm32','-o',d/'suite.wasm')
 evidence['wasm']=int(run('node','oracle/wasm.js',d/'suite.wasm'))
+assert evidence['wasm']==test_count
 capture=integrate.harvest(d,rust,rel,pkg,run)
 run('rustc','--edition=2021','-O','--crate-type=rlib',d/'port.rs','-Lnative='+str(d),'-lstatic=port','--out-dir',d,cwd=rust)
 run('rustc','--edition=2021','-O',here/'oracle/full.rs','--extern','port='+str(d/'libport.rlib'),'-Lnative='+str(d),'-o',d/'full',cwd=rust)
