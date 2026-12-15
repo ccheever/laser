@@ -568,3 +568,24 @@ pub fn test_web_regions_turn_boundary() -> bool:
 		if i==1 and detail[0]!=5: return false
 		if i==2 and detail[0]!=0: return false
 	return true
+
+pub fn test_web_regions_empty_drafts() -> bool:
+	// Only a query at the exact route can keep a shell for an empty script.
+	if web_region_draft(stack: false, dynamic: false, query: true, needs: false, literal: false, own: false, press: false, exact: true, scalar: 1)!=4: return false
+	if web_region_draft(stack: false, dynamic: false, query: true, needs: false, literal: false, own: false, press: false, exact: false, scalar: 1)!=1: return false
+	if web_region_draft(stack: false, dynamic: false, query: false, needs: false, literal: true, own: false, press: false, exact: true, scalar: 1)!=7: return false
+	if web_region_draft(stack: true, dynamic: false, query: false, needs: false, literal: false, own: false, press: true, exact: true, scalar: 1)!=2: return false
+	return web_region_draft(stack: false, dynamic: true, query: false, needs: false, literal: false, own: false, press: false, exact: true, scalar: 0)==3
+
+pub fn test_web_regions_cover_table() -> bool:
+	for i in 0..<16:
+		if web_regions_cover(joined: (i&1)!=0, covered: (i&2)!=0, dynamic: (i&4)!=0, split: (i&8)!=0)!=(i==1): return false
+	return true
+
+pub fn test_web_regions_sample_extent() -> bool:
+	var matches: FixedArray[u32,1]=fixed_new()
+	var samples: FixedArray[u32,2]=fixed_new()
+	matches[0]=1
+	if web_regions_samples(matches: matches.as_slice(), fallback: 0, edit samples: samples.as_mut_slice())!=2 or samples[1]!=1: return false
+	matches[0]=2
+	return web_regions_samples(matches: matches.as_slice(), fallback: 0, edit samples: samples.as_mut_slice())==-3

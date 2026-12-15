@@ -1,5 +1,5 @@
 """Seed independent faults and demand a runtime witness for each one."""
-import csv,json,os,subprocess as sp
+import csv,json,os,re,subprocess as sp
 from pathlib import Path
 
 # Use small witnesses for turnaround. The normal replay checks every
@@ -67,18 +67,23 @@ def sampled(src):
         file=Path(row["file"])
         report=Path("oracle/mutation")/(file.stem+".tsv")
         rows=csv.DictReader(report.read_text().splitlines(),delimiter="\t")
-        fault,=[f for f in rows if f["line"]==row["line"] and f["result"]=="SURVIVED"]
+        faults=[f for f in rows if f["line"]==row["line"] and f["result"]=="SURVIVED"]
+        assert faults,row
         lines=file.read_text().splitlines(keepends=True)
         index=int(row["line"])-1
         line=lines[index]
-        assert line.strip()==fault["source"] and line.count(fault["was"])==1,(file,index,line)
-        change=line.replace(fault["was"],"" if fault["became"]=="(removed)" else fault["became"])
-        anchor=line
-        for end in range(index+1,len(lines)):
-            if src.count(anchor)==1: break
-            anchor+=lines[end]
-            change+=lines[end]
-        yield anchor,change,row["witness"]
+        for fault in faults:
+            # The TSV has no column offset. Exercise each possible location.
+            assert line.strip()==fault["source"] and fault["was"] in line,(file,index,line)
+            replacement="" if fault["became"]=="(removed)" else fault["became"]
+            for match in re.finditer(re.escape(fault["was"]),line):
+                change=line[:match.start()]+replacement+line[match.end():]
+                anchor=line
+                for end in range(index+1,len(lines)):
+                    if src.count(anchor)==1: break
+                    anchor+=lines[end]
+                    change+=lines[end]
+                yield anchor,change,row["witness"]
 
 def check(src,d,cases):
     from concurrent.futures import ThreadPoolExecutor
