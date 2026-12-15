@@ -187,3 +187,21 @@ replay checks the complete request and completion sequence. Gzip,
 tar header decoding, the physical map and JSON decoding remain in
 Rust. The 4,095 through 4,097 entry archives run in the native
 comparison. The replay has a separate boundary check on the counter.
+
+## Writing tar records
+
+Call `xtc_archive_tar` on a validated relative path, member bytes and
+executable bit. Supply an empty destination to measure, then a loan of
+the returned size. A short loan for a valid record stays unchanged.
+Set finish to write the two zero blocks at the end of the archive.
+A zero length rejects an invalid name. Bit 63 marks a path error
+from GNU long-name handling. The low word then gives the byte count
+of the diagnostic. Individual loans must fit a u32 length.
+
+K sets the UStar prefix and name, selects and fills a GNU long-name
+record when necessary, formats the octal fields and computes the
+checksum. The Rust adapter appends to a growable byte vector. It
+still compresses the complete archive. The oracle compares complete
+outputs from the pinned append function, including alignment, the
+two final blocks and the error when truncation creates a parent
+component. The sampled equivalent edit is in mutation-survivors.tsv.

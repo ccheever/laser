@@ -88,6 +88,15 @@ for crate in ['exact-toolchain',dependent]:
     if crate=='exact-toolchain':
         from collections import Counter
         summary['binding_controls']=controls
+        if result.returncode==0:
+            from cases import collect
+            try:
+                cases=collect(work,base,env,text,required,fingerprint)
+                summary['archive_cases']=cases
+                if any(row['unreached_cases'] for row in cases.values()):status=1
+            except Exception as exc:
+                summary['archive_case_error']=str(exc)[-1200:]
+                status=1
         case='payload_tests::seeded_archive_limit_covers_tar_and_gzip_bytes'
         n=compression.read_text().splitlines().count(case)
         summary['archive_limit_calls']=n

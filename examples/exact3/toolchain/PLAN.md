@@ -191,3 +191,13 @@ retains the byte buffers, decoded manifest and physical map until
 the terminal reply. Only a successful finish releases the result to
 the caller. Drop all transient storage on error or cancellation.
 The nine requests and their fields are in archive/README.md.
+
+### Output records and integrated case audit
+
+xtc_archive_tar measures and writes one record or the two terminal
+blocks. The adapter appends only the requested output loan. Keep
+the bytes private until the archive is complete. The Unix test
+overlay reuses Cargo's exact archive and targets binaries with
+one test per process, including child bootstrap calls. Compare
+each recorded call with the current source and library fingerprint.
+A case with no completed call stays visible in the audit.

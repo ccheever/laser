@@ -14,7 +14,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "69b4be7e76479487f367c9e55808a29dd7f9d4e84c0fba863754659da89e60c2",
+  "source_sha256": "8816e562fbc886f39bcf59e9a597cbae18db783fb2943982c66b463b90342c74",
   "rungs": {
     "1": {
       "commands": [
@@ -879,10 +879,135 @@
           "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
           "exit": 0,
           "seed": 169
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 170
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 171
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 172
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 173
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 174
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 175
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 176
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 177
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 178
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 179
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 180
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 181
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 182
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 183
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 184
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 185
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 186
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 187
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 188
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 189
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 190
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 191
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 192
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 193
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+          "exit": 0,
+          "seed": 194
         }
       ],
-      "approved": 2729,
-      "residual": 1194
+      "approved": 2766,
+      "residual": 1233
     },
     "2": {
       "commands": [
@@ -1001,7 +1126,7 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1240",
+          "expected": "archive assertion 1360",
           "witness": "3f18f15e2f51889ab0efebf1331cfadc6617bb0e7648144247dde34574b798e6",
           "seed": 12
         },
@@ -1015,70 +1140,70 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1114",
+          "expected": "archive assertion 1234",
           "witness": "5e0443f1e4ad11e1b2d22680f1c8225017064f6360a9102570cd6af5733683fa",
           "seed": 14
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1117",
+          "expected": "archive assertion 1237",
           "witness": "82621a7e885cf8114b67f1c44c1e775d0f72a592f3a7a74734386a7ac145a6a5",
           "seed": 15
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1126",
+          "expected": "archive assertion 1246",
           "witness": "065bb85c0f277cfe09e59a99d987c2521e91f41e87344b8688262c94347c8ea2",
           "seed": 16
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1100",
+          "expected": "archive assertion 1220",
           "witness": "09a5a2a2eabfa4f748c1a75b7e3128ad170df72ddbe2509c7969a75bd842ea77",
           "seed": 17
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1101",
+          "expected": "archive assertion 1221",
           "witness": "6d697e1e837b34bf2e40a04bfb265dae2331ec057bf0146f846383bfdbaa924c",
           "seed": 18
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1104",
+          "expected": "archive assertion 1224",
           "witness": "b1f00bb699ffa4c0e0de92a2c5eff28d84c837e41762ccccaf4b56bfc3504498",
           "seed": 19
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1110",
+          "expected": "archive assertion 1230",
           "witness": "b6701ccc7a48de7592bfefa3b2d7af250682a30a7202a21a5a2f69fd3357e4cb",
           "seed": 20
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1082",
+          "expected": "archive assertion 1202",
           "witness": "571c844b44f5f733397dc07c194c274ae9aa022bfd4977cb51b3418c6b7b2325",
           "seed": 21
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1090",
+          "expected": "archive assertion 1210",
           "witness": "4246b63aa0f31905cae3de934d1429a616683488bccb1cdecbd7bbd1c9253ea4",
           "seed": 22
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1091",
+          "expected": "archive assertion 1211",
           "witness": "b3ebdd1ae6ee92292e5151cad5d68697d30ca833d3baa0e027bf53b22548050a",
           "seed": 23
         },
@@ -1092,70 +1217,70 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1228",
+          "expected": "archive assertion 1348",
           "witness": "974792b43272a44ec93f2512e9b114886162034a838035207273f4baeed370b7",
           "seed": 25
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1180",
+          "expected": "archive assertion 1300",
           "witness": "fe7c2b906465bb22cb47881e837abf1ef150d1451b2f62ec07296a055ce5c0b3",
           "seed": 26
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1180",
+          "expected": "archive assertion 1300",
           "witness": "fe7c2b906465bb22cb47881e837abf1ef150d1451b2f62ec07296a055ce5c0b3",
           "seed": 27
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1180",
+          "expected": "archive assertion 1300",
           "witness": "fe7c2b906465bb22cb47881e837abf1ef150d1451b2f62ec07296a055ce5c0b3",
           "seed": 28
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 974",
+          "expected": "archive assertion 1094",
           "witness": "03ce9fd3a839837e2c7c51fa5a5829ee9e8ddaea4a78bea5b4f56047f55d0fc1",
           "seed": 29
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 976",
+          "expected": "archive assertion 1096",
           "witness": "5a47b64980fb144ff9c200cdae72abad2acb6b1a8b285be808519e716709c0fe",
           "seed": 30
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 977",
+          "expected": "archive assertion 1097",
           "witness": "cc0406e1e0b40a78ba9ebfe6bc8bacadd41feb5a535656ae9c2df73516a7f7bb",
           "seed": 31
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1013",
+          "expected": "archive assertion 1133",
           "witness": "72f91d7ee2737d97761bcecbe731d13a20fa4d60838db95a2150bef7efc43da8",
           "seed": 32
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1064",
+          "expected": "archive assertion 1184",
           "witness": "1d97def64d9cb81f8402be2599143306fe823d352ab655e822e362807b62270a",
           "seed": 33
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1019",
+          "expected": "archive assertion 1139",
           "witness": "608a7159b028abcc76a2db995723d35b599d6ae37aa70f8156ee81427e4bd7e2",
           "seed": 34
         },
@@ -1169,56 +1294,56 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1253",
+          "expected": "archive assertion 1373",
           "witness": "75082561caf7dfa7ef83febf852522397f93682624ed007ef57af909031e2ff0",
           "seed": 36
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1259",
+          "expected": "archive assertion 1379",
           "witness": "783a85db7e333abf43b386a96d930226b3414f046d1d9343fc852ed4d764b05f",
           "seed": 37
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1259",
+          "expected": "archive assertion 1379",
           "witness": "783a85db7e333abf43b386a96d930226b3414f046d1d9343fc852ed4d764b05f",
           "seed": 38
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1264",
+          "expected": "archive assertion 1384",
           "witness": "36845eb0e0c6272830b5cdbd3e486b327073c5a6152a581610519d3342f71c31",
           "seed": 39
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1253",
+          "expected": "archive assertion 1373",
           "witness": "75082561caf7dfa7ef83febf852522397f93682624ed007ef57af909031e2ff0",
           "seed": 40
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1253",
+          "expected": "archive assertion 1373",
           "witness": "75082561caf7dfa7ef83febf852522397f93682624ed007ef57af909031e2ff0",
           "seed": 41
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1253",
+          "expected": "archive assertion 1373",
           "witness": "75082561caf7dfa7ef83febf852522397f93682624ed007ef57af909031e2ff0",
           "seed": 42
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "archive assertion 1253",
+          "expected": "archive assertion 1373",
           "witness": "75082561caf7dfa7ef83febf852522397f93682624ed007ef57af909031e2ff0",
           "seed": 43
         },
@@ -1898,200 +2023,380 @@
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 919",
+          "witness": "48f96855c8429989c66f794570c363dfa51302794b4f4ecec262c28f02ac515a",
           "seed": 140
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 1",
+          "witness": "private",
           "seed": 141
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 1",
+          "witness": "private",
           "seed": 142
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 1",
+          "witness": "private",
           "seed": 143
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 920",
+          "witness": "058f20c3002fc490fa268b4aba85ec21b7b9c5024ac0084549eebb41c7e95e9c",
           "seed": 144
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 928",
+          "witness": "952e7d16c9e11937506f490bf656372898f90afc6e13bb1dd4816327d4964391",
           "seed": 145
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 940",
+          "witness": "76af211812d605cd2925bc16ef55be5b7a86b24b76a93fa8410a2c379cb56de6",
           "seed": 146
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 953",
+          "witness": "d0d4f5c127126ff41232673ec28953ea8acff391fbb2e2653d9cd34fbb1f7ac5",
           "seed": 147
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 932",
+          "witness": "d79d2221ca01d208747bc1c25388eedefba1cb6c6d7866b72a9486b721794402",
           "seed": 148
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 952",
+          "witness": "1663849a427a80c419871127490fb88622d082a215159e9708dc28764cfd9e7e",
           "seed": 149
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 919",
+          "witness": "48f96855c8429989c66f794570c363dfa51302794b4f4ecec262c28f02ac515a",
           "seed": 150
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 1",
+          "witness": "private",
           "seed": 151
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 1",
+          "witness": "private",
           "seed": 152
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 1",
+          "witness": "private",
           "seed": 153
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 932",
+          "witness": "d79d2221ca01d208747bc1c25388eedefba1cb6c6d7866b72a9486b721794402",
           "seed": 154
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 919",
+          "witness": "48f96855c8429989c66f794570c363dfa51302794b4f4ecec262c28f02ac515a",
           "seed": 155
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 919",
+          "witness": "48f96855c8429989c66f794570c363dfa51302794b4f4ecec262c28f02ac515a",
           "seed": 156
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 919",
+          "witness": "48f96855c8429989c66f794570c363dfa51302794b4f4ecec262c28f02ac515a",
           "seed": 157
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 951",
+          "witness": "b7eb85bbfeb6fb3df0eb1ab443499768e433655713c7820305c9b45e555084e2",
           "seed": 158
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 951",
+          "witness": "b7eb85bbfeb6fb3df0eb1ab443499768e433655713c7820305c9b45e555084e2",
           "seed": 159
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 1",
+          "witness": "private",
           "seed": 160
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 1",
+          "witness": "private",
           "seed": 161
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 919",
+          "witness": "48f96855c8429989c66f794570c363dfa51302794b4f4ecec262c28f02ac515a",
           "seed": 162
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 919",
+          "witness": "48f96855c8429989c66f794570c363dfa51302794b4f4ecec262c28f02ac515a",
           "seed": 163
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 919",
+          "witness": "48f96855c8429989c66f794570c363dfa51302794b4f4ecec262c28f02ac515a",
           "seed": 164
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 962",
+          "witness": "11955c7d27de631b6750895ba4b782b8b0257daa18913dd3b2a6103ff2efc378",
           "seed": 165
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 919",
+          "witness": "48f96855c8429989c66f794570c363dfa51302794b4f4ecec262c28f02ac515a",
           "seed": 166
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 919",
+          "witness": "48f96855c8429989c66f794570c363dfa51302794b4f4ecec262c28f02ac515a",
           "seed": 167
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 919",
+          "witness": "48f96855c8429989c66f794570c363dfa51302794b4f4ecec262c28f02ac515a",
           "seed": 168
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "archive assertion 919",
+          "witness": "48f96855c8429989c66f794570c363dfa51302794b4f4ecec262c28f02ac515a",
           "seed": 169
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 170
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 171
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 172
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 976",
+          "seed": 173
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 174
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 175
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 176
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 177
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 178
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 179
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 180
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 181
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 182
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 995",
+          "seed": 183
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 1018",
+          "seed": 184
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 185
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 186
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 1066",
+          "seed": 187
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 188
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 1061",
+          "seed": 189
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 1",
+          "seed": 190
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 1039",
+          "seed": 191
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 192
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 193
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "archive assertion 974",
+          "seed": 194
         }
       ],
       "generated": [
         {
           "kind": "path",
-          "ok": 376491,
-          "refused": 623509,
+          "ok": 376798,
+          "refused": 623202,
           "seed": 8390047142347105131
         },
         {
           "kind": "hex",
-          "ok": 274932,
-          "refused": 725068,
+          "ok": 274885,
+          "refused": 725115,
           "seed": 8390047142347105131
         },
         {
           "kind": "mode",
-          "ok": 479121,
-          "refused": 520879,
+          "ok": 479034,
+          "refused": 520966,
           "seed": 8390047142347105131
         },
         {
@@ -2102,32 +2407,38 @@
         },
         {
           "kind": "windows",
-          "ok": 100176,
-          "refused": 899824,
+          "ok": 100243,
+          "refused": 899757,
           "seed": 8390047142347105131
         },
         {
           "kind": "manifest",
-          "ok": 383998,
-          "refused": 616002,
+          "ok": 385175,
+          "refused": 614825,
           "seed": 8390047142347105131
         },
         {
           "kind": "participants",
-          "ok": 91956,
-          "refused": 908044,
+          "ok": 92056,
+          "refused": 907944,
           "seed": 8390047142347105131
         },
         {
           "kind": "bootstrap",
-          "ok": 183317,
-          "refused": 816683,
+          "ok": 183540,
+          "refused": 816460,
           "seed": 8390047142347105131
         },
         {
           "kind": "pin",
-          "ok": 266299,
-          "refused": 733701,
+          "ok": 266795,
+          "refused": 733205,
+          "seed": 8390047142347105131
+        },
+        {
+          "kind": "tar",
+          "ok": 1000000,
+          "refused": 0,
           "seed": 8390047142347105131
         }
       ],
@@ -2137,15 +2448,15 @@
         4097
       ],
       "part_log_pairs": 50,
-      "vectors": 1304,
+      "vectors": 1424,
       "private_tests": 1,
-      "sha256": "11f6c024ea3ee08a74e9c353a085feb4d93206a585b0f8a8b1aebfcb8db016e4",
-      "three_arm": 1304,
-      "wasm32": 1304,
-      "refused": 170,
-      "seeds_sha256": "498882a258be3be20abcff1ca630ca99ac18c6d4cae3185561843d83fc4efed7",
-      "witnesses_sha256": "f0ed7c54f9255e13d8a3376106cbc3860a72bcc12378084c89ce380b5007703a",
-      "targeted_assertions": 140
+      "sha256": "3efbbe02e6fb2bb8c34637ff6c1ecfffb84f194356ee618d0fba25546180ceb0",
+      "three_arm": 1424,
+      "wasm32": 1424,
+      "refused": 195,
+      "seeds_sha256": "7e7606cc81086c2c7fc97fd57dcb6dc3d6ae3a8e4d1cb2dce5d5a6da4128915c",
+      "witnesses_sha256": "75a635097080f02acb44203853e944c282369617b600779875d3a2ac1119785e",
+      "targeted_assertions": 170
     },
     "3": {
       "commands": [],

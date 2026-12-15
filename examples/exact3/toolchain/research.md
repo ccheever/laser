@@ -998,3 +998,37 @@ The standalone integration passed 96 tests with 71,388 calls to 83
 of 86 entries. Extraction accounted for 1,172 calls. The same three
 entries were missing. The aggregate evidence covers the preceding
 combined build until the next full check finishes.
+
+### UStar bytes and the original target tests
+
+K now writes the entire tar stream. The compressed representation
+still comes from Rust. One generated path first disagreed with the
+pinned tar writer at header bytes 98 and 99 and in the checksum.
+The path begins with 24 copies of 猫, then a directory of 25 emoji
+and a file of 35 beta characters. A failed UStar attempt already
+copied a component. UTF-8 truncation in the GNU fallback replaced
+only a shorter name and its terminator. The K writer now preserves
+those remaining bytes in the header. That path and a truncation
+that creates a parent component are explicit regression cases.
+
+The isolated graph approved 2,766 sites and retained 1,233 checks.
+All 1,424 fixed vectors, the private suite and ten million generated
+comparisons passed. These include 120 new fixed comparisons and one
+million generated tar outputs. All 195 targeted edits failed at an
+assertion. The first 170 also matched their pinned observation.
+The sample refused 59 edits. Changing the guard from at least 2
+to greater than 2 is equivalent because the UTF-8 boundary lies at
+or after byte 97. See archive/mutation-survivors.tsv.
+
+The joined Unix library approved 5,208 sites and kept 2,497 checks.
+The original toolchain tests passed 96 of 96, calling 84 of the 87
+required functions 71,647 times. There were 254 tar calls, 1,172
+unpack steps and 22 bootstrap calls. The three earlier omissions
+remain. Each target test and each archive test then ran in its own
+process with an empty call log. The counts in archive/oracle/case-replay.json
+are separate from the main run. All eight target tests reached K,
+including the Linux hash comparison and multiple dynamic headers.
+The archive suite passed all 31 tests. Thirty reached K. The hourly
+retention test runs pack_test.py and never enters the Rust crate.
+It remains visible as an uncovered case. The Unix lookup helper
+supplied the PATH fixture. Windows staging remains untested.

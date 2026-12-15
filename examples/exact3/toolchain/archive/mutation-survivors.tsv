@@ -1,0 +1,2 @@
+file	line	was	became	reason
+archive/ustar.lsrk	49	>=	>	The caller validates UTF-8. Starting at byte 100 skips at most three continuation bytes, so n is at least 97 and both guards are true.

@@ -234,3 +234,30 @@ pub(crate) fn pin(manifest: &serde_json::Value) -> Result<String> {
         )),
     }
 }
+
+pub(crate) fn append_record(
+    tar: &mut Vec<u8>,
+    name: &str,
+    data: &[u8],
+    exec: bool,
+    finish: bool,
+) -> Result<()> {
+    let emit =
+        |dst: &mut [u8]| xtc::xtc_archive_tar(name.as_bytes(), data, exec, finish, dst).unwrap();
+    let n = emit(&mut []);
+    if n >> 63 != 0 {
+        let mut reason = vec![0; n as u32 as usize];
+        assert_eq!(n, emit(&mut reason));
+        return Err(Refusal::new(
+            "toolchain.io",
+            String::from_utf8(reason).unwrap(),
+        ));
+    }
+    if n == 0 || n > u32::MAX as u64 {
+        return Err(Refusal::new("toolchain.io", "invalid tar record"));
+    }
+    let at = tar.len();
+    tar.resize(at + n as usize, 0);
+    assert_eq!(n, emit(&mut tar[at..]));
+    Ok(())
+}

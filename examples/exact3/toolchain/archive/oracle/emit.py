@@ -14,6 +14,12 @@ def check_case(row):
     if k=='entry':
         c,t,value=args
         return f'return xtc_test_entry(c: {c},target: {lit(t)},expected: {lit(value)})'
+    if k in ('tar','tar_error'):
+        if k=='tar_error':
+            return f'return xtc_test_tar(name: {lit(args[0])},data: b"",exec: false,refused: true,expected: {lit(args[1])})'
+        name,data,executable,record=args
+        return (f'return xtc_test_tar(name: {lit(name)},data: {lit(bytes.fromhex(data))},'
+                f'exec: {str(executable).lower()},refused: false,expected: {lit(bytes.fromhex(record))})')
     if k=='extract':
         import struct
         trace,result=args

@@ -62,7 +62,7 @@ def harvest():
     code=(src/'lib.rs').read_text()
     parts=code[code.index('pub(crate) const ALLOWED_PARTS:'):]
     (work/'reference.rs').write_text(parts[:parts.index('];')+2]+'\n'+''.join(body(code,n) for n in
-        ['refuse','io','hex','safe','archive_executable','compress_archive','gzip','unpack','pin_from','validate_windows_files','validate_manifest_structure','validate_manifest']))
+        ['refuse','io','hex','safe','archive_executable','compress_archive','gzip','append','unpack','pin_from','validate_windows_files','validate_manifest_structure','validate_manifest']))
     with (work/'reference.rs').open('a') as f:
         parts_code=(src/'parts.rs').read_text()
         f.write(body(code,'of_entry')+body(parts_code,'install_parts'))
@@ -83,14 +83,14 @@ def harvest():
     (work/'archive_fixture.rs').write_text(fixtures[start:fixtures.index('\n}',start)+2])
     from reference_boot import selector
     (work/'selectors.rs').write_text(selector((src/'main.rs').read_text()))
-    for name in ('main.rs','extraction.rs','pin.rs','bootstrap.rs','transaction.rs','manifest.rs','driver.rs','generated.rs','Cargo.lock'):
+    for name in ('main.rs','tar_cases.rs','extraction.rs','pin.rs','bootstrap.rs','transaction.rs','manifest.rs','driver.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=archive'])
     exe=target/'release/xtc-archive-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['path','hex','mode','digest','windows','manifest','participants','bootstrap','pin']
+    assert [r['kind'] for r in results]==['path','hex','mode','digest','windows','manifest','participants','bootstrap','pin','tar']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated archive comparisons',flush=True)

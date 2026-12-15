@@ -53,3 +53,9 @@ archive/unpack.lsrk	53	1	data.len<1024 or not xtc_unpack_tail(n: as_u64(data.len
 archive/unpack.lsrk	61	1	reply[2]!=420 and reply[2]!=493	true	refused	6	if reply[2]!=420 and reply[2]!=493: return xtc_unpack_end(edit job:,tag: 4,edit reason:)
 archive/unpack.lsrk	65	1	op==4	true	refused	6	if op==4:
 archive/unpack.lsrk	83	1	not	(removed)	refused	5	if reply[2]==0 or not xtc_archive_safe(name) or (name.len==14 and name.eq_at(0,b".complete.json")):
+archive/ustar.lsrk	16	1	not	(removed)	refused	6	if not xtc_tar_octal(edit dst: h,at: 100,width: 8,value: mode): return false
+archive/ustar.lsrk	17	1	not xtc_tar_octal(edit dst: h,at: 108,width: 8,value: 0)	false	refused	6	if not xtc_tar_octal(edit dst: h,at: 108,width: 8,value: 0): return false
+archive/ustar.lsrk	19	1	not	(removed)	refused	6	if not xtc_tar_octal(edit dst: h,at: 124,width: 12,value: size): return false
+archive/ustar.lsrk	37	1	name.len<=100	false	refused	7	if name.len<=100: return 0
+archive/ustar.lsrk	49	1	>=	>	SURVIVED	6	if n>=2 and name[n-1]==46 and name[n-2]==47: return n-2
+archive/ustar.lsrk	49	1	==	!=	refused	6	if n>=2 and name[n-1]==46 and name[n-2]==47: return n-2

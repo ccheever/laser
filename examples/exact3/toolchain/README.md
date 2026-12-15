@@ -96,8 +96,10 @@ The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
 [storage](storage/README.md) for descriptor loans and cache admission
 and [signing](signing/README.md) for checkpoint loans, root checks and
-role thresholds. See [archive](archive/README.md) for part installation, Windows path rules, archive extraction, manifest checks and bootstrap arguments. Every completed call records a fingerprint of the
-linked archive and overlay sources. A stale executable from another
+role thresholds. See [archive](archive/README.md) for part installation, Windows path rules, tar writing, extraction, manifest checks and bootstrap arguments. Every completed call records a fingerprint of the
+linked archive and overlay sources. The original archive and target test executables also run one case at a time.
+[Recorded call counts](archive/oracle/case-replay.json) distinguish
+the Python retention test from the 38 cases that reach K. A stale executable from another
 workspace fails the audit even when the set of symbols matches.
 
 The driver and byte layout are in [PLAN.md](PLAN.md). See the
@@ -114,8 +116,8 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,958 | 407 |
+| oracle | 1,958 | 452 |
 | storage/oracle | 2,949 | 1,274 |
 | transport/oracle | 3,530 | 1,317 |
 | signing/oracle | 1,003 | 155 |
-| archive/oracle | 2,259 | 615 |
+| archive/oracle | 2,441 | 648 |

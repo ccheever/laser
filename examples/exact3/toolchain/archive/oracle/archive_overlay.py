@@ -25,6 +25,12 @@ def install_archive(base,replace):
         'compress_archive':'crate::xtc_archive::compress(raw,limit,gzip)',
     }.items():
         code=replace(code,name,'    '+body)
+    code=code.replace('fn append(tar: &mut tar::Builder<Vec<u8>>,','fn append(tar: &mut Vec<u8>,')
+    code=replace(code,'append','    crate::xtc_archive::append_record(tar,name,bytes,exec,false)')
+    code=code.replace('let mut tar = tar::Builder::new(Vec::new());','let mut tar = Vec::new();')
+    code=code.replace('let raw = tar.into_inner().map_err(io)?;',
+        'crate::xtc_archive::append_record(&mut tar,"",&[],false,true)?;\n    let raw = tar;')
+    assert 'tar::Builder' not in code and 'tar.into_inner' not in code
     lib.write_text(code+'\nmod xtc_archive;\nmod xtc_participants;\nmod xtc_unpack;\n')
     parts=src/'parts.rs'
     code=replace(parts.read_text(),'parts_for','    crate::xtc_archive::parts(usage)')

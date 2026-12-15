@@ -137,3 +137,10 @@ groups passed their comparisons with the paired 91ed8193 tools.
 The full gate still reports the three uncalled entries and the
 existing CLI diagnostic mismatch. No requests for shared declaration
 changes arrived. The current records and layouts stay frozen.
+
+### Tar records and the target suite
+
+The archive writer now accepts a size query and a bounded output
+loan. The eight targets cases all reached K in individual runs. The
+hourly Python retention case in archive.rs logged no calls. Keep
+that suite open. There are no changes to the shared type file.
