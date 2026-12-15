@@ -9,8 +9,8 @@ pub fn med_initial(edit dst: Slice[u8]) -> u32:
 pub fn med_step(tag: u32, name: Slice[u8], id, now: u64, target, session, durable, payload: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if base_validate(name)!=as_u64(name.len): return 4294967294
-	if base_validate(session)!=as_u64(session.len) or base_validate(durable)!=as_u64(durable.len): return 4294967294
-	if base_validate(payload)!=as_u64(payload.len) or base_validate(target)!=as_u64(target.len): return 4294967294
+	if not med_valid(session) or not med_valid(durable): return 4294967294
+	if not med_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
 	let s=session
 	let start=tag==1 and base_compare(a: name, b: b"startAudioRecording")==0
 	let stop=tag==1 and base_compare(a: name, b: b"stopAudioRecording")==0
@@ -36,43 +36,51 @@ pub fn med_step(tag: u32, name: Slice[u8], id, now: u64, target, session, durabl
 	let delivery=med_get(s:, start: 0, key: b"nextDeliverySeq", fallback: 1)
 	let producer=med_get(s:, start: 0, key: b"nextProducerSeq", fallback: 1)
 	var cap=med_get(s:, start: 0, key: b"pcmCapacity", fallback: 32)
-	if config: cap=med_get(s: payload, start: 0, key: b"capacity", fallback: cap)
 	if cap==0: cap=1
 	let ring=med_field(s:, start: 0, key: b"pcmRing")
 	let gap=med_field(s:, start: 0, key: b"pendingGap")
 	let old=med_field(s:, start: 0, key: b"recordedBoxes")
 	let began=med_field(s:, start: 0, key: b"startedAtMs")
-	n=med_put(edit dst:, at: n, v: b"{\"nextDeliverySeq\":")
-	let hole=n
+	n=med_put(edit dst:, at: n, v: b"{")
+	var pos: u32=1
+	var hole: u32=0
 	if tick:
+		n=med_before(s:, edit pos:, key: b"nextDeliverySeq", edit dst:, at: n)
+		hole=n
 		if n>dst.len or dst.len-n<20: return 4294967295
 		n+=20
-	else: n=med_num(edit dst:, at: n, x: delivery)
-	n=med_put(edit dst:, at: n, v: b",\"nextProducerSeq\":")
-	if push: n=med_num(edit dst:, at: n, x: producer+1)
-	else: n=med_num(edit dst:, at: n, x: producer)
-	n=med_put(edit dst:, at: n, v: b",\"pcmCapacity\":")
-	n=med_num(edit dst:, at: n, x: cap)
-	n=med_put(edit dst:, at: n, v: b",\"pcmRing\":")
-	if tick:
-		n=med_put(edit dst:, at: n, v: b"[],\"pendingGap\":null")
-	else if push:
-		n=med_append(s:, payload:, ring:, gap:, cap:, producer:, edit dst:, at: n)
-	else:
-		n=med_copy(edit dst:, at: n, s:, pos: ring)
-		n=med_put(edit dst:, at: n, v: b",\"pendingGap\":")
-		n=med_copy(edit dst:, at: n, s:, pos: gap)
-	if start or boxes or old<s.len:
-		n=med_put(edit dst:, at: n, v: b",\"recordedBoxes\":")
+	if push:
+		n=med_before(s:, edit pos:, key: b"nextProducerSeq", edit dst:, at: n)
+		n=med_num(edit dst:, at: n, x: producer+1)
+	if config:
+		let p=med_field(s: payload, start: 0, key: b"capacity")
+		var words: FixedArray[u32,8]=fixed_new()
+		if base_read_number(s: payload, start: p, edit state: words.as_mut_slice())==9:
+			cap=med_uint(s: payload, pos: p, fallback: 1)
+			if cap==0: cap=1
+			n=med_before(s:, edit pos:, key: b"pcmCapacity", edit dst:, at: n)
+			n=med_num(edit dst:, at: n, x: cap)
+	if tick or push:
+		n=med_before(s:, edit pos:, key: b"pcmRing", edit dst:, at: n)
+		if tick:
+			n=med_put(edit dst:, at: n, v: b"[]")
+			if gap<s.len and s[gap]==123:
+				n=med_before(s:, edit pos:, key: b"pendingGap", edit dst:, at: n)
+				n=med_put(edit dst:, at: n, v: b"null")
+		else:
+			n=med_append(s:, payload:, ring:, gap:, cap:, producer:, edit pos:, edit dst:, at: n)
+	if start or boxes:
+		n=med_before(s:, edit pos:, key: b"recordedBoxes", edit dst:, at: n)
 		if start: n=med_put(edit dst:, at: n, v: b"null")
-		else if boxes: n=med_copy(edit dst:, at: n, s: payload, pos: med_field(s: payload, start: 0, key: b"boxes"))
-		else: n=med_copy(edit dst:, at: n, s:, pos: old)
-	if start or (active and not stop): n=med_put(edit dst:, at: n, v: b",\"recording\":true")
-	else: n=med_put(edit dst:, at: n, v: b",\"recording\":false")
-	if start or began<s.len:
-		n=med_put(edit dst:, at: n, v: b",\"startedAtMs\":")
-		if start: n=med_num(edit dst:, at: n, x: now)
-		else: n=med_copy(edit dst:, at: n, s:, pos: began)
+		else: n=med_copy(edit dst:, at: n, s: payload, pos: med_field(s: payload, start: 0, key: b"boxes"))
+	if start or stop:
+		n=med_before(s:, edit pos:, key: b"recording", edit dst:, at: n)
+		if start: n=med_put(edit dst:, at: n, v: b"true")
+		else: n=med_put(edit dst:, at: n, v: b"false")
+	if start:
+		n=med_before(s:, edit pos:, key: b"startedAtMs", edit dst:, at: n)
+		n=med_num(edit dst:, at: n, x: now)
+	n=med_before(s:, edit pos:, key: b"", edit dst:, at: n)
 	n=med_put(edit dst:, at: n, v: b"},[")
 	if tick: return med_tick(s:, ring:, gap:, start: delivery, edit dst:, at: n, hole:)
 	if start:

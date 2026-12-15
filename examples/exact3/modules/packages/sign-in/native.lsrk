@@ -62,3 +62,38 @@ pub fn si_assertion(provider: u32, token, user: Slice[u8], edit dst: Slice[u8]) 
 	else: n=si_put(edit dst:, at: n, v: b",\"provider\":\"google\",\"userId\":")
 	n=si_put(edit dst:, at: n, v: user)
 	return si_put(edit dst:, at: n, v: b"}")
+
+@export_abi
+pub fn si_unbound(edit state: Slice[u8], op: u32) -> u32:
+	if op==0: return 7
+	if op==1: return 8
+	if op==2: return 2
+	if op==4: state[0]=1
+	return as_u32(state[0])
+
+// The sheet runs only after authorization. A rejected assertion leaves
+// prior revocation intact. The host executes one command at a time.
+@export_abi
+pub fn si_next(op, completed: u32, failed: bool) -> u32:
+	if failed: return 9
+	if completed==0: return 1
+	if completed==1:
+		if op==0: return 2
+		return 3
+	if completed==2 or completed==3: return 4
+	if completed==4: return 5
+	return 6
+
+@export_abi
+pub fn si_scenario(step: u32, edit params: Slice[u32]) -> u32:
+	params[0]=1
+	if step==0:
+		params[1]=15
+		return 0
+	if step==1:
+		params[1]=17
+		return 2
+	if step==2:
+		params[1]=16
+		return 1
+	return 3

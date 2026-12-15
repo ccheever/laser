@@ -25,6 +25,16 @@ pub fn test_filename() -> bool:
 	var dst: FixedArray[u8,50]=fixed_new()
 	if med_filename(prefix: b"audio", ext: b"m4a", pid: 123, tag: 456, seq: 789, nanos: 123456, attempt: 3, a: 0, b: 0, edit dst: dst.as_mut_slice())!=50: return false
 	return base_compare(a: dst.as_slice(), b: b"exact-media-audio-123-456-789-fb97c2721e2d1000.m4a")==0
+pub fn test_overlay() -> bool:
+	var dst: FixedArray[u8, 168]=fixed_new()
+	if med_step(tag: 1, name: b"startAudioRecording", id: 0, now: 0, target: b"ios", session: b"{\"a\":[],\"other\":{\"a\":\"b\"},\"recording\":false,\"rr\":1,\"z\":true}", durable: b"{\"preserved\":1}", payload: b"null", edit dst: dst.as_mut_slice())!=148: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(148), b: b"[{\"a\":[],\"other\":{\"a\":\"b\"},\"recordedBoxes\":null,\"recording\":true,\"rr\":1,\"startedAtMs\":0,\"z\":true},[{\"Reply\":{\"request_id\":0,\"result\":{\"Ok\":null}}}]]")==0
+pub fn test_invalidCap() -> bool:
+	var dst: FixedArray[u8, 85]=fixed_new()
+	if med_step(tag: 2, name: b"configurePcmRing", id: 0, now: 0, target: b"ios", session: b"{\"a\":[],\"other\":{\"a\":\"b\"},\"recording\":false,\"rr\":1,\"z\":true}", durable: b"{\"preserved\":1}", payload: b"{\"capacity\":-1}", edit dst: dst.as_mut_slice())!=65: return false
+	let buf=dst.as_slice()
+	return base_compare(a: buf.take(65), b: b"[{\"a\":[],\"other\":{\"a\":\"b\"},\"recording\":false,\"rr\":1,\"z\":true},[]]")==0
 pub fn test_idle() -> bool:
 	var dst: FixedArray[u8, 190]=fixed_new()
 	if med_step(tag: 1, name: b"stopAudioRecording", id: 5, now: 5, target: b"ios", session: b"{\"nextDeliverySeq\":1,\"nextProducerSeq\":1,\"pcmCapacity\":32,\"pcmRing\":[],\"pendingGap\":null,\"recording\":false}", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=170: return false
@@ -527,3 +537,36 @@ pub fn test_file() -> bool:
 	if med_file(edit attempt: attempt.as_mut_slice(), event: 2, size: 0)!=7: return false
 	if med_file(edit attempt: attempt.as_mut_slice(), event: 3, size: 0)!=3: return false
 	return med_file(edit attempt: attempt.as_mut_slice(), event: 4, size: 0)==4
+
+pub fn test_checkpoint() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	dst[0]=66
+	if med_step(tag: 1, name: b"", id: 1, now: 0, target: b"ios", session: b"{", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dst[0]!=66: return false
+	if med_schema(edit dst: dst.as_mut_slice())!=-1: return false
+	if dst[0]!=66: return false
+	return med_initial(edit dst: dst.as_mut_slice())==4294967295
+
+pub fn test_refusal() -> bool:
+	var s: FixedArray[u64,13]=fixed_new()
+	if med_capture(edit s: s.as_mut_slice(), op: 0, now: 1, audio: 0, video: 0, codec: 0)!=0: return false
+	if med_push(edit s: s.as_mut_slice(), seq: 1, rate: 48000, channels: 1, duration: 20, peak: 400)!=5: return false
+	if s[9]!=1 or s[8]!=0: return false
+	if med_capture(edit s: s.as_mut_slice(), op: 3, now: 1, audio: 0, video: 0, codec: 0)!=0: return false
+	return med_push(edit s: s.as_mut_slice(), seq: 1, rate: 48000, channels: 1, duration: 20, peak: 400)==1
+
+pub fn test_admit() -> bool:
+	var s: FixedArray[u64,3]=fixed_new()
+	if med_host(edit s: s.as_mut_slice(), event: 0, op: 0, error: 0, now: 9)!=0: return false
+	if med_host(edit s: s.as_mut_slice(), event: 1, op: 2, error: 0, now: 30)!=11: return false
+	if med_host(edit s: s.as_mut_slice(), event: 1, op: 1, error: 0, now: 30)!=10: return false
+	if s[0]!=9: return false
+	if med_host(edit s: s.as_mut_slice(), event: 2, op: 1, error: 0, now: 2)!=1: return false
+	if s[0]!=9: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 0, error: 2, now: 0)!=12: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 0, error: 5, now: 0)!=13: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 1, error: 3, now: 0)!=14: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 1, error: 4, now: 0)!=15: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 2, error: 1, now: 0)!=16: return false
+	if med_host(edit s: s.as_mut_slice(), event: 4, op: 1, error: 1, now: 0)!=17: return false
+	return s[1]==0 and s[2]==0

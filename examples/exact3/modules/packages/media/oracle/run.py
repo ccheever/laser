@@ -32,7 +32,7 @@ def run(*args,cwd=work,refuse=False):
     if refuse and r.returncode and '"failed"' in r.stdout:
         count=json.loads(r.stdout)['failed']
         if count: return count
-    if r.returncode or refuse: raise RuntimeError(cmd+'\n'+r.stderr[-3000:]+r.stdout[:1600])
+    if r.returncode or refuse: raise RuntimeError(cmd+'\n'+r.stderr[-4000:]+r.stdout[-2500:])
     return r.stdout
 
 def cargo(action,*args):
@@ -74,6 +74,13 @@ if bench:
     print(json.dumps(data))
     Path('oracle/baseline.json').write_text(json.dumps(data,indent=2)+'\n')
     sys.exit()
+def passed_cases(log):
+    return sorted(re.findall(r'^test (tests::\S+) \.\.\. ok$',log,re.M))
+
+original=passed_cases(cargo('test','--lib'))
+assert original
+stage['original']=original
+stage['tests_sha256']=hashlib.sha256((crate/'src/tests.rs').read_bytes()).hexdigest()
 shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
 shutil.copyfile('oracle/common.rs',examples/'common.rs')
 raw=cargo('run','-q','--example','vectors')
@@ -81,7 +88,8 @@ private=Path('oracle/private.lsrk')
 if private.exists(): raw+='\n'+private.read_text()
 Path('oracle/vectors.txt').write_text(raw)
 tests={m[1]:m[0] for m in re.finditer(r'pub fn test_(\w+).*?(?=pub fn test_|\Z)',raw,re.S)}
-assert len(tests)>0
+assert len(tests)==raw.count('pub fn test_')>0
+stage['private_tests']=private.read_text().count('pub fn test_') if private.exists() else 0
 (work/'replay.lsrk').write_text(body+'\n'+raw.expandtabs(2))
 v=json.loads(run(laser,'test','replay.lsrk','--json'))
 assert v['ok'] and v['passed']==len(tests)
@@ -108,6 +116,10 @@ shutil.copyfile(work/'corepkg.rs',crate/'src/kernel.rs')
 (crate/'build.rs').write_text('fn main(){ println!("cargo:rustc-link-search=native='+str(work)+'"); println!("cargo:rustc-link-lib=static=corepkg"); }')
 for key,package in [('package',pkg),('dependent','exact-module-registry')]:
     log=run('cargo','test','--offline','--locked','-p',package,cwd=tree)
+    if key=='package':
+        assert original==passed_cases(log)
+        assert (crate/'src/tests.rs').read_bytes()==(rust/'modules/packages'/name/'src/tests.rs').read_bytes()
+        stage['matched_package_tests']=len(original)
     counts=re.findall(r'test result: ok[.] (\d+) passed; 0 failed; (\d+) ignored',log)
     stage[key]=dict(name=package,passed=sum(int(x) for x,y in counts),ignored=sum(int(y) for x,y in counts))
     assert stage[key]['passed']>0

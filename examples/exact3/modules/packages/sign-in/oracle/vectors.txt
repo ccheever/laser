@@ -283,3 +283,23 @@ pub fn test_short() -> bool:
 	a[0]=42
 	if si_hash_nonce_sha256_hex(raw: b"0123456789abcdef", edit dst: a.as_mut_slice())!=5: return false
 	return a[0]==42
+
+pub fn test_checkpoint() -> bool:
+	var dst: FixedArray[u8,4]=fixed_new()
+	dst[0]=66
+	if si_step(tag: 1, name: b"", id: 1, now: 0, target: b"ios", session: b"{", durable: b"{}", payload: b"null", edit dst: dst.as_mut_slice())!=4294967294: return false
+	if dst[0]!=66: return false
+	if si_schema(edit dst: dst.as_mut_slice())!=-1: return false
+	if dst[0]!=66: return false
+	return si_initial(edit dst: dst.as_mut_slice())==4294967295
+
+pub fn test_sheet() -> bool:
+	if si_dispatch(op: 0, queued: true, users: b"", id: b"")!=5: return false
+	if si_dispatch(op: 1, queued: true, users: b"", id: b"")!=6: return false
+	if si_next(op: 0, completed: 1, failed: false)!=2: return false
+	if si_next(op: 1, completed: 1, failed: false)!=3: return false
+	if si_next(op: 0, completed: 2, failed: false)!=4: return false
+	if si_next(op: 0, completed: 4, failed: false)!=5: return false
+	for i in 1..<5:
+		if si_next(op: 0, completed: i, failed: true)!=9: return false
+	return true

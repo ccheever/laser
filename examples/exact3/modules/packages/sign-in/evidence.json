@@ -1,16 +1,19 @@
 {
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "7bba7e348fcd1c4935e67b10def3852fb6812cc40aa17e7658ea4165f98b589f",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
   "rung1": {
     "commands": [
+      "rustc --version",
       "$LASER build corepkg.lsrk --lean --release --emit-abi $WORK --static-lib libcorepkg.a",
       "$LASER verify corepkg.lsrk --lean --json",
       "$LASER build corepkg.lsrk --lean --release --target=wasm32 -o pkg.wasm"
     ],
-    "approved": 311,
-    "residual": 93
+    "source_sha256": "ba7349038db13d17ba805bdba0c182f90e9bce2c1f5b2afc96a5549a488c6ce0",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "approved": 453,
+    "residual": 176
   },
   "rung2": {
     "commands": [
@@ -26,14 +29,18 @@
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
+      "$LASER test mutant.lsrk --json",
       "$LASER test mutant.lsrk --json"
     ],
+    "vectors_sha256": "72d71a5f69bd44ffa6d92feccf244af56276d90a84b1f6a41cfb779e3f34d175",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 76,
+    "passed": 78,
     "refused": {
       "@exact/sign-in": 1,
       "target<=2": 1,
@@ -43,9 +50,12 @@
       "no platform Apple": 1,
       "double-google-jwt": 1,
       "id:)<users.len: return 3": 1,
-      "dst.len<64: return 5": 1
+      "dst.len<64: return 5": 1,
+      "event>=16: return false": 1,
+      "if failed: return 9": 1,
+      "if op==1: return 6": 1
     },
-    "wasm_passed": 76
+    "wasm_passed": 78
   },
   "rung3": {
     "commands": [

@@ -1,17 +1,10 @@
 // Only a nonnegative integer token in range is an unsigned field.
 fn med_uint(s: Slice[u8], pos: u32, fallback: u64) -> u64:
 	facets no_gc, fuel
-	if pos>=s.len or s[pos]<48 or s[pos]>57: return fallback
-	var i=pos
-	var n: u64=0
-	while i<s.len:
-		let c=as_u32(s[i])
-		if c==125 or c==93 or c==44: break
-		if c<48 or c>57: return fallback
-		if n>1844674407370955161 or (n==1844674407370955161 and c>53): return fallback
-		n=n*%10+as_u64(c-48)
-		i+=1
-	return n
+	var words: FixedArray[u32,8]=fixed_new()
+	let event=base_read_number(s:, start: pos, edit state: words.as_mut_slice())
+	if event!=9: return fallback
+	return as_u64(words[5])|(as_u64(words[6])<<32)
 
 fn med_get(s: Slice[u8], start: u32, key: Slice[u8], fallback: u64) -> u64:
 	facets no_gc, fuel
@@ -102,7 +95,7 @@ fn med_tick(s: Slice[u8], ring, gap: u32, start: u64, edit dst: Slice[u8], at, h
 		i+=1
 	return end+(n-from_pos)
 
-fn med_append(s, payload: Slice[u8], ring, gap: u32, cap, producer: u64, edit dst: Slice[u8], at: u32) -> u32:
+fn med_append(s, payload: Slice[u8], ring, gap: u32, cap, producer: u64, edit pos: u32, edit dst: Slice[u8], at: u32) -> u32:
 	facets no_gc, fuel
 	var n=med_put(edit dst:, at:, v: b"[")
 	var begin=s.len
@@ -129,8 +122,9 @@ fn med_append(s, payload: Slice[u8], ring, gap: u32, cap, producer: u64, edit ds
 	n=med_put(edit dst:, at: n, v: payload)
 	n=med_put(edit dst:, at: n, v: b",\"producerSeq\":")
 	n=med_num(edit dst:, at: n, x: producer)
-	n=med_put(edit dst:, at: n, v: b"}],\"pendingGap\":")
-	if count<cap: return med_copy(edit dst:, at: n, s:, pos: gap)
+	n=med_put(edit dst:, at: n, v: b"}]")
+	if count<cap: return n
+	n=med_before(s:, edit pos:, key: b"pendingGap", edit dst:, at: n)
 	let first=med_get(s:, start: gap, key: b"first", fallback: lost)
 	n=med_put(edit dst:, at: n, v: b"{\"first\":")
 	n=med_num(edit dst:, at: n, x: first)
