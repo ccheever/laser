@@ -11,6 +11,23 @@ fn answer(r: Result<bool, EngineError>) -> Vec<u64> {
         _ => panic!(),
     }]
 }
+fn error(e: GestureError) -> Vec<u64> {
+    use GestureError::*;
+    let (tag, reason) = match e {
+        InvalidSpec(msg) => (0, msg),
+        InvalidSample(msg) => (2, msg),
+        UnobservedSlot { node, property } => return vec![3, node, property as _],
+        RecognizerLimitExceeded => return vec![4],
+        ContactLimitExceeded => return vec![5],
+        ConflictingRelation(msg) => (6, msg),
+        CyclicRelation => return vec![7],
+        DepthExceeded => return vec![8],
+        _ => panic!("{e}"),
+    };
+    std::iter::once(tag)
+        .chain(reason.bytes().map(u64::from))
+        .collect()
+}
 fn ev(r: Result<Vec<GestureProgramEvent>, GestureError>) -> Vec<u64> {
     match r {
         Ok(v) => {
@@ -18,9 +35,7 @@ fn ev(r: Result<Vec<GestureProgramEvent>, GestureError>) -> Vec<u64> {
             b.extend(events::rows(&v));
             b
         }
-        Err(GestureError::InvalidSample(_)) => vec![2],
-        Err(GestureError::UnobservedSlot { node, property }) => vec![3, node, property as _],
-        Err(e) => panic!("{e}"),
+        Err(e) => error(e),
     }
 }
 impl Driver {
@@ -122,13 +137,10 @@ impl Driver {
                     b[0] = 0
                 }
             }
-            31 => {
-                if let Ok(ids) = m.register_gesture_dsl(n, t) {
-                    b.extend(ids.iter().map(|i| i.0 as u64))
-                } else {
-                    b[0] = 0
-                }
-            }
+            31 => match m.register_gesture_dsl(n, t) {
+                Ok(ids) => b.extend(ids.iter().map(|i| i.0 as u64)),
+                Err(e) => b = error(e),
+            },
             32 => b.push(m.gesture_touch_action(n).bits() as _),
             33 => {
                 b = ev(m.gesture_pointer(
@@ -157,7 +169,7 @@ impl Driver {
     pub fn register(&mut self, a: &[u64], program: GestureProgram) -> Vec<u64> {
         let b = match self.0.register_gesture_program(program) {
             Ok(id) => vec![1, id.0 as _],
-            Err(_) => vec![0],
+            Err(e) => error(e),
         };
         self.record(a, "", b)
     }

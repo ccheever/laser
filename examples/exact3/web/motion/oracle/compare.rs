@@ -70,7 +70,14 @@ fn test_buffers() {
     assert_eq!(s[Q + 4 * SLOT + 1], 42f64.to_bits());
     assert_eq!(wm_call(&mut s[..HEADER], &a, b"", &mut b).unwrap(), 0);
     assert_eq!(b[..2], [(HEADER + ROW) as _, 256]);
+    a[0] = 22;
+    a[3] = 4;
+    assert_eq!(wm_call(&mut s, &a, b"", &mut b).unwrap(), 5);
+    a[3] = 0;
+    assert_eq!(wm_call(&mut s, &a, b"", &mut b).unwrap(), 1);
+    assert_eq!(b[0], 0);
     a[0] = 4;
+    s[Q + 4 * SLOT + 35] = 91;
     s[Q + 4 * SLOT + 31] = 2;
     s[Q + 4 * SLOT + 112] = 3;
     s[Q + 4 * SLOT + 253] = 4;
@@ -84,26 +91,42 @@ fn test_buffers() {
         ),
         (0, 2, 3, 0)
     );
+    assert_eq!(s[Q + 4 * SLOT + 35], 91);
     a[0] = 5;
     a[1] = 8;
     assert_eq!(wm_call(&mut s, &a, b"", &mut b).unwrap(), 1);
     assert_eq!(s[0], 1);
     a[0] = 18;
     s[Q + 11] = 1;
+    s[Q] = 1;
+    b[17] = 77;
+    a[0] = 23;
+    a[1] = 7;
+    assert_eq!(wm_call(&mut s, &a, b"", &mut b).unwrap(), 17);
+    assert_eq!(b[17], 77);
+    a[0] = 18;
+    a[1] = 8;
     s[Q + SLOT + 25] = 1;
+    assert_eq!(wm_call(&mut s[..HEADER + ROW], &a, b"", &mut b).unwrap(), 0);
     assert_eq!(wm_call(&mut s, &a, b"", &mut b).unwrap(), 0);
     assert_eq!(b[..2], [2144, 15634]);
     s[Q + 11] = 0;
     s[Q + SLOT + 25] = 0;
     s[58] = 6;
+    s[59] = 6;
     for op in [5, 33, 37] {
         a[0] = op;
         assert_eq!(wm_call(&mut s, &a, b"", &mut b).unwrap(), 0);
-        assert_eq!(b[..2], [3872, 289]);
+        assert_eq!(b[..2], [if op == 33 { 4050 } else { 3872 }, 4321]);
     }
+    a[0] = 31;
+    a[1] = 7;
+    assert_eq!(wm_call(&mut s[..3872], &a, b"tap;pan", &mut b).unwrap(), 0);
+    assert_eq!(b[..2], [5232, 257]);
+    a[1] = 8;
     a[0] = 30;
     assert_eq!(wm_call(&mut s[..3872], &a, b"", &mut b).unwrap(), 0);
-    assert_eq!(b[..2], [6176, 256]);
+    assert_eq!(b[..2], [6640, 256]);
     a[0] = 0;
     assert_eq!(wm_call(&mut s[..HEADER], &a, b"", &mut b).unwrap(), 1);
     for op in [7, 10, 17, 22, 23, 29, 38] {

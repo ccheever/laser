@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 
 DECL = re.compile(r'^(?:@export_abi\n)?(?:pub )?(?:fn|const|record|sum|owner) (\w+)', re.M)
-LOCAL = 'codec session spring transitions engine holds programs gesture relations contacts recognizers lib abi'
+LOCAL = 'codec session spring transitions engine holds diagnostics programs gesture relations contacts recognizers lib abi'
 
 
 def source():
@@ -12,10 +12,10 @@ def source():
     files += [v/'vendor/num'/f for f in "records decimal writer lib digits text utf8".split()]
     files += [v/'vendor/color'/f for f in (v/'vendor/color/join').read_text().split()]
     files += sorted(Path('vendor/base/libm').glob('*.lsrk'))
-    files += [v/f for f in "types wasm_runtime velocity word easing math spring property transition parse animation engine_first_frame engine_slots engine_index engine_links engine engine_hold gesture_mod gesture_types gesture_program gesture_dsl gesture_commit".split()]
+    files += [v/f for f in "types wasm_runtime velocity word easing math spring property transition parse animation engine_clock engine_first_frame engine_slots engine_index engine_links engine engine_hold gesture_mod gesture_types gesture_program gesture_dsl gesture_commit gesture_arena_mod gesture_arena_step".split()]
     local = '\n'.join(Path(f+'.lsrk').read_text() for f in LOCAL.split())+'\n'
     blocks = {}
-    keep = {'motion_product_low', 'motion_product_high'}
+    keep = set()
     for path in files:
         body = path.with_suffix('.lsrk').read_text()
         decls = list(DECL.finditer(body))

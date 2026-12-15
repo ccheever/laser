@@ -30,7 +30,7 @@ fn wm_slot(node,p: u32) -> u32:
 	return node+WM_FIRST+p*WM_SLOT
 
 fn wm_insert(edit s: Slice[u64], node: u32, id: u64) -> bool:
-	let end=wm_program(s:,i: as_u32(s[58]))
+	let end=wm_program(s:,i: as_u32(s[58]))+as_u32(s[77])
 	if s.len-end<WM_ROW: return false
 	var i=end
 	while i>node:
@@ -44,7 +44,7 @@ fn wm_insert(edit s: Slice[u64], node: u32, id: u64) -> bool:
 
 fn wm_erase(edit s: Slice[u64], node: u32) -> bool:
 	s[0]-=1
-	let end=wm_program(s:,i: as_u32(s[58]))
+	let end=wm_program(s:,i: as_u32(s[58]))+as_u32(s[77])
 	for i in node..<end:
 		s[i]=s[i+WM_ROW]
 	return true

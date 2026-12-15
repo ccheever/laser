@@ -71,7 +71,7 @@ def mutants(work,laser,stock):
     adapter=adapter.replace('if(laser_wm_abi','if(capacity[0]>120) ((U*)loan[0])[120]=meta[10];\n        if(laser_wm_abi')
     shim.write_text(adapter+'\nEXPORT(void,seed)(I fault){meta[10]=fault;}\n')
     wasm=work/'mutations.wasm'
-    cmd=[laser,"build",str(src),"--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","--wasm-shim",str(shim),"-o",str(wasm)]
+    cmd=[laser,"build",str(src),"--release","--lean","--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","--wasm-shim",str(shim),"-o",str(wasm)]
     p=subprocess.run(cmd,capture_output=True,text=True)
     assert not p.returncode,(p.stdout[-800:],p.stderr[-800:])
     results={}

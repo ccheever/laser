@@ -97,3 +97,94 @@ fn zz_transition_interruption() {
     m.lower(0.55, &mut ops).unwrap();
     assert!(!ops.is_empty());
 }
+
+#[test]
+fn zz_pair_channels() {
+    use PointerPhase::*;
+    for (channel, property) in [
+        (InputChannel::PinchScale, Property::Scale),
+        (InputChannel::RotateRadians, Property::Rotate),
+    ] {
+        let mut m = Motion::new();
+        m.observe(47, [0., 0., 0., 0., 1., 0., 1.], None, 0.)
+            .unwrap();
+        let mut program = GestureProgram::default_swipe(47, CommitDirection::Either);
+        if let GestureProgram::Single(ref mut p) = program {
+            p.property = property;
+            p.channel = channel;
+            p.bounds = TransferBounds::Unbounded;
+            p.release = ReleaseRule::ReturnToRest;
+            p.haptics.clear();
+        }
+        let id = m.register_gesture_program(program).unwrap();
+        assert_eq!(m.gesture_touch_action(47).bits(), 15);
+        let mut seen = Vec::new();
+        for (i, (pointer, phase, x, y)) in [
+            (1, Down, 40., 20.),
+            (2, Down, 80., 20.),
+            (2, Move, 120., 20.),
+            (2, Move, 120., 100.),
+            (2, Move, 40., 100.),
+            (2, Up, 40., 100.),
+            (1, Up, 40., 20.),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            seen.extend(
+                m.gesture_pointer(
+                    PointerSample::new(pointer, phase, x, y, i as f64 / 100.),
+                    &[47],
+                )
+                .unwrap(),
+            );
+        }
+        assert!(seen
+            .iter()
+            .any(|e| matches!(e,GestureProgramEvent::Present{property:p,..} if *p==property)));
+        assert!(seen.iter().any(|e| matches!(
+            e,
+            GestureProgramEvent::Lifecycle {
+                kind: GestureEventKind::Ended,
+                ..
+            }
+        )));
+        m.remove_gesture_program(id);
+    }
+}
+
+#[test]
+fn zz_diagnostics() {
+    let mut m = Motion::new();
+    for dsl in [
+        "",
+        "tap(",
+        "???",
+        "pan(x); pan(y); simultaneous(0,0)",
+        "pan; pan; sequence(0,1); sequence(1,0)",
+        "tap; pan; exclusive(0,1); simultaneous(1,0)",
+        "detents(height, 100, 10)",
+        "tap(slop=-1)",
+    ] {
+        assert!(m.register_gesture_dsl(23, dsl).is_err());
+    }
+    assert!(matches!(
+        m.gesture_advance(-1.),
+        Err(GestureError::InvalidSample(_))
+    ));
+    assert!(matches!(
+        m.gesture_pointer(
+            PointerSample::new(1, PointerPhase::Down, f64::INFINITY, 0., 0.),
+            &[]
+        ),
+        Err(GestureError::InvalidSample(_))
+    ));
+    for i in 1..=16 {
+        m.gesture_pointer(PointerSample::new(i, PointerPhase::Down, 2., 2., 0.), &[])
+            .unwrap();
+    }
+    assert!(matches!(
+        m.gesture_pointer(PointerSample::new(17, PointerPhase::Down, 2., 2., 0.), &[]),
+        Err(GestureError::ContactLimitExceeded)
+    ));
+}

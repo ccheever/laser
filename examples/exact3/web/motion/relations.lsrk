@@ -1,29 +1,29 @@
-// Local relation indices never refer to a relocated row. Each program stores
-// its declaration's first program ID and four 256-bit sets of peers.
-fn wm_related(s: Slice[u64],g: u32,relation: u32,peer: u64) -> bool:
-	if peer<s[g+122] or peer-s[g+122]>=256: return false
-	let index=as_u32(peer-s[g+122])
-	return ((s[g+128+relation*4+index/64]>>(index&63))&1)!=0
+fn wm_arena(s: Slice[u64]) -> u32:
+	return wm_program(s:,i: as_u32(s[58]))
+
+fn wm_attach(edit s: Slice[u64],g: u32,spec: Slice[f64]) -> u64:
+	var arg: FixedArray[u64,12]=fixed_new()
+	var events: FixedArray[u64,12]=fixed_new()
+	arg[0]=s[g+63]
+	arg[1]=s[g+62]-1
+	arg[2]=wm_flag(s[g+1]==4)
+	for i in 0..<9:
+		arg[3+i]=f64_to_bits(spec[i])
+	let at=wm_arena(s)
+	let photo=s[g+123]>1
+	let code=motion_gesture_arena_register(edit a: s.tail_mut(at),arg: arg.as_slice(),photo:,edit events: events.as_mut_slice())
+	if code!=0:
+		s[76]=as_u64(code)
+		return 0
+	s[g+122]=s[at+9]&0xffffffff
+	s[77]=s[at]
+	return s[g]
 
 fn wm_recognizer(edit s: Slice[u64],node: u32,r: Slice[f64]) -> u64:
-	let kind=5+wm_index(r[0])
-	let g=wm_allocate(edit s:,node:,kind:)
+	let g=wm_allocate(edit s:,node:,kind: 5+wm_index(r[0]))
 	if g==0: return 0
 	s[g+62]=1+wm_index(r[9])
-	s[g+43]=f64_to_bits(r[1])
-	if kind==5:
-		s[g+42]=wm_index(r[3])
-		s[g+44]=f64_to_bits(r[2])
-		s[g+45]=f64_to_bits(r[4])
-	else if kind==6:
-		s[g+43]=f64_to_bits(r[2])
-		s[g+44]=f64_to_bits(r[1])
-	else if kind==7:
-		if r[1]!=2.0: s[g+42]=1+wm_index(r[1])
-		s[g+43]=f64_to_bits(r[2])
-		s[g+44]=wm_index(r[3])
-		s[g+45]=wm_index(r[4])
-	return s[g]
+	return wm_attach(edit s:,g:,spec: r)
 
 // Reserve one parser result per possible recognizer. These scratch rows
 // live only during registration. The Wasm build gives the stack 1 MiB.
@@ -32,9 +32,20 @@ fn wm_clauses(edit s: Slice[u64],node: u32,text: Slice[u8],edit b: Slice[u64]) -
 	var edges: FixedArray[f64,1280]=fixed_new()
 	var meta: FixedArray[u32,2]=fixed_new()
 	let code=motion_gesture_dsl_parse_gesture_dsl(s: text,edit clauses: rows.as_mut_slice(),edit relations: edges.as_mut_slice(),edit meta: meta.as_mut_slice())
-	if code!=0: return 0
+	if code!=0:
+		s[76]=as_u64(code)
+		return 0
 	let base=as_u32(s[58])
-	let first=s[56]+1
+	// Validate the full recognizer cost before mutating the arena.
+	var read=0
+	var cost=s[59]
+	while read<meta[0]:
+		cost+=1
+		if rows[read]==0.0:
+			if rows[read+1]==1.0: cost+=2
+			read+=41+as_u32(wm_index(rows[read+39]))+as_u32(wm_index(rows[read+40]))
+		else: read+=11
+	if cost>256 or s[56]+cost>4294967295: return 0
 	var count=0
 	var pos=0
 	while pos<meta[0]:
@@ -50,55 +61,15 @@ fn wm_clauses(edit s: Slice[u64],node: u32,text: Slice[u8],edit b: Slice[u64]) -
 			id=wm_recognizer(edit s:,node:,r: rows.as_slice().tail(pos+1))
 			pos+=11
 		if id==0: return 0
-		s[wm_program(s:,i: base+count)+122]=first
 		count+=1
 		b[count]=id
 	let n=meta[1]/5
+	let at=wm_arena(s)
 	for k in 0..<n:
-		let kind=as_u32(wm_index(edges[k*5]))
-		var i=as_u32(wm_index(edges[k*5+1]))
-		var j=as_u32(wm_index(edges[k*5+2]))
-		if kind==3:
-			let saved=i
-			i=j
-			j=saved
-		let src=wm_program(s:,i: base+i)
-		let dst=wm_program(s:,i: base+j)
-		if kind==0: s[dst+128+i/64]=s[dst+128+i/64]|(as_u64(1)<<(i&63))
-		if kind==2:
-			s[dst+61]=s[src]
-			s[dst+117]=f64_to_bits(edges[k*5+4])
-		let at=src+128+kind*4+j/64
-		s[at]=s[at]|(as_u64(1)<<(j&63))
+		let i=as_u32(wm_index(edges[k*5+1]))
+		let j=as_u32(wm_index(edges[k*5+2]))
+		let x=s[wm_program(s:,i: base+i)+122]
+		let y=s[wm_program(s:,i: base+j)+122]
+		let _=motion_arena_edge(edit a: s.tail_mut(at),kind: wm_index(edges[k*5]),x:,y:,mode: wm_index(edges[k*5+3]),gap: f64_to_bits(edges[k*5+4]))
+	s[77]=s[at]
 	return count
-
-fn wm_compete(edit s: Slice[u64],g: u32,x,y: f64) -> bool:
-	let n=as_u32(s[58])
-	for i in 0..<n:
-		let h=wm_program(s:,i:)
-		if h==g or s[h+37]==0 or s[h+38]!=s[g+38]: continue
-		if wm_related(s:,g: h,relation: 3,peer: s[g]): return false
-		if wm_related(s:,g:,relation: 0,peer: s[h]) or s[h+61]==s[g] or s[g+61]==s[h]: continue
-		if s[h+37]==2 and not wm_related(s:,g:,relation: 1,peer: s[h]): return false
-		if s[h+37]!=1 or s[h+1]!=7: continue
-		let dx=color_magnitude(x-wm_f(s:,i: h+39))
-		let dy=color_magnitude(y-wm_f(s:,i: h+40))
-		if wm_span(dx:,dy:)<wm_f(s:,i: h+43): continue
-		if (s[h+42]==1 and dy>dx+1.0e-9) or (s[h+42]==2 and dx>dy+1.0e-9): continue
-		if s[h+114]<s[g+114] or (s[h+114]==s[g+114] and wm_related(s:,g: h,relation: 1,peer: s[g])):
-			s[g+37]=0
-			return false
-	for i in 0..<n:
-		let h=wm_program(s:,i:)
-		if h==g or s[h+37]!=1 or s[h+38]!=s[g+38]: continue
-		if wm_related(s:,g:,relation: 0,peer: s[h]) or s[h+61]==s[g]: continue
-		if not wm_related(s:,g: h,relation: 1,peer: s[g]): s[h+37]=0
-	return true
-
-fn wm_sequence_end(edit s: Slice[u64],g: u32,now: f64) -> bool:
-	let n=as_u32(s[58])
-	for i in 0..<n:
-		let h=wm_program(s:,i:)
-		if s[h+61]==s[g] and s[h+117]!=0:
-			s[h+118]=f64_to_bits(now+wm_f(s:,i: h+117))
-	return true

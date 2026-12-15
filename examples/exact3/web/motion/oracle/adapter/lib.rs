@@ -299,16 +299,35 @@ impl Motion {
         unpack(&self.req(&[37, node])).unwrap()
     }
 }
+// The Rust type borrows static strings. Intern each member of the finite
+// K diagnostic table once, retaining the exact bytes K returned.
+fn reason(r: &[u64]) -> &'static str {
+    static TABLE: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+    let bytes = r[1..].iter().map(|x| *x as u8).collect();
+    let message = String::from_utf8(bytes).unwrap();
+    let mut table = TABLE.lock().unwrap();
+    if let Some(&known) = table.iter().find(|&&x| x == message) {
+        return known;
+    }
+    let entry = message.leak();
+    table.push(entry);
+    entry
+}
 fn gesture_ok(r: &[u64]) -> Result<(), GestureError> {
     match r[0] {
         1 => Ok(()),
-        2 => Err(GestureError::InvalidSample("sample")),
+        2 => Err(GestureError::InvalidSample(reason(r))),
         3 => Err(GestureError::UnobservedSlot {
             node: r[1],
             property: codec::property_from_u32(r[2] as _).unwrap(),
         }),
         4 => Err(GestureError::RecognizerLimitExceeded),
-        _ => Err(GestureError::InvalidSpec("program")),
+        5 => Err(GestureError::ContactLimitExceeded),
+        6 => Err(GestureError::ConflictingRelation(reason(r))),
+        7 => Err(GestureError::CyclicRelation),
+        8 => Err(GestureError::DepthExceeded),
+        0 => Err(GestureError::InvalidSpec(reason(r))),
+        _ => panic!("invalid gesture reply"),
     }
 }
 fn unpack(r: &[u64]) -> Result<Vec<GestureProgramEvent>, GestureError> {

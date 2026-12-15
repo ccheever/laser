@@ -141,7 +141,7 @@ def replay(body):
         results=builds.result()
     stage['commands'].extend([
         'Instrument each oracle/behavior.tsv edit once at its source line via oracle/mutate.py',
-        '$LASER build $TMPDIR/mutations.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --wasm-shim $TMPDIR/mutations.c -o $TMPDIR/mutations.wasm',
+        '$LASER build $TMPDIR/mutations.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 --wasm-shim $TMPDIR/mutations.c -o $TMPDIR/mutations.wasm',
         'For each i in 0..32 run WM_FAULT=i node oracle/wasm.mjs $CARGO_TARGET_DIR/'+wasm_rel+' $TMPDIR/mutations.wasm'])
     stage['refused'].extend(k for k,v in results.items() if v)
     stage['survived']=[k for k,v in results.items() if not v]
@@ -153,7 +153,7 @@ def integrate():
     stage=evidence['rung3']={'commands':[]}
     run_tests(run,cargo,rust,work,env,False)
     stage['adapter_tests']=13
-    stage['additional_tests']=2
+    stage['additional_tests']=4
     consumer=rust/'web/tests/motion-gesture-e2e.test.mjs'
     e=dict(env,CARGO_TARGET_DIR=str(work/'k'))
     stage['commands'].append('CARGO_TARGET_DIR=$TMPDIR/k bun test $RUST_TREE/web/tests/'+consumer.name)
@@ -176,8 +176,8 @@ def main():
         return
     assert not sys.argv[1:]
     wasm.parent.mkdir(parents=True,exist_ok=True)
-    browser=(laser,'build',src,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z',
-             '--wasm-ld-arg','stack-size=1048576','--wasm-shim','oracle/adapter/wasm.c','-o',wasm)
+    browser=(laser,'build',src,'--release','--lean','--target=wasm32','--wasm-ld-arg',
+             '-zstack-size=1048576','--wasm-shim','oracle/adapter/wasm.c','-o',wasm)
     with ThreadPoolExecutor(max_workers=3) as pool:
         jobs=[pool.submit(run,*native),pool.submit(run,*browser),
               pool.submit(verify,src,'native64'),pool.submit(verify,src,'wasm32')]

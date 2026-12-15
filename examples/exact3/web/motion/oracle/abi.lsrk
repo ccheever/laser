@@ -9,7 +9,7 @@ pub fn test_wm_abi() -> u32:
 	var m: FixedArray[u64, 10]=fixed_new()
 	var events: FixedArray[u64, 256]=fixed_new()
 	var ops: FixedArray[u64, 32768]=fixed_new()
-	var reply: FixedArray[u64,512]=fixed_new()
+	var reply: FixedArray[u64,32768]=fixed_new()
 	var p=0
 	var row=0
 	while p<data.len:

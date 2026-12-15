@@ -8,20 +8,23 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 	if s.len>=WM_HEADER and op!=0: required+=as_u32(s[0])*WM_ROW
 	var memory=required
 	if op!=0 and s.len>=required:
-		memory+=as_u32(s[58])*WM_PROGRAM
+		memory+=as_u32(s[58])*WM_PROGRAM+as_u32(s[77])
+		if op==30 or op==31 or op==33 or op==34:
+			if s[77]==0: memory+=MOTION_ARENA_BASE
+		if op==33 and a[3]==0: memory+=2*a.len
 		if op==30 or op==31:
 			var need=1
 			if op==31:
 				need=as_u32(motion_dsl_capacity(text)>>32)
 				if need>256: need=256
-			memory+=need*WM_PROGRAM
+			memory+=need*(WM_PROGRAM+320)
 			let n=wm_find(s:,id: a[1])
 			if n==required or s[n]!=a[1]: memory+=WM_ROW
 	var space=256
 	// A batch of timer firings can publish three event rows per program.
 	if op==31: space=257
 	if s.len>=required and (op==5 or (op>=33 and op<=37)):
-		let batch=1+as_u32(s[58])*48
+		let batch=1+as_u32(s[59])*720
 		if batch>space: space=batch
 	if op==18 and s.len>=required:
 		let n=as_u32(s[0])

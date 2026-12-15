@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 
 async function module(path, lengths){
   const w=(await WebAssembly.instantiate(readFileSync(path),{})).instance.exports
-  const p=w.memory.grow(10)*65536
+  const p=w.memory.grow(18)*65536
   const ptr=new Uint32Array(w.memory.buffer,p,32)
   let start=p+128
   const arrays=lengths.map((len,i)=>{
@@ -15,8 +15,8 @@ async function module(path, lengths){
   })
   return {w,p,ptr,arrays}
 }
-const caller=await module(process.argv[2],[128,10,17,-512,64,9216,32768,4096])
-const engine=await module(process.argv[3],[16384,80,-512,32768])
+const caller=await module(process.argv[2],[128,10,17,-512,64,9216,32768,32768])
+const engine=await module(process.argv[3],[32768,80,-512,32768])
 const [s,m,a,text,hits,events,ops,reply]=caller.arrays
 const [state,args,t,b]=engine.arrays
 const ret=new BigUint64Array(caller.w.memory.buffer,caller.p+64,1)
