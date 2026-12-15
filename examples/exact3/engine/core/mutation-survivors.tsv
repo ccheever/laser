@@ -20,3 +20,4 @@ fonts/value.lsrk	287	p<=83	p<83	Property 83 without remapping is still a signed 
 fonts/literal.lsrk	47	>	>=	Even a u32-long fractional part cannot reduce that exponent plus two to a shift below ten. Nonzero mantissas refuse before multiplication and zeros already returned.
 fonts/literal.lsrk	81	as_u32(next)==0xffffffff	false	Every caller of core_literal_trim validates UTF-8 before entry. The substrings are cut on ASCII separators and hence also valid.
 fonts/literal.lsrk	141	false	true	Only the third token start is observed. Both slash modes skip identical ASCII whitespace and stop at the same first byte.
+fonts/value.lsrk	287	p>=80 and p<=83	false	All four logical margins enter core_style_signed exactly as property 49 does. These ids select no other branch of the boolean, string, numeric or fractional readers.
