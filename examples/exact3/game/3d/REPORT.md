@@ -8,11 +8,25 @@ Animation was reserved at 09:01 and sockets at 09:59.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 55 | 15,607 | 13 sources, 38 tests and four examples |
+| Awaiting evidence | 53 | 14,898 | 13 sources, 36 tests and four examples |
 | 1 only | 3 | 182 | Animated browser export, palette stages and the timing test |
 | 2 only | 4 | 559 | Animated drawing and model sync, cluster slack and the model setup example |
-| 3, integrated | 80 | 21,025 | 26 sources (8,105), 52 test files (12,866) and two examples (54). Includes four partial animation rows. |
+| 3, integrated | 82 | 21,734 | 26 sources (8,105), 54 test files (13,575) and two examples (54). Includes three partial animation rows. |
 | 4 | 0 | 0 | Reserved for the coordinator |
+
+## Joined run through animation sampling
+
+The 09:40 run finished at 10:05 on compiler 91ed8193. All eight groups
+passed. Each target had 3,662 approvals and 2,641 residual checks. The
+root and seven child gates passed 260 batches and caught 745 changes.
+All 279 native early returns were caught. The release run passed
+232 3D tests and five sky tests, with 31 ignored. Terrain and foliage
+each passed four additional tests. The 40 passing development animation
+cases include 35 direct witnesses each for admission, pairing and pose
+sampling. The paused-owner case still fails on both sides. The raw crowd
+case reads a fixture without a call. That fixture is now also fed to K
+for numerical comparison. The animation receipt for this join is
+animation/oracle/receipts/step25.json.
 
 ## Joined run on compiler 91ed8193
 

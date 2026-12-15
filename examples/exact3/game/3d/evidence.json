@@ -673,7 +673,15 @@
       "exit": 0
     },
     {
+      "command": "env G3_BYPASS=g3_animation_bind ./bypass",
+      "exit": 101
+    },
+    {
       "command": "env G3_BYPASS=g3_animation_build ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_animation_evaluate ./bypass",
       "exit": 101
     },
     {
@@ -682,6 +690,26 @@
     },
     {
       "command": "env G3_BYPASS=g3_animation_mark ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_animation_material ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_animation_open ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_animation_pair ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_animation_playing ./bypass",
+      "exit": 101
+    },
+    {
+      "command": "env G3_BYPASS=g3_animation_pose ./bypass",
       "exit": 101
     },
     {
@@ -1764,12 +1792,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 3406,
-        "residual": 2285
+        "approved": 3662,
+        "residual": 2641
       },
       "wasm32": {
-        "approved": 3406,
-        "residual": 2285
+        "approved": 3662,
+        "residual": 2641
       }
     },
     "2": {
@@ -3897,9 +3925,16 @@
           "g3_vertex_new"
         ],
         "culling::an_animated_host_and_its_socket_draw_every_part_throughout_the_tick": [
+          "g3_animation_bind",
           "g3_animation_build",
+          "g3_animation_evaluate",
           "g3_animation_frame",
           "g3_animation_mark",
+          "g3_animation_material",
+          "g3_animation_open",
+          "g3_animation_pair",
+          "g3_animation_playing",
+          "g3_animation_pose",
           "g3_animation_visible",
           "g3_animation_write",
           "g3_bytes",
@@ -6167,9 +6202,16 @@
             "g3_clock_pair_set"
           ],
           "animated::a_dirty_crowd_writes_only_consumed_rows_in_one_run": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6183,9 +6225,16 @@
             "g3_palette_write"
           ],
           "animated::a_resting_crowd_writes_nothing_in_steady_frames": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6198,12 +6247,23 @@
             "g3_palette_write"
           ],
           "animated::an_animated_producer_admits_node_local_geometry": [
-            "g3_animation_build"
+            "g3_animation_bind",
+            "g3_animation_build",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pose"
           ],
           "animated::measure_animated_frame": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6217,9 +6277,16 @@
             "g3_palette_write"
           ],
           "animated::palette_work_follows_playing_instances_and_views_share_composition": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6233,9 +6300,16 @@
             "g3_palette_write"
           ],
           "animated::the_arm_turns_on_a_device": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6250,7 +6324,14 @@
             "g3_palette_write"
           ],
           "animated::the_wrist_follows_the_named_rotation_before_composition": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_clock_pair_at",
             "g3_clock_pair_flags",
             "g3_clock_pair_key",
@@ -6259,9 +6340,16 @@
             "g3_clock_pair_turn"
           ],
           "animation_blends::fades_and_blends_match_the_named_sampler_on_a_device": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6276,8 +6364,11 @@
           ],
           "animation_pixels::a_refused_version_two_record_keeps_the_stand_in": [
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_pair",
+            "g3_animation_playing",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6289,9 +6380,16 @@
             "g3_palette_write"
           ],
           "animation_pixels::a_rest_pose_depth_pass_is_refused": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6305,7 +6403,14 @@
             "g3_palette_write"
           ],
           "animation_pixels::absent_motion_and_unpaired_clips_report_codes": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_clock_pair_at",
             "g3_clock_pair_flags",
             "g3_clock_pair_key",
@@ -6314,9 +6419,16 @@
             "g3_clock_pair_turn"
           ],
           "animation_pixels::mirrored_binding_faces_and_shadows_match_the_hostless_evaluator": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6330,9 +6442,16 @@
             "g3_palette_write"
           ],
           "animation_pixels::mixed_joint_facing_uses_rasterized_winding_in_colour_and_depth": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6346,9 +6465,16 @@
             "g3_palette_write"
           ],
           "animation_pixels::omitted_inverse_bind_and_composed_interpolation_are_refused": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6362,9 +6488,16 @@
             "g3_palette_write"
           ],
           "animation_pixels::skinning_and_hinges_match_rigid_reference_pixels": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6379,9 +6512,16 @@
           ],
           "animation_pixels::the_crowd_fixture_has_sixty_four_entries": [],
           "animation_states::a_freed_slot_cannot_enter_another_views_frame": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6395,7 +6535,14 @@
             "g3_palette_write"
           ],
           "animation_states::a_new_owner_holds_its_clock_until_the_next_tick": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_clock_pair_at",
             "g3_clock_pair_flags",
             "g3_clock_pair_key",
@@ -6403,9 +6550,16 @@
             "g3_clock_pair_turn"
           ],
           "animation_states::a_paused_world_freezes_playback_and_settles": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6419,9 +6573,16 @@
             "g3_palette_write"
           ],
           "animation_states::a_tint_edit_does_not_pair_or_compose_a_paused_instance": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6434,9 +6595,16 @@
             "g3_palette_write"
           ],
           "animation_states::a_waiting_model_draws_its_own_pose_after_a_slot_opens": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6449,7 +6617,14 @@
             "g3_palette_write"
           ],
           "animation_states::a_waiting_model_takes_a_slot_when_its_holder_leaves": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_clock_pair_at",
             "g3_clock_pair_flags",
             "g3_clock_pair_key",
@@ -6457,7 +6632,14 @@
             "g3_clock_pair_turn"
           ],
           "animation_states::a_waiting_overlay_recovers_when_a_world_owner_leaves": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_clock_pair_at",
             "g3_clock_pair_flags",
             "g3_clock_pair_key",
@@ -6465,7 +6647,14 @@
             "g3_clock_pair_turn"
           ],
           "animation_states::excess_instances_keep_a_fallback_and_other_instances": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_clock_pair_at",
             "g3_clock_pair_flags",
             "g3_clock_pair_key",
@@ -6473,7 +6662,14 @@
             "g3_clock_pair_turn"
           ],
           "animation_states::replacing_only_the_model_keeps_its_playback": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_clock_pair_at",
             "g3_clock_pair_flags",
             "g3_clock_pair_key",
@@ -6481,9 +6677,16 @@
             "g3_clock_pair_turn"
           ],
           "animation_states::the_excess_instance_draws_rest_in_its_own_place": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6496,7 +6699,14 @@
             "g3_palette_write"
           ],
           "animation_states::the_last_tick_supplies_the_limb_interval_and_its_endpoint": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_clock_pair_at",
             "g3_clock_pair_flags",
             "g3_clock_pair_key",
@@ -6508,9 +6718,16 @@
             "g3_animation_build"
           ],
           "animation_ticks::a_finished_clip_stays_at_its_endpoint_and_settles": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6524,9 +6741,16 @@
             "g3_palette_write"
           ],
           "animation_ticks::a_finished_clock_releases_its_frame_deadline": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6540,9 +6764,16 @@
             "g3_palette_write"
           ],
           "animation_ticks::a_loop_first_seen_in_its_repeating_state_still_moves": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6555,9 +6786,16 @@
             "g3_palette_write"
           ],
           "animation_ticks::a_loop_retires_an_earlier_distinct_interval": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6571,9 +6809,16 @@
             "g3_palette_write"
           ],
           "animation_ticks::a_repeating_clock_requests_frames_before_it_is_evaluated": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6586,9 +6831,16 @@
             "g3_palette_write"
           ],
           "animation_ticks::a_replaced_models_missing_old_clip_cannot_veto_the_current_pose": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6602,9 +6854,16 @@
             "g3_palette_write"
           ],
           "animation_ticks::a_zero_rate_clock_holds_no_frame_deadline": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6618,9 +6877,16 @@
             "g3_palette_write"
           ],
           "animation_ticks::one_half_phase_frame_per_tick_still_turns_the_pair": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6634,9 +6900,16 @@
             "g3_palette_write"
           ],
           "animation_ticks::rate_zero_retires_the_old_moving_interval": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6650,9 +6923,16 @@
             "g3_palette_write"
           ],
           "animation_ticks::two_ticks_between_frames_retire_the_finished_interval": [
+            "g3_animation_bind",
             "g3_animation_build",
+            "g3_animation_evaluate",
             "g3_animation_frame",
             "g3_animation_mark",
+            "g3_animation_material",
+            "g3_animation_open",
+            "g3_animation_pair",
+            "g3_animation_playing",
+            "g3_animation_pose",
             "g3_animation_visible",
             "g3_animation_write",
             "g3_clock_pair_at",
@@ -6672,9 +6952,16 @@
             "stock": "assertion failed: !r.wants_frame(&sim, &v)",
             "adapter": "assertion failed: !r.wants_frame(&sim, &v)",
             "entries": [
+              "g3_animation_bind",
               "g3_animation_build",
+              "g3_animation_evaluate",
               "g3_animation_frame",
               "g3_animation_mark",
+              "g3_animation_material",
+              "g3_animation_open",
+              "g3_animation_pair",
+              "g3_animation_playing",
+              "g3_animation_pose",
               "g3_animation_visible",
               "g3_animation_write",
               "g3_clock_pair_at",
@@ -8022,9 +8309,9 @@
       "passed": 237,
       "ignored": 31,
       "programs": 8,
-      "archive_sha256": "ab1124b7ec36d43187eac7afc46611197a669fda16c3fba96d7f1fc000fa7d7b",
+      "archive_sha256": "02d2c1d72c2c56a85a183f36f956033b1c3d5d874c279ed2b37d8f4fe0846f5f",
       "live_fits": 161,
-      "early_returns_refused": 272
+      "early_returns_refused": 279
     }
   },
   "base_snapshots": {
@@ -8248,22 +8535,22 @@
     },
     "animation": {
       "command": 6,
-      "sha256": "ccbc3ef9516ce6924a298b5b941b4c81eeb8bf8d95f638726654a03487ec20f0",
+      "sha256": "0377c4f9ebadc7baa173619e39388e8ec4c4d5f254523eaea4fd3c3594f54e4e",
       "rungs": {
         "1": {
           "native64": {
-            "approved": 185,
-            "residual": 83
+            "approved": 570,
+            "residual": 678
           },
           "wasm32": {
-            "approved": 185,
-            "residual": 83
+            "approved": 570,
+            "residual": 678
           }
         },
         "2": {
           "test": {
             "ok": true,
-            "passed": 7,
+            "passed": 16,
             "failed": 0,
             "pilot_fuel": 5000000,
             "fuel_exhausted": 0,
@@ -8273,9 +8560,9 @@
               "pilot"
             ],
             "failures": [],
-            "wasm": 7
+            "wasm": 16
           },
-          "mutations_refused": 50
+          "mutations_refused": 108
         }
       }
     }
@@ -8386,7 +8673,9 @@
       "models/bundle.lsrk",
       "animation/clock.lsrk",
       "animation/palette.lsrk",
-      "animation/upload.lsrk"
+      "animation/upload.lsrk",
+      "animation/pose.lsrk",
+      "animation/rig.lsrk"
     ]
   },
   "vectors": {
