@@ -862,3 +862,28 @@ pub fn test_intl_cache_nu() -> bool:
 	var plan: FixedArray[u64, 16]=fixed_new()
 	if not intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"foo", code: b"USDn", category: 0, opts: 0, edit plan: plan.as_mut_slice()): return false
 	return plan[4]!=0
+
+@export_abi
+pub fn test_intl_cache_empty_digit() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"\x45\x58\x49\x43\x55\x30\x32\x00\x02\x12\x0e\x01\x01\x02\x02\x03\x04\x2d\x2b\x2e\x2c\x6c\x61\x74\x6e\x03\x03\x01\x14\x00\x81\x00\x31\x01\x32\x01\x33\x01\x34\x01\x35\x01\x36\x01\x37\x01\x38\x01\x39\x02\x31\x43\x45\x84\x00\x00\x01\x03\x75\x6e\x64\x00\x00\x99\x47\xd1\xf9\x00\x00\x01\x03\x75\x6e\x64\x04\x6c\x61\x74\x6e\x01"
+	var index: FixedArray[u32, 32]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=6: return false
+	var plan: FixedArray[u64, 16]=fixed_new()
+	if intl_build(src:, index: index.as_slice(), locale: b"und", nu: b"", code: b"USDn", category: 0, opts: 0, edit plan: plan.as_mut_slice()): return false
+	return plan[0]!=0
+
+@export_abi
+pub fn test_intl_cache_isolation() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 5128]=fixed_new()
+	var keys: FixedArray[u8, 32]=fixed_new()
+	var plan: FixedArray[u64, 16]=fixed_new()
+	var scratch: FixedArray[u8, 32]=fixed_new()
+	var index: FixedArray[u32, 4]=fixed_new()
+	// Buddhist preference affects date flags only.
+	let src: Slice[u8]=b"EXICU02\x00\x01\x01\x0b\x01\x27\x52\x87\x4f\x00\x00\x01\x03und\x00\x00"
+	if intl_decode(src:, edit index: index.as_mut_slice())!=4: return false
+	if intl_calendar_id(src:, index: index.as_slice(), locale: b"und", calendar: b"")!=1: return false
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"und", category: 0, plan: plan.as_slice())!=7: return false
+	return intl_ensure(src:, index: index.as_slice(), tag: b"und", category: 0, options: 0, code: b"", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice())==7
