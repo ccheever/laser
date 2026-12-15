@@ -25,3 +25,15 @@ input wins over method and URL refusals. The writer measures and checks
 all rows before publishing the first byte. 199 more vectors compare
 error categories or successful wire bytes. A column descriptor avoids
 persistent borrowed strings. The full manifest still needs plan selection.
+
+K selects fault rows, decrements counts, saturates deadlines, orders
+three queues and identifies release, discard and teardown actions.
+Loaded owns merged history positions, prefix and tail prune boundaries,
+and reindexing after refusal. The host still carries opaque Rust values.
+The first replay incorrectly reported two parked cases as waiting.
+The observer now distinguishes parked and waiting on later settle calls.
+222 tests passed across four executions, with eight mutations refused.
+The nine fault vectors project selection and scheduling from cases.toml.
+The history vector compares repeated refusal and pruning with Loaded.
+A first hybrid run of the 87 default loader tests passed with K history
+and faults. The coordinator and launch remained Rust at this checkpoint.
