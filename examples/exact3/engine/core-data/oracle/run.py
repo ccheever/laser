@@ -2,7 +2,7 @@ from adapter.install import integrated
 from harvest import harvest
 from focus import focused
 from join import join
-import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
 scratch=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"core-data-oracle"
@@ -64,6 +64,38 @@ def record(path,data):
         (scratch/Path(path).name).write_text(data)
         raise ValueError(f"{path} differs from Rust, see {scratch}")
 
+def coverage(calls):
+    # These are Rust-facing entries. The tagged dispatchers call their
+    # internal K projections. Root, poll and owner probes run separately.
+    required={
+      "mutations/due.rs":"owner_open owner_set owner_first_at owner_first_kind",
+      "members/sweeps.rs":"cd_order cd_need_roots",
+      "polls.rs":"cd_beat_after cd_poll_event cd_poll_next cd_poll_find",
+      "terminal_reload.rs":"cd_reload_flags cd_reload_snapshot cd_extract_settled_resources cd_drain_live_tickets cd_set_initial_terminal_surface cd_queued_work_count",
+      "terminal_surface.rs":"cd_terminal_dispatch cd_terminal_default",
+      "viewport.rs":"cd_viewport_dispatch cd_viewport_from_points cd_viewport_from_env cd_viewport_resize cd_viewport_with_host_body",
+      "host_facts.rs":"cd_host_default_text cd_host_route cd_host_is_host_resource cd_host_surface_name cd_host_reads_window cd_project_time cd_project_delivery cd_project_activities cd_project_surface cd_project_page cd_surface_slot cd_plan_reads_surface cd_validate_surface_record",
+    }
+    seen=set().union(*calls.values())
+    assert all(set(v.split())<=seen for v in required.values()), required
+    src=reference/"src"
+    with Path("coverage.csv").open() as f:
+        rows=list(csv.DictReader(f))
+    actual=set()
+    for row in rows:
+        path=tree/row["rust_path"]
+        assert path not in actual and int(row["rust_lines"])==path.read_bytes().count(b"\n"),path
+        assert path.read_bytes()==(work/row["rust_path"]).read_bytes(),path
+        actual.add(path)
+        if path.name=="tests.rs":
+            assert (row["kind"],row["status"],row["rung"])==("test","replayed","2")
+        elif str(path.relative_to(src)) in required:
+            assert (row["status"],row["rung"])==("complete","3")
+        else:
+            assert row["status"]=="partial" and row["rung"] in ("1","2")
+    assert actual==set(src.rglob("*.rs"))
+    return {k:v.split() for k,v in required.items()}
+
 def check():
     example("vectors","core_vectors")
     vectors=run("cargo","run","--quiet",*cargo,"--example","core_vectors",cwd=work)
@@ -109,7 +141,7 @@ def check():
     report["wasm32"]=dict(commands=commands.copy(),passed=n)
     commands.clear()
     counts,calls=integrated(run,work,crate,reference,scratch)
-    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,bindings_exercised=calls,complete=False)
+    report["rung3"]=dict(commands=commands.copy(),partial_overlay_passes=counts,bindings_exercised=calls,required_by_file=coverage(calls),complete=False)
     report["rung2"]["dependency_tests"]=raw.count("pub fn test_")
     (scratch/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     print("Evidence written to",scratch/"evidence.json")
