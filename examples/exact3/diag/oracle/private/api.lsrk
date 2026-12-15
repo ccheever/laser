@@ -1,0 +1,14 @@
+pub fn test_dg_dispatch_invalid() -> bool:
+	facets no_gc, fuel
+	if not dg_refusal(op: 23, s: b"[]", aux: b""): return false
+	if not dg_refusal(op: 23, s: b"[\"x\",\"usage\",\"error\"]", aux: b"\xff"): return false
+	if not dg_refusal(op: 18, s: b"\xff", aux: b""): return false
+	if not dg_refusal(op: 4, s: b"{}", aux: b""): return false
+	if not dg_refusal(op: 20, s: b"x", aux: b""): return false
+	if not dg_refusal(op: 14, s: b"\xff", aux: b""): return false
+	if not dg_refusal(op: 14, s: b"x", aux: b""): return false
+	if not dg_refusal(op: 0, s: b"cli.missing-verb", aux: b""): return false
+	var t: FixedArray[u64,32]=fixed_new()
+	var b: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	return dg_run(op: 1, s: b"", aux: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())==~as_u64(0)

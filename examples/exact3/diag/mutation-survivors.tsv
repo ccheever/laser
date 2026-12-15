@@ -4,3 +4,5 @@ revision.lsrk	6	0	1	base_sha256 always returns 32 for the internal fixed 32-byte
 record.lsrk	4	<	<=	Equality already returns true in the first disjunct. The second sees only unequal indices.
 record.lsrk	8	>=	>	At equality dg_boundary at the end is true so the loop returns the input length unchanged.
 render.lsrk	140	entry!=0	true	Slot 10 of the zero sentinel is the empty span. Writing it for an unknown ID emits zero bytes and does not change the writer.
+api_dg.lsrk	48	list==0	false	The compiled DG_TABLE always validates with sufficient space. On exhaustion p.err is 1 and dg_run returns retry for either branch.
+api_dg.lsrk	66	as_u64(dg_count(t:, n: list))>t[list+7]	false	The committed constant table has 61 rows within its fixed budget. This operation accepts no external table.
