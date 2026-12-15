@@ -10,12 +10,12 @@ directory despite CARGO_TARGET_DIR. Create that directory in the private
 test copy before launching exact-web-routes-check. Without it the URL and
 history product fail at check.rs lines 696 and 945.
 
-The lead assembler accepts events alone and embed + facts + events on
-both targets. The refreshed join resolves the former JSON conflict.
-Assembly over all landed directories now fails before checking this
-group. It includes dg_boundary from records/linked/private.lsrk and
-records/vendor/diag/record.lsrk. The same error occurs without events.
-See join.json for both invocations. No sibling file changed.
+The lead assembler accepts events alone and embed + sanitize + facts +
+events on both targets. On 513a16a27 the full group reaches two NumWidth
+definitions in edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk.
+The control excluding events reports the same error. See join.json for
+both invocations. The earlier dg_boundary collision is no longer the
+first failure. No sibling file changed.
 
 Census repeated ancestry feeds focus row selection in oracle/census.lsrk.
 The expression site check consumes the command decision from events.
@@ -51,3 +51,16 @@ the key and value. List children are in declaration order, map children
 in the manifest owner's order. The eight output slots hold normalized
 tooltip values or three field offsets for shortcuts. Each policy keeps
 its own table. A caller cannot mix a field index with another table.
+
+
+### Consumer check on 513a16a27
+
+The new WebExprFrame, WebExprScope and WebExprFact descriptors
+are compatible with the required scope data. The expressions owner still
+needs ordered errors and call and derive facts from lower. The shared
+reader has no action evaluation callback yet. The updated census
+provider passes the two admission and site tests. The regions test
+uses two different selection replies from the same site. The windows
+test now passes the real reach writer into the event runtime and checks
+that retirement changes the emitted check. The live publisher still
+needs to supply the matching window option bits for each site.

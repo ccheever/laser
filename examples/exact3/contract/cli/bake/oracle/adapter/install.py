@@ -116,7 +116,7 @@ a=s.index('    pub(crate) fn preorder_ids(')
 b=s.index('    pub(crate) fn roots(',a)
 session.write_text(s[:a]+'''
     pub(crate) fn preorder_ids(&self)->Vec<ViewId>{
-        let loan=crate::walk_loan::forest(self,self.sites.len());
+        let loan=crate::walk_loan::forest(self,self.sites.keys().copied());
         let mut dst=vec![0;loan.len()];
         let n=cli_k::cli_bake_preorder_ids(&loan,&mut dst).unwrap();
         dst[..usize::try_from(n).unwrap()].chunks_exact(4).map(|x|u32::from_le_bytes(x.try_into().unwrap())).collect()
@@ -169,3 +169,28 @@ session.write_text(s[:a]+'''
     fn mutation(&mut self,index:usize,_failed:bool,_pc:usize)->Result<Value,Trap>{self.read_part(index,10)}
     fn mutation_failure(&mut self,index:usize,_pc:usize)->Result<Value,Trap>{self.read_part(index,11)}
 '''+s[b:]+'\n'+(here/'resource_loan.rs').read_text()+(here/'resource.rs').read_text())
+
+loan('slot_loan')
+s=tree_rs.read_text()
+a=s.index('                    let found = frames')
+b=s.index('                    if let Some((use_idx, Some(fill_arm)))',a)
+tree_rs.write_text(s[:a]+'''
+                    let input=crate::slot_loan::pack(frames,sl.def.0);
+                    let mut d=[0;8];
+                    let found=match cli_k::cli_tree_slot(&input,&mut d).unwrap(){
+                        0=>None,
+                        8=>{
+                            let pos=u32::from_le_bytes(d[..4].try_into().unwrap());
+                            let arm=u32::from_le_bytes(d[4..].try_into().unwrap());
+                            Some((pos as usize,(arm!=u32::MAX).then_some(ArmsId(arm))))
+                        }
+                        _=>panic!("invalid K slot"),
+                    };
+'''+s[b:])
+
+s=layout_rs.read_text()
+a=s.index('    let leaf_sizing = match node.node_type')
+b=s.index('    let mut size = [',a)
+c=s.index('    if node.node_type == NodeType::Canvas',b)
+e=s.index('    let dir = match',c)
+layout_rs.write_text(s[:a]+s[b:c]+(here/'leaf.rs').read_text()+s[e:])

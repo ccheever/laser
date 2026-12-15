@@ -88,6 +88,7 @@ def cli(run, build, arm):
     exe=next(Path(item['executable']) for item in artifacts
              if item.get('executable') and item['target']['name']=='difftest')
     results=[]
+    elapsed=[]
     for args in [
         ['verify','semantics/corpus/counter.contract','--runner-only','--walks','2','--steps','8',
          '--confirm','0','--walk-seed','0x1234'],
@@ -97,9 +98,14 @@ def cli(run, build, arm):
         ['--help']]:
         proc=run(exe,*args,cwd=overlay.work,suite=True)
         text=proc.stdout.decode()
-        text=re.sub(r'(runner:? |semantics )\d+\.\d{3}s',r'\1<elapsed>',text)
+        # Save wall times separately and compare every other field verbatim.
+        def timing(m):
+            elapsed.append(m[2])
+            return m[1]+'<elapsed>'
+        text=re.sub(r'(?m)(^runner: |; runner |; semantics )(\d+\.\d{3}s)(?=;)',timing,text)
+        text=re.sub(r'(?m)^(  suggestions: .*; precision )(\d+\.\d{6}s)$',timing,text)
         results.append(dict(args=args,exit=proc.returncode,stdout=text,stderr=proc.stderr.decode()))
-    return dict(cases=results,calls=sorted(p.name for p in track.iterdir()))
+    return dict(cases=results,elapsed=elapsed,calls=sorted(p.name for p in track.iterdir()))
 
 def stream_api(run,build):
     # The generator and walk now draw entirely in K. Exercise the public

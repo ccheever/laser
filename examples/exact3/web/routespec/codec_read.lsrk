@@ -9,6 +9,20 @@ fn web_routespec_before(d: Slice[u8], rows: Arena[WebRoutespecRow], stop, tag: u
 		if web_routespec_same(d:, r:, name:): return true
 	return false
 
+// The plan stores comma-separated variants. Compiled specs keep a
+// separate row per variant so a caller-supplied comma remains data.
+fn web_routespec_variants(d: Slice[u8], q: WebRoutespecRow, edit w: WebRoutespecWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if q.y!=4: return true
+	let raw=d.tail(q.c).take(q.end-q.c)
+	var p: u32=0
+	while p<raw.len:
+		let item=web_routespec_segment(s: raw, start: p, delim: 44)
+		if item.count>0:
+			let _=web_routespec_send(edit w:, edit dst:, tag: 13, x: q.x, y: 0, z: 0, a: raw.tail(p).take(item.count), b: b"", c: b"")
+		p+=item.count+1
+	return w.err==0
+
 fn web_routespec_paths(d: Slice[u8], rows: Arena[WebRoutespecRow], route: WebRoutespecRow, declared: bool, edit w: WebRoutespecWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let pattern=d.tail(route.b).take(route.c-route.b)
@@ -25,9 +39,12 @@ fn web_routespec_paths(d: Slice[u8], rows: Arena[WebRoutespecRow], route: WebRou
 					if q.tag==2 and q.x==route.x and web_routespec_same(d:, r: q, name:):
 						matchIndex=j
 						break
-			if matchIndex<rows.len:
+			if not declared:
+				let _=web_routespec_send(edit w:, edit dst:, tag: 2, x: route.x, y: p+1, z: 1, a: name, b: b"", c: b"")
+			else if matchIndex<rows.len:
 				let q=rows.at(matchIndex)
-				let _=web_routespec_send(edit w:, edit dst:, tag: 2, x: route.x, y: q.y, z: 3, a: name, b: b"", c: d.tail(q.c).take(q.end-q.c))
+				let _=web_routespec_send(edit w:, edit dst:, tag: 2, x: route.x, y: q.y, z: 3, a: name, b: b"", c: b"")
+				let _=web_routespec_variants(d:, q:, edit w:, edit dst:)
 			else:
 				let _=web_routespec_send(edit w:, edit dst:, tag: 2, x: route.x, y: 0, z: 3, a: name, b: b"", c: b"")
 		if stop==pattern.len: break
@@ -67,7 +84,8 @@ pub fn web_route_codec_read(d: Slice[u8], edit dst: Slice[u8]) -> i64:
 			for j in 0..<rows.len:
 				let q=rows.at(j)
 				if q.tag==3 and q.x==r.x:
-					let _=web_routespec_copy(edit w:, edit dst:, d:, r: q)
+					let _=web_routespec_send(edit w:, edit dst:, tag: 3, x: q.x, y: q.y, z: q.z, a: d.tail(q.a).take(q.b-q.a), b: d.tail(q.b).take(q.c-q.b), c: b"")
+					let _=web_routespec_variants(d:, q:, edit w:, edit dst:)
 		if r.tag==3 and (r.z&2)!=0 and not web_routespec_before(d:, rows:, stop: i, tag: 3, name: d.tail(r.a).take(r.b-r.a), identity: true):
 			let _=web_routespec_send(edit w:, edit dst:, tag: 5, x: 0, y: 0, z: 0, a: d.tail(r.a).take(r.b-r.a), b: b"", c: b"")
 		if r.tag==6:

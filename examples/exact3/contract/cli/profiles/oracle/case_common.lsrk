@@ -1,0 +1,18 @@
+// The case view includes the guard before both arms of each ternary.
+fn cli_case_arm(s: Slice[u8], expr, branch: u32) -> u32:
+	if cli_pr_kind(s:, i: expr)!=CLI_PR_BRANCH: return expr
+	let a=cli_pr_end(s:, i: cli_pr_child(s:, i: expr))
+	if branch==0: return a
+	return cli_pr_end(s:, i: a)
+
+fn cli_case_decimal(value: u32, edit dst: Slice[u8], p: u32) -> u32:
+	facets no_gc, fuel
+	var n=value
+	var digits: FixedArray[u8,10]=fixed_new()
+	var count: u32=0
+	while count<10:
+		digits[9-count]=as_u8(48+n%10)
+		count+=1
+		n=n/10
+		if n==0: break
+	return cli_pr_put(edit dst:, p:, text: digits.as_slice().tail(10-count))

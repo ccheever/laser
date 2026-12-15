@@ -1,0 +1,25 @@
+pub fn gm_exact_lerp(a:f32, b:f32, t:f32)->f32:
+	let low=(a<=-f64_to_f32(1.0e38)) or (b<=-f64_to_f32(1.0e38))
+	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
+	let s=gm_select(f: f64_to_f32(1.0), t: f64_to_f32(0.5), c: far)
+	let mixed=(a*s+(b*s-a*s)*t)*gm_select(f: f64_to_f32(1.0), t: f64_to_f32(2.0), c: far)
+	return gm_select(f: gm_select(f: mixed, t: b, c: t==f64_to_f32(1.0)), t: a, c: t==f64_to_f32(0.0))
+pub fn gm_exact_colour_weight(t:f32)->u32:
+	return gm_u32(x: gm_min(a: gm_max(a: t, b: f64_to_f32(0.0)), b: f64_to_f32(1.0))*f64_to_f32(256.0)+f64_to_f32(0.5))
+pub fn gm_exact_colour_channel(a:u32, b:u32, w:u32)->u32:
+	return (a*(as_u32(256)-w)+b*w+as_u32(128))>>as_u32(8)
+pub fn gm_exact_colour(a:u32, b:u32, t:f32)->u32:
+	let w=gm_exact_colour_weight(t: t)
+	let red=gm_exact_colour_channel(a: a&as_u32(255), b: b&as_u32(255), w: w)
+	let green=gm_exact_colour_channel(a: (a>>as_u32(8))&as_u32(255), b: (b>>as_u32(8))&as_u32(255), w: w)
+	let blue=gm_exact_colour_channel(a: (a>>as_u32(16))&as_u32(255), b: (b>>as_u32(16))&as_u32(255), w: w)
+	let alpha=gm_exact_colour_channel(a: a>>as_u32(24), b: b>>as_u32(24), w: w)
+	return red|(green<<as_u32(8))|(blue<<as_u32(16))|(alpha<<as_u32(24))
+
+pub fn gm_exact_pose_mix(a:f32, b:f32, t:f32)->f32:
+	let low=(a<=-f64_to_f32(1.0e38)) or (b<=-f64_to_f32(1.0e38))
+	let far=low or (a>=f64_to_f32(1.0e38)) or (b>=f64_to_f32(1.0e38))
+	let s=gm_select(f: f64_to_f32(1.0), t: f64_to_f32(0.5), c: far)
+	let mixed=(a*s+(b*s-a*s)*t)*gm_select(f: f64_to_f32(1.0), t: f64_to_f32(2.0), c: far)
+	return gm_select(f: gm_select(f: mixed, t: b, c: t==f64_to_f32(1.0)), t: a, c: t==f64_to_f32(0.0))
+

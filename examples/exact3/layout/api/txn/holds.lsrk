@@ -61,19 +61,20 @@ fn la_txn_count(edit above: Slice[u64], key: u64, add: bool) -> bool:
 		if n==0xffffffff: return false
 		let result=base_map64(edit slots: above, key:, op: 1, value: n+1)
 		return (result>>32)<=2
-	if n==1:
+	let reduced=la_txn_chain_debit(n)
+	if reduced==0:
 		let _=base_map64(edit slots: above, key:, op: 2, value: 0)
 	else:
-		let _=base_map64(edit slots: above, key:, op: 1, value: n-1)
+		let _=base_map64(edit slots: above, key:, op: 1, value: reduced)
 	return true
 
 fn la_txn_uncount_chain(edit live: LaTxnPatch, chain: Slice[u64], edit above: Slice[u64]) -> bool:
 	facets fuel
-	let start=live.length
-	while live.length>0 and start-live.length<64:
+	let batch=la_txn_chain_batch(as_u64(live.length))
+	for i in 0..<as_u32(batch):
 		live.length=live.length-1
 		let _=la_txn_count(edit above:, key: chain[live.length], add: false)
-	return live.length==0
+	return (batch>>32)!=0
 
 // Status 0 spent, 1 keep this record, 2 retry with more storage.
 // On every suspension the live prefix exactly matches the counts.
@@ -99,3 +100,17 @@ fn la_txn_restore_patched(edit log: Slice[u64], at: u32, edit slots: Slice[u32],
 		live.length=live.length+1
 	if live.length==length: return 0
 	return 1
+
+// Each turn releases at most LEVELS entries, starting at the tail.
+// The live chain can be wider than a single ABI slice. Only the number
+// released in this turn is narrowed. Bit 32 signals the final batch.
+@export_abi
+pub fn la_txn_chain_batch(length: u64) -> u64:
+	if length>64: return 64
+	return 0x100000000|length
+
+// A missing count is left alone. A present count represents at least
+// one chain, and reaching zero removes the map entry.
+@export_abi
+pub fn la_txn_chain_debit(count: u32) -> u32:
+	return count-1

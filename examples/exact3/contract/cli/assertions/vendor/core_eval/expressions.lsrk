@@ -142,16 +142,35 @@ pub fn ce_one_nan(edit s: Slice[u8]) -> bool:
 		p=ce_end(s:, at: p)
 	return true
 
-fn ce_wire(steps: Slice[u64], next, end: u32) -> u32:
-	if next<end: return as_u32(steps[next*2]>>32)
-	if end==0: return 0
-	return as_u32(steps[end*2-2]>>32)+1
+// Frame::wire first takes the low word. Only its past-the-end case
+// adds one. Status 26 preserves Rust's checked-add panic in debug builds.
+fn ce_wire(steps: Slice[u64], next: u32, edit f: CeFrame) -> bool:
+	f.detail=0
+	if next<f.end:
+		f.detail=as_u32(steps[next*2]>>32)
+	else:
+		if f.end!=0:
+			let last=as_u32(steps[f.end*2-2]>>32)
+			if f.checked_wire and last==4294967295: return false
+			f.detail=last+%1
+	return true
 
-fn ce_branch(edit f: CeFrame, mem: Slice[u32], steps: Slice[u64], target: u32) -> u32:
-	if target<f.next or (f.cp>f.limit*2 and target>mem[f.cp-13]):
-		f.detail=ce_wire(steps:, next: target, end: f.end)
+// Compare host destinations before converting them to a local cursor.
+// All out-of-body destinations fetch NoResult. A suspended callback
+// still retains its exact bound for comparisons with nested targets.
+fn ce_cursor(target: u64) -> u32:
+	if target>4294967295: return CE_BAD
+	return as_u32(target)
+
+fn ce_callback_end(mem: Slice[u32], cp: u32) -> u64:
+	let start=cp-CE_CALLBACK_WORDS
+	return as_u64(mem[start])|(as_u64(mem[start+14])<<32)
+
+fn ce_branch(edit f: CeFrame, mem: Slice[u32], steps: Slice[u64], target: u64) -> u32:
+	if target<as_u64(f.next) or (f.cp>f.limit*2 and target>ce_callback_end(mem:, cp: f.cp)):
+		if not ce_wire(steps:, next: ce_cursor(target), edit f:): return 26
 		return 9
-	f.next=target
+	f.next=ce_cursor(target)
 	return 0
 
 fn ce_expression(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, steps: Slice[u64], arg: u64) -> u32:
@@ -162,12 +181,13 @@ fn ce_expression(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit 
 	if op==3: return ce_push(edit f:, edit mem:, p: 5)
 	if op==4: return ce_push(edit f:, edit mem:, p: 0)
 	if op==5: return ce_collect(edit f:, edit mem:, edit h:, edit w:, count: 1, t: 5)
+	if op==14 and arg>as_u64(f.sp-f.base): return 2
 	if op==13 or op==14: return ce_collect(edit f:, edit mem:, edit h:, edit w:, count: operand, t: op)
-	if op==29: return ce_branch(edit f:, mem:, steps:, target: operand)
+	if op==29: return ce_branch(edit f:, mem:, steps:, target: arg)
 	if f.sp==f.base: return 2
 	let b=mem[f.sp-1]
 	if op==31:
-		if h[b]==3: return ce_branch(edit f:, mem:, steps:, target: operand)
+		if h[b]==3: return ce_branch(edit f:, mem:, steps:, target: arg)
 		if h[b]==5: return 0
 		return 4
 	f.sp-=1
@@ -185,7 +205,7 @@ fn ce_expression(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit 
 		if h[b]!=1: return 4
 		if op==27: return ce_push_bool(edit f:, edit mem:, value: h[b+1]==0)
 		if h[b+1]!=0: return 0
-		return ce_branch(edit f:, mem:, steps:, target: operand)
+		return ce_branch(edit f:, mem:, steps:, target: arg)
 	if op==20:
 		if h[b]!=0: return 4
 		let negative=h.read_u64_le(b+1)^0x8000000000000000
