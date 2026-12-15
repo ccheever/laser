@@ -25,6 +25,7 @@ def compare(ctx,oracle,tree):
         for path in oracle.glob("*.rs"):shutil.copy(path,folder)
         if name=="before":
             shutil.copy(ctx.src/"calls.rs",folder)
+            shutil.copy(ctx.src/"actions.rs",folder)
             with (folder/"calls.rs").open("a") as stream:stream.write('\ninclude!("ca_probes.rs");\n')
         path=folder/"lib.rs"
         code=path.read_text().removesuffix("\nmod harvest;\nfn main(){harvest::run();}\n")

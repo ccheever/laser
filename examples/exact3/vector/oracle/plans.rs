@@ -137,6 +137,7 @@ fn plan(p: exact_plan::Plan) {
     emit("bake", &a, &exact_vector::bake(&p).unwrap());
 }
 fn main() {
+    conditions::exercise();
     shapes::exercise();
     test_arcs();
     templates();
@@ -179,7 +180,17 @@ fn main() {
 fn overflow() {
     // Unread tails are elided after the offending count.
     let base = lower_plan(&contract::compile("component App\n  view\n    svg width=24 height=24\n      path d=\"M0 0 L1 1\" stroke=\"red\"\n").unwrap(),None).0.remove(0).record;
-    for k in 0..6 {
+    for count in [65534u32,65535,65536,65537] {
+        let mut r = base.clone();
+        r.nodes[0].shape.as_mut().unwrap().geometry =
+            Geometry::Path(vec![Seg::Close; count as usize]);
+        let answer = match try_encode(&r) {
+            Ok(_) => u16::try_from(count).unwrap().to_le_bytes().to_vec(),
+            Err(msg) => msg.into_bytes(),
+        };
+        emit("segment_count",&count.to_le_bytes(),&answer);
+    }
+    for k in 0..7 {
         let mut r = base.clone();
         match k {
             0 => r.nodes.resize(65536, r.nodes[0].clone()),
@@ -195,7 +206,7 @@ fn overflow() {
             4 => r.nodes[0].shape.as_mut().unwrap().dashes = vec![1.; 256],
             _ => {
                 r.nodes[0].shape.as_mut().unwrap().geometry =
-                    Geometry::Path(vec![Seg::Close; 65539])
+                    Geometry::Path(vec![Seg::Close; if k == 5 { 65539 } else { 65536 }])
             }
         }
         let mut data = record(&r);
@@ -258,6 +269,7 @@ mod shapes {
         }
     }
     include!(env!("SHAPES"));
+    include!(env!("PORT_LINE"));
     pub fn convert(s: &KSeg) -> Seg {
         seg(s)
     }
@@ -300,6 +312,8 @@ mod shapes {
     }
     pub fn exercise() {
         use NodeType::*;
+        let line = (Probe { seed: None }).geometry(1, SvgLine, &line_input(), &BTreeMap::new()).unwrap();
+        std::fs::write(env!("PORT_LINE_ORIGINAL"), format!("{line:?}")).unwrap();
         for ty in [SvgPolygon, SvgPolyline] {
             for p in [
                 "",

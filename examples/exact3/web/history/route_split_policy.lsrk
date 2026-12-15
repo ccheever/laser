@@ -1,0 +1,92 @@
+// A literal takes exactly Str, Return. Mode 1 checks defaults with
+// the original property tag, mode 2 emits cold attributes.
+@export_abi
+pub fn web_split_property(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if m.len<1: return -3
+	if base_validate(data)!=as_u64(data.len): return -2
+	if m[0]==2 and m.len==3:
+		if m[1]!=1: return 0
+		if not web_history_equal(a: data, b: b"modal") and not web_history_equal(a: data, b: b"sheet") and not web_history_equal(a: data, b: b"fullscreen"): return 0
+		let n=web_history_add(edit dst:, pos: 0, s: b" data-route-modal=\"\"")
+		if m[2]==1: return n
+		return web_history_add(edit dst:, pos: n, s: b" role=\"dialog\" aria-modal=\"true\"")
+	if m[0]==3 and m.len==4:
+		if m[1]==1 and m[2]==1 and m[3]==1: return web_history_add(edit dst:, pos: 0, s: b"'data-route-split-empty':''")
+		return 0
+	if m[0]==4:
+		return web_history_add(edit dst:, pos: 0, s: b"addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented)return;if(r.querySelector('[data-route-modal]:not([inert])')){e.preventDefault();turn(()=>{nav=routeMove('back',nav);});}});")
+	if dst.len==0: return -1
+	dst[0]=0
+	if m[0]==0:
+		if m.len==4 and m[1]==2 and m[3]==40:
+			dst[0]=1
+			return web_history_word(edit dst:, pos: 1, x: m[2])
+		return 1
+	if m[0]!=1 or m.len!=4: return -3
+	if m[1]==m[2] and web_history_equal(a: data, b: b"none"): dst[0]=1
+	if m[1]==m[3] and web_history_equal(a: data, b: b"back forward"): dst[0]=1
+	return 1
+
+// Router, fragment, split and inert property ids, raw bindings, split
+// intervals, route presentations and per-node width/ownership/modal flags.
+@export_abi
+pub fn web_split_policy(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m.len<8 or data.len!=0 or m[4]>(m.len-8)/2: return -3
+	let start=8+2*m[4]
+	if m[5]>(m.len-start)/2: return -3
+	let routes=start+2*m[5]
+	if m[6]>m.len-routes: return -3
+	let nodes=routes+m[6]
+	if (m.len-nodes)%3!=0: return -3
+	if dst.len<7: return -1
+	for i in 0..<7: dst[i]=0
+	for i in 0..<m[4]:
+		if m[8+i*2]!=1: continue
+		if m[9+i*2]==m[2]: dst[0]=1
+		if m[9+i*2]==m[3]: dst[6]=1
+	for i in 0..<m[5]:
+		if m[start+2*i+1]>m[start+2*i]: dst[1]=1
+	for j in 0..<m[6]:
+		if m[routes+j]!=m[7]: dst[5]=1
+	var width=false
+	let count=(m.len-nodes)/3
+	for j in 0..<count:
+		if m[nodes+3*j]==1: width=true
+		if m[nodes+3*j+1]==1 and m[0]==1: dst[4]=1
+		if m[nodes+3*j+2]==1: dst[5]=1
+	if m[0]==1 and (m[5]!=0 or (dst[0]!=0 and width)):
+		dst[2]=1
+		if m[1]==0: dst[3]=1
+	return 7
+
+// Witness requests consume one completed snapshot at a time. Tags are
+// 0 done, 1 boot another document, 2 first invalid or still missing site.
+@export_abi
+pub fn web_split_witness(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if data.len!=0 or m.len<4 or m[3]>m.len-4: return -3
+	let start=4+m[3]
+	if (m.len-start)%2!=0: return -3
+	if dst.len==0: return -1
+	dst[0]=0
+	if m[0]==0 or m[1]==0: return 1
+	var missing: Arena[u8]=arena_new(0)
+	for i in 0..<m[3]:
+		if not missing.push(as_u8(m[4+i])): return -1
+	let count=(m.len-start)/2
+	for i in 0..<count:
+		let site=m[start+i*2]
+		if site>=missing.len or missing.at(site)==0: continue
+		if m[start+i*2+1]==0:
+			dst[0]=2
+			return web_history_word(edit dst:, pos: 1, x: site)
+		missing[site]=0
+	for i in 0..<missing.len:
+		if missing.at(i)==0: continue
+		if m[2]!=0:
+			dst[0]=1
+			return 1
+		dst[0]=2
+		return web_history_word(edit dst:, pos: 1, x: i)
+	return 1

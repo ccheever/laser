@@ -66,10 +66,14 @@ elif phase == "integrate":
     crate, dependent, own = (("exact-data-crypto", "exact-js-ibex", 4) if kind == "crypto"
                              else ("exact-trust", "exact-delivery", 6))
     totals = counts()
+    # R9: every K export the adapter claims is shown reached (skipk.sh).
+    reached = re.search(r"(\d+) of (\d+) K exports shown reached through the adapter", log)
+    assert reached and reached[1] == reached[2], "skip-K stage missing or incomplete"
     assert totals["passed"] > own and f"{own} passed; 0 failed" in log
     data["rungs"]["3"] = dict(command=command, crate=crate, crate_passed=own, dependent=dependent,
                               dependent_passed=totals["passed"] - own, ignored=totals["ignored"],
-                              public_interface=lines("public state comparisons", "generated metadata sets", "public rows compared", "public 2^32+77"))
+                              public_interface=lines("public state comparisons", "generated metadata sets", "public rows compared", "public 2^32+77"),
+                              skip_k=lines("adapter reaches K", "shown reached through the adapter"))
 else:
     raise ValueError(phase)
 path.write_text(json.dumps(data, indent=2) + "\n")

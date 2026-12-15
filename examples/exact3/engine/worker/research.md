@@ -51,8 +51,8 @@ themselves call Worker. The generated schedules also drive the ordering
 test. The integration runs these controls along with the other tests.
 
 The [saved corpus](oracle/traces.json.z) is zlib-compressed JSON. Read
-it with `pack.load()` in oracle/pack.py. It holds 68 schedules and
-142,908 transitions. Each check records fresh schedules too. Their lengths
+it with `pack.load()` in oracle/pack.py. It holds 72 schedules and
+142,844 transitions. Each check records fresh schedules too. Their lengths
 can vary with thread scheduling. The native ABI consumes complete traces.
 The short three-build replay includes the first 180 transitions per worker.
 The long replay covers every longer trace end to end, restarting with
@@ -81,15 +81,22 @@ test separately covers the release wrap at zero. Other boundary tests
 order stopped, full, invalid-clock and sequence refusals, and ensure
 a failed replacement preserves the old observation.
 
-The adapter records each completed operation once per test process.
-Worker and dependent processes use separate directories. The check
-requires all 31 worker operations and five dispatch stages, and requires
-the dependent to initialize and run the worker. Each of five binding
-bypasses must make a named Rust test fail. Compilation failure alone
-cannot pass a negative control. The worker has no text parser, codec,
-serde derive or platform math. It refuses invalid clock readings,
-including every NaN class, and preserves accepted binary64 bits,
-including both signs of zero.
+The first integration pass links the library emitted by Laser. A second
+pass adds [entry counters](oracle/calls.py) to the emitted definitions
+and compares the same suites. The harness checks the worker and dependent
+separately. The combined worker mask must contain all 31 operations and
+five dispatch stages, plus effect, empty, diagnostic and capacity paths.
+The negative control supplies correct answers from Rust and requires
+the corresponding K entries to disappear. Five wrong answers must
+each fail a running test. See the [audit response](AUDIT-RESPONSE.md)
+for the limits of both checks.
+
+The worker has no text parser, codec, serde derive or platform math.
+The [scalar check](oracle/scalars.rs) compares clock admission and
+complemented ingress against Rust on 1,050,020 readings. It treats
+NaNs as one refusal class and preserves accepted bits, including both
+signs of zero. It also checks both mappings of every Unicode scalar in
+the refreshed vendor tree.
 
 ## Misses and corrections
 
@@ -120,8 +127,21 @@ including both signs of zero.
 - A second seed reported `1 SURVIVED` at state.lsrk line 195. The
   changed program wrote a batch count into the motion fields of a
   recycled post slot. The wide-slot test now checks every motion word
-  after that transition. Both samples run during the full check. They
-  may include the same change, so trial totals count executions.
+  after that transition. The current budget covers that condition.
+- The independent audit shortened the running-motion copy by one word.
+  The saved schedules missed a lower queued revision. A direct test and
+  a newly recorded AppKit case now each fail that change. A sweep beyond
+  three seeds found missing startup, wrap and row-loan checks. See
+  [the audit findings and exact regressions](AUDIT-RESPONSE.md).
+- The stale vendor copy failed both directions of a Unicode 18 pair on
+  every build. Snapshot 006 and the toolchain's full scalar comparison
+  correct this even though the worker never calls the case converter.
+- A stock observer run exceeded the 5 ms ceiling for four reads with
+  6.439875 ms. Buffering trace rows avoids file writes during the probe.
+  Logging and contention can still affect wall-clock measurements.
+- The header-only ABI test passed three-arm replay but failed the
+  Wasm Lean cutpoint check at its bounded loop. Twelve explicit calls
+  test the same operations with certification enabled.
 
 ## Timing and memory
 
@@ -134,40 +154,45 @@ order. Peak RSS includes startup, Rust payload slots and teardown.
 
 | Arm | Median ms | Range ms | Median peak MiB |
 |---|---:|---:|---:|
-| Rust | 1.094 | 0.978–3.800 | 10.27 |
-| K with host | 3.140 | 2.753–12.781 | 24.90 |
+| Rust | 1.992 | 0.932–2.140 | 10.27 |
+| K with host | 5.873 | 5.511–10.364 | 23.06 |
 
-The median paired time ratio was 2.84, with all pairs between 1.34 and
-5.60. These shared-machine samples overlap a clean Cargo build. They
-do not isolate the cost of allocation, linking, dispatch or the ABI.
-Per-call crossings and the extra metadata are plausible costs. There is no performance parity claim.
-Keep shipping Rust. A future pass could measure separate observation
-storage for the rare motion case.
+The median paired K/Rust time ratio was 3.00, ranging from 2.72 to
+5.91. The six Rust-first pairs had a median ratio of 3.06 and the six
+K-first pairs 2.91. A descriptive percentile interval for the median
+was 2.82 to 3.11 (20,000 paired bootstrap resamples, Python random
+seed 432, sorted indices 500 and 19,499). This measures sampling
+variation within the run. It cannot capture other machine loads or
+separate allocation, metadata and call overhead. The K-backed process
+was slower and used more memory in every pair. Keep shipping Rust.
 
 ## Final run
 
-The [recorded run](evidence.json) matched 142,896 fresh transitions and
-142,908 committed transitions. All 311 three-build tests also passed
-on Wasm. Lean accepted 327 of 693 library sites and retained 366 checks.
-These checks assume valid entry conditions and do not prove thread
-scheduling or resource lifetime.
+The [recorded run](evidence.json) matched 142,812 fresh transitions and
+142,844 committed transitions. All 111 short and 206 long tests passed
+optimized native, ASan/UBSan, Pilot and Wasm. The suites overlap by
+1,440 transitions. Lean accepted 346 of 725 library sites and retained
+379 checks. These results assume valid entry conditions and do not
+prove thread scheduling or resource lifetime.
 
 The stock and K-backed runs each passed 41 default worker tests, 42 in
 the AppKit configuration and 34 Apple Inputs tests. The dependent kept
 two upstream ignores. Three boundary probes passed on both workers.
-Four further probes passed on the stock observer and the adapter. We
-observed all 31 worker operations and all five dispatch stages, with
-19 distinct operations or stages in the dependent.
+Four further probes passed on the stock observer and the adapter.
+The instrumented build reached all 42 expected worker entries and
+23 in the dependent. The correct-answer bypass lost nine entries.
+Five wrong answers each made a running Rust test fail.
 
-All [177 mutation trials](oracle/mutations.tsv) were refused, with no
-timeouts. This includes the second seed that previously let a delivery
-count reach motion storage. Seeding that change alone now reports
-`FAIL test_ew_wide_slots` on all three builds. Five separate adapter
-bypasses each made a running Rust test fail.
+All [413 mutation trials](oracle/mutations.tsv) were refused without
+timeouts. This includes 17 capacity, 175 state and 221 mailbox trials.
+Six changed an exclusive range to invalid syntax. The separate 16
+review faults and three new condition controls all failed named tests.
+The [audit response](AUDIT-RESPONSE.md) documents the additional named
+controls and the difference between compiler and test refusals.
 
-The complete check ran from a Git archive of 200ab3555 on macOS arm64.
-Hashes and file modes matched before and after for all 30,256 entries.
-An earlier archive of 7cf5b86d3 passed with fresh Cargo and Laser output
-directories. A separate copy without Rust sources passed both K suites
-and both Wasm runs with RUST_TREE unset. Linux x86-64, independent
-review and deployment remain untested here.
+The complete check ran from a Git archive of 50ccd00d8 on macOS arm64
+with a fresh Laser cache and an existing offline Cargo build cache.
+Content hashes, file modes and modification times were identical for
+all 41,630 entries before and after the run. A separate copy without Rust sources passed both K suites and both
+Wasm runs with RUST_TREE unset. The independent Linux x86-64 run
+preceded these changes. Deployment remains untested.

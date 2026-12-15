@@ -93,6 +93,8 @@ fn cam_director(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 		shot=cam_mix(a: src, b: s.second, curve: s.easing, elapsed: s.elapsed, duration: s.span, nearer: s.fault!=13)
 		let status=cam_check_lens(edit s:, l: shot.lens)
 		if status!=0: return status
-	if op==1: shot.cut=shot.cut or s.tracking or s.sticky
-	s.shift=shift
+	if op==1:
+		shot.cut=shot.cut or s.tracking or s.sticky
+		s.shift=shift
+	else: s.desired=shift
 	return cam_publish(edit s:, op:, a:, shot:, moving: shot.moving, hook: true)

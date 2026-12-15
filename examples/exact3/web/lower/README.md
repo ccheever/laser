@@ -136,14 +136,13 @@ expression subset is the one in `lowering.lsrk`. Folded calls and
 arbitrary parameter expressions still need the expression owner.
 
 `./check.sh joined` also checks the lead's embed and facts groups with
-lower in the shared build. The join copy of digest differs from base
-006 only in indentation. The harness checks its expanded bytes against
-the unchanged vendor before every build.
+lower in the shared build. The parent and standalone joiners normalize
+indentation while leaving the upstream sources unchanged.
 
 
 ## Scaffolding
 
-Outside the adapter, oracle has 302 lines of Rust, 679 of Python, 16
+Outside the adapter, oracle has 302 lines of Rust, 676 of Python, 16
 of Node and 571 of K tests and fixtures. The adapter adds 106 lines of
 Rust and 12 lines of Python. The Python integration driver includes
 the source substitution snippets for capture, reuse and choice evidence.

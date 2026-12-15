@@ -1,4 +1,3 @@
-    use exact_js_value::PlanShapes;
     let invalid = || EventError::ControlPayload("invalid typed view event".into());
     let mut names = Vec::new();
     let mut descriptors = Vec::new();
@@ -22,7 +21,6 @@
     }
     let row = u32::try_from(selected).map_err(|_| invalid())?;
     let h = p.handler(exact_plan::HandlersId(handlers.start + row));
-    let mut shapes = PlanShapes::new(p);
     let mut types = Vec::new();
     let mut fields = Vec::new();
     let mut keys = Vec::new();
@@ -45,12 +43,19 @@
         ]);
     }
     for f in p.fields.iter() {
-        let name = p.strings.get(f.name.0 as usize).unwrap_or("");
+        let Some(name) = p.strings.get(f.name.0 as usize) else {
+            fields.extend([f.ty.0, u32::MAX, 0]);
+            continue;
+        };
         fields.extend([f.ty.0, u32::try_from(keys.len()).map_err(|_| invalid())?, u32::try_from(name.len()).map_err(|_| invalid())?]);
         keys.extend_from_slice(name.as_bytes());
     }
     let mut values = Vec::new();
     let params = p.action(h.action).params;
+    let roots: Vec<_> = params.iter().map(|id| p.param(id).ty.0).collect();
+    if !regions_k::ffi::cr_shapes(&types, &fields, &roots).unwrap() {
+        return Err(invalid());
+    }
     loop {
         let i = values.len();
         let next = regions_k::ffi::cr_program(params.start, params.len, u32::try_from(i).map_err(|_| invalid())?, true).unwrap();
@@ -58,9 +63,6 @@
             return Ok((h.action, values));
         }
         let ty = p.params[(next - 1) as usize].ty;
-        // PlanShapes checks the type DAG, including unreachable option
-        // children. K reads the corresponding projected plan rows.
-        shapes.shape(ty).map_err(|_| invalid())?;
         let arg = &text.as_bytes()[spans[2 * i] as usize..spans[2 * i + 1] as usize];
         let mut stack = [0; 261];
         let mut number = [0; 1];

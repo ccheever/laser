@@ -15,4 +15,10 @@ pub fn test_cl_values_position_bad() -> bool:
   rows[0]=1
   rows[2]=1
   var dst: FixedArray[u8,16]=fixed_new()
+  if not (cl_values_positioned(node: 0, column: 0, fixed: b"", text: b"x", rows: rows.as_slice(), svg: false, host: false, empty: false, edit dst: dst.as_mut_slice())==CL_TAGS_BAD): return false
+  rows[0]=0
+  rows[1]=3
+  if not (cl_values_positioned(node: 0, column: 0, fixed: b"", text: b"x", rows: rows.as_slice(), svg: false, host: false, empty: false, edit dst: dst.as_mut_slice())==CL_TAGS_BAD): return false
+  rows[1]=0
+  rows[2]=2
   return cl_values_positioned(node: 0, column: 0, fixed: b"", text: b"x", rows: rows.as_slice(), svg: false, host: false, empty: false, edit dst: dst.as_mut_slice())==CL_TAGS_BAD

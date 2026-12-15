@@ -3,6 +3,7 @@
 use exact_module_schema::*;
 include!("inputs.inc");
 fn main(){
+    public_entries();
     let nonce=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
     let app=std::env::temp_dir().join(format!("surface-{}-{nonce}",std::process::id()));
     std::fs::create_dir(&app).unwrap();
@@ -55,4 +56,43 @@ fn main(){
         println!("depth {index} {result:?}");
     }
     std::fs::remove_dir_all(app).unwrap();
+}
+
+include!("surface_fixtures.inc");
+include!("surface_private.inc");
+
+fn public_entries() {
+    use closure::{ArtifactKind, ClosureError, EmbedMode, SymbolRef};
+    let schema = sample_media_schema();
+    let target = Target::Ios;
+    let slice = &schema.slices[0];
+    let provider = &schema.providers[0];
+    let op = &schema.operations[0];
+    println!("{}", schema_wire(&schema));
+    println!("{:?}", schema.default_provider(target));
+    println!("{:?}", schema.provider(&provider.name));
+    println!("{:?}", schema.slice(&slice.name));
+    println!("{:?}", slice.adapter_sources(target));
+    println!("{:?}", provider.targets[0].refusal_for_slice(&slice.name));
+    println!("{:?}", effective_resources(&schema, op));
+    println!("{:?}", export::package_short_name("@exact//x"));
+    println!("{:?}", export::type_string(&TypeRef::Bool, &Default::default()));
+    println!("{}", codegen::swift_type(&TypeRef::Bool, true));
+    println!("{}", codegen::pascal_slug("scan-demo"));
+    println!("{}", local::view_tag("local/scan", "camera-view"));
+    println!("{} {}", valid_scheme("scan+demo"), valid_scheme("3bad"));
+    println!("{} {}", target.is_apple(), DistributionProfile::Direct.as_str());
+    println!("{}", ArtifactKind::MainExecutable.as_str());
+    let embed = EmbedMode::Standalone;
+    println!("{} {:?}", embed.swift_module_alias(), embed.xcframework_name());
+    let symbol = SymbolRef::Operation{package_id:schema.package_id.clone(),name:op.name.clone()};
+    println!("{} {} {}", symbol.kind_tag(), symbol.package_id(), symbol.symbol_name());
+    println!("{}", ClosureError{code:"check",subject:"scan".into(),message:"err".into(),fix:"fix".into()});
+    println!("{}", SchemaError{code:"check",path:"scan".into(),message:"err".into(),fix:"fix".into()});
+    let pred = ResponsePredicate{name:"size".into(),operation:op.name.clone(),lhs:PredicateTerm::IntLit{value:1},
+        op:PredicateOp::Le, rhs:PredicateTerm::IntLit{value:2},admission:true};
+    println!("{}", evaluate_response_predicate(&pred,&Default::default(),&serde_json::Value::Null));
+    let protocol=ProtocolSchema{schema,response_predicates:vec![pred]};
+    println!("{:?}",protocol.validate());
+    println!("{:?}",protocol.predicates_for(&symbol.symbol_name()));
 }

@@ -10,7 +10,13 @@ EXACT_CORE_PLAN_CENSUS_OUTPUT="$CARGO_TARGET_DIR/display-stock.tsv" \
 ```
 
 Cargo exits 101. The failure occurs before installing any replacement.
-The observer and the K adapter reproduce it.
+The observer and the K adapter reproduce it. On compiler 9d7587d8
+the full group check exited 1 with the following message.
+
+    Stock census blocks rung 3. Observer and adapter match stock. No additional test failures.
+
+The adapter run passed 634 tests, failed this one and ignored two.
+The group now reports an integration mismatch separately with exit 2.
 
 ```
 engine/core-plan/tests/census.rs:344:9
