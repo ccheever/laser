@@ -1,0 +1,31 @@
+// The base image loses the distinction between an absent optional row
+// reference and a present 0xffffffff. Restore it from the Rust caller.
+fn plan_codec_options_case(data, present, encoded, design: Slice[u8], tag, table, row, field: u32) -> bool:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let admitted=plan_schema_all_mask()
+	let frame=plan_codec_read(data:, admitted:, mode: PLAN_CODEC_GUI, entry: b"", lent: false, edit view:, edit spans:, edit tables:, edit cells:)
+	if frame.tag!=0: return false
+	let c=view.code
+	let d=view.bytes
+	let bytes=data.tail(d.offset).take(d.len)
+	let code=data.tail(c.offset).take(c.len)
+	let header=view.header
+	var scratch: FixedArray[u32,1024]=fixed_new()
+	let error=plan_validate_admitted_options(header:, tables:, cells:, data:, spans:, text: data, bytes:, code:, admitted:, edit scratch: scratch.as_mut_slice(), present:)
+	if error.tag!=tag or error.table!=table or error.row!=row or error.field!=field: return false
+	var image: Arena[u8]=arena_new(0)
+	if not plan_encode_options(header:, tables:, cells:, data:, spans:, text: data, bytes:, code:, edit dst: image, present:): return false
+	if image.len!=encoded.len: return false
+	for i in 0..<encoded.len:
+		if image.at(i)!=encoded[i]: return false
+	image.clear()
+	var values: FixedArray[u8,256]=fixed_new()
+	if not plan_structure_options(header:, tables:, cells:, data:, spans:, text: data, bytes:, code:, edit dst: image, edit values: values.as_mut_slice(), present:): return false
+	if image.len!=design.len: return false
+	for i in 0..<design.len:
+		if image.at(i)!=design[i]: return false
+	return true

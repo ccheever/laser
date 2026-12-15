@@ -17,7 +17,21 @@ impl Rng {
     }
 }
 use llp_terminal::corpus::{count_ci, parse_llp_number};
+fn unicode() -> usize {
+    let mut count = 0;
+    for ch in (0..=0x10ffff).filter_map(char::from_u32) {
+        let cp = u32::from(ch);
+        assert_eq!(
+            k::base_whitespace(cp).unwrap(),
+            ch.is_whitespace(),
+            "U+{cp:04X}"
+        );
+        count += 1;
+    }
+    count
+}
 fn main() {
+    let scalars = unicode();
     let mut rng = Rng(42);
     let mut count = 0;
     let mut keys = [0; 256];
@@ -44,7 +58,11 @@ fn main() {
         let (prefix, nums) = parse_llp_number(&s);
         let n = k::llp_number(s.as_bytes(), &mut keys).unwrap();
         assert_eq!(prefix.len(), (n >> 32) as usize, "seed 42 case {i} {s:?}");
-        assert_eq!(nums, &keys[..n as u32 as usize], "seed 42 case {i} {s:?}");
+        assert_eq!(
+            nums,
+            &keys[..u32::try_from(n & 0xffffffff).unwrap() as usize],
+            "seed 42 case {i} {s:?}"
+        );
         let q = ["", "0", "00", "1", "A", "é", "\0", "-", ".", "9", "\n"][rng.next() % 11];
         assert_eq!(
             count_ci(&s, q),
@@ -53,5 +71,7 @@ fn main() {
         );
         count += 1;
     }
-    println!("matched {count} generated LLP numbers and occurrence counts");
+    println!(
+        "matched {count} generated LLP numbers and occurrence counts and {scalars} Unicode scalars"
+    );
 }

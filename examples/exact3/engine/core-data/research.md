@@ -13,7 +13,7 @@ Fable and Neon seats remain open.
 The sections through Snapshots and cache bytes are a chronological
 record of experiments. They include superseded interfaces, failures and
 intermediate counts. For the current conclusions see the release table
-and Update 2 below.
+and Update 3 below. Update 2 is retained as historical context.
 
 ## Timing rule
 
@@ -243,9 +243,9 @@ accounting for serial correlation.
 
 | Workload | Pairs | K / shipping Rust | K / layout-matched Rust | Rust repeat / first |
 |---|---:|---:|---:|---:|
-| 200,000 live clocks | 15 | 1.726 [1.582, 2.296] | Same scalar update | 0.960 [0.678, 1.000] |
-| 100,000 tree updates at 64 leaves | 16 | 1.570 [1.488, 1.601] | 2.098 [2.050, 2.334] | 0.970 [0.900, 1.004] |
-| 100,000 tree updates at 4,096 leaves | 16 | 1.387 [1.328, 1.476] | 1.964 [1.832, 2.047] | 0.949 [0.932, 1.075] |
+| 200,000 live clocks | 15 | 1.698 [1.665, 1.707] | Same scalar update | 1.000 [0.999, 1.001] |
+| 100,000 tree updates at 64 leaves | 16 | 1.498 [1.356, 1.602] | 2.233 [2.103, 2.380] | 1.002 [0.932, 1.130] |
+| 100,000 tree updates at 4,096 leaves | 16 | 1.341 [1.324, 1.361] | 1.847 [1.811, 1.952] | 0.944 [0.886, 1.016] |
 
 [observed] The tree includes a root read after each change. The
 original file is compiled directly from the reference copy. The second
@@ -303,7 +303,7 @@ npm_config_update_notifier=false for that gate in this lane.
 HTTP fetch in the npm log. The owner release run uses a copied generated
 binding solely to read its allocation size during benchmarking.
 
-## Update 2
+## Update 2 (superseded by the independent audit)
 
 [observed] Merged the local coordinator branch through 95645d51d.
 The environment now pins 378c10b8. The earlier mismatch with dc92ac9b
@@ -371,53 +371,98 @@ images. Reverting numeric equality alone fails the seeded check.
 This is a trusted encoding from Value. External images still go
 through the typed decoder before admission.
 
-## Standalone audit
+## Update 3 and independent audit
 
-[observed] The new Plan returns a status code for a projection.
-Using a boolean failed with LSR0105. The adapter now distinguishes a
-missing view from an invalid one. A separate poll marker restores the
-checked Rust sequence overflow panic before attempting conversion.
-The release comparison measures the clock only. Size calculations use
-wide arithmetic for counts and checked conversions at the Rust boundary.
-The harness requires runtime calls for each claimed replacement and
-checks the restored source bytes together with each coverage row.
+[observed] The external Linux audit of 57ddbe47c reproduced the
+previous counts and refuted the integration claim. The dependent
+called only cd_failure_new. Seven rows had relied on separate public
+examples and private traces. All 14 source rows are now partial at
+rung 2. The three test files remain replayed there. There is no rung
+3 or 4 credit. See [the response](AUDIT-RESPONSE.md) for all 16 findings.
 
-[observed] Replaced local whitespace and floor with the shared base
-implementations. Matched Rust on all 1,112,064 Unicode scalar values
-and libm 0.2.16 on 8,206 floor inputs. NaNs match by class. All other
-results match by bits, including signed zero. The host floor differed
-from libm on zero inputs, with a maximum distance of zero ULP.
+[observed] I reproduced eleven disagreements before changing the code.
+The Rust inputs and answers were committed first in 5bb3afe0e. The
+repaired overlay agreed on all 23 observations, including real objects
+on both sides of the 16 MiB boundary. The cap belongs to validation.
+Projection still accepts the larger object. A leading plus in a
+four-byte Unicode escape is accepted by the original radix parser.
+The poll marker needs a separate presence bit. A reserved infinity
+silently treated a present, invalid marker as absent.
 
-[observed] The checked sources at 9dea2dc2f were extracted from git
-archive on macOS arm64. The runner writes exclusively into its scratch
-tree. The crate hashes and modification times before and after matched.
-The two library inputs also match the build without RUST_TREE. Linux
-x86-64 remains untested here. Rust fa6a2bcc used rustc 1.100.1. Lean
-approved 2,480 sites with 1,404 residual in the joined program and
-40 with 31 residual for the owner. The counts overlap. The generated
-Session created, exercised and destroyed two independent slots. All
-303 tests passed on native O3, ASan/UBSan and Pilot, including two
-evaluator tests. All 63 hand-seeded changes caused test failures.
-All 117 portable Wasm cases passed. Hosted Wasm remains blocked by
-LaserArena.
+[observed] The new host adapter passes type and field tables to K.
+The string choices, missing list element and choice of delivery limit
+are resolved there. Plan table construction and the numeric, boolean
+and optional defaults remain Rust. For the viewport, const constructors
+must remain callable from a Rust constant initializer. A native ABI
+call cannot be evaluated there. I retained both Rust constructors and
+compared K's runtime equivalents in a separate probe. Rust still owns
+the terminal and viewport schemas, live downcasts, editable Entry vector,
+nonlocal root enumeration and the original lifetime of borrowed Values.
+The partial overlay has a 32-bit length and index boundary. Conversions
+on oversized inputs can still panic.
 
-[observed] kmutate sampled 1,106 edits over all 28 local implementation
-files. The declarations file had no candidate edit. The initial sample
-refused 880 and reported 226 survivors with zero tool timeouts. A
-refusal can include a build error or CPU limit. These campaigns ran
-while tests were added, so the raw sample records the suite at the time
-of each run. The follow-up replay covers all matching columns including
-ambiguous repeated tokens. Of 250 positions, 224 failed a K test, one
-failed the zero-length Rust binding assertion and 25 have individual
-equivalence arguments. Those arguments assume validated input plans.
-This sample does not cover all possible edits.
+[observed] An initial generated projection comparison failed on input
+13. An in-memory Rust page containing infinity could be collected, but
+the byte decoder refused it. The reference for the wire operation now
+decodes the identical input first. In-memory finiteness and argument
+refusals are checked separately. This distinction matters for interpreting
+the evidence. Wire-level agreement does not demonstrate equivalence
+for every possible borrowed in-memory page.
 
-[observed] The unmodified suites passed 10 core-data tests and 32
-core-fetch tests. They reached 19 and one distinct bindings respectively.
-The dependent reached cd_failure_new only. Extra public examples reached
-30 bindings and separate private probes reached 17. The K-backed public
-replay reproduced the original vector bytes. All 17 source files in
-the temporary Rust copy matched the reference afterwards. The source,
-owner and replay digests matched evidence.json. The highest rungs
-1 through 4 contain 0, 10, 7 and 0 files. Seven partial sources and
-three replayed test files remain at rung 2. Keep shipping Rust.
+[observed] The raw kmutate run used seed 17 and up to 12 faults per
+file across 28 implementations. The declarations file had none.
+The run sampled the local implementations while tests were being added,
+using the original snapshots for unchanged files and repaired snapshots
+for changed code. Of 336 edits, 305 were initially refused and 31
+survived. No timeout was reported. A raw refusal can include a build
+failure or CPU limit. Replaying every matching token position against
+the final vendored code and tests produced 23 failing tests and 13
+survivors with separate equivalence arguments. This supplements the
+earlier 1,106-fault sample in the parent of f67032954. Neither sampling
+campaign establishes exhaustive mutation detection.
+
+[observed] The four 64 MiB output buffers are gone. Host projection,
+validation and poll events request 256 bytes initially. K reports
+CE_SPACE separately from failure. Only that status causes a retry with
+twice the previous space. Poll words are unchanged across the retry.
+This lowers initial buffer space for small samples, but the adapter
+can repeat a parse on each growth step. No integrated end-to-end
+memory or throughput conclusion follows from the buffer size.
+
+[observed] Two preliminary archive runs stopped with Cargo's
+`package ID specification exact-core-data did not match any packages`
+in the added charge-table probe. It was running outside the temporary
+Exact3 workspace. The corrected command passed the reference clone
+test in that workspace. No compiler or reference source was changed.
+
+## Verified run
+
+[observed] The final check ran from a git archive of only this crate at
+797e579e9 on macOS arm64. All 326 files retained their hashes and
+modification times. Both joined libraries matched the standalone
+build with RUST_TREE and lane identifiers unset. The Rust workspace
+copy matched all 17 reference sources after the run. The compiler,
+owner, joined source and appended vector hashes matched evidence.json.
+All 178 K dependencies and the libm license matched the merged copies.
+
+Lean approved 2,529 sites with 1,452 residual in the joined library
+and 40 with 31 residual in the owner. These counts overlap. The
+session test exercised and destroyed two independent slots. All 318
+K tests passed on optimized native, ASan/UBSan and Pilot, including
+two dependency tests. All 117 portable Wasm tests passed. All 66
+hand-seeded faults caused test failures. Unicode whitespace matched
+Rust on 1,112,064 scalars. Floor matched libm and native math on
+8,206 cases with zero maximum ULP. NaNs compare by class and other
+results by bits, including the sign of zero.
+
+The differential run matched Rust on 18 operations at one million
+generated inputs each, including refusals. Several operations use
+the same input stream. Both builds matched all 23 audit observations.
+The original core-data and core-fetch suites passed 10 and 32 tests
+and reached 19 and one distinct bindings respectively. Public
+examples reached 30, private probes 23 and diagnostic binding controls
+10. These groups overlap. All 71 distinct forced entry skips failed
+a case or probe. The only dependent call was cd_failure_new.
+The offline repository gate passed all 22 budget tests, issue
+formatting and the reference check. The final diff passed whitespace
+checks. Linux with the new pin and hosted Wasm remain unverified.

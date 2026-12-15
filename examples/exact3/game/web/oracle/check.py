@@ -46,6 +46,9 @@ def run(*args, cwd=work, fail=False):
     p = subprocess.run(args,cwd=cwd,capture_output=True,text=True)
     log['commands'].append(dict(cmd=cmd,cwd=str(cwd.relative_to(work)),status=p.returncode))
     if bool(p.returncode) != fail:
+        failure=work/"failure.log"
+        failure.write_text(p.stdout+p.stderr)
+        print("Full output",failure)
         print((p.stdout+p.stderr)[-6000:])
         raise SystemExit(1)
     return p.stdout+p.stderr if fail else p.stdout
@@ -115,7 +118,9 @@ def integration(game):
         if f.is_file(): assert digest(f)==digest(game/'web/tests'/f.relative_to(ref/'game/web/tests'))
     results=run('cargo','test','--offline','--locked','-p','exact-game-web','-p','exact-game-bridge','-p','exact-game-web-fixture',cwd=game)
     names=sorted(re.findall(r'^test (.+) \.\.\. ok$',results,re.M))
-    assert len(names)>=52 and '... ignored' not in results,results[-1000:]
+    summaries=re.findall(r'^test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;',results,re.M)
+    assert names and len(names)==sum(int(item[0]) for item in summaries),results[-1000:]
+    assert all(failed==ignored=='0' for _,failed,ignored in summaries),summaries
     return names
 
 def trace(game,adapted):
@@ -140,6 +145,45 @@ def wasm(game,name):
     run('cargo','build','--offline','--locked','--target','wasm32-unknown-unknown','--release','-p','exact-game-web','--example','canvas2d_wasm',cwd=game)
     shutil.copyfile(Path(os.environ["CARGO_TARGET_DIR"])/"wasm32-unknown-unknown/release/examples/canvas2d_wasm.wasm",work/name)
 
+def generated():
+    from generate import prepare
+    game=workspace('generated')
+    prepare(game)
+    os.environ["WEB_LINK_DIR"]=str(work)
+    result=run("cargo","run","--offline","--locked","--quiet",
+               "--config","profile.dev.package.exact-game-web.opt-level=2",
+               "-p","exact-game-web","--example","generated",cwd=game)
+    print(result.strip())
+    count,names=result.strip().split(" cases each: ")
+    assert int(count)>=1_000_000 and names
+    return dict.fromkeys(names.split(),int(count))
+
+def wasm_suite(exports):
+    # A stock rustup installation includes a Wasm linker. Use it even
+    # when the system Clang was installed without the lld package.
+    saved=os.environ["PATH"]
+    bindir=Path(run("rustc","--print","target-libdir").strip()).parent/"bin"
+    bundled=bindir/"gcc-ld"/"wasm-ld"
+    if bundled.is_file():
+        directory=bundled.parent
+        log["suite_linker"]="rustc gcc-ld/wasm-ld"
+    elif (bindir/"rust-lld").is_file():
+        directory=work/"linker"
+        directory.mkdir(exist_ok=True)
+        linker=directory/"wasm-ld"
+        linker.unlink(missing_ok=True)
+        linker.symlink_to(bindir/"rust-lld")
+        log["suite_linker"]="rust-lld"
+    else:
+        assert shutil.which("wasm-ld"),"wasm-ld is missing from both rustc and PATH"
+        directory=Path(shutil.which("wasm-ld")).parent
+        log["suite_linker"]="PATH wasm-ld"
+    try:
+        os.environ["PATH"]=str(directory)+os.pathsep+saved
+        run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32',*exports,'-o','suite.wasm')
+    finally:
+        os.environ["PATH"]=saved
+
 stage(2)
 log["coverage"]=coverage(next((d for d in here.parents if d.name=="exact3"),here),ref)
 os.environ["WEB_ABI"]=str(work/"abi/web.rs")
@@ -147,6 +191,7 @@ run("rustc","--edition","2021","-O","-L","native=.","-l","static=web",here/"orac
 unicode_result=run("./unicode")
 print(unicode_result.strip())
 log["unicode_scalars"]=int(unicode_result.split()[0])
+log["generated_cases"]=generated()
 del os.environ["WEB_ABI"]
 stock=workspace('stock')
 original=integration(stock)
@@ -171,7 +216,7 @@ assert f'{len(tests)}/{len(tests)} passed' in out
 log['three_arm']=len(tests)
 log['mutations_refused']=refuse(run,work,laser,src,suite)
 exports=[a for name in tests for a in ('--wasm-export','laser_'+name)]
-run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32',*exports,'-o','suite.wasm')
+wasm_suite(exports)
 print(run('node',here/'oracle/wasm.mjs',str(len(tests))))
 log['wasm32']=len(tests)
 import float_cases

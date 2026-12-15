@@ -1,0 +1,59 @@
+# Building a plan
+
+The [public map](../README.md#srcbuilderrs) names the K operation for
+each method. The caller owns a private candidate for its entire lifetime.
+The shared PlanBuilder tracks indexed types, pending design values and
+the finish boundary. Mutable stores are sibling arenas in the same scope
+as the candidate, passed only to operations that use them.
+
+| State | Owner and operations |
+|---|---|
+| Header, tables and cells | plan_builder_new initializes the identities and eight generic stacks. plan_builder_from_plan takes an owned plan. A borrowed plan must first be detached. Table appends preserve order and row IDs when relocating a run. |
+| Pool, spans and text | plan_builder_str appends a copy on the first occurrence. The index refers to IDs. On resume the last ID of equal text wins. |
+| Code and assembled bodies | plan_builder_code takes a completed body from plan_asm_finish, including Return. It compares all bytes before sharing an offset. Only bodies added during this construction participate. |
+| Data | plan_builder_data appends an encoded value even on repetition. plan_builder_no_data returns the current empty tail. |
+| Type index | Structural equality includes the range start, range length and maximum. Resume includes duplicate rows. Choose the lowest matching ID after a kind change. |
+| Design values | Queue copied strings with the target row and table. plan_builder_finish interns them in insertion order, writes the IDs, validates and consumes the builder. |
+| Publication | plan_builder_plan provides a read-only view during construction. Discard the private candidate on capacity refusal. Only a successful finish transfers its stores. Release indices and temporary stores on either outcome. |
+
+String and body indices use powers of two. At bucket i the word at
+2i is the chain head. At row j the word at 2j+1 is the next older
+entry. Zero terminates a chain and positive words encode ID plus one.
+Rebuilding visits IDs in insertion order. Strings and bodies can
+therefore share collision handling without retaining duplicate keys.
+
+## Reproduction
+
+Run `./builder/check.sh` with the lane environment. Cargo builds the
+unmodified library. The Rust probe compares four pool calls per input
+against the native K entry and supplies a compact batch for laser test.
+The builder fixture harvest runs the pinned tests with all assertions.
+The replay entry receives the operation, arguments and input plan. Rust
+compares its output ID, length and every byte of the new plan against
+the saved results. Each call resumes from an owned copy of its input.
+The fixtures have no unchanged code or constant images. The separate
+pool test keeps a live cache for repeated code. One observation for
+each of the twelve operations also runs on all three laser test arms.
+
+The temporary table capacities start at the incoming row counts and
+double on relocation. The type index checks all six key fields on
+collision. A change from record to string unlinks the previous key
+before linking the new key. Lookup chooses the smallest matching ID
+even if a more recent link appears at the front of the chain.
+
+The combined scenario applies an ordered sequence to a new builder.
+Its Rust and K versions use the same inputs and compare the entire
+candidate before validation. Some cross-references deliberately point
+at incompatible declarations. The tests of publication use separate
+inputs. The harness covers all 92 public methods, including reading
+the candidate before publication and resuming it.
+
+The declaration helpers accept optional IDs as PLAN_NONE and distinguish
+optional codes with explicit presence flags. Input text spans refer to
+the accompanying data slice. Locale and fetch header spans alternate
+keys and values. The range of arm IDs returned by region is contiguous.
+Handler argument and look binding ranges select the input arenas and
+are rebased on append. set_looks preserves order among equal states.
+
+The differential harness has 871 lines of Rust, Python and K and a
+five-line launcher. Generated ABI bindings are scratch outputs.

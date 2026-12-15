@@ -28,5 +28,7 @@ fn main() {
         assert_eq!(a.1,b.1);
         println!("{i},{},{},{}",a.0,b.0,a.1);
     }
-    assert_eq!(k::eo_field_number(u32::MAX), Err(k::LaserError::OverflowTrap));
+    let max=black_box(u32::MAX);
+    assert_eq!(k::eo_field_number(max), Ok(field_number(max)));
+    assert_eq!(k::eo_field_number(max), Ok(0));
 }

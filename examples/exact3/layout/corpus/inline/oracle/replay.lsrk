@@ -1,0 +1,35 @@
+fn lci_compare(group, first: u32, data: Slice[u8]) -> bool:
+	facets fuel
+	var result: FixedArray[i32, 512]=fixed_new()
+	var at: u32=0
+	var index=first
+	while at<data.len:
+		let n=data.read_u32_le(at)
+		result[0]= -42
+		if lc_inline_case(group:, index:, edit dst: result.as_mut_slice().take_mut(n-1))!= -1: return false
+		if result[0]!= -42: return false
+		if lc_inline_case(group:, index:, edit dst: result.as_mut_slice().take_mut(n))!=as_i32(n): return false
+		for k in 0..<n:
+			if result[k]!=as_i32(data.read_u32_le(at)): return false
+			at+=4
+		index+=1
+	return true
+
+fn lci_end(group, n: u32) -> bool:
+	facets fuel
+	var result: FixedArray[i32, 512]=fixed_new()
+	result[0]= -42
+	if lc_inline_case(group:, index: n, edit dst: result.as_mut_slice())!=0: return false
+	if lc_inline_case(group:, index: 4294967295, edit dst: result.as_mut_slice())!=0: return false
+	return result[0]== -42
+
+pub fn test_lc_inline_span() -> bool:
+	facets fuel
+	if not lci_span_fits(bytes: 2147483640, words: 2147483647): return false
+	if lci_span_fits(bytes: 2147483641, words: 2147483648): return false
+	if lci_span_fits(bytes: 4294967295, words: 4294967295): return false
+	var w: FixedArray[i32, 9]=fixed_new()
+	if lc_controls_inline_span(text: b"ab", edit dst: w.as_mut_slice().take_mut(8))!= -1 or w[0]!=0: return false
+	if lc_controls_inline_span(text: b"ab", edit dst: w.as_mut_slice())!=9: return false
+	if w[1]!=3 or w[2]!=3 or w[3]!=0 or w[4]!=1 or w[5]!=2 or w[6]!=0 or w[7]!=97 or w[8]!=98: return false
+	return lc_controls_inline_span(text: b"", edit dst: w.as_mut_slice())==7

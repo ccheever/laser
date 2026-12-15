@@ -1,0 +1,143 @@
+const MS_OPEN: Slice[u8]=b"<application"
+const MS_PERMISSION: Slice[u8]=b"<uses-permission android:name=\x22"
+
+fn ms_last_close(s: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p=s.len
+	while p>0:
+		p=p-1
+		if s.len-p>=14 and s.eq_at(p, b"</application>"): return as_i64(p)
+	return -1
+
+fn ms_contains_permission(base, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<base.len:
+		let a=base_find(s: base, needle: MS_PERMISSION, start: p)
+		if a<0: return false
+		let b=as_u32(a)+MS_PERMISSION.len
+		if name.len<base.len-b and base_compare(a: base.tail(b).take(name.len), b: name)==0 and base[b+name.len]==34: return true
+		p=as_u32(a)+1
+	return false
+
+// Input has a base text frame, then tags 0 (ignored), 1 (name), 2 (path, xml).
+// Validate in arrival order. Errors take precedence over output capacity.
+fn ms_check_manifest(s: Slice[u8], first: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p=first
+	while p<s.len:
+		let tag=s[p]
+		p+=1
+		if tag==0: continue
+		if tag>2: return -2
+		let q=ms_text(s:, p:)
+		if q==0: return -2
+		if tag==1:
+			p=q
+			continue
+		let r=ms_text(s:, p: q)
+		if r==0: return -2
+		let path=s.tail(p+4).take(q-p-4)
+		let xml=s.tail(q+4).take(r-q-4)
+		let op=base_find(s: xml, needle: MS_OPEN, start: 0)
+		if op<0: return ms_error(edit dst:, prefix: path, why: b" has no <application> element")
+		let end=base_find(s: xml, needle: b">", start: as_u32(op))
+		if end<0: return ms_error(edit dst:, prefix: path, why: b": unterminated <application> tag")
+		if xml[as_u32(end)-1]!=47 and ms_last_close(xml)<=end:
+			return ms_error(edit dst:, prefix: path, why: b": <application> has no closing tag")
+		p=r
+	return 0
+
+// Selection over the original frames keeps only the previous key live.
+fn ms_permissions(s, base: Slice[u8], first: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	var last: u32=0
+	while last<s.len:
+		var best: u32=0
+		var p=first
+		while p<s.len:
+			let tag=s[p]
+			p+=1
+			if tag==0: continue
+			let q=ms_end(s:, p:)
+			if tag==1:
+				if (last==0 or ms_cmp(s:, a: p, b: last)>0) and (best==0 or ms_cmp(s:, a: p, b: best)<0): best=p
+				p=q
+			else:
+				p=ms_end(s:, p: q)
+		if best==0: break
+		last=best
+		let name=s.tail(best+4).take(s.read_u32_le(best))
+		if ms_contains_permission(base:, name:): continue
+		if not ms_put(edit dst:, edit n:, v: MS_PERMISSION): return false
+		if not ms_put(edit dst:, edit n:, v: name): return false
+		if not ms_put(edit dst:, edit n:, v: b"\x22 />\n    "): return false
+	return true
+
+fn ms_merged(s: Slice[u8], first, path, xml: u32) -> bool:
+	facets no_gc, fuel
+	var p=first
+	while p<path-1:
+		let tag=s[p]
+		p+=1
+		if tag==0: continue
+		let q=ms_end(s:, p:)
+		if tag==1:
+			p=q
+		else:
+			if ms_cmp(s:, a: p, b: path)==0 and ms_cmp(s:, a: q, b: xml)==0: return true
+			p=ms_end(s:, p: q)
+	return false
+
+fn ms_children(xml: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let op=base_find(s: xml, needle: MS_OPEN, start: 0)
+	let end=as_u32(base_find(s: xml, needle: b">", start: as_u32(op)))
+	if xml[end-1]==47: return true
+	let close=as_u32(ms_last_close(xml))
+	var start=end+1
+	for i in start..<close+1:
+		if i==close or xml[i]==10:
+			var stop=i
+			if i<close and stop>start and xml[stop-1]==13: stop=stop-1
+			let line=xml.tail(start).take(stop-start)
+			if not ms_blank(line):
+				if not ms_put(edit dst:, edit n:, v: line): return false
+				if not ms_put(edit dst:, edit n:, v: b"\n"): return false
+			start=i+1
+	return true
+
+@export_abi
+pub fn ms_assemble_android_manifest(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let first=ms_text(s:, p: 0)
+	if first==0: return -2
+	let base=s.tail(4).take(first-4)
+	let op=base_find(s: base, needle: MS_OPEN, start: 0)
+	if op<0: return ms_error(edit dst:, prefix: b"", why: b"the base manifest has no <application> element")
+	let close=ms_last_close(base)
+	if close<0: return ms_error(edit dst:, prefix: b"", why: b"the base manifest's <application> element has no closing tag")
+	let check=ms_check_manifest(s:, first:, edit dst:)
+	if check!=0: return check
+	// Rust first validates each fragment, then slices base[open..close].
+	if close<op: return -2
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: base.take(as_u32(op))): return -1
+	if not ms_permissions(s:, base:, first:, edit dst:, edit n:): return -1
+	if not ms_put(edit dst:, edit n:, v: base.tail(as_u32(op)).take(as_u32(close-op))): return -1
+	var p=first
+	while p<s.len:
+		let tag=s[p]
+		p+=1
+		if tag==0: continue
+		let q=ms_end(s:, p:)
+		if tag==1:
+			p=q
+		else:
+			let r=ms_end(s:, p: q)
+			if not ms_merged(s:, first:, path: p, xml: q):
+				let xml=s.tail(q+4).take(r-q-4)
+				if not ms_children(xml:, edit dst:, edit n:): return -1
+			p=r
+	if not ms_put(edit dst:, edit n:, v: base.tail(as_u32(close))): return -1
+	return as_i64(n)

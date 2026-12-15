@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import struct
 from bounded import bounded
+from dependencies import diagnostic_text
 
 
 def byte_string(words):
@@ -76,6 +77,7 @@ def assemble(group, raw, vectors):
         # The portable exports already live in libgs. This owner calls the
         # same implementations with module-private linkage.
         ops = (folder/'work.lsrk').read_text().replace('@export_abi\npub fn ', 'fn ')
+        src += '\n' + diagnostic_text()
         src += '\n' + ops + '\n' + (folder/'counters.lsrk').read_text()
         charges = [row[1:] for row in csv.reader(vectors.splitlines())
                    if row[0] == 'counter']
@@ -95,7 +97,7 @@ def check_binding(group, work, unit, dest, run):
     path = work/dest/(unit+'.rs')
     run('env', 'STORE_OWNER='+str(path), 'rustc', '--edition=2021',
         Path('oracle')/group/'session.rs', '-L', work, '-l', 'static='+unit, '-o', exe)
-    run(exe)
+    return run(exe)
 
 
 def check_owner(group, work, run, verify, digest):
@@ -123,7 +125,11 @@ def check_owner(group, work, run, verify, digest):
                            '--lean', '--emit-abi', work/dest, '--static-lib',
                            work/('lib'+unit+'.a'), '--json'))
     assert build['verification_mode'] == 'lean4'
-    check_binding(group, work, unit, dest, run)
+    output = check_binding(group, work, unit, dest, run)
+    if group == 'ties':
+        seed, accepted, refused = map(int, output.strip().split(','))
+        assert accepted + refused == 1_000_000 and accepted and refused
+        info['key_cases'] = dict(seed=seed, accepted=accepted, refused=refused)
     info['native_session'] = 'passed'
     lean = build['lean_ir']
     info['native'] = dict(approved=lean['approved'], residual=lean['total']-lean['approved'])

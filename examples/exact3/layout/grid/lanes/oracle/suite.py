@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path('oracle').resolve()))
 import check,groups
 from check import evidence, laser, root, run, rust, work
 from replay import literal
+from scenarios import traces
 group=Path('lanes')
 oracle=group/'oracle'
 vectors=oracle/'vectors.tsv'
@@ -35,7 +36,7 @@ def harvest():
     return rows
 
 def source():
-    return groups.production([Path('geometry'),group],groups.schema.read_text(),distribution=False)
+    return groups.production([Path('geometry'),Path('place'),group],groups.schema.read_text(),distribution=False)
 
 def build():
     abi=work/'abi'
@@ -46,8 +47,15 @@ def build():
     assert result['ok'] and result['verification_mode']=='lean4'
     evidence['rung1']=dict(approved=result['lean_approved'],residual=result['lean_total']-result['lean_approved'],
                            source_sha256=hashlib.sha256(src.read_bytes()).hexdigest())
+    owner=work/'waterfall.lsrk'
+    owner.write_text(source().replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'+(group/'owner.lsrk').read_text())
+    result=json.loads(run(laser,'build',owner,'--owner','GdWaterfall','--lean','--release','--emit-abi',abi,'--static-lib',abi/'libwaterfall.a','--json'))
+    assert result['owner']=='GdWaterfall' and result['verification_mode']=='lean4'
+    sites=result['lean_ir']
+    evidence['rung1']['waterfall']=dict(approved=sites['approved'],residual=sites['total']-sites['approved'],
+        source_sha256=hashlib.sha256(owner.read_bytes()).hexdigest())
     if "GRID_STAGE" in os.environ:
-        for f in ["liblanes.a","lanes.rs"]:
+        for f in ["liblanes.a","lanes.rs","libwaterfall.a","waterfall.rs"]:
             shutil.copyfile(abi/f,Path(os.environ["GRID_STAGE"])/f)
     return abi
 
@@ -67,7 +75,8 @@ def replay(rows):
 def check_rows(rows):
     chunks=replay(rows)
     src=work/'replay.lsrk'
-    helper=(oracle/'replay.lsrk').read_text()
+    helper=(oracle/'replay.lsrk').read_text()+'\n'+(oracle/'phase.lsrk').read_text()
+    chunks['3']=[f'pub fn test_gd_waterfall_{i}() -> bool:\n\tfacets fuel\n\treturn gd_waterfall_trace('+literal(raw)+')\n' for i,raw in enumerate(traces())]
     base=source()+'\n'+helper
     src.write_text(base+'\n'.join(s for tests in chunks.values() for s in tests))
     res=json.loads(run(laser,'test',src,'--json'))
@@ -95,6 +104,17 @@ def benchmark(abi):
     os.chdir(root/group)
     measure(run,exe,'waterfall')
 
+def owner_test(abi):
+    phases=oracle/'phases.tsv'
+    phases.write_text('\n'.join(traces())+'\n')
+    shutil.copyfile(oracle/'owner.rs',abi/'owner.rs')
+    shutil.copyfile(phases,abi/'phases.tsv')
+    exe=work/'owner'
+    run('rustc','--edition=2021','-O',abi/'owner.rs','-Lnative='+str(abi),'-lstatic=waterfall','-o',exe,cwd=rust)
+    count=int(run(exe))
+    assert count==len(list(traces())) and count>0
+    return count
+
 def main():
     mode=sys.argv[1:]
     if mode==['harvest']: return harvest()
@@ -103,15 +123,19 @@ def main():
         return
     abi=build()
     if mode==['build']: return
+    if mode==['owner']: return owner_test(abi)
     if mode==['bench']: return benchmark(abi)
     assert not mode,mode
+    evidence['owner_cycles']=owner_test(abi)
     rows=harvest()
     res,chunks,helper=check_rows(rows)
 
     wasm=work/'lanes.wasm'
     src=work/'portable.lsrk'
     prod=source()
-    src.write_text(prod+'\n'+(oracle/'replay.lsrk').read_text())
+    portable=groups.production([Path('geometry')],groups.schema.read_text(),distribution=False)
+    portable+='\n'+(group/'packing.lsrk').read_text()+'\n'+(group/'rules.lsrk').read_text()
+    src.write_text(portable+'\n'+(oracle/'replay.lsrk').read_text())
     run(laser,'build',src,'--target=wasm32','--lean','--release','-o',wasm)
     count=int(run('node',oracle/'wasm.js',wasm))
     assert count==len(rows)

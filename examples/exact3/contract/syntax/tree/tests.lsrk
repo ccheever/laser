@@ -626,8 +626,8 @@ pub fn test_cs_tree_transfer_limits() -> bool:
   if not cs_tree_single_transfer(kind: 1, tag: 0, count: 2, words: 3, cap: 5, n: 0, m: 1, value: 0, src: b"", expect: false): return false
   if not cs_tree_single_transfer(kind: 1, tag: 0, count: 2, words: 3, cap: 5, n: 0, m: 2, value: 0, src: b"", expect: false): return false
   if not cs_tree_single_transfer(kind: 1, tag: 0, count: 1, words: 3, cap: 5, n: 0, m: 2, value: 0, src: b"", expect: false): return false
-  if not cs_tree_single_transfer(kind: 180, tag: 0, count: 1, words: 3, cap: 5, n: 1, m: 0, value: 4294967295, src: b"", expect: true): return false
-  if not cs_tree_single_transfer(kind: 180, tag: 0, count: 1, words: 3, cap: 5, n: 1, m: 0, value: 4294967296, src: b"", expect: false): return false
+  if not cs_tree_single_transfer(kind: 199, tag: 0, count: 1, words: 3, cap: 5, n: 1, m: 0, value: 4294967295, src: b"", expect: true): return false
+  if not cs_tree_single_transfer(kind: 199, tag: 0, count: 1, words: 3, cap: 5, n: 1, m: 0, value: 4294967296, src: b"", expect: false): return false
   if not cs_tree_single_transfer(kind: 180, tag: 1, count: 1, words: 3, cap: 5, n: 1, m: 0, value: 1, src: b"", expect: false): return false
   if not cs_tree_single_transfer(kind: 180, tag: 0, count: 1, words: 3, cap: 5, n: 0, m: 0, value: 0, src: b"", expect: false): return false
   if not cs_tree_single_transfer(kind: 180, tag: 0, count: 1, words: 3, cap: 5, n: 2, m: 0, value: 0, src: b"", expect: false): return false
@@ -956,3 +956,165 @@ pub fn test_cs_tree_action_limits() -> bool:
   if cs_action_effects(body: 0, rows: r, cells: c, ranges: ranges.as_slice(), edges: e, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
   ranges[1]=2
   return cs_action_effects(body: 0, rows: r, cells: c, ranges: ranges.as_slice(), edges: e, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())==CS_NONE
+
+pub fn test_cs_tree_wide_index() -> bool:
+  if not cs_tree_single_transfer(kind: 180, tag: 0, count: 1, words: 3, cap: 5, n: 1, m: 0, value: 4294967296, src: b"", expect: true): return false
+  return cs_tree_single_transfer(kind: 180, tag: 0, count: 1, words: 3, cap: 5, n: 1, m: 0, value: 18446744073709551615, src: b"", expect: true)
+
+pub fn test_cs_tree_source_isolation() -> bool:
+  var key: FixedArray[u32, 4]=fixed_new()
+  var q: FixedArray[u32, 5]=fixed_new()
+  key[0]=1
+  key[1]=2
+  key[2]=5
+  key[3]=1
+  q[0]=1
+  q[1]=2
+  q[2]=5
+  if cs_name_spans_name(keys: key.as_slice(), span: q.as_slice())!=CS_NONE: return false
+  q[3]=1
+  q[4]=17
+  if cs_name_spans_name(keys: key.as_slice(), span: q.as_slice())!=0: return false
+  q[3]=2
+  return cs_name_spans_name(keys: key.as_slice(), span: q.as_slice())==CS_NONE
+
+pub fn test_cs_tree_wide_counts() -> bool:
+  var call: FixedArray[u64, 7]=fixed_new()
+  var dst: FixedArray[u64, 7]=fixed_new()
+  call[3]=4294967296
+  call[4]=18446744073709551615
+  call[5]=4294967295
+  if not cs_tree_rebase_payload(kind: 51, tag: 10, base_rows: 2, base_ranges: 3, payload: call.as_slice(), edit dst: dst.as_mut_slice()): return false
+  return dst[0]==3 and dst[1]==3 and dst[2]==3 and dst[3]==call[3] and dst[4]==call[4] and dst[5]==call[5] and dst[6]==2
+
+pub fn test_cs_tree_source_order() -> bool:
+  var left: FixedArray[u32, 6]=fixed_new()
+  var tmp: FixedArray[u32, 6]=fixed_new()
+  var right: FixedArray[u32, 4]=fixed_new()
+  left[0]=4294967295
+  left[1]=257
+  left[2]=16777216
+  left[3]=65536
+  left[4]=1
+  let s=tmp.as_mut_slice()
+  if cs_tree_order_sources(edit ids: left.as_mut_slice(), edit scratch: s.take_mut(5)): return false
+  if not cs_tree_order_sources(edit ids: left.as_mut_slice(), edit scratch: s): return false
+  if left[0]!=0 or left[1]!=1 or left[2]!=257 or left[3]!=65536 or left[4]!=16777216 or left[5]!=4294967295: return false
+  right[0]=2
+  right[1]=256
+  right[2]=258
+  right[3]=4294967294
+  let a=left.as_slice()
+  if cs_name_spans_extend(left: a, right: right.as_slice())!=CS_TREE_NO_CONFLICT: return false
+  right[3]=4294967295
+  if cs_name_spans_extend(left: a, right: right.as_slice())!=4294967295: return false
+  right[0]=4294967294
+  right[1]=258
+  right[2]=257
+  right[3]=1
+  if cs_name_spans_extend(left: a, right: right.as_slice())!=257: return false
+  right[2]=255
+  if cs_name_spans_extend(left: a, right: right.as_slice())!=1: return false
+  right[3]=0
+  if cs_name_spans_extend(left: a, right: right.as_slice())!=0: return false
+  return cs_name_spans_extend(left: a.take(0), right: right.as_slice())==CS_TREE_NO_CONFLICT
+
+pub fn test_cs_tree_stream() -> bool:
+  if cs_suggestion_step(name: b"x", word: b"", previous: b"", second: false, have: false, done: true)!=3: return false
+  if cs_suggestion_step(name: b"x", word: b"", previous: b"", second: true, have: false, done: true)!=2: return false
+  if cs_suggestion_step(name: b"x", word: b"", previous: b"", second: false, have: true, done: true)!=4: return false
+  if cs_suggestion_step(name: b"x", word: b"x", previous: b"", second: true, have: false, done: false)!=0: return false
+  if cs_suggestion_step(name: b"x", word: b"X", previous: b"X", second: false, have: true, done: false)!=1: return false
+  if cs_suggestion_step(name: b"x", word: b"", previous: b"X", second: true, have: true, done: false)!=2: return false
+  return cs_suggestion_step(name: b"x", word: b"", previous: b"", second: true, have: false, done: false)==1
+
+pub fn test_cs_tree_publication_bounds() -> bool:
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var ranges: FixedArray[u32, 2]=fixed_new()
+  var kinds: FixedArray[u8, 2]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var t=cs_tree_new()
+  rows[0]=2
+  kinds[0]=1
+  edges[0]=1
+  t.ranges=2
+  let a=rows.as_slice()
+  let k=kinds.as_slice()
+  let e=edges.as_slice()
+  if cs_tree_ref(t:, kind: 2, id: 0, rows: a, kinds: k): return false
+  var d=t.doc
+  d.rows=1
+  t.doc=d
+  if not cs_tree_ref(t:, kind: 2, id: 0, rows: a, kinds: k): return false
+  if cs_tree_ref(t:, kind: 2, id: 0, rows: a.take(3), kinds: k): return false
+  let shape=cs_tree_shape(kind: 38, tag: 0)
+  ranges[0]=1
+  if cs_tree_check_field(t:, index: shape.start, value: 0, rows: a, ranges: ranges.as_slice(), edges: e, kinds: k): return false
+  ranges[0]=0
+  ranges[1]=1
+  if cs_tree_check_field(t:, index: shape.start, value: 0, rows: a, ranges: ranges.as_slice(), edges: e, kinds: k): return false
+  d.edges=1
+  t.doc=d
+  if not cs_tree_check_field(t:, index: shape.start, value: 0, rows: a, ranges: ranges.as_slice(), edges: e, kinds: k): return false
+  ranges[0]=1
+  if cs_tree_check_field(t:, index: shape.start, value: 0, rows: a, ranges: ranges.as_slice(), edges: e.take(0), kinds: k): return false
+  return cs_tree_check_field(t:, index: shape.start, value: 0, rows: a, ranges: ranges.as_slice(), edges: e, kinds: k)
+
+pub fn test_cs_tree_lookup_order() -> bool:
+  var stops: FixedArray[u32, 8]=fixed_new()
+  for i in 0..<8: stops[i]=i+1
+  let e=stops.as_slice()
+  if cs_file_prop_default(keys: b"aababbcz", ends: e, component: b"c", prop: b"z")!=3: return false
+  if cs_file_prop_default(keys: b"aababbcz", ends: e, component: b"b", prop: b"a")!=1: return false
+  if cs_file_prop_default(keys: b"aababbcz", ends: e, component: b"b", prop: b"c")!=CS_NONE: return false
+  if cs_file_prop_default(keys: b"aababbcz", ends: e, component: b"z", prop: b"a")!=CS_NONE: return false
+  var keys: FixedArray[u32, 20]=fixed_new()
+  var q: FixedArray[u32, 4]=fixed_new()
+  for i in 0..<5:
+    for j in 0..<4:
+      if i>j: keys[i*4+j]=1
+  // In ascending tuple order each successive key differs in one more column.
+  for i in 0..<5:
+    for j in 0..<4: q[j]=keys[i*4+j]
+    if cs_name_spans_name(keys: keys.as_slice(), span: q.as_slice())!=i: return false
+  for j in 0..<4:
+    q[j]=2
+    if cs_name_spans_name(keys: keys.as_slice(), span: q.as_slice())!=CS_NONE: return false
+    q[j]=1
+  return true
+
+pub fn test_cs_tree_merge_edges() -> bool:
+  var ends: FixedArray[u32, 2]=fixed_new()
+  var order: FixedArray[u32, 2]=fixed_new()
+  if cs_tree_merge_map(keys: b"", ends: ends.as_slice(), split: 1, edit order: order.as_mut_slice())!=1 or order[0]!=1: return false
+  ends[1]=1
+  if cs_tree_merge_map(keys: b"x", ends: ends.as_slice(), split: 1, edit order: order.as_mut_slice())!=2 or order[0]!=0 or order[1]!=1: return false
+  var p: FixedArray[u64, 1]=fixed_new()
+  var d: FixedArray[u64, 1]=fixed_new()
+  p[0]=4294967295
+  if not cs_tree_rebase_payload(kind: 199, tag: 0, base_rows: 1, base_ranges: 1, payload: p.as_slice(), edit dst: d.as_mut_slice()): return false
+  p[0]=4294967296
+  return not cs_tree_rebase_payload(kind: 199, tag: 0, base_rows: 1, base_ranges: 1, payload: p.as_slice(), edit dst: d.as_mut_slice())
+
+pub fn test_cs_tree_nested_action_limits() -> bool:
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var cells: FixedArray[u64, 3]=fixed_new()
+  var ranges: FixedArray[u32, 4]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var stack: FixedArray[u32, 6]=fixed_new()
+  var dst: FixedArray[u32, 3]=fixed_new()
+  rows[0]=51
+  rows[1]=10
+  rows[3]=3
+  ranges[1]=1
+  ranges[2]=1
+  ranges[3]=1
+  cells[2]=1
+  let r=rows.as_slice()
+  let e=edges.as_slice()
+  let a=ranges.as_slice()
+  let s=stack.as_mut_slice()
+  if cs_action_effects(body: 0, rows: r, cells: cells.as_slice(), ranges: a, edges: e, edit stack: s, edit dst: dst.as_mut_slice())!=0: return false
+  if cs_action_effects(body: 0, rows: r, cells: cells.as_slice(), ranges: a, edges: e, edit stack: s.take_mut(5), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  cells[2]=2
+  return cs_action_effects(body: 0, rows: r, cells: cells.as_slice(), ranges: a, edges: e, edit stack: s, edit dst: dst.as_mut_slice())==CS_NONE

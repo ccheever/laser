@@ -1,0 +1,44 @@
+fn lc_controls_justify_spaces_controls(edit w: Slice[i32], i: i32) -> i32:
+	facets fuel
+	let d=i/32
+	let f=i/8%4
+	var font: i32=7
+	var extra: i32=1
+	if f==1:
+		font=13
+		extra=65
+	if f==2:
+		font=19
+		extra=159
+	if f==3:
+		font=41
+		extra=387
+	var lead=i/2%4
+	if lead==3: lead=5
+	let stop=3+2*(i%2)
+	let width=(lead+stop+1)*font*64+extra
+	let _=lci_direction(edit w:, d: d)
+	let _=lci_text(edit w:, s: b" ")
+	let _=lci_num(edit w:, value: font)
+	let _=lci_text(edit w:, s: b"px ")
+	let _=lci_num(edit w:, value: lead)
+	let _=lci_text(edit w:, s: b" prefix ")
+	let _=lci_num(edit w:, value: stop)
+	let _=lci_text(edit w:, s: b" gaps ")
+	let _=lci_num(edit w:, value: width)
+	let _=lci_text(edit w:, s: b"u")
+	let _=lci_node(edit w:, depth: 0, span: 0, s: b"")
+	let n=as_u32(lead)
+	for j in 0..<n:
+		let _=lci_extra(edit w:, s: b" ")
+	let _=lci_extra(edit w:, s: b"X")
+	let gaps=as_u32(stop)
+	for j in 0..<gaps:
+		let _=lci_extra(edit w:, s: b" ")
+	let _=lci_extra(edit w:, s: b"XXXXXXX")
+	let _=lci_prop(edit w:, key: LCI_DIR, value: d)
+	let _=lci_prop(edit w:, key: LCI_FONT, value: font)
+	let _=lci_prop(edit w:, key: LCI_WS, value: 5)
+	let _=lci_prop(edit w:, key: LCI_ALIGN, value: 3)
+	let _=lci_prop(edit w:, key: LCI_UNITS, value: width)
+	return w[0]

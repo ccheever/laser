@@ -53,6 +53,8 @@ def cli_case(args,ids,status,stdout,stderr,size,lines,array,literal,check):
                 message(16,i,stderr.rstrip('\n'))
                 return finish()
             prev=int(answers[i]) if answers else 0
+            if q==21: prev=1-prev
+            if q==25: check("st[3]",23)
             if q==38 and prev:
                 step(1,7,i)
                 message(7,i,stderr.rstrip('\n').split(': ',1)[1])

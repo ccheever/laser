@@ -38,9 +38,12 @@ fn spec(kind: u32, p: V, q: V, f: [f32; 4], n: u32, m: u32, colour: [u8; 4]) -> 
         ..Spec::default()
     }
 }
-fn pack(shape: &Shape) -> Vec<u32> {
-    shape
-        .vertices
+// The differential harness also runs the same facade with three vertices
+// per loan. Total mesh sizes are independent of this transfer budget.
+const WORDS: u32 = if cfg!(small_loans) { 21 } else { u32::MAX };
+const BATCH: usize = if cfg!(small_loans) { 3 } else { 65535 };
+fn pack(vertices: &[Vertex]) -> Vec<u32> {
+    vertices
         .iter()
         .flat_map(|v| {
             let p = v.position;
@@ -186,10 +189,61 @@ impl MeshBuilder {
     fn import(&mut self, s: Spec, shape: &Shape, paint: &mut dyn FnMut() -> Vec<u32>) -> &mut Self {
         let n = u64::try_from(shape.vertices.len()).unwrap();
         let m = u64::try_from(shape.indices.len()).unwrap();
+        let count = u64::try_from(self.v.len() / 7).unwrap() + n;
+        let indices = u64::try_from(self.t.len()).unwrap() + m;
+        if k::mg_windows(count, indices, WORDS).unwrap() {
+            // Validate against the full shape before splitting into loans.
+            let mut next = self.state;
+            if k::mg_part(&s, &mut next, n, &[]).unwrap() != 0 {
+                self.state = next;
+                return self;
+            }
+            // The last chunk decides divisibility before any earlier bad index.
+            for part in shape.indices.chunks(BATCH).rev() {
+                if k::mg_part(&s, &mut next, n, part).unwrap() != 0 {
+                    self.state = next;
+                    return self;
+                }
+            }
+            if k::mg_total(&mut next, s.kind, n, indices).unwrap() != 0 {
+                self.state = next;
+                return self;
+            }
+            let colours = paint();
+            let mut colour_parts = colours.chunks(BATCH);
+            for part in shape.vertices.chunks(BATCH) {
+                let src = pack(part);
+                let mut local = [0; 5];
+                let start = self.v.len();
+                self.v.resize(start + src.len(), 0);
+                let code = k::mg_emit(
+                    &s,
+                    &mut local,
+                    &src,
+                    &[],
+                    colour_parts.next().unwrap_or_default(),
+                    &mut self.v[start..],
+                    &mut [],
+                    usize::BITS == 32,
+                )
+                .unwrap();
+                assert_eq!(code, 0);
+            }
+            for part in shape.indices.chunks(BATCH) {
+                let start = self.t.len();
+                self.t.extend_from_slice(part);
+                assert_eq!(
+                    k::mg_rebase(self.state[0], &mut self.t[start..]).unwrap() as usize,
+                    part.len()
+                );
+            }
+            self.state = next;
+            return self;
+        }
         if k::mg_import(&s, &mut self.state, n, m).unwrap() != 0 {
             return self;
         }
-        self.append(s, &pack(shape), &shape.indices, paint)
+        self.append(s, &pack(&shape.vertices), &shape.indices, paint)
     }
     pub fn add_shape(&mut self, shape: &Shape, offset: V, rot: Quat, col: [u8; 4]) -> &mut Self {
         self.import(
@@ -234,11 +288,48 @@ impl MeshBuilder {
         }
     }
     pub fn finish(mut self) -> Result<Shape, String> {
-        let code = k::mg_finish(&mut self.state, &self.v, &self.t).unwrap();
+        let n = u64::try_from(self.v.len() / 7).unwrap();
+        let m = u64::try_from(self.t.len()).unwrap();
+        let mut offset = 0;
+        let code = if k::mg_windows(n, m, WORDS).unwrap() {
+            let mut code = k::mg_header(&mut self.state, m).unwrap();
+            if code == 0 {
+                for (i, vertices) in self.v.chunks(BATCH * 7).enumerate() {
+                    code = k::mg_vertices(&mut self.state, vertices).unwrap();
+                    if code != 0 {
+                        offset = i * BATCH;
+                        break;
+                    }
+                }
+            }
+            if code == 0 {
+                // Lend positions by index. Missing loans are reported by K.
+                let position = |id: u32| {
+                    let start = id as usize * 7;
+                    self.v.get(start..start + 3).unwrap_or_default()
+                };
+                for (i, tri) in self.t.chunks_exact(3).enumerate() {
+                    code = k::mg_face(
+                        &mut self.state,
+                        position(tri[0]),
+                        position(tri[1]),
+                        position(tri[2]),
+                    )
+                    .unwrap();
+                    if code != 0 {
+                        offset = i;
+                        break;
+                    }
+                }
+            }
+            code
+        } else {
+            k::mg_finish(&mut self.state, &self.v, &self.t).unwrap()
+        };
         if code != 0 {
             return Err(message(
                 code,
-                self.state[3] as usize,
+                offset + self.state[3] as usize,
                 self.state[4],
                 &self.t,
                 self.external,

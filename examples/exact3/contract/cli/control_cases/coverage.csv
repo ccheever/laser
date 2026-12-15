@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/tests/control_names.rs,170,test,untouched,0,,control_cases
+contract/cli/tests/it/alert_parts.rs,296,test,untouched,0,,control_cases
+contract/cli/tests/it/anatomy.rs,527,test,untouched,0,,control_cases
+contract/cli/tests/it/anatomy_slot.rs,983,test,untouched,0,,control_cases
+contract/cli/tests/it/aria.rs,480,test,untouched,0,,control_cases
+contract/cli/tests/it/at.rs,123,test,untouched,0,,control_cases
+contract/cli/tests/it/document.rs,480,test,untouched,0,,control_cases
+contract/cli/tests/it/headings.rs,247,test,untouched,0,,control_cases
+contract/cli/tests/it/menu_rows.rs,82,test,untouched,0,,control_cases
+contract/cli/tests/it/names.rs,175,test,untouched,0,,control_cases
+contract/cli/tests/it/three_forms.rs,86,test,untouched,0,,control_cases
+contract/cli/tests/it/trim.rs,57,test,untouched,0,,control_cases

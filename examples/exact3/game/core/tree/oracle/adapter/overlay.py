@@ -114,13 +114,13 @@ h=body(h,"fn frame_now(", """    chain.clear();
     let mut frame=ROOT;
     let mut total=0;
     loop {
-        let q=k::gc_tree_chain(bits(current),chain.len() as u32,total).unwrap();
+        let q=k::gc_tree_chain(bits(current),u32::try_from(chain.len()).expect("tree count exceeds u32"),total).unwrap();
         match q.op {
             0=>return frame,
             1=>{
                 let x=current.unwrap();
                 chain.push(x);
-                total=chain.len() as u32;
+                total=u32::try_from(chain.len()).expect("tree count exceeds u32");
                 current=links(w,x).parent;
             }
             2=>{
@@ -144,7 +144,7 @@ h=body(h,"fn walk(",'''    let mut depth=0;
         let next=loop {
             let n=k::gc_tree_walk(&mut path.0,depth,bits(Some(x)),bits(parent)).unwrap();
             if n>0 {break n;}
-            let cap=k::gc_tree_grow(path.0.len() as u32,1).unwrap();
+            let cap=k::gc_tree_grow(u32::try_from(path.0.len()).expect("tree count exceeds u32"),1).unwrap();
             assert_ne!(cap,0);
             path.0.resize(cap as usize,0);
         };

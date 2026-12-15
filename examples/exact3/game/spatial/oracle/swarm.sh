@@ -8,7 +8,7 @@ python3 oracle/swarm.py "$dir/swarm"
   for name in move spawn chase; do : >"$name"; done
   ./trace
 ) | tee "$dir/swarm-hash.log"
-cat types.lsrk points.lsrk vendor/math/types.lsrk vendor/math/turn.lsrk vendor/data/text.lsrk vendor/data/digest.lsrk digest.lsrk swarm.lsrk oracle/swarm.lsrk >"$dir/swarm_check.lsrk"
+cat types.lsrk points.lsrk vendor/math/types.lsrk vendor/math/turn.lsrk "$dir/base.lsrk" vendor/data/text.lsrk vendor/data/digest.lsrk digest.lsrk swarm.lsrk oracle/swarm.lsrk >"$dir/swarm_check.lsrk"
 python3 oracle/swarm_vectors.py "$dir/swarm" >>"$dir/swarm_check.lsrk"
 python3 oracle/script_vectors.py "$dir/vectors" survey >>"$dir/swarm_check.lsrk"
 "$LASER" test "$dir/swarm_check.lsrk" 2>&1 | tee "$dir/swarm.log"

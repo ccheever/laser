@@ -234,6 +234,9 @@ pub fn test_la_scene_priority() -> bool:
 	var input: FixedArray[u64, 9]=fixed_new()
 	var patches: FixedArray[u64, 12]=fixed_new()
 	var small: FixedArray[u64, 8]=fixed_new()
+	var short: FixedArray[u64, 7]=fixed_new()
+	if la_scene_patch_table(input: input.as_slice().take(3), edit patches: short.as_mut_slice()): return false
+	if la_scene_patch_table(input: input.as_slice().take(2), edit patches: small.as_mut_slice()): return false
 	input[0]=1
 	input[1]=4294967299
 	input[3]=4
@@ -493,3 +496,35 @@ pub fn test_la_scene_order() -> bool:
 		if i==2: row[12]=4294967296
 	row[7]=4294967296
 	return la_interim_plan(edit state: state.as_mut_slice(), published: row.as_slice(), previous: zero.as_slice(), positions: zero.as_slice(), map: zero.as_slice().take(0), edit plan: plan.as_mut_slice())
+
+pub fn test_la_scene_single_side() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 52]=fixed_new()
+	if la_layout_job_published_child(patches: rows.as_slice().take(0), node: 1, index: 0, child: 7)!=7: return false
+	if not la_scene_geometry_equal(rows: rows.as_slice(), a: 0, b: 1): return false
+	for i in 5..<19:
+		rows[i]=1
+		if la_scene_geometry_equal(rows: rows.as_slice(), a: 0, b: 1): return false
+		rows[i]=0
+	var edges: FixedArray[u64, 3]=fixed_new()
+	var stack: FixedArray[u64, 4]=fixed_new()
+	var meta: FixedArray[u64, 113]=fixed_new()
+	var pool: FixedArray[u64, 1024]=fixed_new()
+	var pending: FixedArray[u64, 4]=fixed_new()
+	var heap: FixedArray[u64, 2]=fixed_new()
+	var ops: FixedArray[u64, 44]=fixed_new()
+	var consumed: FixedArray[u64, 2]=fixed_new()
+	rows[0]=1
+	rows[26]=2
+	rows[30]=1
+	var j=la_receipt_diff_job_new(base: LA_SCENE_NONE, root: 1)
+	var budget=la_budget_new(1)
+	if not la_receipt_diff_job_step(edit j:, edit budget:, rows: rows.as_slice(), edges: edges.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
+	if j.count!=2 or ops[1]!=2 or ops[23]!=1: return false
+	let empty=la_receipt_diff_job_kept(edit j:)
+	if empty.ops.count!=0: return false
+	// Only the first unmatched visit fits. Do not advance it after refusal.
+	j=la_receipt_diff_job_new(base: 0, root: 1)
+	budget=la_budget_new(1)
+	if la_receipt_diff_job_step(edit j:, edit budget:, rows: rows.as_slice(), edges: edges.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
+	return j.refused and j.heap==1 and j.live==1 and j.count==0

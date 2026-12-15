@@ -1,0 +1,44 @@
+fn cl_styles_test_type_bindings(input: Slice[u8], status: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u32,25]=fixed_new()
+  var reply: u32=0
+  var offset: u32=0
+  var length: u32=0
+  var typed=false
+  var marked=false
+  var p: u32=2
+  for i in 0..<3:
+    let result=cl_styles_type_bindings(kind: as_u32(input[0]), selected: input[1]==1, written: input[2]==1, rows: input.tail(4), reply:, offset:, length:, edit dst: dst.as_mut_slice())
+    let op=result>>32
+    let count=as_u32(result)
+    if count>5: return false
+    for j in 0..<count:
+      if p>expected.len or expected.len-p<12: return false
+      let at=j*5
+      if dst[at]!=as_u32(expected[p]) or dst[at+1]!=as_u32(expected.read_u16_le(p+1)): return false
+      if dst[at+2]!=expected.read_u32_le(p+3) or dst[at+3]!=expected.read_u32_le(p+7): return false
+      if dst[at+4]!=as_u32(expected[p+11]): return false
+      p+=12
+    if op==1:
+      if typed or marked: return false
+      typed=true
+      offset=65535
+      length=23
+      reply=1
+      if input[3]==1: reply=2
+    else if op==2:
+      if marked or not typed: return false
+      marked=true
+      offset=31
+      length=7
+      reply=3
+    else:
+      return op==status and typed==(expected[0]==1) and marked==(expected[1]==1) and p==expected.len
+  return false
+
+pub fn test_cl_styles_type_binding_boundary() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u32,4]=fixed_new()
+  if cl_styles_type_bindings(kind: 8, selected: true, written: true, rows: b"", reply: 1, offset: 0, length: 1, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_type_bindings(kind: 7, selected: true, written: true, rows: b"123456", reply: 0, offset: 0, length: 0, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_styles_type_bindings(kind: 8, selected: true, written: false, rows: b"", reply: 3, offset: 0, length: 0, edit dst: dst.as_mut_slice())==CL_TAGS_BAD

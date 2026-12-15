@@ -77,7 +77,7 @@ package. No archived answer stream substitutes for a runtime call.
 | hypot on arbitrary finite magnitudes against one | 3,000,000 | 655 | 1 ulp |
 | hypot on general pairs including exceptions | 100,048 | 354 | 1 ulp |
 | sqrt on magnitudes and exceptions | 3,000,008 | 0 | 0 ulp |
-| Replay bands | 44,469 | 5 | 1 raw unit |
+| Replay bands | 44,472 | 5 | 1 raw unit |
 | Targeted polygons with translated origin | 3,000,000 | 0 | 0 raw units |
 | Targeted polygons near zero | 3,000,000 | 5,083 | 1 raw unit |
 
@@ -107,10 +107,10 @@ both functions directly with the same driver as macOS.
 ## Ownership and checks
 
 The four rows count 595 source lines and 175 replayed test lines.
-The crate keeps one definition per record in model.lsrk. The compiler
-can share integer-only declarations, but the helper signatures use
-ShPlacedShape by value, and ShEdge and ShCorners contain f64 fields.
-The join remains necessary. The merged layout-unit snapshot at
+The crate keeps one definition per record in model.lsrk. Compiler update 3
+supports record arguments across files. ShEdge and ShCorners still
+use f64 fields, so the build continues to join the K sources.
+The merged layout-unit snapshot at
 `daff9eff81aeaf8ef3e2a581964187be2f3c0634` supplies lu_raw and
 LU_SCALE. The [earlier trial](../../../shape_exclusions/exclusions.lsrk)
 supplied the lattice chord, arc search, corner normalization, run scan,
@@ -122,20 +122,20 @@ K reserves scratch from both ends and releases the polygon region
 on return. Gaps overwrite consumed exclusions. The host supplies
 disjoint backing storage and retries a whole query on capacity refusal.
 Both public queries certify no allocation. Lean approved 376/449 library
-sites with 73 runtime checks, and 554/628 including tests, leaving 74.
+sites with 73 runtime checks, and 557/631 including tests, leaving 74.
 Those counts match on native64 and Wasm32. They establish neither
 numerical equality nor termination.
 
 The [evidence file](evidence.json) contains the toolchain identities,
 measured retries and checks. The [mutation account](AUDIT-RESPONSE.md)
-distinguishes the 74 regression edits from the 360 kmutate probes.
+distinguishes the 76 regression edits from the 360 kmutate probes.
 The private midpoint test takes endpoints −1 and the binary64 successor
 of 1. The sum-first edit gives 2^-53 instead of zero. Equality within
 a tie uses stable insertion in K. Rust leaves its unstable sort order
 unspecified. Large coincident groups beyond the checked inputs remain
 a risk. Portable slice counts stop at u32.
 
-The full gate ran in a fresh clone of f7c812ac2 from outside the work
+In Round 2 the full gate ran in a fresh clone of f7c812ac2 from outside the work
 tree. With the K sources unchanged, I repeated both Wasm replays after
 strengthening the empty-query assertion. All 44,469 bands and 88,938
 edges passed with 76,290 retries in each mode. The final K-only archive
@@ -143,9 +143,17 @@ test also exercised the revised temporary-directory fallback. I then
 regenerated evidence after promoting the polygon row. That rung was
 the sole difference from the clone's JSON.
 
+In Round 3 the full gate ran on compiler `2f0700f0` with fresh caches.
+The library digest stayed the same. The three new horizontal cases
+brought each native and Wasm replay to 44,472 bands, 88,944 edges and
+76,293 capacity retries in both modes. All 15 private tests passed.
+The crossing test added three Lean approvals and no runtime checks.
+A separate K-only run passed with both Rust tree variables unset.
+
 The [adapter workspace](oracle/adapter/workspace.py) removes all shape
 implementation modules. K supplies both queries and constructor defaults.
-The seven shape tests made 27 band and five edge calls. The layout-block
+The seven shape tests made seven constructor calls, 27 band calls
+and five edge calls. The layout-block
 test dependency passed 192 tests with 21 upstream ignores. Its three
 band calls came from one test and there were no dependent edge calls.
 These integration counts are narrower than the numerical replay.

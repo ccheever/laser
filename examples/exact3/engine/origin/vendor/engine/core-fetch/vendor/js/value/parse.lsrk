@@ -1,0 +1,345 @@
+// Cursor positions are byte offsets. Consume the offending byte for a
+// peek error so that the same line/column calculation covers both cases.
+fn jv_peek(s: Slice[u8], at: u32) -> u32:
+	if at==s.len: return 256
+	return as_u32(s[at])
+
+fn jv_space(s: Slice[u8], edit c: JvCursor) -> u32:
+	let start=c.at
+	for i in start..<s.len:
+		let x=as_u32(s[i])
+		if x!=32 and x!=9 and x!=10 and x!=13: return x
+		c.at=i+1
+	return 256
+
+fn jv_ident(s: Slice[u8], edit c: JvCursor, word: Slice[u8]) -> u32:
+	for i in 0..<word.len:
+		if c.at==s.len: return 4
+		c.at=c.at+1
+		if s[c.at-1]!=word[i]: return 8
+	return 0
+
+fn jv_digit(x: u32) -> bool:
+	return x>=48 and x<=57
+
+fn jv_read_number(s: Slice[u8], edit c: JvCursor, edit v: JvNode) -> u32:
+	let start=c.at
+	let neg=s[start]==45
+	if neg: c.at=c.at+1
+	if c.at==s.len: return 4
+	let first=as_u32(s[c.at])
+	c.at=c.at+1
+	if not jv_digit(first): return 11
+	var n=as_u64(first-48)
+	var zero=n==0
+	var frac=false
+	let more=c.at
+	for i in more..<s.len:
+		let x=as_u32(s[i])
+		if not jv_digit(x): break
+		c.at=i+1
+		if zero: return 11
+		let d=as_u64(x-48)
+		if n>(18446744073709551615-d)/10:
+			frac=true
+		else:
+			n=n*10+d
+	if jv_peek(s:, at: c.at)==46:
+		frac=true
+		c.at=c.at+1
+		let point=c.at
+		for i in point..<s.len:
+			let x=as_u32(s[i])
+			if not jv_digit(x): break
+			if x!=48: zero=false
+			c.at=i+1
+		if c.at==point:
+			if point==s.len: return 4
+			c.at=point+1
+			return 11
+	if (jv_peek(s:, at: c.at)|32)==101:
+		frac=true
+		c.at=c.at+1
+		let sign=jv_peek(s:, at: c.at)
+		if sign==43 or sign==45: c.at=c.at+1
+		let e=c.at
+		var power: u32=0
+		for i in e..<s.len:
+			let x=as_u32(s[i])
+			if not jv_digit(x): break
+			c.at=i+1
+			if power>(2147483647-(x-48))/10:
+				if not zero and sign!=45: return 12
+			else:
+				power=power*10+(x-48)
+		if c.at==e:
+			if e==s.len: return 4
+			c.at=e+1
+			return 11
+	if not frac and not neg:
+		v.tag=JV_POS
+		v.bits=n
+		return 0
+	if not frac and n>0 and n<=0x8000000000000000:
+		v.tag=JV_NEG
+		v.bits=0-%n
+		return 0
+	let rest=s.tail(start)
+	let text=rest.take(c.at-start)
+	if c.native:
+		v.bits=jv_native_bits(text)
+		v.tag=JV_FLOAT
+		if (v.bits&0x7ff0000000000000)==0x7ff0000000000000: return 12
+		return 0
+	let f=base_read_decimal(s: text, single: false)
+	if f.status!=0 or (f.bits&0x7ff0000000000000)==0x7ff0000000000000: return 12
+	v.tag=JV_FLOAT
+	v.bits=f.bits
+	return 0
+
+fn jv_hex(s: Slice[u8], edit c: JvCursor) -> u32:
+	let start=c.at
+	if s.len-start<4:
+		c.at=s.len
+		return 65537
+	c.at=start+4
+	var n: u32=0
+	for i in 0..<4:
+		var x=as_u32(s[start+i])
+		if jv_digit(x):
+			x=x-48
+		else:
+			x=x|32
+			if x<97 or x>102: return 65536
+			x=x-87
+		n=n*16+x
+	return n
+
+fn jv_scalar(edit pool: Arena[u8], x: u32) -> bool:
+	if x<128: return pool.push(as_u8(x))
+	if x<2048:
+		if not pool.push(as_u8(192|(x>>6))): return false
+	else:
+		if x<65536:
+			if not pool.push(as_u8(224|(x>>12))): return false
+		else:
+			if not pool.push(as_u8(240|(x>>18))): return false
+			if not pool.push(as_u8(128|((x>>12)&63))): return false
+		if not pool.push(as_u8(128|((x>>6)&63))): return false
+	return pool.push(as_u8(128|(x&63)))
+
+fn jv_escape(s: Slice[u8], edit c: JvCursor, edit pool: Arena[u8]) -> u32:
+	if c.at==s.len: return 3
+	var x=as_u32(s[c.at])
+	c.at=c.at+1
+	if x==117:
+		x=jv_hex(s:, edit c:)
+		if x==65537: return 3
+		if x==65536: return 10
+		if x>=56320 and x<=57343: return 16
+		if x>=55296 and x<56320:
+			let mark=b"\\u"
+			for j in 0..<2:
+				if c.at==s.len: return 3
+				c.at=c.at+1
+				if s[c.at-1]!=mark[j]: return 19
+			let low=jv_hex(s:, edit c:)
+			if low==65537: return 3
+			if low==65536: return 10
+			if low<56320 or low>57343: return 16
+			x=65536+(x-55296)*1024+(low-56320)
+	else:
+		if x!=34 and x!=92 and x!=47:
+			if x!=98 and x!=102 and x!=110 and x!=114 and x!=116: return 10
+			if x==98: x=8
+			if x==102: x=12
+			if x==110: x=10
+			if x==114: x=13
+			if x==116: x=9
+	if not jv_scalar(edit pool:, x:): return JV_END
+	return 0
+
+// Return the sequence length or zero. Check for overlong encodings,
+// surrogate code points and values beyond U+10FFFF before accepting.
+fn jv_width(x, y: u32) -> u32:
+	if x<128: return 1
+	if x<194 or x>244 or y<128 or y>=192: return 0
+	if x<224: return 2
+	if (x==224 and y<160) or (x==237 and y>=160): return 0
+	if x<240: return 3
+	if (x==240 and y<144) or (x==244 and y>=144): return 0
+	return 4
+
+fn jv_invalid(pool: Arena[u8], start: u32) -> u32:
+	var at=start
+	for i in start..<pool.len:
+		if i<at: continue
+		let x=as_u32(pool[i])
+		if x<128: continue
+		if pool.len-i<2: return pool.len-i
+		let w=jv_width(x:, y: as_u32(pool[i+1]))
+		if w==0 or w>pool.len-i: return pool.len-i
+		for j in 2..<w:
+			let b=as_u32(pool[i+j])
+			if b<128 or b>=192: return pool.len-i
+		at=i+w
+	return 0
+
+fn jv_string(s: Slice[u8], edit c: JvCursor, edit pool: Arena[u8]) -> u32:
+	let start=pool.len
+	c.at=c.at+1
+	let pos=c.at
+	for i in pos..<s.len:
+		if i<c.at: continue
+		let x=s[i]
+		c.at=i+1
+		if x==34:
+			c.back=jv_invalid(pool:, start:)
+			if c.back!=0: return 13
+			return 0
+		if x<32: return 14
+		if x==92:
+			let err=jv_escape(s:, edit c:, edit pool:)
+			if err!=0: return err
+		else:
+			if not pool.push(x): return JV_END
+	return 3
+
+fn jv_atom(s: Slice[u8], edit c: JvCursor, edit pool: Arena[u8], edit v: JvNode, depth: u32) -> u32:
+	let x=jv_space(s:, edit c:)
+	if x==256: return 4
+	v.start=c.at
+	if x==110: return jv_ident(s:, edit c:, word: b"null")
+	if x==116 or x==102:
+		v.tag=JV_BOOL
+		if x==102: return jv_ident(s:, edit c:, word: b"false")
+		v.bits=1
+		return jv_ident(s:, edit c:, word: b"true")
+	if x==45 or jv_digit(x): return jv_read_number(s:, edit c:, edit v:)
+	if x==34:
+		v.tag=JV_STR
+		v.off=pool.len
+		let e=jv_string(s:, edit c:, edit pool:)
+		v.count=pool.len-v.off
+		return e
+	c.at=c.at+1
+	if x!=91 and x!=123: return 9
+	if depth>=127: return 20
+	v.tag=JV_ARRAY
+	if x==123: v.tag=JV_OBJECT
+	return 0
+
+// One iteration per value or closing delimiter. Parent links are the
+// parser stack. A caller can append several independent roots.
+fn jv_parse(s: Slice[u8], edit t: Arena[JvNode], edit pool: Arena[u8], edit c: JvCursor) -> u32:
+	var parent=JV_END
+	var depth: u32=0
+	for step in 0..<s.len:
+		var v=jv_node(JV_NULL)
+		if parent!=JV_END:
+			let a=t[parent]
+			let obj=a.tag==JV_OBJECT
+			var x=jv_space(s:, edit c:)
+			if x==256:
+				if obj: return 2
+				return 1
+			if (obj and x==125) or (not obj and x==93):
+				c.at=c.at+1
+				t[parent].end=c.at
+				if obj and not jv_sort(edit t:, pool:, id: parent): return JV_END
+				parent=a.parent
+				depth-=1
+				if depth==0: break
+				continue
+			if a.count!=0:
+				c.at=c.at+1
+				if x!=44:
+					if obj: return 7
+					return 6
+				x=jv_space(s:, edit c:)
+				if x==256: return 4
+				if (obj and x==125) or (not obj and x==93):
+					c.at=c.at+1
+					return 17
+			if obj:
+				if x!=34:
+					c.at=c.at+1
+					return 15
+				v.key=pool.len
+				let e=jv_string(s:, edit c:, edit pool:)
+				if e!=0: return e
+				v.size=pool.len-v.key
+				let colon=jv_space(s:, edit c:)
+				if colon==256: return 2
+				c.at=c.at+1
+				if colon!=58: return 5
+		let e=jv_atom(s:, edit c:, edit pool:, edit v:, depth:)
+		if e!=0: return e
+		v.end=c.at
+		let id=jv_add(edit t:, parent:, v:)
+		if id==JV_END: return JV_END
+		if v.tag==JV_ARRAY or v.tag==JV_OBJECT:
+			depth+=1
+			parent=id
+		else:
+			if depth==0: break
+	if s.len==0: return 4
+	if depth>0:
+		let last=t[parent]
+		if last.tag==JV_ARRAY: return 1
+		return 2
+	if jv_space(s:, edit c:)!=256:
+		c.at=c.at+1
+		return 18
+	return 0
+
+fn jv_message(edit buf: Arena[u8], code: u32) -> bool:
+	if code==1: return jv_append(edit buf:, s: b"EOF while parsing a list")
+	if code==2: return jv_append(edit buf:, s: b"EOF while parsing an object")
+	if code==3: return jv_append(edit buf:, s: b"EOF while parsing a string")
+	if code==4: return jv_append(edit buf:, s: b"EOF while parsing a value")
+	if code==5: return jv_append(edit buf:, s: b"expected `:`")
+	if code==6: return jv_append(edit buf:, s: b"expected `,` or `]`")
+	if code==7: return jv_append(edit buf:, s: b"expected `,` or `}`")
+	if code==8: return jv_append(edit buf:, s: b"expected ident")
+	if code==9: return jv_append(edit buf:, s: b"expected value")
+	if code==10: return jv_append(edit buf:, s: b"invalid escape")
+	if code==11: return jv_append(edit buf:, s: b"invalid number")
+	if code==12: return jv_append(edit buf:, s: b"number out of range")
+	if code==13: return jv_append(edit buf:, s: b"invalid unicode code point")
+	if code==14: return jv_append(edit buf:, s: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if code==15: return jv_append(edit buf:, s: b"key must be a string")
+	if code==16: return jv_append(edit buf:, s: b"lone leading surrogate in hex escape")
+	if code==17: return jv_append(edit buf:, s: b"trailing comma")
+	if code==18: return jv_append(edit buf:, s: b"trailing characters")
+	if code==19: return jv_append(edit buf:, s: b"unexpected end of hex escape")
+	if code==20: return jv_append(edit buf:, s: b"recursion limit exceeded")
+	return false
+
+fn jv_error_text(edit buf: Arena[u8], s: Slice[u8], c: JvCursor, code: u32) -> bool:
+	var line: u64=1
+	var col: u64=0
+	let at=c.at
+	for i in 0..<at:
+		col=col+1
+		if s[i]==10:
+			line=line+1
+			col=0
+	if col>=as_u64(c.back):
+		col=col-as_u64(c.back)
+	else:
+		col=0
+	return jv_diagnostic(edit buf:, code:, line:, col:)
+
+fn jv_diagnostic(edit buf: Arena[u8], code: u32, line, col: u64) -> bool:
+	if not jv_message(edit buf:, code:): return false
+	if not jv_append(edit buf:, s: b" at line "): return false
+	if not jv_uint(edit buf:, x: line): return false
+	if not jv_append(edit buf:, s: b" column "): return false
+	return jv_uint(edit buf:, x: col)
+
+@export_abi
+fn jv_display(code: u32, line, col: u64, edit dst: Slice[u8]) -> u32:
+	var buf: Arena[u8]=arena_new(0)
+	if not jv_diagnostic(edit buf:, code:, line:, col:): return JV_END
+	return jv_publish(dst_in: buf, status: 0, edit dst:)

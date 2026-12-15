@@ -2,8 +2,8 @@
 
 Start in [vectors.rs](vectors.rs). The example imports the test fixture
 from the pinned tests, links the ordinary Rust crate, executes public
-methods and writes [vectors.txt](vectors.txt). The check driver rebuilds
-those inputs each time. It then builds the same example against the K
+methods and prints the reference stream. The driver saves the stream
+in the scratch directory and compares it with [vectors.txt](vectors.txt). It then builds the same example against the K
 implementation and compares the entire output, including error text.
 
 A line beginning with `case` starts a new empty K store. The three
@@ -59,10 +59,19 @@ The action number and a stored row's tag can differ. For example, 91
 creates a pending row tagged 92 and a context tagged 93. Admission
 returns 1 for an acquired lease, 2 for an inherited lease and 3 for a
 queued waiter. The identity is in column 0 of row zero. Results 4 through
-8 describe lease refusals. Results 10 through 19 identify a session,
+8 describe lease refusals. Result 9 refuses a depth increment past
+u32::MAX after the cancellation, parent, edge and resource guards.
+Results 10 through 19 identify a session,
 support, grant, activation or foreground failure. Results above 100
 identify a typed input failure. [messages.lsrk](../messages.lsrk)
 formats the diagnostic from the failure and its arguments.
+
+Command 107 takes the arithmetic mode in word 0. In checked mode a
+zero reply is an overflow refusal and leaves the generation unchanged.
+In release mode K wraps to zero and commits it. Retain uses word 3 for
+the same selection. Result 2^32 refuses overflow. The next two results
+encode successful counts of zero and one after a wrap. Command 49 with
+a zero package returns the number of frozen snapshot keys.
 
 A reply returns 0 on success, 1 on duplicate resolution, 2 on
 cancellation, 3 while awaiting a lease and 4 on predicate refusal.
@@ -95,4 +104,4 @@ K with Lean enabled and links the emitted C for ABI calls. The owner
 run exercises the production owner methods and the full dispatch.
 A ten-second alarm on native calls detects nonadvancing mutated loops.
 Compilation has its own longer timeout. The main check runs all three K
-arms, the 37 directed mutations and the integrated Rust suites.
+arms, the 38 directed mutations and the integrated Rust suites.

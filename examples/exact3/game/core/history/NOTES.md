@@ -24,8 +24,10 @@ gc_history_released before gc_history_restore_done. Pass a failed
 completion immediately on interruption. Never release a quarantined
 suffix. Only the provider that owns a root touches its payload.
 
-The native overlay substitutes the control decisions and diagnostic
-formatter. It cannot bind an arbitrary Rust Game to the private
+The native overlay drives gc_history_apply_next for capture installation
+and retirement and gc_history_effect for setup, tick, edit and rebuild.
+A normal return advances the phase. Unwinding ends the sequence. K also
+issues and compares stamps and formats typed errors. It cannot bind an arbitrary Rust Game to the private
 specialized owner. A complete join still needs closed games that wire
 the world, input and frame calls to the same roots and service the
 release and advance protocols.

@@ -10,7 +10,15 @@ out.mkdir(exist_ok=True)
 # Store once per function and test thread. Only the generated bindings of
 # this extra build are instrumented. Do not use it for allocation assertions.
 def instrument(m):
-    return m[0]+'''
+    prefix=m[0].replace("{\n","{\n"+"""
+    static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *SKIP.get_or_init(||std::env::var("PC_SKIP_K").as_deref()==Ok("API")){
+        use std::io::Write;
+        writeln!(std::fs::OpenOptions::new().append(true).open(std::env::var_os("PC_CALLS").unwrap()).unwrap(),"!API").unwrap();
+        return Err(LaserError::ContractViolation);
+    }
+""".replace("API",m[1]),1)
+    return prefix+'''
     std::thread_local! { static SEEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
     SEEN.with(|flag| {
         if !flag.replace(true){
@@ -68,5 +76,38 @@ def run():
         if result.returncode:print(result.stdout[-900:])
         status|=result.returncode or int(not entry['totals'] or not seen)
         Path('oracle/observed.json').write_text(json.dumps(report,indent=2)+'\n')
-    return status
+    if status:return status
+    profile=out/'profile'
+    args=['rustc','--edition=2021','--test','oracle/profile_check.rs','-Ldependency='+str(out),
+          '--extern','pc_bridge='+str(lib),'-o',str(profile)]
+    subprocess.run(args,check=True)
+    report['profile_compile']=args
+    for key in ('profile','entries'):
+        path=out/(key+'.calls')
+        path.write_text('')
+        env['PC_CALLS']=str(path)
+        if key=='profile':
+            args=[str(profile)]
+            result=subprocess.check_output(args,env=env,text=True)
+        else:
+            args=['cargo','test','--offline','--locked','-p','exact-game-physics-core','--test','pc_entries','--','--test-threads=1']
+            for root,ctx in [(s/'stock/game',os.environ),(wd,env)]:
+                test=root/'physics/core/tests/pc_entries.rs'
+                test.write_bytes(Path('oracle/entries.rs').read_bytes())
+                result=subprocess.check_output(args,env=ctx,cwd=root,text=True)
+                if root!=wd:
+                    test.unlink()
+                    stock=summary(result)
+            assert stock==summary(result)
+        seen=defaultdict(set)
+        for line in path.read_text().splitlines():
+            name,api=line.split('\t')
+            seen[name].add(api)
+        report[key]=dict(command=args,calls={k:sorted(v) for k,v in seen.items()},**summary(result))
+    from bypass import reject,ledger
+    ledger(report,Path(os.environ["RUST_TREE"]))
+    try:report['bypasses']=reject(report,wd,env,out,profile)
+    finally:test.unlink()
+    Path('oracle/observed.json').write_text(json.dumps(report,indent=2)+'\n')
+    return 0
 if __name__=='__main__':raise SystemExit(run())

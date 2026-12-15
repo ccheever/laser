@@ -45,3 +45,17 @@ reports and change feeds. See the table in README.md for the division
 of work. No shared types need changing. The sole maintained Tree ledger
 is tree/coverage.csv. Please use its rows when refreshing the aggregate.
 The snapshot in core/coverage.csv still describes the initial Tree slice.
+
+## Clean archive audit
+
+The Tree ledger now uses wc -l for all 15 files. It counts 4,870 lines
+including 1,390 source lines. The assignment inventory adds one terminal
+empty line per file. Keep using the Tree ledger when generating the
+aggregate. Tree writes its fresh evidence.json inside the work directory
+printed by check.sh. The committed receipt is a snapshot.
+
+The combined 170-file build at aa1a78cb3 plus the Tree changes passed
+on both targets with 5,947 of 10,813 sites approved. The standalone
+Tree join passed with 1,613 of 2,806 approved. Validation now checks
+the dead mask when inspecting a later neighbor and returns rule 7
+if a saved owner is missing. Both changes use the existing row layout.

@@ -5,7 +5,7 @@ from shlex import quote
 
 os.environ.setdefault('HOST_CLANG', shutil.which('clang') or 'clang')
 out = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'music-run'
-files = sys.argv[1:] or sorted(p.stem for p in Path('.').glob('*.lsrk') if not p.stem.endswith('_tests'))
+files = sys.argv[1:] or sorted(str(p.with_suffix('')) for p in [*Path('.').glob('*.lsrk'), *Path('vendor/math').glob('*.lsrk')] if not p.stem.endswith('_tests'))
 status = 0
 for name in files:
     module = Path(name + '.lsrk')
@@ -18,10 +18,10 @@ for name in files:
     (folder / 'before').write_text(before)
     (folder / 'after').write_text(after)
     cmd = ('export PATH="$PWD/oracle:$PATH"; '
-           f'cat {quote(str(folder / "before"))} {quote(module.name)} {quote(str(folder / "after"))} '
+           f'cat {quote(str(folder / "before"))} {quote(str(module))} {quote(str(folder / "after"))} '
            'oracle/boundaries.lsrk >probe.lsrk && '
            '"$LASER" test probe.lsrk --target=native64 >probe.log 2>&1')
-    result = subprocess.run(['kmutate',module,'--root','.', '--max','3','--seed','1',
+    result = subprocess.run(['kmutate',module,'--root','.', '--max','3','--seed',os.environ.get('MUTATION_SEED','2'),
                              '--run',cmd,'--out',folder / 'result.tsv'])
     status |= result.returncode
 sys.exit(status)

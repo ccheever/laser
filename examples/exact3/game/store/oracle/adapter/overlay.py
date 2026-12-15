@@ -10,6 +10,8 @@ from .advice import advice
 from .paged import paged
 import re
 import shutil
+import runpy
+from pathlib import Path
 
 
 def replace(text, start, end, body):
@@ -291,6 +293,8 @@ fn main() {
     snapshots(src, replace)
     directory_users(src, replace)
     (src/"refusal.rs").write_text(advice((stock/"refusal.rs").read_text(), replace))
+    for patch in sorted(Path('.').glob('*/oracle/adapter.py')):
+        runpy.run_path(str(patch))['install'](src, stock, replace, body)
     for crate in ('store', 'core'):
         for p in (original/'game'/crate/'tests').rglob('*'):
             if p.is_file():

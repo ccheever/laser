@@ -147,7 +147,7 @@ pub(crate) struct Track {
     pub start: i64,
     pub collapsed: bool,
     pub fr_frozen: bool,
-    growing_limit_group: u32,
+    growing_limit_group: usize,
 }
 impl Track {
     fn encode(&self) -> k::GdTrack {
@@ -168,7 +168,7 @@ impl Track {
             start: self.start,
             collapsed: self.collapsed as u8,
             fr_frozen: self.fr_frozen as u8,
-            growing_limit_group: self.growing_limit_group,
+            growing_limit_group: self.growing_limit_group as u32,
         }
     }
     fn decode(t: k::GdTrack) -> Self {
@@ -180,7 +180,7 @@ impl Track {
             start: t.start,
             collapsed: t.collapsed != 0,
             fr_frozen: t.fr_frozen != 0,
-            growing_limit_group: t.growing_limit_group,
+            growing_limit_group: t.growing_limit_group as usize,
         }
     }
     pub fn new(
@@ -191,16 +191,12 @@ impl Track {
         calc: &CalcTable,
     ) -> Result<(Self, bool), UnitDiagnostic> {
         let (count, ex) = explicit;
-        let slot = k::gd_track_select(
-            index,
-            count.try_into().unwrap(),
-            ex.is_some(),
-            implicit.len().try_into().unwrap(),
-        )
-        .unwrap();
+        let slot =
+            k::gd_track_select_wide(index, count as u64, ex.is_some(), implicit.len() as u64)
+                .unwrap();
         let t = match slot {
-            u32::MAX => ex.unwrap(),
-            4294967294 => &GridTrackSize::Auto,
+            u64::MAX => ex.unwrap(),
+            0xfffffffffffffffe => &GridTrackSize::Auto,
             i => &implicit[i as usize],
         };
         let r = resolve(t, basis, calc);
@@ -329,13 +325,20 @@ impl IntrinsicStage {
             flexible,
         )
         .unwrap();
-        *t = Track::decode(row);
+        t.base = u(row.base);
     }
     pub fn apply(self, t: &mut Track, proposed: i64, group: usize) {
         let mut row = t.encode();
-        k::gd_intrinsic_stage_apply(self as u32, &mut row, proposed, group.try_into().unwrap())
-            .unwrap();
+        let selected = k::gd_intrinsic_stage_apply_wide(
+            self as u32,
+            &mut row,
+            proposed,
+            group as u64,
+            t.growing_limit_group as u64,
+        )
+        .unwrap();
         *t = Track::decode(row);
+        t.growing_limit_group = selected as usize;
     }
 }
 
@@ -359,6 +362,26 @@ impl PlannedTracks {
     pub fn ensure_len(&mut self, len: usize) {
         assert!(self.0.get_mut().ensure(0, len.try_into().unwrap()).unwrap())
     }
+    pub fn or_insert(&mut self, index: usize, value: i64) {
+        assert!(self
+            .0
+            .get_mut()
+            .publish(
+                0,
+                &[1, 0, 1, u32::try_from(index).unwrap() as u64, value as u64]
+            )
+            .unwrap());
+    }
+    pub fn max_insert(&mut self, index: usize, value: i64) {
+        assert!(self
+            .0
+            .get_mut()
+            .publish(
+                0,
+                &[1, 0, 2, u32::try_from(index).unwrap() as u64, value as u64]
+            )
+            .unwrap());
+    }
     pub fn pop(&mut self) -> Option<(usize, i64)> {
         let mut dst = [0; 2];
         self.0
@@ -381,7 +404,7 @@ impl Spread {
     ) -> Self {
         let mut s = session();
         assert!(s
-            .begin(
+            .begin_wide(
                 0,
                 range.start.try_into().unwrap(),
                 range.end.try_into().unwrap(),
@@ -389,7 +412,7 @@ impl Spread {
                 target.raw(),
                 gap.raw(),
                 flexible,
-                group.try_into().unwrap()
+                group as u64
             )
             .unwrap());
         Self(s)
@@ -417,7 +440,7 @@ impl Spread {
                 t.base as u64,
                 t.has_limit as u64,
                 t.limit as u64,
-                t.growing_limit_group as u64,
+                tracks[at as usize].growing_limit_group as u64,
             ];
         }
         let mut action = [0; 5];

@@ -67,7 +67,12 @@ fn bad() -> RuntimeFault {
     }
 }
 pub fn decode_arg_list(data: &[u8]) -> Result<Vec<Value>, RuntimeFault> {
-    let mut nodes = vec![0; 2 * data.len()];
+    let words = data
+        .len()
+        .checked_mul(2)
+        .and_then(|n| i32::try_from(n).ok())
+        .ok_or_else(bad)?;
+    let mut nodes = vec![0; words as usize];
     let n = k::ja_plan_decode(data, &mut nodes).unwrap() as usize;
     if n == 0 {
         return Err(bad());
@@ -81,7 +86,10 @@ pub fn decode_arg_list(data: &[u8]) -> Result<Vec<Value>, RuntimeFault> {
             0 => Value::Number(f64::from_bits(x)),
             1 => Value::Bool(x != 0),
             2 => Value::str(
-                std::str::from_utf8(&data[x as u32 as usize..][..(x >> 32) as usize]).unwrap(),
+                std::str::from_utf8(
+                    &data[(x & u64::from(u32::MAX)) as usize..][..(x >> 32) as usize],
+                )
+                .unwrap(),
             ),
             3 => Value::Unit,
             4 => Value::Option(None),
@@ -133,15 +141,16 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
             config.agent_seed.is_some() as u64,
             config.agent_seed.unwrap_or_default(),
         ];
-        assert!(s
-            .configure(
+        assert!(
+            s.configure(
                 0,
                 &words,
                 module.name.as_bytes(),
                 &module.bytes,
                 module.format as u32
             )
-            .unwrap());
+            .unwrap()
+        );
         assert_eq!(s.factory_request(0).unwrap(), 2);
         let engine = factory(&read_config(&mut s));
         assert_eq!(s.init(0, engine.is_ok()).unwrap(), engine.is_ok());
@@ -239,17 +248,23 @@ impl<E: JsEngine, F: FnMut(&EngineConfig) -> Result<E, RuntimeFault>> StatelessD
             .map_or_else(Vec::new, |v| std::mem::take(&mut v.console_lines));
         let mut lines = Vec::new();
         for line in &console_lines {
-            lines.extend_from_slice(&(line.len() as u32).to_le_bytes());
+            lines.extend_from_slice(
+                &(u32::try_from(line.len()).expect("console line too long")).to_le_bytes(),
+            );
             lines.extend_from_slice(line.as_bytes())
         }
         if fault.is_none() && s.pending_fault(0).unwrap() == 9 {
             fault = Some(bad())
         }
         let (_, num, text) = fault.as_ref().map_or((0, 0, ""), RuntimeFault::parts);
-        assert!(s
-            .publish(0, call.source.as_bytes(), text.as_bytes(), &lines, num)
-            .unwrap());
-        let record = read_record(s, self.records.len() as u32);
+        assert!(
+            s.publish(0, call.source.as_bytes(), text.as_bytes(), &lines, num)
+                .unwrap()
+        );
+        let record = read_record(
+            s,
+            u32::try_from(self.records.len()).expect("record index overflow"),
+        );
         let reply = match &record.fault {
             Some(f) => Err(f.to_call_failure(&record.source)),
             None => Ok(outcome.unwrap().value_bytes),
@@ -310,6 +325,6 @@ fn read_record(s: &mut k::host::Session, i: u32) -> CallRecord {
         console_lines,
         fault,
         vm_retired: row[3] != 0,
-        engine_crossings: row[1] as u32,
+        engine_crossings: u32::try_from(row[1]).expect("invalid crossing count"),
     }
 }

@@ -45,23 +45,26 @@ fn vecrow(
     f.write_all(&row).unwrap();
 }
 fn enc(v: &Value, out: &mut Vec<u8>) {
+    enc_mode(v, out, false)
+}
+fn enc_mode(v: &Value, out: &mut Vec<u8>, result: bool) {
     match v {
         Value::Number(x) => {
             out.push(0);
-            out.extend(x.to_bits().to_le_bytes())
+            out.extend(if result && x.is_nan() { 0x7ff8000000000000 } else { x.to_bits() }.to_le_bytes())
         }
         Value::Bool(x) => out.extend([1, *x as u8]),
         Value::Unit => out.push(4),
         Value::Option(None) => out.push(3),
         Value::Option(Some(x)) => {
             out.push(5);
-            enc(x, out)
+            enc_mode(x, out, result)
         }
         Value::List(xs) | Value::Record(xs) => {
             out.push(if matches!(v, Value::List(_)) { 14 } else { 13 });
             word(out, xs.len());
             for x in xs.iter() {
-                enc(x, out)
+                enc_mode(x, out, result)
             }
         }
         _ => {
@@ -411,7 +414,7 @@ fn observe_program(p:&Plan,wire:&[u8],n:usize,extra:Vec<Value>){
             Ok(steps) => match ce::run(&steps, p, &mut snap) {
                 Ok(v) => {
                     want.push(0);
-                    enc(&v, &mut want)
+                    enc_mode(&v, &mut want, true)
                 }
                 Err(t) => {
                     want.push(2);
@@ -554,6 +557,11 @@ fn more_calls(){
    observe_program(&plan,&bytes,0,args.to_vec());
  };
  let call=|id:u8,args:&[Value]|program(args,&[33,id]);
+ for raw in [0x444b1ae4d6e2ef51,0xd1b0f287ca1d5254,0x4735732e8c3a1f79,0x4015fdbcffffffff,0x4015fdbd00000000] {
+   for id in [52,53] { call(id,&[n(f64::from_bits(raw))]); }
+ }
+ for id in [38,56] { call(id,&[Value::str("꟝ɷ𝽀𝽁")]); }
+ for op in 15..=26 { for x in [-0.,0.,1.,f64::NAN] { program(&[n(x),n(x)], &[op]); } }
  let s=Value::str;
  let l=Value::list;
  let xs=l(vec![n(2.),n(1.),n(3.)]);

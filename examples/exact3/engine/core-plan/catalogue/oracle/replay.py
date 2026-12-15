@@ -1,4 +1,4 @@
-import struct
+import struct, fixtures
 from collections import defaultdict
 from pathlib import Path
 
@@ -10,8 +10,12 @@ def literal(b):
 def tests(data):
     code=Path("oracle/replay.lsrk").read_text()
     groups=defaultdict(list)
+    extra=[]
     for line in data.splitlines():
         op,key,*args=line.split("\t")
+        if op=="schema":
+            extra.append(fixtures.replay(key,len(extra),literal))
+            continue
         vals=list(map(int,args))
         key=key.encode()
         if op=="source_rows":
@@ -40,4 +44,4 @@ def tests(data):
                 code+=f"\treturn cp_catalogue_names(g: {group[-1]},data: {b})\n"
             else:
                 code+=f"\treturn cp_catalogue_batch({b})\n"
-    return code
+    return code+"".join(extra)

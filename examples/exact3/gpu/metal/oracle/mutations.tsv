@@ -1,0 +1,740 @@
+file	line	class	was	became	result	seconds	source
+reports/ticks.lsrk	7	2	+	-	refused	1	return u32_to_f64(as_u32(n>>32))*4294967296.0+u32_to_f64(as_u32(n))
+reports/ticks.lsrk	7	2	>>	<<	refused	1	return u32_to_f64(as_u32(n>>32))*4294967296.0+u32_to_f64(as_u32(n))
+reports/ticks.lsrk	7	3	32	31	refused	1	return u32_to_f64(as_u32(n>>32))*4294967296.0+u32_to_f64(as_u32(n))
+reports/ticks.lsrk	7	3	32	33	refused	1	return u32_to_f64(as_u32(n>>32))*4294967296.0+u32_to_f64(as_u32(n))
+reports/ticks.lsrk	10	1	start==0xffffffffffffffff or end==0xffffffffffffffff	true	refused	1	if start==0xffffffffffffffff or end==0xffffffffffffffff: return 0xffffffffffffffff
+reports/ticks.lsrk	10	1	==	!=	refused	1	if start==0xffffffffffffffff or end==0xffffffffffffffff: return 0xffffffffffffffff
+reports/ticks.lsrk	10	1	==	!=	refused	1	if start==0xffffffffffffffff or end==0xffffffffffffffff: return 0xffffffffffffffff
+reports/ticks.lsrk	10	1	start==0xffffffffffffffff or end==0xffffffffffffffff	false	refused	1	if start==0xffffffffffffffff or end==0xffffffffffffffff: return 0xffffffffffffffff
+reports/ticks.lsrk	10	1	or	and	refused	1	if start==0xffffffffffffffff or end==0xffffffffffffffff: return 0xffffffffffffffff
+reports/ticks.lsrk	10	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if start==0xffffffffffffffff or end==0xffffffffffffffff: return 0xffffffffffffffff
+reports/ticks.lsrk	10	3	0xffffffffffffffff	0x10000000000000000	refused	0	if start==0xffffffffffffffff or end==0xffffffffffffffff: return 0xffffffffffffffff
+reports/ticks.lsrk	10	3	0xffffffffffffffff	0x10000000000000000	refused	0	if start==0xffffffffffffffff or end==0xffffffffffffffff: return 0xffffffffffffffff
+reports/ticks.lsrk	10	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if start==0xffffffffffffffff or end==0xffffffffffffffff: return 0xffffffffffffffff
+reports/ticks.lsrk	10	3	0xffffffffffffffff	0x10000000000000000	refused	0	if start==0xffffffffffffffff or end==0xffffffffffffffff: return 0xffffffffffffffff
+reports/ticks.lsrk	10	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if start==0xffffffffffffffff or end==0xffffffffffffffff: return 0xffffffffffffffff
+reports/ticks.lsrk	11	1	now.cpu<=base.cpu or now.gpu<=base.gpu	true	refused	1	if now.cpu<=base.cpu or now.gpu<=base.gpu: return 0xffffffffffffffff
+reports/ticks.lsrk	11	1	now.cpu<=base.cpu or now.gpu<=base.gpu	false	refused	1	if now.cpu<=base.cpu or now.gpu<=base.gpu: return 0xffffffffffffffff
+reports/ticks.lsrk	11	1	<=	<	refused	1	if now.cpu<=base.cpu or now.gpu<=base.gpu: return 0xffffffffffffffff
+reports/ticks.lsrk	11	1	or	and	refused	1	if now.cpu<=base.cpu or now.gpu<=base.gpu: return 0xffffffffffffffff
+reports/ticks.lsrk	11	1	<=	<	refused	1	if now.cpu<=base.cpu or now.gpu<=base.gpu: return 0xffffffffffffffff
+reports/ticks.lsrk	11	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if now.cpu<=base.cpu or now.gpu<=base.gpu: return 0xffffffffffffffff
+reports/ticks.lsrk	11	3	0xffffffffffffffff	0x10000000000000000	refused	0	if now.cpu<=base.cpu or now.gpu<=base.gpu: return 0xffffffffffffffff
+reports/ticks.lsrk	12	1	end<=start	true	refused	1	if end<=start: return 0
+reports/ticks.lsrk	12	1	end<=start	false	refused	1	if end<=start: return 0
+reports/ticks.lsrk	12	1	<=	<	SURVIVED	1	if end<=start: return 0
+reports/ticks.lsrk	12	3	0	1	refused	1	if end<=start: return 0
+reports/ticks.lsrk	13	2	-	+	refused	1	let scale=gm_ticks_float(now.cpu-base.cpu)/gm_ticks_float(now.gpu-base.gpu)
+reports/ticks.lsrk	13	2	-	+	refused	1	let scale=gm_ticks_float(now.cpu-base.cpu)/gm_ticks_float(now.gpu-base.gpu)
+reports/ticks.lsrk	14	2	-	+	refused	1	let nanos=f64_from_bits(base_round(f64_to_bits(gm_ticks_float(end-start)*scale)))
+reports/ticks.lsrk	15	1	>=	>	SURVIVED	1	if nanos>=18446744073709551616.0: return 0xffffffffffffffff
+reports/ticks.lsrk	15	1	nanos>=18446744073709551616.0	false	SURVIVED	1	if nanos>=18446744073709551616.0: return 0xffffffffffffffff
+reports/ticks.lsrk	15	1	nanos>=18446744073709551616.0	true	refused	1	if nanos>=18446744073709551616.0: return 0xffffffffffffffff
+reports/ticks.lsrk	15	3	0xffffffffffffffff	0x10000000000000000	refused	0	if nanos>=18446744073709551616.0: return 0xffffffffffffffff
+reports/ticks.lsrk	15	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if nanos>=18446744073709551616.0: return 0xffffffffffffffff
+reports/ticks.lsrk	16	1	nanos>=9223372036854775808.0	true	refused	1	if nanos>=9223372036854775808.0:
+reports/ticks.lsrk	16	1	nanos>=9223372036854775808.0	false	refused	1	if nanos>=9223372036854775808.0:
+reports/ticks.lsrk	16	1	>=	>	refused	1	if nanos>=9223372036854775808.0:
+reports/ticks.lsrk	17	2	|	&	refused	1	return as_u64(f64_to_i64_sat(nanos-9223372036854775808.0))|0x8000000000000000
+reports/ticks.lsrk	17	2	-	+	refused	1	return as_u64(f64_to_i64_sat(nanos-9223372036854775808.0))|0x8000000000000000
+reports/ticks.lsrk	17	3	0x8000000000000000	0x8000000000000001	refused	1	return as_u64(f64_to_i64_sat(nanos-9223372036854775808.0))|0x8000000000000000
+reports/ticks.lsrk	17	3	0x8000000000000000	0x7fffffffffffffff	refused	1	return as_u64(f64_to_i64_sat(nanos-9223372036854775808.0))|0x8000000000000000
+reports/duration.lsrk	6	2	>>	<<	refused	1	let exponent=as_u32(bits>>52)
+reports/duration.lsrk	6	3	52	53	refused	1	let exponent=as_u32(bits>>52)
+reports/duration.lsrk	6	3	52	51	refused	1	let exponent=as_u32(bits>>52)
+reports/duration.lsrk	7	1	>=	>	SURVIVED	1	if exponent<992 or exponent>=1058: return 0
+reports/duration.lsrk	7	1	or	and	refused	1	if exponent<992 or exponent>=1058: return 0
+reports/duration.lsrk	7	1	<	<=	refused	1	if exponent<992 or exponent>=1058: return 0
+reports/duration.lsrk	7	1	exponent<992 or exponent>=1058	true	refused	1	if exponent<992 or exponent>=1058: return 0
+reports/duration.lsrk	7	1	exponent<992 or exponent>=1058	false	refused	1	if exponent<992 or exponent>=1058: return 0
+reports/duration.lsrk	7	3	992	991	SURVIVED	1	if exponent<992 or exponent>=1058: return 0
+reports/duration.lsrk	7	3	1058	1059	SURVIVED	1	if exponent<992 or exponent>=1058: return 0
+reports/duration.lsrk	7	3	0	1	refused	1	if exponent<992 or exponent>=1058: return 0
+reports/duration.lsrk	7	3	1058	1057	refused	1	if exponent<992 or exponent>=1058: return 0
+reports/duration.lsrk	7	3	992	993	refused	1	if exponent<992 or exponent>=1058: return 0
+reports/duration.lsrk	8	2	|	&	refused	1	let significand=(bits&0xfffffffffffff)|0x10000000000000
+reports/duration.lsrk	8	2	&	|	refused	1	let significand=(bits&0xfffffffffffff)|0x10000000000000
+reports/duration.lsrk	8	3	0xfffffffffffff	0xffffffffffffe	refused	1	let significand=(bits&0xfffffffffffff)|0x10000000000000
+reports/duration.lsrk	8	3	0xfffffffffffff	0x10000000000000	refused	1	let significand=(bits&0xfffffffffffff)|0x10000000000000
+reports/duration.lsrk	8	3	0x10000000000000	0x10000000000001	refused	1	let significand=(bits&0xfffffffffffff)|0x10000000000000
+reports/duration.lsrk	8	3	0x10000000000000	0xfffffffffffff	refused	1	let significand=(bits&0xfffffffffffff)|0x10000000000000
+reports/duration.lsrk	9	2	>>	<<	refused	1	let upper=(significand>>32)*1000000000
+reports/duration.lsrk	9	3	1000000000	999999999	refused	1	let upper=(significand>>32)*1000000000
+reports/duration.lsrk	9	3	1000000000	1000000001	refused	1	let upper=(significand>>32)*1000000000
+reports/duration.lsrk	9	3	32	31	refused	1	let upper=(significand>>32)*1000000000
+reports/duration.lsrk	9	3	32	33	refused	1	let upper=(significand>>32)*1000000000
+reports/duration.lsrk	10	2	&	|	refused	1	let lower=(significand&0xffffffff)*1000000000
+reports/duration.lsrk	10	3	1000000000	1000000001	refused	1	let lower=(significand&0xffffffff)*1000000000
+reports/duration.lsrk	10	3	0xffffffff	0xfffffffe	refused	1	let lower=(significand&0xffffffff)*1000000000
+reports/duration.lsrk	10	3	0xffffffff	0x100000000	refused	1	let lower=(significand&0xffffffff)*1000000000
+reports/duration.lsrk	10	3	1000000000	999999999	refused	1	let lower=(significand&0xffffffff)*1000000000
+reports/duration.lsrk	11	2	&	|	refused	1	let mid=(upper&0xffffffff)+(lower>>32)
+reports/duration.lsrk	11	2	+	-	refused	1	let mid=(upper&0xffffffff)+(lower>>32)
+reports/duration.lsrk	11	2	>>	<<	refused	1	let mid=(upper&0xffffffff)+(lower>>32)
+reports/duration.lsrk	11	3	32	33	refused	1	let mid=(upper&0xffffffff)+(lower>>32)
+reports/duration.lsrk	11	3	0xffffffff	0xfffffffe	SURVIVED	1	let mid=(upper&0xffffffff)+(lower>>32)
+reports/duration.lsrk	11	3	0xffffffff	0x100000000	refused	1	let mid=(upper&0xffffffff)+(lower>>32)
+reports/duration.lsrk	11	3	32	31	refused	1	let mid=(upper&0xffffffff)+(lower>>32)
+reports/duration.lsrk	12	2	>>	<<	refused	1	let hi=(upper>>32)+(mid>>32)
+reports/duration.lsrk	12	2	+	-	refused	1	let hi=(upper>>32)+(mid>>32)
+reports/duration.lsrk	12	2	>>	<<	refused	1	let hi=(upper>>32)+(mid>>32)
+reports/duration.lsrk	12	3	32	33	refused	1	let hi=(upper>>32)+(mid>>32)
+reports/duration.lsrk	12	3	32	31	refused	1	let hi=(upper>>32)+(mid>>32)
+reports/duration.lsrk	12	3	32	33	refused	1	let hi=(upper>>32)+(mid>>32)
+reports/duration.lsrk	12	3	32	31	refused	1	let hi=(upper>>32)+(mid>>32)
+reports/duration.lsrk	13	2	<<	>>	refused	1	let lo=(mid<<32)|(lower&0xffffffff)
+reports/duration.lsrk	13	2	&	|	refused	1	let lo=(mid<<32)|(lower&0xffffffff)
+reports/duration.lsrk	13	2	|	&	refused	1	let lo=(mid<<32)|(lower&0xffffffff)
+reports/duration.lsrk	13	3	0xffffffff	0x100000000	refused	1	let lo=(mid<<32)|(lower&0xffffffff)
+reports/duration.lsrk	13	3	32	33	refused	1	let lo=(mid<<32)|(lower&0xffffffff)
+reports/duration.lsrk	13	3	32	31	refused	1	let lo=(mid<<32)|(lower&0xffffffff)
+reports/duration.lsrk	13	3	0xffffffff	0xfffffffe	SURVIVED	1	let lo=(mid<<32)|(lower&0xffffffff)
+reports/duration.lsrk	14	2	-	+	refused	1	let shift=1075-exponent
+reports/duration.lsrk	14	3	1075	1074	refused	1	let shift=1075-exponent
+reports/duration.lsrk	14	3	1075	1076	refused	1	let shift=1075-exponent
+reports/duration.lsrk	15	3	0	1	SURVIVED	1	var whole: u64=0
+reports/duration.lsrk	16	3	0	1	SURVIVED	1	var remainder: u64=0
+reports/duration.lsrk	17	3	0	1	SURVIVED	1	var half: u64=0
+reports/duration.lsrk	18	1	false	true	refused	1	var sticky=false
+reports/duration.lsrk	19	1	shift>64	false	refused	1	if shift>64:
+reports/duration.lsrk	19	1	>	>=	refused	1	if shift>64:
+reports/duration.lsrk	19	1	shift>64	true	refused	1	if shift>64:
+reports/duration.lsrk	19	3	64	65	refused	1	if shift>64:
+reports/duration.lsrk	19	3	64	63	refused	1	if shift>64:
+reports/duration.lsrk	20	2	-	+	SURVIVED	1	let n=shift-64
+reports/duration.lsrk	20	3	64	63	refused	1	let n=shift-64
+reports/duration.lsrk	20	3	64	65	refused	1	let n=shift-64
+reports/duration.lsrk	21	2	>>	<<	refused	1	whole=hi>>n
+reports/duration.lsrk	22	2	<<	>>	refused	1	half=as_u64(1)<<(n-1)
+reports/duration.lsrk	22	2	-	+	refused	1	half=as_u64(1)<<(n-1)
+reports/duration.lsrk	22	3	1	2	refused	1	half=as_u64(1)<<(n-1)
+reports/duration.lsrk	22	3	1	0	refused	1	half=as_u64(1)<<(n-1)
+reports/duration.lsrk	22	3	1	0	refused	1	half=as_u64(1)<<(n-1)
+reports/duration.lsrk	22	3	1	2	refused	1	half=as_u64(1)<<(n-1)
+reports/duration.lsrk	23	2	&	|	refused	1	remainder=hi&((half<<1)-1)
+reports/duration.lsrk	23	2	-	+	refused	1	remainder=hi&((half<<1)-1)
+reports/duration.lsrk	23	2	<<	>>	refused	1	remainder=hi&((half<<1)-1)
+reports/duration.lsrk	23	3	1	2	refused	1	remainder=hi&((half<<1)-1)
+reports/duration.lsrk	23	3	1	2	refused	1	remainder=hi&((half<<1)-1)
+reports/duration.lsrk	23	3	1	0	refused	1	remainder=hi&((half<<1)-1)
+reports/duration.lsrk	23	3	1	0	refused	1	remainder=hi&((half<<1)-1)
+reports/duration.lsrk	24	1	!=	==	refused	1	sticky=lo!=0
+reports/duration.lsrk	24	3	0	1	SURVIVED	1	sticky=lo!=0
+reports/duration.lsrk	26	1	==	!=	refused	1	if shift==64:
+reports/duration.lsrk	26	1	shift==64	false	refused	1	if shift==64:
+reports/duration.lsrk	26	1	shift==64	true	refused	1	if shift==64:
+reports/duration.lsrk	26	3	64	63	refused	1	if shift==64:
+reports/duration.lsrk	26	3	64	65	refused	1	if shift==64:
+reports/duration.lsrk	29	1	(hi>>shift)!=0	true	refused	1	if (hi>>shift)!=0: return 0
+reports/duration.lsrk	29	1	(hi>>shift)!=0	false	refused	1	if (hi>>shift)!=0: return 0
+reports/duration.lsrk	29	1	!=	==	refused	1	if (hi>>shift)!=0: return 0
+reports/duration.lsrk	29	2	>>	<<	refused	1	if (hi>>shift)!=0: return 0
+reports/duration.lsrk	29	3	0	1	refused	1	if (hi>>shift)!=0: return 0
+reports/duration.lsrk	29	3	0	1	refused	1	if (hi>>shift)!=0: return 0
+reports/duration.lsrk	30	2	-	+	refused	1	let left: u32=64-shift
+reports/duration.lsrk	30	3	64	65	refused	1	let left: u32=64-shift
+reports/duration.lsrk	30	3	64	63	refused	1	let left: u32=64-shift
+reports/duration.lsrk	31	2	>>	<<	refused	1	whole=(hi<<left)|(lo>>shift)
+reports/duration.lsrk	31	2	<<	>>	refused	1	whole=(hi<<left)|(lo>>shift)
+reports/duration.lsrk	31	2	|	&	refused	1	whole=(hi<<left)|(lo>>shift)
+reports/duration.lsrk	32	2	-	+	refused	1	half=as_u64(1)<<(shift-1)
+reports/duration.lsrk	32	2	<<	>>	refused	1	half=as_u64(1)<<(shift-1)
+reports/duration.lsrk	32	3	1	2	refused	1	half=as_u64(1)<<(shift-1)
+reports/duration.lsrk	32	3	1	2	refused	1	half=as_u64(1)<<(shift-1)
+reports/duration.lsrk	32	3	1	0	refused	1	half=as_u64(1)<<(shift-1)
+reports/duration.lsrk	32	3	1	0	refused	1	half=as_u64(1)<<(shift-1)
+reports/duration.lsrk	33	2	&	|	refused	1	remainder=lo&((half<<1)-%1)
+reports/duration.lsrk	33	2	<<	>>	refused	1	remainder=lo&((half<<1)-%1)
+reports/duration.lsrk	33	2	-%	+%	refused	1	remainder=lo&((half<<1)-%1)
+reports/duration.lsrk	33	3	1	0	refused	1	remainder=lo&((half<<1)-%1)
+reports/duration.lsrk	33	3	1	2	refused	1	remainder=lo&((half<<1)-%1)
+reports/duration.lsrk	33	3	1	0	refused	1	remainder=lo&((half<<1)-%1)
+reports/duration.lsrk	33	3	1	2	SURVIVED	1	remainder=lo&((half<<1)-%1)
+reports/duration.lsrk	34	1	or	and	refused	1	if remainder>half or (remainder==half and (sticky or (whole&1)!=0)):
+reports/duration.lsrk	34	1	remainder>half or (remainder==half and (sticky or (whole&1)!=0))	false	refused	1	if remainder>half or (remainder==half and (sticky or (whole&1)!=0)):
+reports/duration.lsrk	34	1	and	or	refused	1	if remainder>half or (remainder==half and (sticky or (whole&1)!=0)):
+reports/duration.lsrk	34	1	==	!=	refused	1	if remainder>half or (remainder==half and (sticky or (whole&1)!=0)):
+reports/duration.lsrk	34	1	or	and	refused	1	if remainder>half or (remainder==half and (sticky or (whole&1)!=0)):
+reports/duration.lsrk	34	1	remainder>half or (remainder==half and (sticky or (whole&1)!=0))	true	refused	1	if remainder>half or (remainder==half and (sticky or (whole&1)!=0)):
+reports/duration.lsrk	34	1	>	>=	refused	1	if remainder>half or (remainder==half and (sticky or (whole&1)!=0)):
+reports/duration.lsrk	34	1	!=	==	refused	1	if remainder>half or (remainder==half and (sticky or (whole&1)!=0)):
+reports/duration.lsrk	34	2	&	|	refused	1	if remainder>half or (remainder==half and (sticky or (whole&1)!=0)):
+reports/duration.lsrk	34	3	0	1	refused	1	if remainder>half or (remainder==half and (sticky or (whole&1)!=0)):
+reports/duration.lsrk	34	3	1	2	refused	1	if remainder>half or (remainder==half and (sticky or (whole&1)!=0)):
+reports/duration.lsrk	34	3	1	0	refused	1	if remainder>half or (remainder==half and (sticky or (whole&1)!=0)):
+reports/duration.lsrk	35	2	+%	-%	refused	1	return whole+%1
+reports/duration.lsrk	35	3	1	2	refused	1	return whole+%1
+reports/duration.lsrk	35	3	1	0	refused	1	return whole+%1
+reports/feedback.lsrk	6	3	5	6	refused	3	const GM_RECEIPTS: u32=5
+reports/feedback.lsrk	6	3	5	4	refused	4	const GM_RECEIPTS: u32=5
+reports/feedback.lsrk	7	3	2000000000	2000000001	refused	2	const GM_WAIT: u64=2000000000
+reports/feedback.lsrk	7	3	2000000000	1999999999	refused	6	const GM_WAIT: u64=2000000000
+reports/feedback.lsrk	8	3	0xffffffffffffffff	0x10000000000000000	refused	0	const GM_MISSING: u64=0xffffffffffffffff
+reports/feedback.lsrk	8	3	0xffffffffffffffff	0xfffffffffffffffe	refused	4	const GM_MISSING: u64=0xffffffffffffffff
+reports/feedback.lsrk	11	2	+	-	refused	2	let p=3+7*index
+reports/feedback.lsrk	11	3	3	4	refused	4	let p=3+7*index
+reports/feedback.lsrk	11	3	7	6	refused	3	let p=3+7*index
+reports/feedback.lsrk	11	3	7	8	refused	3	let p=3+7*index
+reports/feedback.lsrk	11	3	3	2	refused	3	let p=3+7*index
+reports/feedback.lsrk	12	2	+	-	refused	2	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	2	+	-	refused	2	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	2	+	-	refused	2	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	2	+	-	refused	3	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	2	+	-	refused	3	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	2	+	-	refused	2	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	3	5	4	refused	4	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	3	2	3	refused	2	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	3	2	1	refused	3	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	3	1	2	refused	4	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	3	6	7	refused	2	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	3	5	6	refused	2	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	3	3	2	refused	2	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	3	4	3	refused	2	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	3	1	0	refused	2	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	3	3	4	refused	2	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	3	4	5	refused	3	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	12	3	6	5	refused	6	return GmReceipt(key: book[p], since: book[p+1], committed: as_u32(book[p+2]), submission: book[p+3], generation: as_u32(book[p+4]), answer: as_u32(book[p+5]), at: book[p+6])
+reports/feedback.lsrk	15	2	+	-	refused	2	let p=3+7*index
+reports/feedback.lsrk	15	3	3	2	refused	3	let p=3+7*index
+reports/feedback.lsrk	15	3	7	8	refused	3	let p=3+7*index
+reports/feedback.lsrk	15	3	3	4	refused	2	let p=3+7*index
+reports/feedback.lsrk	15	3	7	6	refused	5	let p=3+7*index
+reports/feedback.lsrk	17	2	+	-	refused	3	book[p+1]=row.since
+reports/feedback.lsrk	17	3	1	0	refused	2	book[p+1]=row.since
+reports/feedback.lsrk	17	3	1	2	refused	3	book[p+1]=row.since
+reports/feedback.lsrk	18	2	+	-	refused	2	book[p+2]=as_u64(row.committed)
+reports/feedback.lsrk	18	3	2	3	refused	2	book[p+2]=as_u64(row.committed)
+reports/feedback.lsrk	18	3	2	1	refused	4	book[p+2]=as_u64(row.committed)
+reports/feedback.lsrk	19	2	+	-	refused	2	book[p+3]=row.submission
+reports/feedback.lsrk	19	3	3	4	refused	2	book[p+3]=row.submission
+reports/feedback.lsrk	19	3	3	2	refused	2	book[p+3]=row.submission
+reports/feedback.lsrk	20	2	+	-	refused	2	book[p+4]=as_u64(row.generation)
+reports/feedback.lsrk	20	3	4	3	refused	2	book[p+4]=as_u64(row.generation)
+reports/feedback.lsrk	20	3	4	5	refused	3	book[p+4]=as_u64(row.generation)
+reports/feedback.lsrk	21	2	+	-	refused	3	book[p+5]=as_u64(row.answer)
+reports/feedback.lsrk	21	3	5	4	refused	2	book[p+5]=as_u64(row.answer)
+reports/feedback.lsrk	21	3	5	6	refused	3	book[p+5]=as_u64(row.answer)
+reports/feedback.lsrk	22	2	+	-	refused	2	book[p+6]=row.at
+reports/feedback.lsrk	22	3	6	7	refused	3	book[p+6]=row.at
+reports/feedback.lsrk	22	3	6	5	refused	2	book[p+6]=row.at
+reports/feedback.lsrk	23	1	true	false	refused	2	return true
+reports/feedback.lsrk	27	2	-	+	refused	3	let last=as_u32(book[2])-1
+reports/feedback.lsrk	27	3	1	0	refused	2	let last=as_u32(book[2])-1
+reports/feedback.lsrk	27	3	1	2	refused	2	let last=as_u32(book[2])-1
+reports/feedback.lsrk	27	3	2	3	refused	2	let last=as_u32(book[2])-1
+reports/feedback.lsrk	27	3	2	1	refused	4	let last=as_u32(book[2])-1
+reports/feedback.lsrk	28	1	<	<=	refused	0	for i in index..<last:
+reports/feedback.lsrk	29	2	+	-	refused	2	let row=gm_feedback_read(book:, index: i+1)
+reports/feedback.lsrk	29	3	1	2	refused	5	let row=gm_feedback_read(book:, index: i+1)
+reports/feedback.lsrk	29	3	1	0	refused	2	let row=gm_feedback_read(book:, index: i+1)
+reports/feedback.lsrk	31	3	2	1	refused	5	book[2]=as_u64(last)
+reports/feedback.lsrk	31	3	2	3	refused	6	book[2]=as_u64(last)
+reports/feedback.lsrk	32	1	true	false	refused	2	return true
+reports/feedback.lsrk	40	3	1	2	refused	4	return book[1]
+reports/feedback.lsrk	40	3	1	0	refused	6	return book[1]
+reports/feedback.lsrk	44	1	!=	==	refused	2	return book[2]!=0
+reports/feedback.lsrk	44	3	2	3	refused	2	return book[2]!=0
+reports/feedback.lsrk	44	3	2	1	refused	4	return book[2]!=0
+reports/feedback.lsrk	44	3	0	1	refused	8	return book[2]!=0
+reports/feedback.lsrk	49	3	2	1	refused	2	let n=as_u32(book[2])
+reports/feedback.lsrk	49	3	2	3	refused	6	let n=as_u32(book[2])
+reports/feedback.lsrk	50	1	<	<=	refused	0	for i in 0..<n:
+reports/feedback.lsrk	52	1	and	or	refused	2	if row.committed!=0 and row.submission==submission: return true
+reports/feedback.lsrk	52	1	!=	==	refused	2	if row.committed!=0 and row.submission==submission: return true
+reports/feedback.lsrk	52	1	true	false	refused	2	if row.committed!=0 and row.submission==submission: return true
+reports/feedback.lsrk	52	1	==	!=	refused	2	if row.committed!=0 and row.submission==submission: return true
+reports/feedback.lsrk	52	1	row.committed!=0 and row.submission==submission	false	refused	2	if row.committed!=0 and row.submission==submission: return true
+reports/feedback.lsrk	52	1	row.committed!=0 and row.submission==submission	true	refused	2	if row.committed!=0 and row.submission==submission: return true
+reports/feedback.lsrk	52	3	0	1	refused	2	if row.committed!=0 and row.submission==submission: return true
+reports/feedback.lsrk	53	1	false	true	refused	2	return false
+reports/feedback.lsrk	57	3	0	1	refused	5	let key=book[0]
+reports/feedback.lsrk	58	3	2	3	refused	3	let n=as_u32(book[2])
+reports/feedback.lsrk	58	3	2	1	refused	2	let n=as_u32(book[2])
+reports/feedback.lsrk	59	1	>=	>	refused	2	if key==GM_MISSING or n>=GM_RECEIPTS: return GM_MISSING
+reports/feedback.lsrk	59	1	or	and	refused	2	if key==GM_MISSING or n>=GM_RECEIPTS: return GM_MISSING
+reports/feedback.lsrk	59	1	key==GM_MISSING or n>=GM_RECEIPTS	true	refused	2	if key==GM_MISSING or n>=GM_RECEIPTS: return GM_MISSING
+reports/feedback.lsrk	59	1	key==GM_MISSING or n>=GM_RECEIPTS	false	refused	2	if key==GM_MISSING or n>=GM_RECEIPTS: return GM_MISSING
+reports/feedback.lsrk	59	1	==	!=	refused	2	if key==GM_MISSING or n>=GM_RECEIPTS: return GM_MISSING
+reports/feedback.lsrk	60	3	0	1	refused	2	let row=GmReceipt(key:, since: now, committed: 0, submission: 0, generation: 0, answer: 3, at: 0)
+reports/feedback.lsrk	60	3	0	1	refused	2	let row=GmReceipt(key:, since: now, committed: 0, submission: 0, generation: 0, answer: 3, at: 0)
+reports/feedback.lsrk	60	3	3	2	refused	3	let row=GmReceipt(key:, since: now, committed: 0, submission: 0, generation: 0, answer: 3, at: 0)
+reports/feedback.lsrk	60	3	0	1	refused	4	let row=GmReceipt(key:, since: now, committed: 0, submission: 0, generation: 0, answer: 3, at: 0)
+reports/feedback.lsrk	60	3	3	4	refused	4	let row=GmReceipt(key:, since: now, committed: 0, submission: 0, generation: 0, answer: 3, at: 0)
+reports/feedback.lsrk	60	3	0	1	refused	6	let row=GmReceipt(key:, since: now, committed: 0, submission: 0, generation: 0, answer: 3, at: 0)
+reports/feedback.lsrk	62	2	+	-	refused	3	book[2]=as_u64(n+1)
+reports/feedback.lsrk	62	3	2	3	refused	3	book[2]=as_u64(n+1)
+reports/feedback.lsrk	62	3	1	0	refused	3	book[2]=as_u64(n+1)
+reports/feedback.lsrk	62	3	1	2	refused	6	book[2]=as_u64(n+1)
+reports/feedback.lsrk	62	3	2	1	refused	5	book[2]=as_u64(n+1)
+reports/feedback.lsrk	63	2	+	-	refused	4	book[0]=key+1
+reports/feedback.lsrk	63	3	1	2	refused	2	book[0]=key+1
+reports/feedback.lsrk	63	3	0	1	refused	2	book[0]=key+1
+reports/feedback.lsrk	63	3	1	0	refused	4	book[0]=key+1
+reports/feedback.lsrk	69	3	2	1	refused	3	let n=as_u32(book[2])
+reports/feedback.lsrk	69	3	2	3	refused	6	let n=as_u32(book[2])
+reports/feedback.lsrk	70	1	<	<=	refused	0	for i in 0..<n:
+reports/feedback.lsrk	72	1	==	!=	refused	2	if row.key==key and row.committed==0:
+reports/feedback.lsrk	72	1	==	!=	refused	2	if row.key==key and row.committed==0:
+reports/feedback.lsrk	72	1	row.key==key and row.committed==0	true	refused	2	if row.key==key and row.committed==0:
+reports/feedback.lsrk	72	1	row.key==key and row.committed==0	false	refused	2	if row.key==key and row.committed==0:
+reports/feedback.lsrk	72	1	and	or	refused	2	if row.key==key and row.committed==0:
+reports/feedback.lsrk	72	3	0	1	refused	2	if row.key==key and row.committed==0:
+reports/feedback.lsrk	74	1	false	true	refused	2	return false
+reports/feedback.lsrk	79	3	2	3	refused	6	let n=as_u32(book[2])
+reports/feedback.lsrk	79	3	2	1	refused	5	let n=as_u32(book[2])
+reports/feedback.lsrk	80	1	<	<=	refused	0	for i in 0..<n:
+reports/feedback.lsrk	82	1	row.key!=key or row.answer!=3	true	refused	2	if row.key!=key or row.answer!=3: continue
+reports/feedback.lsrk	82	1	!=	==	refused	2	if row.key!=key or row.answer!=3: continue
+reports/feedback.lsrk	82	1	row.key!=key or row.answer!=3	false	refused	2	if row.key!=key or row.answer!=3: continue
+reports/feedback.lsrk	82	1	or	and	refused	2	if row.key!=key or row.answer!=3: continue
+reports/feedback.lsrk	82	1	!=	==	refused	2	if row.key!=key or row.answer!=3: continue
+reports/feedback.lsrk	82	3	3	2	refused	3	if row.key!=key or row.answer!=3: continue
+reports/feedback.lsrk	82	3	3	4	refused	5	if row.key!=key or row.answer!=3: continue
+reports/feedback.lsrk	83	3	2	3	refused	3	row.answer=2
+reports/feedback.lsrk	83	3	2	1	refused	5	row.answer=2
+reports/feedback.lsrk	84	1	reported	true	refused	2	if reported:
+reports/feedback.lsrk	84	1	reported	false	refused	2	if reported:
+reports/feedback.lsrk	87	3	1	0	refused	2	row.answer=1
+reports/feedback.lsrk	87	3	1	2	refused	2	row.answer=1
+reports/feedback.lsrk	88	1	!=	==	refused	2	if at!=0: row.answer=0
+reports/feedback.lsrk	88	1	at!=0	true	refused	2	if at!=0: row.answer=0
+reports/feedback.lsrk	88	1	at!=0	false	refused	2	if at!=0: row.answer=0
+reports/feedback.lsrk	88	3	0	1	refused	2	if at!=0: row.answer=0
+reports/feedback.lsrk	88	3	0	1	refused	6	if at!=0: row.answer=0
+reports/feedback.lsrk	92	2	-	+	refused	2	let _=gm_feedback_save(edit book:, index: n-1, row:)
+reports/feedback.lsrk	92	3	1	2	refused	4	let _=gm_feedback_save(edit book:, index: n-1, row:)
+reports/feedback.lsrk	92	3	1	0	refused	4	let _=gm_feedback_save(edit book:, index: n-1, row:)
+reports/feedback.lsrk	93	3	2	1	refused	3	book[2]=as_u64(n)
+reports/feedback.lsrk	93	3	2	3	refused	4	book[2]=as_u64(n)
+reports/feedback.lsrk	94	1	true	false	refused	2	return true
+reports/feedback.lsrk	95	1	false	true	refused	2	return false
+reports/feedback.lsrk	100	3	2	3	refused	2	let n=as_u32(book[2])
+reports/feedback.lsrk	100	3	2	1	refused	2	let n=as_u32(book[2])
+reports/feedback.lsrk	101	1	<	<=	refused	0	for i in 0..<n:
+reports/feedback.lsrk	103	1	==	!=	refused	2	if row.key==key and row.committed==0:
+reports/feedback.lsrk	103	1	==	!=	refused	2	if row.key==key and row.committed==0:
+reports/feedback.lsrk	103	1	row.key==key and row.committed==0	false	refused	2	if row.key==key and row.committed==0:
+reports/feedback.lsrk	103	1	and	or	refused	2	if row.key==key and row.committed==0:
+reports/feedback.lsrk	103	1	row.key==key and row.committed==0	true	refused	2	if row.key==key and row.committed==0:
+reports/feedback.lsrk	103	3	0	1	refused	3	if row.key==key and row.committed==0:
+reports/feedback.lsrk	104	3	1	0	refused	4	row.committed=1
+reports/feedback.lsrk	104	3	1	2	refused	4	row.committed=1
+reports/feedback.lsrk	108	1	false	true	refused	2	return false
+reports/feedback.lsrk	115	3	2	3	refused	2	let n=as_u32(book[2])
+reports/feedback.lsrk	115	3	2	1	refused	5	let n=as_u32(book[2])
+reports/feedback.lsrk	116	1	n==0	true	refused	2	if n==0: return false
+reports/feedback.lsrk	116	1	==	!=	refused	2	if n==0: return false
+reports/feedback.lsrk	116	1	false	true	refused	2	if n==0: return false
+reports/feedback.lsrk	116	1	n==0	false	refused	2	if n==0: return false
+reports/feedback.lsrk	116	3	0	1	refused	4	if n==0: return false
+reports/feedback.lsrk	117	3	0	1	refused	2	var chosen: u32=0
+reports/feedback.lsrk	118	1	false	true	refused	2	var ready=false
+reports/feedback.lsrk	119	1	<	<=	refused	0	for i in 0..<n:
+reports/feedback.lsrk	121	1	item.committed!=0 and item.answer!=3	true	refused	2	if item.committed!=0 and item.answer!=3:
+reports/feedback.lsrk	121	1	!=	==	refused	2	if item.committed!=0 and item.answer!=3:
+reports/feedback.lsrk	121	1	and	or	refused	2	if item.committed!=0 and item.answer!=3:
+reports/feedback.lsrk	121	1	item.committed!=0 and item.answer!=3	false	refused	2	if item.committed!=0 and item.answer!=3:
+reports/feedback.lsrk	121	1	!=	==	refused	2	if item.committed!=0 and item.answer!=3:
+reports/feedback.lsrk	121	3	3	4	refused	2	if item.committed!=0 and item.answer!=3:
+reports/feedback.lsrk	121	3	0	1	refused	2	if item.committed!=0 and item.answer!=3:
+reports/feedback.lsrk	121	3	3	2	refused	7	if item.committed!=0 and item.answer!=3:
+reports/feedback.lsrk	123	1	true	false	refused	2	ready=true
+reports/feedback.lsrk	126	1	not	(removed)	refused	2	if not ready:
+reports/feedback.lsrk	126	1	not ready	true	refused	2	if not ready:
+reports/feedback.lsrk	126	1	not ready	false	refused	2	if not ready:
+reports/feedback.lsrk	127	1	row.committed==0	false	refused	2	if row.committed==0: return false
+reports/feedback.lsrk	127	1	row.committed==0	true	refused	2	if row.committed==0: return false
+reports/feedback.lsrk	127	1	==	!=	refused	2	if row.committed==0: return false
+reports/feedback.lsrk	127	1	false	true	refused	2	if row.committed==0: return false
+reports/feedback.lsrk	127	3	0	1	refused	2	if row.committed==0: return false
+reports/feedback.lsrk	128	1	n==GM_RECEIPTS	false	refused	2	if n==GM_RECEIPTS:
+reports/feedback.lsrk	128	1	n==GM_RECEIPTS	true	refused	2	if n==GM_RECEIPTS:
+reports/feedback.lsrk	128	1	==	!=	refused	2	if n==GM_RECEIPTS:
+reports/feedback.lsrk	129	2	+	-	refused	3	book[1]=book[1]+1
+reports/feedback.lsrk	129	3	1	2	refused	6	book[1]=book[1]+1
+reports/feedback.lsrk	129	3	1	0	refused	2	book[1]=book[1]+1
+reports/feedback.lsrk	129	3	1	2	refused	2	book[1]=book[1]+1
+reports/feedback.lsrk	129	3	1	0	refused	2	book[1]=book[1]+1
+reports/feedback.lsrk	129	3	1	2	refused	3	book[1]=book[1]+1
+reports/feedback.lsrk	129	3	1	0	refused	8	book[1]=book[1]+1
+reports/feedback.lsrk	130	1	<	<=	SURVIVED	2	else if not closing and (now<row.since or now-row.since<GM_WAIT):
+reports/feedback.lsrk	130	1	and	or	refused	2	else if not closing and (now<row.since or now-row.since<GM_WAIT):
+reports/feedback.lsrk	130	1	not	(removed)	refused	2	else if not closing and (now<row.since or now-row.since<GM_WAIT):
+reports/feedback.lsrk	130	1	not closing and (now<row.since or now-row.since<GM_WAIT)	false	refused	2	else if not closing and (now<row.since or now-row.since<GM_WAIT):
+reports/feedback.lsrk	130	1	<	<=	refused	2	else if not closing and (now<row.since or now-row.since<GM_WAIT):
+reports/feedback.lsrk	130	1	or	and	refused	2	else if not closing and (now<row.since or now-row.since<GM_WAIT):
+reports/feedback.lsrk	130	1	not closing and (now<row.since or now-row.since<GM_WAIT)	true	refused	2	else if not closing and (now<row.since or now-row.since<GM_WAIT):
+reports/feedback.lsrk	130	2	-	+	refused	3	else if not closing and (now<row.since or now-row.since<GM_WAIT):
+reports/feedback.lsrk	131	1	false	true	refused	2	return false
+reports/feedback.lsrk	132	3	1	2	refused	2	row.answer=1
+reports/feedback.lsrk	132	3	1	0	refused	2	row.answer=1
+reports/feedback.lsrk	133	3	0	1	refused	2	reply[0]=row.submission
+reports/feedback.lsrk	134	3	1	2	refused	2	reply[1]=as_u64(row.generation)
+reports/feedback.lsrk	134	3	1	0	refused	2	reply[1]=as_u64(row.generation)
+reports/feedback.lsrk	135	3	2	3	refused	2	reply[2]=as_u64(row.answer)
+reports/feedback.lsrk	135	3	2	1	refused	2	reply[2]=as_u64(row.answer)
+reports/feedback.lsrk	136	3	3	2	refused	2	reply[3]=row.at
+reports/feedback.lsrk	136	3	3	4	refused	2	reply[3]=row.at
+reports/memory.lsrk	6	3	1	2	refused	4	return 1
+reports/memory.lsrk	6	3	1	0	refused	4	return 1
+reports/memory.lsrk	12	1	source==1	false	refused	7	if source==1:
+reports/memory.lsrk	12	1	source==1	true	refused	5	if source==1:
+reports/memory.lsrk	12	1	==	!=	refused	8	if source==1:
+reports/memory.lsrk	12	3	1	0	refused	5	if source==1:
+reports/memory.lsrk	12	3	1	2	refused	4	if source==1:
+reports/memory.lsrk	13	1	not present	true	refused	1	if not present: return 0
+reports/memory.lsrk	13	1	not	(removed)	refused	6	if not present: return 0
+reports/memory.lsrk	13	1	not present	false	refused	6	if not present: return 0
+reports/memory.lsrk	13	3	0	1	refused	3	if not present: return 0
+reports/memory.lsrk	14	1	kind==0	false	refused	7	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	1	==	!=	refused	8	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	1	kind==0	true	refused	6	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	2	+	-	refused	7	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	3	2	1	refused	6	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	3	2	3	refused	6	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	3	2	1	refused	11	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	3	2	3	refused	4	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	14	3	0	1	refused	4	if kind==0: totals[2]=totals[2]+bytes
+reports/memory.lsrk	15	1	==	!=	refused	2	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	1	kind==1	true	refused	7	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	1	kind==1	false	refused	7	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	2	+	-	refused	6	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	3	1	0	refused	5	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	3	1	0	refused	5	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	3	1	2	refused	8	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	3	1	2	refused	5	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	3	1	2	refused	7	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	15	3	1	0	refused	3	else if kind==1: totals[1]=totals[1]+bytes
+reports/memory.lsrk	16	3	1	2	refused	7	return 1
+reports/memory.lsrk	16	3	1	0	refused	4	return 1
+reports/memory.lsrk	17	1	source==4	false	refused	5	if source==4:
+reports/memory.lsrk	17	1	==	!=	refused	8	if source==4:
+reports/memory.lsrk	17	1	source==4	true	refused	6	if source==4:
+reports/memory.lsrk	17	3	4	5	refused	6	if source==4:
+reports/memory.lsrk	17	3	4	3	refused	4	if source==4:
+reports/memory.lsrk	18	1	not present	true	refused	6	if not present: return 5
+reports/memory.lsrk	18	1	not present	false	refused	6	if not present: return 5
+reports/memory.lsrk	18	1	not	(removed)	refused	5	if not present: return 5
+reports/memory.lsrk	18	3	5	4	refused	5	if not present: return 5
+reports/memory.lsrk	18	3	5	6	refused	5	if not present: return 5
+reports/memory.lsrk	19	2	+	-	refused	6	totals[4]=totals[4]+bytes
+reports/memory.lsrk	19	3	4	5	refused	5	totals[4]=totals[4]+bytes
+reports/memory.lsrk	19	3	4	3	refused	4	totals[4]=totals[4]+bytes
+reports/memory.lsrk	19	3	4	3	refused	3	totals[4]=totals[4]+bytes
+reports/memory.lsrk	19	3	4	5	refused	3	totals[4]=totals[4]+bytes
+reports/memory.lsrk	20	3	4	5	refused	5	return 4
+reports/memory.lsrk	20	3	4	3	refused	5	return 4
+reports/memory.lsrk	21	1	source==5	true	refused	8	if source==5:
+reports/memory.lsrk	21	1	source==5	false	refused	8	if source==5:
+reports/memory.lsrk	21	1	==	!=	refused	5	if source==5:
+reports/memory.lsrk	21	3	5	4	refused	5	if source==5:
+reports/memory.lsrk	21	3	5	6	refused	4	if source==5:
+reports/memory.lsrk	22	1	not present	false	refused	5	if not present: return 6
+reports/memory.lsrk	22	1	not present	true	refused	6	if not present: return 6
+reports/memory.lsrk	22	1	not	(removed)	refused	7	if not present: return 6
+reports/memory.lsrk	22	3	6	7	refused	4	if not present: return 6
+reports/memory.lsrk	22	3	6	5	refused	3	if not present: return 6
+reports/memory.lsrk	23	1	kind==0 or kind==1	false	refused	2	if kind==0 or kind==1: totals[5]=totals[5]+bytes
+reports/memory.lsrk	23	1	==	!=	refused	6	if kind==0 or kind==1: totals[5]=totals[5]+bytes
+reports/memory.lsrk	23	1	==	!=	refused	7	if kind==0 or kind==1: totals[5]=totals[5]+bytes
+reports/memory.lsrk	23	1	or	and	refused	5	if kind==0 or kind==1: totals[5]=totals[5]+bytes
+reports/memory.lsrk	23	1	kind==0 or kind==1	true	refused	5	if kind==0 or kind==1: totals[5]=totals[5]+bytes
+reports/memory.lsrk	23	2	+	-	refused	5	if kind==0 or kind==1: totals[5]=totals[5]+bytes
+reports/memory.lsrk	23	3	1	0	refused	6	if kind==0 or kind==1: totals[5]=totals[5]+bytes
+reports/memory.lsrk	23	3	5	6	refused	6	if kind==0 or kind==1: totals[5]=totals[5]+bytes
+reports/memory.lsrk	23	3	1	2	refused	7	if kind==0 or kind==1: totals[5]=totals[5]+bytes
+reports/memory.lsrk	23	3	0	1	refused	4	if kind==0 or kind==1: totals[5]=totals[5]+bytes
+reports/memory.lsrk	23	3	5	6	refused	3	if kind==0 or kind==1: totals[5]=totals[5]+bytes
+reports/memory.lsrk	23	3	5	4	refused	4	if kind==0 or kind==1: totals[5]=totals[5]+bytes
+reports/memory.lsrk	23	3	5	4	refused	3	if kind==0 or kind==1: totals[5]=totals[5]+bytes
+reports/memory.lsrk	24	3	5	6	refused	5	return 5
+reports/memory.lsrk	24	3	5	4	refused	6	return 5
+reports/memory.lsrk	25	1	source==6	true	refused	2	if source==6:
+reports/memory.lsrk	25	1	source==6	false	refused	9	if source==6:
+reports/memory.lsrk	25	1	==	!=	refused	5	if source==6:
+reports/memory.lsrk	25	3	6	7	refused	5	if source==6:
+reports/memory.lsrk	25	3	6	5	refused	3	if source==6:
+reports/memory.lsrk	26	1	not present	true	refused	6	if not present: return 7
+reports/memory.lsrk	26	1	not	(removed)	refused	7	if not present: return 7
+reports/memory.lsrk	26	1	not present	false	refused	5	if not present: return 7
+reports/memory.lsrk	26	3	7	8	refused	3	if not present: return 7
+reports/memory.lsrk	26	3	7	6	refused	4	if not present: return 7
+reports/memory.lsrk	27	1	kind==1	false	refused	5	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	27	1	kind==1	true	refused	7	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	27	1	==	!=	refused	6	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	27	2	+	-	refused	6	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	27	3	1	0	refused	6	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	27	3	6	5	refused	5	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	27	3	1	2	refused	4	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	27	3	6	7	refused	3	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	27	3	6	7	refused	3	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	27	3	6	5	refused	3	if kind==1: totals[6]=totals[6]+bytes
+reports/memory.lsrk	28	3	6	5	refused	6	return 6
+reports/memory.lsrk	28	3	6	7	refused	3	return 6
+reports/memory.lsrk	29	1	not	(removed)	refused	3	if not present: return 9
+reports/memory.lsrk	29	1	not present	true	refused	8	if not present: return 9
+reports/memory.lsrk	29	1	not present	false	refused	7	if not present: return 9
+reports/memory.lsrk	29	3	9	10	refused	3	if not present: return 9
+reports/memory.lsrk	29	3	9	8	refused	4	if not present: return 9
+reports/memory.lsrk	30	1	==	!=	refused	1	if source==0:
+reports/memory.lsrk	30	1	source==0	true	refused	8	if source==0:
+reports/memory.lsrk	30	1	source==0	false	refused	7	if source==0:
+reports/memory.lsrk	30	3	0	1	refused	5	if source==0:
+reports/memory.lsrk	31	3	0	1	refused	3	totals[0]=bytes
+reports/memory.lsrk	32	3	2	3	refused	7	return 2
+reports/memory.lsrk	32	3	2	1	refused	5	return 2
+reports/memory.lsrk	33	1	source==2 or source==3	false	refused	2	if source==2 or source==3:
+reports/memory.lsrk	33	1	==	!=	refused	4	if source==2 or source==3:
+reports/memory.lsrk	33	1	==	!=	refused	7	if source==2 or source==3:
+reports/memory.lsrk	33	1	or	and	refused	6	if source==2 or source==3:
+reports/memory.lsrk	33	1	source==2 or source==3	true	refused	5	if source==2 or source==3:
+reports/memory.lsrk	33	3	2	3	refused	5	if source==2 or source==3:
+reports/memory.lsrk	33	3	3	2	refused	3	if source==2 or source==3:
+reports/memory.lsrk	33	3	2	1	refused	3	if source==2 or source==3:
+reports/memory.lsrk	33	3	3	4	refused	3	if source==2 or source==3:
+reports/memory.lsrk	34	2	+	-	refused	6	totals[3]=totals[3]+bytes
+reports/memory.lsrk	34	3	3	2	refused	10	totals[3]=totals[3]+bytes
+reports/memory.lsrk	34	3	3	4	refused	4	totals[3]=totals[3]+bytes
+reports/memory.lsrk	34	3	3	4	refused	4	totals[3]=totals[3]+bytes
+reports/memory.lsrk	34	3	3	2	refused	3	totals[3]=totals[3]+bytes
+reports/memory.lsrk	35	2	+	-	refused	5	return source+1
+reports/memory.lsrk	35	3	1	0	refused	6	return source+1
+reports/memory.lsrk	35	3	1	2	refused	7	return source+1
+reports/memory.lsrk	36	1	source==7	false	refused	4	if source==7:
+reports/memory.lsrk	36	1	==	!=	refused	6	if source==7:
+reports/memory.lsrk	36	1	source==7	true	refused	6	if source==7:
+reports/memory.lsrk	36	3	7	8	refused	6	if source==7:
+reports/memory.lsrk	36	3	7	6	refused	4	if source==7:
+reports/memory.lsrk	37	3	7	8	refused	6	totals[7]=bytes
+reports/memory.lsrk	37	3	7	6	refused	5	totals[7]=bytes
+reports/memory.lsrk	38	3	8	9	refused	5	return 8
+reports/memory.lsrk	38	3	8	7	refused	3	return 8
+reports/memory.lsrk	39	3	9	10	refused	5	return 9
+reports/memory.lsrk	39	3	9	8	refused	4	return 9
+reports/counter.lsrk	5	1	!=	==	refused	1	return count!=0
+reports/counter.lsrk	5	3	0	1	refused	1	return count!=0
+reports/counter.lsrk	9	1	<=	<	refused	1	return count<=available
+reports/counter.lsrk	15	1	as_u64(count)*8!=byte_count	false	refused	1	if as_u64(count)*8!=byte_count: return 0
+reports/counter.lsrk	15	1	as_u64(count)*8!=byte_count	true	refused	1	if as_u64(count)*8!=byte_count: return 0
+reports/counter.lsrk	15	1	!=	==	refused	1	if as_u64(count)*8!=byte_count: return 0
+reports/counter.lsrk	15	3	8	7	refused	1	if as_u64(count)*8!=byte_count: return 0
+reports/counter.lsrk	15	3	0	1	refused	1	if as_u64(count)*8!=byte_count: return 0
+reports/counter.lsrk	15	3	8	9	refused	1	if as_u64(count)*8!=byte_count: return 0
+reports/counter.lsrk	21	1	false	true	refused	1	if gm_counter_words(count: samples.len, byte_count: as_u64(bytes.len))==0: return false
+reports/counter.lsrk	21	1	gm_counter_words(count: samples.len, byte_count: as_u64(bytes.len))==0	false	refused	1	if gm_counter_words(count: samples.len, byte_count: as_u64(bytes.len))==0: return false
+reports/counter.lsrk	21	1	==	!=	refused	1	if gm_counter_words(count: samples.len, byte_count: as_u64(bytes.len))==0: return false
+reports/counter.lsrk	21	1	gm_counter_words(count: samples.len, byte_count: as_u64(bytes.len))==0	true	refused	1	if gm_counter_words(count: samples.len, byte_count: as_u64(bytes.len))==0: return false
+reports/counter.lsrk	21	3	0	1	refused	1	if gm_counter_words(count: samples.len, byte_count: as_u64(bytes.len))==0: return false
+reports/counter.lsrk	22	1	<	<=	refused	0	for i in 0..<samples.len:
+reports/counter.lsrk	23	3	8	9	refused	1	samples[i]=bytes.read_u64_le(i*8)
+reports/counter.lsrk	23	3	8	7	refused	1	samples[i]=bytes.read_u64_le(i*8)
+reports/counter.lsrk	24	1	true	false	refused	1	return true
+reports/probe.lsrk	6	1	==	!=	refused	4	if operation==3:
+reports/probe.lsrk	6	1	operation==3	true	refused	5	if operation==3:
+reports/probe.lsrk	6	1	operation==3	false	refused	4	if operation==3:
+reports/probe.lsrk	6	3	3	2	refused	4	if operation==3:
+reports/probe.lsrk	6	3	3	4	refused	4	if operation==3:
+reports/probe.lsrk	7	1	observed	true	refused	4	if observed: return 4
+reports/probe.lsrk	7	1	observed	false	refused	4	if observed: return 4
+reports/probe.lsrk	7	3	4	5	refused	4	if observed: return 4
+reports/probe.lsrk	7	3	4	3	refused	3	if observed: return 4
+reports/probe.lsrk	8	3	2	1	refused	3	return 2
+reports/probe.lsrk	8	3	2	3	refused	4	return 2
+reports/probe.lsrk	9	1	observed and operation<3	true	refused	4	if observed and operation<3: return operation+1
+reports/probe.lsrk	9	1	and	or	refused	4	if observed and operation<3: return operation+1
+reports/probe.lsrk	9	1	observed and operation<3	false	refused	4	if observed and operation<3: return operation+1
+reports/probe.lsrk	9	1	<	<=	SURVIVED	5	if observed and operation<3: return operation+1
+reports/probe.lsrk	9	2	+	-	refused	4	if observed and operation<3: return operation+1
+reports/probe.lsrk	9	3	1	2	refused	2	if observed and operation<3: return operation+1
+reports/probe.lsrk	9	3	3	2	refused	5	if observed and operation<3: return operation+1
+reports/probe.lsrk	9	3	1	0	refused	4	if observed and operation<3: return operation+1
+reports/probe.lsrk	9	3	3	4	SURVIVED	4	if observed and operation<3: return operation+1
+reports/probe.lsrk	10	3	5	4	refused	3	return 5
+reports/probe.lsrk	10	3	5	6	refused	3	return 5
+reports/probe.lsrk	18	2	+	-	refused	4	let n=prefix.len+detail.len
+reports/probe.lsrk	19	1	output.len<n	false	refused	4	if output.len<n: return n
+reports/probe.lsrk	19	1	output.len<n	true	refused	4	if output.len<n: return n
+reports/probe.lsrk	19	1	<	<=	refused	4	if output.len<n: return n
+reports/probe.lsrk	20	1	<	<=	refused	1	for i in 0..<prefix.len:
+reports/probe.lsrk	22	1	<	<=	refused	1	for i in 0..<detail.len:
+reports/probe.lsrk	23	2	+	-	refused	4	output[prefix.len+i]=detail[i]
+reports/sampling.lsrk	8	3	2048	2049	refused	2	var cap: u32=2048
+reports/sampling.lsrk	8	3	2048	2047	refused	2	var cap: u32=2048
+reports/sampling.lsrk	9	1	<	<=	SURVIVED	14	if expected<2048: cap=as_u32(expected)
+reports/sampling.lsrk	9	1	expected<2048	true	refused	11	if expected<2048: cap=as_u32(expected)
+reports/sampling.lsrk	9	1	expected<2048	false	refused	9	if expected<2048: cap=as_u32(expected)
+reports/sampling.lsrk	9	3	2048	2049	SURVIVED	5	if expected<2048: cap=as_u32(expected)
+reports/sampling.lsrk	9	3	2048	2047	refused	4	if expected<2048: cap=as_u32(expected)
+reports/sampling.lsrk	10	1	cap==0	false	refused	16	if cap==0: cap=1
+reports/sampling.lsrk	10	1	cap==0	true	refused	10	if cap==0: cap=1
+reports/sampling.lsrk	10	1	==	!=	refused	10	if cap==0: cap=1
+reports/sampling.lsrk	10	3	1	0	refused	7	if cap==0: cap=1
+reports/sampling.lsrk	10	3	1	2	refused	3	if cap==0: cap=1
+reports/sampling.lsrk	10	3	0	1	refused	3	if cap==0: cap=1
+reports/sampling.lsrk	11	3	64	65	refused	4	var needed: u32=64
+reports/sampling.lsrk	11	3	64	63	refused	3	var needed: u32=64
+reports/sampling.lsrk	12	1	<	<=	refused	1	for step in 0..<6:
+reports/sampling.lsrk	12	3	6	5	refused	9	for step in 0..<6:
+reports/sampling.lsrk	12	3	6	7	SURVIVED	10	for step in 0..<6:
+reports/sampling.lsrk	13	1	<	<=	refused	12	if not (needed<cap*2): break
+reports/sampling.lsrk	13	1	not	(removed)	refused	11	if not (needed<cap*2): break
+reports/sampling.lsrk	13	1	not (needed<cap*2)	true	refused	10	if not (needed<cap*2): break
+reports/sampling.lsrk	13	1	not (needed<cap*2)	false	refused	10	if not (needed<cap*2): break
+reports/sampling.lsrk	13	3	2	1	refused	3	if not (needed<cap*2): break
+reports/sampling.lsrk	13	3	2	3	refused	4	if not (needed<cap*2): break
+reports/sampling.lsrk	14	3	2	1	refused	7	needed=needed*2
+reports/sampling.lsrk	14	3	2	3	refused	3	needed=needed*2
+reports/sampling.lsrk	15	3	0	1	refused	6	plan[0]=cap
+reports/sampling.lsrk	16	3	1	2	refused	7	plan[1]=needed
+reports/sampling.lsrk	16	3	1	0	refused	5	plan[1]=needed
+reports/sampling.lsrk	17	3	0	1	refused	6	let n=as_u32(pool[0])
+reports/sampling.lsrk	18	1	<	<=	refused	1	for i in 0..<n:
+reports/sampling.lsrk	19	1	pool[1+i]>=as_u64(needed)	true	refused	13	if pool[1+i]>=as_u64(needed):
+reports/sampling.lsrk	19	1	>=	>	refused	15	if pool[1+i]>=as_u64(needed):
+reports/sampling.lsrk	19	1	pool[1+i]>=as_u64(needed)	false	refused	9	if pool[1+i]>=as_u64(needed):
+reports/sampling.lsrk	19	2	+	-	refused	15	if pool[1+i]>=as_u64(needed):
+reports/sampling.lsrk	19	3	1	2	refused	5	if pool[1+i]>=as_u64(needed):
+reports/sampling.lsrk	19	3	1	0	refused	4	if pool[1+i]>=as_u64(needed):
+reports/sampling.lsrk	20	2	+	-	refused	7	pool[1+i]=pool[n]
+reports/sampling.lsrk	20	3	1	2	refused	3	pool[1+i]=pool[n]
+reports/sampling.lsrk	20	3	1	0	refused	8	pool[1+i]=pool[n]
+reports/sampling.lsrk	21	2	-	+	refused	7	pool[0]=as_u64(n-1)
+reports/sampling.lsrk	21	3	0	1	refused	3	pool[0]=as_u64(n-1)
+reports/sampling.lsrk	21	3	1	2	refused	3	pool[0]=as_u64(n-1)
+reports/sampling.lsrk	21	3	1	0	refused	3	pool[0]=as_u64(n-1)
+reports/sampling.lsrk	22	2	-	+	refused	7	plan[2]=n-1
+reports/sampling.lsrk	22	3	1	2	refused	11	plan[2]=n-1
+reports/sampling.lsrk	22	3	2	3	refused	5	plan[2]=n-1
+reports/sampling.lsrk	22	3	2	1	refused	3	plan[2]=n-1
+reports/sampling.lsrk	22	3	1	0	refused	3	plan[2]=n-1
+reports/sampling.lsrk	24	3	3	4	refused	2	return 3
+reports/sampling.lsrk	24	3	3	2	refused	2	return 3
+reports/sampling.lsrk	28	3	0	1	refused	9	let n=as_u32(pool[0])
+reports/sampling.lsrk	29	1	n==3	false	refused	10	if n==3: return 3
+reports/sampling.lsrk	29	1	==	!=	refused	16	if n==3: return 3
+reports/sampling.lsrk	29	1	n==3	true	refused	10	if n==3: return 3
+reports/sampling.lsrk	29	3	3	2	refused	3	if n==3: return 3
+reports/sampling.lsrk	29	3	3	4	refused	5	if n==3: return 3
+reports/sampling.lsrk	29	3	3	4	refused	4	if n==3: return 3
+reports/sampling.lsrk	29	3	3	2	refused	3	if n==3: return 3
+reports/sampling.lsrk	30	2	+	-	refused	7	pool[n+1]=capacity
+reports/sampling.lsrk	30	3	1	2	refused	6	pool[n+1]=capacity
+reports/sampling.lsrk	30	3	1	0	refused	4	pool[n+1]=capacity
+reports/sampling.lsrk	31	2	+	-	refused	8	pool[0]=as_u64(n+1)
+reports/sampling.lsrk	31	3	1	2	refused	11	pool[0]=as_u64(n+1)
+reports/sampling.lsrk	31	3	1	0	refused	6	pool[0]=as_u64(n+1)
+reports/sampling.lsrk	31	3	0	1	refused	4	pool[0]=as_u64(n+1)
+reports/sampling.lsrk	36	1	pool[0]==0	false	refused	14	if pool[0]==0: return 3
+reports/sampling.lsrk	36	1	==	!=	refused	14	if pool[0]==0: return 3
+reports/sampling.lsrk	36	1	pool[0]==0	true	refused	12	if pool[0]==0: return 3
+reports/sampling.lsrk	36	3	0	1	refused	8	if pool[0]==0: return 3
+reports/sampling.lsrk	36	3	0	1	refused	4	if pool[0]==0: return 3
+reports/sampling.lsrk	36	3	3	2	refused	3	if pool[0]==0: return 3
+reports/sampling.lsrk	36	3	3	4	refused	4	if pool[0]==0: return 3
+reports/sampling.lsrk	37	2	-	+	refused	10	pool[0]=pool[0]-1
+reports/sampling.lsrk	37	3	1	0	refused	4	pool[0]=pool[0]-1
+reports/sampling.lsrk	37	3	1	2	refused	3	pool[0]=pool[0]-1
+reports/sampling.lsrk	37	3	0	1	refused	5	pool[0]=pool[0]-1
+reports/sampling.lsrk	37	3	0	1	refused	4	pool[0]=pool[0]-1
+reports/sampling.lsrk	38	3	0	1	refused	3	return as_u32(pool[0])
+reports/sampling.lsrk	46	3	0	1	refused	3	let n=passes[0]
+reports/sampling.lsrk	47	3	1	2	refused	5	let slot=passes[1]
+reports/sampling.lsrk	47	3	1	0	refused	3	let slot=passes[1]
+reports/sampling.lsrk	48	1	n==passes.len-2	true	refused	11	if n==passes.len-2:
+reports/sampling.lsrk	48	1	==	!=	refused	12	if n==passes.len-2:
+reports/sampling.lsrk	48	1	n==passes.len-2	false	refused	8	if n==passes.len-2:
+reports/sampling.lsrk	48	2	-	+	refused	8	if n==passes.len-2:
+reports/sampling.lsrk	48	3	2	1	refused	6	if n==passes.len-2:
+reports/sampling.lsrk	48	3	2	3	refused	5	if n==passes.len-2:
+reports/sampling.lsrk	50	1	n>=2048	true	refused	12	if n>=2048: return (words<<32)|1
+reports/sampling.lsrk	50	1	n>=2048	false	refused	12	if n>=2048: return (words<<32)|1
+reports/sampling.lsrk	50	1	>=	>	refused	18	if n>=2048: return (words<<32)|1
+reports/sampling.lsrk	50	2	<<	>>	refused	6	if n>=2048: return (words<<32)|1
+reports/sampling.lsrk	50	2	|	&	refused	7	if n>=2048: return (words<<32)|1
+reports/sampling.lsrk	50	3	32	31	refused	7	if n>=2048: return (words<<32)|1
+reports/sampling.lsrk	50	3	2048	2047	refused	5	if n>=2048: return (words<<32)|1
+reports/sampling.lsrk	50	3	32	33	refused	3	if n>=2048: return (words<<32)|1
+reports/sampling.lsrk	50	3	1	2	refused	3	if n>=2048: return (words<<32)|1
+reports/sampling.lsrk	50	3	2048	2049	refused	3	if n>=2048: return (words<<32)|1
+reports/sampling.lsrk	50	3	1	0	refused	3	if n>=2048: return (words<<32)|1
+reports/sampling.lsrk	51	2	<<	>>	refused	7	return (words*2)<<32
+reports/sampling.lsrk	51	3	2	1	refused	10	return (words*2)<<32
+reports/sampling.lsrk	51	3	32	33	refused	5	return (words*2)<<32
+reports/sampling.lsrk	51	3	2	3	refused	3	return (words*2)<<32
+reports/sampling.lsrk	51	3	32	31	refused	4	return (words*2)<<32
+reports/sampling.lsrk	52	2	+	-	refused	6	passes[n+2]=pass
+reports/sampling.lsrk	52	3	2	1	refused	9	passes[n+2]=pass
+reports/sampling.lsrk	52	3	2	3	refused	3	passes[n+2]=pass
+reports/sampling.lsrk	53	2	+	-	refused	6	passes[0]=n+1
+reports/sampling.lsrk	53	3	0	1	refused	6	passes[0]=n+1
+reports/sampling.lsrk	53	3	1	2	refused	3	passes[0]=n+1
+reports/sampling.lsrk	53	3	1	0	refused	3	passes[0]=n+1
+reports/sampling.lsrk	55	1	not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity	true	refused	14	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	1	not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity	false	refused	12	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	1	>	>=	refused	10	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	1	or	and	refused	10	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	1	not	(removed)	refused	10	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	1	or	and	refused	10	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	1	>=	>	refused	8	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	2	+	-	refused	6	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	3	2048	2047	refused	6	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	3	2048	2049	refused	4	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	3	0xffffffff	0x100000000	refused	2	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	3	1	2	refused	3	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	3	2	1	refused	3	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	3	1	0	refused	3	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	3	0xffffffff	0xfffffffe	refused	3	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	55	3	2	3	refused	3	if not first_page or slot>=2048 or as_u64((slot+1)*2)>capacity: return 0xffffffff
+reports/sampling.lsrk	56	2	+	-	refused	6	passes[1]=slot+1
+reports/sampling.lsrk	56	3	1	2	refused	5	passes[1]=slot+1
+reports/sampling.lsrk	56	3	1	0	refused	5	passes[1]=slot+1
+reports/sampling.lsrk	56	3	1	2	refused	3	passes[1]=slot+1
+reports/sampling.lsrk	56	3	1	0	refused	3	passes[1]=slot+1
+reports/sampling.lsrk	57	3	2	3	refused	3	let first=as_u64(slot)*2
+reports/sampling.lsrk	57	3	2	1	refused	2	let first=as_u64(slot)*2
+reports/sampling.lsrk	58	2	+	-	refused	5	return (first<<16)|(first+1)
+reports/sampling.lsrk	58	2	|	&	refused	5	return (first<<16)|(first+1)
+reports/sampling.lsrk	58	2	<<	>>	refused	8	return (first<<16)|(first+1)
+reports/sampling.lsrk	58	3	1	0	refused	7	return (first<<16)|(first+1)
+reports/sampling.lsrk	58	3	1	2	refused	2	return (first<<16)|(first+1)
+reports/sampling.lsrk	58	3	16	15	refused	2	return (first<<16)|(first+1)
+reports/sampling.lsrk	58	3	16	17	refused	3	return (first<<16)|(first+1)
+reports/sampling.lsrk	62	3	2	1	refused	2	return passes[1]*2
+reports/sampling.lsrk	62	3	1	0	refused	2	return passes[1]*2
+reports/sampling.lsrk	62	3	2	3	refused	7	return passes[1]*2
+reports/sampling.lsrk	62	3	1	2	refused	3	return passes[1]*2
+reports/sampling.lsrk	66	3	0	1	refused	5	return passes[0]
+reports/sampling.lsrk	72	1	slot>=passes[0]	false	refused	12	if slot>=passes[0]: return false
+reports/sampling.lsrk	72	1	false	true	refused	10	if slot>=passes[0]: return false
+reports/sampling.lsrk	72	1	slot>=passes[0]	true	refused	13	if slot>=passes[0]: return false
+reports/sampling.lsrk	72	1	>=	>	refused	8	if slot>=passes[0]: return false
+reports/sampling.lsrk	72	3	0	1	refused	3	if slot>=passes[0]: return false
+reports/sampling.lsrk	73	2	+	-	refused	6	reply[0]=as_u64(passes[slot+2])
+reports/sampling.lsrk	73	3	2	3	refused	10	reply[0]=as_u64(passes[slot+2])
+reports/sampling.lsrk	73	3	2	1	refused	5	reply[0]=as_u64(passes[slot+2])
+reports/sampling.lsrk	73	3	0	1	refused	3	reply[0]=as_u64(passes[slot+2])
+reports/sampling.lsrk	74	3	1	2	refused	4	reply[1]=0xffffffffffffffff
+reports/sampling.lsrk	74	3	1	0	refused	4	reply[1]=0xffffffffffffffff
+reports/sampling.lsrk	74	3	0xffffffffffffffff	0xfffffffffffffffe	refused	3	reply[1]=0xffffffffffffffff
+reports/sampling.lsrk	74	3	0xffffffffffffffff	0x10000000000000000	refused	0	reply[1]=0xffffffffffffffff
+reports/sampling.lsrk	75	1	slot<passes[1] and samples.len!=0	true	refused	12	if slot<passes[1] and samples.len!=0:
+reports/sampling.lsrk	75	1	slot<passes[1] and samples.len!=0	false	refused	11	if slot<passes[1] and samples.len!=0:
+reports/sampling.lsrk	75	1	<	<=	refused	10	if slot<passes[1] and samples.len!=0:
+reports/sampling.lsrk	75	1	and	or	refused	10	if slot<passes[1] and samples.len!=0:
+reports/sampling.lsrk	75	1	!=	==	refused	7	if slot<passes[1] and samples.len!=0:
+reports/sampling.lsrk	75	3	1	0	refused	9	if slot<passes[1] and samples.len!=0:
+reports/sampling.lsrk	75	3	0	1	refused	4	if slot<passes[1] and samples.len!=0:
+reports/sampling.lsrk	75	3	1	2	refused	3	if slot<passes[1] and samples.len!=0:
+reports/sampling.lsrk	76	3	2	3	refused	3	let i=slot*2
+reports/sampling.lsrk	76	3	2	1	refused	3	let i=slot*2
+reports/sampling.lsrk	77	2	+	-	refused	5	reply[1]=gm_convert_ticks(start: samples[i], end: samples[i+1], cpu0:, gpu0:, cpu1:, gpu1:)
+reports/sampling.lsrk	77	3	1	0	refused	8	reply[1]=gm_convert_ticks(start: samples[i], end: samples[i+1], cpu0:, gpu0:, cpu1:, gpu1:)
+reports/sampling.lsrk	77	3	1	2	refused	4	reply[1]=gm_convert_ticks(start: samples[i], end: samples[i+1], cpu0:, gpu0:, cpu1:, gpu1:)
+reports/sampling.lsrk	77	3	1	0	refused	2	reply[1]=gm_convert_ticks(start: samples[i], end: samples[i+1], cpu0:, gpu0:, cpu1:, gpu1:)
+reports/sampling.lsrk	77	3	1	2	refused	4	reply[1]=gm_convert_ticks(start: samples[i], end: samples[i+1], cpu0:, gpu0:, cpu1:, gpu1:)
+reports/sampling.lsrk	78	1	true	false	refused	11	return true
+reports/sampling.lsrk	85	1	available	true	refused	10	if available: return 0
+reports/sampling.lsrk	85	1	available	false	refused	11	if available: return 0
+reports/sampling.lsrk	85	3	0	1	refused	3	if available: return 0
+reports/sampling.lsrk	87	1	<	<=	refused	1	for i in 0..<reason.len:

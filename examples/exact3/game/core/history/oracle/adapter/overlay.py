@@ -45,11 +45,11 @@ section('if through.0 >= self.world.tick', '        Ok(())', '''let r = k::gc_si
         }
         self.confirmed = r.value;
 ''')
-section('    fn unpaused_steps(', '    fn step_settings(', Path(__file__).with_name('step.rs').read_text())
+section('    fn unpaused_steps(', '    fn step_settings(', Path(__file__).with_name('step.rs').read_text() + '\n')
 section('        if let Some(install) = resources {', '    /// A simulation over a world',
-        Path(__file__).with_name('setup.rs').read_text())
+        Path(__file__).with_name('setup.rs').read_text() + '\n')
 section('        self.changing("`edit`"', '    /// The last tick that can no longer',
-        Path(__file__).with_name('edit.rs').read_text())
+        Path(__file__).with_name('edit.rs').read_text() + '\n')
 section('let last = !go', '                #[cfg(all(test', '''let frame = k::gc_history_frame(n - i, go, ticked, paused, report.is_some()).unwrap();
             let last = frame.last;
             if frame.present {

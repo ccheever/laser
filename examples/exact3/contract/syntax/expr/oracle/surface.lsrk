@@ -187,3 +187,66 @@ pub fn test_cs_ex_positional_request() -> bool:
   q[18]=1
   let r=cs_ex_next(mode: 12, tokens: toks.as_slice(), text: b"x,", arg: b"text", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
   return r.status==0 and r.value==24 and q[0]==0
+
+pub fn test_cs_ex_occurrence_limits() -> bool:
+  var r: FixedArray[u32, 2]=fixed_new()
+  if cs_ex_occurrence(prior: 0, count: 0, start: 5, end: 5, edit range: r.as_mut_slice())!=0: return false
+  var short: FixedArray[u32, 1]=fixed_new()
+  if cs_ex_occurrence(prior: 0, count: 0, start: 5, end: 6, edit range: short.as_mut_slice())!=0: return false
+  if cs_ex_occurrence(prior: 0, count: CS_NONE-1, start: 5, end: 6, edit range: r.as_mut_slice())!=CS_NONE: return false
+  if cs_ex_occurrence(prior: 0, count: CS_NONE, start: 5, end: 6, edit range: r.as_mut_slice())!=0: return false
+  if cs_ex_occurrence(prior: 2, count: CS_NONE, start: 5, end: 6, edit range: r.as_mut_slice())!=2: return false
+  var msg: FixedArray[u8, 160]=fixed_new()
+  let bad=cs_ex_bound(depth: 0, below: CS_NONE, nest: false, edit msg: msg.as_mut_slice())
+  return bad.status!=0 and bad.value==CS_NONE
+
+pub fn test_cs_ex_element_descriptors() -> bool:
+  if cs_ex_descriptor(mode: 21, op: 47)!=54*256: return false
+  if cs_ex_descriptor(mode: 21, op: 49)!=54*256: return false
+  return cs_ex_descriptor(mode: 21, op: 48)==0
+
+pub fn test_cs_ex_log_limits() -> bool:
+  var toks: FixedArray[u32, 22]=fixed_new()
+  var rows: FixedArray[u32, 8]=fixed_new()
+  var cells: FixedArray[u64, 6]=fixed_new()
+  var side: FixedArray[u32, 4]=fixed_new()
+  var p=cs_p_init(2)
+  p.pos=1
+  p.expression_ranges=CS_NONE
+  rows[7]=6
+  var x=cs_ex_new()
+  if cs_p_record_expression(edit p:, tokens: toks.as_slice(), text: b"", edit x:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit side: side.as_mut_slice(), start: 0, id: 1): return false
+  if x.status!=131 or x.logs!=0: return false
+  x.status=0
+  cells[4]=1
+  if cs_p_record_expression(edit p:, tokens: toks.as_slice(), text: b"", edit x:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit side: side.as_mut_slice(), start: 0, id: 1): return false
+  return x.status==CS_EX_FULL and x.logs==0
+
+pub fn test_cs_ex_direction_refusals() -> bool:
+  var toks: FixedArray[u32, 22]=fixed_new()
+  toks[0]=CS_T_IDENT
+  toks[11]=CS_T_EOF
+  var q: FixedArray[u32, 32]=fixed_new()
+  var m: FixedArray[u8, 180]=fixed_new()
+  let two=cs_ex_next(mode: 11, tokens: toks.as_slice(), text: b"", arg: b"in-out", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  if two.status!=127 or q[0]!=1: return false
+  q[0]=0
+  let retired=cs_ex_next(mode: 11, tokens: toks.as_slice(), text: b"", arg: b"out", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  if retired.status!=128 or q[0]!=1: return false
+  q[0]=0
+  let bad=cs_ex_next(mode: 11, tokens: toks.as_slice(), text: b"", arg: b"in", edit q: q.as_mut_slice(), edit msg: m.as_mut_slice())
+  return bad.status==10
+
+pub fn test_cs_ex_fragment_limit() -> bool:
+  var toks: FixedArray[u32, 33]=fixed_new()
+  var text: FixedArray[u8, 16]=fixed_new()
+  var tmp: FixedArray[u8, 2]=fixed_new()
+  var raw: FixedArray[u32, 10]=fixed_new()
+  var stk: FixedArray[u32, 8]=fixed_new()
+  toks[0]=CS_T_TEMPLATE
+  toks[7]=2
+  toks[11]=CS_T_EOF
+  text[0]=36
+  text[1]=123
+  let a=cs_ex_expand(count: 2, bytes: 2, edit tokens: toks.as_mut_slice(), edit text: text.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit raw: raw.as_mut_slice(), edit stack: stk.as_mut_slice())
+  return a.count==3 and toks[22]==13 and toks[30]==117

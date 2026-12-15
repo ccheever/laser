@@ -2,14 +2,19 @@
 import json
 import os
 from pathlib import Path
+import link_tests
 import platform
 import re
 import subprocess
 import sys
 from harvest import harvest
+from matrix import sweep
 from replay import replay, rows, source, tests
 
 root = Path.cwd().parent
+sys.path.append(str(root / "oracle"))
+from optimized import optimized
+
 work = Path(os.environ["AT_WORK"]).resolve()
 folder = work / "selection"
 laser = os.environ["LASER"]
@@ -24,6 +29,16 @@ def compile_k(name, extra):
     ok, total = [int(n) for n in match.groups() if n]
     return dict(command=" ".join(["laser", "build", name, "--release", "--lean", *extra]),
                 approved=ok, residual=total-ok)
+
+def generated():
+    command, binary = optimized("generated", "selection", "selection")
+    counts = json.loads(subprocess.check_output([binary], cwd=work / "exact3", text=True))
+    if counts["row_sets"] != 4608 or counts["link_plans"] < 1_000_000 or not 0 < counts["account_queries"] < counts["link_plans"]:
+        raise RuntimeError(counts)
+    if counts["plans"] < 1_000_000 or min(counts["literals"], counts["absent"], counts["canvas_errors"], counts["drawers"]) == 0:
+        raise RuntimeError(counts)
+    print("Generated selection differential", counts, flush=True)
+    return dict(command=command, **counts)
 
 def mutations(program, data):
     changes = {"timer":"timer_count!=0", "list":"kind==4", "reports":"events[i]==65",
@@ -50,6 +65,7 @@ def main():
     if sys.argv[1:] not in ([], ["build"]):
         raise SystemExit("usage: ./check.sh [build]")
     folder.mkdir(parents=True, exist_ok=True)
+    link_tests.install_types(folder)
     program = source()
     data = rows()
     (folder / "selection.lsrk").write_text(program)
@@ -64,13 +80,15 @@ def main():
     cmd, actual = harvest(work, root)
     if actual.read_bytes() != Path("oracle/vectors.jsonl").read_bytes():
         raise RuntimeError("Rust selection vectors changed")
+    comparison = generated()
     faults = mutations(program, data)
+    matrix = sweep()
     evidence = dict(exact3_pin=os.environ["EXACT3_PIN"], compiler_pin=os.environ["K_PIN"],
         rustc=subprocess.check_output(["rustc","--version"], text=True).strip(), host=platform.platform(),
         rung1=dict(library=native, wasm_tests=wasm), rung2=dict(commands=[cmd,
             "cmp actual.jsonl oracle/vectors.jsonl", "laser test selection_test.lsrk",
-            "node ../oracle/wasm.js selection.wasm " + str(count), "laser test seed.lsrk"],
-            vectors=count, native=count, wasm=count, refused=faults), rung3=dict(claimed=False))
+            "node ../oracle/wasm.js selection.wasm " + str(count), "laser test seed.lsrk", "python3 -B oracle/matrix.py"],
+            vectors=len(data), private_checks=count-len(data), native=count, wasm=count, refused=faults, kmutate=matrix, generated=comparison), rung3=dict(claimed=False))
     Path("evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
     print("Selection vectors", count, "rejected mutations", len(faults))
 

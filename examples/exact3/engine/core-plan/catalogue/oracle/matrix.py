@@ -1,5 +1,6 @@
 """Cross-check every ordered table projection exported by the native bridge."""
 import ast
+import os
 import re
 import shutil
 import subprocess
@@ -29,7 +30,7 @@ def keys(source, name):
 
 def compare(program, mask, original):
     actual = subprocess.check_output(
-        [program, str(mask), "false", "false", "false"], text=True)
+        [program, str(mask), "false", "false", "false"], text=True, env=dict(os.environ, CP_CHECK_TABLES="1"))
     total = 0
     for name in ("NODES", "PROPS", "STYLES", "ROLES", "STATES",
                  "PAGE_TABLES", "KEYBOARDS"):

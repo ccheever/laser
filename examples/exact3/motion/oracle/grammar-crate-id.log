@@ -1,0 +1,7 @@
+error: found crates (`exact_motion` and `exact_motion`) with colliding StableCrateId values
+ --> $LANE_ROOT/scratch/dual.rs:1:80
+  |
+1 | fn main(){let t="opacity 1s";println!("{:?} {:?}",stock::Transitions::parse(t),ported::Transitions::parse(t));}
+  |                                                                                ^^^^^^
+
+error: aborting due to 1 previous error
