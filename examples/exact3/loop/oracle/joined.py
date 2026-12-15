@@ -86,6 +86,30 @@ def probe(folder, groups):
     return dict(records=len(rows), fields=fields, group_round_trips=len(groups))
 
 
+def stamp(path):
+    if path.is_file():
+        stat = path.stat()
+        return stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size
+
+
+def check_group(directory, env):
+    # Some groups ship an earlier evidence file with the source. Keep it
+    # available to their own check, but never report it as a new run.
+    output = directory/'evidence.json'
+    before = stamp(output)
+    status = subprocess.run(['bash','check.sh'], cwd=directory, env=env)
+    result = dict(command=f'cd {directory.name} && bash check.sh', exit=status.returncode)
+    after = stamp(output)
+    if after is not None and after != before:
+        try:
+            result['evidence'] = json.loads(output.read_text())
+        except (UnicodeError, ValueError) as error:
+            result['error'] = str(error)
+    elif after is not None:
+        result['unchanged_evidence'] = True
+    return result
+
+
 def combined(run, evidence, work, launch=True):
     laser = os.environ['LASER']
     groups = {}
@@ -130,13 +154,9 @@ def combined(run, evidence, work, launch=True):
                     if group != 'units':
                         env['CARGO_TARGET_DIR'] = str(work/'group-targets'/group)
                     Path(env['CARGO_TARGET_DIR']).mkdir(parents=True, exist_ok=True)
-                    status = subprocess.run(['bash','check.sh'], cwd=workspace/group, env=env)
-                    result = report['checks'][group] = dict(command=f'cd {group} && bash check.sh',
-                                                            exit=status.returncode)
-                    output = workspace/group/'evidence.json'
-                    if output.exists():
-                        result['evidence'] = json.loads(output.read_text())
-                    if status.returncode:
+                    env.update(K_PIN=evidence['laser'], EXACT3_PIN=evidence['exact3'])
+                    result = report['checks'][group] = check_group(workspace/group, env)
+                    if result['exit'] or 'error' in result:
                         failed.append(group)
             if not paths:
                 failed.append(group)
