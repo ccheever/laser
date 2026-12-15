@@ -1,8 +1,9 @@
 # Contract types integration
 
 **Eleven groups have complete ownership claims.** The lead and
-driver are open. Frame and sink reached rung 3 in integration and
-remain partial pending the stricter ownership check. The joined
+driver are open. All 67 rows ran through K at rung 3. Of those, 59
+are complete, five are replayed tests and three are partial
+(frame, sink and the driver). The joined
 application passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
@@ -10,9 +11,9 @@ evidence.
 | Highest tested rung | Files | Rust lines |
 |---|---:|---:|
 | 0 | 0 | 0 |
-| 1 | 1 | 1,497 |
+| 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 66 | 25,226 |
+| 3 | 67 | 26,723 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -1600,3 +1601,16 @@ compile time`. Supplying that value revealed `requires panic
 strategy abort which is incompatible with this crate's strategy of
 unwind` on fifteen dependencies. These attempts do not count as
 scope test results for the new frame.
+
+## Driver replay on 335a4d45
+
+[Driver evidence](driver/evidence.json) records 966 scope and stack
+vectors, 161 tests per native arm, 161 Wasm tests, 28 rejected
+changes and one million generated cases per entry. Skipping either
+binding changed the observations. The native graph approved 121
+sites and retained 111. The Wasm test graph approved 1,103 and
+retained 115. The standalone driver ran 78 types and two analyzer
+tests unchanged and checked the two original test files again.
+This advances the partial driver to rung 3 for the scope and stack
+operations only. Rust still performs inference, declaration checks
+and publication of the final application.

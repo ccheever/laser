@@ -514,3 +514,10 @@ the same K frame. The stock and component group adapters both route
 their one direct assignment through that edit in the disposable
 application. Test the original and the changed branch. An unchanged
 copy still has the old type. The waiting row is `frame.rs` (50).
+
+### Driver replay
+
+The standalone check passed on 335a4d45. Both live K exports were
+detected when suppressed independently. All tests in scope_tests
+and tests/pages passed unmodified. The driver stays open because
+its coverage refers only to the two installed operations.
