@@ -33,8 +33,11 @@ fn main() {
                     let value = if arm == 0 {
                         exact_core_fetch::normalized_request_url(s)
                     } else {
-                        let mut dst = vec![0; s.len() * 3 + 16];
-                        let n = fetch_normalize(s.as_bytes(), &mut dst).unwrap();
+                        let cap = s.len() * 4 + 16;
+                        let mut dst = vec![0; cap];
+                        let mut work = vec![0; s.len() + cap];
+                        let (clean, normalized) = work.split_at_mut(s.len());
+                        let n = fetch_normalize(s.as_bytes(), clean, normalized, &mut dst).unwrap();
                         dst.truncate(n as usize);
                         (n != 0).then(|| String::from_utf8(dst).unwrap())
                     };

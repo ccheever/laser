@@ -46,7 +46,7 @@ fn main() {
     p.args.push(ArgsRow {
         expr: Code {
             offset: 0,
-            len: p.code.len() as u32,
+            len: u32::try_from(p.code.len()).unwrap(),
         },
     });
     let media = wake(&p).unwrap();

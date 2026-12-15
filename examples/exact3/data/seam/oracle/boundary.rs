@@ -421,6 +421,13 @@ pub fn harvest() {
 }
 
 pub fn codecs() {
+    for s in [r#"{"x":-0}"#, r#"{"x":0}"#, r#"{"x":1.5}"#, r#"{"x":1e3}"#,
+              r#"{"x":2,"x":3}"#, r#"{"x":""}"#, r#"{"y":4}"#, r#"{"x":1e}"#] {
+        let number=encoding::field_num(s,"x");
+        let n=number.unwrap_or_default();
+        println!("seam_test_field_number(s: {},present: {},nan: {},bits: {})",
+            lit(s),number.is_some(),n.is_nan(),n.to_bits());
+    }
     for n in [-0.0,0.0,1.5,-1.0,0.00001,1e-7,999999999999999.,1e15,1e30,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::MAX,f64::from_bits(1)]{
         let rendered=encoding::num(n).to_string();
         bytes(format!("seam_encoding_number(bits: {},edit dst: buf.as_mut_slice())",n.to_bits()),rendered.as_bytes());
@@ -453,6 +460,13 @@ pub fn codecs() {
         r#"{"url":"\ud83d\ude00","nested":{"url":"x"}}"#,
         r#"{"a":1,"\u0061":2}"#,
         r#"{"url":"\q","ok":true}"#,
+        r#"{"url":"\u+061"}"#,
+        r#"{"url":"\u+fff\u+000"}"#,
+        r#"{"url":"\u-061"}"#,
+        r#"{"url":"\u+g00"}"#,
+        r#"{"url":"\u+0g0"}"#,
+        r#"{"url":"\u+00g"}"#,
+        r#"{"\u+061":"x"}"#,
         r#"{"url":""#,
         r#"{"x":"a","x":"b"}"#,
     ] {

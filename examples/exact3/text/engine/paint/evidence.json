@@ -1,0 +1,145 @@
+{
+  "ok": true,
+  "group": "paint",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": {
+      "lean": {
+        "native64": {
+          "approved": 70,
+          "residual": 46
+        },
+        "wasm32": {
+          "approved": 70,
+          "residual": 46
+        }
+      },
+      "wasm": 13,
+      "commands": [
+        "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
+        "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+        "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
+        "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ]
+    },
+    "2": {
+      "commands": [
+        "rustc --version",
+        "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
+        "$LASER test cases.lsrk --target=native64 --json",
+        "$LASER test margin.lsrk --target=native64 --json",
+        "$LASER test fragment.lsrk --target=native64 --json",
+        "$LASER test next.lsrk --target=native64 --json",
+        "$LASER test grow.lsrk --target=native64 --json",
+        "$LASER test include.lsrk --target=native64 --json",
+        "$LASER test floor.lsrk --target=native64 --json",
+        "$LASER test skip.lsrk --target=native64 --json",
+        "$LASER test place.lsrk --target=native64 --json",
+        "$LASER test restore.lsrk --target=native64 --json",
+        "$LASER test trails.lsrk --target=native64 --json",
+        "$LASER test hyphen.lsrk --target=native64 --json",
+        "$LASER test read.lsrk --target=native64 --json",
+        "$LASER test empty.lsrk --target=native64 --json",
+        "$LASER test rtl.lsrk --target=native64 --json",
+        "$LASER test reverse.lsrk --target=native64 --json",
+        "$LASER test forward.lsrk --target=native64 --json"
+      ],
+      "passed_per_arm": 13,
+      "mutations_refused": {
+        "margin": 1,
+        "fragment": 1,
+        "next": 2,
+        "grow": 1,
+        "include": 1,
+        "floor": 1,
+        "skip": 3,
+        "place": 4,
+        "restore": 3,
+        "trails": 2,
+        "hyphen": 4,
+        "read": 4,
+        "empty": 3,
+        "rtl": 1,
+        "reverse": 2,
+        "forward": 2
+      },
+      "vectors": {
+        "metrics": 450,
+        "align": 81,
+        "glyphs": 70,
+        "pieces": 64,
+        "ends": 168
+      },
+      "sha256": {
+        "metrics": "b9262fdb94b356685a08df3899faaa2e3091f99ed0d59736c9f3833c9f1215f4",
+        "align": "20213fa8eed89d52f51a67bc9da389841ce3ac02bbfd5d847a30722899e81f1a",
+        "glyphs": "cb07e02a43ee87003d32622bad6cdb7459ac135dbbb8e2be409e62b7827f59d9",
+        "pieces": "d513f5d8f07a2732b73c2842ce98832366add869685d4785b8ee3772ea1b1a2e",
+        "ends": "c8615d7b9a17a9ba1a1a91c9fa843e3d7518f1aa92f39804a951a42201f65c3c"
+      },
+      "platform": {
+        "operation": "floor in extents",
+        "libm": "0.2.16",
+        "inputs": 90,
+        "different": 0,
+        "max_output_ulp": 0
+      }
+    },
+    "3": {
+      "extra": {},
+      "native": {
+        "successful": [
+          "te_end_step",
+          "te_expand_space",
+          "te_extent",
+          "te_font_extent",
+          "te_fragment",
+          "te_logical_pen",
+          "te_piece_place",
+          "te_skip_space"
+        ],
+        "missing_return_refused": [
+          "te_end_step",
+          "te_expand_space",
+          "te_extent",
+          "te_font_extent",
+          "te_fragment",
+          "te_logical_pen",
+          "te_piece_place",
+          "te_skip_space"
+        ]
+      },
+      "commands": [
+        "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
+        "ar rcs libengine.a engine.o",
+        "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)"
+      ],
+      "tests": {
+        "exact-text": {
+          "passed": 81,
+          "ignored": 7
+        },
+        "exact-text-balance": {
+          "passed": 3,
+          "ignored": 0
+        }
+      },
+      "bypassed": [
+        "Visual piece fragmentation and decorated intervals",
+        "Alignment extent include and grow",
+        "Font extents and justification space eligibility",
+        "Content, place and hyphen end walks",
+        "Logical advance per cached run"
+      ]
+    }
+  }
+}

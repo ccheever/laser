@@ -1,0 +1,162 @@
+fn cam_unproject(axes: CamAxes, x, y, z: f32) -> GMV3:
+	let r=gm_v3_scale(a: axes.r, k: x)
+	let u=gm_v3_scale(a: axes.u, k: y)
+	return gm_v3_add(a: gm_v3_add(a: r, b: u), b: gm_v3_scale(a: axes.b, k: z))
+
+// Perspective accumulates the four supporting planes in camera space.
+// Orthographic uses the same scan with zero slopes.
+fn cam_fit(s: CamState, t: CamTick, box: CamBox, points: Slice[u32]) -> CamFit:
+	facets fuel
+	let axes=cam_axes(s.rot)
+	let half: f32=0.5
+	let pad: f32=0.0001
+	let one: f32=1.0
+	let asp=t.size.width/t.size.height
+	let shift=cam_centre(box)
+	let perspective=s.lens.mode!=0
+	var ax0: f32=0.0
+	var ax1: f32=0.0
+	var ay0: f32=0.0
+	var ay1: f32=0.0
+	if perspective:
+		let ky=gm_tan(s.lens.size*half)
+		let kx=ky*asp
+		ax0=(box.x0-shift.x)*kx
+		ax1=(box.x1-shift.x)*kx
+		ay0=(box.y0-shift.y)*ky
+		ay1=(box.y1-shift.y)*ky
+	let inf=f32_from_bits(0x7f800000)
+	var xmin=inf
+	var xmax=-inf
+	var ymin=inf
+	var ymax=-inf
+	var zmin=inf
+	var zmax=-inf
+	let count=points.len/3
+	for i in 0..<count:
+		let p=cam_vec(a: points, i: i*3)
+		let x=gm_v3_dot(a: axes.r, b: p)
+		let y=gm_v3_dot(a: axes.u, b: p)
+		let z=gm_v3_dot(a: axes.b, b: p)
+		zmin=gm_min(a: zmin, b: z)
+		zmax=gm_max(a: zmax, b: z)
+		if perspective:
+			xmin=gm_min(a: xmin, b: x+ax0*z)
+			xmax=gm_max(a: xmax, b: x+ax1*z)
+			ymin=gm_min(a: ymin, b: y+ay0*z)
+			ymax=gm_max(a: ymax, b: y+ay1*z)
+		else:
+			xmin=gm_min(a: xmin, b: x)
+			xmax=gm_max(a: xmax, b: x)
+			ymin=gm_min(a: ymin, b: y)
+			ymax=gm_max(a: ymax, b: y)
+	let mid=cam_mid(a: zmin, b: zmax)
+	if not perspective:
+		let hx=half*(box.x1-box.x0)
+		let hy=half*(box.y1-box.y0)
+		let need=gm_max(a: (xmax-xmin)/(hx*asp), b: (ymax-ymin)/hy)*(one+pad)
+		let h=cam_clamp(x: need, lo: s.lo, hi: s.hi)
+		let f=cam_unproject(axes:, x: cam_mid(a: xmin, b: xmax), y: cam_mid(a: ymin, b: ymax), z: mid)
+		return CamFit(focus: f, height: h, fits: h>=need)
+	let near=zmax+s.lens.near
+	let minimum=gm_max(a: gm_max(a: (xmax-xmin)/(ax1-ax0), b: (ymax-ymin)/(ay1-ay0)), b: near)
+	let padding=gm_max(a: minimum-zmin, b: one)*pad
+	let dist=cam_clamp(x: minimum+padding-mid, lo: s.lo, hi: s.hi)
+	var cb=mid+dist
+	if s.fault==7: cb=gm_max(a: cb, b: near)
+	let cr=cam_mid(a: xmax-ax1*cb, b: xmin-ax0*cb)
+	let cu=cam_mid(a: ymax-ay1*cb, b: ymin-ay0*cb)
+	let want=cam_unproject(axes:, x: cr, y: cu, z: cb)
+	return CamFit(focus: want, height: 0.0, fits: cb>minimum)
+
+fn cam_outside(c: CamShot, t: CamTick, b: CamBox, points: Slice[u32]) -> u32:
+	facets fuel
+	let eps: f32=0.0001
+	var n: u32=0
+	let count=points.len/3
+	for i in 0..<count:
+		let q=cam_project(c:, t:, p: cam_vec(a: points, i: i*3))
+		if not q.ok or q.xy.x<b.x0-eps or q.xy.x>b.x1+eps or q.xy.y<b.y0-eps or q.xy.y>b.y1+eps:
+			n=n+1
+	return n
+
+fn cam_frame(edit s: CamState, op: u32, a: Slice[u32], t: CamTick, points: Slice[u32]) -> u32:
+	facets fuel
+	if s.phase==0:
+		if op==1 and s.fault==9 and s.has:
+			let c=s.last
+			return cam_publish(edit s:, op:, a:, shot: c, moving: false, hook: true)
+		if a[14]!=0: return 29
+		if not cam_matches(s:, t:, tick: t.world_tick):
+			return cam_ask(edit s:, phase: 1, slot: 0, request: 13)
+	if points.len%3!=0: return 255
+	if s.phase!=0: s.reads=s.reads+as_u64(points.len/3)
+	if s.phase!=2 and op==1 and s.fault==8:
+		return cam_ask(edit s:, phase: 2, slot: 0, request: 13)
+	if s.phase!=0:
+		let _=cam_sample(edit s:, t:, tick: t.world_tick)
+	if points.len==0:
+		if op==2: return 1
+		if op==3:
+			let previous=cam_input(a)
+			return cam_done(edit s:, shot: previous, cut: previous.cut, moving: false, hook: false)
+		s.outside=0
+		var held=cam_fallback(s)
+		if s.has: held=s.last
+		let cut=s.pending
+		s.pending=false
+		return cam_done(edit s:, shot: held, cut:, moving: false, hook: false)
+	var view=t
+	if s.fault==6: view.safe=GcRect(x: 0.0, y: 0.0, width: t.size.width, height: t.size.height)
+	let box=cam_box(t: view, m: s.margin)
+	let fit=cam_fit(s:, t:, box:, points:)
+	if not gm_finite3(fit.focus): return 122
+	var focus=fit.focus
+	var h=fit.height
+	if s.ready:
+		if op==1:
+			focus=cam_smooth(a: s.focus, b: focus, hl: s.half_life, snap: 0.0001, broken: false)
+			h=cam_scalar(a: s.height, b: h, hl: s.half_life)
+		else:
+			focus=gm_v3_add(a: focus, b: gm_v3_sub(a: s.focus, b: s.prev))
+			if s.lens.mode==0: h=cam_clamp(x: h+(s.height-s.goal), lo: s.lo, hi: s.hi)
+	var l=s.lens
+	if l.mode==0: l.size=h
+	l.shift=cam_centre(box)
+	let c=cam_shot(p: focus, q: s.rot, l:)
+	let moving=not gm_v3_eq(a: focus, b: fit.focus) or h!=fit.height
+	if op==1:
+		s.outside=0
+		if moving or not fit.fits: s.outside=cam_outside(c:, t:, b: box, points:)
+		s.ready=true
+		s.focus=focus
+		s.height=h
+		s.prev=fit.focus
+		s.goal=fit.height
+	else:
+		s.projected=true
+		s.shown=focus
+		s.shown_h=h
+		s.want=fit.focus
+		s.want_h=fit.height
+	return cam_publish(edit s:, op:, a:, shot: c, moving:, hook: true)
+
+// A query completion appends one sample to borrowed storage. The low word
+// is the used length. A nonzero high word requests more space and a retry.
+// Raw bits preserve even the sign of a zero supplied by WorldPose.
+@export_abi
+pub fn cam_collect(edit dst: Slice[u32], used: u32, row: Slice[u32]) -> u64:
+	facets fuel
+	if used>dst.len or (row.len!=3 and row.len!=1): return 0xffffffffffffffff
+	let end=as_u64(used)+as_u64(row.len)
+	if end>0xffffffff: return 0xffffffffffffffff
+	if end>as_u64(dst.len):
+		var capacity: u64=24
+		while capacity<end: capacity=capacity*2
+		if capacity>0xffffffff: capacity=0xffffffff
+		return (capacity<<32)|as_u64(used)
+	dst[used]=row[0]
+	if row.len==3:
+		dst[used+1]=row[1]
+		dst[used+2]=row[2]
+	return end

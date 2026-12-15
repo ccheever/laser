@@ -28,7 +28,7 @@ an intentional refresh.
 
 A standalone checkout requires LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE as in PORTING.md, plus the Rust toolchain
-at the Exact3 pin. The check uses the parent API scripts, joins core and
+at the Exact3 pin. The check uses the parent API scripts and joins core and
 lengths first. Tests also use leaf/table.lsrk and the graph and transaction
 services required for journal checks. The standalone
 build uses the unchanged base 002 text module here. The combined build
@@ -43,21 +43,45 @@ the leaf service owns the source table. Transactions own the order in
 which snapshots are returned. The tree alone reverses the slot edits
 and charges ancestor repair. See NOTES.md for buffer and retry contracts.
 
-In the integrated run Rust still owns SimpleTree's backing slots, nested
-Debug implementations and Rc lifetimes. The projected read, admission,
-order, job-mutation and child-walk operations run in K. The adapter lends
-single rows or sibling arrays on demand. Rust also executes the original
-high-level insert, edit and undo bodies in that run. Their standalone K
-counterparts are checked separately. The tests use stock job orchestration.
-The adapters copy a scratch workspace, replace the selected bodies and
-leave the test cases intact.
+The integrated Rust driver lends the slots to K. K drives child walks,
+read projections, ordering, admission, turn and epoch updates, text and
+limit edits, dependency deltas, ancestor repair order, reparent rollback
+and the stages of a field restore. Rust still owns the stored references
+and runs the high-level insert, style mutation, capture and remove
+bodies in this run. Their standalone K counterparts use session offsets.
 
-The adapter directory contains 848 lines of scaffolding, including its
-K wire codecs. The other oracle files contain 1,548 lines of harness
+For state_text, use la_tree_state_step with a two-word zeroed cursor
+and at least 80 scratch bytes. Append the indicated prefix, then supply
+the requested field before stepping again. la_tree_state_value formats
+keys, lists, epochs, limits and optional leaf pointers. Rust supplies
+the pointer value and the Debug service of each borrowed complex value.
+For lists pass first=true only for item zero, then present=false for
+the terminator. An empty list needs one call with first=true and
+present=false. The packed same-session comparator is a separate API.
+
+The adapter directory contains 1,266 lines including its K wire codecs
+and bypass probes. The other oracle files contain 1,735 lines of harness
 and test code, excluding vectors, pin and samples. Neither figure counts
 towards Rust lines ported.
 
-## Public mapping
+## What the tests compare
+
+The release driver keeps the original test bodies. A separate native
+link compares a public trace byte for byte with the stock crate before
+enabling early returns in the generated bindings. It skips every K
+entry together and selected entries separately. A surviving trace fails
+the gate. The stock suites use bindings without these hooks.
+
+The seeded text generator covers all six white-space rules, controls,
+multibyte scalars, empty text, part boundaries, truncation and invalid
+UTF-8. It compares readback, visibility, suspension and unsupported
+writing-mode refusals with Rust. Invalid bytes must fail validation
+without changing the slot. The generator reports the first difference.
+Lengths compare the NaN diagnostic by class. Non-NaN numeric outputs
+use exact raw values. Signed zeros are preserved as input bits.
+The adapter uses neither serde derives nor platform math.
+
+## Interface index
 
 ### src/style.rs · tree
 
@@ -239,7 +263,7 @@ towards Rust lines ported.
 
 | Rust item and public members | K interface |
 |---|---|
-| `SimpleTree::state_text` | `la_simple_tree_state_text` for field comparison and `la_tree_state_step` for the Debug writer |
+| `SimpleTree::state_text` | `la_simple_tree_state_text` for field comparison and `la_tree_state_step` with `la_tree_state_value` for the Debug writer |
 
 ### src/style/undo.rs · tree
 

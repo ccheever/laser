@@ -1,0 +1,127 @@
+// argv excludes the executable. Each poll consumes one completion
+// (0 success or false, 1 true, 2 failure) and issues one request.
+// state = [request, argv index, mode, emit flags, stdout length, exit].
+// Requests 1..7 read, decode, serialize, emit, write, print, diagnose.
+// 10..16 are terminal errors. 20..38 request one predicate result.
+fn cl_query(q: Slice[u8]) -> u32:
+	if cl_eq(a: q,b: b"--has-images"): return 20
+	if cl_eq(a: q,b: b"--has-clock"): return 21
+	if cl_eq(a: q,b: b"--has-video"): return 22
+	if cl_eq(a: q,b: b"--has-transforms"): return 23
+	if cl_eq(a: q,b: b"--has-layout-motion"): return 24
+	if q.len>=23 and q.eq_at(0,b"--has-clipboard-writer="): return 25
+	if cl_eq(a: q,b: b"--has-hrefs"): return 26
+	if cl_eq(a: q,b: b"--has-app-sources"): return 27
+	if cl_eq(a: q,b: b"--has-vectors"): return 28
+	if cl_eq(a: q,b: b"--has-fonts"): return 29
+	if cl_eq(a: q,b: b"--has-font-typography"): return 30
+	if cl_eq(a: q,b: b"--has-color-scheme"): return 31
+	if cl_eq(a: q,b: b"--has-accent-color"): return 32
+	if cl_eq(a: q,b: b"--has-colour-roles"): return 33
+	if cl_eq(a: q,b: b"--has-dialogs"): return 34
+	if cl_eq(a: q,b: b"--has-paragraphs"): return 35
+	if cl_eq(a: q,b: b"--has-routes"): return 36
+	if cl_eq(a: q,b: b"--has-tier2"): return 37
+	if cl_eq(a: q,b: b"--tier2-text"): return 38
+	return 11
+
+fn cl_start(args: Slice[u8], ends: Slice[u32], edit state: Slice[u32]) -> u32:
+	facets fuel
+	if ends.len<3: return 10
+	if ends[0]!=0 or ends[ends.len-1]!=args.len: return 0xffffffff
+	for i in 1..<ends.len:
+		if ends[i]<ends[i-1]: return 0xffffffff
+	if base_validate(args)!=as_u64(args.len): return 0xffffffff
+	let first=args.take(ends[1])
+	if (first.len>=6 and first.eq_at(0,b"--has-")) or cl_eq(a: first,b: b"--tier2-text"):
+		state[1]=ends.len-2
+		state[2]=1
+	else if ends.len==4 and cl_eq(a: first,b: b"--font-stacks"):
+		state[1]=1
+		state[2]=2
+	else:
+		for i in 2..<ends.len-1:
+			let flag=args.tail(ends[i]).take(ends[i+1]-ends[i])
+			if cl_eq(a: flag,b: b"--images"): state[3]=state[3]|1
+			if cl_eq(a: flag,b: b"--tier2"): state[3]=state[3]|2
+			if cl_eq(a: flag,b: b"--app-module-development"): state[3]=state[3]|4
+	return 1
+
+fn cl_next(args: Slice[u8], ends: Slice[u32], result: u32, edit state: Slice[u32], edit answers: Slice[u8]) -> u32:
+	facets fuel
+	let prev=state[0]
+	let mode=state[2]
+	if prev==0: return cl_start(args:, ends:, edit state:)
+	if prev==9: return 9
+	if prev>=10 and prev<=16: return 9
+	if result==2:
+		if prev==1: return 12
+		if prev==2: return 13
+		if prev==5: return 14
+		if prev==4: return 15
+		return 16
+	if prev==1: return 2
+	if prev==6: return 9
+	if prev==2:
+		if mode==2: return 3
+		if mode==0: return 4
+		state[1]=0
+	else if mode==1:
+		if prev==38 and result==1: return 7
+		let at=state[4]
+		if at>=answers.len or answers.len-at<2: return 0xffffffff
+		if result==1 or prev==7: answers[at]=49
+		else: answers[at]=48
+		answers[at+1]=32
+		state[4]=at+2
+		state[1]+=1
+	else if prev==4 or (prev==3 and result==1):
+		state[1]=1
+		if mode==2: state[1]=2
+		return 5
+	else if mode==2:
+		if answers.len<2: return 0xffffffff
+		answers[0]=48
+		if prev==5: answers[0]=49
+		answers[1]=10
+		state[4]=2
+		return 6
+	else: return 9
+	let i=state[1]
+	if ends.len<3 or i>ends.len-2: return 0xffffffff
+	if i==ends.len-2:
+		if state[4]==0 or state[4]>answers.len: return 0xffffffff
+		answers[state[4]-1]=10
+		return 6
+	if ends[i]>ends[i+1] or ends[i+1]>args.len: return 0xffffffff
+	return cl_query(args.tail(ends[i]).take(ends[i+1]-ends[i]))
+
+@export_abi
+pub fn cl_step(args: Slice[u8], ends: Slice[u32], result: u32, edit state: Slice[u32], edit answers: Slice[u8]) -> u32:
+	facets fuel
+	if state.len<6 or result>2: return 0xffffffff
+	let request=cl_next(args:, ends:, result:, edit state:, edit answers:)
+	if request==0xffffffff: return request
+	state[0]=request
+	if request==10 or request==11: state[5]=2
+	if request>=12 and request<=16: state[5]=1
+	return request
+
+@export_abi
+pub fn cl_message(request: u32, arg, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if request==10:
+		return cp_display_append(edit dst:, pos: 0,s: b"usage: exact-core-link <app.plan> <core-links.rs> [--images] [--tier2] [--app-module-development] | --font-stacks <app.plan> <out.json> | <query>... <app.plan>\nqueries: --has-images --has-tier2 --has-clock --has-app-sources --has-video --has-transforms --has-layout-motion --has-clipboard-writer=<app.json> --has-hrefs --has-vectors --has-fonts --has-font-typography --has-color-scheme --has-accent-color --has-colour-roles --has-dialogs --has-routes --tier2-text --has-paragraphs")
+	var p: u32=0
+	if request==11:
+		p=cp_display_append(edit dst:, pos: 0,s: b"unknown plan query: ")
+		return cp_display_append(edit dst:, pos: p,s: arg)
+	if request==7: p=cp_display_append(edit dst:, pos: 0,s: b"exact-core-link: ")
+	if request==15: p=cp_display_append(edit dst:, pos: 0,s: b"core link refused: ")
+	if request==12: p=cp_display_append(edit dst:, pos: 0,s: b"read ")
+	if request==13: p=cp_display_append(edit dst:, pos: 0,s: b"decode ")
+	if request==14: p=cp_display_append(edit dst:, pos: 0,s: b"write ")
+	if request>=12 and request<=14:
+		p=cp_display_append(edit dst:, pos: p,s: arg)
+		p=cp_display_append(edit dst:, pos: p,s: b": ")
+	return cp_display_append(edit dst:, pos: p,s: detail)

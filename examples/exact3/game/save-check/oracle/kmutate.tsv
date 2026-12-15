@@ -1,0 +1,41 @@
+file	line	class	was	became	initial	source	follow_up
+check.lsrk	12	1	id.logic==logic and id.content==content	false	refused	if id.logic==logic and id.content==content: return true	initial rejection
+check.lsrk	20	1	s.len<5	true	refused	if s.len<5: return 199	initial rejection
+check.lsrk	25	1	status==1	true	refused	if status==1:	initial rejection
+check.lsrk	28	1	==	!=	refused	if op==0:	initial rejection
+check.lsrk	28	1	op==0	true	refused	if op==0:	initial rejection
+check.lsrk	29	1	a>as_u64((s.len-5)/2)	true	refused	if a>as_u64((s.len-5)/2): return 199	initial rejection
+check.lsrk	33	1	op==1	true	refused	else if op==1:	initial rejection
+check.lsrk	33	1	op==1	false	refused	else if op==1:	initial rejection
+check.lsrk	37	1	i+1<n	true	refused	if i+1<n: next=1	initial rejection
+check.lsrk	38	1	op==2	false	refused	else if op==2:	initial rejection
+check.lsrk	38	1	op==2	true	refused	else if op==2:	initial rejection
+check.lsrk	38	1	==	!=	refused	else if op==2:	initial rejection
+check.lsrk	39	1	==	!=	refused	if status==2:	initial rejection
+check.lsrk	39	1	status==2	true	refused	if status==2:	initial rejection
+check.lsrk	48	1	==	!=	refused	else if op==6:	initial rejection
+check.lsrk	50	1	op==7	false	refused	else if op==7:	initial rejection
+check.lsrk	52	1	op==8	true	refused	else if op==8:	initial rejection
+check.lsrk	54	1	==	!=	refused	else if op==10:	initial rejection
+check.lsrk	54	1	op==10	false	refused	else if op==10:	initial rejection
+check.lsrk	55	1	!=	==	refused	if a!=b: return 105	initial rejection
+check.lsrk	56	1	op==11	false	refused	else if op==11:	initial rejection
+check.lsrk	56	1	==	!=	refused	else if op==11:	initial rejection
+check.lsrk	64	1	==	!=	refused	else if op==12:	initial rejection
+check.lsrk	64	1	op==12	true	refused	else if op==12:	initial rejection
+check.lsrk	64	1	op==12	false	refused	else if op==12:	initial rejection
+check.lsrk	66	1	op==14	false	refused	else if op==14:	initial rejection
+check.lsrk	66	1	==	!=	refused	else if op==14:	initial rejection
+check.lsrk	68	1	<	<=	refused	for j in 0..<migrated.len:	initial rejection
+check.lsrk	69	1	migrated[j]!=0	false	refused	if migrated[j]!=0: return 107	initial rejection
+check.lsrk	70	1	i+1==n	false	refused	if i+1==n: return 0	initial rejection
+check.lsrk	84	1	not	(removed)	refused	if dst.len<160 or detail.len>dst.len-160 or not gd_utf8(detail): return 0	initial rejection
+check.lsrk	84	1	or	and	SURVIVED	if dst.len<160 or detail.len>dst.len-160 or not gd_utf8(detail): return 0	gsc_faults: short, exact and invalid UTF-8 loans
+check.lsrk	85	1	code==100	false	refused	if code==100: return gd_copy(edit dst:, at: 0, src: detail)	initial rejection
+check.lsrk	86	1	code==101	true	refused	if code==101:	initial rejection
+check.lsrk	86	1	code==101	false	refused	if code==101:	initial rejection
+check.lsrk	89	1	==	!=	refused	if code==102:	initial rejection
+check.lsrk	89	1	code==102	true	refused	if code==102:	initial rejection
+check.lsrk	89	1	code==102	false	refused	if code==102:	initial rejection
+check.lsrk	98	1	code==105	false	refused	if code==105:	initial rejection
+check.lsrk	108	1	code==107	true	SURVIVED	if code==107: return gd_copy(edit dst:, at: 0, src: b"resaved world changes or runs a step again; save under the build identity")	gsc_faults: unknown code

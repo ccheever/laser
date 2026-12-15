@@ -189,7 +189,7 @@ fn cl_term_format(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text: Sl
 
 @export_abi
 pub fn cl_termination_check_warnings(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text: Slice[u8], spans: Slice[u32], rows: bool, seed: u32) -> u32:
-  if m.len<160 or m[51]==0 or m[51]!=m[20] or m[21]!=0 or m[56]!=0: return 5
+  if seed>6 or not cl_term_published(m:): return 5
   m[39]=as_u64(seed)
   m[56]=1
   return cl_term_format(edit m:, edit b:, p:, text:, spans:, rows:)

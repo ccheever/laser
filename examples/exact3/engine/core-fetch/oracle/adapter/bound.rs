@@ -56,11 +56,11 @@ impl Numbers for Spelled {
 }
 impl Numbers for Checked {
     type Errors = Checked;
-    const MODE: Option<u32> = Some(64);
+    const MODE: Option<u32> = Some(2);
 }
 pub(crate) fn policy<P: Numbers>() -> u32 {
     if let Some(flag) = P::MODE {
-        return flag;
+        return k::fetch_policy(flag).unwrap();
     }
     let mut reader = Reader::<P> {
         lexeme: String::new(),
@@ -70,18 +70,18 @@ pub(crate) fn policy<P: Numbers>() -> u32 {
     let selection = P::number(&mut reader, &Shape::Number).unwrap().unwrap();
     if reader.converted {
         assert_eq!(selection.as_str(), Some("0"));
-        return 32;
+        return k::fetch_policy(3).unwrap();
     }
     assert_eq!(selection.as_str(), Some("-0"));
     P::ignored(&mut reader).unwrap();
     if !reader.converted {
-        return 65;
+        return k::fetch_policy(4).unwrap();
     }
     assert_eq!(
         std::any::type_name::<P::Errors>(),
         std::any::type_name::<Converted>()
     );
-    129
+    k::fetch_policy(5).unwrap()
 }
 fn select_mapped(
     s: &[u8],

@@ -1,0 +1,25 @@
+// These predicates consume typed plan and request fields after the
+// dependency has validated their representation.
+@export_abi
+pub fn eo_bound(list, has_elem: bool, elem, shape: u32) -> bool:
+	return list and has_elem and elem==shape
+
+@export_abi
+pub fn eo_prohibited(header: Slice[u8]) -> bool:
+	let target=b"authorization"
+	if header.len!=target.len: return false
+	for i in 0..<header.len:
+		var c=header[i]
+		if c>=65 and c<=90: c=c+32
+		if c!=target[i]: return false
+	return true
+
+@export_abi
+pub fn eo_matches(session, built: u64) -> bool:
+	return built==session
+
+// Selected styled open keeps a configured column. Dynamic and unconfigured
+// hosts use the Web column.
+@export_abi
+pub fn eo_web(dynamic, configured: bool) -> bool:
+	return dynamic or not configured

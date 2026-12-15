@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'cl_params'
-overlay=work/'overlay'
+overlay=work/'adapter-tree'
 ffi=work/'libcl_ffi.rlib'
 assert ffi.is_file() and (overlay/'Cargo.toml').is_file()
 flags=f'-L dependency={work} --extern cl_ffi={ffi}'

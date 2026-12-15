@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+handles.lsrk	18	1	not dg_init(edit t: nodes)	false	refused	32	if not dg_init(edit t: nodes): return -3

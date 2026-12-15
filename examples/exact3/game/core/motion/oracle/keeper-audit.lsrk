@@ -1,0 +1,37 @@
+// Release builds skip rows with no end before requesting more space.
+// A replay fault on the first frame sees a zero-filled prior loan.
+pub fn test_gc_motion_skip_and_first_replay() -> bool:
+	var a: FixedArray[u64,48]=fixed_new()
+	var b: FixedArray[u64,16]=fixed_new()
+	var batch: FixedArray[u64,48]=fixed_new()
+	if not gc_motion_init(edit s: a.as_mut_slice(),dev: false,fault: 0): return false
+	if gc_motion_begin(edit s: a.as_mut_slice(),edit batch: b.as_mut_slice(),serial: 1)!=2: return false
+	if gc_motion_stage(s: a.as_slice(),edit batch: b.as_mut_slice(),source: 0,instance: true,first: 7,second: 9,key: b"a",look: 3,present: false,end: 0)!=0: return false
+	if not gc_motion_test_push(s: a.as_slice(),edit b: b.as_mut_slice(),key: b"x",look: 3,has: false,end: 0): return false
+	if b[1]!=0 or b[0]!=16: return false
+	if not gc_motion_init(edit s: a.as_mut_slice(),dev: true,fault: 4): return false
+	if gc_motion_begin(edit s: a.as_mut_slice(),edit batch: batch.as_mut_slice(),serial: 0)!=1: return false
+	if not gc_motion_test_push(s: a.as_slice(),edit b: batch.as_mut_slice(),key: b"a",look: 3,has: true,end: 40): return false
+	b[0]=0
+	b[1]=0
+	b[5]=0
+	if gc_motion_seal(edit s: a.as_mut_slice(),edit batch: batch.as_mut_slice(),prior: b.as_slice())!=48: return false
+	if not gc_motion_publish(edit s: a.as_mut_slice(),edit batch: batch.as_mut_slice(),prior: b.as_slice(),serial: 1): return false
+	if a[1]!=1 or a[4]!=2: return false
+	if not gc_motion_row(s: a.as_slice(),row: 16,edit fields: b.as_mut_slice()): return false
+	if gc_motion_row(s: a.as_slice(),row: 48,edit fields: b.as_mut_slice()): return false
+	return b[0]==1 and b[3]==3 and b[4]==40
+
+pub fn test_gc_motion_last_credit() -> bool:
+	var s: FixedArray[u64,64]=fixed_new()
+	var batch: FixedArray[u64,64]=fixed_new()
+	var prior: FixedArray[u64,1]=fixed_new()
+	if not gc_motion_init(edit s: s.as_mut_slice(),dev: true,fault: 0): return false
+	let _=gc_motion_begin(edit s: s.as_mut_slice(),edit batch: batch.as_mut_slice(),serial: 0)
+	if not gc_motion_test_push(s: s.as_slice(),edit b: batch.as_mut_slice(),key: b"",look: 3,has: true,end: 40): return false
+	s[4]=18446744073709551614
+	if gc_motion_seal(edit s: s.as_mut_slice(),edit batch: batch.as_mut_slice(),prior: prior.as_slice())!=32: return false
+	if s[4]!=18446744073709551615: return false
+	batch[0]=16
+	if gc_motion_publish(edit s: s.as_mut_slice(),edit batch: batch.as_mut_slice(),prior: prior.as_slice(),serial: 1): return false
+	return s[1]==0 and s[3]==0 and batch[4]==1
