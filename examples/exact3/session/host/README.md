@@ -67,7 +67,7 @@ Use the pinned compiler and Lean checker from LASER and LASER_LEAN_CHECK.
 Set CARGO_TARGET_DIR and LASER_CACHE_DIR to writable output directories.
 Set RUST_TREE to the pinned reference, with its dependencies available
 offline to Cargo. Put llvm-ar on PATH if the system ar lacks rcsD.
-Set K_PIN to the compiler revision.
+Set K_PIN to the compiler revision and EXACT3_PIN to the Rust workspace revision.
 Run ./check.sh k-only to build and verify K without the reference.
 Run ./check.sh for the full audit and ./check.sh bench for the baseline.
 The scratch copy is recreated for each Rust run. The Wasm test stack
@@ -83,13 +83,19 @@ diverge or an original assertion must fail. See evidence.json for the
 individual probes. Generated data and compiler bindings are excluded
 from the following counts.
 
-Use kmutate from this directory for each source marked complete.
+The drivers leave the checkout unchanged. They print the path of each
+new report under \`$CARGO_TARGET_DIR/exact3-proofs/host/\`. The committed
+\`evidence.json\` and \`bench.json\` record the reviewed run. Without
+CARGO_TARGET_DIR the driver creates a private temporary directory.
+The K-only path needs no rustc or reference tree.
+
+Use kmutate for each implementation file in this directory.
 
     kmutate FILE.lsrk --root . --jobs 2 --seed 1 --max 40 --run 'python3 -B oracle/replay.py'
 
-The probe joins the copy, runs the committed vectors and boundary cases
-in Wasm and checks the number called. The TSV files in oracle/kmutate
-are separate from the hand-selected mutation set in oracle/mutations.tsv.
+The probe joins the copied sources, runs the committed vectors and private
+tests in Wasm and checks the number called. See oracle/kmutate for the
+raw runs and oracle/mutations.tsv for the separate three-arm fault suite.
 
 ## Scaffolding
 
@@ -99,9 +105,9 @@ are separate from the hand-selected mutation set in oracle/mutations.tsv.
 | Benchmark | 39 |
 | Rust adapter | 679 |
 | Python adapter including embedded Rust | 354 |
-| Python harness and replay | 257 |
+| Python harness and replay | 251 |
 | Wasm runner | 11 |
-| K replay and private checks | 211 |
+| K replay and private checks | 459 |
 
 ## Recorded run
 
