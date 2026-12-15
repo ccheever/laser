@@ -1,0 +1,52 @@
+file	line	class	was	became	result	seconds	source
+color.lsrk	5	1	and	or	refused	4	return term.len>=name.len and term.eq_at(0,name) and (term.len==name.len or term[name.len]==45)
+color.lsrk	44	1	i<16	true	refused	4	if i<16:
+color.lsrk	115	1	dst.len<3 or value>255	false	refused	5	if dst.len<3 or value>255: return 0
+grid.lsrk	93	1	prev.len==0	true	refused	11	if prev.len==0: return false
+grid.lsrk	139	1	mode>4 or count>as_u64(data.len/24)	false	refused	11	if mode>4 or count>as_u64(data.len/24): return bad
+grid.lsrk	207	1	and	or	refused	13	if mode==2 or (mode==1 and limit>0): n=term_append(edit dst:,at: n,s: b"\x1b[0m")
+handlers.lsrk	6	1	!=	==	refused	3	if ends.len%2!=0: return 0xffffffff
+handlers.lsrk	20	1	as_u32(data[start+j])!=c	false	refused	3	if as_u32(data[start+j])!=c: same=false
+handlers.lsrk	21	1	same	true	refused	3	if same: found=i+1
+host.lsrk	7	1	!=	==	refused	5	if ids.len!=ages.len or slots.len%2!=0 or slots.len/2<ids.len or next.len<shown.len: return false
+host.lsrk	14	1	prior==0	true	refused	5	if prior==0:
+host.lsrk	25	1	>	>=	refused	6	if not (limit>zero): limit=zero
+ibex.lsrk	5	1	faults.len==0 or status>2	false	refused	1	if faults.len==0 or status>2: return 3
+ibex.lsrk	5	1	==	!=	refused	1	if faults.len==0 or status>2: return 3
+ibex.lsrk	8	1	status==2 and retired	false	refused	2	if status==2 and retired: return 2
+image.lsrk	20	1	or	and	refused	6	if len<33 or len>33554432 or progress>33554432: return 0
+image.lsrk	67	1	bytes<cost	true	refused	6	if bytes<cost: bytes=cost
+image.lsrk	95	1	not term_image_older(rows:,a: next,b: last)	true	refused	5	if not term_image_older(rows:,a: next,b: last): break
+inline.lsrk	26	1	==	!=	refused	2	if room==0: room=1
+inline.lsrk	30	1	show==0	false	refused	2	if show==0: show=1
+inline.lsrk	32	1	start<top	true	refused	2	if start<top: start=top
+input.lsrk	31	1	has	false	refused	2	if has:
+input.lsrk	43	1	allowed[i]!=0	false	refused	3	if allowed[i]!=0: return i+1
+input.lsrk	43	1	!=	==	refused	3	if allowed[i]!=0: return i+1
+keys.lsrk	140	1	==	!=	refused	5	if b==59:
+keys.lsrk	155	1	>	>=	SURVIVED	4	if v>65535: v=65535
+keys.lsrk	197	1	==	!=	refused	6	if st[4]==1:
+measure.lsrk	46	1	text[pos]==10	false	refused	3	if text[pos]==10:
+measure.lsrk	51	1	and	or	refused	5	let space=end-pos==1 and text[pos]==32
+measure.lsrk	82	1	not	(removed)	refused	5	if not soft and not newline: break
+paint.lsrk	8	1	v<0.0	false	refused	5	if v<0.0: return f64_to_i32_sat(v-0.5)
+paint.lsrk	33	1	or	and	refused	4	if ends.len!=widths.len or cells.len/4<=ends.len: return false
+paint.lsrk	33	1	false	true	refused	4	if ends.len!=widths.len or cells.len/4<=ends.len: return false
+pointer.lsrk	13	1	layer.len==0	false	refused	3	if layer.len==0: return false
+pointer.lsrk	19	1	!=	==	refused	2	if (layer.len!=0 and layer.len!=4) or runs.len%4!=0 or hits.len%4!=0: return 0xffffffff
+pointer.lsrk	34	1	count==0	true	refused	3	if count==0: return 0
+raster.lsrk	7	1	m==21	true	refused	1	if m==21: return 0x258c
+raster.lsrk	23	1	or	and	refused	1	if w<=0 or h<=0 or sw==0 or sh==0 or fit<1 or fit>3: return false
+raster.lsrk	52	1	width/height>aspect	false	refused	1	if width/height>aspect:
+reload.lsrk	9	1	fallback==0 and (matches[i]&2)!=0	false	refused	2	if fallback==0 and (matches[i]&2)!=0: fallback=i+1
+reload.lsrk	15	1	==	!=	refused	2	if cols==0 or limit==0 or (not headline and details==0): return 0
+reload.lsrk	27	1	details>=limit	true	refused	2	if details>=limit: return limit
+surface.lsrk	13	1	op==4	false	refused	3	if op==4:
+surface.lsrk	41	1	!=	==	refused	2	if moved and slot[0]!=0:
+surface.lsrk	68	1	or	and	refused	3	if needed.len==0 or (stride!=12 and stride!=3 and stride!=4): return 4
+unix.lsrk	8	1	==	!=	refused	2	if pos==s.len: return bad
+unix.lsrk	30	1	<	<=	SURVIVED	3	if end<0:
+unix.lsrk	41	1	r<zero or g<zero or b<zero	false	refused	2	if r<zero or g<zero or b<zero: return 0
+vt.lsrk	3	1	total<=seen	true	refused	2	if total<=seen: return 0
+vt.lsrk	3	1	total<=seen	false	refused	1	if total<=seen: return 0
+vt.lsrk	5	1	delta<=rows	true	refused	3	if delta<=rows: return as_u64(delta)

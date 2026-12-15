@@ -7,10 +7,692 @@
     [
       "laser build $TMPDIR/terminal.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libterminal.a --json",
       0
+    ],
+    [
+      "cargo run --offline --locked -p exact-terminal --features png-images --example harvest",
+      0
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      0
+    ],
+    [
+      "laser build $TMPDIR/cases.lsrk --target=wasm32 --release --lean -o $TMPDIR/terminal.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js $TMPDIR/terminal.wasm",
+      0
+    ],
+    [
+      "cargo test --offline --locked -p exact-terminal",
+      0
+    ],
+    [
+      "cargo test --offline --locked -p llp-terminal",
+      0
+    ],
+    [
+      "laser test $TMPDIR/fault_raster.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_color.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_grid.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_handlers.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_host.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_ibex.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_image.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_inline.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_input.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_keys.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_measure.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_paint.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_pointer.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_reload.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_surface.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_unix.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_vt.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_grid_intensity.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_grid_reset.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_grid_cursor.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_paint_mask.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_paint_vertical.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_image_continuation.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_image_protocol.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_measure_control.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_raster_cover.lsrk",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_surface_length.lsrk",
+      1
     ]
   ],
   "rung1": {
     "approved": 682,
     "residual": 483
+  },
+  "rung2": {
+    "three_arm_tests": 49,
+    "vectors": {
+      "sextant": 256,
+      "env": 52,
+      "color": 528,
+      "digit": 256,
+      "sgr": 1024,
+      "fit": 60,
+      "screen": 21,
+      "field": 112,
+      "key": 32,
+      "decode": 20,
+      "overlay": 32,
+      "osc": 13,
+      "fixture": 7,
+      "cluster": 14,
+      "wrap": 154,
+      "axis": 8,
+      "pointer": 144,
+      "snap": 84,
+      "columns": 13,
+      "url": 9,
+      "format": 27,
+      "frame": 24,
+      "slot": 27,
+      "protocol": 10,
+      "emit": 21,
+      "header": 128,
+      "pixel": 32,
+      "evict": 24
+    },
+    "mutations_refused": [
+      "raster",
+      "color",
+      "grid",
+      "handlers",
+      "host",
+      "ibex",
+      "image",
+      "inline",
+      "input",
+      "keys",
+      "measure",
+      "paint",
+      "pointer",
+      "reload",
+      "surface",
+      "unix",
+      "vt",
+      "grid_intensity",
+      "grid_reset",
+      "grid_cursor",
+      "paint_mask",
+      "paint_vertical",
+      "image_continuation",
+      "image_protocol",
+      "measure_control",
+      "raster_cover",
+      "surface_length"
+    ]
+  },
+  "wasm": 49,
+  "integration": {
+    "exact-terminal": {
+      "passed": 55,
+      "ignored": 0,
+      "through_k": 51,
+      "calls": {
+        "color::tests::environment_detection_is_conservative_and_no_color_wins": [
+          "term_color_color_depth_detect"
+        ],
+        "color::tests::push_u8_matches_standard_conversion": [
+          "term_color_digit"
+        ],
+        "counted_work_inline_reload_reprints_zero_settled_rows_at_10_100_800": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_inline_prefix",
+          "term_inline_view",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_snap_rect",
+          "term_reload_resolve"
+        ],
+        "extending_a_grapheme_in_the_middle_keeps_the_next_edit_before_the_suffix": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_input_paste",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_field",
+          "term_paint_snap_rect"
+        ],
+        "grid::tests::a_link_that_changes_target_on_the_same_text_is_redrawn": [
+          "term_grid_cell_rect_contains",
+          "term_grid_link_valid",
+          "term_grid_render"
+        ],
+        "grid::tests::a_wide_cluster_takes_two_cells_and_the_diff_redraws_from_its_lead": [
+          "term_grid_cell_rect_contains",
+          "term_grid_render"
+        ],
+        "grid::tests::link_rejects_control_and_escape_bytes": [
+          "term_grid_cell_rect_contains",
+          "term_grid_link_valid",
+          "term_grid_render"
+        ],
+        "grid::tests::palette_reduction_preserves_text_and_suppresses_invisible_color_changes": [
+          "term_color_reduce",
+          "term_grid_cell_rect_contains",
+          "term_grid_render"
+        ],
+        "grid::tests::partial_overwrite_of_wide_grapheme_neutralizes_surviving_half": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis"
+        ],
+        "grid::tests::sgr_intensity_reset_restores_the_remaining_attribute": [
+          "term_grid_sgr"
+        ],
+        "grid::tests::sgr_transitions_preserve_other_attributes_and_restore_default_colours": [
+          "term_grid_sgr"
+        ],
+        "host::tests::unmounted_field_text_is_pruned_on_next_revision": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_field",
+          "term_paint_snap_rect"
+        ],
+        "hot_reload_preserves_live_images_resets_cursor_override_and_boots_inline_mode": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_image_decoded_at",
+          "term_image_evict",
+          "term_inline_prefix",
+          "term_inline_view",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_snap_rect",
+          "term_reload_resolve",
+          "term_vt_collect",
+          "term_vt_queries"
+        ],
+        "image::tests::a_png_file_is_read_within_bounds_and_its_header_first": [
+          "term_image_header",
+          "term_image_read",
+          "term_image_within_pixels"
+        ],
+        "image::tests::huge_ihdr_dimensions_are_refused_before_allocation": [
+          "term_image_decoded_at",
+          "term_image_header",
+          "term_image_within_pixels"
+        ],
+        "image::tests::many_mounted_sources_disappearing_at_once_are_evicted_in_one_pass": [
+          "term_image_evict"
+        ],
+        "image::tests::seeded_a_reader_that_reads_the_whole_file_is_refused": [],
+        "image::tests::seeded_an_eviction_per_victim_is_refused": [
+          "term_image_evict"
+        ],
+        "image::tests::seeded_an_unbounded_cache_is_refused": [
+          "term_image_evict"
+        ],
+        "image::tests::seeded_an_unbounded_header_check_is_refused": [],
+        "image::tests::the_image_cache_evicts_the_least_recently_used_unshown_source": [
+          "term_image_evict"
+        ],
+        "inert_container_keeps_descendants_visible_blocks_hits_and_blocks_modal_tab": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_input_focus",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_snap_rect"
+        ],
+        "inline_reload_preserves_scrollback_no_spurious_fullscreen_call_and_arms_new_button_post_flush": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_inline_prefix",
+          "term_inline_view",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_snap_rect",
+          "term_reload_overlay",
+          "term_reload_resolve"
+        ],
+        "keys::tests::decoder_handles_trailing_escape_split_csi_and_ss3": [
+          "term_keys_decoder_feed",
+          "term_keys_decoder_flush_escape",
+          "term_keys_mod_chord"
+        ],
+        "keys::tests::kitty_replies_and_releases_do_not_move_focus": [
+          "term_keys_decoder_feed"
+        ],
+        "measure::tests::cluster_cols_rejects_clusters_containing_any_control_character": [
+          "term_measure_cluster_cols"
+        ],
+        "measure::tests::pre_wrap_retains_breaking_space_glyph_span_and_columns": [
+          "term_measure_cluster_cols",
+          "term_measure_rows"
+        ],
+        "measure::tests::wrap_respects_wide_graphemes_and_word_breaks": [
+          "term_measure_cluster_cols",
+          "term_measure_rows"
+        ],
+        "measure::tests::wrapped_rows_keep_source_offsets_after_collapsed_spaces_and_crlf": [
+          "term_measure_cluster_cols",
+          "term_measure_rows"
+        ],
+        "mouse_maps_the_password_mask_and_empty_hard_lines": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_caret",
+          "term_paint_field",
+          "term_paint_snap_rect",
+          "term_pointer_hit_test",
+          "term_vt_collect"
+        ],
+        "mouse_targets_presented_rows_after_vertical_and_horizontal_scrolling": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_caret",
+          "term_paint_field",
+          "term_paint_snap_rect",
+          "term_pointer_hit_test"
+        ],
+        "mutated_slot_carried_untouched_initializer_updated_and_caret_preserved": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_field",
+          "term_paint_snap_rect",
+          "term_reload_resolve"
+        ],
+        "negative_index_keeps_explicit_focus_and_can_rejoin_traversal": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_input_focus",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_snap_rect",
+          "term_pointer_primary_scroller"
+        ],
+        "nested_scroll_into_view_accounts_for_inner_scroll_offset_and_crlf_textarea_moves_lines": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_host_scroll",
+          "term_image_evict",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_field",
+          "term_paint_snap_rect",
+          "term_paint_vertical"
+        ],
+        "non_terminal_links_refuse_terminal_surface_and_surface_sample": [],
+        "notes_terminal_compiles_decodes_and_navigates_in_vt100": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_handlers_find",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_field",
+          "term_paint_snap_rect",
+          "term_vt_collect"
+        ],
+        "overlay_grid_clips_to_cols_strips_controls_and_fills_row_background": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_measure_cluster_cols",
+          "term_reload_overlay"
+        ],
+        "paint::tests::paint_text_preserves_breaking_space_cell_in_pre_wrap_mode": [
+          "term_grid_cell_rect_contains",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_rows"
+        ],
+        "paint::tests::paint_text_white_space_pre_preserves_and_nowrap_collapses_and_field_strips_controls": [
+          "term_grid_cell_rect_contains",
+          "term_grid_render",
+          "term_measure_cluster_cols",
+          "term_measure_rows",
+          "term_paint_field"
+        ],
+        "premature_ack_held_and_unarmed_controls_and_modals_ignore_typed_ahead_keys": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_snap_rect"
+        ],
+        "pure_scroll_and_focus_commands_bump_generation_and_wheel_end_post_scroll_event": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_host_commit_presented",
+          "term_host_scroll",
+          "term_image_evict",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_snap_rect",
+          "term_pointer_primary_scroller",
+          "term_pointer_scroller_at"
+        ],
+        "raster::tests::blit_cells_and_blit_pixels_ignore_non_positive_rects": [
+          "term_surface_frame"
+        ],
+        "raster::tests::cell_frame_strips_control_chars_and_clips_resize_overlap": [
+          "term_grid_cell_rect_contains",
+          "term_surface_frame"
+        ],
+        "raster::tests::pixel_frame_all_five_modes_rasterize_cleanly": [
+          "term_grid_cell_rect_contains",
+          "term_raster_fit",
+          "term_surface_frame"
+        ],
+        "raster::tests::pixel_frame_rgba32_alpha_and_fit_modes": [
+          "term_grid_cell_rect_contains",
+          "term_raster_fit",
+          "term_surface_frame"
+        ],
+        "raster::tests::sextant_table_covers_all_64_patterns": [
+          "term_raster_sextant_char"
+        ],
+        "seeded_post_flush_arming_blocks_unshown_shortcut_press": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_snap_rect",
+          "term_vt_collect"
+        ],
+        "split_bracketed_paste_treats_crlf_as_one_line_break": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_input_paste",
+          "term_keys_decoder_feed",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_field",
+          "term_paint_snap_rect"
+        ],
+        "surface::tests::last_write_wins_and_post_flush_pacing_acks": [
+          "term_surface_frame",
+          "term_surface_transition"
+        ],
+        "surface::tests::mount_gen_rejects_stale_frame_after_remount": [
+          "term_surface_frame",
+          "term_surface_transition"
+        ],
+        "surface_store_frame_and_mount_gen_survive_contract_reload": [
+          "term_image_evict",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_snap_rect",
+          "term_surface_frame",
+          "term_surface_transition"
+        ],
+        "swapped_record_field_names_are_rejected_and_reset_loudly": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_snap_rect",
+          "term_reload_resolve"
+        ],
+        "term::unix::tests::poll_fds_reports_hup_on_closed_stdin_and_wake_fd": [],
+        "textarea_moves_by_wrapped_rows_and_terminal_columns_without_leaving_the_field": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_field",
+          "term_paint_snap_rect",
+          "term_paint_vertical",
+          "term_vt_collect"
+        ],
+        "vt_osc8_and_paste_strip_control_sequences_end_to_end": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_input_paste",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_field",
+          "term_paint_snap_rect"
+        ]
+      }
+    },
+    "llp-terminal": {
+      "passed": 3,
+      "ignored": 0,
+      "through_k": 3,
+      "calls": {
+        "llp_reader_follows_links_scrolls_and_opens_single_markdown_file": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_image_evict",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_snap_rect",
+          "term_pointer_primary_scroller",
+          "term_vt_collect"
+        ],
+        "llp_reader_opens_corpus_searches_and_navigates_in_vt100": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_host_scroll",
+          "term_image_evict",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_field",
+          "term_paint_snap_rect",
+          "term_vt_collect"
+        ],
+        "llp_tree_filter_ranks_exact_number_first_and_narrow_resize_keeps_quit_armed": [
+          "term_grid_cell_rect_contains",
+          "term_grid_intersect_axis",
+          "term_grid_render",
+          "term_host_commit_presented",
+          "term_host_scroll",
+          "term_image_evict",
+          "term_keys_key_chord",
+          "term_measure_cluster_cols",
+          "term_measure_columns",
+          "term_measure_metrics",
+          "term_measure_rows",
+          "term_paint_field",
+          "term_paint_snap_rect",
+          "term_vt_collect"
+        ]
+      }
+    }
   }
 }

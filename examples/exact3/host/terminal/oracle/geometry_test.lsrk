@@ -116,6 +116,7 @@ fn term_check_screen(mode,w,h: u32,data,prev: Slice[u8],prior: bool,at: u32,expe
 pub fn test_term_bad_screen() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,512]=fixed_new()
+	if term_grid_render(mode: 5,cols: 0,rows: 0,depth: 24,data: b"",prev: b"",prior: false,cursor: false,cx: 0,cy: 0,edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
 	if term_grid_render(mode: 2,cols: 1,rows: 1,depth: 24,data: b"bad",prev: b"",prior: false,cursor: false,cx: 0,cy: 0,edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
 	return term_grid_render(mode: 2,cols: 0,rows: 20,depth: 24,data: b"",prev: b"",prior: false,cursor: false,cx: 0,cy: 0,edit dst: dst.as_mut_slice())==0xffffffffffffffff
 
@@ -138,3 +139,13 @@ fn term_check_field(text,offsets,widths: Slice[u8],limit: u32,multi,secure: bool
 		if term_paint_vertical(stops: view,pos: i,up: true)!=as_u32(answer[6*i+4]): return false
 		if term_paint_vertical(stops: view,pos: i,up: false)!=as_u32(answer[6*i+5]): return false
 	return true
+
+pub fn test_term_bad_field() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,1]=fixed_new()
+	var cells: FixedArray[u32,8]=fixed_new()
+	var short: FixedArray[u32,7]=fixed_new()
+	ends[0]=1
+	if term_paint_field(text: b"a",ends: ends.as_slice(),widths: b"\x01\x01",limit: 1,multi: true,secure: false,edit cells: cells.as_mut_slice()): return false
+	if term_paint_field(text: b"a",ends: ends.as_slice(),widths: b"\x01",limit: 1,multi: true,secure: false,edit cells: short.as_mut_slice()): return false
+	return not term_paint_field(text: b"\xc3\xa9",ends: ends.as_slice(),widths: b"\x01",limit: 1,multi: true,secure: true,edit cells: cells.as_mut_slice())

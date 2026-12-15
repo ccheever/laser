@@ -8,7 +8,7 @@ def subset(code,tests,name):
         keys="decode key",handlers="fixture",unix="osc",reload="overlay",input="",ibex="",
         inline="",vt="",host="")
     focused=dict(
-        raster="bad_fit",measure="bad_wrap bad_metrics",grid="bad_planes bad_url bad_screen", paint="snap_short",pointer="bad_planes",image="image_limits protocol_capacity",
+        raster="bad_fit",measure="bad_wrap bad_metrics",grid="bad_planes bad_url bad_screen", paint="snap_short bad_field",pointer="bad_planes",image="image_limits protocol_capacity",
         surface="refusals",color="color_capacity digits",host="publication scroll_boundary",ibex="faults",
         inline="retirement",vt="retirement",reload="retirement",input="input_state")
     from replay import replay

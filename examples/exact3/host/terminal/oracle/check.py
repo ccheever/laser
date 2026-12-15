@@ -77,7 +77,14 @@ if mode=="bench":
     shutil.copyfile("oracle/bench.rs",crate/"examples/bench.rs")
     cargo("rustc","--config","profile.dev.package.exact-terminal.opt-level=3",
           "--example","bench","--","-Copt-level=3","-L",work,"-lstatic=terminal")
-    samples = run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/bench")
+    bench = Path(env["CARGO_TARGET_DIR"])/"debug/examples/bench"
+    samples = run(bench)
+    if platform.system()=="Linux":
+        peaks=[run(bench,arm) for arm in ("rust","k")]
+        assert peaks[0].split(",")[-1]==peaks[1].split(",")[-1]==samples.split(",")[-1]
+        memory="arm,process_high_water_kib,checksum\n"+"".join(peaks)
+        print(memory)
+        Path("oracle/memory.csv").write_text(memory)
     print(samples)
     Path("oracle/bench.csv").write_text(samples)
     sys.exit()
