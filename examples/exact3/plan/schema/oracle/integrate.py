@@ -23,10 +23,10 @@ def integrate(run, work, rust, src):
         for file in (rust/'plan'/folder).rglob('*'):
             if file.is_file():
                 assert file.read_bytes()==(plan/file.relative_to(rust/'plan')).read_bytes()
-    os.environ['ROW_BINDINGS']=str(work/'rowsabi/rows.rs')
+    os.environ['SCHEMA_BINDINGS']=str(work/'rowsabi/rows.rs')
     run(3,run(3,'rustup','which','rustc',cwd=rust).strip(),'--edition=2021',
         '--crate-type=rlib','--crate-name=schema_rows',adapter/'rows.rs',
-        '-L.','-lstatic=schema','-lstatic=rows','-o','libschema_rows.rlib')
+        '-L.','-lstatic=rows','-o','libschema_rows.rlib')
     flags='-Ldependency='+str(work)+'\x1f--extern=schema_rows='+str(work/'libschema_rows.rlib')
     os.environ['CARGO_ENCODED_RUSTFLAGS']=flags
     os.environ['CARGO_ENCODED_RUSTDOCFLAGS']=flags

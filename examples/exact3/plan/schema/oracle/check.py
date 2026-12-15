@@ -17,7 +17,9 @@ env = os.environ
 emit_only = sys.argv[1:]==['emit']
 rust = None if emit_only else Path(env['RUST_TREE']).resolve()
 src = Path.cwd()
-work = Path(tempfile.mkdtemp(prefix='schema-', dir=env.get('TMPDIR'))).resolve()
+scratch=Path(env['TMPDIR'] if 'TMPDIR' in env else env.get('CARGO_TARGET_DIR',env['LASER_CACHE_DIR'])).resolve()
+scratch.mkdir(parents=True,exist_ok=True)
+work = Path(tempfile.mkdtemp(prefix='schema-', dir=scratch))
 laser = env['LASER']
 print(work, flush=True)
 report = dict(host=platform.platform(), commands=[], files={}, ok=False)
@@ -152,9 +154,8 @@ def main():
     if not emit_only:
         report['rustc'] = run(1,'rustc','--version',cwd=rust).strip()
         assert report['rustc'].startswith('rustc 1.100.1 '),report['rustc']
-        checkout=Path(env.get('LASER_REPO',Path(shutil.which(laser)).resolve().parent))
-        report['compiler_pin']=run(1,'git','-C',checkout,'rev-parse','HEAD').strip()
-        report['commands'][-1]['command']='git -C "$LASER_REPO" rev-parse HEAD'
+        report['compiler_pin']=env.get('K_PIN') or env.get('LASER_PIN')
+        assert report['compiler_pin'], 'set K_PIN or LASER_PIN from the compiler environment'
         report['exact3_pin']=env.get('EXACT3_PIN') or run(1,'git','rev-parse','HEAD',cwd=rust).strip()
     code = join('vendor/base/text','vendor/base/number','vendor/base/json','vendor/base/digest','cursor','hash','json','digest')
     if sys.argv[1:]==['bench']:
@@ -185,8 +186,18 @@ def main():
     wire=run(1,'node',src/'oracle/wire.js')
     report['wasm_wire_cases']=int(wire.split()[-1])
     assert report['wasm_wire_cases']==240
-    rows = join('vendor/base/text').replace('@export_abi\n','')+'\n'+join('../types','../entry','../reader','../writer','../debug','../pool','wire','rows')+'\n'+(work/'constants.lsrk').read_text()+'\n'+typed
+    # Compile one hosted translation unit. Removing @export_abi alone
+    # leaves global base symbols in the object code.
+    rows = generator+'\n'+join('../entry','../reader','../writer','../debug','../pool','wire','rows')+'\n'+(work/'constants.lsrk').read_text()+'\n'+typed
+    for name in ['typed.lsrk','constants.lsrk']:
+        assert (work/name).read_bytes()==(src.parent/'generated'/name).read_bytes(),name
     build('rows', rows)
+    symbols=run(1,'nm','-g','librows.a')
+    defined=re.findall(r'(?m)\bT _?(laser_\w+)$',symbols)
+    assert len(set(defined))==len(defined)
+    report['hosted_definitions']={n:defined.count('laser_'+n) for n in
+        ['base_ascii','base_scalar','base_validate','base_case','plan_schema_digest','plan_schema_rows_unpack']}
+    assert set(report['hosted_definitions'].values())=={1},report['hosted_definitions']
     run(1,laser,'build','rows.lsrk','--target=wasm32','--lean','--release','-o','rows.wasm',optional_wasm=True)
     if sys.argv[1:]==['integration']:
         from integrate import integrate
