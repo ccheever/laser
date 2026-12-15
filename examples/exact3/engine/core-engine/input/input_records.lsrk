@@ -1,3 +1,10 @@
 pub record CeInputEffect:
 	op:u32
 	arg:u32
+
+pub record CeInputHold:
+	node:u32
+	generation:u32
+	interaction:u32
+	start:u32
+	size:u32

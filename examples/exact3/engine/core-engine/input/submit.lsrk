@@ -259,8 +259,15 @@ pub fn ce_input_release(edit rows:Slice[u32],edit pool:Slice[u8],retired:Slice[u
 // u32::MAX is malformed, MAX-1 asks for more work space.
 @export_abi
 pub fn ce_input_literal(code:Slice[u8],edit queue:Slice[u32],count:u32) -> u32:
-	var n=count
-	if n>queue.len: return 4294967294
+	if count>queue.len: return 4294967294
+	var seen:Arena[u32]=arena_new(0)
+	for i in 0..<count:
+		if not seen.push(queue[i]): return 4294967294
+	let result=ce_input_scan(code:,edit queue:seen,capacity:queue.len)
+	for i in count..<seen.len: queue[i]=seen.at(i)
+	return result
+
+fn ce_input_scan(code:Slice[u8],edit queue:Arena[u32],capacity:u32) -> u32:
 	var i:u32=0
 	while i<code.len:
 		let op=code[i]
@@ -278,11 +285,48 @@ pub fn ce_input_literal(code:Slice[u8],edit queue:Slice[u32],count:u32) -> u32:
 		if op==7:
 			let index=ce_input_word(s:code,i:)
 			var found=false
-			for j in 0..<n:
-				if queue[j]==index: found=true
+			for j in 0..<queue.len:
+				if queue.at(j)==index: found=true
 			if not found:
-				if n==queue.len: return 4294967294
-				queue[n]=index
-				n+=1
+				if queue.len==capacity or not queue.push(index): return 4294967294
 		i+=size
+	return queue.len
+
+// An unsettled load is followed once, including cycles. The plan loans its
+// bytecode and (offset, length, unsettled) triples, never a work queue.
+@export_abi
+pub fn ce_input_is_literal(root,code:Slice[u8],derives:Slice[u32]) -> bool:
+	if derives.len%3!=0: return false
+	var queue:Arena[u32]=arena_new(0)
+	let cap=derives.len/3
+	if ce_input_scan(code:root,edit queue:,capacity:cap)>cap: return false
+	var i:u32=0
+	while i<queue.len:
+		let index=queue.at(i)
+		if index>=cap: return false
+		let at=index*3
+		if derives[at+2]==0: return false
+		let start=derives[at]
+		let n=derives[at+1]
+		if start>code.len or n>code.len-start: return false
+		if ce_input_scan(code:code.tail(start).take(n),edit queue:,capacity:cap)>cap: return false
+		i+=1
+	return true
+
+// Ancestors arrive leaf first. The modal slot participates and then
+// stops the walk. Deliver capture handlers in the opposite direction.
+@export_abi
+pub fn ce_input_captures(flags:Slice[u8],edit dst:Slice[u32]) -> u32:
+	if dst.len<flags.len: return 4294967295
+	var stop=flags.len
+	for i in 0..<flags.len:
+		if (flags[i]&12)!=0:
+			stop=i+1
+			break
+	var n:u32=0
+	while stop!=0:
+		stop-=1
+		if (flags[stop]&3)==1:
+			dst[n]=stop
+			n+=1
 	return n

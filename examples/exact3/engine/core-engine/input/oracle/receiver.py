@@ -10,7 +10,7 @@ stock='#[derive(Default)]\nstruct Receiver {\n'+'\n'.join(fields)+'\n}\nimpl Rec
 stock+=method('needs_text_comparison')+'\n'+method('retire')+'\n}\n'
 (work/'receiver_methods.rs').write_text(stock)
 shutil.copy('oracle/receiver.rs',work)
-run('rustc','--edition=2021','-O','receiver.rs','-L','abi','-lstatic=input',cwd=work)
+run('rustc','--edition=2021','-O','receiver.rs','-L','abi','-lstatic=input','-lstatic=holds',cwd=work)
 counts=list(map(int,run(work/'receiver',cwd=work).split()))
 assert len(counts)==4 and min(counts)>0 and sum(counts)==1000000
 stage['counts']=dict(zip(['retire_batches','first_holds','same_hold','stale_hold'],counts))

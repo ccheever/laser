@@ -3,6 +3,9 @@
 #[path = "abi/input.rs"]
 #[allow(dead_code)]
 mod k;
+#[path = "abi/holds.rs"]
+#[allow(dead_code)]
+mod holds;
 include!("receiver_methods.rs");
 
 fn verify(stock: &Receiver, rows: &[u32], pool: &[u8]) {
@@ -37,6 +40,8 @@ fn main() {
         seed ^= seed << 5;
         seed
     };
+    let mut session = holds::host::Session::new(1).unwrap();
+    session.create(0).unwrap();
     let mut stock = Receiver::default();
     let mut pool = Vec::new();
     let mut rows = Vec::new();
@@ -55,6 +60,7 @@ fn main() {
             let used = k::ce_input_release(&mut rows, &mut pool, &removed).unwrap();
             rows.truncate(used as u32 as usize);
             pool.truncate((used >> 32) as usize);
+            assert!(session.release(0, &removed, true).unwrap());
             stock.retire(removed.to_vec());
             counts[0] += 1;
         } else {
@@ -85,6 +91,7 @@ fn main() {
                 used as u32, value.is_some(), bytes,
             ).unwrap();
             assert_eq!(result, expected);
+            assert_eq!(session.acquire(0,node,generation,interaction,value.is_some(),bytes).unwrap(),expected);
             counts[result as usize] += 1;
             if result != 1 {
                 rows.truncate(n);
@@ -93,6 +100,20 @@ fn main() {
             stock.composing.entry(node).or_insert((generation, interaction, value));
         }
         verify(&stock, &rows, &pool);
+        assert_eq!(session.count(0).unwrap() as usize, stock.composing.len());
+        assert_eq!(session.compare_text(0).unwrap(),stock.needs_text_comparison());
+        for (index, (&node, (generation, interaction, text))) in stock.composing.iter().enumerate() {
+            let at=index as u32;
+            assert_eq!(session.identity(0,at).unwrap(),(u64::from(*generation)<<32)|u64::from(node));
+            assert_eq!(session.status(0,node,*generation,*interaction).unwrap(),2);
+            let size=session.size_at(0,at).unwrap();
+            assert_eq!(size,text.as_ref().map_or(0,|s|s.len() as u32+1));
+            if let Some(text)=text {
+                let mut dst=vec![0;text.len()];
+                assert!(session.read_text(0,at,&mut dst).unwrap());
+                assert_eq!(dst,text.as_bytes());
+            }
+        }
     }
     println!("{} {} {} {}", counts[0], counts[1], counts[2], counts[3]);
 }

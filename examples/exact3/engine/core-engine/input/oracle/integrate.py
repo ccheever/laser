@@ -164,6 +164,7 @@ def bypass(work,flags,stage):
     probes=[
         ('ce_parse_core_gesture_commit','0','gesture_commit_core_parser'),
         ('ce_input_height_release_allowed','false','named_height_releases'),
+        ('r#acquire','3','publication_visits_only_the_compositions_held'),
         ('ce_input_admit','4','local_card_drop'),
         ('ce_input_drag','4','local_preview_reaims'),
         ('ce_native_local_drop','5','local_card_drop'),

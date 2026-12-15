@@ -447,3 +447,57 @@ pub fn test_ce_input_unrouted_dirty() -> bool:
 	if ce_input_displayed(mounted:true,recovering:false,accepted:true,dirty:true,router:false)!=1: return false
 	if ce_app_scheme(attached:false,app:2,local:1)!=1: return false
 	return ce_app_scheme(attached:true,app:2,local:1)==2
+
+@export_abi
+pub fn test_ce_input_hold_owner() -> bool:
+	var h:CeInputHolds=CeInputHolds()
+	if h.compare_text() or h.count()!=0: return false
+	if h.acquire(node:8,generation:1,interaction:0,present:true,text:b"xyz")!=1: return false
+	if h.acquire(node:2,generation:1,interaction:1,present:true,text:b"abc")!=1: return false
+	if h.acquire(node:2,generation:1,interaction:2,present:true,text:b"def")!=3: return false
+	if h.acquire(node:2,generation:2,interaction:1,present:false,text:b"")!=3: return false
+	if h.acquire(node:2,generation:1,interaction:1,present:false,text:b"")!=2: return false
+	if h.acquire(node:5,generation:1,interaction:1,present:false,text:b"bad")!=1: return false
+	if h.acquire(node:6,generation:1,interaction:1,present:true,text:b"")!=1: return false
+	if h.count()!=4 or not h.compare_text(): return false
+	if h.status(node:2,generation:1,interaction:1)!=2 or h.status(node:2,generation:1,interaction:2)!=3: return false
+	if h.status(node:3,generation:1,interaction:1)!=0 or h.status(node:10,generation:0,interaction:0)!=0: return false
+	if h.identity(index:0)!=4294967298 or h.size_at(index:1)!=0 or h.size_at(index:2)!=1: return false
+	var buf:FixedArray[u8,3]=fixed_new()
+	if h.read_text(index:1,edit dst:buf.as_mut_slice()) or h.read_text(index:2,edit dst:buf.as_mut_slice()): return false
+	if not h.read_text(index:0,edit dst:buf.as_mut_slice()) or not buf.as_slice().eq_at(0,b"abc"): return false
+	var r:FixedArray[u32,5]=fixed_new()
+	r[0]=5
+	r[1]=7
+	r[2]=6
+	r[3]=2
+	r[4]=10
+	if not h.release(retired:r.as_slice(),published:true) or h.count()!=1: return false
+	if not h.read_text(index:0,edit dst:buf.as_mut_slice()) or not buf.as_slice().eq_at(0,b"xyz"): return false
+	r[0]=8
+	if not h.release(retired:r.as_slice(),published:false) or not h.compare_text(): return false
+	return h.release(retired:r.as_slice(),published:true) and not h.compare_text()
+
+@export_abi
+pub fn test_ce_input_literal_graph() -> bool:
+	var d:FixedArray[u32,6]=fixed_new()
+	d[1]=5
+	d[2]=1
+	d[3]=5
+	d[4]=1
+	d[5]=1
+	let load=b"\x07\x00\x00\x00\x00"
+	if not ce_input_is_literal(root:load,code:load,derives:d.as_slice()): return false
+	if not ce_input_is_literal(root:load,code:b"\x07\x01\x00\x00\x00\x03",derives:d.as_slice()): return false
+	if ce_input_is_literal(root:load,code:b"\x07\x01\x00\x00\x00\x06",derives:d.as_slice()): return false
+	if ce_input_is_literal(root:load,code:b"",derives:d.as_slice()): return false
+	if ce_input_is_literal(root:b"\x06",code:b"",derives:d.as_slice()): return false
+	if ce_input_is_literal(root:b"\x07\x02\x00\x00\x00",code:b"",derives:d.as_slice()): return false
+	d[2]=0
+	if ce_input_is_literal(root:load,code:load,derives:d.as_slice()): return false
+	if ce_input_is_literal(root:load,code:load,derives:d.as_slice().take(2)): return false
+	var path:FixedArray[u32,6]=fixed_new()
+	if ce_input_captures(flags:b"\x01\x03\x00\x05\x01",edit dst:path.as_mut_slice())!=2: return false
+	if path[0]!=3 or path[1]!=0: return false
+	if ce_input_captures(flags:b"\x08\x01",edit dst:path.as_mut_slice())!=0: return false
+	return ce_input_captures(flags:b"\x01",edit dst:path.as_mut_slice())==1

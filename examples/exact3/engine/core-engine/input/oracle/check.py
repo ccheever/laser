@@ -37,6 +37,7 @@ def build():
     stage['laser']=run(laser,'--version').strip()
     assert report['compiler'] in stage['laser']
     abi.mkdir(exist_ok=True)
+    run(laser,"build","holds.lsrk","--owner","CeInputHolds","--release","--lean","--emit-abi",abi,"--static-lib",abi/"libholds.a")
     src.write_text(production()+native()+scene())
     report['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     for arch in ['native64','wasm32']:

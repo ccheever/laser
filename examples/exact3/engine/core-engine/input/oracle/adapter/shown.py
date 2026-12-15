@@ -69,48 +69,58 @@ def patch(text,body,span,part):
     return text
 
 def storage(text,body,span,part):
-    text=text.replace('Opcode, Operand, ','').replace('std::collections::BTreeMap<u32, (u32, u32, Option<String>)>,','Vec<u32>,\n    #[cfg(exact_native)]\n    pool: Vec<u8>,')
-    text=text.replace('composing: Default::default(),','composing: Vec::new(),\n            #[cfg(exact_native)]\n            pool: Vec::new(),')
-    text=text.replace('self.held_text,self.composing.len() as u32','self.held_text,self.composing.len() as u32/4')
+    text=text.replace('Opcode, Operand, ','')
+    text=span(text,'    held_text: bool,','\n}', '    composing: core::cell::RefCell<input_k::holds::host::Session>,')
+    text=span(text,'            held_text: false,','        }','''
+            composing: {
+                let mut holds=input_k::holds::host::Session::new(1).unwrap();
+                holds.create(0).unwrap();
+                core::cell::RefCell::new(holds)
+            },''')
     text=span(text,'        for (&node, (generation','        retired\n','''
-        for row in self.composing.chunks_exact(4){
+        let holds=self.composing.get_mut();
+        for index in 0..holds.count(0).unwrap(){
             #[cfg(all(test,debug_assertions))]
             {self.held_visits+=1;}
-            let node=row[0];
-            let live=session.shown_target(numbers,node,row[1]).is_some();
-            match input_k::ce_input_hold_action(live,row[3]!=0).unwrap(){
+            let key=holds.identity(0,index).unwrap();
+            let node=key as u32;
+            let live=session.shown_target(numbers,node,(key>>32) as u32).is_some();
+            let size=holds.size_at(0,index).unwrap();
+            match input_k::ce_input_hold_action(live,size!=0).unwrap(){
                 0=>retired.push(node),
                 1=>{
-                    let at=row[3] as usize-1;
-                    let len=u32::from_le_bytes(self.pool[at..at+4].try_into().unwrap()) as usize;
-                    let text=core::str::from_utf8(&self.pool[at+4..at+4+len]).unwrap();
-                    publication::insert(&mut tables.sides,Text::new(node),text.to_owned());
+                    let mut bytes=vec![0;size as usize-1];
+                    assert!(holds.read_text(0,index,&mut bytes).unwrap());
+                    publication::insert(&mut tables.sides,Text::new(node),String::from_utf8(bytes).unwrap());
                 }
                 _=>{tables.sides.texts.remove(&u64::from(node));}
             }
         }''')
-    text=body(text,'retire','''
-        self.ce_release(&retired);
-        self.held_text=!self.composing.is_empty();
-    }
-    #[cfg(exact_native)]
-    fn ce_release(&mut self,retired:&[u32]){
-        let used=input_k::ce_input_release(&mut self.composing,&mut self.pool,retired).unwrap();
-        self.composing.truncate(used as u32 as usize);
-        self.pool.truncate((used>>32) as usize);''')
+    text=body(text,'retire','        assert!(self.composing.get_mut().release(0,&retired,true).unwrap());')
     text=body(text,'is_literal','''
-    let mut queue=Vec::new();
-    let mut index=0;
-    let mut body=code;
-    loop {
-        let n=queue.len();
-        queue.resize(n+body.len()/5,0);
-        let count=input_k::ce_input_literal(body,&mut queue,n as u32).unwrap();
-        if count>=u32::MAX-1{return false}
-        queue.truncate(count as usize);
-        if index==queue.len(){return true}
-        let Some(row)=plan.unsettled_body(queue[index]) else {return false};
-        body=plan.code(row.body);
-        index+=1;
-    }''','')
+    let mut derives=Vec::with_capacity(plan.derives.len()*3);
+    for row in plan.derives.iter(){
+        derives.extend([row.body.offset,row.body.len,u32::from(row.unsettled)]);
+    }
+    input_k::ce_input_is_literal(code,&plan.code,&derives).unwrap()''','')
+    text=span(text,'        let mut path = Vec::new();','            let verdict = self.deliver_key(slot','''
+        let mut slots=Vec::new();
+        let mut flags=Vec::new();
+        reader.ancestor(id,|slot|{
+            #[cfg(not(exact_core_no_std))]
+            let dialog=self.view.numbers.held(slot).is_some_and(|n|self.view.dialogs.presented.contains(&n));
+            #[cfg(exact_core_no_std)]
+            let dialog=false;
+            slots.push(slot);
+            flags.push(u8::from(session.handler(slot,EventKind::Keycapture).is_some())
+                |(u8::from(self.view.slot_disabled(&reader,slot))<<1)
+                |(u8::from(dialog)<<2)|(u8::from(self.view.is_active_modal_slot(Some(&reader),slot))<<3));
+            false
+        });
+        let mut path=vec![0;slots.len()];
+        let n=input_k::ce_input_captures(&flags,&mut path).unwrap();
+        if n==0 {return self.deliver_key(id,EventKind::Key,event,writes)}
+        for &idx in &path[..n as usize] {
+            let slot=slots[idx as usize];''','fn dispatch_captured_key(')
+    text=span(text,'                && self\n                    .receiver\n                    .refused','                && scene.item(t.node)','                && !input_k::ce_input_refused(&self.receiver.refused,target.revision).unwrap()')
     return text

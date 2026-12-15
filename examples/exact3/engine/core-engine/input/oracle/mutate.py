@@ -3,7 +3,7 @@ import re
 from pathlib import Path as P
 
 def definitions(text):
-    return {m[1]:m[0] for m in re.finditer(r'(?m)^(?:@export_abi\n)?(?:pub )?(?:fn|const|record) (\w+)\b[^\n]*\n(?:(?:\t[^\n]*|//[^\n]*)?\n)*',text)}
+    return {m[1]:m[0] for m in re.finditer(r'(?m)^(?:@export_abi\n)?(?:pub )?(?:fn|const|record|owner) (\w+)\b[^\n]*\n(?:(?:\t[^\n]*|//[^\n]*)?\n)*',text)}
 
 def slice_for(text,changed):
     d=definitions(text)

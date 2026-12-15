@@ -4,6 +4,7 @@ vendor/base/006/number.lsrk
 gesture_commit.lsrk
 input_records.lsrk
 input.lsrk
+holds.lsrk
 submit.lsrk
 input_scroll.lsrk
 reorder.lsrk

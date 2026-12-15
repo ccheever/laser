@@ -22,7 +22,7 @@ def span(text,start,end,new,after=''):
     return text[:a]+new+'\n'+text[b:]
 
 def submit(text):
-    text=body(text,'needs_text_comparison','input_k::ce_input_needs_text_comparison(self.held_text,self.composing.len() as u32).unwrap()')
+    text=body(text,'needs_text_comparison','self.composing.borrow_mut().compare_text(0).unwrap()')
     text=body(text,'validate_refresh_input','''
         let result=input_k::ce_input_validate_refresh(target.is_some(),request,value.len() as u64,
             target.map_or(0,|t|t.revision),self.view.scene.snapshot().header.revision).unwrap();
@@ -51,7 +51,7 @@ def submit(text):
     text=body(text,'field_observation',part('submit'))
     text=span(text,'        if !self.view.sites.submit','        let Some(id) = self.displayed','''
         let op=input_k::ce_input_submit_field(self.view.sites.submit,revision,target.revision,generation,
-            target.generation,self.receiver.refused.binary_search(&revision).is_ok()).unwrap();
+            target.generation,input_k::ce_input_refused(&self.receiver.refused,revision).unwrap()).unwrap();
         if op!=32 {return Verdict::ALL[op as usize]}''','fn submit_field(')
     return shown.storage(shown.patch(text,body,span,part),body,span,part)
 
@@ -113,11 +113,13 @@ def install(rust,tree,abi):
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target','.lake'))
     dep=tree/pkg/'input-k'
     write(dep/'Cargo.toml','[package]\nname="input-k"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
-    write(dep/'lib.rs',(abi/'input.rs').read_text())
+    write(dep/'lib.rs',(abi/'input.rs').read_text()+'\npub mod holds {\n'+(abi/'holds.rs').read_text()+'\n}\n')
     os.environ['INPUT_ABI']=str(abi)
     write(dep/'build.rs','''fn main(){
         println!("cargo:rustc-link-search=native={}",env!("INPUT_ABI"));
         println!("cargo:rustc-link-lib=static=input");
+        println!("cargo:rustc-link-lib=static=holds");
+        println!("cargo:rerun-if-changed={}/libholds.a",env!("INPUT_ABI"));
         println!("cargo:rerun-if-changed={}/libinput.a",env!("INPUT_ABI"));
     }''')
     write(tree/pkg/'Cargo.toml',(rust/pkg/'Cargo.toml').read_text().replace('[dependencies]','[dependencies]\ninput-k={path="input-k"}',1))
