@@ -1,0 +1,17 @@
+// The ABI returns all ones on refusal. Previously published pins survive
+// a refused retry, and successful retries need not erase the last reason.
+@export_abi
+pub fn sc_buffer(held: bool, history: u32, edit reason: Slice[u8]) -> u32:
+	if not held: return gd_copy(edit dst: reason,at: 0,src: b"the drive's length cannot be allocated in this instance; write a drive that fits in its memory")
+	if history>=3: return gd_copy(edit dst: reason,at: 0,src: b"the history is none of 0 (uninterrupted), 1 (loaded) and 2 (restarted); name one of them before the run")
+	return 0
+
+@export_abi
+pub fn sc_pack(ticks,world,emitted: Slice[u64], edit pins: Slice[u64]) -> u32:
+	let n=ticks.len
+	if world.len!=n or emitted.len!=n or pins.len/3<n: return SC_NONE
+	for i in 0..<n:
+		pins[i*3]=ticks[i]
+		pins[i*3+1]=world[i]
+		pins[i*3+2]=emitted[i]
+	return n
