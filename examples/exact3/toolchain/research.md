@@ -1971,3 +1971,15 @@ The standalone test and five invalid calls passed. A sampled shape
 edit exposed writes before refusal. The new sentinels caught it.
 The final sweep refused all twelve changes. Joined native reported
 6,307 approved checks and 3,038 residuals. Joined Wasm replay passed.
+
+### Prepared catalog
+
+The publisher now uses XtcPreparedCatalog and XtcPageInstall across
+the directory and file operations of the original install method.
+The pinned method and the driver had identical results and host traces
+in one million generated trials, including failures and empty history.
+The publisher reproduced 1,282 vectors with 19 million generated cases
+in all. Standalone native and Wasm passed with four invalid calls
+refused. All twelve sampled mutations were refused. Joined native
+reported 6,317 approved checks and 3,045 residuals. Joined Wasm passed.
+The combined integration rerun is still in progress.

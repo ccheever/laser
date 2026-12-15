@@ -47,3 +47,9 @@ publish/legs.lsrk	37	1	!=	==	refused	3	if not passed or status.len!=8 or not sta
 publish/legs.lsrk	42	1	commands[i]!=1	false	refused	3	if commands[i]!=1: return false
 publish/legs.lsrk	43	1	!=	==	refused	3	if commands.len==0 or order.len==0 or ranges.len%4!=0 or ranges.len/4!=order.len: return false
 publish/legs.lsrk	59	1	not xtc_leg_sink(data:,ranges:,start: 0,end: n,edit order:)	true	refused	3	if not xtc_leg_sink(data:,ranges:,start: 0,end: n,edit order:): return false
+publish/pages.lsrk	9	1	state.len!=3	true	refused	2	if state.len!=3: return 255
+publish/pages.lsrk	17	1	count!=state[2] or i>count	true	refused	3	if count!=state[2] or i>count: return 255
+publish/pages.lsrk	17	1	!=	==	refused	3	if count!=state[2] or i>count: return 255
+publish/pages.lsrk	17	1	or	and	refused	3	if count!=state[2] or i>count: return 255
+publish/pages.lsrk	20	1	xtc_pages_finish(edit job:,op:,index: i,ok:)==255	false	refused	0	if xtc_pages_finish(edit job:,op:,index: i,ok:)==255: return 255
+publish/pages.lsrk	20	1	xtc_pages_finish(edit job:,op:,index: i,ok:)==255	true	refused	0	if xtc_pages_finish(edit job:,op:,index: i,ok:)==255: return 255

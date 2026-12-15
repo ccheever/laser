@@ -227,3 +227,22 @@ contains private keys nor performs cryptography.
 
 0xffffffff means a bad input or insufficient capacity. Only mutate
 the sorted loan through the index. Run `./shared/signatures/check.sh`.
+
+## shared/pages/xtc_pages.lsrk
+
+Import XtcPreparedCatalog from types.lsrk. XtcPageInstall holds
+the page count, zero-based cursor and pending operation. Retain the
+borrowed head and ordered history unchanged for the whole job.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_pages_new()` | Return an unbound catalog. |
+| `xtc_pages_bind(edit row, count)` | Require two unbound slots. Bind head slot 1, history slot 2 if nonempty, and return the first request. |
+| `xtc_pages_find(row, job)` | Require cursor at most count. Return the requested data slot or zero for no data. |
+| `xtc_pages_finish(edit job, op, index, ok)` | Require cursor at most count. Return 255 for a stale completion. Failure stops the job. |
+| `xtc_pages_name(hash, edit dst)` | Return the u64 byte length including .txt. Short loans stay unchanged. |
+
+Requests 1 and 2 open the catalog directory and install a single
+immutable page. Requests 3 and 4 open trust and atomically replace
+its head. Codes 5 and 6 are terminal success and failure. Preserve
+the first host error. Run `./shared/pages/check.sh`.

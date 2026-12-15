@@ -592,3 +592,23 @@ the sorted output. Cryptographic signing stays with ring.
 For the ordered map in src/trust_publish.rs, enable replacement.
 Its last duplicate value wins. Preserve the empty-signer refusal and
 do not suppress owner errors. This is independent of key loading.
+
+## Prepared catalog
+
+### catalog
+
+Import XtcPreparedCatalog from types.lsrk and XtcPageInstall,
+xtc_pages_new, xtc_pages_bind, xtc_pages_find, xtc_pages_finish and
+xtc_pages_name from shared/pages/xtc_pages.lsrk. The joined overlay
+uses these through publish/pages.lsrk for PreparedCatalog::install
+in src/catalog.rs. The install borrows the verified bytes. Return
+the original directory or file error after completing a failed request.
+The catalog still needs its signing and metadata owners.
+
+### publish
+
+Both src/publish.rs calls to catalog.install now use the same K job.
+Keep the lock and both borrowed byte tables through the final reply.
+The publisher checks the ordered host trace, including repeated names,
+against the pinned install method in publish/oracle/check_pages.rs.
+Trust publication still precedes the catalog call.

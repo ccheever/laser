@@ -17,6 +17,9 @@ def install_publish(base,replace):
     let text=std::str::from_utf8(&reason[..(action>>8) as usize]).unwrap();
     eprintln!("{}",exact_toolchain::Refusal::new("toolchain.unsupported-host",text));
     std::process::exit((action&255) as i32);'''))
+    file=src/'catalog.rs'
+    code=replace(file.read_text(),'install','        self.xtc_install_pages(origin)')
+    file.write_text(code+'\n'+Path(__file__).with_name('pages_driver.rs').read_text())
     file=src/'publish.rs'
     s=file.read_text()
     s=replace(s,'record_path','    crate::xtc_publish::record_path(&self.records,hash)')
