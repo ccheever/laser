@@ -352,3 +352,75 @@ pub fn test_cc_negative_coefficient() -> bool:
 	h[81]=list
 	let iv=cc_infer(edit h: h.as_mut_slice(), st: 80, name: key)
 	return h[iv]!=0 and h[iv+1]==0 and h[h[iv]]==0 and h[2]==0
+
+pub fn test_cc_negative_span() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 256]=fixed_new()
+	h[1]=100
+	let key=cc_str(edit h: h.as_mut_slice(), t: b"x")
+	let bounds=cc_range(edit h: h.as_mut_slice(), a: cv_small(1), b: cv_small(4))
+	let d=cc_domain(edit h: h.as_mut_slice(), st: 80, name: key, finite: 1, integral: 1, bounds:)
+	let term=cc_term(edit h: h.as_mut_slice(), key:, x: cv_neg(cv_small(2)))
+	let v=cc_triple(edit h: h.as_mut_slice(), a: 1, b: 0, c: term)
+	let iv=cc_span(edit h: h.as_mut_slice(), v:, st: 80)
+	let lo=cv_abs(cc_w(h: h.as_slice(), a: h[iv]))
+	let hi=cv_abs(cc_w(h: h.as_slice(), a: h[iv+1]))
+	return lo.lo==8 and hi.lo==2 and h[2]==0
+
+pub fn test_cc_parameter_binding() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	var check: FixedArray[u32, 64]=fixed_new()
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var errors: FixedArray[u8, 64]=fixed_new()
+	h[1]=128
+	h[12]=80
+	h[80]=120
+	h[81]=86
+	h[86]=1
+	h[87]=88
+	h[88]=121
+	h[91]=120
+	h[92]=96
+	h[96]=1
+	h[97]=110
+	h[110]=3
+	h[111]=1
+	let good=cc_hook(edit h: h.as_mut_slice(), edit check: check.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 100, s: 90)
+	if good!=1 or h[13]!=1 or h[134]==0: return false
+	h[96]=0
+	let mark=h[1]
+	let empty=cc_hook(edit h: h.as_mut_slice(), edit check: check.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), st: 100, s: 90)
+	return empty==1 and h[1]==mark+8 and h[2]==0
+
+pub fn test_cc_else_caller() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 256]=fixed_new()
+	h[1]=128
+	h[80]=1
+	h[81]=82
+	h[82]=3
+	h[86]=88
+	h[88]=1
+	h[89]=90
+	h[90]=7
+	h[91]=98
+	h[98]=1
+	h[99]=120
+	return cc_calls(edit h: h.as_mut_slice(), body: 80, name: 98, expr: false)
+
+pub fn test_cc_parameter_tags() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 256]=fixed_new()
+	h[1]=128
+	h[91]=96
+	h[96]=1
+	h[97]=100
+	h[100]=102
+	h[101]=1
+	h[102]=1
+	h[103]=120
+	let st=cc_pre(edit h: h.as_mut_slice(), comp: 80, action: 90)
+	let v=cc_get(h: h.as_slice(), rows: h[st+6], name: 102)
+	let d=cc_find(h: h.as_slice(), rows: h[st], name: 102)
+	return h[v]==1 and d!=0 and h[d+1]==1 and h[2]==0
