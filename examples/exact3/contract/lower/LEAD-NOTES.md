@@ -1435,3 +1435,104 @@ answer on failed resolution.
 Use cl_filter_declare when partitioning inherited attributes. For
 theme/scan and theme/rows use the pre-bind class list and append
 the explicit attrs after filtering. Preserve repeated kept IDs.
+
+## Joining e8e8008207
+
+All 524 production files compiled together natively on 3214567e.
+The root color and motion choices include six more paths for controls
+and diagnostics with the same already reviewed hashes. Leave standalone
+vendor copies intact. The root manifest rejects an unlisted difference.
+No frozen layout change. The group run on 335a4d45 saw the new compiler
+during tags and refused to publish. A fresh run started on 3214567e.
+
+### anatomy
+
+Keep the existing slot triples. Use cl_view_next in source order for
+cl_anatomy_reads, with a separate occurrence for every expanded visit.
+Preserve writer edges per package, then use the exit of each fragment
+for cl_anatomy_written. Keep ClControls and the chain IDs in the
+anatomy generation. controls consumes a pending pair by handle.
+
+### controls
+
+Use the single joined motion and color providers above. Pass the
+cl_controls_native_row result to anatomy. Wait for ButtonSite before
+settling the pending pair. Keep the span on the job through the
+placeholder refusal. No transfer of the two anatomy lists.
+
+### attributes
+
+Use the group manifest after controls and the existing dependencies.
+The event provider paths are unique in the assembly. For attrs and
+handlers use cl_bind_push after the value and assembler are admitted.
+Use cl_occ_add and cl_occ_infer for all four partial files. Use
+cl_messages_add for diagnostic storage, cl_locals_push on a match
+binding and cl_view_next on branch and tab visits. An absent inference
+and a recorded failure stay distinct. Keep one assembler per body.
+The target and control projection and the ordered route and guard
+operations are new SEAMS entries. Keep the checked provider for
+resource and mutation types, variant fields and gate identity.
+
+### collections
+
+Keep ClColSymbol private. Apply cl_typed_commit from shared/typed.lsrk
+only after successful emission and builder admission. Pass that same
+generation to the scope, type, site, paging and error consumers.
+Use cl_filter_class for named classes. The live job request is in
+SEAMS. Scope inference and column evaluation remain in NEEDS.
+
+### components
+
+Use the single root color selection. Retain the component view for
+styles. Use cl_view_next and cl_filter_class on raw class sources,
+cl_measures_find and cl_font_store_find for family checks and
+cl_locals_find for specialized local reads. Preserve the absent mapping
+while declaring. Keep the existing type loan for structural comparisons
+until the producer has stable identity. The selective expansion request
+includes body instance order and ordered diagnostics in either outcome.
+
+### design
+
+Use the manifest order and leave both private helpers unchanged.
+The root join qualifies cl_design_publish as well as cl_design_reuse
+in retained.lsrk. Keep the merged packet, source bands and spelling
+alive through scheme and Plan publication. Each retry has its own
+generation. A retained read borrows the declared font and file tables
+through capture. Release its previous generation once when replaced.
+Use shared/theme.lsrk for the writable tuple store. The checked
+builder generation and retained rows remain explicit SEAMS entries.
+
+### design_rows
+
+theme/rows.rs already contributes 1,211 lines to the retained rows
+entry. Keep ClDesignSaid.attr and ClFonts.attrs on the same live
+syntax tables as classes and values, with ClTyping scope and shapes
+from that check. Use cl_font_store_face for a declared font check
+and cl_messages_add for the selected place. The before request
+must obtain its own binding on demand. Keep profile and fold handles
+separate. Existing records suffice. The full binding, member and
+unify services still need the checked producers.
+
+### diagnostics
+
+The six hashes above address the reported color and motion collisions.
+Leave the standalone integrated installer intact. In a combined
+adapter install each warning visitor and tags once, retaining the
+nav_forward alias. Use cl_messages_write for the shared row batch,
+in occurrence order, before selection and ranking.
+
+### vocabulary
+
+Keep the explicit service replies for the production assembly.
+Use one motion provider. The optional scratch installer must supply
+the additional dataset operations and generated constants from the
+same snapshot. Delegate lookup of each emitted name to tags and
+retain its returned ordinal. This join covers the manifest, not
+that optional adapter.
+
+### entry and elements
+
+Both can start under [PLAN](PLAN.md#elements-and-entry-can-start-at-e8e8008207).
+No other group owns the job lifetime or the node dispatcher. The
+checked builder and its dependent snapshots require one generation
+until the last site or capture read.
