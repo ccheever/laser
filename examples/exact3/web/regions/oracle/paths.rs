@@ -22,6 +22,19 @@ fn main() {
         let admitted=web_regions_literal_route(name.as_bytes(),path.as_bytes(),missing).unwrap();
         assert_eq!(admitted,route(&name,&path,missing),"case {i}, name {name:?}, path {path:?}, missing {missing}");
         assert_eq!(web_regions_capture_probe(path.as_bytes()).unwrap(),captured(&path),"case {i}, path {path:?}");
+        // As in split_drafts, a later route with a duplicate name wins.
+        let names=[name.as_str(),path.as_str(),"b","f",if i%7==0 {&name} else {"α"}];
+        let reference:std::collections::BTreeMap<_,_>=names.iter().copied().enumerate()
+            .map(|(index,key)|(key,index as u32+1)).collect();
+        let mut store=String::new();
+        let mut offsets=vec![0];
+        for key in names {store.push_str(key);offsets.push(store.len() as u32);}
+        let mut table=[u32::MAX;11];
+        let written=web_regions_route_table(store.as_bytes(),&offsets,&mut table).unwrap();
+        assert_eq!(written,table.len() as i64,"case {i} {names:?}");
+        let key=if i%6==5 {"missing"} else {names[i as usize%5]};
+        let actual=web_regions_route_lookup(store.as_bytes(),&offsets,&table,key.as_bytes()).unwrap();
+        assert_eq!(actual,reference.get(key).copied().unwrap_or(0),"case {i} {names:?} key {key:?}");
         cases+=1;
     }
     for byte in 0..=255u8 {

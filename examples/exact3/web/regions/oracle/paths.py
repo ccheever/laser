@@ -32,6 +32,6 @@ pub fn web_regions_capture_probe(pattern: Slice[u8]) -> bool:
         n=int(run(d/"paths"))
         assert n>=1_000_000
         result=dict(identity,command="./check.sh paths",probe_build=proof,per_entry=n,
-                    entries=["literal_route","captured"],seed="0xc01dcafe")
+                    entries=["literal_route","captured","draft_route_index"],seed="0xc01dcafe")
         Path("paths.json").write_text(json.dumps(result,indent=2)+"\n")
         print(result,flush=True)

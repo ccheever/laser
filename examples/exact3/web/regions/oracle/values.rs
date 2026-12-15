@@ -3,6 +3,9 @@
 #[test]
 fn web_regions_value_stream() {
     use serde_json::{json, Value};
+    let max=(u32::MAX as usize).min(isize::MAX as usize);
+    assert_eq!(next_region_capacity(max/2+1),Some(max));
+    assert_eq!(next_region_capacity(max),None);
     let mut seed=0xa50c_ecf7_0312_f478u64;
     let mut compared=0;
     for i in 0..1_000_000u32 {
