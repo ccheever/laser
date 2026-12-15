@@ -1,8 +1,16 @@
         let (entry, _) = self.saved_column(id)?;
-        let kind = (entry.kind)(64);
+        // saved_column already invokes the factory for the shape. As in
+        // Rust, construct a store only for a nonempty run, before budgets.
+        let store = (n != 0).then(|| {
+            exact_game_store::Store::new(64, vec![(ListId(0), vec![(entry.kind)(64)])])
+        });
+        let (payload, offset) = store.as_ref().map_or((0, 0), |store| {
+            let kind = store.columns()[0].kind();
+            (kind.page_bytes(), kind.schema_page_offset())
+        });
         let mut header = [0; 12];
         let plan = crate::gc::gc_registration_plan_rows(
-            n, bytes.len() as u64, kind.page_bytes(), kind.schema_page_offset(), &mut header,
+            n, bytes.len() as u64, payload, offset, &mut header,
         ).unwrap();
         if plan.code != 0 {
             assert_eq!(plan.code, 2);
@@ -18,7 +26,7 @@
         let run = &header[..plan.written as usize];
         // Feed the registered codec the original stream exactly once. A
         // structural pre-read could mask a custom error in an earlier row.
-        let store = exact_game_store::Store::new(64, vec![(ListId(0), vec![kind])]);
+        let store = store.expect("nonempty K run");
         let mut made = Writer::new();
         made.u32(n);
         made.raw(run);
