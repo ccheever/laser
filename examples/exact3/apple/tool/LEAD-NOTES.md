@@ -98,6 +98,29 @@ working input slice before it can start.
 
 ## diagnostics
 
+The 0b618a2e6 label test failed to link on arm64. Cargo retained
+the standalone archive search path while DIAG_ROOT changed to joined.
+The link failed on _laser_at_selection_invalid_handles, _pan_conflict,
+_presentation_flags, _stamp_answers, _style_requests, _style_rows,
+_style_scope and _theme_words, all with the same laser_at_selection
+prefix. The build script stdout still ends in diagnostics/diagnostics.
+nm shows _laser_at_selection_style_requests in joined/libdiag.a.
+Please add the following line to the generated build.rs in
+oracle/adapter/overlay.py so both switches invalidate the search path.
+
+    println!("cargo:rerun-if-env-changed=DIAG_ROOT");
+
+Keep both Swift refusal records when a later check fails. The label
+assertion exited before a new group evidence file was written here.
+
+The first 0b618a2e6 rerun inherited the lead's SDKROOT and failed
+again in navigation_insets.rs:60. The root now passes only AT_SDKROOT.
+Please also use the native SDK environment for the cold mutation
+survey. In oracle/mutate.py the trial branch directly launches
+laser test on survey.lsrk. That call needs the macOS 26 linker stubs
+when the defaults are from Xcode 27. Cached surveys bypass the branch.
+Do not export SDKROOT for Cargo or Swift.
+
 On 0b618a2e6 the full base JSON declarations still come first in the
 joined graph. The selection projection follows diagnostics. No change
 to the records or order is needed. The aggregate keeps the Swift
