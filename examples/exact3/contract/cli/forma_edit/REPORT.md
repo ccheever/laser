@@ -12,54 +12,51 @@ Rust file. They do not measure translated statements.
 | 3 or 4 | 0 | 0 |
 | Total | 10 | 5,077 |
 
-The lane advanced from 9d7587d8 to 91ed8193 before the full run began.
-The recorded toolchain is rustc 1.100.1. The reference stayed at
-fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The integration merge brought
-in the K Forma history implementation. The group and combined adapters
-run in scratch. No original compiler, Exact3 source or test was edited.
+The compiler is 335a4d45 (Update 6), the Rust toolchain is 1.100.1,
+and the reference remains fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+Both adapters run in disposable scratch trees. No original compiler,
+Exact3 source file or test was edited.
 
-## What changed
+## Audit response
 
-K now selects written rows, checks expression shapes, finds current
-history rows and detects paint-order conflicts. It preserves parameter
-spellings in an indexed table, validates the complete component
-projection, and requests file metadata when retaining the last whole
-snapshot. Dynamic string comparisons use checked byte windows. The
-combined build adds the landed K design parser and history provider.
-The Contract component language still needs its own parser.
+The five missed mutations now fail paired boundary cases. An additional
+comparison reproduced a difference for an empty value with a key beyond
+the end of its line. K now clamps the column to the byte length. The K
+planner also owns typed work-list storage and ordering for Contract files,
+placed rows, named edits, restores and deferred missing-target refusals.
+Rust still supplies payloads, syntax traversal, expression tags, lowered
+IDs, JSON values and number display, formatting and compile approval.
+Only the combined adapter uses the K design provider.
 
 ## Verification
 
-* The stock capture and group adapter passed all 82 assigned tests.
-  Nine boundary probes passed. The 339 operation calls including probes
-  gave 64 distinct request and answer pairs.
-* The standalone replay passed 348 group cases and 64 provider cases on
-  optimized native, ASan/UBSan, Pilot and freestanding Wasm in Node. Lean
-  approved 1,135 of 1,756 production sites in the group and 673 of 1,435
-  in the design dependency. Residual checks remain enabled.
-* Four deterministic million-iteration comparisons matched Rust for line
-  and span operations, design-operation lists, request fields and splits,
-  and Forma designs. Design history also matched on 11,694 comparisons
-  and 11,694 reversions. The design parser returned 733,754 refusals and
-  the operation parser 680,502.
-* All 20 directed faults failed their replay. Four of 68 sampled mutations
-  initially survived. New malformed-path, completion, spelling and record
-  cases rejected all four on rerun. The final sampled result is 68/68,
-  four per file with seed 1. This is a sample. No file claims complete.
-* The original check recorded 346 group cases and the four initial
-  survivors. The mutation_followup field and oracle/mutations.tsv give
-  the retry. See oracle/standalone.json for the final 348 plus 64 cases.
-  The two additional group cases exercise the new guards.
-* The literal benchmark ran nine pairs of 80,000 calls. Median Rust and K
-  elapsed times were 11.817 and 6.709 ms. Maximum backing was 32 and 80
-  bytes respectively. The paired process reached 2,441,216 bytes RSS.
-  See oracle/baseline.txt. The result is specific to this small workload.
-* npm run check passed, including all 22 budget tests and reference checks.
+* The stock capture and group adapter each passed 82 assigned cases.
+  The nine Rust boundary probes passed. The capture observed 339 calls
+  including probes and 64 distinct operation packets.
+* A detached export with no Rust checkout and fresh caches passed 379
+  group cases and 64 provider cases on optimized native, sanitized native,
+  Pilot and Wasm in Node. Lean approved 1,167 of 1,800 group production
+  sites and 673 of 1,435 design sites. Residual checks stay enabled.
+* The line, operation and wire sweeps each matched Rust on one million
+  generated inputs. The operation parser accepted 319,498 and rejected
+  680,502. Compound border names now exercise the side-priority rule.
+  The design sweep accepted 266,246 inputs and refused 733,754. It
+  matched Rust on 11,694 edit comparisons and 11,694 reversions.
+* All 27 directed mutations failed a named test. The seed-6 sample rejected
+  212 of 216 changes, twelve samples for each production file. The four
+  equivalent changes are explained in mutation-survivors.tsv. See
+  AUDIT-RESPONSE.md for individual findings and checks.
+* Nine benchmark pairs measured 80,000 literal conversions per sample.
+  Median times were 10.661 ms for Rust and 6.185 ms for K. Peak backing
+  was 32 bytes and 80 bytes respectively. Paired RSS was 2,457,600 bytes.
+* The repository check passed. All ten coverage paths occur only once
+  across the port. Each vendored base file matches snapshot 006.
 
 ## Runtime coverage
 
-The combined adapter returned the same 32 probe answers as Rust. All
-35 single-binding bypasses failed a test or changed an answer. In the
+Both adapters returned the same 37 probe answers as Rust. Of the 32
+group bypasses, 16 changed an answer and 16 failed a test. With the
+design provider linked, 17 changed an answer and 19 failed a test. In the
 separate integration trace, 78 of 82 cases reached at least one K binding.
 
 | Assigned tests | Passed | Observed K calls in this many cases |
@@ -73,23 +70,28 @@ separate integration trace, 78 of 82 cases reached at least one K binding.
 The four cases with no receipt exercised reused lowering, a worst-case
 write budget, a reused row map and a direct app parameter build. Even
 the two files with receipts in every case call the compiler directly.
-In particular, the assigned cases reached operation processing and
-metadata queries but did not reach the row-edit bindings. Their checks
-come from the differential probes. No test file claims full replay.
+The planner received 317 successful calls from 76 cases. The assigned
+cases also reached operation processing and metadata queries. The
+individual row-edit bindings were exercised by differential probes only. No test file claims full replay.
 See oracle/trace.json for each case and symbol.
+
+The full ./check.sh run took 21 minutes 48 seconds with warm caches.
+It returned 2 for the reproduced Rust baseline. Both evidence.json and
+oracle/trace.json have empty failed_steps. The assigned cases and all
+broader comparisons have identical named status multisets. This leaves
+the package gate below rung 3.
 
 ## Remaining blockers
 
-1. The package gate is red. Stock, group and combined runs each
-   recorded 1,813 passed, 82 failed and one ignored. Test names and
-   statuses matched including multiplicities. All three exited 101.
-   The integration executable aborted with a stack overflow. Failing
-   targets were compile_cost, it, llp1248_wave1, pages, ported and vnext.
-   The notes app exceeded 33,762,858 instructions. Stock used 34,171,387,
-   the group run 34,208,830 and the combined run 33,937,206. The broader
-   Forma runs each passed 409 and failed the SVG-only grouped icon case
-   and the absent design token diagnostic. See evidence.json and
-   oracle/trace.json for failure output. No threshold changed.
+1. Stock Rust, the group adapter and the combined provider each
+   recorded 1,813 passed, 82 failed and one ignored. The named results
+   matched with multiplicity and each Cargo exit was 101. All three
+   runs reported a stack overflow and failed the compile_cost, it,
+   llp1248_wave1, pages, ported and vnext targets. The notes app ceiling
+   was 33,762,858 instructions. Stock used 34,200,527, the group
+   34,064,036 and the combined build 33,994,575. The separate Forma
+   runs all passed 409 and failed the grouped SVG-only icon case and
+   the missing-token diagnostic. No thresholds were changed.
 2. The missing Contract parser and formatter hold back parameter and
    row edits, state formatting and the Contract half of history. Rust
    supplies parsed attributes, lowered style IDs, literals and diagnostics.

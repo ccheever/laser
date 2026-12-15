@@ -55,6 +55,9 @@ function selects a phase from counts. It does not yield a complete folded
 app with icon homes. Supplying empty projections or treating an absent
 compile as success would change accepted edits, undo and diagnostics.
 
+The K planner owns typed rows for each borrowed file and operation and
+the order of the requests. It does not own a complete parsed app, resolve
+parameter identities, submit compiler overlays or publish changes.
 Rust also still manages app path discovery, provides parsed and lowered
 loans, retains the session, handles diagnostic and JSON construction and
 publishes the transaction. The K retained-snapshot operation issues
@@ -62,14 +65,24 @@ metadata requests and validates prior completions. The synchronous Rust
 caller supplies the session backing and executes is_file. The private
 ABI cannot yet publish the lead's complete shared-store root.
 
+## Representation limits
+
+The K ABI uses u32 lengths. Rust strings or projections beyond that range
+cannot make a single round trip. Fallible packet writers check limits,
+allocation and negative statuses. Infallible private callers rely on
+well-formed projections and sufficient storage. The u32 limit tests
+exercise the arithmetic and failure paths without a 4 GiB allocation.
+
 ## Package and test gate
 
 The unmodified package and dependent command returns 101. The stock
-notes app used 34,171,387 instructions against a ceiling of 33,762,858.
+notes app used 34,200,527 instructions against a ceiling of 33,762,858.
 The integration test process reported "fatal runtime error: stack
 overflow, aborting". Other failures include a shop module syntax error
 and page plan hash mismatches. See evidence.json for named failures
-and assertion excerpts. These tests must pass for rung 3.
+and assertion excerpts. The separate stock Forma run had 409 passes
+and two failures in grouped SVG-only icon handling and the missing-token
+diagnostic. These tests must pass for rung 3.
 
 All five assigned test files need the complete app build and CLI path.
 The five modules in this group are private to main.rs. A library-only
@@ -89,8 +102,8 @@ coverage purposes. No line is ported as test source.
 
 ## Observed test calls
 
-The combined adapter returned the same 32 probe answers as Rust. All
-35 single-binding bypasses failed a test or changed an answer. In the
+The combined adapter returned the same 37 probe answers as Rust. All
+36 single-binding bypasses failed a test or changed an answer. In the
 separate integration trace, 78 of 82 cases reached at least one K binding.
 
 | Assigned tests | Passed | Observed K calls in this many cases |
@@ -104,7 +117,7 @@ separate integration trace, 78 of 82 cases reached at least one K binding.
 The four cases with no receipt exercised reused lowering, a worst-case
 write budget, a reused row map and a direct app parameter build. Even
 the two files with receipts in every case call the compiler directly.
-In particular, the assigned cases reached operation processing and
-metadata queries but did not reach the row-edit bindings. Their checks
-come from the differential probes. No test file claims full replay.
+The planner received 317 successful calls from 76 cases. The assigned
+cases also reached operation processing and metadata queries. The
+individual row-edit bindings were exercised by differential probes only. No test file claims full replay.
 See oracle/trace.json for each case and symbol.

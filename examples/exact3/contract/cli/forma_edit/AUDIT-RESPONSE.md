@@ -118,3 +118,13 @@ The following counts come from evidence.json.
 | m12 | 37 | 2 |
 | m13 | 38 | 1 |
 | clamp | 61 | 1 |
+
+The full default check exited 2 after 21 minutes 48 seconds with warm
+caches. All 82 assigned cases passed with the linked group and again
+under individual tracing. Of those, 78 reached a K binding and 76 called
+the new planner. Stock, group-linked and combined runs each reported
+1,813 passes, 82 failures and one ignored test for the package and
+dependent. Their named statuses and failed targets matched. All three
+separate Forma runs reported 409 passes and the same two failures.
+Both evidence files have empty failed_steps. The underlying package
+gate remains red and the coverage rows remain partial.
