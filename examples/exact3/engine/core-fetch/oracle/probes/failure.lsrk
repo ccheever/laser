@@ -2,7 +2,7 @@ fn fetch_short_failure(body: Slice[u8], budget, text: u32) -> bool:
 	var message: Arena[u8]=arena_new(text)
 	var code: Arena[u8]=arena_new(0)
 	var dst: Arena[u8]=arena_new(budget)
-	return not fetch_envelope(body:, source: b"s", name: b"n", path: b"/x", graphql: true, maximum: 0, edit message:, edit code:, edit dst:)
+	return not fetch_envelope(body:, source: b"s", name: b"n", path: b"/x", graphql: true, maximum: 0, pool_limit: 0, edit message:, edit code:, edit dst:)
 
 @export_abi
 pub fn test_fetch_short_diagnostics() -> bool:
@@ -56,3 +56,27 @@ pub fn test_fetch_plan_bounds() -> bool:
 	if fetch_plan(spec: s, root: 0, start: 2, offset: 0, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit info: info.as_mut_slice().take_mut(2))!=0: return false
 	if info[0]!=0 or w[2]!=0: return false
 	return fetch_plan(spec: s, root: 0, start: 2, offset: 1, edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit info: info.as_mut_slice())==2 and info[0]==7 and info[1]==1
+
+@export_abi
+pub fn test_fetch_envelope_storage() -> bool:
+	var message: Arena[u8]=arena_new(0)
+	var code: Arena[u8]=arena_new(0)
+	var short: Arena[u8]=arena_new(3)
+	var dst: Arena[u8]=arena_new(0)
+	if fetch_envelope(body: b"!", source: b"s", name: b"n", path: b"/x", graphql: false, maximum: 1, pool_limit: 0, edit message:, edit code:, edit dst: short): return false
+	if fetch_envelope(body: b"\"ab\"", source: b"s", name: b"n", path: b"/x", graphql: false, maximum: 0, pool_limit: 1, edit message:, edit code:, edit dst:): return false
+	if dst.len!=0: return false
+	if not fetch_envelope(body: b"\"ab\"", source: b"s", name: b"n", path: b"/x", graphql: false, maximum: 0, pool_limit: 2, edit message:, edit code:, edit dst:): return false
+	if not fetch_short_failure(body: b"{}", budget: 31, text: 0): return false
+	if not fetch_short_failure(body: b"{}", budget: 32, text: 0): return false
+	return not fetch_short_failure(body: b"{}", budget: 33, text: 0)
+
+@export_abi
+pub fn test_fetch_diagnostic_mode() -> bool:
+	let body=b"{\"errors\":[{\"message\":\"oops\"}]}"
+	var output: FixedArray[u8,33]=fixed_new()
+	if fetch_failure(spec: b"", name: b"n", source: b"s", path: b"/x", body:, ty: 0, graphql: false, page: false, maximum: 0, edit dst: output.as_mut_slice().take_mut(32))!=33 or output[0]!=0: return false
+	if fetch_failure(spec: b"", name: b"n", source: b"s", path: b"/x", body:, ty: 0, graphql: false, page: false, maximum: 0, edit dst: output.as_mut_slice())!=33: return false
+	if output[0]!=1 or not output.as_slice().eq_at(1,b"s: the reply has nothing at `/x`"): return false
+	let n=fetch_failure(spec: b"", name: b"n", source: b"s", path: b"/x", body:, ty: 0, graphql: true, page: false, maximum: 0, edit dst: output.as_mut_slice())
+	return n==12 and output[0]==2 and output.as_slice().eq_at(5,b"s: oops")
