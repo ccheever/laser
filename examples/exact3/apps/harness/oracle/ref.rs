@@ -11,6 +11,7 @@ fn main() {
     session_scripts();
     examples();
     extra();
+    blocks_by_segment();
     completions();
     let mut seed = 42u32;
     let mut inputs = vec!["", "X", "openrouter", "openai", "anthropic", "ollama"]
@@ -46,6 +47,7 @@ fn main() {
 use exact_plan::Value;
 use exact_terminal::CallHandler;
 use harness_terminal::{keys, HarnessData, Options};
+extern crate exact_markdown;
 /// Hash the whole view in the K wire encoding. K defers the Markdown blocks
 /// of assistant replies and help notices to the adapter, so those block
 /// lists hash as the bare deferral tag 11 on both sides.
@@ -631,4 +633,99 @@ fn session_hash(h: u32, v: &Value, images: &[String]) -> u32 {
     enc(v, images, &mut b);
     b.iter()
         .fold(h, |h, c| h.wrapping_mul(31).wrapping_add(*c as u32))
+}
+
+fn blocks_wire(s: &str) -> String {
+    let mut b = vec![4u8];
+    for block in harness_terminal::markdown_to_blocks(s) {
+        b.push(3);
+        for field in [block.id, block.kind, block.lang, block.body] {
+            b.push(1);
+            b.extend((u32::try_from(field.len()).unwrap()).to_le_bytes());
+            b.extend(field.as_bytes());
+        }
+        b.push(0)
+    }
+    b.push(0);
+    b.iter().map(|v| format!("\\x{v:02x}")).collect()
+}
+
+/// Each document is cut by the Rust segmenter. The K input is one
+/// (tag, label, body) triple per segment, as the adapter builds it from the
+/// K segmenter; the answer is Rust markdown_to_blocks on the whole document.
+fn blocks_by_segment() {
+    use exact_markdown::Segment;
+    let docs = [
+        "![A cat](cat.png)",
+        "![Clip](movie.mp4)",
+        "![](<my file.png>)",
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "[Talk](https://youtu.be/abc123)",
+        "| a | b |\n|---|---|\n| 1 | **2** |\n| \u{fc}n\u{ef} | x |",
+        "| a | b | c |\n|---|---|---|\n| 1 |\n| 1 | 2 | 3 |",
+        "| h |\n|---|\n| `code` |",
+        "```exact-chart\n{\"a\":1}\n\n\n```",
+        "```widget\nbody\n",
+        "```x3wd\n```",
+        "intro\n\n![x](y.png)\n\nmid\n\n| h |\n|---|\n| v |\n\nend",
+        "  ```py\n  x\n  ```\n",
+        "text\n```rs\ncode\n\n",
+        "```",
+        "```\n```",
+        "a\n```\n\n\n",
+        "a\n\n```\nb",
+        "a\r\n```x\r\nb\r\n```\r\nc",
+        "a\r\n\r\nb\r\nc\r\n",
+        "x\ry\r\n\r",
+        "```\r\nb\r\r\n\r\n```",
+        "```\r\n\r\n\r\n",
+        "```\nb\r",
+        "t\r\n```\r\n```\r\n",
+        "```  rs  \nx\n```",
+        "```x\ny\n``` trailing\nafter",
+        "```a\n1\n```\n```b\n2\n```",
+        "x\u{a0}",
+        "\u{a0}y\u{85}",
+        "\u{3000}z\u{2003}\n\n```\n\u{a0}\n```\n\u{1680}w\u{1680}",
+        "\u{20ac}\u{a0}",
+        "\ttab\n",
+        "- item\n  ```\n  in list\n  ```\n",
+        "> quote\n> ```\n> q\n> ```",
+        "para\n\n\n\n",
+        "",
+        "\n\n",
+    ];
+    for doc in docs {
+        let mut segs = vec![];
+        let mut push = |tag: u8, label: &str, body: &str| {
+            segs.push(tag);
+            for x in [label, body] {
+                segs.extend(u32::try_from(x.len()).unwrap().to_le_bytes());
+                segs.extend(x.as_bytes());
+            }
+        };
+        for seg in exact_markdown::segments(doc, 0) {
+            match seg {
+                Segment::Text(raw) => push(b'T', "", raw),
+                Segment::Fence { lang, body, .. } => push(b'F', lang, body),
+                Segment::Widget { kind, body, .. } => push(b'W', kind, body),
+                Segment::Image { caption, src } => push(b'I', caption, &src),
+                Segment::Video { caption, src } => push(b'V', caption, &src),
+                Segment::Embed { caption, embed } => push(b'E', caption, &embed.url),
+                Segment::Table { rows } => {
+                    let mut cells = String::new();
+                    for row in rows {
+                        for c in row {
+                            cells.push_str(&exact_markdown::plain(c));
+                            cells.push('\0');
+                        }
+                        cells.push('\n');
+                    }
+                    push(b'A', "", &cells)
+                }
+            }
+        }
+        let segs = segs.iter().map(|v| format!("\\x{v:02x}")).collect::<String>();
+        println!("ha_segcase(segs: b\"{segs}\",expected: b\"{}\")", blocks_wire(doc));
+    }
 }

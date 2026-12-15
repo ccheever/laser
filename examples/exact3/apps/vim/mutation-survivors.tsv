@@ -8,3 +8,4 @@ lib.lsrk	75	true	false	Every caller of vim_span discards its result with let _=.
 lib.lsrk	181	w.failed	false	The writer's failed flag never clears. Without this early exit the loop finishes writing nothing more and the check at line 184 returns 0. test_frame_exact_loan and test_frame_bounds refuse that check.
 lib.lsrk	250	<	<=	At x==10 the clamp assigns 10, the value x already has.
 lib.lsrk	251	<	<=	At y==4 the clamp assigns 4, the value y already has.
+wire.lsrk	32	0	1	The four bytes are a length placeholder. Every vim_begin is paired with a vim_end that overwrites them, and when the writer has failed the caller refuses the whole reply.

@@ -44,13 +44,6 @@ fn vim_str(edit b: Slice[u8], edit w: VimWriter, s: Slice[u8]) -> bool:
 	let _=vim_raw(edit b:, edit w:, s:)
 	return vim_end(edit b:, w:, p:)
 
-fn vim_num(edit b: Slice[u8], edit w: VimWriter, n: f64) -> bool:
-	let _=vim_tag(edit b:, edit w:, v: 2)
-	let bits=f64_to_bits(n)
-	for i in 0..<8:
-		let _=vim_tag(edit b:, edit w:, v: as_u8(bits>>as_u64(8*i)))
-	return true
-
 fn vim_boolean(edit b: Slice[u8], edit w: VimWriter, flag: bool) -> bool:
 	if flag: return vim_tag(edit b:, edit w:, v: 6)
 	return vim_tag(edit b:, edit w:, v: 5)

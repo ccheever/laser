@@ -161,11 +161,39 @@ fn ha_blockcase(s,expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var b: FixedArray[u8,512]=fixed_new()
 	var t: FixedArray[u8,512]=fixed_new()
-	var widths: FixedArray[u32,4]=fixed_new()
-	let n=ha_blocks(tag: 84,label: b"",s:,edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())
+	let n=ha_blocks(tag: 84,label: b"",s:,edit b: b.as_mut_slice())
 	if n<2: return false
 	let used=ha_publish(rows: b.as_slice().tail(1).take(n-2),edit b: t.as_mut_slice())
 	return ha_eq(s: t.as_slice().take(used),t: expected)
+
+// Run ha_blocks on each (tag, label, body) segment, join the closed records
+// as the adapter does, then publish the IDs.
+fn ha_segcase(segs,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u8,2048]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u8,2048]=fixed_new()
+	var used: u32=0
+	var p: u32=0
+	while p<segs.len:
+		let tag=segs[p]
+		let n=segs.read_u32_le(p+1)
+		let label=segs.tail(p+5).take(n)
+		let m=segs.read_u32_le(p+5+n)
+		let body=segs.tail(p+9+n).take(m)
+		p=p+9+n+m
+		let k=ha_blocks(tag:,label:,s: body,edit b: b.as_mut_slice())
+		if k<2 or used+k-2>rows.len: return false
+		let _=ha_append(edit rows: rows.as_mut_slice(),at: used,s: b.as_slice().tail(1).take(k-2))
+		used+=k-2
+	let w=ha_publish(rows: rows.as_slice().take(used),edit b: t.as_mut_slice())
+	return w>0 and ha_eq(s: t.as_slice().take(w),t: expected)
+
+fn ha_append(edit rows: Slice[u8],at: u32,s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		rows[at+i]=s[i]
+	return true
 
 fn ha_homecase(home,expected: Slice[u8]) -> bool:
 	var b: FixedArray[u8,80]=fixed_new()
@@ -351,6 +379,34 @@ pub fn test_key_refusals() -> bool:
 	return ha_redactions(s: b"ab",keys: b"\x01\x01\x00\x00\x00b",edit tmp: t.as_mut_slice(),edit b: e.as_mut_slice())==11
 
 // Driver steps past the operation, unknown operations and short loans.
+// ha_blocks refuses invalid UTF-8 and a short loan; ha_publish refuses every
+// cut of a record and accepts the smallest whole one.
+pub fn test_block_refusals() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,256]=fixed_new()
+	var t: FixedArray[u8,256]=fixed_new()
+	if ha_blocks(tag: 84,label: b"",s: b"a\xc3",edit b: b.as_mut_slice())!=0: return false
+	if ha_blocks(tag: 84,label: b"",s: b"a\xc3\xa9",edit b: b.as_mut_slice())==0: return false
+	if ha_blocks(tag: 73,label: b"\xff",s: b"x.png",edit b: b.as_mut_slice())!=0: return false
+	let n=ha_blocks(tag: 73,label: b"\xc3\xa9",s: b"x.png",edit b: b.as_mut_slice())
+	if n<2: return false
+	if ha_blocks(tag: 73,label: b"\xc3\xa9",s: b"x.png",edit b: b.as_mut_slice().take_mut(n-1))!=0: return false
+	if ha_blocks(tag: 73,label: b"\xc3\xa9",s: b"x.png",edit b: b.as_mut_slice().take_mut(n))!=n: return false
+	let rows=b.as_slice().tail(1).take(n-2)
+	let whole=ha_publish(rows:,edit b: t.as_mut_slice())
+	if whole==0: return false
+	if ha_publish(rows:,edit b: t.as_mut_slice().take_mut(whole-1))!=0: return false
+	if ha_publish(rows:,edit b: t.as_mut_slice().take_mut(whole))!=whole: return false
+	for k in 1..<rows.len:
+		if ha_publish(rows: rows.take(k),edit b: t.as_mut_slice())!=0: return false
+	let small=b"\x03\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00"
+	if ha_publish(rows: small,edit b: t.as_mut_slice())!=26: return false
+	if not ha_eq(s: t.as_slice().take(26),t: b"\x04\x03\x01\x02\x00\x00\x00b0\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00"): return false
+	if ha_publish(rows: b"\x04\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00",edit b: t.as_mut_slice())!=0: return false
+	if ha_publish(rows: b"\x03\x01\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00",edit b: t.as_mut_slice())!=0: return false
+	if ha_publish(rows: b"\x03\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00",edit b: t.as_mut_slice())!=0: return false
+	return ha_publish(rows: b"\x03\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x01\x01\x00\x00\x00\x00",edit b: t.as_mut_slice())==0
+
 pub fn test_lib_refusals() -> bool:
 	for s in 9..<12:
 		if ha_access(op: 1,step: s,ok: true,cancel: false)!=s: return false

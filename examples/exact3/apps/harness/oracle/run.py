@@ -91,6 +91,7 @@ def compile_rs(path,dest,crates,*args):
     run(3 if 'adapter' in str(path) or '--test' in args or dest in ('through_k','interactive') else 2,*cmd)
 deps=[pkg.replace('-','_')]+(['exact_data_seam'] if name=='data' else [])
 deps+=['exact_terminal','exact_plan','png']
+if name=='harness': deps+=['exact_markdown']
 for key in ['ANTHROPIC_API_KEY','OPENROUTER_API_KEY','OPENAI_API_KEY','OLLAMA_HOST']: os.environ.pop(key,None)
 refdeps=deps.copy()
 if not bench:

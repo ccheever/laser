@@ -180,8 +180,13 @@ fn commands() {
         "e",
         "w",
         "nohlsearch",
+        "e other.txt",
     ] {
+        // Opening a file from a clean buffer reads the disk; only the refusal is K's.
         for dirty in [true, false] {
+            if !dirty && cmd.starts_with("e ") {
+                continue;
+            }
             let mut v = VimHost::new(buf(), 80, 20).unwrap();
             if dirty {
                 v.buffer.insert_text(0, 0, "z");

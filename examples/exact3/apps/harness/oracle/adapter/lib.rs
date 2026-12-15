@@ -90,7 +90,6 @@ impl Options {
 pub fn markdown_to_blocks(s: &str) -> Vec<Block> {
     let mut result = vec![];
     for (tag, label, body) in markdown::segments(s) {
-        let mut widths = vec![0; body.len() + 1];
         let mut b = vec![
             0;
             (256 + 40 * width(body.len()) as usize + width(label.len()) as usize)
@@ -98,7 +97,7 @@ pub fn markdown_to_blocks(s: &str) -> Vec<Block> {
         ];
         loop {
             let n =
-                k::ha_blocks(tag, label.as_bytes(), body.as_bytes(), &mut widths, &mut b).unwrap();
+                k::ha_blocks(tag, label.as_bytes(), body.as_bytes(), &mut b).unwrap();
             if n == 0 {
                 b.resize(width(b.len() * 2) as usize, 0);
                 continue;
