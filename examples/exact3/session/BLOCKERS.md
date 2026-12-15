@@ -316,3 +316,24 @@ needs a locally declared row`. Replacing it with an arena then using
 `rows.as_mut_slice()` gives `LSR0107 unknown Arena method`.
 I wanted the consumer to pass a locally allocated three-row table to a
 sibling. The ABI can already lend a Slice[SesSourcePath] directly.
+
+### Archive frame size and borrowed arenas
+
+Building a combined replay with a sibling taking
+`edit files: Arena[SesSourceFile]` and `--wasm-ld-arg -zstack-size=1048576`
+failed with `Wasm arena loans between modules exclude custom shims and
+linker arguments`. With the default stack, Clang reported
+`stack frame size (824608) exceeds limit (65536)` for the archive growth
+test. I wanted to reserve the existing test stack with arena loans.
+The combined check now executes the shared consumer on the default
+stack and the seven groups on their test stack. The joined production
+library builds on the default stack.
+
+### Cargo scratch directory
+
+An unfiltered link failed on laser_ses_edit_image, laser_ses_edit_writer,
+laser_ses_edit_capacity and laser_ses_edit_resource. The Cargo build
+script had embedded session_jobs at compile time. The K archive under
+session_oracle defined all four symbols. The cached Rust library linked
+the older copy. The installer now resolves CARGO_MANIFEST_DIR when the
+script runs and links a library named for the digest of its contents.

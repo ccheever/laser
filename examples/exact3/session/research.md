@@ -574,3 +574,21 @@ was inconclusive because the correct answer was also zero. Substituting
 a distinct answer after each K call now distinguishes all 23 calls,
 as does skipping each one. The independent suite matched 245 vectors,
 250 cases on every arm and rejected all 45 targeted mutations.
+
+## Parsed file bindings
+
+A capture lends the edit groups one arena of source ranges and Contract
+tree handles. Rebinding replaces the previous tree only after validating
+the extent. Two rank guard mutations were redundant with the first
+lookup. Negative consumers exercise both guards and the tree guard.
+
+The full joined build passed on both targets. The combined replay passed
+964 group tests and six shared tests on O3, ASan/UBSan, Pilot and wasm32.
+Separate consumers keep the large archive test frames off the borrowed
+arena graph. See BLOCKERS.md for the two rejected builds. Run
+`./check.sh joined` and `./check.sh k-only` for fresh builds.
+For a publication with no production import yet, `./check.sh seam`
+reruns the shared consumer on every target. It rebuilds the group
+sources and replay text in scratch, requiring the same hashes, compiler,
+provider set and counts before carrying forward the group results.
+The default check never uses this shortcut.

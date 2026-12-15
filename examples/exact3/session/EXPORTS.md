@@ -56,3 +56,17 @@ always travel with its byte loan and index.
   match or zero. `ses_index_same(left, right)` compares Unix components.
   An initial relative dot matters, a noninitial dot does not. Parent
   components are literal. A comparison does no filesystem I/O.
+
+## Parsed source bindings
+
+Import SesSourceFile(rank, start, size, tree) from
+`shared/source_files.lsrk`. An edit capture creates an empty
+`Arena[SesSourceFile]` and lends it within one invocation. Ranks are
+one-based and fixed after the source index has been populated. The
+compiler retains each parsed tree and provides its nonzero handle.
+The other fields are u32 byte coordinates in the capture.
+
+* `ses_files_bind` inserts or updates one binding after checking its
+  source extent. A failed update preserves the old binding.
+* `ses_files_find` returns the one-based row at a rank or zero.
+* `ses_files_tree` returns the tree handle at that rank or zero.

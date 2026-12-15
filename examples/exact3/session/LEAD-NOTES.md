@@ -332,3 +332,12 @@ as the sole published layout. Extract before reusing a freed slot and
 under the same mailbox lock. The transport key and journal ticket are
 independent. No layout change is needed. The opaque reply and shared
 start counter are separate from that saved map.
+
+## editing
+
+Import SesSourceFile, ses_files_bind, ses_files_find and ses_files_tree
+from shared/source_files.lsrk. In edit.rs and edit_component.rs replace
+SourceFiles' map values with an arena of bindings after assigning the
+path ranks. Store the source range and the Contract parser's tree handle
+at each rank. Never borrow that handle after releasing the capture.
+The typed parser and diagnostics still require the Contract APIs.

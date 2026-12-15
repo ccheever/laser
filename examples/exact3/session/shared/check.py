@@ -29,7 +29,13 @@ def run(dest,mode):
     for f,_ in providers(root):
         shutil.copyfile(f,dest/f.name)
         report["inputs"][f.name]=hashlib.sha256(f.read_bytes()).hexdigest()
-    body=imports(root)+tests(root)
+    if mode=="one":
+        name=sys.argv[2]+".lsrk"
+        provider=root/name
+        names=dict(providers(root))[provider]
+        body=f'from "{name}" import {", ".join(names)}\n'+(root/"tests"/name).read_text()
+    else:
+        body=imports(root)+tests(root)
     (dest/"consumer.lsrk").write_text(body)
     def laser(*args):
         p=subprocess.run([os.environ["LASER"],*args],cwd=dest,text=True,capture_output=True,env={**os.environ,"TMPDIR":str(dest)})
@@ -42,13 +48,10 @@ def run(dest,mode):
     assert result["passed"]==body.count("pub fn test_")
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     print(result["passed"],result["arms"],flush=True)
-    laser("build","consumer.lsrk","--release","--lean","--emit-abi",".","--static-lib","libconsumer.a")
-    shutil.copyfile("probe.rs",dest/"probe.rs")
-    subprocess.run(["rustc","--edition=2021","-O","probe.rs","-Lnative=.","-lstatic=consumer","-o","probe"],cwd=dest,check=True)
-    subprocess.run([dest/"probe"],check=True)
-    report["row_probes"]=["ses_probe_paths","ses_probe_rank","ses_probe_index_contract"]
     report["refused"]=[]
     for f in sorted((root/"negative").glob("*.lsrk")):
+        if mode=="one" and f'from "{name}"' not in f.read_text():
+            continue
         shutil.copyfile(f,dest/f.name)
         p=subprocess.run([os.environ["LASER"],"test",f.name,"--json"],cwd=dest,text=True,capture_output=True,env={**os.environ,"TMPDIR":str(dest)})
         failed=json.loads(p.stdout)
@@ -58,6 +61,13 @@ def run(dest,mode):
         for arm in ("native-o3","native-asan-ubsan"):
             assert refusal[arm].endswith(" 4 0")
         report["refused"].append(refusal["test"])
+    if mode=="one":
+        return
+    laser("build","consumer.lsrk","--release","--lean","--emit-abi",".","--static-lib","libconsumer.a")
+    shutil.copyfile("probe.rs",dest/"probe.rs")
+    subprocess.run(["rustc","--edition=2021","-O","probe.rs","-Lnative=.","-lstatic=consumer","-o","probe"],cwd=dest,check=True)
+    subprocess.run([dest/"probe"],check=True)
+    report["row_probes"]=["ses_probe_paths","ses_probe_rank","ses_probe_index_contract"]
     if mode=="replay":
         return
     report.update(passed=result["passed"],arms=result["arms"],consumer=hashlib.sha256(body.encode()).hexdigest())

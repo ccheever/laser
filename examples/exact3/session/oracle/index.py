@@ -210,9 +210,9 @@ def check(rows,mode,library):
         return subprocess.call(["./shared/check.sh"])==0
     if mode=="joined":
         return joined(implementations)["ok"]
-    if mode in ("replay","k-only"):
+    if mode in ("replay","k-only","seam"):
         from suite import replay
-        return bool(replay(implementations,mode=="k-only")["passed"])
+        return bool(replay(implementations,mode!="replay",mode=="seam")["passed"])
     if mode=="bench":
         results=[]
         for name in implementations:
