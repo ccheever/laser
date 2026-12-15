@@ -10,32 +10,38 @@ A revision first tests retention and retirement, then checks nested transfers,
 combined allowances and splits. It answers the whole query batch before
 releasing the index. Rust owns the interface values needed by consumers.
 
-Local helpers cover UTF-8, blank text, numeric conversion, TOML tokens, pools
-and ordering. There was no numbered base snapshot at integration time.
-No other Exact3 library is needed. The 374,730-byte pinned table, quoted and
-dotted keys, nested headers, arrays, dates, decimals and boundary integers
-are covered. This is still a partial replacement for toml. Date metadata
-retain spelling. K rounds decimal metadata to 53 significant binary bits
-with ties to even for ratios whose two terms fit u64. Beyond this range
-it compares normalized decimal digits and exponents. Very long decimals
-that round to the same binary64 value can therefore compare unequal.
-The syntax error writer handles the observed seeds, unclosed arrays,
-leading zeros and some overflow cases. Arbitrary invalid strings, excess
-precision and parser recovery can produce different spans and messages.
+Shared snapshot 004 supplies UTF-8, radix and decimal operations. The
+TOML reader comes from base/toml at e1c90be60. K copies decoded values
+into persistent nodes before reusing the reader buffers. Fold checks
+compare packed dates and times, normalized signed zero, IEEE binary64
+values and nested tables by key. NaN compares unequal. Local helpers
+implement blank text, path framing, output formatting, pools and ordering.
+The 374,730-byte table and the Rust error seeds are covered. Arbitrary
+TOML syntax errors can have different messages and highlight extents.
+No Exact3 workspace dependency was reimplemented.
+
 The batch format escapes control bytes in paths. The Rust adapter replays
 a revision per separate query, so a large number of queries can cost much
 more than retaining a Rust map.
 
 ## Evidence
 
-At dc92ac9b both target verifications approved 470/1044 sites with 574 residual.
-The Wasm replay build approved 578/1152 with 574 residual. Six pinned Rust
-tests generated calls alongside additional boundaries and a fixed LCG stream.
-104 vectors plus six existing K tests and one retry check passed in optimized
-native, ASan/UBSan, Pilot and Wasm. Each of 19 separate mutations caused a
-test failure. The optimized native harness also matched 5,000 lexical counts,
-1,000 classifications, 419 maps or exact errors, 3 single rows, 400 transitions
-and 602 revision results containing 4,816 owner queries.
+With compiler 378c10b8 and Rust 1.100.1 both target verifications
+approved 793 of 1,467 sites with 674 residual. The Wasm replay approved
+1,028 of 1,704. All 126 Rust vectors and 18 K tests passed on optimized
+native, ASan/UBSan, Pilot and Wasm. All 19 named mutations caused an
+assertion failure. Additional optimized calls matched 5,000 source counts,
+1,000 classifications, 419 maps or exact errors, three single rows,
+400 transitions and 602 revision results with 4,816 owner queries.
+
+Kmutate sampled each implementation file through an independent
+Wasm build and the committed vectors. The searches recorded in
+`oracle/faults.tsv` include 303 seeds, 242 refusals, one timeout and
+60 survivors. These figures precede the final private tests. Coverage
+added after the searches includes path escaping, Unicode whitespace,
+scanner cursor positions, short storage, event links, numeric fold
+metadata and failure attribution. Equivalent changes are explained in
+`mutation-survivors.tsv`. A timeout earns no refusal credit.
 
 The Rust workspace needs an offline-unavailable ibex Git dependency.
 The harness isolates pinned crate copies under scratch, prunes the lock with
@@ -57,7 +63,7 @@ linker for this SDK. Update 1 imports public integer record declarations.
 The private revision and writer carry booleans and cross function boundaries,
 so the deterministic join remains necessary. All types live in types.lsrk.
 
-## Single timing run
+## Single timing run on the earlier dc92ac9b compiler
 
 `bash check.sh bench` counted source.rs 2,000 times per sample in one
 optimized process. Order alternated, starting with Rust. Peak RSS for the

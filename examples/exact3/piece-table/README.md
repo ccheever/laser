@@ -67,3 +67,8 @@ The stock and adapted exact-governs repository suites have three
 failures at this pin. The check preserves their nonzero exit status.
 `bash check.sh loop` runs the additional exact-loop experiment separately.
 The benchmark measures paired source counts.
+
+The check script, top-level oracle scripts, and private tests contain
+1,096 lines of scaffolding. There are also 156 adapter lines and 126
+generated vector lines. All are excluded from coverage. The original
+six Rust tests have K equivalents from before the replay rule changed.
