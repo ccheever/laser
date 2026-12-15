@@ -1,0 +1,8 @@
+fn svg_at(s: Slice[u8],p: u32,t: Slice[u8]) -> bool:
+	if p>s.len or t.len>s.len-p: return false
+	for i in 0..<t.len:
+		if s[p+i]!=t[i]: return false
+	return true
+
+fn svg_eq(s,t: Slice[u8]) -> bool:
+	return s.len==t.len and svg_at(s:,p: 0,t:)
