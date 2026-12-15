@@ -541,7 +541,7 @@ input tables and packs style, keyword, number and color columns for
 `ks_generate`. `ks_build_space` specifies the host buffers. Temporary
 offsets live only during a build. The provider limits its retained tree to
 64 levels. For open structs, build_skip.lsrk uses the unmodified
-base 006 iterative skipper to discard unknown values before retry.
+base 007 iterative skipper to discard unknown values before retry.
 The pull reader in build_value.lsrk checks the retained scale and
 default values against the document depth budget before compacting
 containers whose contents the generator ignores. Malformed input produces a
@@ -699,7 +699,7 @@ packing and [the ledger](roles/coverage.csv) for scope. The
 adapter supplies synchronized backing maps, reference counts,
 weak registrations, TLS, wide retention and Rust CSS consumers.
 
-Every build checks the base 006 files against the recorded
+Every build checks the base 007 files against the recorded
 snapshot digests. A checkout with the shared base tree also
 compares its most recent snapshot byte for byte. The output
 lists the matching snapshot for every file.

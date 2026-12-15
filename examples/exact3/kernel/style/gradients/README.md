@@ -16,7 +16,7 @@ and radius selection, placement of interpolation clauses, color
 text requests, position validation, errors, stop fix-up, geometry,
 premultiplied ramps and size-dependent placement. The original
 schema provider computes a line. The color provider parses the
-interpolation method. The shared math comes from base 006.
+interpolation method. The shared math comes from base 007.
 
 Rust presents the public gradient and stop vectors, binds the
 Wasm link, dispatches each color request, drives appearance and

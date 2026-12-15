@@ -16,3 +16,39 @@ def imports(work,run,laser,arms,execute):
             item.update(passed=native['passed'],arms=arms,wasm=tests)
     assert probes
     return probes
+
+
+def waiting():
+    """Recompute waiting sizes from the group ledgers without counting a file twice."""
+    import csv
+    sizes={}
+    with open("GROUPS.tsv") as stream:
+        for group in csv.DictReader(stream,delimiter="\t"):
+            owner=Path('.') if group['group']=='storage' else Path(group['group'])
+            with (owner/'coverage.csv').open() as table:
+                for row in csv.DictReader(table):
+                    if row['status']=='partial':
+                        path=row['rust_path']
+                        assert path not in sizes,path
+                        sizes[path]=int(row['rust_lines'])
+    pending=set()
+    names=set()
+    states={}
+    last=sum(sizes.values())
+    with open('SEAMS.tsv') as stream:
+        for item in csv.DictReader(stream,delimiter='\t'):
+            name=item['seam']
+            assert name and name not in names,name
+            names.add(name)
+            assert item['kind'] in ('storage','payload','map','object','callback')
+            state=item['state']
+            assert state in ('open','published','adopted')
+            paths=item['rows waiting'].split(',') if item['rows waiting'] else []
+            assert len(set(paths))==len(paths) and (paths or state=='adopted'),name
+            total=sum(sizes[p] for p in paths)
+            assert total==int(item['lines waiting']) and total<=last,name
+            last=total
+            pending.update(paths)
+            states[state]=states.get(state,0)+1
+    assert pending==set(sizes),set(sizes)-pending
+    return dict(states=states,partial=len(sizes),lines=sum(sizes.values()))

@@ -1231,3 +1231,11 @@ The initial joined check through rows and the first isolated tree
 run were interrupted before publication. The last complete joined
 result at the interruption was through wire. The standalone rows
 comparison had also completed.
+
+### Snapshot 007
+
+[observed] All vendored K files matched snapshot 007 byte for byte.
+Only the copied index changed. This crate has no TOML dependency.
+The build checks all published hashes and the latest snapshot
+directory. The combined check also recomputes each waiting total
+from the group ledgers and requires every partial row to appear.
