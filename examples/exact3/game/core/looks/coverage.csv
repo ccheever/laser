@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/core/src/looks.rs,1222,src,partial,2,looks/decisions.lsrk looks/tracks.lsrk looks/rows.lsrk looks/transaction.lsrk looks/proof.lsrk,Token rows and K track requests for scalar and colour fields. Rust owns open Lerp and frame storage
-game/core/src/publish.rs,509,src,partial,2,looks/limit.lsrk looks/name_work.lsrk looks/publish.lsrk,Shape limit and specialized projection. Rust owns generic codecs and integrated projection
+game/core/src/publish.rs,509,src,partial,2,looks/limit.lsrk looks/name_work.lsrk looks/publish.lsrk,Shape limit and K projection edits including moved slots and births. Rust owns Data codecs and host handles
 game/core/src/publish/name_work.rs,123,src,complete,3,looks/name_work.lsrk,Runtime K search and work including both diagnostic seeds
 game/core/src/restarts.rs,218,src,complete,3,looks/restarts.lsrk,Runtime K lazy activation and restore window including separate diagnostic seed
 game/core/src/tests/look_proof.rs,189,test,replayed,2,looks/proof.lsrk looks/oracle/proof_tests.lsrk looks/oracle/fixtures.lsrk,Ten proof seeds plus clone and repack using immediate storage edits

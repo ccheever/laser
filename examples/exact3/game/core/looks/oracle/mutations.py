@@ -56,7 +56,7 @@ spec.update({
         ('a.emptied!=b.emptied','false')
     ]),
     'publish':('projection',[
-        ('v.born=data[pos*8+3]','v.born=p.serial'),('v.born=p.serial','v.born=1'),
+        ('result.born=data[result.slot*stride+offset]','result.born=serial'),('result.born=serial','result.born=1'),
         ('if requested!=published','if requested==published'),
         ('since=serial-2','since=serial-1'),
         ('value: as_u64(slot)','value: as_u64(slot+1)'),
