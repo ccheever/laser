@@ -614,3 +614,12 @@ stopped with SIGTERM after its first ten successes, as it started the
 already running parts_first_sync_readings. Its Cargo invocation therefore
 reported `error: test failed, to rerun pass -p exact-store-file-host
 --test collection`. Only individually completed cases count.
+
+The combined gate added four native parity tests and four Wasm tests,
+with no increase to the number of Rust vectors. Across builds this
+gives 113 + 4 portable parity tests, two native owner tests, 112 + 4
+Wasm exports and 570 + 18 refused deliberate mutations. The five
+enabled Rust suites again passed 668 cases. The separate automatic
+sample now covers 29 implementations, excluding only types.lsrk.
+[Sampled changes](oracle/sampled.tsv) records the two refused mutations
+per file. The probe pair was sampled again after the arithmetic changes.

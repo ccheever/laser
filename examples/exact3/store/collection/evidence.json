@@ -12,7 +12,10 @@
         "$LASER build $S/spans.lsrk --owner ColSpans --release --lean --emit-abi $S/native --static-lib $S/native/libspans.a",
         "$LASER verify $S/spans.lsrk --lean --json",
         "$LASER build $S/writes.lsrk --owner ColWrites --release --lean --emit-abi $S/native --static-lib $S/native/libwrites.a",
-        "$LASER verify $S/writes.lsrk --lean --json"
+        "$LASER verify $S/writes.lsrk --lean --json",
+        "$LASER build $S/buffers.lsrk --target=wasm32 --release --lean -o $S/buffers.wasm",
+        "$LASER verify $S/buffers.lsrk --lean --target=native64 --json",
+        "$LASER verify $S/buffers.lsrk --lean --target=wasm32 --json"
       ],
       "lean": {
         "native64": {
@@ -34,6 +37,16 @@
           "approved": 130,
           "residual": 95,
           "functions": 50
+        },
+        "buffers_native64": {
+          "approved": 171,
+          "residual": 218,
+          "functions": 43
+        },
+        "buffers_wasm32": {
+          "approved": 171,
+          "residual": 218,
+          "functions": 43
         }
       }
     },
@@ -125,8 +138,35 @@
         "$LASER test $S/mutants536.lsrk --target=native64",
         "$LASER test $S/mutants544.lsrk --target=native64",
         "$LASER test $S/mutants552.lsrk --target=native64",
-        "$LASER test $S/mutants560.lsrk --target=native64"
+        "$LASER test $S/mutants560.lsrk --target=native64",
+        "$LASER test $S/buffer_test.lsrk --target=native64",
+        "$LASER build $S/buffer_test.lsrk --target=wasm32 --release --lean -o $S/buffer_test.wasm",
+        "node oracle/wasm.js buffer_test.wasm",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64",
+        "$LASER test $S/buffer_mutant.lsrk --target=native64"
       ],
+      "portable_buffers": {
+        "three_arm_tests": 4,
+        "wasm_tests": 4,
+        "mutations": 18,
+        "repeated_vectors": 224
+      },
       "by_case": {
         "scan": 220,
         "patch": 12,
@@ -639,6 +679,7 @@
           "ignored": []
         }
       },
+      "supplement": "oracle/extended.json from ./check.sh extended",
       "scope": "K collection and probe over typed Rust adapters and host callbacks"
     }
   }

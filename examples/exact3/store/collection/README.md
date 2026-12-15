@@ -43,7 +43,7 @@ u32 IDs, using optimized builds and a checksum. Report alternating raw pairs
 and peak memory, with no adoption inference. The host owns ABI transport.
 An unexpected trap invalidates unpublished outputs and leaves charge unknown.
 
-Harness 9508 lines including bench and driver. Adapter 6466 lines.
+Harness 9514 lines including bench and driver. Adapter 6466 lines.
 
 ## Persistent state
 
@@ -211,3 +211,8 @@ stock window regressions. It writes oracle/extended.json and exits
 nonzero on failures even when they reproduce on the Rust pin. It does
 not repeat duplicate imports of acceptance.rs or build the unrelated
 ignored collection-host browser admission fixture.
+
+The full audit writes `oracle/sampled.tsv` with the exact sites checked.
+The automatic sample is separate from the 588 deterministic seeded
+changes in the default check. The latter count includes the 18
+freestanding storage faults in `rungs.2.portable_buffers`.

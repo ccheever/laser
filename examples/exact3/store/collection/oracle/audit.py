@@ -19,6 +19,12 @@ for name in files:
         rows=list(csv.DictReader(f,delimiter='\t'))
         assert rows and all(r['file']==name for r in rows)
         total.extend(rows)
+if not sys.argv[1:]:
+    # Keep the exact sampled faults, including any surviving changes.
+    with Path('oracle/sampled.tsv').open('w') as out:
+        writer=csv.DictWriter(out,fieldnames=['file','line','class','was','became','result'],delimiter='\t',lineterminator='\n',extrasaction='ignore')
+        writer.writeheader()
+        writer.writerows(total)
 bad=[r for r in total if r['result']!='refused']
 print(len(total),'tried,',len(bad),'unresolved')
 sys.exit(bool(bad))
