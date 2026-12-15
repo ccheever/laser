@@ -8,7 +8,7 @@ apple/src/app_modules.rs	calls	calls,hooks,sessions
 apple/src/captured_session.rs	session	hooks,sessions
 apple/src/core_product.rs	session	hooks,labels,sessions,windows
 apple/src/drive.rs	session	exchanges,sessions
-apple/src/gestures.rs	gestures	hooks,reorder
+apple/src/gestures.rs	gestures	hooks,queues,reorder
 apple/src/ibex_carrier.rs	calls	calls,sessions
 apple/src/lib.rs	session	calls,exchanges,frames,hooks,labels,reorder,revisions,sessions,wakes,windows
 apple/src/links.rs	lead	hooks

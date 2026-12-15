@@ -1,6 +1,6 @@
 seam	module
 AppHandle	windows
-AppleGestureSession.queues	reorder
+AppleGestureSession.queues	queues
 Cancel	hooks
 ClipboardEmit	hooks
 ColumnRectC	windows

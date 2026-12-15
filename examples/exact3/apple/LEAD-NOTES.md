@@ -100,7 +100,7 @@ the caller and its Rust comparison use it.
 | --- | --- |
 | calls | calls, hooks, revisions, sessions, wakes |
 | canvas | frames, hooks, labels, revisions, sessions, wakes |
-| gestures | hooks, reorder |
+| gestures | hooks, queues, reorder |
 | lead | hooks, revisions |
 | session | calls, exchanges, frames, hooks, labels, reorder, revisions, sessions, wakes, windows |
 | snapshot | hooks, reorder, revisions |
@@ -273,6 +273,8 @@ Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and
 
 At operation 310 collect each validated row with `apple_shared_reorder_collect` into `Arena[AppleVisited]` and an owned byte arena. Resolve the node and role with `apple_shared_reorder_find`, take the split from `apple_shared_reorder_id`, and call `apple_shared_reorder_clear` after descriptor projection. Keep the original visitor ABI and node zero. The gestures lane owns its adapter and ledger.
 
+In `record_events` and `detach_node`, pass the whole batch to `apple_shared_gesture_record` before publishing any queue. Keep a motion loan for each occurrence. For `last_events` use `apple_shared_gesture_at`. For `take_haptics` and `take_commits` call `apple_shared_gesture_take` with tags 5 and 6 respectively, forwarding the caller’s limit. Release the taken loans after the synchronous emit.
+
 ### hooks
 
 Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants select the host effect. Begin checks the input span. Finish consumes only a matching operation, session, generation and ticket.
@@ -280,6 +282,14 @@ Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants sele
 `apple_shared_hook_settings`, `apple_shared_hook_clipboard`, `apple_shared_hook_haptic`, `apple_shared_hook_settle`, `apple_shared_hook_row_pairs`, `apple_shared_hook_reorder_visit`, `apple_shared_hook_measure`, `apple_shared_hook_styled_measure`, `apple_shared_hook_draw_reply`, `apple_shared_hook_receive`, `apple_shared_hook_cancel`, `apple_shared_hook_wake`, `apple_shared_hook_release`, `apple_shared_hook_begin`, `apple_shared_hook_finish`.
 
 - `apple/src/gestures.rs` (1500) — `ExactReorderVisit`, `HapticEmit`
+
+### queues
+
+Import from [shared/queues.lsrk](shared/queues.lsrk). Append motion loans for each batch, preserving the previous pending order. Detach filters only old rows. Take transfers a bounded prefix to the caller.
+
+`apple_shared_gesture_record`, `apple_shared_gesture_at`, `apple_shared_gesture_take`.
+
+- `apple/src/gestures.rs` (1500) — `AppleGestureSession.queues`
 
 ### reorder
 

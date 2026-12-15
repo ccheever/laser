@@ -92,6 +92,23 @@ pub pub fn apple_shared_label_insert(edit rows: Arena[AppleLabel], edit data: Ar
 pub pub fn apple_shared_measure_append(edit request: AppleMeasure, edit spans: Arena[AppleSpan], edit bytes: Arena[u8], text: Slice[u8]) -> bool:
 ```
 
+## queues
+
+[shared/queues.lsrk](shared/queues.lsrk) · [Client](shared/tests/queues.lsrk)
+
+Append motion loans for each batch, preserving the previous pending order. Detach filters only old rows. Take transfers a bounded prefix to the caller.
+
+```text
+pub pub record AppleGestureLoan:
+	tag: u32
+	node: u64
+	payload: u64
+pub pub fn apple_shared_gesture_record(edit g: AppleGesture, edit events: Arena[AppleGestureLoan], edit cues: Arena[AppleGestureLoan], edit commits: Arena[AppleGestureLoan], batch: Arena[AppleGestureLoan], detach: bool, node: u64) -> bool:
+pub pub fn apple_shared_gesture_at(rows: Arena[AppleGestureLoan], index: u32) -> AppleGestureLoan:
+	requires index<rows.len
+pub pub fn apple_shared_gesture_take(edit g: AppleGesture, edit rows: Arena[AppleGestureLoan], tag, cap: u32, edit output: Arena[AppleGestureLoan]) -> bool:
+```
+
 ## reorder
 
 [shared/reorder.lsrk](shared/reorder.lsrk) · [Client](shared/tests/reorder.lsrk)
