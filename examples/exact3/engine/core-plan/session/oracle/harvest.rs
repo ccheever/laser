@@ -151,6 +151,7 @@ include!("parameters.rs");
 include!("gates.rs");
 include!("intents.rs");
 include!("reads.rs");
+include!("settings.rs");
 fn main() {
     if cfg!(cp_appkit) { return delivered_args(); }
     scalar_turns();
@@ -203,6 +204,7 @@ fn main() {
     gate_cases();
     callback_cases();
     source_cases();
+    setting_candidates();
     scalar_intents();
     modal_bounds("bounds_empty", &empty);
     for (name, plan) in [("empty", &empty), ("stateful", &stateful)] {

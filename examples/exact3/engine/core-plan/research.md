@@ -1262,3 +1262,18 @@ With compiler 91ed8193 the new eleven-group join passed 10/10 and
 certified 5,856/11,548 sites. The index trace certified 662/1,323 and
 passed 36 tests on each target. See BLOCKERS.md for the failed
 owner check during the switch.
+
+## Settings mounted at op 86
+
+K now selects persistent root loads in mount and saves after install.
+The store remains a host callback. The 4,623-operation comparison
+matched including all requests from the original settings fixture.
+Both targets passed 246 replays and seven targeted faults failed as
+expected. The shared build approved 5,858/11,551 sites and passed all
+ten stages. See session/research.md for the failed checker assertion.
+
+The previous clocks stage saw the same census mismatch in the stock
+test and overlay. The dependent examples failed to link after the
+device filled. My manual retry missed CLOCK_ABI and the build script
+failed. Retrying in the original scratch overlay with its ABI path
+passed all 25 dependent tests with six ignored.

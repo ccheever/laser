@@ -666,3 +666,12 @@ changes or a tick is due. It compares the epoch and offset as f64 and
 the locale and zone as separate UTF-8 loans. The adapter supplies the
 clocks group's K formatter and live-time logic through the same ABI.
 The host still commits the core turn and publishes the name table.
+
+## Persistent settings
+
+Op 86 compacts a mutable slice of slot declarations in place. The
+low word holds the slot index, bit 32 marks a persistent slot and
+bit 33 marks component ownership. With a store attached, K selects
+persistent roots in declaration order for boot and in commit order
+for saves. The host calls RootSettings. The candidate checker applies
+the declared type before the next initializer can see the value.

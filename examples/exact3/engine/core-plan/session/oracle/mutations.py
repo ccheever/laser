@@ -520,3 +520,13 @@ EDITS.update({
     'time_new_len': ('old_locale.len!=new_locale.len or not old_locale', 'not old_locale'),
     'time_new_width': ('old_zone.len!=new_zone.len or not old_zone', 'not old_zone'),
 })
+
+EDITS.update({
+    'setting_new_store': ('if not attached: return 0', 'if attached: return 0'),
+    'setting_new_short': ('if size>slots.len: return 0xffffffff', 'if size>=slots.len: return 0xffffffff'),
+    'setting_new_bounded': ('for i in 0..<size:\n\t\tlet row=slots[i]', 'for i in 0..<slots.len:\n\t\tlet row=slots[i]'),
+    'setting_new_mask': ('if (row>>32)==1:', 'if (row>>32)!=0:'),
+    'setting_new_owner': ('if (row>>32)==1:', 'if (row>>32)==3:'),
+    'setting_new_id': ('slots[count]=row&0xffffffff', 'slots[count]=row&0xffff'),
+    'setting_new_order': ('slots[count]=row&0xffffffff', 'slots[i]=row&0xffffffff'),
+})

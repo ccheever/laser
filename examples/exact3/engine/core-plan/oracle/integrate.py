@@ -286,6 +286,16 @@ def adapted_session(work, dest, env, records):
     if "00101" not in "".join(requested):
         raise RuntimeError(f"missing countdown transitions {time_stages}")
     item.update(time_contexts=len(requested), time_stages=requested.count("1"))
+    for stage in ("restore", "save"):
+        reference, = [line.split("\t") for line in expected.splitlines()
+                      if line.startswith(f"settings_{stage}\t86\t")]
+        matches = re.findall(rf"^K settings {stage} (\d+) (\[[0-9, ]*\])$", log, re.M)
+        selected = [slot for _, batch in matches for slot in json.loads(batch)]
+        count, *store_slots = map(int, reference[6].split(","))
+        if (len(selected) != count or selected != store_slots or
+                sum(int(n) for n,_ in matches) != len(reference[3].split(","))):
+            raise RuntimeError(f"settings {stage} differed from the stock store {matches}")
+        item[f"settings_{stage}"] = selected
     guards = {tuple(r[4].split(",")): r[6] for r in
               (line.split("\t") for line in expected.splitlines()) if r[1] == "79"}
     observed = re.findall(r"^K guard (\d) (\d) (\d) (\d) (\d) (\d+)$", log, re.M)

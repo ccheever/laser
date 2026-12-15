@@ -1062,3 +1062,18 @@ pub fn test_cp_scalar_types() -> bool:
 	if cp_session_scalars(code: load, tags: b"\x02", initial: initial.as_slice(), args: args.as_slice(), edit msg: msg.as_mut_slice(), edit intents: stores.as_mut_slice())!=12: return false
 	initial[0]=2
 	return cp_session_scalars(code: load, tags: b"\x01", initial: initial.as_slice(), args: args.as_slice(), edit msg: msg.as_mut_slice(), edit intents: stores.as_mut_slice())==8
+
+pub fn test_cp_setting_loan() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,2]=fixed_new()
+	rows[0]=0x100000005
+	rows[1]=0x100000007
+	if cp_session_settings(attached: true, size: 3, edit slots: rows.as_mut_slice())!=0xffffffff: return false
+	if rows[0]!=0x100000005: return false
+	if cp_session_settings(attached: false, size: 1, edit slots: rows.as_mut_slice())!=0: return false
+	if rows[0]!=0x100000005: return false
+	if cp_session_settings(attached: true, size: 1, edit slots: rows.as_mut_slice())!=1: return false
+	if rows[0]!=5 or rows[1]!=0x100000007: return false
+	rows[0]=0x100000005
+	if cp_session_settings(attached: true, size: 2, edit slots: rows.as_mut_slice())!=2: return false
+	return rows[0]==5 and rows[1]==7

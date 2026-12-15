@@ -311,7 +311,33 @@ impl Budget<'_> {
     }
 }
 """)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs"]:
+    settings = (src / "src/state/settings_tests.rs").read_text()
+    settings = settings[settings.index("use alloc::sync::Arc;"):]
+    for old, new in [
+        ("use alloc::sync::Arc;", "use std::sync::Arc;"),
+        ("impl hooks::RootSettings", "impl RootSettings"),
+        ("#[test]\nfn root_settings_arrive_before_initializers_and_follow_accepted_changes()", "pub fn run()"),
+        ("crate::tests::DYNAMIC", "exact_core_link::dynamic(StyleColumn::Web)"),
+    ]:
+        assert settings.count(old) == 1
+        settings = settings.replace(old, new)
+    # Record the store's actual requests after all original assertions.
+    settings = settings.rstrip().removesuffix("}") + """
+    let mask = |slot: SlotsId| {
+        let row = plan.slot(slot);
+        u64::from(slot.0) | (u64::from(row.persist) << 32) | (u64::from(row.owner.is_some()) << 33)
+    };
+    let loads: Vec<_> = (0..plan.slots.len()).map(|i| mask(SlotsId(i as u32))).collect();
+    let saves = [mask(id("size")), mask(id("other"))];
+    let mut read = vec![3];
+    read.extend(store.reads.lock().unwrap().iter().map(|name| u64::from(id(name).0)));
+    record("settings_restore", 86, "", &loads, &[1], 0, &read);
+    let writes = store.writes.lock().unwrap();
+    record("settings_save", 86, "", &saves, &[1], 0, &[1, u64::from(id(&writes[0].0).0)]);
+}
+"""
+    (work / "setting_test.rs").write_text(settings)
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "window.rs", work)

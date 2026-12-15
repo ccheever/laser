@@ -240,6 +240,7 @@ def install(root):
     install_guard(directory / "settlement.rs")
     install_intents(state, directory / "actions.rs")
     install_live_time(root, state, directory / "turns.rs")
+    install_settings(directory)
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",
@@ -830,3 +831,25 @@ def install_live_time(root, state, turns):
         let lt = state.live_times.as_deref().unwrap();
 """
         turns.write_text(source[:body] + code + source[end:])
+
+
+def install_settings(directory):
+    replace(directory / "mount.rs", "    if let Some(store) = &state.settings {", "    #[cfg(exact_core_no_std)]", """    {
+        let slot = SlotsId(index as u32);
+        let mut row = [port::setting_row(plan, slot)];
+        if port::settings("restore", state.settings.is_some(), &mut row) != 0 {
+            let id = SlotsId(row[0] as u32);
+            let value = state.settings.as_ref().unwrap().load(plan, id)?;
+            let check = port::TypeCheck::default();
+            let status = check.check(plan, 2, plan.slot(id).ty, &value);
+            return (status == 0).then_some(value);
+        }
+    }
+""")
+    replace(directory / "settlement.rs", "            for &id in &written {\n                let row = self.plan.slot(id);",
+            "\n        }\n        Ok(self.rested(written))", """            let mut rows: Vec<_> = written.iter().map(|&id| port::setting_row(&self.plan, id)).collect();
+            let n = port::settings("save", true, &mut rows);
+            for &slot in &rows[..n] {
+                let id = SlotsId(slot as u32);
+                store.save(&self.plan, id, &state.graph.slots[id.0 as usize].value);
+            }""")

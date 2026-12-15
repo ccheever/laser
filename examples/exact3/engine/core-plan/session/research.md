@@ -966,3 +966,22 @@ The 9d7587d8 replay passed 242 cases per target and all eight targeted
 faults were refused. The next vendor refresh widened evaluator frame
 positions. The adapter now passes a u64 position and the return
 instruction retains its original width.
+
+## Root settings
+
+The store fixture keeps every assertion from settings_tests.rs.
+The harness reads back the three load requests and one save from
+the store and records their slot ids as the oracle. The adapter sent
+five declarations, two written ids and an empty batch, selecting
+[0, 2, 3] and [0]. The boot value had to reach a dependent initializer
+while the wrong type and oversized list fell back to defaults. A
+failed write produced no further save. A second fixture covers 514
+attached and detached flag combinations, including the largest id.
+
+A local variable in the integration checker overwrote the expected
+site list. The checker reported "site lookup calls differ from Rust"
+even though both site logs matched. Separating the two lists fixed
+the check. The fresh overlay matched 4,623 operations, SHA-256
+f9ec47dc9b2ee82bcefc3ad8037226fbf244136bd04a0c32d3c61821ec0258a3,
+and passed the original settings unit test. The native and wasm32
+suites both passed 246/246. All seven targeted edits were caught.
