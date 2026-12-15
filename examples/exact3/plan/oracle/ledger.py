@@ -19,5 +19,5 @@ for group in groups.landed():
         assert all(lead['files'][k]==3 for k in writer['files'])
         assert len(lead['adapter']['generated'])==3
     results[group]=dict(evidence=writer)
-    print(group,writer['files'])
+    print(group,groups.supported_files(group,writer))
 groups.aggregate(results,{'plan/src/lib.rs':lead['files']['plan/src/lib.rs']})

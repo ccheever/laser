@@ -151,9 +151,16 @@ def checks(work):
 def supported_files(name, receipt):
     if name!='semantics' or 'files' in receipt:
         return receipt.get('files',{})
-    # The first semantics receipt labels its two suites by function family.
+    # Older semantics receipts label their suites by function family.
     assert receipt['ok'] and receipt['native_chain']==20000
-    assert [r['passed'] for r in receipt['rungs']['2'] if r.get('passed')]==[84,72]
+    expected={'paths':84, 'components':72}
+    if 'validation' in receipt or 'words' in receipt:
+        expected={'paths':84, 'words':66, 'validation':27, 'components':72}
+    for family,count in expected.items():
+        assert receipt[family]==count,family
+    passed=[r for r in receipt['rungs']['2'] if r.get('passed')]
+    assert [r['passed'] for r in passed]==list(expected.values())
+    assert all(set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'} for r in passed)
     assert [(r['passed'],r['ignored']) for r in receipt['rungs']['3']]==[(164,3),(28,0)]*2
     return {'plan/src/lib.rs':3,'plan/src/components.rs':3}
 
@@ -197,7 +204,9 @@ def aggregate(results, files):
                     k=(src/k).resolve().relative_to(src)
                     assert (src/k).is_file(), k
                     paths.append(str(k))
-                row['k_paths']=' '.join(paths)
+                if key=='plan/src/lib.rs':
+                    paths.insert(0,'types.lsrk')
+                row['k_paths']=' '.join(dict.fromkeys(paths))
                 rows[key]=row
     with path.open('w') as f:
         writer=csv.DictWriter(f, fieldnames=list(next(iter(rows.values()))),lineterminator='\n')
