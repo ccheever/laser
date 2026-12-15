@@ -1,10 +1,22 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "b499928dfd1c5c1b0aae1b272b9828232220d4065f1f7333a3160e912959ac01",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "ok": true,
+  "combined": {
+    "command": "./check.sh",
+    "report": "vendor/link.json",
+    "sha256": "c440e0920f4770cbd67260d5cb2c573df9c954ef81a26123c2f43ef9cc727782",
+    "checks": {},
+    "targets": {
+      "native64": 2041,
+      "wasm32": 2011
+    },
+    "schema": 1,
+    "projections": 2
+  },
   "rust_files_sha256": "459c90d8762e9f103c95c6ef7127e6b114541ccea5d8f5337a054215bbcf677c",
   "source": {
     "paths": [
@@ -38,17 +50,17 @@
       }
     },
     "geometry_library": {
-      "sha256": "f18a5014f6897e06a018ed182f1fe9aceec2492174a5d8a2b71a3594e85a44f1",
+      "sha256": "c8caedbdee48f3bc94d756d6c8d71d5d5337408cf21ca9011d5b410d86085128",
       "targets": {
         "native64": {
-          "approved": 435,
-          "total": 585,
-          "residual": 150
+          "approved": 673,
+          "total": 903,
+          "residual": 230
         },
         "wasm32": {
-          "approved": 435,
-          "total": 585,
-          "residual": 150
+          "approved": 673,
+          "total": 903,
+          "residual": 230
         }
       }
     }
@@ -376,13 +388,13 @@
       },
       "supplemental": 1,
       "observations_by_operation": {
-        "0": 10058,
-        "1": 7587,
+        "0": 10063,
+        "1": 7593,
         "2": 387,
         "3": 1976,
-        "4": 6902,
-        "5": 1903,
-        "6": 14841,
+        "4": 6906,
+        "5": 1906,
+        "6": 14843,
         "7": 6781,
         "8": 4864,
         "9": 15,
@@ -398,14 +410,14 @@
         "19": 488,
         "20": 445
       },
-      "vectors": 66310,
-      "tests": 960,
+      "vectors": 66330,
+      "tests": 961,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "sha256": "ba30d870ff15eb4c9171a426735f01cdaf76f4ea5073795c890058c47a6d548e",
+      "sha256": "db7fea19936f9545afd4513b5db05c703d2e1c0445bf0e10f81789d75367aeea",
       "refused": [
         [
           "if raw>2147483647: return 2147483647",
@@ -492,6 +504,22 @@
           "need=8"
         ],
         [
+          "live<=n/2",
+          "live<=n"
+        ],
+        [
+          "dst.len<=rows.len",
+          "dst.len<rows.len"
+        ],
+        [
+          "dst[i]=rows[s.head+i]",
+          "dst[i]=rows[i]"
+        ],
+        [
+          "or s.length>rows.len-s.head: return false",
+          "or s.length>=rows.len-s.head: return false"
+        ],
+        [
           "rows[i]=rows[s.head+i]",
           "rows[i]=rows[i]"
         ],
@@ -500,19 +528,19 @@
           "or dst.len>0"
         ],
         [
-          "tag==LA_LENGTH_VALUE_PERCENT:",
-          "tag==99:"
+          "if value.tag==LA_LENGTH_VALUE_PERCENT:",
+          "if value.tag==99:"
         ],
         [
-          "if not has and not edge: return none",
-          "if not has and edge: return none"
+          "and not basis.present:\n\t\toffer=",
+          "and basis.present:\n\t\toffer="
         ],
         [
-          "if word>=calc.len/7: return nan",
-          "if word>=calc.len/7: return none"
+          "word>=rows.len/7: return invalid",
+          "word>=rows.len/7: return none"
         ],
         [
-          "if (word&0x7fffffff)>=0x7f800000: return nan",
+          "if (word&0x7fffffff)>=0x7f800000: return invalid",
           "if (word&0x7fffffff)>=0x7f800000: return none"
         ],
         [
@@ -520,20 +548,20 @@
           "diagnostic: LU_NAN_INPUT"
         ],
         [
-          "if not fx_has(mask: d[12], axis: i)",
-          "if fx_has(mask: d[12], axis: i)"
+          "trimmed: as_u8(d[12])",
+          "trimmed: as_u8(d[12]^15)"
         ],
         [
-          "if not pad.ok: return pad.diagnostic",
-          "if not pad.ok: return 0"
+          "if pad.diagnostic!=0: return pad.diagnostic",
+          "if pad.diagnostic!=0: return 0"
         ],
         [
-          "if reserve: gutter[side]",
-          "if not reserve: gutter[side]"
+          "if d[13]!=0: inset=",
+          "if d[13]==0: inset="
         ],
         [
-          "if d[2]==LA_BOX_SIZING_CONTENT_BOX",
-          "if d[2]!=LA_BOX_SIZING_CONTENT_BOX"
+          "sizing: d[2], length: r.value.raw",
+          "sizing: d[2]^1, length: r.value.raw"
         ],
         [
           "if not r.ok: return r.diagnostic",
@@ -588,7 +616,7 @@
         "cargo test --offline --locked -p exact-layout-flex --release -- --include-ignored (geometry taps and one supplemental test)",
         "laser test geometry.lsrk --target=native64 --json",
         "laser build probe.lsrk --target=wasm32 --release --lean --wasm-export laser_fx_replay_geometry --wasm-ld-arg --export=__heap_base -o probe.wasm",
-        "node oracle/wasm.mjs geometry=66310 (original and each mutation)"
+        "node oracle/wasm.mjs geometry=66330 (original and each mutation)"
       ]
     }
   },
