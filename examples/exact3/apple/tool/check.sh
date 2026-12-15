@@ -21,4 +21,4 @@ if [[ $(uname) == Darwin ]]; then
         export AT_SDKROOT="${location%/}/$path"
     fi
 fi
-exec python3 -B oracle/check.py "$@"
+exec python3 -B oracle/combined.py "$@"
