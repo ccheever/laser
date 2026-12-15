@@ -21,7 +21,8 @@ recorded answers against the original locked crate. It joins the K files
 in `order`, builds and verifies the library with Lean, checks native and
 Wasm results, runs the mutation checks and tests the Rust adapter. A
 successful run writes `$CARGO_TARGET_DIR/grants-check/evidence.json`.
-The [committed snapshot](evidence.json) is copied after a passing run.
+The [committed snapshot](evidence.json) includes the final test-only
+rerun described in [research.md](research.md#mutation-reruns-after-the-independent-audit).
 Logs, generated bindings, compiled objects and staged workspaces stay under
 `$CARGO_TARGET_DIR/grants-check`. Cargo runs offline with the reference toolchain.
 On the provisioned Mac the script detects the older compatible SDK from
@@ -71,7 +72,7 @@ done < order
 
 [Run totals](oracle/mutation-runs.tsv) and [replay outcomes](oracle/mutation-replay.tsv)
 identify the source and test revisions. The [remaining changes](mutation-survivors.tsv)
-have individual equivalence arguments. The 104 curated mutations in the
+have individual equivalence arguments. The 105 curated mutations in the
 full gate separately require the same nonzero vector ID on all three arms.
 
 ## Interface and ownership

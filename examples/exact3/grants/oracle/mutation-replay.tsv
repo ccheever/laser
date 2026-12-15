@@ -273,3 +273,8 @@ e86a7aec9	vendor/base/002/text.lsrk	76	10	<	<=	survived	91781642c	see mutation-s
 3d820ce97	parse.lsrk	225	5	not gr_utf8(name) or not gr_utf8(op) or f<1 or f>9 or port>65535	false	survived	91781642c	test_gr_mapping_edges Return(Int(24))
 3d820ce97	unicode.lsrk	21	24	and	or	survived	91781642c	test_gr_context_boundaries Return(Int(10))
 3d820ce97	unicode.lsrk	214	6	p<host.len	false	timeout	91781642c	test_gr_dot Trap(FuelExhausted) at 60000
+a9265c711	origin.lsrk	50	11	>=	>	survived	e067b82f7	test_gr_audit_bounds Return(Int(14))
+a9265c711	origin.lsrk	51	7	true	false	survived	e067b82f7	test_gr_audit_bounds Return(Int(18))
+a9265c711	origin.lsrk	62	7	gr_lower(s[p+1])==120	false	survived	e067b82f7	test_gr_audit_bounds Return(Int(14))
+a9265c711	origin.lsrk	397	5	size==0	false	survived	e067b82f7	test_gr_audit_bounds Return(Int(15))
+a9265c711	origin.lsrk	437	10	>	>=	survived	e067b82f7	test_gr_audit_bounds Return(Int(16))

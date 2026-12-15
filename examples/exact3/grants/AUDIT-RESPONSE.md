@@ -16,7 +16,7 @@ the two request differences, the shortened error list for a package named
 | F1. Ignored characters concealed a Punycode prefix | K maps and composes the label first. It recognizes `xn--` in the result and validates the decoded label, including NFC, joining, bidi and disallowed characters. | `origin`, `parse` and `policy` events cover soft hyphen, zero-width space, an internal ignored character, invalid payloads, exact and wildcard grants. The unchanged program in `oracle/adapter/public.inc` tries both fetch operations through the public API. |
 | F2. Valid mapped Punycode refused | K decodes the mapped payload, including erased characters and ligature expansion. | The same origin and grant checks cover `xn--9a` followed by soft hyphen and `xn--bcher-kva` followed by ﬁ. The public program compares the latter request to an exact grant. |
 | F3. Grant URL cleanup | K checks the written target for forbidden path syntax, trims leading and trailing C0 bytes and spaces, and removes URL tabs and line breaks from the scheme, authority and port. | Grant-line and JSON events include U+001F, U+0001, spaces, tabs, embedded line breaks, the wildcard case and a port split by a tab. |
-| F4. Refusal order and wording | K searches the whole target for the wildcard separator, rejects additional stars before checking the path, checks the raw scheme and authority before URL parsing, and distinguishes empty credentials from an empty host. | Replay compares complete texts for `a:b://c`, `1h://a?b`, `x:y://*.example.com`, `https://*.a.com/*`, trailing NUL, both malformed JSON subdomain patterns and `x://@`. Adjacent cases include `x://:@`, `x://a@` and custom schemes with controls. |
+| F4. Refusal order and wording | K searches the whole target for the wildcard separator, rejects additional stars before checking the path, checks the raw scheme and authority before URL parsing, and distinguishes empty credentials from an empty host. | Replay compares complete texts for `a:b://c`, `1h://a?b`, `x:y://*.example.com`, `https://*.a.com/*`, trailing NUL, both malformed JSON subdomain patterns and `x://@`. Adjacent cases include `x://:@`, `x://a@` and custom schemes with controls. The `sc://@` cases distinguish EOF from a following slash, query or fragment, with `:@` controls. |
 | F5. Missing graph errors | A declared package named `app` can participate in privilege checks. K tracks absent importers and marks a non-app importer covered when its privileged edge is allowed. Missing hashes are emitted in key order after edge errors. | The `resolve` events compare full error lists for the missing `z` case, reverse and app edges, present and absent packages, and a cycle alongside a second dependency. The public example constructs a typed package named `app`. |
 | F6. Empty operation and method sets | Package additions and removals enumerate all grants. Only comparisons between existing scopes suppress a grant already covered by the other set. | `test_gr_whole_package` checks both directions and the unchanged-scope control. The public example compares the typed diff, emptiness and approval for each of the four changes. |
 | F7. JSON syntax diagnostics | K tracks the consumed newline and only closes the matching container. A mismatched delimiter is diagnosed in its current key, value or separator state. EOF after a comma expects a value. | `policy` events include the three reported documents and ten neighboring cases. The native comparison also inserts, replaces and truncates around every byte of three documents, checking 7,524 results. |
@@ -46,6 +46,17 @@ within the supplied output space. These checks do not enumerate every
 possible multi-scalar string.
 
 ## Verification
+
+The first clean run stopped at URL comparison 374 of 869. K returned
+`origin has no host` for `sc://@/`. Rust returned `empty host` there and
+`origin has no host` for `sc://@`. Commit `284d38f14` added 14 observations
+before the fix. The previous K failed at event 1396. Commit `a9265c711`
+corrected the delimiter check and added mutation 105. On rerun all
+869 URL outputs matched Rust byte for byte.
+
+The three native arms agreed on the failing event for each of the
+four audit mutations. M4 failed at 1488, M6 at 1478, M10 at 1496 and
+M16 at 1493. Mutation 105 failed at 1396.
 
 The full gate is `./check.sh`. See [evidence](evidence.json) for the
 compiler and Rust identities, input hashes, actual suite counts and
