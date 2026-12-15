@@ -20,6 +20,8 @@ def install_examples(root):
 fn background()->Vec<u8>{page(false,false)}
 fn sheet(red:bool)->Vec<u8>{page(true,red)}
 ''')
+    edit(scene,'w.resource_mut::<Animation>().0 += 1;',"""let tick=&mut w.resource_mut::<Animation>().0;
+        *tick=u32::try_from(gn::gn_advance_tick(*tick,cfg!(debug_assertions)).unwrap()).expect("attempt to add with overflow");""")
     edit(scene,'let cell = (tick / 2) % 2;', 'let pose=gn::gn_animation(tick).unwrap();')
     edit(scene,'cell * 4','pose & 255')
     edit(scene,'(tick % 3) as f32','(pose >> 8) as f32')
