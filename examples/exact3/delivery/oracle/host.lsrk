@@ -17,3 +17,33 @@ pub fn test_del_failed_resume() -> bool:
     op=del_session(action: 2,done: op,failed: op==4 or op==5,live: false,token: true,owns: true,healthy: false,embedded: false)
     if op!=as_u32(trace[i]): return false
   return true
+
+@export_abi
+pub fn test_del_slot() -> bool:
+  facets no_gc, fuel
+  for i in 0..<3:
+    var start: u32=2
+    if i==0: start=1
+    if del_slot(action: i,done: 0,status: 0,present: false)!=start: return false
+    if del_slot(action: i,done: start,status: 1,present: false)!=3: return false
+    if del_slot(action: i,done: start,status: 2,present: false)!=6: return false
+    var empty: u32=6
+    var full: u32=7
+    if i==0: full=4
+    if i==2:
+      empty=5
+      full=5
+    if del_slot(action: i,done: 3,status: 0,present: false)!=empty: return false
+    if del_slot(action: i,done: start,status: 0,present: true)!=full: return false
+  if del_slot(action: 0,done: 4,status: 0,present: true)!=7: return false
+  if del_slot(action: 0,done: 4,status: 0,present: false)!=6: return false
+  if del_slot(action: 2,done: 5,status: 0,present: false)!=7: return false
+  if del_mark_write(unix: true,interrupted: true,written: 0)!=1: return false
+  if del_mark_write(unix: false,interrupted: true,written: 0)!=3: return false
+  if del_mark_write(unix: true,interrupted: false,written: 8)!=3: return false
+  if del_mark_write(unix: true,interrupted: false,written: 9)!=2: return false
+  if del_marker_access(stage: 0,optional: true)!=3 or del_marker_access(stage: 0,optional: false)!=4: return false
+  if del_marker_access(stage: 1,optional: true)!=1 or del_marker_access(stage: 2,optional: true)!=2: return false
+  if del_read_marker(done: 1,failed: false,present: false)!=4: return false
+  if del_read_marker(done: 1,failed: false,present: true)!=2: return false
+  return del_read_marker(done: 2,failed: true,present: true)==5

@@ -61,3 +61,52 @@ fn pack_attempt(p:&Attempt)->[u64;6] {
         Ok(Some(QuarantinedRelease{release,reason:reason.into()}))''')
     write("boot",s)
     write("lib",body(read("lib"),"    pub fn reads(","delivery_k::boot::del_schema_reads(self.min_read,self.max_read,version).unwrap()"))
+    s=read("boot")
+    a=s.index("        #[cfg(unix)]")
+    b=s.index("\n    }",a)
+    s=s[:a]+'''
+        loop {
+            #[cfg(unix)]
+            let result=rustix::io::pwrite(&self.file,&stamp,8).map_err(std::io::Error::from);
+            #[cfg(windows)]
+            let result=std::os::windows::fs::FileExt::seek_write(&self.file,&stamp,8);
+            let interrupted=matches!(&result,Err(e) if e.kind()==std::io::ErrorKind::Interrupted);
+            match delivery_k::host::del_mark_write(cfg!(unix),interrupted,result.unwrap_or_default() as u64).unwrap(){
+                1=>continue,2=>return true,3=>return false,_=>unreachable!()
+            }
+        }'''+s[b:]
+    s=body(s,"    pub fn crash_marker(","Ok(self.access_marker(id,false)?.unwrap())")
+    s=body(s,"    pub(crate) fn open_crash_marker_if_open(","self.access_marker(id,true)")
+    s+="""
+impl Delivery {
+    fn access_marker(&self,id:BootId,optional:bool)->Result<Option<CrashMarker>>{
+        let (_lock,mut boot,_)=self.lock_boot(None)?;
+        let state=pack_attempt(self.owned_attempt(&mut boot,id)?);
+        let first=match delivery_k::host::del_marker_access(state[0] as u32,optional).unwrap(){
+            1=>None,2=>Some(state[3]),3=>return Ok(None),4=>return Err(Error::BootStage),
+            _=>unreachable!(),
+        };
+        self.open_crash_marker_file(id,first).map(Some)
+    }
+}
+"""
+    s=body(s,"    fn marker(","""
+        let mut file=None;
+        let mut bytes=[0;17];
+        let mut time=[0];
+        let mut error=None;
+        let mut op=0;
+        loop {
+            op=delivery_k::host::del_read_marker(op,error.is_some(),file.is_some()).unwrap();
+            match op{
+                1=>match record::open(&self.root.join("crash")){
+                    Ok(f)=>file=f,Err(e)=>error=Some(e),
+                },
+                2=>error=file.as_mut().unwrap().read_exact(&mut bytes).err().map(Error::Io),
+                3=>return Ok(match delivery_k::boot::del_marker(&bytes,id.0,&mut time).unwrap(){
+                    0=>None,1=>Some(None),2=>Some(Some(time[0])),_=>unreachable!()
+                }),
+                4=>return Ok(None),5=>return Err(error.unwrap()),_=>unreachable!()
+            }
+        }""")
+    write("boot",s)

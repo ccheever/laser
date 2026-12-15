@@ -105,3 +105,7 @@ assets	if not present: return 8	if not present: return 9
 assets	if length!=8: return 5	if length==8: return 5
 assets	width=9	width=8
 assets	if equal: return i	if equal: return 0
+host	if status==1: return 3	if status==1: return 6
+host	if written==9: return 2	if written==8: return 2
+host	if optional: return 3	if optional: return 4
+host	if done==1 and not present: return 4	if done==1 and not present: return 2
