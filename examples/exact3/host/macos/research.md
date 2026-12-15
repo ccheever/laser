@@ -184,7 +184,8 @@ cannot establish coverage of all boundaries.
 An initial Cargo overlap produced E0463 in rustdoc. A nested temporary
 root was too long for Unix sockets. Exclusive Cargo use and the shorter
 scratch directory removed those failures. The original Swift resting
-offset precondition and the CLI fixture message disagreement persist.
+offset precondition and CLI fixture message disagreement both reproduced
+in targeted tests on the unmodified Rust checkout.
 The failing assertions, counts and reference commands are retained in
 the evidence. Neither the pinned Rust tree nor its tests were edited.
 
@@ -214,3 +215,27 @@ under the original dependency name. The compiled fallback expression
 stays intact, including that query and clipboard_writer_required. The
 latter uses core-plan operation 3. The overlay verifies byte equality
 of test files and three inline test modules before running Cargo.
+
+The corrected integration ran all 14 macOS test targets with 128
+passing, zero failing and 77 ignored. The navigation test passed this
+time. Its Swift-only offset assertion is intermittent and was left
+intact. There is no evidence that the adapter affected its outcome.
+The recorded case-level lower bound is 88 of 200, reaching every named
+case in six test files. Of these 200 cases one is compiled only on
+Linux. Six inline tests bring the macOS suite to 205. The adapter
+checks 52 dedicated Rust test files across macOS and CLI plus the three
+macOS inline test modules against the reference before Cargo.
+
+The K release build on 9d7587d8 has 2,944 Lean approvals and 1,819
+residual checks. Residuals include the joined providers. The full
+three-arm replay passed 648 cases with no fuel exhaustion. The two
+name faults caused nine and six failures. Reintegrating after changing
+the Rust import reused differential evidence only after checking equal
+K IR, both pins, host and rustc. No rung 3 credit is claimed.
+
+The final exact-cli overlay passed 166 tests and failed one in 21
+targets. The only failure was every_cli_id_is_produced_by_its_fixture
+for push.evolution-refused. Both the stock and overlay binaries omit
+the word persisted-state that the expected record includes. The
+unmodified dependent therefore still returns status 101. The separate
+repository gate passed in 32.13 seconds after earlier budget timeouts.
