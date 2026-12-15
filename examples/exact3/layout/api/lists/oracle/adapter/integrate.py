@@ -25,16 +25,17 @@ def adapt(ws,command,core):
     values+=orig[orig.index('/// Sparse checkpoint'):orig.index('pub(crate) trait LanesTable')]
     path.write_text((HERE/'lane_view.rs').read_text().replace('// VALUES',values))
     shutil.copyfile(HERE/'child_list.rs',src/'child_list.rs')
-    # Cargo cannot see the generated binding behind --extern. Force a
-    # fresh dependent link when the underlying K archive changes.
+    # Cargo cannot track --extern. Rustdoc also requires the exact Rust
+    # crate identity, which may change even when the K archive is stable.
+    flags=f'-Ldependency={ws.OUT} '+binding(command,ws.OUT,ws.RUST)
     with (src/'lib.rs').open('a') as f:
-        f.write('// '+hashlib.sha256((ws.OUT/'liblists.a').read_bytes()).hexdigest()+'\n')
+        for name in ('liblists.a', 'liblists_k.rlib'):
+            f.write('// '+hashlib.sha256((ws.OUT/name).read_bytes()).hexdigest()+'\n')
     for path,(prior,stamp) in old.items():
         if prior==path.read_bytes(): os.utime(path,ns=(stamp,stamp))
     for package in ('api','grid'):
         for file in (ws.RUST/f'layout/{package}/tests').rglob('*.rs'):
             assert file.read_bytes()==(work/file.relative_to(ws.RUST)).read_bytes()
-    flags=f'-Ldependency={ws.OUT} '+binding(command,ws.OUT,ws.RUST)
     host = next(x.split()[1] for x in command('rustc','-vV',cwd=work).splitlines() if x.startswith('host:'))
     target = host.upper().replace('-', '_')
     env={f'CARGO_TARGET_{target}_RUSTFLAGS':flags,'RUSTDOCFLAGS':flags}
