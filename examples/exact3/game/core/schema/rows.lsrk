@@ -66,10 +66,42 @@ fn gc_schema_value(edit r: GDReader, src: Slice[u8], nodes: Slice[u64], caps: Sl
 			break
 	return false
 
+// Registration constructs a dense allocator and one contiguous column
+// run, using 64 rows per page. The 64-bit store has 16-byte Cell<Slot>
+// entries, a 64-byte presence mask and a possibly over-aligned payload.
+// Kind supplies the physical bytes of all 64 rows and the payload offset.
+// Neither the canonical shape nor the encoded lengths determine them.
+fn gc_schema_run_budget(count, remaining: u32, payload, offset: u64) -> GDReader:
+	facets no_gc
+	var r=gd_reader()
+	if count==0: return r
+	let pages=(as_u64(count)+63)/64
+	let ceiling: u64=16777216
+	// Generation table is read first (64 u32s + mask + slot).
+	// The zero-width alive table always costs less and is backed by it.
+	if pages*336>ceiling:
+		let bad=gd_error(edit r:, code: 2, at: 16, why: 10)
+		return r
+	if payload!=0 and count>remaining:
+		let bad=gd_error(edit r:, code: 2, at: 12, why: 9)
+		return r
+	// Validate the additions before multiplying an untrusted layout.
+	if offset>ceiling or payload>ceiling:
+		let bad=gd_error(edit r:, code: 2, at: 12, why: 10)
+		return r
+	let total=pages*(16+offset+payload)
+	// Eight run bytes plus the minimum number of generation bytes
+	// backing the alive table. A single page has ratio grace only.
+	let backed=((pages-1)*64+1)*4
+	let budget=(as_u64(remaining)+8+backed)*64
+	if total>ceiling or (pages>1 and total>budget):
+		let bad=gd_error(edit r:, code: 2, at: 12, why: 10)
+	return r
+
 // Scratch may change on refusal. Only a complete, exact read yields
 // bytes for publication. The store's synthetic run prefix is 12 bytes.
 @export_abi
-pub fn gc_registration_read_rows(shape: Slice[u8], caps: Slice[u32], count: u32, src: Slice[u8], store_run: bool, edit nodes: Slice[u64], edit scratch: Slice[u8]) -> GDReader:
+pub fn gc_registration_read_rows(shape: Slice[u8], caps: Slice[u32], count: u32, src: Slice[u8], store_run: bool, payload, offset: u64, edit nodes: Slice[u64], edit scratch: Slice[u8]) -> GDReader:
 	facets no_gc, fuel
 	certify no_alloc
 	var r=gd_reader()
@@ -85,9 +117,9 @@ pub fn gc_registration_read_rows(shape: Slice[u8], caps: Slice[u32], count: u32,
 	if decoded.pos!=shape.len:
 		let bad=gd_error(edit r:, code: 2, at: decoded.pos, why: 8)
 		return r
-	if store_run and count>src.len and nodes[5]!=0:
-		let bad=gd_error(edit r:, code: 2, at: 12, why: 9)
-		return r
+	if store_run:
+		let budget=gc_schema_run_budget(count:, remaining: src.len, payload:, offset:)
+		if budget.code!=0: return budget
 	for i in 0..<src.len: scratch[i]=src[i]
 	if nodes[5]!=0:
 		for i in 0..<count:

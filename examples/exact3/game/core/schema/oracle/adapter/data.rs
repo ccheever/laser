@@ -31,6 +31,8 @@ pub mod data {
             1,
             bytes,
             false,
+            0,
+            0,
             &mut vec![0; 8 * caps.len()],
             &mut scratch,
         )

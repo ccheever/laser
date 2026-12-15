@@ -19,13 +19,13 @@ struct Deep64 { v: Opt64 }
 components! { saved: [TwoStr, BigRow, Deep64] }
 
 #[cfg(schema_compare)]
-fn compare(shape: Shape, n: u32, src: &[u8], store: bool, result: &Result<usize, DecodeError>, want: &[u8]) -> bool {
+fn compare(shape: Shape, n: u32, src: &[u8], store: bool, payload: u64, result: &Result<usize, DecodeError>, want: &[u8]) -> bool {
     let mut header=Writer::new();
     shape.encode(&mut header);
     let mut caps=Vec::new();
     capacities(&shape,&mut caps);
     let mut scratch=vec![0;src.len()];
-    let r=gc::gc_registration_read_rows(header.as_bytes(),&caps,n,src,store,&mut vec![0;8*caps.len()],&mut scratch).unwrap();
+    let r=gc::gc_registration_read_rows(header.as_bytes(),&caps,n,src,store,payload,64,&mut vec![0;8*caps.len()],&mut scratch).unwrap();
     let ok=match result {
         Ok(length) => r.code==0 && r.written as usize==*length && &scratch[..*length]==want,
         Err(DecodeError::Invalid{at,what}) => r.code==2 && r.at as usize==*at && r.why==match *what {
@@ -53,7 +53,7 @@ fn main() {
         let result=reg.read_rows(id,n,&src,&mut dst).expect("registered saved column");
         println!("{n} {} {result:?}",src.len());
         #[cfg(schema_compare)]
-        { ok &= compare(reg.saved_column(id).unwrap().1,n,&src,true,&result,dst.as_bytes()); }
+        { ok &= compare(reg.saved_column(id).unwrap().1,n,&src,true,(reg.saved_column(id).unwrap().0.kind)(64).page_bytes(),&result,dst.as_bytes()); }
         if id==Deep64::ID { assert_eq!(result,Ok(src.len())); assert_eq!(dst.as_bytes(),src); }
         else { assert_eq!(result,Err(DecodeError::Invalid{at:12,what:"table allocation exceeds remaining input budget"})); assert!(dst.as_bytes().is_empty()); }
     }
@@ -61,6 +61,6 @@ fn main() {
     let decoded=data::decode::<Opt65>(&bytes).unwrap();
     assert_eq!(data::encode(&decoded),bytes);
     #[cfg(schema_compare)]
-    { ok &= compare(Opt65::shape(),1,&bytes,false,&Ok(bytes.len()),&bytes); }
+    { ok &= compare(Opt65::shape(),1,&bytes,false,0,&Ok(bytes.len()),&bytes); }
     assert!(ok);
 }

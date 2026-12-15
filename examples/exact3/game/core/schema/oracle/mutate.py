@@ -76,7 +76,7 @@ read = "gc_registration_read_rows"
 seed(100, read, "why: 7", "why: 6")
 seed(102, read, "0..<count", "0..<1")
 seed(103, read, "r.at+=12", "r.at+=11")
-seed(120, read, "why: 9", "why: 2")
+seed(120, "gc_schema_run_budget", "why: 9", "why: 2")
 seed("retry", new, "code: 11", "code: 13")
 seed("retry", new, "code: GC_SCHEMA_FULL", "code: GC_SCHEMA_BAD")
 seed("retry", new, "not gd_utf8", "gd_utf8")
@@ -154,6 +154,10 @@ seed("policy_first", "gc_schema_new", "if s.code!=0: return s", "if false: retur
 seed("descriptor_sequence", "gc_schema_new", "if s.lists==0:", "if false:")
 seed("descriptor_sequence", "gc_schema_new", "if s.capabilities!=makers:", "if false:")
 seed("kind_limit", "gc_schema_index_layouts", "kind>16", "kind>17")
+seed("store_limits", "gc_schema_run_budget", "total>budget", "total>=budget")
+seed("store_limits", "gc_schema_run_budget", "total>ceiling", "total>=ceiling")
+seed("store_limits", "gc_schema_run_budget", "pages*336", "pages*335")
+seed("store_limits", "gc_schema_run_budget", "pages>1", "pages>2")
 
 
 def clone(index, test, target, old, new):

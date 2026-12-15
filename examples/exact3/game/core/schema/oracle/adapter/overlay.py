@@ -24,6 +24,11 @@ def replace(text, signature, body, indent=4):
     end = text.index('\n'+' '*indent+'}',begin)
     return text[:begin]+'\n'+body+text[end:]
 
+# Export the type's actual row offset without duplicating over-alignment
+# rules or exposing the private table implementation to the adapter.
+with (copy/'game/store/src/page.rs').open('a') as f:
+    f.write("\nimpl Kind { pub fn schema_page_offset(&self) -> u64 { self.offset as u64 } }\n")
+
 path = src/'registry.rs'
 r = path.read_text().replace('pub(crate) struct Schema {','pub(crate) struct Schema {\n    wire: WireLists,')
 r = r.replace("hz: 60,", "hz: defaults.hz,").replace("page_rows: 512,", "page_rows: defaults.rows as usize,")
