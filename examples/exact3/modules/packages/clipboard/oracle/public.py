@@ -1,7 +1,6 @@
 """Link the stock crate and adapter in one Cargo example with disjoint C names."""
 import json
 from pathlib import Path
-import os
 import shutil
 import subprocess
 import tempfile
@@ -16,10 +15,12 @@ def compare(crate, tree, work, env, stage):
             (crate/"src/lib.rs").touch()
             examples=crate/"examples"
             examples.mkdir()
-            for name in ["kernel.rs","constants.rs","sanitize.rs"]:
+            for name in ["kernel.rs","constants.rs","sanitize.rs","writer.rs"]:
                 shutil.copyfile(saved/"src"/name,examples/name)
             # The linked reference exports the unmangled names. Only remove
             # export attributes from the adapter and expose its VM dispatch.
+            apple=(saved/"src/apple_writer.rs").read_text().replace("#[no_mangle]","")
+            (examples/"apple_writer.rs").write_text(apple)
             ffi=(saved/"src/ffi.rs").read_text().replace("#[no_mangle]","")
             (examples/"ffi.rs").write_text(ffi+"""
 pub(super) fn vm_probe(bytes:&[u8],png:bool)->(u64,Option<Vec<u8>>) {
@@ -37,7 +38,7 @@ pub(super) fn vm_probe(bytes:&[u8],png:bool)->(u64,Option<Vec<u8>>) {
             stage["commands"].append("$CARGO_TARGET_DIR/release/examples/public")
             exe=Path(env["CARGO_TARGET_DIR"]).resolve()/"release/examples/public"
             result=json.loads(subprocess.check_output([exe],cwd=tree,env=env,text=True))
-            assert all(result[k]>=1_000_000 for k in ("html","png","invalid_utf8"))
+            assert all(result[k]>=1_000_000 for k in ("html","png","invalid_utf8","writer","writer_invalid_utf8"))
             stage["byte_c_and_vm_dispatch"]=result
             print("Public API",result,flush=True)
         finally:
