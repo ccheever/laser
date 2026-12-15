@@ -16,7 +16,8 @@ for f in sorted(Path('.').glob('*.lsrk')):
             imports.setdefault(key,[]).extend(names.split(', '))
         else: lines.append(line)
 source=w/'probe.lsrk'
-private=Path('oracle/private.lsrk').read_text()
+from limits import cursor_cases
+private=Path('oracle/private.lsrk').read_text()+cursor_cases()
 tests=re.findall(r'pub fn (test_web_\w+)',private)
 body='\n'.join(k+' import '+', '.join(v) for k,v in imports.items())+'\n'+'\n'.join(lines)
 body+='\n'+private+'\n@export_abi\npub fn web_routing_private() -> u32:\n\tfacets no_gc, fuel\n'

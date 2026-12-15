@@ -384,3 +384,73 @@ pub fn test_web_routing_empty_sender() -> bool:
 	if web_route_requests_emit(s: b"", flags: 512, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3 or detail[0]!=0: return false
 	if web_route_requests_emit(s: b"", flags: 511, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3 or detail[0]!=1: return false
 	return web_route_requests_emit(s: b"\xff", flags: 511, edit detail: detail.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_routing_overlapping_limits() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,3]=fixed_new()
+	let ok=web_routing_hook(s: b"xx", key: b"x", value: b"12", edit dst: dst.as_mut_slice())
+	if ok!=-3: return false
+	if web_routing_hook(s: b"xz", key: b"x", value: b"12", edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"12z"): return false
+	if web_routing_trim(edit dst: dst.as_mut_slice(), n: -1)!=-1: return false
+	return web_routing_trim(edit dst: dst.as_mut_slice(), n: 0)==0
+
+pub fn test_web_routing_scripts_both_sides() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let s=b"})();</script>"
+	if web_routing_splice(script: s, addition: b"!", required: 1, edit dst: dst.as_mut_slice())!=15 or dst[0]!=33: return false
+	if web_routing_splice(script: s, addition: b"", required: 2, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_splice(script: s, addition: b"\xff", required: 1, edit dst: dst.as_mut_slice())!=-2: return false
+	if web_routing_splice(script: b"\xff", addition: s, required: 0, edit dst: dst.as_mut_slice())!=-2: return false
+	if web_routing_view(js: b"J", view: b"V", edit dst: dst.as_mut_slice())<=0 or not dst.as_slice().eq_at(0,b"Jconst view=()=>V;"): return false
+	if web_routing_view(js: b"\xff", view: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_routing_view(js: b"", view: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_routing_stateless(start: s, prelude: s, expanded: 2, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_stateless(start: b"\xff", prelude: s, expanded: 1, edit dst: dst.as_mut_slice())!=-2: return false
+	if web_routing_stateless(start: s, prelude: b"\xff", expanded: 0, edit dst: dst.as_mut_slice())!=-2: return false
+	for i in 0..<2:
+		let n=web_routing_stateless(start: b"", prelude: b"", expanded: as_u8(i), edit dst: dst.as_mut_slice())
+		if n<=0: return false
+		let body=dst.as_slice().take(as_u32(n))
+		if (web_routing_find(s: body, key: b"const roots=", start: 0)<body.len)!=(i==1): return false
+		if (web_routing_find(s: body, key: b"notfound?1:depth", start: 0)<body.len)!=(i==0): return false
+	if web_routing_patch_runtime(s: s, each: 2, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routing_patch_runtime(s: b"function patch(", each: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	let patch=b"function patch(node.onclick=row.press||null;r.exact="
+	return web_routing_patch_runtime(s: patch, each: 0, edit dst: dst.as_mut_slice())==15 and dst.as_slice().eq_at(0,b"function patch(")
+
+pub fn test_web_routing_session_seams() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,4096]=fixed_new()
+	if web_routing_encoder(flags: 4, edit dst: d.as_mut_slice())!=-3 or web_routing_encoder(flags: 3, edit dst: d.as_mut_slice())!=0: return false
+	if web_routing_encoder(flags: 1, edit dst: d.as_mut_slice())<=0: return false
+	if web_routing_pane(inert: 2, covered: b"", edit dst: d.as_mut_slice())!=-3: return false
+	if web_routing_pane(inert: 1, covered: b"\xff", edit dst: d.as_mut_slice())!=-2: return false
+	if web_routing_pane(inert: 1, covered: b"x", edit dst: d.as_mut_slice())<=0 or not d.as_slice().eq_at(0,b"'data-route-pane':(x?'':null)"): return false
+	if web_routing_pane(inert: 0, covered: b"x", edit dst: d.as_mut_slice())<=0 or not d.as_slice().eq_at(0,b"'data-route-pane':''"): return false
+	if web_routing_pass(edit dst: d.as_mut_slice(), n: -2, name: b"x", yes: false)!=-2: return false
+	if web_routing_session(s: b"", flags: 1073741824, root: 0, edit dst: d.as_mut_slice())!=-3: return false
+	if web_routing_session(s: b"\xff", flags: 0, root: 0, edit dst: d.as_mut_slice())!=-2: return false
+	if web_routing_session(s: b"/*embed{*/", flags: 83886080, root: 0, edit dst: d.as_mut_slice())!=-3: return false
+	if web_routing_session(s: b"/*embed{*//*}else{*/", flags: 83886080, root: 0, edit dst: d.as_mut_slice())!=-3: return false
+	let marker=b"/*embed{*/L/*}else{*/R/*}embed*/"
+	if web_routing_session(s: marker, flags: 83886081, root: 0, edit dst: d.as_mut_slice())!=1 or d[0]!=76: return false
+	if web_routing_session(s: marker, flags: 83886080, root: 0, edit dst: d.as_mut_slice())!=1 or d[0]!=82: return false
+	let key=b"/*fallback.root*/"
+	if web_routing_session(s: key, flags: 67108864, root: 0, edit dst: d.as_mut_slice())!=12 or not d.as_slice().eq_at(0,b"routeRows[0]"): return false
+	if web_routing_session(s: key, flags: 67108864, root: 4294967295, edit dst: d.as_mut_slice())<=12 or not d.as_slice().eq_at(0,b"routeRows.find"): return false
+	if web_routing_session(s: key, flags: 83902464, root: 7, edit dst: d.as_mut_slice())!=12: return false
+	if web_routing_session(s: key, flags: 83908608, root: 7, edit dst: d.as_mut_slice())<=12: return false
+	var f: FixedArray[u32,2]=fixed_new()
+	f[1]=7
+	let record=b"/*frame-record{*/F/*}else{*/X/*}frame-record*//*visit-frame{*/V/*}else{*/Y/*}visit-frame*//*arrival.cover*//*arrival.pane*//*arrival.overlay*//*route.blur*/"
+	if web_routes_emit(s: record, flags: 1024, root: 0, frames: f.as_slice(), blur: b"", edit dst: d.as_mut_slice())!=-3: return false
+	if web_routes_emit(s: record, flags: 0, root: 0, frames: f.as_slice(), blur: b"\xff", edit dst: d.as_mut_slice())!=-2: return false
+	for i in 0..<3:
+		let n=web_routes_emit(s: record, flags: 0, root: 0, frames: f.as_slice().take(i), blur: b"", edit dst: d.as_mut_slice())
+		if n<=0: return false
+		let body=d.as_slice().take(as_u32(n))
+		if i==0 and not body.eq_at(0,b"XYr.querySelector("): return false
+		if i!=0 and not body.eq_at(0,b"FVr.querySelector("): return false
+		if (web_routing_find(s: body, key: b":is([data-k^='n0['],[data-k^='n7['])", start: 0)<body.len)!=(i==2): return false
+	return true

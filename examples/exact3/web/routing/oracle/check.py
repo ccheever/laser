@@ -60,6 +60,8 @@ def reference():
     path = Path('oracle/vectors.tsv')
     if mode in ('harvest','templates'): path.write_text(v)
     assert path.read_text()==v
+    import options
+    options.collect(w,src,run,mode in ("templates","harvest"))
 
 def literal(h):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in bytes.fromhex(h))+'"'
@@ -87,6 +89,14 @@ def replay(k,seed=False):
 \tvar detail: FixedArray[u32,1]=fixed_new()
 \tlet n={call}
 \treturn {check}''')
+    from options import cases as writer_cases
+    options=list(writer_cases())
+    for op,flags,args,expected in options:
+        tests.append(f"""pub fn test_web_routing_{op}_{flags}() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,4096]=fixed_new()
+	let n=web_routing_{op}(flags: {flags}, {args}, edit dst: buf.as_mut_slice())
+	return n=={len(expected)//2} and buf.as_slice().eq_at(0,{literal(expected)})""")
     from fixtures import tests as term_tests
     tests+=term_tests(literal)
     t = w/'replay.lsrk'
@@ -95,7 +105,8 @@ def replay(k,seed=False):
         body=body.replace('if yes:', 'if not yes:',1).replace('launch.attach();queueMicrotask','launch.skip();queueMicrotask',1)
         body=body.replace("redirect:'error'","redirect:'wrong'").replace('if t.modules==1:', 'if t.modules==0:',1)
         body=body.replace('name: b"work", yes: (flags&1)!=0','name: b"work", yes: (flags&1)==0')
-    t.write_text(body+'\n'+'\n'.join(tests)+'\n'+Path('oracle/private.lsrk').read_text())
+    from limits import cursor_cases
+    t.write_text(body+'\n'+'\n'.join(tests)+'\n'+Path('oracle/private.lsrk').read_text()+cursor_cases())
     r=json.loads(run(laser,'test',t,'--json',fail=seed))
     if seed:
         assert not r['ok'] and r['failed']
@@ -103,7 +114,7 @@ def replay(k,seed=False):
     else:
         assert r['ok'] and r['passed']==t.read_text().count('pub fn test_web_')
         assert r['arms']==['native-o3','native-asan-ubsan','pilot']
-        stage.update(vectors=len(tests),templates=len(cases),terms_and_paths=len(Path('oracle/fixture.jsonl').read_text().splitlines()),manifest_rows=len(Path('oracle/manifests.jsonl').read_text().splitlines()),passed=r['passed'],arms=r['arms'])
+        stage.update(vectors=len(tests),templates=len(cases),writer_options=len(options),terms_and_paths=len(Path('oracle/fixture.jsonl').read_text().splitlines()),manifest_rows=len(Path('oracle/manifests.jsonl').read_text().splitlines()),passed=r['passed'],arms=r['arms'])
         print(r['passed'],'passed')
 
 def mutations():
@@ -165,7 +176,7 @@ def main():
         if mode=='generated': return
         replay(k)
         replay(k,True)
-        stage['wasm']=int(run('node','oracle/wasm.mjs',w/'webrouting.wasm'))
+        stage['wasm']=int(run('node','oracle/wasm.mjs',w/'webrouting.wasm','extended'))
         assert stage['wasm']==stage['vectors']
     if mode in ('check','vectors'):
         mutations()

@@ -73,6 +73,13 @@ for (const line of readFileSync("oracle/manifests.jsonl", "utf8").trimEnd().spli
     call("routing_manifest", [0, 0, Buffer.from(pattern), Buffer.from(document), Buffer.alloc(0)],
         expected.length, expected)
 }
+if (["private","extended"].includes(process.argv[3])) {
+    for (const line of readFileSync("oracle/options.tsv","utf8").trimEnd().split("\n")) {
+        const [op,f,result]=line.split("\t")
+        const parts=op==="startup"?["true","refused"]:["HREF","TX"]
+        call("routing_"+op,[+f,...parts.map(x=>Buffer.from(x))],4096,Buffer.from(result,"hex"))
+    }
+}
 console.log(calls)
 if(process.argv[3]==="private") {
     assert.equal(k.laser_web_routing_private(heap),0)
