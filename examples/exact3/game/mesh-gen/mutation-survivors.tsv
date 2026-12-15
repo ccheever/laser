@@ -16,3 +16,4 @@ foliage.lsrk	46	condition to false	Maximum (0.94+0.52)/1.46 is at most 1 in f32.
 foliage.lsrk	47	< to <=	Minimum elevation is -0.48 so h is strictly positive.
 foliage.lsrk	47	condition to false	Minimum elevation is -0.48 so h is strictly positive.
 foliage.lsrk	120	true to false	mg_foliage's return is discarded after filling the suffix.
+compose.lsrk	64	or to and	Each successful writer emits its planned counts by construction. A color length mismatch exits before this assertion. No external cursor is accepted.

@@ -34,3 +34,15 @@ and synthetic nonunit inputs to exercise both dot product clamps.
 
 The paired workload builds oriented boxes. It includes adapter traffic and
 validation and excludes foliage, callback time and large imported shapes.
+
+The separate kmutate scans initially refused 31 of 40 mesh changes, 26 of
+40 solid changes, 27 of 40 foliage changes and 32 of 40 composition changes.
+I reapplied the 26 behavior-changing survivors to the expanded replay, which
+refused each one. On ambiguous lines all matching operator positions were
+tested. The other 18 changes are listed in mutation-survivors.tsv. Private
+success sentinels do not control publication. K validates both emitted counts
+against the requested tail. The scan line numbers in oracle/km.tsv precede
+the 16-line face budget insertion at mesh.lsrk line 156. The new tests cover
+the exact axis and transport cutoffs, leaf clamping, individual storage
+shortages, incomplete index triples and exact degeneracy threshold. Lean
+refused a three-iteration test loop, so the three assertions are explicit.
