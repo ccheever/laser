@@ -1071,7 +1071,10 @@ wasm32-unknown-unknown. Set LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR,
 LASER_CACHE_DIR and RUST_TREE to their absolute locations in the environment.
 The shared environment also works alone. In that case the script uses
 EXACT3_BASE, a fresh temporary build directory, a local cache and two
-Cargo jobs. Cargo uses the preloaded registry in offline mode. Run from this directory.
+Cargo jobs. Cargo uses the preloaded registry in offline mode. The root sets LASER_WASM_CC to oracle/wasm-cc.sh. This passes
+-mbulk-memory to the selected Clang so an overlapping copy in the jobs
+group lowers to memory.copy. The joined Wasm needs bulk memory and the
+check rejects any runtime imports. Run from this directory.
 
 ```bash
 ./check.sh
@@ -1155,9 +1158,9 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 
 | Files | Lines |
 |---|---:|
-| check.sh | 25 |
+| check.sh, oracle/wasm-cc.sh | 34 |
 | oracle/check.rs, style.rs, values.rs, trace.rs, read.rs, roots.rs | 1164 |
-| oracle/*.py excluding bench.py | 1073 |
+| oracle/*.py excluding bench.py | 1086 |
 | oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs | 573 |
 | oracle/adapter sources | 1140 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |

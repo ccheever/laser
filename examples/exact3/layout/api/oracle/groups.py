@@ -186,6 +186,16 @@ def combined(evidence, check_groups=True):
     for target,flags in [("native64",["--static-lib",OUT/"libcombined.a"]),("wasm32",["-o",OUT/"combined.wasm"])]:
         result["targets"][target]=verify(joined,target)
         build(joined,target,flags)
+    # Fail closed if the standalone join acquires any runtime imports.
+    module=OUT/"combined.wasm"
+    js="""const mod=new WebAssembly.Module(require('node:fs').readFileSync(process.argv[1]))
+const imports=WebAssembly.Module.imports(mod)
+if(imports.length) throw new Error(JSON.stringify(imports))
+console.log(WebAssembly.Module.exports(mod).length)"""
+    exports=int(subprocess.check_output(["node","-e",js,module],text=True))
+    result["commands"].append("inspect combined.wasm with WebAssembly.Module.imports and exports in Node")
+    result["wasm"]={"exports":exports,"imports":0,"bytes":module.stat().st_size,
+                    "clang_flags":["-mbulk-memory"] if os.environ.get("LA_WASM_CLANG") else []}
     result["failed_groups"]=failures
 
 

@@ -208,8 +208,11 @@ The change under “tree” above is still needed.
 
 Accepted. The full join uses observe, then jobs, then txn, exactly once
 each. No ABI probes enter the production manifest. Jobs should retain a
-validated fragment before accepting a box answer. Consume holds from
-the end and acknowledge only successful releases. Observe supplies the
+validated fragment before accepting a box answer. Release the unequal
+answer first, then the accepted prefix in original insertion order.
+HeldAnswers::drop in incremental/revalidate.rs calls drain(..), so
+reversing the whole prefix would be wrong. Acknowledge only successful
+releases. The txn counter can decrement independently of the cursor. Observe supplies the
 parent-visible summary comparison. Keep the memo and journal transfer
 rules described in jobs/NOTES.md. Core will test the joined answer and
 release path. The complete session and all frame providers remain open.
@@ -221,3 +224,13 @@ service. Forwarding and views agree on the padding-edge inset. No group
 must change its line-count convention for the combined gate. The root
 checks paths and file kinds, validates both standard line-count forms
 and reports the brief's counts from the independent inventory.
+
+
+### jobs and standalone Wasm
+
+The full Wasm link with Clang 18.1.3 reported an undefined memmove.
+The trigger is the repeated large record in la_job_leaf_begin. Keep
+the existing K. The root sets LASER_WASM_CC to oracle/wasm-cc.sh to
+enable Wasm bulk memory. If your standalone link fails with this error,
+use the same wrapper in your group check. A joined module built with
+the option has no imports.

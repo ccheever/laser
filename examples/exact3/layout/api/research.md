@@ -536,3 +536,19 @@ fits in 56 bits. The remaining cases are detailed in the survivor ledger.
 Types rejected 37 of 40 seeds. All three surviving changes differ only
 at zero, where the operation on the alternate branch is an identity.
 No timeouts. The survivor ledger gives each comparison and its effect.
+
+## Full join and Wasm bulk memory
+
+All eleven other manifests joined at d45a2a5d3. The first run stopped
+on an assertion about calculation.rs length. The authors used both wc -l
+and the brief's newline split. The runner now checks either convention
+and sums the brief's inventory. Both targets approved 6,099 of 10,739
+sites for 2,231 symbols. Native linked. Wasm failed with an undefined
+memmove in wasm-ld-18. LLVM lowered the copy of the two identical reads
+in la_job_leaf_begin to an overlapping block move. A 72-byte row plus a
+boolean between the repeated fields suffices to reproduce the failure
+on Clang 18.1.3. See the lead blocker report for the reduced example.
+Using -mbulk-memory through LASER_WASM_CC leaves the K and compiler
+unchanged. A direct Lean release build then produced a 677,612-byte
+module with 1,467 exports and no imports. This requires a runtime that
+implements the Wasm bulk memory extension.
