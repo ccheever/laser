@@ -121,30 +121,8 @@ def install(package):
         }
     }
 ''')
-    src = splice(src, '        #[cfg(not(exact_core_no_std))]\n        {\n            let is_shown =',
-                 '        if let Some(refused) = self.refused_at_posting', '''
-        let shown = matches!(&event, Event::Shown { .. });
-        #[cfg(exact_native)]
-        let (shown, native, submit, nested) = (
-            shown || matches!(&event, Event::Native { .. }),
-            self.view.sites.submit,
-            matches!(&event, Event::Submit { .. }),
-            matches!(&event, Event::Shown{input,..} if matches!(input.as_ref(), Event::Submit{..})),
-        );
-        #[cfg(not(exact_native))]
-        let (native, submit, nested) = (false, false, false);
-        #[cfg(not(exact_core_no_std))]
-        let (captured, raw) = (self.receiver.captured, self.refuses_raw_clock(&event));
-        #[cfg(exact_core_no_std)]
-        let (captured, raw) = (false, false);
-        match ce_bindings::ce_post_gate(captured, shown, native, submit, nested, raw).unwrap() {
-            0 => {}
-            3 => return self.enqueue(event, false, false),
-            5 => return Verdict::AppRefused,
-            8 => return Verdict::WrongSession,
-            other => panic!("bad post action {other}"),
-        }
-''')
+    src = splice(src, '    fn post(&mut self, event: Event)', '    #[cfg(not(exact_core_no_std))]\n    fn post_worker(',
+                 Path('oracle/adapter/post.rs').read_text())
     src = splice(src, '    fn run(&mut self) -> Verdict {', '    fn deliver(&mut self,',
                  Path('oracle/adapter/run.rs').read_text() + '\n')
     src = splice(src, '    fn take_revision(&mut self)', '    fn open(&mut self,',

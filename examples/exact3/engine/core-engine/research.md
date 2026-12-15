@@ -881,3 +881,14 @@ The check lists every matching snapshot for every original copy before
 building. If a copy matches none, it exits with the path. Appending a
 newline to a private scratch copy of radix.lsrk exercised this refusal.
 Standalone group runs retain the dependencies selected by their writers.
+
+## Post order
+
+[observed] The previous bridge read refuses_raw_clock before the shown
+capture and native submit checks. The pin can finish without this read.
+A probe substitutes observable method calls around the pinned post
+body and changes the capture bit during sync_auth_fence. Its four cfg
+combinations exercise both kinds of submit, ordinary shown input, a
+native event and other input. The adapted method and K replay matched
+all 640 results and call sequences. These are isolated synthetic peers
+for the gate, not evidence for the implementation of the receiver.

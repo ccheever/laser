@@ -101,14 +101,14 @@ fn test_ce_life_wakes() -> bool:
 
 @export_abi
 fn test_ce_engine_policy() -> bool:
-	if ce_post_gate(captured:false,shown:false,native_submit:true,submit:false,nested_submit:false,raw_clock:false)!=0: return false
+	if ce_post_step(prior:1,clock:true,captured:false,shown:false,native_submit:true,submit:false,nested_submit:false,answer:false)!=2: return false
 	if ce_link_mask(properties:15,allow:11,tab_bit:8,plan_tabs:0)!=3: return false
 	if ce_link_mask(properties:1,allow:0,tab_bit:8,plan_tabs:8)!=8: return false
-	if ce_post_gate(captured:true,shown:true,native_submit:false,submit:false,nested_submit:false,raw_clock:true)!=8: return false
-	if ce_post_gate(captured:false,shown:true,native_submit:true,submit:false,nested_submit:true,raw_clock:false)!=3: return false
-	if ce_post_gate(captured:false,shown:false,native_submit:true,submit:true,nested_submit:false,raw_clock:false)!=8: return false
-	if ce_post_gate(captured:false,shown:false,native_submit:false,submit:false,nested_submit:false,raw_clock:true)!=5: return false
-	if ce_post_gate(captured:false,shown:false,native_submit:false,submit:true,nested_submit:false,raw_clock:false)!=0: return false
+	if ce_post_step(prior:1,clock:true,captured:true,shown:true,native_submit:false,submit:false,nested_submit:false,answer:true)!=8: return false
+	if ce_post_step(prior:1,clock:true,captured:false,shown:true,native_submit:true,submit:false,nested_submit:true,answer:false)!=3: return false
+	if ce_post_step(prior:1,clock:true,captured:false,shown:false,native_submit:true,submit:true,nested_submit:false,answer:false)!=8: return false
+	if ce_post_step(prior:2,clock:true,captured:false,shown:false,native_submit:false,submit:false,nested_submit:false,answer:true)!=5: return false
+	if ce_post_step(prior:1,clock:true,captured:false,shown:false,native_submit:false,submit:true,nested_submit:false,answer:false)!=2: return false
 	if ce_back_dropped(blocked:false,routed:true,has_visit:true,want:42,top:42,has_top:true): return false
 	if not ce_back_dropped(blocked:false,routed:true,has_visit:true,want:42,top:42,has_top:false): return false
 	if not ce_back_dropped(blocked:true,routed:false,has_visit:false,want:0,top:0,has_top:false): return false

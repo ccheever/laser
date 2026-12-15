@@ -150,3 +150,13 @@ On 3, set the intrinsic dimension once and return the layout result
 with applied true. On 4, mark the view changed. The other results
 report dropped (0), refused (1) or ended (2) without publication.
 The native-specific fixture is isolated from the default product.
+
+## Posting one event
+
+Pass the last ce_post_step request as the next cursor. Start at zero.
+On 1 synchronize the auth fence and return the updated capture state.
+On 2 query the clock policy and return its boolean result. On 4 retain
+the refusal and report whether it is present. Request 3 transfers the
+event to the queue once. Requests 5, 6 and 8 return AppRefused, the
+retained refusal or WrongSession. The event stays with this call until
+the transfer or refusal. No clock query runs after an early refusal.

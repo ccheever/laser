@@ -9,6 +9,7 @@ import sys
 import check as c
 import join
 import measure
+import post
 from sides import literal
 from stack import boolean, driver
 
@@ -95,7 +96,7 @@ fn test_ce_life_read_effects() -> bool:
 		if not ce_check_reads(flags:data.read_u32_le(at),count:data.read_u32_le(at+4),expected:data.read_u32_le(at+8),order:data.read_u64_le(at+12)): return false
 	return true
 """
-    return tests + measure.tests()
+    return tests + measure.tests() + post.tests()
 
 
 def mutations():
@@ -179,6 +180,11 @@ def mutations():
         ('tab selection', 'properties&allow', 'properties|allow'),
         ('retirement detaches', 'previous==1 and session', 'previous==1 and not session'),
         ('poll yield', 'if ready: return 4\n\t\treturn 6', 'if ready: return 4\n\t\treturn 5'),
+        ('auth fence', 'if prior==0: return 1\n\tif prior==1:\n\t\tif captured', 'if prior==0: return 2\n\tif prior==1:\n\t\tif captured'),
+        ('clock inquiry', 'if clock: return 2\n\t\treturn 4', 'if not clock: return 2\n\t\treturn 4'),
+        ('clock refusal', 'if answer: return 5', 'if not answer: return 5'),
+        ('general refusal', 'if answer: return 6', 'if not answer: return 6'),
+        ('post enqueue', 'if answer: return 6\n\t\treturn 3', 'if answer: return 6\n\t\treturn 8'),
         ('captured', 'if captured and shown:', 'if captured and not shown:'),
         ('nested submit', 'if nested_submit: return 3', 'if nested_submit: return 8'),
         ('fence', 'not has_top or want!=top','has_top or want!=top'),
@@ -220,15 +226,19 @@ def main():
         return
     c.source_check()
     assert harvest() == text
+    events = (base / 'post.jsonl').read_text()
+    assert post.capture(c) == events
     assert measure.capture(c) == (base / 'measure.jsonl').read_text()
     c.build('lifecycle', source)
+    assert post.capture(c, adapted=True) == events
     assert measure.capture(c, adapted=True) == (base / 'measure.jsonl').read_text()
     entry = c.replay('lifecycle', source, tests, mutations())
     counts = [json.loads(row)[0] for row in text.splitlines()]
-    entry.update(measurements=len((base / 'measure.jsonl').read_text().splitlines()),
+    entry.update(post_requests=len(events.splitlines()), measurements=len((base / 'measure.jsonl').read_text().splitlines()),
                  read_traces=counts.count('reads'), wakes=counts.count("wake"), products=counts.count("product"), tabs=counts.count("tabs"), samples=counts.count("admit"), operations=counts.count("life"), queue=counts.count("queue"),
                  revisions=counts.count("revision"), opens=counts.count("open"), kept=counts.count("kept"), selections=counts.count("selection"), retirement='observed public trace and private order tests')
-    entry['commands'] += ['rustc engine/oracle/measure.rs with pinned set_native_intrinsic then ce_measure',
+    entry['commands'] += ['rustc engine/oracle/post.rs with pinned post then adapter and liblifecycle.a in four cfg combinations',
+                          'rustc engine/oracle/measure.rs with pinned set_native_intrinsic then ce_measure',
                           'rustc same fixture with oracle/adapter/measure.rs and liblifecycle.a then ce_measure_k',
                           stock.description,
                           'rustc --edition=2021 engine/oracle/capture.rs against the reported artifacts']
