@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/app_data.rs,402,src,partial,1,count.lsrk entry.lsrk fold.lsrk,Count and resource reads and bytecode remap. Rust owns builder and page key rebuild
-web/src/app_data_esm.rs,1330,src,partial,1,esm.lsrk wire.lsrk runtime.lsrk arguments.lsrk assets.lsrk,Rules edits hashing argument emission and runtime. Rust owns OXC import graph and tool driver
+web/src/app_data_esm.rs,1330,src,partial,1,esm.lsrk wire.lsrk runtime.lsrk arguments.lsrk assets.lsrk selection.lsrk,Rules edits hashing argument emission and runtime. Rust owns OXC import graph and tool driver
 web/src/app_data_publication_tests.rs,522,test,untouched,0,,Active cases run through adapter. Ignored evaluator fixtures outstanding
 web/src/app_data_rust.rs,153,src,partial,1,protocol.lsrk,Tool routing and success frame. Rust handles process transport and diagnostic objects
 web/src/app_data_rust_plan.rs,414,src,partial,1,entry.lsrk evaluate.lsrk fold.lsrk,Selection request cache and order checks. Rust owns settlement and value conformance
 web/src/app_data_tests.rs,428,test,untouched,0,,Active cases run through adapter. Ignored browser fixture outstanding
 web/src/app_data_types.rs,72,src,partial,1,types_check.lsrk,Outcome messages and source coordinates. Rust owns declaration collection and checker calls
-web/tests/authored_data.rs,1214,test,untouched,0,,Interface only
+web/tests/authored_data.rs,1214,test,untouched,0,,Publisher and dataset outside this group. Snapshot and rolldown failures recorded
 web/tests/caltrain-home/home_data.rs,326,test,replayed,1,entry.lsrk evaluate.lsrk fold.lsrk,Three original home_data cases through adapter. Surrounding publisher in Rust

@@ -96,6 +96,8 @@ fn web_data_known(code: Slice[u8], resources, inputs, slots, derives: Slice[u32]
 				duplicate=true
 				break
 		if duplicate: continue
+		// Each distinct span originates in one table and has two possible modes.
+		if as_u64(seen.len)>=2*(as_u64(inputs.len/2)+as_u64(slots.len/3)+as_u64(derives.len/3)): return 3
 		if not seen.push(body): return 3
 		if body.offset>code.len or body.count>code.len-body.offset: return 3
 		let data=code.tail(body.offset).take(body.count)

@@ -10,14 +10,11 @@ rust=Path(env.get('RUST_TREE','.')).resolve()
 report=dict(compiler_pin=env["K_PIN"],rust_pin=env['EXACT3_PIN'],host=platform.platform(),failures=[])
 stage=report['rung1']=dict(commands=[])
 src=work/'webdata.lsrk'
-files=['count.lsrk','entry.lsrk','fold.lsrk','evaluate.lsrk','types_check.lsrk','protocol.lsrk','esm.lsrk','wire.lsrk','runtime.lsrk','arguments.lsrk']
-
-
 def clean(s):
     for name in ['LASER','TMPDIR','CARGO_TARGET_DIR','RUST_TREE','HOME']:
         if env.get(name):
             s=s.replace(env[name],'$'+name)
-    return s
+    return s.replace(str(Path('..').resolve()),'$WEB')
 
 
 def run(*args, reject=False, **kwargs):
@@ -87,17 +84,45 @@ def replay():
     assert result['passed']==tests.count('pub fn test_web_')
     stage.update(passed=result['passed'],arms=result['arms'])
     print(result)
+    wasm=work/'replay.wasm'
+    run(laser,'build',path,'--release','--lean','--target=wasm32','-o',wasm)
+    stage['wasm32']=json.loads(run('node','oracle/wasm.mjs',wasm,str(result['passed'])))
     if mode=='k': return
+    from mutate import subset
+    env['WEB_SHARED']=str(Path('..').resolve())
+    code=subset('count.lsrk')
+    path=work/'fault.lsrk'
     faults=[('canonical','src[at]==48','src[at]==49'),('max unit','unit>65535: return -1','unit>=65535: return -1'),
             ('unit visits','visits+=1\n\t\t\tlet pair','visits+=0\n\t\t\tlet pair'),
             ('query limit','length>16777216','length>=16777216')]
     stage['refused']=[]
     for label,a,b in faults:
         assert code.count(a)==1,a
-        path.write_text(code.replace(a,b)+'\n'+tests)
+        path.write_text(code.replace(a,b))
         r=json.loads(run(laser,'test',path,'--json',reject=True))
         assert r['failed'] and not r['ok']
         stage['refused'].append(label)
+
+
+def harvest():
+    run('python3','-B','oracle/harvest.py')
+    stage['harvest']={}
+    for name in ['entry.jsonl','esm.jsonl','args.jsonl']:
+        actual=(work/name).read_bytes()
+        if mode=='harvest':
+            Path('oracle',name).write_bytes(actual)
+        assert actual==Path('oracle',name).read_bytes(),name
+        stage['harvest'][name]=len(actual.splitlines())
+
+
+def audit():
+    run('python3','-B','oracle/audit.py')
+    results=json.loads((work/'audit/audit.json').read_text())
+    stage['mutations']=results
+    assert sorted(results)==sorted(p.name for p in Path('.').glob('*.lsrk'))
+    for name,r in results.items():
+        if r.get('attempts')!=8 or any(row['result']!='refused' for row in r['rows']):
+            report['failures'].append('Check mutations of '+name)
 
 
 def main():
@@ -109,7 +134,16 @@ def main():
     build()
     stage=report['rung2']=dict(commands=[])
     if mode!='k': count()
+    if mode in ['harvest','check']: harvest()
     if mode!='bench': replay()
+    if mode=='check':
+        audit()
+        import suite
+        global_stage=report['rung3']=dict(commands=[])
+        stage=global_stage
+        if not suite.suite(work,rust,run,clean,stage):
+            report['failures'].append('Integrated suite failed. See rung3 for the affected commands.')
+        if report['failures']: raise SystemExit(1)
 
 
 try:
@@ -119,4 +153,4 @@ except Exception as exc:
     raise
 finally:
     if mode in ['check','vectors']:
-        Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        (Path('evidence.json') if mode=='check' else work/'vectors.json').write_text(json.dumps(report,indent=2)+'\n')

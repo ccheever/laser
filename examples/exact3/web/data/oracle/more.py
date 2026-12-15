@@ -10,6 +10,12 @@ def install(web,replace,part):
     s=replace(s,'    matches!(\n        name,\n        "constructor"','fn is_math_ident','    k::web_data_forbidden(name.as_bytes(),false).unwrap()\n}\n')
     s=replace(s,'    let mut edits: Vec<','/// Express a Contract',part('apply'))
     s=replace(s,'    if depth > 32 {','pub(crate) fn source_arguments',part('encode'))
+    s=s.replace('self.exports.contains(name)', '''{
+            let (store,spans)=name_rows(self.exports.iter(),std::iter::once(name));
+            k::web_data_page_calls(&store,&spans,self.exports.len() as u32).unwrap()==1
+        }''')
+    s=replace(s,'pub(crate) fn page_calls(', '/// Emit the `resources[i]`',part('selection'))
+    s=replace(s,'    let wrapped = Plan::new(plan);','        let member = crate::resource::sources::family_member',part('admit'))
     s=replace(s,'    let deferred = if','/// Emit the lazy ESM',part('resource'))
     s=replace(s,'pub(crate) fn runtime(', '/// Check that all',part('esm'))
     p.write_text(s.replace('    mut remove: Vec','    remove: Vec'))

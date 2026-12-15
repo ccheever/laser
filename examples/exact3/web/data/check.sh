@@ -12,4 +12,5 @@ if ! command -v "wasm-ld-$version" >/dev/null; then
     ln -sf "$(command -v wasm-ld)" "$TMPDIR/linker/wasm-ld-$version"
     export PATH="$TMPDIR/linker:$PATH"
 fi
+if [[ "${1:-}" == mutations ]]; then exec python3 -B oracle/audit.py "${@:2}"; fi
 exec python3 -B oracle/check.py "$@"
