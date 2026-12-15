@@ -22,6 +22,10 @@ mod fixtures {
     fn registration<L:Limits>()->Registration{kinematic::register::<L>(collide::register::<Two>(Registration::new()))}
     include!(concat!(env!("S"),"/fixture.rs"));
     pub fn run(){
+        for i in [0,24,25,49,50,99] {
+            let m=bench_motion(i);
+            println!("kin_bench_case(i: {i}, x: {}, y: {}, z: {})",m.x.to_bits(),m.y.to_bits(),m.z.to_bits());
+        }
         for &(r,h) in CASES {
             let c=Character::new(r,h);
             println!("kin_defaults(radius: {}, height: {}, slope: {}, step: {}, snap: {}, skin: {})",

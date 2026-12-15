@@ -69,24 +69,28 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "source_sha256": "8fb89504e356fb7559c7642fd39b014bee3de93d62505fd0b01e69d4ee141447",
+  "source_sha256": "d4ec178de5dd8229c3752ead3bef0cf296ec0067760efcbfb8fe72249e2d916e",
   "native64": {
-    "lean_approved_sites": 545,
-    "lean_total_sites": 673,
-    "residual": 128
+    "lean_approved_sites": 609,
+    "lean_total_sites": 797,
+    "residual": 188
   },
   "wasm32": {
-    "lean_approved_sites": 545,
-    "lean_total_sites": 673,
-    "residual": 128
+    "lean_approved_sites": 609,
+    "lean_total_sites": 797,
+    "residual": 188
   },
-  "vectors": 31,
-  "three_arm_passed": 31,
-  "wasm_passed": 31,
+  "vectors": 37,
+  "three_arm_passed": 37,
+  "wasm_passed": 37,
   "mutations": [
     [
       "a<b",
@@ -111,6 +115,11 @@
     [
       "word: world",
       "word: script",
+      1
+    ],
+    [
+      "i%50<25",
+      "i%50<=25",
       1
     ]
   ],

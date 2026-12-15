@@ -3,3 +3,4 @@ v_kin_steps, snap	v_kin_skin, snap
 sensor_a or sensor_b	sensor_a and sensor_b
 if s.iteration>=4	if s.iteration>=0
 word: world	word: script
+i%50<25	i%50<=25

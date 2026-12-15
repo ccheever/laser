@@ -55,3 +55,7 @@ fn kin_sensors(expected: Slice[u8], again: u32) -> bool:
 	for j in 0..<expected.len:
 		if pairs.at(j)!=as_u64(expected.at(j)): return false
 	return as_u32(kin_phase(was: true, now: true))==again
+
+fn kin_bench_case(i, x, y, z: u32) -> bool:
+	let m=kin_motion(i)
+	return f32_to_bits(m.x)==x and f32_to_bits(m.y)==y and f32_to_bits(m.z)==z
