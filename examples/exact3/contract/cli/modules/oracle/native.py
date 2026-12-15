@@ -1,0 +1,41 @@
+from pathlib import Path
+import re
+import json
+
+def compile_native(w,oracle,rust,run):
+    files=[Path(f) for line in (w/'artifacts.log').read_text().splitlines() if line.startswith('{')
+           for f in json.loads(line).get('filenames',[]) if f.endswith('.rlib')]
+    plan=next(p for p in files if p.name.split('-')[0].split('.')[0]=='libexact_plan')
+    cycles=(rust/'contract/cli/tests/it/shape_cycles.rs').read_text()
+    cases=re.findall(r'#\[test\]\s*fn (\w+)\(\)',cycles)
+    cycles=cycles.replace('#[test]','').replace('contract::compile(', 'crate::capture(')
+    (w/'cycles.rs').write_text(cycles+'\npub fn run(){' + ''.join(c+'();' for c in cases)+'}\n')
+    (w/'native.rs').write_bytes((oracle/'native.rs').read_bytes())
+    (w/'output.rs').write_bytes((oracle/'adapter/output.rs').read_bytes())
+    args=(w/'rust.args').read_text().replace('harvest','native')
+    args+='--extern\nexact_plan='+str(plan)+'\n--extern\ncli_k=libcli_k.rlib\n'
+    (w/'native.args').write_text(args)
+    run(2,'link',['rustc','--crate-name','cli_k','--edition=2024','--crate-type=rlib','-O',
+                'abi/modules.rs','-L','native=.','-l','static=modules','-o','libcli_k.rlib'])
+    run(2,'compile_native',['rustc','@native.args'])
+
+def wasm(w,oracle,laser,run):
+    code=(w/'tests.lsrk').read_text()
+    names=re.findall(r'^pub fn (test_cli_\w+)\(',code,re.M)
+    code=code.replace('pub fn test_cli_', '@export_abi\npub fn test_cli_')
+    (w/'wasm.lsrk').write_text(code)
+    exports=[x for f in names for x in ('--wasm-export','laser_'+f)]
+    run(1,'wasm_build',[laser,'build','wasm.lsrk','--target=wasm32','--release','--lean',
+                        '--wasm-ld-arg','-zstack-size=1048576',*exports,'-o','modules.wasm'])
+    result=run(2,'wasm',['node',oracle/'wasm.js','modules.wasm',str(len(names))])
+    return int(result.split()[0])
+
+def generated(w,oracle,laser,run):
+    import join
+    s=join.join()
+    (w/'roundtrip.lsrk').write_text(s+'\n'+(oracle/'roundtrip.lsrk').read_text())
+    run(1,'roundtrip_build',[laser,'build','roundtrip.lsrk','--release','--lean','--static-lib','libroundtrip.a','--emit-abi','abi'])
+    (w/'generate.rs').write_bytes((oracle/'generate.rs').read_bytes())
+    (w/'generate.args').write_text((w/'rust.args').read_text().replace('harvest','generate')+'-L\nnative=.\n-l\nstatic=roundtrip\n')
+    run(2,'compile_generated',['rustc','@generate.args'])
+    return run(2,'generated',['./generate']).strip()

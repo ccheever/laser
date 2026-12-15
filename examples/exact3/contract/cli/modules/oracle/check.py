@@ -36,6 +36,8 @@ def run(rung, name, args, cwd=w, refuse=False):
     s=p.stdout.decode(errors='replace')
     item=dict(name=name,command=clean(shlex.join(map(str,args))),cwd=clean(str(cwd)),exit=p.returncode)
     evidence['rungs'][str(rung)].append(item)
+    if m:=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',s):
+        item.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     if m:=re.search(r'LEAN (?:CHECKED \(.*?ms, )?(\d+)/(\d+)',s):
         item.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     if m:=re.search(r'(\d+)/(\d+) passed \(Native',s):
@@ -60,11 +62,21 @@ def reference():
         args.extend(['-L','dependency='+str(directory)])
     (w/'rust.args').write_text('\n'.join(args)+'\n')
     src=rust/'contract/cli/src'
+    # Capture the source strings built by the pinned test code. Only
+    # the fixture copy is instrumented. The reference bodies stay intact.
+    test=(src/'modules.rs').read_text().split('mod tests {',1)[1]
+    test=test.split('let errors = desugar')[0].replace('use super::*;', 'use contract_syntax::*;')
+    test=re.sub(r'#\[test\]\s*fn declare_\w+\(\)', 'pub fn run()',test)
+    fmt=(src.parent/'tests/it/modules.rs').read_text().split('let out =')[0]
+    fmt=fmt[fmt.index('const HEAD'):].replace('#[test]','')
+    (w/'fixture.rs').write_text(fmt+'crate::cases::dotted(&src); }\n'+test+
+        'crate::cases::case(&file,&[],false); } fmt_keeps_a_dotted_keyword_tight(); }')
+    shutil.copyfile(oracle/'cases.rs',w/'cases.rs')
     for f in ['modules.rs','module_events.rs','shape_schema.rs']:
         shutil.copyfile(src/f,w/f)
     s=(src/'shape_schema.rs').read_text()
     (w/'bounded.txt').write_text(json.loads(re.search(r'contract_syntax::parse\((".*")\)',s)[1]))
-    for f in [oracle/'harvest.rs',*sorted((oracle/'adapter').glob('*.rs'))]:
+    for f in [oracle/'harvest.rs',oracle/'adapter/store.rs']:
         shutil.copyfile(f,w/f.name)
     run(2,'compile_oracle',['rustc','@rust.args'])
     return run(2,'harvest',['./harvest'])
@@ -76,11 +88,11 @@ def stage():
     from join import join
     code=join()
     (w/'modules.lsrk').write_text(code)
-    replay=(oracle/'replay.lsrk').read_text()
+    replay=(oracle/'compare.lsrk').read_text()+'\n'+(oracle/'replay.lsrk').read_text()
     cases=list(csv.reader((oracle/'vectors.tsv').open(),delimiter='\t'))
     evidence['vectors']=len(cases)
     for i,(name,a,c,data,text,expected) in enumerate(cases):
-        op=['same','written','schema','reason'].index(name)
+        op=['same','written','schema','reason','expand','bind','outer'].index(name)
         replay+=f'\npub fn test_cli_modules_{name}_{i}() -> bool:\n\treturn cli_m_replay(op: {op}, a: {a}, c: {c}, data: {lit(data)}, text: {lit(text)}, expected: {lit(expected)})\n'
     (w/'tests.lsrk').write_text(code+'\n'+replay)
     return code,replay
@@ -89,9 +101,9 @@ def check():
     if sys.argv[1:]!=['k']:
         assert reference()==(oracle/'vectors.tsv').read_text(), 'Rust reference changed'
     code,replay=stage()
-    run(1,'verify',[laser,'verify','modules.lsrk','--lean'])
+    run(1,'build',[laser,'build','modules.lsrk','--release','--lean','--static-lib','libmodules.a','--emit-abi','abi'])
     run(2,'replay',[laser,'test','tests.lsrk'])
-    assert evidence['rungs']['2'][-1]['passed']==evidence['vectors']
+    assert evidence['rungs']['2'][-1]['passed']==replay.count('pub fn test_cli_')
     for name,before,after in csv.reader((oracle/'faults.tsv').open(),delimiter='\t'):
         assert code.count(before)==1, before
         (w/'fault.lsrk').write_text(code.replace(before,after)+'\n'+replay)

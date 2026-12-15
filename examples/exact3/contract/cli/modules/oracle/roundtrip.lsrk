@@ -1,0 +1,17 @@
+@export_abi
+pub fn cli_modules_json(src: Slice[u8], edit d: Slice[u64], edit b: Slice[u8]) -> i64:
+	if d.len<8: return -1
+	d[0]=8
+	d[1]=0
+	d[2]=0
+	d[3]=0
+	let value=cli_m_parse(edit d:, edit b:, src:)
+	if d[3]!=0: return -1
+	if value==CLI_M_NONE: return -2
+	let result_id=cli_m_encode(edit d:, edit b:, root: value)
+	if d[3]!=0: return -1
+	let start=cli_m_at(d:, id: result_id)
+	let n=cli_m_len(d:, id: result_id)
+	for i in 0..<n:
+		b[i]=b[start+i]
+	return as_i64(n)

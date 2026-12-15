@@ -1,3 +1,11 @@
 same	if tag!=3 and tag!=4: return false	if tag!=3 or tag!=4: return false
-schema	if k==5:	if k==55:
+schema	b"maxItems"	b"maxItem"
 written	if k==3: cli_m_put(edit d:, edit b:, word: b"option<")	if k==3: cli_m_put(edit d:, edit b:, word: b"Option<")
+handler	b"`$1` is heard once, on the root component's outermost node"	b"`$1` is heard twice, on the root component's outermost node"
+tools	b"toolInputs"	b"toolInput"
+rewrite	b"contract-module-shape-name"	b"contract-module-shape"
+order	let order=cli_m_cmp	let order= -cli_m_cmp
+notification	b"a notification declares at most four actions"	b"a notification declares at most five actions"
+bound	b"a signed integer"	b"an integer"
+options	b"options"	b"optionz"
+state	device writes failed pending	device writez failed pending

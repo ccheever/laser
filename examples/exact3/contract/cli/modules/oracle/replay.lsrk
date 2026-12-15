@@ -21,13 +21,24 @@ fn cli_m_load(edit d: Slice[u64], data: Slice[u8]) -> bool:
 
 fn cli_m_replay(op, a, c: u32, data, text, expected: Slice[u8]) -> bool:
 	facets fuel
-	var words: FixedArray[u64,4096]=fixed_new()
+	var words: FixedArray[u64,16384]=fixed_new()
 	let d=words.as_mut_slice()
 	if not cli_m_load(edit d:, data:): return false
 	if op==0: return cli_module_same(d:, b: text, left: a, right: c)==(expected[0]==1)
-	var buf: FixedArray[u8,4096]=fixed_new()
+	var buf: FixedArray[u8,16384]=fixed_new()
 	let b=buf.as_mut_slice()
 	cli_m_put(edit d:, edit b:, word: text)
+	if op>=4:
+		if op==6:
+			let names=cli_outer_event_names(edit d:, component: a)
+			return cli_m_compare_tree(edit d:, b:, expected:, first: names, errors: CLI_M_NONE)
+		let errors=cli_m_list(edit d:)
+		d[4]=as_u64(errors)
+		let file=cli_m_get(d:, id: a, i: 0)
+		let scopes=cli_m_get(d:, id: a, i: 1)
+		if op==4: cli_m_expand(edit d:, edit b:, file:, scopes:)
+		else: cli_m_bind_events(edit d:, edit b:, file:, scopes:)
+		return cli_m_compare_tree(edit d:, b:, expected:, first: file, errors:)
 	var result_id: u32=CLI_M_NONE
 	if op==1: result_id=cli_module_written(edit d:, edit b:, ty: a)
 	else:
@@ -40,3 +51,31 @@ fn cli_m_replay(op, a, c: u32, data, text, expected: Slice[u8]) -> bool:
 			if why!=CLI_M_NONE: return false
 			result_id=cli_m_encode(edit d:, edit b:, root: obj)
 	return d[3]==0 and cli_m_is(d:, b:, id: result_id, word: expected)
+
+pub fn test_cli_modules_exhaustion() -> bool:
+	var words: FixedArray[u64,14]=fixed_new()
+	let d=words.as_mut_slice()
+	d[0]=8
+	let stack=cli_m_list(edit d:)
+	if cli_m_pop(edit d:, id: stack)!=CLI_M_NONE: return false
+	cli_m_push(edit d:, id: stack, value: 7)
+	if d[3]!=0 or cli_m_len(d:, id: stack)!=1: return false
+	cli_m_push(edit d:, id: stack, value: 8)
+	return d[3]==2 and cli_m_pop(edit d:, id: stack)==7
+
+pub fn test_cli_modules_malformed() -> bool:
+	var rows: FixedArray[u32,4]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	var cells: FixedArray[u64,1]=fixed_new()
+	var words: FixedArray[u64,32]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	rows[3]=1
+	let d=words.as_mut_slice()
+	let b=text.as_mut_slice()
+	if cli_m_import(edit d:, edit b:, bytes: b"\xff", edges: edges.as_slice(), rows: rows.as_slice(), cells: cells.as_slice())!=3: return false
+	if cli_m_import(edit d:, edit b:, bytes: b"ab", edges: edges.as_slice(), rows: rows.as_slice(), cells: cells.as_slice())!=2: return false
+	if cli_m_import(edit d:, edit b:, bytes: b"a", edges: edges.as_slice(), rows: rows.as_slice(), cells: cells.as_slice())!=0: return false
+	if d[5]!=1 or b[0]!=97: return false
+	rows[1]=2
+	edges[0]=1
+	return cli_m_import(edit d:, edit b:, bytes: b"", edges: edges.as_slice(), rows: rows.as_slice(), cells: cells.as_slice())==3
