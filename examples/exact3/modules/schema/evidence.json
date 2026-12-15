@@ -208,23 +208,36 @@
       "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
       "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
       "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
+      "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json",
       "$LASER test $SCHEMA_SCRATCH/schema/mutant.lsrk --json"
     ],
     "unicode_table_sha256": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db",
-    "unique_declarations": 921,
-    "committed_vectors": 1786,
-    "fresh_vectors": 1786,
-    "fresh_sha256": "5cd752bdbeb574ea86c0d10a0cf14a5e71b40a50c8b17c5a8080929a4e71f500",
+    "unique_declarations": 936,
+    "committed_vectors": 1910,
+    "fresh_vectors": 1910,
+    "fresh_sha256": "375b011f9acd16333f86ab94efcb51be2dac9ddbdfb17057f0b351ef17d929fb",
     "additional_host_rows": 0,
-    "reachable_functions": 433,
+    "reachable_functions": 434,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 1786,
-    "boundary_passed": 11,
-    "sha256": "5cd752bdbeb574ea86c0d10a0cf14a5e71b40a50c8b17c5a8080929a4e71f500",
+    "passed": 1910,
+    "boundary_passed": 12,
+    "sha256": "375b011f9acd16333f86ab94efcb51be2dac9ddbdfb17057f0b351ef17d929fb",
     "refused": {
       "pascal_slug\tvalue=c-32\tvalue=c": 22,
       "assemble_android_manifest\tif ms_contains_permission(base:, name:): continue\tif false: continue": 1,
@@ -269,12 +282,12 @@
       "host_support_table_lookup\tif equal: return row\tif not equal: return row": 6,
       "host_support_table_evaluate_declared_support\tis a declared refusal on\tis a refusal on": 7,
       "host_support_table_evaluate_declared_support\trefuses option $0=%1\trefuses option $0=$1": 1,
-      "check_ota_containment\tif same: change=1\tif same: change=2": 1,
+      "check_ota_containment\tif same: change=1\tif same: change=2": 3,
       "check_ota_containment\tif ms_same_artifact(s:, a: p, b: cand): base=p\tif base==MS_NONE and ms_same_artifact(s:, a: p, b: cand): base=p": 1,
       "preflight_offline\t>MS_MAX_SIGNED_HEAD_BYTES:\t>=MS_MAX_SIGNED_HEAD_BYTES:": 8,
       "preflight_offline\tor ms_flag(s:, row:, col: 2)\tor false": 1,
-      "preflight_offline\tif target==3 and not ms_flag\tif target==2 and not ms_flag": 8,
-      "preflight_offline\tif privacy+5!=surfaces\tif privacy+5==surfaces": 12,
+      "preflight_offline\tif target==3 and not ms_flag\tif target==2 and not ms_flag": 10,
+      "preflight_offline\tif privacy+5!=surfaces\tif privacy+5==surfaces": 15,
       "release_check\tif ms_ord(s:, p: old+5)==4:\tif ms_ord(s:, p: old+5)==3:": 1,
       "release_check\tlet i=5-k\tlet i=4+k": 1,
       "release_check\tnew grant\tadded grant": 3,
@@ -323,7 +336,7 @@
       "android_permissions\tif s.read_u32_le(p)==1 or not ms_has_string\tif s.read_u32_le(p)==1 and not ms_has_string": 2,
       "android_permissions\tand not ms_permission_exists\tand ms_permission_exists": 2,
       "parse_read\tmodule has no exports\tmodule needs exports": 1,
-      "parse_read\ta stream needs positive capacity\ta stream needs fixed capacity": 2,
+      "parse_read\ta stream needs positive capacity\ta stream needs fixed capacity": 6,
       "parse_read\texpected once, replay-safe or coalesce-latest\texpected replay": 1,
       "parse_read\twindow_ms\twindow_size": 1,
       "parse_read\tincorrect module indentation\tbad indentation": 1,
@@ -372,13 +385,13 @@
       "module_schema_from_toml\tduplicate key\trepeated key": 16,
       "module_schema_from_toml\t\\x22unattended\\x22\t\\x22attended\\x22": 1,
       "module_schema_from_toml\tif code==119: return ms_put(edit dst:, edit n:, v: b\"16\")\tif code==119: return ms_put(edit dst:, edit n:, v: b\"17\")": 1,
-      "module_schema_from_toml\tkey with no value\tkey is empty": 2,
-      "protocol_schema_from_toml\tif tag==27 and protocol and index==15\tif tag==27 and protocol and index==16": 53,
-      "protocol_schema_from_toml\tmissing field \\x60\tabsent field \\x60": 23,
-      "protocol_schema_from_toml\tb\"protocol\"\tb\"schema\"": 236,
+      "module_schema_from_toml\tkey with no value\tkey is empty": 3,
+      "protocol_schema_from_toml\tif tag==27 and protocol and index==15\tif tag==27 and protocol and index==16": 58,
+      "protocol_schema_from_toml\tmissing field \\x60\tabsent field \\x60": 31,
+      "protocol_schema_from_toml\tb\"protocol\"\tb\"schema\"": 272,
       "inputs\tif order!=0: return order\tif order!=0: return -order": 2,
       "release_for\tb\" (fix: \"\tb\" (help: \"": 1,
-      "parse_read\tif kinds[j]==7:\tif kinds[j]==6:": 31,
+      "parse_read\tif kinds[j]==7:\tif kinds[j]==6:": 43,
       "parse_read\tif end>first:\tif end<first:": 6,
       "parse_read\tif k==11:\tif k==12:": 2,
       "module_schema_from_toml\tlet size=base_digits(bits: value, is_signed: true\tlet size=base_digits(bits: value+1, is_signed: true": 18,
@@ -387,13 +400,13 @@
       "protocol_schema_from_toml\tif k==7 or k==8:\tif k==7 or k==80:": 14,
       "module_schema_from_toml\tunexpected leading zero\tleading zero rejected": 4,
       "protocol_schema_from_toml\tinvalid binary number\tinvalid radix": 1,
-      "module_schema_from_toml\tif kind!=5 and kind!=6:\tif kind!=5 and kind==6:": 106,
+      "module_schema_from_toml\tif kind!=5 and kind!=6:\tif kind!=5 and kind==6:": 111,
       "module_schema_from_toml\tif carry>=radix: return 0\tif carry>0: return 0": 28,
       "module_schema_from_toml\tif code==54: return ms_put\tif code==53: return ms_put": 1,
       "module_schema_from_toml\tinvalid time, expected minute\tinvalid time, expected month": 1,
       "module_schema_from_toml\tif child==0: return 53\tif child==0: return 54": 1,
-      "module_schema_from_toml\tcannot extend value of type\tcannot append value of type": 7,
-      "module_schema_from_toml\tif code==59: return ms_put\tif code==62: return ms_put": 1,
+      "module_schema_from_toml\tcannot extend value of type\tcannot append value of type": 10,
+      "module_schema_from_toml\tif code==59: return ms_put\tif code==62: return ms_put": 2,
       "protocol_schema_from_toml\tif code!=0: direct=true\tif code!=0: direct=false": 43,
       "protocol_schema_from_toml\tif index!=0: child=e[child+11]\tif index==0: child=e[child+11]": 3,
       "protocol_schema_from_toml\tif count>1:\tif count>2:": 1,
@@ -401,12 +414,12 @@
       "protocol_schema_from_toml\tif err[4]!=0 and err[1]!=7: span=err[4]\tif err[4]!=0 and err[1]==7: span=err[4]": 5,
       "parse_read\tif depth>0 and kinds[depth-1]==6\tif depth>0 and kinds[depth-1]==7": 8,
       "parse_read\tif old: opens[level]=pos+1\tif old: opens[level]=pos": 4,
-      "parse_read\tif cs_is_reserved(name):\tif not cs_is_reserved(name):": 208,
+      "parse_read\tif cs_is_reserved(name):\tif not cs_is_reserved(name):": 232,
       "parse_read\ta decimal number cannot have leading zeroes\ta number has a leading zero": 2,
       "parse_read\tif s[start]>=128:\tif s[start]>=127 and s[start]<128:": 3,
       "parse_read\tif mark>0 and s[mark-1]==44:\tif mark>0 and s[mark-1]==45:": 1,
       "parse_read\tif level==128: return ms_type_depth\tif level==127: return ms_type_depth": 1,
-      "parse_read\tif depth==128: return ms_type_depth\tif depth==127: return ms_type_depth": 1,
+      "parse_read\tif depth==128: return ms_type_depth\tif depth==127: return ms_type_depth": 2,
       "valid_scheme\tand c!=43 and c!=46 and c!=45\tand c!=44 and c!=46 and c!=45": 2,
       "valid_scheme\tif v.len==0 or not ms_alpha(v[0]): return false\tif v.len==0 or not ms_lower(v[0]): return false": 4,
       "module_schema_from_toml\tif tag==2 and value>4294967295: return 13\tif tag==2 and value>=4294967295: return 13": 2,
@@ -423,7 +436,20 @@
       "source_files\tlet why=ms_fs_value(s:, p:)\tlet why=p+5": 4,
       "module_schema_from_toml\twhile count<width and count<available:\twhile count+1<width and count<available:": 167,
       "protocol_schema_from_toml\tif status<=0: return status\tif status<=14: return status": 15,
-      "module_schema_from_toml\tif child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))<0:\tif child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))>0:": 122
+      "module_schema_from_toml\tif child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))<0:\tif child==0 or base_compare(a: name, b: w.tail(e[child+2]).take(e[child+4]))>0:": 122,
+      "interface\tif depth>=64: return ms_parse_fail(msg: b\"module type import depth exceeds 64\"\tif depth>64: return ms_parse_fail(msg: b\"module type import depth exceeds 64\"": 1,
+      "preflight_offline\tor ms_flag(s:, row:, col: 3):\tor false:": 7,
+      "parse_read\tif v>4294967295: return 0\tif v>8589934591: return 0": 4,
+      "module_schema_validate\tif as_i64(ms_num(s:, p: lo))<=as_i64(ms_num(s:, p: hi)): return true\tif as_i64(ms_num(s:, p: lo))<as_i64(ms_num(s:, p: hi)): return true": 5,
+      "check_ota_containment\tif i==4: continue\tif i==5: continue": 1,
+      "module_schema_from_toml\tif code==75: return ms_put\tif code==175: return ms_put": 6,
+      "protocol_schema_from_toml\tif code==76: return ms_put\tif code==176: return ms_put": 3,
+      "module_schema_from_toml\tif code==78: return ms_put\tif code==178: return ms_put": 2,
+      "protocol_schema_from_toml\tlet special=(bits&0x7ff0000000000000)==0x7ff0000000000000\tlet special=false": 4,
+      "parse_read\tline=error_line\tline=1": 2,
+      "module_schema_from_toml\tand s[at]!=10 and not (s[at]==13\tand not bt_line(s[at]) and not (s[at]==13": 2,
+      "protocol_schema_from_toml\tif at==s.len and depth>0 and not header:\tif at==s.len and depth>0 and header:": 4,
+      "module_schema_from_toml\tif at<end and s[at]!=13: return ms_t_key_error\tif at<end: return ms_t_key_error": 1
     },
     "kmutate": {
       "seed": 1,
@@ -467,7 +493,7 @@
           "line": 93,
           "old": "not",
           "new": "(removed)",
-          "failed": 13
+          "failed": 17
         },
         "containment.lsrk": {
           "line": 31,
@@ -587,7 +613,7 @@
           "line": 129,
           "old": "and",
           "new": "or",
-          "failed": 6
+          "failed": 7
         },
         "local.lsrk": {
           "line": 30,
@@ -614,9 +640,9 @@
           "failed": 2
         },
         "parse.lsrk": {
-          "line": 230,
-          "old": "==",
-          "new": "!=",
+          "line": 331,
+          "old": "i<stop",
+          "new": "false",
           "failed": 14
         },
         "parse_type.lsrk": {
@@ -641,7 +667,7 @@
           "line": 41,
           "old": "not ms_preflight_error(s:, code: b\"preflight.gradle-lockfile\", message: b\"Android build is missing pinned Gradle lockfile\", fix: b\"commit the pinned gradle.lockfile before building\", arg: 0, edit dst:, edit n:)",
           "new": "false",
-          "failed": 4
+          "failed": 5
         },
         "pretty.lsrk": {
           "line": 64,
@@ -704,22 +730,22 @@
           "failed": 2
         },
         "toml.lsrk": {
-          "line": 138,
-          "old": "s[at]==125",
-          "new": "true",
-          "failed": 6
+          "line": 76,
+          "old": ">",
+          "new": ">=",
+          "failed": 1
         },
         "toml_decode.lsrk": {
-          "line": 116,
-          "old": "child==0 and missing!=MS_NONE",
-          "new": "false",
-          "failed": 1
+          "line": 436,
+          "old": "false",
+          "new": "true",
+          "failed": 424
         },
         "toml_fields.lsrk": {
-          "line": 47,
-          "old": "v==4",
+          "line": 125,
+          "old": "tag==8",
           "new": "true",
-          "failed": 1
+          "failed": 30
         },
         "type_name.lsrk": {
           "line": 106,
@@ -742,7 +768,19 @@
       }
     }
   },
-  "source_sha256": "387be3682824d33aac011abcc898e415cce85833d7f989f85268c6f36ed9f27d",
+  "base_snapshot": {
+    "codec.lsrk": "006",
+    "digest.lsrk": "006",
+    "fields.lsrk": "006",
+    "json.lsrk": "006",
+    "number.lsrk": "006",
+    "pull.lsrk": "006",
+    "radix.lsrk": "006",
+    "text.lsrk": "006",
+    "toml/position.lsrk": "006",
+    "toml/reader.lsrk": "006"
+  },
+  "source_sha256": "b58d0c870024a5a716da4014bac0984749ed640f978038732d273e690651b33d",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
@@ -754,20 +792,22 @@
       "node $SCHEMA_ROOT/oracle/wasm.js schema.wasm"
     ],
     "native64": {
-      "approved": 5924,
-      "residual": 2810
+      "approved": 6031,
+      "residual": 2946
     },
     "wasm32": {
-      "approved": 5924,
-      "residual": 2810
+      "approved": 6031,
+      "residual": 2946
     },
-    "wasm_boundary_passed": 11,
-    "wasm_passed": 1786
+    "wasm_boundary_passed": 12,
+    "wasm_passed": 1910
   },
   "rung3": {
     "commands": [
       "python3 -B $SCHEMA_ROOT/oracle/trace.py $SCHEMA_ROOT/oracle/vectors.jsonl",
-      "rustc --edition=2021 --crate-name schema_k --crate-type=rlib $SCHEMA_SCRATCH/schema/schema.rs -Lnative=$SCHEMA_SCRATCH/schema -lstatic=schema -o $SCHEMA_SCRATCH/schema/libschema_k.rlib",
+      "rustc --edition=2021 --crate-name schema_k --crate-type=rlib $SCHEMA_SCRATCH/schema/witness.rs -Lnative=$SCHEMA_SCRATCH/schema -lstatic=schema -o $SCHEMA_SCRATCH/schema/libschema_k.rlib",
+      "cargo rustc --offline --locked --release -p exact-module-schema --example grammar -- --extern schema_k=$SCHEMA_SCRATCH/schema/libschema_k.rlib -Lnative=$SCHEMA_SCRATCH/schema",
+      "$CARGO_TARGET_DIR/release/examples/grammar 1000000",
       "rustc --edition=2021 -O $SCHEMA_ROOT/oracle/scalars.rs --extern schema_k=$SCHEMA_SCRATCH/schema/libschema_k.rlib -Lnative=$SCHEMA_SCRATCH/schema -o $SCHEMA_SCRATCH/schema/scalars",
       "$SCHEMA_SCRATCH/schema/scalars",
       "cargo run --offline --locked -q -p exact-module-schema --example linked -- $SCHEMA_ROOT/oracle/vectors.jsonl",
@@ -776,7 +816,73 @@
       "cargo test --offline --locked --lib -p exact-module-receipts"
     ],
     "scope": "original tests through K over typed loans and host request dispatch",
-    "executed_functions": 433,
+    "executed_functions": 434,
+    "rust_fallback_refused": true,
+    "grammar": {
+      "entries": {
+        "android_permissions": [
+          643032,
+          356968,
+          0
+        ],
+        "apple_access": [
+          428624,
+          571376,
+          0
+        ],
+        "assemble_android_manifest": [
+          300023,
+          699977,
+          0
+        ],
+        "module_schema_from_toml": [
+          412870,
+          587130,
+          0
+        ],
+        "package_short_name": [
+          180411,
+          819589,
+          0
+        ],
+        "parse_read": [
+          419517,
+          580483,
+          0
+        ],
+        "protocol_routes": [
+          271748,
+          728252,
+          0
+        ],
+        "protocol_schema_from_toml": [
+          412870,
+          587130,
+          0
+        ],
+        "slug": [
+          27866,
+          972134,
+          0
+        ],
+        "swift_pins": [
+          619874,
+          380126,
+          0
+        ],
+        "valid_scheme": [
+          1000000,
+          0,
+          0
+        ]
+      },
+      "outcomes": [
+        "ok",
+        "err",
+        "panic"
+      ],
+      "seed": 15083986632351752230
+    },
     "unicode_scalars": 1112064,
     "linked_calls": {
       "add_sources": 8,
@@ -784,7 +890,7 @@
       "apple_access": 43,
       "artifact_kind_as_str": 3,
       "assemble_android_manifest": 18,
-      "check_ota_containment": 5,
+      "check_ota_containment": 7,
       "child": 4,
       "closure_error_display": 1,
       "declaration": 2,
@@ -809,21 +915,21 @@
       "implementation": 26,
       "inputs": 3,
       "inspect": 6,
-      "interface": 40,
+      "interface": 42,
       "kotlin_package": 9,
       "load": 4,
       "mac_framework_alias": 16,
       "module_schema_default_provider": 4,
-      "module_schema_from_toml": 383,
+      "module_schema_from_toml": 424,
       "module_schema_provider": 3,
       "module_schema_slice": 3,
-      "module_schema_validate": 7,
+      "module_schema_validate": 12,
       "package_short_name": 5,
-      "parse_read": 259,
+      "parse_read": 285,
       "pascal_slug": 29,
-      "preflight_offline": 30,
+      "preflight_offline": 37,
       "protocol_routes": 36,
-      "protocol_schema_from_toml": 289,
+      "protocol_schema_from_toml": 330,
       "protocol_schema_predicates_for": 3,
       "protocol_schema_validate": 2,
       "reachable_types": 10,
@@ -854,51 +960,124 @@
       "valid_scheme": 17,
       "view_tag": 10
     },
-    "surface_outputs": 18,
-    "surface_sha256": "382ff4b7478f55fdee4f6f0fa4eed6545d88038fab510f0b620e5f0fbce5ada9",
+    "adapter_calls": {
+      "surface": [
+        "add_sources",
+        "assemble_android_manifest",
+        "child",
+        "implementation",
+        "inputs",
+        "inspect",
+        "interface",
+        "module_schema_from_toml",
+        "module_schema_validate",
+        "parse_read",
+        "protocol_routes",
+        "protocol_schema_from_toml",
+        "release",
+        "release_for",
+        "release_json",
+        "sha256_hex",
+        "slug",
+        "source_files"
+      ],
+      "exact-module-schema": [
+        "add_sources",
+        "android_permissions",
+        "apple_access",
+        "assemble_android_manifest",
+        "check_ota_containment",
+        "child",
+        "declaration",
+        "export_declaration_json",
+        "generate_build_server_json",
+        "generate_js_mock_harness",
+        "generate_kotlin",
+        "generate_kotlin_package",
+        "generate_rust",
+        "generate_swift6",
+        "generate_swift6_package",
+        "generate_typescript_dts",
+        "generate_vocab_and_docs",
+        "host_support_table_evaluate_declared_support",
+        "host_support_table_generate",
+        "host_support_table_lookup",
+        "implementation",
+        "inputs",
+        "interface",
+        "kotlin_package",
+        "load",
+        "mac_framework_alias",
+        "module_schema_validate",
+        "parse_read",
+        "preflight_offline",
+        "protocol_routes",
+        "reachable_types",
+        "reachable_types_is_empty",
+        "release_check",
+        "release_for",
+        "resource_key_new",
+        "sha256_hex",
+        "slug",
+        "solve_closure",
+        "source_files",
+        "swift_pins",
+        "target_as_str",
+        "target_impl_digest",
+        "target_schema_digest"
+      ],
+      "exact-module-receipts": [
+        "host_support_table_generate",
+        "host_support_table_lookup",
+        "target_as_str",
+        "target_schema_digest"
+      ]
+    },
+    "surface_outputs": 34,
+    "surface_sha256": "c5a29fe3e662ff383dfe14a68940af7392835d92d9770d97859446d664e3644a",
     "exact-module-schema": [
       "android::tests::distinct_fragments_sharing_a_path_both_merge_and_duplicates_merge_once",
       "android::tests::fragments_join_the_application_and_permissions_precede_it",
-      "export::tests::seeded_invalid_declaration_is_refused",
-      "tests::codegen_emits_typed_swift6_kotlin_rust_ts_vocab_and_bsp_without_untyped_dicts",
-      "export::tests::export_is_canonical_and_carries_operations_and_target_refusals",
-      "tests::kotlin_slice_files_declare_each_callback_handle",
-      "tests::closure_isolates_audio_slice_and_maplibre_provider_and_checks_e14_containment",
-      "tests::package_without_named_types_has_no_types_file",
-      "tests::package_files_declare_each_type_once_and_each_slice_its_own_interface",
-      "tests::reachable_types_follow_operations_callbacks_streams_and_shape_fields_in_declaration_order",
-      "tests::host_support_table_is_pure_source_derived_and_distinguishes_declared_refusals",
       "tests::a_slice_named_types_is_refused_only_beside_a_types_file",
+      "tests::kotlin_slice_files_declare_each_callback_handle",
+      "export::tests::export_is_canonical_and_carries_operations_and_target_refusals",
+      "tests::package_without_named_types_has_no_types_file",
+      "export::tests::seeded_invalid_declaration_is_refused",
+      "tests::closure_isolates_audio_slice_and_maplibre_provider_and_checks_e14_containment",
+      "tests::codegen_emits_typed_swift6_kotlin_rust_ts_vocab_and_bsp_without_untyped_dicts",
+      "tests::package_files_declare_each_type_once_and_each_slice_its_own_interface",
       "tests::seeded_offline_preflight_refuses_bad_cert_missing_arm64_and_oversized_head",
-      "tests::seeded_schema_validation_refuses_sync_main_reentrant_expansion_and_missing_binding",
       "tests::seeded_unreached_and_foreign_types_in_a_slice_file_are_refused",
-      "tests::seeded_closure_refuses_store_profile_for_direct_only_module_and_defers_boot_prewarm",
-      "tests::target_impl_digest_tracks_generated_bindings_not_tool_binary",
-      "tests::target_schema_digest_isolates_unrelated_targets_and_slices",
+      "local::tests::seeded_symlink_and_unlisted_package_cannot_supply_a_provider",
+      "local::tests::imported_interfaces_are_validated_even_without_a_provider",
       "tests::seeded_types_in_every_slice_file_are_refused_as_duplicates",
+      "tests::seeded_closure_refuses_store_profile_for_direct_only_module_and_defers_boot_prewarm",
+      "tests::reachable_types_follow_operations_callbacks_streams_and_shape_fields_in_declaration_order",
+      "tests::target_impl_digest_tracks_generated_bindings_not_tool_binary",
+      "tests::host_support_table_is_pure_source_derived_and_distinguishes_declared_refusals",
+      "tests::slices_whose_names_normalize_alike_are_refused_naming_both",
       "tests::single_slice_files_declare_exactly_the_types_their_slice_reaches",
       "tests::unknown_repeated_and_missing_slice_names_are_refused",
-      "tests::slices_whose_names_normalize_alike_are_refused_naming_both",
-      "local::tests::imported_interfaces_are_validated_even_without_a_provider",
-      "local::tests::seeded_symlink_and_unlisted_package_cannot_supply_a_provider",
+      "tests::target_schema_digest_isolates_unrelated_targets_and_slices",
+      "tests::seeded_schema_validation_refuses_sync_main_reentrant_expansion_and_missing_binding",
       "local::tests::seeded_ambiguous_identity_invalid_member_and_cycles_fail_at_the_source",
       "local::tests::platform_dependencies_are_inputs_and_permissions_need_app_approval",
-      "local::tests::type_only_import_shares_the_contract_without_pulling_in_a_provider",
       "local::tests::removing_a_swift_dependency_preserves_the_remaining_pins",
+      "local::tests::type_only_import_shares_the_contract_without_pulling_in_a_provider",
       "local::tests::apple_receipt_includes_only_the_used_permission_purposes_and_schemes",
-      "local::tests::a_new_protocol_or_changed_destination_needs_a_new_native_release",
       "local::tests::unused_implementations_stay_out_of_the_target_record_and_changed_libraries_require_rebuild",
-      "local::tests::callback_schemes_are_disjoint_from_app_navigation",
+      "local::tests::a_new_protocol_or_changed_destination_needs_a_new_native_release",
       "local::tests::versioned_framework_aliases_are_local_and_part_of_the_receipt",
+      "local::tests::callback_schemes_are_disjoint_from_app_navigation",
       "local::tests::android_library_source_and_locks_are_selected_but_gradle_outputs_are_not"
     ],
     "exact-module-receipts": [
+      "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
       "beta_roster::beta_roster_tests::seeded_decentralized_digest_pin_refuses_tampered_or_malformed_sha256",
       "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media",
-      "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
       "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused",
-      "tests::b1_promotion_verifies_unattended_and_attended_digests_without_mutating_support_table",
-      "tests::seeded_unverified_signer_or_non_baked_receipt_holds_head_promotion"
+      "tests::seeded_unverified_signer_or_non_baked_receipt_holds_head_promotion",
+      "tests::b1_promotion_verifies_unattended_and_attended_digests_without_mutating_support_table"
     ]
   }
 }

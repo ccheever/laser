@@ -749,3 +749,35 @@ earlier public surface avoids exporting unrelated cursor operations
 from the schema library. The Plan change affects route hold slots.
 Its package extension selector is unchanged and still takes Arena
 parameters. All ten base files match published snapshot 006 exactly.
+
+### Archive of 62bd0d96f
+
+The clean check and benchmark completed on macOS arm64 with compiler
+2f0700f0, rustc 1.100.1 and Exact3 fa6a2bcc. The 118 file paths and
+hashes in the archived crate were unchanged. The 1,910 regenerated
+vectors matched the committed bytes. Both targets recorded 6,031 Lean
+approvals and 2,946 residual sites, including the standalone run with
+both Rust source variables, pin and toolchain selector unset.
+
+Optimized native, ASan/UBSan, Pilot and Wasm each passed 1,910
+comparisons plus 12 boundary tests. All 211 named changes and 51
+kmutate samples failed tests. The generated Unicode table had no
+candidates. The sign mutation was refused by its new boundary test.
+
+The full run matched 11 million grammar results, 1,112,064 Unicode
+scalars and all 34 public example outputs. The C trace entered all
+434 schema functions. The native binding replay called all 74 entries.
+The public example used 18 distinct bindings. The original 34 schema
+tests used 43 and the six receipts tests used four. The Rust-only
+control was rejected.
+
+For 500,000 Pascal slug conversions, median elapsed time over seven
+pairs was 45,749,834 ns in Rust and 27,704,792 ns through K. Median
+whole-process peak RSS was 2,162,688 and 2,179,072 bytes respectively.
+This measures one conversion workload on a shared machine.
+
+The post-run evidence audit found a local Cargo target path in the
+recorded grammar command. The command recorder now substitutes the
+environment variable name. Repeating the grammar command with that
+recorder produced the same counts. Only that command spelling in the
+saved evidence changed. Linux was not run on this host.
