@@ -36,3 +36,35 @@ def check_snapshots():
         if file.read_bytes() != (root.parents[2]/'num'/file.name).read_bytes():
             raise RuntimeError(f'{name} differs from shared num')
     return result
+
+def stage_services(work):
+    """Exercise the sibling imports as well as the lead's flattened production build."""
+    import shutil
+    parent=root.parent
+    lead=runpy.run_path(str(parent/'oracle/join.py'))
+    for source in [parent/'types.lsrk',parent/'vendor/base/table.lsrk',
+                   *(parent/'shared'/(name+'.lsrk') for name in services)]:
+        shutil.copyfile(source,work/source.name)
+    shutil.copyfile(parent/'vendor/forma/types.lsrk',work/'forma_types.lsrk')
+    # design.lsrk imports the policy from params. Keep that dependency
+    # separate from the consumers, which themselves import design.lsrk.
+    tokens=(root/'tokens.lsrk').read_text()
+    start=tokens.index('pub fn cl_motion_tokens_and_var_tokens(')
+    (work/'params.lsrk').write_text(tokens[start:tokens.index('\n\n',start)]+'\n')
+    imports=set()
+    consumers=[]
+    for name in parts:
+        path=root/name
+        lines=path.read_text().splitlines()
+        if not lines[0].startswith('from '): continue
+        for line in lines:
+            if line.startswith('from '):
+                path_,symbols=line.split(' import ')
+                imports.update(path_+' import '+sym.strip() for sym in symbols.split(','))
+        consumers.append(lead['joined'](path))
+    core=lead['import_records'](lead['library']()+'\n'+(root/'text.lsrk').read_text())
+    imports.update(line for line in core.splitlines() if line.startswith('from '))
+    body='\n'.join(line for line in core.splitlines() if not line.startswith('from '))
+    tests=(root/'oracle/replay.lsrk').read_text()
+    tests=tests[tests.index('pub fn test_cl_params_probe_tables('):]
+    (work/'consumer.lsrk').write_text('\n'.join([*sorted(imports),body,*consumers,tests]))

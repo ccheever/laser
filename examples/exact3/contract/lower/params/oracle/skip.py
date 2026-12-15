@@ -26,6 +26,8 @@ def required(adapter):
 
 
 altered={
+    "cl_motion_design":"out_ret ^= 1;",
+    "cl_motion_order":"if out_ret > 0 { out_ret -= 1; }",
     "cl_params_styles":"owners[0] ^= 1;",
     "cl_params_visits":"nodes[0] ^= 1;",
     "cl_var_tokens_cache":"job[0] ^= 1;",
@@ -38,8 +40,8 @@ def instrument(work, adapter):
     calls=sorted(required(adapter))
     abi=(work/'abi/params.rs').read_text()
     exports=set(re.findall(r'(?m)^pub fn (cl_(?:params|var_tokens|motion|scale)_\w+)\(',abi))
-    # The scalar resolver is K-only. The Rust adapter uses the indexed version.
-    if exports != set(calls) | {'cl_params_resolve'}:
+    # The indexed resolver and shared design service call these two helpers internally.
+    if exports != set(calls) | {'cl_params_resolve','cl_motion_tokens_and_var_tokens'}:
         raise RuntimeError(f'Unexpected generated interface: {exports ^ set(calls)}')
     for i, name in enumerate(calls):
         pattern = r'(?m)(    let st = unsafe \{ laser_'+name+r'\(.*\n    LaserError::from_status\(st\)\?;)'

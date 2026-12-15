@@ -43,6 +43,7 @@ pub fn cl_params_styles(decls, raw, uses, queries: Slice[u32], edit buckets: Sli
       let checked=cl_occ_find(rows: visits, generation: 0, scope:, id: v)
       if checked==CL_NONE: return 0
       attrs[j]=visits.at(checked).node
+      if owner!=CL_NONE: owners[i]=visits.at(checked).scope
     start=end
   if start!=raw.len: return 0
   for i in 0..<queries.len:

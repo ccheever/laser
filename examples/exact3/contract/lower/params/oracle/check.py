@@ -1,5 +1,5 @@
 from pathlib import Path
-from join import root, library, check_snapshots
+from join import root, library, check_snapshots, stage_services
 import os, platform, subprocess, re, sys, json, hashlib, collections, shutil
 
 env = os.environ
@@ -125,7 +125,16 @@ if __name__=='__main__':
         else:
             print(run('bench','/usr/bin/time','-f','peak_rss_kib=%M','./bench'))
         sys.exit()
-    evidence['rung1']=dict(commands=cmds,approved=approved,residual=total-approved)
+    modules=work/'imports'
+    modules.mkdir(exist_ok=True)
+    stage_services(modules)
+    direct=run('imports',laser,'test','consumer.lsrk',cwd=modules)
+    print(direct,flush=True)
+    passed,total_direct=map(int,re.search(r'(\d+)/(\d+) passed',direct).groups())
+    assert passed==total_direct>0 and '3-arm parity' in direct
+    evidence['rung1']=dict(commands=cmds,approved=approved,residual=total-approved,
+        sibling_tests=passed,imports_sha256={path.name:hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(modules.glob('*.lsrk'))})
     cmds=rust_commands
     evidence['generated']=run_generated()
     template=(oracle/'replay.lsrk').read_text()
@@ -203,12 +212,23 @@ if __name__=='__main__':
         ('call[end]!=44 and call[end]!=41','call[end]!=44 and call[end]!=42'),
         ('if kind==2: return 1\n  if base_find(s: value', 'if kind==1: return 1\n  if base_find(s: value'),
     ])
+    for before,after in [
+        ('plan[index+2]=i','plan[index+2]=0'),
+        ('job[5]=as_u32(row.designed)','job[5]=0'),
+        ('style: style==1, mentions:', 'style: style==0, mentions:'),
+        ('owners[i]=visits.at(checked).scope','owners[i]=0'),
+        ('inherited&edge&1','inherited|edge|1'),
+        ('if state.merged==CL_NONE: return 2','if state.merged==CL_NONE: return 1'),
+        ('order[n]=row.node','order[n]=n')]:
+        groups.append('shared')
+        mutations.append((before,after))
     assert len(groups)==len(mutations)
     failures=[]
     for i,(before,after) in enumerate(mutations):
         assert before in source
         tag=groups[i]
         subset=''.join(line for line in raw.splitlines(True) if line.startswith(tag+'\t'))
+        if tag=='shared': subset=raw  # Keep all fixed comparisons for the cross-row service guards.
         assert subset
         try:
             parity('mut'+str(i),source.replace(before,after,1)+replay(subset,template)[0],True)

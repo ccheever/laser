@@ -33,6 +33,13 @@ parent projection with this call so new sites stay synchronized.
   mutable string / template text ranges and the scoped naming and
   diagnostic writer callbacks. The shared classes and occurrence
   services hold IDs, without those source payloads or callbacks.
+* motion.rs uses the design request, completion and reuse service,
+  then a preorder occurrence arena with postorder publication.
+  Please supply the package merge and checked Forma folding with
+  timing token values, plus the keyframe, expression and style visitor
+  and Site payload storage. A fold handle lacks token names, CSS
+  and diagnostics. The current owner computes those and mutates the
+  assembled file after K supplies the order.
 
 
 R6 is resolved. The lead ledger now contains just the four foundation

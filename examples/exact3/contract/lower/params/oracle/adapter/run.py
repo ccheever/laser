@@ -144,26 +144,29 @@ def install(lower,tree,overlay,log=None):
     # selections cross this adapter.
     path=lower/'motion.rs'
     s=path.read_text()
-    a=s.index('        Expr::Template',s.index('fn rewrite('))
-    b=s.index('        Expr::Ternary',a)
-    s=s[:a]+'        Expr::Template(parts,span)=>template(parts,*span,tokens,sites),\n'+s[b:]
-    s=s.replace('#[cfg(test)]',(adapter/'template.rs').read_text()+'\n#[cfg(test)]',1)
+    a=s.index('fn rewrite(')
+    b=s.index('\n}',a)+2
+    s=s[:a]+(adapter/'motion_job.rs').read_text()+'\n'+(adapter/'template.rs').read_text()+s[b:]
     replaced.append('motion::rewrite template')
     begin=s.index('    let mut folded_for_motion:')
     end=s.index('    let var_tokens =',begin)
     s=s[:begin]+"""
-        let policy=cl_ffi::cl_motion_tokens_and_var_tokens(design.is_some(),design_parsed,
-            !packages.is_empty(),merged.is_some(),!params.is_empty(),theme.is_some()).unwrap();
-        cl_ffi::trace_once!("motion::tokens_and_var_tokens policy");
-        let folding=if policy&1!=0 {
-            let mut d=merged.unwrap_or_default();
-            crate::params::add_to(&mut d,params,components);
-            crate::theme::stand_in_profiles(&mut d);
-            forma::check_design(d,crate::theme::vocab_ref()).ok()
-        } else {None};
+        let inputs=[design.is_some(),design_parsed,!packages.is_empty(),merged.is_some(),!params.is_empty(),theme.is_some()];
+        let request=motion_phase(inputs,None);
+        let folding=match request {
+            1|2=>{
+                let mut d=if request==1 {merged.unwrap()} else {forma::Design::default()};
+                crate::params::add_to(&mut d,params,components);
+                crate::theme::stand_in_profiles(&mut d);
+                forma::check_design(d,crate::theme::vocab_ref()).ok()
+            }
+            3=>None,
+            _=>unreachable!(),
+        };
         let motion_tokens=folding.as_ref().map(motion_projection).unwrap_or_default();
-        let reusable=folding.as_ref().filter(|_|policy&2!=0);
-    """ + s[end:]
+        let done=if request==3 {request} else {motion_phase(inputs,Some(folding.is_some()))};
+        let reusable=match done {3=>None,4=>Some(folding.as_ref().unwrap()),_=>unreachable!()};
+""" + s[end:]
     path.write_text(s.replace('#[cfg(test)]',(adapter/'fold.rs').read_text()+'\n#[cfg(test)]',1))
     replaced.extend(["motion::tokens selection","motion::tokens_and_var_tokens policy"])
     path=lower/'var_tokens.rs'
