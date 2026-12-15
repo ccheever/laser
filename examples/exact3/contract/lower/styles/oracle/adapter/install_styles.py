@@ -257,6 +257,12 @@ def shorthand_bridge(text, tag_data):
 
 
 def state_bridge(text):
+    start=text.index('fn press_row(')
+    end=text.index("impl Lowerer<'_>",start)
+    text=text[:start]+(here/'state_press.rs').read_text()+'\n'+text[end:]
+    start=text.index('fn longhands(')
+    end=text.index('fn over(',start)
+    text=text[:start]+(here/'state_parts.rs').read_text()+'\n'+text[end:]
     text=replace(text,'fn metric_in(', '    crate::lower_style_k::state_choices(e) & 1 != 0')
     text=replace(text,'fn unset_in(', '    crate::lower_style_k::state_choices(e) & 2 != 0')
     k=(group/'states.lsrk').read_text()

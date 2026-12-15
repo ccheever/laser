@@ -925,3 +925,20 @@ The separate visibility checkpoint passed 1,665 tests on both
 backends. The decoration checkpoint passed 1,668 native three-arm
 and 1,668 Wasm tests on 25,581 answers. All ten decoration registry
 faults failed named tests. The joined library now builds 215 files.
+
+## State parts and active scale
+
+K chooses each output name, shorthand request and index. In the base
+lookup the plan keeps every earlier request, including requests that
+a later write supersedes. A shorthand refusal still interrupts the
+lookup. The original longhands and base_of methods supplied 890
+comparisons using expression handles and a service that records
+every call and can stop at any one of the first four requests.
+
+For an active scale K finds the last scale on the node, trims and
+parses literal numbers and checks for a zero or identity denominator.
+It emits an unchanged row, exact quotient bits or a diagnostic.
+There are 537 comparisons against press_row including negative zero,
+numeric overflow, NaN, infinities, opaque expressions and mixed case.
+The combined focused run passed 133 native tests. The adapter still
+lends expression handles and provides the shorthand services.

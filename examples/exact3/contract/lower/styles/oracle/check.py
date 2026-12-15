@@ -47,6 +47,10 @@ def tests(raw):
             test=f'cl_styles_fold_budget()=={code}'
         elif tag=='budget_message':
             test=f'cl_styles_test_budget(limit: {code}, at: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='state_parts':
+            test=f'cl_styles_test_state_parts(key: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
+        elif tag=='state_press':
+            test=f'cl_styles_test_state_press(key: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
         elif tag=='state_choices':
             test=f'cl_styles_state_choices(kinds: {lit(key)}, strings: {lit(data)})=={code}'
         elif tag=='vertical':

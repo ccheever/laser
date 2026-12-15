@@ -670,3 +670,35 @@ seeds += [
     ('decor_registry','scoped: scopes!=0, source:', 'scoped: scopes>1, source:'),
     ('decor_registry','if scopes==0: return cl_decor_gather','if scopes!=0: return cl_decor_gather'),
 ]
+
+seeds += [
+    ('state_parts','if slot>=3: return 0','if slot>=2: return 0'),
+    ('state_parts','pos: 0, part: b"outline-"','pos: 0, part: b"Outline-"'),
+    ('state_parts','pos: n, part: b"width")\n    else:', 'pos: n, part: b"Width")\n    else:'),
+    ('state_parts','if slot==1:\n        n=cl_put(edit dst: label', 'if slot==2:\n        n=cl_put(edit dst: label'),
+    ('state_parts','if sides==CL_NONE: return as_u64(2)<<32','if sides==CL_NONE: return as_u64(3)<<32'),
+    ('state_parts','if slot>=4 or (sides!=0','if slot>=3 or (sides!=0'),
+    ('state_parts','id: 53+slot, edit dst: label','id: 54+slot, edit dst: label'),
+    ('state_parts','if sides==0: return cl_tags_failure(p: 1','if sides==0: return cl_tags_failure(p: 4'),
+    ('state_parts','if slot!=0: return 0\n  return cl_tags_failure(p: 1','if slot==0: return 0\n  return cl_tags_failure(p: 1'),
+    ('state_parts','if cl_same(a: name, b: key): return as_u64(1)<<32','if cl_same(a: name, b: key): return 0'),
+    ('state_parts','key.take(key.len-6)','key.take(key.len-5)'),
+    ('state_parts','return cl_tags_failure(p: 2, size: side)','return cl_tags_failure(p: 2, size: 0)'),
+    ('state_parts','if as_u32(rows[i])==53+side','if as_u32(rows[i])==54+side'),
+    ('state_parts','plan[steps]=ordinal\n      plan[steps+1]', 'plan[steps]=0\n      plan[steps+1]'),
+    ('state_parts','plan[steps+2]=as_u32(action)','plan[steps+2]=0'),
+]
+
+seeds += [
+    ('state_press','if value[0]==2:\n    bits[0]=0x3ff0000000000000', 'if value[0]==2:\n    bits[0]=0'),
+    ('state_press','bits[0]=value.read_u64_le(1)','bits[0]=0'),
+    ('state_press','if cl_same(a: word, b: b"none"):\n    bits[0]', 'if cl_same(a: word, b: b"None"):\n    bits[0]'),
+    ('state_press','base_float(s: word, single: false, edit dst: bits)==0','base_float(s: word, single: true, edit dst: bits)==0'),
+    ('state_press','if not cl_same(a: name, b: b"scale"): return 1','if cl_same(a: name, b: b"scale"): return 1'),
+    ('state_press','if cl_same(a: key, b: b"scale"):', 'if start==0 and cl_same(a: key, b: b"scale"):'),
+    ('state_press','if start==0: return 1\n  var own:', 'if start==0: return 2\n  var own:'),
+    ('state_press','if factor==1.0: return 1','if factor==0.0: return 1'),
+    ('state_press','if factor!=0.0 and cl_press_number','if factor==0.0 and cl_press_number'),
+    ('state_press','f64_from_bits(wanted[0])/factor','f64_from_bits(wanted[0])*factor'),
+    ('state_press','the press scales the node','the press Scales the node'),
+]

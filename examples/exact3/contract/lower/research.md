@@ -751,3 +751,7 @@ The 15:48 UTC sync kept 49a000de2. Lean approved 11,486 of 19,326
 sites in the 215-file build. The visibility checkpoint passed 1,665
 native and Wasm tests and the decoration registry passed 1,668 of
 each. All ten new decoration registry faults were caught.
+The state shorthand and press replay now has 1,427 additional
+answers. All 133 focused tests passed. The 215-file adapter passed
+205 default lower tests with the per-source atom resolver and
+decoration registry.

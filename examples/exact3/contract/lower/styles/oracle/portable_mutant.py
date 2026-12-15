@@ -44,6 +44,8 @@ families = {
     'font': ['font','font_clear'],
     'decoration': ['decoration'],
     'state_choices': ['state_choices'],
+    'state_parts': ['state_parts'],
+    'state_press': ['state_press'],
     'fold_budget': ['budget','budget_new','budget_message'],
     'fold_math': ['fold_math'],
     'fold_values': ['fold'],

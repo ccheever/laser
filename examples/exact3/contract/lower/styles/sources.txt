@@ -52,3 +52,5 @@ atom_paint.lsrk
 atom_registry.lsrk
 atom_scope.lsrk
 decor_registry.lsrk
+state_parts.lsrk
+state_press.lsrk

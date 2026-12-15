@@ -107,6 +107,11 @@ def prepare(work):
     parts = [('const RUNNER_ROWS:', "/// A node's attributes with its state parts folded."),
              ('fn admitted(', "/// `row`'s value split into its longhands"),
              ('pub(crate) fn row_name(', '/// The press row an')]
+    (work/'state_parts_body.rs').write_text(section("states","const SIDES:", "/// A node's attributes with its state parts folded.")+section("states","fn longhands(", "/// `value` with each arm"))
+    shutil.copyfile(here/'state_parts_cases.rs',work/'state_parts_cases.rs')
+    (work/'state_press_body.rs').write_text(section("states","fn press_row(", "impl Lowerer<'_>"))
+    (work/'state_press_input.rs').write_text((here/'adapter/state_press.rs').read_text().split("fn press_row(")[0])
+    shutil.copyfile(here/'state_press_cases.rs',work/'state_press_cases.rs')
     (work/'state_rules.rs').write_text(''.join(section('states',*pair) for pair in parts))
     (work/'entry.rs').write_text(section('theme','pub(crate) struct ThemeEntry', "/// The plan's `theme.kind`"))
     (work/'leaves.rs').write_text(section('theme',"pub(crate) fn leaves<'e>", '/// Whether every string'))

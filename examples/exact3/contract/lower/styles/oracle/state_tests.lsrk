@@ -30,3 +30,98 @@ pub fn test_cl_styles_reject_state() -> bool:
   if cl_styles_refusal(state: b"hover", attr: one, values: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
   if cl_styles_refusal(state: b"\xff", attr: one, values: false, edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_styles_refusal(state: b"hover", attr: two, values: false, edit dst: dst.as_mut_slice())==CL_TAGS_BAD
+
+fn cl_styles_test_base_lookup(key, input, trace, expected: Slice[u8], status: u64) -> bool:
+  facets no_gc, fuel
+  var plan: FixedArray[u32,24]=fixed_new()
+  let used=cl_styles_state_base(names: input.tail(3), key:, edit plan: plan.as_mut_slice())
+  if used==CL_NONE or used%3!=0: return false
+  var p: u32=0
+  var index: u32=0
+  var value: u32=0
+  for i in 0..<used/3:
+    index=plan[3*i]
+    let op=plan[3*i+1]
+    let part=plan[3*i+2]
+    value=index*16
+    if op==1: continue
+    var request: u32=1
+    if op==3:
+      request=part+2
+    else:
+      if op!=2 or part>=4: return false
+    if trace.len-p<2 or as_u32(trace[p])!=index or as_u32(trace[p+1])!=request: return false
+    p+=2
+    if p/2==as_u32(input[2]): return status==2 and p==trace.len and expected.len==0
+    if op==3 or input[1]==1: value+=part+1
+  if p!=trace.len: return false
+  if used==0: return status==0 and expected.len==0
+  return status==1 and expected.len==2 and as_u32(expected[0])==index and as_u32(expected[1])==value
+
+fn cl_styles_test_state_parts(key, input, expected: Slice[u8], status: u64) -> bool:
+  facets no_gc, fuel
+  var label: FixedArray[u8,48]=fixed_new()
+  let size=as_u32(expected[0])
+  let trace=expected.tail(1).take(size)
+  let result=expected.tail(1+size)
+  if input[0]==1: return cl_styles_test_base_lookup(key:, input:, trace:, expected: result, status:)
+  var sides=CL_NONE
+  var slot: u32=0
+  var p: u32=0
+  var q: u32=0
+  for step in 0..<6:
+    let action=cl_styles_state_part(name: key, slot:, sides:, edit label: label.as_mut_slice())
+    let op=as_u32(action>>32)
+    let length=as_u32(action)
+    if action==0: return status==1 and p==trace.len and q==result.len
+    if op<1 or op>4: return false
+    if op==2 or op==3:
+      var request: u32=1
+      if op==3: request=slot+2
+      if trace.len-p<2 or trace[p]!=0 or as_u32(trace[p+1])!=request: return false
+      p+=2
+      if p/2==as_u32(input[2]): return status==2 and p==trace.len and result.len==0
+      if op==2:
+        sides=4*as_u32(input[1])
+        continue
+    if status==1:
+      var value: u32=0
+      if op==3 or op==4: value=slot+1
+      if result.len-q<2 or as_u32(result[q])!=value or as_u32(result[q+1])!=length: return false
+      if not result.eq_at(q+2,label.as_slice().take(length)): return false
+      q+=2+length
+    slot+=1
+  return false
+
+pub fn test_cl_styles_state_part_capacity() -> bool:
+  facets no_gc, fuel
+  var bytes: FixedArray[u8,13]=fixed_new()
+  var plan: FixedArray[u32,3]=fixed_new()
+  if cl_styles_state_part(name: b"outline", slot: 1, sides: CL_NONE, edit label: bytes.as_mut_slice().take_mut(12))!=CL_TAGS_BAD: return false
+  if cl_styles_state_part(name: b"outline", slot: 1, sides: CL_NONE, edit label: bytes.as_mut_slice())!=cl_tags_failure(p: 3, size: 13): return false
+  if cl_styles_state_part(name: b"border-color", slot: 1, sides: 1, edit label: bytes.as_mut_slice())!=0: return false
+  if cl_styles_state_base(names: b"\x01\x00\x00\x00x", key: b"x", edit plan: plan.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_styles_state_base(names: b"\x01\x00\x00\x00x", key: b"x", edit plan: plan.as_mut_slice())!=3: return false
+  if cl_styles_state_base(names: b"\x02\x00\x00\x00x", key: b"x", edit plan: plan.as_mut_slice())!=CL_NONE: return false
+  return cl_styles_state_base(names: b"\x01\x00\x00\x00\xff", key: b"x", edit plan: plan.as_mut_slice())==CL_NONE
+
+fn cl_styles_test_state_press(key, input, expected: Slice[u8], status: u64) -> bool:
+  facets no_gc, fuel
+  var message: FixedArray[u8,320]=fixed_new()
+  var quotient: FixedArray[u64,1]=fixed_new()
+  let n=input.read_u32_le(0)
+  let target=input.tail(4).take(n)
+  let action=cl_styles_state_press(name: key, target:, base: input.tail(4+n), edit quotient: quotient.as_mut_slice(), edit message: message.as_mut_slice())
+  if status==3:
+    return (action>>32)==3 and as_u32(action)==expected.len and message.as_slice().eq_at(0,expected)
+  if action==1: return cl_same(a: target, b: expected)
+  return action==2 and expected.len==9 and expected[0]==1 and expected.read_u64_le(1)==quotient[0]
+
+pub fn test_cl_styles_state_press_bad_input() -> bool:
+  facets no_gc, fuel
+  var msg: FixedArray[u8,5]=fixed_new()
+  var bits: FixedArray[u64,1]=fixed_new()
+  if cl_styles_state_press(name: b"scale", target: b"", base: b"1234", edit quotient: bits.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
+  let base=b"\x05\x00\x00\x00scale\x01\x00\x00\x00\x00"
+  if cl_styles_state_press(name: b"scale", target: b"", base:, edit quotient: bits.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_styles_state_press(name: b"scale", target: b"", base: base.take(13), edit quotient: bits.as_mut_slice(), edit message: msg.as_mut_slice())==CL_TAGS_BAD
