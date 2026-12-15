@@ -494,3 +494,35 @@ seven-slot mixture containing negative zero. The original two-slot
 case failed at the host assertion on the snapshot return. The revised
 loan passed all four cases and 10,000 generated rounds before the
 full rerun.
+
+## Verification on update 6
+
+The final default check on 335a4d45 ran in one invocation. Rust 1.100.1
+at the pinned Exact3 revision fa6a2bcc reproduced all 1,046 vectors.
+The three-arm comparison agreed on 1,058/1,058 and Wasm on 1,046/1,046.
+The standalone K run also passed. Lean approved 1,437 of 2,080 sites
+during verification and 1,904 of 2,913 in each release target.
+The million generated rounds included 32,259 short writes. All 43
+binding skips and 45 targeted changes failed as expected. The three
+new sweeps caught 118/120 faults on 335a4d45 and the twelve unchanged
+sweeps retained 477/480 on 91ed8193. The [five equivalent changes](mutation-survivors.tsv)
+had no effect at their guards. None timed out. The repository checks
+passed all 22 caps cases, issue formatting and reference validation.
+
+The adapted Cargo run recorded 30 distinct bindings after successful
+K calls. Fifteen passing isolated cases reproduced all 30, and each
+of 30 individual omissions failed its selected case. The other 13
+exports have differential controls only. The scratch trees contained
+all 382 CLI test files and four dependent test files byte-identical to
+the pin. The inline transaction test, ProductPicker, all ten assigned
+cases and all 19 dependent cases passed in both runs.
+
+The full check exited 1. Both Cargo runs exited 101 with 2,275 Contract
+passes, 116 failures and four ignored. The failure names and panic
+locations matched. The first observed failure was a table refusal
+for `regions.container` in alert_parts.rs at line 38. Only the first
+panic line for the forma_rows_check write budget differed, measuring
+10.814286 ms in stock and 11.001035 ms in the adapter. The growth test
+that failed before the storage changes passed on both final runs.
+The adapter still warned about unused icu_casemap. No common cause
+for the 116 failures was established.
