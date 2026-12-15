@@ -108,3 +108,11 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
             lambda m:'Refusal::local(5,'+(m[1] or 'owner')+',Some('+m[2]+'),"")',p.read_text(),flags=re.S)
         assert n==(2 if name=='prescribed.rs' else 1)
         p.write_text(s)
+    from overlay import root
+    f='contact_world.rs'
+    replace(f,'fn moving(m:',(root/'adapter/pairs.rs').read_text()+'\nfn moving(m:')
+    replace(f,'entries.partition_point(|v| v.pair < pair)', 'pair_row(entries,pair,|v|v.pair)')
+    body(f,'fn reopened(','''let n=required.len();
+        required.resize(n+frontier.len()-before,0);
+        ps::ps_reopen(frontier,before.try_into().unwrap(),&mut required[n..]).unwrap();''')
+    replace(f,'k.low_subshape < u32::MAX - 1 && v.holds(k)','ps::ps_retire(k.low_subshape,v.holds(k)).unwrap()')

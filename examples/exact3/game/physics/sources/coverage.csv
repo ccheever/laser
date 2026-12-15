@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/physics/sources/src/candidates.rs,466,src,partial,1,terrain.lsrk,Rust proxy buffers and broadphase traversal
-game/physics/sources/src/contact_world.rs,410,src,partial,1,terrain.lsrk,Rust world loans and invalidation queue
+game/physics/sources/src/contact_world.rs,410,src,partial,1,terrain.lsrk,K pair search and frontier reopening. Rust wake closure and world loans
 game/physics/sources/src/hooks.rs,101,src,complete,2,hooks.lsrk,Ordinary ground empty effects and handle projections with ordered shape requests
 game/physics/sources/src/kind.rs,152,src,complete,2,providers.lsrk interface.lsrk,Specialization and producer requests with prior selection and completion validation
 game/physics/sources/src/lib.rs,71,src,complete,2,types.lsrk interface.lsrk,Tagged inputs and refusals with loan table indices and foreign error payloads

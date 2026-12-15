@@ -1,0 +1,23 @@
+pub fn test_ps_pair_permutation() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 8]=fixed_new()
+	rows[0]=7
+	rows[1]=9
+	rows[2]=1
+	rows[3]=4
+	rows[4]=1
+	rows[5]=3
+	rows[6]=1
+	rows[7]=3
+	var swaps: FixedArray[u32, 4]=fixed_new()
+	if ps_pair_swaps(edit rows: rows.as_mut_slice(), edit swaps: swaps.as_mut_slice())!=4: return false
+	if swaps[0]!=0 or swaps[1]!=0 or swaps[2]!=0 or swaps[3]!=1: return false
+	if ps_pair_index(rows: rows.as_slice(), low: 1, high: 3)!=0: return false
+	if ps_pair_index(rows: rows.as_slice(), low: 1, high: 4)!=2: return false
+	if ps_pair_index(rows: rows.as_slice(), low: 7, high: 9)!=3: return false
+	if ps_pair_index(rows: rows.as_slice(), low: 7, high: 10)!=4: return false
+	if ps_pair_index(rows: rows.as_slice(), low: 1, high: 2)!=4: return false
+	var suffix: FixedArray[u32, 2]=fixed_new()
+	if ps_reopen(frontier: swaps.as_slice(), before: 2, edit dst: suffix.as_mut_slice())!=2: return false
+	if suffix[0]!=0 or suffix[1]!=1: return false
+	return ps_retire(low_subshape: 0xfffffffd, holds: true) and not ps_retire(low_subshape: 0xfffffffe, holds: true) and not ps_retire(low_subshape: 0, holds: false)
