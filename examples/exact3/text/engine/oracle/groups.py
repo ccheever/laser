@@ -34,11 +34,13 @@ def inventory():
                 claims = list(csv.DictReader(f))
             claimed = [r["rust_path"] for r in claims]
             assert len(claimed) == len(set(claimed)), table
-            assert set(claimed) <= set(assigned), table
-            if name in ("core", "flow"):
-                assert set(claimed) == set(assigned), table
+            assert set(claimed) == set(assigned), table
+            for row in claims:
+                path = src / row["rust_path"]
+                assert len(path.read_text().split("\n"))==int(row["rust_lines"]), path
+                assert all((here/p).is_file() for p in row["k_paths"].split()), row
         else:
-            assert name not in ("core", "flow"), table
+            raise FileNotFoundError(table)
     return groups
 
 
