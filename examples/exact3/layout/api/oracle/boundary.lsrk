@@ -674,3 +674,21 @@ fn test_la_session_overlay_swap() -> u32:
 	if not la_session_forget(edit keys: keys.as_mut_slice(), edit data: data.as_mut_slice(), edit used:, node: b, edit retired:): return 15
 	if used!=0 or retired.fragment!=22 or retired.first!=2 or retired.end!=9 or retired.overlays.start!=32 or retired.overlays.count!=3: return 16
 	return 0
+
+fn test_la_session_overlay_limits() -> u32:
+	facets fuel
+	let key=LaNodeKey(index: 7, generation: 1)
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var data: FixedArray[u64, 8]=fixed_new()
+	var values: FixedArray[u32, 2]=fixed_new()
+	keys[0]=la_tree_pack(key)
+	values[0]=42
+	// The requested key fits even in a short loan. Reject the missing
+	// second entry before finding it or editing the child set.
+	if la_session_overlay(keys: keys.as_slice().take(1), edit data: data.as_mut_slice(), used: 2, node: key, edit values: values.as_mut_slice(), start: 5, child: 7): return 1
+	if la_session_overlay(keys: keys.as_slice(), edit data: data.as_mut_slice().take_mut(7), used: 2, node: key, edit values: values.as_mut_slice(), start: 5, child: 7): return 2
+	if la_session_overlay(keys: keys.as_slice(), edit data: data.as_mut_slice(), used: 2, node: key, edit values: values.as_mut_slice(), start: 0xfffffffe, child: 7): return 3
+	if data[3]!=0 or values[0]!=42: return 4
+	if not la_session_overlay(keys: keys.as_slice(), edit data: data.as_mut_slice(), used: 2, node: key, edit values: values.as_mut_slice(), start: 0xfffffffd, child: 7): return 5
+	if data[3]!=0x1fffffffd or values[0]!=7: return 6
+	return 0

@@ -873,3 +873,19 @@ through the ordinary K binding. The file from the uninstrumented
 adapter and the stock answers agree on all 717 owners and 44,440
 operations. The SHA-256 of the 1,424,948 bytes is
 2e772c3205d481c8423a3ddd433e065d19f1c086d9bca1dc8a52beaef31a6a86.
+
+## Short overlay directories
+
+The first twelve work mutations left two undetected changes in
+la_session_overlay. The key can fit even when the tail of its
+directory is missing. Test the first key against short key and data
+loans independently. Try a two-word child set at the last valid
+offset and the first offset that overflows. A refused operation must
+preserve both the data row and the first child.
+
+All 21 session controls passed on the three arms and Wasm. With
+a strict comparison in place of each inclusive limit, two tests
+failed for keys, two for data and one for the end offset. Each of
+the two possible guard conjunctions failed one test. Keep all five
+changes as named seeds because a line in the audit report can refer
+to several identical operators.

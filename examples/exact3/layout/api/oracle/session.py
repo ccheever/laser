@@ -5,7 +5,13 @@ import re
 import subprocess
 from run import LASER, OUT, build, run
 
+MIN_TESTS=21
 SEEDS=[
+    ("overlay key extent","used>keys.len or used>data.len/4 or values.len>0xffffffff-start","used>=keys.len or used>data.len/4 or values.len>0xffffffff-start"),
+    ("overlay data extent","used>keys.len or used>data.len/4 or values.len>0xffffffff-start","used>keys.len or used>=data.len/4 or values.len>0xffffffff-start"),
+    ("overlay end","used>keys.len or used>data.len/4 or values.len>0xffffffff-start","used>keys.len or used>data.len/4 or values.len>=0xffffffff-start"),
+    ("overlay key check","used>keys.len or used>data.len/4 or values.len>0xffffffff-start","used>keys.len and used>data.len/4 or values.len>0xffffffff-start"),
+    ("overlay data check","used>keys.len or used>data.len/4 or values.len>0xffffffff-start","used>keys.len or used>data.len/4 and values.len>0xffffffff-start"),
     ("implicit keep","if keep:\n\t\t\teffects.bookmark","if layout:\n\t\t\teffects.bookmark"),
     ("foreign overlay","if n!=0 and start!=mark.overlays.start","if false"),
     ("overlay size","data[index*4+3]=as_u64(start)|(as_u64(count)<<32)","data[index*4+3]=as_u64(start)|(as_u64(n)<<32)"),
@@ -83,7 +89,7 @@ def focused(joined=None, extra=""):
 
 def check():
     source,tests=focused()
-    assert len(tests)>=20
+    assert len(tests)>=MIN_TESTS
     path=OUT/"session_test.lsrk"
     result={}
     for name,old,new in [("control","",""),*SEEDS]:
