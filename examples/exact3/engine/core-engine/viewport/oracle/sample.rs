@@ -4,6 +4,7 @@ use std::hint::black_box;
 
 mod original {
     use super::*;
+    pub type LayoutRetirement=Box<dyn FnMut()->bool>;
     include!("sample_body.rs");
 }
 include!("abi/viewport.rs");
@@ -30,6 +31,7 @@ fn replay([w,h,f]:[u32;3])->[u32;4] {
     row
 }
 include!("strings.rs");
+include!("observations.rs");
 // Exercise each side of binary32 halfway points, including values
 // for which conversion via binary64 would change the result.
 fn gaps() {
@@ -52,6 +54,7 @@ fn gaps() {
     println!("{count}");
 }
 fn main(){
+    if std::env::args().nth(1).as_deref()==Some("observations"){return observations()}
     if std::env::args().nth(1).as_deref()==Some("gaps"){return gaps()}
     if std::env::args().nth(1).as_deref()==Some("strings"){return strings()}
     let mut inputs=Vec::new();

@@ -29,6 +29,7 @@ def integration(rust,work,abi,stage):
     out=test('layout',[engine,'--features','development','--test','layout_env_1245'])
     cases=[x.split('\t')[0] for x in (work/'capture.tsv').read_text().splitlines()]
     stage['assigned_passes']=sum('test '+x+' ... ok' in out for x in set(cases))
+    bypass(tree,work,stage)
     test('worker',['exact-engine-worker'])
     test('engine',[engine],blocked=True)
     if stage['engine']['exit']:
@@ -41,18 +42,46 @@ def integration(rust,work,abi,stage):
     if any('failure' in row for row in stage.values() if isinstance(row,dict)):
         raise ValueError('unexpected integrated test failure')
     assert stage['assigned_passes']==len(set(cases)) and stage['worker']['passed']
-    # Make the actual adapter skip K and require a failed Rust assertion.
+
+def bypass(tree,work,stage):
+    # Compile a single disposable negative-control binary. Each run skips
+    # one bridge, with all other engine methods and tests unchanged.
+    import json
+    from pathlib import Path
     source=tree/package/'src/viewport.rs'
     code=source.read_text()
-    start=code.index('    let mut dst=[0;3];',code.index('pub(super) fn sample('))
-    end=code.index('\n}',start)
+    probes={
+        'sample':('Ok(None)','root_lengths::'),
+        'resize_with_sample':('Verdict::AppRefused','root_lengths::'),
+        'resize_viewport':('Verdict::AppRefused','root_lengths::'),
+        'resize_with_insets':('Verdict::AppRefused','fixed_window_padding_refreshes'),
+        'viewport_sample':('ViewportSample::default()','preferences::'),
+        'update_owner':('Verdict::AppRefused','container_units::'),
+        'update_owner_with_keyboard':('Verdict::AppRefused','container_units::'),
+        'report_owner':('Verdict::AppRefused','container_units::'),
+    }
+    negative=code
+    for name,(result,_) in probes.items():
+        marker='fn '+name+('(' if name!='resize_viewport' else '<')
+        start=negative.index('{',negative.index(marker))+1
+        skip='\n        if std::env::var("CE_VIEWPORT_SKIP").as_deref()==Ok("'+name+'"){return '+result+';}\n'
+        negative=negative[:start]+skip+negative[start:]
+    cmd=['cargo','test','--offline','--locked','-p','exact-core-engine','--features','development',
+         '--test','layout_env_1245','--no-run','--message-format=json']
+    info=stage['bypass']=dict(command=' '.join(cmd),refused=[])
     try:
-        source.write_text(code[:start]+'    Ok(None)'+code[end:])
-        cmd=['cargo','test','--offline','--locked','-p',engine,'--features','development','--test','layout_env_1245','root_lengths::']
+        source.write_text(negative)
         p=subprocess.run(cmd,cwd=tree,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-        (work/'bypass.log').write_text(p.stdout)
-        refused=p.returncode!=0 and 'test result: FAILED.' in p.stdout and 'root_lengths::' in p.stdout
-        stage['skipped_sample']=dict(command=' '.join(cmd),exit=p.returncode,refused=refused)
-        assert refused,p.stdout[-1200:]
+        (work/'negative-build.log').write_text(p.stdout)
+        assert not p.returncode,p.stdout[-1500:]
+        artifacts=[json.loads(line) for line in p.stdout.splitlines() if line.startswith('{')]
+        binary,=[Path(a['executable']) for a in artifacts if a.get('executable') and a['target']['name']=='layout_env_1245']
+        for name,(_,case) in probes.items():
+            p=subprocess.run([binary,case],cwd=tree/package,env=dict(os.environ,CE_VIEWPORT_SKIP=name),
+                             stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            (work/('skip-'+name+'.log')).write_text(p.stdout)
+            assert p.returncode and 'test result: FAILED.' in p.stdout and case in p.stdout,(name,p.stdout[-1000:])
+            info['refused'].append(dict(method=name,filter=case,exit=p.returncode))
+            print('Rejected bypass',name,flush=True)
     finally:
         source.write_text(code)

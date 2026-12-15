@@ -61,8 +61,13 @@ def samples(bench=False):
             for path in event.get('filenames',[]):
                 if path.endswith(('.rlib','.so','.dylib')): libs[event['target']['name']]=P(path)
     body=(pkg/'src/viewport.rs').read_text()
-    start=body.index('pub(super) fn sample(')
-    (work/'sample_body.rs').write_text(body[start:body.index('\n}',start)+2])
+    def item(name):
+        start=body.index("pub(super) fn "+name+"(")
+        return body[start:body.index('\n}',start)+2]
+    (work/'sample_body.rs').write_text('\n'.join(item(n) for n in ('sample','after','paragraph_hyphens','field_white_space')))
+    shutil.copy('oracle/observations.rs',work)
+    for name in ['effects','retire']:
+        shutil.copy(P('oracle/adapter',name+'.rs'),work)
     shutil.copy('oracle/sample.rs',work)
     shutil.copy('oracle/strings.rs',work)
     enum=body[body.index('pub enum KeyboardPolicy'):body.index('fn to_core_segment')]
@@ -87,6 +92,7 @@ def samples(bench=False):
     stage['strings']=dict(per_entry=n,invalid_utf8=bad,entries=['keyboard_policy','dismissal','shown','layout_refusal'])
     stage['gap_comparisons']=int(run(work/'sample','gaps'))
     assert stage['gap_comparisons']>=1000000
+    compare('observations',run(work/'sample','observations'))
     return run(work/'sample')
 
 def compare(name,data):
@@ -117,7 +123,7 @@ pub fn test_ce_viewport_short() -> bool:
     return tests
 
 def test():
-    tests=sample_tests()+vectors.traces()
+    tests=sample_tests()+vectors.traces()+vectors.observations()
     probe=work/'test.lsrk'
     code=production()+tests
     probe.write_text(code)
@@ -134,6 +140,9 @@ def test():
     mutant=work/'mutant.lsrk'
     for a,b in [('dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points','dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points'),('return CE_VIEWPORT_FONT_RANGE','return CE_VIEWPORT_INVALID'),('merged[i]=old[i]','merged[i]=0'),('draft[9]=size[2]','draft[9]=old[9]'),('if changed and before!=after','if changed and before==after'),('if error!=0:', 'if error==0:'),
                 ('ce_viewport_gap(clearance)/units','f64_to_f32(i64_to_f64(clearance))/units'),
+                ('if op==3 and ce_viewport_poll(value==1)==2:', 'if op==3 and ce_viewport_poll(value==0)==2:'),
+                ('if reply.count>req.capacity','if reply.count>=req.capacity'),
+                ('if not recorded: return ce_viewport_issue','if recorded: return ce_viewport_issue'),
                 ('if minimum: return 2','if minimum: return 1'),
                 ('if first_done: return 2','if first_done: return 0'),
                 ('if verdict==0: return height','if verdict==0: return previous'),
@@ -153,11 +162,11 @@ def main():
     build()
     if 'bench' in sys.argv: return samples(True)
     stage=report['rungs'][2]={}
+    test()
     compare('sample',samples())
     trace,cases=workspace.harvest(rust,work,run)
     compare("capture",trace)
     stage["rust_cases"]=cases
-    test()
     report['verified_rung']=2
     import integrate
     stage=report['rungs'][3]={}

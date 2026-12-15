@@ -25,34 +25,23 @@ def patch(code,replace,section):
         _=>unreachable!()
     };
     Refusal{reason:Reason::Table,detail:key.key().into(),fix}''','')
-    code=replace(code,'after','''
-    match k::ce_viewport_after(first.is_some(),then.is_some()).unwrap(){
-        0=>None,1=>first,2=>then,3=>{
-            let mut a=first.unwrap();
-            let mut b=then.unwrap();
-            Some(Box::new(move||match k::ce_viewport_poll(a()).unwrap(){
-                2=>b(),_=>false
-            }))
-        }
-        _=>unreachable!()
-    }''','')
-    code=replace(code,'apply','''
-        let tag=matches!(self,Self::Attach(_)) as u32;
-        match (k::ce_viewport_apply(&[tag,1,1]).unwrap(),self){
-            (1,Self::Override(make))=>inputs.driver_instance=Some(make()),
-            (2,Self::Attach(make))=>inputs.shaper_attach=Some(make()),
-            _=>unreachable!()
-        }''')
-    for name,value,tag in [('layout_factory','Override(factory)',0),('shaper_attach','Attach(attach)',1)]:
+    from .install import part
+    code=replace(code,'after',part('retire'),'')
+    hook=code.index('#[cfg(exact_tier2_text)]\npub(super) enum Tier2DriverHook')
+    code=code[:hook]+part('effects')+code[code.index('impl<const DATA:',hook):]
+    for name,grant,factory,attach in [('layout_factory',1,'Some(factory)','None'),('shaper_attach',2,'None','Some(attach)')]:
         code=replace(code,'set_tier2_'+name,f'''
-        let mut row=[0;3];
-        assert!(k::ce_set_tier2_{name}(1,1,&mut row).unwrap());
-        assert_eq!(row,[{tag},1,1]);
-        self.host.tier2_driver=Some(Tier2DriverHook::{value});
+        let mut grants=[0;3];
+        assert!(k::ce_set_tier2_{name}({grant},3,&mut grants).unwrap());
+        self.host.tier2_driver=Some(Tier2DriverHook{{
+            grants,exchange:Exchange::default(),factory:{factory},attach:{attach}
+        }});
         self.host.tier2_handle=Some(host_handle);''')
     code=replace(code,'tier2_host_handle','''
-        let grant=k::ce_tier2_host_handle(&[0,0,self.host.tier2_handle.is_some() as _]).unwrap();
-        self.host.tier2_handle.as_deref().filter(|_|grant!=0)''')
+        let grants=&self.host.tier2_driver.as_ref()?.grants;
+        match k::ce_tier2_host_handle(grants).unwrap(){
+            3=>self.host.tier2_handle.as_deref(),_=>None
+        }''')
     code=section(code,'    #[cfg(exact_tier2_text)]\n    pub fn set_layout_env_revision','    /// The work counted', '''
     pub fn set_layout_env_revision(&mut self,rev:u64) {
         let mask=k::ce_set_layout_env_revision(self.session.is_some(),cfg!(exact_tier2_text)).unwrap();

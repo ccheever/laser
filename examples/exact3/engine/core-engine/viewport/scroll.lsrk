@@ -131,3 +131,20 @@ pub fn ce_publish_overflow(scrolls,children,native,clips,layout:bool,width,heigh
 	dst[4]=ce_viewport_extent(size:width,travel:x)
 	dst[5]=ce_viewport_extent(size:height,travel:y)
 	return 3
+
+// Which rows to request from the scene. The plan is authoritative only
+// before the first publication. A singleton requires no reading-order walk.
+@export_abi
+pub fn ce_viewport_fit_source(revision,count:u64) -> u32:
+	if revision==0: return 1
+	if count==0: return 0
+	if count==1: return 2
+	return 3
+
+@export_abi
+pub fn ce_viewport_overflow_inputs(scrolls,clips,children,carried:bool) -> u32:
+	if not scrolls: return 0
+	var inputs:u32=0
+	if carried: inputs=1
+	if clips and children: inputs=inputs|2
+	return inputs

@@ -41,6 +41,20 @@ pub fn ce_work(opened:bool) -> u32:
 
 // Hook tags use declaration order. Both grants are exclusive and
 // replaced together. An invalid pair leaves the old installation intact.
+sum CeViewportHookKind:
+	Factory
+	Attach
+
+record CeViewportHook:
+	kind:CeViewportHookKind
+	driver:u32
+	handle:u32
+
+fn ce_viewport_dispatch(h:CeViewportHook) -> u32:
+	match h.kind:
+		CeViewportHookKind.Factory: return 1
+		CeViewportHookKind.Attach: return 2
+
 fn ce_viewport_install(tag,driver,handle:u32,edit host:Slice[u32]) -> bool:
 	if host.len<3 or driver==0 or handle==0: return false
 	host[0]=tag
@@ -58,13 +72,15 @@ pub fn ce_set_tier2_shaper_attach(driver,handle:u32,edit host:Slice[u32]) -> boo
 
 @export_abi
 pub fn ce_tier2_host_handle(host:Slice[u32]) -> u32:
-	if host.len<3: return 0
+	if ce_viewport_apply(host)==0: return 0
 	return host[2]
 
 @export_abi
 pub fn ce_viewport_apply(host:Slice[u32]) -> u32:
-	if host.len<3 or host[1]==0 or host[0]>1: return 0
-	return host[0]+1
+	if host.len<3 or host[1]==0 or host[2]==0 or host[0]>1: return 0
+	var kind=CeViewportHookKind.Factory
+	if host[0]==1: kind=CeViewportHookKind.Attach
+	return ce_viewport_dispatch(CeViewportHook(kind:,driver:host[1],handle:host[2]))
 
 @export_abi
 pub fn ce_release_room(length,capacity:u64) -> u32:

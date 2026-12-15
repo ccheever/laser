@@ -41,7 +41,14 @@
     pub fn scroll_terms(&self,revision:u64,node:u32)->Option<exact_engine_api::ScrollTerms>{
         let slot=self.published_scroll(revision,node)?;
         let env=self.window.layout_env();
-        let document=exact_core_plan::OwnerBlock::from_points(env.viewport[0],env.viewport[1],env.safe_area,true)?;
+        let mut d=[0;6];
+        if !k::core_owner_from_points(env.viewport[0].to_bits(),env.viewport[1].to_bits(),
+            &env.safe_area.map(f32::to_bits),&mut d).unwrap(){return None}
+        let document=exact_core_plan::OwnerBlock{
+            size:Constraints::new(d[0] as _,d[1] as _),
+            band:core::array::from_fn(|i|d[2+i] as _),
+            cover:true,keyboard:None,reserved:0,minimum_margins:None,regions:None
+        };
         let (overlap,reach,gap,local)=self.session.as_ref()?.port_observation(slot,Some(document))?;
         let bits=k::ce_scroll_terms(self.keyboard_policy().map_or(3,|p|p as _),env.keyboard_height.to_bits(),
             env.keyboard_gap.to_bits(),local.is_some(),local.unwrap_or_default(),gap).unwrap();

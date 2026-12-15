@@ -65,16 +65,23 @@ pub(super) fn measure_points(platform:Box<dyn exact_scene::text::StyledPlatform>
                 line_height:(a[6]!=0).then(||f32::from_bits(a[7])),..base}
         };
         let strut=style(r.size,r.weight,r.face,t.spacing,r.leading);
-        let single;
-        let multi;
-        let runs:&[TextRun<'_>]=if d[12]==0 {
-            single=[TextRun::new(shown(r.text,d[5]),strut)];
-            &single
-        }else{
-            multi=r.runs[..d[12] as usize].iter().map(|run|
-                TextRun::new(shown(run.text,d[5]),style(run.size,run.weight,run.face,run.letter_spacing.to_bits(),run.leading))
-            ).collect::<Vec<_>>();
-            &multi
+        let mut exchange=Exchange::default();
+        let mut op=k::ce_viewport_spans(d[12],&mut exchange.0).unwrap();
+        let mut single=None;
+        let mut multi=alloc::vec::Vec::with_capacity(exchange.0[7] as usize);
+        while op!=7 {
+            match op {
+                5=>single=Some(TextRun::new(shown(r.text,d[5]),strut)),
+                6=>{
+                    let run=&r.runs[exchange.0[4] as usize];
+                    multi.push(TextRun::new(shown(run.text,d[5]),style(run.size,run.weight,run.face,run.letter_spacing.to_bits(),run.leading)));
+                }
+                _=>unreachable!()
+            }
+            op=exchange.accept();
+        }
+        let runs:&[TextRun<'_>]=match single.as_ref(){
+            Some(one)=>core::slice::from_ref(one),None=>&multi
         };
         let m=platform.measure(&TextMeasureRequest{
             runs, paragraph:Paragraph{
@@ -87,6 +94,7 @@ pub(super) fn measure_points(platform:Box<dyn exact_scene::text::StyledPlatform>
             width:match d[10]{0=>AxisOffer::Definite(f32::from_bits(d[11])),1=>AxisOffer::MaxContent,_=>AxisOffer::MinContent},
             height:AxisOffer::MaxContent,exclusions:&[],atoms:Default::default()
         });
+        assert_eq!(exchange.reply(3,0,0),0);
         [m.width,m.height,m.baseline]
     })
 }
