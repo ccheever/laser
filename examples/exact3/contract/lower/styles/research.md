@@ -195,3 +195,16 @@ The text box and literal choice replay passed 69 tests on three arms.
 The adapter supplies disjoint scratch for each call. There is no separate
 performance comparison of the parser or its overhead. Rust still checks
 the interaction of effective trim with parent text, columns and display.
+
+## Scroll and view timelines
+
+The exact-kernel-style snapshot has no callable TimelineAxis::from_name.
+The local cl_styles_timeline_axis recognizes the four names in
+kernel/tables/schema.json and folds ASCII in a private six-byte array.
+The capture uses the pinned Rust TimelineAxis. Replace this helper when
+the upstream callable is available. The port retains the authored name
+and insets including embedded NUL. The axis is canonicalized. Invalid
+lists precede bad axis placement and excessive insets. The 387 new
+vectors and private probes passed 36 tests across three arms. Lean
+approved 1,546 of 2,524 sites in the style module. This comparison
+covers neither kernel inset validation nor plan publication.

@@ -4,6 +4,8 @@ use exact_kernel_style::style::sides as box_sides;
 include!("side_split.rs");
 include!("literal_functions.rs");
 include!("text_box.rs");
+include!("timeline.rs");
+mod timeline_cases { include!("timeline_cases.rs"); }
 mod box_cases { include!("box_cases.rs"); }
 mod choice_input { include!("choice_input.rs"); }
 mod choices { include!("choices.rs"); }
@@ -13,6 +15,7 @@ mod branches { include!("branches.rs"); }
 mod templates { include!("templates.rs"); }
 
 pub fn run() {
+    timeline_cases::run();
     box_cases::run();
     choices::run();
     computed_cases::run();

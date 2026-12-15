@@ -391,3 +391,7 @@ The operand and generated session traces reach other helpers and do
 not independently cover computed_list. See join_57ddbe47c in evidence.
 The literal-choice and text-box passes came later and are excluded
 from that integration result.
+
+The styles group uses cl_styles_timeline_axis until kernel/style
+provides TimelineAxis::from_name. The four schema names are compiled
+into the K implementation. The oracle uses the upstream Rust decoder.

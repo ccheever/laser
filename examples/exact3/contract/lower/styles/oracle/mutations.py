@@ -144,3 +144,14 @@ seeds += [
     ('text_box','if reason==1:', 'if reason==5:'),
     ('text_box','is not a text-box value here','is not a text-box value'),
 ]
+seeds += [
+    ('timeline','if word.len>6: return 0','if word.len>=6: return 0'),
+    ('timeline','bytes[i]=cl_style_lower(word[i])','bytes[i]=word[i]'),
+    ('timeline','if skip!=CL_NONE or (i!=1 and i+1!=count)', 'if skip!=CL_NONE or (i!=1 or i+1!=count)'),
+    ('timeline','if others>2 or (others>0 and not view)', 'if others>1 or (others>0 and not view)'),
+    ('timeline','if view and not any:', 'if view and any:'),
+    ('timeline','if skip==i: continue','if skip==0: continue'),
+    ('timeline','one timeline per node, not a list','one timeline, not a list'),
+    ('timeline','one axis, before or after the inset','one axis, before the inset'),
+    ('timeline','--card x 10px','--card y 10px'),
+]

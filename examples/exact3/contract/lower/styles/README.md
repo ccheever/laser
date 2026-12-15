@@ -173,3 +173,13 @@ At this checkpoint the oracle directory contains 1,401 Rust, 426 Python,
 340 K, 13 JavaScript and 16 shell lines, excluding the adapter.
 The driver adds seven shell lines. The adapter has 611 Rust and 172
 Python lines. All of these counts exclude data and generated bindings.
+
+## Timeline components
+
+cl_styles_timeline takes the property name and literal, a u32 offset
+buffer of text length plus two and a byte buffer of combined input
+length plus 192. A zero high word publishes the timeline name with
+a little-endian u32 length, axis with a one-byte length and remaining
+inset bytes for a view timeline. A high word of one publishes the
+diagnostic ID, NUL and message at the literal span. The low word counts
+bytes. On CL_TAGS_BAD discard all output. The caller retains all storage.

@@ -23,7 +23,9 @@ def body_code():
 def tests(raw):
     cases=collections.defaultdict(list)
     for tag,key,data,code,expected in csv.reader(raw.splitlines(),delimiter='\t'):
-        if tag=='text_box':
+        if tag=='timeline':
+            test=f'cl_styles_test_timeline(name: {lit(key)}, text: {lit(data)}, code: {code}, expected: {lit(expected)})'
+        elif tag=='text_box':
             test=f'cl_styles_test_box(name: {lit(key)}, text: {lit(data)}, code: {code}, expected: {lit(expected)})'
         elif tag in ('literals','portable'):
             test=f'cl_styles_test_choices(portable: {str(tag=="portable").lower()}, name: {lit(key)}, kinds: {lit(data)}, code: {code}, expected: {lit(expected)})'

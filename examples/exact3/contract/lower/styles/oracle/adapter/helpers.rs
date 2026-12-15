@@ -475,3 +475,36 @@ pub(crate) fn text_box(
         span,
     })
 }
+
+pub(crate) fn timeline(
+    name: &str,
+    text: &str,
+    span: Span,
+) -> Result<Vec<String>, crate::LowerError> {
+    let mut offsets = vec![0; text.len() + 2];
+    let mut dst = vec![0; text.len() + name.len() + 192];
+    let code = cl_ffi::cl_styles_timeline(name.as_bytes(), text.as_bytes(), &mut offsets, &mut dst)
+        .unwrap();
+    assert_ne!(code, u64::MAX);
+    record("timeline");
+    dst.truncate(code as u32 as usize);
+    if code >> 32 != 0 {
+        let (id, message) = std::str::from_utf8(&dst).unwrap().split_once('\0').unwrap();
+        assert_eq!(id, "lower-css-shorthand");
+        return Err(crate::LowerError {
+            id: "lower-css-shorthand",
+            message: message.into(),
+            span,
+        });
+    }
+    let n = 4 + u32::from_le_bytes(dst[..4].try_into().unwrap()) as usize;
+    let m = n + 1 + dst[n] as usize;
+    let mut out = vec![
+        std::str::from_utf8(&dst[4..n]).unwrap().into(),
+        std::str::from_utf8(&dst[n+1..m]).unwrap().into(),
+    ];
+    if m < dst.len() {
+        out.push(std::str::from_utf8(&dst[m..]).unwrap().into());
+    }
+    Ok(out)
+}
