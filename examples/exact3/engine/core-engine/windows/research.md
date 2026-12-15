@@ -285,3 +285,20 @@ Lean verification with 9,007 of 16,879 sites approved per target.
 The earlier shared-join errors and the invariant rewrite are obsolete.
 The Linux run uses the K driver for the app public API. AppKit and
 native back-guard decisions have portable K tests only.
+
+### Supplemental native probes
+
+[observed] Running `python3 -B oracle/probes/run.py` linked the same
+programs against the two actual Cargo artifact sets from check.sh.
+The churn seed 0x123456789abcdef drove 20,000 session changes,
+lookups and broadcasts across dense and distant IDs. Both 20,001-line
+outputs including the final closed flags hashed to
+d0ae8c6b1cec2c951c56a297984211b8841e9311eb047c891a2a9d7b44251c47.
+
+[observed] The Linux x86-64 length probe maps a sparse anonymous
+region, writes EXNV on the first page, and borrows three prefixes.
+The first 40 bytes form a valid empty snapshot. Both engines accepted
+it and returned "trailing bytes in nav snapshot" for lengths 4,294,967,296
+and 4,294,967,336. Narrowing the latter to u32 before decode would
+incorrectly accept the short prefix. This tests actual slice lengths
+without allocating physical storage for the entire region.
