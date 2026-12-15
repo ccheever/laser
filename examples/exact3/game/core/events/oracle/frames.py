@@ -22,6 +22,11 @@ def examples(literal):
         if key in seen:
             continue
         seen.add(key)
-        yield (f'pub fn test_gc_events_admit{len(seen)}() -> bool:\n'
+        yield emit(len(seen),key,literal)
+
+
+def emit(index,key,literal):
+        t,f,x,q,c,a,b,d=key
+        return (f'pub fn test_gc_events_admit{index}() -> bool:\n'
                f'\treturn gc_events_test_admit(src: {literal(b)}, tick: {t}, fold: {str(bool(f)).lower()}, '
                f'fault: {x}, queued: {q}, cleared: {c}, args: {a}, want: {literal(d)})\n')

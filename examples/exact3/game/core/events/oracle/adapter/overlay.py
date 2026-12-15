@@ -67,3 +67,58 @@ s=s.replace('crate::data::decode(&self.payload)', '''let mut dst=vec![0;self.pay
         let n=k::gc_inbound_value(&encode(self),&mut dst).unwrap();
         crate::data::decode(&dst[..n as usize])''')
 p.write_text(s+(here/'player.rs').read_text())
+s=p.read_text()
+replace('    /// The pending input a save holds','    pub(crate) fn content(', '')
+replace('    /// Logical contacts still down','\n}\n\n/// Input as a tick', '')
+replace('    pub(crate) fn hash_moves(', '    /// Forgets the queued', '')
+replace('macro_rules! visits', 'type Edge', '')
+replace('    /// Reused by event ordering', '    #[cfg(debug_assertions)]', '')
+s=s.replace('use exact_game_data::OrderedMap;', '').replace('let mut anchor = match','let anchor = match')
+p.write_text(s+(here/'pending.rs').read_text())
+s=p.read_text()
+replace('        self.queue.retain_mut(|event|', '\n    }', '''        let steps:Vec<u64>=steps.iter().flat_map(|s|[s.source(),s.destination().unwrap_or(0),
+            if s.is_typed(){2}else{u64::from(s.destination().is_some())}]).collect();
+        self.queue.retain_mut(|e| {
+            let InputKind::Content{resource,..}=&mut e.kind else{return true};
+            let v=k::gc_events_migrate_content(*resource,&steps).unwrap();
+            *resource=v.resource;
+            v.keep==1
+        });''')
+s=s.replace('crate::development::DELIVERY && self.development_pending()',
+            'crate::development::DELIVERY && k::gc_events_delivery_check(self.development_pending(),true).unwrap()!=0')
+s=s.replace('let n=k::gc_inbound_value(&encode(self),&mut dst).unwrap();', '''let n=k::gc_inbound_value(&encode(self),&mut dst).unwrap();
+        let mut shape=Writer::new();
+        T::shape().encode(&mut shape);
+        let mut nodes=vec![0;shape.as_bytes().len()*8+8];
+        let verdict=k::gc_events_value(shape.as_bytes(),&dst[..n as usize],&mut nodes).unwrap();
+        if verdict.code!=0{
+            // The public Rust type supplies its own diagnostic names.
+            return Err(crate::data::decode::<T>(&dst[..n as usize]).err()
+                .unwrap_or(DecodeError::Invalid{at:verdict.at as usize,what:"a typed payload"}));
+        }''')
+replace('        let edge = |edges: &[Edge]|', '            let action = action.to_owned();', '''        let down=k::gc_player_input_pressed(&edges(&self.pressed),player.0,action.as_bytes()).unwrap();
+        let up=k::gc_player_input_released(&edges(&self.released),player.0,action.as_bytes()).unwrap();
+        let held=k::gc_player_input_held(&encode(&self.pending.held),player.0,action.as_bytes()).unwrap();
+        if k::gc_events_tapped(down,up,held).unwrap(){
+''')
+replace('        let same = |a: &Edge', '\n    }', '''        let mut w=Writer::new();
+        let mut sites=Vec::<At>::new();
+        w.len(taps.len());
+        for ((player,name),loc) in &taps {
+            player.encode(&mut w);
+            let mut ordinal=0;
+            if let Some(site)=loc {
+                ordinal=1+sites.iter().position(|old|k::gc_events_tap_site(
+                    old.file().as_bytes(),site.file().as_bytes(),old.line(),site.line(),old.column(),site.column()
+                ).unwrap()).unwrap_or_else(||{sites.push(*site);sites.len()-1});
+            }
+            w.u64(ordinal as u64);
+            name.encode(&mut w);
+        }
+        let mut indices=vec![0;taps.len()];
+        let n=k::gc_events_held_only(w.as_bytes(),&mut indices).unwrap();
+        indices[..n as usize].iter().map(|&i|{
+            let ((pl,name),site)=&taps[i as usize];
+            (*pl,name.clone(),site.unwrap())
+        }).collect()''')
+p.write_text(s)
