@@ -59,7 +59,7 @@ order as the parent.
   remain mandatory in the default check.
 * ./check.sh joined assembles every landed group and runs the parent's
   own adapter runner with this group's install hook in a private input
-  tree. The report goes to joined.json on success.
+  tree. The report preserves the parent exit code in joined.json.
 * ./check.sh bench runs seven alternating optimized Rust and K batches
   of 200,000 plain places. Each pair checks the same six output words
   by checksum. The final line is the peak RSS for the combined process.
@@ -68,6 +68,6 @@ order as the parent.
 
 The seven production files contain 1,103 K lines, excluding unchanged
 vendor copies. Scaffolding is separate. The top-level oracle programs,
-including private K probes and the benchmark, have 1,674 lines. The
+including private K probes and the benchmark, have 1,699 lines. The
 adapter directory has 1,189 lines including its installer. Counts exclude
 check.sh, generated bindings, vectors and measurement data.

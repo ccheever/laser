@@ -79,3 +79,11 @@ style maps with Default::default(), while the installer matches the
 BTreeMap::new() spelling. The joined harness normalizes only the two
 empty map expressions in the scratch copy before invoking the parent.
 Please accept both spellings in the shared installer.
+
+The joined runner completes the lower and exact-engine-origin stock
+suites, then stops at run.py's locale trace check with
+`dependent did not reach locale modules ['intersect']`. The latter
+suite completed 199 distinct bindings. Its observed locales are frames,
+live_time, media and strings. No cl_intersect binding was observed. The
+scratch attrs.rs still calls the installed margin adapter. The trace
+requirement remains enabled. See joined.json for the actual lists.

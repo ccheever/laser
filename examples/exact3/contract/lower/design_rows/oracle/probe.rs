@@ -88,7 +88,10 @@ fn retained_query() {
         fonts: Some(fonts),
         ..offers("font-family", 40, attrs.remove(0).value)
     });
+    input.push(offers("border", 50, string("gap", 51)));
+    input.push(offers("flex", 60, string("gap", 61)));
     let extra = grouped(input);
-    let result = format!("{first:?}\n{all:?}\n{extra:?}");
+    let expanded = first_failing(&extra, &["gap"], &design, &folded, &[], &[]);
+    let result = format!("{first:?}\n{all:?}\n{extra:?}\n{expanded:?}");
     std::fs::write(std::env::var("DR_REPLY").unwrap(), result).unwrap();
 }

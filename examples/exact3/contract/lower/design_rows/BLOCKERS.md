@@ -61,3 +61,10 @@ The shared styles installer stopped with `AssertionError` on
 The joined harness adjusts the empty map spelling in the private
 copy of expressions' eval.rs, leaving the shared checkout unchanged.
 This allowed the assembled contract-lower suite to pass.
+
+The optional parent runner stopped after the dependent suite with
+`dependent did not reach locale modules ['intersect']`. Both Cargo
+suites passed, but the origin tests reached frames, live_time, media
+and strings only. The expected intersect trace is outside these three
+paths. The check remains enabled and exits nonzero. The lead can
+inspect the missing call and the recorded traces in joined.json.

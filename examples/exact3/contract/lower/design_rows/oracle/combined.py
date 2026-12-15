@@ -26,13 +26,10 @@ shutil.copytree(parent,stage,symlinks=True)
 template=stage/'expressions/oracle/adapter/eval.rs'
 maps='styles: Default::default(),\n        omitted_styles: Default::default(),'
 template.write_text(template.read_text().replace(maps,maps.replace('Default::default()', 'BTreeMap::new()')))
-subprocess.run(['python3','-B',str(stage/'oracle/adapter/run.py')],cwd=folder,check=True)
-results=json.loads((folder/'integration.json').read_text())
-summary=dict(initial,joined_files=len(paths),sha256=digest(source_text),
-             lean=re.search(r'LEAN (\d+/\d+)',built)[1],
-             command='./check.sh joined',checks={})
-for name,r in results.items():
-    calls=[f for f in r['bindings_called'] if f.startswith(('cl_control_roles','cl_rows_','cl_theme_inherit'))]
-    summary['checks'][name]=dict(command=r['command'],passed=r['passed'],ignored=r['ignored'],bindings=calls)
+from join_report import record
+runner=subprocess.run(['python3','-B',str(stage/'oracle/adapter/run.py')],cwd=folder,
+                      text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+print(runner.stdout,flush=True)
 require_unchanged(initial,'design rows joined')
-(root/'joined.json').write_text(json.dumps(summary,indent=2)+'\n')
+record(root,folder,initial,paths,built+'\n'+runner.stdout,runner.returncode)
+sys.exit(runner.returncode)

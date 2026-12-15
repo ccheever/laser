@@ -127,3 +127,11 @@ K library verified 16,298 of 26,090 sites at this snapshot. The
 standalone exact-core-eval suite invoked note_accent and partition.
 Use the binding lists for call evidence. Stock test counts alone
 do not establish coverage of every request or getter.
+
+The joined exact-engine-origin dependent passed 177 tests with two
+ignored and completed 199 distinct bindings. The required intersect
+locale trace was absent, so the parent runner exited 1 before the CLI,
+termination and its supplemental probes. The exact message and module
+lists are in joined.json. The narrower group check is independent of
+that gate. Its reference and adapter run the same supplemental retained
+query separately from stock counts and compare the published output.

@@ -58,7 +58,7 @@ def integrated(run,work,target,tree):
         import re
         counts[package]=sum(map(int,re.findall(r'test result: ok. (\d+) passed',log)))
         print(package,counts[package],flush=True)
-        assert counts[package]
+        assert counts[package]=={'contract-lower':205,'exact-core-eval':25}[package]
         counts['observed'][package]=sorted(f.name for f in trace.iterdir())
         assert counts['observed'][package],package
     provider_test(src,folder/'reply')
@@ -71,7 +71,7 @@ def integrated(run,work,target,tree):
     assert '1 passed' in log
     assert (folder/'reply').read_bytes()==(target/'dr_ref/reply').read_bytes()
     counts['observed']['supplemental']=sorted(f.name for f in trace.iterdir())
-    required={'cl_rows_program','cl_rows_materialize','cl_rows_first_failing','cl_control_roles_all'}
+    required={'cl_rows_component','cl_rows_program','cl_rows_materialize','cl_rows_first_failing','cl_control_roles_all'}
     assert required.issubset(counts['observed']['supplemental'])
     counts['supplemental']=1
     print('Supplemental retained output matched Rust',flush=True)
