@@ -602,3 +602,68 @@ pub fn test_ce_input_project() -> bool:
 	if ce_input_project_reorder(ids:ids.as_slice(),names:,ends:ends.as_slice(),edit rows:rows.as_mut_slice(),edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())!=4294967295: return false
 	ends[2]=0
 	return not ce_input_names_valid(names:,ends:ends.as_slice())
+
+@export_abi
+pub fn test_ce_input_host_walk() -> bool:
+	var ids:FixedArray[u64,3]=fixed_new()
+	ids[0]=4
+	ids[1]=0
+	ids[2]=6
+	var roots:FixedArray[u64,2]=fixed_new()
+	roots[0]=0
+	roots[1]=4
+	var children:FixedArray[u64,1]=fixed_new()
+	children[0]=6
+	var stops:FixedArray[u32,3]=fixed_new()
+	stops[1]=1
+	stops[2]=1
+	var ends:FixedArray[u32,7]=fixed_new()
+	for i in 0..<7: ends[i]=i+1
+	var dst:FixedArray[u32,4]=fixed_new()
+	let names=b"abaabab"
+	if not ce_input_host_project(ids:ids.as_slice(),roots:roots.as_slice(),children:children.as_slice(),stops:stops.as_slice(),live:b"111",names:,ends:ends.as_slice(),pictures:b"\x00\x01\x01\x00",edit dst:dst.as_mut_slice()): return false
+	if dst[0]!=3 or dst[1]!=2 or dst[2]!=0 or dst[3]!=2: return false
+	if not ce_input_host_project(ids:ids.as_slice(),roots:roots.as_slice(),children:children.as_slice(),stops:stops.as_slice(),live:b"11\x00",names:b"abaazab",ends:ends.as_slice(),pictures:b"\x00\x01\x01\x00",edit dst:dst.as_mut_slice()): return false
+	if dst[0]!=1 or dst[1]!=0 or dst[2]!=1: return false
+	children[0]=0
+	if ce_input_host_project(ids:ids.as_slice(),roots:roots.as_slice(),children:children.as_slice(),stops:stops.as_slice(),live:b"111",names:,ends:ends.as_slice(),pictures:b"1111",edit dst:dst.as_mut_slice()): return false
+	if ce_input_host_project(ids:ids.as_slice(),roots:roots.as_slice(),children:children.as_slice(),stops:stops.as_slice(),live:b"",names:,ends:ends.as_slice(),pictures:b"1111",edit dst:dst.as_mut_slice()): return false
+	let inf=f64_from_bits(0x7ff0000000000000)
+	if ce_input_delta(id:b"",x:1.0,y:0.0,edit dst:dst.as_mut_slice()): return false
+	if ce_input_delta(id:b"x",x:inf,y:0.0,edit dst:dst.as_mut_slice()) or ce_input_delta(id:b"x",x:1.0,y:inf,edit dst:dst.as_mut_slice()): return false
+	return ce_input_delta(id:b"x",x:1.0,y:-1.0,edit dst:dst.as_mut_slice()) and dst[0]==0x3f800000 and dst[1]==0xbf800000
+
+@export_abi
+pub fn test_ce_input_project_rejects() -> bool:
+	var ends:FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	var buf:FixedArray[u8,2]=fixed_new()
+	if ce_input_name_match(names:b"ab",ends:ends.as_slice(),a:0,b:1): return false
+	if ce_input_name_match(names:b"ab",ends:ends.as_slice(),a:1,b:0): return false
+	if ce_input_name_match(names:b"ab",ends:ends.as_slice(),a:3,b:1): return false
+	if ce_input_name_match(names:b"ab",ends:ends.as_slice(),a:1,b:3): return false
+	if ce_input_render_reorder(names:b"a",ends:ends.as_slice(),role:0,a:2,b:0,edit dst:buf.as_mut_slice())!=4294967295: return false
+	var rows:FixedArray[u64,24]=fixed_new()
+	rows[12]=1
+	rows[13]=2
+	rows[14]=12
+	rows[18]=1
+	var work:FixedArray[u32,8]=fixed_new()
+	var dst:FixedArray[u32,60]=fixed_new()
+	return ce_input_publish_reorder(rows:rows.as_slice(),edit work:work.as_mut_slice(),edit dst:dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_ce_input_host_rejects() -> bool:
+	if ce_collect_host_commands(name:b"setWindowOpacity",arity:2,ios:false,appkit:true,reveals:true)!=255: return false
+	if ce_collect_host_commands(name:b"unhandled",arity:1,ios:false,appkit:true,reveals:true)!=0: return false
+	if ce_input_reveal(block:b"end",inline_axis:b"start",behavior:b"auto",offset:0,bits:0)!=2: return false
+	var ids:FixedArray[u64,1]=fixed_new()
+	var ends:FixedArray[u32,1]=fixed_new()
+	var stops:FixedArray[u32,1]=fixed_new()
+	var dst:FixedArray[u32,1]=fixed_new()
+	if ce_input_host_project(ids:ids.as_slice(),roots:ids.as_slice(),children:ids.as_slice(),stops:stops.as_slice(),live:b"1",names:b"",ends:ends.as_slice(),pictures:b"1",edit dst:dst.as_mut_slice()): return false
+	stops[0]=2
+	if ce_input_host_project(ids:ids.as_slice(),roots:ids.as_slice(),children:ids.as_slice(),stops:stops.as_slice(),live:b"1",names:b"",ends:ends.as_slice(),pictures:b"",edit dst:dst.as_mut_slice()): return false
+	ids[0]=65536
+	return not ce_input_host_project(ids:ids.as_slice(),roots:ids.as_slice(),children:ids.as_slice(),stops:stops.as_slice(),live:b"1",names:b"",ends:ends.as_slice(),pictures:b"",edit dst:dst.as_mut_slice())

@@ -15,3 +15,7 @@ if tag==7: return 3	if tag==7: return 2
 if session!=observed: return 5	if session==observed: return 5
 if edge and mode==3: mode=1	if edge and mode==3: mode=2
 if op==7:	if op==8:
+if old.generation==generation and old.interaction==interaction: return 2	if old.generation==generation or old.interaction==interaction: return 2
+if pictures[i]!=0 and row.duplicate!=0: dst[i]=0	if pictures[i]==0 and row.duplicate!=0: dst[i]=0
+if entry.key!=key: return 0	if entry.key==key: return 0
+if op==39: arg=cursor[2]	if op==39: arg=0

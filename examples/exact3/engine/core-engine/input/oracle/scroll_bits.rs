@@ -57,6 +57,15 @@ fn main(){
             assert_eq!(k::ce_input_settle(0,tag,false,false,a,b,c,d,e,&mut out).unwrap(),32+tag);
             assert_eq!(out[0],value.to_bits());
         }
+        let mut delta=[0;2];
+        let narrow=[a as f32,b as f32];
+        let finite=narrow.iter().all(|v|v.is_finite());
+        assert_eq!(k::ce_input_delta(b"id",a,b,&mut delta).unwrap(),finite);
+        if finite {assert_eq!(delta,narrow.map(f32::to_bits));}
+        let opacity=if (0.0..=1.0).contains(&a){a as f32}else{f32::NAN};
+        assert_eq!(k::ce_input_opacity(a.to_bits()).unwrap(),opacity.to_bits());
+        let reveal=if narrow[0].is_finite(){(1u64<<32)|u64::from(narrow[0].to_bits())}else{2u64<<32};
+        assert_eq!(k::ce_input_reveal(b"",b"",b"",1,a.to_bits()).unwrap(),reveal);
         count+=1;
     }
     println!("{count}");

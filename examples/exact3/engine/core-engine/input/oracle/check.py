@@ -173,7 +173,7 @@ def main():
                 seeded=len(faults),refused=refused,survived=len(faults)-refused)
             for fault in faults:
                 if fault['result']!='refused':
-                    assert (path.name,fault['line'],fault['was'],fault['became'])==('reorder.lsrk','108','>','>='),fault
+                    raise AssertionError(fault)
     if 'k' in sys.argv: return
     stock=stage['stock_native']
     stage=report['rungs'][3]={}

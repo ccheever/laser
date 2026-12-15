@@ -385,34 +385,17 @@ def host(text):
                     if scheme==255 {continue}''')
     text=span(text,'                    let opacity = if','                }\n                _ => continue,','''
                     PendingHostCommand::SetWindowOpacity(input_k::ce_input_opacity(value.to_bits()).unwrap())''')
-    text=span(text,'        let mut ambiguous','        let needs_ids','')
-    text=span(text,'        let by_id = if needs_ids','        for cmd in pending','''
-        let mut keys=alloc::collections::BTreeMap::new();
-        let mut ids=Vec::new();
-        let mut slots=Vec::new();
-        if needs_ids {
-            if let Some(session)=self.session.as_ref(){
-                let reader=session.reader();
-                let mut stack:Vec<_>=self.view.sites.roots.iter().copied().rev().collect();
-                while let Some(slot)=stack.pop(){
-                    if let Some(row)=reader.get(slot){
-                        if let Ok(Some(id))=row.properties.owned(exact_core::scene_delta::StringProperty::Id){
-                            if let Some(node)=self.view.numbers.held(slot).or_else(||reader.number(slot)){
-                                let next=keys.len() as u32;
-                                ids.push(*keys.entry(id).or_insert(next));
-                                slots.push((node,slot));
-                            }
-                        }
-                    }
-                    let order=reader.child_order(slot);
-                    stack.extend((0..order.len()).rev().filter_map(|i|order.get(i)));
-                }
-            }
-        }
-        let lookup=|id:&String,picture:bool|{
-            let pos=input_k::ce_input_resolve_host_commands(&ids,*keys.get(id)?,picture).unwrap();
-            slots.get(pos.checked_sub(1)? as usize)
-        };''')
-    text=text.replace('by_id.get(&id)','lookup(&id,false)')
-    text=span(text,'                            if ambiguous.contains(id)','                        })','                            lookup(id,true).map(|&(node,_)|node)')
+    text=span(text,'                    let Some(id) = name.as_str()', '                }\n                (12, [url])','''
+                    let Some(id)=name.as_str() else {continue};
+                    let mut delta=[0;2];
+                    if !input_k::ce_input_delta(id.as_bytes(),*x,*y,&mut delta).unwrap(){continue}
+                    PendingHostCommand::ScrollBy(id.to_owned(),delta)''')
+    text=span(text,'        let pictures = pending','        for cmd in pending',part('host'))
+    text=text.replace('by_id.get(&id)','lookup(take(1)[0])')
+    text=span(text,'                    let pictures = r','                    Some(Box::new(ShareRequest', '''
+                    let pictures=take(r.pictures.len()).iter().map(|&i|lookup(i).map(|p|p.0))
+                        .collect::<Option<Vec<_>>>()?;''')
+    text=text.replace('PendingHostCommand::Focus(id) =>','PendingHostCommand::Focus(_) =>')
+    text=text.replace('PendingHostCommand::ScrollBy(id, delta) =>','PendingHostCommand::ScrollBy(_, delta) =>')
+    text=text.replace('RevealTarget::Element(id) => lookup','RevealTarget::Element(_) => lookup')
     return text

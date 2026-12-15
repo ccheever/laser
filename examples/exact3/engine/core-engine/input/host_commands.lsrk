@@ -1,3 +1,6 @@
+from "input_records.lsrk" import CeInputIndex, CeInputSymbol, CeInputWalk
+from "types.lsrk" import CeRevealPosition
+
 fn ce_input_eq(s,word:Slice[u8]) -> bool:
 	return s.len==word.len and s.eq_at(0,word)
 
@@ -52,9 +55,8 @@ pub fn ce_input_scheme(raw:Slice[u8]) -> u32:
 	var name:FixedArray[u8,6]=fixed_new()
 	let n=end-start
 	for j in 0..<n:
-		let c=raw[start+j]
-		name[j]=c
-		if c>=65 and c<=90: name[j]=c+32
+		// All recognized names consist only of lowercase ASCII letters.
+		name[j]=raw[start+j]|32
 	let word=name.as_slice().take(n)
 	if ce_input_eq(s:word,word:b"light"): return 1
 	if ce_input_eq(s:word,word:b"dark"): return 2
@@ -82,15 +84,21 @@ fn ce_input_align(s:Slice[u8],fallback:u32) -> u32:
 	if ce_input_eq(s:,word:b"nearest"): return 3
 	return fallback
 
-@export_abi
-pub fn ce_input_reveal(block,inline_axis,behavior:Slice[u8],offset:u32,bits:u64) -> u64:
-	if offset==1 and ce_input_pixel(bits): return 0x100000000|as_u64(f32_to_bits(f64_to_f32(f64_from_bits(bits))))
-	if offset!=0: return 0x200000000
+fn ce_input_position(block,inline_axis,behavior:Slice[u8],offset:u32,bits:u64) -> CeRevealPosition:
+	if offset==1 and ce_input_pixel(bits):
+		return CeRevealPosition(tag:1,block:0,inline_axis:0,smooth:0,offset:f32_to_bits(f64_to_f32(f64_from_bits(bits))))
+	if offset!=0: return CeRevealPosition(tag:2,block:0,inline_axis:0,smooth:0,offset:0)
 	let a=ce_input_align(s:block,fallback:0)
 	let b=ce_input_align(s:inline_axis,fallback:3)
-	var packed=a|(b<<8)
-	if ce_input_eq(s:behavior,word:b"smooth"): packed=packed|65536
-	return as_u64(packed)
+	var smooth:u8=0
+	if ce_input_eq(s:behavior,word:b"smooth"): smooth=1
+	return CeRevealPosition(tag:0,block:as_u8(a),inline_axis:as_u8(b),smooth:,offset:0)
+
+@export_abi
+pub fn ce_input_reveal(block,inline_axis,behavior:Slice[u8],offset:u32,bits:u64) -> u64:
+	let r=ce_input_position(block:,inline_axis:,behavior:,offset:,bits:)
+	if r.tag!=0: return (as_u64(r.tag)<<32)|as_u64(r.offset)
+	return as_u64(r.block)|(as_u64(r.inline_axis)<<8)|(as_u64(r.smooth)<<16)
 
 @export_abi
 pub fn ce_input_reveal_insets(target,scroll,held:bool,t,r,b,l:i32) -> bool:
@@ -118,3 +126,70 @@ pub fn ce_input_drain_commands(take_flight:bool,flight,resolved:Slice[u32],edit 
 	for i in 0..<n: dst[i]=flight[i]
 	for i in 0..<resolved.len: dst[n+i]=resolved[i]
 	return 0
+
+@export_abi
+pub fn ce_input_delta(id:Slice[u8],x,y:f64,edit dst:Slice[u32]) -> bool:
+	if id.len==0 or dst.len<2: return false
+	let a=f32_to_bits(f64_to_f32(x))
+	let b=f32_to_bits(f64_to_f32(y))
+	if (a&0x7fffffff)>=0x7f800000 or (b&0x7fffffff)>=0x7f800000: return false
+	dst[0]=a
+	dst[1]=b
+	return true
+
+fn ce_input_bucket(names:Slice[u8],ends:Slice[u32],h:u32,table:Arena[CeInputSymbol]) -> u32:
+	let start=ce_input_name_start(ends:,handle:h)
+	var hash:u32=0
+	for i in start..<ends[h-1]:
+		hash=(hash<<5)^(hash>>27)^as_u32(names[i])
+	var pos=hash%table.len
+	// At most n distinct keys occupy 2*n+1 cells.
+	while table.at(pos).first!=0:
+		let row=table.at(pos)
+		if ce_input_name_match(names:,ends:,a:row.first,b:h): break
+		pos=(pos+1)%table.len
+	return pos
+
+// The first n name ranges belong to projected slots. Following ranges
+// are pending lookups in command order. A duplicate invalidates pictures
+// only. A stack of raw slot keys preserves authored root and child order.
+@export_abi
+pub fn ce_input_host_project(ids,roots,children:Slice[u64],stops:Slice[u32],live,names:Slice[u8],ends:Slice[u32],pictures:Slice[u8],edit dst:Slice[u32]) -> bool:
+	let n=ids.len
+	if n>65536 or stops.len!=n or live.len!=n or dst.len<pictures.len: return false
+	if ends.len<n or ends.len-n!=pictures.len or not ce_input_names_valid(names:,ends:): return false
+	var index:Arena[CeInputIndex]=arena_new(0)
+	if not ce_input_build_index(ids:,edit index:): return false
+	var table:Arena[CeInputSymbol]=arena_new(0)
+	for i in 0..<n*2+1:
+		if not table.push(CeInputSymbol(first:0,duplicate:0)): return false
+	var stack:Arena[CeInputWalk]=arena_new(0)
+	var pos=roots.len
+	while pos>0:
+		pos-=1
+		if not stack.push(CeInputWalk(key:roots[pos],depth:0)): return false
+	while stack.len!=0:
+		let step=stack.at(stack.len-1)
+		stack.pop()
+		let h=ce_input_find_slot(index:,key:step.key)
+		if h==0: continue
+		if step.depth>=n: return false
+		if live[h-1]!=0:
+			let bucket=ce_input_bucket(names:,ends:,h:,table:)
+			let old=table.at(bucket)
+			if old.first==0:
+				table[bucket]=CeInputSymbol(first:h,duplicate:0)
+			else:
+				table[bucket]=CeInputSymbol(first:old.first,duplicate:1)
+		let start=ce_input_name_start(ends:stops,handle:h)
+		pos=stops[h-1]
+		if pos<start or pos>children.len: return false
+		while pos>start:
+			pos-=1
+			if not stack.push(CeInputWalk(key:children[pos],depth:step.depth+1)): return false
+	for i in 0..<pictures.len:
+		let bucket=ce_input_bucket(names:,ends:,h:n+i+1,table:)
+		let row=table.at(bucket)
+		dst[i]=row.first
+		if pictures[i]!=0 and row.duplicate!=0: dst[i]=0
+	return true
