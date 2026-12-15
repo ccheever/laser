@@ -44,7 +44,7 @@ def tests(raw):
     groups=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,word,want=line.split('\t')
-        groups[tag].append(expr(tag,bytes.fromhex(word),None if want=='-' else bytes.fromhex(want)))
+        groups[tag].append(expr(tag,bytes.fromhex(word),None if want=='-' else b'' if want=='=' else bytes.fromhex(want)))
     result=Path('oracle/replay.lsrk').read_text()
     for tag,checks in groups.items():
         for i in range(0,len(checks),24):

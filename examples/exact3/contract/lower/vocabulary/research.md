@@ -137,3 +137,20 @@ across 13 test reports including doc tests. Three full-width operand tests
 are ignored in the unmodified suite. The repository check hit its time
 budget after caps. Its output included ETIMEDOUT for caps tests, issues and
 reference validation and "Gate exceeded its 60-second budget."
+
+## Expanded check
+
+On 335a4d45 the 1,935-vector suite passed 113/113 optimized native,
+sanitizer and Pilot tests and 108/108 release Wasm exports. The eighth
+deliberate edit changed BoxShadow to the next property ID. The eight
+simultaneous edits failed 15 groups (98/113 passed). The independent
+kmutate sweep sampled one fault in each of eight files and refused seven.
+The same unreachable guard survived. tables.lsrk had zero candidates.
+Empty answer fields use an explicit equals sign and missing ones a dash.
+Reharvesting matched exactly. Changing the empty-field encoding left
+the assembled parity program identical byte for byte.
+
+After the combined check timed out, all four repository checks passed
+separately. Caps covered seven categories, caps.test had 22 passes,
+issue format passed and ref-check validated 2,175 references in 328
+LLP documents with no errors or unchecked references.

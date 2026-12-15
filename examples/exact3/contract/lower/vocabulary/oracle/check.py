@@ -19,7 +19,7 @@ work = Path(env['CARGO_TARGET_DIR']).resolve()/'vocabulary'
 work.mkdir(exist_ok=True, parents=True)
 env['TMPDIR']=str(work)
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-assert mode in ['k','replay','check','record','bench','harvest','differential','integrate']
+assert mode in ['k','replay','check','record','bench','harvest','differential','integrate','compare']
 initial=identity()
 vectors = Path('oracle/answers.tsv')
 source = assemble(work)
@@ -88,7 +88,7 @@ if mode not in ['k','replay','integrate']:
         vectors.write_text(fresh)
     if fresh!=vectors.read_text():
         sys.exit('Rust answers drifted')
-    if mode=='harvest':
+    if mode in ('harvest','compare'):
         sys.exit(0)
 if mode=='k':
     build()

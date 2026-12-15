@@ -8,7 +8,7 @@ fn hex(data: &[u8]) -> String {
     s
 }
 fn emit(kind: &str, input: &str, val: Option<&str>) {
-    let result = val.map(|s|hex(s.as_bytes())).unwrap_or_else(||"-".into());
+    let result = val.map(|s| if s.is_empty() { "=".to_owned() } else {hex(s.as_bytes())}).unwrap_or_else(||"-".into());
     println!("{kind}\t{}\t{result}",hex(input.as_bytes()));
 }
 fn list<'a>(items: impl IntoIterator<Item=&'a str>) -> String {
