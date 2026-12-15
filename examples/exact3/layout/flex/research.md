@@ -271,3 +271,61 @@ box construction and placement as geometry workloads. Compare the original
 Rust operations and K with equivalent storage and dispatch where possible.
 Keep the full edge example as an integrated check. Retain paired samples,
 the duplicate Rust control and the same decision rule as the earlier slices.
+
+## Geometry implementation
+
+[observed] The core now includes axis mapping, alignment, position,
+source order, box and container construction and intrinsic updates.
+The frame owns backing allocation. Source order starts in four packed
+u64 slots, with node generation in the high word. K selects the live
+range, insertion, removal, compaction and growth demand. The host
+honors a requested capacity and retries. No borrow survives a call.
+The scratch API copy provides read-only words for private ratio and
+percentage fields and the flat calculation entries. It changes no
+resolution method. The adapter represents styles with 100 u32 words,
+and metric state with 33. The Rust style table is still external.
+The Rust adapter copies the flat calculation table for calls that
+need it. This is a measurement and integration cost.
+
+[observed] The temporary [length resolver](core/lengths.lsrk) consumes
+the API expression representation while upstream style resolution
+and calculation are absent. It calls the real decimal, ratio and
+unit helpers and handles comparison trees with a bounded iterative
+walk. The projected gutter and border operations stay local to
+[metrics](core/metrics.lsrk) until upstream scroll helpers land.
+No external Rust math call is made by K. The native schema remains
+useful in geometry.lsrk. Nested La types require the combined build.
+
+[observed] The original 67 tests yielded 63,893 distinct observations.
+A supplemental test exercises the Rust methods on seeded styles, all
+writing modes and displays, calc, authored percentages, size keywords,
+nonfinite inputs and source-order promotion. The expanded data contains
+66,310 cases in 21 operations. The observer records both arguments
+and answers at the original Rust bodies. Independent test copies run
+the K adapter with the original tests. The private guards check short
+buffers, malformed cursors, growth refusal, retry and compaction. The
+first guard test hit a Lean cutpoint failure. Splitting sizing from the
+queue and spelling out the short fixed trace preserved its assertions.
+
+[observed] [Geometry samples](oracle/geo-samples.csv) compare release
+Rust and the linked K interface. The duplicate control and interval
+rule are unchanged. Cross-axis and side lookup took 80,813 ns versus
+25,458 ns for 16,384 pairs, +216.71% [207.26, 270.04]. Construction
+and placement took 1,102,730 ns versus 282,896 ns per 8,192 cases,
++292.88% [289.67, 328.75]. A batch of 512 queues of 32 nodes took
+92,167 ns versus 31,396 ns, +209.34% [191.28, 226.03]. The container
+was 160 bytes in both. The Rust queue used 40 bytes and the K adapter
+used 72 including the inline array and optional Vec. Both provision
+32 packed nodes for this input. K's cursor occupies 12 bytes.
+
+[observed] In the [full linked example](oracle/geo-edges.csv) median
+process time rose from 23.92 to 26.72 ms. The paired change was
++14.35% [−4.88, 43.80] with a duplicate change of −10.67% [−20.20,
+−1.45]. Peak RSS medians were 4,128,768 and 4,104,192 bytes. These
+include all three core replacements and the remaining Rust frame.
+
+[inferred] Retain shipping Rust. The public operations match but only
+the K side pays for a projected style, repeated row conversions and
+foreign calls. A direct K caller can prepare one geometry view per
+style and reuse the words through a phase. Measure that path separately.
+No new language feature is justified by these measurements.

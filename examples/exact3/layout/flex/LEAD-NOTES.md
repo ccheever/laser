@@ -43,3 +43,39 @@ NOTES.md for shared declaration requests.
 All 30 shared records import as siblings. Native tests may import them
 directly without --target. Join record-valued callers and explicit-target
 builds. All schema field names and layouts are unchanged.
+
+## Core geometry
+
+Use core/SOURCES in its given order following the vendor slice in
+core/GEO_SOURCES and one shared.lsrk. The production group uses
+geometry.lsrk for axes, placement, solver tags and source order,
+lengths.lsrk for the temporary local resolver, metrics.lsrk for sizing
+and style.lsrk for projections of LaBoxStyle. The root driver selects
+each file once. No changes to shared.lsrk.
+
+* Use fx_unit(raw), fx_physical(axis, mode), fx_dimensions(width, height,
+  mode), fx_physical_size(first, second, mode), fx_axis_sides(axis, mode),
+  fx_sides(axis, mode, reverse) and fx_physical_reverse(mode, reverse).
+  Return pairs use FxPair. Supply writing.mode, with reverse as the two
+  logical bits. fx_point takes mode, reverse, both i64 positions, logical
+  child and inner FxPair, then the physical left/top padding and border.
+* fx_align takes the parent align_items and item align_self tags. Use
+  fx_cross_alignment(parent, item, cross) with LaBoxStyle values.
+  fx_solver takes the display tag.
+* Lend 100 u32 words to fx_style_words(s, basis, inline_basis,
+  include_gutter, comparisons, edit d) or fx_container_words(s, space,
+  comparisons, edit d). Pass d and the API seven-word expressions to
+  fx_box_new or fx_container_new, with 33 u32 output words. Use status
+  zero only. Others are LU diagnostics. Preserve the output for clamp,
+  ratio and used_inner. fx_set_intrinsic_inline edits the same storage.
+  fx_basis takes the presence and definiteness masks and an item bool.
+* fx_box_metrics(m, padding, border, ratio) and fx_container(m, metrics,
+  writing) project the 33-word storage to the frozen records. Supply
+  frame slot numbers. Store fx_outer(m) and fx_outer(m.tail(4)) for
+  the two sides records. Ratio words are m[31] and m[32].
+* Initialize fx_source_order(nodes) with the backing slot. Lend four
+  u64 words initially. fx_source_push_back(edit s, edit rows, node, hint)
+  returns zero after insertion. MAX signals invalid state. Other values
+  request a new capacity. Preserve old words and retry unchanged.
+  fx_source_pop_front(edit s, rows, edit dst) returns zero when empty,
+  one after writing a single packed node and MAX for invalid input.
