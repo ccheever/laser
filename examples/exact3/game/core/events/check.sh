@@ -41,4 +41,8 @@ cp core/src/input/contacts.rs "$TMPDIR/contacts.rs"
 compile_oracle --test --cfg exact_game_two_contacts "$TMPDIR/topics.rs" -o "$TMPDIR/topics"
 cd "$TMPDIR"
 ./topics --include-ignored --nocapture --test-threads=1 >topics.log
+bash "$E/oracle/harvest.sh"
+( cd "$RUST_TREE/game"; compile_oracle -Lnative="$TMPDIR" -lstatic=events "$E/oracle/trace.rs" -o "$TMPDIR/trace" )
+./trace | tee native.log
+node "$E/oracle/wasm.mjs" | tee wasm.log
 python3 "$E/oracle/check.py"

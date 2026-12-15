@@ -38,6 +38,9 @@ for i, (kind, args) in enumerate(rows):
         a,b = args.split()
         call = f'anchor(src: {lit(a)}, ok: {b})'
     tests.extend([f'pub fn test_gc_events_{kind.lower()}{i}() -> bool:', f'\treturn gc_events_test_{call}'])
+from frames import examples
+admissions=list(examples(literal))
+tests.extend(admissions)
 source_tests = (root/'oracle/replay.lsrk').read_text()
 program = source + source_tests + '\n'.join(tests) + '\n'
 Path('replay.lsrk').write_text(program)

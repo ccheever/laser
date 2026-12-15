@@ -26,3 +26,13 @@ transition, visibility and lookup. K validates ordered unique live slots,
 retains the original anchor and owner on moves, and compacts on release.
 The shared data text source already in base/join provides UTF-8 and copy.
 The general Data protocol is specialized locally to the event layouts.
+
+The admission harness wraps the original private method in a disposable
+copy. It only records the incoming and outgoing vectors and the size of
+the decoded argument prefix. In the first trace, 967 admissions matched
+natively and in Wasm, including fault injections. Deduplication left
+586 small admissions for three-arm replay. Large frames up to the
+8,192-message case run through both target ABIs. The work bound tests
+remain in the Rust suite. Admission indexes immutable packet offsets in
+borrowed scratch. K owns grouping, ordering, suppression, retention and
+publication length. Rust still holds decoded objects across the ABI.
