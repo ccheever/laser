@@ -97,9 +97,9 @@ apple/tool/src/ratchets/recording.rs,111,src,untouched,0,,measure pending
 apple/tool/src/ratchets_tests.rs,143,test,untouched,0,,measure pending
 apple/tool/src/recorded_canvas.rs,91,src,untouched,0,,canvas pending
 apple/tool/src/registry_selection_tests.rs,42,test,untouched,0,,Awaiting selection replay
-apple/tool/src/selection.rs,1396,src,untouched,0,,Awaiting selection replay
+apple/tool/src/selection.rs,1396,src,partial,2,selection/queries.lsrk selection/literals.lsrk,K owns required inputs and scroll reports and literal string resolution. Registry composition and other selection decisions remain Rust.
 apple/tool/src/selection/canvas.rs,254,src,untouched,0,,Awaiting selection replay
-apple/tool/src/selection/fields.rs,136,src,untouched,0,,Awaiting selection replay
+apple/tool/src/selection/fields.rs,136,src,complete,2,selection/fields.lsrk selection/editor.lsrk selection/literals.lsrk,K owns all field queries including the same-node completion check and literal type rules.
 apple/tool/src/selection_account_tests.rs,68,test,untouched,0,,Awaiting selection replay
 apple/tool/src/selection_border_tests.rs,42,test,untouched,0,,Awaiting selection replay
 apple/tool/src/selection_tests.rs,1473,test,untouched,0,,Awaiting selection replay

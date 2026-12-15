@@ -56,6 +56,12 @@
         "attempted": 151,
         "refused": 151
       }
+    },
+    "generated": {
+      "command": "cargo rustc --offline --locked -p exact-apple-tool --example at_generated --message-format=json -- -C opt-level=3 -C debug-assertions=no -C overflow-checks=no -L native=$AT_WORK/selection -l static=selection",
+      "absent": 596565,
+      "literals": 403435,
+      "plans": 1000000
     }
   },
   "rung3": {
