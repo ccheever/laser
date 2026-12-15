@@ -226,6 +226,13 @@ def main():
         stage[name+'_generated']=dict(success=ok,refused=err)
     if mode=='vectors':
         return
+    edited=stage['edited_signatures']=json.loads(run(work/'bulk','edited'))
+    print(edited,flush=True)
+    assert edited['inputs']==1000000
+    assert edited['accepted']+edited['identical_refusals']+edited['different_refusals']+edited['different_decisions']==edited['inputs']
+    assert edited['different_decisions']==0
+    if edited['different_refusals']:
+        evidence['failures'].append(f"Malformed signatures with different refusal text: {edited['different_refusals']} / {edited['inputs']}")
     # Use dedicated scratch trees for each mutation process. The Rust
     # suite keeps its two Cargo jobs. Each mutation worker drives one K test.
     from concurrent.futures import ThreadPoolExecutor
@@ -249,6 +256,8 @@ def main():
             if checks['sweep']['refused']!=checks['sweep']['seeded']:
                 raise RuntimeError(str(checks['sweep']))
     if not complete: raise RuntimeError('Integrated suite failed. See rung3 results and oracle/failures.')
+
+    if edited['different_refusals']: raise RuntimeError('Malformed signature diagnostics differ')
 
 def seed_worker():
     path=work/'seed-results.json'
