@@ -49,9 +49,51 @@ lead environment has llvm-ar and the scratch launcher passes.
 | codec | Lead | Schema descriptors, code and semantic validation |
 | builder | Lead | Typed edits, value and code construction, codec |
 | format | Reader count vectors | Builder, codec and linked symbol probes |
-| collection | Lead | Envelope layout and codec |
-| account | Lead | Envelope layout and collection framing |
+| collection | Lead, envelope layout and field readers | Codec |
+| account | Lead and envelope layout | Collection framing |
 | collection_tests | Lead | Format fixtures, collection and account |
 | launch | Lead and opcode flags | Table access, instruction walk and values. Builder for integration |
 
 The lead owns envelopes. The current schema hash is enough to start.
+
+
+## Envelopes ready for use
+
+Both envelope build modules reached rung 3 on the lead host. The
+generator emits the account, paged and selected files byte for byte.
+The six runtime families are available in envelopes/fields.lsrk,
+including basic and extended served fields. See envelopes/README.md
+for the ownership contract. The collection writer can now use the
+envelope portion. Whole-body work still needs codec. Account and
+paging can exercise their settings now, before collection lands.
+
+## Integration at 4c2a6677
+
+### code
+
+The production join at 4c2a6677 reports eight diagnostics
+`[LSR0102] unknown identifier \`PLAN_CODE_LAYOUT\`` from asm.lsrk and
+decode.lsrk. oracle/check.py builds it only in scratch. Commit the
+K-generated table in code/layout.lsrk and verify it against the real
+generator on every check. The lead supplies an identical generated
+snapshot until then. Please expose the ordinary production source
+order separately from fixtures and owner-only sources.
+The new audit section requires check.sh to work with RUST_TREE and
+the provided tool paths, from any checkout.
+
+### schema
+
+The cursor, schema lookup, digest and width interfaces have landed.
+The envelope writer is adopting them. Please remove the machine
+specific source line from check.sh and accept RUST_TREE for the audit.
+
+### values
+
+PlanValuesSlot is local to the value store and can stay there.
+Please update check.sh to consume RUST_TREE and the caller's tool
+environment for the independent audit.
+
+### texts
+
+The combined checker includes base 002 text once. No new request
+for a shared type landed. Verifying cutpoint checks in the larger join.

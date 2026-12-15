@@ -1,0 +1,82 @@
+// Input is a projection from schema in declaration order. Names and
+// counts have one byte of framing. Each enum has a u16 cardinality.
+// Each opcode has a page flag and a list of operand spellings.
+fn plan_code_find_name(data: Slice[u8], start, count, pos, size, stride: u32) -> u32:
+	facets no_gc, fuel
+	var p=start
+	for i in 0..<count:
+		let n=as_u32(data[p])
+		p+=1
+		if n==size:
+			var same=true
+			for j in 0..<n:
+				if data[p+j]!=data[pos+j]: same=false
+			if same: return i
+		p+=n+stride
+	return PLAN_NONE
+
+fn plan_code_spell(data: Slice[u8], at, n: u32) -> u8:
+	facets no_gc
+	if n==2 and data.eq_at(at,b"u8"): return 1
+	if n==3:
+		if data.eq_at(at,b"u16"): return 2
+		if data.eq_at(at,b"u32"): return 3
+		if data.eq_at(at,b"f64"): return 4
+		if data.eq_at(at,b"str"): return 5
+	if n>5 and data.eq_at(at,b"enum:"): return 6
+	if n>4 and data.eq_at(at,b"idx:"): return 7
+	return 0
+
+// Publish 14 bytes per opcode. Bind enum validity and table dispatch
+// once so the instruction loop never needs strings or schema lookups.
+@export_abi
+pub fn plan_write_check_code(data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	let tables=as_u32(plan_reader_u8(edit r:, data:))
+	for i in 0..<tables:
+		let length=plan_reader_u8(edit r:, data:)
+		let name=plan_reader_bytes(edit r:, data:, n: as_u64(length))
+		if name.len==0: return 0
+	let enums=as_u32(plan_reader_u8(edit r:, data:))
+	let first=r.pos
+	for i in 0..<enums:
+		let length=plan_reader_u8(edit r:, data:)
+		let name=plan_reader_bytes(edit r:, data:, n: as_u64(length))
+		let values=plan_reader_u16(edit r:, data:)
+		if name.len==0 or values>256: return 0
+	let ops=as_u32(plan_reader_u8(edit r:, data:))
+	if ops*14>dst.len: return 0
+	for op in 0..<ops:
+		let pages=plan_reader_u8(edit r:, data:)
+		let count=plan_reader_u8(edit r:, data:)
+		if count>3 or pages>1: return 0
+		let base=op*14
+		dst[base]=count
+		dst[base+1]=pages
+		for j in 0..<3:
+			let at=base+2+j*4
+			var kind: u8=0
+			var id: u32=0
+			var limit: u32=0
+			if j<as_u32(count):
+				let length=plan_reader_u8(edit r:, data:)
+				let s=plan_reader_bytes(edit r:, data:, n: as_u64(length))
+				kind=plan_code_spell(data:, at: s.offset, n: s.len)
+				if kind==0: return 0
+				if kind==7:
+					id=plan_code_find_name(data:, start: 1, count: tables, pos: s.offset+4, size: s.len-4, stride: 0)
+				if kind==6:
+					id=plan_code_find_name(data:, start: first, count: enums, pos: s.offset+5, size: s.len-5, stride: 2)
+					if id==PLAN_NONE: return 0
+					var cursor=first
+					for k in 0..<id:
+						cursor+=as_u32(data[cursor])+3
+					limit=data.read_u16_le(cursor+1+as_u32(data[cursor]))
+				if id==PLAN_NONE: return 0
+			dst[at]=kind
+			dst[at+1]=as_u8(id)
+			dst[at+2]=as_u8(limit)
+			dst[at+3]=as_u8(limit>>8)
+	if plan_sticky_failed(r) or r.pos!=data.len: return 0
+	return ops*14

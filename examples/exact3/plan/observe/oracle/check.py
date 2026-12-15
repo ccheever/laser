@@ -85,7 +85,7 @@ evidence=dict(reference='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',compiler=re.s
 integrate.link(d,run)
 run(laser,'build',test,'--release','--lean','--target=wasm32','-o',d/'suite.wasm')
 evidence['wasm']=int(run('node','oracle/wasm.js',d/'suite.wasm'))
-evidence['rung3']=integrate.integrate(d,rust,rel,pkg,'exact-core-engine',run)
+evidence['rung3']=integrate.integrate(d,rust,rel,pkg,'contract-difftest',run)
 if 'bench' in sys.argv: bench()
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 assert all(r.get('passed') and not r['failed'] and not r['errors'] for r in evidence['rung3'].values())

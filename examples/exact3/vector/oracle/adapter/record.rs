@@ -168,3 +168,10 @@ pub fn decode_runtime(bytes: &[u8]) -> Result<Record, &'static str> {
     status(n as u32)?;
     Ok(Tape(buf[..(n >> 32) as usize].iter()).record())
 }
+
+pub(crate) fn from_tape(words: &[u32]) -> Record {
+    Tape(words.iter()).record()
+}
+pub(crate) fn path_tape(words: &[u32]) -> Vec<Seg> {
+    Tape(words.iter()).segments()
+}

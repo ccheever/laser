@@ -20,15 +20,7 @@ impl Default for SpringConfig {
 
 impl std::fmt::Display for SpringError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let code = match self {
-            SpringError::NonFinite("stiffness") => 1,
-            SpringError::NonFinite("damping") => 2,
-            SpringError::NonFinite(_) => 3,
-            SpringError::NonPositiveStiffness => 4,
-            SpringError::NegativeDamping => 5,
-            SpringError::NonPositiveMass => 6,
-            SpringError::OutOfRange => 7,
-        };
+        let code = encode_error(self);
         let mut text = [0u8; 192];
         let n = k::motion_spring_error_fmt(code, &mut text).unwrap();
         assert_eq!(n.status, 0);
@@ -135,4 +127,16 @@ pub(crate) fn decode_error(code: u32) -> SpringError {
         OutOfRange,
     ];
     errors[code as usize - 1]
+}
+
+pub(crate) fn encode_error(error: &SpringError) -> u32 {
+    match error {
+        SpringError::NonFinite("stiffness") => 1,
+        SpringError::NonFinite("damping") => 2,
+        SpringError::NonFinite(_) => 3,
+        SpringError::NonPositiveStiffness => 4,
+        SpringError::NegativeDamping => 5,
+        SpringError::NonPositiveMass => 6,
+        SpringError::OutOfRange => 7,
+    }
 }

@@ -1,3 +1,449 @@
+fn ja_equal_result(got, want: Slice[u8]) -> bool:
+	if got.len<want.len: return false
+	for i in 0..<want.len:
+		if got[i]!=want[i]: return false
+	return true
+
+fn ja_turn(edit s: JaDispatcher, args: Slice[u8], fault: u32) -> bool:
+	var a=ja_step(edit s:, event: 0, args:, fault: 0, dead: false, draws: 0, crossings: 0)
+	if a==5: return true
+	if a==1: a=ja_step(edit s:, event: 1, args:, fault: 0, dead: false, draws: 0, crossings: 0)
+	if a==2: a=ja_step(edit s:, event: 2, args:, fault: 0, dead: false, draws: 0, crossings: 0)
+	if a!=3: return false
+	a=ja_step(edit s:, event: 3, args:, fault:, dead: false, draws: 0, crossings: 1)
+	if a==4: a=ja_step(edit s:, event: 4, args:, fault:, dead: false, draws: 0, crossings: 0)
+	return a==5 or a==6
+
+@export_abi
+pub fn test_ja_retry() -> bool:
+	var s=ja_init()
+	if ja_step(edit s:, event: 2, args: b"", fault: 0, dead: false, draws: 0, crossings: 0)!=0: return false
+	if ja_step(edit s:, event: 0, args: b"\x06", fault: 0, dead: false, draws: 0, crossings: 0)!=1: return false
+	if ja_step(edit s:, event: 1, args: b"", fault: 0, dead: true, draws: 0, crossings: 0)!=2: return false
+	if ja_step(edit s:, event: 2, args: b"", fault: 5, dead: false, draws: 0, crossings: 0)!=5: return false
+	if s.present or not s.retired or s.crossings!=0 or s.replacements!=0: return false
+	if ja_step(edit s:, event: 0, args: b"", fault: 0, dead: false, draws: 0, crossings: 0)!=5: return false
+	if s.retired or s.fault!=9: return false
+	if ja_step(edit s:, event: 0, args: b"\x06", fault: 0, dead: false, draws: 0, crossings: 0)!=2: return false
+	if ja_step(edit s:, event: 2, args: b"", fault: 0, dead: false, draws: 0, crossings: 0)!=3: return false
+	if ja_step(edit s:, event: 3, args: b"", fault: 0, dead: false, draws: 31, crossings: 7)!=5: return false
+	return s.draws==31 and s.crossings==7 and s.replacements==1
+
+@export_abi
+pub fn test_ja_config() -> bool:
+	facets no_gc, fuel
+	if ja_defaults(0)!=67108864: return false
+	if ja_defaults(1)!=2000: return false
+	if ja_defaults(2)!=1048576: return false
+	if ja_defaults(3)!=1: return false
+	if ja_defaults(4)!=1: return false
+	if ja_defaults(5)!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_fault_1() -> bool:
+	facets no_gc, fuel
+	if ja_retires(1)!=true: return false
+	if ja_kind(1)!=2: return false
+	var b0: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 0, tag: 1, number: 16777216, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b0.as_mut_slice())!=8: return false
+	if not ja_equal_result(got: b0.as_slice(), want: b"\x5b\x6a\x73\x3a\x6f\x6f\x6d\x5d"): return false
+	var b1: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 1, tag: 1, number: 16777216, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b1.as_mut_slice())!=38: return false
+	if not ja_equal_result(got: b1.as_slice(), want: b"\x6d\x65\x6d\x6f\x72\x79\x20\x6c\x69\x6d\x69\x74\x20\x65\x78\x63\x65\x65\x64\x65\x64\x20\x28\x31\x36\x37\x37\x37\x32\x31\x36\x20\x62\x79\x74\x65\x73\x29"): return false
+	var b2: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 2, tag: 1, number: 16777216, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b2.as_mut_slice())!=53: return false
+	if not ja_equal_result(got: b2.as_slice(), want: b"\x5b\x6a\x73\x3a\x6f\x6f\x6d\x5d\x20\x65\x63\x68\x6f\x3a\x20\x6d\x65\x6d\x6f\x72\x79\x20\x6c\x69\x6d\x69\x74\x20\x65\x78\x63\x65\x65\x64\x65\x64\x20\x28\x31\x36\x37\x37\x37\x32\x31\x36\x20\x62\x79\x74\x65\x73\x29"): return false
+	return true
+
+@export_abi
+pub fn test_ja_fault_2() -> bool:
+	facets no_gc, fuel
+	if ja_retires(2)!=true: return false
+	if ja_kind(2)!=2: return false
+	var b0: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 0, tag: 2, number: 18446744073709551615, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b0.as_mut_slice())!=12: return false
+	if not ja_equal_result(got: b0.as_slice(), want: b"\x5b\x6a\x73\x3a\x74\x69\x6d\x65\x6f\x75\x74\x5d"): return false
+	var b1: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 1, tag: 2, number: 18446744073709551615, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b1.as_mut_slice())!=56: return false
+	if not ja_equal_result(got: b1.as_slice(), want: b"\x74\x75\x72\x6e\x20\x65\x78\x63\x65\x65\x64\x65\x64\x20\x72\x75\x6e\x61\x77\x61\x79\x20\x62\x61\x63\x6b\x73\x74\x6f\x70\x20\x28\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x31\x35\x20\x6d\x73\x29"): return false
+	var b2: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 2, tag: 2, number: 18446744073709551615, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b2.as_mut_slice())!=75: return false
+	if not ja_equal_result(got: b2.as_slice(), want: b"\x5b\x6a\x73\x3a\x74\x69\x6d\x65\x6f\x75\x74\x5d\x20\x65\x63\x68\x6f\x3a\x20\x74\x75\x72\x6e\x20\x65\x78\x63\x65\x65\x64\x65\x64\x20\x72\x75\x6e\x61\x77\x61\x79\x20\x62\x61\x63\x6b\x73\x74\x6f\x70\x20\x28\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x31\x35\x20\x6d\x73\x29"): return false
+	return true
+
+@export_abi
+pub fn test_ja_fault_3() -> bool:
+	facets no_gc, fuel
+	if ja_retires(3)!=false: return false
+	if ja_kind(3)!=2: return false
+	var b0: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 0, tag: 3, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b0.as_mut_slice())!=21: return false
+	if not ja_equal_result(got: b0.as_slice(), want: b"\x5b\x6a\x73\x3a\x66\x6f\x72\x62\x69\x64\x64\x65\x6e\x2d\x67\x6c\x6f\x62\x61\x6c\x5d"): return false
+	var b1: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 1, tag: 3, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b1.as_mut_slice())!=26: return false
+	if not ja_equal_result(got: b1.as_slice(), want: b"\x66\x6f\x72\x62\x69\x64\x64\x65\x6e\x20\x67\x6c\x6f\x62\x61\x6c\x20\x60\xce\x94\x00\xf0\x9f\x99\x82\x60"): return false
+	var b2: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 2, tag: 3, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b2.as_mut_slice())!=54: return false
+	if not ja_equal_result(got: b2.as_slice(), want: b"\x5b\x6a\x73\x3a\x66\x6f\x72\x62\x69\x64\x64\x65\x6e\x2d\x67\x6c\x6f\x62\x61\x6c\x5d\x20\x65\x63\x68\x6f\x3a\x20\x66\x6f\x72\x62\x69\x64\x64\x65\x6e\x20\x67\x6c\x6f\x62\x61\x6c\x20\x60\xce\x94\x00\xf0\x9f\x99\x82\x60"): return false
+	return true
+
+@export_abi
+pub fn test_ja_fault_4() -> bool:
+	facets no_gc, fuel
+	if ja_retires(4)!=false: return false
+	if ja_kind(4)!=2: return false
+	var b0: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 0, tag: 4, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b0.as_mut_slice())!=24: return false
+	if not ja_equal_result(got: b0.as_slice(), want: b"\x5b\x6a\x73\x3a\x75\x6e\x73\x65\x74\x74\x6c\x65\x64\x2d\x6d\x69\x63\x72\x6f\x74\x61\x73\x6b\x5d"): return false
+	var b1: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 1, tag: 4, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b1.as_mut_slice())!=47: return false
+	if not ja_equal_result(got: b1.as_slice(), want: b"\x75\x6e\x73\x65\x74\x74\x6c\x65\x64\x20\x6d\x69\x63\x72\x6f\x74\x61\x73\x6b\x20\x6f\x72\x20\x70\x65\x6e\x64\x69\x6e\x67\x20\x70\x72\x6f\x6d\x69\x73\x65\x3a\x20\xce\x94\x00\xf0\x9f\x99\x82"): return false
+	var b2: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 2, tag: 4, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b2.as_mut_slice())!=78: return false
+	if not ja_equal_result(got: b2.as_slice(), want: b"\x5b\x6a\x73\x3a\x75\x6e\x73\x65\x74\x74\x6c\x65\x64\x2d\x6d\x69\x63\x72\x6f\x74\x61\x73\x6b\x5d\x20\x65\x63\x68\x6f\x3a\x20\x75\x6e\x73\x65\x74\x74\x6c\x65\x64\x20\x6d\x69\x63\x72\x6f\x74\x61\x73\x6b\x20\x6f\x72\x20\x70\x65\x6e\x64\x69\x6e\x67\x20\x70\x72\x6f\x6d\x69\x73\x65\x3a\x20\xce\x94\x00\xf0\x9f\x99\x82"): return false
+	return true
+
+@export_abi
+pub fn test_ja_fault_5() -> bool:
+	facets no_gc, fuel
+	if ja_retires(5)!=false: return false
+	if ja_kind(5)!=2: return false
+	var b0: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 0, tag: 5, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b0.as_mut_slice())!=12: return false
+	if not ja_equal_result(got: b0.as_slice(), want: b"\x5b\x6a\x73\x3a\x72\x75\x6e\x74\x69\x6d\x65\x5d"): return false
+	var b1: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 1, tag: 5, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b1.as_mut_slice())!=7: return false
+	if not ja_equal_result(got: b1.as_slice(), want: b"\xce\x94\x00\xf0\x9f\x99\x82"): return false
+	var b2: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 2, tag: 5, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b2.as_mut_slice())!=26: return false
+	if not ja_equal_result(got: b2.as_slice(), want: b"\x5b\x6a\x73\x3a\x72\x75\x6e\x74\x69\x6d\x65\x5d\x20\x65\x63\x68\x6f\x3a\x20\xce\x94\x00\xf0\x9f\x99\x82"): return false
+	return true
+
+@export_abi
+pub fn test_ja_fault_6() -> bool:
+	facets no_gc, fuel
+	if ja_retires(6)!=true: return false
+	if ja_kind(6)!=2: return false
+	var b0: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 0, tag: 6, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b0.as_mut_slice())!=12: return false
+	if not ja_equal_result(got: b0.as_slice(), want: b"\x5b\x6a\x73\x3a\x72\x65\x74\x69\x72\x65\x64\x5d"): return false
+	var b1: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 1, tag: 6, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b1.as_mut_slice())!=41: return false
+	if not ja_equal_result(got: b1.as_slice(), want: b"\x65\x6e\x67\x69\x6e\x65\x20\x72\x65\x74\x69\x72\x65\x64\x20\x61\x66\x74\x65\x72\x20\x70\x72\x69\x6f\x72\x20\x66\x61\x75\x6c\x74\x3a\x20\xce\x94\x00\xf0\x9f\x99\x82"): return false
+	var b2: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 2, tag: 6, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b2.as_mut_slice())!=60: return false
+	if not ja_equal_result(got: b2.as_slice(), want: b"\x5b\x6a\x73\x3a\x72\x65\x74\x69\x72\x65\x64\x5d\x20\x65\x63\x68\x6f\x3a\x20\x65\x6e\x67\x69\x6e\x65\x20\x72\x65\x74\x69\x72\x65\x64\x20\x61\x66\x74\x65\x72\x20\x70\x72\x69\x6f\x72\x20\x66\x61\x75\x6c\x74\x3a\x20\xce\x94\x00\xf0\x9f\x99\x82"): return false
+	return true
+
+@export_abi
+pub fn test_ja_fault_7() -> bool:
+	facets no_gc, fuel
+	if ja_retires(7)!=false: return false
+	if ja_kind(7)!=2: return false
+	var b0: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 0, tag: 7, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b0.as_mut_slice())!=13: return false
+	if not ja_equal_result(got: b0.as_slice(), want: b"\x5b\x6a\x73\x3a\x62\x79\x74\x65\x63\x6f\x64\x65\x5d"): return false
+	var b1: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 1, tag: 7, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b1.as_mut_slice())!=25: return false
+	if not ja_equal_result(got: b1.as_slice(), want: b"\x69\x6e\x76\x61\x6c\x69\x64\x20\x62\x79\x74\x65\x63\x6f\x64\x65\x3a\x20\xce\x94\x00\xf0\x9f\x99\x82"): return false
+	var b2: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 2, tag: 7, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b2.as_mut_slice())!=45: return false
+	if not ja_equal_result(got: b2.as_slice(), want: b"\x5b\x6a\x73\x3a\x62\x79\x74\x65\x63\x6f\x64\x65\x5d\x20\x65\x63\x68\x6f\x3a\x20\x69\x6e\x76\x61\x6c\x69\x64\x20\x62\x79\x74\x65\x63\x6f\x64\x65\x3a\x20\xce\x94\x00\xf0\x9f\x99\x82"): return false
+	return true
+
+@export_abi
+pub fn test_ja_fault_8() -> bool:
+	facets no_gc, fuel
+	if ja_retires(8)!=false: return false
+	if ja_kind(8)!=0: return false
+	var b0: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 0, tag: 8, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b0.as_mut_slice())!=19: return false
+	if not ja_equal_result(got: b0.as_slice(), want: b"\x5b\x6a\x73\x3a\x75\x6e\x6b\x6e\x6f\x77\x6e\x2d\x65\x78\x70\x6f\x72\x74\x5d"): return false
+	var b1: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 1, tag: 8, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b1.as_mut_slice())!=26: return false
+	if not ja_equal_result(got: b1.as_slice(), want: b"\x65\x78\x70\x6f\x72\x74\x20\x60\xce\x94\x00\xf0\x9f\x99\x82\x60\x20\x6e\x6f\x74\x20\x66\x6f\x75\x6e\x64"): return false
+	var b2: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 2, tag: 8, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b2.as_mut_slice())!=52: return false
+	if not ja_equal_result(got: b2.as_slice(), want: b"\x5b\x6a\x73\x3a\x75\x6e\x6b\x6e\x6f\x77\x6e\x2d\x65\x78\x70\x6f\x72\x74\x5d\x20\x65\x63\x68\x6f\x3a\x20\x65\x78\x70\x6f\x72\x74\x20\x60\xce\x94\x00\xf0\x9f\x99\x82\x60\x20\x6e\x6f\x74\x20\x66\x6f\x75\x6e\x64"): return false
+	return true
+
+@export_abi
+pub fn test_ja_fault_9() -> bool:
+	facets no_gc, fuel
+	if ja_retires(9)!=false: return false
+	if ja_kind(9)!=1: return false
+	var b0: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 0, tag: 9, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b0.as_mut_slice())!=18: return false
+	if not ja_equal_result(got: b0.as_slice(), want: b"\x5b\x6a\x73\x3a\x62\x61\x64\x2d\x61\x72\x67\x75\x6d\x65\x6e\x74\x73\x5d"): return false
+	var b1: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 1, tag: 9, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b1.as_mut_slice())!=22: return false
+	if not ja_equal_result(got: b1.as_slice(), want: b"\x62\x61\x64\x20\x61\x72\x67\x75\x6d\x65\x6e\x74\x73\x3a\x20\xce\x94\x00\xf0\x9f\x99\x82"): return false
+	var b2: FixedArray[u8, 128]=fixed_new()
+	if ja_render(op: 2, tag: 9, number: 0, source: b"echo", detail: b"\xce\x94\x00\xf0\x9f\x99\x82", edit dst: b2.as_mut_slice())!=47: return false
+	if not ja_equal_result(got: b2.as_slice(), want: b"\x5b\x6a\x73\x3a\x62\x61\x64\x2d\x61\x72\x67\x75\x6d\x65\x6e\x74\x73\x5d\x20\x65\x63\x68\x6f\x3a\x20\x62\x61\x64\x20\x61\x72\x67\x75\x6d\x65\x6e\x74\x73\x3a\x20\xce\x94\x00\xf0\x9f\x99\x82"): return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_0() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	var buf: FixedArray[u8, 64]=fixed_new()
+	if ja_render(op: 3, tag: 9, number: 0, source: b"", detail: b"", edit dst: buf.as_mut_slice())!=37: return false
+	if not ja_equal_result(got: buf.as_slice(), want: b"\x61\x72\x67\x75\x6d\x65\x6e\x74\x73\x20\x61\x72\x65\x20\x6e\x6f\x74\x20\x6f\x6e\x65\x20\x70\x6c\x61\x6e\x20\x6c\x69\x73\x74\x20\x76\x61\x6c\x75\x65"): return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_1() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\xff\xff", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_2() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_3() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x03", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_4() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
+	if n==0 or nodes[0]!=6 or nodes[1]!=1: return false
+	if n!=2 or nodes[2]!=0 or nodes[3]!=4631107791820423168: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_5() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x00\x00\x00\x00", edit nodes: nodes.as_mut_slice())
+	if n==0 or nodes[0]!=6 or nodes[1]!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_6() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x03\x00\x00\x00\x07\x02\x00\x00\x00\x05\x02\x07\x00\x00\x00\xce\x94\x00\xf0\x9f\x99\x82\x04\x01\x01\x03", edit nodes: nodes.as_mut_slice())
+	if n==0 or nodes[0]!=6 or nodes[1]!=3: return false
+	if n!=7 or nodes[2]!=7 or nodes[3]!=2 or nodes[4]!=5 or nodes[6]!=2 or nodes[7]!=30064771088 or nodes[8]!=4 or nodes[10]!=1 or nodes[11]!=1 or nodes[12]!=3: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_7() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\x7f", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_8() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x02\x01\x00\x00\x00\xff", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_9() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x01\x02", edit nodes: nodes.as_mut_slice())
+	if n==0 or nodes[0]!=6 or nodes[1]!=1: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_10() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x00\x00\x00\x00\x03", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_11() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x03", edit nodes: nodes.as_mut_slice())
+	if n==0 or nodes[0]!=6 or nodes[1]!=1: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_12() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x05\x03", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_13() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\xa7\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
+	if n==0 or nodes[0]!=6 or nodes[1]!=1: return false
+	if n!=2 or nodes[2]!=0 or nodes[3]!=4631107791820423335: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_14() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\xfd\x00\x00\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_15() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x75\x40", edit nodes: nodes.as_mut_slice())
+	if n==0 or nodes[0]!=6 or nodes[1]!=1: return false
+	if n!=2 or nodes[2]!=0 or nodes[3]!=4644618590702534656: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_16() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x45\x45", edit nodes: nodes.as_mut_slice())
+	if n==0 or nodes[0]!=6 or nodes[1]!=1: return false
+	if n!=2 or nodes[2]!=0 or nodes[3]!=4991395762010062848: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_17() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\xb2\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_18() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\xd2\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
+	if n==0 or nodes[0]!=6 or nodes[1]!=1: return false
+	if n!=2 or nodes[2]!=0 or nodes[3]!=4631107791820476928: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_19() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x94\x00\x00\x00\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_20() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\xf8\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_21() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x8f\x40", edit nodes: nodes.as_mut_slice())
+	if n==0 or nodes[0]!=6 or nodes[1]!=1: return false
+	if n!=2 or nodes[2]!=0 or nodes[3]!=4651936940097011712: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_22() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\xbd\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
+	if n==0 or nodes[0]!=6 or nodes[1]!=1: return false
+	if n!=2 or nodes[2]!=0 or nodes[3]!=4631107794991316992: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_23() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\xca\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_24() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\xf1\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_25() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_26() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x1d\x45\x40", edit nodes: nodes.as_mut_slice())
+	if n==0 or nodes[0]!=6 or nodes[1]!=1: return false
+	if n!=2 or nodes[2]!=0 or nodes[3]!=4631139677657628672: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_27() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\x01\x00\x00\x00\x00\x3e\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
+	if n==0 or nodes[0]!=6 or nodes[1]!=1: return false
+	if n!=2 or nodes[2]!=0 or nodes[3]!=4631107791820423230: return false
+	return true
+
+@export_abi
+pub fn test_ja_decode_28() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64, 160]=fixed_new()
+	let n=ja_decode(data: b"\x06\xc7\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x45\x40", edit nodes: nodes.as_mut_slice())
+	if n!=0: return false
+	return true
+
+@export_abi
+pub fn test_ja_turns() -> bool:
+	facets no_gc, fuel
+	var s=ja_init()
+	if not ja_turn(edit s:, args: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x45\x40", fault: 1): return false
+	if s.fault!=1 or s.crossings!=1 or s.retired!=true or s.replacements!=0 or ja_live(s:, reported: 1)!=0: return false
+	if not ja_turn(edit s:, args: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x45\x40", fault: 0): return false
+	if s.fault!=0 or s.crossings!=1 or s.retired!=false or s.replacements!=1 or ja_live(s:, reported: 1)!=1: return false
+	if not ja_turn(edit s:, args: b"\x06\x00\x00\x00\x00", fault: 8): return false
+	if s.fault!=8 or s.crossings!=1 or s.retired!=false or s.replacements!=1 or ja_live(s:, reported: 1)!=1: return false
+	if not ja_turn(edit s:, args: b"\xff\xff", fault: 9): return false
+	if s.fault!=9 or s.crossings!=0 or s.retired!=false or s.replacements!=1 or ja_live(s:, reported: 1)!=1: return false
+	if not ja_turn(edit s:, args: b"\x06", fault: 9): return false
+	if s.fault!=9 or s.crossings!=0 or s.retired!=false or s.replacements!=1 or ja_live(s:, reported: 1)!=1: return false
+	return true
 
 @export_abi
 pub fn test_ja_mode_0() -> bool:

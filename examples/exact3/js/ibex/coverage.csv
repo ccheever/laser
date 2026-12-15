@@ -1,19 +1,19 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-js/ibex/src/actor.rs,228,src,untouched,0,,Rust reference
-js/ibex/src/capsec.rs,1040,src,untouched,0,,Rust reference
-js/ibex/src/capsec_carriers.rs,728,src,untouched,0,,Rust reference
+js/ibex/src/actor.rs,228,src,partial,3,actor.lsrk,K timer table and turn fence. Rust owns labels and engine and origins
+js/ibex/src/capsec.rs,1040,src,partial,3,capsec.lsrk,K usage debit and turn reset. Rust lease and grant ledger
+js/ibex/src/capsec_carriers.rs,728,src,partial,3,capsec_carriers.lsrk,K address and redirect and header checks. Rust transport and URL
 js/ibex/src/carrier.rs,242,src,untouched,0,,Rust reference
 js/ibex/src/carrier/local.rs,268,src,untouched,0,,Rust reference
-js/ibex/src/host.rs,618,src,untouched,0,,Rust reference
+js/ibex/src/host.rs,618,src,partial,3,host.lsrk,K stream and digest and entropy copy and log allowance. Rust VM bindings and OS
 js/ibex/src/intl.rs,769,src,untouched,0,,Rust reference
-js/ibex/src/lib.rs,1444,src,untouched,0,,Rust reference
+js/ibex/src/lib.rs,1444,src,partial,3,lib.lsrk,K section end and messages plus limits and exception priority. Rust header verifier and VM
 js/ibex/src/runtime.rs,112,src,untouched,0,,Rust reference
 js/ibex/src/tests.rs,1237,test,untouched,0,,Rust reference
 js/ibex/src/turn_host.rs,197,src,untouched,0,,Rust reference
 js/ibex/src/web_events.rs,831,src,untouched,0,,Rust reference
-js/ibex/src/wire.rs,1475,src,untouched,0,,Rust reference
-js/ibex/src/wire/string_tests.rs,128,test,replayed,2,strings.lsrk,All five fixtures at writer boundary. VM fuel in integration only
-js/ibex/src/wire/strings.rs,130,src,partial,2,strings.lsrk,K sizing and conversion. Vec reservation differs
+js/ibex/src/wire.rs,1475,src,partial,3,wire.lsrk,K untyped framing and reply growth plus metering and index formatting. Rust owns typed traversal and VM
+js/ibex/src/wire/string_tests.rs,128,test,replayed,3,strings.lsrk,All five fixtures at writer boundary. VM fuel in integration only
+js/ibex/src/wire/strings.rs,130,src,partial,3,strings.lsrk,K sizing and conversion. Vec reservation differs
 js/ibex/tests/burst_and_pay_for_use.rs,1223,test,untouched,0,,Rust reference
 js/ibex/tests/capsec_phase_b.rs,1174,test,untouched,0,,Rust reference
 js/ibex/tests/carrier_direct_bytes.rs,474,test,untouched,0,,Rust reference

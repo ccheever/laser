@@ -49,3 +49,118 @@ K owns ordering and validation. The stock and overlay runs each passed
 but there is no evidence it parses flip lists. Its green result only guards
 compatibility. The generated laserc banner identifies the current checkout
 HEAD (0f5e6314 in this build), distinct from the compiler executable pin.
+
+## Aspect ratios
+
+[observed] All 136 vectors, including the crate's parse, round-trip and
+grammar test inputs and seeded number pairs, matched in three arms and
+Wasm. Nine further changes were caught. Rust supplies the public fields
+to its callers. K owns the flags, parsing, resolution and CSS, using
+unchanged num for CSS binary32 and shortest decimal text. Accepted finite
+binary32 syntax also passes the original binary64 grammar check. Check
+signed zero separately from a negative magnitude. Zero signals an absent
+preferred ratio because the domain only includes positive finite results.
+The tests include manually constructed signed zeros, infinities and NaN.
+The combined build approved 338 sites and retained 168. With both files
+replaced, the two unchanged suites passed again. The grammar regression
+suite exercises this file's inputs, but its other five cases span pending
+groups and the file gets no replay credit.
+
+## Viewport and pixel lengths
+
+[observed] For the public oracle the Rust relative parser supplies
+viewport tag and payload. For the private pixel helper the harness
+compiles the unchanged function from the pinned source beside the
+oracle. No Rust input is needed to build K. Name and basis vectors
+cover all ten wire ordinals, with and without a screen, mixed axis
+order, NaNs, opposite signs of zero and infinity. The pixel path first
+checks the binary64 value against the exact binary32 limit and then
+narrows. The ratio path instead rounds its decimal directly to binary32.
+The half-way decimal probes distinguish the two paths.
+
+[observed] The mutation requiring at least two bytes before a unit
+initially survived. The initial set contained negative one and ten,
+and no accepted single-digit value. The actual failure was
+
+```text
+laser test length_suffix.lsrk --json returned 0
+{"ok":true,"passed":1,"failed":0,"arms":["native-o3","native-asan-ubsan","pilot"],"elapsed_ms":2787.029}
+```
+
+Added zero and one for every viewport suffix and tested both signs
+around the exact pixel limit. No cases removed. The revised set
+rejects the mutation. Combined counts are 160 basis, 197 length, 136
+ratio, 126 fallback and 690 permutation cases, with 32 mutations.
+
+[observed] Importing KsBlockTactic from types.lsrk in the native
+position_try graph saves a layout copy or join. Three native modules
+build with 43 approved sites and 15 residual checks. The num port
+uses record results. For those calls, three-arm replay and Wasm use
+a scratch join with the original records. The joined library approved
+352 sites and retained 181 on both targets. There were seven replay
+tests in Node. ks_word and ks_trim_start are local byte matchers for
+the two whitespace rules. No CSS or numeric behavior is delegated
+to Rust. Scalar and lexical slice operations require no retained K
+allocation.
+
+## Integrated evidence and first baseline
+
+[observed] With the three completed files and the private pixel helper
+replaced, all 153 style and 30 SVG tests passed. The style suite called
+the four adapters 93, 108, 63,153 and 38,405 times respectively (fallback,
+ratio, viewport and pixel). The SVG suite called the last two 38 and one
+times. No direct evidence of dependent fallback or ratio use.
+
+[observed] The planned fallback benchmark at 1449d6f0 used the same
+seven inputs, full string outputs, warmup, iteration count and drop
+behavior on both builds. Each timed call uses black_box, including the
+returned String. Every process matched the seven canonical results and
+checksum. Nine rotating-order triples of 140,000 calls had medians
+of 20.749 ms stock, 13.374 ms K overlay and 20.898 ms repeat stock.
+The median paired time change was −35.55%, with the third and seventh
+ordered changes −38.94% and −33.52%. Median maximum RSS was 2,342,912,
+2,260,992 and 2,342,912 bytes respectively. [Raw pairs](baseline.json)
+include whole-process peak memory, not allocation counts.
+
+[inferred] The K overlay changes the representation from a nested list
+of string references to packed bytes and changes allocation strategy.
+That difference and the foreign call are part of the measured workload.
+The fixed schedule, shared machine and short samples give weak timing
+evidence. This is one section, with no tuned Rust or whole-system
+comparison and no recommendation to replace shipping Rust.
+
+[observed] On merging 4c2a6677 the motion provider also supplied
+path, spring and uikit. Copied all three unchanged. Compared every
+vendored file byte for byte against its provider. Base 002 remains
+the latest numbered snapshot in that tree.
+
+## Stderr requests
+
+[observed] lib.lsrk takes no host pointer. It requests a lock, the
+caller’s formatted chunks, writes, one line feed and release. A partial
+write advances the cursor. Interruption repeats the remaining request.
+Ordinary failure ends the chunk and skips the newline. Cancellation
+takes the same release path after lock acquisition. The adapter borrows
+the Rust std::fmt::Arguments at the boundary and calls its formatter on
+request. Rust still executes arbitrary caller Display implementations
+and system I/O. The pure K port consumes chunks without allocating an
+intermediate String. This is a partial lib.rs port. The remaining root
+exports depend on the unfinished style modules.
+
+[observed] Five child processes capture the unmodified diagnostic’s
+stderr, including an empty message, embedded newlines and multibyte
+text. A closed Unix stream checks that a broken writer cannot abort the
+process. K receives the same byte sequence and processes one-byte
+completions, including a split scalar. Synthetic failure, cancellation
+and interruption tests exercise request order. The latter traces do
+not prove that the OS will interrupt writes at those exact offsets.
+
+[observed] In the final diagnostic replay the integrated example
+matched the Rust corpus, including the five stderr captures, and
+survived the closed stream. All 1,314 inputs matched across the
+three arms. Nine replay tests passed again in Wasm. All 40 seeded
+changes produced mismatches. Native and Wasm Lean results each
+approved 354 sites and retained 183. The release library Wasm
+was 42,306 bytes. The K-only build also ran without either RUST_TREE
+or LANE_ROOT. Keep lib.rs at partial rung 2 because this diagnostic
+has a dedicated probe and the root module is still being assembled.

@@ -18,7 +18,7 @@ def integrate(d,rust,rel,pkg,dependent,run):
     (root/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");println!("cargo:rustc-link-lib=static=port");}\n')
     results={}
     for name in (pkg,dependent):
-        log=run('cargo','test','--offline','--locked','--no-fail-fast','-p',name,*(['--features','development'] if name=='exact-core-engine' else []),'--','--test-threads=1',cwd=w,expect=None)
+        log=run('cargo','test','--offline','--locked','--no-fail-fast','-p',name,'--','--test-threads=1',cwd=w,expect=None)
         (d/(name+'.log')).write_text(log)
         counts=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
         results[name]=dict(zip(('passed','failed','ignored'),map(sum,zip(*[map(int,row) for row in counts]))))

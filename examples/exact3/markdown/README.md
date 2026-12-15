@@ -39,27 +39,35 @@ crosses the production interface. Rust under oracle is test scaffolding only.
 
 ## Reproduction
 
-On the lane host, run the following from any directory.
+Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
+and CARGO_TARGET_DIR set by the caller. Set RUST_TREE to the pinned
+Exact3 workspace for the differential, integration and timing runs.
+The toolchain also includes clang, Cargo, rustc, Python 3 and Node.
+Supply a populated Cargo cache including the locked ibex3 git dependency.
+No network access is needed.
 
 ```sh
-source /Users/ccheever/k-port/lanes/markdown/lane-env.sh
-cd "$LANE_ROOT/laser/examples/exact3/markdown"
 ./check.sh
-./check.sh bench
 ```
 
-The first command after changing directory replaces [evidence.json](evidence.json)
-as checks finish. The last command is a separate, single paired video-suffix
-workload. Both expect the lane's pinned Laser, Lean, Exact3 copy, clang,
-Cargo, rustc, Python 3 and Node. The integration overlay uses macOS copy on
-write and the offline locked workspace cache. The first setup of this lane
-needed the permitted one-time Cargo fetch for ibex3 in scratch/cargo.
-Keep that cache or supply an equivalently populated CARGO_HOME. The check
-itself stays offline.
+The gate regenerates [evidence.json](evidence.json) as checks finish.
+Require exit code zero and the final complete flag. Build products, logs,
+the integration overlay and generated fixtures live under
+CARGO_TARGET_DIR/markdown-check. The overlay uses copy on write on macOS.
+The gate reads compiler-pin and exact3-pin when supplied via KPORT.
+Outside that environment COMPILER_PIN and EXACT3_PIN can override the
+recorded defaults. The pins must identify the supplied tool and tree.
 
-[run.py](oracle/run.py) joins modules in dependency order in scratch.
-Omit oracle/replay when building a production-only unit. Two ABI entries
-are available. The direct md_video takes a byte slice and returns 0 for
+Use `./check.sh build` for standalone K verification and native bindings.
+It needs no RUST_TREE and writes a separate build.json. The optional
+`./check.sh bench` is a single paired video-suffix workload.
+
+[run.py](oracle/run.py) joins the checked-in K modules in dependency order.
+Omit oracle/replay when building a production-only unit. The vendored text
+helper is unchanged from base snapshot 002. The direct md_range and
+md_caret return the two UTF-16 endpoints packed high then low in u64.
+md_empty takes the kind count and returns the predicate as a u32.
+The direct md_video takes a byte slice and returns 0 for
 false, 1 for true or 2 for invalid UTF-8. For the other operations call
 
 ```
@@ -67,7 +75,7 @@ md_request(op, a, b, s, arg, kinds, faces, spoken, edit w) -> u32
 ```
 
 The four input slices hold UTF-8 bytes. Other inputs are u32, except for
-w, an exclusive slice of u32. Pass empty slices for unused fields.
+w, an exclusive byte slice holding little-endian u32 words. Pass empty slices for unused fields.
 Selections use a and b in UTF-16 units. For whole plain text use 0 and
 4294967295. Optional atom configuration uses the same two JSON arrays as
 Atoms::parse and a nonzero spoken flag for accessible labels.
@@ -88,9 +96,13 @@ Atoms::parse and a nonzero spoken flag for accessible labels.
 | 17 | Parse command name s with argument arg, returning tag and heading level |
 | 18, 19, 20 | Serialize a Styled, apply an Edit to s, or speak pieces. arg carries the materialized fields |
 | 21–37 | Direct edit in the command order above. arg holds the destination or decimal heading level. Edit JSON is followed by the applied text |
+| 38 | Return the one-based position of s in the sorted face table, zero if absent |
+| 39 | Provider name for a one-based provider tag in a |
+| 40, 41, 42 | Decimal projections of range, caret and kind emptiness for the oracle |
 
-Only status 0 publishes a result. Read one byte per word from w[2] up to
-but excluding w[0]. On 1, discard all work and retry with more storage.
+Only status 0 publishes a result. Interpret the directory in words.
+Read one byte per word starting at the index stored at byte offset 8
+and ending before the index stored at byte offset 0. On 1, discard all work and retry with more storage.
 2 signals invalid UTF-8 and 3 signals an unsupported tag or invalid fields.
 Discard all work on an ABI trap, with unknown progress. The adapter starts
 with 8192 + 128 times source bytes + 64 times the combined other input bytes
@@ -108,17 +120,23 @@ the complete field order for conversion in both directions.
 
 ## Evidence boundaries
 
-The Rust harness generates vectors from the pinned source on each run.
-The generated stream, per-arm logs, test literals, bindings, overlay and
-mutants stay in scratch. The ledger uses cumulative evidence. Full native,
-forced-check and Wasm runs cover the entire stream. Pilot coverage is
-reported separately in [research.md](research.md). The adapter presents
-the original declarations, maps Rust value fields, enum tags and borrowed
-slices, and links K for the work. Rust retains construction and projection
-of Rust values, including public map access. No reference implementation
-is linked into the integration overlay. No shipping dependency is changed.
+The Rust harness regenerates vectors from the pinned source. Both native
+arms and Wasm check every original. The Pilot driver distributes requests
+across test files with one bounded fixed array per test. Each original
+that cannot fit alone gets a smaller request in the same family and an
+independent Rust answer. The audit checks the multiset of actual test
+literals including duplicates and requires a passing outcome for every
+batch. [research.md](research.md) describes what is lost by reducing a
+large input. The full Rust test bodies and the llp-terminal reader tests
+exercise the adapter separately.
 
-Scaffolding excluded from port totals is 1,005 lines in oracle/*.*,
-749 lines under oracle/adapter and 11 lines of check.sh. The two K test
-files add 35 test lines. The Unicode table is data. Regenerate it with
-rustc on oracle/unicode.rs and compare its stdout to unicode.lsrk.
+Rust owns the public values and converts field layouts. K runs each
+operation, including provider name selection and face lookup. The adapter
+maps a K-returned index to the corresponding borrowed Rust face. No
+reference parser is linked into the integration overlay.
+
+Scaffolding excluded from port totals is 1,620 lines in oracle/*.*,
+766 lines under oracle/adapter and 21 lines of check.sh. The two top-level
+K test files add 64 lines. Unicode classification data is checked in.
+Regenerate it with rustc on oracle/unicode.rs to compare the stdout to
+unicode.lsrk.

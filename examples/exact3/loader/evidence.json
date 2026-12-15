@@ -5,9 +5,9 @@
   "rung1": {
     "command": "laser build --release --lean --target=native64 and --target=wasm32",
     "loader": {
-      "approved": 410,
-      "residual": 313,
-      "ir": "eecf6d983f4eec48a8b6c6278bcbb83e0833c8210945feb8fe726d37b83e4ec3"
+      "approved": 734,
+      "residual": 697,
+      "ir": "c85e079c5f0d892ce0979cda97520ff602e96907af6bf313afa6f6da747ab8c4"
     }
   },
   "rung2": {
@@ -19,9 +19,11 @@
         "pilot",
         "wasm32"
       ],
-      "tests": 222,
-      "vectors_sha256": "0a3b3c78e338866ba99316058a8d9c2b4e59e1a5e64358c1b951ce733b38f451",
+      "tests": 234,
+      "vectors_sha256": "1aac430d0df3b63131c24671320848b5bc8f1e7fd39d93103b2a6646de346381",
       "refused": [
+        "now-at<book[p+6]",
+        "if g[p+3]!=0: return 12",
         "if settle or h[0]<now",
         "if index>=cutoff",
         "if due<=now",

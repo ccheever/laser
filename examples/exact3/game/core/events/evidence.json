@@ -1,0 +1,43 @@
+{
+  "group": "events",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "5f707b59fb664b5ec37c59638cdd33b78cd922af27fa8345321b02b2222de660",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify events.lsrk --lean --target={native64,wasm32} --json",
+        "laser build events.lsrk --lean --release --target={native64,wasm32}"
+      ],
+      "native64": {
+        "approved": 304,
+        "residual": 120
+      },
+      "wasm32": {
+        "approved": 304,
+        "residual": 120
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p exact-game-core",
+        "topics --nocapture --test-threads=1",
+        "laser test replay.lsrk --target=native64",
+        "laser test mutant.lsrk per edit"
+      ],
+      "topics": 76,
+      "kinds_and_anchors": 27,
+      "tests": 28,
+      "refused": [
+        "prefix",
+        "phase",
+        "owner",
+        "order",
+        "phase_check",
+        "cancel",
+        "kind"
+      ]
+    }
+  }
+}

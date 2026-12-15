@@ -1,0 +1,11 @@
+@export_abi
+pub fn ga_audio_digest() -> u64:
+	facets no_gc, fuel
+	var dst: FixedArray[f32,192000]=fixed_new()
+	return ga_replay(src: GA_PLAIN, batch: GA_FIXED_BATCH, ticks: 120, edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn ga_audio_heard_digest() -> u64:
+	facets no_gc, fuel
+	var dst: FixedArray[f32,192000]=fixed_new()
+	return ga_replay(src: GA_HEARD, batch: GA_FIXED_BATCH, ticks: 120, edit dst: dst.as_mut_slice())

@@ -30,3 +30,35 @@ delivery	key: b"seq"	key: b"sequence"
 delivery	key: b"version"	key: b"revision"
 delivery	key: b"executors"	key: b"executor"
 delivery	if id==3: return pa_bool	if id==2: return pa_bool
+scans	if site!=PA_FULL: return 0	if site!=PA_FULL: return 1
+scans	if s[p]==41	if s[p]==42
+scans	op==33 and x==15	op==33 and x==14
+scans	op==14 and x<=1	op==14 and x<=2
+scans	if op==6: tag=0	if op==6: tag=3
+scans	if op>=56: d[8]=1	if op>=60: d[8]=1
+scans	if bit>63: bit=63	if bit>63: bit=62
+scans	if kind==1 or kind==2: depth+=1	if kind==2: depth+=1
+scans	if s.read_u32_le(r+8)!=0:	if s.read_u32_le(r+8)==0:
+values	if id==1: return 12	if id==1: return 3
+values	PA_TIMER_FIRE_LIMIT: u32=4096	PA_TIMER_FIRE_LIMIT: u32=4095
+values	if kind==0: return pa_number(edit d:, p:, v: 0.0)	if kind==0: return pa_number(edit d:, p:, v: 1.0)
+values	if s[r+28]!=0	if s[r+28]==0
+values	if depth!=0 or stack[0]!=0	if depth!=0 or stack[0]==0
+values	if c.len!=6 or s[c.offset]!=2	if c.len!=6 or s[c.offset]!=3
+values	PA_SURFACE_MAX_BYTES: u64=16777216	PA_SURFACE_MAX_BYTES: u64=16777217
+values	if state==len:	if state==0:
+values	expected=2	expected=1
+check	no field	missing field
+check	: missing	: absent
+check	true or false	bool
+check	k==4 and v!=3	k==4 and v!=2
+check	v: 91+32	v: 90+32
+surface	if depth>=32 and	if depth>=33 and
+surface	if top>32 or (node	if top>31 or (node
+surface	published and top==1	published and top==2
+surface	if limit>0 and n>limit	if limit>0 and n<limit
+surface	duplicate key	duplicate name
+surface	if b==116 or b==102	if b==116 or b==101
+surface	exactSurface takes	exactSurface accepts
+surface	if error==19:	if error==20:
+surface	if y<56320 or y>57343	if y<56321 or y>57343

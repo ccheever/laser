@@ -16,3 +16,10 @@ generation+offset	generation-offset
 b: current.take(length))<0	b: current.take(length))>0
 table[4+3*as_u32(found)]=ticket	table[4+3*as_u32(found)]=0
 name.len>bytes.len-at: return -1	name.len>bytes.len-at: return -2
+b: name)<=0: break	b: name)>=0: break
+if not found: return false	if not found: return true
+if not reads: return	if reads: return
+b: want)!=0: return false	b: want)==0: return false
+(text[start]&192)==128	(text[start]&192)==192
+(text[end]&192)==128	(text[end]&192)==192
+has_seen and want==seen	has_seen or want==seen

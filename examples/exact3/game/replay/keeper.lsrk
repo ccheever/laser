@@ -59,3 +59,12 @@ fn gr_keep(edit pins: Arena[GrPin], edit state: GrKeeperState, tick: u64, thins:
 				n=n+1
 		let trimmed=gr_reset(edit pins:, n:)
 	return true
+
+// Return a checkpoint request only if it could be inserted.
+fn gr_offer(pins: Arena[GrPin], state: GrKeeperState, tick: u64) -> u32:
+	if not gr_due(state:, tick:): return 4294967295
+	let at=gr_locate(pins:, tick:, upper: false)
+	if at<pins.len:
+		let old=pins.at(at)
+		if old.tick==tick: return 4294967295
+	return at
