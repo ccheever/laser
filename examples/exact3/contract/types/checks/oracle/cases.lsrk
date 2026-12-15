@@ -224,3 +224,84 @@ pub fn test_ct_checks_surface_capacity() -> bool:
 	if ct_ck_surface(p: q.as_slice(),b: b"",edit dst: dst.as_mut_slice().take_mut(0))!=0xffffffffffffffff: return false
 	if ct_ck_surface(p: q.as_slice(),b: b"",edit dst: dst.as_mut_slice())!=1: return false
 	return dst[0]==5
+
+pub fn test_ct_checks_value_requests() -> bool:
+	var q: FixedArray[u32,102]=fixed_new()
+	var h: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	q[0]=1
+	q[1]=6
+	q[3]=0xffffffff
+	q[4]=0xffffffff
+	q[5]=0xffffffff
+	q[6]=2
+	q[13]=0xffffffff
+	if ct_checks_value(p: q.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x6400000000: return false
+	q[6]=9
+	q[11]=1
+	q[12]=2
+	q[22]=7
+	q[27]=3
+	q[28]=3
+	q[70]=2
+	q[86]=2
+	if ct_checks_value(p: q.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x6500000000: return false
+	q[2]=1
+	if ct_checks_value(p: q.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ct_checks_value(p: q.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x6600000000: return false
+	q[6]=8
+	return ct_checks_value(p: q.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0x6700000000
+
+pub fn test_ct_checks_graph_workspace() -> bool:
+	var q: FixedArray[u32,16]=fixed_new()
+	var h: FixedArray[u32,10]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	q[1]=2
+	q[3]=1
+	q[4]=10
+	q[5]=16
+	q[6]=1
+	q[7]=1
+	q[8]=16
+	q[9]=16
+	q[10]=1
+	q[11]=1
+	q[12]=1
+	if ct_checks_cycles(p: q.as_slice(),a: b"ab",b: b"",c: b"",d: b"",edit h: h.as_mut_slice().take_mut(9),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ct_checks_cycles(p: q.as_slice(),a: b"ab",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	// Root zero visited node one. A second visit would overwrite
+	// the first stack slot with root one.
+	if h[8]!=0 or h[9]!=1: return false
+	q[5]=10
+	q[8]=10
+	q[11]=0
+	h[9]=99
+	if ct_checks_cycles(p: q.as_slice(),a: b"ab",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if h[8]!=1 or h[9]!=99: return false
+	// An absent token is distinct from a visit to an empty name.
+	q[7]=0
+	q[10]=0
+	q[12]=0
+	return ct_checks_cycles(p: q.as_slice(),a: b"ab",b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+fn ct_checks_provider(name: Slice[u8],frame,expected: u32) -> bool:
+	var p: FixedArray[u32,6]=fixed_new()
+	var h: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	p[5]=frame
+	let result=ct_checks_command(p: p.as_slice(),a: name,b: b"",c: b"",d: b"",edit h: h.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return result==(as_u64(expected)<<32)
+
+pub fn test_ct_checks_command_providers() -> bool:
+	if not ct_checks_provider(name: b"navigate",frame: 1,expected: 200): return false
+	if not ct_checks_provider(name: b"showPopover",frame: 0,expected: 201): return false
+	if not ct_checks_provider(name: b"hidePopover",frame: 0,expected: 201): return false
+	if not ct_checks_provider(name: b"togglePopover",frame: 0,expected: 201): return false
+	if not ct_checks_provider(name: b"openWindow",frame: 0,expected: 202): return false
+	if not ct_checks_provider(name: b"load",frame: 0,expected: 203): return false
+	if not ct_checks_provider(name: b"fastSeek",frame: 0,expected: 203): return false
+	if not ct_checks_provider(name: b"requestPictureInPicture",frame: 0,expected: 203): return false
+	if not ct_checks_provider(name: b"exitPictureInPicture",frame: 0,expected: 203): return false
+	if not ct_checks_provider(name: b"setSelectionRange",frame: 0,expected: 204): return false
+	if not ct_checks_provider(name: b"setRangeText",frame: 0,expected: 205): return false
+	return ct_checks_provider(name: b"setLocale",frame: 0,expected: 206)

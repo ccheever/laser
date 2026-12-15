@@ -165,3 +165,12 @@ collections. The next open group by published order is checks.
 Root evidence covers the clean e3988bcb8 archive through collections.
 The archive at 04f10db56 is running through data. The checks adapter
 is in progress. Both runs use the compiler at 9d7587d8.
+
+## 07:55 Pacific
+
+The checks installer replaces seven sources in a scratch tree and
+retains the original test module. The parent assembly now supplies
+the shared providers and the joined benchmark includes a command
+workload. The 04f10db56 archive passed algebra, events and routes.
+Its root result is still pending. The GROUPS.tsv row for checks
+remains with the lead while mutation and integration checks run.

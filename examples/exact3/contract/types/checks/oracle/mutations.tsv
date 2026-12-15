@@ -81,3 +81,14 @@ positional	ct_ag_eq(a: word,b: b"switch")	ct_ag_eq(a: word,b: b"switches")
 owner-region	has no owning region	has no parent region
 owner-arm	p[i]==2 or (mode==1	p[i]==3 or (mode==1
 owner-instance	mode==1 and p[i]==1	mode==1 and p[i]==3
+usage-send	CT_CK_SEND: Slice[u8]=b"	CT_CK_SEND: Slice[u8]=b"!
+usage-play	CT_CK_PLAY: Slice[u8]=b"	CT_CK_PLAY: Slice[u8]=b"!
+usage-hits	CT_CK_HITS: Slice[u8]=b"	CT_CK_HITS: Slice[u8]=b"!
+usage-stop	CT_CK_STOP: Slice[u8]=b"	CT_CK_STOP: Slice[u8]=b"!
+usage-set	CT_CK_SET: Slice[u8]=b"	CT_CK_SET: Slice[u8]=b"!
+usage-haptic	CT_CK_HAPTIC: Slice[u8]=b"	CT_CK_HAPTIC: Slice[u8]=b"!
+usage-open-url	CT_CK_OPEN_URL: Slice[u8]=b"	CT_CK_OPEN_URL: Slice[u8]=b"!
+usage-permission	CT_CK_PERMISSION: Slice[u8]=b"	CT_CK_PERMISSION: Slice[u8]=b"!
+usage-scroll	CT_CK_SCROLL: Slice[u8]=b"	CT_CK_SCROLL: Slice[u8]=b"!
+usage-by	CT_CK_BY: Slice[u8]=b"	CT_CK_BY: Slice[u8]=b"!
+usage-post	CT_CK_POST: Slice[u8]=b"	CT_CK_POST: Slice[u8]=b"!

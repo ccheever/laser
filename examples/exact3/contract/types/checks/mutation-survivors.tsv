@@ -6,3 +6,5 @@ args.lsrk	57	<	<=	base_display returns -1 or a positive byte count. A number alw
 haptic.lsrk	10	>=	>	Exactly notification- leaves an empty outcome. Neither it nor the unstripped prefix is a Plan kind.
 haptic.lsrk	17	>	>=	No seven-byte Plan kind starts with impact-.
 haptic.lsrk	22	near==0xfffffffffffffffe	false	The Plan roster has disjoint one-ASCII-edit neighborhoods. oracle/haptic.py checks all edits including transposition.
+values.lsrk	47	not glass and ct_ck_string(x) and ct_ck_string(y)	false	The provider has already unified any string pair, string and enum, or two enums. No failed join can have two string-like arms.
+values.lsrk	47	not	(removed)	Switching glass mode here has no effect. Both arms would need to be string-like after a failed join, which is impossible under unify_ty.

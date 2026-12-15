@@ -98,18 +98,8 @@ def replay(code):
     assert result["ok"] and result["passed"]==n and set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     stage.update(vectors=count,tests=n,arms=result["arms"],rejected=[],sha256=ctx.sha(oracle/"vectors.tsv"))
     print(count,"vectors",n,"tests per arm")
-    for line in (oracle/"mutations.tsv").read_text().splitlines():
-        label,old,new=line.split("\t")
-        old,new=(s.replace("\\n","\n").replace("\\t","\t") for s in (old,new))
-        assert code.count(old)==1,(label,old)
-        probes=(oracle/"cases.lsrk").read_text()
-        path.write_text(code.replace(old,new)+probes)
-        ctx.run(ctx.laser,"build",path,"--release","--lean","--target=wasm32","-o","fault.wasm")
-        failed=ctx.run("node",base/"oracle/direct.js","fault.wasm","checks",oracle/"vectors.tsv",reject=True)
-        assert "AssertionError" in failed and " vector " in failed,(label,failed[:250])
-        stage["rejected"].append(label)
-        print("rejected",label)
-    ctx.step("target")
+    import faults
+    faults.check(ctx,code,oracle,stage)
     wasm(code+tests,n)
     print("Wasm",n)
 
