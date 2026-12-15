@@ -49,6 +49,7 @@ with (src/'lib.rs').open('a') as lib_out:
 mod audit {
     use crate as api;
     include!("probe.rs");
+    include!("results.rs");
     #[test]
     fn adapter_calls_k() {
         crate::k::take_calls();
@@ -60,3 +61,4 @@ mod audit {
 }
 ''')
 (src/'probe.rs').write_text(Path('oracle/adapter/probe.rs').read_text())
+(src/'results.rs').write_text(Path('oracle/adapter/results.rs').read_text())

@@ -7,7 +7,9 @@ echo "$dir" > "$s/workspace.path"
 python3 oracle/adapter/snapshot.py "$ref" "$dir"
 if [ "${1:-}" != stock ]; then
 cp oracle/adapter/lib.rs "$dir/piece-table/src/lib.rs"
+echo '#[cfg(test)] mod source { use super::{source_lines, is_counted};' >> "$dir/piece-table/src/lib.rs"
 sed -n '/^#\[cfg(test)\]/,$p' "$ref/piece-table/src/source.rs" >> "$dir/piece-table/src/lib.rs"
+echo '}' >> "$dir/piece-table/src/lib.rs"
 fi
 cd "$dir"
 printf '[workspace]\nresolver="2"\nmembers=["piece-table","cli/governs","cli/op","diag"]\n' > Cargo.toml

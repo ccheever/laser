@@ -29,6 +29,7 @@ fn main() {
     );
     owner_collision();
     adapter_calls();
+    adapter_results();
     generated();
     scan();
     tables();
