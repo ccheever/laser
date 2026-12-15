@@ -1,0 +1,92 @@
+// Record tags are exact-session-host declaration indices. The driver
+// holds the typed record through dispatch and receives a disposition.
+@export_abi
+pub fn ios_dispatch(device: bool, tag: u32) -> u32:
+	if not device: return 0
+	if tag==0: return 1
+	if tag==25: return 2
+	if tag==24: return 3
+	if tag==20: return 4
+	if tag==21: return 5
+	if tag==26: return 6
+	return 7
+
+// 0 keep, 1 omit, 2 secure marker. A later settlement failure cannot
+// undo a secure input or expose its contents in an outer journal.
+@export_abi
+pub fn ios_receipt(disposition: u32, failed: bool) -> u32:
+	if failed and disposition!=2: return 1
+	return disposition
+
+@export_abi
+pub fn ios_launch_at(parent, name: bool) -> u32:
+	if not parent: return 1
+	if not name: return 2
+	return 0
+
+@export_abi
+pub fn ios_key(random: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if random.len!=32: return -1
+	return base_hex(s: random, edit dst:)
+
+@export_abi
+pub fn ios_connect(connected: bool, elapsed_ms: u64) -> u32:
+	if connected: return 0
+	if elapsed_ms>=30000: return 1
+	return 20
+
+// Closed, transport error, incomplete frame, success. Only a complete
+// frame keeps the listener. Bytes are opaque until JSON decoding.
+@export_abi
+pub fn ios_line(opened, failed: bool, line: Slice[u8]) -> u32:
+	if not opened: return 1
+	if failed: return 2
+	if line.len==0 or line[line.len-1]!=10: return 3
+	return 0
+
+@export_abi
+pub fn ios_disconnected(kind: u32) -> bool:
+	return kind>=1 and kind<=5
+
+// Frame refusal takes precedence over input refusal and generic errors.
+// 1 and 2 select frame and input, with the low bit of the result naming
+// the no-target class. 6 offers Show, 7 Check iOS.
+@export_abi
+pub fn ios_answer(frame, input, missing, error, texts: bool) -> u32:
+	if frame:
+		if missing: return 3
+		return 2
+	if input:
+		if missing: return 5
+		return 4
+	if not error: return 0
+	if texts: return 6
+	return 7
+
+// Recheck the previous listener after a candidate abort. A timeout asks
+// for foreground and another read of the already requested answer.
+@export_abi
+pub fn ios_verify_previous(timed_out, revisions, background, resumed, same: bool) -> u32:
+	if timed_out: return 1
+	if not revisions: return 2
+	if background and not resumed: return 3
+	if not same: return 4
+	return 0
+
+// 1 retire carrier, 2 delete device, 3 restore device for retry, 4
+// remove lease, 5 unlink socket, 6 report deletion, 7 report unlink,
+// 8 already closed. The listener is dropped before the first request.
+@export_abi
+pub fn ios_close(prev: u32, device, failed, closed, lease_failed: bool) -> u32:
+	if prev==0: return 1
+	if prev==1:
+		if not device: return 8
+		return 2
+	if prev==2:
+		if failed and not closed: return 3
+		return 4
+	if prev==4: return 5
+	if failed: return 6
+	if lease_failed: return 7
+	return 0

@@ -96,10 +96,14 @@ fn rtProject(t, r, req: u32, edit h: Slice[u32]) -> u32:
   let ps=rtGet(a: req, key: b"presentations", h: h)
   let tabs=rtTabs(r: r, h: h)
   let rows=rtNew(kind: RT_LIST, edit h: h)
+  // Projection uses the last declaration of a repeated name, unlike
+  // path formatting. Keep this map separate from the published index.
+  let byName=rtNew(kind: RT_MAP, edit h: h)
   var selected: u32=0
   let limit87=rtCount(t: t, h: h)
   for i in 0..<limit87:
     let row=rtRow(t: t, i: i, h: h)
+    let replaced=rtInsert(a: byName, key: rtName(row: row, h: h), v: rtN(n: i, edit h: h), edit h: h)
     if rtFlag(a: row, key: b"tab", h: h) and rtEq(a: rtName(row: row, h: h), b: rtTab(r: r, h: h), h: h): selected=i+1
   let limit90=rtLen(a: tabs, h: h)
   for j in 0..<limit90:
@@ -119,7 +123,9 @@ fn rtProject(t, r, req: u32, edit h: Slice[u32]) -> u32:
     for i in 0..<limit103:
       let e=rtAt(a: s, i: i, h: h)
       let id=rtGet(a: e, key: b"id", h: h)
-      var idx=rtNamed(t: t, name: rtName(row: e, h: h), edit h: h)
+      let found=rtParam(a: byName, key: rtName(row: e, h: h), h: h)
+      var idx=RT_NONE
+      if found!=0: idx=rtInt(a: found, h: h)
       var route: u32=0
       if idx!=RT_NONE: route=idx+1
       let kind=rtPresentation(raw: rtInt(a: rtAt(a: ps, i: idx, h: h), h: h), width: width)

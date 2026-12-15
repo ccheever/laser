@@ -648,7 +648,7 @@ free space with >= instead of > under Stretch or Normal. Either
 branch adds zero to the offset and line height.
 
 After correcting publication, the same two comparisons ran again.
-The current 20 pairs are in `layout/oracle/layout-drivers.csv`. Sizes
+The 20 pairs are in `layout/oracle/before-phase-drivers.csv`. Sizes
 and checksums were unchanged. Control variation was larger in the
 second run. Both workloads still regress against shipping Rust.
 
@@ -656,3 +656,59 @@ second run. Both workloads still regress against shipping Rust.
 |---|---|---|---|---|---|
 | Lines | 5.786 / 11.431 / 11.944 | 2.071 [1.675, 2.429] | 1.032 [0.950, 1.079] | 0.920 [0.825, 1.225] | 2965504 / 3014656 / 3031040 |
 | Browser | 16.552 / 19.945 / 22.439 | 1.300 [1.151, 1.530] | 1.148 [1.014, 1.206] | 0.965 [0.882, 1.290] | 3751936 / 3817472 / 3899392 |
+
+### Flex scheduling, order and positioned children
+
+The phase machine now covers text scanning, line and cross sizing,
+fitted minima, stretch, descendants, positioned children and resume
+fallback. The ABI uses borrowed words for the active fields and a
+small result for each edit. Buffer allocation and the storage of
+Rust-facing API handles remain visible adapter costs. K chooses the
+next operation and the edits, including the requested capacities.
+Each hot action asks for one unit of credit. Cold and resume walks
+pay in their own loops. A refused or suspended action leaves the
+unpublished frame with its owner. Returning a fragment transfers the
+lists. Cancellation retires any unconsumed final holds.
+
+At 9716deaf9 a local stand-in handled positioning. Merge f871cbfb9
+supplied block's K implementation. The joined dependency set now
+has 131 unchanged files, including block's flow alignment and
+positioned box, and API work, journal, roots and shaping. The flex
+projection calls lb_positioned_box_new_with_clearance and
+lb_positioned_box_step. The first replay exposed stale width on 597
+intrinsic requests. Width is returned only for layout. The normalized
+intrinsic basis now comes from la_constraint_space_normalize_for.
+The old answer stream and the expanded calculated inset sample pass
+on Wasm. The extra 797 calls include opaque entry and child states.
+
+A binary heap replaces the ordered map on the nonzero-order path.
+Collection finishes before draining. The discovery index therefore
+gives a unique tie breaker. The zero-order queue can still serve
+the common case without a heap allocation. Ascending, descending,
+equal, extreme and repeated priorities are compared with BTreeMap.
+The maximum standalone fixture has 1,023 children.
+
+The layout replays exposed two different aliasing risks. The same
+vector may answer more than one question when optional fields are
+ignored. The choice replay now validates the sequence of requests
+by filling only requested slots. The observer also needs access to
+a private block type. Its scratch copy must be distinct from the
+unmodified input. The mirror now isolates that crate for the
+observer and checks the destination before appending projections.
+
+The [driver study](layout/research.md) records both queue versions
+and all 20-pair measurements. Two K source queues now select live
+and reusable slots for pending positioned entries. The mixed workload
+checks each requested child and placement as well as the charge count.
+The final K time was 2.939 times shipping and 1.524 times matched Rust.
+The browser fixtures took 1.564 times shipping and 1.306 times matched.
+The K build passed correctness checks but has no demonstrated parity.
+Shipping Rust stays in place.
+
+### Shared positioning repeat
+
+[observed] The 131-file dependency snapshot calls block's K position
+code directly. On the [paired repeat](layout/research.md#shared-block-positioning)
+the phase workload took 3.044 times shipping Rust and 1.624 times
+matched Rust. Both original checksums and all 191,947 Wasm comparisons
+matched. The line control interval missed parity. Keep shipping Rust.

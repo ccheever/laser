@@ -1,0 +1,62 @@
+fn gn_open_case(seed, missing: u32, trash: bool, status, barriers: u32, left, created: bool) -> bool:
+	var s: FixedArray[u32, 4]=fixed_new()
+	var step: u32=0
+	var reply: u32=0
+	var depth: u32=0
+	var parent: u32=0
+	var synced: u32=0
+	var file=trash
+	var scan=false
+	var made=missing==0
+	for i in 0..<60:
+		step=gn_open(request: step,reply:,seed:,absolute: true,name: b".exact-tmp-abc",edit s: s.as_mut_slice())
+		if step>=100:
+			if step==100 and synced!=3*barriers: return false
+			return step==status and file==left and created==made
+		reply=0
+		if step==2 and depth<missing: reply=4
+		if step==3:
+			depth=depth+1
+			reply=8
+		if step==4 and s[0]==0: made=true
+		if step==5 and parent<3:
+			reply=8
+			parent=parent+1
+		if step==7: synced=synced+1
+		if step==12:
+			reply=6
+			if file and not scan:
+				scan=true
+				reply=7
+		if step==13: file=false
+	return false
+
+fn gn_blob_case(op, seed: u32, existed: bool, name: Slice[u8], status: u32, flushed: bool) -> bool:
+	var s: FixedArray[u32, 1]=fixed_new()
+	var step: u32=0
+	var reply: u32=0
+	var recorded=false
+	for i in 0..<9:
+		step=gn_blob(op:,request: step,reply:,skip: seed==5,fail_sync: seed==6,name:,edit prior: s.as_mut_slice())
+		if step>=100: return step==status and flushed==recorded
+		reply=0
+		if (step==3 or step==4) and not existed: reply=4
+		if step==6: recorded=true
+	return false
+
+pub fn test_gn_lock_failure_precedence() -> bool:
+	for op in 1..<4:
+		if op==2: continue
+		for error in 0..<4:
+			var p: FixedArray[u32, 1]=fixed_new()
+			var step: u32=2
+			var wanted=100+error
+			if op==3:
+				step=4
+				if error==0: wanted=101
+			step=gn_blob(op:,request: step,reply: error,skip: false,fail_sync: false,name: b"x",edit prior: p.as_mut_slice())
+			if step==5: step=gn_blob(op:,request: step,reply: 0,skip: false,fail_sync: false,name: b"x",edit prior: p.as_mut_slice())
+			if step==6: step=gn_blob(op:,request: step,reply: 0,skip: false,fail_sync: false,name: b"x",edit prior: p.as_mut_slice())
+			if step!=7: return false
+			if gn_blob(op:,request: step,reply: 1,skip: false,fail_sync: false,name: b"x",edit prior: p.as_mut_slice())!=wanted: return false
+	return true

@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-cli/governs/src/answer.rs,308,src,partial,1,answer.lsrk,Selection and grouping. Repository comparison pending
-cli/governs/src/checks.rs,453,src,partial,1,checks.lsrk,Workspace resolution and K target cache using local TOML
-cli/governs/src/cite.rs,157,src,complete,2,cite.lsrk,Ordered triples and optional section spans
-cli/governs/src/cli.rs,456,src,partial,1,cli.lsrk,Render and handler on K node model. Diagnostics differential pending
-cli/governs/src/copied.rs,235,src,partial,1,copied.lsrk,TOML subset and copy and owner queries
-cli/governs/src/discover.rs,551,src,partial,1,discover.lsrk,Explicit module stack and Cargo targets. Unicode classification approximate
-cli/governs/src/lib.rs,20,src,complete,1,lib.lsrk,All modules in fixed join order
-cli/governs/src/record.rs,710,src,partial,2,record.lsrk pool.lsrk,Parser and patterns replayed. Host read pending repository comparison
-cli/governs/src/tree.rs,303,src,partial,1,tree.lsrk,Unix paths and git or walk requests
-cli/governs/tests/pieces.rs,574,test,replayed,1,checks.lsrk copied.lsrk,18 passed in adapter
-cli/governs/tests/record.rs,175,test,replayed,1,record.lsrk checks.lsrk answer.lsrk,1 passed and same 3 failures as stock
+cli/governs/src/answer.rs,308,src,complete,2,answer.lsrk,Selection grouping decisions and checks replayed on 3 arms + wasm32; 16067-path repository parity; rung 3 blocked by stock Exact3 failures
+cli/governs/src/checks.rs,453,src,complete,2,checks.lsrk,Workspace resolution and K target cache preserved across nested manifests; replayed on 3 arms + wasm32; rung 3 blocked by stock Exact3 failures
+cli/governs/src/cite.rs,157,src,complete,2,cite.lsrk,Ordered citation triples and section spans replayed on 3 arms + wasm32; 20/20 kmutate refused; rung 3 blocked by stock Exact3 failures
+cli/governs/src/cli.rs,456,src,complete,2,cli.lsrk,Terminal render and exact-op handler replayed on 3 arms + wasm32; exact-cli 163 passed and identical 1 stock failure
+cli/governs/src/copied.rs,235,src,complete,2,copied.lsrk,Local TOML subset copy records and owner queries replayed on 3 arms + wasm32; serde type-error parity
+cli/governs/src/discover.rs,551,src,complete,2,discover.lsrk unicode.lsrk,Borrowed-slice Rust lexer with exact Unicode 18 tables (1112064 scalars verified) and depth-first module stack; replayed on 3 arms + wasm32
+cli/governs/src/lib.rs,20,src,complete,2,lib.lsrk,Command dispatch and step protocol joining all modules in fixed build order; replayed on 3 arms + wasm32
+cli/governs/src/record.rs,710,src,complete,2,record.lsrk pool.lsrk,Record parser converse checks and pattern predicates replayed on 3 arms + wasm32; 749 docs and 832 properties matched on repository
+cli/governs/src/tree.rs,303,src,complete,2,tree.lsrk,Unix path normalization git ls-files and walk fallback with .gitignore rules; replayed on 3 arms + wasm32
+cli/governs/tests/pieces.rs,574,test,replayed,2,checks.lsrk copied.lsrk,18/18 passed in adapter and differential vectors replayed on 3 arms + wasm32
+cli/governs/tests/record.rs,175,test,replayed,2,record.lsrk checks.lsrk answer.lsrk,1 passed and identical 3 stock failures in adapter; 16067-path repository output identical (sha256 ba13e417)

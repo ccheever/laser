@@ -10,6 +10,10 @@ fn image_reads() {
     ];
     for s in cases {
         let answer=serde_json::from_str::<exact_image_api::ImageSize>(s);
+        if let Ok(image)=&answer {
+            let encoded=serde_json::to_vec(image).unwrap();
+            assert_eq!(&serde_json::from_slice::<exact_image_api::ImageSize>(&encoded).unwrap(),image);
+        }
         let payload=hex(s.as_bytes());
         match answer {
             Ok(i)=>println!("image_read {} 1 {} {} {} {} {} {} x{payload}{}",s.len(),i.session,i.revision,i.node,i.generation,i.width.to_bits(),i.height.to_bits(),hex(i.source.as_bytes())),

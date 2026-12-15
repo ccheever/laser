@@ -1,0 +1,144 @@
+"""Install only production replacements in a disposable copy of the Metal crate."""
+from pathlib import Path
+
+fragments = Path(__file__).parent/"adapter"
+
+
+def replace(path, old, new, copies=1):
+    text = path.read_text()
+    assert text.count(old)==copies, (path,old)
+    path.write_text(text.replace(old,new))
+
+
+def body(path, start, end, snippet):
+    text = path.read_text()
+    assert text.count(start)==1, (path,start)
+    a = text.index(start)
+    b = text.index(end,a)
+    path.write_text(text[:a]+(fragments/snippet).read_text()+"\n"+text[b:])
+
+
+def overlay(tree):
+    src = tree/"metal/src"
+    ffi = src/"ffi.rs"
+    encode,compute = src/"ffi/encode.rs",src/"ffi/compute.rs"
+    bindings = ["limits", "encoding", "errors", "present", "host", "draw"]
+    for name in bindings:
+        with ffi.open("a") as stream:
+            stream.write(f'\n#[allow(dead_code, unused_imports)]\nmod gm_{name} {{\n'
+                         f'    include!(concat!(env!("GM_WORK"), "/abi/native_{name}.rs"));\n}}\n')
+    with ffi.open("a") as stream:
+        stream.write('\n#[allow(dead_code, unused_imports)]\nmod gm_duration {\n'
+                     '    include!(concat!(env!("GM_WORK"), "/abi/duration.rs"));\n}\n')
+    replace(ffi, """std::time::Duration::try_from_secs_f64(secs)
+        .ok()
+        .and_then(|d| u64::try_from(d.as_nanos()).ok())
+        .unwrap_or(0)""", "gm_duration::gm_report_ns(secs.to_bits()).unwrap()")
+    present = src/"ffi/present.rs"
+    for arg in ("buf","cmd"):
+        replace(present, "unsafe { "+arg+".as_ref() }.status() == MTLCommandBufferStatus::Completed",
+                "gm_present::gm_native_presented(unsafe { "+arg+".as_ref() }.status().0 as u64, "
+                "MTLCommandBufferStatus::Completed.0 as u64).unwrap()")
+    selector = """objc2::runtime::NSObjectProtocol::respondsToSelector(
+        drawable,
+        objc2::sel!(addPresentedHandler:),
+    )"""
+    for record,action,first in [("false",1,"let block = presenting_completion(flag);"),
+                                ("true",2,"finish(Err(")]:
+        tail=" {\n        "+first
+        replace(present,"if !"+selector+tail,
+                "if gm_present::gm_native_handler("+selector+", "+record+").unwrap() == "+str(action)+tail)
+    original = present.read_text()
+    start = original.index("pub(crate) fn session_state(")
+    assert original.index("\n}",start)==len(original.rstrip())-2
+    present.write_text(original[:start]+(fragments/"session.rs").read_text())
+    body(ffi,"/// Darwin/POSIX `ENOENT`","/// An error with `code`", "errors.rs")
+    body(ffi, "pub(super) fn native<", "mod compute;", "message.rs")
+    body(ffi, "    if status != 0 {", "use std::sync::mpsc;", "host.rs")
+    replace(ffi,"objc2::ffi::objc_getAssociatedObject(object, key) != pointer(expected)",
+            "!gm_host::gm_native_claim(objc2::ffi::objc_getAssociatedObject(object, key).addr() as u64, "
+            "pointer(expected) as usize as u64).unwrap()")
+    replace(ffi,'|| "Metal returned neither a result nor an error description".into(),\n        |d| d.to_string(),',
+            '|| native_message(1, ""),\n        |d| native_message(2, &d.to_string()),')
+    replace(ffi,"""err.domain().isEqualToString(domain)
+            && err.code() as usize == MTLCommandBufferError::NotPermitted.0""",
+            """{
+            let metal = err.domain().isEqualToString(domain);
+            let denied = MTLCommandBufferError::NotPermitted.0 as u64;
+            let request = gm_host::gm_native_background(metal, false, 0, denied).unwrap();
+            request == 1 && gm_host::gm_native_background(metal, true, err.code() as u64, denied).unwrap() == 2
+        }""")
+    body(ffi,"impl EncoderScope<'_> {","pub(super) fn os_build(", "encoding.rs")
+    replace(encode,"assert!(offset <= len && bytes.len() <= len - offset);",
+            "assert!(gm_limits::gm_native_span(len as u64, offset as u64, bytes.len() as u64).unwrap());")
+    replace(encode, "assert!(i < 8);","assert!(gm_limits::gm_native_color(i as u64).unwrap());")
+    replace(compute,"assert!(len <= buffer.length());",
+            "assert!(gm_limits::gm_native_span(buffer.length() as u64, 0, len as u64).unwrap());")
+    for file,count in [(compute,2),(encode,1)]:
+        replace(file,"assert!(bytes > 0 && bytes <= 4096);",
+                "assert!(gm_limits::gm_native_inline(bytes as u64).unwrap());",count)
+    body(encode,"pub(crate) fn draw(","pub(crate) fn copy_image(", "draw.rs")
+    body(encode,"pub(crate) fn texture(","pub(super) fn contents(", "texture.rs")
+    body(compute,"pub(crate) fn load_clamp_pipeline(","pub(crate) fn private_buffer(", "clamp.rs")
+    body(encode,"pub(crate) fn read(","macro_rules! color_slots", "read.rs")
+    body(compute,"pub(crate) fn private_buffer(","pub(crate) fn compute_set_buffer(", "scratch.rs")
+
+
+def bypass(tree,cargo,run):
+    src = tree/"metal/src/ffi"
+    cases = [
+        ("../ffi.rs","    let bytes = text.as_bytes();",'    return String::new();', "lib",
+         "seeded_pipeline_callback_delivers_one_error_when_error_description_throws"),
+        ("present.rs", "        if gm_present::gm_native_presented(", "        return;", "lib",
+         "a_failed_presenting_buffer_sets_no_first_picture"),
+        ("../ffi.rs","    let mut stack = [0u32; 9];","    return false;", "lib",
+         "an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read"),
+        ("../ffi.rs","        self.state = gm_encoding::gm_encoding_close(self.state, 1).unwrap();",
+         "        return;", "lib","seeded_two_close_failures_end_the_session_without_repeated_retains"),
+        ("encode.rs","    let mut job = [0; 5];","    return Ok(Vec::new());",
+         "parity","texture_upload_spans_two_staging_runs_with_padding"),
+        ("compute.rs","    let limit = device.maxBufferLength() as u64;",
+         '    return Err("skipped allocation".into());',
+         "indexed_indirect","steady_indexed_indirect_frames_make_zero_allocations"),
+    ]
+    saved = {}
+    names = []
+    # Isolate these skips. Dropping the whole texture would also prevent
+    # the draw and the readback from ever being requested.
+    for file,anchor,skip,suite,name in [
+        ("encode.rs", "    let mut args = [0u64; 3];", "    return;", "parity",
+         "parity_indexed_and_strip_draws"),
+        ("encode.rs", "    let mut shape = [0; 2];", "    return None;", "parity",
+         "parity_texture_arrays_mips_and_samplers"),
+        ("compute.rs", "    let mut stage = 0;", '    return Err("skipped clamp".into());',
+         "indexed_indirect","parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base"),
+    ]:
+        path=src/file
+        original=path.read_text()
+        try:
+            replace(path,anchor,skip+"\n"+anchor)
+            out=run(cargo(tree,"--test",suite,name),name+"-bypass.log",expected_failure=True)
+            assert name+" ... FAILED" in out, name
+            names.append(name)
+        finally:
+            path.write_text(original)
+    independent = names
+    names = []
+    try:
+        args = ["--no-fail-fast"]
+        for file,anchor,skip,suite,name in cases:
+            path=src/file
+            saved.setdefault(path,path.read_text())
+            replace(path,anchor,skip+"\n"+anchor)
+            if suite=="lib":
+                if "--lib" not in args: args.append("--lib")
+            else:
+                args += ["--test",suite]
+            names.append(name)
+        out=run(cargo(tree,*args,"--",*names),"native-bypass.log",expected_failure=True)
+        for name in names:
+            assert name+" ... FAILED" in out, name
+        return independent + names
+    finally:
+        for path,text in saved.items():
+            path.write_text(text)

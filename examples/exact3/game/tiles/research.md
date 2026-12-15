@@ -160,6 +160,17 @@ A new wire test initially passed the three arms but failed the wasm
 Lean cutpoint check. Listing adjacent lengths explicitly kept the same
 boundary cases and allowed the proof to pass.
 
+Lean verified 196 functions. It approved 1,126 sites and retained 578
+checks. The build with both Rust tree variables unset produced identical
+joined K and ABI bindings.
+
+All 91 deliberate substitutions failed a test, including the ten
+audit substitutions. The automatic survey refused 371 of 375 edits with
+no timeout. Two edits compare already unequal words, one takes an earlier
+return of the same value and one copies a slot word that is overwritten
+before use. The raw survey exit includes all four survivors. The ledger
+check passes.
+
 The three-arm fault pass uses the affected call graph and requires an
 actual failing test. The additional kmutate survey runs the committed
 tests in a copy, first unchanged and then with each mutation using its
@@ -195,6 +206,14 @@ graphics attempts found no suitable adapter. A cached Mesa ICD lacked
 Wayland and XCB libraries. The existing Chromium SwiftShader ICD lets
 all 18 formerly failing graphics cases run. Two render-lens seeds
 accept any panic, limiting what those negative checks establish.
+
+After the unmodified tests, the driver builds a second adapter with
+switchable early returns at all 52 ABI calls used by the adapter and
+example drivers. Its ordinary transcript matched stock. With each skip
+enabled individually, 27 executions failed and 25 gave different output.
+None passed unchanged. The two new change calls and both standalone
+cell conversions are among these. The [audit response](AUDIT-RESPONSE.md)
+maps the other findings to tests.
 
 Registration refuses Bun 1.3.14 against the workspace floor of 1.4.5.
 The full command runs the unfiltered tests and returns failure. See the

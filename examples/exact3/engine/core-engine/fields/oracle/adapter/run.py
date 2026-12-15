@@ -1,5 +1,5 @@
 """Keep the reference tree read-only. Change only implementation bodies in scratch."""
-from . import calls, scene
+from . import calls, scene, probes
 import os, re, shutil, subprocess
 from pathlib import Path
 
@@ -19,7 +19,7 @@ edition = "2021"
 path = "lib.rs"
 """)
     (bindings/'lib.rs').write_text('include!("fields.rs");\n')
-    shutil.copy(abi/'fields.rs', bindings/'fields.rs')
+    (bindings/'fields.rs').write_text(probes.traced_bindings((abi/'fields.rs').read_text()))
     (bindings/'build.rs').write_text("""
 fn main() {
     println!("cargo:rustc-link-search=native={}", env!("FIELDS_ABI"));
@@ -45,7 +45,7 @@ fn main() {
 '''+Path('oracle/adapter/video.rs').read_text()+code[b:]
     (package/'src/carried.rs').write_text(scene.install(calls.carried(code),calls.body,scratch))
     helpers=(source/'publication_helpers.rs').read_text()
-    (package/'src/publication_helpers.rs').write_text(calls.publication(helpers))
+    (package/'src/publication_helpers.rs').write_text(calls.publication(helpers)+probes.test_module(source))
     sites=(source/'sites.rs').read_text()
     (package/'src/sites.rs').write_text(Path('oracle/adapter/sites.rs').read_text()+'\n'+sites[sites.index('#[cfg(test)]'):])
     return root
@@ -67,8 +67,8 @@ def integrated(rust, scratch, abi):
             if path.stem!='contract' for a in ('--test',path.stem)]
     for label, tree, package, args in [
         ('stock',root,'exact-core-engine',['--test','contract']),
-        ('worker',root,'exact-engine-worker',[]),
-        ('library',root,'exact-core-engine',['--lib']),
+        ('worker',root,'exact-engine-worker',['--','--show-output']),
+        ('library',root,'exact-core-engine',['--lib','--','--show-output']),
         ('engine',root,'exact-core-engine',[]),
         ('other_tests',root,'exact-core-engine',others)]:
         if label=='worker': overlay(rust,scratch,abi)
@@ -81,6 +81,14 @@ def integrated(rust, scratch, abi):
         counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',output)
         report[label]=dict(command=' '.join(cmd),exit=result.returncode,
                            passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
+        if label=='worker':
+            report[label]['adapters']=probes.coverage(root,rust/'engine/core-engine/src')
+        if label=='worker':
+            report[label]['returned']=sorted(probes.symbols(output))
+        if label=='library' and not result.returncode:
+            report[label]['runtime']=probes.check(output,root)
+            report[label]['probe_passed']=output.count('fields_adapter_probe ... ok')
+            report[label]['passed']-=report[label]['probe_passed']
         if result.returncode:
             begin=output.find('error[')
             error=output[begin:begin+1600] if begin>=0 else output[-1600:]

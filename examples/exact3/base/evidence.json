@@ -61,6 +61,7 @@
           "BASE_BINDINGS=$WORK/text/negative_controls.rs BASE_CASES=./oracle/text.rs BASE_SKIP=base_lowercase $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/text/negative_controls.rs BASE_CASES=./oracle/text.rs BASE_SKIP=base_char_case $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "ab34ed7d768b697370910c817f408fe7aeffbd1e640237e71cc370e32f38f082",
         "vectors": 53,
         "vectors_sha256": "966014064c3b3f0bb6bdd7bbcabb7eafc58c40b00c429690d5d4b8d2f1067bf4",
         "tests": 56,
@@ -228,9 +229,10 @@
           "BASE_BINDINGS=$WORK/vector/negative_controls.rs BASE_CASES=./oracle/vector.rs BASE_SKIP=base_bytes $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/vector/negative_controls.rs BASE_CASES=./oracle/vector.rs BASE_SKIP=base_records $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "fb67157408b4eec727940f7a16b2090d99286fac49dc26d93774d5cdbc06a47a",
         "vectors": 3,
         "vectors_sha256": "3a1210e81472bf309be66f035160a5c72f962c68729ad80dcf9a11a6368f4ce0",
-        "tests": 5,
+        "tests": 7,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -276,7 +278,7 @@
           "$LASER build $WORK/vector/vector.lsrk --target=native64 --lean --release --emit-abi $WORK/vector --static-lib $WORK/vector/libbase.a"
         ],
         "native64": {
-          "approved": 227,
+          "approved": 245,
           "residual": 14
         }
       },
@@ -285,18 +287,26 @@
       "joined_audit": {
         "duplicate_names": {},
         "files": 1,
-        "names": 13,
-        "calls": 20,
-        "largest_local_array_sum": 290
+        "names": 15,
+        "calls": 22,
+        "largest_local_array_sum": 4144
       },
       "wasm_commands": [
         "$LASER verify $WORK/vector/vector.lsrk --target=wasm32 --lean --json",
-        "$LASER build $WORK/vector/vector.lsrk --target=wasm32 --lean --release -o $WORK/vector/test.wasm"
+        "$LASER build $WORK/vector/vector.lsrk --target=wasm32 --lean --release -o $WORK/vector/test.wasm",
+        "BASE_CLANG=\"${LASER_WASM_CC:-$(command -v clang)}\" BASE_ARENA_HEADER=\"$WORK/vector/arena.h\" LASER_WASM_CC=./oracle/arena_cc.py $LASER build $WORK/vector/vector.lsrk --target=wasm32 --lean --release -o $WORK/vector/test.wasm",
+        "node oracle/wasm.js $WORK/vector/test.wasm --heap"
       ],
       "wasm32": {
-        "approved": 227,
+        "approved": 245,
         "residual": 14,
-        "blocked": "<stdin>:1403:5: error: use of undeclared identifier 'LaserArena'"
+        "stock_error": "<stdin>:1413:5: error: use of undeclared identifier 'LaserArena'",
+        "test_runtime": {
+          "runtime_sha256": "a45a2e5659dfaf9570c470565f64ff5a0da7b1272f307f26790c314b81acbec2",
+          "heap_sha256": "f58213e0b535ff02f870148f5822d9961b5766431e508608a7c6b0e31aeca377",
+          "allocator": "one live 64 KiB block for vector tests only"
+        },
+        "passed": 7
       },
       "rung": 2
     },
@@ -325,6 +335,7 @@
           "BASE_BINDINGS=$WORK/number/negative_controls.rs BASE_CASES=./oracle/number.rs BASE_SKIP=base_digits $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/number/negative_controls.rs BASE_CASES=./oracle/number.rs BASE_SKIP=base_display $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "19b05e6cdd6abc4102e3cd279e34d902942ca4786448a4c43653e2e7d42f9f93",
         "vectors": 42,
         "vectors_sha256": "5dfd5d9d06a6133de2d47407daa83eba3bb85788731c848a71fb5938fcea0efd",
         "tests": 43,
@@ -444,6 +455,7 @@
           "BASE_BINDINGS=$WORK/order/negative_controls.rs BASE_CASES=./oracle/order.rs BASE_SKIP=base_sort_signed $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/order/negative_controls.rs BASE_CASES=./oracle/order.rs BASE_SKIP=base_lower_signed $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "00881adb2e6c88d0cb17c0c384ff01e073e7c9d28302ab9e6a72d7c379b49880",
         "vectors": 3,
         "vectors_sha256": "b752c41d9313715b86e209b7cf0a2d9bca14bbd58f6d6f189f1fade463f51e1a",
         "tests": 9,
@@ -532,6 +544,7 @@
           "BASE_BINDINGS=$WORK/table/negative_controls.rs BASE_CASES=./oracle/table.rs BASE_SKIP=base_map_bytes $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/table/negative_controls.rs BASE_CASES=./oracle/table.rs BASE_SKIP=base_bit $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "08fc4a9ad6cf24c1ed013a3ca91cbd04cbb44adc1f69266e0da54c46594ca430",
         "vectors": 3,
         "vectors_sha256": "2b3c0128f7f3694b1a58faeff0c82e8c8613d8674e19adea3c1649406f140890",
         "tests": 5,
@@ -613,6 +626,9 @@
           "$LASER test $WORK/codec/mutation3.lsrk --json",
           "$LASER test $WORK/codec/mutation4.lsrk --json",
           "$LASER test $WORK/codec/mutation5.lsrk --json",
+          "$LASER test $WORK/codec/mutation6.lsrk --json",
+          "$LASER build $WORK/codec/mutation6.lsrk --target=wasm32 --lean --release -o $WORK/codec/mutation6.wasm",
+          "node oracle/wasm.js $WORK/codec/mutation6.wasm",
           "BASE_BINDINGS=$WORK/codec/negative_controls.rs BASE_CASES=./oracle/codec.rs cargo rustc --manifest-path oracle/Cargo.toml --offline --locked --release --bin base-oracle -- -Lnative=$WORK/codec -lstatic=base",
           "BASE_BINDINGS=$WORK/codec/negative_controls.rs BASE_CASES=./oracle/codec.rs $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/codec/negative_controls.rs BASE_CASES=./oracle/codec.rs BASE_SKIP=base_hex $CARGO_TARGET_DIR/release/base-oracle",
@@ -620,9 +636,10 @@
           "BASE_BINDINGS=$WORK/codec/negative_controls.rs BASE_CASES=./oracle/codec.rs BASE_SKIP=base_encode64 $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/codec/negative_controls.rs BASE_CASES=./oracle/codec.rs BASE_SKIP=base_decode64 $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "cfd0ade7c220bab137364d5a67bb2a1fc59a21d5d1b5fd603ecf3909f1071d25",
         "vectors": 5,
         "vectors_sha256": "f16e8cdc599c354ce52800e806c175f006e0d24034217e699d8c72c1861b5317",
-        "tests": 9,
+        "tests": 10,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -652,6 +669,18 @@
           [
             "if s[i*2]==43: a=0",
             "if s[i*2]==43: a=16"
+          ],
+          [
+            "(c&3)!=0",
+            "(c&2)!=0"
+          ]
+        ],
+        "wasm_rejected": [
+          [
+            "base_decode64",
+            "test_base_codec_pad_bits",
+            "(c&3)!=0",
+            "(c&2)!=0"
           ]
         ],
         "skipped_calls_rejected": [
@@ -671,7 +700,7 @@
           "$LASER build $WORK/codec/codec.lsrk --target=native64 --lean --release --emit-abi $WORK/codec --static-lib $WORK/codec/libbase.a"
         ],
         "native64": {
-          "approved": 168,
+          "approved": 177,
           "residual": 42
         }
       },
@@ -679,8 +708,8 @@
       "joined_audit": {
         "duplicate_names": {},
         "files": 1,
-        "names": 18,
-        "calls": 24,
+        "names": 19,
+        "calls": 25,
         "largest_local_array_sum": 64
       },
       "wasm_commands": [
@@ -689,9 +718,9 @@
         "node oracle/wasm.js $WORK/codec/test.wasm"
       ],
       "wasm32": {
-        "approved": 168,
+        "approved": 177,
         "residual": 42,
-        "passed": 9
+        "passed": 10
       },
       "rung": 2
     },
@@ -711,6 +740,12 @@
           "$LASER test $WORK/json/mutation7.lsrk --json",
           "$LASER test $WORK/json/mutation8.lsrk --json",
           "$LASER test $WORK/json/mutation9.lsrk --json",
+          "$LASER test $WORK/json/mutation10.lsrk --json",
+          "$LASER build $WORK/json/mutation10.lsrk --target=wasm32 --lean --release -o $WORK/json/mutation10.wasm",
+          "node oracle/wasm.js $WORK/json/mutation10.wasm",
+          "$LASER test $WORK/json/mutation11.lsrk --json",
+          "$LASER build $WORK/json/mutation11.lsrk --target=wasm32 --lean --release -o $WORK/json/mutation11.wasm",
+          "node oracle/wasm.js $WORK/json/mutation11.wasm",
           "BASE_BINDINGS=$WORK/json/negative_controls.rs BASE_CASES=./oracle/json.rs cargo rustc --manifest-path oracle/Cargo.toml --offline --locked --release --bin base-oracle -- -Lnative=$WORK/json -lstatic=base",
           "BASE_BINDINGS=$WORK/json/negative_controls.rs BASE_CASES=./oracle/json.rs $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/json/negative_controls.rs BASE_CASES=./oracle/json.rs BASE_SKIP=base_quote $CARGO_TARGET_DIR/release/base-oracle",
@@ -719,9 +754,10 @@
           "BASE_BINDINGS=$WORK/json/negative_controls.rs BASE_CASES=./oracle/json.rs BASE_SKIP=base_json_pretty $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/json/negative_controls.rs BASE_CASES=./oracle/json.rs BASE_SKIP=base_unquote $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "e1743a04e6686fc613c5ae1ab837b78c70f1b0f1a1c34879f97296ffd8d1deb1",
         "vectors": 26,
         "vectors_sha256": "13589e6c60dc0b09f5c9c2dbf2faf05d10324c45329d6c584a70e20ea399cb97",
-        "tests": 29,
+        "tests": 31,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -767,6 +803,28 @@
           [
             "y>57343",
             "y>57342"
+          ],
+          [
+            "if tape.len<s.len: return -1",
+            "if tape.len<=s.len: return -1"
+          ],
+          [
+            "if dst.len<2: return -1",
+            "if dst.len<=2: return -1"
+          ]
+        ],
+        "wasm_rejected": [
+          [
+            "base_json_pretty",
+            "test_base_pretty_tape",
+            "if tape.len<s.len: return -1",
+            "if tape.len<=s.len: return -1"
+          ],
+          [
+            "base_quote",
+            "test_base_quote_empty",
+            "if dst.len<2: return -1",
+            "if dst.len<=2: return -1"
           ]
         ],
         "skipped_calls_rejected": [
@@ -793,7 +851,7 @@
           "$LASER build $WORK/json/json.lsrk --target=native64 --lean --release --emit-abi $WORK/json --static-lib $WORK/json/libbase.a"
         ],
         "native64": {
-          "approved": 613,
+          "approved": 634,
           "residual": 300
         }
       },
@@ -802,8 +860,8 @@
       "joined_audit": {
         "duplicate_names": {},
         "files": 1,
-        "names": 106,
-        "calls": 111,
+        "names": 108,
+        "calls": 113,
         "largest_local_array_sum": 1920
       },
       "wasm_commands": [
@@ -812,9 +870,9 @@
         "node oracle/wasm.js $WORK/json/test.wasm"
       ],
       "wasm32": {
-        "approved": 613,
+        "approved": 634,
         "residual": 300,
-        "passed": 29
+        "passed": 31
       },
       "rung": 2
     },
@@ -839,6 +897,7 @@
           "BASE_BINDINGS=$WORK/digest/negative_controls.rs BASE_CASES=./oracle/digest.rs BASE_SKIP=base_sha384 $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/digest/negative_controls.rs BASE_CASES=./oracle/digest.rs BASE_SKIP=base_sha512 $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "a73b5b3509d8b212e75833d8d0fa5bf38c0d9e029e9ad8f07d41ffd2f7651a2b",
         "vectors": 13,
         "vectors_sha256": "4be568c2c3b74dd858783f7d70f5265d9c6909f6c9e3c404a8213c4738cb86ea",
         "tests": 15,
@@ -946,6 +1005,7 @@
           "BASE_BINDINGS=$WORK/radix/negative_controls.rs BASE_CASES=./oracle/radix.rs BASE_SKIP=base_hex4_strict $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/radix/negative_controls.rs BASE_CASES=./oracle/radix.rs BASE_SKIP=base_padded $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "f649d4c285a7ad1c6339ef6ad4c67eda9bc87ceeaaa5342904a57a990dfbe4c4",
         "vectors": 9,
         "vectors_sha256": "4d9edc5b56550289538f2767856499eafeb0a1352a15b9b3830108dffa4aeb7d",
         "tests": 13,
@@ -1044,6 +1104,7 @@
           "BASE_BINDINGS=$WORK/cursor/negative_controls.rs BASE_CASES=./oracle/cursor.rs BASE_SKIP=base_write_le $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/cursor/negative_controls.rs BASE_CASES=./oracle/cursor.rs BASE_SKIP=base_append $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "2c43dca6cb677ccd8706f72483f8ae1d55aba3cb4b0c2aa624c22b449c0c26b1",
         "vectors": 10,
         "vectors_sha256": "fe194f2f092ab397e50eefb22bf4e23743362dd595a56230fc26cfa542037efc",
         "tests": 12,
@@ -1129,6 +1190,7 @@
           "BASE_BINDINGS=$WORK/checksum/negative_controls.rs BASE_CASES=./oracle/checksum.rs BASE_SKIP=base_fnv64 $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/checksum/negative_controls.rs BASE_CASES=./oracle/checksum.rs BASE_SKIP=base_crc32 $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "a2a64fe610602cb2e170b1f149c03e6d402d5f9b11cfc2197a2826ac81ca43b2",
         "vectors": 5,
         "vectors_sha256": "4151353fe7776dcaf921b1acf883835e03f9abed612aecf23279cee400280b79",
         "tests": 6,
@@ -1217,6 +1279,7 @@
           "BASE_BINDINGS=$WORK/pull/negative_controls.rs BASE_CASES=./oracle/pull.rs BASE_SKIP=base_read_number $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/pull/negative_controls.rs BASE_CASES=./oracle/pull.rs BASE_SKIP=base_pull $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "97697f28c55fe362b1252e07af5f439fcdc844e637efe2455bec1ea333ce304e",
         "vectors": 89,
         "vectors_sha256": "70f6601dda906dfa55ae4363a635a71b92dc30ea1fcd1f39855410d6b617817b",
         "tests": 93,
@@ -1348,6 +1411,7 @@
           "BASE_BINDINGS=$WORK/ignore/negative_controls.rs BASE_CASES=./oracle/ignore.rs BASE_SKIP=base_ignore $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/ignore/negative_controls.rs BASE_CASES=./oracle/ignore.rs BASE_SKIP=base_skip_field $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "e30a1550c949abdeafa4cf14fdee52533a9e02bce20eb3b4f8d8a91875a78d2a",
         "vectors": 62,
         "vectors_sha256": "eeb06fe06da319fb2c267228f3572cf065515797025565ef0a5ab94d3650e24a",
         "tests": 64,
@@ -1438,6 +1502,7 @@
           "BASE_BINDINGS=$WORK/merge/negative_controls.rs BASE_CASES=./oracle/merge.rs BASE_SKIP=base_merge $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/merge/negative_controls.rs BASE_CASES=./oracle/merge.rs BASE_SKIP=base_binary_search $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "c388eeb62eaf533b643470f59ac95c85d3d83e04f83645402adb3bbf1764e9eb",
         "vectors": 24,
         "vectors_sha256": "d346320fb87f93aecbaf78ae56e97bfdefe862ca27f55d234dfb536aaeaeb299",
         "tests": 25,
@@ -1537,6 +1602,7 @@
           "BASE_BINDINGS=$WORK/ascii/negative_controls.rs BASE_CASES=./oracle/ascii.rs BASE_SKIP=base_percent $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/ascii/negative_controls.rs BASE_CASES=./oracle/ascii.rs BASE_SKIP=base_percent_decode $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "c04059c312c762f4888d7f62a95449268222b06f635c887d69a34370a52edce4",
         "vectors": 20,
         "vectors_sha256": "e2830f53446a28969647ca933c4ab63a9fb5a36cae06ecc84b7695bb5e7a8aa3",
         "tests": 21,
@@ -1647,6 +1713,7 @@
           "BASE_BINDINGS=$WORK/narrow/negative_controls.rs BASE_CASES=./oracle/narrow.rs BASE_SKIP=base_to_i32 $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/narrow/negative_controls.rs BASE_CASES=./oracle/narrow.rs BASE_SKIP=base_extent $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "vectors": 19,
         "vectors_sha256": "d4c6d181298ab92644fa3edee499d5ed5abfc967cd7e10ea57eca4262c952fe1",
         "tests": 19,
@@ -1743,6 +1810,7 @@
           "BASE_BINDINGS=$WORK/sizes/negative_controls.rs BASE_CASES=./oracle/sizes.rs BASE_SKIP=base_usize_u32 $CARGO_TARGET_DIR/release/base-oracle",
           "BASE_BINDINGS=$WORK/sizes/negative_controls.rs BASE_CASES=./oracle/sizes.rs BASE_SKIP=base_fits_usize $CARGO_TARGET_DIR/release/base-oracle"
         ],
+        "regression_sha256": "a2cfbb44b519d9dfd291ae5bcfc13c782dc0d837efc3e32d2877013b3aae293a",
         "vectors": 5,
         "vectors_sha256": "e52181e9022fff6ec15b485e84e53a27eb08013e6811de9bb6fd988a6a7b02ef",
         "tests": 6,

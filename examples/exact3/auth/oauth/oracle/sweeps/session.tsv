@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+session.lsrk	7	1	and	or	SURVIVED	8	if loading and e==OA_StorageBusy and m[6]==9 and m[54]!=0: e=OA_CredentialCleanup
+session.lsrk	33	1	m[24]!=0 and m[2]!=3	true	refused	9	if m[24]!=0 and m[2]!=3: m[2]=m[24]
+session.lsrk	44	1	pc==50	false	refused	8	if pc==50:
+session.lsrk	49	1	==	!=	refused	7	if m[2]==3: m[19]=1
+session.lsrk	55	1	i>=2	false	refused	7	if i>=2: break
+session.lsrk	70	1	==	!=	refused	9	else if m[2]==3:
+session.lsrk	88	1	m[14]==2	false	SURVIVED	7	if m[14]==2:
+session.lsrk	88	1	==	!=	refused	7	if m[14]==2:
+session.lsrk	97	1	false	true	SURVIVED	8	if m[6]==0 and oa_match(m:,d:,row: OA_LIVE,login: false): return oa_done(edit m:,e: 0)
+session.lsrk	99	1	pc==12	false	refused	8	if pc==12:
+session.lsrk	102	1	==	!=	refused	8	if pc==13:
+session.lsrk	109	1	m[72]==1 or m[48]==1	false	SURVIVED	7	if m[72]==1 or m[48]==1:
+session.lsrk	112	1	>	>=	SURVIVED	7	if m[73]>m[31]: m[31]=m[73]
+session.lsrk	123	1	pc==14	true	refused	8	if pc==14:
+session.lsrk	135	1	oa_within(d:,issuer: m[80],subject: m[81],a: m[OA_PREV],b: m[OA_PREV_REFRESH])	true	refused	9	if oa_within(d:,issuer: m[80],subject: m[81],a: m[OA_PREV],b: m[OA_PREV_REFRESH]): return oa_load_error(edit m:,error: OA_CredentialRecovery,loading: true)
+session.lsrk	139	1	or	and	SURVIVED	8	if e==OA_Locked or e==OA_StorageIndeterminate: return oa_load_error(edit m:,error: e,loading: true)
+session.lsrk	139	1	==	!=	refused	7	if e==OA_Locked or e==OA_StorageIndeterminate: return oa_load_error(edit m:,error: e,loading: true)
+session.lsrk	140	1	and	or	refused	7	if pc==16 and (e!=0 or m[OA_REPLY]!=0):
+session.lsrk	140	1	pc==16 and (e!=0 or m[OA_REPLY]!=0)	false	SURVIVED	7	if pc==16 and (e!=0 or m[OA_REPLY]!=0):
+session.lsrk	152	1	m[30]!=0	true	SURVIVED	9	if m[30]!=0: m[9]=0
+session.lsrk	154	1	m[48]!=1	false	SURVIVED	9	if m[48]!=1: return oa_issue(edit m:,pc: 50,action: 1)
+session.lsrk	165	1	e!=0	false	refused	8	if e!=0:
+session.lsrk	171	1	pc==30 and (m[7]!=0 or m[54]!=0)	false	SURVIVED	7	if pc==30 and (m[7]!=0 or m[54]!=0): return oa_issue(edit m:,pc: 31,action: 8)
+session.lsrk	173	1	pc==32	false	refused	8	if pc==32:
+session.lsrk	173	1	pc==32	true	refused	9	if pc==32:
+session.lsrk	178	1	m[7]==2	false	SURVIVED	8	if m[7]==2:
+session.lsrk	178	1	==	!=	SURVIVED	7	if m[7]==2:
+session.lsrk	180	1	!=	==	SURVIVED	8	else if m[54]!=0:
+session.lsrk	183	1	==	!=	SURVIVED	7	if m[72]==2 and m[73]==retry and oa_eq(d:,x: m[79],y: binding):
+session.lsrk	186	1	not	(removed)	refused	7	if m[72]==1 and not oa_eq(d:,x: m[79],y: m[OA_SECRET]): return oa_done(edit m:,e: OA_CredentialRecovery)
+session.lsrk	186	1	m[72]==1 and not oa_eq(d:,x: m[79],y: m[OA_SECRET])	true	refused	7	if m[72]==1 and not oa_eq(d:,x: m[79],y: m[OA_SECRET]): return oa_done(edit m:,e: OA_CredentialRecovery)
+session.lsrk	188	1	m[60]!=0	false	SURVIVED	8	if m[60]!=0: row=OA_RECOVERY
+session.lsrk	189	1	not	(removed)	SURVIVED	8	if not oa_match(m:,d:,row:,login: false) and not oa_match(m:,d:,row:,login: true): return oa_done(edit m:,e: OA_StaleGeneration)
+session.lsrk	189	1	and	or	SURVIVED	8	if not oa_match(m:,d:,row:,login: false) and not oa_match(m:,d:,row:,login: true): return oa_done(edit m:,e: OA_StaleGeneration)
+session.lsrk	194	1	rev==OA_MAX	false	SURVIVED	8	if rev==OA_MAX: return oa_done(edit m:,e: OA_GenerationExhausted)
+session.lsrk	194	1	==	!=	refused	9	if rev==OA_MAX: return oa_done(edit m:,e: OA_GenerationExhausted)
+session.lsrk	212	1	e!=0	true	SURVIVED	9	if e!=0: return oa_done(edit m:,e:)
+session.lsrk	216	1	error!=0	false	SURVIVED	9	if error!=0: return oa_done(edit m:,e: error)
+session.lsrk	221	1	expiry!=0	false	SURVIVED	9	if expiry!=0: return oa_done(edit m:,e: expiry)
+session.lsrk	222	1	m[1]==62	false	SURVIVED	9	if m[1]==62: return oa_done(edit m:,e: 0)

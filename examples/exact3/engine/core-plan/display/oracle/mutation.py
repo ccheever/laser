@@ -33,11 +33,24 @@ pub fn cp_display_probe(packet: Slice[u8]) -> bool:
 	if packet.read_u32_le(0)==0: return cp_tier2_carried_style(packet.read_u32_le(24))==(packet.read_u32_le(12)==1)
 	return cp_display_case(packet)
 '''
+    fault = sys.argv[2] if len(sys.argv)>2 else None
+    if fault:
+        from audit_faults import FAULTS
+        old,new=FAULTS[fault]
+        if source.count(old)!=1:
+            raise ValueError(f"{fault} must change exactly one site")
+        source=source.replace(old,new)
     (check.WORK/'probe.lsrk').write_text(source)
     if 'native' in sys.argv:
         check.run(0,check.LASER,'build','probe.lsrk','--dev','--lean','--emit-abi','abi','--static-lib','abi/libprobe.a')
         check.run(0,'clang','-std=c11','-ffp-contract=off','-Iabi',check.ROOT/'oracle/probe.c','abi/libprobe.a','-lm','-o','probe')
-        subprocess.run(['./probe'],cwd=check.WORK,input=raw,check=True)
+        probe = subprocess.run(['./probe'],cwd=check.WORK,input=raw,stderr=subprocess.PIPE)
+        if probe.returncode:
+            sys.stderr.buffer.write(probe.stderr)
+            if fault and probe.returncode==1 and b"rejected (status " in probe.stderr:
+                print("0/1 passed")
+                raise SystemExit(1)
+            probe.check_returncode()
         return
     check.run(0,check.LASER,'build','probe.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=131072','-o','probe.wasm')
     print(check.run(0,'node',check.ROOT/'oracle/probe.js'),end='')

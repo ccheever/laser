@@ -133,11 +133,11 @@ pub fn test_gc_schema_scratch() -> bool:
 	var nodes: FixedArray[u64, 8]=fixed_new()
 	var dst: FixedArray[u8, 1]=fixed_new()
 	var caps: FixedArray[u32, 1]=fixed_new()
-	let small=gc_registration_read_rows(shape: b"\x03", caps: caps.as_slice(), count: 1, src: b"ab", store_run: false, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	let small=gc_registration_read_rows(shape: b"\x03", caps: caps.as_slice(), count: 1, src: b"ab", store_run: false, payload: 0, offset: 0, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
 	if small.code!=8 or small.written!=0: return false
-	let extra=gc_registration_read_rows(shape: b"\x01\x01", caps: caps.as_slice(), count: 1, src: b"a", store_run: false, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	let extra=gc_registration_read_rows(shape: b"\x01\x01", caps: caps.as_slice(), count: 1, src: b"a", store_run: false, payload: 0, offset: 0, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
 	if extra.code!=2 or extra.why!=8 or extra.at!=1: return false
-	let ok=gc_registration_read_rows(shape: b"\x01", caps: caps.as_slice(), count: 1, src: b"a", store_run: false, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	let ok=gc_registration_read_rows(shape: b"\x01", caps: caps.as_slice(), count: 1, src: b"a", store_run: false, payload: 0, offset: 0, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
 	return ok.code==0 and ok.written==1 and dst[0]==97
 
 pub fn test_gc_schema_builder_bounds() -> bool:
@@ -267,7 +267,7 @@ pub fn test_gc_schema_missing_cap() -> bool:
 	var caps: FixedArray[u32, 1]=fixed_new()
 	var scratch: FixedArray[u8, 5]=fixed_new()
 	let none=caps.as_slice()
-	let r=gc_registration_read_rows(shape: b"\x0b", caps: none.take(0), count: 1, src: b"\x01\x00\x00\x00a", store_run: false, edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	let r=gc_registration_read_rows(shape: b"\x0b", caps: none.take(0), count: 1, src: b"\x01\x00\x00\x00a", store_run: false, payload: 0, offset: 0, edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice())
 	return r.code==0 and r.written==5 and scratch[4]==97
 
 pub fn test_gc_schema_append() -> bool:
@@ -355,3 +355,60 @@ pub fn test_gc_schema_kind_limit() -> bool:
 	let ok=gc_schema_check_layouts(src: b"\x10\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", one_map: false, edit work: work.as_mut_slice())
 	let bad=gc_schema_check_layouts(src: b"\x11\x00\x00\x00\x00", one_map: false, edit work: work.as_mut_slice())
 	return ok.code==0 and bad.code==GC_SCHEMA_BAD
+
+fn gc_schema_charge(n, remaining: u32, payload, offset: u64) -> u32:
+	let r=gc_schema_run_budget(count: n, remaining:, payload:, offset:)
+	if r.code==0: return 0
+	if r.code!=2: return GD_NONE
+	return r.at*100+r.why
+
+pub fn test_gc_schema_store_limits() -> bool:
+	if gc_schema_charge(n: 0, remaining: 0, payload: 0, offset: 64)!=0: return false
+	if gc_schema_charge(n: 64, remaining: 512, payload: 32768, offset: 64)!=0: return false
+	if gc_schema_charge(n: 65, remaining: 520, payload: 32768, offset: 64)!=1210: return false
+	if gc_schema_charge(n: 65, remaining: 64, payload: 32768, offset: 64)!=1209: return false
+	if gc_schema_charge(n: 65, remaining: 65, payload: 64, offset: 64)!=0: return false
+	if gc_schema_charge(n: 65, remaining: 0, payload: 0, offset: 64)!=0: return false
+	if gc_schema_charge(n: 65, remaining: 757, payload: 32752, offset: 64)!=1210: return false
+	if gc_schema_charge(n: 65, remaining: 758, payload: 32752, offset: 64)!=0: return false
+	if gc_schema_charge(n: 16448, remaining: 16842752, payload: 65536, offset: 64)!=1210: return false
+	if gc_schema_charge(n: 16384, remaining: 16777216, payload: 65456, offset: 64)!=0: return false
+	if gc_schema_charge(n: 16384, remaining: 16777216, payload: 65457, offset: 64)!=1210: return false
+	if gc_schema_charge(n: 1, remaining: 1, payload: 16777136, offset: 64)!=0: return false
+	if gc_schema_charge(n: 1, remaining: 1, payload: 16777137, offset: 64)!=1210: return false
+	if gc_schema_charge(n: 1, remaining: 1, payload: 1, offset: 18446744073709551615)!=1210: return false
+	if gc_schema_charge(n: 1, remaining: 1, payload: 18446744073709551615, offset: 64)!=1210: return false
+	if gc_schema_charge(n: 3195648, remaining: 0, payload: 0, offset: 64)!=0: return false
+	return gc_schema_charge(n: 3195649, remaining: 0, payload: 0, offset: 64)==1610
+
+fn gc_schema_depth(depth: u32) -> bool:
+	var header: FixedArray[u8, 201]=fixed_new()
+	var bytes: FixedArray[u8, 201]=fixed_new()
+	var scratch: FixedArray[u8, 201]=fixed_new()
+	var nodes: FixedArray[u64, 1608]=fixed_new()
+	var caps: FixedArray[u32, 201]=fixed_new()
+	for i in 0..<201:
+		header[i]=14
+		bytes[i]=1
+	header[depth]=1
+	bytes[depth]=42
+	let types=header.as_slice()
+	let src=bytes.as_slice()
+	let good=gc_registration_read_rows(shape: types.take(depth+1), caps: caps.as_slice(), count: 1, src: src.take(depth+1), store_run: false, payload: 0, offset: 0, edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	if good.code!=0 or good.written!=depth+1 or scratch[depth]!=42: return false
+	let short=gc_registration_read_rows(shape: types.take(depth+1), caps: caps.as_slice(), count: 1, src: src.take(depth), store_run: false, payload: 0, offset: 0, edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	if short.code!=1 or short.at!=depth or short.written!=0: return false
+	return true
+
+pub fn test_gc_schema_declared_depth() -> bool:
+	return gc_schema_depth(64) and gc_schema_depth(65) and gc_schema_depth(200)
+
+// Do not let a later invalid tag overwrite the first error in a run.
+pub fn test_gc_schema_stop_bad_row() -> bool:
+	var nodes: FixedArray[u64, 16]=fixed_new()
+	var caps: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 2]=fixed_new()
+	let flag=gc_registration_read_rows(shape: b"\x00", caps: caps.as_slice(), count: 2, src: b"\x02\x03", store_run: true, payload: 64, offset: 64, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	if flag.code!=2 or flag.at!=12 or flag.why!=1 or flag.written!=0: return false
+	let opt=gc_registration_read_rows(shape: b"\x0e\x01", caps: caps.as_slice(), count: 2, src: b"\x02\x03", store_run: true, payload: 128, offset: 64, edit nodes: nodes.as_mut_slice(), edit scratch: dst.as_mut_slice())
+	return opt.code==2 and opt.at==12 and opt.why==1 and opt.written==0

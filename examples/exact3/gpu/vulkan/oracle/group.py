@@ -68,6 +68,11 @@ def native(entries):
             skip=[*args,"--exact","acquire_cases::acquire_sequences" if entry.endswith("acquire") else "present::result_classes"]
         log=run(skip,"skip-"+entry,(101,),{"GV_BYPASS":entry})
         assert " ... FAILED" in log and "differential "+entry in log
+    if group=="readings":
+        # Keep actual filesystem decisions in the native check. Replay the
+        # fixed permission matrix instead of checking in a host UID/umask.
+        pairs=zip(calls.read_text().splitlines(),capture.read_bytes().splitlines(True),strict=True)
+        capture.write_bytes(b"".join(line for case,line in pairs if case.startswith("private::")))
     if group in ("processor","present"):
         # Replay each distinct call once, preserving first-seen order.
         capture.write_bytes(b"".join(dict.fromkeys(capture.read_bytes().splitlines(True))))

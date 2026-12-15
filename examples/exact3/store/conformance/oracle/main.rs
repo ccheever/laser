@@ -17,7 +17,7 @@ use exact_store_api::{Bound, Durability, Operation};
 use generate::{Generator, Step};
 
 fn bytes(v: &mut Vec<u8>, b: &[u8]) {
-    v.extend((b.len() as u32).to_le_bytes());
+    v.extend(u32::try_from(b.len()).unwrap().to_le_bytes());
     v.extend(b);
 }
 fn encode(step: Step<'_>, v: &mut Vec<u8>) {
@@ -51,10 +51,10 @@ fn encode(step: Step<'_>, v: &mut Vec<u8>) {
                     }
                 }
             }
-            v[4] = r.limit as u8;
+            v[4] = u8::try_from(r.limit).unwrap();
             v[5] = r.reverse as u8;
             if stop != usize::MAX {
-                v[6] = stop as u8;
+                v[6] = u8::try_from(stop).unwrap();
             }
         }
         step => {

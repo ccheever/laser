@@ -1,0 +1,59 @@
+// CSS policy after the UAX 14 history has advanced to a cluster boundary.
+fn te_css_word(cls: u32) -> bool:
+	return cls==TT_LB_AL or cls==TT_LB_AI or cls==TT_LB_HL or cls==TT_LB_NU or cls==TT_LB_ID or cls==TT_LB_CJ or cls==TT_LB_JL or cls==TT_LB_JV or cls==TT_LB_JT or cls==TT_LB_H2 or cls==TT_LB_H3 or cls==TT_LB_SA
+
+fn te_css_number(cp: u32) -> bool:
+	return cp>=48 and cp<=57
+
+fn te_css_alnum(cp: u32) -> bool:
+	return te_css_number(cp) or (cp>=65 and cp<=90) or (cp>=97 and cp<=122)
+
+fn te_css_hard(c: u32) -> bool:
+	return c==TT_LB_BK or c==TT_LB_CR or c==TT_LB_LF or c==TT_LB_NL
+
+fn te_css_soft(before, after, a, b, line, word: u32, row: Slice[u32]) -> bool:
+	facets no_gc
+	if line==4 or (row[8]==5 and (before==32 or before==9)): return true
+	if after==32 or after==9 or (before==173 and after==173): return false
+	if before==32 or before==9 or before==173: return true
+	if a==TT_LB_SA and b==TT_LB_SA and word!=1: return row[7]!=0
+	let last=row[4]
+	if te_css_word(last) and te_css_word(b):
+		if word==2: return false
+		if word==1: return true
+	if (last==TT_LB_HY or last==TT_LB_HH) and row[3]==9 and (row[5]==TT_LB_AL or row[5]==TT_LB_HL): return false
+	if line!=0:
+		let script=tt_script(before)
+		let cjk=script==TT_SC_Han or script==TT_SC_Hiragana or script==TT_SC_Katakana
+		let loose=line==1
+		if after==0x301c or after==0x30a0: return cjk and line!=3
+		if after==0x2010 or after==0x2013: return loose and (a==TT_LB_ID or (word==1 and te_css_word(a)))
+		if after==0x3005 or after==0x303b or after==0x309d or after==0x309e or after==0x30fd or after==0x30fe: return loose
+		if after==0x30fb or after==0xff1a or after==0xff1b or after==0xff65 or after==0x203c or (after>=0x2047 and after<=0x2049) or after==0xff01 or after==0xff1f: return loose and cjk
+		if a==TT_LB_IN and b==TT_LB_IN: return loose
+		if b==TT_LB_PO and after>=128:
+			let width=tt_east_asian_width(after)
+			if width==TT_EA_A or width==TT_EA_W or width==TT_EA_F: return loose and cjk
+	if before==47 and te_css_alnum(after): return false
+	if before>=33 and before<127 and not te_css_alnum(before) and after==62: return false
+	if before==45 and te_css_number(after): return te_css_alnum(row[2])
+	return row[6]!=0
+
+// Words: left, right (absent at end), previous scalar, prior token scalar,
+// last and right token classes, UAX and word decisions, then the four modes.
+// 0..3 are Rust BreakKind tags, 4 omits the opportunity, 5 refuses the row.
+@export_abi
+pub fn te_css_decide(row: Slice[u32]) -> u32:
+	facets no_gc
+	if row.len!=12: return 5
+	let before=row[0]
+	let after=row[1]
+	let a=tt_line_break_class(before)
+	if te_css_hard(a): return 1
+	if after==0xffffffff: return 3
+	if row[8]==1 or row[8]==2: return 4
+	let b=tt_line_break_class(after)
+	if te_css_hard(b): return 4
+	if te_css_soft(before:, after:, a:, b:, line: row[9], word: row[10], row:): return 0
+	if row[10]==3 or row[11]!=0: return 2
+	return 4

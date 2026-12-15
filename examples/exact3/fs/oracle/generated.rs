@@ -63,9 +63,12 @@ impl Rng {
     }
 }
 
+mod grammar;
 fn main() {
     let seed = 0x9e3779b97f4a7c15;
     let mut rng = Rng(seed);
+    let mut audit_rng = Rng(seed ^ 0x4653);
+    grammar::growth();
     let mut done = 0usize;
     let roots = FsRoots {
         known_folder: Some(Arc::new(|role| {
@@ -85,6 +88,7 @@ fn main() {
             tail.push_str(rng.pick(&["/", "/", "//", "\\"]));
             tail.push_str(&rng.part());
         }
+        grammar::compare(i, &mut audit_rng, &tail);
         let win = rng
             .pick(&[
                 "C:/",

@@ -1,0 +1,39 @@
+// Status in the high word, remaining visits in the low word. A rejected
+// debit preserves the previous balance. Each fold starts independently.
+const CL_FOLD_VISITS: u32=4096
+const CL_FOLD_DEPTH: u32=16
+
+@export_abi
+pub fn cl_styles_fold_budget() -> u32:
+  facets no_gc
+  return CL_FOLD_VISITS
+
+@export_abi
+pub fn cl_styles_fold_charge(remaining, op: u32, count: u64) -> u64:
+  facets no_gc
+  if remaining>CL_FOLD_VISITS or op>2: return CL_TAGS_BAD
+  if op==0:
+    if count>as_u64(remaining): return (as_u64(1)<<32)|as_u64(remaining)
+    return as_u64(remaining)-count
+  if op==2 and count>as_u64(PLAN_MAX_STRING): return (as_u64(3)<<32)|as_u64(remaining)
+  return as_u64(remaining)
+
+@export_abi
+pub fn cl_styles_fold_diagnostic(limit, line, col: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if limit<1 or limit>3: return CL_NONE
+  var n=cl_put(edit dst:, pos: 0, part: b"condition at ")
+  n=cl_decimal(edit dst:, pos: n, value: line)
+  n=cl_put(edit dst:, pos: n, part: b":")
+  n=cl_decimal(edit dst:, pos: n, value: col)
+  n=cl_put(edit dst:, pos: n, part: b" exceeded the SVG fold budget (spent ")
+  if limit==1: n=cl_put(edit dst:, pos: n, part: b"visits")
+  else if limit==2: n=cl_put(edit dst:, pos: n, part: b"depth")
+  else: n=cl_put(edit dst:, pos: n, part: b"bytes")
+  n=cl_put(edit dst:, pos: n, part: b"; limits: ")
+  n=cl_decimal(edit dst:, pos: n, value: CL_FOLD_VISITS)
+  n=cl_put(edit dst:, pos: n, part: b" visits, ")
+  n=cl_decimal(edit dst:, pos: n, value: CL_FOLD_DEPTH)
+  n=cl_put(edit dst:, pos: n, part: b" active function bodies, ")
+  n=cl_decimal(edit dst:, pos: n, value: PLAN_MAX_STRING)
+  return cl_put(edit dst:, pos: n, part: b" bytes per string result)")

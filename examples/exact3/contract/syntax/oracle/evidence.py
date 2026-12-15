@@ -83,13 +83,12 @@ def ledger():
         status = row["status"]
         assert 0<=rung<=3 and (status=="untouched")== (rung==0)
         if rung==3 and row["kind"]=="src":
-            if path.name not in ("lexer.rs","grammar_table.rs","lex_raw.rs"):
-                group = next(r["group"] for r in ownership if row["rust_path"] in r["paths"].split(","))
-                assert group in get("groups.txt").splitlines() and group!="lex"
-                table = src/"coverage.csv" if group=="cursor" else src/group/"coverage.csv"
-                with table.open(newline="") as f:
-                    claim = next(r for r in csv.DictReader(f) if r["rust_path"]==row["rust_path"])
-                assert claim["rung"]=="3" and claim["status"]==status
+            group = next(r["group"] for r in ownership if row["rust_path"] in r["paths"].split(","))
+            assert group in get("groups.txt").splitlines(), (row["rust_path"],group)
+            table = src/"coverage.csv" if group in ("lex","cursor") else src/group/"coverage.csv"
+            with table.open(newline="") as f:
+                claim = next(r for r in csv.DictReader(f) if r["rust_path"]==row["rust_path"])
+            assert claim["rung"]=="3" and claim["status"]==status, row["rust_path"]
         key = f"{status} at rung {rung}"
         total = totals.setdefault(key,dict(files=0, lines=0))
         total["files"] += 1
@@ -200,13 +199,18 @@ def build():
     deployed = Path("work/contract/syntax/src")
     for name in ("grammar_table.rs","lex_raw.rs","lexer.rs"):
         assert (deployed/name).read_bytes().endswith((src/"oracle/adapter"/name).read_bytes()), name
+    adapter=src/"oracle/adapter"
+    assert (deployed/"type_rows.rs").read_bytes()==(adapter/"type_rows.rs").read_bytes()
+    for part in ("lib_impl.rs","type_impl.rs"):
+        assert (adapter/part).read_text() in (deployed/"lib.rs").read_text()
+    assert numbers("projections.log",r"(\d+) coordinate pairs, (\d+) event selections, (\d+) type displays matched")==(64,48,110)
     syntax = suite('harvest.log')
     assert syntax==167 and suite('integrated.log')==syntax+1
     assert 'allowlist_regressions.rs' in get('integrated.log')
     return {
         "crate":"contract-syntax",
         "combined":combined(),
-        "scope":"Root rungs cover the lex group. Integrated bodies replaced in grammar_table.rs, lex_raw.rs and lexer.rs. Rust retains parsing and downstream operations.",
+        "scope":"Root rungs cover the lex group. Integrated bodies replaced in grammar_table.rs, lex_raw.rs and lexer.rs. K also handles span coordinates, type display and typed events. Rust retains parsing and downstream operations.",
         "exact3_pin":get('exact3-pin'),"compiler_pin":get('compiler-pin'),
         "host":{"system":platform.system(),"release":platform.release(),"machine":platform.machine(),
                 "rustc":get('rustc'),"node":subprocess.check_output(['node','--version'],text=True).strip()},
@@ -234,8 +238,8 @@ def build():
                  "mutations_rejected":len(mutations)},
             "3":{"commands":["python3 oracle/adapter/install.py",
                              "rustc --edition 2024 --crate-name syntax_ffi --crate-type rlib ffi/abi/syntax.rs -O -L . -l static=syntax -o libsyntax_ffi.rlib",
-                             "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate"],
-                 "contract-syntax":syntax,"contract-validate":1,"lexical_replay_by_file":case_counts(rows)}
+                             "cargo test --offline --locked -j 1 -p contract-syntax -p contract-validate","source oracle/adapter/compare.sh"],
+                 "coordinate_pairs":64,"event_selections":48,"type_displays":110,"contract-syntax":syntax,"contract-validate":1,"lexical_replay_by_file":case_counts(rows)}
         },
         "wasm":{"commands":["laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex","node oracle/wasm.js"],
                 "bytes":Path('syntax.wasm').stat().st_size,"unit_queries":4,"vectors":vectors,"approved":approved,"residual":residual}

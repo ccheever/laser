@@ -23,16 +23,19 @@ capability's destructor blocks.
 
 The table grows on demand and retains its high-water allocation. At 88
 bytes per live or recycled slot plus a 256-byte header, it costs more than
-the reference's sequence metadata. The u32 slice ABI bounds one loan to
-390,451,569 rows. Startup accepts even u64::MAX capacity, as Rust does.
-Actually filling queues past the loan width would require paging. Neither
-such queues nor allocator exhaustion were exercised. A native trap invalidates
+the reference's sequence metadata. The original single-slice layout ran out of
+offsets after 390,451,569 rows. Each transition now requests at most two
+rows by full-width ID. The same exchange runs against a packed test
+fixture in K and a growing vector of rows in the native host. Tests
+allocate, unlink and recycle ID 4,294,967,296 with synthetic high-water
+state. Startup accepts even u64::MAX capacity. The tests do not physically
+allocate billions of rows or exercise allocator exhaustion. A native trap invalidates
 the unpublished loan. Its cost and recoverability are unknown.
 
 ## Evidence
 
 The [capacity example](oracle/capacity.rs) links the unmodified library,
-borrows the original test Probe and checks fourteen sizes including zero,
+borrows the original test Probe and checks sixteen sizes including zero,
 the sizes in the tests and both sides of the 32-bit address space. Rust
 refuses zero with a specific diagnostic. The K test checks the whole UTF-8
 message and the too-small output loan.
@@ -64,9 +67,29 @@ revision and pressure at five capacities. Clock inputs include signed zeros,
 the smallest subnormal, infinities, NaN and the largest finite reading.
 One probe interrupts a running call with more queued work. Another has
 no window receiver. Private tests exercise individual request transfers,
-waiting, self-join, allocation requests, effect order, refusal and the
+waiting, self-join, row requests, effect order, refusal and the
 fault hooks. The AppKit configuration is a Rust cfg build of this crate.
 It exercises the scheduling branch without starting a native UI.
+
+Three more probes run against stock and adapter in the AppKit build.
+They check the exact text scale, paired transfer of nonempty work and
+cancellations, sequence overflow and both disconnected synchronous calls.
+The overflow test seeds the last available number under the lock. Only
+the field receiving that seed differs between implementations. Checked
+addition produces the same panic text in the pinned test profile. A K
+test separately covers the release wrap at zero. Other boundary tests
+order stopped, full, invalid-clock and sequence refusals, and ensure
+a failed replacement preserves the old observation.
+
+The adapter records each completed operation once per test process.
+Worker and dependent processes use separate directories. The check
+requires all 31 worker operations and five dispatch stages, and requires
+the dependent to initialize and run the worker. Each of five binding
+bypasses must make a named Rust test fail. Compilation failure alone
+cannot pass a negative control. The worker has no text parser, codec,
+serde derive or platform math. It refuses invalid clock readings,
+including every NaN class, and preserves accepted binary64 bits,
+including both signs of zero.
 
 ## Misses and corrections
 
@@ -94,6 +117,11 @@ It exercises the scheduling branch without starting a native UI.
   and checks release without a sequence for a queued channel. The mutation
   sample is bounded, and the [evidence](evidence.json) distinguishes these
   tests from five runtime binding bypasses.
+- A second seed reported `1 SURVIVED` at state.lsrk line 195. The
+  changed program wrote a batch count into the motion fields of a
+  recycled post slot. The wide-slot test now checks every motion word
+  after that transition. Both samples run during the full check. They
+  may include the same change, so trial totals count executions.
 
 ## Timing and memory
 
@@ -106,28 +134,40 @@ order. Peak RSS includes startup, Rust payload slots and teardown.
 
 | Arm | Median ms | Range ms | Median peak MiB |
 |---|---:|---:|---:|
-| Rust | 0.881 | 0.858–0.896 | 10.27 |
-| K with host | 2.743 | 2.720–2.799 | 24.28 |
+| Rust | 1.094 | 0.978–3.800 | 10.27 |
+| K with host | 3.140 | 2.753–12.781 | 24.90 |
 
-The median paired time ratio was 3.13, with all pairs between 3.03 and
-3.22. These are shared-machine baselines, with no isolated attribution to
-allocation, linking, dispatch or the ABI. Per-call crossings and the extra
-metadata are plausible costs. There is no performance parity claim.
-Keep shipping Rust. A future pass could measure a paged queue and separate
-observation storage for the rare motion case.
+The median paired time ratio was 2.84, with all pairs between 1.34 and
+5.60. These shared-machine samples overlap a clean Cargo build. They
+do not isolate the cost of allocation, linking, dispatch or the ABI.
+Per-call crossings and the extra metadata are plausible costs. There is no performance parity claim.
+Keep shipping Rust. A future pass could measure separate observation
+storage for the rare motion case.
 
 ## Final run
 
-The [recorded run](evidence.json) matched 143,080 fresh transitions, in
-addition to the fixed corpus. All 303 three-build tests also passed on
-Wasm. The library Lean gate accepted 313 of 689 sites and retained 376
-checks. This is evidence about checks under entry assumptions. It does
-not prove thread scheduling or resource lifetime. [All 92 sampled
-mutations](oracle/mutations.tsv) were refused, with no timeouts. Five
-separate adapter bypasses each made a running Rust test fail.
+The [recorded run](evidence.json) matched 142,896 fresh transitions and
+142,908 committed transitions. All 311 three-build tests also passed
+on Wasm. Lean accepted 327 of 693 library sites and retained 366 checks.
+These checks assume valid entry conditions and do not prove thread
+scheduling or resource lifetime.
 
-Default worker, AppKit worker and Apple Inputs passed 41, 42 and 34 tests
-respectively, with identical counts on stock and adapter. Apple Inputs
-kept its two upstream ignores. Four additional probes passed against the
-adapter. A separate Rust-free copy passed both K suites and both Wasm
-runs. No shipping deployment or independent review was performed.
+The stock and K-backed runs each passed 41 default worker tests, 42 in
+the AppKit configuration and 34 Apple Inputs tests. The dependent kept
+two upstream ignores. Three boundary probes passed on both workers.
+Four further probes passed on the stock observer and the adapter. We
+observed all 31 worker operations and all five dispatch stages, with
+19 distinct operations or stages in the dependent.
+
+All [177 mutation trials](oracle/mutations.tsv) were refused, with no
+timeouts. This includes the second seed that previously let a delivery
+count reach motion storage. Seeding that change alone now reports
+`FAIL test_ew_wide_slots` on all three builds. Five separate adapter
+bypasses each made a running Rust test fail.
+
+The complete check ran from a Git archive of 200ab3555 on macOS arm64.
+Hashes and file modes matched before and after for all 30,256 entries.
+An earlier archive of 7cf5b86d3 passed with fresh Cargo and Laser output
+directories. A separate copy without Rust sources passed both K suites
+and both Wasm runs with RUST_TREE unset. Linux x86-64, independent
+review and deployment remain untested here.

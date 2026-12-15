@@ -96,15 +96,19 @@ pub fn run(mut send: impl FnMut(&str, &[u8])) {
     );
     let c = Catalogue::read(&cat).unwrap();
     entry.kind = Kind::Sound;
-    for (mode, key, rects, y) in [
-        (0, 0, false, 0),
-        (2, 0, false, 0),
-        (0, 1, true, 0),
-        (1, 9, true, 0),
-        (2, 0x80000009, true, 0),
-        (0, 1, false, u32::MAX - 2),
-        (0, 1, false, u32::MAX - 1),
+    for (mode, key, rects, y, border) in [
+        (0, 0, false, 0, 0),
+        (2, 0, false, 0, 0),
+        (0, 1, true, 0, 0),
+        (1, 9, true, 0, 0),
+        (2, 0x80000009, true, 0, 0),
+        (0, 1, false, u32::MAX - 2, 0),
+        (0, 1, false, u32::MAX - 1, 0),
+        (0, 0, false, 0, 1),
+        (0, 0, false, 0, 2),
+        (0, 0, false, 0, 3),
     ] {
+        entry.border = border;
         entry.origin[1] = y;
         entry.cells = if rects {
             Cells::Rects { first: 0, count: 2 }
@@ -119,6 +123,7 @@ pub fn run(mut send: impl FnMut(&str, &[u8])) {
         let mut row = vec![mode, rects as u8, found.is_some() as u8];
         row.extend(key.to_le_bytes());
         row.extend(y.to_le_bytes());
+        row.push(border as u8);
         if let Some(r) = found {
             row.extend(r.name.to_le_bytes());
             for v in [r.x, r.y, r.w, r.h, r.pivot[0] as u32, r.pivot[1] as u32] {
@@ -128,6 +133,8 @@ pub fn run(mut send: impl FnMut(&str, &[u8])) {
         row.extend(&cat[92..]);
         send("manual", &row);
     }
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
     for (seed, side, form, cols, rows) in [
         (ReadSeed::DecodedSizeUnchecked, u32::MAX, 1, 1u32, 1u32),
         (ReadSeed::WrappingSize, 1 << 31, 0, 1 << 31, 1 << 31),
@@ -141,6 +148,37 @@ pub fn run(mut send: impl FnMut(&str, &[u8])) {
         let r = record::picture_seeded(&wire, seed);
         let mut row = vec![seed as u8 + 1];
         row.extend(status(&r).to_le_bytes());
+        if let Ok(pic) = &r {
+            // RF1. The first row is the exact seeded wire. Also exercise public
+            // dimensions around the pitch limit without allocating 4 GiB.
+            for (w, h) in [
+                (side, side),
+                ((1 << 30) - 1, 1),
+                (1 << 30, 1),
+                ((1 << 30) + 1, 1),
+                (1 << 29, 2),
+            ] {
+                let mut pic = *pic;
+                pic.width = w;
+                pic.height = h;
+                let mut packet = vec![seed as u8 + 1];
+                packet.extend(w.to_le_bytes());
+                packet.extend(h.to_le_bytes());
+                packet.extend(status(&pic.row_into(0, None, &mut [])).to_le_bytes());
+                let (kind, all) = panic_kind(|| status(&pic.pixels_into(&mut [])));
+                let status = match kind {
+                    0 => all as u32,
+                    1 => {
+                        assert_eq!(panic_kind(|| pic.pixel_bytes() as u64).0, 1);
+                        841 // checked usize multiplication panic
+                    }
+                    _ => panic!("unexpected pixel failure"),
+                };
+                packet.extend(status.to_le_bytes());
+                packet.extend(&wire);
+                send("wide", &packet);
+            }
+        }
         row.extend(r.map(|v| v.frames()).unwrap_or(0).to_le_bytes());
         row.extend(&wire);
         send("faultpic", &row);
@@ -181,8 +219,6 @@ pub fn run(mut send: impl FnMut(&str, &[u8])) {
         }
         send("faultsound", &row);
     }
-    let hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
     for len in [1024, 2048] {
         let (kind, _) = panic_kind(|| {
             record::write_picture([0, 2], Sampling::Nearest, 0, grid, &src[..len]).len() as u64

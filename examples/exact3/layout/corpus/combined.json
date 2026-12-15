@@ -21,6 +21,18 @@
       "styles/document.lsrk",
       "styles/reduce.lsrk"
     ],
+    "generator": [
+      "generator/arena.lsrk",
+      "generator/labels.lsrk",
+      "generator/columns.lsrk",
+      "generator/style_families.lsrk",
+      "generator/legacy.lsrk",
+      "generator/scenarios.lsrk",
+      "generator/generate.lsrk",
+      "generator/probe.lsrk",
+      "generator/vendor/base/table.lsrk",
+      "generator/variety.lsrk"
+    ],
     "inline": [
       "inline/tags.lsrk",
       "inline/tape.lsrk",
@@ -44,12 +56,49 @@
   },
   "checks": {
     "styles": 0,
+    "generator": 0,
     "inline": 0
   },
   "mode": [
     "full"
   ],
-  "sha256": "0fe014bbf93ab0e0f4f5c3a9e5e4693991362c43cef2a8f3c21f55502dd551e8",
+  "base": {
+    "generator/vendor/base/table.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "inline/vendor/base/digest.lsrk": [
+      "006"
+    ],
+    "vendor/base/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/number.lsrk": [
+      "006"
+    ],
+    "vendor/base/pull.lsrk": [
+      "006"
+    ],
+    "vendor/base/radix.lsrk": [
+      "006"
+    ],
+    "vendor/base/text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
+  "sha256": "2a4043f75abc8bd4737bdb2c1f65fc3712b3e31b53287e82b5575c10045ac753",
   "shared": {
     "records": [
       "LcSpan",
@@ -95,14 +144,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 2342,
-    "total": 3330,
-    "residual": 988
+    "approved": 3810,
+    "total": 5172,
+    "residual": 1362
   },
   "wasm32": {
-    "approved": 2342,
-    "total": 3330,
-    "residual": 988
+    "approved": 3810,
+    "total": 5172,
+    "residual": 1362
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -116,19 +165,19 @@
   "failures": [],
   "coverage": {
     "scope": 102,
-    "claimed": 19,
+    "claimed": 23,
     "rungs": {
       "0": {
-        "files": 83,
-        "lines": 25033
+        "files": 79,
+        "lines": 22615
       },
       "1": {
         "files": 0,
         "lines": 0
       },
       "2": {
-        "files": 19,
-        "lines": 4909
+        "files": 23,
+        "lines": 7327
       },
       "3": {
         "files": 0,
@@ -141,16 +190,16 @@
     },
     "status": {
       "complete": {
-        "files": 12,
-        "lines": 1971
+        "files": 15,
+        "lines": 3519
       },
       "untouched": {
-        "files": 83,
-        "lines": 25033
+        "files": 79,
+        "lines": 22615
       },
       "partial": {
-        "files": 7,
-        "lines": 2938
+        "files": 8,
+        "lines": 3808
       }
     }
   },

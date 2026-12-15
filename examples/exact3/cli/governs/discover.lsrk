@@ -28,8 +28,15 @@ fn gv_word_end(b: Slice[u8], lo: u32, hi: u32) -> u32:
 	var i=lo
 	while i<hi:
 		let x=b[i]
-		if x!=95 and not gv_alnum(x:) and (x<128 or gv_ws(b:, i:, hi:)!=0): break
-		i+=1
+		if x<128:
+			if x!=95 and not gv_alnum(x:): break
+			i+=1
+			continue
+		let step=gv_utf8_scalar(s: b, at: i)
+		let cp=as_u32(step)
+		let next=as_u32(step>>32)
+		if cp==4294967295 or next>hi or not gv_cp_alnum(cp: cp): break
+		i=next
 	return i
 
 fn gv_brackets(b: Slice[u8], lo: u32, hi: u32) -> u32:
@@ -107,9 +114,19 @@ fn gv_lex(b: Slice[u8], edit cursor: u32, hi: u32, edit token: u64) -> u32:
 				if inner: continue
 				if cursor>start: token=gv_view(lo: start, hi: cursor-1)
 				return 2
-		if gv_alnum(x: c) or c==95 or c>=128:
-			cursor=gv_word_end(b:, lo:, hi:)
-			if gv_digit(x: c): continue
+		var alpha=false
+		var step_next=cursor
+		if c<128:
+			alpha=(c>=65 and c<=90) or (c>=97 and c<=122) or c==95
+		else:
+			let step=gv_utf8_scalar(s: b, at: lo)
+			let cp=as_u32(step)
+			let next=as_u32(step>>32)
+			if cp!=4294967295 and next<=hi:
+				step_next=next
+				alpha=gv_cp_alpha(cp: cp)
+		if alpha:
+			cursor=gv_word_end(b:, lo: step_next, hi:)
 			token=gv_view(lo:, hi: cursor)
 			if gv_eq(b:, a: token, x: b"r") or gv_eq(b:, a: token, x: b"br") or gv_eq(b:, a: token, x: b"cr"):
 				var j=cursor
@@ -118,11 +135,24 @@ fn gv_lex(b: Slice[u8], edit cursor: u32, hi: u32, edit token: u64) -> u32:
 				if j<hi and b[j]==34:
 					cursor=gv_raw(b:, lo: j+1, hi:, hashes: j-cursor)
 					continue
-				if gv_eq(b:, a: token, x: b"r") and j-cursor==1 and j<hi and not gv_digit(x: b[j]):
-					let stop=gv_word_end(b:, lo: j, hi:)
-					if stop>j:
-						cursor=stop
-						token=gv_view(lo: j, hi: stop)
+				if gv_eq(b:, a: token, x: b"r") and j-cursor==1 and j<hi:
+					var r_alpha=false
+					var r_next=j
+					let rc=b[j]
+					if rc<128:
+						r_alpha=(rc>=65 and rc<=90) or (rc>=97 and rc<=122) or rc==95
+						r_next=j+1
+					else:
+						let rstep=gv_utf8_scalar(s: b, at: j)
+						let rcp=as_u32(rstep)
+						let rn=as_u32(rstep>>32)
+						if rcp!=4294967295 and rn<=hi:
+							r_next=rn
+							r_alpha=gv_cp_alpha(cp: rcp)
+					if r_alpha:
+						cursor=gv_word_end(b:, lo: r_next, hi:)
+						token=gv_view(lo: j, hi: cursor)
+						return 1
 			if (gv_eq(b:, a: token, x: b"b") or gv_eq(b:, a: token, x: b"c")) and cursor<hi and b[cursor]==34:
 				cursor=gv_quoted(b:, lo: cursor+1, hi:)
 				continue
@@ -130,6 +160,10 @@ fn gv_lex(b: Slice[u8], edit cursor: u32, hi: u32, edit token: u64) -> u32:
 				cursor=gv_skip_quote(b:, lo: cursor, hi:)
 				continue
 			return 1
+		if gv_digit(x: c):
+			cursor=gv_word_end(b:, lo: step_next, hi:)
+			continue
+		cursor=step_next
 		if c==123: return 3
 		if c==125: return 4
 		if c==59: return 5

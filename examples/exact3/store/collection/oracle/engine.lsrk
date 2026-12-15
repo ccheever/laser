@@ -18,6 +18,9 @@ fn col_case_engine_find(b: Slice[u8]) -> bool:
 		let t=v.tail(2+4*i)
 		let id=as_u32(t[0])
 		if col_engine_find(h: h.as_slice(),origin: true,mode: 0,id:,edit result: pair.as_mut_slice()): return false
+		if col_engine_find(h: h.as_slice().take(1),origin: false,mode: 1,id:,edit result: pair.as_mut_slice()): return false
+		if col_engine_find(h: h.as_slice(),origin: false,mode: 1,id:,edit result: pair.as_mut_slice().take_mut(0)): return false
+		if col_engine_find(h: h.as_slice(),origin: true,mode: 1,id:,edit result: pair.as_mut_slice()): return false
 		if col_engine_find(h: h.as_slice(),origin: false,mode: 0,id:,edit result: pair.as_mut_slice())!=(t[1]!=0): return false
 		if col_engine_find(h: h.as_slice(),origin: false,mode: 1,id:,edit result: pair.as_mut_slice())!=(t[2]!=255): return false
 		if t[2]!=255 and pair[0]!=as_u32(t[2]): return false

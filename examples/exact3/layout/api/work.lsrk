@@ -42,7 +42,7 @@ fn la_session_effects(node: LaNodeKey) -> LaSessionEffects:
 
 fn la_session_begin(job: LaLayoutJob, slot, question: u32, node: LaNodeKey, bookmarks: Slice[u64], grid_lanes: bool) -> LaSessionWork:
 	facets fuel
-	let found=la_bookmarks_get(keys: bookmarks, node: la_tree_pack(node))!=LA_OBS_NONE
+	let found=bookmarks.len>=8 and bookmarks[2]<=as_u64(bookmarks.len) and la_obs_find(t: bookmarks, key: la_tree_pack(node))!=0
 	let run=la_txn_run_isolated(question:, bookmark: found, grid_lanes:)
 	let ticket=LaSessionTicket(session: job.session, generation: job.generation, job: job.serial, slot:, sequence: 0, action: 0, request: question, handle: 0, node: la_tree_pack(node), epoch: 0, serial: 0, credit: 0)
 	return LaSessionWork(ticket:, tree: job.tree, arena: job.arena, run:, open: false, publishing: false, effects: la_session_effects(node))
@@ -164,35 +164,68 @@ fn la_session_stepped(edit w: LaSessionWork, edit job: LaLayoutJob, edit stack: 
 	w.publishing=step==3
 	return true
 
-// Four words accompany each borrowed bookmark key. Move the old overlay
-// span to the caller before replacing a live record. A full table can
-// replace an existing key. It cannot consume a new one.
-fn la_session_bookmark(data: Slice[u64], index: u32) -> LaBookmark:
-	let at=index*4
-	let dirty=data[at+2]
-	let overlays=data[at+3]
-	return LaBookmark(fragment: as_u32(data[at]), serial: data[at+1], first: as_u32(dirty), end: as_u32(dirty>>32), overlays: LaSpan(start: as_u32(overlays), count: as_u32(overlays>>32)))
+// A radix leaf stores the one-based position of a six-word payload.
+// Each payload keeps its own key so a swap can repair the index.
+record LaSessionBookmark:
+	fragment: u32
+	serial: u64
+	first: u64
+	end: u64
+	overlays: LaSpan
 
-fn la_session_publish(edit w: LaSessionWork, job: LaLayoutJob, t: LaSessionTicket, node: LaNodeKey, edit memo: LaLeafCache, edit keys: Slice[u64], edit data: Slice[u64], edit used: u32, edit retired: LaBookmark) -> bool:
+fn la_session_new_mark(fragment: u32, serial: u64) -> LaSessionBookmark:
+	return LaSessionBookmark(fragment:, serial:, first: LA_OBS_MAX, end: 0, overlays: LaSpan(start: 0, count: 0))
+
+fn la_session_bookmark(data: Slice[u64], index: u32) -> LaSessionBookmark:
+	let at=index*6
+	let overlays=data[at+5]
+	return LaSessionBookmark(fragment: as_u32(data[at+1]), serial: data[at+2], first: data[at+3], end: data[at+4], overlays: LaSpan(start: as_u32(overlays), count: as_u32(overlays>>32)))
+
+fn la_session_keys(keys: Slice[u64], used: u32) -> bool:
+	if keys.len<8: return false
+	return keys[2]<=as_u64(keys.len) and keys[3]==as_u64(used)
+
+fn la_session_position(keys,data: Slice[u64], used: u32, node: LaNodeKey) -> u32:
+	facets fuel
+	if not la_session_keys(keys:, used:) or used>data.len/6: return LA_OBS_NONE
+	let key=la_tree_pack(node)
+	let found=la_obs_find(t: keys, key:)
+	if found==0 or found>as_u64(used): return LA_OBS_NONE
+	let index=as_u32(found)-1
+	if data[index*6]!=key: return LA_OBS_NONE
+	return index
+
+fn la_session_keep(edit keys: Slice[u64], edit data: Slice[u64], edit used: u32, node: LaNodeKey, fragment: u32, serial: u64, edit retired: LaSessionBookmark) -> bool:
+	facets fuel
+	if not la_session_keys(keys:, used:) or used>data.len/6 or serial==0: return false
+	let key=la_tree_pack(node)
+	let old=la_obs_find(t: keys, key:)
+	if old==0 and used>=data.len/6: return false
+	var i=used
+	if old==0:
+		if la_obs_put(edit t: keys, key:, value: as_u64(used)+1)!=1: return false
+		used=used+1
+	else:
+		if old>as_u64(used) or retired.overlays.count!=0: return false
+		i=as_u32(old)-1
+		if data[i*6]!=key: return false
+		retired=la_session_bookmark(data:, index: i)
+	let at=i*6
+	data[at]=key
+	data[at+1]=as_u64(fragment)
+	data[at+2]=serial
+	data[at+3]=LA_OBS_MAX
+	data[at+4]=0
+	data[at+5]=0
+	return true
+
+fn la_session_publish(edit w: LaSessionWork, job: LaLayoutJob, t: LaSessionTicket, node: LaNodeKey, edit memo: LaLeafCache, edit keys: Slice[u64], edit data: Slice[u64], edit used: u32, edit retired: LaSessionBookmark) -> bool:
 	facets fuel
 	if not w.publishing or not la_session_ticket_matches(a: w.ticket, b: t): return false
 	if not la_session_owner(w:, job:, slot: t.slot) or la_tree_pack(node)!=la_tree_pack(w.effects.node): return false
 	let mark=w.effects.bookmark
 	if mark.serial!=0:
-		if used>keys.len or used>data.len/4: return false
-		let key=la_tree_pack(node)
-		let old=la_bookmarks_get(keys: keys.take(used), node: key)
-		if old==LA_OBS_NONE and used>=data.len/4: return false
-		if old!=LA_OBS_NONE and retired.overlays.count!=0: return false
-		let i=la_bookmarks_keep(edit keys:, count: used, node: key)
-		if i==LA_OBS_NONE: return false
-		if i==used: used=used+1
-		else: retired=la_session_bookmark(data:, index: i)
-		let at=i*4
-		data[at]=as_u64(mark.fragment)
-		data[at+1]=mark.serial
-		data[at+2]=as_u64(mark.first)|(as_u64(mark.end)<<32)
-		data[at+3]=as_u64(mark.overlays.start)|(as_u64(mark.overlays.count)<<32)
+		if not la_session_keep(edit keys:, edit data:, edit used:, node:, fragment: mark.fragment, serial: mark.serial, edit retired:): return false
 	if w.effects.memo.dirty: memo=w.effects.memo
 	w.publishing=false
 	return true
@@ -212,32 +245,59 @@ fn la_session_take(edit w: LaSessionWork, job: LaLayoutJob, t: LaSessionTicket, 
 	w.run=run
 	return true
 
-// Each set loan starts at its declared directory offset. The caller
-// can extend the loan in place without exposing the next set's storage.
-fn la_session_overlay(keys: Slice[u64], edit data: Slice[u64], used: u32, node: LaNodeKey, edit values: Slice[u32], start, child: u32) -> bool:
+// Each overlay index is a separate zero-extended loan. The span stores
+// its starting word and leaf count. Only the storage offsets are u32.
+fn la_session_overlay(keys: Slice[u64], edit data: Slice[u64], used: u32, node: LaNodeKey, edit values: Slice[u64], start: u32, child: u64) -> bool:
 	facets fuel
-	if used>keys.len or used>data.len/4 or values.len>0xffffffff-start: return false
-	let index=la_bookmarks_get(keys: keys.take(used), node: la_tree_pack(node))
+	if values.len>0xffffffff-start or values.len<8: return false
+	let index=la_session_position(keys:, data:, used:, node:)
 	if index==LA_OBS_NONE: return false
 	let mark=la_session_bookmark(data:, index:)
 	let n=mark.overlays.count
 	if n!=0 and start!=mark.overlays.start: return false
-	let count=la_bookmarks_overlay(edit values:, count: n, child:)
-	if count==LA_OBS_NONE: return false
-	data[index*4+3]=as_u64(start)|(as_u64(count)<<32)
+	if not la_session_keys(keys: values, used: n): return false
+	let status=la_obs_put(edit t: values, key: child, value: 1)
+	if status==0: return false
+	let count=values[3]
+	data[index*6+5]=as_u64(start)|(count<<32)
 	return true
 
-// Transfer the overlay span on removal, including when swapping a
-// different bookmark into its place. Only the live prefix owns data.
-fn la_session_forget(edit keys: Slice[u64], edit data: Slice[u64], edit used: u32, node: LaNodeKey, edit retired: LaBookmark) -> bool:
+fn la_session_dirty(keys: Slice[u64], edit data: Slice[u64], used: u32, node: LaNodeKey, start, stop: u64) -> bool:
 	facets fuel
-	if used>keys.len or used>data.len/4 or retired.overlays.count!=0: return false
-	let index=la_bookmarks_remove(edit keys: keys.take_mut(used), node: la_tree_pack(node))
+	let index=la_session_position(keys:, data:, used:, node:)
 	if index==LA_OBS_NONE: return false
+	let at=index*6+3
+	var range: FixedArray[u64, 2]=fixed_new()
+	range[0]=data[at]
+	range[1]=data[at+1]
+	let _=la_obs_range(edit r: range.as_mut_slice(), start:, stop:)
+	data[at]=range[0]
+	data[at+1]=range[1]
+	return true
+
+fn la_session_placements(keys,data: Slice[u64], used: u32, node: LaNodeKey, edit cursor: Slice[u64], accepted, run: u64, space, asked: u32, len, old: u64) -> bool:
+	facets fuel
+	let index=la_session_position(keys:, data:, used:, node:)
+	if index==LA_OBS_NONE: return false
+	let mark=la_session_bookmark(data:, index:)
+	return la_obs_begin(edit c: cursor, accepted:, run:, fragment: mark.fragment, serial: mark.serial, space:, asked:, first: mark.first, end: mark.end, len:, old:)
+
+// Transfer the overlay index on removal. Validate the last position
+// before erasing so the moved key can be updated without allocation.
+fn la_session_forget(edit keys: Slice[u64], edit data: Slice[u64], edit used: u32, node: LaNodeKey, edit retired: LaSessionBookmark) -> bool:
+	facets fuel
+	if retired.overlays.count!=0: return false
+	let index=la_session_position(keys:, data:, used:, node:)
+	if index==LA_OBS_NONE: return false
+	let last=used-1
+	let moved=data[last*6]
+	if index!=last and la_obs_find(t: keys, key: moved)!=as_u64(used): return false
+	if la_obs_erase(edit t: keys, key: la_tree_pack(node))==0: return false
 	retired=la_session_bookmark(data:, index:)
-	used=used-1
-	for i in 0..<4:
-		if index!=used: data[index*4+i]=data[used*4+i]
-		data[used*4+i]=0
-	keys[used]=0
+	used=last
+	if index!=used:
+		let _=la_obs_put(edit t: keys, key: moved, value: as_u64(index)+1)
+	for i in 0..<6:
+		if index!=used: data[index*6+i]=data[used*6+i]
+		data[used*6+i]=0
 	return true

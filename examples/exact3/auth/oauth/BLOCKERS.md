@@ -1,0 +1,138 @@
+# OAuth lane
+
+## Friction
+
+* Joining the unchanged base 005 digest (spaces) and codec (tabs) gave
+  "K line 323: mixed indentation. Use one tab or two spaces per level throughout the file".
+  The build normalizes leading tabs while joining. I wanted to import the
+  internal SHA compression function across modules to stream two fields.
+* Full-tree cargo test --offline --locked failed on an unrelated dependency
+  with "can't checkout from https://github.com/expo/ibex3: you are in the offline mode".
+  The isolated workspace keeps the original packages and a subset lock.
+  The registry lacked getrandom 0.4.4. One cargo fetch populated it.
+
+## Platform coverage
+
+The one remaining capability for the four partial files is a Linux
+host with the public Exact3 OAuth file-store backend. The pinned source
+exports both types on Apple. Calling `LoggedFileBackend::oauth_store`
+there returns `Err(Unavailable("OAuth requires a leased device-only
+Keychain or Keystore backend"))`. The upstream cfg excludes 23 cases
+on Apple and restricts a separate umask case to Linux. None was edited
+or enabled artificially.
+
+[The minimal K request](repro/file_lease.lsrk) emits action 3 and accepts
+the lease result. It passes `laser check`. The [host probe](repro/file_store.rs)
+runs as a Cargo example in the check and records the backend response.
+The platform blocks this operation before a file lease can reach K.
+This is a restriction of the Rust host implementation. K syntax does
+not prevent the request.
+
+| Rust test file under auth/oauth | Disabled tests | Disabled lines | Share |
+|---|---:|---:|---:|
+| src/tests/expiry.rs | 7 | 218 / 753 | 29.0% |
+| tests/session.rs | 1 | 142 / 1,456 | 9.8% |
+| tests/session/regressions.rs | 12 | 317 / 1,408 | 22.5% |
+| tests/session/storage_regressions.rs | 4 | 98 / 563 | 17.4% |
+
+These spans count the disabled functions with their test attributes.
+Shared helpers and the enclosing file_lease module are outside these
+counts. The gate derives names, line ranges and actual exclusions from
+the pinned sources and native test output. The two ignored Swift tests
+run with `--include-ignored` on macOS.
+
+## Friction continued
+
+K rejected 'oa_zero(edit m:,at: OA_READ)' with 'use an explicit return,
+binding or assignment'. Used 'let _=oa_zero(edit m:,at: OA_READ)' even
+for unit. I wanted a plain call statement. The pinned Rust compiler has
+no rustfmt component. Used the already installed stable formatter only.
+
+## Unused grants origin stack fails Lean
+
+Adding grants/origin.lsrk wholesale to the assembled module at 2492910cb
+with the local endpoint extensions gave "oauth.function 272 failed Lean
+cutpoint check", "oauth.function 274 failed Lean cutpoint check".
+The JSON reports "Lean Checker rejected function `gr_origin` cutpoints or
+acyclicity check (entire function mask revoked fail-closed)" and the same
+for gr_origin_of. The binding comes from url::Url::parse in config.rs.
+Reproduce with the original grants order, or in this crate concatenate
+the full vendor/grants origin with its sibling grants types, vocabulary
+and codec instead of selecting the imported helpers. Neither function
+is called here. I wanted to import only private host helpers. The build
+selects their complete declarations verbatim from unchanged vendor files.
+
+## Borrowed resources and controller storage
+
+The following two files reproduce separate limits with `laser check`.
+
+```lsrk
+@export_abi
+pub fn oa_request(callback: fn(u32) -> u32) -> u32:
+  return callback(2)
+```
+
+```text
+K line 2: [LSR0005] expected type; found `fn`
+```
+
+Rust's CredentialLease::write_credential_if takes a borrowed predicate.
+TokenTransport::exchange is another borrowed trait call. A native callback
+with scoped ownership would keep the lease and conditional install in
+one call. Instead K issues an explicit action, the Rust guard invokes
+oa_expiry at installation, and oa_step consumes the completion. This
+also applies to the move-only Flight guard and public trait object.
+The platform still supplies direct HTTP, TLS, timers, entropy and locks.
+
+```lsrk
+record Session:
+  bytes: Slice[u8]
+```
+
+```text
+[LSR1001] Error line 1:1 (0..15): record `Session` field `bytes` stores a second-class view type (violates Law 1/2)
+hint: Store a value `Span` cursor or `Handle[T]` instead of a view.
+```
+
+AuthSessionController holds variable-length config, records and pending
+data across calls. A portable owned byte bank with a generated Rust ABI
+would avoid host backing allocations. K uses packed cursor/length values
+and controls each live span. The host lends and grows the vectors and
+presents the borrowed snapshot. K record imports cannot import private
+helpers or change the rule above. Wasm and the exported ABI rule out an
+Arena for the shared owner. A bank and its scratch must each fit u32.
+There is no claim of parity on multi-gigabyte inputs or allocator failure.
+
+## Host work after the port
+
+K validates and stores configuration fields and materializes diagnostics.
+The adapter exposes native DTOs, interns static messages and constructs
+the Url required by the caller's trait. K owns the frame, publishes
+snapshot spans and requests clock reads, randomness, backend calls and
+exchange. The adapter holds borrowed leases and move-only flights and
+provides backing allocations. K chooses the direct POST target, headers,
+timeout, limits and response handling. The host performs the socket and
+TLS operations. No serde derive remains in the adapter.
+
+The current ABI carries u32 slice lengths. Capacity requests beyond
+that range return zero and a frame cursor is checked before narrowing.
+Multi-gigabyte instances, allocator exhaustion, all possible IDNA labels
+and the timing of the native state comparison remain unverified.
+
+## Other friction
+
+A generated local named `out` failed with
+`invalid lowered Beam [LSR0002] expected binding name; found \`out\``.
+Used `var result: FixedArray[u8,512]=fixed_new()` in the URL vectors.
+A contextual keyword or a direct diagnostic at the original binding
+would make generated tests easier to debug.
+
+## Evidence limits
+
+The journal covers storage effects and failure outcomes over a memory
+backend. It cannot reproduce native crash recovery, file locking, or
+the platform's persistence ordering. All enabled Rust test inputs reach
+the K overlay at run time. Only a subset is harvested as standalone
+portable vectors. The named seeds and kmutate samples leave untested
+branches. Equal-length state comparison reduces the whole input, but
+a constant-time guarantee for the compiler output is unverified.

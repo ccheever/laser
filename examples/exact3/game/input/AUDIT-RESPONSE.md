@@ -263,3 +263,51 @@ focused replay passed 44/48. Traces 236, 237, 241 and 242 returned
   slice can never require a one-past-maximum line number. The evidence
   collector reads the actual test, mutation, skip and comparison counts
   from this host and checks that the stock and adapter totals agree.
+
+### Round 3 mutation sweep
+
+The final sweep ran the per-file command above with two workers on
+the sources of 8b3e1d2e7. The unmodified copy passed for each file.
+Fifteen files contributed 40 trials each, tags.lsrk contributed 30
+and types.lsrk had no candidates. Of 630 mutations, 606 were refused,
+24 survived and none timed out. Every surviving file, line and
+substitution matches an entry in [the ledger](mutation-survivors.tsv).
+The ledger also retains A6 and the snapshot 002 text case from earlier
+reviews. The checked C screen and the permanent three-arm mutations
+are separate experiments.
+
+Earlier passes exposed missing observations for the player prefix,
+digits, blank lines, the verb, first failure and line number. Traces
+244–247 and test_gi_player_and_verb now detect them. Only the ASCII
+fast path and a redundant target check survived in parser.lsrk.
+The Unicode boundaries in tests/base_edges.lsrk refused all sampled
+text mutations. All three tag survivors change shifts on ordinals
+below 17, leaving the low byte and the three zero bytes unchanged.
+
+### Final evidence
+
+[The full Linux x86-64 check](evidence.json) passed on an archive of
+8b3e1d2e7 with Laser 2f0700f0. A host restart interrupted the first
+run after vector generation. The second run started at the beginning
+and reused the scratch build directories. Its implementation, vectors,
+tests and scripts match the final tree. A separate build without
+RUST_TREE or lane variables produced byte-identical joined K.
+
+- The recorder captured 3,284 calls across 382 histories. The 248
+  distinct traces and 34 K tests passed 282/282 on Pilot, optimized
+  native, ASan/UBSan and Node Wasm. All 69 permanent substitutions
+  failed the intended tests on all three native arms. All 100,012
+  quantization comparisons agreed.
+- Both stock and adapter passed 88 debug, 43 release, one conditional
+  delivery, four surface and six further delivery tests. Every one of
+  the 47 simulated omissions was detected. The dependent passed 46
+  tests and ignored its opt-in timing measurement.
+- All one million comparisons per entry agreed. The additional checks
+  covered 910,680 malformed UTF-8 inputs and 1,112,064 Unicode scalars.
+- Lean proved portable claims and postconditions on both targets.
+  Native library sites numbered 982 approved and 1,066 residual.
+  Wasm replay sites numbered 1,684 approved and 1,246 residual.
+
+The ledger now records 1,879 source lines complete and 2,113 test lines
+replayed through rung 3. The coordinator retains the final H1 spot
+check. No further independent round is scheduled.

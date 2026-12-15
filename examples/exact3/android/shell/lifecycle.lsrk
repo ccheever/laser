@@ -73,6 +73,7 @@ pub fn ash_save(tag: u32, waiting: bool) -> bool:
 pub fn ash_focus(current, desired: bool, n: u32) -> u32:
 	if current==desired: return 1
 	if desired and n>=64: return 0
+	if n>64: return 4
 	if n==64: return 3
 	return 2
 

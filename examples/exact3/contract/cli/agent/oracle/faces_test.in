@@ -1,0 +1,29 @@
+from "faces.lsrk" import cli_type_text, cli_tool_signature, cli_face_digest
+from "values.lsrk" import cli_canonical
+
+fn cli_test_face(raw, text: Slice[u8], index: u32, face, data, expected, digest: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u32, 2048]=fixed_new()
+	var nodes: FixedArray[u32, 384]=fixed_new()
+	var frames: FixedArray[u32, 512]=fixed_new()
+	var order: FixedArray[u32, 128]=fixed_new()
+	var tmp: FixedArray[u32, 128]=fixed_new()
+	var rows: FixedArray[u32, 768]=fixed_new()
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	var scratch: FixedArray[u8, 1024]=fixed_new()
+	var body: FixedArray[u8, 2048]=fixed_new()
+	var used: FixedArray[u32, 3]=fixed_new()
+	let n=cli_unpack_words(raw:, edit words: plan.as_mut_slice())
+	if face.len==0:
+		let count=cli_type_text(plan: plan.as_slice().take(n), text:, ty: index, edit frames: frames.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(expected.len))
+		if count!=as_i64(expected.len) or not buf.as_slice().eq_at(0,expected): return false
+		return cli_type_text(plan: plan.as_slice().take(n), text:, ty: index, edit frames: frames.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(expected.len-1))==-1
+	let nf=cli_unpack_words(raw: face, edit words: nodes.as_mut_slice())
+	let ns=cli_tool_signature(plan: plan.as_slice().take(n), text:, tool: index, edit frames: frames.as_mut_slice(), edit tmp: scratch.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice(), edit used: used.as_mut_slice())
+	if ns<0 or ns!=as_i64(used[0]): return false
+	let signature=rows.as_slice().take(used[0])
+	let fields=buf.as_slice().take(used[1])
+	let len=cli_canonical(skip_digest: false, rows: signature, buf: fields, edit stack: frames.as_mut_slice(), edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: body.as_mut_slice())
+	if len!=as_i64(expected.len) or not body.as_slice().eq_at(0,expected): return false
+	let got=cli_face_digest(face: nodes.as_slice().take(nf), raw: data, signature:, fields:, edit stack: frames.as_mut_slice(), edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit body: body.as_mut_slice(), edit dst: scratch.as_mut_slice().take_mut(64))
+	return got==64 and scratch.as_slice().eq_at(0,digest)

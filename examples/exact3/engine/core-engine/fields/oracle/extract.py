@@ -10,8 +10,11 @@ def carried(code):
     bodies+=''.join(item(('pub(crate) ' if f in functions[-3:] else 'pub(super) ')+'fn '+f) for f in functions)
     # The full scene Material type needs an exact_native build. Take the
     # original gap closure and group selection as a smaller private oracle.
+    start=code.index('if let Some(row) = key.strip_prefix("row/")')
+    end=code.index('\n            })',start)
+    bodies+='pub fn window(key:&str)->Option<(u32,u32,Result<String,usize>)> { let (node,list)=(4,8); '+code[start:end]+'}\n'
     return bodies+'''
-pub fn spacing(display:u32, direction:u32,r:i32,c:i32,v:f64)->(u32,f32) {
+pub fn spacing(display:u32, direction:u32,r:u32,c:u32,v:f64,points:bool)->(u32,f32) {
     use exact_core::scene_delta::columns::{Kind,link,Value};
     use exact_core::scene_delta::Operand;
     use exact_core::style_ir::{Display,FlexDirection,StyleValue,ComputedStyle};
@@ -28,7 +31,8 @@ pub fn spacing(display:u32, direction:u32,r:i32,c:i32,v:f64)->(u32,f32) {
     let mut style=ComputedStyle::default();
     style.display=match display { 3=>Display::Grid, 1=>Display::Flex, _=>Display::Block };
     style.flex_direction=if direction==0 {FlexDirection::Row} else {FlexDirection::Column};
-    style.gap=[StyleValue::Length(r),StyleValue::Length(c)];
+    style.gap=if points {[StyleValue::Points(r),StyleValue::Points(c)]}
+        else {[StyleValue::Length(r as i32),StyleValue::Length(c as i32)]};
     let computed_style=Some(&style);
 '''+code[code.index('    let resolve_auto_gap ='):code.index('    let button_style = if kind')]+'''
     (group,group_spacing)

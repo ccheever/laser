@@ -233,5 +233,45 @@ pub(crate) mod capture {
                 let _ = ROOT.child(local, &h, true);
             }
         }
+        // A NaN in the first column must not hide either remaining scale.
+        let turn = Quat {
+            x: 0.38268343,
+            y: 0.,
+            z: 0.,
+            w: 0.9238795,
+        };
+        h.faults.set(0);
+        for scale in [
+            Vec3::new(1., 2., 3.),
+            Vec3::new(2., 2., 3.),
+            Vec3::new(2., 2., 2.),
+        ] {
+            let parent = Frame {
+                pose: Pose {
+                    scale,
+                    ..Pose::IDENTITY
+                },
+                matrix: None,
+            };
+            for s in [Vec3::new(f32::NAN, 0., 0.), Vec3::ONE] {
+                let _ = parent.child(Some(posed(Vec3::ZERO, turn, s)), &h, false);
+            }
+        }
+        // The inverse power of two crosses 1e-10 between exponents 33 and 34.
+        for mask in [0, 1 << 24] {
+            h.faults.set(mask);
+            for bits in [0x50000000, 0x507fffff, 0x50800000] {
+                let k = f32::from_bits(bits);
+                let m = Affine([Vec3::X * k, Vec3::Y * k, Vec3::Z * k, Vec3::new(5., 6., 7.)]);
+                let _ = m.nearest(&h);
+            }
+            let m = Affine([
+                Vec3::new(f32::NAN, 0., 0.),
+                Vec3::Y * 1e30,
+                Vec3::Z * 1e30,
+                Vec3::new(1., 2., 3.),
+            ]);
+            let _ = m.nearest(&h);
+        }
     }
 }

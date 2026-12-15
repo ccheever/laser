@@ -1,0 +1,249 @@
+file	line	class	was	became	result	seconds	source
+lead/reconcile.lsrk	8	1	<	<=	refused	0	for i in 0..<s.len:
+lead/reconcile.lsrk	13	1	==	!=	refused	3	return base_validate(s)==as_u64(s.len)
+lead/reconcile.lsrk	16	1	!=	==	refused	4	return st.pending_text_posts!=0 or st.composing!=0 or st.engine_edit_queued!=0
+lead/reconcile.lsrk	16	1	!=	==	refused	4	return st.pending_text_posts!=0 or st.composing!=0 or st.engine_edit_queued!=0
+lead/reconcile.lsrk	16	1	or	and	refused	4	return st.pending_text_posts!=0 or st.composing!=0 or st.engine_edit_queued!=0
+lead/reconcile.lsrk	16	1	!=	==	refused	3	return st.pending_text_posts!=0 or st.composing!=0 or st.engine_edit_queued!=0
+lead/reconcile.lsrk	16	1	or	and	refused	4	return st.pending_text_posts!=0 or st.composing!=0 or st.engine_edit_queued!=0
+lead/reconcile.lsrk	16	3	0	1	refused	3	return st.pending_text_posts!=0 or st.composing!=0 or st.engine_edit_queued!=0
+lead/reconcile.lsrk	16	3	0	1	refused	2	return st.pending_text_posts!=0 or st.composing!=0 or st.engine_edit_queued!=0
+lead/reconcile.lsrk	16	3	0	1	refused	3	return st.pending_text_posts!=0 or st.composing!=0 or st.engine_edit_queued!=0
+lead/reconcile.lsrk	19	3	0	1	refused	3	st.has_pending=0
+lead/reconcile.lsrk	20	3	0	1	refused	3	st.pending_engine_text=0
+lead/reconcile.lsrk	23	1	>	>=	refused	3	if value.len>live.len or value.len>sent.len or value.len>applied.len: return -1
+lead/reconcile.lsrk	23	1	value.len>live.len or value.len>sent.len or value.len>applied.len	true	refused	4	if value.len>live.len or value.len>sent.len or value.len>applied.len: return -1
+lead/reconcile.lsrk	23	1	or	and	refused	3	if value.len>live.len or value.len>sent.len or value.len>applied.len: return -1
+lead/reconcile.lsrk	23	1	or	and	refused	3	if value.len>live.len or value.len>sent.len or value.len>applied.len: return -1
+lead/reconcile.lsrk	23	1	>	>=	refused	4	if value.len>live.len or value.len>sent.len or value.len>applied.len: return -1
+lead/reconcile.lsrk	23	1	value.len>live.len or value.len>sent.len or value.len>applied.len	false	refused	4	if value.len>live.len or value.len>sent.len or value.len>applied.len: return -1
+lead/reconcile.lsrk	23	1	>	>=	refused	4	if value.len>live.len or value.len>sent.len or value.len>applied.len: return -1
+lead/reconcile.lsrk	23	2	-	+	refused	0	if value.len>live.len or value.len>sent.len or value.len>applied.len: return -1
+lead/reconcile.lsrk	23	3	1	2	refused	3	if value.len>live.len or value.len>sent.len or value.len>applied.len: return -1
+lead/reconcile.lsrk	23	3	1	0	refused	3	if value.len>live.len or value.len>sent.len or value.len>applied.len: return -1
+lead/reconcile.lsrk	28	3	1	0	refused	2	return 1
+lead/reconcile.lsrk	28	3	1	2	refused	2	return 1
+lead/reconcile.lsrk	31	1	op==1	true	refused	3	if op==1:
+lead/reconcile.lsrk	31	1	==	!=	refused	3	if op==1:
+lead/reconcile.lsrk	31	1	op==1	false	refused	3	if op==1:
+lead/reconcile.lsrk	31	3	1	0	refused	3	if op==1:
+lead/reconcile.lsrk	31	3	1	2	refused	2	if op==1:
+lead/reconcile.lsrk	32	1	!=	==	refused	3	let changed=base_compare(a: text, b: sent.take(st.last_dispatched_text))!=0
+lead/reconcile.lsrk	32	3	0	1	refused	3	let changed=base_compare(a: text, b: sent.take(st.last_dispatched_text))!=0
+lead/reconcile.lsrk	33	1	or	and	refused	3	if text.len>live.len or (changed and text.len>sent.len): return -1
+lead/reconcile.lsrk	33	1	>	>=	refused	3	if text.len>live.len or (changed and text.len>sent.len): return -1
+lead/reconcile.lsrk	33	1	>	>=	refused	3	if text.len>live.len or (changed and text.len>sent.len): return -1
+lead/reconcile.lsrk	33	1	text.len>live.len or (changed and text.len>sent.len)	true	refused	3	if text.len>live.len or (changed and text.len>sent.len): return -1
+lead/reconcile.lsrk	33	1	text.len>live.len or (changed and text.len>sent.len)	false	refused	3	if text.len>live.len or (changed and text.len>sent.len): return -1
+lead/reconcile.lsrk	33	1	and	or	refused	3	if text.len>live.len or (changed and text.len>sent.len): return -1
+lead/reconcile.lsrk	33	2	-	+	refused	0	if text.len>live.len or (changed and text.len>sent.len): return -1
+lead/reconcile.lsrk	33	3	1	0	refused	3	if text.len>live.len or (changed and text.len>sent.len): return -1
+lead/reconcile.lsrk	33	3	1	2	refused	3	if text.len>live.len or (changed and text.len>sent.len): return -1
+lead/reconcile.lsrk	34	1	and	or	refused	4	if changed and st.pending_text_posts==0xffffffffffffffff: return -3
+lead/reconcile.lsrk	34	1	changed and st.pending_text_posts==0xffffffffffffffff	false	refused	3	if changed and st.pending_text_posts==0xffffffffffffffff: return -3
+lead/reconcile.lsrk	34	1	changed and st.pending_text_posts==0xffffffffffffffff	true	refused	4	if changed and st.pending_text_posts==0xffffffffffffffff: return -3
+lead/reconcile.lsrk	34	1	==	!=	refused	3	if changed and st.pending_text_posts==0xffffffffffffffff: return -3
+lead/reconcile.lsrk	34	2	-	+	refused	0	if changed and st.pending_text_posts==0xffffffffffffffff: return -3
+lead/reconcile.lsrk	34	3	0xffffffffffffffff	0xfffffffffffffffe	refused	3	if changed and st.pending_text_posts==0xffffffffffffffff: return -3
+lead/reconcile.lsrk	34	3	3	2	refused	3	if changed and st.pending_text_posts==0xffffffffffffffff: return -3
+lead/reconcile.lsrk	34	3	3	4	refused	3	if changed and st.pending_text_posts==0xffffffffffffffff: return -3
+lead/reconcile.lsrk	34	3	0xffffffffffffffff	0x10000000000000000	refused	0	if changed and st.pending_text_posts==0xffffffffffffffff: return -3
+lead/reconcile.lsrk	36	1	not changed	false	refused	3	if not changed: return 0
+lead/reconcile.lsrk	36	1	not	(removed)	refused	4	if not changed: return 0
+lead/reconcile.lsrk	36	1	not changed	true	refused	3	if not changed: return 0
+lead/reconcile.lsrk	36	3	0	1	refused	3	if not changed: return 0
+lead/reconcile.lsrk	38	2	+	-	refused	3	st.pending_text_posts=st.pending_text_posts+1
+lead/reconcile.lsrk	38	3	1	2	refused	3	st.pending_text_posts=st.pending_text_posts+1
+lead/reconcile.lsrk	38	3	1	0	refused	2	st.pending_text_posts=st.pending_text_posts+1
+lead/reconcile.lsrk	39	3	1	2	refused	2	return 1
+lead/reconcile.lsrk	39	3	1	0	refused	2	return 1
+lead/reconcile.lsrk	40	1	==	!=	refused	3	if op==2:
+lead/reconcile.lsrk	40	1	op==2	true	refused	3	if op==2:
+lead/reconcile.lsrk	40	1	op==2	false	refused	3	if op==2:
+lead/reconcile.lsrk	40	3	2	1	refused	3	if op==2:
+lead/reconcile.lsrk	40	3	2	3	refused	3	if op==2:
+lead/reconcile.lsrk	41	1	==	!=	refused	4	if base_compare(a: text, b: applied.take(st.last_applied_engine_text))==0:
+lead/reconcile.lsrk	41	1	base_compare(a: text, b: applied.take(st.last_applied_engine_text))==0	true	refused	3	if base_compare(a: text, b: applied.take(st.last_applied_engine_text))==0:
+lead/reconcile.lsrk	41	1	base_compare(a: text, b: applied.take(st.last_applied_engine_text))==0	false	refused	3	if base_compare(a: text, b: applied.take(st.last_applied_engine_text))==0:
+lead/reconcile.lsrk	41	3	0	1	refused	3	if base_compare(a: text, b: applied.take(st.last_applied_engine_text))==0:
+lead/reconcile.lsrk	43	3	0	1	refused	3	return 0
+lead/reconcile.lsrk	44	1	not	(removed)	refused	4	if not ah_fields_blocked(st):
+lead/reconcile.lsrk	44	1	not ah_fields_blocked(st)	true	refused	4	if not ah_fields_blocked(st):
+lead/reconcile.lsrk	44	1	not ah_fields_blocked(st)	false	refused	3	if not ah_fields_blocked(st):
+lead/reconcile.lsrk	46	1	>	>=	refused	3	if text.len>held.len: return -1
+lead/reconcile.lsrk	46	1	text.len>held.len	true	refused	3	if text.len>held.len: return -1
+lead/reconcile.lsrk	46	1	text.len>held.len	false	refused	3	if text.len>held.len: return -1
+lead/reconcile.lsrk	46	2	-	+	refused	0	if text.len>held.len: return -1
+lead/reconcile.lsrk	46	3	1	0	refused	3	if text.len>held.len: return -1
+lead/reconcile.lsrk	46	3	1	2	refused	3	if text.len>held.len: return -1
+lead/reconcile.lsrk	48	3	1	0	refused	2	st.has_pending=1
+lead/reconcile.lsrk	48	3	1	2	refused	3	st.has_pending=1
+lead/reconcile.lsrk	49	3	0	1	refused	2	return 0
+lead/reconcile.lsrk	50	1	op==3	true	refused	3	if op==3:
+lead/reconcile.lsrk	50	1	==	!=	refused	4	if op==3:
+lead/reconcile.lsrk	50	1	op==3	false	refused	4	if op==3:
+lead/reconcile.lsrk	50	3	3	2	refused	3	if op==3:
+lead/reconcile.lsrk	50	3	3	4	refused	3	if op==3:
+lead/reconcile.lsrk	51	1	>	>=	refused	3	if st.pending_text_posts>0: st.pending_text_posts=st.pending_text_posts-1
+lead/reconcile.lsrk	51	1	st.pending_text_posts>0	false	refused	4	if st.pending_text_posts>0: st.pending_text_posts=st.pending_text_posts-1
+lead/reconcile.lsrk	51	1	st.pending_text_posts>0	true	refused	3	if st.pending_text_posts>0: st.pending_text_posts=st.pending_text_posts-1
+lead/reconcile.lsrk	51	2	-	+	refused	3	if st.pending_text_posts>0: st.pending_text_posts=st.pending_text_posts-1
+lead/reconcile.lsrk	51	3	1	0	refused	3	if st.pending_text_posts>0: st.pending_text_posts=st.pending_text_posts-1
+lead/reconcile.lsrk	51	3	0	1	refused	3	if st.pending_text_posts>0: st.pending_text_posts=st.pending_text_posts-1
+lead/reconcile.lsrk	51	3	1	2	refused	2	if st.pending_text_posts>0: st.pending_text_posts=st.pending_text_posts-1
+lead/reconcile.lsrk	52	3	0	1	refused	2	st.engine_edit_queued=0
+lead/reconcile.lsrk	53	1	queued	true	refused	3	if queued: st.engine_edit_queued=1
+lead/reconcile.lsrk	53	1	queued	false	refused	3	if queued: st.engine_edit_queued=1
+lead/reconcile.lsrk	53	3	1	0	refused	3	if queued: st.engine_edit_queued=1
+lead/reconcile.lsrk	53	3	1	2	refused	3	if queued: st.engine_edit_queued=1
+lead/reconcile.lsrk	55	1	op!=4	true	refused	3	if op!=4: return -2
+lead/reconcile.lsrk	55	1	!=	==	refused	3	if op!=4: return -2
+lead/reconcile.lsrk	55	1	op!=4	false	refused	3	if op!=4: return -2
+lead/reconcile.lsrk	55	2	-	+	refused	0	if op!=4: return -2
+lead/reconcile.lsrk	55	3	2	1	refused	3	if op!=4: return -2
+lead/reconcile.lsrk	55	3	4	5	refused	3	if op!=4: return -2
+lead/reconcile.lsrk	55	3	4	3	refused	2	if op!=4: return -2
+lead/reconcile.lsrk	55	3	2	3	refused	3	if op!=4: return -2
+lead/reconcile.lsrk	56	3	0	1	refused	3	st.composing=0
+lead/reconcile.lsrk	57	1	ah_fields_blocked(st) or st.has_pending==0	false	refused	4	if ah_fields_blocked(st) or st.has_pending==0: return 0
+lead/reconcile.lsrk	57	1	==	!=	refused	4	if ah_fields_blocked(st) or st.has_pending==0: return 0
+lead/reconcile.lsrk	57	1	ah_fields_blocked(st) or st.has_pending==0	true	refused	3	if ah_fields_blocked(st) or st.has_pending==0: return 0
+lead/reconcile.lsrk	57	1	or	and	refused	3	if ah_fields_blocked(st) or st.has_pending==0: return 0
+lead/reconcile.lsrk	57	3	0	1	refused	3	if ah_fields_blocked(st) or st.has_pending==0: return 0
+lead/reconcile.lsrk	57	3	0	1	refused	3	if ah_fields_blocked(st) or st.has_pending==0: return 0
+lead/reconcile.lsrk	59	1	base_compare(a: value, b: applied.take(st.last_applied_engine_text))==0	false	refused	3	if base_compare(a: value, b: applied.take(st.last_applied_engine_text))==0:
+lead/reconcile.lsrk	59	1	base_compare(a: value, b: applied.take(st.last_applied_engine_text))==0	true	refused	3	if base_compare(a: value, b: applied.take(st.last_applied_engine_text))==0:
+lead/reconcile.lsrk	59	1	==	!=	refused	3	if base_compare(a: value, b: applied.take(st.last_applied_engine_text))==0:
+lead/reconcile.lsrk	59	3	0	1	refused	3	if base_compare(a: value, b: applied.take(st.last_applied_engine_text))==0:
+lead/reconcile.lsrk	61	3	0	1	refused	3	return 0
+lead/reconcile.lsrk	69	1	!=	==	refused	3	if state.len!=8: return -2
+lead/reconcile.lsrk	69	1	state.len!=8	true	refused	3	if state.len!=8: return -2
+lead/reconcile.lsrk	69	1	state.len!=8	false	refused	3	if state.len!=8: return -2
+lead/reconcile.lsrk	69	2	-	+	refused	0	if state.len!=8: return -2
+lead/reconcile.lsrk	69	3	2	3	refused	3	if state.len!=8: return -2
+lead/reconcile.lsrk	69	3	8	9	refused	2	if state.len!=8: return -2
+lead/reconcile.lsrk	69	3	8	7	refused	3	if state.len!=8: return -2
+lead/reconcile.lsrk	69	3	2	1	refused	3	if state.len!=8: return -2
+lead/reconcile.lsrk	70	1	state[0]>as_u64(live.len) or state[1]>as_u64(sent.len)	true	refused	4	if state[0]>as_u64(live.len) or state[1]>as_u64(sent.len): return -2
+lead/reconcile.lsrk	70	1	state[0]>as_u64(live.len) or state[1]>as_u64(sent.len)	false	refused	3	if state[0]>as_u64(live.len) or state[1]>as_u64(sent.len): return -2
+lead/reconcile.lsrk	70	1	>	>=	refused	3	if state[0]>as_u64(live.len) or state[1]>as_u64(sent.len): return -2
+lead/reconcile.lsrk	70	1	or	and	refused	3	if state[0]>as_u64(live.len) or state[1]>as_u64(sent.len): return -2
+lead/reconcile.lsrk	70	1	>	>=	refused	3	if state[0]>as_u64(live.len) or state[1]>as_u64(sent.len): return -2
+lead/reconcile.lsrk	70	2	-	+	refused	0	if state[0]>as_u64(live.len) or state[1]>as_u64(sent.len): return -2
+lead/reconcile.lsrk	70	3	1	0	refused	3	if state[0]>as_u64(live.len) or state[1]>as_u64(sent.len): return -2
+lead/reconcile.lsrk	70	3	2	3	refused	3	if state[0]>as_u64(live.len) or state[1]>as_u64(sent.len): return -2
+lead/reconcile.lsrk	70	3	2	1	refused	3	if state[0]>as_u64(live.len) or state[1]>as_u64(sent.len): return -2
+lead/reconcile.lsrk	70	3	0	1	refused	3	if state[0]>as_u64(live.len) or state[1]>as_u64(sent.len): return -2
+lead/reconcile.lsrk	70	3	1	2	refused	3	if state[0]>as_u64(live.len) or state[1]>as_u64(sent.len): return -2
+lead/reconcile.lsrk	71	1	state[2]>as_u64(applied.len) or state[3]>as_u64(held.len)	false	refused	3	if state[2]>as_u64(applied.len) or state[3]>as_u64(held.len): return -2
+lead/reconcile.lsrk	71	1	state[2]>as_u64(applied.len) or state[3]>as_u64(held.len)	true	refused	3	if state[2]>as_u64(applied.len) or state[3]>as_u64(held.len): return -2
+lead/reconcile.lsrk	71	1	or	and	refused	3	if state[2]>as_u64(applied.len) or state[3]>as_u64(held.len): return -2
+lead/reconcile.lsrk	71	1	>	>=	refused	3	if state[2]>as_u64(applied.len) or state[3]>as_u64(held.len): return -2
+lead/reconcile.lsrk	71	1	>	>=	refused	3	if state[2]>as_u64(applied.len) or state[3]>as_u64(held.len): return -2
+lead/reconcile.lsrk	71	2	-	+	refused	0	if state[2]>as_u64(applied.len) or state[3]>as_u64(held.len): return -2
+lead/reconcile.lsrk	71	3	2	1	refused	3	if state[2]>as_u64(applied.len) or state[3]>as_u64(held.len): return -2
+lead/reconcile.lsrk	71	3	3	4	refused	2	if state[2]>as_u64(applied.len) or state[3]>as_u64(held.len): return -2
+lead/reconcile.lsrk	71	3	2	1	refused	2	if state[2]>as_u64(applied.len) or state[3]>as_u64(held.len): return -2
+lead/reconcile.lsrk	71	3	2	3	refused	3	if state[2]>as_u64(applied.len) or state[3]>as_u64(held.len): return -2
+lead/reconcile.lsrk	71	3	2	3	refused	3	if state[2]>as_u64(applied.len) or state[3]>as_u64(held.len): return -2
+lead/reconcile.lsrk	71	3	3	2	refused	2	if state[2]>as_u64(applied.len) or state[3]>as_u64(held.len): return -2
+lead/reconcile.lsrk	72	1	state[4]>1 or state[6]>1 or state[7]>1	true	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	1	>	>=	refused	4	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	1	>	>=	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	1	or	and	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	1	or	and	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	1	state[4]>1 or state[6]>1 or state[7]>1	false	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	1	>	>=	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	2	-	+	refused	0	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	3	1	2	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	3	4	3	refused	2	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	3	7	6	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	3	1	0	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	3	2	1	refused	2	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	3	1	0	refused	2	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	3	1	0	refused	2	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	3	1	2	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	3	2	3	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	3	6	5	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	3	6	7	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	3	4	5	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	3	1	2	refused	2	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	72	3	7	8	refused	3	if state[4]>1 or state[6]>1 or state[7]>1: return -2
+lead/reconcile.lsrk	73	1	state[4]==0 and state[3]!=0	true	refused	3	if state[4]==0 and state[3]!=0: return -2
+lead/reconcile.lsrk	73	1	state[4]==0 and state[3]!=0	false	refused	3	if state[4]==0 and state[3]!=0: return -2
+lead/reconcile.lsrk	73	1	and	or	refused	3	if state[4]==0 and state[3]!=0: return -2
+lead/reconcile.lsrk	73	1	!=	==	refused	3	if state[4]==0 and state[3]!=0: return -2
+lead/reconcile.lsrk	73	1	==	!=	refused	3	if state[4]==0 and state[3]!=0: return -2
+lead/reconcile.lsrk	73	2	-	+	refused	0	if state[4]==0 and state[3]!=0: return -2
+lead/reconcile.lsrk	73	3	2	3	refused	3	if state[4]==0 and state[3]!=0: return -2
+lead/reconcile.lsrk	73	3	0	1	refused	3	if state[4]==0 and state[3]!=0: return -2
+lead/reconcile.lsrk	73	3	0	1	refused	2	if state[4]==0 and state[3]!=0: return -2
+lead/reconcile.lsrk	73	3	2	1	refused	3	if state[4]==0 and state[3]!=0: return -2
+lead/reconcile.lsrk	73	3	3	2	refused	2	if state[4]==0 and state[3]!=0: return -2
+lead/reconcile.lsrk	73	3	3	4	refused	3	if state[4]==0 and state[3]!=0: return -2
+lead/reconcile.lsrk	73	3	4	5	refused	3	if state[4]==0 and state[3]!=0: return -2
+lead/reconcile.lsrk	73	3	4	3	refused	3	if state[4]==0 and state[3]!=0: return -2
+lead/reconcile.lsrk	74	3	2	1	refused	3	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	74	3	4	3	refused	3	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	74	3	6	5	refused	3	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	74	3	3	4	refused	2	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	74	3	5	4	refused	3	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	74	3	4	5	refused	3	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	74	3	1	0	refused	2	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	74	3	1	2	refused	2	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	74	3	2	3	refused	2	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	74	3	7	8	refused	2	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	74	3	3	2	refused	2	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	74	3	5	6	refused	3	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	74	3	0	1	refused	2	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	74	3	6	7	refused	3	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	74	3	7	6	refused	3	var st=AhFieldReconcileState(live_text: as_u32(state[0]), last_dispatched_text: as_u32(state[1]), last_applied_engine_text: as_u32(state[2]), pending_engine_text: as_u32(state[3]), has_pending: as_u32(state[4]), pending_text_posts: state[5], composing: as_u32(state[6]), engine_edit_queued: as_u32(state[7]))
+lead/reconcile.lsrk	75	1	not	(removed)	refused	3	if not ah_fields_valid(text): return -2
+lead/reconcile.lsrk	75	1	not ah_fields_valid(text)	true	refused	4	if not ah_fields_valid(text): return -2
+lead/reconcile.lsrk	75	1	not ah_fields_valid(text)	false	refused	4	if not ah_fields_valid(text): return -2
+lead/reconcile.lsrk	75	2	-	+	refused	0	if not ah_fields_valid(text): return -2
+lead/reconcile.lsrk	75	3	2	1	refused	3	if not ah_fields_valid(text): return -2
+lead/reconcile.lsrk	75	3	2	3	refused	3	if not ah_fields_valid(text): return -2
+lead/reconcile.lsrk	76	1	not ah_fields_valid(live.take(st.live_text))	true	refused	3	if not ah_fields_valid(live.take(st.live_text)): return -2
+lead/reconcile.lsrk	76	1	not ah_fields_valid(live.take(st.live_text))	false	refused	4	if not ah_fields_valid(live.take(st.live_text)): return -2
+lead/reconcile.lsrk	76	1	not	(removed)	refused	3	if not ah_fields_valid(live.take(st.live_text)): return -2
+lead/reconcile.lsrk	76	2	-	+	refused	0	if not ah_fields_valid(live.take(st.live_text)): return -2
+lead/reconcile.lsrk	76	3	2	3	refused	2	if not ah_fields_valid(live.take(st.live_text)): return -2
+lead/reconcile.lsrk	76	3	2	1	refused	3	if not ah_fields_valid(live.take(st.live_text)): return -2
+lead/reconcile.lsrk	77	1	not ah_fields_valid(sent.take(st.last_dispatched_text))	true	refused	3	if not ah_fields_valid(sent.take(st.last_dispatched_text)): return -2
+lead/reconcile.lsrk	77	1	not	(removed)	refused	3	if not ah_fields_valid(sent.take(st.last_dispatched_text)): return -2
+lead/reconcile.lsrk	77	1	not ah_fields_valid(sent.take(st.last_dispatched_text))	false	refused	3	if not ah_fields_valid(sent.take(st.last_dispatched_text)): return -2
+lead/reconcile.lsrk	77	2	-	+	refused	0	if not ah_fields_valid(sent.take(st.last_dispatched_text)): return -2
+lead/reconcile.lsrk	77	3	2	1	refused	3	if not ah_fields_valid(sent.take(st.last_dispatched_text)): return -2
+lead/reconcile.lsrk	77	3	2	3	refused	3	if not ah_fields_valid(sent.take(st.last_dispatched_text)): return -2
+lead/reconcile.lsrk	78	1	not	(removed)	refused	3	if not ah_fields_valid(applied.take(st.last_applied_engine_text)): return -2
+lead/reconcile.lsrk	78	1	not ah_fields_valid(applied.take(st.last_applied_engine_text))	true	refused	4	if not ah_fields_valid(applied.take(st.last_applied_engine_text)): return -2
+lead/reconcile.lsrk	78	1	not ah_fields_valid(applied.take(st.last_applied_engine_text))	false	refused	3	if not ah_fields_valid(applied.take(st.last_applied_engine_text)): return -2
+lead/reconcile.lsrk	78	2	-	+	refused	0	if not ah_fields_valid(applied.take(st.last_applied_engine_text)): return -2
+lead/reconcile.lsrk	78	3	2	1	refused	3	if not ah_fields_valid(applied.take(st.last_applied_engine_text)): return -2
+lead/reconcile.lsrk	78	3	2	3	refused	3	if not ah_fields_valid(applied.take(st.last_applied_engine_text)): return -2
+lead/reconcile.lsrk	79	1	not ah_fields_valid(held.take(st.pending_engine_text))	true	refused	3	if not ah_fields_valid(held.take(st.pending_engine_text)): return -2
+lead/reconcile.lsrk	79	1	not	(removed)	refused	4	if not ah_fields_valid(held.take(st.pending_engine_text)): return -2
+lead/reconcile.lsrk	79	1	not ah_fields_valid(held.take(st.pending_engine_text))	false	refused	3	if not ah_fields_valid(held.take(st.pending_engine_text)): return -2
+lead/reconcile.lsrk	79	2	-	+	refused	0	if not ah_fields_valid(held.take(st.pending_engine_text)): return -2
+lead/reconcile.lsrk	79	3	2	1	refused	3	if not ah_fields_valid(held.take(st.pending_engine_text)): return -2
+lead/reconcile.lsrk	79	3	2	3	refused	3	if not ah_fields_valid(held.take(st.pending_engine_text)): return -2
+lead/reconcile.lsrk	81	1	result_code<0	false	refused	3	if result_code<0: return result_code
+lead/reconcile.lsrk	81	1	result_code<0	true	refused	3	if result_code<0: return result_code
+lead/reconcile.lsrk	81	1	<	<=	refused	3	if result_code<0: return result_code
+lead/reconcile.lsrk	81	3	0	1	refused	2	if result_code<0: return result_code
+lead/reconcile.lsrk	82	3	0	1	refused	3	state[0]=as_u64(st.live_text)
+lead/reconcile.lsrk	83	3	1	0	refused	3	state[1]=as_u64(st.last_dispatched_text)
+lead/reconcile.lsrk	83	3	1	2	refused	2	state[1]=as_u64(st.last_dispatched_text)
+lead/reconcile.lsrk	84	3	2	3	refused	3	state[2]=as_u64(st.last_applied_engine_text)
+lead/reconcile.lsrk	84	3	2	1	refused	3	state[2]=as_u64(st.last_applied_engine_text)
+lead/reconcile.lsrk	85	3	3	2	refused	3	state[3]=as_u64(st.pending_engine_text)
+lead/reconcile.lsrk	85	3	3	4	refused	3	state[3]=as_u64(st.pending_engine_text)
+lead/reconcile.lsrk	86	3	4	3	refused	3	state[4]=as_u64(st.has_pending)
+lead/reconcile.lsrk	86	3	4	5	refused	3	state[4]=as_u64(st.has_pending)
+lead/reconcile.lsrk	87	3	5	4	refused	2	state[5]=st.pending_text_posts
+lead/reconcile.lsrk	87	3	5	6	refused	2	state[5]=st.pending_text_posts
+lead/reconcile.lsrk	88	3	6	5	refused	3	state[6]=as_u64(st.composing)
+lead/reconcile.lsrk	88	3	6	7	refused	3	state[6]=as_u64(st.composing)
+lead/reconcile.lsrk	89	3	7	6	refused	3	state[7]=as_u64(st.engine_edit_queued)
+lead/reconcile.lsrk	89	3	7	8	refused	3	state[7]=as_u64(st.engine_edit_queued)
