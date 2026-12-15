@@ -929,3 +929,18 @@ failed Lean. These failures do not count as mutation refusals. The
 checker changed at 17:20 UTC. Both reductions and the complete base
 number module passed again. The scratch workaround was discarded.
 Rerunning on the matched pair is required for current evidence.
+
+### Matched compiler and checker, 91ed8193
+
+The complete archive comparison at 07b5cb143 passed on the matched
+pair. The group verified 2,649 sites with Lean and retained 1,182
+checks. All 1,249 fixed cases and the private suite passed in three
+builds and Wasm. Nine generators compared a million inputs apiece.
+The 140 targeted mutations failed by wrong answer. The first 106
+also checked the digest of the failing observation or the private
+test. All 48 sampled edits were refused after isolating the pin
+key-end guard. The native run checked 50 paired transfer logs.
+The observations, assembled module hashes and test driver sources
+matched the archive submitted to the scheduled combined check.
+The repository checks passed 22 regression cases and 2,028 LLP
+references in 299 documents.

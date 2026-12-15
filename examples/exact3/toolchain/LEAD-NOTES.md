@@ -120,3 +120,12 @@ until the matching checker was installed at 17:20 UTC. The full
 number module and both reductions then passed. No vendor edits or
 shared record changes are needed. Rebuild any comparison spanning
 the change of checker.
+
+### Optional parts and bootstrap
+
+The command selector and application pin validator passed the
+isolated archive comparison on 91ed8193. The bootstrap waits to
+report incorrect update operands until after location checks.
+Client can pass the decoded application view to xtc_archive_pin.
+The Windows filename check and command selection are portable tests.
+There is still no native Windows driver.
