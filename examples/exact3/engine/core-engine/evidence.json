@@ -1,0 +1,61 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": true,
+  "rungs": {
+    "1": {
+      "paint": {
+        "commands": [
+          "laser verify paint.lsrk --lean --target=native64 --json",
+          "laser build paint.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libpaint.a",
+          "laser verify paint.lsrk --lean --target=wasm32 --json",
+          "laser build paint.lsrk --lean --target=wasm32 --release -o paint.wasm"
+        ],
+        "native64": {
+          "approved": 12,
+          "residual": 2
+        },
+        "wasm32": {
+          "approved": 12,
+          "residual": 2
+        }
+      }
+    },
+    "2": {
+      "inset": {
+        "commands": [
+          "laser test inset_test.lsrk",
+          "repeat for each source mutation",
+          "cargo build --offline --locked --release -p exact-core-engine",
+          "rustc oracle/inset.rs (see rust_build)",
+          "inset",
+          "inset exhaustive",
+          "node oracle/wasm.js paint.wasm"
+        ],
+        "tests": 17,
+        "arms": [
+          "Native -O3",
+          "forced ASan/UBSan",
+          "Pilot"
+        ],
+        "refused": [
+          "black",
+          "alpha",
+          "shadow",
+          "equal threshold",
+          "low threshold",
+          "high threshold",
+          "clamp",
+          "scale",
+          "dark"
+        ],
+        "vectors": 264,
+        "native_comparisons": 33554432,
+        "wasm": 264
+      }
+    }
+  },
+  "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
+  "files": 116
+}

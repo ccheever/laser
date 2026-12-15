@@ -262,5 +262,7 @@ CARGO_TARGET_DIR and LASER_CACHE_DIR. Run `./check.sh` here for the
 differential and `./check.sh bench` for paired raw samples. See
 [research](research.md) for what each run covers.
 
-Scaffolding before the first implementation consists of zero oracle and
-zero adapter lines. Generated bindings never count toward coverage.
+The first implemented portion is ce_inset_rgba in paint/inset.lsrk,
+with a private read-only transfer table. The other paths remain in Rust.
+The oracle has 296 lines of code, plus 11 lines in check.sh. There is no
+integrated adapter yet. Generated bindings never count toward coverage.
