@@ -60,7 +60,7 @@ fn symbols(){
     }
 }
 fn main(){
-    fonts();symbols();more();
+    fonts();symbols();more();trees();
     for (t,a,c) in [(1,1,1),(2,2,1),(0,1,1),(1,1,0),(1,1,2),(1,3,1),(1,0,1),(1,u32::MAX as usize,1)] {
         row("confirmation",format!("sc_is_alert(texts:{t},actions:{a},cancels:{c})=={}",r::confirmation::is_alert(t,a,c)));
     }
@@ -150,4 +150,37 @@ fn more(){
         let (top,m)=p.trimmed(TextMetrics{width:5.,height:30.,first_baseline:Some(7.),pending:true},TextEdges{text_over:1.,cap_over:5.,ex_over:9.,alphabetic_under:20.,text_under:24.});
         row("text",format!("sc_replay_trim(trim:{},edge:{},top:{},height:{},baseline:{})",trim as u32,edge as u32,top.to_bits(),m.height.to_bits(),m.first_baseline.unwrap().to_bits()));
     }}
+}
+fn trees(){
+    use r::bars::{*,fact::*};
+    struct T(Vec<u32>,Vec<u32>);
+    impl Tree for T {
+        type Node=u32;
+        fn facts(&self,n:u32)->u32{self.0[n as usize]}
+        fn children(&self,n:u32)->Vec<u32>{
+            let mut c=vec![];let mut i=n+1;
+            while i<self.1[n as usize]{c.push(i);i=self.1[i as usize];}
+            c
+        }
+    }
+    fn words(v:&[u32])->String{
+        format!("b\"{}\"",v.iter().flat_map(|x|x.to_le_bytes()).map(|b|format!("\\x{b:02x}")).collect::<String>())
+    }
+    for t in [
+        T(vec![0,METADATA,HEADER,PRESS|BACK,PRESS,HEADING|(1<<LEVEL),PLAIN_TEXT,STATUS,SEARCH,TABLIST,DISABLED],vec![11,2,11,4,6,6,7,8,9,10,11]),
+        T(vec![0,HEADER,STATUS,PRESS|BACK,OPENS,SEARCH],vec![6,6,3,4,5,6]),
+        T(vec![0,HEADER,HEADING,HIDDEN,HEADING,LAYER,LINK,LINK],vec![8,8,3,5,5,7,7,8]),
+        T(vec![NO_BAR,HEADER,HEADING,LINK,LINK],vec![5,5,3,4,5]),
+        T(vec![0,HEADER,HEADING,HEADING,LAYER,NAV],vec![6,6,3,4,6,6]),
+        T(vec![0,HEADER|AUTHORED,SEARCH,SEARCH],vec![4,4,3,4]),
+    ] { for platform in [false,true] {for filtered in [false,true] {
+        let flags=holds_heading(&t,0) as u32+2*site_header(&t,0) as u32;
+        let mut d=vec![];
+        if let Some(h)=if filtered{header_bar(&t,0,platform)}else{header_shape(&t,0,platform)}{
+            let no=u32::MAX;
+            d.extend([h.header,h.heading.unwrap_or(no),h.subtitle.unwrap_or(no),h.level,h.search.unwrap_or(no),h.segments.unwrap_or(no),h.tap.unwrap_or(no),h.leading.len() as u32,h.trailing.len() as u32,h.items.len() as u32]);
+            d.extend(h.leading);d.extend(h.trailing);d.extend(h.items);
+        }
+        row("trees",format!("sc_replay_header(f:{},ends:{},platform:{platform},filtered:{filtered},flags:{flags},answer:{})",words(&t.0),words(&t.1),words(&d)));
+    }}}
 }

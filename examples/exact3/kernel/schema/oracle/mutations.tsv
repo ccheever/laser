@@ -14,3 +14,9 @@ font_variations	if not sc_finite(f): return false	if sc_finite(f): return false
 symbols	s.eq_at(0,b"icon|")	s.eq_at(0,b"Icon|")
 symbols	mask:3+sc_flag(on:rule==2,mask:4)	mask:3+sc_flag(on:rule==1,mask:4)
 metrics	if value==0: return 3	if value==0: return 2
+bars	if pushed and back: return 1	if pushed and back: return 2
+enums	if value==18: return 1	if value==18: return 2
+keywords	if id==0: return 0	if id==0: return 1
+scroll_edge	(soft<<2)|(hard<<8)	(soft<<3)|(hard<<8)
+text	return top+shift	return top-shift
+trees	let level=facts>>18	let level=facts>>19
