@@ -146,10 +146,10 @@ An earlier assertion or driver failure exits 1.
 
 ## Scope of the recorded run
 
-The 18 production K files contain 2,235 lines. The oracle contains
-1,367 Rust lines, 918 K test lines, 919 Python lines, 28 shell lines
+The 18 production K files contain 2,348 lines. The oracle contains
+1,467 Rust lines, 1,012 K test lines, 1,036 Python lines, 28 shell lines
 and 14 JavaScript lines, plus the check launcher and the vectors.
-The adapter has 1,481 additional Rust lines. The provider examples
+The adapter has 1,498 additional Rust lines. The provider examples
 under repro contain 54 K lines. Generated bindings, dependencies and
 scaffolding are excluded from coverage.
 
