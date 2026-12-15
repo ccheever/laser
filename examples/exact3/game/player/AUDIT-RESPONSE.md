@@ -26,3 +26,23 @@ Each module had zero imports and passed 18,785 cases comparing overlapping moves
 The full check runs `oracle/generated.rs`. Each of the four comparisons runs one million inputs. Batch decoding checks canonical bytes and structured failures. Realtime admission checks status, queue length and drops. Both sound bank readers compare canonical bytes or the public refusal text. The corpus includes every tag byte, malformed UTF-8, truncated records and lengths around the 64 KiB packet limit. Counts are in `evidence.json`.
 
 The text and nested Audio number tables now match base 006. The older directory name inside Audio follows the vendored path. Every full and standalone build checks the actual bytes. The source rows remain partial for Rust synchronization, scheduler calls, typed state, output error formatting and size conversions. See `coverage.csv` for the split.
+
+## Final review on compiler update 4
+
+### F2 and P6. Volume publication
+
+The original `master_volume_survives_silent_interruptions_and_route_changes` test must pass normally and fail when the stopped bit returned by `ply_volume` is inverted. The perturbation only runs for a stopped store. The separate level validation cannot trigger it. A patch substituting the original Rust bit expression for the stored K result therefore fails the negative control. `audit_stopped_volume` checks 0 and 1000 with the stop flag, 1000 without it and 1001 on both paths. The vector stage also changes the flag to 16384.
+
+### F5. Superseded edits
+
+Removed the preliminary pack, generation, chunk, render, reserve, rate, start, copy and stereo replacements that disappeared during later whole-body replacements. The adapter now checks each remaining text replacement for exactly one match. The callback, configuration, storage and ledger requests still come from K. The original stream and realtime tests require their entry traces.
+
+### F6. Wasm artifact size
+
+The link now feeds Node's WebAssembly module reader. The check requires zero imports and records sorted player export names in place of the toolchain-dependent byte count. The full check executes the Wasm suite. The separate overlap checks still cover all three emitted modules.
+
+### F7. Unobserved exports
+
+The added Rust ABI tests compare the private paths for stream packing, generation wrap, music gains, packet reads, bridge requests, ring advancement, clock skipping and reservations. The harness compares local exports against the union of original and supplemental traces. It reports each population separately. A supplemental call never earns an original test credit.
+
+K now constructs the master volume, tick rate, bank, unsupported rate and player opening messages. Exact-size and one-byte-short tests cover all five forms. Audio supplies the nested reason. The public API still uses Rust storage, scheduling and synchronization as detailed in the coverage file.

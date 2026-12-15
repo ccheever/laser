@@ -25,3 +25,23 @@ The adapter restores the pinned source before patching and records the required 
 Separate scratch runs omitted the GPU frame patch and discarded the K encoding result while returning the original Rust answer. Both exited 1 at the intended controls.
 
 The generated check also compares a million ID encodes, a million pixel decodes and a million frame constructions. `coverage.csv` retains partial rows where Rust owns typed storage and size limits or invokes Device encoding and decoding.
+
+## Final review on compiler update 4
+
+### F1. Device-independent coverage
+
+The original tests and the independent device probe are unchanged. Two extra Rust tests reuse the exact fixture setup and final assertions from the device cases on every host. Only the device boundary changes. One applies the frame's texture write to cleared RGBA memory. The second rasterizes the same geometry on the CPU. The unmodified Rust crate runs each fixture first. Its encoded frame and every readback byte must then match the K-backed execution. Each replay requires all entries in the original case's GPU-host trace contract. The check reports these as CPU replays, separately from physical device availability.
+
+### F2. Discarded decode result
+
+The original encoding, picking and coverage case must pass normally and fail when the binding flips one bit returned by `idp_decode_id`. R1 discards that result and therefore fails the control. The existing per-test contract rejects R2, which skips the call entirely.
+
+### F3, I1 and I8. Exact limits and lengths
+
+For a two-by-two mask the vector stage checks three, four and five bytes and retains the empty case. A row of eight bytes is checked with limits seven, eight and nine. Both review mutations are now required failures. A million generated masks exercise exact lengths, both sides of the limit and zero dimensions. The check compares the public Rust validation result and exact error text. A separate clamp test covers negative infinity, NaN, the first texel boundary and the upper endpoint.
+
+### F7. Unobserved exports
+
+The added ABI checks exercise registration failures, sparse lookup, owner predicates, unpacking, viewport decisions and uniform and byte packing. The check rejects any local export absent from original and supplementary traces. The supplemental test count remains separate.
+
+The readback adapter now lends bounded spans of a large image. K computes the clipped span, 64-bit pixel offset and global coverage bounds. The checks use a padded image that crosses a 1 MiB loan boundary and synthetic positions beyond the 32-bit offset range. Large meshes, device wires, key storage and report lists still have the limits named in the partial rows.

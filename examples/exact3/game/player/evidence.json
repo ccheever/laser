@@ -187,6 +187,14 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
@@ -203,36 +211,36 @@
     ]
   },
   "audit": {
-    "declarations": 135,
+    "declarations": 143,
     "unresolved": [],
     "duplicates": [],
-    "largest_fixed_locals_bytes": 0,
+    "largest_fixed_locals_bytes": 10,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "830b82972ae5b24386e4f4a8d5f25194099668010aedeb495c211ec3bc63e60a",
+  "source_sha256": "f356ce500ba5173aa02d2cbaa2b2ca2a4d184bea0bb7153a92fab2f97044b48a",
   "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 213,
-    "lean_total_sites": 329,
+    "lean_approved_sites": 239,
+    "lean_total_sites": 363,
     "lean_certify_ok": true,
-    "residual": 116
+    "residual": 124
   },
   "wasm32": {
-    "lean_approved_sites": 213,
-    "lean_total_sites": 329,
+    "lean_approved_sites": 239,
+    "lean_total_sites": 363,
     "lean_certify_ok": true,
-    "residual": 116
+    "residual": 124
   },
   "audio_audit": {
-    "declarations": 725,
+    "declarations": 726,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 1940,
     "wasm_stack_bytes": 1048576
   },
-  "audio_sha256": "079e218f70b2b888bb6fcad68b1a990f27195055315fd91889bda4aa069e4566",
+  "audio_sha256": "9376fbc41702d3102f49aba0f3baeaad8eb2380c2f688ed29dc8f31757af7fc2",
   "audio_wasm_exports": [
     "laser_ply_admit",
     "laser_ply_all",
@@ -262,6 +270,7 @@
     "laser_ply_layout",
     "laser_ply_lead",
     "laser_ply_ledger",
+    "laser_ply_message",
     "laser_ply_mix",
     "laser_ply_mix_begin",
     "laser_ply_mix_new",
@@ -303,8 +312,8 @@
     "laser_ply_volume"
   ],
   "cargo_artifacts": {
-    "exact_game_core": "release/libexact_game_core.rlib",
     "exact_game_host": "release/libexact_game_host.rlib",
+    "exact_game_core": "release/libexact_game_core.rlib",
     "exact_game_audio": "release/libexact_game_audio.rlib",
     "exact_game_audio_player": "release/libexact_game_audio_player.rlib"
   },
@@ -348,10 +357,11 @@
     "audit_skip_and_mix",
     "audit_stereo_channels",
     "audit_pop_cursor",
-    "audit_stopped_volume"
+    "audit_stopped_volume",
+    "audit_messages"
   ],
   "replay_audit": {
-    "declarations": 344,
+    "declarations": 355,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 4220,
@@ -362,8 +372,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 182,
-  "wasm_passed": 182,
+  "three_arm_passed": 183,
+  "wasm_passed": 183,
   "mutations": [
     [
       "rate/1000",
@@ -504,6 +514,16 @@
       "if stopped: return level|32768",
       "if stopped: return level|16384",
       1
+    ],
+    [
+      "Hz; expected 8000..=192000",
+      "Hz; expected 8001..=192000",
+      1
+    ],
+    [
+      "invalid master volume; fix: choose 0 through 1000",
+      "invalid master volume; fix: choose 0 through 999",
+      1
     ]
   ],
   "integration": {
@@ -573,6 +593,7 @@
         "ply_interleave",
         "ply_layout",
         "ply_ledger",
+        "ply_message",
         "ply_mix",
         "ply_mix_begin",
         "ply_mix_new",
@@ -748,6 +769,7 @@
         "ply_chunk",
         "ply_configure",
         "ply_fast",
+        "ply_message",
         "ply_music_gains",
         "ply_music_trim",
         "ply_packet_read",
@@ -772,8 +794,8 @@
     },
     "required_calls": 1473,
     "exports": {
-      "total": 63,
-      "original": 50,
+      "total": 64,
+      "original": 51,
       "supplemental_only": [
         "ply_bridge",
         "ply_chunk",
