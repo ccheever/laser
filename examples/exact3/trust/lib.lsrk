@@ -22,7 +22,8 @@ fn trust_hex_valid(s: Slice[u8],at,n: u32) -> bool:
     if trust_nibble(b: s[at+i])==255: return false
   return true
 
-fn trust_decode(s: Slice[u8],at: u32,edit dst: Slice[u8]) -> bool:
+@export_abi
+pub fn trust_decode(s: Slice[u8],at: u32,edit dst: Slice[u8]) -> bool:
   facets no_gc, fuel
   if dst.len>2147483647 or not trust_hex_valid(s:,at:,n: dst.len*2): return false
   for i in 0..<dst.len:
@@ -30,7 +31,8 @@ fn trust_decode(s: Slice[u8],at: u32,edit dst: Slice[u8]) -> bool:
     dst[i]=(trust_nibble(b: s[j])<<4)|trust_nibble(b: s[j+1])
   return true
 
-fn trust_encode(bytes: Slice[u8],edit dst: Slice[u8]) -> u32:
+@export_abi
+pub fn trust_encode(bytes: Slice[u8],edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   if bytes.len>dst.len/2: return 0
   let digits: Slice[u8]=b"0123456789abcdef"

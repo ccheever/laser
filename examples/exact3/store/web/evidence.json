@@ -1,0 +1,179 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "sources": [
+    "vendor/api/utf8",
+    "vendor/api/bytes",
+    "vendor/api/api",
+    "vendor/api/batch",
+    "vendor/files/utf8",
+    "vendor/files/files",
+    "types",
+    "A/crc",
+    "A/format",
+    "A/header",
+    "A/manifest"
+  ],
+  "sha256": "73f10533fa1cec9e75a122516e33d16e770f6c7d83ab2b0101fa33002369aed9",
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/web/web.lsrk --lean --target=native64 --json",
+      "$LASER build $LANE_ROOT/scratch/web/web.lsrk --target=native64 --release --lean --emit-abi $LANE_ROOT/scratch/web --static-lib $LANE_ROOT/scratch/web/libweb.a"
+    ],
+    "approved": 228,
+    "residual": 100,
+    "functions": 41
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release --manifest-path oracle/Cargo.toml --features monitor --bin web-vectors",
+      "$LANE_ROOT/scratch/target/release/web-vectors",
+      "$LASER test $LANE_ROOT/scratch/web/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/IEEE.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/Castagnoli.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/reset.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/foreign.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/version.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/tear.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/change.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/short.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/delete.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/key.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/body.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/boundary.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/files.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/options.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/stride.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/extend.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/selector.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/partition.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/run_kind.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/run_file.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/shown.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/manifest_logs.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/manifest_with.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/manifest_files.lsrk --json"
+    ],
+    "tests": 153,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors_sha256": "c760bcf8fb6893b4e65813750452d16e7a845c2c04ac523fbc821c359a260a0c",
+    "rejected": [
+      {
+        "name": "IEEE",
+        "failed": 76
+      },
+      {
+        "name": "Castagnoli",
+        "failed": 10
+      },
+      {
+        "name": "reset",
+        "failed": 67
+      },
+      {
+        "name": "foreign",
+        "failed": 43
+      },
+      {
+        "name": "version",
+        "failed": 1
+      },
+      {
+        "name": "tear",
+        "failed": 1
+      },
+      {
+        "name": "change",
+        "failed": 9
+      },
+      {
+        "name": "short",
+        "failed": 4
+      },
+      {
+        "name": "delete",
+        "failed": 5
+      },
+      {
+        "name": "key",
+        "failed": 9
+      },
+      {
+        "name": "body",
+        "failed": 5
+      },
+      {
+        "name": "boundary",
+        "failed": 1
+      },
+      {
+        "name": "files",
+        "failed": 1
+      },
+      {
+        "name": "options",
+        "failed": 1
+      },
+      {
+        "name": "stride",
+        "failed": 1
+      },
+      {
+        "name": "extend",
+        "failed": 1
+      },
+      {
+        "name": "selector",
+        "failed": 4
+      },
+      {
+        "name": "partition",
+        "failed": 4
+      },
+      {
+        "name": "run_kind",
+        "failed": 2
+      },
+      {
+        "name": "run_file",
+        "failed": 4
+      },
+      {
+        "name": "shown",
+        "failed": 4
+      },
+      {
+        "name": "manifest_logs",
+        "failed": 4
+      },
+      {
+        "name": "manifest_with",
+        "failed": 4
+      },
+      {
+        "name": "manifest_files",
+        "failed": 3
+      }
+    ]
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/web/web.lsrk --lean --target=wasm32 --json",
+      "$LASER build $LANE_ROOT/scratch/web/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/web/web.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/web/web.wasm"
+    ],
+    "approved": 228,
+    "residual": 100,
+    "functions": 41,
+    "passed": 153
+  },
+  "rung3": {
+    "commands": [],
+    "passed": 0
+  }
+}

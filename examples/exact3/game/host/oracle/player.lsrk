@@ -1,0 +1,65 @@
+fn gh_script(src: Slice[u8], edit q: Slice[u8], edit dst: Slice[u8], edit ledger: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let clear=gh_reset(edit q:)
+	var r=gh_record()
+	ledger[0]=0
+	ledger[1]=0
+	var pos: u32=0
+	while pos<src.len:
+		let op=as_u32(src[pos])
+		let a=src.read_u64_le(pos+1)
+		let b=src.read_u64_le(pos+9)
+		let c=src.read_u64_le(pos+17)
+		let n=src.read_u32_le(pos+25)
+		let m=src.read_u32_le(pos+29)
+		let rest=src.tail(pos+33)
+		let data=rest.take(n)
+		let answer=rest.tail(n)
+		let want=answer.take(m)
+		if op<10:
+			if not gh_queue_case(edit q:, op:, a:, b:, c:, src: data, want:): return false
+		if op>=10 and op<20:
+			if not gh_pure(op:, a:, b:, c:, src: data, want:): return false
+		if op>=20 and op<30:
+			if not gh_record_case(edit r:, edit dst:, op:, a:, b:, c:, src: data, want:): return false
+		if op>=30:
+			if not gh_ledger(edit s: ledger, op:, a:, b:, c:, want:): return false
+		pos+=33+n+m
+	return pos==src.len
+
+@export_abi
+pub fn gh_replay(src: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var q: FixedArray[u8, 66916]=fixed_new()
+	var dst: FixedArray[u8, 65537]=fixed_new()
+	var ledger: FixedArray[u64, 2048]=fixed_new()
+	var pos: u32=0
+	while pos<src.len:
+		let n=src.read_u32_le(pos)
+		let rest=src.tail(pos+4)
+		if not gh_script(src: rest.take(n), edit q: q.as_mut_slice(), edit dst: dst.as_mut_slice(), edit ledger: ledger.as_mut_slice()): return pos+1
+		pos+=n+4
+	return 0
+
+// Only compress repeated bytes in the larger recorded fixture payloads.
+fn gh_packed(packed: Slice[u8], expected: u32) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8, 360000]=fixed_new()
+	var p: u32=0
+	var size: u32=0
+	while p<packed.len:
+		let n=packed.read_u32_le(p)
+		let stride=as_u32(packed[p+4])
+		p+=5
+		if stride==0:
+			for i in 0..<n:
+				data[size+i]=packed[p+i]
+			p+=n
+		else:
+			for i in 0..<n:
+				data[size+i]=packed[p+i%stride]
+			p+=stride
+		size+=n
+	if size!=expected: return false
+	let decoded=data.as_slice()
+	return gh_replay(src: decoded.take(size))==0

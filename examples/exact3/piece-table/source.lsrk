@@ -21,10 +21,6 @@ pub fn pt_counted(file: Slice[u8]) -> bool:
 	if pt_ends(s:, v: b".js") or pt_ends(s:, v: b".mjs"): return true
 	return pt_ends(s:, v: b".ts") or pt_ends(s:, v: b".java")
 
-record PtLex:
-	depth: u32
-	mode: u32
-	hashes: u32
 
 fn pt_word(s: Slice[u8], start: u32) -> u32:
 	facets no_gc, fuel

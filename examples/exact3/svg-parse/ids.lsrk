@@ -4,18 +4,22 @@ fn svg_lookup(table: Slice[u8], id: u32) -> u32:
 
 @export_abi
 fn svg_node(id: u32) -> u32:
+	certify no_alloc
 	return svg_lookup(table: SVG_NODES,id:)
 
 @export_abi
 fn svg_prop(id: u32) -> u32:
+	certify no_alloc
 	return svg_lookup(table: SVG_PROPS,id:)
 
 @export_abi
 fn svg_style(id: u32) -> u32:
+	certify no_alloc
 	return svg_lookup(table: SVG_STYLES,id:)
 
 @export_abi
 fn svg_tag(id: u32,edit dst: Slice[u8]) -> u32:
+	certify no_alloc
 	if id==SVG_NODE_Svg: return svg_put(edit dst:,pos: 0,text: b"svg")
 	if id==SVG_NODE_SvgGroup: return svg_put(edit dst:,pos: 0,text: b"g")
 	if id==SVG_NODE_SvgPath: return svg_put(edit dst:,pos: 0,text: b"path")
@@ -45,11 +49,13 @@ fn svg_tag(id: u32,edit dst: Slice[u8]) -> u32:
 
 @export_abi
 fn svg_element(id: u32) -> bool:
+	certify no_alloc
 	var tag: FixedArray[u8,16]=fixed_new()
 	return id!=SVG_NODE_Svg and svg_tag(id:,edit dst: tag.as_mut_slice())!=0
 
 @export_abi
 fn svg_role(s: Slice[u8]) -> bool:
+	certify no_alloc
 	var start: u32=0
 	let names=SVG_ROLES
 	for i in 0..<names.len:

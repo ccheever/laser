@@ -1,0 +1,74 @@
+// Nothing here mutates a pin until BOTH envelopes and the cross-binding
+// have passed. On error the caller may still publish a chain prefix.
+fn trust_release(data,stamp,targets,answers: Slice[u8],root: Slice[u64],keys: Slice[u8],edit r: FixedArray[u64,24],edit epoch: FixedArray[u8,1088],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let now=data.read_u64_le(104)
+  var floor=r[9]
+  var ts: FixedArray[u64,32]=fixed_new()
+  var tb: FixedArray[u8,3168]=fixed_new()
+  var ts_hash: FixedArray[u8,32]=fixed_new()
+  var reset=false
+  let automated=root[10]==1
+  let key_count=as_u32(root[18])
+  if automated:
+    if data.read_u64_le(120)==0: return 54
+    let err=trust_parse_timestamp(s: stamp,edit m: ts,edit bin: tb)
+    if err!=0: return trust_parse_error(edit r:,code: err,role: 3,limit: TRUST_TIMESTAMP_LIMIT)
+    let mismatch=trust_identity(data:,s: stamp,m: ts.as_slice(),edit r:,edit dst:)
+    if mismatch!=0: return mismatch
+    if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+    let span=ts[9]-ts[8]
+    if span>root[11]: return trust_fail(edit r:,code: 60,role: 3,a: span,b: root[11],c: 0)
+    let signed=trust_threshold(role: 3,group: 2,m: root,keys:,env: tb.as_slice(),msg: stamp.take(as_u32(ts[1])),count: as_u32(ts[2]),answers:,edit r:,edit dst:)
+    if signed!=0: return signed
+    if now>=ts[9]: return trust_fail(edit r:,code: 55,role: 0,a: ts[9],b: now,c: 0)
+    reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]<=32 and not trust_overlap(epoch: epoch.as_slice(),size: r[11],keys:,count: key_count)
+    if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+    let _=trust_sha256_bytes(data: stamp,edit dst: ts_hash.as_mut_slice())
+    if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+      return trust_fail(edit r:,code: 59,role: 0,a: ts[7],b: 0,c: 0)
+    floor=trust_advance(floor:,issued: ts[8],now:)
+  var tg: FixedArray[u64,32]=fixed_new()
+  var gb: FixedArray[u8,3168]=fixed_new()
+  let parse=trust_parse_targets(s: targets,edit m: tg,edit bin: gb)
+  if parse!=0: return trust_parse_error(edit r:,code: parse,role: 2,limit: TRUST_TARGETS_LIMIT)
+  let identity=trust_identity(data:,s: targets,m: tg.as_slice(),edit r:,edit dst:)
+  if identity!=0: return identity
+  if trust_future(issued: tg[8],now:): return trust_fail(edit r:,code: 47,role: 2,a: tg[8],b: now,c: 0)
+  let checked=trust_threshold(role: 2,group: 1,m: root,keys:,env: gb.as_slice(),msg: targets.take(as_u32(tg[1])),count: as_u32(tg[2]),answers:,edit r:,edit dst:)
+  if checked!=0: return checked
+  let duration=tg[9]-tg[8]
+  var max_span=root[12]
+  if not automated and root[11]<max_span: max_span=root[11]
+  if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)
+  if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)
+  let hash=sha256_digest(msg: targets)
+  if automated:
+    if tg[7]!=ts[23]: return 43
+    if not trust_equal(a: hash.as_slice(),x: 0,b: tb.as_slice(),y: 0,n: 32): return 44
+  if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+  var zero=true
+  for i in 32..<64:
+    if epoch[i]!=0: zero=false
+  if tg[7]==r[8] and (r[8]>0 or not zero):
+    if zero or not trust_equal(a: hash.as_slice(),x: 0,b: epoch.as_slice(),y: 32,n: 32):
+      return trust_fail(edit r:,code: 59,role: 0,a: tg[7],b: 0,c: 0)
+  if automated:
+    if reset or r[7]==0:
+      r[11]=0
+      for i in 64..<1088:
+        epoch[i]=0
+    let size=r[11]
+    r[11]=trust_union(edit epoch:,size:,keys:,count: key_count)
+    r[7]=ts[7]
+    r[10]=1
+    for i in 0..<32:
+      epoch[i]=ts_hash[i]
+  else if duration>TRUST_DEFAULT_SIGNED_HEAD_MAX_AGE:
+    r[15]=1
+  for i in 0..<32:
+    epoch[i+32]=hash[i]
+  r[5]=0
+  r[8]=tg[7]
+  r[9]=trust_advance(floor:,issued: tg[8],now:)
+  return 0
