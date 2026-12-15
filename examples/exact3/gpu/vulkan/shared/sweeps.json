@@ -1,0 +1,60 @@
+{
+  "native_result": {
+    "command": [
+      "kmutate",
+      "native_result.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build native_result_tests.lsrk --target=wasm32 --dev --lean && node wasm.cjs native_result_tests.wasm",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [
+      [
+        "45",
+        "<",
+        "<=",
+        "SURVIVED",
+        "requires row.point<40"
+      ]
+    ],
+    "inputs_sha256": "6f96ee45a7bf16fbbff670c0338d2bb6a0bb9e84d4a59ae4be08001da2dec6bb",
+    "refused": 39,
+    "seeded": 40
+  },
+  "reason": {
+    "command": [
+      "kmutate",
+      "reason.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix reason.lsrk > render.lsrk && \"$LASER\" build render.lsrk --target=wasm32 --dev --lean && node render.cjs render.wasm native-vectors",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "equivalent": [],
+    "inputs_sha256": "512a4bf89e6db2934db1e9b0658c8637b0ba3f2c9e79545ea8e1ce2b5210d1d4",
+    "refused": 40,
+    "seeded": 40
+  }
+}

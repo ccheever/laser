@@ -61,3 +61,45 @@ directories and REPORT.md. The walk campaigns intentionally repeat
 present. The corpus comparison uses the commands classifier on each
 whole generated frame and separately attempts the actual shader bake.
 Neither introduces a second implementation or duplicates a ledger row.
+
+## Update 6 shared interfaces
+
+Each section lists the affected files and their replacements. Take the
+named siblings from shared/ and stage them with the frozen shared.lsrk.
+The names, contracts and field order are stable. Existing numeric probes
+remain useful during integration. A publication by itself earns no
+coverage. See EXPORTS.md for lifetimes and NEEDS.md for other owners.
+
+### workers
+
+Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/pipelines.rs`, `src/resources/warm.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
+
+### access
+
+Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/timestamps.rs`, `src/transfer.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
+
+### adapter
+
+Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi.rs`, `src/ffi/submit.rs`, `src/native_result.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
+
+The native_result.rs replacement uses gv_native_render for failure, reason, loss, submission diagnostics and point names. The real and both damaged bindings are checked in adapter/oracle/native.py. This frees the 118-line row. Other consumers still need their device and queue adapters.
+
+### objects
+
+Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/transient.rs`, `src/legacy.rs`, `src/resources.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
+
+### commands
+
+Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`, `src/render.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
+
+### windows
+
+Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/present_draw.rs`, `src/ffi/swapchain.rs`, `src/ffi/swapchain/chain.rs`, `src/ffi/swapchain/surface.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
+
+### present
+
+Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/present.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
+
+### queue
+
+Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/generation.rs`, `src/lib.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.

@@ -261,3 +261,28 @@ than a complete backend replacement. In particular a matched refusal tag
 does not qualify a diagnostic string that is still formatted in Rust.
 All new serialized grammars remain outside the claims. The worker cache
 is the byte parser with a million generated comparisons.
+
+## Update 6 and native result storage
+
+The integration merge through b6a8643bd provided compiler 335a4d45.
+The first adoption stores a nested error and a fault site in an arena
+borrowed by a sibling module. Both the arena edit and the returned
+nested records work across files and on wasm32. The original shared
+records did not need a layout change. Imports must include the nested
+types used by the selected functions. An unused function import fails
+with LSR0202. The initial joined build also omitted GvSubmitError and
+failed with LSR0203. The consumer now imports exactly its dependencies.
+
+The first sweep found untested inactive fields, non-loss errors and
+precondition boundaries. The Wasm caller now passes the first disallowed
+value to each contract and requires ContractViolation. The surviving
+point-bound change fails at the nested lookup with identical status
+before the first read or write. The original result oracle compares all
+40 fault names, all 512 known flag combinations, mixed unknown bits,
+both submission phases, signed fallback, refusal bytes and extent text.
+No grammar is parsed on this path.
+
+Unchanged group mutation campaigns retain their original compiler and
+commands in oracle/previous-sweeps.json. Source, vector and test hashes
+guard reuse. The ordinary run still re-harvests the Rust answers, runs
+all three K arms, checks the bypasses and relinks the joined archive.

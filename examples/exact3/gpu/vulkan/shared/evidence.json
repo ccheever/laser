@@ -1,0 +1,37 @@
+{
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "modules": {
+    "native_result": {
+      "source": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
+      "test": "2595b01b6783969c7d07a5cf1348878608ab54a619d3031366d591caa0ed1e84"
+    }
+  },
+  "commands": [
+    {
+      "command": "$LASER test verify.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build verify.lsrk --target=wasm32 --release --lean",
+      "exit": 0
+    },
+    {
+      "command": "node wasm.cjs verify.wasm",
+      "exit": 0
+    }
+  ],
+  "tests": 2,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "wasm": 2,
+  "contracts": 5,
+  "wasm_lean": [
+    11,
+    15
+  ],
+  "sweeps_sha256": "95fb2841b13fb65cebd69c79607dacd227237dee9700e97c66301244c7bdc315"
+}

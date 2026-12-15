@@ -1,66 +1,66 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "groups": {
     "core": {
       "exit": 0,
-      "evidence_sha256": "5b68f706827011d7fd78568d1be4e01eb5628c0cfa60c1ee81a799ba7c24cb8a"
+      "evidence_sha256": "c464ccfc6ba0514b901bbbe2681f852d1968cbe41586d6fd9f129c3b576d38a6"
     },
     "workers": {
       "exit": 0,
-      "evidence_sha256": "67dc01081b078cd435fb3968cfbfd5052f64259e1dc17f31e98d75cf37b2db42"
+      "evidence_sha256": "500d5f654cb484937040720661bf441e318aca76735725a29218708c8433439d"
     },
     "access": {
       "exit": 0,
-      "evidence_sha256": "fbda58fae9c438f224e857165e15e41e1a1b7ba950bb06029360aa365dfd5192"
+      "evidence_sha256": "a81bd3f5a25842943caff06147ccaf0fc7538818ddba4ff70f46e1e9a1161478"
     },
     "admission": {
       "exit": 0,
-      "evidence_sha256": "ef12608e4b5fc10985e5c17fa9515d41f9521d8c49628604c060bafba5d118df"
+      "evidence_sha256": "b5d4bd5676bfd411c266d61d6989dc284730ff4ca6611bf50c92d072cabf8f78"
     },
     "adapter": {
       "exit": 0,
-      "evidence_sha256": "13f41b69e271105b70fc945c27fd4e0a6682ebbe953f93ba36c71ae59f43f7e6"
+      "evidence_sha256": "f0d527ecfe757bfed3bda343c98b312296b422d6ab5c64f2b5b2e49d253fb844"
     },
     "objects": {
       "exit": 0,
-      "evidence_sha256": "b67431f71547cc0bdb6ab8df7ef220c92be7ac6540b44d3ee770fa7913a632d0"
+      "evidence_sha256": "085c3c7de6114fdbc2365fac5c821676eb8c8a108e1b7c691bd4a28fe00bd27c"
     },
     "commands": {
       "exit": 0,
-      "evidence_sha256": "f3608cc99443e84dccd9ff01c7d66b0bee205123eba3c8b3dc38a4f2db5a39eb"
+      "evidence_sha256": "3c55dc97be1b59b4be9b16df6d6a56a996b9c9a4d2bba2cb1f9f164f532a930b"
     },
     "windows": {
       "exit": 0,
-      "evidence_sha256": "38780a47e44e9d57548a738f89d3a9e99212bcbc4103955296516d27d0d63a14"
+      "evidence_sha256": "4d3921aaf4d98cb70a8ef6f7e6693ef4cc9a4e14f4f80fc5ecb1d40fe25670b5"
     },
     "clock": {
       "exit": 0,
-      "evidence_sha256": "c3ff8120548dee50de68cd47bd19f66af6109e178133ea60be4ab31a0a9c43ef"
+      "evidence_sha256": "4f20d04e3fa2587a72e9bd5660ea65afc59e21469a7eb4509830e645f7d6c268"
     },
     "present": {
       "exit": 0,
-      "evidence_sha256": "b591058109737a7aed932085e2e4f566d15daffb9ccb6a0c283c9b204b9d1eac"
+      "evidence_sha256": "7433581c589c862c54c9a58f680458fa7a7fe4c6aa68e420ac33e3f7d1bc124f"
     },
     "queue": {
       "exit": 0,
-      "evidence_sha256": "391d277834b4de06170ba7daeeaefb2782773b613621afa02592148b01f56a68"
+      "evidence_sha256": "9cf16cb4ea69be39d7d87078583a244ee9ef0279cc340bf3345f37709e05dd50"
     },
     "walk": {
       "exit": 0,
-      "evidence_sha256": "11664d0ed31074701c832e6471d7b97d2baa6e182a20c86fc2c58d247029d61e"
+      "evidence_sha256": "7d9c947c38adad177fd3c1d2c42899f9ca36127ef3f2edecfd8ae69313808465"
     },
     "corpus": {
       "exit": 0,
-      "evidence_sha256": "e7e47d2073b9bcafb308e9c8dcf58e5a4f031d73a3cf8abd8924edc5fbd157d0"
+      "evidence_sha256": "350b4a4e0b0039dd8bf9896b0024f7704cfb6d18725bf0b919057308d95ef635"
     },
     "processor": {
       "exit": 0,
-      "evidence_sha256": "3ccb19e0f58219bed3c4fbe153d3329d827014c7f8cb22937287c7229a3a5d4a"
+      "evidence_sha256": "b315a154c5bdcc960be665be8322273daf19ed1efaa6b69f7622926585d9f65c"
     },
     "readings": {
       "exit": 0,
-      "evidence_sha256": "ef6bad9e5b5ef3b9dd5f64a933f3a3146543f9052e08ecc16cfffd9ca5d4cf15"
+      "evidence_sha256": "e5d5503955ae1767a04efac5bdb12eaec1d2ddfb5b4a6379c761c366ba2b4348"
     }
   },
   "coverage": {
@@ -76,16 +76,16 @@
     },
     "by_status": {
       "complete": {
-        "files": 7,
-        "lines": 1323
+        "files": 8,
+        "lines": 1441
       },
       "replayed": {
         "files": 6,
         "lines": 1431
       },
       "partial": {
-        "files": 34,
-        "lines": 15880
+        "files": 33,
+        "lines": 15762
       },
       "untouched": {
         "files": 73,
@@ -94,6 +94,14 @@
     }
   },
   "joined": {
+    "wasm_lean": [
+      1277,
+      1512
+    ],
+    "wasm_results": 785,
+    "shared": {
+      "native_result": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a"
+    },
     "order": [
       "core",
       "workers",
@@ -125,6 +133,7 @@
       "access/access.lsrk",
       "admission/admission.lsrk",
       "adapter/adapter.lsrk",
+      "adapter/reason.lsrk",
       "objects/objects.lsrk",
       "commands/commands.lsrk",
       "windows/windows.lsrk",
@@ -151,9 +160,9 @@
         "pilot"
       ]
     },
-    "approved": 1192,
-    "sites": 1424,
-    "sha256": "894afa1cca9498db97040a102ae210b972ca9c9e0bb9f1b5ebba13f0bc603352",
+    "approved": 1277,
+    "sites": 1512,
+    "sha256": "2b9465e39c63beceee6e0976729ed72457cfe94bc04864ef4420ff0ace71f81f",
     "archive_tests": {
       "threads": 12,
       "android": {
@@ -261,6 +270,16 @@
     {
       "directory": ".",
       "command": "$LASER build $JOIN/vulkan.lsrk --lean --release --emit-abi $JOIN/abi --static-lib $JOIN/libvulkan.a",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "$LASER build $JOIN/vulkan.lsrk --target=wasm32 --release --lean -o $JOIN/vulkan.wasm",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "node adapter/oracle/render.cjs $JOIN/vulkan.wasm adapter/oracle/native-vectors",
       "exit": 0
     },
     {

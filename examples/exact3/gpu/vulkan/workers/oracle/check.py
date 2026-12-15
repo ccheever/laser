@@ -110,8 +110,14 @@ def replay():
     return dict(**sizes,cache=n,batch_steps=sum(map(len,batches))//44,joins=len(joins),tests=result["passed"],arms=result["arms"])
 
 def mutations():
+    sys.path.insert(0,str(Path("../oracle").resolve()))
+    from sweeps import previous
     counts={}
     for name in ("thread_join","kept","cache","messages","warm","pipelines"):
+        saved=previous("workers",name)
+        if saved:
+            counts[name]=saved
+            continue
         if name in ("cache","messages"):
             inputs='"$S/cache.prefix" cache.lsrk messages.lsrk "$S/cache.tests"'
         else:

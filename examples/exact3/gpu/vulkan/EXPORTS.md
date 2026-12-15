@@ -1,0 +1,20 @@
+# Stable Vulkan shared interfaces
+
+Stage the named files as siblings of the frozen shared.lsrk schema.
+Import each named type directly from its defining module, including
+nested fields. The caller owns each arena, lends it for one operation and
+keeps all referenced handles alive. Arena indices are valid only for that
+arena and generation. A failed push publishes no row. Functions with a
+requires clause must be called within its published domain.
+
+A published seam is available to its consumers. Only an adopted seam
+has an end-to-end replacement in a coverage row. Waiting line counts
+overlap and describe the original inventory.
+
+## [native_result](shared/native_result.lsrk)
+
+A pending call retains its injection site and the entire error union.
+
+`GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`
+
+The frozen schema supplies GvError and GvSubmitError. The joined `gv_native_render` in adapter/reason.lsrk also uses the worker formatter. Tags 0 through 3 render Error, 4 renders failure, 5 and 6 render SubmitError, and 7 names a Point. Bit 33 marks success, bit 32 reports loss, and the low word is the length.
