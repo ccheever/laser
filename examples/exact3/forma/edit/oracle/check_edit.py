@@ -111,6 +111,8 @@ def main():
                    fuel_exhausted=result['fuel_exhausted'],
                    mutation_source_sha256=hashlib.sha256(body.encode()).hexdigest())
     assert result['fuel_exhausted']==0
+    from edit_audit import recorded
+    c.stage['recorded_independent_audit']=recorded()
     faults.run(c,group,body,tests,result['passed'])
     c.stage=report['wasm32']
     c.wasm()
