@@ -222,3 +222,20 @@ pub fn test_oa_body_limit() -> bool:
     d[i]=32
   let _=gr_put(edit dst: d.as_mut_slice(),p: 0,s: grant)
   return oa_refusal(status: 400,s: d.as_slice().take(32768))==OA_InvalidGrant and oa_refusal(status: 400,s: d.as_slice())==65936
+
+pub fn test_oa_refresh_send() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  for i in 0..<2:
+    m[14]=9
+    m[OA_FORM]=1
+    if oa_send(edit m: m.as_mut_slice(),error: 0)!=10: return false
+    if m[40]!=0 or m[OA_ANSWER]!=0: return false
+    if i==0:
+      m[OA_REPLY]=42
+      if oa_send(edit m: m.as_mut_slice(),error: 0)!=18: return false
+      if oa_send(edit m: m.as_mut_slice(),error: 0)!=0 or m[OA_ANSWER]!=42: return false
+    else:
+      if oa_send(edit m: m.as_mut_slice(),error: 26)!=0 or m[40]!=26: return false
+    if m[14]!=10 or m[OA_REPLY]!=0 or m[OA_FORM]!=0 or m[44]!=0: return false
+  return true

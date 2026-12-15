@@ -113,15 +113,28 @@ impl RefreshRequest {
             flight,
         } = self;
         let mut help = None;
-        match refresh.0.exchange(transport) {
-            Ok(answer) => refresh.0.receive(134, answer.received_at(unix_now().ok())),
-            Err(e) => {
-                refresh.0.m[40] = e.tag() as u64;
-                help = Some(e);
+        loop {
+            let error = help.map_or(0, AuthError::tag);
+            match ffi::oa_send(&mut refresh.0.m, error).unwrap() {
+                10 => match refresh.0.exchange(transport) {
+                    Ok(answer) => refresh.0.receive(123, answer),
+                    Err(e) => help = Some(e),
+                },
+                18 => {
+                    let at = unix_now().ok();
+                    let v = at.unwrap_or_default();
+                    ffi::oa_stamp(
+                        at.is_some(),
+                        v.as_secs(),
+                        v.subsec_nanos().into(),
+                        &mut refresh.0.m[32..35],
+                    )
+                    .unwrap();
+                }
+                0 => break,
+                _ => unreachable!(),
             }
         }
-        // The completion owns the answer. Release the consumed request bank.
-        refresh.0.m[14] = 10;
         refresh.0.compact();
         RefreshCompletion {
             refresh,

@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 auth/oauth/src/config.rs,167,src,complete,3,config.lsrk vendor/secrets/lib.lsrk vendor/grants/unicode.lsrk vendor/grants/origin.lsrk,K validates and frames all fields and diagnostics. Rust lends byte buffers and exposes strings
 auth/oauth/src/error.rs,124,src,complete,3,error.lsrk,K diagnostics and retryability and secret conversion. ABI maps static string references
 auth/oauth/src/lib.rs,28,src,complete,3,lib.lsrk vendor/base/digest.lsrk vendor/base/codec.lsrk vendor/base/text.lsrk,Streaming SHA and public exports
-auth/oauth/src/refresh.rs,508,src,partial,3,refresh.lsrk frame.lsrk install.lsrk,K detachment and rotation and retry and reload policy. Host retains Flight and borrows a diagnostic
+auth/oauth/src/refresh.rs,508,src,complete,3,refresh.lsrk frame.lsrk install.lsrk,K owns requests and completions and all retry and commit decisions. Rust holds the opaque Flight and performs sleep and clock requests
 auth/oauth/src/session.rs,1124,src,partial,3,session.lsrk frame.lsrk flow.lsrk browser.lsrk install.lsrk record.lsrk,K state and publication and cleanup. Host projection and backing allocation. No platform file-store tests on Apple
 auth/oauth/src/tests.rs,56,test,replayed,3,flow.lsrk browser.lsrk,1 of 1 including private comparator hook
 auth/oauth/src/tests/expiry.rs,753,test,partial,3,install.lsrk record.lsrk frame.lsrk,6 of 13. Seven Unix file-store cases disabled on Apple
