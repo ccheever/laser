@@ -103,3 +103,38 @@ rows in oracle/census.tsv are replayed independently on all targets.
 All seven files remain byte-identical to the pin, with one coverage
 row each. The four pin files remain at rung 0 because their failing
 stock cases leave some inputs unobserved. No rung 3 is claimed.
+
+## Final checks
+
+On the current compiler, ./check.sh check rebuilt both release targets
+and reharvested the stock data. All 892 tests passed on all three arms,
+1,398 wasm calls passed, and ten million generated comparisons passed.
+There were 34 matching entry answers, 34 skipped-call refusals and 34
+incidental-call refusals. The shape test supplied five plan counts
+and 2,197 read requests. Both captures matched. A clean git archive
+with a new cache and RUST_TREE unset passed ./check.sh k after the
+last private test additions.
+
+The sample used seed 1212 and up to 40 faults in each of 13 files.
+I added checks for frame tags 3 and 4, the shortest CSS declaration,
+axis changes across a wrap, empty JSON followed by garbage, floating
+and fragment mode tables, the largest representable tuple count and
+the quotes in an outside press script. The per-file reruns of compose,
+leaf and window_mode replaced their first samples. No production code
+changed between these samples. I also seeded a<=0 and v<=0 in separate
+copies of the window setter. Both failed at web_modes_setter.
+
+The final tables record 443 of 452 mutations refused and nine
+equivalences explained in mutation-survivors.tsv. One refusal needs
+qualification. Removing the early exit at window_mode.lsrk line 118
+caused the u32 MAX test to attempt billions of writes after exhausting
+the buffer. The inner eight-second Node timeout stopped that mutant.
+I verified the timeout separately. The outer kmutate runner classified
+the nonzero exit as refused. The original returns -1 immediately.
+
+The full command exited 1 after writing fresh evidence. Stock and linked
+pin suites both failed the same 31 tests. The two normal census cases
+passed in both runs. The 88 web targets passed 1,034, failed 50 and
+ignored 250. The dependent passed 83, failed eight and ignored 21. All
+failure names match the preceding macOS run. See oracle/failures for
+output. The shared web join conflict is recorded in NOTES.md.

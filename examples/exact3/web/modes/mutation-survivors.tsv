@@ -6,7 +6,5 @@ mode.lsrk	86	1	<	<=	A nonempty header precedes the cursor check.
 mode.lsrk	91	1	<	<=	The child paint script always has literal bytes on success.
 turn.lsrk	67	1	>	>=	At the boundary adding 512 already yields u32 MAX.
 turn.lsrk	96	1	<	<=	The enabled first hook inserts bytes. Disabled splices on empty input remain empty.
-window_mode.lsrk	118	1	p<0	false	The cursor is sticky on failure and the remaining tuple loop has no other side effects.
-leaf.lsrk	24	1	<	<=	The diagnostic cursor follows a literal prefix or equals sign and cannot be zero.
 pins.lsrk	71	1	<	<=	Exactly four bytes leave no payload. Positive lengths fail the next bounds check and kh_window_with refuses an empty text pin. Scratch digits are discarded on refusal.
 pins.lsrk	73	1	len==KH_NO	false	KH_NO is u32 MAX. With at least four bytes already consumed it exceeds the remaining u32 slice length and fails the next bounds check.
