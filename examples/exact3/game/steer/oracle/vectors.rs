@@ -2,6 +2,7 @@ use exact_game_math::floor;
 include!(concat!(env!("S"),"/wrap.rs"));
 use exact_game_steer::*;
 fn main(){
+    format_vectors();
     tick_cases();
     for v in [0u64,0x266073a91a09ee08,u64::MAX] {
         println!("st_print_case(value: {v},text: b\"{v:#018x}\\x0a\")");
@@ -205,4 +206,12 @@ fn tick_cases(){
         let lit=bytes.iter().map(|x|format!("\\x{x:02x}")).collect::<String>();
         println!("st_tick_case(prev: {prev},bytes: b\"{lit}\",want: {})",h.finish());
     }
+}
+
+fn format_vectors(){
+    fn emit(code:u32,n:u32,msg:String){
+        let bytes=msg.bytes().map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("st_format_case(code: {code},n: {n},msg: b\"{bytes}\")");
+    }
+    include!(concat!(env!("S"),"/formats.rs"));
 }
