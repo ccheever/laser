@@ -1,0 +1,49 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "tools": [
+    "printenv K_PIN",
+    "rustc --version"
+  ],
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/archive/port.lsrk --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/archive/port.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/archive/abi --static-lib $CARGO_TARGET_DIR/archive/abi/libport.a"
+    ],
+    "approved": 23,
+    "residual": 9
+  },
+  "rung2": {
+    "commands": [
+      "cargo rustc --offline --locked -p exact-session --example harvest -- -Copt-level=3 -L $CARGO_TARGET_DIR/archive/abi -lstatic=port",
+      "$CARGO_TARGET_DIR/debug/examples/harvest",
+      "$LASER test $CARGO_TARGET_DIR/archive/test.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/archive/fault.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/archive/fault.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/archive/fault.lsrk --json"
+    ],
+    "tests": 57,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors_sha256": "a15c3e1b4893f0c9b540ac88c33953fee37f4e89711f1497f2eba8612e0cd12d",
+    "rejected": [
+      "0x100000001b3\t0x100000001b2",
+      "key[16]=as_u8(c.kind+1)\tkey[16]=as_u8(c.kind)",
+      "bit%64\tbit%63"
+    ]
+  },
+  "source_sha256": "e7be57bd7f612b6dd5f99eda16e5fa4974b5a268a7ffd8ab7eda9daad213ac33",
+  "wasm32": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/archive/test.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/archive/port.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/archive/port.wasm"
+    ],
+    "passed": 57
+  }
+}

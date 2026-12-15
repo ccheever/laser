@@ -1,0 +1,3 @@
+0x100000001b3	0x100000001b2
+key[16]=as_u8(c.kind+1)	key[16]=as_u8(c.kind)
+bit%64	bit%63

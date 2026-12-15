@@ -1,0 +1,200 @@
+pub fn test_ses_archive_pair_0_true() -> bool:
+	let h=ses_archive_key(ticket: 1, generation: 10, exact: true)
+	return h.first==196830402525438229 and h.step==15780574366542431055
+pub fn test_ses_archive_pair_0_false() -> bool:
+	let h=ses_archive_key(ticket: 1, generation: 10, exact: false)
+	return h.first==16245046547314724497 and h.step==14952805542283702557
+pub fn test_ses_archive_pair_1_true() -> bool:
+	let h=ses_archive_key(ticket: 1, generation: 15, exact: true)
+	return h.first==10035503019505208798 and h.step==9757437315299206585
+pub fn test_ses_archive_pair_1_false() -> bool:
+	let h=ses_archive_key(ticket: 1, generation: 15, exact: false)
+	return h.first==16245046547314724497 and h.step==14952805542283702557
+pub fn test_ses_archive_pair_2_true() -> bool:
+	let h=ses_archive_key(ticket: 5500, generation: 55000, exact: true)
+	return h.first==13052502867225288963 and h.step==4373402400638590391
+pub fn test_ses_archive_pair_2_false() -> bool:
+	let h=ses_archive_key(ticket: 5500, generation: 55000, exact: false)
+	return h.first==15260949167361759211 and h.step==11263146102079161823
+pub fn test_ses_archive_pair_3_true() -> bool:
+	let h=ses_archive_key(ticket: 4000, generation: 40000, exact: true)
+	return h.first==14260447578997175169 and h.step==3723345036401218973
+pub fn test_ses_archive_pair_3_false() -> bool:
+	let h=ses_archive_key(ticket: 4000, generation: 40000, exact: false)
+	return h.first==11877369802389476669 and h.step==6478630004283939643
+pub fn test_ses_archive_pair_4_true() -> bool:
+	let h=ses_archive_key(ticket: 1, generation: 1, exact: true)
+	return h.first==10563152857071017759 and h.step==9648223468726610593
+pub fn test_ses_archive_pair_4_false() -> bool:
+	let h=ses_archive_key(ticket: 1, generation: 1, exact: false)
+	return h.first==16245046547314724497 and h.step==14952805542283702557
+pub fn test_ses_archive_pair_5_true() -> bool:
+	let h=ses_archive_key(ticket: 1000, generation: 1000, exact: true)
+	return h.first==3118977150971612082 and h.step==15701484474599448105
+pub fn test_ses_archive_pair_5_false() -> bool:
+	let h=ses_archive_key(ticket: 1000, generation: 1000, exact: false)
+	return h.first==11874074509886368212 and h.step==7238006042021731995
+pub fn test_ses_archive_key_0() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 7, ticket: 1, generation: 10, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==333139 and bits[1]==238162 and bits[2]==143185 and bits[3]==48208 and bits[4]==477519 and bits[5]==382542
+pub fn test_ses_archive_key_1() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 7, ticket: 1, generation: 15, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==73434 and bits[1]==44021 and bits[2]==14608 and bits[3]==509483 and bits[4]==480070 and bits[5]==450657
+pub fn test_ses_archive_key_2() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 7, ticket: 5500, generation: 55000, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==501431 and bits[1]==207462 and bits[2]==437781 and bits[3]==143812 and bits[4]==374131 and bits[5]==80162
+pub fn test_ses_archive_key_3() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 7, ticket: 4000, generation: 40000, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==309819 and bits[1]==149546 and bits[2]==513561 and bits[3]==353288 and bits[4]==193015 and bits[5]==32742
+pub fn test_ses_archive_key_4() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 1, ticket: 1, generation: 1, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==91916 and bits[1]==129395 and bits[2]==166874 and bits[3]==204353 and bits[4]==241832 and bits[5]==279311
+pub fn test_ses_archive_key_5() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 1000, ticket: 1000, generation: 1000, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==122992 and bits[1]==288401 and bits[2]==453810 and bits[3]==94931 and bits[4]==260340 and bits[5]==425749
+pub fn test_ses_archive_key_6() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 8000, ticket: 8000, generation: 8000, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==261098 and bits[1]==450193 and bits[2]==115000 and bits[3]==304095 and bits[4]==493190 and bits[5]==157997
+pub fn test_ses_archive_key_7() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 7, ticket: 7, generation: 1, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==138317 and bits[1]==175740 and bits[2]==213163 and bits[3]==250586 and bits[4]==288009 and bits[5]==325432
+pub fn test_ses_archive_key_8() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 7, ticket: 7, generation: 2, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==349855 and bits[1]==142346 and bits[2]==459125 and bits[3]==251616 and bits[4]==44107 and bits[5]==360886
+pub fn test_ses_archive_key_9() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 7, ticket: 8, generation: 3, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==362729 and bits[1]==152580 and bits[2]==466719 and bits[3]==256570 and bits[4]==46421 and bits[5]==360560
+pub fn test_ses_archive_key_10() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 7, ticket: 9, generation: 3, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==46243 and bits[1]==25832 and bits[2]==5421 and bits[3]==509298 and bits[4]==488887 and bits[5]==468476
+pub fn test_ses_archive_key_11() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 7, ticket: 8, generation: 1, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==173628 and bits[1]==113409 and bits[2]==53190 and bits[3]==517259 and bits[4]==457040 and bits[5]==396821
+pub fn test_ses_archive_key_12() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 7, ticket: 9, generation: 1, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==514489 and bits[1]==1314 and bits[2]==12427 and bits[3]==23540 and bits[4]==34653 and bits[5]==45766
+pub fn test_ses_archive_key_13() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 7, ticket: 11, generation: 1, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==307151 and bits[1]==111856 and bits[2]==440849 and bits[3]==245554 and bits[4]==50259 and bits[5]==379252
+pub fn test_ses_archive_key_14() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 7, ticket: 12, generation: 1, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==139596 and bits[1]==186943 and bits[2]==234290 and bits[3]==281637 and bits[4]==328984 and bits[5]==376331
+pub fn test_ses_archive_key_15() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 0, ticket: 0, generation: 0, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==458544 and bits[1]==93155 and bits[2]==252054 and bits[3]==410953 and bits[4]==45564 and bits[5]==204463
+pub fn test_ses_archive_key_16() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 42, owner: 18446744073709551615, ticket: 18446744073709551615, generation: 18446744073709551615, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==110938 and bits[1]==436323 and bits[2]==237420 and bits[3]==38517 and bits[4]==363902 and bits[5]==164999
+pub fn test_ses_archive_key_17() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 2442706991654903561, owner: 256517980287658902, ticket: 5698430708708922207, generation: 16836722557237151924, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==368464 and bits[1]==251061 and bits[2]==133658 and bits[3]==16255 and bits[4]==423140 and bits[5]==305737
+pub fn test_ses_archive_key_18() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 1461428895356702466, owner: 2585025700534411611, ticket: 17235190835753632256, generation: 4154330309838838273, kind: 1, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==162122 and bits[1]==82739 and bits[2]==3356 and bits[3]==448261 and bits[4]==368878 and bits[5]==289495
+pub fn test_ses_archive_key_19() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 2375805167685326615, owner: 4514743778980673548, ticket: 1506417241295408669, generation: 9578041404417416730, kind: 2, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==334369 and bits[1]==286408 and bits[2]==238447 and bits[3]==190486 and bits[4]==142525 and bits[5]==94564
+pub fn test_ses_archive_key_20() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 6030162855537080024, owner: 15417961414167006201, ticket: 1451401264683819462, generation: 18181321021912328655, kind: 3, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==464390 and bits[1]==172359 and bits[2]==404616 and bits[3]==112585 and bits[4]==344842 and bits[5]==52811
+pub fn test_ses_archive_key_21() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 15473504899967381397, owner: 7389767473925556274, ticket: 15156715532473843403, generation: 890241013321449136, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==405136 and bits[1]==512997 and bits[2]==96570 and bits[3]==204431 and bits[4]==312292 and bits[5]==420153
+pub fn test_ses_archive_key_22() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 5464020321269808478, owner: 18117216449159670663, ticket: 2556007947349467068, generation: 6055491452236650509, kind: 1, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==211223 and bits[1]==485738 and bits[2]==235965 and bits[3]==510480 and bits[4]==260707 and bits[5]==10934
+pub fn test_ses_archive_key_23() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 7151797803367787523, owner: 1746884316855073160, ticket: 8243938842530698473, generation: 14212470053213406198, kind: 2, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==109953 and bits[1]==288888 and bits[2]==467823 and bits[3]==122470 and bits[4]==301405 and bits[5]==480340
+pub fn test_ses_archive_key_24() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 6784464970663188500, owner: 16386027890443872133, ticket: 14535002716277091682, generation: 712242255055034427, kind: 3, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==140161 and bits[1]==469496 and bits[2]==274543 and bits[3]==79590 and bits[4]==408925 and bits[5]==213972
+pub fn test_ses_archive_key_25() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 7905326065129909217, owner: 2294774383701431694, ticket: 2236203684472142839, generation: 15933907267748926316, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==425322 and bits[1]==158795 and bits[2]==416556 and bits[3]==150029 and bits[4]==407790 and bits[5]==141263
+pub fn test_ses_archive_key_26() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 1665822906149480570, owner: 711967050826195827, ticket: 8384761658161383480, generation: 8862926139451406809, kind: 1, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==387604 and bits[1]==489913 and bits[2]==67934 and bits[3]==170243 and bits[4]==272552 and bits[5]==374861
+pub fn test_ses_archive_key_27() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 9278503059091688111, owner: 14646581572392628676, ticket: 18077241397488483189, generation: 18363172814414069394, kind: 2, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==279792 and bits[1]==439645 and bits[2]==75210 and bits[3]==235063 and bits[4]==394916 and bits[5]==30481
+pub fn test_ses_archive_key_28() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 5313006941036583952, owner: 236036441386671825, ticket: 10983379018365884862, generation: 4397837382537447527, kind: 3, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==399488 and bits[1]==146701 and bits[2]==418202 and bits[3]==165415 and bits[4]==436916 and bits[5]==184129
+pub fn test_ses_archive_key_29() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 11158940724593410029, owner: 8166881275509231530, ticket: 11826979873568151267, generation: 7943738383712248552, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==470630 and bits[1]==159235 and bits[2]==372128 and bits[3]==60733 and bits[4]==273626 and bits[5]==486519
+pub fn test_ses_archive_key_30() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 17789385341403647062, owner: 13387482178446398751, ticket: 8920022463890233204, generation: 4128126648075103077, kind: 1, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==171651 and bits[1]==86580 and bits[2]==1509 and bits[3]==440726 and bits[4]==355655 and bits[5]==270584
+pub fn test_ses_archive_key_31() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 4588546205204234011, owner: 11197717040090741952, ticket: 8795838366403997121, generation: 7472445454716160494, kind: 2, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==506560 and bits[1]==229221 and bits[2]==476170 and bits[3]==198831 and bits[4]==445780 and bits[5]==168441
+pub fn test_ses_archive_key_32() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 10147273797246066380, owner: 13121442990237654493, ticket: 6510028665746121434, generation: 12015327576399906387, kind: 3, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==192548 and bits[1]==429841 and bits[2]==142846 and bits[3]==380139 and bits[4]==93144 and bits[5]==330437
+pub fn test_ses_archive_key_33() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 3206764069851748281, owner: 17864840686179365510, ticket: 12418781905838660495, generation: 4482190330437863716, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==230134 and bits[1]==47219 and bits[2]==388592 and bits[3]==205677 and bits[4]==22762 and bits[5]==364135
+pub fn test_ses_archive_key_34() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 11876040743590798578, owner: 2933535052333190283, ticket: 7481315111682189680, generation: 7380662258496034993, kind: 1, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==178223 and bits[1]==16292 and bits[2]==378649 and bits[3]==216718 and bits[4]==54787 and bits[5]==417144
+pub fn test_ses_archive_key_35() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 11911009514223719751, owner: 16273321549082277500, ticket: 9162457488662403021, generation: 16422251002082550282, kind: 2, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==422107 and bits[1]==129738 and bits[2]==361657 and bits[3]==69288 and bits[4]==301207 and bits[5]==8838
+pub fn test_ses_archive_key_36() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 10236823165445078088, owner: 6223456310491812009, ticket: 5020376255415895222, generation: 11413597863761731071, kind: 3, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==516093 and bits[1]==17694 and bits[2]==43583 and bits[3]==69472 and bits[4]==95361 and bits[5]==121250
+pub fn test_ses_archive_key_37() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 11532660310764805957, owner: 12428623936401472034, ticket: 17339847332481881595, generation: 8002157598640677408, kind: 0, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==55764 and bits[1]==388565 and bits[2]==197078 and bits[3]==5591 and bits[4]==338392 and bits[5]==146905
+pub fn test_ses_archive_key_38() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 8763847088438750798, owner: 3432736939216491959, ticket: 10001667533222173228, generation: 13027979821941337533, kind: 1, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==114965 and bits[1]==77288 and bits[2]==39611 and bits[3]==1934 and bits[4]==488545 and bits[5]==450868
+pub fn test_ses_archive_key_39() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 8806294798777964851, owner: 14912351139424926456, ticket: 14915158099214902681, generation: 8762834562451964646, kind: 2, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==77151 and bits[1]==320606 and bits[2]==39773 and bits[3]==283228 and bits[4]==2395 and bits[5]==245850
+pub fn test_ses_archive_key_40() -> bool:
+	var bits: FixedArray[u32,6]=fixed_new()
+	if not ses_archive_probes(session: 12355464230035951748, owner: 8314052632158987061, ticket: 2826767124167670610, generation: 8111771451816024939, kind: 3, edit dst: bits.as_mut_slice()): return false
+	return bits[0]==18085 and bits[1]==271350 and bits[2]==327 and bits[3]==253592 and bits[4]==506857 and bits[5]==235834

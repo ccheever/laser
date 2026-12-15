@@ -1,0 +1,31 @@
+pub fn test_ses_archive_probe_limits() -> bool:
+	var a: FixedArray[u32,6]=fixed_new()
+	var small: FixedArray[u32,5]=fixed_new()
+	if ses_archive_probes(session: 0, owner: 0, ticket: 0, generation: 0, kind: 4, edit dst: a.as_mut_slice()): return false
+	if ses_archive_probes(session: 0, owner: 0, ticket: 0, generation: 0, kind: 0, edit dst: small.as_mut_slice()): return false
+	return a[0]==0
+
+pub fn test_ses_archive_filters() -> bool:
+	var bits: FixedArray[u64,16896]=fixed_new()
+	let h=ses_archive_key(ticket: 1, generation: 10, exact: true)
+	if ses_archive_contains(bits: bits.as_slice(), base: 8192, words: 2048, h:): return false
+	ses_archive_mark(edit bits: bits.as_mut_slice(), base: 8192, words: 2048, h:)
+	if ses_archive_contains(bits: bits.as_slice(), base: 10240, words: 2048, h:): return false
+	return ses_archive_contains(bits: bits.as_slice(), base: 8192, words: 2048, h:)
+
+pub fn test_ses_archive_missing_probe() -> bool:
+	var bits: FixedArray[u64,256]=fixed_new()
+	let h=SesArchiveHash(first: 0, step: 65)
+	for i in 0..<6:
+		ses_archive_mark(edit bits: bits.as_mut_slice(), base: 0, words: 256, h:)
+		if bits[i]!=(as_u64(1)<<i) or bits[6]!=0: return false
+		bits[i]=0
+		if ses_archive_contains(bits: bits.as_slice(), base: 0, words: 256, h:): return false
+	return true
+
+pub fn test_ses_archive_last_and_first_word() -> bool:
+	var bits: FixedArray[u64,10]=fixed_new()
+	let h=SesArchiveHash(first: 511, step: 1)
+	ses_archive_mark(edit bits: bits.as_mut_slice(), base: 1, words: 8, h:)
+	if bits[0]!=0 or bits[1]!=31 or bits[8]!=0x8000000000000000 or bits[9]!=0: return false
+	return ses_archive_contains(bits: bits.as_slice(), base: 1, words: 8, h:)
