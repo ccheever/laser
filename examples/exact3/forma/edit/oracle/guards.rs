@@ -193,6 +193,7 @@ pub fn harvest() {
     emit(&row);
     seeded();
     targeted();
+    boundaries();
     malformed();
 }
 
@@ -633,7 +634,8 @@ fn targeted() {
         both(base, &ops, v);
         let (kind, text, err) = match crate::edit::stepped_all(base, &ops, v) {
             Ok(t) => (1, t, vec![]),
-            Err(d) => (2, String::new(), errors(&d).unwrap_or_default()),
+            Err(d) if local(base, &d) => (2, String::new(), errors(&d).unwrap_or_default()),
+            Err(_) => (2, String::new(), vec![]),
         };
         if kind == 1 || !err.is_empty() {
             batched(base, &ops, v, 3, kind, &text, ops.len(), &err);
@@ -753,4 +755,109 @@ fn malformed() {
     q[..4].copy_from_slice(&2u32.to_le_bytes());
     row(&q, false);
     row(&p[..3], false);
+}
+
+// Survivors of the kmutate audit, each answered by Rust: a message of
+// exactly the 1,024 bytes Rust keeps whole, pair lists a rename leaves
+// alone and words that only end like a pair list, params blocks with
+// and without blank lines around them, uneven params indents, and a set
+// that names a token an earlier add in the same list declares.
+fn boundaries() {
+    let plain = Vocab::default();
+    let roles = vocab_of(&[("label", false), ("LABEL", false), ("Highlight", true)]);
+    for m in 1..40usize {
+        let name: String = "q".repeat(m);
+        for k in 2..60 {
+            for pad in 0..12 {
+                let mut src = String::from("forma p\n");
+                for _ in 0..pad {
+                    src.push_str("// pad\n");
+                }
+                src.push_str(&format!("\ndials\n  {name}: number = 1\n\ntheme\n"));
+                for _ in 0..k {
+                    src.push_str(&format!("  {name} = #111111\n"));
+                }
+                let Ok(index) = crate::EditNames::parse(&src, &plain) else { continue };
+                let Err(d) = index.resolve(&name) else { continue };
+                if !(1023..=1024).contains(&d[0].message.len()) {
+                    continue;
+                }
+                let mut b = vec![2];
+                string(&mut b, &src);
+                blob(&mut b, &role_table(&plain));
+                string(&mut b, &name);
+                string(&mut b, "1");
+                put(&mut b, 0);
+                blob(&mut b, &errors(&d).unwrap());
+                emit(&b);
+            }
+        }
+    }
+    let rename = [Op::RenameToken { from: "ink".into(), to: "fresh".into() }];
+    for meta in ["pair=\"a, b\"", "pair=\"a,b\"", "pair=\"b\"", "pair=a,b", "abcd=ink", "abcd=ink pair=ink", "pair=\"a, ink\"", "pair=b  abcd=b,ink", "pair=\"a ,ink\"", "pair=\" a,ink\"", "pair=\"ink, a \"", "pair=\"a\\\\,ink\"", "pair=\"a\\\",ink\""] {
+        let src = format!("forma p\n\ntheme\n  a = #fff\n  b = #000\n  ink = #111\n  bg = a  {meta}\n");
+        both(&src, &rename, &plain);
+    }
+    let unset = [Op::UnsetParam { name: "Card.gap".into(), when: vec![], respell: None }];
+    let set = |name: &str| [Op::SetParam { name: name.into(), when: vec![], value: "3px".into(), respell: None }];
+    for src in [
+        "forma p\nparams\n  Card.gap = 1px\n\ntheme\n  ink = #fff\n",
+        "forma p\n\ntheme\n  ink = #fff\nparams\n  Card.gap = 1px\n\naxes\n  tone = a | b\n",
+        "forma p\n\ntheme\n  ink = #fff\n\n\nparams\n  Card.gap = 1px\n",
+        "forma p\n\ntheme\n  ink = #fff\nparams\n  Card.gap = 1px\n",
+        "forma p\n\ntheme\n  ink = #fff\n\nparams\n  Card.gap = 1px\n\n",
+        "forma p\n\nparams\n  Card.gap = 1px\n  Card.pad = 2px\n\ntheme\n  ink = #fff\n",
+        "forma p\n\nparams\n  Card.gap = 1px\n   Card.pad = 2px\n\ntheme\n  ink = #fff\n",
+        "forma p\n\nparams\n   Card.pad = 2px\n  Card.gap = 1px\n\ntheme\n  ink = #fff\n",
+        "forma p\n\nparams\n    Card.pad = 2px\n  Card.gap = 1px\n\ntheme\n  ink = #fff\n",
+    ] {
+        both(src, &unset, &plain);
+        both(src, &set("Card.new"), &plain);
+        both(src, &set("Card.gap"), &plain);
+    }
+    let base = "forma p\n\naxes\n  tone = light | dark\n\ntheme\n  top = #111\n  LABEL = #bbb\n  bg = top\n  last = #fff\n";
+    let add = |name: &str| Op::AddToken {
+        name: name.into(),
+        kind: None,
+        value: "#123".into(),
+        meta: vec![],
+        whens: vec![],
+        comment: None,
+        before: None,
+    };
+    let write = |name: &str, value: &str| Op::SetToken { name: name.into(), when: vec![], value: value.into(), at: None, comment: None };
+    // A set that gives an early token its first `when` line, before or
+    // after new tokens with `when` lines, where the design's `when`
+    // lines are not at the default indent: order decides the indent.
+    let themed = |name: &str| Op::AddToken {
+        name: name.into(),
+        kind: None,
+        value: "#123".into(),
+        meta: vec![],
+        whens: vec![(vec![("tone".into(), "dark".into())], "#456".into(), None)],
+        comment: None,
+        before: None,
+    };
+    let dark = |name: &str| Op::SetToken { name: name.into(), when: vec![("tone".into(), "dark".into())], value: "#000".into(), at: None, comment: None };
+    for indent in ["   ", "      ", "        "] {
+        let src = format!("forma p\n\naxes\n  tone = light | dark\n\ntheme\n  top = #111\n  ink = #123456\n{indent}when tone=dark: #abc\n  bg = ink\n  last = #fff\n");
+        for ops in [
+            vec![dark("top"), write("bg", "#111"), themed("n1"), add("n2")],
+            vec![write("bg", "#111"), dark("top"), add("n2"), themed("n1")],
+            vec![themed("n1"), add("n2"), dark("top"), write("bg", "#111")],
+            vec![dark("top"), dark("last"), themed("n1"), themed("n2")],
+        ] {
+            speculative(&src, &ops, &plain);
+            both(&src, &ops, &plain);
+        }
+    }
+    for ops in [
+        vec![add("Label"), add("n2"), write("Label", "#000"), write("bg", "#111")],
+        vec![add("n1"), add("n2"), write("n1", "#000"), write("bg", "#111")],
+        vec![add("n1"), add("n2"), write("bg", "#000"), write("n1", "#111")],
+        vec![write("bg", "#000"), write("Label", "#111"), add("Label"), add("n2")],
+    ] {
+        speculative(base, &ops, &roles);
+        both(base, &ops, &roles);
+    }
 }

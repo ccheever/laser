@@ -447,8 +447,9 @@ pub fn test_forma_edit_check_line_loans() -> bool:
 	var scratch: FixedArray[u8,64]=fixed_new()
 	let s=b"  zoom: number = 1"
 	if not forma_edit_check_line(s:, dial: true, edit words: words.as_mut_slice().take_mut(17), edit tmp: tmp.as_mut_slice().take_mut(16), edit scratch: scratch.as_mut_slice()): return false
-	if forma_edit_check_line(s:, dial: true, edit words: words.as_mut_slice().take_mut(16), edit tmp: tmp.as_mut_slice().take_mut(16), edit scratch: scratch.as_mut_slice().take_mut(16)): return false
-	if forma_edit_check_line(s:, dial: true, edit words: words.as_mut_slice().take_mut(17), edit tmp: tmp.as_mut_slice().take_mut(15), edit scratch: scratch.as_mut_slice().take_mut(16)): return false
+	// The parse itself succeeds with these loans; only the guard refuses.
+	if forma_edit_check_line(s:, dial: true, edit words: words.as_mut_slice().take_mut(16), edit tmp: tmp.as_mut_slice().take_mut(16), edit scratch: scratch.as_mut_slice()): return false
+	if forma_edit_check_line(s:, dial: true, edit words: words.as_mut_slice().take_mut(17), edit tmp: tmp.as_mut_slice().take_mut(15), edit scratch: scratch.as_mut_slice()): return false
 	return not forma_edit_check_line(s:, dial: true, edit words: words.as_mut_slice().take_mut(17), edit tmp: tmp.as_mut_slice().take_mut(16), edit scratch: scratch.as_mut_slice().take_mut(15))
 
 // A job with too little output storage asks for more (status 2) and
@@ -563,3 +564,16 @@ pub fn test_forma_edit_resolve_short() -> bool:
 	let big=forma_edit_resolve(t: b"", roles: b"", name: b"absent", heads: heads.as_slice(), rows: rows.as_slice().take(0), edit err: err.as_mut_slice())
 	if (big>>32)!=1: return false
 	return forma_edit_resolve(t: b"", roles: b"", name: b"absent", heads: heads.as_slice(), rows: rows.as_slice().take(0), edit err: err.as_mut_slice().take_mut(8))==0x200000000
+
+// A list that ends the packet, with a count one past its items, is
+// refused rather than read past the end.
+@export_abi
+pub fn test_forma_edit_list_at_end() -> bool:
+	var restore: FixedArray[u8,128]=fixed_new()
+	let n=forma_edit_test_packet(edit p: restore.as_mut_slice(), tag: 11, name: b"// x", value: b"")
+	var words: FixedArray[u32,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var err: FixedArray[u8,256]=fixed_new()
+	if forma_edit_valid(p: restore.as_slice().take(n), i: 0, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit err: err.as_mut_slice())==FORMA_SHORT: return false
+	let count=forma_write(edit dst: restore.as_mut_slice(), pos: n-8, v: 2)
+	return forma_edit_valid(p: restore.as_slice().take(n), i: 0, edit words: words.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit err: err.as_mut_slice())==FORMA_SHORT
