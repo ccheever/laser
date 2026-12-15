@@ -1,7 +1,9 @@
 mod k;
 #[cfg(test)]
 mod tests;
-use std::io::Read;
+unsafe extern "C" {
+    fn getentropy(buf: *mut u8, len: usize) -> std::ffi::c_int;
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HashAlg {
     Sha256,
@@ -81,7 +83,10 @@ pub fn aes_gcm_encrypt(
     aad: &[u8],
     plaintext: &[u8],
 ) -> Result<Vec<u8>, CryptoError> {
-    let mut dst = vec![0; plaintext.len() + 16];
+    let n = u32::try_from(plaintext.len() + 16).map_err(|_| CryptoError::OperationFailed {
+        reason: message(99, 0, 0, ""),
+    })?;
+    let mut dst = vec![0; n as usize];
     status(
         k::sc_gcm(false, key, iv, aad, plaintext, &mut dst).unwrap(),
         key.len(),
@@ -95,7 +100,10 @@ pub fn aes_gcm_decrypt(
     aad: &[u8],
     ciphertext_and_tag: &[u8],
 ) -> Result<Vec<u8>, CryptoError> {
-    let mut dst = vec![0; ciphertext_and_tag.len().saturating_sub(16)];
+    let n = u32::try_from(ciphertext_and_tag.len()).map_err(|_| CryptoError::OperationFailed {
+        reason: message(99, 0, 0, ""),
+    })?;
+    let mut dst = vec![0; n.saturating_sub(16) as usize];
     status(
         k::sc_gcm(true, key, iv, aad, ciphertext_and_tag, &mut dst).unwrap(),
         key.len(),
@@ -142,7 +150,7 @@ fn derive(
             salt,
             info,
             iterations,
-            n as u64,
+            u64::try_from(n).unwrap(),
             dst,
         )
         .unwrap()
@@ -194,9 +202,8 @@ impl Ed25519SeedKeyPair {
     }
     pub fn generate() -> Result<Self, CryptoError> {
         let mut seed = [0; 32];
-        let ok = std::fs::File::open("/dev/urandom")
-            .and_then(|mut f| f.read_exact(&mut seed))
-            .is_ok();
+        // SAFETY: the OS fills at most the 32 writable bytes in this live array.
+        let ok = unsafe { getentropy(seed.as_mut_ptr(), seed.len()) == 0 };
         Self::finish(seed, ok)
     }
     pub fn from_seed(seed: [u8; 32]) -> Result<Self, CryptoError> {

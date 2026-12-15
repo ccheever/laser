@@ -3,34 +3,43 @@ import fcntl
 import os, platform, subprocess, sys, json, shlex, hashlib
 from workspace import Path, prepare, shutil, re
 
+from mutate import canonical, join, tests
+
+mode = sys.argv[1:] or ['full']
+if mode not in (['full'], ['bench'], ['k'], ['vectors']):
+    sys.exit('usage: check.sh [full|bench|k|vectors]')
+bench = mode == ['bench']
 root = Path.cwd()
-lane = Path(os.environ['LANE_ROOT'])
-scratch = lane / 'scratch'
-# The Cargo overlay and target directory are shared by the three checkouts.
+target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
+os.environ['CARGO_TARGET_DIR'] = str(target)
+scratch = target / 'module-audit'
+scratch.mkdir(parents=True, exist_ok=True)
 lease = (scratch / 'modules.lock').open('a')
 fcntl.flock(lease, fcntl.LOCK_EX)
 d = scratch / root.name
 d.mkdir(exist_ok=True)
-tools = scratch / 'bin'
-tools.mkdir(exist_ok=True)
-if not (tools / 'ar').exists():
-    (tools / 'ar').symlink_to(shutil.which('llvm-ar'))
-os.environ['PATH'] = f'{tools}:/opt/homebrew/opt/llvm@22/bin:' + os.environ['PATH']
-laser = os.environ['LASER']
+print('Output directory', d, flush=True)
+os.environ.update(TMPDIR=str(d), CLANG_MODULE_CACHE_PATH=str(scratch/'clang'),
+                  SWIFT_MODULECACHE_PATH=str(scratch/'swift'))
+laser = str(Path(shutil.which(os.environ['LASER'])).resolve())
 work = scratch / 'reference'
 name = 'exact-' + root.name
 crate = work / 'modules' / root.name
 oracle = root / 'oracle'
-pin = Path(os.environ['KPORT'])
-report = dict(rust_pin=(pin/'exact3-pin').read_text().strip(),
-              compiler_pin=(pin/'compiler-pin').read_text().strip(),host=platform.platform())
+report = dict(host=platform.platform())
 commands = report['setup'] = []
-bench = sys.argv[1:] == ['bench']
-evidence = Path('evidence.json')
+evidence = d/'evidence.json'
 
 
 def run(*args,cwd=d,mutant=False):
-    commands.append(shlex.join([str(a) for a in args]).replace(str(scratch),'$LANE_ROOT/scratch').replace(laser,'$LASER'))
+    cmd = shlex.join([str(a) for a in args])
+    for path, var in [(str(scratch), '$CARGO_TARGET_DIR/module-audit'), (str(root), '$CRATE'),
+                      (laser, '$LASER'), (str(Path(laser).parent), '$LASER_DIR')]:
+        cmd = cmd.replace(path, var)
+    if cwd != d:
+        where = '$LASER_SOURCE' if cwd == compiler_source else ('$RUST_TREE' if cwd == rust else '$WORK')
+        cmd = f'(cd {where} && {cmd})'
+    commands.append(cmd)
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
     if mutant:
         if p.returncode and json.loads(p.stdout)['failed']:
@@ -38,10 +47,6 @@ def run(*args,cwd=d,mutant=False):
     elif p.returncode == 0:
         return p.stdout
     raise RuntimeError(commands[-1]+'\n'+p.stderr[-3500:]+p.stdout[-2000:])
-
-
-def canonical(s):
-    return s.expandtabs(2).strip()+'\n'
 
 
 def sha(s):
@@ -63,25 +68,43 @@ def build():
     run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d,'--static-lib',d/'libport.a')
 
 
-prepare(lane/'rust',work,run)
-sources = Path('oracle/order').read_text().splitlines()
-body = '\n'.join(canonical(Path(p).read_text()) for p in sources)
 src = d/'port.lsrk'
+body = join()
 src.write_text(body)
 examples = crate/'examples'
-examples.mkdir(exist_ok=True)
-if not bench:
-    evidence.unlink(missing_ok=True)
+if mode != ['k']:
+    if not os.environ.get('RUST_TREE'):
+        sys.exit('Set RUST_TREE for Rust comparisons, or use check.sh k to run only K.')
+    rust = Path(os.environ['RUST_TREE']).resolve()
+    report['rustc'] = run('rustc', '--version').strip()
+    compiler_source = Path(os.environ.get('LASER_SOURCE', Path(laser).parent))
+    report['compiler_pin'] = run('git', 'rev-parse', 'HEAD', cwd=compiler_source).strip()
+    report['compiler_sha256'] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+    report['rust_pin'] = (run('git', 'rev-parse', 'HEAD', cwd=rust).strip()
+                          if (rust/'.git').exists() else os.environ.get('EXACT3_PIN'))
+    report['rust_lines'] = {f: (rust/'modules'/root.name/'src'/f).read_bytes().count(b'\n')
+                            for f in ('lib.rs', 'tests.rs')}
+    if work.exists():
+        shutil.rmtree(work)
+    prepare(rust,work,run)
+    examples.mkdir(exist_ok=True)
+if mode in (['full'], ['vectors']):
     # Registry already has serde_json and the unmodified crate as dependencies.
     harness=work/'modules/registry/examples'
     harness.mkdir(exist_ok=True)
     shutil.copyfile(oracle/'vectors.rs',harness/'vectors.rs')
     vectors = canonical(cargo('run','--quiet','-p','exact-module-registry','--example','vectors'))
-    (oracle/'vectors.txt').write_text(vectors)
+    (d/'vectors.txt').write_text(vectors)
+    if mode == ['vectors']:
+        sys.exit(0)
+    assert vectors == (oracle/'vectors.txt').read_text(), 'Rust vectors differ, see scratch vectors.txt'
+if not bench:
+    vectors = tests()
     count = vectors.count('pub fn test_')
     assert count>0
     report['source_sha256'] = sha(body)
-    two = report['rung2'] = dict(vectors=count,sha256=sha(vectors),commands=[],refused=[])
+    two = report['rung2'] = dict(vectors=(oracle/'vectors.txt').read_text().count('pub fn test_'),sha256=sha(vectors),commands=[],refused=[])
+    two['supplemental'] = count - two['vectors']
     commands = two['commands']
     test = d/'replay.lsrk'
     test.write_text(body+'\n'+vectors)
@@ -90,14 +113,15 @@ if not bench:
     assert set(verdict['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     two.update(arms=verdict['arms'],passed=count)
     print(name,'three arms',count,flush=True)
-    for line in (oracle/'mutations').read_text().splitlines():
-        old,new = line.split('|')
-        assert old in body,old
-        m=d/'mutant.lsrk'
-        m.write_text(body.replace(old,new,1)+'\n'+vectors)
-        run(laser,'test',m,'--json',mutant=True)
-        two['refused'].append(line)
-    assert two['refused']
+    if mode == ['full']:
+        for line in (oracle/'mutations').read_text().splitlines():
+            old,new = line.split('|')
+            assert old in body,old
+            m=d/'mutant.lsrk'
+            m.write_text(body.replace(old,new,1)+'\n'+vectors)
+            run(laser,'test',m,'--json',mutant=True)
+            two['refused'].append(line)
+        assert two['refused']
     one = report['rung1'] = dict(commands=[])
     commands = one['commands']
     one['native64']=proof('native64')
@@ -108,7 +132,8 @@ if not bench:
     assert int(wasm.split()[-1])==count
     one['wasm_tests']=count
     print('Lean',one['native64'],'Wasm',count,'mutations',len(two['refused']),flush=True)
-    evidence.write_text(json.dumps(report,indent=2)+'\n')
+    if mode == ['k']:
+        sys.exit(0)
 
 
 def integrate():
@@ -120,8 +145,9 @@ def integrate():
     original=source/'lib.rs'
     k=source/'k.rs'
     link=crate/'build.rs'
-    tests=(lane/'rust/modules'/root.name/'src/tests.rs').read_bytes()
+    tests=(rust/'modules'/root.name/'src/tests.rs').read_bytes()
     assert tests==(source/'tests.rs').read_bytes()
+    info['runtime_sha256'] = sha((oracle/'adapter/runtime.rs').read_text())
     info['adapter_sha256']=sha((oracle/'adapter/lib.rs').read_text())
     info['dependent_tests_sha256']=hashlib.sha256((work/'modules/registry/src/tests.rs').read_bytes()).hexdigest()
     info['tests_sha256']=hashlib.sha256(tests).hexdigest()
@@ -129,21 +155,31 @@ def integrate():
         shutil.copyfile(oracle/'adapter/lib.rs',original)
         shutil.copyfile(d/'port.rs',k)
         assert (source/'tests.rs').read_bytes()==tests
-        link.write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");println!("cargo:rustc-link-lib=static=port");}\n')
+        link.write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("PORT_DIR"));println!("cargo:rustc-link-lib=static=port");}\n')
+        os.environ['PORT_DIR'] = str(d)
         for key,pkg in [('crate',name),('dependent','exact-module-registry')]:
             result=cargo('test','--lib','-p',pkg)
             print(result,flush=True)
             info[key]=re.findall(r'test (\S+) \.\.\. ok',result)
             info[key+'_passed']=len(info[key])
             assert len(info[key])==int(re.search(r'test result: ok. (\d+) passed',result)[1])>0
+        # Supplemental exercises run separately from the untouched suites.
+        shutil.copyfile(oracle/'adapter/runtime.rs',source/'runtime.rs')
+        with original.open('a') as f:
+            f.write('\n#[cfg(test)] mod runtime;\n')
+        result = cargo('test','--lib','-p',name,'--','runtime::')
+        print(result,flush=True)
+        info['runtime'] = re.findall(r'test (runtime::\S+) \.\.\. ok',result)
+        assert info['runtime']
     finally:
-        shutil.copyfile(lane/'rust/modules'/root.name/'src/lib.rs',original)
+        (source/'runtime.rs').unlink(missing_ok=True)
+        shutil.copyfile(rust/'modules'/root.name/'src/lib.rs',original)
         k.unlink(missing_ok=True)
         link.unlink(missing_ok=True)
     evidence.write_text(json.dumps(report,indent=2)+'\n')
 
 
-if not bench and (oracle/'adapter/lib.rs').exists():
+if not bench:
     integrate()
 
 
@@ -151,7 +187,8 @@ def measure():
     import statistics
     build()
     example=examples/'baseline.rs'
-    example.write_text('#[path="'+str(d/'port.rs')+'"] mod k;\n'+(oracle/'bench.rs').read_text()+'''
+    shutil.copyfile(d/'port.rs', examples/'bindings.rs')
+    example.write_text('#[path="bindings.rs"] mod k;\n' +(oracle/'bench.rs').read_text()+'''
 fn main(){
     use std::{hint::black_box,time::Instant};
     assert_eq!(once(true),once(false));
@@ -163,13 +200,17 @@ fn main(){
     cargo('rustc','--release','-p',name,'--example','baseline','--','-Lnative='+str(d),'-lstatic=port')
     exe=Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/baseline'
     def sample(arm):
-        out=subprocess.run(['/usr/bin/time','-l',exe,arm],text=True,capture_output=True,check=True)
-        return [int(out.stdout),int(re.search(r'(\d+)\s+maximum resident set size',out.stderr)[1])]
+        # The executable prints one integer. wait4 returns this child's high water mark.
+        with subprocess.Popen([exe,arm], stdout=subprocess.PIPE, text=True) as proc:
+            _, status, usage = os.wait4(proc.pid, 0)
+            proc.returncode = os.waitstatus_to_exitcode(status)
+            assert not proc.returncode, proc.returncode
+            return [int(proc.stdout.read()), usage.ru_maxrss * (1 if sys.platform == 'darwin' else 1024)]
     sample('k')
     sample('rust')
     pairs=[{arm:sample(arm) for arm in (['k','rust'] if i%2 else ['rust','k'])} for i in range(7)]
     result=dict(workload=root.name,units=['elapsed_ns','peak_process_rss_bytes'],pairs=pairs,
                 medians={a:[statistics.median(p[a][i] for p in pairs) for i in range(2)] for a in ('rust','k')})
     print(json.dumps(result,indent=2))
-    (oracle/'baseline.json').write_text(json.dumps(result,indent=2)+'\n')
+    (d/'baseline.json').write_text(json.dumps(result,indent=2)+'\n')
 if bench: measure()
