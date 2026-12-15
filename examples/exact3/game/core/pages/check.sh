@@ -10,11 +10,19 @@ if [[ ${1:-check} != build ]]; then export RUST_TREE=$(realpath "${RUST_TREE:?}"
 w=$(mktemp -d "$CARGO_TARGET_DIR/pages.XXXXXXXX")
 export TMPDIR="$w"
 echo "Results in $w"
+# lld 21 cannot parse arm64e.x1 in the macOS 27 SDK stubs.
+if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
+    sdk=$(pkgutil --files com.apple.pkg.CLTools_SDK_macOS_LMOS 2>/dev/null |
+        awk '/MacOSX26[.][0-9]+[.]sdk$/ {print; exit}' || true)
+    if [[ -n $sdk && -d /$sdk ]]; then export SDKROOT="/$sdk"; fi
+fi
 cd "$g/.."
-mapfile -t base < base/join
+base=()
+while IFS= read -r file; do base+=("$file"); done < base/join
 cat "${base[@]}" > "$w/pages.lsrk"
 cd "$g"
-mapfile -t parts < join
+parts=()
+while IFS= read -r file; do parts+=("$file"); done < join
 cat "${parts[@]}" >> "$w/pages.lsrk"
 cd "$w"
 python3 "$g/oracle/audit.py" pages.lsrk | tee audit.log
@@ -25,13 +33,13 @@ done
 "$LASER" build pages.lsrk --release --lean --target=wasm32 -o pages.wasm
 if [[ ${1:-check} == build ]]; then exit 0; fi
 rustc --version | tee rustc.log
-if [[ -f "${KPORT:-.}/compiler-pin" ]]; then cat "$KPORT/compiler-pin" > compiler.log
-else echo "${COMPILER_PIN:?provide the compiler commit}" > compiler.log; fi
+printf '%s\n' "${K_PIN:-${LASER_PIN:-${COMPILER_PIN:?provide the compiler commit}}}" > compiler.log
 cd "$RUST_TREE/game"
 cp core/src/paged_index.rs "$w/reference.rs"
 if [[ ${1:-check} == bench ]]; then
     cargo build --offline --locked -p exact-game-core --release --message-format=json > "$w/release.jsonl"
-    mapfile -t libs < <(python3 "$g/oracle/deps.py" "$w/release.jsonl")
+    libs=()
+    while IFS= read -r flag; do libs+=("$flag"); done < <(python3 "$g/oracle/deps.py" "$w/release.jsonl")
     cp "$g/oracle/bench.rs" "$w"
     PAGES_ABI="$w/abi/pages.rs" rustc --edition 2021 -O -C overflow-checks=yes -C debug-assertions=no \
         "${libs[@]}" -Lnative="$w" -lstatic=pages "$w/bench.rs" -o "$w/bench"
@@ -40,7 +48,8 @@ if [[ ${1:-check} == bench ]]; then
     exit 0
 fi
 cargo build --offline --locked -p exact-game-core --message-format=json > "$w/cargo.jsonl"
-mapfile -t libs < <(python3 "$g/oracle/deps.py" "$w/cargo.jsonl")
+libs=()
+while IFS= read -r flag; do libs+=("$flag"); done < <(python3 "$g/oracle/deps.py" "$w/cargo.jsonl")
 cd "$w"
 python3 "$g/oracle/registration.py" "$RUST_TREE/game/core/tests/paged/registration.rs"
 cd "$RUST_TREE/game"
@@ -75,3 +84,4 @@ python3 "$g/oracle/mutate.py" "$g" | tee mutations.log
 ( source "$g/oracle/store.sh" )
 ( source "$g/oracle/adapter/check.sh" )
 python3 "$g/oracle/evidence.py" "$g"
+[[ ! -e integration.failed ]]

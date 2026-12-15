@@ -1,6 +1,6 @@
 """Rebuild the mutated copy and replay all committed traces as a native executable."""
 from pathlib import Path
-import os, re, subprocess, tempfile
+import os, re, resource, subprocess, tempfile
 g=Path.cwd()
 data=Path(os.environ.get("PAGES_DATA",g.parent/'vendor/game/data'))
 o=g/'oracle'
@@ -18,6 +18,9 @@ for i,(name,ty) in enumerate(tests,1):
 src+='\treturn 0\n'
 with tempfile.TemporaryDirectory() as w:
     Path(w,'vectors.lsrk').write_text(src)
-    output=subprocess.check_output(['timeout','-k','1','15',os.environ['LASER'],'run','vectors.lsrk','--entry','verify_pages'],cwd=w,text=True)
+    # A mutated loop can spin inside the native child of laser run.
+    # Bound CPU in each child as well as the launcher.
+    resource.setrlimit(resource.RLIMIT_CPU, (6, 7))
+    output=subprocess.check_output([os.environ['LASER'],'run','vectors.lsrk','--entry','verify_pages'],cwd=w,text=True,timeout=30)
     print(output)
     assert output.strip()=='0',output
