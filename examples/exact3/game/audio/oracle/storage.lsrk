@@ -125,3 +125,26 @@ pub fn test_ga_error_storage() -> bool:
 	if ga_refused_same(a: a.as_slice(), b: b.as_slice(), x: b"", y: b""): return false
 	e[1]=8
 	return ga_refused(code: 475, args: e.as_slice(), edit dst: b.as_mut_slice())==8 and b[2]==0
+
+@export_abi
+pub fn test_ga_mixer_storage() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64,64]=fixed_new()
+	var buffer: FixedArray[f32,512]=fixed_new()
+	var dst: FixedArray[f32,2]=fixed_new()
+	var levels: FixedArray[u64,4]=fixed_new()
+	var bytes: FixedArray[u64,1]=fixed_new()
+	var report: FixedArray[u64,5120]=fixed_new()
+	var h: FixedArray[u64,9]=fixed_new()
+	if ga_room(buses: 1, commands: 0, ticks: 1, frames: 1, edit sizes: h.as_mut_slice())!=9: return false
+	if h[4]!=4 or h[5]!=5120 or h[6]!=256 or h[7]!=1 or h[8]!=1: return false
+	m[0]=2
+	m[5]=1
+	m[28]=1
+	m[12]=77
+	h[0]=991
+	if ga_render_finish(edit m: m.as_mut_slice(), bank: bytes.as_slice(), q: bytes.as_slice(), data: b"", edit report: report.as_mut_slice(), edit bus: buffer.as_mut_slice(), edit dst: dst.as_mut_slice(), edit levels: levels.as_mut_slice(), to: 1, clamp: true, ready: false, edit header: h.as_mut_slice())!=470: return false
+	if ga_render_finish(edit m: m.as_mut_slice(), bank: bytes.as_slice(), q: bytes.as_slice(), data: b"", edit report: report.as_mut_slice(), edit bus: buffer.as_mut_slice(), edit dst: dst.as_mut_slice(), edit levels: levels.as_mut_slice(), to: 1, clamp: true, ready: true, edit header: h.as_mut_slice())!=8: return false
+	if m[8]!=0 or m[12]!=77 or h[0]!=991: return false
+	if ga_render_finish(edit m: m.as_mut_slice(), bank: bytes.as_slice(), q: bytes.as_slice(), data: b"", edit report: report.as_mut_slice(), edit bus: buffer.as_mut_slice(), edit dst: dst.as_mut_slice(), edit levels: levels.as_mut_slice(), to: 0, clamp: true, ready: true, edit header: h.as_mut_slice())!=0: return false
+	return h[0]==2 and h[4]==77 and h[5]==1 and m[12]==0

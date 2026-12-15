@@ -6,7 +6,7 @@ game/audio/src/facts.rs,226,src,complete,3,facts.lsrk,K selects the master row a
 game/audio/src/facts/tests.rs,121,test,replayed,3,,Unchanged Cargo cases through K. Full suite native only
 game/audio/src/ledger.rs,89,src,complete,3,ledger.lsrk,K ordered retention and projection events with checked loans and published snapshot. Rust translates CueKey views
 game/audio/src/lib.rs,456,src,partial,3,lib.lsrk world.lsrk,K builders and fixed point. Rust const names and component ABI and World borrow
-game/audio/src/mixer.rs,1014,src,partial,3,mixer.lsrk clock.lsrk,Host reserves vectors and exchanges published output
+game/audio/src/mixer.rs,1014,src,complete,3,mixer.lsrk clock.lsrk,K requests capacities and consumes allocation status. K validates buffers and publishes a render header on success
 game/audio/src/mixer/admit.rs,212,src,complete,3,admit.lsrk clock.lsrk,Admission and pending order in K
 game/audio/src/modal.rs,334,src,complete,3,modal.lsrk,K mode table drives synthesis and const view. K validates both work buffers
 game/audio/src/refusal.rs,325,src,complete,3,refusal.lsrk,K packs nested typed leaves and compares and formats them. Host projects shared Argument and static strings

@@ -15,16 +15,19 @@ fn returned(code: u32, e: &[u64]) -> Result<(), Refused> {
         Err(error(code, e))
     }
 }
-fn room(nb: usize, commands: usize, ticks: usize, frames: usize) -> [usize; 6] {
-    let mut r = [0; 6];
-    k::ga_room(
-        nb.try_into().unwrap(),
-        commands.try_into().unwrap(),
-        ticks.try_into().unwrap(),
-        frames.try_into().unwrap(),
-        &mut r,
-    )
-    .unwrap();
+fn room(nb: usize, commands: usize, ticks: usize, frames: usize) -> [usize; 9] {
+    let mut r = [0; 9];
+    assert_eq!(
+        k::ga_room(
+            nb.try_into().unwrap(),
+            commands.try_into().unwrap(),
+            ticks.try_into().unwrap(),
+            frames.try_into().unwrap(),
+            &mut r,
+        )
+        .unwrap(),
+        9
+    );
     r.map(|x| x.try_into().unwrap())
 }
 pub struct Mixer {
@@ -41,18 +44,13 @@ fn reserve<T>(v: &mut Vec<T>, n: usize) -> Result<(), TryReserveError> {
     v.clear();
     v.try_reserve_exact(n)
 }
-fn buffers(
-    out: &mut Rendered,
-    sizes: [usize; 6],
-    ticks: usize,
-    buses: usize,
-) -> Result<(), TryReserveError> {
+fn buffers(out: &mut Rendered, sizes: [usize; 9]) -> Result<(), TryReserveError> {
     reserve(&mut out.samples, sizes[3])?;
-    out.levels.resize_with(buses, || (BusId::MASTER, vec![]));
+    out.levels.resize_with(sizes[7], || (BusId::MASTER, vec![]));
     for (_, l) in &mut out.levels {
-        reserve(l, ticks)?;
+        reserve(l, sizes[8])?;
     }
-    let n = sizes[5] / 20;
+    let n = sizes[6];
     reserve(&mut out.sounds, n)?;
     reserve(&mut out.late, n)?;
     reserve(&mut out.dropped, n)
@@ -148,8 +146,8 @@ impl Mixer {
         reserve(&mut self.incoming, sizes[2]).unwrap();
         reserve(&mut self.levels, sizes[4]).unwrap();
         reserve(&mut self.report, sizes[5]).unwrap();
-        buffers(&mut self.spare, sizes, ticks, nb).unwrap();
-        buffers(spare, sizes, ticks, nb).unwrap();
+        buffers(&mut self.spare, sizes).unwrap();
+        buffers(spare, sizes).unwrap();
     }
     pub fn render(
         &mut self,
@@ -174,7 +172,7 @@ impl Mixer {
         out: &mut Rendered,
         clamp: bool,
     ) -> Result<(), Refused> {
-        let mut info = [0; 7];
+        let mut info = [0; 8];
         let end = ticks.end.0;
         let code = k::ga_reserve(&mut self.m, ticks.start.0, end, hz, &mut info).unwrap();
         returned(code, &info)?;
@@ -182,24 +180,24 @@ impl Mixer {
             info[0] as usize,
             info[3] as usize,
             info[4] as usize,
-            self.m[28] as usize,
+            info[7] as usize,
         );
         let sizes = room(nb, queued, n, frames);
         let r = &mut self.spare;
-        if buffers(r, sizes, n, nb)
+        let ready = buffers(r, sizes)
             .and_then(|_| reserve(&mut self.levels, sizes[4]))
             .and_then(|_| reserve(&mut self.report, sizes[5]))
-            .is_err()
-        {
-            return Err(error(k::ga_alloc_failure(&mut self.m, end).unwrap(), &info));
+            .is_ok();
+        if ready {
+            if info[6] != 0 {
+                std::hint::black_box(vec![0u8; info[6] as usize]);
+            }
+            r.samples.resize(sizes[3], 0.);
+            self.levels.resize(sizes[4], 0);
+            self.report.resize(sizes[5], 0);
         }
-        if info[6] != 0 {
-            std::hint::black_box(vec![0u8; info[6] as usize]);
-        }
-        r.samples.resize(sizes[3], 0.);
-        self.levels.resize(sizes[4], 0);
-        self.report.resize(sizes[5], 0);
-        let status = k::ga_render(
+        let mut h = [0; 9];
+        let status = k::ga_render_finish(
             &mut self.m,
             &self.bank.sounds,
             &self.q,
@@ -210,13 +208,16 @@ impl Mixer {
             &mut self.levels,
             end,
             clamp,
+            ready,
+            &mut h,
         )
         .unwrap();
-        assert_eq!(status, 0);
-        r.rate = self.m[0] as _;
-        r.ticks = ticks;
-        r.first = info[5];
-        r.repeated = self.m[33] as _;
+        returned(status, &info)?;
+        r.rate = h[0] as _;
+        r.ticks = Tick(h[1])..Tick(h[2]);
+        r.first = h[3];
+        r.repeated = h[4] as _;
+        let nb = h[5] as usize;
         for (i, (id, l)) in r.levels.iter_mut().enumerate() {
             *id = BusId(self.bank.buses[i * 24]);
             for tick in self.levels.chunks_exact(nb * 4) {
@@ -229,7 +230,7 @@ impl Mixer {
                 });
             }
         }
-        for w in self.report.chunks_exact(20).take(self.m[29] as _) {
+        for w in self.report.chunks_exact(20).take(h[6] as _) {
             r.sounds.push(Span {
                 key: rows::key(w),
                 sound: SoundId(w[6]),
@@ -239,10 +240,10 @@ impl Mixer {
                 end: (w[10] != 0).then_some(w[11]),
             });
         }
-        for w in self.report.chunks_exact(20).take(self.m[30] as _) {
+        for w in self.report.chunks_exact(20).take(h[7] as _) {
             r.dropped.push(rows::key(&w[12..]));
         }
-        for w in self.report.chunks_exact(20).take(self.m[31] as _) {
+        for w in self.report.chunks_exact(20).take(h[8] as _) {
             r.late.push(Late {
                 sequence: w[18],
                 by: w[19],
