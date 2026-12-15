@@ -29,3 +29,8 @@ def audit(root,rust,work,run,evidence):
     print(output,end='')
     evidence['rungs']['2'][-1].update({k:int(n) for k,n in re.findall(r'(\w+)=(\d+)',output)})
     run(2,'./argv','--skip',skip_probe=True)
+    run(2,'rustc','--edition=2021','@deps','-O','-Ldependency=abi','--extern=cl_mixed=libcl_mixed.rlib',
+        '--extern=cl_abi=abi/libcl_abi.rlib',root/'oracle/bindings.rs','-o','binding-test')
+    output=run(2,'./binding-test')
+    print(output,end='')
+    evidence['rungs']['2'][-1].update({k:int(n) for k,n in re.findall(r'(\w+)=(\d+)',output)})
