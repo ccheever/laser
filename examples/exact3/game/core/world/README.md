@@ -50,7 +50,7 @@ postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 18,530 lines of oracle code include the Rust observers, K replay driver,
+Its 18,695 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -132,11 +132,15 @@ releasing the writer. K hashes the presence byte and canonical word
 with game/data's length-prefixed SipHash and invalidates the digest on
 change. A content owner supplies its sealed digest on replacement.
 
-The [typed path](access.lsrk) keeps a u64 per slot. Zero is free,
+[GcResourceGuards](guard_owner.lsrk) stores a content flag and a u64
+in a typed K arena per World. Each [transition](access.lsrk) operates
+on the selected slot. The packed control retains its own copy of
+that word to compare the same transitions. Zero is free,
 u64 max means one writer, and other values count readers. Pass the
 current word and the backing borrow result to gc_resource_open.
 Only a zero status grants access. Status 1 means unset, 2 conflict,
 3 frozen world, 4 immutable content and 5 exhausted reader count.
+The session refuses a nonexistent physical slot with status 6.
 Keep the returned word until another admission or release changes
 it. Call gc_resource_close once for each successful guard, using
 the current word and the guard's mode. The Rust host retains

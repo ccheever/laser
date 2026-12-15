@@ -1821,3 +1821,21 @@ tests passed. The driver approved 39/49 sites on each target with
 All 10 targeted and 12 automatic edits failed without timeouts.
 The native adapter passed 38 controls with one ignored and refused
 86 omissions, including four session bindings and the packed lookup.
+
+[observed] On 335a4d45 [GcResourceGuards](world/guard_owner.lsrk)
+keeps the active readers or exclusive writer and the content flag
+of each resource in a K arena. The host retains RefCell to protect
+the typed value, including encoder borrows outside the public API.
+A guard starts before downcasting. Its drop reports release to K
+on normal return and unwind.
+
+Two three-arm tests passed. The driver approved 23/31 with eight
+residual on each target. Wasm matched 46,656 bytes in a 2,912-byte
+module. These are the original 972 seeded transactions. The guard
+replay checks admissions and releases. The older replay checks
+the values and hashes. All 15 targeted edits failed. The automatic
+sweep refused 20/21 with no timeouts. Its [sole survivor](world/mutation-survivors.tsv)
+wrote the unchanged entry back on refusal. The live adapter passed
+38 controls with one ignored and refused 91 omissions. Six additional
+public tests including the unwind probe passed on that library.
+Their 1,014 operations compared byte for byte with the Rust oracle.

@@ -50,6 +50,7 @@ bindings = {}
 for kind, label, test, expected in [
         ('break','owner','paged_breaks',{'append','take','read'}),
         ('stage','stage_owner','staging_keys',{'admit','finish'}),
+        ('guard','guard_owner','resource_refusals',{'register','open','close'}),
         ('list','list_owner','resource_refusals',{'register','slot'}),
         ('column','column_owner','staging_keys',{'add','find'}),
         ('scratch','scratch_owner','nested_scratch',{'start','begin','take','give','snapshot'})]:
@@ -195,6 +196,7 @@ packed.update(stage)
 assert 'gc_staging_column' in sites
 packed.add('gc_staging_column')
 packed.add('gs_listed_slot')
+packed.add('gc_resource_close')
 scratch = {'gc_scratch_init','gc_scratch_epoch','gc_world_with_scratch','gc_scratch_return'}
 assert scratch <= sites
 packed.update(scratch)
@@ -254,7 +256,7 @@ for name in sorted(sites):
         test = 'resource_cells'
     if name == 'gc_seal_claim':
         test = 'resource_seals'
-    if name == 'gs_listed_slot':
+    if name in ('gs_listed_slot','gc_resource_close'):
         test = 'resource_refusals'
     if name in ('gc_world_missing', 'gs_allocator_matches'):
         test = 'required_components'

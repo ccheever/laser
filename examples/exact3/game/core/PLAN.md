@@ -148,6 +148,24 @@ without the Rust tree. The full check also runs every landed group check,
 the lead's differential replay and adapter. The root evidence distinguishes
 group check exits from coverage claims in individual ledgers.
 
+## Persistent native owners
+
+[oracle/build.sh](oracle/build.sh) also runs the
+[owner build](oracle/adapter/owner.py). Each native owner has one
+entry file, one generated Rust binding and one static archive. Keep
+the executable methods and private helpers together in that entry.
+Share imported public records through fields.lsrk. The break page
+imports GcEntity there. When a helper also has a public joined ABI,
+the private entry drops the export annotation to avoid a second
+definition at link time. Keep these owner files out of the flat join.
+
+For Wasm, create the owner inside the replay, pass loans for inputs
+and results and compare the same sequence of calls in one invocation.
+The World receipt checks that each driver starts with its native
+source. The [runtime audit](oracle/adapter/bypass.py) instruments
+each method and both construction calls. Keep the packed controls
+in a separate executable so their omissions remain testable too.
+
 ## Exchange vocabulary
 
 Names below omit the `Gc` prefix. These are value contracts. Only the owner

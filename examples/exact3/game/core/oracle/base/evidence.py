@@ -104,6 +104,10 @@ assert digest('column-owner/column_owner.lsrk') == digest(g/'world/column_owner.
 for method in ('new','create','register','slot'):
     assert bypasses['list_owner_'+method] == 'resource_refusals'
 assert bypasses['gs_listed_slot'] == 'resource_refusals'
+for method in ('new','create','register','open','close'):
+    assert bypasses['guard_owner_'+method] == 'resource_refusals'
+assert bypasses['gc_resource_open'] and bypasses['gc_resource_close'] == 'resource_refusals'
+assert Path('guard-owner/guard_owner.lsrk').read_bytes().endswith((g/'world/guard_owner.lsrk').read_bytes())
 assert Path('list-owner/list_owner.lsrk').read_bytes().endswith((g/'world/list_owner.lsrk').read_bytes())
 for method in ('new','create','take','give'):
     assert bypasses['scratch_owner_'+method] == 'nested_scratch'
@@ -133,6 +137,11 @@ receipt = {
     'compiler_sha256': laser_hash, 'lean_checker_sha256': checker_hash,
     'crate': 'exact-game-core',
     'group': 'base',
+    'resource_guards': {
+        'owner_sha256': digest('guard-owner/guard_owner.lsrk'),
+        'binding_sha256': digest('guard-owner/abi/guard_owner.rs'),
+        'archive_sha256': digest('libguards.a'),
+    },
     'resource_lists': {
         'owner_sha256': digest('list-owner/list_owner.lsrk'),
         'binding_sha256': digest('list-owner/abi/list_owner.rs'),

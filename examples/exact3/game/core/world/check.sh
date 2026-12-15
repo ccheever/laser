@@ -71,6 +71,11 @@ bash "$here/oracle/resources/record.sh" "$out"
 bash "$here/oracle/string_resources/check.sh" "$out"
 cmp boundary.txt "$here/oracle/resources/boundary.txt"
 python3 "$here/oracle/resources/assemble.py"
+mkdir guard_owner
+(
+    cd guard_owner
+    python3 "$here/oracle/resources/session.py"
+)
 bash "$here/oracle/scratch/record.sh" "$out"
 python3 "$here/oracle/scratch/vectors.py"
 mkdir scratch_owner

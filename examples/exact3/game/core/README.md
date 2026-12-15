@@ -69,19 +69,23 @@ files are vendored unchanged for gd_utf8 and gd_fnv1a.
 The integration adapter links the joined production library. The
 root check starts from the [Schema overlay](schema/oracle/adapter)
 and installs World and [Delivery](delivery/oracle/adapter) in the same
-scratch tree. All three use the joined ABI and archive. World
-also links the generated session binding for [pending pose
-breaks](world/break_owner.lsrk). A K arena holds the entities on
-each page across native calls. Rust holds the session directory.
-A second session keeps [staging occupancy](world/stage_owner.lsrk)
-in K until commit or cancellation. A third holds the immutable
-[saved column directory](world/column_owner.lsrk) from the first
-lookup until the schema is released. The fourth retains
-[scratch tickets and epochs](world/scratch_owner.lsrk) across
-callbacks, including caught panics. The fifth holds
-[resource list bases](world/list_owner.lsrk) in registration order.
-The generated owner bindings
-are built from the same sources as the portable replays.
+scratch tree. All three use the joined ABI and archive.
+World also links generated bindings for six native K owners. The
+[owner build](oracle/adapter/owner.py) uses the same implementation
+sources as the portable replays.
+
+| K owner | Retained state | Release or reuse |
+|---|---|---|
+| [Pending pose breaks](world/break_owner.lsrk) | Entity handles on a page | Drain consumes the page. A later append reuses it. |
+| [Staged keys](world/stage_owner.lsrk) | Occupied ordinals per column | Commit or drop the staging. |
+| [Saved columns](world/column_owner.lsrk) | Ids, slots and writer flags | Release the immutable schema. |
+| [Scratch loans](world/scratch_owner.lsrk) | Epochs, tickets and clear charges | Return the ticket on drop. Retain the slot across ticks. |
+| [Resource lists](world/list_owner.lsrk) | List ids and bases in registration order | Release the World. |
+| [Resource guards](world/guard_owner.lsrk) | Readers, writer and content flags | Return a hold on drop. Retain the slot for the World. |
+
+Rust keeps the session handles, the break page directory, typed
+payloads and the callbacks that operate on them.
+
 Only Delivery's separate names helper uses RUSTC_BOOTSTRAP=gc_names
 for const_eval_select. Its runtime constructors call K. The game,
 Cargo tests and rustdoc use their normal settings. World still has
@@ -1014,9 +1018,9 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,556 lines of oracle/base code and 1,906 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 1,086
-lines bridge Rust calls, 108 exercise the adapter and 712 prepare
+The 1,565 lines of oracle/base code and 1,988 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 1,172
+lines bridge Rust calls, 108 exercise the adapter and 708 prepare
 and run the overlay and bypass checks.
 Another 394 lines in oracle/ build and diagnose the join, probe imports,
 verify the tools and count scaffolding. The 175 lines in oracle/ledger.py

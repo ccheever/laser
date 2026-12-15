@@ -21,7 +21,7 @@ def write_bridge(source, packed=False):
     source = source[:start] + (here / 'touch.rs').read_text() + source[end:]
     start = source.index('    #[track_caller]\n    pub fn get<R:')
     end = source.index('    /// The line that last wrote', start)
-    source = source[:start] + (here / 'access.rs').read_text() + '\n' + source[end:]
+    source = source[:start] + (here / f'access{mode}.rs').read_text() + '\n' + source[end:]
     start = source.index('#[track_caller]\nfn unset<R>')
     end = source.index('/// A resource, read.', start)
     source = source[:start] + (here / 'resource_text.rs').read_text() + '\n' + source[end:]
@@ -36,22 +36,14 @@ def write_bridge(source, packed=False):
         if tag != 0 {
             value.as_ref().unwrap().encode(w);
         }"""),
-        ('    value: RefCell<Value>,', '    value: RefCell<Value>,\n    holds: Cell<u64>,'),
+        ('    value: RefCell<Value>,', '    value: RefCell<Value>,' + ('\n    holds: Cell<u64>,' if packed else '')),
         ("    value: RefMut<'w, Value>,", "    value: RefMut<'w, Value>,\n    _access: Access<'w>,"),
         ("pub struct Res<'w, R>(CellRef<'w, R>);", """pub struct Res<'w, R>(CellRef<'w, R>, #[allow(dead_code)] Access<'w>);
 
-struct Access<'w>(&'w Cell<u64>, bool);
-
-impl Drop for Access<'_> {
-    fn drop(&mut self) {
-        let access = crate::gc::gc_resource_close(self.0.get(), self.1).unwrap();
-        assert_eq!(access.status, 0);
-        self.0.set(access.holds);
-    }
-}"""),
+""" + (here / f'release{mode}.rs').read_text().rstrip()),
         ('Fault, ListId, Revision', 'Fault, Revision'),
-        ('bases: Vec<(ListId, u32)>,', f'bases: {bases},'),
-        ('bases: schema.resource_bases.clone(),', 'bases,'),
+        ('bases: Vec<(ListId, u32)>,', f'bases: {bases},' + ('' if packed else '\n    guards: RefCell<crate::guard_owner::host::Session>,')),
+        ('bases: schema.resource_bases.clone(),', 'bases,' if packed else 'bases, guards,'),
         ('    mark: Cell<u64>,\n    hash: Cell<Option<u64>>,',
          '    stamp: Cell<crate::gc::GcResourceCell>,'),
         ('slot.hash.set(Some(value.digest));', 'slot.cache(value.digest);'),
