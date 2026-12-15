@@ -360,3 +360,9 @@ search compares UTF-8 by range and reports the first repeated row.
 The dotted-name audit found one equivalent mutation. Reading the
 required EOF at the end of the token prefix fails the identifier
 test before consuming anything. See mutation-survivors.tsv.
+
+[observed] The fourth merge at ff3c572c6 built for native64 and
+wasm32 without Rust. The focused lexer replay passed 57/57 on three
+builds, including control characters immediately outside the whitespace
+range and a refused string write retried into a larger loan at a
+nonzero offset. The short loan may retain unpublished bytes.

@@ -131,3 +131,15 @@ pub fn test_cs_mismatched_closer_stack() -> bool:
   if not cs_delimiter(b: 40, edit st:, edit stack: stack.as_mut_slice()): return false
   if not cs_delimiter(b: 93, edit st:, edit stack: stack.as_mut_slice()): return false
   return st.delims==1 and st.braces==1
+
+pub fn test_cs_string_trim_and_retry() -> bool:
+  if cs_white(8) or cs_white(14): return false
+  if cs_trim_end(src: b"x\x09\x0a\x0b\x0c\x0d", start: 0, end: 6)!=1: return false
+  if cs_trim_end(src: b"x\x09\x0dy\x0d", start: 0, end: 5)!=4: return false
+  var dst: FixedArray[u8, 3]=fixed_new()
+  let src=b"\x22ab\x22"
+  let rt=CsRawToken(kind: CS_STRING, start: 0, end: 4, line: 1, col: 1)
+  let short=cs_string(src:, rt:, start: 1, edit dst: dst.as_mut_slice().take_mut(2))
+  if short.status!=0 or short.value!=CS_NONE: return false
+  let ok=cs_string(src:, rt:, start: 1, edit dst: dst.as_mut_slice())
+  return ok.status==0 and ok.value==3 and dst[0]==0 and dst[1]==97 and dst[2]==98
