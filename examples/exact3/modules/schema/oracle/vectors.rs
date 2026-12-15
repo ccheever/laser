@@ -972,6 +972,9 @@ fn fs_cases() {
             match op {
                 "test"|"have" if completion.1==8=>pending.push(("stat",path.clone())),
                 "stat" if completion.1==2=>pending.push(("list",path.clone())),
+                "stat" if completion.1==3 && t==Target::Macos && path.starts_with(dir.join("Frameworks/macosx"))=>{
+                    pending.push(("alia",path.clone()));
+                }
                 "list"=>{
                     if path==dir && t.is_apple(){pending.push(("have",app.join("modules/Package.resolved")));}
                     for (name,_) in completion.3.iter().rev(){
@@ -1038,6 +1041,14 @@ fn fs_cases() {
     fs::remove_file(root.join("web/index.mjs")).unwrap();
     fs::create_dir(root.join("web/index.mjs")).unwrap();
     sample(Target::Web,&[]);
+    fs::remove_dir_all(root.join("web")).unwrap();
+    let deep=root.join("web").join("a/".repeat(63));
+    fs::create_dir_all(&deep).unwrap();
+    fs::write(deep.join("x"),"").unwrap();
+    assert!(sample(Target::Web,&[]).1.is_none());
+    fs::create_dir(deep.join("a")).unwrap();
+    fs::write(deep.join("a/y"),"").unwrap();
+    assert!(sample(Target::Web,&[]).1.unwrap().contains("too deep"));
     let framework=root.join("macos/Frameworks/macosx/Camera.framework");
     for key in ["A","B"]{
         let version=framework.join("Versions").join(key);
@@ -1061,6 +1072,7 @@ fn fs_cases() {
         let mut ops=vec![("stat",versions.as_path()),("link",current.as_path())];
         if !key.contains('/') {ops.push(("stat",&physical));}
         alias(&current,ops);
+        assert_eq!(sample(Target::Macos,&[]).1.is_none(),matches!(key,"A"|"B"));
         if key!="A" {fs::remove_file(&current).unwrap();}
     }
     let physical=versions.join("A");
@@ -1071,6 +1083,7 @@ fn fs_cases() {
         let mut ops=vec![("stat",versions.as_path()),("link",current.as_path()),("stat",physical.as_path()),("link",path.as_path())];
         if dest.contains("Current"){ops.push(("stat",&file));}
         alias(&path,ops);
+        assert_eq!(sample(Target::Macos,&[]).1.is_none(),dest.contains("Current"));
         fs::remove_file(path).unwrap();
     }
     for p in [&current,&physical,&versions.join("Missing"),&root.join("module.contract")]{

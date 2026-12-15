@@ -188,3 +188,8 @@ preflight_offline	if ms_num(s:, p: size)>MS_MAX_SIGNED_HEAD_BYTES:	if ms_num(s:,
 assemble_android_manifest	if close<op: return -2	if close<op: return -3
 parse_read	if id.len<6 or (id.len>6 and id[6]>=128 and id[6]<192):	if id.len<5 or (id.len>6 and id[6]>=128 and id[6]<192):
 parse_read	if id.len<6 or (id.len>6 and id[6]>=128 and id[6]<192):	if id.len<6:
+source_files	depth>=64	depth>64
+source_files	depth!=3 and depth!=4	depth!=3 or depth!=4
+source_files	if depth==4:	if depth==3:
+source_files	if ms_fs_kind(s:, p: as_u32(a))==5:	if ms_fs_kind(s:, p: as_u32(a))==6:
+source_files	let why=ms_fs_value(s:, p:)	let why=p+5

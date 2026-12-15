@@ -30,6 +30,19 @@ pub fn test_ms_limit_filesystem() -> bool:
 @export_abi
 pub fn test_ms_limit_rows() -> bool:
   facets no_gc, fuel
+  if not ms_rows(b"\x02\x00\x00\x00\x03\x00"): return false
+  if not ms_rows(b"\x02\x00\x00\x00\x03\x01"): return false
+  if ms_rows(b"\x01\x00\x00\x00\x03"): return false
+  if ms_rows(b"\x03\x00\x00\x00\x03\x00\x00"): return false
+  if ms_rows(b"\x02\x00\x00\x00\x03\x02"): return false
+  if ms_rows(b"\x02\x00\x00\x00\x00\x00"): return false
+  if ms_rows(b"\x02\x00\x00\x00\x01\xff"): return false
+  if ms_rows(b"\x02\x00\x00\x00\x02\x00"): return false
+  if ms_rows(b"\x02\x00\x00\x00\x06\x00"): return false
+  if ms_rows(b"\x06\x00\x00\x00\x06\x02\x00\x00\x00\x03"): return false
+  if ms_rows(b"\x01\x00\x00\x00\xff"): return false
+  if not ms_rows(b"\x01\x00\x00\x00\x00"): return false
+  if not ms_rows(b"\x02\x00\x00\x00\x63\xff"): return false
   return not ms_equal(s: b"", a: MS_NONE, b: MS_NONE)
 
 // Clip the private loan at the end of the four symbol columns. There is

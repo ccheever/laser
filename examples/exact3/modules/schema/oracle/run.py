@@ -250,6 +250,8 @@ if bench:
 if not bench:
     from adapter.overlay import install
     stage=report['rung3']=dict(commands=[],scope='original tests through K over typed loans and host request dispatch')
+    stage['executed_functions']=int(run('python3','-B',root/'oracle/trace.py',root/'oracle/vectors.jsonl'))
+    assert stage['executed_functions']==len(own)
     run('rustc','--edition=2021','--crate-name','schema_k','--crate-type=rlib',d/'schema.rs',
         '-Lnative='+str(d),'-lstatic=schema','-o',d/'libschema_k.rlib',cwd=work)
     run('rustc','--edition=2021','-O',root/'oracle/scalars.rs','--extern','schema_k='+str(d/'libschema_k.rlib'),
