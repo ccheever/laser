@@ -107,7 +107,7 @@ joins after I. B supplies primitive effects independently of D's lease policy.
 
 | Group | Needs | Contract |
 |---|---|---|
-| A pacing (lead) | api, web constants | fh_unit(), fh_native_options(replay), fh_measure(length pairs), fh_record(bytes, entries), fh_light(bytes, entries), fh_admit(FhRequest, FhBounds, mode), fh_service(edit FhService, op, FhRequest, FhCharge, flag) for extent, refusal, commit, slice, jump and queries |
+| A pacing (lead) | api, web constants | fh_unit(), fh_native_options(replay), fh_begin(), fh_measure(edit FhRequest, lengths: Slice[u32]), fh_record(bytes, entries), fh_light(bytes, entries), fh_admit(FhRequest, FhBounds, mode), fh_service_default(), fh_service(edit FhService, op, FhRequest, FhCharge, flag) for extent, refusal, commit, slice, jump and queries |
 | B names and faults | files, faults | fh_names_step(edit FhNames, FhIo, completions, edit bytes), fh_tally(edit FhCount, op, bytes), fh_fault_step(edit FhFault, call, file, range) |
 | C kind and ancestors | B, web codecs | fh_before_native, fh_before_numbered, fh_prepare_parent, fh_resolve_partition, fh_recover_ancestors on path bytes and edit Names. Return status and verified path |
 | D numbered disk | B C, files | fh_lease, fh_disk_open, fh_legacy_step, fh_disk_serve, fh_disk_step, fh_disk_close on edit FhDisk and FhLegacy or native dispatch, numbered requests and lease tokens |
@@ -119,6 +119,21 @@ joins after I. B supplies primitive effects independently of D's lease policy.
 | J native directory | C D I | fh_collection_partition, fh_account_collection_partition on text, fh_native_new, fh_native_create, fh_native_active, fh_native_open_next_when, fh_native_open, fh_native_destroy on FhDirectory and path, returning a checked handle or failure |
 | K store and directory | A D I J, web store, browser debt | fh_directory_open, fh_open_next_when, fh_close, fh_destroy, fh_get, fh_get_many, fh_range, fh_commit_held, fh_jump, fh_withdraw, fh_commit, fh_maintain, fh_space on edit FhHandle plus owned arenas, including observation and callback delivery |
 | L power cuts and probes | J K, reader, sqlite | fh_ledger_step(edit FhLedger, FhAction, edits), fh_guest_step, fh_store_probe, fh_collection_probe, fh_size over guest input and measurement requests. Isolate platform-only operations |
+
+### Group A calling convention
+
+Begin one request per batch. Pass windows of alternating key and value
+lengths in bytes. Deletions contribute zero value bytes. A false reply
+preserves the whole pre-window request. Admission uses the API durability
+tag and returns the API status. Only charge a measured, admitted request.
+
+Start a handle with fh_service_default(). Op 1 sets or clears an extent
+according to flag. Op 2 records refusal and op 3 settles a commit using
+FhCharge. Op 4 pays a slice with more in flag and read_split in charge.owes.
+Those four operations return 1. Op 5 consumes a jump with bulk_waits in
+flag and returns success as 1 or refusal as 0. Ops 6–11 read the maximum
+extent, need, serving, calls owed, fraction and rewrite_priced in order.
+Unused inputs may be zero. A zero flush size represents no flush.
 
 ## File assignments
 

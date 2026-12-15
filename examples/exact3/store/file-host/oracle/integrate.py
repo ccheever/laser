@@ -23,7 +23,7 @@ def prepare(work, workspace, run):
     debt = crate/"src/debt.rs"
     reference = debt.read_text()
     request = reference[reference.index("pub(crate) struct Request"):reference.index("impl Request")]
-    state = reference[reference.index("#[derive(Default)]"):reference.index("impl Service")]
+    state = reference[reference.index("pub(crate) struct Service"):reference.index("impl Service")]
     assert "fn " not in request + state
     debt.write_text("\n".join(constants+[request, state, Path("oracle/adapter/debt.rs").read_text()]))
     os.environ["RUSTFLAGS"] = os.environ["RUSTDOCFLAGS"] = " ".join(extern)
@@ -40,6 +40,9 @@ def suite(work, root, dependent, run, info, hourly=False):
     (work/(key+".log")).write_text(text)
     results = re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;', text)
     assert results and all(failed=="0" for _,failed,_ in results)
+    if not dependent and not hourly:
+        assert text.count("test service_tests::") == 5
+        assert text.count("test held_tests::a_light_request_is_32_entries_and_65_536_request_bytes ... ok") == 1
     if dependent:
         assert "seeded_interrupted_open_discards_staging_file ... ok" in text
     if hourly:

@@ -15,10 +15,12 @@ import shutil
 import subprocess
 import sys
 
-lane = Path(os.environ["LANE_ROOT"])
-work = lane / "scratch" / ("fh_bench" if sys.argv[1:] == ["bench"] else "fh")
+target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+work = target / ("fh_bench" if sys.argv[1:] == ["bench"] else "fh")
 work.mkdir(exist_ok=True)
 if platform.system() == "Darwin":
+    for key, tool in [("FH_CLANG","clang"), ("FH_LINKER","ld")]:
+        os.environ[key] = subprocess.check_output(["xcrun", "-f", tool], text=True).strip()
     (work/"bin").mkdir(exist_ok=True)
     ar = work/"bin/ar"
     ar.unlink(missing_ok=True)
@@ -27,16 +29,25 @@ if platform.system() == "Darwin":
     os.environ["PATH"] = str(ar.parent) + os.pathsep + os.environ["PATH"]
 laser = os.environ["LASER"]
 stock = work / "stock"
-reference = lane / "rust/store"
+reference = None if sys.argv[1:] == ["build"] else Path(os.environ["RUST_TREE"]).resolve()/"store"
+pin = os.environ.get("LASER_PIN", "dc92ac9bdf9c69cb80b57c2959c232341494323a")
+if "KPORT" in os.environ and "LASER_PIN" not in os.environ:
+    source = Path(os.environ["KPORT"])/"compiler-pin"
+    if source.exists():
+        pin = source.read_text().strip()
 evidence = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-                compiler_pin=(Path(os.environ["KPORT"])/"compiler-pin").read_text().strip(),
+                compiler_pin=pin, compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
                 host=platform.platform(), rung1=dict(commands=[]), rung2=dict(commands=[]),
                 rung3=dict(commands=[], passed=0))
 
 
 def run(stage, *args, cwd=work, reject=False, inputs=None):
-    cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
-    evidence[stage]["commands"].append("cd " + str(cwd).replace(str(lane), "$LANE_ROOT") + " && " + cmd)
+    cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(target), "$CARGO_TARGET_DIR").replace(str(Path.cwd()), "$CRATE")
+    invocation = "cd " + str(cwd).replace(str(target), "$CARGO_TARGET_DIR").replace(str(Path.cwd()), "$CRATE") + " && "
+    if inputs is not None:
+        (work/"inputs.txt").write_text(inputs)
+        cmd += " < $CARGO_TARGET_DIR/fh/inputs.txt"
+    evidence[stage]["commands"].append(invocation + cmd)
     print(stage, cmd.split(" --json")[0], flush=True)
     p = subprocess.run(args, cwd=cwd, input=inputs, capture_output=True, text=True)
     if (p.returncode != 0) != reject:
@@ -95,9 +106,12 @@ def build(raw):
     source.write_text(raw)
     proof = json.loads(run("rung1", laser, "verify", source, "--lean", "--json"))
     assert proof["ok"] and proof["lean_certify_ok"], proof
+    assert not proof["counterexamples"], proof["counterexamples"]
     approved = proof["lean_approved_sites"]
-    evidence["rung1"].update(functions=proof["verified_fns"], approved=approved,
+    evidence["rung1"].update(verified_functions=proof["verified_fns"], total_functions=proof["total_fns"],
+                             counterexamples=proof["counterexamples"], approved=approved,
                              residual=proof["lean_total_sites"]-approved)
+    (work/"lean.json").write_text(json.dumps(proof,indent=2)+"\n")
     run("rung1", laser, "build", source, "--release", "--lean", "--emit-abi", work,
         "--static-lib", work/"libfh.a")
 
@@ -113,6 +127,9 @@ def sources():
         raw += Path(f).read_text()+"\n"
     evidence.update(sources=["types.lsrk"]+providers+files, sha256=hashlib.sha256(
         (Path("types.lsrk").read_text()+raw).encode()).hexdigest())
+    names = re.findall(r"^(?:pub )?(?:const|record|fn|sum|owner) (\w+)", raw, re.M)
+    assert len(names)==len(set(names)), "duplicate declaration"
+    assert set(re.findall(r"\b(fh_\w+)\(", raw)).issubset(names), "unresolved K call"
     return raw
 
 
@@ -161,10 +178,12 @@ def bench():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["bench"]:
+    if sys.argv[1:] == ["build"]:
+        build(sources())
+    elif sys.argv[1:] == ["bench"]:
         bench()
     elif sys.argv[1:]:
-        raise SystemExit("usage: ./check.sh [bench]")
+        raise SystemExit("usage: ./check.sh [build|bench]")
     else:
         try:
             check()
