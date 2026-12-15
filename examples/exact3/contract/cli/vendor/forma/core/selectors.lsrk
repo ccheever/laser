@@ -1,0 +1,31 @@
+const FORMA_SELECTORS: u32=4096
+
+@export_abi
+pub fn forma_selector_limit() -> u32:
+	return FORMA_SELECTORS
+
+// 0 exhausted, 1 published, 2 more storage needed, 3 invalid continuation.
+// The first call publishes even the sole empty subset. Later calls preserve
+// the last pick on exhaustion or refusal, so the consumer can retry.
+@export_abi
+pub fn forma_subset(n, size: u32, first: bool, edit pick: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if size>n: return 0
+	if size>pick.len: return 2
+	if first:
+		for i in 0..<size:
+			pick[i]=i
+		return 1
+	var pivot=size
+	var previous: u32=0
+	for i in 0..<size:
+		let p=pick[i]
+		if p>=n or (i>0 and p<=previous): return 3
+		if p<n-size+i: pivot=i
+		previous=p
+	if pivot==size: return 0
+	let base=pick[pivot]+1
+	for i in pivot..<size:
+		pick[i]=base+(i-pivot)
+	return 1
