@@ -24,3 +24,14 @@ in a forward pass. Rust lends tree offsets and materializes Node values.
 The first integration build failed with E0277 at tables.rs:50 because
 child_lists_mut lends a slice. Write back the selected Vec fields directly.
 The scroll-only overlay passed 205 lower tests and 25 core-eval tests.
+
+Policy probes and the inherited style observer use a private test module
+in a scratch copy. The observer borrows a real Lowerer through the scope
+created for the reorderdrop regression in llp1245_regressions.rs. The
+first fixture extractor matched a later test and rustc reported E0425.
+Ending at the first assignment to errors keeps the source literal intact.
+All 602 Rust observations ran in the 86-test replay, including the actual
+handler on that action. The checks cover closed ternary IDs, redirects
+with repeated guards in private state, and the override order of nested
+frames. The private arm and guard projections do not replace the entry
+visitor. No speed claim follows from these tests.

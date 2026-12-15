@@ -19,6 +19,9 @@ pub fn error(data: &[u8], span: Span) -> LowerError {
         "lower-attr-tag" => "lower-attr-tag",
         "lower-layout-pan-cancel" => "lower-layout-pan-cancel",
         "lower-handler-tag" => "lower-handler-tag",
+        "lower-handler" => "lower-handler",
+        "lower-handler-type" => "lower-handler-type",
+        "lower-unknown-action" => "lower-unknown-action",
         "lower-dl-content" => "lower-dl-content",
         "lower-table-content" => "lower-table-content",
         "lower-route-field" => "lower-route-field",
@@ -78,4 +81,25 @@ pub fn tree(nodes:&[Node])->(Vec<u8>,Vec<List<'_>>){
         lists[id].2.push(subs);
     }
     (data,lists)
+}
+pub fn policy_stream(fields:&[Attr])->Stream{
+    let mut result=Stream::new();
+    for a in fields{
+        result.push(&a.name,&match &a.value {
+            Expr::Ident(id,s)=>Expr::Str(id.clone(),*s),
+            _=>Expr::Ident(String::new(),a.span)
+        });
+    }
+    result
+}
+pub fn leaves(value:&Expr)->Vec<u8>{
+    let mut s=Stream::new();
+    let mut stack=vec![value];
+    while let Some(v)=stack.pop(){
+        match v{
+            Expr::Ternary(_,a,b,_)=>{stack.push(b);stack.push(a)}
+            _=>s.push("",v)
+        }
+    }
+    s.data
 }

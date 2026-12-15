@@ -72,7 +72,7 @@ fn scroll(){
         let observe=|b,c|diag(check(&a,b,c,span).err());
         answer("scroll",format!("cl_attributes_scroll_case(tag:{},fixed:{},a:{data},flags:{flags},lo:{},hi:{},free:{})",lit(tag),lit(fixed(f)),observe(true,false),observe(true,true),observe(false,false)));
     }
-    for (tag,f) in [("canvas",vec![]),("box",vec![(Display,"grid")]),("box",vec![(Display,"flex"),(FlexDirection,"column-reverse")]),("box",vec![(Display,"FLEX")]),("box",vec![(Display,"block"),(Display,"grid")])]{
+    for (tag,f) in [("canvas",vec![]),("box",vec![(Display,"flex"),(FlexDirection,"column"),(FlexDirection,"row")]),("box",vec![(Display,"grid")]),("box",vec![(Display,"flex"),(FlexDirection,"column-reverse")]),("box",vec![(Display,"FLEX")]),("box",vec![(Display,"block"),(Display,"grid")])]{
         answer("scroll",format!("cl_scroll_bounds_stacks(tag:{},fixed:{},a:b\"\")=={}",lit(tag),lit(fixed(&f)),stacks(tag,&f,&[])));
     }
 }
@@ -88,6 +88,10 @@ fn content(){
         let d=tables::tag(tag);
         assert!(d.node_type==exact_kernel_style::NodeType::View && d.positional.is_none());
         let index=names.iter().position(|t|*t==d.fixed_props[0].1).unwrap();
+        use exact_kernel_style::StyleId::{TextAlign,FontWeight};
+        let index=index+256*match d.fixed_styles {
+            []=>0, [(TextAlign,"center")]=>1, [(FontWeight,"700"),(TextAlign,"center")]=>2, _=>panic!()
+        };
         answer("tag",format!("cl_tables_tag({})=={index}",lit(tag)));
     }
     let one=|tag:&str,parent:&str,group:bool,s:&str,kids:&str|{
@@ -111,7 +115,7 @@ fn content(){
         one("column","dl",false,"",kids);
     }
     for (tag,parent) in [("th","tr"),("td","tr"),("view","")]{
-        for s in ["scope=col","scope=row","scope=x","scope=true","scope=#0","scope=?","colspan=#0","colspan=#1","colspan=#1000","colspan=#1001","colspan=#2.5","colspan=2","rowspan=#-1","rowspan=#0","rowspan=#65534","rowspan=#65535","rowspan=?","colspan=~2","foo=x|rowspan=false"]{
+        for s in ["scope=col","scope=row","scope=x","scope=true","scope=false","scope=#0","scope=?","colspan=#0","colspan=#1","colspan=#1000","colspan=#1001","colspan=#2.5","colspan=2","rowspan=#-1","rowspan=#0","rowspan=#65534","rowspan=#65535","rowspan=?","colspan=~2","foo=x|rowspan=false"]{
             one(tag,parent,false,s,"")
         }
     }
@@ -168,4 +172,102 @@ fn explicit(){
             answer("toggle",format!("cl_attributes_toggle_case(tag:{},a:{},name:{},msg:{})",lit(tag),lit(Stream::attrs(&a).data),lit(&last.name),diag(e)));
         }
     }
+}
+#[test]
+fn navigation(){
+    use routes::NavPlace::*;
+    use crate::attribute_projection::leaves;
+    let span=Span::at(21,3,6,9);
+    for (i,place) in [Outside,RootChild(vec![],vec![]),TabbedRootChild(vec![],vec![]),PanelChild(vec![],vec![]),InRoot(vec![],vec![]),InRoute(Some("x".into())),InRoute(None)].iter().enumerate(){
+        for s in ["","navigationKey=?","navigationKey=?|navigationBack=?","navigationKey=?|navigationPresentation=modal","navigationKey=?|navigationPresentation=modal|background-color=?","navigationPresentation=modal|navigationKey=?|navigationPresentation=?","id=x","id=x|id=y","id=?","navigationSplit=placeholder","foo=x|navigationSplit=?|navigationSplit=placeholder"]{
+            let a=attrs(s);
+            let d=Stream::attrs(&a);
+            let mut flags=place.is_route(&a) as u32;
+            for x in [place.unnamed(false,&a,span).is_some(),place.unnamed(true,&a,span).is_some(),place.sheet_page(&a,span).is_some(),place.primary_scroll(&a)]{flags=flags*2+x as u32;}
+            let p=routes::split_placeholder(&a).map(|a|d.offsets[a.span.line as usize-1]).unwrap_or(u32::MAX);
+            answer("nav",format!("cl_attributes_nav(place:{},known:{},a:{},p:{p},flags:{flags})",i.min(5),i==5,lit(d.data)));
+        }
+    }
+    let choice=|a,b|Expr::Ternary(Box::new(Expr::Bool(true,span)),Box::new(a),Box::new(b),span);
+    let x=Expr::Str("x".into(),span);
+    let y=Expr::Str("y".into(),span);
+    let open=Expr::Ident("z".into(),span);
+    for e in [x.clone(),y.clone(),open.clone(),choice(x.clone(),open),choice(x.clone(),y.clone()),choice(y.clone(),y.clone()),choice(y.clone(),choice(y,x))]{
+        let r=routes::matches_id(&e,"x").map(u32::from).unwrap_or(2);
+        answer("id",format!("cl_matches_id(leaves:{},name:b\"x\")=={r}",lit(leaves(&e))));
+    }
+}
+#[test]
+fn policy(){
+    use exact_plan::{RenderPolicy as R,ActivatePolicy as A,PaintPolicy as P};
+    for s in ["","render=client","activate=idle","activate=never","activate=interaction","render=build","render=build|pages=?","render=cached|paint=boot","render=request|paint=boot|paint=settled","paint=boot","render=build|paint=boot","pages=?","activate=bad","paint=idle","render=request|render=client|pages=?","scroll=?|render=?","x=?","pages=?|render=cached|detents=?|width=?|minWidth=?|minPane=?|maxPane=?|empty=?|pending=?|window=?"]{
+        for pattern in ["/simple","/a/:x"]{
+            let mut fields=attrs(s);
+            for f in &mut fields{if let Expr::Str(v,sp)=&f.value{f.value=Expr::Ident(v.clone(),*sp)}else{f.value=Expr::Bool(false,f.span)}}
+            let stream=crate::attribute_projection::policy_stream(&fields);
+            let row=contract_syntax::RouteDecl{name:"shop".into(),pattern:pattern.into(),parent:None,tab:false,notfound:false,split:false,presentation:None,component:None,path_params:vec![],query_params:vec![],guard:None,fields,span:Span::at(100,0,1,1)};
+            let (flags,p,msg)=match routes::attribute_policy(&row){
+                Ok((r,a,b))=>{
+                    let x=match r{R::Client=>0,R::Build=>1,R::Cached=>2,R::Request=>3};
+                    let y=match a{A::Inferred=>0,A::Idle=>1,A::Never=>2,A::Interaction=>3};
+                    (x*8+y*2+u32::from(b==P::Boot),0,diag(None))
+                }
+                Err(e)=>{
+                    let p=if e.span==row.span{u32::MAX}else{stream.offsets[e.span.line as usize-1]};
+                    (0,p,diag(Some(e)))
+                }
+            };
+            answer("policy",format!("cl_attributes_policy(pattern:{},a:{},flags:{flags},p:{p},msg:{msg})",lit(pattern),lit(stream.data)));
+        }
+    }
+}
+#[test]
+fn live(){
+    let source=real_action();
+    let file=contract_syntax::parse(source).unwrap();
+    let checked=contract_types::check(&file,tags::style).unwrap();
+    let analysis=contract_analyze::check(&checked).unwrap();
+    let err=lower_all(&checked,&analysis,None,false,Profile::Web,None).err().unwrap();
+    assert_eq!(err[0].id,"lower-reorder-key");
+}
+pub(crate) fn observe(l:&mut Lowerer<'_>,scope:&contract_types::Scope){
+    let before=std::mem::take(&mut l.inherited_styles);
+    let mut outer=attrs("color=red|color-scheme=dark|direction=ltr|accent-color=red|font-size=#10|font-family=a|font-style=italic|font-weight=#700|line-height=#1|letter-spacing=#2|text-align=center|width=#3");
+    let mut inner=attrs("color=blue|direction=rtl|direction=ltr");
+    for (i,a) in outer.iter_mut().chain(&mut inner).enumerate(){a.span=Span::at(1+i as u32,2,3,7);}
+    l.inherited_styles=vec![outer,inner];
+    let all:Vec<_>=l.inherited_styles.iter().flatten().cloned().collect();
+    let frames=lit(Stream::attrs(&all).data);
+    for tag in ["view","text","strong","em","time","p","button","link","input","textarea","select","progress","svg"]{
+        for parent in ["view","p","text","strong","em","time"]{
+            let existing=if parent=="text"{attrs("color=blue|font-weight=#500")}else{vec![]};
+            let selected=l.with_style_defaults(tag,Some(parent),&existing);
+            assert!(selected.iter().all(|a|!a.written));
+            let ordinals:Vec<_>=selected.iter().map(|a|(a.span.line-1) as u8).collect();
+            answer("defaults",format!("cl_attributes_defaults(tag:{},parent:{},existing:{},frames:{frames},ord:{})",lit(tag),lit(parent),lit(Stream::attrs(&existing).data),lit(ordinals)));
+        }
+    }
+    l.inherited_styles=before;
+    for (tag,event,control) in [("textarea","submit","field"),("view","beforeinput",""),("view","selectionchange",""),("p","selectionchange",""),("text","selectionchange",""),("textarea","beforeinput","markdown"),("input","beforeinput","field"),("button","press","")]{
+        let a=attrs("event=true").pop().unwrap();
+        let err=l.handler(tag,event,Some(control),&a,scope,0,&mut Vec::new()).unwrap_err();
+        let msg=if err.id=="lower-handler"{diag(None)}else{diag(Some(err))};
+        answer("handler",format!("cl_attributes_event(tag:{},event:{},control:{},msg:{msg})",lit(tag),lit(event),lit(control)));
+    }
+
+    let mut a=attrs("pan=?").pop().unwrap();
+    for (name,event) in [("moved","pan"),("moved","reorderdrop"),("missing","press")]{
+        a.value=Expr::Ident(name.into(),a.span);
+        let mut published=Vec::new();
+        let err=l.handler("list",event,None,&a,scope,0,&mut published).err();
+        if name=="missing"{
+            answer("action",format!("cl_attributes_action_case(name:{},form:1,ai:4294967295,msg:{})",lit(name),diag(err)));
+        }else{
+            assert_eq!(published.len(),usize::from(err.is_none()));
+            answer("payload",format!("cl_attributes_payload_case(event:{},msg:{})",lit(event),diag(err)));
+        }
+    }
+    let a=attrs("press=true").pop().unwrap();
+    let err=l.handler("button","press",None,&a,scope,0,&mut Vec::new()).err();
+    answer("action",format!("cl_attributes_action_case(name:b\"\",form:0,ai:4294967295,msg:{})",diag(err)));
 }

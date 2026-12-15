@@ -11,9 +11,9 @@ pub(crate) fn tag(name:&str)->Tag {
         while i<11 {a[i][0].1=NAMES[i]; i+=1;}
         a
     };
-    Tag{node_type:NodeType::View,fixed_props:&PROPS[n as usize],fixed_styles:match n {
+    Tag{node_type:NodeType::View,fixed_props:&PROPS[(n&255) as usize],fixed_styles:match n>>8 {
         1=>&[(StyleId::TextAlign,"center")],
-        6=>&[(StyleId::FontWeight,"700"),(StyleId::TextAlign,"center")],
+        2=>&[(StyleId::FontWeight,"700"),(StyleId::TextAlign,"center")],
         _=>&[]
     },positional:None}
 }

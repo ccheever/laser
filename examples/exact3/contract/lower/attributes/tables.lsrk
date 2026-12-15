@@ -3,24 +3,25 @@ pub fn cl_tables_is_div(tag: Slice[u8]) -> bool:
   facets no_gc, fuel
   return cl_same(a:tag,b:b"view") or cl_same(a:tag,b:b"column") or cl_same(a:tag,b:b"row")
 
-// Ordinal in HTML descriptor order, with the original fallback to dd.
+// Low byte is the semantic name. Upper bytes select no fixed styles,
+// centred text or bold centred text in that order. Fallback is dd.
 @export_abi
 pub fn cl_tables_tag(name: Slice[u8]) -> u32:
   if not cl_text(name): return CL_NONE
   if cl_same(a:name,b:b"table"): return 0
-  if cl_same(a:name,b:b"caption"): return 1
+  if cl_same(a:name,b:b"caption"): return 257
   if cl_same(a:name,b:b"thead"): return 2
   if cl_same(a:name,b:b"tbody"): return 3
   if cl_same(a:name,b:b"tfoot"): return 4
   if cl_same(a:name,b:b"tr"): return 5
-  if cl_same(a:name,b:b"th"): return 6
+  if cl_same(a:name,b:b"th"): return 518
   if cl_same(a:name,b:b"td"): return 7
   if cl_same(a:name,b:b"dl"): return 8
   if cl_same(a:name,b:b"dt"): return 9
   return 10
 
 fn cl_attributes_table_kind(tag: Slice[u8]) -> u32:
-  let t=cl_tables_tag(tag)
+  let t=cl_tables_tag(tag)&255
   if t!=10 or cl_same(a:tag,b:b"dd"): return t
   if cl_tables_is_div(tag): return 11
   return 12

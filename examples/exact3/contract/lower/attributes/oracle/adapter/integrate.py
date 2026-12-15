@@ -1,6 +1,6 @@
 import os,sys,re,shutil,json,subprocess
 from pathlib import Path
-from .install import install,here
+from .install import install,here,probes
 
 def observe(work,body):
     code=(work/'abi/attributes.rs').read_text()
@@ -48,6 +48,7 @@ def integrate(work,overlay,lower,run,entries,expected):
         results[package]=dict(**counts(log),reached=hits())
         print(package,results[package],flush=True)
         assert hits()
+    probes(lower)
     with (lower/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod attribute_cases;\n')
     log=run('probe_build','cargo','test','--offline','--locked','-p','contract-lower','--lib',
         '--message-format=json','--no-run',cwd=overlay,rung=3)

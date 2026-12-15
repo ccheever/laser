@@ -8,6 +8,7 @@ pub fn cl_unheard_toggle(tag,a,name: Slice[u8], edit dst: Slice[u8]) -> u64:
 
 // Stage one runs before the action lookup. Control is the resolved syntax
 // role. The empty spelling denotes no role.
+@export_abi
 pub fn cl_handlers(tag,event,control: Slice[u8],edit dst: Slice[u8]) -> u64:
   if not cl_text(tag) or not cl_text(event) or not cl_text(control): return CL_TAGS_BAD
   if cl_same(a:event,b:b"submit") and cl_same(a:tag,b:b"textarea"):
@@ -20,6 +21,7 @@ pub fn cl_handlers(tag,event,control: Slice[u8],edit dst: Slice[u8]) -> u64:
 
 // Parameter classes after arity validation: 0 other, 1 number, 2 string,
 // 3 option of string. Only the unbound suffix is event payload.
+@export_abi
 pub fn cl_handlers_payload(event,params: Slice[u8],bound: u32,edit dst: Slice[u8]) -> u64:
   facets fuel
   if not cl_text(event) or bound>params.len: return CL_TAGS_BAD
@@ -34,3 +36,30 @@ pub fn cl_handlers_payload(event,params: Slice[u8],bound: u32,edit dst: Slice[u8
     for i in 0..<tail.len:
       if tail[i]!=1: return cl_attributes_diag(p:0,fmt:b"lower-handler-type\x00`\x01` supplies only numeric payload parameters",a:event,b:b"",c:b"",edit dst:)
   return 0
+
+// Resolve the active component's action before a lifted action prop.
+// Source 0 reads an action signature, 1 reads its typed prop. The second
+// word chooses authored parameter names versus generated argN names.
+@export_abi
+pub fn cl_handlers_action(name: Slice[u8], form,ai,actions,root,prop: u32, typed: bool,edit reply: Slice[u32],edit dst: Slice[u8]) -> u64:
+  if not cl_text(name) or reply.len<2: return CL_TAGS_BAD
+  if form!=1 and form!=2: return cl_attributes_error(p:0,msg:b"lower-handler\x00a handler is an action name or `action(args)`",edit dst:)
+  if ai==CL_NONE: return cl_attributes_diag(p:0,fmt:b"lower-unknown-action\x00`\x01` is not an action of the root",a:name,b:b"",c:b"",edit dst:)
+  if ai>=actions:
+    if prop==CL_NONE: return cl_attributes_diag(p:0,fmt:b"lower-unknown-action\x00`\x01` is not an action of the component",a:name,b:b"",c:b"",edit dst:)
+    if not typed: return cl_attributes_diag(p:0,fmt:b"lower-unknown-action\x00`\x01` is not a typed action prop",a:name,b:b"",c:b"",edit dst:)
+  reply[0]=sc_flag(on:ai>=actions,mask:1)
+  reply[1]=sc_flag(on:ai<root,mask:1)
+  return 0
+
+pub fn cl_handlers_param_name(i: u32,edit dst: Slice[u8]) -> u32:
+  let n=cl_put(edit dst:,pos:0,part:b"arg")
+  if n==CL_NONE: return CL_NONE
+  return cl_decimal(edit dst:,pos:n,value:i)
+
+// Call after the external arity checker. Compile only the requested
+// argument, append its returned code and resume at the next ordinal.
+// A failed expression aborts the caller's private row.
+pub fn cl_handlers_next(count,completed: u32) -> u32:
+  if completed>=count: return CL_NONE
+  return completed

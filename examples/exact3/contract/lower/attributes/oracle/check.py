@@ -7,11 +7,11 @@ src=here.parent
 root=src.parent
 sys.path.insert(0,str(root/'oracle'))
 import join
-from adapter.install import project,install
+from adapter.install import project,install,probes
 from deps import prefix
 from adapter.integrate import observe,integrate
 env=os.environ
-work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_attributes'
+work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_attributes_check'
 work.mkdir(exist_ok=True,parents=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
@@ -34,6 +34,7 @@ def prepare():
     with (lower/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod attribute_cases;\n')
     shutil.copy(here/'cases.rs',lower/'attribute_cases.rs')
     project(lower)
+    probes(lower)
 
 cargo=['cargo','test','--offline','--locked','-p','contract-lower']
 def harvest():
@@ -78,6 +79,10 @@ for group,rows in groups.items():
         tests+=''.join(f'  if not ({expr}): return false\n' for expr in rows[i:i+8])
         tests+='  return true\n'
 (work/'suite.lsrk').write_text(source+tests)
+if mode[:1]==['sweep']:
+    from mutate import sweep
+    sweep(work,deps,tests,mode[1:] or parts)
+    sys.exit(0)
 parity=run('parity',laser,'test','suite.lsrk')
 print(parity[-250:],flush=True)
 passed,total=map(int,re.search(r'(\d+)/(\d+) passed',parity).groups())
@@ -93,6 +98,13 @@ faults=[
     ('if not found: return 0','if found: return 0','body'),
     ('name:b"pancancel"','name:b"nocancel"','explicit'),
     ('b"popover"','b"popovers"','toggle'),
+    ('b"submit"','b"send"','handler'),
+    ('b"reorderdrop"','b"reorder"','payload'),
+    ('b"placeholder"','b"missing"','nav'),
+    ('if leaves[p]!=1: return 2','if leaves[p]!=1: return 1','id'),
+    ('word:b"cached"','word:b"cache"','policy'),
+    ('return 2046','return 2047','defaults'),
+    ('form!=1 and form!=2','form!=1 and form!=0','action'),
 ]
 mutant=body
 for old,new,group in faults:

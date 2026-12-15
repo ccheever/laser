@@ -3,3 +3,5 @@ tables.lsrk
 scroll_bounds.lsrk
 attrs.lsrk
 handlers.lsrk
+routes.lsrk
+match_view.lsrk

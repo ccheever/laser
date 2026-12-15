@@ -1,0 +1,121 @@
+// An inherited frame stream is flattened outermost first. Preserve the
+// last occurrence of each applicable name and publish in reverse order.
+fn cl_attributes_style_bit(name: Slice[u8]) -> u32:
+  if cl_same(a:name,b:b"color-scheme"): return 1
+  if cl_same(a:name,b:b"direction"): return 2
+  if cl_same(a:name,b:b"color"): return 4
+  if cl_same(a:name,b:b"font-size"): return 8
+  if cl_same(a:name,b:b"font-weight"): return 16
+  if cl_same(a:name,b:b"font-family"): return 32
+  if cl_same(a:name,b:b"font-style"): return 64
+  if cl_same(a:name,b:b"line-height"): return 128
+  if cl_same(a:name,b:b"letter-spacing"): return 256
+  if cl_same(a:name,b:b"text-align"): return 512
+  if cl_same(a:name,b:b"accent-color"): return 1024
+  return 0
+
+fn cl_attributes_inline(tag: Slice[u8]) -> bool:
+  return cl_same(a:tag,b:b"text") or cl_same(a:tag,b:b"strong") or cl_same(a:tag,b:b"em") or cl_same(a:tag,b:b"time")
+
+fn cl_attributes_style_mask(tag,parent: Slice[u8]) -> u32:
+  let inline=cl_attributes_inline(tag)
+  let para=cl_attributes_inline(parent) or cl_same(a:parent,b:b"p")
+  if inline and para: return 2046
+  if inline or cl_same(a:tag,b:b"p") or cl_same(a:tag,b:b"button") or cl_same(a:tag,b:b"link"): return 2047
+  if cl_same(a:tag,b:b"input") or cl_same(a:tag,b:b"textarea") or cl_same(a:tag,b:b"select") or cl_same(a:tag,b:b"progress"): return 2047
+  if cl_same(a:tag,b:b"svg"): return 7
+  return 3
+
+@export_abi
+pub fn cl_with_style_defaults(tag,parent,existing,frames: Slice[u8], edit chosen: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_text(tag) or not cl_text(parent) or not cl_tags_valid(existing) or not cl_tags_valid(frames): return CL_NONE
+  var mask=cl_attributes_style_mask(tag:,parent:)
+  var p: u32=0
+  while p<existing.len:
+    let bit=cl_attributes_style_bit(existing.take(cl_tags_start(a:existing,p:)).tail(p+9))
+    mask=mask&(~bit)
+    p=cl_tags_after(a:existing,p:)
+  var positions: Arena[u32]=arena_new(0)
+  p=0
+  while p<frames.len:
+    if not positions.push(p): return CL_NONE
+    p=cl_tags_after(a:frames,p:)
+  var n: u32=0
+  var i=positions.len
+  while i>0:
+    i-=1
+    let pos=positions.at(i)
+    let name=frames.take(cl_tags_start(a:frames,p:pos)).tail(pos+9)
+    let bit=cl_attributes_style_bit(name)
+    if (mask&bit)==0: continue
+    if n>=chosen.len: return CL_NONE
+    chosen[n]=i
+    n+=1
+    mask=mask&(~bit)
+  return n
+
+// Checked scope replies give reference class 0 other, 1 resource,
+// 2 mutation. Inference replies are 0 other, 1 tagged, 2 enum, 3 string.
+// The payload is a handle to the corresponding checked row.
+pub fn cl_classify_subject(outcome,reference,inferred,payload: u32) -> ClMatchSubject:
+  if outcome==1 and reference==1: return ClMatchSubject(tag:0,payload:)
+  if outcome==2 and reference==2: return ClMatchSubject(tag:1,payload:)
+  if outcome==0:
+    if inferred==1: return ClMatchSubject(tag:2,payload:)
+    if inferred==2 or inferred==3: return ClMatchSubject(tag:3,payload:CL_NONE)
+  return ClMatchSubject(tag:CL_NONE,payload:outcome)
+
+// Skip unnamed and excess bindings. CL_NONE-1 signals a field operand
+// overflow. Resource and mutation payloads consume only the first slot.
+pub fn cl_resolve_arm_bindings(kind: ClMatchSubject,variant,name: Slice[u8],ordinal,fields,offset,index: u32) -> ClArmBindingSource:
+  let empty=ClArmBindingSource(tag:CL_NONE,payload:CL_NONE)
+  if cl_same(a:name,b:b"_"): return empty
+  if kind.tag==2:
+    if ordinal>=fields: return empty
+    if offset>65535 or ordinal>65535-offset: return ClArmBindingSource(tag:CL_NONE-1,payload:ordinal)
+    return ClArmBindingSource(tag:4,payload:offset+ordinal)
+  if ordinal!=0 or kind.tag>1: return empty
+  if cl_same(a:variant,b:b"Ok"):
+    if kind.tag==0: return ClArmBindingSource(tag:0,payload:CL_NONE)
+    return ClArmBindingSource(tag:1,payload:index)
+  if cl_same(a:variant,b:b"Failed"): return ClArmBindingSource(tag:2+kind.tag,payload:index)
+  return empty
+
+// A match chain is a sequence of two-way When regions. Each row gives
+// the condition arm (absent for constant true), true arm, final else arm
+// or absent, enclosing else depth and order. The visitor holds the
+// shared derive through the final child.
+pub fn cl_match_view(arms,order: u32,edit rows: Slice[u32]) -> u32:
+  facets fuel
+  if arms==0: return 0
+  var n=arms-1
+  if arms==1: n=1
+  if n>rows.len/5: return CL_NONE
+  for i in 0..<n:
+    let p=i*5
+    rows[p]=i
+    if arms==1: rows[p]=CL_NONE
+    rows[p+1]=i
+    rows[p+2]=CL_NONE
+    if i+2==arms: rows[p+2]=i+1
+    rows[p+3]=i
+    rows[p+4]=0
+    if i==0: rows[p+4]=order
+  return n
+
+// One byte per preorder occurrence. Bit zero denotes a read, bit one
+// introduces a shadow on this edge. The checked tree supplies subtree ends.
+pub fn cl_lower_let_node(reads: Slice[u8],ends: Slice[u32]) -> u32:
+  facets fuel
+  if reads.len!=ends.len: return CL_NONE
+  var total: u32=0
+  var i: u32=0
+  while i<reads.len:
+    if ends[i]<=i or ends[i]>reads.len: return CL_NONE
+    if (reads[i]&2)!=0:
+      i=ends[i]
+      continue
+    if (reads[i]&1)!=0: total+=1
+    i+=1
+  return total

@@ -10,6 +10,9 @@ def install(lower):
     project(lower)
     shutil.copy(here/'scroll_bounds.rs',lower/'scroll_bounds.rs')
     shutil.copy(here/'tables.rs',lower/'tables.rs')
+    proj=lower/'attribute_projection.rs'
+    code=proj.read_text().replace('u8::from(tag=="tr")','u8::from(cl_ffi::cl_tables_tag(tag.as_bytes()).unwrap()==5)')
+    proj.write_text(code)
     attrs=lower/'attrs.rs'
     code=attrs.read_text()
     attrs.write_text(code[:code.index('pub(super) fn check_owner_clearance')]+(here/'attrs.rs').read_text())
@@ -18,3 +21,51 @@ def install(lower):
     handlers.write_text(code[:code.index('pub(crate) fn unheard_toggle')]+(here/'toggle.rs').read_text()+code[code.index('impl Lowerer'):])
     with (lower/'attribute_projection.rs').open('a') as f:
         f.write((here/'checks.rs').read_text())
+    routes=lower/'routes.rs'
+    code=routes.read_text()
+    for a,b in [('fn route_policy(', '/// Where an element sits'),
+                ('/// @'+'ref LLP 1116.006 D2','impl NavPlace {'),
+                ('    /// @'+'ref LLP 1116 D6','    /// @'+'ref LLP 1116.007 D5'),
+                ('    /// @'+'ref LLP 1116.009 D3',"    /// The place of"),
+                ('// A choice is closed','/// A route\'s literal')]:
+        start=code.index(a)
+        code=code[:start]+code[code.index(b,start):]
+    routes.write_text(code+'\n'+(here/'routes.rs').read_text())
+
+    path=lower/'match_view.rs'
+    code=path.read_text()
+    start=code.index('    pub(crate) fn with_style_defaults')
+    path.write_text(code[:start]+(here/'defaults.rs').read_text()+code[code.index('\n}',start):])
+    code=handlers.read_text()
+    start=code.index('        // HTML submits')
+    stop=code.index('        let (name, args)',start)
+    handlers.write_text(code[:start]+"""
+        let mut dst=vec![0;event.len()+512];
+        let r=cl_ffi::cl_handlers(tag.as_bytes(),event.as_bytes(),control.unwrap_or("").as_bytes(),&mut dst).unwrap();
+        if r!=0{return Err(crate::attribute_projection::error(&dst[..r as usize],a.span))}
+"""+code[stop:])
+    code=handlers.read_text()
+    code=code[:code.index('        let (name, args)')]+(here/'action.rs').read_text()+code[code.index('        let valid = contract_analyze'):]
+    code=code.replace('if ai < self.root.actions.len()', 'if reply[1]==1')
+    code=code[:code.index('        // Then optionally')]+(here/'payload.rs').read_text()+code[code.index('        let mut codes'):]
+    handlers.write_text(code)
+def probes(lower):
+    with (lower/'routes.rs').open('a') as f:
+        f.write('''
+#[cfg(test)]
+pub(crate) fn attribute_policy(row:&contract_syntax::RouteDecl)->Result<(exact_plan::RenderPolicy,exact_plan::ActivatePolicy,exact_plan::PaintPolicy),LowerError>{route_policy(row)}
+''')
+    # Keep the real action, payload and view from the lower regression.
+    fixture=(lower.parent/'tests/llp1245_regressions.rs').read_text()
+    fixture=fixture.split('fn virtualized_reorderdrop_refuses_non_string_row_keys()',1)[1]
+    fixture=fixture[fixture.index('    let src = '):fixture.index('    let errors =')]
+    cases=lower/'attribute_cases.rs'
+    code=cases.read_text()
+    if 'fn real_action' not in code:
+        cases.write_text(code+"\nfn real_action()->&'static str{\n"+fixture+'    src\n}\n')
+    lib=lower/'lib.rs' 
+    code=lib.read_text()
+    marker='    l.sharing.root_scope = scope.clone();'
+    assert code.count(marker)==1
+    lib.write_text(code.replace(marker,marker+'\n    #[cfg(test)] crate::attribute_cases::observe(l,&scope);'))
+
