@@ -62,4 +62,20 @@ pub fn test_ce_fields_site_retry() -> bool:
 	if files[0]!=1: return false
 	return ce_site_node(data:,index:index.as_slice(),decl:2,edit files:,edit result:dst.as_mut_slice())==0
 '''
+    code+='''
+@export_abi
+pub fn test_ce_fields_site_damaged_index() -> bool:
+	var index: FixedArray[u32,2]=fixed_new()
+	var files: FixedArray[u32,2]=fixed_new()
+	var result: FixedArray[u32,4]=fixed_new()
+	index[0]=2
+	if ce_site_node(data:b"",index:index.as_slice(),decl:0,edit files:,edit result:dst.as_mut_slice())!=2: return false
+	index[0]=0
+	files[0]=2
+	if ce_site_node(data:b"",index:index.as_slice(),decl:0,edit files:,edit result:dst.as_mut_slice())!=2: return false
+	files[0]=0
+	index[0]=1
+	var truncated: FixedArray[u8,69]=fixed_new()
+	return ce_site_node(data:truncated.as_slice(),index:index.as_slice(),decl:0,edit files:,edit result:dst.as_mut_slice())==2
+'''.replace('var result:','var dst:')
     return code.replace('edit files:,edit result:dst.', 'edit files:files.as_mut_slice(),edit result:dst.')

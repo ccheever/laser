@@ -35,3 +35,17 @@ the multi-path trace fixed it. SHA-256 and UTF-8 use unchanged base 004
 digest and text. Only indentation is normalized for the scratch join.
 The shared record import facility cannot remove that join for Wasm.
 No independent timing comparison for this section.
+
+## Publication
+
+The compact keyed store keeps both memberships on one node. A scan
+projects by key in node order. This trades logarithmic tree operations
+for linear lookup and movement. Removals use stable insertion sort,
+including unknown tables before ranked tables. In the replay Rust
+performed the original map operations and sorted real Removal values.
+The header and cache checks are K-only. Resolution of a requested
+declaration (Site::with_styles and Sites::kind) and section_header
+requires the projection and plan owners. The cache stores opaque
+handles for success or absence. It cannot resolve a declaration itself.
+The Rust integration still uses its map fields directly. These are
+partial results. There is no publication timing comparison.

@@ -26,23 +26,44 @@
     "laser test $TMPDIR/video_tests.lsrk",
     "laser test $TMPDIR/video_tests.lsrk",
     "laser test $TMPDIR/video_tests.lsrk",
-    "laser test $TMPDIR/video_tests.lsrk"
+    "laser test $TMPDIR/video_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser build $TMPDIR/publication_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/publication_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/publication_tests.wasm",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser test $TMPDIR/publication_tests.lsrk",
+    "laser verify $TMPDIR/fields.lsrk --lean --target=native64 --json",
+    "laser build $TMPDIR/fields.lsrk --lean --target=native64 --release --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/libfields.a",
+    "laser verify $TMPDIR/fields.lsrk --lean --target=wasm32 --json",
+    "laser build $TMPDIR/fields.lsrk --lean --target=wasm32 --release -o $TMPDIR/fields.wasm",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser build $TMPDIR/sites_tests.lsrk --lean --release --target=wasm32 -o $TMPDIR/sites_tests.wasm",
+    "node oracle/wasm.js $TMPDIR/sites_tests.wasm",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk",
+    "laser test $TMPDIR/sites_tests.lsrk"
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 250,
-        "residual": 75
+        "approved": 311,
+        "residual": 123
       },
       "wasm32": {
-        "approved": 250,
-        "residual": 75
+        "approved": 311,
+        "residual": 123
       }
     },
     "2": {
       "sites": {
-        "tests": 57,
-        "wasm_tests": 57,
+        "tests": 58,
+        "wasm_tests": 58,
         "vectors": 56,
         "refused": [
           [
@@ -99,6 +120,37 @@
           [
             "==2048",
             "!=2048"
+          ]
+        ]
+      },
+      "publication": {
+        "tests": 6,
+        "wasm_tests": 6,
+        "vectors": 57,
+        "refused": [
+          [
+            "if present: bits=2",
+            "if present: bits=1"
+          ],
+          [
+            "key or back",
+            "key and back"
+          ],
+          [
+            "keys[j-1]<=key",
+            "keys[j-1]>=key"
+          ],
+          [
+            "current==code",
+            "current!=code"
+          ],
+          [
+            "if debug:",
+            "if not debug:"
+          ],
+          [
+            "(select&65536)==0",
+            "(select&65536)!=0"
           ]
         ]
       }

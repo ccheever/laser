@@ -1,6 +1,6 @@
 """Rebuild the Rust reference, compare committed vectors, verify and replay K."""
 from pathlib import Path
-import join, site_tests
+import join, site_tests, publication_tests
 import csv, hashlib, json, os, platform, re, subprocess, sys
 
 scratch = Path(os.environ['TMPDIR'])
@@ -50,8 +50,12 @@ def compile_reference():
     sites = scratch/'sites.rs'
     sites.write_text((src/'sites.rs').read_text().replace('//!','//'))
     os.environ['CE_SITES']=str(sites)
-    deps = ['exact_core_engine','exact_core','exact_core_plan','exact_engine_api']
-    run('rustc', '-O', '--edition=2021', '-Awarnings', 'oracle/reference.rs',
+    helpers=scratch/'helpers.rs'
+    h=(src/'publication_helpers.rs').read_text()
+    helpers.write_text(h[h.index('pub(super) fn editor_flags'):])
+    os.environ['CE_HELPERS']=str(helpers)
+    deps = ['exact_scene','exact_core_layout','exact_core_engine','exact_core','exact_core_plan','exact_engine_api']
+    run('rustc', '-O', '-Cdebug-assertions=yes', '--edition=2021', '-Awarnings', 'oracle/reference.rs',
         '-L', abi, '-lstatic=fields',
         *[a for d in sorted(search) for a in ('-L',d)],
         *[a for name in deps for a in ('--extern',f'{name}={paths[name]}')],
@@ -112,7 +116,7 @@ def replay(name, code, tests, count, faults, quick=False):
 def main(mode):
     video = read('video')
     if mode=='build':
-        build(join.join(join.base+'digest',join.base+'text','../types','video','sites'))
+        build(join.join(join.base+'digest',join.base+'text','../types','video','sites','publication_helpers'))
         return
     vectors = Path('oracle/vectors.tsv')
     if mode!='quick':
@@ -127,7 +131,7 @@ def main(mode):
             digest.update(data)
         evidence['source_sha256'] = digest.hexdigest()
         assert digest.hexdigest()=='f8708af15f801729cc8c2d9367a8c78c2a60a9257f005c2c369670cd637474c3'
-        build(join.join(join.base+'digest',join.base+'text','../types','video','sites'))
+        build(join.join(join.base+'digest',join.base+'text','../types','video','sites','publication_helpers'))
         compile_reference()
         if mode=='bench':
             print(run(scratch/'reference','bench'),end='')
@@ -136,6 +140,13 @@ def main(mode):
         (scratch/'vectors.tsv').write_text(actual)
         assert actual==vectors.read_text(), 'stale vectors'
     rows = list(csv.reader(vectors.open(), delimiter='\t'))
+    pub_rows=[r for r in rows if r[0] in ('key','nav','fault','extent','sort')]
+    if mode!='quick' or sys.argv[-1]=='publication':
+        replay('publication',read('publication_helpers'),publication_tests.generate(pub_rows),len(pub_rows),
+               [('if present: bits=2','if present: bits=1'),('key or back','key and back'),
+                ('keys[j-1]<=key','keys[j-1]>=key'),('current==code','current!=code'),
+                ('if debug:', 'if not debug:'),('(select&65536)==0','(select&65536)!=0')],mode=='quick')
+        if mode=='quick': return
     site_rows=[r for r in rows if r[0] in ('site','sha')]
     if mode!='quick' or sys.argv[-1]=='sites':
         replay('sites',join.sites,site_tests.generate(site_rows),len(site_rows),

@@ -75,7 +75,7 @@ pub fn ce_site_node(data: Slice[u8], index: Slice[u32], decl: u32, edit files: S
 		let p=index[i+1]
 		if p>=data.len: return 2
 		let row=data.tail(p)
-		if row.len<37: return 2
+		if row.len<70: return 2
 		if row[0]!=0 or row.read_u64_le(1)!=as_u64(decl): continue
 		let n=row.read_u32_le(9)
 		if n>row.len-37: return 2

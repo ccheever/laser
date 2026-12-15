@@ -1,4 +1,5 @@
 extern crate exact_core_engine;
+include!("publication.rs");
 include!("sites.rs");
 use exact_core::scene_delta::columns::{link, Set, Value};
 use exact_core_plan::vocab::PropId;
@@ -23,7 +24,7 @@ mod test_inputs {
 
 fn main() {
     let bench = std::env::args().nth(1).is_some();
-    if !bench { test_inputs::run(); sites(); }
+    if !bench { test_inputs::run(); sites(); publication(); }
     let ids = [PropId::Paused, PropId::Autoplay, PropId::Loop, PropId::Muted,
                PropId::Playsinline, PropId::Controls];
     let mut inputs = Vec::new();
