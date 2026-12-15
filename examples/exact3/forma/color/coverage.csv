@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/color_fn.rs,769,src,complete,1,arithmetic.lsrk channels.lsrk mix.lsrk,"K evaluates channel expressions, absolute and relative colors and weighted mixes. Targeted audit in progress."
-forma/src/fold.rs,440,src,complete,1,fold.lsrk view.lsrk,"K resolves named and host values, pairs, contrast, clipping and rendering. Targeted audit in progress."
+forma/src/color_fn.rs,769,src,complete,2,arithmetic.lsrk channels.lsrk mix.lsrk,"K evaluates channel expressions, absolute and relative colors and weighted mixes. Integration pending."
+forma/src/fold.rs,440,src,complete,2,fold.lsrk view.lsrk,"K resolves named and host values, pairs, contrast, clipping and rendering. Integration pending."
 forma/src/icon.rs,302,src,complete,2,icon.lsrk index.lsrk,"Source validation, misplaced declarations, alias chains, diagnostics and publication. Adapter integration pending."
 forma/src/params.rs,373,src,complete,2,params.lsrk placement.lsrk index.lsrk,"K owns full and short lookup, sharing counts, joins, scoped defaults and override selection. Integration pending."

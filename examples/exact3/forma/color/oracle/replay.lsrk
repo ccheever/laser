@@ -111,3 +111,39 @@ pub fn test_forma_hex_loans() -> bool:
 	if forma_hex(rgb: 0xfeda32,alpha: 1.0,edit dst: dst.as_mut_slice(),pos: 1)!=FORMA_SHORT: return false
 	if forma_hex(rgb: 0xfeda32,alpha: 1.0,edit dst: dst.as_mut_slice(),pos: 0)!=9: return false
 	return forma_hex(rgb: 1,alpha: 0.0,edit dst: dst.as_mut_slice(),pos: FORMA_SHORT)==FORMA_SHORT
+
+// Exactly enough scratch space for the normalized absolute form.
+@export_abi
+pub fn test_forma_color_canonical_capacity() -> bool:
+	var channels: FixedArray[u64,4]=fixed_new()
+	var exact: FixedArray[u8,14]=fixed_new()
+	var short_buf: FixedArray[u8,13]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=forma_absolute(name: b"rgb",space_id: b"",text: b"",space: 0,channels: channels.as_slice(),edit tmp: exact.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n==FORMA_SHORT: return false
+	return forma_absolute(name: b"rgb",space_id: b"",text: b"",space: 0,channels: channels.as_slice(),edit tmp: short_buf.as_mut_slice(),edit dst: dst.as_mut_slice())==FORMA_SHORT
+
+@export_abi
+pub fn test_forma_color_frame_capacity() -> bool:
+	let s=b"\x02\x00\x00\x00\x18\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	var frames: FixedArray[u32,3]=fixed_new()
+	var few: FixedArray[u32,2]=fixed_new()
+	var pool: FixedArray[u8,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var work: FixedArray[u64,32]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	if forma_color(s:,x: b"",edit frames: few.as_mut_slice(),edit pool: pool.as_mut_slice(),edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	return forma_color(s:,x: b"",edit frames: frames.as_mut_slice(),edit pool: pool.as_mut_slice(),edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT
+
+@export_abi
+pub fn test_forma_mix_allocations() -> bool:
+	let s=b"\x00\x00\x00\x00\x1b\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00red\x0a\x00\x00\x00"
+	var small: FixedArray[u64,417]=fixed_new()
+	var exact: FixedArray[u64,418]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if forma_color_mix(s:,text: b"color-mix(red)",x: b"",start: 0,stop: 27,edit w: small.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_color_mix(s:,text: b"color-mix(red)",x: b"",start: 0,stop: 27,edit w: exact.as_mut_slice(),edit dst: dst.as_mut_slice())==FORMA_SHORT: return false
+	if dst.as_slice().read_u32_le(0)!=12: return false
+	exact[417]=0
+	if forma_mix_weights(edit w: exact.as_mut_slice(),n: 1,missing: 0,specified: 0.0)!=0.0: return false
+	return exact[417]==0

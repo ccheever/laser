@@ -19,6 +19,11 @@ fn forma_mix_endpoint(w: ColorWide,space: u32) -> ColorEndpoint:
 	let t=forma_channels(w:,space:,bytes: false,mixing: true)
 	return ColorEndpoint(x: t.x,y: t.y,z: t.z,alpha: t.alpha,chroma: 0.0,source: w.space,missing: t.missing)
 
+// When both ends are gray Forma retains both converted hue values.
+fn forma_gray_fill(v,other: f64,missing,prior,bit: u32) -> f64:
+	if (missing&bit)!=0 and (prior&bit)==0: return other
+	return v
+
 // A borrowed hue stays meaningful after the first non-gray end. The
 // written bit survives only while every accumulated end was written.
 fn forma_mix_step(a,b: ColorEndpoint,t: f64,space,method: u32) -> ColorEndpoint:
@@ -26,10 +31,10 @@ fn forma_mix_step(a,b: ColorEndpoint,t: f64,space,method: u32) -> ColorEndpoint:
 	let written=a.source==space and b.source==space
 	var source=FORMA_SHORT
 	if written: source=space
-	let ax=color_fill(v: a.x,other: b.x,missing: a.missing,prior: b.missing,bit: 1)
-	let bx=color_fill(v: b.x,other: a.x,missing: b.missing,prior: a.missing,bit: 1)
-	let az=color_fill(v: a.z,other: b.z,missing: a.missing,prior: b.missing,bit: 4)
-	let bz=color_fill(v: b.z,other: a.z,missing: b.missing,prior: a.missing,bit: 4)
+	let ax=forma_gray_fill(v: a.x,other: b.x,missing: a.missing,prior: b.missing,bit: 1)
+	let bx=forma_gray_fill(v: b.x,other: a.x,missing: b.missing,prior: a.missing,bit: 1)
+	let az=forma_gray_fill(v: a.z,other: b.z,missing: a.missing,prior: b.missing,bit: 4)
+	let bz=forma_gray_fill(v: b.z,other: a.z,missing: b.missing,prior: a.missing,bit: 4)
 	let x=color_blend(x: ax,y: bx,aa: a.alpha,ba: b.alpha,alpha:,t:,method:,written:,hue: space==16 or space==17)
 	let y=color_blend(x: a.y,y: b.y,aa: a.alpha,ba: b.alpha,alpha:,t:,method:,written:,hue: false)
 	let z=color_blend(x: az,y: bz,aa: a.alpha,ba: b.alpha,alpha:,t:,method:,written:,hue: space==10 or space==12)

@@ -85,10 +85,12 @@ def fold_stress(c,stock):
     q=(c.root/'values/oracle/qpack.rs').read_text().split('fn qlength(')[0]
     tests=(local/'folding.rs').read_text().split('fn folds()')[0]
     stress=(local/'fold_stress.rs').read_text()
-    c.write(target/'main.rs',lib+'\nmod k;\nmod samples {\n'+wire+q+(local/'colorpack.rs').read_text()+tests+stress+'}\nfn main(){samples::stress()}\n')
-    c.write(target/'k.rs',(c.abi/'forma.rs').read_text())
+    c.write(target/'main.rs',lib+'\nextern crate color_k as k;\nmod samples {\n'+wire+q+(local/'colorpack.rs').read_text()+tests+stress+'}\nfn main(){samples::stress()}\n')
+    bindings=c.abi/'libcolor_k.rlib'
+    c.run('rustc','--edition=2021','-O','--crate-name','color_k','--crate-type','rlib',
+          c.abi/'forma.rs','-o',bindings)
     c.cargo(stock,'rustc','-p','exact-forma','--example','color_stress','--',
-            '-Lnative='+str(c.abi),'-lstatic=forma')
+            '--extern','color_k='+str(bindings),'-Lnative='+str(c.abi),'-lstatic=forma')
     count=int(c.run(c.target_dir/'release/examples/color_stress').strip())
     assert count>=1_000_000,count
     c.stage.setdefault('stress',{}).update(fold_seed=5729,fold_inputs=count)

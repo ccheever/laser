@@ -91,3 +91,4 @@ mix	infer_space	var how: u32=11	var how: u32=0
 mix	reject_two_weights	if pct!=FORMA_SHORT:	if pct==FORMA_SHORT:
 mix	weight_type	slot: -1.0	slot: 1.0
 mix	step_ratio	t=weight/total	t=total/weight
+mix	both_gray	and (prior&bit)==0	and (prior&bit)==0 or missing!=0 and prior!=0 and v!=0.0
