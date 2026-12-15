@@ -60,8 +60,14 @@ assert len(names)==8
 for test in (pin/'game/math/tests').glob('*.rs'):
     assert test.read_bytes()==(src.parent/'tests'/test.name).read_bytes()
 
-# Preserve derived Debug's public type names in the consuming Rust crate.
+# Preserve the public type names in the consuming Rust crate.
 bindings=(out/'native/math.rs').read_text()
 for emitted,public in [('GMV2','Vec2'),('GMV3','Vec3'),('GMQuat','Quat')]:
     bindings=re.sub(r'\b'+emitted+r'\b',public,bindings)
+# Replace the binding generator's semantics with runtime K calls.
+for public in ('Vec2','Vec3','Quat'):
+    old = '#[derive(Copy, Clone, Debug, Default, PartialEq)]\npub struct '+public+' {'
+    assert bindings.count(old)==1
+    bindings=bindings.replace(old,'#[derive(Copy, Clone)]\npub struct '+public+' {')
 (out/'bindings.rs').write_text(bindings)
+shutil.copyfile(here/'audit.rs',src.parent/'tests/audit.rs')

@@ -1,9 +1,11 @@
 mod data;
+mod platform;
 mod track;
 use exact_game_math as m;
 include!(concat!(env!("O"), "/native/math.rs"));
 
 fn main() {
+    platform::check();
     data::check();
     let bytes = std::fs::read("scalars.bin").unwrap();
     assert_eq!(bytes.len(), 76 * 1_000_000);

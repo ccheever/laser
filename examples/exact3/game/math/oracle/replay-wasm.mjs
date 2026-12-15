@@ -18,8 +18,8 @@ function compare(name,...args) {
 const tests=Object.keys(w).filter(k=>k.startsWith('laser_test_gm_'));
 assert.equal(tests.length,22);
 for(const name of tests.reverse()) compare(name.slice(6));
-// K returns an overflow trap on the two checked preconditions Rust also rejects.
-for(const [name,args] of [['gm_exact_colour_channel',[2,16,2147483647]],['gm_exact_track_past',[0,1,2,16]]]) {
+// K returns an overflow trap on the checked preconditions Rust also rejects.
+for(const [name,args] of [['gm_exact_colour_channel',[0,0,257]],['gm_exact_colour_channel',[4294967295,0,0]],['gm_exact_colour_channel',[2,16,2147483647]],['gm_exact_track_past',[0,1,2,16]]]) {
     const status=w['laser_'+name](...args,base+16);
     if(status===0) refuse(name,status);
 }
@@ -36,4 +36,4 @@ for (const [name,edges,stride,seed] of [['roots',18,4,0x71932ac5],['norm',1314,3
     check(name,bytes.subarray(edges*stride),seed,0);
 }
 check('mix',read('mix.bin'),7n);
-console.log(JSON.stringify({passed:tests.length,overflow:2,streams:5}));
+console.log(JSON.stringify({passed:tests.length,overflow:4,streams:5}));
