@@ -1,5 +1,5 @@
 from pathlib import Path
-import parts, overlay
+import parts, overlay, audit
 import json, os, platform, re, subprocess, sys, tempfile
 
 env = os.environ
@@ -61,6 +61,8 @@ src = crate/'src'
 env['AT_WORLD'] = str(src/'world_table.rs')
 env['AT_BIND'] = str(work/'abi/android.rs')
 source = joined()
+audit_counts=audit.scan(source)
+print('source audit',audit_counts,flush=True)
 module = work/'android.lsrk'
 module.write_text(source)
 lib = work/'libandroid.a'
@@ -176,7 +178,7 @@ for f,old,new in [('world_table.lsrk','first+11','first+10'),
 def proof(result):
     return {k:result[k] for k in ('ok','lean_approved','lean_total','checks_emitted','checks_elided')} | {'residual':result['lean_total']-result['lean_approved']}
 report=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),host=platform.platform(),
-    rung1=dict(command='laser build android.lsrk --release --lean --emit-abi abi --static-lib libandroid.a --json',native=proof(build),wasm32=proof(wasm),wasm_command='laser build android.lsrk --release --lean --target=wasm32 -o android.wasm --json'),
+    rung1=dict(audit=audit_counts,command='laser build android.lsrk --release --lean --emit-abi abi --static-lib libandroid.a --json',native=proof(build),wasm32=proof(wasm),wasm_command='laser build android.lsrk --release --lean --target=wasm32 -o android.wasm --json'),
     rung2=dict(command='laser test suite.lsrk --json',oracle=' '.join(cargo),private_vectors=len(cases.splitlines()),generated_iterations=dict(apk_shader_text=1000000,dex=1000000,app_json=1000000,game=100000,vectors=12000),adapter_bypass=dict(entry='world_stem',exit=bypass.returncode),wasm_command='node oracle/wasm.js suite.wasm',world_vectors=len(actual.splitlines()),world_generated=1000000,wasm_tests=wasm_count,tests=replayed,refused=mutations),
     rung3=dict(dependent=None,passed=False))
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

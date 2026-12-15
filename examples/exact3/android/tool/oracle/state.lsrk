@@ -132,3 +132,12 @@ pub fn test_at_capacity() -> bool:
 	if at_activity(product: 2,part: 0,edit dst: dst.as_mut_slice())!= -2: return false
 	if at_digest(data: b"",resources: b"",marker: true,edit dst: dst.as_mut_slice()): return false
 	return at_product_text(product: 0,apk: false,edit dst: dst.as_mut_slice())== -1 and at_product_text(product: 3,apk: true,edit dst: dst.as_mut_slice())== -2
+
+// Nonliteral needles used to compare as empty. Test both lengths and offsets.
+pub fn test_at_needle() -> bool:
+	let src=b"0foo1"
+	let word=src.tail(1).take(3)
+	if not src.eq_at(1,word) or src.eq_at(0,word): return false
+	if at_eq(a: word,b: b"foe") or not at_eq(a: word,b: b"foo"): return false
+	if at_prefix(s: b"fo",value: word) or at_prefix(s: b"fox",value: word): return false
+	return at_prefix(s: b"food",value: word)
