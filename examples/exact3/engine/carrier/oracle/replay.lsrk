@@ -333,3 +333,54 @@ pub fn test_ec_live_worker() -> bool:
 	if ec_pixel(side: 4294967296.0, scale: 1.0)!=STYLE_BAD: return false
 	var e: FixedArray[u32, 1]=fixed_new()
 	return ec_roster(names: b"", ends: e.as_slice(), surface: b"")==0
+
+pub fn test_ec_walk() -> bool:
+	var s: FixedArray[u32, 5]=fixed_new()
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=1: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=2: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b".git")!=2: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b"dir")!=3: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b"dir")!=7 or s[1]!=1: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b"")!=1: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=2: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b"link")!=3: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 3, name: b"link")!=4: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b"link")!=5: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b"link")!=7 or s[1]!=2: return false
+	s[0]=3
+	if ec_walk(edit stack: s.as_mut_slice(), result: 1, name: b"child")!=STYLE_BAD or s[1]!=2 or s[0]!=3: return false
+	s[0]=2
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=9 or s[1]!=1: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=2: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=8 or s[1]!=0: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=2: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")!=10: return false
+	return ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")==10
+
+pub fn test_ec_walk_replies() -> bool:
+	var s: FixedArray[u32, 5]=fixed_new()
+	if ec_walk(edit stack: s.as_mut_slice().tail_mut(3), result: 1, name: b"")!=STYLE_BAD: return false
+	s[0]=5
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"cycle")!=2: return false
+	s[0]=4
+	if ec_walk(edit stack: s.as_mut_slice(), result: 2, name: b"file")!=6: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"file")!=11: return false
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"file")!=2: return false
+	s[0]=3
+	if ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"pipe")!=2: return false
+	s[1]=3
+	return ec_walk(edit stack: s.as_mut_slice(), result: 0, name: b"")==STYLE_BAD
+
+pub fn test_ec_path_digest() -> bool:
+	var h: FixedArray[u64, 9]=fixed_new()
+	var t: FixedArray[u8, 64]=fixed_new()
+	var d: FixedArray[u8, 32]=fixed_new()
+	var hex: FixedArray[u8, 64]=fixed_new()
+	if not ec_hash(op: 0, s: b"", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if not ec_frame_path(op: 1, path: b"/p", data: b"", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if not ec_frame_path(op: 7, path: b"a", data: b"unused", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if not ec_frame_path(op: 11, path: b"a/x", data: b"xyz", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if ec_frame_path(op: 2, path: b"x", data: b"", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if not ec_hash(op: 2, s: b"", edit state: h.as_mut_slice(), edit tail: t.as_mut_slice(), edit digest: d.as_mut_slice()): return false
+	if base_hex(s: d.as_slice(), edit dst: hex.as_mut_slice())!=64: return false
+	return base_compare(a: hex.as_slice(), b: b"bd1a87f57b7f9166f6da82e7e39737bac9f4ed17870e086313fd045d5acc5b57")==0
