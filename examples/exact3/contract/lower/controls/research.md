@@ -166,3 +166,48 @@ Every other tag skips the comparison. The grandchild-end fixture now
 rejects the inverted stack-pop condition. No seeded behavioral survivor
 remains in this sample. See [the recorded counts](evidence.json) and
 [the equivalent change](mutation-survivors.tsv).
+
+## Pre-audit rerun
+
+The current environment and compiler Update 6 agree on 335a4d45. The
+older steering note names a superseded build. The silent-findings list
+for lower points at copies of the route codec, index and table outside
+this group. There is no controls invariant or f32 arithmetic to amend.
+The joined base imports all match snapshot 007. The only floating
+comparisons in the group's own K use f64 values. The observed outputs
+are text, edit bytes and decision codes, with no NaN payload comparison.
+
+The first generator build failed with “usage of an unsafe extern block”
+and “missing documentation for a module”. Generated bindings belong in
+their own rlib. The original crate keeps its unsafe-code ban and the
+generated observation module is private to the scratch build. The first
+checked-conversion edit also cut into the names of two descriptor arrays
+and failed with E0425 on fixed_styleu8 and fixed_propu8. Corrected both
+before reharvesting. The new reference kept every old vector, with two
+panic replies and six guards for malformed conditional class arms added.
+The observer catches and resumes the original panic. The adapter restores
+it from K code 4. Both are checked for the original panic text.
+
+Sourcing check.sh directly gave “can't open file '/bin/oracle/check.py'”
+because the shell retained its own argv[0]. Running bash check.sh in
+the sourced environment corrected that invocation. I stopped the initial
+archive's full driver during the Cargo build (exit 143) to add explicit
+coverage of a missing badge list and a reset outline. The initial Rust-free
+archive already passed 6,238 three-arm cases and 98 Wasm exports. The new
+test also enumerates every possible kind-zero target to check the 256-byte
+temporary used to extract style IDs. The disjunction changed to a
+conjunction on fields.lsrk line 105 is unreachable in both forms for this
+vocabulary. A future longer entry fails the enumeration.
+
+The independent generator uses seed 1411247125. It compares all picker
+subtype bytes both alone and after the image prefix, long tokens through
+1 MiB, Unicode and control bytes, menu titles with nested delimiters,
+shortcut modifier combinations, repeated removal IDs, media and capture
+attributes, local drop types, nested conditional headings, and motion
+values. Reply lengths and bytes have to match, including diagnostic text
+and the attributed occurrence. The generator observes private Rust bodies
+in a separate build. Neither the adapted lower nor the dependent suite
+loads generated answers. For negative probes, the bindings return early
+on each operation in turn. A wrong reply must fail the probe assertion
+or the byte comparison against the same input in the fresh Rust capture.
+There is no forced panic in the bypass implementation.

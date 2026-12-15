@@ -118,40 +118,40 @@
   },
   "popover_surface": {
     "inputs": {
-      "module": "459417492aad0639304e30b61eb066ab8867543f41c83767c6249e159cb5ce6a",
-      "tests": "6ad9980260a3b6862bc370ef95d9c4be67374d3c81af685355ee43d9e3d6b553"
+      "module": "72e9c317109ed82bdee0e8fffc7c5ab03d9f039f629f755f1868b5bbbc9011ae",
+      "tests": "5a052723656ff41ef5f7513ead507015812f62240eb90301af4f67b0aa59b724"
     },
     "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
     "rows": [
       {
         "file": "popover_surface.lsrk",
-        "line": "14",
+        "line": "7",
         "class": "1",
-        "was": "as_u32(q[p+4])==1 and cl_controls_surface(q.tail(p+9).take(q.read_u32_le(p+5)))",
-        "became": "false",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if as_u32(q[p+4])==1 and cl_controls_surface(q.tail(p+9).take(q.read_u32_le(p+5))): return true"
-      },
-      {
-        "file": "popover_surface.lsrk",
-        "line": "33",
-        "class": "1",
-        "was": "false",
+        "was": "cl_controls_starts(s: row, word: b\"background\")",
         "became": "true",
         "result": "refused",
-        "seconds": "2",
-        "source": "let a=cl_controls_find(q:, list: list, names: b\"class\", last: false)"
+        "seconds": "3",
+        "source": "if cl_controls_starts(s: row, word: b\"background\"): return not cl_controls_one(s: row, words: b\"background-clip|background-attachment\")"
       },
       {
         "file": "popover_surface.lsrk",
-        "line": "37",
+        "line": "21",
         "class": "1",
-        "was": "!=",
-        "became": "==",
+        "was": "p==0",
+        "became": "true",
         "result": "refused",
-        "seconds": "2",
-        "source": "if as_u32(q[v+4])!=2 and as_u32(q[v+4])!=4: return 3"
+        "seconds": "4",
+        "source": "if p==0: return 0"
+      },
+      {
+        "file": "popover_surface.lsrk",
+        "line": "28",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if not cl_controls_find(q:, list: list, names: b\"popover\", last: false)!=0 or cl_controls_authored(q:, list:): return 0"
       }
     ]
   },
@@ -391,39 +391,39 @@
   },
   "bindings": {
     "inputs": {
-      "module": "765a3a86646a5cbe1623cc940dc1cde20e86d78f3d31c18f2a732a360e973394",
+      "module": "e36a9903f674d0a680849322b67c61151bd53fb89b24112d1c46793f0e3edb54",
       "tests": "336a800277a25087a75f1ebd9af6ca38429f97725a50d4f69689f7f2dc6ce4c2"
     },
     "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
     "rows": [
       {
         "file": "bindings.lsrk",
-        "line": "13",
+        "line": "36",
         "class": "1",
-        "was": "true",
-        "became": "false",
+        "was": "not cl_same(a: q.tail(arg+9).take(q.read_u32_le(arg+5)), b: b\"checkbox\")",
+        "became": "true",
         "result": "refused",
-        "seconds": "5",
-        "source": "if as_u32(rows[i])==id: return true"
+        "seconds": "11",
+        "source": "if not cl_same(a: q.tail(arg+9).take(q.read_u32_le(arg+5)), b: b\"checkbox\"):"
       },
       {
         "file": "bindings.lsrk",
-        "line": "40",
+        "line": "50",
         "class": "1",
-        "was": "not",
-        "became": "(removed)",
+        "was": "p<q.read_u32_le(bindings)",
+        "became": "false",
         "result": "refused",
-        "seconds": "8",
-        "source": "if not cl_same(a: q.tail(arg+9).take(q.read_u32_le(arg+5)), b: b\"file\") and not cl_controls_email(q:, list:):"
+        "seconds": "11",
+        "source": "while p<q.read_u32_le(bindings):"
       },
       {
         "file": "bindings.lsrk",
         "line": "68",
         "class": "1",
-        "was": "k!=1 and k!=4 and k!=5",
-        "became": "false",
+        "was": "and",
+        "became": "or",
         "result": "refused",
-        "seconds": "5",
+        "seconds": "6",
         "source": "if k!=1 and k!=4 and k!=5: return 0"
       }
     ]
@@ -431,7 +431,7 @@
   "view": {
     "inputs": {
       "module": "c5f274ec47e1f9fbc3c88af73e7867e819ef76b7c7cba9474c8726e8c2faeb11",
-      "tests": "8eebcda86cde7d802111c68d658419ab15ffb70b48381e968523213725fac0fb"
+      "tests": "b1ab1917f0d8b60ade4f86240f923ceddb889635bdeb82491cfb0ac2429f4766"
     },
     "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
     "rows": [
@@ -442,7 +442,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "16",
+        "seconds": "24",
         "source": "if i-start>=s.len or cl_style_lower(s[i-start])!=words[i]: same=false"
       },
       {
@@ -452,7 +452,7 @@
         "was": "cl_controls_one(s: q.tail(p+9).take(q.read_u32_le(p+5)), words: names)",
         "became": "true",
         "result": "refused",
-        "seconds": "15",
+        "seconds": "17",
         "source": "if cl_controls_one(s: q.tail(p+9).take(q.read_u32_le(p+5)), words: names):"
       },
       {
@@ -462,47 +462,47 @@
         "was": "fmt[i]==2",
         "became": "false",
         "result": "refused",
-        "seconds": "14",
+        "seconds": "23",
         "source": "else if fmt[i]==2:"
       }
     ]
   },
   "fields": {
     "inputs": {
-      "module": "360c6860bd15b2306c441c1cc85586803a0d62daf33f76eb21d4c7a18d56b5d6",
-      "tests": "9d5a39cf123b91a0429c971185d501ed6080449dc522d3857b26db4135979a38"
+      "module": "33eb03091fff25a672670fe8c94449e94d9a31acf7f3883443168201e6f2f095",
+      "tests": "0c692f923d62a06697f146e64205214fd32b6cca573591aab68e7d77a1dfaa19"
     },
     "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
     "rows": [
       {
         "file": "fields.lsrk",
-        "line": "100",
+        "line": "86",
         "class": "1",
-        "was": "n==0 or n==CL_NONE",
+        "was": "not reset",
         "became": "true",
         "result": "refused",
-        "seconds": "5",
+        "seconds": "14",
+        "source": "if not reset: return CL_TAGS_OUTLINE"
+      },
+      {
+        "file": "fields.lsrk",
+        "line": "105",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "SURVIVED",
+        "seconds": "11",
         "source": "if n==0 or n==CL_NONE: return CL_NONE"
       },
       {
         "file": "fields.lsrk",
-        "line": "131",
+        "line": "105",
         "class": "1",
-        "was": "id==47",
-        "became": "false",
-        "result": "refused",
-        "seconds": "4",
-        "source": "if id==47: return cl_put(edit dst:, pos: 0, part: b\"background-color\")"
-      },
-      {
-        "file": "fields.lsrk",
-        "line": "164",
-        "class": "1",
-        "was": "a==0",
+        "was": "n==0 or n==CL_NONE",
         "became": "true",
         "result": "refused",
-        "seconds": "3",
-        "source": "if a==0: return cl_controls_reply(edit dst:, code: 2)"
+        "seconds": "12",
+        "source": "if n==0 or n==CL_NONE: return CL_NONE"
       }
     ]
   },
@@ -664,8 +664,8 @@
   },
   "dispatch": {
     "inputs": {
-      "module": "641a374bda576fde2101650df551ba77f0374c4d59a4226c4f3a960038434357",
-      "tests": "8eebcda86cde7d802111c68d658419ab15ffb70b48381e968523213725fac0fb"
+      "module": "57a35238add07946a202e763e9a6a7182f4381ba232f2adeda8ef512db334128",
+      "tests": "b1ab1917f0d8b60ade4f86240f923ceddb889635bdeb82491cfb0ac2429f4766"
     },
     "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
     "rows": [
@@ -676,18 +676,8 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "14",
+        "seconds": "23",
         "source": "while ends.len>0 and ends.at(ends.len-1)==p:"
-      },
-      {
-        "file": "dispatch.lsrk",
-        "line": "13",
-        "class": "1",
-        "was": ">",
-        "became": ">=",
-        "result": "refused",
-        "seconds": "13",
-        "source": "if end>q.len or end<p+9 or q.read_u32_le(p+5)>end-p-9: return false"
       },
       {
         "file": "dispatch.lsrk",
@@ -696,8 +686,18 @@
         "was": "op==20",
         "became": "false",
         "result": "refused",
-        "seconds": "13",
+        "seconds": "28",
         "source": "if op==20: return cl_controls_reply(edit dst:, code: cl_controls_button_context(tag: q.tail(9).take(q.read_u32_le(5)), control: q.tail(arg+9).take(q.read_u32_le(arg+5)), menu_row: flag))"
+      },
+      {
+        "file": "dispatch.lsrk",
+        "line": "80",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "22",
+        "source": "if op==36 and nodes<q.len:"
       }
     ]
   }
