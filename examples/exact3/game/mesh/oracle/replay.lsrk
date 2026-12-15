@@ -22,7 +22,7 @@ fn gmsh_admission() -> bool:
 	if gmsh_reserve(s: s.as_slice(), vertices: 1, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=4: return false
 	ranges[1]=3
 	if gmsh_reserve(s: s.as_slice(), vertices: 1, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=0: return false
-	if sizes[0]!=8 or sizes[1]!=16 or sizes[2]!=3 or sizes[3]!=25: return false
+	if sizes[0]!=8 or sizes[1]!=1 or sizes[2]!=3 or sizes[3]!=25: return false
 	// Simulate full slabs without allocating gigabytes. The exact maxima fit.
 	s[4]=268435454
 	s[5]=0xfffffffc
@@ -30,8 +30,9 @@ fn gmsh_admission() -> bool:
 	s[1]=16
 	s[3]=1073741822
 	if gmsh_reserve(s: s.as_slice(), vertices: 1, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=0: return false
-	if sizes[0]!=0xfffffffc or sizes[1]!=0xfffffff0 or sizes[2]!=0xffffffff or sizes[3]!=4294967275: return false
+	if sizes[0]!=0xfffffffc or sizes[1]!=1 or sizes[2]!=0xffffffff or sizes[3]!=4294967275: return false
 	for field in 3..<7:
+		if field==4: continue
 		s[field]+=1
 		if gmsh_reserve(s: s.as_slice(), vertices: 1, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=5: return false
 		s[field]-=1
@@ -40,8 +41,16 @@ fn gmsh_admission() -> bool:
 	s[5]=0
 	s[6]=0
 	s[1]=0
-	if gmsh_reserve(s: s.as_slice(), vertices: 268435455, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=0 or sizes[1]!=0xfffffff0: return false
-	if gmsh_reserve(s: s.as_slice(), vertices: 268435456, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=5: return false
+	// Row counts straddle the old four-GiB byte boundary, including the
+	// same crossing on an append to a nonempty producer.
+	for j in 0..<4:
+		var n=268435454+j
+		if j==3: n=0xffffffff
+		if gmsh_reserve(s: s.as_slice(), vertices: n, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=0 or sizes[1]!=n: return false
+	s[4]=268435455
+	let n: u32=1
+	if gmsh_reserve(s: s.as_slice(), vertices: n, indices: indices.as_slice(), ranges: ranges.as_slice(), edit size: sizes.as_mut_slice(), edit args: args.as_mut_slice())!=0 or sizes[1]!=1: return false
+	s[4]=0
 	var models: FixedArray[u32,8]=fixed_new()
 	models[7]=256
 	var parts: FixedArray[u32,6400]=fixed_new()
@@ -102,11 +111,14 @@ fn gmsh_one(raw: Slice[u8], edit s: Slice[u32], edit models: Slice[u32], edit p:
 	let v=raw.read_u32_le(i)
 	let n=raw.read_u32_le(i+4)
 	let m=raw.read_u32_le(i+8)
-	var verts: FixedArray[u32,48]=fixed_new()
+	var verts: FixedArray[GmshVertex,12]=fixed_new()
 	var ix: FixedArray[u32,18]=fixed_new()
 	var ranges: FixedArray[u32,6]=fixed_new()
 	var mats: FixedArray[u32,33]=fixed_new()
-	i=gmsh_copy(raw:, edit dst: verts.as_mut_slice(), at: i+12, count: 4*v)
+	i+=12
+	for j in 0..<v:
+		verts[j]=GmshVertex(x: raw.read_u32_le(i), y: raw.read_u32_le(i+4), z: raw.read_u32_le(i+8), colour: raw.read_u32_le(i+12))
+		i+=16
 	i=gmsh_copy(raw:, edit dst: ix.as_mut_slice(), at: i, count: n)
 	i=gmsh_copy(raw:, edit dst: ranges.as_mut_slice(), at: i, count: 2*m)
 	i=gmsh_copy(raw:, edit dst: mats.as_mut_slice(), at: i, count: 11*m)
@@ -114,7 +126,10 @@ fn gmsh_one(raw: Slice[u8], edit s: Slice[u32], edit models: Slice[u32], edit p:
 	let ii=ix.as_slice()
 	let rr=ranges.as_slice()
 	if gmsh_reserve(s: s.tail(0), vertices: v, indices: ii.take(n), ranges: rr.take(2*m), edit size: desc.as_mut_slice(), edit args: args.as_mut_slice())!=0: return 0
-	if gmsh_append(edit s:, edit models:, edit geometry: geometry, edit ix: indices, edit p:, vertices: vv.take(v*4), indices: ii.take(n), ranges: rr.take(m*2), materials: mats.as_slice())!=id: return 0
+	let loan=geometry.tail_mut(s[4]*16)
+	if gmsh_pack(vertices: vv, count: v, edit geometry: loan.take_mut(16*v-1))!=0: return 0
+	if gmsh_pack(vertices: vv, count: v, edit geometry: loan.take_mut(16*v))!=16*v: return 0
+	if gmsh_append(edit s:, edit models:, edit ix: indices, edit p:, vertices: vv, count: v, indices: ii.take(n), ranges: rr.take(m*2), materials: mats.as_slice())!=id: return 0
 	return i
 
 fn gmsh_build(raw: Slice[u8], edit s: Slice[u32], edit models: Slice[u32], edit p: Slice[u32]) -> u32:
@@ -433,3 +448,23 @@ fn replay_gmsh_shader(data: Slice[u8]) -> bool:
 	var why: FixedArray[u32,1]=fixed_new()
 	if gmsh_model(registered: s[2]!=0, vertices: 0, indices: cmd.as_slice(), ranges: cmd.as_slice(), edit reason: why.as_mut_slice())!=1: return false
 	return gmsh_edges() and cmd[9]==10 and cmd[10]==11 and cmd[11]==0
+
+fn replay_gmsh_extremum(raw: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,7]=fixed_new()
+	var models: FixedArray[u32,4]=fixed_new()
+	var p: FixedArray[u32,25]=fixed_new()
+	var indices: FixedArray[u32,3]=fixed_new()
+	var geometry: FixedArray[u8,48]=fixed_new()
+	var desc: FixedArray[u32,12]=fixed_new()
+	var matrix: FixedArray[f32,16]=fixed_new()
+	var viewport: FixedArray[u32,4]=fixed_new()
+	let init=gmsh_init(edit s: s.as_mut_slice())
+	let i=gmsh_one(raw:, edit s: s.as_mut_slice(), edit models: models.as_mut_slice(), edit p: p.as_mut_slice(), edit geometry: geometry.as_mut_slice(), edit indices: indices.as_mut_slice(), id: 0, start: 0)
+	if i==0 or not gmsh_register(edit s: s.as_mut_slice(), edit descriptor: desc.as_mut_slice()): return false
+	for j in 0..<48:
+		if geometry[j]!=raw[j+12]: return false
+	for j in 0..<16:
+		matrix[j]=f32_from_bits(raw.read_u32_le(i+4*j))
+	let at=gmsh_copy(raw:, edit dst: viewport.as_mut_slice(), at: i+64, count: 4)
+	return gmsh_frame(d: raw.tail(at), s: s.as_slice(), models: models.as_slice(), edit p: p.as_mut_slice(), matrix: matrix.as_slice(), viewport: viewport.as_slice(), old: GMSH_NONE)==raw.len-at

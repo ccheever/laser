@@ -18,6 +18,7 @@
     "gmsh_inject",
     "gmsh_linear",
     "gmsh_material",
+    "gmsh_pack",
     "gmsh_record",
     "gmsh_register",
     "gmsh_report",

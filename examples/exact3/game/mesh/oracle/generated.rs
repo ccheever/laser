@@ -84,5 +84,73 @@ fn main() {
     }
     std::panic::set_hook(hook);
     assert!(accepted > 0 && accepted < n);
-    println!("{{\"model\":{n}}}");
+    let frames = rendered();
+    println!("{{\"model\":{n},\"frames\":{frames}}}");
+}
+
+include!("scene.rs");
+struct PortShelf;
+impl Game for PortShelf {
+    type Args = u32;
+    fn registration() -> Registration {
+        Registration::new()
+            .list(list())
+            .list(port::list())
+            .list(exact_game_render_core::list())
+    }
+    fn setup(w: &mut World, n: &u32) {
+        Shelf::setup(w, n);
+    }
+    fn tick(_: &mut World, _: &Input, _: &u32) {}
+    fn view(w: &Read, v: &mut ViewTick) {
+        Shelf::view(w, v);
+    }
+    fn present(w: &Read, p: &mut Present, _: &Settings) {
+        p.each::<Item>(w, |_, it, out| {
+            out.look(port::Mesh {
+                model: port::ModelId(0),
+                tint: it.tint.to_le_bytes(),
+            });
+        });
+        p.global(|out| {
+            let wash = out.resource::<Wash>(w).tint;
+            if wash != 0 {
+                out.instance("wash").look(port::PartTint {
+                    model: port::ModelId(0),
+                    part: 0,
+                    tint: wash.to_le_bytes(),
+                });
+            }
+        });
+    }
+}
+fn rendered() -> usize {
+    let mut seed = 0u32;
+    let mut count = 0;
+    for i in 0..512 {
+        let mut m = triangle(seed);
+        let tint = if i == 0 {
+            u32::from_le_bytes([217, 255, 255, 255])
+        } else {
+            seed
+        };
+        let wash = if i % 2 == 0 { 0 } else { seed.rotate_left(11) };
+        if i > 0 {
+            m.parts[0].tint = seed.rotate_left(3).to_le_bytes();
+            m.vertices[0].colour = seed.rotate_left(7).to_le_bytes();
+        }
+        let expected = original_triangle(m.clone(), tint, wash);
+        let mut meshes = port::Meshes::new();
+        meshes.model(convert(m));
+        let mut renderer = Renderer::new(Capabilities::default(), 1, 1);
+        renderer.add(meshes);
+        let actual = render_triangle::<PortShelf>(renderer, tint, wash);
+        assert_eq!(
+            expected, actual,
+            "triangle {i}, seed {seed:08x}, tint {tint:08x}, wash {wash:08x}"
+        );
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        count += 1;
+    }
+    count
 }

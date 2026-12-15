@@ -141,6 +141,8 @@ def oracle():
         run(*args,here/"oracle/generated.rs","-O","-C","debug-assertions=yes","-C","overflow-checks=yes",
             "-C","link-arg="+str(work/"port.o"),"-o",work/"generated",cwd=game)
         info["generated"]=json.loads(run("./generated").stdout)
+        info["renderer_frames"]=info["generated"].pop("frames")
+        assert info["renderer_frames"]>=512
         assert info["generated"] and min(info["generated"].values())>=1000000
         print("Generated comparisons:",info["generated"],flush=True)
     if bench:
