@@ -222,3 +222,14 @@ pub fn test_extra_request() -> bool:
 	q.kind=2
 	let short_store=pc_request_finish(q:, planar: false, failed: false, shape: words.as_slice(), edit dst: dst.as_mut_slice())
 	return short_store.status==7
+
+pub fn test_extra_registration() -> bool:
+	var rows: FixedArray[u64, 9]=fixed_new()
+	var commands: FixedArray[u32, 5]=fixed_new()
+	if pc_physics_list(group: 4, edit rows: rows.as_mut_slice())!=0: return false
+	if pc_physics_list(group: 1, edit rows: rows.as_mut_slice())!=9: return false
+	if pc_register(group: 0, edit commands: commands.as_mut_slice())!=0: return false
+	if pc_register(group: 1, edit commands: commands.as_mut_slice())!=0: return false
+	if pc_register(group: 4, edit commands: commands.as_mut_slice())!=0: return false
+	if pc_register(group: 3, edit commands: commands.as_mut_slice().take_mut(0))!=0: return false
+	return pc_physics_list(group: 3, edit rows: rows.as_mut_slice().take_mut(0))==0

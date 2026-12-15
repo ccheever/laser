@@ -10,3 +10,6 @@ batches.lsrk	76	>	>=	On a tie the assignment writes level back to itself.
 batches.lsrk	81	>	>=	An equal maximum cannot change the batch count.
 batches.lsrk	90	<	<=	The new branch only assigns 4 to an existing 4.
 batches.lsrk	91	<	<=	The new branch only assigns n to an existing n.
+registration.lsrk	63	>=	>	No list entry encodes bare bit 1024. Paged entries also carry the resource bit and a nonzero id.
+registration.lsrk	66	count!=2	false	The three static lists reached by this loop each contain exactly two pages, and the fixed local array fits both.
+registration.lsrk	68	gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2	false	This pure validation always returns two on the closed lists. Both declared ids are distinct, present and outside the empty content set.
