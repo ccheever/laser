@@ -1,49 +1,158 @@
-import json, os, platform, struct, subprocess, sys
+"""Regenerate the Rust observations, verify the joined source and exercise the ABI."""
+import hashlib
+import json
+import os
 from pathlib import Path
-HERE=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(HERE.parent/"oracle"))
+import platform
+import re
+import statistics
+import struct
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HERE.parent / "oracle"))
 from run import LASER, RUST, API, SOURCES, rust, run, verify, build
-OUT=Path(os.environ["TMPDIR"]).resolve() if Path(os.environ["TMPDIR"]).name=="leaf" else Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"leaf"
-os.environ["TMPDIR"]=str(OUT)
+from harvest import harvest
+from integrate import integrated, OUT
+from leaf_mutations import mutate
+
+os.environ["TMPDIR"] = str(OUT)
 os.chdir(HERE)
+PIN = Path(os.environ["KPORT"]) / "compiler-pin" if "KPORT" in os.environ else API / "oracle/compiler-pin"
+TARGETS = ("native64", "wasm32")
+
+
 def join():
-    paths=[API/p for p in SOURCES]
-    for g in ["lengths","tree","graph","leaf"]:
-        base=API/g
-        paths.extend(base/p for p in (base/"SOURCES").read_text().splitlines() if p)
-    return "\n".join(p.read_text() for p in paths+[Path("oracle/transport.lsrk"),Path("oracle/wire.lsrk")])
+    paths = [API / p for p in SOURCES]
+    for group in ["lengths", "tree", "graph", "leaf"]:
+        base = API / group
+        paths.extend(base / p for p in (base / "SOURCES").read_text().splitlines() if p)
+    paths.extend([HERE / "oracle/transport.lsrk", HERE / "oracle/wire.lsrk"])
+    src = "\n".join(p.read_text() for p in paths)
+    names = re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) (\w+)", src, re.M)
+    assert len(set(names)) == len(names), "duplicate joined symbol"
+    return src
+
+
+def library(src):
+    path = OUT / "leaf.lsrk"
+    path.write_text(src)
+    counts = {}
+    for target in TARGETS:
+        counts[target] = verify(path, target)
+        args = (["--emit-abi", OUT, "--static-lib", OUT / "libleaf.a"]
+                if target == "native64" else ["-o", OUT / "leaf.wasm"])
+        build(path, target, args)
+    counts["commands"] = [
+        "laser verify leaf.lsrk --target={native64,wasm32} --lean --json",
+        "laser build leaf.lsrk --target=native64 --release --lean --emit-abi . --static-lib libleaf.a",
+        "laser build leaf.lsrk --target=wasm32 --release --lean -o leaf.wasm"]
+    return counts
+
 
 def vectors():
-    run("rustc",*rust(),HERE/"oracle/vectors.rs","-o",OUT/"vectors",cwd=RUST)
-    return [tuple(map(json.loads,line.split("\t"))) for line in run(OUT/"vectors",capture=True).splitlines()]
+    run("rustc", *rust(), HERE / "oracle/vectors.rs", "-o", OUT / "vectors", cwd=RUST)
+    return [list(map(json.loads, line.split("\t")))
+            for line in run(OUT / "vectors", capture=True).splitlines()]
 
-def replay(src,rows):
-    test=OUT/"leaf_tests.lsrk"
-    code=src+"\n"+Path("oracle/replay.lsrk").read_text()
-    for i in range(0,len(rows),30):
-        b=bytearray()
-        for w,d in rows[i:i+30]:
-            b.extend(struct.pack(f"<BB{len(w)+len(d)}Q",len(w),len(d),*w,*d))
-        literal="".join(f"\\x{x:02x}" for x in b)
-        code+=f'\npub fn test_la_leaf_{i}() -> bool:\n\treturn la_leaf_replay(b"{literal}")\n'
+
+def encode(rows):
+    b = bytearray()
+    for w, d in rows:
+        assert len(w) <= 128 and len(d) <= 32
+        b.extend(struct.pack(f"<BB{len(w)+len(d)}Q", len(w), len(d), *w, *d))
+    return b
+
+
+def replay(src, rows):
+    test = OUT / "leaf_tests.lsrk"
+    code = src + "\n" + Path("oracle/replay.lsrk").read_text()
+    for i in range(0, len(rows), 30):
+        literal = "".join(f"\\x{x:02x}" for x in encode(rows[i:i+30]))
+        code += f'\npub fn test_la_leaf_{i}() -> bool:\n\treturn la_leaf_replay(b"{literal}")\n'
     test.write_text(code)
-    return run(LASER,"test",test,"--target=native64",capture=True)
+    report = json.loads(run(LASER, "test", test, "--target=native64", "--json", capture=True))
+    assert report["ok"] and len(report["arms"]) == 3
+    assert report["passed"] == 1 + (len(rows)+29)//30
+    print(report)
+    return report
+
+
+def differential(src):
+    observed, counts = harvest()
+    unique = [json.loads(r) for r in sorted(set(map(json.dumps, observed)))]
+    stock = vectors()
+    rows = stock + unique
+    # Retain exact integer words including binary64 ratio bits. Compare before
+    # building any oracle-specific K to catch an accidental reference edit.
+    data = "".join(json.dumps(row, separators=(",", ":"))+"\n" for row in rows)
+    (OUT / "vectors.jsonl").write_text(data)
+    assert Path("oracle/vectors.jsonl").read_text() == data, "Rust vector drift"
+    print(counts, len(rows), "vectors")
+    test_src = src + "\n" + Path("oracle/private.lsrk").read_text()
+    test = replay(test_src, rows)
+    cases = OUT / "cases.bin"
+    cases.write_bytes(encode(rows))
+    module = OUT / "private.lsrk"
+    module.write_text(test_src)
+    wasm = OUT / "private.wasm"
+    build(module, "wasm32", ["-o", wasm])
+    script = HERE / "oracle/wasm.mjs"
+    matched = int(run("node", script, wasm, cases, capture=True))
+    assert matched == len(rows)
+    print("wasm32 matched", matched, "vectors")
+    refused = mutate(test_src, OUT, cases, script)
+    return dict(commands=[
+        "cargo build --offline --locked --release -p exact-layout",
+        "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> oracle/vectors.rs -o vectors",
+        "./vectors", counts["command"],
+        "laser test leaf_tests.lsrk --target=native64 --json",
+        "laser build private.lsrk --target=wasm32 --release --lean -o private.wasm",
+        "node oracle/wasm.mjs private.wasm cases.bin",
+        "oracle/leaf_mutations.py builds each mutated K source with --target=wasm32 --release --lean and runs the same Node replay"],
+        observations=counts, distinct_observations=len(unique), stock_vectors=len(stock),
+        vectors=len(rows), sha256=hashlib.sha256(data.encode()).hexdigest(),
+        tests=test, wasm32=matched, mutations_refused=len(refused), seeds=refused)
+
+
+def bench():
+    lib = OUT / "libbench_leaf.rlib"
+    run("rustc", "--edition=2024", "--crate-type=rlib", "--crate-name=leaf_k", "-Copt-level=3",
+        OUT / "leaf.rs", f"-Lnative={OUT}", "-lstatic=leaf", "-o", lib, cwd=RUST)
+    run("rustc", *rust(), "-Clto=thin", "--extern", f"leaf_k={lib}", HERE / "oracle/bench.rs",
+        "-o", OUT / "bench", cwd=RUST)
+    data = run("/usr/bin/time", "-f", "%M", "-o", OUT / "rss", OUT / "bench", capture=True)
+    print("constrained_metrics 100000 calls, pair 0 warmup")
+    print("pair rust_ns k_ns checksum")
+    print(data)
+    samples = [list(map(int, row.split())) for row in data.splitlines()]
+    result = dict(name="constrained_metrics", calls=100000, warmup_pairs=1,
+                  columns=["pair", "rust_ns", "k_ns", "checksum"], samples=samples,
+                  median_ns=[statistics.median(s[j] for s in samples[1:]) for j in (1, 2)],
+                  combined_peak_rss_kib=int((OUT / "rss").read_text()),
+                  input_words=14, output_words=11)
+    print(result["median_ns"], "combined peak KiB", result["combined_peak_rss_kib"])
+    Path("bench.json").write_text(json.dumps(result, indent=2)+"\n")
+
 
 def main():
-    src=join()
-    path=OUT/"leaf.lsrk"
-    path.write_text(src)
-    counts={}
-    for target in ["native64","wasm32"]:
-        counts[target]=verify(path,target)
-        args=["--emit-abi",OUT,"--static-lib",OUT/"libleaf.a"] if target=="native64" else ["-o",OUT/"leaf.wasm"]
-        build(path,target,args)
-    rows=vectors()
-    report=replay(src,rows)
-    print(report)
-    evidence=dict(host=platform.platform(),rust="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-        compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a",
-        rung1=dict(commands=["laser verify leaf.lsrk --lean --json","laser build leaf.lsrk --release --lean"],targets=counts),
-        differential=dict(command="laser test leaf_tests.lsrk --target=native64",vectors=len(rows),log=report))
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
-if __name__=="__main__": main()
+    mode = sys.argv[1:]
+    assert mode in ([], ["build"], ["bench"])
+    src = join()
+    checks = library(src)
+    if mode == ["build"]:
+        return
+    if mode == ["bench"]:
+        return bench()
+    proof = differential(src)
+    suites = integrated()
+    evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+                    laser=PIN.read_text().strip(), host=platform.platform(),
+                    rustc=run("rustc", "--version", capture=True, cwd=RUST).strip(),
+                    rung1=checks, rung2=proof, rung3=dict(suites=suites, adapter="oracle/integrate.py"))
+    Path("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
+
+
+if __name__ == "__main__":
+    main()
