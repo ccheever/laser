@@ -205,8 +205,9 @@ fn rtJson(root: u32, edit h: Slice[u32]) -> u32:
   var depth: u32=0
   var v=root
   var emit=true
-  while h[5]==0:
+  while true:
     invariant depth<=128
+    if h[5]!=0: break
     if emit:
       let k=h[v]
       if k==RT_LIST or k==RT_MAP:
