@@ -305,3 +305,20 @@ The first combined frame interpreter passed native, sanitizer and Pilot
 but verification rejected its loop cutpoint. Generating a separate
 straight-line K trace for the two live loans keeps verification and
 the original frame interpreter independent.
+
+## Modal adapter integration
+
+A fourth run with the new index and the six-arena session attempted
+to pass the owner as an extra argument to install. The test build
+caught a caller inside state_work_tests.rs. The diagnostic was
+
+```
+error[E0061]: this function takes 5 arguments but 4 arguments were supplied
+    --> engine/core-plan/src/state_work_tests.rs:538:13
+ 538 |             install::<true, { u32::MAX }>(state, &mut s.mounted, journal, prepared);
+```
+
+The corrected overlay retains the four-argument signature and lets
+the mounted state share the existing host handle. The K session is
+still the sole writer. The last Rust handle drops the generated
+session. All test sources in the scratch overlay remain unchanged.
