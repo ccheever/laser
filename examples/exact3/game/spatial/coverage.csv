@@ -23,7 +23,7 @@ game/spatial/tests/spatial/candidates.rs,128,test,partial,2,oracle/replay.py ora
 game/spatial/tests/spatial/crowd.rs,358,test,partial,1,oracle/large.py near.lsrk cells.lsrk,Native crowded nearest results. Work laws still in Rust
 game/spatial/tests/spatial/dense.rs,325,test,partial,2,cells.lsrk oracle/extra.py,96 movement steps with batched and individual requests. Work laws in Rust
 game/spatial/tests/spatial/digest.rs,28,test,replayed,3,digest.lsrk oracle/swarm.lsrk oracle/script_vectors.py,Pinned hash and AxisBox regression replayed. Both unmodified assertions run against the integrated K swarm.
-game/spatial/tests/spatial/edges.rs,139,test,partial,2,oracle/replay.py oracle/replay.lsrk,104 edge requests. Debug work and seeds in Rust
+game/spatial/tests/spatial/edges.rs,139,test,replayed,3,laws.lsrk front.lsrk oracle/law_replay.lsrk oracle/replay.lsrk,All seven cases including sparse fallback and tie or duplicate faults. Empty selection refusal covered via the private K status.
 game/spatial/tests/spatial/exact.rs,133,test,replayed,3,exact.lsrk oracle/exact.lsrk,All 640-bit operations and refusal paths. Additional integration runs all nine extremes cases with a K arithmetic adapter.
 game/spatial/tests/spatial/extremes.rs,560,test,partial,2,oracle/replay.py oracle/invalid.lsrk,3616 scale requests plus 17 invalid and 17 narrowing calls. Debug seeds and diagnostic text in Rust
 game/spatial/tests/spatial/fallback.rs,127,test,partial,1,oracle/fallback.py batch.lsrk,10420 native answers. Work sharing and storage bounds in Rust
