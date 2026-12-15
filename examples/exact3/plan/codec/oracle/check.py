@@ -234,7 +234,7 @@ def runtime(flags):
     structure=structures(inputs,work/'extra')
     replay('structure',structure,[
         ('stable_tie','return cmp<0\n\n// Max-heap','return cmp<0 or (cmp==0 and a<b)\n\n// Max-heap'),
-        ('rank_credit','not order.push(i): return false','not order.push(i): return true'),
+        ('rank_credit','marks.at(i)==0 and not order.push(i): return false','marks.at(i)==0 and not order.push(i): return true'),
         ('overlap','tag==10 and starts.len!=0','tag==10 and starts.len==0'),
         ('rank','ranks[order.at(i)]=i','ranks[order.at(i)]=0'),
         ('design','marks[index]=1','marks[index]=0'),
