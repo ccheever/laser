@@ -1,0 +1,60 @@
+# Stable Android hybrid K interfaces
+
+Copy the named siblings unchanged and import each type from its
+defining file. Keep the existing root types.lsrk layouts. A later
+layout will get a new name. No interface retains a borrowed pointer.
+
+## Ordered node membership
+
+The module [shared/nodes.lsrk](shared/nodes.lsrk) defines
+`AhNodeSet(count: u32)`. Retain one word bank per set, with room for
+the count followed by that many strictly increasing IDs. All u32
+keys are valid. K owns the header, order, indexing and membership.
+Grow a loan by preserving its words. Only the returned prefix of
+a draft is readable. Never lend the same bytes as input and output.
+
+| Function | Contract |
+|---|---|
+| `ah_nodes_create` | Lend at least one writable word. Clear the set and return the new header. |
+| `ah_nodes_find` | Pass the returned header and bank. A hit returns its one-based slot. Zero means absent. |
+| `ah_nodes_merge` | Supply the permutation from base_sort32 over event keys. Merge live and event IDs into a new sorted unique draft followed by the old IDs. Returns the union length or u32::MAX. Reserve keys.len + 2 × count words. |
+| `ah_nodes_commit` | Edit the header and bank together. Pass strictly increasing IDs and one flag per ID. Bit zero keeps a member. A false result leaves the previous set unchanged. |
+
+[shared/nodes_api.lsrk](shared/nodes_api.lsrk) imports this module
+and the unchanged [order.lsrk](vendor/base/order.lsrk) from base 006.
+The ABI exposes `ah_live_reset`, `ah_live_has`, `ah_live_index` and
+`ah_live_publish`. The index takes a permutation loan of keys.len
+words and packs union count above old count in a u64. All ones
+indicates rejection. Initialize the bank before first use. Discard
+scratch on refusal and retry with larger loans. Release the bank
+with its session.
+
+Run `./shared/check.sh` to check the sibling calls in optimized,
+sanitized and Pilot execution and on wasm32, compare native results
+with Rust and review the recorded mutations. The combined check
+embeds the report in evidence.json under combined.seams.
+
+## Frame bytes
+
+[shared/frame_store.lsrk](shared/frame_store.lsrk) defines
+`AhFrameStore(used: u32, limit: u32, pending: u32)`. Retain one header
+and a distinct byte bank per session. A pending extent prevents a
+second reservation and hides the frame from readers. No pointer
+survives a call. Grow only in response to a request and preserve
+the published prefix.
+
+| Function | Contract |
+|---|---|
+| `ah_frame_create` | Start an empty draft. Both lengths and the pending bit start at zero. |
+| `ah_frame_find` | Check a start and length against the committed prefix. Only expose the prefix when pending is zero. |
+| `ah_frame_request` | Lend at least used bytes. A low word gives the write offset. A nonzero high word requests total capacity and a retry. All ones refuses overflow or a second outstanding writer. |
+| `ah_frame_complete` | Report the number written within the reserved extent. Success commits exactly that count. A valid cancellation leaves the old prefix intact. Excess length leaves the reservation pending. |
+| `ah_frame_copy` | Copy an independent byte slice into the reservation and commit its exact length. Supply a destination through limit. |
+
+[shared/frame_api.lsrk](shared/frame_api.lsrk) exports the same
+operations on three words in field order. Call `ah_buffer_begin`,
+then `ah_buffer_reserve` and either `ah_buffer_finish` for direct
+writes or `ah_buffer_write` for a separate section. The readable
+suffix length comes from `ah_buffer_view`. All ones rejects an
+invalid offset, a short loan or an unfinished frame. Release both
+loans on session drop.
