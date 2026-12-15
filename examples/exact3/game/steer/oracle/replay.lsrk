@@ -414,3 +414,54 @@ pub fn test_st_dispatch_guards() -> bool:
 	a[7]=0
 	a[20]=2
 	return st_direct(a: a.as_slice(),r0: 0,r1: 0,edit dst: dst.as_mut_slice())==0 and dst[3]!=0
+
+pub fn test_st_planes_and_distance() -> bool:
+	if not gm_v3_eq(a: st_plane_normal(1),b: gm_v3_z()): return false
+	if not gm_v3_eq(a: st_plane_normal(2),b: gm_v3_y()): return false
+	var points: FixedArray[u32,6]=fixed_new()
+	points[1]=0x40400000
+	points[3]=0x40800000
+	if st_distance(points.as_slice().take(5))!=0: return false
+	return st_distance(points.as_slice())==f64_to_bits(25.0)
+
+pub fn test_st_multi_refusal() -> bool:
+	var a: FixedArray[u32,15]=fixed_new()
+	a[13]=0xbf800000
+	a[14]=0xbf800000
+	if st_arguments(op: 6,a: a.as_slice(),n: 0,index: 1)!=11: return false
+	if st_arguments(op: 10,a: a.as_slice(),n: 0,index: 1)!=344: return false
+	a[6]=0x3f800000
+	if st_arguments(op: 10,a: a.as_slice(),n: 0,index: 1)!=15: return false
+	if st_arguments(op: 8,a: a.as_slice(),n: 0,index: 1)!=13: return false
+	a[14]=0
+	if st_arguments(op: 8,a: a.as_slice(),n: 0,index: 1)!=14: return false
+	a[7]=0x7fc00000
+	a[10]=0x7fc00000
+	if st_arguments(op: 1,a: a.as_slice(),n: 0,index: 1)!=21: return false
+	a[7]=0
+	if st_arguments(op: 1,a: a.as_slice(),n: 0,index: 1)!=24: return false
+	a[13]=0
+	if st_arguments(op: 8,a: a.as_slice(),n: 0,index: 1)!=346: return false
+	return st_arguments(op: 8,a: a.as_slice(),n: 1,index: 1)==347
+
+pub fn test_st_wire_edges() -> bool:
+	var dst: FixedArray[u8,40]=fixed_new()
+	if st_receipt(args: b"",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x05\x45\x30\x33\x34\x30",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x30\x00\x45\x30\x30\x30\x31",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x31",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x44\x30\x30\x30\x30",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x2f\x30\x30\x30",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x3a",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x01\x61\x62\x63\x64\x65\x66\x67\x68",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x30\x01\x61\x62\x63\x64",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x30\x03\x01\x00\x00\x00\x01\x00\x00\x00\x61",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x30\x06\x02\x00\x00\x00\x00\x00\x00\x00\x61",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x30\x03\x01\x00\x00\x00\x00\x00\x00\x00\xff",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x30\x07\x61\x62\x63\x64",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	if st_receipt(args: b"\x00\x45\x30\x30\x30\x30\x08\x61\x62\x63\x64\x65\x66\x67\x68",edit dst: dst.as_mut_slice())!=GD_NONE: return false
+	var short: FixedArray[u8,5]=fixed_new()
+	if st_receipt(args: b"\x00E0000",edit dst: short.as_mut_slice())!=GD_NONE: return false
+	if st_diagnostic(slot: 0,arity: 99)!=0 or st_diagnostic(slot: 99,arity: 0)!=0: return false
+	if st_payload(kind: 1,got: b"xx",want: b"x")!=3: return false
+	return st_payload(kind: 1,got: b"xy",want: b"xx")==3
