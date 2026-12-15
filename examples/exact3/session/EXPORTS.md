@@ -98,3 +98,12 @@ an unwritten literal slot. ses_slot_value adds a checked byte range
 to the current domain. Complete every domain before querying.
 ses_slot_excludes tests all values against an ID. An absent domain
 or invalid extent cannot exclude a match.
+
+## Authored call payloads
+
+Import SesCallSite(file, line, col, span, first, count) from
+`shared/calls.lsrk`. ses_call_save checks the extent and stores one
+use in traversal order. ses_call_key projects the key to three words
+with a zero-based file index. ses_call_attribute takes a one-based
+ticket and zero-based argument index and returns the span handle in
+the high word and the attribute index in the low word. Zero is absent.

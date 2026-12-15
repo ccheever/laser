@@ -368,3 +368,12 @@ shared/slots.lsrk. Pass declared only for a matched state in a reached
 file. Supply the entire enum or the single string initializer before
 running excludes_id. Discard an unfinished domain on failed allocation.
 Use the Plan provider for writes and bytecode.
+
+## editing
+
+For Calls in edit_component.rs and edit.rs import SesCallSite,
+ses_call_save, ses_call_key and ses_call_attribute from shared/calls.lsrk.
+Keep the row for every encountered use. Feed each key to ses_edit_calls
+in editing/calls.lsrk and use the ticket returned by ses_edit_get to
+address the winning span and arguments. Equal keys retain the last
+inserted use. Contract still owns the attribute objects.
