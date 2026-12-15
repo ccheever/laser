@@ -636,3 +636,19 @@ The newer standalone World run began on 9d7587d8. The aggregate
 now checks that every executed group has a receipt at both exact
 pins before replacing the root receipt. The previous post-write
 ledger comparison remains in place.
+
+### Tree
+
+The 12:18 combined process started with K_PIN=2f0700f0. It reached
+Tree after the compiler switched to 9d7587d8. Tree passed 61 native
+three-arm tests and refused 102 independent edits, then stopped at
+tree/oracle/run.py:227 before integration.
+
+```text
+assert receipt["compiler"]==pin.read_text().strip()
+AssertionError
+```
+
+Please retain the pin check and publish a fresh individual receipt
+after rerunning under the new environment. The lead will collect
+the fresh work-directory receipt for the next combined run.
