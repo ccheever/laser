@@ -219,27 +219,31 @@ pub(super) fn image_tint(
 
 #[cfg(feature = "development")]
 pub(super) fn unsupported_colours(plan: &exact_plan::Plan) -> Vec<(u32, &'static str, String)> {
+    let mut nodes = Vec::new();
+    for node in plan.nodes.iter() {
+        nodes.extend([node.bindings.start, node.bindings.len]);
+    }
+    let mut bindings = Vec::new();
+    for b in plan.bindings.iter() {
+        let style = b.kind == exact_plan::BindingKind::Style;
+        bindings.extend([u32::from(b.id) | ((style as u32) << 16), b.expr.offset, b.expr.len]);
+    }
     let mut out = Vec::new();
-    for (i, node) in plan.nodes.iter().enumerate() {
-        for slot in node.bindings.iter() {
-            let b = plan.binding(slot);
-            let code = plan.read_code(plan.code(b.expr)).0;
-            let style = b.kind == exact_plan::BindingKind::Style;
-            let index = ce_bindings::ce_literal_id(style, b.id.into(), code).unwrap();
-            if index == 0 {
-                continue;
-            }
-            let raw = plan.str(exact_plan::StrId((index - 1) as u32));
-            let tag =
-                ce_bindings::ce_unsupported(style, b.id.into(), code, raw.as_bytes()).unwrap();
-            if tag != 0 {
-                out.push((
-                    i as u32,
-                    ["", "background-color", "color"][tag as usize],
-                    raw.to_owned(),
-                ));
-            }
+    let mut cursor = [0; 4];
+    let mut raw = "";
+    loop {
+        let action = ce_bindings::ce_colour_issue(
+            &nodes, &bindings, &plan.code, raw.as_bytes(), &mut cursor,
+        ).unwrap();
+        match action {
+            0 => return out,
+            1 => raw = plan.str(exact_plan::StrId(cursor[2])),
+            2 | 3 => out.push((
+                cursor[0],
+                ["background-color", "color"][(action - 2) as usize],
+                raw.to_owned(),
+            )),
+            _ => panic!("invalid diagnostic plan loan"),
         }
     }
-    out
 }
