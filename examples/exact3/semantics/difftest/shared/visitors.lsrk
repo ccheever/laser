@@ -33,3 +33,32 @@ pub fn dt_seen_apply(edit state: DtSeen, id: u32, edit log: Slice[u32]) -> bool:
 	if next==0xffffffff: return false
 	state.used=next
 	return true
+
+pub record DtCommitTrace:
+	active: u32
+	used: u32
+
+pub fn dt_trace_start() -> DtCommitTrace:
+	return DtCommitTrace(active: 1, used: 0)
+
+fn dt_trace_write(line: u32, at: u32, edit log: Slice[u32]) -> bool:
+	if at>=log.len: return false
+	log[at]=line
+	return true
+
+fn dt_trace_record(edit state: DtCommitTrace, line: u32, edit log: Slice[u32], emit: fn(line: u32, at: u32, edit log: Slice[u32]) -> bool) -> bool:
+	if state.active==0: return true
+	if not emit(line:, at: state.used, edit log:): return false
+	state.used+=1
+	return true
+
+pub fn dt_trace_emit(edit state: DtCommitTrace, line: u32, edit log: Slice[u32]) -> bool:
+	requires state.used<=log.len and state.active<=1
+	return dt_trace_record(edit state:, line:, edit log:, emit: dt_trace_write)
+
+pub fn dt_trace_finish(edit state: DtCommitTrace) -> u32:
+	requires state.active<=1
+	let n=state.used
+	state.active=0
+	state.used=0
+	return n

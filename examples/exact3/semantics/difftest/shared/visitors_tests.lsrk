@@ -1,4 +1,4 @@
-from "visitors.lsrk" import DtSeen, dt_seen_apply
+from "visitors.lsrk" import DtSeen, dt_seen_apply, DtCommitTrace, dt_trace_start, dt_trace_emit, dt_trace_finish
 
 pub fn test_dt_seen() -> u32:
 	var state=DtSeen(tag: 0, used: 0)
@@ -13,4 +13,15 @@ pub fn test_dt_seen() -> u32:
 	if dt_seen_apply(edit state:, id: 34, edit log: log.as_mut_slice()): return 5
 	state.tag=0
 	if not dt_seen_apply(edit state:, id: 35, edit log: log.as_mut_slice()) or state.used!=2: return 6
+	return 0
+
+pub fn test_dt_commit_trace() -> u32:
+	var state: DtCommitTrace=dt_trace_start()
+	var log: FixedArray[u32,2]=fixed_new()
+	if not dt_trace_emit(edit state:, line: 9, edit log: log.as_mut_slice()): return 1
+	if not dt_trace_emit(edit state:, line: 3, edit log: log.as_mut_slice()): return 2
+	if dt_trace_emit(edit state:, line: 11, edit log: log.as_mut_slice()): return 3
+	if dt_trace_finish(edit state:)!=2 or state.active!=0: return 4
+	if not dt_trace_emit(edit state:, line: 8, edit log: log.as_mut_slice()): return 5
+	if dt_trace_finish(edit state:)!=0 or log[0]!=9 or log[1]!=3: return 6
 	return 0
