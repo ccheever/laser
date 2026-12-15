@@ -62,7 +62,7 @@ term_raster_fit
 term_raster_sextant_char
 term_reload_line
 term_reload_overlay
-term_reload_resolve
+term_reload_keys
 term_surface_frame
 term_surface_transition
 term_unix_ready

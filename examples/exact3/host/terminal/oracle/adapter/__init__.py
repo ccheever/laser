@@ -375,13 +375,15 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     """)
     body("reload","fn resolve(", """
         let order:Vec<_>=snapshot.all_reading_order().into_iter().collect();
-        let flags:Vec<_>=order.iter().map(|nid|{
-            let meta=companion.nodes.get(nid);
-            let a=self.id.as_ref().is_some_and(|id|meta.and_then(|m|m.id.as_ref())==Some(id));
-            let b=self.test_id.as_ref().is_some_and(|id|meta.and_then(|m|m.test_id.as_ref())==Some(id));
-            a as u8+2*b as u8
-        }).collect();
-        crate::k::term_reload_resolve(&flags).unwrap().checked_sub(1).map(|i|order[i as usize])""")
+        let mut data=Vec::new();
+        let mut key=|s:Option<&str>|s.map_or(crate::k::TermKey{at:0,size:u32::MAX},|s|crate::term_key(&mut data,s));
+        let mut keys=vec![key(self.id.as_deref()),key(self.test_id.as_deref())];
+        for node in &order {
+            let meta=companion.nodes.get(node);
+            keys.push(key(meta.and_then(|m|m.id.as_deref())));
+            keys.push(key(meta.and_then(|m|m.test_id.as_deref())));
+        }
+        crate::k::term_reload_keys(&data,&keys).unwrap().checked_sub(1).map(|i|order[i as usize])""")
     section("inline","let settled = children","let bottom_of", """
         let flags:Vec<_>=children.iter().map(|c|c.busy as u8+2*self.printed.contains(&entry_key(c)) as u8).collect();
         let p=crate::k::term_inline_prefix(&flags).unwrap();

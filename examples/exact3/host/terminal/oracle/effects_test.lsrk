@@ -291,3 +291,26 @@ pub fn test_term_motion() -> bool:
 	if term_input_move(text:,name: b"ArrowDown",caret: 1,multi: false,secure: false,present: true,width: 3,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice())!=0x100000000: return false
 	if term_input_move(text:,name: b"ArrowDown",caret: 1,multi: true,secure: false,present: true,width: 3,edit ends: ends.as_mut_slice(),edit stops: stops.as_mut_slice().take_mut(11))!=0x300000000: return false
 	return term_input_move(text:,name: b"End",caret: 4,multi: false,secure: false,present: false,width: 3,edit ends: ends.as_mut_slice().take_mut(4),edit stops: stops.as_mut_slice())==0x300000000
+
+pub fn test_term_reload_keys() -> bool:
+	facets fuel
+	var keys: FixedArray[TermKey,6]=fixed_new()
+	let missing=TermKey(at: 0,size: 0xffffffff)
+	keys[0]=TermKey(at: 0,size: 1)
+	keys[1]=TermKey(at: 1,size: 1)
+	keys[2]=TermKey(at: 1,size: 1)
+	keys[3]=keys[1]
+	keys[4]=TermKey(at: 2,size: 1)
+	keys[5]=missing
+	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=2: return false
+	keys[0]=missing
+	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=1: return false
+	keys[1]=missing
+	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=0: return false
+	keys[0]=TermKey(at: 0,size: 0)
+	keys[4]=TermKey(at: 3,size: 0)
+	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=2: return false
+	keys[4]=TermKey(at: 3,size: 1)
+	if term_reload_keys(data: b"aba",keys: keys.as_slice())!=0xffffffff: return false
+	var bad: FixedArray[TermKey,3]=fixed_new()
+	return term_reload_keys(data: b"",keys: bad.as_slice())==0xffffffff

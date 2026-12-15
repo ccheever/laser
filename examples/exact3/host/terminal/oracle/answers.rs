@@ -109,6 +109,7 @@ fn answers() {
         1
     );
     assert_eq!(cost, [0]);
+    assert_eq!(term_reload_keys(b"aa",&[key;4]).unwrap(),1);
     let x = i32::MAX;
     assert!(term_grid_cell_rect_overflows(x, 0, 1, 1, x, 0).unwrap());
     // A vertical sum can fail before the horizontal difference.

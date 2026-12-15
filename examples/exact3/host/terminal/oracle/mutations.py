@@ -37,6 +37,7 @@ seeds.update({
     "grid_store": ("row[left]!=0","row[left]==0"),
     "grid_cursor": ("if cursor:", "if not cursor:"),
     "reload_clip": ("if w>cols-x:", "if w>=cols-x:"),
+    "reload_identity": ("keys[i*2+kind]","keys[i*2]"),
     "paint_scroll": ("cur.col-t.col<limit", "cur.col-t.col<=limit"),
     "paint_cursor": ("cx=limit-1", "cx=limit"),
     "paint_hit": ("py>=rect[5]", "py>rect[5]"),
