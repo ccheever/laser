@@ -1,0 +1,157 @@
+// Fields in the effective row set are trim, count, width and display.
+// A later declaration replaces all affected fields, even when it clears.
+fn cl_styles_trim_key(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"text-box"): return 1
+  if cl_same(a: name, b: b"text-box-trim"): return 2
+  if cl_same(a: name, b: b"columns"): return 3
+  if cl_same(a: name, b: b"column-count"): return 4
+  if cl_same(a: name, b: b"column-width"): return 5
+  if cl_same(a: name, b: b"display"): return 6
+  return 0
+
+fn cl_styles_unset(word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if word.len!=5: return false
+  let unset=b"unset"
+  for i in 0..<5:
+    if cl_style_lower(word[i])!=unset[i]: return false
+  return true
+
+// split_whitespace for columns differs from shorthand words. A parsed
+// number may set count, any other non-auto word may set width.
+fn cl_styles_column_flags(text: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  var flags: u32=0
+  while i<text.len:
+    let first=i
+    while i<text.len:
+      let scalar=base_scalar(s: text, at: i)
+      if base_whitespace(as_u32(scalar)): break
+      i=as_u32(scalar>>32)
+    if i!=first:
+      let word=text.take(i).tail(first)
+      if not cl_same(a: word, b: b"auto"):
+        let parsed=num_parse_f64(word)
+        if parsed.status==0:
+          flags=flags|2
+        else:
+          flags=flags|4
+    if i<text.len:
+      let space=base_scalar(s: text, at: i)
+      i=as_u32(space>>32)
+  return flags
+
+fn cl_styles_trim_flags(key: u32, text: Slice[u8], edit offsets: Slice[u32], edit lower: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let limits=cl_tags_trim(text)
+  let word=text.take(as_u32(limits)).tail(as_u32(limits>>32))
+  if cl_styles_unset(word): return 0
+  if key==1:
+    let code=cl_styles_text_box(name: b"text-box", text:, edit offsets:, edit lower:, edit dst:)
+    if code==CL_TAGS_BAD: return CL_NONE
+    if (code>>32)==0 and dst.eq_at(0,b"none\x00"): return 0
+    return 1
+  if key==2 and not cl_same(a: word, b: b"none"): return 1
+  if key==3: return cl_styles_column_flags(text)
+  if key==4 and not cl_same(a: word, b: b"auto"): return 2
+  if key==5 and not cl_same(a: word, b: b"auto"): return 4
+  if key==6:
+    if cl_same(a: word, b: b"flex") or cl_same(a: word, b: b"grid"): return 8
+    if cl_same(a: word, b: b"inline-flex") or cl_same(a: word, b: b"inline-grid"): return 8
+  return 0
+
+fn cl_styles_trim_assign(key, flags, p: u32, edit rows: Slice[u32]) -> u32:
+  facets no_gc
+  if key==1 or key==2:
+    rows[0]=CL_NONE
+    if (flags&1)!=0: rows[0]=p
+  if key==3 or key==4:
+    rows[1]=CL_NONE
+    if (flags&2)!=0: rows[1]=p
+  if key==3 or key==5:
+    rows[2]=CL_NONE
+    if (flags&4)!=0: rows[2]=p
+  if key==6:
+    rows[3]=CL_NONE
+    if (flags&8)!=0: rows[3]=p
+  return 0
+
+// Each attribute contains counted name and kind arrays, then one
+// counted UTF-8 payload per string node in result order.
+fn cl_styles_trim_attribute(attrs: Slice[u8], p: u32, edit rows: Slice[u32], edit offsets: Slice[u32], edit lower: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if attrs.len-p<4: return CL_NONE
+  let size=attrs.read_u32_le(p)
+  if size>attrs.len-p-4: return CL_NONE
+  let name=attrs.take(p+4+size).tail(p+4)
+  if not cl_text(name): return CL_NONE
+  let key=cl_styles_trim_key(name)
+  var at=p+4+size
+  if attrs.len-at<4: return CL_NONE
+  let count=attrs.read_u32_le(at)
+  at+=4
+  if count>attrs.len-at: return CL_NONE
+  let kinds=attrs.take(at+count).tail(at)
+  at+=count
+  let code=cl_styles_literals(kinds:, edit indices: offsets)
+  if code==CL_TAGS_BAD: return CL_NONE
+  var flags: u32=0
+  if code==0: flags=15
+  for i in 0..<count:
+    if kinds[i]!=1: continue
+    if attrs.len-at<4: return CL_NONE
+    let bytes=attrs.read_u32_le(at)
+    at+=4
+    if bytes>attrs.len-at: return CL_NONE
+    let text=attrs.take(at+bytes).tail(at)
+    at+=bytes
+    if not cl_text(text): return CL_NONE
+    if key!=0 and code!=0:
+      let mask=cl_styles_trim_flags(key:, text:, edit offsets:, edit lower:, edit dst:)
+      if mask==CL_NONE: return CL_NONE
+      flags=flags|mask
+  let _=cl_styles_trim_assign(key:, flags:, p:, edit rows:)
+  return at
+
+fn cl_styles_trim_refuse(attrs: Slice[u8], rows: Slice[u32], inline: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let p=rows[0]
+  var other=rows[1]
+  if other==CL_NONE: other=rows[2]
+  let columns=other!=CL_NONE
+  if not columns: other=rows[3]
+  if not inline and other==CL_NONE: return 0
+  let name=attrs.take(p+4+attrs.read_u32_le(p)).tail(p+4)
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-attr-tag\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  if inline:
+    n=cl_put(edit dst:, pos: n, part: b"` on an inline `text` run: Exact trims a paragraph, not a run's own box; set it on the paragraph")
+  else:
+    let conflict=attrs.take(other+4+attrs.read_u32_le(other)).tail(other+4)
+    n=cl_put(edit dst:, pos: n, part: b"` with `")
+    n=cl_put(edit dst:, pos: n, part: conflict)
+    if columns:
+      n=cl_put(edit dst:, pos: n, part: b"`: CSS trims the first and last lines of every column, which Exact does not draw yet; put the columns on a `view` around the `text`")
+    else:
+      n=cl_put(edit dst:, pos: n, part: b"`: CSS does not trim a flex or grid container's text, which Exact's native hosts would trim; put the flex or grid on a `view` around the `text`")
+  return cl_tags_failure(p: p+1, size: n)
+
+@export_abi
+pub fn cl_styles_check_text_box(tag, parent, attrs: Slice[u8], edit offsets: Slice[u32], edit lower: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(tag) or not cl_text(parent): return CL_TAGS_BAD
+  var rows: FixedArray[u32,4]=fixed_new()
+  for i in 0..<4:
+    rows[i]=CL_NONE
+  var p: u32=0
+  while p<attrs.len:
+    let next=cl_styles_trim_attribute(attrs:, p:, edit rows: rows.as_mut_slice(), edit offsets:, edit lower:, edit dst:)
+    if next==CL_NONE: return CL_TAGS_BAD
+    p=next
+  if rows[0]==CL_NONE: return 0
+  let kind=cl_tags_kind(cl_tags_tag(b"text"))
+  if cl_tags_kind(cl_tags_tag(tag))!=kind: return 0
+  let inline=cl_tags_kind(cl_tags_tag(parent))==kind
+  return cl_styles_trim_refuse(attrs:, rows: rows.as_slice(), inline:, edit dst:)

@@ -32,6 +32,8 @@ The table lists the source counterparts. [Coverage](coverage.csv) records the ev
 | `LayoutJob::published_child` | `la_layout_job_published_child` |
 | `ReceiptDiffJob` | `LaReceiptDiffJob` |
 | `ReceiptDiffJob::new` | `la_receipt_diff_job_new` |
+| `ReceiptDiffJob::keep` and `kept` | `la_receipt_diff_job_keep` and `la_receipt_diff_job_kept` |
+| `ReceiptDiffJob::diff_with_patches` | `la_scene_patch_table` and `la_scene_poll` with a borrowed patch table |
 | `ReceiptDiffJob::step` | `la_receipt_diff_job_step` |
 | `ReceiptDiffJob<Drop>::drop` | `la_receipt_diff_job_drop` |
 | `SceneModel { root, records }` | `LaSceneModel` |
@@ -68,7 +70,7 @@ The table lists the source counterparts. [Coverage](coverage.csv) records the ev
 
 ## Rust boundary
 
-The five implementation files in SOURCES total 1,089 K lines. The table
+The five implementation files in SOURCES total 1,162 K lines. The table
 names the K types and operations. Slice exports marshal their state in
 fixed-width words across the ABI. For example, la_scene_job dispatches
 new, keep, kept and drop, while la_scene_poll advances the same diff.
@@ -82,27 +84,41 @@ test workspace. The standalone K build joins the lead's shared, unit, base
 and core providers and the lists and graph sources once each. No generated
 Rust source or binding is needed to reconstruct the K library.
 
-The Rust adapter is 1,033 lines plus 44 lines of Python for the overlay.
-The remaining oracle harness is 1,427 lines of Python, Rust, JavaScript
+The Rust adapter is 1,081 lines plus 51 lines of Python for the overlay.
+The remaining oracle harness is 2,026 lines of Python, Rust, JavaScript
 and K. These counts exclude check.sh, generated bindings, vector data and
 the sample CSV. Only the five implementation files count as ported K.
 
 ## Reproduction
 
-Run from this directory. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
-and CARGO_TARGET_DIR to the compiler, checker and writable cache paths.
-The lane environment also selects the Rust toolchain. Point RUST_TREE to
-the Exact3 pin for differential testing, integration and timing.
+Run from this directory. The environment supplies LASER, LASER_LEAN_CHECK,
+K_PIN (or LASER_PIN), EXACT3_PIN and the pinned Rust toolchain. Set
+RUST_TREE to the Exact3 reference checkout for the differential gate and
+timing. LLVM tools including clang and llvm-ar, Cargo's offline dependencies,
+the wasm32-unknown-unknown target, Python 3 and Node must be available.
+The script uses CARGO_TARGET_DIR and LASER_CACHE_DIR if set and otherwise
+allocates scratch space. It makes LLVM's ar available in its own PATH.
 
-* `./check.sh build` verifies and builds native64 and wasm32 and compiles
-  native Rust bindings. It needs no Exact3 checkout.
-* `./check.sh` harvests vectors against the stock release library, compares
-  them to the frozen inputs and answers in oracle, runs the standalone
-  Wasm replay and the three K test builds, checks the seeded faults, and
-  runs both unmodified Rust suites through a scratch overlay. It refreshes
-  evidence.json. Cargo uses the locked workspace and offline mode.
-* `./check.sh mutate` runs the supplemental kmutate sample on the five
-  implementation files. It writes one TSV per file under the scene build
-  directory. Compare any accepted faults with mutation-survivors.tsv.
-* `./check.sh bench` prints raw paired samples of the mixed root offers.
-  The initial measurements are in [samples.csv](oracle/samples.csv).
+* `./check.sh build` verifies and builds native64 and wasm32 and emits
+  the ABI. It needs no Exact3 checkout.
+* `./check.sh` harvests against stock Rust, checks the frozen vectors, runs
+  the independent Wasm replay and the three K test builds, checks seeded
+  faults and runs both unchanged test suites in a scratch Rust workspace.
+  Cargo uses the locked workspace and offline mode. Compare the printed
+  scratch evidence.json with the committed report. The check creates a
+  local report only if absent, as in the lead's disposable group copy.
+* `./check.sh mutate` runs kmutate on each production file. The report
+  for each file goes under the scene build directory. The command checks
+  survivors against [the ledger](mutation-survivors.tsv).
+* `./check.sh bench` writes paired mixed root offers to the scratch
+  samples.csv. The [original samples](oracle/samples.csv) remain available.
+
+The gate compiles [one extra caller](oracle/audit.rs) in two scratch copies
+of the pinned crate. One keeps the stock code. The other uses the same
+overlay as Cargo and adds a dispatch trace to the generated ABI bindings.
+The gate compares normal results, checks the panic payload for each invalid
+input and requires a successful dispatch for every scene entry. It then
+injects an early return at each entry in turn, including each lifecycle
+command. The report separates caller failures and output changes from
+skips visible only in that trace. No monitoring code goes into the library
+used for the original suites.

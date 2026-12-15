@@ -1,0 +1,58 @@
+// UTF-8 lexical order is byte order. Offsets include the leading zero.
+// Use a bottom-up merge on indices so side-row text stays in one place.
+fn cc_order(text: Slice[u8], offsets: Slice[u32], a, b: u32) -> i32:
+	facets fuel
+	let left=text.tail(offsets[a])
+	let right=text.tail(offsets[b])
+	return base_compare(a: left.take(offsets[a+1]-offsets[a]), b: right.take(offsets[b+1]-offsets[b]))
+
+fn cc_ranges(text: Slice[u8], offsets: Slice[u32]) -> bool:
+	facets fuel
+	if offsets.len==0 or offsets[0]!=0 or offsets[offsets.len-1]!=text.len: return false
+	for i in 1..<offsets.len:
+		if offsets[i]<offsets[i-1] or offsets[i]>text.len: return false
+		let at=offsets[i]
+		if at<text.len and (text[at]&192)==128: return false
+	return base_validate(text)==as_u64(text.len)
+
+@export_abi
+pub fn cc_sort(text: Slice[u8], offsets: Slice[u32], edit order: Slice[u32], edit temp: Slice[u32]) -> bool:
+	facets fuel
+	if not cc_ranges(text:, offsets:): return false
+	let n=offsets.len-1
+	if order.len<n or temp.len<n: return false
+	for i in 0..<n: order[i]=i
+	var width: u32=1
+	while width<n:
+		var first: u32=0
+		while first<n:
+			var mid=n
+			if width<n-first: mid=first+width
+			var end=n
+			if width<n-mid: end=mid+width
+			var a=first
+			var b=mid
+			for i in first..<end:
+				if b==end or (a<mid and cc_order(text:, offsets:, a: order[a], b: order[b])<=0):
+					temp[i]=order[a]
+					a+=1
+				else:
+					temp[i]=order[b]
+					b+=1
+			first=end
+		for i in 0..<n: order[i]=temp[i]
+		if width>n/2: break
+		width+=width
+	return true
+
+// The caller renders the selected diagnostic via its typed Debug fields.
+@export_abi
+pub fn cc_difference(a: Slice[u8], left: Slice[u32], b: Slice[u8], right: Slice[u32]) -> u32:
+	facets fuel
+	if not cc_ranges(text: a, offsets: left) or not cc_ranges(text: b, offsets: right): return EC_SHORT-1
+	for i in 1..<left.len:
+		if i>=right.len: break
+		if left[i]!=right[i]: return i-1
+		let t=b.tail(right[i-1])
+		if not a.eq_at(left[i-1], t.take(right[i]-right[i-1])): return i-1
+	return EC_SHORT

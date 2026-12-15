@@ -1,0 +1,67 @@
+// Lookahead uses a private copy of the cursor and never consumes EOF.
+fn cs_ex_is(tokens: Slice[u32], text: Slice[u8], i: u32, word: Slice[u8]) -> bool:
+  if i>=tokens.len/11: return false
+  let t=cs_token_at(tokens:, idx: i)
+  return (t.kind==CS_T_IDENT or t.kind==CS_T_PUNCT) and cs_token_word(t:, text:, word:)
+
+fn cs_ex_upper(tokens: Slice[u32], text: Slice[u8], i: u32) -> bool:
+  if i>=tokens.len/11: return false
+  let t=cs_token_at(tokens:, idx: i)
+  if t.kind!=CS_T_IDENT or t.text.start>=t.text.end: return false
+  let b=text[t.text.start]
+  return b>=65 and b<=90
+
+fn cs_p_arrow_ahead(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i=p.pos
+  if tokens[i*11]==CS_T_IDENT: return cs_ex_is(tokens:, text:, i: i+1, word: b"=>")
+  if not cs_ex_is(tokens:, text:, i:, word: b"("): return false
+  i+=1
+  if tokens[i*11]==CS_T_IDENT:
+    i+=1
+    while cs_ex_is(tokens:, text:, i:, word: b",") and tokens[(i+1)*11]==CS_T_IDENT:
+      i+=2
+  return cs_ex_is(tokens:, text:, i:, word: b")") and cs_ex_is(tokens:, text:, i: i+1, word: b"=>")
+
+fn cs_p_at_slashdash(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  return cs_p_at_punct(p:, tokens:, text:, word: b"/-")
+
+fn cs_p_eat_block_colon(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  let k=cs_p_peek2(p:, tokens:)
+  if k!=CS_T_NEWLINE and k!=CS_T_EOF: return false
+  return cs_p_eat_punct(edit p:, tokens:, text:, word: b":")
+
+fn cs_p_eat_block_colon_newline(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsResult:
+  let colon=cs_p_eat_block_colon(edit p:, tokens:, text:)
+  return cs_p_newline(edit p:, tokens:)
+
+fn cs_p_is_slate_enum_eq_ahead(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i=p.pos+3
+  while i<p.tokens:
+    let k=tokens[i*11]
+    if k!=CS_T_NEWLINE and k!=CS_T_INDENT and not cs_ex_is(tokens:, text:, i:, word: b"|"): break
+    i+=1
+  return cs_ex_upper(tokens:, text:, i:)
+
+fn cs_p_is_enum_match_ahead(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i=p.pos
+  while i<p.tokens:
+    let k=tokens[i*11]
+    if k!=CS_T_NEWLINE and k!=CS_T_INDENT and k!=CS_T_DEDENT and not cs_ex_is(tokens:, text:, i:, word: b"{") and not cs_ex_is(tokens:, text:, i:, word: b";") and not cs_ex_is(tokens:, text:, i:, word: b":") and not cs_ex_is(tokens:, text:, i:, word: b"/-"): break
+    i+=1
+  if cs_ex_is(tokens:, text:, i:, word: b"case"): i+=1
+  return tokens[i*11]==CS_T_STR or cs_ex_is(tokens:, text:, i:, word: b"_") or cs_ex_upper(tokens:, text:, i:)
+
+@export_abi
+pub fn cs_ex_look(mode, pos: u32, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  let n=tokens.len/11
+  if pos>=n or tokens[(n-1)*11]!=CS_T_EOF: return false
+  var p=cs_p_init(n)
+  p.pos=pos
+  if mode==0: return cs_p_arrow_ahead(p:, tokens:, text:)
+  if mode==1: return cs_p_is_enum_match_ahead(p:, tokens:, text:)
+  if mode==2: return cs_p_is_slate_enum_eq_ahead(p:, tokens:, text:)
+  if mode==3: return cs_p_at_slashdash(p:, tokens:, text:)
+  return cs_p_eat_block_colon(edit p:, tokens:, text:)

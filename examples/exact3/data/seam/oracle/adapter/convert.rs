@@ -34,7 +34,7 @@ pub fn protocols(q: &Request) -> Result<(), String> {
     let mut ends = Vec::new();
     for s in &q.protocols {
         raw.extend_from_slice(s.as_bytes());
-        ends.push(raw.len().try_into().unwrap());
+        ends.push(table_size(raw.len()));
     }
     let status = seam_k::seam_request_socket_check(q.url.as_bytes(), &raw, &ends).unwrap();
     let i = (status >> 32) as usize;
@@ -49,7 +49,7 @@ pub fn protocols(q: &Request) -> Result<(), String> {
 }
 
 pub fn span(s: &str, v: u64) -> Option<&str> {
-    (v != 0).then(|| &s[(v >> 32) as usize..][..v as u32 as usize])
+    (v != 0).then(|| &s[(v >> 32) as usize..][..(v & 0xffff_ffff) as usize])
 }
 pub fn optional(
     n: usize,
@@ -180,7 +180,7 @@ pub fn write_tape(tape: &[u8], mode: u32) -> Option<(String, usize)> {
     if status == u64::MAX {
         return None;
     }
-    dst.truncate(status as u32 as usize);
+    dst.truncate((status & 0xffff_ffff) as usize);
     Some((String::from_utf8(dst).unwrap(), (status >> 32) as usize))
 }
 
@@ -217,7 +217,7 @@ pub fn offer(url: &str, names: impl IntoIterator<Item = impl Into<String>>) -> R
     let mut ends = Vec::new();
     for name in names {
         tape.extend(name.into().into_bytes());
-        ends.push(tape.len().try_into().unwrap());
+        ends.push(table_size(tape.len()));
     }
     let mut bytes = vec![0; tape.len()];
     let mut offsets = vec![0; ends.len()];
@@ -245,7 +245,7 @@ pub fn request_new(tag:u32,url:&str,data:&[u8],token:u64,listen:Option<crate::li
     let bytes=||tape[f[4] as usize..n].to_vec();
     let bits=f[5];
     Request{
-        module:None,http:if bits&2048!=0{HttpScheduling::Independent{max_response_bytes:f[6] as u32}}else{HttpScheduling::Ordered},
+        module:None,http:if bits&2048!=0{HttpScheduling::Independent{max_response_bytes:u32::try_from(f[6]).unwrap()}}else{HttpScheduling::Ordered},
         continuation:(bits&1!=0).then_some(f[8]),storage:(bits&2!=0).then(bytes),
         surface:match f[7]{
             0=>None,
@@ -262,4 +262,22 @@ pub fn request_new(tag:u32,url:&str,data:&[u8],token:u64,listen:Option<crate::li
         preload:None,prefetch:false,held:false,reach:Default::default(),
         listen:(bits&32!=0).then(||Box::new(listen.unwrap())),due_ms:None,wake_ms:None,fetch:None,
     }
+}
+
+pub fn table_size(n: usize) -> u32 {
+    assert!(seam_k::seam_table_size(u64::try_from(n).unwrap()).unwrap(),
+            "seam table length exceeds its u32 representation");
+    u32::try_from(n).unwrap()
+}
+
+pub fn declared<'a>(plan: &'a exact_plan::Plan, source: &str) -> &'a exact_plan::FetchesRow {
+    let mut names = Vec::new();
+    let mut ends = Vec::new();
+    for row in &plan.fetches {
+        let name = plan.str(plan.sources[row.source.0 as usize].name);
+        names.extend_from_slice(name.as_bytes());
+        ends.push(table_size(names.len()));
+    }
+    let index = seam_k::seam_fetches_declared(&names, &ends, source.as_bytes()).unwrap();
+    plan.fetches.get(index as usize).expect("a declared source")
 }

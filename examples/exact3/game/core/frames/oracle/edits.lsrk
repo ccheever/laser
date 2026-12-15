@@ -1,0 +1,18 @@
+fn gc_frames_test_delta(before, after, edits: Slice[u8], trim: bool) -> bool:
+	facets fuel
+	var d=gc_frames_delta(action: 0, first: 0, left: before.len/2, right: after.len/2, i: 0, j: 0, same: false, trim:)
+	var at: u32=0
+	while d.action!=7:
+		var same=false
+		if d.action>=1 and d.action<=4:
+			same=before.read_u16_le(d.i*2)==after.read_u16_le(d.j*2)
+		else:
+			if at>=edits.len: return false
+			let word=as_u32(edits.read_u16_le(at))
+			if d.action==5:
+				if as_u32(before.read_u16_le(d.i*2))!=word: return false
+			else:
+				if d.action!=6 or 32768+as_u32(after.read_u16_le(d.j*2))!=word: return false
+			at+=2
+		d=gc_frames_delta(action: d.action, first: d.first, left: d.left, right: d.right, i: d.i, j: d.j, same:, trim:)
+	return at==edits.len

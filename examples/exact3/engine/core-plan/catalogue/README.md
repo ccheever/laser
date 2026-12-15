@@ -26,3 +26,97 @@ The benchmark workload is a pass over mixed binary64 exponents and signs
 through the integer predicate. Compare paired elapsed nanoseconds for the
 same inputs and checked count, alternating first runner after warmup.
 Record storage and process memory. Shipping Rust remains the baseline.
+
+## Build and evidence
+
+Use the shared Exact3 environment with LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR and CARGO_TARGET_DIR set. Set RUST_TREE to the unmodified
+Exact3 checkout and provide the pinned rustc, Cargo, Python 3, Node, kmutate
+and compiler/Exact3 pin variables. Run inside this directory or name its
+check.sh from another directory. Outputs below CARGO_TARGET_DIR/cp_catalogue
+are disposable. Allow room for a separate Cargo target and a copy of the
+Rust source tree.
+
+| Command | Work |
+|---|---|
+| `./check.sh build` | Check the import and build the joined static library with Lean. No Rust checkout required. |
+| `./check.sh replay` | Also replay committed answers in laser test and on wasm32. No Rust checkout required. |
+| `./check.sh harvest` | Write the unmodified Rust answers to stdout. This does not update the checked-in vectors. |
+| `./check.sh differential` | Re-harvest, require identical vectors and run replay, kmutate and entry bypass checks. |
+| `./check.sh integrated` | Re-harvest, replay and run the stock and adapted suites. |
+| `./check.sh` | Run both branches of the gate and write evidence.json, including failed integration. |
+| `./check.sh bench` | Print the optimized integer-predicate samples and combined process high-water mark. |
+
+The full gate requires zero Cargo failures, equal test outcomes and
+byte-identical candidate ledgers. The reference census currently fails.
+The checks preserve that failure. No tests, flags, ledgers or source files
+in the reference checkout are changed.
+
+## Representation and calls
+
+* The frozen schema defines CpAdmissionHost and CpLower. Standalone check
+  copies types.lsrk beside catalog.lsrk. The joined graph uses one copy of
+  the types and follows join.txt. The embedded schema.lsrk is input data at
+  the Exact3 pin. There is no Rust extraction step in a K build. The tables
+  preserve wire order and group boundaries. A descriptor holds the u16
+  byte offset, u8 count, reserved byte and u32 payload in little endian.
+  cp_catalogue_count counts raw rows. Pass a raw offset to cp_catalogue_row
+  and cp_catalogue_word. An excluded row returns 0xffffffff. Use the same
+  raw offsets after filtering. The seven target bits from low to high are
+  native, scene admission, canvas field events, canvas images, vectors,
+  vector images and core no_std.
+* cp_name returns an index into a sorted u16 domain carried as u32, with
+  0xffffffff for absence. cp_catalogue_qualified writes into the scan
+  buffer and returns its length, -1 for space and -2 for malformed UTF-8.
+  The caller provides temporary capacity. Catalogue retains no loans.
+* Lowering packs the tag in the low byte, then a 16-bit id and a high byte
+  for column kind. Schema properties carry a packed Field above the tag.
+  For caller-created Property values pass the full u32 Field directly to
+  cp_catalogue_lower_property. This preserves even a border's high bit.
+  cp_catalogue_named returns a raw SUPPORT offset. cp_catalogue_key scans
+  SUPPORT then UNREAD, resuming at the last returned offset plus one.
+  Absent results use 0xffffffff. Boolean accessors reject invalid tags.
+* cp_section_counts accepts the 63 plan lengths in CP_SECTIONS order.
+  cp_header and cp_module_features take their fields in schema order and
+  return selection masks relative to CP_HEADERS and CP_FEATURES[60..].
+  cp_features takes one table id, the relevant fields in that row, and
+  the fetch method and body slices. Lengths and optional-presence flags
+  stand in for variable data. Its mask indexes CP_FEATURES. Drain set bits
+  low to high before advancing to the next row. All ones means invalid.
+  The adapter projects Plan fields and transports enum names owned by
+  exact-plan. K decides presence, aliases, defaults and timer wait digits.
+* cp_catalogue_request returns 0 for invalid text, 1 for full-key lookup,
+  2 for opcode dispatch on the suffix after `opcode.`. Supply the one
+  response to cp_supports. Links bits 0 through 4 are DATA, viewport,
+  terminal projection, host facts and accounts. For a terminal resource,
+  pass reply 0 to cp_catalogue_surface_fields_ok. Only result 2 asks for
+  the linked projector with its default sample. Resume with reply 1 for
+  no projection or 2 for success. Results 0 and 1 reject and admit.
+* The inspection scan lends a UTF-8 pool, five u32 words per source and
+  one mutable byte per classification. Supply fetches first, then
+  modules. The five words are name start and size, package start and
+  size, and tag 0 (fetch), 1 (module) or 2 (live). cp_sources_new checks
+  every span before writing. It returns 0, 1 (malformed) or 2 (short
+  output). Pass the initialized prefix with the unchanged rows and text
+  to cp_sources_kind. Result 0 borrows the query itself, 8 through 11
+  index CP_SPECIAL, and 0xffffffff rejects malformed inputs. Release
+  the scan storage after inspection.
+
+## Scope and scaffolding
+
+The production group has 571 lines of K plus unmodified vendor inputs.
+Handwritten scaffolding has 1,636 lines in check.sh and the top level
+of oracle (including the benchmark and replay) and 674 in oracle/adapter
+(601 Rust and 73 Python). Counts exclude vectors, generated bindings
+and scratch code. None of the scaffolding earns coverage.
+
+Only the pinned schema is implemented. The original build script's
+source generator, validation of novel input schemas and Cargo file I/O
+are outside this snapshot. The adapter only runs in the native std
+configuration here. It passes Cargo cfg values to K and renders constant
+declarations for existing Rust consumers. It borrows or copies Rust
+values into the ABI, retains temporary storage, dispatches requests and
+delivers visitor calls. Rust provides the other groups, external types,
+schema re-exports, real linked callbacks and the original tests. The
+standalone Rust oracle uses private modules by path and an instrumented
+capability record for the private links call. See research.md for limits.

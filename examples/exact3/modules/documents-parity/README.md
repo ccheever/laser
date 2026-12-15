@@ -10,15 +10,17 @@
 | keep, get, len, is_empty | doc_keep, doc_get, doc_count, doc_save | K controls identity validation, numbering, insertion, lookup, serialization, checksum and publication. Caller retains storage and Rust reference views. |
 | MultipartPart, StreamingMultipartReader, new, content_type_header, Read::read | doc_boundary, doc_header, doc_read | K owns the frame cursor, part selection and transitions. Caller holds stream handles and loans read buffers. |
 
-The adapter projects public Rust types, holds filesystem and reader resources, caches immutable borrowed get results and supplies expandable loans. Generic Serde traits remain Rust projections. K handles manifest JSON itself. K computes diagnostic positions and field errors. Exact error text outside the 40 malformed input vectors remains unverified.
+The adapter projects public Rust types, holds filesystem and reader resources, caches immutable borrowed get results and supplies expandable loans. Generic Serde traits remain Rust projections. K handles manifest JSON itself. K computes diagnostic positions and field errors. Exact error text outside the sampled malformed inputs remains unverified.
 
 The store's private index starts with next number, count and append cursor. Initialize with doc_open. Only publish these bytes and the accompanying blob together on success. On short storage, grow both and retry. Save failure retains a successfully inserted row. A trap discards the unpublished job. Release both loans at drop. Stream state is three initially zero words. The caller supplies each header frame, keeps body handles until EOF, and answers a body request with the actual byte count. A failed read leaves the request pending. Dropping a reader discards its remaining handles.
 
 Identity refusal takes priority over number exhaustion. K status 5 restores the checked Rust overflow panic before insertion. The streaming caller can supply one byte at a time. A zero-length read does not advance the cursor.
 
+For manifest open, lend at least one byte of text scratch per input byte. The scanner first uses this loan as a stack, then releases it for entry decoding. The separate policy helper uses a 127-frame local stack. Rust retains generic Serde derives for FileProtectionClass, FileStoragePolicy, KeptDocumentIdentity and KeptDocumentEntry. The vendored text is from base snapshot 001. Fields and number come from snapshot 005. Only the scratch join removes the import of the already joined fields file.
+
 ## Reproduction
 
-Set LASER to the compiler, LASER_LEAN_CHECK to its checker and LASER_CACHE_DIR and CARGO_TARGET_DIR to writable build directories. Set RUST_TREE to the pinned Exact3 checkout and RUSTUP_TOOLCHAIN to 1.100.1. The driver reads Git HEAD from the compiler checkout containing LASER. Set LASER_SOURCE to that checkout if the binary was copied elsewhere. For a Rust archive without Git metadata, set EXACT3_PIN. Use a native C toolchain, Python 3.9 or newer, Node and the cached locked Cargo dependencies.
+Set LASER to the compiler, LASER_LEAN_CHECK to its checker and LASER_CACHE_DIR and CARGO_TARGET_DIR to writable build directories. Set RUST_TREE to the pinned Exact3 checkout and RUSTUP_TOOLCHAIN to 1.100.1. Set K_PIN or LASER_PIN to the compiler commit. The full run records this value, the SHA-256 of the executable and the output of rustc --version. For a Rust archive without Git metadata, set EXACT3_PIN. Use a native C toolchain, Python 3.9 or newer, Node and the cached locked Cargo dependencies.
 
 From this directory run the following commands.
 
@@ -45,4 +47,4 @@ done
 
 ## Scaffolding
 
-The Rust vector harness uses 389 lines, the benchmark 11, the adapter 371 and its supplemental tests 65. The three Python drivers use 292 lines, the Node runner 11 and the supplemental K tests 141. Generated ABI bindings stay in the build directory.
+The Rust vector and comparison harnesses use 487 lines, the benchmark 11, the adapter 375 and its supplemental tests 65. The three Python drivers use 291 lines, the Node runner 11 and the supplemental K tests 190. Generated ABI bindings stay in the build directory.

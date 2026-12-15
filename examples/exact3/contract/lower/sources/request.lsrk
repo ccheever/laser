@@ -1,0 +1,385 @@
+fn cl_sources_prefix(s, word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return word.len<=s.len and s.eq_at(0,word)
+
+fn cl_sources_present(s: Slice[u8], c: u8) -> bool:
+  facets no_gc, fuel
+  for i in 0..<s.len:
+    if s[i]==c: return true
+  return false
+
+fn cl_sources_token(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if name.len==0: return false
+  for i in 0..<name.len:
+    let b=ct_url_lower(name[i])
+    if (b>=97 and b<=122) or (b>=48 and b<=57): continue
+    if not cl_sources_present(s: b"!#$%&'*+-.^_`|~", c: b): return false
+  return true
+
+fn cl_sources_secret(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if name.len==0 or name.len>64: return false
+  for i in 0..<name.len:
+    let b=name[i]
+    if (b>=97 and b<=122) or (b>=48 and b<=57): continue
+    if b!=46 and b!=95 and b!=45: return false
+  return true
+
+fn cl_sources_forbidden(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if ct_url_prefix(s:, prefix: b"sec-") or ct_url_prefix(s:, prefix: b"proxy-"): return true
+  if ct_url_eq(a: s, b: b"accept-charset"): return true
+  if ct_url_eq(a: s, b: b"accept-encoding"): return true
+  if ct_url_eq(a: s, b: b"access-control-request-headers"): return true
+  if ct_url_eq(a: s, b: b"access-control-request-method"): return true
+  if ct_url_eq(a: s, b: b"connection"): return true
+  if ct_url_eq(a: s, b: b"content-length"): return true
+  if ct_url_eq(a: s, b: b"cookie"): return true
+  if ct_url_eq(a: s, b: b"cookie2"): return true
+  if ct_url_eq(a: s, b: b"date"): return true
+  if ct_url_eq(a: s, b: b"dnt"): return true
+  if ct_url_eq(a: s, b: b"expect"): return true
+  if ct_url_eq(a: s, b: b"host"): return true
+  if ct_url_eq(a: s, b: b"keep-alive"): return true
+  if ct_url_eq(a: s, b: b"origin"): return true
+  if ct_url_eq(a: s, b: b"referer"): return true
+  if ct_url_eq(a: s, b: b"set-cookie"): return true
+  if ct_url_eq(a: s, b: b"te"): return true
+  if ct_url_eq(a: s, b: b"trailer"): return true
+  if ct_url_eq(a: s, b: b"transfer-encoding"): return true
+  if ct_url_eq(a: s, b: b"upgrade"): return true
+  if ct_url_eq(a: s, b: b"via"): return true
+  return false
+
+fn cl_sources_method(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: s, b: b"GET"): return 1
+  if cl_same(a: s, b: b"POST"): return 2
+  if cl_same(a: s, b: b"PUT"): return 3
+  if cl_same(a: s, b: b"PATCH"): return 4
+  if cl_same(a: s, b: b"DELETE"): return 5
+  return 0
+
+// Skip Unicode whitespace only around a media range, before parameters.
+fn cl_sources_trim(s: Slice[u8], expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  var first=s.len
+  var last=s.len
+  while i<s.len:
+    let rune=base_scalar(s:, at: i)
+    if not base_whitespace(as_u32(rune)):
+      if first==s.len: first=i
+      last=as_u32(rune>>32)
+    i=as_u32(rune>>32)
+  return ct_url_eq(a: s.tail(first).take(last-first), b: expected)
+
+fn cl_sources_events(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var start: u32=0
+  var end=s.len
+  for i in 0..<s.len:
+    if s[i]==59 and end==s.len: end=i
+    if s[i]!=44: continue
+    if end==s.len: end=i
+    if not cl_sources_trim(s: s.tail(start).take(end-start), expected: b"text/event-stream"): return false
+    start=i+1
+    end=s.len
+  return cl_sources_trim(s: s.tail(start).take(end-start), expected: b"text/event-stream")
+
+fn cl_sources_field(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len==0 or not cl_sources_pointer_ok(s): return false
+  var depth: u32=0
+  for i in 0..<s.len:
+    if s[i]==47: depth+=1
+  return depth<=127
+
+// RFC 6901 escaping is injective. A complete prefix must end on a
+// slash boundary, so no allocation is needed for unescaped tokens.
+fn cl_sources_ancestor(s, prefix: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_sources_prefix(s:, word: prefix) and (s.len==prefix.len or s[prefix.len]==47)
+
+fn cl_sources_param(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len==0 or s.len>256: return false
+  var i: u32=0
+  while i<s.len:
+    let rune=base_scalar(s:, at: i)
+    let c=as_u32(rune)
+    if base_whitespace(c) or cl_sources_control(c) or c==63 or c==38 or c==61 or c==35: return false
+    i=as_u32(rune>>32)
+  return true
+
+// Form decode one key, including replacement scalars for malformed
+// percent-decoded UTF-8. Stop as soon as the 256-byte candidate cannot fit.
+fn cl_sources_query_key(s, name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,256]=fixed_new()
+  var i: u32=0
+  var n: u32=0
+  while i<s.len:
+    if n==256: return false
+    var c=s[i]
+    i+=1
+    if c==43: c=32
+    else if c==37 and s.len-i>=2:
+      let hi=base_nibble(as_u32(s[i]))
+      let lo=base_nibble(as_u32(s[i+1]))
+      if hi<16 and lo<16:
+        c=as_u8(hi*16+lo)
+        i+=2
+    buf[n]=c
+    n+=1
+  var pos: u32=0
+  i=0
+  while i<n:
+    let value=base_scalar(s: buf.as_slice().take(n), at: i)
+    let end=as_u32(value>>32)
+    if as_u32(value)==CL_NONE:
+      if name.len-pos<3 or not name.eq_at(pos,b"\xef\xbf\xbd"): return false
+      pos+=3
+      if end==0: return pos==name.len
+      i+=end
+    else:
+      if end-i>name.len-pos or not name.eq_at(pos,buf.as_slice().tail(i).take(end-i)): return false
+      pos+=end-i
+      i=end
+  return pos==name.len
+
+fn cl_sources_collision(url, name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var start=CL_NONE
+  var key=true
+  for i in 0..<url.len:
+    let c=url[i]
+    if start==CL_NONE:
+      if c==35: return false
+      if c==63: start=i+1
+      continue
+    if c==35 or c==38 or c==61:
+      if key and cl_sources_query_key(s: url.tail(start).take(i-start), name:): return true
+      if c==35: return false
+      key=c==38
+      start=i+1
+  return key and start!=CL_NONE and cl_sources_query_key(s: url.tail(start), name:)
+
+fn cl_sources_cap(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n: u32=0
+  for i in 0..<s.len:
+    if s[i]<48 or s[i]>57: return 0
+    n=n*10+(as_u32(s[i])-48)
+    if n>1000: return 0
+  return n
+
+// A diagnostic descriptor retains line ID, reason and a range or detail.
+// Every template passes the structural scan before name lookup.
+fn cl_sources_template(data: Slice[u8], params: Slice[u32], at, size: u32, secrets: bool, edit detail: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let s=data.tail(at).take(size)
+  let bad=cl_sources_braces(s)
+  if bad!=0: return bad
+  var start: u32=0
+  for i in 0..<s.len:
+    if s[i]==123: start=i+1
+    if s[i]!=125: continue
+    let expr=s.tail(start).take(i-start)
+    detail[0]=at+start
+    detail[1]=i-start
+    if cl_sources_prefix(s: expr, word: b"secret:"):
+      if not secrets: return 3
+      if not cl_sources_secret(expr.tail(7)): return 4
+      if detail[2]==CL_NONE:
+        detail[2]=at+start+7
+        detail[3]=i-start-7
+      continue
+    let j=cl_sources_find(data:, rows: params, width: 5, name: expr)
+    if j==CL_NONE: return 6
+    let ty=params[j*5+2]
+    if ty!=0 and ty!=1 and ty!=3 and ty!=4 and ty!=5: return 5
+  return 0
+
+fn cl_sources_paging(data: Slice[u8], lines: Slice[u32], next, cap, method, body: u32, url, items: Slice[u8], edit row: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if next==CL_NONE:
+    if cap!=CL_NONE: return 29
+    return 0
+  if method>1 or body!=0: return 30
+  var maximum: u32=50
+  if cap!=CL_NONE:
+    let k=cap*16
+    if lines[k+3]!=1 or lines[k+4]!=2: return 31
+    maximum=cl_sources_cap(data.tail(lines[k+5]).take(lines[k+6]))
+    if maximum==0: return 31
+  let p=next*16
+  let n=lines[p+3]
+  if n==0 or lines[p+4]!=0: return 37
+  let mode=data.tail(lines[p+5]).take(lines[p+6])
+  if n==1 and cl_same(a: mode, b: b"link"):
+    row[9]=1
+  else if n==4 and cl_same(a: mode, b: b"from") and lines[p+7]==1 and lines[p+10]==0 and lines[p+13]==1 and cl_sources_word(data:, rows: lines, p: p+11, word: b"query"):
+    let cursor=data.tail(lines[p+8]).take(lines[p+9])
+    let param=data.tail(lines[p+14]).take(lines[p+15])
+    if not cl_sources_field(cursor): return 32
+    if not cl_sources_field(items) or cl_sources_ancestor(s: items, prefix: cursor) or cl_sources_ancestor(s: cursor, prefix: items): return 33
+    if not cl_sources_param(param): return 34
+    if cl_sources_collision(url:, name: param): return 35
+    row[9]=2
+  else if cl_same(a: mode, b: b"offset") or cl_same(a: mode, b: b"page"):
+    return 36
+  else:
+    return 37
+  row[10]=maximum
+  row[11]=next
+  return 0
+
+fn cl_sources_issue(edit errors: Slice[u32], n, reason, line, a, b: u32) -> u32:
+  if n>=errors.len/4: return CL_NONE
+  let p=n*4
+  errors[p]=reason
+  errors[p+1]=line
+  errors[p+2]=a
+  errors[p+3]=b
+  return n+1
+
+fn cl_sources_header(data: Slice[u8], lines, params: Slice[u32], remote: bool, i: u32, edit detail: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let p=i*16
+  let field=data.tail(lines[p+5]).take(lines[p+6])
+  let value=data.tail(lines[p+8]).take(lines[p+9])
+  if not cl_sources_token(field): return 12
+  if cl_sources_forbidden(field): return 13
+  for j in 0..<i:
+    let k=j*16
+    if not cl_sources_word(data:, rows: lines, p: k, word: b"header"): continue
+    if lines[k+3]!=2 or lines[k+4]==2 or lines[k+7]==2: continue
+    if ct_url_eq(a: field, b: data.tail(lines[k+5]).take(lines[k+6])): return 14
+  if not remote and ct_url_eq(a: field, b: b"accept") and cl_sources_events(value): return 15
+  let bad=cl_sources_template(data:, params:, at: lines[p+8], size: lines[p+9], secrets: true, edit detail:)
+  if bad!=0: return bad
+  if cl_sources_present(s: value, c: 13) or cl_sources_present(s: value, c: 10) or cl_sources_present(s: value, c: 0): return 16
+  return 0
+
+// Output prefix: method, body, URL range, document range, pointer range,
+// origin length, paging kind, cap, next line, secret range, add Accept,
+// header count and header line IDs. No row is published on error.
+@export_abi
+pub fn cl_sources_check(data: Slice[u8], lines, params: Slice[u32], remote: bool, edit origin: Slice[u8], edit row: Slice[u32], edit errors: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_sources_lines(data:, lines:): return CL_NONE
+  if not cl_sources_pairs(data:, rows: params, width: 5, offset: 0) or not cl_sources_pairs(data:, rows: params, width: 5, offset: 3): return CL_NONE
+  let count=lines.len/16
+  if row.len<16 or row.len-16<count: return CL_NONE
+  for i in 0..<16:
+    row[i]=0
+  var serving=false
+  for i in 0..<count:
+    if cl_sources_word(data:, rows: lines, p: i*16, word: b"origin"): serving=true
+  var has_url=false
+  var has_method=false
+  var has_body=false
+  var has_graphql=false
+  var has_pointer=false
+  var has_accept=false
+  var next=CL_NONE
+  var cap=CL_NONE
+  var n: u32=0
+  var detail: FixedArray[u32,4]=fixed_new()
+  detail[2]=CL_NONE
+  for i in 0..<count:
+    let p=i*16
+    let key=data.tail(lines[p]).take(lines[p+1])
+    let word=data.tail(lines[p+5]).take(lines[p+6])
+    let one=lines[p+3]==1 and lines[p+4]!=2
+    let header=cl_same(a: key, b: b"header")
+    if not header:
+      var previous=CL_NONE
+      for j in 0..<i:
+        if cl_sources_word(data:, rows: lines, p: j*16, word: key): previous=lines[j*16+2]
+      if previous!=CL_NONE:
+        n=cl_sources_issue(edit errors:, n:, reason: 7, line: i, a: previous, b: 0)
+        continue
+    var bad: u32=0
+    detail[0]=0
+    detail[1]=0
+    if header:
+      if lines[p+3]!=2 or lines[p+4]==2 or lines[p+7]==2:
+        bad=17
+      else:
+        if ct_url_eq(a: word, b: b"accept"): has_accept=true
+        bad=cl_sources_header(data:, lines:, params:, remote:, i:, edit detail: detail.as_mut_slice())
+        let index=row[15]
+        row[16+index]=i
+        row[15]=index+1
+    else if cl_same(a: key, b: b"origin"):
+      if not one or not cl_same(a: word, b: b"serving"): bad=8
+    else if cl_same(a: key, b: b"url"):
+      has_url=true
+      if not one:
+        bad=10
+      else:
+        row[2]=lines[p+5]
+        row[3]=word.len
+        if cl_sources_present(s: word, c: 35):
+          n=cl_sources_issue(edit errors:, n:, reason: 9, line: i, a: 0, b: 0)
+        let grant=cl_sources_grant(url: word, serving:, edit dst: origin)
+        if (grant>>32)>1: return CL_NONE
+        if (grant>>32)==1:
+          bad=38
+          detail[1]=as_u32(grant)
+        else:
+          bad=cl_sources_template(data:, params:, at: lines[p+5], size: word.len, secrets: false, edit detail: detail.as_mut_slice())
+          if bad==0: row[8]=as_u32(grant)
+    else if cl_same(a: key, b: b"method"):
+      has_method=true
+      if one: row[0]=cl_sources_method(word)
+      if row[0]==0: bad=11
+    else if cl_same(a: key, b: b"body"):
+      has_body=true
+      if one and cl_same(a: word, b: b"json"): row[1]=1
+      else: bad=18
+    else if cl_same(a: key, b: b"graphql"):
+      has_graphql=true
+      if one and not cl_sources_trim(s: word, expected: b""):
+        row[1]=2
+        row[4]=lines[p+5]
+        row[5]=word.len
+      else: bad=19
+    else if cl_same(a: key, b: b"pointer"):
+      has_pointer=true
+      if one and cl_sources_pointer_ok(word):
+        row[6]=lines[p+5]
+        row[7]=word.len
+      else: bad=20
+    else if cl_same(a: key, b: b"next"): next=i
+    else if cl_same(a: key, b: b"max-pages"): cap=i
+    else if cl_same(a: key, b: b"parallel") or cl_same(a: key, b: b"concurrency"): bad=21
+    else: bad=22
+    if bad!=0: n=cl_sources_issue(edit errors:, n:, reason: bad, line: i, a: detail[0], b: detail[1])
+  if not has_url: n=cl_sources_issue(edit errors:, n:, reason: 23, line: CL_NONE, a: 0, b: 0)
+  let method=row[0]
+  let body=row[1]
+  let url=data.tail(row[2]).take(row[3])
+  let items=data.tail(row[6]).take(row[7])
+  let paging=cl_sources_paging(data:, lines:, next:, cap:, method:, body:, url:, items:, edit row:)
+  if paging!=0:
+    var line=next
+    if paging==29 or paging==31: line=cap
+    n=cl_sources_issue(edit errors:, n:, reason: paging, line:, a: 0, b: 0)
+  if has_graphql and (has_method or has_body): n=cl_sources_issue(edit errors:, n:, reason: 24, line: CL_NONE, a: 0, b: 0)
+  if body==2: row[0]=2
+  else if body==1 and method==1: n=cl_sources_issue(edit errors:, n:, reason: 25, line: CL_NONE, a: 0, b: 0)
+  else if body==1 and method==0: n=cl_sources_issue(edit errors:, n:, reason: 26, line: CL_NONE, a: 0, b: 0)
+  else if method==0: row[0]=1
+  row[12]=detail[2]
+  row[13]=detail[3]
+  if remote:
+    let head=origin.take(row[8])
+    if head.len!=0 and not cl_sources_prefix(s: head, word: b"https://") and not cl_sources_prefix(s: head, word: b"http://127.0.0.1") and not cl_sources_prefix(s: head, word: b"http://localhost") and not cl_sources_prefix(s: head, word: b"http://[::1]"):
+      n=cl_sources_issue(edit errors:, n:, reason: 27, line: CL_NONE, a: 0, b: head.len)
+    if has_graphql or has_pointer: n=cl_sources_issue(edit errors:, n:, reason: 28, line: CL_NONE, a: 0, b: 0)
+    if not has_accept: row[14]=1
+  return n

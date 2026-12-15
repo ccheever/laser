@@ -1,4 +1,5 @@
 """Rebuild the library from K alone, harvest the pin in a scratch workspace."""
+from concurrent.futures import ThreadPoolExecutor
 import fcntl, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -20,8 +21,12 @@ abi = work / "abi"
 src = work / "port.lsrk"
 os.environ.update(TMPDIR=str(target.parent), K_ABI=str(abi))
 pin = Path(os.environ.get("KPORT","."))/"compiler-pin"
-report = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    compiler_pin=pin.read_text().strip() if pin.exists() else os.environ["LASER_PIN"],
+compiler = subprocess.check_output(["cat",pin],text=True).strip() if pin.exists() else os.environ["LASER_PIN"]
+rustc = subprocess.check_output(["rustc","--version"],text=True).strip()
+assert re.fullmatch("[0-9a-f]{40}",compiler) and rustc.startswith("rustc 1.100.1 ")
+report = dict(rust_pin=os.environ.get("EXACT3_PIN") or os.environ["RUST_PIN"],
+    rustc=rustc, tools=["rustc --version", "cat $KPORT/compiler-pin" if pin.exists() else "printenv LASER_PIN"],
+    compiler_pin=compiler,
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     host=platform.platform(), package=package)
 cargo = ["--offline","--locked","--manifest-path",workspace/"Cargo.toml"]
@@ -31,7 +36,8 @@ def run(*args, reject=False):
     section.setdefault("commands",[]).append(cmd)
     print(cmd,flush=True)
     p = subprocess.run(args,cwd=workspace if args[0]=="cargo" else here,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    (work/"last.log").write_text(p.stdout)
+    log = Path(args[2]).with_suffix(".log") if reject else work/"last.log"
+    log.write_text(p.stdout)
     if bool(p.returncode) != reject:
         raise RuntimeError(p.stdout[-4000:])
     return p.stdout
@@ -77,6 +83,9 @@ def test():
     section.update(observed=len(rows),oracle_cases=14)
     vectors+=replay(rows)+Path("oracle/private.lsrk").read_text()
     (work/"vectors.lsrk").write_text(vectors)
+    corpus = Path("oracle/vectors.lsrk").read_text()
+    assert vectors.removesuffix(Path("oracle/private.lsrk").read_text()).rstrip()==corpus.rstrip(), "Rust oracle drift"
+    section["corpus_sha256"]=sha(corpus)
     section["vectors_sha256"]=sha(vectors)
     section["vectors"]=vectors.count("pub fn test_")
     section["private_tests"]=Path("oracle/private.lsrk").read_text().count("pub fn test_")
@@ -86,14 +95,30 @@ def test():
     assert verdict["ok"] and verdict["passed"]==section["vectors"]>0
     assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
-    for line in Path("oracle/mutations.tsv").read_text().splitlines():
+    differential=section
+    integrate()
+    section=differential
+    # Mutants and wasm use only package-local outputs. Release the Rust workspace.
+    clean()
+    fcntl.flock(lock, fcntl.LOCK_UN)
+    def check_fault(item):
+        index,line=item
         old,new=line.split("\t")
         assert old in raw,old
-        mutant=work/"mutant.lsrk"
+        mutant=work/f"mutant_{index:02}.lsrk"
         mutant.write_text(raw.replace(old,new,1)+vectors)
         result=json.loads(run(laser,"test",mutant,"--json",reject=True))
         assert result["failed"]
-        section["rejected"].append([old,new,result["failed"]])
+        return [old,new,result["failed"]]
+    faults=Path("oracle/mutations.tsv").read_text().splitlines()
+    jobs=int(os.environ.get("SESSION_MUTATION_JOBS","1"))
+    assert jobs in (1,2)
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        section["rejected"]=list(pool.map(check_fault,enumerate(faults)))
+    # Command starts can race. Keep the same order as the mutation table.
+    commands=section["commands"]
+    commands[-len(faults):]=sorted(commands[-len(faults):])
+    section["mutation_jobs"]=jobs
     section=report["wasm32"]={}
     wasm=work/"port.wasm"
     run(laser,"build",test,"--target=wasm32","--lean","--release","-o",wasm)
@@ -102,6 +127,8 @@ def test():
     section.update(passed=count)
 
 raw="".join(re.sub(r"(?m)^from .*\n","",Path(f).read_text())+"\n" for f in Path("order").read_text().splitlines())
+names=re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",raw)
+assert len(names)==len(set(names)), "duplicate declaration"
 src.write_text(raw)
 report["source_sha256"]=sha(raw)
 def bench():
@@ -141,7 +168,7 @@ try:
         bench()
     else:
         test()
-        integrate()
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 finally:
+    fcntl.flock(lock, fcntl.LOCK_EX)
     clean()

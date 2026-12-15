@@ -1,0 +1,29 @@
+// Slot zero is a bucket as well as a row. Force a collision after
+// recycling row 1 and unlink the older entry from behind the new head.
+pub fn test_la_graph_growth() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 14]=fixed_new()
+	var grown: FixedArray[u32, 24]=fixed_new()
+	var short_buf: FixedArray[u64, 1]=fixed_new()
+	var fifo: FixedArray[u64, 3]=fixed_new()
+	var other: FixedArray[u64, 2]=fixed_new()
+	if la_graph_find(slots: slots.as_slice().take(4), id: 0)!=0: return false
+	if la_graph_allocate(edit slots: slots.as_mut_slice())!=0: return false
+	if slots[3]!=1 or slots[4]!=4 or slots[7]!=1: return false
+	if la_graph_allocate(edit slots: slots.as_mut_slice())!=1: return false
+	let _=la_graph_unlink(edit slots: slots.as_mut_slice(), p: 9)
+	if la_graph_allocate(edit slots: slots.as_mut_slice())!=2: return false
+	if slots[3]!=2 or la_graph_find(slots: slots.as_slice(), id: 2)!=9: return false
+	if la_graph_find(slots: slots.as_slice(), id: 0)!=4: return false
+	let _=la_graph_unlink(edit slots: slots.as_mut_slice(), p: 4)
+	if la_graph_find(slots: slots.as_slice(), id: 2)!=9: return false
+	if la_graph_find(slots: slots.as_slice(), id: 0)!=0: return false
+	for i in 0..<14: grown[i]=slots[i]
+	let _=la_graph_reindex(edit slots: grown.as_mut_slice())
+	if la_graph_find(slots: grown.as_slice(), id: 2)!=9: return false
+	if la_graph_allocate(edit slots: grown.as_mut_slice())!=3: return false
+	if not la_fragment_arena_release(edit slots: grown.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id: 3): return false
+	if la_fragment_arena_release(edit slots: grown.as_mut_slice(), edit fifo: fifo.as_mut_slice(), id: 3): return false
+	if la_graph_grow_queue(old: fifo.as_slice(), edit fresh: short_buf.as_mut_slice()): return false
+	if not la_graph_grow_queue(old: fifo.as_slice(), edit fresh: other.as_mut_slice()): return false
+	return other[0]==1 and other[1]==fifo[1]

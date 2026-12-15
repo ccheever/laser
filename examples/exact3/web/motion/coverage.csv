@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/motion/src/abi.rs,534,src,partial,3,abi.lsrk,39 browser exports compared and real runtime passed. Multi-contact and DSL behavior limited by the local motion subset.
+web/motion/src/abi.rs,534,src,complete,3,abi.lsrk,All 39 browser exports compared over 820 calls plus one paired trap and the real web runtime
 web/motion/src/codec.rs,233,src,complete,3,codec.lsrk,142 node and 92 codec vectors plus native tests and browser consumer
-web/motion/src/lib.rs,501,src,partial,3,lib.lsrk session.lsrk spring.lsrk transitions.lsrk engine.lsrk holds.lsrk gesture.lsrk recognizers.lsrk,301 session calls. Shared engine and gesture stand-ins lack general program combinations and full transition semantics.
-web/motion/src/tests.rs,563,test,replayed,3,oracle/replay.lsrk oracle/codec.lsrk oracle/node.lsrk,13 unchanged cases through the native adapter and one real Wasm consumer with 22 expectations
+web/motion/src/lib.rs,501,src,complete,3,lib.lsrk session.lsrk spring.lsrk transitions.lsrk engine.lsrk holds.lsrk gesture.lsrk programs.lsrk contacts.lsrk relations.lsrk recognizers.lsrk diagnostics.lsrk,411 calls including typed programs and manual takeovers. Shared motion engine and arena with a local K runtime for the web API.
+web/motion/src/tests.rs,563,test,replayed,3,oracle/replay.lsrk oracle/codec.lsrk oracle/node.lsrk oracle/abi.lsrk,13 unchanged cases through the native adapter and one real Wasm consumer with 22 expectations

@@ -116,7 +116,7 @@ def replay(code):
     (work/"suite.lsrk").write_text(tests)
     msg=run(laser,"test","suite.lsrk").stdout
     assert f"{len(groups)}/{len(groups)} passed" in msg,msg
-    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","suite.wasm")
+    run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
     run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups])
     killed=[]
     for line in Path("oracle/mutations.tsv").read_text().splitlines():

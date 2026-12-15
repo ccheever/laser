@@ -1,5 +1,5 @@
 """Capture the upstream style_forms suite using the landed producer probes."""
-import os, sys, subprocess, struct, json
+import os, re, sys, subprocess, struct, json
 from pathlib import Path
 from run import API, RUST
 import workspace as ws
@@ -66,8 +66,9 @@ def suite(capture,flags=""):
     if p.returncode:
         print(p.stdout[-1400:],p.stderr[-2200:])
         p.check_returncode()
-    assert "7 passed; 0 failed" in p.stdout
-    return dict(command=" ".join(cmd),passed=7)
+    result=re.search(r"test result: ok\. (\d+) passed; 0 failed; 0 ignored",p.stdout)
+    assert result and int(result[1])>0,p.stdout
+    return dict(command=" ".join(cmd),passed=int(result[1]))
 
 def vectors(path=out/"style.bin"):
     data=path.read_bytes()
@@ -105,5 +106,7 @@ def check(code, test, flags):
     assert (here/"style.bin").read_bytes()==b"".join(rows)
     cases,admissions=replay(sorted(set(rows)))
     result=test(code+"\n"+cases,"styles")
+    adapted=suite(False,flags)
+    assert adapted["passed"]==capture["passed"]
     return dict(captured=len(rows),unique=len(set(rows)),admissions=admissions,
-        test=result,stock=capture,adapter=suite(False,flags))
+        test=result,stock=capture,adapter=adapted)

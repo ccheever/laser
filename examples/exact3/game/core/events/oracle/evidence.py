@@ -9,6 +9,8 @@ import re
 import subprocess
 
 from frames import harvest
+import samples
+from mutate import library
 
 root = Path(os.environ["E"])
 
@@ -18,6 +20,8 @@ def digest(path):
 
 
 def pin(key, fallback):
+    if key == 'compiler' and (os.getenv('K_PIN') or os.getenv('LASER_PIN')):
+        return os.getenv('K_PIN') or os.environ['LASER_PIN']
     p = Path(os.getenv('KPORT', '.')) / (key+'-pin')
     return p.read_text().strip() if p.exists() else os.getenv(key.upper()+'_PIN', fallback)
 
@@ -43,6 +47,7 @@ def version(program):
 
 
 def check():
+    assert Path('events.lsrk').read_text() == library()
     runs = list(harvest())
     for name in ('native','wasm'):
         assert Path(name+'.log').read_text().strip()==f'matched {len(runs)} Rust admissions'
@@ -99,6 +104,10 @@ def check():
                 'laser test pending_checks.lsrk --target=native64',
                 'laser test pending_mutants.lsrk --target=native64',
                 'laser test replay.lsrk --target=native64', 'laser test mutant.lsrk per edit'],
+                vector_sha256={f:digest(root/'oracle'/f) for f in ('vectors.lsrk','admissions.lsrk')},
+                kmutate=dict(command="kmutate FILE.lsrk --root .. --run 'python3 events/oracle/mutate.py FILE'",
+                             source_sha256={m:digest(root/(m+'.lsrk')) for m in samples.modules},
+                             **samples.check(Path('mutations'))),
                 topics_harness=rust('topics'), query_harness=rust('queries'),harvest=rust('harvest'),
                 total_tests=total, total_mutations=38,
                 private_harness=rust('private'), private_vectors=private,

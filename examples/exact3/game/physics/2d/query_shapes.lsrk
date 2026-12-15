@@ -1,0 +1,7 @@
+// Queries place vertices in binary64, including the subtract in the x component.
+pub fn p2_query_point(origin, rot, v: GMV2) -> P2Point:
+	let c=f32_to_f64(rot.x)
+	let s=f32_to_f64(rot.y)
+	let x=f32_to_f64(v.x)
+	let y=f32_to_f64(v.y)
+	return P2Point(x: f32_to_f64(origin.x)+(c*x-s*y), y: f32_to_f64(origin.y)+(s*x+c*y))

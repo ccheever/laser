@@ -1,0 +1,170 @@
+// Kernel node, semantic prop, positional prop and semantic tag.
+const CL_MEDIA_AUDIO: Slice[u8]=b"\x0c\x21\x2aaudio"
+const CL_MEDIA_SESSION_ACTIONS: Slice[u8]=b"seekbackward\x00seekforward\x00seekto\x00previoustrack\x00nexttrack\x00stop"
+const CL_LOCALES_OFFSETS: Slice[u8]=b"seekbackwardOffset\x00seekforwardOffset"
+const CL_LOCALES_PRELOAD: Slice[u8]=b"\x00none\x00metadata\x00auto"
+const CL_LOCALES_CROSS: Slice[u8]=b"\x00anonymous\x00use-credentials"
+
+// Low and high words are the frozen ClLiteral tag and payload.
+@export_abi
+pub fn cl_media_literal(name: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if cl_locales_is(s: name, word: b"preload"): return 0
+  if cl_locales_is(s: name, word: b"crossorigin"): return 0x100000000
+  if cl_locales_is(s: name, word: b"controlslist"): return 1
+  if cl_locales_word(s: name, words: CL_LOCALES_OFFSETS): return 2
+  if cl_locales_word(s: name, words: b"volume\x00playbackVisibilityThreshold"): return 3
+  if cl_locales_is(s: name, word: b"playbackRate"): return 4
+  if cl_locales_word(s: name, words: b"currentTime\x00preferredPeakBitRate\x00preferredForwardBufferDuration"): return 5
+  return CL_LOCALES_BAD
+
+fn cl_locales_controls(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  var start: u32=0
+  while i<s.len:
+    let next=base_scalar(s:, at: i)
+    let end=as_u32(next>>32)
+    if base_whitespace(as_u32(next)):
+      if i>start and not cl_locales_word(s: s.tail(start).take(i-start), words: b"nodownload\x00nofullscreen\x00noremoteplayback"): return false
+      start=end
+    i=end
+  return start==i or cl_locales_word(s: s.tail(start), words: b"nodownload\x00nofullscreen\x00noremoteplayback")
+
+@export_abi
+pub fn cl_media_check(kind: u64, data: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let r=cl_locales_row(data:, pos: 0)
+  if r.kind==CL_NONE or r.end!=data.len: return CL_LOCALES_BAD
+  let name=data.tail(r.name).take(r.value-r.name)
+  if r.kind==1:
+    let text=data.tail(r.value)
+    if (kind==0 and not cl_locales_word(s: text, words: CL_LOCALES_PRELOAD)) or (kind==0x100000000 and not cl_locales_word(s: text, words: CL_LOCALES_CROSS)):
+      return cl_locales_error(edit dst:, site: 1, id: b"lower-attr-value", a: b"invalid `", b: name, c: b"` value `", d: text, e: b"`")
+    if kind==1 and not cl_locales_controls(text):
+      return cl_locales_reason(edit dst:, site: 1, id: b"lower-attr-value", msg: b"unknown controlslist token")
+  if r.kind==2:
+    let n=cl_locales_number(data:, row: r)
+    let finite=(f64_to_bits(n)&0x7ff0000000000000)!=0x7ff0000000000000
+    if kind==2 and not (finite and n>0.0):
+      return cl_locales_error(edit dst:, site: 1, id: b"lower-attr-value", a: b"`", b: name, c: b"` is a number of seconds greater than 0", d: b"", e: b"")
+    if (kind==3 and not (n>=0.0 and n<=1.0)) or (kind==4 and not (n>=0.25 and n<=4.0)) or (kind==5 and not (finite and n>=0.0)):
+      return cl_locales_error(edit dst:, site: 1, id: b"lower-attr-value", a: b"`", b: name, c: b"` is outside its supported range", d: b"", e: b"")
+  return 0
+
+@export_abi
+pub fn cl_media_check_session(tag, attrs: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(tag): return CL_LOCALES_BAD
+  let media=cl_locales_word(s: tag, words: b"audio\x00video")
+  var pos: u32=0
+  var site: u32=0
+  var claims=false
+  var action: u32=0
+  var start: u32=0
+  var n: u32=0
+  while pos<attrs.len:
+    let r=cl_locales_row(data: attrs, pos:)
+    if r.kind==CL_NONE: return CL_LOCALES_BAD
+    pos=r.end
+    site+=1
+    let name=attrs.tail(r.name).take(r.value-r.name)
+    if cl_locales_is(s: name, word: b"metadata"):
+      if not media:
+        return cl_locales_error(edit dst:, site:, id: b"lower-attr-tag", a: b"`metadata` belongs to `audio` or `video`, not `", b: tag, c: b"`: it claims the media session for a player", d: b"", e: b"")
+      claims=true
+    if action==0 and (cl_locales_word(s: name, words: CL_MEDIA_SESSION_ACTIONS) or cl_locales_word(s: name, words: CL_LOCALES_OFFSETS)):
+      action=site
+      start=r.name
+      n=name.len
+  if action==0 or claims: return 0
+  let key=attrs.tail(start).take(n)
+  if not media:
+    return cl_locales_error(edit dst:, site: action, id: b"lower-attr-tag", a: b"`", b: key, c: b"` belongs to an `audio` or `video`'s media session, not `", d: tag, e: b"`")
+  return cl_locales_error(edit dst:, site: action, id: b"lower-media-session", a: b"`", b: key, c: b"=` belongs to a media session: give this `", d: tag, e: b"` a `metadata=`")
+
+// A row is an original one-based index or an implied operation. Reserve
+// the first three words for count, bound condition and display truth arm.
+@export_abi
+pub fn cl_media_audio_rows(tag, attrs: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(tag): return CL_LOCALES_BAD
+  if rows.len<3: return CL_LOCALES_FULL
+  if not cl_locales_is(s: tag, word: b"audio"):
+    rows[0]=0
+    return 0
+  var pos: u32=0
+  var site: u32=0
+  var controls: u32=0
+  var display: u32=0
+  var kind: u32=3
+  while pos<attrs.len:
+    let r=cl_locales_row(data: attrs, pos:)
+    if r.kind==CL_NONE: return CL_LOCALES_BAD
+    site+=1
+    pos=r.end
+    let name=attrs.tail(r.name).take(r.value-r.name)
+    if cl_locales_word(s: name, words: b"poster\x00playsinline\x00playbackVisibilityThreshold"):
+      return cl_locales_error(edit dst:, site:, id: b"lower-attr-tag", a: b"`", b: name, c: b"` belongs to `video`: an `audio` shows no picture", d: b"", e: b"")
+    if cl_locales_is(s: name, word: b"display"): display=site
+    if cl_locales_is(s: name, word: b"controls"):
+      controls=site
+      kind=r.kind
+  if rows.len<site+6: return CL_LOCALES_FULL
+  var p: u32=3
+  if kind!=3:
+    rows[p]=0xfffffffe
+    rows[p+1]=0xfffffffd
+    p+=2
+  pos=0
+  for i in 0..<site:
+    let r=cl_locales_row(data: attrs, pos:)
+    pos=r.end
+    if kind==4 or not cl_locales_is(s: attrs.tail(r.name).take(r.value-r.name), word: b"display"):
+      rows[p]=i+1
+      p+=1
+  if kind!=4:
+    rows[p]=0xfffffffc
+    if kind!=3: rows[p]=0xfffffffb
+    p+=1
+  rows[1]=controls
+  rows[2]=display
+  rows[0]=p-3
+  return 0
+
+const CL_LOCALES_FIELDS: Slice[u8]=b"title\x00artist\x00album\x00artwork"
+
+// Four (PropId, argument ordinal) pairs. Zero requests a member read.
+@export_abi
+pub fn cl_media_metadata(record_type, ty, call, args: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(ty) or not cl_text(call) or not cl_text(record_type): return CL_LOCALES_BAD
+  if not cl_locales_is(s: record_type, word: b"MediaMetadata"):
+    return cl_locales_error(edit dst:, site: 1, id: b"lower-attr-type", a: b"`metadata` takes a `MediaMetadata(title=\xe2\x80\xa6, artist=\xe2\x80\xa6, album=\xe2\x80\xa6, artwork=\xe2\x80\xa6)`, given `", b: ty, c: b"`", d: b"", e: b"")
+  if rows.len<8: return CL_LOCALES_FULL
+  var start: u32=0
+  for i in 0..<4:
+    var end=start
+    while end<CL_LOCALES_FIELDS.len and CL_LOCALES_FIELDS[end]!=0:
+      end+=1
+    let field=CL_LOCALES_FIELDS.tail(start).take(end-start)
+    start=end+1
+    rows[i*2]=244+i
+    rows[i*2+1]=0
+    if cl_locales_is(s: call, word: b"MediaMetadata"):
+      var pos: u32=0
+      var index: u32=0
+      while pos<args.len:
+        let r=cl_locales_row(data: args, pos:)
+        if r.kind==CL_NONE: return CL_LOCALES_BAD
+        if index==0 and r.kind!=4: break
+        pos=r.end
+        index+=1
+        if r.kind==4 and cl_locales_is(s: args.tail(r.name).take(r.value-r.name), word: field):
+          rows[i*2+1]=index
+          break
+  return 0
+
+const CL_LOCALES_AUDIO_WIDTH: u32=300
+const CL_LOCALES_AUDIO_HEIGHT: u32=54
+const CL_LOCALES_AUDIO_NAMES: Slice[u8]=b"width\x00height\x00display\x00block\x00none"

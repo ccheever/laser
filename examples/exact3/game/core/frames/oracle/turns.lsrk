@@ -1,0 +1,112 @@
+fn gc_frames_test_break_queue(trace: Slice[u8]) -> bool:
+	facets fuel
+	var pending: FixedArray[u64, 2]=fixed_new()
+	var count: u32=0
+	for i in 0..<2:
+		count=gc_frames_push(edit breaks: pending.as_mut_slice(), count:, e: GcEntity(index: i, generation: 0))
+	let ticks=as_u32(trace[1])
+	var generation: u32=0
+	for pass in 0..<2:
+		var n=ticks
+		var at: u32=0
+		if pass!=0:
+			n=1
+			at=8
+			count=0
+		for i in 0..<n:
+			if trace[0]==2: generation+=1
+			count=gc_frames_push(edit breaks: pending.as_mut_slice(), count:, e: GcEntity(index: 1, generation: generation))
+			if count>2: return false
+		if count!=as_u32(trace[at+3]): return false
+		for i in 0..<count:
+			let want=gc_looks_pair(a: as_u32(trace[at+4+2*i]), b: as_u32(trace[at+5+2*i]))
+			if pending[i]!=want: return false
+	return true
+
+// Project Shown from the stock three-scope fixture. The three
+// instance keys are consecutive u32 values encoded little-endian.
+fn gc_frames_turn_step(edit s: GcFramesScopes, edit looks: GcLooks, trace: Slice[u8], frame: u32, edit turns: Slice[u64], edit groups: Slice[u64], edit old: Slice[u64], edit next: Slice[u64], edit pool: Slice[u64], edit rows: Slice[u64], edit order: Slice[u32], edit log: Slice[u64]) -> bool:
+	facets fuel
+	let keys=b"\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00"
+	var active: FixedArray[u64, 3]=fixed_new()
+	var runs: FixedArray[u64, 21]=fixed_new()
+	var spare: FixedArray[u32, 3]=fixed_new()
+	var edits: FixedArray[u64, 30]=fixed_new()
+	var retired: FixedArray[u64, 6]=fixed_new()
+	var mark: FixedArray[u64, 3]=fixed_new()
+	var length: u32=0
+	var at: u32=0
+	if frame>0:
+		at=(frame-1)*7
+		if trace[at+2]==0: length=3
+		mark[1]=7
+		mark[2]=as_u64(trace[at])
+	let marks=mark.as_slice().take(length)
+	var p=gc_frames_begin(edit s:, old: old, marks:, now: 0, revision: as_u64(frame+1), reset: 0, settings: 0)
+	if not gc_frames_one_turn(edit p:, s:, keys:, trace:, at:, frame:, i: 0, edit turns: turns, groups:, old:, edit next: next, marks:, edit active: active.as_mut_slice(), edit runs: runs.as_mut_slice()): return false
+	if not gc_frames_one_turn(edit p:, s:, keys:, trace:, at:, frame:, i: 1, edit turns: turns, groups:, old:, edit next: next, marks:, edit active: active.as_mut_slice(), edit runs: runs.as_mut_slice()): return false
+	if not gc_frames_one_turn(edit p:, s:, keys:, trace:, at:, frame:, i: 2, edit turns: turns, groups:, old:, edit next: next, marks:, edit active: active.as_mut_slice(), edit runs: runs.as_mut_slice()): return false
+	if not gc_frames_publish(edit p:, edit s:, old: old, active: active.as_slice(), runs: runs.as_slice(), edit next: next, keys:, edit looks:, edit pool: pool, edit rows: rows, edit order: order, edit free_slots: spare.as_mut_slice(), edit edits: edits.as_mut_slice(), edit log: log, edit retired: retired.as_mut_slice(), breaks: GcSpan(first: 0, count: 0)): return false
+	if not gc_frames_retire(edit looks:, retired: retired.as_slice(), edit pool: pool): return false
+	if looks.live!=3 or s.entries!=6: return false
+	if frame!=0:
+		if p.report.scopes_rerun!=as_u64(trace[at+3]): return false
+		let a=pool[as_u32(rows[order[0]*10+7])*3]
+		let b=pool[as_u32(rows[order[1]*10+7])*3]
+		let c=pool[as_u32(rows[order[2]*10+7])*3]
+		if not gc_frames_sorted(trace:, at:, a:, b:, c:): return false
+	for i in 0..<6: groups[i]=turns[i]
+	for i in 0..<24: old[i]=next[i]
+	return true
+
+fn gc_frames_test_turns(trace: Slice[u8]) -> bool:
+	facets fuel
+	var s=gc_frames_new()
+	var looks=gc_looks_default()
+	var groups: FixedArray[u64, 6]=fixed_new()
+	var turns: FixedArray[u64, 6]=fixed_new()
+	var old: FixedArray[u64, 24]=fixed_new()
+	var next: FixedArray[u64, 24]=fixed_new()
+	var pool: FixedArray[u64, 24]=fixed_new()
+	var rows: FixedArray[u64, 30]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	var log: FixedArray[u64, 64]=fixed_new()
+	for frame in 0..<201:
+		if not gc_frames_turn_step(edit s:, edit looks:, trace:, frame:, edit turns: turns.as_mut_slice(), edit groups: groups.as_mut_slice(), edit old: old.as_mut_slice(), edit next: next.as_mut_slice(), edit pool: pool.as_mut_slice(), edit rows: rows.as_mut_slice(), edit order: order.as_mut_slice(), edit log: log.as_mut_slice()): return false
+	return true
+
+
+// Match the fixture's ascending sort, including repeated values.
+fn gc_frames_sorted(trace: Slice[u8], at: u32, a, b, c: u64) -> bool:
+	var lo=a
+	var mid=b
+	var hi=c
+	if lo>mid:
+		lo=b
+		mid=a
+	if mid>hi:
+		hi=mid
+		mid=c
+	if lo>mid:
+		let tmp=lo
+		lo=mid
+		mid=tmp
+	return lo==as_u64(trace[at+4]) and mid==as_u64(trace[at+5]) and hi==as_u64(trace[at+6])
+
+
+fn gc_frames_one_turn(edit p: GcPresent, s: GcFramesScopes, keys, trace: Slice[u8], at, frame, i: u32, edit turns: Slice[u64], groups, old: Slice[u64], edit next: Slice[u64], marks: Slice[u64], edit active, edit runs: Slice[u64]) -> bool:
+	facets fuel
+	if not gc_frames_group(edit p:, s:, old: groups, edit next: turns, component: 0, site: 7, debug: true): return false
+	var v=as_u64(i)
+	if frame>0:
+		var members: FixedArray[u32, 1]=fixed_new()
+		var ids: FixedArray[u32, 1]=fixed_new()
+		let n=gc_frames_targets(edit p:, s:, old: old, marks:, members: members.as_slice().take(0), column: GC_FRAMES_WORLD, always: false, edit ids: ids.as_mut_slice())
+		if n==0: return true
+		if n!=1 or ids[0]!=GC_FRAMES_WORLD or i!=as_u32(trace[at]): return false
+		v=as_u64(trace[at+1])
+	let writer=gc_present_global(edit p:, edit active: active, edit next: next)
+	if not gc_frames_record(edit p:, edit next: next, scope: writer.scope, tag: GC_READ_ROW, a: 7, b: as_u64(i)): return false
+	let instance=gc_global_out_instance(writer:, key: GcSpan(first: i*4, count: 4))
+	if not gc_instance_look(edit p:, edit runs: runs, keys:, instance:, look: 1, value: v, deadline: 0): return false
+	return true

@@ -1,0 +1,59 @@
+
+fn col_case_engine_resume(b: Slice[u8]) -> bool:
+	var number: FixedArray[u64,1]=fixed_new()
+	let ok=col_engine_resume(count: as_u32(b[0]),head: b[1]!=0,state: b[2]!=0,value: b.tail(12),edit number: number.as_mut_slice())
+	return ok==(b[3]!=0) and number[0]==col_u64(src: b,at: 4)
+
+fn col_case_engine_find(b: Slice[u8]) -> bool:
+	var words: FixedArray[u32,128]=fixed_new()
+	let n=col_spec(b:,edit dst: words.as_mut_slice())
+	let spec=words.as_slice().take(n)
+	let v=b.tail(1+4*n)
+	var h: FixedArray[u64,1024]=fixed_new()
+	let ok=col_engine_schema(spec:,local: v[0]!=0,edit h: h.as_mut_slice())==0
+	if not ok: return v[1]==0
+	if v[1]==0 or not col_engine_index(spec:,edit h: h.as_mut_slice()): return false
+	var pair: FixedArray[u32,2]=fixed_new()
+	for i in 0..<6:
+		let t=v.tail(2+4*i)
+		let id=as_u32(t[0])
+		if col_engine_find(h: h.as_slice(),origin: true,mode: 0,id:,edit result: pair.as_mut_slice()): return false
+		if col_engine_find(h: h.as_slice(),origin: false,mode: 0,id:,edit result: pair.as_mut_slice())!=(t[1]!=0): return false
+		if col_engine_find(h: h.as_slice(),origin: false,mode: 1,id:,edit result: pair.as_mut_slice())!=(t[2]!=255): return false
+		if t[2]!=255 and pair[0]!=as_u32(t[2]): return false
+		if col_engine_find(h: h.as_slice(),origin: false,mode: 2,id:,edit result: pair.as_mut_slice())!=(t[3]!=255): return false
+		if t[3]!=255 and pair[1]!=as_u32(t[3]): return false
+	return true
+
+fn col_case_engine_state(b: Slice[u8]) -> bool:
+	let prior=b.tail(6).take(as_u32(b[1]))
+	let expected=b.tail(6+prior.len)
+	let step=col_engine_stage(step: 2,advance: true,prior:,expected:)
+	if (step==3)!=(b[0]!=0): return false
+	if step!=3 and step!=7: return false
+	for i in 0..<4:
+		if col_engine_repeat(seq: as_u64(i),head: 1+as_u64(b[0]))!=(b[2+i]!=0): return false
+	return true
+
+fn col_case_probe_tag(b: Slice[u8]) -> bool:
+	let group=as_u32(b[0])
+	let tag=col_probe_parse(group:,word: b.tail(2))
+	if b[1]==255: return tag==CA_NONE
+	var dst: FixedArray[u8,8]=fixed_new()
+	let n=col_probe_name(group:,tag:,edit dst: dst.as_mut_slice())
+	return tag==as_u32(b[1]) and col_eq(a: dst.as_slice().take(n),b: b.tail(2))
+
+fn col_case_probe_schema(b: Slice[u8]) -> bool:
+	var words: FixedArray[u32,28]=fixed_new()
+	if b.len!=113 or not col_probe_schema(layout: as_u32(b[0]),edit words: words.as_mut_slice()): return false
+	for i in 0..<28:
+		if words[i]!=col_u32(src: b,at: 1+4*i): return false
+	return true
+
+fn col_case_probe_demand(b: Slice[u8]) -> bool:
+	var header: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,20]=fixed_new()
+	let n=col_probe_demand(first: col_u64(src: b,at: 0),width: col_u64(src: b,at: 8),edit header: header.as_mut_slice(),edit dst: dst.as_mut_slice())
+	for i in 0..<3:
+		if header[i]!=col_u32(src: b,at: 16+4*i): return false
+	return col_eq(a: dst.as_slice().take(n),b: b.tail(28))

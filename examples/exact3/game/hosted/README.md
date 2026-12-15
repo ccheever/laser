@@ -24,24 +24,75 @@ trap, whose charge is unknown.
 | HostedWorld, new, session | init, health. The world owns a session handle. Session owns simulation and render state. |
 | with_bundle_sha256, with_bundle_sha256_hex | pin, unhex. K owns pin validation, adapter lends bundle storage. |
 | with_posts, with_absence, with_record, with_session_record, with_pressure_hook, with_haptics, with_sound_sink, set_sound_sink, with_frame_overlay, set_os_text_bridge, with_audio_output, audio_output | install, enabled. The host retains callbacks and Arc handles. The world tracks installed capabilities. |
-| with_fields, Field, Field::of | formed, declare. K owns schema classification, the session supplies names and canonical shapes. |
+| with_fields, Field, Field::of | formed, declare, find. K owns schema classification, the session supplies names and canonical shapes. |
 | post_origin, view_facts, render_scale, internal_pixels, last_absence | world slots ORIGIN, FACTS, SCALE, WIDTH/HEIGHT, LAST. K publishes after success. |
 | set_render_scale, set_haptic_sink, push_haptic, take_haptics | scale, install, push, drain. K owns redraw and bounded FIFO. |
 | into_made, into_made_with | made, load. K validates the envelope and orders restore requests. The caller supplies a wrapper and keeps a refused save. |
 | World::shaders, view | bind, view, attached. K decides generation, format, registration, size and redraw. The device owns lifecycle validation. |
 | World::admit, frame | admit, delivery, frame, tick, draw, schedule. K selects queue action, effects and progress. Session and queue execute their own operations. |
-| World::record | custom, poll, object. K owns accepted and waiting entries, sequence and output publication. |
-| World::state, pressure, replies, save | state, pressure, reply, save, write. K owns absence, pause requests, rate, retries, save mark and bytes. |
+| World::record | custom, sync, retained, retain, change, poll, compact, live_bytes, publish, plain, object. K owns accepted and waiting entries, sequence and output publication. |
+| World::state, pressure, replies, save | state, pressure, reply, save, capture, write. K owns absence, pause requests, rate, retries, save mark and bytes. |
 | TickSample (tick_index, duration_ns, hash), WorkCounters (observer_visits, frame_encodes) | observe, count. K owns cursor and counts. Session measures ticks and computes requested hashes. |
 | MAX_TIMING_SAMPLES, FrameTimingSample (frame_index, frame_ns, ticks_run, present_skipped, render_scale, memory_pressure, thermal_pressure) | HW_MAX_TIMING_SAMPLES, timing. K owns retention, indices and drops. Host supplies elapsed time. |
-| FrameTimingLog, push, samples, len, is_empty, total_recorded, dropped, clear | timing, clear and ring slots. Rust exposes the typed VecDeque view. |
+| FrameTimingLog, push, samples, len, is_empty, total_recorded, dropped, clear | timing with a clear flag and three ring slots. Rust exposes the typed VecDeque view. |
 | observe, observe_work, seed_linear_observer_history, seed_restored_occupancy_fault | names, observe, count, report. K selects search and occupancy policies. Host owns the callback and shared counter cell. |
 | with_tape_recorder, enable_tape_recorder, export_capsule | tape. K owns install, detach, export and reattach decisions. Replay owns History and capsule encoding. |
 | frame_timing_log, frame_timing_log_mut | timing storage borrowed through the Rust log. |
 
-## Measurement plan
+## Running the checks
 
-Use repeated bounded timing pushes with identical samples and observable
-counts, alternating optimized Rust and native K. Report raw paired times,
-storage and uncertainty. The shared machine and ABI costs preclude a
-shipping decision from this microbenchmark.
+Run from this directory with the pinned Laser, Lean checker, Cargo toolchain,
+Python 3 and kmutate on PATH. Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
+`K_PIN`, `EXACT3_PIN`, `RUSTUP_TOOLCHAIN`, `CARGO_TARGET_DIR` and `RUST_TREE`.
+The lane environment supplies these except for RUST_TREE, which the driver
+defaults to the lane's disposable Rust checkout. Cargo runs offline with
+the lockfile. The reference tree needs its vendored resources and fixtures.
+Output and disposable workspaces live in `$CARGO_TARGET_DIR/hosted`.
+On macOS the driver looks up the compatible SDK 26 receipt for Laser.
+Set `HOSTED_SDK` to override that selection.
+
+| Command | Scope |
+|---|---|
+| `./check.sh` | Rebuild the joined program, run parity and Lean, regenerate Rust answers, compare native traces, run the original tests and mutations, then write [evidence.json](evidence.json). |
+| `./check.sh k` | Replay the committed compact vectors and private tests through optimized native code, sanitizer builds and Pilot. No Rust source is needed. |
+| `./check.sh mutations` | Exercise the seven source files with kmutate and run the fixed behavior changes. |
+| `./check.sh bench` | Run the optimized timing-log workload and print samples. It uses a separate Cargo target. |
+
+[modules](modules) gives the join order. The adapter build generates Rust
+bindings, integer slot constants, topics and the timing limit from K. The
+integration tree replaces the complete hosted source directory. Its test
+files are byte-checked against the original after the tracing copies are
+removed. Only the integrated scratch manifest selects the link script.
+The original crate excludes wasm32 at its root.
+
+## Boundaries and scope
+
+The seven implementation files contain 1,009 lines of K. Separate scaffolding
+comprises 1,498 lines of Rust in `oracle/adapter`, 431 lines of Rust harness
+and benchmark, 395 lines of K tests and 539 lines of Python and shell
+including the entry point. These counts exclude generated bindings, input
+data and 24 verbatim dependency files. None of that scaffolding earns port
+credit.
+
+The Rust ABI requires a real Session, an InputQueue, a borrowed VecDeque
+of typed timing samples, trait objects, a publication reader and a rendered
+Frame. Rust stores those objects, translates tags, marshals Shape, maps
+statuses to Refusal text, supplies backing buffers and dispatches external
+operations. The K driver controls which effects run and how their results
+change the world. The queue, session, shader decoder, GPU and replay
+implementation remain separate dependencies. A successful run measures
+this boundary on the native target. It does not demonstrate an all-K game.
+
+For save capture K supplies the fixed wire bytes and four absolute payload
+offsets. Rust copies the borrowed payloads into the requested output.
+During load K consumes a window of at most 31 bytes for each section and
+validates its extent against the 64-bit total before handing the section to
+its owner. The world remains staged until all effects succeed. For records,
+K owns sorted rows and offsets into loaned storage. It computes the space
+needed after a poll and reclaims superseded spans. The adapter retains
+the buffers and drops them with the owning world.
+
+See [research.md](research.md) for coverage boundaries, timings and
+recovered failures. The raw [timing pairs](oracle/baseline.txt) include an
+identical repeated Rust run to measure noise. Performance is outside the
+correctness gate.

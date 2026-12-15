@@ -1,0 +1,119 @@
+// Option arms close over the statement's two slots. Discarding an
+// item redirects parser side effects, but the Rust closure still fills
+// an option slot. Enum arms instead come from the live block list.
+const CS_M_SOME: u32=43
+const CS_M_NONE: u32=44
+const CS_M_PATTERN: u32=45
+const CS_M_DUP_SOME: u32=46
+const CS_M_DUP_NONE: u32=47
+const CS_M_NEED_SOME: u32=48
+const CS_M_NEED_NONE: u32=49
+const CS_M_NEED_CASE: u32=50
+const CS_M_EXPECT_NONE: u32=51
+const CS_M_CLOSE: u32=52
+const CS_M_BRACE_SOME: u32=53
+const CS_M_BRACE_NONE: u32=54
+const CS_M_BRACE_PATTERN: u32=55
+
+fn cs_p_match_init(edit slots: Slice[u32]) -> bool:
+  if slots.len<3: return false
+  slots[0]=CS_NONE
+  slots[1]=CS_NONE
+  slots[2]=CS_NONE
+  return true
+
+// The caller records the entry position as the case span. A pattern
+// request leaves the cursor on the child enum or string pattern.
+fn cs_p_match_arm(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], multi: bool, slots: Slice[u32]) -> CsResult:
+  if slots.len<3: return CsResult(status: CS_STACK_FULL, value: p.pos)
+  let start=p.pos
+  if cs_p_at_ident(p:, tokens:, text:, word: b"case"):
+    let keyword=cs_p_next(edit p:, tokens:)
+  if multi: return CsResult(status: CS_M_PATTERN, value: start)
+  if cs_p_at_ident(p:, tokens:, text:, word: b"some"):
+    if slots[0]!=CS_NONE: return CsResult(status: CS_M_DUP_SOME, value: start)
+    let some=cs_p_next(edit p:, tokens:)
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
+      return CsResult(status: CS_ST_OPEN, value: p.pos)
+    let name=cs_p_ident(edit p:, tokens:, text:)
+    if name.status!=0: return CsResult(status: CS_ST_NAME, value: name.value)
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"):
+      return CsResult(status: CS_M_CLOSE, value: p.pos)
+    return CsResult(status: CS_M_SOME, value: name.value)
+  let none=cs_p_case_word(edit p:, tokens:, text:, word: b"none")
+  if none.status!=0: return CsResult(status: CS_M_EXPECT_NONE, value: none.value)
+  if slots[2]!=CS_NONE: return CsResult(status: CS_M_DUP_NONE, value: start)
+  return CsResult(status: CS_M_NONE, value: start)
+
+// After a successful header call the view owner's case_end with
+// "statements" and the optional some name. Arm bodies may be empty.
+fn cs_p_match_header(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], arm: CsResult) -> CsResult:
+  if arm.status<CS_M_SOME or arm.status>CS_M_PATTERN: return arm
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+    let code=CS_M_BRACE_SOME+(arm.status-CS_M_SOME)
+    return CsResult(status: code, value: p.pos)
+  let after=cs_p_peek2(p:, tokens:)
+  if after==CS_T_NEWLINE or after==CS_T_EOF:
+    let colon=cs_p_eat_punct(edit p:, tokens:, text:, word: b":")
+  var name=CS_NONE
+  if arm.status==CS_M_SOME: name=arm.value
+  return CsResult(status: CS_OK, value: name)
+
+// An enum arm uses a pattern row and publishes a StmtMatchArm row.
+// Option arms store a binder token ID and body list IDs until close.
+fn cs_p_match_resume(arm: CsResult, pattern, body, span: u32, edit slots: Slice[u32], edit payload: Slice[u64]) -> bool:
+  if arm.status==CS_M_PATTERN:
+    if payload.len<3: return false
+    payload[0]=as_u64(pattern)
+    payload[1]=as_u64(body)
+    payload[2]=as_u64(span)
+    return true
+  if slots.len<3: return false
+  if arm.status==CS_M_SOME:
+    slots[0]=arm.value
+    slots[1]=body
+    return true
+  if arm.status!=CS_M_NONE: return false
+  slots[2]=body
+  return true
+
+fn cs_p_match_close(slots: Slice[u32], multi: bool, count, head: u32) -> CsResult:
+  if multi:
+    if count==0: return CsResult(status: CS_M_NEED_CASE, value: head)
+    return CsResult(status: CS_OK, value: 9)
+  if slots.len<3: return CsResult(status: CS_STACK_FULL, value: head)
+  if slots[0]==CS_NONE: return CsResult(status: CS_M_NEED_SOME, value: head)
+  if slots[2]==CS_NONE: return CsResult(status: CS_M_NEED_NONE, value: head)
+  return CsResult(status: CS_OK, value: CS_ST_MATCH)
+
+// Pass a checked tuple row (182) for some or the ordered range of
+// StmtMatchArm IDs for multi. Outcome is assigned during normalization.
+fn cs_p_match_cells(multi: bool, subject, selected, none, span: u32, edit cells: Slice[u64]) -> bool:
+  if cells.len<4: return false
+  cells[0]=as_u64(subject)
+  if multi:
+    cells[1]=as_u64(CS_NONE)
+    cells[2]=as_u64(selected)
+  else:
+    cells[1]=as_u64(selected)
+    cells[2]=as_u64(none)
+  cells[3]=as_u64(span)
+  return true
+
+fn cs_p_match_message(p: CsParser, tokens: Slice[u32], text: Slice[u8], head: u32, r: CsResult, edit dst: Slice[u8]) -> u32:
+  if r.status==CS_M_CLOSE: return cs_p_expected_message(tokens:, text:, word: b")", id: r.value, option_case: false, edit dst:)
+  if r.status==CS_M_EXPECT_NONE: return cs_p_expected_message(tokens:, text:, word: b"none", id: r.value, option_case: true, edit dst:)
+  if r.status==CS_M_DUP_SOME or r.status==CS_M_DUP_NONE:
+    let first=cs_token_at(tokens:, idx: head)
+    if r.status==CS_M_DUP_SOME: return cs_p_duplicate(what: b"match arm", name: b"some", first: first.span, edit dst:)
+    return cs_p_duplicate(what: b"match arm", name: b"none", first: first.span, edit dst:)
+  if r.status==CS_M_NEED_SOME: return cs_bytes(edit dst:, pos: 0, src: b"\x60match\x60 needs \x60case some(x)\x60")
+  if r.status==CS_M_NEED_NONE: return cs_bytes(edit dst:, pos: 0, src: b"\x60match\x60 needs \x60case none\x60")
+  if r.status==CS_M_NEED_CASE: return cs_bytes(edit dst:, pos: 0, src: b"\x60match\x60 must have at least one \x60case\x60 arm")
+  if r.status==CS_M_BRACE_SOME:
+    return cs_bytes(edit dst:, pos: 0, src: b"braced \x60{ ... }\x60 match arms were retired in Contract Slate v1 (LLP 1248): write \x60some(x):\x60 with an indented body")
+  if r.status==CS_M_BRACE_NONE:
+    return cs_bytes(edit dst:, pos: 0, src: b"braced \x60{ ... }\x60 match arms were retired in Contract Slate v1 (LLP 1248): write \x60none:\x60 with an indented body")
+  if r.status==CS_M_BRACE_PATTERN:
+    return cs_bytes(edit dst:, pos: 0, src: b"braced \x60{ ... }\x60 match arms were retired in Contract Slate v1 (LLP 1248): write \x60Pattern:\x60 with an indented body")
+  return cs_p_if_message(p:, tokens:, text:, r:, edit dst:)

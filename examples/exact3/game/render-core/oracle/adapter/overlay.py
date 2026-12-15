@@ -59,13 +59,16 @@ def rewrite(src, native, default):
     assert s.count('tiles.iter().filter(')==1
     path.write_text(s.replace('tiles.iter().filter(', 'crate::depth_fit::read_tiles(&raw_tiles).filter('))
 
-def prepare(run, work, rust, target, laser):
+def prepare(run, work, rust, target, laser, trace=False):
     joined = (work/'libjoined.a').is_file()
     module = 'joined' if joined else 'rc'
     binding = work/'joined-abi/joined.rs' if joined else work/'abi/rc.rs'
     if not joined and not (work/'librc.a').exists():
         run(laser,'build','rc.lsrk','--release','--lean','--emit-abi','abi','--static-lib','librc.a')
     digest=hashlib.sha256((work/f'lib{module}.a').read_bytes()).hexdigest()
+    if trace:
+        import bypass
+        binding=bypass.instrument(work,binding)
     # A simultaneous benchmark can have the same archive but different
     # Rust source paths. Give each binding its own crate identity.
     native='rc_ffi_'+hashlib.sha256((str(work)+digest).encode()).hexdigest()[:16]
@@ -95,7 +98,7 @@ def prepare(run, work, rust, target, laser):
         order.write_text(module['order_module'](order.read_text()))
         poses=overlay/'game/render-core/src/poses.rs'
         poses.write_text(module['poses_module'](poses.read_text()))
-        for group in ('values',):
+        for group in ('values','keys','spatial','assets'):
             script=here.parents[1]/group/'oracle/prepare.py'
             if script.is_file():
                 runpy.run_path(str(script))['install'](overlay/'game/render-core/src')
@@ -109,7 +112,7 @@ def prepare(run, work, rust, target, laser):
 
 def integrate(run, work, rust, target, laser):
     assert (work/'libjoined.a').exists(), 'production join must precede integration'
-    overlay,digest=prepare(run,work,rust,target,laser)
+    overlay,digest=prepare(run,work,rust,target,laser,trace=True)
     print('Testing K adapter in',overlay,flush=True)
     log=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-render-core',
             '-p','exact-game-2d','--','--test-threads=2',cwd=overlay/'game',label='adapter.log')
@@ -176,7 +179,41 @@ def integrate(run, work, rust, target, laser):
             cases=re.findall(r'test '+key+r'::([\w:]+) \.\.\. ok',log)
             assert len(cases)==n,(key,cases)
             groups['values'][key]=cases
-    return dict(files=files,group_cases=groups,dependent='exact-game-2d',
+    if (here.parents[1]/'keys/oracle/prepare.py').exists():
+        files+=['keys.rs','keyed.rs','snippet.rs','shader.rs']
+        groups['keys']={}
+        for key,n in [('keys',8),('key_refusals',7),('track_text',7)]:
+            cases=re.findall(r'test '+key+r'::([\w:]+)(?: - should panic)? \.\.\. ok',log)
+            assert len(cases)==n,(key,cases)
+            groups['keys'][key]=cases
+        import runpy
+        baked=runpy.run_path(str(here.parents[1]/'keys/oracle/baked.py'))
+        groups['keys']['baked_probe']=baked['check'](run,work,overlay,laser,log)
+    if (here.parents[1]/'spatial/oracle/prepare.py').exists():
+        files+=['spatial.rs','spatial/cell.rs','spatial/geometry.rs','spatial/store.rs']
+        groups['spatial']={}
+        for key in ['spatial::geometry::tests','spatial::edit_tests','records::spatial_store::work_tests',
+                    'spatial_bound','spatial_transition']:
+            cases=re.findall(r'test '+key+r'::([\w:]+) \.\.\. ok',log)
+            assert cases,key
+            groups['spatial'][key]=cases
+            if key.startswith('spatial_'):
+                pixels=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
+                           key+'::','--','--show-output','--test-threads=1',cwd=overlay/'game',label=key+'.log')
+                readback(key,pixels,len(cases))
+    if (here.parents[1]/'assets/oracle/prepare.py').exists():
+        files+=['records/geometry.rs','layers.rs','registrar_samplers.rs']
+        groups['assets']={}
+        for key in ['asset_geometry','mips','mesh_transfers']:
+            cases=re.findall(r'test '+key+r'::([\w:]+)(?: - should panic)? \.\.\. ok',log)
+            assert cases,key
+            groups['assets'][key]=cases
+            pixels=run('cargo','test','--offline','--locked','-p','exact-game-render-core','--test','suite',
+                       key+'::','--','--show-output','--test-threads=1',cwd=overlay/'game',label=key+'.log')
+            readback(key,pixels,len(cases))
+    import bypass
+    witnesses=bypass.check(work,overlay,log)
+    return dict(files=files,refused_bypasses=witnesses,group_cases=groups,dependent='exact-game-2d',
                 lit_scheduled=seen,post_baseline_readback=base_count,pose_ends_readback=end_count,skipped_readbacks=skipped,order_queries=spans,storage_cases=storage_cases,exact_game_post_selected=1,packages=by_package,
                 passed=sum(int(x) for x,y in results),ignored=sum(int(y) for x,y in results),
                 programs=len(results),archive_sha256=digest)

@@ -14,6 +14,22 @@ if not copy.exists():
 else:
     for sub in ("src","examples","tests"):
         shutil.copytree(reference/"sdui/server"/sub,copy/"sdui/server"/sub,dirs_exist_ok=True)
+# Negative control. Before swapping any body, the same Cargo tests can
+# obtain every answer directly from Rust. They must fail the K entry gate.
+required=set((base/"observed.txt").read_text().splitlines())
+def missing(lines):
+    return required-{line.split()[1] for line in lines}
+trace=abi/"calls"
+trace.write_text("")
+os.environ["SS_CALL_TRACE"]=str(trace)
+cargo=["cargo","test","--offline","--locked","-p","exact-sdui-server","--no-fail-fast"]
+control=subprocess.run(cargo,cwd=copy,capture_output=True,text=True)
+if control.returncode:
+    raise RuntimeError(control.stdout[-1200:]+control.stderr[-1200:])
+refused=missing(trace.read_text().splitlines())
+assert refused==required and refused
+baseline=sum(int(n) for n in re.findall(r"test result: ok. (\d+) passed",control.stdout))
+assert baseline>0
 def ref(m):
     return (reference/"sdui/server/src"/(m+".rs")).read_text()
 def replace(m,a,b):
@@ -79,7 +95,9 @@ trace=abi/"calls"
 trace.write_text("")
 os.environ["SS_CALL_TRACE"]=str(trace)
 code=(abi/"server.rs").read_text()+"\npub mod routes {\n"+(http/"transport.rs").read_text()+"\n}\n"
-code=re.sub(r'(?m)^pub fn (ss_\w+)\(.*\{\s*$',lambda m:m[0]+f'\nss_log_call("{m[1]}");',code)
+# Observe the call only after the emitted native entry returned. An
+# adapter that returns the Rust value without entering K cannot log it.
+code=re.sub(r'(?m)^(    let st = unsafe \{ laser_(ss_\w+)\(.*)$',lambda m:m[0]+f'\n    ss_log_call("{m[2]}");',code)
 code=code.replace("pub mod ffi {", """pub mod ffi {
 fn ss_log_call(f:&str) {
     use std::io::Write;
@@ -93,7 +111,10 @@ fn ss_log_call(f:&str) {
 subprocess.run(["rustc","--edition=2021","--crate-name","ss_bindings","--crate-type","rlib",abi/"observed.rs","-Lnative="+str(abi),"-lstatic=ss","-Lnative="+str(http),"-lstatic=transport","-o",lib],check=True)
 os.environ["RUSTDOCFLAGS"]="--extern ss_bindings="+str(lib)+" -Ldependency="+str(lib.parent)
 os.environ.update(SS_BINDINGS=str(lib),RUSTC_WORKSPACE_WRAPPER=str(base/"rustc.py"))
-subprocess.run(["cargo","test","--offline","--locked","-p","exact-sdui-server","--no-fail-fast"],cwd=copy,check=True)
+subprocess.run(cargo,cwd=copy,check=True)
+absent=missing(trace.read_text().splitlines())
+assert not absent,sorted(absent)
+(abi/"bypass.json").write_text(json.dumps(dict(reference_tests=baseline,missing_calls=sorted(refused),rejected=True)))
 
 calls=collections.defaultdict(collections.Counter)
 for line in trace.read_text().splitlines():

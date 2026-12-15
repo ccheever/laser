@@ -72,3 +72,39 @@ fn ct_mathcase(x,arg,s,c,arc,dist: u64) -> bool:
 	if f64_to_bits(ct_sin(x: f64_from_bits(arg),cosine: true))!=c: return false
 	if f64_to_bits(ct_asin(x: v))!=arc: return false
 	return f64_to_bits(ct_distance(a: v*90.0,b: v*175.0,c: 37.3947,d: -122.0763))==dist
+
+pub fn test_ct_publication() -> bool:
+	var b: FixedArray[u8,64]=fixed_new()
+	var w=CtWriter(pos: 0,failed: false)
+	if not ct_num(edit b: b.as_mut_slice(),edit w:,n: 1.0): return false
+	if not ct_str(edit b: b.as_mut_slice(),edit w:,s: b"xyz"): return false
+	w.failed=true
+	if ct_end(edit b: b.as_mut_slice(),w:,p: 10): return false
+	w.failed=false
+	// Test the four-byte backpatch without allocating a 16 MiB Pilot frame.
+	w.pos=0x1000005
+	if not ct_end(edit b: b.as_mut_slice(),w:,p: 1): return false
+	if b[4]!=1: return false
+	w.pos=0
+	if not ct_place(edit b: b.as_mut_slice(),edit w:,s: ct_station(i: 6),dist: 0.0): return false
+	return not w.failed
+
+// At very large epochs both days and all departures can share a timestamp.
+// Within one direction, pre-sorted board order must survive the tie.
+// North precedes south, and the next day repeats the same sequence.
+pub fn test_ct_all_tied() -> bool:
+	facets no_gc, fuel
+	var codes: FixedArray[u32,192]=fixed_new()
+	let day=f64_from_bits(0x7fefffffffffffff)
+	let n=ct_departures(edit codes:,i: 6,direction: 2,now: day,today: day)
+	if n!=192: return false
+	let s=ct_station(i: 6)
+	for i in 0..<192:
+		let code=codes[i]
+		if code/1000!=i/96 or code%2==i/48%2: return false
+		if i>=96 and code!=codes[i-96]+1000: return false
+		if i%48==0: continue
+		let prev=ct_time(code: codes[i-1]%1000,offset: s.offset,today: 0.0)
+		let time=ct_time(code: code%1000,offset: s.offset,today: 0.0)
+		if prev>time: return false
+	return true

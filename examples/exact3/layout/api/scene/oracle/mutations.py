@@ -55,7 +55,7 @@ SEEDS=[
     ("tree_loans","canonicalize_fragment_tree","n>buckets.len/20","n>=buckets.len/20"),
     ("tree_loans","canonicalize_fragment_tree","n>(table.len-6)/10","n>=(table.len-6)/10"),
     ("tree_loans","canonicalize_fragment_tree","if depth>=n: return false","if depth>=n: return true"),
-    ("tree_loans","canonicalize_fragment_tree","if child>=n: return false","if child>=n: return true"),
+    ("tree_loans","canonicalize_fragment_tree","if data[f+26+idx*2]>=as_u64(n): return false","if data[f+26+idx*2]>=as_u64(n): return true"),
     ("tree_loans","canonicalize_fragment_tree","if mapped[child]==0","if true"),
     ("interim_loans","scene_root","words.len<37","words.len<=37"),
     ("interim_loans","scene_root","if words.len<37: return false","if words.len<37: return true"),
