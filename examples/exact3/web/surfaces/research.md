@@ -23,3 +23,16 @@ and combined peak RSS in bytes on this Mac. This was an isolated body
 with a freshly allocated zeroed K output versus Rust String allocation.
 K lost every pair. Shared-machine variation and the combined RSS prevent
 attribution to the emitter or any claim of replacement parity.
+
+## Streaming head and publisher
+
+[observed] The reference uses two ordered maps. K consumes sorted input
+and selects distinct URLs in ascending order, with the last matching
+specifier winning. This costs quadratic comparisons and no temporary
+index allocation. The writer builds the four fields in one loan and
+only commits their ends after admission. The frame loop failed the
+Lean gate in its original context and passed as a helper. Imported
+WebSpan and the two head records avoid a declaration join. The private
+JS constants still require a body join. Snapshot 006 supplies UTF-8,
+case comparison, scalar encoding, decimal formatting, SHA, base64 and
+JSON quoting. No private implementation of those libraries is needed.

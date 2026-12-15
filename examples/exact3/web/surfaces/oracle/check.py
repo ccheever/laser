@@ -1,4 +1,5 @@
-from modules import module_source, module_tests
+from modules import module_tests
+import heads, link
 import json, os, platform, re, shutil, subprocess as sp, sys
 from pathlib import Path as P
 
@@ -25,22 +26,17 @@ def harvest():
     pairs.extend(('"s1"',x) for x in re.findall(r'"[^"]*"',payloads))
     assert len(pairs)==8,pairs
     fixtures='fn fixtures(){'+''.join('case('+a+','+b+');' for a,b in pairs)+'}'
-    oracle=stream[stream.index('pub fn emit_deferred_slot_template'):stream.index('fn escape_attr')]
-    f=d/'oracle.rs'
-    f.write_text(oracle+fixtures+(P('oracle/template.rs')).read_text())
-    run('rustc','--edition=2021','-O',f,'-o',d/'oracle')
-    vectors=run(d/'oracle')
-    module=module_source(web)+P('oracle/modules.rs').read_text()
-    f.write_text(module+P('oracle/template.rs').read_text().split('fn case')[0]+'fn main(){modules()}')
-    run('rustc','--edition=2021','-O',f,'-o',d/'module')
-    module_rows=run(d/'module')
-    if mode=='record': P('oracle/modules.tsv').write_text(module_rows)
-    assert module_rows==P('oracle/modules.tsv').read_text()
-    path=P('oracle/template.tsv')
-    if mode=='record': path.write_text(vectors)
-    assert path.read_text()==vectors
-    evidence['reference']='rustc -O verbatim template body, stream and P2 fixtures'
-
+    sample=re.search(r'let sample = (.*);',(web/'src/sdui.rs').read_text())[1]
+    code='use exact_static_web::sdui::{*,stream::*,webview::*};\nconst SAMPLE:&str='+sample+';\n'
+    code+=fixtures+heads.fixtures(stream)+P('oracle/heads.rs').read_text()
+    code+=P('oracle/modules.rs').read_text()+P('oracle/template.rs').read_text().replace('fn main()', 'fn templates()')
+    code+='fn main(){templates();println!("---");modules();println!("---");heads();}'
+    exe=link.compile_rs(d,link.libraries(tree),'reference',code)
+    for name,data in zip(['template','modules','heads'],run(exe).split('---\n')):
+        path=P('oracle/'+name+'.tsv')
+        if mode=='record': path.write_text(data)
+        assert path.read_text()==data,name
+    evidence['reference']='cargo build --offline --locked -p exact-static-web --message-format=json + rustc -O reference.rs'
 def lit(x):
     return 'b"'+''.join('\\x%02x'%c for c in bytes.fromhex(x))+'"'
 
@@ -67,13 +63,8 @@ def test(src,tests):
     return r['passed']
 
 def main():
-    for f in P('vendor/base').glob('*.lsrk'):
-        snap=sorted(P('../../base/snapshot').glob('[0-9]*'))[-1]
-        assert f.read_bytes()==(snap/f.name).read_bytes()
-        print(f.name,snap.name)
-        shutil.copy(f,d)
-    src='from "text.lsrk" import base_validate, base_scalar, base_whitespace\n'
-    src+='\n'.join(re.sub('^from .*','',p.read_text(),flags=re.M) for p in sorted(P('.').glob('*.lsrk')))
+    from join import join
+    src=join(d)
     if mode=='bench':
         import resource
         stream=(tree/'web/src/sdui/stream.rs').read_text()
@@ -87,7 +78,7 @@ def main():
     if mode!='replay':
         evidence['rustc']=run('rustc','--version').strip()
         harvest()
-    tests=replay()+'\n'+module_tests(lit)
+    tests=replay()+'\n'+module_tests(lit)+'\n'+'\n'.join(heads.tests(lit))
     evidence['replay']=dict(command='laser test replay.lsrk --json --pilot-fuel 200000000',passed=test(src,tests))
     if mode=='replay': return
     f=d/'surfaces.lsrk'

@@ -83,6 +83,16 @@ fn web_surfaces_attr(s: Slice[u8], edit dst: Slice[u8], edit at: u32) -> bool:
 			at+=1
 	return true
 
+fn web_surfaces_frames(store: Slice[u8], rows: Slice[u32], first, frames, css: u32, edit scratch: Slice[u8], edit spans: Slice[u32], edit used: u32) -> i64:
+	facets fuel
+	for i in 0..<frames:
+		let frame=web_surfaces_row(rows:, index: first+i)
+		let offset=(1+css+i)*2
+		spans[offset]=used
+		spans[offset+1]=frame.count
+		if not web_surfaces_put(edit dst: scratch, edit at: used, text: store.tail(frame.start).take(frame.count)): return -1
+	return 0
+
 // Span order is src, CSS, sorted (specifier, URL, hash) triples, origins.
 // On success the four cumulative ends partition dst in output field order.
 @export_abi
@@ -133,12 +143,7 @@ pub fn web_emit_streaming_document_head(store: Slice[u8], rows: Slice[u32], coun
 		if not web_surfaces_put(edit dst: scratch, edit at: used, text: style.as_slice()): return -1
 		spans[2]=44
 		spans[3]=44
-	for i in 0..<frames:
-		let frame=web_surfaces_row(rows:, index: cfg.frame_origins+i)
-		let offset=(1+css+i)*2
-		spans[offset]=used
-		spans[offset+1]=frame.count
-		if not web_surfaces_put(edit dst: scratch, edit at: used, text: store.tail(frame.start).take(frame.count)): return -1
+	if web_surfaces_frames(store:, rows:, first: cfg.frame_origins, frames:, css:, edit scratch:, edit spans:, edit used:)<0: return -1
 	let csp=web_build_document_csp_v2(store: scratch.take(used), rows: spans.take((1+css+frames)*2), scripts: 1, styles: css, allow_self: 1, wasm: 0, workers: 0, edit dst: dst.tail_mut(at))
 	if csp<0: return csp
 	at+=as_u32(csp)

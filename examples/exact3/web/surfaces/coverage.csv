@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/sdui.rs,956,src,partial,1,module.lsrk assets.lsrk,Emission and assets only. Brotli missing
-web/src/sdui/publish.rs,528,src,untouched,0,,Interface only
-web/src/sdui/stream.rs,426,src,partial,1,template.lsrk,Deferred templates and errors only
+web/src/sdui/publish.rs,528,src,partial,1,publish.lsrk hoist.lsrk,Detection and style rewrite. Attachment pending
+web/src/sdui/stream.rs,426,src,partial,1,template.lsrk stream.lsrk,Head and template emission. Brotli missing
 web/src/sdui/webview.rs,128,src,partial,1,assets.lsrk,Bridge and ceiling only. Brotli missing
 web/tests/llp1184_web_p2.rs,1125,test,untouched,0,,Includes other web groups
