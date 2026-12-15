@@ -517,3 +517,34 @@ pub fn test_cc_row_overflow() -> bool:
 	h[80]=h[tail+1]
 	let large=cc_eliminate(edit h: h.as_mut_slice(), a: 80, b: 84)
 	return large==0 and h[2]==0
+
+// Scanning an unrelated action must neither debit its body nor adopt
+// its diagnostic while searching for callers of a guarded action.
+pub fn test_cc_skip_unrelated_action() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 512]=fixed_new()
+	var check: FixedArray[u32, 64]=fixed_new()
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var errors: FixedArray[u8, 64]=fixed_new()
+	h[1]=136
+	h[81]=90
+	h[90]=2
+	h[91]=94
+	h[92]=100
+	h[94]=120
+	h[97]=110
+	h[100]=122
+	h[102]=112
+	h[110]=1
+	h[111]=124
+	h[112]=1
+	h[113]=114
+	h[114]=8
+	h[120]=1
+	h[121]=97
+	h[122]=1
+	h[123]=98
+	h[124]=3
+	h[125]=1
+	let n=cc_discharged(edit h: h.as_mut_slice(), edit check: check.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit errors: errors.as_mut_slice(), comp: 80, action: 94)
+	return n==0 and h[5]==50000 and h[3]==0 and h[2]==0
