@@ -270,3 +270,47 @@ fn test_lc_first_line() -> bool:
 		if candidates.len!=n+1 or candidates.at(n).at.ordinal!=1: return false
 		if candidates.at(n).appeal!=3-i: return false
 	return true
+
+fn test_lc_pushed_before_resume() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var root=lc_load_box(d.as_slice())
+	root.first=1
+	root.n=1
+	var f=lc_load_box(d.as_slice())
+	f.node=LaNodeKey(index: 1,generation: 1)
+	f.display=1
+	f.columns=true
+	f.kids=1
+	f.y=201
+	f.h=79
+	var boxes: Arena[LcBox]=arena_new(0)
+	var pieces: Arena[LcPiece]=arena_new(0)
+	var stack: Arena[LcVisit]=arena_new(0)
+	var opened: Arena[LcOpen]=arena_new(0)
+	if not boxes.push(root) or not boxes.push(f): return false
+	var at=lc_default()
+	at.start=20
+	at.after=lc_break(node: root.node,ordinal: 2,forced: true)
+	var cut=lc_new_cut(at:,limit: 200,left: 0,right: 1,purpose: 4,begin: 0)
+	let stop=LaNodeKey(index: 2,generation: 1)
+	cut.stop=LcCandidate(at: lc_break(node: stop,ordinal: 1,forced: false),pos: 201,fit: 201,appeal: 3)
+	let parent=lc_borrow(f: root,id: 0,x: 0,y: 0)
+	var visit=LcVisit(piece: parent,i: 0,top: 0,local: 0,lifted: false)
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=103: return false
+	f.h=19
+	boxes[1]=f
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=0: return false
+	f.h=20
+	boxes[1]=f
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=103: return false
+	f.avoid=true
+	boxes[1]=f
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=0: return false
+	f.avoid=false
+	boxes[1]=f
+	cut.purpose=0
+	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=0: return false
+	cut.purpose=4
+	cut.stop=LcCandidate(at: lc_break(node: stop,ordinal: 1,forced: true),pos: 201,fit: 201,appeal: 3)
+	return lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)==0 and pieces.len==0
