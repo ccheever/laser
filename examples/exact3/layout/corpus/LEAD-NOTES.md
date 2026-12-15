@@ -128,7 +128,7 @@ Stage the named files as siblings with shared.lsrk. Import each type from its de
 
 ### flex
 
-* Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `flex_baseline.rs`, `flex_column_ratio.rs`, `flex_contribution.rs`, `flex_items.rs`, `flex_static_root.rs`, `scroll_alignment.rs`, `scroll_flex.rs`.
+* Import `shared/properties.lsrk` for Property including Template payloads. Replace Node::set and kind lookup with sorted insert, replacement and checked payload publication. Use `lc_prop_value`, `lc_prop_span`, `lc_prop_find`, `lc_prop_set`, `lc_prop_emit` in `flex_baseline.rs`, `flex_column_ratio.rs`, `flex_contribution.rs`, `flex_items.rs`, `flex_static_root.rs`, `scroll_alignment.rs`.
 
 The scroll_flex adapter now converts the name and tree returned by lc_flex_gutter. The original function and the independent omission trials are in the native matrix check.
 

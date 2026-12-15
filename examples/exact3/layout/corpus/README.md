@@ -168,7 +168,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 370 | 1,557 |
+| frames | 579 | 752 | 370 | 1,625 |
 | styles | 312 | 182 | 62 | 68 |
 | generator | 522 | 200 | 59 | 59 |
 | engine | 261 | 332 | 143 | 187 |
@@ -180,7 +180,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 | blocks | 0 | 39 | 21 | 189 |
 | columns | 0 | 1 | 0 | 150 |
 | grid | 0 | 1 | 22 | 146 |
-| flex | 48 | 124 | 44 | 342 |
+| flex | 48 | 138 | 67 | 372 |
 | position | 12 | 29 | 29 | 156 |
 | replaced | 20 | 22 | 0 | 128 |
 | equivalence | 59 | 233 | 80 | 157 |
