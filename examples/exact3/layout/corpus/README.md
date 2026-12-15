@@ -48,15 +48,23 @@ selects the system linker for native tests.
   and replay its independent Rust recordings. Root `build` and `replay`
   exercise frames within the integrated K library.
 * Run `styles/check.sh`, `generator/check.sh`, `engine/check.sh`,
-  `captures/check.sh`, `computed/check.sh`, `ledger/check.sh`, `controls/check.sh`, `blocks/check.sh`, `columns/check.sh`, `grid/check.sh`, `flex/check.sh`, `position/check.sh`, `replaced/check.sh` or `equivalence/check.sh` for
+  `captures/check.sh`, `computed/check.sh`, `ledger/check.sh`,
+  `controls/check.sh`, `blocks/check.sh`, `columns/check.sh`, `grid/check.sh`,
+  `flex/check.sh`, `position/check.sh`, `replaced/check.sh` or
+  `equivalence/check.sh` for
   the standalone behavior, native differential, Wasm and mutation checks.
   Each group keeps its local coverage, evidence and research beside the
   launcher. Optional `replay` uses the committed inputs only.
+* After the full run, `python3 -B oracle/results.py` reconciles coverage,
+  compiler pins, hashes, per-group test counts and mutation samples. It
+  checks the recorded results, including a matched failure. Read the
+  root exit code and `rung3` for the integration verdict.
 
 The generator families document each call site in their own domain tables.
 See [blocks](blocks/oracle/domains.py), [columns](columns/oracle/domains.py),
-[grid](grid/oracle/domains.py), [flex](flex/oracle/domains.py) and
-[position](position/oracle/domains.py).
+[grid](grid/oracle/domains.py), [flex](flex/oracle/domains.py),
+[position](position/oracle/domains.py), [replaced](replaced/oracle/domains.py)
+and [equivalence](equivalence/oracle/domains.py).
 The table names each K function after its lc_GROUP_ prefix. The tree
 dispatch tags are in the group overlay and research notes.
 The standalone differential also runs with each generated sweep skipped
@@ -133,12 +141,22 @@ The [flex draw adapter](flex/research.md) uses `lc_flex_draw` for the
 standard and edge formats and `lc_flex_paragraph` for the paragraph
 grammar. Run `./flex/check.sh removals` to invoke both ignored integration
 targets. This command also records a current list of stale solver-removal
-patterns and returns failure when either target fails.
+patterns and returns failure when either target fails. Run
+`./flex/check.sh named` to test each remaining rule after an earlier
+failure. It invokes the original seed runner on successive suffixes,
+writes `flex/named.json` and preserves every failed rule.
 
 The [position controls](position/research.md) use `lc_position_tree`
 for complete templates, `lc_position_pattern` for expansion and
 `lc_position_draw` for parsing. The string and node buffers belong to
 the caller. A short destination yields an error and publishes no tree.
+
+The [replaced-element constructors](replaced/research.md) return trees for
+all ten families through the existing Node and Control transfer formats.
+The [equivalence planner](equivalence/research.md) produces a preorder
+map, span owners, block membership and a list of physical property edits.
+The host applies the edits, calls the solver and formats diagnostic text.
+K compares packed frames and reports the first differing box and field.
 
 ## Scaffolding
 
@@ -150,7 +168,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 370 | 1,472 |
+| frames | 579 | 752 | 370 | 1,557 |
 | styles | 312 | 182 | 62 | 68 |
 | generator | 522 | 200 | 59 | 59 |
 | engine | 261 | 332 | 143 | 187 |
@@ -162,7 +180,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 | blocks | 0 | 39 | 21 | 189 |
 | columns | 0 | 1 | 0 | 150 |
 | grid | 0 | 1 | 22 | 146 |
-| flex | 48 | 124 | 44 | 297 |
+| flex | 48 | 124 | 44 | 342 |
 | position | 12 | 29 | 29 | 156 |
 | replaced | 20 | 22 | 0 | 128 |
 | equivalence | 59 | 233 | 80 | 157 |
